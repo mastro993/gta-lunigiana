@@ -20,16 +20,11 @@
  *
  * @module map
  */
+import type { BuildingType, Sign } from "./building-types.ts"
 import type { Derived } from "./derived.ts"
 import type { VectorLayer } from "./format/tile-file.ts"
 import { MAP } from "./global.ts"
-import {
-  anchorOf,
-  BUILDING_STYLES,
-  type BuildingStyle,
-  type LiftKind,
-  type RailKind,
-} from "./kinds.ts"
+import { anchorOf, type LiftKind, type RailKind } from "./kinds.ts"
 import type { LaneTable } from "./lane-table.ts"
 import { insideRings, ringsDistance } from "./outline.ts"
 import type { Railway } from "./railway.ts"
@@ -40,8 +35,6 @@ export { MAP } from "./global.ts"
 export {
   AREA_KINDS,
   type AreaKind,
-  BUILDING_STYLES,
-  type BuildingStyle,
   byTile,
   CROWN_RADII,
   crownOf,
@@ -172,18 +165,25 @@ export const wholeRoad = (index: number, line: RoadLine): Road => ({
   ...line,
 })
 
-/** `style` narrows with `buildingStyleOf`; `tint` is a colour variant 0..3. */
+/** A building, or the piece of one a road's corridor left: the pieces share an id, a type, a sign and an annex link. */
 export interface Building {
   readonly id: number
-  readonly kind: string
   readonly name?: string
+  readonly type: BuildingType
+  /** What its shop front shows. */
+  readonly sign?: Sign
+  /** Whether it is out of use. */
+  readonly disused?: true
+  /** The edges of `outer` another building stands against, ascending (edge k runs from vertex k to the next). */
+  readonly shared?: ReadonlyArray<number>
+  /** The edge of `outer` that faces the street, where one is near: its door stands there. */
+  readonly front?: number
+  /** The id of the main unit whose look this one, its annex, takes. */
+  readonly annexOf?: number
   /** Wall height above `z0`, m. */
   readonly h: number
   /** Lowest terrain under the footprint vertices, m. */
   readonly z0: number
-  readonly style: string
-  readonly ruins?: boolean
-  readonly tint: number
   readonly outer: ReadonlyArray<number>
   readonly holes?: ReadonlyArray<ReadonlyArray<number>>
 }
@@ -428,12 +428,6 @@ export interface MonzoneMap {
   readonly lanes: LaneTable
   readonly derived: Derived
 }
-
-const buildingStyles: ReadonlySet<string> = new Set(BUILDING_STYLES)
-const isBuildingStyle = (style: string): style is BuildingStyle => buildingStyles.has(style)
-/** The building's facade style; the build only emits `BUILDING_STYLES`, anything else reads as "plaster". */
-export const buildingStyleOf = (building: Building): BuildingStyle =>
-  isBuildingStyle(building.style) ? building.style : "plaster"
 
 /**
  * HUD location name at (x, y): of the districts whose disc contains the point, the one it is

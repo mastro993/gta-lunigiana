@@ -13,7 +13,8 @@ import { Ops, type Random } from "@typeonce/ritmo-math"
 import { pointInRing, segDist2 } from "../collide.ts"
 import { distanceToEdge, everyEdge } from "../edges.ts"
 import { buildingCentre } from "../map/building-centre.ts"
-import { type Cover, coverAt } from "../map/cover.ts"
+import { type BuildingType, familyOf, isHome } from "../map/building-types.ts"
+import { type Cover, coverAt, OPEN_COVERS } from "../map/cover.ts"
 import type { Layer } from "../map/format/tile-file.ts"
 import { ANCHOR, type Building, type FarmEntry, graph, heightAt, MAP } from "../map/index.ts"
 import { type CellGrid, cellBox, cellGrid, queryCells } from "../map/lattice.ts"
@@ -21,20 +22,11 @@ import { derived, eachTile, type Tile } from "../map/tiles.ts"
 import { buildingAt, buildingsIn } from "../map/vectors.ts"
 import { residentsNear } from "./density.ts"
 
-/** The buildings a farm can be: a farmhouse, its barn, shed, farm building or silo. */
-const FARM_KINDS: ReadonlySet<string> = new Set(["house", "barn", "shed", "farm_auxiliary", "silo"])
-/** The farm buildings pigs are kept by: a barn, a shed, a farm building (or any farm building on a farmyard). */
-const PEN_KINDS: ReadonlySet<string> = new Set(["barn", "shed", "farm_auxiliary"])
-/** Open, unpaved land, its fields and groves: a farm stands on it, free dogs and pigs are put on it. Paved and residential cover are the villages. */
-const OPEN: ReadonlySet<Cover> = new Set([
-  "meadow",
-  "grassland",
-  "piste",
-  "farmland",
-  "farmyard",
-  "vineyard",
-  "olive",
-])
+/** Whether a farm can be a building of this type: a home (a farmhouse, or one at a village's edge), or a farm's barn, shed, metato or silo. */
+const isFarm = (type: BuildingType): boolean =>
+  isHome(type) || familyOf(type) === "rural" || type === "shed" || type === "silo"
+/** The farm buildings pigs are kept by: a barn or a shed (or any farm building on a farmyard). */
+const PENS: ReadonlySet<BuildingType> = new Set<BuildingType>(["barn", "shed"])
 /** Where cows graze: open land but the farmyard, the vineyards and the olive groves. */
 const PASTURE: ReadonlySet<Cover> = new Set(["meadow", "grassland", "piste", "farmland"])
 /** A place with fewer residents than this within `RURAL_REACH` m is rural: cows and pigs are kept only there (TUNED). */
@@ -66,15 +58,15 @@ const FARM_CELL = 64
  */
 export const bakeFarms = ({ ids, items }: Layer<Building>): Array<FarmEntry> =>
   items.flatMap((b, k) => {
-    if (!FARM_KINDS.has(b.kind) || b.ruins === true) return []
+    if (!isFarm(b.type)) return []
     const { x, y } = buildingCentre(b)
     const cover = coverAt(x, y)
-    if (!OPEN.has(cover)) return []
+    if (!OPEN_COVERS.has(cover)) return []
     return [
       {
         building: ids[k]!,
         rural: residentsNear(x, y, RURAL_REACH) < RURAL,
-        pen: PEN_KINDS.has(b.kind) || cover === "farmyard",
+        pen: PENS.has(b.type) || cover === "farmyard",
       },
     ]
   })
@@ -158,7 +150,7 @@ export const buildingsNear = (x: number, y: number, r: number): Array<Building> 
   const found: Array<Building> = []
   buildingsIn(x - r, y - r, x + r, y + r, (_, building, [x0, y0, x1, y1]) => {
     if (
-      building.ruins !== true &&
+      building.type !== "ruin" &&
       Math.max(x0 - x, 0, x - x1) ** 2 + Math.max(y0 - y, 0, y - y1) ** 2 <= r * r
     )
       found.push(building)
@@ -188,7 +180,7 @@ const slopeAt = (x: number, y: number): number =>
 
 /** Whether (x, y) is open, unpaved land outdoors, not too steep: where a free dog or a pig may stand. */
 export const openGround = (x: number, y: number): boolean =>
-  OPEN.has(coverAt(x, y)) && slopeAt(x, y) <= STEEPEST && !indoors(x, y)
+  OPEN_COVERS.has(coverAt(x, y)) && slopeAt(x, y) <= STEEPEST && !indoors(x, y)
 
 /**
  * Whether (x, y) is a pasture for a herd: meadow, grassland, a ski piste or farmland, not too steep, `PASTURE_ROOM` clear of buildings

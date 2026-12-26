@@ -38,7 +38,7 @@ test("a bell at the top of the 30 m tower rings out over its own walls", () => {
     if (x1 >= -20 && x0 <= 30 && y1 >= -340 && y0 <= -310) block.push(building)
   })
   const tower = block.reduce((a, b) => (b.h > a.h ? b : a))
-  assert.ok(tower.kind === "church" && tower.h > 29, `${tower.kind} ${tower.h} m`)
+  assert.ok(tower.type === "church" && tower.h > 29, `${tower.type} ${tower.h} m`)
   const xs = tower.outer.filter((_, k) => k % 2 === 0),
     ys = tower.outer.filter((_, k) => k % 2 === 1)
   const bell = {

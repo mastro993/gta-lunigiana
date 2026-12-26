@@ -51,10 +51,8 @@ const road: RoadF = {
 
 const house: BuildingF = {
   id: 2,
-  kind: "house",
-  h: 6,
-  style: "plaster",
-  tint: 0,
+  evidence: { claims: ["house"] },
+  height: 6,
   outer: ring([-20, -30, -5, -15]),
 }
 

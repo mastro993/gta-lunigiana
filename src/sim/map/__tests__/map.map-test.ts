@@ -14,9 +14,9 @@ import { STONE_CORES } from "../../../tools/stone-cores.ts"
 import { sheet2k, SOURCES } from "../../../tools/survey-ids.ts"
 import { meets } from "../../body.ts"
 import { moveCircles, segmentDistance, segT } from "../../collide.ts"
+import { BUILDING_TYPES, familyOf } from "../building-types.ts"
 import { roadLevel } from "../ground.ts"
 import {
-  BUILDING_STYLES,
   districtAt,
   graph,
   heightAt,
@@ -915,8 +915,8 @@ test("buildings: no two share an id unless they are pieces of one footprint, nor
       const [first] = pieces
       for (const p of pieces)
         assert.deepEqual(
-          [p.kind, p.name, p.style, p.ruins, p.tint],
-          [first!.kind, first!.name, first!.style, first!.ruins, first!.tint],
+          [p.type, p.name, p.sign, p.disused, p.annexOf],
+          [first!.type, first!.name, first!.sign, first!.disused, first!.annexOf],
           `${name}: building ${id}`,
         )
       if (id > 0) continue
@@ -1044,7 +1044,7 @@ test("traffic graph: one component reaching the station, Monzone Alto and the vi
   })
 })
 
-test("road names, classes, styles, area kinds and districts", () => {
+test("road names, classes, building types, area kinds and districts", () => {
   const labels = new Set(WHOLE.roads.flatMap((r) => [r.name, r.ref]))
   for (const name of [
     "SP59",
@@ -1073,14 +1073,7 @@ test("road names, classes, styles, area kinds and districts", () => {
   }
   assert.ok(sr445.filter((r) => r.cls === "primary").length > 50)
   assert.ok(
-    WHOLE.buildings.every(
-      (b) =>
-        (BUILDING_STYLES as ReadonlyArray<string>).includes(b.style) &&
-        b.tint >= 0 &&
-        b.tint <= 3 &&
-        b.h >= 1.5 &&
-        b.h <= 45,
-    ),
+    WHOLE.buildings.every((b) => BUILDING_TYPES.includes(b.type) && b.h >= 1.5 && b.h <= 45),
   )
   assert.ok(
     WHOLE.areas.every((a) => isAreaKind(a.kind)),
@@ -1126,7 +1119,7 @@ test("road names, classes, styles, area kinds and districts", () => {
   // quarry sheds: 9% of lucido's and Fivizzano's part's buildings, 18% of Fosdinovo's. Sheds count
   // neither way: they stand in the fields round a village as among its houses, and the NC5's minor
   // buildings, every one a shed, are a third of Sarzana's part's (issue #20).
-  const homes = centres.filter((_, k) => WHOLE.buildings[k]!.kind !== "shed")
+  const homes = centres.filter((_, k) => familyOf(WHOLE.buildings[k]!.type) !== "minor")
   const near = bucketed(homes, (c) => [c.x, c.y], 0)
   const settled = homes.filter(
     (c) =>
@@ -1454,8 +1447,7 @@ test("road names, classes, styles, area kinds and districts", () => {
     WHOLE.roads.every((r) => !/\b(Xx|Ii|Xxiv)\b|\b(Dell|Dall|Sull|Nell)'/.test(r.name ?? "")),
     "mis-cased street name",
   )
-  // Regression: its stone-core disc sat 54 m off the castle, which came out plaster.
-  assert.equal(WHOLE.buildings.find((b) => b.name === "Castello dell'Aquila")?.style, "stone")
+  assert.equal(WHOLE.buildings.find((b) => b.name === "Castello dell'Aquila")?.type, "castle")
 })
 
 test("the Carrara side's buildings come from the CTR 1:2000 of 2009", () => {
@@ -1469,13 +1461,15 @@ test("the Carrara side's buildings come from the CTR 1:2000 of 2009", () => {
     "no building of the CTR 2009",
   )
   // The Chiesetta alpina, a 2009 unit in place of OSM's chapel 700633221.
-  const church = WHOLE.buildings.find((b) => b.style === "church" && inRing(-441, -4844, b.outer))
+  const church = WHOLE.buildings.find(
+    (b) => familyOf(b.type) === "worship" && inRing(-441, -4844, b.outer),
+  )
   assert.ok(church !== undefined, "no church on (-441, -4844)")
   assert.equal(slotOf(church.id), slot, `${church.name} ${church.id}`)
 })
 
 // Regression: every way named Torrente Lucido was 8 m wide, up the Vinca valley to its source under the Garnerone.
-test("Fivizzano's walled centre is stone: every building in its cores but the churches", () => {
+test("Fivizzano's walled centre is old: no modern home in its cores", () => {
   // Issue #17. OSM maps no city walls: the cores trace the walls' outline, each disc the smallest,
   // to 5 m, holding its buildings (STONE_CORES), so a building within 5 m of a disc's rim may stand
   // outside the walls.
@@ -1495,15 +1489,15 @@ test("Fivizzano's walled centre is stone: every building in its cores but the ch
     y /= b.outer.length / 2
     if (!cores.some(([cx, cy, r]) => Ops.hypot(x - cx, y - cy) < r - 5)) continue
     inside++
-    assert.equal(b.style, b.kind === "church" ? "church" : "stone", `${b.kind} ${b.id}`)
+    assert.notEqual(familyOf(b.type), "modern", `${b.type} ${b.id}`)
   }
   assert.ok(inside > 150, `${inside} buildings in Fivizzano's cores`)
 })
 
-test("Comano's part's cores are stone: no plaster in the five villages' discs", () => {
+test("Comano's part's cores are old: no modern home in the five villages' discs", () => {
   // Issue #23. Each core a disc on the 2023 orthophoto (STONE_CORES); a building within 5 m of a
   // disc's rim may stand outside the outline. Comano's 160 m disc carries its hamlet's 189 buildings
-  // (more than half in it: HAMLET, features.ts), so a rebuild that flipped four would lose it.
+  // (more than half in it: HAMLET, building-age.ts), so a rebuild that flipped four would lose it.
   const cores = STONE_CORES.filter(([x, y]) => x > -4500 && x < 9000 && y > 13000 && y < 22400)
   assert.equal(cores.length, 9)
   let inside = 0
@@ -1511,17 +1505,21 @@ test("Comano's part's cores are stone: no plaster in the five villages' discs", 
     const [x, y] = ringCentre(b.outer)
     if (!cores.some(([cx, cy, r]) => hypot(x - cx, y - cy) < r - 5)) continue
     inside++
-    assert.notEqual(b.style, "plaster", `${b.kind} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`)
+    assert.notEqual(
+      familyOf(b.type),
+      "modern",
+      `${b.type} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`,
+    )
   }
   assert.ok(inside > 500, `${inside} buildings in Comano's part's cores`)
 })
 
-test("the coast's part's cores are stone: no plaster in the six villages' discs", () => {
+test("the coast's part's cores are old: no modern home in the six villages' discs", () => {
   // Issue #21. Each core traced on the NC5's footprints (STONE_CORES); a building within 5 m of a
   // disc's rim may stand outside the outline. Ameglia's west disc (grown 20 m) and Ortonovo's ring
-  // (15 m) carry their blocks (BLOCK_LINK and HAMLET, features.ts: the ring's 86 stone houses
-  // against the 101 plaster ones its lanes join it to, and the ring's 44 against 49), so a rebuild
-  // that flipped a few would turn the whole borgo plaster: 644 buildings turn stone, 189 in Ameglia
+  // (15 m) carry their blocks (BLOCK_LINK and HAMLET, building-age.ts: the ring's 86 stone houses
+  // against the 101 new ones its lanes join it to, and the ring's 44 against 49), so a rebuild
+  // that flipped a few would turn the whole borgo new: 644 buildings turn old, 189 in Ameglia
   // and 93 in Ortonovo.
   const cores = STONE_CORES.filter(([x, y]) => x > -15000 && y < -6100)
   assert.equal(cores.length, 16)
@@ -1530,16 +1528,20 @@ test("the coast's part's cores are stone: no plaster in the six villages' discs"
     const [x, y] = ringCentre(b.outer)
     if (!cores.some(([cx, cy, r]) => hypot(x - cx, y - cy) < r - 5)) continue
     inside++
-    assert.notEqual(b.style, "plaster", `${b.kind} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`)
+    assert.notEqual(
+      familyOf(b.type),
+      "modern",
+      `${b.type} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`,
+    )
   }
   assert.ok(inside > 350, `${inside} buildings in the coast's part's cores`) // 400 (2026-12-09)
 })
 
-test("the Cisa's part's cores are stone: no plaster in the seven villages' discs", () => {
+test("the Cisa's part's cores are old: no modern home in the seven villages' discs", () => {
   // Issue #25. Each core a disc on the 2010 orthophoto (STONE_CORES); a building within 5 m of a
   // disc's rim may stand outside the outline. A cluster of buildings 25 m apart takes its majority's
-  // style (HAMLET, features.ts), so a rebuild that took Guinadi's block disc (the one that lifts its
-  // cluster of 83 from 39 held to the 44 of 42 needed) would turn the village plaster.
+  // age (HAMLET, building-age.ts), so a rebuild that took Guinadi's block disc (the one that lifts its
+  // cluster of 83 from 39 held to the 44 of 42 needed) would make the village new.
   const cores = STONE_CORES.filter(([x, y]) => x < -14000 && y > 28000 && y < 33000)
   assert.equal(cores.length, 21)
   let inside = 0
@@ -1547,17 +1549,21 @@ test("the Cisa's part's cores are stone: no plaster in the seven villages' discs
     const [x, y] = ringCentre(b.outer)
     if (!cores.some(([cx, cy, r]) => hypot(x - cx, y - cy) < r - 5)) continue
     inside++
-    assert.notEqual(b.style, "plaster", `${b.kind} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`)
+    assert.notEqual(
+      familyOf(b.type),
+      "modern",
+      `${b.type} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`,
+    )
   }
   assert.ok(inside > 200, `${inside} buildings in the Cisa's part's cores`)
 })
 
-test("Zeri's part's cores are stone: no plaster in the villages' discs", () => {
+test("Zeri's part's cores are old: no modern home in the villages' discs", () => {
   // Issue #26. Each core a disc on the 2010 orthophoto (STONE_CORES); a building within 5 m of a
   // disc's rim may stand outside the outline. A cluster of at most 200 buildings 25 m apart takes
-  // its majority's style (HAMLET, features.ts), so a rebuild that dropped Adelano's west disc (the
+  // its majority's age (HAMLET, building-age.ts), so a rebuild that dropped Adelano's west disc (the
   // one that lifts its cluster of 28 from 14 held to the 15 needed) or flipped two of Coloretta's
-  // would turn the village plaster.
+  // would make the village new.
   const cores = STONE_CORES.filter(([x, y]) => x < -24700 && y > 13400 && y < 25000)
   assert.equal(cores.length, 28)
   let inside = 0
@@ -1565,7 +1571,11 @@ test("Zeri's part's cores are stone: no plaster in the villages' discs", () => {
     const [x, y] = ringCentre(b.outer)
     if (!cores.some(([cx, cy, r]) => hypot(x - cx, y - cy) < r - 5)) continue
     inside++
-    assert.notEqual(b.style, "plaster", `${b.kind} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`)
+    assert.notEqual(
+      familyOf(b.type),
+      "modern",
+      `${b.type} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`,
+    )
   }
   assert.ok(inside > 600, `${inside} buildings in Zeri's part's cores`)
 })

@@ -70,7 +70,7 @@ test("referenceOf: a source reference's 1:5000 element and serial, others refuse
     assert.throws(() => referenceOf(ref), /not an NC5 reference/, ref)
 })
 
-test("readNc5: a footprint per polygon at its own eave, the kind from the DBT's codes, ids by element and serial", (t) => {
+test("readNc5: a footprint per polygon at its own eave, the claim from the DBT's codes, a feature's polygons one record, ids by element and serial", (t) => {
   const dir = part(t, {
     L6871: [
       building("248082_1707522", { edifc_ty: "11", edifc_uso: "05" }, [[square(E, N, 30, 39.04)]]),
@@ -102,19 +102,19 @@ test("readNc5: a footprint per polygon at its own eave, the kind from the DBT's 
   const { buildings } = readNc5([dir], ANYWHERE)
   const section = element5k("248082")
   assert.deepEqual(
-    buildings.map((b) => [b.id, b.kind, b.style, b.eave, b.h]),
+    buildings.map((b) => [b.id, b.claim, b.eave, b.record]),
     [
-      [surveyId("nc5", section, localOf(1707522, 0)), "church", "church", 39.04, 10],
-      [surveyId("nc5", section, localOf(1707600, 0)), "house", undefined, 32.05, 6],
-      [surveyId("nc5", section, localOf(1707600, 1)), "house", undefined, 34.47, 6],
-      [surveyId("nc5", section, localOf(1707601, 0)), "house", undefined, 40.35, 6],
-      [surveyId("nc5", section, localOf(1707602, 0)), "ruins", "ruin", 20, 2.5],
-      [surveyId("nc5", section, localOf(1707603, 0)), "industrial", "industrial", 25, 6],
-      [surveyId("nc5", section, localOf(1707604, 0)), "train_station", "station", 25, 6],
-      [surveyId("nc5", section, localOf(1707605, 0)), "tower", "tower", 50, 12],
+      [surveyId("nc5", section, localOf(1707522, 0)), "worship", 39.04, "248082_1707522"],
+      [surveyId("nc5", section, localOf(1707600, 0)), "home", 32.05, "248082_1707600"],
+      [surveyId("nc5", section, localOf(1707600, 1)), "home", 34.47, "248082_1707600"],
+      [surveyId("nc5", section, localOf(1707601, 0)), "home", 40.35, "248082_1707601"],
+      [surveyId("nc5", section, localOf(1707602, 0)), "ruin", 20, "248082_1707602"],
+      [surveyId("nc5", section, localOf(1707603, 0)), "industrial", 25, "248082_1707603"],
+      [surveyId("nc5", section, localOf(1707604, 0)), "station", 25, "248082_1707604"],
+      [surveyId("nc5", section, localOf(1707605, 0)), "bell-tower", 50, "248082_1707605"],
       // The minor buildings' ids above 1e9, so a serial both layers use is two ids.
-      [surveyId("nc5", section, 1e9 + localOf(1707606, 0)), "shed", undefined, 23.1, 2.5],
-      [surveyId("nc5", section, 1e9 + localOf(1707607, 0)), "ruins", "ruin", 23.1, 2.5],
+      [surveyId("nc5", section, 1e9 + localOf(1707606, 0)), "minor", 23.1, "248082_1707606"],
+      [surveyId("nc5", section, 1e9 + localOf(1707607, 0)), "ruin", 23.1, "248082_1707607"],
     ],
   )
   // In local metres through the CTR's UTM 32N: the nave's centre is the square's.

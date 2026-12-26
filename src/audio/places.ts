@@ -12,11 +12,11 @@
  * @module audio/places
  */
 import { segDist2 } from "../sim/collide.ts"
+import { type BuildingFamily, type BuildingType, familyOf } from "../sim/map/building-types.ts"
 import { type Cover, coverAt, coverIndexAt, coverName } from "../sim/map/cover.ts"
 import {
   type BellEntry,
   type Building,
-  buildingStyleOf,
   heightAt,
   isWood,
   MAP,
@@ -40,17 +40,26 @@ const { cell } = MAP.heightmap,
   COLS = MAP.heightmap.cols - 1,
   ROWS = MAP.heightmap.rows - 1
 
-/** A building's walls by how they sound: greenhouses are glass, industrial buildings metal sheet, rubble stone and old buildings stone, the rest rendered masonry. */
-const buildingMaterial = (building: Building): Material => {
-  const style = buildingStyleOf(building)
-  return building.kind === "greenhouse"
-    ? "glass"
-    : style === "industrial"
-      ? "sheet"
-      : style === "stone" || style === "church" || style === "tower" || style === "ruin"
-        ? "stone"
-        : "masonry"
+/** A building's walls by how they sound, by family: old and rubble stone, industrial metal sheet, the rest rendered masonry. */
+const FAMILY_MATERIAL = {
+  historic: "stone",
+  modern: "masonry",
+  public: "masonry",
+  worship: "stone",
+  commerce: "masonry",
+  rural: "masonry",
+  industry: "sheet",
+  minor: "masonry",
+  other: "masonry",
+} as const satisfies Record<BuildingFamily, Material>
+/** The types that sound unlike their family: a greenhouse is glass, a metato and a ruin stone. */
+const TYPE_MATERIAL: Partial<Record<BuildingType, Material>> = {
+  greenhouse: "glass",
+  metato: "stone",
+  ruin: "stone",
 }
+const buildingMaterial = ({ type }: Building): Material =>
+  TYPE_MATERIAL[type] ?? FAMILY_MATERIAL[familyOf(type)]
 
 /** The map's barriers (`Barrier.kind`) by how they sound. */
 const BARRIER_MATERIAL: Partial<Record<string, Material>> = {

@@ -66,24 +66,24 @@ const tile = {
       items: [
         {
           id: -7,
-          kind: "house",
+          type: "borgo" as const,
           h: 6.5,
           z0: 300.1,
-          style: "stone",
-          tint: 2,
+          sign: "bar" as const,
+          shared: [1],
+          front: 0,
+          annexOf: -9,
           outer: [0, 0, 4, 0, 4, 3],
         },
         // a court: its holes after its outer ring, its last key; a survey's id past 2^32; a name
         // past ASCII
         {
           id: 1_099_511_627_779,
-          kind: "church",
+          type: "church" as const,
           name: "Madonna della Pietà",
           h: 12,
           z0: 301.4,
-          style: "stone",
-          ruins: true,
-          tint: 0,
+          disused: true as const,
           outer: [-1999.9, 10, -1960, 10, -1960, 50, -1999.9, 50],
           holes: [
             [-1990, 20, -1990, 30, -1980, 30],

@@ -37,9 +37,9 @@ const LUCIDO = partOf("lucido").rects[0]!
 const areaOf = (flat: ReadonlyArray<number>) =>
   signedArea(Array.from({ length: flat.length / 2 }, (_, i): P => [flat[2 * i]!, flat[2 * i + 1]!]))
 
-/** Each building as the tests compare it: its id's low 32 bits, kind, style, eave, height and courtyards. */
+/** Each building as the tests compare it: its id's low 32 bits, claim, eave and courtyards. */
 const brief = ({ buildings }: Survey) =>
-  buildings.map((b) => [b.id | 0, b.kind, b.style, b.eave, b.h, b.holes?.length ?? 0])
+  buildings.map((b) => [b.id | 0, b.claim, b.eave, b.holes?.length ?? 0])
 /** Each road surface as the tests compare it: its name, paved or not, and its ring count. */
 const roads = ({ roadAreas }: Survey) => roadAreas.map((a) => [a.name, a.paved, a.rings.length])
 
@@ -56,19 +56,19 @@ const assertWound = ({ buildings, roadAreas, mapped }: Survey) => {
   for (const ring of mapped) assert.ok(areaOf(ring) > 0)
 }
 
-test("readCtr reads the 2019 buildings: kind, style, eave and height by code, courtyards, ids as before within section 23D", () => {
+test("readCtr reads the 2019 buildings: claim by code and use, eave, courtyards, ids as before within section 23D", () => {
   const ctr = readCtr(fixture("ctr2019"), LUCIDO)
   // Old ids: -(sheet · 1e5 + layer base (AED 0, AGE 5e4) + index); AED of every sheet, then AGE.
   // Dropped: 23D11 AED 1 (0241 loggia), 23D20 AED 1 (0208 canopy) and 3 (0206 overhang), and
   // 23D14's house, outside lucido's box.
   assert.deepEqual(brief(ctr), [
-    [-1100000, "house", undefined, 167.38, 6, 0],
-    [-1100002, "train_station", "station", 175.89, 6, 0],
-    [-1100003, "barn", undefined, 173.67, 5, 0],
-    [-2000000, "church", "church", 461.94, 10, 0],
-    [-2000002, "house", undefined, 463.97, 6, 1],
-    [-1150000, "ruins", "ruin", undefined, 2.5, 0], // AGE has no elevations
-    [-2050000, "garage", undefined, undefined, 2.6, 0],
+    [-1100000, "home", 167.38, 0],
+    [-1100002, "station", 175.89, 0],
+    [-1100003, "barn", 173.67, 0],
+    [-2000000, "worship", 461.94, 0],
+    [-2000002, "home", 463.97, 1],
+    [-1150000, "ruin", undefined, 0], // AGE has no elevations
+    [-2050000, "garage", undefined, 0],
   ])
   assertWound(ctr)
   // Above 2^32 the id holds the source (1, the 2019 CTR) and the section: 23D is 23 · 26 + 3.
@@ -105,12 +105,12 @@ test("readOldCtr reads the CTR 2009: building codes kept and dropped, Quota_gr t
   // Dropped: 22D04 AE_a 0 (0208 canopy) and 5 (0240 portico), 22D18 AE_a 0 (0235 semi-basement,
   // the only record without a Quota_gr); 22D04 ML_l 0 (an open wall stub) and 2 (0502, not a ruin).
   assert.deepEqual(brief(ctr), [
-    [-400001, "substation", "industrial", 1228.71, 4, 0],
-    [-400002, "house", undefined, 1290.1, 6, 0],
-    [-400003, "church", "church", 1334.73, 10, 0],
-    [-400004, "industrial", "industrial", 1140.14, 6, 0],
-    [-1800001, "shed", undefined, 241.59, 2.5, 0],
-    [-450001, "ruins", "ruin", undefined, 2.5, 0], // ML_l from 5e4, as 2019's AGE; no elevations
+    [-400001, "substation", 1228.71, 0],
+    [-400002, "home", 1290.1, 0],
+    [-400003, "worship", 1334.73, 0],
+    [-400004, "industrial", 1140.14, 0],
+    [-1800001, "minor", 241.59, 0],
+    [-450001, "ruin", undefined, 0], // ML_l from 5e4, as 2019's AGE; no elevations
   ])
   // Source 3, section 22D (22 · 26 + 3), local part sheet · 1e5 + index as the 2019 CTR's.
   assert.equal(ctr.buildings[0]!.id, -(4 * 1e5 + 1 + 2 ** 32 * (3 * 2 ** 16 + 22 * 26 + 3)))
@@ -179,8 +179,8 @@ test("readOldCtr drops a ruin ring sharing half the smaller one's area with a un
     },
   ])
   assert.deepEqual(brief(readOldCtr(dir, "ctr2009", ANYWHERE)), [
-    [-400000, "house", undefined, 256.5, 6, 0],
-    [-450001, "ruins", "ruin", undefined, 2.5, 0],
+    [-400000, "home", 256.5, 0],
+    [-450001, "ruin", undefined, 0],
   ])
 })
 
@@ -188,14 +188,14 @@ test("readOldCtr reads the CTR 10k: no eave without a Quota_gr, the ML_l ruins, 
   const ctr = readOldCtr(fixture("ctr10k"), "ctr10k")
   // Dropped: AE_a 3 (0208 canopy). The local part is the record's index in the section's file.
   assert.deepEqual(brief(ctr), [
-    [0, "construction", undefined, undefined, 6, 0], // Quota_gr 0
-    [-1, "house", undefined, 164.78, 6, 0],
-    [-2, "train_station", "station", 221.09, 6, 0],
-    [-4, "house", undefined, 230.74, 6, 0],
-    [-5, "shed", undefined, 230.06, 2.5, 0],
-    [-6, "house", undefined, 315.6, 6, 1],
-    [-7, "church", "church", 225.35, 10, 0],
-    [-5000000, "ruins", "ruin", undefined, 2.5, 0], // ML_l, numbered from 5e6
+    [0, "construction", undefined, 0], // Quota_gr 0
+    [-1, "home", 164.78, 0],
+    [-2, "station", 221.09, 0],
+    [-4, "home", 230.74, 0],
+    [-5, "minor", 230.06, 0],
+    [-6, "home", 315.6, 1],
+    [-7, "worship", 225.35, 0],
+    [-5000000, "ruin", undefined, 0], // ML_l, numbered from 5e6
   ])
   // Source 4, section 249020: the 2nd of the 16 sections of 1:50 000 sheet 249.
   assert.equal(ctr.buildings[1]!.id, -(1 + 2 ** 32 * (4 * 2 ** 16 + 249 * 16 + 1)))

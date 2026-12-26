@@ -32,7 +32,7 @@ const INSIDE = (() => {
     ON_BATTISTI.x + 150,
     ON_BATTISTI.y + 150,
     (_, b, [x0, y0, x1, y1]) => {
-      if (b.ruins === true || (x1 - x0) * (y1 - y0) <= best.area) return
+      if (b.type === "ruin" || (x1 - x0) * (y1 - y0) <= best.area) return
       const x = (x0 + x1) / 2,
         y = (y0 + y1) / 2
       if (indoors(x, y))

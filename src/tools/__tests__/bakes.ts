@@ -74,7 +74,7 @@ export const assertBakesCurrent = (map: MonzoneMap, run: typeof bake): void => {
   assert.deepEqual(
     map.derived.stations,
     stations.map(
-      (st) => whole.buildings.find((b) => b.style === "station" && b.name === st.name) ?? null,
+      (st) => whole.buildings.find((b) => b.type === "station" && b.name === st.name) ?? null,
     ),
   )
 }

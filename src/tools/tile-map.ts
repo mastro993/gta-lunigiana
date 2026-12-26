@@ -402,7 +402,7 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
         crossings: railway.crossings.map((c) => ({ pts: roads[c.road]!.pts, z: roads[c.road]!.z })),
         platforms: railway.platforms.map((p) => areas[p.area]!.rings),
         stations: railway.stations.map(
-          (st) => buildings.find((b) => b.style === "station" && b.name === st.name) ?? null,
+          (st) => buildings.find((b) => b.type === "station" && b.name === st.name) ?? null,
         ),
       },
       spawns,

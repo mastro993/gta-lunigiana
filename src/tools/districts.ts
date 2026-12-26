@@ -9,6 +9,11 @@ import type { Osm } from "./osm.ts"
 import { inPlay } from "./play-area.ts"
 import { REGION, inputParts, rectsBox } from "./region.ts"
 
+/** A district with the class of its OSM place (`town`, `hamlet`): none for a landmark, where nobody lives. */
+export interface PlacedDistrict extends District {
+  readonly place?: string
+}
+
 /** Monzone's station, streets and hill clusters: OSM names only Monzone (Alto) and Aiola there. */
 const MONZONE: ReadonlyArray<District> = [
   { name: "Monzone (Stazione)", x: -500, y: 480, r: 250 },
@@ -251,7 +256,10 @@ const RADIUS = { min: 80, max: 600 }
  * nearest place node within its reach (REACH, a town's TOWN_REACH); the disc covers FIT of them
  * (plus 10 m), clamped to RADIUS (a town's to its minimum alone) and rounded to 10 m.
  */
-export const fitDistricts = (osm: Osm, buildings: ReadonlyArray<BuildingF>): Array<District> => {
+export const fitDistricts = (
+  osm: Osm,
+  buildings: ReadonlyArray<BuildingF>,
+): Array<PlacedDistrict> => {
   if (REGION.id === "cesena")
     return [...osm.nodes.values()].flatMap((node) => {
       const [x, y] = toLocal(node.lat, node.lon)
@@ -261,7 +269,15 @@ export const fitDistricts = (osm: Osm, buildings: ReadonlyArray<BuildingF>): Arr
           node.tags.place ?? "",
         ) &&
         inPlay(x, y)
-        ? [{ name, x: r1(x), y: r1(y), r: node.tags.place === "city" ? 1000 : 500 }]
+        ? [
+            {
+              name,
+              x: r1(x),
+              y: r1(y),
+              r: node.tags.place === "city" ? 1000 : 500,
+              place: node.tags.place!,
+            },
+          ]
         : []
     })
   const [x0, y0, x1, y1] = rectsBox(inputParts(REGION).flatMap((p) => p.rects))
@@ -274,7 +290,7 @@ export const fitDistricts = (osm: Osm, buildings: ReadonlyArray<BuildingF>): Arr
     const [x, y] = toLocal(n.lat, n.lon)
     const name = n.tags.name
     return PLACES.has(n.tags.place ?? "") && name !== undefined && inPlay(x, y) && !inMonzone(x, y)
-      ? [{ name, x, y, town: n.tags.place === "town", near: [] as Array<number> }]
+      ? [{ name, x, y, place: n.tags.place!, near: [] as Array<number> }]
       : []
   })
   for (const b of buildings) {
@@ -284,20 +300,21 @@ export const fitDistricts = (osm: Osm, buildings: ReadonlyArray<BuildingF>): Arr
       bestD = Infinity
     for (const p of places) {
       const d = Math.hypot(p.x - cx, p.y - cy)
-      if (d < bestD && d < (p.town ? TOWN_REACH : REACH)) [best, bestD] = [p, d]
+      if (d < bestD && d < (p.place === "town" ? TOWN_REACH : REACH)) [best, bestD] = [p, d]
     }
     best?.near.push(bestD)
   }
   return [
-    ...monzone,
-    ...places.map(({ name, x, y, town, near }) => {
+    ...monzone.map((d) => ({ ...d, place: "hamlet" })),
+    ...places.map(({ name, x, y, place, near }) => {
       near.sort((a, b) => a - b)
       const fit = Math.max(RADIUS.min, (near[Math.floor(FIT * (near.length - 1))] ?? 0) + 10)
       return {
         name,
         x: r1(x),
         y: r1(y),
-        r: Math.round((town ? fit : Math.min(RADIUS.max, fit)) / 10) * 10,
+        r: Math.round((place === "town" ? fit : Math.min(RADIUS.max, fit)) / 10) * 10,
+        place,
       }
     }),
     ...reached(LANDMARKS),

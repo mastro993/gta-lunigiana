@@ -237,7 +237,7 @@ const sunk = (map: JoinedMap): Array<string> => {
       }
     }
     if (past !== undefined && past <= b.z0) continue
-    out.push(`${b.kind} ${b.id} at ${b.z0} m on ground at ${Math.min(...ground).toFixed(1)} m`)
+    out.push(`${b.type} ${b.id} at ${b.z0} m on ground at ${Math.min(...ground).toFixed(1)} m`)
   }
   return out
 }

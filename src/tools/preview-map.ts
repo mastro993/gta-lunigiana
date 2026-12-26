@@ -4,7 +4,8 @@ import { mkdirSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 
 import { PALETTE } from "../render/palette.ts"
-import type { AreaKind, BuildingStyle, RoadClass } from "../sim/map/index.ts"
+import { type BuildingFamily, familyOf } from "../sim/map/building-types.ts"
+import type { AreaKind, RoadClass } from "../sim/map/index.ts"
 import { crownOf } from "../sim/map/kinds.ts"
 import { fillRank } from "../sim/map/raster.ts"
 import { useDiskMap } from "../sim/map/source.ts"
@@ -14,7 +15,7 @@ import { encodePngRgb } from "./png.ts"
 import { REGION } from "./region.ts"
 
 useDiskMap(builtMapUrl(REGION))
-const { buildingStyleOf, graph, heightAt, isAreaKind, isWaterArea, isWood, MAP, ROAD_CLASSES } =
+const { graph, heightAt, isAreaKind, isWaterArea, isWood, MAP, ROAD_CLASSES } =
   await import("../sim/map/index.ts")
 // The trees, walls and vectors live in the tiles: read them all, joined in the whole map's order,
 // which the alpha blending below follows.
@@ -191,17 +192,19 @@ for (const p of MAP.railway.platforms)
   fill(areas[p.area]!.rings, p.walkway === true ? [200, 180, 120] : [230, 230, 220], 0.9)
 for (const c of MAP.railway.crossings)
   for (const n of c.nodes) dot(graph.nodeX(n), graph.nodeY(n), 1, [255, 255, 255])
-const STYLE = {
-  plaster: [235, 190, 140],
-  stone: [170, 160, 145],
-  church: [250, 250, 240],
-  tower: [210, 200, 190],
-  industrial: [150, 160, 180],
-  station: [200, 80, 70],
-  ruin: [120, 100, 80],
-} as const satisfies Record<BuildingStyle, RGB>
+const FAMILY = {
+  historic: [176, 120, 72],
+  modern: [240, 200, 150],
+  public: [80, 120, 200],
+  worship: [250, 250, 240],
+  commerce: [220, 90, 150],
+  rural: [130, 150, 60],
+  industry: [150, 160, 180],
+  minor: [190, 180, 170],
+  other: [120, 100, 80],
+} as const satisfies Record<BuildingFamily, RGB>
 for (const b of buildings) {
-  fill([b.outer, ...(b.holes ?? [])], STYLE[buildingStyleOf(b)], 1)
+  fill([b.outer, ...(b.holes ?? [])], FAMILY[familyOf(b.type)], 1)
   for (const ring of [b.outer, ...(b.holes ?? [])])
     polyline([...ring, ring[0]!, ring[1]!], 0.25, [60, 40, 30])
 }

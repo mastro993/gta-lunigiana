@@ -5,7 +5,8 @@
 // both their files and read once, by its source reference (`classref`, `subregid`); the mapped area,
 // which fetch-lig clips to each part's box, is read from every part's file.
 // - Buildings: the footprints of L6871 ("Edificio", ingombro al suolo) and L6870 (minor buildings),
-//   their kind from `edifc_*` or `edi_min_*` through the DBT's `kindOf`. A footprint's Z is its eave
+//   what they are from `edifc_*` or `edi_min_*` through the DBT's `dbtClaim`, each feature the record
+//   its polygons share. A footprint's Z is its eave
 //   (the restitution draws it at the eave): flat on 2,092 of the town's 2,098 L6871 footprints, each
 //   part of a multipolygon at its own (five, stepped eaves), so each polygon is a building with the
 //   highest Z of its rings as the eave; a minor building's Z is its eave too (on the sheds with a
@@ -22,15 +23,12 @@ import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { gunzipSync } from "node:zlib"
 
-import { type BuildingSpec, buildingsOf, local, type Survey, specOf } from "./ctr.ts"
-import { kindOf } from "./dbt.ts"
+import { type DbtAttrs, dbtClaim } from "./building-evidence.ts"
+import { buildingsOf, local, type Survey } from "./ctr.ts"
 import { clipRing, flatRing, type P, TERRAIN_BOX } from "./geometry.ts"
 import { NC5_LAYERS, type Nc5LayerFile } from "./liguria.ts"
 import type { Rect } from "./region.ts"
 import { element5k, localOf, surveyId } from "./survey-ids.ts"
-
-/** A feature's attributes as strings, as the DBT's `kindOf` reads them (no value: ""). */
-type Attrs = Readonly<Record<string, string>>
 
 /** A source reference ("248082_1707522"): its 1:5000 element's code and its serial. */
 export const referenceOf = (ref: string): { readonly section: number; readonly serial: number } => {
@@ -67,13 +65,6 @@ const polygonOf = (
 const topOf = (rings: ReadonlyArray<ReadonlyArray<number>>): number =>
   Math.max(...rings.flatMap((ring) => ring.filter((_, k) => k % 3 === 2)))
 
-/** The spec of CTR code `code`, which `kindOf` only ever names from the CTR's building codes. */
-const spec = (code: string): BuildingSpec => {
-  const s = specOf(code)
-  if (s === undefined) throw new Error(`no building code ${code}`)
-  return s
-}
-
 /** The NC5 in the parts' folders `dirs` (data/raw/lig/<part>/nc5), clipped to `box`: see the module header. */
 export const readNc5 = (dirs: ReadonlyArray<string>, box: Rect = TERRAIN_BOX): Survey => {
   /**
@@ -87,7 +78,7 @@ export const readNc5 = (dirs: ReadonlyArray<string>, box: Rect = TERRAIN_BOX): S
       if (!existsSync(path)) return []
       const file = JSON.parse(gunzipSync(readFileSync(path)).toString()) as Nc5LayerFile
       return file.features.flatMap(({ properties, polygons }) => {
-        const attrs: Attrs = Object.fromEntries(
+        const attrs: DbtAttrs = Object.fromEntries(
           Object.entries(properties).map(([k, v]) => [k, v === null ? "" : String(v)]),
         )
         if (key === undefined) return [{ ref: "", attrs, polygons }]
@@ -100,15 +91,18 @@ export const readNc5 = (dirs: ReadonlyArray<string>, box: Rect = TERRAIN_BOX): S
     })
   }
   /** The buildings of a footprint layer, each polygon at its own eave, minor ones' ids from `base`. */
-  const footprints = (name: string, base: number, attrsOf: (a: Attrs) => Attrs) =>
+  const footprints = (name: string, base: number, attrsOf: (a: DbtAttrs) => DbtAttrs) =>
     layer(name, "classref").flatMap(({ ref, attrs, polygons }) => {
-      const code = kindOf(attrsOf(attrs))
-      if (code === undefined) return []
+      const claim = dbtClaim(attrsOf(attrs))
+      if (claim === undefined) return []
       const { section, serial } = referenceOf(ref)
       return polygons.flatMap((rings, k) => {
         const polygon = polygonOf(rings, box)
-        return buildingsOf(polygon.length === 0 ? [] : [polygon], spec(code), topOf(rings), () =>
-          surveyId("nc5", section, base + localOf(serial, k)),
+        return buildingsOf(
+          polygon.length === 0 ? [] : [polygon],
+          { ...claim, record: ref },
+          topOf(rings),
+          () => surveyId("nc5", section, base + localOf(serial, k)),
         )
       })
     })

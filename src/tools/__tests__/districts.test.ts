@@ -9,10 +9,8 @@ import type { Osm } from "../osm.ts"
 /** A 10 m square house centred on (x, y). */
 const house = (id: number, x: number, y: number): BuildingF => ({
   id,
-  kind: "house",
-  h: 6,
-  style: "plaster",
-  tint: 0,
+  evidence: { claims: ["house"] },
+  height: 6,
   outer: [x - 5, y - 5, x + 5, y - 5, x + 5, y + 5, x - 5, y + 5],
 })
 

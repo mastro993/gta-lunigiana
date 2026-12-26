@@ -10,7 +10,7 @@ import { anchorOf } from "./kinds.ts"
 import { type Cover, coverName } from "./raster.ts"
 import { coverCell } from "./tiles.ts"
 
-export { type Cover, coverName } from "./raster.ts"
+export { type Cover, coverName, OPEN_COVERS } from "./raster.ts"
 
 const { cell } = MAP.heightmap,
   { x: AX, y: AY, i: AI, j: AJ } = anchorOf(MAP.heightmap),

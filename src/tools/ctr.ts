@@ -10,7 +10,8 @@ import { join } from "node:path"
 
 import { staticGrid } from "../sim/collide.ts"
 import type { Area } from "../sim/map/index.ts"
-import { type BuildingStyle, isBored } from "../sim/map/kinds.ts"
+import { isBored } from "../sim/map/kinds.ts"
+import { ctrClaim, type SurveyClaim } from "./building-evidence.ts"
 import { utm32ToLatLon } from "./crs.ts"
 import {
   arcLengths,
@@ -32,56 +33,19 @@ import type { Rect } from "./region.ts"
 import { type DbfEncoding, readShp, type ShpRecord } from "./shp.ts"
 import { localOf, section10k, sheet2k, type SurveySource, surveyId } from "./survey-ids.ts"
 
-/** What a building code says: its kind, a fixed facade style (otherwise plaster or stone by place) and its default wall height, m. */
-export interface BuildingSpec {
-  readonly kind: string
-  readonly style?: BuildingStyle
-  readonly h: number
-}
-
-/**
- * CTR codes read as buildings: what they are, a fixed facade style (otherwise plaster or stone by
- * place) and the wall height used when the record has no plausible elevations. Not buildings
- * here: overhangs (0206), canopies (0208), tents (0209), porticoes and loggias (0240, 0241), all
- * open at ground level, and semi-basements (0235). The old schema uses the same codes
- * (`AE_a.Codice`, and 0205 for the ruins it draws as `ML_l` lines).
- */
-const BUILDING_CODES = {
-  "0201": { kind: "house", h: 6 },
-  "0202": { kind: "industrial", style: "industrial", h: 6 },
-  "0203": { kind: "church", style: "church", h: 10 },
-  "0204": { kind: "construction", h: 6 },
-  "0205": { kind: "ruins", style: "ruin", h: 2.5 },
-  "0207": { kind: "shed", h: 2.5 },
-  "0210": { kind: "greenhouse", style: "industrial", h: 3 },
-  "0211": { kind: "train_station", style: "station", h: 6 },
-  "0212": { kind: "substation", style: "industrial", h: 4 },
-  "0215": { kind: "greenhouse", style: "industrial", h: 3 },
-  "0216": { kind: "barn", h: 5 },
-  "0217": { kind: "tower", style: "tower", h: 12 },
-  "0218": { kind: "silo", style: "industrial", h: 8 },
-  "0244": { kind: "garage", h: 2.6 },
-} as const satisfies Record<string, BuildingSpec>
-type BuildingCode = keyof typeof BUILDING_CODES
-const isBuildingCode = (code: string): code is BuildingCode => Object.hasOwn(BUILDING_CODES, code)
-
-/** A CTR code's building, or undefined when the code is not one. */
-export const specOf = (code: string): BuildingSpec | undefined =>
-  isBuildingCode(code) ? BUILDING_CODES[code] : undefined
-
 /** A surveyed building, as every survey source is read into it. */
-export interface SurveyBuilding {
+export interface SurveyBuilding extends SurveyClaim {
   /** Negative, so it never collides with an OSM id, and unique over every source and section (survey-ids.ts). */
   readonly id: number
-  readonly kind: string
-  readonly style?: BuildingStyle
+  /** The building record its unit belongs to, where the source names one (`Evidence.record`). */
+  readonly record?: string
   /**
    * Surveyed eave elevation (highest eave), m a.s.l. Its ground elevation is not used: on units
    * standing on other units it is their base, and the LiDAR terrain decides where walls start.
    */
   readonly eave?: number
-  /** Wall height when there is no eave elevation (or it is implausible over the terrain), m. */
-  readonly h: number
+  /** Surveyed wall height, for a building with no plausible eave elevation over the terrain, m. */
+  readonly height?: number
   readonly outer: ReadonlyArray<number>
   readonly holes?: ReadonlyArray<ReadonlyArray<number>>
 }
@@ -179,19 +143,20 @@ export const polygonsOf = (
   })
 }
 
-/** The buildings a record's polygons make, polygon `k` numbered `id(k)`, with `spec`'s kind, style and height and the eave elevation when one is surveyed (positive). */
+/** What a survey's record gives each building its polygons make. */
+type SurveyRecord = Pick<SurveyBuilding, "claim" | "sign" | "disused" | "record" | "height">
+
+/** The buildings a record's polygons make, polygon `k` numbered `id(k)`, each with what `record` says and the eave elevation when one is surveyed (positive). */
 export const buildingsOf = (
   polygons: ReadonlyArray<ReadonlyArray<ReadonlyArray<number>>>,
-  spec: BuildingSpec,
+  record: SurveyRecord,
   eave: number,
   id: (k: number) => number,
 ): Array<SurveyBuilding> =>
   polygons.map(([outer, ...holes], k) => ({
     id: id(k),
-    kind: spec.kind,
-    ...(spec.style === undefined ? {} : { style: spec.style }),
+    ...record,
     ...(eave > 0 ? { eave } : {}),
-    h: spec.h,
     outer: outer!,
     ...(holes.length > 0 ? { holes } : {}),
   }))
@@ -246,7 +211,7 @@ const sheetUnit = (sheet: number, base: number, index: number): number => {
 
 /**
  * Adapter (a), the CTR 1:2000 of 2019 in `dir`: buildings (`AED` volumetric units, `AGE` garages
- * and ruins; `Cod_CTR` through `BUILDING_CODES`, `Qt_grmax` the eave), road surfaces (`AVI`,
+ * and ruins; `Cod_CTR` and `Dest_uso`, the use, through `ctrClaim`, `Qt_grmax` the eave), road surfaces (`AVI`,
  * 0101 asphalt, 0102 dirt, `Toponimo`) and the mapped area (`AZR`), clipped to `box`.
  */
 export const readCtr = (dir: string, box = TERRAIN_BOX): Survey => {
@@ -256,12 +221,12 @@ export const readCtr = (dir: string, box = TERRAIN_BOX): Survey => {
     ["AGE", LAYER],
   ] as const)
     for (const { sheet, index, rec } of ctrRecords(dir, layer)) {
-      const spec = specOf(rec.attrs.Cod_CTR!)
-      if (spec === undefined) continue
+      const claim = ctrClaim(rec.attrs.Cod_CTR!, rec.attrs.Dest_uso)
+      if (claim === undefined) continue
       const { section, sheet: n } = sheet2k(sheet),
         unit = sheetUnit(n, base, index)
       buildings.push(
-        ...buildingsOf(polygonsOf(rec, local, box), spec, Number(rec.attrs.Qt_grmax), (k) =>
+        ...buildingsOf(polygonsOf(rec, local, box), claim, Number(rec.attrs.Qt_grmax), (k) =>
           surveyId("ctr2019", section, localOf(unit, k)),
         ),
       )
@@ -324,8 +289,8 @@ export const inReachOf = (reach: Reach | undefined, key: string, b: SurveyBuildi
 /**
  * Adapter (b), the CTR's old schema in `dir`, as the CTR 1:2000 of 2009 (`ctr2009`, files by sheet,
  * `22D04_AE_a`) and the CTR 1:10 000 of 2010 (`ctr10k`, files by section, `249020_AE_a`) share it:
- * buildings (`AE_a`, `Codice` through `BUILDING_CODES`, `Quota_gr` the eave), ruins (the closed
- * `ML_l` lines of code 0205, through `BUILDING_CODES` with no eave: an open wall stub makes no
+ * buildings (`AE_a`, `Codice` and `Dest_uso` through `ctrClaim`, `Quota_gr` the eave), ruins (the
+ * closed `ML_l` lines of code 0205, with no eave: an open wall stub makes no
  * footprint; but a ring sharing half the smaller one's area with a unit of its sheet, which then
  * draws one building twice: `apartFrom`), road surfaces (`AV_a`, 0101 asphalt and 0102 dirt,
  * `Toponimo`, none in a tunnel) and the mapped area (`AC_a`), clipped to `box`. The schema has no
@@ -370,16 +335,16 @@ export const readOldCtr = (
     return of
   }
   const units = bySheet(0, (rec, id) => {
-    const spec = specOf(rec.attrs.Codice!)
-    return spec === undefined
+    const claim = ctrClaim(rec.attrs.Codice!, rec.attrs.Dest_uso)
+    return claim === undefined
       ? []
-      : buildingsOf(polygonsOf(rec, local, box), spec, Number(rec.attrs.Quota_gr), id)
+      : buildingsOf(polygonsOf(rec, local, box), claim, Number(rec.attrs.Quota_gr), id)
   })
   const ruins = bySheet(1, (rec, id) =>
     rec.attrs.Codice === RUIN
       ? buildingsOf(
           polygonsOf({ ...rec, parts: rec.parts.filter(closed) }, local, box),
-          specOf(RUIN)!,
+          ctrClaim(RUIN)!,
           0,
           id,
         )

@@ -25,10 +25,8 @@ const houses: Array<BuildingF> = Array.from({ length: 80 }, (_, i) => {
     y = 15
   return {
     id: i,
-    kind: "house",
-    h: 6,
-    style: "plaster",
-    tint: 0,
+    evidence: { claims: ["house"] },
+    height: 6,
     outer: [x, y, x + 4, y, x + 4, y + 4, x, y + 4],
   }
 })

@@ -91,7 +91,7 @@ const BARRIERS: ReadonlyArray<Barrier> = (() => {
   return [...found.entries()].sort(([a], [b]) => a - b).map(([, barrier]) => barrier)
 })()
 
-test("walls: a tree trunk, buildings by kind and style, the guard rail, the stone wall and a cliff, each 0.3 m off; bare ground is earth, a quarry's bank rock", () => {
+test("walls: a tree trunk, buildings by type, the guard rail, the stone wall and a cliff, each 0.3 m off; bare ground is earth, a quarry's bank rock", () => {
   /** 0.3 m off the middle of the longest edge of `pts`, on its right (outside a counter-clockwise ring). */
   const beside = (pts: ReadonlyArray<number>, closed: boolean) => {
     let best = { x: 0, y: 0, length: 0 }
@@ -109,13 +109,14 @@ test("walls: a tree trunk, buildings by kind and style, the guard rail, the ston
     return best
   }
   const buildings = [
-    ["house", "stone", "stone"],
-    ["house", "plaster", "masonry"],
-    ["church", "church", "stone"],
-    ["ruins", "ruin", "stone"],
-    ["greenhouse", "industrial", "glass"],
-    ["industrial", "industrial", "sheet"],
-    ["substation", "industrial", "sheet"],
+    ["borgo", "stone"],
+    ["villetta", "masonry"],
+    ["church", "stone"],
+    ["ruin", "stone"],
+    ["metato", "stone"],
+    ["greenhouse", "glass"],
+    ["industrial", "sheet"],
+    ["substation", "sheet"],
   ] as const
   /**
    * Whether no building but `own` comes within 0.5 m of `at`: a neighbour 0.3 m off ties with it and
@@ -135,13 +136,11 @@ test("walls: a tree trunk, buildings by kind and style, the guard rail, the ston
           return true
         }),
     )
-  for (const [kind, style, expected] of buildings) {
-    const b = BUILDINGS.find(
-      (c) => c.kind === kind && c.style === style && alone(c, beside(c.outer, true)),
-    )
-    assert.ok(b !== undefined, `a ${kind}/${style} building standing alone`)
+  for (const [type, expected] of buildings) {
+    const b = BUILDINGS.find((c) => c.type === type && alone(c, beside(c.outer, true)))
+    assert.ok(b !== undefined, `a ${type} standing alone`)
     const at = beside(b.outer, true)
-    assert.equal(wallAt(at.x, at.y), expected, `${kind}/${style}`)
+    assert.equal(wallAt(at.x, at.y), expected, type)
   }
   for (const [kind, expected] of [
     ["guard_rail", "rail"],
@@ -184,7 +183,7 @@ test("walls: the nearest source wins, a trunk by a house wall is the trunk; a ba
       }
     | undefined
   for (const b of BUILDINGS) {
-    if (pair !== undefined || b.kind !== "house" || b.style !== "plaster") continue
+    if (pair !== undefined || b.type !== "villetta") continue
     const pts = b.outer
     // oxlint-disable-next-line no-unmodified-loop-condition -- the treesIn callback sets pair
     for (let i = 0, j = pts.length - 2; i < pts.length && pair === undefined; j = i, i += 2) {
