@@ -17,9 +17,10 @@
  *
  * @module audio/synth/scrape
  */
-import { bufferOf, loop, noiseSamples, smoothstep } from "../buffers.ts"
+import { gainTo, loop, noiseSteps, scale, smoothstep, type Steps } from "../buffers.ts"
 import type { Continuous, Material, VoiceFactory } from "../types.ts"
 import { draw, drawLog, fadeOut, glide } from "./graph.ts"
+import { loopsOf } from "./loops.ts"
 
 type ScrapeSound = Extract<Continuous, { readonly kind: "scrape" }>
 
@@ -53,6 +54,12 @@ export interface Texture {
   readonly knocks: ReadonlyArray<Knocks>
 }
 
+/** Adds a bump of `len` samples and height `h` at sample `i0` into the loop `out`, wrapping past its end: one sine period (no DC), up and down. */
+const bump = (out: Float32Array, i0: number, len: number, h: number): void => {
+  const n = out.length
+  for (let j = 0; j < len; j++) out[(i0 + j) % n]! += h * Math.sin((2 * Math.PI * j) / len)
+}
+
 /** Adds a mode at `hz` struck with `amp` at sample `i0` into the loop `out`, ringing to −60 dB and wrapping past its end. */
 const ring = (
   out: Float32Array,
@@ -79,26 +86,33 @@ const ring = (
   }
 }
 
-/** `samples` scaled in place to RMS `to` (left silent if silent). */
-const toRms = (samples: Float32Array, to: number): Float32Array => {
-  let energy = 0
-  for (const v of samples) energy += v * v
-  const gain = energy > 0 ? to / Math.sqrt(energy / samples.length) : 0
-  for (let i = 0; i < samples.length; i++) samples[i]! *= gain
-  return samples
+/** Dips the level of `out` by up to `depth` over `len` samples from `start`, neither a whole number: deepest at both ends (a raised cosine). */
+const dip = (out: Float32Array, start: number, len: number, depth: number): void => {
+  const end = Math.min(out.length, Math.round(start + len))
+  for (let i = Math.round(start); i < end; i++)
+    out[i]! *= 1 - depth * 0.5 * (1 + Math.cos((2 * Math.PI * (i - start)) / len))
 }
 
-/** `texture`'s loop at `sampleRate`, RMS `LOOP_RMS`; everything ringing past the end carries on at the start, so it loops seamlessly. */
-export const surfaceLoop = (
+/** Lays `out`'s grit, `grit` times as loud, over the `bed`. */
+const lay = (out: Float32Array, grit: number, bed: Float32Array): void => {
+  for (let i = 0; i < out.length; i++) out[i] = grit * out[i]! + bed[i]!
+}
+
+/** A step of `surfaceSteps` adds about this many samples of grit: usually under a millisecond. */
+const STEP = 4000
+
+/** `texture`'s loop at `sampleRate`, RMS `LOOP_RMS`, in short steps; everything ringing past the end carries on at the start, so it loops seamlessly. */
+export function* surfaceSteps(
   texture: Texture,
   sampleRate: number,
   random: () => number = Math.random,
-): Float32Array<ArrayBuffer> => {
+): Steps {
   const n = Math.round((LENGTH / V_REF) * sampleRate),
     out = new Float32Array(n),
     metre = n / LENGTH
   const floor = 0.1 ** texture.gamma
-  // Each bump rides up and down: one sine period (no DC), its height drawn from the power law.
+  let added = 0
+  // The bumps' heights are drawn from the power law.
   for (
     let x = -Math.log(1 - random()) / texture.bumps;
     x < LENGTH;
@@ -107,12 +121,20 @@ export const surfaceLoop = (
     const h = 0.1 * (1 - random() * (1 - floor)) ** (-1 / texture.gamma),
       sign = random() < 0.5 ? -1 : 1
     const [w0, w1] = texture.width,
-      len = Math.max(2, Math.round((w0 + (w1 - w0) * random()) * sampleRate)),
-      i0 = Math.floor(x * metre)
-    for (let j = 0; j < len; j++) out[(i0 + j) % n]! += sign * h * Math.sin((2 * Math.PI * j) / len)
+      len = Math.max(2, Math.round((w0 + (w1 - w0) * random()) * sampleRate))
+    bump(out, Math.floor(x * metre), len, sign * h)
+    added += len
+    if (added < STEP) continue
+    added = 0
+    yield
   }
-  const bed = toRms(noiseSamples("pink", n, sampleRate, random), 1)
-  for (let i = 0; i < n; i++) out[i] = texture.grit * out[i]! + bed[i]!
+  yield
+  const bed = yield* noiseSteps("pink", n, sampleRate, random)
+  yield
+  scale(bed, gainTo(1, bed))
+  yield
+  lay(out, texture.grit, bed)
+  yield
   for (const k of texture.knocks) {
     const count = Math.round(LENGTH / k.every)
     for (let c = 0; c < count; c++) {
@@ -127,26 +149,27 @@ export const surfaceLoop = (
           amp / k.modes,
           sampleRate,
         )
+      yield
     }
   }
   if (texture.joints !== undefined) {
-    // Whole joints over the loop, jittered then scaled to fit it exactly; the level dips at each (a raised cosine).
+    // Whole joints over the loop, jittered then scaled to fit it exactly; the level dips at each.
     const { every, jitter, depth } = texture.joints
     const spans = Array.from(
       { length: Math.round(LENGTH / every) },
       () => 1 + jitter * (2 * random() - 1),
     )
-    const scale = n / spans.reduce((sum, s) => sum + s, 0)
+    const fit = n / spans.reduce((sum, s) => sum + s, 0)
     let at = 0
     for (const span of spans) {
       const start = at,
-        len = span * scale
+        len = span * fit
       at += len
-      for (let i = Math.round(start); i < Math.min(n, Math.round(at)); i++)
-        out[i]! *= 1 - depth * 0.5 * (1 + Math.cos((2 * Math.PI * (i - start)) / len))
+      dip(out, start, len, depth)
+      yield
     }
   }
-  toRms(out, LOOP_RMS)
+  scale(out, gainTo(LOOP_RMS, out))
   return out
 }
 
@@ -212,9 +235,10 @@ const PLASTER = {
 
 /** Every material's grind. TUNED in Chrome against the scrape references (centroid, band flatness, octaves) and to peak near 0.5 at 12 m/s. */
 export const LAYERS = {
-  masonry: PLASTER,
-  // A body sliding on the road or paving grinds like a rendered wall.
+  // A body sliding on the road or paving grinds like a rendered wall. The first of them, as the loops are made ahead in this order and
+  // the traffic grinds along it by itself.
   road: PLASTER,
+  masonry: PLASTER,
   // Rubble stone: the level swings 10 dB at every 0.3 m stone (a 33 Hz buzz at 10 m/s), chips.
   stone: {
     texture: {
@@ -346,20 +370,10 @@ const PANELS = { count: [8, 12], hz: [150, 3000], q: [60, 120] } as const
 export const scrapeGain = (speed: number): number =>
   Math.min(1, Math.max(0, speed) / FULL) ** 0.75 || 0
 
-const surfaces = new WeakMap<BaseAudioContext, Map<Material, AudioBuffer>>()
-
-/** `material`'s surface loop for `ctx`, made on first use. */
-const surfaceOf = (ctx: BaseAudioContext, material: Material): AudioBuffer => {
-  // ponytail: computed on the main thread the first time a material is scraped (a few ms, once per material and context); bake ahead if it ever hitches.
-  const made = surfaces.get(ctx) ?? new Map<Material, AudioBuffer>()
-  surfaces.set(ctx, made)
-  let buffer = made.get(material)
-  if (buffer === undefined) {
-    buffer = bufferOf(ctx, surfaceLoop(LAYERS[material].texture, ctx.sampleRate))
-    made.set(material, buffer)
-  }
-  return buffer
-}
+/** Every material's surface loop. */
+const surfaces = loopsOf(Object.keys(LAYERS) as Array<Material>, (material, sampleRate) =>
+  surfaceSteps(LAYERS[material].texture, sampleRate),
+)
 
 /** Grinding along a wall at `speed` m/s, on `material`; a new material fades its layer in over the old one. */
 export const scrape: VoiceFactory<ScrapeSound> = ({ ctx, out, cents, kit }) => {
@@ -387,7 +401,7 @@ export const scrape: VoiceFactory<ScrapeSound> = ({ ctx, out, cents, kit }) => {
     const spec: Layer = LAYERS[material],
       level = new GainNode(ctx, { gain: 0 })
     level.gain.setTargetAtTime(spec.gain, now, 0.05)
-    const surface = loop(ctx, surfaceOf(ctx, material))
+    const surface = loop(ctx, surfaces.get(ctx, material))
     cents.connect(surface.detune)
     surface.connect(level)
     level
@@ -469,3 +483,4 @@ export const scrape: VoiceFactory<ScrapeSound> = ({ ctx, out, cents, kit }) => {
     stop: (now) => fadeOut(output, [judder, ...(held?.layer.sources ?? [])], now),
   }
 }
+scrape.prepare = surfaces.prepare
