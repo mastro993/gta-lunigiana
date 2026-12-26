@@ -18,16 +18,17 @@
 import { Ops } from "@typeonce/ritmo-math"
 
 import { walkBy } from "../body.ts"
-import { insideSpans, segD2, segDist2 } from "../collide.ts"
+import { segD2, segDist2 } from "../collide.ts"
 import { addToBuckets, bucketItems, emptyBuckets } from "../map/buckets.ts"
 import type { Layer } from "../map/format/tile-file.ts"
 import { atGrade, deckNear, groundZ } from "../map/ground.ts"
 import { type Area, isWaterArea, type Water } from "../map/index.ts"
 import { IN_POLYGON, reachOf } from "../map/kinds.ts"
-import { edgesAcross, type Rings } from "../map/outline.ts"
+import type { Rings } from "../map/outline.ts"
 import { derived, eachTile, type Place, placeAt, placeRegion, type Region } from "../map/tiles.ts"
 import { coastOf, edgesOf, shoreward } from "./banks.ts"
 import { channelOf, SEA_LEVEL, SPEED, STAGE } from "./channel.ts"
+import { bandedSpans, holds } from "./spans.ts"
 
 /** One straight reach between two vertices of a water piece, with what its two ends carry. */
 interface Reach {
@@ -168,25 +169,6 @@ const nearestIn = (own: ReadonlyArray<Reach>) => {
   }
 }
 
-/**
- * Whether (x, y) is inside `rings`, as `inRings` answers to the bit, reading only the edges in the
- * point's band of y (`edgesAcross`: one band, so each edge once): the others do not cross its row. A
- * river polygon lies whole in every tile it comes near, the Magra's with 1,632 vertices on its outline.
- */
-const holds = (rings: Rings, x: number, y: number): boolean => {
-  let inside = false
-  for (const ring of rings)
-    edgesAcross(ring, y, y, (i) => {
-      const j = i === 0 ? ring.length / 2 - 1 : i - 1,
-        xi = ring[2 * i]!,
-        yi = ring[2 * i + 1]!,
-        xj = ring[2 * j]!,
-        yj = ring[2 * j + 1]!
-      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
-    })
-  return inside
-}
-
 /** The reaches of `w`'s pieces, by piece then vertex (a zero-length one holds none). */
 const reachesOf = (w: Layer<Water>): Array<Reach> => {
   const out: Array<Reach> = []
@@ -222,7 +204,7 @@ const reachesOf = (w: Layer<Water>): Array<Reach> => {
 }
 
 /**
- * The parts of `reaches` inside `rings`, each cut where it crosses their edges (`insideSpans`), its
+ * The parts of `reaches` inside `rings`, each cut where it crosses their edges (`bandedSpans`), its
  * bed, stage and speed read at its new ends, in their order; all of `reaches` where none lies
  * inside. A river polygon's water is its waterways' where they run in it, as the map build carves
  * it (`nearestOn` in src/tools/water-areas.ts): a ditch on the terrace beside the Magra's polygon on the
@@ -232,7 +214,7 @@ const insideOf = (
   reaches: ReadonlyArray<Reach>,
   rings: ReadonlyArray<ReadonlyArray<number>>,
 ): Array<Reach> => {
-  const spans = insideSpans(rings, IN_POLYGON),
+  const spans = bandedSpans(rings, IN_POLYGON),
     at = (a: number, b: number, t: number) => a + (b - a) * t
   const out = reaches.flatMap((r) =>
     spans(r.ax, r.ay, r.bx, r.by).map(([t0, t1]): Reach =>

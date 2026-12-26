@@ -4824,6 +4824,8 @@ or builds them from the pinned inputs and checks a second build on another runne
     `trains-world.map-test.ts`: animals brought out along the whole of Monzone's line, 250 m apart
     (92 games, 337 animals), none on its track at grade;
     `src/sim/water/__tests__/channel.map-test.ts`: the whole rail bed dry where a stream crosses it;
+    `spans.map-test.ts` beside it: where every waterway runs in its river polygons, to the bit as
+    `insideSpans` finds it;
     `rivers-walked.map-test.ts` and `rivers-walked-cesena.map-test.ts` beside it: the water in and by
     every river polygon as a walk over all its edges and reaches answers;
     `season-snow.map-test.ts`: Monte Alto's north face white on a new game started on
