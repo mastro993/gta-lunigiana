@@ -27,7 +27,11 @@ const fake = (resident: ReadonlyArray<string> = []) => {
   const here = new Set(resident)
   const pending = new Map<
     string,
-    { ok: (file: Uint8Array) => void; fail: (error: Error) => void }
+    {
+      ok: (file: Uint8Array) => void
+      fail: (error: Error) => void
+      count: (bytes: number) => void
+    }
   >()
   const requested: Array<string> = []
   const calls: Array<string> = []
@@ -48,11 +52,11 @@ const fake = (resident: ReadonlyArray<string> = []) => {
     reach: STEP_REACH,
     onProvided: (key: string) => calls.push(`provided ${key}`),
     onDropped: (key: string) => calls.push(`dropped ${key}`),
-    load: (url: URL, signal: AbortSignal) =>
+    load: (url: URL, signal: AbortSignal, count: (bytes: number) => void) =>
       new Promise<Uint8Array>((ok, fail) => {
         const key = url.pathname.slice(1, -".bin".length)
         requested.push(key)
-        pending.set(key, { ok, fail })
+        pending.set(key, { ok, fail, count })
         // As fetch does: a cancelled download fails with the signal's reason.
         signal.addEventListener("abort", () => {
           pending.delete(key)
@@ -60,6 +64,7 @@ const fake = (resident: ReadonlyArray<string> = []) => {
         })
       }),
     now: () => clock,
+    network: new EventTarget(),
   }
   return {
     host,
@@ -77,11 +82,17 @@ const fake = (resident: ReadonlyArray<string> = []) => {
       pending.delete(key)
     },
     pending: () => [...pending.keys()],
+    /** `bytes` more of the file of `key` come. */
+    bring: (key: string, bytes: number) => pending.get(key)!.count(bytes),
+    /** The browser says the connection is back. */
+    online: () => host.network.dispatchEvent(new Event("online")),
     wait: (ms: number) => (clock += ms),
   }
 }
 
 const none: ReadonlySet<string> = new Set()
+/** What fetch throws when no answer comes: the connection is down, or the server is. */
+const lost = () => new TypeError("Failed to fetch")
 /** In tile 0_0, 900 m from its south-west corner: the step's square holds only 0_0, the kilometre round it four tiles. */
 const near: Point = { x: 900, y: 900 }
 
@@ -127,6 +138,21 @@ test("ready: every tile a step reads round the player and round the extra point 
   assert.deepEqual(net.requested, ["-1_-2", "-1_-1", "0_-1"])
   net.here.add("-1_-2")
   assert.equal(stream.ready(near, respawn), true)
+})
+
+test("a tile the next step reads starts at once though three others hold every slot: one more at a time, and none for the others", async () => {
+  const net = fake(["0_0"])
+  const stream = makeTileStream(net.host)
+  stream.update(near, undefined, new Set(["2_0"]))
+  assert.deepEqual(net.pending(), ["-1_-1", "0_-1", "-1_0"], "the kilometre round the player")
+  // The player dies: the game stands still for the respawn's tile, and no slow download need end first.
+  const respawn = { x: -1000, y: -3000 }
+  stream.update(near, respawn, new Set(["2_0"]))
+  assert.deepEqual(net.pending(), ["-1_-1", "0_-1", "-1_0", "-1_-2"])
+  net.answer("-1_-1")
+  await settle()
+  stream.update(near, respawn, new Set(["2_0"]))
+  assert.deepEqual(net.pending(), ["0_-1", "-1_0", "-1_-2"], "three run: 2_0 waits its turn")
 })
 
 test("a tile is let go only past 1.5 km from the player, never while the view or the extra point needs it, and the host hears first", () => {
@@ -198,6 +224,131 @@ test("a failed download is retried after a wait that doubles", async (t) => {
   assert.equal(stream.ready(near, undefined), true)
 })
 
+/**
+ * A stream over `net` whose downloads all fail with `error` at once, updated every 100 ms for `ms`:
+ * how many downloads of each tile started in that time.
+ */
+const outage = async (
+  net: ReturnType<typeof fake>,
+  stream: ReturnType<typeof makeTileStream>,
+  ms: number,
+  error: () => Error,
+) => {
+  const before = net.requested.length
+  for (let t = 0; t < ms; t += 100) {
+    stream.update(near, undefined, none)
+    for (const key of net.pending()) net.refuse(key, error())
+    await settle()
+    net.wait(100)
+  }
+  const starts = new Map<string, number>()
+  for (const key of net.requested.slice(before)) starts.set(key, (starts.get(key) ?? 0) + 1)
+  return starts
+}
+
+test("the connection is back (online): every tile it failed is asked for again within half a second, three at a time, however long it was down", async (t) => {
+  t.mock.method(console, "warn", () => {})
+  const net = fake()
+  const stream = makeTileStream(net.host)
+  await outage(net, stream, 120_000, lost)
+  const asked = net.requested.length
+  net.online()
+  net.wait(500)
+  stream.update(near, undefined, none)
+  assert.deepEqual(net.requested.slice(asked), ["0_0", "-1_-1", "0_-1"])
+  // It was not back after all: the waits grow again, the second a second long.
+  for (const key of net.pending()) net.refuse(key, lost())
+  await settle()
+  net.wait(999)
+  stream.update(near, undefined, none)
+  assert.deepEqual(net.requested.slice(asked + 3), ["-1_0"], "the fourth had not had its turn")
+  net.wait(1)
+  stream.update(near, undefined, none)
+  assert.deepEqual(net.requested.slice(asked + 4), ["0_0", "-1_-1"])
+})
+
+test("with no online event (a VPN, a captive portal) a tile the next step reads waits 2 s at most, the others up to 16 s", async (t) => {
+  t.mock.method(console, "warn", () => {})
+  const net = fake()
+  const stream = makeTileStream(net.host)
+  await outage(net, stream, 60_000, lost)
+  const starts = await outage(net, stream, 160_000, lost)
+  assert.ok(starts.get("0_0")! >= 75 && starts.get("0_0")! <= 80, `0_0: ${starts.get("0_0")}`)
+  for (const key of ["-1_-1", "0_-1", "-1_0"]) assert.equal(starts.get(key), 10, key)
+})
+
+test("a server that answers with an error keeps its backoff: no shorter wait for the next step's tile, and online changes nothing", async (t) => {
+  t.mock.method(console, "warn", () => {})
+  const net = fake()
+  const stream = makeTileStream(net.host)
+  const down = () => new HttpError(new URL("https://tiles.test/0_0.bin"), 503)
+  await outage(net, stream, 60_000, down)
+  const asked = net.requested.length
+  net.online()
+  net.wait(500)
+  stream.update(near, undefined, none)
+  assert.equal(net.requested.length, asked)
+  const starts = await outage(net, stream, 160_000, down)
+  for (const [key, count] of starts) assert.equal(count, 10, key)
+})
+
+test("a connection that flaps, online ten times a second, starts each tile twice a second at most", async (t) => {
+  t.mock.method(console, "warn", () => {})
+  const net = fake()
+  const stream = makeTileStream(net.host)
+  const starts = new Map<string, number>()
+  for (let i = 0; i < 100; i++) {
+    for (const [key, count] of await outage(net, stream, 100, lost))
+      starts.set(key, (starts.get(key) ?? 0) + count)
+    net.online()
+  }
+  assert.equal(starts.size, 4)
+  for (const [key, count] of starts) assert.ok(count >= 15 && count <= 20, `${key}: ${count}`)
+})
+
+test("it listens for online only while a failed tile waits, and no more once a tile is gone", async (t) => {
+  t.mock.method(console, "warn", () => {})
+  t.mock.method(console, "error", () => {})
+  const net = fake()
+  const heard = new Set<unknown>()
+  t.mock.method(net.host.network, "addEventListener", (_: string, f: unknown) => heard.add(f))
+  t.mock.method(net.host.network, "removeEventListener", (_: string, f: unknown) => heard.delete(f))
+  const stream = makeTileStream(net.host)
+  stream.update(near, undefined, none)
+  assert.equal(heard.size, 0, "nothing has failed")
+  net.refuse("0_0", lost())
+  net.refuse("-1_-1", lost())
+  await settle()
+  assert.equal(heard.size, 1)
+  net.wait(500)
+  stream.update(near, undefined, none)
+  net.answer("0_0")
+  await settle()
+  stream.update(near, undefined, none)
+  assert.equal(heard.size, 1, "-1_-1 has not come")
+  net.answer("-1_-1")
+  await settle()
+  stream.update(near, undefined, none)
+  assert.equal(heard.size, 0, "both came")
+  net.refuse("0_-1", lost())
+  await settle()
+  net.wait(500)
+  stream.update({ x: 4900, y: -5900 }, undefined, none)
+  assert.equal(heard.size, 0, "the player has left the tile that failed")
+  stream.update(near, undefined, none)
+  net.refuse("0_-1", lost())
+  await settle()
+  assert.equal(heard.size, 1)
+  net.refuse("-1_0", new HttpError(new URL("https://tiles.test/-1_0.bin"), 404))
+  await settle()
+  assert.equal(heard.size, 0, "a tile is gone: only a reload helps")
+  net.wait(500)
+  stream.update(near, undefined, none)
+  net.refuse("0_-1", lost())
+  await settle()
+  assert.equal(heard.size, 0, "a later failure does not listen again")
+})
+
 test("a tile the store refuses (from another build) or the server has not (404) is gone: tried no more, and named", async (t) => {
   t.mock.method(console, "error", () => {})
   const net = fake()
@@ -247,6 +398,30 @@ test("a download that stalls past its deadline is cancelled and tried again; one
   await settle()
   stream.update(near, undefined, none)
   assert.deepEqual(net.pending().slice(0, 1), ["0_0"])
+})
+
+test("a slow download goes on while it brings 16 kB in every 15 s; one that trickles is cancelled after 15 s", async (t) => {
+  t.mock.method(console, "warn", () => {})
+  const net = fake()
+  const stream = makeTileStream(net.host)
+  stream.update(near, undefined, none)
+  assert.deepEqual(net.pending(), ["0_0", "-1_-1", "0_-1"])
+  // 0_0 at 1.1 kB/s in chunks, for the 10 min a 0.7 MB tile takes so; -1_-1 brings a byte every 14 s, 0_-1 nothing.
+  for (let s = 0; s < 600; s += 7) {
+    net.wait(7000)
+    assert.ok(net.pending().includes("0_0"), `0_0 still runs after ${s + 7} s`)
+    net.bring("0_0", 8000)
+    if (s % 14 === 7 && net.pending().includes("-1_-1")) net.bring("-1_-1", 1)
+    stream.update(near, undefined, none)
+    await settle()
+    const running = net.pending().filter((key) => key === "-1_-1" || key === "0_-1")
+    if (s === 7) assert.equal(running.length, 2, "both still run after 14 s")
+    if (s === 14) assert.equal(running.length, 0, "both are cancelled after 21 s")
+  }
+  // It stops moving: 15 s later its slot is free.
+  net.wait(15_001)
+  stream.update(near, undefined, none)
+  assert.ok(!net.pending().includes("0_0"))
 })
 
 test("a download that lands once nothing needs it is let go, not handed over", async () => {
