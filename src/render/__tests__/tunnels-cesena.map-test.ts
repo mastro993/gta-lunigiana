@@ -26,11 +26,14 @@ test("Cesena: every road in a tunnel drawn at its floor, its bore under the hill
   // With the roads fitted again round a deck or bore a pinned junction left short (issue #244), the
   // garage's service bores 775633109 to 775633116 at (17085, -20875) lie up to 6 m lower, clear of
   // one another, more of their walls under the hill (walls 38463 -> 38607).
+  // With the lower of two overlapping carriageways given the ground it lies on (issue #245), the
+  // ground among that garage's service roads falls up to 3.8 m at (17096, -20884), and the bores
+  // 775633109 and 775633116 draw four wall triangles fewer each (walls 38607 -> 38599).
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 336,
     passages: 125,
     metres: 13298,
-    walls: 38607,
+    walls: 38599,
     mouths: 374,
     portals: 32,
     heads: 65,
