@@ -3380,7 +3380,10 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   landing 717088457 rose 2.6 m over the ground to clear it and still fell short. Left to the fit
   alone, an end indoors climbed or fell toward the ground at the grade limit: that stub 0.6 m in 2.4
   m, and the goods lifts' bridges 838329916 and 838329918 by Pontremoli 3.8 m in 12.7 m and 5.0 m in
-  16.8 m. The first `MOUTH` m (5.66) out of each joint keep the grid at the joint's level, and at a
+  16.8 m. The steps 984450799 beside one such lift in Cesena's hills are mapped 2.7 m long from the
+  subway's floor to the street: with the street back on its own ground there they climb 4.6 m
+  in that length, too steep to pass for a stair (1.3 m before, when the lift's end sank the street
+  3.7 m). The first `MOUTH` m (5.66) out of each joint keep the grid at the joint's level, and at a
   bore's mouth the
   hold is written ahead of every claim (the profiler's `mouth()` hook): the stream banks carved
   under the footbridges' ends had sunk them 2.5–3.6 m. Crossing over a fitted tunnel or under a
@@ -3449,7 +3452,7 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   4.2 m, and Aulla's footway 1311831119 clears the tunnel 1311831121 by 4.0 m (0.4 m). A road's
   bridge takes no bound from a path or steps at grade under it, its approaches keeping their level.
   A path or steps at grade inside the carriageway of a road at grade that a
-  path's bridge leaves from is that road's sidewalk there, and no crossing (`beside` in
+  path's bridge leaves from is that road's sidewalk there, and no crossing (`sidewalk` in
   `road-levels.ts`, issue #247): the footbridge 93746169 rose 4.7 m in its first 5 m off Via Aurelia
   to clear the footway 1423036800, 3.4 m off the road's centreline, which dipped 1.3 m under the
   road. None dips under the water within its core's reach (`coreHalf`, which its claim writes;
