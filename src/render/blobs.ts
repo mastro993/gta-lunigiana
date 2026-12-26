@@ -77,7 +77,7 @@ const animalShape = new WeakMap<AnimalNode, Pick<Caster, "a" | "b" | "cx" | "cz"
 const shapeOf = (node: AnimalNode): Pick<Caster, "a" | "b" | "cx" | "cz"> => {
   let shape = animalShape.get(node)
   if (shape === undefined) {
-    const stand = node.frames.stand
+    const stand = node.frames.get("stand")
     if (stand.boundingBox === null) stand.computeBoundingBox()
     const { min, max } = stand.boundingBox!
     shape = {

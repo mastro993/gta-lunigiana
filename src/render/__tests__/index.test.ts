@@ -72,7 +72,7 @@ import {
   Vehicles,
 } from "../index.ts"
 import { PALETTE } from "../palette.ts"
-import { PersonNode } from "../people.ts"
+import { PERSON_FRAMES, PersonNode } from "../people.ts"
 import { CUT_UNIFORMS } from "../see-through.ts"
 import { SeeThrough } from "../sightline.ts"
 import { signalLampMaterials, vehicleLampMaterials } from "../sky/glow.ts"
@@ -167,13 +167,11 @@ test("registries: a detached node frees its own geometry (frames, pool, proxy), 
     person.pose()
     watch(`person ${gait} x-ray`, shownProxy(person)!.geometry)
   }
-  for (const [who, node] of [
-    ["person", person],
-    ["cat", cat],
-  ] as const) {
-    watch(`${who} pool`, node.pool.geometry)
-    for (const [name, frame] of Object.entries(node.frames)) watch(`${who} ${name}`, frame)
-  }
+  watch("person pool", person.pool.geometry)
+  for (const name of PERSON_FRAMES) watch(`person ${name}`, person.frames.get(name))
+  watch("cat pool", cat.pool.geometry)
+  for (const name of ["stand", "step1", "step2"] as const)
+    watch(`cat ${name}`, cat.frames.get(name))
   assert.ok(vehicles.remove(1) && people.remove(2) && animals.remove(3) && trains.remove(4))
   assert.deepEqual([...freed].sort(), [
     "car x-ray",
@@ -628,7 +626,8 @@ test("in the water a person shows no x-ray, and a swimmer floats with the water 
   person.pose()
   assert.ok(Math.abs(person.position.y - (bed + 5 - 0.66 * LOOK.height)) < 1e-9)
   assert.ok(
-    person.body.geometry === person.frames.swim1 || person.body.geometry === person.frames.swim2,
+    person.body.geometry === person.frames.get("swim1") ||
+      person.body.geometry === person.frames.get("swim2"),
   )
   person.floating(true, bed + 0.5, true)
   person.place(0, 0, 0, atGrade(0, 0))
