@@ -11,7 +11,7 @@ import type { MapId } from "../maps.ts"
  * The overview's bitmap as the full map holds it: its file downloaded the first time the map opens
  * (`want`; a failed download is tried again at the next opening), decoded at each opening still open
  * when the file is in (so openings while it downloads decode it once), and released when the map
- * closes (`release`), as Lunigiana's decodes to about 56 MB (3410 × 4096 × 4 B). `ready` hears that
+ * closes (`release`), as Lunigiana's decodes to about 63 MB (3842 × 4096 × 4 B). `ready` hears that
  * the bitmap came while the map is still open, `failed` that it will not come in this opening; one
  * that comes after the map closed is let go at once.
  */
@@ -85,7 +85,8 @@ const SHARP = 1.5
  * The picture the full map shows: the small overview first, then the overview itself. The overview's
  * file downloads as soon as the small one's is in (or has failed), so it is there for a zoom, and is
  * decoded only when the map is shown larger than the small one is sharp (`at`), which it then
- * replaces until the map closes: decoded, Lunigiana's holds 63 MB and its small one 4 MB.
+ * replaces until the map closes: decoded, Lunigiana's holds 63 MB and its small one 15.7 MB. If its
+ * download fails before `at` first asks for it, that asks again; after, the next opening does.
  */
 export const overviewPicture = <B extends { readonly width: number; close(): void }>(
   downloads: { readonly small: () => Promise<Blob>; readonly full: () => Promise<Blob> },

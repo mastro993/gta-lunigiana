@@ -3956,15 +3956,16 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   ([map.md](map.md#the-small-overview)), then the overview's own file downloads behind it
   (`overviewPicture`): 777 kB, then 8.0 MB. From the key to the picture took 0.76 s at 1.5 MB/s and
   100 ms of latency and 2.46 s at 0.4 MB/s and 400 ms, against 5.69 and 20.68 s with the overview
-  alone (one run each at 1280 × 720, headless Chrome on a 4-core machine with no GPU, 2026-12-25). The
-  overview is decoded and takes the small one's place only once the map is shown at more than 1 device pixel for 1.5 of the
-  small one's (`SHARP`): zoomed in past 2.3 times at 1280 × 720 and 1.4 at 1920 × 1080, or at once
-  in a window whose map is over 1,280 device pixels wide. If the small one does not come, the
-  overview is shown as soon as it does; if the overview does not, the small one stays. A failed
-  download is tried again at the next opening, and the overview's at a zoom that wants it too. Each
-  is decoded with `createImageBitmap` at each opening that shows it and released when the map closes
-  (`overviewBitmap`): decoded, a picture holds 4 B a pixel, 63 MB for Lunigiana's overview and
-  15.7 MB for its small one. The frame, the labels, the
+  alone (one run each at 1280 × 720, headless Chrome on a 4-core machine with no GPU, 2026-12-25).
+  The overview is decoded and takes the small one's place only once the map is shown at more than 1
+  device pixel for 1.5 of the small one's (`SHARP`): zoomed in past 2.3 times at 1280 × 720 and 1.4
+  at 1920 × 1080, or at once in a window whose map is over 1,280 device pixels wide. If the small
+  one does not come, the overview is shown as soon as it does; if the overview does not, the small
+  one stays. A failed download is tried again at the next opening; the overview's also at the first
+  zoom that wants it, if it failed before the map was shown that large, so on a map that wants it
+  from the start only the next opening does. Each is decoded with `createImageBitmap` at each
+  opening that shows it and released when the map closes (`overviewBitmap`): decoded, a picture
+  holds 4 B a pixel, 63 MB for Lunigiana's overview and 15.7 MB for its small one. The frame, the labels, the
   north arrow, the scale bar and the player are painted live at screen resolution over it. It names
   the OSM towns, villages and hamlets (`place=*` POIs, localities left out), then the peaks inside a
   HUD landmark district of their name (Monte Sagro, Pizzo d'Uccello...), once per place: two of one
