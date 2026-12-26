@@ -17,7 +17,7 @@ import { thunder } from "./thunder.ts"
 import { groan, scream } from "./voices.ts"
 import { water } from "./water.ts"
 
-/** Continuous world sounds. */
+/** Continuous world sounds. The speaker prepares them in this order: in rain the drumming is wanted at the first car, sooner than a stream is heard. */
 export const WORLD_VOICES = { rain, roof, water, wind, crickets, plBell } satisfies Pick<
   Voices,
   "water" | "wind" | "crickets" | "rain" | "roof" | "plBell"

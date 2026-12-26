@@ -1723,9 +1723,9 @@ driving, a train too.
   is the river, heard in the first frame after the key, and the rain if it is raining. The rain and
   its drumming go first: in rain the drumming is wanted as soon as the player gets into a car, and
   no stream or fountain is heard at the spawn. A `prepare` that fails mutes nothing: the voice makes
-  the loop itself when it is heard. In Chrome on a 4-core container without a GPU (medians of 5
-  presses, range in brackets) the loops take some 130 tasks of 2.1 ms, 6 at worst, and are ready 3.5
-  s (2.8–4.2) after the key, and a wall's first scrape then takes 1.2 ms (0.7–2.6) of its frame
+  the loop itself when it is heard. In Chrome on a 4-core container without a GPU (medians of 5 or 6
+  sessions, range in brackets) all fifteen take some 100 tasks of 2 ms, 4.4 at worst, and are ready
+  1.5 s (1.4–1.8) after the key. A wall's first scrape then takes 1.2 ms (0.7–2.6) of its frame
   instead of 27.5 (0.7–62.7); the first rain takes 1.2 ms (1.1–1.3) instead of 14.9 (14–16.6), its
   first drumming 0.9 (0.8–1.2) instead of 15.8 (15–20.9). With the CPU slowed 4x the rain's are
   ready some 13 s after the key, all of them only some 35–45 s after it.
