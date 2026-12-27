@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import { test } from "node:test"
 
 import { Clock, type FixedLoop, Result } from "@typeonce/ritmo"
@@ -32,6 +33,27 @@ const view = (patch: Partial<PlayerViewModel>): PlayerViewModel => ({
   subtitle: undefined,
   turns: 0,
   ...patch,
+})
+
+test("interaction subtitles leave the prompt readable on desktop and short touch screens", () => {
+  const css = readFileSync(new URL("../hud.css", import.meta.url), "utf8")
+  const bottom = (selector: string): number => {
+    const start = css.indexOf(selector)
+    assert.ok(start >= 0, `missing ${selector}`)
+    const open = css.indexOf("{", start)
+    const rule = css.slice(open + 1, css.indexOf("}", open))
+    const value = /bottom:\s*(\d+)px/.exec(rule)?.[1]
+    assert.ok(value, `missing ${selector} bottom`)
+    return Number(value)
+  }
+  assert.ok(
+    bottom("#hud-subtitle") >= bottom("#hud-prompt,\n#hud-loading") + 50,
+    "two subtitle lines stay above the action prompt",
+  )
+  assert.ok(
+    bottom("html.touch #hud-subtitle") >= 150,
+    "a short landscape phone keeps the subtitles over the touch controls",
+  )
 })
 
 test("the prompt names the action the key would take", () => {
