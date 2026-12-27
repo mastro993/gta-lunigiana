@@ -1485,12 +1485,8 @@ the game's start hour (08:00 on a working day by default; a start at 03:00 puts 
 parties from 4 m (`FILL_NEAR`: round the player, none on them) to 120 m, and `FillAnimals` the
 animals `PopulateAnimals` keeps, the cats out to 120 m and the farm animals to 140 m. The title card
 hides them coming; after it, people and animals spawn only out of view. Over 40 seeds at the start
-(08:00 on a working day): 5 people out (the target is 5), 1.35 of them within 45 m (the residents
-there are 28 % of those within 140 m), 2 cats and 2.8 free dogs. Standing still 3 minutes (seeds
-11–14; the clock runs on from 08:00 to 11:00, the count rising from 5 to 7 at the start and from 10
-to 15 in Gragnola), the player has 2.4 people within 45 m on average at the start (0.9–4.1 a
-seed), and 0.35 in Gragnola's centre (0–0.8), where everyone comes out out of view and few walk
-that near in the time (2026-12-12).
+(08:00 on a working day): 4 people out (the target is 4), 1.3 of them within 45 m (the residents
+there are 32 % of those within 140 m), 1 cat and 3 free dogs.
 
 ### Limits
 
@@ -1620,8 +1616,8 @@ pigs come out only where the player is out in the country, with fewer than 60 re
 | Kind | How many | At most | Where they come out | Despawned beyond |
 |---|---|---|---|---|
 | Cats | 0.02 × the residents within 140 m (Italy keeps about 0.2 pet cats a resident, 11.9 M cats for 59 M people, Assalco–Zoomark 2025; about one in ten out on the street at a time is an estimate) | 5 | 90–120 m out, on a peopled walk edge's verge 0.3–1.2 m past the walkers' line, or 1–3 m off the wall of a house along it | 140 m |
-| Free dogs | 0.15 × the farms within 140 m (TUNED: about one farm in seven has its dog lying out in the yard) | 3 | 90–140 m out, 4–8 m off a farm building in the play area (`inPlay`: a farm in an L's notch is not in the play area), on open ground | 140 m |
-| Cows | 0.15 × the rural farms within 250 m (TUNED) | 8 | a herd of 2–5 around a middle 90–140 m out on pasture, each within 8 m of it on grass inside the play area (`inPlay`), 2.5 m apart | 180 m: a herd grazes up to 35 m from where it came out |
+| Free dogs | 0.3 × the farms within 140 m (TUNED: about three farm buildings in ten have a dog lying out in the yard) | 3 | 90–140 m out, 4–8 m off a farm building in the play area (`inPlay`: a farm in an L's notch is not in the play area), on open ground | 140 m |
+| Cows | 0.25 × the rural farms within 250 m (TUNED) | 8 | a herd of 2–5 around a middle 90–140 m out on pasture, each within 8 m of it on grass inside the play area (`inPlay`), 2.5 m apart | 180 m: a herd grazes up to 35 m from where it came out |
 | Pigs | 0.15 × the rural pens within 140 m (TUNED) | 5 | 1–3 by a pen in the play area, 5–15 m off it on open ground | 140 m |
 
 - Each run brings out at most one cat, one dog, one herd and one litter, never indoors and clear of
@@ -1632,10 +1628,10 @@ pigs come out only where the player is out in the country, with fewer than 60 re
   in at once; those in view stay until the player leaves them behind. Dogs on a lead come with
   their walkers ([Parties](#parties)) and count for no kind.
 - Free dogs come out in village outskirts too, where houses stand on meadow or grassland cover
-  (Monzone's start has 65 farms within 140 m, Equi Terme 111, Gragnola's centre none).
-- With the player staged at each spot for 30 s: Gragnola's centre 4 cats; Vinca 3 cats; Monzone Alto
-  2 cats and 2 dogs; Monzone's start and Equi Terme 2 cats and 3 dogs; the SR445 none; the farm at
-  (375, 388) 8 cows, 2 pigs and 3 dogs.
+  (Monzone's start has 10 farms within 140 m, Equi Terme 19, Gragnola's centre none).
+- With the player staged at each spot for 30 s: Gragnola's centre 4 cats; Vinca 3 cats and
+  3 dogs; Monzone Alto 2 cats and 3 dogs; Monzone's start 1 cat and 3 dogs; Equi Terme 2 cats and 3
+  dogs; the SR445 none; the farm at (375, 388) 5 cows, 2 pigs and 3 dogs.
 
 ## Trains
 
