@@ -2160,9 +2160,9 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
     `map.map-test.ts` checks that no modern home stands 5 m or more inside a disc's rim. The newer
     houses along the main roads (Molina di Equi, Pian del Molino, the SR445 in Gragnola) stand in none.
   - A home is **old** in a core, and the buildings within 25 m of each other form a hamlet
-    (`building-age.ts`; churches, towers, stations, ruins and plants count neither way): one of up to 200
-    buildings mostly in a core is old whole, so it never splits at a core radius. Bigger clusters
-    (Gragnola, Codiponte, Mezzana, Equi Terme) keep the core split, but each terrace block
+    (`building-age.ts`; churches, towers, stations, ruins and plants count neither way): one of up
+    to 200 buildings mostly in a core is old whole, so it never splits at a core radius. Bigger
+    clusters (Gragnola, Codiponte, Mezzana, Equi Terme) keep the core split, but each terrace block
     (buildings within 6 m) mostly in it is old whole.
 - **Areas**: landuse, leisure, amenity, railway platform, historic ruins, grassland and wood
   polygons, mapped to `AREA_KINDS`, plus pedestrian squares as `paved`; the sea, the beaches, the
@@ -4825,8 +4825,8 @@ cuts a footprint into share an id and are read as one.
     `dbtClaim`, the first rule that holds: under construction, ruined, a bell tower (though its use
     is worship), a tower or gate, a castle, a place of worship, a station, a hospital, a school, the
     police, a transformer station, an industrial building, a barn, commerce, any other public use,
-    a villa, a row house, a garage, then the generic minor buildings and homes. Accommodation
-    (use 12) shows a `hotel` sign. The units of one building record are one house.
+    a villa, a row house, a garage, then the generic minor buildings and homes. A hotel (use 1201)
+    shows a `hotel` sign.
   - OSM's tags, through `osmClaim`, of the footprint itself or of the one a surveyed building stands
     in, and the use a point of interest gives the building that holds it, or the nearest within
     10 m (`extractBuildings` in `building-features.ts`). An outline tagged `historic=castle` or `fort`
@@ -4850,9 +4850,11 @@ cuts a footprint into share an id and are read as one.
 - **Shop fronts** where no point of interest names a trade (sign `shopfront`): on `shops` and `mixed`
   claims, and in a town's disc (OSM `place=town` or `city`) on 30% (`SHOPFRONTS`, by the id's hash)
   of the old and block homes whose front is on a tertiary or bigger road or a named street.
-- **Annexes** (`annexOf`): the smaller units of one survey record; elsewhere a unit joined by 1 m or
-  more of wall to a larger one of its family, 0.5 m or more lower and at most 0.6 of its size, as the
-  CTR cuts one house into units at each change of height. An annex takes its house's type and looks.
+- **Annexes** (`annexOf`): a unit joined by 1 m or more of wall to a larger one of its family, 0.5 m
+  or more lower and at most 0.6 of its size, as the surveys cut one house into units at each change
+  of height. An annex takes its house's type and looks. Where a survey gives units a building
+  record, none reaches past its own; the record itself is no house, as the DBT's holds a whole block
+  of Pontremoli's old town (33 houses, 6 to 24 m tall).
 - **Shared walls and the front** (`building-walls.ts`): an edge of the outline another building runs
   along within 0.3 m for half its length or more is `shared`, and the renderer gives it no window and
   no door. The front is the unshared edge facing the nearest road within 30 m (steps and lanes too;
@@ -5134,7 +5136,7 @@ y1, ...]` arrays. Rings are open: outer rings counter-clockwise, holes clockwise
 
 | Field | Contents |
 |---|---|
-| `version` | `14` (`MAP_VERSION` in `src/sim/map/format/sections.ts`; the decoders throw on any other, saying to run `pnpm map`, so a stale file says so: 3 cut the dense layers into tiles and baked the tables built from them, 4 moved the vectors into the tiles, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the line into sections and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off the line into sections and the tiles' vector coordinates off theirs, 8 dropped the parked rests, the residents and the farms' centres, which the game works out where it reads them, and moved the farms and the lamps into the tiles that hold them, 9 named the lanes' counts and the parked flags' bits by lane class, not by model, 10 stored each tree of a tile as its offset from its guess, [A tile](#a-tile), 11 gave each tree its height and crown from the canopy where its scale was, [section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts), 12 added the van's lane class, its lanes and its level bit, 13 added the tractor's lane class and its lanes (it parks nowhere, so it has no level bit), 14 added the bus's lane class, its lanes and the bus stops (it parks nowhere either)). `readWholeMap` in `src/tools/map-file.ts` also reads the version before, and no older one (a format change writes the reader of the version it replaces and drops the one before it, [Map standards](standards/map.md)): a version-13 file, global or tile, is read as today's with no bus class, which its line names no lanes of, and no bus stops (`decodeUpgraded` in `src/tools/map-upgrade.ts`), so `pnpm map-diff` compares a build from before version 14 with one of today, counting the bus's lanes and the stops as added. A global file without the play area's `outline` makes the game throw, saying to run `pnpm maps` (`src/sim/map/global.ts`, `stale-map.test.ts`): it reads the outline everywhere and the Carabinieri's `spawns.police` |
+| `version` | `15` (`MAP_VERSION` in `src/sim/map/format/sections.ts`; the decoders throw on any other, saying to run `pnpm map`, so a stale file says so: 3 cut the dense layers into tiles and baked the tables built from them, 4 moved the vectors into the tiles, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the line into sections and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off the line into sections and the tiles' vector coordinates off theirs, 8 dropped the parked rests, the residents and the farms' centres, which the game works out where it reads them, and moved the farms and the lamps into the tiles that hold them, 9 named the lanes' counts and the parked flags' bits by lane class, not by model, 10 stored each tree of a tile as its offset from its guess, [A tile](#a-tile), 11 gave each tree its height and crown from the canopy where its scale was, [section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts), 12 added the van's lane class, its lanes and its level bit, 13 added the tractor's lane class and its lanes (it parks nowhere, so it has no level bit), 14 added the bus's lane class, its lanes and the bus stops (it parks nowhere either), 15 gave each building its type and what goes with it in place of its kind, style, ruin flag and tint). `readWholeMap` in `src/tools/map-file.ts` also reads the version before, and no older one (a format change writes the reader of the version it replaces and drops the one before it, [Map standards](standards/map.md)): a version-14 file, global or tile, is read as today's with each building's type from its old style and kind and no sign, shared walls, front or annex link (`decodeUpgraded` in `src/tools/map-upgrade.ts`), so `pnpm map-diff` compares a build from before version 15 with one of today. A global file without the play area's `outline` makes the game throw, saying to run `pnpm maps` (`src/sim/map/global.ts`, `stale-map.test.ts`): it reads the outline everywhere and the Carabinieri's `spawns.police` |
 | `name`, `hash` | the map's file name (`monzone`, `cesena`: its tiles are in the directory of that name) and the build hash |
 | `origin`, `mPerDeg` | projection origin (lat, lon) and metres per degree |
 | `bounds` | the built terrain's box `minX`, `minY`, `maxX`, `maxY` (m): the box round every part's rectangles, which the heightmap spans |
@@ -5223,6 +5225,13 @@ stops, a field of the line, so `pnpm map-diff` against the version-13 build (rea
 14 without them) counts only the bus's lanes as added, one per traffic edge, and every stop as
 added; the bus never parks, so no spot moves, and every other value is version 13's. Which lane a
 stop serves and where along it is in no file: the game works it out where it reads it.
+
+Version 15 gave each building its type, sign, disuse, shared walls, front and annex link in place of
+its kind, facade style, ruin flag and tint (issue #159, [section
+13](#13-building-types-building-evidencets-building-typests)), so `pnpm map-diff` against the
+version-14 build reads the type off the old style and kind (stone a `borgo` house, plaster a
+`villetta`) and counts nearly every building as changed; the farms, read off the types, and the wall
+lanterns move with them, and every other value is version 14's.
 
 The baked tables are what the game would otherwise work out at load from the dense layers and the
 vectors, which it now holds only near the player. Each is computed by the game's own code at build
@@ -6093,9 +6102,9 @@ puts each vector whole, with its index and the water's baked floor, in every til
 the halo of, joins them back and writes the vectors' counts and lattice corners; gives a vector by
 an unlisted tile to the listed tiles round it; refuses a road whose verge reaches past the halo and
 a tile from another build; and stamps each tile as `encodeTile` packs it with the build hash.
-`map-upgrade.test.ts` reads a version-13 build, written by the test with no bus lanes on its line
-and no bus stops, as the same build of today's without the bus's lanes and stops
-(`decodeUpgraded`), and checks that a version-12 build is refused.
+`map-upgrade.test.ts` reads a version-14 build, written by the test with a class, a facade style, a
+ruin flag and a tint on each building, as the same build of today's with the type those stand for
+(`decodeUpgraded`), and checks that a version-13 build is refused.
 `terrain.test.ts` checks that `decimetre`, which rounds each node of a tile's window into the
 `Int16Array` the later phases and the cut read, throws for a height that does not fit int16
 decimetres (4000 m, −4000 m, 3276.75 m, NaN, infinity) instead of wrapping it, and that `sampleGrid`

@@ -42,7 +42,7 @@ export interface Evidence {
   readonly sign?: Sign
   /** Out of use, by the CTR's use. */
   readonly disused?: true
-  /** The building record a DBT's or an NC5's unit belongs to: the units sharing one are one house. */
+  /** The building record a DBT's or an NC5's unit belongs to: a house, or a block of them; no annex reaches past it. */
   readonly record?: string
 }
 
@@ -129,7 +129,7 @@ export const dbtClaim = (a: DbtAttrs): SurveyClaim | undefined => {
     return min !== "" && min !== "-" ? "minor" : "home" // huts, kiosks, tombs and the other minor buildings
   })()
   if (claim === undefined) return undefined
-  return { claim, ...(used("12") ? { sign: "hotel" } : {}) } // accommodation
+  return { claim, ...(uso === "12" || used("1201") ? { sign: "hotel" } : {}) } // accommodation, hotels; not the camp sites (1203)
 }
 
 /** The claim a DBT industrial artefact of `020201_mn_ind` makes, by type: greenhouses, silos, transformer cabins. */
@@ -159,7 +159,7 @@ const OSM_USES: ReadonlyArray<TagRow<Claim>> = [
 
 /** What an OSM footprint's tags say, the first row that holds: the named uses and monuments, then the classes, then the generic values. */
 const OSM_TAGS: ReadonlyArray<TagRow<Claim>> = [
-  ["ruin", "building", ["ruins", "collapsed"]],
+  ["ruin", "building", ["ruins", "collapsed", "abandoned"]],
   ["construction", "building", ["construction"]],
   ["bell-tower", "building", ["bell_tower", "campanile"]],
   ["bell-tower", "man_made", ["campanile"]],
@@ -169,31 +169,55 @@ const OSM_TAGS: ReadonlyArray<TagRow<Claim>> = [
   ["hospital", "building", ["hospital", "clinic"]],
   ["police", "building", ["police", "fire_station"]],
   ["castle", "building", ["castle", "fortress"]],
-  ["worship", "building", ["church", "chapel", "cathedral", "shrine"]],
+  ["worship", "building", ["church", "chapel", "cathedral", "shrine", "mosque"]],
   ["worship", "historic", ["church", "wayside_shrine"]],
   ...OSM_USES.slice(4, 6),
   ["station", "building", ["train_station"]],
   ["tower", "building", ["tower"]],
   ["tower", "man_made", ["tower"]],
   ...OSM_USES.slice(6),
-  ["civic", "building", ["public", "civic", "government", "museum"]],
+  [
+    "civic",
+    "building",
+    [
+      "public",
+      "civic",
+      "government",
+      "museum",
+      "office",
+      "stadium",
+      "grandstand",
+      "pavilion",
+      "sports_hall",
+      "riding_hall",
+      "transportation",
+    ],
+  ],
   ["civic", "leisure", ["sports_centre", "sports_hall"]],
-  ["commercial", "building", ["commercial", "retail", "supermarket"]],
+  ["commercial", "building", ["commercial", "retail", "supermarket", "restaurant", "business"]],
   ["commercial", "shop", ["mall", "supermarket"]],
   ["villa", "building", ["villa"]],
   ["condominio", "building", ["apartments"]],
   ["farmhouse", "building", ["farm", "farmhouse"]],
   ["barn", "building", ["barn", "farm_auxiliary", "stable", "cowshed", "sty", "poultry_house"]],
-  ["silo", "building", ["silo"]],
+  ["silo", "building", ["silo", "storage_tank", "water_tank"]],
   ["silo", "man_made", ["silo", "storage_tank"]],
   ["substation", "building", ["transformer_tower"]],
-  ["industrial", "building", ["industrial", "warehouse", "hangar", "depot"]],
+  [
+    "industrial",
+    "building",
+    ["industrial", "warehouse", "hangar", "depot", "manufacture", "parking", "bunker"],
+  ],
   ["industrial", "man_made", ["works"]],
   ["greenhouse", "building", ["greenhouse"]],
   ["garage", "building", ["garage", "garages", "carport"]],
   ["terrace", "building", ["terrace"]],
   ["house", "building", ["house", "detached", "semidetached_house", "bungalow"]],
-  ["minor", "building", ["shed", "hut", "cabin", "service", "kiosk", "toilets", "container"]],
+  [
+    "minor",
+    "building",
+    ["shed", "hut", "cabin", "service", "kiosk", "toilets", "container", "static_caravan"],
+  ],
 ]
 
 /** What the tags of an OSM footprint say it is; a home where they say nothing (`building=yes`, nearly always a house). */

@@ -85,6 +85,7 @@ test("dbtClaim: the building's state, type and use or the minor building's type,
   for (const ty of ["14", "17"]) assert.equal(minor(ty), undefined, ty) // open at the sides
   for (const ty of ["01", "04", "13", "-900095"]) assert.equal(minor(ty), "minor", ty)
   assert.deepEqual(dbtClaim({ edifc_uso: "1201" }), { claim: "home", sign: "hotel" })
+  assert.deepEqual(dbtClaim({ edifc_uso: "1203" }), { claim: "home" }) // a camp site's cabin
   assert.deepEqual(dbtClaim({}), { claim: "home" })
 })
 
@@ -99,6 +100,10 @@ test("osmClaim: a footprint's named uses before its building value, a home where
   assert.equal(osmClaim({ building: "yes", power: "substation" }), "substation")
   assert.equal(osmClaim({ building: "terrace" }), "terrace")
   assert.equal(osmClaim({ building: "supermarket" }), "commercial")
+  // nobody lives in these, none of them a class of its own
+  assert.equal(osmClaim({ building: "grandstand" }), "civic")
+  assert.equal(osmClaim({ building: "parking" }), "industrial")
+  assert.equal(osmClaim({ building: "mosque" }), "worship")
   assert.equal(poiClaim({ amenity: "police" }), "police")
   assert.equal(poiClaim({ shop: "supermarket" }), undefined)
 })

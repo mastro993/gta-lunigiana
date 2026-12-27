@@ -47,10 +47,13 @@ const BY_KIND: Readonly<Record<string, BuildingType>> = {
 
 /** A version-14 building as one of today's. */
 const upgraded = (building: Building14) => {
-  const { kind, style, ruins: _, tint: __, ...b } = building
+  const { kind, style, ruins, tint: _, ...b } = building
   return {
     ...b,
-    type: BY_KIND[kind] ?? BY_STYLE[style] ?? (style === "stone" ? "borgo" : "villetta"),
+    type:
+      ruins === true
+        ? "ruin"
+        : (BY_KIND[kind] ?? BY_STYLE[style] ?? (style === "stone" ? "borgo" : "villetta")),
   }
 }
 

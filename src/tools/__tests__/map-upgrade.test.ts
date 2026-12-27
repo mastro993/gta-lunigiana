@@ -23,6 +23,7 @@ const CASES: ReadonlyArray<readonly [kind: string, style: string, type: Building
   ["greenhouse", "industrial", "greenhouse"],
   ["ruins", "ruin", "ruin"],
   ["shed", "stone", "shed"], // the class before the style
+  ["shed", "ruin", "ruin"], // but a ruin of any class
   ["farm_auxiliary", "plaster", "barn"],
 ]
 

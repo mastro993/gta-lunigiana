@@ -6,7 +6,7 @@
 // the baseline spots of docs/specs/building-types.md.
 import { orientedBox } from "../render/roof.ts"
 import { segDist2, staticGrid } from "../sim/collide.ts"
-import type { BuildingType, Sign } from "../sim/map/building-types.ts"
+import { type BuildingType, isHome, type Sign } from "../sim/map/building-types.ts"
 import { inStoneCore, oldBuildings } from "./building-age.ts"
 import { type Claim, type Evidence, settled } from "./building-evidence.ts"
 import type { Places } from "./building-place.ts"
@@ -114,19 +114,24 @@ const METATO = { min: 10, max: 60 }
 /** The smallest building of shops alone, m²; a smaller one is a home over its shop front. */
 const SHOPS = 600
 
+/** Whether a claim leaves a home's type to its form and place: a home of any kind, or homes over shops. */
+const isInferred = (claim: Claim): claim is "home" | "house" | "terrace" | "mixed" | "shops" =>
+  claim === "home" ||
+  claim === "house" ||
+  claim === "terrace" ||
+  claim === "mixed" ||
+  claim === "shops"
+/** Whether a claim is a home's: one the form and place settle, or a home a source names. */
+const isDwelling = (claim: Claim): boolean =>
+  isInferred(claim) || (claim !== "worship" && claim !== "minor" && isHome(claim))
+
 /** The type of a building the sources claim to be `claim`, of form and place `site`. */
 export const typeOf = (claim: Claim, site: Site): BuildingType => {
   if (claim === "worship") return site.area < CHAPEL ? "chapel" : "church"
   if (claim === "minor")
     return site.area >= METATO.min && site.area <= METATO.max && site.wood ? "metato" : "shed"
   if (claim === "shops" && site.area >= SHOPS) return "commercial"
-  const home =
-    claim === "home" ||
-    claim === "house" ||
-    claim === "terrace" ||
-    claim === "mixed" ||
-    claim === "shops"
-  return home ? HOMES.find(([, holds]) => holds(site))![0] : claim
+  return isInferred(claim) ? HOMES.find(([, holds]) => holds(site))![0] : claim
 }
 
 /** The storeys of a home of no known height, by its claim, footprint and place: one on the sand, three where it covers a block of flats' ground, else two. */
@@ -219,40 +224,30 @@ const LOWER = 0.5
 /** An annex shares at least this much wall with its house, m. */
 const JOINED = 1
 
-/** The claims of one building family: every generic home is one. */
-const kinOf = (claim: Claim): string =>
-  claim === "home" || claim === "house" || claim === "terrace" ? "home" : claim
+/** The claims of one building family: every home is one. */
+const kinOf = (claim: Claim): string => (isDwelling(claim) ? "home" : claim)
 
 /**
- * The main unit of each annex, by id: of the units a survey gives one building record, the largest;
- * of the units with no record, for one lower than a unit of its family it shares a wall with and at
- * most ANNEX of its size, the largest such unit, or the house that one is itself an annex of.
+ * The main unit of each annex, by id: for a unit lower than one of its family it shares a wall with
+ * and at most ANNEX of its size, the largest such unit, or the house that one is itself an annex of.
+ * Units a survey gives a building record are annexes within it alone. A record is no house by itself:
+ * the DBT's holds a whole block of Pontremoli's old town, 33 houses 6 to 24 m tall.
  */
 const mainUnits = (
   units: ReadonlyArray<Unit>,
   touching: (u: Unit) => ReadonlyMap<number, number>,
 ): ReadonlyMap<number, number> => {
   const byId = new Map(units.map((u) => [u.id, u])),
-    largest = new Map<string, Unit>()
+    main = new Map<number, number>()
   for (const u of units) {
-    const { record } = u.evidence
-    if (record !== undefined && u.area > (largest.get(record)?.area ?? 0)) largest.set(record, u)
-  }
-  const main = new Map<number, number>()
-  for (const u of units) {
-    const { record, claims } = u.evidence
-    if (record !== undefined) {
-      const house = largest.get(record)!
-      if (house !== u) main.set(u.id, house.id)
-      continue
-    }
-    const kin = kinOf(settled(claims))
+    const { record, claims } = u.evidence,
+      kin = kinOf(settled(claims))
     let house: Unit | undefined
     for (const [id, length] of touching(u)) {
       const other = byId.get(id)!
       if (
         length >= JOINED &&
-        other.evidence.record === undefined &&
+        other.evidence.record === record &&
         kinOf(settled(other.evidence.claims)) === kin &&
         u.area <= ANNEX * other.area &&
         u.height !== undefined &&
@@ -295,6 +290,18 @@ const neighboursOf = (pieces: ReadonlyArray<Piece>) => {
     })
 }
 
+/** The longest edge of the ring `outer` not in `shared`, where the renderer puts the door of a building with no front; 0 where every edge is shared. */
+const longestOf = (outer: ReadonlyArray<number>, shared: ReadonlyArray<number>): number => {
+  let best = 0,
+    longest = 0
+  for (let k = 0; k < outer.length / 2; k++) {
+    const j = (2 * k + 2) % outer.length,
+      len = Math.hypot(outer[j]! - outer[2 * k]!, outer[j + 1]! - outer[2 * k + 1]!)
+    if (len > longest && !shared.includes(k)) [best, longest] = [k, len]
+  }
+  return best
+}
+
 /** Each of `pieces`' type and what goes with it, in their order: see the module header. */
 export const classify = (
   pieces: ReadonlyArray<Piece>,
@@ -318,9 +325,12 @@ export const classify = (
   for (const u of units) if (main.has(u.id)) houses.get(main.get(u.id)!)!.push(u)
 
   const homes = [...houses.values()].flatMap(([u]) =>
-      kinOf(settled(u!.evidence.claims)) === "home" ? [centroid(pieces[u!.pieces[0]!]!.outer)] : [],
+      isDwelling(settled(u!.evidence.claims)) ? [centroid(pieces[u!.pieces[0]!]!.outer)] : [],
     ),
     homesIn = staticGrid(homes.length, (k) => [...homes[k]!, ...homes[k]!], SCATTERED.within)
+  const dwellings = new Set(
+    units.flatMap((u) => (isDwelling(settled(u.evidence.claims)) ? [u.id] : [])),
+  )
   /** Whether no more than SCATTERED homes stand round the one at (x, y). */
   const scattered = (x: number, y: number): boolean => {
     const { within } = SCATTERED
@@ -356,7 +366,9 @@ export const classify = (
       get terraced() {
         return (
           claims.includes("terrace") ||
-          members.some((u) => [...touching(u).keys()].some((id) => !ids.has(id)))
+          members.some((u) =>
+            [...touching(u).keys()].some((id) => !ids.has(id) && dwellings.has(id)),
+          )
         )
       },
       get grounds() {
@@ -390,7 +402,7 @@ export const classify = (
       }
     const first = members[0]!.pieces[0]!,
       { outer } = pieces[first]!,
-      edge = fronts.get(first)?.edge ?? 0,
+      edge = fronts.get(first)?.edge ?? longestOf(outer, shared[first]!.edges),
       next = (2 * edge + 2) % outer.length
     const type = typeOfHouse(
       members,

@@ -1305,11 +1305,11 @@ The parked cars stand round the player, on the map's parked spots: `PopulatePark
 
 Each home holds residents in proportion to its floor space (`src/sim/population/density.ts`): its
 footprint × its floors (eave height / 3 m, 1–5) × 0.3 (`LIVED_IN`, an estimate: many village houses
-in the Apuan valleys are holiday homes or empty) / 56 m² (`GROSS_PER_RESIDENT`: ISTAT's 2023
-average occupied dwelling is 101 m² for 2.25 people, 45 m² each, and walls and stairs take about a
-fifth of the gross). Homes are the historic and modern building types and the farmhouse (`isHome` in
-`src/sim/map/building-types.ts`), those out of use left out: a town
-hall, a school, a Carabinieri station or a shopping centre houses nobody.
+in the Apuan valleys are holiday homes or empty) / 56 m² (`GROSS_PER_RESIDENT`: ISTAT's 2023 average
+occupied dwelling is 101 m² for 2.25 people, 45 m² each, and walls and stairs take about a fifth of
+the gross). Homes are the historic and modern building types and the farmhouse (`isHome` in
+`src/sim/map/building-types.ts`), those out of use left out: a town hall, a school, a Carabinieri
+station or a shopping centre houses nobody.
 
 `peopleOut` is 0.09 (`RESIDENTS_OUT`, an estimate of the share of residents out on the street at
 the busiest hour) × the residents within 140 m of the player × the hour's share of that most
@@ -1595,18 +1595,19 @@ pigs pink 70 %, black 10 %, Cinta Senese (black with a white belt) 20 %.
 
 ### Where they live
 
-A farm (`src/sim/population/farms.ts`) is a farmhouse, barn, metato, shed or silo whose centre lies on meadow, grassland, ski piste, farmland, farmyard, vineyard or olive grove
-cover (a farmhouse in its olive grove is a farm, as it was when the grove was meadow). It is rural when
-fewer than 60 residents live within 140 m (`RURAL`, TUNED), and a pen (pigs live there) when it is
-a barn or shed, or stands on a farmyard. Finding them reads the land cover under
-every building, so the build does it (`bakeFarms`) and each tile file keeps the farms whose
-building's centre it holds (`TileData.farms`, each with its building's index in the whole map's
-buildings); a farm's centre is worked out from its building where its tile's farms are first read
-(`buildingCentre`), and its own building is read from the tile at its centre (`farmBuilding`). A
-pasture for a herd is meadow, grassland, a ski piste or farmland no steeper than 0.47 (25°, TUNED),
-15 m from any building, 5 m from any road's edge (roads in tunnels left out) and within 250 m of a
-rural farm. A ski piste is grass cleared of its woods ([map.md](map.md#3-features-featurests)), so
-the Zum Zeri runs count as pasture and as open ground like the meadows beside them.
+A farm (`src/sim/population/farms.ts`) is a farmhouse, barn, metato, shed or silo whose centre lies
+on meadow, grassland, ski piste, farmland, farmyard, vineyard or olive grove cover (a farmhouse in
+its olive grove is a farm, as it was when the grove was meadow). It is rural when fewer than 60
+residents live within 140 m (`RURAL`, TUNED), and a pen (pigs live there) when it is a barn or shed,
+or stands on a farmyard. Finding them reads the land cover under every building, so the build does
+it (`bakeFarms`) and each tile file keeps the farms whose building's centre it holds
+(`TileData.farms`, each with its building's index in the whole map's buildings); a farm's centre is
+worked out from its building where its tile's farms are first read (`buildingCentre`), and its own
+building is read from the tile at its centre (`farmBuilding`). A pasture for a herd is meadow,
+grassland, a ski piste or farmland no steeper than 0.47 (25°, TUNED), 15 m from any building, 5 m
+from any road's edge (roads in tunnels left out) and within 250 m of a rural farm. A ski piste is
+grass cleared of its woods ([map.md](map.md#3-features-featurests)), so the Zum Zeri runs count as
+pasture and as open ground like the meadows beside them.
 
 `PopulateAnimals` runs every 0.5 s and keeps each kind's count near the player (`ANIMALS`); cows and
 pigs come out only where the player is out in the country, with fewer than 60 residents within

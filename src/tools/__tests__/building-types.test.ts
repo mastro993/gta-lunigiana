@@ -135,15 +135,26 @@ test("classify: a lower unit joined to a house three times its size is its annex
   })
 })
 
-test("classify: the units of one survey record are one house, whatever their size and height", () => {
+// Pontremoli's DBT record RT0201020200441376 holds 33 units over 256 m, 6 to 24 m tall: a block of
+// houses, which stood as one palazzo of 5,638 m².
+test("classify: a survey record's lower, smaller unit is its house's annex, houses alike in size keep their own, and no annex reaches past the record", () => {
   const main = piece(box(0, 0, 10, 10), 6, { record: "R1" }),
     twin = piece(box(10, 0, 9.5, 10), 6, { record: "R1" }),
-    other = piece(box(19.5, 0, 4, 5), 3, { record: "R2" })
-  const out = types([main, twin, other])
+    porch = piece(box(19.5, 0, 4, 5), 3, { record: "R1" }),
+    other = piece(box(-4, 0, 4, 5), 3, { record: "R2" })
   assert.deepEqual(
-    out.map((b) => b.annexOf),
-    [undefined, main.id, undefined],
+    types([main, twin, porch, other]).map((b) => b.annexOf),
+    [undefined, undefined, twin.id, undefined],
   )
+})
+
+test("classify: a home is a row house beside another home, not beside its shed or its garage", () => {
+  const home = piece(box(0, 0, 10, 10), 7)
+  const beside = (claim: Claim) => types([home, piece(box(10, 0, 8, 10), 7, { claim })])[0]!.type
+  assert.equal(beside("home"), "row-house")
+  assert.equal(beside("mixed"), "row-house")
+  for (const claim of ["minor", "garage", "barn", "ruin", "worship"] as const)
+    assert.equal(beside(claim), "villetta", claim)
 })
 
 test("classify: the pieces a road cut a footprint into are one building, its largest first", () => {
