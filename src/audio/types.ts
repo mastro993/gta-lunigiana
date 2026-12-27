@@ -474,8 +474,13 @@ export interface VoiceFactory<P> {
 export interface Shot<P> {
   /** Renders buffers ahead (OfflineAudioContext), once per context; a play before it resolves may be silent. */
   readonly prepare?: (ctx: BaseAudioContext, kit: Kit) => Promise<void>
-  /** Schedules the sound at context time `when` into `io.out`; returns the context time it ends. */
-  readonly play: (io: ShotIo, params: P, when: number) => number
+  /** Schedules the sound at context time `when` into `io.out`, from its `samples` when the sound worker rendered them; returns the context time it ends. */
+  readonly play: (
+    io: ShotIo,
+    params: P,
+    when: number,
+    samples?: Float32Array<ArrayBuffer>,
+  ) => number
 }
 
 /** A synth for every continuous kind. */

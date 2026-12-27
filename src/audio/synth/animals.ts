@@ -26,9 +26,8 @@
  *
  * @module audio/synth/animals
  */
-import { bufferOf } from "../buffers.ts"
 import type { OneShot, Shot } from "../types.ts"
-import { playBuffer } from "./graph.ts"
+import { rendered } from "./graph.ts"
 
 /** The calls this module renders. */
 export type AnimalCall = Extract<
@@ -533,28 +532,10 @@ export const renderAnimal = (
 export const animalQuiet = (sound: AnimalCall): number =>
   sound.kind === "meow" && !sound.yowl ? MEOW_QUIET : 0
 
-/** The rate a call renders at on `ctx`, Hz: at most 48 kHz (a cat's highest formants sit under 12 kHz). */
-const rateOf = (ctx: BaseAudioContext): number => Math.min(ctx.sampleRate, 48000)
-
-/** The shot of a call: rendered at its first play (a few ms) and kept per params object, so the director's echoes replay it. */
-const call = <K extends AnimalCall["kind"]>(): Shot<Extract<AnimalCall, { readonly kind: K }>> => {
-  const renders = new WeakMap<AnimalCall, AudioBuffer>()
-  return {
-    play: (io, sound, when) => {
-      let buffer = renders.get(sound)
-      if (buffer === undefined)
-        renders.set(
-          sound,
-          (buffer = bufferOf(
-            io.ctx,
-            renderAnimal(sound, rateOf(io.ctx), Math.random),
-            rateOf(io.ctx),
-          )),
-        )
-      return playBuffer(io, buffer, when)
-    },
-  }
-}
+/** The shot of a call (a cat's highest formants sit under 12 kHz, well inside `renderRate`). */
+const call = <K extends AnimalCall["kind"]>(): Shot<Extract<AnimalCall, { readonly kind: K }>> => ({
+  play: rendered(renderAnimal),
+})
 
 /** A cow's moo. */
 export const moo = call<"moo">()
