@@ -1,23 +1,25 @@
 /**
  * The sound worker: renders the one-shots that are new every time and can start a little late (talk,
- * animal calls, blasts) with the synths' own functions, off the page's main thread, and hands their
- * samples over (`src/audio/sound-renderer.ts` is the page's side). The renders are plain arithmetic
- * on Float32Arrays: no Web Audio, which a worker lacks.
+ * animal calls, blasts) or are known seconds before they are due (thunder) with the synths' own
+ * functions, off the page's main thread, and hands their samples over (`src/audio/sound-renderer.ts`
+ * is the page's side). The renders are plain arithmetic on Float32Arrays: no Web Audio, which a
+ * worker lacks.
  *
  * @module audio/sound-worker
  */
 import { renderSpeech } from "./speech/render.ts"
 import { type AnimalCall, renderAnimal } from "./synth/animals.ts"
 import { renderExplosion } from "./synth/explosion.ts"
+import { thunderSamples } from "./synth/thunder.ts"
 import type { OneShot } from "./types.ts"
 
 /** A one-shot the worker renders. */
 export type WorkerSound = Extract<
   OneShot,
-  { readonly kind: "talk" | "explosion" | AnimalCall["kind"] }
+  { readonly kind: "talk" | "explosion" | "thunder" | AnimalCall["kind"] }
 >
 
-/** What the page posts: a sound to render at `rate` Hz and a number the answer carries, or no sound, to get ready for that rate (`WARM_UP`). */
+/** What the page posts: a sound to render at `rate` Hz (a thunder at its own rate) and a number the answer carries, or no sound, to get ready for that rate (`WARM_UP`). */
 export interface SoundRequest {
   readonly id: number
   readonly rate: number
@@ -43,6 +45,8 @@ const render = (sound: WorkerSound, rate: number): Float32Array<ArrayBuffer> => 
       return renderSpeech(sound, false, rate, Math.random)
     case "explosion":
       return renderExplosion(sound, rate, Math.random)
+    case "thunder":
+      return thunderSamples(sound)
     case "moo":
     case "grunt":
     case "squeal":

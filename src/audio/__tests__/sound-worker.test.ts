@@ -6,7 +6,7 @@ import type { WorkerSound } from "../sound-worker.ts"
 import { same, withWorker } from "./sound-worker.ts"
 
 test("the sound worker answers a sound whose render throws with no samples, and renders the rest as the page does, bit for bit", () =>
-  // At 8 kHz, for speed; every voice, call and blast at the devices' rates is in the long test.
+  // At 8 kHz, for speed; every voice, call, blast and thunder at the devices' rates is in the long test.
   withWorker(async (ask) => {
     const broken = { kind: "talk" } as WorkerSound
     assert.deepEqual(await ask({ id: 99, rate: 8000, sound: broken }), { id: 99 })
@@ -20,6 +20,7 @@ test("the sound worker answers a sound whose render throws with no samples, and 
         },
         { kind: "yelp", size: 1 },
         { kind: "hiss", size: 1 },
+        { kind: "thunder", distance: 6000, ears: 1.6, bolt: false, seed: 4 },
       ],
       8000,
     )

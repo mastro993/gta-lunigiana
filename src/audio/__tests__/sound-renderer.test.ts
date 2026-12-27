@@ -7,6 +7,13 @@ import type { OneShot } from "../types.ts"
 
 const RATE = 48000
 const moo = (): OneShot => ({ kind: "moo", size: 1 })
+const thunder = (seed: number): OneShot => ({
+  kind: "thunder",
+  distance: 3000,
+  ears: 1.6,
+  bolt: true,
+  seed,
+})
 
 /** A renderer on a worker that does nothing on its own: what the page asked of it, and how to answer or fail it. */
 const rig = (t: TestContext, make?: () => SoundWorker) => {
@@ -92,6 +99,23 @@ test("the worker holds two sounds at most: the page renders a third at once", as
   assert.equal(samplesOf(third, RATE), undefined, "its echo replays the page's render")
   void coming()
   assert.equal(asked.length, 4)
+})
+
+test("a thunder has the worker alone: the page renders it while the worker holds anything, and whatever comes while it renders", async (t) => {
+  const { samplesOf, coming, asked, answer, ready } = rig(t)
+  ready()
+  const call = coming()
+  assert.equal(samplesOf(thunder(1), RATE), undefined, "behind a call")
+  answer({ id: 1, samples: new Float32Array(4) })
+  await call
+  const rolling = coming(thunder(2))
+  assert.equal(samplesOf(moo(), RATE), undefined, "a call never waits behind a thunder")
+  assert.equal(samplesOf(thunder(3), RATE), undefined)
+  assert.equal(asked.length, 3)
+  answer({ id: 2, samples: new Float32Array(8) })
+  assert.equal((await rolling)?.length, 8)
+  void coming()
+  void coming()
 })
 
 /** Every way the browser can fail a worker that was running. */

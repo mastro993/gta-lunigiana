@@ -14,6 +14,7 @@ import { renderSpeech } from "../speech/render.ts"
 import { renderAnimal } from "../synth/animals.ts"
 import { seeded } from "../synth/crash/dsp.ts"
 import { renderExplosion } from "../synth/explosion.ts"
+import { thunderRender } from "../synth/thunder.ts"
 
 const SCOPE = `
 const { parentPort, workerData } = require("node:worker_threads")
@@ -55,6 +56,7 @@ const onPage = (sound: WorkerSound, rate: number, seed: number): Float32Array =>
   const random = seeded(seed)
   if (sound.kind === "talk") return renderSpeech(sound, false, rate, random)
   if (sound.kind === "explosion") return renderExplosion(sound, rate, random)
+  if (sound.kind === "thunder") return thunderRender(sound).samples
   return renderAnimal(sound, rate, random)
 }
 
