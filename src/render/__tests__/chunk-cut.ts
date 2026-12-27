@@ -3,7 +3,7 @@
 import assert from "node:assert/strict"
 
 import { MAP } from "../../sim/map/index.ts"
-import { buildingPiece } from "../buildings.ts"
+import { buildingPiece } from "../buildings/piece.ts"
 import { chunkRect, chunkOf } from "../chunks.ts"
 import { boxOver, emptySink, type Piece, type Sink } from "../geometry.ts"
 import { liftPieces } from "../lifts.ts"
@@ -107,12 +107,6 @@ export const assertChunkCut = (
     }
     assert.deepEqual(mine.water.stage, expected.water.stage, `chunk ${key} stage`)
     assert.deepEqual(mine.water.flow, expected.water.flow, `chunk ${key} flow`)
-    // A building's walls are an extrusion of its own.
-    assert.deepEqual(
-      mine.pieces.map((g) => g.getAttribute("position").array),
-      expected.pieces.map((g) => g.getAttribute("position").array),
-      `chunk ${key} extrusions`,
-    )
     if (entries.length > 0) drawn++
   }
   return drawn

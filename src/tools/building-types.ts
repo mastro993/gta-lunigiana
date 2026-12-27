@@ -4,7 +4,7 @@
 // ground are known (`assembleMap`), on whole buildings: the pieces a road cuts a footprint into share
 // an id and are read as one. A threshold is one line of the tables below, tuned on orthophotos at
 // the baseline spots of docs/specs/building-types.md.
-import { orientedBox } from "../render/roof.ts"
+import { orientedBox } from "../render/buildings/footprints.ts"
 import { segDist2, staticGrid } from "../sim/collide.ts"
 import { type BuildingType, isHome, type Sign } from "../sim/map/building-types.ts"
 import { inStoneCore, oldBuildings } from "./building-age.ts"

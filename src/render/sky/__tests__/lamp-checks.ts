@@ -6,7 +6,7 @@ import { pointInRing } from "../../../sim/collide.ts"
 import { boxOf } from "../../../sim/map/__tests__/overpass-checks.ts"
 import { type Building, type Road, roadClassOf } from "../../../sim/map/index.ts"
 import { buildingsIn } from "../../../sim/map/vectors.ts"
-import { eaveOf, windowCount } from "../../buildings.ts"
+import { columnsOf, eaveOf } from "../../buildings/facades.ts"
 import { emptySink, type Sink, type Triangles } from "../../geometry.ts"
 import { terrainY } from "../../ground.ts"
 import { lampPiece, LIT, type StreetLamp } from "../lamps.ts"
@@ -17,7 +17,7 @@ type Lamp = StreetLamp
 const wallOf = (lamp: Lamp) => {
   const wx = lamp.x - lamp.nx * 0.6,
     wy = lamp.y - lamp.ny * 0.6
-  let found: { building: Building; len: number; along: number } | undefined
+  let found: { building: Building; edge: number; len: number; along: number } | undefined
   buildingsIn(wx - 1, wy - 1, wx + 1, wy + 1, (_i, b) => {
     const ring = b.outer
     for (let k = 0; k < ring.length; k += 2) {
@@ -37,13 +37,13 @@ const wallOf = (lamp: Lamp) => {
         Math.abs(lamp.nx - ty) < 1e-9 &&
         Math.abs(lamp.ny + tx) < 1e-9
       )
-        found = { building: b, len, along }
+        found = { building: b, edge: k / 2, len, along }
     }
   })
   return found
 }
 
-/** Asserts that each of the wall lanterns `walls` hangs 0.6 m out from a house wall between its windows, 2.7–4.2 m over the street, under the eaves, outside every house. */
+/** Asserts that each of the wall lanterns `walls` hangs 0.6 m out from a house wall between its openings, 2.7–4.2 m over the street, under the eaves, outside every house. */
 export const assertOnWalls = (walls: ReadonlyArray<Lamp>): void => {
   for (const lamp of walls) {
     const wall = wallOf(lamp)
@@ -53,12 +53,8 @@ export const assertOnWalls = (walls: ReadonlyArray<Lamp>): void => {
     )
     const b = wall.building
     assert.notEqual(b.type, "ruin")
-    const count = windowCount(wall.len)
-    for (let w = 0; w < count; w++)
-      assert.ok(
-        Math.abs(wall.along - ((w + 0.5) * wall.len) / count) >= 0.65,
-        "clear of the windows",
-      )
+    for (const { s, half } of columnsOf(b, wall.edge, wall.len))
+      assert.ok(Math.abs(wall.along - s) >= half + 0.2, "clear of the openings")
     const ground = terrainY(lamp.x - lamp.nx * 0.6 + lamp.nx, lamp.y - lamp.ny * 0.6 + lamp.ny),
       up = lamp.h - ground
     assert.ok(up >= 2.69 && up <= 4.21, `lantern ${up.toFixed(2)} m up`)

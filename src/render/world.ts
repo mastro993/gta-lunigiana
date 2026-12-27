@@ -31,7 +31,6 @@ import { CHUNKS, chunkOf, exactBox, plan, radiiFor, screenDistance } from "./chu
 import {
   decalMaterial,
   emptySink,
-  merge,
   type Sink,
   solidMaterial,
   terrainMaterial,
@@ -304,8 +303,7 @@ export class World {
       this.pieces.piece(entries[n]!).draw(at, entries[n + 1]!, entries[n + 2]!)
     poolWater(key, sink.water)
     const meshes = [staticMesh(terrainChunk(key), terrainMaterial, false)]
-    const solid = [...(sink.solid.empty ? [] : [sink.solid.geometry()]), ...sink.pieces]
-    if (solid.length > 0) meshes.push(staticMesh(merge(solid), solidMaterial, true))
+    if (!sink.solid.empty) meshes.push(staticMesh(sink.solid.geometry(), solidMaterial, true))
     if (!sink.buried.empty) meshes.push(staticMesh(sink.buried.geometry(), solidMaterial, false))
     if (!sink.decal.empty) meshes.push(staticMesh(sink.decal.geometry(), decalMaterial, false))
     if (!sink.water.empty) meshes.push(staticMesh(sink.water.geometry(), waterMaterial, false))
