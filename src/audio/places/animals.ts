@@ -6,6 +6,7 @@
  *
  * @module audio/places/animals
  */
+import { type BuildingType, isHome } from "../../sim/map/building-types.ts"
 import { type Cover, coverAt } from "../../sim/map/cover.ts"
 import { type Building, heightAt, isWood, MAP, TILE, treesIn } from "../../sim/map/index.ts"
 import { anchorOf } from "../../sim/map/kinds.ts"
@@ -23,8 +24,8 @@ export interface Dog {
   readonly big: boolean
 }
 
-/** Buildings with a dog: about one in `DOG_SHARE` of these kinds, out of the village cores, with open ground `YARD` m out. */
-const KENNELS: ReadonlySet<string> = new Set(["barn", "shed", "house", "farm_auxiliary"])
+/** Buildings with a dog: about one in `DOG_SHARE` of the homes, barns and sheds, out of the village cores, with open ground `YARD` m out. */
+const isKennel = (type: BuildingType): boolean => isHome(type) || type === "barn" || type === "shed"
 const DOG_SHARE = 8,
   YARD = 5
 const YARD_COVERS: ReadonlySet<Cover> = new Set([
@@ -50,8 +51,8 @@ interface Found {
  * Building i's dog, if it has one: a hashed pick among the kennel buildings, in the first open yard
  * probed around it. None while a probe's tile is not in memory: it is worked out when asked again.
  */
-const dogOf = ({ i, building: { id, kind }, box }: Found): Dog | undefined => {
-  if (!KENNELS.has(kind) || hash01(id, 1) * DOG_SHARE >= 1) return undefined
+const dogOf = ({ i, building: { id, type }, box }: Found): Dog | undefined => {
+  if (!isKennel(type) || hash01(id, 1) * DOG_SHARE >= 1) return undefined
   const known = dogs.get(i)
   if (known !== undefined) return known ?? undefined
   const [bx0, by0, bx1, by1] = box,

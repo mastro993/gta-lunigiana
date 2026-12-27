@@ -51,6 +51,17 @@ const COVERS = [
   "piste",
 ] as const satisfies ReadonlyArray<Cover>
 
+/** Open, unpaved land, its fields and groves: a farm stands on it. Paved and residential cover are the villages. */
+export const OPEN_COVERS: ReadonlySet<string> = new Set<Cover>([
+  "meadow",
+  "grassland",
+  "piste",
+  "farmland",
+  "farmyard",
+  "vineyard",
+  "olive",
+])
+
 const coverIndex = new Map<string, number>(COVERS.map((c, i) => [c, i]))
 /** The water areas' covers, by value: a river line's pebble bed paints over none of them. */
 const WATER_COVERS: ReadonlySet<number> = new Set(

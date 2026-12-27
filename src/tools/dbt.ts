@@ -4,8 +4,8 @@
 // numbers with NULs (shp.ts drops them). `fetch-rt.ts` writes the files.
 // - Buildings: the volumetric units `020101_un_vol` standing on the ground (`un_vol_por` 01; not the
 //   porticoes 03, underpasses 04, semi-basements 08 or covered passages 09, open at ground level or
-//   under it), their kind from the building (`edifc_*`) or minor building (`edi_min_ty`) each belongs
-//   to (`kindOf`); `un_vol_qe` is the eave (the archive's "In Gronda" spot heights, to 0.01 m) and
+//   under it), what they are from the building (`edifc_*`) or minor building (`edi_min_ty`) each belongs
+//   to (`dbtClaim`), whose id (`edifc_id`) groups the units of one house; `un_vol_qe` is the eave (the archive's "In Gronda" spot heights, to 0.01 m) and
 //   `un_vol_av` its height over the unit's foot, the height when the eave over the terrain is not
 //   plausible. Plus the greenhouses, silos and transformer cabins of `020201_mn_ind`, which no unit
 //   holds, their top (`mn_ind_qe`) as the eave.
@@ -19,9 +19,9 @@
 // Two comuni's archives of one survey both hold the land between them, under the same RT numbers
 // (Minucciano's and Giuncugnano's of 2011: 982 units), each copy cut at its own archive's edge, so a
 // record two archives hold is read once (`layer`).
+import { ARTEFACTS, dbtClaim } from "./building-evidence.ts"
 import { DBT_RESIDUAL, gaussBoagaToLatLon } from "./crs.ts"
 import {
-  type BuildingSpec,
   clippedTo,
   type CtrRecord,
   ctrRecords,
@@ -30,7 +30,6 @@ import {
   polygonsOf,
   type RoadArea,
   type Survey,
-  specOf,
   streetName,
 } from "./ctr.ts"
 import { type P, signedArea, TERRAIN_BOX, toLocal } from "./geometry.ts"
@@ -41,35 +40,6 @@ import { comune, surveyId } from "./survey-ids.ts"
 /** A DBT coordinate (EPSG:3003 easting, northing) in local metres. */
 const local = ([e, n]: readonly [number, number]): P =>
   toLocal(...gaussBoagaToLatLon(e, n, DBT_RESIDUAL))
-
-/** A unit's attributes, as `kindOf` reads them. */
-type Attrs = Readonly<Record<string, string>>
-
-/**
- * The CTR building code (ctr.ts `BUILDING_CODES`) of a unit standing on the ground, from its
- * building's state, type and use or its minor building's type; the first rule that holds wins.
- * Undefined for the minor buildings open at the sides (loggias 17, pressurised tents 14).
- */
-export const kindOf = (a: Attrs): string | undefined => {
-  const ty = a.edifc_ty ?? "",
-    uso = a.edifc_uso ?? "",
-    min = a.edi_min_ty ?? ""
-  if (a.edifc_stat === "01") return "0204" // under construction
-  if (a.edifc_stat === "02" || min === "06") return "0205" // disused or ruined, archaeological
-  if (ty === "07" || min === "05") return "0217" // bell tower (a place of worship too), tower or gate
-  if (["06", "11", "22"].includes(ty) || uso === "05" || min === "18") return "0203" // baptistery, church, cathedral, place of worship, chapel
-  if (uso === "0603" || uso === "060301" || uso === "060304") return "0211" // rail service (the NC5's), passenger station, halt
-  if (uso === "080206") return "0212" // transformer station
-  if (ty === "08" || uso.startsWith("08") || uso === "060302") return "0202" // shed, industrial, rail depot
-  if (ty === "09" || uso === "09" || uso === "0902" || uso === "0903") return "0216" // rural building, agricultural use (the NC5's), cowshed, hayloft
-  if (min === "07") return "0244" // garage
-  if (min === "14" || min === "17") return undefined
-  if (min !== "" && min !== "-") return "0207" // huts, kiosks, tombs and the other minor buildings
-  return "0201"
-}
-
-/** The industrial artefacts of `020201_mn_ind` read as buildings: greenhouses, silos, transformer cabins. */
-const ARTEFACTS: Readonly<Record<string, string>> = { "13": "0210", "0703": "0218", "01": "0212" }
 
 /** A unit's height over its foot, m, inside which it stands in for an implausible eave. */
 const HEIGHT = { min: 1.5, max: 45 }
@@ -94,13 +64,6 @@ const ARTEFACTS_FROM = 1e9
 const localId = (base: number, serial: number, k: number): number => {
   if (k >= 10) throw new Error(`DBT record ${serial} has more than 10 polygons`)
   return base + serial + k * SERIAL
-}
-
-/** The spec of CTR code `code`, which `kindOf` and `ARTEFACTS` only ever name from `BUILDING_CODES`. */
-const spec = (code: string): BuildingSpec => {
-  const s = specOf(code)
-  if (s === undefined) throw new Error(`no building code ${code}`)
-  return s
 }
 
 /**
@@ -161,27 +124,28 @@ const layer = (dir: string, name: string): Array<CtrRecord> => {
 export const readDbt = (dir: string, box = TERRAIN_BOX, reach?: Reach): Survey => {
   const buildings = [
     ...layer(dir, "un_vol").flatMap(({ sheet, rec }) => {
-      const code = rec.attrs.un_vol_por === "01" ? kindOf(rec.attrs) : undefined
-      if (code === undefined) return []
-      const s = spec(code),
-        av = Number(rec.attrs.un_vol_av),
+      const claim = rec.attrs.un_vol_por === "01" ? dbtClaim(rec.attrs) : undefined
+      if (claim === undefined) return []
+      const av = Number(rec.attrs.un_vol_av),
+        house = rec.attrs.edifc_id ?? "",
         serial = serialOf(rec.attrs.un_vol_id, "020101")
       return buildingsOf(
         polygonsOf(rec, local, box),
-        av >= HEIGHT.min && av <= HEIGHT.max ? { ...s, h: av } : s,
+        {
+          ...claim,
+          ...(house === "" ? {} : { record: house }),
+          ...(av >= HEIGHT.min && av <= HEIGHT.max ? { height: av } : {}),
+        },
         Number(rec.attrs.un_vol_qe),
         (k) => surveyId("dbt2k", comune(sheet), localId(0, serial, k)),
       ).filter((b) => inReachOf(reach, sheet, b))
     }),
     ...layer(dir, "mn_ind").flatMap(({ sheet, rec }) => {
-      const code = ARTEFACTS[rec.attrs.mn_ind_ty ?? ""]
-      if (code === undefined) return []
+      const claim = ARTEFACTS[rec.attrs.mn_ind_ty ?? ""]
+      if (claim === undefined) return []
       const serial = serialOf(rec.attrs.suolo_id, "020201")
-      return buildingsOf(
-        polygonsOf(rec, local, box),
-        spec(code),
-        Number(rec.attrs.mn_ind_qe),
-        (k) => surveyId("dbt2k", comune(sheet), localId(ARTEFACTS_FROM, serial, k)),
+      return buildingsOf(polygonsOf(rec, local, box), { claim }, Number(rec.attrs.mn_ind_qe), (k) =>
+        surveyId("dbt2k", comune(sheet), localId(ARTEFACTS_FROM, serial, k)),
       ).filter((b) => inReachOf(reach, sheet, b))
     }),
   ]

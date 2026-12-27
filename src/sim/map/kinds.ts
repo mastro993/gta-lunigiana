@@ -334,18 +334,6 @@ export const laneOffset = (road: {
       ? road.w / 4 + 0.2
       : 0.5
 
-/** Facade styles the build emits. */
-export const BUILDING_STYLES = [
-  "plaster",
-  "stone",
-  "church",
-  "tower",
-  "industrial",
-  "station",
-  "ruin",
-] as const
-export type BuildingStyle = (typeof BUILDING_STYLES)[number]
-
 /**
  * Land-use kinds the build emits: land covers (the woods among them, `WOODS`, and the olive groves,
  * `olive`), a river's gravel (`pebble`) and its water (`river`, `lake`), the sea (`sea`, at 0 m), a

@@ -66,7 +66,7 @@ test("surveyId: the same record number in another section or source is another i
   for (const id of ids) assert.ok(id < 0 && Number.isSafeInteger(id))
 })
 
-test("surveyId keeps the 2019 ids' low 32 bits: id | 0 is the old id, and -(id | 0) the old tint seed", () => {
+test("surveyId keeps the 2019 ids' low 32 bits: id | 0 is the old id, and -(id | 0) the old wall colour's seed", () => {
   for (const [sheet, base, index, k] of [
     [11, 0, 0, 0],
     [19, 0, 770, 0], // the most AED records of a lucido sheet
@@ -77,7 +77,7 @@ test("surveyId keeps the 2019 ids' low 32 bits: id | 0 is the old id, and -(id |
     for (const section of ["23D", "22D", "24C"]) {
       const id = newId(section, sheet, base, index, k)
       assert.equal(id | 0, old, `${section}${sheet} #${index}`)
-      assert.equal(hash01(-(id | 0), 7), hash01(-old % 1e9, 7)) // features.ts's tint, before and now
+      assert.equal(hash01(-(id | 0), 7), hash01(-old % 1e9, 7)) // the wall colour's hash (src/render/buildings.ts), before and now
       assert.equal(hash01(id, 7), hash01(old, 7)) // the renderer's roof, shutter and window seeds
     }
   }

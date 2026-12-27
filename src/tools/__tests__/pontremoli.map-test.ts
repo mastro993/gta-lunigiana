@@ -12,7 +12,7 @@ import { type TestContext, test } from "node:test"
 
 import { staticGrid } from "../../sim/collide.ts"
 import { DBT_RESIDUAL, gaussBoagaToLatLon } from "../crs.ts"
-import { ctrRecords, polygonsOf, specOf } from "../ctr.ts"
+import { ctrRecords, polygonsOf } from "../ctr.ts"
 import { readDbt } from "../dbt.ts"
 import { isBuilding } from "../features.ts"
 import { centroid, type P, pointInRing, ringBox, toLocal } from "../geometry.ts"
@@ -41,7 +41,7 @@ const atLeast = (t: TestContext, what: string, hit: number, all: number, min: nu
 }
 
 /**
- * OSM's building outlines as features.ts reads them (`osmBuildings`), flat in local metres: the
+ * OSM's building outlines as building-features.ts reads them (`osmBuildings`), flat in local metres: the
  * closed building ways in no building multipolygon, and each multipolygon's outer rings.
  */
 const osmOutlines = (): Array<Array<number>> => {
@@ -119,24 +119,15 @@ test("each DBT building in the town has an id of its own, Pontremoli's DBT's", (
     )
 })
 
-test("each DBT building in the town is of a kind and style a CTR building code gives", (t) => {
-  // BUILDING_CODES (ctr.ts) are 0201–0244: the kinds the 2019 CTR brings, which the game knows.
-  const known = new Set(
-    Array.from({ length: 100 }, (_, k) => specOf(`02${String(k).padStart(2, "0")}`))
-      .filter((s) => s !== undefined)
-      .map((s) => `${s.kind} ${s.style ?? ""}`),
-  )
-  const kinds = new Map<string, number>()
-  for (const b of DBT) {
-    assert.ok(known.has(`${b.kind} ${b.style ?? ""}`), `building ${b.id}: ${b.kind} ${b.style}`)
-    kinds.set(b.kind, (kinds.get(b.kind) ?? 0) + 1)
-  }
+test("the town's landmarks come through the DBT: its churches, bell towers, towers, schools and station", (t) => {
+  const claims = new Map<string, number>()
+  for (const { claim } of DBT) claims.set(claim, (claims.get(claim) ?? 0) + 1)
   t.diagnostic(
-    [...kinds]
+    [...claims]
       .sort((a, b) => b[1] - a[1])
-      .map(([kind, n]) => `${kind} ${n}`)
+      .map(([claim, n]) => `${claim} ${n}`)
       .join(", "),
   )
-  // The town's landmarks come through: its churches, its towers and its station.
-  for (const kind of ["church", "tower", "train_station"]) assert.ok(kinds.has(kind), `no ${kind}`)
+  for (const claim of ["worship", "bell-tower", "tower", "school", "station"])
+    assert.ok(claims.has(claim), `no ${claim}`)
 })

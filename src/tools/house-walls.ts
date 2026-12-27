@@ -237,7 +237,7 @@ const carved = (b: BuildingF, roads: Arches, pad = 0) => {
 
 /**
  * Buildings with every corridor of a road that `clips` cut out of the footprint: one building per
- * piece left (same id, style and height; slivers under MIN_PIECE m² dropped), traced like the
+ * piece left (same id, evidence and height; slivers under MIN_PIECE m² dropped), traced like the
  * walls, so the house drawn and the house collided with are one outline. A footprint the corridor
  * reaches by less than a cell, with no cell centre inside it, is carved padded (`REACH_PAD`), as the
  * arches' are (`houseWalls`): left whole, its corner stood 0.98 m from Toplecca's centreline

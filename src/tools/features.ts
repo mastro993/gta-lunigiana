@@ -1,38 +1,24 @@
-import { staticGrid } from "../sim/collide.ts"
-// OSM (and for buildings the CTR) -> map features in local metres: lines clipped to the play area,
-// areas to the built terrain's box, buildings to the box and kept where their centre is in play.
-// Terrain-dependent fields are filled later: the lines' z by build-terrain.ts, the buildings' z0 by
-// `assembleMap` (build-output.ts).
+// OSM -> map features in local metres: lines clipped to the play area, areas to the built terrain's
+// box; the buildings are building-features.ts's. Terrain-dependent fields are filled later: the
+// lines' z by build-terrain.ts, the buildings' z0 by `assembleMap` (build-output.ts).
 import type { Area, Barrier, BusStop, Poi } from "../sim/map/index.ts"
+import { type AreaKind, isRoadClass, laneWidth, type RoadClass, ROADS } from "../sim/map/kinds.ts"
+import type { Evidence } from "./building-evidence.ts"
 import {
-  type AreaKind,
-  type BuildingStyle,
-  isRoadClass,
-  laneWidth,
-  type RoadClass,
-  ROADS,
-} from "../sim/map/kinds.ts"
-import type { Survey } from "./ctr.ts"
-import {
-  centroid,
   clipRing,
   crossings,
   flatLine,
   flatRing,
-  hash01,
   pointInRing,
   r1,
-  ringBox,
   TERRAIN_BOX,
   toLocal,
   type P,
   type V,
 } from "./geometry.ts"
 import { assembleRings, type Osm, type OsmWay, type Tags } from "./osm.ts"
-import { apartFrom } from "./overlap.ts"
 import { clipToPlay, inPlay } from "./play-area.ts"
 import { REGION } from "./region.ts"
-import { STONE_CORES } from "./stone-cores.ts"
 import { upstreamKm, waterSize } from "./water-sizes.ts"
 
 export interface RoadF {
@@ -82,15 +68,15 @@ export interface RailF {
 }
 export interface BuildingF {
   readonly id: number
-  readonly kind: string
   readonly name?: string
-  /** Wall height when there is no surveyed `eave`, m. */
-  readonly h: number
+  /** What the sources say it is, which the classifier reads (building-types.ts). */
+  readonly evidence: Evidence
+  /** Surveyed or tagged wall height, where there is no plausible surveyed `eave`, m. */
+  readonly height?: number
+  /** OSM's `building:levels`. */
+  readonly levels?: number
   /** Surveyed eave elevation (CTR), m a.s.l. */
   readonly eave?: number
-  readonly style: BuildingStyle
-  readonly ruins?: true
-  readonly tint: number
   readonly outer: ReadonlyArray<number>
   readonly holes?: ReadonlyArray<ReadonlyArray<number>>
 }
@@ -338,221 +324,6 @@ export const extractGoneRail = (osm: Osm): Array<Array<V>> =>
   [...osm.ways.values()]
     .filter((w) => w.tags.railway === "abandoned" || w.tags.railway === "razed")
     .map((w) => lineVertices(osm, w.nds))
-
-/** Generic buildings closer than this (m) form a hamlet: up to HAMLET of them take one facade style. */
-const HAMLET_LINK = 25
-const HAMLET = 200
-/** Closer than this (m), buildings are one terrace block, which takes one style in bigger villages too. */
-const BLOCK_LINK = 6
-
-/** Stone inside the hill-village cores, plaster elsewhere. */
-const genericStyle = (cx: number, cy: number): BuildingStyle =>
-  REGION.id === "lunigiana" && STONE_CORES.some(([x, y, r]) => Math.hypot(cx - x, cy - y) < r)
-    ? "stone"
-    : "plaster"
-const isGeneric = (s: BuildingStyle) => s === "plaster" || s === "stone"
-
-const styleOf = (t: Tags, cx: number, cy: number): BuildingStyle => {
-  if (t.ruins !== undefined || t.building === "ruins") return "ruin"
-  if (t.building === "church" || t.amenity === "place_of_worship") return "church"
-  if (t.building === "tower" || t.man_made === "tower") return "tower"
-  if (t.building === "train_station") return "station"
-  if (t.building === "industrial" || t.power !== undefined) return "industrial"
-  return genericStyle(cx, cy)
-}
-
-/**
- * Buildings: the surveys' where they map the ground (`readSurveys`), OSM's elsewhere and its castles
- * and forts everywhere, but where one shares half the smaller one's area with a surveyed building
- * (`apartFrom`), each clipped to the
- * built terrain's box and kept (`held`) where the centre of its clipped outline is in the play area
- * (an outline edge inside the box may cut through a house, which then stands whole or not at all;
- * one across the box's edge stands clipped), the others `beyond` it, for the trees to keep off. A CTR
- * building inside an OSM footprint takes that building's name, and its style when the CTR only says
- * "building" and surveyed no fixed-style unit (the church itself) inside that footprint: then the
- * other units are the houses around it.
- */
-export const extractBuildings = (
-  osm: Osm,
-  survey: Survey,
-): { readonly held: Array<BuildingF>; readonly beyond: Array<BuildingF> } => {
-  const fromOsm = osmBuildings(osm)
-  const osmIn = staticGrid(fromOsm.length, (k) => ringBox(fromOsm[k]!.outer), 32)
-  /** The index of the first OSM footprint (file order) around the point, or -1. */
-  const hostOf = (x: number, y: number) => {
-    let first = fromOsm.length
-    osmIn(x, y, x, y, (k) => {
-      if (k < first && pointInRing(x, y, fromOsm[k]!.outer)) first = k
-    })
-    return first < fromOsm.length ? first : -1
-  }
-  const hosts = survey.buildings.map((c) => hostOf(...centroid(c.outer)))
-  const surveyed = new Set(
-    survey.buildings.flatMap((c, i) =>
-      c.style !== undefined && hosts[i]! >= 0 ? [hosts[i]!] : [],
-    ),
-  )
-  const fromCtr = survey.buildings.map((c, i): BuildingF => {
-    const [cx, cy] = centroid(c.outer)
-    const host = fromOsm[hosts[i]!]
-    const style =
-      c.style ??
-      (host !== undefined && !isGeneric(host.style) && !surveyed.has(hosts[i]!)
-        ? host.style
-        : genericStyle(cx, cy))
-    return {
-      id: c.id,
-      kind: c.kind,
-      ...(host?.name === undefined ? {} : { name: host.name }),
-      h: c.h,
-      ...(c.eave === undefined ? {} : { eave: c.eave }),
-      style,
-      ...(style === "ruin" ? { ruins: true } : {}),
-      // The record's own number, below the id's section and source (survey-ids.ts), seeds the tint.
-      tint: Math.floor(hash01(-(c.id | 0), 7) * 4),
-      outer: c.outer,
-      ...(c.holes === undefined ? {} : { holes: c.holes }),
-    }
-  })
-  // A castle or fort OSM maps stays where a survey maps the ground: a survey may keep one among its
-  // monuments rather than its buildings (the NC5's Fortezza di Sarzanello, issue #20).
-  const forts = fortified(osm)
-  // The survey's mapped areas by their boxes: every OSM building against every sheet's area made
-  // 10 GB of garbage on Lunigiana, and grew with both.
-  const { mapped } = survey,
-    mappedIn = staticGrid(mapped.length, (k) => ringBox(mapped[k]!), 256)
-  const inMapped = ([x, y]: readonly [number, number]): boolean => {
-    let hit = false
-    mappedIn(x, y, x, y, (k) => (hit ||= pointInRing(x, y, mapped[k]!)))
-    return hit
-  }
-  const unmapped = apartFrom(
-    survey.buildings,
-    fromOsm.filter((b) => forts.has(b.id) || !inMapped(centroid(b.outer))),
-  )
-  const all = [...unmapped, ...fromCtr],
-    held = all.map((b) => inPlay(...centroid(b.outer)))
-  return {
-    held: unifyStyles(
-      unifyStyles(
-        all.filter((_, k) => held[k]),
-        HAMLET_LINK,
-        HAMLET,
-      ),
-      BLOCK_LINK,
-    ),
-    beyond: all.filter((_, k) => !held[k]),
-  }
-}
-
-/** The ids of OSM's castles and forts (`historic=castle|fort`, `building=castle|fortress`), ways and relations. */
-const fortified = (osm: Osm): ReadonlySet<number> => {
-  const fort = (t: Tags) =>
-    t.historic === "castle" ||
-    t.historic === "fort" ||
-    t.building === "castle" ||
-    t.building === "fortress"
-  return new Set(
-    [...osm.ways.values(), ...osm.relations.values()].flatMap((e) => (fort(e.tags) ? [+e.id] : [])),
-  )
-}
-
-const osmBuildings = (osm: Osm): Array<BuildingF> => {
-  const rels = [...osm.relations.values()].filter(
-    (r) => r.tags.type === "multipolygon" && isBuilding(r.tags),
-  )
-  const inRel = new Set(rels.flatMap((r) => r.members.map((m) => m.ref)))
-  const make = (
-    id: string,
-    t: Tags,
-    outer: Array<P>,
-    holes: Array<Array<P>>,
-  ): BuildingF | undefined => {
-    const o = flatRing(clipRing(outer, TERRAIN_BOX), true)
-    if (o === undefined) return undefined
-    const [cx, cy] = centroid(o)
-    const ruins = t.ruins !== undefined || t.building === "ruins"
-    const tagged = t.height === undefined ? Number.NaN : parseFloat(t.height)
-    const h = Number.isNaN(tagged) ? (ruins ? 2.5 : 6) : Math.min(Math.max(tagged, 2.5), 22)
-    const hs = holes
-      .map((r) => flatRing(clipRing(r, TERRAIN_BOX), false))
-      .filter((r) => r !== undefined)
-    return {
-      id: +id,
-      kind: t.building === "yes" && t.amenity === "place_of_worship" ? "church" : t.building!,
-      ...(t.name ? { name: t.name } : {}),
-      h: r1(h),
-      style: styleOf(t, cx, cy),
-      ...(ruins ? { ruins: true } : {}),
-      tint: Math.floor(hash01(+id % 1e9, 7) * 4),
-      outer: o,
-      ...(hs.length > 0 ? { holes: hs } : {}),
-    }
-  }
-  return [
-    ...[...osm.ways.values()]
-      .filter((w) => isBuilding(w.tags) && !inRel.has(w.id) && closed(w))
-      .map((w) => make(w.id, w.tags, ringOf(osm, w.nds), [])),
-    ...rels.flatMap((r) => {
-      const inner = assembleRings(osm, r, "inner").map((ring) => ringOf(osm, ring))
-      return assembleRings(osm, r, "outer").map((ring) =>
-        make(r.id, r.tags, ringOf(osm, ring), inner),
-      )
-    }),
-  ].filter((b) => b !== undefined)
-}
-
-/**
- * Plaster/stone buildings within `link` m of each other (single linkage) form clusters; each
- * cluster of at most `max` buildings takes its majority style, so it never splits at a core radius.
- */
-const unifyStyles = (
-  bs: ReadonlyArray<BuildingF>,
-  link: number,
-  max = Infinity,
-): Array<BuildingF> => {
-  const generic = bs.map((b) => isGeneric(b.style))
-  const parent = bs.map((_, i) => i)
-  const find = (i: number): number => {
-    while (parent[i] !== i) i = parent[i] = parent[parent[i]!]!
-    return i
-  }
-  const near = (a: ReadonlyArray<number>, b: ReadonlyArray<number>) => {
-    for (let i = 0; i < a.length; i += 2)
-      for (let j = 0; j < b.length; j += 2)
-        if (Math.hypot(a[i]! - b[j]!, a[i + 1]! - b[j + 1]!) < link) return true
-    return false
-  }
-  // Candidate pairs: the generic footprints whose box, grown by `link`, overlaps this one's.
-  const gen = bs.flatMap((_, i) => (generic[i] ? [i] : []))
-  const boxes = bs.map((b) => ringBox(b.outer))
-  const grid = staticGrid(
-    gen.length,
-    (k) => {
-      const [x0, y0, x1, y1] = boxes[gen[k]!]!
-      return [x0 - link, y0 - link, x1 + link, y1 + link]
-    },
-    64,
-  )
-  for (const i of gen)
-    grid(...boxes[i]!, (k) => {
-      const j = gen[k]!
-      if (j > i && find(i) !== find(j) && near(bs[i]!.outer, bs[j]!.outer))
-        parent[find(i)] = find(j)
-    })
-  const stone = new Map<number, number>(),
-    size = new Map<number, number>()
-  bs.forEach((b, i) => {
-    if (!generic[i]) return
-    stone.set(find(i), (stone.get(find(i)) ?? 0) + (b.style === "stone" ? 1 : -1))
-    size.set(find(i), (size.get(find(i)) ?? 0) + 1)
-  })
-  return bs.map((b, i) =>
-    generic[i] && size.get(find(i))! <= max
-      ? { ...b, style: stone.get(find(i))! > 0 ? "stone" : "plaster" }
-      : b,
-  )
-}
 
 const LANDUSE = [
   "cemetery",

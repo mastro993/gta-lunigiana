@@ -140,7 +140,7 @@ test("rail: the running track runs unbroken from the play area's edge to its edg
   for (const r of MAP.rail)
     assert.ok(r.kind === undefined || RAIL_KINDS.includes(r.kind), `rail ${r.id} kind ${r.kind}`)
   // Gragnola: the loop is the west track by the station building, the through track the east one.
-  const station = WHOLE.buildings.find((b) => b.style === "station" && b.name === "Gragnola")!
+  const station = WHOLE.buildings.find((b) => b.type === "station" && b.name === "Gragnola")!
   const sx =
     station.outer.filter((_, i) => i % 2 === 0).reduce((a, v) => a + v, 0) /
     (station.outer.length / 2)

@@ -199,10 +199,8 @@ test("a deck's carriageway clips a footprint under it or beside it its whole w/2
   // 10 × 6 m, from 1.1 to 7.1 m right of the centreline.
   const cabin: BuildingF = {
     id: -1,
-    kind: "substation",
-    h: 2.9,
-    style: "industrial",
-    tint: 1,
+    evidence: { claims: ["substation"] },
+    height: 2.9,
     outer: [15, -1.1, 25, -1.1, 25, -7.1, 15, -7.1],
   }
   const nearest = (bs: ReadonlyArray<BuildingF>) =>
@@ -242,10 +240,8 @@ test("a footprint a drivable road's corridor reaches by less than a cell, with n
   }
   const house: BuildingF = {
     id: -1140807738327325,
-    kind: "house",
-    h: 6,
-    style: "stone",
-    tint: 1,
+    evidence: { claims: ["house"] },
+    height: 6,
     outer: [
       -16519.5, 27544.6, -16518.6, 27535.5, -16512.9, 27535.5, -16513.2, 27516.6, -16506.8, 27515.7,
       -16507.8, 27503.2, -16499.9, 27502.5, -16499.3, 27508.7, -16497.9, 27522.2, -16500.8, 27522.6,

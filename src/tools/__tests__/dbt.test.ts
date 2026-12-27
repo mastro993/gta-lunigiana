@@ -23,7 +23,7 @@ import { gzipSync } from "node:zlib"
 
 import { DBT_RESIDUAL, gaussBoagaToLatLon } from "../crs.ts"
 import { ctrRecords } from "../ctr.ts"
-import { kindOf, readDbt, serialOf } from "../dbt.ts"
+import { readDbt, serialOf } from "../dbt.ts"
 import { centroid, type P, r1, ringBox, signedArea, toLocal } from "../geometry.ts"
 import { partOf, type Rect } from "../region.ts"
 import { shapefile } from "./shapefile.ts"
@@ -35,71 +35,32 @@ const ANYWHERE: Rect = [-1e5, -1e5, 1e5, 1e5]
 const vertices = (ring: ReadonlyArray<number>): Array<P> =>
   Array.from({ length: ring.length / 2 }, (_, i) => [ring[2 * i]!, ring[2 * i + 1]!])
 
-test("kindOf: the building's state, type and use or the minor building's type, the first rule that holds", () => {
-  const building = (a: Readonly<Record<string, string>>) =>
-    kindOf({ edifc_ty: "01", edifc_uso: "01", edifc_stat: "03", edi_min_ty: "-", ...a })
-  const minor = (ty: string) =>
-    kindOf({ edifc_ty: "-", edifc_uso: "-", edifc_stat: "-", edi_min_ty: ty })
-  assert.equal(building({ edifc_stat: "01", edifc_ty: "11" }), "0204") // under construction first
-  assert.equal(building({ edifc_stat: "02", edifc_uso: "-900091" }), "0205")
-  assert.equal(minor("06"), "0205") // archaeological
-  for (const ty of ["06", "11", "22"]) assert.equal(building({ edifc_ty: ty }), "0203", ty)
-  // A bell tower is a tower though it is a place of worship (uso 05), as all 44 of Pontremoli's are.
-  assert.equal(building({ edifc_ty: "07", edifc_uso: "05" }), "0217")
-  assert.equal(building({ edifc_ty: "01", edifc_uso: "05" }), "0203") // an oratory
-  assert.equal(minor("18"), "0203") // chapel
-  assert.equal(building({ edifc_ty: "07" }), "0217")
-  assert.equal(minor("05"), "0217") // tower or gate
-  // 0603, rail services, is the NC5's for a station's other buildings (nc5.ts).
-  for (const uso of ["0603", "060301", "060304"])
-    assert.equal(building({ edifc_uso: uso }), "0211", uso)
-  assert.equal(building({ edifc_uso: "080206" }), "0212")
-  const industrial: ReadonlyArray<Record<string, string>> = [
-    { edifc_ty: "08" },
-    { edifc_uso: "0804" },
-    { edifc_uso: "060302" }, // rail depot
-  ]
-  for (const a of industrial) assert.equal(building(a), "0202", JSON.stringify(a))
-  const rural: ReadonlyArray<Record<string, string>> = [
-    { edifc_ty: "09" },
-    { edifc_uso: "0902" }, // cowshed
-    { edifc_uso: "0903" }, // hayloft
-    { edifc_ty: "95", edifc_uso: "09" }, // the NC5's farm building: "altro", agricultural use
-  ]
-  for (const a of rural) assert.equal(building(a), "0216", JSON.stringify(a))
-  assert.equal(minor("07"), "0244")
-  for (const ty of ["14", "17"]) assert.equal(minor(ty), undefined, ty) // open at the sides
-  for (const ty of ["01", "04", "13", "-900095"]) assert.equal(minor(ty), "0207", ty)
-  for (const ty of ["01", "03", "10"]) assert.equal(building({ edifc_ty: ty }), "0201", ty)
-  assert.equal(kindOf({}), "0201")
-})
-
-test("readDbt reads the units standing on the ground and the industrial artefacts: kind, eave, height, courtyards, ids by comune", () => {
+test("readDbt reads the units standing on the ground and the industrial artefacts: claim, eave, height, courtyards, ids by comune", () => {
   const { buildings } = readDbt(DIR, ANYWHERE)
-  // [local id, kind, style, eave = un_vol_qe or mn_ind_qe, h = un_vol_av in 1.5–45 m, courtyards]:
+  // [local id, claim, eave = un_vol_qe or mn_ind_qe, height = un_vol_av in 1.5–45 m, courtyards]:
   // the local id is RT's serial (the last 8 digits of un_vol_id, or suolo_id for an artefact, from
   // 1e9), so it holds however a part's box cuts the layer.
   // Dropped: un_vol 3 (a loggia), 14 (por 08), 16 (por 03), 17 (por 04); mn_ind 1 (a tank).
   assert.deepEqual(
-    buildings.map((b) => [-(b.id | 0), b.kind, b.style, b.eave, b.h, b.holes?.length ?? 0]),
+    buildings.map((b) => [-(b.id | 0), b.claim, b.eave, b.height, b.holes?.length ?? 0]),
     [
-      [1757932, "shed", undefined, 241.74, 1.71, 0],
-      [1757933, "garage", undefined, 258.72, 2.83, 0],
-      [1762804, "house", undefined, 261.89, 7.65, 0],
-      [1757976, "train_station", "station", 247.02, 13.88, 0],
-      [1757985, "barn", undefined, 247.89, 2.52, 0],
-      [1758183, "tower", "tower", 282.67, 4.7, 0],
-      [1758207, "industrial", "industrial", 251.38, 3.66, 0],
-      [1758663, "church", "church", 251.86, 6.98, 0],
-      [1758687, "construction", undefined, 240.96, 3.93, 0],
-      [1759436, "ruins", "ruin", 253.5, 1.95, 0],
-      [1761715, "tower", "tower", 258.52, 23.89, 0], // the bell tower
-      [1761803, "house", undefined, 250.35, 17.75, 1],
-      [1761920, "church", "church", 268.04, 3.04, 0], // the chapel
-      [1768556, "shed", undefined, 869.07, 2.5, 0], // 1.06 m over its foot: the code's height
-      [1_000_016_273, "substation", "industrial", 260.03, 4, 0],
-      [1_000_016_313, "greenhouse", "industrial", 240.03, 3, 0],
-      [1_000_016_327, "silo", "industrial", 204.22, 8, 0],
+      [1757932, "minor", 241.74, 1.71, 0],
+      [1757933, "garage", 258.72, 2.83, 0],
+      [1762804, "home", 261.89, 7.65, 0],
+      [1757976, "station", 247.02, 13.88, 0],
+      [1757985, "barn", 247.89, 2.52, 0],
+      [1758183, "tower", 282.67, 4.7, 0],
+      [1758207, "industrial", 251.38, 3.66, 0],
+      [1758663, "worship", 251.86, 6.98, 0],
+      [1758687, "construction", 240.96, 3.93, 0],
+      [1759436, "ruin", 253.5, 1.95, 0],
+      [1761715, "bell-tower", 258.52, 23.89, 0], // the bell tower
+      [1761803, "home", 250.35, 17.75, 1],
+      [1761920, "worship", 268.04, 3.04, 0], // the chapel
+      [1768556, "minor", 869.07, undefined, 0], // 1.06 m over its foot: too low to be its height
+      [1_000_016_273, "substation", 260.03, undefined, 0],
+      [1_000_016_313, "greenhouse", 240.03, undefined, 0],
+      [1_000_016_327, "silo", 204.22, undefined, 0],
     ],
   )
   const [unit] = ctrRecords(DIR, "un_vol", "utf8")
@@ -176,7 +137,7 @@ test("readDbt places the DBT's EPSG:3003 vertices with the DBT's residual", () =
     toLocal(...gaussBoagaToLatLon(e, n, residual)).map(r1)
   assert.deepEqual(at(DBT_RESIDUAL), [-20829.3, 22167.6])
   assert.deepEqual(at(), [-20829.8, 22167.8]) // the LiDAR's residual: 0.5 m off
-  const greenhouse = readDbt(DIR, ANYWHERE).buildings.find((b) => b.kind === "greenhouse")!
+  const greenhouse = readDbt(DIR, ANYWHERE).buildings.find((b) => b.claim === "greenhouse")!
   assert.ok(vertices(greenhouse.outer).some(([x, y]) => x === -20829.3 && y === 22167.6))
 })
 

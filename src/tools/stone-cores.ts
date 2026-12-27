@@ -1,5 +1,5 @@
 // The historic stone cores' discs (step 6.1 of the map-part skill,
-// .claude/skills/map-part/SKILL.md), which `genericStyle` in features.ts makes stone: hand-traced
+// .claude/skills/map-part/SKILL.md), whose homes `oldBuildings` (building-age.ts) makes old: hand-traced
 // on Regione Toscana's orthophotos with the built buildings over them (`pnpm ortho`), and in
 // Liguria, where no recent Regione Toscana flight reaches, on the built buildings (Regione
 // Liguria's NC5) with OSM's walls, gates and castles (Sarzana's part, issue #20).
@@ -319,7 +319,7 @@ export const STONE_CORES: ReadonlyArray<readonly [number, number, number]> = [
   // rt_ofc.5k23.32bit, CC BY 4.0) with the built buildings over them, each disc the smallest, to
   // 5 m, holding its slice of the outline's buildings (cut along the outline's long axis to a disc
   // of at most 80 m), its centre to 1 m. A cluster of at most 200 buildings 25 m apart takes its
-  // majority's style (HAMLET, features.ts), so the cores of a hamlet are traced over its whole
+  // majority's age (HAMLET, building-age.ts), so the cores of a hamlet are traced over its whole
   // old nucleus, grown where a comment says so, to hold more than half of its cluster; a larger
   // one (Zeri's 241) turns stone by its 6 m terrace blocks (BLOCK_LINK). No disc: San Lorenzo,
   // Calzavitello, Frandalini, Case Bornia, Casa da Madalena and La Dolce (a nucleus of 10 in a

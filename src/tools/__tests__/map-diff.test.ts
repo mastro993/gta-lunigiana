@@ -53,11 +53,9 @@ const MAP: MonzoneMap = {
   buildings: [
     {
       id: -1,
-      kind: "house",
+      type: "villetta",
       h: 6,
       z0: 100,
-      style: "plaster",
-      tint: 0,
       outer: [1, 1, 5, 1, 5, 5, 1, 5],
     },
   ],
