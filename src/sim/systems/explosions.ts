@@ -9,11 +9,13 @@ import { MAP } from "../map/index.ts"
 import {
   CarInput,
   Chassis,
+  CombatMove,
   Damage,
   Dead,
   Down,
   Driving,
   Explosion,
+  Fighter,
   Footing,
   Game,
   Motion,
@@ -247,7 +249,7 @@ export const Respawn = Game.System(
       }),
     },
     resources: { time: Game.System.thisTick(Game.System.readResource(Time)) },
-    commands: Game.System.commands(Game.System.removes(Dead, Down)),
+    commands: Game.System.commands(Game.System.removes(Dead, Down, CombatMove, Fighter)),
   },
   ({ queries, resources, commands }) => {
     const { step } = resources.time.get()
@@ -259,7 +261,7 @@ export const Respawn = Game.System(
       data.prev.set(start)
       data.motion.set({ vx: 0, vy: 0, spin: 0 })
       data.footing.set({ z: atGrade(start.x, start.y) })
-      commands.remove(entity, Dead, Down)
+      commands.remove(entity, Dead, Down, CombatMove, Fighter)
     }
   },
 )

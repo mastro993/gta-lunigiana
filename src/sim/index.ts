@@ -42,6 +42,7 @@ import { Explode, Respawn } from "./systems/explosions.ts"
 import { PlayerFoot } from "./systems/foot.ts"
 import { FindFooting } from "./systems/footing.ts"
 import { Startle } from "./systems/fright.ts"
+import { Melee } from "./systems/melee.ts"
 import { Pedestrians } from "./systems/pedestrians.ts"
 import { Perceive } from "./systems/perceive.ts"
 import { VehiclePhysics } from "./systems/physics.ts"
@@ -210,6 +211,8 @@ export const update = Game.Schedule(
   Game.Schedule.applyDeferred(),
   Explode,
   Wade,
+  Game.Schedule.applyDeferred(),
+  Melee,
   Game.Schedule.applyDeferred(),
   PlayerFoot,
   PlayerDrive,

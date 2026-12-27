@@ -118,6 +118,37 @@ body {
   bottom: 120px;
 }
 
+#hud-health {
+  position: absolute;
+  left: 50%;
+  bottom: 32px;
+  transform: translateX(-50%);
+  width: 100px;
+  height: 14px;
+}
+#hud-health::-webkit-meter-optimum-value {
+  background: var(--alarm);
+}
+#hud-health::-moz-meter-bar {
+  background: var(--alarm);
+}
+
+#hud-combat-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 25%;
+  z-index: 2;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 72vw;
+  margin: 0;
+  padding: 5px 10px;
+  background: var(--panel);
+  color: var(--ink);
+  text-align: center;
+  pointer-events: none;
+}
+
 /* Killed: the screen darkens and "Sei morto" fades in over a second, until the player is back at the start (hud.ts). */
 #hud-wasted {
   position: absolute;
@@ -651,6 +682,7 @@ html.touch .map-title {
   inset: 0;
 }
 #hud-touch[data-mode="driving"] .on-foot,
+#hud-touch:not([data-mode="foot"]) .melee,
 #hud-touch[data-mode="driving"] .turn,
 #hud-touch:not([data-mode="driving"]) .driving,
 #hud-touch[data-vehicle="train"] .steer,
@@ -719,6 +751,33 @@ html.touch .map-title {
   bottom: 16px;
   width: 60px;
   height: 60px;
+}
+#hud-touch-punch,
+#hud-touch-heavyPunch,
+#hud-touch-guard {
+  bottom: 104px;
+}
+#hud-touch-punch {
+  right: 20px;
+}
+#hud-touch-heavyPunch {
+  right: 88px;
+}
+#hud-touch-guard {
+  right: 156px;
+}
+/* Leave the turn buttons clear when the landscape play area is short, even if rotated. */
+@media (max-height: 283px) and (orientation: landscape),
+  (max-width: 283px) and (orientation: portrait) {
+  #hud-touch-punch {
+    right: 120px;
+  }
+  #hud-touch-heavyPunch {
+    right: 188px;
+  }
+  #hud-touch-guard {
+    right: 256px;
+  }
 }
 .pad.steer {
   bottom: 24px;

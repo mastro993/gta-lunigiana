@@ -205,6 +205,8 @@ The same keys walk and drive; the table shows what each does in both modes:
 |---|---|---|
 | W A S D or arrow keys | walk along the screen directions; in a river, wade or swim | up: throttle, down: brake and reverse, left/right: steer; in a train up and down drive toward and away from the cab’s way, against the motion they brake, and it backs up at 30 km/h at most |
 | Shift | sprint; swimming, a hard crawl | |
+| J / K | alternate punch and kick / heavy punch | |
+| L | hold to guard against punches from the front | |
 | F or Enter | enter the nearest vehicle on your level (steal, enter or carjack), or a train at a cab door when it is all but stopped | get out (from a train, only at a stand at grade) |
 | Q / E | turn the view a quarter left / right | nothing: the view follows the car |
 | Space | | handbrake (in a train, the emergency brake) |
@@ -219,6 +221,8 @@ The rivers rise in a storm and fall back over the following days. Shallow water 
 
 The bindings live in `bindings` in `src/sim/schema.ts`. The HUD shows the street and district you’re in, the time in Rome (HH:MM) with the weather and the temperature where you stand (for example “Rain · 9 °C”), the action the key would take, a speedometer while driving, a minimap, and “Sei morto” when you are killed. On screens 600 px wide or narrower the clock moves to the top-right corner. M, or a click on the minimap, opens the full map: the whole area north-up, drawn from a picture of it the map build paints (downloaded the first time you open it), with the villages, hamlets and main peaks named, the roads through tunnels dashed (on the minimap too) and your position marked; zoom in to see the streets and name the places it has no room for.
 
+Turn on **Italian combat subtitles** in **Settings → Gameplay** to read fight dialogue.
+
 ### Touch controls on a phone or tablet
 
 Where a touch screen is the main pointer, the game runs in mobile mode: the controls are on the screen, so no keyboard or mouse is needed, and the game is always landscape. A phone held upright shows the game turned a quarter, to be held sideways. On Android, the first tap also takes the game full screen and locks it to landscape. On foot a stick walks; in a vehicle, buttons take its place. The controls press the same keys as the keyboard:
@@ -229,6 +233,7 @@ Where a touch screen is the main pointer, the game runs in mobile mode: the cont
 | ◀ / ▶ on the left | | steer left / right; hidden in a train, which has no steering |
 | Gas / Brake on the right | | throttle / brake, then reverse |
 | Run | sprint; swimming, a hard crawl | |
+| Strike / Heavy / Guard | alternate punch and kick / heavy punch / hold to guard | |
 | Steal, Enter, Carjack or Exit (shown only when it would act) | enter the nearest vehicle | get out |
 | ↺ / ↻ | turn the view a quarter left / right | hidden: the view follows the car |
 | Hand brake | | handbrake (in a train, the emergency brake) |

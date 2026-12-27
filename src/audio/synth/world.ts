@@ -10,6 +10,7 @@ import { speechShot } from "../speech/index.ts"
 import type { Shots, Voices } from "../types.ts"
 import { grunt, hiss, meow, moo, squeal, yelp } from "./animals.ts"
 import { plBell } from "./crossing.ts"
+import { melee } from "./melee.ts"
 import { bark, bell, bird, crickets, wind } from "./nature.ts"
 import { rain, roof } from "./rain.ts"
 import { step } from "./steps.ts"
@@ -26,6 +27,7 @@ export const WORLD_VOICES = { rain, roof, water, wind, crickets, plBell } satisf
 /** One-shot world sounds: a line said and a line yelled play the same speech, quiet and loud. */
 export const WORLD_SHOTS = {
   step,
+  melee,
   talk: speechShot(false),
   yell: speechShot(true),
   scream,
@@ -43,6 +45,7 @@ export const WORLD_SHOTS = {
 } satisfies Pick<
   Shots,
   | "step"
+  | "melee"
   | "talk"
   | "yell"
   | "scream"

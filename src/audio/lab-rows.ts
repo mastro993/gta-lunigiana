@@ -266,6 +266,11 @@ const SHOT_RENDERS = {
     { kind: "thud", speed: 5 },
     { kind: "thud", speed: 12 },
   ],
+  melee: [
+    { kind: "melee", contact: "swing", heavy: false },
+    { kind: "melee", contact: "hit", heavy: true },
+    { kind: "melee", contact: "block", heavy: false },
+  ],
   clunk: [
     { kind: "clunk", speed: 5, heavy: false },
     { kind: "clunk", speed: 2, heavy: true },
