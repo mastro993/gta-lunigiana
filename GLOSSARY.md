@@ -642,6 +642,10 @@ _Avoid_: stopped (a game that failed, for good), parked (a car), idle loop, susp
 The point where `boot.ts` has put the start tiles and the chunk plan in the map's stores and lets `main.ts`, imported while they downloaded, go on (`handedOver` in `src/handover.ts`).
 _Avoid_: the map's hand-over (`provideMap`, `provideDecodedMap`: the global file)
 
+**Sound worker**:
+The browser worker that renders the one-shots that are new every time and can start a little late (talk, animal calls, explosions), and thunder seconds before it is due, off the main thread; without one, or when it fails, the page renders them.
+_Code_: `src/audio/sound-worker.ts`, `src/audio/sound-renderer.ts` · _Avoid_: worker (alone: the service worker keeps the files), audio thread (the browser's own, which plays the sound)
+
 ## Graphics
 
 **Texel**:
@@ -699,6 +703,10 @@ _Avoid_: light cones, volumetric lights, headlight beams (the pool's `SpotLight`
 **Water reflections**:
 The graphics switch's mirror of the frame in the sea, lakes and rivers: the post pass follows each water texel's reflected ray up the screen through the depth texture and mixes in the first drawn surface it meets, by the texel's mirror share (`src/render/reflections.ts`). It mirrors only what the frame shows.
 _Avoid_: SSR in prose, planar reflections, shine (the glint's)
+
+**Depth block**:
+The nearest and the farthest depth of 2 × 8 texels of the scene's target, which a pass writes while the water reflections are on, so a reflected ray steps over the whole block where nothing in it can be what it meets (`src/render/reflections.ts`).
+_Avoid_: tile, cell, mip, pyramid
 
 **Weather detail**:
 The graphics switch's level (Off, Low, High) for what the weather leaves in the frame: from Low the rain splashes and the snow tracks, at High also the trails' spray and dust (`src/render/splashes.ts`, `src/render/trails.ts`).

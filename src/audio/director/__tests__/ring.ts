@@ -86,6 +86,7 @@ export const ringsAt = (
           speaker: {
             now: () => 1,
             hold: () => {},
+            render: () => {},
             play: () => {},
             stop: () => {},
             flush: () => {},

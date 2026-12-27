@@ -3,8 +3,9 @@
  * every animal crying out when the sim says it does (its `Cry`): a dog barks in anger and yelps in
  * fright, a cat hisses or meows, a pig squeals, a cow moos. Struck by a vehicle and still alive, it
  * cries in pain (a dog's yelps, a cat's yowl, a pig's squeal, a cow's moo); the thud is the
- * vehicle part's. One call per animal every `CALL_GAP` s; a call renders on the main thread the first time it plays, so at
- * most `CALLS_PER_FRAME` start in a frame, the nearest first, and one left waiting over `STALE` s is dropped.
+ * vehicle part's. One call per animal every `CALL_GAP` s; calls render one after another, on the
+ * main thread where there is no sound worker, so at most `CALLS_PER_FRAME` start in a frame, the
+ * nearest first, and one left waiting over `STALE` s is dropped.
  *
  * @module audio/director/animals
  */
