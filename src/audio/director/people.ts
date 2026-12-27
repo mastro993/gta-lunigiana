@@ -22,11 +22,12 @@ import { surfaceAt } from "../../sim/map/surface.ts"
 import { INSULTS, REPLIES, type Personality } from "../../sim/npc-dialogue.ts"
 import { snowCoverAt } from "../../sim/sky/local.ts"
 import { hash01 } from "../../tools/geometry.ts"
-import { lineFor, lineSeconds } from "../speech/index.ts"
+import { lineFor } from "../speech/index.ts"
 import { tokenize } from "../speech/phonemes.ts"
 import type { Line, Situation, Speaker } from "../speech/types.ts"
 import { stepRate, WALK_DB } from "../synth/steps.ts"
 import type { HeardAnimal, HeardPerson } from "../types.ts"
+import type { makeCaptionedSpeech } from "./captioned-speech.ts"
 import type { Frame } from "./frame.ts"
 import { HEIGHT, LEVELS, speechLevel } from "./levels.ts"
 
@@ -71,6 +72,7 @@ interface Walker {
 }
 
 interface InteractionWaiting {
+  readonly id: number
   readonly personality: Personality
   readonly lastInsult: number
   readonly lastReply: number
@@ -116,9 +118,9 @@ const fires = (random: () => number, rate: number, dt: number): boolean =>
 const isAnimal = (body: HeardPerson | HeardAnimal): body is HeardAnimal => "species" in body
 
 /** The people part of the director, with a step phase and the last cue of everyone in earshot, and the lines waiting to start. */
-export const makePeople = (caption?: (text: string, delay: number, seconds: number) => void) => {
+export const makePeople = (speech: ReturnType<typeof makeCaptionedSpeech>) => {
   const walkers = new Map<number, Walker>()
-  const interactions = new Map<number, Array<InteractionWaiting>>()
+  let interactionWaiting: InteractionWaiting | undefined
   let waiting: Array<Waiting> = []
   let frames = 0
 
@@ -132,6 +134,8 @@ export const makePeople = (caption?: (text: string, delay: number, seconds: numb
   return {
     hear: (frame: Frame): void => {
       const { heard, ears, now } = frame
+      if (interactionWaiting !== undefined && now - interactionWaiting.due > STALE)
+        interactionWaiting = undefined
       frames++
       for (const sound of heard.happenings)
         if (sound.kind === "melee") {
@@ -233,15 +237,16 @@ export const makePeople = (caption?: (text: string, delay: number, seconds: numb
         const interaction = p.interaction
         if (interaction !== undefined && interaction.spokenAt !== walker.insulted) {
           walker.insulted = interaction.spokenAt
-          const queue = interactions.get(p.id) ?? []
-          queue.push({
-            personality: interaction.personality,
-            lastInsult: interaction.lastInsult,
-            lastReply: interaction.lastReply,
-            phase: 0,
-            due: now,
-          })
-          interactions.set(p.id, queue)
+          if (frame.live && !p.dead && interactionWaiting === undefined && !speech.busy(now)) {
+            interactionWaiting = {
+              id: p.id,
+              personality: interaction.personality,
+              lastInsult: interaction.lastInsult,
+              lastReply: interaction.lastReply,
+              phase: 0,
+              due: now,
+            }
+          }
         }
         if (p.with !== undefined) walker.party = p.with
         // "Tutto bene?" said to the victim, "Chiamate un'ambulanza!" called out to everyone; nothing to a victim who got up and left.
@@ -297,37 +302,28 @@ export const makePeople = (caption?: (text: string, delay: number, seconds: numb
         } as const
       }
       const player = heard.people.find((p) => p.player)
-      for (const [id, queue] of interactions) {
-        const entry = queue[0]
-        const npc = byId.get(id)
-        if (entry === undefined || npc === undefined || npc.dead || player === undefined) {
-          interactions.delete(id)
-          continue
-        }
-        if (now < entry.due) continue
-        const speaker = entry.phase === 0 ? player : npc
-        const sound = interactionLine(speaker, entry)
-        if (sound === undefined) {
-          interactions.delete(id)
-          continue
-        }
-        frame.render(sound, true)
-        const at = frame.path(
-          `person:${speaker.id}`,
-          mouthOf(speaker),
-          speechLevel(sound.kind, sound.speaker),
-        )
-        if (!frame.play(sound, at)) continue
-        const seconds = lineSeconds(sound.line, sound.speaker, sound.kind === "yell")
-        caption?.(sound.line.text, at.delay, seconds)
-        if (entry.phase === 0 && entry.lastReply !== -1) {
-          entry.phase = 1
-          entry.due = now + at.delay + seconds + INTERACTION_GAP
-        } else {
-          queue.shift()
-          const next = queue[0]
-          if (next === undefined) interactions.delete(id)
-          else next.due = now + at.delay + seconds + INTERACTION_GAP
+      const entry = interactionWaiting
+      if (entry !== undefined) {
+        const npc = byId.get(entry.id)
+        if (npc === undefined || npc.dead || player === undefined) interactionWaiting = undefined
+        else if (now >= entry.due && !speech.busy(now)) {
+          const speaker = entry.phase === 0 ? player : npc
+          const sound = interactionLine(speaker, entry)
+          if (sound === undefined) interactionWaiting = undefined
+          else {
+            const at = frame.path(
+              `person:${speaker.id}`,
+              mouthOf(speaker),
+              speechLevel(sound.kind, sound.speaker),
+            )
+            const next = speech.play(frame, sound, at, INTERACTION_GAP)
+            if (next !== undefined) {
+              if (entry.phase === 0 && entry.lastReply !== -1) {
+                entry.phase = 1
+                entry.due = next
+              } else interactionWaiting = undefined
+            }
+          }
         }
       }
       // The nearest lines start this frame; the rest wait while their speaker is still heard and alive.
@@ -350,11 +346,7 @@ export const makePeople = (caption?: (text: string, delay: number, seconds: numb
       }
       waiting = due.slice(LINES_PER_FRAME)
       // Gone (despawned, or the listener in a car): a person seen again starts afresh.
-      for (const [id, walker] of walkers)
-        if (walker.seen !== frames) {
-          walkers.delete(id)
-          interactions.delete(id)
-        }
+      for (const [id, walker] of walkers) if (walker.seen !== frames) walkers.delete(id)
     },
   }
 }

@@ -4472,8 +4472,10 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   action button and Horn a row above them. In a train, which has no steering, ◀ and ▶ hide
   (`draw` sets `data-vehicle` to the view's vehicle `kind`, and hud.css hides `.steer` under
   `train`); the rest stay. The action button shows only when it would act; ↺ and ↻ only out of a
-  car (driving, the view follows it). The zones are read from the drawn buttons on every snapshot
-  and every new touch, so they follow hud.css, the mode and the vehicle: a control they hide is
+  car (driving, the view follows it). Grab and Insult move left on short play areas to clear
+  the turn and pause buttons, including when the page is rotated. The zones are read from the drawn
+  buttons on every snapshot and every new touch, so they follow hud.css, the mode and the vehicle:
+  a control they hide is
   `null`, and `Touch` lets go of it under a thumb that stays down, so its key releases once.
   `withTouch` turns them into keys ([Input](#input)).
 - Landscape only: a phone held upright lays the page out sideways (`width: 100dvh`, the height

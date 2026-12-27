@@ -791,6 +791,16 @@ html.touch .map-title {
   right: 88px;
   bottom: 172px;
 }
+/* The upper row clears the turn buttons by 12 px at 364 px tall; below that, move it left. */
+@media (max-height: 363px) and (orientation: landscape),
+  (max-width: 363px) and (orientation: portrait) {
+  #hud-touch-grab {
+    right: 120px;
+  }
+  #hud-touch-insult {
+    right: 188px;
+  }
+}
 .pad.steer {
   bottom: 24px;
   width: 76px;

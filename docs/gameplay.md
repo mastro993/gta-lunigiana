@@ -149,9 +149,9 @@ than a second fight system running beside it. Every spoken line uses the existin
 synthesizer, and each insult and reply is captioned by the audio director like combat lines (when
 the setting is on), so only the lines actually played get a subtitle; insults add no separate cries. The
 nearest-context reaction always replaces the previous visual gesture, and both actions do not
-repeat the immediately previous line. `spokenAt` belongs to `Insulted`: audio snapshots each saved
-exchange once, queues repeats in order, renders lines ahead and retries a temporarily inaudible
-line, so subtitles and speech cannot diverge when several simulation steps run between audio frames.
+repeat the immediately previous line. `spokenAt` belongs to `Insulted`: audio notices each new
+exchange once and shares one speaking turn across all targets and combat lines. If that turn is
+busy, another insult still affects the NPC but does not add speech to a queue.
 
 ## Entering, stealing, carjacking, exiting
 

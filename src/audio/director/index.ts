@@ -22,6 +22,7 @@ import { EAR_HEIGHT } from "../acoustics.ts"
 import { echoesAt, type Echo } from "../places.ts"
 import type { CabinModel, Heard, Speaker } from "../types.ts"
 import { makeAnimals } from "./animals.ts"
+import { makeCaptionedSpeech } from "./captioned-speech.ts"
 import { makeCombatVoices } from "./combat.ts"
 import { commit, makeFrame, type Offer } from "./frame.ts"
 import { makeOccluder } from "./occluder.ts"
@@ -76,10 +77,11 @@ export const makeDirector = (
 ): { readonly hear: (heard: Heard) => void } => {
   const random = options.random ?? Math.random
   const occluder = makeOccluder(),
+    speech = makeCaptionedSpeech(options.combatCaption),
     vehicles = makeVehicles(),
     rail = makeRail(),
-    people = makePeople(options.combatCaption),
-    combatVoices = makeCombatVoices(options.combatCaption),
+    people = makePeople(speech),
+    combatVoices = makeCombatVoices(speech),
     talk = makeTalk(),
     animals = makeAnimals(),
     world = makeWorld(),
@@ -146,8 +148,8 @@ export const makeDirector = (
       })
       vehicles.hear(frame)
       rail.hear(frame)
-      combatVoices(frame)
       people.hear(frame)
+      combatVoices(frame)
       talk.hear(frame)
       animals.hear(frame)
       world.hear(frame)
