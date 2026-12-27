@@ -23,6 +23,10 @@ export const T = [0, 0, 24, 0, 24, 8, 15, 8, 15, 18, 9, 18, 9, 8, 0, 8]
 export const U = [0, 0, 24, 0, 24, 18, 17, 18, 17, 8, 7, 8, 7, 18, 0, 18]
 /** A Z: two bars 7 m deep, 14 m long, the upper 9 m along. */
 export const Z = [0, 0, 14, 0, 14, 7, 23, 7, 23, 14, 9, 14, 9, 7, 0, 7]
+/** An L drawn askew, as the surveys draw old houses: its walls up to 15° off square. */
+export const SKEWED = [0, 0, 20, 1.5, 19, 9, 8.5, 8, 9.5, 18, 0.5, 19]
+/** Two rectangles, 20 by 10 m and 8 by 14 m, that meet along 5 m of the second's 8 m end. */
+export const STEP = [0, 0, 20, 0, 20, 10, 23, 10, 23, 24, 15, 24, 15, 10, 0, 10]
 /** An E: a bar 30 by 8 m under three wings, four rectangles. */
 export const E = [
   0, 0, 30, 0, 30, 16, 24, 16, 24, 8, 18, 8, 18, 16, 12, 16, 12, 8, 6, 8, 6, 16, 0, 16,
@@ -50,14 +54,21 @@ export const drawn = (b: Building) => {
   return sink
 }
 
-/** The triangles of `tris` as [corners (x, y, z in three space), normal y, colour], those of `hex` alone where given. */
+/** Whether a linear colour is a tile's: red over twice its green, as every tile is, one of a building out of use too, and no floor or wall is under 1.6. */
+export const isTile = ([r, g]: ReadonlyArray<number>): boolean => r! > 1.9 * g!
+
+/** The triangles of `tris`: their corners (x, y, z in three space), how far their normal looks up and their linear colour, those of `hex` alone where given. */
 export const facesOf = (tris: Triangles, hex?: number) => {
   const { position: p, normal, color } = tris,
     rgb = hex === undefined ? undefined : linear(hex),
-    faces: Array<{ readonly at: ReadonlyArray<number>; readonly up: number }> = []
+    faces: Array<{
+      readonly at: ReadonlyArray<number>
+      readonly up: number
+      readonly rgb: ReadonlyArray<number>
+    }> = []
   for (let t = 0; t < p.length; t += 9)
     if (rgb === undefined || rgb.every((c, k) => color[t + k] === c))
-      faces.push({ at: p.slice(t, t + 9), up: normal[t + 1]! })
+      faces.push({ at: p.slice(t, t + 9), up: normal[t + 1]!, rgb: color.slice(t, t + 3) })
   return faces
 }
 

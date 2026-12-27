@@ -80,26 +80,28 @@ const CORNER = 0.4
 /** Wall a lantern's cap takes either side of its middle, and a hand's breadth more, m. */
 const CAP = 0.25
 
+/** Wall a lantern keeps from an opening and a corner where a bare stretch is long enough, m. */
+const AWAY = 1
+
 /**
- * Where along edge `edge` of `b`, a wall `len` m long, nearest `s`, a lantern may hang: between two
- * columns of its openings (or at the wall's end, CORNER from the corner), clear of every one; any
- * point of a wall with none; undefined where they leave it no room.
+ * Where along edge `edge` of `b`, a wall `len` m long, nearest `s`, a lantern may hang: on a stretch
+ * bare of openings, in the middle of a short one, between two windows, and AWAY from the ends of a
+ * long one; undefined where the openings leave it no room.
  */
 const between = (b: Building, edge: number, len: number, s: number): number | undefined => {
-  const columns = columnsOf(b, edge, len),
-    ends = [CORNER, len - CORNER] as const
-  if (columns.length === 0) return Math.min(ends[1], Math.max(ends[0], s))
-  const gaps = columns.slice(1).map((c, k) => {
-    const last = columns[k]!
-    return (last.s + last.half + c.s - c.half) / 2
-  })
-  let best: number | undefined
-  for (const at of [ends[0], ...gaps, ends[1]])
-    if (
-      columns.every((c) => Math.abs(at - c.s) >= c.half + CAP) &&
-      (best === undefined || Math.abs(at - s) < Math.abs(best - s))
-    )
-      best = at
+  let from = CORNER,
+    best: number | undefined
+  const stretch = (to: number) => {
+    if (to < from) return
+    const keep = Math.min(AWAY, (to - from) / 2),
+      at = Math.min(to - keep, Math.max(from + keep, s))
+    if (best === undefined || Math.abs(at - s) < Math.abs(best - s)) best = at
+  }
+  for (const c of columnsOf(b, edge, len)) {
+    stretch(c.s - c.half - CAP)
+    from = Math.max(from, c.s + c.half + CAP)
+  }
+  stretch(len - CORNER)
   return best
 }
 

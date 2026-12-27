@@ -7,8 +7,7 @@
 import { PALETTE } from "../palette.ts"
 import { NEW_TILES, OLD_TILES, type Recipe, SHUTTERS } from "./materials.ts"
 
-const wood = PALETTE.woodBrown,
-  glass = PALETTE.windowGlass
+const glass = PALETTE.windowGlass
 
 /** The recipes of the public family and of commerce. */
 export const PUBLIC = {
@@ -16,18 +15,15 @@ export const PUBLIC = {
     roof: { forms: ["hip"], pitch: 0.4, eaves: 0.7, covers: OLD_TILES },
     walls: [PALETTE.plasterOchre, PALETTE.plasterCream],
     shutters: [PALETTE.shutterGreen],
-    door: wood,
   },
   school: {
-    roof: { forms: ["flat"], pitch: 0.3, eaves: 0.5, covers: NEW_TILES },
+    roof: {},
     walls: [PALETTE.concreteLight, PALETTE.plasterWhite],
-    shutters: [glass],
     door: glass,
   },
   hospital: {
-    roof: { forms: ["flat"], pitch: 0.3, eaves: 0.5, covers: NEW_TILES },
+    roof: {},
     walls: [PALETTE.plasterWhite, PALETTE.concreteLight, PALETTE.plasterBeige],
-    shutters: [glass],
     door: glass,
   },
   police: {
@@ -39,19 +35,16 @@ export const PUBLIC = {
   civic: {
     roof: { forms: ["hip", "flat"], pitch: 0.35, eaves: 0.5, covers: OLD_TILES },
     walls: [PALETTE.plasterSand, PALETTE.plasterCream, PALETTE.concreteLight],
-    shutters: [glass],
     door: glass,
   },
   station: {
     roof: { forms: ["hip"], pitch: 0.35, eaves: 0.7, covers: OLD_TILES },
     walls: [PALETTE.plasterOchre],
     shutters: SHUTTERS,
-    door: wood,
   },
   commercial: {
-    roof: { forms: ["flat"], pitch: 0.12, eaves: 0.3, covers: [PALETTE.metalRoof] },
+    roof: {},
     walls: [PALETTE.concreteLight, PALETTE.concrete, PALETTE.plasterWhite],
-    shutters: [glass],
     door: glass,
   },
 } as const satisfies Record<string, Recipe>

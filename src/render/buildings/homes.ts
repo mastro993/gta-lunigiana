@@ -7,7 +7,6 @@
 import { PALETTE } from "../palette.ts"
 import { NEW_TILES, type Recipe, SHUTTERS } from "./materials.ts"
 
-const wood = PALETTE.woodBrown
 /** The villette's plasters. */
 const PASTELS = [
   PALETTE.plasterCream,
@@ -28,19 +27,16 @@ export const HOMES = {
       PALETTE.plasterCream,
     ],
     shutters: SHUTTERS,
-    door: wood,
   },
   villetta: {
     roof: { forms: ["hip", "hip", "gable"], pitch: 0.4, eaves: 0.6, covers: NEW_TILES },
     walls: PASTELS,
-    shutters: [PALETTE.shutterGreen, wood, PALETTE.shutterBrown],
-    door: wood,
+    shutters: [PALETTE.shutterGreen, PALETTE.woodBrown, PALETTE.shutterBrown],
   },
   "row-house": {
     roof: { forms: ["gable"], pitch: 0.38, eaves: 0.45, covers: NEW_TILES },
     walls: PASTELS,
     shutters: [PALETTE.shutterGreen, PALETTE.shutterBrown],
-    door: wood,
   },
   palazzina: {
     roof: {
@@ -56,7 +52,6 @@ export const HOMES = {
       PALETTE.plasterYellow,
     ],
     shutters: [PALETTE.rollerShutter],
-    door: wood,
   },
   condominio: {
     roof: {
@@ -72,12 +67,10 @@ export const HOMES = {
       PALETTE.plasterWhite,
     ],
     shutters: [PALETTE.rollerShutter],
-    door: wood,
   },
   "beach-club": {
     roof: { forms: ["flat", "shed"], pitch: 0.12, eaves: 0.4, covers: [PALETTE.plasterWhite] },
     walls: [PALETTE.plasterWhite, PALETTE.plasterCream, PALETTE.plasterRose],
-    shutters: [PALETTE.shutterGreen],
     door: PALETTE.windowGlass,
   },
 } as const satisfies Record<string, Recipe>

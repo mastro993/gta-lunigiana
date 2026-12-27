@@ -7,6 +7,7 @@
  * @module render/buildings/footprints
  */
 import { pointInRing } from "../../sim/collide.ts"
+import { clipRing, type P, signedArea } from "../../tools/geometry.ts"
 
 /** An oriented rectangle: centre, unit long axis (ux, uy), half sizes a ≥ b. */
 export interface OrientedBox {
@@ -60,20 +61,25 @@ export const orientedBox = (ring: ReadonlyArray<number>): OrientedBox => {
   return best
 }
 
-/** Area of a flat ring, m², whichever way it runs. */
-const ringArea = (ring: ReadonlyArray<number>): number => {
-  let sum = 0
-  for (let i = 0, n = ring.length / 2, j = n - 1; i < n; j = i++)
-    sum += ring[2 * j]! * ring[2 * i + 1]! - ring[2 * i]! * ring[2 * j + 1]!
-  return Math.abs(sum) / 2
+/** The corners of a flat ring in the frame of `box`, m from its centre: along its long axis, and to the left of it. */
+const framed = (ring: ReadonlyArray<number>, { cx, cy, ux, uy }: OrientedBox): Array<P> => {
+  const points: Array<P> = []
+  for (let k = 0; k < ring.length; k += 2) {
+    const dx = ring[k]! - cx,
+      dy = ring[k + 1]! - cy
+    points.push([dx * ux + dy * uy, dy * ux - dx * uy])
+  }
+  return points
 }
+/** Area of a ring, m², whichever way it runs. */
+const areaOf = (ring: ReadonlyArray<P>): number => Math.abs(signedArea(ring))
 
 /** Share of the rectangles under its roof a footprint fills at least: less, and the roof would hang over open ground. */
 const FILL = 0.78
 
 /** Whether a footprint nearly fills its rectangle `box`. */
 export const fillsBox = (ring: ReadonlyArray<number>, box: OrientedBox): boolean =>
-  box.b > 0 && ringArea(ring) / (4 * box.a * box.b) > FILL
+  box.b > 0 && areaOf(framed(ring, box)) / (4 * box.a * box.b) > FILL
 
 /** A rectangle of a split footprint in its box's frame, m from the centre: u along the long axis, v to its left. */
 export interface Rect {
@@ -89,24 +95,22 @@ const MOST = 3
 const NOISE = 0.5
 /**
  * The most an edge of a wing turns from its box's axes, as a tangent: 20°. The surveys' old houses
- * are seldom square: at 10° 35% of Lunigiana's footprints that do not fill their rectangle split, and
- * 17% of its borgo houses', at 20° 52% and 42%, the wings still 0.98 to 1.04 of the footprint's area.
+ * are seldom square: at 10° 34% of Lunigiana's footprints that do not fill their rectangle split, and
+ * 16% of its borgo houses', at 20° 47% and 35%.
  */
 const SQUARE = 0.364
 /** Walls no farther apart than this are one, m: a jog in a wall is not a wing. */
 const JOG = 1
+/** The most of a footprint its wings may leave bare, along walls that are not quite square: half of them leave under 2%. */
+const BARE = 0.08
 
-/** The straight walls of a ring in its box's frame, each across (`h`) or along the other axis, at `at` m and `len` m long; undefined where a wall is neither. */
+/** The straight walls of the ring `corners`, given in its box's frame, each across (`h`) or along the other axis, at `at` m and `len` m long; undefined where a wall is neither. */
 const wallsOf = (
-  ring: ReadonlyArray<number>,
-  { cx, cy, ux, uy }: OrientedBox,
+  corners: ReadonlyArray<P>,
 ): Array<{ h: boolean; at: number; len: number }> | undefined => {
-  const points: Array<readonly [number, number]> = []
-  for (let k = 0; k < ring.length; k += 2) {
-    const dx = ring[k]! - cx,
-      dy = ring[k + 1]! - cy,
-      p = [dx * ux + dy * uy, dy * ux - dx * uy] as const,
-      last = points.at(-1)
+  const points: Array<P> = []
+  for (const p of corners) {
+    const last = points.at(-1)
     if (last === undefined || Math.hypot(p[0] - last[0], p[1] - last[1]) >= NOISE) points.push(p)
   }
   const walls: Array<{ h: boolean; at: number; len: number }> = []
@@ -163,7 +167,8 @@ export const wingsOf = (
   ring: ReadonlyArray<number>,
   box: OrientedBox,
 ): ReadonlyArray<Rect> | undefined => {
-  const walls = wallsOf(ring, box)
+  const outline = framed(ring, box),
+    walls = wallsOf(outline)
   if (walls === undefined || walls.length < 4) return undefined
   const us = linesOf(walls.filter((w) => !w.h).map((w) => w.at)),
     vs = linesOf(walls.filter((w) => w.h).map((w) => w.at))
@@ -199,9 +204,13 @@ export const wingsOf = (
     wings.push(best!)
     for (const n of cells) free[n] = false
   }
-  const under = wings.reduce((sum, { u0, u1, v0, v1 }) => sum + (u1 - u0) * (v1 - v0), 0),
-    share = ringArea(ring) / under
-  return share > FILL && share < 1 / FILL ? wings : undefined
+  let under = 0,
+    covered = 0
+  for (const { u0, u1, v0, v1 } of wings) {
+    under += (u1 - u0) * (v1 - v0)
+    covered += areaOf(clipRing(outline, [u0, v0, u1, v1]))
+  }
+  return covered > FILL * under && covered > (1 - BARE) * areaOf(outline) ? wings : undefined
 }
 
 /** Whether `a` is the deeper rectangle, or as deep (to NOISE) and larger. */

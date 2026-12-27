@@ -5,9 +5,7 @@
  * @module render/buildings/historic
  */
 import { PALETTE } from "../palette.ts"
-import { OLD_TILES, type Recipe, SHUTTERS, SLABS, STONE } from "./materials.ts"
-
-const wood = PALETTE.woodBrown
+import { OLD_TILES, type Recipe, SHUTTERS, STONE } from "./materials.ts"
 
 /** The recipes of the historic homes but the villa, and of worship and the monuments. */
 export const HISTORIC = {
@@ -20,14 +18,11 @@ export const HISTORIC = {
       slabs: true,
     },
     walls: [...STONE, ...STONE, PALETTE.plasterFaded, PALETTE.plasterOchre],
-    shutters: [wood, PALETTE.shutterGreen, PALETTE.shutterFaded],
-    door: wood,
+    shutters: [PALETTE.woodBrown, PALETTE.shutterGreen, PALETTE.shutterFaded],
   },
   "tower-house": {
     roof: { forms: ["hip", "gable"], pitch: 0.35, eaves: 0.3, covers: OLD_TILES, slabs: true },
     walls: STONE,
-    shutters: [wood],
-    door: wood,
   },
   palazzo: {
     roof: { forms: ["hip", "hip", "gable"], pitch: 0.35, eaves: 0.7, covers: OLD_TILES },
@@ -39,43 +34,26 @@ export const HISTORIC = {
       PALETTE.stoneLight,
     ],
     shutters: SHUTTERS,
-    door: wood,
   },
   church: {
     roof: { forms: ["gable"], pitch: 0.4, eaves: 0.35, covers: OLD_TILES, slabs: true },
     walls: [PALETTE.stoneLight, PALETTE.stoneWarm, PALETTE.plasterCream, PALETTE.stoneLight],
-    shutters: [wood],
-    door: wood,
   },
   chapel: {
     roof: { forms: ["gable"], pitch: 0.4, eaves: 0.25, covers: OLD_TILES, slabs: true },
     walls: [PALETTE.stoneWarm, PALETTE.plasterCream, PALETTE.plasterWhite],
-    shutters: [wood],
-    door: wood,
   },
   "bell-tower": {
-    roof: { forms: ["pyramid"], pitch: 0.4, eaves: 0.25, covers: [PALETTE.roofTile, ...SLABS] },
+    roof: { forms: ["pyramid"], pitch: 0.4, eaves: 0.25, covers: OLD_TILES, slabs: true },
     walls: [PALETTE.stoneWarm, PALETTE.stoneLight],
-    shutters: [wood],
-    door: wood,
   },
   tower: {
     roof: { forms: ["pyramid", "flat"], pitch: 0.35, eaves: 0.25, covers: OLD_TILES, slabs: true },
     walls: [PALETTE.stoneWarm, PALETTE.stoneLight, PALETTE.stoneGrey],
-    shutters: [wood],
-    door: wood,
   },
   castle: {
-    roof: {
-      forms: ["flat"],
-      pitch: 0.35,
-      eaves: 0.3,
-      covers: OLD_TILES,
-      floors: [PALETTE.stoneMid],
-    },
+    roof: { floors: [PALETTE.stoneMid] },
     walls: [PALETTE.stoneLight, PALETTE.stoneWarm],
-    shutters: [wood],
-    door: wood,
   },
 } as const satisfies Record<string, Recipe>
 

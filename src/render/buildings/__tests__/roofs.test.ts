@@ -1,11 +1,13 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { pointInRing, segDist2 } from "../../../sim/collide.ts"
 import type { Building } from "../../../sim/map/index.ts"
 import { Triangles } from "../../geometry.ts"
 import { drawRoof } from "../roof-mesh.ts"
-import { type Roof, type RoofForm, roofOf, type RoofStyle, wallTop } from "../roofs.ts"
-import { facesOf, L, oblong, over, placed, T, U, WEDGE, Z } from "./shapes.ts"
+import { flatRoof, type Roof, type RoofForm, roofOf, type RoofStyle } from "../roofs.ts"
+import { faultsOf } from "./roof-checks.ts"
+import { facesOf, L, oblong, over, placed, SKEWED, STEP, T, U, WEDGE, Z } from "./shapes.ts"
 
 const TILED: RoofStyle = { pitch: 0.4, eaves: 0.5 },
   METAL: RoofStyle = { pitch: 0.12, eaves: 0.3, metal: true }
@@ -31,53 +33,25 @@ const roofed = (b: Building, form: RoofForm, style = TILED) => {
   const roof = roofOf(b, form, style, b.h)
   return { roof, faces: drawnRoof(b, roof) }
 }
-/** Points 0.05 m inside the outline, all along it, and its middle. */
-const within = (ring: ReadonlyArray<number>): Array<readonly [number, number]> => {
-  const points: Array<readonly [number, number]> = []
-  for (let k = 0; k < ring.length; k += 2) {
-    const dx = ring[(k + 2) % ring.length]! - ring[k]!,
-      dy = ring[(k + 3) % ring.length]! - ring[k + 1]!,
-      len = Math.hypot(dx, dy)
-    for (let s = 0.1; s < len; s += 0.7)
-      points.push([
-        ring[k]! + (dx * s) / len - (dy * 0.05) / len,
-        ring[k + 1]! + (dy * s) / len + (dx * 0.05) / len,
-      ])
-  }
-  return points
+/** Whether (x, y) lies farther than `d` m from `ring` and outside it. */
+const beyond = (ring: ReadonlyArray<number>, x: number, y: number, d: number): boolean => {
+  if (pointInRing(x, y, ring)) return false
+  for (let k = 0, n = ring.length; k < n; k += 2)
+    if (segDist2(x, y, ring[k]!, ring[k + 1]!, ring[(k + 2) % n]!, ring[(k + 3) % n]!).d2 <= d * d)
+      return false
+  return true
 }
 
 const FORMS: ReadonlyArray<RoofForm> = ["hip", "gable", "shed", "pyramid", "flat"]
 
-test("every form covers its walls, meets their tops and peaks at its rise, on a rectangle and on wings, whichever way they face", () => {
-  for (const shape of [oblong(12, 8), oblong(9, 9), L, T, U, Z])
+test("every form covers its walls, which never stand over it, and peaks at its rise, on a rectangle and on wings, whichever way they face", () => {
+  for (const shape of [oblong(12, 8), oblong(9, 9), L, T, U, Z, SKEWED, STEP])
     for (const form of FORMS)
       for (const angle of [0, 0.7, 2.5]) {
         const b = on(placed(shape, angle, 40, -70)),
           { roof, faces } = roofed(b, form),
           what = `${form} over ${shape.length / 2} corners at ${angle}`
-        for (const [x, y] of within(b.outer)) {
-          const h = over(faces, x, y)
-          assert.ok(h !== undefined, `${what}: a hole at ${x.toFixed(1)}, ${y.toFixed(1)}`)
-        }
-        for (let k = 0; k < b.outer.length; k += 2) {
-          const n = b.outer.length,
-            [ax, ay, bx, by] = [
-              b.outer[k]!,
-              b.outer[k + 1]!,
-              b.outer[(k + 2) % n]!,
-              b.outer[(k + 3) % n]!,
-            ]
-          if (roof.form === "flat" || roof.form === "pyramid") continue
-          for (const [t, rise] of wallTop(roof, ax, ay, bx, by)) {
-            const h = over(faces, ax + (bx - ax) * t, ay + (by - ay) * t)!
-            const gap = h - EAVE - rise
-            assert.ok(
-              gap > -1e-6 && gap < 0.05,
-              `${what}: the wall ${rise} up, the roof ${h - EAVE}`,
-            )
-          }
-        }
+        assert.deepEqual(faultsOf(b, roof, EAVE), [], what)
         const top = Math.max(...faces.flatMap(({ at }) => [at[1]!, at[4]!, at[7]!]))
         if (roof.form !== "flat")
           assert.ok(
@@ -89,6 +63,54 @@ test("every form covers its walls, meets their tops and peaks at its rise, on a 
           `${what}: no face looks down`,
         )
       }
+})
+
+// Regression: a wing meeting another along part of its end ran its ridge on into the air beside it, 30 m² of roof over open ground.
+test("no roof reaches farther past its walls than its eaves", () => {
+  for (const shape of [oblong(12, 8), L, T, U, Z, STEP])
+    for (const form of ["hip", "gable"] as const) {
+      const b = on(shape),
+        { faces } = roofed(b, form)
+      for (let x = -4; x < 30; x += 0.37)
+        for (let y = -4; y < 30; y += 0.37)
+          if (beyond(shape, x, y, TILED.eaves * Math.SQRT2 + 0.01))
+            assert.equal(over(faces, x, y), undefined, `${form}: roof over ${x}, ${y}`)
+    }
+})
+
+test("a wing's ridge runs into the slope of the wing it joins, and its gables close where no wall climbs to them", () => {
+  // The T's stem, 6 m wide, meets the bar's 1.6 m high slope 1.2 m up, 3 m in from its eaves.
+  const { faces } = roofed(on(T), "gable")
+  assert.ok(
+    Math.abs(over(faces, 12, 10)! - EAVE - 1.2) < 1e-6,
+    "the stem's ridge over its own ground",
+  )
+  assert.ok(Math.abs(over(faces, 12, 5.5)! - EAVE - 1.2) < 1e-6, "and on into the bar's slope")
+  const tris = new Triangles(),
+    b = on(T),
+    roof = roofOf(b, "gable", TILED, 6)
+  drawRoof(tris, b, roof, EAVE, ROOF, WALL)
+  // The stem's free end and the bar's two, over the walls' own tops.
+  assert.equal(facesOf(tris, WALL).filter(({ up }) => Math.abs(up) < 1e-6).length, 3)
+})
+
+test("a roof does not lie over a neighbour whose wall is set in: the footprint splits, or a metal roof follows it", () => {
+  // 90% of its rectangle, a neighbour in the notch.
+  const notched = [0, 0, 20, 0, 20, 6, 15, 6, 15, 10, 0, 10]
+  assert.ok(
+    over(roofed(on(notched), "hip").faces, 18, 8) !== undefined,
+    "with no neighbour it is one roof",
+  )
+  for (const style of [TILED, METAL]) {
+    const { faces } = roofed(on(notched, { shared: [2, 3] }), "hip", style)
+    assert.equal(over(faces, 18, 8), undefined)
+    assert.ok(over(faces, 18, 3) !== undefined && over(faces, 7, 8) !== undefined)
+  }
+  // Slanted walls split into no wings: the metal roof follows the outline.
+  const slanted = [0, 0, 30, 0, 30, 12, 24, 12, 18, 20, 0, 20]
+  const { roof, faces } = roofed(on(slanted, { shared: [2, 3] }), "gable", METAL)
+  assert.equal(roof.form, "shed")
+  assert.equal(over(faces, 28, 18), undefined)
 })
 
 /** How steep each face is, rise a metre. */
@@ -169,8 +191,7 @@ test("a tower's roof peaks over its walls, pitched to the nearest; one with a no
   assert.equal(roofed(on([0, 0, 5, 0, 5, 2.4, 4, 2.4, 4, 5, 0, 5]), "pyramid").roof.form, "hip")
 })
 
-test("a ruin has no roof: its floor lies under its walls' top", () => {
-  const { roof, faces } = roofed(on(oblong(8, 6)), "gable", { pitch: 0.4, eaves: 0, sunk: 1.5 })
-  assert.equal(roof.rise, 0)
-  assert.ok(over(faces, 4, 3)! < EAVE - 1)
+test("a ruin has no roof: its floor lies under its walls' top, by half their height at most", () => {
+  assert.deepEqual(flatRoof(6, 1.5), { form: "flat", rise: 0, floor: -1.5 })
+  assert.deepEqual(flatRoof(2, 1.5), { form: "flat", rise: 0, floor: -1 })
 })

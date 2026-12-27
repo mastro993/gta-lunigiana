@@ -22,8 +22,6 @@ export interface RoofStyle {
   readonly eaves: number
   /** A metal roof: low, over a footprint of any depth, and never flat. */
   readonly metal?: true
-  /** How far under its walls' top a flat roof's floor lies in place of a parapet over it, m: a roofless ruin's. */
-  readonly sunk?: number
 }
 
 /** A length for each side of a rectangle, m: −u, +u, −v, +v (v to the left of u). */
@@ -41,12 +39,8 @@ interface Frame {
   readonly out: Sides
 }
 
-/**
- * An end of a wing's ridge: hipped; a gable, which the building's own wall climbs to close; an
- * `inner` gable, over a wing that joins it, where no wall stands; or `joined`, run on into the
- * slope of the wing it joins.
- */
-type End = "hip" | "gable" | "inner" | "joined"
+/** An end of a wing's ridge: hipped, a gable, or run on into the slope of the wing it joins. */
+type End = "hip" | "gable" | "joined"
 
 /** One wing under two slopes, its ridge along (ux, uy). */
 export interface Wing extends Frame {
@@ -67,14 +61,20 @@ interface Slope {
 export type Roof = {
   /** Its highest point over the eaves, m. */
   readonly rise: number
-} & (
-  | { readonly form: "hip" | "gable"; readonly wings: ReadonlyArray<Wing> }
-  /** One slope over the rectangle `over`, or over the footprint itself where it names none. */
-  | { readonly form: "shed"; readonly slope: Slope; readonly over?: Frame }
-  | { readonly form: "pyramid"; readonly x: number; readonly y: number; readonly out: number }
-  /** A floor `floor` m over the eaves (under them where negative), the walls `rise` m over them. */
-  | { readonly form: "flat"; readonly floor: number }
-)
+} &
+  /** One wing over the footprint's rectangle, its gables closed by the building's walls, or the wings of a `split` footprint, which stand a little off its walls and close their own. */
+  (
+    | {
+        readonly form: "hip" | "gable"
+        readonly wings: ReadonlyArray<Wing>
+        readonly split: boolean
+      }
+    /** One slope over the rectangle `over`, or over the footprint itself where it names none. */
+    | { readonly form: "shed"; readonly slope: Slope; readonly over?: Frame }
+    | { readonly form: "pyramid"; readonly x: number; readonly y: number; readonly out: number }
+    /** A floor `floor` m over the eaves (under them where negative), the walls `rise` m over them. */
+    | { readonly form: "flat"; readonly floor: number }
+  )
 
 /** Half the depth of a pitched roof at most, m: past it a ridge would stand higher than a storey over the eaves. */
 const DEEPEST = 12
@@ -86,8 +86,8 @@ const CLIMB = { shed: 1.6, metal: 2.5 } as const
 const FACES = Math.SQRT1_2
 /** How far what a roof covers stays under it, m: in the roof's own plane it shows through as specks. */
 export const TUCK = 0.03
-/** How far a wall may stand past the rectangle its roof is laid over, m. */
-const OFF = 2
+/** A shared wall stands this far in from its side of the rectangle at least, m, for a roof over the whole of it to lie over the neighbour. */
+const INSET = 0.5
 /** The least share of a footprint's half-depth its nearest wall's line lies from its middle for a peak over it: a notch nearer in would flatten it, and it is hipped. */
 const PEAKED = 0.5
 /** Share of a side another building stands against from which the ridge runs onto it. */
@@ -115,20 +115,19 @@ const partyWalls = (b: Building, ux: number, uy: number): Sides => {
 const clear = (value: number, sides: Sides): Sides =>
   sides.map((len) => (len > 0 ? 0 : value)) as unknown as Sides
 
-/** What stands at an end of a wing: nothing, another building, a wing after it that joins it, or the wing before it that it joins. */
-type Beyond = "open" | "party" | "later" | "earlier"
+/** What stands past an end of a wing: nothing, another building, a wing that meets it, or the one it runs on into. */
+type Beyond = "open" | "party" | "wing" | "host"
 
-/** The ends of a wing `l` by `w` m: open ones are hipped where the recipe's `form` is and the slope fits, and one a later wing joins, so that wing's ridge meets a slope. */
+/** The ends of a wing `l` by `w` m: open ones are hipped where the recipe's `form` is, and one another wing meets, so that wing's ridge meets a slope, where the hips fit. */
 const endsOf = (
   form: "hip" | "gable",
   l: number,
   w: number,
   beyond: readonly [Beyond, Beyond],
 ): readonly [End, End] => {
-  const sloped = (at: Beyond) => at === "later" || (at === "open" && form === "hip"),
-    fits = beyond.filter(sloped).length * w <= 2 * l + 1e-6
-  const end = (at: Beyond): End =>
-    at === "earlier" ? "joined" : sloped(at) && fits ? "hip" : at === "later" ? "inner" : "gable"
+  const sloped = (at: Beyond) => at === "wing" || (at === "open" && form === "hip"),
+    fits = beyond.filter(sloped).length * w <= 2 * l + 1e-6,
+    end = (at: Beyond): End => (at === "host" ? "joined" : sloped(at) && fits ? "hip" : "gable")
   return [end(beyond[0]), end(beyond[1])]
 }
 
@@ -160,20 +159,30 @@ const overBox = (
   }
 }
 
-/** Whether two rectangles share a stretch of side, and on which of `a`'s sides `c` lies: 0 −u, 1 +u, 2 −v, 3 +v. */
-const joinOf = (a: Rect, c: Rect): number | undefined => {
-  const along = Math.min(a.u1, c.u1) - Math.max(a.u0, c.u0),
-    across = Math.min(a.v1, c.v1) - Math.max(a.v0, c.v0)
-  if (across > 0 && c.u1 === a.u0) return 0
-  if (across > 0 && c.u0 === a.u1) return 1
-  if (along > 0 && c.v1 === a.v0) return 2
-  if (along > 0 && c.v0 === a.v1) return 3
+/** On which of `a`'s sides (0 −u, 1 +u, 2 −v, 3 +v) `c` meets it, and whether along the whole of that side; undefined where they do not meet. */
+const meetingOf = (
+  a: Rect,
+  c: Rect,
+): { readonly side: number; readonly whole: boolean } | undefined => {
+  const over = (a0: number, a1: number, c0: number, c1: number) =>
+      Math.min(a1, c1) > Math.max(a0, c0),
+    acrossV = c.v0 <= a.v0 && c.v1 >= a.v1,
+    alongU = c.u0 <= a.u0 && c.u1 >= a.u1
+  if (over(a.v0, a.v1, c.v0, c.v1)) {
+    if (c.u1 === a.u0) return { side: 0, whole: acrossV }
+    if (c.u0 === a.u1) return { side: 1, whole: acrossV }
+  }
+  if (over(a.u0, a.u1, c.u0, c.u1)) {
+    if (c.v1 === a.v0) return { side: 2, whole: alongU }
+    if (c.v0 === a.v1) return { side: 3, whole: alongU }
+  }
   return undefined
 }
 
 /**
- * The wings of a split footprint, `rects` in the frame of `box`, the deepest first: each runs its
- * ridge into the wing before it that it joins, unless it is the wider, whose ridge would pass over it.
+ * The wings of a split footprint, `rects` in the frame of `box`, the deepest first. A wing runs its
+ * ridge into the slope of one before it that spans its whole end and is as deep; past a narrower
+ * one its ridge would show over that one's, and past one that spans less it would hang in the air.
  */
 const overWings = (
   b: Building,
@@ -185,29 +194,26 @@ const overWings = (
   const wings: Array<Wing> = [],
     party = partyWalls(b, box.ux, box.uy)
   for (const [n, r] of rects.entries()) {
-    const beyond = party.map((len): Beyond => (len > 0 ? "party" : "open"))
-    // The half-depth of the narrowest wing before it that it joins: a wider wing's ridge would pass over that one's.
-    let room = Number.POSITIVE_INFINITY
+    const beyond = party.map((len): Beyond => (len > 0 ? "party" : "open")),
+      // The half-depth of the wing before it that spans each side, m.
+      hosts = [0, 0, 0, 0]
     rects.forEach((other, m) => {
-      const side = m === n ? undefined : joinOf(r, other)
-      if (side === undefined || beyond[side] === "earlier") return
-      beyond[side] = m > n ? "later" : "earlier"
-      if (m < n) room = Math.min(room, wings[m]!.w)
+      const met = m === n ? undefined : meetingOf(r, other)
+      if (met === undefined) return
+      beyond[met.side] = "wing"
+      if (m < n && met.whole) hosts[met.side] = wings[m]!.w
     })
     const a = (r.u1 - r.u0) / 2,
       c = (r.v1 - r.v0) / 2,
-      alongU = beyond.slice(0, 2).includes("earlier") && c <= room,
-      alongV = beyond.slice(2).includes("earlier") && a <= room,
-      across = alongU === alongV ? c > a : alongV
-    const u = (r.u0 + r.u1) / 2,
-      v = (r.v0 + r.v1) / 2,
+      intoU = Math.max(hosts[0]!, hosts[1]!) >= c,
+      intoV = Math.max(hosts[2]!, hosts[3]!) >= a,
+      across = intoU === intoV ? c > a : intoV,
       [l, w] = across ? [c, a] : [a, c],
       // Turned a quarter to the left, +u is +v and +v is −u.
       sides = across ? ([2, 3, 1, 0] as const) : ([0, 1, 2, 3] as const),
-      end = (k: 0 | 1): Beyond => {
-        const at = beyond[sides[k]]!
-        return at === "earlier" && w > room ? "later" : at
-      }
+      end = (k: 0 | 1): Beyond => (hosts[sides[k]]! >= w ? "host" : beyond[sides[k]]!)
+    const u = (r.u0 + r.u1) / 2,
+      v = (r.v0 + r.v1) / 2
     wings.push({
       cx: box.cx + box.ux * u - box.uy * v,
       cy: box.cy + box.uy * u + box.ux * v,
@@ -217,10 +223,8 @@ const overWings = (
       w,
       pitch,
       ends: endsOf(form, l, w, [end(0), end(1)]),
-      // A later wing's roof covers the eaves it joins.
-      out: sides.map((k) =>
-        party[k] > 0 || beyond[k] === "earlier" ? 0 : eaves,
-      ) as unknown as Sides,
+      // Where another wing meets a side, its roof covers the eaves.
+      out: sides.map((k) => (party[k] > 0 ? 0 : eaves)) as unknown as Sides,
     })
   }
   return wings
@@ -267,22 +271,6 @@ const metalOver = (box: OrientedBox, { pitch }: RoofStyle): Roof => {
   }
 }
 
-/** The roof of `b`, whose walls stand `walls` m to the eaves, in the form its recipe gives it where its footprint takes one. */
-export const roofOf = (b: Building, form: RoofForm, style: RoofStyle, walls: number): Roof => {
-  if (style.sunk !== undefined)
-    return { form: "flat", rise: 0, floor: -Math.min(style.sunk, walls / 2) }
-  const flat = {
-    form: "flat",
-    rise: Math.min(PARAPET.height, PARAPET.share * walls),
-    floor: 0,
-  } as const
-  const metal = style.metal === true
-  if (form === "flat" && !metal) return flat
-  const box = orientedBox(b.outer),
-    pitched = b.holes === undefined ? pitchedOver(b, box, form, style) : undefined
-  return pitched ?? (metal ? metalOver(box, style) : flat)
-}
-
 /** The least distance from (x, y) to the lines the walls of `ring` stand on, m: 0 where it lies past one. */
 const nearestWall = (ring: ReadonlyArray<number>, x: number, y: number): number => {
   let near = Number.POSITIVE_INFINITY
@@ -297,67 +285,108 @@ const nearestWall = (ring: ReadonlyArray<number>, x: number, y: number): number 
   return Math.max(0, near)
 }
 
-/** The pitched roof of a footprint with no courtyard; undefined where it is too deep or of no right-angled wings. */
+/** Whether a roof over the whole rectangle `box` of `b` would lie over a neighbour: a wall one stands against is set in from its side. */
+const overNeighbour = (b: Building, box: OrientedBox): boolean => {
+  const ring = b.outer
+  return (b.shared ?? []).some((k) => {
+    const j = (2 * k + 2) % ring.length,
+      dx = ring[j]! - ring[2 * k]!,
+      dy = ring[j + 1]! - ring[2 * k + 1]!,
+      x = (ring[2 * k]! + ring[j]!) / 2 - box.cx,
+      y = (ring[2 * k + 1]! + ring[j + 1]!) / 2 - box.cy,
+      facesU = Math.abs(dy * box.ux - dx * box.uy) > FACES * Math.hypot(dx, dy)
+    return facesU
+      ? box.a - Math.abs(x * box.ux + y * box.uy) > INSET
+      : box.b - Math.abs(y * box.ux - x * box.uy) > INSET
+  })
+}
+
+/** The peak over a footprint, pitched to its nearest wall; undefined where a notch would flatten it. */
+const peakOver = (b: Building, { cx: x, cy: y, b: half }: OrientedBox, style: RoofStyle) => {
+  const near = nearestWall(b.outer, x, y)
+  return near < PEAKED * half
+    ? undefined
+    : ({
+        form: "pyramid",
+        x,
+        y,
+        out: b.shared === undefined ? style.eaves : 0,
+        rise: near * style.pitch,
+      } as const)
+}
+
+/** The roof of two slopes over each of `wings`; undefined where one is too deep. */
 const pitchedOver = (
-  b: Building,
-  box: OrientedBox,
-  form: RoofForm,
-  style: RoofStyle,
+  wings: ReadonlyArray<Wing>,
+  split: boolean,
+  metal: boolean,
 ): Roof | undefined => {
-  const slopes = form === "hip" || form === "pyramid" ? "hip" : "gable",
-    deepest = style.metal === true ? Number.POSITIVE_INFINITY : DEEPEST
-  let wings: ReadonlyArray<Wing>
-  if (fillsBox(b.outer, box)) {
-    if (box.b >= deepest) return undefined
-    if (form === "shed") return shedOver(b, box, style)
-    if (form === "pyramid") {
-      const near = nearestWall(b.outer, box.cx, box.cy)
-      if (near >= PEAKED * box.b)
-        return {
-          form,
-          x: box.cx,
-          y: box.cy,
-          out: b.shared === undefined ? style.eaves : 0,
-          rise: near * style.pitch,
-        }
-    }
-    wings = [overBox(b, box, slopes, style)]
-  } else {
-    const rects = wingsOf(b.outer, box)
-    if (rects === undefined) return undefined
-    wings = overWings(b, box, rects, slopes, style)
-    if (wings.some(({ l, w }) => Math.min(l, w) >= deepest)) return undefined
-  }
-  if (style.metal === true)
-    wings = wings.map((w) => ({ ...w, pitch: Math.min(w.pitch, CLIMB.metal / w.w) }))
+  if (!metal && wings.some(({ l, w }) => Math.min(l, w) >= DEEPEST)) return undefined
+  const deepest = Math.max(...wings.map(({ w }) => w)),
+    // One pitch for all, so their slopes meet; a wide metal roof's is lower.
+    pitch = metal ? Math.min(wings[0]!.pitch, CLIMB.metal / deepest) : wings[0]!.pitch
   return {
     form: wings.some(({ ends }) => ends.includes("hip")) ? "hip" : "gable",
-    wings,
-    rise: Math.max(...wings.map(({ w, pitch }) => w * pitch)),
+    wings: wings.map((wing) => ({ ...wing, pitch })),
+    split,
+    rise: deepest * pitch,
   }
 }
 
-/** How far `wing`'s slopes stand over the eaves at map point (x, y), m; 0 or less past its walls. */
+/** The flat roof of a building whose walls stand `walls` m to the eaves: behind a parapet, or `sunk` m under the walls' top. */
+export const flatRoof = (walls: number, sunk?: number): Roof =>
+  sunk === undefined
+    ? { form: "flat", rise: Math.min(PARAPET.height, PARAPET.share * walls), floor: 0 }
+    : { form: "flat", rise: 0, floor: -Math.min(sunk, walls / 2) }
+
+/** The roof of `b`, whose walls stand `walls` m to the eaves, in the form its recipe gives it where its footprint takes one. */
+export const roofOf = (b: Building, form: RoofForm, style: RoofStyle, walls: number): Roof => {
+  const flat = flatRoof(walls),
+    metal = style.metal === true
+  if (form === "flat") return flat
+  const box = orientedBox(b.outer),
+    bare = metal ? metalOver(box, style) : flat
+  if (b.holes !== undefined) return bare
+  const slopes = form === "hip" || form === "pyramid" ? "hip" : "gable",
+    fills = fillsBox(b.outer, box),
+    split = () => {
+      const rects = wingsOf(b.outer, box)
+      return rects && pitchedOver(overWings(b, box, rects, slopes, style), true, metal)
+    }
+  if (!fills) return split() ?? bare
+  const over = overNeighbour(b, box)
+  if (over && form !== "pyramid") {
+    const wings = split()
+    if (wings !== undefined || metal) return wings ?? bare
+  }
+  if (box.b >= DEEPEST && !metal) return flat
+  if (form === "shed") return shedOver(b, box, style)
+  return (
+    (form === "pyramid" ? peakOver(b, box, style) : undefined) ??
+    pitchedOver([overBox(b, box, slopes, style)], false, metal) ??
+    bare
+  )
+}
+
+/** How far `wing`'s slopes stand over the eaves at map point (x, y) inside its rectangle, m. */
 const wingAt = (wing: Wing, x: number, y: number): number => {
   const dx = x - wing.cx,
     dy = y - wing.cy,
     u = dx * wing.ux + dy * wing.uy,
     v = dy * wing.ux - dx * wing.uy,
-    // Past a gable the wall may stand a little off the rectangle it was split or squared to.
-    run = (end: End, left: number) =>
-      end === "hip" ? left : left >= (end === "joined" ? -wing.w : -OFF) ? wing.w : -1
+    run = (end: End, left: number) => (end === "hip" ? left : wing.w)
   return (
     wing.pitch *
     Math.min(wing.w - Math.abs(v), run(wing.ends[0], u + wing.l), run(wing.ends[1], wing.l - u))
   )
 }
 
-/** How far the walls of a pitched roof climb over the eaves at (x, y) on them to meet it, m. */
+/** How far the walls under `roof` climb over the eaves at (x, y) on them to meet it, m; none under a split one, whose wings close their own gables. */
 export const riseAt = (roof: Roof, x: number, y: number): number => {
   if (roof.form === "shed")
     return (x * roof.slope.ux + y * roof.slope.uy - roof.slope.from) * roof.slope.pitch
-  if (roof.form === "hip" || roof.form === "gable")
-    return Math.max(0, ...roof.wings.map((w) => wingAt(w, x, y)))
+  if ((roof.form === "hip" || roof.form === "gable") && !roof.split)
+    return Math.max(0, wingAt(roof.wings[0]!, x, y))
   return 0
 }
 
@@ -370,7 +399,7 @@ const overhangs = (roof: Roof): boolean => {
 
 /**
  * The rises of a wall from (ax, ay) to (bx, by) under `roof`, as [share of the way, m over the eaves]
- * at its corners and wherever it passes under a ridge: TUCK under the roof, or up to its very edge
+ * at its corners and where it passes under a ridge: TUCK under the roof, or up to its very edge
  * where no eaves hang over it (a `shared` wall, a roof with no overhang), as a gap there shows.
  */
 export const wallTop = (
@@ -383,13 +412,11 @@ export const wallTop = (
 ): Array<readonly [number, number]> => {
   const at = [0, 1],
     tuck = shared || !overhangs(roof) ? 0 : TUCK
-  if (roof.form === "hip" || roof.form === "gable")
-    for (const { cx, cy, ux, uy } of roof.wings) {
-      const va = (ay - cy) * ux - (ax - cx) * uy,
-        vb = (by - cy) * ux - (bx - cx) * uy
-      if (va * vb < 0) at.push(va / (va - vb))
-    }
-  return at
-    .sort((a, b) => a - b)
-    .map((t) => [t, riseAt(roof, ax + (bx - ax) * t, ay + (by - ay) * t) - tuck])
+  if ((roof.form === "hip" || roof.form === "gable") && !roof.split) {
+    const { cx, cy, ux, uy } = roof.wings[0]!,
+      va = (ay - cy) * ux - (ax - cx) * uy,
+      vb = (by - cy) * ux - (bx - cx) * uy
+    if (va * vb < 0) at.splice(1, 0, va / (va - vb))
+  }
+  return at.map((t) => [t, riseAt(roof, ax + (bx - ax) * t, ay + (by - ay) * t) - tuck])
 }

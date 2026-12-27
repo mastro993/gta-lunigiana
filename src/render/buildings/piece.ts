@@ -23,8 +23,6 @@ const LIT = 0.5
 const AMBER = 0.3
 /** Types nobody lives or works in: no window of theirs lights up at night, nor one of a building out of use. */
 const DARK: ReadonlySet<BuildingType> = new Set<BuildingType>([
-  "shed",
-  "garage",
   "barn",
   "metato",
   "ruin",
@@ -36,6 +34,8 @@ const DARK: ReadonlySet<BuildingType> = new Set<BuildingType>([
 
 /** How far a building's walls reach under its lowest ground, m. */
 const FOOTING = 0.5
+/** The least height a door is drawn at, m: where the ground outside climbs nearer the eaves it has none. */
+const DOOR = 1.7
 /** Wall kept between a window and the ground, the eaves, the floor over it or a door under it, m. */
 const MARGIN = 0.2
 /** How far an opening stands out from its wall, and what covers it (a lit pane, a roller shutter), m. */
@@ -171,14 +171,17 @@ const drawOpenings = (sink: Sink, b: Building, { eave, shutterHex, doorHex }: Lo
       let clear = ground + MARGIN
       if (isDoor && door !== undefined) {
         const head = Math.min(ground + door.h, eave - MARGIN)
-        quad(sink.solid, Math.min(half, door.w / 2), ground, head, doorHex, OUT.wall)
-        clear = head + MARGIN
+        if (head - ground >= DOOR) {
+          quad(sink.solid, Math.min(half, door.w / 2), ground, head, doorHex, OUT.wall)
+          clear = head + MARGIN
+        }
       }
       if (windows === undefined) continue
       for (const [storey, sill] of sills.entries()) {
         const draw = (salt: number) => hash01(b.id, edge, k, storey, salt)
-        if (sill < clear || sill + windows.h > eave - MARGIN || draw(1) < (windows.blind ?? 0))
-          continue
+        // A sill lowered to fit a low storey puts the head at the margin, give or take a rounding.
+        const fits = sill >= clear && sill + windows.h <= eave - MARGIN + 1e-6
+        if (!fits || draw(1) < (windows.blind ?? 0)) continue
         drawWindow(sink, quad, b, windows, Math.min(half, windows.w / 2), sill, shutterHex, draw)
       }
     }

@@ -12,9 +12,9 @@ import { PALETTE } from "../palette.ts"
 import { eaveOf } from "./facades.ts"
 import { HISTORIC, slabShare } from "./historic.ts"
 import { HOMES } from "./homes.ts"
-import { type Choice, FLAT, type Recipe, SLABS } from "./materials.ts"
+import { type Choice, FLAT, type Recipe, SLABS, WOOD } from "./materials.ts"
 import { PUBLIC } from "./public.ts"
-import { type Roof, roofOf } from "./roofs.ts"
+import { flatRoof, type Roof, roofOf } from "./roofs.ts"
 import { RURAL } from "./rural.ts"
 
 const RECIPES: Record<BuildingType, Recipe> = { ...HISTORIC, ...HOMES, ...PUBLIC, ...RURAL }
@@ -44,15 +44,24 @@ const dulled = (hex: number): number =>
 
 /** The look of `b`: what its recipe gives its id. */
 export const lookOf = (b: Building): Look => {
-  const { roof: style, walls, shutters, door } = RECIPES[b.type],
+  const { roof: roofing, walls, shutters = WOOD, door = PALETTE.woodBrown } = RECIPES[b.type],
     id = b.annexOf ?? b.id,
     draw = <T>(from: Choice<T>, salt: number): T =>
       from[Math.floor(hash01(id, salt) * from.length)]!,
     eave = eaveOf(b),
-    roof = roofOf(b, draw(style.forms, DRAW.form), style, eave - yOf(b.z0)),
-    slabs = style.slabs === true && hash01(id, DRAW.slab) < slabShare(b.outer[0]!, b.outer[1]!),
-    cover = roof.form === "flat" ? (style.floors ?? FLAT) : slabs ? SLABS : style.covers,
+    height = eave - yOf(b.z0),
     worn = b.disused === true ? dulled : (hex: number) => hex
+  let roof: Roof,
+    cover = FLAT
+  if (roofing.forms === undefined) {
+    roof = flatRoof(height, roofing.sunk)
+    cover = roofing.floors ?? FLAT
+  } else {
+    roof = roofOf(b, draw(roofing.forms, DRAW.form), roofing, height)
+    const slabs =
+      roofing.slabs === true && hash01(id, DRAW.slab) < slabShare(b.outer[0]!, b.outer[1]!)
+    if (roof.form !== "flat") cover = slabs ? SLABS : roofing.covers
+  }
   return {
     eave,
     roof,

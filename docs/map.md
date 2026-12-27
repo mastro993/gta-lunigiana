@@ -7191,7 +7191,7 @@ run.
 - **Roofs are procedural** ([architecture.md](architecture.md#buildings): by the building's type and
   its footprint): the CTR gives eave heights, not roof shapes. Small units (stairwells, extensions)
   are separate buildings, so roofs step where the real ones do, but every unit gets its own roof. A
-  footprint that is neither a rectangle nor right-angled wings is flat behind a parapet, 17% of the
+  footprint that is neither a rectangle nor right-angled wings is flat behind a parapet, 18% of the
   borgo houses among them, where the real ones are pitched: the Zerasco's curved rows show it most.
 - **The surveys are of 2019 and 2009** on lucido (the DBT of 2010 joined with Pontremoli's part,
   #24) and map the villages, the settled valleys and the Carrara side; OSM fills the rest (huts,

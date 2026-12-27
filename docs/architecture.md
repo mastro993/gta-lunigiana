@@ -2187,21 +2187,26 @@ does, and only into the chunk's solid and glow meshes: no texture and no materia
     peak over the walls (towers and silos). No slope rises over 0.4 m a metre.
   - One of right-angled wings (an L, a T, a U, a Z) splits into three rectangles at most
     (`wingsOf`), after the surveys' noise is dropped: edges under 0.5 m, jogs under 1 m and walls up
-    to 20° off square. Each wing's ridge runs into the slope of a deeper one at the same eaves; the
-    24 m is each wing's.
+    to 20° off square; they leave 8% of the footprint bare at most. A wing whose whole end meets one
+    as deep runs its ridge into that one's slope at the same eaves; the 24 m is each wing's. The
+    wings stand a little off the outline's walls, so they close their own gables, and the walls stop
+    at the eaves.
   - Any other footprint, and every one with a courtyard, is flat behind a parapet, 0.9 m tall or 15%
     of the walls. An industrial one never is: it takes a metal roof of 7° at most over any depth, or
     over an outline that is no rectangle one low slope. A ruin has no roof: its floor shows 1.5 m
     under its walls' top.
   - A shared wall carries no overhang. A ridge ends on it in a gable, so where neighbours stand
     against a house's long sides its ridge turns to run along the street, and a hip is kept for the
-    open end of a row.
-- **Slabs** (piagne) cover a share of the borghi's roofs, the metati's, the churches' and the towers'
+    open end of a row. Where a neighbour's wall is set in from the rectangle, so a roof over the whole
+    of it would lie over the neighbour, the footprint splits if it can, and a metal roof follows the
+    outline.
+- **Slabs** (piagne) cover a share of the old houses' roofs, the metati's, the churches' and the towers'
   by place (`slabShare` in `historic.ts`), as counted on the 2023 orthophoto: 8% up to 6 km north of
   Monzone, rising to 20% at 24 km (from Aulla to Pontremoli), and 68% in the Zerasco.
 - **Openings** (`facades.ts`): each type's rhythm (`RHYTHMS`) sets its storey, its windows and its
   door. A wall of 2.5 m or more that no building shares carries columns of them (`columnsOf`), the
-  front's middle one over the door. The storeys count down from the eaves (`storeysOf`), so a
+  front's middle one over the door, which is left out where the ground outside climbs within 1.7 m of
+  the eaves. The storeys count down from the eaves (`storeysOf`), so a
   house's windows stand level all round it on a slope. The wall lanterns hang between the columns,
   so the map build reads this module, and **a change to where a column stands is a rebuild**
   (`pnpm maps`; `bake.map-test.ts` fails until then). `facades.ts` imports no recipe, so a change to
@@ -5054,7 +5059,16 @@ or builds them from the pinned inputs and checks a second build on another runne
     view's 50.2 m on foot, growing at once with a tenth to spare, dropping at once from two steps
     above the fit, shrinking a second after the view asks for less, no step within a tenth of the
     300 m cap, and a zoom change on the flat moving it once); `actors.test.ts`: the vehicle
-    lamps and the x-ray's yellow; `buildings.test.ts`: lit panes on homes only; `world.test.ts` (and
+    lamps and the x-ray's yellow; in `src/render/buildings/__tests__/`, `footprints.test.ts`: a
+    rectangle recovered whichever way it faces, and the wings of an L, a T, a U and a Z, the surveys'
+    noise dropped; `roofs.test.ts`: every form over them covering its walls, no wall over its roof
+    between the corners or at them, no roof past its eaves or over a neighbour, no slope past its
+    pitch; `facades.test.ts`: the columns clear of the corners and one another on every type's walls;
+    `piece.test.ts`: half the windows lit of every type people use and of no other, no window in the
+    ground or over the door, a flat roof's parapet round its courtyard too, and what a building is
+    drawn up to against `topOf`; and over the whole map `roofs.map-test.ts` (no hole over a
+    footprint, no wall over its roof) and `building-variety.map-test.ts` (the types, forms and looks
+    at the six baseline spots, no flat roof in tiles, the slabs' share by part); `world.test.ts` (and
     `world.long-test.ts`): the glow and water meshes, the SR445 tunnel's walls in a mesh of the
     solid's material that casts no shadow, the clock moved across the seasons turning the trees'
     uniforms with no chunk built again, the world and the crossings' nodes made

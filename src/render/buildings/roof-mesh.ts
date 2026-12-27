@@ -39,8 +39,8 @@ const overFootprint = (
     upward(tris, corners[i!]!, corners[j!]!, corners[k!]!, hex)
 }
 
-/** `wing`'s slopes in the colour `hex`, their eaves at render y `eave`, and its inner gables in the walls' colour `wall`. */
-const drawWing = (tris: Triangles, wing: Wing, eave: number, hex: number, wall: number): void => {
+/** `wing`'s slopes in the colour `hex`, their eaves at render y `eave`, and its gables in the colour `wall` where it closes its own. */
+const drawWing = (tris: Triangles, wing: Wing, eave: number, hex: number, wall?: number): void => {
   const { cx, cy, ux, uy, l, w, pitch, ends, out } = wing
   const p = (u: number, v: number, rise: number): Point => [
     cx + ux * u - uy * v,
@@ -70,7 +70,7 @@ const drawWing = (tris: Triangles, wing: Wing, eave: number, hex: number, wall: 
     const way = e === 0 ? -1 : 1
     if (ends[e] === "hip") upward(tris, corner(e, 0), corner(e, 1), e === 0 ? r0 : r1, hex)
     // Seen from past the end, −v to +v runs left to right at +u and right to left at −u.
-    else if (ends[e] === "inner")
+    else if (ends[e] === "gable" && wall !== undefined)
       tris.tri(
         ...p(way * l, -way * w, 0),
         ...p(way * l, way * w, 0),
@@ -122,8 +122,8 @@ export const drawRoof = (
       )
     }
   } else {
-    // Wings squared off leave a sliver of a skewed wall's top bare: it is closed at the eaves.
-    if (roof.wings.length > 1) overFootprint(tris, b, () => eave - TUCK, wall)
-    for (const wing of roof.wings) drawWing(tris, wing, eave, hex, wall)
+    // Wings squared off leave a strip along a skewed wall bare: the wall's own top closes it, under the eaves or level with a gable's foot.
+    if (roof.split) overFootprint(tris, b, () => eave - TUCK, wall)
+    for (const wing of roof.wings) drawWing(tris, wing, eave, hex, roof.split ? wall : undefined)
   }
 }

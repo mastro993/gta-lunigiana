@@ -10,12 +10,10 @@ import { buildingsIn } from "../../../sim/map/vectors.ts"
 import { centroid } from "../../../tools/geometry.ts"
 import { wholeMap } from "../../../tools/map-file.ts"
 import { PARTS } from "../../../tools/region.ts"
-import { Triangles } from "../../geometry.ts"
 import { PALETTE } from "../../palette.ts"
 import { orientedBox } from "../footprints.ts"
 import { lookOf, topOf } from "../recipes.ts"
-import { drawRoof } from "../roof-mesh.ts"
-import { facesOf } from "./shapes.ts"
+import { drawn, isTile } from "./shapes.ts"
 
 const BUILDINGS = wholeMap().buildings
 
@@ -83,33 +81,33 @@ test("at each baseline spot the types, the roof forms and the neighbours' looks 
   }
 })
 
-const TILES: ReadonlySet<number> = new Set([
-  PALETTE.tileOld,
-  PALETTE.tileNew,
-  PALETTE.tileWorn,
-  PALETTE.roofTile,
-])
-
 test("no flat roof is drawn as tiles, every courtyard and deep block is flat, or low metal on an industrial one, and each building is drawn up to its top", (t) => {
   const counts = new Map<string, number>()
   for (const b of BUILDINGS) {
-    const { roof, eave, roofHex, wallHex } = lookOf(b),
+    const { roof, eave } = lookOf(b),
       what = `${b.type} ${b.id}`,
-      tris = new Triangles()
+      { position, normal, color } = drawn(b).solid
     counts.set(roof.form, (counts.get(roof.form) ?? 0) + 1)
-    drawRoof(tris, b, roof, eave, roofHex, wallHex)
-    const faces = facesOf(tris)
-    assert.ok(faces.length > 0, `${what}: no roof`)
-    if (roof.form === "flat") {
-      assert.ok(!TILES.has(roofHex), `${what}: flat, tiled`)
-      assert.ok(b.type === "ruin" || roof.rise > 0.2, `${what}: no parapet`)
-    } else {
-      const top = Math.max(...faces.flatMap(({ at }) => [at[1]!, at[4]!, at[7]!])),
-        steep = Math.min(...faces.filter(({ up }) => up > 1e-6).map(({ up }) => up)),
-        rise = Math.sqrt(1 - steep * steep) / steep
-      assert.ok(Math.abs(top - topOf(b)) < 0.05, `${what}: drawn to ${top}, topOf ${topOf(b)}`)
-      assert.ok(rise <= (b.type === "industrial" ? 0.1764 : 0.4001), `${what}: ${rise} a metre`)
+    let top = -Infinity,
+      steep = 1,
+      tiled = false
+    for (let v = 0; v < position.length; v += 9) {
+      top = Math.max(top, position[v + 1]!, position[v + 4]!, position[v + 7]!)
+      const up = normal[v + 1]!
+      if (up < 1e-6) continue
+      steep = Math.min(steep, up)
+      tiled ||= isTile([color[v]!, color[v + 1]!])
     }
+    const rise = Math.sqrt(1 - steep * steep) / steep
+    assert.ok(Math.abs(top - topOf(b)) < 0.05, `${what}: drawn to ${top}, topOf ${topOf(b)}`)
+    if (roof.form === "flat") {
+      assert.ok(
+        !tiled && rise < 1e-6,
+        `${what}: flat, ${tiled ? "tiled" : `rising ${rise} a metre`}`,
+      )
+      assert.ok(b.type === "ruin" || top > eave + 0.2, `${what}: no parapet`)
+    } else
+      assert.ok(rise <= (b.type === "industrial" ? 0.1764 : 0.4001), `${what}: ${rise} a metre`)
     if (b.type === "industrial") assert.notEqual(roof.form, "flat", what)
     else if (roof.form !== "flat") {
       const { a, b: half } = orientedBox(b.outer),

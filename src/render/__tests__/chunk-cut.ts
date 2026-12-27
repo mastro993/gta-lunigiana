@@ -56,7 +56,7 @@ const MARGIN = 100
 
 /**
  * Asserts that each chunk of `chunks` draws from the pieces of the tiles under it (`pieces`, which must hold them)
- * exactly the triangles and extrusions, in the same order, that a whole build of `whole` (`wholeBuild`) sends it, and
+ * exactly the triangles, in the same order, that a whole build of `whole` (`wholeBuild`) sends it, and
  * nothing where the whole build sends nothing; only the pieces of `whole` whose points come within `MARGIN` of the chunks
  * are drawn. Returns how many of the chunks draw something.
  */
