@@ -29,6 +29,7 @@
       <div id="hud-prompt" class="for-keys" hidden></div>
       <meter id="hud-health" min="0" max="100" value="100" aria-label="Health" hidden></meter>
       <p id="hud-combat-caption" lang="it" role="status" hidden></p>
+      <div id="hud-subtitle" role="status" aria-live="polite" lang="it" hidden></div>
       <div id="hud-loading" role="status" hidden>Loading map…</div>
       <div id="hud-wasted" role="alert" hidden>
         <p id="hud-killed">Sei morto <small>wasted</small></p>
@@ -75,6 +76,8 @@
         <div class="pad melee" id="hud-touch-punch">Strike</div>
         <div class="pad melee" id="hud-touch-heavyPunch">Heavy</div>
         <div class="pad melee" id="hud-touch-guard">Guard</div>
+        <div class="pad on-foot interaction" id="hud-touch-grab"></div>
+        <div class="pad on-foot interaction" id="hud-touch-insult"></div>
         <div class="pad driving" id="hud-touch-handbrake">Hand<br />brake</div>
         <div class="pad driving" id="hud-touch-horn">Horn</div>
         <div class="pad turn" id="hud-touch-turnLeft">↺</div>
@@ -182,6 +185,14 @@
           <div>
             <dt>J / K / L</dt>
             <dd>punch or kick · heavy punch · guard</dd>
+          </div>
+          <div>
+            <dt>G</dt>
+            <dd>grab · release person</dd>
+          </div>
+          <div>
+            <dt>I</dt>
+            <dd>insult in Italian</dd>
           </div>
           <div>
             <dt>Q / E</dt>

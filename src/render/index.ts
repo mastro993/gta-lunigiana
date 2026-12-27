@@ -21,6 +21,7 @@ import type { Object3D } from "three"
 import { wrapAngle } from "../sim/body.ts"
 import {
   Animal,
+  BodyDrag,
   Chassis,
   type ChassisValue,
   Damage,
@@ -33,6 +34,7 @@ import {
   Game,
   GameClock,
   InWater,
+  Insulted,
   Lightning,
   Motion,
   Pedestrian,
@@ -90,13 +92,14 @@ const SyncPeople = RenderSync.system(Game, {
     combat: Game.Query.optional(CombatMove),
     player: Game.Query.optional(Player),
     pedestrian: Game.Query.optional(Pedestrian),
+    insulted: Game.Query.optional(Insulted),
     motion: Game.Query.read(Motion),
     pose: Game.Query.read(Pose),
     wet: Game.Query.optional(InWater),
   },
   resources: { time: Time, rivers: Rivers },
   // PrevPose is written every step, so apply also sees Driving and Down going away, and keeps the speed and clock current.
-  redrawOn: [Driving, Down, Dead, CombatMove, Pedestrian, InWater, PrevPose],
+  redrawOn: [Driving, Down, Dead, CombatMove, Pedestrian, Insulted, InWater, PrevPose],
   create: ({ renderable, entity }) => new PersonNode(renderable, actorMaterial, entity),
   apply: (node, { data, resources }) => {
     node.visible = !data.driving.present
@@ -106,12 +109,49 @@ const SyncPeople = RenderSync.system(Game, {
     const { vx, vy } = data.motion.get()
     node.speed = Math.hypot(vx, vy)
     node.clock = resources.time.get().step * STEP.dt
+    const insulted = data.insulted.value()
+    node.gesture =
+      insulted !== undefined && insulted.gestureUntil >= resources.time.get().step
+        ? insulted.personality === "scared"
+          ? undefined
+          : insulted.personality === "calm"
+            ? "confused"
+            : "angry"
+        : undefined
     node.floating(
       ...afloat(data.pose.get(), data.wet.value(), data.down.present, resources.rivers.get()),
     )
     node.showXray(data.player.present)
   },
 })
+
+/** Marks the player and victim's render-only interaction poses from the one BodyDrag relation. */
+const ShowBodyDrag = Game.System(
+  "Lunigiana/ShowBodyDrag",
+  {
+    queries: {
+      player: Game.Query({
+        selection: { drag: Game.Query.optional(BodyDrag) },
+        with: [Player],
+      }),
+    },
+    services: { people: Game.System.service(People) },
+  },
+  ({ queries, services }) => {
+    for (const [, node] of services.people.entries()) {
+      node.dragging = false
+      node.dragged = false
+    }
+    const found = queries.player.singleOptional()
+    const me = found.ok ? found.value : undefined
+    const drag = me?.data.drag.value()
+    if (drag === undefined || me === undefined) return
+    const player = services.people.get(me.entity.id)
+    const victim = services.people.get(Game.Entity.id(drag.victim))
+    if (player !== undefined) player.dragging = true
+    if (victim !== undefined) victim.dragged = true
+  },
+)
 
 /**
  * How a person or animal at `pose` is in the water (`wet`): whether it is, the render y of the surface over it while it swims or
@@ -481,6 +521,7 @@ const FollowPlayer = Game.System(
 /** The render schedule, ticked once per animation frame after the fixed updates. */
 export const render = Game.Schedule(
   SyncPeople,
+  ShowBodyDrag,
   SyncAnimals,
   SyncVehicles,
   SyncTrains,

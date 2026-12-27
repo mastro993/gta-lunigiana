@@ -31,11 +31,23 @@ export const actionFor = (
 /** The action prompt for the current view, or "" when there is nothing to do. */
 export const promptText = (view: PlayerViewModel): string => {
   const action = actionFor(view)
-  return action === undefined
-    ? ""
-    : action.vehicle === undefined
-      ? `F — ${action.verb}`
-      : `F — ${action.verb} ${action.vehicle}`
+  const vehicle =
+    action === undefined
+      ? undefined
+      : action.vehicle === undefined
+        ? `F — ${action.verb}`
+        : `F — ${action.verb} ${action.vehicle}`
+  if (view.mode !== "foot") return vehicle ?? ""
+  if (view.dragging) return "G — release body"
+  const person =
+    view.nearbyPerson === undefined
+      ? undefined
+      : view.nearbyPerson.grab
+        ? view.nearbyPerson.down || view.nearbyPerson.dead
+          ? "G — grab person"
+          : "G — grab person · I — insult"
+        : "I — insult"
+  return [vehicle, person].filter((part) => part !== undefined).join(" · ")
 }
 
 /** Speedometer reading in km/h (always positive, rounded). */
@@ -51,6 +63,7 @@ export const makeHud = (document: Document) => {
     speed = element(document, "hud-speed"),
     vehicle = element(document, "hud-vehicle")
   const prompt = element(document, "hud-prompt"),
+    subtitle = element(document, "hud-subtitle"),
     wasted = element(document, "hud-wasted"),
     killed = element(document, "hud-killed"),
     knockedOut = element(document, "hud-knocked-out"),
@@ -135,6 +148,9 @@ export const makeHud = (document: Document) => {
       if (view.health !== undefined && health.value !== view.health) health.value = view.health
       show(killed, !view.knockedOut)
       show(knockedOut, view.knockedOut === true)
+      show(subtitle, view.subtitle !== undefined)
+      set(subtitle, view.subtitle ?? "")
+      // Killed by a blast: "Sei morto" until the player comes back at the start (`Respawn`).
       show(wasted, view.mode === "dead")
       minimap.draw(x, y, angle, yaw)
     },
