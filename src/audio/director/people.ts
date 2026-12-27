@@ -22,7 +22,7 @@ import { surfaceAt } from "../../sim/map/surface.ts"
 import { INSULTS, REPLIES } from "../../sim/npc-dialogue.ts"
 import { snowCoverAt } from "../../sim/sky/local.ts"
 import { hash01 } from "../../tools/geometry.ts"
-import { lineFor } from "../speech/index.ts"
+import { lineFor, lineSeconds } from "../speech/index.ts"
 import { tokenize } from "../speech/phonemes.ts"
 import type { Line, Situation, Speaker } from "../speech/types.ts"
 import { stepRate, WALK_DB } from "../synth/steps.ts"
@@ -50,6 +50,8 @@ const HELP_RATE = 1 / 7
  */
 const LINES_PER_FRAME = 3,
   STALE = 0.5
+/** A short breath between a completed player insult and the NPC's reply, s. */
+const INTERACTION_GAP = 0.12
 /** The body a gatherer or a shocked witness faces lies within this many metres of their point (m): the sim keeps it within 2 m of a body, and a cry's point is where the body was struck a frame before. */
 const BODY_NEAR = 4
 /** A step crunches in the snow where it covers this much of the ground or more. */
@@ -70,8 +72,8 @@ interface Walker {
 
 interface InteractionWaiting {
   readonly npc: number
-  readonly since: number
   phase: 0 | 1
+  due: number
 }
 
 /** A line a person is to say, waiting for its frame. */
@@ -231,8 +233,8 @@ export const makePeople = () => {
           walker.insulted = interaction.spokenAt
           interactions.set(p.id, {
             npc: p.id,
-            since: now,
             phase: 0,
+            due: now,
           })
         }
         if (p.with !== undefined) walker.party = p.with
@@ -297,10 +299,11 @@ export const makePeople = () => {
       const player = heard.people.find((p) => p.player)
       for (const [id, entry] of interactions) {
         const npc = byId.get(entry.npc)
-        if (npc === undefined || npc.dead || player === undefined || now - entry.since > STALE) {
+        if (npc === undefined || npc.dead || player === undefined) {
           interactions.delete(id)
           continue
         }
+        if (now < entry.due) continue
         const speaker = entry.phase === 0 ? player : npc
         const sound = interactionLine(npc, speaker, entry)
         if (sound === undefined) {
@@ -308,20 +311,20 @@ export const makePeople = () => {
           continue
         }
         frame.render(sound, true)
-        if (
-          !frame.play(
-            sound,
-            frame.path(
-              `person:${speaker.id}`,
-              mouthOf(speaker),
-              speechLevel(sound.kind, sound.speaker),
-            ),
-            entry.phase === 0 ? 0 : 0.8,
-          )
+        const at = frame.path(
+          `person:${speaker.id}`,
+          mouthOf(speaker),
+          speechLevel(sound.kind, sound.speaker),
         )
-          continue
-        if (entry.phase === 0 && npc.interaction?.lastReply !== -1) entry.phase = 1
-        else interactions.delete(id)
+        if (!frame.play(sound, at)) continue
+        if (entry.phase === 0 && npc.interaction?.lastReply !== -1) {
+          entry.phase = 1
+          entry.due =
+            now +
+            at.delay +
+            lineSeconds(sound.line, sound.speaker, sound.kind === "yell") +
+            INTERACTION_GAP
+        } else interactions.delete(id)
       }
       // The nearest lines start this frame; the rest wait while their speaker is still heard and alive.
       const distance = (w: Waiting) => {

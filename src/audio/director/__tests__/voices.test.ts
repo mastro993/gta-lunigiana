@@ -82,10 +82,21 @@ test("interaction speech is played from saved exchange state, without a transien
       people: exchange,
     }),
   )
-  director.hear(world(MEADOW, { people: exchange }))
+  director.hear(world(MEADOW, { people: exchange }), 120)
   const said = new Set(lines(director.plays).map(({ sound }) => sound.line.text))
   assert.ok(said.has(INSULTS[0]!.text))
   assert.ok(said.has(REPLIES.annoyed[0]!.text))
+  const spoken = lines(director.plays)
+  const playerLine = spoken.find(({ sound }) => sound.line.text === INSULTS[0]!.text)!
+  const reply = spoken.find(({ sound }) => sound.line.text === REPLIES.annoyed[0]!.text)!
+  const playerEnded =
+    playerLine.t +
+    playerLine.delay +
+    lineSeconds(playerLine.sound.line, playerLine.sound.speaker, playerLine.sound.kind === "yell")
+  assert.ok(
+    reply.t + reply.delay >= playerEnded,
+    `reply starts ${reply.t + reply.delay}s before the player line ends at ${playerEnded}s`,
+  )
   director.hear(world(MEADOW, { people: [player, npc] }))
   assert.equal(lines(director.plays).length, 2, "the saved exchange plays once, not every frame")
 })
