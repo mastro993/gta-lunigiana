@@ -2164,6 +2164,74 @@ The pixel pipeline (`src/render/pipeline.ts`):
   edge nodes' heights on, and no ray crosses the box's edge and apron above the ground. That check
   is a script of the model's own, not a look in the browser.
 
+### Buildings
+
+A building is drawn by its type's recipe (`src/render/buildings/`) and varied inside it by its id:
+the map gives it its type, its shared walls, its front and its house ([map.md, section
+13](map.md#13-building-types-building-evidencets-building-typests)), and `lookOf` in `recipes.ts`
+its roof and its colours. It draws the same in every tile, chunk and session, an annex as its house
+does, and only into the chunk's solid and glow meshes: no texture and no material of its own.
+
+- **Recipes** are one module a group of families, each a table by type: `historic.ts` (old homes,
+  churches, towers and castles), `homes.ts` (villas, villette, blocks of flats, beach clubs),
+  `public.ts` (public buildings and shops) and `rural.ts` (farms, works, sheds, garages, ruins and
+  building sites). A recipe names its roof's forms and covers, its walls', shutters' and door's
+  colours, each a list the id draws from, a value listed twice twice as often; `materials.ts` holds
+  the lists they share. The roofs' colours are orthophoto medians, the rest design values
+  (`palette.ts`).
+- **Roofs** (`roofs.ts`): `roofOf` works a building's roof out once, and the drawing
+  (`roof-mesh.ts`), the walls that climb to it (`piece.ts`) and `topOf`, the ridge the [see-through
+  cut](#see-through-cut)'s sight line passes over, all read it.
+  - A footprint that fills more than 78% of its rectangle (`fillsBox` in `footprints.ts`) and is
+    under 24 m deep takes its recipe's form: hipped, two slopes between gables, one slope, or a
+    peak over the walls (towers and silos). No slope rises over 0.4 m a metre.
+  - One of right-angled wings (an L, a T, a U, a Z) splits into three rectangles at most
+    (`wingsOf`), after the surveys' noise is dropped: edges under 0.5 m, jogs under 1 m and walls up
+    to 20° off square. Each wing's ridge runs into the slope of a deeper one at the same eaves; the
+    24 m is each wing's.
+  - Any other footprint, and every one with a courtyard, is flat behind a parapet, 0.9 m tall or 15%
+    of the walls. An industrial one never is: it takes a metal roof of 7° at most over any depth, or
+    over an outline that is no rectangle one low slope. A ruin has no roof: its floor shows 1.5 m
+    under its walls' top.
+  - A shared wall carries no overhang. A ridge ends on it in a gable, so where neighbours stand
+    against a house's long sides its ridge turns to run along the street, and a hip is kept for the
+    open end of a row.
+- **Slabs** (piagne) cover a share of the borghi's roofs, the metati's, the churches' and the towers'
+  by place (`slabShare` in `historic.ts`), as counted on the 2023 orthophoto: 8% up to 6 km north of
+  Monzone, rising to 20% at 24 km (from Aulla to Pontremoli), and 68% in the Zerasco.
+- **Openings** (`facades.ts`): each type's rhythm (`RHYTHMS`) sets its storey, its windows and its
+  door. A wall of 2.5 m or more that no building shares carries columns of them (`columnsOf`), the
+  front's middle one over the door. The storeys count down from the eaves (`storeysOf`), so a
+  house's windows stand level all round it on a slope. The wall lanterns hang between the columns,
+  so the map build reads this module, and **a change to where a column stands is a rebuild**
+  (`pnpm maps`; `bake.map-test.ts` fails until then). `facades.ts` imports no recipe, so a change to
+  a roof's form, or to which of the palette's colours a type takes, is a reload.
+- **Out of use** (`disused`): the shutters are shut, the colours dull by 40% toward bare stone's,
+  and no window is lit.
+
+The recipes cost about what the one box they replaced did (2026-12-27, against main at 860b5d89, an
+M5 Pro). In Node (best of 5) the chunks within 500 m of five centres build within 4% of main's time
+on average, the slowest tenth in Sarzana's dense blocks 0.27 ms later, with these triangles:
+
+| Round | Chunks | Mean | 90th percentile | Triangles |
+|---|---|---|---|---|
+| Monzone station | 153 | 0.87 ms (main 0.91) | 1.37 ms (1.47) | 585,000 (583,000) |
+| Vinca | 162 | 0.71 ms (0.72) | 1.00 ms (1.01) | 584,000 (587,000) |
+| Fivizzano | 190 | 0.81 ms (0.83) | 1.40 ms (1.39) | 722,000 (713,000) |
+| Sarzana | 171 | 1.49 ms (1.43) | 2.51 ms (2.24) | 979,000 (922,000) |
+| Aulla | 166 | 1.22 ms (1.21) | 2.44 ms (2.38) | 738,000 (728,000) |
+
+The start holds its budgets on the production build (headless Chrome 159, three runs each in turn
+with main): the phone's first frame 5.50–5.55 s (main 5.45–5.51), its longest task 145–146 ms
+(135–145), 4.995 MB before it (4.994) and the heap 130 MB (129–130). The recipes add 6 KB gzipped to
+the download, which passed 5.0 MB by 439 bytes until the train's panels, the last user of three's
+`ExtrudeGeometry`, gave it up (`across` in `src/render/atr220.ts`) and its curves and shapes left the
+bundle.
+
+`pnpm playtest drive` runs its 7.9 km at 60 fps on both, but for one frame of 33 ms at the same
+instant, 100.7 s in, in 5 runs of 6 (main 3 of 6): V8's major garbage collection, whose pause a trace
+reads as 13.5 ms (main 14.0). Driven alone, that stretch of road drops none in 5 runs of 5.
+
 ### Roads at grade
 
 A road at grade is a ribbon on its road's surface, where the sim stands wheels and feet (the higher
@@ -2867,8 +2935,8 @@ whether or not they are hidden, and shows its road inside the hill.
   player toward the camera (along its back axis, 30° up), one 0.4 m over their feet and one 0.1 m
   under their top (`sight`). Every 2 m up to 500 m along each they look for terrain over the line,
   and where they first meet it (past the tiles in memory on the coarse grid, `farTerrainY`); then
-  every 0.75 m up to 100 m (50 m up) for a building (inside its walls, under its ridge: `topOf` in
-  `buildings.ts`, kept by the building's index in the whole map's list once worked out) and a tree
+  every 0.75 m up to 100 m (50 m up) for a building (inside its walls, under its ridge or its
+  parapet's top: `topOf` in `src/render/buildings/recipes.ts`, kept by the building's index in the whole map's list once worked out) and a tree
   crown as drawn (`inCrown` in `trees.ts`: its variant's hull, the planes round each lobe or tier
   of its crown, as its placement turns, leans and scales it, of the tree's site, `siteAt`, its site
   shapes included, and size, each tree's site read once and kept by its seed, across
@@ -3377,9 +3445,10 @@ first frame.
   counts are in every lit program's key, so changing one would recompile everything, a frame
   hitch. An unused light has intensity 0; none casts shadows; a light hands over to another car or
   lamp only after fading out over 0.35 s.
-- **The glow layer** (`Sink.glow`, `glow.ts`): half the windows of homes (a hash per window) add a
-  0.56 × 0.9 m pane, while sheds, garages, barns, metati, building sites and buildings out of use
-  keep their shutters closed; each lantern adds its glass. One glow mesh per chunk, unlit
+- **The glow layer** (`Sink.glow`, `glow.ts`): half the windows of a building people live or work in
+  (a hash per window) add a pane, as wide as the gap between open shutters, or as the glass a roller
+  shutter leaves bare; sheds, garages, barns, metati, ruins, building sites, towers, castles and
+  buildings out of use add none ([Buildings](#buildings)). Each lantern adds its glass. One glow mesh per chunk, unlit
   (`glowMaterial`, reading `uLamps`, `uAmbient` and `uExposure`), casting no shadow. By day the
   panes are not drawn at all (under `uLamps` 0.02), so the windows keep their settled daytime look;
   lit, their colour is divided by the exposure, so a window shines as bright at dusk as at
@@ -3388,7 +3457,7 @@ first frame.
   wall lanterns are placed from the map's roads and buildings: along primary, secondary, tertiary,
   unclassified, residential and service roads (`LIT`; no motorway or trunk road runs between
   houses), about every 28 m, on a house wall that fronts the road within 6 m, with at least four
-  buildings within 40 m, the bracket 4.5 m up between two windows. After them come the platforms'
+  buildings within 40 m, the bracket 4.5 m up between two columns of its openings (`columnsOf`). After them come the platforms'
   pole lamps (`platformLamps` in `src/render/stations.ts`, [Track and
   stations](#track-and-stations)), each `StreetLamp` saying which (`kind`: `wall` or `pole`).
   Placing them reads the terrain and the buildings by every house that fronts a lit road, all over

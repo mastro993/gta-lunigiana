@@ -1981,10 +1981,9 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
     −284,056,253,155,552.
   - **The looks kept**: the low 32 bits of a survey's id are its local number (`id | 0` is
     −local), which for the 2019 sheets is the whole id their buildings had before the sources and
-    sections were added. Every look seeded from the id reads those bits alone: the renderer's wall
-    colour (`hash01(-(id | 0), 7)`), roof shade, shutters and windows (`hash01` truncates a seed to
-    int32), so the 2019 buildings look as they did, where an offset of 10⁸ would have changed the
-    wall colour of most of them.
+    sections were added. Every look the renderer draws from the id ([its roof, colours and
+    windows](architecture.md#buildings)) reads those bits alone (`hash01` truncates a seed to
+    int32), so the 2019 buildings kept theirs, where an offset of 10⁸ would have changed most.
   - The 2019 CTR's buildings are the `AED` volumetric units plus garages and ruins from `AGE`; the
     old schema's, its `AE_a` units plus the ruins `ML_l` draws as closed lines (code 0205; an open
     one, a wall stub, makes no footprint; a ring sharing half its area with a unit of its sheet,
@@ -4214,7 +4213,8 @@ walls held them before, and stores neither of those.
   tagged as a passage. `clipBuildings` cuts a corridor of min(w/2, 1.2) m half-width out of the
   footprint (rasterised at 0.2 m and traced like the walls), so the house drawn and its walls are
   one outline. A footprint cut in two becomes two buildings with the same id; slivers under
-  4 m² are dropped. Clipped houses lose their hip roof. A drivable bridge's deck clips over its
+  4 m² are dropped. A clipped house takes a pitched roof only where what is left still nearly fills
+  its rectangle or splits into wings. A drivable bridge's deck clips over its
   whole w/2, as a motor road does, since no house stands on a bridge (issue #19): the SR445
   substation −284056252255931 stood under 552592647 at (−3256, 4472).
 - Tunnels, paths and steps under arches only open such a corridor in the walls: the house is
@@ -7188,10 +7188,11 @@ run.
   never relaxes its 6%, and the twin rule binds the two only where they overlap in plan. Cesena's
   Secante, trunk, climbs 8.94% over 100 m at Via Ugo La Malfa (23136193, at (1119.4, 487.7)), which
   `carriageways.map-test.ts`, reading motorways alone, does not check.
-- **Roofs are procedural** (`src/render/roof.ts`: hip roof when the footprint nearly fills its
-  minimum-area rectangle, flat otherwise): the CTR gives eave heights, not roof shapes. Small
-  units (stairwells, extensions) are separate buildings, so roofs step where the real ones do,
-  but every unit gets its own roof.
+- **Roofs are procedural** ([architecture.md](architecture.md#buildings): by the building's type and
+  its footprint): the CTR gives eave heights, not roof shapes. Small units (stairwells, extensions)
+  are separate buildings, so roofs step where the real ones do, but every unit gets its own roof. A
+  footprint that is neither a rectangle nor right-angled wings is flat behind a parapet, 17% of the
+  borgo houses among them, where the real ones are pitched: the Zerasco's curved rows show it most.
 - **The surveys are of 2019 and 2009** on lucido (the DBT of 2010 joined with Pontremoli's part,
   #24) and map the villages, the settled valleys and the Carrara side; OSM fills the rest (huts,
   quarry sheds). On Fivizzano the 2019 sheets map a small share of the play area and none of
