@@ -116,6 +116,42 @@ Fighters speak Italian when a fight starts, they attack or retaliate, they take 
 flee, or they win. Witnesses who flee or join can speak too. Turn on **Italian combat subtitles**
 under **Settings → Gameplay** to read the same lines.
 
+## Body dragging and Italian insults
+
+On foot, the HUD names the people interactions in reach. Press **G** to grab or release one
+pedestrian already on the ground, alive and knocked down or dead; only one relation can exist. Press **I** to insult the
+nearest living pedestrian in earshot. The touch pads press the same actions. Grabbing is available
+within 1.6 m and insults within 3.5 m (TUNED: a hand's reach plus one step, and conversational
+distance), on one `Footing` level and with no walk wall in between. A vehicle, committed combat
+wind-up, dodge or guard pose, knockdown or death makes the player unable to begin either
+interaction. A fatal melee strike's short recovery pose does not hide its corpse: G remains
+available immediately. Starting melee, guarding, entering a vehicle or using F releases a held
+body before the action.
+
+Standing pedestrians cannot be grabbed. `BodyDrag` belongs to the player, so a save can never hold two bodies or a duplicate relation on
+the victim. The body seeks a point 1.15 m behind the player's heading at 5.2 m/s maximum, pulled
+through the 12/s spring shared with normal wall collision. `walkBy` sweeps its body circle through walk walls and slides round corners; a tether over 2.8 m
+releases rather than crossing a wall or teleporting. `FindFooting` keeps the body on its current
+ground level after every move. A dead or downed body stays in the existing lying render pose, with
+the same water and blood behaviour; a living victim on the ground struggles, cries, and tries to
+escape after 6–11 s (TUNED), then runs from the player once it recovers. A knocked-down body stays
+down while held and the dead never get up.
+
+`Insulted` keeps each NPC's stable personality, offence count and previous Italian lines.
+Personalities are calm, annoyed, aggressive or scared. The player chooses from mild, medium and
+hard colloquial lines; hard lines remain off the first exchange. The shared bank is filtered by
+the target: children, adult men, adult women and elders each also get lines with their own
+address and wording. The NPC may ignore a first calm
+provocation, look confused, back away, reply angrily or flee and call for help. A scared body
+already held reacts in fright. An aggressive NPC acquires a `Grudge` on repeated offences, so the existing melee AI can warn,
+approach, guard, dodge or retaliate rather
+than a second fight system running beside it. Every spoken line uses the existing formant speech
+synthesizer, and the Italian subtitle overlay shows the current exchange while it plays. The
+nearest-context reaction always replaces the previous visual gesture, and both actions do not
+repeat the immediately previous line. `spokenAt` belongs to `Insulted`: audio reads the saved
+exchange once, renders it ahead and retries a temporarily inaudible line, so subtitles and speech
+cannot diverge when several simulation steps run between audio frames.
+
 ## Entering, stealing, carjacking, exiting
 
 `EnterExit` (`systems/enter-exit.ts`) handles the action key (F or Enter), once per press. A

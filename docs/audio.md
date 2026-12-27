@@ -1397,6 +1397,15 @@ tests' measurements, not by ear.
   "No, no, no!", "Ti prego!", "Svegliati!", "Amore!"; "Mamma!", "Papà!", "Nonna!", "Nonno!";
   "Ladro!", "Al ladro!", "Fermo!", "Ehi! La mia macchina!"; "Ciao!", "Buongiorno!", "Salve!",
   "Ehilà!"; "Ciao ciao!", "A dopo!", "Arrivederci!", "Ci vediamo!".
+- **Interactions** (`sim/npc-dialogue.ts`) keep a larger, real-Italian insult and reply bank for
+  the player and the nearby NPC. Shared mild, medium and hard lines are joined by wording for a
+  child, an adult man, an adult woman or an elder. Calm, annoyed, aggressive and scared replies
+  carry the same phoneme and tune data as ordinary speech. The saved `Insulted` exchange, not a
+  transient event, tells audio what is due, so an update frame can run between sound frames
+  without losing either line. The director renders both lines ahead and starts the reply 0.8 s
+  after the player line, retrying while its path is inaudible; it uses each person's own voice,
+  placement and acoustic path. Combat dialogue remains in
+  `speech/combat.ts`, so an aggressive insult hands its fight to the existing melee voice system.
 - **Chat** is 1–3 s of gibberish with real fillers ("allora", "boh", "magari", "eh già",
   "comunque", "figurati", "che ne so"…) for 15 % of the draws (10–25 % of the words measured); a
   pause follows half the fillers and 12 % of the gibberish words. A reply is 0.6–1.8 s, half of

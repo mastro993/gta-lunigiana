@@ -600,6 +600,14 @@ _Code_: `MAP.busStops`, `stopAhead` in `src/sim/bus-stops.ts` · _Avoid_: Stop (
 
 ## People
 
+**Body drag**:
+One saved player-to-pedestrian relation while the player physically pulls a knocked-down living or dead body on the ground. The body's swept circle keeps to walk walls; a stretched tether or an incompatible action releases it.
+_Code_: `BodyDrag` and `systems/dragging.ts` · _Avoid_: follow (the follower's party relation), throw (an impact impulse)
+
+**Insult exchange**:
+One player insult and, when the NPC answers, one contextual Italian reply. Its saved history avoids an immediate repeat and carries the NPC's offence count and gesture.
+_Code_: `Insulted` and `npc-dialogue.ts` · _Avoid_: melee caption (the setting for fight lines)
+
 **Melee knockout**:
 The player falls at zero melee health and returns at the map start. At zero melee health, a pedestrian dies instead.
 _Code_: `Melee` and `Respawn` · _Avoid_: traffic knockdown (a vehicle's hit).

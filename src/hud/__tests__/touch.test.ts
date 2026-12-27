@@ -208,6 +208,9 @@ test("drawn in a train, the touch controls are marked as a train's, so hud.css h
     vehicle,
     z: 0,
     nearby: undefined,
+    nearbyPerson: undefined,
+    dragging: false,
+    subtitle: undefined,
     turns: 0,
   })
   controls.draw(view({ label: "ATR 220", speed: 0, kind: "train" }))
