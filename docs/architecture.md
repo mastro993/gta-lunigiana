@@ -2215,27 +2215,28 @@ does, and only into the chunk's solid and glow meshes: no texture and no materia
   and no window is lit.
 
 The recipes cost about what the one box they replaced did (2026-12-27, against main at 860b5d89, an
-M5 Pro). In Node (best of 5) the chunks within 500 m of five centres build within 4% of main's time
-on average, the slowest tenth in Sarzana's dense blocks 0.27 ms later, with these triangles:
+M5 Pro). In Node (best of 5) the chunks within 500 m of five centres take 2% longer than main's on
+average at most, the slowest tenth in Sarzana's dense blocks 0.12 ms longer, with these triangles:
 
 | Round | Chunks | Mean | 90th percentile | Triangles |
 |---|---|---|---|---|
-| Monzone station | 153 | 0.87 ms (main 0.91) | 1.37 ms (1.47) | 585,000 (583,000) |
-| Vinca | 162 | 0.71 ms (0.72) | 1.00 ms (1.01) | 584,000 (587,000) |
-| Fivizzano | 190 | 0.81 ms (0.83) | 1.40 ms (1.39) | 722,000 (713,000) |
-| Sarzana | 171 | 1.49 ms (1.43) | 2.51 ms (2.24) | 979,000 (922,000) |
-| Aulla | 166 | 1.22 ms (1.21) | 2.44 ms (2.38) | 738,000 (728,000) |
+| Monzone station | 153 | 0.87 ms (main 0.92) | 1.37 ms (1.42) | 585,000 (583,000) |
+| Vinca | 162 | 0.71 ms (0.73) | 1.00 ms (1.02) | 584,000 (587,000) |
+| Fivizzano | 190 | 0.82 ms (0.83) | 1.44 ms (1.46) | 722,000 (713,000) |
+| Sarzana | 171 | 1.48 ms (1.46) | 2.46 ms (2.34) | 979,000 (922,000) |
+| Aulla | 166 | 1.23 ms (1.22) | 2.44 ms (2.42) | 739,000 (728,000) |
 
 The start holds its budgets on the production build (headless Chrome 159, three runs each in turn
-with main): the phone's first frame 5.50–5.55 s (main 5.45–5.51), its longest task 145–146 ms
-(135–145), 4.995 MB before it (4.994) and the heap 130 MB (129–130). The recipes add 6 KB gzipped to
-the download, which passed 5.0 MB by 439 bytes until the train's panels, the last user of three's
-`ExtrudeGeometry`, gave it up (`across` in `src/render/atr220.ts`) and its curves and shapes left the
-bundle.
+with main): the desktop's first frame 0.58–0.60 s (main 0.58–0.59) and the phone's 5.50–5.51 s
+(5.47–5.51), the phone's longest task 140–149 ms (140–145), 4.995 MB before it (4.994) and the heap
+129–130 MB (129–130). The recipes add 6 KB gzipped to the download, which passed 5.0 MB by 439 bytes
+until the train's panels, the last user of three's `ExtrudeGeometry`, gave it up (`across` in
+`src/render/atr220.ts`) and its curves and shapes left the bundle.
 
-`pnpm playtest drive` runs its 7.9 km at 60 fps on both, but for one frame of 33 ms at the same
-instant, 100.7 s in, in 5 runs of 6 (main 3 of 6): V8's major garbage collection, whose pause a trace
-reads as 13.5 ms (main 14.0). Driven alone, that stretch of road drops none in 5 runs of 5.
+`pnpm playtest drive` runs its 7.9 km at 60 fps but for one frame of 33 ms, over the 30 ms a frame
+may take: in 7 runs of 8, and in 3 of 6 on main, always 100.7 s in. It is V8's major garbage
+collection, whose pause a trace reads as 13.5 ms (main 14.0), not the road there: driven alone, that
+stretch drops no frame in 5 runs of 5.
 
 ### Roads at grade
 
