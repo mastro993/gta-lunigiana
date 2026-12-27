@@ -364,6 +364,32 @@ test("a pedestrian walking (or running) 5 m away steps at that pace's cadence; 4
   assert.equal(steps(40), 0)
 })
 
+// Regression: a jump was a move over 3 m in a frame, so a player teleported along a road at 40 m/s, 0.7 m a frame, made
+// 45 steps a second, seven audio nodes each, whose collection dropped a frame of the drive.
+test("someone carried along while they stand makes no step, at any frame rate; a sprint makes its own, on a coarse audio clock too", () => {
+  /** The steps of 3 s at `speed` m/s, `going` m/s by the sim, in frames of `dt` s, the audio clock moving on every `block` frames. */
+  const steps = (speed: number, going: number, dt: number, block = 1) => {
+    const director = rig()
+    const start = away(MEADOW, 5, SOUTH)
+    for (let i = 0; i * dt < 3; i++)
+      director.hear(
+        world(MEADOW, {
+          people: [person(9, { x: start.x + speed * i * dt, y: start.y }, { vx: going })],
+        }),
+        1,
+        i % block === 0 ? block * dt : 0,
+      )
+    return director.take("step").length
+  }
+  for (const fps of [144, 60, 30]) {
+    assert.equal(steps(40, 0, 1 / fps), 0, `carried at ${fps} fps`)
+    for (const block of [1, 2]) {
+      const n = steps(5.5, 5.5, 1 / fps, block)
+      assert.ok(Math.abs(n - 3 * stepRate(5.5)) <= 1, `${n} steps at ${fps} fps, ${block} a block`)
+    }
+  }
+})
+
 test("a wall impact at 10 m/s crashes; 300 m away it arrives after its travel time, 30 m away at once", () => {
   const crash = (metres: number) => {
     const director = rig()

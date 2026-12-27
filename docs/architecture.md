@@ -2233,10 +2233,12 @@ with main): the desktop's first frame 0.58–0.60 s (main 0.58–0.59) and the p
 until the train's panels, the last user of three's `ExtrudeGeometry`, gave it up (`across` in
 `src/render/atr220.ts`) and its curves and shapes left the bundle.
 
-`pnpm playtest drive` runs its 7.9 km at 60 fps but for one frame of 33 ms, over the 30 ms a frame
-may take: in 7 runs of 8, and in 3 of 6 on main, always 100.7 s in. It is V8's major garbage
-collection, whose pause a trace reads as 13.5 ms (main 14.0), not the road there: driven alone, that
-stretch drops no frame in 5 runs of 5.
+`pnpm playtest drive` runs its 7.9 km at 60 fps with no frame over 16.8 ms, in 10 runs of 10. Before,
+one frame of 33 ms came 100.7 s in, in 7 runs of 8 (main: 5 of 8), at V8's one major garbage
+collection of the drive. The drive teleports the player on foot at 40 m/s, 0.7 m a frame, and the
+audio took that for walking: 45 footsteps a second, seven audio nodes each, whose clean-up was half
+of a 13.9 ms pause. Someone carried along while they stand makes no step now (`CARRIED` in
+`src/audio/director/people.ts`), and the pause is 8.2 ms.
 
 ### Roads at grade
 
