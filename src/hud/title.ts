@@ -10,7 +10,7 @@
  */
 
 /** The element with `id`; throws when index.html lacks it. */
-export const element = (document: Document, id: string): HTMLElement => {
+export const element = (document: Pick<Document, "getElementById">, id: string): HTMLElement => {
   const found = document.getElementById(id)
   if (found === null) throw new Error(`index.html lacks #${id}`)
   return found

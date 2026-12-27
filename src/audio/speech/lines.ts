@@ -413,7 +413,7 @@ const laughLine = (random: () => number): Line => {
 }
 
 /** A line of `phrase`. */
-const fixed = ({ text, ipa, tune }: Phrase): Line => ({
+export const fixed = ({ text, ipa, tune }: Phrase): Line => ({
   text,
   words: ipa.split(" ").map((w) => (w === "|" ? [] : tokenize(w))),
   tune,

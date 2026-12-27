@@ -20,6 +20,7 @@ import {
   Animal,
   CarInput,
   Chassis,
+  CombatMove,
   Driving,
   Footing,
   Game,
@@ -103,6 +104,7 @@ export const ApplyPlayer = Game.System(
           motion: Game.Query.write(Motion),
           driving: Game.Query.optional(Driving),
           footing: Game.Query.write(Footing),
+          combat: Game.Query.optional(CombatMove),
         },
         with: [Player],
       }),
@@ -118,12 +120,13 @@ export const ApplyPlayer = Game.System(
       }),
     },
     events: { requests: Game.System.readEvent(SetPlayer) },
+    commands: Game.System.commands(Game.System.removes(CombatMove)),
   },
-  ({ queries, events }) => {
+  ({ queries, events, commands }) => {
     for (const request of events.requests.all()) {
       const at = target(request)
       if (at === undefined) continue
-      for (const { data } of queries.player.each()) {
+      for (const { entity, data } of queries.player.each()) {
         const driving = data.driving.value()
         if (driving === undefined) data.footing.set({ z: atGrade(at.x, at.y) })
         else {
@@ -140,6 +143,8 @@ export const ApplyPlayer = Game.System(
         data.pose.set(at)
         data.prev.set(at)
         data.motion.set(STILL)
+        const combat = data.combat.value()
+        if (combat !== undefined && combat._tag !== "fall") commands.remove(entity, CombatMove)
       }
     }
   },

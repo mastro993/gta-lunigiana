@@ -52,6 +52,9 @@ export const makeHud = (document: Document) => {
     vehicle = element(document, "hud-vehicle")
   const prompt = element(document, "hud-prompt"),
     wasted = element(document, "hud-wasted"),
+    killed = element(document, "hud-killed"),
+    knockedOut = element(document, "hud-knocked-out"),
+    health = document.querySelector<HTMLMeterElement>("#hud-health")!,
     wait = element(document, "hud-loading")
   const minimap = makeMinimap(document)
   const worldMap = makeWorldMap(document)
@@ -128,7 +131,10 @@ export const makeHud = (document: Document) => {
       const text = promptText(view)
       show(prompt, text !== "")
       set(prompt, text)
-      // Killed by a blast: "Sei morto" until the player comes back at the start (`Respawn`).
+      show(health, view.health !== undefined && view.mode !== "dead")
+      if (view.health !== undefined && health.value !== view.health) health.value = view.health
+      show(killed, !view.knockedOut)
+      show(knockedOut, view.knockedOut === true)
       show(wasted, view.mode === "dead")
       minimap.draw(x, y, angle, yaw)
     },

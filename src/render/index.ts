@@ -24,6 +24,7 @@ import {
   Chassis,
   type ChassisValue,
   Damage,
+  CombatMove,
   Dead,
   Down,
   Driving,
@@ -86,6 +87,7 @@ const SyncPeople = RenderSync.system(Game, {
     driving: Game.Query.optional(Driving),
     down: Game.Query.optional(Down),
     dead: Game.Query.optional(Dead),
+    combat: Game.Query.optional(CombatMove),
     player: Game.Query.optional(Player),
     pedestrian: Game.Query.optional(Pedestrian),
     motion: Game.Query.read(Motion),
@@ -94,10 +96,11 @@ const SyncPeople = RenderSync.system(Game, {
   },
   resources: { time: Time, rivers: Rivers },
   // PrevPose is written every step, so apply also sees Driving and Down going away, and keeps the speed and clock current.
-  redrawOn: [Driving, Down, Dead, Pedestrian, InWater, PrevPose],
+  redrawOn: [Driving, Down, Dead, CombatMove, Pedestrian, InWater, PrevPose],
   create: ({ renderable, entity }) => new PersonNode(renderable, actorMaterial, entity),
   apply: (node, { data, resources }) => {
     node.visible = !data.driving.present
+    node.combat = data.combat.value()
     node.lie(data.down.present, data.dead.present)
     node.mood = data.pedestrian.value()?.mood ?? "walk"
     const { vx, vy } = data.motion.get()
@@ -132,15 +135,17 @@ const SyncAnimals = RenderSync.system(Game, {
   select: {
     down: Game.Query.optional(Down),
     dead: Game.Query.optional(Dead),
+    combat: Game.Query.optional(CombatMove),
     motion: Game.Query.read(Motion),
     pose: Game.Query.read(Pose),
     wet: Game.Query.optional(InWater),
   },
   resources: { time: Time, rivers: Rivers },
-  redrawOn: [Down, Dead, InWater, PrevPose],
+  redrawOn: [Down, Dead, CombatMove, InWater, PrevPose],
   create: ({ renderable, entity }) => new AnimalNode(renderable, actorMaterial, entity),
   apply: (node, { data, resources }) => {
     node.lie(data.down.present, data.dead.present)
+    if (data.combat.value()?._tag === "fall") node.pool.visible = false
     const { vx, vy } = data.motion.get()
     node.speed = Math.hypot(vx, vy)
     node.clock = resources.time.get().step * STEP.dt
@@ -204,7 +209,7 @@ const placeFigure = (
 ): void => {
   const { x, y, angle } = blend(prev, pose, alpha)
   node.place(x, y, angle, footing.z)
-  node.pose()
+  node.pose(alpha)
 }
 
 const PlacePeople = Game.System(
@@ -341,7 +346,7 @@ const SpreadPools = Game.System(
     const now = resources.time.get().step + services.clock.alpha
     for (const { entity, data } of queries.dead.each()) {
       const node = services.people.get(entity.id) ?? services.animals.get(entity.id)
-      node?.bleed((now - data.dead.get().since) * STEP.dt)
+      if (node?.pool.visible === true) node.bleed((now - data.dead.get().since) * STEP.dt)
     }
   },
 )

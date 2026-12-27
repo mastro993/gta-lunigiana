@@ -18,7 +18,15 @@
  */
 import type { Surface } from "../sim/map/surface.ts"
 import type { TrainModel } from "../sim/rail/models.ts"
-import type { Age, Feeling, Mood, Species, WeatherValue } from "../sim/schema.ts"
+import type {
+  Age,
+  CombatMoveValue,
+  Feeling,
+  MeleeContact,
+  Mood,
+  Species,
+  WeatherValue,
+} from "../sim/schema.ts"
 import type { VehicleModel } from "../sim/vehicles.ts"
 import type { HeardCrossing, HeardTrain } from "./rail-types.ts"
 import type { Speech } from "./speech/types.ts"
@@ -116,6 +124,11 @@ export interface HeardPerson {
   readonly dead: boolean
   /** The person they walk with: a party's leader, or (for the leader) one of the people following them. */
   readonly with?: number
+  readonly combat?: {
+    readonly move: CombatMoveValue | undefined
+    readonly health: number | undefined
+    readonly grudge: boolean | undefined
+  }
 }
 
 /** An animal: species, `size` × its species' usual, what it does (Roam mood), knocked down or dead. */
@@ -136,6 +149,14 @@ export interface HeardAnimal {
 
 /** Something that happened since the last frame, known only inside a simulation system. */
 export type Happening =
+  | {
+      readonly kind: "melee"
+      readonly contact: MeleeContact
+      readonly heavy: boolean
+      readonly x: number
+      readonly y: number
+      readonly z: number
+    }
   | {
       readonly kind: "impact"
       /** What the vehicle `car` hit: a wall, another vehicle (`other`), or the ground (`face`). A train struck is the car's wall, the train its `other`. */
@@ -364,6 +385,7 @@ export type Continuous =
 
 /** One-shot sounds: played once, at a placement, possibly delayed (sound travelling, echoes). */
 export type OneShot =
+  | { readonly kind: "melee"; readonly contact: MeleeContact; readonly heavy: boolean }
   /** A vehicle hitting something: closing `speed` m/s, `mass` t (the car's, or the reduced mass of two), the `body` (the Impact's
    *  `car`: query order, not necessarily the striker), what it met (a wall's material, the ground's, or
    *  another vehicle), the `surface` debris lands on. */

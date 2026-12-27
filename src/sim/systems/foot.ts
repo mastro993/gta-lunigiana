@@ -1,7 +1,9 @@
 import { InputAxis, Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import { walkBy } from "../body.ts"
+import { meleeVelocity } from "../melee.ts"
 import {
+  CombatMove,
   Down,
   Driving,
   Footing,
@@ -50,6 +52,7 @@ export const PlayerFoot = Game.System(
           look: Game.Query.read(Person),
           wet: Game.Query.optional(InWater),
           footing: Game.Query.read(Footing),
+          combat: Game.Query.optional(CombatMove),
         },
         with: [Player],
         without: [Driving],
@@ -70,17 +73,30 @@ export const PlayerFoot = Game.System(
       const pose = data.pose.get()
       const motion = data.motion.get()
       const current = { x: motion.vx, y: motion.vy }
+      const combat = data.combat.value(),
+        forced = meleeVelocity(combat, current, dt)
       const ix = InputAxis.axis(keys.actions.left.held, keys.actions.right.held)
       const iy = InputAxis.axis(keys.actions.down.held, keys.actions.up.held)
-      const wish = data.down.present
-        ? Vec2.zero
-        : Vec2.normalizeOr({ x: right.x * ix + up.x * iy, y: right.y * ix + up.y * iy }, Vec2.zero)
+      const wish =
+        data.down.present || forced !== undefined
+          ? Vec2.zero
+          : Vec2.normalizeOr(
+              { x: right.x * ix + up.x * iy, y: right.y * ix + up.y * iy },
+              Vec2.zero,
+            )
       const wet = data.wet.value(),
         water =
           wet === undefined
             ? undefined
             : waterUnder(pose.x, pose.y, true, specificDischarge(resources.rivers.get(), FLOW))
-      const wanted = Vec2.scale(wish, keys.actions.sprint.held ? SPRINT_SPEED : WALK_SPEED)
+      const wanted = Vec2.scale(
+        wish,
+        combat?._tag === "guard"
+          ? WALK_SPEED * 0.55
+          : keys.actions.sprint.held
+            ? SPRINT_SPEED
+            : WALK_SPEED,
+      )
       let velocity: Vec2.Vec2
       if (wet !== undefined && water !== undefined) {
         const look = data.look.get(),
@@ -98,7 +114,7 @@ export const PlayerFoot = Game.System(
       } else
         velocity = data.down.present
           ? slide(current, dt)
-          : Vec2.moveToward(current, wanted, FOOT_ACCEL * dt)
+          : (forced ?? Vec2.moveToward(current, wanted, FOOT_ACCEL * dt))
       const moved = walkBy(pose, Vec2.scale(velocity, dt), PERSON_RADIUS, data.footing.get().z)
       // Velocity is what actually happened, so walls stop it instead of storing it up.
       const real =

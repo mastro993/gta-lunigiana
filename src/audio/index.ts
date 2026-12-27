@@ -26,19 +26,23 @@ import {
   Animal,
   CarInput,
   Chassis,
+  CombatMove,
   Cry,
   Damage,
   Dead,
   Down,
   Driving,
   Explosion,
+  Fighter,
   Follows,
   Footing,
   Game,
   GameClock,
+  Grudge,
   AirBrake,
   Honk,
   Impact,
+  MeleeSound,
   Input,
   LevelCrossings,
   Lightning,
@@ -163,6 +167,9 @@ const Hear = Game.System(
           dead: Game.Query.optional(Dead),
           player: Game.Query.optional(Player),
           footing: Game.Query.read(Footing),
+          combat: Game.Query.optional(CombatMove),
+          fighter: Game.Query.optional(Fighter),
+          grudge: Game.Query.optional(Grudge),
         },
         without: [Driving],
       }),
@@ -197,6 +204,7 @@ const Hear = Game.System(
       cries: Game.System.readEvent(Cry),
       lightning: Game.System.readEvent(Lightning),
       explosions: Game.System.readEvent(Explosion),
+      melee: Game.System.readEvent(MeleeSound),
       whistles: Game.System.readEvent(Whistle),
     },
     services: { audio: Game.System.service(Audio) },
@@ -308,7 +316,10 @@ const Hear = Game.System(
         v = data.motion.get(),
         { age, female } = data.person.get(),
         ped = data.pedestrian.value(),
-        partner = partners.get(entity.id)
+        partner = partners.get(entity.id),
+        move = data.combat.value(),
+        fighter = data.fighter.value(),
+        grudge = data.grudge.value()
       return {
         id: entity.id,
         x: at.x,
@@ -325,6 +336,9 @@ const Hear = Game.System(
         down: data.down.present,
         dead: data.dead.present,
         ...(partner === undefined ? {} : { with: partner }),
+        ...(move === undefined && fighter === undefined && grudge === undefined
+          ? {}
+          : { combat: { move, health: fighter?.health, grudge: grudge?.retaliates } }),
       }
     })
     const animals = queries.animals.each().map(({ entity, data }): HeardAnimal => {
@@ -356,6 +370,9 @@ const Hear = Game.System(
       if (train !== undefined) trains.set(entity.id, train)
     }
     const happenings: Array<Happening> = [
+      ...events.melee
+        .all()
+        .map(({ kind: contact, ...at }) => ({ kind: "melee" as const, contact, ...at })),
       // A vehicle despawned since its hit is no longer heard.
       ...events.impacts.all().flatMap((hit): ReadonlyArray<Happening> => {
         const rail = railImpact(hit, bodyAt, trains)
