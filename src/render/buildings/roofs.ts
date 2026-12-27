@@ -26,8 +26,8 @@ export interface RoofStyle {
   readonly sunk?: number
 }
 
-/** A value for each side of a rectangle: −u, +u, −v, +v (v to the left of u). */
-type Sides<T = number> = readonly [T, T, T, T]
+/** A length for each side of a rectangle, m: −u, +u, −v, +v (v to the left of u). */
+type Sides = readonly [number, number, number, number]
 
 /** A rectangle of roof: `l` m each way from its centre along (ux, uy), `w` m across. */
 interface Frame {
@@ -55,7 +55,7 @@ export interface Wing extends Frame {
   readonly ends: readonly [End, End]
 }
 
-/** A slope over the ground: `rise` m up a metre along (ux, uy), from the eaves at `from` along it. */
+/** One slope: it climbs `pitch` m a metre along (ux, uy), from the eaves, which lie `from` m along it. */
 interface Slope {
   readonly ux: number
   readonly uy: number
@@ -196,8 +196,8 @@ const overWings = (
     })
     const a = (r.u1 - r.u0) / 2,
       c = (r.v1 - r.v0) / 2,
-      alongU = beyond.indexOf("earlier") < 2 && beyond.includes("earlier") && c <= room,
-      alongV = beyond.includes("earlier", 2) && a <= room,
+      alongU = beyond.slice(0, 2).includes("earlier") && c <= room,
+      alongV = beyond.slice(2).includes("earlier") && a <= room,
       across = alongU === alongV ? c > a : alongV
     const u = (r.u0 + r.u1) / 2,
       v = (r.v0 + r.v1) / 2,

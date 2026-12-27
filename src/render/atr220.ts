@@ -10,10 +10,10 @@
  *
  * @module render/atr220
  */
-import { BoxGeometry, type BufferGeometry, ExtrudeGeometry, Shape, Vector2 } from "three"
+import { BoxGeometry, type BufferGeometry, ShapeUtils, Vector2 } from "three"
 
 import { TRAINS } from "../sim/rail/models.ts"
-import { paint } from "./geometry.ts"
+import { paint, Triangles } from "./geometry.ts"
 import { PALETTE } from "./palette.ts"
 
 /** A side profile: (x along the car, y over the rail head) points, m. */
@@ -31,15 +31,27 @@ const block = (
 ): BufferGeometry =>
   paint(new BoxGeometry(x1 - x0, y1 - y0, d).translate((x0 + x1) / 2, (y0 + y1) / 2, z), hex)
 
-/** The side profile `outline` extruded across the car from z0 to z1. */
-const across = (outline: Outline, z0: number, z1: number, hex: number): BufferGeometry =>
-  paint(
-    new ExtrudeGeometry(new Shape(outline.map(([x, y]) => new Vector2(x, y))), {
-      depth: z1 - z0,
-      bevelEnabled: false,
-    }).translate(0, 0, z0),
-    hex,
-  )
+/**
+ * The side profile `outline` extruded across the car from z0 to z1. three's ExtrudeGeometry would
+ * bring all its curves into the start's download for these flat panels alone.
+ */
+const across = (outline: Outline, z0: number, z1: number, hex: number): BufferGeometry => {
+  const tris = new Triangles(),
+    points = outline.map(([x, y]) => new Vector2(x, y))
+  if (ShapeUtils.isClockWise(points)) points.reverse()
+  for (const [a, b, c] of ShapeUtils.triangulateShape(points, [])) {
+    const p = points[a!]!,
+      q = points[b!]!,
+      r = points[c!]!
+    tris.tri(p.x, p.y, z1, q.x, q.y, z1, r.x, r.y, z1, hex)
+    tris.tri(p.x, p.y, z0, r.x, r.y, z0, q.x, q.y, z0, hex)
+  }
+  points.forEach((p, k) => {
+    const q = points[(k + 1) % points.length]!
+    tris.quad([p.x, p.y, z0], [q.x, q.y, z0], [q.x, q.y, z1], [p.x, p.y, z1], hex)
+  })
+  return tris.geometry()
+}
 
 /** A livery patch: `outline` on both sides of a body `half` m either side of its centreline, standing `proud` m out of it. */
 const patch = (outline: Outline, half: number, proud: number, hex: number) => [
