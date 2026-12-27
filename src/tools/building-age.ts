@@ -14,12 +14,11 @@ const HAMLET = 200
 /** Closer than this (m), buildings are one terrace block, old or new together in bigger villages too. */
 const BLOCK_LINK = 6
 
-/** The claims a hamlet does not age: a monument, a station, a plant or a ruin says nothing of the houses round it, nor they of it. */
+/** The claims a hamlet does not age: a church, a tower, a station, a plant or a ruin says nothing of the houses round it, nor they of it. A castle does: the houses at its gate are as old. */
 const APART: ReadonlySet<Claim> = new Set<Claim>([
   "worship",
   "bell-tower",
   "tower",
-  "castle",
   "station",
   "industrial",
   "greenhouse",
@@ -71,7 +70,7 @@ const unified = (
   return old.map((o, i) => (size[find(i)]! <= max ? 2 * olds[find(i)]! > size[find(i)]! : o))
 }
 
-/** Whether each of `buildings` is old: see the module header. */
+/** Whether each of `buildings` is old: in a stone core, or in a hamlet or a terrace block mostly in one, whose vote adds to a core and takes nothing from it. */
 export const oldBuildings = (
   buildings: ReadonlyArray<Pick<BuildingF, "outer" | "evidence">>,
 ): Array<boolean> => {
@@ -81,7 +80,7 @@ export const oldBuildings = (
     old = unified(rings, unified(rings, inCore, HAMLET_LINK, HAMLET), BLOCK_LINK)
   const out = buildings.map(() => false)
   aged.forEach((i, k) => {
-    out[i] = old[k]!
+    out[i] = inCore[k]! || old[k]!
   })
   return out
 }

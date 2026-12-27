@@ -2160,10 +2160,10 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
     `map.map-test.ts` checks that no modern home stands 5 m or more inside a disc's rim. The newer
     houses along the main roads (Molina di Equi, Pian del Molino, the SR445 in Gragnola) stand in none.
   - A home is **old** in a core, and the buildings within 25 m of each other form a hamlet
-    (`building-age.ts`; churches, towers, castles, stations, ruins and plants count neither way): one of up to 200
-    buildings takes its majority age, so it never splits at a core radius. Bigger clusters
+    (`building-age.ts`; churches, towers, stations, ruins and plants count neither way): one of up to 200
+    buildings mostly in a core is old whole, so it never splits at a core radius. Bigger clusters
     (Gragnola, Codiponte, Mezzana, Equi Terme) keep the core split, but each terrace block
-    (buildings within 6 m) takes its own majority age.
+    (buildings within 6 m) mostly in it is old whole.
 - **Areas**: landuse, leisure, amenity, railway platform, historic ruins, grassland and wood
   polygons, mapped to `AREA_KINDS`, plus pedestrian squares as `paved`; the sea, the beaches, the
   piers' and the breakwaters' come from the shore's own rules (below). OSM's platforms only stand
