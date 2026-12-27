@@ -57,13 +57,13 @@ this WebGL page, so drive headless Chrome over CDP:
    Ambient life off lets the leaves go, and the paused game gives off no more, so every later
    round times no leaves: time them by showing and hiding `gta.effects.life.leaves.mesh`
    instead. With the game paused, it
-   draws each spot with the base's pixel view and the page's, reports the pixels that differ and,
-   per graphics set, the median ms per frame of each over `--rounds` rounds of 30 frames (5;
+   draws each spot with the base's pixel view and the page's, both at the page's graphics switches
+   (`CELLS` in `src/tools/playtest-frames.ts`; an effect the base lacks stays off there), reports
+   the pixels that differ and, per graphics set, the median ms per frame of each over `--rounds` rounds of 30 frames (5;
    `--size 3840x2160` for a 4K page), and fails when the base differs from itself. It times each
    frame alone, the GPU drained after it: ANGLE's Metal timer adds up whole command buffers, and
    frames queued back to back overlap on the GPU, so each would take in its neighbour's work.
-   The base has none of the effects a later slice adds, so today's frame is the page's with them
-   off:
+   A base from before every effect draws none, so compare it with the page's frame with them off:
    `--graphics medium,edgeHighlights=false,distanceHaze=false,shine=false,goldenHour=false,bloom=false,weatherDetail=off,groundCover=false,ambientLife=false`
    (Shadows Normal, every effect off). Both views draw the page's own lit materials, so a change to
    a material's shader (`src/render/sky/surface.ts`) does not show in the comparison. The base links
