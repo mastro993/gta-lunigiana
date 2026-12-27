@@ -116,7 +116,7 @@ with only "inferred" has no source of its own.
 | | `castle` | DBT type 10; OSM `historic=castle\|fort`, `building=castle\|fortress` |
 | Commerce | `commercial` | CTR use 105 over 600 m²; DBT/NC5 use 07; OSM `commercial`, `retail`, `supermarket` |
 | | `beach-club` (stabilimento) | inferred: one storey, its front within 40 m of a beach's sand |
-| Rural | `farmhouse` (casale) | OSM `farm`, `farmhouse`; inferred: a home on open cover, 150 m or more from any place's disc |
+| Rural | `farmhouse` (casale) | OSM `farm`, `farmhouse`; inferred: a home on open cover, 150 m or more from any place's disc, with at most 10 other homes within 100 m (slice 1: a third of those without that limit stood in suburbs and hamlets OSM names no place for) |
 | | `barn` (stalla, fienile) | CTR 0216; DBT type 09 and use 09xx; OSM `barn`, `farm_auxiliary`, `stable`, `cowshed` |
 | | `metato` | inferred: a generic minor building (CTR 0207, a DBT/NC5 hut, OSM `shed`) of 10–60 m² in a broadleaf wood (UCS 311), 30 m or more from a road |
 | Industry | `industrial` (capannone) | CTR 0202 and use 104; DBT type 08, use 08; OSM `industrial`, `warehouse` |

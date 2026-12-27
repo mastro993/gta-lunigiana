@@ -69,7 +69,7 @@ export interface Site {
   readonly grounds: boolean
   /** Whether it stands in a stone core. */
   readonly core: boolean
-  /** Whether it stands on open land, REMOTE from every settlement. */
+  /** Whether it stands on open land, REMOTE from every settlement OSM names and with no more than SCATTERED homes round it. */
   readonly country: boolean
   readonly beach: boolean
   /** Whether it stands in a broadleaf wood, FAR_FROM_ROAD of any road. */
@@ -80,6 +80,8 @@ export interface Site {
 const GROUNDS = 15
 /** How far out of every settlement's disc a farmhouse stands, m. */
 const REMOTE = 150
+/** The most homes round a farmhouse, and how far round, m: more are a hamlet or a suburb OSM names no place for. */
+const SCATTERED = { homes: 10, within: 100 }
 /** How far a beach club's front stands from the sand at most, m. */
 const SEAFRONT = 40
 /** How far from a road a metato stands, m. */
@@ -315,6 +317,20 @@ export const classify = (
   for (const u of units) if (!main.has(u.id)) houses.set(u.id, [u])
   for (const u of units) if (main.has(u.id)) houses.get(main.get(u.id)!)!.push(u)
 
+  const homes = [...houses.values()].flatMap(([u]) =>
+      kinOf(settled(u!.evidence.claims)) === "home" ? [centroid(pieces[u!.pieces[0]!]!.outer)] : [],
+    ),
+    homesIn = staticGrid(homes.length, (k) => [...homes[k]!, ...homes[k]!], SCATTERED.within)
+  /** Whether no more than SCATTERED homes stand round the one at (x, y). */
+  const scattered = (x: number, y: number): boolean => {
+    const { within } = SCATTERED
+    let others = -1 // itself
+    homesIn(x - within, y - within, x + within, y + within, (k) => {
+      if (Math.hypot(homes[k]![0] - x, homes[k]![1] - y) <= within) others++
+    })
+    return others <= SCATTERED.homes
+  }
+
   /** The type of the house of `members`, its main unit first, whose front faces out at (fx, fy). */
   const typeOfHouse = (members: ReadonlyArray<Unit>, fx: number, fy: number): BuildingType => {
     const [house] = members as readonly [Unit, ...ReadonlyArray<Unit>],
@@ -353,7 +369,7 @@ export const classify = (
         return inStoneCore(x, y)
       },
       get country() {
-        return places.remote(x, y, REMOTE) && places.open(x, y)
+        return places.remote(x, y, REMOTE) && places.open(x, y) && scattered(x, y)
       },
       get beach() {
         return places.byBeach(fx, fy, SEAFRONT) || places.onBeach(x, y)

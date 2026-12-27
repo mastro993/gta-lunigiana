@@ -13,7 +13,7 @@ import { Ops, type Random } from "@typeonce/ritmo-math"
 import { pointInRing, segDist2 } from "../collide.ts"
 import { distanceToEdge, everyEdge } from "../edges.ts"
 import { buildingCentre } from "../map/building-centre.ts"
-import { type BuildingType, familyOf, isHome } from "../map/building-types.ts"
+import { type BuildingType, familyOf } from "../map/building-types.ts"
 import { type Cover, coverAt, OPEN_COVERS } from "../map/cover.ts"
 import type { Layer } from "../map/format/tile-file.ts"
 import { ANCHOR, type Building, type FarmEntry, graph, heightAt, MAP } from "../map/index.ts"
@@ -22,9 +22,9 @@ import { derived, eachTile, type Tile } from "../map/tiles.ts"
 import { buildingAt, buildingsIn } from "../map/vectors.ts"
 import { residentsNear } from "./density.ts"
 
-/** Whether a farm can be a building of this type: a home (a farmhouse, or one at a village's edge), or a farm's barn, shed, metato or silo. */
+/** Whether a farm can be a building of this type: a farmhouse, barn or metato, or a shed or silo. */
 const isFarm = (type: BuildingType): boolean =>
-  isHome(type) || familyOf(type) === "rural" || type === "shed" || type === "silo"
+  familyOf(type) === "rural" || type === "shed" || type === "silo"
 /** The farm buildings pigs are kept by: a barn or a shed (or any farm building on a farmyard). */
 const PENS: ReadonlySet<BuildingType> = new Set<BuildingType>(["barn", "shed"])
 /** Where cows graze: open land but the farmyard, the vineyards and the olive groves. */

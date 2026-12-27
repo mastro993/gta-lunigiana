@@ -103,7 +103,20 @@ export const extractBuildings = (
   return { held: all.filter((_, k) => held[k]), beyond: all.filter((_, k) => !held[k]) }
 }
 
-/** `buildings` with what each of OSM's points of interest says given to the one that holds it, else to the nearest within DOORSTEP: its use after the building's own claims, and of the signs of one building the first of `SIGNS`. */
+/** The outlines OSM draws round a castle or a fort (`historic=castle|fort`) that are no building themselves: the Fortezza Firmafede's walls hold a dozen surveyed units and an untagged OSM building. */
+const castleGrounds = (osm: Osm): Array<ReadonlyArray<P>> => {
+  const grounds = (t: Tags) => (t.historic === "castle" || t.historic === "fort") && !isBuilding(t)
+  return [
+    ...[...osm.ways.values()]
+      .filter((w) => grounds(w.tags) && closed(w))
+      .map((w) => ringOf(osm, w.nds)),
+    ...[...osm.relations.values()]
+      .filter((r) => r.tags.type === "multipolygon" && grounds(r.tags))
+      .flatMap((r) => assembleRings(osm, r, "outer").map((ring) => ringOf(osm, ring))),
+  ]
+}
+
+/** `buildings` with the castle whose grounds (`castleGrounds`) each stands in, and with what each of OSM's points of interest says given to the one that holds it, else to the nearest within DOORSTEP: its use after the building's own claims, and of the signs of one building the first of `SIGNS`. */
 const withInterests = (osm: Osm, buildings: ReadonlyArray<BuildingF>): Array<BuildingF> => {
   const grid = staticGrid(buildings.length, (k) => ringBox(buildings[k]!.outer), 32)
   const buildingAt = (x: number, y: number): number => {
@@ -124,6 +137,13 @@ const withInterests = (osm: Osm, buildings: ReadonlyArray<BuildingF>): Array<Bui
   }
   const uses = new Map<number, Array<Claim>>(),
     signs = new Map<number, Sign>()
+  for (const ring of castleGrounds(osm)) {
+    const outline = ring.flat()
+    grid(...ringBox(outline), (k) => {
+      if (pointInRing(...centroid(buildings[k]!.outer), outline))
+        uses.set(k, [...(uses.get(k) ?? []), "castle"])
+    })
+  }
   for (const node of osm.nodes.values()) {
     const use = poiClaim(node.tags),
       sign = osmSign(node.tags)

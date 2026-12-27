@@ -1447,7 +1447,9 @@ test("road names, classes, building types, area kinds and districts", () => {
     WHOLE.roads.every((r) => !/\b(Xx|Ii|Xxiv)\b|\b(Dell|Dall|Sull|Nell)'/.test(r.name ?? "")),
     "mis-cased street name",
   )
-  assert.equal(WHOLE.buildings.find((b) => b.name === "Castello dell'Aquila")?.type, "castle")
+  // Regression: its stone-core disc sat 54 m off the castle, which came out as a new house.
+  const aquila = WHOLE.buildings.find((b) => b.name === "Castello dell'Aquila")!
+  assert.equal(familyOf(aquila.type), "historic", aquila.type)
 })
 
 test("the Carrara side's buildings come from the CTR 1:2000 of 2009", () => {

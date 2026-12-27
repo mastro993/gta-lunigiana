@@ -114,7 +114,7 @@ test("classify: a lower unit joined to a house three times its size is its annex
   assert.deepEqual([h!.h, w!.h, l!.h], [9, 3, 2.5])
   const row = types([
     piece(box(0, 0, 8, 10), 6),
-    piece(box(8, 0, 8, 10), 5),
+    piece(box(8, 0, 8, 10), 5.6),
     piece(box(16, 0, 8, 10), 6),
   ])
   assert.deepEqual(
@@ -216,6 +216,20 @@ test("classify: a home on open land 150 m out of every settlement is a farmhouse
     ).map((b) => b.type),
     ["farmhouse", "villetta", "villetta", "metato", "shed"],
   )
+})
+
+test("classify: a home with more than 10 others within 100 m stands in a settlement, named or not, and is no farmhouse", () => {
+  const nowhere = placesOf({ areas: [], roads: [], districts: [] })
+  const hamlet = (homes: number) =>
+    types(
+      Array.from({ length: homes }, (_, k) =>
+        piece(box(50_000 + 15 * (k % 4), 15 * Math.floor(k / 4), 9, 9), 6),
+      ),
+      nowhere,
+      [],
+    ).map((b) => b.type)
+  assert.deepEqual(new Set(hamlet(11)), new Set(["farmhouse"]))
+  assert.deepEqual(new Set(hamlet(12)), new Set(["villetta"]))
 })
 
 test("classify: old homes in a stone core, a shop front over shops and mixed use, disuse and a sign carried through", () => {

@@ -1164,12 +1164,13 @@ Monitoring Guide*, 2022, appendix J), the morning peak's hours Telepass's.
 
   | Spot | Working day 08:00 | Working day 03:00 | Holiday 12:00 |
   |---|---|---|---|
-  | Fivizzano's walled centre (−526, 8474), 406, a town | 20 | 1 | 11 |
-  | Sarzana's centre (−13599, −5397), 581, and Pontremoli's (−19758, 23938), 442 | 20 | 1 | 11 |
-  | Aulla (−12975, 5867), 199 | 18 | 1 | 10 |
+  | Fivizzano's walled centre (−526, 8474), 345, a town | 20 | 1 | 11 |
+  | Sarzana's centre (−13599, −5397), 556, and Pontremoli's (−19758, 23938), 329 | 20 | 1 | 11 |
+  | Aulla (−12975, 5867), 186 | 17 | 1 | 9 |
   | Gragnola's centre (−1751, 3360), 194 | 17 | 1 | 10 |
-  | Vinca (2273, −2620), 167 | 16 | 1 | 9 |
-  | Monzone, the player's start (−413, 438), 97, and Equi Terme (1804, 721), 97 | 13 | 1 | 7 |
+  | Vinca (2273, −2620), 165 | 16 | 1 | 9 |
+  | Monzone, the player's start (−413, 438), 70 | 12 | 1 | 7 |
+  | Equi Terme (1804, 721), 89 | 13 | 1 | 7 |
   | The SR445 out in the country (−279, 3736), 0, on a primary road | 10 (the road's) | 1 (0.5 rounds up) | 6 (5.5) |
   | The A15 between Aulla and Pontremoli (−14335, 12735), 0 | 14 (the road's) | 1 | 8 |
   | A country road above Vinca (2700, −2820), 0, over 300 m from a main road | 4 | 0 | 3 |
@@ -1307,9 +1308,8 @@ footprint × its floors (eave height / 3 m, 1–5) × 0.3 (`LIVED_IN`, an estima
 in the Apuan valleys are holiday homes or empty) / 56 m² (`GROSS_PER_RESIDENT`: ISTAT's 2023
 average occupied dwelling is 101 m² for 2.25 people, 45 m² each, and walls and stairs take about a
 fifth of the gross). Homes are the historic and modern building types and the farmhouse (`isHome` in
-`src/sim/map/building-types.ts`), those out of use left out. The
-map's 14,732 homes hold 15,323 residents (9,763 and 10,347 before Fosdinovo's part; lucido's alone
-3,234).
+`src/sim/map/building-types.ts`), those out of use left out: a town
+hall, a school, a Carabinieri station or a shopping centre houses nobody.
 
 `peopleOut` is 0.09 (`RESIDENTS_OUT`, an estimate of the share of residents out on the street at
 the busiest hour) × the residents within 140 m of the player × the hour's share of that most
@@ -1321,22 +1321,18 @@ same whichever tiles are in memory.
 
 | Spot | Residents within 140 m | People out at the busiest hour |
 |---|---|---|
-| Fivizzano's walled centre (−526, 8474) | 406 | 22 (37 without the cap) |
+| Fivizzano's walled centre (−526, 8474) | 345 | 22 (31 without the cap) |
 | Gragnola's centre (−1751, 3360) | 194 | 17 |
-| Vinca (2273, −2620) | 167 | 15 |
-| Monzone Alto (−34, −300) | 115 | 10 |
-| Monzone, the player's start (−412, 438) | 97 | 9 |
-| Equi Terme (1804, 721) | 97 | 9 |
-| Casola in Lunigiana (3636, 4246) | 162 | 15 |
-| Fosdinovo's centre (−8890, −3090) | 190 | 17 |
+| Vinca (2273, −2620) | 165 | 15 |
+| Monzone Alto (−34, −300) | 114 | 10 |
+| Monzone, the player's start (−412, 438) | 70 | 6 |
+| Equi Terme (1804, 721) | 89 | 8 |
+| Casola in Lunigiana (3636, 4246) | 144 | 13 |
+| Fosdinovo's centre (−8890, −3090) | 145 | 13 |
 | The SR445 out in the country (−279, 3736) | 0 | 0 |
 
 The cap of 22 is the first prototype's ceiling (`PEDESTRIANS.max` in `src/sim/systems/populate.ts`).
-It binds only in Fivizzano's walled centre, the most anywhere on the map at (−526, 8474): on a 10 m
-grid over the map, the 524 points where 0.09 × the residents rounds past 22 all lie within 235 m of
-it. Everywhere else the most is 19, on 8 points of the grid in Gragnola's centre round (−1700,
-3380); Fosdinovo's part reaches 17 at most, on 19 points of its centre round (−8910, −3090)
-(2026-11-07).
+It binds in towns' centres, such as Fivizzano's, Pontremoli's and Sarzana's.
 
 A party's followers and neighbour count against the target too (`placeParties`): a party whose
 leader is the last the hour's count lets out leaves home the followers and neighbour that do not
@@ -1603,8 +1599,8 @@ pigs pink 70 %, black 10 %, Cinta Senese (black with a white belt) 20 %.
 
 ### Where they live
 
-A farm (`src/sim/population/farms.ts`) is a home, barn, shed, metato or silo whose centre lies on meadow, grassland, ski piste, farmland, farmyard, vineyard or olive grove
-cover (a house in its olive grove is a farm, as it was when the grove was meadow). It is rural when
+A farm (`src/sim/population/farms.ts`) is a farmhouse, barn, metato, shed or silo whose centre lies on meadow, grassland, ski piste, farmland, farmyard, vineyard or olive grove
+cover (a farmhouse in its olive grove is a farm, as it was when the grove was meadow). It is rural when
 fewer than 60 residents live within 140 m (`RURAL`, TUNED), and a pen (pigs live there) when it is
 a barn or shed, or stands on a farmyard. Finding them reads the land cover under
 every building, so the build does it (`bakeFarms`) and each tile file keeps the farms whose

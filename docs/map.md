@@ -4829,7 +4829,9 @@ cuts a footprint into share an id and are read as one.
     (use 12) shows a `hotel` sign. The units of one building record are one house.
   - OSM's tags, through `osmClaim`, of the footprint itself or of the one a surveyed building stands
     in, and the use a point of interest gives the building that holds it, or the nearest within
-    10 m (`extractBuildings` in `building-features.ts`). Points of interest and tags give the
+    10 m (`extractBuildings` in `building-features.ts`). An outline tagged `historic=castle` or `fort`
+    that is no building is the castle's grounds: every building in it is the castle's (Sarzana's
+    Fortezza Firmafede), but one with a named use of its own. Points of interest and tags give the
     `sign` too: `post`, `pharmacy`, `bank`, `bar`, `shop`, `hotel`, `tobacco`, the first of that
     order on one building.
   - A named use, a monument or a state beats a class (`civic`, `industrial`, `commercial`, `barn`…),
@@ -4839,7 +4841,8 @@ cuts a footprint into share an id and are read as one.
   line each, the first that holds, over the house's storeys (its walls' height less 1 m, for a
   raised ground floor and the slope, / 3 m), the ground it
   covers with its annexes, whether it is old ([section 3](#3-features-featurests)), and its place
-  (`building-place.ts`): on open land 150 m out of every settlement a `farmhouse`; one storey by a
+  (`building-place.ts`): on open land, 150 m out of every settlement OSM names and with no more than
+  10 other homes within 100 m (`SCATTERED`: Cesena's suburbs lie past the city's disc), a `farmhouse`; one storey by a
   beach a `beach-club`; old, a `tower-house`, a `villa` in its own grounds, a `palazzo` or a `borgo`
   house; else new, a `villa`, `condominio`, `palazzina`, `row-house` or `villetta`. A minor building
   of 10–60 m² in a broadleaf wood, 30 m or more from a drivable road, is a `metato`, any other a
