@@ -129,6 +129,16 @@ test("a wall another building stands against carries no window and no door; the 
   assert.deepEqual(openings(house({ shared: [0, 1, 2, 3] })), { walls: [], doors: [] })
 })
 
+// Regression: a villa is of the historic family, whose homes are stone, but nearly every one is new: 1,430 plastered houses turned to rubble.
+test("a villa is plastered as a villetta is, a borgo house is stone", () => {
+  const colours = (type: BuildingType) => {
+    const [walls] = drawn(house({ type })).sink.pieces
+    return [...walls!.getAttribute("color").array]
+  }
+  assert.deepEqual(colours("villa"), colours("villetta"))
+  assert.notDeepEqual(colours("borgo"), colours("villetta"))
+})
+
 test("a house out of use keeps its shutters closed", () => {
   assert.ok(drawn(house()).panes > 0)
   const { windows, panes } = drawn(house({ disused: true }))

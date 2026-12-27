@@ -929,7 +929,7 @@ scrape like `masonry`, loose ground (`gravel`, `dirt`, `grass`, `leaves`, `sand`
 drive wall (`wallAt` in `places.ts`) is that of the nearest wall source within 3 m of the contact
 point, if it is the wall the car met (within 0.6 m of the nearest drive wall of any kind): a tree
 trunk (`tree`); a building's walls by type (a greenhouse `glass`, the other industrial types,
-substations and silos among them, `sheet`, the historic homes, churches, towers, castles, metati and
+substations and silos among them, `sheet`, the historic homes but the villas, churches, towers, castles, metati and
 ruins `stone`, the rest `masonry`); a barrier (a guard rail `rail`, a wall `stone`, a cliff and a breakwater's or
 a groyne's outline `rock`); else the
 bank itself: `rock` in the bare-stone covers (a quarry's cut face, a crag, scree), and anything

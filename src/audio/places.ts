@@ -52,8 +52,9 @@ const FAMILY_MATERIAL = {
   minor: "masonry",
   other: "masonry",
 } as const satisfies Record<BuildingFamily, Material>
-/** The types that sound unlike their family: a greenhouse is glass, a metato and a ruin stone. */
+/** The types that sound unlike their family: a villa, mostly a new house, is masonry, a greenhouse glass, a metato and a ruin stone. */
 const TYPE_MATERIAL: Partial<Record<BuildingType, Material>> = {
+  villa: "masonry",
   greenhouse: "glass",
   metato: "stone",
   ruin: "stone",

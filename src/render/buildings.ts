@@ -54,12 +54,13 @@ const FAMILY_FACADE = {
   minor: "plaster",
   other: "plaster",
 } as const satisfies Record<BuildingFamily, Facade>
-/** The types drawn unlike their family. */
+/** The types drawn unlike their family: a villa is mostly a new house, plastered. */
 const TYPE_FACADE: Partial<Record<BuildingType, Facade>> = {
   station: "station",
   "bell-tower": "tower",
   tower: "tower",
   castle: "stone",
+  villa: "plaster",
   metato: "stone",
   ruin: "ruin",
 }

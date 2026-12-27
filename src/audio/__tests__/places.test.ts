@@ -111,6 +111,7 @@ test("walls: a tree trunk, buildings by type, the guard rail, the stone wall and
   const buildings = [
     ["borgo", "stone"],
     ["villetta", "masonry"],
+    ["villa", "masonry"],
     ["church", "stone"],
     ["ruin", "stone"],
     ["metato", "stone"],
