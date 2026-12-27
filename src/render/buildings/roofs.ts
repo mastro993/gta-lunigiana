@@ -239,8 +239,13 @@ const shedOver = (b: Building, box: OrientedBox, { pitch, eaves }: RoofStyle): R
     const ring = b.outer,
       k = 2 * Math.max(0, door),
       j = (k + 2) % ring.length,
-      v = -(ring[j]! - ring[k]!) * box.ux - (ring[j + 1]! - ring[k + 1]!) * box.uy
-    high = v > 0 ? 2 : 3
+      dx = ring[j]! - ring[k]!,
+      dy = ring[j + 1]! - ring[k + 1]!,
+      // The way the front faces, (dy, −dx), in the rectangle's frame.
+      u = dy * box.ux - dx * box.uy,
+      v = -dx * box.ux - dy * box.uy
+    if (Math.abs(u) > Math.abs(v)) high = u > 0 ? 0 : 1
+    else high = v > 0 ? 2 : 3
   }
   // The slope climbs along (ux, uy), so the wing's ends are its foot and its head.
   const [ux, uy, l, w] = [

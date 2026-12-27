@@ -175,6 +175,15 @@ test("a lean-to climbs toward the wall it stands against, else away from its fro
   assert.ok(over(leaning, 2, 2.9)! > over(leaning, 2, 0.1)! + 0.5)
   const alone = roofed(on(oblong(6, 4), { front: 2 }), "shed").faces
   assert.ok(over(alone, 3, 0.1)! > over(alone, 3, 3.9)! + 0.5)
+  // Regression: a front on a short side was not looked at, and 4,525 of the map's 19,201 lean-tos sloped sideways.
+  for (const [front, x] of [
+    [1, 0.1],
+    [3, 11.9],
+  ] as const) {
+    const { faces } = roofed(on(oblong(12, 8), { front }), "shed")
+    assert.ok(over(faces, x, 4)! > over(faces, 12 - x, 4)! + 1, `front ${front}: high at the back`)
+    assert.ok(Math.abs(over(faces, 6, 0.1)! - over(faces, 6, 7.9)!) < 1e-6, "and level across")
+  }
 })
 
 test("a tower's roof peaks over its walls, pitched to the nearest; one with a notch is hipped", () => {
