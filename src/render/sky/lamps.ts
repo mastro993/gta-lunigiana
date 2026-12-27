@@ -6,7 +6,7 @@
  * secondary, tertiary, unclassified, residential and service roads (`LIT`), every ≈ 28 m where a
  * house wall fronts the road within 6 m of the carriageway (the road point lies square in front of it) and at
  * least four buildings stand within 40 m (a village, not a lone farmhouse). Each lantern hangs
- * 0.6 m out from the wall, its bracket 4.5 m up, between two windows, in the open (not inside a
+ * 0.6 m out from the wall, its bracket 4.5 m up, between two columns of openings, in the open (not inside a
  * neighbour's house). A lamp is drawn into its chunk like any static piece: bracket, cap, body and
  * foot solid, the glass in the glow layer (lit at night, not drawn by day, when the dark body inside
  * it shows). `lampsIn` finds those of the tiles in memory for the night lights.
@@ -16,6 +16,7 @@
 import { pointInRing } from "../../sim/collide.ts"
 import {
   ANCHOR,
+  type Building,
   byTile,
   type Lamp,
   type Road,
@@ -25,7 +26,7 @@ import {
 import { cellGrid, queryCells } from "../../sim/map/lattice.ts"
 import { derived, residentTile, type Tile, tilesOver } from "../../sim/map/tiles.ts"
 import { buildingsIn } from "../../sim/map/vectors.ts"
-import { eaveOf, windowCount } from "../buildings.ts"
+import { columnsOf, eaveOf } from "../buildings/facades.ts"
 import type { Piece, Sink } from "../geometry.ts"
 import { groundY, terrainY, yOf, zOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
@@ -76,16 +77,32 @@ const ARM = 0.6
 const HANG = 0.3
 /** Room kept from a wall's corners, m. */
 const CORNER = 0.4
+/** Wall a lantern's cap takes either side of its middle, and a hand's breadth more, m. */
+const CAP = 0.25
+
+/** Wall a lantern keeps from an opening and a corner where a bare stretch is long enough, m. */
+const AWAY = 1
 
 /**
- * Where along a wall `len` m long, nearest `s`, a lantern may hang: between two windows (or at a
- * wall's end, CORNER from the corner), never over one; any point of a wall too short for windows.
+ * Where along edge `edge` of `b`, a wall `len` m long, nearest `s`, a lantern may hang: on a stretch
+ * bare of openings, in the middle of a short one, between two windows, and AWAY from the ends of a
+ * long one; undefined where the openings leave it no room.
  */
-const between = (len: number, s: number): number => {
-  const count = windowCount(len)
-  if (count === 0) return Math.min(len - CORNER, Math.max(CORNER, s))
-  const k = Math.min(count, Math.max(0, Math.round((s * count) / len)))
-  return Math.min(len - CORNER, Math.max(CORNER, (k * len) / count))
+const between = (b: Building, edge: number, len: number, s: number): number | undefined => {
+  let from = CORNER,
+    best: number | undefined
+  const stretch = (to: number) => {
+    if (to < from) return
+    const keep = Math.min(AWAY, (to - from) / 2),
+      at = Math.min(to - keep, Math.max(from + keep, s))
+    if (best === undefined || Math.abs(at - s) < Math.abs(best - s)) best = at
+  }
+  for (const c of columnsOf(b, edge, len)) {
+    stretch(c.s - c.half - CAP)
+    from = Math.max(from, c.s + c.half + CAP)
+  }
+  stretch(len - CORNER)
+  return best
 }
 
 /** Whether at least VILLAGE.buildings buildings have their box centre within VILLAGE.radius of (x, y). */
@@ -136,8 +153,9 @@ const mounts = (
       const along = (px - ax) * tx + (py - ay) * ty,
         d = (px - ax) * nx + (py - ay) * ny
       if (along < CORNER || along > len - CORNER || d < half - REACH.in || d > r) continue
-      const s = between(len, along),
-        wx = ax + tx * s,
+      const s = between(b, k, len, along)
+      if (s === undefined) continue
+      const wx = ax + tx * s,
         wy = ay + ty * s
       const ground = terrainY(wx + nx, wy + ny)
       eave ??= eaveOf(b)

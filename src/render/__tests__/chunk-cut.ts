@@ -3,7 +3,7 @@
 import assert from "node:assert/strict"
 
 import { MAP } from "../../sim/map/index.ts"
-import { buildingPiece } from "../buildings.ts"
+import { buildingPiece } from "../buildings/piece.ts"
 import { chunkRect, chunkOf } from "../chunks.ts"
 import { boxOver, emptySink, type Piece, type Sink } from "../geometry.ts"
 import { liftPieces } from "../lifts.ts"
@@ -56,7 +56,7 @@ const MARGIN = 100
 
 /**
  * Asserts that each chunk of `chunks` draws from the pieces of the tiles under it (`pieces`, which must hold them)
- * exactly the triangles and extrusions, in the same order, that a whole build of `whole` (`wholeBuild`) sends it, and
+ * exactly the triangles, in the same order, that a whole build of `whole` (`wholeBuild`) sends it, and
  * nothing where the whole build sends nothing; only the pieces of `whole` whose points come within `MARGIN` of the chunks
  * are drawn. Returns how many of the chunks draw something.
  */
@@ -107,12 +107,6 @@ export const assertChunkCut = (
     }
     assert.deepEqual(mine.water.stage, expected.water.stage, `chunk ${key} stage`)
     assert.deepEqual(mine.water.flow, expected.water.flow, `chunk ${key} flow`)
-    // A building's walls are an extrusion of its own.
-    assert.deepEqual(
-      mine.pieces.map((g) => g.getAttribute("position").array),
-      expected.pieces.map((g) => g.getAttribute("position").array),
-      `chunk ${key} extrusions`,
-    )
     if (entries.length > 0) drawn++
   }
   return drawn

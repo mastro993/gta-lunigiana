@@ -291,7 +291,7 @@ export const checkBore = (road: Road): number => {
   const sinks = roadPieces(road).slice(1).map(drawn),
     buried = sinks.map((sink) => sink.buried)
   assert.ok(
-    sinks.every((sink) => sink.solid.empty && sink.pieces.length === 0),
+    sinks.every((sink) => sink.solid.empty),
     `road ${road.id} in a tunnel: nothing in the solid layer, which casts shadows`,
   )
   const all = buried.flatMap((tris) => trianglesOf(tris, PALETTE.tunnelDark))

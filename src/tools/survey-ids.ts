@@ -2,9 +2,8 @@
 // id, and unique across every source and section the map may read. An id is −(local + 2^32 · slot):
 // - `local`, under 2^31, numbers the record within its sheet or section as the 2019 CTR's ids always
 //   did (sheet number, layer, record, polygon; `localOf`), or by the source's own serial in the DBT
-//   and the NC5 (dbt.ts, nc5.ts), so `id | 0` and `-(id | 0)`, which seed a building's look (its
-//   wall colour, roof, shutters and windows in the renderer), give what they gave
-//   before the sources and sections were added;
+//   and the NC5 (dbt.ts, nc5.ts), so `id | 0`, which seeds a building's look (its roof, colours and
+//   windows in the renderer), gives what it gave before the sources and sections were added;
 // - `slot` is the source (`SOURCES`) times 2^16 plus its section's code, fixed by the section's name
 //   alone, so adding a part never renumbers a building another part already holds.
 // The largest slot, 2^21 − 1, keeps every id a safe integer (2^21 · 2^32 = 2^53).

@@ -28,8 +28,11 @@ import type { HeardAnimal, HeardPerson } from "../types.ts"
 import type { Frame } from "./frame.ts"
 import { HEIGHT, LEVELS, speechLevel } from "./levels.ts"
 
-/** A frame's move longer than this (m) is a jump, not walking. */
-const JUMP = 3
+/**
+ * Someone moved in a frame by more than their own speed explains, `speed` times over and `shove` m more, is carried (a teleport, or
+ * one a frame), not walking. The margin is wide as the frame's time is the audio clock's, which some devices move on in blocks.
+ */
+const CARRIED = { speed: 2, shove: 0.2 } as const
 /** Running from this speed, m/s (it also sets the dogs off). */
 export const RUN = 3.5
 /** The cadence of slower movers is taken at this speed, m/s (shuffling). */
@@ -222,8 +225,8 @@ export const makePeople = () => {
           if (victim !== undefined && !isAnimal(victim))
             cue(p, walker, helpFor(p, victim), calledOut)
         }
-        if (p.down || p.dead || moved > JUMP) continue
         const speed = Math.hypot(p.vx, p.vy)
+        if (p.down || p.dead || moved > CARRIED.speed * speed * frame.dt + CARRIED.shove) continue
         walker.phase += (moved * stepRate(speed)) / Math.max(SHUFFLE, speed)
         if (walker.phase < 1) continue
         walker.phase %= 1

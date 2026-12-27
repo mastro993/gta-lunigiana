@@ -62,3 +62,19 @@ test("no piece of an ATR 220 car's side, its livery patches included, is painted
         }
     }
 })
+
+// The panels are extruded by hand (`across`): a face wound the wrong way is culled, and the car seen through.
+test("every piece of an ATR 220 car faces outward: its triangles enclose a positive volume", () => {
+  const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()]
+  for (const pieces of [ATR220.cab(cars[0]), ATR220.middle(cars[1])])
+    for (const [k, piece] of pieces.entries()) {
+      const at = piece.getAttribute("position")
+      let volume = 0
+      for (let i = 0; i < at.count; i += 3)
+        volume +=
+          a
+            .fromBufferAttribute(at, i)
+            .dot(b.fromBufferAttribute(at, i + 1).cross(c.fromBufferAttribute(at, i + 2))) / 6
+      assert.ok(volume > 0, `piece ${k}: ${volume} m³`)
+    }
+})
