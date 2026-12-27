@@ -198,7 +198,11 @@ test("insults: Italian lines are shown once, repeated insults use another line, 
   assert.equal(state.insulted?.personality, "aggressive")
   assert.equal(state.insulted?.offences, 3)
   assert.ok(state.grudge !== undefined, "the existing melee system owns the retaliation")
-  assert.match(game.view()!.subtitle ?? "", /Tu: .*NPC: /s)
+  assert.deepEqual(
+    game.heard.cries,
+    [],
+    "the insult exchange speaks only through its captioned lines",
+  )
 })
 
 test("a standing NPC cannot be grabbed, but remains an insult target", () => {

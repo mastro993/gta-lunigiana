@@ -13,7 +13,6 @@ import {
 import {
   BodyDrag,
   CombatMove,
-  Cry,
   Dead,
   Down,
   Driving,
@@ -78,10 +77,9 @@ export const InsultNearby = Game.System(
       time: Game.System.thisTick(Game.System.readResource(Time)),
       rng: Game.System.writeResource(Rng),
     },
-    events: { cries: Game.System.writeEvent(Cry) },
     commands: Game.System.commands(Game.System.inserts(Insulted, Grudge)),
   },
-  ({ queries, resources, events, commands }) => {
+  ({ queries, resources, commands }) => {
     if (!resources.input.get().actions.insult.pressed) return
     const player = queries.player.singleOptional()
     if (!player.ok || player.value === undefined) return
@@ -118,10 +116,11 @@ export const InsultNearby = Game.System(
       held.value !== undefined &&
       Game.Entity.id(held.value.data.drag.get().victim) === target.entity.id
     const replyPool = REPLIES[personality]
+    const reaction = dragged ? "scared" : escalating(personality, offences)
     const shouldReply =
       !target.data.down.present &&
       !target.data.dead.present &&
-      (personality !== "calm" || offences > 1 || random.next() < 0.55)
+      (reaction === "scared" || personality !== "calm" || offences > 1 || random.next() < 0.55)
     const reply = shouldReply
       ? drawDialogue(replyPool, random, previous?.lastReply ?? -1)
       : undefined
@@ -142,7 +141,6 @@ export const InsultNearby = Game.System(
     if (target.data.down.present || target.data.dead.present) return
     const at = target.data.pose.get()
     const playerPose = me.pose.get()
-    const reaction = dragged ? "scared" : escalating(personality, offences)
     if (reaction === "scared") {
       const route = runFrom(target.data.route.get(), at, playerPose)
       target.data.route.set(route)
@@ -153,7 +151,6 @@ export const InsultNearby = Game.System(
         fx: playerPose.x,
         fy: playerPose.y,
       })
-      events.cries.emit({ who: target.entity.id, x: at.x, y: at.y, feeling: "fright" })
       return
     }
     target.data.ped.set({
@@ -163,8 +160,6 @@ export const InsultNearby = Game.System(
       fx: playerPose.x,
       fy: playerPose.y,
     })
-    if (reaction === "annoyed" || reaction === "aggressive")
-      events.cries.emit({ who: target.entity.id, x: at.x, y: at.y, feeling: "anger" })
     if (reaction !== "aggressive" || offences < 2) return
     commands.insert(target.entity, [
       Grudge,

@@ -63,7 +63,6 @@ export const makeHud = (document: Document) => {
     speed = element(document, "hud-speed"),
     vehicle = element(document, "hud-vehicle")
   const prompt = element(document, "hud-prompt"),
-    subtitle = element(document, "hud-subtitle"),
     wasted = element(document, "hud-wasted"),
     killed = element(document, "hud-killed"),
     knockedOut = element(document, "hud-knocked-out"),
@@ -148,8 +147,6 @@ export const makeHud = (document: Document) => {
       if (view.health !== undefined && health.value !== view.health) health.value = view.health
       show(killed, !view.knockedOut)
       show(knockedOut, view.knockedOut === true)
-      show(subtitle, view.subtitle !== undefined)
-      set(subtitle, view.subtitle ?? "")
       // Killed by a blast: "Sei morto" until the player comes back at the start (`Respawn`).
       show(wasted, view.mode === "dead")
       minimap.draw(x, y, angle, yaw)

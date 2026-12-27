@@ -113,26 +113,6 @@ body {
   background: var(--panel);
   border: 2px solid var(--accent);
 }
-#hud-subtitle {
-  position: absolute;
-  left: 50%;
-  bottom: 170px;
-  transform: translateX(-50%);
-  max-width: min(720px, calc(100% - 40px));
-  padding: 8px 12px;
-  color: var(--ink);
-  background: var(--shadow);
-  font-size: 17px;
-  line-height: 1.25;
-  text-align: center;
-  white-space: pre-line;
-}
-html.touch #hud-subtitle {
-  bottom: 170px;
-  max-width: min(520px, calc(100% - 180px));
-  padding: 5px 10px;
-  font-size: 14px;
-}
 /* The game waits for a map tile (main.ts): above the prompt, which may show at the same time. */
 #hud-loading {
   bottom: 120px;

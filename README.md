@@ -223,7 +223,7 @@ The rivers rise in a storm and fall back over the following days. Shallow water 
 
 The bindings live in `bindings` in `src/sim/schema.ts`. The HUD shows the street and district you’re in, the time in Rome (HH:MM) with the weather and the temperature where you stand (for example “Rain · 9 °C”), the action the key would take, a speedometer while driving, a minimap, and “Sei morto” when you are killed. On screens 600 px wide or narrower the clock moves to the top-right corner. M, or a click on the minimap, opens the full map: the whole area north-up, drawn from a picture of it the map build paints (downloaded the first time you open it), with the villages, hamlets and main peaks named, the roads through tunnels dashed (on the minimap too) and your position marked; zoom in to see the streets and name the places it has no room for.
 
-Turn on **Italian combat subtitles** in **Settings → Gameplay** to read fight dialogue.
+Turn on **Italian combat subtitles** in **Settings → Gameplay** to read fight and insult dialogue.
 
 ### Touch controls on a phone or tablet
 

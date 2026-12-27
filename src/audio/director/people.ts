@@ -116,7 +116,7 @@ const fires = (random: () => number, rate: number, dt: number): boolean =>
 const isAnimal = (body: HeardPerson | HeardAnimal): body is HeardAnimal => "species" in body
 
 /** The people part of the director, with a step phase and the last cue of everyone in earshot, and the lines waiting to start. */
-export const makePeople = () => {
+export const makePeople = (caption?: (text: string, delay: number, seconds: number) => void) => {
   const walkers = new Map<number, Walker>()
   const interactions = new Map<number, Array<InteractionWaiting>>()
   let waiting: Array<Waiting> = []
@@ -318,23 +318,16 @@ export const makePeople = () => {
           speechLevel(sound.kind, sound.speaker),
         )
         if (!frame.play(sound, at)) continue
+        const seconds = lineSeconds(sound.line, sound.speaker, sound.kind === "yell")
+        caption?.(sound.line.text, at.delay, seconds)
         if (entry.phase === 0 && entry.lastReply !== -1) {
           entry.phase = 1
-          entry.due =
-            now +
-            at.delay +
-            lineSeconds(sound.line, sound.speaker, sound.kind === "yell") +
-            INTERACTION_GAP
+          entry.due = now + at.delay + seconds + INTERACTION_GAP
         } else {
           queue.shift()
           const next = queue[0]
           if (next === undefined) interactions.delete(id)
-          else
-            next.due =
-              now +
-              at.delay +
-              lineSeconds(sound.line, sound.speaker, sound.kind === "yell") +
-              INTERACTION_GAP
+          else next.due = now + at.delay + seconds + INTERACTION_GAP
         }
       }
       // The nearest lines start this frame; the rest wait while their speaker is still heard and alive.

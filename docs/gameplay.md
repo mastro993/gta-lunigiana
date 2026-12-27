@@ -146,7 +146,8 @@ provocation, look confused, back away, reply angrily or flee and call for help. 
 already held reacts in fright. An aggressive NPC acquires a `Grudge` on repeated offences, so the existing melee AI can warn,
 approach, guard, dodge or retaliate rather
 than a second fight system running beside it. Every spoken line uses the existing formant speech
-synthesizer, and the Italian subtitle overlay shows the current exchange while it plays. The
+synthesizer, and each insult and reply is captioned by the audio director like combat lines (when
+the setting is on), so only the lines actually played get a subtitle; insults add no separate cries. The
 nearest-context reaction always replaces the previous visual gesture, and both actions do not
 repeat the immediately previous line. `spokenAt` belongs to `Insulted`: audio snapshots each saved
 exchange once, queues repeats in order, renders lines ahead and retries a temporarily inaudible

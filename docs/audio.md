@@ -1464,7 +1464,7 @@ for the opening of a fight. It drops old cues, gives outcomes priority, and star
 combat line at a time. A cooldown applies to each speaker and the same cue does not
 repeat its previous line. Lines are synthesized in each character's established voice
 and placed at their mouth through the normal acoustic path. Optional Italian subtitles
-follow the audible line. Ambient conversation still uses its existing speech rules.
+follow the audible line, and the player's insults and the NPCs' replies are captioned the same way. Ambient conversation still uses its existing speech rules.
 
 The director decides who says what, and when: `director/talk.ts` voices conversations,
 `director/people.ts` cries and calls, `director/animals.ts` the animals.

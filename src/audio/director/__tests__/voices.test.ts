@@ -102,7 +102,8 @@ test("interaction speech is played from saved exchange state, without a transien
 })
 
 test("repeated insults queue exchanges without overlapping the player's lines", () => {
-  const director = rig()
+  const captions: Array<string> = []
+  const director = rig(1, (text) => captions.push(text))
   const player = person(101, MEADOW, { player: true })
   const npc = person(102, away(MEADOW, 2, SCREEN_RIGHT), { female: true })
   const exchange = (spokenAt: number, lastInsult: number, lastReply: number) => [
@@ -128,6 +129,11 @@ test("repeated insults queue exchanges without overlapping the player's lines", 
   assert.deepEqual(
     spoken.map(({ sound }) => sound.line.text),
     [INSULTS[0]!.text, REPLIES.annoyed[0]!.text, INSULTS[1]!.text, REPLIES.annoyed[1]!.text],
+  )
+  assert.deepEqual(
+    captions,
+    spoken.map(({ sound }) => sound.line.text),
+    "every spoken exchange line is captioned, and only those",
   )
   const ends = spoken.map(
     ({ sound, t, delay }) =>
