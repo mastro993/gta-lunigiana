@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { INSULTS, REPLIES } from "../../../sim/npc-dialogue.ts"
 import { hash01 } from "../../../tools/geometry.ts"
 import { COMBAT_LINES } from "../../speech/combat.ts"
 import { lineFor, lineSeconds } from "../../speech/index.ts"
@@ -57,6 +58,37 @@ const lines = (plays: ReadonlyArray<Played>): Array<Said> =>
   plays
     .filter((p): p is Said => p.sound.kind === "talk" || p.sound.kind === "yell")
     .sort((a, b) => a.t + a.delay - (b.t + b.delay))
+
+test("interaction speech is played from saved exchange state, without a transient event", () => {
+  const director = rig()
+  const player = person(101, MEADOW, { player: true })
+  const npc = person(102, away(MEADOW, 2, SCREEN_RIGHT), { female: true })
+  director.hear(world(MEADOW, { people: [player, npc] }))
+  const exchange = [
+    player,
+    {
+      ...npc,
+      interaction: {
+        personality: "annoyed" as const,
+        offences: 1,
+        lastInsult: 0,
+        lastReply: 0,
+        spokenAt: 1,
+      },
+    },
+  ]
+  director.hear(
+    world(MEADOW, {
+      people: exchange,
+    }),
+  )
+  director.hear(world(MEADOW, { people: exchange }))
+  const said = new Set(lines(director.plays).map(({ sound }) => sound.line.text))
+  assert.ok(said.has(INSULTS[0]!.text))
+  assert.ok(said.has(REPLIES.annoyed[0]!.text))
+  director.hear(world(MEADOW, { people: [player, npc] }))
+  assert.equal(lines(director.plays).length, 2, "the saved exchange plays once, not every frame")
+})
 
 test("combat gives fighters and witnesses one spatial voice slot, with matching Italian captions", () => {
   const captions: Array<{ text: string; starts: number; ends: number }> = []
