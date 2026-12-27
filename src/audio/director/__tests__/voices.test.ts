@@ -101,6 +101,44 @@ test("interaction speech is played from saved exchange state, without a transien
   assert.equal(lines(director.plays).length, 2, "the saved exchange plays once, not every frame")
 })
 
+test("repeated insults queue exchanges without overlapping the player's lines", () => {
+  const director = rig()
+  const player = person(101, MEADOW, { player: true })
+  const npc = person(102, away(MEADOW, 2, SCREEN_RIGHT), { female: true })
+  const exchange = (spokenAt: number, lastInsult: number, lastReply: number) => [
+    player,
+    {
+      ...npc,
+      interaction: {
+        personality: "annoyed" as const,
+        offences: spokenAt,
+        lastInsult,
+        lastReply,
+        spokenAt,
+      },
+    },
+  ]
+  director.hear(world(MEADOW, { people: [player, npc] }))
+  director.hear(world(MEADOW, { people: exchange(1, 0, 0) }))
+  director.hear(world(MEADOW, { people: exchange(1, 0, 0) }), 29, 1 / 30)
+  director.hear(world(MEADOW, { people: exchange(2, 1, 1) }))
+  director.hear(world(MEADOW, { people: exchange(2, 1, 1) }), 300)
+
+  const spoken = lines(director.plays)
+  assert.deepEqual(
+    spoken.map(({ sound }) => sound.line.text),
+    [INSULTS[0]!.text, REPLIES.annoyed[0]!.text, INSULTS[1]!.text, REPLIES.annoyed[1]!.text],
+  )
+  const ends = spoken.map(
+    ({ sound, t, delay }) =>
+      t + delay + lineSeconds(sound.line, sound.speaker, sound.kind === "yell"),
+  )
+  const starts = spoken.map(({ t, delay }) => t + delay)
+  assert.ok(ends[0]! <= starts[1]!, "the first reply follows the first insult")
+  assert.ok(ends[1]! <= starts[2]!, "the next insult waits for the first reply")
+  assert.ok(ends[2]! <= starts[3]!, "the second reply follows the second insult")
+})
+
 test("combat gives fighters and witnesses one spatial voice slot, with matching Italian captions", () => {
   const captions: Array<{ text: string; starts: number; ends: number }> = []
   const director = rig(1, (text, delay, seconds) => {

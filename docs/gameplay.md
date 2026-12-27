@@ -148,9 +148,9 @@ approach, guard, dodge or retaliate rather
 than a second fight system running beside it. Every spoken line uses the existing formant speech
 synthesizer, and the Italian subtitle overlay shows the current exchange while it plays. The
 nearest-context reaction always replaces the previous visual gesture, and both actions do not
-repeat the immediately previous line. `spokenAt` belongs to `Insulted`: audio reads the saved
-exchange once, renders it ahead and retries a temporarily inaudible line, so subtitles and speech
-cannot diverge when several simulation steps run between audio frames.
+repeat the immediately previous line. `spokenAt` belongs to `Insulted`: audio snapshots each saved
+exchange once, queues repeats in order, renders lines ahead and retries a temporarily inaudible
+line, so subtitles and speech cannot diverge when several simulation steps run between audio frames.
 
 ## Entering, stealing, carjacking, exiting
 

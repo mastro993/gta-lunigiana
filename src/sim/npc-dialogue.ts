@@ -116,7 +116,7 @@ export const REPLIES: Readonly<Record<Personality, ReadonlyArray<DialogueLine>>>
     line("Ripetilo se hai coraggio!", "ripˈetilo se ˈai korˈadʒːo", "hard"),
     line("Adesso ti faccio passare la voglia!", "adˈɛsːo ti fˈatːʃo pasːˈare la vˈɔʎːa", "hard"),
     line("Fatti sotto, forza!", "fˈatːi sˈotːo fˈɔrtsa", "hard", "call"),
-    line("Ancora una parola e finisce male!", "anˈkora ˈuna parˈɔla e finˈiʃe mˈale", "hard"),
+    line("Ancora una parola e finisce male!", "ankˈora ˈuna parˈɔla e finˈiʃe mˈale", "hard"),
   ],
   scared: [
     line("Aiuto, lasciatemi in pace!", "ajˈuto laʃːˈatemi in pˈatʃe", "mild", "call"),

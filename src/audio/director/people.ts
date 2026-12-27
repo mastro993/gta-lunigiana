@@ -19,7 +19,7 @@
  */
 import { facingAt } from "../../sim/map/ground.ts"
 import { surfaceAt } from "../../sim/map/surface.ts"
-import { INSULTS, REPLIES } from "../../sim/npc-dialogue.ts"
+import { INSULTS, REPLIES, type Personality } from "../../sim/npc-dialogue.ts"
 import { snowCoverAt } from "../../sim/sky/local.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { lineFor, lineSeconds } from "../speech/index.ts"
@@ -71,7 +71,9 @@ interface Walker {
 }
 
 interface InteractionWaiting {
-  readonly npc: number
+  readonly personality: Personality
+  readonly lastInsult: number
+  readonly lastReply: number
   phase: 0 | 1
   due: number
 }
@@ -116,7 +118,7 @@ const isAnimal = (body: HeardPerson | HeardAnimal): body is HeardAnimal => "spec
 /** The people part of the director, with a step phase and the last cue of everyone in earshot, and the lines waiting to start. */
 export const makePeople = () => {
   const walkers = new Map<number, Walker>()
-  const interactions = new Map<number, InteractionWaiting>()
+  const interactions = new Map<number, Array<InteractionWaiting>>()
   let waiting: Array<Waiting> = []
   let frames = 0
 
@@ -231,11 +233,15 @@ export const makePeople = () => {
         const interaction = p.interaction
         if (interaction !== undefined && interaction.spokenAt !== walker.insulted) {
           walker.insulted = interaction.spokenAt
-          interactions.set(p.id, {
-            npc: p.id,
+          const queue = interactions.get(p.id) ?? []
+          queue.push({
+            personality: interaction.personality,
+            lastInsult: interaction.lastInsult,
+            lastReply: interaction.lastReply,
             phase: 0,
             due: now,
           })
+          interactions.set(p.id, queue)
         }
         if (p.with !== undefined) walker.party = p.with
         // "Tutto bene?" said to the victim, "Chiamate un'ambulanza!" called out to everyone; nothing to a victim who got up and left.
@@ -273,17 +279,11 @@ export const makePeople = () => {
         const screams = h.feeling === "fright" && (p.age === "kid" || hash01(p.id, 2) < SCREAMERS)
         cue(p, walker, screams ? "scream" : cryFor(p, h.feeling))
       }
-      const interactionLine = (
-        npc: HeardPerson,
-        saidBy: HeardPerson,
-        entry: InteractionWaiting,
-      ) => {
-        const exchange = npc.interaction
-        if (exchange === undefined) return undefined
+      const interactionLine = (saidBy: HeardPerson, entry: InteractionWaiting) => {
         const line =
           entry.phase === 0
-            ? INSULTS[exchange.lastInsult]
-            : REPLIES[exchange.personality][exchange.lastReply]
+            ? INSULTS[entry.lastInsult]
+            : REPLIES[entry.personality][entry.lastReply]
         if (line === undefined) return undefined
         const speaker = speakerOf(saidBy)
         return {
@@ -297,15 +297,16 @@ export const makePeople = () => {
         } as const
       }
       const player = heard.people.find((p) => p.player)
-      for (const [id, entry] of interactions) {
-        const npc = byId.get(entry.npc)
-        if (npc === undefined || npc.dead || player === undefined) {
+      for (const [id, queue] of interactions) {
+        const entry = queue[0]
+        const npc = byId.get(id)
+        if (entry === undefined || npc === undefined || npc.dead || player === undefined) {
           interactions.delete(id)
           continue
         }
         if (now < entry.due) continue
         const speaker = entry.phase === 0 ? player : npc
-        const sound = interactionLine(npc, speaker, entry)
+        const sound = interactionLine(speaker, entry)
         if (sound === undefined) {
           interactions.delete(id)
           continue
@@ -317,14 +318,24 @@ export const makePeople = () => {
           speechLevel(sound.kind, sound.speaker),
         )
         if (!frame.play(sound, at)) continue
-        if (entry.phase === 0 && npc.interaction?.lastReply !== -1) {
+        if (entry.phase === 0 && entry.lastReply !== -1) {
           entry.phase = 1
           entry.due =
             now +
             at.delay +
             lineSeconds(sound.line, sound.speaker, sound.kind === "yell") +
             INTERACTION_GAP
-        } else interactions.delete(id)
+        } else {
+          queue.shift()
+          const next = queue[0]
+          if (next === undefined) interactions.delete(id)
+          else
+            next.due =
+              now +
+              at.delay +
+              lineSeconds(sound.line, sound.speaker, sound.kind === "yell") +
+              INTERACTION_GAP
+        }
       }
       // The nearest lines start this frame; the rest wait while their speaker is still heard and alive.
       const distance = (w: Waiting) => {

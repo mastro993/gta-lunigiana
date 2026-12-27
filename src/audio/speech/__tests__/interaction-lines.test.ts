@@ -8,7 +8,7 @@ import {
   REPLIES,
   type DialogueLine,
 } from "../../../sim/npc-dialogue.ts"
-import { tokenize } from "../phonemes.ts"
+import { parseToken, tokenize } from "../phonemes.ts"
 
 const lines = [INSULTS, ...Object.values(REPLIES)].flat()
 
@@ -21,7 +21,9 @@ test("interaction dialogue is natural-text Italian with renderable phonemes", ()
     assert.ok(!seen.has(line.text), `duplicate line: ${line.text}`)
     seen.add(line.text)
     for (const word of line.ipa.split(" ").filter(Boolean)) {
-      if (word !== "|") assert.ok(tokenize(word).length > 0, `${line.text}: ${word}`)
+      if (word !== "|")
+        for (const token of tokenize(word))
+          assert.ok(parseToken(token), `${line.text}: invalid phoneme ${token}`)
     }
   }
 })
