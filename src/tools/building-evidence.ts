@@ -1,6 +1,6 @@
 // What the sources say a building is (GLOSSARY: Evidence), each source's codes or tags read once,
 // here, into one vocabulary: a claim. The CTR's code and use (ctr.ts), the DBT's and the NC5's type,
-// use and state (dbt.ts, nc5.ts) and OSM's tags and points of interest (features.ts) each make one,
+// use and state (dbt.ts, nc5.ts) and OSM's tags and points of interest (building-features.ts) each make one,
 // and the classifier (building-types.ts) weighs a building's claims, never a source's own codes.
 import type { BuildingType, Sign } from "../sim/map/building-types.ts"
 import type { Tags } from "./osm.ts"

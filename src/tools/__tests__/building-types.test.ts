@@ -13,6 +13,7 @@ import { STONE_CORES } from "../stone-cores.ts"
 /** A house of two storeys and 100 m² in a street of new ones, in no way special. */
 const PLAIN: Site = {
   area: 100,
+  shops: 0,
   storeys: 2,
   square: false,
   old: false,
@@ -54,7 +55,8 @@ test("typeOf: a claim that names a type is it; worship, shops and minor building
   assert.equal(typeOf("school", { ...PLAIN, old: true }), "school")
   assert.equal(typeOf("worship", { ...PLAIN, area: 59 }), "chapel")
   assert.equal(typeOf("worship", { ...PLAIN, area: 60 }), "church")
-  assert.equal(typeOf("shops", { ...PLAIN, area: 600 }), "commercial")
+  assert.equal(typeOf("shops", { ...PLAIN, area: 600, shops: 600 }), "commercial")
+  assert.equal(typeOf("shops", { ...PLAIN, area: 700, shops: 599, storeys: 3 }), "condominio")
   assert.equal(typeOf("shops", { ...PLAIN, old: true }), "borgo")
   assert.equal(typeOf("mixed", { ...PLAIN, storeys: 3 }), "palazzina")
   assert.equal(typeOf("minor", { ...PLAIN, area: 30, wood: true }), "metato")
@@ -256,6 +258,27 @@ test("classify: old homes in a stone core, a shop front over shops and mixed use
       ["borgo", "shopfront", undefined],
       ["borgo", "bar", undefined],
       ["palazzo", undefined, true],
+    ],
+  )
+})
+
+// Regression: two blocks of flats by Aulla were commercial, and housed nobody, for a small shop at their foot.
+test("classify: a block of flats with a small shop annex stays flats, its shop front on the annex; shops from 600 m² together are commercial", () => {
+  const block = piece(box(0, 0, 28, 20), 13),
+    shop = piece(box(28, 0, 6, 8), 4, { claim: "shops" })
+  assert.deepEqual(
+    types([block, shop]).map(({ type, sign, annexOf }) => [type, sign, annexOf]),
+    [
+      ["condominio", undefined, undefined],
+      ["condominio", "shopfront", block.id],
+    ],
+  )
+  const market = piece(box(0, 0, 28, 20), 9, { claim: "shops" })
+  assert.deepEqual(
+    types([market, shop]).map(({ type, sign }) => [type, sign]),
+    [
+      ["commercial", undefined],
+      ["commercial", undefined],
     ],
   )
 })

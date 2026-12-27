@@ -41,7 +41,7 @@ const atLeast = (t: TestContext, what: string, hit: number, all: number, min: nu
 }
 
 /**
- * OSM's building outlines as features.ts reads them (`osmBuildings`), flat in local metres: the
+ * OSM's building outlines as building-features.ts reads them (`osmBuildings`), flat in local metres: the
  * closed building ways in no building multipolygon, and each multipolygon's outer rings.
  */
 const osmOutlines = (): Array<Array<number>> => {

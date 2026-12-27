@@ -58,6 +58,8 @@ const TYPICAL = {
 export interface Site {
   /** The ground its units cover together, m². */
   readonly area: number
+  /** The ground of its units that hold shops, m². */
+  readonly shops: number
   /** Its storeys, by its walls' height, OSM's levels, or where neither is known its footprint and place. */
   readonly storeys: number
   /** Whether its footprint is near-square. */
@@ -111,7 +113,7 @@ const HOMES: ReadonlyArray<readonly [BuildingType, (s: Site) => boolean]> = [
 const CHAPEL = 60
 /** The ground a metato covers, m². */
 const METATO = { min: 10, max: 60 }
-/** The smallest building of shops alone, m²; a smaller one is a home over its shop front. */
+/** The least ground the shops of a commercial building cover, m²; a house with less is a home over its shop front. */
 const SHOPS = 600
 
 /** Whether a claim leaves a home's type to its form and place: a home of any kind, or homes over shops. */
@@ -130,7 +132,7 @@ export const typeOf = (claim: Claim, site: Site): BuildingType => {
   if (claim === "worship") return site.area < CHAPEL ? "chapel" : "church"
   if (claim === "minor")
     return site.area >= METATO.min && site.area <= METATO.max && site.wood ? "metato" : "shed"
-  if (claim === "shops" && site.area >= SHOPS) return "commercial"
+  if (claim === "shops" && site.shops >= SHOPS) return "commercial"
   return isInferred(claim) ? HOMES.find(([, holds]) => holds(site))![0] : claim
 }
 
@@ -352,6 +354,10 @@ export const classify = (
       area = members.reduce((sum, u) => sum + u.area, 0)
     return typeOf(claim, {
       area,
+      shops: members.reduce(
+        (sum, u) => (settled(u.evidence.claims) === "shops" ? sum + u.area : sum),
+        0,
+      ),
       storeys:
         house.height === undefined
           ? guessed(claims.find((c) => c === "house" || c === "terrace") ?? claim, area, () =>

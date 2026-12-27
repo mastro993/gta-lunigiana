@@ -114,7 +114,7 @@ with only "inferred" has no source of its own.
 | | `bell-tower` | DBT/NC5 type 07; OSM `bell_tower`, `campanile` |
 | | `tower` | CTR 0217; OSM `tower` |
 | | `castle` | DBT type 10; OSM `historic=castle\|fort`, `building=castle\|fortress` |
-| Commerce | `commercial` | CTR use 105 over 600 m²; DBT/NC5 use 07; OSM `commercial`, `retail`, `supermarket` |
+| Commerce | `commercial` | CTR use 105 over 600 m², its house's units of that use together; DBT/NC5 use 07; OSM `commercial`, `retail`, `supermarket` |
 | | `beach-club` (stabilimento) | inferred: one storey, its front within 40 m of a beach's sand |
 | Rural | `farmhouse` (casale) | OSM `farm`, `farmhouse`; inferred: a home on open cover, 150 m or more from any place's disc, with at most 10 other homes within 100 m (slice 1: a third of those without that limit stood in suburbs and hamlets OSM names no place for) |
 | | `barn` (stalla, fienile) | CTR 0216; DBT type 09 and use 09xx; OSM `barn`, `farm_auxiliary`, `stable`, `cowshed` |

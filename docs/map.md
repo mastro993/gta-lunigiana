@@ -1915,7 +1915,7 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
 - **Buildings**: the surveys' wherever they map the ground, OSM's elsewhere (an OSM building is
   dropped when its centroid lies in any survey's mapped area, or where it shares half the smaller
   one's area with a surveyed building, below), each building once. OSM's castles and forts
-  (`historic=castle` or `fort`, `building=castle` or `fortress`, `fortified` in `features.ts`) stay
+  (`historic=castle` or `fort`, `building=castle` or `fortress`, `fortified` in `building-features.ts`) stay
   wherever a survey maps the ground, dropped only where a surveyed building takes half of one (the
   user's choice, issue #20): a survey may keep one among its monuments rather than its buildings,
   as the NC5 keeps the Fortezza di Sarzanello (OSM 89665866, `historic=castle`), which its mapped
@@ -4815,7 +4815,8 @@ cuts a footprint into share an id and are read as one.
 
 - **Evidence** (`building-evidence.ts`): each source's codes or tags are read once into a claim, a
   type outright or less than one: `worship` (a church, or a chapel under 60 m²), `shops` (a
-  commercial building from 600 m², else homes over a shop front), `mixed` (homes over shops), and the
+  commercial building where the house's units that claim them cover 600 m² or more, else homes over
+  a shop front), `mixed` (homes over shops), and the
   generic `home`, `house`, `terrace` and `minor`.
   - The CTR's code (`Cod_CTR`, `Codice`) and use (`Dest_uso`), through `ctrClaim`: a civil building
     (0201) of social or administrative use (102, 103) is `civic`, of industrial use (104)
