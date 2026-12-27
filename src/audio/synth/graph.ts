@@ -305,22 +305,22 @@ export const playBuffer = (
 export const renderRate = (ctx: BaseAudioContext): number => Math.min(ctx.sampleRate, 48000)
 
 /**
- * A one-shot's `play` that renders it with `render` (pure TypeScript, on the main thread) at `renderRate`, from its exact params and
- * `Math.random`, and keeps the render per params object: the director's echoes of a sound pass the same object, played again later
- * and fainter, and replay it instead of rendering anew.
+ * A one-shot's `play` that plays the `samples` the sound worker rendered, or renders it here with `render` (pure TypeScript) at
+ * `renderRate`, from its exact params and `Math.random`, and keeps the buffer per params object: the director's echoes of a sound
+ * pass the same object, played again later and fainter, and replay it instead of rendering anew.
  */
 export const rendered = <P extends object>(
   render: (sound: P, sampleRate: number, random: () => number) => Float32Array<ArrayBuffer>,
 ) => {
   const renders = new WeakMap<P, AudioBuffer>()
-  return (io: ShotIo, sound: P, when: number): number => {
+  return (io: ShotIo, sound: P, when: number, samples?: Float32Array<ArrayBuffer>): number => {
     let buffer = renders.get(sound)
     if (buffer === undefined)
       renders.set(
         sound,
         (buffer = bufferOf(
           io.ctx,
-          render(sound, renderRate(io.ctx), Math.random),
+          samples ?? render(sound, renderRate(io.ctx), Math.random),
           renderRate(io.ctx),
         )),
       )

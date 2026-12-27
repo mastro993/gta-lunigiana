@@ -474,8 +474,15 @@ export interface VoiceFactory<P> {
 export interface Shot<P> {
   /** Renders buffers ahead (OfflineAudioContext), once per context; a play before it resolves may be silent. */
   readonly prepare?: (ctx: BaseAudioContext, kit: Kit) => Promise<void>
-  /** Schedules the sound at context time `when` into `io.out`; returns the context time it ends. */
-  readonly play: (io: ShotIo, params: P, when: number) => number
+  /** Renders `params` ahead of its play, from the samples `made` in the sound worker or here, and keeps the first render for `play` (`Speaker.render`). */
+  readonly render?: (params: P, made?: Float32Array<ArrayBuffer>) => void
+  /** Schedules the sound at context time `when` into `io.out`, from its `samples` when the sound worker rendered them; returns the context time it ends. */
+  readonly play: (
+    io: ShotIo,
+    params: P,
+    when: number,
+    samples?: Float32Array<ArrayBuffer>,
+  ) => number
 }
 
 /** A synth for every continuous kind. */
@@ -493,6 +500,8 @@ export interface Speaker {
   readonly now: () => number
   /** Keeps continuous voice `key` playing with `sound`'s params at `at`. */
   readonly hold: (key: string, sound: Continuous, at: Placement) => void
+  /** Renders `sound` ahead of its play: in the sound worker, or here at once when it plays too `soon` for that or the worker does not take it. */
+  readonly render: (sound: OneShot, soon: boolean) => void
   /** Plays `sound` `delay` seconds from now. */
   readonly play: (sound: OneShot, at: Placement, delay: number) => void
   /** Fades out what is left of every play of `sound` (the same params object): its echoes too. */

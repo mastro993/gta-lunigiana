@@ -59,6 +59,8 @@ export interface Frame {
   readonly path: (key: string | undefined, source: Source, level: Level, way?: Way) => Hearing
   /** Offers continuous voice `key` this frame (ignored when inaudible). */
   readonly hold: (key: string, sound: Continuous, at: Hearing) => void
+  /** Renders a one-shot ahead of its play, at once when that comes `soon` (`Speaker.render`). */
+  readonly render: (sound: OneShot, soon: boolean) => void
   /** Plays a one-shot `after` s past its travel time (ignored when inaudible). */
   readonly play: (sound: OneShot, at: Hearing, after?: number) => void
   /** Fades out what is left of one-shot `sound`, played earlier, and of its echoes. */
@@ -198,6 +200,7 @@ export const makeFrame = (setup: Setup): Frame => {
     hold: (key, sound, at) => {
       if (at.audible && finite(at.placement)) setup.offers.push({ key, sound, at })
     },
+    render: (sound, soon) => speaker.render(sound, soon),
     play,
     stop: (sound) => speaker.stop(sound),
   }
