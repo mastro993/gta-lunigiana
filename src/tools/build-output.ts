@@ -15,6 +15,8 @@ import { provideMap, setTileSource } from "../sim/map/source.ts"
 import type { Sources } from "./build-sources.ts"
 import type { Terrain } from "./build-terrain.ts"
 import type { buildWorld } from "./build-world.ts"
+import { placesOf } from "./building-place.ts"
+import { classify, type Piece } from "./building-types.ts"
 import type { RoadF } from "./features.ts"
 import { BOUNDS, M_PER_DEG, ORIGIN, r1 } from "./geometry.ts"
 import { OUTLINE } from "./play-area.ts"
@@ -23,7 +25,7 @@ import { stampMap } from "./stamp-map.ts"
 import { type BuiltMap, type MapCut } from "./tile-map.ts"
 import { treeCorner } from "./trees.ts"
 
-/** Surveyed eave over a building's lowest ground, m, outside which the eave is a survey slip and the default height stands. */
+/** Surveyed eave over a building's lowest ground, m, outside which the eave is a survey slip. */
 const EAVE = { min: 1.5, max: 45 }
 
 /** The map as built: every layer whole, but the land cover, which the cut rasterises tile by tile. */
@@ -52,6 +54,11 @@ export const assembleMap = (
     ...(verges.has(i) ? { verge: verges.get(i)! } : {}),
     ...roadLines[i]!,
   })
+  /** The buildings with their walls' surveyed height over their floors, where the eave gives a plausible one, else the one their source gives. */
+  const standing = buildings.map((b, i): Piece => {
+    const rise = b.eave === undefined ? Number.NaN : b.eave - floors[i]!
+    return rise >= EAVE.min && rise <= EAVE.max ? { ...b, height: rise } : b
+  })
   const map: Omit<BuiltMap, "cover"> = {
     version: MAP_VERSION,
     origin: ORIGIN,
@@ -70,20 +77,14 @@ export const assembleMap = (
       data: grid.dm,
     },
     roads: roads.map(roadOut),
-    buildings: buildings.map((b, i) => {
-      const z0 = floors[i]!
-      const { id, kind, name, eave, style, ruins, tint, outer, holes } = b
-      const rise = eave === undefined ? Number.NaN : eave - z0
-      const h = rise >= EAVE.min && rise <= EAVE.max ? rise : b.h
+    buildings: classify(standing, roads, placesOf(src)).map(({ h, ...typed }, i) => {
+      const { id, name, outer, holes } = buildings[i]!
       return {
         id,
-        kind,
         ...(name === undefined ? {} : { name }),
+        ...typed,
         h: r1(h),
-        z0: r1(z0),
-        style,
-        ...(ruins ? { ruins } : {}),
-        tint,
+        z0: r1(floors[i]!),
         outer,
         ...(holes ? { holes } : {}),
       }
@@ -103,7 +104,10 @@ export const assembleMap = (
     pois,
     busStops,
     lifts,
-    districts,
+    districts: districts.map((district) => {
+      const { place: _, ...d } = district
+      return d
+    }),
     graph: world.graph,
     walls: world.walls,
     trees: world.trees,

@@ -7,11 +7,9 @@ import { bellsOf } from "../bells.ts"
 /** A 6 m square church `h` m tall centred on (x, y). */
 const church = (id: number, x: number, y: number, h: number): Building => ({
   id,
-  kind: "church",
+  type: "church",
   h,
   z0: 0,
-  style: "church",
-  tint: 0,
   outer: [x - 3, y - 3, x + 3, y - 3, x + 3, y + 3, x - 3, y + 3],
 })
 

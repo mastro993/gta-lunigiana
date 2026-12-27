@@ -16,7 +16,6 @@
 import { pointInRing } from "../../sim/collide.ts"
 import {
   ANCHOR,
-  buildingStyleOf,
   byTile,
   type Lamp,
   type Road,
@@ -117,7 +116,7 @@ const mounts = (
   const found: Array<{ readonly lamp: StreetLamp; readonly d: number }> = []
   const r = half + REACH.out
   buildingsIn(px - r, py - r, px + r, py + r, (_i, b) => {
-    if (buildingStyleOf(b) === "ruin") return
+    if (b.type === "ruin") return
     const ring = b.outer,
       n = ring.length / 2
     let eave: number | undefined

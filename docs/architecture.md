@@ -2605,7 +2605,7 @@ nodes ([Trains and crossings](#trains-and-crossings)).
   that bows 20 m, got neither board nor lamps), and a board stands no more than half the platform's
   width back from the edge, so Villafranca-Bagnone's west strip (329 m², 1.15 m wide on average)
   has one.
-- **Canopies** come from the map alone: a station's building (the first station-style building of
+- **Canopies** come from the map alone: a station's building (the first `station` building of
   its name, which the global file keeps a copy of: `MAP.derived.stations`) gets a flat grey metal
   canopy like Gragnola's along its wall facing the track where a
   platform or walkway runs along that wall (its rim, holes left out, covers 80 % of the strip
@@ -3378,7 +3378,7 @@ first frame.
   hitch. An unused light has intensity 0; none casts shadows; a light hands over to another car or
   lamp only after fading out over 0.35 s.
 - **The glow layer** (`Sink.glow`, `glow.ts`): half the windows of homes (a hash per window) add a
-  0.56 × 0.9 m pane, while sheds, garages, barns, farm outbuildings, building sites and greenhouses
+  0.56 × 0.9 m pane, while sheds, garages, barns, metati, building sites and buildings out of use
   keep their shutters closed; each lantern adds its glass. One glow mesh per chunk, unlit
   (`glowMaterial`, reading `uLamps`, `uAmbient` and `uExposure`), casting no shadow. By day the
   panes are not drawn at all (under `uLamps` 0.02), so the windows keep their settled daytime look;

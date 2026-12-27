@@ -48,7 +48,7 @@ const PERIOD = Clock.duration(STEP, 0.5)
  * share of what lies within `reach` m of the player, at most `max`; each is despawned beyond `despawn` m.
  * - cats, in the villages: `perResident` of the residents (Italy keeps ≈ 0.2 pet cats a resident: 11.9 M cats and 9 M
  *   dogs for 59 M people, Assalco–Zoomark 2025; about one in ten out on the street at a time is an estimate);
- * - free dogs, at farms and in hamlets: `perFarm` of the farms (TUNED, an estimate per farm: about one farm in seven has its
+ * - free dogs, at farms and in hamlets: `perFarm` of the farms (TUNED, an estimate per farm building: about three in ten have a
  *   dog lying out in the yard);
  * - cows, in rural parts only: `perFarm` of the rural farms, in herds of `herd` (TUNED); they go farther before they are
  *   despawned, since a herd grazes up to `FAUNA.cow.home` m from where it was put;
@@ -57,8 +57,8 @@ const PERIOD = Clock.duration(STEP, 0.5)
  */
 export const ANIMALS = {
   cat: { perResident: 0.02, reach: 140, max: 5, despawn: 140 },
-  dog: { perFarm: 0.15, reach: 140, max: 3, despawn: 140 },
-  cow: { perFarm: 0.15, reach: 250, max: 8, herd: [2, 5], despawn: 180 },
+  dog: { perFarm: 0.3, reach: 140, max: 3, despawn: 140 },
+  cow: { perFarm: 0.25, reach: 250, max: 8, herd: [2, 5], despawn: 180 },
   pig: { perPen: 0.15, reach: 140, max: 5, litter: [1, 3], despawn: 140 },
 } as const
 /** Animals spawn out of view, this far from the player (m); cats on the pedestrians' band, the rest up to the despawn reach of their kind's neighbours. */

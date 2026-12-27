@@ -280,10 +280,8 @@ test("buildWalls keeps a house's walls out of the middle w/2 of a path that reac
   }))
   const houses = FOOTWAYS.map(({ outer }, k): BuildingF => ({
     id: 100 + k,
-    kind: "house",
-    h: 10,
-    style: "plaster",
-    tint: 0,
+    evidence: { claims: ["house"] },
+    height: 10,
     outer: [...outer],
   }))
   const g = gridLattice()
@@ -346,10 +344,8 @@ test("buildWalls opens a house's walls for a tunnel only where the bore passes i
   }))
   const houses = at.map(({ x }, k): BuildingF => ({
     id: 100 + k,
-    kind: "house",
-    h: 8,
-    style: "plaster",
-    tint: 0,
+    evidence: { claims: ["house"] },
+    height: 8,
     outer: [x - 15, -3006, x + 15, -3006, x + 15, -2994, x - 15, -2994],
   }))
   const hill = (x: number) => 97 + 0.4 * (x - 3000)

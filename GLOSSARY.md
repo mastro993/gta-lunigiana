@@ -537,7 +537,7 @@ A building standing by 1954: in Tuscany by Regione Toscana's dated footprints, e
 _Avoid_: Historic, pre-war
 
 **Annex**:
-A unit touching a bigger one of the same family along a shared wall and lower than it, which takes that unit's look (`annexOf`): the CTR cuts one house into units at each change of height. Units the DBT or the NC5 give one building record share its look without the rule.
+A unit touching a bigger one of the same family along a shared wall and lower than it, which takes that unit's look (`annexOf`): the surveys cut one house into units at each change of height. Where a survey gives units a building record, an annex stays within its own.
 _Avoid_: Extension, outbuilding (a `shed` or `barn` of its own)
 
 **Shared wall**:

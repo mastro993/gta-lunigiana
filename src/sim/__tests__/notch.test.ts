@@ -32,7 +32,7 @@ const firstAlong = (what: string, from: number, step: number, ok: (y: number) =>
 }
 
 test("an L: herds graze only the play area, a pasture by the notch included", () => {
-  // The first rural pasture 20 m inside the notch's west side, from its south end: herds drawn 90-140 m off
+  // The first rural pasture 20 m inside the notch's west side, from its south end, with farms enough for a herd: herds drawn 90-140 m off
   // fall in the notch about half the time. Watched each second until cows have grazed for 2 s, up to 30 s: when the first herd
   // comes hangs on every draw before it on the world's stream (on seeds 1–6, 2–15 s in), so a fixed 15 s missed it on seed 1 once
   // traffic drew otherwise.
@@ -40,7 +40,11 @@ test("an L: herds graze only the play area, a pasture by the notch included", ()
     "rural pasture",
     100,
     40,
-    (y) => pasture(1980, y) && residentsNear(1980, y, RURAL_REACH) < RURAL,
+    (y) =>
+      pasture(1980, y) &&
+      residentsNear(1980, y, RURAL_REACH) < RURAL &&
+      farmsNear(1980, y, ANIMALS.cow.reach).filter((f) => f.rural).length * ANIMALS.cow.perFarm >=
+        ANIMALS.cow.herd[0],
   )
   const game = start([], [{ x: 1980, y, angle: 0 }])
   let cows = 0,

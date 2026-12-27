@@ -85,21 +85,17 @@ export const withVectors = (map: BuiltMap): BuiltMap => ({
   buildings: [
     {
       id: 3,
-      kind: "house",
+      type: "borgo",
       h: 6,
       z0: 290,
-      style: "stone",
-      tint: 1,
       outer: [-300, -300, -290, -300, -290, -290],
     },
     // in the north-east tile alone
     {
       id: 4,
-      kind: "house",
+      type: "borgo",
       h: 6,
       z0: 290,
-      style: "stone",
-      tint: 1,
       outer: [100, 100, 110, 100, 110, 110],
     },
   ],

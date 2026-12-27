@@ -7,9 +7,10 @@
 import { existsSync } from "node:fs"
 import { join } from "node:path"
 
-import type { Area, Barrier, District } from "../sim/map/index.ts"
+import type { Area, Barrier } from "../sim/map/index.ts"
 import { isWaterArea, TILE } from "../sim/map/kinds.ts"
 import { nameFromAddresses } from "./addresses.ts"
+import { extractBuildings } from "./building-features.ts"
 import { lifted } from "./chains.ts"
 import { coastIndex, coastLines, seaAreas, shoreLines } from "./coast.ts"
 import { conflateRail } from "./conflate.ts"
@@ -21,7 +22,6 @@ import { type Dem, loadDtm, loadGeoDtm, sourceAreas } from "./dtm.ts"
 import {
   extractAreas,
   extractBarriers,
-  extractBuildings,
   extractGoneRail,
   extractBusStops,
   extractPois,
@@ -235,7 +235,7 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
     inside: (x, y) => inPlay(x, y),
     built: builtNear(buildings.map((b) => b.outer)),
   })
-  const districts: Array<District> = fitDistricts(osm, buildings)
+  const districts = fitDistricts(osm, buildings)
   // What the map leaves out beyond the play area, in the built terrain's box: the trees keep off its
   // roads (as wide as the surveys map them), water, rail and buildings there as they do in play, and
   // the catchments burn its water, so a river the outline cuts drains on down it (catchment.ts).

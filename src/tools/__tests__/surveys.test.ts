@@ -16,8 +16,8 @@ import { bySourcePriority, readSurveys } from "../surveys.ts"
 const rect = (x: number, y: number, w: number, h = w) => [x, y, x + w, y, x + w, y + h, x, y + h]
 const building = (id: number, x: number, y: number, w = 10): SurveyBuilding => ({
   id,
-  kind: "house",
-  h: 6,
+  claim: "home",
+  height: 6,
   outer: rect(x, y, w),
 })
 const road = (name: string, x: number, y: number, w = 10): RoadArea => ({

@@ -22,7 +22,7 @@ test("the buildings near a point come in the order one broad phase over the whol
     grid(x - r, y - r, x + r, y + r, (i) => {
       const [x0, y0, x1, y1] = boxes[i]!
       if (
-        WHOLE.buildings[i]!.ruins !== true &&
+        WHOLE.buildings[i]!.type !== "ruin" &&
         Math.max(x0 - x, 0, x - x1) ** 2 + Math.max(y0 - y, 0, y - y1) ** 2 <= r * r
       )
         found.push(i)

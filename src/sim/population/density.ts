@@ -10,21 +10,10 @@
  */
 import { isWalkEdge, midpointOf, walkIndex } from "../edges.ts"
 import { buildingCentre } from "../map/building-centre.ts"
+import { isHome } from "../map/building-types.ts"
 import { type Building, graph } from "../map/index.ts"
 import { buildingsIn } from "../map/vectors.ts"
 
-/** Building kinds people live in: the surveys' houses (kind `house`) and the OSM tags for homes ("yes" is an untagged OSM building, nearly always a house). */
-const HOMES: ReadonlySet<string> = new Set([
-  "house",
-  "residential",
-  "yes",
-  "apartments",
-  "detached",
-  "semidetached_house",
-  "terrace",
-  "farm",
-  "bungalow",
-])
 /** Storey height, m: the eave height over this is the number of floors (at least 1, at most `MAX_FLOORS`). */
 const STOREY = 3
 const MAX_FLOORS = 5
@@ -39,9 +28,9 @@ const GROSS_PER_RESIDENT = 56
  */
 const LIVED_IN = 0.3
 
-/** Residents of `building`, as float32: 0 for anything that is not a home, and for ruins. */
+/** Residents of `building`, as float32: 0 for anything that is not a home, and for a home out of use. */
 export const residentsOf = (b: Building): number => {
-  if (!HOMES.has(b.kind) || b.ruins === true || b.style === "ruin") return 0
+  if (!isHome(b.type) || b.disused === true) return 0
   let twice = 0
   for (let k = 0, n = b.outer.length; k < n; k += 2)
     twice += b.outer[k]! * b.outer[(k + 3) % n]! - b.outer[(k + 2) % n]! * b.outer[k + 1]!

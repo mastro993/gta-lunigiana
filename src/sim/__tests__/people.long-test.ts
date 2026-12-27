@@ -40,7 +40,7 @@ test("populate: traffic and pedestrians fill in out of view around a moving play
   })
   assert.ok(counts().traffic >= 5, "traffic arrived")
   const out = peopleOut(MAP.spawns.player.x, MAP.spawns.player.y, romeDay(world().clock.seconds))
-  assert.ok(out >= 5 && counts().peds >= out, `pedestrians arrived: ${counts().peds} of ${out}`)
+  assert.ok(out >= 4 && counts().peds >= out, `pedestrians arrived: ${counts().peds} of ${out}`)
   // The player crosses the village at 20 m/s: what fell behind goes, the caps hold all the way.
   const from = MAP.spawns.player
   for (let leg = 1; leg <= 20; leg++) {

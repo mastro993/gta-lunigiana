@@ -1,18 +1,17 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { extractBuildings } from "../building-features.ts"
 import type { SurveyBuilding } from "../ctr.ts"
 import {
   extractAreas,
-  extractBuildings,
   extractBusStops,
   extractPois,
   extractRoads,
   extractWater,
 } from "../features.ts"
-import { fromLocal, hash01, type V } from "../geometry.ts"
+import { fromLocal, type V } from "../geometry.ts"
 import type { Osm, Tags } from "../osm.ts"
-import { localOf, sheet2k, surveyId } from "../survey-ids.ts"
 import { osmOf, whole } from "./osm-fixture.ts"
 
 /**
@@ -514,8 +513,7 @@ test("extractBuildings: an OSM building sharing half the smaller one's area with
   square(300, 0, 10, { building: "house" }) // on none
   const unit = (id: number, x: number, w = 10): SurveyBuilding => ({
     id,
-    kind: "house",
-    h: 6,
+    claim: "home",
     outer: [x, 0, x + w, 0, x + w, w, x, w],
   })
   const { held, beyond } = extractBuildings(osm, {
@@ -540,50 +538,13 @@ test("extractBuildings: an OSM castle or fort stays where a survey maps the grou
   square(80, 0, 20, { building: "yes", historic: "fort" }) // a surveyed unit takes 80% of it
   square(120, 0, 20, { building: "house" }) // any other building: dropped by the mapped area
   const { held, beyond } = extractBuildings(osm, {
-    buildings: [{ id: -1, kind: "house", h: 6, outer: [80, 0, 96, 0, 96, 20, 80, 20] }],
+    buildings: [{ id: -1, claim: "home", outer: [80, 0, 96, 0, 96, 20, 80, 20] }],
     roadAreas: [],
     mapped: [[-10, -10, 200, -10, 200, 40, -10, 40]],
   })
   assert.deepEqual(
     [...held, ...beyond].map((b) => b.id).sort((a, b) => a - b),
     [-1, 1, 2],
-  )
-})
-
-test("extractBuildings: a surveyed building's tint is the one its 2019 CTR id always gave, in any section", () => {
-  // The 2019 ids were -(sheet · 1e5 + layer base (AED 0, AGE 5e4) + index) - polygon · 1e7, and the
-  // tint hashed -id % 1e9: each record below, in three sections, a 10 m square round Monzone.
-  const records = [
-    [11, 0, 0, 0],
-    [20, 0, 234, 0],
-    [54, 5e4, 574, 0],
-    [19, 0, 7, 3],
-  ] as const
-  const buildings = records.flatMap(([sheet, base, index, k], i) =>
-    ["23D", "22D", "24C"].map((section, j): SurveyBuilding => {
-      const [x, y] = [20 * i, 20 * j]
-      return {
-        id: surveyId(
-          "ctr2019",
-          sheet2k(`${section}${sheet}`).section,
-          localOf(sheet * 1e5 + base + index, k),
-        ),
-        kind: "house",
-        h: 6,
-        outer: [x, y, x + 10, y, x + 10, y + 10, x, y + 10],
-      }
-    }),
-  )
-  const osm: Osm = { nodes: new Map(), ways: new Map(), relations: new Map() }
-  const { held, beyond } = extractBuildings(osm, { buildings, roadAreas: [], mapped: [] })
-  const tints = new Map([...held, ...beyond].map((b) => [b.id, b.tint]))
-  const old = records.flatMap(([sheet, base, index, k]) => {
-    const id = -(sheet * 1e5 + base + index) - k * 1e7
-    return [0, 1, 2].map(() => Math.floor(hash01(-id % 1e9, 7) * 4)) // the same in each section
-  })
-  assert.deepEqual(
-    buildings.map((b) => tints.get(b.id)),
-    old,
   )
 })
 

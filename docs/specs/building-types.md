@@ -114,9 +114,9 @@ with only "inferred" has no source of its own.
 | | `bell-tower` | DBT/NC5 type 07; OSM `bell_tower`, `campanile` |
 | | `tower` | CTR 0217; OSM `tower` |
 | | `castle` | DBT type 10; OSM `historic=castle\|fort`, `building=castle\|fortress` |
-| Commerce | `commercial` | CTR use 105 over 600 m²; DBT/NC5 use 07; OSM `commercial`, `retail`, `supermarket` |
+| Commerce | `commercial` | CTR use 105 over 600 m², its house's units of that use together; DBT/NC5 use 07; OSM `commercial`, `retail`, `supermarket` |
 | | `beach-club` (stabilimento) | inferred: one storey, its front within 40 m of a beach's sand |
-| Rural | `farmhouse` (casale) | OSM `farm`, `farmhouse`; inferred: a home on open cover, 150 m or more from any place's disc |
+| Rural | `farmhouse` (casale) | OSM `farm`, `farmhouse`; inferred: a home on open cover, 150 m or more from any place's disc, with at most 10 other homes within 100 m (slice 1: a third of those without that limit stood in suburbs and hamlets OSM names no place for) |
 | | `barn` (stalla, fienile) | CTR 0216; DBT type 09 and use 09xx; OSM `barn`, `farm_auxiliary`, `stable`, `cowshed` |
 | | `metato` | inferred: a generic minor building (CTR 0207, a DBT/NC5 hut, OSM `shed`) of 10–60 m² in a broadleaf wood (UCS 311), 30 m or more from a road |
 | Industry | `industrial` (capannone) | CTR 0202 and use 104; DBT type 08, use 08; OSM `industrial`, `warehouse` |
@@ -159,20 +159,22 @@ Besides its type a building may carry:
    a beach → `beach-club`; an old home → `tower-house`, then `villa` outside the stone cores, then
    `palazzo`, then `borgo`; a new home → `villa`, `condominio`, `palazzina`, `row-house`,
    `villetta`. Homes are 57% of buildings: the surveys' generic residential units and OSM's `yes`,
-   `house`, `detached`, `terrace`, `residential`. Storeys are the wall height over the type's storey
-   height. A building with no surveyed or tagged height (every one of Cesena's, and 1,483 of
-   Lunigiana's 5,739 OSM-only ones) takes OSM's `building:levels` when tagged, else is classified by
-   footprint and place alone and takes its type's typical storeys as its height, in place of today's
-   flat 6 m.
+   `house`, `detached`, `terrace`, `residential`. Storeys are the wall height, less the metre a
+   raised ground floor and the slope add to it (slice 1: Aulla's two-storey villette stand 7.4–8.2 m
+   to the eaves), over the type's storey height. A building with no surveyed or tagged height (every
+   one of Cesena's, and 1,483 of Lunigiana's 5,739 OSM-only ones) takes OSM's `building:levels` when
+   tagged, else is classified by footprint and place alone and takes its type's typical storeys as
+   its height, in place of today's flat 6 m.
 4. **Inferred shop fronts.** A `palazzo`, `palazzina`, `condominio` or `borgo` house whose front
    faces a tertiary or bigger road, or a named street, inside the district disc of an OSM
    `place=town` takes a `shopfront` with a chance set by its id (the probe found OSM's shops thin:
    520 buildings hold or stand by one).
-5. **Annexes.** Units the DBT or the NC5 give one building record share its look. Elsewhere a unit
-   touching a bigger one of the same building family along a shared wall, and lower than it, is its
-   **annex**: it takes the bigger one's look (the CTR cuts one house into units at each change of
-   height). Units of a similar size side by side are separate houses, each with its own look, as a
-   borgo's row is.
+5. **Annexes.** A unit touching a bigger one of the same building family along a shared wall, and
+   lower than it, is its **annex**: it takes the bigger one's look (the surveys cut one house into
+   units at each change of height). Units of a similar size side by side are separate houses, each
+   with its own look, as a borgo's row is. Units the DBT or the NC5 give a building record are
+   annexes within it alone (slice 1: a DBT record holds a whole block of Pontremoli's old town, 33
+   houses, so it is no house by itself).
 6. **Shared walls** carry no window, door or shop front, and no roof overhang; a gable's ends sit on
    them, so a terrace's ridge runs along its street.
 7. **The front** is the outer edge facing the nearest road within 30 m: it holds the door and any
@@ -265,8 +267,8 @@ flowchart LR
   areas, distances) are design values, tuned in slice 1 on orthophotos at the baseline spots; a
   wrong threshold is one line in the table.
 - **Units of one house**: the annex rule (rule 5) matches the CTR's split of a house at height
-  changes; slice 1 checks it on orthophotos at the six baseline spots. DBT and NC5 units name their
-  building, which settles it where they map.
+  changes; slice 1 checked it on orthophotos at the baseline spots. The DBT's and NC5's building
+  records do not settle it: one may be a whole block.
 - **Cesena** draws Lunigiana's recipes; a Romagna palette (brick) waits for the user to ask.
 - **Shop fronts are invented** in town centres only (rule 4), never brand signs: a `post`,
   `pharmacy` or `bank` sign stands only where OSM maps one.
@@ -302,19 +304,21 @@ and two roof forms (hip and flat).
   or state. Data-backed: Sarzana's cathedral (−13402, −5505) and Pontremoli's Santa Maria del Popolo
   (−19741, 24011) `church`; Pontremoli's Campanone (−19768, 23968) `bell-tower`; the Fortezza di
   Sarzanello (−12701, −5173) and the Castello di Monti (−10066, 9906) `castle`; the town halls at
-  (−14307, 8449), (−19725, 23959) and (−17186, 73) `town-hall`; the schools at (−13273, −5082),
-  (−20388, 23898) and Marina di Carrara's Istituto Nautico (−7886, −13015) `school`; the Carabinieri
+  (−14307, 8449), (−19725, 23959) and (−17186, 73) `town-hall`; the schools at (−13267, −5075),
+  (−20384, 23899) and Marina di Carrara's Istituto Nautico (−7886, −13015) `school`; the Carabinieri
   in Sarzana (−14303, −6111) and Marina di Carrara (−8007, −13089) `police`; Sarzana's hospital
-  (−14487, −4497) `hospital`; Pontremoli's post office (−19975, 23712) sign `post`; Aulla's (−12769,
+  (−14493, −4498) `hospital`; Pontremoli's post office (−19975, 23712) sign `post`; Aulla's (−12769,
   5324) and Equi Terme's (1893, 931) stations `station`; the shed at (−15377, −2379) `industrial`;
   the farm building at (−1737, 5892) `barn`; the CTR's disused building at (−14692, 14832)
   `disused`; the ruin at (−16984, 20306) `ruin`; OSM's apartments at (−17867, 1025) `condominio`;
   Villa Dosi Delfini (−20285, 24664) `villa`; the Centro Commerciale La Fabbrica (−17055, −669)
   `commercial`. Inferred: Vinca's house at (2282.4, −2628.0) `borgo`; the houses at (−14322.8,
   −4565.5) and (−12668.0, 6523.3) `villetta`; Sarzana's block at (−13805.4, −5708.6) `condominio`;
-  Fivizzano's at (−555.1, 8422.4) `palazzo`. Slice 1 moves a point that falls outside its building
-  (Pontremoli's DBT school does today) onto it, by geometry, and adds a `farmhouse`, a `metato` and
-  a new 3-storey block standing alone (`palazzina`, not `villa`), found on the orthophoto.
+  Fivizzano's at (−555.1, 8422.4) `palazzo`. Slice 1 moved the points that fell outside their
+  building (Sarzana's school and hospital, Pontremoli's DBT school) onto it, by geometry, and added,
+  found on the orthophoto: the farmhouse at (−11521, 4472) `farmhouse`; the hut in the woods at
+  (−11640, 16789) `metato`; the new 3-storey block standing alone at (−8498, 10373) `palazzina`, not
+  `villa`.
 - **Every building has a type** from `BUILDING_TYPES`, on every region (`map.map-test.ts`). Where no
   dated footprints reach (every map until slice 7, then Liguria and Emilia-Romagna), at least 85% of
   the homes within the stone cores are `borgo`, `tower-house` or `palazzo` and at most 5% of those

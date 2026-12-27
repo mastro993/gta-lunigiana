@@ -163,11 +163,9 @@ test("Pieve San Lorenzo's underpass with a road out of its south mouth turning 4
 /** A house 7 m high on a 10 m square round map point (x, y), its lowest corner's ground `z0` m a.s.l. */
 const houseAt = (x: number, y: number, z0: number): Building => ({
   id: 0,
-  kind: "house",
+  type: "villetta",
   h: 7,
   z0,
-  style: "house",
-  tint: 0,
   outer: [x - 5, y - 5, x + 5, y - 5, x + 5, y + 5, x - 5, y + 5],
 })
 

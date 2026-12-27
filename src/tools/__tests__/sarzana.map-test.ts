@@ -124,16 +124,16 @@ test("at least 90% of the NC5's buildings in the town stand 1.5–45 m over thei
 test("Sarzana's cathedral is a church, its station a station, and every id in the NC5's slot", (t) => {
   // OSM's relation 14443127, the Basilica Cattedrale di Santa Maria Assunta, at its Nominatim point;
   // the station's passenger building, between its forecourt and its platforms.
-  for (const [what, [x, y], kind] of [
-    ["the cathedral's nave", toLocal(44.1121353, 9.9623806), "church"],
-    ["the station", [-13564, -5850], "train_station"],
+  for (const [what, [x, y], claim] of [
+    ["the cathedral's nave", toLocal(44.1121353, 9.9623806), "worship"],
+    ["the station", [-13564, -5850], "station"],
   ] as const)
     assert.deepEqual(
-      BUILDINGS.filter((b) => pointInRing(x, y, b.outer)).map((b) => b.kind),
-      [kind],
+      BUILDINGS.filter((b) => pointInRing(x, y, b.outer)).map((b) => b.claim),
+      [claim],
       what,
     )
-  const kinds = new Map<string, number>()
+  const claims = new Map<string, number>()
   const slot = SOURCES.nc5 * 2 ** 16
   for (const b of BUILDINGS) {
     const section = Math.floor(-b.id / 2 ** 32) - slot
@@ -141,12 +141,12 @@ test("Sarzana's cathedral is a church, its station a station, and every id in th
       Number.isSafeInteger(b.id) && section >= 0 && section < 2 ** 16,
       `id ${b.id} is not in the NC5's slot`,
     )
-    kinds.set(b.kind, (kinds.get(b.kind) ?? 0) + 1)
+    claims.set(b.claim, (claims.get(b.claim) ?? 0) + 1)
   }
   t.diagnostic(
-    [...kinds]
+    [...claims]
       .sort((a, b) => b[1] - a[1])
-      .map(([kind, n]) => `${kind} ${n}`)
+      .map(([claim, n]) => `${claim} ${n}`)
       .join(", "),
   )
 })

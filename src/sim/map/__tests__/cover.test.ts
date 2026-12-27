@@ -112,11 +112,9 @@ test("open ground between a house and a road is paved; a garden behind the house
   // A road along y = 10 (4 m wide), a house from y = 15 to y = 25, nothing else.
   const house = {
     id: 1,
-    kind: "house",
+    type: "villetta" as const,
     h: 6,
     z0: 200,
-    style: "plaster",
-    tint: 0,
     outer: [8, 15, 32, 15, 32, 25, 8, 25],
   }
   const road = {
@@ -164,11 +162,9 @@ test("a block of the raster has the cells the whole raster has there", () => {
     buildings: [
       {
         id: 1,
-        kind: "house",
+        type: "villetta" as const,
         h: 6,
         z0: 200,
-        style: "plaster",
-        tint: 0,
         outer: [6, 25, 14, 25, 14, 31, 6, 31],
       },
     ],

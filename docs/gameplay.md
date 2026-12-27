@@ -1192,12 +1192,13 @@ Monitoring Guide*, 2022, appendix J), the morning peak's hours Telepass's.
 
   | Spot | Working day 08:00 | Working day 03:00 | Holiday 12:00 |
   |---|---|---|---|
-  | Fivizzano's walled centre (−526, 8474), 406, a town | 20 | 1 | 11 |
-  | Sarzana's centre (−13599, −5397), 581, and Pontremoli's (−19758, 23938), 442 | 20 | 1 | 11 |
-  | Aulla (−12975, 5867), 199 | 18 | 1 | 10 |
+  | Fivizzano's walled centre (−526, 8474), 345, a town | 20 | 1 | 11 |
+  | Sarzana's centre (−13599, −5397), 556, and Pontremoli's (−19758, 23938), 329 | 20 | 1 | 11 |
+  | Aulla (−12975, 5867), 186 | 17 | 1 | 9 |
   | Gragnola's centre (−1751, 3360), 194 | 17 | 1 | 10 |
-  | Vinca (2273, −2620), 167 | 16 | 1 | 9 |
-  | Monzone, the player's start (−413, 438), 97, and Equi Terme (1804, 721), 97 | 13 | 1 | 7 |
+  | Vinca (2273, −2620), 165 | 16 | 1 | 9 |
+  | Monzone, the player's start (−413, 438), 70 | 12 | 1 | 7 |
+  | Equi Terme (1804, 721), 89 | 13 | 1 | 7 |
   | The SR445 out in the country (−279, 3736), 0, on a primary road | 10 (the road's) | 1 (0.5 rounds up) | 6 (5.5) |
   | The A15 between Aulla and Pontremoli (−14335, 12735), 0 | 14 (the road's) | 1 | 8 |
   | A country road above Vinca (2700, −2820), 0, over 300 m from a main road | 4 | 0 | 3 |
@@ -1332,12 +1333,11 @@ The parked cars stand round the player, on the map's parked spots: `PopulatePark
 
 Each home holds residents in proportion to its floor space (`src/sim/population/density.ts`): its
 footprint × its floors (eave height / 3 m, 1–5) × 0.3 (`LIVED_IN`, an estimate: many village houses
-in the Apuan valleys are holiday homes or empty) / 56 m² (`GROSS_PER_RESIDENT`: ISTAT's 2023
-average occupied dwelling is 101 m² for 2.25 people, 45 m² each, and walls and stairs take about a
-fifth of the gross). Homes are the surveys' houses and the OSM homes (`house`, `residential`, `yes`,
-`apartments`, `detached`, `semidetached_house`, `terrace`, `farm`, `bungalow`), ruins left out. The
-map's 14,732 homes hold 15,323 residents (9,763 and 10,347 before Fosdinovo's part; lucido's alone
-3,234).
+in the Apuan valleys are holiday homes or empty) / 56 m² (`GROSS_PER_RESIDENT`: ISTAT's 2023 average
+occupied dwelling is 101 m² for 2.25 people, 45 m² each, and walls and stairs take about a fifth of
+the gross). Homes are the historic and modern building types and the farmhouse (`isHome` in
+`src/sim/map/building-types.ts`), those out of use left out: a town hall, a school, a Carabinieri
+station or a shopping centre houses nobody.
 
 `peopleOut` is 0.09 (`RESIDENTS_OUT`, an estimate of the share of residents out on the street at
 the busiest hour) × the residents within 140 m of the player × the hour's share of that most
@@ -1349,22 +1349,18 @@ same whichever tiles are in memory.
 
 | Spot | Residents within 140 m | People out at the busiest hour |
 |---|---|---|
-| Fivizzano's walled centre (−526, 8474) | 406 | 22 (37 without the cap) |
+| Fivizzano's walled centre (−526, 8474) | 345 | 22 (31 without the cap) |
 | Gragnola's centre (−1751, 3360) | 194 | 17 |
-| Vinca (2273, −2620) | 167 | 15 |
-| Monzone Alto (−34, −300) | 115 | 10 |
-| Monzone, the player's start (−412, 438) | 97 | 9 |
-| Equi Terme (1804, 721) | 97 | 9 |
-| Casola in Lunigiana (3636, 4246) | 162 | 15 |
-| Fosdinovo's centre (−8890, −3090) | 190 | 17 |
+| Vinca (2273, −2620) | 165 | 15 |
+| Monzone Alto (−34, −300) | 114 | 10 |
+| Monzone, the player's start (−412, 438) | 70 | 6 |
+| Equi Terme (1804, 721) | 89 | 8 |
+| Casola in Lunigiana (3636, 4246) | 144 | 13 |
+| Fosdinovo's centre (−8890, −3090) | 145 | 13 |
 | The SR445 out in the country (−279, 3736) | 0 | 0 |
 
 The cap of 22 is the first prototype's ceiling (`PEDESTRIANS.max` in `src/sim/systems/populate.ts`).
-It binds only in Fivizzano's walled centre, the most anywhere on the map at (−526, 8474): on a 10 m
-grid over the map, the 524 points where 0.09 × the residents rounds past 22 all lie within 235 m of
-it. Everywhere else the most is 19, on 8 points of the grid in Gragnola's centre round (−1700,
-3380); Fosdinovo's part reaches 17 at most, on 19 points of its centre round (−8910, −3090)
-(2026-11-07).
+It binds in towns' centres, such as Fivizzano's, Pontremoli's and Sarzana's.
 
 A party's followers and neighbour count against the target too (`placeParties`): a party whose
 leader is the last the hour's count lets out leaves home the followers and neighbour that do not
@@ -1517,12 +1513,8 @@ the game's start hour (08:00 on a working day by default; a start at 03:00 puts 
 parties from 4 m (`FILL_NEAR`: round the player, none on them) to 120 m, and `FillAnimals` the
 animals `PopulateAnimals` keeps, the cats out to 120 m and the farm animals to 140 m. The title card
 hides them coming; after it, people and animals spawn only out of view. Over 40 seeds at the start
-(08:00 on a working day): 5 people out (the target is 5), 1.35 of them within 45 m (the residents
-there are 28 % of those within 140 m), 2 cats and 2.8 free dogs. Standing still 3 minutes (seeds
-11–14; the clock runs on from 08:00 to 11:00, the count rising from 5 to 7 at the start and from 10
-to 15 in Gragnola), the player has 2.4 people within 45 m on average at the start (0.9–4.1 a
-seed), and 0.35 in Gragnola's centre (0–0.8), where everyone comes out out of view and few walk
-that near in the time (2026-12-12).
+(08:00 on a working day): 4 people out (the target is 4), 1.3 of them within 45 m (the residents
+there are 32 % of those within 140 m), 1 cat and 3 free dogs.
 
 ### Limits
 
@@ -1631,19 +1623,19 @@ pigs pink 70 %, black 10 %, Cinta Senese (black with a white belt) 20 %.
 
 ### Where they live
 
-A farm (`src/sim/population/farms.ts`) is a house, barn, shed, `farm_auxiliary` or silo, not a
-ruin, whose centre lies on meadow, grassland, ski piste, farmland, farmyard, vineyard or olive grove
-cover (a house in its olive grove is a farm, as it was when the grove was meadow). It is rural when
-fewer than 60 residents live within 140 m (`RURAL`, TUNED), and a pen (pigs live there) when it is
-a barn, shed or `farm_auxiliary`, or stands on a farmyard. Finding them reads the land cover under
-every building, so the build does it (`bakeFarms`) and each tile file keeps the farms whose
-building's centre it holds (`TileData.farms`, each with its building's index in the whole map's
-buildings); a farm's centre is worked out from its building where its tile's farms are first read
-(`buildingCentre`), and its own building is read from the tile at its centre (`farmBuilding`). A
-pasture for a herd is meadow, grassland, a ski piste or farmland no steeper than 0.47 (25°, TUNED),
-15 m from any building, 5 m from any road's edge (roads in tunnels left out) and within 250 m of a
-rural farm. A ski piste is grass cleared of its woods ([map.md](map.md#3-features-featurests)), so
-the Zum Zeri runs count as pasture and as open ground like the meadows beside them.
+A farm (`src/sim/population/farms.ts`) is a farmhouse, barn, metato, shed or silo whose centre lies
+on meadow, grassland, ski piste, farmland, farmyard, vineyard or olive grove cover (a farmhouse in
+its olive grove is a farm, as it was when the grove was meadow). It is rural when fewer than 60
+residents live within 140 m (`RURAL`, TUNED), and a pen (pigs live there) when it is a barn or shed,
+or stands on a farmyard. Finding them reads the land cover under every building, so the build does
+it (`bakeFarms`) and each tile file keeps the farms whose building's centre it holds
+(`TileData.farms`, each with its building's index in the whole map's buildings); a farm's centre is
+worked out from its building where its tile's farms are first read (`buildingCentre`), and its own
+building is read from the tile at its centre (`farmBuilding`). A pasture for a herd is meadow,
+grassland, a ski piste or farmland no steeper than 0.47 (25°, TUNED), 15 m from any building, 5 m
+from any road's edge (roads in tunnels left out) and within 250 m of a rural farm. A ski piste is
+grass cleared of its woods ([map.md](map.md#3-features-featurests)), so the Zum Zeri runs count as
+pasture and as open ground like the meadows beside them.
 
 `PopulateAnimals` runs every 0.5 s and keeps each kind's count near the player (`ANIMALS`); cows and
 pigs come out only where the player is out in the country, with fewer than 60 residents within
@@ -1653,8 +1645,8 @@ pigs come out only where the player is out in the country, with fewer than 60 re
 | Kind | How many | At most | Where they come out | Despawned beyond |
 |---|---|---|---|---|
 | Cats | 0.02 × the residents within 140 m (Italy keeps about 0.2 pet cats a resident, 11.9 M cats for 59 M people, Assalco–Zoomark 2025; about one in ten out on the street at a time is an estimate) | 5 | 90–120 m out, on a peopled walk edge's verge 0.3–1.2 m past the walkers' line, or 1–3 m off the wall of a house along it | 140 m |
-| Free dogs | 0.15 × the farms within 140 m (TUNED: about one farm in seven has its dog lying out in the yard) | 3 | 90–140 m out, 4–8 m off a farm building in the play area (`inPlay`: a farm in an L's notch is not in the play area), on open ground | 140 m |
-| Cows | 0.15 × the rural farms within 250 m (TUNED) | 8 | a herd of 2–5 around a middle 90–140 m out on pasture, each within 8 m of it on grass inside the play area (`inPlay`), 2.5 m apart | 180 m: a herd grazes up to 35 m from where it came out |
+| Free dogs | 0.3 × the farms within 140 m (TUNED: about three farm buildings in ten have a dog lying out in the yard) | 3 | 90–140 m out, 4–8 m off a farm building in the play area (`inPlay`: a farm in an L's notch is not in the play area), on open ground | 140 m |
+| Cows | 0.25 × the rural farms within 250 m (TUNED) | 8 | a herd of 2–5 around a middle 90–140 m out on pasture, each within 8 m of it on grass inside the play area (`inPlay`), 2.5 m apart | 180 m: a herd grazes up to 35 m from where it came out |
 | Pigs | 0.15 × the rural pens within 140 m (TUNED) | 5 | 1–3 by a pen in the play area, 5–15 m off it on open ground | 140 m |
 
 - Each run brings out at most one cat, one dog, one herd and one litter, never indoors and clear of
@@ -1665,10 +1657,10 @@ pigs come out only where the player is out in the country, with fewer than 60 re
   in at once; those in view stay until the player leaves them behind. Dogs on a lead come with
   their walkers ([Parties](#parties)) and count for no kind.
 - Free dogs come out in village outskirts too, where houses stand on meadow or grassland cover
-  (Monzone's start has 65 farms within 140 m, Equi Terme 111, Gragnola's centre none).
-- With the player staged at each spot for 30 s: Gragnola's centre 4 cats; Vinca 3 cats; Monzone Alto
-  2 cats and 2 dogs; Monzone's start and Equi Terme 2 cats and 3 dogs; the SR445 none; the farm at
-  (375, 388) 8 cows, 2 pigs and 3 dogs.
+  (Monzone's start has 10 farms within 140 m, Equi Terme 19, Gragnola's centre none).
+- With the player staged at each spot for 30 s: Gragnola's centre 4 cats; Vinca 3 cats and
+  3 dogs; Monzone Alto 2 cats and 3 dogs; Monzone's start 1 cat and 3 dogs; Equi Terme 2 cats and 3
+  dogs; the SR445 none; the farm at (375, 388) 5 cows, 2 pigs and 3 dogs.
 
 ## Trains
 

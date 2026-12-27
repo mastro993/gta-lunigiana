@@ -4,7 +4,7 @@ import assert from "node:assert/strict"
 
 import { pointInRing } from "../../../sim/collide.ts"
 import { boxOf } from "../../../sim/map/__tests__/overpass-checks.ts"
-import { type Building, buildingStyleOf, type Road, roadClassOf } from "../../../sim/map/index.ts"
+import { type Building, type Road, roadClassOf } from "../../../sim/map/index.ts"
 import { buildingsIn } from "../../../sim/map/vectors.ts"
 import { eaveOf, windowCount } from "../../buildings.ts"
 import { emptySink, type Sink, type Triangles } from "../../geometry.ts"
@@ -52,7 +52,7 @@ export const assertOnWalls = (walls: ReadonlyArray<Lamp>): void => {
       `lamp at ${lamp.x.toFixed(1)}, ${lamp.y.toFixed(1)}: no wall behind it`,
     )
     const b = wall.building
-    assert.notEqual(buildingStyleOf(b), "ruin")
+    assert.notEqual(b.type, "ruin")
     const count = windowCount(wall.len)
     for (let w = 0; w < count; w++)
       assert.ok(
