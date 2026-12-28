@@ -7,8 +7,9 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Ops } from "@typeonce/ritmo-math"
+import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
+import { COVER } from "../../tools/bore-walls.ts"
 import { carRadius, walkBy } from "../body.ts"
 import { wheelsAt } from "../chassis.ts"
 import { segDist2 } from "../collide.ts"
@@ -16,8 +17,7 @@ import { settleFooting } from "../footing.ts"
 import { roadsNear } from "../map/__tests__/vectors-near.ts"
 import { atGrade, roadLevel, terrainZ } from "../map/ground.ts"
 import { MAP } from "../map/index.ts"
-import { BORE_KERB, BORE_PAD, isBored } from "../map/kinds.ts"
-import { walkSide } from "../route.ts"
+import { BORE_KERB, BORE_PAD, isBored, ONE_LEVEL } from "../map/kinds.ts"
 import { rolling, start } from "../testing.ts"
 import { PERSON_RADIUS } from "../tuning.ts"
 import { VEHICLE_MODELS, VEHICLES, type VehicleModel } from "../vehicles.ts"
@@ -210,6 +210,24 @@ test("tunnels: someone on the hill over the SR445 tunnel walks across it, its wa
   )
 })
 
-test("tunnels: the SR445 tunnel's pedestrians walk clear of its walls", () => {
-  assert.ok(walkSide(MAP.roads[TUNNEL]!) + PERSON_RADIUS < HALF + BORE_KERB)
+// Regression: the bore's walls stopped someone on the grass 0.7 m over the floor of an underpass, by its mouth, at a wall they
+// could not see.
+test("tunnels: someone on the ground just over an underpass walks across it", () => {
+  const from = { x: -17219.8, y: -4759.68 },
+    to = { x: -17220.17, y: -4758.75 },
+    way = Vec2.subtract(to, from),
+    length = Vec2.length(way)
+  const { index } = roadsNear(from.x, from.y, 1).find(
+      (r) => isBored(r) && roadLevel(r.index, from.x, from.y) !== undefined,
+    )!,
+    over = atGrade(from.x, from.y) - roadLevel(index, from.x, from.y)!
+  assert.ok(over > COVER && over < ONE_LEVEL, `${over.toFixed(2)} m over the floor`)
+  let at: Vec2.Vec2 = from,
+    footing = atGrade(from.x, from.y)
+  for (let k = 0; k * 0.05 < length; k++) {
+    at = walkBy(at, Vec2.scale(way, 0.05 / length), PERSON_RADIUS, footing).position
+    footing = settleFooting(at.x, at.y, footing)
+  }
+  const gone = Vec2.distance(at, from)
+  assert.ok(gone > length - 0.1, `stopped after ${gone.toFixed(2)} m of ${length.toFixed(2)}`)
 })

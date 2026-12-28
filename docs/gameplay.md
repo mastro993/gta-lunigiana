@@ -79,9 +79,9 @@ back once it rests on a seat.
   its level, along the road at its ends. The walls stand at the ground's level, 2.5 m or more under
   the deck, so nobody on the deck or on the road onto it meets them
   ([map.md](map.md#walls-under-the-decks)), which `under-decks.map-test.ts` checks at every deck.
-- **In a road tunnel** the bore walls, 1 m past its carriageway on its floor's level, stop anyone on
-  foot as they stop a car, and open where a road on that level joins the bore (issue #268); nobody on
-  the hill over the tunnel meets them.
+- **In a road tunnel** the bore walls, 1 m past its carriageway, stop anyone on foot on
+  its floor as they stop a car, and open where a road on that level joins the bore (issue #268);
+  nobody on the hill over the tunnel meets them, however shallow (`WALK_SINK`).
 - Knocked down, the player cannot steer and slides to a stop (10 m/s²).
 - **In a river, a stream, a lake or the sea** the player wades, slower the deeper it is (a sprint
   most of all) and pushed by the current, until the water reaches his chest or the current takes
@@ -926,8 +926,8 @@ happens around them. `Perceive` (`systems/perceive.ts`, with the vehicle checks 
 - **Water.** People take no step into the water by choice, unless they flee; knocked
   or swept into it, they wade or swim for the nearer bank, and the current takes the down and the
   dead ([water.md](water.md#people-and-animals-in-the-water)).
-- **Routes.** People walk `graph.walkEdges`: on the verge of roads (w/2 + 0.8 m, on either side,
-  in a road tunnel w/2 + 0.55 m, 0.1 m clear of its bore walls: `walkSide`) and 0.3 m off the middle of paths, steps and tracks, or nearer the middle where a road's verge
+- **Routes.** People walk `graph.walkEdges`: on the verge of roads (w/2 + 0.8 m, on either side)
+  and 0.3 m off the middle of paths, steps and tracks, or nearer the middle where a road's verge
   would run within 2.8 m of the railway (its `verge`: Piazza della Liberazione by Monzone
   station, Via Riolo and Piazza Paolo Sist by its level crossing;
   [map.md](map.md#9-the-railway-railwayts-platformsts-rail-clearts)). At a junction a walker

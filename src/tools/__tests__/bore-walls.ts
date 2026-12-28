@@ -14,7 +14,7 @@ import {
   ONE_LEVEL,
 } from "../../sim/map/kinds.ts"
 import { PERSON_RADIUS } from "../../sim/tuning.ts"
-import { COVER, REACH } from "../bore-walls.ts"
+import { COVER, REACH, WALK_SINK } from "../bore-walls.ts"
 import { type Buffered, segIndex } from "../spatial-index.ts"
 
 /** A road as shipped: its OSM id, class, width, whether it is in a tunnel or under a building, and its line. */
@@ -41,15 +41,24 @@ interface ShippedWalls {
   readonly levels: ArrayLike<number>
 }
 
-/** Whom the walls stop: its name in the faults, whether it goes on roads of class `cls`, and how far from a wall it touches it stands along its road, m. */
+/**
+ * Whom the walls stop: its name in the faults, whether it goes on roads of class `cls`, how far from a wall it touches it stands
+ * along its road, and how far under a bore's floor the bore's walls for it stand, m.
+ */
 interface Body {
   readonly name: string
   readonly uses: (cls: string) => boolean
   readonly reach: number
+  readonly sink: number
 }
 /** A car, which the drive walls stop, and someone on foot, whom the walk walls do. */
-export const CAR: Body = { name: "a car", uses: isDrivable, reach: REACH },
-  WALKER: Body = { name: "someone on foot", uses: () => true, reach: PERSON_RADIUS }
+export const CAR: Body = { name: "a car", uses: isDrivable, reach: REACH, sink: 0 },
+  WALKER: Body = {
+    name: "someone on foot",
+    uses: () => true,
+    reach: PERSON_RADIUS,
+    sink: WALK_SINK,
+  }
 
 /** How far apart the check reads the edge of a bore's room, m: the build's own step (`OPEN_STEP` in wall-pieces.ts). */
 const STEP = 0.25
@@ -234,7 +243,8 @@ export const boreFaults = (
         inside: Array<string> = []
       rooms.within(x, y, (s, d2) => {
         const { road, index } = s.data
-        if (isBored(road) && Math.abs(level(index, x, y) - wall) < ITS_FLOOR) bores.push(index)
+        if (isBored(road) && Math.abs(level(index, x, y) - body.sink - wall) < ITS_FLOOR)
+          bores.push(index)
         if (!body.uses(road.cls) || Math.sqrt(d2) >= road.w / 2 - INSIDE || past(s, x, y)) return
         const { lo, hi } = surfaces(index, x, y, s, STOP_STEP, body.reach)
         if (lo - wall < ONE_LEVEL - LEVEL_MARGIN && wall - hi < ONE_LEVEL - LEVEL_MARGIN)

@@ -176,7 +176,7 @@ test("bore walls open where a road on the floor's level joins the bore, close ro
       boreFaults(
         ROADS.map((r) => r.shipped),
         body,
-        built,
+        { walls: built.walls, levels: built.levels.map((z) => z - body.sink) },
         level,
         ground.terrainZ,
       ),

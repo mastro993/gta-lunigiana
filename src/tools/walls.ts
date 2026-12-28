@@ -5,6 +5,7 @@
 import { fillPolygon } from "../sim/collide.ts"
 import type { Area, Barrier } from "../sim/map/index.ts"
 import { BORE_KERB, isBored, isDrivable, isWaterArea, UNDERPASS } from "../sim/map/kinds.ts"
+import { WALK_SINK } from "./bore-walls.ts"
 import { collect } from "./collect.ts"
 import { exitCaps } from "./exit-caps.ts"
 import type { BuildingF, RoadF, WaterF } from "./features.ts"
@@ -191,8 +192,8 @@ export interface Levelled {
 
 /**
  * The walls on grid `g` (`Walls`): the bridges' `parapets` (parapets.ts) among the drive walls, the
- * road tunnels' bore walls `bores` (bore-walls.ts) among the walk and the drive walls, and the walls
- * `under` the decks (deck-walls.ts) last of both.
+ * road tunnels' bore walls `bores` (bore-walls.ts) among the drive walls and, WALK_SINK lower, the walk
+ * walls, and the walls `under` the decks (deck-walls.ts) last of both.
  */
 export const buildWalls = (
   g: DmGrid,
@@ -384,7 +385,8 @@ export const buildWalls = (
     else stand(walls, walkers, vehicles)
   }
   stand(parapets, vehicles)
-  stand(bores, walkers, vehicles)
+  stand(bores, vehicles)
+  stand({ walls: bores.walls, levels: bores.levels.map((z) => z - WALK_SINK) }, walkers)
   pushOutline([walk, drive], OUTLINE)
   // Road-block caps a few metres inside the outline where drivable roads leave the play area.
   for (const cap of exitCaps(roads)) pushSplit(drive, ...cap)

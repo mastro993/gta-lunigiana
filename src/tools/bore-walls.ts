@@ -33,6 +33,13 @@ import type { Levelled } from "./walls.ts"
  */
 export const COVER = 0.25
 /**
+ * How far under a bore's floor its walls for walkers stand, m. A body meets a wall within ONE_LEVEL of its level
+ * (`meets` in src/sim/body.ts), and a wall stands only where the hill over it is more than COVER over the floor: so
+ * they stop whoever is on the floor and nobody on the hill, however shallow. On the floor's own level they stopped
+ * someone 0.7 m over it, on the grass by the mouth of an underpass.
+ */
+export const WALK_SINK = ONE_LEVEL - COVER
+/**
  * How far from a wall a body that meets it may stand along its road, m: half the longest model's
  * length (the bus's, 5.4 m), as its level is read at its middle (`meets` in src/sim/body.ts). A
  * wall in a road's carriageway stops a car on it wherever the road within this of it is on the
