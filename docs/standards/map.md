@@ -78,9 +78,7 @@ Issue #3 holds the extent and the order of the parts; the part's issue (#17–#2
 
 - **Headroom**: a part starts with 10% headroom on each figure of the last map PR's headroom line:
   a build peak under 2.7 GB, a start heap under 220 MB and a largest tile under 0.63 MB, against
-  their [scale limits](#scale-limits), and each phone number more than 10% under a budget main
-  holds ([Start-up budgets](../architecture.md#start-up-budgets)). Short of it, the part waits for
-  an engine issue's PR to land. A budget main already breaks has its own engine issue (#176).
+  their [scale limits](#scale-limits). Short of it, the part waits for an engine issue's PR to land.
 - **Footprint**: a critic, an agent other than the one that drew the part, reads `pnpm
   footprint-check`'s report and agrees with the edges. An edge moves in 100 m steps, or the mask
   bends round each drivable loop that leaves across a border and comes back within 150 m. A part
@@ -407,7 +405,7 @@ biome](#new-map-part-or-biome)).
   which lists every node first. The next cut is the sources' end ([The build's
   memory](../map.md#the-builds-memory)).
 - The JS heap after GC at the start is at most 150 MB (issue #180's, issue #5's 245 MB before it;
-  `pnpm perf --desktop` on a production build, three runs). Measure standing in the part's towns
+  `pnpm perf` on a production build, three runs). Measure standing in the part's towns
   too, as a tile's lookups grow with what it holds. What the game builds at load from the whole map
   grows with every part: the road graph, the lookups over it and the static grids over the whole
   map's box. So a new table per node or per edge goes in a typed array, and a set of edges is a byte
@@ -428,6 +426,6 @@ biome](#new-map-part-or-biome)).
   `walk`), each lane class's baked `MAP.lanes` (a byte an index, two past 256 offsets), the farm
   edges' memo (`isFarmEdge`, a byte an edge) and the table of each edge's place among the traffic edges (`trafficSlot`, 4 B an edge). The cuts that took the
   start under the limit are in [architecture.md](../architecture.md#start-up).
-- A part breaks no start-up budget main holds on the phone profile (`pnpm perf` on a production
+- A part breaks no start-up budget main holds (`pnpm perf` on a production
   build, three runs, [Start-up budgets](../architecture.md#start-up-budgets)): every map part grows
   the global file each start downloads and decodes whole. The PR gives each number against main's.

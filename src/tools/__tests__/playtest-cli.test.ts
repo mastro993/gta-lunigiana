@@ -40,15 +40,10 @@ test("parseCli: shots, perf and drive with their defaults and flags; bad lines t
     command: "perf",
     url: "http://localhost:4173/",
     port: 9333,
-    profile: "phone",
     warm: false,
     seconds: 3,
   })
   assert.equal((parseCli(["perf", "http://h/", "--warm"]) as { warm: boolean }).warm, true)
-  assert.equal(
-    (parseCli(["perf", "http://h/", "--desktop"]) as { profile: string }).profile,
-    "desktop",
-  )
   assert.equal(
     (parseCli(["shots", "http://h/", "o", "map", "--wait", "1.5"]) as { waitS: number }).waitS,
     1.5,
@@ -61,7 +56,6 @@ test("parseCli: shots, perf and drive with their defaults and flags; bad lines t
     command: "perf",
     url: "http://h/",
     port: 9333,
-    profile: "phone",
     warm: false,
     seconds: 10,
     at: { x: 4210, y: -2454 },
@@ -71,7 +65,6 @@ test("parseCli: shots, perf and drive with their defaults and flags; bad lines t
     parseCli([
       "perf",
       "http://h/",
-      "--desktop",
       // A negative x takes the = form (node:util's parseArgs reads "-526,…" as a flag).
       "--at=-526,8474",
       "--date",
@@ -85,7 +78,6 @@ test("parseCli: shots, perf and drive with their defaults and flags; bad lines t
       command: "perf",
       url: "http://h/",
       port: 9333,
-      profile: "desktop",
       warm: false,
       seconds: 10,
       at: { x: -526, y: 8474 },
