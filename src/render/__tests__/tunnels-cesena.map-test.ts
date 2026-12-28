@@ -32,11 +32,14 @@ test("Cesena: every road in a tunnel drawn at its floor, its bore under the hill
   // With a way's end indoors held level with its bore's other end (issue #247), the footway tunnel
   // 984450796 keeps its floor to its lift at (16281, -22088), low before: buried now, so one mouth is.
   // The bores 1564622924, 384684909 and 984450800 draw 18 more wall triangles (walls 38599 -> 38617).
+  // With the end nearer a crossing making up what the ends' shares leave (issue #297), the service bore
+  // 1564619332 at (17685, -7929) and the garage's 775633116 lie 1.2 and 1.0 m lower, clear of the roads
+  // over them, more of their walls under the hill (walls 38617 -> 38631).
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 336,
     passages: 125,
     metres: 13298,
-    walls: 38617,
+    walls: 38631,
     mouths: 374,
     portals: 32,
     heads: 65,
