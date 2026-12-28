@@ -175,8 +175,10 @@ test("traffic: two tractors meeting head-on on a 5 m two-way road pass each othe
     game.run(1)
     const a = along(first.id),
       b = along(second.id)
-    // each runs the way it came: the first up the run (+), the second down it (-)
-    slowest = Math.min(slowest, a.speed, -b.speed)
+    // each runs the way it came, the first up the run (+), the second down it (-), while on it: past its
+    // end the road bends or meets another, where a tractor slows
+    if (a.at < length) slowest = Math.min(slowest, a.speed)
+    if (b.at > 0) slowest = Math.min(slowest, -b.speed)
     if (metAt < 0 && a.at > b.at) metAt = t / 60
   }
   assert.ok(metAt >= 0, "they passed")
