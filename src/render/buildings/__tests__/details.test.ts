@@ -47,6 +47,24 @@ test("a church has a rose window over an arched portal on the gable its street r
   }
 })
 
+// Regression: the front's back stopped at the roof, so past the walls' corners the ground behind showed through it.
+test("a church's front has a back down to the ground, past the walls' corners too", () => {
+  const b = deep({ type: "church", h: 12 }),
+    { span } = churchFrontOf(b, lookOf(b), 1)!,
+    back = facesOf(detailsOf(b), PALETTE.stoneLight)
+      .concat(facesOf(detailsOf(b), PALETTE.limestone))
+      // Upright faces in the wall's own line.
+      .filter(
+        ({ at, up }) =>
+          Math.abs(up) < 1e-6 && [at[2]!, at[5]!, at[8]!].every((z) => Math.abs(z + Y) < 1e-6),
+      ),
+    xs = back.flatMap(({ at }) => [at[0]!, at[3]!, at[6]!]),
+    low = back.flatMap(({ at }) => [at[1]!, at[4]!, at[7]!])
+  assert.ok(Math.max(...xs) - Math.min(...xs) > 12.6)
+  assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - (span[1] - span[0])) < 1e-6)
+  assert.ok(Math.min(...low) < terrainY(X + 6, Y - 1))
+})
+
 test("a church's front stands on a free end of its nave: not on one another building stands against, nor on a side its street runs by", () => {
   const front = (more: Partial<Building>) => {
     const b = deep({ type: "church", h: 12, ...more }),

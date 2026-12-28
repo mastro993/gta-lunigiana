@@ -7,7 +7,7 @@
  * @module render/buildings/front-lamps
  */
 import type { Building } from "../../sim/map/index.ts"
-import { placeAt } from "../../sim/map/tiles.ts"
+import { placeAt, residentTile, tilesOver } from "../../sim/map/tiles.ts"
 import { boxOver, type Piece } from "../geometry.ts"
 import { lampPiece, type StreetLamp } from "../sky/lamps.ts"
 import { churchFrontOf, THICK } from "./church-front.ts"
@@ -46,6 +46,27 @@ export const clearOfFronts = (lamp: StreetLamp): StreetLamp => {
     return { ...lamp, x: lamp.x + lamp.nx * by, y: lamp.y + lamp.ny * by }
   }
   return lamp
+}
+
+/** The lamps `hungLamp` has worked out. */
+const hung = new WeakMap<StreetLamp, StreetLamp>()
+/** How far round a lamp the churches it may hang on reach, m. */
+const CHURCH = 100
+
+/** Where `lamp` is drawn hanging (`clearOfFronts`), for the light under it: kept once worked out, and its place in the map while a tile round it is not in memory. */
+export const hungLamp = (lamp: StreetLamp): StreetLamp => {
+  const known = hung.get(lamp)
+  if (known !== undefined) return known
+  const { x, y } = lamp
+  if (
+    tilesOver(x - CHURCH, y - CHURCH, x + CHURCH, y + CHURCH).some(
+      (key) => residentTile(key) === undefined,
+    )
+  )
+    return lamp
+  const clear = clearOfFronts(lamp)
+  hung.set(lamp, clear)
+  return clear
 }
 
 /** The street lamp `lamp` as a piece, clear of the churches' fronts, in the chunk the map holds it in. */

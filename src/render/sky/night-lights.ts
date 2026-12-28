@@ -11,6 +11,7 @@
  */
 import { type Object3D, PointLight, SpotLight } from "three"
 
+import { hungLamp } from "../buildings/front-lamps.ts"
 import { PALETTE } from "../palette.ts"
 import type { SkyFrame } from "./frame.ts"
 import { lampsIn, type StreetLamp } from "./lamps.ts"
@@ -218,8 +219,9 @@ export class NightLights {
     for (let s = 0; s < K_POINT; s++) {
       const id = this.lamps.ids[s]!,
         point = this.points[s]!
-      const lamp = id >= 0 ? known.get(id) : undefined
-      if (lamp !== undefined) {
+      const baked = id >= 0 ? known.get(id) : undefined
+      if (baked !== undefined) {
+        const lamp = hungLamp(baked)
         point.position.set(
           lamp.x + lamp.nx * STREET.out,
           lamp.h - STREET.down,

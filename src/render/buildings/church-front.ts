@@ -193,8 +193,8 @@ export const drawChurchFront = (tris: Triangles, b: Building, look: Look, rose: 
     const [a, c] = [tops[k - 1]!, tops[k]!],
       highs = [a[1], c[1]] as const
     top(tris, wall, [a[0], c[0]], out, highs, hex)
-    // Its back shows over the roof alone.
-    panel(tris, wall, [a[0], c[0]], Math.min(...highs) - 2 * RAISED, highs, hex, 0, true)
+    // Its back shows over the roof, and past the walls' corners down to the ground.
+    panel(tris, wall, [a[0], c[0]], base, highs, hex, 0, true)
   }
   if (portal !== undefined) {
     const { half, foot, head } = portal

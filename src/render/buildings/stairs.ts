@@ -10,9 +10,10 @@ import { pointInRing, segD2 } from "../../sim/collide.ts"
 import { type Building, MAP } from "../../sim/map/index.ts"
 import { placeAt } from "../../sim/map/tiles.ts"
 import { buildingsIn } from "../../sim/map/vectors.ts"
-import { boxOver, type Triangles } from "../geometry.ts"
+import { type Box, boxOver, type Triangles } from "../geometry.ts"
 import { terrainY } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
+import { lampsIn } from "../sky/lamps.ts"
 import { columnsOf, doorEdge, storeysOf } from "./facades.ts"
 import type { Look } from "./materials.ts"
 import { across, block, panel, pointOn, type Span, top, type Wall, wallsOf } from "./walls.ts"
@@ -25,6 +26,10 @@ const DOOR = { half: 0.5, height: 2 } as const
 /** The climb they take, m, and one step's rise and tread. */
 const CLIMB = { least: 1.6, most: 3.8 } as const
 const STEP = { rise: 0.35, tread: 0.32 } as const
+/** The most a flight climbs a metre: over ground that falls away at its foot it would stand on end. */
+const STEEPEST = 1.5
+/** A wall lantern this near the stairs' span, m, hangs in their way. */
+const LANTERN = 0.3
 /** Wall kept from its corners, m. */
 const CORNER = 0.15
 /** The parapet along the landing and the flight: its height and thickness, m. */
@@ -51,7 +56,7 @@ export interface Stairs {
   readonly foot: number
 }
 
-/** Whether nothing is in the way on the strip `span` of `wall`: no building out to ROOM past the stairs, a wing of `b` itself neither, and no road under them. */
+/** Whether nothing is in the way on the strip `span` of `wall`: no building out to ROOM past the stairs, a wing of `b` itself neither, no road under them and no lantern on the wall. */
 const clearOf = (wall: Wall, [s0, s1]: Span): boolean => {
   const points: Array<readonly [number, number]> = [],
     count = Math.ceil((s1 - s0) / EVERY)
@@ -63,7 +68,20 @@ const clearOf = (wall: Wall, [s0, s1]: Span): boolean => {
   buildingsIn(...box, (_i, { outer }) => {
     if (clear && points.some(([x, y]) => pointInRing(x, y, outer))) clear = false
   })
-  return clear && !overRoad(points)
+  return clear && !overRoad(points) && !underLantern(wall, [s0, s1], box)
+}
+
+/** Whether a street lantern hangs over the strip `span` of `wall`, `box` round it. */
+const underLantern = (wall: Wall, [s0, s1]: Span, box: Box): boolean => {
+  let found = false
+  lampsIn(...box, (_id, { x, y }) => {
+    const dx = x - wall.ax,
+      dy = y - wall.ay,
+      s = dx * wall.dx + dy * wall.dy,
+      out = dx * wall.dy - dy * wall.dx
+    if (s > s0 - LANTERN && s < s1 + LANTERN && out > 0 && out < OUT + LANTERN) found = true
+  })
+  return found
 }
 
 /** Whether any of `points`, a few metres of one wall's, lies on the carriageway of a road at grade. */
@@ -117,6 +135,7 @@ export const stairsOf = (b: Building, eave: number): Stairs | undefined => {
           }
           const ends = [door - way * (LANDING + run), door + way * LANDING] as const,
             span = [Math.min(...ends), Math.max(...ends)] as const
+          if (landing - foot > STEEPEST * run) continue
           if (landing - foot < CLIMB.least || span[0] < CORNER || span[1] > wall.len - CORNER)
             continue
           if (clearOf(wall, span)) return { edge, column, storey, span, door, way, landing, foot }

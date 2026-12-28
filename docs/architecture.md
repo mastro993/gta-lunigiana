@@ -2219,17 +2219,18 @@ does, and only into the chunk's solid and glow meshes: no texture and no materia
   - Chimneys stand by the ridge of three borgo houses in four, of every tower house and, one or two,
     of a palazzo; a flat roof and an annex have none. The doors of 40% of the borgo houses and of
     every tower house, palazzo, church, tower and castle have round heads.
-  - Stone stairs (`stairs.ts`) climb to a first-floor door on one borgo house in seven: 30% ask for
-    them, and half of those have a wall for them. The door takes a window's place, on a wall that is
-    not the front, where no building stands within 0.5 m of the stairs and no road at grade runs
-    under them; the windows behind the flight are left out.
+  - Stone stairs (`stairs.ts`) climb to a first-floor door on one borgo house in eight: 30% ask for
+    them, and four in nine of those have a wall for them. The door takes a window's place, on a wall
+    that is not the front, where no building stands within 0.5 m of the stairs, no road at grade runs
+    under them, no lantern hangs over them and the ground does not fall away so far that they would
+    climb over 1.5 m a metre; the windows behind the flight are left out.
   - A church or a chapel has a front (`church-front.ts`): a gabled wall 0.6 m over the roof behind it,
     with a rose window over an arched portal. It stands on the free gable its street runs by, else on
     the widest nave's, the western of its two ends, as churches face; under a flat roof it is a
     screen on the front. 435 of the 509 churches and 397 of the 559 chapels that are no annex have
     one; the others' ends are round apses or stand against other buildings.
     The build hangs the wall lanterns on the surveyed wall, reading no recipe, so one on a front is
-    drawn hanging from the front's face (`front-lamps.ts`): nine stood inside it.
+    drawn hanging from the front's face (`front-lamps.ts`), its light with it: nine stood inside it.
   - A bell tower, and a tower under tiles, has a belfry (`towers.ts`): dark arches on every wall
     between two courses of stone, inside its surveyed height, and a cross. Its walls against other
     buildings have arches too, as those end far under them.
@@ -2281,7 +2282,7 @@ in Node (best of 8):
 
 On the production build, three runs each in turn with main (headless Chrome), the heap stays 129–131
 MB (129–131), the phone's first frame 5.55–5.64 s (5.52–5.62) and the desktop's 0.57–0.60 s
-(0.60–0.61). The details add 4 KB gzipped to the download: 4,999,272 B of the 5,000,000 B budget
+(0.60–0.61). The details add 4 KB gzipped to the download: 4,999,458 B of the 5,000,000 B budget
 (4.995 MB), so **the next addition to the bundle has to free as much as it brings**. `pnpm playtest
 drive` drops no frame: the slowest of three runs is 21.2 ms, the other two's 16.8 ms.
 
@@ -5115,14 +5116,15 @@ or builds them from the pinned inputs and checks a second build on another runne
     `piece.test.ts`: half the windows lit of every type people use and of no other, no window in the
     ground or over the door, a flat roof's parapet round its courtyard too, and what a building's
     walls and roof are drawn up to against `topOf`; `details.test.ts`: a church's front on the end
-    its street, its neighbours or the west choose, a belfry's arches clear of the windows, merlons
+    its street, its neighbours or the west choose, its back down to the ground, a belfry's arches
+    clear of the windows, merlons
     round a courtyard and a round tower, no corbel on a shared wall, no chimney on an annex, and the
     outside stairs near the spawn clear of every building; and over the whole map
     `roofs.map-test.ts` (no hole over a footprint, no wall over its roof),
     `building-variety.map-test.ts` (the types, forms and looks at the six baseline spots, no flat
     roof in tiles, the slabs' share by part) and `building-details.map-test.ts` (the rose window of
     Sarzana's cathedral, the Campanone's belfry, Sarzanello's battlements, how many churches have a
-    front, and no lantern inside one); `world.test.ts` (and
+    front, no lantern inside one or over a flight of stairs, and no flight on end); `world.test.ts` (and
     `world.long-test.ts`): the glow and water meshes, the SR445 tunnel's walls in a mesh of the
     solid's material that casts no shadow, the clock moved across the seasons turning the trees'
     uniforms with no chunk built again, the world and the crossings' nodes made
