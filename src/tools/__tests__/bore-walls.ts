@@ -13,6 +13,7 @@ import {
   ON_DECK,
   ONE_LEVEL,
 } from "../../sim/map/kinds.ts"
+import { PERSON_RADIUS } from "../../sim/tuning.ts"
 import { COVER, REACH } from "../bore-walls.ts"
 import { type Buffered, segIndex } from "../spatial-index.ts"
 
@@ -40,14 +41,15 @@ interface ShippedWalls {
   readonly levels: ArrayLike<number>
 }
 
-/** Whom the walls stop: its name in the faults, and whether it goes on roads of class `cls`. */
+/** Whom the walls stop: its name in the faults, whether it goes on roads of class `cls`, and how far from a wall it touches it stands along its road, m. */
 interface Body {
   readonly name: string
   readonly uses: (cls: string) => boolean
+  readonly reach: number
 }
 /** A car, which the drive walls stop, and someone on foot, whom the walk walls do. */
-export const CAR: Body = { name: "a car", uses: isDrivable },
-  WALKER: Body = { name: "someone on foot", uses: () => true }
+export const CAR: Body = { name: "a car", uses: isDrivable, reach: REACH },
+  WALKER: Body = { name: "someone on foot", uses: () => true, reach: PERSON_RADIUS }
 
 /** How far apart the check reads the edge of a bore's room, m: the build's own step (`OPEN_STEP` in wall-pieces.ts). */
 const STEP = 0.25
@@ -71,7 +73,7 @@ const SHIPPED = 0.1
 const INSIDE = 0.5
 /** A surface or a hill is on, or over, a level within this margin of it, m: the profiles are stored to 0.1 m. */
 const LEVEL_MARGIN = 0.15
-/** How far apart a wall is read along it, and a road's surface along the road within REACH of it, for the bodies it stops, m. */
+/** How far apart a wall is read along it, and a road's surface along the road within a body's reach of it, for the bodies it stops, m. */
 const STOP_STEP = 0.5
 /** A wall with a level this near a bore's floor by it is that bore's, m: a piece's level is its floor's at its middle to 0.1 m, and rises LEVEL_STEP (0.1 m) at most along it. */
 const ITS_FLOOR = 0.1 + LEVEL_MARGIN
@@ -108,7 +110,7 @@ const boreEnds = (roads: ReadonlyArray<ShippedRoad>) => {
  *   running on through, never past a mouth) with the hill over it more than COVER over the floor,
  *   where the body on the floor meets no wall;
  * - a wall with a level on a bore's floor, by it, standing INSIDE the carriageway of a road the body uses with that road's
- *   surface on its level within REACH of it along the road, where a body touching the wall stands: a
+ *   surface on its level within the body's reach of it along the road, where a body touching the wall stands: a
  *   junction in a tunnel walled off, a bore across its own road, or one across a ramp beside it.
  * One line per tunnel, at its first failure; empty when every bore holds where it should and only
  * there.
@@ -161,22 +163,23 @@ export const boreFaults = (
   const near = segIndex<number>()
   for (let w = 0; 4 * w + 3 < walls.length; w++)
     near.add(walls[4 * w]!, walls[4 * w + 1]!, walls[4 * w + 2]!, walls[4 * w + 3]!, ON, levels[w]!)
-  /** The lowest and highest surface of road `index` at (x, y) and every `step` m either way to REACH along its segment `s`, m. */
+  /** The lowest and highest surface of road `index` at (x, y) and every `step` m or less either way to `reach` along its segment `s`, m. */
   const surfaces = (
     index: number,
     x: number,
     y: number,
     s: { readonly ax: number; readonly ay: number; readonly bx: number; readonly by: number },
     step: number,
+    reach: number,
   ) => {
     const len = Math.hypot(s.bx - s.ax, s.by - s.ay),
       ux = len === 0 ? 0 : (s.bx - s.ax) / len,
       uy = len === 0 ? 0 : (s.by - s.ay) / len,
-      n = Math.ceil(REACH / step)
+      n = Math.ceil(reach / step)
     let lo = Infinity,
       hi = -Infinity
     for (let k = -n; k <= n; k++) {
-      const z = level(index, x + ux * ((REACH * k) / n), y + uy * ((REACH * k) / n))
+      const z = level(index, x + ux * ((reach * k) / n), y + uy * ((reach * k) / n))
       lo = Math.min(lo, z)
       hi = Math.max(hi, z)
     }
@@ -188,7 +191,7 @@ export const boreFaults = (
     rooms.within(x, y, (s, d2) => {
       if (inside || past(s, x, y)) return
       const { road, index } = s.data,
-        { lo, hi } = surfaces(index, x, y, s, REACH),
+        { lo, hi } = surfaces(index, x, y, s, REACH, REACH),
         depth = roomOf(road) - Math.sqrt(d2)
       inside =
         lo - z < ONE_LEVEL + LEVEL_MARGIN &&
@@ -228,7 +231,7 @@ export const boreFaults = (
         const { road, index } = s.data
         if (isBored(road) && Math.abs(level(index, x, y) - wall) < ITS_FLOOR) bores.push(index)
         if (!body.uses(road.cls) || Math.sqrt(d2) >= road.w / 2 - INSIDE || past(s, x, y)) return
-        const { lo, hi } = surfaces(index, x, y, s, STOP_STEP)
+        const { lo, hi } = surfaces(index, x, y, s, STOP_STEP, body.reach)
         if (lo - wall < ONE_LEVEL - LEVEL_MARGIN && wall - hi < ONE_LEVEL - LEVEL_MARGIN)
           inside.push(
             `a wall at ${wall.toFixed(1)} m stops ${body.name} on road ${road.id} at ${lo.toFixed(2)}–${hi.toFixed(2)} m by (${x.toFixed(1)}, ${y.toFixed(1)})`,

@@ -146,7 +146,7 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   standing more than 0.4 m over the floor (the build's `COVER`, 0.25 m, and 0.15 m for the profiles
   stored on 0.1 m), or where a bore wall (a wall on a bore's floor by it) stands inside a drivable
   road's carriageway, or any road's for someone on foot, on its level anywhere a body touching it
-  stands (`REACH` along the road), or
+  stands (`REACH` along the road for a car, a person's radius on foot), or
   where a car or someone on foot on a bore's floor anywhere inside its walls stands `ON_DECK` (0.5
   m) or more off it or on the bare hill, or a wheel thrown up off it lands on the hill (issue #265).
   The build (`bore-walls.ts`) opens and levels every bore wall from the shipped roads and the

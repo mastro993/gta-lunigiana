@@ -18,6 +18,7 @@
 import { Ops } from "@typeonce/ritmo-math"
 
 import { BORE_KERB, isBored, ONE_LEVEL } from "../sim/map/kinds.ts"
+import { PERSON_RADIUS } from "../sim/tuning.ts"
 import { VEHICLES } from "../sim/vehicles.ts"
 import type { RoadF } from "./features.ts"
 import { grownBox, lineBox, nearBoxes } from "./geometry.ts"
@@ -38,6 +39,8 @@ export const COVER = 0.25
  * wall's level: on a ramp, metres short of where the road beside it comes onto the wall's level.
  */
 export const REACH = Math.max(...Object.values(VEHICLES).map((v) => v.length)) / 2
+/** Where along its road from a wall a body that touches it stands, m: a vehicle up to REACH off either way, someone on foot their radius. */
+const STANDS = [-REACH, -PERSON_RADIUS, 0, PERSON_RADIUS, REACH]
 /** A point this near the edge of a bore's room (m) is on it, not in it: its own bore leaves its wall standing, its ends on 0.1 m. */
 const SLACK = 0.15
 /** A bend's or a joint's arc is drawn in chords of at most this angle, rad: under 1% of its radius inside it, 4 cm in a 4.5 m room. */
@@ -69,7 +72,7 @@ const arc = (cx: number, cy: number, r: number, from: number, by: number): Line 
  * opens wherever a road's room reaches it (a bore's out to its walls, SLACK short of them, another
  * road's carriageway, each ending square where it ends on a road running on through) with its
  * surface within REACH of there along it within ONE_LEVEL + LEVEL_STEP of the floor (read at the
- * point and REACH either way along the room's segment), and wherever the terrain over it stands
+ * point and at STANDS along the room's segment), and wherever the terrain over it stands
  * COVER or less over the floor.
  */
 export const boreWalls = (
@@ -197,9 +200,9 @@ export const boreWalls = (
         const len = Math.sqrt((bx - ax) ** 2 + (by - ay) ** 2),
           u = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (len * len)
         if (((ends & 1) !== 0 && u < 0) || ((ends & 2) !== 0 && u > 1)) return
-        const ux = ((bx - ax) / len) * REACH,
-          uy = ((by - ay) / len) * REACH,
-          near = [level(j, x - ux, y - uy), level(j, x, y), level(j, x + ux, y + uy)]
+        const ux = (bx - ax) / len,
+          uy = (by - ay) / len,
+          near = STANDS.map((a) => level(j, x + ux * a, y + uy * a))
         open =
           Math.min(...near) - z < ONE_LEVEL + LEVEL_STEP &&
           z - Math.max(...near) < ONE_LEVEL + LEVEL_STEP

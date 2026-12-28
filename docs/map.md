@@ -4401,7 +4401,9 @@ walls held them before, and stores neither of those.
   `ONE_LEVEL` + 0.1 m of the floor at the wall or `REACH` (5.4 m, half the bus's length) either way
   along the road: a car touching a wall stands up to that far from it, its level read at its middle,
   so on a ramp beside a bore it meets the bore's wall metres short of where the ramp itself comes
-  onto the wall's level. Cesena's three service tunnels 775633109, 775633114 and 775633116, drawn
+  onto the wall's level; and a person's radius either way, for someone on foot (`STANDS`): the
+  steps 717088460, which climb 1.5 m in 1.6 m by the 1.4 m path tunnel 717088463, lie on its walls'
+  level only between the wall and half a bus off, and its wall caught whoever climbed them. Cesena's three service tunnels 775633109, 775633114 and 775633116, drawn
   side by side 1.5–3 m apart in height with their carriageways overlapping, cost 775633109 every
   lane class while the build read the level at the wall alone. Where the hill over a wall stands
   0.25 m or less over the floor (`COVER`: the drawn walls stop 0.25 m under the hill), no wall is
@@ -5925,7 +5927,8 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   long climbing 3.9 m); and no bore wall (a wall with a level within 0.25 m of a bore's floor by
   it), read every 0.5 m along it, stands 0.5 m inside the carriageway of a road the body uses (a
   drivable one's for the car, any for someone on foot) with that road's
-  surface, read every 0.5 m to `REACH` either way along it, within 1.85 m of the wall's level. And a
+  surface, read every 0.5 m to `REACH` either way along it for a car and a person's radius either
+  way on foot, within 1.85 m of the wall's level. And a
   car or someone on foot on each bore's floor, read every metre along it and every 0.5 m across it
   out to 0.05 m inside its walls, and every 0.5 m round each bend and joint out to there, short of
   the lines across a mouth, stands within `ON_DECK` of the floor (`floorFaults`; a joint's floors
