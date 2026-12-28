@@ -4514,8 +4514,8 @@ deck only from its level, along the road at its ends.
   the road does. The build first walks each road meeting the end onto the deck, on its centreline
   and both verges, from 6 m back to 6 m on (`waysOnto`): where that walk reaches the deck's top with
   no step of 2 m or more, no wall stands within a body of it, as a verge leads onto its deck from as
-  far under it (above). Opened wherever a verge stood within 2 m of the end instead, the walls let a
-  walker from under 42 of Lunigiana's decks up onto them.
+  far under it (above). Opened wherever a verge stood within 2 m of the end instead, the walls let
+  walkers from under the decks up onto them.
 
 The walls under the decks are worked out on the game's ground, as a deck's ends meet it: on the
 build's own ground copy they stood a few centimetres off, the most 2.41 m at the north end of
