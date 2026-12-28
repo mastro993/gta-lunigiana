@@ -1,7 +1,7 @@
 /**
  * Lamp beams, a graphics switch: at night in rain, snow or fog, the headlights' cones and the street
- * lamps' light show in the air. One instanced cone mesh, a cone for each light of the night-light
- * pool (`night-lights.ts`: 4 headlights, then 8 street lamps), placed on its light each frame: a
+ * lamps' light show in the air. One instanced cone mesh, a cone for each headlight of the pool
+ * (`night-lights.ts`), then one for each street lamp round the view (`lamp-field.ts`): a
  * headlight's opens from the lamp toward its beam's aim, a street lamp's points straight down.
  *
  * - Unlit and additive, depth-tested but writing no depth, so a wall in front hides a beam and the
@@ -11,7 +11,7 @@
  * - A beam is brightest at its lamp and fades out along its length, and brighter through its middle
  *   than at its rim, where the eye looks through less of it (both faces drawn, each by how squarely
  *   it faces the camera).
- * - Its colour is its light's, as bright as the light (the pool's fade and the lamps' level) and the
+ * - Its colour is its light's, as bright as the light (a headlight's fade and the lamps' level) and the
  *   air (`airFor`), divided by the exposure, so a beam shows as bright at dusk as at midnight, as the
  *   lit windows do.
  * - Drawn only while the switch is on, the lamps are on and the air holds rain, snow or fog. The mesh
@@ -32,6 +32,7 @@ import {
   OneFactor,
   Quaternion,
   ShaderMaterial,
+  type SpotLight,
   SrcAlphaFactor,
   Vector3,
   ZeroFactor,
@@ -39,7 +40,11 @@ import {
 
 import type { Conditions } from "../../sim/sky/local.ts"
 import { DRAW_ORDER } from "../order.ts"
-import { FULL_CANDELA, K_POINT, K_SPOT, type NightLights } from "./night-lights.ts"
+import { PALETTE } from "../palette.ts"
+import { lightOf } from "./lamp-field.ts"
+import { MOST_LAMPS } from "./lamp-light.ts"
+import type { StreetLamp } from "./lamps.ts"
+import { FULL_CANDELA, K_SPOT } from "./night-lights.ts"
 import { SKY_UNIFORMS } from "./uniforms.ts"
 
 /**
@@ -111,19 +116,18 @@ const FRAGMENT = /* glsl */ `
     gl_FragColor = vec4(vColor * (fade * vFacing / uExposure), 1.0);
   }`
 
-/** What the beams follow: the night-light pool's headlights and street lamps. */
-type BeamLights = Pick<NightLights, "spots" | "points">
-
 const UP = new Vector3(0, 1, 0),
   DOWN = new Vector3(0, -1, 0),
   NONE = new Matrix4().makeScale(0, 0, 0),
-  BLACK = new Color(0, 0, 0)
+  BLACK = new Color(0, 0, 0),
+  LAMP = new Color(PALETTE.lampLight)
 
 /** The lamp beams: add `mesh` to the scene once, before the first frame, and `update` it every frame. */
 export class LampBeams {
-  /** One cone per light of the pool, headlights first. */
+  /** One cone per light, the pool's headlights first. */
   readonly mesh: InstancedMesh<BufferGeometry, ShaderMaterial>
   private readonly toward = new Vector3()
+  private readonly apex = new Vector3()
   private readonly turn = new Quaternion()
   private readonly scale = new Vector3()
   private readonly matrix = new Matrix4()
@@ -144,7 +148,7 @@ export class LampBeams {
       depthWrite: false,
       side: DoubleSide,
     })
-    const count = K_SPOT + K_POINT
+    const count = K_SPOT + MOST_LAMPS
     this.mesh = new InstancedMesh(unitCone(), material, count)
     this.mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(count * 3), 3)
     this.mesh.renderOrder = DRAW_ORDER.beams
@@ -155,37 +159,25 @@ export class LampBeams {
 
   /**
    * Shows the beams while `on`, the `lamps` are on and the `air` (`airFor`) holds rain, snow or fog,
-   * each on its light of the pool, as bright as the light and the air.
+   * one on each headlight of `spots` and each of the `streetLamps`, as bright as its light and the air.
    */
   update(
-    lights: BeamLights,
+    spots: ReadonlyArray<SpotLight>,
+    streetLamps: ReadonlyArray<StreetLamp>,
     { on, lamps, air }: { readonly on: boolean; readonly lamps: number; readonly air: number },
   ): void {
     const mesh = this.mesh
     mesh.visible = on && lamps > 0 && air > 0
     if (!mesh.visible) return
-    for (const [i, spot] of lights.spots.entries()) {
+    for (const [i, spot] of spots.entries()) {
       const aim = this.toward.subVectors(spot.target.position, spot.position).normalize()
-      this.place(
-        i,
-        spot.position,
-        aim,
-        BEAM.head,
-        spot.intensity / FULL_CANDELA.head,
-        spot.color,
-        air,
-      )
+      this.place(i, spot.position, aim, BEAM.head, spot.intensity / FULL_CANDELA, spot.color, air)
     }
-    for (const [j, point] of lights.points.entries())
-      this.place(
-        K_SPOT + j,
-        point.position,
-        DOWN,
-        BEAM.street,
-        point.intensity / FULL_CANDELA.street,
-        point.color,
-        air,
-      )
+    for (const [j, lamp] of streetLamps.entries()) {
+      const [x, y, h] = lightOf(lamp)
+      this.place(K_SPOT + j, this.apex.set(x, h, -y), DOWN, BEAM.street, lamps, LAMP, air)
+    }
+    mesh.count = K_SPOT + streetLamps.length
     mesh.instanceMatrix.needsUpdate = true
     mesh.instanceColor!.needsUpdate = true
   }

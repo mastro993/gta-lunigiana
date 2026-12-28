@@ -4,7 +4,7 @@
  * `draw` works out this frame's light (`light.ts`) and the sky frame every effect reads, then drives
  * the key light (the sun, or the moon at night) and its shadow box, the hemisphere, the clear colour,
  * the shared uniforms, the post pass's fog, sun shafts, exposure and rain splashes, the rain and snow, the bolts,
- * the night light pool and its lamp beams, and hands the surface weather (snow, wet ground, cloud
+ * the headlights, the street lamps' light and their lamp beams, and hands the surface weather (snow, wet ground, cloud
  * shadows, the trees' bend) its uniforms. Every light and weather mesh is made here at
  * construction, before the first frame compiles the shaders, and is driven only by colour and
  * intensity after. Host state for the page's life: it is recomputed from the saved clock and
@@ -22,6 +22,7 @@ import { sunOver } from "../../sim/sky/day.ts"
 import { type Season, seasonOn } from "../../sim/sky/leaves.ts"
 import { conditionsAt, type FogLayers, fogLayers, windAt } from "../../sim/sky/local.ts"
 import { place } from "../../sim/sky/place.ts"
+import type { Lights } from "../actor-shadows.ts"
 import { linear } from "../geometry.ts"
 import type { ShadowLevel } from "../graphics.ts"
 import { applyFlowers } from "../ground-cover/material.ts"
@@ -31,8 +32,10 @@ import { type PixelView, viewAxes, WIDEST_ZOOM } from "../pipeline.ts"
 import { followSun, type HeldBox, holdBox, shadowBase, shadowFit } from "../shadow-box.ts"
 import { writeSplashes } from "../splashes.ts"
 import { terrainAgainst } from "../terrain-ceiling.ts"
+import { SHADE_UNIFORMS } from "./actor-shade.ts"
 import { airFor, LampBeams } from "./beams.ts"
 import { type SkyFrame } from "./frame.ts"
+import { LampField } from "./lamp-field.ts"
 import {
   aimToward,
   type Aim,
@@ -119,8 +122,10 @@ export class SkyHost {
   readonly precipitation = new Precipitation()
   /** Lightning bolts and the scene flash. */
   readonly bolts: Bolts
-  /** Headlight beams and street-lamp lights. */
+  /** Headlight beams. */
   readonly lights: NightLights
+  /** The street lamps round the view, which light every lit material. */
+  readonly lampField = new LampField()
   /** The night lights' beams in rain, snow or fog. */
   readonly beams = new LampBeams()
   /** The Sun shafts switch (graphics settings): the fog is marched through the shadow map only while the shadow pass runs too. */
@@ -217,7 +222,13 @@ export class SkyHost {
     this.level = level
     this.levelMoved = true
     this.key.shadow.intensity = level === "off" ? 0 : 1
+    SHADE_UNIFORMS.uActorShadows.value = level !== "off"
     this.key.shadow.mapSize.setScalar(SHADOW.size[level === "off" ? "normal" : level])
+  }
+
+  /** What shines on the night's streets, as `draw` left it: how far the lamps are on, the lamps round the view and the headlights. */
+  lit(): Lights {
+    return { on: this.frame?.lamps ?? 0, lamps: this.lampField.lamps, beams: this.lights.spots }
   }
 
   /** After the camera has moved: this frame's light, shadows, fog, rain, bolts and night lights for `view`. */
@@ -379,7 +390,13 @@ export class SkyHost {
       height: view.view.y / WIDEST_ZOOM,
     })
     this.lights.update(frame, focus, this.cars)
-    this.beams.update(this.lights, { on: this.lampBeams, lamps: frame.lamps, air: airFor(here) })
+    // By day no material reads it: the start, at 08:00, waits for no lamp.
+    if (frame.lamps > 0) this.lampField.follow(x, y)
+    this.beams.update(this.lights.spots, this.lampField.lamps, {
+      on: this.lampBeams,
+      lamps: frame.lamps,
+      air: airFor(here),
+    })
     this.look = {
       frame,
       sun: { elevation: sun.elevation, azimuth: sun.azimuth },

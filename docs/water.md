@@ -532,7 +532,7 @@ runs beside them, and a parked car off a beach's sand.
   moment, so the water twinkles without flashing, and it holds still in the pause and under
   reduced motion. A low sun sparkles only from beyond the water or beside it, never from behind
   the camera, so a turn of the view can take it away; a high summer sun sparkles from every side.
-- **The mirror** (the graphics settings' Water reflections, High and Ultra;
+- **The mirror** (the graphics settings' Reflections, High and Ultra;
   [architecture.md](architecture.md#post-pass)): banks, bridges, houses, trees and boats mirror in
   rivers, lakes and the sea by 0.4 of the water's colour (`MIRROR` in
   `render/sky/water-shader.ts`, TUNED by eye), where the frame shows what the water's reflected ray

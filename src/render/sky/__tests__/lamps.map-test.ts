@@ -4,6 +4,8 @@ import { test } from "node:test"
 import { wholeMap } from "../../../tools/map-file.ts"
 import { inRects, PARTS } from "../../../tools/region.ts"
 import { platformLamps } from "../../stations.ts"
+import { lampsReaching, lightOf } from "../lamp-field.ts"
+import { CELL, CELLS, MOST_LAMPS, PER_CELL } from "../lamp-light.ts"
 import { placeLamps, streetLampOf } from "../lamps.ts"
 import { assertLanternsWhole, assertOnLitStreets, assertOnWalls, litOf } from "./lamp-checks.ts"
 
@@ -45,4 +47,35 @@ test("street lamps: on lit streets in villages, never two within 18 m, all over 
 // Regression: the lantern's body was only its glass, which is not drawn by day: a cap, a 0.36 m gap and a floating foot.
 test("street lamps: a lantern is whole by day, solid from its foot to its cap on its axis, all of it inside the glass lit at night, all over the map", () => {
   assertLanternsWhole(lamps)
+})
+
+test("street lamps: no cell of the light's window has more lamps in reach than it lists, and no window more than the list holds, all over the map", () => {
+  const blocks = new Map<string, Array<(typeof lamps)[number]>>(),
+    side = (CELLS * CELL) / 2,
+    keyOf = (i: number, j: number) => `${i},${j}`
+  for (const lamp of lamps) {
+    const key = keyOf(Math.floor(lamp.x / side), Math.floor(lamp.y / side)),
+      block = blocks.get(key)
+    if (block === undefined) blocks.set(key, [lamp])
+    else block.push(lamp)
+  }
+  let window = 0,
+    cell = 0
+  for (const key of blocks.keys()) {
+    const [i, j] = key.split(",").map(Number) as [number, number]
+    // A window anywhere, with the lamps' range round it, lies in the 4 × 4 blocks from one of them.
+    const held = Array.from({ length: 16 }, (_, k) => blocks.get(keyOf(i + (k % 4), j + (k >> 2))))
+    window = Math.max(window, held.flatMap((b) => b ?? []).length)
+  }
+  for (const lamp of lamps) {
+    const [x, y] = lightOf(lamp),
+      near = lamps.filter((l) => Math.abs(l.x - x) < 60 && Math.abs(l.y - y) < 60)
+    const i = Math.floor(x / CELL),
+      j = Math.floor(y / CELL)
+    for (let dj = -2; dj <= 2; dj++)
+      for (let di = -2; di <= 2; di++)
+        cell = Math.max(cell, lampsReaching(near, (i + di) * CELL, (j + dj) * CELL).length)
+  }
+  assert.ok(window <= MOST_LAMPS, `${window} lamps round a window`)
+  assert.ok(cell <= PER_CELL, `${cell} lamps reach a cell`)
 })
