@@ -7,7 +7,7 @@ import { gridGround, levelOn } from "../build-ground.ts"
 import type { RoadF } from "../features.ts"
 import { segDist2 } from "../geometry.ts"
 import type { Grid } from "../terrain.ts"
-import { boreFaults, floorFaults, type ShippedRoad } from "./bore-walls.ts"
+import { boreFaults, CAR, floorFaults, type ShippedRoad, WALKER } from "./bore-walls.ts"
 
 /** A road as the build carries it (`f`) and as the map ships it, its profile `z` at every vertex or each one's. */
 const road = (
@@ -171,21 +171,23 @@ test("bore walls open where a road on the floor's level joins the bore, close ro
   assert.deepEqual(levelsAt(27.2, 3.6), [], "the second one's, before it")
   // Under the road over the hill at x 70, 12 m over the floor.
   assert.deepEqual(levelsAt(70, 20 + wall), [100.2])
-  assert.deepEqual(
-    boreFaults(
-      ROADS.map((r) => r.shipped),
-      { drive: built.walls, levels: { drive: built.levels } },
-      level,
-      ground.terrainZ,
-    ),
-    [],
-  )
+  for (const body of [CAR, WALKER])
+    assert.deepEqual(
+      boreFaults(
+        ROADS.map((r) => r.shipped),
+        body,
+        built,
+        level,
+        ground.terrainZ,
+      ),
+      [],
+    )
 })
 
 test("boreFaults: an opening under the hill where no road on the floor's level reaches, and a wall with a level across a carriageway on its level, each one", () => {
   const shipped = ROADS.map((r) => r.shipped)
-  const faults = (drive: ReadonlyArray<number>, levels: ReadonlyArray<number>) =>
-    boreFaults(shipped, { drive, levels: { drive: levels } }, level, ground.terrainZ)
+  const faults = (walls: ReadonlyArray<number>, levels: ReadonlyArray<number>) =>
+    boreFaults(shipped, CAR, { walls, levels }, level, ground.terrainZ)
   // The walls round the bend at (30, 0) taken out.
   const kept = built.levels.flatMap((_, w) =>
     Math.hypot(built.walls[4 * w]! - 30, built.walls[4 * w + 1]!) < 6 ? [] : [w],
@@ -273,11 +275,12 @@ test("boreFaults: an opening under the hill shorter than two of the build's samp
     )
   assert.ok(w >= 0)
   const shortBy = (cut: number) => {
-    const drive = [...built.walls]
-    drive[4 * w] = 2.3 + cut
+    const walls = [...built.walls]
+    walls[4 * w] = 2.3 + cut
     return boreFaults(
       ROADS.map((r) => r.shipped),
-      { drive, levels: { drive: built.levels } },
+      CAR,
+      { walls, levels: built.levels },
       level,
       ground.terrainZ,
     )
@@ -337,7 +340,8 @@ test("a bore's wall opens across a ramp beside it from where a car on the ramp c
   assert.deepEqual(
     boreFaults(
       stacked.map((r) => r.shipped),
-      { drive: walls.walls, levels: { drive: walls.levels } },
+      CAR,
+      walls,
       on,
       under.terrainZ,
     ),
@@ -421,7 +425,8 @@ test("a joint of bores is walled across the wider one's end, on the narrower one
     assert.deepEqual(
       boreFaults(
         joined.map((r) => r.shipped),
-        { drive: built.walls, levels: { drive: built.levels } },
+        CAR,
+        built,
         on,
         under.terrainZ,
       ),
@@ -478,9 +483,10 @@ test("a road with no bore ending on a bore running on through leaves the bore's 
   const faults = (gone: (w: number) => boolean) =>
     boreFaults(
       joined.map((r) => r.shipped),
+      CAR,
       {
-        drive: built.walls.filter((_, k) => !gone(k >> 2)),
-        levels: { drive: built.levels.filter((_, w) => !gone(w)) },
+        walls: built.walls.filter((_, k) => !gone(k >> 2)),
+        levels: built.levels.filter((_, w) => !gone(w)),
       },
       on,
       at.terrainZ,
@@ -551,7 +557,8 @@ test("a wide bore ending on a narrower one running on through leaves the narrowe
   assert.deepEqual(
     boreFaults(
       t.map((r) => r.shipped),
-      { drive: walls.walls, levels: { drive: walls.levels } },
+      CAR,
+      walls,
       on,
       under.terrainZ,
     ),
@@ -605,7 +612,8 @@ test("a bore ending at a slant on a narrower one running on through is walled ac
   assert.deepEqual(
     boreFaults(
       t.map((r) => r.shipped),
-      { drive: walls.walls, levels: { drive: walls.levels } },
+      CAR,
+      walls,
       on,
       under.terrainZ,
     ),

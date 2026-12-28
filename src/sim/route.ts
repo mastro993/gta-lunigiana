@@ -14,8 +14,10 @@ import { isWalkEdge } from "./edges.ts"
 import { worksFarm } from "./farm-edges.ts"
 import { type Lane, laneOf, peel, roadOf, type Step, stepKey } from "./lanes.ts"
 import { graph, MAP, type RoadClass, type RoadInfo, roadClassOf, vergeOf } from "./map/index.ts"
+import { BORE_KERB, isBored } from "./map/kinds.ts"
 import { offsetAt } from "./map/lane-table.ts"
 import { residentsAlong } from "./population/density.ts"
+import { PERSON_RADIUS } from "./tuning.ts"
 import {
   LANE_CLASSES,
   type LaneClass,
@@ -72,8 +74,17 @@ export const alongLane = (lane: Lane, x: number, y: number): number =>
 export const endNode = (edge: number, forward: boolean): number =>
   forward ? graph.edgeB(edge) : graph.edgeA(edge)
 
-/** Pedestrians keep to the verge of roads and to the middle of paths, steps and tracks, or where the road's `verge` says (off the railway). */
-export const walkSide = (road: RoadInfo): number => road.verge ?? vergeOf(roadClassOf(road), road.w)
+/** How far clear of a road tunnel's bore walls its pedestrians walk, m, their body's edge. */
+const OFF_BORE = 0.1
+
+/**
+ * Pedestrians keep to the verge of roads and to the middle of paths, steps and tracks, or where the
+ * road's `verge` says (off the railway); in a road tunnel, no nearer its bore walls than OFF_BORE.
+ */
+export const walkSide = (road: RoadInfo): number => {
+  const verge = road.verge ?? vergeOf(roadClassOf(road), road.w)
+  return isBored(road) ? Math.min(verge, road.w / 2 + BORE_KERB - PERSON_RADIUS - OFF_BORE) : verge
+}
 
 /** Cruising speed of AI traffic by road class, m/s (service roads and the rest: 5). */
 const CRUISE: Readonly<Partial<Record<RoadClass, number>>> = {

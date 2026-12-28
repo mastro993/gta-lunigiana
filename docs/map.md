@@ -4202,7 +4202,7 @@ majority-filtered (3 × 3) so the walls follow slopes, not single-cell bumps.
 | The play area's outline (each ring's edges in ring order, 64 m pieces) | yes | no | yes |
 | Road-exit caps (4 m in along the road, where drivable roads leave the area: across its carriageway and 1 m past, but on no other drivable road's carriageway, `exit-caps.ts`) | no | no | yes |
 | Bridge parapets (w/2 + 0.25 m each side of a drivable bridge's deck, where `lines.ts` draws them, each at its deck's level; open where a road on the deck's own level reaches them: a junction on the deck, the next piece of the same bridge, a road or tunnel carrying on from it, and the inside of the deck's own bends, where one segment's piece runs on across the next one's carriageway) | no | no | yes, on the deck's level |
-| Bore walls (w/2 + 1 m each side of a road tunnel's carriageway, `BORE_KERB`, where `bores.ts` draws its walls, each at its floor's level; round the outside of each bend and round each joint or fork of bores, out to the narrowest one's walls, and across each end of a bore at a joint or on a bore running on through; open where a road on the floor's level reaches them, a bore's room out to its walls, a joint's disc or another road's carriageway: the inside of a bend, a junction in the tunnel, the next bore at a joint, a ramp beside it; and where the hill over them stands 0.25 m or less over the floor, where none is drawn; ending at each mouth) | no | no | yes, on the floor's level |
+| Bore walls (w/2 + 1 m each side of a road tunnel's carriageway, `BORE_KERB`, where `bores.ts` draws its walls, each at its floor's level; round the outside of each bend and round each joint or fork of bores, out to the narrowest one's walls, and across each end of a bore at a joint or on a bore running on through; open where a road on the floor's level reaches them, a bore's room out to its walls, a joint's disc or another road's carriageway: the inside of a bend, a junction in the tunnel, the next bore at a joint, a ramp beside it; and where the hill over them stands 0.25 m or less over the floor, where none is drawn; ending at each mouth) | yes, on the floor's level | no | yes, on the floor's level |
 | A path's or steps' bridge's indoor end 2 m or more over the ground (`lift-ends.ts`, issue #247), unless another such bridge goes on from it: at a lift whose shaft the map does not draw, across it 0.35 m past its last point and 2 m back along both sides, at the deck's level (the goods lifts' bridges 838329916 and 838329918 by Pontremoli end about 23 and 17 m up, and a walker went on off them) | yes, on the deck's level | no | yes, on the deck's level |
 | The low space under a road bridge's deck ([below](#walls-under-the-decks)), on the ground's level | where the deck's underside stands under 1.8 m over the ground | no | under 2.65 m |
 
@@ -4384,7 +4384,9 @@ walls held them before, and stores neither of those.
   on the road beside it, raised to the hill (a road at grade never dips under the terrain) 1.75 m
   over the floor, and on Cesena such points lie in 34 tunnels, within 2.8 m of a mouth. The build
   stands the walls on the floor's level as the parapets stand on the deck's (`pushLevelled`'s
-  pieces), so they stop a car in the bore and none on the hill over it. The walls are the edge of
+  pieces), so they stop a car in the bore and none on the hill over it, and in the walk walls too:
+  among the drive walls alone, they let someone walking at the side of the SR445's tunnel through and,
+  past its floor, 16.7 m up onto the hill (issue #268). The walls are the edge of
   the room the bores leave on the floor's level: each segment's sides, an arc round the outside of
   each bend, a ring round each joint or fork of bores out to the narrowest one's walls, and a wall
   across each end of a bore at a joint or on a bore running on through, opened wherever a bore's
@@ -5913,14 +5915,16 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
 - `src/tools/__tests__/bore-walls.map-test.ts` (issue #265): on Lunigiana, Cesena and the L, every
   road tunnel's bore walls (`boreFaults` in `bore-walls.ts` beside it), read every 0.25 m along both
   sides of each bore, round each bend and joint of bores and across each end at a joint or on a bore
-  running on through: a car on the floor meets a wall wherever no road on the floor's level reaches
+  running on through: a car among the drive walls and someone on foot among the walk walls on the
+  floor meets a wall wherever no road on the floor's level reaches
   the edge of its room (a bore's out to its walls, 0.05 m to spare, another road's carriageway, 0.1
   m to spare for the lines the map ships on 0.1 m; each ending square where it ends on a road
   running on through) and the hill stands more than 0.4 m over the floor, over 0.5 m of the edge or
   more in a row (the build walls a stretch only where two of its 0.25 m samples in a row close it,
   so it leaves one closed sample open: at the mouth of Lunigiana's 717088463, a path tunnel 1.4 m
   long climbing 3.9 m); and no bore wall (a wall with a level within 0.25 m of a bore's floor by
-  it), read every 0.5 m along it, stands 0.5 m inside a drivable road's carriageway with that road's
+  it), read every 0.5 m along it, stands 0.5 m inside the carriageway of a road the body uses (a
+  drivable one's for the car, any for someone on foot) with that road's
   surface, read every 0.5 m to `REACH` either way along it, within 1.85 m of the wall's level. And a
   car or someone on foot on each bore's floor, read every metre along it and every 0.5 m across it
   out to 0.05 m inside its walls, and every 0.5 m round each bend and joint out to there, short of

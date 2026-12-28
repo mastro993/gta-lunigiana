@@ -1,4 +1,4 @@
-// Cars in a road tunnel's bore (issue #265): out to the walls the renderer draws BORE_KERB past its
+// Cars and people in a road tunnel's bore (issues #265, #268): out to the walls the renderer draws BORE_KERB past its
 // carriageway they stand on its floor, and at those walls they meet a wall on the floor's level,
 // never the hill over the tunnel, nor where it lies lower than the bore's top at its mouth. The
 // spot is the SR445's straight 172 m tunnel south-east of Gragnola (OSM way 552592651), found by
@@ -9,14 +9,17 @@ import { test } from "node:test"
 
 import { Ops } from "@typeonce/ritmo-math"
 
-import { carRadius } from "../body.ts"
+import { carRadius, walkBy } from "../body.ts"
 import { wheelsAt } from "../chassis.ts"
 import { segDist2 } from "../collide.ts"
+import { settleFooting } from "../footing.ts"
 import { roadsNear } from "../map/__tests__/vectors-near.ts"
-import { atGrade, roadLevel } from "../map/ground.ts"
+import { atGrade, roadLevel, terrainZ } from "../map/ground.ts"
 import { MAP } from "../map/index.ts"
 import { BORE_KERB, BORE_PAD, isBored } from "../map/kinds.ts"
+import { walkSide } from "../route.ts"
 import { rolling, start } from "../testing.ts"
+import { PERSON_RADIUS } from "../tuning.ts"
 import { VEHICLE_MODELS, VEHICLES, type VehicleModel } from "../vehicles.ts"
 
 /** How far (−2328, 4420), the SR445 tunnel's middle, lies off line `pts`, squared, m². */
@@ -164,4 +167,49 @@ test("tunnels: a Panda steered into the SR445 tunnel's wall meets the wall on th
       `${label}: its middle ${widest.toFixed(2)} m off the centreline, the wall ${HALF + BORE_KERB} m`,
     )
   }
+})
+
+/** Someone on foot from `from` on ground at `z`, walking 0.05 m a step `turn` rad right of westward for `metres`: how far right of the centreline they got at most either way, m, where they end and their footing there. */
+const walk = (from: { x: number; y: number }, z: number, turn: number, metres: number) => {
+  const { angle } = inside(0, 0, turn),
+    step = { x: 0.05 * Ops.cos(angle), y: 0.05 * Ops.sin(angle) }
+  let at = { x: from.x, y: from.y },
+    footing = z,
+    widest = Math.abs(offLine(at.x, at.y))
+  for (let k = 0; k < metres / 0.05; k++) {
+    at = walkBy(at, step, PERSON_RADIUS, footing).position
+    footing = settleFooting(at.x, at.y, footing)
+    widest = Math.max(widest, Math.abs(offLine(at.x, at.y)))
+  }
+  return { at, footing, widest }
+}
+
+// Regression (issue #268): the bore walls stopped cars alone, so someone walking at the side of the
+// tunnel went through its drawn wall and, past its floor, stood 16.7 m up on the hill.
+test("tunnels: someone walking into the SR445 tunnel's side, square on or at 30° to it, stops at its wall and stays on its floor", () => {
+  for (const along of [6, 20, 40])
+    for (const turn of [Math.PI / 2, Math.PI / 6, -Math.PI / 6, -Math.PI / 2]) {
+      const from = inside(along, 0),
+        { at, footing, widest } = walk(from, roadLevel(TUNNEL, from.x, from.y)!, turn, 14),
+        label = `${along} m in, turned ${((turn * 180) / Math.PI).toFixed(0)}°`
+      assert.ok(
+        widest < HALF + BORE_KERB - PERSON_RADIUS + 0.1 && widest > HALF,
+        `${label}: ${widest.toFixed(2)} m off the centreline, the wall ${HALF + BORE_KERB} m`,
+      )
+      const off = Math.abs(footing - roadLevel(TUNNEL, at.x, at.y)!)
+      assert.ok(off < 0.1, `${label}: ${off.toFixed(2)} m off the floor`)
+    }
+})
+
+test("tunnels: someone on the hill over the SR445 tunnel walks across it, its walls on its floor's level alone", () => {
+  const from = inside(LENGTH / 2, -(HALF + 4)),
+    { at } = walk(from, terrainZ(from.x, from.y), Math.PI / 2, 2 * HALF + 8)
+  assert.ok(
+    offLine(at.x, at.y) > HALF + 3.5,
+    `stopped ${offLine(at.x, at.y).toFixed(2)} m right of the centreline`,
+  )
+})
+
+test("tunnels: the SR445 tunnel's pedestrians walk clear of its walls", () => {
+  assert.ok(walkSide(MAP.roads[TUNNEL]!) + PERSON_RADIUS < HALF + BORE_KERB)
 })
