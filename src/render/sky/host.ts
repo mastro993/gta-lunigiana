@@ -390,7 +390,8 @@ export class SkyHost {
       height: view.view.y / WIDEST_ZOOM,
     })
     this.lights.update(frame, focus, this.cars)
-    this.lampField.follow(x, y)
+    // By day no material reads it: the start, at 08:00, waits for no lamp.
+    if (frame.lamps > 0) this.lampField.follow(x, y)
     this.beams.update(this.lights.spots, this.lampField.lamps, {
       on: this.lampBeams,
       lamps: frame.lamps,

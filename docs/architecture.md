@@ -3475,7 +3475,8 @@ glowing materials, all made before the first frame.
   - A window of 64 × 64 cells of 8 m round the focus lists in each cell the lamps whose light reaches
     it, 16 at most, and a second texture holds each lamp's place, 512 at most
     (`lamps.map-test.ts` checks both over the map). The window is filled again when the focus has
-    moved 32 m or a tile under it came or went, past the frame's edge.
+    moved 32 m or a tile under it came or went, past the frame's edge, and only while the lamps are on: filled by day, it
+    held up the first frame.
   - Every weather variant reads its cell at the head of three's light loops and passes each lamp
     through `RE_Direct`, so wet roads streak and vehicles glint. By day (`uLamps` 0) it costs one
     comparison.
