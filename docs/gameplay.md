@@ -737,7 +737,7 @@ the lane helpers in `src/sim/route.ts`.
 - **Climbs.** No lane class drives an edge that climbs, either way, past what it starts on from rest
   (`climb` in `LANE_CLASS_SPECS`, issue #270), read over its class model's wheelbase along the
   road's own surface, as a short ramp stalls a truck too (`steepestClimb` in `src/sim/lanes.ts`). The
-  trucks and the buses, which cannot turn round, are read under their wheels on the lane they drive,
+  trucks and the buses, which cannot turn round, are read under their wheels on the lane they drive (on a one-way road its one lane),
   where the ground beside the centre line can stand over the road; the other classes along the centre
   line. The limits are
   15.5% for the truck, 16.5% for the tractor, 20% for the Ape, 36% for the bus, 37.5% for the

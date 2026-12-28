@@ -6,7 +6,7 @@
  */
 import assert from "node:assert/strict"
 
-import { peel, steepestClimb } from "../lanes.ts"
+import { peel, steepestClimb, trackSide } from "../lanes.ts"
 import { graph, MAP } from "../map/index.ts"
 import { offsetAt } from "../map/lane-table.ts"
 import { LANE_CLASS_SPECS, LANE_CLASSES, type LaneClass } from "../vehicles.ts"
@@ -18,6 +18,14 @@ export const sideOf = (cls: LaneClass, edge: number, forward: boolean): number =
   const k = slotOf.get(edge)
   return k === undefined ? -1 : offsetAt(MAP.lanes, cls, 2 * k + (forward ? 1 : 0))
 }
+/** The steepest climb of `cls`'s lane on `edge` travelled `forward`, as the bake reads it (`trackSide`), and where. */
+export const climbOf = (cls: LaneClass, edge: number, forward: boolean) =>
+  steepestClimb(
+    cls,
+    edge,
+    forward,
+    trackSide(edge, forward, [sideOf(cls, edge, false), sideOf(cls, edge, true)]),
+  )
 /** Whether lane class `cls` has a lane on `edge` travelled a → b when `forward`, else b → a. */
 export const hasLane = (cls: LaneClass, edge: number, forward: boolean): boolean =>
   sideOf(cls, edge, forward) >= 0
@@ -30,9 +38,8 @@ export const tooSteep = (): Array<string> =>
   LANE_CLASSES.flatMap((cls) =>
     graph.trafficEdges.flatMap((edge) =>
       [false, true].flatMap((forward) => {
-        const side = sideOf(cls, edge, forward)
-        if (side < 0) return []
-        const { climb } = steepestClimb(cls, edge, forward, side)
+        if (!driven(cls)(edge)) return []
+        const { climb } = climbOf(cls, edge, forward)
         return climb <= LANE_CLASS_SPECS[cls].climb
           ? []
           : [`${cls} on edge ${edge} of road ${MAP.roads[graph.edgeRoad(edge)]!.id}: ${climb}`]

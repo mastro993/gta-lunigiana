@@ -4,12 +4,12 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { DEFAULT_HANDLING } from "../handling.ts"
-import { laneOf, lanePoint, roadOf, steepestClimb } from "../lanes.ts"
+import { laneOf, lanePoint, roadOf, steepestClimb, trackSide } from "../lanes.ts"
 import { groundZ, roadLevel } from "../map/ground.ts"
 import { graph, laneOffset, MAP } from "../map/index.ts"
 import { drive } from "../testing.ts"
 import { LANE_CLASS_SPECS, type LaneClass, VEHICLES } from "../vehicles.ts"
-import { assertOnePiece, driven, hasLane, sideOf, tooSteep } from "./lane-climbs.ts"
+import { assertOnePiece, climbOf, driven, hasLane, sideOf, tooSteep } from "./lane-climbs.ts"
 
 /** How many of a class's steepest lanes its model is started on, how long it has, in steps, and how far it gets at least, m. */
 const STARTS = 20
@@ -29,10 +29,12 @@ const stalls = (cls: LaneClass): Array<string> => {
   const starts = graph.trafficEdges
     .filter((edge) => driven(cls)(edge) && graph.edgeLength(edge) > 2)
     .flatMap((edge) =>
-      [false, true].map((forward) => {
-        const side = sideOf(cls, edge, forward)
-        return { edge, forward, side, ...steepestClimb(cls, edge, forward, side) }
-      }),
+      (roadOf(edge).oneway === true ? [true] : [false, true]).map((forward) => ({
+        edge,
+        forward,
+        side: sideOf(cls, edge, forward),
+        ...climbOf(cls, edge, forward),
+      })),
     )
     .sort((a, b) => b.climb - a.climb)
   const lines: Array<string> = []
@@ -102,5 +104,23 @@ test("lanes: neither a truck on Via Montata di Sarzanello or Via del Parmignola 
     for (const edge of steep)
       for (const forward of [true, false])
         assert.ok(!hasLane(cls, edge, forward), `a ${cls} lane on edge ${edge} of ${name}`)
+  }
+})
+
+// Regression: the bake read the climb on both sides of Via Dogana, one way (OSM way 1369653058), and the side nothing drives,
+// 21% where the ground stands over it, took the truck's lane from the legal one, under 5%.
+test("lanes: the side of a one-way road nothing drives takes no lane from the legal one", () => {
+  const edges = graph.trafficEdges.filter((edge) => roadOf(edge).id === 1369653058),
+    nominal = (edge: number, forward: boolean) =>
+      steepestClimb("truck", edge, forward, laneOffset(roadOf(edge))).climb
+  const crossed = edges.filter((edge) => nominal(edge, false) > LANE_CLASS_SPECS.truck.climb)
+  assert.ok(crossed.length > 0 && crossed.every((edge) => roadOf(edge).oneway === true))
+  for (const edge of crossed) {
+    const side = laneOffset(roadOf(edge)),
+      either = [false, true].map(
+        (forward) =>
+          steepestClimb("truck", edge, forward, trackSide(edge, forward, [side, side])).climb,
+      )
+    assert.ok(Math.max(...either) < 0.05, `${either.join(", ")} on edge ${edge}'s legal lane`)
   }
 })
