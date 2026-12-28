@@ -38,6 +38,7 @@ import { crashed, element, holdClock, step, stopped, titleReady } from "./hud/ti
 import { holdLandscape, makeTouchControls, withTouch } from "./hud/touch.ts"
 import { makeTrainStore } from "./hud/trains.ts"
 import { mapForSearch } from "./maps.ts"
+import { ActorShadows } from "./render/actor-shadows.ts"
 import { Blobs } from "./render/blobs.ts"
 import { applyGraphics } from "./render/graphics.ts"
 import { yOf } from "./render/ground.ts"
@@ -213,6 +214,8 @@ const { people, animals, vehicles, trains } = makeRegistries(scene)
 const effects = makeEffects(scene, { reduced: () => reduceMotion.matches })
 // The blob shadows under the actors, drawn while the graphics settings' Shadows is Off.
 const blobs = new Blobs(scene, { people, animals, vehicles })
+// The shadows the actors cast in the lamps' and the headlights' light, once the sky host has placed the lights.
+const actorShadows = new ActorShadows({ people, animals, vehicles, trains })
 // The circle that opens round the player while the world hides them, sized in texels of the view.
 const cut = new SeeThrough(
   view,
@@ -328,6 +331,7 @@ redrawPaused = () => {
   if (lost || !settings.open()) return
   buildView()
   skyHost.draw(view, renderer)
+  actorShadows.update(view.focus, skyHost.lit())
   blobs.update(view)
   view.render(scene)
 }
@@ -397,6 +401,7 @@ const draw = (
       ? zoom - view.texelsPerMetre
       : (zoom - view.texelsPerMetre) * (1 - Math.exp(-3 * dt))
   skyHost.draw(view, renderer)
+  actorShadows.update(view.focus, skyHost.lit())
   world.update(view.focus, view.yaw, reach(), STREAM_BUDGET_MS)
   blobs.update(view)
   view.render(scene)
