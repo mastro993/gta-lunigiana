@@ -169,9 +169,9 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   known limit (above).
 - Nobody walking out from under a bridge past its end is lifted a metre or more onto its deck in one
   step, nor onto the road there: `deck-end-lifts.map-test.ts` and its Cesena and L twins, but at the
-  three ends they list, onto the road alone, which must still fail ([Walls under the
-  decks](../map.md#walls-under-the-decks)). The build (`end-steps.ts`) walls every sheer step round a
-  deck's end from the shipped roads and the ground alone.
+  ends they list, which must still fail ([Walls under the decks](../map.md#walls-under-the-decks)).
+  The build (`end-steps.ts`) walls every sheer step round a deck's end from the shipped roads and
+  the ground alone.
 - What stands on a bridge stays apart from what runs under it:
   `src/sim/map/__tests__/levels.map-test.ts` reads every crossing of two ways on two levels with no
   node in common on Lunigiana, Cesena and the L (a road, path or rail bridge over a road,

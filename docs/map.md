@@ -4514,9 +4514,9 @@ deck only from its level, along the road at its ends.
   road does. The build first walks each road meeting the end onto the deck, on its centreline and
   both verges, from 6 m back to 6 m on (`waysOnto`): where that walk reaches the deck's top with no
   step of 2 m or more, no wall stands within a body of it, as a verge leads onto its deck from as
-  far under it (above). Nor does one stand in the carriageway of a road at the step's foot, on its
-  level: there it stands 0.25 m in under the ground over the step, which stops a walker still short
-  of the edge, or, where the carriageway reaches farther in, not at all. Opened wherever a verge
+  far under it (above). Nor does one stand on a road at the step's foot, on its level, more than 1 m
+  in from its carriageway's edge (`OVERHUNG`) or near its middle: that outer metre lies under the
+  edge of the road over it, whose surface lifted whoever stepped there. Opened wherever a verge
   stood within 2 m of the end instead, the walls let walkers from under the decks up onto them.
 
 The walls under the decks are worked out on the game's ground, as a deck's ends meet it: on the
@@ -6007,12 +6007,12 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   limitations](#known-data-limitations)): the steps' bridge 717897184's last end, in a
   micro-mapped knot by Aulla.
 - `src/sim/__tests__/deck-end-lifts.map-test.ts`, `deck-end-lifts-cesena.map-test.ts` and
-  `deck-end-lifts-l.map-test.ts` (issue #300; the L's skipped without its build, failing in CI): from
-  1.5 to 14 m in from each end of every road bridge, every 0.5 m, at five places across it, where the
-  open ground stands 2.75 to 8 m under its top, a walker heads for three points 1 m past the end,
-  0.1 m a step, sliding along the walls as in the game (`deckEndLifts` in `under-decks.ts`): no step
-  lifts them 1 m or more onto the deck, nor onto a road meeting the end but at the three ends the
-  files list, each of which must still lift someone onto its road.
+  `deck-end-lifts-l.map-test.ts` (issue #300; the L's skipped without its build, failing in CI):
+  from 1.5 to 14 m in from each end of every road bridge, every 0.5 m, at five places across it,
+  where the open ground stands 2.75 to 8 m under its top, a walker heads for three points 1 m past
+  the end, 0.1 m a step, sliding along the walls as in the game (`deckEndLifts` in
+  `under-decks.ts`): no step lifts them 1 m or more onto the deck, nor onto a road meeting the end,
+  but at the ends the files list, each of which must still lift someone.
 - `src/sim/population/__tests__/density.map-test.ts` sums the residents at 6,000 points, half of
   them within 40 m of a seam, by 4 reaches (45, 60, 140 and 250 m), and `farms.map-test.ts` reads
   the buildings near 20,000 points and every farm by 3 reaches (10, 25 and 40 m), whether each

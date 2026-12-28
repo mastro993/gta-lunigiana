@@ -297,6 +297,8 @@ const ROOM = [2.75, 8] as const
 /** How far in from the deck's end those walks start, m, and how far apart; where across the deck, as shares of its half width; and their steps, m. */
 const FROM = { near: 1.5, far: 14, every: 0.5, across: [-1, -0.5, 0, 0.5, 1] } as const
 const PACE = 0.1
+/** A footing this near a surface is on it, m: where several meet, a body stands on their blend, or on the ground under one it steps up to. */
+const ONTO = 0.5
 /** The most steps one takes: past the far start's distance, sliding along the walls. */
 const PACES = 250
 
@@ -358,10 +360,10 @@ export const deckEndLifts = (map: JoinedMap): Array<string> => {
                 const on = surfaceOf(deck, next.x, next.y),
                   open = Math.abs(z - atGrade(at.x, at.y)) < NEAR,
                   onto = [
-                    ...(on.d <= deck.reach && Math.abs(on.level - footing) < ON ? ["it"] : []),
+                    ...(on.d <= deck.reach && Math.abs(on.level - footing) < ONTO ? ["it"] : []),
                     ...meeting.flatMap((i) => {
                       const { cls, id, w } = map.roads[i]!
-                      return Math.abs((roadLevel(i, next.x, next.y) ?? NaN) - footing) < ON &&
+                      return Math.abs((roadLevel(i, next.x, next.y) ?? NaN) - footing) < ONTO &&
                         offLine(map.roads[i]!.pts, next) <= w / 2 + ROAD_PAD
                         ? [`${cls} ${id}`]
                         : []

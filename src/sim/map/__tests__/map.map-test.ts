@@ -16,7 +16,7 @@ import { sheet2k, SOURCES } from "../../../tools/survey-ids.ts"
 import { meets } from "../../body.ts"
 import { moveCircles, segmentDistance, segT } from "../../collide.ts"
 import { BUILDING_TYPES, familyOf } from "../building-types.ts"
-import { roadLevel } from "../ground.ts"
+import { atGrade, roadLevel } from "../ground.ts"
 import {
   districtAt,
   graph,
@@ -735,7 +735,25 @@ const levelAt = (i: number, s: Segment, x: number, y: number) => {
   return roadLevel(i, s.ax + ex * t, s.ay + ey * t) ?? roadLevel(i, x, y)
 }
 
-test("walls: none on a road; only buildings and barriers come inside w/2", () => {
+/**
+ * Whether walk wall `s`, with a level, stands at the edge of another road's surface that covers the outer metre of a road
+ * at `z` there: the ground at grade steps 0.8 m or more up over it within 0.3 m of the wall, at a bridge's end
+ * (src/tools/end-steps.ts, issue #300). Whoever walked into that strip was lifted onto the road over it.
+ */
+const underEdge = (s: Segment & { readonly level?: number }, z: number) => {
+  const ex = s.bx - s.ax,
+    ey = s.by - s.ay,
+    len = Ops.hypot(ex, ey)
+  if (s.level === undefined || len === 0) return false
+  return [0.1, 0.5, 0.9].some((t) =>
+    [-0.3, 0.3].some(
+      (off) =>
+        atGrade(s.ax + ex * t - (ey / len) * off, s.ay + ey * t + (ex / len) * off) - z >= 0.8,
+    ),
+  )
+}
+
+test("walls: none on a road; only buildings and barriers come inside w/2, and in its outer metre a walk wall under the edge of a road over it", () => {
   assert.ok(WHOLE.walls.walk.length > 0 && WHOLE.walls.drive.length > 0)
   const near = (x: number, y: number, ring: ReadonlyArray<number>, d: number) =>
     inRing(x, y, ring) || segsOf(ring, true).some((s) => segmentDistance(s, x, y) < d)
@@ -768,7 +786,13 @@ test("walls: none on a road; only buildings and barriers come inside w/2", () =>
           if (segmentDistance(s, x, y) >= h) continue
           const on = s.level === undefined ? undefined : levelAt(i, s, x, y)
           if (on === undefined || meets(s, on))
-            assert.ok(fixed(s), `terrain/trunk ${kind} wall inside w/2 of ${where}`)
+            assert.ok(
+              fixed(s) ||
+                (kind === "walk" &&
+                  segmentDistance(s, x, y) >= h - 1.05 &&
+                  underEdge(s, on ?? Infinity)),
+              `terrain/trunk ${kind} wall inside w/2 of ${where}`,
+            )
         }
     }
   })

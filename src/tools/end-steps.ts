@@ -2,12 +2,12 @@
 // dips under the terrain but may float metres over it (the build lays no embankment under it), so
 // where a road carries on from a deck's end, its edge can stand that far over the ground beside it
 // and under the deck. Past that edge the road's surface is the only ground, and someone walking in
-// under it was lifted onto it, or onto the deck, in one step: at 175 of Lunigiana's 2,326 deck ends,
+// under it was lifted onto it, or onto the deck, in one step: at 182 of Lunigiana's 2,326 deck ends,
 // up to 6 m. A wall stands along each such edge wherever the ground at the terrain's level
 // (`atGrade`) steps STEP or more, at a level that everyone on the ground at its foot meets and
 // nobody on the road over it does; but none across the way of someone who walks onto the deck along
-// a road meeting its end, on its centreline or either verge (`waysOnto`), nor in the carriageway of a
-// road at the step's foot.
+// a road meeting its end, on its centreline or either verge (`waysOnto`), nor on a road at the
+// step's foot, more than a metre in from its carriageway's edge.
 import { Ops } from "@typeonce/ritmo-math"
 
 import type { Ground } from "../sim/map/ground-model.ts"
@@ -35,8 +35,12 @@ const ROUND = 4
 /** How far apart an edge is read along it, m, and how far either side of it the ground is. */
 const ALONG = 0.25
 const EITHER = 0.1
-/** How far under the ground over a step a wall may stand in from its edge, m: a body is stopped its radius short of the wall, so still short of the edge. */
-const INSET = 0.25
+/**
+ * How far in from its carriageway's edge a road at a step's foot may have a wall, m: that strip lies
+ * under the edge of the road over it, whose surface lifted whoever stepped there. Farther in, and
+ * within NEAR_BY of its middle, no wall stands on a road.
+ */
+const OVERHUNG = 1
 /** How far off a wall the walls' check stands someone on a road's middle (map.map-test.ts), m. */
 const NEAR_BY = 0.6
 /** A wall stands at least this far under the ground over the step, m: past ONE_LEVEL from anyone there. */
@@ -210,11 +214,11 @@ export const endSteps = (
     carriageways = segIndex<number>()
   roads.forEach((r, i) => {
     if (near(...grownBox(ringBox(lines[i]!.pts), r.w / 2)))
-      carriageways.addLine(lines[i]!.pts, r.w / 2, i)
+      carriageways.addLine(lines[i]!.pts, Math.max(NEAR_BY, r.w / 2 - OVERHUNG), i)
   })
   const walls: Array<number> = [],
     levels: Array<number> = []
-  /** Whether (x, y) lies in a road's carriageway where its surface meets a wall of `level`. */
+  /** Whether (x, y) lies on a road, past the strip of its edge OVERHUNG wide, where its surface meets a wall of `level`. */
   const driven = (x: number, y: number, level: number) => {
     let on = false
     carriageways.within(x, y, ({ data: road }) => {
@@ -261,12 +265,8 @@ export const endSteps = (
       ways.within(x, y, ({ data: z }) => {
         open ||= Math.abs(z - under) < ONE_LEVEL
       })
-      // Nor in the carriageway of a road at the step's foot: there it stands INSET under the ground over
-      // the step, or not at all.
-      const up = (a > b ? INSET : -INSET) / EITHER,
-        inset = driven(x, y, under)
-      if (open || (inset && driven(x + nx * up, y + ny * up, under))) return close()
-      const at: Point = inset ? [x + nx * up, y + ny * up] : [x, y]
+      // Nor on a road at the step's foot, but where the ground over the step covers its edge.
+      if (open || driven(x, y, under)) return close()
       // One level a piece, which all the ground at its foot meets: else the next starts where it ends.
       if (
         run.length > PIECE / ALONG ||
@@ -276,7 +276,7 @@ export const endSteps = (
         close()
         run = [last]
       }
-      run.push(at)
+      run.push([x, y])
       level = Math.min(level, under)
       highest = Math.max(highest, low)
     })
