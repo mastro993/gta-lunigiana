@@ -1905,8 +1905,9 @@ chunk builds only once every tile its build reads is in memory.
   again. Teatro Verdi's exterior treads and landing provide a local `footZ` surface only on foot,
   using the same stair plan as the visible steps and baked railing walls.
   The Manuzzi's stands, exterior stairs, gates and floodlight towers are global pieces. The
-  exterior treads and stand terraces provide walking footing only; baked walls protect the
-  landings and leave the rear aisles reachable. Its pitch and
+  exterior treads and stand terraces provide walking footing only. The corner treads connect the
+  Distinti to both end stands at the upper rows, without covering the lower end rows. Baked walls
+  protect the landings and exposed edges but leave the rear aisles connected. Its pitch and
   hardstanding declare the ground they read. Piazza Aguselli's markings stream with its parking areas. Identified
   Cesena buildings draw their architectural details with their streamed building piece; their
   highest roof details are reflected in the sightline's height estimate. The buildings, roads,
@@ -3473,6 +3474,11 @@ first frame.
   Their heads sit on the exterior towers. Broad, overlapping beams with shallow falloff light
   the pitch to the touchlines, and their intensity and glowing fittings follow the same
   dusk-to-night lamp factor.
+  At High in headless Chrome with Metal, on the same Cesena map at 1280 × 720, a paused frame at
+  the stadium took 0.56 ms of GPU time at noon and 0.50 ms at 22:00, versus 0.41 ms at both hours
+  on `origin/main` at `e2226e9d`. At the station the times were 0.53 and 0.51 ms, versus 0.51 and
+  0.48 ms. These are medians of five 30-frame rounds with each frame timed alone; the comparison
+  includes the other Cesena rendering changes, not just the extra spotlights.
 - **The glow layer** (`Sink.glow`, `glow.ts`): half the windows of a building people live or work in
   (a hash per window) add a pane, as wide as the gap between open shutters, or as the glass a roller
   shutter leaves bare; sheds, garages, barns, metati, ruins, building sites, towers, castles and

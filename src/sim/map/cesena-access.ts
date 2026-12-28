@@ -74,6 +74,45 @@ export const manuzziStair = (s: ManuzziStand) => {
   return { width: 2.45, center, a, b, start: a - rows * 0.31, rows, base, top }
 }
 
+const EAST_STAND = MANUZZI_STANDS[1]
+
+/** The upper joins start where the Distinti's tread reaches the end stands' east edge. */
+export const MANUZZI_JOINS = [MANUZZI_STANDS[2], MANUZZI_STANDS[3]].map((end) => ({
+  end,
+  edge: end.sign < 0 ? -EAST_STAND.from : EAST_STAND.to,
+  first: end.to - EAST_STAND.first,
+  back: EAST_STAND.back - EAST_STAND.first,
+}))
+
+/** The two legs of a mitred tread edge, from the Distinti across to an end stand. */
+export const manuzziCorner = (join: (typeof MANUZZI_JOINS)[number], depth: number) => {
+  const u = EAST_STAND.first + depth
+  const v = join.end.sign * (join.end.first + depth)
+  return [
+    manuzziPoint(u, join.end.sign * join.edge),
+    manuzziPoint(u, v),
+    manuzziPoint(join.end.to, v),
+  ] as const
+}
+
+/** The last depth needing a side wall; the upper joins close the remaining exposed edges. */
+export const manuzziSideDepth = (stand: ManuzziStand, side: number): number => {
+  const join = MANUZZI_JOINS.find(
+    ({ end }) => (stand === EAST_STAND && end.sign === side) || (stand === end && side > 0),
+  )
+  return join === undefined ? stand.back : stand.end ? stand.first : stand.first + join.first
+}
+
+const terraceZ = (stand: ManuzziStand, depth: number): number | undefined => {
+  for (const tier of manuzziTiers(stand)) {
+    if (depth <= tier.run + 1e-8) {
+      const row = Math.min(tier.rows, Math.floor((depth * tier.rows) / tier.run) + 1)
+      return MANUZZI_PITCH.base + tier.low + (tier.rise * row) / tier.rows
+    }
+    depth -= tier.run
+  }
+}
+
 /** Stadium stairs and seating surfaces, on foot only. */
 export const manuzziFootZ = (x: number, y: number): number | undefined => {
   const dx = x - 1515.85,
@@ -87,22 +126,18 @@ export const manuzziFootZ = (x: number, y: number): number | undefined => {
     const s = stand.end ? u : v,
       t = stand.sign * (stand.end ? v : u)
     if (s < stand.from || s > stand.to || t < stand.first) continue
-    if (t <= stand.back) {
-      let front = stand.first
-      for (const tier of manuzziTiers(stand)) {
-        const along = t - front
-        if (along <= tier.run + 1e-8) {
-          const row = Math.min(tier.rows, Math.floor((along * tier.rows) / tier.run) + 1)
-          return MANUZZI_PITCH.base + tier.low + (tier.rise * row) / tier.rows
-        }
-        front += tier.run
-      }
-    } else {
-      const { a, b, start, width, top, base, rows } = manuzziStair(stand)
-      if (s < start || s > b || t > stand.back + width) continue
-      const row = Math.min(rows, Math.floor(((s - start) * rows) / (a - start)) + 1)
-      return base + ((top - base) * row) / rows
-    }
+    if (t <= stand.back) return terraceZ(stand, t - stand.first)
+    const { a, b, start, width, top, base, rows } = manuzziStair(stand)
+    if (s < start || s > b || t > stand.back + width) continue
+    const row = Math.min(rows, Math.floor(((s - start) * rows) / (a - start)) + 1)
+    return base + ((top - base) * row) / rows
+  }
+  for (const join of MANUZZI_JOINS) {
+    const along = join.end.sign * v
+    if (u < join.end.to || along < join.edge) continue
+    // Both legs of the miter use their neighbouring stand's depth up to the diagonal.
+    const depth = Math.max(u - EAST_STAND.first, along - join.end.first)
+    if (depth <= join.back) return terraceZ(EAST_STAND, depth)
   }
 }
 
@@ -126,16 +161,6 @@ export const manuzziNet = (sign: number) =>
     [3.66, sign * (MANUZZI_PITCH.halfLength + 1.95)],
     [3.66, sign * MANUZZI_PITCH.halfLength],
   ] as const
-
-/** Endpoints of the chamfer tying the east stand to either curve, from inside to outside. */
-export const manuzziCorner = (sign: -1 | 1, depth: number) => {
-  const east = MANUZZI_STANDS[1],
-    end = MANUZZI_STANDS[sign < 0 ? 2 : 3]
-  return [
-    manuzziStandPoint(east, sign < 0 ? east.from : east.to, east.first + depth),
-    manuzziStandPoint(end, end.to, end.first + depth),
-  ] as const
-}
 
 /** Rear wall openings have an inset stop and jambs, the same as the modeled entrance bays. */
 export const MANUZZI_RECESS = { jamb: 0.7, depth: 0.95, height: 3.1 }

@@ -1,11 +1,13 @@
 import {
   MANUZZI_AXIS,
+  MANUZZI_JOINS,
   MANUZZI_PITCH,
   MANUZZI_RECESS,
   MANUZZI_STANDS,
   manuzziBays,
   manuzziCorner,
   manuzziPoint as site,
+  manuzziSideDepth,
   manuzziStandPoint,
   manuzziTiers,
 } from "../sim/map/cesena-access.ts"
@@ -106,10 +108,12 @@ export const manuzziPieces = (): Array<Piece> => {
             )
             for (const side of [-1, 1]) {
               const s = side < 0 ? from : to
+              const edge = Math.min(b, manuzziSideDepth(stand, side))
+              if (edge <= a) continue
               solid.face(
                 p(s, a, FOUNDATION),
-                p(s, b, FOUNDATION),
-                p(s, b, h),
+                p(s, edge, FOUNDATION),
+                p(s, edge, h),
                 p(s, a, h),
                 end ? [side * EAST, 0, -side * NORTH] : [-side * NORTH, 0, -side * EAST],
                 CONCRETE,
@@ -235,47 +239,46 @@ export const manuzziPieces = (): Array<Piece> => {
       },
     })
   }
-  for (const sign of [-1, 1] as const) {
-    const [center] = manuzziCorner(sign, 9)
+  for (const join of MANUZZI_JOINS) {
+    const [center] = manuzziCorner(join, join.first)
+    const { sign } = join.end
     stands.push({
       pts: center,
       draw: (at) => {
         const { solid } = at(...center)
-        const p = (depth: number, h: number, k: 0 | 1) => {
-          const [x, y] = manuzziCorner(sign, depth)[k]
-          return [x, base + h, -y] as const
+        const line = (depth: number, h: number) => {
+          const [a, b, c] = manuzziCorner(join, depth)
+          const atHeight = ([x, y]: readonly [number, number]) => [x, base + h, -y] as const
+          return [atHeight(a), atHeight(b), atHeight(c)] as const
         }
-        const wall = (d: number, low: number, high: number, outside: boolean) =>
-          solid.face(
-            p(d, low, 0),
-            p(d, low, 1),
-            p(d, high, 1),
-            p(d, high, 0),
-            [outside ? 1 : -1, 0, outside ? -sign : sign],
-            RISER,
-          )
-        let front = 0,
-          low = FOUNDATION
+        const wall = (d: number, low: number, high: number, outside = false) => {
+          const a = line(d, low),
+            b = line(d, high),
+            n = outside ? -1 : 1
+          solid.face(a[0], a[1], b[1], b[0], [-n * EAST, 0, n * NORTH], RISER)
+          if (d > join.first)
+            solid.face(a[1], a[2], b[2], b[1], [n * sign * NORTH, 0, n * sign * EAST], RISER)
+        }
+        let front = 0
+        let low = FOUNDATION
         for (const tier of manuzziTiers(MANUZZI_STANDS[1])) {
-          wall(front, low, tier.low, false)
           for (let row = 0; row < tier.rows; row++) {
             const a = front + (tier.run * row) / tier.rows,
               b = front + (tier.run * (row + 1)) / tier.rows,
               h = tier.low + (tier.rise * (row + 1)) / tier.rows
-            wall(a, h - tier.rise / tier.rows, h, false)
-            solid.face(
-              p(a, h, 0),
-              p(a, h, 1),
-              p(b, h, 1),
-              p(b, h, 0),
-              [0, 1, 0],
-              row % 3 === 0 ? CONCRETE : IVORY,
-            )
+            if (b <= join.first) continue
+            const start = Math.max(a, join.first)
+            wall(start, low, h)
+            const inner = line(start, h),
+              outer = line(b, h),
+              color = row % 3 === 0 ? CONCRETE : IVORY
+            solid.face(inner[0], inner[1], outer[1], outer[0], [0, 1, 0], color)
+            solid.face(outer[1], outer[2], inner[2], inner[1], [0, 1, 0], color)
+            low = h
           }
           front += tier.run
-          low = tier.low + tier.rise
         }
-        wall(front, FOUNDATION, low, true)
+        wall(join.back, FOUNDATION, low, true)
       },
     })
   }

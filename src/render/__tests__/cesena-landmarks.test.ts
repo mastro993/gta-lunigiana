@@ -6,6 +6,7 @@ import { Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three"
 
 import {
   MANUZZI_STANDS,
+  manuzziFootZ,
   manuzziPoint,
   manuzziRoofZ,
   manuzziStandPoint,
@@ -253,5 +254,45 @@ test("the Manuzzi canopies leave the front rows open and still cover the rows be
     }
     canopy.geometry.dispose()
     canopy.material.dispose()
+  }
+})
+
+test("both Manuzzi joins carry their neighbours' treads without overlapping the end stands", () => {
+  const sink = emptySink()
+  for (const piece of manuzziPieces().slice(0, 6)) piece.draw(() => sink, 0, 0)
+  const terraces = new Mesh(sink.solid.geometry(), new MeshBasicMaterial())
+  const foot = (u: number, v: number) => manuzziFootZ(...manuzziPoint(u, v))
+  const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0))
+  const checkTread = (u: number, v: number, expected: number | undefined) => {
+    const [x, y] = manuzziPoint(u, v)
+    assert.ok(expected !== undefined)
+    assert.equal(foot(u, v), expected, `footing at ${u}, ${v}`)
+    ray.ray.origin.set(x, yOf(47), -y)
+    const hits = ray.intersectObject(terraces)
+    assert.ok(
+      hits.some(({ point }) => Math.abs(point.y - yOf(expected)) < 0.001),
+      `missing tread at ${u}, ${v}`,
+    )
+    assert.ok(hits[0]!.point.y <= yOf(expected + 0.121), `overlapping tread at ${u}, ${v}`)
+  }
+  const east = MANUZZI_STANDS[1]
+  try {
+    for (const end of [MANUZZI_STANDS[2], MANUZZI_STANDS[3]]) {
+      const { sign } = end
+      checkTread(53.85, sign * 58.525, foot(0, sign * 58.525))
+      for (const depth of [20.1, 21.65, 22.8]) {
+        const u = east.first + depth
+        const v = sign * (end.first + depth)
+        const z = foot(0, v)
+        checkTread(end.to - 0.5, v, z)
+        checkTread(end.to + 0.1, v, z)
+        checkTread(u, sign * (end.first + 0.5), z)
+        checkTread(u, sign * (end.first - 0.5), z)
+        checkTread(u, v, z)
+      }
+    }
+  } finally {
+    terraces.geometry.dispose()
+    terraces.material.dispose()
   }
 })

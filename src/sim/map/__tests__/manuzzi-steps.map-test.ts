@@ -4,8 +4,8 @@ import { test } from "node:test"
 
 import { walkBy } from "../../body.ts"
 import { settleFooting } from "../../footing.ts"
-import { MANUZZI_STANDS, manuzziStair, manuzziStandPoint } from "../cesena-access.ts"
-import { groundZ } from "../ground.ts"
+import { MANUZZI_STANDS, manuzziPoint, manuzziStair, manuzziStandPoint } from "../cesena-access.ts"
+import { footZ, groundZ } from "../ground.ts"
 import { tileFromDisk } from "../source.ts"
 import { provideTile, tilesOver } from "../tiles.ts"
 
@@ -54,5 +54,42 @@ test("the Manuzzi exterior stairs lead into every stand and back to the concours
     for (const s of ascend.toReversed()) walk(s, mid)
     walk(stair.start - 0.6, mid)
     assert.ok(Math.abs(z - start) < 0.04)
+  }
+})
+
+test("the Manuzzi rear aisles lead through both corners, but the lower end rows stay enclosed", () => {
+  const east = MANUZZI_STANDS[1]
+  for (const end of [MANUZZI_STANDS[2], MANUZZI_STANDS[3]]) {
+    const point = (u: number, v: number) => manuzziPoint(u, end.sign * v)
+    const [x0, y0] = point(end.to, end.back)
+    for (const key of tilesOver(x0 - 45, y0 - 45, x0 + 45, y0 + 45)) provideTile(tileFromDisk(key))
+    let [x, y] = point(end.to - 2, end.back - 0.45)
+    const top = manuzziStair(end).top
+    let z = footZ(x, y)
+    assert.ok(Math.abs(z - top) < 0.04)
+    const walk = (u: number, v: number) => {
+      const [toX, toY] = point(u, v)
+      const result = walkBy({ x, y }, { x: toX - x, y: toY - y }, 0.32, z)
+      assert.ok(!result.blocked, "a baked wall closes the rear aisle")
+      x = result.position.x
+      y = result.position.y
+      z = settleFooting(x, y, z)
+      assert.ok(Math.abs(z - top) < 0.04, "footing leaves the rear tread")
+    }
+    for (let u = end.to - 1.9; u < east.back - 0.45; u += 0.1) walk(u, end.back - 0.45)
+    const [outsideX, outsideY] = point(east.back + 1, end.back - 0.45)
+    assert.ok(walkBy({ x, y }, { x: outsideX - x, y: outsideY - y }, 0.32, z).blocked)
+    const edge = end.sign < 0 ? -east.from : east.to
+    for (let v = end.back - 0.45; v > edge - 2; v -= 0.1) walk(east.back - 0.45, v)
+    const [lowerX, lowerY] = point(end.to - 1, end.first + 3.225)
+    const [wallX, wallY] = point(end.to + 1, end.first + 3.225)
+    assert.ok(
+      walkBy(
+        { x: lowerX, y: lowerY },
+        { x: wallX - lowerX, y: wallY - lowerY },
+        0.32,
+        footZ(lowerX, lowerY),
+      ).blocked,
+    )
   }
 })

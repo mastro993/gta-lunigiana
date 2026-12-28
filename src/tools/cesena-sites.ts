@@ -1,6 +1,7 @@
 import {
   MANUZZI_ACCESS,
   MANUZZI_DUGOUTS,
+  MANUZZI_JOINS,
   MANUZZI_RECESS,
   MANUZZI_STANDS,
   MANUZZI_TOWERS,
@@ -11,6 +12,7 @@ import {
   manuzziFenceRuns,
   manuzziNet,
   manuzziPoint,
+  manuzziSideDepth,
   manuzziStair,
   manuzziStandPoint,
   masiniPoint,
@@ -94,26 +96,25 @@ const standWalls = (): Array<Barrier> => {
           : [p(b, back)]
       })
     const outer = back + stair.width
+    const side = (along: number, sign: -1 | 1) => {
+      const depth = manuzziSideDepth(stand, sign)
+      return depth > first ? [barrier("wall", p(along, first), p(along, depth))] : []
+    }
     return [
-      barrier(
-        "wall",
-        p(stair.a, back),
-        ...rear(-1).toReversed(),
-        p(from, back),
-        p(from, first),
-        p(to, first),
-        ...rear(1).toReversed(),
-        p(stair.b, back),
-      ),
+      barrier("wall", p(stair.a, back), ...rear(-1).toReversed(), p(from, back)),
+      barrier("wall", ...rear(1).toReversed(), p(stair.b, back)),
+      barrier("wall", p(from, first), p(to, first)),
+      ...side(from, -1),
+      ...side(to, 1),
       barrier("wall", p(stair.start, outer), p(stair.b, outer), p(stair.b, back)),
       barrier("guard_rail", p(stair.start, back), p(stair.start, outer)),
     ]
   })
-  for (const sign of [-1, 1] as const)
+  for (const join of MANUZZI_JOINS)
     walls.push(
-      barrier("wall", ...manuzziCorner(sign, 0)),
-      barrier("wall", ...manuzziCorner(sign, 23.2)),
-      barrier("wall", ...manuzziNet(sign).map(([u, v]) => manuzziPoint(u, v))),
+      barrier("wall", ...manuzziCorner(join, join.first).slice(0, 2)),
+      barrier("wall", ...manuzziCorner(join, join.back)),
+      barrier("wall", ...manuzziNet(join.end.sign).map(([u, v]) => manuzziPoint(u, v))),
     )
   for (const { u, v, half, wide } of MANUZZI_DUGOUTS) {
     const p = (side: number, end: number) => manuzziPoint(u + (side * wide) / 2, v + end * half)

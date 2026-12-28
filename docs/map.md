@@ -2012,6 +2012,7 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
   compound by Canepari (way 1496142522, `amenity=restaurant`), 2,060 m² over its house, garden,
   sheds and drive, whose house's top it buried by 1.3 m. The Manuzzi's two surveyed open roofs
   retain their mapped outlines and draw above the ground instead of standing as solid buildings.
+  Open roofs do not replace the land cover used to scatter trees.
   - **One record**: each adapter reads its source into `Survey` (`ctr.ts`): its buildings
     (`SurveyBuilding`: id, what the source says it is
     ([section 13](#13-building-types-building-evidencets-building-typests)), the surveyed eave
