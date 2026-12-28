@@ -2291,9 +2291,8 @@ in Node (best of 8):
 
 On the production build, three runs each in turn with main (headless Chrome), the heap stays 129–131
 MB (129–131), the phone's first frame 5.55–5.64 s (5.52–5.62) and the desktop's 0.57–0.60 s
-(0.60–0.61). The details add 4 KB gzipped to the download: 4,999,458 B of the 5,000,000 B budget
-(4.995 MB). `pnpm playtest drive` drops no frame: the slowest of three runs is 21.2 ms, the other
-two's 16.8 ms.
+(0.60–0.61). The details add 4 KB gzipped to the download, 4.999 MB with them (4.995 MB).
+`pnpm playtest drive` drops no frame: the slowest of three runs is 21.2 ms, the other two's 16.8 ms.
 
 ### Roads at grade
 
