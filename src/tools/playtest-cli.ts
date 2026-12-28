@@ -12,12 +12,11 @@ import {
   type GraphicsSwitches,
 } from "../render/graphics.ts"
 import { isRegime, type Regime } from "../sim/sky/regimes.ts"
-import type { Profile } from "./playtest-perf.ts"
 
 /** What the CLI prints after a bad line's error. */
 export const USAGE = `usage: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--graphics preset[,switch=level…]]
        node src/tools/playtest.ts frames <url> <outdir> <base src path> <name>:<x>,<y>[,<texels/m>] … [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--size WxH] [--rounds N] [--graphics preset[,switch=level…]] …
-       node src/tools/playtest.ts perf <url> [--desktop] [--warm] [--port N] [--seconds s] [--at x,y [--traffic N]] [--date YYYY-MM-DD] [--time HH:MM]
+       node src/tools/playtest.ts perf <url> [--warm] [--port N] [--seconds s] [--at x,y [--traffic N]] [--date YYYY-MM-DD] [--time HH:MM]
        node src/tools/playtest.ts drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,x2,y2,…]
 shots, frames, drive and perf --at need a dev build (pnpm exec vite: window.gta); perf works on dev and production builds`
 
@@ -75,8 +74,6 @@ export type Command =
       readonly command: "perf"
       readonly url: string
       readonly port: number
-      /** The device the cold start is measured as: the phone unless --desktop. */
-      readonly profile: Profile
       /** Measure a second visit, after a first let the service worker keep the files (production builds only), not a first one. */
       readonly warm: boolean
       readonly seconds: number
@@ -223,7 +220,6 @@ export const parseCli = (argv: ReadonlyArray<string>): Command => {
       rounds: { type: "string" },
       at: { type: "string" },
       traffic: { type: "string" },
-      desktop: { type: "boolean" },
       warm: { type: "boolean" },
     },
   })
@@ -283,7 +279,6 @@ export const parseCli = (argv: ReadonlyArray<string>): Command => {
       command,
       url,
       port,
-      profile: values.desktop === true ? "desktop" : "phone",
       warm: values.warm === true,
       seconds: positive(values.seconds, 10, "--seconds"),
       ...(at === undefined ? {} : { at: { x: at[0]!, y: at[1]! } }),

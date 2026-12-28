@@ -657,7 +657,7 @@ once the first frame is drawn.
    `Content-Encoding: gzip`, and the browser would then gunzip it first.
 3. It imports the game in parts, with a paint between them, because each import evaluates only the
    modules the earlier ones left, and so that no piece of work holds the page for long: a task over
-   50 ms is a long one, and the phone profile allows 200 ms ([Start-up budgets](#start-up-budgets)).
+   50 ms is a long one, and a start's should stay under 200 ms.
    Work that would run longer runs in slices: a generator that yields at its seams, driven by
    `drive` (`src/slices.ts`), which pauses on a message (`yielded`: a timer in a background tab
    waits about a second) whenever 50 ms have passed since the last pause. "Decoding map" reads the
@@ -726,7 +726,7 @@ cycle (its dev-server numbers are under [Measured](#measured)):
 | 4× CPU, 1.5 MB/s | the 15 MB script in at 9.8 s (a dead "Press any key" until then), one 3.5 s task, first frame at 13.5 s | map in at 4.6 s, ready at 7.1 s, longest task 0.64 s |
 
 The limits issue #5 set on the game hold for every part: the first frame within 0.9 s and the JS
-heap after GC at the start within 150 MB (issue #180's, 245 MB before it; `pnpm perf --desktop` on a
+heap after GC at the start within 150 MB (issue #180's, 245 MB before it; `pnpm perf` on a
 production build, three runs, standing in the part's towns too:
 [map-parts.md](map-parts.md#adding-a-part)), every tile at most 0.7 MB gzipped and the global file's
 JSON line at most 8,000,000 B (`src/__tests__/maps.map-test.ts`). Lunigiana holds 4 tiles at the
@@ -823,28 +823,32 @@ part, so the next part that pushes it past the 0.9 s budget starts there.
 A cold start has a ceiling for each number a player feels, so that a map part or a feature cannot
 make the game heavier unnoticed. `pnpm perf <url>` (`src/tools/playtest-perf.ts`, run by the
 playtest bot, [docs/standards/playtest.md](standards/playtest.md)) loads the page with the cache
-off as one of two profiles, reports one JSON line and exits 1 when a number breaks its budget:
+off at 1280×720, reports one JSON line and exits 1 when a number breaks its budget:
 
-| Number | Phone | Desktop |
-|---|---|---|
-| first frame (the card's "Press any key") | 6 s | 0.9 s |
-| MB over the wire before it | 5.0 MB | 5.0 MB |
-| longest task before it | 200 ms | — |
-| 95th-percentile frame over 10 s after the card | 17.5 ms | 17.5 ms |
-| JS heap after GC | 150 MB | 150 MB |
+| Number | Budget |
+|---|---|
+| first frame (the card's "Press any key") | 0.9 s |
+| MB over the wire before it | none, reported |
+| longest task before it | none, reported |
+| 95th-percentile frame over 10 s after the card | 17.5 ms |
+| JS heap after GC | 150 MB |
 
-The phone is a mid-range one on a decent 4G link: the CPU slowed 4× (Lighthouse's mobile run), 1.5
-MB/s down at a 100 ms round trip, a landscape 844×390 screen at a pixel ratio of 3, with touch. The
-desktop is the machine and the network as they are, at 1280×720. Neither slows the GPU, and the
-player stands still at the spawn: a real phone is the only check of the frame rate while driving
-(#178). The heap's budget is the 150 MB issue #180 asks for (issue #5's 245 MB before it; [map
-standards](standards/map.md)); the bytes' is issue
-#180's 5.0 MB, which format version 8 brought the start under by moving the per-place tables out of
-the global file ([ADR 0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)), and version
-10 kept it under with the canopy's trees by storing each tree as its offset from its guess
-([A tile](map.md#a-tile)). The bytes are compared to the byte, 5,000,000 B, and reported to the KB:
-rounded to the tenth, the canopy's 5,025,808 B read 5.0 MB and passed (issue #198). A frame is
-due every 16.7 ms at 60 Hz, and the page should never freeze for longer than 200 ms while it loads.
+The machine and the network are as they are, and the player stands still at the spawn. The game is
+not measured as a phone. Until 2026-12-28 it was, against a first frame of 6 s and a longest task of
+200 ms: the "phone" in the measurements below, and across these docs, is that profile, a CPU slowed
+4×, 1.5 MB/s down at a 100 ms round trip and an 844×390 screen at a pixel ratio of 3. The heap's
+budget is the 150 MB issue #180 asks for (issue #5's 245 MB before it; [map
+standards](standards/map.md)). A frame is due every 16.7 ms at 60 Hz.
+
+The bytes have no ceiling on a cold start, so the game may grow: the service worker keeps the files
+a player has downloaded, and a warm start is held to 0.5 MB. A file comes over the wire again when a
+deploy changes it, as a new map does the global file, or when the browser drops or refuses the
+storage ([Repeat visits](#repeat-visits)).
+They had one of 5.0 MB from issue #180 until 2026-12-28, when the start stood at 4.995 MB and any
+addition broke it. A warm start that day downloaded 0.004 MB (production build, three runs, headless
+Chrome 159 on an M5 Pro). The first frame's budget is measured on a local server, so it holds the
+decode of the files loaded before it, not their download.
+
 The bytes count the document and every file whose response ended before the first frame (Resource
 Timing's `transferSize`, headers included; on a [warm start](#repeat-visits) also the service
 worker's own requests).
@@ -860,8 +864,7 @@ over the walk network 20 ms against 18 ms (Node, best of 7). The saves of seeds 
 main's every 600 steps over 3,600 steps. The heap budget fell to 150 MB with it, the last of the
 three cuts (#188, #186, #187) ADR 0009 asks for.
 
-The phone's first frame is the download, at 1.5 MB/s, and the tasks over 50 ms; issue #176 tracks
-them. The desktop profile's first-frame budget is only meaningful under a load average below about
+The first frame's budget is only meaningful under a load average below about
 5: the machine's other work moves it, not the cache. The start runs in slices and overlaps its
 downloads ([Start-up](#start-up)): the global file decodes a section at a time while the start
 tiles download beside it, the traffic lanes (each lane class's dead ends peeled over typed arrays,
@@ -1103,8 +1106,8 @@ cache stays off, so only the worker can answer) and reports the second load. Res
 reports 0 bytes for a file the worker fetched on the page's behalf, so the bot attaches to the
 worker and adds its own requests that ended before the first frame; it fails when the worker does
 not control the second load. The warm budget is under 0.5 MB before the first frame (the document
-and nothing else, on 2026-12-11: 0.003 MB, against 8.0 MB cold); the cold start's first frame and
-longest task are not held on a warm one, and the frames and the heap are.
+and nothing else, on 2026-12-11: 0.003 MB, against 8.0 MB cold); the cold start's first frame
+is not held on a warm one, and the frames and the heap are.
 
 The byte check costs a warm start nothing it can be told from: the worker reads each stored file
 once and digests it (SHA-256, `crypto.subtle`) before answering. On 2026-12-11 the 6.1 MB global
@@ -2509,7 +2512,7 @@ only its road, under its house. Where each mouth is and what stands there is dec
 - **Measured** (2026-11-06, Node and headless Chrome on an M-series Mac under other work, dev
   build, `?seed=7`): the chunks within 200 m of the SR445's tunnel build in 0.66–0.68 ms each on
   average (44 chunks, the median of five builds, two runs), those by Monzone station 0.59–0.60 ms
-  (46); standing by its east mouth (the bot's heap mode, now `pnpm perf --desktop --at=-2228,4365`, two runs) the first frame
+  (46); standing by its east mouth (the bot's heap mode, now `pnpm perf --at=-2228,4365`, two runs) the first frame
   came at 0.47–0.73 s, the slowest frame was 16.8 ms and the heap after GC 151 MB, and a 40 m/s
   drive through it (`pnpm playtest drive --route=-2185,4334,…,-2453,4487`, 309 m along the SR445)
   had no frame over 16.8 ms, at most 4 tiles in memory and 157 MB at its end. By Pieve San

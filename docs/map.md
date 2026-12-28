@@ -5353,8 +5353,8 @@ stores its height less the tree's before, which a wood's even canopy keeps small
 the heights and the crowns are each a run of their own, so gzip meets each run's repeats in a row.
 Any tree decodes exactly wherever it stands: the guess only makes its numbers small. Stored as
 themselves, each from the tree before, the trees gzipped to as much as a tile's
-heightmap, and the canopy's trees (issue #143) took the bytes before the first frame past their
-budget ([Start-up budgets](architecture.md#start-up-budgets)). The guess is the format's own copy of
+heightmap, and the canopy's trees (issue #143) took the bytes before the first frame past the
+5.0 MB they were then held to ([Start-up budgets](architecture.md#start-up-budgets)). The guess is the format's own copy of
 the scatter's rule: a change to it changes what every tile decodes to, so it is a format change,
 while a change to the scatter only makes its trees' offsets larger, which `tree-guess.test.ts`
 fails on the start tiles.
