@@ -192,13 +192,14 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   The bloom's ½ and ¼ cells are keyed to the snapped camera's texel index (the world's texels,
   `uBloomPhase`). The splashes' and the sparkle's hashes are keyed to cells of 0.25 m on the map
   (`SPLASH.cell` in `src/render/splashes.ts`, `SHINE.water.cell` in `src/render/sky/shine.ts`).
-- **Water's mirror share in the target's alpha.** three's opaque materials write alpha 1
+- **The mirror share in the target's alpha.** three's opaque materials write alpha 1
   (`opaque_fragment` under `OPAQUE`); the water variant's patch sets `gl_FragColor.a` after that
-  chunk, below 1 by how much the water mirrors. The actor variant's patch writes 2 (`ACTOR_ALPHA`
+  chunk, below 1 by how much the water mirrors. Wet paving writes 1 plus a sixteenth of its share
+  (`PAVED_MARK` in `src/render/reflections.ts`, under 1.03125). The actor variant's patch writes 2 (`ACTOR_ALPHA`
   in `src/render/sky/surface.ts`, slice 9): the rain splashes skip the people, animals, vehicles
   and trains, and the reflections read it as no mirror share. Every other opaque material keeps 1,
-  and smoke or rain blended over water raises it, so less mirrors under them; the lamp beams add to
-  the colour only and leave it. The post pass reflects first, where alpha is under 1, from the
+  and smoke or rain blended over water or wet paving draws it toward 1, so less mirrors under them; the lamp beams add to
+  the colour only and leave it. The post pass reflects first, where alpha is under 1 or in the paving's range, from the
   scene as drawn (before the outlines and the atmosphere); the present pass writes alpha 1 to the
   canvas (the renderer has no alpha).
 - **Shine in the materials.** One patch of the lit variants' direct-light step

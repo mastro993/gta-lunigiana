@@ -3252,7 +3252,7 @@ The water's mirror comes first (water reflections, a graphics switch at High and
   way, at every depth to the camera's far plane (3,000 m), no block that holds a hit is stepped over
   (`reflections.test.ts`; 2 mm falls short there).
 - **The blocks are written only where they pay.** Writing them reads every depth once, whatever the
-  water. The pass's vertex stage samples the target's alpha at 32 × 18 texels, so nothing is read
+  water. Wet paving that mirrors counts as water here. The pass's vertex stage samples the target's alpha at 32 × 18 texels, so nothing is read
   back and the CPU decides nothing: it writes no block where the water found would save fewer
   depths than the blocks read, and none under the lowest water found. A ray that finds no block
   written marches a texel a step, so what the samples miss changes the cost and never the frame. A
