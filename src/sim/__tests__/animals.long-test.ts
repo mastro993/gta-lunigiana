@@ -37,17 +37,20 @@ test("a village: cats on Gragnola's streets, never indoors; no cows or pigs", ()
 
 test("a farm in the country: herds of cows on pasture and pigs by their pens, never indoors, within their caps", () => {
   const game = listening([], [FARM])
+  const seen = new Set<number>()
   game.run(1800, (frame) => {
-    if (frame % 30 !== 0) return
     for (const a of game.world().animals) {
+      if (frame % 30 === 0)
+        assert.ok(
+          !indoors(a.x, a.y),
+          `a ${a.species} indoors at ${a.x.toFixed(1)}, ${a.y.toFixed(1)}`,
+        )
+      if (seen.has(a.id)) continue
+      seen.add(a.id)
+      // Where it appears: later, one frightened stops wherever its flight ends, off the pasture or on it.
       assert.ok(
-        !indoors(a.x, a.y),
-        `a ${a.species} indoors at ${a.x.toFixed(1)}, ${a.y.toFixed(1)}`,
-      )
-      // A walk between two spots on pasture may cross a farmyard or a road.
-      assert.ok(
-        a.species !== "cow" || a.mood !== "idle" || grazing(a.x, a.y),
-        `a cow stands off the grass at ${a.x.toFixed(1)}, ${a.y.toFixed(1)}`,
+        a.species !== "cow" || grazing(a.x, a.y),
+        `a cow put off the grass at ${a.x.toFixed(1)}, ${a.y.toFixed(1)}`,
       )
     }
   })
