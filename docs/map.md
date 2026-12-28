@@ -106,12 +106,16 @@ The pipeline below describes Lunigiana unless a Cesena difference is noted here.
   the Distinti lettering, roof edges and exterior concrete bays follow the
   [club's views](https://www.cesenafc.com/en/society/stadium) and the
   [StadiumDB photo gallery](https://stadiumdb.com/stadiums/ita/stadio_dino_manuzzi).
-  The concrete stands and their entrance recesses block walkers and vehicles; the west corner
-  passages let them reach the pitch without a fence along the home sections. The concourse has
+  The concrete stands, goal nets and team shelters have collision. Exterior flights lead on foot
+  from the concourse to the rear aisles of the four stands; the same treads carry the player's feet
+  and draw the steps. Wheels cannot take those stairs. The west corner passages still reach the
+  pitch without a fence along the home sections. The concourse has
   collidable steel mesh panels and open gates toward Via dello Stadio, Via Maratona, Piazzale
   Olimpia and the north forecourt. The fence style follows visible sections in the photos; the
-  full fence alignment, gate positions, tower positions and seating details are approximate. The
-  four floodlight towers do not cast light.
+  full fence alignment, gate and stair positions, and seating details are approximate. Canopy
+  supports join the surveyed roofs to the stands, with the inner aprons set back to leave the
+  front rows uncovered. The four towers stand outside the terraces and
+  light the pitch after dusk.
   The Rocca's brick curtain and keeps
   add swallowtail battlements and a patrol walk around the open courtyard, following the
   [municipal exhibit](https://artsandculture.google.com/story/rocca-malatestiana-comune-di-cesena/gwVx3IUCoP0kIQ?hl=it).

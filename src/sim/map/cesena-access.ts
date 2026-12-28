@@ -40,11 +40,92 @@ export const MANUZZI_STANDS = [
   { end: true, sign: 1, first: 55.3, from: -52.8, to: 55, back: 78.5 },
 ] as const
 
-type Stand = (typeof MANUZZI_STANDS)[number]
+/** One straight Manuzzi stand in the pitch frame. */
+export type ManuzziStand = (typeof MANUZZI_STANDS)[number]
 
 /** Point along a stand and at its given distance from the pitch centre. */
-export const manuzziStandPoint = (s: Stand, along: number, depth: number) =>
+export const manuzziStandPoint = (s: ManuzziStand, along: number, depth: number) =>
   s.end ? manuzziPoint(along, s.sign * depth) : manuzziPoint(s.sign * depth, along)
+
+/** Concrete terraces and the two pitch-line limits, in metres. */
+export const MANUZZI_PITCH = { base: 31.3, halfWidth: 32.83, halfLength: 52.44 }
+
+/** Terraces and their canopy elevations, with the rear tread serving as a circulation aisle. */
+export const manuzziTiers = (s: ManuzziStand) =>
+  !s.end && s.sign < 0
+    ? [{ run: 16, rows: 13, low: 0.85, rise: 5.55 }]
+    : [
+        { run: 11.6, rows: 10, low: 0.85, rise: 4.8 },
+        { run: 11.6, rows: 12, low: 6.8, rise: 6.8 },
+      ]
+
+/** The survey elevations of the tribuna roof and the shared roof over the Distinti and curves. */
+export const manuzziRoofZ = (s: ManuzziStand) => (!s.end && s.sign < 0 ? 40.9 : 48.3)
+
+/** Exterior flight and rear landing, fitted inside each forecourt from the club's exterior views. */
+export const manuzziStair = (s: ManuzziStand) => {
+  const tier = manuzziTiers(s).at(-1)!
+  const top = MANUZZI_PITCH.base + tier.low + tier.rise
+  const base = !s.end && s.sign < 0 ? 31.12 : s.end && s.sign < 0 ? 31.35 : 31.24
+  const rows = Math.ceil((top - base) / 0.19)
+  const center = (s.from + s.to) / 2 + 3.2,
+    a = center - 1.35,
+    b = center + 1.35
+  return { width: 2.45, center, a, b, start: a - rows * 0.31, rows, base, top }
+}
+
+/** Stadium stairs and seating surfaces, on foot only. */
+export const manuzziFootZ = (x: number, y: number): number | undefined => {
+  const dx = x - 1515.85,
+    dy = y - 141.9
+  if (Math.abs(dx) > 102 || Math.abs(dy) > 105) return undefined
+  const [cos, sin] = MANUZZI_AXIS
+  const scale = cos * cos + sin * sin
+  const u = (dx * cos + dy * sin) / scale,
+    v = (dy * cos - dx * sin) / scale
+  for (const stand of MANUZZI_STANDS) {
+    const s = stand.end ? u : v,
+      t = stand.sign * (stand.end ? v : u)
+    if (s < stand.from || s > stand.to || t < stand.first) continue
+    if (t <= stand.back) {
+      let front = stand.first
+      for (const tier of manuzziTiers(stand)) {
+        const along = t - front
+        if (along <= tier.run + 1e-8) {
+          const row = Math.min(tier.rows, Math.floor((along * tier.rows) / tier.run) + 1)
+          return MANUZZI_PITCH.base + tier.low + (tier.rise * row) / tier.rows
+        }
+        front += tier.run
+      }
+    } else {
+      const { a, b, start, width, top, base, rows } = manuzziStair(stand)
+      if (s < start || s > b || t > stand.back + width) continue
+      const row = Math.min(rows, Math.floor(((s - start) * rows) / (a - start)) + 1)
+      return base + ((top - base) * row) / rows
+    }
+  }
+}
+
+/** Ground-founded floodlight positions outside the terraces; light heads face the field. */
+export const MANUZZI_TOWERS = [-58, 62].flatMap((u) =>
+  [-85, 84].map((v) => ({
+    xy: manuzziPoint(u, v),
+    head: 60.6,
+    aim: manuzziPoint(u * 0.18, v * 0.23),
+  })),
+)
+
+/** Sideline team shelters, opposite the Distinti. */
+export const MANUZZI_DUGOUTS = [-15, 15].map((v) => ({ u: -34.04, v, half: 4.65, wide: 1.54 }))
+
+/** Outline of a goal's net, open toward the pitch, in pitch coordinates. */
+export const manuzziNet = (sign: number) =>
+  [
+    [-3.66, sign * MANUZZI_PITCH.halfLength],
+    [-3.66, sign * (MANUZZI_PITCH.halfLength + 1.95)],
+    [3.66, sign * (MANUZZI_PITCH.halfLength + 1.95)],
+    [3.66, sign * MANUZZI_PITCH.halfLength],
+  ] as const
 
 /** Endpoints of the chamfer tying the east stand to either curve, from inside to outside. */
 export const manuzziCorner = (sign: -1 | 1, depth: number) => {
@@ -59,13 +140,16 @@ export const manuzziCorner = (sign: -1 | 1, depth: number) => {
 /** Rear wall openings have an inset stop and jambs, the same as the modeled entrance bays. */
 export const MANUZZI_RECESS = { jamb: 0.7, depth: 0.95, height: 3.1 }
 
-/** End limits of each regular rear façade bay, which has an opening in every third bay. */
-export const manuzziBays = ({ from, to }: Stand) =>
-  Array.from({ length: 12 }, (_, i) => ({
-    a: from + (i * (to - from)) / 12,
-    b: from + ((i + 1) * (to - from)) / 12,
-    entrance: i % 3 === 1,
-  }))
+/** Regular rear bays; the wall alongside the stair flight has no recesses opening onto it. */
+export const manuzziBays = (stand: ManuzziStand) => {
+  const { from, to } = stand
+  const stair = manuzziStair(stand)
+  return Array.from({ length: 12 }, (_, i) => {
+    const a = from + (i * (to - from)) / 12,
+      b = from + ((i + 1) * (to - from)) / 12
+    return { a, b, entrance: i % 3 === 1 && (b < stair.start || a > stair.b) }
+  })
+}
 
 /**
  * Exterior fence and open spectator gates, set inside the surrounding streets. The openings face

@@ -116,6 +116,20 @@ test("the Manuzzi stands stop feet and wheels without closing the walk onto the 
   )
 })
 
+test("the Manuzzi goal nets and dugouts are solid without fencing the goal mouths", () => {
+  for (const kind of ["walk", "drive"] as const) {
+    for (const sign of [-1, 1]) {
+      assert.ok(!crossing(kind, manuzziPoint(0, sign * 50), manuzziPoint(0, sign * 52.75)).blocked)
+      assert.ok(
+        crossing(kind, manuzziPoint(0, sign * 52.75), manuzziPoint(0, sign * 54.45)).blocked,
+      )
+      assert.ok(
+        crossing(kind, manuzziPoint(-34.04, sign * 9.2), manuzziPoint(-34.04, sign * 13)).blocked,
+      )
+    }
+  }
+})
+
 test("Piazza Aguselli has the two mapped parking surfaces and a label on the main lot", () => {
   const areas = map.areas.filter((a) => a.kind === "parking" && a.name === "Piazza Aguselli")
   assert.equal(areas.length, 2)

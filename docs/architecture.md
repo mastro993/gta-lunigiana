@@ -1904,7 +1904,9 @@ chunk builds only once every tile its build reads is in memory.
   fences share their plans with the baked walk and drive walls; road-based openings do not cut them
   again. Teatro Verdi's exterior treads and landing provide a local `footZ` surface only on foot,
   using the same stair plan as the visible steps and baked railing walls.
-  The Manuzzi's stands, gates and floodlight towers are global pieces, and its pitch and
+  The Manuzzi's stands, exterior stairs, gates and floodlight towers are global pieces. The
+  exterior treads and stand terraces provide walking footing only; baked walls protect the
+  landings and leave the rear aisles reachable. Its pitch and
   hardstanding declare the ground they read. Piazza Aguselli's markings stream with its parking areas. Identified
   Cesena buildings draw their architectural details with their streamed building piece; their
   highest roof details are reflected in the sightline's height estimate. The buildings, roads,
@@ -3467,7 +3469,10 @@ first frame.
   sky host's constructor makes them, and they are never added, removed or hidden after: the light
   counts are in every lit program's key, so changing one would recompile everything, a frame
   hitch. An unused light has intensity 0; none casts shadows; a light hands over to another car or
-  lamp only after fading out over 0.35 s.
+  lamp only after fading out over 0.35 s. Cesena also initializes four fixed stadium spotlights.
+  Their heads sit on the exterior towers. Broad, overlapping beams with shallow falloff light
+  the pitch to the touchlines, and their intensity and glowing fittings follow the same
+  dusk-to-night lamp factor.
 - **The glow layer** (`Sink.glow`, `glow.ts`): half the windows of a building people live or work in
   (a hash per window) add a pane, as wide as the gap between open shutters, or as the glass a roller
   shutter leaves bare; sheds, garages, barns, metati, ruins, building sites, towers, castles and

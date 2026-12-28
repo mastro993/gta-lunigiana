@@ -4,11 +4,18 @@ import { test } from "node:test"
 
 import { Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three"
 
+import {
+  MANUZZI_STANDS,
+  manuzziPoint,
+  manuzziRoofZ,
+  manuzziStandPoint,
+} from "../../sim/map/cesena-access.ts"
 import { MAP } from "../../sim/map/index.ts"
 import { buildingPiece } from "../buildings/piece.ts"
 import { topOf } from "../buildings/recipes.ts"
 import { emptySink } from "../geometry.ts"
 import { terrainY, yOf } from "../ground.ts"
+import { manuzziStructurePieces } from "../manuzzi-structure.ts"
 import { manuzziPieces } from "../manuzzi.ts"
 import { hasParkingMarkings, parkingPiece } from "../parking.ts"
 import { residentAround, vectorsAround } from "../testing.ts"
@@ -181,6 +188,20 @@ test("the Manuzzi terraces stay off the pitch and its four floodlights rise abov
     piece.draw(() => sink, 0, 0)
     if (!decal.empty) {
       markings += decal.position.length / 9
+      const pitchProps = new Mesh(solid.geometry(), new MeshBasicMaterial())
+      pitchProps.updateMatrixWorld()
+      for (const [u, v, label] of [
+        [-34.04, -15, "south team shelter"],
+        [-34.04, 15, "north team shelter"],
+        [0, -54.39, "rear of the south goal"],
+        [0, 54.39, "rear of the north goal"],
+      ] as const) {
+        const [x, y] = manuzziPoint(u, v)
+        const ray = new Raycaster(new Vector3(x, terrainY(x, y) + 4, -y), new Vector3(0, -1, 0))
+        assert.ok(ray.intersectObject(pitchProps).length > 0, label)
+      }
+      pitchProps.geometry.dispose()
+      pitchProps.material.dispose()
       continue
     }
     let high = -Infinity
@@ -195,10 +216,42 @@ test("the Manuzzi terraces stay off the pitch and its four floodlights rise abov
       )
       high = Math.max(high, solid.position[i + 1]!)
     }
-    if (high > yOf(48.3)) towers++
-    else if (high > yOf(36)) stands++
+    if (high > yOf(48.3)) {
+      towers++
+      const [x, y] = piece.pts
+      assert.ok(x !== undefined && y !== undefined)
+      const across = 0.9945 * (x - 1515.85) + 0.1046 * (y - 141.9),
+        along = 0.9945 * (y - 141.9) - 0.1046 * (x - 1515.85)
+      assert.ok(Math.abs(across) > 55 && Math.abs(along) > 79, "tower bases must clear the stands")
+      assert.ok(!sink.glow.empty, "the tower has luminous fittings")
+    } else if (high > yOf(36)) stands++
   }
-  assert.equal(stands, 6, "four solid stands, joined at the two east corners")
+  assert.equal(stands, 10, "four stands, four framed exterior approaches and two joins")
   assert.equal(towers, 4)
   assert.ok(markings > 400, "pitch outline, boxes and circle must render as ground markings")
+})
+
+test("the Manuzzi canopies leave the front rows open and still cover the rows behind them", () => {
+  const pieces = manuzziStructurePieces()
+  for (const [i, stand] of MANUZZI_STANDS.entries()) {
+    const sink = emptySink()
+    pieces[i]!.draw(() => sink, 0, 0)
+    const canopy = new Mesh(sink.solid.geometry(), new MeshBasicMaterial())
+    canopy.updateMatrixWorld()
+    for (const [depth, covered] of [
+      [2, false],
+      [5, true],
+    ] as const) {
+      const [x, y] = manuzziStandPoint(stand, 0, stand.first + depth)
+      const ray = new Raycaster(
+        new Vector3(x, yOf(manuzziRoofZ(stand) + 1), -y),
+        new Vector3(0, -1, 0),
+        0,
+        2,
+      )
+      assert.equal(ray.intersectObject(canopy).length > 0, covered, `stand ${i}, depth ${depth} m`)
+    }
+    canopy.geometry.dispose()
+    canopy.material.dispose()
+  }
 })

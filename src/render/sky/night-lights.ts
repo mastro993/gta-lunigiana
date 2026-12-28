@@ -3,7 +3,8 @@
  * shaders, and never added, removed or hidden after (the light counts are in every lit program's
  * key: changing them recompiles everything, a frame hitch). Four spot lights are headlight beams:
  * the first follows the player's car, the other three the nearest cars with their lamps on. Eight
- * point lights stand under the street lamps nearest the focus. A light hands over to a new car or
+ * point lights stand under the street lamps nearest the focus. Cesena also keeps its stadium
+ * lights at their fixed towers. A pooled light hands over to a new car or
  * lamp only after fading out (0.35 s), and keeps what it follows while that stays among the
  * nearest, so beams do not snap from car to car. No shadows; an unused light has intensity 0.
  *
@@ -11,6 +12,8 @@
  */
 import { type Object3D, PointLight, SpotLight } from "three"
 
+import { MANUZZI_PITCH, MANUZZI_TOWERS } from "../../sim/map/cesena-access.ts"
+import { yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
 import type { SkyFrame } from "./frame.ts"
 import { lampsIn, type StreetLamp } from "./lamps.ts"
@@ -51,6 +54,8 @@ const CAR_RANGE = { add: 80, keep: 110 } as const
 const LAMP_RANGE = { add: 60, keep: 80 } as const
 /** Longest frame step faded, s. */
 const MAX_DT = 0.25
+// Overlap broad beams at the touchlines; shallow falloff keeps the near roofs from dominating.
+const FLOODLIGHT = { intensity: 14, range: 185, angle: 0.52, penumbra: 0.38, decay: 0.35 }
 
 /** A candidate for a light: what it is (car id, lamp index) and its distance from the focus, m. */
 interface Candidate {
@@ -124,6 +129,8 @@ export class NightLights {
   readonly spots: ReadonlyArray<SpotLight>
   /** Lights under the nearest street lamps. */
   readonly points: ReadonlyArray<PointLight>
+  /** Cesena's fixed pitch lights, absent on the other maps. */
+  readonly stadium: ReadonlyArray<SpotLight>
   private readonly driven = new SlotPool(1)
   private readonly traffic = new SlotPool(K_SPOT - 1)
   private readonly lamps = new SlotPool(K_POINT)
@@ -136,7 +143,7 @@ export class NightLights {
   private last = Number.NaN
 
   /** Makes every light (intensity 0) and adds it, with each spot's target, to `scene`. */
-  constructor(scene: Object3D) {
+  constructor(scene: Object3D, manuzzi = false) {
     this.spots = Array.from({ length: K_SPOT }, () => {
       const spot = new SpotLight(
         PALETTE.headlight,
@@ -154,6 +161,16 @@ export class NightLights {
       scene.add(point)
       return point
     })
+    this.stadium = manuzzi
+      ? MANUZZI_TOWERS.map(({ xy: [x, y], head, aim: [ax, ay] }) => {
+          const { range, angle, penumbra, decay } = FLOODLIGHT
+          const spot = new SpotLight(0xe9f3ff, 0, range, angle, penumbra, decay)
+          spot.position.set(x, yOf(head + 0.42), -y)
+          spot.target.position.set(ax, yOf(MANUZZI_PITCH.base), -ay)
+          scene.add(spot, spot.target)
+          return spot
+        })
+      : []
   }
 
   /**
@@ -171,6 +188,7 @@ export class NightLights {
     const fx = focus.x,
       fy = -focus.z,
       ranked = this.ranked
+    for (const spot of this.stadium) spot.intensity = frame.lamps * FLOODLIGHT.intensity
     this.cars.clear()
     ranked.length = 0
     let driven: LitCar | undefined

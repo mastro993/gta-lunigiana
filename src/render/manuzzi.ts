@@ -1,35 +1,31 @@
 import {
   MANUZZI_AXIS,
+  MANUZZI_PITCH,
   MANUZZI_RECESS,
   MANUZZI_STANDS,
   manuzziBays,
   manuzziCorner,
   manuzziPoint as site,
   manuzziStandPoint,
+  manuzziTiers,
 } from "../sim/map/cesena-access.ts"
 import { MAP } from "../sim/map/index.ts"
 import type { Piece } from "./geometry.ts"
 import { terrainY, yOf } from "./ground.ts"
-import { prism } from "./ribbons.ts"
+import { manuzziBenches, manuzziGoals } from "./manuzzi-pitch.ts"
+import { manuzziStructurePieces } from "./manuzzi-structure.ts"
 
 const CONCRETE = 0xa39d92,
   RISER = 0x7d7a74,
   IVORY = 0xd7d8d0,
-  DARK = 0x383c3c,
-  FRAME = 0x757b78
+  DARK = 0x383c3c
 
 // The four corners of the pinned OSM pitch establish this frame, in metres across and along.
 const [X, Y] = site(0, 0)
 const [EAST, NORTH] = MANUZZI_AXIS
-const HALF_WIDTH = 32.83,
-  HALF_LENGTH = 52.44
+const { base: PITCH_Z, halfWidth: HALF_WIDTH, halfLength: HALF_LENGTH } = MANUZZI_PITCH
 
 const FOUNDATION = -1.3,
-  DOUBLE = [
-    { run: 11.6, rows: 10, low: 0.85, rise: 4.8 },
-    { run: 11.6, rows: 12, low: 6.8, rise: 6.8 },
-  ],
-  SINGLE = [{ run: 16, rows: 13, low: 0.85, rise: 5.55 }],
   STAIR = 0xd8b42f
 
 const lettering = [
@@ -63,11 +59,11 @@ const seatsOf = (
 export const manuzziPieces = (): Array<Piece> => {
   if (!MAP.pois.some((p) => p.id === -124108183 && p.kind === "landmark=site")) return []
   const stands: Array<Piece> = []
-  const base = yOf(31.3)
+  const base = yOf(PITCH_Z)
   for (const stand of MANUZZI_STANDS) {
     const { end, sign, first, from, to, back } = stand,
       tribuna = sign === -1 && !end,
-      tiers = tribuna ? SINGLE : DOUBLE
+      tiers = manuzziTiers(stand)
     const p = (s: number, t: number, h: number) => {
       const [x, y] = manuzziStandPoint(stand, s, t)
       return [x, base + h, -y] as const
@@ -147,6 +143,7 @@ export const manuzziPieces = (): Array<Piece> => {
                 [0, 1, 0],
                 CONCRETE,
               )
+              if (tierIndex === tiers.length - 1 && row === tier.rows - 1) continue
               const seats = Math.floor((aisle - s) / 0.51),
                 width = (aisle - s) / seats
               for (let k = 0; k < seats; k++) {
@@ -259,7 +256,7 @@ export const manuzziPieces = (): Array<Piece> => {
           )
         let front = 0,
           low = FOUNDATION
-        for (const tier of DOUBLE) {
+        for (const tier of manuzziTiers(MANUZZI_STANDS[1])) {
           wall(front, low, tier.low, false)
           for (let row = 0; row < tier.rows; row++) {
             const a = front + (tier.run * row) / tier.rows,
@@ -282,47 +279,7 @@ export const manuzziPieces = (): Array<Piece> => {
       },
     })
   }
-  for (const u of [-53, 56])
-    for (const v of [-71, 72]) {
-      const [x, y] = site(u, v)
-      stands.push({
-        pts: [x, y],
-        draw: (at) => {
-          const { solid } = at(x, y)
-          const height = 28.5
-          prism(solid, x - 0.36, y, base, x + 0.36, y, base, 0, 0.73, 0, height, FRAME)
-          prism(
-            solid,
-            x - 2.4,
-            y,
-            base,
-            x + 2.4,
-            y,
-            base,
-            0,
-            0.79,
-            height - 0.1,
-            height + 1.65,
-            FRAME,
-          )
-          for (let k = -2; k <= 2; k++)
-            prism(
-              solid,
-              x + k * 0.87 - 0.32,
-              y,
-              base,
-              x + k * 0.87 + 0.32,
-              y,
-              base,
-              0,
-              0.91,
-              height + 0.15,
-              height + 1.37,
-              IVORY,
-            )
-        },
-      })
-    }
+  stands.push(...manuzziStructurePieces())
   const corners = [
     site(-HALF_WIDTH, -HALF_LENGTH),
     site(HALF_WIDTH, -HALF_LENGTH),
@@ -380,18 +337,8 @@ export const manuzziPieces = (): Array<Piece> => {
           b = (Math.PI * (i + 1)) / 16
         line(9.15 * Math.cos(a), 9.15 * Math.sin(a), 9.15 * Math.cos(b), 9.15 * Math.sin(b))
       }
-      for (const end of [-HALF_LENGTH, HALF_LENGTH]) {
-        const [ax, ay] = site(-3.66, end),
-          [bx, by] = site(3.66, end)
-        const a = terrainY(ax, ay),
-          b = terrainY(bx, by)
-        prism(solid, ax, ay, a, bx, by, b, 0, 0.12, 2.44, 2.56, IVORY)
-        for (const [x, y, z] of [
-          [ax, ay, a],
-          [bx, by, b],
-        ] as const)
-          prism(solid, x - 0.06, y, z, x + 0.06, y, z, 0, 0.12, 0, 2.5, IVORY)
-      }
+      manuzziBenches(solid)
+      manuzziGoals(solid)
     },
   })
   return stands

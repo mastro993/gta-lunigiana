@@ -1,12 +1,17 @@
 import {
   MANUZZI_ACCESS,
+  MANUZZI_DUGOUTS,
   MANUZZI_RECESS,
   MANUZZI_STANDS,
+  MANUZZI_TOWERS,
   MASINI_STEP,
   manuzziBays,
   manuzziCorner,
   manuzziFencePoint,
   manuzziFenceRuns,
+  manuzziNet,
+  manuzziPoint,
+  manuzziStair,
   manuzziStandPoint,
   masiniPoint,
 } from "../sim/map/cesena-access.ts"
@@ -73,33 +78,62 @@ const standWalls = (): Array<Barrier> => {
   const { jamb, depth } = MANUZZI_RECESS
   const walls = MANUZZI_STANDS.flatMap((stand) => {
     const { from, to, first, back } = stand
+    const stair = manuzziStair(stand)
     const p = (s: number, t: number) => manuzziStandPoint(stand, s, t)
-    const rear = manuzziBays(stand).flatMap(({ a, b, entrance }) =>
-      entrance
-        ? [
-            p(a + jamb, back),
-            p(a + jamb, back - depth),
-            p(b - jamb, back - depth),
-            p(b - jamb, back),
-            p(b, back),
-          ]
-        : [p(b, back)],
-    )
+    const rear = (side: -1 | 1) =>
+      manuzziBays(stand).flatMap(({ a, b, entrance }) => {
+        if ((side < 0 && b > stair.a) || (side > 0 && a < stair.b)) return []
+        return entrance
+          ? [
+              p(a + jamb, back),
+              p(a + jamb, back - depth),
+              p(b - jamb, back - depth),
+              p(b - jamb, back),
+              p(b, back),
+            ]
+          : [p(b, back)]
+      })
+    const outer = back + stair.width
     return [
       barrier(
         "wall",
-        p(from, first),
-        p(to, first),
-        ...rear.toReversed(),
+        p(stair.a, back),
+        ...rear(-1).toReversed(),
         p(from, back),
         p(from, first),
+        p(to, first),
+        ...rear(1).toReversed(),
+        p(stair.b, back),
       ),
+      barrier("wall", p(stair.start, outer), p(stair.b, outer), p(stair.b, back)),
+      barrier("guard_rail", p(stair.start, back), p(stair.start, outer)),
     ]
   })
   for (const sign of [-1, 1] as const)
     walls.push(
       barrier("wall", ...manuzziCorner(sign, 0)),
       barrier("wall", ...manuzziCorner(sign, 23.2)),
+      barrier("wall", ...manuzziNet(sign).map(([u, v]) => manuzziPoint(u, v))),
+    )
+  for (const { u, v, half, wide } of MANUZZI_DUGOUTS) {
+    const p = (side: number, end: number) => manuzziPoint(u + (side * wide) / 2, v + end * half)
+    walls.push(
+      barrier("wall", p(1, -1), p(-1, -1), p(-1, 1), p(1, 1)),
+      barrier("guard_rail", p(1, -1), p(1, 1)),
+    )
+  }
+  for (const {
+    xy: [x, y],
+  } of MANUZZI_TOWERS)
+    walls.push(
+      barrier(
+        "wall",
+        [x - 0.6, y - 0.6],
+        [x + 0.6, y - 0.6],
+        [x + 0.6, y + 0.6],
+        [x - 0.6, y + 0.6],
+        [x - 0.6, y - 0.6],
+      ),
     )
   return walls
 }
