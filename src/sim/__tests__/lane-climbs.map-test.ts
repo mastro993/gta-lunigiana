@@ -4,12 +4,12 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { DEFAULT_HANDLING } from "../handling.ts"
-import { laneOf, lanePoint, steepestClimb } from "../lanes.ts"
+import { laneOf, lanePoint, roadOf, steepestClimb } from "../lanes.ts"
 import { groundZ, roadLevel } from "../map/ground.ts"
-import { graph, MAP } from "../map/index.ts"
+import { graph, laneOffset, MAP } from "../map/index.ts"
 import { drive } from "../testing.ts"
 import { LANE_CLASS_SPECS, type LaneClass, VEHICLES } from "../vehicles.ts"
-import { assertOnePiece, driven, hasLane, tooSteep } from "./lane-climbs.ts"
+import { assertOnePiece, driven, hasLane, sideOf, tooSteep } from "./lane-climbs.ts"
 
 /** How many of a class's steepest lanes its model is started on, how long it has, in steps, and how far it gets at least, m. */
 const STARTS = 20
@@ -19,8 +19,8 @@ const AWAY = 5
 const ITS_OWN = 0.05
 
 /**
- * Where `cls`'s model, stopped headed uphill on the middle of each of the STARTS steepest edges left to its class, does not get AWAY m
- * off in FRAMES steps at full throttle on the map's ground (default handling, dry asphalt), one line each. An edge whose road's surface
+ * Where `cls`'s model, stopped on each of the STARTS steepest lanes left to its class, at its steepest point, does not get AWAY m off
+ * in FRAMES steps at full throttle on the map's ground (default handling, dry asphalt), one line each. A lane whose road's surface
  * another road's blends into under the model or on its way is left out: its step there is the junction's, not the lane's climb.
  */
 const stalls = (cls: LaneClass): Array<string> => {
@@ -28,17 +28,20 @@ const stalls = (cls: LaneClass): Array<string> => {
     { length, width } = VEHICLES[model]
   const starts = graph.trafficEdges
     .filter((edge) => driven(cls)(edge) && graph.edgeLength(edge) > 2)
-    .map((edge) => ({ edge, climb: steepestClimb(cls, edge) }))
+    .flatMap((edge) =>
+      [false, true].map((forward) => {
+        const side = sideOf(cls, edge, forward)
+        return { edge, forward, side, ...steepestClimb(cls, edge, forward, side) }
+      }),
+    )
     .sort((a, b) => b.climb - a.climb)
   const lines: Array<string> = []
   let tried = 0
-  for (const { edge, climb } of starts) {
+  for (const { edge, forward, side, climb, along } of starts) {
     if (tried === STARTS) break
     const road = graph.edgeRoad(edge),
-      ab = laneOf(edge, true),
-      end = lanePoint(ab, ab.length, 0),
-      lane = laneOf(edge, roadLevel(road, end.x, end.y)! >= roadLevel(road, ab.x, ab.y)!),
-      from = lanePoint(lane, lane.length / 2, 0),
+      lane = laneOf(edge, forward),
+      from = lanePoint(lane, along, side),
       z = roadLevel(road, from.x, from.y)!
     const ground = (x: number, y: number, near = z) =>
       groundZ(from.x + lane.dx * x - lane.dy * y, from.y + lane.dy * x + lane.dx * y, near)
@@ -78,16 +81,22 @@ test("lanes: on Lunigiana a truck, a bus, a tractor and an Ape stopped on the st
   assert.deepEqual((["truck", "bus", "tractor", "ape"] as const).flatMap(stalls), [])
 })
 
-// Regression: a truck stalled on Via Montata di Sarzanello (22.2%) and an Ape on Strada Comunale di Baccana (23.6%).
-test("lanes: neither a truck on Via Montata di Sarzanello nor an Ape on Strada Comunale di Baccana has a lane where it stalled", () => {
+// Regression: a truck stalled on Via Montata di Sarzanello (22.2%), an Ape on Strada Comunale di Baccana (23.6%), and a truck on
+// Via del Parmignola, whose centre line climbs 13% but whose lane one way crosses ground that stands over the road (22%).
+test("lanes: neither a truck on Via Montata di Sarzanello or Via del Parmignola nor an Ape on Strada Comunale di Baccana has a lane where it stalled", () => {
   for (const [cls, name] of [
     ["truck", "Via Montata di Sarzanello"],
+    ["truck", "Via del Parmignola"],
     ["ape", "Strada Comunale di Baccana"],
   ] as const) {
     const steep = graph.trafficEdges.filter(
       (edge) =>
         MAP.roads[graph.edgeRoad(edge)]!.name === name &&
-        steepestClimb(cls, edge) > LANE_CLASS_SPECS[cls].climb,
+        [false, true].some(
+          (forward) =>
+            steepestClimb(cls, edge, forward, laneOffset(roadOf(edge))).climb >
+            LANE_CLASS_SPECS[cls].climb,
+        ),
     )
     assert.ok(steep.length > 0, `${name} climbs past what the ${cls} starts on`)
     for (const edge of steep)
