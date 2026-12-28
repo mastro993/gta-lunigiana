@@ -26,8 +26,8 @@ import {
   wallsOf,
 } from "./walls.ts"
 
-/** How thick the front stands off its wall, m, clear of the roof's overhang behind it (0.35 m) and short of a wall lantern (0.6 m out). */
-const THICK = 0.4
+/** How thick the front stands off its wall, m, clear of the roof's overhang behind it (0.35 m) and short of a lantern on that wall (0.6 m out). */
+export const THICK = 0.4
 /** How far the front stands over the roof behind it, and past its wall's corners, m. */
 const RAISED = 0.6
 const PAST = 0.35
