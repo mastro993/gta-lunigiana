@@ -9,6 +9,8 @@ interface OracleRoad {
   readonly cls: string
   readonly name?: string
   readonly ref?: string
+  readonly bridge?: boolean
+  readonly tunnel?: boolean
   readonly pts: ReadonlyArray<number>
 }
 
@@ -47,4 +49,12 @@ export const roadOracle = (roads: ReadonlyArray<OracleRoad>) => {
     }
     return found
   }
+}
+
+/** Whether a bridge's or a tunnel's line of `roads` passes within `reach` m of a point: there the HUD tells levels apart, which the old answer did not. */
+export const liftedNear = (roads: ReadonlyArray<OracleRoad>) => {
+  const near = roads
+    .filter((road) => road.bridge === true || road.tunnel === true)
+    .map(({ pts }) => roadOracle([{ cls: "primary", name: "lifted", pts }]))
+  return (x: number, y: number): boolean => near.some((named) => named(x, y) !== undefined)
 }

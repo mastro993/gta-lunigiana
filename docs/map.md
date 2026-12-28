@@ -5999,8 +5999,12 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   residents, the ground checks, the buildings near a point, the farms' buildings and the spots off
   their walls come out the same.
 - `src/hud/__tests__/location.test.ts`: the road the HUD names, read from the roads of the
-  player's place, is the old answer round Monzone in two residency orders, and it names nothing
-  where the place is not in memory.
+  player's place, is the old answer round Monzone, away from bridges and tunnels, in two residency
+  orders, and it names nothing where the place is not in memory.
+- `src/hud/__tests__/location.map-test.ts`: every 2 m up to 60 m in from each end of every named
+  road tunnel and bridge of Lunigiana, Cesena and the L, on the centreline and both edges of the
+  carriageway, the HUD names that road (`roadOn`), but where another deck's or bore's carriageway
+  lies there too, and a deck never changes the name shown to someone with room to stand under it.
 - `src/audio/places/__tests__/water.map-test.ts`: the rivers' sound's reaches, built per tile and
   gridded at 32 m on `vectors.lattice.water`, are those of one grid over every reach of the whole
   map's water, the same in the same order, each once, with their geometry (1,500 boxes 1–800 m
