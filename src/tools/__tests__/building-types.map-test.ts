@@ -1,15 +1,19 @@
 // The building types on the real maps (issue #159, docs/map.md "Building types"): the golden set,
 // buildings whose kind is known from the sources, or from the orthophoto where only the inference
-// says it, each found by a point in its footprint; the old homes against the stone cores; Cesena,
+// says it, each found by a point in its footprint; the old homes against the dated footprints (issue #161)
+// and, where none reaches, the stone cores; Cesena,
 // whose buildings no survey gives a height; and the shared walls and fronts on the outlines the map
 // holds. A golden point on no building fails: move it onto its building, never to another.
 import assert from "node:assert/strict"
+import { join } from "node:path"
 import { test } from "node:test"
 
 import { BUILDING_TYPES, type BuildingType, isHome } from "../../sim/map/building-types.ts"
 import { type Building, MAP } from "../../sim/map/index.ts"
+import { readDatedFootprints, stoodIn1954 } from "../dated-footprints.ts"
 import { centroid, pointInRing } from "../geometry.ts"
 import { readWholeMap, wholeMap } from "../map-file.ts"
+import { PARTS, sedimiFile } from "../region.ts"
 import { STONE_CORES } from "../stone-cores.ts"
 import { builtTestMaps } from "./test-maps.ts"
 
@@ -108,25 +112,42 @@ test("every building of every map has a type of the list, and its shared walls, 
 
 const OLD: ReadonlySet<BuildingType> = new Set<BuildingType>(["borgo", "tower-house", "palazzo"])
 
-test("at least 85% of the homes in the stone cores are old types, and at most 5% of those outside are borgo houses", (t) => {
-  let inside = 0,
-    old = 0,
-    outside = 0,
-    borgo = 0
-  for (const b of WHOLE.buildings) {
-    if (!isHome(b.type)) continue
-    const [x, y] = centroid(b.outer)
-    if (STONE_CORES.some(([cx, cy, r]) => Math.hypot(x - cx, y - cy) < r)) {
-      inside++
-      if (OLD.has(b.type)) old++
-    } else {
-      outside++
-      if (b.type === "borgo") borgo++
-    }
-  }
-  t.diagnostic(`${old} of ${inside} in the cores old, ${borgo} of ${outside} outside borgo`)
-  assert.ok(inside > 5000 && old >= 0.85 * inside, `${old} of ${inside} in the cores`)
-  assert.ok(borgo <= 0.05 * outside, `${borgo} of ${outside} outside`)
+/** Whether a building stood in 1954, by Regione Toscana's dated footprints. */
+const stood = stoodIn1954(
+  readDatedFootprints(PARTS.map((part) => join(import.meta.dirname, "../../..", sedimiFile(part)))),
+)
+/** Every home of Lunigiana's, with what the dated footprints say of it. */
+const HOMES = WHOLE.buildings.flatMap((b) =>
+  isHome(b.type) ? [{ type: b.type, at: centroid(b.outer), old: stood(b) }] : [],
+)
+/** How many of `homes` are of an old type, and of how many. */
+const oldAmong = (homes: ReadonlyArray<{ readonly type: BuildingType }>) => ({
+  old: homes.filter((b) => OLD.has(b.type)).length,
+  of: homes.length,
+})
+
+test("at least 85% of the homes a dated footprint shows standing in 1954 are old types, and at most 5% of those it shows came later", (t) => {
+  const standing = oldAmong(HOMES.filter((b) => b.old === true)),
+    later = oldAmong(HOMES.filter((b) => b.old === false))
+  t.diagnostic(
+    `${standing.old} of ${standing.of} standing in 1954 old, ${later.old} of ${later.of} later ones`,
+  )
+  assert.ok(standing.of > 20_000 && standing.old >= 0.85 * standing.of)
+  assert.ok(later.of > 10_000 && later.old <= 0.05 * later.of)
+})
+
+test("where no dated footprint reaches, at least 85% of the homes in the stone cores are old types, and at most 5% of those outside are borgo houses", (t) => {
+  const undated = HOMES.filter((b) => b.old === undefined),
+    inCore = ({ at: [x, y] }: (typeof HOMES)[number]) =>
+      STONE_CORES.some(([cx, cy, r]) => Math.hypot(x - cx, y - cy) < r)
+  const inside = oldAmong(undated.filter(inCore)),
+    outside = undated.filter((b) => !inCore(b)),
+    borgo = outside.filter((b) => b.type === "borgo").length
+  t.diagnostic(
+    `${inside.old} of ${inside.of} in the cores old, ${borgo} of ${outside.length} outside borgo`,
+  )
+  assert.ok(inside.of > 2000 && inside.old >= 0.85 * inside.of)
+  assert.ok(borgo <= 0.05 * outside.length)
 })
 
 test("Cesena: heights by type where no source gives one, no longer all 6 m, and at least 3 types round its centre", () => {

@@ -39,8 +39,8 @@ const pixels = (() => {
   }
 })()
 
-/** The share of the smaller of `a` and `b`'s areas both cover (holes excluded), on the STEP m raster. */
-export const overlapShare = (a: Footprint, b: Footprint): number => {
+/** The pixels of the STEP m raster both `a` and `b` cover (holes excluded). */
+const pixelsInBoth = (a: Footprint, b: Footprint): number => {
   const [ax0, ay0, ax1, ay1] = ringBox(a.outer),
     [bx0, by0, bx1, by1] = ringBox(b.outer)
   const box = [
@@ -55,8 +55,19 @@ export const overlapShare = (a: Footprint, b: Footprint): number => {
   fillPolygon(ringsOf(a), 0, 0, STEP, block, (k) => (inA[k] = 1))
   let both = 0
   fillPolygon(ringsOf(b), 0, 0, STEP, block, (k) => (both += inA[k]!))
-  const smaller = Math.min(pixels(a), pixels(b))
-  return both === 0 || smaller === 0 ? 0 : both / smaller
+  return both
+}
+
+/** The share of the smaller of `a` and `b`'s areas both cover. */
+export const overlapShare = (a: Footprint, b: Footprint): number => {
+  const both = pixelsInBoth(a, b)
+  return both === 0 ? 0 : both / Math.min(pixels(a), pixels(b))
+}
+
+/** The share of `a`'s own area `b` covers. */
+export const coveredShare = (a: Footprint, b: Footprint): number => {
+  const both = pixelsInBoth(a, b)
+  return both === 0 ? 0 : both / pixels(a)
 }
 
 /**

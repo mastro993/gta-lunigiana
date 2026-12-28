@@ -17,6 +17,7 @@ import { conflateRail } from "./conflate.ts"
 import { readCtrRail, splitIn } from "./ctr-rail.ts"
 import { fitRoads, pavedAreas } from "./ctr.ts"
 import { extractCulverts } from "./culverts.ts"
+import { readDatedFootprints, stoodIn1954 } from "./dated-footprints.ts"
 import { fitDistricts } from "./districts.ts"
 import { type Dem, loadDtm, loadGeoDtm, sourceAreas } from "./dtm.ts"
 import {
@@ -34,6 +35,7 @@ import { clipBuildings } from "./house-walls.ts"
 import { indoorEnds } from "./indoor-ends.ts"
 import { builtNear, extractLifts, liftCuts, liftLines } from "./lifts.ts"
 import { ligFolders } from "./liguria.ts"
+import { readManifest } from "./manifest.ts"
 import { readOsms } from "./osm.ts"
 import { extractPistes } from "./pistes.ts"
 import { platformLines } from "./platform-lines.ts"
@@ -42,7 +44,16 @@ import { underRail } from "./rail-crossings.ts"
 import { routeEnds, trainRoutes } from "./rail-routes.ts"
 import { onLine } from "./railway.ts"
 import { readReach } from "./reach.ts"
-import { REGION, dtmDir, osmFiles, type Rect, ucsFile, ucsParts } from "./region.ts"
+import {
+  REGION,
+  dtmDir,
+  inputParts,
+  osmFiles,
+  type Rect,
+  sedimiFile,
+  ucsFile,
+  ucsParts,
+} from "./region.ts"
 import { moveOffTrack } from "./road-off-track.ts"
 import { seaFloor } from "./sea-floor.ts"
 import { extractShore, holedSea, offBeaches, splitPiers } from "./shore.ts"
@@ -223,7 +234,19 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
     dem.at,
   )
   const { held, beyond: buildingsBeyond } = extractBuildings(osm, survey)
-  const buildings = clipBuildings(held, roads),
+  // Each building's age, where Regione Toscana's dated footprints say it, read off its whole outline.
+  const stood = stoodIn1954(
+    readDatedFootprints(
+      inputParts(REGION).flatMap((part) =>
+        readManifest(part.key).sedimi ? [join(root, sedimiFile(part))] : [],
+      ),
+    ),
+  )
+  const dated = held.map((b) => {
+    const old = stood(b)
+    return old === undefined ? b : { ...b, evidence: { ...b.evidence, old } }
+  })
+  const buildings = clipBuildings(dated, roads),
     barriers: Array<Barrier> = openBarriers([...extractBarriers(osm), ...shore.barriers], roads),
     // Stops and the Equi foot crossing stand where the rail took their nodes.
     pois = extractPois(osm).map((p) => {
