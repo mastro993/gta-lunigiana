@@ -1,6 +1,6 @@
 /**
- * Water reflections (a graphics switch, High and Ultra): banks, bridges, houses and boats mirrored
- * in the sea, lakes and rivers, worked out in the post pass from the frame itself (`pipeline.ts`).
+ * Reflections (a graphics switch, High and Ultra): banks, bridges, houses and boats mirrored in the
+ * sea, lakes and rivers, and people, cars, lit windows and lamps in wet roads, worked out in the post pass from the frame itself (`pipeline.ts`).
  *
  * - The water marks how much it mirrors in the scene target's alpha (`render/sky/water-shader`):
  *   every other opaque material writes 1, and smoke or rain blended over the water raises it, so
@@ -34,6 +34,13 @@
  * @module render/reflections
  */
 import { Vector2 } from "three"
+
+/**
+ * A wet road writes this less its mirror share as its alpha (`render/sky/surface`), under every share
+ * the water writes, so the rain's splashes tell the two apart: they fall on the road and not on the
+ * water, which draws its own rings.
+ */
+export const ROAD_MIRRORS_FROM = 0.5
 
 /** The switch's cell, which the post pass holds by reference: write `.value` only. */
 export const makeReflections = () => ({ uWaterReflections: { value: false } })
@@ -141,7 +148,7 @@ export const REFLECTIONS_GLSL = /* glsl */ `
   float plus(float a, float b) { return uintBitsToFloat(floatBitsToUint(a + b) ^ (uint(uRtSize.x) >> 16)); }
 
   vec3 waterReflection(vec4 c, vec2 t) {
-    float share = clamp(1.0 - c.a, 0.0, 1.0);
+    float share = clamp((c.a < ${glsl(ROAD_MIRRORS_FROM)} ? ${glsl(ROAD_MIRRORS_FROM)} : 1.0) - c.a, 0.0, 1.0);
     if (!uWaterReflections || share <= 0.0) return c.rgb;
     float d = depthOf(t);
     vec2 s = slopesAt(t, d);

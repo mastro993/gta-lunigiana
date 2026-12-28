@@ -7,8 +7,15 @@ import { DECK_SLAB } from "../../sim/map/kinds.ts"
 import { DEPTH_GLSL } from "../depth-effects.ts"
 import { waterMaterial } from "../geometry.ts"
 import { FAR, viewAxes, ZOOMS } from "../pipeline.ts"
-import { BLOCKS_FRAGMENT, BLOCKS_VERTEX, blocksSize, REFLECTIONS_GLSL } from "../reflections.ts"
+import {
+  BLOCKS_FRAGMENT,
+  BLOCKS_VERTEX,
+  blocksSize,
+  REFLECTIONS_GLSL,
+  ROAD_MIRRORS_FROM,
+} from "../reflections.ts"
 import { WATER_FRAGMENT } from "../sky/water-shader.ts"
+import { SPLASHES_GLSL } from "../splashes.ts"
 
 /** A number the reflections' GLSL holds, by the pattern around it. */
 const read = (pattern: RegExp): number => {
@@ -593,4 +600,13 @@ test("level water at the target's sides mirrors as it does mid-frame: its ray cl
     rows++
   }
   assert.ok(rows > 10, `${rows} rows mirror`)
+})
+
+test("a wet road's mirror share is told from the water's: every road alpha lies under every water alpha, the mirror reads each one's own share, and the rain splashes the road alone", () => {
+  const formula = /float share = clamp\(\(c\.a < ([\d.]+) \? ([\d.]+) : 1\.0\) - c\.a/.exec(
+    REFLECTIONS_GLSL,
+  )
+  assert.deepEqual(formula?.slice(1, 3).map(Number), [ROAD_MIRRORS_FROM, ROAD_MIRRORS_FROM])
+  assert.ok(1 - MIRROR > ROAD_MIRRORS_FROM, "the water's strongest mirror")
+  assert.ok(SPLASHES_GLSL.includes(`(c.a != 1.0 && c.a >= ${ROAD_MIRRORS_FROM.toFixed(1)})`))
 })

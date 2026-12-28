@@ -28,6 +28,7 @@
  *
  * @module render/splashes
  */
+import { ROAD_MIRRORS_FROM } from "./reflections.ts"
 import { SPARKLE } from "./sky/shine.ts"
 
 /** The switch's cell, and this frame's rain share and phase, which the sky host writes: the post pass holds them by reference, so write `.value` only. */
@@ -95,7 +96,7 @@ export const SPLASHES_GLSL = /* glsl */ `
   float splashUnit(uint h) { return float(h >> 8u) / 16777216.0; }
 
   vec3 rainSplashes(vec4 c, vec2 t, float d, bool outlined) {
-    if (!uSplashes || uSplashShare <= 0.0 || c.a != 1.0 || outlined || d > uDepthRange - 1.0) return c.rgb;
+    if (!uSplashes || uSplashShare <= 0.0 || (c.a != 1.0 && c.a >= ${ROAD_MIRRORS_FROM.toFixed(1)}) || outlined || d > uDepthRange - 1.0) return c.rgb;
     vec2 plane = (t + 0.5 - 0.5 * uRtSize) * uTexel;
     vec3 p = uCamPos + uRight * plane.x + uUp * plane.y - uBack * (1.0 + d);
     ivec2 cell = ivec2(floor(p.xz / ${glsl(SPLASH.cell)}));

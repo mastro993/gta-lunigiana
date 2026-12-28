@@ -24,6 +24,9 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   colours, and the clear colour and the maps' background past the play area left forest green;
   tunnel mouths open (2026-12-20): the road or the track is seen running in under the throat's
   dark lining, and a car or a train going in, as far as the dark at the throat's far end;
+  the towns glow at night (2026-12-28): every street lamp in view lights its street and the house
+  fronts in amber, under dark roofs, the pedestrian streets of the historic centres too, and people,
+  animals, cars and trains cast hard shadows in the lamps' and the headlights' light;
   graphics (2026-12-14, [the spec](../specs/graphics-quality.md)): Low, Medium, High and Ultra
   presets and a switch per effect in Settings, Medium at a touch screen's first launch and High
   elsewhere, never lowered by the game itself; shadows stay hard (`BasicShadowMap`): the 2048 map
@@ -42,7 +45,8 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   night in rain, snow or fog a cone of light shows ahead of each headlight and under each street
   lamp (lamp beams), and banks, bridges, houses and boats mirror in the sea, lakes and rivers,
   where the frame shows them, by 0.4 of the water's colour, never on foam, the current's streaks
-  or rain rings (water reflections), and grass tufts stand in the meadows, pastures, gardens and
+  or rain rings, and people, cars, house fronts and lit windows mirror in wet roads and their
+  puddles (reflections), and grass tufts stand in the meadows, pastures, gardens and
   olive groves, swaying at their tips, drying to straw in a summer drought and sinking under
   snow, with poppy red, daisy white, buttercup yellow and a few violet flowers among them for six
   weeks from 10 April, later the higher, and stones lie on scree, bare rock and the rivers' gravel

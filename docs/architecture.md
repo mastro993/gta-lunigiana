@@ -1150,7 +1150,8 @@ animation frame it:
    teleport stay in `main.ts`, not in modules of their own:
    [ADR 0001](adr/0001-camera-and-teleport-stay-in-main.md));
 5. draws the sky for the moved camera (`skyHost.draw`: light, shadows, fog, rain, bolts, night
-   lights; see [The sky](#the-sky));
+   lights; see [The sky](#the-sky)), then writes the bodies that shade the lamps and the headlights
+   (`actorShadows.update`, [Night lights and glow](#night-lights-and-glow));
 6. streams the static world around the camera focus ([Rendering](#rendering));
 7. lays the blob shadows under the actors in view while the Shadows switch is Off
    ([Lights](#lights));
@@ -2705,7 +2706,7 @@ nodes ([Trains and crossings](#trains-and-crossings)).
   rim of a platform a stair cut short, or one that bends away from its axis: Luni's, whose third
   pole fell off it, leaving one) moves in toward the platform's middle to its first place on it,
   unless another stands within 9 m. They join the street lamps (`bakeLamps`, each in the tile that
-  holds it), so the glow and the light pool read one list.
+  holds it), so the glow and the lamp field read one list.
 - **Near the chunk only.** A chunk's tests ask only what is near them: the boxes are bucketed by
   their reach (`boxAt`) and the track's segments in a grid (`trackNear`, which the platforms'
   track-side edges, the stations' walls and the crossings' panels read too), both in
@@ -3114,7 +3115,8 @@ hemisphere 0xdbe8f5 / 0x9a8a68 × 1.8, exposure 1).
   decision. Off skips the pass at any hour and sets the key light's `shadow.intensity` to 0, since
   the lit programs still sample the stale map; the blob shadows (`src/render/blobs.ts`) then lay a
   disc under each standing person, animal and vehicle in view. Normal draws the 2048 map, Sharp a
-  4096 one (0.15 m a shadow texel at the widest zoom); a change of level sets
+  4096 one (0.15 m a shadow texel at the widest zoom). Off also stops the shadows in the lamps' and
+  the headlights' light ([Night lights and glow](#night-lights-and-glow)). A change of level sets
   `shadowMap.needsUpdate`, and three resizes the map on that pass. Off keeps a 2048 map, so leaving
   Sharp frees the bigger one. The map is a colour target (RGBA8) with a 32-bit depth texture, 8
   bytes a texel: 32 MB at 2048, 128 MB at 4096 ([Measured](#measured)). No light changes, so no
@@ -3154,6 +3156,10 @@ The water's mirror comes first (water reflections, a graphics switch at High and
   Smoke, rain or the x-ray blended over the water raise the alpha, so less mirrors under them;
   the lamp beams add their light and leave it (their blending adds to the colour only), as the
   water under a beam in the air still mirrors. The clear colour's alpha is 1.
+- **A wet road** mirrors too: people, cars, house fronts, lit windows and lanterns. Off the snow and
+  where it lies flat, a puddle mirrors 0.45 and the film of water round it up to 0.16, by the
+  wetness (`ROAD_MIRROR`). It writes 0.5 less its share (`ROAD_MIRRORS_FROM`), under every alpha the
+  water writes, so the splashes still fall on it; a dry road keeps the 1 and mirrors nothing.
 - **The ray** is the view's direction reflected about the texel's normal from depth (below). The
   camera is orthographic, so on level water the reflected ray climbs straight up the texel's
   screen column at 30°, and its depth grows by 1/√3 of a texel's metres a texel: a wall 10 m
@@ -3246,10 +3252,10 @@ that is off taps no texture:
 The rain splashes (`splashes.ts`, Weather detail Low and High) come after the depth effects, behind
 their own `uniform bool`, with no geometry:
 
-- **Where**: a texel of alpha 1 whose face turns up (its normal from depth has an up part of 0.8
+- **Where**: a texel of alpha 1, or under 0.5 (a wet road that mirrors), whose face turns up (its normal from depth has an up part of 0.8
   or more, about 37° of slope) and that the outlines left: ground, roads, roofs and decks, not
-  walls, and a roof's edge stays a line. A water texel that mirrors (alpha under 1, its mirror
-  share) is skipped, as the water draws its own rain rings ([water.md](water.md#how-it-looks)); its
+  walls, and a roof's edge stays a line. A water texel that mirrors (alpha 0.6 to 1, 1 less its
+  mirror share) is skipped, as the water draws its own rain rings ([water.md](water.md#how-it-looks)); its
   rings, foam and streaks mirror nothing, so a splash can land on them and comes and goes with a
   ring. An actor (alpha 2) is skipped: a moving roof would carry its texels through the world's
   cells and re-roll them every frame. So are the blood pools, crossing arms and blast debris,
@@ -3304,7 +3310,8 @@ texture, so the fog is world-locked and costs no extra texture taps.
 - **Exposure**, then two grades: an overcast or rainy sky's flat light takes colour out (up to 0.4
   overcast and 0.2 in rain), and at night dark texels move toward a scotopic blue (tint 0.66, 0.9,
   1.6 at weight 0.8). Both spare bright texels, so lamps, lit windows and what they light keep
-  their colour.
+  their colour: the night's blue is gone by a luminance of 0.24 on screen, as a lamplit wall is seen
+  in colour (at 0.35, the first value, every wall and street under a lamp turned lilac).
 - **Golden hour** (a graphics switch, Medium, High and Ultra): the graded colour times two tints
   the sky host works out each frame (`goldenTint`) from the sun's elevation and the share of its
   light the clouds let through. Warm (1.15, 1, 0.75) from 15° down to 1° under the horizon, at full
@@ -3419,8 +3426,8 @@ never recompiles a shader.
   After the diffuse light, each light that reaches the face's front adds a glint in two steps:
   `SHINE_GAIN × SHINE_HALF` of the light's colour where the half vector lies within the outer cone
   of the shine normal, `SHINE_GAIN` within the inner one (0.175 and 0.5 on the water and the roads,
-  0.06 and 0.4 on the vehicles). The key light (sun or moon, clouded), the 4 headlight spots and the
-  8 lamp points all take it, so the night lights glint with no light added; on the roads the key
+  0.06 and 0.4 on the vehicles). The key light (sun or moon, clouded), the 4 headlight spots and
+  the street lamps all take it, so the night lights glint with no light added; on the roads the key
   light does not (`SHINE_KEY`), as it would whiten every wet road at once.
   - **How much shines.** The water shines whole. A road shines by its wetness off the snow
     (`wet · (1 − snow)`), so a dry road stays matte. An actor shines by its material's own `uGloss`
@@ -3443,16 +3450,47 @@ never recompiles a shader.
 
 #### Night lights and glow
 
-Night is lit by a fixed pool of real lights and by unlit glowing materials, all made before the
-first frame.
+Night is lit by a fixed pool of headlights, by every street lamp round the view, and by unlit
+glowing materials, all made before the first frame.
 
-- **The light pool** (`night-lights.ts`): 4 `SpotLight`s for headlight beams (the first follows the
-  player's car, the others the nearest cars with lamps on, taken within 80 m and kept to 110 m) and
-  8 `PointLight`s under the street lamps nearest the focus (taken within 60 m, kept to 80 m). The
-  sky host's constructor makes them, and they are never added, removed or hidden after: the light
+- **The headlight pool** (`night-lights.ts`): 4 `SpotLight`s for headlight beams (the first follows
+  the player's car, the others the nearest cars with lamps on, taken within 80 m and kept to 110 m).
+  The sky host's constructor makes them, and they are never added, removed or hidden after: the light
   counts are in every lit program's key, so changing one would recompile everything, a frame
-  hitch. An unused light has intensity 0; none casts shadows; a light hands over to another car or
-  lamp only after fading out over 0.35 s.
+  hitch. An unused light has intensity 0; none casts shadows; a light hands over to another car only
+  after fading out over 0.35 s.
+- **The lamp field** (`lamp-field.ts` fills it, `lamp-light.ts` holds its textures and GLSL): every
+  street lamp round the view lights its street, with no three light. (Until it, 8 `PointLight`s
+  stood under the 8 lamps nearest the focus and the rest of a town lay dark under its lit lanterns.)
+  - A window of 64 × 64 cells of 8 m round the focus lists in each cell the lamps whose light reaches
+    it, 16 at most, and a second texture holds each lamp's place and the way it faces, 512 at most
+    (`lamps.map-test.ts` checks both over the map). The window is filled again when the focus has
+    moved 32 m or a tile under it came or went, past the frame's edge.
+  - Every weather variant reads its cell at the head of three's light loops and passes each lamp
+    through `RE_Direct`, so wet roads streak and vehicles glint. By day (`uLamps` 0) it costs one
+    comparison.
+  - A lamp shines 10 cd at full night over 18 m, with decay 1 and its glass taken as 2.5 m wide, so the
+    wall behind it does not blow out. A wall lantern's light dies within 3 m behind its wall, since
+    nothing shadows it and it would shine through whole blocks.
+  - A quarter of its light comes back off the street and the fronts (`BOUNCE`) on faces that look
+    level or down, so a narrow street glows whole while the roofs over it stay dark.
+- **Shadows in that light** (`src/render/actor-shadows.ts` writes the bodies, `sky/actor-shade.ts`
+  holds the shader's side): people, animals, vehicles and train cars shade the street lamps and the
+  headlights, with no shadow map, as one a lamp would draw the scene again for each.
+  - A body is four boxes cut from the geometry it is drawn with that frame: the two sides of its lower
+    part, its middle and its top. So a stride, a fall and a car's cabin show in the shadow. A
+    geometry's boxes are kept until its corners are written again.
+  - Each frame while the lamps are on, the 96 bodies nearest the focus, within 90 m, go into one
+    texture, and beside each light the 16 nearest it into another: within 12 m of a lamp and 32 m of a
+    headlight, fading out over the last 3 m and 8 m, where the light itself is faint. A headlight
+    casts no shadow of its own car.
+  - A fragment follows the ray to each light that reaches it and takes the light only where no box
+    stands in between. So the edges are hard, a person between two lamps throws two shadows, and the
+    shadow swings round as they walk past. The light the street gives back still reaches it. A body
+    never shades itself.
+  - The lamps and these shadows add at most 0.1 ms to a frame's 0.9–1.8 ms in Sarzana and Pontremoli,
+    clear and in rain (2026-12-28, headless Chrome, ANGLE Metal, 1280×720, High, medians of 150
+    frames each, the switches flipped in turns).
 - **The glow layer** (`Sink.glow`, `glow.ts`): half the windows of a building people live or work in
   (a hash per window) add a pane, as wide as the gap between open shutters, or as the glass a roller
   shutter leaves bare; sheds, garages, barns, metati, ruins, building sites, towers, castles and
@@ -3463,9 +3501,10 @@ first frame.
   midnight. Each lamp's lantern adds 6 glass quads.
 - **Street lamps** (`lamps.ts`): OSM has no lamp data (two `street_lamp` nodes in the raw OSM), so
   wall lanterns are placed from the map's roads and buildings: along primary, secondary, tertiary,
-  unclassified, residential and service roads (`LIT`; no motorway or trunk road runs between
-  houses), about every 28 m, on a house wall that fronts the road within 6 m, with at least four
-  buildings within 40 m, the bracket 4.5 m up between two columns of its openings (`columnsOf`). After them come the platforms'
+  unclassified, residential and service roads, paths and steps (`LIT`; no motorway or trunk road
+  runs between houses), about every 28 m, on a house wall that fronts the road within 6 m, with at
+  least four buildings within 40 m, ten by a path or steps (a centre's pedestrian streets, which the
+  map folds into `path`, and not a footpath by a hamlet), the bracket 4.5 m up between two columns of its openings (`columnsOf`). After them come the platforms'
   pole lamps (`platformLamps` in `src/render/stations.ts`, [Track and
   stations](#track-and-stations)), each `StreetLamp` saying which (`kind`: `wall` or `pole`).
   Placing them reads the terrain and the buildings by every house that fronts a lit road, all over
@@ -3474,9 +3513,8 @@ first frame.
   so ties resolve as before) and each tile file keeps the lamps that stand in it, each with its
   index in the whole map's list (`TileData.lamps`, the heights in m a.s.l.). A lamp's piece is made
   when its tile comes in (`Pieces.provide`) and keeps its place in the draw order, after the global
-  pieces, by that index. The light pool reads the lamps of the tiles in memory: `lampsIn` (32 m
-  cells on the region's anchor, per tile, made on first use) hands each lamp with its id, and the
-  pool keeps the lamps it lit until they fade, whichever tiles are in memory. Bracket, cap, lantern
+  pieces, by that index. The lamp field reads the lamps of the tiles in memory: `lampsIn` (32 m
+  cells on the region's anchor, per tile, made on first use) hands each lamp with its id. Bracket, cap, lantern
   body and foot are solid, a pole lamp's grey pole and bracket too; the glass glows.
 - **Vehicle lamps** (`actors.ts`): head and tail lamps are a per-model shared child mesh of the
   body (the Ape and the truck have them too), never disposed with a node;
@@ -3501,8 +3539,8 @@ first frame.
   trailing cab's unlit head lamps show (134, 132, 127) at noon, where at 0.7 they showed (199,
   197, 189), a white dot as bright as a lit one (255, 252, 242). No light is added: a train's beam
   borrows the headlight pool, and the crossings' lights are emissive only.
-- **Lamp beams** (`beams.ts`, a graphics switch, High and Ultra): one `InstancedMesh` of 12 open
-  cones, one for each light of the pool, placed on it every frame. A headlight's opens 0.3 rad
+- **Lamp beams** (`beams.ts`, a graphics switch, High and Ultra): one `InstancedMesh` of open
+  cones, one for each headlight of the pool and each lamp of the lamp field, placed every frame. A headlight's opens 0.3 rad
   round its beam's aim over 16 m; a street lamp's points down, 0.5 rad wide over 5 m, and the
   ground cuts it (depth-tested, writing no depth). Each fades linearly from its lamp, brighter
   through its middle than at its rim (each face by how squarely it faces the camera), in its
@@ -4436,7 +4474,7 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   with its description) and under it a row per graphics switch, each level with its "what you
   see" line: Shadows' radio buttons (Off, Normal, Sharp: [Lights](#lights)), then an Effects
   checkbox for each on/off switch (`EFFECT_ROWS`: Ambient occlusion, Edge highlights, Distance
-  haze: [Post pass](#post-pass); Shine: [Surface weather](#surface-weather); Water reflections,
+  haze: [Post pass](#post-pass); Shine: [Surface weather](#surface-weather); Reflections,
   Golden hour: [Post pass](#post-pass); Bloom: [Bloom](#bloom); Sun shafts: [Post
   pass](#post-pass); Lamp beams: [Night lights and glow](#night-lights-and-glow); Ground cover: [Ground
   cover](#ground-cover); Ambient life: the falling leaves and the fireflies, under `DrawEffects` in
@@ -5048,7 +5086,7 @@ or builds them from the pinned inputs and checks a second build on another runne
     sun and the moon over the loaded map's place, the shadow box held on its steps through an E at
     Monzone), the lamps' placement and lanterns, the bolts and
     the flash's limits, the drop counts and wrap (both buffers under their cap at 30 mm/h), the
-    light pool, the phase-locked sines, every lamp material, a vehicle's or a signal's, one
+    headlight pool, the lamp field (every lamp in reach of a street in its cell), the phase-locked sines, every lamp material, a vehicle's or a signal's, one
     program with its own day term, a tree's values (`treeValues`) whole in its instance
     colour's floats, its season code never rounded up by its tint's share, the tree and floor
     shaders' season against a mirror of their GLSL (`season.test.ts`: in leaf as the sight lines

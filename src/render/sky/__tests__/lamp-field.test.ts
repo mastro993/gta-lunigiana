@@ -1,0 +1,80 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import { MAP } from "../../../sim/map/index.ts"
+import { residentAround, vectorsAround } from "../../testing.ts"
+import { LampField, lampsReaching, lightOf } from "../lamp-field.ts"
+import { CELL, CELLS, LAMP_UNIFORMS, PER_CELL, STREET } from "../lamp-light.ts"
+import { type StreetLamp, streetLampOf } from "../lamps.ts"
+
+const { x: SX, y: SY } = MAP.spawns.player
+residentAround([MAP.spawns.player], 400)
+const lamps = vectorsAround([MAP.spawns.player], 400).lamps.items.map(streetLampOf)
+
+/** The lamps the shader would light map point (x, y) by, read as it reads them: their light's place and what holds them. */
+const read = (x: number, y: number) => {
+  const { uLampCells, uLampList, uLampCorner } = LAMP_UNIFORMS,
+    cells = uLampCells.value.image.data as Float32Array,
+    list = uLampList.value.image.data as Float32Array,
+    i = Math.floor((x - uLampCorner.value.x) / CELL),
+    j = Math.floor((y - uLampCorner.value.y) / CELL)
+  assert.ok(i >= 0 && j >= 0 && i < CELLS && j < CELLS, "in the window")
+  const ids = [...cells.subarray(PER_CELL * (j * CELLS + i), PER_CELL * (j * CELLS + i + 1))]
+  return ids.filter((id) => id >= 0).map((id) => [...list.subarray(8 * id, 8 * id + 8)])
+}
+
+const reaches = (lamp: StreetLamp, x: number, y: number): boolean => {
+  const [lx, ly] = lightOf(lamp)
+  return Math.hypot(lx - x, ly - y) < STREET.range
+}
+
+test("the lamp field: every lamp whose light reaches a point of a street is in the point's cell, not only the eight nearest the view", () => {
+  const field = new LampField()
+  field.follow(SX, SY)
+  const near = lamps.filter((l) => Math.hypot(l.x - SX, l.y - SY) < 200)
+  assert.ok(near.length > 8, `${near.length} lamps within 200 m of the start`)
+  for (const lamp of near) {
+    // Under the lantern and out in the street before it.
+    for (const out of [0, 6]) {
+      const x = lamp.x + lamp.nx * out,
+        y = lamp.y + lamp.ny * out,
+        found = read(x, y)
+      for (const other of lamps.filter((l) => reaches(l, x, y))) {
+        const [lx, ly, h] = lightOf(other)
+        const row = found.find((r) => Math.hypot(r[0]! - lx, r[2]! + ly) < 0.01)
+        assert.ok(row !== undefined, `the lamp at ${lx}, ${ly} lights ${x}, ${y}`)
+        assert.ok(Math.abs(row[1]! - h) < 0.01)
+        assert.deepEqual(
+          [row[3], row[4]!.toFixed(4), row[6]!.toFixed(4)],
+          [
+            other.kind === "wall" ? 1 : 0,
+            Math.fround(other.nx).toFixed(4),
+            Math.fround(-other.ny).toFixed(4),
+          ],
+        )
+      }
+    }
+  }
+})
+
+test("the lamp field is filled again only once the focus has moved 32 m, on the same lattice, so no lamp's light moves", () => {
+  const field = new LampField()
+  field.follow(SX, SY)
+  const first = field.lamps
+  field.follow(SX + 31, SY - 31)
+  assert.equal(field.lamps, first, "held")
+  const corner = LAMP_UNIFORMS.uLampCorner.value.clone()
+  field.follow(SX + 40, SY)
+  assert.notEqual(field.lamps, first, "filled again")
+  const moved = LAMP_UNIFORMS.uLampCorner.value
+  assert.ok(moved.x > corner.x && moved.x % CELL === 0 && moved.y % CELL === 0)
+})
+
+test("a cell takes the lamps in reach of it, the nearest its centre first", () => {
+  const lamp = (x: number, y: number): StreetLamp => ({ x, y, h: 4, nx: 0, ny: 0, kind: "pole" })
+  const far = CELL + STREET.range
+  assert.deepEqual(
+    lampsReaching([lamp(20, 4), lamp(5, 4), lamp(far + 0.1, 4), lamp(far - 0.1, 4)], 0, 0),
+    [1, 0, 3],
+  )
+})

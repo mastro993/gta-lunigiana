@@ -243,8 +243,9 @@ export const EFFECT_ROWS: Readonly<Record<EffectKey, EffectRow>> = {
       "The sun and moon sparkle on water, lamps streak on wet roads, the sun glints on cars.",
   },
   waterReflections: {
-    label: "Water reflections",
-    description: "Banks, bridges, houses and boats mirrored in the sea, lakes and rivers.",
+    label: "Reflections",
+    description:
+      "Banks, bridges and houses mirrored in the water, people, cars and lights in wet roads.",
   },
   goldenHour: {
     label: "Golden hour",

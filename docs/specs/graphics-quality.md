@@ -92,7 +92,7 @@ Decisions (the user's, 2026-12-19, issue #224):
 | Sun shafts | The sun through valley fog or hill cloud draws lit and shadowed beams; needs Shadows on | off | off | on | on |
 | Lamp beams | At night in rain, snow or fog, headlight cones and street lamps' light show in the air | off | off | on | on |
 | Shine | The sun and moon sparkle on water; lamps and headlights streak on wet roads and puddles; the sun glints on vehicles' bodies | off | on | on | on |
-| Water reflections | Banks, bridges, houses and boats mirrored in the sea, lakes and rivers | off | off | on | on |
+| Reflections | Banks, bridges and houses mirrored in the water, people, cars and lights in wet roads | off | off | on | on |
 | Weather detail | Off; Low: rain splashes on the ground and snow tracks behind wheels; High: also spray behind cars on wet roads and dust behind them on unpaved ones | Off | Low | High | High |
 | Golden hour | Warmer light at sunrise and sunset, bluer at dusk; noon untouched | off | on | on | on |
 | Ground cover | Grass tufts standing in the meadows, pastures, gardens and olive groves, flowers among them in spring and early summer, and stones on scree, bare rock and the rivers' gravel | off | off | on | on |
@@ -226,8 +226,8 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   (`SHADOW_FLOOR`, [architecture](../architecture.md#lights)), and the beams follow that
   direction, as the shadows on the ground do. Texels with no fog, and frames whose shadow pass is
   skipped, skip the march.
-- **Lamp beams** are one instanced additive cone mesh over the night-light pool's 4 headlights and
-  8 street lamps, placed each frame from the pool, drawn only when the lamps are on, the air holds
+- **Lamp beams** are one instanced additive cone mesh over the headlight pool's 4 lights and
+  the street lamps round the view, placed each frame, drawn only when the lamps are on, the air holds
   rain, snow, fog or haze, and the switch is on.
 - **Draw order.** Two new transparent objects take `DRAW_ORDER` slots (`src/render/order.ts`): the
   blob shadows first, before the tyre marks; the lamp beams last, after rain and snow. Neither
