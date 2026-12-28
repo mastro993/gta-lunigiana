@@ -191,7 +191,12 @@ export const boreFaults = (
     rooms.within(x, y, (s, d2) => {
       if (inside || past(s, x, y)) return
       const { road, index } = s.data,
-        { lo, hi } = surfaces(index, x, y, s, REACH, REACH),
+        // Where a body touching a wall there stands, as the build reads it (`STANDS`): a vehicle's
+        // half length off either way, or a person's radius.
+        far = surfaces(index, x, y, s, REACH, REACH),
+        close = surfaces(index, x, y, s, PERSON_RADIUS, PERSON_RADIUS),
+        lo = Math.min(far.lo, close.lo),
+        hi = Math.max(far.hi, close.hi),
         depth = roomOf(road) - Math.sqrt(d2)
       inside =
         lo - z < ONE_LEVEL + LEVEL_MARGIN &&

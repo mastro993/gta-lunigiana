@@ -24,8 +24,8 @@ import {
   ROAD_LIFT,
   ONE_LEVEL,
   ROAD_PAD,
-  vergeOf,
 } from "../map/kinds.ts"
+import { walkSide } from "../route.ts"
 import { PERSON_HEIGHT, PERSON_RADIUS } from "../tuning.ts"
 import { VEHICLES } from "../vehicles.ts"
 
@@ -344,10 +344,6 @@ const offsetPath = (path: ReadonlyArray<Vec2.Vec2>, by: (q: number) => number): 
     return { x: p.x - ((b.y - a.y) / d) * by(q), y: p.y + ((b.x - a.x) / d) * by(q) }
   })
 
-/** A road's walkers' verge: how far off its centreline its pedestrians walk, m (`walkSide` in src/sim/route.ts). */
-const sideOf = (road: { readonly cls: string; readonly w: number; readonly verge?: number }) =>
-  road.verge ?? vergeOf(road.cls, road.w)
-
 /**
  * Where the road at an end of a road deck of `map` (the map loaded) no longer leads onto it: along each road meeting the end (one
  * with a vertex there), from RUN_UP m back along it to RUN_UP m onto the deck, a walker (`walkBy`) on its centreline and on either
@@ -398,7 +394,9 @@ export const deckEndsShut = (map: JoinedMap): Array<string> => {
             [-1, "its right verge"],
           ] as const) {
             const path = offsetPath(centre, (q) =>
-                q < back.length ? verge * sideOf(meeting) : verge * sideOf(map.roads[deck.index]!),
+                q < back.length
+                  ? verge * walkSide(meeting)
+                  : verge * walkSide(map.roads[deck.index]!),
               ),
               steps = stepsAlong(path),
               from = path[0]!,
