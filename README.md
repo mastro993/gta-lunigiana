@@ -317,7 +317,7 @@ The simulation, the browser hosts and the map tools live in separate folders:
 | `src/main.ts` | browser host: builds the scene, makes the runtime, runs the fixed loop |
 | `index.html` | canvas, HUD and touch-control markup, title card (the loading screen), and the switch to mobile mode |
 | `lab.html` | the audio audition page (dev server only) |
-| `data/raw/` | the map inputs, not in git: OpenStreetMap extracts by part, Regione Toscana surveys (CTR, DBT), terrain and canopy by 2 km tile and land cover by part, Regione Liguria NC5, DTM crops, land use, beaches and sea-floor isobaths by part, Emilia-Romagna DTM |
+| `data/raw/` | the map inputs, not in git: OpenStreetMap extracts by part, Regione Toscana surveys (CTR, DBT), terrain and canopy by 2 km tile and land cover and dated footprints by part, Regione Liguria NC5, DTM crops, land use, beaches and sea-floor isobaths by part, Emilia-Romagna DTM |
 | `test-maps/` | the test regions' builds (`pnpm map --region lunigiana-l`), not in git and never shipped |
 | `data/raw.lock.json` | the pin of `data/raw`: each file's SHA-256, size, release asset (and `from`, the fork it was first pinned to, kept once mirrored) and source, the sources' shared steps held once so it stays under the 1 MB a tracked file may take |
 | `data/parts/` | each Lunigiana part's source manifest: the CTR sheets of 2019 and 2009, the CTR 1:10 000 sections, the DBT 1:2000 comuni, whether it takes the dated footprints (`sedimi`), LiDAR tiles, 10 m DTMs, DSM 2021 elements (for the terrain and for the canopy) and the LiDAR sheets the canopy reads past the DSM 2021 (`canopyLidar`) `fetch-rt` downloads for it |
