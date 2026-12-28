@@ -8,10 +8,13 @@ import { deckEndLifts } from "./under-decks.ts"
 // deck-end-lifts-l.map-test.ts load the other regions.
 test("deck ends: on Lunigiana a walker under a road deck heading out past its end is never lifted a metre or more onto it, nor onto the road there", () => {
   const lifts = deckEndLifts(wholeMap())
-  // Known limits, onto the road alone. At the SS1's fork by Sarzana the surfaces of two roads at grade blend into a ramp
-  // 5 m high over less than a metre, no edge of either. By 653819480 the walker crosses the road's edge where its own
+  // Known limits, onto the road alone. By 100468174 the motorway's 24 m carriageway reaches 4 m in under the road's edge,
+  // and no wall stands in a carriageway on its level. By 653819480 the walker crosses the road's edge where its own
   // verge's walkers do, which the build keeps open (`waysOnto` in src/tools/end-steps.ts).
-  const known = ["primary bridge 86257908: its last end", "service bridge 653819480: its last end"]
+  const known = [
+    "service bridge 100468174: its first end",
+    "service bridge 653819480: its last end",
+  ]
   assert.deepEqual(
     lifts.filter((l) => !known.some((k) => l.startsWith(k))),
     [],
