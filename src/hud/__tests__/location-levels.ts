@@ -75,14 +75,15 @@ const lookup = (map: JoinedMap) => {
       ground.atGrade(x, y),
     )
   /**
-   * Whether (x, y) at `z` lies in the carriageway of another bridge or tunnel than road `index` too,
-   * where that one's name is as true: two carriageways the map lays over each other (a twin's edge),
+   * Whether (x, y) at `z` lies in the carriageway of another bridge or tunnel than road `index` named `got` too,
+   * where that name is as true: two carriageways the map lays over each other (a twin's edge),
    * or the joint the two meet at.
    */
-  const shared = (index: number, x: number, y: number, z: number) =>
+  const shared = (index: number, got: string | undefined, x: number, y: number, z: number) =>
     near(x, y).some((i) => {
       const { bridge, tunnel, pts, w } = roads[i]!
-      if (i === index || (bridge !== true && tunnel !== true)) return false
+      if (i === index || titleOf(roads[i]!) !== got || (bridge !== true && tunnel !== true))
+        return false
       if (Math.abs(ground.roadLevel(i, x, y)! - z) >= ONE_LEVEL) return false
       for (let k = 0; k + 3 < pts.length; k += 2)
         if (segD2(x, y, pts[k]!, pts[k + 1]!, pts[k + 2]!, pts[k + 3]!) <= (w / 2) ** 2) return true
@@ -113,7 +114,7 @@ export const tunnelFaults = (map: JoinedMap): Array<string> => {
     const z = ground.roadLevel(index, x, y)!
     if (ground.boreAt(x, y, z) === undefined) return undefined
     const got = name(x, y, z)
-    return got === titleOf(road) || shared(index, x, y, z)
+    return got === titleOf(road) || shared(index, got, x, y, z)
       ? undefined
       : `${got} at (${x.toFixed(1)}, ${y.toFixed(1)})`
   })
@@ -133,7 +134,7 @@ export const deckFaults = (map: JoinedMap): Array<string> => {
         grade = ground.atGrade(x, y),
         here = `at (${x.toFixed(1)}, ${y.toFixed(1)})`,
         got = name(x, y, z)
-      if (got !== titleOf(road) && !shared(index, x, y, z)) return `${got} on it ${here}`
+      if (got !== titleOf(road) && !shared(index, got, x, y, z)) return `${got} on it ${here}`
       return z - grade >= ROOM && name(x, y, grade) !== name(x, y, grade, index)
         ? `named under it ${here}`
         : undefined

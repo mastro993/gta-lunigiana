@@ -87,6 +87,18 @@ test("on a bridge's deck the HUD names its road, under it the road there", () =>
   assert.equal(at(51, -30, 106), undefined, "a footbridge: not the road under it")
 })
 
+// Regression: past an end on a segment shorter than the deck is wide, the segment before it still claimed the point.
+test("past a bridge's end the HUD names the road there, however short the deck's last segment is", () => {
+  const scene = [
+    road("Ponte", [0, 0, 99, 0, 100, 0.3], 106, { bridge: true }),
+    road("Via Alta", [100, 0.3, 150, 0.3], 106),
+  ]
+  const at = (x: number, y: number) => roadOn(scene, x, y, 106, 106)
+  assert.equal(at(101.5, 0.5), "Via Alta")
+  assert.equal(at(99.5, 3), "Ponte", "beside its last segment")
+  assert.equal(at(98, -3), "Ponte", "beside the one before")
+})
+
 /** The box round Monzone station the check below reads, m: across the x = 0 and y = 0 tile seams. */
 const BOX = { minX: -1500, minY: -500, maxX: 500, maxY: 1500 }
 /** Points 25 m apart over `BOX`, and along both seams 3 m apart. */

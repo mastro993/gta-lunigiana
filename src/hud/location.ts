@@ -72,28 +72,33 @@ export const roadOn = (
     const { pts } = road,
       lifted = road.bridge === true || road.tunnel === true,
       side = lifted ? sideOf(road) : 0,
-      half = road.w / 2,
+      reach = Math.max(near, side * side),
       last = road.z.length - 2
+    // How near its line comes on the point's level, squared, and whether the nearest point is an end the point lies past.
+    let own = reach,
+      past = false
     for (let k = 0; k <= last; k++) {
       const ax = pts[2 * k]!,
         ay = pts[2 * k + 1]!,
         bx = pts[2 * k + 2]!,
         by = pts[2 * k + 3]!,
-        { d2, t } = segDist2(x, y, ax, ay, bx, by),
-        share = d2 / (half * half),
-        beside = lifted && d2 <= side * side && share < on
-      if (d2 >= near && !beside) continue
+        { d2, t } = segDist2(x, y, ax, ay, bx, by)
+      if (d2 >= own) continue
       if (lifted || offGrade) {
         const level = road.z[k]! + (road.z[k + 1]! - road.z[k]!) * t + ROAD_LIFT[roadClassOf(road)]
         if (Math.abs(level - z) >= ONE_LEVEL) continue
       }
-      if (d2 < near) [near, nearest] = [d2, road.name ?? road.ref]
-      if (!beside) continue
-      const past =
+      own = d2
+      past =
         (k === 0 && (x - ax) * (bx - ax) + (y - ay) * (by - ay) < 0) ||
         (k === last && (x - bx) * (ax - bx) + (y - by) * (ay - by) < 0)
-      if (!past) [on, stoodOn] = [share, road.name ?? road.ref]
     }
+    if (own === reach) continue
+    const title = road.name ?? road.ref
+    if (own < near) [near, nearest] = [own, title]
+    if (!lifted || past || own > side * side) continue
+    const share = own / (road.w / 2) ** 2
+    if (share < on) [on, stoodOn] = [share, title]
   }
   return on < Infinity ? stoodOn : nearest
 }
