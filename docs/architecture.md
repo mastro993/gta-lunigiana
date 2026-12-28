@@ -5258,7 +5258,10 @@ or builds them from the pinned inputs and checks a second build on another runne
     of an olive grove (the scatter's 2 m mask pixel and the metre's rounding).
   - `src/sim/__tests__/route.map-test.ts`: every dead end flagged one way, every lane AI traffic
     may drive clear of the walls, and `edgeIndex.nearest` the nearest edge by brute force over the
-    map and 300 m outside it; `walls.map-test.ts`: a box touching only a corner of a trunk's square
+    map and 300 m outside it; `lane-climbs.map-test.ts` and `lane-climbs-cesena.map-test.ts` (issue
+    #270): no lane steeper than its class starts on from rest, each class's network one piece, the
+    trucks' and the buses' all loops, and on Lunigiana a truck, a bus, a tractor and an Ape stopped
+    on the steepest lanes left to them moving off; `walls.map-test.ts`: a box touching only a corner of a trunk's square
     returning its four edges, for every tenth tree and every one within a metre of a seam;
     `under-decks.map-test.ts`, `under-decks-cesena.map-test.ts` and `under-decks-l.map-test.ts` (the
     test region's skipped without its build): on every road

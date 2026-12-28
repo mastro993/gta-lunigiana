@@ -51,12 +51,17 @@ export const perLaneClass = <T>(of: (cls: LaneClass) => T): Record<LaneClass, T>
 
 /**
  * A lane class: the model whose footprint the map build fits its lanes to and stands on the parked
- * spots, the roads it may use, whether it keeps to the loops of its network because it never turns
- * round, and whether it parks (the build marks the spots it stands level on).
+ * spots, the roads it may use, the steepest lane it may use (rise over run), whether it keeps to the
+ * loops of its network because it never turns round, and whether it parks (the build marks the spots
+ * it stands level on). `climb` is the steepest grade every model of the class, as new, climbs from
+ * rest on dry asphalt and keeps climbing under the default handling, less half a point
+ * (`climb.long-test.ts` drives each): past it a stopped one stalls, the truck and the tractor on
+ * their tyres' grip, the Ape on its engine.
  */
 interface LaneClassSpec {
   readonly model: VehicleModel
   readonly roads: RoadPolicy
+  readonly climb: number
   readonly loopsOnly: boolean
   readonly parks: boolean
 }
@@ -67,13 +72,13 @@ interface LaneClassSpec {
  * own and whose policy it shares, so it needs no rebake.
  */
 export const LANE_CLASS_SPECS = {
-  panda: { model: "panda", roads: "any", loopsOnly: false, parks: true },
-  ape: { model: "ape", roads: "offMotor", loopsOnly: false, parks: true },
-  truck: { model: "truck", roads: "wide", loopsOnly: true, parks: true },
-  giulia: { model: "carabinieri", roads: "any", loopsOnly: false, parks: true },
-  van: { model: "van", roads: "any", loopsOnly: false, parks: true },
-  tractor: { model: "tractor", roads: "offMotor", loopsOnly: false, parks: false },
-  bus: { model: "bus", roads: "wide", loopsOnly: true, parks: false },
+  panda: { model: "panda", roads: "any", climb: 0.38, loopsOnly: false, parks: true },
+  ape: { model: "ape", roads: "offMotor", climb: 0.2, loopsOnly: false, parks: true },
+  truck: { model: "truck", roads: "wide", climb: 0.155, loopsOnly: true, parks: true },
+  giulia: { model: "carabinieri", roads: "any", climb: 0.375, loopsOnly: false, parks: true },
+  van: { model: "van", roads: "any", climb: 0.505, loopsOnly: false, parks: true },
+  tractor: { model: "tractor", roads: "offMotor", climb: 0.165, loopsOnly: false, parks: false },
+  bus: { model: "bus", roads: "wide", climb: 0.36, loopsOnly: true, parks: false },
 } as const satisfies Record<LaneClass, LaneClassSpec>
 
 /** A lane class whose level bits the build marks on the parked spots. */

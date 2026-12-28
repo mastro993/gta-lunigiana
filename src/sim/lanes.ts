@@ -9,7 +9,7 @@
  */
 import { type Bits, hasBit, newBits, setBit } from "./bits.ts"
 import { carRadius, crossesAny, meets } from "./body.ts"
-import { segmentDistance } from "./collide.ts"
+import { segDist2, segmentDistance } from "./collide.ts"
 import { midpointOf } from "./edges.ts"
 import { atGrade, roadLevel } from "./map/ground.ts"
 import {
@@ -25,6 +25,7 @@ import {
   wallsNear,
 } from "./map/index.ts"
 import { type LaneTable, packLanes } from "./map/lane-table.ts"
+import { roadLineAt } from "./map/vectors.ts"
 import {
   LANE_CLASS_SPECS,
   LANE_CLASSES,
@@ -295,6 +296,68 @@ const bodyFits = (
   }
 }
 
+/** How far apart `spec`'s front and rear axles stand, m. */
+const wheelbaseOf = ({ wheels }: VehicleSpec): number => {
+  const axles = wheels.map((w) => w.x)
+  return Math.max(...axles) - Math.min(...axles)
+}
+
+/** How far apart the grade along an edge is read, m. */
+const CLIMB_SAMPLE = 1
+
+/** Where (x, y), a point of the flat line `pts`, lies along it, m, and its vertices' places. */
+const placeOn = (pts: ReadonlyArray<number>, x: number, y: number): number => {
+  let best = Infinity,
+    place = 0
+  for (let k = 0, s = 0; k + 3 < pts.length; k += 2) {
+    const { d2, t } = segDist2(x, y, pts[k]!, pts[k + 1]!, pts[k + 2]!, pts[k + 3]!),
+      length = Math.sqrt((pts[k + 2]! - pts[k]!) ** 2 + (pts[k + 3]! - pts[k + 1]!) ** 2)
+    if (d2 < best) [best, place] = [d2, s + length * t]
+    s += length
+  }
+  return place
+}
+
+/** The point `along` m down the flat line `pts`, held to its ends. */
+const pointOn = (pts: ReadonlyArray<number>, along: number) => {
+  let left = Math.max(0, along)
+  for (let k = 0; k + 3 < pts.length; k += 2) {
+    const dx = pts[k + 2]! - pts[k]!,
+      dy = pts[k + 3]! - pts[k + 1]!,
+      length = Math.sqrt(dx * dx + dy * dy)
+    if (left <= length && length > 0)
+      return { x: pts[k]! + (dx * left) / length, y: pts[k + 1]! + (dy * left) / length }
+    left -= length
+  }
+  return { x: pts.at(-2)!, y: pts.at(-1)! }
+}
+
+/**
+ * The steepest `edge` climbs either way over the wheelbase of lane class `cls`'s model, rise over run,
+ * on its road's surface as traffic stands on it (`roadLevel`): read with the model's middle every
+ * CLIMB_SAMPLE m or less along the edge, both its ends included, its axles on past them along the
+ * road's line. A short ramp stalls a truck as a long one does, so never the edge's average.
+ */
+export const steepestClimb = (cls: LaneClass, edge: number): number => {
+  const { x, y, dx, dy, length } = laneOf(edge, true),
+    road = graph.edgeRoad(edge),
+    { pts } = roadLineAt(road, x, y)!,
+    from = placeOn(pts, x, y),
+    to = placeOn(pts, x + dx * length, y + dy * length),
+    reach = wheelbaseOf(VEHICLES[LANE_CLASS_SPECS[cls].model]) / 2,
+    samples = Math.ceil(length / CLIMB_SAMPLE)
+  const levelAt = (along: number) => {
+    const p = pointOn(pts, along)
+    return roadLevel(road, p.x, p.y) ?? atGrade(p.x, p.y)
+  }
+  let steepest = 0
+  for (let i = 0; i <= samples; i++) {
+    const middle = from + ((to - from) * i) / samples
+    steepest = Math.max(steepest, Math.abs(levelAt(middle + reach) - levelAt(middle - reach)))
+  }
+  return steepest / (2 * reach)
+}
+
 /** The test `fitLanes` fits lane class `cls`'s lanes on `edge` by: whether its model's body clears the walls travelling `forward` at `side` m right of the centre line. */
 export const laneFitter = (
   cls: LaneClass,
@@ -308,11 +371,13 @@ export const laneFitter = (
  * the centre line and `CENTRE_MARGIN` clear of it) where its body clears every wall along the lane there; else the
  * nominal offset, shrunk toward the centreline until it does (houses that crowd one side of the road); left as
  * it is (−1) where it does not fit even on the centreline, two cars could not pass between the walls (they
- * would meet head-on with no room to back out or turn round), or its road policy keeps it off the road.
+ * would meet head-on with no room to back out or turn round), its road policy keeps it off the road, or the
+ * road climbs past what it starts on from rest (`climb`), either way: headed down it, it would come to roads
+ * it could not drive back from.
  */
 const fitLanes = (cls: LaneClass, edge: number, sides: Float64Array): void => {
-  const { model, roads } = LANE_CLASS_SPECS[cls]
-  if (!ROADS[roads](roadOf(edge))) return
+  const { model, roads, climb } = LANE_CLASS_SPECS[cls]
+  if (!ROADS[roads](roadOf(edge)) || steepestClimb(cls, edge) > climb) return
   const { width, length, inset = 0 }: VehicleSpec = VEHICLES[model]
   const passing = width + VEHICLES[LANE_CLASS_SPECS.panda.model].width + PASS_MARGIN
   // Samples every LANE_SAMPLE m over the middle 80%: the same points travelled either way.
