@@ -1,7 +1,10 @@
 // Hand-made footprints and buildings the building tests share, and what a drawn building shows.
 import { type Building, heightAt, MAP } from "../../../sim/map/index.ts"
-import { emptySink, linear, type Triangles } from "../../geometry.ts"
+import { emptySink, linear, Triangles } from "../../geometry.ts"
+import { drawDetails } from "../details.ts"
 import { buildingPiece } from "../piece.ts"
+import { lookOf } from "../recipes.ts"
+import { stairsOf } from "../stairs.ts"
 
 /** Points given in a frame turned `angle` rad about (0, 0), moved to (x, y). */
 export const placed = (points: ReadonlyArray<number>, angle = 0, x = 0, y = 0): Array<number> => {
@@ -54,11 +57,30 @@ export const drawn = (b: Building) => {
   return sink
 }
 
+/** The details of `b` alone (`details.ts`), its stairs among them. */
+export const detailsOf = (b: Building): Triangles => {
+  const tris = new Triangles(),
+    look = lookOf(b)
+  drawDetails(tris, b, look, look.stairs ? stairsOf(b, look.eave) : undefined)
+  return tris
+}
+
+/** `b` drawn without its details, which the piece draws last. */
+export const bodyOf = (b: Building) => {
+  const { position, normal, color } = drawn(b).solid,
+    end = position.length - detailsOf(b).position.length
+  return {
+    position: position.slice(0, end),
+    normal: normal.slice(0, end),
+    color: color.slice(0, end),
+  }
+}
+
 /** Whether a linear colour is a tile's: red over twice its green, as every tile is, one of a building out of use too, and no floor or wall is under 1.6. */
 export const isTile = ([r, g]: ReadonlyArray<number>): boolean => r! > 1.9 * g!
 
 /** The triangles of `tris`: their corners (x, y, z in three space), how far their normal looks up and their linear colour, those of `hex` alone where given. */
-export const facesOf = (tris: Triangles, hex?: number) => {
+export const facesOf = (tris: Pick<Triangles, "position" | "normal" | "color">, hex?: number) => {
   const { position: p, normal, color } = tris,
     rgb = hex === undefined ? undefined : linear(hex),
     faces: Array<{

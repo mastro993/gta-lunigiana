@@ -13,7 +13,7 @@ import { PARTS } from "../../../tools/region.ts"
 import { PALETTE } from "../../palette.ts"
 import { orientedBox } from "../footprints.ts"
 import { lookOf, topOf } from "../recipes.ts"
-import { drawn, isTile } from "./shapes.ts"
+import { bodyOf, isTile } from "./shapes.ts"
 
 const BUILDINGS = wholeMap().buildings
 
@@ -86,7 +86,7 @@ test("no flat roof is drawn as tiles, every courtyard and deep block is flat, or
   for (const b of BUILDINGS) {
     const { roof, eave } = lookOf(b),
       what = `${b.type} ${b.id}`,
-      { position, normal, color } = drawn(b).solid
+      { position, normal, color } = bodyOf(b)
     counts.set(roof.form, (counts.get(roof.form) ?? 0) + 1)
     let top = -Infinity,
       steep = 1,
