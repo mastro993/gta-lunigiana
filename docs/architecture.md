@@ -2186,9 +2186,10 @@ does, and only into the chunk's solid and glow meshes: no texture and no materia
   churches, towers and castles), `homes.ts` (villas, villette, blocks of flats, beach clubs),
   `public.ts` (public buildings and shops) and `rural.ts` (farms, works, sheds, garages, ruins and
   building sites). A recipe names its roof's forms and covers, its walls', shutters' and door's
-  colours, each a list the id draws from, a value listed twice twice as often; `materials.ts` holds
-  the lists they share. The roofs' colours are orthophoto medians, the rest design values
-  (`palette.ts`).
+  colours, each a list the id draws from, a value listed twice twice as often, and its details;
+  `materials.ts` holds the lists they share. The roofs' colours are orthophoto medians, the rest
+  design values (`palette.ts`); bare stone takes one of three sandstones, each darker, as it is or
+  lighter (`STONE`), so a borgo's walls differ.
 - **Roofs** (`roofs.ts`): `roofOf` works a building's roof out once, and the drawing
   (`roof-mesh.ts`), the walls that climb to it (`piece.ts`) and `topOf`, the ridge the [see-through
   cut](#see-through-cut)'s sight line passes over, all read it.
@@ -2221,6 +2222,33 @@ does, and only into the chunk's solid and glow meshes: no texture and no materia
   so the map build reads this module, and **a change to where a column stands is a rebuild**
   (`pnpm maps`; `bake.map-test.ts` fails until then). `facades.ts` imports no recipe, so a change to
   a roof's form, or to which of the palette's colours a type takes, is a reload.
+- **Details** (`Details` in `materials.ts`, drawn by `details.ts`) are shapes a recipe asks for by
+  name, in vertex colours in the chunk's solid mesh, on the surveyed footprint and height. They move
+  no opening, so a change to one is a reload. Nothing in the sim meets them: they stand 1.1 m out of
+  the walls at most.
+  - Chimneys stand by the ridge of three borgo houses in four, of every tower house and, one or two,
+    of a palazzo; a flat roof and an annex have none. The doors of 40% of the borgo houses and of
+    every tower house, palazzo, church, tower and castle have round heads.
+  - Stone stairs (`stairs.ts`) climb to a first-floor door on one borgo house in eight: 30% ask for
+    them, and four in nine of those have a wall for them. The door takes a window's place, on a wall
+    that is not the front, where no building stands within 0.5 m of the stairs, no road at grade runs
+    under them, no lantern hangs over them and the ground does not fall away so far that they would
+    climb over 1.5 m a metre; the windows behind the flight are left out.
+  - A church or a chapel has a front (`church-front.ts`): a gabled wall 0.6 m over the roof behind it,
+    with a rose window over an arched portal. It stands on the free gable its street runs by, else on
+    the widest nave's, the western of its two ends, as churches face; under a flat roof it is a
+    screen on the front. 435 of the 509 churches and 397 of the 559 chapels that are no annex have
+    one; the others' ends are round apses or stand against other buildings.
+    The build hangs the wall lanterns on the surveyed wall, reading no recipe, so one on a front is
+    drawn hanging from the front's face (`front-lamps.ts`), its light with it: nine stood inside it.
+  - A bell tower, and a tower under tiles, has a belfry (`towers.ts`): dark arches on every wall
+    between two courses of stone, inside its surveyed height, and a cross. Its walls against other
+    buildings have arches too, as those end far under them.
+  - A castle, and a flat tower, has merlons 1.1 m wide and 1 m apart on its parapet, round its
+    courtyards too, but not on a wall whose neighbour rises to within 1 m of its own.
+  - A tower house has a course of corbels under its eaves, and a metato its wood stacked by a wall.
+  - `topOf` is the walls' and the roof's alone: a chimney, a merlon or a front's gable is too slim to
+    hide anyone, and opens no see-through cut.
 - **Out of use** (`disused`): the shutters are shut, the colours dull by 40% toward bare stone's,
   and no window is lit.
 
@@ -2249,6 +2277,23 @@ collection of the drive. The drive teleports the player on foot at 40 m/s, 0.7 m
 audio took that for walking: 45 footsteps a second, seven audio nodes each, whose clean-up was half
 of a 13.9 ms pause. Someone carried along while they stand makes no step now (`CARRIED` in
 `src/audio/director/people.ts`), and the pause is 8.2 ms.
+
+The borghi's and the monuments' details cost a little more (issue #162, 2026-12-28, against main at
+b2af8757, an M5 Pro). Drawing the buildings alone of the chunks within 500 m of five centres takes,
+in Node (best of 8):
+
+| Round | Mean a chunk | 90th percentile | Slowest | Triangles |
+|---|---|---|---|---|
+| Monzone Alto | 0.27 ms (main 0.20) | 1.2 ms (0.8) | 1.9 ms (1.4) | 16,800 (13,700) |
+| Vinca | 0.44 ms (0.28) | 1.5 ms (0.9) | 3.0 ms (1.8) | 25,700 (20,200) |
+| Fivizzano | 0.27 ms (0.20) | 0.8 ms (0.7) | 1.5 ms (1.0) | 67,500 (61,700) |
+| Sarzana | 0.51 ms (0.44) | 1.3 ms (1.0) | 2.4 ms (1.5) | 224,800 (217,000) |
+| Pontremoli | 0.43 ms (0.34) | 1.1 ms (0.9) | 2.7 ms (1.9) | 141,300 (127,500) |
+
+On the production build, three runs each in turn with main (headless Chrome), the heap stays 129–131
+MB (129–131), the phone's first frame 5.55–5.64 s (5.52–5.62) and the desktop's 0.57–0.60 s
+(0.60–0.61). The details add 4 KB gzipped to the download, 4.999 MB with them (4.995 MB).
+`pnpm playtest drive` drops no frame: the slowest of three runs is 21.2 ms, the other two's 16.8 ms.
 
 ### Roads at grade
 
@@ -3495,7 +3540,7 @@ glowing materials, all made before the first frame.
   - Over 10,469 points of ground round Monzone's lamps the tables answer as the straight line to the
     lamp does in all but 0.5%, and over 1,708 points of lit fronts in all but 0.9%
     (`lamp-walls.test.ts`).
-  - A lamp keeps its table while it stays in the window. Filling the window takes 22 ms at Sarzana's
+  - A lamp keeps its table while it stays in the window. Filling the window takes 30 ms at Sarzana's
     187 lamps after a teleport and 1–5 ms every 32 m of the way after (Node, a developer's Mac).
   - Only houses end the light: garden walls, trees and the hillside do not, and a headlight's beam
     still passes through a house.
@@ -5133,10 +5178,17 @@ or builds them from the pinned inputs and checks a second build on another runne
     between the corners or at them, no roof past its eaves or over a neighbour, no slope past its
     pitch; `facades.test.ts`: the columns clear of the corners and one another on every type's walls;
     `piece.test.ts`: half the windows lit of every type people use and of no other, no window in the
-    ground or over the door, a flat roof's parapet round its courtyard too, and what a building is
-    drawn up to against `topOf`; and over the whole map `roofs.map-test.ts` (no hole over a
-    footprint, no wall over its roof) and `building-variety.map-test.ts` (the types, forms and looks
-    at the six baseline spots, no flat roof in tiles, the slabs' share by part); `world.test.ts` (and
+    ground or over the door, a flat roof's parapet round its courtyard too, and what a building's
+    walls and roof are drawn up to against `topOf`; `details.test.ts`: a church's front on the end
+    its street, its neighbours or the west choose, its back down to the ground, a belfry's arches
+    clear of the windows, merlons
+    round a courtyard and a round tower, no corbel on a shared wall, no chimney on an annex, and the
+    outside stairs near the spawn clear of every building; and over the whole map
+    `roofs.map-test.ts` (no hole over a footprint, no wall over its roof),
+    `building-variety.map-test.ts` (the types, forms and looks at the six baseline spots, no flat
+    roof in tiles, the slabs' share by part) and `building-details.map-test.ts` (the rose window of
+    Sarzana's cathedral, the Campanone's belfry, Sarzanello's battlements, how many churches have a
+    front, no lantern inside one or over a flight of stairs, and no flight on end); `world.test.ts` (and
     `world.long-test.ts`): the glow and water meshes, the SR445 tunnel's walls in a mesh of the
     solid's material that casts no shadow, the clock moved across the seasons turning the trees'
     uniforms with no chunk built again, the world and the crossings' nodes made

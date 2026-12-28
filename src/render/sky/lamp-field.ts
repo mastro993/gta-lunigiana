@@ -12,6 +12,7 @@
 import { Vector2 } from "three"
 
 import { residentTile, type Tile, tilesOver } from "../../sim/map/tiles.ts"
+import { hungLamp } from "../buildings/front-lamps.ts"
 import { CELL, CELLS, LAMP_UNIFORMS, MOST_LAMPS, PER_CELL, STREET } from "./lamp-light.ts"
 import { TABLE, WALL_UNIFORMS, wallsRound } from "./lamp-walls.ts"
 import { lampsIn, type StreetLamp } from "./lamps.ts"
@@ -45,7 +46,7 @@ export const lampsReaching = (
 
 /** The window of lamps round the view: one a page, as the uniforms are. */
 export class LampField {
-  /** The lamps in the window, in the list's order. */
+  /** The lamps in the window, in the list's order, each where it is drawn hanging (`hungLamp`). */
   lamps: ReadonlyArray<StreetLamp> = []
   private readonly at = new Vector2(Number.NaN, Number.NaN)
   private tiles: ReadonlyArray<Tile | undefined> = []
@@ -77,7 +78,7 @@ export class LampField {
       lamps: Array<StreetLamp> = [],
       r = STREET.range
     lampsIn(x0 - r, y0 - r, x1 + r, y1 + r, (_id, lamp) => {
-      if (lamps.length < MOST_LAMPS) lamps.push(lamp)
+      if (lamps.length < MOST_LAMPS) lamps.push(hungLamp(lamp))
     })
     this.lamps = lamps
     const walls = new Map<StreetLamp, Float32Array>(),
