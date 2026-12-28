@@ -1,7 +1,8 @@
 /**
  * The street lamps round the view, handed to every lit material (`lamp-light.ts`): each lamp near the
  * view lights its own street, however many a town holds, with no three light (a light's count is in
- * every lit program's key, and each one costs every fragment of the frame, by day too). The window is
+ * every lit program's key, and each one costs every fragment of the frame, by day too), its light ending at the
+ * houses round it (`lamp-walls.ts`). The window is
  * a square of cells round the view's focus, and each cell lists the lamps whose light can reach it,
  * the nearest its centre first. It is filled again only when the focus has moved `REFILL` m or a tile
  * under it came or went, past the frame's edge, so no light is seen to come on.
@@ -12,6 +13,7 @@ import { Vector2 } from "three"
 
 import { residentTile, type Tile, tilesOver } from "../../sim/map/tiles.ts"
 import { CELL, CELLS, LAMP_UNIFORMS, MOST_LAMPS, PER_CELL, STREET } from "./lamp-light.ts"
+import { TABLE, WALL_UNIFORMS, wallsRound } from "./lamp-walls.ts"
 import { lampsIn, type StreetLamp } from "./lamps.ts"
 import { floatsOf } from "./textures.ts"
 
@@ -47,6 +49,8 @@ export class LampField {
   lamps: ReadonlyArray<StreetLamp> = []
   private readonly at = new Vector2(Number.NaN, Number.NaN)
   private tiles: ReadonlyArray<Tile | undefined> = []
+  /** The window's lamps' walls, kept while the lamp stays in it: only those the view nears are worked out anew. */
+  private walls: ReadonlyMap<StreetLamp, Float32Array> = new Map()
 
   /** Follows the view's focus, map (x, y): fills the window again once it has moved `REFILL` m or the tiles in memory under it changed. */
   follow(x: number, y: number): void {
@@ -67,6 +71,7 @@ export class LampField {
 
   private fill(x0: number, y0: number, x1: number, y1: number): void {
     const { uLampCells, uLampList, uLampCorner } = LAMP_UNIFORMS,
+      { uLampWalls } = WALL_UNIFORMS,
       cells = floatsOf(uLampCells.value),
       list = floatsOf(uLampList.value),
       lamps: Array<StreetLamp> = [],
@@ -75,10 +80,19 @@ export class LampField {
       if (lamps.length < MOST_LAMPS) lamps.push(lamp)
     })
     this.lamps = lamps
+    const walls = new Map<StreetLamp, Float32Array>(),
+      tables = floatsOf(uLampWalls.value)
     for (const [k, lamp] of lamps.entries()) {
       const [x, y, h] = lightOf(lamp)
-      list.set([x, h, -y, lamp.kind === "wall" ? 1 : 0, lamp.nx, 0, -lamp.ny, 0], 8 * k)
+      list.set([x, h, -y], 4 * k)
+      const table = tables.subarray(TABLE * k, TABLE * (k + 1)),
+        kept = this.walls.get(lamp)
+      if (kept !== undefined) table.set(kept)
+      // One read with tiles out of memory is worked out again at the next fill.
+      if (kept !== undefined || wallsRound(x, y, h, r, table))
+        walls.set(lamp, kept ?? table.slice())
     }
+    this.walls = walls
     cells.fill(-1)
     // Each cell's lamps come from the few whose light reaches its row of cells.
     for (let j = 0; j < CELLS; j++) {
@@ -93,6 +107,6 @@ export class LampField {
           cells[PER_CELL * (j * CELLS + i) + n] = row[k]!
     }
     uLampCorner.value.set(x0, y0)
-    uLampCells.value.needsUpdate = uLampList.value.needsUpdate = true
+    uLampCells.value.needsUpdate = uLampList.value.needsUpdate = uLampWalls.value.needsUpdate = true
   }
 }

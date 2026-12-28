@@ -4,8 +4,7 @@
  * `LAMP_LIGHT`), in every lit material (`surface.ts`).
  *
  * Its light goes through three's own direct-light step, so wet roads streak under a lamp and vehicles
- * glint. A wall lantern lights the street before its wall, not the houses and the yards behind it: no
- * lamp casts a shadow, and a town's lamps would otherwise shine through whole blocks. A share of the
+ * glint. The houses end it (`lamp-walls.ts`) and the bodies in its way shade it (`actor-shade.ts`). A share of the
  * light comes back off the street and the house fronts (`BOUNCE`) on the faces that look sideways or
  * down: a narrow street glows whole, and the roofs over it stay dark.
  *
@@ -32,20 +31,17 @@ export const MOST_LAMPS = 512
  * the lantern and `down` m under it.
  */
 export const STREET = { candela: 10, range: 18, soft: 2.5, out: 0.4, down: 0.3 } as const
-/** Metres behind its wall a lantern's light has died by. */
-const BEHIND = 3
 /** The share of a lamp's light that the street and the fronts give back to a face looking level. */
 const BOUNCE = 0.25
 
 /**
  * The lamps' cells, which the lit programs hold by reference: `uLampCells`, four texels a cell, the
  * places in `uLampList` of the lamps that reach it (−1 past the last); `uLampList`, a row a lamp, its
- * light's place (three space) and 1 on a wall or 0 on a pole, then the way out from what holds it;
- * the window's south-west corner on the map, m; and a lamp's colour × candela.
+ * light's place (three space); the window's south-west corner on the map, m; and a lamp's colour × candela.
  */
 export const LAMP_UNIFORMS = {
   uLampCells: { value: dataTexture((PER_CELL / 4) * CELLS, CELLS) },
-  uLampList: { value: dataTexture(2, MOST_LAMPS) },
+  uLampList: { value: dataTexture(1, MOST_LAMPS) },
   uLampCorner: { value: new Vector2(1e9, 1e9) },
   uLampLight: { value: new Color(PALETTE.lampLight).multiplyScalar(STREET.candela) },
 }
@@ -73,16 +69,15 @@ if (uLamps > 0.0) {
       if (i % 4 == 0) lampIds = texelFetch(uLampCells, ivec2(${PER_CELL / 4} * lampCell.x + i / 4, lampCell.y), 0);
       int lampId = int(lampIds[i % 4]);
       if (lampId < 0) break;
-      vec4 lampAt = texelFetch(uLampList, ivec2(0, lampId), 0);
-      vec3 lampWay = texelFetch(uLampList, ivec2(1, lampId), 0).xyz;
-      vec3 toLamp = lampAt.xyz - vWeatherWorld;
+      vec3 lampAt = texelFetch(uLampList, ivec2(0, lampId), 0).xyz;
+      vec3 toLamp = lampAt - vWeatherWorld;
       float lampFar = length(toLamp);
       float lampShare = clamp(1.0 - pow(lampFar / ${num(STREET.range)}, 4.0), 0.0, 1.0);
+      // A house in the way takes the street's bounce too: it comes off the ground and the fronts the lamp lights.
+      if (lampShare <= 0.0 || pastWalls(lampId, -toLamp)) continue;
       lampShare *= lampShare * uLamps / sqrt(lampFar * lampFar + ${num(STREET.soft ** 2)});
-      // Metres in front of the wall the lantern hangs on: it stands 1 m out with its light.
-      lampShare *= mix(1.0, smoothstep(${num(-BEHIND)}, 0.0, 1.0 - dot(toLamp, lampWay)), lampAt.w);
       // The bodies between the lamp and here take its direct light, not the street's bounce.
-      float lampPast = lampShare > 0.002 ? actorShade(lampId, lampAt.xyz) : 1.0;
+      float lampPast = lampShare > 0.002 ? actorShade(lampId, lampAt) : 1.0;
       directLight.color = uLampLight * (lampShare * lampPast);
       directLight.direction = normalize((viewMatrix * vec4(toLamp, 0.0)).xyz);
       directLight.visible = true;

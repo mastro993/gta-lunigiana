@@ -38,6 +38,7 @@ import { CUT_GLSL, CUT_UNIFORMS } from "../see-through.ts"
 import { THROAT_GLSL, THROAT_UNIFORMS } from "../throats.ts"
 import { SHADE_BEAM, SHADE_PARS, SHADE_UNIFORMS } from "./actor-shade.ts"
 import { LAMP_LIGHT, LAMP_PARS, LAMP_UNIFORMS } from "./lamp-light.ts"
+import { PAST_WALLS, WALL_UNIFORMS } from "./lamp-walls.ts"
 import {
   FLOOR_SEASON,
   FLOOR_SEASON_PARS,
@@ -72,8 +73,8 @@ export type Variant = (typeof VARIANTS)[number]
 
 /**
  * What each variant draws, as the GLSL macros it defines: snow and wet ground (`GROUND`), the snow
- * line lower on the terrain's north faces (`ASPECT`), the wood floor's litter out of leaf
- * (`LITTER`), roads half cleared of snow with puddles (`ROAD`), crowns that bend, hold snow on
+ * line lower on the terrain's north faces (`ASPECT`), the wood floor's litter out of leaf and the paving,
+ * which takes puddles as a road does (`LITTER`), roads half cleared of snow with puddles (`ROAD`), crowns that bend, hold snow on
  * their sides and wear the season (`TREE`), rain rings (`WATER`), and how
  * the see-through cut takes it (`render/see-through`): buildings and trees above the player's feet
  * (`CUT_ABOVE`), the ground above their feet on screen (`CUT_GROUND`); and the terrain not drawn
@@ -81,7 +82,7 @@ export type Variant = (typeof VARIANTS)[number]
  * `render/throats`; the ground cover, drawn as the terrain, too). Every variant takes cloud
  * shadows; actors (people, vehicles, tyre marks, smoke) take no other weather: a person crossing the
  * snow line stays dressed, the clouds shade everything the sun lights, and the cut never hides an
- * actor. The water, the roads and the actors shine (`SHINE`, `render/sky/shine`), the actors by
+ * actor. The water, the roads, the terrain's paving and the actors shine (`SHINE`, `render/sky/shine`), the actors by
  * their material's gloss, which only the vehicles' bodies have. An opaque actor writes an alpha of
  * `ACTOR_ALPHA` (`ACTOR`), so the post pass's rain splashes leave the things that move.
  */
@@ -105,15 +106,15 @@ const DEFINES = {
 const ACTOR_ALPHA = 2
 
 /**
- * How much a wet road mirrors what stands on it and beside it (the post pass's reflections): a puddle,
+ * How much wet paving (a road, or the terrain's) mirrors what stands on it and beside it (the post pass's reflections): a puddle,
  * and, fully wet, the film of water between them.
  */
 const ROAD_MIRROR = { puddle: 0.45, film: 0.16 } as const
 /**
- * After three's opaque alpha of 1: a wet road's mirror share under `ROAD_MIRRORS_FROM`, apart from
+ * After three's opaque alpha of 1: wet paving's mirror share under `ROAD_MIRRORS_FROM`, apart from
  * the water's, as rain still splashes on a road (`render/splashes`). A dry one keeps the 1.
  */
-const ROAD_ALPHA = /* glsl */ `if (roadMirror > 0.0) gl_FragColor.a = ${ROAD_MIRRORS_FROM.toFixed(1)} - roadMirror;`
+const PAVED_ALPHA = /* glsl */ `if (pavingMirror > 0.0) gl_FragColor.a = ${ROAD_MIRRORS_FROM.toFixed(1)} - pavingMirror;`
 
 /** Share of the snow that clings to a crown's sides, where it is too steep to settle on (TUNED by eye: a flocked conifer, its green showing through). */
 const CANOPY_SNOW = 0.5
@@ -333,6 +334,13 @@ ${WATER_FRAGMENT_PARS}
 #define WEATHER_MELT ${num(MELT_BAND)}
 #define WEATHER_MELT_FULL ${num(MELT_FULL)}
 #define WEATHER_TICKS 8.0
+// How far this fragment is paved: a road whole, the terrain where its cover is paving, nothing else.
+#ifdef WEATHER_ROAD
+#define PAVED 1.0
+#elif defined( WEATHER_LITTER )
+varying float vPaved;
+#define PAVED vPaved
+#endif
 #if defined( CUT_ABOVE ) || defined( CUT_GROUND )
 ${CUT_GLSL}
 #endif
@@ -340,6 +348,7 @@ ${CUT_GLSL}
 ${THROAT_GLSL}
 #endif
 ${LAMP_PARS}
+${PAST_WALLS}
 ${SHADE_PARS}
 ${SHINE_PARS}
 `
@@ -350,15 +359,15 @@ ${SHINE_PARS}
  * for each unit of the face's normal toward the north, a crown's its tree's ground's, except on roads; meltwater wetting a MELT m
  * band below it where the air thaws, fully from MELT_FULL °C), snow only on faces flatter than the
  * cliffs, drawn as a world-locked stipple of 0.25 m grains clumped by 1.5 m patches (a crisp
- * pixel-art edge); puddles on flat road that mirror the sky (≈ 11 % of it, fully wet); the current's
+ * pixel-art edge); puddles on flat paving that mirror the sky (≈ 11 % of it, fully wet); the current's
  * streaks and rain rings on the water; the cloud over this point, which `weatherSun` takes off the directional light below;
  * and how the fragment shines (`render/sky/shine`). The street lamps (`render/sky/lamp-light`) read its map point and normal.
  */
 const fragmentSurface = (): string => /* glsl */ `
 vec3 weatherNormal = transformNormalByInverseViewMatrix(normal, viewMatrix);
 vec2 weatherMap = vec2(vWeatherWorld.x, -vWeatherWorld.z);
-#ifdef WEATHER_ROAD
-float roadMirror = 0.0;
+#ifdef PAVED
+float pavingMirror = 0.0;
 #endif
 #ifdef WEATHER_GROUND
 {
@@ -390,12 +399,12 @@ float roadMirror = 0.0;
   float clump = 0.5 + 0.5 * weatherNoise(weatherMap + vec2(613.0, 307.0), 1.5);
   float snow = float(clamp(mix(grain, clump, 0.6), 0.002, 0.998) < cover * settles);
   diffuseColor.rgb *= 1.0 - ${num(WET_DARK)} * wet * mix(0.35, 1.0, clamp(weatherNormal.y, 0.0, 1.0));
-  #ifdef WEATHER_ROAD
+  #ifdef PAVED
     float pool = 0.5 + 0.5 * weatherNoise(weatherMap + vec2(211.0, 401.0), 1.6);
-    float puddle = (1.0 - snow) * step(0.97, weatherNormal.y) * float(pool > 1.0 - 0.23 * smoothstep(0.3, 1.0, wet));
+    float puddle = PAVED * (1.0 - snow) * step(0.97, weatherNormal.y) * float(pool > 1.0 - 0.23 * smoothstep(0.3, 1.0, wet));
     diffuseColor.rgb *= 1.0 - 0.6 * puddle;
     totalEmissiveRadiance += uSkyColour * (0.35 * puddle);
-    roadMirror = (1.0 - snow) * step(0.9, weatherNormal.y) * max(${num(ROAD_MIRROR.puddle)} * puddle, ${num(ROAD_MIRROR.film)} * smoothstep(0.3, 1.0, wet));
+    pavingMirror = PAVED * (1.0 - snow) * step(0.9, weatherNormal.y) * max(${num(ROAD_MIRROR.puddle)} * puddle, ${num(ROAD_MIRROR.film)} * smoothstep(0.3, 1.0, wet));
 ${ROAD_SHINE}
   #endif
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${num(SNOW.r)}, ${num(SNOW.g)}, ${num(SNOW.b)}), snow);
@@ -458,6 +467,7 @@ export const patchShader = (
     SEASON_UNIFORMS,
     THROAT_UNIFORMS,
     LAMP_UNIFORMS,
+    WALL_UNIFORMS,
     SHADE_UNIFORMS,
     own,
   )
@@ -508,7 +518,7 @@ export const patchShader = (
   fragment = replaceOnce(
     fragment,
     "#include <opaque_fragment>",
-    `#include <opaque_fragment>\n#ifdef WEATHER_WATER\n${WATER_ALPHA}\n#endif\n#ifdef WEATHER_ROAD\n${ROAD_ALPHA}\n#endif\n#if defined(WEATHER_ACTOR) && defined(OPAQUE)\ngl_FragColor.a = ${ACTOR_ALPHA.toFixed(1)};\n#endif`,
+    `#include <opaque_fragment>\n#ifdef WEATHER_WATER\n${WATER_ALPHA}\n#endif\n#ifdef PAVED\n${PAVED_ALPHA}\n#endif\n#if defined(WEATHER_ACTOR) && defined(OPAQUE)\ngl_FragColor.a = ${ACTOR_ALPHA.toFixed(1)};\n#endif`,
   )
   shader.vertexShader = vertex
   shader.fragmentShader = fragment

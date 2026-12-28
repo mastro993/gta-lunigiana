@@ -1,6 +1,6 @@
 /**
  * Reflections (a graphics switch, High and Ultra): banks, bridges, houses and boats mirrored in the
- * sea, lakes and rivers, and people, cars, lit windows and lamps in wet roads, worked out in the post pass from the frame itself (`pipeline.ts`).
+ * sea, lakes and rivers, and people, cars, lit windows and lamps in wet roads and paved squares, worked out in the post pass from the frame itself (`pipeline.ts`).
  *
  * - The water marks how much it mirrors in the scene target's alpha (`render/sky/water-shader`):
  *   every other opaque material writes 1, and smoke or rain blended over the water raises it, so
@@ -36,7 +36,7 @@
 import { Vector2 } from "three"
 
 /**
- * A wet road writes this less its mirror share as its alpha (`render/sky/surface`), under every share
+ * Wet paving (a road, or the terrain's) writes this less its mirror share as its alpha (`render/sky/surface`), under every share
  * the water writes, so the rain's splashes tell the two apart: they fall on the road and not on the
  * water, which draws its own rings.
  */

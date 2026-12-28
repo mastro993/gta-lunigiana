@@ -40,6 +40,8 @@ export interface CoverLook {
   readonly terraces?: { readonly rise: number; readonly strip: number }
   /** A beach's wet sand: a cell whose middle lies under `below` m a.s.l. takes `hex`, whatever its patch. */
   readonly wet?: { readonly below: number; readonly hex: number }
+  /** Paving: in the rain it gathers puddles and mirrors as the roads do (`litterOf`). */
+  readonly paved?: true
 }
 
 /** How each cover is painted. */
@@ -62,10 +64,10 @@ export const COVER_LOOK = {
   school: { base: PALETTE.grass, alt: PALETTE.asphaltWorn, share: 0.2 },
   cemetery: { base: PALETTE.plasterGrey, alt: PALETTE.stoneLight, share: 0.4 },
   pitch: { base: PALETTE.grass, alt: PALETTE.forestLight, share: 0.5, stripes: true },
-  parking: { base: PALETTE.asphaltWorn, alt: PALETTE.asphalt, share: 0.2 },
-  industrial: { base: PALETTE.asphaltWorn, alt: PALETTE.stoneMid, share: 0.3 },
-  paved: { base: PALETTE.asphaltWorn, alt: PALETTE.stoneMid, share: 0.15 },
-  platform: { base: PALETTE.asphaltWorn, alt: PALETTE.asphaltWorn, share: 0 },
+  parking: { base: PALETTE.asphaltWorn, alt: PALETTE.asphalt, share: 0.2, paved: true },
+  industrial: { base: PALETTE.asphaltWorn, alt: PALETTE.stoneMid, share: 0.3, paved: true },
+  paved: { base: PALETTE.asphaltWorn, alt: PALETTE.stoneMid, share: 0.15, paved: true },
+  platform: { base: PALETTE.asphaltWorn, alt: PALETTE.asphaltWorn, share: 0, paved: true },
   ruins: { base: PALETTE.stoneMid, alt: PALETTE.forest, share: 0.4 },
   pebble: { base: PALETTE.limestone, alt: PALETTE.marbleWhite, share: 0.4 },
   river: { base: PALETTE.limestone, alt: PALETTE.marbleWhite, share: 0.4 },
@@ -221,7 +223,9 @@ export const terrainChunk = (key: number): BufferGeometry => {
     const rgb = linear(shade(rock ? COVER_LOOK.rock : look, i - AI, j - AJ, z, slope)),
       floor = litterOf(
         bare === look || rock
-          ? "stays"
+          ? look.paved === true && !rock
+            ? "paved"
+            : "stays"
           : shade(bare, i - AI, j - AJ, z, slope) === FLOOR.litter
             ? "litter"
             : "undergrowth",

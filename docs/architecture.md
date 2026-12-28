@@ -1817,7 +1817,7 @@ wind turns, the sky host keeping its turn (`rollGusts`, as it keeps the clouds' 
 `driftClouds`; `VERTEX_SWAY` in `src/render/sky/surface.ts`). The terrain
 carries one float a vertex for its floor (`litter`, written by `litterOf`): its cell's phase height
 where the floor turns to leaf litter out of leaf, that height plus 10 000 where it turns to the
-undergrowth's dark, and −10 000 where it stays; the floor turns while the broadleaf there is out of
+undergrowth's dark, −10 000 where it stays and −20 000 where it stays and is paved; the floor turns while the broadleaf there is out of
 leaf. Moving the clock rebuilds no chunk. Each tree's
 seed picks its variant, an age class (young 20%, grown 60%, old 20%) then one of that age's models,
 and its variations: its turn, a lean of up to 4°, and a tint on a smooth range from the shaded
@@ -3165,10 +3165,11 @@ The water's mirror comes first (water reflections, a graphics switch at High and
   Smoke, rain or the x-ray blended over the water raise the alpha, so less mirrors under them;
   the lamp beams add their light and leave it (their blending adds to the colour only), as the
   water under a beam in the air still mirrors. The clear colour's alpha is 1.
-- **A wet road** mirrors too: people, cars, house fronts, lit windows and lanterns. Off the snow and
+- **Wet paving** (the roads, and the terrain where its cover is a square, a car park, a platform or
+  an industrial yard: `paved` in `COVER_LOOK`) mirrors too: people, cars, house fronts, lit windows and lanterns. Off the snow and
   where it lies flat, a puddle mirrors 0.45 and the film of water round it up to 0.16, by the
   wetness (`ROAD_MIRROR`). It writes 0.5 less its share (`ROAD_MIRRORS_FROM`), under every alpha the
-  water writes, so the splashes still fall on it; a dry road keeps the 1 and mirrors nothing.
+  water writes, so the splashes still fall on it; dry paving keeps the 1 and mirrors nothing.
 - **The ray** is the view's direction reflected about the texel's normal from depth (below). The
   camera is orthographic, so on level water the reflected ray climbs straight up the texel's
   screen column at 30°, and its depth grows by 1/√3 of a texel's metres a texel: a wall 10 m
@@ -3377,7 +3378,7 @@ never recompiles a shader.
 | Material | Variant | Draws | Weather on it |
 |---|---|---|---|
 | `solidMaterial` | `solid` | buildings, bridges, the ballast bed, platforms, canopies, name boards, crossing housings, tunnel portals, the road tunnels' walls, the lamps' iron and poles | snow, wet darkening, cloud shadows |
-| `terrainMaterial` | `terrain` | the terrain | snow (lower on north faces), wet darkening, cloud shadows |
+| `terrainMaterial` | `terrain` | the terrain | snow (lower on north faces), wet darkening, cloud shadows; on its paving, puddles and Shine as a road's |
 | `decalMaterial` | `road` | roads, sleepers and rails, crossing panels and stop lines, platform lines | snow (0.6 of it), wet darkening, puddles, cloud shadows; Shine by its wetness |
 | `waterMaterial` | `water` | rivers, streams, lakes, the sea | the level and the current's streaks the rivers run at, the sea's colour by its depth (river water the sea holds up's too) and its foam, rain rings, cloud shadows, Shine's sparkle, its mirror share in the target's alpha ([Post pass](#post-pass)); no snow, no darkening |
 | `treeMaterial` | `tree` | the instanced trees | snow on the canopy tops and half of it on their sides, wet darkening, cloud shadows, the bend in the wind |
@@ -3430,16 +3431,16 @@ never recompiles a shader.
   no frame over 16.8 ms (2026-11-17).
 - Cost: +0.015 ms a render at Monzone with snow, wet, clouds and wind on (0.25–0.27 ms against
   0.24–0.26 ms unpatched, 640 × 317 target, about 92 draw calls).
-- **Shine** (a graphics switch, Medium, High and Ultra; `shine.ts`). The water, road and actor
-  variants define `SHINE`, and their direct-light step (`RE_Direct`) wraps three's Lambert one.
+- **Shine** (a graphics switch, Medium, High and Ultra; `shine.ts`). The water, road, terrain and
+  actor variants define `SHINE`, and their direct-light step (`RE_Direct`) wraps three's Lambert one.
   After the diffuse light, each light that reaches the face's front adds a glint in two steps:
   `SHINE_GAIN × SHINE_HALF` of the light's colour where the half vector lies within the outer cone
   of the shine normal, `SHINE_GAIN` within the inner one (0.175 and 0.5 on the water and the roads,
   0.06 and 0.4 on the vehicles). The key light (sun or moon, clouded), the 4 headlight spots and
-  the street lamps all take it, so the night lights glint with no light added; on the roads the key
+  the street lamps all take it, so the night lights glint with no light added; on the paving the key
   light does not (`SHINE_KEY`), as it would whiten every wet road at once.
   - **How much shines.** The water shines whole. A road shines by its wetness off the snow
-    (`wet · (1 − snow)`), so a dry road stays matte. An actor shines by its material's own `uGloss`
+    (`wet · (1 − snow)`), so a dry road stays matte, and the terrain does the same where it is paved. An actor shines by its material's own `uGloss`
     uniform, as the lamp materials' `uDay` is one: 1 on `vehicleMaterial`, 0 on `actorMaterial`, the
     blood, the tyre marks and the smoke. So cars glint while people, animals and trains stay matte,
     and a burnt-out wreck goes back to `actorMaterial`.
@@ -3472,17 +3473,31 @@ glowing materials, all made before the first frame.
   street lamp round the view lights its street, with no three light. (Until it, 8 `PointLight`s
   stood under the 8 lamps nearest the focus and the rest of a town lay dark under its lit lanterns.)
   - A window of 64 × 64 cells of 8 m round the focus lists in each cell the lamps whose light reaches
-    it, 16 at most, and a second texture holds each lamp's place and the way it faces, 512 at most
+    it, 16 at most, and a second texture holds each lamp's place, 512 at most
     (`lamps.map-test.ts` checks both over the map). The window is filled again when the focus has
     moved 32 m or a tile under it came or went, past the frame's edge.
   - Every weather variant reads its cell at the head of three's light loops and passes each lamp
     through `RE_Direct`, so wet roads streak and vehicles glint. By day (`uLamps` 0) it costs one
     comparison.
   - A lamp shines 10 cd at full night over 18 m, with decay 1 and its glass taken as 2.5 m wide, so the
-    wall behind it does not blow out. A wall lantern's light dies within 3 m behind its wall, since
-    nothing shadows it and it would shine through whole blocks.
+    wall behind it does not blow out.
   - A quarter of its light comes back off the street and the fronts (`BOUNCE`) on faces that look
     level or down, so a narrow street glows whole while the roofs over it stay dark.
+- **The houses' shadows in it** (`lamp-walls.ts`): a lamp's light, its bounce included, ends at the
+  houses, at every level of Shadows. Lamps and houses never move, so a third texture holds a table a
+  lamp, worked out once from the footprints and eaves within its 18 m, and a fragment reads its own
+  direction's entry.
+  - A table has 256 directions, 0.44 m apart at the light's end, each with two walls: the nearest
+    front of a house taller than the lantern, and the back of a lower one, which the light passes
+    over. An entry holds the wall's line and not its distance, so a front seen aslant from its own
+    lamp does not shade itself in blocks.
+  - Over 10,469 points of ground round Monzone's lamps the tables answer as the straight line to the
+    lamp does in all but 0.5%, and over 1,708 points of lit fronts in all but 0.9%
+    (`lamp-walls.test.ts`).
+  - A lamp keeps its table while it stays in the window. Filling the window takes 22 ms at Sarzana's
+    187 lamps after a teleport and 1–5 ms every 32 m of the way after (Node, a developer's Mac).
+  - Only houses end the light: garden walls, trees and the hillside do not, and a headlight's beam
+    still passes through a house.
 - **Shadows in that light** (`src/render/actor-shadows.ts` writes the bodies, `sky/actor-shade.ts`
   holds the shader's side): people, animals, vehicles and train cars shade the street lamps and the
   headlights, with no shadow map, as one a lamp would draw the scene again for each.
@@ -3497,7 +3512,7 @@ glowing materials, all made before the first frame.
     stands in between. So the edges are hard, a person between two lamps throws two shadows, and the
     shadow swings round as they walk past. The light the street gives back still reaches it. A body
     never shades itself.
-  - The lamps and these shadows add at most 0.1 ms to a frame's 0.9–1.8 ms in Sarzana and Pontremoli,
+  - The lamps and all these shadows add at most 0.2 ms to a frame's 1.1–1.9 ms in Sarzana and Pontremoli,
     clear and in rain (2026-12-28, headless Chrome, ANGLE Metal, 1280×720, High, medians of 150
     frames each, the switches flipped in turns).
 - **The glow layer** (`Sink.glow`, `glow.ts`): half the windows of a building people live or work in
@@ -5097,7 +5112,7 @@ or builds them from the pinned inputs and checks a second build on another runne
     sun and the moon over the loaded map's place, the shadow box held on its steps through an E at
     Monzone), the lamps' placement and lanterns, the bolts and
     the flash's limits, the drop counts and wrap (both buffers under their cap at 30 mm/h), the
-    headlight pool, the lamp field (every lamp in reach of a street in its cell), the phase-locked sines, every lamp material, a vehicle's or a signal's, one
+    headlight pool, the lamp field (every lamp in reach of a street in its cell), the houses' shadows in it against the straight line to each lamp, the phase-locked sines, every lamp material, a vehicle's or a signal's, one
     program with its own day term, a tree's values (`treeValues`) whole in its instance
     colour's floats, its season code never rounded up by its tint's share, the tree and floor
     shaders' season against a mirror of their GLSL (`season.test.ts`: in leaf as the sight lines
