@@ -1,7 +1,13 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { Vec2 } from "@typeonce/ritmo-math"
+
 import { wholeMap } from "../../tools/map-file.ts"
+import { walkBy } from "../body.ts"
+import { settleFooting } from "../footing.ts"
+import { atGrade } from "../map/ground.ts"
+import { PERSON_RADIUS } from "../tuning.ts"
 import { deckEndLifts } from "./under-decks.ts"
 
 // Map check (pnpm test:map) on every road bridge's ends of Lunigiana (issue #300); deck-end-lifts-cesena.map-test.ts and
@@ -30,4 +36,19 @@ test("deck ends: on Lunigiana a walker under a road deck heading out past its en
       lifts.some((l) => l.startsWith(k)),
       `${k} lifts nobody now: drop it from the known ends`,
     )
+})
+
+// Regression: a wall drawn as one chord of a bend left the step open on this heading, which `deckEndLifts` does not try.
+test("deck ends: a walker heading out from under Via Emiliana's bridge (380314315) is not lifted onto it", () => {
+  const goal = { x: -14342.9, y: -6208.4 }
+  let at: Vec2.Vec2 = { x: -14346.9, y: -6215.4 },
+    z = atGrade(at.x, at.y)
+  for (let q = 0; q < 200 && Vec2.distance(at, goal) > 0.1; q++) {
+    const step = Vec2.scale(Vec2.subtract(goal, at), 0.1 / Vec2.distance(at, goal)),
+      next = walkBy(at, step, PERSON_RADIUS, z).position,
+      footing = settleFooting(next.x, next.y, z)
+    assert.ok(footing - z < 1, `lifted ${(footing - z).toFixed(2)} m at (${next.x}, ${next.y})`)
+    at = next
+    z = footing
+  }
 })

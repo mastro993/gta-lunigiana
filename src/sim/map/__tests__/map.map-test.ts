@@ -737,7 +737,7 @@ const levelAt = (i: number, s: Segment, x: number, y: number) => {
 
 /**
  * Whether walk wall `s`, with a level, stands at the edge of another road's surface that covers the outer metre of a road
- * over 4 m wide, at `z` there: the ground at grade steps 0.8 m or more up over it within 0.3 m of the wall, at a bridge's end
+ * at `z` there, clear of its middle: the ground at grade steps 0.8 m or more up over it within 0.3 m of the wall, at a bridge's end
  * (src/tools/end-steps.ts, issue #300). Whoever walked into that strip was lifted onto the road over it.
  */
 const underEdge = (s: Segment & { readonly level?: number }, z: number) => {
@@ -789,8 +789,7 @@ test("walls: none on a road; only buildings and barriers come inside w/2, and in
             assert.ok(
               fixed(s) ||
                 (kind === "walk" &&
-                  r.w > 4 &&
-                  segmentDistance(s, x, y) >= h - 1.05 &&
+                  segmentDistance(s, x, y) >= Math.max(0.6, h - 1.05) &&
                   underEdge(s, on ?? Infinity)),
               `terrain/trunk ${kind} wall inside w/2 of ${where}`,
             )

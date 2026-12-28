@@ -10,6 +10,7 @@
 // step's foot, more than a metre in from its carriageway's edge.
 import { Ops } from "@typeonce/ritmo-math"
 
+import { segmentDistance } from "../sim/collide.ts"
 import type { Ground } from "../sim/map/ground-model.ts"
 import { ON_DECK, ONE_LEVEL, ROAD_PAD, vergeOf } from "../sim/map/kinds.ts"
 import { PERSON_RADIUS } from "../sim/tuning.ts"
@@ -32,26 +33,36 @@ import type { Levelled } from "./walls.ts"
 const STEP = 0.8
 /** How far past where a deck's walkers go, round its end, the steps are walled, m: the deck's last few metres and the road's first. */
 const ROUND = 4
-/** How far apart an edge is read along it, m, and how far either side of it the ground is. */
+/** How far apart an edge is read along it, m. */
 const ALONG = 0.25
-const EITHER = 0.1
 /**
- * How far in from its carriageway's edge a road at a step's foot may have a wall, m: that strip lies
- * under the edge of the road over it, whose surface lifted whoever stepped there. Farther in, or on
- * a road under four times as wide, no wall stands on it.
+ * Where the ground is read across an edge, m off it: where two edges nearly meet, the ground between
+ * them is a sliver a few centimetres wide, which still holds whoever steps on it.
+ */
+const ACROSS = [-0.1, -0.05, -0.02, 0.02, 0.05, 0.1] as const
+/**
+ * How far in from its carriageway's edge a road at a step's foot may have a wall, m, but no nearer
+ * its middle than MIDDLE: that strip lies under the edge of the road over it, whose surface lifted
+ * whoever stepped there. Farther in no wall stands on a road.
  */
 const OVERHUNG = 1
+const MIDDLE = 0.7
+const COVER = 0.25
 /** How far off a wall the walls' check stands someone on a road's middle (map.map-test.ts), m. */
 const NEAR_BY = 0.6
 /** A wall stands at least this far under the ground over the step, m: past ONE_LEVEL from anyone there. */
 const UNDER_TOP = ONE_LEVEL + ON_DECK
 /** A wall's level lies within this of all the ground at its foot, m: ONE_LEVEL and a quarter of a metre to spare. */
 const MEETS = ONE_LEVEL - 0.25
+/** How far a piece may stray from the edge it stands along, m. */
+const BENT = 0.05
 /** The longest wall piece, m. */
 const PIECE = 4
 /** How far along a road meeting a deck's end the walk onto the deck is tried, and how far onto the deck, m; and its step. */
 const RUN_UP = 6
 const PACE = 0.1
+/** How far clear of a walker's body on a way onto a deck the walls stand, m. */
+const SPARE = 0.1
 /** A footing this near a deck's top is on it, m. */
 const ON = 0.05
 
@@ -148,7 +159,7 @@ const waysOnto = (
       if (off.d < d) [d, top] = [off.d, off.z]
     }
     if (Math.abs(z - top) > ON) return
-    for (const [px, py, pz] of way) out.add(px, py, px, py, PERSON_RADIUS + EITHER, pz)
+    for (const [px, py, pz] of way) out.add(px, py, px, py, PERSON_RADIUS + SPARE, pz)
   }
   roads.forEach((r, road) => {
     const { pts } = lines[road]!
@@ -214,14 +225,25 @@ export const endSteps = (
     carriageways = segIndex<number>()
   roads.forEach((r, i) => {
     if (near(...grownBox(ringBox(lines[i]!.pts), r.w / 2)))
-      carriageways.addLine(lines[i]!.pts, r.w / 2 - (r.w / 2 > 2 * OVERHUNG ? OVERHUNG : 0), i)
+      carriageways.addLine(lines[i]!.pts, r.w / 2, i)
   })
   const walls: Array<number> = [],
     levels: Array<number> = []
-  /** Whether (x, y) lies on a road, past the strip of a wide one's edge (OVERHUNG), where its surface meets a wall of `level`. */
-  const driven = (x: number, y: number, level: number) => {
+  /**
+   * Whether (x, y) lies on a road whose surface meets a wall of `level`, but in the strip of its edge
+   * that the ground over the step covers (OVERHUNG): there that ground stands STEP or more over it
+   * COVER to one side of the wall along (nx, ny).
+   */
+  const driven = (x: number, y: number, level: number, nx: number, ny: number) => {
+    const over = Math.max(
+      atGrade(x + nx * COVER, y + ny * COVER),
+      atGrade(x - nx * COVER, y - ny * COVER),
+    )
     let on = false
-    carriageways.within(x, y, ({ data: road }) => {
+    carriageways.within(x, y, ({ data: road, r }, d2) => {
+      const z = ground.roadLevel(road, x, y) ?? NaN,
+        strip = Math.sqrt(d2) >= Math.max(MIDDLE, r - OVERHUNG) && over - z >= STEP
+      if (strip) return
       // Read a body's reach round the point too, as whoever touches the wall stands off it on a road
       // that climbs.
       for (const [dx, dy] of [
@@ -254,23 +276,26 @@ export const endSteps = (
         [qx, qy] = edge[Math.min(edge.length - 1, q + 1)]!,
         len = Math.hypot(qx - px, qy - py)
       if (len === 0 || !near(x, y, x, y)) return close()
-      const nx = ((py - qy) / len) * EITHER,
-        ny = ((qx - px) / len) * EITHER,
-        a = atGrade(x + nx, y + ny),
-        b = atGrade(x - nx, y - ny),
-        low = Math.min(a, b),
-        under = Math.min(low, Math.max(a, b) - UNDER_TOP)
-      if (Math.abs(a - b) < STEP) return close()
+      const nx = (py - qy) / len,
+        ny = (qx - px) / len,
+        across = ACROSS.map((off) => atGrade(x + nx * off, y + ny * off)),
+        low = Math.min(...across),
+        top = Math.max(...across),
+        under = Math.min(low, top - UNDER_TOP)
+      if (top - low < STEP) return close()
       let open = false
       ways.within(x, y, ({ data: z }) => {
         open ||= Math.abs(z - under) < ONE_LEVEL
       })
       // Nor on a road at the step's foot, but where the ground over the step covers its edge.
-      if (open || driven(x, y, under)) return close()
-      // One level a piece, which all the ground at its foot meets: else the next starts where it ends.
+      if (open || driven(x, y, under, nx, ny)) return close()
+      // One level a piece, which all the ground at its foot meets, and along the edge, no chord across
+      // its bend, where a body touching the wall would be over the step: else the next starts where it ends.
+      const chord = { ax: run[0]?.[0] ?? x, ay: run[0]?.[1] ?? y, bx: x, by: y }
       if (
         run.length > PIECE / ALONG ||
-        (run.length > 0 && Math.max(highest, low) - Math.min(level, under) > MEETS)
+        (run.length > 0 && Math.max(highest, low) - Math.min(level, under) > MEETS) ||
+        run.some(([rx, ry]) => segmentDistance(chord, rx, ry) > BENT)
       ) {
         const last = run.at(-1)!
         close()
