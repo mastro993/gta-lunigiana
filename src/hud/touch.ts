@@ -185,6 +185,13 @@ export const makeTouchControls = (document: Document, canvas: HTMLCanvasElement)
       if (root.dataset.vehicle !== vehicle) root.dataset.vehicle = vehicle
       const verb = actionFor(view)?.verb ?? ""
       if (pads.action.textContent !== verb) pads.action.textContent = verb
+      const grab = view.dragging ? "Release" : view.nearbyPerson?.grab === true ? "Grab" : ""
+      if (pads.grab.textContent !== grab) pads.grab.textContent = grab
+      const insult =
+        view.nearbyPerson === undefined || view.nearbyPerson.down || view.nearbyPerson.dead
+          ? ""
+          : "Insult"
+      if (pads.insult.textContent !== insult) pads.insult.textContent = insult
       const live = touch.view()
       for (const key of BUTTONS) pads[key].classList.toggle("held", live.buttons[key].held)
       const at = live.sticks.move

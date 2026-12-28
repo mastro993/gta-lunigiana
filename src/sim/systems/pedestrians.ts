@@ -17,6 +17,7 @@ import {
 import {
   CombatMove,
   Dead,
+  BodyDrag,
   Down,
   Follows,
   Footing,
@@ -256,6 +257,10 @@ export const Pedestrians = Game.System(
         },
         with: [Pedestrian],
       }),
+      dragging: Game.Query({
+        selection: { drag: Game.Query.read(BodyDrag) },
+        with: [Player],
+      }),
       opponents: Game.Query({
         selection: { pose: Game.Query.read(Pose) },
         with: [Player],
@@ -272,16 +277,23 @@ export const Pedestrians = Game.System(
     if (dt <= 0) return
     const q = specificDischarge(resources.rivers.get(), FLOW)
     const random = Random.draw(resources.rng)
+    const holder = queries.dragging.singleOptional()
+    const held =
+      holder.ok && holder.value !== undefined
+        ? Game.Entity.id(holder.value.data.drag.get().victim)
+        : undefined
     // Each leader's slowest follower on its feet, by its running pace: a leader fleeing runs no faster, so no kid is left behind.
     const slowest = new Map<number, number>()
-    for (const { data } of queries.peds.each()) {
+    for (const { entity, data } of queries.peds.each()) {
       const follows = data.follows.value()
-      if (follows === undefined || data.down.present || data.dead.present) continue
+      if (entity.id === held || follows === undefined || data.down.present || data.dead.present)
+        continue
       const leader = Game.Entity.id(follows.leader),
         run = paceOf(data.look.get()).run
       slowest.set(leader, Math.min(run, slowest.get(leader) ?? run))
     }
     for (const { entity, data } of queries.peds.each()) {
+      if (entity.id === held) continue
       const pose = data.pose.get()
       const motion = data.motion.get()
       const wet = data.wet.value(),

@@ -42,6 +42,7 @@ import {
   AirBrake,
   Honk,
   Impact,
+  Insulted,
   MeleeSound,
   Input,
   LevelCrossings,
@@ -170,6 +171,7 @@ const Hear = Game.System(
           combat: Game.Query.optional(CombatMove),
           fighter: Game.Query.optional(Fighter),
           grudge: Game.Query.optional(Grudge),
+          insulted: Game.Query.optional(Insulted),
         },
         without: [Driving],
       }),
@@ -320,6 +322,7 @@ const Hear = Game.System(
         move = data.combat.value(),
         fighter = data.fighter.value(),
         grudge = data.grudge.value()
+      const insulted = data.insulted.value()
       return {
         id: entity.id,
         x: at.x,
@@ -339,6 +342,7 @@ const Hear = Game.System(
         ...(move === undefined && fighter === undefined && grudge === undefined
           ? {}
           : { combat: { move, health: fighter?.health, grudge: grudge?.retaliates } }),
+        ...(insulted === undefined ? {} : { interaction: insulted }),
       }
     })
     const animals = queries.animals.each().map(({ entity, data }): HeardAnimal => {

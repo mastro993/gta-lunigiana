@@ -5,6 +5,7 @@ import { hash01 } from "../hash.ts"
 import { canReach, faces, STRIKES } from "../melee.ts"
 import {
   Animal,
+  BodyDrag,
   CombatMove,
   Dead,
   Down,
@@ -56,7 +57,10 @@ export const Melee = Game.System(
   "Lunigiana/Melee",
   {
     queries: {
-      player: Game.Query({ selection: { pose: Game.Query.read(Pose) }, with: [Player] }),
+      player: Game.Query({
+        selection: { pose: Game.Query.read(Pose), drag: Game.Query.optional(BodyDrag) },
+        with: [Player],
+      }),
       people: Game.Query({
         selection: {
           pose: Game.Query.read(Pose),
@@ -95,6 +99,8 @@ export const Melee = Game.System(
     const found = queries.player.singleOptional()
     if (!found.ok || found.value === undefined) return
     const playerEntity = found.value.entity
+    const dragged = found.value.data.drag.value()
+    const draggedId = dragged === undefined ? undefined : Game.Entity.id(dragged.victim)
     const handle = Game.Entity.handle(playerEntity, Player)
     const people = queries.people
       .each()
@@ -119,7 +125,12 @@ export const Melee = Game.System(
       move: data.move.value(),
       grudge: data.grudge.value(),
       active:
-        !data.down.present && !data.dead.present && !data.driving.present && !data.wet.present,
+        !data.down.present &&
+        !data.dead.present &&
+        !data.driving.present &&
+        !data.wet.present &&
+        entity.id !== draggedId &&
+        (entity.id !== playerEntity.id || dragged === undefined),
       age: data.look.value()?.age,
       animal: data.animal.value(),
     }))

@@ -4,6 +4,7 @@ import { Random } from "@typeonce/ritmo-math"
 import * as v from "valibot"
 
 import type { HandlingKey } from "./handling.ts"
+import { interactionState } from "./interaction-state.ts"
 import type { Surface } from "./map/surface.ts"
 import { CROSSING_PHASES, RUN_STATES, TRAIN_MODELS } from "./rail/models.ts"
 import { EVENTS, FOGS, INTENSITIES, type Regime, REGIMES, SKIES } from "./sky/regimes.ts"
@@ -122,7 +123,9 @@ export const Down = Descriptor.ConstructedComponent(v.object({ until: integer })
  * the start (`Respawn`).
  */
 export const Dead = Descriptor.ConstructedComponent(v.object({ since: integer }))("Lunigiana/Dead")
-
+const interactions = interactionState(Entity.isHandle(Root, Pedestrian), Player, Pedestrian)
+/** Saved body-drag and insult state, including the exchange the audio host voices. */
+export const { BodyDrag, Insulted } = interactions
 const FISTS = ["left", "right"] as const
 const STRIKES = [...FISTS, "heavy", "kick"] as const
 /** A committed melee strike. */
@@ -681,6 +684,8 @@ export const bindings = {
   punch: [Keyboard.code("KeyJ")],
   heavyPunch: [Keyboard.code("KeyK")],
   guard: [Keyboard.code("KeyL")],
+  grab: [Keyboard.code("KeyG")],
+  insult: [Keyboard.code("KeyI")],
   turnLeft: [Keyboard.code("KeyQ")],
   turnRight: [Keyboard.code("KeyE")],
   // Only the audio host hears it: no gameplay effect.
@@ -778,5 +783,6 @@ export const Game = Schema.bind(
       Schema.requires(TrainRun, Train),
     ],
   }),
+  interactions.fragment,
   Root,
 )
