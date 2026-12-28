@@ -5,6 +5,7 @@
  * `./use-notch.ts` on its first line.
  */
 
+import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -56,16 +57,26 @@ export const AROUND: ReadonlyArray<string> = ["0_-1", "1_-1", "2_-1", "0_0", "0_
 const REHOME = 2
 
 /**
+ * Where the notch map's tiles go for the map of `hash` whose tiles are in `tiles`: a directory of
+ * the temp folder for each checkout, as it links to that checkout's tiles, and another checkout with
+ * the same map would find the links dead once this one is deleted.
+ */
+export const notchRoot = (hash: string, tiles: URL): string => {
+  const checkout = createHash("sha256").update(tiles.pathname).digest("hex").slice(0, 16)
+  return join(tmpdir(), `gta-notch-${REHOME}-${hash}-${checkout}`)
+}
+
+/**
  * The directory of the notch map's tiles: links to Lunigiana's own for every listed tile
  * that gains nothing, and for each that does, a copy with the farms of the notch's tiles whose centre
  * is nearest it, each with its building in the tile's vectors, as the cut (`cutMap`) places them. A
- * directory is made once per build (named after its hash), beside the others in the temp folder.
+ * directory is made once per build and checkout (`notchRoot`), beside the others in the temp folder.
  */
 const rehomed = (map: MonzoneMap, listed: MonzoneMap["tiles"], notch: MonzoneMap["tiles"]): URL => {
-  const root = join(tmpdir(), `gta-notch-${REHOME}-${map.hash}`),
+  const at = pathToFileURL(MAP_URL.pathname.replace(/monzone\.bin$/, "monzone/")),
+    root = notchRoot(map.hash, at),
     home = join(root, "monzone.bin")
   if (existsSync(join(root, "done"))) return pathToFileURL(home)
-  const at = pathToFileURL(MAP_URL.pathname.replace(/monzone\.bin$/, "monzone/"))
   const make = `${root}.${process.pid}`
   rmSync(make, { recursive: true, force: true })
   mkdirSync(join(make, "monzone"), { recursive: true })
