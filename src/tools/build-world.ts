@@ -11,6 +11,7 @@ import { canopyOf } from "./canopy.ts"
 import { lifted } from "./chains.ts"
 import { collect } from "./collect.ts"
 import { deckWalls } from "./deck-walls.ts"
+import { endSteps } from "./end-steps.ts"
 import { floorsOf } from "./floors.ts"
 import { flatLine, r1, toLocal } from "./geometry.ts"
 import { buildGraph } from "./graph.ts"
@@ -78,7 +79,8 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
     const decks = parapets(roads, level),
       bores = boreWalls(roads, level, ground.terrainZ),
       under = deckWalls(ground, roads, roadLines),
-      lifts = liftEnds(roads, level, ground.terrainZ)
+      lifts = liftEnds(roads, level, ground.terrainZ),
+      steps = endSteps(ground, roads, roadLines)
     // The buildings' floors, which the shipped map carries, and the tunnels' levels on the ground: a
     // bore opens a house's walls only where it passes the house at its level.
     const floors = floorsOf(grid, terrain.floors, buildings)
@@ -86,12 +88,13 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
       walls: [...decks.walls, ...bores.walls],
       levels: [...decks.levels, ...bores.levels],
     }
-    /** `under`'s walls and the lifts' ends', which stop walkers and vehicles alike. */
-    const andLifts = ({ walls, levels }: Levelled): Levelled => ({
-      walls: [...walls, ...lifts.walls],
-      levels: [...levels, ...lifts.levels],
+    /** The walls of all of `lists`, in turn. */
+    const joined = (...lists: ReadonlyArray<Levelled>): Levelled => ({
+      walls: lists.flatMap(({ walls }) => walls),
+      levels: lists.flatMap(({ levels }) => levels),
     })
-    const decked = { walk: andLifts(under.walk), drive: andLifts(under.drive) }
+    // The lifts' ends stop walkers and vehicles alike, the steps round the decks' ends walkers alone.
+    const decked = { walk: joined(under.walk, lifts, steps), drive: joined(under.drive, lifts) }
     const walls = buildWalls(grid, roads, water, buildings, barriers, areas, onLevels, decked, {
       floors,
       level,

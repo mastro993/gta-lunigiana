@@ -79,6 +79,8 @@ back once it rests on a seat.
   its level, along the road at its ends. The walls stand at the ground's level, 2.5 m or more under
   the deck, so nobody on the deck or on the road onto it meets them
   ([map.md](map.md#walls-under-the-decks)), which `under-decks.map-test.ts` checks at every deck.
+  Past a deck's end, where the road carrying on stands a step over the ground beside it, a wall at
+  its edge stops the player from being lifted onto it (issue #300).
 - Knocked down, the player cannot steer and slides to a stop (10 m/s²).
 - **In a river, a stream, a lake or the sea** the player wades, slower the deeper it is (a sprint
   most of all) and pushed by the current, until the water reaches his chest or the current takes

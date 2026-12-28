@@ -192,7 +192,8 @@ export interface Levelled {
 /**
  * The walls on grid `g` (`Walls`): the drive walls with a level `onLevels` (the bridges' parapets,
  * parapets.ts, and the road tunnels' bore walls, bore-walls.ts) among the drive walls, and
- * the walls `under` the decks (deck-walls.ts) last of the walk and the drive walls.
+ * the walls `under` the decks (deck-walls.ts), with those at the lifts and at the steps round the
+ * decks' ends, last of the walk and the drive walls.
  */
 export const buildWalls = (
   g: DmGrid,
