@@ -277,8 +277,8 @@ flowchart LR
 - **Shop fronts are invented** in town centres only (rule 4), never brand signs: a `post`,
   `pharmacy` or `bank` sign stands only where OSM maps one.
 - **Doors and shop fronts face the street** (rule 7); nothing in the sim reads them yet.
-- **The dated footprints' licence** is CC BY per the layer's metadata; slice 7 reads it at the
-  source and stops if it is not, leaving the inference everywhere.
+- **The dated footprints' licence** is CC BY per the layer's metadata, and CC BY 4.0 by the licence
+  file in its archive, which slice 7 read before it fetched any.
 - **Detail fits the budgets**: the heap is 172–173 MB at the start against a 245 MB cap
   ([architecture.md](../architecture.md)), and a chunk builds in 0.47–0.49 ms on average in Node.
   Each slice measures first frame, heap, chunk build times and 60 fps with no frame over 30 ms, and
@@ -296,8 +296,8 @@ flowchart LR
   spawn move with it; slice 2's new openings move the baked wall lanterns, a rebake.
 - **Heights of the unsurveyed**: Cesena's buildings and 1,483 of Lunigiana's OSM-only ones change
   height, and with it their residents and the sight line round them.
-- **Pinned inputs** (slice 7): Regione Toscana's dated footprints for the Tuscan parts, size unknown
-  until the download is found.
+- **Pinned inputs** (slice 7): Regione Toscana's dated footprints, a cut a part, 3.6 MB for the
+  eleven.
 
 ## Acceptance
 
@@ -395,5 +395,4 @@ Slices 3–6 can run side by side once 2 lands.
 
 ## Open questions
 
-None blocks slice 1. Slice 7 stops for the user if the dated footprints' licence is not CC BY, and
-slice 8 starts with its own design.
+None blocks slice 1. Slice 8 starts with its own design.

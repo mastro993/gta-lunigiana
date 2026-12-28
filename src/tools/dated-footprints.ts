@@ -1,8 +1,8 @@
-// Which buildings stood in 1954, by Regione Toscana's dated footprints ("Periodizzazione dei sedimi
-// edilizi", data/raw/rt/sedimi/<part>, written by fetch-rt.ts, EPSG:3003): the building footprints of
-// the CTR of 1987–2000, each marked with whether it stands on the flights and maps of several years
-// (docs/map.md, "Sources"). They are older drawings than the footprints the map draws and share no id
-// with them, so a building takes the age of the footprints over it.
+// Which buildings stood in 1954, by Regione Toscana's dated footprints ("Sedime edificato
+// periodizzato", data/raw/rt/sedimi/<part>, written by fetch-rt.ts, EPSG:3003): the CTR's building
+// footprints, each marked with whether it stands on the flights and maps of several years
+// (docs/map.md, "Sources"). They are older drawings than the footprints the map draws and share no
+// id with them, so a building takes the age of the footprints over it.
 import { staticGrid } from "../sim/collide.ts"
 import { gaussBoagaToLatLon } from "./crs.ts"
 import { polygonsOf } from "./ctr.ts"

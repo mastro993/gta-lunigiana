@@ -738,6 +738,21 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
     road surfaces as the CTR's leave them), its spot heights (`L6911`) and its other man-made
     structures (`L6872`: greenhouses, silos and cabins, which the DBT's buildings count and the
     NC5's leave out; not read yet, a follow-up: [Known data limitations](#known-data-limitations)).
+- **The dated footprints** (`dated-footprints.ts`): Regione Toscana's "Sedime edificato periodizzato
+  alle soglie CGT-GAI-OFC78-1988-1996", which say which buildings stood in 1954 ([section
+  13](#13-building-types-building-evidencets-building-typests)). One shapefile holds all of Tuscany
+  (`sedimi_6_soglie`, EPSG:3003, read with the LiDAR's `GB_RESIDUAL`): the footprints of the CTR's
+  buildings, drawn in 1987–2000 on Lunigiana's ground, at 1:2000 or 1:10 000 (`scala`), each marked
+  with its match on the old cadastre (`cgt`) and on the flights of 1954–56 (the GAI's, `ofc1954`),
+  1978, 1988 and 1996. Only `ofc1954` is read: 1, the building stands there; 0, it matches nothing,
+  2, it is new on the ground of one since gone, and 3, new on open ground, all came later; 8, of no
+  known period, and 9, the flight missing or unreadable, say nothing. The layer leaves out what the
+  CTR codes as a minor building, a canopy, a greenhouse or a barn of 200 m² or less, or a portico, a
+  station, a power station or a tower of 60 m² or less, and all that was built since its CTR, so
+  ground with no footprint says nothing of a building's age. Its footprints share no id with the map's, and
+  its 1:10 000 ones lie up to a couple of metres off them, so the two are matched by the ground they
+  share. Its licence: the archive's own `licenza_ccby.pdf` says "Il dataset è rilasciato con licenza
+  CC BY 4.0"; its metadata record says "CC BY" with no version. No field names a person.
 - **CTR rail** (`ctr-rail.ts`): the same CTR's railway layers, in the 12 sheets the line crosses
   (23D01–03, 23D11, 23D15, 23D19, 23D27–30, 23D35, 23D36). The rail the map draws stands on these
   track centrelines, and the tracks only the CTR has come from them ([section
@@ -1111,11 +1126,11 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
   [section 9](#9-the-railway-railwayts-platformsts-rail-clearts)).
 
 `pnpm fetch-rt <part>` (`src/tools/fetch-rt.ts`) downloads the surveys (the CTR sheets of 2019 and
-2009, the CTR 1:10 000 sections, the DBT's comuni), the LiDAR tiles, the terrain chain's sources and
-the land cover. What it downloads is listed in the part's manifest, `data/parts/<part>.json`
-(`manifest.ts`: `ctr`, `ctr2009`, `ctr10k`, `dbt2k`, `lidar`, `dtm10`, `dsm2021`, `canopy`,
-`canopyLidar`); a cell of the mosaic keeps the first tile's value, every Lunigiana part's manifest
-in `PARTS` order and each in its own, so the order of the `lidar` lists is the priority, and
+2009, the CTR 1:10 000 sections, the DBT's comuni), the dated footprints, the LiDAR tiles, the
+terrain chain's sources and the land cover. What it downloads is listed in the part's manifest,
+`data/parts/<part>.json` (`manifest.ts`: `ctr`, `ctr2009`, `ctr10k`, `dbt2k`, `sedimi`, `lidar`,
+`dtm10`, `dsm2021`, `canopy`, `canopyLidar`); a cell of the mosaic keeps the first tile's value,
+every Lunigiana part's manifest in `PARTS` order and each in its own, so the order of the `lidar` lists is the priority, and
 Emilia-Romagna's DTM is asked for only when cells are left past the Tuscan sources. It copies the
 2019 sheets' layers the build reads (`AED`, `AGE`, `AVI`, `AZR`, `AFE`) to `data/raw/rt/ctr`, and of
 `VLI` (mostly contour lines) only the `0117` track centrelines, through `subsetShp` in `shp.ts`,
@@ -1139,7 +1154,10 @@ comune: `readManifest` refuses two ("dbt2k lists one comune twice"), whose files
 each other. The DBT comes as `.7z`, which `rt-cache.ts` extracts with `bsdtar` (libarchive's: on
 macOS by default, `libarchive-tools` on Debian and Ubuntu), every layer named in one call, since a
 call decodes the archive's whole solid stream, whatever it extracts; a cached folder missing one is
-extracted again. CI never runs `fetch-rt`, so it needs neither `unzip` nor `bsdtar`. It mosaics the
+extracted again. For a part whose manifest says `sedimi`, it cuts the dated footprints to the
+records whose box meets the part's EPSG:3003 box + 10 m, on whole metres outwards, in
+`rt/sedimi/<part>`; the build reads a record two parts hold once, by its `pk_uid`. CI never runs
+`fetch-rt`, so it needs neither `unzip` nor `bsdtar`. It mosaics the
 LiDAR and the chain past it into one file a 2 km map tile, `data/raw/rt/dtm/<i>_<j>.bin`
 (`dtm-tiles.ts`, `fetch-dtm.ts`): the tiles the part's rectangles meet, each over its square cut to
 the region's box and `HALO` (32 m) round it, on one lattice of 2 m cells in EPSG:3003 (`LATTICE`,
@@ -1171,7 +1189,8 @@ later fetch only adds; the WFS box is padded by 500 m, because the server's box 
 drops features near its edge. `pnpm fetch-rt ctr` fetches the surveys alone, leaving the LiDAR and
 the land cover, which comes from a live service and would move the map, as they are; `pnpm fetch-rt
 ucs` fetches the land cover alone, keeping every pinned polygon by id, so a class newly kept only
-adds its polygons. A file whose unpacked bytes equal the new ones is not rewritten, so another zlib
+adds its polygons; `pnpm fetch-rt <part> sedimi` fetches the dated footprints alone. A file whose
+unpacked bytes equal the new ones is not rewritten, so another zlib
 never churns a pinned file, and a cached `.zip`'s folder that lacks a file the archive lists is
 extracted again, the archive downloaded again if it went too (`fetchZip` in `rt-cache.ts`): macOS
 purges the temporary directory's files one by one and keeps its folders, and a 10 m DTM's folder
@@ -2010,8 +2029,9 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
     is the `height` tag clamped to 2.5–22 m (a tag of 0 is none), else 3 m for each of
     `building:levels`, else the type's typical height.
   - The **stone cores** (`STONE_CORES` in `stone-cores.ts`; discs traced on the 2010 orthophoto: the
-    dense blocks around the church or castle) say which homes are old. The cores are Monzone Alto,
-    Aiola, the Castellaccio, Gragnola's borgo by the Lucido and the Castello dell'Aquila, Equi
+    dense blocks around the church or castle) say which homes are old where no dated footprint does
+    ([section 13](#13-building-types-building-evidencets-building-typests)). The cores are Monzone
+    Alto, Aiola, the Castellaccio, Gragnola's borgo by the Lucido and the Castello dell'Aquila, Equi
     Terme's old village under the church, Viano, Pieve di Viano, Campiglione, Vezzanello, Colognola,
     Terma, Isolano, La Rocca di Monzone, Monte dei Bianchi, Mezzana, Fazzano, La Giunca-Mozzano,
     Folegnano, the borgo west of Pian del Molino, Cortila, La Traggiara, Codiponte's borgo south of
@@ -2099,8 +2119,7 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
     other, and each terrace block within 6 m takes its majority, so Ameglia's ring (86 stone
     houses against the 101 newer ones its lanes join it to) and Ortonovo's (44 against 49)
     came out new whole (simulated over the built map's buildings). Ameglia's west disc grew
-    from 55 to 75 m and Ortonovo's ring from 45 to 60 m, the least that flips each block, and no
-    modern home stands in a disc. Pontremoli's 41 (issue #24), traced as Fivizzano's (on the 2010
+    from 55 to 75 m and Ortonovo's ring from 45 to 60 m, the least that flips each block. Pontremoli's 41 (issue #24), traced as Fivizzano's (on the 2010
     flight's crops at 4-6 px a metre, checked on 2023's): the old town in six discs between the
     Magra and the Verde, along Via Garibaldi, Via del Piagnaro, the Duomo and Piazza della
     Repubblica down to Via Cavour, the Castello del Piagnaro's courtyard buildings and the
@@ -2156,10 +2175,11 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
     second reader, blind, traced a draw of three discs afresh (Orneto's, Valle's and Case Biagi's)
     and agreed within 5 m of centre and radius, but for Case Biagi's, where the traced nucleus alone
     (13 of the cluster of 29) leaves the hamlet new and the disc turns it old from 40 m.
-    `map.map-test.ts` checks that no modern home stands 5 m or more inside a disc's rim. The newer
-    houses along the main roads (Molina di Equi, Pian del Molino, the SR445 in Gragnola) stand in none.
-  - A home is **old** in a core, and the buildings within 25 m of each other form a hamlet
-    (`building-age.ts`; churches, towers, stations, ruins and plants count neither way): one of up
+    `map.map-test.ts` checks that no modern home stands 5 m or more inside a disc's rim but those a
+    dated footprint shows came after 1954. The newer houses along the main roads (Molina di Equi,
+    Pian del Molino, the SR445 in Gragnola) stand in none.
+  - Where no dated footprint says, a home is **old** in a core, and the buildings within 25 m of
+    each other form a hamlet (`building-age.ts`; churches, towers, stations, ruins and plants count neither way): one of up
     to 200 buildings mostly in a core is old whole, so it never splits at a core radius. Bigger
     clusters (Gragnola, Codiponte, Mezzana, Equi Terme) keep the core split, but each terrace block
     (buildings within 6 m) mostly in it is old whole.
@@ -4841,13 +4861,22 @@ cuts a footprint into share an id and are read as one.
 - **Inference**, where the claim is generic: `HOMES` in `building-types.ts` is the table of rules, a
   line each, the first that holds, over the house's storeys (its walls' height less 1 m, for a
   raised ground floor and the slope, / 3 m), the ground it
-  covers with its annexes, whether it is old ([section 3](#3-features-featurests)), and its place
+  covers with its annexes, whether it is old (below), and its place
   (`building-place.ts`): on open land, 150 m out of every settlement OSM names and with no more than
   10 other homes within 100 m (`SCATTERED`: Cesena's suburbs lie past the city's disc), a `farmhouse`; one storey by a
   beach a `beach-club`; old, a `tower-house`, a `villa` in its own grounds, a `palazzo` or a `borgo`
   house; else new, a `villa`, `condominio`, `palazzina`, `row-house` or `villetta`. A minor building
   of 10–60 m² in a broadleaf wood, 30 m or more from a drivable road, is a `metato`, any other a
   `shed`.
+- **Old or new**: a building is old when it stood in 1954 by the dated footprints ([section
+  1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)) over it, where they cover half
+  its ground or more: it takes the age of those over the greater part of it (`stoodIn1954`, read off
+  its whole outline before a road cuts it, `build-sources.ts`). Where they cover less, as all over
+  Liguria and Cesena, on the small buildings the layer leaves out and on what was built since, it is
+  old in a stone core or in a hamlet or a terrace block mostly in one ([section
+  3](#3-features-featurests)), a vote the dated ages take no part in (`oldBuildings` in
+  `building-age.ts`). `building-types.map-test.ts` holds each of the two to 85% of its old homes in
+  old types at least (an old home out on open land is a farmhouse), and to 5% of the others at most.
 - **Shop fronts** where no point of interest names a trade (sign `shopfront`): on `shops` and `mixed`
   claims, and in a town's disc (OSM `place=town` or `city`) on 30% (`SHOPFRONTS`, by the id's hash)
   of the old and block homes whose front is on a tertiary or bigger road or a named street.
@@ -4899,7 +4928,8 @@ change an input.
   went) stays published, and only an older lock fetches it.
 - **Sources**: each fetch tool calls `recordSource` for every file it writes (`fetch-rt` also for
   each file it finds unchanged). `fetch-rt` gives the archive URL of the CTR sheet or section a file
-  came from, and of a DBT layer's comune with the EPSG:3003 box its records were cut to
+  came from, and of a DBT layer's comune and of the dated footprints with the EPSG:3003 box their
+  records were cut to
   (`…/DBT2K_045014_PONTREMOLI_…7z, the records whose box meets EPSG:3003 1568924,…`), the terrain's
   sources (each `dtm/<i>_<j>.bin`, or a test region's `dtm.bin`, `dtm.json` and `dtm-src.bin`: the
   manifests' archives, the land-cover request with the date when the surface model fills, the
@@ -6341,7 +6371,10 @@ cased, and on "VIA DEL PRA'", "VIA G.B. NATALI", "VIA VETERANI DELLO SPORT", "VI
 "PIAZZALE DELL'UCCELLIERA" and "PIAZZETTA DI SOMMOBORGO" before the accents, the initials, `DELLO`
 and those kinds); `building-evidence.test.ts` `dbtClaim`'s every rule in its order (0603, the NC5's rail service,
 a station, and 09, its farm buildings' agricultural use, a barn), the CTR's codes and uses and OSM's
-tags; `dbt.test.ts` the units standing on the ground
+tags; `dated-footprints.test.ts`, on made-up footprints, each value of `ofc1954`, a record two
+parts hold, and a building's age by half its ground and by the greater part of it, and
+`building-age.test.ts` that age over the core's and the hamlet's; `dbt.test.ts` the units standing
+on the ground
 (eave and height, none where `un_vol_av` is 1.06 m, the artefacts, a tank left out,
 ids by comune), the road surfaces from the carriageways (a road's dirt 407.8 m² and paved 22.6 m²
 each its own surface; Via Belmesseri's 265.4 m² carriageway, not its 406.9 m² road area with the
@@ -7221,8 +7254,11 @@ run.
   finer maps its buildings (Pontremoli's 9 sections, on the ground the part adds).
 - **A home's type is mostly inferred.** No survey tells a villetta from a palazzina: height,
   footprint and place do ([section 13](#13-building-types-building-evidencets-building-typests)), so
-  a tall house may read as a small block of flats. Age is a judgement too: the stone cores are
-  discs traced by eye on the orthophoto, and a whole hamlet of up to 200 buildings takes one age.
+  a tall house may read as a small block of flats. Where no dated footprint reaches (Liguria,
+  Emilia-Romagna, and Tuscany's small or recent buildings), age is a judgement too: the stone cores
+  are discs traced by eye on the orthophoto, and a whole hamlet of up to 200 buildings takes one
+  age. Where one does, 1954 is the only line it draws: a town house of the 1930s is as old as a
+  medieval one, and is drawn as a `borgo` house or a `palazzo`.
 - **City walls are never built.** The build reads `barrier=wall`, `guard_rail` and `natural=cliff`
   as barriers (`extractBarriers` in `features.ts`), not OSM's `barrier=city_wall`: the 28 city-wall
   ways in play (Sarzana's, Caprigliola's, Fosdinovo's, Sarzanello's ring, Santo Stefano di

@@ -5,16 +5,14 @@
 // whose buildings no survey gives a height; and the shared walls and fronts on the outlines the map
 // holds. A golden point on no building fails: move it onto its building, never to another.
 import assert from "node:assert/strict"
-import { join } from "node:path"
 import { test } from "node:test"
 
 import { BUILDING_TYPES, type BuildingType, isHome } from "../../sim/map/building-types.ts"
 import { type Building, MAP } from "../../sim/map/index.ts"
-import { readDatedFootprints, stoodIn1954 } from "../dated-footprints.ts"
 import { centroid, pointInRing } from "../geometry.ts"
 import { readWholeMap, wholeMap } from "../map-file.ts"
-import { PARTS, sedimiFile } from "../region.ts"
 import { STONE_CORES } from "../stone-cores.ts"
+import { stood } from "./stood.ts"
 import { builtTestMaps } from "./test-maps.ts"
 
 const WHOLE = wholeMap()
@@ -112,13 +110,11 @@ test("every building of every map has a type of the list, and its shared walls, 
 
 const OLD: ReadonlySet<BuildingType> = new Set<BuildingType>(["borgo", "tower-house", "palazzo"])
 
-/** Whether a building stood in 1954, by Regione Toscana's dated footprints. */
-const stood = stoodIn1954(
-  readDatedFootprints(PARTS.map((part) => join(import.meta.dirname, "../../..", sedimiFile(part)))),
-)
-/** Every home of Lunigiana's, with what the dated footprints say of it. */
+/** Every home of Lunigiana's but the annexes, which take their house's age, with what the dated footprints say of it. */
 const HOMES = WHOLE.buildings.flatMap((b) =>
-  isHome(b.type) ? [{ type: b.type, at: centroid(b.outer), old: stood(b) }] : [],
+  isHome(b.type) && b.annexOf === undefined
+    ? [{ type: b.type, at: centroid(b.outer), old: stood(b) }]
+    : [],
 )
 /** How many of `homes` are of an old type, and of how many. */
 const oldAmong = (homes: ReadonlyArray<{ readonly type: BuildingType }>) => ({
@@ -132,7 +128,7 @@ test("at least 85% of the homes a dated footprint shows standing in 1954 are old
   t.diagnostic(
     `${standing.old} of ${standing.of} standing in 1954 old, ${later.old} of ${later.of} later ones`,
   )
-  assert.ok(standing.of > 20_000 && standing.old >= 0.85 * standing.of)
+  assert.ok(standing.of > 15_000 && standing.old >= 0.85 * standing.of)
   assert.ok(later.of > 10_000 && later.old <= 0.05 * later.of)
 })
 
@@ -146,7 +142,7 @@ test("where no dated footprint reaches, at least 85% of the homes in the stone c
   t.diagnostic(
     `${inside.old} of ${inside.of} in the cores old, ${borgo} of ${outside.length} outside borgo`,
   )
-  assert.ok(inside.of > 2000 && inside.old >= 0.85 * inside.of)
+  assert.ok(inside.of > 1500 && inside.old >= 0.85 * inside.of)
   assert.ok(borgo <= 0.05 * outside.length)
 })
 

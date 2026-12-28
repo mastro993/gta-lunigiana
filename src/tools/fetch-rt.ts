@@ -31,8 +31,8 @@
 //   volumetric units, mn_ind = industrial artefacts, ar_str = road areas, ac_vei = carriageways,
 //   ar_vms = dirt tracks, zona_r = the mapped zones. No field of these names a person (zona_r_dt
 //   names the survey firms).
-// - sedimi/<part>.shp.gz + .dbf.gz: the dated footprints ("Periodizzazione dei sedimi edilizi", CC BY
-//   4.0), EPSG:3003, the records whose box meets the EPSG:3003 box + SEDIMI_PAD round a part whose
+// - sedimi/<part>.shp.gz + .dbf.gz: the dated footprints ("Sedime edificato periodizzato", CC BY 4.0),
+//   EPSG:3003, the records whose box meets the EPSG:3003 box + SEDIMI_PAD round a part whose
 //   manifest asks for them. One archive holds all of Tuscany (122 MB). No field names a person.
 // - dtm/<i>_<j>.bin: the terrain, a file a 2 km map tile (`dtm-tiles.ts`, issue #17): the tiles the
 //   part's rectangles meet, each over its square cut to the region's box and HALO round it, on 2 m
