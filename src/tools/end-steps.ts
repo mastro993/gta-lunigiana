@@ -7,6 +7,8 @@
 // (`atGrade`) steps STEP or more, at a level that everyone on the ground at its foot meets and
 // nobody on the road over it does; but none across the way of someone who walks onto the deck along
 // a road meeting its end, on its centreline or either verge (`waysOnto`).
+import { Ops } from "@typeonce/ritmo-math"
+
 import type { Ground } from "../sim/map/ground-model.ts"
 import { ON_DECK, ONE_LEVEL, ROAD_PAD, vergeOf } from "../sim/map/kinds.ts"
 import { PERSON_RADIUS } from "../sim/tuning.ts"
@@ -293,8 +295,8 @@ export const endSteps = (
       for (const a of segs.at(-1) === last && ax === last.ax && ay === last.ay ? [0, len] : [0])
         wall(
           Array.from({ length: n + 1 }, (_, q) => [
-            ax + ux * a + o * Math.cos((2 * Math.PI * q) / n),
-            ay + uy * a + o * Math.sin((2 * Math.PI * q) / n),
+            ax + ux * a + o * Ops.cos((2 * Math.PI * q) / n),
+            ay + uy * a + o * Ops.sin((2 * Math.PI * q) / n),
           ]),
         )
   })
