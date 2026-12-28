@@ -17,6 +17,7 @@
  * @module audio/types
  */
 import type { Surface } from "../sim/map/surface.ts"
+import type { Personality } from "../sim/npc-dialogue.ts"
 import type { TrainModel } from "../sim/rail/models.ts"
 import type {
   Age,
@@ -124,6 +125,14 @@ export interface HeardPerson {
   readonly dead: boolean
   /** The person they walk with: a party's leader, or (for the leader) one of the people following them. */
   readonly with?: number
+  /** The latest Italian player/NPC exchange, read from saved state so audio cannot lose it between frames. */
+  readonly interaction?: {
+    readonly personality: Personality
+    readonly offences: number
+    readonly lastInsult: number
+    readonly lastReply: number
+    readonly spokenAt: number
+  }
   readonly combat?: {
     readonly move: CombatMoveValue | undefined
     readonly health: number | undefined

@@ -19,17 +19,23 @@
  */
 import { facingAt } from "../../sim/map/ground.ts"
 import { surfaceAt } from "../../sim/map/surface.ts"
+import { INSULTS, REPLIES, type Personality } from "../../sim/npc-dialogue.ts"
 import { snowCoverAt } from "../../sim/sky/local.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { lineFor } from "../speech/index.ts"
+import { tokenize } from "../speech/phonemes.ts"
 import type { Line, Situation, Speaker } from "../speech/types.ts"
 import { stepRate, WALK_DB } from "../synth/steps.ts"
 import type { HeardAnimal, HeardPerson } from "../types.ts"
+import type { makeCaptionedSpeech } from "./captioned-speech.ts"
 import type { Frame } from "./frame.ts"
 import { HEIGHT, LEVELS, speechLevel } from "./levels.ts"
 
-/** A frame's move longer than this (m) is a jump, not walking. */
-const JUMP = 3
+/**
+ * Someone moved in a frame by more than their own speed explains, `speed` times over and `shove` m more, is carried (a teleport, or
+ * one a frame), not walking. The margin is wide as the frame's time is the audio clock's, which some devices move on in blocks.
+ */
+const CARRIED = { speed: 2, shove: 0.2 } as const
 /** Running from this speed, m/s (it also sets the dogs off). */
 export const RUN = 3.5
 /** The cadence of slower movers is taken at this speed, m/s (shuffling). */
@@ -48,6 +54,8 @@ const HELP_RATE = 1 / 7
  */
 const LINES_PER_FRAME = 3,
   STALE = 0.5
+/** A short breath between a completed player insult and the NPC's reply, s. */
+const INTERACTION_GAP = 0.12
 /** The body a gatherer or a shocked witness faces lies within this many metres of their point (m): the sim keeps it within 2 m of a body, and a cry's point is where the body was struck a frame before. */
 const BODY_NEAR = 4
 /** A step crunches in the snow where it covers this much of the ground or more. */
@@ -61,8 +69,18 @@ interface Walker {
   /** When the last voice cue played. */
   cue: number
   seen: number
+  insulted: number
   /** The person last heard walking with them. */
   party?: number
+}
+
+interface InteractionWaiting {
+  readonly id: number
+  readonly personality: Personality
+  readonly lastInsult: number
+  readonly lastReply: number
+  phase: 0 | 1
+  due: number
 }
 
 /** A line a person is to say, waiting for its frame. */
@@ -103,8 +121,9 @@ const fires = (random: () => number, rate: number, dt: number): boolean =>
 const isAnimal = (body: HeardPerson | HeardAnimal): body is HeardAnimal => "species" in body
 
 /** The people part of the director, with a step phase and the last cue of everyone in earshot, and the lines waiting to start. */
-export const makePeople = () => {
+export const makePeople = (speech: ReturnType<typeof makeCaptionedSpeech>) => {
   const walkers = new Map<number, Walker>()
+  let interactionWaiting: InteractionWaiting | undefined
   let waiting: Array<Waiting> = []
   let frames = 0
 
@@ -118,6 +137,8 @@ export const makePeople = () => {
   return {
     hear: (frame: Frame): void => {
       const { heard, ears, now } = frame
+      if (interactionWaiting !== undefined && now - interactionWaiting.due > STALE)
+        interactionWaiting = undefined
       frames++
       for (const sound of heard.happenings)
         if (sound.kind === "melee") {
@@ -198,6 +219,7 @@ export const makePeople = () => {
             phase: 0,
             cue: -Infinity,
             seen: frames,
+            insulted: p.interaction?.spokenAt ?? -1,
             ...(p.with === undefined ? {} : { party: p.with }),
           }
           walkers.set(p.id, fresh)
@@ -215,6 +237,20 @@ export const makePeople = () => {
         walker.x = p.x
         walker.y = p.y
         walker.seen = frames
+        const interaction = p.interaction
+        if (interaction !== undefined && interaction.spokenAt !== walker.insulted) {
+          walker.insulted = interaction.spokenAt
+          if (frame.live && !p.dead && interactionWaiting === undefined && !speech.busy(now)) {
+            interactionWaiting = {
+              id: p.id,
+              personality: interaction.personality,
+              lastInsult: interaction.lastInsult,
+              lastReply: interaction.lastReply,
+              phase: 0,
+              due: now,
+            }
+          }
+        }
         if (p.with !== undefined) walker.party = p.with
         // "Tutto bene?" said to the victim, "Chiamate un'ambulanza!" called out to everyone; nothing to a victim who got up and left.
         if (p.mood === "gather" && !p.down && !p.dead && fires(frame.random, HELP_RATE, frame.dt)) {
@@ -222,8 +258,8 @@ export const makePeople = () => {
           if (victim !== undefined && !isAnimal(victim))
             cue(p, walker, helpFor(p, victim), calledOut)
         }
-        if (p.down || p.dead || moved > JUMP) continue
         const speed = Math.hypot(p.vx, p.vy)
+        if (p.down || p.dead || moved > CARRIED.speed * speed * frame.dt + CARRIED.shove) continue
         walker.phase += (moved * stepRate(speed)) / Math.max(SHUFFLE, speed)
         if (walker.phase < 1) continue
         walker.phase %= 1
@@ -250,6 +286,48 @@ export const makePeople = () => {
         if (p === undefined || walker === undefined || p.dead) continue
         const screams = h.feeling === "fright" && (p.age === "kid" || hash01(p.id, 2) < SCREAMERS)
         cue(p, walker, screams ? "scream" : cryFor(p, h.feeling))
+      }
+      const interactionLine = (saidBy: HeardPerson, entry: InteractionWaiting) => {
+        const line =
+          entry.phase === 0
+            ? INSULTS[entry.lastInsult]
+            : REPLIES[entry.personality][entry.lastReply]
+        if (line === undefined) return undefined
+        const speaker = speakerOf(saidBy)
+        return {
+          kind: line.tune === "call" || line.tune === "exclaim" ? "yell" : "talk",
+          speaker,
+          line: {
+            text: line.text,
+            words: line.ipa.split(" ").map((word) => (word === "|" ? [] : tokenize(word))),
+            tune: line.tune,
+          },
+        } as const
+      }
+      const player = heard.people.find((p) => p.player)
+      const entry = interactionWaiting
+      if (entry !== undefined) {
+        const npc = byId.get(entry.id)
+        if (npc === undefined || npc.dead || player === undefined) interactionWaiting = undefined
+        else if (now >= entry.due && !speech.busy(now)) {
+          const speaker = entry.phase === 0 ? player : npc
+          const sound = interactionLine(speaker, entry)
+          if (sound === undefined) interactionWaiting = undefined
+          else {
+            const at = frame.path(
+              `person:${speaker.id}`,
+              mouthOf(speaker),
+              speechLevel(sound.kind, sound.speaker),
+            )
+            const next = speech.play(frame, sound, at, INTERACTION_GAP)
+            if (next !== undefined) {
+              if (entry.phase === 0 && entry.lastReply !== -1) {
+                entry.phase = 1
+                entry.due = next
+              } else interactionWaiting = undefined
+            }
+          }
+        }
       }
       // The nearest lines start this frame; the rest wait while their speaker is still heard and alive.
       const distance = (w: Waiting) => {

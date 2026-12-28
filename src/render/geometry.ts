@@ -209,8 +209,6 @@ export interface Sink {
   readonly water: WaterTriangles
   /** Things that shine at night (window panes, lantern glass): dark glass by day, their vertex colour lit at night (`glowMaterial`). */
   readonly glow: Triangles
-  /** Ready-made solid pieces (extrusions) merged with `solid`. */
-  readonly pieces: Array<BufferGeometry>
 }
 /** A sink with nothing in it. */
 export const emptySink = (): Sink => ({
@@ -219,7 +217,6 @@ export const emptySink = (): Sink => ({
   decal: new Triangles(),
   water: new WaterTriangles(),
   glow: new Triangles(),
-  pieces: [],
 })
 /** The sink of the chunk holding map point (x, y). */
 export type SinkAt = (x: number, y: number) => Sink

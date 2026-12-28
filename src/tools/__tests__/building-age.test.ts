@@ -7,10 +7,10 @@ import { STONE_CORES } from "../stone-cores.ts"
 
 const [CX, CY, R] = STONE_CORES[0]!
 /** A 6 m house `x` m east of the first stone core's rim (negative: inside it). */
-const house = (x: number, claim: Claim = "home") => {
+const house = (x: number, claim: Claim = "home", old?: boolean) => {
   const [x0, y0] = [CX + R + x, CY]
   return {
-    evidence: { claims: [claim] } as const,
+    evidence: { claims: [claim], ...(old === undefined ? {} : { old }) } as const,
     outer: [x0, y0, x0 + 6, y0, x0 + 6, y0 + 6, x0, y0 + 6],
   }
 }
@@ -25,4 +25,18 @@ test("a stone core's homes are old, and past its rim those of a hamlet mostly in
   assert.deepEqual(oldBuildings(castle), [true, true, true, true, true])
   const church = [house(-34, "worship"), ...inside.slice(1), ...outside]
   assert.deepEqual(oldBuildings(church), [false, true, true, false, false])
+})
+
+test("a dated footprint's word stands over the stone core's and the hamlet's, and moves no neighbour's age", () => {
+  const inside = [house(-34), house(-22, "home", false), house(-10)],
+    outside = [house(4), house(16, "home", false), house(500), house(600, "home", true)]
+  assert.deepEqual(oldBuildings([...inside, ...outside]), [
+    true,
+    false, // rebuilt in the core
+    true,
+    true, // the hamlet's age, by its place alone
+    false,
+    false,
+    true, // an old house off every core
+  ])
 })

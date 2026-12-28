@@ -31,10 +31,13 @@ to the regional border, with its bends round the landmarks on the border, the Pa
 chapel, the Zum Zeri ski area's pistes and lifts and its farm-track loops. Its sources are its
 manifest, `data/parts/<part>.json`: `pick-sheets` writes `ctr`, `pick-lidar` `lidar`, `dsm2021` and
 `canopy`, `pick-canopy` `canopyLidar`, and the rest are written by hand, `dtm10` from the provinces
-the LiDAR's holes lie in and the older surveys from `rt-index`'s lists: `ctr2009` the 2009 sheets
-whose own mapped area (`AC_a`) meets the part, among the frames `pick-sheets` lists with no 2019
-sheet, and `ctr10k` and `dbt2k` each section or comune by its archive's name with the MD5 and no
-extension, as `rt-index` found it (`S_249020_2010_6707_a797…`,
+the LiDAR's holes lie in, `sedimi: true` for a part with ground in Tuscany, whose buildings then
+take their age from the dated footprints ([section
+1](map.md#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)), and the older surveys
+from `rt-index`'s lists: `ctr2009` the 2009 sheets whose own mapped area (`AC_a`) meets the part,
+among the frames `pick-sheets` lists with no 2019 sheet, and `ctr10k` and `dbt2k` each section or
+comune by its archive's name with the MD5 and no extension, as `rt-index` found it
+(`S_249020_2010_6707_a797…`,
 `DBT2K_045014_PONTREMOLI_2010_2010_3003_21f4…`). List a 1:10 000 section only where nothing finer
 maps the part's buildings: its mapped area drops every OSM building in it, but only on the ground
 the listing part adds (its rectangles less every earlier part's, in `PARTS` order; `sectionReach` in

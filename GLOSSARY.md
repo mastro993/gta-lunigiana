@@ -528,12 +528,15 @@ _Avoid_: Tags (OSM's alone), metadata
 How the renderer draws a building type: its roof forms and materials, wall colours, storey height, window rhythm and details, each building varied inside it by its id.
 _Avoid_: Style, template, preset
 
+**Dated footprint**:
+A building footprint of Regione Toscana's "Sedime edificato periodizzato", marked with whether it stood on the flight of 1954–56 (`dated-footprints.ts`). A building takes the age of those over it.
+
 **Stone core**:
 A hand-traced disc round a village's historic centre (`STONE_CORES`): where no dated footprint reaches, a home in one, or in a hamlet or terrace block mostly in one, is old.
 _Avoid_: Old town, centro storico (a place's name for it), borgo (a building type)
 
 **Old**:
-A building standing by 1954: in Tuscany by Regione Toscana's dated footprints, elsewhere by standing in a stone core or in a hamlet or terrace block mostly in one. Old homes are `borgo`, `tower-house` or `palazzo`.
+A building standing by 1954: where Regione Toscana's dated footprints reach, by them, elsewhere by standing in a stone core or in a hamlet or terrace block mostly in one. Old homes are `borgo`, `tower-house` or `palazzo`.
 _Avoid_: Historic, pre-war
 
 **Annex**:
@@ -599,6 +602,18 @@ An OSM bus stop, stored as its point and snapped where it is read to the bus's l
 _Code_: `MAP.busStops`, `stopAhead` in `src/sim/bus-stops.ts` · _Avoid_: Stop (a level crossing's stop line, a train's station stop)
 
 ## People
+
+**Body drag**:
+One saved player-to-pedestrian relation while the player physically pulls a knocked-down living or dead body on the ground. The body's swept circle keeps to walk walls; a stretched tether or an incompatible action releases it.
+_Code_: `BodyDrag` and `systems/dragging.ts` · _Avoid_: follow (the follower's party relation), throw (an impact impulse)
+
+**Insult exchange**:
+One player insult and, when the NPC answers, one contextual Italian reply. Its saved history avoids an immediate repeat and carries the NPC's offence count and gesture.
+_Code_: `Insulted` and `npc-dialogue.ts` · _Avoid_: melee caption (the setting for fight lines)
+
+**Speaking turn**:
+The one shared slot that the audio director gives to a captioned line at a time: insults, replies and combat lines all use it. While a line plays, until its audible end plus a gap, a later line is dropped, not queued. Its subtitle follows the line that plays.
+_Code_: `makeCaptionedSpeech` in `src/audio/director/captioned-speech.ts` · _Avoid_: speech queue, dialogue lock, voice channel
 
 **Melee knockout**:
 The player falls at zero melee health and returns at the map start. At zero melee health, a pedestrian dies instead.

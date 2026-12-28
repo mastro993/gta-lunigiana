@@ -27,6 +27,7 @@ import {
   STEP,
   Time,
   Vehicle,
+  BodyDrag,
 } from "../schema.ts"
 import { KNOCK_SPEED, PERSON_RADIUS } from "../tuning.ts"
 import { VEHICLES, type VehicleModel } from "../vehicles.ts"
@@ -511,6 +512,7 @@ export const Recover = Game.System(
         without: [Pedestrian, Animal, Dead],
       }),
       vehicles: Game.Query({ selection: { pose: Game.Query.read(Pose) }, with: [Vehicle] }),
+      dragging: Game.Query({ selection: { drag: Game.Query.read(BodyDrag) }, with: [Player] }),
     },
     resources: { time: Game.System.thisTick(Game.System.readResource(Time)) },
     commands: Game.System.commands(Game.System.removes(Down)),
@@ -518,8 +520,13 @@ export const Recover = Game.System(
   ({ queries, resources, commands }) => {
     const { step } = resources.time.get()
     const vehicles = queries.vehicles.each().map(({ data }) => data.pose.get())
+    const drag = queries.dragging.singleOptional()
+    const victim =
+      drag.ok && drag.value !== undefined
+        ? Game.Entity.id(drag.value.data.drag.get().victim)
+        : undefined
     for (const { entity, data } of queries.peds.each()) {
-      if (step < data.down.get().until) continue
+      if (entity.id === victim || step < data.down.get().until) continue
       commands.remove(entity, Down)
       const at = data.pose.get()
       const threat = nearestOf(at, vehicles)

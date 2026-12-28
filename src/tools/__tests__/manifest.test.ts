@@ -55,6 +55,7 @@ const EMPTY = {
   ctr2009: [],
   ctr10k: [],
   dbt2k: [],
+  sedimi: false,
 }
 
 test("a part without a manifest reads as empty lists", () => {

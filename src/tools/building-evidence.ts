@@ -42,6 +42,8 @@ export interface Evidence {
   readonly sign?: Sign
   /** Out of use, by the CTR's use. */
   readonly disused?: true
+  /** Whether it stood in 1954, by Regione Toscana's dated footprints (dated-footprints.ts); absent where none says. */
+  readonly old?: boolean
   /** The building record a DBT's or an NC5's unit belongs to: a house, or a block of them; no annex reaches past it. */
   readonly record?: string
 }

@@ -36,12 +36,14 @@ import { initialWeather, setWeather } from "./sky/weather.ts"
 import { Animals } from "./systems/animals.ts"
 import { Contacts, Recover } from "./systems/contacts.ts"
 import { CrashDamage } from "./systems/damage.ts"
+import { DragReaction, GrabBody, MoveDraggedBody } from "./systems/dragging.ts"
 import { PlayerDrive, RideAlong } from "./systems/drive.ts"
 import { EnterExit } from "./systems/enter-exit.ts"
 import { Explode, Respawn } from "./systems/explosions.ts"
 import { PlayerFoot } from "./systems/foot.ts"
 import { FindFooting } from "./systems/footing.ts"
 import { Startle } from "./systems/fright.ts"
+import { InsultNearby } from "./systems/insults.ts"
 import { Melee } from "./systems/melee.ts"
 import { Pedestrians } from "./systems/pedestrians.ts"
 import { Perceive } from "./systems/perceive.ts"
@@ -207,6 +209,7 @@ export const update = Game.Schedule(
   AdvanceClock,
   AdvanceWeather,
   AdvanceRivers,
+  GrabBody,
   EnterExit,
   Game.Schedule.applyDeferred(),
   Explode,
@@ -221,6 +224,7 @@ export const update = Game.Schedule(
   TrafficAI,
   TrainAI,
   Pedestrians,
+  MoveDraggedBody,
   Animals,
   VehiclePhysics,
   TrainPhysics,
@@ -234,7 +238,9 @@ export const update = Game.Schedule(
   Recover,
   // After the contacts: this step's hits and crashes are events, which a save drops, so they are taken in the step they happen.
   Perceive,
+  InsultNearby,
   Startle,
+  DragReaction,
   Respawn,
   // After the player's last move of the step: whoever a jump left behind goes before the next step reads the map there.
   LeaveBehind,

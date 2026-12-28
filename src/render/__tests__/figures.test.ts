@@ -204,6 +204,25 @@ test("frame choice: shock holds the head, chat gestures by turns, flight and spe
     "stand",
     "the down and dead lie on the standing frame",
   )
+  assert.ok(
+    ["struggle1", "struggle2"].includes(
+      framePerson(doing({ dragged: true, mood: "flee", clock: 0.4 })),
+    ),
+    "a living held body struggles",
+  )
+  assert.notEqual(
+    framePerson(doing({ dragged: true, lying: true, dead: false, clock: 0.4 })),
+    "stand",
+    "an alive body on the ground struggles",
+  )
+  assert.equal(
+    framePerson(doing({ dragged: true, lying: true, dead: true })),
+    "stand",
+    "a dead dragged body stays limp",
+  )
+  assert.equal(framePerson(doing({ dragging: true, walked: 0 })), "drag1")
+  assert.equal(framePerson(doing({ gesture: "angry" })), "angry")
+  assert.equal(framePerson(doing({ gesture: "confused" })), "confused")
   assert.equal(frameAnimal(false, 1, 0, 0.3), "step1")
   assert.equal(frameAnimal(false, 0, 0.5, 0.3), "stand")
   assert.equal(frameAnimal(true, 3, 0, 0.3), "stand")

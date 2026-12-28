@@ -17,10 +17,51 @@ export const PALETTE = {
   plasterCream: 0xe3d3ad,
   plasterOchre: 0xd4a85e,
   plasterPink: 0xd8a18c,
-  roofTileLight: 0xd98f6c,
   roofTile: 0xb0664b,
   woodBrown: 0x4a3222,
   shutterGreen: 0x3d6155,
+  // The buildings' roofs (render/buildings), measured on Regione Toscana's 2023 summer flight (rt_ofc.5k23, CC BY 4.0): the
+  // median of each roof 1 m in from its walls, over the median of the asphalt in its square of 240 m, as the flight's strips
+  // are not equally bright. The tiles are roofTile scaled in linear light by their medians over the 73 tiled roofs round
+  // Monzone: the darkest quarter of 929 old homes' (0.68, 0.73, 0.78), whose middle half is roofTile's within 5%; the most
+  // colourful quarter of 449 villette's and row houses' (1.33, 1.21, 1.10); and 235 blocks of flats' (0.79, 0.86, 0.93). The
+  // greys are asphaltWorn scaled by their own medians over the asphalt: the darker and the lighter half of 109 slab roofs in
+  // the upper Magra and the Zerasco (0.76, 0.70, 0.75) and (1.14, 1.10, 1.17); 67 metal works' (1.71, 1.70, 1.63); and the
+  // darker and the lighter half of 83 flat roofs of schools, shops, offices and blocks, tar (0.71, 0.68, 0.68) and gravel
+  // (1.80, 1.75, 1.52).
+  tileOld: 0x945842,
+  tileNew: 0xc8704f,
+  tileWorn: 0x9e5f48,
+  slab: 0x666261,
+  slabLight: 0x7b7977,
+  metalRoof: 0x95948b,
+  roofTar: 0x63615c,
+  roofGravel: 0x989687,
+  // The buildings' walls and openings by type (render/buildings): design values from photos, from the prototype the user chose
+  // the look on (docs/specs/building-types/prototype.html), not measured: the borghi's bare stone, grey, brown, warm and
+  // smoke-darkened; old lime plaster; the villette's pastels; the offices', the barracks' and the blocks' plasters; concrete;
+  // a greenhouse's panes; and shutters, roller shutters and doors.
+  stoneGrey: 0x87847b,
+  stoneBrown: 0x7c6f5e,
+  stoneWarm: 0x9b8a72,
+  stoneSmoked: 0x716a5e,
+  plasterFaded: 0xc8b89a,
+  plasterPeach: 0xe9bd98,
+  plasterYellow: 0xead690,
+  plasterRose: 0xe8c4b8,
+  plasterWhite: 0xeeeadf,
+  plasterSalmon: 0xdfa98f,
+  plasterSand: 0xdccdb0,
+  plasterBeige: 0xd9c6a2,
+  plasterApricot: 0xe2b58f,
+  concrete: 0xaaa9a2,
+  concreteLight: 0xcfcdc6,
+  greenhouseGlass: 0xb9c8c4,
+  shutterFaded: 0x687868,
+  shutterBrown: 0x6b4a30,
+  rollerShutter: 0xbfb39b,
+  garageDoor: 0x8a8478,
+  steelDoor: 0x667780,
   grassDry: 0xb4b06a,
   grass: 0x7d9447,
   forestLight: 0x62783f,

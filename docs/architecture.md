@@ -103,6 +103,7 @@ replays with the seed.
 | 10 | `AdvanceClock` | `systems/sky.ts` | moves `GameClock` on by its rate (a game second a step at rate 1); at rate 0 it stands still, unwritten |
 | 11 | `AdvanceWeather` | `systems/sky.ts` | over the step's game seconds, draws the day's plan from the weather seed when a new Rome day begins (at rate 0 only that), moves toward the regime it sets for the hour and eases `Weather` toward it, wetting, drying, snowing and thawing the ground; over its real time, drifts a thunderstorm's cell and emits `Lightning`, drawing from `WeatherRng` |
 | 12 | `AdvanceRivers` | `systems/sky.ts` | over the step's game seconds, the weather's precipitation fills the catchments' snow, soil and stores and they drain into the rivers (`Rivers`, [water.md](water.md)); `low` follows the soil down while the woods' drought window is open and restarts from it outside |
+| 12a | `GrabBody` | `systems/dragging.ts` | G grabs or releases the one pedestrian in reach; combat, guarding, the action key and entering a vehicle release a held body first, and a committed combat pose cannot start a grab |
 | 13 | `EnterExit` | `systems/enter-exit.ts` | action key: enter, steal, carjack, get out; a train at its cab doors (`rail/boarding.ts`): its AI driver flees (out of the far cab where the active one has no door at grade), the far cab becomes the active one; getting out needs a stand at grade, the platforms' side first, and with none the player goes through to the far cab; out, the player stands on the ground beside it on their footing's level (`Footing`) |
 | 14 | `applyDeferred` | | applies the enter/exit commands, so the blast knows who sits in which vehicle |
 | 15 | `Explode` | `systems/explosions.ts` | lights a burning wreck's fuse; a wreck whose fuse has burnt down blows up (`Explosion`): hits and shoves the vehicles near it, kills, knocks down and scares the people; a vehicle beyond the player's reach (`inReach`) is left as it is: its fuse waits and no blast reaches it |
@@ -115,7 +116,8 @@ replays with the seed.
 | 20 | `Crossings` | `rail/systems.ts` | each level crossing moves on through its cycle (`LevelCrossings`: open, warning, lowering, closed, raising) from whether a train demands it now: moving at it, standing ready (an AI train about to go, the player's with its lever forward) or on it |
 | 21 | `TrafficAI` | `systems/traffic.ts` | AI drivers write their `CarInput`, braking for vehicles, people, animals and the cars of trains on their level (`onPathLevel`: the ground the driver's wheels come to rolling along its path to where each reaches into it, `rolledTo` in `map/ground.ts`, on one level with the other's there, `onOneLevel`), slower and keeping further back where the road is wet or snowy; at a level crossing (`rail/roads.ts`, reading `LevelCrossings` this step) they stop for a box not open (from the lowering on always, and short of the trains' envelope) and keep it and the junction before it clear, patient while it is closed for a train; a driver held up honks (`Honk`), and backs up rather than turn round beside a line's track; a bus brakes for the bus stop ahead on its lane and stands there 15–20 s, its brakes' air venting as it comes to stand (`AirBrake`), the cars queued behind it patient (`bus-stops.ts`); a car beyond the player's reach (`inReach`) is skipped, its route and controls kept |
 | 22 | `TrainAI` | `rail/service.ts` | AI train drivers write their lever (`CarInput`): line speed, braking curves to the next station's stop point, behind a train ahead on their track (any line's, on shared track; short of where one coming at them will stand) and short of a crossing whose arms are not down, standing where they are while one within their braking distance comes down; they dwell at stations while the game clock runs (`TrainRun`), drawing from `RailRng`, and whistle entering long tunnels (`Whistle`); a person, an animal or a vehicle on the track ahead on their level, a vehicle touching their body alongside, or another train against either end, holds them (`rail/lookout.ts`): the emergency brake and the urgent whistle, the horn, then a creep on; shoved while dwelling, they pull the emergency brake |
-| 23 | `Pedestrians` | `systems/pedestrians.ts` | people move as their mood says: walk their routes, keep by their leader, stop, gather, run; the down and the dead slide; out of their depth in the water they make for the bank, and the current takes the down and the dead |
+| 23 | `Pedestrians` | `systems/pedestrians.ts` | people move as their mood says: walk their routes, keep by their leader, stop, gather, run; the down and the dead slide except the held body, whose constrained drag move runs next; out of their depth in the water they make for the bank, and the current takes the down and the dead |
+| 23a | `MoveDraggedBody` | `systems/dragging.ts` | the held person's constrained follow point, swept through walk walls; releases on a stretched tether, a missing body or incompatible combat, vehicle or down/dead player state |
 | 24 | `Animals` | `systems/animals.ts` | animals rest, wander (in the play area, never onto the track), keep by their walker and run from what scares them, a vehicle or a train only on their level, and this step's whistles too; free dogs bark; the down and the dead slide; out of their depth in the water they paddle for the bank; cries are `Cry` events |
 | 25 | `VehiclePhysics` | `systems/physics.ts` | every vehicle moves on its springs and tyres from its `CarInput` under the `Handling`, each tyre's grip lowered by the wet and the snow under it, buoyed and dragged by a river and its engine stalled under one; wall and ground hits are `Impact` events, sliding tyres `Skid` events; a vehicle beyond the player's reach (`inReach`) is skipped, before its sleep and its water are looked at |
 | 26 | `TrainPhysics` | `rail/systems.ts` | every train moves along its line from its lever: traction, brakes, running resistance, grade and curves, on rail the weather leaves wet or under snow (`TrainMotion`); the player's under SCMT to the buffer stops `buffersOf` places (`rail/collisions.ts`): at the drawn run past each terminal, or at the line's end at a terminus; any other to its run-outs' ends, which at a terminus is the terminus; trains on one track that meet go on at their common speed; a buffer struck is a `wall` `Impact`, a train struck a `train` one |
@@ -124,9 +126,11 @@ replays with the seed.
 | 29 | `CrashDamage` | `systems/damage.ts` | this step's `Impact` events wear the vehicles they struck (`Damage`), a train's as a wall's; a traffic car destroyed is abandoned, its driver fleeing (none beyond `PEOPLE_BEYOND` of the player: `LeaveBehind` would take him) |
 | 30 | `RideAlong` | `systems/drive.ts` | the driving player takes the car's pose and motion, or the pose of a train's active cab and the train's motion |
 | 31 | `FindFooting` | `systems/footing.ts` | after the last move, settles every `Footing` where its body now is (`footing.ts`): a body on foot keeps to the level it was on (the ground nearest its last, decks and tunnels out to their verges), one swimming hangs its feet 0.7 of its height under the surface (`feetAfloat` in `water/swim.ts`), the player driving stands on the ground under the car on its wheels' ground, or on the rail head under the train's active cab |
-| 32 | `Recover` | `systems/contacts.ts` | knocked-down people and animals get up, never the dead; pedestrians then flee, animals bolt |
+| 32 | `Recover` | `systems/contacts.ts` | knocked-down people and animals get up, never the dead or the body held by `BodyDrag`; pedestrians then flee, animals bolt |
 | 33 | `Perceive` | `systems/perceive.ts` | pedestrians take in this step's hits, crashes, horns and whistles, the vehicles on their level (the cars of trains among them), bodies and people around them and the level crossings closing (`rail/senses.ts`; held there as patiently as a driver), and set their moods; cries are `Cry` events; marks `Witness`es, lets go of a leader gone or dead |
+| 33a | `InsultNearby` | `systems/insults.ts` | I chooses the player's Italian line and a contextual reply by personality and target, writes the saved `Insulted` exchange for HUD and audio, and sends aggressive repeat offences into the existing `Grudge` melee AI |
 | 34 | `Startle` | `systems/fright.ts` | cats and pigs run from this step's crashes and struck bodies (`Cry`) |
+| 34a | `DragReaction` | `systems/dragging.ts` | an upright living victim keeps a struggle pose and periodic cries until its deterministic escape step |
 | 35 | `Respawn` | `systems/explosions.ts` | the dead player comes back on foot at the start after 4 s, on the ground there (`Footing`) |
 | 36 | `LeaveBehind` | `systems/reach.ts` | the people (the dead too) farther than `PEOPLE_BEYOND` (250 m) and the animals farther than `FROZEN_BEYOND` (500 m) from the player along either axis go, at the `applyDeferred` after `PopulateAnimals`: only a jump of the player (`Respawn`, `SetPlayer`) leaves anyone there, since `Populate` and `PopulateAnimals` despawn them beyond 140–180 m every 0.5 s, and a traffic wreck beyond `PEOPLE_BEYOND` is abandoned with no fleeing driver (`CrashDamage`), whom this system would take a step after `Pedestrians` had moved him; a walker's choice of its next edge reads the residents of edges up to about 300 m past its node, so people left 250–500 m out would read past the tiles in memory |
 | 37 | `Dispatch` | `rail/dispatch.ts` | removes AI trains run past their line's drawn run and makes that line's next train due after a layover, drawn from `RailRng`; turns round an AI train dwelling at its line's terminus with no call left ahead (writes its `TrainMotion` to face the other way and inserts its `TrainRun` with the new direction, its driver changing ends); removes a stolen train the player has left once all of it is out of view (`VIEW_REACH`), its line's next train then due after a layover; sends a due train in at the run-out's end once its braking distance ahead (`entryClear`) and its run-out are free of any train (another line's entering that step included) and no AI train of another line would run track they share the other way from it, on it or still ahead (`headOn`, a terminus line's train counting its whole run back) |
@@ -193,6 +197,8 @@ Saved world state (in snapshots), declared in `src/sim/schema.ts`:
 | `Fighter` | people who have fought | melee health and the hand for their next light punch; absent means full health and left hand |
 | `CombatMove` | people in a combat pose | current wind-up, recovery, guard, dodge, counter, stagger or fall, with its timing in simulation steps |
 | `Grudge` | engaged pedestrians | the player's handle and the reaction and expiry steps; removed when the fight ends |
+| `BodyDrag` | the player while grabbing a body | the victim's pedestrian handle, the grab step and the living victim's escape step; one relation owns the whole interaction |
+| `Insulted` | pedestrians who have been provoked | personality, offence count, previous insult and reply, the simulation step `spokenAt` audio consumes once, and the end of the reaction gesture |
 | `Pedestrian` | pedestrians | mood (`walk`, `chat`, `look`, `shock`, `gather`, `flee`), the step it ends (for a walk, the end of its cooldown), the point (fx, fy) it is about, steps blocked |
 | `Follows` | a party's kids, partner, dog on a lead | handle of the leader (a pedestrian), and the place beside it: `side` m to its right, `back` m behind |
 | `Witness` | pedestrians | tag: saw a person killed or came on a body; its shock ends in the choice to gather or run |
@@ -2164,6 +2170,82 @@ The pixel pipeline (`src/render/pipeline.ts`):
   edge nodes' heights on, and no ray crosses the box's edge and apron above the ground. That check
   is a script of the model's own, not a look in the browser.
 
+### Buildings
+
+A building is drawn by its type's recipe (`src/render/buildings/`) and varied inside it by its id:
+the map gives it its type, its shared walls, its front and its house ([map.md, section
+13](map.md#13-building-types-building-evidencets-building-typests)), and `lookOf` in `recipes.ts`
+its roof and its colours. It draws the same in every tile, chunk and session, an annex as its house
+does, and only into the chunk's solid and glow meshes: no texture and no material of its own.
+
+- **Recipes** are one module a group of families, each a table by type: `historic.ts` (old homes,
+  churches, towers and castles), `homes.ts` (villas, villette, blocks of flats, beach clubs),
+  `public.ts` (public buildings and shops) and `rural.ts` (farms, works, sheds, garages, ruins and
+  building sites). A recipe names its roof's forms and covers, its walls', shutters' and door's
+  colours, each a list the id draws from, a value listed twice twice as often; `materials.ts` holds
+  the lists they share. The roofs' colours are orthophoto medians, the rest design values
+  (`palette.ts`).
+- **Roofs** (`roofs.ts`): `roofOf` works a building's roof out once, and the drawing
+  (`roof-mesh.ts`), the walls that climb to it (`piece.ts`) and `topOf`, the ridge the [see-through
+  cut](#see-through-cut)'s sight line passes over, all read it.
+  - A footprint that fills more than 78% of its rectangle (`fillsBox` in `footprints.ts`) and is
+    under 24 m deep takes its recipe's form: hipped, two slopes between gables, one slope, or a
+    peak over the walls (towers and silos). No slope rises over 0.4 m a metre.
+  - One of right-angled wings (an L, a T, a U, a Z) splits into three rectangles at most
+    (`wingsOf`), after the surveys' noise is dropped: edges under 0.5 m, jogs under 1 m and walls up
+    to 20° off square; they leave 8% of the footprint bare at most. A wing whose whole end meets one
+    as deep runs its ridge into that one's slope at the same eaves; the 24 m is each wing's. The
+    wings stand a little off the outline's walls, so they close their own gables, and the walls stop
+    at the eaves.
+  - Any other footprint, and every one with a courtyard, is flat behind a parapet, 0.9 m tall or 15%
+    of the walls. An industrial one never is: it takes a metal roof of 7° at most over any depth, or
+    over an outline that is no rectangle one low slope. A ruin has no roof: its floor shows 1.5 m
+    under its walls' top.
+  - A shared wall carries no overhang. A ridge ends on it in a gable, so where neighbours stand
+    against a house's long sides its ridge turns to run along the street, and a hip is kept for the
+    open end of a row. Where a neighbour's wall is set in from the rectangle, so a roof over the whole
+    of it would lie over the neighbour, the footprint splits if it can, and a metal roof follows the
+    outline.
+- **Slabs** (piagne) cover a share of the old houses' roofs, the metati's, the churches' and the towers'
+  by place (`slabShare` in `historic.ts`), as counted on the 2023 orthophoto: 8% up to 6 km north of
+  Monzone, rising to 20% at 24 km (from Aulla to Pontremoli), and 68% in the Zerasco.
+- **Openings** (`facades.ts`): each type's rhythm (`RHYTHMS`) sets its storey, its windows and its
+  door. A wall of 2.5 m or more that no building shares carries columns of them (`columnsOf`), the
+  front's middle one over the door, which is left out where the ground outside climbs within 1.7 m of
+  the eaves. The storeys count down from the eaves (`storeysOf`), so a
+  house's windows stand level all round it on a slope. The wall lanterns hang between the columns,
+  so the map build reads this module, and **a change to where a column stands is a rebuild**
+  (`pnpm maps`; `bake.map-test.ts` fails until then). `facades.ts` imports no recipe, so a change to
+  a roof's form, or to which of the palette's colours a type takes, is a reload.
+- **Out of use** (`disused`): the shutters are shut, the colours dull by 40% toward bare stone's,
+  and no window is lit.
+
+The recipes cost about what the one box they replaced did (2026-12-27, against main at 860b5d89, an
+M5 Pro). In Node (best of 5) the chunks within 500 m of five centres take 2% longer than main's on
+average at most, the slowest tenth in Sarzana's dense blocks 0.12 ms longer, with these triangles:
+
+| Round | Chunks | Mean | 90th percentile | Triangles |
+|---|---|---|---|---|
+| Monzone station | 153 | 0.87 ms (main 0.92) | 1.37 ms (1.42) | 585,000 (583,000) |
+| Vinca | 162 | 0.71 ms (0.73) | 1.00 ms (1.02) | 584,000 (587,000) |
+| Fivizzano | 190 | 0.82 ms (0.83) | 1.44 ms (1.46) | 722,000 (713,000) |
+| Sarzana | 171 | 1.48 ms (1.46) | 2.46 ms (2.34) | 979,000 (922,000) |
+| Aulla | 166 | 1.23 ms (1.22) | 2.44 ms (2.42) | 739,000 (728,000) |
+
+The start holds its budgets on the production build (headless Chrome 159, three runs each in turn
+with main): the desktop's first frame 0.58–0.60 s (main 0.58–0.59) and the phone's 5.50–5.51 s
+(5.47–5.51), the phone's longest task 140–149 ms (140–145), 4.995 MB before it (4.994) and the heap
+129–130 MB (129–130). The recipes add 6 KB gzipped to the download, which passed 5.0 MB by 439 bytes
+until the train's panels, the last user of three's `ExtrudeGeometry`, gave it up (`across` in
+`src/render/atr220.ts`) and its curves and shapes left the bundle.
+
+`pnpm playtest drive` runs its 7.9 km at 60 fps with no frame over 16.8 ms, in 10 runs of 10. Before,
+one frame of 33 ms came 100.7 s in, in 8 runs of 9 (main: 4 of 7), at V8's one major garbage
+collection of the drive. The drive teleports the player on foot at 40 m/s, 0.7 m a frame, and the
+audio took that for walking: 45 footsteps a second, seven audio nodes each, whose clean-up was half
+of a 13.9 ms pause. Someone carried along while they stand makes no step now (`CARRIED` in
+`src/audio/director/people.ts`), and the pause is 8.2 ms.
+
 ### Roads at grade
 
 A road at grade is a ribbon on its road's surface, where the sim stands wheels and feet (the higher
@@ -2867,8 +2949,8 @@ whether or not they are hidden, and shows its road inside the hill.
   player toward the camera (along its back axis, 30° up), one 0.4 m over their feet and one 0.1 m
   under their top (`sight`). Every 2 m up to 500 m along each they look for terrain over the line,
   and where they first meet it (past the tiles in memory on the coarse grid, `farTerrainY`); then
-  every 0.75 m up to 100 m (50 m up) for a building (inside its walls, under its ridge: `topOf` in
-  `buildings.ts`, kept by the building's index in the whole map's list once worked out) and a tree
+  every 0.75 m up to 100 m (50 m up) for a building (inside its walls, under its ridge or its
+  parapet's top: `topOf` in `src/render/buildings/recipes.ts`, kept by the building's index in the whole map's list once worked out) and a tree
   crown as drawn (`inCrown` in `trees.ts`: its variant's hull, the planes round each lobe or tier
   of its crown, as its placement turns, leans and scales it, of the tree's site, `siteAt`, its site
   shapes included, and size, each tree's site read once and kept by its seed, across
@@ -3377,9 +3459,10 @@ first frame.
   counts are in every lit program's key, so changing one would recompile everything, a frame
   hitch. An unused light has intensity 0; none casts shadows; a light hands over to another car or
   lamp only after fading out over 0.35 s.
-- **The glow layer** (`Sink.glow`, `glow.ts`): half the windows of homes (a hash per window) add a
-  0.56 × 0.9 m pane, while sheds, garages, barns, metati, building sites and buildings out of use
-  keep their shutters closed; each lantern adds its glass. One glow mesh per chunk, unlit
+- **The glow layer** (`Sink.glow`, `glow.ts`): half the windows of a building people live or work in
+  (a hash per window) add a pane, as wide as the gap between open shutters, or as the glass a roller
+  shutter leaves bare; sheds, garages, barns, metati, ruins, building sites, towers, castles and
+  buildings out of use add none ([Buildings](#buildings)). Each lantern adds its glass. One glow mesh per chunk, unlit
   (`glowMaterial`, reading `uLamps`, `uAmbient` and `uExposure`), casting no shadow. By day the
   panes are not drawn at all (under `uLamps` 0.02), so the windows keep their settled daytime look;
   lit, their colour is divided by the exposure, so a window shines as bright at dusk as at
@@ -3388,7 +3471,7 @@ first frame.
   wall lanterns are placed from the map's roads and buildings: along primary, secondary, tertiary,
   unclassified, residential and service roads (`LIT`; no motorway or trunk road runs between
   houses), about every 28 m, on a house wall that fronts the road within 6 m, with at least four
-  buildings within 40 m, the bracket 4.5 m up between two windows. After them come the platforms'
+  buildings within 40 m, the bracket 4.5 m up between two columns of its openings (`columnsOf`). After them come the platforms'
   pole lamps (`platformLamps` in `src/render/stations.ts`, [Track and
   stations](#track-and-stations)), each `StreetLamp` saying which (`kind`: `wall` or `pole`).
   Placing them reads the terrain and the buildings by every house that fronts a lit road, all over
@@ -4466,8 +4549,10 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   action button and Horn a row above them. In a train, which has no steering, ◀ and ▶ hide
   (`draw` sets `data-vehicle` to the view's vehicle `kind`, and hud.css hides `.steer` under
   `train`); the rest stay. The action button shows only when it would act; ↺ and ↻ only out of a
-  car (driving, the view follows it). The zones are read from the drawn buttons on every snapshot
-  and every new touch, so they follow hud.css, the mode and the vehicle: a control they hide is
+  car (driving, the view follows it). Grab and Insult move left on short play areas to clear
+  the turn and pause buttons, including when the page is rotated. The zones are read from the drawn
+  buttons on every snapshot and every new touch, so they follow hud.css, the mode and the vehicle:
+  a control they hide is
   `null`, and `Touch` lets go of it under a thumb that stays down, so its key releases once.
   `withTouch` turns them into keys ([Input](#input)).
 - Landscape only: a phone held upright lays the page out sideways (`width: 100dvh`, the height
@@ -4985,7 +5070,16 @@ or builds them from the pinned inputs and checks a second build on another runne
     view's 50.2 m on foot, growing at once with a tenth to spare, dropping at once from two steps
     above the fit, shrinking a second after the view asks for less, no step within a tenth of the
     300 m cap, and a zoom change on the flat moving it once); `actors.test.ts`: the vehicle
-    lamps and the x-ray's yellow; `buildings.test.ts`: lit panes on homes only; `world.test.ts` (and
+    lamps and the x-ray's yellow; in `src/render/buildings/__tests__/`, `footprints.test.ts`: a
+    rectangle recovered whichever way it faces, and the wings of an L, a T, a U and a Z, the surveys'
+    noise dropped; `roofs.test.ts`: every form over them covering its walls, no wall over its roof
+    between the corners or at them, no roof past its eaves or over a neighbour, no slope past its
+    pitch; `facades.test.ts`: the columns clear of the corners and one another on every type's walls;
+    `piece.test.ts`: half the windows lit of every type people use and of no other, no window in the
+    ground or over the door, a flat roof's parapet round its courtyard too, and what a building is
+    drawn up to against `topOf`; and over the whole map `roofs.map-test.ts` (no hole over a
+    footprint, no wall over its roof) and `building-variety.map-test.ts` (the types, forms and looks
+    at the six baseline spots, no flat roof in tiles, the slabs' share by part); `world.test.ts` (and
     `world.long-test.ts`): the glow and water meshes, the SR445 tunnel's walls in a mesh of the
     solid's material that casts no shadow, the clock moved across the seasons turning the trees'
     uniforms with no chunk built again, the world and the crossings' nodes made
