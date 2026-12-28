@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { atGrade } from "../../sim/map/ground.ts"
+import { BORE_KERB } from "../../sim/map/kinds.ts"
 import { setTileSource, tileFromDisk } from "../../sim/map/source.ts"
 import { dropTile, isResident, provideTile, residentTiles, tilesOver } from "../../sim/map/tiles.ts"
 import { locationAt, roadOn } from "../location.ts"
@@ -97,6 +98,16 @@ test("past a bridge's end the HUD names the road there, however short the deck's
   assert.equal(at(101.5, 0.5), "Via Alta")
   assert.equal(at(99.5, 3), "Ponte", "beside its last segment")
   assert.equal(at(98, -3), "Ponte", "beside the one before")
+})
+
+// Regression: at the very edge of a bore the answer hung on which of two roads came first.
+test("at a bore's wall the HUD names the tunnel's road, in whatever order the roads come", () => {
+  const scene = [
+    road("Galleria", [0, 0, 100, 0], 100, { tunnel: true }),
+    road("Accanto", [0, 7, 100, 7], 100),
+  ]
+  for (const roads of [scene, scene.toReversed()])
+    assert.equal(roadOn(roads, 50, 3.5 + BORE_KERB, 100, 100), "Galleria")
 })
 
 /** The box round Monzone station the check below reads, m: across the x = 0 and y = 0 tile seams. */

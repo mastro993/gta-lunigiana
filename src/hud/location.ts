@@ -72,10 +72,9 @@ export const roadOn = (
     const { pts } = road,
       lifted = road.bridge === true || road.tunnel === true,
       side = lifted ? sideOf(road) : 0,
-      reach = Math.max(near, side * side),
       last = road.z.length - 2
     // How near its line comes on the point's level, squared, and whether the nearest point is an end the point lies past.
-    let own = reach,
+    let own = Infinity,
       past = false
     for (let k = 0; k <= last; k++) {
       const ax = pts[2 * k]!,
@@ -93,7 +92,6 @@ export const roadOn = (
         (k === 0 && (x - ax) * (bx - ax) + (y - ay) * (by - ay) < 0) ||
         (k === last && (x - bx) * (ax - bx) + (y - by) * (ay - by) < 0)
     }
-    if (own === reach) continue
     const title = road.name ?? road.ref
     if (own < near) [near, nearest] = [own, title]
     if (!lifted || past || own > side * side) continue
