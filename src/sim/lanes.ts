@@ -302,8 +302,11 @@ const wheelbaseOf = ({ wheels }: VehicleSpec): number => {
   return Math.max(...axles) - Math.min(...axles)
 }
 
-/** How far apart the grade along an edge is read, m. */
-const CLIMB_SAMPLE = 1
+/**
+ * How far apart the grade along an edge is read, m: a road's break lies within a metre, and read every
+ * metre one of 23% under an Ape's wheels read 20%.
+ */
+const CLIMB_SAMPLE = 0.25
 
 /** Where (x, y), a point of the flat line `pts`, lies along it, m, and its vertices' places. */
 const placeOn = (pts: ReadonlyArray<number>, x: number, y: number): number => {
@@ -334,9 +337,11 @@ const pointOn = (pts: ReadonlyArray<number>, along: number) => {
 
 /**
  * The steepest `edge` climbs either way over the wheelbase of lane class `cls`'s model, rise over run,
- * on its road's surface as traffic stands on it (`roadLevel`): read with the model's middle every
+ * on its road's own surface (`roadLevel`): read with the model's middle every
  * CLIMB_SAMPLE m or less along the edge, both its ends included, its axles on past them along the
- * road's line. A short ramp stalls a truck as a long one does, so never the edge's average.
+ * road's line. A short ramp stalls a truck as a long one does, so never the edge's average. Not the
+ * ground its wheels stand on (`groundZ`): where roads meet their surfaces blend, over steps of a metre
+ * or less, and one of those on a main road cut whole valleys off the Apes' and the tractors' networks.
  */
 export const steepestClimb = (cls: LaneClass, edge: number): number => {
   const { x, y, dx, dy, length } = laneOf(edge, true),

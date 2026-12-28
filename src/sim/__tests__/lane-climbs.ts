@@ -54,7 +54,7 @@ export const assertOnePiece = (): void => {
     assert.deepEqual(cut, [], `${cls}: ${cut.length} edges cut off from the rest of its network`)
     if (LANE_CLASS_SPECS[cls].loopsOnly)
       assert.ok(
-        peel(uses).every((bits) => bits === 0),
+        peel((edge) => hasLane(cls, edge, false)).every((bits) => bits === 0),
         `${cls}: a spur off its loops`,
       )
   }

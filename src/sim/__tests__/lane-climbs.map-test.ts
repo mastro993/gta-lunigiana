@@ -8,45 +8,64 @@ import { laneOf, lanePoint, steepestClimb } from "../lanes.ts"
 import { groundZ, roadLevel } from "../map/ground.ts"
 import { graph, MAP } from "../map/index.ts"
 import { drive } from "../testing.ts"
-import { LANE_CLASS_SPECS, type LaneClass } from "../vehicles.ts"
+import { LANE_CLASS_SPECS, type LaneClass, VEHICLES } from "../vehicles.ts"
 import { assertOnePiece, driven, hasLane, tooSteep } from "./lane-climbs.ts"
 
 /** How many of a class's steepest lanes its model is started on, how long it has, in steps, and how far it gets at least, m. */
 const STARTS = 20
 const FRAMES = 60 * 10
 const AWAY = 5
+/** The ground within this of a road's own surface is that surface, m: where roads meet, theirs blend. */
+const ITS_OWN = 0.05
 
 /**
  * Where `cls`'s model, stopped headed uphill on the middle of each of the STARTS steepest edges left to its class, does not get AWAY m
- * off in FRAMES steps at full throttle on the map's ground (default handling, dry asphalt), one line each.
+ * off in FRAMES steps at full throttle on the map's ground (default handling, dry asphalt), one line each. An edge whose road's surface
+ * another road's blends into under the model or on its way is left out: its step there is the junction's, not the lane's climb.
  */
 const stalls = (cls: LaneClass): Array<string> => {
-  const { model } = LANE_CLASS_SPECS[cls]
-  return graph.trafficEdges
+  const { model } = LANE_CLASS_SPECS[cls],
+    { length, width } = VEHICLES[model]
+  const starts = graph.trafficEdges
     .filter((edge) => driven(cls)(edge) && graph.edgeLength(edge) > 2)
     .map((edge) => ({ edge, climb: steepestClimb(cls, edge) }))
     .sort((a, b) => b.climb - a.climb)
-    .slice(0, STARTS)
-    .flatMap(({ edge, climb }) => {
-      const road = graph.edgeRoad(edge),
-        ab = laneOf(edge, true),
-        up = roadLevel(road, ab.x, ab.y)!,
-        end = lanePoint(ab, ab.length, 0),
-        lane = laneOf(edge, roadLevel(road, end.x, end.y)! >= up),
-        from = lanePoint(lane, lane.length / 2, 0),
-        z = roadLevel(road, from.x, from.y)!
-      const { pose } = drive(model, FRAMES, () => ({ throttle: 1, steer: 0, handbrake: false }), {
-        handling: DEFAULT_HANDLING,
-        ground: (x, y, near = z) =>
-          groundZ(from.x + lane.dx * x - lane.dy * y, from.y + lane.dy * x + lane.dx * y, near),
-      })
-      const away = Ops.hypot(pose.x, pose.y)
-      return away >= AWAY
-        ? []
-        : [
-            `${model} on edge ${edge} of road ${MAP.roads[road]!.id} at (${from.x.toFixed(1)}, ${from.y.toFixed(1)}), ${(100 * climb).toFixed(1)}%: ${away.toFixed(1)} m`,
-          ]
+  const lines: Array<string> = []
+  let tried = 0
+  for (const { edge, climb } of starts) {
+    if (tried === STARTS) break
+    const road = graph.edgeRoad(edge),
+      ab = laneOf(edge, true),
+      end = lanePoint(ab, ab.length, 0),
+      lane = laneOf(edge, roadLevel(road, end.x, end.y)! >= roadLevel(road, ab.x, ab.y)!),
+      from = lanePoint(lane, lane.length / 2, 0),
+      z = roadLevel(road, from.x, from.y)!
+    const ground = (x: number, y: number, near = z) =>
+      groundZ(from.x + lane.dx * x - lane.dy * y, from.y + lane.dy * x + lane.dx * y, near)
+    let own = true
+    for (let x = -length / 2; own && x <= length / 2 + AWAY; x += 0.25)
+      for (const y of [-width / 2, 0, width / 2]) {
+        const level = roadLevel(
+          road,
+          from.x + lane.dx * x - lane.dy * y,
+          from.y + lane.dy * x + lane.dx * y,
+        )
+        own &&= level !== undefined && Math.abs(ground(x, y, level) - level) < ITS_OWN
+      }
+    if (!own) continue
+    tried++
+    const { pose } = drive(model, FRAMES, () => ({ throttle: 1, steer: 0, handbrake: false }), {
+      handling: DEFAULT_HANDLING,
+      ground,
     })
+    const away = Ops.hypot(pose.x, pose.y)
+    if (away < AWAY)
+      lines.push(
+        `${model} on edge ${edge} of road ${MAP.roads[road]!.id} at (${from.x.toFixed(1)}, ${from.y.toFixed(1)}), ${(100 * climb).toFixed(1)}%: ${away.toFixed(1)} m`,
+      )
+  }
+  assert.equal(tried, STARTS, `${cls}: ${tried} lanes tried`)
+  return lines
 }
 
 // Map checks (pnpm test:map) on every lane of Lunigiana (issue #270); lane-climbs-cesena.map-test.ts checks Cesena's.
@@ -56,7 +75,7 @@ test("lanes: on Lunigiana no lane climbs steeper than its class starts on from r
 })
 
 test("lanes: on Lunigiana a truck, a bus, a tractor and an Ape stopped on the steepest lanes left to them move off uphill", () => {
-  for (const cls of ["truck", "bus", "tractor", "ape"] as const) assert.deepEqual(stalls(cls), [])
+  assert.deepEqual((["truck", "bus", "tractor", "ape"] as const).flatMap(stalls), [])
 })
 
 // Regression: a truck stalled on Via Montata di Sarzanello (22.2%) and an Ape on Strada Comunale di Baccana (23.6%).
