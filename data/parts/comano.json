@@ -122,5 +122,6 @@
       "dsm": "25e57_1x1_dsm_004_2010_3003_ddd19a062cc101caf99eab3effef45a3",
       "dtm": "25e57_1x1_dtm_004_2010_3003_2f464c2e89dea857cc453521d9377cc7"
     }
-  ]
+  ],
+  "sedimi": true
 }

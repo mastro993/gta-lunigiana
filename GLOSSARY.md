@@ -528,12 +528,15 @@ _Avoid_: Tags (OSM's alone), metadata
 How the renderer draws a building type: its roof forms and materials, wall colours, storey height, window rhythm and details, each building varied inside it by its id.
 _Avoid_: Style, template, preset
 
+**Dated footprint**:
+A building footprint of Regione Toscana's "Sedime edificato periodizzato", marked with whether it stood on the flight of 1954–56 (`dated-footprints.ts`). A building takes the age of those over it.
+
 **Stone core**:
 A hand-traced disc round a village's historic centre (`STONE_CORES`): where no dated footprint reaches, a home in one, or in a hamlet or terrace block mostly in one, is old.
 _Avoid_: Old town, centro storico (a place's name for it), borgo (a building type)
 
 **Old**:
-A building standing by 1954: in Tuscany by Regione Toscana's dated footprints, elsewhere by standing in a stone core or in a hamlet or terrace block mostly in one. Old homes are `borgo`, `tower-house` or `palazzo`.
+A building standing by 1954: where Regione Toscana's dated footprints reach, by them, elsewhere by standing in a stone core or in a hamlet or terrace block mostly in one. Old homes are `borgo`, `tower-house` or `palazzo`.
 _Avoid_: Historic, pre-war
 
 **Annex**:

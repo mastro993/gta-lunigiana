@@ -41,6 +41,8 @@ export const dtm10Url = (name: string): string =>
 /** An element of the 2021 surface model. */
 export const dsm2021Url = (element: string): string =>
   `${RT_DOWNLOAD}/altimetria/DSM_autocorrelazione_2021/DSM_${element}.zip`
+/** The dated footprints ("Sedime edificato periodizzato"), one archive for all of Tuscany. */
+export const SEDIMI_URL = `${RT_DOWNLOAD}/tematici/periodizzazione_sedimi_edilizi/periodizzazione_sedimi_edilizi.zip`
 /** Padding of a box asked of the WFS, m: the server's box filter sometimes loses features near the box's edge. */
 export const WFS_PAD = 500
 /** The land cover 1:10 000 of 2019 on its WFS, and the padding of a box asked of it. */
