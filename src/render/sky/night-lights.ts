@@ -1,25 +1,21 @@
 /**
- * The night light pool: a FIXED set of real lights made once, before the first frame compiles the
+ * The headlight pool: a FIXED set of real lights made once, before the first frame compiles the
  * shaders, and never added, removed or hidden after (the light counts are in every lit program's
  * key: changing them recompiles everything, a frame hitch). Four spot lights are headlight beams:
- * the first follows the player's car, the other three the nearest cars with their lamps on. Eight
- * point lights stand under the street lamps nearest the focus. A light hands over to a new car or
- * lamp only after fading out (0.35 s), and keeps what it follows while that stays among the
- * nearest, so beams do not snap from car to car. No shadows; an unused light has intensity 0.
+ * the first follows the player's car, the other three the nearest cars with their lamps on. A light
+ * hands over to a new car only after fading out (0.35 s), and keeps the one it follows while that
+ * stays among the nearest, so beams do not snap from car to car. No shadows; an unused light has
+ * intensity 0. The street lamps need none (`lamp-field.ts`).
  *
  * @module render/sky/night-lights
  */
-import { type Object3D, PointLight, SpotLight } from "three"
+import { type Object3D, SpotLight } from "three"
 
-import { hungLamp } from "../buildings/front-lamps.ts"
 import { PALETTE } from "../palette.ts"
 import type { SkyFrame } from "./frame.ts"
-import { lampsIn, type StreetLamp } from "./lamps.ts"
 
 /** Headlight beams in the pool (slot 0: the player's car). */
 export const K_SPOT = 4
-/** Street-lamp lights in the pool. */
-export const K_POINT = 8
 /** Seconds a light takes to fade fully in or out. */
 const FADE = 0.35
 /**
@@ -38,22 +34,14 @@ const HEAD = {
   reach: 14,
   drop: 1.6,
 } as const
-/**
- * A street lamp's light: candela at full night with decay 1 (a softer fall-off than the inverse
- * square, so the house wall behind the lantern does not blow out while the street below is lit),
- * standing 0.4 m further out than the lantern and 0.3 m under it.
- */
-const STREET = { candela: 2.6, range: 18, decay: 1, out: 0.4, down: 0.3 } as const
-/** Each kind of light's intensity at full night, fully faded in, cd: the lamp beams' brightness is a light's share of it. */
-export const FULL_CANDELA = { head: HEAD.candela, street: STREET.candela } as const
+/** A headlight's intensity at full night, fully faded in, cd: its lamp beam's brightness is its light's share of it. */
+export const FULL_CANDELA = HEAD.candela
 /** Cars within `add` m of the focus get a free beam; a lit car keeps it within `keep` m. */
 const CAR_RANGE = { add: 80, keep: 110 } as const
-/** Street lamps within `add` m of the focus get a free light; a lit lamp keeps it within `keep` m. */
-const LAMP_RANGE = { add: 60, keep: 80 } as const
 /** Longest frame step faded, s. */
 const MAX_DT = 0.25
 
-/** A candidate for a light: what it is (car id, lamp index) and its distance from the focus, m. */
+/** A candidate for a light: what it is (a car id) and its distance from the focus, m. */
 interface Candidate {
   readonly id: number
   readonly d: number
@@ -119,17 +107,12 @@ export interface LitCar {
   readonly driven: boolean
 }
 
-/** The fixed night light pool; add it once, before the first frame, and `update` it every frame. */
+/** The fixed headlight pool; add it once, before the first frame, and `update` it every frame. */
 export class NightLights {
   /** Headlight beams: slot 0 follows the player's car, the rest the nearest cars with lamps on. */
   readonly spots: ReadonlyArray<SpotLight>
-  /** Lights under the nearest street lamps. */
-  readonly points: ReadonlyArray<PointLight>
   private readonly driven = new SlotPool(1)
   private readonly traffic = new SlotPool(K_SPOT - 1)
-  private readonly lamps = new SlotPool(K_POINT)
-  /** The lamps the candidates and the pool's slots stand for, by id: a slot keeps its lamp while it fades, whichever tiles are in memory. */
-  private readonly known = new Map<number, StreetLamp>()
   /** Last pose (x, y, z, angle) of what each spot follows, so a beam fades out in place when its car is gone. */
   private readonly poses = new Float64Array(K_SPOT * 4)
   private readonly cars = new Map<number, LitCar>()
@@ -150,17 +133,12 @@ export class NightLights {
       scene.add(spot, spot.target)
       return spot
     })
-    this.points = Array.from({ length: K_POINT }, () => {
-      const point = new PointLight(PALETTE.lampLight, 0, STREET.range, STREET.decay)
-      scene.add(point)
-      return point
-    })
   }
 
   /**
    * Hands the lights to the player's car, the nearest `cars` (only those with lamps on: traffic and
-   * the player's car, not parked ones) and the nearest street lamps around `focus` (three space),
-   * fades them, and sets their intensity from `frame.lamps`.
+   * the player's car, not parked ones) around `focus` (three space), fades them, and sets their
+   * intensity from `frame.lamps`.
    */
   update(
     frame: SkyFrame,
@@ -204,32 +182,5 @@ export class NightLights {
       spot.target.position.set(x + c * HEAD.reach, z - HEAD.drop, -(y + sn * HEAD.reach))
       spot.intensity = HEAD.candela * frame.lamps * pool.levels[slot]!
     }
-    ranked.length = 0
-    const known = this.known,
-      keep = LAMP_RANGE.keep
-    lampsIn(fx - keep, fy - keep, fx + keep, fy + keep, (id, lamp) => {
-      const d = Math.hypot(lamp.x - fx, lamp.y - fy)
-      if (d <= keep) {
-        ranked.push({ id, d })
-        known.set(id, lamp)
-      }
-    })
-    ranked.sort((a, b) => a.d - b.d)
-    this.lamps.update(ranked, dt, LAMP_RANGE)
-    for (let s = 0; s < K_POINT; s++) {
-      const id = this.lamps.ids[s]!,
-        point = this.points[s]!
-      const baked = id >= 0 ? known.get(id) : undefined
-      if (baked !== undefined) {
-        const lamp = hungLamp(baked)
-        point.position.set(
-          lamp.x + lamp.nx * STREET.out,
-          lamp.h - STREET.down,
-          -(lamp.y + lamp.ny * STREET.out),
-        )
-      }
-      point.intensity = STREET.candela * frame.lamps * this.lamps.levels[s]!
-    }
-    for (const id of known.keys()) if (!this.lamps.ids.includes(id)) known.delete(id)
   }
 }

@@ -3,16 +3,15 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Scene, Vector3 } from "three"
-
 import { pointInRing } from "../../../sim/collide.ts"
 import type { Building } from "../../../sim/map/index.ts"
 import { buildingsIn } from "../../../sim/map/vectors.ts"
 import { wholeMap } from "../../../tools/map-file.ts"
 import { PALETTE } from "../../palette.ts"
+import { LampField } from "../../sky/lamp-field.ts"
+import { LAMP_UNIFORMS } from "../../sky/lamp-light.ts"
 import { type StreetLamp, streetLampOf } from "../../sky/lamps.ts"
-import { NightLights } from "../../sky/night-lights.ts"
-import { NOON } from "../../sky/testing.ts"
+import { floatsOf } from "../../sky/textures.ts"
 import { residentAround } from "../../testing.ts"
 import { churchFrontOf } from "../church-front.ts"
 import { clearOfFronts } from "../front-lamps.ts"
@@ -148,18 +147,18 @@ test("the light of a lantern on a church's front stands out from it, not behind 
   for (const { lamp, clear } of moved.slice(0, 3)) {
     assert.ok(Math.hypot(clear.x - lamp.x, clear.y - lamp.y) > 0.6)
     residentAround([lamp], 200)
-    const lights = new NightLights(new Scene())
-    for (let f = 0; f <= 30; f++)
-      lights.update(
-        { ...NOON, night: 1, lamps: 1, now: f / 60 },
-        new Vector3(lamp.x, 0, -lamp.y),
-        [],
-      )
+    const field = new LampField(),
+      list = floatsOf(LAMP_UNIFORMS.uLampList.value)
+    field.follow(lamp.x, lamp.y)
     const off = Math.min(
-      ...lights.points.map(({ position: { x, z } }) =>
-        Math.hypot(x - clear.x - 0.4 * clear.nx, -z - clear.y - 0.4 * clear.ny),
+      ...field.lamps.map((_, k) =>
+        Math.hypot(
+          list[4 * k]! - clear.x - 0.4 * clear.nx,
+          -list[4 * k + 2]! - clear.y - 0.4 * clear.ny,
+        ),
       ),
     )
-    assert.ok(off < 1e-6, `the nearest light is ${off} m from its place`)
+    // The list holds 32-bit floats.
+    assert.ok(off < 0.01, `the nearest light is ${off} m from its place`)
   }
 })
