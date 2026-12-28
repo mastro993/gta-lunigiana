@@ -6,7 +6,8 @@
 // up to 6 m. A wall stands along each such edge wherever the ground at the terrain's level
 // (`atGrade`) steps STEP or more, at a level that everyone on the ground at its foot meets and
 // nobody on the road over it does; but none across the way of someone who walks onto the deck along
-// a road meeting its end, on its centreline or either verge (`waysOnto`).
+// a road meeting its end, on its centreline or either verge (`waysOnto`), nor in the carriageway of a
+// road at the step's foot.
 import { Ops } from "@typeonce/ritmo-math"
 
 import type { Ground } from "../sim/map/ground-model.ts"
@@ -23,7 +24,7 @@ import {
   walkSide,
 } from "./deck-space.ts"
 import type { RoadF } from "./features.ts"
-import { grownBox, nearBoxes, r1 } from "./geometry.ts"
+import { grownBox, nearBoxes, r1, ringBox } from "./geometry.ts"
 import { segIndex } from "./spatial-index.ts"
 import type { Levelled } from "./walls.ts"
 
@@ -34,6 +35,8 @@ const ROUND = 4
 /** How far apart an edge is read along it, m, and how far either side of it the ground is. */
 const ALONG = 0.25
 const EITHER = 0.1
+/** How far under the ground over a step a wall may stand in from its edge, m: a body is stopped its radius short of the wall, so still short of the edge. */
+const INSET = 0.25
 /** A wall stands at least this far under the ground over the step, m: past ONE_LEVEL from anyone there. */
 const UNDER_TOP = ONE_LEVEL + ON_DECK
 /** A wall's level lies within this of all the ground at its foot, m: ONE_LEVEL and a quarter of a metre to spare. */
@@ -201,9 +204,22 @@ export const endSteps = (
   const near = nearBoxes(
       ends.map(({ x, y, deck }) => grownBox([x, y, x, y], walkSide(roads[deck.road]!) + ROUND)),
     ),
-    ways = waysOnto(ground, roads, lines, ends)
+    ways = waysOnto(ground, roads, lines, ends),
+    carriageways = segIndex<number>()
+  roads.forEach((r, i) => {
+    if (near(...grownBox(ringBox(lines[i]!.pts), r.w / 2)))
+      carriageways.addLine(lines[i]!.pts, r.w / 2, i)
+  })
   const walls: Array<number> = [],
     levels: Array<number> = []
+  /** Whether (x, y) lies in a road's carriageway where its surface meets a wall of `level`. */
+  const driven = (x: number, y: number, level: number) => {
+    let on = false
+    carriageways.within(x, y, ({ data: road }) => {
+      on ||= Math.abs((ground.roadLevel(road, x, y) ?? NaN) - level) < ONE_LEVEL + EITHER
+    })
+    return on
+  }
   /** The walls along `edge`, its points ALONG m apart, where the ground steps across it. */
   const wall = (edge: ReadonlyArray<Point>) => {
     let run: Array<Point> = [],
@@ -234,7 +250,12 @@ export const endSteps = (
       ways.within(x, y, ({ data: z }) => {
         open ||= Math.abs(z - under) < ONE_LEVEL
       })
-      if (open) return close()
+      // Nor in the carriageway of a road at the step's foot: there it stands INSET under the ground over
+      // the step, or not at all.
+      const up = (a > b ? INSET : -INSET) / EITHER,
+        inset = driven(x, y, under)
+      if (open || (inset && driven(x + nx * up, y + ny * up, under))) return close()
+      const at: Point = inset ? [x + nx * up, y + ny * up] : [x, y]
       // One level a piece, which all the ground at its foot meets: else the next starts where it ends.
       if (
         run.length > PIECE / ALONG ||
@@ -244,7 +265,7 @@ export const endSteps = (
         close()
         run = [last]
       }
-      run.push([x, y])
+      run.push(at)
       level = Math.min(level, under)
       highest = Math.max(highest, low)
     })
