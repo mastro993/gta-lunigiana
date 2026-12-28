@@ -51,11 +51,15 @@ const RANKS = [
   { kind: "place=village", size: 14, dot: 6, hex: PALETTE.signYellow },
   { kind: "place=hamlet", size: 11, dot: 4, hex: PALETTE.marbleWhite },
   { kind: "natural=peak", size: 11, dot: 4, hex: PALETTE.marbleWhite },
+  { kind: "landmark=site", size: 11, dot: 4, hex: PALETTE.marbleWhite },
 ] as const
 const rankOf = (kind: string) => RANKS.findIndex((r) => r.kind === kind)
 /** The village's rank (the first after cities and towns) and the hamlet's (the first not a major). */
 const VILLAGE = rankOf("place=village"),
   HAMLET = rankOf("place=hamlet")
+/** Landmark labels appear only when inspecting the city, not when the whole region is in view. */
+const LANDMARK = rankOf("landmark=site"),
+  LANDMARK_SCALE = 0.3
 
 /**
  * The places the user asked the full map to name. The hamlets and peaks among them are placed with
@@ -106,8 +110,9 @@ export const PLACES: ReadonlyArray<Place> = [
   ...MAP.pois.flatMap((p) => (p.name !== undefined && isPlace(p.kind) ? [place(p.name, p)] : [])),
   ...MAP.pois.flatMap((p) =>
     p.name !== undefined &&
-    p.kind === "natural=peak" &&
-    MAP.districts.some((d) => d.name === p.name && Math.hypot(p.x - d.x, p.y - d.y) <= d.r)
+    (p.kind === "landmark=site" ||
+      (p.kind === "natural=peak" &&
+        MAP.districts.some((d) => d.name === p.name && Math.hypot(p.x - d.x, p.y - d.y) <= d.r)))
       ? [place(p.name, p)]
       : [],
   ),
@@ -180,6 +185,7 @@ export const mapLabels = (
   /** The labels of the places on the frame, the majors' names slid across inside `across`. */
   const labelsWithin = (across: Box) =>
     PLACES.flatMap((p) => {
+      if (p.rank === LANDMARK && fit.scale < LANDMARK_SCALE) return []
       const dotX = fit.ox + (p.x - bounds.minX) * fit.scale,
         dotY = fit.oy + (bounds.maxY - p.y) * fit.scale
       if (dotX < frame.x0 || dotX > frame.x1 || dotY < frame.y0 || dotY > frame.y1) return []

@@ -25,3 +25,37 @@ test("the full map names Cesena as a city", () => {
     )
   }
 })
+
+test("the Cesena map shows landmark names at street zoom, not at region zoom", () => {
+  const names = [
+    "Abbazia di Santa Maria del Monte",
+    "Biblioteca Malatestiana",
+    "Fontana Masini",
+    "Orogel Stadium Dino Manuzzi",
+    "Parcheggio Piazza Aguselli",
+    "Piazza del Popolo",
+    "Ponte Vecchio",
+    "Rocca Malatestiana",
+    "Stazione di Cesena",
+    "Teatro Alessandro Bonci",
+    "Teatro Verdi",
+  ]
+  const places = PLACES.filter((place) => names.includes(place.name))
+  assert.deepEqual(places.map((place) => place.name).sort(), names)
+  const overview = fitMap({ bounds: MAP.bounds, width: 1920, height: 1080 }),
+    measure = (text: string, size: number) => (text.length * 1229 * size) / 2048
+  assert.ok(mapLabels(overview, measure).every(({ name }) => !names.includes(name)))
+  for (const { name, x, y } of places) {
+    const zoom = 1,
+      detail = {
+        ...overview,
+        scale: zoom,
+        ox: 960 - (x - MAP.bounds.minX) * zoom,
+        oy: 540 - (MAP.bounds.maxY - y) * zoom,
+      }
+    assert.ok(
+      mapLabels(detail, measure).some((label) => label.name === name),
+      `missing ${name}`,
+    )
+  }
+})
