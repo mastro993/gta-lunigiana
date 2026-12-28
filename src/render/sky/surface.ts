@@ -33,7 +33,7 @@ import {
 } from "../../sim/sky/local.ts"
 import { yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
-import { ROAD_MIRRORS_FROM } from "../reflections.ts"
+import { PAVED_MARK } from "../reflections.ts"
 import { CUT_GLSL, CUT_UNIFORMS } from "../see-through.ts"
 import { THROAT_GLSL, THROAT_UNIFORMS } from "../throats.ts"
 import { SHADE_BEAM, SHADE_PARS, SHADE_UNIFORMS } from "./actor-shade.ts"
@@ -111,10 +111,10 @@ const ACTOR_ALPHA = 2
  */
 const ROAD_MIRROR = { puddle: 0.45, film: 0.16 } as const
 /**
- * After three's opaque alpha of 1: wet paving's mirror share under `ROAD_MIRRORS_FROM`, apart from
- * the water's, as rain still splashes on a road (`render/splashes`). A dry one keeps the 1.
+ * After three's opaque alpha of 1: wet paving's mirror share just over the 1 (`PAVED_MARK`), apart
+ * from the water's, as rain still splashes on a road (`render/splashes`). A dry one keeps the 1.
  */
-const PAVED_ALPHA = /* glsl */ `if (pavingMirror > 0.0) gl_FragColor.a = ${ROAD_MIRRORS_FROM.toFixed(1)} - pavingMirror;`
+const PAVED_ALPHA = /* glsl */ `if (pavingMirror > 0.0) gl_FragColor.a = 1.0 + pavingMirror * ${PAVED_MARK.scale};`
 
 /** Share of the snow that clings to a crown's sides, where it is too steep to settle on (TUNED by eye: a flocked conifer, its green showing through). */
 const CANOPY_SNOW = 0.5

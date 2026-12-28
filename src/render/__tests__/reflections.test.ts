@@ -1,20 +1,22 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Vector2, Vector3 } from "three"
+import { type Material, Vector2, Vector3 } from "three"
 
 import { DECK_SLAB } from "../../sim/map/kinds.ts"
 import { DEPTH_GLSL } from "../depth-effects.ts"
 import { waterMaterial } from "../geometry.ts"
-import { FAR, viewAxes, ZOOMS } from "../pipeline.ts"
+import { COVER_ALPHA, FAR, viewAxes, ZOOMS } from "../pipeline.ts"
 import {
   BLOCKS_FRAGMENT,
   BLOCKS_VERTEX,
   blocksSize,
+  PAVED_MARK,
   REFLECTIONS_GLSL,
-  ROAD_MIRRORS_FROM,
 } from "../reflections.ts"
+import { Precipitation } from "../sky/precipitation.ts"
 import { WATER_FRAGMENT } from "../sky/water-shader.ts"
+import { Smoke } from "../smoke.ts"
 import { SPLASHES_GLSL } from "../splashes.ts"
 
 /** A number the reflections' GLSL holds, by the pattern around it. */
@@ -24,6 +26,16 @@ const read = (pattern: RegExp): number => {
   return Number(found)
 }
 const f32 = Math.fround
+/** The share of scene alpha `a` that `glsl`'s `mirrorShare` mirrors, by the numbers it holds. */
+const mirrorShare = (glsl: string) => {
+  const found =
+    /return a < 1\.0 \? min\(1\.0 - a, 1\.0\) : a < ([\d.]+) \? \(a - 1\.0\) \/ ([\d.]+) : 0\.0;/.exec(
+      glsl,
+    )
+  assert.ok(found !== null, "mirrorShare")
+  const [under, scale] = [Number(found[1]), Number(found[2])]
+  return (a: number) => (a < 1 ? Math.min(1 - a, 1) : a < under ? (a - 1) / scale : 0)
+}
 const REACH = read(/i <= (\d+); i\+\+/),
   THICKNESS = read(/gap < ([\d.]+)\)/),
   FADE = read(/edge \/ ([\d.]+), 0\.0, 1\.0/)
@@ -401,7 +413,7 @@ const writtenFrom = (width: number, height: number, water: (x: number, y: number
   const saves = Number(/apart\.x \* apart\.y \* ([\d.]+);/.exec(BLOCKS_VERTEX)?.[1])
   for (const line of [
     "vec2 t = (vec2(x, y) + 0.5) * apart;",
-    "if (texelFetch(tColor, ivec2(t), 0).a >= 1.0) continue;",
+    "if (mirrorShare(texelFetch(tColor, ivec2(t), 0).a) <= 0.0) continue;",
     "lowest = min(lowest, max(t.y - apart.y, 0.0));",
     "vFrom = saved > uRtSize.x * (uRtSize.y - lowest) ? lowest : uRtSize.y;",
   ])
@@ -445,7 +457,7 @@ const mirrored = (f: Frame, y: number, on = true, x = f.size / 2) => {
   assert.ok(REFLECTIONS_GLSL.includes("float surface = d + max(abs(s.x), abs(s.y));"))
   assert.ok(REFLECTIONS_GLSL.includes("float deeper = -dot(r, uBack) * uTexel / along;"))
   const depthOf = (ty: number) => f.column[ty]?.depth ?? 3000
-  const share = Math.min(1, Math.max(0, 1 - f.column[y]!.alpha))
+  const share = mirrorShare(REFLECTIONS_GLSL)(f.column[y]!.alpha)
   if (!on || share <= 0) return undefined
   assert.ok(
     DEPTH_GLSL.includes("abs(2.0 * b1 - b2 - d) < abs(2.0 * f1 - f2 - d) ? d - b1 : f1 - d"),
@@ -602,11 +614,30 @@ test("level water at the target's sides mirrors as it does mid-frame: its ray cl
   assert.ok(rows > 10, `${rows} rows mirror`)
 })
 
-test("a wet road's mirror share is told from the water's: every road alpha lies under every water alpha, the mirror reads each one's own share, and the rain splashes the road alone", () => {
-  const formula = /float share = clamp\(\(c\.a < ([\d.]+) \? ([\d.]+) : 1\.0\) - c\.a/.exec(
-    REFLECTIONS_GLSL,
-  )
-  assert.deepEqual(formula?.slice(1, 3).map(Number), [ROAD_MIRRORS_FROM, ROAD_MIRRORS_FROM])
-  assert.ok(1 - MIRROR > ROAD_MIRRORS_FROM, "the water's strongest mirror")
-  assert.ok(SPLASHES_GLSL.includes(`(c.a != 1.0 && c.a >= ${ROAD_MIRRORS_FROM.toFixed(1)})`))
+test("a wet road's mirror share is told from the water's, and stays so under what blends over it: rain, snow, smoke or a tyre mark only fades either share, and the rain splashes the road alone", () => {
+  const share = mirrorShare(REFLECTIONS_GLSL)
+  const { rain, snow } = new Precipitation()
+  const overlays = [rain, snow].map((drops) => drops.material.uniforms["uAlpha"]!.value as number)
+  overlays.push((new Smoke().mesh.material as Material).opacity, 0.05, 0.3)
+  /** three's normal blending of an overlay's alpha over a texel's. */
+  const over = (a: number, alpha: number) => a + alpha * (1 - a)
+  const splashes = (alpha: number) => alpha >= 1 && alpha < PAVED_MARK.under
+  assert.ok(SPLASHES_GLSL.includes(`|| c.a < 1.0 || c.a >= ${PAVED_MARK.under} ||`))
+  for (const mirror of [0.05, 0.16, 0.45]) {
+    const road = 1 + mirror * PAVED_MARK.scale
+    assert.ok(Math.abs(share(road) - mirror) < 1e-9 && splashes(road), `a road of ${mirror}`)
+    for (const a of overlays) {
+      const under = over(a, road)
+      assert.ok(Math.abs(share(under) - mirror * (1 - a)) < 1e-9, `${a} over a road of ${mirror}`)
+      assert.ok(splashes(under), `${a} over a road of ${mirror} splashes`)
+    }
+  }
+  for (const a of [0, ...overlays]) {
+    const water = over(a, 1 - MIRROR)
+    assert.ok(Math.abs(share(water) - MIRROR * (1 - a)) < 1e-9, `${a} over the water`)
+    assert.ok(!splashes(water))
+    // Dry ground, an actor (2) and the ground cover.
+    for (const alpha of [1, 2, COVER_ALPHA])
+      assert.equal(share(over(a, alpha)), 0, `${a}, ${alpha}`)
+  }
 })

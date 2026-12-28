@@ -1604,7 +1604,8 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
       cross the smoke). It covers the colour behind it, and the target's alpha keeps the higher of
       the leaf's 1 and its own (`MaxEquation`): over the ground cover (16) or an actor (2) a leaf
       keeps their mark, so the outlines and the rain splashes leave it as they leave them, and
-      over the water (under 1) it hides the mirror.
+      over the water (under 1) it hides the mirror; over wet paving (just over 1) it keeps the
+      paving's share.
     - Fireflies (`fireflies.ts`): a lattice of 8 m cells keyed to the map's anchor, each with a
       spot hashed in it, within 50 m of the player (`fireflyCells`). A cell holds one when its hash
       falls under 0.4, its spot's cover is meadow, grassland, scrub, olive grove, park or sparse
@@ -3194,7 +3195,7 @@ times fewer runs. Its output is stored in 32-bit floats, which hold every value 
 exactly, so the frame is the one a single pass per device pixel drew; a browser that cannot
 render to 32-bit floats gets HalfFloat. The present pass then reads the texel under each device
 pixel, adds the bloom ([Bloom](#bloom)), applies the limit and converts to sRGB, and writes an
-alpha of 1: the scene target's alpha holds the water's mirror share, and the canvas has none.
+alpha of 1: the scene target's alpha holds the mirror share, and the canvas has none.
 
 The water's mirror comes first (water reflections, a graphics switch at High and Ultra;
 `reflections.ts`), so the outlines and the depth effects then mark a water texel as any other:
@@ -3213,8 +3214,10 @@ The water's mirror comes first (water reflections, a graphics switch at High and
 - **Wet paving** (the roads, and the terrain where its cover is a square, a car park, a platform or
   an industrial yard: `paved` in `COVER_LOOK`) mirrors too: people, cars, house fronts, lit windows and lanterns. Off the snow and
   where it lies flat, a puddle mirrors 0.45 and the film of water round it up to 0.16, by the
-  wetness (`ROAD_MIRROR`). It writes 0.5 less its share (`ROAD_MIRRORS_FROM`), under every alpha the
-  water writes, so the splashes still fall on it; dry paving keeps the 1 and mirrors nothing.
+  wetness (`ROAD_MIRROR`). It writes 1 plus a sixteenth of its share (`PAVED_MARK`, under 1.03125),
+  where the water writes under 1, so the splashes still fall on it; dry paving keeps the 1 and
+  mirrors nothing. What blends over a texel draws its alpha toward 1, so rain, snow, smoke, a tyre
+  mark or a blob shadow fades the road's share and never turns it into the water's.
 - **The ray** is the view's direction reflected about the texel's normal from depth (below). The
   camera is orthographic, so on level water the reflected ray climbs straight up the texel's
   screen column at 30°, and its depth grows by 1/√3 of a texel's metres a texel: a wall 10 m
@@ -3307,7 +3310,7 @@ that is off taps no texture:
 The rain splashes (`splashes.ts`, Weather detail Low and High) come after the depth effects, behind
 their own `uniform bool`, with no geometry:
 
-- **Where**: a texel of alpha 1, or under 0.5 (a wet road that mirrors), whose face turns up (its normal from depth has an up part of 0.8
+- **Where**: a texel of alpha 1, or up to 1.03125 (wet paving that mirrors), whose face turns up (its normal from depth has an up part of 0.8
   or more, about 37° of slope) and that the outlines left: ground, roads, roofs and decks, not
   walls, and a roof's edge stays a line. A water texel that mirrors (alpha 0.6 to 1, 1 less its
   mirror share) is skipped, as the water draws its own rain rings ([water.md](water.md#how-it-looks)); its

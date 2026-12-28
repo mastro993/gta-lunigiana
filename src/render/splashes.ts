@@ -5,8 +5,8 @@
  *
  * - Where: texels on a face turned up (the normal from depth, `depth-effects.ts`): ground, roads,
  *   roofs and decks; not walls, nor a texel the outlines darkened (a roof's edge stays a line).
- *   Only texels of alpha 1: the water that mirrors draws its own rain rings and marks itself by its
- *   mirror share, under 1 (`render/sky/water-shader`), and the actor variant (people, animals,
+ *   Only texels of alpha 1, or just over it (wet paving, `PAVED_MARK`): the water that mirrors
+ *   draws its own rain rings and marks itself by its mirror share, under 1 (`render/sky/water-shader`), and the actor variant (people, animals,
  *   vehicles, trains, and the blood pools, crossing arms and blast debris that share their
  *   material) writes 2 (`ACTOR_ALPHA`, `render/sky/surface`), as a moving roof would carry its
  *   texels through the world's cells and re-roll them every frame. The water's rings, foam and streaks
@@ -28,7 +28,7 @@
  *
  * @module render/splashes
  */
-import { ROAD_MIRRORS_FROM } from "./reflections.ts"
+import { PAVED_MARK } from "./reflections.ts"
 import { SPARKLE } from "./sky/shine.ts"
 
 /** The switch's cell, and this frame's rain share and phase, which the sky host writes: the post pass holds them by reference, so write `.value` only. */
@@ -73,8 +73,8 @@ const glsl = (v: number): string => v.toFixed(4)
 
 /**
  * The GLSL: the cells' uniforms and `vec3 rainSplashes(vec4 c, vec2 t, float d, bool outlined)`,
- * the colour of target texel `t` (at depth-buffer distance `d`; its alpha 1 but on water that
- * mirrors and on actors) with a splash where one falls this tick, none on a texel the outlines
+ * the colour of target texel `t` (at depth-buffer distance `d`; its alpha 1 but on water and
+ * paving that mirror and on actors) with a splash where one falls this tick, none on a texel the outlines
  * darkened. The including shader declares `uRtSize`, `uDepthRange`, `POST_GLSL`'s
  * camera uniforms and `uSkyColor` (`sky/post.ts`), and `DEPTH_GLSL`'s `slopesAt` and `normalOf`
  * (`depth-effects.ts`).
@@ -96,7 +96,7 @@ export const SPLASHES_GLSL = /* glsl */ `
   float splashUnit(uint h) { return float(h >> 8u) / 16777216.0; }
 
   vec3 rainSplashes(vec4 c, vec2 t, float d, bool outlined) {
-    if (!uSplashes || uSplashShare <= 0.0 || (c.a != 1.0 && c.a >= ${ROAD_MIRRORS_FROM.toFixed(1)}) || outlined || d > uDepthRange - 1.0) return c.rgb;
+    if (!uSplashes || uSplashShare <= 0.0 || c.a < 1.0 || c.a >= ${PAVED_MARK.under} || outlined || d > uDepthRange - 1.0) return c.rgb;
     vec2 plane = (t + 0.5 - 0.5 * uRtSize) * uTexel;
     vec3 p = uCamPos + uRight * plane.x + uUp * plane.y - uBack * (1.0 + d);
     ivec2 cell = ivec2(floor(p.xz / ${glsl(SPLASH.cell)}));

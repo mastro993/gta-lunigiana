@@ -152,9 +152,9 @@ test("patchShader rewrites three's Lambert program at each anchor exactly once, 
     assert.equal(f.includes("#define WEATHER_ACTOR"), variant === "actor")
     const alpha = f.indexOf("gl_FragColor.a = 1.0 - waterMirror;"),
       actor = f.indexOf("gl_FragColor.a = 2.0;")
-    // A wet road's, and the terrain's paving's, under every share the water writes.
+    // A wet road's, and the terrain's paving's, just over the 1, where the water writes under it.
     assert.equal(f.includes("#define WEATHER_LITTER"), variant === "terrain")
-    const road = f.indexOf("if (pavingMirror > 0.0) gl_FragColor.a = 0.5 - pavingMirror;")
+    const road = f.indexOf("if (pavingMirror > 0.0) gl_FragColor.a = 1.0 + pavingMirror * 0.0625;")
     assert.ok(
       road > alpha && road < actor && f.lastIndexOf("#ifdef PAVED", road) > alpha,
       `${variant}: the paving's alone`,
