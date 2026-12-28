@@ -1,7 +1,7 @@
 import { FULL_HEALTH } from "../../sim/schema.ts"
 import { COMBAT_LINES, type CombatCue } from "../speech/combat.ts"
-import { lineSeconds } from "../speech/index.ts"
 import type { HeardPerson } from "../types.ts"
+import type { makeCaptionedSpeech } from "./captioned-speech.ts"
 import type { Frame } from "./frame.ts"
 import { HEIGHT, speechLevel } from "./levels.ts"
 import { speakerOf } from "./people.ts"
@@ -23,13 +23,10 @@ const GAP = 0.24,
   NEAR = 5,
   EARSHOT = 15
 
-type Caption = (text: string, delay: number, seconds: number) => void
-
-/** Detects new combat beats from the read-only audio projection and gives them one shared voice slot. */
-export const makeCombatVoices = (caption?: Caption) => {
+/** Detects new combat beats and offers them to the shared captioned speaking turn. */
+export const makeCombatVoices = (speech: ReturnType<typeof makeCaptionedSpeech>) => {
   let previous = new Map<number, HeardPerson>()
-  let busyUntil = -Infinity,
-    lastExchange = -Infinity,
+  let lastExchange = -Infinity,
     lastCar: number | undefined
   const pending = new Map<number, { cue: CombatCue; since: number }>()
   const lastSpoken = new Map<number, number>()
@@ -115,7 +112,7 @@ export const makeCombatVoices = (caption?: Caption) => {
         pending.delete(id)
     }
     for (const id of lastSpoken.keys()) if (!byId.has(id)) lastSpoken.delete(id)
-    if (now < busyUntil) return
+    if (speech.busy(now)) return
     const due = [...pending]
       .flatMap(([id, entry]) => {
         const person = byId.get(id)
@@ -138,13 +135,10 @@ export const makeCombatVoices = (caption?: Caption) => {
         { ...person, z: person.z + HEIGHT.person },
         speechLevel(kind, speaker),
       )
-      if (!frame.play({ kind, speaker, line }, at)) continue
-      const seconds = lineSeconds(line, speaker, kind === "yell")
+      if (speech.play(frame, { kind, speaker, line }, at, GAP) === undefined) continue
       lastLine[cue] = pick
       if (cue === "threat") opened.add(person.id)
       lastSpoken.set(person.id, now)
-      busyUntil = now + at.delay + seconds + GAP
-      caption?.(line.text, at.delay, seconds)
       return
     }
   }

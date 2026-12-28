@@ -2,10 +2,12 @@ import { Clock } from "@typeonce/ritmo"
 import type { Vec2 } from "@typeonce/ritmo-math"
 
 import { forwardSpeed } from "./body.ts"
+import { combatBlocksGrab, GRAB_REACH, INSULT_REACH, personInReach } from "./interactions.ts"
 import { boardingAt } from "./rail/boarding.ts"
 import { TRAINS } from "./rail/models.ts"
 import {
   CarInput,
+  BodyDrag,
   Chassis,
   Damage,
   CombatMove,
@@ -19,6 +21,7 @@ import {
   GameClock,
   Handling,
   Motion,
+  Pedestrian,
   Player,
   Pose,
   type PoseValue,
@@ -74,6 +77,12 @@ export interface PlayerViewModel {
   readonly nearby:
     | { readonly label: string; readonly occupied: boolean; readonly stolen: boolean }
     | undefined
+  /** The nearest person the on-foot interaction buttons can reach, through no walk wall. */
+  readonly nearbyPerson:
+    | { readonly grab: boolean; readonly down: boolean; readonly dead: boolean }
+    | undefined
+  /** The player is physically dragging one NPC. */
+  readonly dragging: boolean
   /** Net quarter turns of the view to the left of its home seat (the `View` resource). */
   readonly turns: number
 }
@@ -94,6 +103,7 @@ export const PlayerView = Game.Inspector(
           combat: Game.Query.optional(CombatMove),
           fighter: Game.Query.optional(Fighter),
           footing: Game.Query.read(Footing),
+          drag: Game.Query.optional(BodyDrag),
         },
         with: [Player],
       }),
@@ -118,8 +128,21 @@ export const PlayerView = Game.Inspector(
         },
         with: [CarInput],
       }),
+      people: Game.Query({
+        selection: {
+          pose: Game.Query.read(Pose),
+          footing: Game.Query.read(Footing),
+          down: Game.Query.optional(Down),
+          dead: Game.Query.optional(Dead),
+          combat: Game.Query.optional(CombatMove),
+        },
+        with: [Pedestrian],
+      }),
     },
-    resources: { view: Game.System.readResource(View), time: Game.System.readResource(Time) },
+    resources: {
+      view: Game.System.readResource(View),
+      time: Game.System.readResource(Time),
+    },
   },
   ({ queries, resources }): PlayerViewModel | undefined => {
     const found = queries.player.singleOptional()
@@ -171,6 +194,46 @@ export const PlayerView = Game.Inspector(
             queries.trains.each(),
             ({ data: t }) => ({ motion: t.motion.get(), model: t.train.get().model }),
           )
+    const canInteract =
+      driving === undefined &&
+      !data.down.present &&
+      !data.dead.present &&
+      !combatBlocksGrab(data.combat.value())
+    const grabbable = canInteract
+      ? personInReach(
+          pose,
+          z,
+          queries.people
+            .each()
+            .filter(
+              ({ data }) =>
+                data.dead.present || (data.down.present && !combatBlocksGrab(data.combat.value())),
+            ),
+          ({ data: person }) => ({
+            ...person.pose.get(),
+            ground: person.footing.get().z,
+          }),
+          GRAB_REACH,
+        )
+      : undefined
+    const person =
+      driving !== undefined || data.down.present || data.dead.present || data.combat.present
+        ? undefined
+        : personInReach(
+            pose,
+            z,
+            queries.people
+              .each()
+              .filter(
+                ({ data }) => !data.combat.present && !data.down.present && !data.dead.present,
+              ),
+            ({ data: person }) => ({
+              ...person.pose.get(),
+              ground: person.footing.get().z,
+            }),
+            INSULT_REACH,
+          )
+    const interactionPerson = grabbable ?? person
     return {
       prev: data.prev.get(),
       pose,
@@ -206,6 +269,15 @@ export const PlayerView = Game.Inspector(
                 occupied: near.train.data.run.present,
                 stolen: near.train.data.stolen.present,
               },
+      nearbyPerson:
+        interactionPerson === undefined
+          ? undefined
+          : {
+              grab: grabbable !== undefined,
+              down: interactionPerson.data.down.present,
+              dead: interactionPerson.data.dead.present,
+            },
+      dragging: data.drag.present,
       turns: resources.view.get().turns,
     }
   },

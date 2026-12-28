@@ -27,6 +27,8 @@ const view = (patch: Partial<PlayerViewModel>): PlayerViewModel => ({
   vehicle: undefined,
   z: 0,
   nearby: undefined,
+  nearbyPerson: undefined,
+  dragging: false,
   turns: 0,
   ...patch,
 })
@@ -61,6 +63,19 @@ test("the prompt names the action the key would take", () => {
     ),
     "",
   )
+  assert.equal(
+    promptText(view({ nearbyPerson: { grab: true, down: true, dead: false } })),
+    "G — grab person",
+  )
+  assert.equal(
+    promptText(view({ nearbyPerson: { grab: true, down: false, dead: true } })),
+    "G — grab person",
+  )
+  assert.equal(
+    promptText(view({ nearbyPerson: { grab: false, down: false, dead: false } })),
+    "I — insult",
+  )
+  assert.equal(promptText(view({ dragging: true })), "G — release body")
 })
 
 test("speed reads in whole km/h, reversing included", () => {

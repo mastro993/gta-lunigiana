@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { INSULTS, REPLIES } from "../../../sim/npc-dialogue.ts"
 import { hash01 } from "../../../tools/geometry.ts"
 import { COMBAT_LINES } from "../../speech/combat.ts"
 import { lineFor, lineSeconds } from "../../speech/index.ts"
@@ -57,6 +58,134 @@ const lines = (plays: ReadonlyArray<Played>): Array<Said> =>
   plays
     .filter((p): p is Said => p.sound.kind === "talk" || p.sound.kind === "yell")
     .sort((a, b) => a.t + a.delay - (b.t + b.delay))
+
+test("interaction speech is played from saved exchange state, without a transient event", () => {
+  const director = rig()
+  const player = person(101, MEADOW, { player: true })
+  const npc = person(102, away(MEADOW, 2, SCREEN_RIGHT), { female: true })
+  director.hear(world(MEADOW, { people: [player, npc] }))
+  const exchange = [
+    player,
+    {
+      ...npc,
+      interaction: {
+        personality: "annoyed" as const,
+        offences: 1,
+        lastInsult: 0,
+        lastReply: 0,
+        spokenAt: 1,
+      },
+    },
+  ]
+  director.hear(
+    world(MEADOW, {
+      people: exchange,
+    }),
+  )
+  director.hear(world(MEADOW, { people: exchange }), 120)
+  const said = new Set(lines(director.plays).map(({ sound }) => sound.line.text))
+  assert.ok(said.has(INSULTS[0]!.text))
+  assert.ok(said.has(REPLIES.annoyed[0]!.text))
+  const spoken = lines(director.plays)
+  const playerLine = spoken.find(({ sound }) => sound.line.text === INSULTS[0]!.text)!
+  const reply = spoken.find(({ sound }) => sound.line.text === REPLIES.annoyed[0]!.text)!
+  const playerEnded =
+    playerLine.t +
+    playerLine.delay +
+    lineSeconds(playerLine.sound.line, playerLine.sound.speaker, playerLine.sound.kind === "yell")
+  assert.ok(
+    reply.t + reply.delay >= playerEnded,
+    `reply starts ${reply.t + reply.delay}s before the player line ends at ${playerEnded}s`,
+  )
+  director.hear(world(MEADOW, { people: [player, npc] }))
+  assert.equal(lines(director.plays).length, 2, "the saved exchange plays once, not every frame")
+})
+
+test("rapid insults across NPCs do not overlap or leave an audio backlog", () => {
+  const director = rig()
+  const player = person(101, MEADOW, { player: true })
+  const npc = person(102, away(MEADOW, 2, SCREEN_RIGHT), { female: true })
+  const other = person(103, away(MEADOW, 3, SOUTH))
+  const exchange = (target: HeardPerson, spokenAt: number, line: number): HeardPerson => ({
+    ...target,
+    interaction: {
+      personality: "annoyed",
+      offences: spokenAt,
+      lastInsult: line,
+      lastReply: line,
+      spokenAt,
+    },
+  })
+  const listen = (a: HeardPerson, b: HeardPerson, frames = 1) =>
+    director.hear(world(MEADOW, { people: [player, a, b] }), frames)
+  listen(npc, other)
+  listen(exchange(npc, 1, 0), other)
+  for (let i = 2; i <= 8; i++) listen(exchange(npc, i, 1), exchange(other, i, 1), 6)
+  listen(exchange(npc, 8, 1), exchange(other, 8, 1), 300)
+  assert.deepEqual(
+    lines(director.plays).map(({ sound }) => sound.line.text),
+    [INSULTS[0]!.text, REPLIES.annoyed[0]!.text],
+  )
+  listen(exchange(npc, 8, 1), exchange(other, 9, 1), 300)
+  assert.deepEqual(
+    lines(director.plays)
+      .slice(2)
+      .map(({ sound }) => sound.line.text),
+    [INSULTS[1]!.text, REPLIES.annoyed[1]!.text],
+  )
+})
+
+test("an insult and its reply share the speaking turn and full captions with combat", () => {
+  const captions: Array<{ text: string; starts: number; seconds: number }> = []
+  const director = rig(1, (text, delay, seconds) => {
+    captions.push({ text, starts: director.now() + delay, seconds })
+  })
+  const player = person(101, MEADOW, { player: true })
+  const npc = person(102, away(MEADOW, 2, SCREEN_RIGHT))
+  const listen = (target: HeardPerson, frames = 1) =>
+    director.hear(world(MEADOW, { people: [player, target] }), frames)
+  listen(npc)
+  const provoked: HeardPerson = {
+    ...npc,
+    combat: { move: undefined, health: 100, grudge: true },
+    interaction: {
+      personality: "aggressive",
+      offences: 2,
+      lastInsult: 0,
+      lastReply: 0,
+      spokenAt: 2,
+    },
+  }
+  listen(provoked, 300)
+  assert.deepEqual(
+    lines(director.plays).map(({ sound }) => sound.line.text),
+    [INSULTS[0]!.text, REPLIES.aggressive[0]!.text],
+    "the aggressive reply speaks for the NPC; the stale combat threat does not",
+  )
+  const struck = { ...provoked, combat: { move: undefined, health: 64, grudge: true } }
+  listen(struck)
+  listen({ ...struck, interaction: { ...provoked.interaction!, spokenAt: 3 } }, 300)
+  const spoken = lines(director.plays)
+  assert.equal(spoken.length, 3, "a new combat cue plays, without a new insult talking over it")
+  assert.ok(COMBAT_LINES.hit.some((line) => line.text === spoken[2]?.sound.line.text))
+  assert.deepEqual(
+    director.renders.filter(({ soon }) => soon).map(({ sound, t }) => ({ sound, t })),
+    spoken.map(({ sound, t }) => ({ sound, t })),
+    "every captioned line is ready at scheduling time, not waiting on the sound worker",
+  )
+  assert.deepEqual(
+    captions,
+    spoken.map(({ sound, t, delay }) => ({
+      text: sound.line.text,
+      starts: t + delay,
+      seconds: lineSeconds(sound.line, sound.speaker, sound.kind === "yell"),
+    })),
+  )
+  for (const [i, caption] of captions.slice(1).entries()) {
+    const prior = captions[i]!
+    assert.ok(caption.starts >= prior.starts + prior.seconds)
+  }
+})
 
 test("combat gives fighters and witnesses one spatial voice slot, with matching Italian captions", () => {
   const captions: Array<{ text: string; starts: number; ends: number }> = []
