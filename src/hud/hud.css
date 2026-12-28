@@ -689,6 +689,10 @@ html.touch .map-title {
 #hud-touch-action:empty {
   display: none;
 }
+#hud-touch-grab:empty,
+#hud-touch-insult:empty {
+  display: none;
+}
 /* Dead, the player can only turn the view (as Q and E do) until they are back at the start. */
 #hud-touch[data-mode="dead"] .on-foot {
   display: none;
@@ -777,6 +781,24 @@ html.touch .map-title {
   }
   #hud-touch-guard {
     right: 256px;
+  }
+}
+#hud-touch-grab {
+  right: 20px;
+  bottom: 172px;
+}
+#hud-touch-insult {
+  right: 88px;
+  bottom: 172px;
+}
+/* The upper row clears the turn buttons by 12 px at 364 px tall; below that, move it left. */
+@media (max-height: 363px) and (orientation: landscape),
+  (max-width: 363px) and (orientation: portrait) {
+  #hud-touch-grab {
+    right: 120px;
+  }
+  #hud-touch-insult {
+    right: 188px;
   }
 }
 .pad.steer {

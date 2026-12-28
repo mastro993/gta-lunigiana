@@ -208,6 +208,8 @@ The same keys walk and drive; the table shows what each does in both modes:
 | J / K | alternate punch and kick / heavy punch | |
 | L | hold to guard against punches from the front | |
 | F or Enter | enter the nearest vehicle on your level (steal, enter or carjack), or a train at a cab door when it is all but stopped | get out (from a train, only at a stand at grade) |
+| G | grab or release a nearby person on the ground, injured or dead; combat and vehicle actions release the held body | |
+| I | insult the nearest person in Italian | |
 | Q / E | turn the view a quarter left / right | nothing: the view follows the car |
 | Space | | handbrake (in a train, the emergency brake) |
 | H | | horn while held; in the Carabinieri car, siren on or off; in a train, the train horn while held |
@@ -221,7 +223,7 @@ The rivers rise in a storm and fall back over the following days. Shallow water 
 
 The bindings live in `bindings` in `src/sim/schema.ts`. The HUD shows the street and district you’re in, the time in Rome (HH:MM) with the weather and the temperature where you stand (for example “Rain · 9 °C”), the action the key would take, a speedometer while driving, a minimap, and “Sei morto” when you are killed. On screens 600 px wide or narrower the clock moves to the top-right corner. M, or a click on the minimap, opens the full map: the whole area north-up, drawn from a picture of it the map build paints (downloaded the first time you open it), with the villages, hamlets and main peaks named, the roads through tunnels dashed (on the minimap too) and your position marked; zoom in to see the streets and name the places it has no room for.
 
-Turn on **Italian combat subtitles** in **Settings → Gameplay** to read fight dialogue.
+Turn on **Italian combat subtitles** in **Settings → Gameplay** to read fight and insult dialogue.
 
 ### Touch controls on a phone or tablet
 
@@ -234,6 +236,8 @@ Where a touch screen is the main pointer, the game runs in mobile mode: the cont
 | Gas / Brake on the right | | throttle / brake, then reverse |
 | Run | sprint; swimming, a hard crawl | |
 | Strike / Heavy / Guard | alternate punch and kick / heavy punch / hold to guard | |
+| Grab / Release | physically drag or release a nearby person on the ground | |
+| Insult | speak an Italian insult to the nearest person | |
 | Steal, Enter, Carjack or Exit (shown only when it would act) | enter the nearest vehicle | get out |
 | ↺ / ↻ | turn the view a quarter left / right | hidden: the view follows the car |
 | Hand brake | | handbrake (in a train, the emergency brake) |

@@ -26,6 +26,12 @@ export const PERSON_FRAMES = [
   "run2",
   "shock",
   "talk",
+  "confused",
+  "angry",
+  "drag1",
+  "drag2",
+  "struggle1",
+  "struggle2",
   "swim1",
   "swim2",
 ] as const
@@ -100,6 +106,59 @@ const STANCES: Record<PersonFrame, Stance> = {
   },
   shock: { lean: 0, legs: [STILL, STILL], arms: ["head", "head"] },
   talk: { lean: 0, legs: [STILL, STILL], arms: [HANG, [0.25, 1.5]] },
+  confused: { lean: 0, legs: [STILL, STILL], arms: ["head", HANG] },
+  angry: {
+    lean: 0.05,
+    legs: [STILL, STILL],
+    arms: [
+      [0.8, 1.45],
+      [0.8, 1.45],
+    ],
+  },
+  drag1: {
+    lean: 0.2,
+    legs: [
+      [0.45, 0.15],
+      [-0.25, 0.35],
+    ],
+    arms: [
+      [-0.8, 0.3],
+      [-0.8, 0.3],
+    ],
+  },
+  drag2: {
+    lean: 0.2,
+    legs: [
+      [-0.25, 0.35],
+      [0.45, 0.15],
+    ],
+    arms: [
+      [-0.75, 0.35],
+      [-0.75, 0.35],
+    ],
+  },
+  struggle1: {
+    lean: -0.12,
+    legs: [
+      [0.2, 0.35],
+      [-0.2, 0.35],
+    ],
+    arms: [
+      [-0.35, 1.35],
+      [0.65, 1.5],
+    ],
+  },
+  struggle2: {
+    lean: 0.12,
+    legs: [
+      [-0.2, 0.35],
+      [0.2, 0.35],
+    ],
+    arms: [
+      [0.65, 1.5],
+      [-0.35, 1.35],
+    ],
+  },
   // A crawl, the body leaning into the water: one arm reaching ahead over the head, the other pulling back, the legs kicking.
   swim1: {
     lean: 0.9,
@@ -322,6 +381,8 @@ const LYING_SINK = 0.15
 export interface Doing {
   readonly mood: Mood
   readonly lying: boolean
+  /** A dead body stays limp; a living body on the ground can still struggle while held. */
+  readonly dead?: boolean
   readonly speed: number
   readonly walked: number
   readonly clock: number
@@ -330,6 +391,11 @@ export interface Doing {
   readonly height: number
   /** Off its feet in a river. */
   readonly swimming: boolean
+  /** The player is holding a body; a living person on the ground struggles. */
+  readonly dragging?: boolean
+  readonly dragged?: boolean
+  /** A brief reaction to an insult. */
+  readonly gesture?: "confused" | "angry" | undefined
 }
 
 /**
@@ -339,9 +405,19 @@ export interface Doing {
  * walking through the walk cycle by half steps.
  */
 export const framePerson = (d: Doing): PersonFrame => {
-  if (d.lying) return "stand"
+  if (d.lying)
+    return d.dragged && !d.dead
+      ? Math.floor(d.clock / 0.35 + d.phase * 2) % 2 === 0
+        ? "struggle1"
+        : "struggle2"
+      : "stand"
   if (d.swimming)
     return Math.floor(d.clock / STROKE_TIME + d.phase * 2) % 2 === 0 ? "swim1" : "swim2"
+  if (d.dragged)
+    return Math.floor(d.clock / 0.35 + d.phase * 2) % 2 === 0 ? "struggle1" : "struggle2"
+  if (d.dragging)
+    return Math.floor(d.walked / ((d.height * WALK_STEP) / 2)) % 2 === 0 ? "drag1" : "drag2"
+  if (d.gesture !== undefined) return d.gesture
   if (d.mood === "shock") return "shock"
   if (d.speed < STILL_SPEED)
     return d.mood === "chat" && Math.floor(d.clock / TALK_BEAT + d.phase * 2) % 2 === 1
@@ -377,6 +453,10 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
   speed = 0
   clock = 0
   swimming = false
+  dragging = false
+  dragged = false
+  dead = false
+  gesture: "confused" | "angry" | undefined
   /** In a river: the water hides what is under its surface, and no x-ray shows it. */
   wet = false
   combat: CombatMoveValue | undefined
@@ -436,6 +516,7 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
 
   /** A melee knockout falls like the original downed pose but does not leave a blood pool. */
   override lie(down: boolean, dead: boolean): void {
+    this.dead = dead
     super.lie(down, dead && this.combat?._tag !== "fall")
   }
 
