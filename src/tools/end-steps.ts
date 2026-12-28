@@ -37,6 +37,8 @@ const ALONG = 0.25
 const EITHER = 0.1
 /** How far under the ground over a step a wall may stand in from its edge, m: a body is stopped its radius short of the wall, so still short of the edge. */
 const INSET = 0.25
+/** How far off a wall the walls' check stands someone on a road's middle (map.map-test.ts), m. */
+const NEAR_BY = 0.6
 /** A wall stands at least this far under the ground over the step, m: past ONE_LEVEL from anyone there. */
 const UNDER_TOP = ONE_LEVEL + ON_DECK
 /** A wall's level lies within this of all the ground at its foot, m: ONE_LEVEL and a quarter of a metre to spare. */
@@ -216,7 +218,16 @@ export const endSteps = (
   const driven = (x: number, y: number, level: number) => {
     let on = false
     carriageways.within(x, y, ({ data: road }) => {
-      on ||= Math.abs((ground.roadLevel(road, x, y) ?? NaN) - level) < ONE_LEVEL + EITHER
+      // Read a body's reach round the point too, as whoever touches the wall stands off it on a road
+      // that climbs.
+      for (const [dx, dy] of [
+        [0, 0],
+        [NEAR_BY, 0],
+        [-NEAR_BY, 0],
+        [0, NEAR_BY],
+        [0, -NEAR_BY],
+      ] as const)
+        on ||= Math.abs((ground.roadLevel(road, x + dx, y + dy) ?? NaN) - level) < ONE_LEVEL
     })
     return on
   }
