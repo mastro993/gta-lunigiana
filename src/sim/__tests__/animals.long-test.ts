@@ -39,22 +39,23 @@ test("a farm in the country: herds of cows on pasture and pigs by their pens, ne
   const game = listening([], [FARM])
   game.run(1800, (frame) => {
     if (frame % 30 !== 0) return
-    for (const a of game.world().animals)
+    for (const a of game.world().animals) {
       assert.ok(
         !indoors(a.x, a.y),
         `a ${a.species} indoors at ${a.x.toFixed(1)}, ${a.y.toFixed(1)}`,
       )
+      // A walk between two spots on pasture may cross a farmyard or a road.
+      assert.ok(
+        a.species !== "cow" || a.mood !== "idle" || grazing(a.x, a.y),
+        `a cow stands off the grass at ${a.x.toFixed(1)}, ${a.y.toFixed(1)}`,
+      )
+    }
   })
   const { animals } = game.world()
   const by = count(animals)
   assert.ok(by.cow >= ANIMALS.cow.herd[0] && by.cow <= ANIMALS.cow.max, JSON.stringify(by))
   assert.ok(by.pig >= 1 && by.pig <= ANIMALS.pig.max, JSON.stringify(by))
   assert.ok(by.dog >= 1, JSON.stringify(by))
-  for (const cow of animals.filter((a) => a.species === "cow"))
-    assert.ok(
-      grazing(cow.x, cow.y),
-      `a cow off the grass at ${cow.x.toFixed(1)}, ${cow.y.toFixed(1)}`,
-    )
 })
 
 test("farm hours: by a farm no cow or pig is out at 02:00 and its dogs are; they come out by 10:00, and at 20:00 those out of view have gone in", () => {
