@@ -369,6 +369,7 @@ export const AREA_KINDS = [
   "sea",
   "sand",
   "piste",
+  "roof",
 ] as const
 export type AreaKind = (typeof AREA_KINDS)[number]
 

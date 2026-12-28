@@ -233,7 +233,7 @@ export interface Rail {
 }
 
 /**
- * Land use polygon: `rings[0]` outer, the rest holes; `kind` is one of `AREA_KINDS` (checked by
+ * Area polygon: `rings[0]` outer, the rest holes; `kind` is one of `AREA_KINDS` (checked by
  * map.map-test.ts, narrow with `isAreaKind`). A water area (`isWaterArea`) holds either still water
  * at `level` (a lake, or a river polygon none of whose waterways the map holds) or its waterways'
  * running water (`waters`).
@@ -242,7 +242,7 @@ export interface Area {
   readonly kind: string
   readonly name?: string
   readonly rings: ReadonlyArray<ReadonlyArray<number>>
-  /** Still water's surface, m a.s.l. (whole decimetres): OSM's `ele`, else the median of the LiDAR inside. */
+  /** Surface in m a.s.l. (whole decimetres): still water's level, or an open roof's survey elevation. */
   readonly level?: number
   /** A river polygon's waterways: the indices in the whole map's water (as the tiles carry them, `Layer.ids`) of the pieces that run through it, whose bed and flow its water takes; the cut puts them in every tile the polygon lies in. */
   readonly waters?: ReadonlyArray<number>

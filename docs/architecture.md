@@ -1899,7 +1899,16 @@ chunk builds only once every tile its build reads is in memory.
   walls, each a one-point piece at its mouth, from `MAP.derived.mouths`: [Road
   tunnels](#road-tunnels)), the platforms, the name boards and the canopies, and the lifts (a piece
   a lift, its pylons' polyline the anchor: [Lifts](#lifts)), made from `MAP.rail`, `MAP.railway`,
-  `MAP.derived` and `MAP.lifts`. The buildings, roads, rivers and lamps come with the tiles (below).
+  `MAP.derived` and `MAP.lifts`. Cesena's Fontana Masini is anchored at its mapped POI and reads
+  the terrain only when its chunk draws. Its outer step and the Manuzzi's stands and exterior
+  fences share their plans with the baked walk and drive walls; road-based openings do not cut them
+  again. Teatro Verdi's exterior treads and landing provide a local `footZ` surface only on foot,
+  using the same stair plan as the visible steps and baked railing walls.
+  The Manuzzi's stands, gates and floodlight towers are global pieces, and its pitch and
+  hardstanding declare the ground they read. Piazza Aguselli's markings stream with its parking areas. Identified
+  Cesena buildings draw their architectural details with their streamed building piece; their
+  highest roof details are reflected in the sightline's height estimate. The buildings, roads,
+  rivers and lamps come with the tiles (below).
 - **Pieces per tile** (`Pieces` in `src/render/pieces.ts`): `tileProvided(key)` makes the pieces of
   the tile's buildings, roads (a road's ribbons, then its deck on a bridge or its bore in a tunnel),
   rivers and lamps from its vectors (`tileVectors`), its lamps (`tileLamps`) and the roads'
@@ -4303,7 +4312,9 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   fills the room inside the margins and never pans past its own edges, and along a side where it
   still fits it stays centred; the frame is drawn round the part on screen, the north arrow and the
   scale bar stand at that part's corners, and only the places on it are named, so zooming in names
-  the ones the whole map leaves out. The most zoom is 2 px/m (`MAX_SCALE`: 1 km 2000 px). The scale bar is 1 km, or, once that
+  the ones the whole map leaves out. Cesena's landmark labels appear from 0.3 px/m
+  (`LANDMARK_SCALE`), so they do not crowd the regional overview. The most zoom is 2 px/m
+  (`MAX_SCALE`: 1 km 2000 px). The scale bar is 1 km, or, once that
   passes 160 px, the longest of 500, 200, 100 and 50 m that does not. A gesture repaints at the next
   animation frame, the overview's part under the frame drawn alone. hud.css gives the dialog
   `touch-action: none`, so a desktop touch screen's pinch and drag move the map and not the page.

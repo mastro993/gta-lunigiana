@@ -6,6 +6,7 @@ import { Ops } from "@typeonce/ritmo-math"
 import { MEAN } from "../../sim/__tests__/flows.ts"
 import { terrainNodeZ } from "../../sim/map/ground.ts"
 import { type Area, MAP } from "../../sim/map/index.ts"
+import { isWaterArea } from "../../sim/map/kinds.ts"
 import { heldBySea, SEA_LEVEL, STAGE } from "../../sim/water/channel.ts"
 import { poolsAt } from "../../sim/water/rivers.ts"
 import { chunkOf } from "../chunks.ts"
@@ -72,7 +73,7 @@ const ACROSS = (() => {
   const { x, y } = ON_CURADI
   const area = POOL_AREAS.find((a) => {
     const [x0, y0, x1, y1] = boxOf(a)
-    return a.level !== undefined && x0 <= x && x1 >= x && y0 <= y && y1 >= y
+    return isWaterArea(a.kind) && a.level !== undefined && x0 <= x && x1 >= x && y0 <= y && y1 >= y
   })
   assert.ok(area !== undefined, "Lago Curadi")
   const lake = lakeOf(area)

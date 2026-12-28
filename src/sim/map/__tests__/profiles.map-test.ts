@@ -12,7 +12,7 @@ import { PERCH } from "../../../tools/water.ts"
 import { segmentDistance } from "../../collide.ts"
 import { SEA_LEVEL } from "../../water/channel.ts"
 import { heightAt, MAP, ROAD_CLASSES, type Road } from "../index.ts"
-import { UNDERPASS } from "../kinds.ts"
+import { isWaterArea, UNDERPASS } from "../kinds.ts"
 import { bucketed, segsOf, WHOLE } from "./map-checks.ts"
 import { overpassShortfalls } from "./overpass-checks.ts"
 
@@ -176,7 +176,7 @@ test("profiles: class grades (1.5x relaxed at most), deck and underpass clearanc
   // within PERCH of the level of a lake round it is the lake's (dropPerched), as the stream through
   // the pond 560 m east of Soliera, 0.3 m under its level and 2.6 m over its bed.
   const lakes = bucketed(
-    WHOLE.areas.filter((a) => a.level !== undefined),
+    WHOLE.areas.filter((a) => isWaterArea(a.kind) && a.level !== undefined),
     (a) => a.rings[0]!,
     0,
   )

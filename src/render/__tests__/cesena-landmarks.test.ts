@@ -1,0 +1,204 @@
+import "../../sim/map/__tests__/use-cesena.ts"
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import { Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three"
+
+import { MAP } from "../../sim/map/index.ts"
+import { buildingPiece } from "../buildings/piece.ts"
+import { topOf } from "../buildings/recipes.ts"
+import { emptySink } from "../geometry.ts"
+import { terrainY, yOf } from "../ground.ts"
+import { manuzziPieces } from "../manuzzi.ts"
+import { hasParkingMarkings, parkingPiece } from "../parking.ts"
+import { residentAround, vectorsAround } from "../testing.ts"
+
+const sample = (id: number, x: number, y: number) => {
+  const { buildings } = vectorsAround([{ x, y }], 8)
+  return buildings.items
+    .filter((b) => b.id === id)
+    .map((b) => {
+      const sink = emptySink()
+      buildingPiece(b).draw(() => sink, 0, 0)
+      return { b, mesh: sink.solid, paving: sink.decal }
+    })
+}
+
+test("the Rocca has an elevated patrol walk without roofing its courtyard", () => {
+  const curtain = sample(1083815, -219.4, -302.2).find(({ b }) => b.holes?.length === 1)
+  assert.ok(curtain)
+  const { position, normal } = curtain.mesh
+  let walk = 0,
+    battlement = 0
+  for (let i = 0; i < position.length; i += 9) {
+    const h = position[i + 1]!
+    if (normal[i + 1]! > 0.99 && Math.abs(h - yOf(85.2)) < 0.05) {
+      walk++
+      const x = (position[i]! + position[i + 3]! + position[i + 6]!) / 3
+      const y = -(position[i + 2]! + position[i + 5]! + position[i + 8]!) / 3
+      assert.ok(Math.hypot(x + 222, y + 312) > 15, "patrol walk covers the middle of the courtyard")
+    }
+    if (h > yOf(86.7)) battlement++
+  }
+  assert.ok(walk > 30 && battlement > 100)
+})
+
+test("the station and abbey have distinct silhouettes reflected in the sightline height", () => {
+  for (const [id, x, y, height] of [
+    [185180766, 525.5, 699.5, 12],
+    [2468872, 1002.7, -813.8, 24],
+  ] as const) {
+    const site = sample(id, x, y)[0]
+    assert.ok(site, `missing building ${id}`)
+    const peak = site.mesh.position.reduce(
+      (max, value, i) => (i % 3 === 1 ? Math.max(max, value) : max),
+      -Infinity,
+    )
+    assert.ok(peak >= yOf(site.b.z0 + height), `missing detail above the main roof at ${id}`)
+    assert.equal(peak, topOf(site.b))
+    if (id === 185180766) {
+      const { position } = site.paving
+      let area = 0
+      for (let i = 0; i < position.length; i += 9) {
+        const [ax, , az, bx, , bz, cx, , cz] = position.slice(i, i + 9)
+        area += ((bz! - az!) * (cx! - ax!) - (bx! - ax!) * (cz! - az!)) / 2
+      }
+      assert.ok(area > 1100 && area < 1800, "the paving should cover the forecourt, not the tracks")
+    }
+  }
+})
+
+test("the stone square has a recessed town hall loggia rather than painted arches", () => {
+  const site = sample(153199080, -65, -239)[0]
+  assert.ok(site)
+  const geometry = site.mesh.geometry()
+  const material = new MeshBasicMaterial()
+  const model = new Mesh(geometry, material)
+  const start = new Vector3(-10.6, yOf(site.b.z0 + 1.8), 258.2)
+  const along = new Vector3(-60.7, 0, -22.4)
+  const normal = new Vector3(-along.z, 0, along.x).normalize()
+  const depth = (fraction: number) => {
+    const from = start.clone().addScaledVector(along, fraction).addScaledVector(normal, 4)
+    return new Raycaster(from, normal.clone().negate()).intersectObject(model)[0]?.distance
+  }
+  try {
+    const pier = depth(0.1),
+      bay = depth(0.15)
+    assert.ok(pier !== undefined && bay !== undefined)
+    assert.ok(bay - pier > 2, "the middle of a bay must be recessed from the pier")
+  } finally {
+    geometry.dispose()
+    material.dispose()
+  }
+})
+
+test("the Bonci's nine arches recess behind its piers and both theaters have modeled rooflines", () => {
+  const bonci = sample(153197925, 431, -335)[0],
+    verdi = sample(153201156, 450, -425)[0]
+  assert.ok(bonci && verdi)
+  for (const site of [bonci, verdi]) {
+    const peak = site.mesh.position.reduce(
+      (max, y, i) => (i % 3 === 1 ? Math.max(max, y) : max),
+      -Infinity,
+    )
+    assert.ok(peak >= yOf(site.b.z0 + (site === bonci ? 18 : 10)))
+    assert.equal(peak, topOf(site.b))
+  }
+  const geometry = bonci.mesh.geometry(),
+    material = new MeshBasicMaterial()
+  const model = new Mesh(geometry, material)
+  const start = new Vector3(449.4, yOf(bonci.b.z0 + 1.8), 337.9),
+    along = new Vector3(-37.7, 0, -6.5),
+    normal = new Vector3(-along.z, 0, along.x).normalize()
+  const depth = (fraction: number) => {
+    const from = start.clone().addScaledVector(along, fraction).addScaledVector(normal, 4)
+    return new Raycaster(from, normal.clone().negate()).intersectObject(model)[0]?.distance
+  }
+  try {
+    for (let i = 0; i < 9; i++) {
+      const pier = depth((i + 0.04) / 9),
+        arch = depth((i + 0.5) / 9)
+      assert.ok(pier !== undefined && arch !== undefined && arch - pier > 2.3, `Bonci bay ${i + 1}`)
+    }
+  } finally {
+    material.dispose()
+    geometry.dispose()
+  }
+})
+
+test("the existing Piazza Aguselli lots draw parking lines without painting their access streets", () => {
+  const { areas } = vectorsAround([{ x: 93, y: -351 }], 34)
+  const parking = areas.items.filter(hasParkingMarkings)
+  assert.equal(parking.length, 2)
+  for (const area of parking) {
+    const sink = emptySink()
+    parkingPiece(area).draw(() => sink, 0, 0)
+    assert.ok(sink.decal.position.length >= 15 * 18)
+    for (let i = 0; i < sink.decal.position.length; i += 3) {
+      const x = sink.decal.position[i]!,
+        y = -sink.decal.position[i + 2]!
+      assert.ok(y > -359.7 || y < -366, "markings cross the access street")
+      if (y > -359.7) assert.ok(x < 103.2, "markings cross the eastern access street")
+    }
+  }
+})
+
+test("the mapped café and pizzeria have outdoor furniture on the square side", () => {
+  for (const [id, x, y] of [
+    [153198438, -38.5, -211.1],
+    [153200766, -56.7, -198.4],
+  ] as const) {
+    const business = sample(id, x, y)[0]
+    assert.ok(business)
+    const { position, normal } = business.mesh
+    let tabletops = 0
+    for (let i = 0; i < position.length; i += 9) {
+      const a = position[i]!,
+        b = -position[i + 2]!
+      const height = position[i + 1]! - terrainY(a, b)
+      const area =
+        Math.abs(
+          (position[i + 3]! - a) * (position[i + 8]! + b) -
+            (position[i + 6]! - a) * (position[i + 5]! + b),
+        ) / 2
+      if (normal[i + 1]! > 0.99 && b < y && height > 0.55 && height < 1.05 && area > 0.2)
+        tabletops++
+    }
+    assert.equal(tabletops, 4)
+  }
+})
+
+test("the Manuzzi terraces stay off the pitch and its four floodlights rise above the canopies", () => {
+  const site = MAP.pois.find((p) => p.id === -124108183)
+  assert.ok(site)
+  residentAround([site], 120)
+  let towers = 0,
+    stands = 0,
+    markings = 0
+  for (const piece of manuzziPieces()) {
+    const sink = emptySink()
+    const { solid, decal } = sink
+    piece.draw(() => sink, 0, 0)
+    if (!decal.empty) {
+      markings += decal.position.length / 9
+      continue
+    }
+    let high = -Infinity
+    for (let i = 0; i < solid.position.length; i += 3) {
+      const dx = solid.position[i]! - 1515.85,
+        dy = -solid.position[i + 2]! - 141.9
+      const cross = 0.9945 * dx + 0.1046 * dy,
+        along = 0.9945 * dy - 0.1046 * dx
+      assert.ok(
+        Math.abs(cross) > 32.83 || Math.abs(along) > 52.44,
+        "solid seating crosses the field",
+      )
+      high = Math.max(high, solid.position[i + 1]!)
+    }
+    if (high > yOf(48.3)) towers++
+    else if (high > yOf(36)) stands++
+  }
+  assert.equal(stands, 6, "four solid stands, joined at the two east corners")
+  assert.equal(towers, 4)
+  assert.ok(markings > 400, "pitch outline, boxes and circle must render as ground markings")
+})

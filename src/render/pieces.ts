@@ -3,11 +3,11 @@
  * The buildings, roads and rivers come with the map tiles (`provide`, as the host hands each tile
  * to the world), each whole in every tile it comes within the tiles' halo of: a piece is made once,
  * however many of the tiles in hold it, and goes with the last of them (`drop`). The railway, the
- * stations and the lifts come from the global map, made with the world, reading no tile; each lamp
+ * stations, lifts and fountain come from the global map, made with the world, reading no tile; each lamp
  * comes with the one tile that holds it, after the global pieces in the draw order, by its index in
  * the whole map's list. Every piece has a key in the whole map's draw order (the buildings, each
- * road's ribbons then its deck or bore, the rivers, then the track, the crossings, the portals, the
- * platforms, the name boards, the canopies and the lifts, each by its index, then the lamps, each by
+ * road's ribbons then its deck or bore, the rivers, the open roofs, then the track, the crossings, the portals, the
+ * platforms, the name boards, the canopies, the lifts and the fountain, then the lamps, each by
  * its index in the whole map's list), and a chunk draws its pieces in that order
  * (`entries`), so it gets the very triangles, in the very order, a whole-map build sends it.
  *
@@ -19,9 +19,14 @@ import { type Lamp, MAP } from "../sim/map/index.ts"
 import { tilesOver } from "../sim/map/tiles.ts"
 import { buildingPiece } from "./buildings/piece.ts"
 import { CHUNKS, chunkOf } from "./chunks.ts"
+import { fontanaMasini } from "./fontana-masini.ts"
 import type { Piece } from "./geometry.ts"
 import { liftPieces } from "./lifts.ts"
 import { roadPieces, twoPieces, waterPiece } from "./lines.ts"
+import { manuzziAccessPieces } from "./manuzzi-access.ts"
+import { manuzziPieces } from "./manuzzi.ts"
+import { openRoofPiece } from "./open-roofs.ts"
+import { hasParkingMarkings, parkingPiece } from "./parking.ts"
 import { railPieces, type RoadsNear } from "./rail.ts"
 import { lampPiece, streetLampOf } from "./sky/lamps.ts"
 import { stationPieces } from "./stations.ts"
@@ -71,19 +76,24 @@ export const bucketPieces = (pieces: ReadonlyArray<Piece>): Map<number, Array<nu
   return chunks
 }
 
-const { buildings: BUILDINGS, roads: ROADS, water: WATER } = MAP.vectors.counts
+const { buildings: BUILDINGS, roads: ROADS, water: WATER, areas: AREAS } = MAP.vectors.counts
 /** The key of road `r`'s ribbons (`part` 0) or its deck or bore (1); building `i`'s is `i`. */
 const roadKey = (r: number, part: 0 | 1): number => BUILDINGS + 2 * r + part
 /** The key of river `w`. */
 const waterKey = (w: number): number => BUILDINGS + 2 * ROADS + w
+/** The key of a tile's area piece, by its area index `a`. */
+const areaKey = (a: number): number => BUILDINGS + 2 * ROADS + WATER + a
 /** The key of the first global piece (`Pieces.global`): every tile's piece comes before it. */
-const GLOBAL = BUILDINGS + 2 * ROADS + WATER
+const GLOBAL = areaKey(AREAS)
 
-/** Every global piece of the map, in draw order: the railway (laid over the road ribbons `roads` gives), the stations and the lifts. */
+/** Every global piece of the map, in draw order: railway, stations, lifts and the Cesena fountain. */
 const globalPieces = (roads: RoadsNear): Array<Piece> => [
   ...railPieces(roads),
   ...stationPieces(),
   ...liftPieces(),
+  ...fontanaMasini(),
+  ...manuzziPieces(),
+  ...manuzziAccessPieces(),
 ]
 
 /** A piece made from the tiles: what it draws, the chunks it reaches (`rangesOf`) and how many tiles in hold it. */
@@ -130,7 +140,7 @@ export class Pieces {
     this.held = plan.keys.map(() => undefined)
   }
 
-  /** Tile `t`'s vectors and lamps are in: makes the pieces of its buildings, roads, rivers and lamps that are not made yet, and lists the chunks on it they reach. */
+  /** Tile `t`'s vectors and lamps are in: makes their pieces and lists the chunks on it they reach. */
   provide(t: number, vectors: TileVectors, lamps: Layer<Lamp>): void {
     if (this.held[t] !== undefined) return
     const keys: Array<number> = [],
@@ -154,7 +164,7 @@ export class Pieces {
         list.push(key, ranges[n + 1]!, ranges[n + 2]!)
       }
     }
-    const { buildings, roads, water } = vectors
+    const { buildings, roads, water, areas } = vectors
     buildings.ids.forEach((i, k) => hold(i, () => buildingPiece(buildings.items[k]!)))
     roads.ids.forEach((r, k) => {
       const info = MAP.roads[r]!
@@ -169,6 +179,11 @@ export class Pieces {
     water.ids.forEach((w, k) => {
       hold(waterKey(w), () => waterPiece(water.items[k]!))
       lines.push(waterKey(w))
+    })
+    areas.ids.forEach((id, k) => {
+      const area = areas.items[k]!
+      if (area.kind === "roof") hold(areaKey(id), () => openRoofPiece(area))
+      else if (hasParkingMarkings(area)) hold(areaKey(id), () => parkingPiece(area))
     })
     lamps.ids.forEach((id, k) =>
       hold(this.lampBase + id, () => lampPiece(streetLampOf(lamps.items[k]!))),

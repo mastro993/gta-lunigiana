@@ -13,7 +13,7 @@ import type { Area, AreaKind, Building, MonzoneMap, Road, Water } from "./index.
 import { anchorOf, isWaterArea, isWood, WOODS } from "./kinds.ts"
 
 /** Cover kinds: meadow by default and the map's area kinds (a river's gravel bed is `pebble`, a beach `sand`). */
-export type Cover = "meadow" | AreaKind
+export type Cover = "meadow" | Exclude<AreaKind, "roof">
 /**
  * Every cover, by the value stored in the tiles: new kinds go at the end, so a cover keeps its byte
  * and `pnpm map-diff` sees only the cells that changed.
@@ -109,8 +109,9 @@ const FILL: ReadonlyArray<Cover> = [
   "sea",
 ]
 const ranks = new Map<string, number>(FILL.map((c, i) => [c, i]))
-/** Where an area of `kind` comes in `FILL`, the order areas are filled in (0 for a kind no cover has); the HUD's maps paint in it too (src/render/map-style.ts). */
-export const fillRank = (kind: string): number => ranks.get(kind) ?? 0
+/** Area paint order: ground covers in `FILL` order, and roofs over the ground on the map. */
+export const fillRank = (kind: string): number =>
+  kind === "roof" ? FILL.length : (ranks.get(kind) ?? 0)
 
 /** Metres from a wall and from a road's edge within which open ground is paved: house fronts, sidewalks, alleys. */
 const FRONT = 3

@@ -91,7 +91,7 @@ test("wide water gets a pebble bed, narrow streams none", () => {
   assert.equal(at(raster, 10, 6), "meadow")
 })
 
-test("every area kind paints as its own cover", () => {
+test("land and water areas paint as their own cover; an open roof leaves the cover below alone", () => {
   for (const kind of AREA_KINDS)
     assert.equal(
       at(
@@ -104,7 +104,7 @@ test("every area kind paints as its own cover", () => {
         2,
         2,
       ),
-      kind,
+      kind === "roof" ? "meadow" : kind,
     )
 })
 

@@ -9,6 +9,8 @@ import type { Building } from "../../sim/map/index.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
+import { cesenaLook, cesenaTop, stationEnvelope } from "./cesena-landmarks.ts"
+import { theaterLook, theaterTop } from "./cesena-theaters.ts"
 import { eaveOf } from "./facades.ts"
 import { HISTORIC, slabShare } from "./historic.ts"
 import { HOMES } from "./homes.ts"
@@ -43,7 +45,8 @@ const dulled = (hex: number): number =>
   }, 0)
 
 /** The look of `b`: what its recipe gives its id. */
-export const lookOf = (b: Building): Look => {
+export const lookOf = (building: Building): Look => {
+  const b = stationEnvelope(building)
   const { roof: roofing, walls, shutters = WOOD, door = PALETTE.woodBrown } = RECIPES[b.type],
     id = b.annexOf ?? b.id,
     draw = <T>(from: Choice<T>, salt: number): T =>
@@ -62,18 +65,21 @@ export const lookOf = (b: Building): Look => {
       roofing.slabs === true && hash01(id, DRAW.slab) < slabShare(b.outer[0]!, b.outer[1]!)
     if (roof.form !== "flat") cover = slabs ? SLABS : roofing.covers
   }
-  return {
-    eave,
-    roof,
-    roofHex: worn(draw(cover, DRAW.cover)),
-    wallHex: worn(draw(walls, DRAW.wall)),
-    shutterHex: worn(draw(shutters, DRAW.shutter)),
-    doorHex: worn(door),
-  }
+  return theaterLook(
+    b,
+    cesenaLook(b, {
+      eave,
+      roof,
+      roofHex: worn(draw(cover, DRAW.cover)),
+      wallHex: worn(draw(walls, DRAW.wall)),
+      shutterHex: worn(draw(shutters, DRAW.shutter)),
+      doorHex: worn(door),
+    }),
+  )
 }
 
 /** Render y of a building's highest point: its ridge, or its parapet's top. */
 export const topOf = (b: Building): number => {
-  const { eave, roof } = lookOf(b)
-  return eave + roof.rise
+  const look = lookOf(b)
+  return theaterTop(b, look, cesenaTop(b, look))
 }
