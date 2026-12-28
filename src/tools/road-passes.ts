@@ -77,6 +77,7 @@ export const roadPasses = ({
           profile(ch, { w: (r) => r.w, ...pass, mouths: true, reach: true, meets: true }, [
             ...roadBounds(ch),
             ...overpasses.bounds(ch),
+            ...decks.bounds(ch),
           ])
         }
         const short = overpasses.unmet(chains, (ch) => order.get(ch)!)
