@@ -3,6 +3,7 @@ import { test } from "node:test"
 
 import { Ops } from "@typeonce/ritmo-math"
 
+import { stood } from "../../../tools/__tests__/stood.ts"
 import { builtTestMaps } from "../../../tools/__tests__/test-maps.ts"
 import { LANDMARKS } from "../../../tools/districts.ts"
 import { centroid as ringCentre, pointInRing as inRing, ringBox } from "../../../tools/geometry.ts"
@@ -1470,8 +1471,29 @@ test("the Carrara side's buildings come from the CTR 1:2000 of 2009", () => {
   assert.equal(slotOf(church.id), slot, `${church.name} ${church.id}`)
 })
 
+/** The buildings a dated footprint shows came after 1954. */
+const LATER = new Set(WHOLE.buildings.flatMap((b) => (stood(b) === false ? [b.id] : [])))
+/**
+ * The buildings 5 m or more inside a rim of the discs `cores`, counted, and the modern homes among
+ * them but the `LATER` ones, as a dated footprint's word stands over a core's, and their annexes.
+ */
+const homesIn = (cores: ReadonlyArray<(typeof STONE_CORES)[number]>) => {
+  const held = WHOLE.buildings.filter((b) => {
+    const [x, y] = ringCentre(b.outer)
+    return cores.some(([cx, cy, r]) => hypot(x - cx, y - cy) < r - 5)
+  })
+  return {
+    inside: held.length,
+    modern: held.flatMap((b) =>
+      familyOf(b.type) === "modern" && !LATER.has(b.annexOf ?? b.id)
+        ? [`${b.type} ${b.id} at ${ringCentre(b.outer).map(Math.round).join(",")}`]
+        : [],
+    ),
+  }
+}
+
 // Regression: every way named Torrente Lucido was 8 m wide, up the Vinca valley to its source under the Garnerone.
-test("Fivizzano's walled centre is old: no modern home in its cores", () => {
+test("Fivizzano's walled centre is old: no modern home in its cores but those built since 1954", () => {
   // Issue #17. OSM maps no city walls: the cores trace the walls' outline, each disc the smallest,
   // to 5 m, holding its buildings (STONE_CORES), so a building within 5 m of a disc's rim may stand
   // outside the walls.
@@ -1479,44 +1501,23 @@ test("Fivizzano's walled centre is old: no modern home in its cores", () => {
     ([x, y]) => Ops.hypot(x - VILLAGES.Fivizzano.x, y - VILLAGES.Fivizzano.y) < 500,
   )
   assert.equal(cores.length, 4)
-  let inside = 0
-  for (const b of WHOLE.buildings) {
-    let x = 0,
-      y = 0
-    for (let k = 0; k < b.outer.length; k += 2) {
-      x += b.outer[k]!
-      y += b.outer[k + 1]!
-    }
-    x /= b.outer.length / 2
-    y /= b.outer.length / 2
-    if (!cores.some(([cx, cy, r]) => Ops.hypot(x - cx, y - cy) < r - 5)) continue
-    inside++
-    assert.notEqual(familyOf(b.type), "modern", `${b.type} ${b.id}`)
-  }
+  const { inside, modern } = homesIn(cores)
+  assert.deepEqual(modern, [])
   assert.ok(inside > 150, `${inside} buildings in Fivizzano's cores`)
 })
 
-test("Comano's part's cores are old: no modern home in the five villages' discs", () => {
+test("Comano's part's cores are old: no modern home in the five villages' discs but those built since 1954", () => {
   // Issue #23. Each core a disc on the 2023 orthophoto (STONE_CORES); a building within 5 m of a
   // disc's rim may stand outside the outline. Comano's 160 m disc carries its hamlet's 189 buildings
   // (more than half in it: HAMLET, building-age.ts), so a rebuild that flipped four would lose it.
   const cores = STONE_CORES.filter(([x, y]) => x > -4500 && x < 9000 && y > 13000 && y < 22400)
   assert.equal(cores.length, 9)
-  let inside = 0
-  for (const b of WHOLE.buildings) {
-    const [x, y] = ringCentre(b.outer)
-    if (!cores.some(([cx, cy, r]) => hypot(x - cx, y - cy) < r - 5)) continue
-    inside++
-    assert.notEqual(
-      familyOf(b.type),
-      "modern",
-      `${b.type} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`,
-    )
-  }
+  const { inside, modern } = homesIn(cores)
+  assert.deepEqual(modern, [])
   assert.ok(inside > 500, `${inside} buildings in Comano's part's cores`)
 })
 
-test("the coast's part's cores are old: no modern home in the six villages' discs", () => {
+test("the coast's part's cores are old: no modern home in the six villages' discs but those built since 1954", () => {
   // Issue #21. Each core traced on the NC5's footprints (STONE_CORES); a building within 5 m of a
   // disc's rim may stand outside the outline. Ameglia's west disc (grown 20 m) and Ortonovo's ring
   // (15 m) carry their blocks (BLOCK_LINK and HAMLET, building-age.ts: the ring's 86 stone houses
@@ -1525,42 +1526,24 @@ test("the coast's part's cores are old: no modern home in the six villages' disc
   // and 93 in Ortonovo.
   const cores = STONE_CORES.filter(([x, y]) => x > -15000 && y < -6100)
   assert.equal(cores.length, 16)
-  let inside = 0
-  for (const b of WHOLE.buildings) {
-    const [x, y] = ringCentre(b.outer)
-    if (!cores.some(([cx, cy, r]) => hypot(x - cx, y - cy) < r - 5)) continue
-    inside++
-    assert.notEqual(
-      familyOf(b.type),
-      "modern",
-      `${b.type} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`,
-    )
-  }
+  const { inside, modern } = homesIn(cores)
+  assert.deepEqual(modern, [])
   assert.ok(inside > 350, `${inside} buildings in the coast's part's cores`) // 400 (2026-12-09)
 })
 
-test("the Cisa's part's cores are old: no modern home in the seven villages' discs", () => {
+test("the Cisa's part's cores are old: no modern home in the seven villages' discs but those built since 1954", () => {
   // Issue #25. Each core a disc on the 2010 orthophoto (STONE_CORES); a building within 5 m of a
   // disc's rim may stand outside the outline. A cluster of buildings 25 m apart takes its majority's
   // age (HAMLET, building-age.ts), so a rebuild that took Guinadi's block disc (the one that lifts its
   // cluster of 83 from 39 held to the 44 of 42 needed) would make the village new.
   const cores = STONE_CORES.filter(([x, y]) => x < -14000 && y > 28000 && y < 33000)
   assert.equal(cores.length, 21)
-  let inside = 0
-  for (const b of WHOLE.buildings) {
-    const [x, y] = ringCentre(b.outer)
-    if (!cores.some(([cx, cy, r]) => hypot(x - cx, y - cy) < r - 5)) continue
-    inside++
-    assert.notEqual(
-      familyOf(b.type),
-      "modern",
-      `${b.type} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`,
-    )
-  }
+  const { inside, modern } = homesIn(cores)
+  assert.deepEqual(modern, [])
   assert.ok(inside > 200, `${inside} buildings in the Cisa's part's cores`)
 })
 
-test("Zeri's part's cores are old: no modern home in the villages' discs", () => {
+test("Zeri's part's cores are old: no modern home in the villages' discs but those built since 1954", () => {
   // Issue #26. Each core a disc on the 2010 orthophoto (STONE_CORES); a building within 5 m of a
   // disc's rim may stand outside the outline. A cluster of at most 200 buildings 25 m apart takes
   // its majority's age (HAMLET, building-age.ts), so a rebuild that dropped Adelano's west disc (the
@@ -1568,17 +1551,8 @@ test("Zeri's part's cores are old: no modern home in the villages' discs", () =>
   // would make the village new.
   const cores = STONE_CORES.filter(([x, y]) => x < -24700 && y > 13400 && y < 25000)
   assert.equal(cores.length, 28)
-  let inside = 0
-  for (const b of WHOLE.buildings) {
-    const [x, y] = ringCentre(b.outer)
-    if (!cores.some(([cx, cy, r]) => hypot(x - cx, y - cy) < r - 5)) continue
-    inside++
-    assert.notEqual(
-      familyOf(b.type),
-      "modern",
-      `${b.type} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`,
-    )
-  }
+  const { inside, modern } = homesIn(cores)
+  assert.deepEqual(modern, [])
   assert.ok(inside > 600, `${inside} buildings in Zeri's part's cores`)
 })
 

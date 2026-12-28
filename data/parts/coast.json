@@ -47,5 +47,6 @@
   ],
   "ctr10k": [],
   "dbt2k": [],
-  "canopyLidar": []
+  "canopyLidar": [],
+  "sedimi": true
 }

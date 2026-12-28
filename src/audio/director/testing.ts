@@ -77,8 +77,8 @@ export const BANK = { x: -418.6, y: 395.8 }
 export const WEST_FLANK = { x: 785.7, y: -563.4 }
 /** Monte San Giorgio's east flank, 400 m from `WEST_FLANK` across the mountain. */
 export const EAST_FLANK = { x: 1185.7, y: -563.4 }
-/** The rendered house wall on Via Cesare Battisti where src/sim/__tests__/index.test.ts drives a Panda, on its cobbles. */
-export const HOUSE_WALL = { x: -429.85, y: 452.9 }
+/** The rendered wall of a house in Monzone built since 1954 (an older one is rubble stone), on its cobbles. */
+export const HOUSE_WALL = { x: -381.85, y: 458.61 }
 /** Gragnola's centre, walled in on every side. */
 export const GRAGNOLA = { x: -1751.2, y: 3360.4 }
 /** The riverbed's gravel 16 m under a bridge's asphalt deck. */

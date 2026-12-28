@@ -2,7 +2,8 @@
 // `fetch-rt` downloads for it. `pick-sheets` writes `ctr`, `pick-lidar` writes `lidar`, `dsm2021`
 // and `canopy`, `pick-canopy` writes `canopyLidar`; `dtm10` is written by hand, from the holes
 // `pick-lidar` reports and the provinces they lie in, and so are the older surveys (`ctr2009`,
-// `ctr10k`, `dbt2k`), from `rt-index`'s frames and archive names.
+// `ctr10k`, `dbt2k`), from `rt-index`'s frames and archive names, and `sedimi`, for a part with
+// ground in Tuscany.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -51,6 +52,8 @@ const ManifestSchema = v.object({
     ),
     [],
   ),
+  /** Whether the part takes its ground's cut of the dated footprints (`SEDIMI_URL`, one archive for all of Tuscany); not when absent. */
+  sedimi: v.optional(v.boolean(), false),
 })
 
 /** What `fetch-rt` downloads for one part. */

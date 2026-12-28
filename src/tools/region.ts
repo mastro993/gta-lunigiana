@@ -629,6 +629,9 @@ export const dtmDir = (region: Region): string =>
 /** Where `fetch-rt` writes a Lunigiana part's land cover (the UCS 2019), from the repository root (issue #17). */
 export const ucsFile = (part: Pick<Part, "key">): string => `data/raw/rt/ucs/${part.key}.json.gz`
 
+/** Where `fetch-rt` writes a Lunigiana part's dated footprints, from the repository root, without the extensions (`readShp`). */
+export const sedimiFile = (part: Pick<Part, "key">): string => `data/raw/rt/sedimi/${part.key}`
+
 /** Where `fetch-lig` writes a part's Regione Liguria sources (NC5, the DTM's crops, the land use), from the repository root (issue #12). */
 export const ligDir = (part: Pick<Part, "key">): string => `data/raw/lig/${part.key}`
 

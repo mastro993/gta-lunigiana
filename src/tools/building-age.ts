@@ -1,6 +1,6 @@
-// Which buildings are old (GLOSSARY: Old) where no dated footprint says so: those in a stone core
-// (GLOSSARY: Stone core), and those of a hamlet or a terrace block mostly in one, so that neither
-// splits at a core's radius.
+// Which buildings are old (GLOSSARY: Old): those a dated footprint shows standing in 1954
+// (dated-footprints.ts), and where none says, those in a stone core (GLOSSARY: Stone core) and those
+// of a hamlet or a terrace block mostly in one, so that neither splits at a core's radius.
 import { staticGrid } from "../sim/collide.ts"
 import { type Claim, settled } from "./building-evidence.ts"
 import type { BuildingF } from "./features.ts"
@@ -70,7 +70,7 @@ const unified = (
   return old.map((o, i) => (size[find(i)]! <= max ? 2 * olds[find(i)]! > size[find(i)]! : o))
 }
 
-/** Whether each of `buildings` is old: in a stone core, or in a hamlet or a terrace block mostly in one, whose vote adds to a core and takes nothing from it. */
+/** Whether each of `buildings` is old: as its dated footprint says, else in a stone core, or in a hamlet or a terrace block mostly in one, whose vote adds to a core and takes nothing from it. */
 export const oldBuildings = (
   buildings: ReadonlyArray<Pick<BuildingF, "outer" | "evidence">>,
 ): Array<boolean> => {
@@ -78,9 +78,9 @@ export const oldBuildings = (
     rings = aged.map((i) => buildings[i]!.outer)
   const inCore = rings.map((ring) => inStoneCore(...centroid(ring))),
     old = unified(rings, unified(rings, inCore, HAMLET_LINK, HAMLET), BLOCK_LINK)
-  const out = buildings.map(() => false)
+  const out = buildings.map((b) => b.evidence.old ?? false)
   aged.forEach((i, k) => {
-    out[i] = inCore[k]! || old[k]!
+    out[i] = buildings[i]!.evidence.old ?? (inCore[k]! || old[k]!)
   })
   return out
 }

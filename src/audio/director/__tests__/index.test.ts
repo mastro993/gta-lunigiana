@@ -518,11 +518,11 @@ test("what broke stays broken: a car's second crash on the same zone carries how
   assert.equal(hit(6, "front"), 0)
 })
 
-// Regression: a wall crash read its debris surface at the contact point, on the house front (here its grass verge), not on the street the car stands on.
+// Regression: a wall crash read its debris surface at the contact point, on the house front (here its paved verge), not on the street the car stands on.
 test("a wall crash's debris lands on the ground under the car, not on the house front it hit", () => {
   const director = rig(),
-    car0 = { x: -399.7, y: 435.5 },
-    front = { x: -399.7, y: 433.3 }
+    car0 = { x: -414.1, y: 502.2 },
+    front = { x: -413.06, y: 503.25 }
   director.hear(
     world(car0, { vehicles: [car(1, "panda", car0, { vx: 8 })], happenings: [wallHit(front, 10)] }),
   )

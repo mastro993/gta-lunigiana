@@ -2,7 +2,8 @@
 // build reads to data/raw/rt. Run: node src/tools/fetch-rt.ts <part>  (pnpm fetch-rt <part>), or
 // `node src/tools/fetch-rt.ts <part> ctr` for the part's surveys alone (the CTR sheets and
 // sections, the DBT), which leaves the terrain and the land cover as they are, `<part> ucs` for
-// its land cover alone, or `<part> canopy` for its pinned canopy alone. What it downloads comes from the part's manifest, data/parts/<part>.json
+// its land cover alone, `<part> sedimi` for its dated footprints alone, or `<part> canopy` for its
+// pinned canopy alone. What it downloads comes from the part's manifest, data/parts/<part>.json
 // (`manifest.ts`); the terrain mosaics every Lunigiana part's in order. With `--region <key>` of a
 // test region with terrain of its own (`ownTerrain`, issue #10) it writes that region's terrain
 // alone, to data/raw/rt/<key>. Needs `unzip` on the PATH, and `bsdtar` for the DBT. The archives are cached in the OS temp directory (`rt-cache.ts`). A file
@@ -30,6 +31,9 @@
 //   volumetric units, mn_ind = industrial artefacts, ar_str = road areas, ac_vei = carriageways,
 //   ar_vms = dirt tracks, zona_r = the mapped zones. No field of these names a person (zona_r_dt
 //   names the survey firms).
+// - sedimi/<part>.shp.gz + .dbf.gz: the dated footprints ("Sedime edificato periodizzato", CC BY 4.0),
+//   EPSG:3003, the records whose box meets the EPSG:3003 box + SEDIMI_PAD round a part whose
+//   manifest asks for them. One archive holds all of Tuscany (122 MB). No field names a person.
 // - dtm/<i>_<j>.bin: the terrain, a file a 2 km map tile (`dtm-tiles.ts`, issue #17): the tiles the
 //   part's rectangles meet, each over its square cut to the region's box and HALO round it, on 2 m
 //   cells in EPSG:3003. Each cell a tile's file holds stays as it is; the others are the 2 × 2 means
@@ -67,6 +71,7 @@ import { parseArgs } from "node:util"
 import { chmv2, lidarSurfaces, surface2021 } from "./canopy-sources.ts"
 import { CANOPY_DIR } from "./canopy.ts"
 import {
+  SEDIMI_URL,
   UCS,
   WFS_PAD,
   ctr10kUrl,
@@ -89,7 +94,7 @@ import { dbtRects, manifestPath, readManifest } from "./manifest.ts"
 import { getText } from "./net.ts"
 import { readOsm } from "./osm.ts"
 import { fetchedToday, writeRaw } from "./raw-lock.ts"
-import { PARTS, REGION, dtmDir, ligDir, osmFile, ucsFile } from "./region.ts"
+import { PARTS, REGION, type Rect, dtmDir, ligDir, osmFile, sedimiFile, ucsFile } from "./region.ts"
 import { fetch7z, fetchZip, findFile, mustFind } from "./rt-cache.ts"
 import { subsetShp } from "./shp.ts"
 import { UCS_CODES, readUcsFile } from "./ucs.ts"
@@ -105,6 +110,8 @@ if (REGION.test && !REGION.ownTerrain)
   throw new Error(`--region ${REGION.key} is built from Lunigiana's inputs: fetch none for it`)
 if (REGION.ownTerrain && positionals.length > 0)
   throw new Error(`--region ${REGION.key} has terrain alone: run fetch-rt without a stage`)
+/** The stages that fetch one thing alone: `ctr` the surveys, `ucs` the land cover, `sedimi` the dated footprints, `canopy` the pinned canopy. */
+const STAGES = ["ctr", "ucs", "sedimi", "canopy"]
 /** The part fetched for: a Lunigiana part named first, or a test region's own one. */
 const PART = REGION.ownTerrain
   ? REGION.parts.length === 1
@@ -113,30 +120,29 @@ const PART = REGION.ownTerrain
   : REGION.parts.find((p) => p.key === positionals[0])
 if (PART === undefined)
   throw new Error(
-    `usage: fetch-rt <part> [ctr | ucs | canopy], the part one of ${REGION.parts.map((p) => p.key).join(", ")}`,
+    `usage: fetch-rt <part> [${STAGES.join(" | ")}], the part one of ${REGION.parts.map((p) => p.key).join(", ")}`,
   )
-/** `ctr` fetches the surveys alone, `ucs` the land cover alone, `canopy` the pinned canopy alone; none fetches everything. */
+/** One of `STAGES`; none fetches everything. */
 const stage = REGION.ownTerrain ? undefined : positionals[1]
-if (
-  positionals.length > 2 ||
-  (stage !== undefined && stage !== "ctr" && stage !== "ucs" && stage !== "canopy")
-)
-  throw new Error(`unknown stage ${positionals.slice(1).join(" ")}: use ctr, ucs, canopy or none`)
+if (positionals.length > 2 || (stage !== undefined && !STAGES.includes(stage)))
+  throw new Error(
+    `unknown stage ${positionals.slice(1).join(" ")}: use ${STAGES.join(", ")} or none`,
+  )
 const OUT = join(ROOT, dtmDir(REGION)),
   SURVEYS = join(ROOT, "data/raw/rt")
 if (!existsSync(manifestPath(PART.key)))
   throw new Error(`no data/parts/${PART.key}.json: run pick-sheets and pick-lidar with --write`)
 const manifest = readManifest(PART.key)
 /**
- * The surveys of the ground the manifest lists, none for the land cover alone or a region with
+ * The surveys of the ground the manifest lists, none for another stage alone or a region with
  * terrain alone: the 2019 CTR 1:2000 sheets that map ground in the play area (cartoteca layer
  * rt_cartoteca.ctr2k), the 2009 ones (the same layer), the CTR 1:10 000 sections (ctr10k) and the
  * DBT's comuni (dbt.2k).
  */
 const surveys =
-  stage === "ucs" || stage === "canopy" || REGION.ownTerrain
-    ? { ctr: [], ctr2009: [], ctr10k: [], dbt2k: [] }
-    : manifest
+  (stage === undefined || stage === "ctr") && !REGION.ownTerrain
+    ? manifest
+    : { ctr: [], ctr2009: [], ctr10k: [], dbt2k: [] }
 /** Layers copied whole; AZR is in every sheet, AED in every sheet that maps a building (not 24E41). */
 const CTR_LAYERS = ["AED", "AGE", "AVI", "AZR", "AFE"] as const
 /** CTR code of a railway track centreline, the only VLI records kept. */
@@ -202,15 +208,11 @@ const DBT_LAYERS = {
   ar_vms: "010105_ar_vms",
   zona_r: "000201_zona_r",
 } as const
-/**
- * The EPSG:3003 box + WFS_PAD, on whole metres outwards, round every Lunigiana part whose manifest
- * lists DBT archive `name` (`dbtRects`): the DBT's records whose box meets it are pinned, the same
- * whichever of those parts fetches.
- */
-const dbtBoxOf = (name: string) =>
-  gaussBoagaBox(dbtRects(name, PARTS), WFS_PAD).map((v, k) =>
-    k < 2 ? Math.floor(v) : Math.ceil(v),
-  )
+/** The EPSG:3003 box round `rects`, widened by `pad`, on whole metres outwards. */
+const wholeBox = (rects: ReadonlyArray<Rect>, pad: number) =>
+  gaussBoagaBox(rects, pad).map((v, k) => (k < 2 ? Math.floor(v) : Math.ceil(v)))
+/** Past the part's box, m, its dated footprints are pinned: they lie a metre or two off the map's buildings. */
+const SEDIMI_PAD = 10
 
 for (const sheet of surveys.ctr) {
   const dir = await fetchZip(ctrUrl(sheet))
@@ -231,7 +233,8 @@ for (const name of surveys.ctr10k) {
   await pinOldCtr(ctr10kUrl(name), "ctr10k", section!, (layer) => `S_${section}_${year}_${layer}`)
 }
 for (const name of surveys.dbt2k) {
-  const dbtBox = dbtBoxOf(name)
+  // The box round every part that lists the archive: the same records whichever of them fetches.
+  const dbtBox = wholeBox(dbtRects(name, PARTS), WFS_PAD)
   const url = dbt2kUrl(name),
     source = `${url}, the records whose box meets EPSG:3003 ${dbtBox.join(",")}`
   const dir = await fetch7z(
@@ -248,6 +251,17 @@ for (const name of surveys.dbt2k) {
   }
 }
 if (stage === "ctr") process.exit(0)
+if ((stage === undefined || stage === "sedimi") && manifest.sedimi) {
+  const box = wholeBox(PART.rects, SEDIMI_PAD)
+  pinLayer(
+    await fetchZip(SEDIMI_URL),
+    "sedimi_6_soglie",
+    join(ROOT, sedimiFile(PART)),
+    `${SEDIMI_URL}, the records whose box meets EPSG:3003 ${box.join(",")}`,
+    { cut: (shp, dbf) => meetingBox(shp, dbf, box) },
+  )
+}
+if (stage === "sedimi") process.exit(0)
 
 /**
  * Pins the canopy of the part's tiles, each over its square cut to the region's box, through the
