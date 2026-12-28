@@ -76,9 +76,9 @@ skill](../../.claude/skills/map-part/SKILL.md) holds the steps, from the headroo
 Issue #3 holds the extent and the order of the parts; the part's issue (#17–#26) or the biome's
 (#13–#16) holds its checklist and acceptance criteria.
 
-- **Headroom**: a part starts with 10% headroom on each figure of the last map PR's headroom line:
-  a build peak under 2.7 GB, a start heap under 220 MB and a largest tile under 0.63 MB, against
-  their [scale limits](#scale-limits). Short of it, the part waits for an engine issue's PR to land.
+- **Headroom**: a part starts with 10% headroom on three figures of the last map PR's headroom line:
+  a build peak under 2.7 GB, a start heap under 135 MB and a largest tile under 0.63 MB, against
+  their [scale limits](#scale-limits). The first frame and the p95 frame need only their budget. Short of it, the part waits for an engine issue's PR to land.
 - **Footprint**: a critic, an agent other than the one that drew the part, reads `pnpm
   footprint-check`'s report and agrees with the edges. An edge moves in 100 m steps, or the mask
   bends round each drivable loop that leaves across a border and comes back within 150 m. A part

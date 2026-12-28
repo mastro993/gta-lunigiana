@@ -642,7 +642,7 @@ A second visit to a production build, after the service worker kept the first vi
 _Avoid_: cached start (the browser's HTTP cache stays off), repeat visit (the player's word for it)
 
 **Slice**:
-A piece of start-up work short enough to be a task of its own: a step of a generator that `drive` (`src/slices.ts`) runs, pausing between steps once 50 ms have passed (`decodeMapSteps`, `chunkTilesSteps`, `readyDeadEnds`), or a call that stands alone between two `yielded` pauses. The phone profile allows a task 200 ms. In play, a frame's share (2 to 8 ms) of putting a streamed tile together (`SLICE` in `src/stream.ts`).
+A piece of start-up work short enough to be a task of its own: a step of a generator that `drive` (`src/slices.ts`) runs, pausing between steps once 50 ms have passed (`decodeMapSteps`, `chunkTilesSteps`, `readyDeadEnds`), or a call that stands alone between two `yielded` pauses. A start's task should stay under 200 ms. In play, a frame's share (2 to 8 ms) of putting a streamed tile together (`SLICE` in `src/stream.ts`).
 _Avoid_: chunk (a square of the streamed world), step (a start-up step named on the title card, or a 1/60 s step of the sim)
 
 **Resting loop**:

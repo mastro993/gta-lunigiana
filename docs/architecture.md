@@ -840,8 +840,10 @@ not measured as a phone. Until 2026-12-28 it was, against a first frame of 6 s a
 budget is the 150 MB issue #180 asks for (issue #5's 245 MB before it; [map
 standards](standards/map.md)). A frame is due every 16.7 ms at 60 Hz.
 
-The bytes have no ceiling on a cold start, so the game may grow: a player downloads each file once,
-as the service worker keeps it ([Repeat visits](#repeat-visits)), and a warm start is held to 0.5 MB.
+The bytes have no ceiling on a cold start, so the game may grow: the service worker keeps the files
+a player has downloaded, and a warm start is held to 0.5 MB. A file comes over the wire again when a
+deploy changes it, as a new map does the global file, or when the browser drops or refuses the
+storage ([Repeat visits](#repeat-visits)).
 They had one of 5.0 MB from issue #180 until 2026-12-28, when the start stood at 4.995 MB and any
 addition broke it. A warm start that day downloaded 0.004 MB (production build, three runs, headless
 Chrome 159 on an M5 Pro). The first frame's budget is measured on a local server, so it holds the
