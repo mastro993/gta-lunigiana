@@ -92,5 +92,12 @@ as views of it (8.8 MB less; 200,000 queries answered as today's three grids, 38
 - After a jump of roughly 110–640 m the dice can differ from an earlier build's, since a walker
   250–500 m out no longer steps for the half second before `Populate` takes it.
 
+## Amendments
+
+- 2026-12-28: the 5.0 MB ceiling is gone, as the service worker keeps what a player has downloaded,
+  and so is the phone profile ([Start-up budgets](../architecture.md#start-up-budgets)). The decision
+  stands on the heap's 150 MB. An option rejected here for its bytes alone (the residents kept whole)
+  may be weighed again against the heap and the 0.9 s first frame.
+
 Issue: [#180](https://github.com/mastro993/gta-lunigiana/issues/180), under
 [#176](https://github.com/mastro993/gta-lunigiana/issues/176).

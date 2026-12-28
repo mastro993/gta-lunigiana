@@ -26,12 +26,12 @@ this WebGL page, so drive headless Chrome over CDP:
    over the 6 s after the card, on 2026-11-06). For sound, add
    `--autoplay-policy=no-user-gesture-required`.
 3. Drive it over CDP. For screenshots of map spots and the full map, for a cold start against
-   its budgets (the first frame, the bytes and the longest task before it, the frames after it and
-   the heap), and for a 40 m/s run across the map's tile seams (the slowest frame
+   its budgets (the first frame, the frames after it and the heap; the longest task and the bytes before
+   it are reported), and for a 40 m/s run across the map's tile seams (the slowest frame
    at each seam, the tiles in memory and the heap at the end), run
    `pnpm playtest shots|perf|drive … --port <port>`
-   ([docs/map-parts.md](../map-parts.md#adding-a-part)); `perf` loads on a cold cache as a phone,
-   or as a desktop with `--desktop` (`--warm`: a second visit, after the service worker kept the
+   ([docs/map-parts.md](../map-parts.md#adding-a-part)); `perf` loads on a cold cache
+   (`--warm`: a second visit, after the service worker kept the
    first one's files, on a production build), and fails on a broken budget
    ([Start-up budgets](../architecture.md#start-up-budgets)); `shots` and `perf` take
    `--date YYYY-MM-DD` to start the game on another day (its snow and its woods' leaves) and

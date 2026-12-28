@@ -4,7 +4,7 @@
 // src/tools/playtest-perf.ts).
 // Run: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--graphics preset[,switch=level…]]
 //      node src/tools/playtest.ts frames <url> <outdir> <base src path> <name>:<x>,<y>[,<texels/m>] … [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--size WxH] [--rounds N] [--graphics preset[,switch=level…]] …
-//      node src/tools/playtest.ts perf <url> [--desktop] [--warm] [--port N] [--seconds s] [--at x,y [--traffic N]] [--date YYYY-MM-DD] [--time HH:MM]  (pnpm perf …)
+//      node src/tools/playtest.ts perf <url> [--warm] [--port N] [--seconds s] [--at x,y [--traffic N]] [--date YYYY-MM-DD] [--time HH:MM]  (pnpm perf …)
 //      node src/tools/playtest.ts drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,x2,y2,…]
 // - shots needs a dev build (`pnpm exec vite`), whose page has `window.gta`, and fails on a
 //   production one. It dismisses the title card, then for each spot shows only the canvas, pins the
@@ -34,12 +34,12 @@
 //   every set is timed, the sets taking turns each round, so the GPU's clock (which moves more
 //   between runs than between presets) moves alike for each.
 // - perf works on dev and production builds (`pnpm build && pnpm preview`). It loads the page on a
-//   cold cache as a phone (or with --desktop as a desktop: the profiles in playtest-perf.ts) and
+//   cold cache, on the machine and the network as they are, and
 //   reports, as one JSON line, the first frame (s from navigation start to the card's "Press any
 //   key", which the game shows once its first frame is drawn), the MB downloaded before it, the
 //   longest task before it, the frame rate, the 95th and 99th percentiles and the slowest frame over
 //   --seconds s (10) after the card goes (ms between animation frames), and the JS heap after a
-//   forced GC (MB, 10^6 bytes). It exits 1 when a number breaks its profile's budget, after the
+//   forced GC (MB, 10^6 bytes). It exits 1 when a number breaks its budget, after the
 //   report, each broken budget on stderr. --at (a dev build's: `gta.teleport`) measures standing at
 //   (x, y) once the tiles there are in memory, and reports the traffic standing at the end
 //   (`gta.traffic`); --traffic N waits first until N traffic vehicles stand (60 s at most). --date and
@@ -78,11 +78,9 @@ import {
 import { compareScript, framesReport, type Frames, pngOf } from "./playtest-frames.ts"
 import {
   BYTES_BEFORE_FIRST_FRAME,
-  type Emulation,
   longestBefore,
   PERF_SCRIPT,
   perfReport,
-  PROFILES,
   tenths,
 } from "./playtest-perf.ts"
 import {
@@ -195,8 +193,8 @@ const READY_SCRIPT = `(() => {
   return document.getElementById("title-go")?.hidden === false ? "ready" : ""
 })()`
 
-/** What a load sets unless told otherwise: the desktop profile's viewport, which the shots and docs/standards/playtest.md use. */
-const METRICS = PROFILES.desktop.metrics
+/** What a load sets unless told otherwise: the viewport docs/standards/playtest.md starts Chrome at. */
+const METRICS = { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false }
 /** Longest wait for the title card to say "Press any key": a cold dev server transforms every module first. */
 const LOAD_TIMEOUT_MS = 180_000
 
@@ -204,7 +202,7 @@ const LOAD_TIMEOUT_MS = 180_000
 export const prepare = async (
   tab: Tab,
   init?: string,
-  metrics: Emulation["metrics"] = METRICS,
+  metrics: typeof METRICS = METRICS,
 ): Promise<void> => {
   tab.on("Runtime.exceptionThrown", (params) => {
     const details = params.exceptionDetails as {
@@ -240,7 +238,7 @@ const load = async (
   tab: Tab,
   url: string,
   init?: string,
-  metrics: Emulation["metrics"] = METRICS,
+  metrics: typeof METRICS = METRICS,
 ): Promise<number> => {
   await prepare(tab, init, metrics)
   return navigate(tab, url)
@@ -393,26 +391,15 @@ const compareFrames = async (
   }
 }
 
-/** Slows the tab's CPU and network as `emulation` says, with touch on a mobile screen, and turns its cache off: every load is a first visit. */
-const emulate = async (tab: Tab, emulation: Emulation): Promise<void> => {
+const perf = async (tab: Tab, command: Extract<Command, { command: "perf" }>): Promise<Report> => {
+  // The cache off: every load is a first visit.
   await tab.send("Network.enable")
   await tab.send("Network.setCacheDisabled", { cacheDisabled: true })
-  await tab.send("Emulation.setCPUThrottlingRate", { rate: emulation.cpuSlowdown })
-  if (emulation.network !== undefined)
-    await tab.send("Network.emulateNetworkConditions", { offline: false, ...emulation.network })
-  if (emulation.metrics.mobile)
-    await tab.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 })
-}
-
-const perf = async (tab: Tab, command: Extract<Command, { command: "perf" }>): Promise<Report> => {
-  const emulation = PROFILES[command.profile]
-  await emulate(tab, emulation)
   // Whatever an earlier run left (a service worker, its cache) would make this a second visit.
   await forgetOrigin(tab, command.url)
   await prepare(
     tab,
     command.date === undefined ? PERF_SCRIPT : `${startOnScript(command.date)};${PERF_SCRIPT}`,
-    emulation.metrics,
   )
   await navigate(tab, command.url)
   // The second visit: once the worker holds the first one's files, with its own requests counted.
@@ -448,7 +435,6 @@ const perf = async (tab: Tab, command: Extract<Command, { command: "perf" }>): P
   const timeOrigin = await evaluate<number>(tab, "performance.timeOrigin")
   const workerBytes = workerBytesBy(worker?.() ?? [], (timeOrigin + firstFrame) / 1000)
   const { numbers, over } = perfReport(
-    command.profile,
     {
       firstFrameS: firstFrame / 1000,
       downloadMB: ((await evaluate<number>(tab, BYTES_BEFORE_FIRST_FRAME)) + workerBytes) / 1e6,
@@ -461,7 +447,6 @@ const perf = async (tab: Tab, command: Extract<Command, { command: "perf" }>): P
   return {
     line: JSON.stringify({
       url: command.url,
-      profile: command.profile,
       ...(command.warm ? { warm: true } : {}),
       ...numbers,
       ...(command.at === undefined

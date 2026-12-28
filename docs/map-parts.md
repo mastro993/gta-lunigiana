@@ -253,10 +253,10 @@ relation that lacks a member way or one of its nodes.
   already running ([docs/standards/playtest.md](standards/playtest.md)) in a tab of its own: `shots
   <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map]` pins the view on each spot (dev builds only:
   it needs `window.gta`) and writes a PNG each, `map` the full map; `perf <url>` loads the page on a
-  cold cache as a phone (`--desktop`: as a desktop) and prints the first frame (the card's "Press
+  cold cache and prints the first frame (the card's "Press
   any key"), the MB downloaded and the longest task before it, the frame rate, the p95, p99 and
   slowest frame and the JS heap after a forced GC, failing (exit 1, after the report) when one
-  breaks its profile's budget ([Start-up budgets](architecture.md#start-up-budgets)), with `--at
+  breaks its budget ([Start-up budgets](architecture.md#start-up-budgets)), with `--at
   x,y` (dev builds) standing at that point once its tiles are in memory, reporting the traffic
   standing at the end (`gta.traffic`), and with `--traffic N` first waiting until N traffic vehicles
   stand there (60 s at most). Every mode fails, exit 1 with no report, once the game stops: at once
