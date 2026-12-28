@@ -13,7 +13,16 @@ const metal = { metal: true, pitch: 0.12, eaves: 0.3, covers: [PALETTE.metalRoof
 export const RURAL = {
   farmhouse: {
     roof: { forms: ["gable", "gable", "hip"], pitch: 0.4, eaves: 0.5, covers: OLD_TILES },
-    walls: [...STONE, PALETTE.plasterFaded, PALETTE.plasterOchre],
+    // Three in five show bare stone.
+    walls: [
+      ...STONE,
+      PALETTE.plasterFaded,
+      PALETTE.plasterFaded,
+      PALETTE.plasterFaded,
+      PALETTE.plasterOchre,
+      PALETTE.plasterOchre,
+      PALETTE.plasterOchre,
+    ],
     shutters: [PALETTE.woodBrown, PALETTE.shutterGreen],
   },
   barn: {
@@ -23,6 +32,7 @@ export const RURAL = {
   metato: {
     roof: { forms: ["gable"], pitch: 0.4, eaves: 0.3, covers: OLD_TILES, slabs: true },
     walls: [PALETTE.stoneSmoked],
+    details: { woodpile: true },
   },
   industrial: {
     roof: { forms: ["gable"], ...metal },

@@ -188,7 +188,8 @@ const leafShape = (): BufferGeometry => {
  * snow), transparent and writing no depth, so the outlines draw no line round a leaf in the air,
  * but opaque to the eye. The target's alpha keeps the higher of the leaf's 1 and its own, so a
  * leaf over the ground cover (`COVER_ALPHA`) or an actor (2) keeps their mark and the outlines and
- * the rain splashes leave it as they leave them, and one over the water hides its mirror. Its
+ * the rain splashes leave it as they leave them, one over the water hides its
+ * mirror, and one over wet paving keeps its share (`PAVED_MARK`). Its
  * program is the smoke's (the blend is the GPU's state, not the program's): nothing new compiles.
  */
 const material = weatherMaterial(

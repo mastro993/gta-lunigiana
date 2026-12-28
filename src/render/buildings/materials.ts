@@ -6,7 +6,7 @@
  * @module render/buildings/materials
  */
 import { PALETTE } from "../palette.ts"
-import type { RoofForm, RoofStyle } from "./roofs.ts"
+import type { Roof, RoofForm, RoofStyle } from "./roofs.ts"
 
 /** Values a building takes one of by its id: one listed twice is taken twice as often. */
 export type Choice<T = number> = readonly [T, ...ReadonlyArray<T>]
@@ -28,6 +28,26 @@ type Roofing =
       readonly sunk?: number
     }
 
+/** What a type's buildings carry beyond walls, openings and a roof (`details.ts`). */
+interface Details {
+  /** How many chimneys stand by the ridge: none on a flat roof or an annex. */
+  readonly chimneys?: Choice
+  /** Share of the buildings whose door has a round head. */
+  readonly arched?: number
+  /** Share of the buildings with stone stairs up the outside to the first floor, where a wall has room (`stairs.ts`). */
+  readonly stairs?: number
+  /** A course of stone under the eaves. */
+  readonly corbels?: true
+  /** A church's front, with a rose window of this radius at most, m (`church-front.ts`). */
+  readonly rose?: number
+  /** A belfry of arches under the eaves, on a building with no battlements (`towers.ts`). */
+  readonly belfry?: true
+  /** Merlons round a flat roof (`towers.ts`). */
+  readonly battlements?: true
+  /** Wood stacked against a wall. */
+  readonly woodpile?: true
+}
+
 /** How a type is drawn (GLOSSARY: Recipe); where its openings stand is `RHYTHMS`' (`facades.ts`). */
 export interface Recipe {
   readonly roof: Roofing
@@ -36,10 +56,37 @@ export interface Recipe {
   readonly shutters?: Choice
   /** Its door, in place of wood. */
   readonly door?: number
+  readonly details?: Details
 }
 
-/** Bare rubble stone: grey, brown and warm sandstone. */
-export const STONE: Choice = [PALETTE.stoneGrey, PALETTE.stoneBrown, PALETTE.stoneWarm]
+/** How one building is drawn: its recipe with what its id draws from it (`lookOf`). */
+export interface Look {
+  /** Render y of its eaves. */
+  readonly eave: number
+  readonly roof: Roof
+  readonly roofHex: number
+  readonly wallHex: number
+  readonly shutterHex: number
+  readonly doorHex: number
+  readonly details: Details
+  readonly chimneys: number
+  readonly arched: boolean
+  readonly stairs: boolean
+  readonly belfry: boolean
+}
+
+/** `hex` with each channel scaled by `by`. */
+const shaded = (hex: number, by: number): number =>
+  [16, 8, 0].reduce((sum, shift) => sum | (Math.round(((hex >> shift) & 0xff) * by) << shift), 0)
+
+/** How light each house's stone is beside its kind's: no two quarries, nor two centuries of soot, are alike. */
+const SHADES = [0.88, 1, 1.1] as const
+/** Bare rubble stone: grey, brown and warm sandstone, each darker, as it is, and lighter. */
+export const STONE = SHADES.flatMap((by) => [
+  shaded(PALETTE.stoneGrey, by),
+  shaded(PALETTE.stoneBrown, by),
+  shaded(PALETTE.stoneWarm, by),
+]) as unknown as Choice
 /** Old tiles: the villages' own, and a quarter of them dark with moss. */
 export const OLD_TILES: Choice = [
   PALETTE.roofTile,

@@ -3,9 +3,10 @@
  * (two `street_lamp` nodes in the raw OSM), so they are placed here, deterministically from the
  * map's roads and buildings (the build runs `bakeLamps` over the whole map's roads and each tile file
  * keeps the lamps that stand in it, with their indices in the whole list: `TileData.lamps`): along primary,
- * secondary, tertiary, unclassified, residential and service roads (`LIT`), every ≈ 28 m where a
+ * secondary, tertiary, unclassified, residential and service roads, paths and steps (`LIT`), every ≈ 28 m where a
  * house wall fronts the road within 6 m of the carriageway (the road point lies square in front of it) and at
- * least four buildings stand within 40 m (a village, not a lone farmhouse). Each lantern hangs
+ * least four buildings stand within 40 m (a village, not a lone farmhouse), ten by a path or steps (a historic
+ * centre's pedestrian streets, which the map holds as paths, not a footpath by a hamlet). Each lantern hangs
  * 0.6 m out from the wall, its bracket 4.5 m up, between two columns of openings, in the open (not inside a
  * neighbour's house). A lamp is drawn into its chunk like any static piece: bracket, cap, body and
  * foot solid, the glass in the glow layer (lit at night, not drawn by day, when the dark body inside
@@ -49,8 +50,8 @@ export interface StreetLamp {
 
 /**
  * Road classes lit where houses line them, each with the turn its lamps are placed in: the main
- * roads through the villages as one (primary, secondary, tertiary), then the narrower ones. No
- * motorway or trunk road runs between houses.
+ * roads through the villages as one (primary, secondary, tertiary), then the narrower ones, then
+ * the streets only walked. No motorway or trunk road runs between houses.
  */
 export const LIT: Readonly<Partial<Record<RoadClass, number>>> = {
   primary: 0,
@@ -59,7 +60,11 @@ export const LIT: Readonly<Partial<Record<RoadClass, number>>> = {
   unclassified: 1,
   residential: 2,
   service: 3,
+  path: 4,
+  steps: 4,
 }
+/** The classes only walked: lit where they run between the houses of a borgo or a town, not where a footpath passes a hamlet. */
+const WALKED: ReadonlySet<string> = new Set<RoadClass>(["path", "steps"])
 /** Metres between the points tried along a road. */
 const STEP = 3
 /** Metres along a road between its lamps. */
@@ -68,8 +73,8 @@ const SPACING = 28
 const GAP = 18
 /** Farthest a holding wall stands from the carriageway's edge, m; nearest is 0.3 m inside it (a house on the kerb). */
 const REACH = { out: 6, in: 0.3 } as const
-/** A village: at least this many buildings within this radius (m) of the lamp. */
-const VILLAGE = { radius: 40, buildings: 4 } as const
+/** A village: at least this many buildings within this radius (m) of the lamp, and a borgo, where walked streets are lit. */
+const VILLAGE = { radius: 40, buildings: 4, borgo: 10 } as const
 /** Bracket height over the ground outside the wall, m; a lower house takes it 0.4 m under its eaves, down to 3 m. */
 const MOUNT = { height: 4.5, lowest: 3, eaves: 0.4 } as const
 /** How far the lantern's centre stands out from the wall or the pole, m, and hangs under the bracket. */
@@ -105,14 +110,14 @@ const between = (b: Building, edge: number, len: number, s: number): number | un
   return best
 }
 
-/** Whether at least VILLAGE.buildings buildings have their box centre within VILLAGE.radius of (x, y). */
-const inVillage = (x: number, y: number): boolean => {
+/** Whether at least `buildings` buildings have their box centre within VILLAGE.radius of (x, y). */
+const amongHouses = (x: number, y: number, buildings: number): boolean => {
   let n = 0
   const r = VILLAGE.radius
   buildingsIn(x - r, y - r, x + r, y + r, (_i, _b, [x0, y0, x1, y1]) => {
     if (Math.hypot((x0 + x1) / 2 - x, (y0 + y1) / 2 - y) <= r) n++
   })
-  return n >= VILLAGE.buildings
+  return n >= buildings
 }
 
 /** Whether (x, y) lies inside any building's footprint. */
@@ -202,7 +207,7 @@ const eachStep = (road: Road, visit: (x: number, y: number) => void): void => {
  * Every street lamp along `roads` (the whole map's, in its order), placed road by road (widest
  * class first, then map order), so the same map always gives the same lamps: at each point tried
  * SPACING m or more past the road's last lamp, the lamp of the nearest wall fronting it
- * (`mountNear`), in a village and GAP m or more from every lamp placed. What a point's lamp would
+ * (`mountNear`), in a village (by a walked street, a borgo) and GAP m or more from every lamp placed. What a point's lamp would
  * be reads the buildings round it alone, so it is worked out first for every point, tile by tile
  * (`byTile`): road by road, the build, which keeps a few tiles decoded, decoded a tile again for
  * most points.
@@ -211,16 +216,20 @@ export const placeLamps = (roads: ReadonlyArray<Road>): Array<StreetLamp> => {
   const lit = roads.filter((r) => r.tunnel !== true && LIT[roadClassOf(r)] !== undefined)
   lit.sort((a, b) => LIT[roadClassOf(a)]! - LIT[roadClassOf(b)]!)
   const xy: Array<number> = [],
-    half: Array<number> = []
-  for (const road of lit)
+    half: Array<number> = [],
+    houses: Array<number> = []
+  for (const road of lit) {
+    const least = WALKED.has(road.cls) ? VILLAGE.borgo : VILLAGE.buildings
     eachStep(road, (x, y) => {
       xy.push(x, y)
       half.push(road.w / 2)
+      houses.push(least)
     })
+  }
   const mounted = new Map<number, StreetLamp>()
   for (const p of byTile(half.length, (p) => ({ x: xy[2 * p]!, y: xy[2 * p + 1]! }))) {
     const lamp = mountNear(xy[2 * p]!, xy[2 * p + 1]!, half[p]!)
-    if (lamp !== undefined && inVillage(lamp.x, lamp.y)) mounted.set(p, lamp)
+    if (lamp !== undefined && amongHouses(lamp.x, lamp.y, houses[p]!)) mounted.set(p, lamp)
   }
   const lamps: Array<StreetLamp> = []
   const cells = new Map<number, Array<StreetLamp>>()

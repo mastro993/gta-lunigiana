@@ -1,11 +1,11 @@
 /**
- * Water reflections (a graphics switch, High and Ultra): banks, bridges, houses and boats mirrored
- * in the sea, lakes and rivers, worked out in the post pass from the frame itself (`pipeline.ts`).
+ * Reflections (a graphics switch, High and Ultra): banks, bridges, houses and boats mirrored in the
+ * sea, lakes and rivers, and people, cars, lit windows and lamps in wet roads and paved squares, worked out in the post pass from the frame itself (`pipeline.ts`).
  *
  * - The water marks how much it mirrors in the scene target's alpha (`render/sky/water-shader`):
  *   every other opaque material writes 1, and smoke or rain blended over the water raises it, so
- *   less mirrors under them; a lamp beam adds its light and leaves it. A texel mirrors `1 − alpha`
- *   of what its reflected ray meets.
+ *   less mirrors under them; a lamp beam adds its light and leaves it. A water texel mirrors
+ *   `1 − alpha` of what its reflected ray meets; wet paving writes its share over 1 (`PAVED_MARK`).
  * - The ray: the view's direction reflected about the texel's normal from depth (`depth-effects.ts`).
  *   The camera is orthographic, so every texel looks along the same direction, and level water's
  *   ray climbs straight up the texel's screen column at 30°, its depth growing 1/√3 of a texel's
@@ -34,6 +34,23 @@
  * @module render/reflections
  */
 import { Vector2 } from "three"
+
+/**
+ * Wet paving (a road, or the terrain's) writes 1 plus its mirror share × `scale` as its alpha
+ * (`render/sky/surface`), always under `under` (a share of 0.5). The water writes under 1, so the
+ * rain's splashes tell the two apart: they fall on the road and not on the water, which draws its
+ * own rings. What blends over a texel (rain, snow, smoke, a tyre mark, a blob shadow) draws its alpha
+ * toward 1, so the road's share fades under it and never turns into the water's. The scale is small,
+ * so an actor's 2 reads as paving only behind 97% of cover; HalfFloat still holds the share to 1/64.
+ */
+export const PAVED_MARK = { scale: 1 / 16, under: 1 + 0.5 / 16 } as const
+
+/** The GLSL of the share a texel of scene alpha `a` mirrors: the water's under 1, wet paving's just over it, none for the rest. */
+const MIRROR_SHARE = /* glsl */ `
+  float mirrorShare(float a) {
+    return a < 1.0 ? min(1.0 - a, 1.0) : a < ${PAVED_MARK.under} ? (a - 1.0) / ${PAVED_MARK.scale} : 0.0;
+  }
+`
 
 /** The switch's cell, which the post pass holds by reference: write `.value` only. */
 export const makeReflections = () => ({ uWaterReflections: { value: false } })
@@ -87,14 +104,14 @@ export const BLOCKS_VERTEX = /* glsl */ `
   uniform sampler2D tColor;
   uniform vec2 uRtSize;
   flat varying float vFrom;
-
+${MIRROR_SHARE}
   void main() {
     vec2 apart = uRtSize / vec2(${glsl(SAMPLES.across)}, ${glsl(SAMPLES.up)});
     float water = 0.0, lowest = uRtSize.y;
     for (int y = 0; y < ${SAMPLES.up}; y++) {
       for (int x = 0; x < ${SAMPLES.across}; x++) {
         vec2 t = (vec2(x, y) + 0.5) * apart;
-        if (texelFetch(tColor, ivec2(t), 0).a >= 1.0) continue;
+        if (mirrorShare(texelFetch(tColor, ivec2(t), 0).a) <= 0.0) continue;
         water++;
         lowest = min(lowest, max(t.y - apart.y, 0.0));
       }
@@ -127,7 +144,7 @@ export const BLOCKS_FRAGMENT = /* glsl */ `
 
 /**
  * The GLSL: the switch's uniform and `vec3 waterReflection(vec4 c, vec2 t)`, the scene colour of
- * target texel `t` (its alpha the water's mirror share) with what its reflected ray meets mixed in.
+ * target texel `t` (its alpha holding its mirror share) with what its reflected ray meets mixed in.
  * `tBlocks` is the depth blocks' target (`BLOCKS_FRAGMENT`). The including shader declares `tColor`,
  * `uRtSize`, `POST_GLSL`'s camera uniforms (`sky/post.ts`) and `DEPTH_GLSL`'s `depthOf`, `slopesAt`
  * and `normalOf` (`depth-effects.ts`).
@@ -135,13 +152,13 @@ export const BLOCKS_FRAGMENT = /* glsl */ `
 export const REFLECTIONS_GLSL = /* glsl */ `
   uniform bool uWaterReflections;
   uniform highp sampler2D tBlocks;
-
+${MIRROR_SHARE}
   // a + b, rounded. The target is under 65,536 texels wide, so the XOR is with 0, but no compiler can know it: one that
   // may reorder sums would otherwise fold a run of these into a product, which rounds apart from the march.
   float plus(float a, float b) { return uintBitsToFloat(floatBitsToUint(a + b) ^ (uint(uRtSize.x) >> 16)); }
 
   vec3 waterReflection(vec4 c, vec2 t) {
-    float share = clamp(1.0 - c.a, 0.0, 1.0);
+    float share = mirrorShare(c.a);
     if (!uWaterReflections || share <= 0.0) return c.rgb;
     float d = depthOf(t);
     vec2 s = slopesAt(t, d);

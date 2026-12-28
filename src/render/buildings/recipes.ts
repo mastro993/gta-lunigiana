@@ -12,7 +12,7 @@ import { PALETTE } from "../palette.ts"
 import { eaveOf } from "./facades.ts"
 import { HISTORIC, slabShare } from "./historic.ts"
 import { HOMES } from "./homes.ts"
-import { type Choice, FLAT, type Recipe, SLABS, WOOD } from "./materials.ts"
+import { type Choice, FLAT, type Look, type Recipe, SLABS, WOOD } from "./materials.ts"
 import { PUBLIC } from "./public.ts"
 import { flatRoof, type Roof, roofOf } from "./roofs.ts"
 import { RURAL } from "./rural.ts"
@@ -20,18 +20,16 @@ import { RURAL } from "./rural.ts"
 const RECIPES: Record<BuildingType, Recipe> = { ...HISTORIC, ...HOMES, ...PUBLIC, ...RURAL }
 
 /** What a building's id draws, each apart from the others. */
-const DRAW = { form: 1, cover: 2, wall: 3, shutter: 4, slab: 5 } as const
-
-/** How one building is drawn. */
-export interface Look {
-  /** Render y of its eaves. */
-  readonly eave: number
-  readonly roof: Roof
-  readonly roofHex: number
-  readonly wallHex: number
-  readonly shutterHex: number
-  readonly doorHex: number
-}
+const DRAW = {
+  form: 1,
+  cover: 2,
+  wall: 3,
+  shutter: 4,
+  slab: 5,
+  chimneys: 6,
+  arched: 7,
+  stairs: 8,
+} as const
 
 /** How far the colours of a building out of use dull toward bare stone. */
 const DULLED = 0.4
@@ -44,7 +42,13 @@ const dulled = (hex: number): number =>
 
 /** The look of `b`: what its recipe gives its id. */
 export const lookOf = (b: Building): Look => {
-  const { roof: roofing, walls, shutters = WOOD, door = PALETTE.woodBrown } = RECIPES[b.type],
+  const {
+      roof: roofing,
+      walls,
+      shutters = WOOD,
+      door = PALETTE.woodBrown,
+      details = {},
+    }: Recipe = RECIPES[b.type],
     id = b.annexOf ?? b.id,
     draw = <T>(from: Choice<T>, salt: number): T =>
       from[Math.floor(hash01(id, salt) * from.length)]!,
@@ -69,10 +73,16 @@ export const lookOf = (b: Building): Look => {
     wallHex: worn(draw(walls, DRAW.wall)),
     shutterHex: worn(draw(shutters, DRAW.shutter)),
     doorHex: worn(door),
+    details,
+    chimneys: details.chimneys === undefined ? 0 : draw(details.chimneys, DRAW.chimneys),
+    // An annex of a house has its own door and walls, so its own draws.
+    arched: hash01(b.id, DRAW.arched) < (details.arched ?? 0),
+    stairs: hash01(b.id, DRAW.stairs) < (details.stairs ?? 0),
+    belfry: details.belfry === true && !(details.battlements === true && roof.form === "flat"),
   }
 }
 
-/** Render y of a building's highest point: its ridge, or its parapet's top. */
+/** Render y of the top of a building's walls and roof, its ridge or its parapet's: what stands over it (a chimney, a merlon, a cross, a church front's gable) is too slim to hide anyone from the camera. */
 export const topOf = (b: Building): number => {
   const { eave, roof } = lookOf(b)
   return eave + roof.rise
