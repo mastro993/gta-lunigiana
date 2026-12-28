@@ -628,20 +628,6 @@ _Code_: `peopleOut` in `src/sim/systems/populate.ts` · _Avoid_: crowd, density 
 The share of the most people out at a Rome hour on a kind of day, never above 1 (a Saturday's 11:00); with it, the farm hours the cows and pigs are out (07:00–19:00).
 _Code_: `outShare`, `farmAnimalsOut` in `src/sim/population/outings.ts` · _Avoid_: schedule (a Ritmo system's order), activity
 
-## Portable objects
-
-**Item id**:
-The stable name of a physical item definition in `src/sim/items.ts`. A world entity is its instance:
-the id says what it is, while `ItemCondition` says how much of it remains.
-
-**World object**:
-One saved portable-entity instance with `WorldItem`, `Pose`, `Motion`, `ItemCondition` and one
-`ObjectState` phase. It can rest in the world, be carried by one player or fly after a throw.
-
-**Merchant class**:
-The future economy's separate store kind: a legitimate store, black market, pawn shop or street
-trader. Compatibility is data in the shared item definition; there is no shop UI yet.
-
 ## Performance
 
 **Start-up budget**:
