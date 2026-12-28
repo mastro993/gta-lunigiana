@@ -11,11 +11,13 @@ test("deck ends: on Lunigiana a walker under a road deck heading out past its en
   // Known limits. At the SS1's fork by Sarzana (86257908) the surfaces of two roads at grade blend into a ramp 5 m high over
   // less than a metre. By 100468174 the motorway's carriageway reaches 4 m in under the road's edge, too far in for a wall on
   // it. By 653819480 the walker crosses the road's edge where its own verge's walkers do, which the build keeps open
-  // (`waysOnto` in src/tools/end-steps.ts). 717897185 lies in the micro-mapped knot by Aulla under-decks.map-test.ts lists.
+  // (`waysOnto` in src/tools/end-steps.ts). 717897184 and 717897185 lie in the micro-mapped knot by Aulla
+  // under-decks.map-test.ts lists.
   const known = [
     "primary bridge 86257908: its last end",
     "service bridge 100468174: its first end",
     "service bridge 653819480: its last end",
+    "steps bridge 717897184: its last end",
     "path bridge 717897185: its last end",
   ]
   assert.deepEqual(

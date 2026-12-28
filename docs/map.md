@@ -4514,10 +4514,11 @@ deck only from its level, along the road at its ends.
   road does. The build first walks each road meeting the end onto the deck, on its centreline and
   both verges, from 6 m back to 6 m on (`waysOnto`): where that walk reaches the deck's top with no
   step of 2 m or more, no wall stands within a body of it, as a verge leads onto its deck from as
-  far under it (above). Nor does one stand on a road at the step's foot, on its level, more than 1 m
-  in from its carriageway's edge (`OVERHUNG`) or near its middle: that outer metre lies under the
-  edge of the road over it, whose surface lifted whoever stepped there. Opened wherever a verge
-  stood within 2 m of the end instead, the walls let walkers from under the decks up onto them.
+  far under it (above). Nor does one stand on a road at the step's foot, on its level, but in the
+  outer metre of one over 4 m wide (`OVERHUNG`), which lies under the edge of the road over it,
+  whose surface lifted whoever stepped there (`map.map-test.ts` lets a wall there only with the
+  ground stepping up behind it). Opened wherever a verge stood within 2 m of the end instead, the
+  walls let walkers from under the decks up onto them.
 
 The walls under the decks are worked out on the game's ground, as a deck's ends meet it: on the
 build's own ground copy they stood a few centimetres off, the most 2.41 m at the north end of

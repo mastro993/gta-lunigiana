@@ -37,8 +37,8 @@ const ALONG = 0.25
 const EITHER = 0.1
 /**
  * How far in from its carriageway's edge a road at a step's foot may have a wall, m: that strip lies
- * under the edge of the road over it, whose surface lifted whoever stepped there. Farther in, and
- * within NEAR_BY of its middle, no wall stands on a road.
+ * under the edge of the road over it, whose surface lifted whoever stepped there. Farther in, or on
+ * a road under four times as wide, no wall stands on it.
  */
 const OVERHUNG = 1
 /** How far off a wall the walls' check stands someone on a road's middle (map.map-test.ts), m. */
@@ -214,11 +214,11 @@ export const endSteps = (
     carriageways = segIndex<number>()
   roads.forEach((r, i) => {
     if (near(...grownBox(ringBox(lines[i]!.pts), r.w / 2)))
-      carriageways.addLine(lines[i]!.pts, Math.max(NEAR_BY, r.w / 2 - OVERHUNG), i)
+      carriageways.addLine(lines[i]!.pts, r.w / 2 - (r.w / 2 > 2 * OVERHUNG ? OVERHUNG : 0), i)
   })
   const walls: Array<number> = [],
     levels: Array<number> = []
-  /** Whether (x, y) lies on a road, past the strip of its edge OVERHUNG wide, where its surface meets a wall of `level`. */
+  /** Whether (x, y) lies on a road, past the strip of a wide one's edge (OVERHUNG), where its surface meets a wall of `level`. */
   const driven = (x: number, y: number, level: number) => {
     let on = false
     carriageways.within(x, y, ({ data: road }) => {
