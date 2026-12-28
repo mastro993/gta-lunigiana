@@ -946,12 +946,12 @@ sim functions; how the sky host, the materials and the post pass fit in the fram
   dust in the ground's colour on a dry gravel, dirt or sand one, more the faster it goes; none from
   a wheel under water or from a vehicle in the air, whose tracks end where it leaves the ground.
 - **Night lights.** The lamps come on as the light falls from 0.125 to 0.08 of the settled noon's,
-  about ten minutes after sunset, and in storms and thick fog. A home's windows are half lit, by a
-  hash per window; sheds, garages and barns keep their shutters closed, and the panes are not drawn
-  by day, so the daytime look is unchanged. Street lamps hang as lanterns on house walls, as in the
+  about ten minutes after sunset, and in storms and thick fog. Half the windows of homes, offices and
+  shops are lit, by a hash per window; sheds, garages, barns, towers and buildings out of use stay
+  dark, and the panes are not drawn by day, so the shutters and the dark glass show then. Street lamps hang as lanterns on house walls, as in the
   villages here, where no lamp data exists: along primary, secondary, tertiary, unclassified,
   residential and service roads among at least 4 buildings within 40 m, every 28 m or more and at
-  least 18 m apart, 4.5 m up (lower under low eaves, never under 3 m), between two windows. More
+  least 18 m apart, 4.5 m up (lower under low eaves, never under 3 m), clear of the windows. More
   stand on poles along the station platforms, every 18 m, their lanterns 4 m
   over the platform. Traffic and the player's car light their lamps, parked cars stay dark; 4
   headlight beams (the player's car or train and the 3 nearest lit traffic cars or AI trains) and 8

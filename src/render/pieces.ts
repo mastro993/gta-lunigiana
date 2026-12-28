@@ -17,7 +17,7 @@
 import type { Layer, TileVectors } from "../sim/map/format/tile-file.ts"
 import { type Lamp, MAP } from "../sim/map/index.ts"
 import { tilesOver } from "../sim/map/tiles.ts"
-import { buildingPiece } from "./buildings.ts"
+import { buildingPiece } from "./buildings/piece.ts"
 import { CHUNKS, chunkOf } from "./chunks.ts"
 import type { Piece } from "./geometry.ts"
 import { liftPieces } from "./lifts.ts"

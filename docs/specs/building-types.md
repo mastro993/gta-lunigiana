@@ -85,6 +85,9 @@ below):
    pin-raw` publishes them.
 6. **Piagne** (grey sandstone slabs) on a share of the borgo houses' and metati's roofs, the share
    rising up the valley (Pontremoli, Zeri, Bagnone, Comano, Filattiera); faded coppi on the rest.
+   Slice 2 counted the share on the 2023 orthophoto: 8% low in the valley, 14% round Comano, 20% up
+   the Magra past Pontremoli and 68% in the Zerasco. The tower houses, churches and towers take the
+   same share, as the prototype drew some of them.
 7. **Order**: types and silhouettes ("sagome") on the whole map first, then the details family by
    family.
 
@@ -180,9 +183,9 @@ Besides its type a building may carry:
 7. **The front** is the outer edge facing the nearest road within 30 m: it holds the door and any
    shop front. Without one, the longest wall that is not shared does.
 8. **Roofs by footprint.** A footprint filling more than 78% of its oriented rectangle and at most
-   24 m deep (today's test, `hasHipRoof`) takes its recipe's form; one made of right-angled parts
+   24 m deep takes its recipe's form; one made of right-angled parts
    (L, T, U, Z: 22% of footprints by the probe's shape count) is split into at most three such
-   rectangles, each roofed at the common eave; any other footprint, and every footprint with a
+   rectangles, each at most 24 m deep and roofed at the common eave; any other footprint, and every footprint with a
    courtyard (a hole), takes a flat roof with a parapet, or an `industrial` one a low metal roof of
    at most 10°. No pitch passes the hip roof's 0.4 rise a metre, and no flat roof is painted as
    tiles.
@@ -248,10 +251,11 @@ flowchart LR
 - **Recipes at render time**, in `src/render/buildings/` (replacing `buildings.ts` and `roof.ts`):
   `recipes.ts` (the shared palettes and the lookup by type), one module per family holding its
   types' recipes and details (`historic.ts`, `public.ts`, `homes.ts`, `rural.ts`: roof forms and
-  weights, materials, wall palettes, storey height, window rhythm, details), so slices 3–6 touch
+  weights, materials, wall palettes, details), so slices 3–6 touch
   disjoint files; `roofs.ts` (hip, gable, shed, pyramid, flat with parapet, the right-angle split),
-  `facades.ts` (one layout of openings per edge, which the lamps read too, as they read
-  `windowCount` today). A retune of roofs, colours and details is a reload; a change to where the
+  `facades.ts` (each type's storey height and window rhythm, and one layout of openings per edge,
+  which the lamps read too, as they read `windowCount` today: slice 2 kept the rhythm here, out of
+  the recipes, so the map build reads no roof or colour). A retune of roofs, colours and details is a reload; a change to where the
   openings stand is a rebake (`pnpm maps`), since the lamps bake (`bakeLamps`) hangs the wall
   lanterns between them, as the map standards require of any baked table's code. `topOf` and
   `eaveOf` stay exported and follow every roof, for the sight line and the lamps.
@@ -333,7 +337,7 @@ and two roof forms (hip and flat).
   one id) within 15 m of each other, touching or not, at most 10% share roof form, roof colour and
   wall colour.
 - **No opening on a shared wall**, and every door on the front where there is one
-  (`buildings.test.ts`, on the buildings near the spawn).
+  (`piece.test.ts` and `facades.test.ts` in `src/render/buildings/__tests__`, on made-up houses).
 - **Readers kept whole**: the bells ring from every church, chapel, bell tower and tower that rings
   today (344 bells on Lunigiana, `bells.test.ts` and a map check), and the PR gives the residents,
   homes, farms and kennels before and after on the same build.

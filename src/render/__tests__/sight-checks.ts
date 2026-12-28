@@ -15,7 +15,7 @@ import { dropTile, residentTiles, tilesOver, tileVectors } from "../../sim/map/t
 import { buildingsIn } from "../../sim/map/vectors.ts"
 import { DAY, daysFromCivil } from "../../sim/sky/calendar.ts"
 import { type Season, seasonOn } from "../../sim/sky/leaves.ts"
-import { topOf } from "../buildings.ts"
+import { topOf } from "../buildings/recipes.ts"
 import { farTerrainY, terrainY, yOf } from "../ground.ts"
 import { viewAxes } from "../pipeline.ts"
 import { type Sight, sight } from "../sightline.ts"

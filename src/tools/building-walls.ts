@@ -111,7 +111,7 @@ export const sharedWalls = (
 
 /** Farthest a front stands from its road's centreline, m. */
 const FRONTAGE = 30
-/** Shortest edge a door stands on, m: the shortest wall the renderer gives an opening (`windowCount`). */
+/** Shortest edge a door stands on, m: the shortest wall the renderer gives an opening (`SHORTEST` in src/render/buildings/facades.ts). */
 const DOORWAY = 2.5
 /** An edge faces a road seen within 60° of square to it, as a cosine. */
 const FACING = 0.5
