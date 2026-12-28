@@ -91,8 +91,8 @@ Decisions (the user's, 2026-12-19, issue #224):
 | Bloom | Lamps, lit windows, headlights, signal lamps, fire, explosions and bolts spill light into the texels round them | off | on | on | on |
 | Sun shafts | The sun through valley fog or hill cloud draws lit and shadowed beams; needs Shadows on | off | off | on | on |
 | Lamp beams | At night in rain, snow or fog, headlight cones and street lamps' light show in the air | off | off | on | on |
-| Shine | The sun and moon sparkle on water; lamps and headlights streak on wet roads and puddles; the sun glints on vehicles' bodies | off | on | on | on |
-| Water reflections | Banks, bridges, houses and boats mirrored in the sea, lakes and rivers | off | off | on | on |
+| Shine | The sun and moon sparkle on water; lamps and headlights streak on wet roads, squares and puddles; the sun glints on vehicles' bodies | off | on | on | on |
+| Reflections | Banks, bridges and houses mirrored in the water, people, cars and lights in wet roads and squares | off | off | on | on |
 | Weather detail | Off; Low: rain splashes on the ground and snow tracks behind wheels; High: also spray behind cars on wet roads and dust behind them on unpaved ones | Off | Low | High | High |
 | Golden hour | Warmer light at sunrise and sunset, bluer at dusk; noon untouched | off | on | on | on |
 | Ground cover | Grass tufts standing in the meadows, pastures, gardens and olive groves, flowers among them in spring and early summer, and stones on scree, bare rock and the rivers' gravel | off | off | on | on |
@@ -192,13 +192,14 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   The bloom's ½ and ¼ cells are keyed to the snapped camera's texel index (the world's texels,
   `uBloomPhase`). The splashes' and the sparkle's hashes are keyed to cells of 0.25 m on the map
   (`SPLASH.cell` in `src/render/splashes.ts`, `SHINE.water.cell` in `src/render/sky/shine.ts`).
-- **Water's mirror share in the target's alpha.** three's opaque materials write alpha 1
+- **The mirror share in the target's alpha.** three's opaque materials write alpha 1
   (`opaque_fragment` under `OPAQUE`); the water variant's patch sets `gl_FragColor.a` after that
-  chunk, below 1 by how much the water mirrors. The actor variant's patch writes 2 (`ACTOR_ALPHA`
+  chunk, below 1 by how much the water mirrors. Wet paving writes 1 plus a sixteenth of its share
+  (`PAVED_MARK` in `src/render/reflections.ts`, under 1.03125). The actor variant's patch writes 2 (`ACTOR_ALPHA`
   in `src/render/sky/surface.ts`, slice 9): the rain splashes skip the people, animals, vehicles
   and trains, and the reflections read it as no mirror share. Every other opaque material keeps 1,
-  and smoke or rain blended over water raises it, so less mirrors under them; the lamp beams add to
-  the colour only and leave it. The post pass reflects first, where alpha is under 1, from the
+  and smoke or rain blended over water or wet paving draws it toward 1, so less mirrors under them; the lamp beams add to
+  the colour only and leave it. The post pass reflects first, where alpha is under 1 or in the paving's range, from the
   scene as drawn (before the outlines and the atmosphere); the present pass writes alpha 1 to the
   canvas (the renderer has no alpha).
 - **Shine in the materials.** One patch of the lit variants' direct-light step
@@ -226,8 +227,8 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   (`SHADOW_FLOOR`, [architecture](../architecture.md#lights)), and the beams follow that
   direction, as the shadows on the ground do. Texels with no fog, and frames whose shadow pass is
   skipped, skip the march.
-- **Lamp beams** are one instanced additive cone mesh over the night-light pool's 4 headlights and
-  8 street lamps, placed each frame from the pool, drawn only when the lamps are on, the air holds
+- **Lamp beams** are one instanced additive cone mesh over the headlight pool's 4 lights and
+  the street lamps round the view, placed each frame, drawn only when the lamps are on, the air holds
   rain, snow, fog or haze, and the switch is on.
 - **Draw order.** Two new transparent objects take `DRAW_ORDER` slots (`src/render/order.ts`): the
   blob shadows first, before the tyre marks; the lamp beams last, after rain and snow. Neither

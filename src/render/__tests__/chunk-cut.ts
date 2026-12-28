@@ -3,6 +3,7 @@
 import assert from "node:assert/strict"
 
 import { MAP } from "../../sim/map/index.ts"
+import { streetLampPiece } from "../buildings/front-lamps.ts"
 import { buildingPiece } from "../buildings/piece.ts"
 import { chunkRect, chunkOf } from "../chunks.ts"
 import { boxOver, emptySink, type Piece, type Sink } from "../geometry.ts"
@@ -10,7 +11,7 @@ import { liftPieces } from "../lifts.ts"
 import { roadPieces, waterPiece } from "../lines.ts"
 import type { Pieces } from "../pieces.ts"
 import { railPieces } from "../rail.ts"
-import { lampPiece, streetLampOf } from "../sky/lamps.ts"
+import { streetLampOf } from "../sky/lamps.ts"
 import { stationPieces } from "../stations.ts"
 import { type Vectors, vectorsAround } from "../testing.ts"
 import { thrownSink } from "../thrown.ts"
@@ -47,7 +48,7 @@ export const wholeBuild = (vectors: Vectors): Array<Piece> => {
     ...railPieces(() => lines),
     ...stationPieces(),
     ...liftPieces(),
-    ...vectors.lamps.items.map((lamp) => lampPiece(streetLampOf(lamp))),
+    ...vectors.lamps.items.map((lamp) => streetLampPiece(streetLampOf(lamp))),
   ]
 }
 

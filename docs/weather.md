@@ -919,14 +919,16 @@ sim functions; how the sky host, the materials and the post pass fit in the fram
 - **The ground.** Snow lies above the sim's ragged edge, lower on the terrain's north faces, on
   faces flatter than the bare-rock cliffs, in a clumpy, world-locked stipple, with roads keeping 0.6
   of it and crowns flecked on their sides. Wet ground darkens (up to 0.4 of
-  its albedo, walls less), flat roads gather puddles (about 11 % of them fully wet) that mirror the
+  its albedo, walls less), flat roads, squares and car parks gather puddles (about 11 % of them fully wet) that mirror the
   sky, and rain rings the rivers. Wetness and meltwater follow `groundAt`. The wind bends the
   crowns ([The woods' leaves](#the-woods-leaves)).
 - **Shine** (a graphics switch, on from Medium up;
-  [architecture.md](architecture.md#surface-weather)). A road shines by how wet it is, and not where
+  [architecture.md](architecture.md#surface-weather)). A road or a paved square shines by how wet it is, and not where
   snow lies: street lamps and headlights mirror in it as streaks drawn out toward the camera. The
   sun and the moon do not, as they would light a whole road at once. The asphalt's grain breaks a
-  glint into scattered texels, and a puddle mirrors it whole. Water sparkles under the sun and the
+  glint into scattered texels, and a puddle mirrors it whole. With Reflections on (High and Ultra), a
+  wet road or square also mirrors the people, the cars, the house fronts and the lit windows over it, the
+  puddles by 0.45 and the wet asphalt between them by up to 0.16. Water sparkles under the sun and the
   moon ([water.md](water.md#how-it-looks)), and the sun glints on the vehicles' bodies, but not on
   the trains'.
 - **Rain and snow** fall as 1-texel streaks and 1–2-texel flakes over the whole view, slanted by the
@@ -950,15 +952,19 @@ sim functions; how the sky host, the materials and the post pass fit in the fram
   shops are lit, by a hash per window; sheds, garages, barns, towers and buildings out of use stay
   dark, and the panes are not drawn by day, so the shutters and the dark glass show then. Street lamps hang as lanterns on house walls, as in the
   villages here, where no lamp data exists: along primary, secondary, tertiary, unclassified,
-  residential and service roads among at least 4 buildings within 40 m, every 28 m or more and at
+  residential and service roads among at least 4 buildings within 40 m, and along the paths and steps
+  among at least 10 (a historic centre's pedestrian streets), every 28 m or more and at
   least 18 m apart, 4.5 m up (lower under low eaves, never under 3 m), clear of the windows. More
   stand on poles along the station platforms, every 18 m, their lanterns 4 m
   over the platform. Traffic and the player's car light their lamps, parked cars stay dark; 4
-  headlight beams (the player's car or train and the 3 nearest lit traffic cars or AI trains) and 8
-  lamp pools (the nearest street lamps) light the ground, fading over 0.35 s as they move between
-  cars, trains and lamps. At High and Ultra (the Lamp beams switch) the air shows their light in
-  rain, snow or fog: a cone 16 m long ahead of each of those headlights and one from each of those
-  street lamps' lanterns down to the ground, brighter as the fog thickens to 0.6 at the focus or
+  headlight beams (the player's car or train and the 3 nearest lit traffic cars or AI trains) light
+  the ground, fading over 0.35 s as they move between cars and trains, and so does every street
+  lamp in view, in amber: a historic centre's streets and house fronts glow under dark roofs. Its light ends at the houses, with a hard edge at a corner
+  or an alley's mouth, whatever the Shadows switch says. People, animals,
+  cars and trains cast hard shadows in both lights (with Shadows on), two between two lamps, swinging
+  round as they pass. At High and Ultra (the Lamp beams switch) the air shows their light in
+  rain, snow or fog: a cone 16 m long ahead of each of those headlights and one from each
+  street lamp's lantern down to the ground, brighter as the fog thickens to 0.6 at the focus or
   the rain and snow reach 4 mm/h of water (snow counted three times).
 - **Lightning.** A bolt is a jagged, seeded channel with branches that flickers in 2–4 strokes
   30–120 ms apart. The scene flashes once per flash, a smooth pulse (a 50 ms rise, then a 0.25 s

@@ -11,7 +11,7 @@ import { RHYTHMS } from "../facades.ts"
 import { slabShare } from "../historic.ts"
 import { STONE } from "../materials.ts"
 import { lookOf, topOf } from "../recipes.ts"
-import { drawn, facesOf, house, isTile, oblong, over, placed } from "./shapes.ts"
+import { bodyOf, detailsOf, drawn, facesOf, house, isTile, oblong, over, placed } from "./shapes.ts"
 
 const { x: X, y: Y } = MAP.spawns.player
 
@@ -263,16 +263,18 @@ test("a flat roof is a floor that is no tile behind a parapet all round it and r
   }
 })
 
-test("near the spawn each building is drawn up to its `topOf` and no higher", () => {
+test("near the spawn the walls and the roof of each building stand up to its `topOf` and no higher, and its details little over them", () => {
   let some = 0
   for (const b of nearSpawn(600)) {
-    const { solid } = drawn(b)
-    let top = -Infinity
-    for (let k = 1; k < solid.position.length; k += 3) top = Math.max(top, solid.position[k]!)
+    const highest = (position: ReadonlyArray<number>) =>
+        position.reduce((most, v, k) => (k % 3 === 1 ? Math.max(most, v) : most), -Infinity),
+      top = highest(bodyOf(b).position)
     assert.ok(
       Math.abs(top - topOf(b)) < 0.05,
       `${b.type} ${b.id}: drawn to ${top}, topOf ${topOf(b)}`,
     )
+    // The gable of a flat church's front stands the highest over its roof.
+    assert.ok(highest(detailsOf(b).position) < topOf(b) + 4, `${b.type} ${b.id}'s details`)
     assert.ok(topOf(b) > yOf(b.z0) + b.h - 0.05)
     some++
   }

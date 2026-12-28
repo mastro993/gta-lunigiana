@@ -1,8 +1,8 @@
 /**
- * A building drawn: its walls up to its roof, the windows and doors on them, and the roof, each as
- * its look says (`recipes.ts`) and its openings stand (`facades.ts`). Half the windows of a building
- * in use are lit at night, by a pane in the glow layer, which is not drawn by day: the shutters or
- * the dark glass behind it show then.
+ * A building drawn: its walls up to its roof, the windows and doors on them, the roof and the details
+ * (`details.ts`), each as its look says (`recipes.ts`) and its openings stand (`facades.ts`). Half the
+ * windows of a building in use are lit at night, by a pane in the glow layer, which is not drawn by
+ * day: the shutters or the dark glass behind it show then.
  *
  * @module render/buildings/piece
  */
@@ -12,10 +12,15 @@ import { hash01 } from "../../tools/geometry.ts"
 import { boxOver, type Piece, type Sink, type Triangles } from "../geometry.ts"
 import { terrainY, yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
+import { drawDetails } from "./details.ts"
 import { columnsOf, rhythmOf, storeysOf, type Windows } from "./facades.ts"
-import { type Look, lookOf } from "./recipes.ts"
+import type { Look } from "./materials.ts"
+import { lookOf } from "./recipes.ts"
 import { drawRoof } from "./roof-mesh.ts"
 import { wallTop } from "./roofs.ts"
+import { hides, type Stairs, stairsOf } from "./stairs.ts"
+import { belfryFoot } from "./towers.ts"
+import { arch, FOOTING, panel, shape, wallsOf } from "./walls.ts"
 
 /** Share of windows lit at night. */
 const LIT = 0.5
@@ -32,61 +37,12 @@ const DARK: ReadonlySet<BuildingType> = new Set<BuildingType>([
   "castle",
 ])
 
-/** How far a building's walls reach under its lowest ground, m. */
-const FOOTING = 0.5
 /** The least height a door is drawn at, m: where the ground outside climbs nearer the eaves it has none. */
 const DOOR = 1.7
 /** Wall kept between a window and the ground, the eaves, the floor over it or a door under it, m. */
 const MARGIN = 0.2
 /** How far an opening stands out from its wall, and what covers it (a lit pane, a roller shutter), m. */
 const OUT = { wall: 0.05, over: 0.08 } as const
-
-/** A wall of a building's outline, `len` m long from (ax, ay) along the unit (dx, dy); its outside is to the right. */
-interface Wall {
-  readonly ax: number
-  readonly ay: number
-  readonly dx: number
-  readonly dy: number
-  readonly len: number
-}
-
-/** The walls of the flat ring `ring`, by edge. */
-const wallsOf = (ring: ReadonlyArray<number>): Array<Wall> => {
-  const walls: Array<Wall> = []
-  for (let k = 0; k < ring.length; k += 2) {
-    const ax = ring[k]!,
-      ay = ring[k + 1]!,
-      ex = ring[(k + 2) % ring.length]! - ax,
-      ey = ring[(k + 3) % ring.length]! - ay,
-      len = Math.hypot(ex, ey) || 1
-    walls.push({ ax, ay, dx: ex / len, dy: ey / len, len })
-  }
-  return walls
-}
-
-/** A stretch of `wall` from `s0` to `s1` m along it, `out` m outside it, between render y `low` and the tops `high0` and `high1` at its ends. */
-const panel = (
-  tris: Triangles,
-  { ax, ay, dx, dy }: Wall,
-  [s0, s1]: readonly [number, number],
-  low: number,
-  [high0, high1]: readonly [number, number],
-  hex: number,
-  out = 0,
-  inside = false,
-): void => {
-  const x = (s: number) => ax + dx * s + dy * out,
-    z = (s: number) => -(ay + dy * s - dx * out),
-    way = inside ? -1 : 1
-  tris.face(
-    [x(s0), low, z(s0)],
-    [x(s1), low, z(s1)],
-    [x(s1), high1, z(s1)],
-    [x(s0), high0, z(s0)],
-    [dy * way, 0, dx * way],
-    hex,
-  )
-}
 
 /** The walls of `b` from under the ground to its roof: up its gables, and round a flat roof both faces of its parapet. */
 const drawWalls = (tris: Triangles, b: Building, { eave, roof, wallHex }: Look): void => {
@@ -158,9 +114,15 @@ const drawWindow = (
   if (light < LIT) quad(sink.glow, half, sill, foot, glow, OUT.over)
 }
 
-/** The windows and doors of `b`: its columns storey by storey, over the ground outside each wall. */
-const drawOpenings = (sink: Sink, b: Building, { eave, shutterHex, doorHex }: Look): void => {
+/** The windows and doors of `b`: its columns storey by storey, over the ground outside each wall, but where `stairs` stand before them or their door takes a window's place, and none in a belfry. */
+const drawOpenings = (
+  sink: Sink,
+  b: Building,
+  { eave, shutterHex, doorHex, arched, belfry }: Look,
+  stairs: Stairs | undefined,
+): void => {
   const { windows, door } = rhythmOf(b),
+    under = belfry ? belfryFoot(b, eave) : eave,
     sills = windows === undefined ? [] : sillsOf(b, windows, eave)
   for (const [edge, wall] of wallsOf(b.outer).entries())
     for (const [k, { s, half, door: isDoor }] of columnsOf(b, edge, wall.len).entries()) {
@@ -172,7 +134,9 @@ const drawOpenings = (sink: Sink, b: Building, { eave, shutterHex, doorHex }: Lo
       if (isDoor && door !== undefined) {
         const head = Math.min(ground + door.h, eave - MARGIN)
         if (head - ground >= DOOR) {
-          quad(sink.solid, Math.min(half, door.w / 2), ground, head, doorHex, OUT.wall)
+          const w = Math.min(half, door.w / 2)
+          if (arched) shape(sink.solid, wall, arch(s, w, ground, head), doorHex, OUT.wall)
+          else quad(sink.solid, w, ground, head, doorHex, OUT.wall)
           clear = head + MARGIN
         }
       }
@@ -180,8 +144,13 @@ const drawOpenings = (sink: Sink, b: Building, { eave, shutterHex, doorHex }: Lo
       for (const [storey, sill] of sills.entries()) {
         const draw = (salt: number) => hash01(b.id, edge, k, storey, salt)
         // A sill lowered to fit a low storey puts the head at the margin, give or take a rounding.
-        const fits = sill >= clear && sill + windows.h <= eave - MARGIN + 1e-6
+        const fits = sill >= clear && sill + windows.h <= under - MARGIN + 1e-6
         if (!fits || draw(1) < (windows.blind ?? 0)) continue
+        if (
+          stairs?.edge === edge &&
+          ((stairs.column === k && stairs.storey === storey) || hides(stairs, s, half, sill))
+        )
+          continue
         drawWindow(sink, quad, b, windows, Math.min(half, windows.w / 2), sill, shutterHex, draw)
       }
     }
@@ -193,9 +162,11 @@ export const buildingPiece = (b: Building): Piece => ({
   reads: boxOver(b.outer),
   draw: (at) => {
     const sink = at(b.outer[0]!, b.outer[1]!),
-      look = lookOf(b)
+      look = lookOf(b),
+      stairs = look.stairs ? stairsOf(b, look.eave) : undefined
     drawWalls(sink.solid, b, look)
-    drawOpenings(sink, b, look)
+    drawOpenings(sink, b, look, stairs)
     drawRoof(sink.solid, b, look.roof, look.eave, look.roofHex, look.wallHex)
+    drawDetails(sink.solid, b, look, stairs)
   },
 })

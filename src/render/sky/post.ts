@@ -74,7 +74,7 @@ const FOG = { sky: 0.8, ground: 0.2 } as const
  * (lamps, lit windows and what they light keep their colour). The tint multiplies a luminance, so it is
  * no palette colour (its blue is above 1); its own luminance, 0.90, also dims the dark a little.
  */
-const SCOTOPIC = { tint: [0.66, 0.9, 1.6], weight: 0.8, from: 0.05, to: 0.35 } as const
+const SCOTOPIC = { tint: [0.66, 0.9, 1.6], weight: 0.8, from: 0.03, to: 0.24 } as const
 /**
  * The sun shafts' march along a texel's fog path: a step per `step` m of it, `least` to `most` steps
  * (the path's 16 to 240 m), skipped where the fog layers' optical depth along it is under `fog` (a
