@@ -116,8 +116,8 @@ The pipeline below describes Lunigiana unless a Cesena difference is noted here.
   supports join the surveyed roofs to the stands, with the inner aprons set back to leave the
   front rows uncovered. The four towers stand outside the terraces and
   light the pitch after dusk.
-  The Rocca's brick curtain and keeps
-  add swallowtail battlements and a patrol walk around the open courtyard, following the
+  The Rocca's brick curtain and keeps replace the generic castle battlements with swallowtails
+  and add a patrol walk around the open courtyard, following the
   [municipal exhibit](https://artsandculture.google.com/story/rocca-malatestiana-comune-di-cesena/gwVx3IUCoP0kIQ?hl=it).
   Piazza del Popolo has [Palazzo Albornoz's loggia](https://cultura.gov.it/luogo/palazzo-comunale-2)
   and clock. Piccolo Bar and Tre Papi have simplified glazed fronts and outdoor tables at their

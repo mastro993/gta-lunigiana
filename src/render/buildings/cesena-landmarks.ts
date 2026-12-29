@@ -22,16 +22,19 @@ type Vertex = readonly [number, number, number]
 export const customCesenaFacade = ({ id }: Building): boolean =>
   id === 1083815 || id === 185180766 || id === 153198387 || id === 153199080
 
-/** Surface colours of the named Cesena buildings, not mixed with the generic type's palette. */
+/** Landmark-specific colours and details for the named Cesena buildings. */
 export const cesenaLook = (b: Building, look: Look): Look => {
   switch (b.id) {
-    case 1083815:
+    case 1083815: {
+      const { battlements: _, ...details } = look.details
       return {
         ...look,
+        details,
         eave: b.holes?.length ? yOf(85.2) : look.eave,
         wallHex: BRICK,
         roofHex: 0x967964,
       }
+    }
     case 2468872:
       return { ...look, wallHex: PLASTER, roofHex: TILE }
     case 185180766:

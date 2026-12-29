@@ -39,7 +39,7 @@ import { yOf } from "../../ground.ts"
 import { viewAxes } from "../../pipeline.ts"
 import { CUT_UNIFORMS } from "../../see-through.ts"
 import { THROAT_UNIFORMS } from "../../throats.ts"
-import { SHADE_UNIFORMS } from "../actor-shade.ts"
+import { BEAMS, SHADE_UNIFORMS } from "../actor-shade.ts"
 import { LAMP_UNIFORMS } from "../lamp-light.ts"
 import { WALL_UNIFORMS } from "../lamp-walls.ts"
 import { treeValues } from "../season.ts"
@@ -98,6 +98,12 @@ test("patchShader rewrites three's Lambert program at each anchor exactly once, 
       f.indexOf("UNROLLED_LOOP_INDEX, uBeamAt[ i ]") >
         f.indexOf("getSpotLightInfo( spotLight, geometryPosition, directLight );"),
       `${variant}: the headlights shaded`,
+    )
+    assert.ok(
+      new RegExp(
+        `#if UNROLLED_LOOP_INDEX < ${BEAMS}\\s+[^\\n]*actorShade\\([^\\n]*uBeamAt\\[ i \\][^\\n]*\\n\\s*#endif`,
+      ).test(f),
+      `${variant}: stadium slots must not compile a headlight lookup`,
     )
     assert.equal(shader.uniforms.uCasters, SHADE_UNIFORMS.uCasters)
     assert.equal(count(f, "pastWalls(lampId, -toLamp)"), 1, `${variant}: the houses end its light`)

@@ -3120,7 +3120,9 @@ atmosphere and the weather on screen every frame; the parts it drives live besid
   passes it as the `Sky` service. Its constructor adds every light and weather mesh to the scene
   (the key light and its target, the hemisphere, the rain and snow, the bolts, the night lights),
   so each lit program compiles once with the final light count; after that it drives them only by
-  colour and intensity. In dev builds `gta.skyLook()` returns what it drew last: the sky frame, the
+  colour and intensity. Cesena's fixed Manuzzi floodlights follow the headlight slots; only the
+  headlight slots compile an actor-shadow lookup, since only they have caster rows.
+  In dev builds `gta.skyLook()` returns what it drew last: the sky frame, the
   sun and moon, the light, the exposure, whether shadows are drawn, the fog layers and the weather
   at the focus.
 - **Each frame**, once the camera has moved, `draw(view, renderer)`:

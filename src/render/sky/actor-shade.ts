@@ -81,6 +81,9 @@ float actorShade(int light, vec3 at) {
 }
 `
 
-/** After three's `getSpotLightInfo`, in its unrolled loop: a headlight past the bodies in its beam. */
+/** In Three's unrolled spot loop, only the leading headlight slots have actor-shadow data. */
 export const SHADE_BEAM = /* glsl */ `
-		if (directLight.visible) directLight.color *= actorShade(${MOST_LAMPS} + UNROLLED_LOOP_INDEX, uBeamAt[ i ]);`
+		#if UNROLLED_LOOP_INDEX < ${BEAMS}
+			if (directLight.visible) directLight.color *= actorShade(${MOST_LAMPS} + UNROLLED_LOOP_INDEX, uBeamAt[ i ]);
+		#endif
+`
