@@ -139,7 +139,7 @@ On this part of the map:
 
 Mostly in Liguria, this part runs from Sarzana on the Magra plain over the hills of Arcola and
 Vezzano Ligure to La Spezia's border, and up the Magra past the Vara's mouth to Aulla's part. La
-Spezia's suburbs and its gulf lie past the edge. It covers 119 km².
+Spezia's suburbs and its gulf lie past the edge. It covers 120 km².
 
 On this part of the map:
 
