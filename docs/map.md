@@ -4506,8 +4506,8 @@ deck only from its level, along the road at its ends.
   Past its edge its surface is the only ground, so someone walking out from under the deck, with
   headroom and so with no low space to stop them, was lifted onto the road, or onto the deck, in one
   step: 5 m under the end of the residential bridge 843689153. A walk wall stands along each edge a
-  surface has there, within 4 m of where the deck's walkers go round the end (a road's sides and
-  round its vertices, and where it stops under the deck, `underCut`), wherever the ground at the
+  surface has there, up to 6 m (`ROUND`) past the deck's walk walls (`walkSide`) from the end's point
+  on the deck's line, and nowhere farther off (a road's sides and round its vertices, and where it stops under the deck, `underCut`), wherever the ground at the
   terrain's level steps 0.8 m or more across it (`STEP`: under the metre the check measures, as a
   walker crosses an edge at a slant). Its level is the ground's at its foot, or 2.5 m under the
   ground over the step where that is lower, so whoever stands at its foot meets it and nobody on the
