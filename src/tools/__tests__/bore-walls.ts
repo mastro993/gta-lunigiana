@@ -43,7 +43,7 @@ interface ShippedWalls {
 
 /**
  * Whom the walls stop: its name in the faults, whether it goes on roads of class `cls`, how far from a wall it touches it stands
- * along its road, and how far under a bore's floor the bore's walls for it stand, m.
+ * along its road, and how far under a bore's floor the bore's walls for it stand at most, m.
  */
 interface Body {
   readonly name: string

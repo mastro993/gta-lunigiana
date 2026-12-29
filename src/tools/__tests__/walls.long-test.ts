@@ -2,7 +2,6 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import type { Area } from "../../sim/map/index.ts"
-import { WALK_SINK } from "../bore-walls.ts"
 import type { BuildingF, RoadF } from "../features.ts"
 import { inRings, ringBox, segDist2 } from "../geometry.ts"
 import { gridLattice } from "../terrain.ts"
@@ -10,7 +9,7 @@ import { buildWalls } from "../walls.ts"
 import { segments } from "./wall-segments.ts"
 
 /** No bridge, so no parapet and no wall under a deck; no tunnel, so no bore wall and no tunnel's level; no building's floor. */
-const NO_PARAPETS = { walls: [], levels: [] },
+const NO_PARAPETS = { walls: [], levels: [], onFoot: [] },
   NO_BORES = NO_PARAPETS,
   NOTHING_UNDER = { walk: NO_PARAPETS, drive: NO_PARAPETS },
   NO_HEIGHTS = { floors: [], level: () => Number.NaN, terrain: () => 0 }
@@ -223,13 +222,13 @@ test("buildWalls rings the sea with shore walls and its raised breakwater too, d
 // times today's bridges (Lunigiana's walk walls under its decks already hold 33,452 numbers).
 // Regression (issue #268): the bore walls stood among the drive walls alone, so people walked out of a
 // tunnel through its sides and up onto the hill.
-test("buildWalls appends 50,000 parapets and as many walls under the decks, each with its level, the parapets for vehicles alone and the bore walls for walkers too, WALK_SINK lower", () => {
+test("buildWalls appends 50,000 parapets and as many walls under the decks, each with its level, the parapets for vehicles alone and the bore walls for walkers too, at their own levels", () => {
   const g = gridLattice()
   const many = {
     walls: Array.from({ length: 200_000 }, (_, k) => k % 97),
     levels: Array.from({ length: 50_000 }, (_, k) => k % 89),
   }
-  const bores = { walls: [0, 9, 4, 9, 4, 9, 8, 9], levels: [100, 100.5] }
+  const bores = { walls: [0, 9, 4, 9, 4, 9, 8, 9], levels: [100, 100.5], onFoot: [98.25, 100.5] }
   const walls = buildWalls(
     { ...g, dm: new Int16Array(g.cols * g.rows) },
     [],
@@ -247,10 +246,7 @@ test("buildWalls appends 50,000 parapets and as many walls under the decks, each
   assert.deepEqual(Array.from(walls.levels.walk.slice(-many.levels.length)), many.levels)
   assert.equal(walls.levels.drive.length * 4, walls.drive.length)
   const levelled = (levels: Float64Array) => Array.from(levels.filter((l) => !Number.isNaN(l)))
-  assert.deepEqual(levelled(walls.levels.walk), [
-    ...bores.levels.map((z) => z - WALK_SINK),
-    ...many.levels,
-  ])
+  assert.deepEqual(levelled(walls.levels.walk), [...bores.onFoot, ...many.levels])
   assert.deepEqual(levelled(walls.levels.drive), [...many.levels, ...bores.levels, ...many.levels])
 })
 

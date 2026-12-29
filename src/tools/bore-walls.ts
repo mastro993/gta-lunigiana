@@ -36,7 +36,8 @@ export const COVER = 0.25
  * How far under a bore's floor its walls for walkers stand, m. A body meets a wall within ONE_LEVEL of its level
  * (`meets` in src/sim/body.ts), and a wall stands only where the hill over it is more than COVER over the floor: so
  * they stop whoever is on the floor and nobody on the hill, however shallow. On the floor's own level they stopped
- * someone 0.7 m over it, on the grass by the mouth of an underpass.
+ * someone 0.7 m over it, on the grass by the mouth of an underpass. Over a road that they would reach down to there
+ * (`below`), they keep the floor's.
  */
 export const WALK_SINK = ONE_LEVEL - COVER
 /**
@@ -48,10 +49,17 @@ export const WALK_SINK = ONE_LEVEL - COVER
 export const REACH = Math.max(...Object.values(VEHICLES).map((v) => v.length)) / 2
 /** Where along its road from a wall a body that touches it stands, m: a vehicle up to REACH off either way, someone on foot their radius. */
 const STANDS = [-REACH, -PERSON_RADIUS, 0, PERSON_RADIUS, REACH]
+/** How far apart a wall is read for a road under it, m. */
+const BELOW_READ = 0.5
 /** A point this near the edge of a bore's room (m) is on it, not in it: its own bore leaves its wall standing, its ends on 0.1 m. */
 const SLACK = 0.15
 /** A bend's or a joint's arc is drawn in chords of at most this angle, rad: under 1% of its radius inside it, 4 cm in a 4.5 m room. */
 const ARC = Math.PI / 12
+
+/** The bore walls (`Levelled`, each level for the cars), and each one's level for anyone on foot, m a.s.l. */
+export interface BoreWalls extends Levelled {
+  readonly onFoot: Array<number>
+}
 
 /** A wall line to open: flat (x, y) points. */
 interface Line {
@@ -75,7 +83,7 @@ const arc = (cx: number, cy: number, r: number, from: number, by: number): Line 
  * (`roadLevel` in src/sim/map/ground-model.ts, on their shipped lines) and `terrain` the ground's:
  * flat (ax, ay, bx, by) pieces BORE_KERB past each bore's carriageway, round its bends and joints
  * and across its ends on a bore running on through, as `pushLevelled` cuts them, along which its
- * floor rises LEVEL_STEP at most, and each one's level, its floor at its middle to 0.1 m. A wall
+ * floor rises LEVEL_STEP at most, and each one's level, its floor at its middle to 0.1 m (WALK_SINK lower for walkers). A wall
  * opens wherever a road's room reaches it (a bore's out to its walls, SLACK short of them, another
  * road's carriageway, each ending square where it ends on a road running on through) with its
  * surface within REACH of there along it within ONE_LEVEL + LEVEL_STEP of the floor (read at the
@@ -86,7 +94,7 @@ export const boreWalls = (
   roads: ReadonlyArray<RoadF>,
   level: (road: number, x: number, y: number) => number,
   terrain: (x: number, y: number) => number,
-): Levelled => {
+): BoreWalls => {
   // The bores ending at each place (a joint where two or more do, a loop's own ends among them), and
   // where one runs on through.
   const ends = new Map<string, Array<number>>(),
@@ -146,6 +154,21 @@ export const boreWalls = (
     if (at.length < 2) continue
     const [x, y] = key.split(",").map(Number) as [number, number]
     discs.add(x, y, x, y, narrowest(at) - SLACK, at[0]!)
+  }
+  /** Whether a road within a level of a wall WALK_SINK under `z`, but not of one at `z`, runs under the wall a-b. */
+  const below = (ax: number, ay: number, bx: number, by: number, z: number) => {
+    const reads = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / BELOW_READ))
+    for (let k = 0; k <= reads; k++) {
+      const x = ax + ((bx - ax) * k) / reads,
+        y = ay + ((by - ay) * k) / reads
+      let under = false
+      rooms.within(x, y, ({ data: { j } }) => {
+        const down = z - level(j, x, y)
+        under ||= down >= ONE_LEVEL && down < ONE_LEVEL + WALK_SINK + LEVEL_STEP
+      })
+      if (under) return true
+    }
+    return false
   }
   const walls: Array<number> = [],
     levels: Array<number> = []
@@ -221,5 +244,10 @@ export const boreWalls = (
     })
     pushLevelled(walls, levels, pieces, floor)
   })
-  return { walls, levels }
+  const onFoot = levels.map((z, w) =>
+    below(walls[4 * w]!, walls[4 * w + 1]!, walls[4 * w + 2]!, walls[4 * w + 3]!, z)
+      ? z
+      : z - WALK_SINK,
+  )
+  return { walls, levels, onFoot }
 }
