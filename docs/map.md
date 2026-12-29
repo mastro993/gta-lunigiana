@@ -4512,6 +4512,27 @@ deck only from its level, along the road at its ends.
   m under 102308011's), or runs beside the deck more than 2 m past its end (a road turning back
   along it, as 145347889 by 1362959048), still meets the walls, as anyone under or beside a deck
   does: 5 of Lunigiana's deck ends and 1 of Cesena's.
+- **The steps round a deck's end** (`end-steps.ts`, issue #300): a road at grade never dips under
+  the terrain but may float metres over it, as the build lays no embankment under it, so the road
+  carrying on from a deck's end can stand that far over the ground beside it and under the deck.
+  Past its edge its surface is the only ground, so someone walking out from under the deck, with
+  headroom and so with no low space to stop them, was lifted onto the road, or onto the deck, in one
+  step: 5 m under the end of the residential bridge 843689153. A walk wall stands along each edge a
+  surface has there, up to 6 m (`ROUND`) past the deck's walk walls (`walkSide`) from the end's
+  point on the deck's line, and nowhere farther off (a road's sides and round its vertices, and
+  where it stops under the deck, `underCut`), wherever the ground at the terrain's level steps 0.8 m
+  or more across it (`STEP`: under the metre the check measures, as a walker crosses an edge at a
+  slant). Its level is the ground's at its foot, or 2.5 m under the ground over the step where that
+  is lower, so whoever stands at its foot meets it and nobody on the road does. The build first
+  walks each road meeting the end onto the deck, on its centreline and both verges, from 6 m back to
+  6 m on (`waysOnto`): where that walk reaches the deck's top with no step of 2 m or more, no wall
+  stands within a body of it, as a verge leads onto its deck from as far under it (above). Nor does
+  one stand on a road at the step's foot, on its level, but in the outer metre of its carriageway,
+  0.7 m or more off its middle (`OVERHUNG`), which lies under the edge of the road over it, whose
+  surface lifted whoever stepped there (`map.map-test.ts` lets a wall there only with the ground
+  stepping up behind it), and never in a tunnel, whose hill covers all of it, out to its bore's
+  walls. Opened wherever a verge stood within 2 m of the end instead, the walls let walkers from
+  under the decks up onto them.
 
 The walls under the decks are worked out on the game's ground, as a deck's ends meet it: on the
 build's own ground copy they stood a few centimetres off, the most 2.41 m at the north end of
@@ -6003,6 +6024,13 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   fail, so a fix drops it, while any other failure fails it ([Known data
   limitations](#known-data-limitations)): the steps' bridge 717897184's last end, in a
   micro-mapped knot by Aulla.
+- `src/sim/__tests__/deck-end-lifts.map-test.ts`, `deck-end-lifts-cesena.map-test.ts` and
+  `deck-end-lifts-l.map-test.ts` (issue #300; the L's skipped without its build, failing in CI):
+  from 1.5 to 14 m in from each end of every road bridge, every 0.5 m, at five places across it,
+  where the open ground stands 2.75 to 8 m under its top, a walker heads for three points 1 m past
+  the end, 0.1 m a step, sliding along the walls as in the game (`deckEndLifts` in
+  `under-decks.ts`): no step lifts them 1 m or more onto the deck, nor onto a road meeting the end,
+  but at the ends the files list, each of which must still lift someone.
 - `src/sim/population/__tests__/density.map-test.ts` sums the residents at 6,000 points, half of
   them within 40 m of a seam, by 4 reaches (45, 60, 140 and 250 m), and `farms.map-test.ts` reads
   the buildings near 20,000 points and every farm by 3 reaches (10, 25 and 40 m), whether each
