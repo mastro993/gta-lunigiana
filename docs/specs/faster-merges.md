@@ -122,5 +122,17 @@ that restored them 16.6 and 22.9 min (from 26.6), the 4 shards taking 4 to 21 mi
    1 to 4: Lunigiana's tiles built on the runner's 4 cores, the same bytes on arm64 and x64. Check:
    the `reproducible` job's hashes match and the build takes at most half its 26 min.
 
+7. **Nothing done twice** (2026-12-29, on the user's ask). `pnpm ci-times`' targets were missed again: a
+   run that built the maps took 64 and 69 min, 47 of them the three maps one after another, and 27 of
+   the 69 commits before it that touched a map input rebuilt every map for nothing, or for the baked
+   tables alone. Maps and cuts are kept by what they are built from ([One build a map](../map/one-build-a-map.md)),
+   the build runs its stages and regions side by side (unit 6), and a slow test file is skipped when
+   it passed on the same code and files
+   ([ADR 0015](../adr/0015-keep-the-passes-of-slow-tests.md)). Every check still holds for every
+   merge: a kept pass is that check's own answer for the same inputs. It replaces decision 1's copy into
+   `main`'s caches, as an artifact serves every branch, and decision 3's shards: 7 now take the long and
+   the map checks left to run, split by time. Check: `pnpm ci-times --since`
+   passing both targets.
+
 Each unit updates the docs that describe CI: [architecture.md](../architecture.md)'s checks, the
 Pinned inputs and CI section of [map.md](../map/raw-inputs.md), and the README's scripts.

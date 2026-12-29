@@ -11,7 +11,7 @@ Closes #
 
 <!--
 Map changes only: fill in the line below from this branch's map; for any other change, delete it.
-- Build peak: `/usr/bin/time -l pnpm map`, its maximum resident set size.
+- Build peak: the `peak` that `pnpm map` prints when it builds (`--force` builds a map the store holds), or its `build.log` keeps.
 - Start heap, first frame and p95 frame: `pnpm perf <url>` on a production build (`pnpm build`, then `pnpm preview`), three runs, each number beside main's (docs/architecture.md, "Start-up budgets").
 - Largest tile: the `largestTile` bytes that `pnpm map` prints; `pnpm test:map` fails past 0.7 MB.
 Under 10% headroom on the build peak, the start heap or the largest tile, the next part waits for an engine issue (docs/standards/map.md, "New map part or biome").

@@ -258,7 +258,7 @@ feature of a layer: those checks are the map checks below.
 
 ## Long tests
 
-- `node --test` over every `*.long-test.ts` in `src` (`pnpm test:long`): the long checks, each a
+- every `*.long-test.ts` in `src` (`pnpm test:long`; [how its passes are kept](checks-map-tests.md#the-passes-kept)): the long checks, each a
   test that takes about 0.4 s or more alone, so `pnpm test` stays near 10 s. Each file sits beside
   the quick tests of its module and holds the long ones the bullets above name:
   `src/sim/__tests__/index.long-test.ts` the `determinism` and `saves` replays and the 30 s traffic

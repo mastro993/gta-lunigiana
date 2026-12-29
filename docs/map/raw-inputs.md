@@ -59,24 +59,28 @@ say when the file entered git (`in git since 2026-10-20 (66ae295)`) instead of a
 
 ## `pnpm fetch-raw`
 
-**`pnpm fetch-raw`** (`fetch-raw.ts`) hashes `data/raw`, then downloads every pinned file that is
-missing or has other bytes with `gh release download`, one call per release, into a folder inside
-`data/raw`. Every call names `REPO` (`mastro993/gta-lunigiana`, in `raw-lock.ts`), so a fork's
-clone fetches the same files. A pin with `from` comes from `REPO` once `REPO`'s release of its tag
-holds the asset finished, published and with the pinned bytes (`holds`), else from the fork, so
-a contributor's pull request builds in CI and in a reviewer's checkout before it merges, and an
-upload `mirror-raw` cut short never breaks `main`.
-A release's download that fails (as on `read: connection reset by peer`) goes again after 10 s,
-then 60 s (`FETCH_WAITS`), with `--skip-existing`, once each file half written is deleted, so it
-fetches only what it lacks. It checks each download against its SHA-256 and size and moves them
-into place only when all match, so a mismatch fails the run with `data/raw` unchanged. It reports
+**`pnpm fetch-raw`** (`fetch-raw.ts`) hashes `data/raw`, then takes every pinned file that is
+missing or has other bytes from the machine's [store](one-build-a-map.md#where-a-map-comes-from), or
+else from its release asset's own URL, 48 at a time, and leaves the store holding every file the lock
+pins. The URLs need no sign-in and count against no API limit, where `gh release download` spends one
+of an account's 5,000 calls an hour on each file, and a fresh `data/raw` is thousands of them. Every
+URL is under `REPO` (`mastro993/gta-lunigiana`, in `raw-lock.ts`), so a fork's clone fetches the same
+files. A pin with `from` comes from `REPO` when its release of that tag serves the pinned bytes, else
+from the fork (`assetUrls`), so a contributor's pull request builds in CI and in a reviewer's
+checkout before it merges, and an upload `mirror-raw` cut short never breaks `main`. What a dropped
+connection, a 429 or a 5xx cuts short goes again with backoff (`request` in `net.ts`). It checks each
+file against its SHA-256 and size and moves them into place only when all match, so a mismatch fails
+the run with `data/raw` unchanged; a store entry whose bytes went bad is dropped and downloaded
+again. It reports
 the fetched files and the files the lock does not list, and leaves them, or with `--prune` (CI's
 way) deletes the unlisted ones before it downloads, so `data/raw` ends as the lock lists it; a
 fetched file whose bytes `data/raw` no longer holds fails the run. A second run downloads nothing.
 A `data/raw` from before a move still holds the file at its old path, which `fetch-raw` reports as
-unlisted after downloading it to the new one, and which `pin-raw` refuses: move it there first
+unlisted after fetching it to the new one, and which `pin-raw` refuses: move it there first
 (`mkdir -p data/raw/osm; mv data/raw/lunigiana.osm.gz data/raw/osm/lucido.osm.gz` and
-`cesena.osm.gz` under its own name), or delete it.
+`cesena.osm.gz` under its own name), or delete it. The fetch tools' archives (`rt-cache.ts`) are
+kept in the store too: in the OS's temporary directory, where they were, macOS purged them within
+days.
 
 ## `pnpm pin-raw`
 
@@ -120,10 +124,7 @@ harmless while their names differ (one name is one path, which the lock merge se
 ## CI
 
 **CI** (`.github/workflows/ci.yml`, its jobs in [architecture.md](../architecture/checks.md#ci)): the
-`plan` job looks the maps up in the cache under `maps-<os>-<node version>-<key>`, so a new Node
-is built and checked again. Every job reads the version from `.node-version`: the runner images
-update their Node 24 on their own schedules, and x64 and arm64 must agree on the key. The `raw`
-job fetches the raw inputs once a run, for the map builds and the map tests that read
+`raw` job fetches the raw inputs once a run, for the map builds and the map tests that read
 `data/raw`: `terrain-seams.map-test.ts` (the terrain fetch-rt wrote), `trees.map-test.ts` (the
 pinned canopy fetch-rt wrote), `pontremoli.map-test.ts`
 (Pontremoli's DBT and the part's OSM extract), `sarzana.map-test.ts` (Sarzana's NC5, land use
@@ -132,51 +133,42 @@ and DTM crops fetch-lig wrote, and the terrain tiles fetch-rt wrote from them) a
 else the newest raw cache the run can read (its pull request's, then main's), runs
 `pnpm fetch-raw --prune`, which deletes what the lock no longer lists and downloads only what
 it adds, saves the cache under the lock's hash on a miss, and hands `data/raw` to the other jobs
-as an artifact, so one run makes one fetch: each job fetching on its own once met GitHub's API
-rate limit (`HTTP 403: API rate limit exceeded for installation`). The `maps` job restores the
-maps on a hit, or on a miss builds them on x64 (`.github/actions/maps/action.yml`, `pnpm maps`,
-which builds the L test region too: `test-maps/`, cached and hashed with the maps,
-[Test regions](test-regions.md)) while the `reproducible` job builds them on an arm64 runner
-(`ubuntu-24.04-arm`) beside it. The cache's paths are the global files, the tiles, the
-overviews (`src/sim/map/*/overview.png`, `test-maps/*/overview.png`) and the map stamps
-(`stamp.json` beside them, which `tiles.map-test.ts` reads), one list (`MAP_FILES`) in
-every cache step, so a hit brings back every file `vite build` and the map tests read but the
-raw inputs. `map-key.ts` hashes the map inputs (`mapInputs`): the raw lock, the parts' manifests
-(`data/parts`, which the build reads for the 1:10 000 sections' reach), `package.json`,
-`pnpm-lock.yaml` and every file `build-map.ts` imports, followed from import to import (in
-`src/tools`, `src/sim`, `src/render` and `src/maps.ts`, through the bakes and the overview's look,
-`src/render/map-style.ts`), so a change anywhere else reuses the cached maps, and a change to the
-full map's look builds a new overview. It fails rather than miss a file: on a specifier that
-names no file, an `import(` without a string literal and any `require(`. The build imports
-`map-key.ts` itself, for its map stamp, so the file names those forms in its comments only in
-words. The `check` job compares the SHA-256s of the two
-builds, and only when they match does it save the maps to the cache, so a re-run checks a new
-key again. The hash is taken over the map files gunzipped, then the
-overviews' image data inflated (`node src/tools/png.ts <file>…` writes each PNG's IDAT chunks
-inflated to stdout), each in path order: another zlib compresses the same bytes differently, so
-the compressed files would not match. A pull request's caches are its own (GitHub scopes them to
-`refs/pull/<n>/merge`), so `main` cannot read them: when `main` deploys a pull request's tested
-maps, its `check` job copies that run's maps and raw inputs into `main`'s caches, which every
-later pull request reads.
+as an artifact. The `plan` job looks each map up by its [key](one-build-a-map.md#the-key) among the
+artifacts of the runs before (`runsHolding` in `ci-map.ts`); for one no run holds, the `maps` job
+builds it on x64 (`.github/actions/map/action.yml`, `pnpm map --region`) while the `reproducible` job
+builds it on an arm64 runner (`ubuntu-24.04-arm`) beside it, from the cut when a run holds that, and
+the `keep` job compares the SHA-256s of the two builds, and only when they match keeps the map and
+its cut under their keys, for 90 days, so a re-run checks a new key again. The hash is taken over the
+map files gunzipped, then the overview's image data inflated (`node src/tools/png.ts <file>…` writes
+each PNG's IDAT chunks inflated to stdout), in path order: another zlib compresses the same bytes
+differently, so the compressed files would not match. Every job reads Node's version from
+`.node-version`: the runner images update their Node 24 on their own schedules, and x64 and arm64
+must agree on the key. An artifact serves every branch, where a cache a pull request's run saved was
+its own alone; one from a fork's run serves that fork's pull request, and `main` once it merged, and
+no other run.
 
 ## Tests
 
 `raw-lock.test.ts` checks the lock's form (that the lock in git is written back byte for byte, which
 each step, source and tag appears once in, and each way it fails to read), `recordSource`,
 `writeRaw` leaving a file that unpacks to the same bytes as it is and `dropRaw`, that git ignores
-`data/raw` and the built maps, and that no tracked file is over 1 MB. `fetch-raw.test.ts` and
-`pin-raw.test.ts` run against a fake `gh`: a second fetch downloads nothing, a file moved since it
-was pinned comes by its old asset's name to its new path (the one at the old path reported and
-left), a download with other bytes fails with `data/raw` unchanged, a fetched file replaced since is
-refused, an upload of 1,001 files takes two releases (`pin-raw.long-test.ts`), and the release notes
-carry the README's credits and licence links. Against the fake `gh` too: `pin-raw.test.ts` checks
-that `pinRepo` takes the fork only without push access and that a fork's pin takes a tag neither
-repository has and carries `from`; `fetch-raw.test.ts` that such a pin comes from the fork until
-`REPO` holds it with the pinned bytes; and `mirror-raw.test.ts` that a mirror copies only what
-`REPO` lacks (nothing the second time), refuses an asset there with other bytes and a release past
-1,000 assets, remakes an upload cut short and publishes its draft, and copies every fork release
-whose files match before failing on the others. `map-key.test.ts` checks every import form it
-follows, that it throws on the ones it cannot, that the key moves with the lock, the parts'
-manifests and the imported code and with nothing else (a file in `data/parts` that is no `.json`
-manifest included), and that no imported file calls a `Math` function or `**` that rounds
-differently on arm64 and x64.
+`data/raw` and the built maps, and that no tracked file is over 1 MB. `fetch-raw.test.ts` runs
+against assets served from memory: a second fetch downloads nothing, nor does a second checkout with
+the store, whose bad entry is fetched again, a file moved since it was pinned comes by its old
+asset's name to its new path (the one at the old path reported and left), a download with other bytes
+fails with `data/raw` unchanged, a fetched file replaced since is refused, and a fork's pin comes
+from the fork until `REPO` holds it with the pinned bytes. `pin-raw.test.ts` runs against a fake
+`gh`: an upload of 1,001 files takes two releases (`pin-raw.long-test.ts`), the release notes carry
+the README's credits and licence links, `pinRepo` takes the fork only without push access and a
+fork's pin takes a tag neither repository has and carries `from`; and `mirror-raw.test.ts` that a
+mirror copies only what `REPO` lacks (nothing the second time), refuses an asset there with other
+bytes and a release past 1,000 assets, remakes an upload cut short and publishes its draft, and
+copies every fork release whose files match before failing on the others. `map-key.test.ts` checks
+every import form `mapInputs` follows, that it throws on the ones it cannot, that a map's key moves
+with the lock's hashes, the parts' manifests and the code its programs run and with nothing else (a
+comment, a type, an export no program reads, a file pinned to another release), that a bake's code
+moves the map's key and not the cut's, that the build starts no program the key leaves out, and that
+no imported file calls a `Math` function or `**` that rounds differently on arm64 and x64.
+`build-reads.map-test.ts` builds the L's cut and fails on any file it reads or module it loads that
+the key does not cover. `store.test.ts`, `ci-map.test.ts` and `ci-plan.test.ts` check the store, the
+download from CI and what a run takes from the runs before.

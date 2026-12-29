@@ -1,6 +1,6 @@
 # Checks: map tests
 
-`node --test` over every `*.map-test.ts` in `src` (`pnpm test:map`): the map checks, each over
+Every `*.map-test.ts` in `src` (`pnpm test:map`): the map checks, each over
 every tile, chunk or feature of a layer of the shipped maps, so their cost grows with the map;
 where one guards code rather than data, `pnpm test` keeps it over the tiles or features round
 Monzone station. `pnpm test:map` runs half as many files at once as the machine has cores
@@ -12,8 +12,9 @@ once (within a `pnpm check`) took about 550 s of wall clock and 5,400 s of CPU o
 at once 628 s and 4,711 s on 7.5; 4 at once 939 s and 4,452 s on 4.7. Fewer at once spend less CPU
 on the same tests, and half the cores keeps the wall clock within 15% of all but one. The peak
 memory stays 24–29 GB summed whatever the count: a single file reaches 6–8 GB. CI runs these files
-in six shards of its own (`--test-shard`), not through this script, two at once: three of the
+and the long ones in seven shards of its own, two at once: three of the
 ground's slices, about 5.5 GB each at their peak, took down its 16 GB runners.
+
 The suffix is not `*.map.test.ts` because `node --test` cannot leave files out of
 a glob, and that name matches `*.test.ts`. They sit in `__tests__` beside the tests (the lint rule in [Checks and CI](checks.md)), and their shared checks in helper modules there (`route-checks.ts`, `trunk-corners.ts`,
 `verges.ts`, `chunk-tile-checks.ts`, `chunk-tile-spots.ts`, `chunk-trees.ts`, `chunk-cut.ts`,
@@ -30,6 +31,18 @@ failure and on a listed one that passes, so a fix drops it from the list. They a
 flooded verge of the service bridge 205066208 over the canal by the Magra's mouth (issue #21) and
 of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the user on
 2026-12-11):
+
+## The passes kept
+
+`test:long` and `test:map` go through `src/tools/test-memo.ts`, which runs the files with node's
+runner but those that passed before on the same code and files
+([ADR 0015](../adr/0015-keep-the-passes-of-slow-tests.md)): a pass is kept in the machine's store
+([One build a map](../map/one-build-a-map.md#where-a-map-comes-from)) under the test file's bundle,
+with the paths it read as it ran (`src/tools/test-reads.ts`, preloaded into its process and every node
+process and thread it starts) and a hash of what was there. So a second `pnpm check` runs of these
+what the edit between the two reached. The run ends with the files whose passes it could not keep and
+why (one that starts `git`, say). `--fresh` runs every file. `test-memo.test.ts` checks what moves a
+pass, what bars one, the split between shards and the recorder.
 
 ## The built map's invariants and lookups
 
