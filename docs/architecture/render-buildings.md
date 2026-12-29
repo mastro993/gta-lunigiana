@@ -141,7 +141,7 @@ and the windows it stands before are left out; no column moves, so a change to o
   tenant's sign does not take. Over the door (`over-door.ts`), a school and a hospital have a canopy
   on posts, 2.6 m out, a barracks a small one, a town hall a balcony, and a town hall and a barracks
   the Italian flag, 2.4 m over the ground at least. A works and a shut barn have a canopy over each
-  of their doors. An annex has none of these.
+  of their doors, on a front of any length. An annex has none of these.
 - Nothing in the sim meets them, so an awning hangs 1.9 m over the ground at least (its valance
   shortens on rising ground, and where that is not enough it is left out), an awning or a canopy is
   left out where any of it would hang over a road, but for a canopy 3.5 m over it or more, as the

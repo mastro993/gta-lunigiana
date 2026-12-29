@@ -111,6 +111,18 @@ test("a works has a metal canopy over each of its doors", () => {
   assert.equal(over(slab, X + 9, Y - 1), undefined)
 })
 
+// Regression: the 5 m a front needs for a public building's board kept the canopy off a works' and a cowshed's door too.
+test("a works and a cowshed with a front under 5 m have a canopy over their door too", () => {
+  const outer = placed(oblong(4.5, 10), 0, X, Y)
+  for (const [b, hex] of [
+    [long({ type: "industrial", h: 8, outer }), PALETTE.metalRoof],
+    [barn(4, { outer }), PALETTE.tileOld],
+  ] as const) {
+    const [door] = columnsOf(b, 0, 4.5)
+    assert.ok(over(facesOf(detailsOf(b), hex), X + door!.s, Y - 1) !== undefined, b.type)
+  }
+})
+
 test("a works' skylights lie along both slopes of its roof, just over the metal and clear of its ends", () => {
   for (const [outer, strips] of [
     [oblong(40, 10), 2],
@@ -155,6 +167,34 @@ test("a works under one slope, its outline no rectangle, has panes in rows, each
     }
 })
 
+// Regression: only a pane's corners and its middle were looked at, so one crossed a notch or a courtyard that lay between them.
+test("no pane crosses a notch in its works' outline, nor a courtyard smaller than itself", () => {
+  const wedge = WEDGE.map((v) => 3 * v),
+    panesOf = (outer: Array<number>, holes?: Array<Array<number>>) => {
+      const b = long({
+        type: "industrial",
+        h: 8,
+        outer: placed(outer, 0, X, Y),
+        ...(holes && { holes: holes.map((hole) => placed(hole, 0, X, Y)) }),
+      })
+      assert.equal(lookOf(b).roof.form, "shed")
+      return facesOf(drawn(b).solid, PALETTE.greenhouseGlass)
+    },
+    whole = panesOf(wedge)
+  // A quarter of the way along the first pane, off its middle: 0.4 m wide.
+  const { at } = whole[0]!,
+    [x, y] = [0.75 * at[0]! + 0.25 * at[6]! - X, -0.75 * at[2]! - 0.25 * at[8]! - Y],
+    [x0, x1, y0, y1] = [x - 0.2, x + 0.2, y - 0.2, y + 0.2]
+  assert.ok(over(whole, X + x, Y + y) !== undefined)
+  const court = panesOf(wedge, [[x0, y0, x0, y1, x1, y1, x1, y0]])
+  assert.ok(court.length > 0)
+  assert.equal(over(court, X + x, Y + y), undefined)
+  // The same, open to the south.
+  const notched = panesOf([0, 0, x0, 0, x0, y1, x1, y1, x1, 0, ...wedge.slice(2)])
+  assert.ok(notched.length > 0)
+  assert.equal(over(notched, X + x, Y + y), undefined)
+})
+
 test("a works' canopy hangs over the road its door gives onto, high over any van, and a cowshed's does not", () => {
   const { x, y } = MAP.spawns.player,
     on = { outer: placed(oblong(16, 10), 0, x, y), z0: heightAt(x, y) }
@@ -175,6 +215,38 @@ test("a greenhouse is glass between steel bars over any depth, never a flat roof
     assert.ok(bars.some(({ up }) => up > 0.9) && bars.some(({ up }) => Math.abs(up) < 1e-6))
     for (const { at } of bars) assert.ok(Math.max(at[1]!, at[4]!, at[7]!) < eave + roof.rise + 0.1)
   }
+})
+
+// Regression: a greenhouse under one slope, its outline no rectangle, had bars on its walls alone.
+test("a greenhouse under one slope has bars up it and up its high walls, each on its glass and off its courtyard", () => {
+  const court = [X + 10, Y + 10, X + 10, Y + 16, X + 20, Y + 16, X + 20, Y + 10],
+    b = long({
+      type: "greenhouse",
+      h: 3,
+      outer: placed(
+        WEDGE.map((v) => 3 * v),
+        0,
+        X,
+        Y,
+      ),
+      holes: [court],
+    }),
+    { eave, roof } = lookOf(b),
+    { solid } = drawn(b),
+    glass = facesOf(solid, PALETTE.greenhouseGlass),
+    bars = facesOf(solid, PALETTE.canopyGrey),
+    onRoof = bars.filter(({ up }) => up > 0.9),
+    high = (faces: typeof bars) => Math.max(...faces.flatMap(({ at }) => [at[1]!, at[4]!, at[7]!]))
+  assert.equal(roof.form, "shed")
+  assert.ok(onRoof.length > 30, `${onRoof.length / 2} bars`)
+  for (const { at } of onRoof) {
+    const middle = [0, 1, 2].map((k) => (at[k]! + at[k + 3]! + at[k + 6]!) / 3),
+      [x, y] = [middle[0]!, -middle[2]!]
+    assert.ok(pointInRing(x, y, b.outer) && !pointInRing(x, y, court))
+    const off = middle[1]! - over(glass, x, y)!
+    assert.ok(off > 0.05 && off < 0.07, `${off} m over the glass`)
+  }
+  assert.ok(high(bars.filter(({ up }) => Math.abs(up) < 1e-6)) > eave + 0.9 * roof.rise)
 })
 
 test("a silo has steel hoops all the way round, up to its eaves", () => {

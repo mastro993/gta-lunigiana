@@ -181,7 +181,9 @@ export const frontageOf = (
   if (trade === undefined && !(main && own)) return undefined
   const edge = doorEdge(b),
     wall = wallsOf(b.outer)[edge]
-  if (wall === undefined || (trade === undefined && wall.len < PUBLIC)) return undefined
+  // A canopy with no board over it, a works' or a cowshed's, needs no more front than its door.
+  const least = details.canopy !== undefined && details.board === undefined ? 0 : PUBLIC
+  if (wall === undefined || (trade === undefined && wall.len < least)) return undefined
   const column = columnsOf(b, edge, wall.len).find(({ door }) => door)
   if (column === undefined) return undefined
   const { s } = column,
