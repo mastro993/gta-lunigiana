@@ -104,31 +104,35 @@ const DARK: ReadonlySet<BuildingType> = new Set<BuildingType>([
   "greenhouse",
 ])
 
-test("about half the windows of every type people live or work in are lit at night, warm white or amber, and none of the others'", () => {
-  const lit = [linear(PALETTE.windowLit), linear(PALETTE.windowAmber)]
+test("about half the windows of every type people live or work in are lit at night, warm white or amber, and none of the others'; nothing else shines but a public building's own board", () => {
+  const lit = [PALETTE.windowLit, PALETTE.windowAmber]
   for (const type of BUILDING_TYPES) {
     let windows = 0,
       panes = 0
     for (let id = 1; id <= 30; id++) {
       const b = house({ id, type, h: 9 }),
-        { glow } = drawn(b)
-      panes += glow.position.length / 18
-      // What a window hangs on its wall, shutters or glass, less the front's door.
-      if (!DARK.has(type)) windows += onWalls(b).solid.filter((q) => q.out < 0.06).length - 1
+        { glow } = drawn(b),
+        { board } = lookOf(b).details,
+        shines = [...lit, ...(board === undefined ? [] : [board.hex, board.stripe])].map(linear),
+        // The front's ground storey holds the door, a portico or a board.
+        walls = onWalls(b),
+        aside = (q: Opening) => q.edge !== 0
+      panes += walls.glow.filter(aside).length
+      // What a window hangs on its wall, shutters or glass.
+      if (!DARK.has(type)) windows += walls.solid.filter((q) => q.out < 0.06 && aside(q)).length
+      if (DARK.has(type)) assert.equal(glow.position.length, 0, type)
       for (let v = 0; v < glow.color.length; v += 3)
         assert.ok(
-          lit.some((rgb) => rgb.every((c, k) => glow.color[v + k] === c)),
-          `${type}: lit window colours only`,
+          shines.some((rgb) => rgb.every((c, k) => glow.color[v + k] === c)),
+          `${type}: a colour in the glow layer that is neither a lit window's nor its board's`,
         )
     }
-    if (DARK.has(type)) assert.equal(panes, 0, type)
-    else {
-      assert.ok(windows > 100, `${type}: ${windows} windows`)
-      assert.ok(
-        panes > 0.35 * windows && panes < 0.65 * windows,
-        `${type}: ${panes} lit of ${windows}`,
-      )
-    }
+    if (DARK.has(type)) continue
+    assert.ok(windows > 80, `${type}: ${windows} windows`)
+    assert.ok(
+      panes > 0.35 * windows && panes < 0.65 * windows,
+      `${type}: ${panes} lit of ${windows}`,
+    )
   }
 })
 
