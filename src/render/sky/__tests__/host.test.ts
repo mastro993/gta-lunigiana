@@ -375,3 +375,8 @@ test("the rain splashes tick on the water sparkle's phase, so they hold still wh
     "no rain, no splash",
   )
 })
+
+test("the street lamps' field is filled only while the lamps are on: by day the first frame waits for none", () => {
+  assert.equal(drawn(at(12), "clear").host.lit().lamps.length, 0)
+  assert.ok(drawn(at(23), "clear").host.lit().lamps.length > 8)
+})

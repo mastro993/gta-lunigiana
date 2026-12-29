@@ -8,7 +8,6 @@ import {
   DoubleSide,
   Matrix4,
   OneFactor,
-  PointLight,
   SpotLight,
   SrcAlphaFactor,
   Vector3,
@@ -19,14 +18,14 @@ import { linear } from "../../geometry.ts"
 import { DRAW_ORDER } from "../../order.ts"
 import { PALETTE } from "../../palette.ts"
 import { airFor, LampBeams } from "../beams.ts"
-import { FULL_CANDELA, K_POINT, K_SPOT } from "../night-lights.ts"
+import { lightOf } from "../lamp-field.ts"
+import type { StreetLamp } from "../lamps.ts"
+import { FULL_CANDELA, K_SPOT } from "../night-lights.ts"
 import { SKY_UNIFORMS } from "../uniforms.ts"
 
-/** A pool of lights as the night-light pool holds them, in its colours, all dark. */
-const pool = () => ({
-  spots: Array.from({ length: K_SPOT }, () => new SpotLight(PALETTE.headlight, 0)),
-  points: Array.from({ length: K_POINT }, () => new PointLight(PALETTE.lampLight, 0)),
-})
+/** The headlights as their pool holds them, in its colour, all dark. */
+const pool = () => Array.from({ length: K_SPOT }, () => new SpotLight(PALETTE.headlight, 0))
+const LANTERN: StreetLamp = { x: -5, y: -7, h: 104.5, nx: 0, ny: 1, kind: "wall" }
 
 /** Instance `i`'s apex, the way its axis points, its length and its radius at its open end, read off its matrix's columns (a unit cone's axis is +y). */
 const cone = (beams: LampBeams, i: number) => {
@@ -54,41 +53,36 @@ const near = (a: Vector3, b: Vector3, what: string) =>
 
 const NIGHT = { on: true, lamps: 1, air: 1 }
 
-test("a cone per light of the pool: a headlight's opens from the lamp toward its beam's aim, a street lamp's straight down to the ground; a dark light draws none", () => {
+test("a cone per light: a headlight's opens from the lamp toward its beam's aim, a street lamp's straight down to the ground; a dark light draws none", () => {
   const lights = pool(),
     beams = new LampBeams()
-  const head = lights.spots[1]!
+  const head = lights[1]!
   head.position.set(10, 101, -20)
   head.target.position.set(24, 99.4, -20)
-  head.intensity = FULL_CANDELA.head
-  const lamp = lights.points[3]!
-  lamp.position.set(-5, 104.2, 7)
-  lamp.intensity = FULL_CANDELA.street
-  beams.update(lights, NIGHT)
-  assert.equal(beams.mesh.count, K_SPOT + K_POINT)
+  head.intensity = FULL_CANDELA
+  beams.update(lights, [LANTERN], NIGHT)
+  assert.equal(beams.mesh.count, K_SPOT + 1)
   const h = cone(beams, 1)
   near(h.at, head.position, "the headlight's apex")
   near(h.axis, head.target.position.clone().sub(head.position).normalize(), "along the beam's aim")
   assert.ok(h.length > 10 && h.radius > 0 && h.radius < h.length, `${h.length} ${h.radius}`)
-  const l = cone(beams, K_SPOT + 3)
-  near(l.at, lamp.position, "the street lamp's apex")
+  const l = cone(beams, K_SPOT),
+    [x, y, z] = lightOf(LANTERN)
+  near(l.at, new Vector3(x, z, -y), "the street lamp's apex")
   near(l.axis, new Vector3(0, -1, 0), "straight down")
   assert.ok(l.length > 4.2, `down past the ground under a 4.5 m lantern: ${l.length}`)
-  for (let i = 0; i < K_SPOT + K_POINT; i++)
-    if (i !== 1 && i !== K_SPOT + 3) assert.equal(cone(beams, i).length, 0, `dark light ${i}`)
+  for (let i = 0; i < K_SPOT; i++)
+    if (i !== 1) assert.equal(cone(beams, i).length, 0, `dark light ${i}`)
 })
 
 test("a beam is as bright as its light and the air, in its light's colour: half the intensity or half as thick an air gives half the colour", () => {
   const lights = pool(),
     beams = new LampBeams()
-  const head = lights.spots[0]!,
-    lamp = lights.points[0]!
+  const head = lights[0]!
   head.target.position.set(10, 0, 0)
-  lamp.position.set(0, 4, 0)
   const at = (share: number, air: number) => {
-    head.intensity = FULL_CANDELA.head * share
-    lamp.intensity = FULL_CANDELA.street * share
-    beams.update(lights, { on: true, lamps: share, air })
+    head.intensity = FULL_CANDELA * share
+    beams.update(lights, [LANTERN], { on: true, lamps: share, air })
     return [colourOf(beams, 0), colourOf(beams, K_SPOT)] as const
   }
   const full = at(1, 1),
@@ -111,9 +105,9 @@ test("a beam is as bright as its light and the air, in its light's colour: half 
 test("the beams are drawn only when the switch is on, the lamps are on and the air holds rain, snow or fog", () => {
   const lights = pool(),
     beams = new LampBeams()
-  lights.spots[0]!.intensity = FULL_CANDELA.head
+  lights[0]!.intensity = FULL_CANDELA
   const shows = (draw: { on: boolean; lamps: number; air: number }) => {
-    beams.update(lights, draw)
+    beams.update(lights, [LANTERN], draw)
     return beams.mesh.visible
   }
   assert.equal(shows(NIGHT), true)

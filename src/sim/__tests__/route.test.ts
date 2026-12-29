@@ -4,8 +4,10 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { edgeIndex, midpointOf } from "../edges.ts"
+import { bankOn, fitLanes, laneOf } from "../lanes.ts"
 import { allNodes } from "../map/__tests__/graph-at.ts"
-import { graph } from "../map/index.ts"
+import { roadLevel } from "../map/ground.ts"
+import { graph, laneOffset } from "../map/index.ts"
 import {
   allowsModel,
   cruiseFor,
@@ -17,6 +19,7 @@ import {
   trafficIndex,
   walkIndex,
 } from "../route.ts"
+import { LANE_CLASS_SPECS, VEHICLES } from "../vehicles.ts"
 import {
   assertDeadEnds,
   assertLanesClear,
@@ -193,4 +196,56 @@ test("the traffic, walk and pasture views of the one grid of every edge answer n
     if (near(midpointOf(e))) points.push(midpointOf(e))
   assert.ok(points.length > 150, `${points.length} points`)
   assert.ok(assertViewsAsAlone(points) > 500, "bands that hold edges")
+})
+
+// lane-climbs.map-test.ts checks every lane of the map.
+test("fitLanes: by Monzone the trucks and the Apes get no lane on an edge that climbs past what they start on from end to end, and lanes on the gentle ones", () => {
+  const climbs = [...trafficIndex.around(STATION.x, STATION.y, [0, REACH])]
+    .filter((edge) => graph.edgeLength(edge) > 5)
+    .map((edge) => {
+      const { x, y, dx, dy, length } = laneOf(edge, true),
+        at = (along: number) => roadLevel(graph.edgeRoad(edge), x + dx * along, y + dy * along)!
+      return { edge, climb: Math.abs(at(length) - at(0)) / length }
+    })
+  for (const cls of ["truck", "ape"] as const) {
+    const limit = LANE_CLASS_SPECS[cls].climb,
+      fits = (edge: number) => fitLanes(cls, edge).every((side) => side >= 0),
+      steep = climbs.filter(({ climb }) => climb > limit),
+      gentle = climbs.filter(({ climb }) => climb < limit / 3)
+    assert.ok(steep.length >= 5, `${cls}: ${steep.length} steep edges`)
+    assert.deepEqual(
+      steep.filter(({ edge }) => fits(edge)),
+      [],
+      `${cls}: a lane past ${limit}`,
+    )
+    const kept = gentle.filter(({ edge }) => fits(edge)).length
+    assert.ok(kept > gentle.length / 2, `${cls}: ${kept} of ${gentle.length} gentle edges`)
+  }
+})
+
+/** The middle of the level road under a bridge by Monzone whose edge a bank stands up to 1 m over. */
+const BANKED = { x: -1250.6, y: 1991.9 }
+
+// Regression: closed to trucks for the bank, the road took every truck lane round Monzone, which hangs on it; moved in for a car alone to
+// pass, two trucks met head-on there and stayed.
+test("lanes: a bank at the road's edge moves a truck's and a bus's lanes in, as far as they still pass each other, and closes no road", () => {
+  const edge = trafficIndex.nearest(BANKED.x, BANKED.y),
+    nominal = laneOffset(roadOf(edge)),
+    { truck, bus } = VEHICLES
+  assert.ok(
+    [false, true].every((forward) => bankOn("truck", edge, forward, nominal).share > 1),
+    "a bank over both its edges",
+  )
+  const lanes = [
+    { sides: fitLanes("truck", edge), width: truck.width },
+    { sides: fitLanes("bus", edge), width: bus.width },
+  ]
+  for (const { sides } of lanes)
+    assert.ok(Math.max(...sides) < nominal, `lanes ${sides.join(", ")} m, moved off neither bank`)
+  for (const back of lanes)
+    for (const on of lanes) {
+      const gap = back.sides[0] + on.sides[1] - (back.width + on.width) / 2
+      assert.ok(gap >= 0.15, `two pass ${gap.toFixed(2)} m apart`)
+    }
+  assert.ok(allowsModel(edge, "truck"), "a truck's lane in the map")
 })

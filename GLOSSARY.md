@@ -385,7 +385,7 @@ A road tunnel's cross-section and the dark walls along it through the hill.
 _Avoid_: Tube, tunnel walls
 
 **Bore wall**:
-A drive wall along a bore's side where its dark wall is drawn, 1 m past the carriageway (`BORE_KERB`) on the floor's level: it stops the cars in the bore and no one on the hill over it (`bore-walls.ts`).
+A walk and drive wall along a bore's side where its dark wall is drawn, 1 m past the carriageway (`BORE_KERB`) on the floor's level (for people up to 1.75 m under it, `WALK_SINK`): it stops the cars and the people in the bore and no one on the hill over it (`bore-walls.ts`).
 _Avoid_: Tunnel wall, kerb wall
 
 **Room**:
@@ -562,7 +562,7 @@ _Avoid_: Slate, stone tiles
 ## Traffic
 
 **Lane class**:
-A footprint and its road policy (the road classes it may use, whether it keeps to loops), which the map build fits traffic lanes for and, for a class that parks, marks the parked spots it stands level on; every vehicle model reads its class's, and a new model joins the smallest class whose footprint holds its own and whose policy it shares ([ADR 0007](docs/adr/0007-lanes-per-lane-class.md), amended by [ADR 0009](docs/adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
+A footprint, its road policy (the road classes it may use, whether it keeps to loops) and the steepest lane it starts on from rest, which the map build fits traffic lanes for and, for a class that parks, marks the parked spots it stands level on; every vehicle model reads its class's, and a new model joins the smallest class whose footprint holds its own and whose policy it shares ([ADR 0007](docs/adr/0007-lanes-per-lane-class.md), amended by [ADR 0009](docs/adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
 _Code_: `VEHICLES[model].laneClass`, `LANE_CLASS_SPECS` · _Avoid_: model (the vehicle as built, looked and heard), size
 
 **Class model**:
@@ -634,19 +634,15 @@ _Code_: `outShare`, `farmAnimalsOut` in `src/sim/population/outings.ts` · _Avoi
 ## Performance
 
 **Start-up budget**:
-The ceiling a cold start's number must stay within on a profile (the first frame, the MB downloaded and the longest task before it, the 95th-percentile frame after it, the JS heap after GC); `pnpm perf` fails when one is broken.
+The ceiling a cold start's number must stay within (the first frame, the 95th-percentile frame after it, the JS heap after GC); `pnpm perf` fails when one is broken. The longest task and the MB downloaded before the first frame are reported, the MB held only on a warm start.
 _Avoid_: target (where a fix aims, below the budget), limit, threshold
 
 **Warm start**:
 A second visit to a production build, after the service worker kept the first visit's files (`pnpm perf --warm`); its budget is under 0.5 MB before the first frame.
 _Avoid_: cached start (the browser's HTTP cache stays off), repeat visit (the player's word for it)
 
-**Phone profile**:
-The device `pnpm perf` measures a cold start as by default: the CPU slowed 4×, 1.5 MB/s down at a 100 ms round trip, an 844×390 screen at a pixel ratio of 3, with touch. It never slows the GPU.
-_Avoid_: mobile mode (the game's touch layout, on any device with a coarse pointer), low-end device
-
 **Slice**:
-A piece of start-up work short enough to be a task of its own: a step of a generator that `drive` (`src/slices.ts`) runs, pausing between steps once 50 ms have passed (`decodeMapSteps`, `chunkTilesSteps`, `readyDeadEnds`), or a call that stands alone between two `yielded` pauses. The phone profile allows a task 200 ms. In play, a frame's share (2 to 8 ms) of putting a streamed tile together (`SLICE` in `src/stream.ts`).
+A piece of start-up work short enough to be a task of its own: a step of a generator that `drive` (`src/slices.ts`) runs, pausing between steps once 50 ms have passed (`decodeMapSteps`, `chunkTilesSteps`, `readyDeadEnds`), or a call that stands alone between two `yielded` pauses. A start's task should stay under 200 ms. In play, a frame's share (2 to 8 ms) of putting a streamed tile together (`SLICE` in `src/stream.ts`).
 _Avoid_: chunk (a square of the streamed world), step (a start-up step named on the title card, or a 1/60 s step of the sim)
 
 **Resting loop**:
@@ -700,7 +696,7 @@ The graphics switch's spill of light round the texels past full brightness (lamp
 _Avoid_: glow alone (the glow layer's lit windows and lanterns), halo, light bleed
 
 **Shine**:
-The graphics switch's glint of a light off a shining surface, in two hard steps (a half glint and a full one): the sun and moon sparkling on the water, street lamps and headlights streaking on a wet road, the sun glinting on a vehicle's body (`src/render/sky/shine.ts`). Every light the lit materials take glints, but the sun and moon on roads, and none is added. Dry roads, people, animals, trains and burnt-out wrecks stay matte.
+The graphics switch's glint of a light off a shining surface, in two hard steps (a half glint and a full one): the sun and moon sparkling on the water, street lamps and headlights streaking on wet roads and squares, the sun glinting on a vehicle's body (`src/render/sky/shine.ts`). Every light the lit materials take glints, but the sun and moon on roads and squares, and none is added. Dry paving, people, animals, trains and burnt-out wrecks stay matte.
 _Avoid_: specular in prose, gloss (a material's own amount, `uGloss`), reflection (the water's mirror)
 
 **Sparkle**:
@@ -711,12 +707,24 @@ _Avoid_: twinkle, glitter
 The graphics switch's shadowed beams in the valley fog and the hill cloud: the post pass marches each fogged texel's view ray through the key light's shadow map, and fog the key light cannot reach darkens, so trunks, houses and ridges leave dark streaks in it (`src/render/sky/post.ts`). It needs Shadows on, and the march runs only while the sky host draws the shadow pass.
 _Avoid_: god rays, light shafts, volumetric light, crepuscular rays
 
+**Lamp field**:
+The street lamps round the view as every lit material reads them: a window of 8 m cells round the focus, each listing the lamps whose light reaches it, so each lamp lights its own street with no light added to the scene (`src/render/sky/lamp-field.ts`, `lamp-light.ts`).
+_Avoid_: light pool (the headlights'), light map, lamp pools
+
 **Lamp beams**:
-The graphics switch's cones of light in the air at night in rain, snow or fog: one cone ahead of each of the night-light pool's headlights and one under each of its street lamps, drawn additively (`src/render/sky/beams.ts`).
+The graphics switch's cones of light in the air at night in rain, snow or fog: one cone ahead of each of the headlight pool's lights and one under each street lamp round the view, drawn additively (`src/render/sky/beams.ts`).
 _Avoid_: light cones, volumetric lights, headlight beams (the pool's `SpotLight`s, which light the ground)
 
-**Water reflections**:
-The graphics switch's mirror of the frame in the sea, lakes and rivers: the post pass follows each water texel's reflected ray up the screen through the depth texture and mixes in the first drawn surface it meets, by the texel's mirror share (`src/render/reflections.ts`). It mirrors only what the frame shows.
+**Lamp walls**:
+The table a street lamp has of the houses round it: for each of 256 directions the walls that end its light, so the houses shade the lamplight with a hard edge and the light never reaches through a block (`src/render/sky/lamp-walls.ts`).
+_Avoid_: shadow map (the sun's), occlusion alone, house shadows of the sun's
+
+**Actor shadows**:
+The hard shadows people, animals, vehicles and trains cast in the street lamps' and the headlights' light: each lit fragment follows the ray to the light past four boxes a body, cut from what it is drawn with (`src/render/actor-shadows.ts`, `sky/actor-shade.ts`). The sun's and the moon's come from the shadow map.
+_Avoid_: blob shadows (the discs with Shadows Off), lamp shadows
+
+**Reflections**:
+The graphics switch's mirror of the frame in the sea, lakes and rivers (the water reflections) and in wet roads and paved squares: the post pass follows each such texel's reflected ray up the screen through the depth texture and mixes in the first drawn surface it meets, by the texel's mirror share (`src/render/reflections.ts`). It mirrors only what the frame shows.
 _Avoid_: SSR in prose, planar reflections, shine (the glint's)
 
 **Depth block**:

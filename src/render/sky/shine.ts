@@ -6,8 +6,8 @@
  * world-locked hash tilts cell by cell and re-rolls as the sparkle's phase runs (`advanceSparkle`);
  * lamps and headlights streak on wet roads, the highlight stretched toward the camera over the
  * asphalt's grain, and the puddles mirror them whole; the sun glints on the vehicles' bodies,
- * through their own material on the actor program (`uGloss`). Only the water, road and actor
- * variants shine (`SHINE`); off (`uShine`, a uniform the whole frame shares, never a `#define`),
+ * through their own material on the actor program (`uGloss`). Only the water, road, terrain (its
+ * paving, as the roads) and actor variants shine (`SHINE`); off (`uShine`, a uniform the whole frame shares, never a `#define`),
  * they light every fragment as before.
  *
  * @module render/sky/shine
@@ -32,6 +32,16 @@ export const SPARKLE = { hz: 3, wrap: 64 } as const
  * normal by up to `tilt` (a slope, each way along the map's axes) per `cell` m square. `key` is how
  * much the key light (the sun or the moon) glints, against the night lights' 1.
  */
+const WET_ROAD = {
+  outer: 0.05,
+  inner: 0.025,
+  half: 0.35,
+  gain: 0.5,
+  stretch: 8,
+  tilt: 0.03,
+  cell: 0.25,
+  key: 0,
+} as const
 const SHINE = {
   water: {
     outer: 0.1,
@@ -43,16 +53,8 @@ const SHINE = {
     cell: 0.25,
     key: 1,
   },
-  road: {
-    outer: 0.05,
-    inner: 0.025,
-    half: 0.35,
-    gain: 0.5,
-    stretch: 8,
-    tilt: 0.03,
-    cell: 0.25,
-    key: 0,
-  },
+  road: WET_ROAD,
+  terrain: WET_ROAD,
   actor: { outer: 0.25, inner: 0.1, half: 0.15, gain: 0.4, stretch: 1, tilt: 0, cell: 1, key: 1 },
 } as const
 
@@ -139,9 +141,9 @@ void RE_Direct_Shine( const in IncidentLight directLight, const in vec3 geometry
 #endif
 `
 
-/** In the road's surface block, after its snow and puddles: a wet road shines by its wetness, off the snow; a puddle is smooth (no grain). */
+/** In a paved surface's block, after its snow and puddles: wet paving shines by its wetness, off the snow; a puddle is smooth (no grain). */
 export const ROAD_SHINE = /* glsl */ `
-  shineGloss = wet * (1.0 - snow);
+  shineGloss = PAVED * wet * (1.0 - snow);
   shineTilt = SHINE_TILT * (1.0 - puddle);
 `
 
@@ -155,7 +157,7 @@ export const SHINE_FRAGMENT = /* glsl */ `
   #ifdef WEATHER_WATER
     shineGloss = 1.0;
     shineTilt = SHINE_TILT;
-  #elif !defined( WEATHER_ROAD )
+  #elif defined( WEATHER_ACTOR )
     shineGloss = uGloss;
   #endif
   shineNormal = normal;

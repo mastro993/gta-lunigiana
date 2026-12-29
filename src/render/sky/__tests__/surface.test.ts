@@ -39,6 +39,9 @@ import { yOf } from "../../ground.ts"
 import { viewAxes } from "../../pipeline.ts"
 import { CUT_UNIFORMS } from "../../see-through.ts"
 import { THROAT_UNIFORMS } from "../../throats.ts"
+import { SHADE_UNIFORMS } from "../actor-shade.ts"
+import { LAMP_UNIFORMS } from "../lamp-light.ts"
+import { WALL_UNIFORMS } from "../lamp-walls.ts"
 import { treeValues } from "../season.ts"
 import {
   applySurface,
@@ -81,6 +84,24 @@ test("patchShader rewrites three's Lambert program at each anchor exactly once, 
       `${variant}: the chunk is inlined`,
     )
     assert.equal(count(f, "directLight.color *= weatherSun;"), 1)
+    // The street lamps light every variant, before the key light: `SHINE_KEY` would dim their glint.
+    assert.equal(count(f, "texelFetch(uLampCells"), 1, `${variant}: the lamps read once`)
+    assert.ok(
+      f.indexOf("texelFetch(uLampCells") > f.indexOf("IncidentLight directLight;") &&
+        f.indexOf("texelFetch(uLampCells") < f.indexOf("getDirectionalLightInfo( directionalLight"),
+      `${variant}: the lamps before the key light`,
+    )
+    assert.equal(shader.uniforms.uLampCells, LAMP_UNIFORMS.uLampCells, "the shared cells")
+    // The bodies between a light and the fragment take a lamp's light and a headlight's.
+    assert.equal(count(f, "actorShade(lampId, lampAt)"), 1, `${variant}: the lamps shaded`)
+    assert.ok(
+      f.indexOf("UNROLLED_LOOP_INDEX, uBeamAt[ i ]") >
+        f.indexOf("getSpotLightInfo( spotLight, geometryPosition, directLight );"),
+      `${variant}: the headlights shaded`,
+    )
+    assert.equal(shader.uniforms.uCasters, SHADE_UNIFORMS.uCasters)
+    assert.equal(count(f, "pastWalls(lampId, -toLamp)"), 1, `${variant}: the houses end its light`)
+    assert.equal(shader.uniforms.uLampWalls, WALL_UNIFORMS.uLampWalls)
     assert.equal(count(f, "getDirectionalLightInfo( directionalLight, directLight );"), 1)
     for (const anchor of [
       "#include <common>",
@@ -131,7 +152,14 @@ test("patchShader rewrites three's Lambert program at each anchor exactly once, 
     assert.equal(f.includes("#define WEATHER_ACTOR"), variant === "actor")
     const alpha = f.indexOf("gl_FragColor.a = 1.0 - waterMirror;"),
       actor = f.indexOf("gl_FragColor.a = 2.0;")
-    assert.equal(count(f, "gl_FragColor.a = "), 2, `${variant}: two alpha writes`)
+    // A wet road's, and the terrain's paving's, just over the 1, where the water writes under it.
+    assert.equal(f.includes("#define WEATHER_LITTER"), variant === "terrain")
+    const road = f.indexOf("if (pavingMirror > 0.0) gl_FragColor.a = 1.0 + pavingMirror * 0.0625;")
+    assert.ok(
+      road > alpha && road < actor && f.lastIndexOf("#ifdef PAVED", road) > alpha,
+      `${variant}: the paving's alone`,
+    )
+    assert.equal(count(f, "gl_FragColor.a = "), 3, `${variant}: three alpha writes`)
     assert.ok(alpha > f.indexOf("#include <opaque_fragment>"), `${variant}: after three's`)
     assert.ok(actor > alpha, `${variant}: the actor's after three's`)
     assert.ok(
@@ -201,12 +229,12 @@ test("each world material is its own weather variant with its own program key, o
   )
 })
 
-test("the water, the roads and the actors shine through one wrap of three's direct-light step, every night light's and, but on the roads, the key light's; buildings, terrain and trees stay plain Lambert", () => {
+test("the water, the roads, the terrain's paving and the actors shine through one wrap of three's direct-light step, every night light's and, but on the roads and paving, the key light's; buildings and trees stay plain Lambert", () => {
   for (const variant of VARIANTS) {
     const shader = lambert()
     patchShader(shader, variant)
     const f = shader.fragmentShader,
-      shines = variant === "water" || variant === "road" || variant === "actor"
+      shines = ["water", "road", "terrain", "actor"].includes(variant)
     assert.equal(f.includes("#define SHINE\n"), shines, `${variant}: shines`)
     const pars = f.indexOf("#include <lights_lambert_pars_fragment>"),
       wrap = f.indexOf("#define RE_Direct RE_Direct_Shine")
@@ -226,8 +254,8 @@ test("the water, the roads and the actors shine through one wrap of three's dire
     if (shines)
       assert.equal(
         f.includes("#define SHINE_KEY 0.0\n"),
-        variant === "road",
-        `${variant}: the sun and the moon glint on the water and the vehicles, not on the roads`,
+        variant === "road" || variant === "terrain",
+        `${variant}: the sun and the moon glint on the water and the vehicles, not on the roads or paving`,
       )
   }
 })

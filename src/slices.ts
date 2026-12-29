@@ -1,14 +1,13 @@
 /**
  * Start-up work in slices: the browser host's long steps (decoding the map, planning the streamed
  * world, building the first view) run as generators or loops that pause between small pieces, so
- * that no task holds the page for long (a task over 50 ms is a long one, the start-up budget is
- * 200 ms on the phone profile: docs/architecture.md, "Start-up budgets"). A pause is a macrotask
- * boundary, where the browser delivers input and paints; the sim and the render read none of this.
+ * that no task holds the page for long (over 50 ms is a long one, and a start's should stay under
+ * 200 ms). A pause is a macrotask boundary, where the browser delivers input and paints; the sim and the render read none of this.
  *
  * @module slices
  */
 
-/** How long (ms) a piece of start-up work may run before it pauses: well inside the 200 ms the phone profile allows a task. */
+/** How long (ms) a piece of start-up work may run before it pauses: well inside the 200 ms a start's task should stay under. */
 export const SLICE_MS = 50
 
 /**

@@ -229,20 +229,29 @@ const UNDERGROWTH = 1e4
 /**
  * A terrain vertex's `litter`, one float: its floor out of leaf at its cell's phase height. A broadleaf or mixed wood's
  * cell turns to its leaf litter or to its undergrowth (`FLOOR`, its phase height shifted up `UNDERGROWTH`) while the
- * broadleaf at that height is out of leaf; any other cell stays (under every height). Its colour and height in four
- * floats cost the phone's heap 1.9 MB.
+ * broadleaf at that height is out of leaf; any other cell stays (under every height), a paved one further down still,
+ * which gathers puddles and mirrors as a road does (render/sky/surface). Its colour and height in four floats cost the
+ * heap 1.9 MB.
  */
-export const litterOf = (floor: keyof typeof FLOOR | "stays", phase: number): number =>
-  floor === "stays" ? -UNDERGROWTH : floor === "undergrowth" ? phase + UNDERGROWTH : phase
+export const litterOf = (floor: keyof typeof FLOOR | "stays" | "paved", phase: number): number =>
+  floor === "stays"
+    ? -UNDERGROWTH
+    : floor === "paved"
+      ? -2 * UNDERGROWTH
+      : floor === "undergrowth"
+        ? phase + UNDERGROWTH
+        : phase
 
-/** GLSL a terrain's vertex stage declares: each vertex's floor out of leaf (`litterOf`). */
+/** GLSL a terrain's vertex stage declares: each vertex's floor out of leaf, and whether it is paved (`litterOf`). */
 export const FLOOR_SEASON_PARS = /* glsl */ `
 ${PARS}
 attribute float litter;
+varying float vPaved;
 `
 
-/** GLSL after the terrain's colour: its floor out of leaf while the broadleaf at its phase height is (with no draw: the wood's middle tree). */
+/** GLSL after the terrain's colour: whether it is paved, and its floor out of leaf while the broadleaf at its phase height is (with no draw: the wood's middle tree). */
 export const FLOOR_SEASON = /* glsl */ `
+vPaved = float(litter < ${num(-1.5 * UNDERGROWTH)});
 #ifdef USE_COLOR
 if (litter > ${num(-UNDERGROWTH / 2)}) {
   bool undergrowth = litter > ${num(UNDERGROWTH / 2)};

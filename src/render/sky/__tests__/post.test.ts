@@ -418,3 +418,18 @@ test("past full brightness a texel dims whole instead of clipping per channel: a
     rim.map((v) => v * 4),
   )
 })
+
+// Regression: the night's blue took every texel under 0.35 of full brightness, so a wall under a street lamp turned lilac.
+test("the night grade blues what is dark and leaves a lamplit wall the lamp's colour", () => {
+  const grade = /([\d.]+) \* uNight \* \(1\.0 - smoothstep\(([\d.]+), ([\d.]+), l\)\)/,
+    weight = read(grade),
+    from = read(grade, 2),
+    to = read(grade, 3)
+  const share = (l: number) => {
+    const t = Math.max(0, Math.min(1, (l - from) / (to - from)))
+    return weight * (1 - t * t * (3 - 2 * t))
+  }
+  assert.ok(share(0.02) > 0.75, "a moonlit roof")
+  // A plaster wall in a lamp's light some metres off the lantern, on screen.
+  assert.equal(share(0.25), 0)
+})

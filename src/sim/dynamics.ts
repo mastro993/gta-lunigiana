@@ -39,6 +39,17 @@ const DAMPED = 2
 const HULL_HZ = 3
 const HULL_DAMPING = 0.5
 const HULL_FRICTION = 0.6
+/**
+ * The underbody's sliding friction while the vehicle is upright and slower than BELLY_SLIDES, m/s (a
+ * game's mercy). Rolled slowly off a road's sheer edge about 1 m high, a car comes to rest with its
+ * rear bumper on the road and its front one on the ground, which carry 0.7–0.9 of its weight: at
+ * HULL_FRICTION they held it against all its driven wheels could pull with the rest, and it moved
+ * 0.1 m whatever the pedals (issue #298). Of 550 tries over every model, edges of 0.5–1.5 m and
+ * 0.6–4 m/s, 225 hung at 0.6, 43 at 0.3, 4 at 0.2 and none at 0.1. Sliding as freely at any speed,
+ * the body's edge no longer helped a vehicle flung into a corner tip over.
+ */
+const BELLY_FRICTION = 0.1
+const BELLY_SLIDES = 4
 /** Air density, kg/m³. */
 const AIR = 1.2
 /** Water's density, kg/m³. */
@@ -295,7 +306,8 @@ export const integrate = (
     // The body's corners, once it is down on its belly, side or roof: pushed out along the ground's normal, sliding in its plane. Each looks
     // its ground up at the level the car stands on, so a tunnel's floor or a deck under the car wins over the hillside or deck above it.
     let resting = false
-    const level = wheelsAt(spec, body)
+    const level = wheelsAt(spec, body),
+      free = up > WHEELS_DOWN && vf * vf + vl * vl < BELLY_SLIDES * BELLY_SLIDES
     rig.corners.forEach((corner, index) => {
       const o = turn(corner, tilt),
         at = toWorld(o),
@@ -329,9 +341,9 @@ export const integrate = (
       const tf = v.f - into * n.f,
         tl = v.l - into * n.l,
         tu = vu - into * n.u,
-        speed = Math.sqrt(tf * tf + tl * tl + tu * tu)
-      const friction =
-        speed > 1e-6 ? Math.min(HULL_FRICTION * normal, (m / 8) * (speed / h)) / speed : 0
+        speed = Math.sqrt(tf * tf + tl * tl + tu * tu),
+        mu = index < 4 && free ? BELLY_FRICTION : HULL_FRICTION
+      const friction = speed > 1e-6 ? Math.min(mu * normal, (m / 8) * (speed / h)) / speed : 0
       apply(
         o,
         normal * n.f - friction * tf,
