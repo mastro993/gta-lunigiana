@@ -5376,31 +5376,32 @@ or builds them from the pinned inputs and checks a second build on another runne
     corner, which need not be their lowest); `olives.map-test.ts`: Lunigiana's olive groves growing
     olives, and every olive of Lunigiana, Cesena and the L within 2.1 m
     of an olive grove (the scatter's 2 m mask pixel and the metre's rounding).
-  - `src/sim/__tests__/route.map-test.ts`: every dead end flagged one way, every lane AI traffic
-    may drive clear of the walls, and `edgeIndex.nearest` the nearest edge by brute force over the
-    map and 300 m outside it; `walls.map-test.ts`: a box touching only a corner of a trunk's square
-    returning its four edges, for every tenth tree and every one within a metre of a seam;
-    `under-decks.map-test.ts`, `under-decks-cesena.map-test.ts` and `under-decks-l.map-test.ts` (the
-    test region's skipped without its build): on every road
-    bridge of each, a walker from where there
-    is room to stand under the deck, and a Panda from where there is room for the truck,
-    never come up onto it, and the roads meeting its ends still lead onto it on foot, on their
-    centreline and their verges, and by car ([map.md](map.md#checks-and-tools));
+  - `src/sim/__tests__/route.map-test.ts`: every dead end flagged one way, every lane AI traffic may
+    drive clear of the walls, and `edgeIndex.nearest` the nearest edge by brute force over the map
+    and 300 m outside it; `lane-climbs.map-test.ts` and `lane-climbs-cesena.map-test.ts` (issue
+    #270): no lane steeper than its class starts on from rest, each class's network one piece, the
+    trucks' and the buses' all loops, and on Lunigiana a truck, a bus, a tractor and an Ape stopped
+    on the steepest lanes left to them moving off; `walls.map-test.ts`: a box touching only a corner
+    of a trunk's square returning its four edges, for every tenth tree and every one within a metre
+    of a seam; `under-decks.map-test.ts`, `under-decks-cesena.map-test.ts` and
+    `under-decks-l.map-test.ts` (the test region's skipped without its build): on every road bridge
+    of each, a walker from where there is room to stand under the deck, and a Panda from where there
+    is room for the truck, never come up onto it, and the roads meeting its ends still lead onto it
+    on foot, on their centreline and their verges, and by car ([map.md](map.md#checks-and-tools));
     `water.map-test.ts`: every bridge's verges over the water on the deck in a spate;
     `trains-world.map-test.ts`: animals brought out along the whole of Monzone's line, 250 m apart
     (92 games, 337 animals), none on its track at grade;
     `src/sim/water/__tests__/channel.map-test.ts`: the whole rail bed dry where a stream crosses it;
     `spans.map-test.ts` beside it: where every waterway runs in its river polygons, to the bit as
     `insideSpans` finds it; `rivers-shared.map-test.ts`: the river polygons a tile takes from the
-    others in memory, to the bit those it works out alone;
-    `rivers-walked.map-test.ts` and `rivers-walked-cesena.map-test.ts` beside it: the water in and by
-    every river polygon as a walk over all its edges and reaches answers;
-    `season-snow.map-test.ts`: Monte Alto's north face white on a new game started on
-    15 January or 1 March and bare on 15 July (issue #23);
+    others in memory, to the bit those it works out alone; `rivers-walked.map-test.ts` and
+    `rivers-walked-cesena.map-test.ts` beside it: the water in and by every river polygon as a walk
+    over all its edges and reaches answers; `season-snow.map-test.ts`: Monte Alto's north face white
+    on a new game started on 15 January or 1 March and bare on 15 July (issue #23);
     `src/sim/rail/__tests__/lines.map-test.ts` and `crossings.map-test.ts`: `lines.test.ts`'s and
-    `crossings.test.ts`'s checks over every line, its run-outs included, station and level
-    crossing; `roads.map-test.ts`:
-    the middle of every traffic step into a box inside its clearance, or the step long.
+    `crossings.test.ts`'s checks over every line, its run-outs included, station and level crossing;
+    `roads.map-test.ts`: the middle of every traffic step into a box inside its clearance, or the
+    step long.
   - `src/render/__tests__/chunk-tiles.map-test.ts`: a chunk's base holding its terrain's tiles and
     one tile owning each chunk, a view finding the chunks that measuring every chunk finds and a
     frame measuring at most 1,000 wherever on the map it looks (`chunk-tiles-cesena.map-test.ts`:
