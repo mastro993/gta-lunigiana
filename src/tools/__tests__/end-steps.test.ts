@@ -15,7 +15,7 @@ const road = (
   w: number,
   pts: ReadonlyArray<number>,
   z: ReadonlyArray<number>,
-  bridge = false,
+  lifted?: "bridge" | "tunnel",
 ): readonly [RoadF, { readonly pts: ReadonlyArray<number>; readonly z: ReadonlyArray<number> }] => [
   {
     id,
@@ -23,7 +23,7 @@ const road = (
     w,
     surface: "asphalt",
     private: false,
-    ...(bridge ? { bridge: true as const } : {}),
+    ...(lifted === undefined ? {} : { [lifted]: true as const }),
     pts: Array.from({ length: pts.length / 2 }, (_, k) => ({ x: pts[2 * k]!, y: pts[2 * k + 1]! })),
   },
   { pts, z },
@@ -31,7 +31,7 @@ const road = (
 
 /** The service deck 5 m wide along y 0 from x 0 east, and the road carrying on west from its end, both at 10 m. */
 const BRIDGE = [
-  road(1, "service", 5, [0, 0, 30, 0], [10, 10], true),
+  road(1, "service", 5, [0, 0, 30, 0], [10, 10], "bridge"),
   road(2, "service", 5, [-40, 0, 0, 0], [10, 10]),
 ]
 const TOP = 10 + ROAD_LIFT.service
@@ -133,6 +133,21 @@ test("endSteps: no wall along a raised road out of the deck's ends' reach, where
   )
 })
 
+// Regression: the hill over a tunnel read as another road's edge covering its outer metre, and two walls of Cesena's stood in it.
+test("endSteps: no wall in a tunnel under the edge of the road beside its deck's end", () => {
+  const tunnel = road(3, "service", 5, [-40, 5.2, 20, 5.2], [8, 8], "tunnel"),
+    { ground, walls } = scene([...BRIDGE, tunnel], () => 9),
+    floor = 8 + ROAD_LIFT.service
+  assert.ok(ground.atGrade(-3, 0) - ground.atGrade(-3, 4) > 0.8, "a step at the road's edge")
+  // Anywhere their body lies in its carriageway.
+  const room = 2.5 - PERSON_RADIUS
+  for (let y = 5.2 - room; y <= 5.2 + room; y += 0.1)
+    assert.ok(
+      !stopped(walls, floor, [-20, y], [10, y]),
+      `a wall in the tunnel at y ${y.toFixed(1)}`,
+    )
+})
+
 test("endSteps: a path meeting the deck's end over the edge of its road stays open to its walkers, the edge walled either side of it", () => {
   // Its last metres climb from 0.95 m under the road, which the road's edge crosses in one step.
   const path = road(3, "path", 1.5, [-9, -9, 0, 0], [9.05, 9.05]),
@@ -147,7 +162,7 @@ test("endSteps: a path meeting the deck's end over the edge of its road stays op
 // (issue #246: 262912001 by Sarzana): it leads onto the deck, whatever step it takes there.
 test("endSteps: the verge of a road turning onto a deck stays open right round its corner", () => {
   const turning = [
-      road(1, "service", 5, [0, 0, 10.7, 0], [10, 10], true),
+      road(1, "service", 5, [0, 0, 10.7, 0], [10, 10], "bridge"),
       road(2, "service", 5, [-9, -39, 0, 0], [10, 10]),
     ],
     { ground, walls } = scene(turning, (x) => 10 - 0.8 * Math.max(0, Math.min(x, 6)))

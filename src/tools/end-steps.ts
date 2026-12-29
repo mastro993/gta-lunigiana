@@ -242,7 +242,8 @@ export const endSteps = (
   /**
    * Whether (x, y) lies on a road whose surface meets a wall of `level`, but in the strip of its edge
    * that the ground over the step covers (OVERHUNG): there that ground stands STEP or more over it
-   * COVER to one side of the wall along (nx, ny).
+   * COVER to one side of the wall along (nx, ny). Never in a tunnel: the hill over it covers all of it, and lifts nobody
+   * off its floor.
    */
   const driven = (x: number, y: number, level: number, nx: number, ny: number) => {
     const over = Math.max(
@@ -252,7 +253,10 @@ export const endSteps = (
     let on = false
     carriageways.within(x, y, ({ data: road, r }, d2) => {
       const z = ground.roadLevel(road, x, y) ?? NaN,
-        strip = Math.sqrt(d2) >= Math.max(MIDDLE, r - OVERHUNG) && over - z >= STEP
+        strip =
+          roads[road]!.tunnel !== true &&
+          Math.sqrt(d2) >= Math.max(MIDDLE, r - OVERHUNG) &&
+          over - z >= STEP
       if (strip) return
       // Read a body's reach round the point too, as whoever touches the wall stands off it on a road
       // that climbs.
