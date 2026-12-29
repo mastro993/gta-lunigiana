@@ -7,6 +7,7 @@
 import { execFileSync } from "node:child_process"
 import {
   constants,
+  copyFileSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -30,24 +31,23 @@ export const storeDir = (): string | undefined => {
 /** Paths a `cp` call takes at once: far under the system's limit on a command's length. */
 const BATCH = 1000
 
+/** macOS's `cp -c` of `from` into the directory `into`: Node's COPYFILE_FICLONE copies every byte there (3,830 raw inputs, 723 MB: 0.4 s and 1 MB of disk with `cp -c`, 2.2 s and 786 MB with Node). */
+const macClone = (from: ReadonlyArray<string>, into: string, links: "-R" | "-RL"): void => {
+  for (let k = 0; k < from.length; k += BATCH)
+    execFileSync("cp", ["-c", links, ...from.slice(k, k + BATCH), into], { stdio: "pipe" })
+}
+
 /**
  * Copies the files or directories `from` into the directory `into`, which exists, under their own
  * names, as files of their own that share their blocks until either is written, where the file
- * system can (APFS, btrfs, XFS): by `cp -c` on macOS, as Node's COPYFILE_FICLONE copies every byte
- * there (3,830 raw inputs, 723 MB: 0.4 s and 1 MB of disk with `cp -c`, 2.2 s and 786 MB with Node).
- * What a link among them names is copied in its place with `follow`, else the link.
+ * system can (APFS, btrfs, XFS).
  */
-export const cloneInto = (from: ReadonlyArray<string>, into: string, follow = false): void => {
-  if (process.platform === "darwin")
-    for (let k = 0; k < from.length; k += BATCH)
-      execFileSync("cp", ["-c", follow ? "-RL" : "-R", ...from.slice(k, k + BATCH), into], {
-        stdio: "pipe",
-      })
+export const cloneInto = (from: ReadonlyArray<string>, into: string): void => {
+  if (process.platform === "darwin") macClone(from, into, "-R")
   else
     for (const path of from)
       cpSync(path, join(into, basename(path)), {
         recursive: true,
-        dereference: follow,
         mode: constants.COPYFILE_FICLONE,
       })
 }
@@ -86,8 +86,10 @@ const settle = (tmp: string, path: string): void => {
 
 /**
  * Keeps in the directory `entries` the files of the directory `dir` that `names` maps to an entry's
- * name (path under `dir` → name), each that it lacks: `dir` is cloned whole, then those moved out of
- * the clone, so files that share a name in different folders stay apart.
+ * name (path under `dir` → name), each that it lacks. What a link in `dir` names is copied, not the
+ * link, through which the files would be moved out of the folder it names. macOS clones `dir` whole,
+ * a call for all its files, and moves those out of the clone; elsewhere each is cloned on its own, as
+ * Node's `cpSync` leaves a link inside a folder one, told to follow it or not.
  */
 export const keepFiles = (
   dir: string,
@@ -101,9 +103,13 @@ export const keepFiles = (
   sweep(entries)
   const tmp = tempBeside(join(entries, "entry"))
   try {
-    // A link cloned as one would have the files moved out of the folder it names.
-    cloneInto([dir], tmp, true)
-    for (const [path, name] of missing) settle(join(tmp, basename(dir), path), join(entries, name))
+    const mac = process.platform === "darwin"
+    if (mac) macClone([dir], tmp, "-RL")
+    for (const [path, name] of missing) {
+      const clone = mac ? join(tmp, basename(dir), path) : join(tmp, name)
+      if (!mac) copyFileSync(join(dir, path), clone, constants.COPYFILE_FICLONE)
+      settle(clone, join(entries, name))
+    }
   } finally {
     drop(tmp)
   }

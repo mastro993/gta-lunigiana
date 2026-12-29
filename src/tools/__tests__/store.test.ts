@@ -113,7 +113,21 @@ test("a folder a killed build left is swept once it is a day old", async () => {
   assert.deepEqual(readdirSync(join(store, "cuts")).sort(), [".tmp-new", "k1"])
 })
 
-test("a clone put in place of a map replaces it whole, and is the checkout's own", async () => {
+/** Declares a test that copies files, run the way this system does and the way Linux does, which any system can. */
+const cloning = (name: string, check: () => void | Promise<void>): void => {
+  const own = process.platform
+  for (const platform of new Set([own, "linux"]))
+    test(`${name} (${platform})`, async () => {
+      Object.defineProperty(process, "platform", { value: platform })
+      try {
+        await check()
+      } finally {
+        Object.defineProperty(process, "platform", { value: own })
+      }
+    })
+}
+
+cloning("a clone put in place of a map replaces it whole, and is the checkout's own", async () => {
   const entry = await madeEntry("maps", "k1", (dir) =>
     write(dir, { "monzone/0_0.bin": "new", "monzone.bin": "global" }),
   )
@@ -129,7 +143,7 @@ test("a clone put in place of a map replaces it whole, and is the checkout's own
   assert.equal(readFileSync(join(entry, "monzone/0_0.bin"), "utf8"), "new")
 })
 
-test("keepFiles keeps the files named to it, those of one name in two folders apart", () => {
+cloning("keepFiles keeps the files named to it, those of one name in two folders apart", () => {
   const raw = join(tempDir("raw-"), "raw"),
     entries = join(store, "raw")
   write(raw, { "ucs/lucido.json": "ucs", "osm/lucido.json": "osm", "notes.txt": "mine" })
@@ -149,25 +163,28 @@ test("keepFiles keeps the files named to it, those of one name in two folders ap
   assert.ok(existsSync(join(raw, "notes.txt")))
 })
 
-test("keepFiles leaves the files a link names where they are, the folder itself or one in it linked", () => {
-  const home = tempDir("raw-"),
-    entries = join(store, "raw")
-  write(home, { "real/dtm.bin": "dtm", "other/lucido.osm.gz": "osm" })
-  symlinkSync(join(home, "real"), join(home, "raw"))
-  symlinkSync(join(home, "other"), join(home, "real/osm"))
-  const names = new Map([
-    ["dtm.bin", "h1"],
-    ["osm/lucido.osm.gz", "h2"],
-  ])
-  keepFiles(join(home, "raw"), names, entries)
-  assert.deepEqual(readdirSync(entries).sort(), ["h1", "h2"])
-  for (const [path, name] of names)
-    assert.equal(
-      readFileSync(join(home, "raw", path), "utf8"),
-      readFileSync(join(entries, name), "utf8"),
-    )
-  assert.ok(lstatSync(join(entries, "h2")).isFile())
-})
+cloning(
+  "keepFiles leaves the files a link names where they are, the folder itself or one in it linked",
+  () => {
+    const home = tempDir("raw-"),
+      entries = join(store, "raw")
+    write(home, { "real/dtm.bin": "dtm", "other/lucido.osm.gz": "osm" })
+    symlinkSync(join(home, "real"), join(home, "raw"))
+    symlinkSync(join(home, "other"), join(home, "real/osm"))
+    const names = new Map([
+      ["dtm.bin", "h1"],
+      ["osm/lucido.osm.gz", "h2"],
+    ])
+    keepFiles(join(home, "raw"), names, entries)
+    assert.deepEqual(readdirSync(entries).sort(), ["h1", "h2"])
+    for (const [path, name] of names)
+      assert.equal(
+        readFileSync(join(home, "raw", path), "utf8"),
+        readFileSync(join(entries, name), "utf8"),
+      )
+    assert.ok(lstatSync(join(entries, "h2")).isFile())
+  },
+)
 
 test("a clone that fails leaves what stands in its place, the first pair's too", async () => {
   const entry = await madeEntry("maps", "k1", (dir) => write(dir, { "monzone.bin": "new" })),
