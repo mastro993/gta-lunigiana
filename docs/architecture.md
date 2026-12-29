@@ -2260,21 +2260,25 @@ does, and only into the chunk's solid and glow meshes: no texture and no materia
   - A tenant's **sign** is a board over the door, 4.2 by 1 m at most, in two colours and with no text:
     the Poste's yellow and blue, a pharmacy's white and green under a green cross, a bar's red, a
     bank's green, a hotel's dark red, a tobacconist's blue. It hangs over the door's head, or before it
-    under low eaves, 1.9 m over the ground at least. A post office has its red letter box too. 2,061
-    buildings carry a sign, 1,077 of them with a board: most of the others are a `shopfront`'s shops,
-    which have none.
+    under low eaves, 1.9 m over the ground at least, and the cross shrinks with it. A post
+    office has its red letter box too. 2,061 buildings carry a sign, 1,077 of them with a board: most
+    of the others are a `shopfront`'s shops, which have none.
   - A shop's **windows**, 3 m wide at most, stand either side of its door, within 5 m of it, and all
     along the front of a `shopfront`. A bar's and a shop's have awnings, 1.1 m out, of one colour for
-    one shop and of each shop's own in a row. A post office and a hotel keep their windows.
+    one shop and of each shop's own in a row. A post office and a hotel keep their windows. The shop
+    windows, like a portico's arches, end under the ceiling of the storey the street is on, the one
+    whose floor is nearest the ground at the door, so the storey over it keeps its windows on a slope
+    too, but for those behind the board.
   - A town hall, and one palazzo in five with no shop, has a **portico** along a front of 5 m or more:
     dark arches either side of the door, drawn on the wall, not cut into it.
   - A school, a hospital, a barracks and a station have a board of their own on such a front, which a
     tenant's sign does not take. Over the door (`over-door.ts`), a school and a hospital have a canopy
     on posts, 2.6 m out, a barracks a small one, a town hall a balcony, and a town hall and a barracks
     the Italian flag, 2.4 m over the ground at least. An annex has none of these.
-  - Nothing in the sim meets them, so an awning or a canopy is left out where it would hang over a
-    road, and a canopy, a balcony or a flag where another building stands in its way (`room.ts`, which
-    the outside stairs ask too).
+  - Nothing in the sim meets them, so an awning hangs 1.9 m over the ground at least (its valance
+    shortens on rising ground, and where that is not enough it is left out), an awning or a canopy is
+    left out where any of it would hang over a road, and a canopy, a balcony or a flag where another
+    building stands in its way (`room.ts`, which the outside stairs ask too).
 - **Out of use** (`disused`): the shutters are shut, a shop's too, with no awning, the colours dull by
   40% toward bare stone's, and no window or sign is lit.
 
@@ -5244,9 +5248,10 @@ or builds them from the pinned inputs and checks a second build on another runne
     clear of the windows, merlons
     round a courtyard and a round tower, no corbel on a shared wall, no chimney on an annex, and the
     outside stairs near the spawn clear of every building; `frontage.test.ts`: each sign's colours by
-    day and in the glow layer, none lit out of use, the windows a shop takes and those it leaves, a
-    board under low eaves, a town hall's portico, balcony and flag, a barracks', a school's and a
-    hospital's fronts, and no canopy or awning over a road; and over the whole map
+    day and in the glow layer, none lit out of use, the windows a shop takes and those it leaves,
+    on a slope too, a board and a pharmacy's cross under low eaves, a town hall's portico, balcony and
+    flag, a barracks', a school's and a hospital's fronts, no canopy or awning over a road and no
+    awning on a walker's head; and over the whole map
     `roofs.map-test.ts` (no hole over a footprint, no wall over its roof),
     `building-variety.map-test.ts` (the types, forms and looks at the six baseline spots, no flat
     roof in tiles, the slabs' share by part), `building-details.map-test.ts` (the rose window of

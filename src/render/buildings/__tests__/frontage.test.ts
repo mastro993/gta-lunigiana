@@ -3,9 +3,10 @@ import { test } from "node:test"
 
 import { SIGNS } from "../../../sim/map/building-types.ts"
 import { type Building, heightAt, MAP } from "../../../sim/map/index.ts"
+import { PERSON_HEIGHT } from "../../../sim/tuning.ts"
 import { terrainY } from "../../ground.ts"
 import { PALETTE } from "../../palette.ts"
-import { columnsOf } from "../facades.ts"
+import { columnsOf, storeysOf } from "../facades.ts"
 import { covers, frontageOf } from "../frontage.ts"
 import { lookOf } from "../recipes.ts"
 import { builtOver, lanternOver, overRoad, stripOf } from "../room.ts"
@@ -161,19 +162,89 @@ test("a ruin, a building site and a building with every wall shared show no sign
   }
 })
 
-test("under low eaves the board hangs lower, but never within 1.9 m of the ground nor over the eaves", () => {
-  let some = 0
-  for (let h = 2; h <= 6; h += 0.25) {
-    const b = long({ sign: "bar", type: "shed", h, z0: heightAt(X, Y) }),
-      { eave } = lookOf(b),
-      board = frontageOf(b, lookOf(b))?.board
-    if (board === undefined) continue
-    some++
+/** Sheds with `sign`, dug ever deeper into the hill, so that their eaves come down the front to the ground. */
+const sunk = (sign: "bar" | "pharmacy"): Array<Building> =>
+  Array.from({ length: 50 }, (_, k) =>
+    long({ sign, type: "shed", h: 2, z0: heightAt(X, Y) - 3 - k / 10 }),
+  )
+
+test("under low eaves the board hangs lower and is less tall, but never within 1.9 m of the ground nor over the eaves", () => {
+  let [whole, less, none] = [0, 0, 0]
+  for (const b of sunk("bar")) {
+    const { eave } = lookOf(b),
+      board = frontageOf(b, lookOf(b))!.board
+    if (board === undefined) {
+      none++
+      continue
+    }
     const [low, high] = board.heights
-    assert.ok(high <= eave - 0.19 && high - low >= 0.45 - 1e-9, `${h} m: ${low} to ${high}`)
-    for (const s of board.span) assert.ok(low - terrainY(X + s, Y - 1) > 1.89, `${h} m`)
+    if (high - low > 0.99) whole++
+    else less++
+    assert.ok(high <= eave - 0.19 && high - low >= 0.45 - 1e-9, `${b.z0}: ${low} to ${high}`)
+    for (const s of board.span) assert.ok(low - terrainY(X + s, Y - 1) > 1.89, `${b.z0}`)
   }
-  assert.ok(some > 10, `${some} boards`)
+  assert.ok(whole > 0 && less > 3 && none > 0, `${whole} whole, ${less} less tall, ${none} none`)
+})
+
+test("under low eaves a pharmacy's cross shrinks with its board: under the eaves, and no nearer the ground", () => {
+  let shrunk = 0
+  for (const b of sunk("pharmacy")) {
+    const board = frontageOf(b, lookOf(b))!.board
+    if (board === undefined) continue
+    const [low, high] = heads(shown(b, PALETTE.pharmacyGreen).night)
+    if (high - low < 1.39) shrunk++
+    assert.ok(high < lookOf(b).eave, `${b.z0}`)
+    for (const s of board.span) assert.ok(low - terrainY(X + s, Y - 1) > 1.89, `${b.z0}`)
+  }
+  assert.ok(shrunk > 3, `${shrunk} shrunk`)
+})
+
+test("shop windows leave the storey over the street its windows, however far the ground stands up the wall", () => {
+  const z0 = heightAt(X, Y)
+  for (let up = 0; up <= 6; up += 0.1) {
+    const more = { h: 13, z0: z0 - up },
+      shop = long({ ...more, sign: "shopfront" }),
+      { shutterHex, eave } = lookOf(shop),
+      { door } = frontageOf(shop, lookOf(shop))!,
+      { height } = storeysOf(shop, eave),
+      // The windows of a storey whose floor lies half a storey over the street, or more.
+      upper = (b: Building) =>
+        facesOf(drawn(b).solid, shutterHex)
+          .filter(({ at }) => Y + at[2]! > 0.01)
+          .map(({ at }) => Math.max(at[1]!, at[4]!, at[7]!))
+          .filter((head) => head > door.ground + height / 2 + 0.9 + 1.45)
+    assert.deepEqual(upper(shop), upper(long(more)), `${up} m up the wall`)
+  }
+})
+
+test("every awning clears a walker's head and every road, wherever its front stands", () => {
+  let [hung, left, under] = [0, 0, 0]
+  for (let i = -20; i <= 20; i++)
+    for (let j = -20; j <= 20; j++) {
+      const [x, y] = [SPAWN_X + 3 * i, SPAWN_Y + 3 * j],
+        b = long({ sign: "bar", outer: placed(oblong(16, 10), 0, x, y), z0: heightAt(x, y) }),
+        { bays, wall } = frontageOf(b, lookOf(b))!,
+        canvas = facesOf(drawn(b).solid, PALETTE.awningRed)
+      for (const { at } of canvas)
+        for (const k of [0, 3, 6]) {
+          const [px, py] = [at[k]!, -at[k + 2]!]
+          assert.ok(at[k + 1]! - terrainY(px, py) > PERSON_HEIGHT, `low at ${px}, ${py}`)
+        }
+      for (const { span } of bays) {
+        const over = (outs: ReadonlyArray<number>) => overRoad(stripOf(wall, span, outs)),
+          drawnHere = canvas.some(
+            ({ at }) =>
+              Math.min(at[0]!, at[3]!, at[6]!) < x + span[0] + 0.01 &&
+              Math.max(at[0]!, at[3]!, at[6]!) > x + span[1] - 0.01,
+          )
+        if (drawnHere) hung++
+        else left++
+        if (drawnHere) assert.ok(!over([0, 0.55, 1.1]), `over a road at ${x + span[0]}, ${y}`)
+        if (over([0, 0.55]) && !over([1.1])) under++
+      }
+    }
+  // Each case is met: level and rising ground, and a road under the canvas alone.
+  assert.ok(hung > 100 && left > 100 && under > 0, `${hung} hung, ${left} left out, ${under} under`)
 })
 
 test("a town hall has a portico, a balcony over its door and the flag; its annexes have none", () => {
@@ -210,12 +281,10 @@ test("a barracks has its dark blue board and the flag, a school and a hospital a
   }
 })
 
-test("no canopy or awning hangs over a road", () => {
+test("no canopy hangs over a road", () => {
   // The street by the spawn, which the front at the spawn stands on.
   assert.ok(overRoad(beforeAt(SPAWN_X, SPAWN_Y).strip))
   const on = { outer: placed(oblong(16, 10), 0, SPAWN_X, SPAWN_Y) }
   assert.ok(facesOf(drawn(long({ type: "school" })).solid, PALETTE.canopySlab).length > 0)
   assert.equal(facesOf(drawn(long({ type: "school", ...on })).solid, PALETTE.canopySlab).length, 0)
-  const canvas = (b: Building) => facesOf(drawn(b).solid, PALETTE.awningRed).length
-  assert.ok(canvas(long({ sign: "bar" })) > canvas(long({ sign: "bar", ...on })))
 })

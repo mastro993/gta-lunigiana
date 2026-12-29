@@ -57,8 +57,8 @@ export const TRADES: Record<Sign, Trade> = {
 const OUT = { board: 0.2, cross: 0.3, pane: 0.03 } as const
 /** A stripe: its share of the board's height, and the board left bare at each end, m. */
 const STRIPE = { share: 0.4, end: 0.6 } as const
-/** The cross: half its arms' length and half their width, m. */
-const CROSS = { arm: 0.7, half: 0.25 } as const
+/** The cross: half its arms' length and half their width at the most, m. */
+export const CROSS = { arm: 0.7, half: 0.25 } as const
 /** The letter box: how far from the door and how wide, how far out and how tall, m. */
 const BOX = { off: 0.3, wide: 0.5, out: 0.4, tall: 1.3 } as const
 
@@ -76,14 +76,14 @@ const lightBox = (
   if (lit) panel(sink.glow, wall, span, low, [high, high], hex, out + OUT.pane)
 }
 
-/** Draws the board `board` on `wall`, over `span` and from render y `low` to `high`, a `cross` on it where asked; `lit` at night unless its building is out of use. */
+/** Draws the board `board` on `wall`, over `span` and from render y `low` to `high`, with a cross on it whose arms are `cross` m long from its middle where given; `lit` at night unless its building is out of use. */
 export const drawBoard = (
   sink: Sink,
   wall: Wall,
   span: Span,
   heights: Span,
   { hex, stripe }: Board,
-  cross: boolean,
+  cross: number | undefined,
   lit: boolean,
 ): void => {
   const [low, high] = heights,
@@ -95,10 +95,11 @@ export const drawBoard = (
   lightBox(sink, wall, span, OUT.board, heights, hex, lit)
   panel(sink.solid, wall, along, middle - half, tops, stripe, OUT.board + OUT.pane)
   if (lit) panel(sink.glow, wall, along, middle - half, tops, stripe, OUT.board + 2 * OUT.pane)
-  if (!cross) return
+  if (cross === undefined) return
+  const wide = (CROSS.half * cross) / CROSS.arm
   for (const [across, up] of [
-    [CROSS.half, CROSS.arm],
-    [CROSS.arm, CROSS.half],
+    [wide, cross],
+    [cross, wide],
   ] as const)
     lightBox(
       sink,
