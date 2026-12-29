@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { markdownOnly, testedRun } from "../ci-plan.ts"
+import { markdownOnly, planMaps, testedRun } from "../ci-plan.ts"
 import type { Gh } from "../raw-lock.ts"
 
 const TREE = "a".repeat(40)
@@ -26,7 +26,11 @@ const fakeGh = (
     calls.push(args)
     if (args[0] === "api" && args[1]!.endsWith("/pulls"))
       return JSON.stringify([
-        { number: 7, merged_at: merged ? "2026-12-11T10:00:00Z" : null, head: { sha: "h7" } },
+        {
+          number: 7,
+          merged_at: merged ? "2026-12-11T10:00:00Z" : null,
+          head: { sha: "h7", repo: { id: 70 } },
+        },
       ])
     if (args[0] === "run" && args[1] === "list")
       return JSON.stringify(runs.map((databaseId) => ({ databaseId })))
@@ -38,11 +42,7 @@ const fakeGh = (
   }
 }
 
-const ALL: ReadonlyArray<FakeArtifact> = [
-  { name: `tested-${TREE}` },
-  { name: "maps" },
-  { name: "raw" },
-]
+const TESTED: ReadonlyArray<FakeArtifact> = [{ name: `tested-${TREE}` }]
 
 test("a change is Markdown alone when every path it touches is a .md file or under docs/", () => {
   assert.equal(markdownOnly(["docs/map.md", "README.md", ".github/pull_request_template.md"]), true)
@@ -52,9 +52,12 @@ test("a change is Markdown alone when every path it touches is a .md file or und
   assert.equal(markdownOnly([]), false)
 })
 
-test("main reuses the merged pull request's last successful run when it tested this tree and holds the maps and raw inputs", () => {
+test("main reuses the merged pull request's last successful run when it tested this tree", () => {
   const calls: Array<ReadonlyArray<string>> = []
-  assert.equal(testedRun(fakeGh({ artifacts: ALL }, calls), "s1", TREE, false), "42")
+  assert.deepEqual(testedRun(fakeGh({ artifacts: TESTED }, calls), "s1", TREE), {
+    run: "42",
+    repository: 70,
+  })
   const list = calls.find((args) => args[0] === "run" && args[1] === "list")!
   const value = (flag: string): string | undefined => list[list.indexOf(flag) + 1]
   assert.deepEqual(["--workflow", "--event", "--commit", "--status", "--limit"].map(value), [
@@ -67,18 +70,66 @@ test("main reuses the merged pull request's last successful run when it tested t
 })
 
 test("main runs everything when no run of the merged pull request tested this tree", () => {
-  const other = [{ name: `tested-${"b".repeat(40)}` }, { name: "maps" }, { name: "raw" }]
-  assert.equal(testedRun(fakeGh({ artifacts: other }), "s1", TREE, true), "")
-  assert.equal(testedRun(fakeGh({ merged: false, artifacts: ALL }), "s1", TREE, true), "")
-  assert.equal(testedRun(fakeGh({ runs: [], artifacts: ALL }), "s1", TREE, true), "")
-  const expired = [{ name: `tested-${TREE}`, expired: true }, { name: "maps" }, { name: "raw" }]
-  assert.equal(testedRun(fakeGh({ artifacts: expired }), "s1", TREE, true), "")
+  const other = [{ name: `tested-${"b".repeat(40)}` }]
+  assert.equal(testedRun(fakeGh({ artifacts: other }), "s1", TREE), undefined)
+  assert.equal(testedRun(fakeGh({ merged: false, artifacts: TESTED }), "s1", TREE), undefined)
+  assert.equal(testedRun(fakeGh({ runs: [], artifacts: TESTED }), "s1", TREE), undefined)
+  const expired = [{ name: `tested-${TREE}`, expired: true }]
+  assert.equal(testedRun(fakeGh({ artifacts: expired }), "s1", TREE), undefined)
 })
 
-test("a tested run without the maps serves only when the cache holds them, as after a Markdown-only pull request", () => {
-  const tested = [{ name: `tested-${TREE}` }]
-  assert.equal(testedRun(fakeGh({ artifacts: tested }), "s1", TREE, true), "42")
-  assert.equal(testedRun(fakeGh({ artifacts: tested }), "s1", TREE, false), "")
-  const expiredMaps = [{ name: `tested-${TREE}` }, { name: "maps", expired: true }, { name: "raw" }]
-  assert.equal(testedRun(fakeGh({ artifacts: expiredMaps }), "s1", TREE, false), "")
+/** A GitHub CLI whose repository, 1, holds `artifacts`: name → the runs that hold it, the newest first, each with its branch's repository. */
+const holding =
+  (
+    artifacts: Record<
+      string,
+      ReadonlyArray<{ readonly run: number; readonly from?: number; readonly expired?: boolean }>
+    >,
+  ): Gh =>
+  (args) => {
+    const name = /artifacts\?name=([^&]+)&/.exec(args[1]!)![1]!
+    return JSON.stringify({
+      artifacts: (artifacts[name] ?? []).map(({ run, from = 1, expired = false }) => ({
+        expired,
+        workflow_run: { id: run, repository_id: 1, head_repository_id: from },
+      })),
+    })
+  }
+
+const KEYS = { cesena: { cut: "c1", map: "m1" }, "lunigiana-l": { cut: "c2", map: "m2" } }
+
+test("each map comes from the newest run of this repository that holds it, or its cut does", () => {
+  const gh = holding({
+    "map-cesena-m1": [{ run: 9, expired: true }, { run: 8 }, { run: 7 }],
+    "cut-lunigiana-l-c2": [{ run: 6 }],
+  })
+  assert.deepEqual(planMaps(gh, KEYS, new Set()), [
+    {
+      region: "cesena",
+      file: "cesena",
+      home: "src/sim/map",
+      map: "map-cesena-m1",
+      mapRun: "8",
+      cut: "cut-cesena-c1",
+      cutKey: "c1",
+      cutRun: "",
+    },
+    {
+      region: "lunigiana-l",
+      file: "lunigiana-l",
+      home: "test-maps",
+      map: "map-lunigiana-l-m2",
+      mapRun: "",
+      cut: "cut-lunigiana-l-c2",
+      cutKey: "c2",
+      cutRun: "6",
+    },
+  ])
+})
+
+test("a fork's artifacts serve its own pull request and no other run", () => {
+  const gh = holding({ "map-cesena-m1": [{ run: 5, from: 70 }] })
+  assert.equal(planMaps(gh, KEYS, new Set())[0]!.mapRun, "")
+  assert.equal(planMaps(gh, KEYS, new Set([71]))[0]!.mapRun, "")
+  assert.equal(planMaps(gh, KEYS, new Set([70]))[0]!.mapRun, "5")
 })

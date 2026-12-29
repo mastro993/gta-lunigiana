@@ -272,7 +272,8 @@ export const assembleTiles = (
     size += Math.max(0, hi[r]! - lo[r]! + 1)
   }
   const spans = { base, lo, hi }
-  const dm = new Int16Array(size),
+  // In shared memory: the threads that sample the grid read it where it is (sample-grid.ts).
+  const dm = new Int16Array(new SharedArrayBuffer(2 * size)),
     codes = new Uint8Array(size).fill(NONE),
     names: Array<string> = []
   for (const { key, cells, read } of tiles) {

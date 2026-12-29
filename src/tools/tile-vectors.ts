@@ -3,8 +3,6 @@
 // what each tile's vectors are, and the global facts about them (the counts, the broad phases'
 // lattice corners).
 
-import { inflateRawSync } from "node:zlib"
-
 import { buildingCentre } from "../sim/map/building-centre.ts"
 import {
   placedSizes,
@@ -182,7 +180,7 @@ export const vectorFacts = (map: Vectors): MonzoneMap["vectors"] => {
 }
 
 /**
- * Each tile's file (`files`, its dense layers packed and deflated, by key) with its vectors: those slot
+ * Each tile's file (of `keys`, its dense layers in the file `dense` gives) with its vectors: those slot
  * `slots.get(key)` holds of `whole` (`members`), the water's floors from the bakes, and the farms and
  * lamps of the bakes that stand in it (`slotAt`, the slot that holds a point: as for the trees, the
  * nearest listed tile's for a point in an unlisted one; a farm's point is its building's centre),
@@ -190,13 +188,13 @@ export const vectorFacts = (map: Vectors): MonzoneMap["vectors"] => {
  * dense layers the cut read.
  */
 export const tilesOf = (
-  files: ReadonlyMap<string, Uint8Array>,
+  keys: ReadonlyArray<string>,
+  dense: (key: string) => Uint8Array,
   slots: ReadonlyMap<string, number>,
   whole: Pick<BuiltMap, VectorLayer>,
   members: Readonly<Record<VectorLayer, ReadonlyArray<ReadonlyArray<number>>>>,
   slotAt: (x: number, y: number) => number,
 ): Pick<MapCut, "tile" | "tiles"> => {
-  const dense = (key: string) => inflateRawSync(files.get(key)!)
   /** What a tile of `key` holds that the bakes make: its vectors with the water's floors, and its farms and lamps. */
   const contents = ({ floors = [], farms = [], lamps = [] }: Partial<Bakes> = {}) => {
     const farmsAt = bySlot(
@@ -234,7 +232,7 @@ export const tilesOf = (
           barriers: 0,
         }
       const of = contents(bakes)
-      for (const key of files.keys()) {
+      for (const key of keys) {
         const here = of(key)
         const bytes = vectorSizes(here.vectors)
         for (const name of VECTOR_LAYERS) sizes[name] += bytes[name]

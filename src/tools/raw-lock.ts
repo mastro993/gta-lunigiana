@@ -285,6 +285,16 @@ export const splitAsset = (asset: string): { readonly tag: string; readonly name
   return { tag: tag!, name: name! }
 }
 
+/**
+ * Where `pin`'s asset can be downloaded, in the order to try: its release in `REPO`, and in the fork
+ * it was pinned to (`from`), which holds it until `mirror-raw` copies it. A release asset's own URL
+ * needs no sign-in and counts against no API limit.
+ */
+export const assetUrls = (pin: Pinned): Array<string> =>
+  [REPO, ...(pin.from === undefined ? [] : [pin.from])].map(
+    (repo) => `https://github.com/${repo}/releases/download/${pin.asset}`,
+  )
+
 /** Every file under `dir` by its `/`-separated path, sorted, skipping dotfiles and dot-folders. */
 export const rawFiles = (dir = RAW_DIR): Array<string> =>
   existsSync(dir)

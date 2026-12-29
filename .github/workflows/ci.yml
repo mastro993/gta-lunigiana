@@ -1,18 +1,20 @@
 name: CI
 
 # Every check of `pnpm check` runs on each pull request, split into jobs that run side by side, and
-# `check`, the job the ruleset requires, passes only when all of them did. On main the run deploys
-# to GitHub Pages after `check`: the maps the merged pull request's run tested when main holds the
-# tree it tested (src/tools/ci-plan.ts), else every check runs here first (docs/architecture.md,
-# "CI").
+# `check`, the job the ruleset requires, passes only when all of them did. No run does again what a
+# run before it did on the same inputs: a map is built once for its key, on x64 and arm64, and kept
+# as an artifact (src/tools/ci-map.ts), and a slow test file that passed on the same code and files
+# is skipped (src/tools/test-memo.ts). On main the run deploys to GitHub Pages after `check`: the
+# maps the merged pull request's run tested when main holds the tree it tested (src/tools/ci-plan.ts),
+# else every check runs here first (docs/architecture.md, "CI").
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
 
-# `actions: read` lets main download the artifacts of a pull request's run, and `pull-requests:
-# read` lets it find the pull request a commit merged.
+# `actions: read` lets a run download the artifacts of another, and `pull-requests: read` lets main
+# find the pull request a commit merged.
 permissions:
   contents: read
   actions: read
@@ -24,28 +26,21 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # The built maps and the test region pnpm test:map checks. Every cache step names this list: the
-  # paths are part of a cache's version.
-  MAP_FILES: |
-    src/sim/map/*.bin
-    src/sim/map/*/*.bin
-    src/sim/map/*/overview.png
-    src/sim/map/*/stamp.json
-    test-maps/*.bin
-    test-maps/*/*.bin
-    test-maps/*/overview.png
-    test-maps/*/stamp.json
   NODE_COMPILE_CACHE: node_modules/.cache/node-compile
+  # What a map build and the tests' passes are kept in (src/tools/store.ts), in the checkout, so the
+  # steps below can hand its parts on as artifacts.
+  GTA_LUNIGIANA_STORE: .store
 
 jobs:
-  # The maps' cache key and whether the cache holds it, and what this run needs (ci-plan.ts).
+  # What this run needs, and which run holds each map it need not build (ci-plan.ts).
   plan:
     runs-on: ubuntu-latest
     outputs:
-      key: ${{ steps.key.outputs.key }}
-      hit: ${{ steps.lookup.outputs.cache-hit }}
       tree: ${{ steps.plan.outputs.tree }}
       markdown: ${{ steps.plan.outputs.markdown }}
+      maps: ${{ steps.plan.outputs.maps }}
+      missing: ${{ steps.plan.outputs.missing }}
+      built: ${{ steps.plan.outputs.built }}
       promoted: ${{ steps.plan.outputs.promoted }}
     steps:
       # The merge commit and its parents: the first is the base a pull request is diffed against.
@@ -55,27 +50,35 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      # A hash of everything the build reads (src/tools/map-key.ts), and the Node version, so a new
-      # one is built and checked again. The architecture is not in it: the build gives the same
-      # bytes on arm64 and x64 (docs/map.md).
-      - id: key
-        run: |
-          key=$(node src/tools/map-key.ts)
-          node=$(node --version)
-          echo "key=maps-${{ runner.os }}-$node-$key" >> "$GITHUB_OUTPUT"
-
-      - id: lookup
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ env.MAP_FILES }}
-          key: ${{ steps.key.outputs.key }}
-          lookup-only: true
-
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-          HIT: ${{ steps.lookup.outputs.cache-hit }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.id }}
         run: node src/tools/ci-plan.ts >> "$GITHUB_OUTPUT"
+
+      # The passes kept by the newest runs, together: each is a file named by its test's code, so any
+      # of them can be laid beside another's. Every shard starts from this one copy, so they split
+      # the same files.
+      - if: steps.plan.outputs.promoted == '' && steps.plan.outputs.markdown != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: ${{ steps.plan.outputs.passes }}
+        run: |
+          mkdir -p .store/tests && touch .store/tests/.keep
+          for run in $(echo "$RUNS" | jq -r 'reverse | .[]'); do
+            gh run download "$run" --repo "$GITHUB_REPOSITORY" --name passes --dir ".passes/$run" || continue
+            cp ".passes/$run"/*.json .store/tests/
+          done
+          node src/tools/test-memo.ts --prune
+
+      - if: steps.plan.outputs.promoted == '' && steps.plan.outputs.markdown != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: passes-before
+          path: .store/tests
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
 
   static:
     name: format and types
@@ -92,7 +95,7 @@ jobs:
   raw:
     name: raw inputs
     needs: plan
-    if: needs.plan.outputs.promoted == '' && !(needs.plan.outputs.markdown == 'true' && needs.plan.outputs.hit == 'true')
+    if: needs.plan.outputs.promoted == '' && !(needs.plan.outputs.markdown == 'true' && needs.plan.outputs.built == 'true')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -109,8 +112,6 @@ jobs:
           restore-keys: raw-
 
       - run: pnpm fetch-raw --prune
-        env:
-          GH_TOKEN: ${{ github.token }}
 
       - if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -123,111 +124,197 @@ jobs:
           name: raw
           path: data/raw
           compression-level: 0
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: error
 
-  # The maps for the tests: from the cache when their key hits it, else built here on x64.
+  # Each map no run holds, built here on x64 for the tests, from its cut when a run holds that.
   maps:
+    name: build ${{ matrix.map.region }}
     needs: [plan, raw]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.promoted == '' && contains(fromJSON('["success", "skipped"]'), needs.raw.result) }}
+    if: ${{ !cancelled() && needs.raw.result == 'success' && needs.plan.outputs.built != 'true' }}
     runs-on: ubuntu-latest
-    outputs:
-      # Set only when this job built the maps, for `check` to compare with the arm64 build.
-      hash: ${{ steps.build.outputs.hash }}
+    strategy:
+      matrix:
+        map: ${{ fromJSON(needs.plan.outputs.missing) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-
-      - if: needs.plan.outputs.hit == 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: ./.github/actions/map
         with:
-          path: ${{ env.MAP_FILES }}
-          key: ${{ needs.plan.outputs.key }}
-          fail-on-cache-miss: true
-
-      - id: build
-        if: needs.plan.outputs.hit != 'true'
-        uses: ./.github/actions/maps
+          map: ${{ toJSON(matrix.map) }}
+          machine: x64
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: maps
-          path: ${{ env.MAP_FILES }}
+          name: built-${{ matrix.map.region }}
+          path: |
+            ${{ matrix.map.home }}/${{ matrix.map.file }}.bin
+            ${{ matrix.map.home }}/${{ matrix.map.file }}
           compression-level: 0
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: error
 
-  # When the maps' key misses the cache, the same build on an arm64 runner, beside the x64 one:
-  # `check` fails unless the two gunzip (the overviews inflate) to the same bytes.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: built-cut-${{ matrix.map.region }}
+          path: .store/cuts/${{ matrix.map.cutKey }}
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  # The same builds on an arm64 runner, beside the x64 ones: `keep` fails unless the two gunzip (the
+  # overviews inflate) to the same bytes.
   reproducible:
+    name: rebuild ${{ matrix.map.region }}
     needs: [plan, raw]
-    if: ${{ !cancelled() && needs.plan.outputs.hit != 'true' && needs.raw.result == 'success' }}
+    if: ${{ !cancelled() && needs.raw.result == 'success' && needs.plan.outputs.built != 'true' }}
     runs-on: ubuntu-24.04-arm
-    outputs:
-      hash: ${{ steps.build.outputs.hash }}
+    strategy:
+      matrix:
+        map: ${{ fromJSON(needs.plan.outputs.missing) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      - id: build
-        uses: ./.github/actions/maps
+      - uses: ./.github/actions/map
+        with:
+          map: ${{ toJSON(matrix.map) }}
+          machine: arm64
+
+  # Each new map whose two builds agree, kept with its cut under its key for every later run and
+  # checkout.
+  keep:
+    name: keep ${{ matrix.map.region }}
+    needs: [plan, maps, reproducible]
+    if: ${{ !cancelled() && needs.maps.result == 'success' && needs.reproducible.result == 'success' }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        map: ${{ fromJSON(needs.plan.outputs.missing) }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: hash-${{ matrix.map.region }}-*
+          path: hashes
+          merge-multiple: true
+
+      - name: Compare the x64 and arm64 builds
+        run: |
+          x64=$(cat hashes/x64) arm64=$(cat hashes/arm64)
+          echo "x64:   $x64"
+          echo "arm64: $arm64"
+          if [ -z "$x64" ] || [ "$x64" != "$arm64" ]; then
+            echo "::error::The x64 and arm64 builds of the map differ: the map build is not deterministic"
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: built-${{ matrix.map.region }}
+          path: map
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.map.map }}
+          path: map
+          compression-level: 0
+          retention-days: 90
+          if-no-files-found: error
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: built-cut-${{ matrix.map.region }}
+          path: cut
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.map.cut }}
+          path: cut
+          overwrite: true
+          compression-level: 0
+          retention-days: 90
+          if-no-files-found: error
 
   test:
     name: lint and tests
-    needs: maps
-    if: ${{ !cancelled() && needs.maps.result == 'success' }}
+    needs: [plan, maps]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.promoted == '' && contains(fromJSON('["success", "skipped"]'), needs.maps.result) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: ./.github/actions/built-maps
         with:
-          name: maps
+          maps: ${{ needs.plan.outputs.maps }}
       - run: pnpm lint
       - run: pnpm test
 
-  long:
-    name: long tests
-    needs: [plan, maps]
-    if: ${{ !cancelled() && needs.maps.result == 'success' && needs.plan.outputs.markdown != 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: maps
-      - run: pnpm test:long
-
-  # pnpm test:map in six shards, each a runner: node gives each shard every sixth test file. Six
-  # keep the slowest shard near 7 min (docs/specs/faster-merges.md), and two runs' jobs under the
-  # 20 a free account runs at once. Each runs two files at once, not node's three on the runner's
-  # four cores: a file can hold over 5 GB, and three of the ground's slices at once took down the
-  # 16 GB runner.
-  map-tests:
-    name: map tests ${{ matrix.shard }}/6
+  # The slow test files, pnpm test:long's and pnpm test:map's, but those that passed before on the
+  # same code and files, split between seven runners by the time each took (src/tools/test-memo.ts).
+  # Two files at once, not node's three on the runner's four cores: a file can hold over 5 GB, and
+  # three of the ground's slices at once took down the 16 GB runner.
+  slow-tests:
+    name: slow tests ${{ matrix.shard }}/7
     needs: [plan, raw, maps]
-    if: ${{ !cancelled() && needs.maps.result == 'success' && needs.raw.result == 'success' && needs.plan.outputs.markdown != 'true' }}
+    if: ${{ !cancelled() && needs.plan.outputs.promoted == '' && needs.plan.outputs.markdown != 'true' && needs.raw.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.maps.result) }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: ./.github/actions/built-maps
         with:
-          name: maps
+          maps: ${{ needs.plan.outputs.maps }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: raw
           path: data/raw
-      - run: node --test --test-concurrency=2 --test-shard=${{ matrix.shard }}/6 "src/**/*.map-test.ts"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: passes-before
+          path: .store/tests
+      - run: touch .started
+      - run: node src/tools/test-memo.ts "src/**/*.map-test.ts" "src/**/*.long-test.ts" --concurrency 2 --shard ${{ matrix.shard }}/7
+      # A file's pass counts whatever becomes of the others: a run after a fix runs only what failed.
+      - if: ${{ !cancelled() }}
+        run: mkdir new && find .store/tests -name '*.json' -newer .started -exec cp {} new/ \;
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: passes-after-${{ matrix.shard }}
+          path: new
+          retention-days: 1
+          if-no-files-found: ignore
+
+  # The passes of this run and those it started from, for the runs after it.
+  passes:
+    needs: [plan, slow-tests]
+    if: ${{ !cancelled() && contains(fromJSON('["success", "failure"]'), needs.slow-tests.result) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: passes-before
+          path: passes
+      # Over them, those the shards wrote: each test file ran in one.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: passes-after-*
+          path: passes
+          merge-multiple: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: passes
+          path: passes
+          retention-days: 90
 
   # The check the ruleset requires. It passes only when every job before it passed or was skipped as
-  # the plan says, and the two builds of new maps match; then it caches what this run checked.
+  # the plan says.
   check:
-    needs: [plan, static, raw, maps, reproducible, test, long, map-tests]
+    needs: [plan, static, raw, maps, reproducible, keep, test, slow-tests]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -244,73 +331,17 @@ jobs:
         env:
           PROMOTED: ${{ needs.plan.outputs.promoted }}
           MARKDOWN: ${{ needs.plan.outputs.markdown }}
-          HIT: ${{ needs.plan.outputs.hit }}
+          BUILT: ${{ needs.plan.outputs.built }}
           STATIC: ${{ needs.static.result }}
-          REPRODUCIBLE: ${{ needs.reproducible.result }}
+          KEEP: ${{ needs.keep.result }}
           TEST: ${{ needs.test.result }}
-          LONG: ${{ needs.long.result }}
-          MAP_TESTS: ${{ needs.map-tests.result }}
+          SLOW: ${{ needs.slow-tests.result }}
         run: |
-          if [ -n "$PROMOTED" ]; then echo "main deploys run $PROMOTED's tested maps"; exit 0; fi
+          if [ -n "$PROMOTED" ]; then echo "main deploys what run $PROMOTED tested"; exit 0; fi
           test "$STATIC" = success
           test "$TEST" = success
-          if [ "$HIT" != true ]; then test "$REPRODUCIBLE" = success; fi
-          if [ "$MARKDOWN" != true ]; then
-            test "$LONG" = success
-            test "$MAP_TESTS" = success
-          fi
-
-      - name: Compare the x64 and arm64 builds
-        if: needs.reproducible.result == 'success'
-        env:
-          FIRST: ${{ needs.maps.outputs.hash }}
-          SECOND: ${{ needs.reproducible.outputs.hash }}
-        run: |
-          echo "x64:   $FIRST"
-          echo "arm64: $SECOND"
-          if [ -z "$FIRST" ] || [ "$FIRST" != "$SECOND" ]; then
-            echo "::error::The x64 and arm64 builds of the maps differ: the map build is not deterministic"
-            exit 1
-          fi
-
-      - if: needs.reproducible.result == 'success' || (needs.plan.outputs.promoted != '' && needs.plan.outputs.hit != 'true')
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # New maps that both builds agree on: cached in this run's scope (a pull request's, or main's
-      # when main ran every check).
-      - if: needs.reproducible.result == 'success'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: maps
-
-      # Main deploying what a pull request's run tested, which main's cache lacks: that run's maps
-      # and raw inputs go into main's caches, which every later pull request can read.
-      - if: needs.plan.outputs.promoted != '' && needs.plan.outputs.hit != 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: maps
-          run-id: ${{ needs.plan.outputs.promoted }}
-          github-token: ${{ github.token }}
-
-      - if: needs.plan.outputs.promoted != '' && needs.plan.outputs.hit != 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: raw
-          path: data/raw
-          run-id: ${{ needs.plan.outputs.promoted }}
-          github-token: ${{ github.token }}
-
-      - if: needs.plan.outputs.promoted != '' && needs.plan.outputs.hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: data/raw
-          key: raw-${{ hashFiles('data/raw.lock.json') }}
-
-      - if: needs.reproducible.result == 'success' || (needs.plan.outputs.promoted != '' && needs.plan.outputs.hit != 'true')
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ env.MAP_FILES }}
-          key: ${{ needs.plan.outputs.key }}
+          if [ "$BUILT" != true ]; then test "$KEEP" = success; fi
+          if [ "$MARKDOWN" != true ]; then test "$SLOW" = success; fi
 
       # The tree this pull request's run tested, which main looks for when it merges (ci-plan.ts).
       - if: github.event_name == 'pull_request'
@@ -321,10 +352,10 @@ jobs:
         with:
           name: tested-${{ needs.plan.outputs.tree }}
           path: tested.txt
-          retention-days: 7
+          retention-days: 90
 
-  # Main only, once `check` passed: the game built with the maps `check` vouched for, which main's
-  # cache now holds, as the Pages artifact `deploy` publishes.
+  # Main only, once `check` passed: the game built with the maps `check` vouched for, as the Pages
+  # artifact `deploy` publishes.
   pages:
     needs: [plan, check]
     # The default success() fails when any job before `check` was skipped, as every job that builds
@@ -335,12 +366,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: ./.github/actions/built-maps
         with:
-          path: ${{ env.MAP_FILES }}
-          key: ${{ needs.plan.outputs.key }}
-          fail-on-cache-miss: true
+          maps: ${{ needs.plan.outputs.maps }}
 
       # Relative asset URLs, so the build works under the /<repo>/ project path.
       - run: pnpm build --base=./

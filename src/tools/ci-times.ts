@@ -1,8 +1,8 @@
 // Reports how long CI keeps a pull request waiting, and whether production only ever served a
 // commit whose CI passed first. Run: node src/tools/ci-times.ts [--since YYYY-MM-DD] [--runs N]
 // (pnpm ci-times), with the GitHub CLI signed in. It reads the newest N successful pull request runs
-// of ci.yml (20 by default): a run built the maps when its `reproducible` job ran, restored them
-// when it did not, and checked Markdown alone when it skipped every `map tests` job, which leaves it
+// of ci.yml (20 by default): a run built a map when a `rebuild` job ran, took them all from other
+// runs when none did, and checked Markdown alone when it skipped every `slow tests` job, which leaves it
 // out. It reads the newest N deployments to github-pages too, and counts those that served. It
 // exits 1 when either kind has fewer than 3 runs or a median over its target, when no deployment
 // served, or when one went out before a `check` run on its commit had passed (`check` is the job
@@ -101,13 +101,15 @@ export const report = (run: Gh, count: number, since: string): Report => {
       "--json",
       "jobs",
     ])
-    const mapTests = jobs.filter((job) => job.name.startsWith("map tests"))
-    if (mapTests.length > 0 && mapTests.every((job) => job.conclusion === "skipped")) {
+    const slow = jobs.filter((job) => job.name.startsWith("slow tests"))
+    if (slow.length > 0 && slow.every((job) => job.conclusion === "skipped")) {
       markdown++
       continue
     }
     const minutes = (Date.parse(updatedAt) - Date.parse(startedAt)) / 60_000
-    const rebuilt = jobs.some((job) => job.name === "reproducible" && job.conclusion !== "skipped")
+    const rebuilt = jobs.some(
+      (job) => job.name.startsWith("rebuild") && job.conclusion !== "skipped",
+    )
     ;(rebuilt ? built : restored).push(minutes)
   }
   const unchecked: Array<string> = []

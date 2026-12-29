@@ -1,29 +1,34 @@
-// The map inputs, and the key CI caches the built maps under. Run: node src/tools/map-key.ts (it
-// prints the key). The map inputs are every file a build depends on: the raw lock (whose hashes pin
-// data/raw), the parts' manifests (data/parts, which the build reads for the sections' reach), the
-// package manifest and lock (the npm code the build runs, and the `maps` script), and every source
-// file build-map.ts imports, followed from import to import. The key is a SHA-256 over them; the
-// map stamp (map-stamp.ts) asks git whether they changed. The baked tables reach into src/sim and
-// src/render, so the files are followed rather than listed. Specifiers are read with a regular
-// expression: a quoted relative path after `from` or `import`, or in a dynamic import's
-// parentheses, as every import in the repo is written. It fails closed: a specifier that names no
-// file throws, and so do a dynamic import whose argument is not a string literal and any CommonJS
-// require call, as the repo is ES modules: it cannot follow them.
-
-import { createHash } from "node:crypto"
+// The map inputs, and the keys the built maps are kept under. Run: node src/tools/map-key.ts prints
+// each region's keys as JSON, which CI's caches are named by. The map inputs are every file a build
+// depends on: the raw lock (whose hashes pin data/raw), the parts' manifests (data/parts, which the
+// build reads for the sections' reach) and every source file its programs import, followed from
+// import to import, the baked tables' into src/sim and src/render.
+//
+// A key is a hash of what those files make the build do, not of their text: of its programs' code as
+// `codeKey` gives it (bundled, tree-shaken and minified, the npm code they run included), the raw
+// lock's hashes, any file data/raw holds past it, the manifests and V8's version, whose `Math.hypot` and `sqrt` the build calls. So
+// a comment, a type, an export the build never reads or a new version of the linter leaves the maps
+// as they are: of the 69 commits up to 2026-12-29 that touched a map input, 5 change no key, and 22
+// more leave the cut's as it was and bake again alone.
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { dirname, join, relative, resolve, sep } from "node:path"
 
+import { codeKey, digest } from "./code-key.ts"
+import { PROGRAMS } from "./programs.ts"
+import { rawFiles, readLock } from "./raw-lock.ts"
+
 const ROOT = join(import.meta.dirname, "../..")
-/** The files besides the build's sources that its output depends on. */
-const INPUTS = ["data/raw.lock.json", "package.json", "pnpm-lock.yaml"] as const
+
+/** The maps `pnpm maps` builds, by region: the game's two, and the test region `pnpm test:map` checks. */
+export const MAPS = ["lunigiana", "cesena", "lunigiana-l"] as const
+
 const SPECIFIER = /\b(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g
 const UNFOLLOWED = /\brequire\s*\(|\bimport\s*\(\s*(?!["'])/
 
-/** Every source file `entry` (under `root`) imports, itself included, `/`-separated from `root`, sorted. */
-export const importClosure = (entry: string, root = ROOT): Array<string> => {
+/** Every source file `entries` (under `root`) import, themselves included, `/`-separated from `root`, sorted. */
+export const importClosure = (entries: ReadonlyArray<string>, root = ROOT): Array<string> => {
   const seen = new Set<string>(),
-    stack = [resolve(root, entry)]
+    stack = entries.map((entry) => resolve(root, entry))
   for (let file = stack.pop(); file !== undefined; file = stack.pop()) {
     if (seen.has(file)) continue
     seen.add(file)
@@ -43,27 +48,55 @@ export const importClosure = (entry: string, root = ROOT): Array<string> => {
   return [...seen].map((file) => relative(root, file).split(sep).join("/")).sort()
 }
 
-/** The map inputs of the repository at `root`: every file whose change can move a built map, `/`-separated from `root`. */
-export const mapInputs = (root = ROOT): Array<string> => {
+const manifests = (root: string): Array<string> => {
   const parts = join(root, "data/parts")
-  return [
-    ...INPUTS,
-    ...(existsSync(parts) ? readdirSync(parts).sort() : [])
-      .filter((name) => name.endsWith(".json"))
-      .map((name) => `data/parts/${name}`),
-    ...importClosure("src/tools/build-map.ts", root),
+  return (existsSync(parts) ? readdirSync(parts).sort() : [])
+    .filter((name) => name.endsWith(".json"))
+    .map((name) => `data/parts/${name}`)
+}
+
+/** Where `programs` are, from the repository's root. */
+const pathsOf = (programs: ReadonlyArray<string>) => programs.map((name) => `src/tools/${name}`)
+
+/** The map inputs of the repository at `root`: every file whose change can move a built map, `/`-separated from `root`. */
+export const mapInputs = (root = ROOT): Array<string> => [
+  "data/raw.lock.json",
+  ...manifests(root),
+  ...importClosure(pathsOf([...PROGRAMS.cut, ...PROGRAMS.finish]), root),
+]
+
+/** The keys of region `region`'s cut, everything but its baked tables, and of its map: 64 hex digits each. */
+export interface MapKeys {
+  readonly cut: string
+  readonly map: string
+}
+
+/** The keys of the maps `regions` as the repository at `root` builds them, by region. */
+export const mapKeys = async (
+  regions: ReadonlyArray<string>,
+  root = ROOT,
+): Promise<Record<string, MapKeys>> => {
+  const codeOf = (programs: ReadonlyArray<string>) =>
+    Promise.all(pathsOf(programs).map((entry) => codeKey(entry, root)))
+  const [cut, finish] = await Promise.all([codeOf(PROGRAMS.cut), codeOf(PROGRAMS.finish)])
+  const lock = readLock(join(root, "data/raw.lock.json")),
+    raw = join(root, "data/raw")
+  const inputs = [
+    ...cut,
+    process.versions.v8.split(".").slice(0, 2).join("."),
+    ...Object.entries(lock).flatMap(([path, { sha256 }]) => [path, sha256]),
+    // What data/raw holds past the lock, which fetch-raw leaves there: the build may read it.
+    ...rawFiles(raw).flatMap((path) =>
+      Object.hasOwn(lock, path) ? [] : [path, readFileSync(join(raw, path))],
+    ),
+    ...manifests(root).flatMap((path) => [path, readFileSync(join(root, path))]),
   ]
+  return Object.fromEntries(
+    regions.map((region) => {
+      const key = digest([region, ...inputs])
+      return [region, { cut: key, map: digest([key, ...finish]) }]
+    }),
+  )
 }
 
-/** The cache key of the maps built from the repository at `root`: 64 hex digits. */
-export const mapKey = (root = ROOT): string => {
-  const hash = createHash("sha256")
-  for (const path of mapInputs(root))
-    hash
-      .update(`${path}\0`)
-      .update(readFileSync(join(root, path)))
-      .update("\0")
-  return hash.digest("hex")
-}
-
-if (import.meta.main) console.log(mapKey())
+if (import.meta.main) console.log(JSON.stringify(await mapKeys(MAPS)))

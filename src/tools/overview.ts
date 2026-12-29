@@ -1,5 +1,5 @@
-// The full map's overview: the whole play area painted once by the build (build-map.ts, after the
-// map is written) into `<map>/overview.png` beside the tiles, which the full map (M,
+// The full map's overview: the whole play area painted once by the build (paint-overview.ts, beside the
+// bakes) into `<map>/overview.png` beside the tiles, which the full map (M,
 // src/hud/worldmap.ts) downloads the first time it opens and draws scaled to the screen, so the game
 // never needs every tile's vectors at once. It is the full map's look (src/render/map-style.ts:
 // grass over the play area and clipped to it, areas, water, rail, roads light by class at least

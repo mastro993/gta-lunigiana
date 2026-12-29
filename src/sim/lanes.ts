@@ -498,19 +498,46 @@ export const fitLanes = (cls: LaneClass, edge: number): readonly [back: number, 
   return [offBank(false), offBank(true)]
 }
 
+/** The lanes `fitLanes` gives a run of the traffic edges: each edge's index, and for each lane class in turn its two offsets. */
+export interface LaneFits {
+  readonly edges: Int32Array
+  readonly sides: Float64Array
+}
+
 /**
- * Every lane class's lanes for the map file: per traffic edge (in `graph.trafficEdges` order) its
- * offset travelled b → a, then a → b (`fitLanes`), −1 where the class may not drive it or the edge
- * is cut off from the rest of its network (`largestPart`; a class that keeps to loops, from its
- * loops too: `loopsOf`) (`MAP.lanes`). Every class is fitted to an edge in turn, the edges tile by
- * tile (`byTile`).
+ * Every lane class fitted to an edge in turn, over run `piece` of the `of` equal runs the traffic
+ * edges make taken tile by tile (`byTile`): each edge is fitted on its own, so the build shares the
+ * runs out between processes (src/tools/bake-pool.ts).
  */
-export const bakeLanes = (): LaneTable => {
-  const { trafficEdges } = graph
+export const fitRun = (piece: number, of: number): LaneFits => {
+  const { trafficEdges } = graph,
+    order = byTile(trafficEdges.length, (k) => midpointOf(trafficEdges[k]!)),
+    at = (n: number) => Math.floor((order.length * n) / of),
+    edges = order.slice(at(piece), at(piece + 1)).map((k) => trafficEdges[k]!),
+    each = 2 * LANE_CLASSES.length,
+    sides = new Float64Array(edges.length * each)
+  edges.forEach((edge, n) =>
+    LANE_CLASSES.forEach((cls, c) => sides.set(fitLanes(cls, edge), n * each + 2 * c)),
+  )
+  return { edges, sides }
+}
+
+/**
+ * Every lane class's lanes for the map file, from `fits`, every run of the traffic edges in any
+ * order (`fitRun`): per traffic edge (in `graph.trafficEdges` order) its offset travelled b → a,
+ * then a → b, −1 where the class may not drive it or the edge is cut off from the rest of its
+ * network (`largestPart`; a class that keeps to loops, from its loops too: `loopsOf`) (`MAP.lanes`).
+ */
+export const bakeLanes = (fits: ReadonlyArray<LaneFits> = [fitRun(0, 1)]): LaneTable => {
+  const { trafficEdges } = graph,
+    each = 2 * LANE_CLASSES.length
   const sides = perLaneClass(() => new Float64Array(graph.edgeCount * 2).fill(-1))
-  for (const k of byTile(trafficEdges.length, (k) => midpointOf(trafficEdges[k]!)))
-    for (const cls of LANE_CLASSES)
-      sides[cls].set(fitLanes(cls, trafficEdges[k]!), trafficEdges[k]! * 2)
+  for (const fit of fits)
+    fit.edges.forEach((edge, n) =>
+      LANE_CLASSES.forEach((cls, c) =>
+        sides[cls].set(fit.sides.subarray(n * each + 2 * c, n * each + 2 * c + 2), edge * 2),
+      ),
+    )
   return packLanes(
     perLaneClass((cls) => {
       const part = largestPart(sides[cls]),

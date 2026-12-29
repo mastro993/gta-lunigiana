@@ -20,6 +20,7 @@ import {
   type DtmData,
   dtmDem,
   loadDtm,
+  openDem,
   readDtm,
   readTiles,
   sourceAreas,
@@ -61,8 +62,10 @@ const dtm = (): DtmData => {
   }
 }
 
-test("a DTM's grid windows are makeGrid's nodes on its sampler, bit for bit", () => {
-  const dem = dtmDem(dtm())
+test("a DTM's grid windows are makeGrid's nodes on its sampler, bit for bit, in the thread it is shared with too", () => {
+  const dem = dtmDem(dtm()),
+    // As a worker is handed it (sample-grid.ts).
+    shared = openDem(structuredClone(dem.shared!))
   const { x0, y0, cell, cols, rows } = gridLattice()
   const at = (x: number, y: number) => ({
     i0: Math.round((x - x0) / cell),
@@ -85,6 +88,7 @@ test("a DTM's grid windows are makeGrid's nodes on its sampler, bit for bit", ()
     for (let k = 0; k < slow.z.length; k++)
       if (!Object.is(fast.z[k], slow.z[k]))
         assert.fail(`span ${JSON.stringify(span)} node ${k}: ${fast.z[k]} != ${slow.z[k]}`)
+    assert.deepEqual(shared.grid(span).z, fast.z)
   }
 })
 

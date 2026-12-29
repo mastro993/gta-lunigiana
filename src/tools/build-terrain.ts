@@ -1,19 +1,18 @@
 // The map build's terrain phase, in two steps. `profileTerrain`, the one that reads the DTM: the
 // water's surfaces, the road and rail profiles (their claims on the grid recorded), the water kept
-// under the decks, the lines on them and the uncarved grid; the profiles go out of scope when it
-// returns, and the DTM when the function in build-map.ts that holds it returns. `finishTerrain`: the
-// grid built tile by tile (build-grid.ts), the paths on it, the catchments on the uncarved grid and
-// the perched water dropped.
+// under the decks and the lines on them; the profiles go out of scope when it
+// returns, and the DTM when the function in build-cut.ts that holds it returns. `finishTerrain`: the
+// grid built tile by tile (build-grid.ts), the paths on it, the perched water dropped, and the
+// catchments on the uncarved grid, in a process beside the phases after it (drain-land.ts).
 import { inRings } from "../sim/collide.ts"
 import type { Area, Water } from "../sim/map/index.ts"
 import { reachOf, TRACK } from "../sim/map/kinds.ts"
-import { type GridInput, tileByTile, uncarvedGrid } from "./build-grid.ts"
+import { type GridInput, tileByTile, type UncarvedGrid } from "./build-grid.ts"
 import { gridGround } from "./build-ground.ts"
 import type { Sources } from "./build-sources.ts"
 import { jointAt, withJoints } from "./carriageway-lid.ts"
-import { catchments } from "./catchment.ts"
+import type { catchments, Inflow } from "./catchment.ts"
 import { chainsOf, insideNodes, lifted, type Linear } from "./chains.ts"
-import { collect } from "./collect.ts"
 import { railSlab, roadSlab } from "./deck-ground.ts"
 import type { Dem } from "./dtm.ts"
 import {
@@ -30,12 +29,12 @@ import {
 } from "./geometry.ts"
 import { boreEnds, footwaysNear } from "./grid-claims.ts"
 import { OFF_MAP } from "./off-map.ts"
-import { packGrid, unpackGrid } from "./packed-grid.ts"
 import { shippedLevel } from "./path-approaches.ts"
 import { pathPass, waterTopOf } from "./path-pass.ts"
 import { inPlay, onOutline } from "./play-area.ts"
 import { resample } from "./profile-fit.ts"
 import { EXTRA_RANK, makeProfiler, RAIL_PASS, ROAD_PASSES } from "./profiles.ts"
+import { type Answer, aside, share } from "./programs.ts"
 import { extraLevels, RAIL_TOL } from "./rail-bed.ts"
 import { HEADING_SPAN, MAX_TURN } from "./rail-graph.ts"
 import { railLevels } from "./rail-levels.ts"
@@ -44,6 +43,7 @@ import { railTwins, twinBounds } from "./rail-twins.ts"
 import { roadLevels } from "./road-levels.ts"
 import { roadLinks, roadPasses } from "./road-passes.ts"
 import { PIER_DECK } from "./shore.ts"
+import { gridLattice } from "./terrain.ts"
 import { inAreas, stillLevel, waterAreas, waterLevel } from "./water-areas.ts"
 import { flowWidths, polygonWidth } from "./water-span.ts"
 import {
@@ -76,11 +76,16 @@ const takeTile = (held: { tile: GridInput | undefined }): GridInput => {
 const beyond = (x: number, y: number) => !inPlay(x, y)
 
 /**
- * Profiles the lines of `src` on `dem` (the uncarved DTM) and samples the uncarved grid from it;
- * `lap` marks the end of each stage. What it returns holds no reference to `dem`, so the DTM can go
- * before the tile pass.
+ * Profiles the lines of `src` on `dem` (the uncarved DTM), whose grid is `uncarved`; `lap` marks the
+ * end of each stage. What it returns holds no reference to `dem`, so the DTM can go before the tile
+ * pass.
  */
-export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => void) => {
+export const profileTerrain = (
+  src: Sources,
+  dem: Dem,
+  uncarved: UncarvedGrid,
+  lap: (label: string) => void,
+) => {
   const { rail, extra, allRail, roads, water } = src
   const ground = dem.at
   // ---- the vectors: water surfaces, road and rail profiles (their claims on the grid recorded),
@@ -259,7 +264,6 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
   const joint = jointAt(roads.filter(lifted).map((r) => lineOut(r, unread(`road ${r.id}`)).pts))
   const pieceOf = new Map(allRail.map((r, i) => [r, i])),
     roadOf = new Map(roads.map((r, i) => [r, i]))
-  const uncarved = uncarvedGrid(dem)
   // The water beyond the play area runs on from where its outline cuts the play area's: burned,
   // never read. Unsettled: the running minimum would carry a notch's drawn-on edge downstream.
   const beyondWater = src.beyond.water.map((w) =>
@@ -351,18 +355,72 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
   }
 }
 
+/** What the catchments' process is given beside the uncarved grid's file: that file's lattice and written runs, and `catchments`' arguments. */
+export interface Drainage {
+  readonly lattice: ReturnType<typeof gridLattice>
+  readonly written: Uint8Array
+  readonly wp: Parameters<typeof catchments>[1]
+  readonly ids: Parameters<typeof catchments>[2]
+  readonly land: Uint32Array
+  readonly inflows: ReadonlyArray<Inflow>
+  readonly beyond: Parameters<typeof catchments>[5]
+}
+
+/** The river polygons round each piece of water, by its index, each with its width at a point. */
+type Polygons = Map<
+  number,
+  Array<{ readonly rings: Area["rings"]; readonly width: (x: number, y: number) => number }>
+>
+
+/**
+ * The water's lines as shipped on the profiles `wp`, with the catchments `draining` answers. In a
+ * function of its own: until they end its promise holds what this is given, where one made in
+ * `finishTerrain` held every value a closure there reads, the profiles and the perched samples too.
+ */
+const waterLines = async (
+  water: Sources["water"],
+  wp: Profiled["wp"],
+  inPolygons: Polygons,
+  nearTrack: ReturnType<typeof trackNear>,
+  draining: Promise<Answer>,
+): Promise<Array<Omit<Water, "floor">>> => {
+  const drained = (await draining).value() as ReturnType<typeof catchments>
+  return water.map((w, i): Omit<Water, "floor"> => {
+    const polygons = inPolygons.get(i) ?? []
+    const line = waterLine(
+      w.pts,
+      wp[i]!,
+      drained[i],
+      (x, y) => nearTrack(x, y, TRACK + reachOf(w)),
+      (x, y) => polygons.some((p) => inRings(p.rings, x, y)),
+    )
+    const pts = flatLine(line.pts),
+      span = flowWidths(pts, w.w, polygons)
+    return {
+      id: w.id,
+      kind: w.kind,
+      ...(w.name === undefined ? {} : { name: w.name }),
+      w: w.w,
+      bed: w.bed,
+      depth: w.depth,
+      pts,
+      z: line.z.map(r1),
+      area: line.keep.map((k) => Math.round(drained[i]![k]! * 100) / 100),
+      ...(span === undefined ? {} : { span }),
+    }
+  })
+}
+
 /**
  * The terrain of `src` finished on `profiled` (`profileTerrain`): the grid built tile by tile, the
- * paths on it, the catchments on the uncarved grid (which they overwrite) and the perched water
- * dropped; `lap` marks the end of each stage.
+ * paths on it and the perched water dropped; `lap` marks the end of each stage. The catchments run
+ * beside the phases after this one (drain-land.ts), so the water's lines, which carry them, come
+ * with `water`'s promise.
  */
 export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: string) => void) => {
   const { water, roads } = src
   const { uncarved, wp0, wp, crossed } = profiled
-  const inPolygons = new Map<
-    number,
-    Array<{ rings: Area["rings"]; width: (x: number, y: number) => number }>
-  >()
+  const inPolygons: Polygons = new Map()
   for (const a of src.areas) {
     if (a.kind !== "river" || a.waters === undefined) continue
     const polygon = { rings: a.rings, width: polygonWidth(a.rings) }
@@ -372,26 +430,19 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
   const nearTrack = trackNear(
     profiled.railLines.map(({ r, pts }) => ({ pts, tunnel: r.tunnel === true })),
   )
-  // The finished grid is held deflated while the catchments run: its 246 MB stood beside the
-  // uncarved grid, the routing's marks and the heap, at the build's peak.
-  const packed = packGrid(grid.grid.dm)
-  Object.assign(grid.grid, { dm: new Int16Array(0) })
   lap("grid")
-  const drained = catchments(
-    uncarved.whole(),
-    wp0,
-    water.map((w) => w.pts.map((v) => v.id)),
+  const drainage: Drainage = {
+    lattice: gridLattice(),
+    written: uncarved.written(),
+    wp: wp0,
+    ids: water.map((w) => w.pts.map((v) => v.id)),
     // The sea's nodes are outlets, as a notch's are: the rivers and the canals drain into it.
-    grid.land,
-    profiled.inflows,
-    profiled.beyond,
-  )
+    land: grid.land,
+    inflows: profiled.inflows,
+    beyond: profiled.beyond,
+  }
+  const draining = aside("drain-land.ts", share(drainage), [], uncarved.fd)
   uncarved.close()
-  // What the catchments left (the uncarved grid, the owner's table, the routing's bytes) goes back to
-  // the system before the finished grid is unpacked and `dropPerched`'s garbage grows the heap beside
-  // it: the water stage held the build's peak.
-  collect()
-  Object.assign(grid.grid, { dm: unpackGrid(packed) })
   dropPerched(water, wp, crossed, grid.perched, profiled.still)
   lap("water")
   // A path or steps at grade follows the terrain as the game draws it, each cell split along its
@@ -420,29 +471,6 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
     carriageways: grid.carriageways,
     decks: grid.decks,
     levels: profiled.levels,
-    water: water.map((w, i): Omit<Water, "floor"> => {
-      const polygons = inPolygons.get(i) ?? []
-      const line = waterLine(
-        w.pts,
-        wp[i]!,
-        drained[i],
-        (x, y) => nearTrack(x, y, TRACK + reachOf(w)),
-        (x, y) => polygons.some((p) => inRings(p.rings, x, y)),
-      )
-      const pts = flatLine(line.pts),
-        span = flowWidths(pts, w.w, polygons)
-      return {
-        id: w.id,
-        kind: w.kind,
-        ...(w.name === undefined ? {} : { name: w.name }),
-        w: w.w,
-        bed: w.bed,
-        depth: w.depth,
-        pts,
-        z: line.z.map(r1),
-        area: line.keep.map((k) => Math.round(drained[i]![k]! * 100) / 100),
-        ...(span === undefined ? {} : { span }),
-      }
-    }),
+    water: waterLines(water, wp, inPolygons, nearTrack, draining),
   }
 }

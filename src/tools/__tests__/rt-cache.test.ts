@@ -10,14 +10,16 @@ import { fetchZip } from "../rt-cache.ts"
 // Regression: macOS purged the 10 m DTM's grid from its extracted folder but kept its licence, and
 // fetch-rt took the folder for whole, so it found no grid.
 test("fetchZip extracts an archive again when the OS purged some of its folder's files", async (t) => {
-  const cache = join(tmpdir(), "gta-lunigiana-rt"),
+  const store = mkdtempSync(join(tmpdir(), "rt-cache-store-")),
+    cache = join(store, "archives"),
     name = `rt-cache-test-${process.pid}`,
     src = mkdtempSync(join(tmpdir(), "rt-cache-src-"))
+  process.env["GTA_LUNIGIANA_STORE"] = store
   mkdirSync(cache, { recursive: true })
   t.after(() => {
     rmSync(src, { recursive: true })
-    rmSync(join(cache, `${name}.zip`), { force: true })
-    rmSync(join(cache, name), { recursive: true, force: true })
+    rmSync(store, { recursive: true })
+    rmSync(join(tmpdir(), "gta-lunigiana-rt", name), { recursive: true, force: true })
   })
   writeFileSync(join(src, "licence.pdf"), "licence")
   writeFileSync(join(src, "grid.asc"), "ncols 1")

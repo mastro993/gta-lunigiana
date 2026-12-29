@@ -7,7 +7,6 @@ import { boreWalls } from "./bore-walls.ts"
 import { gridGround, levelOn } from "./build-ground.ts"
 import type { Sources } from "./build-sources.ts"
 import type { Terrain } from "./build-terrain.ts"
-import { canopyOf } from "./canopy.ts"
 import { lifted } from "./chains.ts"
 import { collect } from "./collect.ts"
 import { deckWalls } from "./deck-walls.ts"
@@ -18,12 +17,13 @@ import { buildGraph } from "./graph.ts"
 import { liftEnds } from "./lift-ends.ts"
 import { parapets } from "./parapets.ts"
 import { onOutline } from "./play-area.ts"
+import { aside, share } from "./programs.ts"
 import { clearVerges, onTrack } from "./rail-clear.ts"
 import { crossingBoxes, layRailway, toRailLines } from "./railway.ts"
 import { REGION } from "./region.ts"
 import { clearance, KERB_SHARE, parkedSpots, playerSpawn, regionPoi, startNear } from "./spawns.ts"
 import { sampleGrid } from "./terrain.ts"
-import { scatterTrees } from "./trees.ts"
+import { type TreeFeatures, type TreeList, treeNeeds } from "./trees.ts"
 import { trunkIndex } from "./trunk-index.ts"
 import { buildWalls, type Levelled } from "./walls.ts"
 import { inWater } from "./water-areas.ts"
@@ -33,8 +33,27 @@ const TURN = 2.3
 /** How far from a traffic edge's line a drive wall may stand, m: the check's (`map.map-test.ts`). */
 const CAR_REACH = 1
 
+/** Processes that scatter the trees: enough to end before the walls this one raises meanwhile, at 0.8 GB each. */
+const SCATTERERS = 3
+
+/** The region's trees, scattered by processes beside this one (scatter-trees.ts): a part for each tile, in the region's order. */
+const scatterBeside = async (features: TreeFeatures): Promise<ReadonlyArray<TreeList>> => {
+  const of = Math.min(SCATTERERS, REGION.tiles.length),
+    needs = share(treeNeeds(features))
+  const answers = await Promise.all(
+    Array.from({ length: of }, (_, k) => aside("scatter-trees.ts", needs, [String(k), String(of)])),
+  )
+  const shares = answers.map((answer) => answer.ints())
+  // Each share holds, for each of its tiles in turn, the trees and then their ids.
+  return REGION.tiles.map((_, k): TreeList => {
+    const ints = shares[k % of]!,
+      n = 2 * Math.floor(k / of)
+    return { trees: ints[n]!, ids: ints[n + 1]! }
+  })
+}
+
 /** The railway, walls, trees, graph and spawns on `terrain`; `lap` marks the end of each stage. */
-export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) => void) => {
+export const buildWorld = async (src: Sources, terrain: Terrain, lap: (label: string) => void) => {
   const { allRail, roads, water, buildings, barriers, pois, areas } = src
   const { grid, railLines, roadLines, levels } = terrain
   const at = (x: number, y: number) => sampleGrid(grid, x, y)
@@ -60,6 +79,16 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
     areas.push({ kind: p.walkway ? "paved" : "platform", rings: p.rings }) // a walkway is a paved strip
     return areas.length - 1
   })
+  // The trees read the sources and the platforms just laid alone: other processes scatter them, a
+  // share of the tiles each, while this one raises the walls.
+  const scattered = scatterBeside({
+    areas,
+    roads,
+    buildings,
+    water,
+    rail: allRail,
+    beyond: src.beyond,
+  })
   lap("railway")
 
   // ---- collision, trees, graph ----
@@ -72,7 +101,7 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
    * until it returns), what the decks' parapets and walls lie on, goes when this returns, before the
    * verges and the spawns.
    */
-  const solid = () => {
+  const solid = async () => {
     // The game's ground over the finished terrain, the shipped roads and the platforms just laid.
     const ground = gridGround(grid, roads, roadLines, platforms),
       level = levelOn(ground)
@@ -97,11 +126,7 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
       terrain: ground.terrainZ,
     })
     lap("walls")
-    const trees = scatterTrees(
-      { areas, roads, buildings, water, rail: allRail, beyond: src.beyond },
-      REGION,
-      canopyOf(REGION),
-    )
+    const trees = await scattered
     lap("trees")
     const trunks = trunkIndex(trees.map((part) => part.trees))
     const walkClear = clearance([walls.walk, walls.shore], trunks, levelled(walls.levels.walk)),
@@ -141,7 +166,7 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
     parapetsReport,
     boresReport,
     underReport,
-  } = solid()
+  } = await solid()
   // Level crossings: boxes of crossing nodes on one road; then no verge or lane beside the running track.
   const crossingNodes = levels.map(({ road, piece, v, vertex }) => ({
     road,

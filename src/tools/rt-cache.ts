@@ -1,17 +1,26 @@
 // The Regione Toscana archives the map tools download (CTR sheets and sections, LiDAR tiles, the
-// 10 m DTM, the DBT's comuni), cached extracted in the OS temp directory, so `fetch-rt`,
-// `pick-sheets` and `pick-lidar` download each once. Needs `unzip` on the PATH, and for the DBT's
-// .7z `bsdtar` (libarchive: on macOS by default, `libarchive-tools` on Debian and Ubuntu).
+// 10 m DTM, the DBT's comuni), kept in the machine-wide store (store.ts) and extracted in the OS temp
+// directory, so `fetch-rt`, `pick-sheets` and `pick-lidar` download each once a machine, whatever
+// worktree asks: in the temp directory too, macOS purged them within days. Needs `unzip` on the PATH,
+// and for the DBT's .7z `bsdtar` (libarchive: on macOS by default, `libarchive-tools` on Debian and
+// Ubuntu).
 
 import { execFileSync } from "node:child_process"
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { basename, join } from "node:path"
 
 import { getBytes } from "./net.ts"
+import { storeDir } from "./store.ts"
 
-/** Where the archives and their extracted folders live. */
-const CACHE = join(tmpdir(), "gta-lunigiana-rt")
+/** Where the archives' extracted folders live. */
+const EXTRACTED = join(tmpdir(), "gta-lunigiana-rt")
+
+/** Where the archives live: in the store, or with it off beside their extracted folders. */
+const archives = (): string => {
+  const store = storeDir()
+  return store === undefined ? EXTRACTED : join(store, "archives")
+}
 
 /**
  * Whether `dir` holds a file named each of `names`, at any depth: macOS purges the temp directory's
@@ -27,21 +36,25 @@ const holdsFiles = (dir: string, names: ReadonlyArray<string>): boolean => {
   return names.every((name) => files.has(name))
 }
 
-/** The archive at `url` under CACHE, downloaded when missing. */
+/** The archive at `url` (`archives`), downloaded when missing: written whole, then named. */
 const cached = async (url: string): Promise<string> => {
-  mkdirSync(CACHE, { recursive: true })
-  const archive = join(CACHE, basename(url))
-  if (!existsSync(archive)) writeFileSync(archive, await getBytes(url))
+  const dir = archives(),
+    archive = join(dir, basename(url))
+  if (existsSync(archive)) return archive
+  mkdirSync(dir, { recursive: true })
+  const part = `${archive}.${process.pid}.part`
+  writeFileSync(part, await getBytes(url))
+  renameSync(part, archive)
   return archive
 }
 
 /**
- * The archive at `url`, extracted under CACHE, and again whenever its folder lacks a file the
+ * The archive at `url`, extracted under EXTRACTED, and again whenever its folder lacks a file the
  * archive lists: macOS purges the temp directory's files one by one, so a folder may keep some of
- * them (a 10 m DTM's folder its licence and not its grid). An archive purged too is downloaded again.
+ * them (a 10 m DTM's folder its licence and not its grid).
  */
 export const fetchZip = async (url: string): Promise<string> => {
-  const dir = join(CACHE, basename(url).replace(/\.zip$/, "")),
+  const dir = join(EXTRACTED, basename(url).replace(/\.zip$/, "")),
     archive = await cached(url)
   const members = execFileSync("unzip", ["-Z1", archive], { encoding: "utf8" })
     .split("\n")
@@ -53,12 +66,12 @@ export const fetchZip = async (url: string): Promise<string> => {
 
 /**
  * The members named `names` (file names, at any depth) of the 7z archive at `url`, extracted under
- * CACHE; a folder missing one of them is extracted again. One bsdtar call takes them all: each call
+ * EXTRACTED; a folder missing one of them is extracted again. One bsdtar call takes them all: each call
  * decodes the archive's whole solid stream (1.7 s for a comune's DBT 1:2000, whatever it extracts).
  * Throws when the archive lacks one.
  */
 export const fetch7z = async (url: string, names: ReadonlyArray<string>): Promise<string> => {
-  const dir = join(CACHE, basename(url).replace(/\.7z$/, ""))
+  const dir = join(EXTRACTED, basename(url).replace(/\.7z$/, ""))
   if (!holdsFiles(dir, names)) {
     const archive = await cached(url)
     mkdirSync(dir, { recursive: true })

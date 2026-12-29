@@ -47,11 +47,13 @@ const fakeGh = (
       const run = runs[Number(args[2])]!
       return JSON.stringify({
         jobs: [
-          { name: "reproducible", conclusion: run.built === true ? "success" : "skipped" },
           // A matrix job skipped whole shows as one job, its name unexpanded (seen on 2026-12-10).
+          run.built === true
+            ? { name: "rebuild cesena", conclusion: "success" }
+            : { name: "rebuild ${{ matrix.map.region }}", conclusion: "skipped" },
           ...(run.markdown === true
-            ? [{ name: "map tests ${{ matrix.shard }}/4", conclusion: "skipped" }]
-            : [1, 2].map((shard) => ({ name: `map tests ${shard}/2`, conclusion: "success" }))),
+            ? [{ name: "slow tests ${{ matrix.shard }}/4", conclusion: "skipped" }]
+            : [1, 2].map((shard) => ({ name: `slow tests ${shard}/2`, conclusion: "success" }))),
           { name: "check", conclusion: "success" },
         ],
       })

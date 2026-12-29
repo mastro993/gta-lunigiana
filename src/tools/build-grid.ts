@@ -14,6 +14,8 @@
 // terrain is brought under the at-grade roads' carriageways (carriageway-lid.ts), which reads a
 // node's neighbours, and the ground under the decks is lowered (deck-ground.ts), where a deck
 // stands clear of the ground reads the ground along it: both on the whole grid, across the tiles.
+import { Worker } from "node:worker_threads"
+
 import {
   type Carriageway,
   JOINT_REACH,
@@ -22,14 +24,15 @@ import {
 } from "./carriageway-lid.ts"
 import { landBits } from "./catchment.ts"
 import { deckGround, loweredReport, type Slab, slabNodes } from "./deck-ground.ts"
-import { doubleFile } from "./double-file.ts"
-import type { Dem } from "./dtm.ts"
+import { type DoubleFile, doubleFile } from "./double-file.ts"
+import type { Dem, SharedDem } from "./dtm.ts"
 import type { WaterF } from "./features.ts"
 import { crossings, type V } from "./geometry.ts"
 import { type Claim, replayClaims } from "./grid-claims.ts"
 import { cellTile, extendEdges, gridTiles } from "./grid-tiles.ts"
 import type { Profile } from "./profile-fit.ts"
 import { PATH_PASS, ROAD_RANKS } from "./profiles.ts"
+import { programPath } from "./programs.ts"
 import { BED_CLEAR, type BedLine, bedLimits, bedReport, railBed } from "./rail-bed.ts"
 import { segIndex } from "./spatial-index.ts"
 import {
@@ -108,39 +111,67 @@ export interface GridInput {
 
 /**
  * The uncarved grid, held in a file rather than in memory (`uncarvedGrid`): the tile pass reads its
- * rows (`read`) and the catchments take it whole (`whole`).
+ * rows (`read`: the nodes from whole-grid node `n` on, row-major, a node no listed tile holds, an
+ * L's notch, 0) and the catchments' process takes it whole (drain-land.ts).
  */
-export interface UncarvedGrid {
-  /** The `into.length` nodes from whole-grid node `n` on, row-major, in `into`. */
-  readonly read: (n: number, into: Float64Array) => void
-  /** The whole grid in memory, a node no listed tile holds (an L's notch) 0. */
-  readonly whole: () => Grid
-  /** Deletes the file. */
-  readonly close: () => void
+export type UncarvedGrid = DoubleFile
+
+/** What a thread that samples the uncarved grid is given (sample-grid.ts): the terrain, the file's descriptor and its share of the tiles. */
+export interface Sampling {
+  readonly dem: SharedDem
+  readonly fd: number
+  readonly tiles: ReadonlyArray<Pick<ReturnType<typeof gridTiles>[number], "span">>
 }
 
 /**
- * The uncarved grid: each listed tile's window of nodes from `dem`, each node the mean of the LiDAR
- * round it (`Dem.grid`), a node two tiles share written alike by both; a node no listed tile holds
- * (an L's notch) is 0, which the catchments leave out. Written to a file, row by row at the nodes'
- * places in the whole grid, as it is sampled: the DTM goes before the grid is ever in memory (the
- * two stood side by side at the profiles' end), and the tile pass reads its windows from the file.
+ * Writes to `file` the window of nodes of each of `tiles` from `dem`, each node the mean of the
+ * LiDAR round it (`Dem.grid`), row by row at the nodes' places in the whole grid.
  */
-export const uncarvedGrid = (dem: Dem): UncarvedGrid => {
-  const lattice = gridLattice()
-  const file = doubleFile("uncarved")
-  const buffer = windowBuffer()
-  for (const { span } of gridTiles(lattice)) {
-    const { i0, j0, cols, rows } = span
-    const win = dem.grid(span, buffer(cols * rows))
+export const sampleTiles = (dem: Pick<Dem, "grid">, file: DoubleFile, tiles: Sampling["tiles"]) => {
+  const { cols: across } = gridLattice(),
+    buffer = windowBuffer()
+  for (const { span } of tiles) {
+    const { i0, j0, cols, rows } = span,
+      win = dem.grid(span, buffer(cols * rows))
     for (let r = 0; r < rows; r++)
-      file.write((j0 + r) * lattice.cols + i0, win.z.subarray(r * cols, (r + 1) * cols))
+      file.write((j0 + r) * across + i0, win.z.subarray(r * cols, (r + 1) * cols))
   }
-  return {
-    read: file.read,
-    whole: () => ({ ...lattice, z: file.whole(lattice.cols * lattice.rows) }),
-    close: file.close,
-  }
+}
+
+/** Threads that sample the uncarved grid: the profiles take the main one longer than these take the tiles. */
+const SAMPLERS = 3
+
+/**
+ * The uncarved grid: each listed tile's window of nodes from the terrain `dem` shares (what a promise
+ * under way is given, it holds: not the whole `Dem`, whose sources' codes are 222 MB of Lunigiana's), a node two tiles
+ * share written alike by both; a node no listed tile holds (an L's notch) is 0, which the
+ * catchments leave out. Written to a file, so the DTM goes before the grid is ever in memory (the
+ * two stood side by side at the profiles' end), and the tile pass reads its windows from it. Threads
+ * sample it from the DTM's shared memory while the sources are read and the lines profiled, which
+ * leave the DTM as it is.
+ */
+export const uncarvedGrid = async (dem: SharedDem): Promise<UncarvedGrid> => {
+  const file = doubleFile("uncarved"),
+    tiles = gridTiles(gridLattice())
+  const written = await Promise.all(
+    Array.from(
+      { length: SAMPLERS },
+      (_, k) =>
+        new Promise<Uint8Array>((resolve, reject) => {
+          const share = tiles.filter((__, n) => n % SAMPLERS === k).map(({ span }) => ({ span })),
+            workerData: Sampling = { dem, fd: file.fd, tiles: share }
+          new Worker(programPath("sample-grid.ts"), { workerData, argv: process.argv.slice(2) })
+            .on("message", resolve)
+            .on("error", reject)
+            .on(
+              "exit",
+              (code) => code !== 0 && reject(new Error(`sample-grid.ts ended with ${code}`)),
+            )
+        }),
+    ),
+  )
+  for (const runs of written) file.mark(runs)
+  return file
 }
 
 /** Whether the deck along `pts` crosses a line of the stream bands in `wet` (a sample every 2 m of it, the line within a band's radius). */

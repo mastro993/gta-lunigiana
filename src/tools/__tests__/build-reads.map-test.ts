@@ -1,0 +1,66 @@
+// The maps' key covers all a build reads (src/tools/map-key.ts): the L's cut, built here under the
+// recorder of the tests' reads (test-reads.ts), reads the raw inputs and the parts' manifests and
+// loads its programs' modules, and nothing else in the repository. A file it read past them could
+// move a map whose key says it is the one built before. A map test: it takes the L's whole build.
+import assert from "node:assert/strict"
+import { execFileSync } from "node:child_process"
+import { existsSync, readFileSync, statSync } from "node:fs"
+import { join, relative } from "node:path"
+import { test } from "node:test"
+import { pathToFileURL } from "node:url"
+
+import { programCode } from "../code-key.ts"
+import { PROGRAMS, programPath } from "../programs.ts"
+import { tempDir } from "./git-repo.ts"
+
+const ROOT = join(import.meta.dirname, "../../..")
+
+test("the L's build reads data/raw and the parts' manifests, and loads its programs' code alone", async () => {
+  const record = join(tempDir("reads-"), "build")
+  execFileSync(
+    process.execPath,
+    [programPath("build-cut.ts"), "--region", "lunigiana-l", "--out", tempDir("cut-")],
+    {
+      env: {
+        ...process.env,
+        TEST_READS_DIR: join(record, ".."),
+        TEST_READS: record,
+        NODE_OPTIONS: `--import ${pathToFileURL(join(import.meta.dirname, "../test-reads.ts")).href}`,
+      },
+      stdio: ["ignore", "ignore", "inherit"],
+    },
+  )
+  const lines = readFileSync(record, "utf8").split("\n"),
+    inRepository = (path: string) => {
+      const at = relative(ROOT, path)
+      return at.startsWith("..") || at.startsWith("node_modules/") ? [] : [at]
+    }
+  const loaded = lines.flatMap((l) => (l.startsWith("@") ? inRepository(l.slice(1)) : [])),
+    read = lines.flatMap((l) => (l === "" || /^[@!]/.test(l) ? [] : inRepository(l)))
+  // This test's own reads, for the memo of its pass: those of the process it started went elsewhere.
+  for (const path of [...loaded, ...read])
+    if (existsSync(join(ROOT, path))) statSync(join(ROOT, path))
+
+  assert.deepEqual(
+    lines.filter((l) => l.startsWith("!")),
+    [],
+  )
+  const code = await Promise.all(
+      PROGRAMS.cut.map((name) => programCode(`src/tools/${name}`, ROOT)),
+    ),
+    modules = new Set([...code.flatMap((c) => [...c.modules]), "src/tools/test-reads.ts"])
+  assert.ok(
+    loaded.includes("src/tools/scatter-trees.ts") && loaded.includes("src/tools/drain-land.ts"),
+  )
+  assert.deepEqual(
+    loaded.filter((path) => !modules.has(path)),
+    [],
+    "modules the key does not cover",
+  )
+  assert.ok(read.some((path) => path.startsWith("data/raw/osm/")))
+  assert.deepEqual(
+    read.filter((path) => !/^data\/(?:raw|parts)(?:\/|$)/.test(path)),
+    [],
+    "files the key does not cover",
+  )
+})
