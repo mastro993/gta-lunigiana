@@ -1,5 +1,9 @@
 # Trees from the canopy
 
+**Status:** built (issues #145–#150). The Problem describes the game before it; what the game does now
+is in [Road graph, trees and spawns](../map/graph-trees-spawns.md) and [The woods'
+leaves](../weather/leaves.md).
+
 ## Problem
 
 Every map's trees come from polygons and a fixed rule (`src/tools/trees.ts`): a lattice at one tree
@@ -252,7 +256,7 @@ canopy sources, best first   ──▶ pinned canopy ──┐
 - **Olives**: an olive stands where the canopy is 1.5 m or more, and the woods have taken a grove
   back where it tops 8 m. Both are numbers to check on the groves round Gragnola in slice 1.
 - **Unmapped roofs**: a building no survey maps reads as canopy, so a tree may stand on it. Slice 1
-  records it in [Known data limitations](../map.md#known-data-limitations); the probe crop's check
+  records it in [Known data limitations](../map/limits-accepted.md); the probe crop's check
   covers the village by eye.
 - **No cap on the count**: the trees may grow in number (villages, hedgerows). A failed budget (tile
   size, build memory, first frame, heap) is engine work first, as the map standards say.

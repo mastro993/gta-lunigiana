@@ -14,7 +14,7 @@ Grand Theft Auto: Lunigiana is a Ritmo ECS simulation (`src/sim`), the browser h
 - **Long runs** (map builds, playtests, background agents): start `pnpm map`, `pnpm maps`, `pnpm test:map` and `pnpm check` with run_in_background, and post a one-line status every few minutes while you wait; the Bash hook in `.claude/settings.json` refuses foreground polling loops.
 - **Naming** things in code, docs or issues: use the terms in [GLOSSARY.md](GLOSSARY.md), and add a term there when a new concept gets a name.
 
-`docs/` is the source of truth for how each part behaves. Read the section before you change or explain it:
+`docs/` is the source of truth for how each part behaves. Read the section before you change or explain it, and never a whole area: `node src/tools/docs-find.ts <words or a source path>` prints the sections that answer, with their lines, and each doc below lists its topic files. The `docs` skill ([.claude/skills/docs/SKILL.md](.claude/skills/docs/SKILL.md)) says how to search them and where new text goes.
 
 | Topic | Doc |
 |---|---|
@@ -23,5 +23,5 @@ Grand Theft Auto: Lunigiana is a Ritmo ECS simulation (`src/sim`), the browser h
 | the game clock, the map's place, sun and moon, the national climate model, odds and day plan and their sources, weather, the season's snow and the woods' leaves, grip, lightning, how the weather looks and sounds | [docs/weather.md](docs/weather.md) |
 | the rivers' flow and its calibration, their depth and current, wading and swimming, vehicles in the water, the shore walls, how the water looks | [docs/water.md](docs/water.md) |
 | the map build, its sources, the file format, the data's limits | [docs/map.md](docs/map.md) |
-| adding a part, the runbook's tools | [docs/map-parts.md](docs/map-parts.md) |
+| adding a part, the runbook's tools | [docs/map/adding-a-part.md](docs/map/adding-a-part.md), [docs/map/tools.md](docs/map/tools.md) |
 | sounds, acoustics, calibration, audio tests | [docs/audio.md](docs/audio.md) |

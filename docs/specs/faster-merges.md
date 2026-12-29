@@ -1,5 +1,9 @@
 # Faster merges, nothing untested in production
 
+**Status:** units 1–5 are built; unit 6, the parallel map build, is not. The times below are those of
+2026-12-10, before it. What CI does now is in [Checks and CI](../architecture/checks.md#ci) and
+[Pinned inputs and CI](../map/raw-inputs.md).
+
 ## Goal
 
 Pull requests merge sooner because CI's wall time drops. Every check still runs before a merge, and
@@ -119,4 +123,4 @@ that restored them 16.6 and 22.9 min (from 26.6), the 4 shards taking 4 to 21 mi
    the `reproducible` job's hashes match and the build takes at most half its 26 min.
 
 Each unit updates the docs that describe CI: [architecture.md](../architecture.md)'s checks, the
-Pinned inputs and CI section of [map.md](../map.md#pinned-inputs-and-ci), and the README's scripts.
+Pinned inputs and CI section of [map.md](../map/raw-inputs.md), and the README's scripts.

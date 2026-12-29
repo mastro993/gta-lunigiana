@@ -1,0 +1,112 @@
+# Rendering: roads at grade and lifts
+
+## Roads at grade
+
+A road at grade is a ribbon on its road's surface, where the sim stands wheels and feet (the higher
+of its profile and the terrain mesh, plus `ROAD_LIFT`: `surfaceY`), and a main road's painted
+lines lie 2 cm over that ribbon as it is drawn (`roadPieces` in `src/render/lines.ts`; `strips` in
+`src/render/ribbons.ts`; `drape` and `layOver` in `src/render/drape.ts`).
+
+### The ribbon
+
+A mitred section every 2 m and at each vertex, each quad two triangles through its corners, which
+alone read the surface. Where the mesh folds up between them (a ridge along a cell's diagonal, a
+node far off its neighbours), a triangle the terrain would stand more than 2 cm over (`DRAPE_POKE`)
+is cut along the mesh's cell sides and south-west to north-east diagonals and where the profile
+meets the terrain, each piece on the surface (`drape`). `drape` reads the mesh at its nodes inside
+the triangle and where its sides cross a fold, where alone it folds, and at none when every node of
+the cells round it stands that little or less over the plane through its corners. A side the mesh
+stands no higher than that over stays straight, as the triangle across it draws it: cut along such a
+side too, a triangle stepped off its whole neighbour, 1.35 m on Cesena's trunk 23130070, and the
+terrain showed through the crack. 2 cm, as the decals' polygon offset pulls a ribbon a texel's depth
+toward the camera: the 1.1 cm the mesh stood over the SS63's ribbon at Fivizzano's junction shows at
+none of the game's zooms nor at 40 texels a metre, and cut there, the ribbon drew the kink of the
+junction's blend as a dark crease across the road. A ridge where the mouth's hold behind Sarzana's
+service tunnel 376037643 (`mouthClaim`, [Profiles: chains, junctions and
+decks](../map/profiles-chains.md))
+left a node at the bore's floor beside nodes it did not hold stood 0.56 m through the footway
+1462688623. Round Lunigiana's 427 mouths (12 m, every 0.125 m) the mesh stood more than 2 cm
+through a ribbon at 21,904 points (342 m²), up to 4.03 m, and now at none. Every road at grade is
+drawn so, not those by a mouth alone: over the whole of Lunigiana, read at their corners alone,
+4,017 of the 3,249,670 ribbon triangles had a node of the mesh inside them more than 2 cm
+through (3,883 farther than 40 m from a mouth, on 1,573 roads: 109 over 0.5 m and 21 over 1 m),
+and now 1 of 3,507,996, by 2.0 cm. Where a bank stood through a road's edge the road now shows
+whole (the primary 157169406's carriageway, the tertiary 1571048637's dashes), and where the
+ground under a way's vertex is far off its neighbours the ribbon follows it: the path 1235787900,
+whose vertex 38 lies 51 m down a pit in the terrain between vertices at 1,003 and 1,017 m, now
+runs down the pit's face, as the sim walks it, where the face hid it (6.41 m through it; the
+data's: OSM maps the path across the pit).
+
+### The painted lines
+
+**The painted lines** lie on the ribbon as drawn, or on the road's surface where that stands
+higher: read at its corners alone, the ribbon stands over the surface between them where the
+terrain under one of its edges stands over the profile and under the rest does not, and a line on
+the surface sank under it. Each line triangle takes its corners 2 cm over the ribbon's triangles
+along the same segment, or over the surface, the higher, and is cut along the ribbon's triangles'
+sides where it would come within 1 cm of one (`layOver`). The surface keeps a line at a junction
+where it showed before, over another road's ribbon standing higher than this one's (round
+Fivizzano's west mouth another arm's ribbon covered the Y at 20 points of a 0.125 m lattice over
+its own ribbon alone, and covers it at 12). The ribbon hands each segment's triangles to its
+lines as it draws them (`drawnBySegment`), so a line reads no neighbouring segment, which a chunk
+draws with its far mitre unmade, and a chunk still equals its cut of a whole-map build. Read on
+the surface alone, the SS63's centre lines at its junction by the west mouth of Fivizzano's
+underpass 145347886 sank 0.13 m under their ribbon, which the corners held 3.7 m behind the mouth
+tilt across the carriageway; round the 427 mouths a line lay under its own ribbon at 5,619
+points (88 m²), up to 2.06 m, and now at none. At a junction another road's ribbon still covers
+a line where it stands higher (a line reads its own ribbon alone, as a chunk draws no other
+road's segments for it): 320 points (5.0 m²) round the mouths of the 5,860 hidden before, up to
+0.27 m (by Sarzana's 178397573's mouth, where its approach 521733181 dips toward the mouth 0.33 m
+under the tertiary 1337771220 it meets), 12 and 13 round Fivizzano's two mouths, up to 1.1 cm,
+where the arm 1509747143's ribbon, read at its corners, stands 7.8 cm over its own surface across
+the Y's centre. Over the whole map, at the centroids of the lines' triangles, another road's
+ribbon stands over 4,744 of 849,105 (0.56%, on 448 roads, up to 1.59 m), where at its corners
+alone it stood over 5,126 of 804,876 (0.64%, 504 roads, up to 1.73 m). Laid on its surface both
+ways (a ribbon cut wherever it stands more than 2 cm over its surface too), the ribbons drew 3.0
+times the decal triangles read at their corners; within a carriageway's width of a road's ends
+alone, 20.1% more (7.5% now), which left Fivizzano's Y whole but uncovered 9% of those points; so
+neither is done.
+
+### Cost
+
+**Cost** (2026-11-21): over Lunigiana's 14,783 roads at grade the ribbons and lines draw 4,357,165
+decal triangles, 7.5% more than read at their corners alone (4,054,610; the lines 849,169 of them,
+804,940). Built one an update in Node, the 393 chunks round Fivizzano's SS63, 376037643's mouth,
+Aulla, Sarzana and (0, 0) hold 288,929 decal triangles (280,423) and take 2.16–2.18 ms on average,
+1.24–1.28 ms at the median, 5.1–5.3 ms at p90 and 19.7–24.0 ms at worst, against 1.67–1.71,
+0.88–0.91, 3.3–3.7 and 19.6–31.7 ms on the build before (three runs each, in turn). Handing a
+segment's ribbon to its lines without a sink a quad and a sort a lookup moved none of that
+(2.12–2.18 ms on average), so it is not done. In headless Chrome (dev build, `pnpm playtest drive`
+at 40 m/s, one run each in turn) the 4,349 m from Sarzana's centre past 378473973's mouth to
+376037643's draw at 16.8 ms at p99 with two frames over 30 ms (33.4 and 83.3 ms, where the build
+before drew three: 33.4, 116.7 and 249.9 ms) and 246 MB of heap at the end as before, and the
+1,206 m over Fivizzano's SS63 junction none over 16.8 ms (239 MB, 238 before); `pnpm playtest
+heap` standing at 376037643's mouth reads a first frame at 0.64 s and 228 MB (0.71 s and 230 MB
+before).
+
+## Lifts
+
+The aerialways of the Zum Zeri ski area (`MAP.lifts`, built in `src/tools/lifts.ts`,
+[map.md](../map/features-roads.md)) are static: ropes on masts with a station at each end (a
+mast where the lift's `stations` flag is off, because a building stands there, so the ropes end on
+something), no chairs, and a magic carpet a belt on the ground. `liftPieces`
+(`src/render/lifts.ts`) makes one global piece for each, last in `globalPieces` (`pieces.ts`, after
+the stations' pieces; the tiles' lamps draw after every global piece), so a chunk draws it in the
+whole map's order with the very triangles a whole-map build sends it. A span's primitives go in the
+chunk that holds their middle: a rope is cut into beams of at most 12 m (`SUB`), and the mast and
+the station at a span's start belong to that span alone, so none is drawn twice (`lifts.test.ts`
+cuts a lift into chunks and counts the triangles). A piece reads the ground only at its pylons, or
+along a carpet's belt, inside its segments' box + 50 m, and only when a chunk draws it; a rope more
+than 50 m over a chunk's terrain (`HEADROOM` in `chunks.ts`) would appear late, which the Zum Zeri
+spans do not reach. The masts and stations go in the solid layer through
+`solidMaterial`, with its weather variant and stand-in, and the ropes in the buried one
+(`sink.buried`), the same material that casts no shadow: a rope is 0.16 m thick, about a texel on
+foot, so it draws as a line, and the shadow map's texel is 0.3 m at its widest (Shadows Normal;
+0.15 m at Sharp), where a rope's shadow would flicker. So lifts add no mesh kind, material, program or light, and nothing glows at
+night ([Render standard](../standards/render.md): the crisp texel look stays). The see-through cut and
+the sightline ignore masts and stations. The line keeps a tree-free corridor
+(`LIFT_CUT_WIDTHS`: 13 m under a ropeway, 6 m under a tow or carpet), so no tree grows under a
+rope. A rope reads as a dark line 1 px wide at
+the game's zooms, 5 to 8, and breaks into dashes at zoom 3 and under, outside what the game shows.
+`lifts.map-test.ts` demands every rope stand at least 2 m over the ground under it on the shipped
+map, so no rope dips under a crest. The chunk build times near the lifts were not measured.
