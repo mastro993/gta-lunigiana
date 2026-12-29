@@ -1,0 +1,22 @@
+# Puts every map where the game and the tests read it: each from the run that holds it (ci-plan.ts's
+# `maps`), or as this run's `maps` job built it. Runs after the checkout.
+name: Built maps
+description: Download the built maps
+inputs:
+  maps:
+    description: ci-plan.ts's `maps`, as JSON
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        MAPS: ${{ inputs.maps }}
+      run: |
+        echo "$MAPS" | jq -r '.[] | [.region, .map, .mapRun, .home] | join("|")' |
+          while IFS='|' read -r region map run home; do
+            if [ -n "$run" ]; then name=$map; else name=built-$region run=$GITHUB_RUN_ID; fi
+            echo "$home: $name of run $run"
+            gh run download "$run" --repo "$GITHUB_REPOSITORY" --name "$name" --dir "$home" < /dev/null
+          done

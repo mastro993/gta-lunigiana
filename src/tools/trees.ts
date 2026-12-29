@@ -28,7 +28,7 @@ import {
 import { fillRank } from "../sim/map/raster.ts"
 import { type CanopySource, NO_CANOPY, PIXEL, steps } from "./canopy.ts"
 import type { BuildingF, RailF, RoadF, WaterF } from "./features.ts"
-import { fillPolygon, hash01, ringBox } from "./geometry.ts"
+import { fillPolygon, hash01, ringBox, type V } from "./geometry.ts"
 import type { Rect, Region } from "./region.ts"
 import { segIndex } from "./spatial-index.ts"
 
@@ -100,17 +100,42 @@ const TREETOPS = 4 * SPAN * SPAN
 
 /** The features the trees keep off: roads (w/2 + 2 m), buildings (2 m), stream beds, the rail (6 m). */
 interface KeptOff {
-  readonly roads: ReadonlyArray<RoadF>
-  readonly buildings: ReadonlyArray<BuildingF>
-  readonly water: ReadonlyArray<WaterF>
-  readonly rail: ReadonlyArray<RailF>
+  readonly roads: ReadonlyArray<Line & Pick<RoadF, "w">>
+  readonly buildings: ReadonlyArray<Pick<BuildingF, "outer" | "holes">>
+  readonly water: ReadonlyArray<Line & Pick<WaterF, "bed">>
+  readonly rail: ReadonlyArray<Line & Pick<RailF, "tunnel">>
+}
+
+/** A line, as the build's vertices or as flat x, y pairs. */
+interface Line {
+  readonly pts: ReadonlyArray<V> | ReadonlyArray<number>
 }
 
 /** The land cover the trees read (the woods and groves of the flat canopy, and the water and sand they keep out of), and every feature they keep off. */
 export interface TreeFeatures extends KeptOff {
-  readonly areas: ReadonlyArray<Area>
+  readonly areas: ReadonlyArray<Pick<Area, "kind" | "rings">>
   /** The roads, water, rail and buildings beyond the play area, which the map leaves out (`clipBeyond`): the trees keep off them there too. */
   readonly beyond?: KeptOff
+}
+
+/** `features` with what the trees read of them alone, each line as flat pairs: a tenth of the objects to hand another process. */
+export const treeNeeds = ({ areas, beyond, ...kept }: TreeFeatures): TreeFeatures => {
+  const flat = ({ pts }: Line): ReadonlyArray<number> =>
+    (pts as ReadonlyArray<V | number>).flatMap((v) => (typeof v === "number" ? [v] : [v.x, v.y]))
+  const needs = ({ roads, buildings, water, rail }: KeptOff): KeptOff => ({
+    roads: roads.map((r) => ({ pts: flat(r), w: r.w })),
+    buildings: buildings.map(({ outer, holes }) => ({
+      outer,
+      ...(holes === undefined ? {} : { holes }),
+    })),
+    water: water.map((w) => ({ pts: flat(w), bed: w.bed })),
+    rail: rail.map((r) => ({ pts: flat(r), ...(r.tunnel === true ? { tunnel: true } : {}) })),
+  })
+  return {
+    ...needs(kept),
+    areas: areas.map(({ kind, rings }) => ({ kind, rings })),
+    ...(beyond === undefined ? {} : { beyond: needs(beyond) }),
+  }
 }
 
 /** The id of lattice cell (gi, gj) from the anchor: its number, south to north, then west to east. */

@@ -1,7 +1,7 @@
 /**
  * The sound worker as the browser runs it, in a thread of its own: `src/audio/sound-worker.ts` itself
- * behind a stand-in for a web worker's scope, its random draws seeded by each request's id so that
- * the page can make the same ones. Shared by `sound-worker.test.ts` and `sound-worker.long-test.ts`.
+ * behind a stand-in for a web worker's scope (`sound-scope.ts`), its random draws seeded by each
+ * request's id so that the page can make the same ones. Shared by `sound-worker.test.ts` and `sound-worker.long-test.ts`.
  *
  * @module audio/__tests__/sound-worker
  */
@@ -16,28 +16,12 @@ import { seeded } from "../synth/crash/dsp.ts"
 import { renderExplosion } from "../synth/explosion.ts"
 import { thunderRender } from "../synth/thunder.ts"
 
-const SCOPE = `
-const { parentPort, workerData } = require("node:worker_threads")
-globalThis.postMessage = (answer, transfer) => parentPort.postMessage(answer, transfer)
-import(workerData.dsp).then(async ({ seeded }) => {
-  await import(workerData.worker)
-  parentPort.on("message", (data) => {
-    Math.random = seeded(data.id)
-    globalThis.onmessage({ data })
-  })
-  parentPort.postMessage("up")
-})`
-
 /** Posts the worker a request and gives its answer. */
 type Ask = (request: SoundRequest) => Promise<SoundAnswer>
 
 /** Runs `use` with a way to ask the worker, ended when `use` is done. */
 export const withWorker = async (use: (ask: Ask) => Promise<void>): Promise<void> => {
-  const at = (path: string) => new URL(path, import.meta.url).href
-  const worker = new Worker(SCOPE, {
-    eval: true,
-    workerData: { worker: at("../sound-worker.ts"), dsp: at("../synth/crash/dsp.ts") },
-  })
+  const worker = new Worker(new URL("./sound-scope.ts", import.meta.url))
   try {
     await once(worker, "message")
     await use(async (request) => {

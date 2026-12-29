@@ -42,6 +42,36 @@ export interface Dem {
   readonly at: (x: number, y: number) => number
   readonly grid: (span: Span, into?: Float64Array) => Grid
   readonly source?: (x: number, y: number) => string
+  /** What another thread opens the same terrain by (`openDem`); none on a test's. */
+  readonly shared?: SharedDem
+}
+
+/** A terrain's samples and what places them, plain data whose arrays lie in shared memory: any thread reads them where they are. */
+export type SharedDem =
+  | ({ readonly kind: "dtm"; readonly lattice: Float64Array } & Heights)
+  | ({ readonly kind: "geo" } & GeoSamples)
+
+/** The terrain `shared` holds, its windows bit for bit those of the `Dem` it came from. */
+export const openDem = (shared: SharedDem): Pick<Dem, "at" | "grid"> =>
+  shared.kind === "dtm" ? sampler(shared, shared.lattice, REGION) : geoDem(shared)
+
+/** `values` in shared memory. */
+const inShared = <T extends Float32Array | Float64Array>(values: T): T => {
+  const Kind = values.constructor as new (buffer: SharedArrayBuffer) => T,
+    out = new Kind(new SharedArrayBuffer(values.byteLength))
+  out.set(values)
+  return out
+}
+
+/** A geographic GeoTIFF's samples, row 0 its northmost, and the box of its pixels, degrees. */
+interface GeoSamples {
+  readonly west: number
+  readonly south: number
+  readonly east: number
+  readonly north: number
+  readonly cols: number
+  readonly rows: number
+  readonly samples: Float32Array | Float64Array
 }
 
 /** Samples a geographic GeoTIFF at pixel centres, rejecting missing terrain rather than inventing heights. */
@@ -76,10 +106,26 @@ export const loadGeoDtm = async (file: string): Promise<Dem> => {
   const noData = image.getGDALNoData()
   if (Array.from(samples).some((z) => !Number.isFinite(z) || z === noData || z < -500 || z > 3000))
     throw new Error("DTM contains missing or invalid heights")
+  if (!(samples instanceof Float32Array || samples instanceof Float64Array))
+    throw new Error("DTM heights are not floating-point samples")
+  return geoDem({
+    west: west!,
+    south: south!,
+    east: east!,
+    north: north!,
+    cols,
+    rows,
+    samples: inShared(samples),
+  })
+}
+
+/** The sampler of a geographic GeoTIFF's `samples`, bilinear between pixel centres. */
+const geoDem = (geo: GeoSamples): Dem => {
+  const { west, south, east, north, cols, rows, samples } = geo
   const at = (x: number, y: number) => {
     const [lat, lon] = fromLocal(x, y)
-    const fx = ((lon - west!) / (east! - west!)) * cols - 0.5,
-      fy = ((north! - lat) / (north! - south!)) * rows - 0.5
+    const fx = ((lon - west) / (east - west)) * cols - 0.5,
+      fy = ((north - lat) / (north - south)) * rows - 0.5
     const col = Math.min(cols - 2, Math.max(0, Math.floor(fx))),
       row = Math.min(rows - 2, Math.max(0, Math.floor(fy)))
     const tx = Math.min(1, Math.max(0, fx - col)),
@@ -90,7 +136,7 @@ export const loadGeoDtm = async (file: string): Promise<Dem> => {
       (samples[k + cols]! * (1 - tx) + samples[k + cols + 1]! * tx) * ty
     )
   }
-  return { at, grid: (span, into) => makeGrid(at, span, into) }
+  return { at, grid: (span, into) => makeGrid(at, span, into), shared: { kind: "geo", ...geo } }
 }
 
 /**
@@ -110,6 +156,17 @@ export const wholeRows = (cols: number, rows: number): Spans => ({
   hi: new Int32Array(rows).fill(cols - 1),
 })
 
+/** What of a DTM its heights are read from (`DtmData`): the lattice of its cells, and the rows' spans as drawn on. */
+interface Heights {
+  readonly e0: number
+  readonly n0: number
+  readonly cols: number
+  readonly rows: number
+  readonly cell: number
+  readonly drawn: Spans
+  readonly dm: Int16Array
+}
+
 /**
  * The LiDAR DTM as `fetch-rt.ts` writes it: heights, dm, on `cols` × `rows` cells of `cell` m in
  * EPSG:3003 (Gauss-Boaga west), row 0 south from the cell centred on (`e0`, `n0`). Kept in
@@ -120,15 +177,8 @@ export const wholeRows = (cols: number, rows: number): Spans => ({
  * reads the nearest row that holds some (`drawEdgesOn`). A height past its row's span is the
  * span's nearest (`dtmHeight` clamps to it), and a source there NONE (`codeAt`).
  */
-export interface DtmData {
-  readonly e0: number
-  readonly n0: number
-  readonly cols: number
-  readonly rows: number
-  readonly cell: number
+export interface DtmData extends Heights {
   readonly spans: Spans
-  readonly drawn: Spans
-  readonly dm: Int16Array
   /** Each cell's source, an index into `names` (`terrain-sources.ts`), laid out as `dm`. */
   readonly sources: { readonly names: ReadonlyArray<string>; readonly codes: Uint8Array }
 }
@@ -283,26 +333,51 @@ export const readTiles = (dir: string, region: TerrainOf): DtmData => {
  * same doubles, about twice as fast (the grid's tile pass took 3.5 s of Lunigiana's 12 s).
  */
 export const dtmDem = (dtm: DtmData, ground: Ground = REGION): Dem => {
-  const { bounds, anchor } = ground
-  const margin = 2 * PROJ_STEP
-  // The reference node (rx, ry), its column and row (ri, rj), and the lattice's first node.
-  const rx = anchor.x - margin,
-    ry = anchor.y - margin
-  const ri = Math.ceil((rx - bounds.minX + margin) / PROJ_STEP),
-    rj = Math.ceil((ry - bounds.minY + margin) / PROJ_STEP)
-  const lx0 = rx - ri * PROJ_STEP,
-    ly0 = ry - rj * PROJ_STEP
-  const lcols = Math.ceil((bounds.maxX + margin - lx0) / PROJ_STEP) + 1,
-    lrows = Math.ceil((bounds.maxY + margin - ly0) / PROJ_STEP) + 1
-  const lattice = new Float64Array(lcols * lrows * 2)
+  const { lcols, lrows, lx0, ly0 } = projection(ground)
+  const lattice = new Float64Array(new SharedArrayBuffer(lcols * lrows * 2 * 8))
   for (let j = 0; j < lrows; j++)
     for (let i = 0; i < lcols; i++)
       lattice.set(
         latLonToGaussBoaga(...fromLocal(lx0 + i * PROJ_STEP, ly0 + j * PROJ_STEP)),
         2 * (j * lcols + i),
       )
-  const { e0, n0, cell: dc, cols: dcols, rows: drows, dm } = dtm,
-    { base, lo, hi } = dtm.drawn
+  const { e0, n0, cols, rows, cell, drawn, dm } = dtm,
+    heights: Heights = { e0, n0, cols, rows, cell, drawn, dm }
+  const { at, grid, nearest } = sampler(heights, lattice, ground)
+  return {
+    at,
+    grid,
+    source: sourceOf(dtm, nearest),
+    shared: { kind: "dtm", lattice, ...heights },
+  }
+}
+
+/** The projections' lattice over `ground` (`dtmDem`): its size and first node, and its reference node (rx, ry) at column `ri` and row `rj`. */
+const projection = ({ bounds, anchor }: Ground) => {
+  const margin = 2 * PROJ_STEP
+  const rx = anchor.x - margin,
+    ry = anchor.y - margin
+  const ri = Math.ceil((rx - bounds.minX + margin) / PROJ_STEP),
+    rj = Math.ceil((ry - bounds.minY + margin) / PROJ_STEP)
+  const lx0 = rx - ri * PROJ_STEP,
+    ly0 = ry - rj * PROJ_STEP
+  return {
+    rx,
+    ry,
+    ri,
+    rj,
+    lx0,
+    ly0,
+    lcols: Math.ceil((bounds.maxX + margin - lx0) / PROJ_STEP) + 1,
+    lrows: Math.ceil((bounds.maxY + margin - ly0) / PROJ_STEP) + 1,
+  }
+}
+
+/** What `dtmDem` reads the heights by, given its `lattice`: the height at a point, the grid's windows and the cell nearest a point. */
+const sampler = (heights: Heights, lattice: Float64Array, ground: Ground) => {
+  const { rx, ry, ri, rj, lcols, lrows } = projection(ground)
+  const { e0, n0, cell: dc, cols: dcols, rows: drows, dm } = heights,
+    { base, lo, hi } = heights.drawn
   const at = (x: number, y: number) => {
     const fx = (x - rx) / PROJ_STEP,
       fy = (y - ry) / PROJ_STEP
@@ -380,7 +455,7 @@ export const dtmDem = (dtm: DtmData, ground: Ground = REGION): Dem => {
     }
     return { ...g, z: out, span }
   }
-  return { at, grid, source: sourceOf(dtm, nearest) }
+  return { at, grid, nearest }
 }
 
 /**

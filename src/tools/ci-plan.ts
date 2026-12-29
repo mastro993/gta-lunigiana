@@ -1,25 +1,35 @@
 // Decides what a run of ci.yml does, and prints it as `name=value` lines for $GITHUB_OUTPUT. Run:
-// node src/tools/ci-plan.ts, in CI, after the maps' cache lookup (HIT=true on a hit), with GH_TOKEN
-// set and the checkout's parent commits fetched. It prints:
+// node src/tools/ci-plan.ts, in CI, with GH_TOKEN set and the checkout's parent commits fetched. It
+// prints:
 // - `tree`: the tree the run checks out. A pull request's run that passes uploads `tested-<tree>`.
 // - `markdown`: on a pull request, true when every file it changes is Markdown or under docs/ (the
 //   merge commit against its first parent, the base; a file moved counts at both its paths), so the
 //   run skips the long and the map tests, which read neither. Lint and `pnpm test` still run: two
 //   tests read README.md.
-// - `promoted`: on main, the merged pull request's last successful run when it tested this very
-//   tree and holds the maps and raw inputs (or the cache holds the maps already), so main deploys
-//   what that run tested instead of building and testing it again. Squash merges and the ruleset's
-//   "up to date" rule make the two trees equal; a push that bypassed them leaves it empty, and main
-//   runs everything before it deploys.
+// - `maps`: each region of `MAPS` as JSON, for the jobs' matrix: its map's artifact and the run that
+//   holds it, "" for one this run must build, and the same of its cut (ci-map.ts). On main the run
+//   that tested the tree comes first, so main deploys the map it built.
+// - `missing`: those of `maps` this run must build, and `built`, true with none.
+// - `passes`: the newest runs that kept the passes of slow tests (test-memo.ts), as JSON.
+// - `promoted`: on main, the merged pull request's newest run that tested this very tree, when every
+//   map is still held, so main deploys what that run tested instead of building and
+//   testing it again. Squash merges and the ruleset's "up to date" rule make the two trees equal; a
+//   push that bypassed them leaves it empty, and main runs everything before it deploys.
 
 import { execFileSync } from "node:child_process"
 
 import * as v from "valibot"
 
+import { cutArtifact, mapArtifact, runsHolding } from "./ci-map.ts"
+import { mapKeys, type MapKeys, MAPS } from "./map-key.ts"
 import { type Gh, gh, ghJson, REPO } from "./raw-lock.ts"
+import { mapDir, regionFromArgs } from "./region.ts"
 
 const Pulls = v.array(
-  v.object({ merged_at: v.nullable(v.string()), head: v.object({ sha: v.string() }) }),
+  v.object({
+    merged_at: v.nullable(v.string()),
+    head: v.object({ sha: v.string() }),
+  }),
 )
 const RunIds = v.array(v.object({ databaseId: v.number() }))
 const Artifacts = v.object({
@@ -31,16 +41,16 @@ export const markdownOnly = (paths: ReadonlyArray<string>): boolean =>
   paths.length > 0 && paths.every((path) => path.endsWith(".md") || path.startsWith("docs/"))
 
 /**
- * The id of the last successful pull request run of ci.yml for the pull request merged as commit
- * `sha`, when that run tested `tree` and holds the maps and the raw inputs, or `hit` says the cache
- * holds the maps; "" when there is none.
+ * The newest run of ci.yml, for the pull request merged as commit `sha`, that tested `tree`;
+ * undefined when there is none. Its `check` job uploads `tested-<tree>` once every check passed, so
+ * the run counts while a job after it goes on.
  */
-export const testedRun = (run: Gh, sha: string, tree: string, hit: boolean): string => {
+export const testedRun = (run: Gh, sha: string, tree: string): string | undefined => {
   const merged = ghJson(run, Pulls, ["api", `repos/${REPO}/commits/${sha}/pulls`]).find(
     (pull) => pull.merged_at !== null,
   )
-  if (merged === undefined) return ""
-  const [last] = ghJson(run, RunIds, [
+  if (merged === undefined) return undefined
+  const runs = ghJson(run, RunIds, [
     "run",
     "list",
     "--repo",
@@ -51,26 +61,60 @@ export const testedRun = (run: Gh, sha: string, tree: string, hit: boolean): str
     "pull_request",
     "--commit",
     merged.head.sha,
-    "--status",
-    "success",
     "--limit",
-    "1",
+    "5",
     "--json",
     "databaseId",
   ])
-  if (last === undefined) return ""
-  const held = new Set(
-    ghJson(run, Artifacts, [
-      "api",
-      `repos/${REPO}/actions/runs/${last.databaseId}/artifacts?per_page=100`,
-    ])
-      .artifacts.filter((artifact) => !artifact.expired)
-      .map((artifact) => artifact.name),
-  )
-  if (!held.has(`tested-${tree}`)) return ""
-  if (!hit && !(held.has("maps") && held.has("raw"))) return ""
-  return String(last.databaseId)
+  return runs
+    .map(({ databaseId }) => String(databaseId))
+    .find((id) =>
+      ghJson(run, Artifacts, [
+        "api",
+        `repos/${REPO}/actions/runs/${id}/artifacts?per_page=100`,
+      ]).artifacts.some(({ name, expired }) => name === `tested-${tree}` && !expired),
+    )
 }
+
+/** A region's map in the plan: its artifacts' names, and the run that holds each, "" for none. */
+export interface PlannedMap {
+  readonly region: string
+  readonly file: string
+  /** Where the game reads it, from the repository's root. */
+  readonly home: string
+  readonly map: string
+  readonly mapRun: string
+  readonly cut: string
+  readonly cutKey: string
+  readonly cutRun: string
+}
+
+/** The maps of `keys` (by region) in the plan, held by a run of this repository or by run `tested` (`runsHolding`). */
+export const planMaps = (
+  run: Gh,
+  keys: Readonly<Record<string, MapKeys>>,
+  tested?: string,
+): Array<PlannedMap> =>
+  Object.entries(keys).map(([region, key]) => {
+    const { file, test } = regionFromArgs(["--region", region]),
+      map = mapArtifact(file, key.map),
+      cut = cutArtifact(region, key.cut),
+      mapRun = runsHolding(run, map, tested)[0] ?? ""
+    return {
+      region,
+      file,
+      home: mapDir({ test }),
+      map,
+      mapRun,
+      cut,
+      cutKey: key.cut,
+      // The cut is read only to build the map.
+      cutRun: mapRun === "" ? (runsHolding(run, cut)[0] ?? "") : "",
+    }
+  })
+
+/** How many runs' passes a run starts from: a few pull requests' at once, and main's. */
+const PASSES = 8
 
 /** What git prints for `args`, trimmed. */
 const git = (...args: ReadonlyArray<string>): string =>
@@ -81,11 +125,17 @@ if (import.meta.main) {
     tree = git("rev-parse", "HEAD^{tree}")
   const changed =
     event === "pull_request" ? git("diff", "--name-only", "--no-renames", "HEAD^1", "HEAD") : ""
-  const promoted =
+  const tested =
     event !== "pull_request" && process.env["GITHUB_REF"] === "refs/heads/main"
-      ? testedRun(gh, git("rev-parse", "HEAD"), tree, process.env["HIT"] === "true")
-      : ""
+      ? testedRun(gh, git("rev-parse", "HEAD"), tree)
+      : undefined
+  const maps = planMaps(gh, await mapKeys(MAPS), tested),
+    missing = maps.filter(({ mapRun }) => mapRun === "")
   console.log(`tree=${tree}`)
   console.log(`markdown=${markdownOnly(changed === "" ? [] : changed.split("\n"))}`)
-  console.log(`promoted=${promoted}`)
+  console.log(`maps=${JSON.stringify(maps)}`)
+  console.log(`missing=${JSON.stringify(missing)}`)
+  console.log(`built=${missing.length === 0}`)
+  console.log(`passes=${JSON.stringify(runsHolding(gh, "passes").slice(0, PASSES))}`)
+  console.log(`promoted=${missing.length === 0 ? (tested ?? "") : ""}`)
 }

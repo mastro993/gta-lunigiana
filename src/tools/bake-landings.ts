@@ -1,8 +1,7 @@
 // The registry of bakes, their landings half: where each bake's values land in the map (the global
-// file, or the tiles that hold them), and what the provisional map holds there until the bake runs. The runs are in bake.ts, keyed by the same
+// file, or the tiles that hold them), and what the provisional map holds there until the bake runs. The runs are in bakes/, listed in bake.ts by the same
 // names; they load the owners, which decode `MAP`, so the cut (tile-map.ts) reads this module alone
-// to make the provisional map the build hands over before it loads them (`writeMap` in
-// build-output.ts).
+// to make the provisional map the build writes for the bakes' processes (cut-files.ts).
 import type { FarmEntry, Lamp, MonzoneMap, Spawn } from "../sim/map/index.ts"
 import { packLanes } from "../sim/map/lane-table.ts"
 import { perLaneClass } from "../sim/vehicles.ts"

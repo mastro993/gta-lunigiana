@@ -2,7 +2,7 @@
 // RGBA with each row's filter chosen for the full map's overview (overview.ts); and the image data
 // of a PNG inflated, which is the same on every machine whichever zlib compressed it. Run:
 // node src/tools/png.ts <file.png>…  writes each file's image data to stdout, in order (CI hashes
-// the overviews' this way, .github/actions/maps/action.yml).
+// the overviews' this way, .github/actions/map/action.yml).
 import { readFileSync } from "node:fs"
 import { crc32, deflateSync, inflateSync } from "node:zlib"
 

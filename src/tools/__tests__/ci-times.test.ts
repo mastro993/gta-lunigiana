@@ -4,9 +4,10 @@ import { test } from "node:test"
 import { flags, report } from "../ci-times.ts"
 import type { Gh } from "../raw-lock.ts"
 
-/** A pull request run of `minutes` that built the maps when `built`, or checked Markdown alone. */
+/** A pull request run of `minutes` that built the maps when `built`, or checked Markdown alone; with `old`, its jobs under the names they had before 2026-12-29. */
 interface FakeRun {
   readonly minutes: number
+  readonly old?: boolean
   readonly built?: boolean
   readonly markdown?: boolean
 }
@@ -45,13 +46,22 @@ const fakeGh = (
       )
     if (verb === "run" && what === "view") {
       const run = runs[Number(args[2])]!
+      if (run.old === true)
+        return JSON.stringify({
+          jobs: [
+            { name: "reproducible", conclusion: run.built === true ? "success" : "skipped" },
+            { name: "map tests 1/6", conclusion: run.markdown === true ? "skipped" : "success" },
+          ],
+        })
       return JSON.stringify({
         jobs: [
-          { name: "reproducible", conclusion: run.built === true ? "success" : "skipped" },
           // A matrix job skipped whole shows as one job, its name unexpanded (seen on 2026-12-10).
+          run.built === true
+            ? { name: "rebuild cesena", conclusion: "success" }
+            : { name: "rebuild ${{ matrix.map.region }}", conclusion: "skipped" },
           ...(run.markdown === true
-            ? [{ name: "map tests ${{ matrix.shard }}/4", conclusion: "skipped" }]
-            : [1, 2].map((shard) => ({ name: `map tests ${shard}/2`, conclusion: "success" }))),
+            ? [{ name: "slow tests ${{ matrix.shard }}/4", conclusion: "skipped" }]
+            : [1, 2].map((shard) => ({ name: `slow tests ${shard}/2`, conclusion: "success" }))),
           { name: "check", conclusion: "success" },
         ],
       })
@@ -223,4 +233,23 @@ test("the command line takes --runs and --since, and refuses anything else", () 
     ["extra"],
   ])
     assert.throws(() => flags(argv), `${argv.join(" ")} is refused`)
+})
+
+test("a run from before the jobs were renamed is counted as what it was", () => {
+  const found = report(
+    fakeGh(
+      [
+        ...fastRuns,
+        { minutes: 64, built: true, old: true },
+        { minutes: 17, old: true },
+        { minutes: 5, markdown: true, old: true },
+      ],
+      [],
+    ),
+    20,
+    "",
+  )
+  assert.deepEqual(found.built.minutes, [64, 39, 38, 35])
+  assert.deepEqual(found.restored.minutes, [30, 17, 11, 10])
+  assert.equal(found.markdown, 1)
 })

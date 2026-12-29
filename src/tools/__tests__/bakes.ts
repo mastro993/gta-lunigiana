@@ -3,16 +3,18 @@
 // bells, and the copies of what the railway points at). Change that code or
 // its tuning and the shipped maps are stale until `pnpm map` and `pnpm map --region cesena` bake them again.
 import assert from "node:assert/strict"
+import { fileURLToPath } from "node:url"
 
 import type { Layer, TileData, TileVectors } from "../../sim/map/format/tile-file.ts"
 import type { MonzoneMap } from "../../sim/map/index.ts"
+import { MAP_URL } from "../../sim/map/source.ts"
 import type { eachTile } from "../../sim/map/tiles.ts"
 import type { bakeParked } from "../../sim/parking.ts"
 import type { bakeFarms } from "../../sim/population/farms.ts"
 import { placeFrom } from "../../sim/sky/place.ts"
 import type { bedOf } from "../../sim/water/channel.ts"
 import { BAKES, type Bakes, landings } from "../bake-landings.ts"
-import type { bake } from "../bake.ts"
+import { runBakes } from "../bake-pool.ts"
 import { listedNodes } from "../grid-tiles.ts"
 import { wholeMap } from "../map-file.ts"
 
@@ -24,12 +26,15 @@ const hintFor = (map: MonzoneMap) =>
   `run pnpm map${map.name === "monzone" ? "" : " --region cesena"}`
 
 /**
- * Asserts `map`'s baked tables equal a fresh `run()` of the bake, each read at its landing in the
- * registry (bake-landings.ts), and its place a fresh fit over its listed tiles' nodes.
+ * Asserts `map`'s baked tables, the shipped map of region `region`, equal a fresh bake of it
+ * (`runBakes`), each read at its landing in the registry (bake-landings.ts), and its place a fresh
+ * fit over its listed tiles' nodes.
  */
-export const assertBakesCurrent = (map: MonzoneMap, run: typeof bake): void => {
+export const assertBakesCurrent = async (map: MonzoneMap, region: string): Promise<void> => {
   const whole = wholeMap(map.name)
-  const fresh = saved(run(whole)) as Bakes
+  const fresh = saved(
+    await runBakes(fileURLToPath(new URL(`${map.name}.bin`, MAP_URL)), region),
+  ) as Bakes
   const hint = hintFor(map)
   for (const { name, path, value } of landings((name) => fresh[name])) {
     let held: unknown = map

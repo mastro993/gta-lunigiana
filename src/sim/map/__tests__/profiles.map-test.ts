@@ -5,7 +5,7 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { type Dem, loadDtm } from "../../../tools/dtm.ts"
-import { pointInRing as inRing } from "../../../tools/geometry.ts"
+import { pointInRing as inRing, ringBox } from "../../../tools/geometry.ts"
 import { ROAD_PASSES } from "../../../tools/profiles.ts"
 import { dtmDir, regionFromArgs } from "../../../tools/region.ts"
 import { PERCH } from "../../../tools/water.ts"
@@ -35,6 +35,11 @@ const crossings = (a: ReadonlyArray<number>, b: ReadonlyArray<number>) => {
     }),
   )
   return out
+}
+/** The lines of `lines` whose box comes within a metre of a line's: every one it can cross, in input order. */
+const near = <T extends { readonly pts: ReadonlyArray<number> }>(lines: ReadonlyArray<T>) => {
+  const inBox = bucketed(lines, (l) => l.pts, 1)
+  return ({ pts }: { readonly pts: ReadonlyArray<number> }): Array<T> => inBox(...ringBox(pts))
 }
 const zAt = (z: ReadonlyArray<number>, i: number, t: number) => z[i]! + (z[i + 1]! - z[i]!) * t
 
@@ -113,12 +118,12 @@ test("profiles: class grades (1.5x relaxed at most), deck and underpass clearanc
         }
   }
   assert.deepEqual(steep, [], `${steep.length} links climb past their class grade`)
-  const decks = [
+  const decksNear = near([
     ...WHOLE.roads.filter((r) => r.bridge === true),
     ...MAP.rail.filter((r) => r.bridge === true),
-  ]
+  ])
   for (const w of WHOLE.water)
-    for (const d of decks)
+    for (const d of decksNear(w))
       for (const c of crossings(w.pts, d.pts)) {
         const gap = zAt(d.z, c.j, c.u) - zAt(w.z, c.i, c.t)
         // The build keeps the clearance by lowering the water under the deck (`capUnderDecks`), but
@@ -134,8 +139,9 @@ test("profiles: class grades (1.5x relaxed at most), deck and underpass clearanc
   // A road under the rail keeps its maxheight (UNDERPASS untagged) plus 0.6 m: a sign gives a lower
   // clearance under Sarzana's tracks (Via Ghiarettolo's and Via Madonna dei Mari's underpasses at
   // 2 m, Via Caduti del Lavoro's and Via Penten's at 2.9 m: rail-levels.ts).
+  const roadsNear = near(WHOLE.roads)
   for (const rl of MAP.rail)
-    for (const rd of WHOLE.roads)
+    for (const rd of roadsNear(rl))
       if (rl.bridge === true || rd.tunnel === true)
         for (const c of crossings(rl.pts, rd.pts)) {
           const gap = zAt(rl.z, c.i, c.t) - zAt(rd.z, c.j, c.u)
@@ -156,7 +162,7 @@ test("profiles: class grades (1.5x relaxed at most), deck and underpass clearanc
   // short; over its twin 417607892 it clears (5.58 m). It must still fall short, so a fix drops it.
   const railKnown = new Map([["285979342/54568025", false]])
   for (const rl of MAP.rail)
-    for (const rd of WHOLE.roads)
+    for (const rd of roadsNear(rl))
       if (rd.bridge === true && rl.tunnel !== true && rl.bridge !== true)
         for (const c of crossings(rl.pts, rd.pts)) {
           const gap = zAt(rd.z, c.j, c.u) - zAt(rl.z, c.i, c.t),

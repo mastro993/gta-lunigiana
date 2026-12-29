@@ -53,7 +53,7 @@ import {
   udsQuery,
   wfsUrl,
 } from "./liguria.ts"
-import { getText, request } from "./net.ts"
+import { getText, requestBytes } from "./net.ts"
 import { dropRaw, fetchedToday, writeRaw } from "./raw-lock.ts"
 import { ligDir, partOf, type Rect, regionOfPart } from "./region.ts"
 import { REACH } from "./sea-floor.ts"
@@ -85,13 +85,12 @@ const crops = new Set<string>()
 const region = regionOfPart(part)
 for (const { i, j } of dtmTiles(part.rects, region.ownTerrain ? undefined : region.bounds)) {
   const url = dtmCropUrl(dtmCropBox(i, j))
-  const res = await request(url)
-  if (!res.ok) {
-    const body = await res.text()
-    if (beyondCoverage(res.status, body)) continue
-    throw new Error(`${url}: HTTP ${res.status} ${body.slice(0, 400)}`)
+  const { status, bytes } = await requestBytes(url)
+  if (status !== 200) {
+    const body = bytes.toString()
+    if (beyondCoverage(status, body)) continue
+    throw new Error(`${url}: HTTP ${status} ${body.slice(0, 400)}`)
   }
-  const bytes = Buffer.from(await res.arrayBuffer())
   if ((await geoTiffRaster(bytes, 3003)).z.every(Number.isNaN)) continue
   const name = `${i}_${j}.tif`
   writeRaw(
