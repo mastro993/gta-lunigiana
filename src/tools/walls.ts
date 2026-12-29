@@ -5,6 +5,7 @@
 import { fillPolygon } from "../sim/collide.ts"
 import type { Area, Barrier } from "../sim/map/index.ts"
 import { BORE_KERB, isBored, isDrivable, isWaterArea, UNDERPASS } from "../sim/map/kinds.ts"
+import type { BoreWalls } from "./bore-walls.ts"
 import { collect } from "./collect.ts"
 import { exitCaps } from "./exit-caps.ts"
 import type { BuildingF, RoadF, WaterF } from "./features.ts"
@@ -149,7 +150,7 @@ export const barrierWalls = (
 }
 
 interface Walls {
-  /** What stops anyone on foot: buildings, steep ground, barriers, the play area's outline. */
+  /** What stops anyone on foot: buildings, steep ground, barriers, bore walls, the play area's outline. */
   readonly walk: Float64Array
   /** The water's edge (the lines' beds, the lakes, river polygons and the sea), which people and animals keep to by choice (none where a road crosses). */
   readonly shore: Float64Array
@@ -190,9 +191,10 @@ export interface Levelled {
 }
 
 /**
- * The walls on grid `g` (`Walls`): the drive walls with a level `onLevels` (the bridges' parapets,
- * parapets.ts, and the road tunnels' bore walls, bore-walls.ts) among the drive walls, and
- * the walls `under` the decks (deck-walls.ts) last of the walk and the drive walls.
+ * The walls on grid `g` (`Walls`): the bridges' `parapets` (parapets.ts) among the drive walls, the
+ * road tunnels' bore walls `bores` (bore-walls.ts) among the drive walls and, at their levels `onFoot`, the walk
+ * walls, and the walls `under` the decks (deck-walls.ts), with those at the lifts and at the steps round
+ * the decks' ends, last of both.
  */
 export const buildWalls = (
   g: DmGrid,
@@ -201,7 +203,8 @@ export const buildWalls = (
   buildings: ReadonlyArray<BuildingF>,
   barriers: ReadonlyArray<Barrier>,
   areas: ReadonlyArray<Area>,
-  onLevels: Levelled,
+  parapets: Levelled,
+  bores: BoreWalls,
   under: { readonly walk: Levelled; readonly drive: Levelled },
   heights: {
     /** Each building's floor, m a.s.l. (`floorsOf` in floors.ts). */
@@ -352,58 +355,46 @@ export const buildWalls = (
   // Nothing more is added to the water's edges: their lists go to their arrays now.
   const shoreWalls = shore.toFloat64Array(),
     driveShoreWalls = driveShore.toFloat64Array()
-  // The houses' walls, and the levels of those over a bore deep under them, by wall.
-  const arches = houseArches(roads)
+  // Each walk and drive wall's level, by wall, but those that stand at every level (NaN).
   const walkLevels = new Map<number, number>(),
     driveLevels = new Map<number, number>()
-  buildings.forEach((b, i) => {
-    const { walls, levels } = houseWalls(
-      b,
-      arches,
-      heights.floors[i] ?? Number.NaN,
-      heights.level,
-      heights.terrain,
-    )
-    for (const [out, by] of [
-      [walk, walkLevels],
-      [drive, driveLevels],
-    ] as const) {
-      levels.forEach((z, w) => {
-        if (!Number.isNaN(z)) by.set(out.length / 4 + w, z)
-      })
-      append(out, walls)
-    }
-  })
-  // The barriers' walls, and the levels of those over a bore deep under them.
-  const bores = boresOf(roads)
-  for (const b of barriers) {
-    const { walls, levels } = barrierWalls(b, bores, heights.level, heights.terrain)
-    for (const [out, by] of DRIVE_ONLY.has(b.kind)
-      ? ([[drive, driveLevels]] as const)
-      : ([
-          [walk, walkLevels],
-          [drive, driveLevels],
-        ] as const)) {
+  const walkers = [walk, walkLevels] as const,
+    vehicles = [drive, driveLevels] as const
+  /** Adds `walls` to the lists `to`, each with its level. */
+  const stand = ({ walls, levels }: Levelled, ...to: ReadonlyArray<typeof walkers>) => {
+    for (const [out, by] of to) {
       levels.forEach((z, w) => {
         if (!Number.isNaN(z)) by.set(out.length / 4 + w, z)
       })
       append(out, walls)
     }
   }
-  const first = drive.length / 4
-  append(drive, onLevels.walls)
+  // The houses' walls, and the levels of those over a bore deep under them.
+  const arches = houseArches(roads)
+  buildings.forEach((b, i) =>
+    stand(
+      houseWalls(b, arches, heights.floors[i] ?? Number.NaN, heights.level, heights.terrain),
+      walkers,
+      vehicles,
+    ),
+  )
+  // The barriers' walls, and the levels of those over a bore deep under them.
+  const over = boresOf(roads)
+  for (const b of barriers) {
+    const walls = barrierWalls(b, over, heights.level, heights.terrain)
+    if (DRIVE_ONLY.has(b.kind)) stand(walls, vehicles)
+    else stand(walls, walkers, vehicles)
+  }
+  stand(parapets, vehicles)
+  stand(bores, vehicles)
+  stand({ walls: bores.walls, levels: bores.onFoot }, walkers)
   pushOutline([walk, drive], OUTLINE)
   // Road-block caps a few metres inside the outline where drivable roads leave the play area.
   for (const cap of exitCaps(roads)) pushSplit(drive, ...cap)
-  // The parapets' and bore walls' levels, and the walls under the decks' after every other; every other wall
-  // stands at every level.
+  // The levels, those of the walls under the decks after every other.
   const levels = {
     walk: levelsOf(walk.length / 4, (w) => walkLevels.get(w) ?? NaN, under.walk.levels),
-    drive: levelsOf(
-      drive.length / 4,
-      (w) => onLevels.levels[w - first] ?? driveLevels.get(w) ?? NaN,
-      under.drive.levels,
-    ),
+    drive: levelsOf(drive.length / 4, (w) => driveLevels.get(w) ?? NaN, under.drive.levels),
   }
   append(walk, under.walk.walls)
   append(drive, under.drive.walls)

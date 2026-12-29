@@ -1,6 +1,6 @@
 /**
  * The recipes of the borghi and the monuments: old houses of stone under faded tiles or slabs,
- * palazzi in lime plaster, churches, towers and castles.
+ * palazzi in lime plaster, churches, towers and castles, each with its details.
  *
  * @module render/buildings/historic
  */
@@ -17,12 +17,15 @@ export const HISTORIC = {
       covers: OLD_TILES,
       slabs: true,
     },
-    walls: [...STONE, ...STONE, PALETTE.plasterFaded, PALETTE.plasterOchre],
+    // Three houses in four show bare stone.
+    walls: [...STONE, PALETTE.plasterFaded, PALETTE.plasterOchre, PALETTE.plasterFaded],
     shutters: [PALETTE.woodBrown, PALETTE.shutterGreen, PALETTE.shutterFaded],
+    details: { chimneys: [1, 1, 1, 0], arched: 0.4, stairs: 0.3 },
   },
   "tower-house": {
     roof: { forms: ["hip", "gable"], pitch: 0.35, eaves: 0.3, covers: OLD_TILES, slabs: true },
     walls: STONE,
+    details: { chimneys: [1], arched: 1, corbels: true },
   },
   palazzo: {
     roof: { forms: ["hip", "hip", "gable"], pitch: 0.35, eaves: 0.7, covers: OLD_TILES },
@@ -34,26 +37,33 @@ export const HISTORIC = {
       PALETTE.stoneLight,
     ],
     shutters: SHUTTERS,
+    details: { chimneys: [2, 2, 1], arched: 1 },
   },
   church: {
     roof: { forms: ["gable"], pitch: 0.4, eaves: 0.35, covers: OLD_TILES, slabs: true },
     walls: [PALETTE.stoneLight, PALETTE.stoneWarm, PALETTE.plasterCream, PALETTE.stoneLight],
+    details: { arched: 1, rose: 1.8 },
   },
   chapel: {
     roof: { forms: ["gable"], pitch: 0.4, eaves: 0.25, covers: OLD_TILES, slabs: true },
     walls: [PALETTE.stoneWarm, PALETTE.plasterCream, PALETTE.plasterWhite],
+    details: { arched: 1, rose: 0.6 },
   },
   "bell-tower": {
     roof: { forms: ["pyramid"], pitch: 0.4, eaves: 0.25, covers: OLD_TILES, slabs: true },
     walls: [PALETTE.stoneWarm, PALETTE.stoneLight],
+    details: { arched: 1, belfry: true },
   },
   tower: {
     roof: { forms: ["pyramid", "flat"], pitch: 0.35, eaves: 0.25, covers: OLD_TILES, slabs: true },
     walls: [PALETTE.stoneWarm, PALETTE.stoneLight, PALETTE.stoneGrey],
+    // A tiled tower holds bells, a flat one was built to defend.
+    details: { arched: 1, belfry: true, battlements: true },
   },
   castle: {
     roof: { floors: [PALETTE.stoneMid] },
     walls: [PALETTE.stoneLight, PALETTE.stoneWarm],
+    details: { arched: 1, battlements: true },
   },
 } as const satisfies Record<string, Recipe>
 

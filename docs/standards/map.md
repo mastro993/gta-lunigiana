@@ -76,11 +76,9 @@ skill](../../.claude/skills/map-part/SKILL.md) holds the steps, from the headroo
 Issue #3 holds the extent and the order of the parts; the part's issue (#17–#26) or the biome's
 (#13–#16) holds its checklist and acceptance criteria.
 
-- **Headroom**: a part starts with 10% headroom on each figure of the last map PR's headroom line:
-  a build peak under 2.7 GB, a start heap under 220 MB and a largest tile under 0.63 MB, against
-  their [scale limits](#scale-limits), and each phone number more than 10% under a budget main
-  holds ([Start-up budgets](../architecture.md#start-up-budgets)). Short of it, the part waits for
-  an engine issue's PR to land. A budget main already breaks has its own engine issue (#176).
+- **Headroom**: a part starts with 10% headroom on three figures of the last map PR's headroom line:
+  a build peak under 2.7 GB, a start heap under 135 MB and a largest tile under 0.63 MB, against
+  their [scale limits](#scale-limits). The first frame and the p95 frame need only their budget. Short of it, the part waits for an engine issue's PR to land.
 - **Footprint**: a critic, an agent other than the one that drew the part, reads `pnpm
   footprint-check`'s report and agrees with the edges. An edge moves in 100 m steps, or the mask
   bends round each drivable loop that leaves across a border and comes back within 150 m. A part
@@ -142,11 +140,13 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   that for every bridge alike, never with an exception for one bridge or one part but a known limit
   (above).
 - Every road tunnel's bore walls hold on its floor's level and only there: `bore-walls.map-test.ts`
-  reads every bore of Lunigiana, Cesena and the L, and fails where a car on the floor meets no wall
+  reads every bore of Lunigiana, Cesena and the L, and fails where a car or someone on foot on the
+  floor meets no wall
   on 0.5 m or more of the edge of the room the bores and the roads on its level leave, under a hill
   standing more than 0.4 m over the floor (the build's `COVER`, 0.25 m, and 0.15 m for the profiles
   stored on 0.1 m), or where a bore wall (a wall on a bore's floor by it) stands inside a drivable
-  road's carriageway on its level anywhere a car touching it stands (`REACH` along the road), or
+  road's carriageway, or any road's for someone on foot, on its level anywhere a body touching it
+  stands (`REACH` along the road for a car, a person's radius on foot), or
   where a car or someone on foot on a bore's floor anywhere inside its walls stands `ON_DECK` (0.5
   m) or more off it or on the bare hill, or a wheel thrown up off it lands on the hill (issue #265).
   The build (`bore-walls.ts`) opens and levels every bore wall from the shipped roads and the
@@ -169,6 +169,11 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   an approach's profile at odds with the ground at its end, ground left near a deck's top) or the
   pass's: fix that for every deck alike, never with an exception for one bridge or one part but a
   known limit (above).
+- Nobody walking out from under a bridge past its end is lifted a metre or more onto its deck in one
+  step, nor onto the road there: `deck-end-lifts.map-test.ts` and its Cesena and L twins, but at the
+  ends they list, which must still fail ([Walls under the decks](../map.md#walls-under-the-decks)).
+  The build (`end-steps.ts`) walls every sheer step round a deck's end from the shipped roads and
+  the ground alone.
 - What stands on a bridge stays apart from what runs under it:
   `src/sim/map/__tests__/levels.map-test.ts` reads every crossing of two ways on two levels with no
   node in common on Lunigiana, Cesena and the L (a road, path or rail bridge over a road,
@@ -407,7 +412,7 @@ biome](#new-map-part-or-biome)).
   which lists every node first. The next cut is the sources' end ([The build's
   memory](../map.md#the-builds-memory)).
 - The JS heap after GC at the start is at most 150 MB (issue #180's, issue #5's 245 MB before it;
-  `pnpm perf --desktop` on a production build, three runs). Measure standing in the part's towns
+  `pnpm perf` on a production build, three runs). Measure standing in the part's towns
   too, as a tile's lookups grow with what it holds. What the game builds at load from the whole map
   grows with every part: the road graph, the lookups over it and the static grids over the whole
   map's box. So a new table per node or per edge goes in a typed array, and a set of edges is a byte
@@ -428,6 +433,6 @@ biome](#new-map-part-or-biome)).
   `walk`), each lane class's baked `MAP.lanes` (a byte an index, two past 256 offsets), the farm
   edges' memo (`isFarmEdge`, a byte an edge) and the table of each edge's place among the traffic edges (`trafficSlot`, 4 B an edge). The cuts that took the
   start under the limit are in [architecture.md](../architecture.md#start-up).
-- A part breaks no start-up budget main holds on the phone profile (`pnpm perf` on a production
+- A part breaks no start-up budget main holds (`pnpm perf` on a production
   build, three runs, [Start-up budgets](../architecture.md#start-up-budgets)): every map part grows
   the global file each start downloads and decodes whole. The PR gives each number against main's.

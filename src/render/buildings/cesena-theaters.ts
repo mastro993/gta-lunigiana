@@ -5,7 +5,7 @@ import type { Box, Sink, Triangles } from "../geometry.ts"
 import { terrainY, yOf } from "../ground.ts"
 import { prism } from "../ribbons.ts"
 import { facade } from "./cesena-landmarks.ts"
-import type { Look } from "./recipes.ts"
+import type { Look } from "./materials.ts"
 import { flatRoof } from "./roofs.ts"
 
 const BONCI = 153197925,

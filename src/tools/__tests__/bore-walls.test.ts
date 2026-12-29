@@ -1,13 +1,14 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { BORE_KERB, ON_DECK, ROAD_PAD, type RoadClass } from "../../sim/map/kinds.ts"
+import { BORE_KERB, ON_DECK, ONE_LEVEL, ROAD_PAD, type RoadClass } from "../../sim/map/kinds.ts"
+import { PERSON_RADIUS } from "../../sim/tuning.ts"
 import { boreWalls } from "../bore-walls.ts"
 import { gridGround, levelOn } from "../build-ground.ts"
 import type { RoadF } from "../features.ts"
 import { segDist2 } from "../geometry.ts"
 import type { Grid } from "../terrain.ts"
-import { boreFaults, floorFaults, type ShippedRoad } from "./bore-walls.ts"
+import { boreFaults, CAR, floorFaults, type ShippedRoad, WALKER } from "./bore-walls.ts"
 
 /** A road as the build carries it (`f`) and as the map ships it, its profile `z` at every vertex or each one's. */
 const road = (
@@ -171,21 +172,23 @@ test("bore walls open where a road on the floor's level joins the bore, close ro
   assert.deepEqual(levelsAt(27.2, 3.6), [], "the second one's, before it")
   // Under the road over the hill at x 70, 12 m over the floor.
   assert.deepEqual(levelsAt(70, 20 + wall), [100.2])
-  assert.deepEqual(
-    boreFaults(
-      ROADS.map((r) => r.shipped),
-      { drive: built.walls, levels: { drive: built.levels } },
-      level,
-      ground.terrainZ,
-    ),
-    [],
-  )
+  for (const body of [CAR, WALKER])
+    assert.deepEqual(
+      boreFaults(
+        ROADS.map((r) => r.shipped),
+        body,
+        { walls: built.walls, levels: body === WALKER ? built.onFoot : built.levels },
+        level,
+        ground.terrainZ,
+      ),
+      [],
+    )
 })
 
 test("boreFaults: an opening under the hill where no road on the floor's level reaches, and a wall with a level across a carriageway on its level, each one", () => {
   const shipped = ROADS.map((r) => r.shipped)
-  const faults = (drive: ReadonlyArray<number>, levels: ReadonlyArray<number>) =>
-    boreFaults(shipped, { drive, levels: { drive: levels } }, level, ground.terrainZ)
+  const faults = (walls: ReadonlyArray<number>, levels: ReadonlyArray<number>) =>
+    boreFaults(shipped, CAR, { walls, levels }, level, ground.terrainZ)
   // The walls round the bend at (30, 0) taken out.
   const kept = built.levels.flatMap((_, w) =>
     Math.hypot(built.walls[4 * w]! - 30, built.walls[4 * w + 1]!) < 6 ? [] : [w],
@@ -273,11 +276,12 @@ test("boreFaults: an opening under the hill shorter than two of the build's samp
     )
   assert.ok(w >= 0)
   const shortBy = (cut: number) => {
-    const drive = [...built.walls]
-    drive[4 * w] = 2.3 + cut
+    const walls = [...built.walls]
+    walls[4 * w] = 2.3 + cut
     return boreFaults(
       ROADS.map((r) => r.shipped),
-      { drive, levels: { drive: built.levels } },
+      CAR,
+      { walls, levels: built.levels },
       level,
       ground.terrainZ,
     )
@@ -337,7 +341,8 @@ test("a bore's wall opens across a ramp beside it from where a car on the ramp c
   assert.deepEqual(
     boreFaults(
       stacked.map((r) => r.shipped),
-      { drive: walls.walls, levels: { drive: walls.levels } },
+      CAR,
+      walls,
       on,
       under.terrainZ,
     ),
@@ -421,7 +426,8 @@ test("a joint of bores is walled across the wider one's end, on the narrower one
     assert.deepEqual(
       boreFaults(
         joined.map((r) => r.shipped),
-        { drive: built.walls, levels: { drive: built.levels } },
+        CAR,
+        built,
         on,
         under.terrainZ,
       ),
@@ -478,9 +484,10 @@ test("a road with no bore ending on a bore running on through leaves the bore's 
   const faults = (gone: (w: number) => boolean) =>
     boreFaults(
       joined.map((r) => r.shipped),
+      CAR,
       {
-        drive: built.walls.filter((_, k) => !gone(k >> 2)),
-        levels: { drive: built.levels.filter((_, w) => !gone(w)) },
+        walls: built.walls.filter((_, k) => !gone(k >> 2)),
+        levels: built.levels.filter((_, w) => !gone(w)),
       },
       on,
       at.terrainZ,
@@ -551,7 +558,8 @@ test("a wide bore ending on a narrower one running on through leaves the narrowe
   assert.deepEqual(
     boreFaults(
       t.map((r) => r.shipped),
-      { drive: walls.walls, levels: { drive: walls.levels } },
+      CAR,
+      walls,
       on,
       under.terrainZ,
     ),
@@ -605,7 +613,8 @@ test("a bore ending at a slant on a narrower one running on through is walled ac
   assert.deepEqual(
     boreFaults(
       t.map((r) => r.shipped),
-      { drive: walls.walls, levels: { drive: walls.levels } },
+      CAR,
+      walls,
       on,
       under.terrainZ,
     ),
@@ -642,4 +651,114 @@ test("a bore wall stands within LEVEL_STEP of its floor along a segment whose fl
       )
     }
   })
+})
+
+// Regression: for someone on foot the check knew a bore's wall by its lowered level alone, and missed one on the floor's.
+test("boreFaults: a wall on a bore's floor's level across a path under it, which stops whoever walks there", () => {
+  const path = road(
+      14,
+      "path",
+      2,
+      [
+        [20, -15],
+        [20, 15],
+      ],
+      98.2,
+      true,
+    ),
+    roads = [APPROACH, BORE, ON, path],
+    shipped = roads.map((r) => r.shipped),
+    under = gridGround(
+      HILL,
+      roads.map((r) => r.f),
+      shipped,
+    ),
+    on = levelOn(under),
+    { walls, onFoot } = boreWalls(
+      roads.map((r) => r.f),
+      on,
+      under.terrainZ,
+    ),
+    faults = (more: ReadonlyArray<number>, level: ReadonlyArray<number>) =>
+      boreFaults(
+        shipped,
+        WALKER,
+        { walls: [...walls, ...more], levels: [...onFoot, ...level] },
+        on,
+        under.terrainZ,
+      )
+  assert.deepEqual(faults([], []), [])
+  assert.match(
+    faults([18, 3, 22, 3], [100.1]).join(),
+    /primary tunnel 2: a wall at 100\.1 m stops someone on foot on road 14 at 98\.\d\d–98\.\d\d m/,
+  )
+})
+
+/** A 2 m wide path tunnel 20 m long climbing at `grade` from (20, −30) to (40, −30), `cover` m under ground as steep, and its walls. */
+const steep = (grade: number, cover: number) => {
+  const f: RoadF = {
+      id: 13,
+      cls: "path",
+      w: 2,
+      surface: "asphalt",
+      private: false,
+      tunnel: true,
+      pts: [
+        { x: 20, y: -30 },
+        { x: 40, y: -30 },
+      ],
+    },
+    shipped: ShippedRoad = { ...f, pts: [20, -30, 40, -30], z: [100, 100 + 20 * grade] },
+    under = gridGround(
+      grid((x) => 100 + grade * (x - 20) + cover),
+      [f],
+      [shipped],
+    ),
+    on = levelOn(under),
+    { walls, onFoot } = boreWalls([f], on, under.terrainZ)
+  /** Whether someone at (x, y) on ground at `z` touches a wall they meet. */
+  const stopped = (x: number, y: number, z: number) =>
+    onFoot.some(
+      (level, w) =>
+        Math.abs(level - z) < ONE_LEVEL &&
+        segDist2(x, y, walls[4 * w]!, walls[4 * w + 1]!, walls[4 * w + 2]!, walls[4 * w + 3]!).d2 <
+          PERSON_RADIUS ** 2,
+    )
+  /** Each wall's level for walkers, and how far east it runs. */
+  const each = onFoot.map((level, w) => ({
+    level,
+    east: Math.max(walls[4 * w]!, walls[4 * w + 2]!),
+  }))
+  return { stopped, each, floorAt: (x: number) => on(0, x, -30), hillAt: under.terrainZ }
+}
+
+// Regression: read off each wall's middle, a walker's level left someone climbing a steep path tunnel (Cesena's 615269461) too
+// little to spare, and they stepped out through its wall; read off its highest floor alone, it stopped someone on the ground
+// just over the tunnel.
+test("a steep bore's walls for walkers stop anyone on its floor, under a hill or 0.6 m of ground, and nobody on that ground", () => {
+  for (const [grade, cover] of [
+    [0.6, 6],
+    [0.3, 0.6],
+  ] as const) {
+    const { stopped, each, floorAt, hillAt } = steep(grade, cover)
+    // Every wall alone, not only where the next one uphill stops them too.
+    for (const { level, east } of each)
+      assert.ok(
+        floorAt(east + PERSON_RADIUS) - level < ONE_LEVEL,
+        `a wall at ${level} m lets out whoever stands past its uphill end at x ${east}`,
+      )
+    for (let x = 22; x <= 38; x += 0.05)
+      for (const side of [-1, 1]) {
+        const y = -30 + side * (1 + BORE_KERB - PERSON_RADIUS + 0.02)
+        assert.ok(
+          stopped(x, y, floorAt(x + PERSON_RADIUS)),
+          `open at x ${x.toFixed(2)} under ${cover} m`,
+        )
+        for (let off = 0; off <= 3; off += 0.1)
+          assert.ok(
+            !stopped(x, -30 + side * off, hillAt(x, -30 + side * off)),
+            `a wall in the way at x ${x.toFixed(2)}, ${off.toFixed(1)} m off, ${cover} m over the floor`,
+          )
+      }
+  }
 })

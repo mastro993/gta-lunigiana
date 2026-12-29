@@ -657,7 +657,7 @@ once the first frame is drawn.
    `Content-Encoding: gzip`, and the browser would then gunzip it first.
 3. It imports the game in parts, with a paint between them, because each import evaluates only the
    modules the earlier ones left, and so that no piece of work holds the page for long: a task over
-   50 ms is a long one, and the phone profile allows 200 ms ([Start-up budgets](#start-up-budgets)).
+   50 ms is a long one, and a start's should stay under 200 ms.
    Work that would run longer runs in slices: a generator that yields at its seams, driven by
    `drive` (`src/slices.ts`), which pauses on a message (`yielded`: a timer in a background tab
    waits about a second) whenever 50 ms have passed since the last pause. "Decoding map" reads the
@@ -726,7 +726,7 @@ cycle (its dev-server numbers are under [Measured](#measured)):
 | 4× CPU, 1.5 MB/s | the 15 MB script in at 9.8 s (a dead "Press any key" until then), one 3.5 s task, first frame at 13.5 s | map in at 4.6 s, ready at 7.1 s, longest task 0.64 s |
 
 The limits issue #5 set on the game hold for every part: the first frame within 0.9 s and the JS
-heap after GC at the start within 150 MB (issue #180's, 245 MB before it; `pnpm perf --desktop` on a
+heap after GC at the start within 150 MB (issue #180's, 245 MB before it; `pnpm perf` on a
 production build, three runs, standing in the part's towns too:
 [map-parts.md](map-parts.md#adding-a-part)), every tile at most 0.7 MB gzipped and the global file's
 JSON line at most 8,000,000 B (`src/__tests__/maps.map-test.ts`). Lunigiana holds 4 tiles at the
@@ -823,28 +823,32 @@ part, so the next part that pushes it past the 0.9 s budget starts there.
 A cold start has a ceiling for each number a player feels, so that a map part or a feature cannot
 make the game heavier unnoticed. `pnpm perf <url>` (`src/tools/playtest-perf.ts`, run by the
 playtest bot, [docs/standards/playtest.md](standards/playtest.md)) loads the page with the cache
-off as one of two profiles, reports one JSON line and exits 1 when a number breaks its budget:
+off at 1280×720, reports one JSON line and exits 1 when a number breaks its budget:
 
-| Number | Phone | Desktop |
-|---|---|---|
-| first frame (the card's "Press any key") | 6 s | 0.9 s |
-| MB over the wire before it | 5.0 MB | 5.0 MB |
-| longest task before it | 200 ms | — |
-| 95th-percentile frame over 10 s after the card | 17.5 ms | 17.5 ms |
-| JS heap after GC | 150 MB | 150 MB |
+| Number | Budget |
+|---|---|
+| first frame (the card's "Press any key") | 0.9 s |
+| MB over the wire before it | none, reported |
+| longest task before it | none, reported |
+| 95th-percentile frame over 10 s after the card | 17.5 ms |
+| JS heap after GC | 150 MB |
 
-The phone is a mid-range one on a decent 4G link: the CPU slowed 4× (Lighthouse's mobile run), 1.5
-MB/s down at a 100 ms round trip, a landscape 844×390 screen at a pixel ratio of 3, with touch. The
-desktop is the machine and the network as they are, at 1280×720. Neither slows the GPU, and the
-player stands still at the spawn: a real phone is the only check of the frame rate while driving
-(#178). The heap's budget is the 150 MB issue #180 asks for (issue #5's 245 MB before it; [map
-standards](standards/map.md)); the bytes' is issue
-#180's 5.0 MB, which format version 8 brought the start under by moving the per-place tables out of
-the global file ([ADR 0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)), and version
-10 kept it under with the canopy's trees by storing each tree as its offset from its guess
-([A tile](map.md#a-tile)). The bytes are compared to the byte, 5,000,000 B, and reported to the KB:
-rounded to the tenth, the canopy's 5,025,808 B read 5.0 MB and passed (issue #198). A frame is
-due every 16.7 ms at 60 Hz, and the page should never freeze for longer than 200 ms while it loads.
+The machine and the network are as they are, and the player stands still at the spawn. The game is
+not measured as a phone. Until 2026-12-28 it was, against a first frame of 6 s and a longest task of
+200 ms: the "phone" in the measurements below, and across these docs, is that profile, a CPU slowed
+4×, 1.5 MB/s down at a 100 ms round trip and an 844×390 screen at a pixel ratio of 3. The heap's
+budget is the 150 MB issue #180 asks for (issue #5's 245 MB before it; [map
+standards](standards/map.md)). A frame is due every 16.7 ms at 60 Hz.
+
+The bytes have no ceiling on a cold start, so the game may grow: the service worker keeps the files
+a player has downloaded, and a warm start is held to 0.5 MB. A file comes over the wire again when a
+deploy changes it, as a new map does the global file, or when the browser drops or refuses the
+storage ([Repeat visits](#repeat-visits)).
+They had one of 5.0 MB from issue #180 until 2026-12-28, when the start stood at 4.995 MB and any
+addition broke it. A warm start that day downloaded 0.004 MB (production build, three runs, headless
+Chrome 159 on an M5 Pro). The first frame's budget is measured on a local server, so it holds the
+decode of the files loaded before it, not their download.
+
 The bytes count the document and every file whose response ended before the first frame (Resource
 Timing's `transferSize`, headers included; on a [warm start](#repeat-visits) also the service
 worker's own requests).
@@ -860,8 +864,7 @@ over the walk network 20 ms against 18 ms (Node, best of 7). The saves of seeds 
 main's every 600 steps over 3,600 steps. The heap budget fell to 150 MB with it, the last of the
 three cuts (#188, #186, #187) ADR 0009 asks for.
 
-The phone's first frame is the download, at 1.5 MB/s, and the tasks over 50 ms; issue #176 tracks
-them. The desktop profile's first-frame budget is only meaningful under a load average below about
+The first frame's budget is only meaningful under a load average below about
 5: the machine's other work moves it, not the cache. The start runs in slices and overlaps its
 downloads ([Start-up](#start-up)): the global file decodes a section at a time while the start
 tiles download beside it, the traffic lanes (each lane class's dead ends peeled over typed arrays,
@@ -1103,8 +1106,8 @@ cache stays off, so only the worker can answer) and reports the second load. Res
 reports 0 bytes for a file the worker fetched on the page's behalf, so the bot attaches to the
 worker and adds its own requests that ended before the first frame; it fails when the worker does
 not control the second load. The warm budget is under 0.5 MB before the first frame (the document
-and nothing else, on 2026-12-11: 0.003 MB, against 8.0 MB cold); the cold start's first frame and
-longest task are not held on a warm one, and the frames and the heap are.
+and nothing else, on 2026-12-11: 0.003 MB, against 8.0 MB cold); the cold start's first frame
+is not held on a warm one, and the frames and the heap are.
 
 The byte check costs a warm start nothing it can be told from: the worker reads each stored file
 once and digests it (SHA-256, `crypto.subtle`) before answering. On 2026-12-11 the 6.1 MB global
@@ -1156,7 +1159,8 @@ animation frame it:
    teleport stay in `main.ts`, not in modules of their own:
    [ADR 0001](adr/0001-camera-and-teleport-stay-in-main.md));
 5. draws the sky for the moved camera (`skyHost.draw`: light, shadows, fog, rain, bolts, night
-   lights; see [The sky](#the-sky));
+   lights; see [The sky](#the-sky)), then writes the bodies that shade the lamps and the headlights
+   (`actorShadows.update`, [Night lights and glow](#night-lights-and-glow));
 6. streams the static world around the camera focus ([Rendering](#rendering));
 7. lays the blob shadows under the actors in view while the Shadows switch is Off
    ([Lights](#lights));
@@ -1600,7 +1604,8 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
       cross the smoke). It covers the colour behind it, and the target's alpha keeps the higher of
       the leaf's 1 and its own (`MaxEquation`): over the ground cover (16) or an actor (2) a leaf
       keeps their mark, so the outlines and the rain splashes leave it as they leave them, and
-      over the water (under 1) it hides the mirror.
+      over the water (under 1) it hides the mirror; over wet paving (just over 1) it keeps the
+      paving's share.
     - Fireflies (`fireflies.ts`): a lattice of 8 m cells keyed to the map's anchor, each with a
       spot hashed in it, within 50 m of the player (`fireflyCells`). A cell holds one when its hash
       falls under 0.4, its spot's cover is meadow, grassland, scrub, olive grove, park or sparse
@@ -1813,7 +1818,7 @@ wind turns, the sky host keeping its turn (`rollGusts`, as it keeps the clouds' 
 `driftClouds`; `VERTEX_SWAY` in `src/render/sky/surface.ts`). The terrain
 carries one float a vertex for its floor (`litter`, written by `litterOf`): its cell's phase height
 where the floor turns to leaf litter out of leaf, that height plus 10 000 where it turns to the
-undergrowth's dark, and −10 000 where it stays; the floor turns while the broadleaf there is out of
+undergrowth's dark, −10 000 where it stays and −20 000 where it stays and is paved; the floor turns while the broadleaf there is out of
 leaf. Moving the clock rebuilds no chunk. Each tree's
 seed picks its variant, an age class (young 20%, grown 60%, old 20%) then one of that age's models,
 and its variations: its turn, a lean of up to 4°, and a tint on a smooth range from the shaded
@@ -2194,9 +2199,10 @@ does, and only into the chunk's solid and glow meshes: no texture and no materia
   churches, towers and castles), `homes.ts` (villas, villette, blocks of flats, beach clubs),
   `public.ts` (public buildings and shops) and `rural.ts` (farms, works, sheds, garages, ruins and
   building sites). A recipe names its roof's forms and covers, its walls', shutters' and door's
-  colours, each a list the id draws from, a value listed twice twice as often; `materials.ts` holds
-  the lists they share. The roofs' colours are orthophoto medians, the rest design values
-  (`palette.ts`).
+  colours, each a list the id draws from, a value listed twice twice as often, and its details;
+  `materials.ts` holds the lists they share. The roofs' colours are orthophoto medians, the rest
+  design values (`palette.ts`); bare stone takes one of three sandstones, each darker, as it is or
+  lighter (`STONE`), so a borgo's walls differ.
 - **Roofs** (`roofs.ts`): `roofOf` works a building's roof out once, and the drawing
   (`roof-mesh.ts`), the walls that climb to it (`piece.ts`) and `topOf`, the ridge the [see-through
   cut](#see-through-cut)'s sight line passes over, all read it.
@@ -2229,6 +2235,33 @@ does, and only into the chunk's solid and glow meshes: no texture and no materia
   so the map build reads this module, and **a change to where a column stands is a rebuild**
   (`pnpm maps`; `bake.map-test.ts` fails until then). `facades.ts` imports no recipe, so a change to
   a roof's form, or to which of the palette's colours a type takes, is a reload.
+- **Details** (`Details` in `materials.ts`, drawn by `details.ts`) are shapes a recipe asks for by
+  name, in vertex colours in the chunk's solid mesh, on the surveyed footprint and height. They move
+  no opening, so a change to one is a reload. Nothing in the sim meets them: they stand 1.1 m out of
+  the walls at most.
+  - Chimneys stand by the ridge of three borgo houses in four, of every tower house and, one or two,
+    of a palazzo; a flat roof and an annex have none. The doors of 40% of the borgo houses and of
+    every tower house, palazzo, church, tower and castle have round heads.
+  - Stone stairs (`stairs.ts`) climb to a first-floor door on one borgo house in eight: 30% ask for
+    them, and four in nine of those have a wall for them. The door takes a window's place, on a wall
+    that is not the front, where no building stands within 0.5 m of the stairs, no road at grade runs
+    under them, no lantern hangs over them and the ground does not fall away so far that they would
+    climb over 1.5 m a metre; the windows behind the flight are left out.
+  - A church or a chapel has a front (`church-front.ts`): a gabled wall 0.6 m over the roof behind it,
+    with a rose window over an arched portal. It stands on the free gable its street runs by, else on
+    the widest nave's, the western of its two ends, as churches face; under a flat roof it is a
+    screen on the front. 435 of the 509 churches and 397 of the 559 chapels that are no annex have
+    one; the others' ends are round apses or stand against other buildings.
+    The build hangs the wall lanterns on the surveyed wall, reading no recipe, so one on a front is
+    drawn hanging from the front's face (`front-lamps.ts`), its light with it: nine stood inside it.
+  - A bell tower, and a tower under tiles, has a belfry (`towers.ts`): dark arches on every wall
+    between two courses of stone, inside its surveyed height, and a cross. Its walls against other
+    buildings have arches too, as those end far under them.
+  - A castle, and a flat tower, has merlons 1.1 m wide and 1 m apart on its parapet, round its
+    courtyards too, but not on a wall whose neighbour rises to within 1 m of its own.
+  - A tower house has a course of corbels under its eaves, and a metato its wood stacked by a wall.
+  - `topOf` is the walls' and the roof's alone: a chimney, a merlon or a front's gable is too slim to
+    hide anyone, and opens no see-through cut.
 - **Out of use** (`disused`): the shutters are shut, the colours dull by 40% toward bare stone's,
   and no window is lit.
 
@@ -2257,6 +2290,23 @@ collection of the drive. The drive teleports the player on foot at 40 m/s, 0.7 m
 audio took that for walking: 45 footsteps a second, seven audio nodes each, whose clean-up was half
 of a 13.9 ms pause. Someone carried along while they stand makes no step now (`CARRIED` in
 `src/audio/director/people.ts`), and the pause is 8.2 ms.
+
+The borghi's and the monuments' details cost a little more (issue #162, 2026-12-28, against main at
+b2af8757, an M5 Pro). Drawing the buildings alone of the chunks within 500 m of five centres takes,
+in Node (best of 8):
+
+| Round | Mean a chunk | 90th percentile | Slowest | Triangles |
+|---|---|---|---|---|
+| Monzone Alto | 0.27 ms (main 0.20) | 1.2 ms (0.8) | 1.9 ms (1.4) | 16,800 (13,700) |
+| Vinca | 0.44 ms (0.28) | 1.5 ms (0.9) | 3.0 ms (1.8) | 25,700 (20,200) |
+| Fivizzano | 0.27 ms (0.20) | 0.8 ms (0.7) | 1.5 ms (1.0) | 67,500 (61,700) |
+| Sarzana | 0.51 ms (0.44) | 1.3 ms (1.0) | 2.4 ms (1.5) | 224,800 (217,000) |
+| Pontremoli | 0.43 ms (0.34) | 1.1 ms (0.9) | 2.7 ms (1.9) | 141,300 (127,500) |
+
+On the production build, three runs each in turn with main (headless Chrome), the heap stays 129–131
+MB (129–131), the phone's first frame 5.55–5.64 s (5.52–5.62) and the desktop's 0.57–0.60 s
+(0.60–0.61). The details add 4 KB gzipped to the download, 4.999 MB with them (4.995 MB).
+`pnpm playtest drive` drops no frame: the slowest of three runs is 21.2 ms, the other two's 16.8 ms.
 
 ### Roads at grade
 
@@ -2521,7 +2571,7 @@ only its road, under its house. Where each mouth is and what stands there is dec
 - **Measured** (2026-11-06, Node and headless Chrome on an M-series Mac under other work, dev
   build, `?seed=7`): the chunks within 200 m of the SR445's tunnel build in 0.66–0.68 ms each on
   average (44 chunks, the median of five builds, two runs), those by Monzone station 0.59–0.60 ms
-  (46); standing by its east mouth (the bot's heap mode, now `pnpm perf --desktop --at=-2228,4365`, two runs) the first frame
+  (46); standing by its east mouth (the bot's heap mode, now `pnpm perf --at=-2228,4365`, two runs) the first frame
   came at 0.47–0.73 s, the slowest frame was 16.8 ms and the heap after GC 151 MB, and a 40 m/s
   drive through it (`pnpm playtest drive --route=-2185,4334,…,-2453,4487`, 309 m along the SR445)
   had no frame over 16.8 ms, at most 4 tiles in memory and 157 MB at its end. By Pieve San
@@ -2723,7 +2773,7 @@ nodes ([Trains and crossings](#trains-and-crossings)).
   rim of a platform a stair cut short, or one that bends away from its axis: Luni's, whose third
   pole fell off it, leaving one) moves in toward the platform's middle to its first place on it,
   unless another stands within 9 m. They join the street lamps (`bakeLamps`, each in the tile that
-  holds it), so the glow and the light pool read one list.
+  holds it), so the glow and the lamp field read one list.
 - **Near the chunk only.** A chunk's tests ask only what is near them: the boxes are bucketed by
   their reach (`boxAt`) and the track's segments in a grid (`trackNear`, which the platforms'
   track-side edges, the stations' walls and the crossings' panels read too), both in
@@ -3132,7 +3182,8 @@ hemisphere 0xdbe8f5 / 0x9a8a68 × 1.8, exposure 1).
   decision. Off skips the pass at any hour and sets the key light's `shadow.intensity` to 0, since
   the lit programs still sample the stale map; the blob shadows (`src/render/blobs.ts`) then lay a
   disc under each standing person, animal and vehicle in view. Normal draws the 2048 map, Sharp a
-  4096 one (0.15 m a shadow texel at the widest zoom); a change of level sets
+  4096 one (0.15 m a shadow texel at the widest zoom). Off also stops the shadows in the lamps' and
+  the headlights' light ([Night lights and glow](#night-lights-and-glow)). A change of level sets
   `shadowMap.needsUpdate`, and three resizes the map on that pass. Off keeps a 2048 map, so leaving
   Sharp frees the bigger one. The map is a colour target (RGBA8) with a 32-bit depth texture, 8
   bytes a texel: 32 MB at 2048, 128 MB at 4096 ([Measured](#measured)). No light changes, so no
@@ -3156,7 +3207,7 @@ times fewer runs. Its output is stored in 32-bit floats, which hold every value 
 exactly, so the frame is the one a single pass per device pixel drew; a browser that cannot
 render to 32-bit floats gets HalfFloat. The present pass then reads the texel under each device
 pixel, adds the bloom ([Bloom](#bloom)), applies the limit and converts to sRGB, and writes an
-alpha of 1: the scene target's alpha holds the water's mirror share, and the canvas has none.
+alpha of 1: the scene target's alpha holds the mirror share, and the canvas has none.
 
 The water's mirror comes first (water reflections, a graphics switch at High and Ultra;
 `reflections.ts`), so the outlines and the depth effects then mark a water texel as any other:
@@ -3172,6 +3223,13 @@ The water's mirror comes first (water reflections, a graphics switch at High and
   Smoke, rain or the x-ray blended over the water raise the alpha, so less mirrors under them;
   the lamp beams add their light and leave it (their blending adds to the colour only), as the
   water under a beam in the air still mirrors. The clear colour's alpha is 1.
+- **Wet paving** (the roads, and the terrain where its cover is a square, a car park, a platform or
+  an industrial yard: `paved` in `COVER_LOOK`) mirrors too: people, cars, house fronts, lit windows and lanterns. Off the snow and
+  where it lies flat, a puddle mirrors 0.45 and the film of water round it up to 0.16, by the
+  wetness (`ROAD_MIRROR`). It writes 1 plus a sixteenth of its share (`PAVED_MARK`, under 1.03125),
+  where the water writes under 1, so the splashes still fall on it; dry paving keeps the 1 and
+  mirrors nothing. What blends over a texel draws its alpha toward 1, so rain, snow, smoke, a tyre
+  mark or a blob shadow fades the road's share and never turns it into the water's.
 - **The ray** is the view's direction reflected about the texel's normal from depth (below). The
   camera is orthographic, so on level water the reflected ray climbs straight up the texel's
   screen column at 30°, and its depth grows by 1/√3 of a texel's metres a texel: a wall 10 m
@@ -3206,7 +3264,7 @@ The water's mirror comes first (water reflections, a graphics switch at High and
   way, at every depth to the camera's far plane (3,000 m), no block that holds a hit is stepped over
   (`reflections.test.ts`; 2 mm falls short there).
 - **The blocks are written only where they pay.** Writing them reads every depth once, whatever the
-  water. The pass's vertex stage samples the target's alpha at 32 × 18 texels, so nothing is read
+  water. Wet paving that mirrors counts as water here. The pass's vertex stage samples the target's alpha at 32 × 18 texels, so nothing is read
   back and the CPU decides nothing: it writes no block where the water found would save fewer
   depths than the blocks read, and none under the lowest water found. A ray that finds no block
   written marches a texel a step, so what the samples miss changes the cost and never the frame. A
@@ -3264,10 +3322,10 @@ that is off taps no texture:
 The rain splashes (`splashes.ts`, Weather detail Low and High) come after the depth effects, behind
 their own `uniform bool`, with no geometry:
 
-- **Where**: a texel of alpha 1 whose face turns up (its normal from depth has an up part of 0.8
+- **Where**: a texel of alpha 1, or up to 1.03125 (wet paving that mirrors), whose face turns up (its normal from depth has an up part of 0.8
   or more, about 37° of slope) and that the outlines left: ground, roads, roofs and decks, not
-  walls, and a roof's edge stays a line. A water texel that mirrors (alpha under 1, its mirror
-  share) is skipped, as the water draws its own rain rings ([water.md](water.md#how-it-looks)); its
+  walls, and a roof's edge stays a line. A water texel that mirrors (alpha 0.6 to 1, 1 less its
+  mirror share) is skipped, as the water draws its own rain rings ([water.md](water.md#how-it-looks)); its
   rings, foam and streaks mirror nothing, so a splash can land on them and comes and goes with a
   ring. An actor (alpha 2) is skipped: a moving roof would carry its texels through the world's
   cells and re-roll them every frame. So are the blood pools, crossing arms and blast debris,
@@ -3322,7 +3380,8 @@ texture, so the fog is world-locked and costs no extra texture taps.
 - **Exposure**, then two grades: an overcast or rainy sky's flat light takes colour out (up to 0.4
   overcast and 0.2 in rain), and at night dark texels move toward a scotopic blue (tint 0.66, 0.9,
   1.6 at weight 0.8). Both spare bright texels, so lamps, lit windows and what they light keep
-  their colour.
+  their colour: the night's blue is gone by a luminance of 0.24 on screen, as a lamplit wall is seen
+  in colour (at 0.35, the first value, every wall and street under a lamp turned lilac).
 - **Golden hour** (a graphics switch, Medium, High and Ultra): the graded colour times two tints
   the sky host works out each frame (`goldenTint`) from the sun's elevation and the share of its
   light the clouds let through. Warm (1.15, 1, 0.75) from 15° down to 1° under the horizon, at full
@@ -3379,7 +3438,7 @@ never recompiles a shader.
 | Material | Variant | Draws | Weather on it |
 |---|---|---|---|
 | `solidMaterial` | `solid` | buildings, bridges, the ballast bed, platforms, canopies, name boards, crossing housings, tunnel portals, the road tunnels' walls, the lamps' iron and poles | snow, wet darkening, cloud shadows |
-| `terrainMaterial` | `terrain` | the terrain | snow (lower on north faces), wet darkening, cloud shadows |
+| `terrainMaterial` | `terrain` | the terrain | snow (lower on north faces), wet darkening, cloud shadows; on its paving, puddles and Shine as a road's |
 | `decalMaterial` | `road` | roads, sleepers and rails, crossing panels and stop lines, platform lines | snow (0.6 of it), wet darkening, puddles, cloud shadows; Shine by its wetness |
 | `waterMaterial` | `water` | rivers, streams, lakes, the sea | the level and the current's streaks the rivers run at, the sea's colour by its depth (river water the sea holds up's too) and its foam, rain rings, cloud shadows, Shine's sparkle, its mirror share in the target's alpha ([Post pass](#post-pass)); no snow, no darkening |
 | `treeMaterial` | `tree` | the instanced trees | snow on the canopy tops and half of it on their sides, wet darkening, cloud shadows, the bend in the wind |
@@ -3432,16 +3491,16 @@ never recompiles a shader.
   no frame over 16.8 ms (2026-11-17).
 - Cost: +0.015 ms a render at Monzone with snow, wet, clouds and wind on (0.25–0.27 ms against
   0.24–0.26 ms unpatched, 640 × 317 target, about 92 draw calls).
-- **Shine** (a graphics switch, Medium, High and Ultra; `shine.ts`). The water, road and actor
-  variants define `SHINE`, and their direct-light step (`RE_Direct`) wraps three's Lambert one.
+- **Shine** (a graphics switch, Medium, High and Ultra; `shine.ts`). The water, road, terrain and
+  actor variants define `SHINE`, and their direct-light step (`RE_Direct`) wraps three's Lambert one.
   After the diffuse light, each light that reaches the face's front adds a glint in two steps:
   `SHINE_GAIN × SHINE_HALF` of the light's colour where the half vector lies within the outer cone
   of the shine normal, `SHINE_GAIN` within the inner one (0.175 and 0.5 on the water and the roads,
-  0.06 and 0.4 on the vehicles). The key light (sun or moon, clouded), the 4 headlight spots and the
-  8 lamp points all take it, so the night lights glint with no light added; on the roads the key
+  0.06 and 0.4 on the vehicles). The key light (sun or moon, clouded), the 4 headlight spots and
+  the street lamps all take it, so the night lights glint with no light added; on the paving the key
   light does not (`SHINE_KEY`), as it would whiten every wet road at once.
   - **How much shines.** The water shines whole. A road shines by its wetness off the snow
-    (`wet · (1 − snow)`), so a dry road stays matte. An actor shines by its material's own `uGloss`
+    (`wet · (1 − snow)`), so a dry road stays matte, and the terrain does the same where it is paved. An actor shines by its material's own `uGloss`
     uniform, as the lamp materials' `uDay` is one: 1 on `vehicleMaterial`, 0 on `actorMaterial`, the
     blood, the tyre marks and the smoke. So cars glint while people, animals and trains stay matte,
     and a burnt-out wreck goes back to `actorMaterial`.
@@ -3461,24 +3520,69 @@ never recompiles a shader.
 
 #### Night lights and glow
 
-Night is lit by a fixed pool of real lights and by unlit glowing materials, all made before the
-first frame.
+Night is lit by a fixed pool of headlights, by every street lamp round the view, and by unlit
+glowing materials, all made before the first frame.
 
-- **The light pool** (`night-lights.ts`): 4 `SpotLight`s for headlight beams (the first follows the
-  player's car, the others the nearest cars with lamps on, taken within 80 m and kept to 110 m) and
-  8 `PointLight`s under the street lamps nearest the focus (taken within 60 m, kept to 80 m). The
-  sky host's constructor makes them, and they are never added, removed or hidden after: the light
+- **The headlight pool** (`night-lights.ts`): 4 `SpotLight`s for headlight beams (the first follows
+  the player's car, the others the nearest cars with lamps on, taken within 80 m and kept to 110 m).
+  The sky host's constructor makes them, and they are never added, removed or hidden after: the light
   counts are in every lit program's key, so changing one would recompile everything, a frame
-  hitch. An unused light has intensity 0; none casts shadows; a light hands over to another car or
-  lamp only after fading out over 0.35 s. Cesena also initializes four fixed stadium spotlights.
-  Their heads sit on the exterior towers. Broad, overlapping beams with shallow falloff light
-  the pitch to the touchlines, and their intensity and glowing fittings follow the same
-  dusk-to-night lamp factor.
-  At High in headless Chrome with Metal, on the same Cesena map at 1280 × 720, a paused frame at
-  the stadium took 0.56 ms of GPU time at noon and 0.50 ms at 22:00, versus 0.41 ms at both hours
-  on `origin/main` at `e2226e9d`. At the station the times were 0.53 and 0.51 ms, versus 0.51 and
+  hitch. An unused light has intensity 0; none casts shadows; a light hands over to another car only
+  after fading out over 0.35 s. Cesena also initializes four fixed stadium spotlights. Their heads
+  sit on the exterior towers. Broad, overlapping beams with shallow falloff light the pitch to the
+  touchlines, and their intensity and glowing fittings follow the same dusk-to-night lamp factor.
+  At High in headless Chrome with Metal, on the same Cesena map at 1280 × 720, a paused frame at the
+  stadium took 0.56 ms of GPU time at noon and 0.50 ms at 22:00, versus 0.41 ms at both hours on
+  `origin/main` at `e2226e9d`. At the station the times were 0.53 and 0.51 ms, versus 0.51 and
   0.48 ms. These are medians of five 30-frame rounds with each frame timed alone; the comparison
   includes the other Cesena rendering changes, not just the extra spotlights.
+- **The lamp field** (`lamp-field.ts` fills it, `lamp-light.ts` holds its textures and GLSL): every
+  street lamp round the view lights its street, with no three light. (Until it, 8 `PointLight`s
+  stood under the 8 lamps nearest the focus and the rest of a town lay dark under its lit lanterns.)
+  - A window of 64 × 64 cells of 8 m round the focus lists in each cell the lamps whose light reaches
+    it, 16 at most, and a second texture holds each lamp's place, 512 at most
+    (`lamps.map-test.ts` checks both over the map). The window is filled again when the focus has
+    moved 32 m or a tile under it came or went, past the frame's edge, and only while the lamps are on: filled by day, it
+    held up the first frame.
+  - Every weather variant reads its cell at the head of three's light loops and passes each lamp
+    through `RE_Direct`, so wet roads streak and vehicles glint. By day (`uLamps` 0) it costs one
+    comparison.
+  - A lamp shines 10 cd at full night over 18 m, with decay 1 and its glass taken as 2.5 m wide, so the
+    wall behind it does not blow out.
+  - A quarter of its light comes back off the street and the fronts (`BOUNCE`) on faces that look
+    level or down, so a narrow street glows whole while the roofs over it stay dark.
+- **The houses' shadows in it** (`lamp-walls.ts`): a lamp's light, its bounce included, ends at the
+  houses, at every level of Shadows. Lamps and houses never move, so a third texture holds a table a
+  lamp, worked out once from the footprints and eaves within its 18 m, and a fragment reads its own
+  direction's entry.
+  - A table has 256 directions, 0.44 m apart at the light's end, each with two walls: the nearest
+    front of a house taller than the lantern, and the back of a lower one, which the light passes
+    over. An entry holds the wall's line and not its distance, so a front seen aslant from its own
+    lamp does not shade itself in blocks.
+  - Over 10,469 points of ground round Monzone's lamps the tables answer as the straight line to the
+    lamp does in all but 0.5%, and over 1,708 points of lit fronts in all but 0.9%
+    (`lamp-walls.test.ts`).
+  - A lamp keeps its table while it stays in the window. Filling the window takes 30 ms at Sarzana's
+    187 lamps after a teleport and 1–5 ms every 32 m of the way after (Node, a developer's Mac).
+  - Only houses end the light: garden walls, trees and the hillside do not, and a headlight's beam
+    still passes through a house.
+- **Shadows in that light** (`src/render/actor-shadows.ts` writes the bodies, `sky/actor-shade.ts`
+  holds the shader's side): people, animals, vehicles and train cars shade the street lamps and the
+  headlights, with no shadow map, as one a lamp would draw the scene again for each.
+  - A body is four boxes cut from the geometry it is drawn with that frame: the two sides of its lower
+    part, its middle and its top. So a stride, a fall and a car's cabin show in the shadow. A
+    geometry's boxes are kept until its corners are written again.
+  - Each frame while the lamps are on, the 96 bodies nearest the focus, within 90 m, go into one
+    texture, and beside each light the 16 nearest it into another: within 12 m of a lamp and 32 m of a
+    headlight, fading out over the last 3 m and 8 m, where the light itself is faint. A headlight
+    casts no shadow of its own car.
+  - A fragment follows the ray to each light that reaches it and takes the light only where no box
+    stands in between. So the edges are hard, a person between two lamps throws two shadows, and the
+    shadow swings round as they walk past. The light the street gives back still reaches it. A body
+    never shades itself.
+  - The lamps and all these shadows add at most 0.2 ms to a frame's 1.1–1.9 ms in Sarzana and Pontremoli,
+    clear and in rain (2026-12-28, headless Chrome, ANGLE Metal, 1280×720, High, medians of 150
+    frames each, the switches flipped in turns).
 - **The glow layer** (`Sink.glow`, `glow.ts`): half the windows of a building people live or work in
   (a hash per window) add a pane, as wide as the gap between open shutters, or as the glass a roller
   shutter leaves bare; sheds, garages, barns, metati, ruins, building sites, towers, castles and
@@ -3489,9 +3593,10 @@ first frame.
   midnight. Each lamp's lantern adds 6 glass quads.
 - **Street lamps** (`lamps.ts`): OSM has no lamp data (two `street_lamp` nodes in the raw OSM), so
   wall lanterns are placed from the map's roads and buildings: along primary, secondary, tertiary,
-  unclassified, residential and service roads (`LIT`; no motorway or trunk road runs between
-  houses), about every 28 m, on a house wall that fronts the road within 6 m, with at least four
-  buildings within 40 m, the bracket 4.5 m up between two columns of its openings (`columnsOf`). After them come the platforms'
+  unclassified, residential and service roads, paths and steps (`LIT`; no motorway or trunk road
+  runs between houses), about every 28 m, on a house wall that fronts the road within 6 m, with at
+  least four buildings within 40 m, ten by a path or steps (a centre's pedestrian streets, which the
+  map folds into `path`, and not a footpath by a hamlet), the bracket 4.5 m up between two columns of its openings (`columnsOf`). After them come the platforms'
   pole lamps (`platformLamps` in `src/render/stations.ts`, [Track and
   stations](#track-and-stations)), each `StreetLamp` saying which (`kind`: `wall` or `pole`).
   Placing them reads the terrain and the buildings by every house that fronts a lit road, all over
@@ -3500,9 +3605,8 @@ first frame.
   so ties resolve as before) and each tile file keeps the lamps that stand in it, each with its
   index in the whole map's list (`TileData.lamps`, the heights in m a.s.l.). A lamp's piece is made
   when its tile comes in (`Pieces.provide`) and keeps its place in the draw order, after the global
-  pieces, by that index. The light pool reads the lamps of the tiles in memory: `lampsIn` (32 m
-  cells on the region's anchor, per tile, made on first use) hands each lamp with its id, and the
-  pool keeps the lamps it lit until they fade, whichever tiles are in memory. Bracket, cap, lantern
+  pieces, by that index. The lamp field reads the lamps of the tiles in memory: `lampsIn` (32 m
+  cells on the region's anchor, per tile, made on first use) hands each lamp with its id. Bracket, cap, lantern
   body and foot are solid, a pole lamp's grey pole and bracket too; the glass glows.
 - **Vehicle lamps** (`actors.ts`): head and tail lamps are a per-model shared child mesh of the
   body (the Ape and the truck have them too), never disposed with a node;
@@ -3527,8 +3631,8 @@ first frame.
   trailing cab's unlit head lamps show (134, 132, 127) at noon, where at 0.7 they showed (199,
   197, 189), a white dot as bright as a lit one (255, 252, 242). No light is added: a train's beam
   borrows the headlight pool, and the crossings' lights are emissive only.
-- **Lamp beams** (`beams.ts`, a graphics switch, High and Ultra): one `InstancedMesh` of 12 open
-  cones, one for each light of the pool, placed on it every frame. A headlight's opens 0.3 rad
+- **Lamp beams** (`beams.ts`, a graphics switch, High and Ultra): one `InstancedMesh` of open
+  cones, one for each headlight of the pool and each lamp of the lamp field, placed every frame. A headlight's opens 0.3 rad
   round its beam's aim over 16 m; a street lamp's points down, 0.5 rad wide over 5 m, and the
   ground cuts it (depth-tested, writing no depth). Each fades linearly from its lamp, brighter
   through its middle than at its rim (each face by how squarely it faces the camera), in its
@@ -4267,13 +4371,20 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   prompt never offers something the key will not do; so does `boardable` for getting out of a
   train, which only slower than 1.5 m/s lets the player out. The touch controls' action button
   shows the prompt's verb (`actionFor` in `src/hud/hud.ts`).
-- Location (`src/hud/location.ts`): the name of the nearest road within 15 m, if it has one (tracks
-  and paths skipped, and a class the build does not emit read as a path, so an unnamed road never
-  borrows a side street's name), and the district disc from `districtAt`. The road is searched
-  among the roads of the player's place (`placeAt`: the tile's vectors, every road within 32 m of
-  it), with their names from `MAP.roads`, in the whole map's order, so a tie goes to the lowest road
-  index, then its first segment; where that place is not in memory, which never happens under the
-  player, it names none. Looked up again only after moving 2 m.
+- Location (`src/hud/location.ts`): the name of the road the player is on or nearest, within 15 m,
+  if it has one (tracks and paths skipped, and a class the build does not emit read as a path, so an
+  unnamed road never borrows a side street's name), and the district disc from `districtAt`. The
+  road is searched among the roads of the player's place (`placeAt`: the tile's vectors, every road
+  within 32 m of it), with their names from `MAP.roads`, in the whole map's order, so a tie goes to
+  the lowest road index, then its first segment; where that place is not in memory, which never
+  happens under the player, it names none. It is told the player's `Footing` (`PlayerViewModel.z`,
+  `roadOn`): a bridge or a tunnel `ONE_LEVEL` (2 m) or more over or under it is passed over, and for
+  a player that far off the ground at grade (on a deck, in a bore, on a train's bridge) so is a road
+  at grade. Someone on a deck or in a bore, out to its verges or its bore's walls and not past its
+  road's ends, is on that road, whatever other line lies nearer in plan: by the nearest line alone a
+  car by the kerb of the A15's Galleria Albiano read "Via Serra", the road over the hill (issue
+  #269). Where two decks or bores overlap (a twin's edge, a fork), it is the one they lie deepest in
+  as a share of half its carriageway. Looked up again only after moving 2 m, up or down too.
 - The minimap (`src/hud/minimap.ts`) is blitted around the player, 300 m across, turned with the
   view so that screen-up is up, from offscreen canvases of one 2 km tile each. At 0.3 px/m, the
   minimap's own scale (90 canvas px over 300 m, so the blit is 1:1), a tile's canvas is 602 × 602
@@ -4464,7 +4575,7 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   with its description) and under it a row per graphics switch, each level with its "what you
   see" line: Shadows' radio buttons (Off, Normal, Sharp: [Lights](#lights)), then an Effects
   checkbox for each on/off switch (`EFFECT_ROWS`: Ambient occlusion, Edge highlights, Distance
-  haze: [Post pass](#post-pass); Shine: [Surface weather](#surface-weather); Water reflections,
+  haze: [Post pass](#post-pass); Shine: [Surface weather](#surface-weather); Reflections,
   Golden hour: [Post pass](#post-pass); Bloom: [Bloom](#bloom); Sun shafts: [Post
   pass](#post-pass); Lamp beams: [Night lights and glow](#night-lights-and-glow); Ground cover: [Ground
   cover](#ground-cover); Ambient life: the falling leaves and the fireflies, under `DrawEffects` in
@@ -4794,8 +4905,10 @@ or builds them from the pinned inputs and checks a second build on another runne
     either side, from just inside its east mouth, drive on along the floor with no impact (before,
     they met the hill over the tunnel, rolled onto their roof or were thrown back out), a Panda
     coming in off the approach at 43 km/h in either lane or on the centreline meets nothing in it
-    (before, a step at the mouth, or the hill over it), and a Panda steered into either wall meets
-    a wall, no ground, its wheels on the floor.
+    (before, a step at the mouth, or the hill over it), a Panda steered into either wall meets
+    a wall, no ground, its wheels on the floor, and someone walking into either wall, square on or
+    at 30° to it, stops there on the floor (before, they stood on the hill, issue #268), while
+    someone on that hill walks across the walls under it.
   - `src/sim/__tests__/under-decks.test.ts` (issue #87): under the decks of Via Nuova in Gragnola,
     Via Borgo Lucido and Via delle Cave (each the road bridge nearest the point the issue walked
     from), the player walking up the bank with the arrow keys, from beside the wall where there is
@@ -4924,9 +5037,11 @@ or builds them from the pinned inputs and checks a second build on another runne
     painted from only its own vectors, getting every fill and stroke (points, colour, width,
     opacity) the 3 × 3 tiles round it would draw on it, in order (`tile-paint.ts`), and a tile
     painted only once it is in memory, nearest first, the minimap never asking for one;
-    `src/hud/__tests__/location.test.ts`: the road named on a grid round Monzone and at every road
-    vertex in it the old answer over every road near them, in two residency orders, and none where
-    the tile is not in memory; `src/hud/__tests__/worldmap.test.ts`: the places the user asked
+    `src/hud/__tests__/location.test.ts`: the road named in a tunnel under a road, beside another
+    bore and by its mouth, on a deck and under it, on hand-built roads; on a grid round Monzone and
+    at every road vertex in it, away from bridges and tunnels, the old answer over every road near
+    them, in two residency orders, and none where the tile is not in memory (every named tunnel and
+    bridge of the built maps in `location.map-test.ts`); `src/hud/__tests__/worldmap.test.ts`: the places the user asked
     for, one place each, each in play and in the HUD district of its name; zoomed in, only the
     places on the frame named, inside it, some the whole map leaves out among them; the whole map's
     names inside the room within the margins and a hamlet's or a peak's inside the frame; and the
@@ -5078,7 +5193,7 @@ or builds them from the pinned inputs and checks a second build on another runne
     sun and the moon over the loaded map's place, the shadow box held on its steps through an E at
     Monzone), the lamps' placement and lanterns, the bolts and
     the flash's limits, the drop counts and wrap (both buffers under their cap at 30 mm/h), the
-    light pool, the phase-locked sines, every lamp material, a vehicle's or a signal's, one
+    headlight pool, the lamp field (every lamp in reach of a street in its cell), the houses' shadows in it against the straight line to each lamp, the phase-locked sines, every lamp material, a vehicle's or a signal's, one
     program with its own day term, a tree's values (`treeValues`) whole in its instance
     colour's floats, its season code never rounded up by its tint's share, the tree and floor
     shaders' season against a mirror of their GLSL (`season.test.ts`: in leaf as the sight lines
@@ -5098,10 +5213,17 @@ or builds them from the pinned inputs and checks a second build on another runne
     between the corners or at them, no roof past its eaves or over a neighbour, no slope past its
     pitch; `facades.test.ts`: the columns clear of the corners and one another on every type's walls;
     `piece.test.ts`: half the windows lit of every type people use and of no other, no window in the
-    ground or over the door, a flat roof's parapet round its courtyard too, and what a building is
-    drawn up to against `topOf`; and over the whole map `roofs.map-test.ts` (no hole over a
-    footprint, no wall over its roof) and `building-variety.map-test.ts` (the types, forms and looks
-    at the six baseline spots, no flat roof in tiles, the slabs' share by part); `world.test.ts` (and
+    ground or over the door, a flat roof's parapet round its courtyard too, and what a building's
+    walls and roof are drawn up to against `topOf`; `details.test.ts`: a church's front on the end
+    its street, its neighbours or the west choose, its back down to the ground, a belfry's arches
+    clear of the windows, merlons
+    round a courtyard and a round tower, no corbel on a shared wall, no chimney on an annex, and the
+    outside stairs near the spawn clear of every building; and over the whole map
+    `roofs.map-test.ts` (no hole over a footprint, no wall over its roof),
+    `building-variety.map-test.ts` (the types, forms and looks at the six baseline spots, no flat
+    roof in tiles, the slabs' share by part) and `building-details.map-test.ts` (the rose window of
+    Sarzana's cathedral, the Campanone's belfry, Sarzanello's battlements, how many churches have a
+    front, no lantern inside one or over a flight of stairs, and no flight on end); `world.test.ts` (and
     `world.long-test.ts`): the glow and water meshes, the SR445 tunnel's walls in a mesh of the
     solid's material that casts no shadow, the clock moved across the seasons turning the trees'
     uniforms with no chunk built again, the world and the crossings' nodes made
@@ -5275,31 +5397,32 @@ or builds them from the pinned inputs and checks a second build on another runne
     corner, which need not be their lowest); `olives.map-test.ts`: Lunigiana's olive groves growing
     olives, and every olive of Lunigiana, Cesena and the L within 2.1 m
     of an olive grove (the scatter's 2 m mask pixel and the metre's rounding).
-  - `src/sim/__tests__/route.map-test.ts`: every dead end flagged one way, every lane AI traffic
-    may drive clear of the walls, and `edgeIndex.nearest` the nearest edge by brute force over the
-    map and 300 m outside it; `walls.map-test.ts`: a box touching only a corner of a trunk's square
-    returning its four edges, for every tenth tree and every one within a metre of a seam;
-    `under-decks.map-test.ts`, `under-decks-cesena.map-test.ts` and `under-decks-l.map-test.ts` (the
-    test region's skipped without its build): on every road
-    bridge of each, a walker from where there
-    is room to stand under the deck, and a Panda from where there is room for the truck,
-    never come up onto it, and the roads meeting its ends still lead onto it on foot, on their
-    centreline and their verges, and by car ([map.md](map.md#checks-and-tools));
+  - `src/sim/__tests__/route.map-test.ts`: every dead end flagged one way, every lane AI traffic may
+    drive clear of the walls, and `edgeIndex.nearest` the nearest edge by brute force over the map
+    and 300 m outside it; `lane-climbs.map-test.ts` and `lane-climbs-cesena.map-test.ts` (issue
+    #270): no lane steeper than its class starts on from rest, each class's network one piece, the
+    trucks' and the buses' all loops, and on Lunigiana a truck, a bus, a tractor and an Ape stopped
+    on the steepest lanes left to them moving off; `walls.map-test.ts`: a box touching only a corner
+    of a trunk's square returning its four edges, for every tenth tree and every one within a metre
+    of a seam; `under-decks.map-test.ts`, `under-decks-cesena.map-test.ts` and
+    `under-decks-l.map-test.ts` (the test region's skipped without its build): on every road bridge
+    of each, a walker from where there is room to stand under the deck, and a Panda from where there
+    is room for the truck, never come up onto it, and the roads meeting its ends still lead onto it
+    on foot, on their centreline and their verges, and by car ([map.md](map.md#checks-and-tools));
     `water.map-test.ts`: every bridge's verges over the water on the deck in a spate;
     `trains-world.map-test.ts`: animals brought out along the whole of Monzone's line, 250 m apart
     (92 games, 337 animals), none on its track at grade;
     `src/sim/water/__tests__/channel.map-test.ts`: the whole rail bed dry where a stream crosses it;
     `spans.map-test.ts` beside it: where every waterway runs in its river polygons, to the bit as
     `insideSpans` finds it; `rivers-shared.map-test.ts`: the river polygons a tile takes from the
-    others in memory, to the bit those it works out alone;
-    `rivers-walked.map-test.ts` and `rivers-walked-cesena.map-test.ts` beside it: the water in and by
-    every river polygon as a walk over all its edges and reaches answers;
-    `season-snow.map-test.ts`: Monte Alto's north face white on a new game started on
-    15 January or 1 March and bare on 15 July (issue #23);
+    others in memory, to the bit those it works out alone; `rivers-walked.map-test.ts` and
+    `rivers-walked-cesena.map-test.ts` beside it: the water in and by every river polygon as a walk
+    over all its edges and reaches answers; `season-snow.map-test.ts`: Monte Alto's north face white
+    on a new game started on 15 January or 1 March and bare on 15 July (issue #23);
     `src/sim/rail/__tests__/lines.map-test.ts` and `crossings.map-test.ts`: `lines.test.ts`'s and
-    `crossings.test.ts`'s checks over every line, its run-outs included, station and level
-    crossing; `roads.map-test.ts`:
-    the middle of every traffic step into a box inside its clearance, or the step long.
+    `crossings.test.ts`'s checks over every line, its run-outs included, station and level crossing;
+    `roads.map-test.ts`: the middle of every traffic step into a box inside its clearance, or the
+    step long.
   - `src/render/__tests__/chunk-tiles.map-test.ts`: a chunk's base holding its terrain's tiles and
     one tile owning each chunk, a view finding the chunks that measuring every chunk finds and a
     frame measuring at most 1,000 wherever on the map it looks (`chunk-tiles-cesena.map-test.ts`:

@@ -4,7 +4,7 @@ import type { Sink, Triangles } from "../geometry.ts"
 import { terrainY, yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
 import { prism } from "../ribbons.ts"
-import type { Look } from "./recipes.ts"
+import type { Look } from "./materials.ts"
 
 const BRICK = 0xa26448,
   TILE = 0x874c39,

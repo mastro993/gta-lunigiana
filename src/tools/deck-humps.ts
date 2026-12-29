@@ -38,15 +38,55 @@ export const keepStrictest = (
  * The level a clearance inside a deck or a bore asks one of its ends, at sample `k`: `z`, the
  * straight line between its ends as laid before the fit, moved as a whole to the bound; and
  * `eased`, the end's share of that move, whole where the bound lies in its half of the deck and,
- * past the middle, less by the ratio of its lever to the other end's. Moved whole for a crossing 10
+ * past the middle, less by the ratio of its lever to the other end's; the end nearer a bound the
+ * shares leave the deck off asks what is missing there too (`madeUp`). Moved whole for a crossing 10
  * m from its other end, the far end of Cesena's 62 m service bridge 1202071335 rose 8.0 m over its
- * ground to gain the deck 1.05 m.
+ * ground to gain the deck 1.05 m; moved by their shares alone, its ends left it 0.67 m short (issue
+ * #297).
  */
 export interface Ask {
   readonly k: number
   readonly kind: "min" | "max"
   readonly z: number
   readonly eased: number
+}
+
+/** A clearance bound at `t` of the way from a deck's end `k0` to its end `k1` (their samples), z m a.s.l. */
+interface Held {
+  readonly k0: number
+  readonly k1: number
+  readonly t: number
+  readonly kind: "min" | "max"
+  readonly z: number
+}
+
+/**
+ * What the nearer ends of `held`'s bounds ask past `asks`, their shares: where the straight deck
+ * between the levels its two ends ask (an end that asks none as laid, `laid`) still misses a bound,
+ * the end nearer it asks the level that brings the deck there. Each bound in turn, over what those
+ * before it ask: the bounds at the two edges of a road under a deck's middle, met by the ends'
+ * shares, ask nothing more.
+ */
+const madeUp = (
+  held: ReadonlyArray<Held>,
+  asks: ReadonlyArray<Ask>,
+  laid: ArrayLike<number>,
+): Array<Ask> => {
+  const more: Array<Ask> = []
+  for (const { k0, k1, t, kind, z } of held) {
+    const strictest = kind === "min" ? Math.max : Math.min
+    const level = (k: number) =>
+      strictest(
+        laid[k]!,
+        ...[...asks, ...more].flatMap((a) => (a.k === k && a.kind === kind ? [a.eased] : [])),
+      )
+    const missing = z - (level(k0) * (1 - t) + level(k1) * t)
+    if (kind === "min" ? missing <= 0 : missing >= 0) continue
+    const k = t <= 0.5 ? k0 : k1,
+      eased = level(k) + missing / Math.max(t, 1 - t)
+    more.push({ k, kind, z: eased, eased })
+  }
+  return more
 }
 
 /** What `fitHumped` reads of a chain: the profile in `laid`, its pieces, its pins and its bounds. */
@@ -85,7 +125,8 @@ export const fitHumped = ({ laid, items, spec, pins, strictest, bounds, ground0 
     const all = [...pins],
       held = new Map(strictest),
       heres: Array<Here> = [],
-      asks: Array<Ask> = []
+      asks: Array<Ask> = [],
+      across: Array<Held> = []
     const carried = new Map<number, ReadonlyArray<number>>()
     for (const b of bounds) {
       // The samples it may take: its own piece's, from its first vertex to its last.
@@ -116,6 +157,8 @@ export const fitHumped = ({ laid, items, spec, pins, strictest, bounds, ground0 
       const [k0, k1] = [at[0]!, at.at(-1)!],
         t = k1 === k0 ? 0 : (p.s[best]! - p.s[k0]!) / (p.s[k1]! - p.s[k0]!),
         deck = p.z[k0]! + (p.z[k1]! - p.z[k0]!) * t
+      if (at.length > 1 && b.kind !== undefined && !own)
+        across.push({ k0, k1, t, kind: b.kind, z: b.z })
       for (const k of at) {
         const z = b.tilt === true ? b.z + p.z[k]! - deck : b.z
         if (b.kind === undefined) all.push({ k, z })
@@ -131,7 +174,7 @@ export const fitHumped = ({ laid, items, spec, pins, strictest, bounds, ground0 
       if (own && isLifted(i) && spec.ramps !== true)
         heres.push({ deck: deckOf(i)[0], pin: { k: best, z: b.z, kind: b.kind } })
     }
-    return { pins: [...all, ...held.values()], heres, carried, asks }
+    return { pins: [...all, ...held.values()], heres, carried, asks, across }
   }
   /**
    * How far the steepest stretch at grade of 8 m (the check's window) within RELAX_REACH of the
@@ -161,7 +204,7 @@ export const fitHumped = ({ laid, items, spec, pins, strictest, bounds, ground0 
     return worst
   }
   let placed = place(new Set())
-  const { asks } = placed
+  const asks = [...placed.asks, ...madeUp(placed.across, placed.asks, p.z)]
   fitProfile(p, spec, placed.pins)
   // Only the decks whose neighbourhood stands in excess hump, and only the stretch within
   // HUMP_REACH of them is fitted again (decks whose stretches meet, as one): a chain is one fit,
@@ -215,5 +258,5 @@ export const fitHumped = ({ laid, items, spec, pins, strictest, bounds, ground0 
     else p.z.set(flat)
   }
   if (humped.size > 0) placed = place(humped)
-  return { ...placed, asks }
+  return { pins: placed.pins, heres: placed.heres, carried: placed.carried, asks }
 }

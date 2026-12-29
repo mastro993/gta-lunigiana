@@ -17,6 +17,7 @@
 import type { Layer, TileVectors } from "../sim/map/format/tile-file.ts"
 import { type Lamp, MAP } from "../sim/map/index.ts"
 import { tilesOver } from "../sim/map/tiles.ts"
+import { streetLampPiece } from "./buildings/front-lamps.ts"
 import { buildingPiece } from "./buildings/piece.ts"
 import { CHUNKS, chunkOf } from "./chunks.ts"
 import { fontanaMasini } from "./fontana-masini.ts"
@@ -28,7 +29,7 @@ import { manuzziPieces } from "./manuzzi.ts"
 import { openRoofPiece } from "./open-roofs.ts"
 import { hasParkingMarkings, parkingPiece } from "./parking.ts"
 import { railPieces, type RoadsNear } from "./rail.ts"
-import { lampPiece, streetLampOf } from "./sky/lamps.ts"
+import { streetLampOf } from "./sky/lamps.ts"
 import { stationPieces } from "./stations.ts"
 
 /**
@@ -186,7 +187,7 @@ export class Pieces {
       else if (hasParkingMarkings(area)) hold(areaKey(id), () => parkingPiece(area))
     })
     lamps.ids.forEach((id, k) =>
-      hold(this.lampBase + id, () => lampPiece(streetLampOf(lamps.items[k]!))),
+      hold(this.lampBase + id, () => streetLampPiece(streetLampOf(lamps.items[k]!))),
     )
     this.held[t] = { keys, lines, chunks }
   }

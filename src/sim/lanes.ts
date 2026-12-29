@@ -9,7 +9,7 @@
  */
 import { type Bits, hasBit, newBits, setBit } from "./bits.ts"
 import { carRadius, crossesAny, meets } from "./body.ts"
-import { segmentDistance } from "./collide.ts"
+import { segDist2, segmentDistance } from "./collide.ts"
 import { midpointOf } from "./edges.ts"
 import { atGrade, roadLevel } from "./map/ground.ts"
 import {
@@ -25,6 +25,7 @@ import {
   wallsNear,
 } from "./map/index.ts"
 import { type LaneTable, packLanes } from "./map/lane-table.ts"
+import { roadLineAt } from "./map/vectors.ts"
 import {
   LANE_CLASS_SPECS,
   LANE_CLASSES,
@@ -256,6 +257,10 @@ const largestPart = (sides: Float64Array): Float64Array => {
  */
 const CENTRE_MARGIN = 0.1
 
+/** How far apart the middles of two lanes keep where a bank moves one in, m: the widest vehicles pass, clear of each other's braking cone (above). */
+const PASSING =
+  Math.max(...LANE_CLASSES.map((cls) => VEHICLES[LANE_CLASS_SPECS[cls].model].width)) + 0.15
+
 /** The drive walls round `edge` for a lane class model of body length `length`: every wall `freeWidth` can meet within PASS_REACH, and every one a body circle can touch (half the body length out) at any side offset, with 1 m to spare. */
 const wallsAround = (edge: number, length: number): ReadonlyArray<Wall> =>
   wallsBeside(
@@ -295,6 +300,128 @@ const bodyFits = (
   }
 }
 
+/** How far apart `spec`'s front and rear axles stand, m. */
+const wheelbaseOf = ({ wheels }: VehicleSpec): number => {
+  const axles = wheels.map((w) => w.x)
+  return Math.max(...axles) - Math.min(...axles)
+}
+
+/**
+ * How far apart the grade along an edge is read, m: a road's break lies within a metre, and read every
+ * metre one of 23% under an Ape's wheels read 20%.
+ */
+const CLIMB_SAMPLE = 0.25
+
+/** Where (x, y), a point of the flat line `pts`, lies along it, m, and its vertices' places. */
+const placeOn = (pts: ReadonlyArray<number>, x: number, y: number): number => {
+  let best = Infinity,
+    place = 0
+  for (let k = 0, s = 0; k + 3 < pts.length; k += 2) {
+    const { d2, t } = segDist2(x, y, pts[k]!, pts[k + 1]!, pts[k + 2]!, pts[k + 3]!),
+      length = Math.sqrt((pts[k + 2]! - pts[k]!) ** 2 + (pts[k + 3]! - pts[k + 1]!) ** 2)
+    if (d2 < best) [best, place] = [d2, s + length * t]
+    s += length
+  }
+  return place
+}
+
+/** The point `along` m down the flat line `pts`, held to its ends, and `right` m to the right of the line there. */
+const pointBeside = (pts: ReadonlyArray<number>, along: number, right: number) => {
+  let left = Math.max(0, along),
+    point = { x: pts[0]!, y: pts[1]! }
+  for (let k = 0; k + 3 < pts.length; k += 2) {
+    const dx = pts[k + 2]! - pts[k]!,
+      dy = pts[k + 3]! - pts[k + 1]!,
+      length = Math.sqrt(dx * dx + dy * dy)
+    if (length === 0) continue
+    const on = Math.min(left, length)
+    point = {
+      x: pts[k]! + (dx * on + dy * right) / length,
+      y: pts[k + 1]! + (dy * on - dx * right) / length,
+    }
+    if (left <= length) break
+    left -= length
+  }
+  return point
+}
+
+/**
+ * How `edge` travelled `forward` lies on its road's own line: every CLIMB_SAMPLE m or less along it, both its ends included,
+ * where a model's middle is down the edge, and the road's own surface (`roadLevel`) `ahead` m on from there along the
+ * road's line and `right` m to the right of it. Not the ground wheels stand on (`groundZ`): where roads meet their surfaces
+ * blend, over steps of a metre or less, and one of those on a main road cut whole valleys off the Apes' and the tractors'
+ * networks.
+ */
+const profileOf = (edge: number, forward: boolean) => {
+  const { x, y, dx, dy, length } = laneOf(edge, forward),
+    road = graph.edgeRoad(edge),
+    { pts } = roadLineAt(road, x, y)!,
+    from = placeOn(pts, x, y),
+    to = placeOn(pts, x + dx * length, y + dy * length),
+    // Whether the edge runs down its road's line or up it.
+    way = to >= from ? 1 : -1,
+    samples = Math.ceil(length / CLIMB_SAMPLE)
+  return Array.from({ length: samples + 1 }, (_, i) => ({
+    along: (length * i) / samples,
+    levelAt: (ahead: number, right: number): number => {
+      const p = pointBeside(pts, from + ((to - from) * i) / samples + way * ahead, way * right)
+      return roadLevel(road, p.x, p.y) ?? atGrade(p.x, p.y)
+    },
+  }))
+}
+
+/**
+ * The steepest `edge` climbs over the wheelbase of lane class `cls`'s model, rise over run, on its road's centre line, and where:
+ * travelled `forward` or not, its middle how far along, m. A short ramp stalls a truck as a long one does, so never the
+ * edge's average.
+ */
+export const steepestClimb = (cls: LaneClass, edge: number) => {
+  const reach = wheelbaseOf(VEHICLES[LANE_CLASS_SPECS[cls].model]) / 2
+  let climb = 0,
+    along = 0,
+    forward = true
+  for (const at of profileOf(edge, true)) {
+    const rise = (at.levelAt(reach, 0) - at.levelAt(-reach, 0)) / (2 * reach)
+    if (Math.abs(rise) > climb) [climb, along, forward] = [Math.abs(rise), at.along, rise > 0]
+  }
+  return { climb, along: forward ? along : graph.edgeLength(edge) - along, forward }
+}
+
+/**
+ * How far one wheel of an axle may stand over the other, m: on a bank over it, a truck stopped at the SS62's edge with one
+ * front wheel 1.2 m up did not move off again.
+ */
+const TILT = 0.35
+
+/**
+ * How much the ground beside `edge`'s centre line holds lane class `cls`'s model fast on its lane travelled `forward` at `side`
+ * m right of the line, and how far along the lane at worst, m: the climb of the steeper of its two sides as a share of what
+ * it starts on from rest, or the step between an axle's wheels as a share of TILT; over 1, too much.
+ */
+export const bankOn = (cls: LaneClass, edge: number, forward: boolean, side: number) => {
+  const { model, climb } = LANE_CLASS_SPECS[cls],
+    { wheels } = VEHICLES[model],
+    front = Math.max(...wheels.map((w) => w.x)),
+    rear = Math.min(...wheels.map((w) => w.x)),
+    half = Math.max(...wheels.map((w) => w.y))
+  let share = -Infinity,
+    along = 0
+  for (const at of profileOf(edge, forward)) {
+    const [fl, fr, rl, rr] = [
+        at.levelAt(front, side - half),
+        at.levelAt(front, side + half),
+        at.levelAt(rear, side - half),
+        at.levelAt(rear, side + half),
+      ],
+      worst = Math.max(
+        Math.max(fl - rl, fr - rr) / (front - rear) / climb,
+        Math.max(Math.abs(fl - fr), Math.abs(rl - rr)) / TILT,
+      )
+    if (worst > share) [share, along] = [worst, at.along]
+  }
+  return { share, along }
+}
+
 /** The test `fitLanes` fits lane class `cls`'s lanes on `edge` by: whether its model's body clears the walls travelling `forward` at `side` m right of the centre line. */
 export const laneFitter = (
   cls: LaneClass,
@@ -303,16 +430,23 @@ export const laneFitter = (
   bodyFits(cls, edge, wallsAround(edge, VEHICLES[LANE_CLASS_SPECS[cls].model].length))
 
 /**
- * Lane class `cls`'s lane offset on traffic edge `edge` either way, into `sides` (by `stepKey`): the
+ * Lane class `cls`'s lane offset on traffic edge `edge`, b → a, then a → b: the
  * side its model keeps nearer the centre line than the nominal keep-right offset (its `inset`, its body never over
  * the centre line and `CENTRE_MARGIN` clear of it) where its body clears every wall along the lane there; else the
- * nominal offset, shrunk toward the centreline until it does (houses that crowd one side of the road); left as
- * it is (−1) where it does not fit even on the centreline, two cars could not pass between the walls (they
- * would meet head-on with no room to back out or turn round), or its road policy keeps it off the road.
+ * nominal offset, shrunk toward the centreline until it does (houses that crowd one side of the road). Where a bank at the
+ * road's edge would hold a class that never turns round fast (`bankOn`), its lane is moved on in until none does, or to
+ * where it does least, as far as the widest vehicle coming the other way still passes (PASSING; half each where both lanes lie by
+ * one): a bank closes no road, as that took the trucks
+ * off the A15 and out of Monzone. −1 where it does not fit even on the centreline, two cars could not pass between the
+ * walls (they would meet head-on with no room to back out or turn round), its road policy keeps it off the road, or the
+ * road climbs past what it starts on from rest (`climb`), either way: headed down it, it would come to roads it could not
+ * drive back from.
  */
-const fitLanes = (cls: LaneClass, edge: number, sides: Float64Array): void => {
-  const { model, roads } = LANE_CLASS_SPECS[cls]
-  if (!ROADS[roads](roadOf(edge))) return
+export const fitLanes = (cls: LaneClass, edge: number): readonly [back: number, on: number] => {
+  const none = [-1, -1] as const
+  const { model, roads, climb, loopsOnly } = LANE_CLASS_SPECS[cls],
+    { oneway } = roadOf(edge)
+  if (!ROADS[roads](roadOf(edge)) || steepestClimb(cls, edge).climb > climb) return none
   const { width, length, inset = 0 }: VehicleSpec = VEHICLES[model]
   const passing = width + VEHICLES[LANE_CLASS_SPECS.panda.model].width + PASS_MARGIN
   // Samples every LANE_SAMPLE m over the middle 80%: the same points travelled either way.
@@ -326,14 +460,42 @@ const fitLanes = (cls: LaneClass, edge: number, sides: Float64Array): void => {
     const c = lanePoint(ab, at(ab, i), 0)
     singleFile = freeWidth(metAt(walls, edge, c.x, c.y), ab, at(ab, i)) < passing
   }
-  if (singleFile) return
+  if (singleFile) return none
   const fits = bodyFits(cls, edge, walls)
   const inner = Math.min(nominal, Math.max(width / 2 + CENTRE_MARGIN, nominal - inset))
-  for (const forward of [false, true]) {
+  const clearOfWalls = (forward: boolean): number => {
     let side = inner < nominal && fits(forward, inner) ? inner : nominal
     while (side > 0 && !fits(forward, side)) side = Math.max(0, side - SIDE_STEP)
-    if (side > 0 || fits(forward, 0)) sides[stepKey({ edge, forward })] = side
+    return side > 0 || fits(forward, 0) ? side : -1
   }
+  const lanes = [clearOfWalls(false), clearOfWalls(true)] as const
+  if (!loopsOnly || Math.min(...lanes) < 0) return lanes
+  /** Whether a bank at the lane's edge `forward` moves it, for any class whose lanes one moves. */
+  const banked = (forward: boolean) =>
+    LANE_CLASSES.some(
+      (c) =>
+        LANE_CLASS_SPECS[c].loopsOnly && bankOn(c, edge, forward, lanes[forward ? 1 : 0]).share > 1,
+    )
+  const offBank = (forward: boolean): number => {
+    const start = lanes[forward ? 1 : 0]
+    let best = start,
+      { share: lowest } = bankOn(cls, edge, forward, start)
+    // Nothing drives a one-way road's other side.
+    if (lowest <= 1 || (oneway === true && !forward)) return start
+    const least =
+      oneway === true ? 0 : banked(!forward) ? PASSING / 2 : PASSING - lanes[forward ? 0 : 1]
+    for (
+      let side = start - SIDE_STEP;
+      lowest > 1 && side >= Math.max(0, least);
+      side -= SIDE_STEP
+    ) {
+      if (!fits(forward, side)) continue
+      const { share } = bankOn(cls, edge, forward, side)
+      if (share < lowest) [best, lowest] = [side, share]
+    }
+    return best
+  }
+  return [offBank(false), offBank(true)]
 }
 
 /**
@@ -347,7 +509,8 @@ export const bakeLanes = (): LaneTable => {
   const { trafficEdges } = graph
   const sides = perLaneClass(() => new Float64Array(graph.edgeCount * 2).fill(-1))
   for (const k of byTile(trafficEdges.length, (k) => midpointOf(trafficEdges[k]!)))
-    for (const cls of LANE_CLASSES) fitLanes(cls, trafficEdges[k]!, sides[cls])
+    for (const cls of LANE_CLASSES)
+      sides[cls].set(fitLanes(cls, trafficEdges[k]!), trafficEdges[k]! * 2)
   return packLanes(
     perLaneClass((cls) => {
       const part = largestPart(sides[cls]),
