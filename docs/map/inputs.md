@@ -52,8 +52,7 @@ stores 10 GiB and serves 10 GiB a month, Actions downloads included, while relea
 total or bandwidth limit (up to 2 GiB each, 1000 to a release). A pinned asset is never replaced, so
 an old commit's lock still fetches what it pinned. Commits before issue #6 tracked `data/raw` and
 the maps, so git overwrites or deletes them whenever it moves a checkout across that change (a pull,
-a rebase, a checkout); run `pnpm fetch-raw` and `pnpm maps` again afterwards (the Lunigiana build
-alone takes about 700–790 s).
+a rebase, a checkout); run `pnpm fetch-raw` and `pnpm maps` again afterwards.
 
 ## Changing the inputs
 

@@ -11,9 +11,9 @@ section holds the details.
 ### Maps in a fresh checkout
 
 The maps are not in git, so a fresh clone builds them once. `pnpm fetch-raw` downloads the files
-`data/raw.lock.json` lists, and `pnpm maps` builds both maps and the L test region. The Lunigiana
-map takes nearly all of the build's time. The tests and `pnpm lint` read the built maps too.
-[Map inputs](map/inputs.md) explains the inputs and how to change them.
+`data/raw.lock.json` lists, and `pnpm maps` builds both maps and the L test region. The tests and
+`pnpm lint` read the built maps too. [Map inputs](map/inputs.md) explains the inputs and how to
+change them.
 
 A new worktree can copy the maps from any worktree that built them from the same inputs: run `pnpm
 stream-setup <worktree>`.
