@@ -17,15 +17,27 @@ Where a bake's value goes in the map: a key of the global map or of one of its r
 _Avoid_: target, destination, slot
 
 **Map inputs**:
-The files whose change can move a built map: the raw lock, the parts' manifests, the package manifest and lock, and every file the build imports (`mapInputs` in `src/tools/map-key.ts`). CI's map cache key hashes them; the map stamp asks git whether they changed.
+The files whose change can move a built map: the raw lock, the parts' manifests, every file the build's programs import (`mapInputs` in `src/tools/map-key.ts`) and the npm code they run.
 _Avoid_: map sources (the surveys and OSM in `data/raw`), dependencies
+
+**Map key**:
+What a map is built from, as one hash: the code its programs run, tree-shaken and minified, the raw lock's hashes and the parts' manifests (`mapKeys` in `src/tools/map-key.ts`). Two checkouts with one key build the same map, so the store and CI keep each map under its key. A comment or a type in a map input moves no key.
+_Avoid_: cache key, map version (the format version), build hash (what the built map holds)
+
+**Cut**:
+A map cut into its tiles, its baked tables still empty: what the build's long stage leaves for the bakes, kept under a key of its own.
+_Avoid_: draft map, intermediate map
+
+**Store**:
+The machine's folder of what any checkout downloaded or built (`src/tools/store.ts`, `~/.cache/gta-lunigiana`): raw inputs by their hash, maps, cuts and baked tables by their keys, and the passes of slow tests. Deleting it costs time and nothing else.
+_Avoid_: cache (the service worker's, CI's), registry
 
 **Map change**:
 A change to a map input, which can move what a built map holds. Its rules are in [Every map change](docs/standards/map.md#every-map-change), its steps in the `map-change` skill ([.claude/skills/map-change/SKILL.md](.claude/skills/map-change/SKILL.md)).
 _Avoid_: map update, map edit (the built files are never edited by hand)
 
 **Map stamp**:
-The note a build leaves beside a map's tiles (`stamp.json`): the commit it started on, whether it is dirty (a map input had uncommitted changes, untracked files included, or `data/raw` did not hold what the lock pins, at the build's start or end, or a commit made while it ran moved a map input), and the build hash. It says whether a kept or copied map is the one a commit builds.
+The note a build leaves beside a map's tiles (`stamp.json`): the map key it was built from, the commit it started on, whether it is dirty (a map input had uncommitted changes then, untracked files included), and the build hash. A map is the one a checkout builds when its key is the checkout's.
 _Avoid_: BUILT_FROM, build info, map version (the format version); not the build hash stamped into each `.bin` file (`stampMap` in `stamp-map.ts`)
 
 **Provisional map**:
@@ -55,7 +67,7 @@ How far a map stands under its scale limits after a change, as a share of each: 
 _Avoid_: margin, slack, budget. Not the clearance under a bridge's deck or a tunnel's arch (`deck-walls.ts`, `bores.ts`).
 
 **Stream**:
-One agent's line of work on its own worktree and branch, beside others on the same repository: a part, a fix. `pnpm stream-setup` sets up its worktree.
+One agent's line of work on its own worktree and branch, beside others on the same repository: a part, a fix. `pnpm install --frozen-lockfile` and `pnpm maps` set up its worktree.
 _Avoid_: lane, track, job (CI's). Not a watercourse's stream, nor the tiles' streaming (`src/stream.ts`).
 
 **Survey reach**:

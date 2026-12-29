@@ -4,6 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { after } from "node:test"
 
+import { PROGRAMS } from "../programs.ts"
 import { writeLock } from "../raw-lock.ts"
 
 const dirs: Array<string> = []
@@ -45,7 +46,7 @@ export const write = (root: string, files: Record<string, string>): void => {
 }
 
 /** Commits every change in `root`; returns the new HEAD. */
-export const commit = (root: string, message: string): string => {
+const commit = (root: string, message: string): string => {
   git(root, "add", "-A")
   git(root, "commit", "--quiet", "--allow-empty", "-m", message)
   return git(root, "rev-parse", "HEAD")
@@ -64,11 +65,13 @@ export const mapRepo = (): { readonly root: string; readonly first: string } => 
     git(root, "init", "--quiet")
     git(root, "config", "status.showUntrackedFiles", "no")
     write(root, {
-      "src/tools/build-map.ts": `import "./terrain.ts"`,
+      ...Object.fromEntries(
+        Object.values(PROGRAMS)
+          .flat()
+          .map((name) => [`src/tools/${name}`, `import "./terrain.ts"`]),
+      ),
       "src/tools/terrain.ts": "export const CELL = 4",
       "data/parts/lucido.json": "{}",
-      "package.json": "{}",
-      "pnpm-lock.yaml": "",
       "README.md": "a map",
     })
     writeLock({}, join(root, "data/raw.lock.json"))

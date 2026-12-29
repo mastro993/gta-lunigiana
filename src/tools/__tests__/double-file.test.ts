@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 
-import { doubleFile } from "../double-file.ts"
+import { doubleFile, heldFile } from "../double-file.ts"
 
 test("runs written at indexes read back as written, the gaps and the nodes past the end as 0", () => {
   const file = doubleFile("test")
@@ -59,6 +59,22 @@ test("the file has no name once it is open, so a build killed by a signal leaves
     const into = new Float64Array(1)
     file.read(0, into)
     assert.equal(into[0], 1)
+  } finally {
+    file.close()
+  }
+})
+
+test("another holder of the descriptor reads the file, and what it writes is read once its runs are marked", () => {
+  const file = doubleFile("test")
+  try {
+    file.write(5, Float64Array.of(1))
+    const other = heldFile(file.fd, new Uint8Array(1))
+    other.write(3_000_000, Float64Array.of(2))
+    assert.equal(file.whole(3_000_001)[3_000_000], 0, "not known to be written")
+    file.mark(other.written())
+    const whole = file.whole(3_000_001)
+    assert.deepEqual([whole[5], whole[3_000_000]], [1, 2])
+    assert.equal(heldFile(file.fd, file.written()).whole(6)[5], 1)
   } finally {
     file.close()
   }

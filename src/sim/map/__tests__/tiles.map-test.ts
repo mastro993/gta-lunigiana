@@ -55,7 +55,7 @@ test("the tiles are the region's, those its parts' rectangles meet, listed south
 })
 
 test("the build stamped the map beside its tiles with a commit and the map's own build hash", () => {
-  // stream-setup and map-diff read this stamp; CI's map cache and artifacts carry it.
+  // The build finds a map it need not build again by this stamp, and map-diff prints it; CI's artifacts carry it.
   const stamp = readStamp(fileURLToPath(new URL(MAP.name, MAP_URL)))
   assert.ok(stamp !== undefined, `no stamp.json in ${MAP.name}/`)
   assert.match(stamp.head, /^[\da-f]{40}$/)

@@ -8,7 +8,7 @@
     "{src,lint,.claude/hooks}/**/__tests__/**/*.{test,long-test,map-test}.ts",
     "src/sim/map/__tests__/lookups.ts",
     "src/tools/__tests__/stand.ts",
-    "src/tools/{build-map,canopy-gate,ci-plan,ci-times,coverage,docs-find,fetch-lig,fetch-osm,fetch-raw,fetch-rer,fetch-rt,footprint-check,map-diff,map-key,mirror-raw,ortho,pick-canopy,pick-lidar,pick-sheets,pin-raw,playtest,png,preview-map,rt-index,sim-steps,stream-setup}.ts",
+    "src/tools/{bake-worker,build-cut,build-map,canopy-gate,ci-plan,ci-times,code-keys,coverage,docs-find,drain-land,fetch-lig,fetch-osm,fetch-raw,fetch-rer,fetch-rt,finish-map,footprint-check,map-diff,map-key,mirror-raw,ortho,paint-overview,pick-canopy,pick-lidar,pick-sheets,pin-raw,playtest,png,preview-map,rt-index,sample-grid,scatter-trees,sim-steps,test-memo,test-reads}.ts",
   ],
   "project": ["src/**/*.ts", "lint/**/*.ts", ".claude/hooks/**/*.ts"],
 }

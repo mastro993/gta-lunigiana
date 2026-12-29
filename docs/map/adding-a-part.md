@@ -92,8 +92,8 @@ Pick and fetch a part at a time, in `PARTS` order, as a part's fetch fills the t
 a later part. MATTM's lots (006, 007) are never picked: their CC BY-SA 3.0 IT would bind the map the
 trees are built into, which the ODbL binds ([The Ministry of the Environment's LiDAR](sources-land-cover.md#the-ministry-of-the-environments-lidar-not-used)). A source new to the
 chain is measured first with `node src/tools/canopy-gate.ts` ([Measure the canopy
-gate](tools.md#measure-the-canopy-gate)), quoted with its licence in [Sources: land cover and trees](sources-land-cover.md) and credited in the
-README, the three credit blocks of `index.html` and `pin-raw`'s `NOTES`. A part fetched before the
+gate](tools.md#measure-the-canopy-gate)), quoted with its licence in [Sources: land cover and trees](sources-land-cover.md) and credited in
+`CREDITS.md`, the three credit blocks of `index.html` and `pin-raw`'s `NOTES`. A part fetched before the
 canopy existed (or whose manifest lacks the elements a grown box adds to its tiles) runs `pnpm
 pick-lidar <part> --canopy --write`, then steps 2 to 5 with `pnpm fetch-rt <part> canopy`, which
 writes the canopy and nothing else (the grown-box steps:

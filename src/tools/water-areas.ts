@@ -363,6 +363,9 @@ export const waterAreas = (
 /** The nearest point on a river polygon's waterways: its surface there (m) and that water's depth. */
 type Nearest = (x: number, y: number) => { readonly surface: number; readonly depth: number }
 
+/** Each river polygon's lookup on each set of profiles it was asked on: every window it meets asks for it again. */
+const lookups = new WeakMap<CarvedArea, WeakMap<ReadonlyArray<Profile>, Nearest>>()
+
 /**
  * Nearest-point lookups on the profiles `wp` of each carved river polygon's waterways, on their
  * segments inside it (`within`; all of them where none is): a waterway's course outside the polygon
@@ -378,6 +381,11 @@ const nearestOn = (
   const out = new Map<CarvedArea, Nearest>()
   for (const area of areas) {
     if (area.waters === undefined) continue
+    const made = lookups.get(area)?.get(wp)
+    if (made !== undefined) {
+      out.set(area, made)
+      continue
+    }
     // Each part of a sample segment of the area's waterways inside it (all of them where none is):
     // its water, its sample and its ends' shares along it, bucketed; a lookup searches rings of
     // buckets out from its own until the next ring lies farther than the best found.
@@ -416,7 +424,7 @@ const nearestOn = (
           }
       }
     }
-    out.set(area, (x, y) => {
+    const nearest: Nearest = (x, y) => {
       const bi = Math.floor(x / BUCKET),
         bj = Math.floor(y / BUCKET)
       let best = Number.MAX_VALUE,
@@ -444,7 +452,9 @@ const nearestOn = (
       const [w, k] = segs[hit]!,
         p = wp[w]!
       return { surface: p.z[k]! + (p.z[k + 1]! - p.z[k]!) * at, depth: water[w]!.depth }
-    })
+    }
+    out.set(area, nearest)
+    lookups.set(area, (lookups.get(area) ?? new WeakMap()).set(wp, nearest))
   }
   return out
 }

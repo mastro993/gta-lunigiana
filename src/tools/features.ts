@@ -1,6 +1,6 @@
 // OSM -> map features in local metres: lines clipped to the play area, areas to the built terrain's
 // box; the buildings are building-features.ts's. Terrain-dependent fields are filled later: the
-// lines' z by build-terrain.ts, the buildings' z0 by `assembleMap` (build-output.ts).
+// lines' z by build-terrain.ts, the buildings' z0 by `assembleMap` (assemble-map.ts).
 import type { Area, Barrier, BusStop, Poi } from "../sim/map/index.ts"
 import { type AreaKind, isRoadClass, laneWidth, type RoadClass, ROADS } from "../sim/map/kinds.ts"
 import type { Evidence } from "./building-evidence.ts"

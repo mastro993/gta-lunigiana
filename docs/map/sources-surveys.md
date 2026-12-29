@@ -51,7 +51,8 @@ Regione Toscana's large-scale surveys, and Regione Liguria's NC5 past Tuscany's 
 buildings with their surveyed eave elevations, the road surfaces (Tuscany's with their street
 names), and the area each survey maps. Each source has an adapter that reads it into one record
 (`Survey` in `ctr.ts`, [One record and the sources' priority](features-buildings.md#one-record-and-the-sources-priority)), so the rest of the build reads every
-source alike; all five are CC BY 4.0 and credited in the README, `index.html` and the release notes.
+source alike; all five are CC BY 4.0 and credited in `CREDITS.md`, `index.html` and the release
+notes.
 `shp.ts` reads Tuscany's shapefiles (latin-1 tables, or the DBT's UTF-8, with the NULs some pad a
 number with dropped), and a part's manifest lists what `fetch-rt` downloads of each ([Adding a
 part](adding-a-part.md)); `fetch-lig` writes the NC5's layers as JSON.
