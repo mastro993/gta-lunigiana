@@ -79,6 +79,10 @@ back once it rests on a seat.
   its level, along the road at its ends. The walls stand at the ground's level, 2.5 m or more under
   the deck, so nobody on the deck or on the road onto it meets them
   ([map.md](map.md#walls-under-the-decks)), which `under-decks.map-test.ts` checks at every deck.
+- **In a road tunnel** the bore walls, 1 m past its carriageway, stop anyone on foot on its floor as
+  they stop a car, and open where a road on that level joins the bore (issue #268); nobody on the
+  hill over the tunnel meets them, however shallow (`WALK_SINK`), but where a steep floor lies so
+  near the ground that one wall cannot tell the two apart: there it holds the floor.
 - Knocked down, the player cannot steer and slides to a stop (10 m/s²).
 - **In a river, a stream, a lake or the sea** the player wades, slower the deeper it is (a sprint
   most of all) and pushed by the current, until the water reaches his chest or the current takes

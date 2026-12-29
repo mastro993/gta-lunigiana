@@ -82,17 +82,13 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
     // The buildings' floors, which the shipped map carries, and the tunnels' levels on the ground: a
     // bore opens a house's walls only where it passes the house at its level.
     const floors = floorsOf(grid, terrain.floors, buildings)
-    const onLevels = {
-      walls: [...decks.walls, ...bores.walls],
-      levels: [...decks.levels, ...bores.levels],
-    }
     /** `under`'s walls and the lifts' ends', which stop walkers and vehicles alike. */
     const andLifts = ({ walls, levels }: Levelled): Levelled => ({
       walls: [...walls, ...lifts.walls],
       levels: [...levels, ...lifts.levels],
     })
     const decked = { walk: andLifts(under.walk), drive: andLifts(under.drive) }
-    const walls = buildWalls(grid, roads, water, buildings, barriers, areas, onLevels, decked, {
+    const walls = buildWalls(grid, roads, water, buildings, barriers, areas, decks, bores, decked, {
       floors,
       level,
       terrain: ground.terrainZ,

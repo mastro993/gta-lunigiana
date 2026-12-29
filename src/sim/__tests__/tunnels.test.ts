@@ -1,4 +1,4 @@
-// Cars in a road tunnel's bore (issue #265): out to the walls the renderer draws BORE_KERB past its
+// Cars and people in a road tunnel's bore (issues #265, #268): out to the walls the renderer draws BORE_KERB past its
 // carriageway they stand on its floor, and at those walls they meet a wall on the floor's level,
 // never the hill over the tunnel, nor where it lies lower than the bore's top at its mouth. The
 // spot is the SR445's straight 172 m tunnel south-east of Gragnola (OSM way 552592651), found by
@@ -7,16 +7,19 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Ops } from "@typeonce/ritmo-math"
+import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
-import { carRadius } from "../body.ts"
+import { COVER } from "../../tools/bore-walls.ts"
+import { carRadius, walkBy } from "../body.ts"
 import { wheelsAt } from "../chassis.ts"
 import { segDist2 } from "../collide.ts"
+import { settleFooting } from "../footing.ts"
 import { roadsNear } from "../map/__tests__/vectors-near.ts"
-import { atGrade, roadLevel } from "../map/ground.ts"
+import { atGrade, roadLevel, terrainZ } from "../map/ground.ts"
 import { MAP } from "../map/index.ts"
-import { BORE_KERB, BORE_PAD, isBored } from "../map/kinds.ts"
+import { BORE_KERB, BORE_PAD, isBored, ONE_LEVEL } from "../map/kinds.ts"
 import { rolling, start } from "../testing.ts"
+import { PERSON_RADIUS } from "../tuning.ts"
 import { VEHICLE_MODELS, VEHICLES, type VehicleModel } from "../vehicles.ts"
 
 /** How far (−2328, 4420), the SR445 tunnel's middle, lies off line `pts`, squared, m². */
@@ -164,4 +167,87 @@ test("tunnels: a Panda steered into the SR445 tunnel's wall meets the wall on th
       `${label}: its middle ${widest.toFixed(2)} m off the centreline, the wall ${HALF + BORE_KERB} m`,
     )
   }
+})
+
+/** Someone on foot from `from` on ground at `z`, walking 0.05 m a step `turn` rad right of westward for `metres`: how far right of the centreline they got at most either way, m, where they end and their footing there. */
+const walk = (from: { x: number; y: number }, z: number, turn: number, metres: number) => {
+  const { angle } = inside(0, 0, turn),
+    step = { x: 0.05 * Ops.cos(angle), y: 0.05 * Ops.sin(angle) }
+  let at = { x: from.x, y: from.y },
+    footing = z,
+    widest = Math.abs(offLine(at.x, at.y))
+  for (let k = 0; k < metres / 0.05; k++) {
+    at = walkBy(at, step, PERSON_RADIUS, footing).position
+    footing = settleFooting(at.x, at.y, footing)
+    widest = Math.max(widest, Math.abs(offLine(at.x, at.y)))
+  }
+  return { at, footing, widest }
+}
+
+// Regression (issue #268): the bore walls stopped cars alone, so someone walking at the side of the
+// tunnel went through its drawn wall and, past its floor, stood 16.7 m up on the hill.
+test("tunnels: someone walking into the SR445 tunnel's side, square on or at 30° to it, stops at its wall and stays on its floor", () => {
+  for (const along of [6, 20, 40])
+    for (const turn of [Math.PI / 2, Math.PI / 6, -Math.PI / 6, -Math.PI / 2]) {
+      const from = inside(along, 0),
+        { at, footing, widest } = walk(from, roadLevel(TUNNEL, from.x, from.y)!, turn, 14),
+        label = `${along} m in, turned ${((turn * 180) / Math.PI).toFixed(0)}°`
+      assert.ok(
+        widest < HALF + BORE_KERB - PERSON_RADIUS + 0.1 && widest > HALF,
+        `${label}: ${widest.toFixed(2)} m off the centreline, the wall ${HALF + BORE_KERB} m`,
+      )
+      const off = Math.abs(footing - roadLevel(TUNNEL, at.x, at.y)!)
+      assert.ok(off < 0.1, `${label}: ${off.toFixed(2)} m off the floor`)
+    }
+})
+
+test("tunnels: someone on the hill over the SR445 tunnel walks across it, its walls on its floor's level alone", () => {
+  const from = inside(LENGTH / 2, -(HALF + 4)),
+    { at } = walk(from, terrainZ(from.x, from.y), Math.PI / 2, 2 * HALF + 8)
+  assert.ok(
+    offLine(at.x, at.y) > HALF + 3.5,
+    `stopped ${offLine(at.x, at.y).toFixed(2)} m right of the centreline`,
+  )
+})
+
+// Regression: the bore's walls stopped someone on the grass 0.7 m over the floor of an underpass, by its mouth, at a wall they
+// could not see. The spot is path 373345638's straight tunnel by Ponte di Arcola, found by its OSM id near (−17220, −4760), at
+// each place along either wall where the ground stands that near over its floor.
+test("tunnels: someone on the ground just over an underpass walks over its walls", () => {
+  const { index, pts, w } = roadsNear(-17220, -4760, 100).find((r) => r.id === 373345638)!,
+    [a, b] = [
+      { x: pts[0]!, y: pts[1]! },
+      { x: pts.at(-2)!, y: pts.at(-1)! },
+    ],
+    length = Vec2.distance(a, b),
+    on = Vec2.scale(Vec2.subtract(b, a), 1 / length),
+    side = { x: -on.y, y: on.x },
+    wide = w / 2 + BORE_KERB + 1,
+    /** The point `along` m in from its first mouth and `off` m to its left. */
+    over = (along: number, off: number) =>
+      Vec2.add(a, Vec2.add(Vec2.scale(on, along), Vec2.scale(side, off))),
+    cover = (along: number, off: number) => {
+      const p = over(along, off)
+      return atGrade(p.x, p.y) - (roadLevel(index, p.x, p.y) ?? NaN)
+    }
+  const near = (c: number) => c > COVER + 0.15 && c < ONE_LEVEL - 0.3
+  let crossed = 0
+  for (let along = 0; along < length; along += 0.1)
+    for (const way of [1, -1]) {
+      // From 1 m outside the wall up to its line, with ground over the floor all the way. Past it the bore's floor is the ground
+      // for anyone less than a level over it (`groundZ`).
+      const wall = way * (w / 2 + BORE_KERB),
+        reads = [0, 0.25, 0.5, 0.75, 1].map((out) => cover(along, wall + way * out))
+      if (!near(reads[0]!) || reads.some((c) => c <= COVER)) continue
+      let at = over(along, way * wide),
+        footing = atGrade(at.x, at.y)
+      for (let k = 0; k < (wide - Math.abs(wall)) / 0.05; k++) {
+        at = walkBy(at, Vec2.scale(side, -way * 0.05), PERSON_RADIUS, footing).position
+        footing = settleFooting(at.x, at.y, footing)
+      }
+      const left = Vec2.distance(at, over(along, wall))
+      assert.ok(left < 0.1, `${along.toFixed(1)} m in, stopped ${left.toFixed(2)} m short`)
+      crossed++
+    }
+  assert.ok(crossed > 5, `${crossed} places with ground just over it`)
 })
