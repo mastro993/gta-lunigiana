@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { segmentDistance } from "../../sim/collide.ts"
-import { ONE_LEVEL, ROAD_LIFT } from "../../sim/map/kinds.ts"
+import { BORE_KERB, ONE_LEVEL, ROAD_LIFT } from "../../sim/map/kinds.ts"
 import { PERSON_RADIUS } from "../../sim/tuning.ts"
 import { gridGround } from "../build-ground.ts"
 import { endSteps } from "../end-steps.ts"
@@ -133,19 +133,22 @@ test("endSteps: no wall along a raised road out of the deck's ends' reach, where
   )
 })
 
-// Regression: the hill over a tunnel read as another road's edge covering its outer metre, and two walls of Cesena's stood in it.
-test("endSteps: no wall in a tunnel under the edge of the road beside its deck's end", () => {
-  const tunnel = road(3, "service", 5, [-40, 5.2, 20, 5.2], [8, 8], "tunnel"),
-    { ground, walls } = scene([...BRIDGE, tunnel], () => 9),
-    floor = 8 + ROAD_LIFT.service
-  assert.ok(ground.atGrade(-3, 0) - ground.atGrade(-3, 4) > 0.8, "a step at the road's edge")
-  // Anywhere their body lies in its carriageway.
-  const room = 2.5 - PERSON_RADIUS
-  for (let y = 5.2 - room; y <= 5.2 + room; y += 0.1)
-    assert.ok(
-      !stopped(walls, floor, [-20, y], [10, y]),
-      `a wall in the tunnel at y ${y.toFixed(1)}`,
-    )
+// Regression: the hill over a tunnel read as another road's edge covering its outer metre, and two walls of Cesena's stood in it;
+// and past its carriageway, in the kerb out to the bore's walls, none was looked for.
+test("endSteps: no wall in a tunnel's bore under the edge of the road beside its deck's end", () => {
+  for (const middle of [5.2, 5.6]) {
+    const tunnel = road(3, "service", 5, [-40, middle, 20, middle], [8, 8], "tunnel"),
+      { ground, walls } = scene([...BRIDGE, tunnel], () => 9),
+      floor = 8 + ROAD_LIFT.service
+    assert.ok(ground.atGrade(-3, 0) - ground.atGrade(-3, 4) > 0.8, "a step at the road's edge")
+    // Anywhere their body lies inside the bore's walls.
+    const room = 2.5 + BORE_KERB - PERSON_RADIUS
+    for (let y = middle - room; y <= middle + room; y += 0.1)
+      assert.ok(
+        !stopped(walls, floor, [-20, y], [10, y]),
+        `a wall in the tunnel at y ${middle}, ${(y - middle).toFixed(1)} m off its middle`,
+      )
+  }
 })
 
 test("endSteps: a path meeting the deck's end over the edge of its road stays open to its walkers, the edge walled either side of it", () => {

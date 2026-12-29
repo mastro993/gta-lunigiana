@@ -4520,9 +4520,9 @@ deck only from its level, along the road at its ends.
   one stand on a road at the step's foot, on its level, but in the outer metre of its carriageway,
   0.7 m or more off its middle (`OVERHUNG`), which lies under the edge of the road over it, whose
   surface lifted whoever stepped there (`map.map-test.ts` lets a wall there only with the ground
-  stepping up behind it), and never in a tunnel, whose hill covers all of it. Opened wherever a
-  verge stood within 2 m of the end instead, the walls let walkers from under the decks up onto
-  them.
+  stepping up behind it), and never in a tunnel, whose hill covers all of it, out to its bore's
+  walls. Opened wherever a verge stood within 2 m of the end instead, the walls let walkers from
+  under the decks up onto them.
 
 The walls under the decks are worked out on the game's ground, as a deck's ends meet it: on the
 build's own ground copy they stood a few centimetres off, the most 2.41 m at the north end of

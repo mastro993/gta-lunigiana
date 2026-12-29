@@ -12,7 +12,7 @@ import { Ops } from "@typeonce/ritmo-math"
 
 import { segmentDistance } from "../sim/collide.ts"
 import type { Ground } from "../sim/map/ground-model.ts"
-import { ON_DECK, ONE_LEVEL, ROAD_PAD, vergeOf } from "../sim/map/kinds.ts"
+import { BORE_KERB, isBored, ON_DECK, ONE_LEVEL, ROAD_PAD, vergeOf } from "../sim/map/kinds.ts"
 import { PERSON_RADIUS } from "../sim/tuning.ts"
 import {
   type Deck,
@@ -226,7 +226,7 @@ export const endSteps = (
     near = nearBoxes(ends.map((e) => grownBox([e.x, e.y, e.x, e.y], reach(e)))),
     rounds = segIndex<true>(),
     ways = waysOnto(ground, roads, lines, ends),
-    carriageways = segIndex<number>()
+    rooms = segIndex<number>()
   for (const e of ends) rounds.add(e.x, e.y, e.x, e.y, reach(e), true)
   const byEnd = (x: number, y: number): boolean => {
     let by = false
@@ -234,13 +234,14 @@ export const endSteps = (
     return by
   }
   roads.forEach((r, i) => {
-    if (near(...grownBox(ringBox(lines[i]!.pts), r.w / 2)))
-      carriageways.addLine(lines[i]!.pts, r.w / 2, i)
+    // A bore's room reaches past its carriageway, out to its walls.
+    const room = r.w / 2 + (isBored(r) ? BORE_KERB : 0)
+    if (near(...grownBox(ringBox(lines[i]!.pts), room))) rooms.addLine(lines[i]!.pts, room, i)
   })
   const walls: Array<number> = [],
     levels: Array<number> = []
   /**
-   * Whether (x, y) lies on a road whose surface meets a wall of `level`, but in the strip of its edge
+   * Whether (x, y) lies on a road, or in a tunnel's bore, whose surface meets a wall of `level`, but in the strip of its edge
    * that the ground over the step covers (OVERHUNG): there that ground stands STEP or more over it
    * COVER to one side of the wall along (nx, ny). Never in a tunnel: the hill over it covers all of it, and lifts nobody
    * off its floor.
@@ -251,7 +252,7 @@ export const endSteps = (
       atGrade(x - nx * COVER, y - ny * COVER),
     )
     let on = false
-    carriageways.within(x, y, ({ data: road, r }, d2) => {
+    rooms.within(x, y, ({ data: road, r }, d2) => {
       const z = ground.roadLevel(road, x, y) ?? NaN,
         strip =
           roads[road]!.tunnel !== true &&
