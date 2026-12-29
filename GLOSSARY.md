@@ -568,8 +568,12 @@ A tenant's mark on a building, drawn as blocks of colour with no text and lit at
 _Avoid_: Label, logo, POI (where it comes from)
 
 **Frontage**:
-What stands on a front's ground storey: shop windows and awnings, a portico's arches, and the board of a tenant's sign or of a public building's own use.
+What stands on a front: on its ground storey shop windows and awnings, a portico's arches, and the board of a tenant's sign or of a public building's own use, and on a farmhouse's top one a loggia's arches.
 _Avoid_: Shopfront (a sign's value), facade (any wall)
+
+**Open front**:
+A hay barn's front (a fienile's): brick piers with a dark bay and hay behind them, inside the footprint, in place of a door and windows; a low barn (a stalla) is shut.
+_Code_: `openFrontOf` · _Avoid_: Frontage (what stands on a front's wall), portico
 
 **Piagne**:
 Lunigiana's roofs of grey sandstone slabs, on a share of the old houses and metati that rises up the valley.

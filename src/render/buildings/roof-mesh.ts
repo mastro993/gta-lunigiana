@@ -39,14 +39,19 @@ const overFootprint = (
     upward(tris, corners[i!]!, corners[j!]!, corners[k!]!, hex)
 }
 
-/** `wing`'s slopes in the colour `hex`, their eaves at render y `eave`, and its gables in the colour `wall` where it closes its own. */
-const drawWing = (tris: Triangles, wing: Wing, eave: number, hex: number, wall?: number): void => {
-  const { cx, cy, ux, uy, l, w, pitch, ends, out } = wing
-  const p = (u: number, v: number, rise: number): Point => [
+/** The point `u` m along `wing` from its centre, `v` m to the left of its ridge and `rise` m over its eaves at render y `eave`, in three space. */
+export const onWing =
+  ({ cx, cy, ux, uy }: Wing, eave: number) =>
+  (u: number, v: number, rise: number): Point => [
     cx + ux * u - uy * v,
     eave + rise,
     -(cy + uy * u + ux * v),
   ]
+
+/** `wing`'s slopes in the colour `hex`, their eaves at render y `eave`, and its gables in the colour `wall` where it closes its own. */
+const drawWing = (tris: Triangles, wing: Wing, eave: number, hex: number, wall?: number): void => {
+  const { l, w, pitch, ends, out } = wing,
+    p = onWing(wing, eave)
   /** The eave's corner by end `e` (0 at −u, 1 at +u) on side `s` (0 at −v, 1 at +v). */
   const corner = (e: 0 | 1, s: 0 | 1): Point => {
     const end = ends[e],

@@ -81,7 +81,7 @@ test("at each baseline spot the types, the roof forms and the neighbours' looks 
   }
 })
 
-test("no flat roof is drawn as tiles, every courtyard and deep block is flat, or low metal on an industrial one, and each building is drawn up to its top", (t) => {
+test("no flat roof is drawn as tiles, every courtyard and deep block is flat, or low metal or glass on a works or a greenhouse, and each building is drawn up to its top", (t) => {
   const counts = new Map<string, number>()
   for (const b of BUILDINGS) {
     const { roof, eave } = lookOf(b),
@@ -108,7 +108,7 @@ test("no flat roof is drawn as tiles, every courtyard and deep block is flat, or
       assert.ok(b.type === "ruin" || top > eave + 0.2, `${what}: no parapet`)
     } else
       assert.ok(rise <= (b.type === "industrial" ? 0.1764 : 0.4001), `${what}: ${rise} a metre`)
-    if (b.type === "industrial") assert.notEqual(roof.form, "flat", what)
+    if (b.type === "industrial" || b.type === "greenhouse") assert.notEqual(roof.form, "flat", what)
     else if (roof.form !== "flat") {
       const { a, b: half } = orientedBox(b.outer),
         deep =
