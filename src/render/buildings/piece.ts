@@ -175,9 +175,10 @@ export const buildingPiece = (b: Building): Piece => ({
     const sink = at(b.outer[0]!, b.outer[1]!),
       look = lookOf(b),
       stairs = look.stairs ? stairsOf(b, look.eave) : undefined,
-      frontage = frontageOf(b, look)
+      specialFacade = customCesenaFacade(b) || cesenaTheater(b),
+      frontage = specialFacade ? undefined : frontageOf(b, look)
     drawWalls(sink.solid, b, look)
-    if (!customCesenaFacade(b) && !cesenaTheater(b)) drawOpenings(sink, b, look, stairs, frontage)
+    if (!specialFacade) drawOpenings(sink, b, look, stairs, frontage)
     drawRoof(sink.solid, b, look.roof, look.eave, look.roofHex, look.wallHex)
     drawCesenaLandmark(sink, b, look)
     drawCesenaTheater(sink, b, look)

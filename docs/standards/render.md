@@ -4,69 +4,77 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
 [CODING_STANDARDS.md](../../CODING_STANDARDS.md):
 
 - **Settled design**: the user chose the look and the controls, so keep them unless the user asks
-  for a change: real low-poly 3D rendered at low resolution and upscaled nearest-neighbour, with
-  no sprites; an orthographic camera at 30°, for exact 2:1 pixel lines; the home view north-west of
-  the player; quarter turns on Q/E, eased over about 1/3 s; driving, a view that follows the car on
-  a spring, the road ahead up the screen, and settles on the nearest quarter turn when the player
-  gets out (a train is followed as a car is); the sun on its real arc for the game
-  date and time, fixed in the sky whichever way the view looks, so turning the view never moves a
-  shadow; F or Enter as the
-  action key; on a touch screen, every control on the screen (a stick to walk; in a vehicle ◀ ▶
-  buttons on the left, hidden in a train, and Gas and Brake on the right, pressing the keys as the
-  keyboard does) and
-  the game landscape only, turned a quarter when the phone is held upright; while the world hides
-  the player, a see-through circle opens round them with a crisp outlined edge (no dither), and
-  shuts once they are in sight again; in a road tunnel and heading into one (2026-12-21), the
-  circle opens over the bore whether or not the world hides the player, two to three seconds
-  before its mouth (round the player while the world still hides them short of it), and shows its road, the cars in it and its walls' stubs on the hill's rock;
-  on the coast (2026-11-17), sand wet only under 0.2 m, the
-  sea's foam a crisp band where it is under 0.3 m deep, river water the sea holds up in the sea's
-  colours, and the clear colour and the maps' background past the play area left forest green;
-  tunnel mouths open (2026-12-20): the road or the track is seen running in under the throat's
-  dark lining, and a car or a train going in, as far as the dark at the throat's far end;
-  the towns glow at night (2026-12-28): every street lamp in view lights its street and the house
-  fronts in amber, under dark roofs, the pedestrian streets of the historic centres too, its light
-  ending at the houses with a hard edge, and people, animals, cars and trains cast hard shadows in
-  the lamps' and the headlights' light;
-  graphics (2026-12-14, [the spec](../specs/graphics-quality.md)): Low, Medium, High and Ultra
-  presets and a switch per effect in Settings, Medium at a touch screen's first launch and High
-  elsewhere, never lowered by the game itself; shadows stay hard (`BasicShadowMap`): the 2048 map
-  at Medium and High, a 4096 one at Ultra (Shadows Sharp), and none at Low (Shadows Off), where a
-  dark disc fading at its rim lies under each standing person, animal and vehicle instead; ambient
-  occlusion darkens contacts in two or three hard steps, no noise, at High and Ultra, and edge
-  highlights light a one-texel line on the lit side of convex creases beside the dark outlines at
-  Medium, High and Ultra; at Medium, High and Ultra too, ground far behind a crest fades toward
-  the sky's colour (distance haze), the frame warms with the sun low and turns bluer at dusk,
-  noon and night untouched (golden hour), the sun, the moon and the night lights glint in two hard
-  steps on the water, which sparkles, and on road vehicles' bodies, never on trains, while street
-  lamps and headlights streak on wet roads and squares toward the camera (shine), and lamps,
-  lit windows,
-  headlights, signal lamps, fire and bolts spill their light past full brightness into the texels
-  round them, stepping texel by texel (bloom); at High and Ultra, trunks, houses and ridges leave
-  dark streaks in the sunlit valley fog and hill cloud (sun shafts, which need Shadows on), at
-  night in rain, snow or fog a cone of light shows ahead of each headlight and under each street
-  lamp (lamp beams), and banks, bridges, houses and boats mirror in the sea, lakes and rivers,
-  where the frame shows them, by 0.4 of the water's colour, never on foam, the current's streaks
-  or rain rings, and people, cars, house fronts and lit windows mirror in wet roads, paved
-  squares and their
-  puddles (reflections), and grass tufts stand in the meadows, pastures, gardens and
-  olive groves, swaying at their tips, drying to straw in a summer drought and sinking under
-  snow, with poppy red, daisy white, buttercup yellow and a few violet flowers among them for six
-  weeks from 10 April, later the higher, and stones lie on scree, bare rock and the rivers' gravel
-  (ground cover); at Medium, High and Ultra, leaves in their tree's autumn colour fall from the
-  broadleaf trees round the player from each tree's colouring to its fall, and a few from the
-  marcescent oaks' dead leaves until spring, drifting with the wind and lying a few seconds where
-  they land, and fireflies flash yellow-green about once a second over meadows and wood edges,
-  away from street lamps, on dry, calm, mild nights of their early-summer season (later the
-  higher) from an hour after sunset to 23:30, one texel each with the bloom round it, glowing
-  steadily under reduced motion (ambient life); Weather detail, a level of its own (Off at Low, Low at
-  Medium, High at High and Ultra): from Low, rain splashes as pale texels on the ground and roofs
-  that change 3 times a second and hold still under reduced motion, and wheels leave tracks in
-  the snow; at High, cars also throw pale spray on wet roads and dust on dry unpaved ones.
+  for a change:
+  - **Rendering style**: real low-poly 3D rendered at low resolution and upscaled
+    nearest-neighbour, with no sprites.
+  - **Camera**: an orthographic camera at 30°, for exact 2:1 pixel lines; the home view
+    north-west of the player; quarter turns on Q/E, eased over about 1/3 s; driving, a view that
+    follows the car on a spring, the road ahead up the screen, and settles on the nearest quarter
+    turn when the player gets out (a train is followed as a car is).
+  - **Sun**: the sun on its real arc for the game date and time, fixed in the sky whichever way
+    the view looks, so turning the view never moves a shadow.
+  - **Keys**: F or Enter as the action key.
+  - **Touch screens**: every control on the screen (a stick to walk; in a vehicle ◀ ▶ buttons on
+    the left, hidden in a train, and Gas and Brake on the right, pressing the keys as the keyboard
+    does) and the game landscape only, turned a quarter when the phone is held upright.
+  - **See-through cut**: while the world hides the player, a see-through circle opens round them
+    with a crisp outlined edge (no dither), and shuts once they are in sight again; in a road
+    tunnel and heading into one (2026-12-21), the circle opens over the bore whether or not the
+    world hides the player, two to three seconds before its mouth (round the player while the
+    world still hides them short of it), and shows its road, the cars in it and its walls' stubs on
+    the hill's rock.
+  - **The coast** (2026-11-17): sand wet only under 0.2 m, the sea's foam a crisp band where it is
+    under 0.3 m deep, river water the sea holds up in the sea's colours, and the clear colour and
+    the maps' background past the play area left forest green.
+  - **Tunnel mouths** (2026-12-20): open; the road or the track is seen running in under the
+    throat's dark lining, and a car or a train going in, as far as the dark at the throat's far
+    end.
+  - **Night** (2026-12-28): the towns glow; every street lamp in view lights its street and the
+    house fronts in amber, under dark roofs, the pedestrian streets of the historic centres too,
+    its light ending at the houses with a hard edge, and people, animals, cars and trains cast
+    hard shadows in the lamps' and the headlights' light.
+  - **Graphics presets** (2026-12-14, [the spec](../specs/graphics-quality.md)): Low, Medium, High
+    and Ultra presets and a switch per effect in Settings, Medium at a touch screen's first launch
+    and High elsewhere, never lowered by the game itself. The effects by level:
+    - **Shadows**: stay hard (`BasicShadowMap`): the 2048 map at Medium and High, a 4096 one at
+      Ultra (Shadows Sharp), and none at Low (Shadows Off), where a dark disc fading at its rim
+      lies under each standing person, animal and vehicle instead.
+    - **Ambient occlusion and edge highlights**: ambient occlusion darkens contacts in two or
+      three hard steps, no noise, at High and Ultra, and edge highlights light a one-texel line on
+      the lit side of convex creases beside the dark outlines at Medium, High and Ultra.
+    - **At Medium, High and Ultra**: ground far behind a crest fades toward the sky's colour
+      (distance haze); the frame warms with the sun low and turns bluer at dusk, noon and night
+      untouched (golden hour); the sun, the moon and the night lights glint in two hard steps on
+      the water, which sparkles, and on road vehicles' bodies, never on trains, while street lamps
+      and headlights streak on wet roads and squares toward the camera (shine); and lamps, lit
+      windows, headlights, signal lamps, fire and bolts spill their light past full brightness into
+      the texels round them, stepping texel by texel (bloom).
+    - **At High and Ultra**: trunks, houses and ridges leave dark streaks in the sunlit valley fog
+      and hill cloud (sun shafts, which need Shadows on); at night in rain, snow or fog a cone of
+      light shows ahead of each headlight and under each street lamp (lamp beams); banks, bridges,
+      houses and boats mirror in the sea, lakes and rivers, where the frame shows them, by 0.4 of
+      the water's colour, never on foam, the current's streaks or rain rings, and people, cars,
+      house fronts and lit windows mirror in wet roads, paved squares and their puddles
+      (reflections); and grass tufts stand in the meadows, pastures, gardens and olive groves,
+      swaying at their tips, drying to straw in a summer drought and sinking under snow, with
+      poppy red, daisy white, buttercup yellow and a few violet flowers among them for six weeks
+      from 10 April, later the higher, and stones lie on scree, bare rock and the rivers' gravel
+      (ground cover).
+    - **Ambient life** (at Medium, High and Ultra): leaves in their tree's autumn colour fall from
+      the broadleaf trees round the player from each tree's colouring to its fall, and a few from
+      the marcescent oaks' dead leaves until spring, drifting with the wind and lying a few
+      seconds where they land, and fireflies flash yellow-green about once a second over meadows
+      and wood edges, away from street lamps, on dry, calm, mild nights of their early-summer
+      season (later the higher) from an hour after sunset to 23:30, one texel each with the bloom
+      round it, glowing steadily under reduced motion.
+    - **Weather detail**, a level of its own (Off at Low, Low at Medium, High at High and Ultra):
+      from Low, rain splashes as pale texels on the ground and roofs that change 3 times a second
+      and hold still under reduced motion, and wheels leave tracks in the snow; at High, cars also
+      throw pale spray on wet roads and dust on dry unpaved ones.
 - **Axes**: Three.js world axes are (east, up, −north), so the map point (x, y) at height h is
   (x, h, −y).
 - **Streaming**: a chunk build keeps giving the same result as cutting the same area from a
-  whole-map build ([architecture.md](../architecture.md), "Rendering"). A chunk builds only once
+  whole-map build ([Chunks and the tiles they read](../architecture/render-world.md#building-chunks-as-the-view-moves)). A chunk builds only once
   every map tile its build reads is in memory (`src/render/chunk-tiles.ts`), since a read off the
   tiles in memory throws "map tile i_j not loaded": a new piece that reads the ground more than
   50 m from the segments it draws gives that area as its `reads` box (`Piece.reads`). Nothing at
@@ -89,9 +97,9 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   `src/render/order.ts` (blob shadows 0, tyre marks 1, smoke, the falling leaves and the x-ray 2,
   a wreck's flames and a blast's flash 3, a blast's fireball and embers 4, bolts 5, rain and snow
   6, the lamp beams and the fireflies 7;
-  [architecture.md](../architecture.md), "Shader warm-up and draw order"): three otherwise sorts
+  [Shader warm-up and draw order](../architecture/render-surface.md#shader-warm-up-and-draw-order)): three otherwise sorts
   transparents by distance, and their order flips as the camera moves.
 - **Performance**: measure in the browser ([playtest.md](playtest.md)) and update
-  architecture.md's performance numbers: first frame, JS heap after GC, chunk build times, and
+  the performance numbers in the render docs ([architecture.md](../architecture.md)): first frame, JS heap after GC, chunk build times, and
   60 fps with no frame over 30 ms. They are the record the next render change measures against,
   so they stay in the doc ([map.md](map.md) sends a map build's figures to the PR body).

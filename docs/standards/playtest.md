@@ -29,11 +29,14 @@ this WebGL page, so drive headless Chrome over CDP:
    its budgets (the first frame, the frames after it and the heap; the longest task and the bytes before
    it are reported), and for a 40 m/s run across the map's tile seams (the slowest frame
    at each seam, the tiles in memory and the heap at the end), run
-   `pnpm playtest shots|perf|drive … --port <port>`
-   ([docs/map-parts.md](../map-parts.md#adding-a-part)); `perf` loads on a cold cache
+   `pnpm playtest shots|perf|drive … --port <port>` (`src/tools/playtest.ts` runs the modes, with
+   `playtest-cli.ts` reading the flags, `playtest-perf.ts` and `playtest-warm.ts` the start-up
+   budgets, `playtest-drive.ts` the drive, `playtest-frames.ts` the frames mode, and `cdp.ts` the
+   protocol client they share)
+   ([Tools for parts and maps](../map/tools.md)); `perf` loads on a cold cache
    (`--warm`: a second visit, after the service worker kept the
    first one's files, on a production build), and fails on a broken budget
-   ([Start-up budgets](../architecture.md#start-up-budgets)); `shots` and `perf` take
+   ([Start-up budgets](../architecture/start-up-budgets.md)); `shots` and `perf` take
    `--date YYYY-MM-DD` to start the game on another day (its snow and its woods' leaves) and
    `--time HH:MM` to hold the clock at that Rome time (noon with `--date` alone; the game still
    starts at 08:00, so the people and traffic in view of the start are 08:00's until they leave the
@@ -46,6 +49,9 @@ this WebGL page, so drive headless Chrome over CDP:
    graphics switches; `frames` takes it more than once to compare at the first set and time every
    set, the sets taking turns each round (the GPU's clock moves more between runs than between
    presets), and
+   `--wait s` (6) is the time a shot waits for the world to stream, `--seconds s` (perf: 10; drive:
+   the route's length at its speed) the time a mode runs, and `--speed m/s` (40) and
+   `--route x1,y1,x2,y2,…` the drive's pace and path;
    `shots`, `frames`, `drive` and `perf --at` need the dev server. To show a render change keeps
    today's frame, or to time it against the frame before it, write the base with
    `node src/tools/playtest-frames.ts [<commit>]` (the merge-base with `origin/main` by default;
@@ -87,7 +93,7 @@ this WebGL page, so drive headless Chrome over CDP:
    in mobile mode. Drive the touch controls with `Input.dispatchTouchEvent`.
 4. Dev builds expose `window.gta`: `renderer`, `view`, `scene`, `world`, `effects` (its
    `crossings.boxes` hold each level crossing's barriers and road lights, as the render last set
-   them; `undefined` at a foot crossing), `heightAt` (exact where its tile is in memory, else the coarse
+   them; `undefined` at a foot crossing), `graphics` (the graphics settings' store: `gta.graphics.choose("low")`), `blobs` (the blob shadows it shows with Shadows Off), `heightAt` (exact where its tile is in memory, else the coarse
    grid's height), `player()`, `tiles()` (the keys of the tiles in memory, in key order),
    `teleport(x, y, angle)` (below), `handling()` (the handling knobs in force), `audio` (`level()`
    gives the output in dBFS), `sky`, `skyLook()`, `trains()`, `traffic()` (each traffic vehicle's

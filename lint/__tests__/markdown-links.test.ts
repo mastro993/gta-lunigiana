@@ -1,50 +1,31 @@
 import assert from "node:assert/strict"
-import { execFileSync } from "node:child_process"
-import { readFileSync } from "node:fs"
-import { join, posix } from "node:path"
+import { posix } from "node:path"
 import { test } from "node:test"
 
-const root = join(import.meta.dirname, "..", "..")
+import { headingsOf, readRepo, repoFiles, unfenced } from "../../src/tools/docs-sections.ts"
 
-/** GitHub's anchor for a heading's text (github-slugger): lower case, punctuation gone, spaces to hyphens. */
+/** GitHub's anchor for a heading's text (github-slugger): lower case, punctuation and tags outside code gone, spaces to hyphens. */
 const slug = (heading: string): string =>
   heading
     .replaceAll(/!?\[([^\]]*)\]\([^)]*\)/gu, "$1")
-    .replaceAll(/<[^>]+>/gu, "")
+    .replaceAll(/(`[^`]*`)|<[^>]+>/gu, "$1")
     .replaceAll(/[*`]/gu, "")
     .trim()
     .toLowerCase()
     .replaceAll(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, "")
     .replaceAll(" ", "-")
 
-/**
- * A markdown file's lines outside fenced code blocks. A fence closes only on a run of its own
- * marker (backticks or tildes) at least as long, so a ``` line inside a ~~~ block stays code.
- */
-const unfenced = (text: string): string[] => {
-  let open: string | null = null
-  const lines: string[] = []
-  for (const line of text.split("\n")) {
-    const fence = /^\s*(`{3,}|~{3,})/u.exec(line)?.[1]
-    if (open == null && fence != null) open = fence
-    else if (open != null && fence != null && fence[0] === open[0] && fence.length >= open.length)
-      open = null
-    else if (open == null) lines.push(line)
-  }
-  return lines
-}
-
 const proseLines = (text: string): string[] =>
-  unfenced(text).map((line) => line.replaceAll(/`[^`]*`/gu, (code) => " ".repeat(code.length)))
+  unfenced(text)
+    .filter((line) => line !== null)
+    .map((line) => line.replaceAll(/`[^`]*`/gu, (code) => " ".repeat(code.length)))
 
 /** The anchors a markdown file offers: its headings' slugs, numbered on repeats as GitHub does. */
 const anchorsOf = (text: string): Set<string> => {
   const anchors = new Set<string>()
   const seen = new Map<string, number>()
-  for (const line of unfenced(text)) {
-    const heading = /^#{1,6}\s+(.*?)(\s+#+)?\s*$/u.exec(line)
-    if (heading?.[1] == null) continue
-    const base = slug(heading[1])
+  for (const heading of headingsOf(text)) {
+    const base = slug(heading.text)
     const repeats = seen.get(base) ?? 0
     seen.set(base, repeats + 1)
     anchors.add(repeats === 0 ? base : `${base}-${repeats}`)
@@ -104,6 +85,7 @@ test("a heading's anchor follows GitHub's slug rules", () => {
   assert.equal(slug("Known data limitations"), "known-data-limitations")
   assert.equal(slug("Rivers' flow — and [depth](water.md)"), "rivers-flow--and-depth")
   assert.equal(slug("`road_levels.ts` and Àulla"), "road_levelsts-and-àulla")
+  assert.equal(slug("`pnpm pick <part> [--write]` <b>now</b>"), "pnpm-pick-part---write-now")
 })
 
 test("a repeated heading's anchor is numbered, and code blocks hold no headings", () => {
@@ -141,20 +123,18 @@ test("links are found outside code, and a missing file or heading is reported", 
 })
 
 test("every relative link and anchor in the tracked markdown resolves", () => {
-  const listed = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" })
-  const files = listed.split("\0").filter((f) => f !== "")
+  const files = repoFiles()
   const paths = filesAndFolders(files)
-  const read = (path: string): string => readFileSync(join(root, path), "utf8")
   const cache = new Map<string, Set<string>>()
   const anchors = (path: string): Set<string> => {
-    const found = cache.get(path) ?? anchorsOf(read(path))
+    const found = cache.get(path) ?? anchorsOf(readRepo(path))
     cache.set(path, found)
     return found
   }
   const broken = files
     .filter((f) => f.endsWith(".md"))
     .flatMap((from) =>
-      targetsOf(read(from)).flatMap((target) => {
+      targetsOf(readRepo(from)).flatMap((target) => {
         const problem = brokenLink(from, target, paths, anchors)
         return problem == null ? [] : [`${from}: (${target}) ${problem}`]
       }),

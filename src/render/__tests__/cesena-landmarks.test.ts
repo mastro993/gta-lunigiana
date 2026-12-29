@@ -12,8 +12,10 @@ import {
   manuzziStandPoint,
 } from "../../sim/map/cesena-access.ts"
 import { MAP } from "../../sim/map/index.ts"
+import { facesOf } from "../buildings/__tests__/shapes.ts"
+import { drawFrontage, frontageOf } from "../buildings/frontage.ts"
 import { buildingPiece } from "../buildings/piece.ts"
-import { topOf } from "../buildings/recipes.ts"
+import { lookOf, topOf } from "../buildings/recipes.ts"
 import { emptySink } from "../geometry.ts"
 import { terrainY, yOf } from "../ground.ts"
 import { manuzziStructurePieces } from "../manuzzi-structure.ts"
@@ -49,6 +51,33 @@ test("the Rocca has an elevated patrol walk without roofing its courtyard", () =
     if (h > yOf(86.7)) battlement++
   }
   assert.ok(walk > 30 && battlement > 100)
+})
+
+test("custom Cesena façades do not draw generic frontages over their details", () => {
+  let generated = 0
+  for (const [id, x, y] of [
+    [185180766, 525.5, 699.5],
+    [153198387, 67, -30],
+    [153199080, -65, -239],
+    [153197925, 431, -335],
+    [153201156, 450, -425],
+  ] as const) {
+    const site = sample(id, x, y)[0]
+    assert.ok(site, `missing building ${id}`)
+    const frontage = frontageOf(site.b, lookOf(site.b))
+    if (frontage === undefined) continue
+    const generic = emptySink()
+    drawFrontage(generic, site.b, frontage)
+    const keys = new Set(
+      facesOf(site.mesh).map(({ at, rgb }) => `${at.join(",")}|${rgb.join(",")}`),
+    )
+    const overlap = facesOf(generic.solid).filter(({ at, rgb }) =>
+      keys.has(`${at.join(",")}|${rgb.join(",")}`),
+    )
+    generated += generic.solid.position.length
+    assert.equal(overlap.length, 0, `generic frontage over building ${id}`)
+  }
+  assert.ok(generated > 0, "the sample buildings should exercise generic frontages")
 })
 
 test("the station and abbey have distinct silhouettes reflected in the sightline height", () => {
