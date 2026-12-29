@@ -7,10 +7,10 @@ import { test } from "node:test"
 
 import { latticeGround, levelOn } from "../build-ground.ts"
 import { type JoinedMap, readWholeMap, wholeMap } from "../map-file.ts"
-import { boreFaults, floorFaults } from "./bore-walls.ts"
+import { boreFaults, CAR, floorFaults, WALKER } from "./bore-walls.ts"
 import { builtTestMaps } from "./test-maps.ts"
 
-test("bore walls: a car on a road tunnel's floor meets a wall wherever the edge of its bore's room runs under the hill and stands on the floor anywhere inside its walls, and a car on any road meets no bore wall in its carriageway, on Lunigiana, Cesena and the L", (t) => {
+test("bore walls: a car and someone on foot on a road tunnel's floor meet a wall wherever the edge of its bore's room runs under the hill and stand on the floor anywhere inside its walls, and either on any road it uses meets no bore wall in its carriageway, on Lunigiana, Cesena and the L", (t) => {
   const maps: ReadonlyArray<readonly [string, JoinedMap]> = [
     ["Lunigiana", wholeMap()],
     ["Cesena", wholeMap("cesena")],
@@ -18,9 +18,17 @@ test("bore walls: a car on a road tunnel's floor meets a wall wherever the edge 
   ]
   const faults = maps.flatMap(([name, map]) => {
     const ground = latticeGround(map.heightmap, (n) => map.heightmap.data[n]!, map.roads),
-      level = levelOn(ground)
+      level = levelOn(ground),
+      { walk, drive, levels } = map.walls
     return [
-      ...boreFaults(map.roads, map.walls, level, ground.terrainZ),
+      ...boreFaults(map.roads, CAR, { walls: drive, levels: levels.drive }, level, ground.terrainZ),
+      ...boreFaults(
+        map.roads,
+        WALKER,
+        { walls: walk, levels: levels.walk },
+        level,
+        ground.terrainZ,
+      ),
       ...floorFaults(map.roads, level, ground),
     ].map((f) => `${name}: ${f}`)
   })

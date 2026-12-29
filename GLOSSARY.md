@@ -385,7 +385,7 @@ A road tunnel's cross-section and the dark walls along it through the hill.
 _Avoid_: Tube, tunnel walls
 
 **Bore wall**:
-A drive wall along a bore's side where its dark wall is drawn, 1 m past the carriageway (`BORE_KERB`) on the floor's level: it stops the cars in the bore and no one on the hill over it (`bore-walls.ts`).
+A walk and drive wall along a bore's side where its dark wall is drawn, 1 m past the carriageway (`BORE_KERB`) on the floor's level (for people up to 1.75 m under it, `WALK_SINK`): it stops the cars and the people in the bore and no one on the hill over it (`bore-walls.ts`).
 _Avoid_: Tunnel wall, kerb wall
 
 **Room**:
@@ -566,7 +566,7 @@ _Avoid_: Slate, stone tiles
 ## Traffic
 
 **Lane class**:
-A footprint and its road policy (the road classes it may use, whether it keeps to loops), which the map build fits traffic lanes for and, for a class that parks, marks the parked spots it stands level on; every vehicle model reads its class's, and a new model joins the smallest class whose footprint holds its own and whose policy it shares ([ADR 0007](docs/adr/0007-lanes-per-lane-class.md), amended by [ADR 0009](docs/adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
+A footprint, its road policy (the road classes it may use, whether it keeps to loops) and the steepest lane it starts on from rest, which the map build fits traffic lanes for and, for a class that parks, marks the parked spots it stands level on; every vehicle model reads its class's, and a new model joins the smallest class whose footprint holds its own and whose policy it shares ([ADR 0007](docs/adr/0007-lanes-per-lane-class.md), amended by [ADR 0009](docs/adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
 _Code_: `VEHICLES[model].laneClass`, `LANE_CLASS_SPECS` · _Avoid_: model (the vehicle as built, looked and heard), size
 
 **Class model**:

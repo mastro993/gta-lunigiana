@@ -140,11 +140,13 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   that for every bridge alike, never with an exception for one bridge or one part but a known limit
   (above).
 - Every road tunnel's bore walls hold on its floor's level and only there: `bore-walls.map-test.ts`
-  reads every bore of Lunigiana, Cesena and the L, and fails where a car on the floor meets no wall
+  reads every bore of Lunigiana, Cesena and the L, and fails where a car or someone on foot on the
+  floor meets no wall
   on 0.5 m or more of the edge of the room the bores and the roads on its level leave, under a hill
   standing more than 0.4 m over the floor (the build's `COVER`, 0.25 m, and 0.15 m for the profiles
   stored on 0.1 m), or where a bore wall (a wall on a bore's floor by it) stands inside a drivable
-  road's carriageway on its level anywhere a car touching it stands (`REACH` along the road), or
+  road's carriageway, or any road's for someone on foot, on its level anywhere a body touching it
+  stands (`REACH` along the road for a car, a person's radius on foot), or
   where a car or someone on foot on a bore's floor anywhere inside its walls stands `ON_DECK` (0.5
   m) or more off it or on the bare hill, or a wheel thrown up off it lands on the hill (issue #265).
   The build (`bore-walls.ts`) opens and levels every bore wall from the shipped roads and the
@@ -167,6 +169,11 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   an approach's profile at odds with the ground at its end, ground left near a deck's top) or the
   pass's: fix that for every deck alike, never with an exception for one bridge or one part but a
   known limit (above).
+- Nobody walking out from under a bridge past its end is lifted a metre or more onto its deck in one
+  step, nor onto the road there: `deck-end-lifts.map-test.ts` and its Cesena and L twins, but at the
+  ends they list, which must still fail ([Walls under the decks](../map.md#walls-under-the-decks)).
+  The build (`end-steps.ts`) walls every sheer step round a deck's end from the shipped roads and
+  the ground alone.
 - What stands on a bridge stays apart from what runs under it:
   `src/sim/map/__tests__/levels.map-test.ts` reads every crossing of two ways on two levels with no
   node in common on Lunigiana, Cesena and the L (a road, path or rail bridge over a road,

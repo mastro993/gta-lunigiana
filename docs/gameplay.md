@@ -79,6 +79,12 @@ back once it rests on a seat.
   its level, along the road at its ends. The walls stand at the ground's level, 2.5 m or more under
   the deck, so nobody on the deck or on the road onto it meets them
   ([map.md](map.md#walls-under-the-decks)), which `under-decks.map-test.ts` checks at every deck.
+  Past a deck's end, where the road carrying on stands a step over the ground beside it, a wall at
+  its edge stops the player from being lifted onto it (issue #300).
+- **In a road tunnel** the bore walls, 1 m past its carriageway, stop anyone on foot on its floor as
+  they stop a car, and open where a road on that level joins the bore (issue #268); nobody on the
+  hill over the tunnel meets them, however shallow (`WALK_SINK`), but where a steep floor lies so
+  near the ground that one wall cannot tell the two apart: there it holds the floor.
 - Knocked down, the player cannot steer and slides to a stop (10 m/s²).
 - **In a river, a stream, a lake or the sea** the player wades, slower the deeper it is (a sprint
   most of all) and pushed by the current, until the water reaches his chest or the current takes
@@ -736,6 +742,30 @@ the lane helpers in `src/sim/route.ts`.
   the edge dips toward the lower one. Apes keep off
   motor roads (`isMotorRoad`: motorways, trunk roads and their slip roads), which the Codice della
   Strada (art. 175) closes to mopeds such as the Ape 50.
+- **Climbs.** No lane class drives an edge that climbs, either way, past what it starts on from rest
+  (`climb` in `LANE_CLASS_SPECS`, issue #270), read over its class model's wheelbase along the
+  road's centre line, as a short ramp stalls a truck too (`steepestClimb` in `src/sim/lanes.ts`).
+  The limits are 15.5% for the truck, 16.5% for the tractor, 20% for the Ape, 36% for the bus, 37.5%
+  for the Giulia's class, 38% for the Panda's and 50.5% for the van. Each is the steepest grade
+  every model of the class, as new, climbs from rest on dry asphalt and keeps climbing under the
+  default handling, less half a point (`climb.long-test.ts`). Before, a truck that stopped on Via
+  Montata di Sarzanello and an Ape on Strada Comunale di Baccana stalled there. An edge is left out
+  both ways, so none leads down to roads its class could not climb back from, and what that cuts off
+  from the class's largest part goes with it, which thins the trucks' and the tractors' networks in
+  the hills most. Under the Simulation handling the Ape climbs 17.5%, so there it can still stall on
+  a steeper lane. So can one that stops where two roads' surfaces blend at a junction in a steeper
+  step than either road climbs, which the bake does not read: such a step on a main road would cut
+  whole valleys off a class's network.
+- **Banks.** Ground can stand over the edge of a level road, as under the bridge at (−1251, 1992) by
+  Monzone, and a truck stopped with a front wheel on it does not move off again. A truck's or a
+  bus's lane, as they cannot turn round, moves nearer the middle until neither of its sides climbs
+  past its class's limit nor stands one wheel of an axle more than 0.35 m over the other (`bankOn`
+  and `TILT` in `src/sim/lanes.ts`), or to where it is best, as far as the widest vehicle coming the
+  other way still passes it; where a bank stands over both edges, each lane moves half as far. A
+  bank closes no road: tried that way, it took the trucks off the A15 and out of Monzone. Where one
+  reaches farther in, as at that bridge, one stopped on it can still stall, as can a bus at the 0.5
+  m step in the mouth of the SR445's tunnel (552592649), and an Ape's or a tractor's lane is not
+  moved.
 - **Steering.** The car aims at a point 6 m + 0.6 s × speed ahead along this edge and the next.
 - **Route choice.** At each node the car picks a random legal edge. Oneways are driven a → b only.
   It avoids dead-end spurs, then hairpins, while another way exists, and makes a U-turn only at a

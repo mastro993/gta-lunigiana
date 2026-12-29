@@ -8,8 +8,9 @@ import { gridLattice } from "../terrain.ts"
 import { buildWalls } from "../walls.ts"
 import { segments } from "./wall-segments.ts"
 
-/** No bridge, so no parapet and no wall under a deck; no building's floor and no tunnel's level. */
-const NO_PARAPETS = { walls: [], levels: [] },
+/** No bridge, so no parapet and no wall under a deck; no tunnel, so no bore wall and no tunnel's level; no building's floor. */
+const NO_PARAPETS = { walls: [], levels: [], onFoot: [] },
+  NO_BORES = NO_PARAPETS,
   NOTHING_UNDER = { walk: NO_PARAPETS, drive: NO_PARAPETS },
   NO_HEIGHTS = { floors: [], level: () => Number.NaN, terrain: () => 0 }
 
@@ -78,6 +79,7 @@ const walled = () => {
       [],
       [LAKE, RIVER],
       NO_PARAPETS,
+      NO_BORES,
       NOTHING_UNDER,
       NO_HEIGHTS,
     ),
@@ -90,6 +92,7 @@ const walled = () => {
       [],
       [LAKE],
       NO_PARAPETS,
+      NO_BORES,
       NOTHING_UNDER,
       NO_HEIGHTS,
     ),
@@ -102,6 +105,7 @@ const walled = () => {
       [],
       [LAKE, { ...STILL, rings: RIVER.rings }],
       NO_PARAPETS,
+      NO_BORES,
       NOTHING_UNDER,
       NO_HEIGHTS,
     ),
@@ -188,6 +192,7 @@ test("buildWalls rings the sea with shore walls and its raised breakwater too, d
     [{ kind: "breakwater", pts: [...outline, outline[0]!, outline[1]!] }],
     [SEA, ROCK],
     NO_PARAPETS,
+    NO_BORES,
     NOTHING_UNDER,
     NO_HEIGHTS,
   )
@@ -215,12 +220,15 @@ test("buildWalls rings the sea with shore walls and its raised breakwater too, d
 // Regression: the parapets and the walls under the decks were spread into `push`, one argument per
 // number, which overflows the call stack past about 120,000 of them (30,000 walls): a map with a few
 // times today's bridges (Lunigiana's walk walls under its decks already hold 33,452 numbers).
-test("buildWalls appends 50,000 parapets and as many walls under the decks, each with its level", () => {
+// Regression (issue #268): the bore walls stood among the drive walls alone, so people walked out of a
+// tunnel through its sides and up onto the hill.
+test("buildWalls appends 50,000 parapets and as many walls under the decks, each with its level, the parapets for vehicles alone and the bore walls for walkers too, at their own levels", () => {
   const g = gridLattice()
   const many = {
     walls: Array.from({ length: 200_000 }, (_, k) => k % 97),
     levels: Array.from({ length: 50_000 }, (_, k) => k % 89),
   }
+  const bores = { walls: [0, 9, 4, 9, 4, 9, 8, 9], levels: [100, 100.5], onFoot: [98.25, 100.5] }
   const walls = buildWalls(
     { ...g, dm: new Int16Array(g.cols * g.rows) },
     [],
@@ -229,6 +237,7 @@ test("buildWalls appends 50,000 parapets and as many walls under the decks, each
     [],
     [],
     many,
+    bores,
     { walk: many, drive: many },
     NO_HEIGHTS,
   )
@@ -236,7 +245,9 @@ test("buildWalls appends 50,000 parapets and as many walls under the decks, each
   assert.deepEqual(Array.from(walls.drive.slice(-many.walls.length)), many.walls)
   assert.deepEqual(Array.from(walls.levels.walk.slice(-many.levels.length)), many.levels)
   assert.equal(walls.levels.drive.length * 4, walls.drive.length)
-  assert.equal(walls.levels.drive.filter((l) => !Number.isNaN(l)).length, 2 * many.levels.length)
+  const levelled = (levels: Float64Array) => Array.from(levels.filter((l) => !Number.isNaN(l)))
+  assert.deepEqual(levelled(walls.levels.walk), [...bores.onFoot, ...many.levels])
+  assert.deepEqual(levelled(walls.levels.drive), [...many.levels, ...bores.levels, ...many.levels])
 })
 
 // Regressions, each a survey house by an OSM footway (w 1.5, corridor 0.75 m). Giucano's
@@ -293,6 +304,7 @@ test("buildWalls keeps a house's walls out of the middle w/2 of a path that reac
     [],
     [],
     NO_PARAPETS,
+    NO_BORES,
     NOTHING_UNDER,
     NO_HEIGHTS,
   )
@@ -358,6 +370,7 @@ test("buildWalls opens a house's walls for a tunnel only where the bore passes i
     [],
     [],
     NO_PARAPETS,
+    NO_BORES,
     NOTHING_UNDER,
     { floors: [100, 100], level: (road) => at[road]!.z, terrain: hill },
   )
