@@ -246,11 +246,11 @@ export const boreFaults = (
         inside: Array<string> = []
       rooms.within(x, y, (s, d2) => {
         const { road, index } = s.data
-        // At its floor's level, or lower for someone on foot: a wall stands at either.
+        // At its floor's level, or lower for someone on foot, by the highest floor along it.
         const down = level(index, x, y) - wall
         if (
           isBored(road) &&
-          [0, body.sink].some((z) => Math.abs(down - z) < ITS_FLOOR + body.around)
+          (Math.abs(down) < ITS_FLOOR || Math.abs(down - body.sink) < ITS_FLOOR + body.around)
         )
           bores.push(index)
         if (!body.uses(road.cls) || Math.sqrt(d2) >= road.w / 2 - INSIDE || past(s, x, y)) return

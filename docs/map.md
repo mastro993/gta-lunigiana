@@ -5933,30 +5933,29 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   stretch only where two of its 0.25 m samples in a row close it, so it leaves one closed sample
   open: at the mouth of Lunigiana's 717088463, a path tunnel 1.4 m long climbing 3.9 m); and no bore
   wall (for the car, a wall within 0.25 m of the level of a bore's floor by it; for someone on foot,
-  one within 0.6 m of that level or of 1.75 m under it, as over a lower road their walls stand on
-  the floor's level), read every 0.5 m along it, stands 0.5 m inside the carriageway of a road the
-  body uses (a drivable one's for the car, any for someone on foot) with that road's surface, read
-  every 0.5 m to `REACH` either way along it for a car and a person's radius either way on foot,
-  within 1.85 m of the wall's level. And a car or someone on foot on each bore's floor, read every
-  metre along it and every 0.5 m across it out to 0.05 m inside its walls, and every 0.5 m round
-  each bend and joint out to there, short of the lines across a mouth, stands within `ON_DECK` of
-  the floor (`floorFaults`; a joint's floors blend within that) and never on the bare hill 0.05 m or
-  more off it, and where the hill alone is the ground there, 0.5 m or more off the floor, a wheel
-  thrown 0.6 m or 1.9 m up off the floor lands on no hill (where a road at grade lies there, on the
-  surface nearest it). It failed on the maps built before the walls, on a joint of bores before its
-  rooms ended square, on Cesena's side-by-side service tunnels while the build read a road's level
-  at the wall alone, and on a path tunnel whose floor sags, cut by its ends' levels alone; the floor
-  check fails on the SR445's tunnel with the floor reaching `ROAD_PAD` past the carriageway alone,
-  or with no hold, on four path tunnels of Lunigiana and Cesena with the floor stopping at its
-  segments' ends near a mouth (Lunigiana's 1326730181 among them), and on 13 of Lunigiana's tunnels
-  and 12 of Cesena's with the floor cut to the carriageway's half past each segment's end for
-  someone on foot, and on 9 and 10 with the floor stopping past a mouth's chord line alone.
-  `bore-walls.test.ts` holds its rules on made-up hills: the walls' place and level, openings at a
-  branch, a bend and a joint, an opening shorter than two samples, a ramp beside a bore, a joint of
-  bores, wide into narrow and a stair's into a path's, a wide bore ending on a narrow one running
-  through, square and 15° off, a building passage ending on a bore running through, a sagging floor,
-  and the floor's reach, a car or someone on foot on the bare hill under it and a wheel thrown up
-  off it.
+  that or one within 0.6 m of 1.75 m under it, as over a lower road their walls stand on the floor's
+  level), read every 0.5 m along it, stands 0.5 m inside the carriageway of a road the body uses (a
+  drivable one's for the car, any for someone on foot) with that road's surface, read every 0.5 m to
+  `REACH` either way along it for a car and a person's radius either way on foot, within 1.85 m of
+  the wall's level. And a car or someone on foot on each bore's floor, read every metre along it and
+  every 0.5 m across it out to 0.05 m inside its walls, and every 0.5 m round each bend and joint
+  out to there, short of the lines across a mouth, stands within `ON_DECK` of the floor
+  (`floorFaults`; a joint's floors blend within that) and never on the bare hill 0.05 m or more off
+  it, and where the hill alone is the ground there, 0.5 m or more off the floor, a wheel thrown 0.6
+  m or 1.9 m up off the floor lands on no hill (where a road at grade lies there, on the surface
+  nearest it). It failed on the maps built before the walls, on a joint of bores before its rooms
+  ended square, on Cesena's side-by-side service tunnels while the build read a road's level at the
+  wall alone, and on a path tunnel whose floor sags, cut by its ends' levels alone; the floor check
+  fails on the SR445's tunnel with the floor reaching `ROAD_PAD` past the carriageway alone, or with
+  no hold, on four path tunnels of Lunigiana and Cesena with the floor stopping at its segments'
+  ends near a mouth (Lunigiana's 1326730181 among them), and on 13 of Lunigiana's tunnels and 12 of
+  Cesena's with the floor cut to the carriageway's half past each segment's end for someone on foot,
+  and on 9 and 10 with the floor stopping past a mouth's chord line alone. `bore-walls.test.ts`
+  holds its rules on made-up hills: the walls' place and level, openings at a branch, a bend and a
+  joint, an opening shorter than two samples, a ramp beside a bore, a joint of bores, wide into
+  narrow and a stair's into a path's, a wide bore ending on a narrow one running through, square and
+  15° off, a building passage ending on a bore running through, a sagging floor, and the floor's
+  reach, a car or someone on foot on the bare hill under it and a wheel thrown up off it.
 - `src/sim/__tests__/tunnels.test.ts` (issue #265): in the SR445's straight tunnel south-east of
   Gragnola, found by geometry, a Panda and a bus with their sides in the kerbs, from just inside its
   east mouth, drive on along its floor, a Panda coming in off the approach in either lane or on the
