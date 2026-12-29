@@ -742,25 +742,26 @@ the lane helpers in `src/sim/route.ts`.
   Strada (art. 175) closes to mopeds such as the Ape 50.
 - **Climbs.** No lane class drives an edge that climbs, either way, past what it starts on from rest
   (`climb` in `LANE_CLASS_SPECS`, issue #270), read over its class model's wheelbase along the
-  road's own surface, as a short ramp stalls a truck too (`steepestClimb` in `src/sim/lanes.ts`).
-  The trucks and the buses, which cannot turn round, are read under their wheels, the steeper side
-  of the two, on the lane they drive (on a one-way road its one lane), where the ground beside the
-  centre line can stand over the road; the other classes along the centre line. Where a truck's or a
-  bus's lane reads too steep, it moves nearer the middle, as far as an oncoming Panda still passes
-  it, before the edge is given up: a bank standing over the edge of the level road under the bridge
-  on 1231378507 would otherwise have taken every truck lane round Monzone. The limits are 15.5% for
-  the truck, 16.5% for the tractor, 20% for the Ape, 36% for the bus, 37.5% for the Giulia's class,
-  38% for the Panda's and 50.5% for the van. Each is the steepest grade every model of the class, as
-  new, climbs from rest on dry asphalt and keeps climbing under the default handling, less half a
-  point (`climb.long-test.ts`). Before, a truck that stopped on Via Montata di Sarzanello and an Ape
-  on Strada Comunale di Baccana stalled there. An edge is left out both ways, so none leads down to
-  roads its class could not climb back from, and what that cuts off from the class's largest part
-  goes with it, which thins the trucks' and the tractors' networks in the hills most. Under the
-  Simulation handling the Ape climbs 17.5%, so there it can still stall on a steeper lane. So can an
-  Ape or a tractor that stops where its lane's edge of the road climbs steeper than the centre line,
-  and any class where two roads' surfaces blend at a junction in a steeper step than either road
-  climbs. The bake reads neither: such steps on main roads would cut whole valleys off a class's
-  network.
+  road's centre line, as a short ramp stalls a truck too (`steepestClimb` in `src/sim/lanes.ts`).
+  The limits are 15.5% for the truck, 16.5% for the tractor, 20% for the Ape, 36% for the bus, 37.5%
+  for the Giulia's class, 38% for the Panda's and 50.5% for the van. Each is the steepest grade
+  every model of the class, as new, climbs from rest on dry asphalt and keeps climbing under the
+  default handling, less half a point (`climb.long-test.ts`). Before, a truck that stopped on Via
+  Montata di Sarzanello and an Ape on Strada Comunale di Baccana stalled there. An edge is left out
+  both ways, so none leads down to roads its class could not climb back from, and what that cuts off
+  from the class's largest part goes with it, which thins the trucks' and the tractors' networks in
+  the hills most. Under the Simulation handling the Ape climbs 17.5%, so there it can still stall on
+  a steeper lane. So can one that stops where two roads' surfaces blend at a junction in a steeper
+  step than either road climbs, which the bake does not read: such a step on a main road would cut
+  whole valleys off a class's network.
+- **Banks.** Ground can stand over the edge of a level road, as under the bridge at (−1251, 1992) by
+  Monzone, and a truck stopped with a front wheel on it does not move off again. A truck's or a
+  bus's lane, as they cannot turn round, moves nearer the middle until neither of its sides climbs
+  past its class's limit nor stands one wheel of an axle more than 0.35 m over the other (`bankOn`
+  and `TILT` in `src/sim/lanes.ts`), or to where it is best, as far as a Panda coming the other way
+  still passes. A bank closes no road: tried that way, it took the trucks off the A15 and out of
+  Monzone. Where one reaches farther in, one stopped on it can still stall, and an Ape's or a
+  tractor's lane is not moved.
 - **Steering.** The car aims at a point 6 m + 0.6 s × speed ahead along this edge and the next.
 - **Route choice.** At each node the car picks a random legal edge. Oneways are driven a → b only.
   It avoids dead-end spurs, then hairpins, while another way exists, and makes a U-turn only at a

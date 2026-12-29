@@ -6,21 +6,18 @@
  */
 import assert from "node:assert/strict"
 
-import { peel, startsOn, steepestClimb } from "../lanes.ts"
+import { peel, steepestClimb } from "../lanes.ts"
 import { graph, MAP } from "../map/index.ts"
 import { offsetAt } from "../map/lane-table.ts"
 import { LANE_CLASS_SPECS, LANE_CLASSES, type LaneClass } from "../vehicles.ts"
 
 /** Each traffic edge's place in the lane tables. */
 const slotOf = new Map(graph.trafficEdges.map((edge, k) => [edge, k]))
-/** Lane class `cls`'s lane offset on `edge` travelled a → b when `forward`, else b → a, m, negative where it has no lane. */
-export const sideOf = (cls: LaneClass, edge: number, forward: boolean): number => {
-  const k = slotOf.get(edge)
-  return k === undefined ? -1 : offsetAt(MAP.lanes, cls, 2 * k + (forward ? 1 : 0))
-}
 /** Whether lane class `cls` has a lane on `edge` travelled a → b when `forward`, else b → a. */
-export const hasLane = (cls: LaneClass, edge: number, forward: boolean): boolean =>
-  sideOf(cls, edge, forward) >= 0
+export const hasLane = (cls: LaneClass, edge: number, forward: boolean): boolean => {
+  const k = slotOf.get(edge)
+  return k !== undefined && offsetAt(MAP.lanes, cls, 2 * k + (forward ? 1 : 0)) >= 0
+}
 /** Whether `cls` drives `edge` both ways, as its network takes it (`largestPart` in lanes.ts). */
 export const driven = (cls: LaneClass) => (edge: number) =>
   hasLane(cls, edge, true) && hasLane(cls, edge, false)
@@ -28,16 +25,13 @@ export const driven = (cls: LaneClass) => (edge: number) =>
 /** The lanes of every class that climb steeper than it starts on, one line each. */
 export const tooSteep = (): Array<string> =>
   LANE_CLASSES.flatMap((cls) =>
-    graph.trafficEdges.filter(driven(cls)).flatMap((edge) =>
-      [false, true].flatMap((forward) => {
-        const side = sideOf(cls, edge, forward)
-        return startsOn(cls, edge, forward, side)
-          ? []
-          : [
-              `${cls} on edge ${edge} of road ${MAP.roads[graph.edgeRoad(edge)]!.id}: ${steepestClimb(cls, edge, forward, side).climb}`,
-            ]
-      }),
-    ),
+    graph.trafficEdges.flatMap((edge) => {
+      if (!hasLane(cls, edge, true) && !hasLane(cls, edge, false)) return []
+      const climb = steepestClimb(cls, edge)
+      return climb <= LANE_CLASS_SPECS[cls].climb
+        ? []
+        : [`${cls} on edge ${edge} of road ${MAP.roads[graph.edgeRoad(edge)]!.id}: ${climb}`]
+    }),
   )
 
 /** Asserts that every class's network is one connected piece of some size, and, for a class that never turns round, that no spur hangs off its loops. */

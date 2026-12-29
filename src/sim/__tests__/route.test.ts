@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { edgeIndex, midpointOf } from "../edges.ts"
-import { fitLanes, laneOf, startsOn } from "../lanes.ts"
+import { bankOn, fitLanes, laneOf } from "../lanes.ts"
 import { allNodes } from "../map/__tests__/graph-at.ts"
 import { roadLevel } from "../map/ground.ts"
 import { graph, laneOffset } from "../map/index.ts"
@@ -226,19 +226,22 @@ test("fitLanes: by Monzone the trucks and the Apes get no lane on an edge that c
 /** The middle of the level road under a bridge by Monzone whose edge a bank stands up to 1 m over. */
 const BANKED = { x: -1250.6, y: 1991.9 }
 
-// Regression: a truck's outer wheel climbed the bank, 40%; dropped there, the trucks lost every lane round Monzone, which hangs
-// on that road.
-test("lanes: a truck's lane keeps off a bank at the road's edge, nearer the middle but clear of a car coming the other way, rather than go", () => {
+// Regression: a truck stopped with its outer wheel on the bank did not move off again; closed to trucks for it, the road took every
+// truck lane round Monzone, which hangs on it.
+test("lanes: a bank at the road's edge moves a truck's lane in, clear of a car coming the other way, and closes no road", () => {
   const edge = trafficIndex.nearest(BANKED.x, BANKED.y),
     nominal = laneOffset(roadOf(edge))
   assert.ok(
-    [false, true].some((forward) => !startsOn("truck", edge, forward, nominal)),
+    [false, true].some((forward) => bankOn("truck", edge, forward, nominal).share > 1),
     "a bank over its edge",
   )
-  const sides = fitLanes("truck", edge),
-    least = Math.min(...sides)
-  assert.ok(least < nominal, `${sides.join(", ")} m`)
-  const gap = least + nominal - (VEHICLES.truck.width + VEHICLES.panda.width) / 2
-  assert.ok(gap >= 0.15, `${gap.toFixed(2)} m between it and an oncoming Panda`)
+  const sides = fitLanes("truck", edge)
+  assert.ok(Math.min(...sides) < nominal, `${sides.join(", ")} m`)
+  for (const forward of [false, true]) {
+    const side = sides[forward ? 1 : 0],
+      gap = side + nominal - (VEHICLES.truck.width + VEHICLES.panda.width) / 2
+    assert.ok(gap >= 0.15, `${gap.toFixed(2)} m between it and an oncoming Panda`)
+    assert.ok(bankOn("truck", edge, forward, side).share <= 1, `on the bank at ${side} m`)
+  }
   assert.ok(allowsModel(edge, "truck"), "a truck's lane in the map")
 })
