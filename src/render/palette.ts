@@ -62,6 +62,8 @@ export const PALETTE = {
   rollerShutter: 0xbfb39b,
   garageDoor: 0x8a8478,
   steelDoor: 0x667780,
+  // The painted iron of the balconies' and the terraces' railings, from the same prototype: darker, it reads as a hole.
+  railingIron: 0x4f5853,
   // What the town centres hang on their walls (render/buildings): design values from the same prototype and from photos, not
   // measured. The dark under a portico, the slab over a school's door, the awnings' canvas, the flag's green and red (its white
   // is marbleWhite), and the signs' colours that are not named elsewhere here: the Poste's blue, a pharmacy's green, a bank's, a

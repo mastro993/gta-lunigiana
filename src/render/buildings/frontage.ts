@@ -1,8 +1,8 @@
 /**
  * What a public building or a tenant puts on the front's ground storey: shop windows under awnings,
- * or a portico's arches, either side of the door, and the sign's board over it. It is worked out
- * once, before the openings are drawn, as it takes the places of the windows behind it; no column of
- * openings moves (`facades.ts`), so a change here is a reload.
+ * or a portico's arches, either side of the door, and the sign's board over it; and on a house, the
+ * door of its garage. It is worked out once, before the openings are drawn, as it takes the places of
+ * the windows behind it; no column of openings moves (`facades.ts`), so a change here is a reload.
  *
  * @module render/buildings/frontage
  */
@@ -25,8 +25,10 @@ const PIER = 0.4
 const GLASS = { widest: 3, narrowest: 0.8, sill: 0.4, head: 2.4, least: 1 } as const
 /** A portico's arch, likewise, its foot on the ground, and the stone round it, m. */
 const ARCH = { widest: 2.6, narrowest: 1.4, sill: 0, head: 3, least: 2, rim: 0.2 } as const
-/** The shortest front with a public building's own board or a portico, m. */
-const PUBLIC = 5
+/** A garage's door beside the house's: half its most and least width, its height, the wall kept from the corners and the door, and the most the ground may climb along it, m. */
+const GARAGE = { half: 1.25, narrowest: 0.95, height: 2.2, pier: 0.35, climb: 0.5 } as const
+/** The shortest front with a public building's own board, a portico or a garage, m. */
+const LEAST = 5
 /** The least a board, a cross or an awning hangs over the ground, m: no walker's head meets it. */
 const CLEAR = PERSON_HEIGHT + 0.1
 /** A board: its most and least width and height, and the wall kept over what is under it and under the eaves, m. */
@@ -61,7 +63,7 @@ export interface Frontage {
     readonly ground: number
     readonly head: number
   }
-  readonly fill: "glass" | "arches"
+  readonly fill: "glass" | "arches" | "garage"
   readonly bays: ReadonlyArray<Bay>
   readonly awnings?: Choice
   readonly letterBox: boolean
@@ -135,15 +137,34 @@ const boardOn = (
   return high - low < BOARD.low ? undefined : { span, heights: [low, high], arm }
 }
 
-/** What stands on the front of `b`, drawn as `look`: its tenant's, or a public building's own; undefined where it has neither, or no front. */
-export const frontageOf = (b: Building, { eave, details, portico }: Look): Frontage | undefined => {
+/** The garage door on the wider side of a house's `door`, under render y `under`; none where that side is too narrow or the ground before it too steep. */
+const garageOf = (wall: Wall, { s, half }: Frontage["door"], under: number): Array<Bay> => {
+  const { half: most, narrowest, height, pier, climb } = GARAGE,
+    [from, to] = s > wall.len / 2 ? [pier, s - half - pier] : [s + half + pier, wall.len - pier],
+    wide = Math.min(most, (to - from) / 2),
+    middle = (from + to) / 2,
+    span = [middle - wide, middle + wide] as const,
+    grounds = [...span, middle].map((at) => terrainY(...pointOn(wall, at, 1))),
+    foot = Math.min(...grounds),
+    head = Math.max(...grounds) + height
+  return wide < narrowest || head - foot > height + climb || head > under
+    ? []
+    : [{ span, foot, head }]
+}
+
+/** What stands on the front of `b`, drawn as `look`: its tenant's, a public building's own or a house's garage; undefined where it has neither, or no front. */
+export const frontageOf = (
+  b: Building,
+  { eave, details, portico, garage }: Look,
+): Frontage | undefined => {
   const main = b.annexOf === undefined,
     trade = b.sign === undefined || details.board !== undefined ? undefined : TRADES[b.sign]
   if (b.type === "ruin" || b.type === "construction") return undefined
-  if (trade === undefined && !(main && (details.board !== undefined || portico))) return undefined
+  if (trade === undefined && !(main && (details.board !== undefined || portico || garage)))
+    return undefined
   const edge = doorEdge(b),
     wall = wallsOf(b.outer)[edge]
-  if (wall === undefined || (trade === undefined && wall.len < PUBLIC)) return undefined
+  if (wall === undefined || (trade === undefined && wall.len < LEAST)) return undefined
   const column = columnsOf(b, edge, wall.len).find(({ door }) => door)
   if (column === undefined) return undefined
   const { s } = column,
@@ -159,11 +180,15 @@ export const frontageOf = (b: Building, { eave, details, portico }: Look): Front
       under - (glass && board !== undefined ? BOARD.low + BOARD.gap : 0),
       ceilingOf(b, eave, ground),
     ),
+    own = trade === undefined,
     bays = glass
       ? baysOf(wall, door, trade.windows, head, GLASS)
-      : trade === undefined && portico
+      : own && portico
         ? baysOf(wall, door, Number.POSITIVE_INFINITY, head, ARCH)
-        : [],
+        : // A garage opens onto a road.
+          own && garage && b.front !== undefined
+          ? garageOf(wall, door, eave - MARGIN)
+          : [],
     over =
       Math.max(
         door.head,
@@ -175,7 +200,7 @@ export const frontageOf = (b: Building, { eave, details, portico }: Look): Front
     edge,
     wall,
     door,
-    fill: glass ? "glass" : "arches",
+    fill: glass ? "glass" : garage ? "garage" : "arches",
     bays,
     letterBox: trade?.letterBox === true && drawn !== undefined,
     ...(trade?.awnings === undefined || b.disused === true ? {} : { awnings: trade.awnings }),
@@ -235,6 +260,10 @@ export const drawFrontage = (
         half = (span[1] - span[0]) / 2
       shape(sink.solid, wall, arch(s, half, foot, head + ARCH.rim), PALETTE.limestone, OUT.wall)
       shape(sink.solid, wall, arch(s, half - ARCH.rim, foot, head), PALETTE.archDark, OUT.over)
+      continue
+    }
+    if (fill === "garage") {
+      panel(sink.solid, wall, span, foot, heads, PALETTE.garageDoor, OUT.wall)
       continue
     }
     panel(

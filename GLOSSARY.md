@@ -556,8 +556,16 @@ A tenant's mark on a building, drawn as blocks of colour with no text and lit at
 _Avoid_: Label, logo, POI (where it comes from)
 
 **Frontage**:
-What stands on a front's ground storey: shop windows and awnings, a portico's arches, and the board of a tenant's sign or of a public building's own use.
+What stands on a front's ground storey: shop windows and awnings, a portico's arches, the board of a tenant's sign or of a public building's own use, and a house's garage door.
 _Avoid_: Shopfront (a sign's value), facade (any wall)
+
+**Fittings**:
+A building's details that take windows' places: its outside stairs, its frontage, its balconies and a beach club's cabins, worked out before its openings are drawn.
+_Avoid_: Fixtures, furniture
+
+**Seaside**:
+The land within 500 m of the sea, where villas and villette take a recipe of their own.
+_Avoid_: Coast (the map part and the shore), seafront
 
 **Piagne**:
 Lunigiana's roofs of grey sandstone slabs, on a share of the old houses and metati that rises up the valley.

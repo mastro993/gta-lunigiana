@@ -9,6 +9,7 @@ import type { Building } from "../../sim/map/index.ts"
 import type { Triangles } from "../geometry.ts"
 import { terrainY } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
+import { drawBalcony } from "./balconies.ts"
 import { storeysOf } from "./facades.ts"
 import type { Frontage } from "./frontage.ts"
 import type { Look } from "./materials.ts"
@@ -17,14 +18,11 @@ import { block, pointOn, type Span } from "./walls.ts"
 
 /** A canopy: its slab's thickness, how far over the door's head it lies, how deep one stands on posts, and half a post's width, m. */
 const CANOPY = { thick: 0.25, over: 0.1, posts: 2, post: 0.15 } as const
-/** A balcony: half its widths, the widest that clears the lanterns taken, how far out, its slab's thickness, its parapet's height and thickness, the least it lies over the door's head and the most over the floor it opens on, m. */
+/** A balcony: half its widths, the widest that clears the lanterns taken, how far out, the least its floor lies over the door's head and the most over the floor it opens on, m. */
 const BALCONY = {
   halves: [1.8, 1.2],
   out: 1,
-  slab: 0.25,
-  rail: 0.9,
-  thick: 0.15,
-  over: 0.1,
+  over: 0.35,
   raised: 0.8,
 } as const
 /** The flag: how far along the wall from the door, half its pole's thickness and its length, how far out its cloth starts, each band's width and the drop, how far under the eaves the pole stays and the least the cloth hangs over the ground, m. */
@@ -68,28 +66,14 @@ const drawCanopy = (
 }
 
 /** The balcony over the door, on the first floor at render y `first`, or a little over it where the ground before the door lies high. */
-const drawBalcony = (tris: Triangles, { wall, door }: Frontage, first: number): void => {
-  const floor = Math.max(first, door.head + BALCONY.over + BALCONY.slab)
+const drawTownBalcony = (tris: Triangles, { wall, door }: Frontage, first: number): void => {
+  const floor = Math.max(first, door.head + BALCONY.over)
   if (door.half === 0 || floor > first + BALCONY.raised) return
-  const { out, slab, rail, thick } = BALCONY,
+  const { out } = BALCONY,
     spans = BALCONY.halves.map((half): Span => [door.s - half, door.s + half]),
     span = spans.find((at) => at[0] > 0 && at[1] < wall.len && !lanternOver(wall, at, out))
   if (span === undefined || builtOver(stripOf(wall, span, [0.4, out]))) return
-  const [s0, s1] = span,
-    hex = PALETTE.limestone
-  block(tris, wall, span, [0, out], floor - slab, floor, hex)
-  for (const [along, outs] of [
-    [span, [out - thick, out]],
-    [
-      [s0, s0 + thick],
-      [0, out - thick],
-    ],
-    [
-      [s1 - thick, s1],
-      [0, out - thick],
-    ],
-  ] as const)
-    block(tris, wall, along, outs, floor, floor + rail, hex)
+  drawBalcony(tris, wall, span, floor, out, PALETTE.limestone, PALETTE.limestone)
 }
 
 /** The Italian flag on its pole, straight out from the wall under render y `most`: green at the wall, white, red. */
@@ -122,7 +106,7 @@ export const drawOverDoor = (
   if (details.canopy !== undefined) drawCanopy(tris, frontage, details.canopy, eave)
   const { count, height } = storeysOf(b, eave)
   if (details.balcony === true && count > 1)
-    drawBalcony(tris, frontage, eave - (count - 1) * height)
+    drawTownBalcony(tris, frontage, eave - (count - 1) * height)
   // Over the first floor's windows, or under the eaves of a lower building.
   if (details.flag === true)
     drawFlag(

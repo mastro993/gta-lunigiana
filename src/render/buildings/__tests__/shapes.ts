@@ -1,12 +1,11 @@
 // Hand-made footprints and buildings the building tests share, and what a drawn building shows.
 import { type Building, heightAt, MAP } from "../../../sim/map/index.ts"
 import { emptySink, linear, type Triangles } from "../../geometry.ts"
-import { drawDetails } from "../details.ts"
-import { drawFrontage, frontageOf } from "../frontage.ts"
-import { drawOverDoor } from "../over-door.ts"
+import { drawDetails, fittingsOf } from "../details.ts"
 import { buildingPiece } from "../piece.ts"
 import { lookOf } from "../recipes.ts"
-import { stairsOf } from "../stairs.ts"
+import { builtOver, lanternOver, overRoad, stripOf } from "../room.ts"
+import { wallsOf } from "../walls.ts"
 
 /** Points given in a frame turned `angle` rad about (0, 0), moved to (x, y). */
 export const placed = (points: ReadonlyArray<number>, angle = 0, x = 0, y = 0): Array<number> => {
@@ -52,6 +51,28 @@ export const house = (over: Partial<Building> = {}): Building => {
   }
 }
 
+/** The nearest spot by the spawn, on a grid of 5 m, with no building, road or lantern within 3 m of the front of a house `w` by `d` m there; where `level`, nor of its back, and the ground before both level within 1 m. */
+export const openSpot = (w: number, d: number, level = false): readonly [number, number] => {
+  const { x: sx, y: sy } = MAP.spawns.player,
+    steps = Array.from({ length: 81 }, (_, k) => 5 * (k - 40)),
+    spots = steps
+      .flatMap((dx) => steps.map((dy) => [dx, dy] as const))
+      .toSorted((a, b) => Math.hypot(...a) - Math.hypot(...b))
+      .map(([dx, dy]) => [sx + dx, sy + dy] as const)
+  return spots.find(([x, y]) => {
+    const walls = wallsOf(placed(oblong(w, d), 0, x, y)).filter(
+        (_, k) => k === 0 || (level && k === 2),
+      ),
+      strips = walls.map((wall) => stripOf(wall, [0, w], [0.4, 1.1, 1.8, 2.6, 3])),
+      heights = strips.flat().map((at) => heightAt(...at))
+    return (
+      (!level || Math.max(...heights) - Math.min(...heights) < 1) &&
+      strips.every((strip) => !builtOver(strip) && !overRoad(strip)) &&
+      walls.every((wall) => !lanternOver(wall, [0, w], 3))
+    )
+  })!
+}
+
 /** One building drawn into a fresh sink. */
 export const drawn = (b: Building) => {
   const sink = emptySink()
@@ -59,16 +80,11 @@ export const drawn = (b: Building) => {
   return sink
 }
 
-/** What stands on the walls and the roof of `b` alone: its front's (`frontage.ts`, `over-door.ts`), then its details (`details.ts`), its stairs among them. */
+/** What stands on the walls and the roof of `b` alone: its details (`details.ts`). */
 export const detailsOf = (b: Building): Triangles => {
   const sink = emptySink(),
-    look = lookOf(b),
-    frontage = frontageOf(b, look)
-  if (frontage !== undefined) {
-    drawFrontage(sink, b, frontage)
-    drawOverDoor(sink.solid, b, look, frontage)
-  }
-  drawDetails(sink.solid, b, look, look.stairs ? stairsOf(b, look.eave) : undefined)
+    look = lookOf(b)
+  drawDetails(sink, b, look, fittingsOf(b, look))
   return sink.solid
 }
 

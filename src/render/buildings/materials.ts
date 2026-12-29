@@ -34,6 +34,18 @@ export interface Board {
   readonly stripe: number
 }
 
+/** How a house hangs its balconies (`balconies.ts`). */
+export interface Balconies {
+  /** The windows one spans: all of its wall's where that has fewer. */
+  readonly span: number
+  /** The windows left between two along a wall; none where one hangs alone, over the door. */
+  readonly gap?: number
+  /** Whether the back has them too. */
+  readonly back?: true
+  /** Their railing's colour. */
+  readonly rail: number
+}
+
 /** What a type's buildings carry beyond walls, openings and a roof (`details.ts`). */
 interface Details {
   /** How many chimneys stand by the ridge: none on a flat roof or an annex. */
@@ -64,6 +76,16 @@ interface Details {
   readonly balcony?: true
   /** The Italian flag over the door (`over-door.ts`). */
   readonly flag?: true
+  /** The balconies of its upper storeys, or none (`balconies.ts`). */
+  readonly balconies?: Choice<Balconies | undefined>
+  /** Share of the buildings with roller shutters in place of its rhythm's. */
+  readonly rollers?: number
+  /** Share of the buildings with a garage door on the front, where no shop takes it (`frontage.ts`). */
+  readonly garage?: number
+  /** Share of the flat roofs that are terraces (`terrace.ts`). */
+  readonly terrace?: number
+  /** A beach club's veranda and cabins (`beach-club.ts`). */
+  readonly club?: true
 }
 
 /** How a type is drawn (GLOSSARY: Recipe); where its openings stand is `RHYTHMS`' (`facades.ts`). */
@@ -92,6 +114,10 @@ export interface Look {
   readonly stairs: boolean
   readonly belfry: boolean
   readonly portico: boolean
+  readonly balconies: Balconies | undefined
+  readonly rollers: boolean
+  readonly garage: boolean
+  readonly terrace: boolean
 }
 
 /** `hex` with each channel scaled by `by`. */
@@ -124,6 +150,8 @@ export const NEW_TILES: Choice = [
 export const SLABS: Choice = [PALETTE.slab, PALETTE.slabLight]
 /** Flat roofs: gravel, and tar. */
 export const FLAT: Choice = [PALETTE.roofGravel, PALETTE.roofGravel, PALETTE.roofTar]
+/** Terraces on flat roofs: paved in pale stone or tiles of fired clay faded by the sun. */
+export const PAVED: Choice = [PALETTE.limestone, PALETTE.plasterSand, PALETTE.stoneLight]
 /** Bare wood: a door's, and the shutters' of a type that names none. */
 export const WOOD: Choice = [PALETTE.woodBrown]
 /** Shutters painted green or brown. */
