@@ -1,7 +1,7 @@
 # Map inputs
 
 How to rebuild the maps from their pinned inputs, how to change an input, and what each input is.
-The pipeline that turns them into a map is in [map.md](map.md).
+The pipeline that turns them into a map is in [Pipeline](pipeline.md).
 
 ## Rebuilding the map
 
@@ -20,12 +20,12 @@ test:map` checks (into `test-maps/`); `pnpm check` needs all three. The Lunigian
 `data/raw` and peaks within the 3 GB resident that the scale check asks. `pnpm map` runs node with
 `--heap-growing-percent=20 --max-semi-space-size=16` and macOS's large-block allocator cache off
 (`MallocLargeCache=0`), which hold the peak there: plain `node src/tools/build-map.ts` peaks past it
-([map.md](map.md)). Its output is deterministic: with the same inputs, `monzone.bin` (gzipped)
+([Pipeline](pipeline.md)). Its output is deterministic: with the same inputs, `monzone.bin` (gzipped)
 and its tiles gunzip to the same bytes on every machine, arm64 and x64 alike, and carry the same
 build hash, and the full map's `overview.png` holds the same pixels; all of them come out
 byte-identical with the same Node build (another zlib or OS compresses differently). The build
 computes its trigonometry with Ritmo's `Ops`, not V8's `Math`, which rounds differently on arm64 and
-x64 ([map.md](map.md)). Never edit the map files by hand: when the code that bakes their tables
+x64 ([The map](../map.md)). Never edit the map files by hand: when the code that bakes their tables
 or paints the overview changes, `pnpm test:map` fails (and `pnpm test`, for the parked spots, water
 beds and farms by Monzone) until `pnpm map` and `pnpm map --region cesena` run again (`pnpm maps`
 runs both).
@@ -232,4 +232,4 @@ The inputs in `data/raw` are:
 
 Downloading the OSM data again pulls current edits, so the map changes; `data/raw.lock.json` pins
 it. `node src/tools/preview-map.ts` draws a top-down PNG of the built map (see
-[map.md](map.md)).
+[Tools for parts and maps](tools.md#preview-a-built-map)).

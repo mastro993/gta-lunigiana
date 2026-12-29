@@ -4,8 +4,8 @@
 // - `tree`: the tree the run checks out. A pull request's run that passes uploads `tested-<tree>`.
 // - `markdown`: on a pull request, true when every file it changes is Markdown or under docs/ (the
 //   merge commit against its first parent, the base; a file moved counts at both its paths), so the
-//   run skips the long and the map tests, which read neither. Lint and `pnpm test` still run: one
-//   test reads CREDITS.md, another every Markdown link.
+//   run skips the long and the map tests, which read neither. Lint and `pnpm test` still run: their
+//   tests read CREDITS.md, every Markdown link and the docs' layout.
 // - `promoted`: on main, the merged pull request's last successful run when it tested this very
 //   tree and holds the maps and raw inputs (or the cache holds the maps already), so main deploys
 //   what that run tested instead of building and testing it again. Squash merges and the ruleset's

@@ -1,0 +1,267 @@
+# Rendering: sky, lights and night
+
+## The sky
+
+The sky host (`src/render/sky/host.ts`) turns the saved clock and weather into the light, the
+atmosphere and the weather on screen every frame; the parts it drives live beside it in
+`src/render/sky/`. How each hour and regime looks is in [weather.md](../weather.md).
+
+- **One host, made before the first frame.** `main.ts` makes one `SkyHost` before the world and
+  passes it as the `Sky` service. Its constructor adds every light and weather mesh to the scene
+  (the key light and its target, the hemisphere, the rain and snow, the bolts, the night lights),
+  so each lit program compiles once with the final light count; after that it drives them only by
+  colour and intensity. In dev builds `gta.skyLook()` returns what it drew last: the sky frame, the
+  sun and moon, the light, the exposure, whether shadows are drawn, the fog layers and the weather
+  at the focus.
+- **Each frame**, once the camera has moved, `draw(view, renderer)`:
+  1. works out the sun (`sunOver`), the moon and its phase (`moonAt` over `place()`, the place
+     `sunOver` reads, and `moonPhase`), the weather at the focus (`conditionsAt`) and the fog layers
+     (`fogLayers`), all the sim's pure functions;
+  2. takes this frame's light (`skyLight`) and eases the exposure (time constant 1.5 s, in log
+     space) and the lamps (1.2 s), landing both at once after a clock jump of more than 1,800 game
+     seconds beyond the clock's own run (the dev menu);
+  3. strikes the steps' lightning and takes the scene flash;
+  4. aims, colours and fits the key light and its shadow box (its size held in steps, `holdBox`),
+     and sets the hemisphere (which carries the flash), the clear colour (dark forest, lit like
+     the ground, where nothing is drawn) and the see-through cut's rock (stone lit the same);
+  5. builds the `SkyFrame` every effect reads (sim time, night and lamp levels, ambient light,
+     flash, wind, rain and snow at the focus), writes the shared uniforms (`applyFrame`), the post
+     pass (`writePost`), the day's season fronts (`applySeason`) and the surface weather
+     (`applySurface`), and moves the rain, the snow and the night lights.
+- **Two clocks.** Everything that animates (the rain's and snow's fall, the clouds' drift, the
+  canopies' sway, bolts, flashes) runs on sim seconds, `(Time.step + alpha) · STEP.dt`, so it
+  stands still in the pause and does not run 60 times too fast with the game clock. Only the sun
+  and moon, the temperature, the regimes, the wetness, the snow line and the woods' season fronts
+  follow game time.
+- **Shared uniforms** (`uniforms.ts`, `SKY_UNIFORMS`): the `{ value }` cells every patched and
+  glowing material holds by reference. Three gives each program its own uniforms object, so a cell
+  replaced or cloned would reach no material: write `.value` only. They are `uLamps`, `uNight`,
+  `uAmbient`, `uExposure`, `uTime`, the 16 surface-weather cells, and Shine's switch and the water's
+  sparkle phase (`uShine`, `uSparkle`). `uTime` is sim seconds modulo
+  600 (`TIME_WRAP`), and every sine on it turns a whole number of times in 600 s (`phaseLocked`),
+  so nothing jumps at the wrap (`uniforms.test.ts` and `surface.test.ts` check every shader).
+- **Season uniforms** (`season.ts`, `SEASON_UNIFORMS`): the day's season fronts, the leaf-out per
+  seasonal kind, the colouring, the leaf fall and the chestnut's flowering, each a height and its
+  pace (`seasonOn` in `src/sim/sky/leaves.ts`), and how dry the woods are (`uDryness`, DrawSky's
+  `drynessOf`). The tree materials and the surface patches hold them by reference like the shared
+  uniforms, and the sky host writes them each frame (`applySeason`). The trees' shadow material
+  holds the shared snow line (`uSnowLineY`) too, for the evergreens' bow.
+
+### Lights
+
+The light is a pure function (`light.ts`) anchored on the settled look: with the sun 50.4° up in a
+clear sky it gives exactly the fixed light the game had before the day cycle (sun 0xfff0d8 × 2,
+hemisphere 0xdbe8f5 / 0x9a8a68 × 1.8, exposure 1).
+
+- **One key light**, a `DirectionalLight`: the sun, or the moon once the sun is 4° under the
+  horizon (fading in by 8° under, at 0.17 × its lit fraction^1.5 when full and high). One light and
+  one shadow map at every hour, so the light count, and with it every program, never changes. The
+  sun's colour comes from the clear sky's optical depth along its air mass, with half the real
+  dimming toward the horizon kept so the low sun still warms the walls it faces; it sets over
+  2° to −1°. A `HemisphereLight` gives the sky and the ground's bounce, by keyframes of the sun's
+  elevation from −18° (night) to 30° (the settled noon).
+- **Its aim moves in steps** of 0.75° (every 3–4 real seconds at the normal clock), so hard shadow
+  edges do not crawl; a clock jump lands at once. `keyDirection` maps it into three space untouched
+  by the view's yaw: the settled rule that the sun stays where it really stands.
+- **Shadows are cast from at least 20° up** (`SHADOW_FLOOR`) while the colour follows the true
+  elevation: long low shadows stay legible and inside the streamed chunks, and at 15° a shadow edge
+  across a wall broke into light dashes. The shadow pass is skipped (`shadowMap.autoUpdate =
+  false`) while the key light times its share through the clouds is under 0.002, on a moonless
+  night or under a full overcast: the costliest GPU item, saved without a recompile.
+- **The Shadows switch** (graphics settings, `SkyHost.shadowLevel`) is an input to that one
+  decision. Off skips the pass at any hour and sets the key light's `shadow.intensity` to 0, since
+  the lit programs still sample the stale map; the blob shadows (`src/render/blobs.ts`) then lay a
+  disc under each standing person, animal and vehicle in view. Normal draws the 2048 map, Sharp a
+  4096 one (0.15 m a shadow texel at the widest zoom). Off also stops the shadows in the lamps' and
+  the headlights' light ([Night lights and glow](#night-lights-and-glow)). A change of level sets
+  `shadowMap.needsUpdate`, and three resizes the map on that pass. Off keeps a 2048 map, so leaving
+  Sharp frees the bigger one. The map is a colour target (RGBA8) with a 32-bit depth texture, 8
+  bytes a texel: 32 MB at 2048, 128 MB at 4096 ([Measured](render-gpu-post.md)). No light changes, so no
+  level compiles a shader. The sun shafts ([Post pass](render-post.md#post-pass)) read the same decision: no
+  shadow pass, no march, and with Shadows Off the Sun shafts switch is disabled in Settings, its
+  note saying it needs Shadows (`whyBlocked` in `src/render/graphics.ts`).
+- **Clouds take the direct light only where their shadows fall** (the surface shader), so the key
+  light keeps the clear sky's intensity and a cloudy sky keeps its sunny gaps. `Lighting.direct`,
+  `throughClouds(cover)`, is the mean share through the clouds: it sets the irradiance, the
+  exposure, the lamps, the fog's light and the shadow skip.
+- **The exposure** is a partial adaptation, (settled noon / clear sky now)^0.6 × (clear sky /
+  weather-dimmed sky)^0.15, clamped to 1…4; a flash never moves it. The lamps come on as the light,
+  relative to the settled noon, falls from 0.125 to 0.08 (about 10 minutes after sunset), in a
+  thunderstorm and in thick fog.
+
+### Night lights and glow
+
+Night is lit by a fixed pool of headlights, by every street lamp round the view, and by unlit
+glowing materials, all made before the first frame.
+
+#### The headlight pool
+
+**The headlight pool** (`night-lights.ts`): 4 `SpotLight`s for headlight beams (the first follows
+the player's car, the others the nearest cars with lamps on, taken within 80 m and kept to 110 m).
+The sky host's constructor makes them, and they are never added, removed or hidden after: the light
+counts are in every lit program's key, so changing one would recompile everything, a frame
+hitch. An unused light has intensity 0; none casts shadows; a light hands over to another car only
+after fading out over 0.35 s.
+
+#### The lamp field
+
+**The lamp field** (`lamp-field.ts` fills it, `lamp-light.ts` holds its textures and GLSL): every
+street lamp round the view lights its street, with no three light. (Until it, 8 `PointLight`s
+stood under the 8 lamps nearest the focus and the rest of a town lay dark under its lit lanterns.)
+- A window of 64 × 64 cells of 8 m round the focus lists in each cell the lamps whose light reaches
+  it, 16 at most, and a second texture holds each lamp's place, 512 at most
+  (`lamps.map-test.ts` checks both over the map). The window is filled again when the focus has
+  moved 32 m or a tile under it came or went, past the frame's edge, and only while the lamps are on: filled by day, it
+  held up the first frame.
+- Every weather variant reads its cell at the head of three's light loops and passes each lamp
+  through `RE_Direct`, so wet roads streak and vehicles glint. By day (`uLamps` 0) it costs one
+  comparison.
+- A lamp shines 10 cd at full night over 18 m, with decay 1 and its glass taken as 2.5 m wide, so the
+  wall behind it does not blow out.
+- A quarter of its light comes back off the street and the fronts (`BOUNCE`) on faces that look
+  level or down, so a narrow street glows whole while the roofs over it stay dark.
+
+#### The houses' shadows in it
+
+**The houses' shadows in it** (`lamp-walls.ts`): a lamp's light, its bounce included, ends at the
+houses, at every level of Shadows. Lamps and houses never move, so a third texture holds a table a
+lamp, worked out once from the footprints and eaves within its 18 m, and a fragment reads its own
+direction's entry.
+- A table has 256 directions, 0.44 m apart at the light's end, each with two walls: the nearest
+  front of a house taller than the lantern, and the back of a lower one, which the light passes
+  over. An entry holds the wall's line and not its distance, so a front seen aslant from its own
+  lamp does not shade itself in blocks.
+- Over 10,469 points of ground round Monzone's lamps the tables answer as the straight line to the
+  lamp does in all but 0.5%, and over 1,708 points of lit fronts in all but 0.9%
+  (`lamp-walls.test.ts`).
+- A lamp keeps its table while it stays in the window. Filling the window takes 30 ms at Sarzana's
+  187 lamps after a teleport and 1–5 ms every 32 m of the way after (Node, a developer's Mac).
+- Only houses end the light: garden walls, trees and the hillside do not, and a headlight's beam
+  still passes through a house.
+
+#### Shadows in that light
+
+**Shadows in that light** (`src/render/actor-shadows.ts` writes the bodies, `sky/actor-shade.ts`
+holds the shader's side): people, animals, vehicles and train cars shade the street lamps and the
+headlights, with no shadow map, as one a lamp would draw the scene again for each.
+- A body is four boxes cut from the geometry it is drawn with that frame: the two sides of its lower
+  part, its middle and its top. So a stride, a fall and a car's cabin show in the shadow. A
+  geometry's boxes are kept until its corners are written again.
+- Each frame while the lamps are on, the 96 bodies nearest the focus, within 90 m, go into one
+  texture, and beside each light the 16 nearest it into another: within 12 m of a lamp and 32 m of a
+  headlight, fading out over the last 3 m and 8 m, where the light itself is faint. A headlight
+  casts no shadow of its own car.
+- A fragment follows the ray to each light that reaches it and takes the light only where no box
+  stands in between. So the edges are hard, a person between two lamps throws two shadows, and the
+  shadow swings round as they walk past. The light the street gives back still reaches it. A body
+  never shades itself.
+- The lamps and all these shadows add at most 0.2 ms to a frame's 1.1–1.9 ms in Sarzana and Pontremoli,
+  clear and in rain (2026-12-28, headless Chrome, ANGLE Metal, 1280×720, High, medians of 150
+  frames each, the switches flipped in turns).
+
+#### The glow layer
+
+**The glow layer** (`Sink.glow`, `glow.ts`): half the windows of a building people live or work in
+(a hash per window) add a pane, as wide as the gap between open shutters, or as the glass a roller
+shutter leaves bare; sheds, garages, barns, metati, ruins, building sites, towers, castles and
+buildings out of use add none ([Buildings](render-buildings.md)). A shop's windows are lit whole, and a
+sign adds a pane before its board, its stripe and its cross, each in that part's own colour. Each
+lantern adds its glass. One glow mesh per chunk, unlit (`glowMaterial`, reading `uLamps`,
+`uAmbient` and `uExposure`), casting no shadow. By day the
+panes are not drawn at all (under `uLamps` 0.02), so the windows keep their settled daytime look;
+lit, their colour is divided by the exposure, so a window shines as bright at dusk as at
+midnight. Each lamp's lantern adds 6 glass quads.
+
+#### Street lamps
+
+**Street lamps** (`lamps.ts`): OSM has no lamp data (two `street_lamp` nodes in the raw OSM), so
+wall lanterns are placed from the map's roads and buildings: along primary, secondary, tertiary,
+unclassified, residential and service roads, paths and steps (`LIT`; no motorway or trunk road
+runs between houses), about every 28 m, on a house wall that fronts the road within 6 m, with at
+least four buildings within 40 m, ten by a path or steps (a centre's pedestrian streets, which the
+map folds into `path`, and not a footpath by a hamlet), the bracket 4.5 m up between two columns of its openings (`columnsOf`). After them come the platforms'
+pole lamps (`platformLamps` in `src/render/stations.ts`, [Track and
+stations](render-rail.md#track-and-stations)), each `StreetLamp` saying which (`kind`: `wall` or `pole`).
+Placing them reads the terrain and the buildings by every house that fronts a lit road, all over
+the map, so the build places them (`bakeLamps(roads)`, handed the whole map's roads joined from
+the tiles, in its order; it reads the buildings through `buildingsIn`, in the whole map's order,
+so ties resolve as before) and each tile file keeps the lamps that stand in it, each with its
+index in the whole map's list (`TileData.lamps`, the heights in m a.s.l.). A lamp's piece is made
+when its tile comes in (`Pieces.provide`) and keeps its place in the draw order, after the global
+pieces, by that index. The lamp field reads the lamps of the tiles in memory: `lampsIn` (32 m
+cells on the region's anchor, per tile, made on first use) hands each lamp with its id. Bracket, cap, lantern
+body and foot are solid, a pole lamp's grey pole and bracket too; the glass glows.
+
+#### Vehicle lamps
+
+**Vehicle lamps** (`actors.ts`): head and tail lamps are a per-model shared child mesh of the
+body (the Ape and the truck have them too), never disposed with a node;
+`vehicleLampMaterials.on` and `.off` share one program, and `DrawSky` picks one per car each
+frame.
+
+#### A train's windows
+
+**A train's windows** (`train.ts`, `glow.ts`): every car's window band carries a pane on each
+side, standing out of the body between the side's livery and its doors (so a door keeps its
+own), in the cool white of the saloon's LED light (`cabinLit`); the cab's windscreen and side
+window, the driver's, stay dark. `cabinLightMaterial` is on the lamp program with `uPane` 1:
+under `uLamps` 0.02 it is not drawn, as a house's panes are not, so by day the body's own dark
+window band shows; lit, its colour × `uLamps` × 1.2 (a pane's gain) over the exposure. One more
+draw per car at night.
+
+#### Signal lamps
+
+**Signal lamps** (`glow.ts`): a train's head and tail lamps and a level crossing's arm lamps
+and road lights shine by day too, so they take `signalLampMaterials`. A lamp shines with
+`uOn · max(uLamps, uDay)` over its day look, its colour × ambient × `uPaint`. `uDay` and `uPaint`
+are uniforms of each material (`uDay` 0 on the vehicle lamps, 1 on the signal lamps), not
+`#define`s, so all five lamp materials (the train's windows too) are one program
+(`uniforms.test.ts`). By day a lit signal
+lamp is its colour × (0.7 × ambient + 3), past full brightness, so the present pass dims it whole and
+keeps its hue: a lit red lamp shows (255, 72, 63) on screen at noon and at night alike. An unlit
+one is dark glass, × 0.25 × ambient (a car's unlit lamp keeps the 0.7 of its paint): a
+trailing cab's unlit head lamps show (134, 132, 127) at noon, where at 0.7 they showed (199,
+197, 189), a white dot as bright as a lit one (255, 252, 242). No light is added: a train's beam
+borrows the headlight pool, and the crossings' lights are emissive only.
+
+#### Lamp beams
+
+**Lamp beams** (`beams.ts`, a graphics switch, High and Ultra): one `InstancedMesh` of open
+cones, one for each headlight of the pool and each lamp of the lamp field, placed every frame. A headlight's opens 0.3 rad
+round its beam's aim over 16 m; a street lamp's points down, 0.5 rad wide over 5 m, and the
+ground cuts it (depth-tested, writing no depth). Each fades linearly from its lamp, brighter
+through its middle than at its rim (each face by how squarely it faces the camera), in its
+light's colour × the light's share of its full intensity × 0.3 (a headlight) or 0.35 (a street
+lamp) × the air: fog at the focus shows them fully from 0.6, rain and snow (rain + 3 × snow,
+mm/h of water) by the square root of the rate over 4 mm/h (`airFor`). Added to the colour,
+leaving the target's alpha (the water's mirror share, [Post pass](render-post.md#post-pass)) as it was, and
+divided by the exposure as the lit windows are, so a beam shows as bright at dusk as at
+midnight. Drawn only while the switch is on, the lamps are on and the air is above 0; a dark
+light's cone has a zero scale. The mesh is in the scene from the sky host's construction,
+hidden, so the warm-up compiles its program as it does the hidden crossings'.
+
+### Rain, snow and lightning
+
+Precipitation and bolts are scene objects the sky host makes, drawn after the world.
+
+- **Rain and snow** (`precipitation.ts`): static buffers of 12,288 one-texel streaks and 36,864
+  one- to two-texel flakes (0.84 MB), anchored to the world on the camera plane and wrapped by the
+  vertex shader in a box around the focus (the widest zoom's view plus 4 m a side, in 16 m steps),
+  so nothing is uploaded per frame and zooming never reshuffles them. The count shown is the draw
+  range, from the mm/h at the focus; the fall is integrated on the CPU in float64 from sim seconds,
+  slanted by the wind. Over the widest 1080p view the buffers keep thickening past the heaviest the
+  weather sends on high ground, 30 mm/h of water: rain to about 57 mm/h at 16:9 and 38 at 21:9,
+  snow to about 54 and 33. The flakes are laid in order, so snow under about 11 mm/h (6.5 at 21:9)
+  draws only the first 16,384, as before the buffer grew. In this orthographic view rain falls in
+  front of what it falls on, so the drops ignore depth.
+- **Seeded draws** (`sky/random.ts`): `stream(seed)` is a seeded uniform stream in [0, 1)
+  (mulberry32, 32-bit integer steps only), so the same seed gives the same bolt and lays the rain
+  and snow the same way on every load and every machine.
+- **Bolts** (`lightning.ts`): a fixed pool of 3 `LineSegments` in an HDR colour, depth-tested but
+  writing no depth; each channel is drawn from its flash's seed and timed at the event's
+  `step · STEP.dt`. The scene flash is one smooth pulse per flash, carried by the hemisphere, and a
+  new pulse waits at least 0.4 s after the last, so the screen never flickers (WCAG 2.3.1). Under
+  `prefers-reduced-motion` the bolt does not flicker and the flash is halved. An in-cloud flash
+  draws no bolt, only the flash, and may lie off the map (`farTerrainY` clamps its ground to the
+  map's). A bolt's ground is read through `farTerrainY`, the coarse grid's where its tiles are not in
+  memory.

@@ -1,5 +1,9 @@
 # Realistic traffic
 
+**Status:** built (issues #168–#175). The Problem describes the game before it; what the game does now
+is in [Population: traffic and parked cars](../gameplay/population-traffic.md) and [Traffic
+AI](../gameplay/traffic.md).
+
 ## Problem
 
 The traffic is the same everywhere and at every hour. `Populate` (`src/sim/systems/populate.ts`)
@@ -240,7 +244,7 @@ bits), so no class rest and no map test of it is needed.
    not hold on the built map, where a block of 29–46 residents leaves the 140 m circle in one 10 m
    step and below 30 residents the blend climbs 0.2 vehicles a resident (14 of 24 walks stepped by
    2–4); no player sees it, since the traffic over the target goes only out of view
-   ([gameplay.md](../gameplay.md#traffic-by-the-place-and-the-hour)).
+   ([gameplay.md](../gameplay/population-traffic.md#traffic-by-the-place-and-the-hour)).
 2. `traffic-demand.test.ts` (mix): over 10,000 draws per column, each kind's share is within 1
    point of the table; no truck is drawn on a holiday at 12:00; no tractor off a farm edge or at
    22:00; no ape and no tractor on a motor road; a kind with no model draws a car; the van keeps a

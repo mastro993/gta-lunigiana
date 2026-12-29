@@ -2,8 +2,8 @@
 
 What stands on the Lunigiana map, part by part: towns, castles, passes, roads and railways. The
 exact bounds of each part and the reasons for them are in
-[map.md](map.md#2-projection-and-play-area-geometryts-play-areats). The separate Cesena map is
-described in [its own section](map.md#cesena).
+[The parts of Lunigiana](map/parts.md). The separate Cesena map is
+described in [its own section](map/cesena.md).
 
 ## Lunigiana
 

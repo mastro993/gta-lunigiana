@@ -1,0 +1,253 @@
+# HUD
+
+The HUD (`src/hud`) is plain DOM over the canvas, with its markup in `index.html`. It reads only
+the `PlayerView` and `SkyView` inspectors (`src/sim/views.ts`, `hud.update(view, x, y, angle,
+yaw, sky)`) and the map; the handling store also reads the `HandlingView` inspector, the dev
+sky store `SkyView`, and the dev trains store `TrainView`:
+
+## View models
+
+- `PlayerView` returns a `PlayerViewModel`: previous and current pose, velocity, mode (`foot`,
+  `driving`, `down`, `dead`), the driven vehicle's label and speed (a car's `model`, for the dev
+  teleport's `clearSpot`; `kind: "train"` for a train, its speed toward the active cab's way), the
+  player's `Footing` (`z`, m a.s.l.: on foot the ground they stand on; driving a car the ground
+  under it on its wheels' ground, `wheelsAt`; driving a train the rail head under the active cab),
+  the vehicle or train in reach (label, occupied by a driver, stolen), and the view's quarter
+  turns. It includes melee health when below full and distinguishes a knockout from a fatal
+  incident. The `Score` is not in it: the HUD shows no score until its design is settled.
+- `TrainView` (`src/sim/rail/view.ts`) returns a `TrainViewModel` for the dev trains store, which
+  the debug menu's Trains area and `gta.trains()` read: per line the seconds until its next train
+  may enter (null when none is due) and the end it enters from; per train its id, label, line, s,
+  speed, facing, its AI driver's state, the station it calls at next (or stands at), who drives it
+  (`ai`, `player` or `none`) and whether it is stolen; per crossing its centre, road, whether it is
+  a foot crossing, its phase and what it shows (`crossingAt`).
+- `SkyView` returns a `SkyViewModel`: the game time (`seconds`) and `rate`, the Rome wall clock at
+  that time (`local`), the `Weather` value, its seed and day plan included, and what the rivers
+  carry (`flow`, m³/s per km² of catchment). Host code calls the
+  sim's pure sky functions on it itself (`conditionsAt`, `sunOver`, `describeWeather`, `regimeAt`,
+  `untilChange`), so the HUD reads the weather as the physics and the sound do; the month's odds
+  are module content, which the menu reads with `oddsAt` at `place()`'s latitude.
+## Clock, death and loading screens
+
+- The clock and weather readout (`src/hud/clock.ts`, `.when` in `index.html`): `#hud-clock`, a
+  `<time>`, shows Rome's time as a 24-hour "HH:MM" (`clockText`), and `#hud-weather` (`lang="en"`)
+  the sim's word for the weather where the player stands and the air's temperature at the ground
+  under them, to the whole degree ("Rain · 9 °C", `weatherText`). The ground's height is looked up
+  with the place names, after 2 m of movement; the DOM is touched only when a text changes; neither
+  is a live region, so screen readers are not told every minute. The top row is a three-column
+  grid (`.top`: place, clock, and an empty right column), so the clock stays at the screen's
+  centre and a long road name wraps in its own column. At 600 px wide or less the clock moves to
+  the top-right corner; under 360 px the clock keeps its narrowest width and the road name may
+  break inside a word.
+- Killed (mode `dead`), the HUD darkens the screen, the minimap included, and shows "Sei morto"
+  (`#hud-wasted`, an alert, so screen readers announce it), fading in over 1 s (at once under
+  `prefers-reduced-motion`), until the player is back at the start; the touch controls hide all but
+  ↺ and ↻, as on a keyboard only Q and E still act on the game; the full map (M, or a tap on the
+  minimap) and the settings (Esc) still open.
+- Waiting for a tile ([Host loop](host-loop.md#host-loop)), after 300 ms `hud.loadingMap` shows "Loading map…"
+  (`#hud-loading`, `role="status"`, so screen readers hear it politely), in the prompt's panel above
+  the prompt; the frame is not drawn meanwhile, so the HUD keeps its last text.
+## The prompt and the place name
+
+- `boardingAt` (`src/sim/rail/boarding.ts`: the vehicle in reach by `vehicleInReach` in
+  `src/sim/body.ts`, else the nearest train door in reach, each only on the level of the player's
+  `Footing`, `onOneLevel`) answers both the HUD prompt and the `EnterExit` action, so the
+  prompt never offers something the key will not do; so does `boardable` for getting out of a
+  train, which only slower than 1.5 m/s lets the player out. The touch controls' action button
+  shows the prompt's verb (`actionFor` in `src/hud/hud.ts`).
+- Location (`src/hud/location.ts`): the name of the road the player is on or nearest, within 15 m,
+  if it has one (tracks and paths skipped, and a class the build does not emit read as a path, so an
+  unnamed road never borrows a side street's name), and the district disc from `districtAt`. The
+  road is searched among the roads of the player's place (`placeAt`: the tile's vectors, every road
+  within 32 m of it), with their names from `MAP.roads`, in the whole map's order, so a tie goes to
+  the lowest road index, then its first segment; where that place is not in memory, which never
+  happens under the player, it names none. It is told the player's `Footing` (`PlayerViewModel.z`,
+  `roadOn`): a bridge or a tunnel `ONE_LEVEL` (2 m) or more over or under it is passed over, and for
+  a player that far off the ground at grade (on a deck, in a bore, on a train's bridge) so is a road
+  at grade. Someone on a deck or in a bore, out to its verges or its bore's walls and not past its
+  road's ends, is on that road, whatever other line lies nearer in plan: by the nearest line alone a
+  car by the kerb of the A15's Galleria Albiano read "Via Serra", the road over the hill (issue
+  #269). Where two decks or bores overlap (a twin's edge, a fork), it is the one they lie deepest in
+  as a share of half its carriageway. Looked up again only after moving 2 m, up or down too.
+## The minimap
+
+- The minimap (`src/hud/minimap.ts`) is blitted around the player, 300 m across, turned with the
+  view so that screen-up is up, from offscreen canvases of one 2 km tile each. At 0.3 px/m, the
+  minimap's own scale (90 canvas px over 300 m, so the blit is 1:1), a tile's canvas is 602 × 602
+  px: its 600 px and 1 px past each side, so neighbours overlap under a turned nearest-neighbour
+  blit instead of leaving a seam (0.36 MP, 1.45 MB). One canvas of the whole region would pass
+  Safari's 16.7 MP limit as the map grows (Lunigiana's was already 2340 × 3000 px, 7 MP). A tile
+  is painted from that tile's own vectors (`tileLayers`: its areas (the lakes and river polygons
+  over the land, the gravel bars over those and the sea, in `seaDeep`, last, its pieces as one
+  fill, as they meet edge to edge on the tile lines; a beach in `sand`),
+  water, roads and buildings, every
+  one within the tiles' 32 m halo of its square, in the whole map's order, the roads' attributes
+  from `MAP.roads`) and the global rail whose boxes reach it (± 1 px and 20 m, the widest stroke's
+  half, inside the halo, so the tile holds every feature its canvas can show), in the minimap's
+  look (`src/render/map-style.ts`, which the full map's overview and detail share: water in one
+  opaque colour at least 1 px wide, since a faded stream showed darker wherever two strokes
+  overlapped; a road in a tunnel dashed in its own look along its whole line, its dashes and the
+  gaps between them each twice its width and 2 px long from its first vertex, `dashesOf`, so the
+  SR445 reads unbroken through its tunnel by Groppoli; a path in a tunnel, as every path, left
+  out), on grass over the play area and clipped to it (`MAP.outline`: an area reaches the built
+  terrain's box, an L's notch included). It is painted once the player comes within 1 km of it
+  along either axis and the tile is
+  in memory (`residentTile`): one a frame, nearest first. The minimap never asks for a tile; the
+  stream fetches every listed tile within 1 km of the player (`NEAR`) anyway, so painting waits
+  only for the download. Only listed tiles are painted (`isListed`), so an L's notch shows the dark
+  background. Past 1.5 km it is let go (its canvas set to 0 × 0, since Safari caps the memory of all
+  canvases), so at most 9 are kept (≈ 13 MB). The blit draws the tiles within 212 m, the turned
+  square's half-diagonal. Painted from the global vectors, a tile took about 3 ms in headless Chrome
+  (Monzone's village tiles, -1_0 and 0_0), 1.3 ms (-1_-1, 0_-1) or 0.9 ms (2_-4), where the whole map
+  took 18.8 ms; from its own vectors it paints the same fills and strokes in the same order
+  (`minimap.map-test.ts`), not timed again in the browser. hud.css shows its 90 px at 180 CSS px
+  (120 in mobile mode), and a click or tap on it opens the full map.
+
+## Settings and their stores
+
+- The settings (`src/hud/settings.ts`), in every build: Esc opens and closes them, except that
+  Esc closes the full map first while it is open, and does nothing on the title card. In mobile
+  mode the pause button (`#hud-pause`, II, top right) opens them, and Resume
+  closes them; the button gives up focus before the dialog opens, so closing it does not leave
+  focus on the button for Space (the handbrake) to click again. The title stays at the top and
+  Resume at the foot, and the body between them (the sections and the data credits) scrolls when
+  the screen is short, so Resume is always one tap away (a touch screen has no Esc): on an
+  844 × 390 screen the body overflows, and mobile mode sets it in smaller type. They pause
+  the game as the map does, the last frame drawn dimmed behind them (drawn again when the window
+  is resized or a graphics setting changes: the sky host's draw, the blob shadows, then the view).
+  Their Gameplay section holds "Vehicle physics": a radio button for each preset
+  (`HANDLING_PRESETS`, with its description), the current one checked, and none with a Custom note
+  when the knobs match no preset ([gameplay.md](../gameplay/handling.md#presets)). Their Graphics section
+  holds a radio button for each graphics preset (`GRAPHICS_PRESETS` in `src/render/graphics.ts`,
+  with its description) and under it a row per graphics switch, each level with its "what you
+  see" line: Shadows' radio buttons (Off, Normal, Sharp: [Lights](render-sky.md#lights)), then an Effects
+  checkbox for each on/off switch (`EFFECT_ROWS`: Ambient occlusion, Edge highlights, Distance
+  haze: [Post pass](render-post.md#post-pass); Shine: [Surface weather](render-surface.md#surface-weather); Reflections,
+  Golden hour: [Post pass](render-post.md#post-pass); Bloom: [Bloom](render-post.md#bloom); Sun shafts: [Post
+  pass](render-post.md#post-pass); Lamp beams: [Night lights and glow](render-sky.md#night-lights-and-glow); Ground cover: [Ground
+  cover](render-ground-cover.md); Ambient life: the falling leaves and the fireflies, under `DrawEffects` in
+  [Rendering](render-schedule.md)), then Weather
+  detail's radio buttons (Off, Low, High: the rain splashes in [Post pass](render-post.md#post-pass), the trails
+  in [weather.md](../weather/look.md#what-it-looks-like)). With Shadows Off the Sun shafts checkbox is
+  disabled, and its line says it needs Shadows (`whyBlocked`). A set of switches no preset sets
+  checks no preset and shows a Custom note.
+- The graphics store (`src/hud/graphics.ts`) holds the player's graphics switches and applies them
+  (`applyGraphics`: the sky host's Shadows level and its Sun shafts and Lamp beams switches, the
+  blob shadows, the post pass's depth effects, water reflections, rain splashes, distance haze and
+  golden hour, the lit materials' `uShine`, the bloom's switch, the trails' Weather detail
+  level, the world's ground cover (`World.groundCover`) and the ambient life (`AmbientLife.show`)) at once and on every change. It keeps them in `localStorage` under
+  `gta-lunigiana/graphics`: a preset's name while the switches match it, else the switches. No two
+  presets set the same switches, so the preset shown is the one the switches
+  match (`presetOf`): High with Ambient occlusion unchecked is Medium. A first launch starts at
+  Medium in mobile mode (a coarse pointer) and High elsewhere; a stored choice it cannot read (an
+  unknown preset, a missing or unknown switch, a value of the wrong kind) falls back to that preset
+  switch by switch; where the browser blocks storage the choice lasts until a reload. It is host
+  state, never in a save.
+- The handling store (`src/hud/handling.ts`) holds the player's handling for the settings and the
+  debug menu, so both show the same choice: it sends each change as `SetHandling` events and
+  keeps it in `localStorage` under `gta-lunigiana/handling`. A preset is stored by its name, so a
+  preset retuned in a later build reaches the player; knobs set by hand are stored as the knobs.
+  At load it sends the stored handling before the first step.
+- The combat subtitles checkbox keeps its on/off choice in `localStorage` under
+  `gta-lunigiana/combat-captions`. With storage unavailable it lasts until a reload.
+  Subtitle timing follows the AudioContext clock so both speech and text pause together.
+## Pausing
+
+- While the full map or the settings are open, or a tile the next step reads is still downloading
+  ([Host loop](host-loop.md#host-loop)), the host pauses the game: `pausable`
+  (`src/hud/hud.ts`) skips the sim update and `main.ts` skips the frame
+  (no world render, so actors do not jitter between `PrevPose` and `Pose`, and no audio tick) and
+  suspends the AudioContext (`speaker.pause`). With no update the game clock stops too. Each
+  skipped update drains the controls' press edges, keys and touch, and so does waking the loop, which
+  rests while a paused frame has nothing to do, so a key tapped on the map (F,
+  Enter) does nothing on resume, while a key held through the pause is still held.
+## Dev builds: the debug menu and its stores
+
+- The debug menu exists in dev builds only: `main.ts` loads it inside its `import.meta.env.DEV`
+  block, beside the Ritmo monitor, so production builds leave it out. P or the Debug button beside
+  the Ritmo monitor's (bottom left; under the minimap in mobile mode, off the touch controls and
+  the clock) opens and closes it, and keys pressed inside it do not reach the game.
+  `src/hud/debug.ts` is the shell (the panel, its keys and styles, focus on the first control at
+  open); it holds four areas, each a `section` under an h3 heading, whose readouts refresh in an
+  animation-frame loop that runs only while the menu is open and never moves a focused slider or
+  date input:
+  - Time (`debug-sky.ts`): the rates Stopped, Normal (a game minute a second), ×10 and ×60, a
+    time-of-day slider, a date, and Sunrise and Sunset buttons from the sim's `sunTimes`, with the
+    sun and moon read out.
+  - Weather (`debug-sky.ts`): Auto and a button for each regime (`REGIME_SPECS`), "Settle now",
+    readouts of the regime (and when the day's plan next changes it, `untilChange`), the air, the
+    ground, the snow line, the wind and the sky where the player stands, and the weather seed in
+    hex (`seedText`); then an Odds group, an h4 headed with Rome's month ("Odds (October)"), a line
+    naming the map's latitude, and one row per `DayOdds` field from `oddsAt` through `oddsReadout`,
+    snowfall at the player's ground height ([weather.md](../weather/look.md#the-hud-and-the-dev-menu)).
+    Over the paused map a regime sent but not yet taken reads "(on resume)".
+  - Handling (`debug-handling.ts`, [gameplay.md](../gameplay/handling.md#handling)): a button for each preset,
+    Custom shown when the knobs match none, and a control for every knob. It reads the handling
+    from the store, not from the game: the game applies a `SetHandling` event only on its next
+    step, and not while the full map or the settings pause it, so reading the game could show and
+    store a stale value. What it sets goes through the store, so the settings show it and a reload
+    keeps it.
+  - Trains (`debug-trains.ts`): "Call trains now" (`#debug-trains-call`, the trains store's
+    `call`), then readouts of each line, named by its first and last stations ("Equi Terme –
+    Gragnola"), or, where those are one, by its one station and the compass points its ends lie
+    toward ("Aulla Lunigiana, north – south": `endsOf`), with when its next train is due (in real seconds) and the end it enters
+    from, named the same way ("the Gragnola end", "the north end");
+    each train by its entity id, with its model, line, km along it (on a run-out, how far short of
+    its start or past its end), speed forward or backing up, the end it faces, who drives it (an
+    AI driver and its state, the player, or no one), whether it
+    is stolen and the station it calls at next or stands at; and each level crossing by its road,
+    with its phase, its arms' share down, its road light and its bell. Nothing in it names a line,
+    a station or a crossing of this map: they come from `MAP.railway`, `LINES` and `TrainView`.
+- The sky store (`src/hud/sky.ts`, dev builds only) holds the clock and the weather for the debug
+  menu and for `gta.sky` in the console, so each shows what the other set. It checks a request as
+  the sim does (`setClock`, `isRegime`), sends `SetClock` or `SetWeather`, and shows what it sent
+  only until the game has stepped (the game takes requests on its next step, and not while
+  paused), then the game's own state, whoever set it: the host holds the clock behind the title
+  card, so it reads Stopped there. `heading()` is the regime the weather moves toward: the one held,
+  else (Auto) the game's, or, while a hand-back to Auto has not been taken yet, the day's plan's
+  regime now (`regimeAt`); "Settle now" sends one request, `{ regime, settle: true }` with the
+  regime held, or in Auto `{ regime: null, settle: true }`, which hands the weather back to the
+  day's plan settled on its values. It stores nothing: the clock and the weather are saved sim
+  state.
+- The trains store (`src/hud/trains.ts`, dev builds only) holds the railway for the debug menu's
+  Trains area and for `gta.trains` in the console: `now()` reads `TrainView`, and `call()` sends
+  `SetTrains`. Until the game has stepped (the view reads saved state only, so it changes only on a
+  step) `now()` shows the call taken, each line it reaches with its next train due now, by the rule
+  `ApplyTrains` applies (`takesCall` in `src/sim/rail/dispatch.ts`); so over the paused map the
+  menu shows the trains called. It stores nothing: the service is saved sim state.
+## Mobile mode and touch controls
+
+- Mobile mode: an inline script in `index.html`'s head marks the page `touch` when a touch screen
+  is the main pointer (`(pointer: coarse)`), before the first paint, so the title card shows right.
+  hud.css then shows the touch controls and a smaller HUD (the minimap top left, the pause button
+  top right, the speedometer
+  and the full map's credits between the left controls and the right ones) and hides the key
+  prompt: the action
+  button shows its verb, without the vehicle. The card trades its key list for three touch hints and
+  "Tap to play", and hides on the tap's click, not its press, so the click cannot land on the
+  minimap under it. The keyboard keeps working. In headless Chrome emulating an 844 × 390 phone at 3× on an M4
+  Pro, the view is 633 × 293 texels and runs at 60 fps with no frame over 30 ms while the stick is
+  held; no real phone has been measured.
+- Touch controls (`src/hud/touch.ts`, `#hud-touch`): Ritmo's `Touch` tracks the fingers on the
+  canvas. On foot, a thumb on the left half brings the stick under it (full tilt at 56 px), and
+  Run shows on the right. In a car the stick goes, and buttons hold the arrow keys like the
+  keyboard: ◀ and ▶ on the left steer, Gas and Brake take the bottom right, and Hand brake, the
+  action button and Horn a row above them. In a train, which has no steering, ◀ and ▶ hide
+  (`draw` sets `data-vehicle` to the view's vehicle `kind`, and hud.css hides `.steer` under
+  `train`); the rest stay. The action button shows only when it would act; ↺ and ↻ only out of a
+  car (driving, the view follows it). Grab and Insult move left on short play areas to clear
+  the turn and pause buttons, including when the page is rotated. The zones are read from the drawn
+  buttons on every snapshot and every new touch, so they follow hud.css, the mode and the vehicle:
+  a control they hide is
+  `null`, and `Touch` lets go of it under a thumb that stays down, so its key releases once.
+  `withTouch` turns them into keys ([Input](host-loop.md#input)).
+- Landscape only: a phone held upright lays the page out sideways (`width: 100dvh`, the height
+  Safari's toolbars leave) and turns it a quarter clockwise, to be held sideways (hud.css). The
+  renderer and the full map size to the page's box, not the window, and each touch is turned back
+  through the inverse of the page's transform about its origin (`unturn`) before `Touch` reads it.
+  The settings dialog opens in the top layer, which the page's turn does not reach, so it turns
+  on its own.
+  On the first tap's click, `holdLandscape` asks for the full screen and then locks the screen to
+  landscape, which Android grants; iPhones grant neither to a page, so the page turns itself there.
+  It waits for the click because the full screen uses up the tap's user activation, which the
+  speaker needs first, on the `touchend`, to start the sound.

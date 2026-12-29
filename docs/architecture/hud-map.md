@@ -1,0 +1,175 @@
+# HUD: the full map
+
+## Opening and closing
+
+The full map (`src/hud/worldmap.ts`, `#hud-map` in `index.html`): the key labelled M toggles it
+(matched by the character it types, so AZERTY works; non-Latin layouts fall back to the key's
+position) and Esc closes it; repeats and Ctrl/Cmd/Alt chords are ignored. A click or tap on the
+minimap opens it, one on the map closes it, but a click that ends a drag or a pinch of the map
+(one that moved more than 6 px, `TAP_SLOP`) leaves it open. In dev builds a click or tap on the
+play area teleports the player there first, keeping their heading (`pickOnMap` in `hud.ts`,
+`pointAt` in `worldmap.ts` and `mapPointAt` in `map-view.ts`, the same jump as `gta.teleport`,
+where the map is zoomed to), and the header says so; one in the margins, the header or outside the
+outline only closes it. The click's offset is read in the dialog's own box, so it lands true on a
+phone held upright too.
+
+## Showing the area
+
+The map shows the whole area north-up in its own box (the page's, which a phone
+held upright lays out sideways), fitted inside its margins, in a frame round the bounds.
+
+## Zoom and pan
+
+The map zooms
+and pans (`src/hud/map-view.ts`): the mouse wheel zooms about the cursor (e^(−deltaY / 500) a
+notch, a trackpad's pinch, which Chrome sends as a wheel with Ctrl, e^(−deltaY / 100)), a pinch
+zooms about the fingers' midpoint and pans with it, and a drag with the main button or one finger
+pans; the header names the gestures. Each opening shows the whole map again. Zoomed in, the map
+fills the room inside the margins and never pans past its own edges, and along a side where it
+still fits it stays centred; the frame is drawn round the part on screen, the north arrow and the
+scale bar stand at that part's corners, and only the places on it are named, so zooming in names
+the ones the whole map leaves out. The most zoom is 2 px/m (`MAX_SCALE`: 1 km 2000 px). The scale bar is 1 km, or, once that
+passes 160 px, the longest of 500, 200, 100 and 50 m that does not. A gesture repaints at the next
+animation frame, the overview's part under the frame drawn alone. hud.css gives the dialog
+`touch-action: none`, so a desktop touch screen's pinch and drag move the map and not the page.
+The overview's lines are baked as wide as the whole map needs them (a road at least 7.5 overview
+px, tens of metres at the whole map's scale), so zoomed in they would grow wider than the villages.
+
+## The detail over the overview
+
+Once the frame shows 64 km² or less (`DETAIL_AREA`, 16 tiles' worth: from 0.107 px/m at 1280 ×
+720, 0.058 on the phone and 0.167 at 1920 × 1080), the detail (`src/hud/map-detail.ts`) paints the
+tiles under the frame over it from their own vectors, in the overview's look at screen resolution
+(`paintMap` with `overviewRoad`: roads 1.6 times their width, or `OVERVIEW_MIN` px, whichever is
+wider), each clipped to its own square on whole device pixels so no seam shows the overview
+through. A tile in memory lends its vectors (`residentTile`); any other is downloaded (`tileUrl`,
+the stream's own files, which the browser caches) and only its JSON line and its first section,
+the vectors' coordinates, read (`tileFileVectors` in `src/sim/map/tiles.ts`, which refuses a tile
+from another build as `provideTile` does), the vectors kept while the map is open (past 16,
+`KEPT`, those off the frame go first) and let go when it closes. The detail is painted once for
+the frame as it stands and again 120 ms (`SETTLE`) after the map last moved or a tile came; in
+between, it is drawn moved and scaled with the gesture over the overview.
+
+## The overview picture
+
+The map itself is
+the build's overview, a picture of the whole play area (`overview.png` beside the map's tiles,
+[map.md](../map/files.md#the-overview)): drawing it from the vectors would need every tile's at once, and
+the game holds only those round the player. The overview is painted in the minimap's layers and
+order (`paintLayers` in `src/render/map-style.ts`, on grass over the play area and clipped to it,
+transparent outside it), but roads light (motorways and trunk roads yellow) and at least 1.5–3 px
+wide by class (`OVERVIEW_MIN`: 3 motorway and trunk, 2.5 primary and secondary, 2 tertiary) so the
+network reads; both paint the roads narrowest class first, so the main roads lie on top at
+junctions and overpasses. Its look is that of a map about 820 CSS px on its long side, painted at
+5 overview pixels a CSS pixel (`OVERVIEW_RATIO` 5 in `src/tools/overview.ts`, about
+`OVERVIEW_SIDE`, 4096 px, on its long side), and it is drawn scaled to the fit and smoothed
+(`imageSmoothingQuality` "high"). So its lines are as wide as the live paint drew them before the
+overview on a map that long, scale with the map elsewhere (narrower in a 1280 × 720 window, wider
+in a 1920 × 1080 one), and are antialiased where the live paint drew them crisp at screen
+resolution.
+
+## Downloading the overview
+
+The first time M opens, the small overview downloads and is shown
+([map.md](../map/files.md#the-small-overview)), then the overview's own file downloads behind it
+(`overviewPicture` in `src/hud/overview-bitmap.ts`, which holds both pictures): 777 kB, then 8.0 MB. From the key to the picture took 0.76 s at 1.5 MB/s and
+100 ms of latency and 2.46 s at 0.4 MB/s and 400 ms, against 5.69 and 20.68 s with the overview
+alone (one run each at 1280 × 720, headless Chrome on a 4-core machine with no GPU, 2026-12-25).
+The overview is decoded and takes the small one's place only once the map is shown at more than 1
+device pixel for 1.5 of the small one's (`SHARP`): zoomed in past 2.3 times at 1280 × 720 and 1.4
+at 1920 × 1080, or at once in a window whose map is over 1,280 device pixels wide. If the small
+one does not come, the overview is shown as soon as it does; if the overview does not, the small
+one stays. A failed download is tried again at the next opening; the overview's also at the first
+zoom that wants it, if it failed before the map was shown that large, so on a map that wants it
+from the start only the next opening does. Each is decoded with `createImageBitmap` at each
+opening that shows it and released when the map closes (`overviewBitmap`): decoded, a picture
+holds 4 B a pixel, 63 MB for Lunigiana's overview and 15.7 MB for its small one.
+
+## Labels
+
+The frame, the labels, the
+north arrow, the scale bar and the player are painted live at screen resolution over it. It names
+the OSM towns, villages and hamlets (`place=*` POIs, localities left out), then the peaks inside a
+HUD landmark district of their name (Monte Sagro, Pizzo d'Uccello...), once per place: two of one
+name within 1 km (`SAME_PLACE`) are one (OSM's two Argigliano nodes, 198 m apart), farther apart
+two (Sarzana's village Castello and Bagnone's hamlet: once per name, the hamlet's lower OSM id had
+taken the village's label). A peak is named only inside its own landmark's disc (`PLACES` in
+`worldmap.ts`): OSM names five peaks Monte Grosso, and read by the landmark's name alone,
+Sarzana's Monte Grosso (issue #20) would have put its label on the first of them, Fivizzano's. A
+town's name is 16 px and a village's 14 px, both yellow capitals, and a hamlet's or a peak's 11 px
+and white. A village's name is smaller than a town's because at 15 px or more every side of Piano
+di Valeriano's 18 letters (below) covers another town's or village's dot at 1280 × 720, so no
+placement names them all. A name goes above its dot, else below, right or left of it; a town's or
+a village's may also take the corners round it (above or below it, to the right or the left),
+which the dense villages of the plains need. A hamlet's or a peak's keeps the four sides: with the
+corners too, more names fit, but round Monzone the hamlets take each other's room and Campiglione,
+which the user asked for, goes. A name slides across to stay inside the frame. Where that leaves
+out a town, a village or the player's place and the whole map is narrower than the room within
+the margins (`room` in `map-view.ts`'s fit), the names are placed again with theirs free to slide
+out into the side margins, and that stands if it leaves fewer of them out. A hamlet's or a peak's
+name always stays inside the frame across (sliding them into the margins too, the phone drew
+Monte Borra Grande, Cima Belfiore and Monte Tondo wholly outside it). Zoomed in, the frame fills
+the room across. The places the user asked the map to name (`ASKED` in `worldmap.ts`: Monzone,
+Equi Terme, Gragnola, Colognola, Campiglione, Viano, Vinca, Ugliancaldo, Tenerano, Monte Sagro
+and Pizzo d'Uccello) are placed with the majors, ranked between the towns and the villages
+(`VILLAGE − 0.5`), and a hamlet's or a peak's name among them may take the corners round its dot
+as a village's does (the user's choice on issue #21): placed after the villages (`HAMLET − 0.5`,
+issue #22's rank), Colognola found no side free of the villages round it at 1920 × 1080 on a
+taller map. The majors among them keep their own ranks. A small screen names the rest of the
+places with the zoom, not with smaller labels (the user's choice): the whole map fitted names
+every town on every screen, and zoomed on a place it leaves out, the frame names it
+(`worldmap.map-test.ts` checks both, and that some are left out, so it checks something).
+
+## Placing the labels
+
+The
+placement lives in `src/hud/labels.ts`, which reads no map: `worldmap.ts` hands it each place as
+a `Label`, its rank (the order labels are placed in, the player's place first), whether it is a
+major (the player's place, a town or a village) and whether it is a first (`first`: the player's
+place or a town), its dot's box and the boxes its name may take, best first. `placeLabels` places
+the majors first, together: the place named after the player's district (the one the header
+shows), the towns and the villages, the label with the fewest free sides next (the earlier on a
+tie), so a name with room to spare does not take another's last side. A side is free when it
+overlaps no name or dot placed, the north arrow, the scale bar, its own dot or the dot of a major
+still to place (a name over a dot reads as that place's), and of its free sides a major's name
+takes the one that takes the least room from the hamlets and peaks (`roomTaken`: each of their
+sides it overlaps, and all of a place's when it covers its dot), the earlier on a tie. When that
+leaves out a town or the player's place, the majors are placed again rank by rank, the player's
+place, the towns, then the villages, each name on its first free side clear of its rank's dots
+still to place, and that stands if it names more of the firsts, the towns and the player's place,
+so a crowded map (a phone) names the place the player is in and the towns before the villages. A
+village left out alone, or a player's place no order names, keeps the majors named together:
+sending them all rank by rank then left out more villages. The hamlets, then the peaks, always go
+after, rank by rank in the same way. A place with no side free, or whose dot lies under a name or
+dot placed, the north arrow or the scale bar, is left out with its dot. The side that leaves the
+hamlets the most room is seldom the one above: taking each major's first free side instead named
+fewer names, and Tenerano, which the user asked for, went at 1280 × 720. The names go one by one,
+each on the side best then, so where a placement naming every village exists it can miss it, and
+a small screen showing the whole map leaves villages of the plain unnamed; zoomed in, it names
+them. A player elsewhere can cost villages their names, as their place's name joins the majors.
+Cima Belfiore's dot lies under the north arrow, so it is not named even for a player on it (the
+header names it). Chrome measures and draws a canvas's text with the canvas's CSS
+letter-spacing, so hud.css gives the map's canvases none: with the HUD's 0.06 em each name was
+0.9 px a letter wider than the tests measure it, measured and drawn alike, so the game named
+fewer places than the tests check. `placeGroup` (`labels.ts`, which places one group: the majors
+together, or one rank) counts the free sides once a group and keeps the counts up to date:
+counted afresh at every step, the placement took ten times as long. It files the boxes by the
+16 px rows they cross (`filed`), tests each only against those level with it, and drops at once
+the places whose dot something taken covers, with their sides. A zoom or a pan places the labels
+again every frame. With every box tested against every other, placing the whole map's 626 places
+took 42.1 ms at 844 × 390 and 40.7 ms at 1280 × 720 in Node (medians, on a 4-core container,
+2026-12-26); it takes 6.2 ms and 8.8 ms. The browser measures each name once (`widthOf` in
+`worldmap.ts`), where the whole map took 1253 measurements a frame: neither the pixel ratio nor
+the zoom moves a width, and the font is the system's, so none arrives late.
+
+## The player and repainting
+
+The player is a red
+arrow in a red ring (no label is red), drawn on its own canvas over
+the map, which a timer shows and hides every half second ([Host loop](host-loop.md#host-loop); steady under
+`prefers-reduced-motion`; zoomed away from the player, it
+is not drawn), with a scale bar and the player's district in the header. It is repainted on open,
+on resize, when the pixel ratio changes, when either overview arrives while it is open, and at the
+next frame after a zoom or a pan. The dialog takes focus when it opens, so screen readers announce
+its title and the district. The data credits (`.credits`) show along its bottom edge; hud.css
+hides them while the map is closed, so play keeps a clear screen.

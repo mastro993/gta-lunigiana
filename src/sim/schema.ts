@@ -369,7 +369,7 @@ export const Rng = Descriptor.ConstructedResource(Random.codec)("Lunigiana/Rng")
 export const Parking = Descriptor.ConstructedResource(
   v.object({ seed: integer, wrecked: v.array(integer) }),
 )("Lunigiana/Parking")
-/** Counters shown on the HUD. */
+/** Counts of the vehicles stolen and the people knocked down. Saved; the HUD shows neither. */
 export const Score = Descriptor.ConstructedResource(
   v.object({ stolen: integer, knocked: integer }),
 )("Lunigiana/Score")

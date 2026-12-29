@@ -94,7 +94,7 @@ export const HANDLING = {
     max: 1,
     step: 1,
     description:
-      "On: no vehicle's brakes lock its wheels, so it still steers while braking hard (the Ape has no ABS of its own). The handbrake still locks the rear wheels.",
+      "On: no vehicle's brakes lock its wheels, so it still steers while braking hard (the Ape and the tractor have no ABS of their own). The handbrake still locks the rear wheels.",
   },
   stability: {
     group: "Driving aids",
@@ -124,7 +124,7 @@ export const HANDLING = {
     max: 1,
     step: 1,
     description:
-      "On: no vehicle spins its driven wheels; the engine gives only what the tyres can take and leaves them grip to corner (only the truck and the Giulia have it of their own).",
+      "On: no vehicle spins its driven wheels; the engine gives only what the tyres can take and leaves them grip to corner (only the truck, the Giulia, the Duster, the Tipo SW, the van and the bus have it of their own).",
   },
   steering: {
     group: "Steering",

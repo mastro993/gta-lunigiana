@@ -5,7 +5,7 @@ description: "Map change: a change to a map input, which can move what a built m
 
 # Map change
 
-A map change is a change to a map input ([GLOSSARY.md](../../../GLOSSARY.md)). Each step meets the rules in [Every map change](../../../docs/standards/map.md#every-map-change). Each tool's flags and output are in [Checks and tools](../../../docs/map.md#checks-and-tools), and those of `pnpm map-diff` and `pnpm stream-setup` in [Adding a part](../../../docs/map-parts.md#adding-a-part).
+A map change is a change to a map input ([GLOSSARY.md](../../../GLOSSARY.md)). Each step meets the rules in [Every map change](../../../docs/standards/map.md#every-map-change). Each tool's flags and output are in [Tools for parts and maps](../../../docs/map/tools.md).
 
 ## Steps
 
@@ -47,7 +47,7 @@ A map change is a change to a map input ([GLOSSARY.md](../../../GLOSSARY.md)). E
    - Leave to commit locally as each change is ready, unless the user's request already asks for commits: a build over uncommitted map inputs is stamped dirty. A push and a PR's merge still wait for the user ([commits-and-prs.md](../../../docs/standards/commits-and-prs.md)). Without the leave, the change stays uncommitted, so each of its builds is stamped dirty and `pnpm stream-setup` copies none of them.
    - If the change fetches `data/raw` again, whether to run `pnpm pin-raw` when the inputs are final ([Raw inputs](../../../docs/standards/map.md#every-map-change)).
 
-   Then, if the change fetches, fetch as step 1 of [Changing the inputs](../../../docs/map-inputs.md#changing-the-inputs) says. Done when the user has answered each question, and the fetch tool has written the files or the change fetches nothing.
+   Then, if the change fetches, fetch as step 1 of [Changing the inputs](../../../docs/map/inputs.md#changing-the-inputs) says. Done when the user has answered each question, and the fetch tool has written the files or the change fetches nothing.
 
 4. **Change and commit.** Make the change, meeting each rule of [Every map change](../../../docs/standards/map.md#every-map-change) it touches: a format version, pinned positions, a hand table. Commit it under step 3's leave. Done when the change is made and, under that leave, `git status --porcelain` lists no map input.
 
@@ -74,7 +74,7 @@ A map change is a change to a map input ([GLOSSARY.md](../../../GLOSSARY.md)). E
 8. **Check.** After each build, run `pnpm test:map` in the background as the quick loop. Fix each failure at its root cause. A fix to a map input is a new change, from step 4. Before the PR, run `pnpm check`, which ends in `pnpm test:map`, as [CODING_STANDARDS.md](../../../CODING_STANDARDS.md) step 5 says. Done when `pnpm check` exits 0 on the last build.
 
 9. **PR.** When the user asks for the PR:
-   - If the change fetched inputs, run `pnpm pin-raw` as the user agreed in step 3, then commit `data/raw.lock.json`, as steps 3 and 4 of [Changing the inputs](../../../docs/map-inputs.md#changing-the-inputs) say.
+   - If the change fetched inputs, run `pnpm pin-raw` as the user agreed in step 3, then commit `data/raw.lock.json`, as steps 3 and 4 of [Changing the inputs](../../../docs/map/inputs.md#changing-the-inputs) say.
    - Fill in the headroom line of [the PR template](../../../.github/pull_request_template.md) from this branch's maps, each figure measured as its comment says. The build peak is the `maximum resident set size` in `.research/maps.log`, and the largest tile is the first `largestTile` there, Lunigiana's.
    - If the user declined `pnpm pin-raw`, the lock keeps fetched entries, and CI's `pnpm fetch-raw` fails on them. Open the PR as a draft that says its inputs wait for a pin, and offer that procedure's pin to a fork.
    - Put every other figure measured on one build in the PR body, never in the docs ([Figures](../../../docs/standards/map.md#every-map-change)).

@@ -119,7 +119,7 @@ To change the code:
 
 The game is written in TypeScript, in three parts. A deterministic simulation, built on the [Ritmo](https://ritmo.typeonce.dev) entity component system, runs the world. The browser code draws it with Three.js and plays it with Web Audio. A set of Node tools turns the survey data into the map.
 
-These pages explain each part:
+These pages explain each part. The larger ones list their topics, one file each, and `node src/tools/docs-find.ts <words or a source path>` prints the sections that answer a question:
 
 - [Architecture](docs/architecture.md): the simulation, rendering, start-up and the automated checks
 - [Gameplay](docs/gameplay.md): driving, traffic, people, animals and trains
@@ -127,7 +127,7 @@ These pages explain each part:
 - [Water](docs/water.md): how rivers rise, flow and carry things away
 - [Audio](docs/audio.md): every sound and how it travels
 - [The map](docs/map.md): the pipeline from survey data to game, and its known limits
-- [Map inputs](docs/map-inputs.md): how to rebuild the maps or change their data
+- [Map inputs](docs/map/inputs.md): how to rebuild the maps or change their data
 - [Glossary](GLOSSARY.md): the project's own terms
 
 ## Credits
