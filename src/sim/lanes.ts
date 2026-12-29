@@ -400,18 +400,19 @@ export const laneFitter = (
   bodyFits(cls, edge, wallsAround(edge, VEHICLES[LANE_CLASS_SPECS[cls].model].length))
 
 /**
- * Lane class `cls`'s lane offset on traffic edge `edge` either way, into `sides` (by `stepKey`): the
+ * Lane class `cls`'s lane offset on traffic edge `edge`, b → a, then a → b: the
  * side its model keeps nearer the centre line than the nominal keep-right offset (its `inset`, its body never over
  * the centre line and `CENTRE_MARGIN` clear of it) where its body clears every wall along the lane there; else the
- * nominal offset, shrunk toward the centreline until it does (houses that crowd one side of the road); left as
- * it is (−1) where it does not fit even on the centreline, two cars could not pass between the walls (they
+ * nominal offset, shrunk toward the centreline until it does (houses that crowd one side of the road); −1 where
+ * it does not fit even on the centreline, two cars could not pass between the walls (they
  * would meet head-on with no room to back out or turn round), its road policy keeps it off the road, or
  * either way's lane (on a one-way road its one lane, either way: `trackSide`) climbs past what it starts on from rest
  * (`climb`): headed down it, it would come to roads it could not drive back from.
  */
-const fitLanes = (cls: LaneClass, edge: number, sides: Float64Array): void => {
+export const fitLanes = (cls: LaneClass, edge: number): readonly [back: number, on: number] => {
+  const none = [-1, -1] as const
   const { model, roads, climb } = LANE_CLASS_SPECS[cls]
-  if (!ROADS[roads](roadOf(edge))) return
+  if (!ROADS[roads](roadOf(edge))) return none
   const { width, length, inset = 0 }: VehicleSpec = VEHICLES[model]
   const passing = width + VEHICLES[LANE_CLASS_SPECS.panda.model].width + PASS_MARGIN
   // Samples every LANE_SAMPLE m over the middle 80%: the same points travelled either way.
@@ -425,7 +426,7 @@ const fitLanes = (cls: LaneClass, edge: number, sides: Float64Array): void => {
     const c = lanePoint(ab, at(ab, i), 0)
     singleFile = freeWidth(metAt(walls, edge, c.x, c.y), ab, at(ab, i)) < passing
   }
-  if (singleFile) return
+  if (singleFile) return none
   const fits = bodyFits(cls, edge, walls)
   const inner = Math.min(nominal, Math.max(width / 2 + CENTRE_MARGIN, nominal - inset))
   const fitted = [false, true].map((forward) => {
@@ -440,7 +441,7 @@ const fitLanes = (cls: LaneClass, edge: number, sides: Float64Array): void => {
       (forward) =>
         steepestClimb(cls, edge, forward, trackSide(edge, forward, fitted)).climb > climb,
     )
-  if (!steep) sides.set(fitted, edge * 2)
+  return steep ? none : fitted
 }
 
 /**
@@ -454,7 +455,8 @@ export const bakeLanes = (): LaneTable => {
   const { trafficEdges } = graph
   const sides = perLaneClass(() => new Float64Array(graph.edgeCount * 2).fill(-1))
   for (const k of byTile(trafficEdges.length, (k) => midpointOf(trafficEdges[k]!)))
-    for (const cls of LANE_CLASSES) fitLanes(cls, trafficEdges[k]!, sides[cls])
+    for (const cls of LANE_CLASSES)
+      sides[cls].set(fitLanes(cls, trafficEdges[k]!), trafficEdges[k]! * 2)
   return packLanes(
     perLaneClass((cls) => {
       const part = largestPart(sides[cls]),

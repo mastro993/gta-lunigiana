@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { DEFAULT_HANDLING } from "../handling.ts"
-import { laneOf, lanePoint, roadOf, steepestClimb, trackSide } from "../lanes.ts"
+import { fitLanes, laneOf, lanePoint, roadOf, steepestClimb } from "../lanes.ts"
 import { groundZ, roadLevel } from "../map/ground.ts"
 import { graph, laneOffset, MAP } from "../map/index.ts"
 import { drive } from "../testing.ts"
@@ -115,12 +115,9 @@ test("lanes: the side of a one-way road nothing drives takes no lane from the le
       steepestClimb("truck", edge, forward, laneOffset(roadOf(edge))).climb
   const crossed = edges.filter((edge) => nominal(edge, false) > LANE_CLASS_SPECS.truck.climb)
   assert.ok(crossed.length > 0 && crossed.every((edge) => roadOf(edge).oneway === true))
-  for (const edge of crossed) {
-    const side = laneOffset(roadOf(edge)),
-      either = [false, true].map(
-        (forward) =>
-          steepestClimb("truck", edge, forward, trackSide(edge, forward, [side, side])).climb,
-      )
-    assert.ok(Math.max(...either) < 0.05, `${either.join(", ")} on edge ${edge}'s legal lane`)
-  }
+  for (const edge of crossed)
+    assert.ok(
+      fitLanes("truck", edge).every((side) => side >= 0),
+      `no truck lane fits edge ${edge}`,
+    )
 })
