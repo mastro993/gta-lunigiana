@@ -13,11 +13,14 @@ import { LANE_CLASS_SPECS, LANE_CLASSES, type LaneClass } from "../vehicles.ts"
 
 /** Each traffic edge's place in the lane tables. */
 const slotOf = new Map(graph.trafficEdges.map((edge, k) => [edge, k]))
-/** Whether lane class `cls` has a lane on `edge` travelled a → b when `forward`, else b → a. */
-export const hasLane = (cls: LaneClass, edge: number, forward: boolean): boolean => {
+/** Lane class `cls`'s lane offset on `edge` travelled a → b when `forward`, else b → a, m, negative where it has no lane. */
+export const sideOf = (cls: LaneClass, edge: number, forward: boolean): number => {
   const k = slotOf.get(edge)
-  return k !== undefined && offsetAt(MAP.lanes, cls, 2 * k + (forward ? 1 : 0)) >= 0
+  return k === undefined ? -1 : offsetAt(MAP.lanes, cls, 2 * k + (forward ? 1 : 0))
 }
+/** Whether lane class `cls` has a lane on `edge` travelled a → b when `forward`, else b → a. */
+export const hasLane = (cls: LaneClass, edge: number, forward: boolean): boolean =>
+  sideOf(cls, edge, forward) >= 0
 /** Whether `cls` drives `edge` both ways, as its network takes it (`largestPart` in lanes.ts). */
 export const driven = (cls: LaneClass) => (edge: number) =>
   hasLane(cls, edge, true) && hasLane(cls, edge, false)
@@ -27,7 +30,7 @@ export const tooSteep = (): Array<string> =>
   LANE_CLASSES.flatMap((cls) =>
     graph.trafficEdges.flatMap((edge) => {
       if (!hasLane(cls, edge, true) && !hasLane(cls, edge, false)) return []
-      const climb = steepestClimb(cls, edge)
+      const { climb } = steepestClimb(cls, edge)
       return climb <= LANE_CLASS_SPECS[cls].climb
         ? []
         : [`${cls} on edge ${edge} of road ${MAP.roads[graph.edgeRoad(edge)]!.id}: ${climb}`]

@@ -226,22 +226,26 @@ test("fitLanes: by Monzone the trucks and the Apes get no lane on an edge that c
 /** The middle of the level road under a bridge by Monzone whose edge a bank stands up to 1 m over. */
 const BANKED = { x: -1250.6, y: 1991.9 }
 
-// Regression: a truck stopped with its outer wheel on the bank did not move off again; closed to trucks for it, the road took every
-// truck lane round Monzone, which hangs on it.
-test("lanes: a bank at the road's edge moves a truck's lane in, clear of a car coming the other way, and closes no road", () => {
+// Regression: closed to trucks for the bank, the road took every truck lane round Monzone, which hangs on it; moved in for a car alone to
+// pass, two trucks met head-on there and stayed.
+test("lanes: a bank at the road's edge moves a truck's and a bus's lanes in, as far as they still pass each other, and closes no road", () => {
   const edge = trafficIndex.nearest(BANKED.x, BANKED.y),
-    nominal = laneOffset(roadOf(edge))
+    nominal = laneOffset(roadOf(edge)),
+    { truck, bus } = VEHICLES
   assert.ok(
-    [false, true].some((forward) => bankOn("truck", edge, forward, nominal).share > 1),
-    "a bank over its edge",
+    [false, true].every((forward) => bankOn("truck", edge, forward, nominal).share > 1),
+    "a bank over both its edges",
   )
-  const sides = fitLanes("truck", edge)
-  assert.ok(Math.min(...sides) < nominal, `${sides.join(", ")} m`)
-  for (const forward of [false, true]) {
-    const side = sides[forward ? 1 : 0],
-      gap = side + nominal - (VEHICLES.truck.width + VEHICLES.panda.width) / 2
-    assert.ok(gap >= 0.15, `${gap.toFixed(2)} m between it and an oncoming Panda`)
-    assert.ok(bankOn("truck", edge, forward, side).share <= 1, `on the bank at ${side} m`)
-  }
+  const lanes = [
+    { sides: fitLanes("truck", edge), width: truck.width },
+    { sides: fitLanes("bus", edge), width: bus.width },
+  ]
+  for (const { sides } of lanes)
+    assert.ok(Math.max(...sides) < nominal, `lanes ${sides.join(", ")} m, moved off neither bank`)
+  for (const back of lanes)
+    for (const on of lanes) {
+      const gap = back.sides[0] + on.sides[1] - (back.width + on.width) / 2
+      assert.ok(gap >= 0.15, `two pass ${gap.toFixed(2)} m apart`)
+    }
   assert.ok(allowsModel(edge, "truck"), "a truck's lane in the map")
 })

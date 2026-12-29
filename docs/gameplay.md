@@ -760,10 +760,12 @@ the lane helpers in `src/sim/route.ts`.
   Monzone, and a truck stopped with a front wheel on it does not move off again. A truck's or a
   bus's lane, as they cannot turn round, moves nearer the middle until neither of its sides climbs
   past its class's limit nor stands one wheel of an axle more than 0.35 m over the other (`bankOn`
-  and `TILT` in `src/sim/lanes.ts`), or to where it is best, as far as a Panda coming the other way
-  still passes. A bank closes no road: tried that way, it took the trucks off the A15 and out of
-  Monzone. Where one reaches farther in, one stopped on it can still stall, and an Ape's or a
-  tractor's lane is not moved.
+  and `TILT` in `src/sim/lanes.ts`), or to where it is best, as far as the widest vehicle coming the
+  other way still passes it; where a bank stands over both edges, each lane moves half as far. A
+  bank closes no road: tried that way, it took the trucks off the A15 and out of Monzone. Where one
+  reaches farther in, as at that bridge, one stopped on it can still stall, as can a bus at the 0.5
+  m step in the mouth of the SR445's tunnel (552592649), and an Ape's or a tractor's lane is not
+  moved.
 - **Steering.** The car aims at a point 6 m + 0.6 s × speed ahead along this edge and the next.
 - **Route choice.** At each node the car picks a random legal edge. Oneways are driven a → b only.
   It avoids dead-end spurs, then hairpins, while another way exists, and makes a U-turn only at a
