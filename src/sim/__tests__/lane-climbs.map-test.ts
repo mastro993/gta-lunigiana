@@ -79,13 +79,13 @@ test("lanes: on Lunigiana a truck, a bus, a tractor and an Ape stopped on the st
   const stalled = (["truck", "bus", "tractor", "ape"] as const).flatMap(stalls)
   // Known limit: the road steps up 0.5 m within a metre at the mouth of the SR445's tunnel (552592649), short of the 36% a bus starts
   // on over its wheelbase but too sharp for its nose. Closed to buses for it, the SR445 would lose them.
-  const known = /^bus on edge \d+ of road 552592649 /
+  const mouth = `bus on edge ${trafficIndex.nearest(-2240.6, 4372.6)} of road 552592649 `
   assert.deepEqual(
-    stalled.filter((line) => !known.test(line)),
+    stalled.filter((line) => !line.startsWith(mouth)),
     [],
   )
   assert.ok(
-    stalled.some((line) => known.test(line)),
+    stalled.some((line) => line.startsWith(mouth)),
     "the bus moves off at the SR445's tunnel now: drop it from the known limits",
   )
 })
