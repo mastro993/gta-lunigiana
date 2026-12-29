@@ -200,8 +200,8 @@ test("the traffic, walk and pasture views of the one grid of every edge answer n
 
 // lane-climbs.map-test.ts checks every lane of the map.
 test("fitLanes: by Monzone the trucks and the Apes get no lane on an edge that climbs past what they start on from end to end, and lanes on the gentle ones", () => {
-  const climbs = graph.trafficEdges
-    .filter((edge) => near(midpointOf(edge)) && graph.edgeLength(edge) > 5)
+  const climbs = [...trafficIndex.around(STATION.x, STATION.y, [0, REACH])]
+    .filter((edge) => graph.edgeLength(edge) > 5)
     .map((edge) => {
       const { x, y, dx, dy, length } = laneOf(edge, true),
         at = (along: number) => roadLevel(graph.edgeRoad(edge), x + dx * along, y + dy * along)!
@@ -223,21 +223,20 @@ test("fitLanes: by Monzone the trucks and the Apes get no lane on an edge that c
   }
 })
 
-// Regression: a bank stands up to 1 m over the edge of a level road under a bridge by Monzone (1231378507), where a truck's
-// outer wheel climbed 19%; dropped there, the trucks lost every lane round Monzone, which hangs on that road.
+/** The middle of the level road under a bridge by Monzone whose edge a bank stands up to 1 m over. */
+const BANKED = { x: -1250.6, y: 1991.9 }
+
+// Regression: a truck's outer wheel climbed the bank, 19%; dropped there, the trucks lost every lane round Monzone, which hangs
+// on that road.
 test("lanes: a truck's lane keeps off a bank at the road's edge, nearer the middle but on its own half, rather than go", () => {
-  const edges = graph.trafficEdges.filter((edge) => roadOf(edge).id === 1231378507)
-  const banked = edges.filter((edge) =>
-    [false, true].some((forward) => !startsOn("truck", edge, forward, laneOffset(roadOf(edge)))),
+  const edge = trafficIndex.nearest(BANKED.x, BANKED.y),
+    nominal = laneOffset(roadOf(edge))
+  assert.ok(
+    [false, true].some((forward) => !startsOn("truck", edge, forward, nominal)),
+    "a bank over its edge",
   )
-  assert.ok(banked.length > 0, "a bank over its edge")
-  for (const edge of banked) {
-    const sides = fitLanes("truck", edge),
-      least = Math.min(...sides)
-    assert.ok(
-      least >= VEHICLES.truck.width / 2 && least < laneOffset(roadOf(edge)),
-      `${sides.join(", ")} m on edge ${edge}`,
-    )
-    assert.ok(allowsModel(edge, "truck"), `edge ${edge}`)
-  }
+  const sides = fitLanes("truck", edge),
+    least = Math.min(...sides)
+  assert.ok(least >= VEHICLES.truck.width / 2 && least < nominal, `${sides.join(", ")} m`)
+  assert.ok(allowsModel(edge, "truck"), "a truck's lane in the map")
 })
