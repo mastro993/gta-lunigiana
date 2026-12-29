@@ -30,16 +30,24 @@ export interface ProgramCode {
   readonly modules: ReadonlySet<string>
 }
 
+/** V8's version, whose `Math.hypot` and `sqrt` the build calls: what it makes is kept under this beside the code. */
+export const V8 = process.versions.v8.split(".").slice(0, 2).join(".")
+
 /**
- * The code of the program at `entry` (a path under `root`). An import it cannot follow throws, a
- * missing file's and a computed `import()`'s, whose code no key would hold.
+ * The code of the program at `entry` (a path under `root`), or with `alone` that of its own file and
+ * none it imports. An import it cannot follow throws, a missing file's and a computed `import()`'s,
+ * whose code no key would hold.
  */
-export const programCode = async (entry: string, root: string): Promise<ProgramCode> => {
+export const programCode = async (
+  entry: string,
+  root: string,
+  alone = false,
+): Promise<ProgramCode> => {
   const bundle = await rolldown({
     input: join(root, entry),
     cwd: root,
     platform: "node",
-    external: /^node:/,
+    external: alone ? (_, importer) => importer !== undefined : /^node:/,
     onLog: (_, log) => {
       if (!HARMLESS.has(log.code ?? "")) throw new Error(`${entry}: ${log.message}`)
     },
@@ -67,6 +75,6 @@ export const programCode = async (entry: string, root: string): Promise<ProgramC
   }
 }
 
-/** The key of the program at `entry` (`programCode`): 64 hex digits. */
-export const codeKey = async (entry: string, root: string): Promise<string> =>
-  (await programCode(entry, root)).key
+/** The key of the program at `entry`, or with `alone` of its own file (`programCode`): 64 hex digits. */
+export const codeKey = async (entry: string, root: string, alone = false): Promise<string> =>
+  (await programCode(entry, root, alone)).key

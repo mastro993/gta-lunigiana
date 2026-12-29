@@ -12,7 +12,7 @@ entry holds `sha256`, `bytes`, `asset` (`raw-YYYYMMDD/<path with / as .>`, or `r
 past the first release of a day), `from` when it was pinned to a contributor's fork (`owner/repo`,
 by GitHub's rules for their names, so neither part can read as a flag or a path; see `pin-raw` and
 `mirror-raw` below) and `source`. `mirror-raw` never writes the lock, so `from` stays once the
-asset is mirrored, and `fetch-raw` reads that tag's release to choose `REPO` over the fork. The
+asset is mirrored, and `fetch-raw` asks `REPO` for the file before the fork. The
 asset is named after the path the file was pinned at: a file moved since keeps its entry's fields
 under its new path, and `fetch-raw` downloads it by the asset's name to that path, so a move
 uploads nothing. The OSM extracts moved into `osm/`, one a part, that way: `osm/lucido.osm.gz` is
@@ -128,12 +128,13 @@ harmless while their names differ (one name is one path, which the lock merge se
 `data/raw`: `terrain-seams.map-test.ts` (the terrain fetch-rt wrote), `trees.map-test.ts` (the
 pinned canopy fetch-rt wrote), `pontremoli.map-test.ts`
 (Pontremoli's DBT and the part's OSM extract), `sarzana.map-test.ts` (Sarzana's NC5, land use
-and DTM crops fetch-lig wrote, and the terrain tiles fetch-rt wrote from them) and
-`coast-sea.map-test.ts` (the coast's isobaths). It restores the cache under the lock's hash, or
-else the newest raw cache the run can read (its pull request's, then main's), runs
+and DTM crops fetch-lig wrote, and the terrain tiles fetch-rt wrote from them),
+`coast-sea.map-test.ts` (the coast's isobaths), `canopy.map-test.ts` (the canopy's tiles),
+`approaches.map-test.ts` (OSM's tags) and `build-reads.map-test.ts` (all the L's build reads). It restores the cache under the lock's hash, or
+else `main`'s newest, runs
 `pnpm fetch-raw --prune`, which deletes what the lock no longer lists and downloads only what
-it adds, saves the cache under the lock's hash on a miss, and hands `data/raw` to the other jobs
-as an artifact. The `plan` job looks each map up by its [key](one-build-a-map.md#the-key) among the
+it adds, and hands `data/raw` to the other jobs as an artifact. `main` alone saves the cache, on a
+miss, since every run reads `main`'s and a copy for each pull request would be 0.7 GB. The `plan` job looks each map up by its [key](one-build-a-map.md#the-key) among the
 artifacts of the runs before (`runsHolding` in `ci-map.ts`); for one no run holds, the `maps` job
 builds it on x64 (`.github/actions/map/action.yml`, `pnpm map --region`) while the `reproducible` job
 builds it on an arm64 runner (`ubuntu-24.04-arm`) beside it, from the cut when a run holds that, and
@@ -144,8 +145,8 @@ each PNG's IDAT chunks inflated to stdout), in path order: another zlib compress
 differently, so the compressed files would not match. Every job reads Node's version from
 `.node-version`: the runner images update their Node 24 on their own schedules, and x64 and arm64
 must agree on the key. An artifact serves every branch, where a cache a pull request's run saved was
-its own alone; one from a fork's run serves that fork's pull request, and `main` once it merged, and
-no other run.
+its own alone. No run takes one from a fork's run, whose code could have put any file under the name,
+but `main` when it deploys what that very run tested.
 
 ## Tests
 

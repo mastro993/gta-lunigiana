@@ -134,7 +134,7 @@ file's key order; a value written over a key keeps its place.
 The bakes run the game's own code on the cut (`src/tools/bakes/`, a module each, listed in
 `src/tools/bake.ts`), in worker processes that each load the provisional map as the game loads its
 map (`useDiskMap`) and keep 16 tiles decoded, dropping the first one read past that, as a host
-drops tiles. A worker is handed the whole map's roads, buildings and water (`cut.whole`), which the
+drops tiles. A worker reads the whole map's roads, buildings and water from the cut's folder, which the
 game holds only near the player, for the tables that read them all: the farms (`bakeFarms`, given the
 buildings as one layer with their indices), the lamps (`bakeLamps`, the roads), the water's floors
 (`bedOf`, each piece) and the bells (`bellsOf` in `src/tools/bells.ts`: the tallest church or tower

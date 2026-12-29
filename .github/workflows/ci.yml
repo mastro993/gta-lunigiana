@@ -25,6 +25,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Every artifact but the Pages one is uploaded with `overwrite`, as a job run again meets its first
+# attempt's. What one job hands another of its run is kept a week, for the failed jobs of an old run
+# to be run again.
 env:
   NODE_COMPILE_CACHE: node_modules/.cache/node-compile
   # What a map build and the tests' passes are kept in (src/tools/store.ts), in the checkout, so the
@@ -53,7 +56,6 @@ jobs:
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.id }}
         run: node src/tools/ci-plan.ts >> "$GITHUB_OUTPUT"
 
       # The passes kept by the newest runs, together: each is a file named by its test's code, so any
@@ -77,7 +79,8 @@ jobs:
           name: passes-before
           path: .store/tests
           include-hidden-files: true
-          retention-days: 1
+          overwrite: true
+          retention-days: 7
           if-no-files-found: error
 
   static:
@@ -95,15 +98,16 @@ jobs:
   raw:
     name: raw inputs
     needs: plan
-    if: needs.plan.outputs.promoted == '' && !(needs.plan.outputs.markdown == 'true' && needs.plan.outputs.built == 'true')
+    if: needs.plan.outputs.promoted != '' || !(needs.plan.outputs.markdown == 'true' && needs.plan.outputs.built == 'true')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
 
-      # The lock's own cache, else the newest raw cache this run can read (its pull request's, then
-      # main's), pruned to the lock: fetch-raw then downloads only the files the lock adds, and
-      # checks every file's SHA-256 either way.
+      # The lock's own cache, else main's newest, pruned to the lock: fetch-raw then downloads only
+      # the files the lock adds, and checks every file's SHA-256 either way. Main alone saves it, as
+      # every run reads main's and a copy for each pull request would be 0.7 GB. A run of main that
+      # tests nothing (`promoted`) only sees to that cache.
       - id: cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -113,18 +117,20 @@ jobs:
 
       - run: pnpm fetch-raw --prune
 
-      - if: steps.cache.outputs.cache-hit != 'true'
+      - if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: data/raw
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - if: needs.plan.outputs.promoted == ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: raw
           path: data/raw
           compression-level: 0
-          retention-days: 1
+          overwrite: true
+          retention-days: 7
           if-no-files-found: error
 
   # Each map no run holds, built here on x64 for the tests, from its cut when a run holds that.
@@ -151,7 +157,8 @@ jobs:
             ${{ matrix.map.home }}/${{ matrix.map.file }}.bin
             ${{ matrix.map.home }}/${{ matrix.map.file }}
           compression-level: 0
-          retention-days: 1
+          overwrite: true
+          retention-days: 7
           if-no-files-found: error
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -160,7 +167,8 @@ jobs:
           path: .store/cuts/${{ matrix.map.cutKey }}
           include-hidden-files: true
           compression-level: 0
-          retention-days: 1
+          overwrite: true
+          retention-days: 7
           if-no-files-found: error
 
   # The same builds on an arm64 runner, beside the x64 ones: `keep` fails unless the two gunzip (the
@@ -192,9 +200,10 @@ jobs:
       matrix:
         map: ${{ fromJSON(needs.plan.outputs.missing) }}
     steps:
+      # The region last: `hash-lunigiana-*` would take the L region's hashes too.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: hash-${{ matrix.map.region }}-*
+          pattern: hash-*-${{ matrix.map.region }}
           path: hashes
           merge-multiple: true
 
@@ -218,6 +227,7 @@ jobs:
           name: ${{ matrix.map.map }}
           path: map
           compression-level: 0
+          overwrite: true
           retention-days: 90
           if-no-files-found: error
 
@@ -286,7 +296,8 @@ jobs:
         with:
           name: passes-after-${{ matrix.shard }}
           path: new
-          retention-days: 1
+          overwrite: true
+          retention-days: 7
           if-no-files-found: ignore
 
   # The passes of this run and those it started from, for the runs after it.
@@ -309,12 +320,14 @@ jobs:
         with:
           name: passes
           path: passes
+          overwrite: true
           retention-days: 90
 
   # The check the ruleset requires. It passes only when every job before it passed or was skipped as
-  # the plan says.
+  # the plan says. `raw` is not among them, as a deploy need not wait for main's cache: when it fails,
+  # what reads it is skipped, and the second step fails.
   check:
-    needs: [plan, static, raw, maps, reproducible, keep, test, slow-tests]
+    needs: [plan, static, maps, reproducible, keep, test, slow-tests]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -352,6 +365,7 @@ jobs:
         with:
           name: tested-${{ needs.plan.outputs.tree }}
           path: tested.txt
+          overwrite: true
           retention-days: 90
 
   # Main only, once `check` passed: the game built with the maps `check` vouched for, as the Pages

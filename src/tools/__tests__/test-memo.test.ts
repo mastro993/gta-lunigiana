@@ -29,14 +29,14 @@ test("the shards take every file once, the longest first, each to the shard with
 
 test("the state of what a test read moves with a file, a folder's names and a file that comes to be", () => {
   const root = tempDir("memo-"),
-    reads = ["map/0_0.bin", "map", "missing.bin"]
-  write(root, { "map/0_0.bin": "tile", "other.bin": "other" })
+    reads = ["map/0_0.bin", "map", "missing.bin", "src/**"]
+  write(root, { "map/0_0.bin": "tile", "other.bin": "other", "src/render/a.ts": "" })
   const now = () => states(root)(reads)
   const before = now()
   assert.equal(now(), before)
   write(root, { "other.bin": "changed" })
   assert.equal(now(), before)
-  for (const path of ["map/0_0.bin", "map/1_0.bin", "missing.bin"]) {
+  for (const path of ["map/0_0.bin", "map/1_0.bin", "missing.bin", "src/render/b.ts"]) {
     const last = now()
     write(root, { [path]: "new" })
     assert.notEqual(now(), last, path)
@@ -47,14 +47,16 @@ test("a test's reads are the files of its repository and beyond it, a worker's c
   const root = resolve(import.meta.dirname, "../../..")
   const lines = [
     `@${root}/src/a.ts`,
-    `@${root}/src/tools/bake-worker.ts`,
+    `&${root}/src/tools/bake-worker.ts`,
     `${root}/README.md`,
     `${root}/data/../README.md`,
     "/etc/hosts",
     join(tempDir("own-"), "scratch.bin"),
     `${root}/node_modules/.cache/node-compile/x`,
   ]
-  assert.deepEqual(readsOf(lines, root, new Set(["src/a.ts"]), Date.now()), {
+  // A thread's code is a file read though the bundle names its module, which may have dropped it as unread.
+  const modules = new Set(["src/a.ts", "src/tools/bake-worker.ts"])
+  assert.deepEqual(readsOf(lines, root, modules, Date.now()), {
     reads: ["/etc/hosts", "README.md", "src/tools/bake-worker.ts"],
   })
   const under = tempDir("checkout-")
@@ -65,15 +67,19 @@ test("a test's reads are the files of its repository and beyond it, a worker's c
   )
 })
 
-test("a pass is not kept for a test that starts another program or reads a file changed as it ran", () => {
+test("a pass is not kept for a test that starts another program, runs a thread unseen, or loads or reads a file changed as it ran", () => {
   const root = resolve(import.meta.dirname, "../../..")
   const why = (lines: ReadonlyArray<string>, since = Date.now()) => {
-    const found = readsOf(lines, root, NONE, since)
+    const found = readsOf(lines, root, new Set(["src/tools/store.ts"]), since)
     return "why" in found ? found.why : undefined
   }
   assert.equal(why(["!it runs git", `${root}/README.md`]), "it runs git")
   assert.equal(why([`${root}/README.md`], 0), "README.md changed as it ran")
   assert.equal(why([`${root}/README.md`]), undefined)
+  assert.equal(why([`@${root}/src/tools/store.ts`], 0), "src/tools/store.ts changed as it ran")
+  assert.equal(why([`${root}/docs/adr/**`], 0), "docs/adr/** changed as it ran")
+  assert.equal(why([">", ">", "<", "<"]), undefined)
+  assert.equal(why([">", ">", "<"]), "it runs a thread or a process whose reads are not seen")
 })
 
 test("passes are kept by the version of a test's code, one a state of what it read, the newest first", () => {
@@ -123,7 +129,7 @@ const recorded = (program: string) => {
   return { lines: readFileSync(join(records, files[0]!), "utf8").split("\n"), output }
 }
 
-test("the recorder writes down what a test and the node processes and threads it starts read, not the modules they load", () => {
+test("the recorder writes down what a test and the node processes and threads it starts read, and the code of those it starts", () => {
   // A module's own URL names the folder macOS's temporary one is a link to.
   const dir = realpathSync(tempDir("recorder-"))
   write(dir, {
@@ -141,7 +147,8 @@ new Worker("${dir}/thread.mjs")`,
 await readFile("${dir}/childs.bin")
 process.kill(process.pid)`,
     "thread.mjs": `import { readdirSync } from "node:fs"
-readdirSync("${dir}/listed")`,
+readdirSync("${dir}/listed")
+readdirSync("${dir}/listed", { recursive: true })`,
     "own.bin": "",
     "builtin.bin": "",
     "childs.bin": "",
@@ -152,8 +159,18 @@ readdirSync("${dir}/listed")`,
     [...new Set(lines.filter((line) => line.startsWith(`${prefix}${dir}`)))]
       .map((line) => line.slice(prefix.length + dir.length + 1))
       .sort()
-  assert.deepEqual(inDir(""), ["builtin.bin", "childs.bin", "listed", "missing.bin", "own.bin"])
-  assert.deepEqual(inDir("@"), ["child.mjs", "module.mjs", "test.mjs", "thread.mjs"])
+  assert.deepEqual(inDir(""), [
+    "builtin.bin",
+    "childs.bin",
+    "listed",
+    "listed/**",
+    "missing.bin",
+    "own.bin",
+  ])
+  assert.deepEqual(inDir("@"), ["module.mjs", "test.mjs"])
+  assert.deepEqual(inDir("&"), ["child.mjs", "thread.mjs"])
+  assert.equal(lines.filter((line) => line === ">").length, 2)
+  assert.equal(lines.filter((line) => line === "<").length, 2)
 })
 
 test("under the recorder, promisify gives execFile's own promise, and a program started through it is written down", () => {

@@ -8,8 +8,10 @@
 // for nothing), node's version, the machine's kind and CI's flag, with every
 // file it read as it ran and what was in it (test-reads.ts): the map's tiles, a raw input, another
 // checkout's nothing. A run looks its files up by that key, hashes what the pass read, and skips
-// the test when all is as it was. A failure is never kept, nor a pass whose test starts a program
-// other than node or read a file changed since the run began. --fresh runs every file all the same.
+// the test when all is as it was. A failure is never kept, that of a file whose tests all passed but
+// whose process failed after them included; nor a pass whose test starts a program other than node,
+// runs a thread or a process the recorder did not see, or loads or reads a file changed since the run
+// began. --fresh runs every file all the same.
 //
 // With --shard i/n, as on CI's runners, each shard runs the files left after the skips that the
 // longest-first split gives it, by the times the passes before took: every shard reads the same
@@ -37,7 +39,8 @@ import * as v from "valibot"
 import { codeKey, digest, type ProgramCode, programCode } from "./code-key.ts"
 import { storeDir } from "./store.ts"
 
-const ROOT = join(import.meta.dirname, "../..")
+/** The repository whose tests run: this script's own, but in its own tests. */
+const ROOT = process.cwd()
 
 /** A pass: the paths the test read, from the repository's root (or absolute, outside it), sorted, the SHA-256 of what was there (`stateOf`), and how long it took, ms. */
 const PassSchema = v.object({ reads: v.array(v.string()), state: v.string(), ms: v.number() })
@@ -50,14 +53,31 @@ const PASSES = 8
 /** Versions of a test file's code whose passes are kept, those that passed last. */
 const VERSIONS = 8
 
-/** What is at `path`: a file's SHA-256, a directory's names, or that nothing is. */
+/** What ends the path of a folder read with all that is under it (test-reads.ts). */
+const UNDER = "/**"
+
+/** What is at `path`: a file's SHA-256, a directory's names (with `UNDER`, of all under it), or that nothing is. */
 const stateOf = (path: string): string => {
   try {
+    if (path.endsWith(UNDER))
+      return `under ${digest(readdirSync(path.slice(0, -UNDER.length), { recursive: true, encoding: "utf8" }).sort())}`
     if (statSync(path).isDirectory()) return `dir ${digest(readdirSync(path).sort())}`
     return createHash("sha256").update(readFileSync(path)).digest("hex")
   } catch {
     return "none"
   }
+}
+
+/** When what is at `path` last changed, ms: with `UNDER`, the newest change of a folder under it. */
+const changedAt = (path: string): number => {
+  if (!path.endsWith(UNDER)) return statSync(path).ctimeMs
+  const top = path.slice(0, -UNDER.length)
+  return Math.max(
+    statSync(top).ctimeMs,
+    ...readdirSync(top, { recursive: true, withFileTypes: true })
+      .filter((at) => at.isDirectory())
+      .map((at) => statSync(join(at.parentPath, at.name)).ctimeMs),
+  )
 }
 
 /** What is at a list of paths from `root` as one SHA-256, each path's `stateOf` worked out once: many tests read the same tiles. */
@@ -75,7 +95,8 @@ export const states = (root: string) => {
 
 /**
  * The paths a test in the repository at `root` read, from its record `lines` (test-reads.ts), its
- * program holding `modules`; or why its pass cannot be kept: `since` is when the run began, ms.
+ * program holding `modules`; or why its pass cannot be kept: `since` is when the run began, before
+ * the program's code was read, ms.
  */
 export const readsOf = (
   lines: ReadonlyArray<string>,
@@ -85,15 +106,18 @@ export const readsOf = (
 ): { readonly reads: Array<string> } | { readonly why: string } => {
   const why = lines.find((line) => line.startsWith("!"))
   if (why !== undefined) return { why: why.slice(1) }
+  const count = (mark: string) => lines.filter((line) => line === mark).length
+  if (count(">") > count("<"))
+    return { why: "it runs a thread or a process whose reads are not seen" }
   const temp = [tmpdir(), "/tmp", "/private/tmp", `/private${tmpdir()}`],
     reads = new Set<string>()
   for (const line of new Set(lines)) {
-    const loaded = line.startsWith("@"),
-      path = resolve(loaded ? line.slice(1) : line),
+    if (line === ">" || line === "<") continue
+    const own = line.startsWith("@"),
+      path = resolve(own || line.startsWith("&") ? line.slice(1) : line),
       at = relative(root, path).split(sep).join("/")
-    // The bundle holds what its modules do, and the recorder is no part of the test. A module only a
-    // process or a thread the test started loads is a file it read, its text and all.
-    if (loaded && (modules.has(at) || at === "src/tools/test-reads.ts")) continue
+    // The recorder is no part of the test.
+    if (at === "src/tools/test-reads.ts") continue
     // A test's own temporary files, but not a checkout's that lies among them, and node's own (its
     // compile cache).
     const outside = at.startsWith("..")
@@ -101,11 +125,12 @@ export const readsOf = (
     if (path.includes("/node_modules/.cache/")) continue
     const key = outside ? path : at
     try {
-      if (statSync(path).ctimeMs > since) return { why: `${key} changed as it ran` }
+      if (changedAt(path) > since) return { why: `${key} changed as it ran` }
     } catch {
       // Nothing there: its absence is what the test read.
     }
-    reads.add(key)
+    // The bundle holds what the test's own thread loads.
+    if (!own || !modules.has(at)) reads.add(key)
   }
   return { reads: [...reads].sort() }
 }
@@ -154,7 +179,7 @@ export const passStore = (dir: string) => {
       const kept = new Map<string, number>()
       for (const { name, entry } of entries()) {
         const count = entry === undefined ? VERSIONS : (kept.get(entry.file) ?? 0)
-        if (count >= VERSIONS) rmSync(join(dir, name))
+        if (count >= VERSIONS) rmSync(join(dir, name), { force: true }) // another run may prune at once
         else kept.set(entry!.file, count + 1)
       }
     },
@@ -183,12 +208,14 @@ if (import.meta.main) {
     passStore(join(storeDir()!, "tests")).prune()
     process.exit()
   }
+  // Before any code is read: an edit between a test's hash and its run is one made as it ran.
+  const since = Date.now()
   const files = globSync(positionals, { cwd: ROOT }).sort(),
     [shard, of] = (values.shard ?? "1/1").split("/").map(Number),
     store = storeDir(),
     kept = store === undefined ? undefined : passStore(join(store, "tests")),
     runner = await Promise.all(
-      ["test-memo.ts", "test-reads.ts"].map((f) => codeKey(`src/tools/${f}`, ROOT)),
+      ["test-memo.ts", "test-reads.ts"].map((file) => codeKey(file, import.meta.dirname)),
     ),
     here = [...runner, process.version, process.platform, process.arch, process.env["CI"] ?? ""]
   /** The files whose passes are not kept, and why. */
@@ -227,8 +254,7 @@ if (import.meta.main) {
     process.on("exit", () => rmSync(records, { recursive: true, force: true }))
     const recordOf = (file: string) => join(records, encodeURIComponent(join(ROOT, file)))
     const preload = pathToFileURL(join(import.meta.dirname, "test-reads.ts")).href
-    const since = Date.now(),
-      stateAfter = states(ROOT)
+    const stateAfter = states(ROOT)
     const tests = run({
       files: mine.map((file) => join(ROOT, file)),
       concurrency: Number(values.concurrency ?? Math.max(1, availableParallelism() - 1)),
@@ -238,15 +264,15 @@ if (import.meta.main) {
         NODE_OPTIONS: `${process.env["NODE_OPTIONS"] ?? ""} --import ${preload}`,
       },
     })
-    tests.on("test:summary", ({ file, success, duration_ms: ms, counts }) => {
-      if (file === undefined) {
-        if (!success) process.exitCode = 1
-        return
-      }
-      if (!success || kept === undefined || counts.passed === 0) return
-      const path = relative(ROOT, file).split(sep).join("/"),
+    /** How long each file took whose tests passed, ms, and the files whose process ended well: a pass is both, told in either order. */
+    const good = new Map<string, number>(),
+      ended = new Set<string>()
+    const keep = (file: string) => {
+      const ms = good.get(file),
+        path = relative(ROOT, file).split(sep).join("/"),
         program = code.get(path)
-      if (program === undefined) return
+      if (ms === undefined || !ended.has(file) || kept === undefined || program === undefined)
+        return
       const lines = readFileSync(recordOf(path), "utf8")
         .split("\n")
         .filter((l) => l !== "")
@@ -254,6 +280,21 @@ if (import.meta.main) {
       if ("reads" in found)
         kept.keep(program.key, path, { reads: found.reads, state: stateAfter(found.reads), ms })
       else unkept.push(`${path}: ${found.why}`)
+    }
+    tests.on("test:summary", ({ file, success, duration_ms: ms, counts }) => {
+      if (file === undefined) {
+        if (!success) process.exitCode = 1
+      } else if (success && counts.passed > 0) {
+        good.set(file, ms)
+        keep(file)
+      }
+    })
+    // A file completes, under its own path as a name, once its process has: with an error when that
+    // failed, though every test in it passed (an exit code, a throw as it ended).
+    tests.on("test:complete", ({ name, file, details }) => {
+      if (file === undefined || name !== file || details.error !== undefined) return
+      ended.add(file)
+      keep(file)
     })
     tests.compose(new spec()).pipe(process.stdout)
     process.on("exit", () => {

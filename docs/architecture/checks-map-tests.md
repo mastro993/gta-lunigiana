@@ -32,18 +32,6 @@ flooded verge of the service bridge 205066208 over the canal by the Magra's mout
 of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the user on
 2026-12-11):
 
-## The passes kept
-
-`test:long` and `test:map` go through `src/tools/test-memo.ts`, which runs the files with node's
-runner but those that passed before on the same code and files
-([ADR 0015](../adr/0015-keep-the-passes-of-slow-tests.md)): a pass is kept in the machine's store
-([One build a map](../map/one-build-a-map.md#where-a-map-comes-from)) under the test file's bundle,
-with the paths it read as it ran (`src/tools/test-reads.ts`, preloaded into its process and every node
-process and thread it starts) and a hash of what was there. So a second `pnpm check` runs of these
-what the edit between the two reached. The run ends with the files whose passes it could not keep and
-why (one that starts `git`, say). `--fresh` runs every file. `test-memo.test.ts` checks what moves a
-pass, what bars one, the split between shards and the recorder.
-
 ## The built map's invariants and lookups
 
 - `src/sim/map/__tests__/map.map-test.ts`, `profiles.map-test.ts` (class grades, deck and
@@ -293,3 +281,17 @@ areas in, `pnpm test`'s 1,208 tests in 204 files take 10.9–11.6 s (105 s) and 
 under a load average of 11–48, two performance cores held by other work throughout. It is
 throughput, not a long file, that sets the wall clock now: the 13 workers stay busy to the end,
 and the slowest file takes 1.9 s alone.
+
+## The passes kept
+
+`test:long` and `test:map` go through `src/tools/test-memo.ts`, which runs the files with node's
+runner but those that passed before on the same code and files
+([ADR 0015](../adr/0015-keep-the-passes-of-slow-tests.md)): a pass is kept in the machine's store
+([One build a map](../map/one-build-a-map.md#where-a-map-comes-from)) under the test file's bundle,
+with the paths it read as it ran (`src/tools/test-reads.ts`, preloaded into its process and every node
+process and thread it starts), the code those threads and processes load among them, and a hash of
+what was there. So a second `pnpm check` runs of these what the edit between the two reached. The run
+ends with the files whose passes it could not keep and why (one that starts `git`, or a thread the
+recorder does not see, say). `--fresh` runs every file. `test-memo.test.ts` checks what moves a pass,
+what bars one, the split between shards and the recorder, and `test-memo.long-test.ts` the runner
+whole, on small repositories: what it runs, keeps, skips and never keeps.

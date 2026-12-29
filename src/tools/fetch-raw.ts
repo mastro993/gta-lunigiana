@@ -25,7 +25,7 @@ import {
 import { dirname, join } from "node:path"
 import { parseArgs } from "node:util"
 
-import { pool, request } from "./net.ts"
+import { pool, requestBytes } from "./net.ts"
 import {
   assetUrls,
   type Digest,
@@ -45,12 +45,12 @@ const DOWNLOADS = 48
 /** The bytes at `url`, or undefined where nothing is there (HTTP 404). */
 type Get = (url: string) => Promise<Buffer | undefined>
 
-/** `Get` over HTTPS, a dropped connection, a 429 or a 5xx tried again (`request`). */
+/** `Get` over HTTPS, a dropped connection, a 429 or a 5xx tried again (`requestBytes`). */
 const download: Get = async (url) => {
-  const res = await request(url)
-  if (res.status === 404) return undefined
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`)
-  return Buffer.from(await res.arrayBuffer())
+  const { status, bytes } = await requestBytes(url)
+  if (status === 404) return undefined
+  if (status !== 200) throw new Error(`${url}: HTTP ${status}`)
+  return bytes
 }
 
 /** What `fetch-raw` does with the lock, given data/raw's files. */
@@ -216,6 +216,12 @@ export const bringRaw = (prune = false): Promise<void> =>
     store: process.env["CI"] === undefined ? storeDir() : undefined,
     prune,
   })
+
+/** Whether `raw`, this checkout's data/raw, holds every file of `lock`, its lock, byte for byte. */
+export const holdsRaw = (lock = readLock(), raw = RAW_DIR): boolean => {
+  const { download, lost } = planFetch(lock, digests(raw))
+  return download.length === 0 && lost.length === 0
+}
 
 if (import.meta.main) {
   const { values } = parseArgs({ options: { prune: { type: "boolean" } }, strict: true })

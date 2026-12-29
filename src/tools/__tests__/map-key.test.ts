@@ -4,9 +4,10 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { after, test } from "node:test"
 
+import { bakeKeys } from "../bake-pool.ts"
 import { codeKey } from "../code-key.ts"
 import { importClosure, mapInputs, mapKeys, MAPS } from "../map-key.ts"
-import { PROGRAMS } from "../programs.ts"
+import { BAKE_CARRIERS, PROGRAMS } from "../programs.ts"
 import { regionFromArgs } from "../region.ts"
 
 const dirs: Array<string> = []
@@ -32,9 +33,10 @@ const repo = (files: Record<string, string>): string => {
   const all = {
     "data/raw.lock.json": lock({}),
     ...Object.fromEntries(
-      Object.values(PROGRAMS)
-        .flat()
-        .map((name) => [`src/tools/${name}`, `console.log("${name}")`]),
+      [...Object.values(PROGRAMS).flat(), ...BAKE_CARRIERS].map((name) => [
+        `src/tools/${name}`,
+        `console.log("${name}")`,
+      ]),
     ),
     ...files,
   }
@@ -229,6 +231,31 @@ test("a change to the baked tables' code moves the map's key and leaves its cut'
   )
   assert.equal(after!["lunigiana"]!.cut, before!["lunigiana"]!.cut)
   assert.notEqual(after!["lunigiana"]!.map, before!["lunigiana"]!.map)
+})
+
+test("a change to the code that carries a bake to the store moves its key and the map's, a comment there neither", async () => {
+  const bakes = Object.fromEntries(
+    ["bells", "farms", "floors", "lamps", "lanes", "mouths", "parked"].map((bake) => [
+      `src/tools/bakes/${bake}.ts`,
+      `console.log("${bake}")`,
+    ]),
+  )
+  const keysOf = async (files: Record<string, string>) => {
+    const root = repo({ ...bakes, ...files })
+    const { cut, map } = (await mapKeys(["cesena"], root))["cesena"]!
+    return { cut, map, farms: (await bakeKeys("cesena", "h", root)).get("farms") }
+  }
+  const before = await keysOf({})
+  for (const name of BAKE_CARRIERS) {
+    const path = `src/tools/${name}`,
+      after = await keysOf({ [path]: `console.log("another way")` })
+    assert.equal(after.cut, before.cut, name)
+    assert.notEqual(after.map, before.map, name)
+    assert.notEqual(after.farms, before.farms, name)
+    assert.deepEqual(await keysOf({ [path]: `// why\nconsole.log("${name}")` }), before, name)
+  }
+  const { cut, farms, map } = await keysOf({ "src/tools/bakes/lamps.ts": `console.log("bright")` })
+  assert.deepEqual({ cut, farms, map }, before)
 })
 
 test("each region has keys of its own", async () => {

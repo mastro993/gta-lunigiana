@@ -12,6 +12,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
@@ -59,10 +60,15 @@ const drop = (dir: string) => rmSync(dir, { recursive: true, force: true })
 /** How old a temporary folder is when what made it can only have been killed, ms. */
 const LEFT_OVER = 24 * 60 * 60 * 1000
 
+/** When `path` was last changed, or undefined where nothing is there: another process may have just deleted it. */
+const changed = (path: string): number | undefined =>
+  statSync(path, { throwIfNoEntry: false })?.mtimeMs
+
 /** Deletes the temporary folders in `entries` that killed processes left. */
 const sweep = (entries: string): void => {
   for (const name of readdirSync(entries).filter((n) => n.startsWith(".tmp-")))
-    if (Date.now() - statSync(join(entries, name)).mtimeMs > LEFT_OVER) drop(join(entries, name))
+    if (Date.now() - (changed(join(entries, name)) ?? Infinity) > LEFT_OVER)
+      drop(join(entries, name))
 }
 
 /** Moves `tmp` to `path` unless another process put an entry there first: an entry is written once, whole. */
@@ -90,26 +96,35 @@ export const keepFiles = (
     missing = [...names].filter(([, name]) => !held.has(name))
   if (missing.length === 0) return
   sweep(entries)
-  const tmp = tempBeside(join(entries, "entry"))
+  const tmp = tempBeside(join(entries, "entry")),
+    // A link would be cloned as one, and the files moved out of what it names.
+    real = realpathSync(dir)
   try {
-    cloneInto([dir], tmp)
-    for (const [path, name] of missing) settle(join(tmp, basename(dir), path), join(entries, name))
+    cloneInto([real], tmp)
+    for (const [path, name] of missing) settle(join(tmp, basename(real), path), join(entries, name))
   } finally {
     drop(tmp)
   }
 }
 
-/** Puts clones of `from` in place of what stands at `to`, each pair's `to` replaced whole. */
+/**
+ * Puts clones of `from` in place of what stands at `to`, each pair's `to` replaced whole: all are
+ * cloned before any goes, so a clone that fails changes nothing, and the last goes first and comes
+ * back last, so where it stands (a map's tiles, which hold its stamp) they all do.
+ */
 export const replaceWith = (pairs: ReadonlyArray<readonly [from: string, to: string]>): void => {
-  for (const [from, to] of pairs) {
-    const tmp = tempBeside(to)
-    try {
+  const temps: Array<string> = []
+  try {
+    const clones = pairs.map(([from, to]) => {
+      const tmp = tempBeside(to)
+      temps.push(tmp)
       cloneInto([from], tmp)
-      drop(to)
-      renameSync(join(tmp, basename(from)), to)
-    } finally {
-      drop(tmp)
-    }
+      return [join(tmp, basename(from)), to] as const
+    })
+    for (const [, to] of clones.toReversed()) drop(to)
+    for (const [clone, to] of clones) renameSync(clone, to)
+  } finally {
+    for (const tmp of temps) drop(tmp)
   }
 }
 
@@ -120,7 +135,10 @@ const prune = (entries: string, keep: number): void => {
   sweep(entries)
   const byUse = readdirSync(entries)
     .filter((name) => !name.startsWith("."))
-    .map((name) => ({ name, used: statSync(join(entries, name)).mtimeMs }))
+    .flatMap((name) => {
+      const used = changed(join(entries, name))
+      return used === undefined ? [] : [{ name, used }]
+    })
     .sort((a, b) => b.used - a.used)
   for (const { name } of byUse.slice(keep)) drop(join(entries, name))
 }
@@ -129,9 +147,14 @@ const prune = (entries: string, keep: number): void => {
 export const storedEntry = (kind: keyof typeof KEPT, key: string): string | undefined => {
   const store = storeDir(),
     entry = store === undefined ? undefined : join(store, kind, key)
-  if (entry === undefined || !existsSync(entry)) return undefined
+  if (entry === undefined) return undefined
   const now = new Date()
-  utimesSync(entry, now, now)
+  try {
+    utimesSync(entry, now, now)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined
+    throw error
+  }
   return entry
 }
 
@@ -139,7 +162,7 @@ export const storedEntry = (kind: keyof typeof KEPT, key: string): string | unde
  * The directory that `make` fills from the inputs `key` names: the store's entry when it holds one,
  * else made in an empty directory, which becomes the entry once `make` resolves, whole. With
  * `force` it is made all the same, and takes the entry's place. With the store off, a temporary
- * directory, deleted when the process ends.
+ * directory, deleted when the process ends, but not by a signal.
  */
 export const madeEntry = async (
   kind: keyof typeof KEPT,

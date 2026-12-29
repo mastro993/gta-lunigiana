@@ -2,7 +2,8 @@
 // arm64 builds match, as an artifact named by its key (`mapArtifact`), and its cut beside it
 // (`cutArtifact`), so any later run and any checkout that needs the same map takes that one: a pull
 // request's next push, main after the merge (ci-plan.ts), a new worktree (`downloadMap`, which asks
-// the GitHub CLI, and builds the map when it is signed out or there is no such artifact).
+// the GitHub CLI, and builds the map when it is signed out or there is no such artifact). A run of a
+// fork's branch takes them too, but no other run takes its own (`runsHolding`).
 import { execFileSync } from "node:child_process"
 import { readdirSync, rmSync } from "node:fs"
 import { join } from "node:path"
@@ -33,22 +34,18 @@ const Artifacts = v.object({
 
 /**
  * The runs that hold an artifact named `name`, the newest first: those of this repository's own
- * branches, and of the repositories `forks` (their ids). Never any other fork's, whose code could
- * have put any file under the name.
+ * branches. Never a fork's, whose code could have put any file under the name, but run `tested` when
+ * given, which then comes first.
  */
-export const runsHolding = (
-  run: Gh,
-  name: string,
-  forks: ReadonlySet<number> = new Set(),
-): Array<string> =>
-  ghJson(run, Artifacts, [
+export const runsHolding = (run: Gh, name: string, tested?: string): Array<string> => {
+  const runs = ghJson(run, Artifacts, [
     "api",
     `repos/${REPO}/actions/artifacts?name=${name}&per_page=30`,
   ]).artifacts.flatMap(({ expired, workflow_run: { id, repository_id, head_repository_id } }) =>
-    !expired && (head_repository_id === repository_id || forks.has(head_repository_id))
-      ? [String(id)]
-      : [],
+    !expired && (head_repository_id === repository_id || String(id) === tested) ? [String(id)] : [],
   )
+  return tested !== undefined && runs.includes(tested) ? [tested, ...runs] : runs
+}
 
 /** Runs the GitHub CLI, its errors held back: any of them leaves the map to be built. */
 const quietGh: Gh = (args) =>

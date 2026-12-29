@@ -7,11 +7,12 @@
 //   run skips the long and the map tests, which read neither. Lint and `pnpm test` still run: two
 //   tests read README.md.
 // - `maps`: each region of `MAPS` as JSON, for the jobs' matrix: its map's artifact and the run that
-//   holds it, "" for one this run must build, and the same of its cut (ci-map.ts).
+//   holds it, "" for one this run must build, and the same of its cut (ci-map.ts). On main the run
+//   that tested the tree comes first, so main deploys the map it built.
 // - `missing`: those of `maps` this run must build, and `built`, true with none.
 // - `passes`: the newest runs that kept the passes of slow tests (test-memo.ts), as JSON.
-// - `promoted`: on main, the merged pull request's last successful run when it tested this very
-//   tree and every map is still held, so main deploys what that run tested instead of building and
+// - `promoted`: on main, the merged pull request's newest run that tested this very tree, when every
+//   map is still held, so main deploys what that run tested instead of building and
 //   testing it again. Squash merges and the ruleset's "up to date" rule make the two trees equal; a
 //   push that bypassed them leaves it empty, and main runs everything before it deploys.
 
@@ -27,7 +28,7 @@ import { mapDir, regionFromArgs } from "./region.ts"
 const Pulls = v.array(
   v.object({
     merged_at: v.nullable(v.string()),
-    head: v.object({ sha: v.string(), repo: v.nullable(v.object({ id: v.number() })) }),
+    head: v.object({ sha: v.string() }),
   }),
 )
 const RunIds = v.array(v.object({ databaseId: v.number() }))
@@ -39,22 +40,17 @@ const Artifacts = v.object({
 export const markdownOnly = (paths: ReadonlyArray<string>): boolean =>
   paths.length > 0 && paths.every((path) => path.endsWith(".md") || path.startsWith("docs/"))
 
-/** A pull request's run whose tested tree main holds, and the repository its branch is in: this one, or the fork whose code the merge reviewed. */
-export interface Tested {
-  readonly run: string
-  readonly repository: number | undefined
-}
-
 /**
- * The last successful pull request run of ci.yml for the pull request merged as commit `sha`, when
- * that run tested `tree`; undefined when there is none.
+ * The newest run of ci.yml, for the pull request merged as commit `sha`, that tested `tree`;
+ * undefined when there is none. Its `check` job uploads `tested-<tree>` once every check passed, so
+ * the run counts while a job after it goes on.
  */
-export const testedRun = (run: Gh, sha: string, tree: string): Tested | undefined => {
+export const testedRun = (run: Gh, sha: string, tree: string): string | undefined => {
   const merged = ghJson(run, Pulls, ["api", `repos/${REPO}/commits/${sha}/pulls`]).find(
     (pull) => pull.merged_at !== null,
   )
   if (merged === undefined) return undefined
-  const [last] = ghJson(run, RunIds, [
+  const runs = ghJson(run, RunIds, [
     "run",
     "list",
     "--repo",
@@ -65,21 +61,19 @@ export const testedRun = (run: Gh, sha: string, tree: string): Tested | undefine
     "pull_request",
     "--commit",
     merged.head.sha,
-    "--status",
-    "success",
     "--limit",
-    "1",
+    "5",
     "--json",
     "databaseId",
   ])
-  if (last === undefined) return undefined
-  const { artifacts } = ghJson(run, Artifacts, [
-    "api",
-    `repos/${REPO}/actions/runs/${last.databaseId}/artifacts?per_page=100`,
-  ])
-  return artifacts.some(({ name, expired }) => name === `tested-${tree}` && !expired)
-    ? { run: String(last.databaseId), repository: merged.head.repo?.id }
-    : undefined
+  return runs
+    .map(({ databaseId }) => String(databaseId))
+    .find((id) =>
+      ghJson(run, Artifacts, [
+        "api",
+        `repos/${REPO}/actions/runs/${id}/artifacts?per_page=100`,
+      ]).artifacts.some(({ name, expired }) => name === `tested-${tree}` && !expired),
+    )
 }
 
 /** A region's map in the plan: its artifacts' names, and the run that holds each, "" for none. */
@@ -95,17 +89,17 @@ export interface PlannedMap {
   readonly cutRun: string
 }
 
-/** The maps of `keys` (by region) in the plan, held by a run of this repository or of `forks`. */
+/** The maps of `keys` (by region) in the plan, held by a run of this repository or by run `tested` (`runsHolding`). */
 export const planMaps = (
   run: Gh,
   keys: Readonly<Record<string, MapKeys>>,
-  forks: ReadonlySet<number>,
+  tested?: string,
 ): Array<PlannedMap> =>
   Object.entries(keys).map(([region, key]) => {
     const { file, test } = regionFromArgs(["--region", region]),
       map = mapArtifact(file, key.map),
       cut = cutArtifact(region, key.cut),
-      mapRun = runsHolding(run, map, forks)[0] ?? ""
+      mapRun = runsHolding(run, map, tested)[0] ?? ""
     return {
       region,
       file,
@@ -115,7 +109,7 @@ export const planMaps = (
       cut,
       cutKey: key.cut,
       // The cut is read only to build the map.
-      cutRun: mapRun === "" ? (runsHolding(run, cut, forks)[0] ?? "") : "",
+      cutRun: mapRun === "" ? (runsHolding(run, cut)[0] ?? "") : "",
     }
   })
 
@@ -135,20 +129,13 @@ if (import.meta.main) {
     event !== "pull_request" && process.env["GITHUB_REF"] === "refs/heads/main"
       ? testedRun(gh, git("rev-parse", "HEAD"), tree)
       : undefined
-  // The forks whose artifacts this run may take: the one its own code comes from, a pull request's
-  // on its next push or, on main, the merged one's.
-  const forks = new Set(
-    [tested?.repository, Number(process.env["HEAD_REPOSITORY"] || Number.NaN)].filter(
-      (id): id is number => id !== undefined && !Number.isNaN(id),
-    ),
-  )
-  const maps = planMaps(gh, await mapKeys(MAPS), forks),
+  const maps = planMaps(gh, await mapKeys(MAPS), tested),
     missing = maps.filter(({ mapRun }) => mapRun === "")
   console.log(`tree=${tree}`)
   console.log(`markdown=${markdownOnly(changed === "" ? [] : changed.split("\n"))}`)
   console.log(`maps=${JSON.stringify(maps)}`)
   console.log(`missing=${JSON.stringify(missing)}`)
   console.log(`built=${missing.length === 0}`)
-  console.log(`passes=${JSON.stringify(runsHolding(gh, "passes", forks).slice(0, PASSES))}`)
-  console.log(`promoted=${missing.length === 0 ? (tested?.run ?? "") : ""}`)
+  console.log(`passes=${JSON.stringify(runsHolding(gh, "passes").slice(0, PASSES))}`)
+  console.log(`promoted=${missing.length === 0 ? (tested ?? "") : ""}`)
 }

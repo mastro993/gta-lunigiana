@@ -24,7 +24,7 @@ import { serialize } from "node:v8"
 
 import { bakeCut } from "./bake-pool.ts"
 import { downloadMap } from "./ci-map.ts"
-import { bringRaw } from "./fetch-raw.ts"
+import { bringRaw, holdsRaw } from "./fetch-raw.ts"
 import { mapKeys, type MapKeys, MAPS } from "./map-key.ts"
 import { readStamp, stampNow, stampOrWhy, writeStamp } from "./map-stamp.ts"
 import { type Program, programPath, WORKERS } from "./programs.ts"
@@ -82,7 +82,7 @@ const build = async (
     log(`${label.padEnd(10)} ${((performance.now() - t0) / 1000).toFixed(2).padStart(6)} s`)
   /** Fails when a map input changed since the keys were worked out: what was built meanwhile, reading them as it ran, is under no key. */
   const checkInputs = async (kind: keyof MapKeys) => {
-    if ((await mapKeys([region]))[region]![kind] !== keys[kind])
+    if (!holdsRaw() || (await mapKeys([region]))[region]![kind] !== keys[kind])
       throw new Error("a map input changed while the build ran: run it again")
   }
   const makeCut = async (into: string) => {
@@ -111,14 +111,15 @@ const build = async (
     "finish-map.ts",
     ["--region", region, "--cut", cut, "--bakes", bakes, "--out", dir],
     (line) => {
-      hash ??= /^ {2}hash: '([\da-f]+)'/.exec(line)?.[1]
+      hash ??= /^hash ([\da-f]+)$/.exec(line)?.[1]
       log(line)
     },
   )
   lap("write")
+  if (hash === undefined) throw new Error("finish-map.ts printed no build hash")
   rmSync(bakes)
   await checkInputs("map")
-  writeStamp(tiles, { ...start, key: keys.map, hash: hash! })
+  writeStamp(tiles, { ...start, key: keys.map, hash })
 }
 
 /** Puts region `region`'s map, whose keys are `keys`, in this checkout; says where it came from. */

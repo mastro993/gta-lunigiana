@@ -72,9 +72,10 @@ const written = await writeMap(
   join(values.out!, `${REGION.file}.bin`),
   join(values.out!, REGION.file),
 )
+// A line of its own, as text: build-map.ts reads it, and a printed object can carry colours (FORCE_COLOR).
+console.log(`hash ${written.global.hash}`)
 const jsonKb = (v: unknown) => kb(JSON.stringify(v).length)
 console.log({
-  hash: written.global.hash,
   tiles: written.tiles,
   bytes: written.bytes,
   largestTile: written.largest,

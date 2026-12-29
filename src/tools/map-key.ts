@@ -13,8 +13,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { dirname, join, relative, resolve, sep } from "node:path"
 
-import { codeKey, digest } from "./code-key.ts"
-import { PROGRAMS } from "./programs.ts"
+import { codeKey, digest, V8 } from "./code-key.ts"
+import { BAKE_CARRIERS, PROGRAMS } from "./programs.ts"
 import { rawFiles, readLock } from "./raw-lock.ts"
 
 const ROOT = join(import.meta.dirname, "../..")
@@ -62,7 +62,10 @@ const pathsOf = (programs: ReadonlyArray<string>) => programs.map((name) => `src
 export const mapInputs = (root = ROOT): Array<string> => [
   "data/raw.lock.json",
   ...manifests(root),
-  ...importClosure(pathsOf([...PROGRAMS.cut, ...PROGRAMS.finish]), root),
+  ...new Set([
+    ...importClosure(pathsOf([...PROGRAMS.cut, ...PROGRAMS.finish]), root),
+    ...pathsOf(BAKE_CARRIERS),
+  ]),
 ]
 
 /** The keys of region `region`'s cut, everything but its baked tables, and of its map: 64 hex digits each. */
@@ -76,14 +79,18 @@ export const mapKeys = async (
   regions: ReadonlyArray<string>,
   root = ROOT,
 ): Promise<Record<string, MapKeys>> => {
-  const codeOf = (programs: ReadonlyArray<string>) =>
-    Promise.all(pathsOf(programs).map((entry) => codeKey(entry, root)))
-  const [cut, finish] = await Promise.all([codeOf(PROGRAMS.cut), codeOf(PROGRAMS.finish)])
+  const codeOf = (programs: ReadonlyArray<string>, alone = false) =>
+    Promise.all(pathsOf(programs).map((entry) => codeKey(entry, root, alone)))
+  const [cut, finish, carriers] = await Promise.all([
+    codeOf(PROGRAMS.cut),
+    codeOf(PROGRAMS.finish),
+    codeOf(BAKE_CARRIERS, true),
+  ])
   const lock = readLock(join(root, "data/raw.lock.json")),
     raw = join(root, "data/raw")
   const inputs = [
     ...cut,
-    process.versions.v8.split(".").slice(0, 2).join("."),
+    V8,
     ...Object.entries(lock).flatMap(([path, { sha256 }]) => [path, sha256]),
     // What data/raw holds past the lock, which fetch-raw leaves there: the build may read it.
     ...rawFiles(raw).flatMap((path) =>
@@ -94,7 +101,7 @@ export const mapKeys = async (
   return Object.fromEntries(
     regions.map((region) => {
       const key = digest([region, ...inputs])
-      return [region, { cut: key, map: digest([key, ...finish]) }]
+      return [region, { cut: key, map: digest([key, ...finish, ...carriers]) }]
     }),
   )
 }

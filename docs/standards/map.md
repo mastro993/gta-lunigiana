@@ -136,7 +136,8 @@ size as `peak`; on macOS it counts the blocks under about 2 MB the build has fre
 allocator keeps marked reusable and no setting hands back: 0.5–0.9 GB from the grid stage on, on top
 of the memory each stage prints (Node's `rss`, the footprint there). A cut to what lives late in the
 build shows in the peak memory footprint alone, which memory compression under other work does not
-lower either (`/usr/bin/time -l node src/tools/build-cut.ts --region lunigiana --out <folder>`).
+lower either (`MallocLargeCache=0 /usr/bin/time -l node --heap-growing-percent=20
+--max-semi-space-size=16 src/tools/build-cut.ts --region lunigiana --out <folder>`).
 `build-map.ts` runs each stage with `MallocLargeCache=0`, `--max-semi-space-size=16` and `--heap-growing-percent=20`, each for its reason in [The build's
 memory](../map/pipeline.md#the-builds-memory): macOS's allocator keeps the last 64 or so freed blocks of a
 megabyte or more resident (up to 0.7 GB), so no cut lowers the peak while it does. Judge a cut
@@ -155,9 +156,8 @@ with the box is held in typed arrays at the fewest bytes that keep its values bi
 finished grid in decimetres, the trees in 32-bit integers, a node's or a cell's flags a bit each
 in one byte, a mask a stage only tests as bits (`landBits`), the walls in exact `Float64Array`s,
 what few nodes of a grid a stage marks in a table), by the phase that reads it and no longer. What
-a phase hands on to one that reads it later is held deflated (the cut's tiles, through the bake
-and the write) or in a file (the
-uncarved grid, `double-file.ts`), and a pass lets go of its input once it has read it
+a phase hands on to one that reads it later is held in a file (the
+uncarved grid, `double-file.ts`; the cut's tiles, deflated, for the bakes and the write), and a pass lets go of its input once it has read it
 (`takeTile`); a stage's indexes hold what its queries reach (`nearBoxes`), and a deck's fields
 the nodes within reach of its segments (`bandOf`); a bake whose items read the tiles round them takes them tile by tile (`byTile`), as
 the build keeps 16 tiles decoded; an index fills through its own table of starts, with no copy of

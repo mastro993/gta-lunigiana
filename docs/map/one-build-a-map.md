@@ -32,7 +32,8 @@ The store keeps the entries used last (`KEPT`); any of it can be deleted.
 ## A build's kept pieces
 
 A build is itself in kept pieces: the cut under a key of its own, of its programs and the inputs, and
-each baked table under its module's code and what the cut holds (`cutHash`). So a change to the lamps'
+each baked table under its module's code, the code that carries it from the cut to the store
+(`BAKE_CARRIERS`), V8's version and what the cut holds (`cutHash`). So a change to the lamps'
 code bakes the lamps again on the kept cut, and a change to the terrain's that leaves the cut's bytes
 as they were bakes nothing. A map is put in place whole once its build has ended, so a build that
 fails leaves the checkout's map as it was. The code and the inputs are read as the build runs, so it

@@ -528,7 +528,7 @@ export const fitRun = (piece: number, of: number): LaneFits => {
  * then a → b, −1 where the class may not drive it or the edge is cut off from the rest of its
  * network (`largestPart`; a class that keeps to loops, from its loops too: `loopsOf`) (`MAP.lanes`).
  */
-export const bakeLanes = (fits: ReadonlyArray<LaneFits> = [fitRun(0, 1)]): LaneTable => {
+export const bakeLanes = (fits: ReadonlyArray<LaneFits>): LaneTable => {
   const { trafficEdges } = graph,
     each = 2 * LANE_CLASSES.length
   const sides = perLaneClass(() => new Float64Array(graph.edgeCount * 2).fill(-1))

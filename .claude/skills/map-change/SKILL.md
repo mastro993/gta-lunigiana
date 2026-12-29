@@ -59,7 +59,7 @@ A map change is a change to a map input ([GLOSSARY.md](../../../GLOSSARY.md)). E
 
 9. **PR.** When the user asks for the PR:
    - If the change fetched inputs, run `pnpm pin-raw` as the user agreed in step 3, then commit `data/raw.lock.json`, as steps 3 and 4 of the README's procedure say.
-   - Fill in the headroom line of [the PR template](../../../.github/pull_request_template.md) from this branch's maps, each figure measured as its comment says. The build peak and the largest tile are the `peak` and the `largestTile` of Lunigiana's lines in `.research/maps.log`, or, when its map came from the store, in the `build.log` of the folder its last line names.
+   - Fill in the headroom line of [the PR template](../../../.github/pull_request_template.md) from this branch's maps, each figure measured as its comment says. The build peak and the largest tile are the `peak` and the `largestTile` of Lunigiana's lines in `.research/maps.log`, or, when its map came from the store, in the `build.log` of the folder its last line names. A map downloaded from CI has no log, and one built from a kept cut no `peak`: `pnpm map --force` prints both.
    - If the user declined `pnpm pin-raw`, the lock keeps fetched entries, and CI's `pnpm fetch-raw` fails on them. Open the PR as a draft that says its inputs wait for a pin, and offer the README's pin to a fork.
    - Put every other figure measured on one build in the PR body, never in the docs ([Figures](../../../docs/standards/map.md#every-map-change)).
 

@@ -24,6 +24,13 @@ export const PROGRAMS = {
   finish: ["bake-worker.ts", "finish-map.ts", "paint-overview.ts"],
 } as const
 
+/**
+ * The files that carry a bake from the cut to the table kept in the store, in src/tools: a bake's own
+ * program holds none of them, so their code is in every bake's key, and the pool's, which no program
+ * holds, in the map's.
+ */
+export const BAKE_CARRIERS = ["bake-pool.ts", "bake-worker.ts", "cut-files.ts"] as const
+
 /** A program of `PROGRAMS`. */
 export type Program = (typeof PROGRAMS)[keyof typeof PROGRAMS][number]
 
@@ -33,7 +40,7 @@ export const programPath = (program: Program): string => join(import.meta.dirnam
 /** The processes one step shares out its work between: half the machine's cores, as `pnpm test:map` takes, but all four of CI's runners'. */
 export const WORKERS = Math.min(10, Math.max(4, availableParallelism() >> 1))
 
-/** The directory the programs' inputs and answers go through, deleted when this process ends. */
+/** The directory the programs' inputs and answers go through, deleted when this process ends, but not by a signal, whose leavings the system clears with its temporary directory. */
 let shared: string | undefined
 const sharedDir = (): string => {
   if (shared === undefined) {

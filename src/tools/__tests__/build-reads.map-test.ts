@@ -4,7 +4,7 @@
 // move a map whose key says it is the one built before. A map test: it takes the L's whole build.
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { existsSync, readFileSync, statSync } from "node:fs"
+import { appendFileSync, existsSync, readFileSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
 import { test } from "node:test"
 import { pathToFileURL } from "node:url"
@@ -35,16 +35,22 @@ test("the L's build reads data/raw and the parts' manifests, and loads its progr
       const at = relative(ROOT, path)
       return at.startsWith("..") || at.startsWith("node_modules/") ? [] : [at]
     }
-  const loaded = lines.flatMap((l) => (l.startsWith("@") ? inRepository(l.slice(1)) : [])),
-    read = lines.flatMap((l) => (l === "" || /^[@!]/.test(l) ? [] : inRepository(l)))
-  // This test's own reads, for the memo of its pass: those of the process it started went elsewhere.
+  // The build is a process a test started, to the recorder: it loads its modules after an `&`.
+  const loaded = lines.flatMap((l) => (l.startsWith("&") ? inRepository(l.slice(1)) : [])),
+    read = lines.flatMap((l) => (l === "" || /^[&!<>]/.test(l) ? [] : inRepository(l)))
+  // For the memo of this test's pass: what the build read becomes its own reads, and, as the build
+  // reported itself in the record here, the test reports it in its own.
   for (const path of [...loaded, ...read])
     if (existsSync(join(ROOT, path))) statSync(join(ROOT, path))
+  const own = process.env["TEST_READS"]
+  if (own !== undefined) appendFileSync(own, "<\n")
 
   assert.deepEqual(
     lines.filter((l) => l.startsWith("!")),
     [],
   )
+  const count = (mark: string) => lines.filter((l) => l === mark).length
+  assert.equal(count("<"), count(">") + 1, "the build and every program it starts are recorded")
   const code = await Promise.all(
       PROGRAMS.cut.map((name) => programCode(`src/tools/${name}`, ROOT)),
     ),

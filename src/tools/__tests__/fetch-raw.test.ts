@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { after, test } from "node:test"
 
-import { fetchRaw, planFetch } from "../fetch-raw.ts"
+import { fetchRaw, holdsRaw, planFetch } from "../fetch-raw.ts"
 import { assetName, type Digest, digestOf, type Lock, rawFiles, REPO } from "../raw-lock.ts"
 
 /** The pin of `text` as file `path` in release `tag`. */
@@ -90,6 +90,17 @@ test("planFetch downloads what is missing or differs, keeps what matches, and so
     lost: ["refetched.bin", "lost.bin"],
     extra: ["extra.bin"],
   })
+})
+
+test("holdsRaw is false once a file the lock lists is missing or holds other bytes, as when one is edited during a build", () => {
+  const lock: Lock = { "osm.gz": pin("osm.gz", "osm"), "dtm.bin": fetched("dtm") }
+  assert.equal(
+    holdsRaw(lock, rawWith({ "osm.gz": "osm", "dtm.bin": "dtm", "notes.txt": "" })),
+    true,
+  )
+  assert.equal(holdsRaw(lock, rawWith({ "osm.gz": "edited", "dtm.bin": "dtm" })), false)
+  assert.equal(holdsRaw(lock, rawWith({ "osm.gz": "osm", "dtm.bin": "edited" })), false)
+  assert.equal(holdsRaw(lock, rawWith({ "dtm.bin": "dtm" })), false)
 })
 
 test("fetchRaw downloads the missing and different files, then nothing on a second run", async () => {

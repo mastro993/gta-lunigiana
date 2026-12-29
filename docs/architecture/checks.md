@@ -136,10 +136,10 @@ against its check ([docs/specs/faster-merges.md](../specs/faster-merges.md)).
 - `plan` (`src/tools/ci-plan.ts`): the tree the run checks out; `markdown`, a pull request that
   changes only Markdown or files under `docs/`; for each map, the run before that holds it, or its
   cut, under its key ([map.md](../map/raw-inputs.md#ci)); on `main`, `promoted`, the merged
-  pull request's last successful run when it tested this very tree; and the passes the newest runs
-  kept, handed to every shard as one artifact.
+  pull request's newest run that tested this very tree; and the passes the newest runs of this
+  repository kept, handed to every shard as one artifact.
 - `format and types` (`pnpm format:check`, `pnpm typecheck`), from the start.
-- `raw inputs`: `data/raw`, fetched once for the run.
+- `raw inputs`: `data/raw`, fetched once for the run, and on `main` its cache.
 - `build <region>` and `rebuild <region>`, a job each for each map no run holds: the x64 and arm64
   builds, side by side, and `keep <region>`, which fails when the two differ and else keeps the map
   and its cut for every later run and checkout.
@@ -160,7 +160,7 @@ against its check ([docs/specs/faster-merges.md](../specs/faster-merges.md)).
   its own (on 2026-12-10, deploy-pages in the uploading job listed no artifact half a second after
   the upload). When
   `plan` found the merged pull request's run for this tree, `main` skips the
-  raw inputs, the builds and the tests, and the deploy goes out minutes after the merge with the
+  builds and the tests, and the deploy goes out minutes after the merge with the
   maps that run tested. The squash merge and
   the ruleset's "up to date" rule give `main` the tree the run tested; a push that bypassed them
   finds no such run, and `main` runs every job first. Before this (to 2026-12-10), Pages deployed

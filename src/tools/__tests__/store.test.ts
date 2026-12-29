@@ -1,9 +1,11 @@
 import assert from "node:assert/strict"
+import { execFile } from "node:child_process"
 import {
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  symlinkSync,
   utimesSync,
   writeFileSync,
 } from "node:fs"
@@ -11,6 +13,8 @@ import { homedir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, test } from "node:test"
 import { setImmediate } from "node:timers/promises"
+import { pathToFileURL } from "node:url"
+import { promisify } from "node:util"
 
 import { keepFiles, madeEntry, replaceWith, storeDir, storedEntry } from "../store.ts"
 import { tempDir, write } from "./git-repo.ts"
@@ -142,4 +146,43 @@ test("keepFiles keeps the files named to it, those of one name in two folders ap
   assert.equal(readFileSync(join(entries, "h1"), "utf8"), "ucs")
   assert.equal(readFileSync(join(entries, "h2"), "utf8"), "already here")
   assert.ok(existsSync(join(raw, "notes.txt")))
+})
+
+test("keepFiles leaves the files of a folder it is given a link to where they are", () => {
+  const home = tempDir("raw-"),
+    entries = join(store, "raw")
+  write(home, { "real/osm.gz": "osm" })
+  symlinkSync(join(home, "real"), join(home, "raw"))
+  keepFiles(join(home, "raw"), new Map([["osm.gz", "h1"]]), entries)
+  assert.equal(readFileSync(join(entries, "h1"), "utf8"), "osm")
+  assert.equal(readFileSync(join(home, "real/osm.gz"), "utf8"), "osm")
+})
+
+test("a clone that fails leaves what stands in its place, the first pair's too", async () => {
+  const entry = await madeEntry("maps", "k1", (dir) => write(dir, { "monzone.bin": "new" })),
+    checkout = tempDir("checkout-")
+  write(checkout, { "monzone.bin": "old", "monzone/stamp.json": "old" })
+  assert.throws(() =>
+    replaceWith([
+      [join(entry, "monzone.bin"), join(checkout, "monzone.bin")],
+      [join(entry, "monzone"), join(checkout, "monzone")],
+    ]),
+  )
+  assert.deepEqual(readdirSync(checkout).sort(), ["monzone", "monzone.bin"])
+  assert.equal(readFileSync(join(checkout, "monzone.bin"), "utf8"), "old")
+  assert.equal(readFileSync(join(checkout, "monzone/stamp.json"), "utf8"), "old")
+})
+
+test("processes that make and drop entries of one full store at once all succeed", async () => {
+  const program = join(tempDir("maker-"), "maker.mjs"),
+    url = pathToFileURL(join(import.meta.dirname, "../store.ts")).href
+  writeFileSync(
+    program,
+    `import { madeEntry } from ${JSON.stringify(url)}
+for (let k = 0; k < 40; k++) await madeEntry("cuts", process.argv[2] + k, () => undefined)`,
+  )
+  await Promise.all(
+    ["a", "b", "c"].map((name) => promisify(execFile)(process.execPath, [program, name])),
+  )
+  assert.equal(readdirSync(join(store, "cuts")).filter((name) => !name.startsWith(".")).length, 8)
 })

@@ -17,12 +17,15 @@ What a pass depends on is not declared, since a list would miss something one da
   reads changes nothing;
 - the files it reads are written down as it runs, by a recorder in its process and in every node
   process and thread it starts (`src/tools/test-reads.ts`), a path with nothing there included; so
-  is the code only such a process loads, by its text;
+  is all the code such a process or thread loads, by its text, as the bundle drops what the test's own
+  thread leaves unread;
 - the runner's and the recorder's own code, node's version, the platform and whether it runs in CI are
   part of the key.
 
-A failure is never kept. Nor is the pass of a test that starts a program other than node, or reads a
-file that changed while it ran: the run says which, and those run every time.
+A failure is never kept, that of a file whose process fails once its tests have passed included. Nor is
+the pass of a test that starts a program other than node, runs a thread or a process the recorder does
+not see, or loads or reads a file that changed since the run began: the run says which, and those run
+every time.
 
 ## Considered options
 
@@ -40,5 +43,6 @@ file that changed while it ran: the run says which, and those run every time.
 - A test that passes by luck keeps its pass until its inputs change. `--fresh` runs every file.
 - A test that depends on something the recorder cannot see (the network, the clock) must not go in
   these two suites; `pnpm test` runs its files every time.
-- CI takes the passes of its newest runs, a fork's only for its own pull request, and splits the
+- CI takes the passes of this repository's newest runs, never a fork's, whose code could have written
+  any, so a fork's pull request runs again at each push what its changes reach; it splits the
   files left between its runners by the time each took.
