@@ -383,14 +383,19 @@ export const steepestClimb = (cls: LaneClass, edge: number, forward: boolean, si
 }
 
 /**
- * How far right of the centre line, heading `forward`, the track runs that `edge`'s climb is read on, m: the lane's own of
- * `sides` (b → a, then a → b), but on a one-way road the legal lane's either way, as nothing drives the other side of it.
+ * Whether lane class `cls`'s model starts from rest anywhere on `edge`'s lane travelled `forward` at `side` m right of the centre
+ * line (`climb`). A one-way road's lane is read both ways along it, as an end where the road leaves the map turns traffic back
+ * down it, and the side nothing drives not at all.
  */
-export const trackSide = (
-  edge: number,
-  forward: boolean,
-  sides: readonly [back: number, on: number],
-): number => (roadOf(edge).oneway === true && !forward ? -sides[1] : sides[forward ? 1 : 0])
+export const startsOn = (cls: LaneClass, edge: number, forward: boolean, side: number): boolean => {
+  const oneway = roadOf(edge).oneway === true,
+    { climb } = LANE_CLASS_SPECS[cls]
+  return (
+    (oneway && !forward) ||
+    (steepestClimb(cls, edge, forward, side).climb <= climb &&
+      (!oneway || steepestClimb(cls, edge, false, -side).climb <= climb))
+  )
+}
 
 /** The test `fitLanes` fits lane class `cls`'s lanes on `edge` by: whether its model's body clears the walls travelling `forward` at `side` m right of the centre line. */
 export const laneFitter = (
@@ -403,15 +408,16 @@ export const laneFitter = (
  * Lane class `cls`'s lane offset on traffic edge `edge`, b → a, then a → b: the
  * side its model keeps nearer the centre line than the nominal keep-right offset (its `inset`, its body never over
  * the centre line and `CENTRE_MARGIN` clear of it) where its body clears every wall along the lane there; else the
- * nominal offset, shrunk toward the centreline until it does (houses that crowd one side of the road); −1 where
- * it does not fit even on the centreline, two cars could not pass between the walls (they
- * would meet head-on with no room to back out or turn round), its road policy keeps it off the road, or
- * either way's lane (on a one-way road its one lane, either way: `trackSide`) climbs past what it starts on from rest
- * (`climb`): headed down it, it would come to roads it could not drive back from.
+ * nominal offset, shrunk toward the centreline until it does (houses that crowd one side of the road). Where the lane
+ * climbs past what the class starts on from rest (`startsOn`), it is shrunk on until it does not, its body never over
+ * the centre line: a bank that stands over the edge of a level road, as under the bridge on 1231378507 by Monzone, stalls
+ * a truck whose wheel is on it. −1 where it does not fit even on the centreline, two cars could not pass between the
+ * walls (they would meet head-on with no room to back out or turn round), its road policy keeps it off the road, or
+ * either way's lane still climbs too steep: headed down it, it would come to roads it could not drive back from.
  */
 export const fitLanes = (cls: LaneClass, edge: number): readonly [back: number, on: number] => {
   const none = [-1, -1] as const
-  const { model, roads, climb } = LANE_CLASS_SPECS[cls]
+  const { model, roads } = LANE_CLASS_SPECS[cls]
   if (!ROADS[roads](roadOf(edge))) return none
   const { width, length, inset = 0 }: VehicleSpec = VEHICLES[model]
   const passing = width + VEHICLES[LANE_CLASS_SPECS.panda.model].width + PASS_MARGIN
@@ -429,19 +435,20 @@ export const fitLanes = (cls: LaneClass, edge: number): readonly [back: number, 
   if (singleFile) return none
   const fits = bodyFits(cls, edge, walls)
   const inner = Math.min(nominal, Math.max(width / 2 + CENTRE_MARGIN, nominal - inset))
-  const fitted = [false, true].map((forward) => {
+  const fitted: Array<number> = []
+  for (const forward of [false, true]) {
     let side = inner < nominal && fits(forward, inner) ? inner : nominal
     while (side > 0 && !fits(forward, side)) side = Math.max(0, side - SIDE_STEP)
-    return side > 0 || fits(forward, 0) ? side : -1
-  }) as [number, number]
-  // A lane it does not fit is none to read: its class's network takes no edge it does not fit both ways.
-  const steep =
-    fitted.every((side) => side >= 0) &&
-    [false, true].some(
-      (forward) =>
-        steepestClimb(cls, edge, forward, trackSide(edge, forward, fitted)).climb > climb,
-    )
-  return steep ? none : fitted
+    if (side > 0 || fits(forward, 0)) {
+      // Off a bank or a bump at the road's edge, while its body keeps to its own half.
+      while (!startsOn(cls, edge, forward, side) || !fits(forward, side)) {
+        side -= SIDE_STEP
+        if (side < width / 2) return none
+      }
+      fitted.push(side)
+    } else fitted.push(-1)
+  }
+  return [fitted[0]!, fitted[1]!]
 }
 
 /**
