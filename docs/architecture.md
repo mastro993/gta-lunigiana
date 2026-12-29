@@ -5706,8 +5706,8 @@ against its check ([docs/specs/faster-merges.md](specs/faster-merges.md)).
   every sixth file a runner), once the maps are in. A shard waits for its slowest file, so a map
   check that takes over 150 s alone is cut into slices (CODING_STANDARDS.md). A Markdown-only pull
   request skips the long and the map tests, which read no Markdown, and keeps lint and `pnpm test`,
-  which checks every Markdown link and anchor (`markdown-links.test.ts`) and two of whose tests read
-  README.md (`pin-raw.test.ts`, `title.test.ts`).
+  which checks every Markdown link and anchor (`markdown-links.test.ts`) and reads CREDITS.md
+  (`pin-raw.test.ts`).
 - `check`, the job the ruleset requires: it fails when a job before it failed or was cancelled,
   when a job the change needs was skipped, or when the two builds' hashes differ. Then it caches
   the new maps, and on a pull request it uploads an artifact named `tested-<tree>`.

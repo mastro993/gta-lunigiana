@@ -96,9 +96,9 @@ trees are built into, which the ODbL binds ([section
 1](map.md#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)). A source new to the
 chain is measured first with `node src/tools/canopy-gate.ts` ([Checks and
 tools](map.md#checks-and-tools)), quoted with its licence in [section
-1](map.md#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts) and credited in the
-README, the three credit blocks of `index.html` and `pin-raw`'s `NOTES`. A part fetched before the
-canopy existed (or whose manifest lacks the elements a grown box adds to its tiles) runs `pnpm
+1](map.md#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts) and credited in
+`CREDITS.md`, the three credit blocks of `index.html` and `pin-raw`'s `NOTES`. A part fetched before
+the canopy existed (or whose manifest lacks the elements a grown box adds to its tiles) runs `pnpm
 pick-lidar <part> --canopy --write`, then steps 2 to 5 with `pnpm fetch-rt <part> canopy`, which
 writes the canopy and nothing else (the grown-box steps:
 [grown-box.md](../.claude/skills/map-part/grown-box.md)). The canopy fills only the pixels a tile's

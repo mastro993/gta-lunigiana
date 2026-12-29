@@ -31,8 +31,8 @@ stations, level-crossing boxes and the verges pulled in off the track), the stee
 class, the size of each part of the files before gzip, summed over the tiles, then each layer of the
 tiles' vectors (its JSON on the lines, a vertex count in place of each xy array, and its
 coordinates, 4 bytes each: its share of the tiles' lines and coordinates sections), and the global
-line's two biggest fields, the roads and the POIs. Inputs and attribution are in the
-[README](../README.md).
+line's two biggest fields, the roads and the POIs. The inputs are in [map-inputs.md](map-inputs.md)
+and their attribution in [CREDITS.md](../CREDITS.md).
 
 `src/sim/map/kinds.ts` holds the vocabulary that the build and the game share: road classes and
 their default widths, where people walk and cars drive across them (`vergeOf`, `laneOffset`), how
@@ -555,9 +555,10 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
   past Tuscany's border, give the buildings with their surveyed eave elevations, the road surfaces
   (Tuscany's with their street names), and the area each survey maps. Each source has an adapter
   that reads it into one record (`Survey` in `ctr.ts`, [section 3](#3-features-featurests)), so the
-  rest of the build reads every source alike; all five are CC BY 4.0 and credited in the README,
-  `index.html` and the release notes. `shp.ts` reads Tuscany's shapefiles (latin-1 tables, or the
-  DBT's UTF-8, with the NULs some pad a number with dropped), and a part's manifest lists what
+  rest of the build reads every source alike; all five are CC BY 4.0 and credited in
+  `CREDITS.md`, `index.html` and the release notes. `shp.ts` reads Tuscany's shapefiles
+  (latin-1 tables, or the DBT's UTF-8, with the NULs some pad a number with dropped), and a
+  part's manifest lists what
   `fetch-rt` downloads of each ([Adding a part](map-parts.md#adding-a-part)); `fetch-lig` writes the NC5's
   layers as JSON.
   - **The CTR 1:2000 of 2019** (Carta Tecnica Regionale, adapter (a), `readCtr`): the sheets that
@@ -4927,7 +4928,7 @@ cuts a footprint into share an id and are read as one.
 ## Pinned inputs and CI
 
 `data/raw` is gitignored. `data/raw.lock.json` pins it (`src/tools/raw-lock.ts`), and CI builds the
-maps from it. The README's [Rebuilding the map](../README.md#rebuilding-the-map) gives the reasons
+maps from it. [map-inputs.md](map-inputs.md#where-the-inputs-are-stored) gives the reasons
 (git cannot delta the deflated inputs; Git LFS's free tier has a bandwidth cap) and the steps to
 change an input.
 
@@ -5079,8 +5080,8 @@ change an input.
   was pinned comes by its old asset's name to its new path (the one at the old path reported and
   left), a download with other
   bytes fails with `data/raw` unchanged, a fetched file replaced since is refused, an upload of
-  1,001 files takes two releases (`pin-raw.long-test.ts`), and the release notes carry the README's
-  credits and licence
+  1,001 files takes two releases (`pin-raw.long-test.ts`), and the release notes carry
+  `CREDITS.md`'s credits and licence
   links. Against the fake `gh` too: `pin-raw.test.ts` checks that `pinRepo` takes the fork only
   without push access and that a fork's pin takes a tag neither repository has and carries `from`;
   `fetch-raw.test.ts` that such a pin comes from the fork until `REPO` holds it with the pinned
