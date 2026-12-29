@@ -1,4 +1,4 @@
-# Git hooks, installed by `pnpm install` (the `prepare` script runs `lefthook install`).
+# Git hooks, installed by `pnpm install` (lefthook's own install script, which package.json allows).
 # pre-commit formats and lints the staged files; pre-push runs the same gates as CI, bar the tests.
 pre-commit:
   piped: true

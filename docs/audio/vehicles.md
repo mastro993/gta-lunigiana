@@ -1,0 +1,142 @@
+# Sounds: engines, trains and bells
+
+## Engines
+
+Each engine's sound comes from how the sim says it is built (`VEHICLES[model].engine`: fuel,
+strokes, cylinders, displacement, aspiration, idle and redline), through `timbreOf` in
+`synth/engine.ts`; the revs and load it plays are the sim's drivetrain's. The rules were fitted to
+the four hand-tuned engines they replaced:
+
+- **Pulses** per crank revolution: half the cylinders on a four-stroke, all of them on a
+  two-stroke. The firing frequency is rpm / 60 × pulses.
+- **The cycle and fuel** set the class: the waveform (a petrol four's sawtooth, a diesel's 0.3
+  pulse, a two-stroke's sharp 0.12 pulse), the mechanical noise (a diesel's knock gated at the
+  firing rate at 0.6, a two-stroke's rattle at 0.15, a petrol four's valve train not gated), the
+  formants' Q, gains and spacing (the second at 3.3× the first on a four-stroke, 2.3× on a
+  two-stroke) and the waveshaper's drive (2.5; 4 on a two-stroke).
+- **Size scaling**: the first exhaust formant is 330 Hz for 1242 cm³ and goes as the cube root of
+  the displacement (a resonance goes as 1/length), 1.3× higher on a two-stroke's expansion
+  chamber. The idle lowpass sits 2.7× above it (2× on a two-stroke), the highpass at an eighth of
+  it (a fifth on a two-stroke), never under 30 Hz. The sub (the half-order triangle) is 0.25 at
+  310 cm³ a cylinder, rising 0.15 per decade of the size of each cylinder, held to 0.1–0.4.
+- **The redline lowpass** keeps a number of harmonics of the firing frequency there: 20 on a petrol
+  four, 11 on a diesel, 66 on a two-stroke.
+- **A turbo** whines (0.015, the diesel's bigger one 0.02), tightens the formants' Q by 0.8,
+  lifts their gains to 0.8 and 0.35, the drive by 1 and takes a fifth off the noise.
+
+| Model | Pulses | Wave | Sub | Formants (Hz) | Lowpass idle–redline (Hz) | Highpass (Hz) | Noise gated | Turbo |
+|---|---|---|---|---|---|---|---|---|
+| Panda (1242 cm³ petrol four) | 2 | sawtooth | 0.25 | 330, 1089 | 891–4133 | 41 | no | no |
+| Ape (50 cm³ two-stroke single) | 1 | 0.12 pulse | 0.13 | 1252, 2879 | 2503–7480 | 250 | 0.15 | no |
+| Truck (12 880 cm³ turbo-diesel six) | 3 | 0.3 pulse | 0.38 | 151, 499 | 409–1265 | 30 | 0.6 | 0.02 |
+| Giulia (1995 cm³ turbo petrol four) | 2 | sawtooth | 0.28 | 211, 697 | 571–4000 | 30 | no | 0.015 |
+| 500 (1242 cm³ petrol four) | 2 | sawtooth | 0.25 | 370, 1220 | 998–4133 | 46 | no | no |
+| Grande Punto (1242 cm³ petrol four) | 2 | sawtooth | 0.25 | 297, 980 | 802–4133 | 37 | no | no |
+| Duster (1461 cm³ turbo-diesel four) | 2 | 0.3 pulse | 0.26 | 266, 877 | 717–1650 | 33 | 0.6 | 0.02 |
+| Tipo SW (1598 cm³ turbo-diesel four) | 2 | 0.3 pulse | 0.27 | 303, 1001 | 819–1650 | 38 | 0.6 | 0.02 |
+| Ducato (2287 cm³ turbo-diesel four) | 2 | 0.3 pulse | 0.29 | 242, 800 | 654–1540 | 30 | 0.6 | 0.02 |
+| Tractor (3200 cm³ turbo-diesel four) | 2 | 0.3 pulse | 0.31 | 193, 635 | 520–898 | 30 | 0.6 | 0.02 |
+| ATR 220 power pack (12 816 cm³ turbo-diesel six, the MAN D2876) | 3 | 0.3 pulse | 0.38 | 152, 500 | 409–990 | 30 | 0.6 | 0.02 |
+
+### The ATR 220's power pack
+
+The ATR 220's power pack is a train's (`TRAINS.atr220.engine`, through `engineSpec`): built like the
+truck's six, it differs only in its redline lowpass, its rated 1800 rpm against the truck's 2300.
+It idles at 600 rpm, firing at 30 Hz, on the 30 Hz highpass: the tone rests on the formants and
+the shaper's harmonics, and plays 16.9 dB (RMS) under its rated revs at full power, the truck's
+17.0. Trains take no damage, so its `KNOCK` is 0.
+
+Geometry alone is wrong for the Giulia: its 2 l would put its formants at 282 and 930 Hz, barely
+under the Panda's, but its sports exhaust is voiced darker, so `EXHAUST` scales its formants by
+0.75. It is wrong too for the cars that share an engine or nearly: the 500 and the Grande Punto
+have the Panda's 1.2 FIRE, so the 500's short tailpipe plays 12 % higher (1.12) and the Punto's
+longer one 10 % lower (0.9); the Duster's 1.5 dCi and the Tipo SW's 1.6 MultiJet would sit 3 %
+apart, so the Duster's longer, larger system plays 15 % lower (0.85); the Ducato's 2.3 MultiJet
+would sit 1 % from the Duster's (269 against 266 Hz), so the long exhaust under its floor plays
+10 % lower (0.9: 242 Hz, between the Giulia's 211 and the Duster's 266); the tractor's 3.2 would
+sit 1 % from the Ducato's (241 Hz), so its short upright stack off a big muffler plays 20 % lower
+(0.8: 193 Hz, between the Giulia's and the truck's 151); the bus's 6.7 l six would sit 2 % under the
+tractor's (188 Hz), so its big silencer boxed in the engine bay plays 10 % lower (0.9: 169 Hz,
+between the tractor's and the truck's). Each vehicle also draws a
+`variant` from its entity id (`hash01`), which moves its pitch ±2 % and its formants ±4 %, so two
+Pandas side by side do not sound alike; the calibration renders and the ignition's catch play the
+nominal 0.5. Each pair's formants stand more than 1.04 / 0.96 apart, so their ranges never overlap
+whatever the variants, though at their nearest only 1.2 % apart (a high Duster under a low Ducato, or
+a high tractor under a low Giulia; 2.6 % for a high Grande Punto under a low Panda, 3.4 % for the 500 over the Panda): the Punto's
+slower starter (`CRANK`), its horn pair and its length tell it from the Panda too.
+
+### How damage wears an engine
+
+Crash damage (the sim's `Damage`, [gameplay.md](../gameplay/damage.md#damage)) wears the voice (`WORN` in
+`synth/engine.ts`). An engine as new plays exactly as built: its damage nodes are made only on the
+first update with any damage (few engines ever take some). Its output gain only falls with damage,
+while the knock and the backfires it adds are sized so a worn engine still peaks under its nominal
+(0.385–0.436 at the redline at damage 0.9, measured below).
+
+- **Duller and weaker** from the first crash: the lowpass closes by up to 35 % and the load's drive
+  by up to 30 %, and the output loses up to 2 dB, which `engineQuiet` counts.
+- **Rough** from damage 0.2, before any smoke shows: slow brown noise (its corner at 77 Hz: lumps,
+  not hiss) wobbles the output under its unity gain up to 0.4 deep and jitters the firings' pitch
+  up to 40 cents.
+- **Knocking** from the medium stage: a 1.4 kHz band of noise (Q 3) struck once a crank turn, at
+  each model's measured `KNOCK` (Panda 4, Ape 1.5, truck 8, Giulia 5.5, 500 4, Grande Punto 4.5,
+  Duster 6, Tipo SW 5.5, Ducato 6.2, tractor 6.6, bus 7.4, so that idling at damage 0.9 it plays 16 dB (RMS) under the
+  firing tone),
+  half as loud under full load, which masks a real knock.
+- **Misfiring** from the severe stage, when the sim's drivetrain does (`misfire`, its 0.25 s
+  windows, so the cough heard is the lurch felt): the voice falls toward 0.15 with a 5 ms time
+  constant (settled in about 25 ms) and each misfire pops a backfire, a thump at about 180 Hz and a
+  crack at about 1.5 kHz.
+- **Dead** once destroyed: the vehicle no longer runs, so the engine fades out (0.3 s), and with it
+  the horn and the siren; the fire takes over until the blast.
+
+## Trains and level crossings
+
+A train is heard as the sim moves it, car by car (`director/rail.ts`):
+
+- **Power packs.** One engine voice under each end car (`engine:id:0` under the active cab,
+  `engine:id:1` under the far one), at the train's `trainRevs`: idling at 600 rpm with the power
+  off, up to 1800 under full power, whatever the speed (the hydrodynamic transmission). Each
+  draws its `variant` from the train's id and its index.
+- **Wheels and clacks.** One `rails` voice per train, at the nearest point of its cars in the open
+  ([A train's wheels are a line source](propagation.md#a-trains-wheels-are-a-line-source)). Its params carry each axle's s (8 on the ATR 220's B′2′2′B′: two per bogie, 2.6 m
+  apart, `WHEELBASE`, the outer bogies 2.5 m in from the noses, the Jacobs bogies at the joints)
+  and the joints and switches near them on the line (`jointsBetween`): a joint every 36 m
+  (`JOINT`, the longest FS bar; TUNED, the line's track is unverified) and a switch wherever an end
+  of a piece of track the line does not run on lies on it (the Gragnola loop's two, found from the
+  map's geometry, so any line's switches are found alike). The voice schedules each axle's clack
+  0.3 s ahead (`LOOKAHEAD`, as the fire's crackle) when it will reach a joint, keeping per axle the
+  s up to which it has scheduled (`clacksAhead`): each joint clacks once per axle per pass, at any
+  frame rate, and a reversal or a stall starts afresh. Under 0.5 m/s nothing clacks. So the bogie
+  pairs give the "ta-tak" of a passing train, 72 ms apart at 130 km/h.
+- **Brakes** squeal from the wheels' place while the train brakes harder than a tenth of its
+  emergency rate below 6 m/s, loudest just before it stands.
+- **Horns.** The player's H in the cab holds the high tone from the roof at the nose, through the
+  cab; an AI train's `Whistle` plays its honk there, echoing off rock faces.
+- **Tunnels** and **the cab** as above ([Tunnels](propagation.md#tunnels), [Inside a vehicle](hearing.md#inside-a-vehicle)).
+  Riding through a tunnel (the cab's car in a bore, `seatOf`), no wind, rain, roof drumming or
+  crickets play, and the masking floor is the stillest air's; the own wheels play as in the open
+  (6.0 dB over gain 1 in the 225 m tunnel past Monzone, as just before it), where the wind bed had
+  blown as loud as them and the ground effect, both ends of the path under the terrain, had taken
+  4.5 dB of them.
+- **Hits** with trains crash as steel ([Data flow](data-flow.md#data-flow)): a car into a train, two trains, a
+  buffer stop; a person or an animal a train strikes thuds, groans or cries out as from a car.
+
+A level crossing rings one bell per box (`plBell:index`), at its centre, while `crossingAt` says so:
+two bells on its posts started apart would flam. Inside its posts it gets no louder: its `rMin` is
+the distance from the centre to its nearest arm's post (`posts`, 5.2–8.9 m on this map), where the
+real bells stand; at its 0.3 m Via Riolo's bell played 15.6 dB louder at the centre than at the
+posts and ducked the whole mix 8.8 dB on every stroke. Each box's bell is its own unit (`variant`,
+from its index), detuned up to ±20 cents (±1.2 %, pitch and stroke rate together; an estimate):
+Gragnola's two boxes, 242 m apart, go into their warning in the same step, and two copies of one
+loop started together would fuse into one bell between them. The bell (`synth/crossing.ts`) is the
+trains research's measurement of an Italian automatic crossing's (Commons, "Il segnale acustico di
+un passaggio a livello automatico", CC BY-SA 4.0, analysed only): single strokes every 1287.4 ms (9
+intervals of 1285–1291 ms), each ringing until the next, falling −12 dB in 100 ms and −30 dB in
+about 1 s, its partials at 1233.5, 1526, 1720 and 2502.6 Hz (the hum, T60 5–8 s), two doublets at
+3737/3762.7 and 5157/5182 Hz beating at 25–26 Hz (the stroke's brightest, T60 1.2–2.5 s), 4398,
+6720, 8536 and 10314 Hz (0.4–0.65 s). One period is rendered in pure TypeScript per context: each
+partial's ring summed over every stroke before it in closed form (a geometric series), so the loop
+holds the steady ring of a minute of strokes and wraps on a stroke with no seam; a 1.2 ms seeded
+click marks the stroke. It plays from offset 0, so it starts on a stroke, and stops within 0.3 s
+when the arms are down.

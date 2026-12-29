@@ -1,5 +1,9 @@
 # Graphics quality
 
+**Status:** built (issues #218–#224). The Problem describes the game before it; what the game does now
+is in [Rendering: post pass and bloom](../architecture/render-post.md) and the other render topics of
+[architecture.md](../architecture.md).
+
 ## Problem
 
 The game has one look, the same on every machine, with no way to make it richer on a strong
@@ -22,7 +26,7 @@ code shows today:
   times on the phone profile (844 × 390 at a pixel ratio of 3, scale 4) and at 1080p, and 64 times
   at 4K (scale 8). Every effect added to that pass would pay the same factor.
 - **A weak computer has no way out.** The shadow pass is the costliest GPU item
-  ([architecture](../architecture.md#lights)), and only the night turns it off.
+  ([architecture](../architecture/render-sky.md#lights)), and only the night turns it off.
 - **The ground is bare and still.** A meadow, a river's gravel or a scree slope is one colour per
   4 m cell (`COVER_LOOK` in `src/render/terrain.ts`), with nothing standing on it at the camera's
   12–20 cm texels, and the countryside has no small life: no leaves falling in autumn, no
@@ -224,7 +228,7 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
 - **Sun shafts** march each fogged texel's view ray through the fog layers in 8 to 16 steps,
   sampling the key light's shadow map (a nearest-filtered depth texture in three 0.186), so the sun
   lights the fog only where nothing shadows it. The map is cast from at least 20° up
-  (`SHADOW_FLOOR`, [architecture](../architecture.md#lights)), and the beams follow that
+  (`SHADOW_FLOOR`, [architecture](../architecture/render-sky.md#lights)), and the beams follow that
   direction, as the shadows on the ground do. Texels with no fog, and frames whose shadow pass is
   skipped, skip the march.
 - **Lamp beams** are one instanced additive cone mesh over the headlight pool's 4 lights and
@@ -311,7 +315,7 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   once a second.
 - **The heap cut** (slice 10) frees about 19 MB of the phone's start heap at Medium (148.8 MB on
   `main` at b5be179b, 2026-12-19), each cut answering exactly as before, as the cuts under
-  [Start-up](../architecture.md#start-up) did. The reading (`usedJSHeapSize`) counts every
+  [Start-up](../architecture/start-up.md) did. The reading (`usedJSHeapSize`) counts every
   ArrayBuffer's backing store, and typed arrays held 60% of it, so the cuts are there:
   - the world's tree buckets hold one `Int32` a tree (its index in its tile's list and which of
     its nine images, itself or a mirror, stands in the chunk), where they held four `Float64`s,
@@ -390,7 +394,7 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
    effect has drawn with its switch on (Ground cover with its tufts in view, Ambient life with a
    firefly or a leaf in view).
 3. **Budgets and GPU time.** `pnpm perf` holds every start-up budget on the desktop profile at High
-   and on the phone profile at Medium ([Start-up budgets](../architecture.md#start-up-budgets)),
+   and on the phone profile at Medium ([Start-up budgets](../architecture/start-up-budgets.md)),
    and the GPU time per frame (Design, "Measuring the GPU") at Low is below High's at the desktop
    profile and at 3840 × 2160. A real phone's frame rate stays issue #178's.
 4. **The choice kept.** A first launch with a coarse pointer starts at Medium, with a fine one at

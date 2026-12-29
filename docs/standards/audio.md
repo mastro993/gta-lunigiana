@@ -6,4 +6,6 @@ Checks for a change in `src/audio`, on top of the steps in
 - **Levels**: tune `src/audio/director/levels.ts` by measurement (`measure.ts`, the crash tests).
 - **New sound kind**: "Render all" on the audition page (`lab.html`, or `window.lab.renderAll()`)
   flags no row.
-- **Tests table**: keep the tests table in [audio.md](../audio.md#tests) in step with the tests.
+- **Tests tables**: keep the tests tables in [tests.md](../audio/tests.md) (the laws, `Hear`, the director,
+  the speaker, the places) and [tests-synth.md](../audio/tests-synth.md) (the synths and the speech) in step
+  with the tests.
