@@ -385,7 +385,7 @@ A road tunnel's cross-section and the dark walls along it through the hill.
 _Avoid_: Tube, tunnel walls
 
 **Bore wall**:
-A walk and drive wall along a bore's side where its dark wall is drawn, 1 m past the carriageway (`BORE_KERB`) on the floor's level: it stops the cars and the people in the bore and no one on the hill over it (`bore-walls.ts`).
+A walk and drive wall along a bore's side where its dark wall is drawn, 1 m past the carriageway (`BORE_KERB`) on the floor's level (for people up to 1.75 m under it, `WALK_SINK`): it stops the cars and the people in the bore and no one on the hill over it (`bore-walls.ts`).
 _Avoid_: Tunnel wall, kerb wall
 
 **Room**:

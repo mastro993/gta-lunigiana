@@ -653,6 +653,47 @@ test("a bore wall stands within LEVEL_STEP of its floor along a segment whose fl
   })
 })
 
+// Regression: for someone on foot the check knew a bore's wall by its lowered level alone, and missed one on the floor's.
+test("boreFaults: a wall on a bore's floor's level across a path under it, which stops whoever walks there", () => {
+  const path = road(
+      14,
+      "path",
+      2,
+      [
+        [20, -15],
+        [20, 15],
+      ],
+      98.2,
+      true,
+    ),
+    roads = [APPROACH, BORE, ON, path],
+    shipped = roads.map((r) => r.shipped),
+    under = gridGround(
+      HILL,
+      roads.map((r) => r.f),
+      shipped,
+    ),
+    on = levelOn(under),
+    { walls, onFoot } = boreWalls(
+      roads.map((r) => r.f),
+      on,
+      under.terrainZ,
+    ),
+    faults = (more: ReadonlyArray<number>, level: ReadonlyArray<number>) =>
+      boreFaults(
+        shipped,
+        WALKER,
+        { walls: [...walls, ...more], levels: [...onFoot, ...level] },
+        on,
+        under.terrainZ,
+      )
+  assert.deepEqual(faults([], []), [])
+  assert.match(
+    faults([18, 3, 22, 3], [100.1]).join(),
+    /primary tunnel 2: a wall at 100\.1 m stops someone on foot on road 14 at 98\.\d\d–98\.\d\d m/,
+  )
+})
+
 /** A 2 m wide path tunnel 20 m long climbing at `grade` from (20, −30) to (40, −30), `cover` m under ground as steep, and its walls. */
 const steep = (grade: number, cover: number) => {
   const f: RoadF = {

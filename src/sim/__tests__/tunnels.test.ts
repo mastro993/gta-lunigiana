@@ -211,23 +211,43 @@ test("tunnels: someone on the hill over the SR445 tunnel walks across it, its wa
 })
 
 // Regression: the bore's walls stopped someone on the grass 0.7 m over the floor of an underpass, by its mouth, at a wall they
-// could not see.
-test("tunnels: someone on the ground just over an underpass walks across it", () => {
-  const from = { x: -17219.8, y: -4759.68 },
-    to = { x: -17220.17, y: -4758.75 },
-    way = Vec2.subtract(to, from),
-    length = Vec2.length(way)
-  const { index } = roadsNear(from.x, from.y, 1).find(
-      (r) => isBored(r) && roadLevel(r.index, from.x, from.y) !== undefined,
-    )!,
-    over = atGrade(from.x, from.y) - roadLevel(index, from.x, from.y)!
-  assert.ok(over > COVER && over < ONE_LEVEL, `${over.toFixed(2)} m over the floor`)
-  let at: Vec2.Vec2 = from,
-    footing = atGrade(from.x, from.y)
-  for (let k = 0; k * 0.05 < length; k++) {
-    at = walkBy(at, Vec2.scale(way, 0.05 / length), PERSON_RADIUS, footing).position
-    footing = settleFooting(at.x, at.y, footing)
-  }
-  const gone = Vec2.distance(at, from)
-  assert.ok(gone > length - 0.1, `stopped after ${gone.toFixed(2)} m of ${length.toFixed(2)}`)
+// could not see. The spot is path 373345638's straight tunnel by Ponte di Arcola, found by its OSM id near (−17220, −4760), at
+// each place along either wall where the ground stands that near over its floor.
+test("tunnels: someone on the ground just over an underpass walks over its walls", () => {
+  const { index, pts, w } = roadsNear(-17220, -4760, 100).find((r) => r.id === 373345638)!,
+    [a, b] = [
+      { x: pts[0]!, y: pts[1]! },
+      { x: pts.at(-2)!, y: pts.at(-1)! },
+    ],
+    length = Vec2.distance(a, b),
+    on = Vec2.scale(Vec2.subtract(b, a), 1 / length),
+    side = { x: -on.y, y: on.x },
+    wide = w / 2 + BORE_KERB + 1,
+    /** The point `along` m in from its first mouth and `off` m to its left. */
+    over = (along: number, off: number) =>
+      Vec2.add(a, Vec2.add(Vec2.scale(on, along), Vec2.scale(side, off))),
+    cover = (along: number, off: number) => {
+      const p = over(along, off)
+      return atGrade(p.x, p.y) - (roadLevel(index, p.x, p.y) ?? NaN)
+    }
+  const near = (c: number) => c > COVER + 0.15 && c < ONE_LEVEL - 0.3
+  let crossed = 0
+  for (let along = 0; along < length; along += 0.1)
+    for (const way of [1, -1]) {
+      // From 1 m outside the wall up to its line, with ground over the floor all the way. Past it the bore's floor is the ground
+      // for anyone less than a level over it (`groundZ`).
+      const wall = way * (w / 2 + BORE_KERB),
+        reads = [0, 0.25, 0.5, 0.75, 1].map((out) => cover(along, wall + way * out))
+      if (!near(reads[0]!) || reads.some((c) => c <= COVER)) continue
+      let at = over(along, way * wide),
+        footing = atGrade(at.x, at.y)
+      for (let k = 0; k < (wide - Math.abs(wall)) / 0.05; k++) {
+        at = walkBy(at, Vec2.scale(side, -way * 0.05), PERSON_RADIUS, footing).position
+        footing = settleFooting(at.x, at.y, footing)
+      }
+      const left = Vec2.distance(at, over(along, wall))
+      assert.ok(left < 0.1, `${along.toFixed(1)} m in, stopped ${left.toFixed(2)} m short`)
+      crossed++
+    }
+  assert.ok(crossed > 5, `${crossed} places with ground just over it`)
 })
