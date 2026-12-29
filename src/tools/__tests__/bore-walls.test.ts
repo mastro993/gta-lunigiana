@@ -653,9 +653,8 @@ test("a bore wall stands within LEVEL_STEP of its floor along a segment whose fl
   })
 })
 
-// Regression: read off each wall's middle, a walker's level left someone climbing a 30% path tunnel (Cesena's 615269461) too
-// little to spare, and they stepped out through its wall.
-test("a steep bore's walls for walkers stop anyone on its floor along them, a person's radius past their ends, with 0.2 m to spare", () => {
+/** A 2 m wide path tunnel 20 m long climbing at `grade` from (20, −30) to (40, −30), `cover` m under ground as steep, and its walls. */
+const steep = (grade: number, cover: number) => {
   const f: RoadF = {
       id: 13,
       cls: "path",
@@ -668,20 +667,57 @@ test("a steep bore's walls for walkers stop anyone on its floor along them, a pe
         { x: 40, y: -30 },
       ],
     },
-    shipped: ShippedRoad = { ...f, pts: [20, -30, 40, -30], z: [100, 106] },
-    under = gridGround(HILL, [f], [shipped]),
+    shipped: ShippedRoad = { ...f, pts: [20, -30, 40, -30], z: [100, 100 + 20 * grade] },
+    under = gridGround(
+      grid((x) => 100 + grade * (x - 20) + cover),
+      [f],
+      [shipped],
+    ),
     on = levelOn(under),
     { walls, onFoot } = boreWalls([f], on, under.terrainZ)
-  assert.ok(onFoot.length > 0)
-  onFoot.forEach((level, w) => {
-    const ax = walls[4 * w]!,
-      bx = walls[4 * w + 2]!,
-      top = Math.max(
-        ...[ax, bx].flatMap((x) => [-1, 1].map((s) => on(0, x + s * PERSON_RADIUS, -30))),
-      )
-    assert.ok(
-      top + 0.2 - level < ONE_LEVEL,
-      `its wall at ${level} m by x ${ax}…${bx}, its floor up to ${top.toFixed(2)} m`,
+  /** Whether someone at (x, y) on ground at `z` touches a wall they meet. */
+  const stopped = (x: number, y: number, z: number) =>
+    onFoot.some(
+      (level, w) =>
+        Math.abs(level - z) < ONE_LEVEL &&
+        segDist2(x, y, walls[4 * w]!, walls[4 * w + 1]!, walls[4 * w + 2]!, walls[4 * w + 3]!).d2 <
+          PERSON_RADIUS ** 2,
     )
-  })
+  /** Each wall's level for walkers, and how far east it runs. */
+  const each = onFoot.map((level, w) => ({
+    level,
+    east: Math.max(walls[4 * w]!, walls[4 * w + 2]!),
+  }))
+  return { stopped, each, floorAt: (x: number) => on(0, x, -30), hillAt: under.terrainZ }
+}
+
+// Regression: read off each wall's middle, a walker's level left someone climbing a steep path tunnel (Cesena's 615269461) too
+// little to spare, and they stepped out through its wall; read off its highest floor alone, it stopped someone on the ground
+// just over the tunnel.
+test("a steep bore's walls for walkers stop anyone on its floor, under a hill or 0.6 m of ground, and nobody on that ground", () => {
+  for (const [grade, cover] of [
+    [0.6, 6],
+    [0.3, 0.6],
+  ] as const) {
+    const { stopped, each, floorAt, hillAt } = steep(grade, cover)
+    // Every wall alone, not only where the next one uphill stops them too.
+    for (const { level, east } of each)
+      assert.ok(
+        floorAt(east + PERSON_RADIUS) - level < ONE_LEVEL,
+        `a wall at ${level} m lets out whoever stands past its uphill end at x ${east}`,
+      )
+    for (let x = 22; x <= 38; x += 0.05)
+      for (const side of [-1, 1]) {
+        const y = -30 + side * (1 + BORE_KERB - PERSON_RADIUS + 0.02)
+        assert.ok(
+          stopped(x, y, floorAt(x + PERSON_RADIUS)),
+          `open at x ${x.toFixed(2)} under ${cover} m`,
+        )
+        for (let off = 0; off <= 3; off += 0.1)
+          assert.ok(
+            !stopped(x, -30 + side * off, hillAt(x, -30 + side * off)),
+            `a wall in the way at x ${x.toFixed(2)}, ${off.toFixed(1)} m off, ${cover} m over the floor`,
+          )
+      }
+  }
 })

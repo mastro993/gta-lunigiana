@@ -21,7 +21,7 @@ import { BORE_KERB, isBored, ONE_LEVEL } from "../sim/map/kinds.ts"
 import { PERSON_RADIUS } from "../sim/tuning.ts"
 import { VEHICLES } from "../sim/vehicles.ts"
 import type { RoadF } from "./features.ts"
-import { grownBox, lineBox, nearBoxes } from "./geometry.ts"
+import { grownBox, lineBox, nearBoxes, r1 } from "./geometry.ts"
 import { segIndex } from "./spatial-index.ts"
 import { LEVEL_STEP, opened, pushLevelled } from "./wall-pieces.ts"
 import type { Levelled } from "./walls.ts"
@@ -33,8 +33,8 @@ import type { Levelled } from "./walls.ts"
  */
 export const COVER = 0.25
 /**
- * How far under a bore's floor its walls for walkers stand, m, the highest by each piece (`sunk`). A body meets a wall within ONE_LEVEL of its level
- * (`meets` in src/sim/body.ts), and a wall stands only where the hill over it is more than COVER over the floor: so
+ * How far under a bore's floor its walls for walkers stand, m, at most (`sunk`). A body meets a wall within ONE_LEVEL of its
+ * level (`meets` in src/sim/body.ts), and a wall stands only where the hill over it is more than COVER over the floor: so
  * they stop whoever is on the floor and nobody on the hill, however shallow. On the floor's own level they stopped
  * someone 0.7 m over it, on the grass by the mouth of an underpass. Over a road that they would reach down to there
  * (`below`), they keep the floor's.
@@ -67,22 +67,41 @@ interface Line {
   readonly pts: Array<number>
 }
 
-/** The level WALK_SINK under the highest `floor` along the wall a-b and a person's radius past its ends, where whoever touches it may stand, up to 0.1 m. */
+/** Half the 0.1 m a level is read to, m. */
+const HAIR = 0.05
+/**
+ * The level for walkers of the wall a-b, to 0.1 m: they meet it up to ONE_LEVEL over it, which lies COVER over the highest
+ * `floor` anyone touching the wall may stand on, along it and a person's radius past its ends, or just under the lowest
+ * `terrain` over it, a radius off either side, where that is lower, but never under that floor: on a steep floor under
+ * little cover the two lie that near.
+ */
 const sunk = (
   ax: number,
   ay: number,
   bx: number,
   by: number,
   floor: (x: number, y: number) => number,
+  terrain: (x: number, y: number) => number,
 ): number => {
   const len = Math.hypot(bx - ax, by - ay) || 1,
+    ux = (bx - ax) / len,
+    uy = (by - ay) / len,
     reads = Math.ceil((len + 2 * PERSON_RADIUS) / PERSON_RADIUS)
-  let top = -Infinity
+  let top = -Infinity,
+    hill = Infinity
   for (let k = 0; k <= reads; k++) {
-    const along = ((len + 2 * PERSON_RADIUS) * k) / reads - PERSON_RADIUS
-    top = Math.max(top, floor(ax + ((bx - ax) * along) / len, ay + ((by - ay) * along) / len))
+    const along = ((len + 2 * PERSON_RADIUS) * k) / reads - PERSON_RADIUS,
+      x = ax + ux * along,
+      y = ay + uy * along,
+      z = floor(x, y)
+    top = Math.max(top, z)
+    for (const off of [-PERSON_RADIUS, 0, PERSON_RADIUS]) {
+      const over = terrain(x - uy * off, y + ux * off)
+      // Where it stands COVER or less over the floor, by a mouth, no wall does.
+      if (over - z > COVER) hill = Math.min(hill, over)
+    }
   }
-  return Math.ceil((top - WALK_SINK) * 10) / 10
+  return r1(top + Math.min(COVER, Math.max(HAIR, hill - top - HAIR)) - ONE_LEVEL)
 }
 
 /** The points round (cx, cy) at radius `r`, from angle `from` (rad) turning `by`, in chords of ARC at most. */
@@ -265,7 +284,7 @@ export const boreWalls = (
     for (let w = onFoot.length; w < levels.length; w++) {
       const [ax, ay, bx, by] = walls.slice(4 * w, 4 * w + 4) as [number, number, number, number],
         z = levels[w]!
-      onFoot.push(below(ax, ay, bx, by, z) ? z : sunk(ax, ay, bx, by, floor))
+      onFoot.push(below(ax, ay, bx, by, z) ? z : sunk(ax, ay, bx, by, floor, terrain))
     }
   })
   return { walls, levels, onFoot }

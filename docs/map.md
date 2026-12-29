@@ -4202,7 +4202,7 @@ majority-filtered (3 × 3) so the walls follow slopes, not single-cell bumps.
 | The play area's outline (each ring's edges in ring order, 64 m pieces) | yes | no | yes |
 | Road-exit caps (4 m in along the road, where drivable roads leave the area: across its carriageway and 1 m past, but on no other drivable road's carriageway, `exit-caps.ts`) | no | no | yes |
 | Bridge parapets (w/2 + 0.25 m each side of a drivable bridge's deck, where `lines.ts` draws them, each at its deck's level; open where a road on the deck's own level reaches them: a junction on the deck, the next piece of the same bridge, a road or tunnel carrying on from it, and the inside of the deck's own bends, where one segment's piece runs on across the next one's carriageway) | no | no | yes, on the deck's level |
-| Bore walls (w/2 + 1 m each side of a road tunnel's carriageway, `BORE_KERB`, where `bores.ts` draws its walls, each at its floor's level; round the outside of each bend and round each joint or fork of bores, out to the narrowest one's walls, and across each end of a bore at a joint or on a bore running on through; open where a road on the floor's level reaches them, a bore's room out to its walls, a joint's disc or another road's carriageway: the inside of a bend, a junction in the tunnel, the next bore at a joint, a ramp beside it; and where the hill over them stands 0.25 m or less over the floor, where none is drawn; ending at each mouth) | yes, 1.75 m under the highest floor by each (`WALK_SINK`), on its level over a road 2 to 3.85 m under it | no | yes, on the floor's level |
+| Bore walls (w/2 + 1 m each side of a road tunnel's carriageway, `BORE_KERB`, where `bores.ts` draws its walls, each at its floor's level; round the outside of each bend and round each joint or fork of bores, out to the narrowest one's walls, and across each end of a bore at a joint or on a bore running on through; open where a road on the floor's level reaches them, a bore's room out to its walls, a joint's disc or another road's carriageway: the inside of a bend, a junction in the tunnel, the next bore at a joint, a ramp beside it; and where the hill over them stands 0.25 m or less over the floor, where none is drawn; ending at each mouth) | yes, up to 1.75 m under the highest floor by each (`WALK_SINK`), on its level over a road 2 to 3.85 m under it | no | yes, on the floor's level |
 | A path's or steps' bridge's indoor end 2 m or more over the ground (`lift-ends.ts`, issue #247), unless another such bridge goes on from it: at a lift whose shaft the map does not draw, across it 0.35 m past its last point and 2 m back along both sides, at the deck's level (the goods lifts' bridges 838329916 and 838329918 by Pontremoli end about 23 and 17 m up, and a walker went on off them) | yes, on the deck's level | no | yes, on the deck's level |
 | The low space under a road bridge's deck ([below](#walls-under-the-decks)), on the ground's level | where the deck's underside stands under 1.8 m over the ground | no | under 2.65 m |
 
@@ -4386,11 +4386,13 @@ walls held them before, and stores neither of those.
   stands the walls on the floor's level as the parapets stand on the deck's (`pushLevelled`'s
   pieces), so they stop a car in the bore and none on the hill over it, and in the walk walls too:
   among the drive walls alone, they let someone walking at the side of the SR445's tunnel through and,
-  past its floor, 16.7 m up onto the hill (issue #268). There they stand 1.75 m lower (`WALK_SINK`,
-  `ONE_LEVEL` less `COVER`), under the highest floor along each and a person's radius past it, as a
-  path tunnel's floor climbs up to 86%: a body meets a wall within 2 m of its level, and on the floor's own they
-  stopped someone on the ground 0.7 m over an underpass. Over a road 2 to 3.85 m under the floor,
-  which the lowered wall would cross (Cesena's stacked garages below), they keep the floor's level. The walls are the edge of
+  past its floor, 16.7 m up onto the hill (issue #268). There they stand up to
+  1.75 m lower (`WALK_SINK`, `ONE_LEVEL` less `COVER`): a body meets a wall within 2 m of its level,
+  and on the floor's own they stopped someone on the ground 0.7 m over an underpass. Each reaches
+  just over the highest floor along it and a person's radius past it, as a path tunnel climbs up to
+  86%, and, where the two leave room, no higher than the ground over it. Over a road 2 to 3.85 m
+  under the floor, which the lowered wall would cross (Cesena's stacked garages below), they keep
+  the floor's level. The walls are the edge of
   the room the bores leave on the floor's level: each segment's sides, an arc round the outside of
   each bend, a ring round each joint or fork of bores out to the narrowest one's walls, and a wall
   across each end of a bore at a joint or on a bore running on through, opened wherever a bore's

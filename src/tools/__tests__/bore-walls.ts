@@ -43,24 +43,24 @@ interface ShippedWalls {
 
 /**
  * Whom the walls stop: its name in the faults, whether it goes on roads of class `cls`, how far from a wall it touches it stands
- * along its road, and how far under a bore's floor the bore's walls for it stand at most, and how far over the floor at a
- * wall it may stand as it steps along a steep one, m.
+ * along its road, and how far under a bore's floor the bore's walls for it stand at most, and how far
+ * along a wall from where it touches it the floor it stands on may lie, m.
  */
 interface Body {
   readonly name: string
   readonly uses: (cls: string) => boolean
   readonly reach: number
   readonly sink: number
-  readonly climb: number
+  readonly around: number
 }
 /** A car, which the drive walls stop, and someone on foot, whom the walk walls do. */
-export const CAR: Body = { name: "a car", uses: isDrivable, reach: REACH, sink: 0, climb: 0 },
+export const CAR: Body = { name: "a car", uses: isDrivable, reach: REACH, sink: 0, around: 0 },
   WALKER: Body = {
     name: "someone on foot",
     uses: () => true,
     reach: PERSON_RADIUS,
     sink: WALK_SINK,
-    climb: 0.2,
+    around: PERSON_RADIUS,
   }
 
 /** How far apart the check reads the edge of a bore's room, m: the build's own step (`OPEN_STEP` in wall-pieces.ts). */
@@ -263,13 +263,24 @@ export const boreFaults = (
     const o = roomOf(r),
       n = r.z.length - 1,
       at = (x: number, y: number) => `at (${x.toFixed(1)}, ${y.toFixed(1)})`
+    /** The highest floor of bore `b` a body touching its wall at (x, y) may stand on. */
+    const highest = (b: number, x: number, y: number) =>
+      Math.max(
+        ...[0, 1, 2, 3, 4, 5, 6, 7].map((q) =>
+          level(
+            b,
+            x + body.around * Math.cos((q * Math.PI) / 4),
+            y + body.around * Math.sin((q * Math.PI) / 4),
+          ),
+        ),
+      )
     /** The fault at (x, y) of the edge, if any. */
     const fault = (x: number, y: number): string | undefined => {
       const z = level(i, x, y)
       if (
         terrain(x, y) - z <= COVER + LEVEL_MARGIN ||
         !onEdge(x, y, z) ||
-        meets(x, y, z + body.climb)
+        meets(x, y, highest(i, x, y))
       )
         return undefined
       return `${r.cls} tunnel ${r.id}: open under the hill ${at(x, y)}, its floor ${z.toFixed(2)} m`
