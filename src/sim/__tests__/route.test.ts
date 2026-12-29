@@ -226,9 +226,9 @@ test("fitLanes: by Monzone the trucks and the Apes get no lane on an edge that c
 /** The middle of the level road under a bridge by Monzone whose edge a bank stands up to 1 m over. */
 const BANKED = { x: -1250.6, y: 1991.9 }
 
-// Regression: a truck's outer wheel climbed the bank, 19%; dropped there, the trucks lost every lane round Monzone, which hangs
+// Regression: a truck's outer wheel climbed the bank, 40%; dropped there, the trucks lost every lane round Monzone, which hangs
 // on that road.
-test("lanes: a truck's lane keeps off a bank at the road's edge, nearer the middle but on its own half, rather than go", () => {
+test("lanes: a truck's lane keeps off a bank at the road's edge, nearer the middle but clear of a car coming the other way, rather than go", () => {
   const edge = trafficIndex.nearest(BANKED.x, BANKED.y),
     nominal = laneOffset(roadOf(edge))
   assert.ok(
@@ -237,6 +237,8 @@ test("lanes: a truck's lane keeps off a bank at the road's edge, nearer the midd
   )
   const sides = fitLanes("truck", edge),
     least = Math.min(...sides)
-  assert.ok(least >= VEHICLES.truck.width / 2 && least < nominal, `${sides.join(", ")} m`)
+  assert.ok(least < nominal, `${sides.join(", ")} m`)
+  const gap = least + nominal - (VEHICLES.truck.width + VEHICLES.panda.width) / 2
+  assert.ok(gap >= 0.15, `${gap.toFixed(2)} m between it and an oncoming Panda`)
   assert.ok(allowsModel(edge, "truck"), "a truck's lane in the map")
 })

@@ -257,6 +257,9 @@ const largestPart = (sides: Float64Array): Float64Array => {
  */
 const CENTRE_MARGIN = 0.1
 
+/** How far clear of each other a truck or a bus a bank moves in and an oncoming Panda pass, m: the braking cone's clearance (above). */
+const ONCOMING_MARGIN = 0.15
+
 /** The drive walls round `edge` for a lane class model of body length `length`: every wall `freeWidth` can meet within PASS_REACH, and every one a body circle can touch (half the body length out) at any side offset, with 1 m to spare. */
 const wallsAround = (edge: number, length: number): ReadonlyArray<Wall> =>
   wallsBeside(
@@ -343,8 +346,9 @@ const pointBeside = (pts: ReadonlyArray<number>, along: number, right: number) =
  * on (`groundZ`): where roads meet their surfaces blend, over steps of a metre or less, and one of those on a main road cut
  * whole valleys off the Apes' and the tractors' networks.
  *
- * A class that never turns round (`loopsOnly`) is read under each wheel on that lane, as the ground beside the centre line can
- * stand over the road: on Via del Parmignola the line climbs 13% and a truck's lane 22%. The others are read along the centre
+ * A class that never turns round (`loopsOnly`) is read under its wheels on that lane, the steeper of its two sides, as the
+ * ground beside the centre line can stand over the road: on Via del Parmignola the line climbs 13%, and one front wheel on a
+ * bank 1.2 m high held a truck fast on the SS62, where the two sides' mean read 14%. The others are read along the centre
  * line: under their wheels the tractors lost over half their network, for lanes nearly all of which they start on.
  */
 export const steepestClimb = (cls: LaneClass, edge: number, forward: boolean, side: number) => {
@@ -359,25 +363,22 @@ export const steepestClimb = (cls: LaneClass, edge: number, forward: boolean, si
     { wheels } = VEHICLES[model],
     front = Math.max(...wheels.map((w) => w.x)),
     rear = Math.min(...wheels.map((w) => w.x)),
+    // How far right of the centre line each side's wheels run, m.
+    tracks = loopsOnly ? [...new Set(wheels.map((w) => side - w.y))] : [0],
     samples = Math.ceil(length / CLIMB_SAMPLE)
-  /** The mean level under the wheels (on the centre line, for a class read along it) of the axle `axle` m ahead of the model's middle, the middle `middle` m down the line. */
-  const levelAt = (middle: number, axle: number) => {
-    let sum = 0,
-      count = 0
-    for (const wheel of wheels) {
-      if (wheel.x !== axle) continue
-      const p = pointBeside(pts, middle + way * axle, loopsOnly ? way * (side - wheel.y) : 0)
-      sum += roadLevel(road, p.x, p.y) ?? atGrade(p.x, p.y)
-      count++
-    }
-    return sum / count
+  /** The road's level `axle` m ahead of the model's middle, the middle `middle` m down the line, `right` m right of it. */
+  const levelAt = (middle: number, axle: number, right: number) => {
+    const p = pointBeside(pts, middle + way * axle, way * right)
+    return roadLevel(road, p.x, p.y) ?? atGrade(p.x, p.y)
   }
   let climb = -Infinity,
     along = 0
   for (let i = 0; i <= samples; i++) {
-    const middle = from + ((to - from) * i) / samples,
-      rise = (levelAt(middle, front) - levelAt(middle, rear)) / (front - rear)
-    if (rise > climb) [climb, along] = [rise, (length * i) / samples]
+    const middle = from + ((to - from) * i) / samples
+    for (const right of tracks) {
+      const rise = (levelAt(middle, front, right) - levelAt(middle, rear, right)) / (front - rear)
+      if (rise > climb) [climb, along] = [rise, (length * i) / samples]
+    }
   }
   return { climb, along }
 }
@@ -409,11 +410,11 @@ export const laneFitter = (
  * side its model keeps nearer the centre line than the nominal keep-right offset (its `inset`, its body never over
  * the centre line and `CENTRE_MARGIN` clear of it) where its body clears every wall along the lane there; else the
  * nominal offset, shrunk toward the centreline until it does (houses that crowd one side of the road). Where the lane
- * climbs past what the class starts on from rest (`startsOn`), it is shrunk on until it does not, its body never over
- * the centre line: a bank that stands over the edge of a level road, as under the bridge on 1231378507 by Monzone, stalls
- * a truck whose wheel is on it. −1 where it does not fit even on the centreline, two cars could not pass between the
- * walls (they would meet head-on with no room to back out or turn round), its road policy keeps it off the road, or
- * either way's lane still climbs too steep: headed down it, it would come to roads it could not drive back from.
+ * climbs past what the class starts on from rest (`startsOn`), it is shrunk on until it does not, as far as a Panda coming
+ * the other way still passes it: a bank that stands over the edge of a level road, as under the bridge on 1231378507 by
+ * Monzone, stalls a truck whose wheel is on it. −1 where it does not fit even on the centreline, two cars could not pass
+ * between the walls (they would meet head-on with no room to back out or turn round), its road policy keeps it off the
+ * road, or either way's lane still climbs too steep: headed down it, it would come to roads it could not drive back from.
  */
 export const fitLanes = (cls: LaneClass, edge: number): readonly [back: number, on: number] => {
   const none = [-1, -1] as const
@@ -435,18 +436,24 @@ export const fitLanes = (cls: LaneClass, edge: number): readonly [back: number, 
   if (singleFile) return none
   const fits = bodyFits(cls, edge, walls)
   const inner = Math.min(nominal, Math.max(width / 2 + CENTRE_MARGIN, nominal - inset))
-  const fitted: Array<number> = []
+  const fitted: Array<number> = [],
+    // How near the middle a bank may move its lane, m: a Panda in the nominal lane the other way still passes it.
+    least =
+      roadOf(edge).oneway === true
+        ? 0
+        : Math.max(0, (width + VEHICLES.panda.width) / 2 + ONCOMING_MARGIN - nominal)
   for (const forward of [false, true]) {
     let side = inner < nominal && fits(forward, inner) ? inner : nominal
     while (side > 0 && !fits(forward, side)) side = Math.max(0, side - SIDE_STEP)
-    if (side > 0 || fits(forward, 0)) {
-      // Off a bank or a bump at the road's edge, while its body keeps to its own half.
-      while (!startsOn(cls, edge, forward, side) || !fits(forward, side)) {
-        side -= SIDE_STEP
-        if (side < width / 2) return none
-      }
-      fitted.push(side)
-    } else fitted.push(-1)
+    if (side === 0 && !fits(forward, 0)) {
+      fitted.push(-1)
+      continue
+    }
+    while (!startsOn(cls, edge, forward, side) || !fits(forward, side)) {
+      side -= SIDE_STEP
+      if (side < least) return none
+    }
+    fitted.push(side)
   }
   return [fitted[0]!, fitted[1]!]
 }
