@@ -20,7 +20,7 @@ export interface RoofStyle {
   readonly pitch: number
   /** Overhang past the walls, m. */
   readonly eaves: number
-  /** A metal roof: low, over a footprint of any depth, and never flat. */
+  /** A metal roof, or a greenhouse's glass: low, over a footprint of any depth, and never flat. */
   readonly metal?: true
 }
 

@@ -24,10 +24,13 @@ export const RURAL = {
       PALETTE.plasterOchre,
     ],
     shutters: [PALETTE.woodBrown, PALETTE.shutterGreen],
+    details: { chimneys: [1, 1, 2, 0], stairs: 0.5, portico: 0.35, loggia: 0.35 },
   },
   barn: {
     roof: { forms: ["gable"], pitch: 0.4, eaves: 0.45, covers: OLD_TILES },
     walls: STONE,
+    // A tall one holds hay behind an open front, a low one animals, shut.
+    details: { openFront: true, canopy: { half: 2, out: 1.6, hex: PALETTE.tileOld } },
   },
   metato: {
     roof: { forms: ["gable"], pitch: 0.4, eaves: 0.3, covers: OLD_TILES, slabs: true },
@@ -38,10 +41,12 @@ export const RURAL = {
     roof: { forms: ["gable"], ...metal },
     walls: [PALETTE.concrete, PALETTE.concreteLight, PALETTE.plasterGrey],
     door: PALETTE.steelDoor,
+    details: { skylights: true, canopy: { half: 2.8, out: 1.8, hex: PALETTE.metalRoof } },
   },
   silo: {
     roof: { forms: ["pyramid"], pitch: 0.4, eaves: 0, covers: [PALETTE.metalRoof] },
     walls: [PALETTE.metalRoof, PALETTE.concreteLight],
+    details: { hoops: true },
   },
   substation: {
     roof: { forms: ["gable", "flat"], pitch: 0.35, eaves: 0.2, covers: [PALETTE.tileWorn] },
@@ -49,9 +54,17 @@ export const RURAL = {
     door: PALETTE.steelDoor,
   },
   greenhouse: {
-    roof: { forms: ["gable"], pitch: 0.3, eaves: 0, covers: [PALETTE.greenhouseGlass] },
+    // Glass over any depth, never a flat floor.
+    roof: {
+      forms: ["gable"],
+      metal: true,
+      pitch: 0.3,
+      eaves: 0,
+      covers: [PALETTE.greenhouseGlass],
+    },
     walls: [PALETTE.greenhouseGlass],
     door: PALETTE.steelDoor,
+    details: { bars: true },
   },
   shed: {
     roof: { forms: ["shed", "shed", "gable"], pitch: 0.25, eaves: 0.25, covers: OLD_TILES },

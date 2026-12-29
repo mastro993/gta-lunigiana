@@ -11,8 +11,9 @@ import type { Triangles } from "../geometry.ts"
 import { terrainY } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
 import { drawChurchFront } from "./church-front.ts"
-import { drawCorbels, drawCornices } from "./courses.ts"
+import { drawCorbels, drawCornices, drawHoops } from "./courses.ts"
 import { doorEdge } from "./facades.ts"
+import { drawBars, drawSkylights } from "./glass.ts"
 import type { Look } from "./materials.ts"
 import type { Wing } from "./roofs.ts"
 import { drawStairs, type Stairs } from "./stairs.ts"
@@ -97,5 +98,8 @@ export const drawDetails = (
   if (details.corbels === true) drawCorbels(tris, b, look)
   if (details.cornice === true) drawCornices(tris, b, look)
   if (details.battlements === true) drawBattlements(tris, b, look)
+  if (details.skylights === true) drawSkylights(tris, b, look)
+  if (details.bars === true) drawBars(tris, b, look)
+  if (details.hoops === true) drawHoops(tris, b, look)
   if (details.woodpile === true) drawWoodpile(tris, b)
 }

@@ -1,11 +1,12 @@
 /**
  * Courses: bands of stone or plaster round a building's walls, a belfry's, a tower house's corbels, a
- * palazzo's cornice.
+ * palazzo's cornice, a silo's hoops.
  *
  * @module render/buildings/courses
  */
 import type { Building } from "../../sim/map/index.ts"
 import type { Triangles } from "../geometry.ts"
+import { yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
 import { storeysOf } from "./facades.ts"
 import type { Look } from "./materials.ts"
@@ -26,6 +27,8 @@ const CORNICE: Course = { height: 0.6, out: 0.4 }
 const LOWER = 2.5
 /** The string course over its ground storey: a flat band, as a ledge under a texel deep catches the sun in dots. */
 const STRING: Course = { height: 0.4, out: 0.05 }
+/** The hoops round a silo, flat as the string course is, and how far apart they stand, m. */
+const HOOP = { height: 0.25, out: 0.05, every: 2.2 } as const
 /** A course stops this far under the roof over it, m. */
 const TUCK = 0.05
 
@@ -79,4 +82,12 @@ export const drawCornices = (tris: Triangles, b: Building, look: Look): void => 
         PALETTE.limestone,
         STRING.out,
       )
+}
+
+/** The steel hoops round a silo, from one under its eaves down to the ground. */
+export const drawHoops = (tris: Triangles, b: Building, { eave }: Look): void => {
+  const { height, out, every } = HOOP
+  for (let high = eave - TUCK; high - height > yOf(b.z0); high -= every)
+    for (const wall of wallsOf(b.outer))
+      panel(tris, wall, [0, wall.len], high - height, [high, high], PALETTE.canopyGrey, out)
 }
