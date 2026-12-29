@@ -125,6 +125,36 @@ test("roadPasses: a junction at the end of a deck far from the road under it ris
   assert.ok(zAt(deck, 180) - zAt(under, 200) > APART)
 })
 
+// Regression (issue #297): the near end asked no more than the height the deck was laid short by, and
+// the far end its share of it, which together left the deck short: 1202071335 stood 4.83 m over the
+// road under it, of 5.5 m. Its far end alone is a junction set before it; its own road runs on
+// through the near one.
+test("roadPasses: a deck crossed near one end clears the road under it, both ends pinned low or the far one alone, its far end rising by its share; crossed at its middle, neither end rises past the clearance", () => {
+  /** A 62 m deck from J to K over a road `at` m from J: a street of an earlier pass sets K, and J too when `pinned`, else the deck's road runs on there. */
+  const crossed = (at: number, pinned: boolean) => {
+    const near = pinned
+      ? road(1, "residential", [v(0, -200), v(0, 0, "J"), v(0, 200)])
+      : road(1, "service", [v(-200, 0), v(0, 0, "J")])
+    const far = road(2, "residential", [v(62, -200), v(62, 0, "K"), v(62, 200)])
+    const under = road(3, "residential", [v(at, -200), v(at, 200)])
+    const deck = road(4, "service", [v(0, 0, "J"), v(62, 0, "K")], { bridge: true })
+    const { zAt } = fitted([near, far, under, deck])
+    return {
+      gap: zAt(deck, at) - zAt(under, 200),
+      ends: [zAt(near, 200) - 100, zAt(far, 200) - 100] as const,
+    }
+  }
+  for (const pinned of [true, false]) {
+    const { gap, ends } = crossed(10, pinned)
+    assert.ok(gap >= CLEAR, `pinned ${pinned}: the deck stands ${gap.toFixed(2)} m over the road`)
+    // Its share: the clearance by the ratio of the levers at the road's far edge, 16 m from J.
+    const share = (UNDERPASS + DECK) * (16 / 46) + 0.1
+    assert.ok(ends[1] > 0 && ends[1] <= share, `pinned ${pinned}: K rises ${ends[1]}`)
+  }
+  for (const up of crossed(31, true).ends)
+    assert.ok(up <= UNDERPASS + DECK + 0.1, `an end rises ${up}`)
+})
+
 // Asked of every deck, the levels its clearance asks its ends raised the roads round the coast's
 // bridge 160009179 over the A12, which clears it as first fitted, by up to 7.9 m.
 test("roadPasses: a deck that clears as first fitted asks nothing of the junctions round it", () => {
