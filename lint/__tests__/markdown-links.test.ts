@@ -4,11 +4,11 @@ import { test } from "node:test"
 
 import { headingsOf, readRepo, repoFiles, unfenced } from "../../src/tools/docs-sections.ts"
 
-/** GitHub's anchor for a heading's text (github-slugger): lower case, punctuation gone, spaces to hyphens. */
+/** GitHub's anchor for a heading's text (github-slugger): lower case, punctuation and tags outside code gone, spaces to hyphens. */
 const slug = (heading: string): string =>
   heading
     .replaceAll(/!?\[([^\]]*)\]\([^)]*\)/gu, "$1")
-    .replaceAll(/<[^>]+>/gu, "")
+    .replaceAll(/(`[^`]*`)|<[^>]+>/gu, "$1")
     .replaceAll(/[*`]/gu, "")
     .trim()
     .toLowerCase()
@@ -85,6 +85,7 @@ test("a heading's anchor follows GitHub's slug rules", () => {
   assert.equal(slug("Known data limitations"), "known-data-limitations")
   assert.equal(slug("Rivers' flow — and [depth](water.md)"), "rivers-flow--and-depth")
   assert.equal(slug("`road_levels.ts` and Àulla"), "road_levelsts-and-àulla")
+  assert.equal(slug("`pnpm pick <part> [--write]` <b>now</b>"), "pnpm-pick-part---write-now")
 })
 
 test("a repeated heading's anchor is numbered, and code blocks hold no headings", () => {

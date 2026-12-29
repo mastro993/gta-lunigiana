@@ -84,7 +84,7 @@ terrain in the cartoteca's LiDAR index (`rt_cartoteca.lidar2k`'s `dsmname`, down
 `lidarDsmUrl` in `cartoteca.ts` says), are the chain's second step, each less its own survey's
 terrain: lots 004 (2010), 003 (2011) and 013 (2012), at 1 m, whose GetFeatureInfo reads "Licenza
 Creative Commons Attribuzione 4.0". The flights reach past Toscana's border onto Liguria's and
-Emilia-Romagna's ground. Newer flights go first (`pick-canopy`, [Tools](tools.md#pnpm-pick-canopy----write)). They fail the canopy gate
+Emilia-Romagna's ground. Newer flights go first (`pick-canopy`, [Tools](tools.md#pnpm-pick-canopy-part---write)). They fail the canopy gate
 (the entry below says how it is measured; [`canopy-gate.ts --lot`](tools.md#measure-the-canopy-gate)): on 23d36, 23c04 and 25b07, 2010's
 lot 004 has a precision of 94.5, 83.3 and 84.1% and a recall of 89.6, 75.1 and 76.3% on the whole
 sheet, and 79.3, 75.3 and 82.0% and 67.1, 66.0 and 71.1% outside the woods; 2011's lot 003 on 23c04
