@@ -11,11 +11,12 @@ import type { Triangles } from "../geometry.ts"
 import { terrainY } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
 import { drawChurchFront } from "./church-front.ts"
+import { drawCorbels, drawCornices } from "./courses.ts"
 import { doorEdge } from "./facades.ts"
 import type { Look } from "./materials.ts"
 import type { Wing } from "./roofs.ts"
 import { drawStairs, type Stairs } from "./stairs.ts"
-import { drawBattlements, drawBelfry, drawCorbels } from "./towers.ts"
+import { drawBattlements, drawBelfry } from "./towers.ts"
 import { block, pointOn, type Wall, wallsOf } from "./walls.ts"
 
 /** What a building's id draws of its details, apart from its look's (`recipes.ts`). */
@@ -94,6 +95,7 @@ export const drawDetails = (
   if (main && details.rose !== undefined) drawChurchFront(tris, b, look, details.rose)
   if (look.belfry) drawBelfry(tris, b, look)
   if (details.corbels === true) drawCorbels(tris, b, look)
+  if (details.cornice === true) drawCornices(tris, b, look)
   if (details.battlements === true) drawBattlements(tris, b, look)
   if (details.woodpile === true) drawWoodpile(tris, b)
 }

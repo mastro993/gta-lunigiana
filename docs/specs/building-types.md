@@ -253,7 +253,9 @@ flowchart LR
   types' recipes and details (`historic.ts`, `public.ts`, `homes.ts`, `rural.ts`: roof forms and
   weights, materials, wall palettes, details), so slices 3–6 touch
   disjoint files (slice 3 put the details' shapes in modules of their own, behind `details.ts`, so
-  the families share them and a recipe only names them); `roofs.ts` (hip, gable, shed, pyramid, flat with parapet, the right-angle split),
+  the families share them and a recipe only names them, and slice 4 the signs and shop fronts, which
+  stand on buildings of any type, in `frontage.ts` and `signs.ts`); `roofs.ts` (hip, gable, shed, pyramid, flat with parapet,
+  the right-angle split),
   `facades.ts` (each type's storey height and window rhythm, and one layout of openings per edge,
   which the lamps read too, as they read `windowCount` today: slice 2 kept the rhythm here, out of
   the recipes, so the map build reads no roof or colour). A retune of roofs, colours and details is a reload; a change to where the
