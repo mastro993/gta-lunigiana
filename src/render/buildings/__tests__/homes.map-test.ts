@@ -1,6 +1,6 @@
 // The modern homes and the coast on the real map (issue #164, docs/specs/building-types.md): the
-// villette spots show each detail, the seafront its stabilimenti and white villas, and nothing hung
-// on a house holds a street lantern.
+// villette spots show each detail, the seafront its stabilimenti and white villas, and no balcony
+// holds a street lantern or lies over a road.
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
@@ -13,6 +13,7 @@ import { PALETTE } from "../../palette.ts"
 import { type StreetLamp, streetLampOf } from "../../sky/lamps.ts"
 import { fittingsOf } from "../details.ts"
 import { lookOf } from "../recipes.ts"
+import { overRoad, stripOf } from "../room.ts"
 import { towardSea } from "../seaside.ts"
 import { detailsOf, facesOf } from "./shapes.ts"
 
@@ -112,7 +113,8 @@ test("no terrace's awning stands in another building", (t) => {
   assert.ok(some > 1000)
 })
 
-test("no street lantern hangs in a balcony", (t) => {
+// Regression: the bracket over a lantern stood through a slab, 0.42 m over the lantern's middle.
+test("no street lantern or its bracket hangs in a balcony", (t) => {
   const cells = new Map<string, Array<StreetLamp>>(),
     cellOf = (x: number, y: number) => `${Math.floor(x / 50)}_${Math.floor(y / 50)}`
   for (const lamp of LAMPS.map(streetLampOf)) {
@@ -136,7 +138,7 @@ test("no street lantern hangs in a balcony", (t) => {
                 s > span[1] ||
                 out < 0 ||
                 out > 1.1 ||
-                lamp.h < floor - 0.25 ||
+                lamp.h + 0.42 < floor - 0.25 ||
                 lamp.h > floor + 1,
               `${b.type} ${b.id}: a lantern in its balcony`,
             )
@@ -145,4 +147,14 @@ test("no street lantern hangs in a balcony", (t) => {
   }
   t.diagnostic(`${some} balconies`)
   assert.ok(some > 30_000)
+})
+
+// Regression: a road under a building's own wall was looked for from 0.4 m out alone.
+test("no balcony lies over a road, at its wall either", () => {
+  for (const b of BUILDINGS) {
+    if (!HOMES.has(b.type)) continue
+    for (const { wall, span } of fittingsOf(b, lookOf(b)).balconies)
+      for (const out of [0, 0.2, 0.4, 0.7, 1.1])
+        assert.ok(!overRoad(stripOf(wall, span, [out])), `${b.type} ${b.id}: a road ${out} m out`)
+  }
 })

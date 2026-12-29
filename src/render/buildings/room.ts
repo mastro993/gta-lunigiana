@@ -11,7 +11,7 @@ import { cellGrid, queryCells } from "../../sim/map/lattice.ts"
 import { derived, type Place, placeAt } from "../../sim/map/tiles.ts"
 import { buildingsIn } from "../../sim/map/vectors.ts"
 import { boxOver } from "../geometry.ts"
-import { lampsIn } from "../sky/lamps.ts"
+import { BRACKET_TOP, lampsIn } from "../sky/lamps.ts"
 import { pointOn, type Span, type Wall } from "./walls.ts"
 
 /** Every how many metres along a wall the way is looked at. */
@@ -43,7 +43,7 @@ export const builtOver = (strip: Strip, but?: Building): boolean => {
   return built
 }
 
-/** Whether a street lantern hangs over `span` of `wall`, up to `out` m out from it and between render y `low` and `high` (at any height by default). */
+/** Whether a street lantern or its bracket hangs over `span` of `wall`, up to `out` m out from it and between render y `low` and `high` (at any height by default). */
 export const lanternOver = (
   wall: Wall,
   [s0, s1]: Span,
@@ -56,7 +56,7 @@ export const lanternOver = (
       dy = y - wall.ay,
       s = dx * wall.dx + dy * wall.dy,
       off = dx * wall.dy - dy * wall.dx
-    if (h < low - LANTERN || h > high + LANTERN) return
+    if (h < low - BRACKET_TOP || h > high + LANTERN) return
     if (s > s0 - LANTERN && s < s1 + LANTERN && off > 0 && off < out + LANTERN) found = true
   })
   return found

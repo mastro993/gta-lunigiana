@@ -89,7 +89,9 @@ export const balconiesOf = (
           Math.min(wall.len - CORNER, columns[last]!.s + half),
         ] as const,
         under = stripOf(wall, span, [0.4, OUT])
-      if (builtOver(stripOf(wall, span, [0.4, OUT, OUT + ROOM])) || overRoad(under)) continue
+      if (builtOver(stripOf(wall, span, [0.4, OUT, OUT + ROOM]))) continue
+      // At the wall too: a building may stand on a road's edge.
+      if (overRoad(stripOf(wall, span, [0, 0.4, OUT]))) continue
       const least = Math.max(...under.map((at) => terrainY(...at))) + door!.h
       for (let storey = 1; storey < count; storey++) {
         const floor = eave - (count - storey) * height,

@@ -162,7 +162,7 @@
   front, no lantern inside one or over a flight of stairs, and no flight on end),
   `homes.map-test.ts` (each detail of the modern homes at the two villette spots, the stabilimenti's
   cabins and verandas and the seaside's terraces, an annex by the sea alike its house, no awning on a
-  roof in another building and no lantern in a balcony) and `frontage.map-test.ts` (Pontremoli's post
+  roof in another building, and no lantern in a balcony or road under one) and `frontage.map-test.ts` (Pontremoli's post
   office's sign in the glow layer, the share of the signed buildings with a board, and of the town
   halls and the barracks with a flag).
 
