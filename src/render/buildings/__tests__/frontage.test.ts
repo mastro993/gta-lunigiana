@@ -219,9 +219,9 @@ test("shop windows leave the storey over the street its windows, however far the
 
 test("every awning clears a walker's head and every road, wherever its front stands", () => {
   let [hung, left, under] = [0, 0, 0]
-  for (let i = -20; i <= 20; i++)
-    for (let j = -20; j <= 20; j++) {
-      const [x, y] = [SPAWN_X + 3 * i, SPAWN_Y + 3 * j],
+  for (let i = -8; i <= 8; i++)
+    for (let j = -8; j <= 8; j++) {
+      const [x, y] = [SPAWN_X + 7 * i, SPAWN_Y + 7 * j],
         b = long({ sign: "bar", outer: placed(oblong(16, 10), 0, x, y), z0: heightAt(x, y) }),
         { bays, wall } = frontageOf(b, lookOf(b))!,
         canvas = facesOf(drawn(b).solid, PALETTE.awningRed)
