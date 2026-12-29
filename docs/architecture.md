@@ -2247,11 +2247,36 @@ does, and only into the chunk's solid and glow meshes: no texture and no materia
     buildings have arches too, as those end far under them.
   - A castle, and a flat tower, has merlons 1.1 m wide and 1 m apart on its parapet, round its
     courtyards too, but not on a wall whose neighbour rises to within 1 m of its own.
-  - A tower house has a course of corbels under its eaves, and a metato its wood stacked by a wall.
+  - A tower house has a course of corbels under its eaves (`courses.ts`), a palazzo, a town hall
+    and a station a cornice there and a flat band over the ground storey, of limestone; none stands
+    on a shared wall, but a cornice does where the neighbour ends 2.5 m or more under it. The band
+    has no ledge: one under a texel deep caught the sun as a dotted line. A metato has its wood
+    stacked by a wall.
   - `topOf` is the walls' and the roof's alone: a chimney, a merlon or a front's gable is too slim to
     hide anyone, and opens no see-through cut.
-- **Out of use** (`disused`): the shutters are shut, the colours dull by 40% toward bare stone's,
-  and no window is lit.
+- **Fronts** (`frontage.ts`) show a building's use on its front's ground storey, by its sign
+  (`TRADES` in `signs.ts`) or its recipe. The frontage is worked out before the openings are drawn,
+  and the windows it stands before are left out; no column moves, so a change to one is a reload.
+  - A tenant's **sign** is a board over the door, 4.2 by 1 m at most, in two colours and with no text:
+    the Poste's yellow and blue, a pharmacy's white and green under a green cross, a bar's red, a
+    bank's green, a hotel's dark red, a tobacconist's blue. It hangs over the door's head, or before it
+    under low eaves, 1.9 m over the ground at least. A post office has its red letter box too. 2,061
+    buildings carry a sign, 1,077 of them with a board: most of the others are a `shopfront`'s shops,
+    which have none.
+  - A shop's **windows**, 3 m wide at most, stand either side of its door, within 5 m of it, and all
+    along the front of a `shopfront`. A bar's and a shop's have awnings, 1.1 m out, of one colour for
+    one shop and of each shop's own in a row. A post office and a hotel keep their windows.
+  - A town hall, and one palazzo in five with no shop, has a **portico** along a front of 5 m or more:
+    dark arches either side of the door, drawn on the wall, not cut into it.
+  - A school, a hospital, a barracks and a station have a board of their own on such a front, which a
+    tenant's sign does not take. Over the door (`over-door.ts`), a school and a hospital have a canopy
+    on posts, 2.6 m out, a barracks a small one, a town hall a balcony, and a town hall and a barracks
+    the Italian flag, 2.4 m over the ground at least. An annex has none of these.
+  - Nothing in the sim meets them, so an awning or a canopy is left out where it would hang over a
+    road, and a canopy, a balcony or a flag where another building stands in its way (`room.ts`, which
+    the outside stairs ask too).
+- **Out of use** (`disused`): the shutters are shut, a shop's too, with no awning, the colours dull by
+  40% toward bare stone's, and no window or sign is lit.
 
 The recipes cost about what the one box they replaced did (2026-12-27, against main at 860b5d89, an
 M5 Pro). In Node (best of 5) the chunks within 500 m of five centres take 2% longer than main's on
@@ -2295,6 +2320,25 @@ On the production build, three runs each in turn with main (headless Chrome), th
 MB (129–131), the phone's first frame 5.55–5.64 s (5.52–5.62) and the desktop's 0.57–0.60 s
 (0.60–0.61). The details add 4 KB gzipped to the download, 4.999 MB with them (4.995 MB).
 `pnpm playtest drive` drops no frame: the slowest of three runs is 21.2 ms, the other two's 16.8 ms.
+
+The town centres' fronts cost most where shops stand thickest (issue #163, 2026-12-29, against main at
+87f39320, an M5 Pro). Drawing the buildings alone, chunk by chunk, within 500 m of five centres takes,
+in Node (best of 10):
+
+| Round | Mean a chunk | 90th percentile | Slowest | Triangles, panes too |
+|---|---|---|---|---|
+| Monzone Alto | 0.10 ms (main 0.10) | 0.3 ms (0.3) | 0.7 ms (0.7) | 17,000 (16,700) |
+| Vinca | 0.14 ms (0.15) | 0.4 ms (0.4) | 0.8 ms (0.9) | 25,500 (25,500) |
+| Fivizzano | 0.10 ms (0.08) | 0.2 ms (0.2) | 0.8 ms (0.7) | 74,600 (67,500) |
+| Sarzana | 0.23 ms (0.14) | 0.6 ms (0.3) | 1.2 ms (0.8) | 257,000 (239,400) |
+| Pontremoli | 0.18 ms (0.13) | 0.4 ms (0.3) | 1.1 ms (0.7) | 191,700 (168,300) |
+
+On the production build, three runs each in turn with main at 39e04627 (headless Chrome), the heap
+stays 134–135 MB (134–135) and the first frame 0.61–0.62 s (0.62–0.65); the fronts add 3 KB to the
+download. `pnpm playtest drive` holds 16.8 ms in 6 runs of 6 (main: 5 of 6, one frame of 33.4 ms). A
+drive through Sarzana (`--route=-14600,-6300,-13400,-5200,-14300,-4500,-12900,-6300`) holds it in 11
+runs of 12 (main: 10 of 12); the others, in one stretch on a busy machine, had a frame of 116.7 ms
+(main: 50 and 33.3 ms).
 
 ### Roads at grade
 
@@ -3567,8 +3611,10 @@ glowing materials, all made before the first frame.
 - **The glow layer** (`Sink.glow`, `glow.ts`): half the windows of a building people live or work in
   (a hash per window) add a pane, as wide as the gap between open shutters, or as the glass a roller
   shutter leaves bare; sheds, garages, barns, metati, ruins, building sites, towers, castles and
-  buildings out of use add none ([Buildings](#buildings)). Each lantern adds its glass. One glow mesh per chunk, unlit
-  (`glowMaterial`, reading `uLamps`, `uAmbient` and `uExposure`), casting no shadow. By day the
+  buildings out of use add none ([Buildings](#buildings)). A shop's windows are lit whole, and a
+  sign adds a pane before its board, its stripe and its cross, each in that part's own colour. Each
+  lantern adds its glass. One glow mesh per chunk, unlit (`glowMaterial`, reading `uLamps`,
+  `uAmbient` and `uExposure`), casting no shadow. By day the
   panes are not drawn at all (under `uLamps` 0.02), so the windows keep their settled daytime look;
   lit, their colour is divided by the exposure, so a window shines as bright at dusk as at
   midnight. Each lamp's lantern adds 6 glass quads.
@@ -5195,12 +5241,17 @@ or builds them from the pinned inputs and checks a second build on another runne
     its street, its neighbours or the west choose, its back down to the ground, a belfry's arches
     clear of the windows, merlons
     round a courtyard and a round tower, no corbel on a shared wall, no chimney on an annex, and the
-    outside stairs near the spawn clear of every building; and over the whole map
+    outside stairs near the spawn clear of every building; `frontage.test.ts`: each sign's colours by
+    day and in the glow layer, none lit out of use, the windows a shop takes and those it leaves, a
+    board under low eaves, a town hall's portico, balcony and flag, a barracks', a school's and a
+    hospital's fronts, and no canopy or awning over a road; and over the whole map
     `roofs.map-test.ts` (no hole over a footprint, no wall over its roof),
     `building-variety.map-test.ts` (the types, forms and looks at the six baseline spots, no flat
-    roof in tiles, the slabs' share by part) and `building-details.map-test.ts` (the rose window of
+    roof in tiles, the slabs' share by part), `building-details.map-test.ts` (the rose window of
     Sarzana's cathedral, the Campanone's belfry, Sarzanello's battlements, how many churches have a
-    front, no lantern inside one or over a flight of stairs, and no flight on end); `world.test.ts` (and
+    front, no lantern inside one or over a flight of stairs, and no flight on end) and
+    `frontage.map-test.ts` (Pontremoli's post office's sign in the glow layer, the share of the signed
+    buildings with a board, and of the town halls and the barracks with a flag); `world.test.ts` (and
     `world.long-test.ts`): the glow and water meshes, the SR445 tunnel's walls in a mesh of the
     solid's material that casts no shadow, the clock moved across the seasons turning the trees'
     uniforms with no chunk built again, the world and the crossings' nodes made

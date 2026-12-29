@@ -28,6 +28,12 @@ type Roofing =
       readonly sunk?: number
     }
 
+/** A sign's board: its colour and that of the stripe across it (`signs.ts`). */
+export interface Board {
+  readonly hex: number
+  readonly stripe: number
+}
+
 /** What a type's buildings carry beyond walls, openings and a roof (`details.ts`). */
 interface Details {
   /** How many chimneys stand by the ridge: none on a flat roof or an annex. */
@@ -46,6 +52,18 @@ interface Details {
   readonly battlements?: true
   /** Wood stacked against a wall. */
   readonly woodpile?: true
+  /** A pale cornice under the eaves and a string course over the ground storey (`courses.ts`). */
+  readonly cornice?: true
+  /** Share of the buildings with a portico along the front, where no shop takes it (`frontage.ts`). */
+  readonly portico?: number
+  /** The board over its door: a public use's own, which a tenant's sign does not take. */
+  readonly board?: Board
+  /** A slab over its door, this far each way from its middle and this far out, m, on posts where it is deep (`over-door.ts`). */
+  readonly canopy?: { readonly half: number; readonly out: number }
+  /** A balcony on the first floor over the door (`over-door.ts`). */
+  readonly balcony?: true
+  /** The Italian flag over the door (`over-door.ts`). */
+  readonly flag?: true
 }
 
 /** How a type is drawn (GLOSSARY: Recipe); where its openings stand is `RHYTHMS`' (`facades.ts`). */
@@ -73,6 +91,7 @@ export interface Look {
   readonly arched: boolean
   readonly stairs: boolean
   readonly belfry: boolean
+  readonly portico: boolean
 }
 
 /** `hex` with each channel scaled by `by`. */
