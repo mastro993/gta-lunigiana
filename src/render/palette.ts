@@ -62,6 +62,23 @@ export const PALETTE = {
   rollerShutter: 0xbfb39b,
   garageDoor: 0x8a8478,
   steelDoor: 0x667780,
+  // What the town centres hang on their walls (render/buildings): design values from the same prototype and from photos, not
+  // measured. The dark under a portico, the slab over a school's door, the awnings' canvas, the flag's green and red (its white
+  // is marbleWhite), and the signs' colours that are not named elsewhere here: the Poste's blue, a pharmacy's green, a bank's, a
+  // hotel's dark red and the tobacconists' blue.
+  archDark: 0x2e2a27,
+  canopySlab: 0xd3cfc5,
+  awningRed: 0xa8392f,
+  awningGreen: 0x3e6a49,
+  awningBlue: 0x35578c,
+  awningCream: 0xe7dcc0,
+  flagGreen: 0x1f8a4c,
+  flagRed: 0xcd2b37,
+  posteBlue: 0x1c3f8f,
+  pharmacyGreen: 0x1f9a4a,
+  bankGreen: 0x2f5f52,
+  hotelRed: 0x8c2f3a,
+  tobaccoBlue: 0x2a5fb0,
   grassDry: 0xb4b06a,
   grass: 0x7d9447,
   forestLight: 0x62783f,

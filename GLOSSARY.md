@@ -558,6 +558,10 @@ _Avoid_: Facade (any wall), entrance
 A tenant's mark on a building, drawn as blocks of colour with no text and lit at night: `post`, `pharmacy`, `bank`, `bar`, `shop`, `hotel`, `tobacco`, or a `shopfront` with no sign.
 _Avoid_: Label, logo, POI (where it comes from)
 
+**Frontage**:
+What stands on a front's ground storey: shop windows and awnings, a portico's arches, and the board of a tenant's sign or of a public building's own use.
+_Avoid_: Shopfront (a sign's value), facade (any wall)
+
 **Piagne**:
 Lunigiana's roofs of grey sandstone slabs, on a share of the old houses and metati that rises up the valley.
 _Avoid_: Slate, stone tiles

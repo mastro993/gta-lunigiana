@@ -1,7 +1,9 @@
 // Hand-made footprints and buildings the building tests share, and what a drawn building shows.
 import { type Building, heightAt, MAP } from "../../../sim/map/index.ts"
-import { emptySink, linear, Triangles } from "../../geometry.ts"
+import { emptySink, linear, type Triangles } from "../../geometry.ts"
 import { drawDetails } from "../details.ts"
+import { drawFrontage, frontageOf } from "../frontage.ts"
+import { drawOverDoor } from "../over-door.ts"
 import { buildingPiece } from "../piece.ts"
 import { lookOf } from "../recipes.ts"
 import { stairsOf } from "../stairs.ts"
@@ -57,12 +59,17 @@ export const drawn = (b: Building) => {
   return sink
 }
 
-/** The details of `b` alone (`details.ts`), its stairs among them. */
+/** What stands on the walls and the roof of `b` alone: its front's (`frontage.ts`, `over-door.ts`), then its details (`details.ts`), its stairs among them. */
 export const detailsOf = (b: Building): Triangles => {
-  const tris = new Triangles(),
-    look = lookOf(b)
-  drawDetails(tris, b, look, look.stairs ? stairsOf(b, look.eave) : undefined)
-  return tris
+  const sink = emptySink(),
+    look = lookOf(b),
+    frontage = frontageOf(b, look)
+  if (frontage !== undefined) {
+    drawFrontage(sink, b, frontage)
+    drawOverDoor(sink.solid, b, look, frontage)
+  }
+  drawDetails(sink.solid, b, look, look.stairs ? stairsOf(b, look.eave) : undefined)
+  return sink.solid
 }
 
 /** `b` drawn without its details, which the piece draws last. */

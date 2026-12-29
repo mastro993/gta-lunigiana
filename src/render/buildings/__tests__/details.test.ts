@@ -11,7 +11,7 @@ import { churchFrontOf } from "../church-front.ts"
 import { columnsOf, doorEdge, storeysOf } from "../facades.ts"
 import { lookOf, topOf } from "../recipes.ts"
 import { hides, stairsOf } from "../stairs.ts"
-import { pointOn, wallsOf } from "../walls.ts"
+import { pointOn, type Wall, wallsOf } from "../walls.ts"
 import { detailsOf, drawn, facesOf, house, L, oblong, placed } from "./shapes.ts"
 
 const { x: X, y: Y } = MAP.spawns.player
@@ -178,6 +178,33 @@ test("a tower house's corbels run round its eaves but along no wall another buil
     )
   assert.ok(corbels().some(({ x }) => x > X + 12.3))
   assert.ok(corbels([1]).every(({ x }) => x <= X + 12 + 1e-6))
+})
+
+test("a palazzo's cornice runs under its eaves, along a wall another building stands against only where that one ends far lower", () => {
+  // A real house by the spawn, and a palazzo 10 m deep against its longest wall.
+  const near: Array<Building> = []
+  buildingsIn(X - 200, Y - 200, X + 200, Y + 200, (_i, b) => void near.push(b))
+  const [n, wall] = near
+      .map((b) => [b, wallsOf(b.outer).toSorted((a, c) => c.len - a.len)[0]!] as const)
+      .find(([b, w]) => {
+        const [x, y] = pointOn(w, w.len / 2, -0.4)
+        return near.filter((o) => pointInRing(x, y, o.outer)).length === 1 && b.h > 5
+      })!,
+    corners = [pointOn(wall, wall.len, 0), pointOn(wall, 0, 0)],
+    outer = [...corners, pointOn(wall, 0, 10), pointOn(wall, wall.len, 10)].flat(),
+    /** The faces of the cornice of one ending `over` m over that house, on the wall between them. */
+    between = (over: number, shared = [0]) => {
+      const b = house({ type: "palazzo", z0: n.z0, h: n.h + over, outer, shared }),
+        [party] = wallsOf(outer) as [Wall],
+        { eave } = lookOf(b)
+      return middles(facesOf(detailsOf(b), PALETTE.limestone)).filter(({ x, y, h }) => {
+        const out = (x - party.ax) * party.dy - (y - party.ay) * party.dx
+        return out > 0.3 && h > eave - 1 && h < eave
+      }).length
+    }
+  assert.ok(between(1, []) > 0, "on a wall of its own")
+  assert.equal(between(1), 0)
+  assert.ok(between(6) > 0, "over the lower house")
 })
 
 test("most borgo houses have one chimney, over the ridge and inside the walls; an annex and a flat roof have none", () => {

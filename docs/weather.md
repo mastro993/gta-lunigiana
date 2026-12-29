@@ -949,8 +949,8 @@ sim functions; how the sky host, the materials and the post pass fit in the fram
   a wheel under water or from a vehicle in the air, whose tracks end where it leaves the ground.
 - **Night lights.** The lamps come on as the light falls from 0.125 to 0.08 of the settled noon's,
   about ten minutes after sunset, and in storms and thick fog. Half the windows of homes, offices and
-  shops are lit, by a hash per window; sheds, garages, barns, towers and buildings out of use stay
-  dark, and the panes are not drawn by day, so the shutters and the dark glass show then. Street lamps hang as lanterns on house walls, as in the
+  shops are lit, by a hash per window, and every shop window and sign on a front; sheds, garages,
+  barns, towers and buildings out of use stay dark, and the panes are not drawn by day, so the shutters and the dark glass show then. Street lamps hang as lanterns on house walls, as in the
   villages here, where no lamp data exists: along primary, secondary, tertiary, unclassified,
   residential and service roads among at least 4 buildings within 40 m, and along the paths and steps
   among at least 10 (a historic centre's pedestrian streets), every 28 m or more and at

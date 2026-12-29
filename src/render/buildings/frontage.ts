@@ -1,0 +1,258 @@
+/**
+ * What a public building or a tenant puts on the front's ground storey: shop windows under awnings,
+ * or a portico's arches, either side of the door, and the sign's board over it. It is worked out
+ * once, before the openings are drawn, as it takes the places of the windows behind it; no column of
+ * openings moves (`facades.ts`), so a change here is a reload.
+ *
+ * @module render/buildings/frontage
+ */
+import type { Building } from "../../sim/map/index.ts"
+import { PERSON_HEIGHT } from "../../sim/tuning.ts"
+import { hash01 } from "../../tools/geometry.ts"
+import type { Sink, Triangles } from "../geometry.ts"
+import { terrainY } from "../ground.ts"
+import { PALETTE } from "../palette.ts"
+import { MARGIN, OUT, doorOf } from "./doors.ts"
+import { columnsOf, doorEdge, storeysOf } from "./facades.ts"
+import type { Board, Choice, Look } from "./materials.ts"
+import { overRoad, stripOf } from "./room.ts"
+import { CROSS, drawBoard, drawLetterBox, TRADES } from "./signs.ts"
+import { arch, panel, pointOn, shape, slope, type Span, type Wall, wallsOf } from "./walls.ts"
+
+/** Wall kept between a bay and the front's corners, the door and the next bay, m. */
+const PIER = 0.4
+/** A shop window: the widest and the narrowest, its sill over the ground, its head over the door's foot and the least it is tall, m. */
+const GLASS = { widest: 3, narrowest: 0.8, sill: 0.4, head: 2.4, least: 1 } as const
+/** A portico's arch, likewise, its foot on the ground, and the stone round it, m. */
+const ARCH = { widest: 2.6, narrowest: 1.4, sill: 0, head: 3, least: 2, rim: 0.2 } as const
+/** The shortest front with a public building's own board or a portico, m. */
+const PUBLIC = 5
+/** The least a board, a cross or an awning hangs over the ground, m: no walker's head meets it. */
+const CLEAR = PERSON_HEIGHT + 0.1
+/** A board: its most and least width and height, and the wall kept over what is under it and under the eaves, m. */
+const BOARD = {
+  wide: 4.2,
+  narrow: 1.4,
+  tall: 1,
+  low: 0.45,
+  gap: 0.1,
+  eaves: 0.2,
+} as const
+/** An awning: how far it stands out, how far it falls to its edge, and the most and the least of the valance hung from it, m. */
+const AWNING = { out: 1.1, fall: 0.3, valance: 0.25, least: 0.1 } as const
+/** The awnings' hash, apart from every other a building's id draws. */
+const CANVAS = 51
+
+/** One bay of the ground storey: the wall it takes, m along it, and the render y of its foot and head. */
+interface Bay {
+  readonly span: Span
+  readonly foot: number
+  readonly head: number
+}
+
+/** What stands on a front. */
+export interface Frontage {
+  readonly edge: number
+  readonly wall: Wall
+  /** The door's middle, m along the wall, its half width, and the render y of the ground there and of its head. */
+  readonly door: {
+    readonly s: number
+    readonly half: number
+    readonly ground: number
+    readonly head: number
+  }
+  readonly fill: "glass" | "arches"
+  readonly bays: ReadonlyArray<Bay>
+  readonly awnings?: Choice
+  readonly letterBox: boolean
+  readonly board?: Board & { readonly span: Span; readonly heights: Span; readonly cross?: number }
+}
+
+/** The wall `from` to `to` cut into bays of `widest` m at most, PIER apart; none narrower than `narrowest`. */
+const cut = (from: number, to: number, widest: number, narrowest: number): Array<Span> => {
+  const room = to - from
+  if (room < narrowest) return []
+  const count = Math.ceil((room + PIER) / (widest + PIER)),
+    width = (room - (count - 1) * PIER) / count
+  return Array.from({ length: count }, (_, k): Span => {
+    const s = from + k * (width + PIER)
+    return [s, s + width]
+  })
+}
+
+/** Render y of the ceiling of the storey the street is on: the one of `b`'s whose floor is nearest the ground at the door, render y `ground`. */
+const ceilingOf = (b: Building, eave: number, ground: number): number => {
+  const { count, height } = storeysOf(b, eave),
+    over = Math.round((eave - ground) / height) - 1
+  return eave - Math.min(count - 1, Math.max(0, over)) * height
+}
+
+/** The front's bays within `reach` m of its door, each between the ground outside it and `head`. */
+const baysOf = (
+  wall: Wall,
+  { s, half }: Frontage["door"],
+  reach: number,
+  head: number,
+  {
+    widest,
+    narrowest,
+    sill,
+    least,
+  }: { readonly [K in "widest" | "narrowest" | "sill" | "least"]: number },
+): Array<Bay> => {
+  const from = Math.max(PIER, s - reach),
+    to = Math.min(wall.len - PIER, s + reach)
+  return [
+    ...cut(from, s - half - PIER, widest, narrowest),
+    ...cut(s + half + PIER, to, widest, narrowest),
+  ].flatMap((span) => {
+    const grounds = [span[0], (span[0] + span[1]) / 2, span[1]].map((at) =>
+        terrainY(...pointOn(wall, at, 1)),
+      ),
+      // Glass stands clear of the highest ground outside it; an arch goes down to the lowest.
+      foot = sill > 0 ? Math.max(...grounds) + sill : Math.min(...grounds)
+    return head - Math.max(foot, ...grounds) < least ? [] : [{ span, foot, head }]
+  })
+}
+
+/** Where the board over a door hangs: over render y `over`, under `under`, and out of reach of the ground, with how long the arms of a cross on it may be there, m; undefined where that leaves it no room. */
+const boardOn = (
+  wall: Wall,
+  s: number,
+  over: number,
+  under: number,
+): { readonly span: Span; readonly heights: Span; readonly arm: number } | undefined => {
+  const half = Math.min(BOARD.wide / 2, wall.len / 2 - 0.2)
+  if (2 * half < BOARD.narrow) return undefined
+  const middle = Math.min(wall.len - 0.2 - half, Math.max(0.2 + half, s)),
+    span = [middle - half, middle + half] as const,
+    ground = Math.max(...span.map((at) => terrainY(...pointOn(wall, at, 1)))),
+    high = Math.min(Math.max(over, ground + CLEAR) + BOARD.tall, under),
+    // Under low eaves it hangs before the door's head.
+    low = Math.max(high - BOARD.tall, ground + CLEAR),
+    at = (low + high) / 2,
+    arm = Math.min(CROSS.arm, under - at, at - ground - CLEAR)
+  return high - low < BOARD.low ? undefined : { span, heights: [low, high], arm }
+}
+
+/** What stands on the front of `b`, drawn as `look`: its tenant's, or a public building's own; undefined where it has neither, or no front. */
+export const frontageOf = (b: Building, { eave, details, portico }: Look): Frontage | undefined => {
+  const main = b.annexOf === undefined,
+    trade = b.sign === undefined || details.board !== undefined ? undefined : TRADES[b.sign]
+  if (b.type === "ruin" || b.type === "construction") return undefined
+  if (trade === undefined && !(main && (details.board !== undefined || portico))) return undefined
+  const edge = doorEdge(b),
+    wall = wallsOf(b.outer)[edge]
+  if (wall === undefined || (trade === undefined && wall.len < PUBLIC)) return undefined
+  const column = columnsOf(b, edge, wall.len).find(({ door }) => door)
+  if (column === undefined) return undefined
+  const { s } = column,
+    ground = terrainY(...pointOn(wall, s, 1)),
+    drawn = doorOf(b, wall, column, eave),
+    door = { s, half: drawn?.half ?? 0, ground, head: drawn?.head ?? ground },
+    under = eave - BOARD.eaves,
+    board = trade === undefined ? details.board : trade.board,
+    glass = trade?.windows !== undefined,
+    // Glass leaves the board its room under low eaves; both leave the next storey's windows alone.
+    head = Math.min(
+      ground + (glass ? GLASS.head : ARCH.head),
+      under - (glass && board !== undefined ? BOARD.low + BOARD.gap : 0),
+      ceilingOf(b, eave, ground),
+    ),
+    bays = glass
+      ? baysOf(wall, door, trade.windows, head, GLASS)
+      : trade === undefined && portico
+        ? baysOf(wall, door, Number.POSITIVE_INFINITY, head, ARCH)
+        : [],
+    over =
+      Math.max(
+        door.head,
+        glass ? head : ground,
+        details.canopy === undefined ? ground : door.head + 0.4,
+      ) + BOARD.gap,
+    hung = board === undefined ? undefined : boardOn(wall, s, over, under)
+  return {
+    edge,
+    wall,
+    door,
+    fill: glass ? "glass" : "arches",
+    bays,
+    letterBox: trade?.letterBox === true && drawn !== undefined,
+    ...(trade?.awnings === undefined || b.disused === true ? {} : { awnings: trade.awnings }),
+    ...(board === undefined || hung === undefined
+      ? {}
+      : {
+          board: {
+            ...board,
+            span: hung.span,
+            heights: hung.heights,
+            ...(trade?.cross === true ? { cross: hung.arm } : {}),
+          },
+        }),
+  }
+}
+
+/** Whether `frontage` stands before an opening of its wall, `half` m each way from `s`, from render y `sill` to `head`: a shop window or an arch takes its place, or the board covers it. */
+export const covers = (
+  { bays, board }: Frontage,
+  s: number,
+  half: number,
+  sill: number,
+  head: number,
+): boolean => {
+  const meets = ([s0, s1]: Span) => s + half > s0 && s - half < s1
+  return (
+    bays.some((bay) => sill < bay.head + MARGIN && meets(bay.span)) ||
+    (board !== undefined && sill < board.heights[1] && head > board.heights[0] && meets(board.span))
+  )
+}
+
+/** Draws the awning of `hex` over `bay`, but where it would hang over a road or a walker's head would meet it. */
+const drawAwning = (tris: Triangles, wall: Wall, { span, head }: Bay, hex: number): void => {
+  const { out, fall, valance, least } = AWNING,
+    along = [span[0] - 0.1, span[1] + 0.1] as const,
+    high = head + 0.1,
+    edge = high - fall,
+    strip = stripOf(wall, along, [0, out / 2, out]),
+    drop = Math.min(valance, edge - CLEAR - Math.max(...strip.map((at) => terrainY(...at))))
+  if (drop < least || overRoad(strip)) return
+  slope(tris, wall, along, [0, out], [high, edge], hex)
+  panel(tris, wall, along, edge - drop, [edge, edge], hex, out)
+}
+
+/** Draws what stands on the front of `b`: lit at night unless it is out of use, when its shop windows' shutters are down. */
+export const drawFrontage = (
+  sink: Sink,
+  b: Building,
+  { wall, door, fill, bays, awnings, letterBox, board }: Frontage,
+): void => {
+  const lit = b.disused !== true
+  for (const [k, bay] of bays.entries()) {
+    const { span, foot, head } = bay,
+      heads = [head, head] as const
+    if (fill === "arches") {
+      const s = (span[0] + span[1]) / 2,
+        half = (span[1] - span[0]) / 2
+      shape(sink.solid, wall, arch(s, half, foot, head + ARCH.rim), PALETTE.limestone, OUT.wall)
+      shape(sink.solid, wall, arch(s, half - ARCH.rim, foot, head), PALETTE.archDark, OUT.over)
+      continue
+    }
+    panel(
+      sink.solid,
+      wall,
+      span,
+      foot,
+      heads,
+      lit ? PALETTE.windowGlass : PALETTE.rollerShutter,
+      OUT.wall,
+    )
+    if (lit) panel(sink.glow, wall, span, foot, heads, PALETTE.windowLit, OUT.over)
+    if (awnings !== undefined) {
+      // One shop's canvas is of one colour; a row of shops' each its own.
+      const draw = hash01(b.id, board === undefined ? k : 0, CANVAS)
+      drawAwning(sink.solid, wall, bay, awnings[Math.floor(draw * awnings.length)]!)
+    }
+  }
+  if (letterBox) drawLetterBox(sink, wall, door.s + door.half, door.ground)
+  if (board !== undefined) drawBoard(sink, wall, board.span, board.heights, board, board.cross, lit)
+}

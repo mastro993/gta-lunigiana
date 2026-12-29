@@ -109,6 +109,24 @@ export const top = (
     hex,
   )
 
+/** A slope along `span` of `wall`, from render y `near` at `out`'s first end to `far` at its other: an awning's. */
+export const slope = (
+  tris: Triangles,
+  wall: Wall,
+  [s0, s1]: Span,
+  [out0, out1]: Span,
+  [near, far]: Span,
+  hex: number,
+): void =>
+  tris.face(
+    spot(wall, s0, out0, near),
+    spot(wall, s0, out1, far),
+    spot(wall, s1, out1, far),
+    spot(wall, s1, out0, near),
+    [0, 1, 0],
+    hex,
+  )
+
 /** A block along `span` of `wall` and over `out`, from render y `low` to `high`: its top and its sides, the one against the wall only where it stands clear of it; no camera sees its underside. */
 export const block = (
   tris: Triangles,

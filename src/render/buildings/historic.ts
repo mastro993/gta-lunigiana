@@ -37,7 +37,7 @@ export const HISTORIC = {
       PALETTE.stoneLight,
     ],
     shutters: SHUTTERS,
-    details: { chimneys: [2, 2, 1], arched: 1 },
+    details: { chimneys: [2, 2, 1], arched: 1, cornice: true, portico: 0.2 },
   },
   church: {
     roof: { forms: ["gable"], pitch: 0.4, eaves: 0.35, covers: OLD_TILES, slabs: true },

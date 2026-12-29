@@ -1,8 +1,9 @@
 /**
- * A building drawn: its walls up to its roof, the windows and doors on them, the roof and the details
- * (`details.ts`), each as its look says (`recipes.ts`) and its openings stand (`facades.ts`). Half the
- * windows of a building in use are lit at night, by a pane in the glow layer, which is not drawn by
- * day: the shutters or the dark glass behind it show then.
+ * A building drawn: its walls up to its roof, the windows and doors on them, the roof, what stands
+ * on its front (`frontage.ts`, `over-door.ts`) and the details (`details.ts`), each as its look
+ * says (`recipes.ts`) and its openings stand (`facades.ts`). Half the windows of a building in use
+ * are lit at night, by a pane in the glow layer, which is not drawn by day: the shutters or the
+ * dark glass behind it show then.
  *
  * @module render/buildings/piece
  */
@@ -25,14 +26,17 @@ import {
   theaterWallBase,
 } from "./cesena-theaters.ts"
 import { drawDetails } from "./details.ts"
+import { doorOf, MARGIN, OUT } from "./doors.ts"
 import { columnsOf, rhythmOf, storeysOf, type Windows } from "./facades.ts"
+import { covers, drawFrontage, type Frontage, frontageOf } from "./frontage.ts"
 import type { Look } from "./materials.ts"
+import { drawOverDoor } from "./over-door.ts"
 import { lookOf } from "./recipes.ts"
 import { drawRoof } from "./roof-mesh.ts"
 import { wallTop } from "./roofs.ts"
 import { hides, type Stairs, stairsOf } from "./stairs.ts"
 import { belfryFoot } from "./towers.ts"
-import { arch, FOOTING, panel, shape, wallsOf } from "./walls.ts"
+import { arch, FOOTING, panel, pointOn, shape, wallsOf } from "./walls.ts"
 
 /** Share of windows lit at night. */
 const LIT = 0.5
@@ -48,13 +52,6 @@ const DARK: ReadonlySet<BuildingType> = new Set<BuildingType>([
   "tower",
   "castle",
 ])
-
-/** The least height a door is drawn at, m: where the ground outside climbs nearer the eaves it has none. */
-const DOOR = 1.7
-/** Wall kept between a window and the ground, the eaves, the floor over it or a door under it, m. */
-const MARGIN = 0.2
-/** How far an opening stands out from its wall, and what covers it (a lit pane, a roller shutter), m. */
-const OUT = { wall: 0.05, over: 0.08 } as const
 
 /** The walls of `b` from under the ground to its roof: up its gables, and round a flat roof both faces of its parapet. */
 const drawWalls = (tris: Triangles, b: Building, { eave, roof, wallHex }: Look): void => {
@@ -128,32 +125,30 @@ const drawWindow = (
   if (light < LIT) quad(sink.glow, half, sill, foot, glow, OUT.over)
 }
 
-/** The windows and doors of `b`: its columns storey by storey, over the ground outside each wall, but where `stairs` stand before them or their door takes a window's place, and none in a belfry. */
+/** The windows and doors of `b`: its columns storey by storey, over the ground outside each wall, but where `stairs` or its `frontage` stand before them or the stairs' door takes a window's place, and none in a belfry. */
 const drawOpenings = (
   sink: Sink,
   b: Building,
   { eave, shutterHex, doorHex, arched, belfry }: Look,
   stairs: Stairs | undefined,
+  frontage: Frontage | undefined,
 ): void => {
-  const { windows, door } = rhythmOf(b),
+  const { windows } = rhythmOf(b),
     under = belfry ? belfryFoot(b, eave) : eave,
     sills = windows === undefined ? [] : sillsOf(b, windows, eave)
   for (const [edge, wall] of wallsOf(b.outer).entries())
-    for (const [k, { s, half, door: isDoor }] of columnsOf(b, edge, wall.len).entries()) {
-      const quad: Quad = (tris, w, low, high, hex, out) =>
-        panel(tris, wall, [s - w, s + w], low, [high, high], hex, out)
-      const ground = terrainY(wall.ax + wall.dx * s + wall.dy, wall.ay + wall.dy * s - wall.dx)
-      // The lowest a window's sill may stand: clear of the ground, and of a door under it.
-      let clear = ground + MARGIN
-      if (isDoor && door !== undefined) {
-        const head = Math.min(ground + door.h, eave - MARGIN)
-        if (head - ground >= DOOR) {
-          const w = Math.min(half, door.w / 2)
-          if (arched) shape(sink.solid, wall, arch(s, w, ground, head), doorHex, OUT.wall)
-          else quad(sink.solid, w, ground, head, doorHex, OUT.wall)
-          clear = head + MARGIN
-        }
+    for (const [k, column] of columnsOf(b, edge, wall.len).entries()) {
+      const { s, half } = column,
+        quad: Quad = (tris, w, low, high, hex, out) =>
+          panel(tris, wall, [s - w, s + w], low, [high, high], hex, out),
+        door = doorOf(b, wall, column, eave)
+      if (door !== undefined) {
+        const { half: w, ground, head } = door
+        if (arched) shape(sink.solid, wall, arch(s, w, ground, head), doorHex, OUT.wall)
+        else quad(sink.solid, w, ground, head, doorHex, OUT.wall)
       }
+      // The lowest a window's sill may stand: clear of the ground, and of a door under it.
+      const clear = (door?.head ?? terrainY(...pointOn(wall, s, 1))) + MARGIN
       if (windows === undefined) continue
       for (const [storey, sill] of sills.entries()) {
         const draw = (salt: number) => hash01(b.id, edge, k, storey, salt)
@@ -165,7 +160,9 @@ const drawOpenings = (
           ((stairs.column === k && stairs.storey === storey) || hides(stairs, s, half, sill))
         )
           continue
-        drawWindow(sink, quad, b, windows, Math.min(half, windows.w / 2), sill, shutterHex, draw)
+        const wide = Math.min(half, windows.w / 2)
+        if (frontage?.edge === edge && covers(frontage, s, wide, sill, sill + windows.h)) continue
+        drawWindow(sink, quad, b, windows, wide, sill, shutterHex, draw)
       }
     }
 }
@@ -177,12 +174,17 @@ export const buildingPiece = (b: Building): Piece => ({
   draw: (at) => {
     const sink = at(b.outer[0]!, b.outer[1]!),
       look = lookOf(b),
-      stairs = look.stairs ? stairsOf(b, look.eave) : undefined
+      stairs = look.stairs ? stairsOf(b, look.eave) : undefined,
+      frontage = frontageOf(b, look)
     drawWalls(sink.solid, b, look)
-    if (!customCesenaFacade(b) && !cesenaTheater(b)) drawOpenings(sink, b, look, stairs)
+    if (!customCesenaFacade(b) && !cesenaTheater(b)) drawOpenings(sink, b, look, stairs, frontage)
     drawRoof(sink.solid, b, look.roof, look.eave, look.roofHex, look.wallHex)
     drawCesenaLandmark(sink, b, look)
     drawCesenaTheater(sink, b, look)
+    if (frontage !== undefined) {
+      drawFrontage(sink, b, frontage)
+      drawOverDoor(sink.solid, b, look, frontage)
+    }
     drawDetails(sink.solid, b, look, stairs)
   },
 })
