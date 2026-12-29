@@ -2,7 +2,8 @@
  * The checks the under-decks map tests run on every road bridge of a built map, with the map loaded (issue #87): a walker on the
  * ground under a deck, where there is room to stand, and a car, where there is room for the truck (`TALLEST`), never come up onto it,
  * heading toward the ground under it that reaches near its top (`deckClimbs`); and along each road meeting each of its ends, a
- * walker and a car meet no wall with a level on their way onto it (`deckEndsShut`). They read the decks' lines from the map joined
+ * walker and a car meet no wall with a level on their way onto it (`deckEndsShut`); and a walker under a deck heading out past its
+ * end is never lifted onto it, or onto a road there, in one step (`deckEndLifts`, issue #300). They read the decks' lines from the map joined
  * back from its tiles and walk the game's own lookups: `settleFooting` as `FindFooting` settles a body and `groundZ` as the physics sets a
  * car's wheels, `walkBy` and `moveCar` with the walls the body meets on its level.
  *
@@ -291,6 +292,102 @@ export const deckClimbs = (map: JoinedMap): Array<string> => {
   )
 }
 
+/** A step this high or more lifts a walker, m (issue #300's measure). */
+const LIFT = 1
+/** The room a walk out past a deck's end starts with, m under the deck's top: over a person's height under its slab, and less than the walls under the decks are there for. */
+const ROOM = [2.75, 8] as const
+/** How far in from the deck's end those walks start, m, and how far apart; where across the deck, as shares of its half width; and their steps, m. */
+const FROM = { near: 1.5, far: 14, every: 0.5, across: [-1, -0.5, 0, 0.5, 1] } as const
+const PACE = 0.1
+/** A footing this near a surface is on it, m: where several meet, a body stands on their blend, or on the ground under one it steps up to. */
+const ONTO = 0.5
+/** The most steps one takes: past the far start's distance, sliding along the walls. */
+const PACES = 250
+
+/**
+ * Where a walker under a deck of `map` (the map loaded), on the open ground, is lifted LIFT m or more in one step onto the deck or
+ * onto a road meeting its end: from every start under the deck by either end (FROM) clear of the walls, with ROOM over it, toward
+ * three points 1 m past the end, one straight on and one off either edge of the carriageway, sliding along the walls it meets as in
+ * the game (`walkBy`). A walker in a bore under the deck is left out: its walls are its own (bore-walls.ts). One line per deck end, its highest lift.
+ */
+export const deckEndLifts = (map: JoinedMap): Array<string> => {
+  const vertices = new Map<string, Array<number>>()
+  map.roads.forEach((r, i) => {
+    if (r.bridge === true) return
+    for (let k = 0; 2 * k < r.pts.length; k++) {
+      const key = `${r.pts[2 * k]},${r.pts[2 * k + 1]}`
+      vertices.set(key, [...(vertices.get(key) ?? []), i])
+    }
+  })
+  return decksOf(map).flatMap((deck) =>
+    ([0, deck.z.length - 1] as const).flatMap((end) => {
+      const inward = alongFrom(deck.pts, end, end === 0 ? 1 : -1, FROM.far),
+        origin = inward[0]!,
+        meeting = vertices.get(`${deck.pts[2 * end]},${deck.pts[2 * end + 1]}`) ?? []
+      /** The point `s` m in from the end along the deck and `off` m to its left there. */
+      const under = (s: number, off: number): Vec2.Vec2 => {
+        let left = s
+        for (let k = 1; k < inward.length; k++) {
+          const a = inward[k - 1]!,
+            way = Vec2.subtract(inward[k]!, a),
+            len = Vec2.length(way)
+          if (len === 0 || (left > len && k + 1 < inward.length)) {
+            left -= len
+            continue
+          }
+          const u = Vec2.scale(way, 1 / len)
+          return { x: a.x + u.x * left - u.y * off, y: a.y + u.y * left + u.x * off }
+        }
+        return origin
+      }
+      const length = inward.slice(1).reduce((sum, p, k) => sum + Vec2.distance(inward[k]!, p), 0),
+        goals = [-1, 0, 1].map((side) => under(-1, side * deck.half))
+      let highest = 0,
+        line: string | undefined
+      for (let s = FROM.near; s <= length; s += FROM.every)
+        for (const across of FROM.across) {
+          const start = under(s, across * deck.half),
+            from = atGrade(start.x, start.y),
+            room = surfaceOf(deck, start.x, start.y).level - from
+          if (room < ROOM[0] || room > ROOM[1] || !standClear(start, from)) continue
+          for (const goal of goals) {
+            let at = start,
+              z = from
+            for (let q = 0; q < PACES && Vec2.distance(at, goal) > PACE; q++) {
+              const step = Vec2.scale(Vec2.subtract(goal, at), PACE / Vec2.distance(at, goal)),
+                next = walkBy(at, step, PERSON_RADIUS, z).position,
+                footing = settleFooting(next.x, next.y, z)
+              const rise = footing - z
+              if (rise >= LIFT) {
+                const on = surfaceOf(deck, next.x, next.y),
+                  open = Math.abs(z - atGrade(at.x, at.y)) < NEAR,
+                  onto = [
+                    ...(on.d <= deck.reach && Math.abs(on.level - footing) < ONTO ? ["it"] : []),
+                    ...meeting.flatMap((i) => {
+                      const { cls, id, w } = map.roads[i]!
+                      return Math.abs((roadLevel(i, next.x, next.y) ?? NaN) - footing) < ONTO &&
+                        offLine(map.roads[i]!.pts, next) <= w / 2 + ROAD_PAD
+                        ? [`${cls} ${id}`]
+                        : []
+                    }),
+                  ]
+                if (open && onto.length > 0 && rise > highest) {
+                  highest = rise
+                  line = `${deck.name}: its ${end === 0 ? "first" : "last"} end, at (${origin.x.toFixed(1)}, ${origin.y.toFixed(1)}), a walker from (${start.x.toFixed(1)}, ${start.y.toFixed(1)}) is lifted ${rise.toFixed(2)} m onto ${onto[0]} at (${next.x.toFixed(1)}, ${next.y.toFixed(1)})`
+                }
+                break
+              }
+              if (Vec2.distance(next, at) < 0.002) break
+              at = next
+              z = footing
+            }
+          }
+        }
+      return line === undefined ? [] : [line]
+    }),
+  )
+}
+
 /** Whether `meeting`, a way at grade, is the approach of `deck`, a path's or steps' bridge: a path or steps itself. */
 const approach = (deck: Deck, meeting: { readonly cls: string; readonly tunnel?: boolean }) =>
   (deck.cls === "path" || deck.cls === "steps") &&
@@ -307,6 +404,14 @@ const BESIDE = 2
  * leaves such joints out alike). Track bridge 697036175 at Aulla turns 78° off its residential road.
  */
 const TURN = Ops.cos(Math.PI / 6)
+
+/** How far `p` lies off the flat line `pts`, m. */
+const offLine = (pts: ReadonlyArray<number>, p: Vec2.Vec2): number => {
+  let d2 = Infinity
+  for (let k = 0; k + 3 < pts.length; k += 2)
+    d2 = Math.min(d2, segDist2(p.x, p.y, pts[k]!, pts[k + 1]!, pts[k + 2]!, pts[k + 3]!).d2)
+  return Math.sqrt(d2)
+}
 
 /** The points of the flat line `pts` from its vertex `k` on, `toward` +1 or −1, as far as `most` m along it. */
 const alongFrom = (

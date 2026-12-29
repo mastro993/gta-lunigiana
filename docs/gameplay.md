@@ -79,6 +79,8 @@ back once it rests on a seat.
   its level, along the road at its ends. The walls stand at the ground's level, 2.5 m or more under
   the deck, so nobody on the deck or on the road onto it meets them
   ([map.md](map.md#walls-under-the-decks)), which `under-decks.map-test.ts` checks at every deck.
+  Past a deck's end, where the road carrying on stands a step over the ground beside it, a wall at
+  its edge stops the player from being lifted onto it (issue #300).
 - **In a road tunnel** the bore walls, 1 m past its carriageway, stop anyone on foot on its floor as
   they stop a car, and open where a road on that level joins the bore (issue #268); nobody on the
   hill over the tunnel meets them, however shallow (`WALK_SINK`), but where a steep floor lies so
