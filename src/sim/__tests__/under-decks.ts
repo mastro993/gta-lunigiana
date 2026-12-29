@@ -18,8 +18,10 @@ import { moveCircles, segDist2 } from "../collide.ts"
 import { settleFooting } from "../footing.ts"
 import { atGrade, footZ, groundZ, roadLevel } from "../map/ground.ts"
 import {
+  BORE_KERB,
   DECK_SLAB,
   footReach,
+  isBored,
   isDrivable,
   isRoadClass,
   ROAD_LIFT,
@@ -449,14 +451,19 @@ const offsetPath = (path: ReadonlyArray<Vec2.Vec2>, by: (q: number) => number): 
     return { x: p.x - ((b.y - a.y) / d) * by(q), y: p.y + ((b.x - a.x) / d) * by(q) }
   })
 
-/** A road's walkers' verge: how far off its centreline its pedestrians walk, m (`walkSide` in src/sim/route.ts). */
-const sideOf = (road: { readonly cls: string; readonly w: number; readonly verge?: number }) =>
-  road.verge ?? vergeOf(road.cls, road.w)
+/**
+ * How far off a road's centreline the check walks its verge, m: where its pedestrians do (`walkSide` in src/sim/route.ts), and in a
+ * tunnel, where none do, 0.1 m clear of its bore walls.
+ */
+const sideOf = (road: JoinedMap["roads"][number]) => {
+  const verge = road.verge ?? vergeOf(road.cls, road.w)
+  return isBored(road) ? Math.min(verge, road.w / 2 + BORE_KERB - PERSON_RADIUS - 0.1) : verge
+}
 
 /**
  * Where the road at an end of a road deck of `map` (the map loaded) no longer leads onto it: along each road meeting the end (one
  * with a vertex there), from RUN_UP m back along it to RUN_UP m onto the deck, a walker (`walkBy`) on its centreline and on either
- * verge (where the pedestrians walk, `walkSide`: the road's, then the deck's) and, along a drivable road onto a drivable deck that
+ * verge (`sideOf`: the road's, then the deck's) and, along a drivable road onto a drivable deck that
  * turns less than TURN onto it, a Panda (`moveCar`) on its centreline, that set out on the road's level and keep to their level
  * (`settleFooting`, `groundZ`), and that with nothing to stop them are on the
  * deck as they cross its end and still at the last, meet a wall with a level on their way: before the walls under the decks only

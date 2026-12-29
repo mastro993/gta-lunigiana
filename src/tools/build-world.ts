@@ -84,10 +84,6 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
     // The buildings' floors, which the shipped map carries, and the tunnels' levels on the ground: a
     // bore opens a house's walls only where it passes the house at its level.
     const floors = floorsOf(grid, terrain.floors, buildings)
-    const onLevels = {
-      walls: [...decks.walls, ...bores.walls],
-      levels: [...decks.levels, ...bores.levels],
-    }
     /** The walls of all of `lists`, in turn. */
     const joined = (...lists: ReadonlyArray<Levelled>): Levelled => ({
       walls: lists.flatMap(({ walls }) => walls),
@@ -95,7 +91,7 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
     })
     // The lifts' ends stop walkers and vehicles alike, the steps round the decks' ends walkers alone.
     const decked = { walk: joined(under.walk, lifts, steps), drive: joined(under.drive, lifts) }
-    const walls = buildWalls(grid, roads, water, buildings, barriers, areas, onLevels, decked, {
+    const walls = buildWalls(grid, roads, water, buildings, barriers, areas, decks, bores, decked, {
       floors,
       level,
       terrain: ground.terrainZ,

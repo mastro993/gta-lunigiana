@@ -4884,8 +4884,10 @@ or builds them from the pinned inputs and checks a second build on another runne
     either side, from just inside its east mouth, drive on along the floor with no impact (before,
     they met the hill over the tunnel, rolled onto their roof or were thrown back out), a Panda
     coming in off the approach at 43 km/h in either lane or on the centreline meets nothing in it
-    (before, a step at the mouth, or the hill over it), and a Panda steered into either wall meets
-    a wall, no ground, its wheels on the floor.
+    (before, a step at the mouth, or the hill over it), a Panda steered into either wall meets
+    a wall, no ground, its wheels on the floor, and someone walking into either wall, square on or
+    at 30° to it, stops there on the floor (before, they stood on the hill, issue #268), while
+    someone on that hill walks across the walls under it.
   - `src/sim/__tests__/under-decks.test.ts` (issue #87): under the decks of Via Nuova in Gragnola,
     Via Borgo Lucido and Via delle Cave (each the road bridge nearest the point the issue walked
     from), the player walking up the bank with the arrow keys, from beside the wall where there is
