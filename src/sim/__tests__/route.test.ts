@@ -4,7 +4,9 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { edgeIndex, midpointOf } from "../edges.ts"
+import { fitLanes, laneOf } from "../lanes.ts"
 import { allNodes } from "../map/__tests__/graph-at.ts"
+import { roadLevel } from "../map/ground.ts"
 import { graph } from "../map/index.ts"
 import {
   allowsModel,
@@ -17,6 +19,7 @@ import {
   trafficIndex,
   walkIndex,
 } from "../route.ts"
+import { LANE_CLASS_SPECS } from "../vehicles.ts"
 import {
   assertDeadEnds,
   assertLanesClear,
@@ -193,4 +196,29 @@ test("the traffic, walk and pasture views of the one grid of every edge answer n
     if (near(midpointOf(e))) points.push(midpointOf(e))
   assert.ok(points.length > 150, `${points.length} points`)
   assert.ok(assertViewsAsAlone(points) > 500, "bands that hold edges")
+})
+
+// lane-climbs.map-test.ts checks every lane of the map.
+test("fitLanes: by Monzone the trucks and the Apes get no lane on an edge that climbs past what they start on from end to end, and lanes on the gentle ones", () => {
+  const climbs = graph.trafficEdges
+    .filter((edge) => near(midpointOf(edge)) && graph.edgeLength(edge) > 5)
+    .map((edge) => {
+      const { x, y, dx, dy, length } = laneOf(edge, true),
+        at = (along: number) => roadLevel(graph.edgeRoad(edge), x + dx * along, y + dy * along)!
+      return { edge, climb: Math.abs(at(length) - at(0)) / length }
+    })
+  for (const cls of ["truck", "ape"] as const) {
+    const limit = LANE_CLASS_SPECS[cls].climb,
+      fits = (edge: number) => fitLanes(cls, edge).every((side) => side >= 0),
+      steep = climbs.filter(({ climb }) => climb > limit),
+      gentle = climbs.filter(({ climb }) => climb < limit / 3)
+    assert.ok(steep.length >= 5, `${cls}: ${steep.length} steep edges`)
+    assert.deepEqual(
+      steep.filter(({ edge }) => fits(edge)),
+      [],
+      `${cls}: a lane past ${limit}`,
+    )
+    const kept = gentle.filter(({ edge }) => fits(edge)).length
+    assert.ok(kept > gentle.length / 2, `${cls}: ${kept} of ${gentle.length} gentle edges`)
+  }
 })
