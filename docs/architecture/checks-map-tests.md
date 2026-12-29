@@ -292,6 +292,8 @@ with the paths it read as it ran (`src/tools/test-reads.ts`, preloaded into its 
 process and thread it starts), the code those threads and processes load among them, and a hash of
 what was there. So a second `pnpm check` runs of these what the edit between the two reached. The run
 ends with the files whose passes it could not keep and why (one that starts `git`, or a thread the
-recorder does not see, say). `--fresh` runs every file. `test-memo.test.ts` checks what moves a pass,
+recorder does not see, say). `--fresh` runs every file. The files' bundles are made in a process that ends
+before the tests start (`src/tools/code-keys.ts`): the bundler keeps the memory it took, up to 6 GB for
+all of them, which with two of the ground's slices beside it took down a 16 GB runner. `test-memo.test.ts` checks what moves a pass,
 what bars one, the split between shards and the recorder, and `test-memo.long-test.ts` the runner
 whole, on small repositories: what it runs, keeps, skips and never keeps.

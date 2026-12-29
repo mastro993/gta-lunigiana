@@ -16,6 +16,7 @@
 // With --shard i/n, as on CI's runners, each shard runs the files left after the skips that the
 // longest-first split gives it, by the times the passes before took: every shard reads the same
 // passes, so between them they run each file once.
+import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import {
   globSync,
@@ -36,7 +37,7 @@ import { parseArgs } from "node:util"
 
 import * as v from "valibot"
 
-import { codeKey, digest, type ProgramCode, programCode } from "./code-key.ts"
+import { digest, type ProgramCode } from "./code-key.ts"
 import { storeDir } from "./store.ts"
 
 /** The repository whose tests run: this script's own, but in its own tests. */
@@ -194,6 +195,34 @@ export const passStore = (dir: string) => {
   }
 }
 
+/** What code-keys.ts prints: each program's code, or null for one that cannot be followed. */
+const CodesSchema = v.array(v.nullable(v.object({ key: v.string(), modules: v.array(v.string()) })))
+
+/** The keys of this runner's own programs, and the code of each test file of `files`, worked out in a process that ends before the tests start (code-keys.ts). */
+const codesOf = (
+  files: ReadonlyArray<string>,
+): readonly [Array<string>, v.InferOutput<typeof CodesSchema>] => {
+  const [program, ...others] = ["code-keys.ts", "test-memo.ts", "test-reads.ts"].map((name) =>
+      join(import.meta.dirname, name),
+    ),
+    own = [program!, ...others].map((path) => relative(ROOT, path))
+  const codes = v.parse(
+    CodesSchema,
+    JSON.parse(
+      execFileSync(process.execPath, [program!, ROOT, ...own, ...files], {
+        encoding: "utf8",
+        maxBuffer: Infinity,
+        stdio: ["ignore", "pipe", "inherit"],
+      }),
+    ),
+  )
+  const runner = codes.slice(0, own.length).map((code, k) => {
+    if (code === null) throw new Error(`${own[k]}: its code cannot be followed`)
+    return code.key
+  })
+  return [runner, codes.slice(own.length)]
+}
+
 if (import.meta.main) {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
@@ -213,26 +242,20 @@ if (import.meta.main) {
   const files = globSync(positionals, { cwd: ROOT }).sort(),
     [shard, of] = (values.shard ?? "1/1").split("/").map(Number),
     store = storeDir(),
-    kept = store === undefined ? undefined : passStore(join(store, "tests")),
-    runner = await Promise.all(
-      ["test-memo.ts", "test-reads.ts"].map((file) => codeKey(file, import.meta.dirname)),
-    ),
-    here = [...runner, process.version, process.platform, process.arch, process.env["CI"] ?? ""]
+    kept = store === undefined ? undefined : passStore(join(store, "tests"))
   /** The files whose passes are not kept, and why. */
   const unkept: Array<string> = []
   if (files.length === 0) throw new Error(`no test file matches ${positionals.join(" ")}`)
+  const [runner, codes] = codesOf(files)
+  const here = [...runner, process.version, process.platform, process.arch, process.env["CI"] ?? ""]
   /** Each file's key and modules; none for one whose code the bundler cannot follow, which runs every time. */
   const code = new Map<string, ProgramCode>()
-  await Promise.all(
-    files.map(async (file) => {
-      try {
-        const { key, modules } = await programCode(file, ROOT)
-        code.set(file, { key: digest([key, file, ...here]), modules })
-      } catch {
-        unkept.push(`${file}: its code cannot be followed`)
-      }
-    }),
-  )
+  for (const [k, file] of files.entries()) {
+    const found = codes[k]
+    if (found === null || found === undefined) unkept.push(`${file}: its code cannot be followed`)
+    else
+      code.set(file, { key: digest([found.key, file, ...here]), modules: new Set(found.modules) })
+  }
   const stateNow = states(ROOT)
   const passed = (file: string) =>
     values.fresh !== true &&
