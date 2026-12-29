@@ -277,9 +277,11 @@ Simulation preset). A new game starts on the Balanced preset ([Presets](#presets
   ½ ρ Cd·A v².
 - **Rollover**: past 60° of tilt the wheels carry nothing and the body's eight corners take the
   ground (stiff contacts, sliding friction 0.6; each measures the ground's slope over ±0.1 m and
-  ignores a sample more than 0.3 m off, the far side of a step): a car rolls onto its side or
-  roof and slides to a stop there. An overturned vehicle cannot be driven or entered (`vehicleInReach`); the player
-  can still get out.
+  ignores a sample more than 0.3 m off, the far side of a step): a car rolls onto its side or roof
+  and slides to a stop there. Upright and under 4 m/s, its underbody's four corners slide at 0.1
+  (`BELLY_FRICTION`), so a car hung with its bumpers on a road's edge and on the ground under it
+  drives away: at 0.6 it stayed there whatever the pedals (issue #298). An overturned vehicle cannot
+  be driven or entered (`vehicleInReach`); the player can still get out.
 - **Walls**: the body is a row of circles of radius width/2 along its length. Its planar move sweeps
   against the drive walls on its level: a bridge's parapets stand at the deck's top and stop a car
   whose wheels stand within 2 m of it (`meets`), on the deck, and not one on a road under it (issue
