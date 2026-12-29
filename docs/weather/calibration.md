@@ -91,9 +91,9 @@ snow line at or under the height at 08:00), November to April, the mean of seeds
 ## The climate sources record
 
 Each source considered for the climate model, with what it gives and why it was taken or left,
-following the licence rules in [the map standards](../standards/map.md#data-sources-and-requests). The
-README and the three credit blocks of `index.html` credit the accepted data sources; the papers are
-cited here.
+following the licence rules in [the map standards](../standards/map.md#data-sources-and-requests).
+`CREDITS.md` and the three credit blocks of `index.html` credit the accepted data sources; the
+papers are cited here.
 
 ### The sources
 

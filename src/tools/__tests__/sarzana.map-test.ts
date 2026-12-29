@@ -94,7 +94,7 @@ test("the reader gives every NC5 building and minor building in the window as on
 })
 
 test("at least 90% of the NC5's buildings in the town stand 1.5–45 m over their lowest ground", (t) => {
-  // The eave over the lowest ground at the outline, as the build measures it (build-output.ts),
+  // The eave over the lowest ground at the outline, as the build measures it (assemble-map.ts),
   // on the terrain the chain wrote.
   const rise = (b: (typeof BUILDINGS)[number]) => {
     let z0 = Infinity

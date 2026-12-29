@@ -22,7 +22,7 @@ import { parseArgs } from "node:util"
 
 import { TILE } from "../sim/map/kinds.ts"
 import { fromLocal } from "./geometry.ts"
-import { getText, request } from "./net.ts"
+import { getText, requestBytes } from "./net.ts"
 import { fetchedToday, writeRaw } from "./raw-lock.ts"
 import {
   osmFile,
@@ -279,8 +279,8 @@ const bboxParam = (bbox: Bbox): string => bbox.map((v) => v.toFixed(6)).join(","
 
 /** The OSM API's `/map` answer over `bbox`, whatever its status (`fetchSplit` splits on a 400). */
 export const askMap = async (bbox: Bbox): Promise<Answer> => {
-  const res = await request(`${API}/map?bbox=${bboxParam(bbox)}`)
-  return { status: res.status, text: await res.text() }
+  const { status, bytes } = await requestBytes(`${API}/map?bbox=${bboxParam(bbox)}`)
+  return { status, text: bytes.toString() }
 }
 
 /** Relation `id` whole, from the OSM API: it, its member nodes and ways, and their nodes. */

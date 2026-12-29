@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { test } from "node:test"
 import { gzipSync } from "node:zlib"
 
-import { writeGzipped } from "../build-output.ts"
+import { writeGzipped } from "../write-gzipped.ts"
 
 test("writeGzipped writes each file as gzipSync at level 9 would, and returns their sizes in order", async () => {
   const dir = mkdtempSync(join(tmpdir(), "write-gzipped-"))

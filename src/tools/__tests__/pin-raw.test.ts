@@ -20,7 +20,7 @@ after(() => {
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true })
 })
 
-const README = join(import.meta.dirname, "../../../README.md")
+const CREDITS = join(import.meta.dirname, "../../../CREDITS.md")
 const pinOf = (text: string, asset: string, source: string) => ({
   ...digestOf(Buffer.from(text)),
   asset,
@@ -170,7 +170,7 @@ test("two files that flatten to one asset name are refused", () => {
   )
 })
 
-test("the release notes credit every source as the README does, with its licence", () => {
+test("the release notes credit every source as CREDITS.md does, with its licence", () => {
   // CC BY asks for the licence's URI and a note that the material was changed; the ODbL for its name.
   for (const text of [
     "© OpenStreetMap contributors",
@@ -190,7 +190,7 @@ test("the release notes credit every source as the README does, with its licence
     "The files are changed from their sources",
   ]) {
     assert.ok(NOTES.includes(text), text)
-    assert.ok(text.startsWith("The files") || readFileSync(README, "utf8").includes(text), text)
+    assert.ok(text.startsWith("The files") || readFileSync(CREDITS, "utf8").includes(text), text)
   }
 })
 

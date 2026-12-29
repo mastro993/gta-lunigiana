@@ -1,41 +1,57 @@
-// Downloads the raw map inputs `data/raw.lock.json` pins into `data/raw`. Run: node
-// src/tools/fetch-raw.ts  (pnpm fetch-raw). Every pinned file that is missing or whose bytes differ
-// comes from its release asset through the GitHub CLI (`gh release download`: signed in, or with
-// GH_TOKEN set), so a second run downloads nothing. The asset comes from `REPO`'s releases, or, for a
-// pin a contributor made to their fork (`from`) that `mirror-raw` has not copied yet, from the
-// fork's: so a pull request's CI, and its reviewer, fetch it before it merges. A release's download
-// that fails (a connection reset) goes again after each of FETCH_WAITS, keeping the files it got
-// whole. All downloads are checked against their SHA-256 and size before any replaces a file: one
-// that differs fails the run with data/raw unchanged.
+// Brings `data/raw` to what `data/raw.lock.json` pins. Run: node src/tools/fetch-raw.ts  (pnpm
+// fetch-raw). Every pinned file that is missing or whose bytes differ comes from the machine-wide
+// store (store.ts), which any checkout of this repository filled, or else from its release asset's
+// own URL, `DOWNLOADS` at a time: those URLs count against no API limit, where `gh release download`
+// spends one of the account's 5,000 calls an hour on each of the 3,830 files. So a second run
+// downloads nothing, nor does a new worktree. The asset comes from `REPO`'s releases, or, for a pin a
+// contributor made to their fork (`from`) that `mirror-raw` has not copied yet, from the fork's: so a
+// pull request's CI, and its reviewer, fetch it before it merges. All of them are checked against
+// their SHA-256 and size before any replaces a file: a download that differs fails the run with
+// data/raw unchanged, and a store entry that does is dropped and downloaded again. Then the store
+// keeps every pinned file it lacks.
 // A file a fetch tool wrote and `pin-raw` has not uploaded is left as it is, and fails the run if
 // data/raw no longer holds the bytes the tool wrote; files the lock does not list are reported and
 // left alone, or with --prune deleted, as CI does to a raw cache restored from an older lock.
 
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from "node:fs"
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { dirname, join } from "node:path"
 import { parseArgs } from "node:util"
 
+import { pool, requestBytes } from "./net.ts"
 import {
+  assetUrls,
   type Digest,
   digestOf,
   digests,
-  type Gh,
-  gh,
-  holds,
   isPinned,
   type Lock,
   type Pinned,
   RAW_DIR,
   readLock,
-  releaseAssets,
-  REPO,
-  sleep,
-  splitAsset,
-  withRetries,
 } from "./raw-lock.ts"
+import { cloneInto, keepFiles, storeDir } from "./store.ts"
 
-/** How long to wait before downloading a release again after a download failed (a connection reset), ms, each time in turn. */
-export const FETCH_WAITS: ReadonlyArray<number> = [10_000, 60_000]
+/** Downloads at once: all 723 MB took 43 s so, and the line, not the number of files, sets it. */
+const DOWNLOADS = 48
+
+/** The bytes at `url`, or undefined where nothing is there (HTTP 404). */
+type Get = (url: string) => Promise<Buffer | undefined>
+
+/** `Get` over HTTPS, a dropped connection, a 429 or a 5xx tried again (`requestBytes`). */
+const download: Get = async (url) => {
+  const { status, bytes } = await requestBytes(url)
+  if (status === 404) return undefined
+  if (status !== 200) throw new Error(`${url}: HTTP ${status}`)
+  return bytes
+}
 
 /** What `fetch-raw` does with the lock, given data/raw's files. */
 export interface FetchPlan {
@@ -70,22 +86,70 @@ export const planFetch = (lock: Lock, local: ReadonlyMap<string, Digest>): Fetch
   return { download, replace, fetched, lost, extra }
 }
 
+const matches = (got: Digest, pin: Digest): boolean =>
+  got.sha256 === pin.sha256 && got.bytes === pin.bytes
+
 /**
- * Brings `raw` in line with `lock` (`planFetch`), downloading through `gh` into a folder inside
- * `raw` (a rename never crosses file systems) and moving the files into place once all of them
- * check; with `prune`, it first deletes the files the lock does not list. Throws, `raw` unchanged,
- * on a lost file or a download that differs from its pin.
+ * Clones into `tmp`, named by their SHA-256, the store entries of `entries` that `pins` want;
+ * returns those hashes. An entry whose bytes are not the ones it is named by is deleted.
  */
-export const fetchRaw = (
+const fromStore = (entries: string, pins: Iterable<Pinned>, tmp: string): Set<string> => {
+  const wanted = [...new Set([...pins].map(({ sha256 }) => sha256))].filter((sha256) =>
+    existsSync(join(entries, sha256)),
+  )
+  cloneInto(
+    wanted.map((sha256) => join(entries, sha256)),
+    tmp,
+  )
+  return new Set(
+    wanted.filter((sha256) => {
+      if (digestOf(readFileSync(join(tmp, sha256))).sha256 === sha256) return true
+      for (const dir of [entries, tmp]) rmSync(join(dir, sha256))
+      return false
+    }),
+  )
+}
+
+/** Downloads `pin`'s bytes into `tmp`, named by their SHA-256, from the first place that serves them; else says what it got. */
+const fromRelease = async (
+  path: string,
+  pin: Pinned,
+  tmp: string,
+  get: Get,
+): Promise<string | undefined> => {
+  let got: Digest | undefined
+  for (const url of assetUrls(pin)) {
+    const bytes = await get(url)
+    if (bytes === undefined) continue
+    got = digestOf(bytes)
+    if (!matches(got, pin)) continue
+    writeFileSync(join(tmp, pin.sha256), bytes)
+    return undefined
+  }
+  return got === undefined
+    ? `${path}: ${pin.asset} is not there`
+    : `${path}: ${pin.asset} is ${got.bytes} bytes with SHA-256 ${got.sha256}; the lock pins ${pin.bytes} bytes with ${pin.sha256}`
+}
+
+/** How `fetchRaw` runs: the store (none without one), whether it prunes, and how it downloads and logs. */
+export interface FetchOptions {
+  readonly store?: string | undefined
+  readonly prune?: boolean
+  readonly get?: Get
+  readonly log?: (line: string) => void
+}
+
+/**
+ * Brings `raw` in line with `lock` (`planFetch`), taking what it lacks from `store` or else through
+ * `get`, into a folder inside `raw` (a rename never crosses file systems), and moving the files into
+ * place once all of them check; with `prune`, it first deletes the files the lock does not list.
+ * Throws, `raw` unchanged, on a lost file or a download that differs from its pin.
+ */
+export const fetchRaw = async (
   lock: Lock,
   raw: string,
-  run: Gh,
-  log: (line: string) => void = console.log,
-  {
-    prune = false,
-    wait = sleep,
-  }: { readonly prune?: boolean; readonly wait?: (ms: number) => void } = {},
-): void => {
+  { store, prune = false, get = download, log = console.log }: FetchOptions = {},
+): Promise<void> => {
   const plan = planFetch(lock, digests(raw))
   if (!prune)
     for (const path of plan.extra)
@@ -100,91 +164,66 @@ export const fetchRaw = (
       rmSync(join(raw, path))
       log(`not in the lock, deleted (--prune): ${path}`)
     }
-  const pinned = Object.keys(lock).length - plan.fetched.length
-  if (plan.download.length === 0) {
-    log(`data/raw matches the lock: ${pinned} files`)
-    return
-  }
+  const entries = store === undefined ? undefined : join(store, "raw")
+  const pinned = Object.entries(lock).filter((entry): entry is [string, Pinned] =>
+    isPinned(entry[1]),
+  )
   const pins = new Map(plan.download.map((path) => [path, lock[path] as Pinned]))
-  // A fork's pin comes from `REPO` once mirrored whole, else from the fork.
-  const forked = [...pins.values()].filter((pin) => pin.from !== undefined)
-  const held = releaseAssets(
-    forked.map((pin) => splitAsset(pin.asset).tag),
-    run,
-  )
-  const byRelease = new Map<string, { repo: string; tag: string; names: Array<string> }>()
-  for (const pin of pins.values()) {
-    const { tag, name } = splitAsset(pin.asset),
-      repo =
-        pin.from === undefined || holds(held.get(tag)?.assets.get(name), pin) ? REPO : pin.from,
-      key = `${repo} ${tag}`
-    const release = byRelease.get(key) ?? { repo, tag, names: [] }
-    release.names.push(name)
-    byRelease.set(key, release)
-  }
-  mkdirSync(raw, { recursive: true })
-  const tmp = mkdtempSync(join(raw, ".fetch-"))
-  try {
-    const byName = new Map([...pins.values()].map((pin) => [splitAsset(pin.asset).name, pin]))
-    for (const { repo, tag, names } of byRelease.values())
-      withRetries(
-        () => {
-          // A download cut short can leave a file half written: delete each that does not check,
-          // so the retry fetches it again and skips the ones that do.
-          for (const name of names) {
-            const file = join(tmp, name)
-            if (!existsSync(file)) continue
-            const got = digestOf(readFileSync(file)),
-              pin = byName.get(name)!
-            if (got.sha256 !== pin.sha256 || got.bytes !== pin.bytes) rmSync(file)
-          }
-          run([
-            "release",
-            "download",
-            tag,
-            "--repo",
-            repo,
-            "--dir",
-            tmp,
-            ...names.flatMap((n) => ["--pattern", n]),
-            "--skip-existing",
-          ])
-        },
-        FETCH_WAITS,
-        wait,
+  if (pins.size > 0) {
+    mkdirSync(raw, { recursive: true })
+    const tmp = mkdtempSync(join(raw, ".fetch-"))
+    try {
+      const cloned = entries === undefined ? new Set() : fromStore(entries, pins.values(), tmp)
+      // Two paths can hold the same bytes: each hash is downloaded once.
+      const lacking = new Map(
+        [...pins].filter(([, pin]) => !cloned.has(pin.sha256)).map((e) => [e[1].sha256, e]),
       )
-    const bad: Array<string> = []
-    for (const [path, pin] of pins) {
-      const file = join(tmp, splitAsset(pin.asset).name)
-      if (!existsSync(file)) {
-        bad.push(`${path}: ${pin.asset} was not downloaded`)
-        continue
-      }
-      const got = digestOf(readFileSync(file))
-      if (got.sha256 !== pin.sha256 || got.bytes !== pin.bytes)
-        bad.push(
-          `${path}: ${pin.asset} is ${got.bytes} bytes with SHA-256 ${got.sha256}; the lock pins ${pin.bytes} bytes with ${pin.sha256}`,
+      const bad = (
+        await pool([...lacking.values()], DOWNLOADS, ([path, pin]) =>
+          fromRelease(path, pin, tmp, get),
         )
-    }
-    if (bad.length > 0)
-      throw new Error(
-        `fetch-raw: ${bad.length} of ${pins.size} downloads do not match data/raw.lock.json; data/raw is unchanged\n${bad.join("\n")}`,
+      ).filter((line) => line !== undefined)
+      if (bad.length > 0)
+        throw new Error(
+          `fetch-raw: ${bad.length} of ${lacking.size} downloads do not match data/raw.lock.json; data/raw is unchanged\n${bad.join("\n")}`,
+        )
+      const last = new Map([...pins].map(([path, pin]) => [pin.sha256, path]))
+      for (const [path, pin] of pins) {
+        const file = join(tmp, pin.sha256),
+          to = join(raw, path)
+        mkdirSync(dirname(to), { recursive: true })
+        if (last.get(pin.sha256) === path) renameSync(file, to)
+        else writeFileSync(to, readFileSync(file))
+      }
+      const mb = (list: Iterable<Pinned>) =>
+        ([...list].reduce((sum, pin) => sum + pin.bytes, 0) / 1e6).toFixed(1)
+      const got = [...lacking.values()].map(([, pin]) => pin)
+      log(
+        `fetched ${pins.size} of ${pinned.length} files (${mb(pins.values())} MB; ${got.length} downloaded, ${mb(got)} MB, the rest from the store), replacing ${plan.replace.length}`,
       )
-    for (const [path, pin] of pins) {
-      mkdirSync(dirname(join(raw, path)), { recursive: true })
-      renameSync(join(tmp, splitAsset(pin.asset).name), join(raw, path))
+      for (const path of plan.replace) log(`replaced: ${path}`)
+    } finally {
+      rmSync(tmp, { recursive: true, force: true })
     }
-  } finally {
-    rmSync(tmp, { recursive: true, force: true })
-  }
-  const mb = [...pins.values()].reduce((sum, pin) => sum + pin.bytes, 0) / 1e6
-  log(
-    `downloaded ${pins.size} of ${pinned} files (${mb.toFixed(1)} MB), replacing ${plan.replace.length}`,
-  )
-  for (const path of plan.replace) log(`replaced: ${path}`)
+  } else log(`data/raw matches the lock: ${pinned.length} files`)
+  if (entries !== undefined)
+    keepFiles(raw, new Map(pinned.map(([path, { sha256 }]) => [path, sha256])), entries)
+}
+
+/** Brings this checkout's data/raw in line with its lock (`fetchRaw`), through the machine's store, but on a CI runner, which keeps none: it would copy 723 MB for no one. */
+export const bringRaw = (prune = false): Promise<void> =>
+  fetchRaw(readLock(), RAW_DIR, {
+    store: process.env["CI"] === undefined ? storeDir() : undefined,
+    prune,
+  })
+
+/** Whether `raw`, this checkout's data/raw, holds every file of `lock`, its lock, byte for byte. */
+export const holdsRaw = (lock = readLock(), raw = RAW_DIR): boolean => {
+  const { download, lost } = planFetch(lock, digests(raw))
+  return download.length === 0 && lost.length === 0
 }
 
 if (import.meta.main) {
   const { values } = parseArgs({ options: { prune: { type: "boolean" } }, strict: true })
-  fetchRaw(readLock(), RAW_DIR, gh, console.log, { prune: values.prune === true })
+  await bringRaw(values.prune === true)
 }

@@ -8,7 +8,7 @@ Grand Theft Auto: Lunigiana is a Ritmo ECS simulation (`src/sim`), the browser h
 - **Restructuring** code (extracting, moving or merging modules, in a change or a review's suggestion): first read [docs/adr/](docs/adr/), which records the restructures already rejected and when to revisit them.
 - **Proposing** a change to the look, the camera or the controls: first read the user's Settled design in [docs/standards/render.md](docs/standards/render.md).
 - **Adding** a map part, region or biome: follow the `map-part` skill ([.claude/skills/map-part/SKILL.md](.claude/skills/map-part/SKILL.md)).
-- **Touching** a map input (the map build in `src/tools` and the code it imports, a part's manifest, `data/raw.lock.json`, `package.json` and `pnpm-lock.yaml`): follow the `map-change` skill ([.claude/skills/map-change/SKILL.md](.claude/skills/map-change/SKILL.md)).
+- **Touching** a map input (the map build in `src/tools` and the code it imports, a part's manifest, `data/raw.lock.json`, an npm package the build runs): follow the `map-change` skill ([.claude/skills/map-change/SKILL.md](.claude/skills/map-change/SKILL.md)).
 - **Evaluating** a data source: apply the licence rules in [docs/standards/map.md](docs/standards/map.md#data-sources-and-requests) before recommending it.
 - **Sending** anything off this machine (request headers, issue and PR text, screenshots): it carries no local paths, personal names or e-mail addresses, and a request names only the project in its `User-Agent`, as `src/tools/net.ts` does for every downloader (its `request`, `getText` and `getBytes`). A subagent once sent the user's e-mail to Overpass.
 - **Long runs** (map builds, playtests, background agents): start `pnpm map`, `pnpm maps`, `pnpm test:map` and `pnpm check` with run_in_background, and post a one-line status every few minutes while you wait; the Bash hook in `.claude/settings.json` refuses foreground polling loops.
@@ -24,5 +24,9 @@ Grand Theft Auto: Lunigiana is a Ritmo ECS simulation (`src/sim`), the browser h
 | the game clock, the map's place, sun and moon, the national climate model, odds and day plan and their sources, weather, the season's snow and the woods' leaves, grip, lightning, how the weather looks and sounds | [docs/weather.md](docs/weather.md) |
 | the rivers' flow and its calibration, their depth and current, wading and swimming, vehicles in the water, the shore walls, how the water looks | [docs/water.md](docs/water.md) |
 | the map build, its sources, the file format, the data's limits | [docs/map.md](docs/map.md) |
+| rebuilding the maps, the raw inputs and how to change them | [docs/map/inputs.md](docs/map/inputs.md) |
 | adding a part, the runbook's tools | [docs/map/adding-a-part.md](docs/map/adding-a-part.md), [docs/map/tools.md](docs/map/tools.md) |
 | sounds, acoustics, calibration, audio tests | [docs/audio.md](docs/audio.md) |
+| the towns, castles, passes and roads each part holds | [docs/places.md](docs/places.md) |
+| every key and touch control, the HUD | [docs/controls.md](docs/controls.md) |
+| every `pnpm` script, the repository layout, seeds, dev tools | [docs/development.md](docs/development.md) |

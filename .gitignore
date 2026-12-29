@@ -11,3 +11,5 @@ dist
 /src/sim/map/*/stamp.json
 # Test regions' builds (`node src/tools/build-map.ts --region lunigiana-l`): never shipped.
 /test-maps/
+# What CI keeps its store in (GTA_LUNIGIANA_STORE).
+/.store/
