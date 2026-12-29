@@ -43,21 +43,24 @@ interface ShippedWalls {
 
 /**
  * Whom the walls stop: its name in the faults, whether it goes on roads of class `cls`, how far from a wall it touches it stands
- * along its road, and how far under a bore's floor the bore's walls for it stand at most, m.
+ * along its road, and how far under a bore's floor the bore's walls for it stand at most, and how far over the floor at a
+ * wall it may stand as it steps along a steep one, m.
  */
 interface Body {
   readonly name: string
   readonly uses: (cls: string) => boolean
   readonly reach: number
   readonly sink: number
+  readonly climb: number
 }
 /** A car, which the drive walls stop, and someone on foot, whom the walk walls do. */
-export const CAR: Body = { name: "a car", uses: isDrivable, reach: REACH, sink: 0 },
+export const CAR: Body = { name: "a car", uses: isDrivable, reach: REACH, sink: 0, climb: 0 },
   WALKER: Body = {
     name: "someone on foot",
     uses: () => true,
     reach: PERSON_RADIUS,
     sink: WALK_SINK,
+    climb: 0.2,
   }
 
 /** How far apart the check reads the edge of a bore's room, m: the build's own step (`OPEN_STEP` in wall-pieces.ts). */
@@ -263,7 +266,11 @@ export const boreFaults = (
     /** The fault at (x, y) of the edge, if any. */
     const fault = (x: number, y: number): string | undefined => {
       const z = level(i, x, y)
-      if (terrain(x, y) - z <= COVER + LEVEL_MARGIN || !onEdge(x, y, z) || meets(x, y, z))
+      if (
+        terrain(x, y) - z <= COVER + LEVEL_MARGIN ||
+        !onEdge(x, y, z) ||
+        meets(x, y, z + body.climb)
+      )
         return undefined
       return `${r.cls} tunnel ${r.id}: open under the hill ${at(x, y)}, its floor ${z.toFixed(2)} m`
     }

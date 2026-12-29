@@ -33,7 +33,7 @@ import type { Levelled } from "./walls.ts"
  */
 export const COVER = 0.25
 /**
- * How far under a bore's floor its walls for walkers stand, m. A body meets a wall within ONE_LEVEL of its level
+ * How far under a bore's floor its walls for walkers stand, m, the highest by each piece (`sunk`). A body meets a wall within ONE_LEVEL of its level
  * (`meets` in src/sim/body.ts), and a wall stands only where the hill over it is more than COVER over the floor: so
  * they stop whoever is on the floor and nobody on the hill, however shallow. On the floor's own level they stopped
  * someone 0.7 m over it, on the grass by the mouth of an underpass. Over a road that they would reach down to there
@@ -67,6 +67,24 @@ interface Line {
   readonly pts: Array<number>
 }
 
+/** The level WALK_SINK under the highest `floor` along the wall a-b and a person's radius past its ends, where whoever touches it may stand, up to 0.1 m. */
+const sunk = (
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  floor: (x: number, y: number) => number,
+): number => {
+  const len = Math.hypot(bx - ax, by - ay) || 1,
+    reads = Math.ceil((len + 2 * PERSON_RADIUS) / PERSON_RADIUS)
+  let top = -Infinity
+  for (let k = 0; k <= reads; k++) {
+    const along = ((len + 2 * PERSON_RADIUS) * k) / reads - PERSON_RADIUS
+    top = Math.max(top, floor(ax + ((bx - ax) * along) / len, ay + ((by - ay) * along) / len))
+  }
+  return Math.ceil((top - WALK_SINK) * 10) / 10
+}
+
 /** The points round (cx, cy) at radius `r`, from angle `from` (rad) turning `by`, in chords of ARC at most. */
 const arc = (cx: number, cy: number, r: number, from: number, by: number): Line => {
   const steps = Math.max(1, Math.ceil(Math.abs(by) / ARC)),
@@ -83,7 +101,7 @@ const arc = (cx: number, cy: number, r: number, from: number, by: number): Line 
  * (`roadLevel` in src/sim/map/ground-model.ts, on their shipped lines) and `terrain` the ground's:
  * flat (ax, ay, bx, by) pieces BORE_KERB past each bore's carriageway, round its bends and joints
  * and across its ends on a bore running on through, as `pushLevelled` cuts them, along which its
- * floor rises LEVEL_STEP at most, and each one's level, its floor at its middle to 0.1 m (WALK_SINK lower for walkers). A wall
+ * floor rises LEVEL_STEP at most, and each one's level, its floor at its middle to 0.1 m (lower for walkers: `sunk`). A wall
  * opens wherever a road's room reaches it (a bore's out to its walls, SLACK short of them, another
  * road's carriageway, each ending square where it ends on a road running on through) with its
  * surface within REACH of there along it within ONE_LEVEL + LEVEL_STEP of the floor (read at the
@@ -171,7 +189,8 @@ export const boreWalls = (
     return false
   }
   const walls: Array<number> = [],
-    levels: Array<number> = []
+    levels: Array<number> = [],
+    onFoot: Array<number> = []
   roads.forEach((r, i) => {
     if (!isBored(r)) return
     const o = r.w / 2 + BORE_KERB,
@@ -243,11 +262,11 @@ export const boreWalls = (
       return open
     })
     pushLevelled(walls, levels, pieces, floor)
+    for (let w = onFoot.length; w < levels.length; w++) {
+      const [ax, ay, bx, by] = walls.slice(4 * w, 4 * w + 4) as [number, number, number, number],
+        z = levels[w]!
+      onFoot.push(below(ax, ay, bx, by, z) ? z : sunk(ax, ay, bx, by, floor))
+    }
   })
-  const onFoot = levels.map((z, w) =>
-    below(walls[4 * w]!, walls[4 * w + 1]!, walls[4 * w + 2]!, walls[4 * w + 3]!, z)
-      ? z
-      : z - WALK_SINK,
-  )
   return { walls, levels, onFoot }
 }

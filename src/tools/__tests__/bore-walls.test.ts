@@ -1,7 +1,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { BORE_KERB, ON_DECK, ROAD_PAD, type RoadClass } from "../../sim/map/kinds.ts"
+import { BORE_KERB, ON_DECK, ONE_LEVEL, ROAD_PAD, type RoadClass } from "../../sim/map/kinds.ts"
+import { PERSON_RADIUS } from "../../sim/tuning.ts"
 import { boreWalls } from "../bore-walls.ts"
 import { gridGround, levelOn } from "../build-ground.ts"
 import type { RoadF } from "../features.ts"
@@ -649,5 +650,38 @@ test("a bore wall stands within LEVEL_STEP of its floor along a segment whose fl
         `its wall at ${level} m by (${walls[4 * w + end]}, ${walls[4 * w + end + 1]}), its floor ${floor.toFixed(2)} m`,
       )
     }
+  })
+})
+
+// Regression: read off each wall's middle, a walker's level left someone climbing a 30% path tunnel (Cesena's 615269461) too
+// little to spare, and they stepped out through its wall.
+test("a steep bore's walls for walkers stop anyone on its floor along them, a person's radius past their ends, with 0.2 m to spare", () => {
+  const f: RoadF = {
+      id: 13,
+      cls: "path",
+      w: 2,
+      surface: "asphalt",
+      private: false,
+      tunnel: true,
+      pts: [
+        { x: 20, y: -30 },
+        { x: 40, y: -30 },
+      ],
+    },
+    shipped: ShippedRoad = { ...f, pts: [20, -30, 40, -30], z: [100, 106] },
+    under = gridGround(HILL, [f], [shipped]),
+    on = levelOn(under),
+    { walls, onFoot } = boreWalls([f], on, under.terrainZ)
+  assert.ok(onFoot.length > 0)
+  onFoot.forEach((level, w) => {
+    const ax = walls[4 * w]!,
+      bx = walls[4 * w + 2]!,
+      top = Math.max(
+        ...[ax, bx].flatMap((x) => [-1, 1].map((s) => on(0, x + s * PERSON_RADIUS, -30))),
+      )
+    assert.ok(
+      top + 0.2 - level < ONE_LEVEL,
+      `its wall at ${level} m by x ${ax}…${bx}, its floor up to ${top.toFixed(2)} m`,
+    )
   })
 })
