@@ -1,0 +1,190 @@
+# Rendering: buildings
+
+A building is drawn by its type's recipe (`src/render/buildings/`) and varied inside it by its id:
+the map gives it its type, its shared walls, its front and its house ([Building
+types](../map/building-types.md)), and `lookOf` in `recipes.ts`
+its roof and its colours. It draws the same in every tile, chunk and session, an annex as its house
+does, and only into the chunk's solid and glow meshes: no texture and no material of its own.
+
+## Recipes
+
+**Recipes** are one module a group of families, each a table by type: `historic.ts` (old homes,
+churches, towers and castles), `homes.ts` (villas, villette, blocks of flats, beach clubs),
+`public.ts` (public buildings and shops) and `rural.ts` (farms, works, sheds, garages, ruins and
+building sites). A recipe names its roof's forms and covers, its walls', shutters' and door's
+colours, each a list the id draws from, a value listed twice twice as often, and its details;
+`materials.ts` holds the lists they share. The roofs' colours are orthophoto medians, the rest
+design values (`palette.ts`); bare stone takes one of three sandstones, each darker, as it is or
+lighter (`STONE`), so a borgo's walls differ.
+
+## Roofs
+
+**Roofs** (`roofs.ts`): `roofOf` works a building's roof out once, and the drawing
+(`roof-mesh.ts`), the walls that climb to it (`piece.ts`) and `topOf`, the ridge the [see-through
+cut](render-cut.md)'s sight line passes over, all read it.
+- A footprint that fills more than 78% of its rectangle (`fillsBox` in `footprints.ts`) and is
+  under 24 m deep takes its recipe's form: hipped, two slopes between gables, one slope, or a
+  peak over the walls (towers and silos). No slope rises over 0.4 m a metre.
+- One of right-angled wings (an L, a T, a U, a Z) splits into three rectangles at most
+  (`wingsOf`), after the surveys' noise is dropped: edges under 0.5 m, jogs under 1 m and walls up
+  to 20° off square; they leave 8% of the footprint bare at most. A wing whose whole end meets one
+  as deep runs its ridge into that one's slope at the same eaves; the 24 m is each wing's. The
+  wings stand a little off the outline's walls, so they close their own gables, and the walls stop
+  at the eaves.
+- Any other footprint, and every one with a courtyard, is flat behind a parapet, 0.9 m tall or 15%
+  of the walls. An industrial one never is: it takes a metal roof of 7° at most over any depth, or
+  over an outline that is no rectangle one low slope. A ruin has no roof: its floor shows 1.5 m
+  under its walls' top.
+- A shared wall carries no overhang. A ridge ends on it in a gable, so where neighbours stand
+  against a house's long sides its ridge turns to run along the street, and a hip is kept for the
+  open end of a row. Where a neighbour's wall is set in from the rectangle, so a roof over the whole
+  of it would lie over the neighbour, the footprint splits if it can, and a metal roof follows the
+  outline.
+
+## Slabs
+
+**Slabs** (piagne) cover a share of the old houses' roofs, the metati's, the churches' and the towers'
+by place (`slabShare` in `historic.ts`), as counted on the 2023 orthophoto: 8% up to 6 km north of
+Monzone, rising to 20% at 24 km (from Aulla to Pontremoli), and 68% in the Zerasco.
+
+## Openings
+
+**Openings** (`facades.ts`): each type's rhythm (`RHYTHMS`) sets its storey, its windows and its
+door. A wall of 2.5 m or more that no building shares carries columns of them (`columnsOf`), the
+front's middle one over the door. A door (`doorOf` in `doors.ts`) stands at the foot of the column the
+rhythm marks, on the terrain outside it, as high as its recipe's door and 0.2 m (`MARGIN`) under
+the eaves at most; where the ground outside climbs so near the eaves that under 1.7 m is left, the
+column has no door. The storeys count down from the eaves (`storeysOf`), so a
+house's windows stand level all round it on a slope. The wall lanterns hang between the columns,
+so the map build reads this module, and **a change to where a column stands is a rebuild**
+(`pnpm maps`; `bake.map-test.ts` fails until then). `facades.ts` imports no recipe, so a change to
+a roof's form, or to which of the palette's colours a type takes, is a reload.
+
+## Details
+
+**Details** (`Details` in `materials.ts`, drawn by `details.ts`) are shapes a recipe asks for by
+name, in vertex colours in the chunk's solid mesh, on the surveyed footprint and height. They move
+no opening, so a change to one is a reload. Nothing in the sim meets them: they stand 1.1 m out of
+the walls at most.
+- Chimneys stand by the ridge of three borgo houses in four, of every tower house and, one or two,
+  of a palazzo; a flat roof and an annex have none. The doors of 40% of the borgo houses and of
+  every tower house, palazzo, church, tower and castle have round heads.
+- Stone stairs (`stairs.ts`) climb to a first-floor door on one borgo house in eight: 30% ask for
+  them, and four in nine of those have a wall for them. The door takes a window's place, on a wall
+  that is not the front, where no building stands within 0.5 m of the stairs, no road at grade runs
+  under them, no lantern hangs over them and the ground does not fall away so far that they would
+  climb over 1.5 m a metre; the windows behind the flight are left out.
+- A church or a chapel has a front (`church-front.ts`): a gabled wall 0.6 m over the roof behind it,
+  with a rose window over an arched portal. It stands on the free gable its street runs by, else on
+  the widest nave's, the western of its two ends, as churches face; under a flat roof it is a
+  screen on the front. 435 of the 509 churches and 397 of the 559 chapels that are no annex have
+  one; the others' ends are round apses or stand against other buildings.
+  The build hangs the wall lanterns on the surveyed wall, reading no recipe, so one on a front is
+  drawn hanging from the front's face (`front-lamps.ts`), its light with it: nine stood inside it.
+- A bell tower, and a tower under tiles, has a belfry (`towers.ts`): dark arches on every wall
+  between two courses of stone, inside its surveyed height, and a cross. Its walls against other
+  buildings have arches too, as those end far under them.
+- A castle, and a flat tower, has merlons 1.1 m wide and 1 m apart on its parapet, round its
+  courtyards too, but not on a wall whose neighbour rises to within 1 m of its own.
+- A tower house has a course of corbels under its eaves (`courses.ts`), a palazzo, a town hall
+  and a station a cornice there and a flat band over the ground storey, of limestone; none stands
+  on a shared wall, but a cornice does where the neighbour ends 2.5 m or more under it. The band
+  has no ledge: one under a texel deep caught the sun as a dotted line. A metato has its wood
+  stacked by a wall.
+- `topOf` is the walls' and the roof's alone: a chimney, a merlon or a front's gable is too slim to
+  hide anyone, and opens no see-through cut.
+
+## Fronts
+
+**Fronts** (`frontage.ts`) show a building's use on its front's ground storey, by its sign
+(`TRADES` in `signs.ts`) or its recipe. The frontage is worked out before the openings are drawn,
+and the windows it stands before are left out; no column moves, so a change to one is a reload.
+- A tenant's **sign** is a board over the door, 4.2 by 1 m at most, in two colours and with no text:
+  the Poste's yellow and blue, a pharmacy's white and green under a green cross, a bar's red, a
+  bank's green, a hotel's dark red, a tobacconist's blue. It hangs over the door's head, or before it
+  under low eaves, 1.9 m over the ground at least, and the cross shrinks with it. A post
+  office has its red letter box too. 2,061 buildings carry a sign, 1,077 of them with a board: most
+  of the others are a `shopfront`'s shops, which have none.
+- A shop's **windows**, 3 m wide at most, stand either side of its door, within 5 m of it, and all
+  along the front of a `shopfront`. A bar's and a shop's have awnings, 1.1 m out, of one colour for
+  one shop and of each shop's own in a row. A post office and a hotel keep their windows. The shop
+  windows, like a portico's arches, end under the ceiling of the storey the street is on, the one
+  whose floor is nearest the ground at the door, so the storey over it keeps its windows on a slope
+  too, but for those behind the board.
+- A town hall, and one palazzo in five with no shop, has a **portico** along a front of 5 m or more:
+  dark arches either side of the door, drawn on the wall, not cut into it.
+- A school, a hospital, a barracks and a station have a board of their own on such a front, which a
+  tenant's sign does not take. Over the door (`over-door.ts`), a school and a hospital have a canopy
+  on posts, 2.6 m out, a barracks a small one, a town hall a balcony, and a town hall and a barracks
+  the Italian flag, 2.4 m over the ground at least. An annex has none of these.
+- Nothing in the sim meets them, so an awning hangs 1.9 m over the ground at least (its valance
+  shortens on rising ground, and where that is not enough it is left out), an awning or a canopy is
+  left out where any of it would hang over a road, and a canopy, a balcony or a flag where another
+  building stands in its way (`room.ts`, which the outside stairs ask too).
+
+## Out of use
+
+**Out of use** (`disused`): the shutters are shut, a shop's too, with no awning, the colours dull by
+40% toward bare stone's, and no window or sign is lit.
+
+The recipes cost about what the one box they replaced did (2026-12-27, against main at 860b5d89, an
+M5 Pro). In Node (best of 5) the chunks within 500 m of five centres take 2% longer than main's on
+average at most, the slowest tenth in Sarzana's dense blocks 0.12 ms longer, with these triangles:
+
+| Round | Chunks | Mean | 90th percentile | Triangles |
+|---|---|---|---|---|
+| Monzone station | 153 | 0.87 ms (main 0.92) | 1.37 ms (1.42) | 585,000 (583,000) |
+| Vinca | 162 | 0.71 ms (0.73) | 1.00 ms (1.02) | 584,000 (587,000) |
+| Fivizzano | 190 | 0.82 ms (0.83) | 1.44 ms (1.46) | 722,000 (713,000) |
+| Sarzana | 171 | 1.48 ms (1.46) | 2.46 ms (2.34) | 979,000 (922,000) |
+| Aulla | 166 | 1.23 ms (1.22) | 2.44 ms (2.42) | 739,000 (728,000) |
+
+The start holds its budgets on the production build (headless Chrome 159, three runs each in turn
+with main): the desktop's first frame 0.58–0.60 s (main 0.58–0.59) and the phone's 5.50–5.51 s
+(5.47–5.51), the phone's longest task 140–149 ms (140–145), 4.995 MB before it (4.994) and the heap
+129–130 MB (129–130). The recipes add 6 KB gzipped to the download, which passed 5.0 MB by 439 bytes
+until the train's panels, the last user of three's `ExtrudeGeometry`, gave it up (`across` in
+`src/render/atr220.ts`) and its curves and shapes left the bundle.
+
+`pnpm playtest drive` runs its 7.9 km at 60 fps with no frame over 16.8 ms, in 10 runs of 10. Before,
+one frame of 33 ms came 100.7 s in, in 8 runs of 9 (main: 4 of 7), at V8's one major garbage
+collection of the drive. The drive teleports the player on foot at 40 m/s, 0.7 m a frame, and the
+audio took that for walking: 45 footsteps a second, seven audio nodes each, whose clean-up was half
+of a 13.9 ms pause. Someone carried along while they stand makes no step now (`CARRIED` in
+`src/audio/director/people.ts`), and the pause is 8.2 ms.
+
+The borghi's and the monuments' details cost a little more (issue #162, 2026-12-28, against main at
+b2af8757, an M5 Pro). Drawing the buildings alone of the chunks within 500 m of five centres takes,
+in Node (best of 8):
+
+| Round | Mean a chunk | 90th percentile | Slowest | Triangles |
+|---|---|---|---|---|
+| Monzone Alto | 0.27 ms (main 0.20) | 1.2 ms (0.8) | 1.9 ms (1.4) | 16,800 (13,700) |
+| Vinca | 0.44 ms (0.28) | 1.5 ms (0.9) | 3.0 ms (1.8) | 25,700 (20,200) |
+| Fivizzano | 0.27 ms (0.20) | 0.8 ms (0.7) | 1.5 ms (1.0) | 67,500 (61,700) |
+| Sarzana | 0.51 ms (0.44) | 1.3 ms (1.0) | 2.4 ms (1.5) | 224,800 (217,000) |
+| Pontremoli | 0.43 ms (0.34) | 1.1 ms (0.9) | 2.7 ms (1.9) | 141,300 (127,500) |
+
+On the production build, three runs each in turn with main (headless Chrome), the heap stays 129–131
+MB (129–131), the phone's first frame 5.55–5.64 s (5.52–5.62) and the desktop's 0.57–0.60 s
+(0.60–0.61). The details add 4 KB gzipped to the download, 4.999 MB with them (4.995 MB).
+`pnpm playtest drive` drops no frame: the slowest of three runs is 21.2 ms, the other two's 16.8 ms.
+
+The town centres' fronts cost most where shops stand thickest (issue #163, 2026-12-29, against main at
+87f39320, an M5 Pro). Drawing the buildings alone, chunk by chunk, within 500 m of five centres takes,
+in Node (best of 10):
+
+| Round | Mean a chunk | 90th percentile | Slowest | Triangles, panes too |
+|---|---|---|---|---|
+| Monzone Alto | 0.10 ms (main 0.10) | 0.3 ms (0.3) | 0.7 ms (0.7) | 17,000 (16,700) |
+| Vinca | 0.14 ms (0.15) | 0.4 ms (0.4) | 0.8 ms (0.9) | 25,500 (25,500) |
+| Fivizzano | 0.10 ms (0.08) | 0.2 ms (0.2) | 0.8 ms (0.7) | 74,600 (67,500) |
+| Sarzana | 0.23 ms (0.14) | 0.6 ms (0.3) | 1.2 ms (0.8) | 257,000 (239,400) |
+| Pontremoli | 0.18 ms (0.13) | 0.4 ms (0.3) | 1.1 ms (0.7) | 191,700 (168,300) |
+
+On the production build, three runs each in turn with main at 39e04627 (headless Chrome), the heap
+stays 134–135 MB (134–135) and the first frame 0.61–0.62 s (0.62–0.65); the fronts add 3 KB to the
+download. `pnpm playtest drive` holds 16.8 ms in 6 runs of 6 (main: 5 of 6, one frame of 33.4 ms). A
+drive through Sarzana (`--route=-14600,-6300,-13400,-5200,-14300,-4500,-12900,-6300`) holds it in 11
+runs of 12 (main: 10 of 12); the others, in one stretch on a busy machine, had a frame of 116.7 ms
+(main: 50 and 33.3 ms).

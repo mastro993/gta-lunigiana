@@ -1,0 +1,170 @@
+# Rendering: wet and snowy surfaces, shader warm-up
+
+## Surface weather
+
+The lit world's materials are patched once into six weather variants (`surface.ts`), and every
+effect is driven by the shared uniforms, never by a `#define` flipped at run time, so the weather
+never recompiles a shader.
+
+| Material | Variant | Draws | Weather on it |
+|---|---|---|---|
+| `solidMaterial` | `solid` | buildings, bridges, the ballast bed, platforms, canopies, name boards, crossing housings, tunnel portals, the road tunnels' walls, the lamps' iron and poles | snow, wet darkening, cloud shadows |
+| `terrainMaterial` | `terrain` | the terrain | snow (lower on north faces), wet darkening, cloud shadows; on its paving, puddles and Shine as a road's |
+| `decalMaterial` | `road` | roads, sleepers and rails, crossing panels and stop lines, platform lines | snow (0.6 of it), wet darkening, puddles, cloud shadows; Shine by its wetness |
+| `waterMaterial` | `water` | rivers, streams, lakes, the sea | the level and the current's streaks the rivers run at, the sea's colour by its depth (river water the sea holds up's too) and its foam, rain rings, cloud shadows, Shine's sparkle, its mirror share in the target's alpha ([Post pass](render-post.md#post-pass)); no snow, no darkening |
+| `treeMaterial` | `tree` | the instanced trees | snow on the canopy tops and half of it on their sides, wet darkening, cloud shadows, the bend in the wind |
+| `actorMaterial` | `actor` | people, animals, trains, burnt-out wrecks, tyre marks, smoke | cloud shadows only |
+| `vehicleMaterial` | `actor` | road vehicles, until one burns out | cloud shadows, Shine |
+| `bloodMaterial` | `actor` | blood pools, pulled toward the camera like the decals | cloud shadows only |
+| `coverMaterial` | `terrain`, keyed `weather-cover` | the ground cover's tufts, flowers and stones ([Ground cover](render-ground-cover.md)) | as the terrain, the snow sinking each shape at its root; no wood floor's litter |
+
+### Patching, snow and wetness
+
+- `onBeforeCompile` replaces each anchor chunk exactly once (it throws on a missing or repeated
+  anchor) and `customProgramCacheKey` returns `weather-<variant>`, so each variant is one program.
+  Only the key light is clouded (`directLight.color *= weatherSun`), never the hemisphere or the
+  night lights. The terrain and the solid variant differ only in how the see-through cut takes
+  them ([See-through cut](render-cut.md)).
+- The snow cover and the wetness are the sim's (`groundAt`): the snow edge's lattice hash and value
+  noise are ported to 32-bit unsigned GLSL, with the sim's `EDGE`, `FEATHER`, `MELT_BAND`,
+  `MELT_FULL`, `SNOW_ASPECT`, `ROCK_NORMAL_Y` and `SNOW_SETTLES` written into the shader text, so the
+  white edge on screen is where the tyres lose grip. The season's snow line and its aspect are in
+  [weather.md](../weather/ground.md#the-seasons-snow-line): on the terrain (`WEATHER_ASPECT`, the terrain
+  variant's alone) the line stands `SNOW_ASPECT` m lower for each unit of the face's normal toward
+  the north, as the sim's `facingAt` gives the same triangle (`terrain.test.ts` compares every face
+  of a chunk); a crown (`WEATHER_TREE`) takes its tree's ground face (`treeNorth()`, an olive's
+  level) at its own height; and roads, decks and roofs take the level line, as `facingAt` gives
+  what is not the terrain. On the GPU the edge came within 2 mm of the sim's over 65,536 map points;
+  `surface.test.ts` holds the key GLSL lines verbatim and checks a line-for-line port against the
+  sim.
+- Snow settles only on faces flatter than `ROCK_NORMAL_Y` (0.64, `src/sim/sky/local.ts`), the slope
+  the terrain paints as bare rock, so cliffs stay bare; the sim's `groundAt` thins it the same way.
+  A crown (`canopy` 1) holds `CANOPY_SNOW` (0.5) of the cover on its sides as well, so a snowy wood
+  is flecked white.
+### Rivers, lakes and the sea
+
+- Rivers and streams left the decal mesh for their own layer (`RibbonSpec.flowing` in `ribbons.ts`),
+  cut by the same chunk rule, so a chunk still equals a cut: water takes no snow and no wet
+  darkening. Its vertices lie on the bed and carry `stage`, `flow` and `held` (`WaterTriangles` in
+  `geometry.ts`); `uRiverStage` (q^0.547) lifts them to the rivers' level, at least `held` (how far
+  the bed lies under the sea's level), and `uRiverSpeed` (q^0.453) carries the streaks, slower by
+  the same share where the sea holds the water up, both written by `applyWater`
+  (`render/sky/water-shader.ts`, the water variant's GLSL) from `SkyViewModel.flow`. A lake's
+  vertices lie at its level and the sea's 0.05 m over it (`OVER_BED`, as a river polygon's over its
+  bed, so the two meet flush at a mouth), with `stage` 0, and carry their `still` depth, which
+  shades them and lifts nothing. Each vertex carries its share of the sea's look (`sea`): the sea's
+  1, river water the sea holds up by how far it holds it (`seaShare`: none to 0.5 m, whole from
+  1.2 m; a river polygon's by its own waterway's bed, the piece of its reaches whose bed lies
+  deepest), the rest 0. The shader draws a lake's and a river's shallows and depth under it and
+  over them the sea's colour, from its shallows' (`PALETTE.seaShallow`) to the deep sea's over
+  0–6 m, and on the sea's own water, which no river lifts, its foam wherever it is under 0.3 m
+  deep, a crisp edge ([water.md](../water/look.md)). The two attributes cost nothing
+  measurable: on Lunigiana at the start (seed 7, dev server) the JS heap after GC is 191 MB with
+  them and without, the chunks within 640 m of Monzone station build in 174 ms (177 without, Node,
+  the third pass); on the retired coast test region 110 m off Marinella's beach, where the chunks within 640
+  m hold 802,944 water vertices, 78–79 MB (77 without) and 212 ms (202), and both hold 60 fps with
+  no frame over 16.8 ms (2026-11-17).
+### Cost
+
+- Cost: +0.015 ms a render at Monzone with snow, wet, clouds and wind on (0.25–0.27 ms against
+  0.24–0.26 ms unpatched, 640 × 317 target, about 92 draw calls).
+### Shine
+
+- **Shine** (a graphics switch, Medium, High and Ultra; `shine.ts`). The water, road, terrain and
+  actor variants define `SHINE`, and their direct-light step (`RE_Direct`) wraps three's Lambert one.
+  After the diffuse light, each light that reaches the face's front adds a glint in two steps:
+  `SHINE_GAIN × SHINE_HALF` of the light's colour where the half vector lies within the outer cone
+  of the shine normal, `SHINE_GAIN` within the inner one (0.175 and 0.5 on the water and the roads,
+  0.06 and 0.4 on the vehicles). The key light (sun or moon, clouded), the 4 headlight spots and
+  the street lamps all take it, so the night lights glint with no light added; on the paving the key
+  light does not (`SHINE_KEY`), as it would whiten every wet road at once.
+  - **How much shines.** The water shines whole. A road shines by its wetness off the snow
+    (`wet · (1 − snow)`), so a dry road stays matte, and the terrain does the same where it is paved. An actor shines by its material's own `uGloss`
+    uniform, as the lamp materials' `uDay` is one: 1 on `vehicleMaterial`, 0 on `actorMaterial`, the
+    blood, the tyre marks and the smoke. So cars glint while people, animals and trains stay matte,
+    and a burnt-out wreck goes back to `actorMaterial`.
+  - **The streak.** On the road the cone is 8 times longer toward the camera than across
+    (`SHINE_STRETCH`), so a lamp's glint draws out toward the viewer.
+  - **The sparkle.** Each 0.25 m square of water tilts its shine normal by a lattice hash of its
+    place on the map, so the sun lights scattered texels rather than one disc. A wet road's grain
+    tilts less and holds still, and a puddle not at all. The water's tilt re-rolls once per tick of
+    `uSparkle`, at the square's own offset in the tick: 3 ticks a second of sim time
+    (`SPARKLE.hz`), under WCAG 2.3.1's three flashes (`shine.test.ts`). The phase stands still in
+    the pause and under `prefers-reduced-motion` (`advanceSparkle`).
+  - **No compile.** `uShine` and `uGloss` are uniforms, so the switch compiles nothing, and cars
+    share the actor program with the rest. Off, the wrap adds nothing to any light.
+  - **With the bloom.** A full glint of the sun can pass full brightness, so with the bloom on it
+    spills a faint halo round it as a lamp does ([Bloom](render-post.md#bloom)): at the Magra's mouth at a clear
+    noon the switch then changes 42% of the frame, by 6/255 on average, against 1.5% without.
+
+## Shader warm-up and draw order
+
+Every program is compiled before the first frame, and every transparent object has a fixed draw
+order.
+
+- `PixelView.compile(scene, extra)` binds the HalfFloat target, then compiles the scene and the
+  stand-ins (`src/render/stand-ins.ts`): one tiny mesh per material the world and the actors draw,
+  the blood pools' `bloodMaterial` included, built as the real meshes are (vertex colours; a tree
+  instanced with instance colours; a car with its lamps off and its x-ray box shown, since a node
+  builds its proxy only the first time it shows one, a mesh with lamps on, and meshes with the
+  signal lamps on and off), never drawn and freed after. A train needs nothing more: its bodies,
+  lamps and x-ray boxes use materials the stand-ins hold, so one first met mid-game compiles
+  nothing. The level crossings' nodes are in the scene from the start (`makeEffects`), hidden until
+  their ground is in memory; their materials are among the stand-ins'. Without
+  the target bound, each program compiled as an sRGB-output twin no frame uses (26 programs at
+  ready), and the real one again at the first draw. `stand-ins.test.ts` fails when a material a
+  world build, an actor, a driven train with its lamps both ways or a crossing lit and dark draws
+  is missing from the stand-ins.
+- Transparent objects draw in an explicit `renderOrder` (`DRAW_ORDER` in `src/render/order.ts`),
+  so their order never depends on three's sort by distance: blob shadows 0, tyre marks 1, smoke
+  (tyres, engines, blasts), the falling leaves and the x-ray proxies 2, a wreck's flames and a
+  blast's flash 3, a blast's fireball and embers 4, bolts 5, rain and snow 6, the lamp beams and the
+  fireflies 7. The x-ray proxies and
+  the ground cover are opaque, and three draws the opaque list by the same order before the
+  transparent one: the proxies after the opaque world, the cover (3) after them, so a tuft never
+  lights a proxy. The blob shadows draw
+  in the tyre marks' material and vertex layout, so their program is the marks' and needs no
+  stand-in of its own. The snow tracks share the tyre marks' order and program, and the spray and
+  dust the smoke's (`render/trails`); three draws a tie in the order the meshes were made, and the
+  tracks are made first, so a skid mark shows over the track it crosses. The lamp beams need none either: their mesh waits hidden in the scene from
+  the sky host's construction, and three's `compile` builds hidden meshes too. Nor do the falling
+  leaves and the fireflies: both wait in the scene from `makeEffects`, the leaves in the smoke's
+  program and the fireflies' points with their own, whether Ambient life is on or off.
+- 27 programs at "Press any key" (seed 42, 2026-12-25): the water reflections' depth blocks added 1
+  to the 26 before them, drawn once behind the title card whether the switch is on or off; 27 held
+  after the switch went off and on in play and behind the settings. 26 before it (2026-12-20): the
+  fireflies' points added 1 to the 25 before them, and the falling leaves none; 26 held with 43
+  fireflies drawn on a June night by the Magra and with 49 leaves in the air at a wood's edge on 5 November, each after every switch's
+  every level set in play and behind the settings; still 26 once the leaves kept the higher alpha
+  (a blend, not a program), with 119 leaves in the Windy regime there. 25 before it (2026-12-19):
+  the ground cover's `weather-cover` added 1 to the 24 before it, compiled by its stand-in whether
+  the switch is on or off; 25 held once the cover had drawn at High, and after every switch's
+  every level set in play and behind the settings. 24 before it (2026-12-18): the lamp beams' cones added 1 to the 23
+  before them; the sun shafts add none, a branch of the post pass, and Shine none, as the vehicles
+  share the actors' program. The water reflections add none either (2026-12-19), a branch of the
+  post pass and a line of the water variant, and 24 held after each preset, Shadows level and
+  effect switch each way in the dialog and in play. Weather detail adds none (2026-12-19): the
+  splashes are a branch of the post pass, the snow tracks a second ring in the tyre marks' program
+  and the spray and dust a second pool in the smoke's; 24 held in a storm after each of its levels
+  in the dialog and in play, with every preset, Shadows level and effect switch. The bloom's bright pass and blur (one program
+  the blur draws with twice) had added 2 to the 21 before them, which were one more than before the blit's split into
+  the post and present passes. Still 24 after every graphics preset, every Shadows level and every
+  effect switch each way, in play and behind the settings, from a first start at High and from a
+  stored Low (2026-12-18: each preset, Shadows level and effect clicked in the dialog, then each
+  changed in play; 45 counts each; Shine kept 21 before the bloom, 23 with it and 24 with the lamp
+  beams, through every preset and every switch's every level set in play through `gta.graphics`).
+  One of them, not in the list below, is the lamp program a second time: each level crossing's
+  lenses wait hidden on an empty geometry until their ground is in memory, and three's `compile`
+  builds hidden meshes too, so the lamp shader compiles once more without a position or a normal, a
+  variant no frame draws. 19 when counted after the see-through cut, still 19 after 15 s behind the
+  houses with the cut open (18 before the cut's terrain variant, still 18 after a blast beside the
+  player in a night storm; 10 before the day cycle; 16 with it before the wrecks and blasts, still
+  16 after a tour of the map's corners, Monte Sagro and Viano at every hour and regime, bolts and a
+  night drive): `weather-solid`, `-terrain`, `-cover` (the ground cover's, since 2026-12-19), `-road`, `-water` and `-tree`; `weather-actor` four
+  times (people, animals, cars in `vehicleMaterial`, trains, the crossings' arms and blood pools;
+  marks with vertex alpha; instanced smoke and the falling leaves; a blast's instanced debris); the
+  glow and lamp materials (the vehicle and signal lamps share one); rain and snow; the lamp beams;
+  the fireflies' points; the bolts' line material;
+  the fire (a wreck's flames, a blast's flash, fireball and embers); the x-ray; two depth programs;
+  the post pass, the bloom's bright pass and blur, and the present pass. All but the present pass
+  write linear colour into a target.

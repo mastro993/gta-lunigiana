@@ -1,5 +1,9 @@
 # Buildings by type
 
+**Status:** slices 1–4 and 7 are built (issues #159–#163), slices 5, 6 and 8 are open (#164–#166).
+The Problem describes the game before slice 1; what the game does now is in [Building
+types](../map/building-types.md) and [Rendering: buildings](../architecture/render-buildings.md).
+
 ## Problem
 
 Every one of Lunigiana's 125,427 buildings is drawn the same way (`src/render/buildings.ts`): its
