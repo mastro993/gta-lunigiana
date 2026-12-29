@@ -12,7 +12,6 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
-  realpathSync,
   renameSync,
   rmSync,
   statSync,
@@ -36,15 +35,19 @@ const BATCH = 1000
  * names, as files of their own that share their blocks until either is written, where the file
  * system can (APFS, btrfs, XFS): by `cp -c` on macOS, as Node's COPYFILE_FICLONE copies every byte
  * there (3,830 raw inputs, 723 MB: 0.4 s and 1 MB of disk with `cp -c`, 2.2 s and 786 MB with Node).
+ * What a link among them names is copied in its place with `follow`, else the link.
  */
-export const cloneInto = (from: ReadonlyArray<string>, into: string): void => {
+export const cloneInto = (from: ReadonlyArray<string>, into: string, follow = false): void => {
   if (process.platform === "darwin")
     for (let k = 0; k < from.length; k += BATCH)
-      execFileSync("cp", ["-c", "-R", ...from.slice(k, k + BATCH), into], { stdio: "pipe" })
+      execFileSync("cp", ["-c", follow ? "-RL" : "-R", ...from.slice(k, k + BATCH), into], {
+        stdio: "pipe",
+      })
   else
     for (const path of from)
       cpSync(path, join(into, basename(path)), {
         recursive: true,
+        dereference: follow,
         mode: constants.COPYFILE_FICLONE,
       })
 }
@@ -96,12 +99,11 @@ export const keepFiles = (
     missing = [...names].filter(([, name]) => !held.has(name))
   if (missing.length === 0) return
   sweep(entries)
-  const tmp = tempBeside(join(entries, "entry")),
-    // A link would be cloned as one, and the files moved out of what it names.
-    real = realpathSync(dir)
+  const tmp = tempBeside(join(entries, "entry"))
   try {
-    cloneInto([real], tmp)
-    for (const [path, name] of missing) settle(join(tmp, basename(real), path), join(entries, name))
+    // A link cloned as one would have the files moved out of the folder it names.
+    cloneInto([dir], tmp, true)
+    for (const [path, name] of missing) settle(join(tmp, basename(dir), path), join(entries, name))
   } finally {
     drop(tmp)
   }

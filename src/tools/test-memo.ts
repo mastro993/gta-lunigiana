@@ -4,8 +4,8 @@
 // [--concurrency N] [--shard i/n] [--fresh]  (pnpm test:long, pnpm test:map).
 //
 // A pass is kept in the store (store.ts) under the test file's code key (`programCode`: its bundle,
-// so a comment or a type moves none), this runner's own code (what an older recorder missed vouches
-// for nothing), node's version, the machine's kind and CI's flag, with every
+// so a comment or a type moves none) and its path, which it may read files from, this runner's own
+// code (what an older recorder missed vouches for nothing), node's version, the machine's kind and CI's flag, with every
 // file it read as it ran and what was in it (test-reads.ts): the map's tiles, a raw input, another
 // checkout's nothing. A run looks its files up by that key, hashes what the pass read, and skips
 // the test when all is as it was. A failure is never kept, that of a file whose tests all passed but
@@ -227,7 +227,7 @@ if (import.meta.main) {
     files.map(async (file) => {
       try {
         const { key, modules } = await programCode(file, ROOT)
-        code.set(file, { key: digest([key, ...here]), modules })
+        code.set(file, { key: digest([key, file, ...here]), modules })
       } catch {
         unkept.push(`${file}: its code cannot be followed`)
       }

@@ -19,7 +19,7 @@ What a pass depends on is not declared, since a list would miss something one da
   process and thread it starts (`src/tools/test-reads.ts`), a path with nothing there included; so
   is all the code such a process or thread loads, by its text, as the bundle drops what the test's own
   thread leaves unread;
-- the runner's and the recorder's own code, node's version, the platform and whether it runs in CI are
+- the test file's path, the runner's and the recorder's own code, node's version, the platform and whether it runs in CI are
   part of the key.
 
 A failure is never kept, that of a file whose process fails once its tests have passed included. Nor is

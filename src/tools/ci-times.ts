@@ -101,14 +101,15 @@ export const report = (run: Gh, count: number, since: string): Report => {
       "--json",
       "jobs",
     ])
-    const slow = jobs.filter((job) => job.name.startsWith("slow tests"))
+    // The jobs' names before 2026-12-29 too, `map tests` and `reproducible`: a report can reach back.
+    const slow = jobs.filter((job) => /^(?:slow|map) tests/.test(job.name))
     if (slow.length > 0 && slow.every((job) => job.conclusion === "skipped")) {
       markdown++
       continue
     }
     const minutes = (Date.parse(updatedAt) - Date.parse(startedAt)) / 60_000
     const rebuilt = jobs.some(
-      (job) => job.name.startsWith("rebuild") && job.conclusion !== "skipped",
+      (job) => /^(?:rebuild|reproducible)\b/.test(job.name) && job.conclusion !== "skipped",
     )
     ;(rebuilt ? built : restored).push(minutes)
   }

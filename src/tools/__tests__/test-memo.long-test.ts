@@ -8,9 +8,9 @@ import { tempDir, write } from "./git-repo.ts"
 
 const RUNNER = join(import.meta.dirname, "../test-memo.ts")
 
-/** A test file named after its one test, which runs `body` after the imports `head`. */
-const file = (name: string, head: string, body: string): Record<string, string> => ({
-  [`${name}.test.mjs`]: `import { test } from "node:test"\n${head}\ntest("${name}", async () => {\n${body}\n})`,
+/** The test file `name`, whose one test, of its name or `called`, runs `body` after the imports `head`. */
+const file = (name: string, head: string, body: string, called = name): Record<string, string> => ({
+  [`${name}.test.mjs`]: `import { test } from "node:test"\n${head}\ntest("${called}", async () => {\n${body}\n})`,
 })
 
 /** A module whose `used` the tests' own code runs, and whose `threads` a thread alone does. */
@@ -24,7 +24,7 @@ const run = (root: string, store: string) => {
   const env: NodeJS.ProcessEnv = { ...process.env, GTA_LUNIGIANA_STORE: store }
   for (const name of ["NODE_TEST_CONTEXT", "NODE_OPTIONS", "TEST_READS_DIR", "TEST_READS"])
     delete env[name]
-  const { status, stdout } = spawnSync(process.execPath, [RUNNER, "*.test.mjs"], {
+  const { status, stdout } = spawnSync(process.execPath, [RUNNER, "**/*.test.mjs"], {
     cwd: root,
     env,
     encoding: "utf8",
@@ -99,4 +99,22 @@ test("no pass is kept of a file that fails once its tests have passed, runs a th
     assert.match(stdout, /text\.test\.mjs: it runs a thread or a process whose reads are not seen/)
     assert.match(stdout, /edited\.test\.mjs: shared\.mjs changed as it ran/)
   }
+})
+
+test("a copy of a file that passed runs on its own: the same code reads the files beside it", () => {
+  const root = tempDir("memo-run-"),
+    store = tempDir("memo-store-")
+  const reading = (name: string) =>
+    file(
+      name,
+      `import { readFileSync } from "node:fs"`,
+      `if (readFileSync(new URL("./fixture", import.meta.url), "utf8") !== "good") throw new Error()`,
+      "beside",
+    )
+  write(root, { ...reading("a/one"), "a/fixture": "good" })
+  assert.equal(run(root, store).status, 0)
+  write(root, { ...reading("b/one"), "b/fixture": "bad" })
+  const { status, stdout } = run(root, store)
+  assert.equal(status, 1, stdout)
+  assert.match(stdout, /^1 of 2 test files passed before/)
 })

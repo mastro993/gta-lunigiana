@@ -59,8 +59,11 @@ export const fetchZip = async (url: string): Promise<string> => {
   const members = execFileSync("unzip", ["-Z1", archive], { encoding: "utf8" })
     .split("\n")
     .filter((m) => m !== "" && !m.endsWith("/"))
-  if (!members.every((m) => existsSync(join(dir, m))))
+  if (!members.every((m) => existsSync(join(dir, m)))) {
+    // unzip makes the last folder of its path alone.
+    mkdirSync(dir, { recursive: true })
     execFileSync("unzip", ["-o", "-q", archive, "-d", dir])
+  }
   return dir
 }
 

@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { execFile } from "node:child_process"
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -148,14 +149,24 @@ test("keepFiles keeps the files named to it, those of one name in two folders ap
   assert.ok(existsSync(join(raw, "notes.txt")))
 })
 
-test("keepFiles leaves the files of a folder it is given a link to where they are", () => {
+test("keepFiles leaves the files a link names where they are, the folder itself or one in it linked", () => {
   const home = tempDir("raw-"),
     entries = join(store, "raw")
-  write(home, { "real/osm.gz": "osm" })
+  write(home, { "real/dtm.bin": "dtm", "other/lucido.osm.gz": "osm" })
   symlinkSync(join(home, "real"), join(home, "raw"))
-  keepFiles(join(home, "raw"), new Map([["osm.gz", "h1"]]), entries)
-  assert.equal(readFileSync(join(entries, "h1"), "utf8"), "osm")
-  assert.equal(readFileSync(join(home, "real/osm.gz"), "utf8"), "osm")
+  symlinkSync(join(home, "other"), join(home, "real/osm"))
+  const names = new Map([
+    ["dtm.bin", "h1"],
+    ["osm/lucido.osm.gz", "h2"],
+  ])
+  keepFiles(join(home, "raw"), names, entries)
+  assert.deepEqual(readdirSync(entries).sort(), ["h1", "h2"])
+  for (const [path, name] of names)
+    assert.equal(
+      readFileSync(join(home, "raw", path), "utf8"),
+      readFileSync(join(entries, name), "utf8"),
+    )
+  assert.ok(lstatSync(join(entries, "h2")).isFile())
 })
 
 test("a clone that fails leaves what stands in its place, the first pair's too", async () => {
