@@ -4352,13 +4352,20 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   prompt never offers something the key will not do; so does `boardable` for getting out of a
   train, which only slower than 1.5 m/s lets the player out. The touch controls' action button
   shows the prompt's verb (`actionFor` in `src/hud/hud.ts`).
-- Location (`src/hud/location.ts`): the name of the nearest road within 15 m, if it has one (tracks
-  and paths skipped, and a class the build does not emit read as a path, so an unnamed road never
-  borrows a side street's name), and the district disc from `districtAt`. The road is searched
-  among the roads of the player's place (`placeAt`: the tile's vectors, every road within 32 m of
-  it), with their names from `MAP.roads`, in the whole map's order, so a tie goes to the lowest road
-  index, then its first segment; where that place is not in memory, which never happens under the
-  player, it names none. Looked up again only after moving 2 m.
+- Location (`src/hud/location.ts`): the name of the road the player is on or nearest, within 15 m,
+  if it has one (tracks and paths skipped, and a class the build does not emit read as a path, so an
+  unnamed road never borrows a side street's name), and the district disc from `districtAt`. The
+  road is searched among the roads of the player's place (`placeAt`: the tile's vectors, every road
+  within 32 m of it), with their names from `MAP.roads`, in the whole map's order, so a tie goes to
+  the lowest road index, then its first segment; where that place is not in memory, which never
+  happens under the player, it names none. It is told the player's `Footing` (`PlayerViewModel.z`,
+  `roadOn`): a bridge or a tunnel `ONE_LEVEL` (2 m) or more over or under it is passed over, and for
+  a player that far off the ground at grade (on a deck, in a bore, on a train's bridge) so is a road
+  at grade. Someone on a deck or in a bore, out to its verges or its bore's walls and not past its
+  road's ends, is on that road, whatever other line lies nearer in plan: by the nearest line alone a
+  car by the kerb of the A15's Galleria Albiano read "Via Serra", the road over the hill (issue
+  #269). Where two decks or bores overlap (a twin's edge, a fork), it is the one they lie deepest in
+  as a share of half its carriageway. Looked up again only after moving 2 m, up or down too.
 - The minimap (`src/hud/minimap.ts`) is blitted around the player, 300 m across, turned with the
   view so that screen-up is up, from offscreen canvases of one 2 km tile each. At 0.3 px/m, the
   minimap's own scale (90 canvas px over 300 m, so the blit is 1:1), a tile's canvas is 602 × 602
@@ -5009,9 +5016,11 @@ or builds them from the pinned inputs and checks a second build on another runne
     painted from only its own vectors, getting every fill and stroke (points, colour, width,
     opacity) the 3 × 3 tiles round it would draw on it, in order (`tile-paint.ts`), and a tile
     painted only once it is in memory, nearest first, the minimap never asking for one;
-    `src/hud/__tests__/location.test.ts`: the road named on a grid round Monzone and at every road
-    vertex in it the old answer over every road near them, in two residency orders, and none where
-    the tile is not in memory; `src/hud/__tests__/worldmap.test.ts`: the places the user asked
+    `src/hud/__tests__/location.test.ts`: the road named in a tunnel under a road, beside another
+    bore and by its mouth, on a deck and under it, on hand-built roads; on a grid round Monzone and
+    at every road vertex in it, away from bridges and tunnels, the old answer over every road near
+    them, in two residency orders, and none where the tile is not in memory (every named tunnel and
+    bridge of the built maps in `location.map-test.ts`); `src/hud/__tests__/worldmap.test.ts`: the places the user asked
     for, one place each, each in play and in the HUD district of its name; zoomed in, only the
     places on the frame named, inside it, some the whole map leaves out among them; the whole map's
     names inside the room within the margins and a hamlet's or a peak's inside the frame; and the

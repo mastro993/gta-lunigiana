@@ -90,7 +90,7 @@ export const makeHud = (document: Document) => {
   const show = (node: HTMLElement, visible: boolean) => {
     if (node.hidden === visible) node.hidden = !visible
   }
-  let located = { x: Number.NaN, y: Number.NaN, z: 0 }
+  let located = { x: Number.NaN, y: Number.NaN, z: 0, terrain: 0 }
   return {
     /** Whether the full map is open, by its `hidden` attribute (the host pauses the game while it is). */
     mapOpen: (): boolean => worldMap.open,
@@ -122,10 +122,11 @@ export const makeHud = (document: Document) => {
       sky: SkyViewModel,
     ): void => {
       last = { x, y, angle }
-      // Names and heights change slowly: look them up again only after moving a couple of metres.
-      if (!(Math.hypot(x - located.x, y - located.y) < 2)) {
-        located = { x, y, z: heightAt(x, y) }
-        const here = locationAt(x, y)
+      // Names and heights change slowly: look them up again only after moving a couple of metres, up or
+      // down too (off a deck onto the road under it).
+      if (!(Math.hypot(x - located.x, y - located.y, view.z - located.z) < 2)) {
+        located = { x, y, z: view.z, terrain: heightAt(x, y) }
+        const here = locationAt(x, y, view.z)
         set(road, here.road ?? "")
         set(district, here.district)
       }
@@ -134,7 +135,7 @@ export const makeHud = (document: Document) => {
         clock.textContent = time
         clock.setAttribute("datetime", time)
       }
-      set(weather, weatherText(sky, located.x, located.y, located.z))
+      set(weather, weatherText(sky, located.x, located.y, located.terrain))
       show(speedo, view.vehicle !== undefined)
       if (view.vehicle !== undefined) {
         set(speed, String(kmh(view.vehicle.speed)))
