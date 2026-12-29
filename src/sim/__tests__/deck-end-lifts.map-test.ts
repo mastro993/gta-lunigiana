@@ -40,8 +40,17 @@ test("deck ends: on Lunigiana a walker under a road deck heading out past its en
 
 // Regression: a wall drawn as one chord of a bend left the step open on this heading, which `deckEndLifts` does not try.
 test("deck ends: a walker heading out from under Via Emiliana's bridge (380314315) is not lifted onto it", () => {
-  const goal = { x: -14342.9, y: -6208.4 }
-  let at: Vec2.Vec2 = { x: -14346.9, y: -6215.4 },
+  const { pts } = wholeMap().roads.find((r) => r.id === 380314315)!,
+    end = { x: pts[0]!, y: pts[1]! },
+    on = Vec2.subtract({ x: pts[2]!, y: pts[3]! }, end),
+    way = Vec2.scale(on, 1 / Vec2.length(on)),
+    /** The point `along` m in from the bridge's first end and `left` m to the left of its line there. */
+    from = (along: number, left: number): Vec2.Vec2 => ({
+      x: end.x + way.x * along - way.y * left,
+      y: end.y + way.y * along + way.x * left,
+    }),
+    goal = from(-0.66, -5.65)
+  let at = from(5.28, -0.24),
     z = atGrade(at.x, at.y)
   for (let q = 0; q < 200 && Vec2.distance(at, goal) > 0.1; q++) {
     const step = Vec2.scale(Vec2.subtract(goal, at), 0.1 / Vec2.distance(at, goal)),

@@ -121,6 +121,18 @@ test("endSteps: no wall where the road's edge stands under 0.8 m over the ground
   assert.deepEqual(scene(BRIDGE, () => 9.5).walls, [])
 })
 
+// Regression: the reach of an end was read by the 64 m square it lies in, so walls stood at a road's edge metres from any bridge.
+test("endSteps: no wall along a raised road out of the deck's ends' reach, wherever the two lie", () => {
+  const far = road(3, "service", 5, [-40, 25, 20, 25], [10, 10]),
+    { ground, walls } = scene([...BRIDGE, far], () => 5)
+  assert.ok(ground.atGrade(0, 25) - ground.atGrade(0, 20) > 4, "it stands over the ground")
+  assert.ok(walls.length > 0, "the deck's end is walled")
+  assert.deepEqual(
+    walls.filter((w) => w.ay > 15 || w.by > 15),
+    [],
+  )
+})
+
 test("endSteps: a path meeting the deck's end over the edge of its road stays open to its walkers, the edge walled either side of it", () => {
   // Its last metres climb from 0.95 m under the road, which the road's edge crosses in one step.
   const path = road(3, "path", 1.5, [-9, -9, 0, 0], [9.05, 9.05]),

@@ -31,8 +31,11 @@ import type { Levelled } from "./walls.ts"
 
 /** The least step the walls stop, m: under the metre no one is to be lifted (the issue's measure), as a walker crosses an edge at a slant. */
 const STEP = 0.8
-/** How far past where a deck's walkers go, round its end, the steps are walled, m: the deck's last few metres and the road's first. */
-const ROUND = 4
+/**
+ * How far past where a deck's walkers go, round its end, the steps are walled, m: the deck's last few metres and the road's
+ * first. 1352409596 lifts a walker 6.4 m from its end.
+ */
+const ROUND = 6
 /** How far apart an edge is read along it, m. */
 const ALONG = 0.25
 /**
@@ -218,11 +221,18 @@ export const endSteps = (
           { x: pts.at(-2)!, y: pts.at(-1)!, deck, ux: last.ux, uy: last.uy },
         ]
   })
-  const near = nearBoxes(
-      ends.map(({ x, y, deck }) => grownBox([x, y, x, y], walkSide(roads[deck.road]!) + ROUND)),
-    ),
+  const reach = ({ deck }: End) => walkSide(roads[deck.road]!) + ROUND,
+    // Which roads to look at, by the squares about the ends, and which points lie round an end: within its reach.
+    near = nearBoxes(ends.map((e) => grownBox([e.x, e.y, e.x, e.y], reach(e)))),
+    rounds = segIndex<true>(),
     ways = waysOnto(ground, roads, lines, ends),
     carriageways = segIndex<number>()
+  for (const e of ends) rounds.add(e.x, e.y, e.x, e.y, reach(e), true)
+  const byEnd = (x: number, y: number): boolean => {
+    let by = false
+    rounds.within(x, y, () => void (by = true))
+    return by
+  }
   roads.forEach((r, i) => {
     if (near(...grownBox(ringBox(lines[i]!.pts), r.w / 2)))
       carriageways.addLine(lines[i]!.pts, r.w / 2, i)
@@ -275,7 +285,7 @@ export const endSteps = (
       const [px, py] = edge[Math.max(0, q - 1)]!,
         [qx, qy] = edge[Math.min(edge.length - 1, q + 1)]!,
         len = Math.hypot(qx - px, qy - py)
-      if (len === 0 || !near(x, y, x, y)) return close()
+      if (len === 0 || !byEnd(x, y)) return close()
       const nx = (py - qy) / len,
         ny = (qx - px) / len,
         across = ACROSS.map((off) => atGrade(x + nx * off, y + ny * off)),
