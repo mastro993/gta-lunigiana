@@ -4,10 +4,10 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { edgeIndex, midpointOf } from "../edges.ts"
-import { fitLanes, laneOf } from "../lanes.ts"
+import { fitLanes, laneOf, startsOn } from "../lanes.ts"
 import { allNodes } from "../map/__tests__/graph-at.ts"
 import { roadLevel } from "../map/ground.ts"
-import { graph } from "../map/index.ts"
+import { graph, laneOffset } from "../map/index.ts"
 import {
   allowsModel,
   cruiseFor,
@@ -19,7 +19,7 @@ import {
   trafficIndex,
   walkIndex,
 } from "../route.ts"
-import { LANE_CLASS_SPECS } from "../vehicles.ts"
+import { LANE_CLASS_SPECS, VEHICLES } from "../vehicles.ts"
 import {
   assertDeadEnds,
   assertLanesClear,
@@ -220,5 +220,24 @@ test("fitLanes: by Monzone the trucks and the Apes get no lane on an edge that c
     )
     const kept = gentle.filter(({ edge }) => fits(edge)).length
     assert.ok(kept > gentle.length / 2, `${cls}: ${kept} of ${gentle.length} gentle edges`)
+  }
+})
+
+// Regression: a bank stands up to 1 m over the edge of a level road under a bridge by Monzone (1231378507), where a truck's
+// outer wheel climbed 19%; dropped there, the trucks lost every lane round Monzone, which hangs on that road.
+test("lanes: a truck's lane keeps off a bank at the road's edge, nearer the middle but on its own half, rather than go", () => {
+  const edges = graph.trafficEdges.filter((edge) => roadOf(edge).id === 1231378507)
+  const banked = edges.filter((edge) =>
+    [false, true].some((forward) => !startsOn("truck", edge, forward, laneOffset(roadOf(edge)))),
+  )
+  assert.ok(banked.length > 0, "a bank over its edge")
+  for (const edge of banked) {
+    const sides = fitLanes("truck", edge),
+      least = Math.min(...sides)
+    assert.ok(
+      least >= VEHICLES.truck.width / 2 && least < laneOffset(roadOf(edge)),
+      `${sides.join(", ")} m on edge ${edge}`,
+    )
+    assert.ok(allowsModel(edge, "truck"), `edge ${edge}`)
   }
 })

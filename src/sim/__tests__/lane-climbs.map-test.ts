@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { DEFAULT_HANDLING } from "../handling.ts"
-import { fitLanes, laneOf, lanePoint, roadOf, startsOn, steepestClimb } from "../lanes.ts"
+import { fitLanes, laneOf, lanePoint, roadOf, steepestClimb } from "../lanes.ts"
 import { groundZ, roadLevel } from "../map/ground.ts"
 import { graph, laneOffset, MAP } from "../map/index.ts"
 import { drive } from "../testing.ts"
@@ -118,23 +118,4 @@ test("lanes: the side of a one-way road nothing drives takes no lane from the le
       fitLanes("truck", edge).every((side) => side >= 0),
       `no truck lane fits edge ${edge}`,
     )
-})
-
-// Regression: a bank stands up to 1 m over the edge of a level road under a bridge by Monzone (1231378507), where a truck's
-// outer wheel climbed 19%; dropped there, the trucks lost every lane round Monzone, which hangs on that road.
-test("lanes: a truck's lane keeps off a bank at the road's edge, nearer the middle but on its own half, rather than go", () => {
-  const edges = graph.trafficEdges.filter((edge) => roadOf(edge).id === 1231378507)
-  const banked = edges.filter((edge) =>
-    [false, true].some((forward) => !startsOn("truck", edge, forward, laneOffset(roadOf(edge)))),
-  )
-  assert.ok(banked.length > 0, "a bank over its edge")
-  for (const edge of banked) {
-    const sides = fitLanes("truck", edge),
-      least = Math.min(...sides)
-    assert.ok(
-      least >= VEHICLES.truck.width / 2 && least < laneOffset(roadOf(edge)),
-      `${sides.join(", ")} m on edge ${edge}`,
-    )
-    assert.ok(hasLane("truck", edge, true) && hasLane("truck", edge, false), `edge ${edge}`)
-  }
 })
