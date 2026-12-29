@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { edgeIndex, midpointOf } from "../edges.ts"
-import { bankOn, fitLanes, laneOf } from "../lanes.ts"
+import { bankOn, fitLanes, fitRun, laneOf } from "../lanes.ts"
 import { allNodes } from "../map/__tests__/graph-at.ts"
 import { roadLevel } from "../map/ground.ts"
 import { graph, laneOffset } from "../map/index.ts"
@@ -199,6 +199,15 @@ test("the traffic, walk and pasture views of the one grid of every edge answer n
 })
 
 // lane-climbs.map-test.ts checks every lane of the map.
+test("fitRun: a run of the traffic edges is the two halves of it, one after the other, every edge's lanes the same", () => {
+  // A run of 80,000 holds two or three of Lunigiana's edges.
+  const [first, second] = [fitRun(40_000, 80_000), fitRun(40_001, 80_000)],
+    whole = fitRun(20_000, 40_000)
+  assert.ok(first.edges.length > 0 && second.edges.length > 0)
+  assert.deepEqual([...first.edges, ...second.edges], [...whole.edges])
+  assert.deepEqual([...first.sides, ...second.sides], [...whole.sides])
+})
+
 test("fitLanes: by Monzone the trucks and the Apes get no lane on an edge that climbs past what they start on from end to end, and lanes on the gentle ones", () => {
   const climbs = [...trafficIndex.around(STATION.x, STATION.y, [0, REACH])]
     .filter((edge) => graph.edgeLength(edge) > 5)

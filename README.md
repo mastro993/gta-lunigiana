@@ -80,16 +80,15 @@ You need:
 
 - **Node 24**, the version pinned in `.node-version`
 - **pnpm 10**, which `corepack enable` installs
-- **The GitHub CLI**, signed in with `gh auth login`, which downloads the map's inputs
 - **A browser with WebGL**
+- **The GitHub CLI**, if you like: signed in with `gh auth login`, it lets `pnpm maps` download maps that are already built
 
-The maps are not in git, so you build them once from about 720 MB of pinned survey data. The build takes about 25 minutes on an Apple M5 Pro and up to 3 GB of memory. To set everything up, run:
+The maps are not in git. `pnpm maps` downloads about 720 MB of pinned survey data, then downloads the built maps or builds them. A build took six minutes on an 18-core Mac, and each of its processes can use up to 3 GB of memory. To set everything up, run:
 
 ```sh
 git clone https://github.com/mastro993/gta-lunigiana.git
 cd gta-lunigiana
 pnpm install
-pnpm fetch-raw
 pnpm maps
 pnpm dev
 ```

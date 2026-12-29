@@ -1,6 +1,7 @@
 # The map
 
-`pnpm map` runs `src/tools/build-map.ts`. It turns the pinned inputs in `data/raw` into the default
+`pnpm map` runs `src/tools/build-map.ts`. Unless the map is already built somewhere from the same
+inputs ([One build a map](map/one-build-a-map.md)), it turns the pinned inputs in `data/raw` into the default
 Lunigiana map of its eleven parts, lucido, fivizzano, fosdinovo, aulla, sarzana, bagnone, comano,
 pontremoli, coast, cisa and zeri ([Projection and play area](map/parts.md#projection-and-play-area)):
 the global file `src/sim/map/monzone.bin`, its tiles of 2 km in `src/sim/map/monzone/` (see [Map
@@ -18,7 +19,7 @@ two builds of Lunigiana differed by one parked car's spot. So the build calls Ri
 `+ − × ÷` and `Math.sqrt`, which every CPU rounds the same) for those, as the sim does, and keeps
 V8's `Math.hypot`, which V8 computes from the same operations (`Ops.hypot` would move many of its
 results by a last bit). `map-key.test.ts` fails on a `Math` call or `**` of that list in any file
-the build imports. It prints the end of each stage (seconds from the start and the process's
+the build's programs import. It prints the end of each stage (seconds from the start and the process's
 resident memory then), the rail's fit to the CTR per piece ([The rail on the CTR](map/rail-on-ctr.md)),
 each platform ([The railway in the map](map/railway.md)), and a summary: the
 build hash, the tile count, the bytes written and the largest tile, the overview's size, the play
@@ -58,7 +59,7 @@ lines.
 |---|---|
 | [The parts of Lunigiana](map/parts.md) | each part's rectangle, mask and places, and the projection's origin |
 | [Adding a part](map/adding-a-part.md) | masks, fetch order, grown boxes, size limits: what the `map-part` skill's steps rest on |
-| [Tools for parts and maps](map/tools.md) | flags and output of `footprint-check`, `rt-index`, the `pick-*` tools, `coverage`, `ortho`, `playtest`, `stream-setup`, `map-diff`, `preview-map`, `canopy-gate` |
+| [Tools for parts and maps](map/tools.md) | flags and output of `footprint-check`, `rt-index`, the `pick-*` tools, `coverage`, `ortho`, `playtest`, `map-diff`, `preview-map`, `canopy-gate` |
 | [Play area and built terrain](map/play-area.md) | the outline of the parts' union and how lines, rings and points are clipped to it |
 | [Cesena](map/cesena.md) | Cesena's region: its inputs, extent and what differs from Lunigiana |
 | [Test regions](map/test-regions.md) | the regions built only for tests: the L, `lunigiana-lucido`, `lunigiana-3x` |
@@ -73,6 +74,7 @@ lines.
 | [Sources: fetching them](map/sources-fetching.md) | what `fetch-rt` and `fetch-lig` download and how, the canopy's chain, hydrology figures, sources used only to verify |
 | [Map inputs](map/inputs.md) | how to rebuild the maps from the pinned inputs, where the inputs are stored, how to change one, and what each holds |
 | [Pinned inputs and CI](map/raw-inputs.md) | `data/raw.lock.json`, `fetch-raw`, `pin-raw`, `mirror-raw`, and CI's map build |
+| [One build a map](map/one-build-a-map.md) | when a map is built and when it is reused: its key, the machine's store, CI's maps, the build's kept pieces |
 
 ### The build, in order
 

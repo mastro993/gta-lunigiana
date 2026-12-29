@@ -194,11 +194,38 @@ const reaches = (b: BuildingF, cuts: ReadonlyArray<Cut>) =>
     }),
   )
 
+/** Where the horizontal line at `y` crosses the edges of `ring`, x by x: a point of it is in the ring when an odd number lie past it (`pointInRing`'s own arithmetic). */
+const crossingsOf = (ring: ReadonlyArray<number>, y: number): Array<number> => {
+  const out: Array<number> = [],
+    n = ring.length / 2
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const xi = ring[2 * i]!,
+      yi = ring[2 * i + 1]!,
+      xj = ring[2 * j]!,
+      yj = ring[2 * j + 1]!
+    if (yi > y !== yj > y) out.push(((xj - xi) * (y - yi)) / (yj - yi) + xi)
+  }
+  return out
+}
+
+/** Whether an odd number of `crossings` lie past `x`. */
+const oddPast = (crossings: ReadonlyArray<number>, x: number): boolean => {
+  let odd = false
+  for (const at of crossings) if (x < at) odd = !odd
+  return odd
+}
+
+/** How far past its reach a corridor is still tested, m: more than a distance's rounding, so no cell in reach is missed. */
+const SLACK = 1e-6
+
 /**
  * Footprint `b` rasterised at FOOTPRINT_RES m minus the `roads` corridors that reach inside it, each
  * grown by `pad` m, or undefined when none reaches inside it ungrown. With a pad, a corridor that
  * reaches the outline by less than a cell (no cell centre inside it: a corner poking in) carves it
  * too, so its walls are traced clear of the corridor rather than left on the outline inside it.
+ * A row's cells are tested against the ring's crossings of that row and the corridors that reach it,
+ * and the rows no corridor reaches are filled only once one cuts another row: each cell against every
+ * vertex and corridor took 98 of Cesena's 528 s.
  */
 const carved = (b: BuildingF, roads: Arches, pad = 0) => {
   const [x0, y0, x1, y1] = ringBox(b.outer)
@@ -212,14 +239,19 @@ const carved = (b: BuildingF, roads: Arches, pad = 0) => {
   const blocked = new Uint8Array(cw * ch),
     holes = b.holes ?? []
   let cut = false
-  for (let j = 0; j < ch; j++)
+  const fillRow = (j: number, near: ReadonlyArray<Cut>) => {
+    const y = gy + (j + 0.5) * res,
+      outer = crossingsOf(b.outer, y),
+      inner = holes.map((h) => crossingsOf(h, y))
+    if (outer.length === 0) return
     for (let i = 0; i < cw; i++) {
-      const x = gx + (i + 0.5) * res,
-        y = gy + (j + 0.5) * res
-      if (!pointInRing(x, y, b.outer) || holes.some((h) => pointInRing(x, y, h))) continue
+      const x = gx + (i + 0.5) * res
+      if (!oddPast(outer, x) || inner.some((h) => oddPast(h, x))) continue
       let inside = false,
         clear = true
-      for (const [ax, ay, bx, by, h] of cuts) {
+      for (const [ax, ay, bx, by, h] of near) {
+        const reach = h + pad + SLACK
+        if (x < Math.min(ax, bx) - reach || x > Math.max(ax, bx) + reach) continue
         // No object a cell (`segDist2` makes one): the features stage made about 87 GB of them on
         // Lunigiana.
         const d2 = segD2(x, y, ax, ay, bx, by)
@@ -229,10 +261,18 @@ const carved = (b: BuildingF, roads: Arches, pad = 0) => {
       if (inside) cut = true
       if (clear) blocked[j * cw + i] = 1
     }
-  if (!cut && pad > 0) cut = reaches(b, cuts)
-  return cut
-    ? { grid: { cell: res, cols: cw + 1, rows: ch + 1, x0: gx, y0: gy }, blocked }
-    : undefined
+  }
+  const rows = Array.from({ length: ch }, (_, j) => {
+    const y = gy + (j + 0.5) * res
+    return cuts.filter(([, ay, , by, h]) => {
+      const reach = h + pad + SLACK
+      return y >= Math.min(ay, by) - reach && y <= Math.max(ay, by) + reach
+    })
+  })
+  rows.forEach((near, j) => near.length > 0 && fillRow(j, near))
+  if (!cut && !(pad > 0 && reaches(b, cuts))) return undefined
+  rows.forEach((near, j) => near.length === 0 && fillRow(j, near))
+  return { grid: { cell: res, cols: cw + 1, rows: ch + 1, x0: gx, y0: gy }, blocked }
 }
 
 /**

@@ -16,7 +16,15 @@ import { buildingCentre } from "../map/building-centre.ts"
 import { type BuildingType, familyOf } from "../map/building-types.ts"
 import { type Cover, coverAt, OPEN_COVERS } from "../map/cover.ts"
 import type { Layer } from "../map/format/tile-file.ts"
-import { ANCHOR, type Building, type FarmEntry, graph, heightAt, MAP } from "../map/index.ts"
+import {
+  ANCHOR,
+  type Building,
+  byTile,
+  type FarmEntry,
+  graph,
+  heightAt,
+  MAP,
+} from "../map/index.ts"
 import { type CellGrid, cellBox, cellGrid, queryCells } from "../map/lattice.ts"
 import { derived, eachTile, type Tile } from "../map/tiles.ts"
 import { buildingAt, buildingsIn } from "../map/vectors.ts"
@@ -54,22 +62,23 @@ const FARM_CELL = 64
  * The farms among `buildings` (each with its index in the whole map's list, ascending: the whole map's at the build) for
  * the tiles (`TileData.farms`): the farm kinds of building standing on open land (the land cover at its centre), rural
  * where fewer than `RURAL` people live within `RURAL_REACH` m. It reads the land cover under every building, so the build
- * bakes it; `bake.map-test.ts` checks it is current (`bake.test.ts` the farms by Monzone).
+ * bakes it, tile by tile (`byTile`); `bake.map-test.ts` checks it is current (`bake.test.ts` the farms by Monzone).
  */
-export const bakeFarms = ({ ids, items }: Layer<Building>): Array<FarmEntry> =>
-  items.flatMap((b, k) => {
-    if (!isFarm(b.type)) return []
-    const { x, y } = buildingCentre(b)
-    const cover = coverAt(x, y)
-    if (!OPEN_COVERS.has(cover)) return []
-    return [
-      {
-        building: ids[k]!,
-        rural: residentsNear(x, y, RURAL_REACH) < RURAL,
-        pen: PENS.has(b.type) || cover === "farmyard",
-      },
-    ]
-  })
+export const bakeFarms = ({ ids, items }: Layer<Building>): Array<FarmEntry> => {
+  const kept = items.flatMap((b, k) => (isFarm(b.type) ? [{ k, ...buildingCentre(b) }] : [])),
+    out: Array<FarmEntry> = []
+  for (const n of byTile(kept.length, (n) => kept[n]!)) {
+    const { k, x, y } = kept[n]!,
+      cover = coverAt(x, y)
+    if (!OPEN_COVERS.has(cover)) continue
+    out.push({
+      building: ids[k]!,
+      rural: residentsNear(x, y, RURAL_REACH) < RURAL,
+      pen: PENS.has(items[k]!.type) || cover === "farmyard",
+    })
+  }
+  return out.sort((a, b) => a.building - b.building)
+}
 
 /** One tile's farms: each with its centre, and their grid on the lattice of `FARM_CELL` m cells from `ANCHOR`. */
 interface TileFarms {

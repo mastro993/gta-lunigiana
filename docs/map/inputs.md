@@ -12,23 +12,22 @@ pnpm fetch-raw
 pnpm maps
 ```
 
-`pnpm fetch-raw` downloads only the files `data/raw` lacks or holds with other bytes, so a second
-run downloads nothing. It checks every download's SHA-256 and size against `data/raw.lock.json` and
-fails, changing nothing, if one differs. `pnpm maps` runs `pnpm map`, which builds Lunigiana, then
-`pnpm map --region cesena`, then `pnpm map --region lunigiana-l`, the L test region, which `pnpm
-test:map` checks (into `test-maps/`); `pnpm check` needs all three. The Lunigiana build reads only
-`data/raw` and peaks within the 3 GB resident that the scale check asks. `pnpm map` runs node with
-`--heap-growing-percent=20 --max-semi-space-size=16` and macOS's large-block allocator cache off
-(`MallocLargeCache=0`), which hold the peak there: plain `node src/tools/build-map.ts` peaks past it
-([Pipeline](pipeline.md)). Its output is deterministic: with the same inputs, `monzone.bin` (gzipped)
-and its tiles gunzip to the same bytes on every machine, arm64 and x64 alike, and carry the same
-build hash, and the full map's `overview.png` holds the same pixels; all of them come out
-byte-identical with the same Node build (another zlib or OS compresses differently). The build
-computes its trigonometry with Ritmo's `Ops`, not V8's `Math`, which rounds differently on arm64 and
-x64 ([The map](../map.md)). Never edit the map files by hand: when the code that bakes their tables
-or paints the overview changes, `pnpm test:map` fails (and `pnpm test`, for the parked spots, water
-beds and farms by Monzone) until `pnpm map` and `pnpm map --region cesena` run again (`pnpm maps`
-runs both).
+`pnpm fetch-raw` fetches only the files `data/raw` lacks or holds with other bytes, so a second run
+downloads nothing. It checks every file's SHA-256 and size against `data/raw.lock.json` and fails,
+changing nothing, if one differs. `pnpm maps` runs it first, then builds, side by side, each of
+Lunigiana's map, Cesena's and the L test region (into `test-maps/`, which `pnpm test:map` checks)
+that neither this machine nor CI has built from the same inputs ([One build a
+map](one-build-a-map.md)); `pnpm check` needs all three. The build reads only `data/raw` and
+`data/parts`, and each of its processes stays within the 3 GB resident that the scale check asks
+([Pipeline](pipeline.md#the-builds-memory)). Its output is deterministic: with the same inputs,
+`monzone.bin` (gzipped) and its tiles gunzip to the same bytes on every machine, arm64 and x64
+alike, and carry the same build hash, and the full map's `overview.png` holds the same pixels; all
+of them come out byte-identical with the same Node build (another zlib or OS compresses
+differently). The build computes its trigonometry with Ritmo's `Ops`, not V8's `Math`, which rounds
+differently on arm64 and x64 ([The map](../map.md)). Never edit the map files by hand: when the code
+that bakes their tables or paints the overview changes, `pnpm test:map` fails (and `pnpm test`, for
+the parked spots, water beds and farms by Monzone) until `pnpm map` and `pnpm map --region cesena`
+run again (`pnpm maps` runs both).
 
 ## Rebuilding Cesena
 
@@ -52,7 +51,8 @@ stores 10 GiB and serves 10 GiB a month, Actions downloads included, while relea
 total or bandwidth limit (up to 2 GiB each, 1000 to a release). A pinned asset is never replaced, so
 an old commit's lock still fetches what it pinned. Commits before issue #6 tracked `data/raw` and
 the maps, so git overwrites or deletes them whenever it moves a checkout across that change (a pull,
-a rebase, a checkout); run `pnpm fetch-raw` and `pnpm maps` again afterwards.
+a rebase, a checkout); run `pnpm maps` again afterwards, which takes the inputs and any map already
+built from them out of the machine's store.
 
 ## Changing the inputs
 

@@ -63,7 +63,7 @@ Each step meets the rules in [New map part or biome](../../../docs/standards/map
 
 10. **PR.**
     1. Bring the branch up to `origin/main`: rebase it before its first push, and merge `origin/main` into it after. Done when `git rev-list --count HEAD..origin/main` prints 0 after `git fetch origin`.
-    2. Run map-change's step 2 check. If it prints `inputs moved` for a map, the update moved a map input: build and check again through map-change's steps 5 and 8, then measure again as step 7.2 says. Done when the check prints `good` for each map and `pnpm check` has exited 0 on those builds.
+    2. Run `pnpm maps`. If a map is not `up to date`, the update moved a map input: check again through map-change's step 8, then measure again as step 7.2 says. Done when `pnpm maps` says `up to date` for each map and `pnpm check` has exited 0 on those builds.
     3. Run map-change's step 9: pin the inputs as the user agreed in step 1.3, and fill in the headroom line. Done as that step says.
     4. When the user asks for the PR, open it from `.github/pull_request_template.md` with what the [PR](../../../docs/standards/map.md#new-map-part-or-biome) rule lists. Done when the body holds each item of the rule.
     5. Read the Pullfrog bot's review on the PR, and fix each finding that holds. Done when CI is green and each finding that holds is fixed.

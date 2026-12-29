@@ -1,6 +1,6 @@
 # Checks: map tests
 
-`node --test` over every `*.map-test.ts` in `src` (`pnpm test:map`): the map checks, each over
+Every `*.map-test.ts` in `src` (`pnpm test:map`): the map checks, each over
 every tile, chunk or feature of a layer of the shipped maps, so their cost grows with the map;
 where one guards code rather than data, `pnpm test` keeps it over the tiles or features round
 Monzone station. `pnpm test:map` runs half as many files at once as the machine has cores
@@ -12,8 +12,9 @@ once (within a `pnpm check`) took about 550 s of wall clock and 5,400 s of CPU o
 at once 628 s and 4,711 s on 7.5; 4 at once 939 s and 4,452 s on 4.7. Fewer at once spend less CPU
 on the same tests, and half the cores keeps the wall clock within 15% of all but one. The peak
 memory stays 24–29 GB summed whatever the count: a single file reaches 6–8 GB. CI runs these files
-in six shards of its own (`--test-shard`), not through this script, two at once: three of the
+and the long ones in seven shards of its own, two at once: three of the
 ground's slices, about 5.5 GB each at their peak, took down its 16 GB runners.
+
 The suffix is not `*.map.test.ts` because `node --test` cannot leave files out of
 a glob, and that name matches `*.test.ts`. They sit in `__tests__` beside the tests (the lint rule in [Checks and CI](checks.md)), and their shared checks in helper modules there (`route-checks.ts`, `trunk-corners.ts`,
 `verges.ts`, `chunk-tile-checks.ts`, `chunk-tile-spots.ts`, `chunk-trees.ts`, `chunk-cut.ts`,
@@ -280,3 +281,20 @@ areas in, `pnpm test`'s 1,208 tests in 204 files take 10.9–11.6 s (105 s) and 
 under a load average of 11–48, two performance cores held by other work throughout. It is
 throughput, not a long file, that sets the wall clock now: the 13 workers stay busy to the end,
 and the slowest file takes 1.9 s alone.
+
+## The passes kept
+
+`test:long` and `test:map` go through `src/tools/test-memo.ts`, which runs the files with node's
+runner but those that passed before on the same code and files
+([ADR 0015](../adr/0015-keep-the-passes-of-slow-tests.md)): a pass is kept in the machine's store
+([One build a map](../map/one-build-a-map.md#where-a-map-comes-from)) under the test file's bundle,
+with the paths it read as it ran (`src/tools/test-reads.ts`, preloaded into its process and every node
+process and thread it starts), the code those threads and processes load among them, and a hash of
+what was there. So a second `pnpm check` runs of these what the edit between the two reached. The run
+ends with the files whose passes it could not keep and why (one that starts `git`, or a thread the
+recorder does not see, say). `--fresh` runs every file. The files' bundles are made in a process that ends
+before the tests start (`src/tools/code-keys.ts`): the bundler keeps the memory it took, up to 6 GB for
+all of them, which beside two of the largest map tests (`tiles.map-test.ts` peaks near 9 GB) took down
+a 16 GB runner. `test-memo.test.ts` checks what moves a pass,
+what bars one, the split between shards and the recorder, and `test-memo.long-test.ts` the runner
+whole, on small repositories: what it runs, keeps, skips and never keeps.
