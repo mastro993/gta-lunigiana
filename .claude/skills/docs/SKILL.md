@@ -8,6 +8,7 @@ description: Use when you need to know how a part of the game or its map build b
 `docs/` holds over 300,000 words, more than a context can: find the section, then read its lines.
 
 - Six hubs, `docs/<area>.md` (architecture, audio, gameplay, map, water, weather), each list the topic files in `docs/<area>/` and what each is for.
+- Three pages stand outside the hubs: `docs/places.md` (what stands on each part of the map), `docs/controls.md` (every key and touch control, the HUD) and `docs/development.md` (the `pnpm` scripts, the repository layout, seeds, dev tools).
 - `docs/standards/` holds the rules a change meets, `docs/adr/` the decisions and why, and `docs/specs/` designs as they were decided. For what the game does now, a topic file wins over a spec or an ADR.
 
 ## Find
@@ -24,7 +25,7 @@ When words miss, search the path of the source file that does it, then read the 
 
 ## Change
 
-- Each fact has one home, the topic file whose row in the hub covers it. Search for the fact first: edit the section that holds it, and link to it from elsewhere.
+- Each fact has one home, the topic file whose row in the hub covers it, or one of the three pages outside the hubs. Search for the fact first: edit the section that holds it, and link to it from elsewhere.
 - A new topic file gets a row in its hub's table, saying what it is for.
 - A file past the word cap (`MOST_WORDS` in `src/tools/__tests__/docs.test.ts`) is split by topic.
 - Code comments quote headings and bold names, and files link to headings. Keep their words, or change every quote and link with them.

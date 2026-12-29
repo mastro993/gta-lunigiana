@@ -4,8 +4,8 @@
 // - `tree`: the tree the run checks out. A pull request's run that passes uploads `tested-<tree>`.
 // - `markdown`: on a pull request, true when every file it changes is Markdown or under docs/ (the
 //   merge commit against its first parent, the base; a file moved counts at both its paths), so the
-//   run skips the long and the map tests, which read neither. Lint and `pnpm test` still run: two
-//   tests read README.md.
+//   run skips the long and the map tests, which read neither. Lint and `pnpm test` still run: their
+//   tests read CREDITS.md, every Markdown link and the docs' layout.
 // - `maps`: each region of `MAPS` as JSON, for the jobs' matrix: its map's artifact and the run that
 //   holds it, "" for one this run must build, and the same of its cut (ci-map.ts). On main the run
 //   that tested the tree comes first, so main deploys the map it built.
