@@ -22,7 +22,7 @@ the Sagro and Solco basins have moved since, and the OSM and UCS quarry outlines
 match the terrain cut there. The datum residual is fitted on the 2010 flight; the 2012 tiles agree
 with it within about 0.2 m of elevation, but their horizontal fit is not checked (the 2009 sheets'
 buildings stand there, but nothing has matched them against the 2012 flight's surface model). The
-cells no flight covers ([Sources: OSM and the surveys](sources-surveys.md)) are smoother: the 10 m DTM's
+cells no flight covers ([Terrain beyond the LiDAR](sources-terrain.md#terrain-beyond-the-lidar)) are smoother: the 10 m DTM's
 (0.63 km² of lucido, south of Tenerano and round the Cava Bardiglio, and 0.33 km² of Fivizzano's
 0.56 km² without LiDAR, along the border with Emilia in Fivizzano's and Sillano Giuncugnano's
 comuni, where the surface model holds the other 0.23 km², and 2.13 km² of Fosdinovo's 4.42 km²
@@ -104,7 +104,7 @@ The retaining walls between them are for the render to draw.
 
 The CTR's track lines carry no heights. On the line's at-grade track, sampled every 2 m against the
 LiDAR's ground (`loadDtm`), the bed lies within 0.09 m of it at the median and 0.56 m at p90 (0.10
-and 0.90 m on lucido alone, whose figures by an earlier measure were 0.10 and 0.86 m: [Profiles: chains, junctions and decks](profiles-chains.md));
+and 0.90 m on lucido alone, whose figures by an earlier measure were 0.10 and 0.86 m: [The ground's climb and the passes](profiles-grades.md#the-grounds-climb-and-the-passes));
 where the ground is steeper than the limit allows or bends within the 100 m smoothing it stays off:
 up to 1.3 m under the ground and 3.2 m over it along Monzone's station (s 8568–8818), 2.2 m under it
 south of Gragnola (s 11318–11568), 4.5 m over it past the Aulella bridge north of Gragnola (s

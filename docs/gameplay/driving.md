@@ -40,7 +40,7 @@ Simulation preset). A new game starts on the Balanced preset ([Presets](handling
 
 Each wheel is a spring (the body's ride frequency, 1.2 Hz for the bus to 2.5 Hz for the tractor) and a damper against the ground under
 it (`groundZ`: the drawn terrain, station platforms and road ribbons, blended where a junction's
-ribbons overlap, see [map.md](../map/limits-accepted.md)), plus a bump stop past 0.1 m of travel
+ribbons overlap, see [Junction profiles disagree](../map/limits-terrain-roads-rail.md#junction-profiles-disagree)), plus a bump stop past 0.1 m of travel
 and anti-roll bars, stiffer at the front so cars understeer at the limit. The body pitches when it
 brakes or accelerates, rolls in corners (about 4° per g in a Panda), leaves the ground over a crest
 or a ramp and lands. In the air the tumbling slows a little.

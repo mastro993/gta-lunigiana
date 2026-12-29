@@ -109,8 +109,7 @@
   decks](walls-under-decks.md)). Built without the walls under the decks, or without the verges'
   openings round the ends, it fails on every region (the ground the pass lowers keeps most decks
   out of reach). On Lunigiana it lists what no rule clears, each item of which must still
-  fail, so a fix drops it, while any other failure fails it ([Known data
-  limitations](limits-accepted.md)): the steps' bridge 717897184's last end, in a
+  fail, so a fix drops it, while any other failure fails it ([Micro-mapped knots break the level rule](limits-edges-villages.md#micro-mapped-knots-break-the-level-rule)): the steps' bridge 717897184's last end, in a
   micro-mapped knot by Aulla.
 - `src/sim/__tests__/deck-end-lifts.map-test.ts`, `deck-end-lifts-cesena.map-test.ts` and
   `deck-end-lifts-l.map-test.ts` (issue #300; the L's skipped without its build, failing in CI):

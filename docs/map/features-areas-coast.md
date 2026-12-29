@@ -16,7 +16,7 @@ ground and they stay no area; an orchard of other trees is no area either. Mount
 `natural=fell`, `landuse=meadow`/`grass` are `grassland`. Water: `natural=water` with `water=river`
 (or `waterway=riverbank`) is a `river` polygon, the bed its river spreads over; with `water=lake`,
 `reservoir`, `pond` or `basin`, or no `water` tag, a `lake`, its level its `ele` when it has one
-(the rule is in [River carving and catchments](water-carving.md#river-carving-and-catchments)), but
+(the rule is in [Water areas](water-areas.md#water-areas)), but
 water with no `water` tag that a watercourse of its very name runs through (a vertex inside it) is
 that river's polygon (`riverOf` in `features.ts`, issue #20): OSM's lower Calcandola (way
 814811500), held as a lake at its lowest edge node, 3.1 m by the Magra and up to 17 m under the
@@ -114,7 +114,7 @@ sea.
 - **The breakwaters**: `man_made=breakwater` and `groyne` closed ways and multipolygons as OSM
   draws them, and an open way as a ring 3.5 m wide along it (mitred at its bends, at most 2 half
   widths out), are `rock` areas raised to `BREAKWATER_TOP`, 1.5 m a.s.l., once the sea is carved
-  under them ([River carving and catchments](water-carving.md#river-carving-and-catchments)),
+  under them ([The sea floor](water-areas.md#the-sea-floor)),
   walkable but walled for vehicles along each ring (a `breakwater` barrier, [Collision walls](walls.md)): rocks too steep to drive
   up. Most lie on the land side of OSM's coastline, which runs round them (the Molo di Fiumaretta,
   681229214, among them), and the reef is a hole in the sea.

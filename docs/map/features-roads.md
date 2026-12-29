@@ -61,7 +61,7 @@ where nobody walks or parks and no Ape drives.
   4.5, 3.5, 3, 1.5 and 2 m) or their `lanes` width (the SR445 on lucido, 7 m). The 2009 sheets'
   road surfaces give roads their width, and some their surface, but none a name (the "Strada
   comunale per Campo Cecina" 6.5 → 5.6 m),
-  and where a road widens its profile's bench moves the terrain ([Profiles: chains, junctions and decks](profiles-chains.md)).
+  and where a road widens its profile's bench moves the terrain ([Writing profiles into the grid](profiles-grades.md#writing-profiles-into-the-grid)).
 - Roads still unnamed take a street name from addresses (`nameFromAddresses` in `addresses.ts`).
   An address stands by its own road: each `addr:street` votes for the OSM road way whose vertex
   is nearest it within 100 m (`REACH`), over every part's extract with the ways whole, and the

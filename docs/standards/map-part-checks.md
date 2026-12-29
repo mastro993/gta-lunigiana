@@ -90,8 +90,7 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   each of which must still fall short, and at a crossing on a path's or steps'
   bridge or tunnel no fit of the path pass could clear from its ends at grade, a path or steps at
   grade it crosses free between the vertices it shares with another way (micro-mapped crossings too
-  short from their ends, left out by rule: [Known data
-  limitations](../map/limits-accepted.md)). The level rule (`onOneLevel`) is code, so a
+  short from their ends, left out by rule: [Micro-mapped knots break the level rule](../map/limits-edges-villages.md#micro-mapped-knots-break-the-level-rule)). The level rule (`onOneLevel`) is code, so a
   failure on a new part is the data's (a deck too low over what it crosses, a crossing a fit could
   clear) or the profiles' pass's: fix that for every crossing alike, never by listing a new part's
   crossing but a known limit (above; [Checks: rail and profiles](../map/checks-rail-profiles.md#levelsmap-testts)).
@@ -238,7 +237,7 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
 - Every river leaves the play area down its own course, wherever the outline cuts it: the catchments
   (`catchment.ts`) burn the water beyond the play area too, owning no node, and keep the water that
   comes in from beyond the grid at its ground, so that an entry is no outlet for the water it joins
-  ([River carving and catchments](../map/water-carving.md#river-carving-and-catchments)). An edge
+  ([The water beyond the play area](../map/water-carving.md#the-water-beyond-the-play-area)). An edge
   with ground past it, short of the box's edge or a notch, is no outlet: with the play area's water
   alone burned, the fill made a lake of a river cut there, and D8 drained it out along another
   water's trench (Fosdinovo's north edge cut the Bardine, whose basin drained out up the Canale del

@@ -132,7 +132,7 @@ aspect fit `groundAt` and the renderer apply.
   images give issue #16's table (the lowest 100 m band on the line by region and aspect class) to
   the band.
 - **The pistes** (issue #26). `groundAt` reads the height, the aspect and the slope and no land
-  cover, so the Zum Zeri pistes ([map.md](../map/features-roads.md): grass cleared of its
+  cover, so the Zum Zeri pistes ([Pistes and lifts](../map/features-ski.md#pistes-and-lifts): grass cleared of its
   woods, inside the window the snow was measured over) whiten with the line as the ground round
   them does, and the renderer draws them white by the same shader: a new game in mid-January finds
   them white, one in mid-July or on the default start (22 October) bare (`zum-zeri.map-test.ts`,

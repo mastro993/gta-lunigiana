@@ -152,7 +152,7 @@ their areas in its buffer; the passes over the windows reuse one buffer for each
 Once
 every tile is written, the terrain is brought under the at-grade roads' carriageways
 (`carriageway-lid.ts`) and the ground under the decks is lowered (`deck-ground.ts`), on the whole
-grid ([Profiles: chains, junctions and decks](profiles-chains.md)):
+grid ([Profiles: terrain under carriageways and decks](profiles-ground.md)):
 a carriageway's triangle reads the nodes round it and where a deck stands clear of the ground is
 read along it, both across the tiles' seams, so neither is a window's work. A water sample over a
 cell the carriageways lowered reads its ground again after them, for the perched check.

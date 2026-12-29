@@ -94,7 +94,7 @@ straights stays for `roundCorners`' arc.
 crossing along it by d·cot θ. A river or road that was under a bridge stays under it, and the
 bridge reaches past it as far as the cells the at-grade track beyond cannot take: a wide stream's
 protected bed (w ≥ 4 m: w/2 + 1 m), a main road's core (motorway to tertiary, whose rank beats
-the rail's, [Profiles: chains, junctions and decks](profiles-chains.md): w/2 + 2.3 m), and the
+the rail's, [Writing profiles into the grid](profiles-grades.md#writing-profiles-into-the-grid): w/2 + 2.3 m), and the
 core of any other road at grade a pass cores (unclassified to track; not a path or steps, which no
 pass cores, nor a bridge or a tunnel, which write no cell): under the deck the rail's approach core
 yields to it, so it holds its level lowered under the deck there, each plus a cell's diagonal (5.7

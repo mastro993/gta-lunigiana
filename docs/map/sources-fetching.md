@@ -7,12 +7,12 @@
   gauge's flows over it ([water.md](../water/flow.md#sources)); no ARPAL data is shipped. The map's
   catchments are the DTMs' own: the gauge's delineation is 3.6% larger than the basin a D8 on
   Massa-Carrara's 10 m DTM gives above Soliera (200.73 km²), and the map's reads 199.9 there
-  ([River carving and catchments](water-carving.md#river-carving-and-catchments)).
+  ([The checks on the catchments](water-carving.md#the-checks-on-the-catchments)).
 - **The Magra's tributaries' basins**: the Autorità di bacino del Fiume Magra's Piano stralcio
   "Assetto idrogeologico", Relazione generale (modified by D.C.I. n. 3 of 29/06/2016, p. 27, on
   appenninosettentrionale.it), gives the Aulella 317.6 km², the Taverone 87.2, the Verde 68, the
   Bagnone 59 and the Gordana 50, and the whole basin 1,698.5: checks of the map's catchments against
-  a published figure, never data ([River carving and catchments](water-carving.md#river-carving-and-catchments)).
+  a published figure, never data ([The checks on the catchments](water-carving.md#the-checks-on-the-catchments)).
 
 - **Verification only, never data**: the AGEA 2022 orthophoto (Regione Toscana's OFC WMS, "©
   AGEA, licenza d'uso concessa a Regione Toscana"; Regione Liguria's copy, Geoportale id 2555, WMS

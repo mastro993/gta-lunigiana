@@ -69,8 +69,7 @@ Bolano's north of y 3900 in Aulla's part, among them, each on its OSM place node
 pedestrian centres, which the map walks as paths, 106.1 and 87.5 m from traffic (Via
 Circonvallazione north of the one, a residential street, 1116520102, west-south-west of the other),
 where the check lets them reach 110 and 90 m, 80 m for the rest but Vecchietto and Casa Borsi,
-103.0 and 91.2 m from traffic, which reach 105 and 95 m: [Known data
-limitations](limits-accepted.md)); and Bagnone's 44: the issue's nine first, Bagnone,
+103.0 and 91.2 m from traffic, which reach 105 and 95 m: [Traffic keeps off two of Sarzana's villages by more than the check's 80 m](limits-edges-villages.md#traffic-keeps-off-two-of-sarzanas-villages-by-more-than-the-checks-80-m)); and Bagnone's 44: the issue's nine first, Bagnone,
 Castiglione del Terziere, Malgrate, Virgoletta, Treschietto, Vico, Corlaga, Gabbiana and Lusana,
 then every other village and hamlet in its play area the traffic graph reaches, each on its OSM
 place node: Castiglione del Terziere's 46.1 m from the issue's point, its castle, Malgrate's 5.8 m,
@@ -86,7 +85,7 @@ Bottignana, Sassalbo, Tavernelle, Taponecco and Varano, each on its OSM place no
 from the issue's point, then every other village and hamlet in its play area the traffic graph
 reaches with a kerbside spot, Lagastrello among them; Castello and Montale are keyed with their
 district's name apart, as Bagnone's; Crocetta, Capugnano, Cassettana and Cattognana are left out:
-[Known data limitations](limits-accepted.md); and Pontremoli's 95: the issue's ten but
+[Four of Comano's villages are out of the traffic's reach, or have no spot](limits-edges-villages.md#four-of-comanos-villages-are-out-of-the-traffics-reach-or-have-no-spot); and Pontremoli's 95: the issue's ten but
 Castevoli first, Pontremoli, Villafranca in Lunigiana, Filattiera, Mulazzo, Groppoli, Montereggio,
 Arzelato, Caprio and Filetto, then every other village and hamlet in its play area the traffic graph
 reaches, each on its OSM place node (Filetto's from Bagnone's extract, 41 m west of the x −13500
@@ -94,20 +93,19 @@ seam): Canale, Il Piano, Monti, Pieve and Valle share a name with another part's
 keyed with "(Pontremoli)" and its district's name apart; Castevoli, which traffic reaches (24 m), is
 left out with Il Posticcio, Terceretoli, La Costa, Montale and Percangiola, none of whose discs
 holds a spot, and with nine whose nearest traffic lies 104 m to 1.5 km off, among them Rottigliana
-di Sotto and Serla: [Known data limitations](limits-accepted.md)), and the coast's 33: the
+di Sotto and Serla: [Some of Pontremoli's villages are out of the traffic's reach, or have no spot](limits-edges-villages.md#some-of-pontremolis-villages-are-out-of-the-traffics-reach-or-have-no-spot)), and the coast's 33: the
 issue's eleven first, Bocca di Magra, Fiumaretta, Montemarcello, Ameglia, Marinella di Sarzana, Luni
 Mare, Castelnuovo Magra, Molicciara, Ortonovo, Nicola and Isola, each on its OSM place node, 0.0 to
 0.6 m from the issue's point, then every other village, hamlet, suburb and neighbourhood in its play
 area the traffic graph reaches with a kerbside spot, Luni, the comune's town, among them; Isola is
 keyed `Isola (Luni)` and Cafaggio's hamlet `Cafaggio (hamlet)`, their district's name apart; Tenuta
-di Marinella, 233 m from traffic, is left out ([Known data limitations](limits-accepted.md));
+di Marinella, 233 m from traffic, is left out ([The coast's part keeps eight limits that no rule for every feature alike clears](limits-accepted.md#the-coasts-part-keeps-eight-limits-that-no-rule-for-every-feature-alike-clears));
 and the Cisa's 36: the issue's nine first (Montelungo, which is OSM's Montelungo Terme, Gravagna San
 Rocco, Cavezzana d'Antena, Groppodalosio, Previdè, Guinadi, which is Guinadi San Rocco, Grondola,
 Cervara and Bratto), then every other village and hamlet of the 42 OSM place nodes in its play area
 that the traffic graph reaches with a kerbside spot, each on its OSM place node; Monti and Groppoli
 are keyed "Monti (Cisa)" and "Groppoli (Cisa)", each with its district's name apart; Arbioli,
-Lagoscuro, Ceresola, Ravunello, Succisa and La Piagna are left out: [Known data
-limitations](limits-accepted.md)), no walls on roads (read on the road's level, `roadLevel`: a
+Lagoscuro, Ceresola, Ravunello, Succisa and La Piagna are left out: [Some of the Cisa's villages are out of the traffic's reach, or have no spot](limits-edges-villages.md#some-of-the-cisas-villages-are-out-of-the-traffics-reach-or-have-no-spot)), no walls on roads (read on the road's level, `roadLevel`: a
 bridge's parapets over one stand on the deck's; a barrier's walls within 0.075 m of its line,
 `BARRIER_TOL`, as its walls are its edges cut into pieces of 16 m at most, each end rounded to 0.1
 m, up to 0.071 m off it: at 0.05 m a guard rail along the deck of the Ponte "Magra" (1512164527),
@@ -163,7 +161,7 @@ scratch copy, fails it. On the same four maps it checks that no two buildings sh
 comuni's DBT archives of one survey hold the same units, and the map once drew them twice, under
 each comune's ids, which the id check could not see) and that no OSM building's centre stands in a
 DBT unit (red on the build that kept a zone's cut copy: 849867953 by the Carpinelli road among them;
-[Sources: OSM and the surveys](sources-surveys.md)). And it checks that
+[The DBT 1:2000](sources-surveys.md#the-dbt-12000)). And it checks that
 the Carrara side's buildings come from the CTR 1:2000 of 2009: some building carries the 2009
 sheets' id slot (`SOURCES.ctr2009` × 2¹⁶ + section 22D, 197,183), and so does the church whose
 outline holds (−441, −4844), the Chiesetta alpina, which OSM's chapel 700633221 drew before.

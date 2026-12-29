@@ -34,7 +34,7 @@ exactly as its file does. A regex reader parses the XML into nodes, ways and rel
 assembles multipolygon rings from member ways (unclosed chains are dropped). It copies each tag's
 value out of the XML text: a match is a slice of the text, and one kept name held it all until the
 map was written. OSM gives the road network and its names, water, rail, land use, barriers, POIs and
-place names, and on the coast the coastline, the beaches, the piers and the breakwaters ([Features: roads, rail, barriers, POIs](features-roads.md)). For a test region with OSM of its own `pnpm fetch-osm` would write its
+place names, and on the coast the coastline, the beaches, the piers and the breakwaters ([The sea and the shore](features-areas-coast.md#the-sea-and-the-shore)). For a test region with OSM of its own `pnpm fetch-osm` would write its
 whole extract (`ownOsm`, none today) ([Test regions](test-regions.md)). The coast part's extract holds
 Lunigiana's coastline (`natural=coastline`, the land on each way's left, OSM's rule): one chain of
 ways from west of Punta Bianca past the Magra's mouth, which it closes across between the jetties'
@@ -50,7 +50,7 @@ metadata).
 Regione Toscana's large-scale surveys, and Regione Liguria's NC5 past Tuscany's border, give the
 buildings with their surveyed eave elevations, the road surfaces (Tuscany's with their street
 names), and the area each survey maps. Each source has an adapter that reads it into one record
-(`Survey` in `ctr.ts`, [Features: roads, rail, barriers, POIs](features-roads.md)), so the rest of the build reads every
+(`Survey` in `ctr.ts`, [One record and the sources' priority](features-buildings.md#one-record-and-the-sources-priority)), so the rest of the build reads every
 source alike; all five are CC BY 4.0 and credited in the README, `index.html` and the release notes.
 `shp.ts` reads Tuscany's shapefiles (latin-1 tables, or the DBT's UTF-8, with the NULs some pad a
 number with dropped), and a part's manifest lists what `fetch-rt` downloads of each ([Adding a
@@ -145,7 +145,7 @@ part](adding-a-part.md)); `fetch-lig` writes the NC5's layers as JSON.
   list it, mapped ground whose units the file does not hold, and dropped every other source's
   buildings there ([Adding a part](adding-a-part.md)). Minucciano's and Giuncugnano's map
   Fivizzano's play area mostly where no 2019 sheet does; the map drops a unit that shares half its
-  area or more with a 2019 CTR unit, which comes first ([Features: roads, rail, barriers, POIs](features-roads.md)). The
+  area or more with a 2019 CTR unit, which comes first ([One record and the sources' priority](features-buildings.md#one-record-and-the-sources-priority)). The
   two archives are one survey's and both hold the units of the land between the two comuni under
   the same RT
   numbers, each copy cut at its own archive's edge, so `readDbt` reads a record two archives hold
@@ -202,14 +202,14 @@ part](adding-a-part.md)); `fetch-lig` writes the NC5's layers as JSON.
   median (10 of 15 within 1.5–45 m) and the buildings 5.00 m (25 of 26). An id's section is the
   1:5000 element of the feature's own reference (`classref`, `248082_1707522`: element 248082) and
   its local number the reference's serial and the polygon's place in the feature, the minor
-  buildings' from 10⁹ ([Features: roads, rail, barriers, POIs](features-roads.md)); `ogr_fid` and the server's key
+  buildings' from 10⁹ ([Features: buildings](features-buildings.md#ids)); `ogr_fid` and the server's key
   (`id1`, its feature id `L6871.<id1>`) are serials of the database's load. A building or a
   carriageway on two parts' boxes is in both their files and read once, by its reference
   (`subregid` for a carriageway); the mapped area, one feature that `fetch-lig` clips to each
   part's box, is read from every part's. A house at the border that copies a 2019 CTR unit outside
-  the CTR's mapped area goes, as one copy of a building two sources map ([Features: roads, rail, barriers, POIs](features-roads.md)). The NC5 keeps some monuments in a layer of their own (`L6874`), not
+  the CTR's mapped area goes, as one copy of a building two sources map ([One record and the sources' priority](features-buildings.md#one-record-and-the-sources-priority)). The NC5 keeps some monuments in a layer of their own (`L6874`), not
   among its buildings: the Fortezza di Sarzanello is one, which OSM's footprint stands for
-  ([Features: roads, rail, barriers, POIs](features-roads.md)).
+  ([Features: buildings](features-buildings.md#buildings)).
 
 ### Left out, with the reason
 
@@ -225,8 +225,7 @@ Left out, with the reason:
   eave; the 2010 edition is read.
 - **The old schema's open ruin lines**: many `ML_l` lines of code 0205 in the sheets of 2009 are
   wall stubs, not rings, and a wall stub makes no footprint (most OSM ruins the 2009 sheets
-  replace that no 2009 ring holds lie within 10 m of a stub: [Known data
-  limitations](limits-accepted.md)). The rest of `ML_l`, other man-made lines, is not read.
+  replace that no 2009 ring holds lie within 10 m of a stub: [The older surveys draw less](limits-buildings-water-trees.md#the-older-surveys-draw-less)). The rest of `ML_l`, other man-made lines, is not read.
 - **The DBT's road areas as its road surfaces** (the issue's `010104_ar_str`): RT's catalogue
   (v21) defines a road area as "il piano formato dalla carreggiata e dalle fasce di pertinenza,
   cioè banchine, marciapiedi e piste", and leaves the sidewalks out of a carriageway at 1:2000
@@ -239,7 +238,7 @@ Left out, with the reason:
   Monsignior G. Sismondo, 471 m long, 12 m against 7.4 m).
 - **Porticoes, canopies and semi-basements**: the CTR codes 0240 and 0241, 0208 and 0235, and the
   DBT's units over porticoes (`un_vol_por` 03), underpasses (04), covered passages (09) and its
-  semi-basements (08): open at ground level or under it ([Features: roads, rail, barriers, POIs](features-roads.md)).
+  semi-basements (08): open at ground level or under it ([What each source holds, and heights](features-buildings.md#what-each-source-holds-and-heights)).
 - **The 2000 edition of the 22D sheets** (flown in May 2000): the 2009 edition of the same sheets
   is newer.
 - **The NC5's other layers**: its road elements (`L6864`, whose `el_str_fon` gives a surface, but
@@ -248,7 +247,7 @@ Left out, with the reason:
   stay unnamed and the build's name vote reads OSM's), its sidewalks (`L6859`, left out of the
   road surfaces as the CTR's leave them), its spot heights (`L6911`) and its other man-made
   structures (`L6872`: greenhouses, silos and cabins, which the DBT's buildings count and the
-  NC5's leave out; not read yet, a follow-up: [Known data limitations](limits-accepted.md)).
+  NC5's leave out; not read yet, a follow-up: [Liguria's sources are coarser than Tuscany's](limits-terrain-roads-rail.md#ligurias-sources-are-coarser-than-tuscanys)).
 
 ## The dated footprints
 

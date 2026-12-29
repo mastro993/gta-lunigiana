@@ -101,7 +101,7 @@ worked out from its building where its tile's farms are first read (`buildingCen
 building is read from the tile at its centre (`farmBuilding`). A pasture for a herd is meadow,
 grassland, a ski piste or farmland no steeper than 0.47 (25°, TUNED), 15 m from any building, 5 m
 from any road's edge (roads in tunnels left out) and within 250 m of a rural farm. A ski piste is
-grass cleared of its woods ([map.md](../map/features-roads.md)), so the Zum Zeri runs count as
+grass cleared of its woods ([Pistes and lifts](../map/features-ski.md#pistes-and-lifts)), so the Zum Zeri runs count as
 pasture and as open ground like the meadows beside them.
 
 `PopulateAnimals` runs every 0.5 s and keeps each kind's count near the player (`ANIMALS`); cows and

@@ -23,7 +23,7 @@ a glob, and that name matches `*.test.ts`. They sit in `__tests__` beside the te
 `ground-slices.ts`, `ground-oracle.ts`, `ground-scenes.ts`, `vectors-near.ts`,
 `road-oracle.ts`, `shadow-turns.ts`, `joint-checks.ts`). A few name the failures Sarzana's part
 left after three rounds of fixes, which the user chose to list as known limits (issue #20,
-[map.md](../map/limits-accepted.md)), each by its OSM ids: the check fails on any other
+[Sarzana's part keeps the failures three rounds of fixes left, listed](../map/limits-accepted.md#sarzanas-part-keeps-the-failures-three-rounds-of-fixes-left-listed)), each by its OSM ids: the check fails on any other
 failure and on a listed one that passes, so a fix drops it from the list. They are, in
 `src/sim/map/__tests__`, `levels.map-test.ts`'s six crossings; and in `src/sim/__tests__`,
 `water.map-test.ts`'s
@@ -53,7 +53,7 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
   skipped without its build): a driver coming onto
   or off a bridge or a tunnel reads a car standing
   in its lane past the joint on its level (`joint-checks.ts`, see
-  [map.md](../map/checks-built-map.md)); `ground-slice-1.map-test.ts` to
+  [The joints' checks](../map/checks-rail-profiles.md#the-joints-checks)); `ground-slice-1.map-test.ts` to
   `ground-slice-16.map-test.ts`, `ground-cesena.map-test.ts` and `ground-l.map-test.ts` (the test
   region skipped without its build): the ground, the surface and the water read from the
   tiles answering to the bit as the
@@ -98,7 +98,7 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
   `under-decks-l.map-test.ts` (the test region's skipped without its build): on every road bridge
   of each, a walker from where there is room to stand under the deck, and a Panda from where there
   is room for the truck, never come up onto it, and the roads meeting its ends still lead onto it
-  on foot, on their centreline and their verges, and by car ([map.md](../map/checks-built-map.md));
+  on foot, on their centreline and their verges, and by car ([Under the decks and at their ends](../map/checks-decks-tunnels.md#under-the-decks-and-at-their-ends));
   `water.map-test.ts`: every bridge's verges over the water on the deck in a spate;
   `trains-world.map-test.ts`: animals brought out along the whole of Monzone's line, 250 m apart
   (92 games, 337 animals), none on its track at grade;
@@ -127,7 +127,7 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
   file); `trees.map-test.ts`, `chunks.map-test.ts` and `rail.map-test.ts`:
   their checks over every chunk (`trees.map-test.ts` also the beech's share of the woods' trees in
   each band of height within 10 points of the forest inventory's,
-  [map.md](../map/limits-accepted.md)), `rail.map-test.ts`'s every chunk over the box and its
+  [Tree species are drawn, not mapped](../map/limits-buildings-water-trees.md#tree-species-are-drawn-not-mapped)), `rail.map-test.ts`'s every chunk over the box and its
   apron built from the pieces of all the listed tiles, handed in reverse key order, against its
   cut of the whole build of every tile's vectors joined (`chunk-cut.ts`), `rail.test.ts`'s checks over every crossing and
   tunnel mouth, and both rails drawn every metre of every drawn run out of a tunnel, where the
@@ -161,8 +161,7 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
   (the wall triangles were 3,459 and 633 while each road was cored at its chain's widest piece).
   Among Lunigiana's buried mouths are Vezzano Ligure station's stair stubs 1419380924 and
   1419380925: the path pass (issue #20) fits the subway's stairs over them at grade from their
-  clearance over the bores ([profiles and
-  chains](../map/profiles-chains.md)),
+  clearance over the bores ([Approaches to decks and bores](../map/profiles-paths.md#approaches-to-decks-and-bores)),
   so the stubs sink under the stairs and the ground at their mouths stands the bores' clear height
   over them; the same pass moves the ground round three mouths, one of which gets a portal and two
   of which are no longer crowded (29,764 wall triangles, 41 portals, none buried, 215 low and 22
@@ -198,7 +197,7 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
 ## Bakes, overviews and the files
 
 - `src/tools/__tests__/bake.map-test.ts` and `cesena-bake.map-test.ts`: each map's baked tables
-  and its place are what the game's code makes of it now ([map.md](../map/checks-built-map.md));
+  and its place are what the game's code makes of it now ([Overviews, bakes and overlaps](../map/checks-places-bakes.md#overviews-bakes-and-overlaps));
   `cesena.map-test.ts`, on Cesena read whole: every road with its line, every piece of the Savio
   over 8 m and at most 120 m wide, the clearance under every road bridge, and its trunk road and
   slip roads driven by traffic but no Ape, and nobody walking or parked by them;

@@ -9,11 +9,11 @@ rock and half their pastures, so `ucs.ts` adds the open covers: quarries (UCS 13
 the rivers' gravel ("spiagge, dune e sabbie", 331: inland, the bars of the beds, 64 polygons and
 17.9 ha on the Aulella and the lower Lucido, where OSM draws the woods the 2011–2014 floods scoured;
 the 2023 orthophoto shows open gravel there) and the water bodies ("corpi d'acqua", 512), but not
-one OSM already draws ([Features: roads, rail, barriers, POIs](features-roads.md): the one in the bounds is OSM's lake by
+one OSM already draws ([Features: areas, the sea and the shore](features-areas-coast.md#areas): the one in the bounds is OSM's lake by
 the Solco di Equi). And it adds the woods by type, the trees' species' first clue (`speciesAt` in
 `src/render/tree-species.ts`): broadleaf woods (311) as `forest`, conifer woods (312) as `conifer`
 and mixed woods (313) as `mixed`. Inside OSM's forest the conifer and mixed woods refine it, and
-elsewhere a UCS wood holds only ground no OSM area claims ([Features: roads, rail, barriers, POIs](features-roads.md)): in
+elsewhere a UCS wood holds only ground no OSM area claims ([Features: areas, the sea and the shore](features-areas-coast.md#areas)): in
 lucido's box the UCS's 51.5 km² of broadleaf woods lie 48.2 km² in OSM's forest and 2.19 km² on
 ground OSM leaves bare (the 2023 orthophoto shows the woods round the sound tests' meadow on Monte
 dei Bianchi, (−329, 1078), where OSM maps none), its 0.45 km² of conifer woods (all at 800–1400 m,
@@ -22,7 +22,7 @@ the plantations) and 0.74 km² of mixed ones (600–1200 m) 82% and 94% in OSM's
 as `olive` and the vineyards (vigneti, 221) as `vineyard`, which OSM maps little on the hills: where
 the UCS draws hundreds of olive groves and vineyards, the OSM extracts hold a few orchards, none
 tagged with its trees, and a few vineyards. They draw over OSM's woods, its open covers, grassland,
-farmland and residential land, and under its farmyards, parks, squares and the like ([Features: roads, rail, barriers, POIs](features-roads.md)), as the 2023 orthophoto bears out where they overlap the woods,
+farmland and residential land, and under its farmyards, parks, squares and the like ([Features: areas, the sea and the shore](features-areas-coast.md#areas)), as the 2023 orthophoto bears out where they overlap the woods,
 grassland and fields (22 olive and 23 vineyard patches checked by eye, the overlaps counted in
 patches of 0.1 ha or more): under OSM's farmland (11 ha) the olive groves are kept rows, under its
 grassland (10 ha) two thirds olives, and under its forest (115 ha) 28% kept olives, 26% olives the
@@ -56,7 +56,7 @@ decides where trees stand ([Trees, spawns, districts](graph-trees-spawns.md#tree
 [ADR 0004](../adr/0004-trees-from-canopy-height.md)). The 2021 flight covers every Tuscan tile and
 holds the woods grown since the LiDAR flew. `fetch-rt` pins it as the canopy, a file a tile ([Sources: fetching them](sources-fetching.md#the-canopy));
 the manifest's `canopy` lists its elements. It holds roofs and anything else that stands, so a tree
-may stand on a roof no survey maps ([Known data limitations](limits-accepted.md)). Where it
+may stand on a roof no survey maps ([A roof no survey maps reads as canopy, and past the 2021 model the canopy is older or coarser](limits-buildings-water-trees.md#a-roof-no-survey-maps-reads-as-canopy-and-past-the-2021-model-the-canopy-is-older-or-coarser)). Where it
 does not reach (Liguria's and Emilia-Romagna's ground in Lunigiana's tiles), the canopy's chain
 reads two more sources, each only for the pixels the sources before it leave: Regione Toscana's
 LiDAR surface models of 2010–12, and then CHMv2 (the entries below). Neither passes the canopy gate;

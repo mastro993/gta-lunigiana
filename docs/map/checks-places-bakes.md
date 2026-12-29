@@ -126,7 +126,7 @@
     1.5–45 m over the lowest ground at their outline on the terrain the chain wrote, as the build
     measures a building's height (`build-output.ts`). It prints the minor buildings' share: their
     eaves stand about a metre over Liguria's DTM, and the build gives those under 1.5 m their
-    default 2.5 m ([Known data limitations](limits-accepted.md));
+    default 2.5 m ([Liguria's sources are coarser than Tuscany's](limits-terrain-roads-rail.md#ligurias-sources-are-coarser-than-tuscanys));
   - the building under the cathedral's point (OSM's relation 14443127, the Basilica Cattedrale di
     Santa Maria Assunta, at 44.1121353, 9.9623806) is a church, the station's passenger building,
     at (−13564, −5850), a station, and every id is in the NC5's slot (the cathedral's bell tower is

@@ -61,8 +61,7 @@ what people and animals run from ([Reactions](people.md#reactions), [Animals](an
   0.48 m under it, and a walker 0.93 m (`ground.map-test.ts` failed there); now 0.10 and 0.13 m,
   and on the tertiary 0.11 and 0.07 m (0.02 and 0.03 before). Weighted by the depth in metres,
   the SS1's 12 m carriageway drew a car on the tertiary 0.5 m over its deck. The build keeps a deck
-  that forks off another at that deck's level until it leaves its surface ([map.md, section
-  7](../map/profiles-chains.md),
+  that forks off another at that deck's level until it leaves its surface ([Bridges that fork off a bridge](../map/profiles-chains.md#bridges-that-fork-off-a-bridge),
   issue #245), so the two part only where the body stands on one of them. And where a road at
   grade goes on in line (a turn under 30°) from a narrower one, no third road ending at the joint
   or running on through it, the wider reaches behind the joint no farther than the narrower one,

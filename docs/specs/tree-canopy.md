@@ -256,7 +256,7 @@ canopy sources, best first   ──▶ pinned canopy ──┐
 - **Olives**: an olive stands where the canopy is 1.5 m or more, and the woods have taken a grove
   back where it tops 8 m. Both are numbers to check on the groves round Gragnola in slice 1.
 - **Unmapped roofs**: a building no survey maps reads as canopy, so a tree may stand on it. Slice 1
-  records it in [Known data limitations](../map/limits-accepted.md); the probe crop's check
+  records it in [A roof no survey maps reads as canopy, and past the 2021 model the canopy is older or coarser](../map/limits-buildings-water-trees.md#a-roof-no-survey-maps-reads-as-canopy-and-past-the-2021-model-the-canopy-is-older-or-coarser); the probe crop's check
   covers the village by eye.
 - **No cap on the count**: the trees may grow in number (villages, hedgerows). A failed budget (tile
   size, build memory, first frame, heap) is engine work first, as the map standards say.

@@ -10,7 +10,7 @@ under a pontoon fell 1.5 m under its own level there and on downstream): the sur
 there, settled again downstream, and re-carved outside road cores. A water ending under a deck keeps
 the clearance there too, as one crossing it does (`endsUnder` in `geometry.ts`): its first or last
 vertex within the deck's half-width and its own bed's reach of the deck's centreline, between the
-deck's ends (issue #20). Where the build drops the culvert OSM maps on under a bridge ([Features: roads, rail, barriers, POIs](features-roads.md)), the ditch either side ends there without crossing the deck: the ditch
+deck's ends (issue #20). Where the build drops the culvert OSM maps on under a bridge ([Features: water widths](features-water-widths.md#water)), the ditch either side ends there without crossing the deck: the ditch
 864556128 by Piano di Vezzano started 2.7 m off the centreline of Via Pratolino's bridge (878660856,
 a service road), 0.65 m under its deck, and a spate stood on the deck's verge. Capped, such ends and
 the water after them lower the terrain along their channels outside the river polygons. The deck's

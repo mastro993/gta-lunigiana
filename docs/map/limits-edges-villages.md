@@ -136,7 +136,7 @@ m or lowers the Magra's flow under its basin's, so the user accepted both as kno
 
 ## The steep tracks' profile fit departs from the LiDAR, by up to 44 m on Apella's
 
-A road or track is profiled to at most 1.5 times its class's grade ([Profiles: chains, junctions and decks](profiles-chains.md)),
+A road or track is profiled to at most 1.5 times its class's grade ([The ground's climb and the passes](profiles-grades.md#the-grounds-climb-and-the-passes)),
 so where the LiDAR's slope is 70–80% the profile leaves the LiDAR's ground: Apella's three forest
 tracks (93319989, 93319983 and 93320016), which x −4500 cut in two until Comano's part made them
 whole, fit 93319989's descent 44 m under it at (−4544, 18446) (900.4 m against 944.1 m) and 93319983
@@ -149,7 +149,7 @@ this part.
 
 The lake (OSM way 46848921) stands on it: 11 of its 24 vertices lie in play and the rest in
 Emilia-Romagna, outside the outline. The build keeps its ring whole at one level, 1,241.5 m, and the
-part beyond the outline is not played ([River carving and catchments](water-carving.md#river-carving-and-catchments)).
+part beyond the outline is not played ([Water areas](water-areas.md#water-areas)).
 
 ## Four of Comano's villages are out of the traffic's reach, or have no spot
 
@@ -211,7 +211,7 @@ orthophoto's gravel is 8–15 m wide over its first 5 km in the Cisa's part (10,
 of 5 sections), 6–42 m wide above the polygon in Pontremoli's, 10–15 m at Pontremoli's old town and
 over 100 m from Groppoli to Villafranca (17 sections), so the one pair gives the same 25 m of water
 to reaches whose gravel spans 6 m to over 100 m. Above Previdè the Magra's 40 ways take the wooded
-torrent's class ([River carving and catchments](water-carving.md#river-carving-and-catchments)).
+torrent's class ([Width, bed half-width and depth](features-water-widths.md#width-bed-half-width-and-depth)).
 
 ## Traffic keeps off two of Sarzana's villages by more than the check's 80 m
 
@@ -253,9 +253,9 @@ reach.
 
 ## The catchments still fill lakes behind the water's dead ends
 
-Where a stream's mapped water stops (a culvert the build drops, [Features: roads, rail, barriers, POIs](features-roads.md)), its trench ends 100 m under the ground and the fill makes it a lake: 65
+Where a stream's mapped water stops (a culvert the build drops, [Features: water widths](features-water-widths.md#water)), its trench ends 100 m under the ground and the fill makes it a lake: 65
 km of the play area's water, in 2 m samples, lies in fill lakes more than 1 m deep, all but 0.75 km
-of it behind such dead ends, where D8 may route the water a short way across the lake ([River carving and catchments](water-carving.md#river-carving-and-catchments)).
+of it behind such dead ends, where D8 may route the water a short way across the lake ([The water beyond the play area](water-carving.md#the-water-beyond-the-play-area)).
 
 ## A road through a house may pass a wall 0.88 m off its centreline
 
@@ -272,7 +272,7 @@ Padding the cut ones as the arch corridors are would reshape the houses drawn ([
 Its WCS gives 0 m over the sea and a smooth surface of its own over Liguria and Tuscany, not
 no-data, so the terrain chain's last step fills any cell a part's sources leave empty, anywhere, and
 its error for a cell no source covers never fires there: on the coast's first fetch, before its sea
-step, it filled the sea and the shore with junk down to −71.8 m, a pit 38 m deep ([Sources: OSM and the surveys](sources-surveys.md)). A part's manifest must list
+step, it filled the sea and the shore with junk down to −71.8 m, a pit 38 m deep ([Terrain beyond the LiDAR](sources-terrain.md#terrain-beyond-the-lidar)). A part's manifest must list
 its province's 10 m DTM where Liguria's stops, and a coastal part fetch its OSM extract before its
 terrain; only a look at the mosaic (`pnpm coverage`, `preview-map`) catches one that does not.
 
@@ -291,7 +291,7 @@ or waves ([water.md](../water/tests-limits.md#known-limits)).
 ## The Magra reaches the sea a little under its basin, and the coast's edges bring in no stream
 
 The Magra meets the sea a few km² under the 1,698.5 km² the Autorità di bacino gives its basin at
-the mouth ([River carving and catchments](water-carving.md#river-carving-and-catchments)), as the
+the mouth ([The checks on the catchments](water-carving.md#the-checks-on-the-catchments)), as the
 shipped map's catchments carry the whole basin down from Aulla's heads but not the rivulets beyond
 the grid's edges: `water.map-test.ts` holds the mouth within 5 km² under the basin's 1,698.5. The
 grid's open edges by the coast, x −4000 for y −16000…−8000 and x −16000 for y −14000…−10000, are

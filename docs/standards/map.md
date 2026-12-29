@@ -86,8 +86,7 @@ Issue #3 holds the extent and the order of the parts; the part's issue (#17–#2
   longer ones, stay cut. The mask bends, too, round each landmark on or beyond a border, 20 m round
   its node, and round what a place on a border holds beyond it, its buildings, the way to them and a
   ski area's pistes and lifts, each + 12 m, so the place plays whole (the user's choices on #17,
-  #22, #23, #25 and #26). Each finding left on a permanent edge is in [Known data
-  limitations](../map/limits-accepted.md). A mask may grow an earlier part's where it plays
+  #22, #23, #25 and #26). Each finding left on a permanent edge is in [Known data limitations: map edges and villages](../map/limits-edges-villages.md). A mask may grow an earlier part's where it plays
   a comune whole across their seam: Sarzana's part (#20) plays Bolano whole, so Aulla's mask took
   Bolano's land north of y 3900, the user's choice.
 - **Villages**: `VILLAGES` (`src/sim/map/__tests__/map.map-test.ts`) lists each village and hamlet

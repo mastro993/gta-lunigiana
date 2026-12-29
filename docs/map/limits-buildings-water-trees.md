@@ -13,7 +13,7 @@ Liguria's comuni; OSM fills the rest. On the Cisa's part no sheet of the 2019 CT
 from 10 sections, and OSM's where those map none. Two sources' buildings meet where one's mapped
 area ends, and one sharing
 less than half the smaller one's area with the other's stands beside it: OSM's shed 700765347
-stays, 41% of it over the CTR unit −284056252255569 ([Features: roads, rail, barriers, POIs](features-roads.md)). Road
+stays, 41% of it over the CTR unit −284056252255569 ([One record and the sources' priority](features-buildings.md#one-record-and-the-sources-priority)). Road
 widths fall back to the class width where no survey has a road surface (the SR445's pieces on
 lucido without one keep its `lanes` width, 7 m), and a surface that spans several streets lends
 its name to all of them.
@@ -93,7 +93,7 @@ pylons: the trees keep off the pistes, the corridors under the lifts among them.
 does not reach (Liguria's and Emilia-Romagna's ground in Lunigiana's tiles), Regione Toscana's LiDAR
 sheets of 2010–12 draw the trees as they stood then, without the woods grown since, and past them
 CHMv2 draws about half the trees outside the woods, a quarter of those where no tree stands (its
-gate figures in [Sources: OSM and the surveys](sources-surveys.md)).
+gate figures in [Canopy height where no LiDAR flew](sources-land-cover.md#canopy-height-where-no-lidar-flew)).
 Cesena's canopy is the flat one: the woods and the olive groves the land cover draws have their
 trees, and no hedgerow, lone tree or garden tree stands there, nor does a wood's clearing show.
 
@@ -129,7 +129,7 @@ at-grade crossings imply a culvert instead.
 
 ## The named streams' width is a guess
 
-A stream OSM names is 4 m wide wherever the build measured none ([Features: roads, rail, barriers, POIs](features-roads.md)), the Torrente Tassonaro among them, though it drains 19.4 km² at its
+A stream OSM names is 4 m wide wherever the build measured none ([Width, bed half-width and depth](features-water-widths.md#width-bed-half-width-and-depth)), the Torrente Tassonaro among them, though it drains 19.4 km² at its
 mouth, as much as the wooded torrents of 6 m (the Pesciola, 4 m until #18's review, was measured on
 the orthophoto and drawn 6 m wide since): the Canale di Campiglia runs in a channel about 2.5–3 m
 wide by Gassano on the 2023 orthophoto, and its protected bed, 3 m either side, takes its CTR bridge
@@ -155,7 +155,7 @@ the embanked lake by Comano (OSM 93725288) is dry for the 10 m DTM's coarse emba
 The Soliera gauge's flows over its 208 km² set the discharge per km² everywhere, but the map's
 catchments are its own D8's and the streams `OFF_MAP` brings in, which read under the gauge's 208 at
 its sample, as the gauge's delineation is larger than the DTMs' (`water.map-test.ts` holds the
-Aulella at the 10 m DTM's basin, [River carving and catchments](water-carving.md#river-carving-and-catchments)). Above the Rosaro's mouth the
+Aulella at the 10 m DTM's basin, [The checks on the catchments](water-carving.md#the-checks-on-the-catchments)). Above the Rosaro's mouth the
 Aulella carries what the map's own D8 gathers and the Fosso Carpineto's 1.7 km² from beyond the
 notch at x 6000, so it runs shallower there than a basin reaching Soliera would make it.
 
@@ -166,5 +166,5 @@ issues #19, #22, #23, #24, #25 and #26): what a D8 on a 10 m DEM brings across t
 each, and down the streams that join it before the play area, enters at one water sample of it
 12 m inside the edge, so those tributaries carry only their own area in the map until they join
 it. `OFF_MAP` leaves out the streams under 1 km² and those with no piece in the play area to carry
-them, and its comment lists them ([River carving and catchments](water-carving.md#river-carving-and-catchments)). The gauge at Calamazza,
+them, and its comment lists them ([Streams from beyond the grid](water-carving.md#streams-from-beyond-the-grid)). The gauge at Calamazza,
 on the Magra a little below y 3900, is quoted at 932 km², not verified.

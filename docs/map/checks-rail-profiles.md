@@ -147,8 +147,7 @@ are outlets, that an inflow from beyond the grid comes in down its stream where 
 edge, 12 m inside the grid, and nowhere at a point the grid holds ground round (red while the build
 placed it at its point), that a river cut short of the grid's edge drains on down the water beyond
 the cut, not down a side stream beside it, and that water coming in at the grid's edge is no outlet
-for the water it joins (each of the two red before the change it guards) ([River carving and
-catchments](water-carving.md#river-carving-and-catchments)); `spawns.test.ts` parks cars off running
+for the water it joins (each of the two red before the change it guards) ([The water beyond the play area](water-carving.md#the-water-beyond-the-play-area)); `spawns.test.ts` parks cars off running
 track, off a siding and away from a level crossing; `platforms.test.ts` clips a platform off a
 track, a road and a crossing area, makes a strip between close tracks, a narrow one and one no edge
 of which comes within 2.2 m of a track walkways, and leaves out the ground far under a platform's
@@ -193,8 +192,7 @@ piece).
 `src/sim/map/__tests__/levels.map-test.ts` checks what the level rule (`onOneLevel`, 2 m, in
 `src/sim/one-level.ts`) rests on, on Lunigiana, Cesena and, when built, the L (in CI always):
 wherever two ways cross on two levels with no node in common, but a crossing on a path's or steps'
-bridge or tunnel no fit of the path pass could clear from its ends at grade ([Known data
-limitations](limits-accepted.md)) (a road, path or rail bridge over a road, a path, steps or the
+bridge or tunnel no fit of the path pass could clear from its ends at grade ([Micro-mapped knots break the level rule](limits-edges-villages.md#micro-mapped-knots-break-the-level-rule)) (a road, path or rail bridge over a road, a path, steps or the
 rail, or a road, a path or the rail over a tunnel: `passesOver` in `road-levels.ts`), unless both
 are the rail, the way above stands more than 2.5 m over the one below between any two of their
 points within 5.53 m of each other and of the crossing, so a deck's slope toward its end counts too.
@@ -223,19 +221,17 @@ limitations](limits-accepted.md)), and each must still fall short, so a fix drop
 Cesena's one, Via Piazzale Sanguinetti (55016697) and its car park ramp 68296970, went when the
 ramp's bore came to dip under the street (issue #20), and Cesena lists four now: a micro-mapped knot
 of paths (1442543982 over 1442544012 and over 1442547826) and, within the bus's reach, the tertiary
-28972899 over the railway 183061409 and the path 841400855 over the path 840414820 ([Known data
-limitations](limits-accepted.md)). Via Bassagrande's bridge (463589363) over the path along the
+28972899 over the railway 183061409 and the path 841400855 over the path 840414820 ([Cesena's checks and the deck-end checks list the failures their data leaves](limits-accepted.md#cesenas-checks-and-the-deck-end-checks-list-the-failures-their-data-leaves)). Via Bassagrande's bridge (463589363) over the path along the
 Fossa Maestra's bank (326011444) clears, as the canal beside it keeps the path from dipping under
 the deck (issue #20, [Profiles: paths and steps](profiles-paths.md#approaches-to-decks-and-bores)),
 and `levels.map-test.ts` lists no crossing of the coast. The knot by Aulla it listed, the footway
-1311831119 over the tunnel 1311831121, clears ([Known data limitations](limits-accepted.md)). Issue
+1311831119 over the tunnel 1311831121, clears ([Micro-mapped knots break the level rule](limits-edges-villages.md#micro-mapped-knots-break-the-level-rule)). Issue
 #20's build left more short on Lunigiana, listed by the user's choice after three rounds of fixes;
 each clears since (issues #244 and #247), so `KNOWN.lunigiana` lists none of them. The bus's reach
 (issue #174) adds one, still over the 2 m rule but within the 0.5 m margin where the bus's end
 reaches: the SS63's bridge 48966619 2.26 m over the SP25dir (883152665); and since the terrain was
 brought under the carriageways (issue #211) one more stands inside the margin, the track 140773011
-at grade 2.35 m over the railway's shallow bore 140772193 at (−11811, 5263) ([Known data
-limitations](limits-accepted.md)). The A12's foot and cycle bridge at Luni (ways 522153379,
+at grade 2.35 m over the railway's shallow bore 140772193 at (−11811, 5263) ([Sarzana's part keeps the failures three rounds of fixes left, listed](limits-accepted.md#sarzanas-part-keeps-the-failures-three-rounds-of-fixes-left-listed)). The A12's foot and cycle bridge at Luni (ways 522153379,
 522153380 and 522153381) and the footway tunnel 757275375 under Via Palmiro Togliatti (381510717),
 straight between their ends at the terrain's level until the path pass fitted them, now clear what
 they cross. A part's crossings are listed only where the user chooses it once the rounds of fixes

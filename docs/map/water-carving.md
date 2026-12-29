@@ -21,8 +21,8 @@ grows the box west or south so changes no bit of the terrain under the others (`
 `terrain.test.ts`; counted from the box's corner, nearly every node differed in its last bits).
 Lunigiana's anchor is lucido's south-west corner (−2900, −6100), and Cesena's is its box's corner.
 This grid is carved and flattened by the next steps; profiles and water sample the untouched terrain
-(the "ground"). Over the sea the grid reads the sea step's 0 m ([Sources: OSM and the surveys](sources-surveys.md)), which the carving takes down
-to the sea floor ([River carving and catchments](#river-carving-and-catchments)).
+(the "ground"). Over the sea the grid reads the sea step's 0 m ([Terrain beyond the LiDAR](sources-terrain.md#terrain-beyond-the-lidar)), which the carving takes down
+to the sea floor ([The sea floor](water-areas.md#the-sea-floor)).
 
 ## River carving and catchments
 
@@ -171,7 +171,7 @@ Modules: `water.ts`, `water-areas.ts`, `catchment.ts`.
   a notch was a false exit. `catchment.test.ts` checks both: a river cut short of the grid's edge
   drains on down the water beyond the cut, not down a side stream across the lake, and water coming
   in at the grid's edge is no outlet for the water it joins. The fill lakes more than 1 m deep that
-  are left lie behind places where the mapped water stops (culverts the build drops, [Features: roads, rail, barriers, POIs](features-roads.md)). The culverts under ground more than 10 m over their upstream end
+  are left lie behind places where the mapped water stops (culverts the build drops, [Features: water widths](features-water-widths.md#water)). The culverts under ground more than 10 m over their upstream end
   (`CULVERT_SILL`) are burned too (issue #24, `extractCulverts` in `culverts.ts`), owning no node
   like the water beyond the play area, so the water goes on through them; the others sit under
   embankments, where the pit fills a few metres and spills over, as the water does, and burning them

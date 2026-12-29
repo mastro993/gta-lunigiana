@@ -43,11 +43,19 @@ const STOP = new Set(
 /** A section shorter than this many words only opens the ones under it, so a word search leaves it out. */
 const STUB = 20
 
-/** What a query's word matches: any word it starts, once a plural's or a verb's ending is off (swimming: swim). */
+/**
+ * What a query's word matches: any word it starts, once a plural's or a verb's ending is off (swimming: swim).
+ * `ing` and `ed` come off only what is still a word without them, three letters with a vowel (not swing or speed).
+ */
 const pattern = (word: string): RegExp => {
   const stem =
     word.length > 4
-      ? word.replace(/([bdgmnprt])\1(?:ing|ed)$/u, "$1").replace(/(?:ies|ing|ed|es|s|y|e)$/u, "")
+      ? word
+          .replace(/([bdgmnprt])\1(?:ing|ed)$/u, "$1")
+          .replace(
+            /(?:(?<=[aeiouy].*)(?<=.{3})(?:ing|(?<!e)ed)|ies|(?<!e)es|(?<!s)s|y|(?<!e)e)$/u,
+            "",
+          )
       : word
   return new RegExp(`(?<![\\p{L}\\p{N}])${escaped(stem)}`, "giu")
 }

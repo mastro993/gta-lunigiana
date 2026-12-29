@@ -69,7 +69,7 @@ out: where the canopy stands there, so do they. Beyond the play area
 the map holds no roads, water, rail or buildings, so the trees keep off the inputs' own, cut to
 the box beyond the outline (`clipBeyond` in `play-area.ts`; the roads as wide as the surveys map
 them, the buildings whose centre lies beyond it), and some part's OSM extract holds every listed
-tile's ground in the box ([Sources: OSM and the surveys](sources-surveys.md); `fetch-osm.test.ts` checks
+tile's ground in the box ([Sources: OSM and the surveys](sources-surveys.md#osm); `fetch-osm.test.ts` checks
 the boxes the lock records), so the trees keep off OSM's roads there too. Before, trees grew on
 the L test region's notch on roads, in streams and in houses of lucido's map, which holds those
 whole (`l-region.map-test.ts` checks it). The hashed bank trees, a candidate every 9 m along the

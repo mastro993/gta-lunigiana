@@ -35,8 +35,7 @@ runs on a built part and never leaves, and one out and back across another part'
 that part's to judge. A road whose way out runs to within 50 m of the query box's edge without
 coming back is listed as unresolved: the 1 km pad is how deep the check sees. It writes
 `footprint.json`, with the mask when the part has one. The findings each part left on its
-permanent edges, which no bend of its mask can clear, are listed in [Known data
-limitations](limits-accepted.md), and the bends its findings led to in [Projection and play area](parts.md#projection-and-play-area).
+permanent edges, which no bend of its mask can clear, are listed in [Known data limitations: map edges and villages](limits-edges-villages.md), and the bends its findings led to in [Projection and play area](parts.md#projection-and-play-area).
 
 ## `pnpm rt-index <part>`
 
@@ -308,7 +307,7 @@ global file. `--region` picks the region's map as the build's tools do (Lunigian
 ## Measure the canopy gate
 
 `node src/tools/canopy-gate.ts [--lot <lot>] [sheet…]` measures the canopy gate (the canopy's
-source entries in [Sources: OSM and the surveys](sources-surveys.md)) for
+source entries in [Sources: land cover and trees](sources-land-cover.md)) for
 a step of the canopy's chain: CHMv2's, or with `--lot` the LiDAR step on that lot's sheet, on 23d36,
 23c04 and 25b07 by default. It reads each sheet's frame from the cartoteca's LiDAR index
 (`rt_cartoteca.lidar2k`, filtered on the sheet), the 2021 surface model's step over every Lunigiana

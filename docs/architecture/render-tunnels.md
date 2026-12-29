@@ -52,7 +52,7 @@ reaches 0.8 m past it
 ## Portals
 
 At each road tunnel mouth (`MAP.derived.mouths`, which the build bakes:
-[map.md](../map/profiles-chains.md))
+[What is baked](../map/profiles-tunnels.md#what-is-baked))
 with a portal, the railway's shape round the bore (`portalRound`): the mouth as wide as the bore,
 its arch springing at the springing and rising half the bore's half width over it in three steps,
 the face wall 2.6 m past the mouth's sides and 1.7 m over its crown with its cornice, and the lined
@@ -154,7 +154,7 @@ stands over the way within the mouth's end of the tunnel at its level, the groun
 corner (`z0`) less than the bore's clear height over the road (a covered way, which the house hides
 as it hides a building passage: Cesena's arcades and covered ways, and Via Gioco di Sopra's west
 mouth at Gragnola, where OSM draws the tunnel 4.5 m north of the road, through the garage beside it:
-[map.md](../map/limits-accepted.md); a house on the hill over a bore keeps its mouth's portal);
+[Via Gioco di Sopra at Gragnola runs through a garage](../map/limits-accepted.md#via-gioco-di-sopra-at-gragnola-runs-through-a-garage); a house on the hill over a bore keeps its mouth's portal);
 the ground over that end never rises to `leastWall` (a road under a rail bridge, whose deck stands
 over the lowered ground, or under a cover the map's ground does not hold: Via S. Nicola's 19 m in
 Gragnola, and Pieve San Lorenzo's north mouth, which runs under the rail decks, the ground over its

@@ -109,7 +109,7 @@ and the ids:
 - at least 90% of the units standing on the ground, by their centroid in the town, are 1.5–45 m
   tall (`un_vol_av`);
 - every building's id is its own, a safe integer, in Pontremoli's DBT slot (`SOURCES.dbt2k` ×
-  2¹⁶ + `comune("045014")`, [Features: roads, rail, barriers, POIs](features-roads.md));
+  2¹⁶ + `comune("045014")`, [Features: buildings](features-buildings.md#ids));
 - the town holds a church, a bell tower, a tower, a school and a station by the DBT's own claims
   ([Building types](building-types.md)).
 
@@ -144,7 +144,7 @@ long side is 4096 px whatever the map's size, so it costs nothing a tile.
   the edge and the lamps, water beds and parked spots' levels it bakes are those of lucido alone
   (`lunigiana-lucido`) to the bit (`x3-region.map-test.ts`), but a node on lucido's edge, which may
   stand lower on the 3x: a carriageway's piece past the edge lies on the 3x's ground, which
-  lucido's grid does not reach, and the carriageways' pass ([Profiles: chains, junctions and decks](profiles-chains.md),
+  lucido's grid does not reach, and the carriageways' pass ([Terrain under the carriageways](profiles-ground.md#terrain-under-the-carriageways),
   issue #211) lowers the node for it (4 nodes of the west edge, 0.1–0.3 m); the place, the catchments, what
   lucido's edge cuts and the walkers' residents near it differ ([Adding a
   part](adding-a-part.md)).

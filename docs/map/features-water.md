@@ -16,7 +16,7 @@ across its polygon (median 170 m, 24 sections 250 m apart along the Magra's line
 and a reach of 85 m across would pass the tile's halo (`HALO`, 32 m, which a river lies whole in,
 [water.md](../water/depth-current.md)), so the line keeps the Magra's 25 m for its carve and its
 reach, and the width of its water in the polygon is a table per vertex of its own
-(`Water.span`, [River carving and catchments](water-carving.md#river-carving-and-catchments)).
+(`Water.span`, [The flow width of a river polygon's waterways](water-areas.md#the-flow-width-of-a-river-polygons-waterways)).
 
 ## Where the classes part
 
@@ -184,7 +184,7 @@ Previdè's bridge (3 sections, one piece of 130 m, so no class of its own). Belo
 way 86161807 runs a rocky bed of 8–15 m over its first 5 km in the part (10, 12, 10 and 8 m at 4
 of 5 sections, one under canopy), narrower than the 25 m it keeps: a known limit
 of a one-piece way, which `waterSize` sees as one mean ground
-([Known data limitations](limits-accepted.md)). Each section is read with a metre ruler across
+([The Magra below Previdè is one 25 m stream](limits-edges-villages.md#the-magra-below-previdè-is-one-25-m-stream)). Each section is read with a metre ruler across
 the stream, and the LiDAR floor is the uncarved DTM's width 1 m over the thalweg, found within 6
 m of OSM's line, at stations 150 m apart.
 

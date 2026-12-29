@@ -222,8 +222,7 @@ tracks) and x −4600…−4500 by y −9300…−9100 (Via Nuova di Fontia), so
 x −4530. The user chose it over the comune border (which cuts Carrara along the Parmignola, the
 regional border, dropping Avenza whole) and over the critic's repeated rounds of bends, which ran
 many rounds and took thousands of Marina di Carrara's buildings into its street grid: one round
-only. The 1 km line still cuts Marina di Carrara's grid ([Known data
-limitations](limits-accepted.md)). Most of it is Liguria's DTM and sea. It joins Sarzana's
+only. The 1 km line still cuts Marina di Carrara's grid ([The coast's part keeps eight limits that no rule for every feature alike clears](limits-accepted.md#the-coasts-part-keeps-eight-limits-that-no-rule-for-every-feature-alike-clears)). Most of it is Liguria's DTM and sea. It joins Sarzana's
 part along y −8500 for x −15000…−11500 and x −11500 for y −8500…−6100, and Fosdinovo's along y
 −6100 for x −11500…−4600; its other edges are outline: x −15000 south of y −8500 (Lerici's cut and
 the sea off it), x −4600 and the 1 km line (Carrara's cut), and the sea's y −15000 and the
@@ -303,4 +302,4 @@ Its seams are x −24700 for y 13400…26000 with Pontremoli's part, and y 26000
 and x −28800 for y 26000…28133.5 with the Cisa's: the border crosses x −28800 at the Cisa's
 vertex, so no gap or slit lies between the masks. The rest of its edge is outline. No sheet of the
 CTR 1:2000 of 2019 maps it. The drivable loops one round of bends leaves are known limits of the
-mask ([Known data limitations](limits-accepted.md)).
+mask ([Zeri's edges cut loops of tracks and roads past the mask](limits-edges-villages.md#zeris-edges-cut-loops-of-tracks-and-roads-past-the-mask)).

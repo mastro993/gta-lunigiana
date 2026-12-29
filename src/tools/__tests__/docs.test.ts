@@ -132,6 +132,21 @@ test("a doubled consonant goes with a verb's ending", () => {
   assert.equal(findWords(swim, "swimming").length, 1)
 })
 
+test("a word that only looks like a verb's or a plural's form is searched whole", () => {
+  const words = [
+    ["speed", "a spell of special spectators"],
+    ["swing", "a sword and a sweater"],
+    ["string", "a street with a strip"],
+    ["trees", "a tremor in the trench"],
+  ] as const
+  const filler = Array.from({ length: 20 }, () => "filler").join(" ")
+  for (const [word, others] of words) {
+    const text = (body: string): string => `# Page\n\n${body} ${filler}\n`
+    assert.equal(findWords(sectionsOf("docs/a.md", text(others)), word).length, 0, word)
+    assert.equal(findWords(sectionsOf("docs/a.md", text(`the ${word}`)), word).length, 1, word)
+  }
+})
+
 test("a source file's sections come with those that give its folder first", () => {
   assert.deepEqual(
     findFile(cars, "src/sim/bus.ts").map((m) => [m.section.path[1], m.line]),

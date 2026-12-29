@@ -36,7 +36,7 @@ Turano for the Panda (each a tree of dead ends whose last edge was flagged one w
 Vinca for the Carabinieri. Trucks and buses keep to the main roads (motorway to tertiary) and
 unclassified roads and to the loops of that network, because they cannot turn round. Their outer
 wheels run in the road's outer metre, which the map keeps clear of the terrain
-([Map](../map/profiles-chains.md),
+([Terrain under the carriageways](../map/profiles-ground.md#terrain-under-the-carriageways),
 issue #211), but where an at-grade road on a lower level overlaps it the two surfaces blend and the
 edge dips toward the lower one. Apes keep off motor roads (`isMotorRoad`: motorways, trunk roads and
 their slip roads), which the Codice della Strada (art. 175) closes to mopeds such as the Ape 50.
@@ -102,7 +102,7 @@ nose. The bake keeps that side only where the tractor's body clears the walls th
 any side (else its nominal line, shrunk until it clears), so no step puts the body in a wall. Its
 outer wheels stay off the road's outer metre: on its nominal line a wheel that strays past the edge
 drops onto ground the map may lower there to keep the terrain under the carriageway
-([Map](../map/profiles-chains.md),
+([Terrain under the carriageways](../map/profiles-ground.md#terrain-under-the-carriageways),
 issue #211), and the tractor overturns more often. The car slows before sharp corners (down to 3
 m/s) and when pointing away from its target, and never goes faster than the curve it steers allows
 in comfort: a sideways acceleration under 3.5 m/s², or under 0.45 of what tips its vehicle over (the

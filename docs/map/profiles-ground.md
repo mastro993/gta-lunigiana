@@ -111,5 +111,5 @@
 
 - Every bridge and tunnel is profiled, the paths' and steps' last ([Profiles: paths and steps](profiles-paths.md)), but a pier, which the
   path pass leaves out: its deck is set vertex by vertex, at its water's level and 1 m
-  (`pierDeck`, [Features: roads, rail, barriers, POIs](features-roads.md)); the ground under it is lowered as under any
+  (`pierDeck`, [The sea and the shore](features-areas-coast.md#the-sea-and-the-shore)); the ground under it is lowered as under any
   deck.

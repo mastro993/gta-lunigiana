@@ -55,7 +55,7 @@
   level from the DTM's edge drawn on over it and stood over the listed nodes it reached. A river
   polygon follows its waterways: every water piece with a 2 m sample inside it, a tributary running
   in too (the Tassonaro's polygon takes the Fosso di Tufo, which joins it; the lower Calcandola's
-  its namesake since issue #20, [Features: roads, rail, barriers, POIs](features-roads.md); the Savio's in Cesena), which
+  its namesake since issue #20, [Features: areas, the sea and the shore](features-areas-coast.md#areas); the Savio's in Cesena), which
   the game's water takes its level and current from where they run in it
   ([water.md](../water/depth-current.md)): each 2 m sample segment of a waterway (each reach in the
   game) is cut where it crosses the polygon's edges (`insideSpans` in `sim/collide.ts` for the
@@ -92,8 +92,7 @@
   polygon's outline (`waterLine`), so the width steps at the edge and not over the next segment. The
   vertices' widths use every river polygon whose waterways include the piece, the widest where two
   overlap. The flow width moves no terrain, wall or road. It clears the 21 bridges of the coast's
-  list but the canal's and two of the estuary's boardwalks (`water.map-test.ts`, [Known data
-  limitations](limits-accepted.md)), and Sarzana's footbridge.
+  list but the canal's and two of the estuary's boardwalks (`water.map-test.ts`, [The coast's part keeps eight limits that no rule for every feature alike clears](limits-accepted.md#the-coasts-part-keeps-eight-limits-that-no-rule-for-every-feature-alike-clears)), and Sarzana's footbridge.
 ## The sea beyond the play area
 
 - **The sea beyond the play area** (issues #20 and #21): Sarzana's part grows Lunigiana's box over

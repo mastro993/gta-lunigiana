@@ -77,7 +77,7 @@ its middle to tell: past a convex corner it is left out, as Liang–Barsky takes
 entries, and past a reflex one (both stretches beside it in play) it is kept, so a road round an
 L's inner corner is not cut in two. The roads, water and rail are also cut to what lies beyond the
 outline in the box (`clipBeyond`), for the trees there to keep off ([Trees, spawns, districts](graph-trees-spawns.md#trees-spawns-districts)), and the water for the catchments to
-burn, so a river the outline cuts drains on down it ([River carving and catchments](water-carving.md#river-carving-and-catchments)); the map never carries
+burn, so a river the outline cuts drains on down it ([The water beyond the play area](water-carving.md#the-water-beyond-the-play-area)); the map never carries
 those.
 
 ## Rings

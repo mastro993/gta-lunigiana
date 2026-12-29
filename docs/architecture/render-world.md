@@ -32,7 +32,7 @@ and tree meshes exist only where the chunk has some.
 A tree's site (`siteAt` in
 `src/render/tree-species.ts`) gives its kind and whether it is a snag: an olive grove's tree by its
 id, else its land cover, height and aspect by the forest inventory's shares (`speciesAt`, of
-broadleaf, oak, beech, conifer and pine: [map.md](../map/limits-accepted.md)); a tree of a
+broadleaf, oak, beech, conifer and pine: [Tree species are drawn, not mapped](../map/limits-buildings-water-trees.md#tree-species-are-drawn-not-mapped)); a tree of a
 broadleaf or mixed wood, or out of the woods, within `RIPARIAN.reach` of the bank of a stream 4 m
 wide or more, or of a river polygon, is a poplar or a willow at `RIPARIAN`'s share whatever its
 species would be (drawn first; a conifer wood's trees stay), and a wood's tree a snag at the share
@@ -134,7 +134,7 @@ at the end), and the order the areas are filled in is its own (`FILL`: a river's
 its water, a wood under every other area, a ski piste's cut over the woods and under every other
 cover (grass, `COVER_LOOK` as grassland), an olive grove over a wood, grassland, farmland and
 residential land, a beach's sand over the open ground and under rock and every cover after it, and
-the sea last, so the shore drawn is OSM's coastline: [map.md](../map/features-roads.md)).
+the sea last, so the shore drawn is OSM's coastline: [Features: areas, the sea and the shore](../map/features-areas-coast.md#areas)).
 
 ## Building chunks as the view moves
 

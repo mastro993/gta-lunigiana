@@ -22,8 +22,7 @@ terrain showed through the crack. 2 cm, as the decals' polygon offset pulls a ri
 toward the camera: the 1.1 cm the mesh stood over the SS63's ribbon at Fivizzano's junction shows at
 none of the game's zooms nor at 40 texels a metre, and cut there, the ribbon drew the kink of the
 junction's blend as a dark crease across the road. A ridge where the mouth's hold behind Sarzana's
-service tunnel 376037643 (`mouthClaim`, [Profiles: chains, junctions and
-decks](../map/profiles-chains.md))
+service tunnel 376037643 (`mouthClaim`, [The mouth's level](../map/profiles-tunnels.md#the-mouths-level))
 left a node at the bore's floor beside nodes it did not hold stood 0.56 m through the footway
 1462688623. Round Lunigiana's 427 mouths (12 m, every 0.125 m) the mesh stood more than 2 cm
 through a ribbon at 21,904 points (342 m²), up to 4.03 m, and now at none. Every road at grade is
@@ -87,7 +86,7 @@ before).
 ## Lifts
 
 The aerialways of the Zum Zeri ski area (`MAP.lifts`, built in `src/tools/lifts.ts`,
-[map.md](../map/features-roads.md)) are static: ropes on masts with a station at each end (a
+[Pistes and lifts](../map/features-ski.md#pistes-and-lifts)) are static: ropes on masts with a station at each end (a
 mast where the lift's `stations` flag is off, because a building stands there, so the ropes end on
 something), no chairs, and a magic carpet a belt on the ground. `liftPieces`
 (`src/render/lifts.ts`) makes one global piece for each, last in `globalPieces` (`pieces.ts`, after

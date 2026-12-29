@@ -36,7 +36,7 @@
   Fitzgerald Kennedy, and now runs at grade under both. The rail stays at least 3 m above a river
   it bridges (wider than 4 m); over the rest, under the CTR's short bridges, it keeps its level and
   the water dips under the deck ([Water under decks](water-under-decks.md)). The named streams' 4 m
-  is the build's guess where it measured none ([Features: roads, rail, barriers, POIs](features-roads.md)): under the
+  is the build's guess where it measured none ([Width, bed half-width and depth](features-water-widths.md#width-bed-half-width-and-depth)): under the
   CTR's 6.7 m bridge by Gassano the Canale di Campiglia runs 1.5 m under the line, and held 3 m
   under it the line rose 1.9 m, its grade changing 4.1% over 20 m. A rail tunnel
   passes under everything: the 3.2 km of the line's tunnel from Equi Terme to Argigliano run under
@@ -98,8 +98,7 @@
   fitted before the A12's slip road 23487716 over it, stood 0.36 m over it, and Cesena's car park
   ramp 68296970 at its square's level, 0.24 m over Via Piazzale Sanguinetti at (586, 579); the ramp
   now runs 29.3–29.4 m, 5.9 m under the street, its north mouth at (594.1, 599.6) under a head
-  wall, and the roads at grade at its two mouths fall 6 m into it ([Known data
-  limitations](limits-accepted.md)). One chain that
+  wall, and the roads at grade at its two mouths fall 6 m into it ([Cesena's car park ramp drops into a garage mapped at grade](limits-accepted.md#cesenas-car-park-ramp-drops-into-a-garage-mapped-at-grade)). One chain that
   crosses itself (the SR445's loop at Gassano, built in 2017, runs under its own bridge 13.6 m from
   where it leaves it) takes both bounds from one natural level, as one fit sets both roads: the road
   below stays at most 0.3 m over its own, and a bridge keeps the clearance over that (over its own

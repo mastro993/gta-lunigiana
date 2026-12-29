@@ -49,7 +49,7 @@
   `src/render/__tests__/drawn-runs.test.ts`: `drawnRun`, the track past a terminal as its trains
   ride it over the drawn run, walked away from the terminal in stretches of one level, at the bed
   under the rail head (the walk on along OSM's track that stores it is the build's,
-  `src/tools/__tests__/rail-runouts.test.ts`, [map.md](../map/checks-built-map.md)).
+  `src/tools/__tests__/rail-runouts.test.ts`, [Run-outs and the rails drawn](../map/checks-rail-profiles.md#run-outs-and-the-rails-drawn)).
   `src/render/mouths/__tests__/edge.test.ts`: Lunigiana with its outline's east side moved onto
   its easternmost tunnel mouth (`editMap`), as a region whose outline cuts a tunnel gives: no
   portal there, one at each of the other seven mouths, and a road tunnel ending on that edge baked

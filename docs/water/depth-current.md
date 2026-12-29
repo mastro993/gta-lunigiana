@@ -20,7 +20,7 @@ short of the box's edge or a notch drains on down its own water: without it, its
 m under the ground past the cut, the fill made it a lake as high as its lowest way out, and D8
 crossed the lake down a side stream. Water coming in from beyond the grid keeps its ground at its
 first nodes, so it is no outlet for the water it joins
-([map.md](../map/water-carving.md#river-carving-and-catchments)). The grid
+([The water beyond the play area](../map/water-carving.md#the-water-beyond-the-play-area)). The grid
 holds the whole basin above the Soliera gauge, the Rosaro's heads under the Cerreto pass included
 (issue #23), and the Fosso Carpineto's 1.7 km² come in from beyond the notch east of x 6000
 (`OFF_MAP` in `src/tools/off-map.ts`). ARPAL gives the gauge 208 km², more than the DTMs' basins
@@ -28,7 +28,7 @@ there, so the flows per km² come from the gauge's 208 and the map's Aulella at 
 own area's share of the gauge's flow. The Bardine joins the Aulella below the gauge, so it changes
 nothing of the gauge's flow. `water.map-test.ts` holds the Aulella and its tributaries' areas to a
 D8 on the 10 m DTM, each within a tolerance (the list is in
-[map.md](../map/water-carving.md#river-carving-and-catchments)).
+[The checks on the catchments](../map/water-carving.md#the-checks-on-the-catchments)).
 
 ## The Magra's and the Taverone's heads
 
@@ -39,7 +39,7 @@ Magra's top piece, OSM way 789858145, starts at (−12757, 30369) where the Cana
 Fosso del Morasco meet; the Torrente Bagnone meets it at (−14849, 14198), and the Taverone, with
 the Civiglia, meets it at Aulla. Their flows per km² are the Aulella's at Soliera: the Magra has
 no gauge the calibration reads, and the gauge at Calamazza is quoted at 932 km², not verified
-([map.md](../map/limits-accepted.md)). The Autorità di bacino del Magra gives the Bagnone
+([The streams from beyond the grid come in at one point each](../map/limits-buildings-water-trees.md#the-streams-from-beyond-the-grid-come-in-at-one-point-each)). The Autorità di bacino del Magra gives the Bagnone
 59 km² and the Taverone 87.2, and the map reads within the checks' tolerances of a D8 on the 10 m
 DTM.
 
@@ -141,7 +141,7 @@ are in memory.
 ## In a river polygon
 
 **In a river polygon** (`Area.waters`,
-[map.md](../map/water-carving.md#river-carving-and-catchments)): the nearest
+[Water areas](../map/water-areas.md#water-areas)): the nearest
 reach of its own waterways where they run in it, however far across it, so the river's level and
 current hold out to the polygon's outline over the bed the map build carves flat to the river's
 floor; its gravel bars stand dry 0.3 m over the build's surface until a spate tops them. Its
@@ -162,7 +162,7 @@ is square to the reach, as on a line: an edge of the polygon may be
 another polygon's of the same river (the Savio is 12 of them in Cesena). OSM's water with no
 `water=*` tag is a lake, but one a watercourse of its very name runs through is that river's
 polygon (`riverOf` in `src/tools/features.ts`, issue #20,
-[map.md](../map/features-roads.md)): the lower Calcandola, way 814811500, read as a lake held
+[Features: areas, the sea and the shore](../map/features-areas-coast.md#areas)): the lower Calcandola, way 814811500, read as a lake held
 at its lowest edge node (3.1 m, by the Magra) up to 17 m under the ground the stream through it
 crosses, left the stream dry for its last 568 m and 1% of the polygon wet at the mean flow; as
 the Calcandola's polygon, 52% of it is wet at the mean flow and 91% in a spate. Of the water
@@ -248,7 +248,7 @@ artificial pond, Lago Peloso and Lago Grande, which straddles the box's west edg
 is the terrain's, the LiDAR's flat surface over it capped at its spill, and OSM's `ele` raises it
 only as high as the highest node inside the lake: OSM's 1,244 m for Peloso and 1,550 m for Lago
 Grande stand over every node of theirs and are not believed
-([map.md](../map/water-carving.md#river-carving-and-catchments)). A lake wins
+([Water areas](../map/water-areas.md#water-areas)). A lake wins
 over a stream through it. Its bed shelves 0.1 m a metre from the shore, 3 m deep at most: the lake
 by the Solco di Equi is 1.5 m deep in its middle, the Bozzetti pond 0.5 m, Lago Fario 2.98 m.
 
@@ -257,8 +257,8 @@ by the Solco di Equi is 1.5 m deep in its middle, the Bozzetti pond 0.5 m, Lago 
 **In the sea** (`Area.level` 0, `SEA_LEVEL` in `channel.ts`): still water at 0 m, as a lake is,
 over the sea floor the map build carves from Regione Liguria's survey of it, 9.60 m deep at the
 median of the retired coast test region's sea cells and 16.0 m at most
-([map.md](../map/water-carving.md#river-carving-and-catchments)), its edge
-OSM's coastline ([map.md](../map/features-roads.md)). The build cuts it into a piece per
+([The sea floor](../map/water-areas.md#the-sea-floor)), its edge
+OSM's coastline ([The sea and the shore](../map/features-areas-coast.md#the-sea-and-the-shore)). The build cuts it into a piece per
 tile, each the tile's square cut to the map's bounds, so a piece's ring runs along tile lines and
 bounds where the sea goes on: those edges are cuts, not shore (an edge along x or y = k × 2000 m,
 or along the bounds; `isCut` in `banks.ts`, for any still water: the L test region's bounds cut
@@ -268,7 +268,7 @@ The way to the bank is toward the nearest coast of any sea piece the point's til
 nearest edge of the point's own piece. An edge that closes a river or a lake of the tile across
 its mouth is no coast either (`coastOf`: the water's area lies 0.5 m off the edge's middle on its
 land side, as the build's shore line has it,
-[map.md](../map/water-carving.md#river-carving-and-catchments)), as the water
+[The sea floor](../map/water-areas.md#the-sea-floor)), as the water
 goes on into the river there: 20, 60 and 120 m out from the middle of the Magra's closure a
 swimmer headed north across it into the river, whose bank sent it back out to sea, and slid
 along the mouth between the two; it now heads west, for the shore and the jetty west of the

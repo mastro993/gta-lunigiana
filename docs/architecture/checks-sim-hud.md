@@ -182,7 +182,7 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   only the tiles that run read, handed over in key order and reversed with no tile source.
   `src/tools/__tests__/bake.test.ts` and `cesena-bake.test.ts`: the parked spots, water beds and
   farms within 1 km of Monzone station and of Cesena's start are what the game's code makes of
-  them now ([map.md](../map/checks-built-map.md)).
+  them now ([Overviews, bakes and overlaps](../map/checks-places-bakes.md#overviews-bakes-and-overlaps)).
 - `src/__tests__/stream.test.ts`: the tile stream on fakes: the tiles the next step reads asked
   for first, then the rest within 1 km, three at a time, with a fourth for a tile
   the next step reads when the three are not; `ready` round the player and the extra
@@ -293,7 +293,8 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   start, half its line drawn, a path in a tunnel left out;
   `src/hud/__tests__/touch.test.ts`: the stick and buttons as keys, a hidden control letting go
   of its key, and in a train only ◀ ▶ hidden (read from hud.css and
-  index.html, and marked by `draw` on the controls, `data-vehicle="train"`).- `src/hud/__tests__/combat-captions.test.ts`: the subtitle choice surviving reloads both ways,
+  index.html, and marked by `draw` on the controls, `data-vehicle="train"`).
+- `src/hud/__tests__/combat-captions.test.ts`: the subtitle choice surviving reloads both ways,
   blocked storage, and captions following the audio time across a pause;
   `src/hud/__tests__/debug.test.ts`: each kind of knob read its own way (a scale as ×, a share as a
   plain number, a switch as On or Off), the menu's sections following the knob table, and P opening

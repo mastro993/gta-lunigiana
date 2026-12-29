@@ -57,7 +57,7 @@ A building is old when it stood in 1954 by the dated footprints ([The dated foot
 its ground or more: it takes the age of those over the greater part of it (`stoodIn1954`, read off
 its whole outline before a road cuts it, `build-sources.ts`). Where they cover less, as all over
 Liguria and Cesena, on the small buildings the layer leaves out and on what was built since, it is
-old in a stone core or in a hamlet or a terrace block mostly in one ([Features: roads, rail, barriers, POIs](features-roads.md)), a vote the dated ages take no part in (`oldBuildings` in
+old in a stone core or in a hamlet or a terrace block mostly in one ([Which homes are old](features-buildings.md#which-homes-are-old)), a vote the dated ages take no part in (`oldBuildings` in
 `building-age.ts`). `building-types.map-test.ts` holds each of the two to 85% of its old homes in
 old types at least (an old home out on open land is a farmhouse), and to 5% of the others at most.
 

@@ -26,7 +26,7 @@ chapel, the Zum Zeri ski area's pistes and lifts and its farm-track loops. Its s
 manifest, `data/parts/<part>.json`: `pick-sheets` writes `ctr`, `pick-lidar` `lidar`, `dsm2021` and
 `canopy`, `pick-canopy` `canopyLidar`, and the rest are written by hand, `dtm10` from the provinces
 the LiDAR's holes lie in, `sedimi: true` for a part with ground in Tuscany, whose buildings then
-take their age from the dated footprints ([Sources: OSM and the surveys](sources-surveys.md)), and the older surveys
+take their age from the dated footprints ([The dated footprints](sources-surveys.md#the-dated-footprints)), and the older surveys
 from `rt-index`'s lists: `ctr2009` the 2009 sheets whose own mapped area (`AC_a`) meets the part,
 among the frames `pick-sheets` lists with no 2019 sheet, and `ctr10k` and `dbt2k` each section or
 comune by its archive's name with the MD5 and no extension, as `rt-index` found it
@@ -52,10 +52,10 @@ two of one comune.
 A part's inputs are fetched in the order `fetch-lig`, `fetch-osm`, `fetch-rt`, as `fetch-rt` reads
 what the other two write. Liguria's comuni have no CTR or land cover of Regione Toscana's: the build
 reads each of a region's parts' NC5 and land use from `data/raw/lig/<part>/`, and `fetch-rt`'s chain
-fills the cells its LiDAR leaves from the part's DTM crops there ([Sources: OSM and the surveys](sources-surveys.md)). On the coast (#21) the
+fills the cells its LiDAR leaves from the part's DTM crops there ([Terrain beyond the LiDAR](sources-terrain.md#terrain-beyond-the-lidar)). On the coast (#21) the
 chain's sea step reads the coastline in the part's own extract, and without it the sea's cells and
 the shore Liguria's DTM leaves empty fall through to Emilia-Romagna's DTM, which fills them with
-junk rather than failing ([Known data limitations](limits-accepted.md)). A coastal part's
+junk rather than failing ([Emilia-Romagna's DTM answers outside Emilia-Romagna](limits-edges-villages.md#emilia-romagnas-dtm-answers-outside-emilia-romagna)). A coastal part's
 sea floor comes from the isobaths `fetch-lig` writes (every Liguria part's fetch writes the file,
 empty inland), its beaches' material from Spiagge, and a coastal corner past Liguria's border needs
 its province's 10 m DTM in the manifest. A part that moves the box's edge makes the earlier parts'
@@ -127,7 +127,7 @@ fetches none, as none has terrain or OSM of its own today). `pnpm fetch-osm <par
 part's own extract, `data/raw/osm/<part>.osm.gz`, over the ground of its tiles that the earlier
 parts' leave it and the ground its grown box adds to their tiles (`partGround`), so their extracts
 stay as pinned, as their cells do when `fetch-rt` adds to their tiles; the build merges every part's
-by id ([Sources: OSM and the surveys](sources-surveys.md)), so
+by id ([Sources: OSM and the surveys](sources-surveys.md#osm)), so
 overlapping parts are harmless. `pnpm fetch-rt <part>` adds the cells the part's tiles need to a
 file a tile (`rt/dtm/<i>_<j>.bin`), keeping every cell another part's fetch wrote, its land cover to
 `rt/ucs/<part>.json.gz`, and the canopy over those tiles to a file a tile (`rt/canopy/<i>_<j>.bin`),
@@ -142,7 +142,7 @@ files. The build works a tile at a time since issue #7 ([Pipeline](pipeline.md))
 Liguria's inputs are a part's already (`data/raw/lig/<part>/`, `fetch-lig <part>`), its DTM cropped
 a tile at a time round the cells the part's tiles need in the region's box (`dtmTiles`, issue #20),
 never round the part's rectangles, whose crop leaves the cells past its tiles' edges to
-Emilia-Romagna's junk ([Sources: OSM and the surveys](sources-surveys.md)).
+Emilia-Romagna's junk ([Terrain beyond the LiDAR](sources-terrain.md#terrain-beyond-the-lidar)).
 
 A part's new inputs are pinned like any other, by `pnpm pin-raw` once they are final, and the lock
 goes into the part's PR ([Pinned inputs and CI](raw-inputs.md), the [map-change

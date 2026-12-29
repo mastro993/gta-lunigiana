@@ -94,7 +94,7 @@ it ([The bend](#the-bend)), in this order:
    It fills most of the ground in play past Tuscany's border, where no LiDAR or 10 m DTM measures.
 4. The sea (issue #13, `sea-fill.ts`), on a part whose own OSM extract holds a coastline
    (Lunigiana's coast part; Cesena's extract holds none): 0 m on the 1 m cells seaward of OSM's
-   coastline (the build's `seaAreas` over the crop's local box, [Features: roads, rail, barriers, POIs](features-roads.md)), and on the cells still empty that it reaches from there through
+   coastline (the build's `seaAreas` over the crop's local box, [The sea and the shore](features-areas-coast.md#the-sea-and-the-shore)), and on the cells still empty that it reaches from there through
    empty cells (8-connected steps) within `SEA_REACH`, 150 m. Liguria's DTM has no data over the
    sea, and it stops short of OSM's coastline by up to 60 m on the beaches and leaves the Magra's
    last 138 m between its jetties, which the coastline closes at their heads, empty as sea: the
@@ -104,7 +104,7 @@ it ([The bend](#the-bend)), in this order:
    about that rather than lifting the sea round a cliff far out. It is the terrain's source code
    5 (`SOURCES` in `terrain-sources.ts`): appended, though it fills before Emilia-Romagna's DTM,
    so the codes 0–4 in the files written before keep their meaning. The build carves the sea's
-   nodes again, to the sea floor ([River carving and catchments](water-carving.md#river-carving-and-catchments)).
+   nodes again, to the sea floor ([The sea floor](water-areas.md#the-sea-floor)).
 5. Past Tuscany, Regione Emilia-Romagna's DTM 5x5 (CC BY 4.0), its WCS's native 5 m grid in
    EPSG:7791 over the box round the cells left. Issue #10 named TINITALY 1.1 (INGV, 10 m, CC BY
    4.0) here; Emilia-Romagna's survey is finer, under the same licence and already fetched for
@@ -113,8 +113,7 @@ it ([The bend](#the-bend)), in this order:
    the parts' masks leave out of play (by Cima Belfiore, on Fivizzano's tiles). Its WCS answers
    outside Emilia-Romagna too, with no no-data: 0 m over the sea, and over Liguria and Tuscany a
    smooth surface of its own, so a cell the sources before leave empty anywhere takes it, and the
-   chain's error for a cell no source covers never fires there ([Known data
-   limitations](limits-accepted.md)).
+   chain's error for a cell no source covers never fires there ([Emilia-Romagna's DTM answers outside Emilia-Romagna](limits-edges-villages.md#emilia-romagnas-dtm-answers-outside-emilia-romagna)).
 
 ### The bend
 
@@ -141,14 +140,14 @@ the fill metres off.
   boatyards), 301 and 302 a river's course. OSM tags a third of the coast's `natural=beach` with a
   `surface`, and it maps a beach on few of the coves and, of the rocky shore under Montemarcello and
   Punta Bianca, only a small piece by Punta Bianca's tip (way 176721000), so Spiagge gives the
-  beaches' material and the shore OSM leaves out ([Features: roads, rail, barriers, POIs](features-roads.md)).
+  beaches' material and the shore OSM leaves out ([The sea and the shore](features-areas-coast.md#the-sea-and-the-shore)).
 - **The sea floor**: Regione Liguria's P.T.A.M.C. - C01 Batimetrie (the Piano di Tutela
   dell'Ambiente Marino e Costiero's, Geoportale id 2112, 2023, CC BY 4.0 in its ISO metadata), its
   isobaths ("Isobatimetriche di dettaglio", WFS `M2112`, layer `L7174`, EPSG:25832): a line every
   metre of depth, each its `VALUE` (m, negative under the sea) and a unique `ID1`, from the
   multibeam surveys of 2010–2019 (a 1 m model of the floor from 1.5 to 30 m deep; its ambiti
   16–18 approved by D.C.R. n. 2 of 21/02/2023). It stops at Liguria's sea
-  border by the Parmignola, so the Tuscan sea past it takes the shoreface profile ([River carving and catchments](water-carving.md#river-carving-and-catchments)). The build reads its lines
+  border by the Parmignola, so the Tuscan sea past it takes the shoreface profile ([The sea floor](water-areas.md#the-sea-floor)). The build reads its lines
   of 50 m or more (`SHORT` in `sea-floor.ts`).
 - **EMODnet, for constants only**: issue #13's reading of EMODnet's depth samples off Marinella, 13
   m at 2.2 km and 17 m at 7.8 km from the shore line, ends the shoreface profile past the survey's

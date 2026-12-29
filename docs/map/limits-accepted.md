@@ -3,7 +3,7 @@
 ## Cesena's footbridges and two of its tunnels stood too near the ways they cross for the level check
 
 Measured before the paths' and steps' bridges and tunnels were fitted (issue #19), when a footbridge
-ran straight between its ends at the terrain's level ([Profiles: chains, junctions and decks](profiles-chains.md)):
+ran straight between its ends at the terrain's level ([Paths and steps](profiles-paths.md#paths-and-steps)):
 within 4 m of where they cross, 57046028 stands 2.17–2.34 m over Viale Europa and Via Arturo Carlo
 Jemolo at (−296, 563) and 2.18 m over the path beside them, 137735218 and 137735231 1.90 and 1.68 m
 over Via Riccione at (−684, 470) and (−687, 485) and 1.09–1.64 m over the Ciclovia del Savio and Via
@@ -43,7 +43,7 @@ its clearance there before the approaches (issue #20), it clears 4.0 m.
 The ramp 68296970, a straight 36 m bore (`tunnel`, `layer` −1), runs from the access road 68296965
 down under Via Piazzale Sanguinetti (55016697) into the car park's aisle 68301723, which OSM tags
 `layer` −1 but no tunnel or covered way, so the build lays it at grade. Since a tunnel takes its
-bound from a road at grade of its own pass over it (issue #20, [Profiles: chains, junctions and decks](profiles-chains.md)),
+bound from a road at grade of its own pass over it (issue #20, [Roads under and over roads](profiles-crossings.md#roads-under-and-over-roads)),
 the bore keeps the clearance under the street, 22 m from its north mouth and 14 m from its south
 one, and so lies at 29.3–29.4 m, both mouths 6 m under the ground: the access road falls from 35.4 m
 to 29.3 m in its 12.7 m (48%, a service road's limit 20%, 30% relaxed), and the aisle climbs back
@@ -93,7 +93,7 @@ fixes: each check names them by OSM id, each must still fail, so a fix drops it.
   54568025 at (−19569, 23882), where `profiles.map-test.ts` asks 5.4 m: a straight 16.9 m deck from
   the junction the oneways 215519481 and 542097006 pin on the bank of the tracks' cutting, 4.9 m
   from the rail, to its east end at 241.2 m, which the junction-reach limit (the rail and 5.5 m,
-  less the class's grade back to the end, [Profiles: chains, junctions and decks](profiles-chains.md))
+  less the class's grade back to the end, [Junction reach](profiles-chains.md#junction-reach))
   leaves 0.15 m short; over its twin 417607892 it clears (5.58 m). Held at the full clearance at
   both ends of every bridge over the rail, it cleared, but Cesena's viaducts over its tracks rose
   up to 4.4 m.
@@ -113,7 +113,7 @@ part's first build listed four more, which rules for every feature alike cleared
 677363075 under the Genova–Pisa's two bridges 126256406 and 236531210 (the rail bed's hold of a
 path's cut under a deck), the residential road 45482721's wall (the opening of a deck's walls),
 the outline junction of 159555354 and 596454748 (the traffic graph's clearance) and the tertiary
-1022894442 (a deck's hump over what it crosses), each described where its rule is, [Profiles: chains, junctions and decks](profiles-chains.md),
+1022894442 (a deck's hump over what it crosses), each described where its rule is, [Profiles: rail, overpasses and twins](profiles-crossings.md),
 [Walls under the decks](walls-under-decks.md) and [Road graph](graph-trees-spawns.md#road-graph).
 - **Cà della Vacca's parking spot is Castelnuovo Magra's** (`map.map-test.ts`'s `NO_PARKING`). Cà
   della Vacca (616625011, Fosdinovo's part's) has one kerbside spot, (−9181.1, −5934.1), 401 m
@@ -150,7 +150,7 @@ the outline junction of 159555354 and 596454748 (the traffic graph's clearance) 
   estuary polygon's width (median 170 m) for the Magra's line, brought the spate to 1.07 m a.s.l.
   and cleared the Colombiera 162856704, but a reach of 85 m is past the tile's halo (32 m) and
   `w` is one number a way; round 3, the flow width of every river polygon's waterways
-  (`Water.span`, [River carving and catchments](water-carving.md#river-carving-and-catchments)),
+  (`Water.span`, [The flow width of a river polygon's waterways](water-areas.md#the-flow-width-of-a-river-polygons-waterways)),
   cleared the Colombiera, the 19 boardwalks and paths over the estuary marsh (decks 1.0–2.2 m, x
   −13407…−12130; with a width that kept the circle out of the polygon's islands, the spate stood
   1.09 m a.s.l., 0.09–0.11 m over four decks of 1.0 m; with the islands' share taken off the

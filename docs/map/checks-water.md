@@ -15,7 +15,7 @@ fails; the sizes come from `water-sizes.ts`), catchments growing downstream with
 mouth taking the area of the water it joins (a jump that water could not have given, reading less
 there, may be a D8 path crossing the last segment: the ditch 812989995 on the plain by Santo Stefano
 di Magra gathers 1.47 km² 86 m before its end, where the ditch 896202894 it joins reads 0); the
-catchments' areas within the tolerances [River carving and catchments](water-carving.md#river-carving-and-catchments) lists, each a D8 on the 10 m
+catchments' areas within the tolerances [The checks on the catchments](water-carving.md#the-checks-on-the-catchments) lists, each a D8 on the 10 m
 DTM or the Autorità di bacino's basin; every stream `OFF_MAP` lists in play and reading its area, at
 least what it brings, on the piece that starts within 10 m of its point, or, where no piece starts
 there, on the piece whose first sample is nearest it (an entry beyond the outline has none, and
@@ -175,8 +175,7 @@ its whole build until it retired:
     DTM bent onto the 2021 surface model, stood both under 0 m and over 3 m;
   - the pebble areas meeting the sea (a vertex within two cells of the coastline): every cell
     stands 0 m or more over the sea, those within 2 m of the coastline 3 m or less, with the same
-    exceptions; further in the ground is Liguria's DTM, ramping up to the cliffs ([Known data
-    limitations](limits-accepted.md)), so the check holds its share over 3 m to 7 % at most,
+    exceptions; further in the ground is Liguria's DTM, ramping up to the cliffs ([Liguria's sources are coarser than Tuscany's](limits-terrain-roads-rail.md#ligurias-sources-are-coarser-than-tuscanys)), so the check holds its share over 3 m to 7 % at most,
     and its highest to 9 m;
   - the Magra's line ends at 0 m at its mouth, where `waterAt` holds its water at 0 m at the mean
     flow and the sea 20 m past it stands at 0 m; no water vertex of the coast, nor `waterAt`'s
@@ -188,7 +187,7 @@ its whole build until it retired:
     mouth (`coast-sea.map-test.ts`: the last of its vertices is at most 1.5 times the one before
     plus 1 km², read on the last two of every water of the whole map): the Fosso Acque Medie
     (311358858) and the Fosso degli Stagni (311359627) jumped at their last vertex until `waterLine`
-    kept the samples either side of a step in the catchment area ([River carving and catchments](water-carving.md#river-carving-and-catchments));
+    kept the samples either side of a step in the catchment area ([The shipped water line](water-carving.md#the-shipped-water-line));
 ### The shore and the piers
 
 - `coast-shore.map-test.ts` (5 tests): no walk wall stands on the sand but a house's or a

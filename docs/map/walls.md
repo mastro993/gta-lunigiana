@@ -46,7 +46,7 @@ walls held them before, and stores neither of those.
   centre (on the SW–NE diagonal the terrain splits it along) stands over the sea's 0 m: a
   breakwater or a pier's area raised in the sea, or a shore cell's dry half, is dry land, so a
   breakwater the coastline runs across holds no shore wall on its rock. A breakwater's or a groyne's
-  outline (`breakwater`, [Features: roads, rail, barriers, POIs](features-roads.md)) stops vehicles alone, as a guard rail
+  outline (`breakwater`, [The sea and the shore](features-areas-coast.md#the-sea-and-the-shore)) stops vehicles alone, as a guard rail
   does: its rocks are too steep to drive up and walkable. It opens only where a drivable road's
   middle reaches it, as a guard rail does, so a path onto it leaves it walled for vehicles; a crash
   into it sounds like rock ([audio.md](../audio.md)).
@@ -80,8 +80,7 @@ walls held them before, and stores neither of those.
   every drive wall off a road's centreline. A footprint a corridor reaches by less than a cell,
   with no cell centre inside it, is carved padded by `REACH_PAD`, a half cell and the trace's
   tolerance (0.25 m), as `houseWalls` does for the arches' corridors; a footprint the corridor
-  does cut keeps its unpadded carve, bit for bit ([Known data
-  limitations](limits-accepted.md)). A motor road's corridor is
+  does cut keeps its unpadded carve, bit for bit ([A road through a house may pass a wall 0.88 m off its centreline](limits-edges-villages.md#a-road-through-a-house-may-pass-a-wall-088-m-off-its-centreline)). A motor road's corridor is
   its whole w/2: no arch spans a motorway's or trunk road's tunnel, and the 1.2 m left the Secante's
   7 m tunnel under a house in Cesena a 2.4 m gap, too narrow for traffic, which cut 1.45 km of it
   off. A tunnel opens a house's walls only where its bore passes the house at its level, the house's
