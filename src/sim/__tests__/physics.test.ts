@@ -10,6 +10,7 @@ import type { Surface } from "../map/surface.ts"
 import { advance, rests, settles } from "../systems/physics.ts"
 import { drive, DT, flat, forward, type DriveState as State, type Pedals } from "../testing.ts"
 import { VEHICLE_MODELS, VEHICLES, type VehicleModel } from "../vehicles.ts"
+import { awayFrom } from "./road-edge.ts"
 
 const kmh = (s: State) => forward(s) * 3.6
 const full = (): Pedals => ({ throttle: 1, steer: 0, handbrake: false })
@@ -317,6 +318,15 @@ test("jumps: off a 30% kicker into a 2 m drop at 10 m/s every model leaves the g
     assert.ok(longest > 20, `${model} airborne ${longest} frames`)
     assert.ok(landing > 3, `${model} landed at ${landing} m/s`)
     assert.ok(uprightness(end.chassis) > 0.95, `${model} on its wheels`)
+  }
+})
+
+// Regression (issue #298): the car hung with its bumpers on the road and on the ground, their friction more than its barely
+// loaded front wheels could pull, and moved 0.1 m whatever the pedals (every vehicle: physics.long-test.ts).
+test("road edge: a Punto rolled off a sheer 1 m edge at walking pace drives away, forward or in reverse first", () => {
+  for (const first of [1, -1] as const) {
+    const away = awayFrom("punto", 1, 1, first)
+    assert.ok(away > 2, `${first > 0 ? "forward" : "reverse"} first: ${away.toFixed(2)} m`)
   }
 })
 
