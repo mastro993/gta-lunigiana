@@ -55,16 +55,9 @@ test("Cesena: every road under a road bridge keeps its clearance", () => {
     map.roads.some((r) => r.bridge === true),
     "no road bridge to check",
   )
-  // Six crossings the road profiles leave short, a known limit of this map (their profiles are as
+  // Three crossings the road profiles leave short, a known limit of this map (their profiles are as
   // built). Each must still fall short, so a fix drops it from here.
-  const known = [
-      "primary bridge 23130298 ",
-      "trunk bridge 24777299 ",
-      "primary bridge 28971586 ",
-      "trunk bridge 164195764 ",
-      "service bridge 1202071335 ",
-      "unclassified bridge 1508985013 ",
-    ],
+  const known = ["trunk bridge 24777299 ", "primary bridge 28971586 ", "trunk bridge 164195764 "],
     shortfalls = overpassShortfalls(map.roads)
   assert.deepEqual(
     shortfalls.filter((s) => !known.some((k) => s.startsWith(k))),

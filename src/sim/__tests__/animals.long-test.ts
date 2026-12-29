@@ -37,24 +37,28 @@ test("a village: cats on Gragnola's streets, never indoors; no cows or pigs", ()
 
 test("a farm in the country: herds of cows on pasture and pigs by their pens, never indoors, within their caps", () => {
   const game = listening([], [FARM])
+  const seen = new Set<number>()
   game.run(1800, (frame) => {
-    if (frame % 30 !== 0) return
-    for (const a of game.world().animals)
+    for (const a of game.world().animals) {
+      if (frame % 30 === 0)
+        assert.ok(
+          !indoors(a.x, a.y),
+          `a ${a.species} indoors at ${a.x.toFixed(1)}, ${a.y.toFixed(1)}`,
+        )
+      if (seen.has(a.id)) continue
+      seen.add(a.id)
+      // Where it appears: later, one frightened stops wherever its flight ends, off the pasture or on it.
       assert.ok(
-        !indoors(a.x, a.y),
-        `a ${a.species} indoors at ${a.x.toFixed(1)}, ${a.y.toFixed(1)}`,
+        a.species !== "cow" || grazing(a.x, a.y),
+        `a cow put off the grass at ${a.x.toFixed(1)}, ${a.y.toFixed(1)}`,
       )
+    }
   })
   const { animals } = game.world()
   const by = count(animals)
   assert.ok(by.cow >= ANIMALS.cow.herd[0] && by.cow <= ANIMALS.cow.max, JSON.stringify(by))
   assert.ok(by.pig >= 1 && by.pig <= ANIMALS.pig.max, JSON.stringify(by))
   assert.ok(by.dog >= 1, JSON.stringify(by))
-  for (const cow of animals.filter((a) => a.species === "cow"))
-    assert.ok(
-      grazing(cow.x, cow.y),
-      `a cow off the grass at ${cow.x.toFixed(1)}, ${cow.y.toFixed(1)}`,
-    )
 })
 
 test("farm hours: by a farm no cow or pig is out at 02:00 and its dogs are; they come out by 10:00, and at 20:00 those out of view have gone in", () => {

@@ -7,10 +7,11 @@
 // junction-reach.ts), as of the rail's clearances (`roadLimits` in rail-levels.ts). A deck that
 // clears as first fitted asks nothing: asked of every deck, the coast's tertiary bridge 160009179
 // over the A12, which its hump clears, rose 7.9 and 7.5 m at its ends.
-import { type Linear, lifted } from "./chains.ts"
+import { type Linear, lifted, type Link } from "./chains.ts"
 import type { Ask } from "./deck-humps.ts"
 import { arcLengths, type V } from "./geometry.ts"
 import type { Limit } from "./junction-reach.ts"
+import type { Bound } from "./profiles.ts"
 import { UNMET } from "./road-levels.ts"
 
 /** An end of a deck or a bore, which may run over several pieces, and what its clearances asked of it (`Ask`), at its arc length `s` along the piece it ends. */
@@ -35,7 +36,10 @@ interface DeckLimitsInput {
 
 /**
  * The levels the ends of the roads' decks and bores ask of the junctions round them: `limits`, by
- * the piece each ends (`Graded.limits`), none until `reopen` finds the end; and `reopen`, which once
+ * the piece each ends (`Graded.limits`), none until `reopen` finds the end; `bounds`, the same for
+ * the fit of a chain those pieces lie on, for an end that is no junction, as the deck's own road runs
+ * on through it (`junctionReach` reads no piece of the chain it is asked for: 1202071335's near end
+ * kept the level the first fit gave it, issue #297); and `reopen`, which once
  * the passes are fitted adds the ends that asked a level the roads do not keep: both of a deck left
  * short of a clearance, and one a road at grade leaves past the steepest grade its fit draws and
  * past the ground's climb. It returns whether it added any: the roads are to be fitted again.
@@ -77,16 +81,20 @@ export const deckLimits = ({ links, ground, zOf, ends, short }: DeckLimitsInput)
   // The ends found, by the piece each ends, and whether each is asked its whole level (`Ask.z`), as
   // the road from it is to come within its grade, or only its share (`Ask.eased`).
   const found = new Map<Linear, Map<V, boolean>>()
-  const limits = (piece: Linear): ReadonlyArray<Limit> => {
+  const limits = (piece: Linear): ReadonlyArray<Limit & { readonly v: V }> => {
     const by = found.get(piece)
     if (by === undefined) return []
     return (ends.get(piece) ?? []).flatMap(({ v, asks }) => {
       const whole = by.get(v)
       return whole === undefined
         ? []
-        : asks.map(({ s, kind, z, eased }) => ({ s, kind, z: whole ? z : eased }))
+        : asks.map(({ s, kind, z, eased }) => ({ v, s, kind, z: whole ? z : eased }))
     })
   }
+  const bounds = (chain: ReadonlyArray<Link<Linear>>): Array<Bound> =>
+    chain.flatMap(({ item }) =>
+      limits(item).map(({ v: { x, y }, z, kind }) => ({ x, y, z, kind, on: item })),
+    )
   const reopen = (): boolean => {
     const left = short()
     let added = false
@@ -102,5 +110,5 @@ export const deckLimits = ({ links, ground, zOf, ends, short }: DeckLimitsInput)
       }
     return added
   }
-  return { limits, reopen }
+  return { limits, bounds, reopen }
 }
