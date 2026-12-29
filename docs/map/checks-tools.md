@@ -187,9 +187,7 @@ pieces sharing an id and identical copies paired one to one in order), a wall th
 as another wall, a map from before the outline and `--except`, and its run on a stamp it cannot
 read; `map-diff-args.test.ts` its command line; `map-stamp.test.ts` the stamp's commit, its dirty
 flag (an uncommitted change to a map input and to no other file, an untracked one included under a
-config that hides them, a `data/raw` file missing or off its lock, and an input edited while the
-build ran, committed or not, but no other commit), its line and the map inputs two commits differ in
-(a part's manifest deleted included); `tuple-index.test.ts` the hash index (`pnpm test`) and
+config that hides them, and a part's manifest deleted) and its line; `tuple-index.test.ts` the hash index (`pnpm test`) and
 `map-diff-dense.long-test.ts` a map of 2²⁴ + 2,000 trees against itself and one tree more (`pnpm
 test:long`; `node --test` on a bare directory of tests does not work on Node 24, "Cannot find
 module": give it the glob `"src/tools/__tests__/*.test.ts"`);

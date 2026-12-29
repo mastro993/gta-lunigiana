@@ -13,8 +13,8 @@ The rules a change to a map input meets. The map inputs follow the build's impor
 skill](../../.claude/skills/map-change/SKILL.md) holds the steps: the build before, one build of
 each map, `pnpm map-diff`, the checks and the PR's headroom line.
 
-- **Determinism**: one local build of each map is enough, as CI's `reproducible` job builds the
-  maps again on arm64 and its `check` job compares the two builds' hashes. A change to ordering (a
+- **Determinism**: one local build of each map is enough, as CI's `reproducible` job builds each
+  new map again on arm64 and its `keep` job compares the two builds' hashes. A change to ordering (a
   `Map` or `Set` walk, a sort's ties, parallel work) also shows two local builds byte-identical.
 - **Format version**: a change to the file format (`MAP_VERSION` in
   `src/sim/map/format/sections.ts`) rewrites the reader of the version before
@@ -130,18 +130,21 @@ after it (`GLOBAL_LAYOUT` in `src/sim/map/format/global-file.ts`), never on the 
 
 ### Build memory
 
-The build peaks under 3 GB resident (issue #3's engine scale check until 2026-12-11, for CI's
-runners; `/usr/bin/time -l pnpm map`, its maximum resident set size, and its peak memory footprint beside it, which memory
-compression under other work does not lower, when node runs the build itself: under `pnpm map` the
-footprint is pnpm's own). `pnpm map` and `pnpm maps` run node with `MallocLargeCache=0`,
-`--max-semi-space-size=16` and `--heap-growing-percent=20`, each for its reason in [The build's
+Every process of the build peaks under 3 GB resident (issue #3's engine scale check until
+2026-12-11, for CI's runners): the cut's main one is the largest, and prints its maximum resident set
+size as `peak`; on macOS it counts the blocks under about 2 MB the build has freed, which its
+allocator keeps marked reusable and no setting hands back: 0.5–0.9 GB from the grid stage on, on top
+of the memory each stage prints (Node's `rss`, the footprint there). A cut to what lives late in the
+build shows in the peak memory footprint alone, which memory compression under other work does not
+lower either (`MallocLargeCache=0 /usr/bin/time -l node --heap-growing-percent=20
+--max-semi-space-size=16 src/tools/build-cut.ts --region lunigiana --out <folder>`).
+`build-map.ts` runs each stage with `MallocLargeCache=0`, `--max-semi-space-size=16` and `--heap-growing-percent=20`, each for its reason in [The build's
 memory](../map/pipeline.md#the-builds-memory): macOS's allocator keeps the last 64 or so freed blocks of a
-megabyte or more resident (up to 0.7 GB), so no cut lowers the peak while it does; the prefix is
-the one `pnpm test` already uses (`NODE_COMPILE_CACHE=…`) and is ignored off macOS. Judge a cut
+megabyte or more resident (up to 0.7 GB), so no cut lowers the peak while it does. Judge a cut
 with the cache off: with it on a build moves 0.1–0.3 GB from run to run with the allocator's
 luck. The rules the cuts followed: `collect()` (`src/tools/collect.ts`, `gc` exposed at run time,
-so `node src/tools/build-map.ts` needs no flag, in V8's last-resort flavour, which also returns the
-pages it frees to the system) runs at each stage's end (`lap` in `build-map.ts`) and at each seam
+so a program needs no flag for it, in V8's last-resort flavour, which also returns the
+pages it frees to the system) runs at each stage's end (`lap` in `build-cut.ts`) and at each seam
 where a phase's values have gone out of scope (after the sources, the profiles, the terrain and
 the world, after the catchments' flood, after the verges, and after each OSM file), since V8
 collects them only as the heap grows; a seam helps only where the values are unreachable, so a
@@ -153,13 +156,12 @@ with the box is held in typed arrays at the fewest bytes that keep its values bi
 finished grid in decimetres, the trees in 32-bit integers, a node's or a cell's flags a bit each
 in one byte, a mask a stage only tests as bits (`landBits`), the walls in exact `Float64Array`s,
 what few nodes of a grid a stage marks in a table), by the phase that reads it and no longer. What
-a phase hands on to one that reads it later is held deflated (the cut's tiles, through the bake
-and the write; the finished grid while the catchments run, `packed-grid.ts`) or in a file (the
-uncarved grid, `double-file.ts`), and a pass lets go of its input once it has read it
+a phase hands on to one that reads it later is held in a file (the
+uncarved grid, `double-file.ts`; the cut's tiles, deflated, for the bakes and the write), and a pass lets go of its input once it has read it
 (`takeTile`); a stage's indexes hold what its queries reach (`nearBoxes`), and a deck's fields
 the nodes within reach of its segments (`bandOf`); a bake whose items read the tiles round them takes them tile by tile (`byTile`), as
-the build keeps 16 tiles decoded; a closure's scope keeps every variable any closure of it reads,
-so an index keeps no fill cursors once built (`staticSegs`); and no `TypedArray.from` maps a grid,
+the build keeps 16 tiles decoded; an index fills through its own table of starts, with no copy of
+it for cursors (`staticSegs`), which its closures' scope would keep; and no `TypedArray.from` maps a grid,
 which lists every node first. The next cut is the sources' end ([The build's
 memory](../map/pipeline.md#the-builds-memory)).
 

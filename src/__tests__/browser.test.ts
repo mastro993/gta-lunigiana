@@ -12,7 +12,7 @@ test("the modules the pages load in the browser import no Node built-in", () => 
   // map tools the game shares (geometry.ts for `hash01`, and through it region.ts) must not import
   // `node:fs` and the like. The entries are index.html's and lab.html's scripts, and the tile worker's.
   const entries = ["src/boot.ts", "src/audio/lab.ts", "src/tile-worker.ts"]
-  const files = [...new Set(entries.flatMap((e) => importClosure(e)))]
+  const files = importClosure(entries)
   assert.ok(files.includes("src/main.ts") && files.includes("src/tools/region.ts"))
   const node = files.filter((f) => readFileSync(join(ROOT, f), "utf8").includes(`from "node:`))
   assert.deepEqual(node, [])

@@ -165,8 +165,9 @@ interface CoverSource {
  * heightmap's `(cols − 1) × (rows − 1)` cells, row-major with row 0 = south.
  * The woods are filled first (`FILL`), so every other area and the river beds draw over them, and
  * a block's cells come out as in the whole raster. The areas are sorted and boxed once, and each block fills only
- * those whose box comes within a cell of it (the build asks for every tile, and a scan of every
- * area's rows for each tile grew with the square of the map).
+ * those whose box comes within a cell of it, and reads only the lines and walls whose box comes in reach of it
+ * (the build asks for every tile, and a scan of every area's rows and of every segment for each tile grew with
+ * the square of the map).
  */
 export const coverBlocks = (map: CoverSource): ((part: PixelBlock) => Uint8Array) => {
   const ordered = [...map.areas]
@@ -187,7 +188,28 @@ export const coverBlocks = (map: CoverSource): ((part: PixelBlock) => Uint8Array
         }
       return [{ cover, rings, minX, minY, maxX, maxY }]
     })
-  return (part) => paint(map, ordered, part)
+  const boxes = {
+    roads: boxesOf(map.roads.map((r) => r.pts)),
+    buildings: boxesOf(map.buildings.map((b) => b.outer)),
+    water: boxesOf(map.water.map((w) => w.pts)),
+  }
+  return (part) => paint(map, ordered, boxes, part)
+}
+
+/** The box of each flat line or ring of `lines`, flat (minX, minY, maxX, maxY). */
+const boxesOf = (lines: ReadonlyArray<ReadonlyArray<number>>): Float64Array => {
+  const out = new Float64Array(4 * lines.length)
+  lines.forEach((pts, n) => {
+    const box = [Infinity, Infinity, -Infinity, -Infinity]
+    for (let k = 0; k < pts.length; k += 2) {
+      box[0] = Math.min(box[0]!, pts[k]!)
+      box[1] = Math.min(box[1]!, pts[k + 1]!)
+      box[2] = Math.max(box[2]!, pts[k]!)
+      box[3] = Math.max(box[3]!, pts[k + 1]!)
+    }
+    out.set(box, 4 * n)
+  })
+  return out
 }
 
 /** One block of the cover: the areas `ordered` whose box meets it filled in turn, then the paving and the river beds. */
@@ -201,6 +223,7 @@ const paint = (
     readonly maxX: number
     readonly maxY: number
   }>,
+  boxes: Readonly<Record<"roads" | "buildings" | "water", Float64Array>>,
   block: PixelBlock,
 ): Uint8Array => {
   const { cell, x0, y0 } = map.heightmap,
@@ -217,12 +240,19 @@ const paint = (
   for (const { cover, rings, minX, minY, maxX, maxY } of ordered)
     if (maxX >= bx0 && minX <= bx1 && maxY >= by0 && minY <= by1)
       fillPolygon(rings, anchor.x, anchor.y, cell, fromAnchor, (k) => (out[k] = cover))
+  /** Whether line `n` of `of`, `reach` m to either side, may touch a cell of the block (a cell's margin past it). */
+  const near = (of: Float64Array, n: number, reach: number): boolean =>
+    of[4 * n]! <= bx1 + reach &&
+    of[4 * n + 1]! <= by1 + reach &&
+    of[4 * n + 2]! >= bx0 - reach &&
+    of[4 * n + 3]! >= by0 - reach
   // Open ground (meadow, residential grass) both near a wall and near a road edge.
   const fronting = new Uint8Array(block.cols * block.rows),
     open = new Set([coverIndex.get("meadow"), coverIndex.get("residential")]),
     paved = coverIndex.get("paved")!
-  for (const b of map.buildings)
-    for (let k = 0, n = b.outer.length; k < n; k += 2) {
+  for (const [q, b] of map.buildings.entries()) {
+    if (!near(boxes.buildings, q, FRONT)) continue
+    for (let k = 0, n = b.outer.length; k < n; k += 2)
       cellsNear(
         map.heightmap,
         block,
@@ -233,9 +263,9 @@ const paint = (
         FRONT,
         (c) => (fronting[c] = 1),
       )
-    }
-  for (const r of map.roads) {
-    if (r.tunnel === true) continue
+  }
+  for (const [q, r] of map.roads.entries()) {
+    if (r.tunnel === true || !near(boxes.roads, q, r.w / 2 + FRONT)) continue
     for (let k = 0; k + 3 < r.pts.length; k += 2) {
       cellsNear(
         map.heightmap,
@@ -253,9 +283,9 @@ const paint = (
   }
   // The beds along the water lines, but not over a water area, whose own polygon is its bed.
   const pebble = coverIndex.get("pebble")!
-  for (const w of map.water) {
+  for (const [q, w] of map.water.entries()) {
     const reach = w.w / 2 + bankOf(w.w)
-    if (reach <= w.w / 2) continue
+    if (reach <= w.w / 2 || !near(boxes.water, q, reach)) continue
     for (let k = 0; k + 3 < w.pts.length; k += 2)
       cellsNear(
         map.heightmap,

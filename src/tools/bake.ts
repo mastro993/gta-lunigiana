@@ -1,43 +1,21 @@
 // The tables the game would otherwise work out at load from the dense layers, which it now has
 // only near the player: each reads the terrain or the walls map-wide. Every one is computed by the
-// game's own code (the owner module's `bake…`), so the bake and the game agree. This module holds
-// the registry's runs, keyed as its landings in `BAKES` (bake-landings.ts). `writeMap`
-// (build-output.ts) imports it after handing the provisional map to the sim (`provideMap`,
-// `setTileSource`), and src/tools/__tests__/bake.map-test.ts runs it on the shipped map to check the
-// baked tables are current.
-import { bakeMouths } from "../render/mouths/index.ts"
-import { bakeLamps } from "../render/sky/lamps.ts"
-import { bakeLanes } from "../sim/lanes.ts"
-import { type Building, MAP, type Road, type Water } from "../sim/map/index.ts"
-import { bakeCarabinieri, bakeParked } from "../sim/parking.ts"
-import { bakeFarms } from "../sim/population/farms.ts"
-import { bedOf } from "../sim/water/channel.ts"
+// game's own code (the owner module's `bake…`), so the bake and the game agree. Each bake's run is a
+// module of its own in `bakes/`, named as its landings in `BAKES` (bake-landings.ts), so a change to
+// the game's code reruns only the bakes whose program it changes (bake-pool.ts keys each by its own
+// module). They run on the map the process has loaded, in worker processes (bake-worker.ts): the
+// build's provisional map, or the shipped one, which src/tools/__tests__/bake.map-test.ts bakes
+// again to check the baked tables are current.
 import type { Bakes } from "./bake-landings.ts"
-import { bellsOf } from "./bells.ts"
+import type { BakeRun } from "./bakes/run.ts"
 
-/** The whole map's vectors, in its order: what the bakes that read them all are given (the sim holds them only near the player). */
-interface WholeVectors {
-  readonly roads: ReadonlyArray<Road>
-  readonly buildings: ReadonlyArray<Building>
-  readonly water: ReadonlyArray<Omit<Water, "floor">>
+/** Each bake's module, loaded when it is first run: it decodes `MAP`. */
+export const RUNS: { readonly [K in keyof Bakes]: () => Promise<BakeRun<K, unknown>> } = {
+  lanes: async () => (await import("./bakes/lanes.ts")).lanes as BakeRun<"lanes", unknown>,
+  parked: async () => (await import("./bakes/parked.ts")).parked as BakeRun<"parked", unknown>,
+  floors: async () => (await import("./bakes/floors.ts")).floors as BakeRun<"floors", unknown>,
+  bells: async () => (await import("./bakes/bells.ts")).bells as BakeRun<"bells", unknown>,
+  farms: async () => (await import("./bakes/farms.ts")).farms as BakeRun<"farms", unknown>,
+  lamps: async () => (await import("./bakes/lamps.ts")).lamps as BakeRun<"lamps", unknown>,
+  mouths: async () => (await import("./bakes/mouths.ts")).mouths as BakeRun<"mouths", unknown>,
 }
-
-/** Each bake's run on the provisional map and the whole map's vectors: the lanes and parking read `MAP` and the tiles alone. */
-const RUNS: { readonly [K in keyof Bakes]: (whole: WholeVectors) => Bakes[K] } = {
-  lanes: () => ({ lanes: bakeLanes() }),
-  parked: () => {
-    const parked = bakeParked()
-    return { parked, carabinieri: bakeCarabinieri(parked, MAP.spawns.police) }
-  },
-  floors: (whole) => whole.water.map(bedOf),
-  bells: (whole) => ({ bells: bellsOf(whole.buildings) }),
-  farms: (whole) => bakeFarms({ ids: [...whole.buildings.keys()], items: whole.buildings }),
-  lamps: (whole) => bakeLamps(whole.roads),
-  mouths: (whole) => ({
-    mouths: bakeMouths({ ids: [...whole.roads.keys()], items: whole.roads }, whole.buildings),
-  }),
-}
-
-/** Every baked table, from the map the sim has loaded and its vectors `whole`. */
-export const bake = (whole: WholeVectors): Bakes =>
-  Object.fromEntries(Object.entries(RUNS).map(([name, run]) => [name, run(whole)])) as Bakes

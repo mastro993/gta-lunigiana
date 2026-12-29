@@ -16,6 +16,11 @@ const bytesOf = (values: Float64Array) =>
 
 /** A file of doubles indexed like an array, in a temporary file with no name once open. */
 export interface DoubleFile {
+  /** The file's descriptor, and which of its runs have a double written in them: what another process opens it by (`heldFile`). */
+  readonly fd: number
+  readonly written: () => Uint8Array
+  /** Marks as written the runs `runs` marks: those another holder of the descriptor wrote. */
+  readonly mark: (runs: Uint8Array) => void
   /** Writes `values` from index `n` on; indexes never written (before the last one) read as 0. */
   readonly write: (n: number, values: Float64Array) => void
   /** Reads `into.length` doubles from index `n` on; those past the last one written are 0. */
@@ -36,9 +41,20 @@ export const doubleFile = (name: string): DoubleFile => {
   const path = join(tmpdir(), `gta-lunigiana-${name}-${process.pid}.f64`)
   const fd = openSync(path, "w+")
   rmSync(path, { force: true })
-  /** Which runs of the file have a double written in them. */
-  let written = new Uint8Array(1 << 16)
+  return heldFile(fd, new Uint8Array(1 << 16))
+}
+
+/** The file of doubles at the open descriptor `fd`, whose runs `written` marks as written (a process `doubleFile`'s was handed to). */
+export const heldFile = (fd: number, runs: Uint8Array): DoubleFile => {
+  let written = runs
   let closed = false
+  /** Makes `written` hold `length` runs at least. */
+  const hold = (length: number) => {
+    if (length <= written.length) return
+    const grown = new Uint8Array(Math.max(length, 2 * written.length))
+    grown.set(written)
+    written = grown
+  }
   const close = () => {
     if (closed) return
     closed = true
@@ -55,15 +71,17 @@ export const doubleFile = (name: string): DoubleFile => {
     return done
   }
   return {
+    fd,
+    written: () => written,
+    mark: (runs) => {
+      hold(runs.length)
+      for (let r = 0; r < runs.length; r++) if (runs[r] === 1) written[r] = 1
+    },
     write: (n, values) => {
       const view = bytesOf(values)
       if (view.length === 0) return
       const last = Math.floor((n * DOUBLE + view.length - 1) / RUN)
-      if (last >= written.length) {
-        const grown = new Uint8Array(Math.max(last + 1, 2 * written.length))
-        grown.set(written)
-        written = grown
-      }
+      hold(last + 1)
       written.fill(1, Math.floor((n * DOUBLE) / RUN), last + 1)
       for (let done = 0; done < view.length;)
         done += writeSync(fd, view, done, view.length - done, n * DOUBLE + done)

@@ -65,7 +65,7 @@ export const anchorOf = (hm: {
  * The items 0 … count − 1 in the order of the tiles their points `at` lie in (south to north, then
  * west to east), each tile's in index order. A bake whose items each read the tiles round them runs
  * through them so, as the build keeps only a few tiles decoded (`RESIDENT` in
- * src/tools/build-output.ts): in the items' own order it decoded a tile again for almost every item.
+ * src/tools/bake-worker.ts): in the items' own order it decoded a tile again for almost every item.
  */
 export const byTile = (
   count: number,

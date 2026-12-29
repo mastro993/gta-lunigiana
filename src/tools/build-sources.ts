@@ -10,6 +10,7 @@ import { join } from "node:path"
 import type { Area, Barrier } from "../sim/map/index.ts"
 import { isWaterArea, TILE } from "../sim/map/kinds.ts"
 import { nameFromAddresses } from "./addresses.ts"
+import { uncarvedGrid } from "./build-grid.ts"
 import { extractBuildings } from "./building-features.ts"
 import { cesenaAreaNames, cesenaSites } from "./cesena-sites.ts"
 import { lifted } from "./chains.ts"
@@ -82,7 +83,10 @@ const tileBoxes = (): Array<Rect> => {
 }
 
 /** The features every later phase reads (the DTM apart: only the terrain reads it; and the report's terrain sources). */
-export type Sources = Omit<Awaited<ReturnType<typeof readSources>>, "dem" | "terrainSources">
+export type Sources = Omit<
+  Awaited<ReturnType<typeof readSources>>,
+  "dem" | "terrainSources" | "uncarved"
+>
 
 /**
  * The uncarved terrain without the source of its cells, and each source's share of the play area
@@ -96,6 +100,8 @@ const readTerrain = async (root: string, lunigiana: boolean) => {
     : await loadGeoDtm(join(root, "data/raw/cesena/dtm.tif"))
   return {
     dem: { at: dem.at, grid: dem.grid } satisfies Dem,
+    // Sampled by other threads while this one reads the sources and profiles the lines.
+    uncarved: uncarvedGrid(dem.shared!),
     terrainSources:
       dem.source === undefined ? undefined : sourceAreas(dem.source, REGION.bounds, inPlay),
   }
@@ -104,7 +110,7 @@ const readTerrain = async (root: string, lunigiana: boolean) => {
 /** Reads the region's inputs under `root` into features; `lap` marks the end of each stage. */
 export const readSources = async (root: string, lap: (label: string) => void) => {
   const lunigiana = REGION.id === "lunigiana"
-  const { dem, terrainSources } = await readTerrain(root, lunigiana)
+  const { dem, terrainSources, uncarved } = await readTerrain(root, lunigiana)
   /** Each part's Regione Liguria sources (fetch-lig), where it has some. */
   const lig = ligFolders(root, REGION.parts)
   // Every part's extract, merged by id (fetch-osm writes one a part).
@@ -280,8 +286,9 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   const culverts = extractCulverts(osm, dem.at, openCulvert)
   lap("features")
   return {
-    /** The uncarved terrain (the LiDAR DTM, or Cesena's GeoTIFF), without the source of its cells. */
+    /** The uncarved terrain (the LiDAR DTM, or Cesena's GeoTIFF), without the source of its cells, and the grid sampled from it. */
     dem,
+    uncarved,
     /** Each terrain source's share of the play area, km² (`sourceAreas`), where the DTM says. */
     terrainSources,
     rail,

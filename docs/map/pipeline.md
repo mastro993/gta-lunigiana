@@ -1,15 +1,41 @@
 # Pipeline
 
-The build runs in five phases, each a function whose intermediates go out of scope when it returns,
+A map is built in stages, each a program of its own (`PROGRAMS` in `src/tools/programs.ts`) that
+`build-map.ts` runs with the flags [its memory](#the-builds-memory) needs:
+
+| Stage | Program | What it leaves |
+|---|---|---|
+| the cut | `build-cut.ts` | the map cut into its tiles, its baked tables empty, in a folder (`cut-files.ts`) |
+| the bakes | `bake-worker.ts`, several at once (`bake-pool.ts`) | each baked table |
+| the overview | `paint-overview.ts`, beside the bakes | the full map's picture, from the cut's vectors ([The overview](files.md#the-overview)) |
+| the files | `finish-map.ts` | the tables landed in the cut, every file stamped, gzipped and written |
+
+The cut runs in four phases, each a function whose intermediates go out of scope when it returns,
 so its peak is one phase's working set plus what that phase hands on:
 
 | Phase | Module | Sections | Let go when it returns |
 |---|---|---|---|
 | sources | `build-sources.ts` | 1–4, and the districts (12) | the OSM, the surveys |
-| terrain | `build-terrain.ts`, `build-grid.ts` | 5–8, the rail bed and the ground under the decks | the DTM, the profiles, the catchments' grid |
+| terrain | `build-terrain.ts`, `build-grid.ts` | 5–8, the rail bed and the ground under the decks | the DTM, the profiles |
 | world | `build-world.ts` | 9–12 | the clearance indexes the spawns and the graph's dead ends are checked against |
-| output | `build-output.ts`, `tile-map.ts`, `stamp-map.ts`, `tile-vectors.ts`, `bake-landings.ts`, `bake.ts` | the map put together, its land cover, the cut, the bake, the files | the sources, the terrain and the world, once the map is put together, before the cut |
-| overview | `overview.ts`, `paint-raster.ts`, `png.ts` | the full map's picture, from the built map's vectors ([The overview](files.md#the-overview)) | its pixels |
+| cut | `assemble-map.ts`, `tile-map.ts`, `tile-vectors.ts` | the map put together, its land cover, the cut | the sources, the terrain and the world, once the map is put together, before the cut |
+
+## Beside the cut
+
+Three steps read what an early phase leaves and nothing reads their answer until much later, so each
+runs beside the main process rather than in its turn, on a core of its own:
+
+- **The uncarved grid** (`sample-grid.ts`) is sampled from the DTM by three threads, which read it in
+  shared memory, from the moment it is loaded until the profiles are done. Threads, as a copy of the
+  DTM each would not fit.
+- **The catchments** (`drain-land.ts`) flood the uncarved grid while the walls, trees and spawns are
+  made: the water's lines, which carry the areas, are asked for as the map is put together.
+- **The trees** (`scatter-trees.ts`), a share of the tiles in each of three processes, while the
+  walls are raised: a tile's scatter reads the sources, the platforms and the pinned canopy alone.
+
+A program is started by `aside` or `programPath`, which take only those `PROGRAMS` names, since the
+map's key ([One build a map](one-build-a-map.md#the-key)) covers their code and no other's:
+`map-key.test.ts` fails on a build file that starts a process or a thread any other way.
 
 ## Collecting between phases
 
@@ -17,24 +43,23 @@ A phase that has gone out of scope is still garbage until V8 collects it, and wi
 growth that came after the next phase had begun to fill the resident set: `collect()` (`collect.ts`)
 runs a full collection, V8's last-resort flavour, which also returns the pages it frees to the
 system (after an ordinary one, a heap emptied of its objects still held them resident), at each
-seam in `build-map.ts` (after the sources, the profiles, the terrain
+seam in `build-cut.ts` (after the sources, the profiles, the terrain
 and the world), in `build-world.ts` (after the walls, the trees and the verges), before the DTM's
-cells are filled, after the tile pass and the catchments' flood, after each OSM file (`readOsms`),
-between the catchments and `dropPerched`, and between the trees' scatter and their merge (build
+cells are filled, after the tile pass, and after each OSM file (`readOsms`) (build
 standards: [docs/standards/map.md](../standards/map.md)).
 
 ## What each phase holds
 
 The DTM is the one input two phases read (the sources take the water's widths from it), so
-`build-map.ts` hands it from one to the other in a function of its own (`sourcesAndProfiles`) that
+`build-cut.ts` hands it from one to the other in a function of its own (`sourcesAndProfiles`) that
 returns with the terrain's profiles: a value a running function holds is never collected, and held
 in the build's own function it stayed through the world phase and the cut. The terrain phase has two
 steps (issue #19): `profileTerrain` does everything that reads
-the DTM (the profiles, the lines, the water beyond the play area and the whole uncarved grid,
-sampled by `uncarvedGrid` into a file), so the DTM goes before the tile pass and the catchments;
+the DTM (the profiles, the lines and the water beyond the play area), and waits for the uncarved
+grid, sampled into a file (`uncarvedGrid`), so the DTM goes before the tile pass;
 then `finishTerrain` does the tile pass from the uncarved grid, the paths' heights on the finished
-grid, the catchments and the perched drop, in a function of its own too (`sourcesAndTerrain`), which
-holds the profiles and the uncarved grid, in its file, through the catchments, which take it whole.
+grid and the perched drop, in a function of its own too (`sourcesAndTerrain`), and hands the grid's
+file to the catchments' process.
 The DTM is the first thing read,
 and `readSources` works out the report's terrain-source areas as it is, handing on the heights
 alone, so the sources' codes (a byte a cell) go before the OSM extracts and the surveys fill the
@@ -46,7 +71,7 @@ span, the cells from the
 westernmost to the easternmost its tiles' files span in it (`spans`), and a cell past it reads the
 span's nearest (`dtmHeight` clamps to it), which is the edge `drawEdgesOn` drew along the row when
 the DTM was one mosaic over the box; a row holding no height reads the nearest that holds some
-(`drawn`), as its copy did. `assembled` in `build-map.ts` puts the map together in a function of its
+(`drawn`), as its copy did. `assembled` in `build-cut.ts` puts the map together in a function of its
 own too, so the sources, the finished terrain and the world go before the cut. The finished grid is
 held in decimetres (`DmGrid`
 in `terrain.ts`): the tile pass works each tile's window in metres, rounds it to 0.1 m and writes it
@@ -63,8 +88,8 @@ part).
 ## The output: the cut and the bakes
 
 The output cuts the map into its tiles once ([Map files](files.md)), one at a time, each packed
-with an empty hash as soon as it is cut and held deflated at level 1 until the bake or the write
-reads it: its nodes from
+with an empty hash as soon as it is cut and held deflated at level 1 until the cut is written to its
+folder: its nodes from
 the grid (whole decimetres, an `Int16Array`), its land cover rasterised for its cells alone
 (`coverBlocks` in `raster.ts`, with the whole raster's arithmetic, so no raster of the whole map is
 ever made; the areas are sorted and boxed once, and a tile fills only those whose box comes within a
@@ -106,26 +131,30 @@ file's key order; a value written over a key keeps its place.
 
 ### The bake and the files' writing
 
-The bake (`bake` in `src/tools/bake.ts`) runs the game's own code on the map cut so far, which it
-reads through a store that keeps 16 tiles decoded and drops the first one read past that, as a host
-drops tiles. It is handed the whole map's roads, buildings and water (`cut.whole`), which the game
-holds only near the player, for the tables that read them all: the farms (`bakeFarms`, given the
+The bakes run the game's own code on the cut (`src/tools/bakes/`, a module each, listed in
+`src/tools/bake.ts`), in worker processes that each load the provisional map as the game loads its
+map (`useDiskMap`) and keep 16 tiles decoded, dropping the first one read past that, as a host
+drops tiles. A worker reads the whole map's roads, buildings and water from the cut's folder, which the
+game holds only near the player, for the tables that read them all: the farms (`bakeFarms`, given the
 buildings as one layer with their indices), the lamps (`bakeLamps`, the roads), the water's floors
 (`bedOf`, each piece) and the bells (`bellsOf` in `src/tools/bells.ts`: the tallest church or tower
 of every district disc that has one, two discs of one name each ringing their own). The bakes whose
 items each read the tiles round them work through the items in the order of their tiles (`byTile` in
-`src/sim/map/kinds.ts`: south to north, then west to east), so the store holds the tiles a run of
+`src/sim/map/kinds.ts`: south to north, then west to east), so a worker holds the tiles a run of
 them reads, where the items' own order read each tile many times over: the lanes (`bakeLanes`) by
 their traffic edges' midpoints, every model fitted to an edge in turn, the parked spots
-(`bakeParked`) by the spots, and the lamps (`placeLamps`) by the points tried along the lit roads,
-each point's lamp worked out first and then placed road by road. Then each tile's file is made again
+(`bakeParked`) by the spots, the farms by their buildings' centres, and the lamps (`placeLamps`) by
+the points tried along the lit roads, each point's lamp worked out first and then placed road by
+road. The lanes take longer than all the others together, and an edge is fitted on its own, so they
+go out in runs of the edges (`fitRun`), and the network's parts and loops are worked out once all
+are in. The pool (`bake-pool.ts`) hands each worker the next piece as it ends one.
+
+Then `finish-map.ts` makes each tile's file again
 with its water's baked floors, its farms and its lamps (its line and its vectors' coordinates
 written again before its dense layers, the farms' and the lamps' sections after them, `relineTile`),
-the hash is taken over the global file and each tile, all unstamped, and each file is stamped (a
-tile's JSON line rewritten with the hash), gzipped at level 9 and written, 8 at a time on libuv's 4
-threads (`writeGzipped`): the same bytes as one at a time. Last, `build-map.ts` paints the overview
-from the built map's vectors and writes it beside the tiles, after them, since writing the tiles
-empties their directory first ([The overview](files.md#the-overview)).
+takes the hash over the global file and each tile, all unstamped, stamps each file (a
+tile's JSON line rewritten with the hash), and gzips it at level 9 and writes it, a few at a time on
+libuv's threads (`writeGzipped`): the same bytes as one at a time.
 
 ## The terrain phase
 
@@ -146,9 +175,9 @@ and the vectors), so a window needs no halo. The perched check reads the 4 nodes
 the tile that owns the cell, and the walls' slope test, which reads 3 nodes around a cell, reads the
 grid the tiles put together. A node two tiles share is worked out in both, and the pass fails the
 build if the two differ. Each tile's window is copied from the uncarved grid `uncarvedGrid`
-sampled before the pass into a file, which the pass reads a window at a time, rather than averaged
-from the LiDAR during it, and the catchments then take the grid whole and run on it, accumulating
-their areas in its buffer; the passes over the windows reuse one buffer for each (`windowBuffer`).
+sampled into a file, which the pass reads a window at a time, rather than averaged
+from the LiDAR during it, and the catchments' process then takes the grid whole and runs on it,
+accumulating its areas in its buffer; the passes over the windows reuse one buffer for each (`windowBuffer`).
 Once
 every tile is written, the terrain is brought under the at-grade roads' carriageways
 (`carriageway-lid.ts`) and the ground under the decks is lowered (`deck-ground.ts`), on the whole
@@ -190,15 +219,15 @@ their boxes, which along a long diagonal deck grow with the square of its length
 
 ## The build's memory
 
-The build stays under 3 GB resident (`/usr/bin/time -l pnpm map`'s maximum resident set size), the
-[scale limit](../standards/map.md#scale-limits) every map change keeps. `pnpm map`
-and `pnpm maps` run node with three settings, each for a reason measured on a build over the
-check:
+Every process of the build stays under 3 GB resident, the [scale
+limit](../standards/map.md#scale-limits) every map change keeps: the cut's main process is the
+largest, and prints its maximum resident set size as `peak`. The processes beside it hold under 2 GB
+each, so the build fits CI's 16 GB runners whole. `build-map.ts` runs each stage with three settings,
+each for a reason measured on a build over the check:
 
 - `--heap-growing-percent=20`: V8 lets the JS heap grow up to fourfold past what a full collection
   left before the next, so the stages' short-lived indexes and fields took the resident set far past
-  the live heap. `build-map.ts` sets it too (`setFlagsFromString`) for a build run as `node
-  src/tools/build-map.ts`, though V8 may ignore a flag set once it has started.
+  the live heap.
 - `MallocLargeCache=0`: on macOS with 32 GB of RAM or more, libmalloc keeps about the last 64 freed
   blocks of 1 MB or more resident (`MALLOC_LARGE (empty)` in `vmmap`), so a stage's resident memory
   at its end, and the peak, move with the GC's timing; with the cache off a freed block goes back at
@@ -216,12 +245,12 @@ compare then. `Uint8Array.from` with a mapping function lists its source first, 
 as its source.
 
 What still grows with the map's box: the uncarved grid, 8 bytes a node of `Float64Array`, which
-waits in a file from the profiles' end, where it is sampled, and is whole in memory only for the
-catchments; the catchments' flow bytes, a byte a node (the D8 direction and the inflow count in a nibble each, the flood marking its
+waits in a file from the DTM's loading, when it is sampled, and is whole in memory only in the
+catchments' process; the catchments' flow bytes, a byte a node (the D8 direction and the inflow count in a nibble each, the flood marking its
 nodes in the same bytes before they count, a table of the nodes a water burned for the owner, and
 the flood's heap, seeded only from nodes outside the listed tiles that border a listed one); the
 tile pass's listed nodes, a byte a node, which the catchments read as bits; the finished grid, 2
-bytes a node, deflated while the catchments run; the walls' blocked cells, a
+bytes a node; the walls' blocked cells, a
 byte a cell, and their trace, a bit a crossing; and the buckets of the spawns' clearance indexes
 over the walls' and the trees' box. The DTM grows with the tiles' rows' spans. What grows with the
 data and peaks at the spawns: the trees, 12 and 4 bytes each with their ids, which woods grow most,
@@ -231,23 +260,24 @@ drive checks share (`staticPoints`; `trunkIndex` in `src/tools/trunk-index.ts` m
 part's trees on their own, their TRUNK squares rounded on query as `wallsNear` does in the game),
 with no copy of the walls.
 
-Four cuts keep the grid and water stages down, each byte-identical to the build without it:
+Three cuts keep the grid and water stages down, each byte-identical to the build without it:
 
 - `uncarvedGrid` writes each listed tile's window to a temporary file as it samples it
   (`double-file.ts`), so the DTM goes before the uncarved grid is ever in memory; the tile pass
   reads its windows from the file and the catchments take it whole. The file is unlinked as soon as
-  it is open: its descriptor keeps it, and the system frees the disk space when `close()` runs or
-  the process ends, by a throw, Ctrl-C, `SIGTERM` or `SIGKILL`, so no build leaves a
-  `gta-lunigiana-uncarved-<pid>.f64` in the OS's temporary directory.
+  it is open: its descriptor keeps it, the sampling threads and the catchments' process are handed
+  the descriptor, and the system frees the disk space when the last holder closes it or ends, by a
+  throw, Ctrl-C, `SIGTERM` or `SIGKILL`, so no build leaves a `gta-lunigiana-uncarved-<pid>.f64` in
+  the OS's temporary directory.
 - The catchments read the land the tiles hold as bits (`landBits`) and leave the nodes beside no
   listed node untouched, so those pages of the grid are never touched.
-- The finished grid waits deflated (`packed-grid.ts`: delta and deflate level 1) while the
-  catchments run.
 - The tile pass's input (the claims, the slabs, the rail bed) is let go once the pass has read it
   (`takeTile`).
 
 With them the peak stands at the sources' end (the features stage) and at the trees', so a part
-that brings the build back near the check takes its next cut from the sources' end.
+that brings the build back near the check takes its next cut from the sources' end. What is handed to
+a promise under way is held until it settles, which the main process never lets it do while it
+works: `uncarvedGrid` takes the DTM's shared heights alone, not the `Dem` with its sources' codes.
 
 A plain JS array holds about 134 million entries, fewer than Lunigiana's grid has nodes, so
 whatever reads the whole box's grid (the build, `terrain-seams.map-test.ts`)

@@ -25,17 +25,14 @@ export const retryDelayMs = (
   return Math.min(MAX_RETRY_DELAY_MS, delay)
 }
 
-/**
- * `fetch` with HEADERS, tried up to `tries` times on a network error (a try longer than `timeoutMs`
- * included), 429 or a 5xx; it honors `Retry-After` when supplied and otherwise backs off 2, 4, 8…
- * s. Any other answer (a 404, the OSM API's 400 for too many nodes) comes back as it is.
- */
-export const request = async (
+/** `read` of the answer to `request`: a connection that drops while it reads the body is tried again too. */
+const answered = async <T>(
+  read: (res: Response) => Promise<T> | T,
   url: string,
   method = "GET",
   tries = 5,
   timeoutMs?: number,
-): Promise<Response> => {
+): Promise<T> => {
   for (let attempt = 1; ; attempt++) {
     try {
       const res = await fetch(url, {
@@ -43,7 +40,7 @@ export const request = async (
         headers: HEADERS,
         ...(timeoutMs === undefined ? {} : { signal: AbortSignal.timeout(timeoutMs) }),
       })
-      if ((res.status !== 429 && res.status < 500) || attempt >= tries) return res
+      if ((res.status !== 429 && res.status < 500) || attempt >= tries) return await read(res)
       const delay = retryDelayMs(res.headers.get("retry-after"), attempt)
       if (delay > 0)
         console.warn(`Retrying in ${Math.ceil(delay / 1000)} s after HTTP ${res.status}`)
@@ -57,19 +54,38 @@ export const request = async (
   }
 }
 
-/** The body of a 2xx answer; throws with the URL and status otherwise. */
-const ok = async (url: string): Promise<Response> => {
-  const res = await request(url)
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`)
-  return res
+/**
+ * `fetch` with HEADERS, tried up to `tries` times on a network error (a try longer than `timeoutMs`
+ * included), 429 or a 5xx; it honors `Retry-After` when supplied and otherwise backs off 2, 4, 8…
+ * s. Any other answer (a 404, the OSM API's 400 for too many nodes) comes back as it is, its body
+ * still to read.
+ */
+export const request = (
+  url: string,
+  method?: string,
+  tries?: number,
+  timeoutMs?: number,
+): Promise<Response> => answered((res) => res, url, method, tries, timeoutMs)
+
+/** The status and the whole body of the answer from `url`, tried as `request` tries. */
+export const requestBytes = (
+  url: string,
+): Promise<{ readonly status: number; readonly bytes: Buffer }> =>
+  answered(
+    async (res) => ({ status: res.status, bytes: Buffer.from(await res.arrayBuffer()) }),
+    url,
+  )
+
+/** The bytes of a 2xx answer from `url`; throws with the URL and status otherwise. */
+export const getBytes = async (url: string): Promise<Buffer> => {
+  const { status, bytes } = await requestBytes(url)
+  if (status < 200 || status > 299) throw new Error(`${url}: HTTP ${status}`)
+  return bytes
 }
 
-/** The text of a 2xx answer from `url`. */
-export const getText = async (url: string): Promise<string> => (await ok(url)).text()
-
-/** The bytes of a 2xx answer from `url`. */
-export const getBytes = async (url: string): Promise<Buffer> =>
-  Buffer.from(await (await ok(url)).arrayBuffer())
+/** The text of a 2xx answer from `url`; throws with the URL and status otherwise. */
+export const getText = async (url: string): Promise<string> =>
+  new TextDecoder().decode(await getBytes(url))
 
 /** A HEAD answer: the status, and the size when the server gives it. */
 export interface Head {
