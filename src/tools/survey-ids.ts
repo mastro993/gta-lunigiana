@@ -63,9 +63,14 @@ const SECTIONS = 65536
 /** A slot's step in an id: 2^32, so the slot leaves `id | 0` alone. */
 const SLOT = 4294967296
 
+/** Every local number is under this, 2^31: `id | 0` is −local. */
+const LOCALS = 2147483648
+
 /** The id of a building of `source` in section `section` (its code) with local number `local`. */
 export const surveyId = (source: SurveySource, section: number, local: number): number => {
   if (!Number.isInteger(section) || section < 0 || section >= SECTIONS)
     throw new Error(`section code ${section} out of 0…${SECTIONS - 1}`)
+  if (!Number.isInteger(local) || local < 0 || local >= LOCALS)
+    throw new Error(`local number ${local} out of 0…${LOCALS - 1}`)
   return -(local + SLOT * (SOURCES[source] * SECTIONS + section))
 }
