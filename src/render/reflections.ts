@@ -49,7 +49,7 @@ export const PAVED_MARK = { scale: 1 / 16, under: 1 + 0.5 / 16 } as const
  * ray (32 m on foot), a hit where the drawn surface stands in front of the ray by under `thickness`
  * m, and the mirror fading over the ray's last `fade` steps in the target. A finer picture takes
  * `tuned` times the texels of both, so the mirror keeps its metres (`mirrorReach`). A
- * wall closes on a level ray by about 0.15–0.25 m a texel, so it is never stepped over. A ray
+ * wall closes on a level ray by about 0.08–0.12 m a texel, so it is never stepped over. A ray
  * passing under a slab (a bridge's deck) goes behind the slab's drawn front first, so the deck
  * mirrors from its lower edge on the screen, a few texels below where the ray meets its underside.
  * The decks need no more than 1.5 m (the deck test mirrors them at 1.5 m as at 3 m); 3 m is what
@@ -84,8 +84,8 @@ export const mirrorReach = (on: Reflections, tuned: number): void => {
  * where the sums can part by some 15. It clears the columns `drift` texels past where one product puts
  * it: the march's own sums round a step at a time, and `REFLECT.reach` of them, each a float further off
  * than it need be, part from the product by 0.09 at most on a target under 4,096 texels wide. The
- * error grows with the steps, so the 640 of the tallest picture's march (675 texels, `tuned` 2.5)
- * take 0.25, worked out from the 256's and not measured.
+ * error grows with the steps: the 640 of the tallest picture's march (675 texels, `tuned` 2.5) part
+ * by 0.22, which `reflections.test.ts` measures.
  */
 const BLOCK = { width: 2, low: 4, tall: 32, slack: 0.01, drift: 0.25 } as const
 

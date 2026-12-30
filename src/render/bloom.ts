@@ -28,7 +28,8 @@ import { LIMIT_GLSL } from "./sky/post.ts"
 /**
  * The blur, in ¼ cells (4 texels), tuned on a picture 270 texels tall (`PixelView.tuned` of 1): a
  * Gaussian of `sigma` cells cut at `radius`; `strength` scales the light the present pass adds;
- * `most` is the widest radius its weights' uniform holds (a picture 1,080 texels tall).
+ * `most` is the widest radius its weights' uniform holds (a picture up to about 880 texels tall;
+ * no window draws over 675).
  */
 const BLOOM = { sigma: 1, radius: 2, strength: 1, most: 8 } as const
 

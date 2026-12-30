@@ -58,7 +58,7 @@ below). The mirror fades over the ray's last 16 such texels (32 at 540) before i
 target.
 The first texel whose drawn surface stands in front of the ray by under 3 m is what the water
 mirrors, as the scene drew it (before the outlines and the atmosphere), mixed in by the mirror
-share. A wall closes on a level ray by about 0.15–0.25 m a texel, so it is never stepped over.
+share. A wall closes on a level ray by about 0.08–0.12 m a texel, so it is never stepped over.
 A ray passing under a bridge's deck goes behind the deck's drawn front first, so the deck
 mirrors from its lower edge on the screen: in the deck test (`DECK_SLAB`, 0.9 m, at every zoom)
 a few texels below where the ray meets the underside. 1.5 m mirrors the decks as well as
@@ -88,11 +88,11 @@ about 0.02 ms there.
 A ray drifts a little to a side, level water's too, as its depths round. Over blocks its column is
 only told near enough: the stride times the steps since its last texel, with 0.25 texel to spare
 on either side (`BLOCK.drift`), more than the march's roundings can part from it on a target under
-4,096 texels wide: 0.09 at most over 256 steps, and the tallest picture's march (675 texels, 640
-steps) takes them past 0.1. A ray that may cross into the block beside reads that one too, and one that may
-cross past it marches a texel a step. Before the ray reads a texel it adds the steps it owes one by
-one, as the march does: added once, multiplied, they round otherwise, and the ray can meet the texel
-a column away ([Measured](render-gpu-light-water.md#depth-blocks)).
+4,096 texels wide: 0.09 at most over 256 steps, and 0.22 over the tallest picture's march (675
+texels, 640 steps). A ray that may cross into the block beside reads that one too, and one that
+may cross past it marches a texel a step. Before the ray reads a texel it adds the steps it owes one
+by one, as the march does: added once, multiplied, they round otherwise, and the ray can meet the
+texel a column away ([Measured](render-gpu-light-water.md#depth-blocks)).
 
 ### The skip leaves room for a GPU's own rounding
 
@@ -152,10 +152,10 @@ that is off taps no texture:
 - **The margin**: the scene's target reaches past the screen on each side by the texel the
   sub-texel scroll consumes, plus the farthest texel the effects that are on read at the nearest
   zoom (16 texels/m at 540 texels tall): 3 with edge highlights (a neighbour's slopes), 16 with
-  ambient occlusion (its 1 m), 25 with the bloom ([Bloom](#bloom)). With all three off it stays 1: whole texels on both
-  sides keep each texel's world point, but a bigger target changes the projection's rounding, and
-  at a 9-texel margin shadow edges flipped (Monzone at noon: 1,830 texels, 30 of them past 1/255).
-  A switch's change resizes the targets on the next frame.
+  ambient occlusion (its 1 m), 25 with the bloom ([Bloom](#bloom)). With all three off it stays 1:
+  whole texels on both sides keep each texel's world point, but a bigger target changes the
+  projection's rounding, and at a 9-texel margin shadow edges flipped (Monzone at noon: 1,830
+  texels, 30 of them past 1/255). A switch's change resizes the targets on the next frame.
 
 ### Rain splashes
 
@@ -273,9 +273,9 @@ switch is on; `PixelView.compile` draws them once, so turning it on compiles not
   clear noon only the signal lamps (their colour × 3) top full brightness: 6 texels at Monzone
   station at 270 texels tall (the train's tail lamp, red up to 2.3), none at Sarzana, Fosdinovo or
   the Magra's mouth. At sunset a few faces turned to the low sun top it too and glow faintly (Aulla
-  at 16:15: 247 texels of 121,940 at 270 texels tall, red up to 1.13). At 23:00, 0.4–1% of the texels top it at Monzone station,
-  Sarzana and Fosdinovo, most by under 0.5 (warm windows at 1.2, amber light at 1.05); a train's
-  headlight reaches 3.5.
+  at 16:15: 247 texels of 121,940 at 270 texels tall, red up to 1.13). At 23:00, 0.4–1% of the
+  texels top it at Monzone station, Sarzana and Fosdinovo, most by under 0.5 (warm windows at 1.2,
+  amber light at 1.05); a train's headlight reaches 3.5.
 - **Blur, at ¼**: two draws of one program. The first halves the ½ grid along x (the mean of two
   cells) and blurs along x, the second does the same along y, into a grid of 4 × 4-texel cells. The
   blur is a Gaussian of σ 1 cell cut at 2 cells on the 270-texel picture it was tuned on, its
@@ -294,5 +294,5 @@ switch is on; `PixelView.compile` draws them once, so turning it on compiles not
   texels on), the blur carries it the cut's cells of 4 texels on, and the bilinear read takes a
   cell's light up to 2 texels past its edge. That is 13 texels at 270 texels tall (1.63 m on
   foot), 17 at 360 and 384, 21 at 480 and 25 at 540 (1.56 m on foot); on average over the ¼ cell,
-  1.5 texels less, within one 270-texel texel of the tuned glow's 1.44 m in every window. The margin grows to it while the bloom is on, so a lamp just off the screen
-  still lights its edge.
+  1.5 texels less, within one 270-texel texel of the tuned glow's 1.44 m in every window. The margin
+  grows to it while the bloom is on, so a lamp just off the screen still lights its edge.

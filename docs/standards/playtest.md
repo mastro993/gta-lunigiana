@@ -66,13 +66,14 @@ this WebGL page, so drive headless Chrome over CDP:
    instead. With the game paused, it
    draws each spot with the base's pixel view and the page's, both at the page's graphics switches
    (`CELLS` in `src/tools/playtest-frames.ts`; an effect the base lacks stays off there) and
-   showing the same metres (a base whose picture is fewer texels tall draws fewer per metre), reports
-   the pixels that differ and, per graphics set, the median ms per frame of each over `--rounds` rounds of 30 frames (5;
-   `--size 3840x2160` for a 4K page), and fails when the base differs from itself. It times each
-   frame alone, the GPU drained after it: ANGLE's Metal timer adds up whole command buffers, and
-   frames queued back to back overlap on the GPU, so each would take in its neighbour's work.
-   A base from before every effect draws none, so compare it with the page's frame with them off:
-   `--graphics medium,edgeHighlights=false,distanceHaze=false,shine=false,goldenHour=false,bloom=false,weatherDetail=off,groundCover=false,ambientLife=false`
+   showing the same metres (a base whose picture is fewer texels tall draws fewer per metre),
+   reports the pixels that differ and, per graphics set, the median ms per frame of each over
+   `--rounds` rounds of 30 frames (5; `--size 3840x2160` for a 4K page), and fails when the base
+   differs from itself. It times each frame alone, the GPU drained after it: ANGLE's Metal timer
+   adds up whole command buffers, and frames queued back to back overlap on the GPU, so each would
+   take in its neighbour's work. A base from before every effect draws none, so compare it with the
+   page's frame with them off: `--graphics
+   medium,edgeHighlights=false,distanceHaze=false,shine=false,goldenHour=false,bloom=false,weatherDetail=off,groundCover=false,ambientLife=false`
    (Shadows Normal, every effect off). Both views draw the page's own lit materials, so a change to
    a material's shader (`src/render/sky/surface.ts`) does not show in the comparison. The base links
    to the checkout's own files, so serve the checkout itself, not an rsync snapshot, and save
@@ -80,19 +81,17 @@ this WebGL page, so drive headless Chrome over CDP:
    line reads `-526,…` as a flag. Every mode fails, exit 1 with no report, once the game stops: at
    once when the page logs "game stopped" (the game loop catches a frame's error, so no exception
    reaches CDP), else when the Stopped card is up at the end (a tile gone for good logs nothing).
-   For play,
-   `.research/playtest/bot.ts <seed>` walks, steals the Carabinieri car, drives and gets out;
-   `cdp.ts` sends single steps. `.research/` is gitignored, so these scripts live only
-   in the main checkout (`git worktree list`): copy them over, then change their hard-coded CDP port
-   (9333) and game URL (port 5173). On every new CDP connection send
-   `Emulation.setDeviceMetricsOverride` with `{ width: 1280, height: 720, deviceScaleFactor: 1,
-mobile: false }`: the override lasts only as long as the connection that set it, and without it
-   the page is 1280×633 (the window's 720 px include the browser's frame), and so are the
-   shots.
-   For a phone, send it before loading the page with `mobile: true` (for example 844 × 390 at
-   `deviceScaleFactor` 3; swap the sides for a phone held upright), together with
-   `Emulation.setTouchEmulationEnabled`; both make `(pointer: coarse)` match, so the game starts
-   in mobile mode. Drive the touch controls with `Input.dispatchTouchEvent`.
+   For play, `.research/playtest/bot.ts <seed>` walks, steals the Carabinieri car, drives and gets
+   out; `cdp.ts` sends single steps. `.research/` is gitignored, so these scripts live only in the
+   main checkout (`git worktree list`): copy them over, then change their hard-coded CDP port (9333)
+   and game URL (port 5173). On every new CDP connection send `Emulation.setDeviceMetricsOverride`
+   with `{ width: 1280, height: 720, deviceScaleFactor: 1, mobile: false }`: the override lasts only
+   as long as the connection that set it, and without it the page is 1280×633 (the window's 720 px
+   include the browser's frame), and so are the shots. For a phone, send it before loading the page
+   with `mobile: true` (for example 844 × 390 at `deviceScaleFactor` 3; swap the sides for a phone
+   held upright), together with `Emulation.setTouchEmulationEnabled`; both make `(pointer: coarse)`
+   match, so the game starts in mobile mode. Drive the touch controls with
+   `Input.dispatchTouchEvent`.
 4. Dev builds expose `window.gta`: `renderer`, `view`, `scene`, `world`, `effects` (its
    `crossings.boxes` hold each level crossing's barriers and road lights, as the render last set
    them; `undefined` at a foot crossing), `graphics` (the graphics settings' store: `gta.graphics.choose("low")`), `blobs` (the blob shadows it shows with Shadows Off), `heightAt` (exact where its tile is in memory, else the coarse

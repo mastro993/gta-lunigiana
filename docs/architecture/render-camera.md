@@ -125,12 +125,13 @@ The pixel pipeline (`src/render/pipeline.ts`):
   above it, grows step by step: 3 changes at Cortila on foot, 4–5 at Monzone at each zoom, up to
   three of them on consecutive frames; Q and E change it 0–5 times at those spots and the follow
   spring's half turn 0–6 times, never in a row (all on a 1920 × 1080 screen, 2026-12-30, the ground
-  every window shows since [ADR 0016](../adr/0016-a-picture-540-texels-tall.md)). In the browser (2026-11-06, 08:00 on 4
-  November, Cortila) one E changed it 3 times (70.9, 200.6 and 300 m, the first two on consecutive
-  frames), where it changed 18 times before, and a whole turn at a degree a frame 9 times on foot
-  and 9 in a car, never on consecutive frames, at 60 fps with no frame over 16.8 ms. The user chose
-  this (2026-11-07) over sizing the box for where a Q or E will end, which would change it once a
-  turn but leave it up to four steps coarser than the fit for about a third of a second.
+  every window shows since [ADR 0016](../adr/0016-a-picture-540-texels-tall.md)). In the browser
+  (2026-11-06, 08:00 on 4 November, Cortila) one E changed it 3 times (70.9, 200.6 and 300 m, the
+  first two on consecutive frames), where it changed 18 times before, and a whole turn at a degree a
+  frame 9 times on foot and 9 in a car, never on consecutive frames, at 60 fps with no frame over
+  16.8 ms. The user chose this (2026-11-07) over sizing the box for where a Q or E will end, which
+  would change it once a turn but leave it up to four steps coarser than the fit for about a third
+  of a second.
 
   Two things make the box change on consecutive frames. The fit itself can leap steps between two
   frames, as a ray finds or loses a cliff's foot or passes a ridge's crest. And the drop lands on
@@ -142,15 +143,15 @@ The pixel pipeline (`src/render/pipeline.ts`):
   removing the one change on consecutive frames, so the drop keeps no spare.
 
   The map check's spots are found by the terrain's shape, not where the fit leaps most. At some
-  points of the play area the fit flips between the first step and 300 m from one degree to the next, and the
-  box, at most a step above it, follows it: through a whole turn on foot at (1000, −3000) it changed
-  size 37 times, 19 of them on the frame after another and 16 of those back to the size it held two
-  frames before (a strobe); at (2000, 0) 28 times; at (−3000, −3000) 17. Taking the need as the
-  largest fit of the last 0.25 s removed every strobe there (9, 10 and 9 changes on foot, none in a
-  row) but held the box more than a step above the fit's own step, up to five, for 66–82 frames of
-  each turn (20–28 at Cortila and Monzone), and is not built: the issue asks for a box never more
-  than a step above the fit, and the user kept that rule and accepted the strobe at such points
-  (2026-11-07).
+  points of the play area the fit flips between the first step and 300 m from one degree to the
+  next, and the box, at most a step above it, follows it: through a whole turn on foot at (1000,
+  −3000) it changed size 37 times, 19 of them on the frame after another and 16 of those back to the
+  size it held two frames before (a strobe); at (2000, 0) 28 times; at (−3000, −3000) 17. Taking the
+  need as the largest fit of the last 0.25 s removed every strobe there (9, 10 and 9 changes on
+  foot, none in a row) but held the box more than a step above the fit's own step, up to five, for
+  66–82 frames of each turn (20–28 at Cortila and Monzone), and is not built: the issue asks for a
+  box never more than a step above the fit, and the user kept that rule and accepted the strobe at
+  such points (2026-11-07).
 ## The far plane
 
 - The far plane is 3 km from the camera (2.5 km past the focus): from the Apuan summits the
@@ -171,11 +172,11 @@ The pixel pipeline (`src/render/pipeline.ts`):
   m at (3904, −2240), the deepest gully, 163 m at (640, −2944), and the flattest ground, 1.0 m of
   relief at (−22784, −7872)) are where they were before the part, and change the box as many times a
   turn (14, 8, 12 and 8; 9, 7, 9 and 7; 4, 4, 8 and 8, on foot and in a car, to the left and the
-  right, on the 1280 × 720 view of then): the part's own steepest fall is 240 m over 192 m (−11136, 26048), its deepest gully 99.6 m
-  (−14592, 32064) and its flattest ground 36.6 m of relief.
-  With the Zeri's part (issue #26) the plane holds too, by the same method over the part's coarse
-  nodes in play: the deepest ground in view stands well short of it, and no ray that started above
-  the ground missed it. Against its relief the shadow box fares as on the Apuan's: a crest about a
+  right, on the 1280 × 720 view of then): the part's own steepest fall is 240 m over 192 m (−11136,
+  26048), its deepest gully 99.6 m (−14592, 32064) and its flattest ground 36.6 m of relief. With
+  the Zeri's part (issue #26) the plane holds too, by the same method over the part's coarse nodes
+  in play: the deepest ground in view stands well short of it, and no ray that started above the
+  ground missed it. Against its relief the shadow box fares as on the Apuan's: a crest about a
   kilometre toward the sun casts into it, a higher one farther off does not, and the box was not
   changed. The clear colour needs no change either: the apron beyond the box (`APRON`) carries the
   edge nodes' heights on, and no ray crosses the box's edge and apron above the ground. That check

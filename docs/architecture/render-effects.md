@@ -152,13 +152,13 @@
       23:30 Rome time, no rain or snow falling (under 0.01 mm/h at the player's ground), the wind
       there under 4 m/s and the air at 15 °C or more, which on a clear August night at 1,400 m
       (14–15 °C at 22:30) lets them fly on the mild ones only. The nearest 64 are unlit points
-      two texels wide (`Fireflies`), each drifting 0.5–2 m over its spot's ground and up to 1.5 m from
-      it, flashing every 0.85–1.15 s by its seed, lit for 0.45 s in a sin² pulse (`glowOf`), and
-      glowing a steady half under reduced motion. Their light, linear (2.4, 5, 0.6) × the glow ÷
+      two texels wide (`Fireflies`), each drifting 0.5–2 m over its spot's ground and up to 1.5 m
+      from it, flashing every 0.85–1.15 s by its seed, lit for 0.45 s in a sin² pulse (`glowOf`),
+      and glowing a steady half under reduced motion. Their light, linear (2.4, 5, 0.6) × the glow ÷
       the exposure (as the lit windows'), is past full brightness, so the bloom spills a soft glow
-      some 6 texels round a lit one; they draw last with the lamp beams (render order 7), added to
-      the colour with the target's alpha left as it was, and write no depth, so the outline pass
-      leaves them alone. Their points are the one program the slice adds.
+      some 12 texels (0.75 m on foot) round a lit one; they draw last with the lamp beams (render
+      order 7), added to the colour with the target's alpha left as it was, and write no depth, so
+      the outline pass leaves them alone. Their points are the one program the slice adds.
     - Cost (2026-12-20, headless Chrome 159 with ANGLE Metal on an M4 Pro). Gathering the trees
       (`leafTrees`) takes 0.05 ms on average walking through the chestnut wood at (-1300, 8700),
       0.36 ms at the 99th percentile and 0.12 ms from cold, and the firefly cells about 0.02 ms
