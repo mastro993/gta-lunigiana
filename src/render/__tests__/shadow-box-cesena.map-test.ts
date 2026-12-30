@@ -10,7 +10,7 @@ import { assertTurn, framesAt, shapedSpots, wholeTurn } from "./shadow-turns.ts"
 
 test("Cesena: at its steepest fall, deepest gully and flattest ground the shadow box changes size a few times a turn, never strobing", () => {
   for (const spot of shapedSpots())
-    for (const texelsPerMetre of [8, 6])
+    for (const texelsPerMetre of [16, 12])
       for (const dir of [1, -1] as const)
         assertTurn(
           framesAt(spot, wholeTurn(texelsPerMetre, dir)),

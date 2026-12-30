@@ -51,14 +51,17 @@ wall. A ray that would run down the screen mirrors nothing.
 (`render/geometry`), pulled one depth slope toward the camera by its polygon offset, so from its
 drawn depth every mirror would land 1.5 texels high on a wall. From its surface the water's own
 neighbour up the screen, drawn as near, stands in front of the ray, so the march begins a texel
-on. It takes a texel a step along the screen, at most 256, and stops at the target's edge
-(stepping over whole depth blocks where it can: below).
+on. It takes a texel a step along the screen, at most 256 of the 270-texel picture it was tuned on
+and `PixelView.tuned` times as many in a taller one (`mirrorReach`: 512 at 540 texels tall, 32 m
+on foot in both), and stops at the target's edge (stepping over whole depth blocks where it can:
+below). The mirror fades over the ray's last 16 such texels (32 at 540) before it would leave the
+target.
 The first texel whose drawn surface stands in front of the ray by under 3 m is what the water
 mirrors, as the scene drew it (before the outlines and the atmosphere), mixed in by the mirror
-share. A wall closes on a level ray by about 0.15–0.25 m a texel, so it is never stepped over.
+share. A wall closes on a level ray by about 0.08–0.12 m a texel, so it is never stepped over.
 A ray passing under a bridge's deck goes behind the deck's drawn front first, so the deck
 mirrors from its lower edge on the screen: in the deck test (`DECK_SLAB`, 0.9 m, at every zoom)
-up to 12 texels below where the ray meets the underside. 1.5 m mirrors the decks as well as
+a few texels below where the ray meets the underside. 1.5 m mirrors the decks as well as
 3 m does. A surface further in front is something nearer the camera that the ray passes behind.
 
 ### The depth blocks
@@ -83,12 +86,13 @@ about 0.02 ms there.
 ### The ray's column, exact where it reads a texel
 
 A ray drifts a little to a side, level water's too, as its depths round. Over blocks its column is
-only told near enough: the stride times the steps since its last texel, with 0.1 texel to spare on
-either side (`BLOCK.drift`), more than the march's 256 roundings can part from it on a target under
-4,096 texels wide. A ray that may cross into the block beside reads that one too, and one that may
-cross past it marches a texel a step. Before the ray reads a texel it adds the steps it owes one by
-one, as the march does: added once, multiplied, they round otherwise, and the ray can meet the texel
-a column away ([Measured](render-gpu-light-water.md#depth-blocks)).
+only told near enough: the stride times the steps since its last texel, with 0.25 texel to spare
+on either side (`BLOCK.drift`), more than the march's roundings can part from it on a target under
+4,096 texels wide: 0.09 at most over 256 steps, and 0.22 over the tallest picture's march (675
+texels, 640 steps). A ray that may cross into the block beside reads that one too, and one that
+may cross past it marches a texel a step. Before the ray reads a texel it adds the steps it owes one
+by one, as the march does: added once, multiplied, they round otherwise, and the ray can meet the
+texel a column away ([Measured](render-gpu-light-water.md#depth-blocks)).
 
 ### The skip leaves room for a GPU's own rounding
 
@@ -111,8 +115,8 @@ water at the screen's sides mirrors in full.
 ### The margin
 
 **The margin** does not grow for it: a bigger target changes the projection's rounding and flips
-shadow edges (below), and a ray reads up to 256 texels, far past any margin the target could
-keep, so the mirror fades at the target's edge instead.
+shadow edges (below), and a ray reads up to 512 texels at 540 texels tall, far past any margin the
+target could keep, so the mirror fades at the target's edge instead.
 
 ### Outlines and depth effects
 
@@ -147,11 +151,11 @@ that is off taps no texture:
   outline with both effects off.
 - **The margin**: the scene's target reaches past the screen on each side by the texel the
   sub-texel scroll consumes, plus the farthest texel the effects that are on read at the nearest
-  zoom (8 texels/m): 3 with edge highlights (a neighbour's slopes), 8 with ambient occlusion (its
-  1 m), 13 with the bloom ([Bloom](#bloom)). With all three off it stays 1: whole texels on both
-  sides keep each texel's world point, but a bigger target changes the projection's rounding, and
-  at a 9-texel margin shadow edges flipped (Monzone at noon: 1,830 texels, 30 of them past 1/255).
-  A switch's change resizes the targets on the next frame.
+  zoom (16 texels/m at 540 texels tall): 3 with edge highlights (a neighbour's slopes), 16 with
+  ambient occlusion (its 1 m), 25 with the bloom ([Bloom](#bloom)). With all three off it stays 1:
+  whole texels on both sides keep each texel's world point, but a bigger target changes the
+  projection's rounding, and at a 9-texel margin shadow edges flipped (Monzone at noon: 1,830
+  texels, 30 of them past 1/255). A switch's change resizes the targets on the next frame.
 
 ### Rain splashes
 
@@ -267,22 +271,28 @@ switch is on; `PixelView.compile` draws them once, so turning it on compiles not
 - **Bright pass, at ½**: each cell of 2 × 2 texels takes the mean of their light past full
   brightness, `c − limit(c)`, the part the limit would scale away, in the texel's own hue. At a
   clear noon only the signal lamps (their colour × 3) top full brightness: 6 texels at Monzone
-  station (the train's tail lamp, red up to 2.3), none at Sarzana, Fosdinovo or the Magra's mouth.
-  At sunset a few faces turned to the low sun top it too and glow faintly (Aulla at 16:15: 247
-  texels of 121,940, red up to 1.13). At 23:00, 0.4–1% of the texels top it at Monzone station,
-  Sarzana and Fosdinovo, most by under 0.5 (warm windows at 1.2, amber light at 1.05); a train's
-  headlight reaches 3.5.
+  station at 270 texels tall (the train's tail lamp, red up to 2.3), none at Sarzana, Fosdinovo or
+  the Magra's mouth. At sunset a few faces turned to the low sun top it too and glow faintly (Aulla
+  at 16:15: 247 texels of 121,940 at 270 texels tall, red up to 1.13). At 23:00, 0.4–1% of the
+  texels top it at Monzone station, Sarzana and Fosdinovo, most by under 0.5 (warm windows at 1.2,
+  amber light at 1.05); a train's headlight reaches 3.5.
 - **Blur, at ¼**: two draws of one program. The first halves the ½ grid along x (the mean of two
   cells) and blurs along x, the second does the same along y, into a grid of 4 × 4-texel cells. The
-  blur is a Gaussian of σ 1 cell cut at 2 cells, its weights summing to 1, so it moves the light
-  and adds none.
+  blur is a Gaussian of σ 1 cell cut at 2 cells on the 270-texel picture it was tuned on, its
+  weights summing to 1, so it moves the light and adds none. The cells stay 2 and 4 texels in a
+  taller picture, and the blur grows so the glow keeps its metres (`bloomBlur`, uniforms set on a
+  resize): its σ makes the glow's spread, with the cells' own, `PixelView.tuned` times the tuned
+  one's, and its cut takes a lamp's light, on average over where it lies in its ¼ cell, as far as
+  the tuned one did. At 540 texels tall that is σ 2.19 cells cut at 5.
 - **Present**: each texel adds the ¼ grid's light, read bilinearly at the texel's centre, before the
   limit. One value per texel, so the glow steps texel by texel and never blurs inside one.
 - **World-locked cells**: the ½ cells start on even world texels and the ¼ cells on multiples of
   4, not on the target's corner. `uBloomPhase` is the world texel of the target's corner mod 4,
   from the snapped camera (`sx − ⌊width / 2⌋`), so a lamp's glow keeps its shape as the view
   scrolls and as the margin changes.
-- **Its reach** is 13 texels: a lit texel's light fills its own ¼ cell (up to 3 texels on), the
-  blur carries it 2 cells of 4 texels on, and the bilinear read takes a cell's light up to 2
-  texels past its edge. The margin grows to it while the bloom is on, so a lamp just off the screen
-  still lights its edge.
+- **Its reach** is 3 + 4 × the cut + 2 texels: a lit texel's light fills its own ¼ cell (up to 3
+  texels on), the blur carries it the cut's cells of 4 texels on, and the bilinear read takes a
+  cell's light up to 2 texels past its edge. That is 13 texels at 270 texels tall (1.63 m on
+  foot), 17 at 360 and 384, 21 at 480 and 25 at 540 (1.56 m on foot); on average over the ¼ cell,
+  1.5 texels less, within one 270-texel texel of the tuned glow's 1.44 m in every window. The margin
+  grows to it while the bloom is on, so a lamp just off the screen still lights its edge.

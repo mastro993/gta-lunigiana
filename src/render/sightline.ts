@@ -23,8 +23,8 @@ import { terrainAgainst } from "./terrain-ceiling.ts"
 import type { TreeSite } from "./tree-species.ts"
 import { CROWN_REACH, crownReach, inCrown } from "./trees.ts"
 
-/** The cut's radius on screen, in texels (6.75 m on foot, 9 m in a car, 10.8 m above 16 m/s). */
-const RADIUS_TEXELS = 54
+/** The cut's radius, a share of the view's height on screen: 6.75 m on foot, 9 m in a car, 10.8 m above 16 m/s. */
+const RADIUS_SHARE = 0.2
 /** The cut opens over this many seconds, and shuts as fast. */
 const EASE = 0.2
 /** It stays open this many seconds after the player was last hidden, so it does not flicker at a wall's edge. */
@@ -200,10 +200,11 @@ export const sight = (
   return { hidden: blocked(line, season, sites), ground }
 }
 
-/** What the cut needs of the view: its yaw (for the camera's back axis) and its zoom (for the radius in metres). */
+/** What the cut needs of the view: its yaw (for the camera's back axis), its zoom and its texels tall (for the radius in metres). */
 export interface CutView {
   readonly yaw: number
   readonly texelsPerMetre: number
+  readonly view: { readonly y: number }
 }
 
 const point = new Vector3()
@@ -272,7 +273,7 @@ export class SeeThrough {
     }
     const dt = this.last === undefined ? 0 : Math.max(0, now - this.last)
     this.steer(x, -z, dt)
-    const radius = RADIUS_TEXELS / this.view.texelsPerMetre,
+    const radius = (RADIUS_SHARE * this.view.view.y) / this.view.texelsPerMetre,
       [hx, hy] = this.heading ?? [0, 0],
       bore = boreAhead(x, -z, zOf(feet), hx, hy, radius),
       out = bore === undefined || bore.from > 0

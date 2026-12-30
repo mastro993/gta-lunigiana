@@ -23,7 +23,10 @@ The pixel pipeline (`src/render/pipeline.ts`):
   0.017 rad of turn in a frame; out of the car the view landed exactly on its seat.
 ## The passes
 
-- The scene renders into a low-resolution HalfFloat target about 270 texels tall. The post pass
+- The scene renders into a low-resolution HalfFloat target about 540 texels tall: the window's
+  device pixels over the whole upscale nearest to 540, at least 2 pixels a texel, so a 1280 × 720
+  window draws 360 texels, a 1366 × 768 one 384, a 1920 × 1080 or 3840 × 2160 one 540 and a
+  2560 × 1440 one 480 ([ADR 0016](../adr/0016-a-picture-540-texels-tall.md)). The post pass
   then runs once per texel into a texel-sized 32-bit float target ([Post pass](render-post.md#post-pass)). With
   the water reflections on, a pass before it writes the depth blocks their march steps over. In
   order, it mirrors the scene in the water (water reflections), darkens depth edges (outlines),
@@ -38,7 +41,14 @@ The pixel pipeline (`src/render/pipeline.ts`):
   static world never shimmers, but the view still scrolls smoothly.
 ## Zoom and following the player
 
-- Zoom (`zoomFor`): 8 texels/m on foot, 6 in a car, 5 above 16 m/s (back to 6 below 13 m/s).
+- Zoom (`viewHeightFor`): the view shows 33.75 m of height on foot, 45 m in a car and 54 m above
+  16 m/s (back to 45 below 13 m/s), whatever the window. The host eases that height and sets the
+  texels a metre from the picture's own height (`texelsPerMetre = view.y / height`, `main.ts`), so a
+  resize shows the same ground at once: 16, 12 and 10 texels/m at 540 texels tall. What is sized in
+  texels of the 270-texel picture the effects were tuned on keeps its metres by taking
+  `PixelView.tuned` (`view.y / 270`) of them: the bloom's spread and the water's mirror. At the
+  widest zoom a 16:9 view is 96 × 54 m, 96 × 108 m on the ground, so with the full look-ahead no
+  ground on screen lies past `VIEW_REACH` (90 m).
 - The camera leads the player by 0.6 s of velocity, at most 14 m (`LOOK_AHEAD`), and eases toward
   its target, at the height of the ground under the player on the level the sim has them on
   (`PlayerView.z`, their `Footing`): on foot the ground they stand on, driving a car the ground
@@ -81,11 +91,11 @@ The pixel pipeline (`src/render/pipeline.ts`):
   change of size rescales the map (2048 at Shadows Normal) and moves its texel grid, which redraws every edge at once.
   Sized for each frame's yaw, the box changed size on 220 of the 359 degrees of a turn by the trees
   at Cortila (50.2–236.6 m on foot, a texel from 4.9 to 23.1 cm), and the shadows blinked. The
-  steps start at the zoom's flat fit (`shadowBase`: 50.2 m on foot, 63.5 m in a car and 74.2 m above
-  16 m/s on a 1280 × 720 screen) and each is √2 the last, up to 300 m; a step that would land within
+  steps start at the zoom's flat fit (`shadowBase`: 55.2 m on foot, 70.2 m in a car and 82.2 m above
+  16 m/s on a 16:9 screen) and each is √2 the last, up to 300 m; a step that would land within
   a tenth of 300 m gives way to it, as crossing it redrew every edge for a texel at most 6 % finer
-  (on foot 50.2, 70.9, 100.3, 141.9, 200.6 and 300 m; in a car 63.5, 89.9, 127.1, 179.7, 254.1 and
-  300 m; above 16 m/s 74.2, 105.0, 148.5, 210.0 and 300 m). The box:
+  (on foot 55.2, 78.0, 110.3, 156.0, 220.6 and 300 m; in a car 70.2, 99.3, 140.4, 198.6 and
+  300 m; above 16 m/s 82.2, 116.3, 164.5, 232.6 and 300 m). The box:
   - grows at once when the fit outgrows it, so no ground shown goes without shadows, to the step
     that holds the fit with a tenth to spare, so a fit still growing through a turn seldom takes
     another step the next frame;
@@ -95,54 +105,60 @@ The pixel pipeline (`src/render/pipeline.ts`):
     step that holds the most it asked meanwhile, so a turn or a winding road does not pump it. The
     wait holds while the zoom eases (about 1.8 s), and starts once it rests.
 
-  At rest the home view keeps its own step (50.2 m on foot at Cortila, Monzone and the SR445
-  viaduct, as before). While the zoom eases between two, the steps are the wider zoom's, so a zoom
+  At rest the home view keeps its own step (55.2 m on foot at Cortila, Monzone and the SR445
+  viaduct). While the zoom eases between two, the steps are the wider zoom's, so a zoom
   change moves the box once on the flat. On a slope it moved twice in 7 of 432 eases at those three
-  spots (every 10° of yaw, foot to car, car to the fast zoom and back): in 6 the widening view
+  spots (every 10° of yaw, foot to car, car to the fast zoom and back, on the 1280 × 720 view of
+  2026-11, 53 × 30 m on foot): in 6 the widening view
   outgrew the wider zoom's first step mid-ease, and getting out at Cortila facing 260° the box
   dropped mid-ease to the car's step, then to the foot's once the zoom rested.
 
   Through a whole turn at a degree a frame (60 fps; following a car round a corner the view turned
   at most 0.017 rad, a degree, a frame), the box changed size 2–8 times at those three spots at
-  each of the three zooms, never on two frames in a row (`shadow-box.long-test.ts`), and 4–14 times
-  at Lunigiana's steepest fall, deepest gully and flattest ground (2–8 at Cesena's;
-  `shadow-box.map-test.ts`), there at most once a turn on consecutive frames, and never back to the
+  each of the three zooms, on two frames in a row once (Cortila on foot, turning right: a drop from
+  the cap to the flat ground's step the frame before the fit outgrew it; `shadow-box.long-test.ts`),
+  and 4–11 times at Lunigiana's and Cesena's steepest fall, deepest gully and flattest ground
+  (`shadow-box.map-test.ts`), there at most once a turn on consecutive frames, and never back to the
   size it held two frames before. The view turns faster than that: Q and E turn 16° in their first
   frame, and the follow spring up to 4.4° a frame. Through an E, as the view turns onto a slope
   falling away, the fit grows by four or five steps within 3–7 frames, and the box, at most a step
-  above it, grows step by step: 3 changes at Cortila on foot (70.9, 200.6 and 300 m), 4 at Monzone
-  at each zoom, two of them on consecutive frames; Q and E change it 0–4 times at those spots and
-  the follow spring's half turn 0–6 times, never in a row. In the browser (2026-11-06, 08:00 on 4
-  November, Cortila) one E changed it 3 times (70.9, 200.6 and 300 m, the first two on consecutive
-  frames), where it changed 18 times before, and a whole turn at a degree a frame 9 times on foot
-  and 9 in a car, never on consecutive frames, at 60 fps with no frame over 16.8 ms. The user chose
-  this (2026-11-07) over sizing the box for where a Q or E will end, which would change it once a
-  turn but leave it up to four steps coarser than the fit for about a third of a second.
+  above it, grows step by step: 3 changes at Cortila on foot, 4–5 at Monzone at each zoom, up to
+  three of them on consecutive frames; Q and E change it 0–5 times at those spots and the follow
+  spring's half turn 0–6 times, never in a row (all on a 1920 × 1080 screen, 2026-12-30, the ground
+  every window shows since [ADR 0016](../adr/0016-a-picture-540-texels-tall.md)). In the browser
+  (2026-11-06, 08:00 on 4 November, Cortila) one E changed it 3 times (70.9, 200.6 and 300 m, the
+  first two on consecutive frames), where it changed 18 times before, and a whole turn at a degree a
+  frame 9 times on foot and 9 in a car, never on consecutive frames, at 60 fps with no frame over
+  16.8 ms. The user chose this (2026-11-07) over sizing the box for where a Q or E will end, which
+  would change it once a turn but leave it up to four steps coarser than the fit for about a third
+  of a second.
 
   Two things make the box change on consecutive frames. The fit itself can leap steps between two
   frames, as a ray finds or loses a cliff's foot or passes a ridge's crest. And the drop lands on
-  the fit's own step, with no room above it: at Lunigiana's steepest fall on foot the fit went 54.5,
-  50.2 and 52.8 m on three frames and the box 100.3, 50.2 and 70.9 m. Dropping with a tenth to
-  spare, as growing does, changed the box 208 times against 189 over the long and map checks' 30
-  whole turns on Lunigiana, so the drop keeps no spare.
+  the fit's own step, with no room above it: at Lunigiana's steepest fall on foot (the 1280 × 720
+  view of 2026-11) the fit went 54.5, 50.2 and 52.8 m on three frames and the box 100.3, 50.2 and
+  70.9 m. Dropping with a tenth to spare, as growing does, changed the box 208 times against 189
+  over the long and map checks' 30 whole turns on Lunigiana, and on the 1920 × 1080 view it took
+  the long check's whole turns from 6 to 8 changes at Monzone and at Cortila above 16 m/s while
+  removing the one change on consecutive frames, so the drop keeps no spare.
 
   The map check's spots are found by the terrain's shape, not where the fit leaps most. At some
-  points of the play area the fit flips between 50.2 and 300 m from one degree to the next, and the
-  box, at most a step above it, follows it: through a whole turn on foot at (1000, −3000) it changed
-  size 37 times, 19 of them on the frame after another and 16 of those back to the size it held two
-  frames before (a strobe); at (2000, 0) 28 times; at (−3000, −3000) 17. Taking the need as the
-  largest fit of the last 0.25 s removed every strobe there (9, 10 and 9 changes on foot, none in a
-  row) but held the box more than a step above the fit's own step, up to five, for 66–82 frames of
-  each turn (20–28 at Cortila and Monzone), and is not built: the issue asks for a box never more
-  than a step above the fit, and the user kept that rule and accepted the strobe at such points
-  (2026-11-07).
+  points of the play area the fit flips between the first step and 300 m from one degree to the
+  next, and the box, at most a step above it, follows it: through a whole turn on foot at (1000,
+  −3000) it changed size 37 times, 19 of them on the frame after another and 16 of those back to the
+  size it held two frames before (a strobe); at (2000, 0) 28 times; at (−3000, −3000) 17. Taking the
+  need as the largest fit of the last 0.25 s removed every strobe there (9, 10 and 9 changes on
+  foot, none in a row) but held the box more than a step above the fit's own step, up to five, for
+  66–82 frames of each turn (20–28 at Cortila and Monzone), and is not built: the issue asks for a
+  box never more than a step above the fit, and the user kept that rule and accepted the strobe at
+  such points (2026-11-07).
 ## The far plane
 
 - The far plane is 3 km from the camera (2.5 km past the focus): from the Apuan summits the
   deepest ground in view is ≈ 2.45 km from the camera, past the 1 km the plane used to stop at.
   With the Cisa's part (issue #25) the plane still holds, with 132 m to
   spare: `shadowFit`'s rays over the part's 31,789 coarse nodes (64 m apart, y ≥ 26000, in play),
-  each at 8 yaws on a 1920 × 1080 screen at the widest zoom (5 texels/m), found the deepest ground
+  each at 8 yaws on a 1920 × 1080 screen at the widest zoom (54 m tall), found the deepest ground
   in view 2,868 m from the camera, 1,153 m under the focus on Monte Marmagna's south flank (−10688,
   26112); the plane lies 1,250 m under the focus along the view's centre ray and 1,219 m along its
   top edge's. No ray that started above the ground missed it (21,895 of the 6.4 million started
@@ -155,12 +171,12 @@ The pixel pipeline (`src/render/pipeline.ts`):
   changed. The map check's three spots (`shadow-box.map-test.ts`: the steepest fall, 579 m over 192
   m at (3904, −2240), the deepest gully, 163 m at (640, −2944), and the flattest ground, 1.0 m of
   relief at (−22784, −7872)) are where they were before the part, and change the box as many times a
-  turn (14, 8, 12 and 8; 9, 7, 9 and 7; 4, 4, 8 and 8, at 8 and 6 texels/m, to the left and the
-  right): the part's own steepest fall is 240 m over 192 m (−11136, 26048), its deepest gully 99.6 m
-  (−14592, 32064) and its flattest ground 36.6 m of relief.
-  With the Zeri's part (issue #26) the plane holds too, by the same method over the part's coarse
-  nodes in play: the deepest ground in view stands well short of it, and no ray that started above
-  the ground missed it. Against its relief the shadow box fares as on the Apuan's: a crest about a
+  turn (14, 8, 12 and 8; 9, 7, 9 and 7; 4, 4, 8 and 8, on foot and in a car, to the left and the
+  right, on the 1280 × 720 view of then): the part's own steepest fall is 240 m over 192 m (−11136,
+  26048), its deepest gully 99.6 m (−14592, 32064) and its flattest ground 36.6 m of relief. With
+  the Zeri's part (issue #26) the plane holds too, by the same method over the part's coarse nodes
+  in play: the deepest ground in view stands well short of it, and no ray that started above the
+  ground missed it. Against its relief the shadow box fares as on the Apuan's: a crest about a
   kilometre toward the sun casts into it, a higher one farther off does not, and the box was not
   changed. The clear colour needs no change either: the apron beyond the box (`APRON`) carries the
   edge nodes' heights on, and no ray crosses the box's edge and apron above the ground. That check

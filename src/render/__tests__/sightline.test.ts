@@ -17,7 +17,7 @@ import { AHEAD } from "../bore-ahead.ts"
 import { topOf } from "../buildings/recipes.ts"
 import { terrainResident, terrainY, yOf } from "../ground.ts"
 import { SR445, tunnelAt } from "../mouths/__tests__/tunnels.ts"
-import { viewAxes } from "../pipeline.ts"
+import { VIEW_HEIGHTS, viewAxes } from "../pipeline.ts"
 import { CUT_UNIFORMS } from "../see-through.ts"
 import { SeeThrough, sight } from "../sightline.ts"
 import { SkyHost } from "../sky/host.ts"
@@ -126,7 +126,7 @@ test("the cut sees through the crowns the sky host's day has bare, from the firs
   // draws after both.
   const sky = new SkyHost(new Group(), { reduced: () => false }),
     cut = new SeeThrough(
-      { yaw: 0, texelsPerMetre: 8 },
+      { yaw: 0, texelsPerMetre: 8, view: { y: 270 } },
       () => true,
       () => sky.season,
     )
@@ -232,7 +232,7 @@ test("a hill hiding the player: the sight line says how far off it meets the ter
 })
 
 test("the cut takes the ground from 2 m short of where the hill meets the lower sight line, along the view from the body's middle, and keeps it while shutting", () => {
-  const cut = new SeeThrough({ yaw: 0, texelsPerMetre: 8 }, () => true)
+  const cut = new SeeThrough({ yaw: 0, texelsPerMetre: 8, view: { y: 270 } }, () => true)
   const { x, y } = UNDER_HILL,
     p = at(x, y, 0)
   cut.follow(p.x, p.y, p.z, 1.7, 1)
@@ -252,7 +252,7 @@ test("the cut takes the ground from 2 m short of where the hill meets the lower 
 })
 
 test("the cut eases open over 0.2 s while the player is hidden, holds 0.4 s, then eases shut", () => {
-  const cut = new SeeThrough({ yaw: 0, texelsPerMetre: 8 }, () => false)
+  const cut = new SeeThrough({ yaw: 0, texelsPerMetre: 16, view: { y: 540 } }, () => false)
   const follow = (p: Vector3, now: number) => cut.follow(p.x, p.y - 0.4, p.z, 1.7, now)
   follow(BEHIND, 10)
   assert.equal(cut.open, 0, "nothing has eased yet")
@@ -260,7 +260,7 @@ test("the cut eases open over 0.2 s while the player is hidden, holds 0.4 s, the
   assert.ok(Math.abs(cut.open - 0.5) < 1e-9, `half open after 0.1 s: ${cut.open}`)
   follow(BEHIND, 10.3)
   assert.equal(cut.open, 1)
-  assert.equal(CUT_UNIFORMS.uCutRadius.value, 54 / 8, "54 texels at 8 texels a metre")
+  assert.equal(CUT_UNIFORMS.uCutRadius.value, 6.75, "a fifth of the 33.75 m the view shows on foot")
   assert.equal(CUT_UNIFORMS.uCutFeet.value, BEHIND.y - 0.4)
   assert.equal(CUT_UNIFORMS.uCutCentre.value.y, BEHIND.y - 0.4 + 0.85)
   // In the open: held for 0.4 s after it was last hidden, then shut over 0.2 s.
@@ -275,7 +275,7 @@ test("the cut eases open over 0.2 s while the player is hidden, holds 0.4 s, the
 
 // Regression (PR #51 review): sim time going back (a restored state) left the last hidden time ahead of `now`, holding the cut open.
 test("when sim time goes back, the cut forgets when the player was last hidden", () => {
-  const cut = new SeeThrough({ yaw: 0, texelsPerMetre: 8 }, () => false)
+  const cut = new SeeThrough({ yaw: 0, texelsPerMetre: 8, view: { y: 270 } }, () => false)
   cut.follow(BEHIND.x, BEHIND.y - 0.4, BEHIND.z, 1.7, 100)
   cut.follow(BEHIND.x, BEHIND.y - 0.4, BEHIND.z, 1.7, 100.3)
   assert.equal(cut.open, 1)
@@ -286,12 +286,30 @@ test("when sim time goes back, the cut forgets when the player was last hidden",
 })
 
 test("under reduced motion the cut opens and shuts at once; with no player it shuts", () => {
-  const cut = new SeeThrough({ yaw: 0, texelsPerMetre: 6 }, () => true)
+  const cut = new SeeThrough({ yaw: 0, texelsPerMetre: 12, view: { y: 540 } }, () => true)
   cut.follow(BEHIND.x, BEHIND.y - 0.4, BEHIND.z, 1.7, 5)
   assert.equal(cut.open, 1)
-  assert.equal(CUT_UNIFORMS.uCutRadius.value, 9, "54 texels at 6 texels a metre: wider in a car")
+  assert.equal(CUT_UNIFORMS.uCutRadius.value, 9, "a fifth of the 45 m the view shows in a car")
   cut.shut()
   assert.equal(CUT_UNIFORMS.uCutRadius.value, 0)
+})
+
+test("the cut's radius is 6.75 m on foot, 9 m in a car and 10.8 m above 16 m/s, in a picture of any height", () => {
+  // The pictures of 1280 × 720, 1366 × 768, 2560 × 1440 and 1920 × 1080 windows.
+  for (const texels of [360, 384, 480, 540])
+    VIEW_HEIGHTS.forEach((height, k) => {
+      const cut = new SeeThrough(
+        { yaw: 0, texelsPerMetre: texels / height, view: { y: texels } },
+        () => true,
+      )
+      cut.follow(BEHIND.x, BEHIND.y - 0.4, BEHIND.z, 1.7, 5)
+      const radius = CUT_UNIFORMS.uCutRadius.value
+      assert.ok(
+        Math.abs(radius - [10.8, 9, 6.75][k]!) < 1e-9,
+        `${radius} m, ${texels} texels tall, ${height} m`,
+      )
+      cut.shut()
+    })
 })
 
 /**
@@ -330,7 +348,7 @@ const offCentre = ({ x, y }: { readonly x: number; readonly y: number }) =>
 test("heading into a road tunnel, in sight, the cut opens over its bore past its mouth: everything over its floor between its mouths goes, near or far, its road and its approach stay; heading out it shuts", () => {
   // Up the approach to the east mouth at 10 m/s, in a car, the camera behind it.
   const { out, gone, behind } = groppoli()
-  const cut = new SeeThrough({ yaw: behind, texelsPerMetre: 6 }, () => true),
+  const cut = new SeeThrough({ yaw: behind, texelsPerMetre: 6, view: { y: 270 } }, () => true),
     drive = (d: number, now: number) => {
       const { x, y, z } = out(d)
       cut.follow(x, yOf(z), -y, 1.5, now)
@@ -357,7 +375,7 @@ test("heading into a road tunnel, in sight, the cut opens over its bore past its
 test("a shut cut opens over a road tunnel ahead at once, past its mouth: it slides only while open", () => {
   // Up the SR445's east approach at 16 m/s, 60 frames a second, the camera behind the car.
   const { out, behind } = groppoli()
-  const cut = new SeeThrough({ yaw: behind, texelsPerMetre: 6 }, () => false)
+  const cut = new SeeThrough({ yaw: behind, texelsPerMetre: 6, view: { y: 270 } }, () => false)
   let opened: number | undefined
   for (let i = 0; i < 90 && cut.open < 1; i++) {
     const { x, y, z } = out(45 - (16 * i) / 60)
@@ -376,7 +394,7 @@ test("a shut cut opens over a road tunnel ahead at once, past its mouth: it slid
 test("heading into a road tunnel while the world hides the player, the cut stands round them and cuts the ground as anywhere, its bore's floor where it reaches; in the bore it stands past them", () => {
   // From the home seat, trees and the hill by the east mouth hide the approach 10 m out.
   const { out, gone } = groppoli()
-  const cut = new SeeThrough({ yaw: 0, texelsPerMetre: 6 }, () => true),
+  const cut = new SeeThrough({ yaw: 0, texelsPerMetre: 6, view: { y: 270 } }, () => true),
     drive = (d: number, now: number) => {
       const { x, y, z } = out(d)
       cut.follow(x, yOf(z), -y, 1.5, now)

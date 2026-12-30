@@ -162,42 +162,41 @@ frames' page script, report and base tree in `playtest-frames.ts`, the start-up 
 `playtest-perf.ts`; `pnpm perf` runs its `perf`) drives a headless Chrome
 already running ([docs/standards/playtest.md](../standards/playtest.md)) in a tab of its own: `shots
 <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map]` pins the view on each spot (dev builds only:
-it needs `window.gta`) and writes a PNG each, `map` the full map; `perf <url>` loads the page on a
-cold cache and prints the first frame (the card's "Press
-any key"), the MB downloaded and the longest task before it, the frame rate, the p95, p99 and
-slowest frame over `--seconds` (10) and the JS heap after a forced GC, failing (exit 1, after the report) when one
-breaks its budget ([Start-up budgets](../architecture/start-up-budgets.md)), with `--at
-x,y` (dev builds) standing at that point once its tiles are in memory, reporting the traffic
-standing at the end (`gta.traffic`), and with `--traffic N` first waiting until N traffic vehicles
-stand there (60 s at most; `--traffic` needs `--at`). `perf --warm` (production builds) loads the page
-once, waits until the service worker holds its files, loads it again and reports that second
-load, counting the worker's own requests (`playtest-warm.ts`; [Repeat
-visits](../architecture/repeat-visits.md)). Every run clears the origin's storage first, so an
-earlier run's worker never turns a first visit into a second one. `--port N` (9333) is the
-Chrome's debugging port and `--wait s` (6) how long `shots` and `frames` give a spot's tiles
-to stream in. Every mode fails, exit 1 with no report, once the game stops: at once
-when the page logs "game stopped" (`haltOf`: the game's loop catches what a frame throws, so no
-exception reaches the CDP), else at the end when the Stopped card is up (`STOPPED_SCRIPT`: a tile
-that will never come logs nothing), the halt's text on stderr; before, a drive whose game had
-stopped went on counting frames and reported a clean run over part of its route. `--date
-YYYY-MM-DD` (`shots`, `frames` and `perf`) starts the game on that day, the page's clock moved there before it loads, so
-its snow line and its woods' leaves are that day's
-([weather.md](../weather/ground.md#the-seasons-snow-line)), and on a dev build stops the clock at noon under
-a clear sky, settled; `--time HH:MM` (the same three) stops it at that Rome time instead, with or without
-`--date` (a working day's 08:00, for the traffic), and `shots --weather <regime>` holds that
-weather, settled, instead of the clear sky (it needs `--time` or `--date`, which hold the clock
-that holds it). `frames <url> <outdir> <base src path> <spots>`
+it needs `window.gta`) and writes a PNG each, `map` the full map, at the page size `--size WxH`
+sets (1280×720; a zoom given in texels a metre shows more ground in a shorter picture); `perf <url>`
+loads the page on a cold cache and prints the first frame (the card's "Press any key"), the MB
+downloaded and the longest task before it, the frame rate, the p95, p99 and slowest frame over
+`--seconds` (10) and the JS heap after a forced GC, failing (exit 1, after the report) when one
+breaks its budget ([Start-up budgets](../architecture/start-up-budgets.md)), with `--at x,y` (dev
+builds) standing at that point once its tiles are in memory, reporting the traffic standing at the
+end (`gta.traffic`), and with `--traffic N` first waiting until N traffic vehicles stand there (60 s
+at most; `--traffic` needs `--at`). `perf --warm` (production builds) loads the page once, waits
+until the service worker holds its files, loads it again and reports that second load, counting the
+worker's own requests (`playtest-warm.ts`; [Repeat visits](../architecture/repeat-visits.md)). Every
+run clears the origin's storage first, so an earlier run's worker never turns a first visit into a
+second one. `--port N` (9333) is the Chrome's debugging port and `--wait s` (6) how long `shots` and
+`frames` give a spot's tiles to stream in. Every mode fails, exit 1 with no report, once the game
+stops: at once when the page logs "game stopped" (`haltOf`: the game's loop catches what a frame
+throws, so no exception reaches the CDP), else at the end when the Stopped card is up
+(`STOPPED_SCRIPT`: a tile that will never come logs nothing), the halt's text on stderr; before, a
+drive whose game had stopped went on counting frames and reported a clean run over part of its
+route. `--date YYYY-MM-DD` (`shots`, `frames` and `perf`) starts the game on that day, the page's
+clock moved there before it loads, so its snow line and its woods' leaves are that day's
+([weather.md](../weather/ground.md#the-seasons-snow-line)), and on a dev build stops the clock at
+noon under a clear sky, settled; `--time HH:MM` (the same three) stops it at that Rome time instead,
+with or without `--date` (a working day's 08:00, for the traffic), and `shots --weather <regime>`
+holds that weather, settled, instead of the clear sky (it needs `--time` or `--date`, which hold the
+clock that holds it). `frames <url> <outdir> <base src path> <spots>`
 ([docs/standards/playtest.md](../standards/playtest.md)) holds the clock (noon unless `--time`) and
-the weather (`--weather`), puts the player at each spot and pauses the game there (dev builds
-only: it needs `gta.teleport` and `gta.tiles`), and compares the frame a base commit's
-pixel view draws with the page's, byte for byte, timing each (`--size WxH` for the page, 1280×720
-unset; `--rounds N` rounds of 30 frames timed, 5 unset). `shots` takes one `--graphics
-<preset>[,switch=level…]` and `frames` several, each set timed in turn, the first the one both
-views draw at (High unset). `shots` pins each spot twice: first on the
-coarse grid's height where its tile is not in memory (`gta.heightAt` falls back to it), then, 2 s
-later, once the view's tiles have streamed in, on the exact ground. A dev build's heap reads about
-30 MB over a production build's, so a heap check standing in a town runs on a production build
-with `gta` turned on in a copy of `main.ts`.
+the weather (`--weather`), puts the player at each spot and pauses the game there (dev builds only:
+it needs `gta.teleport` and `gta.tiles`), and compares the frame a base commit's pixel view draws
+with the page's, byte for byte, timing each (`--size WxH` for the page, 1280×720 unset; `--rounds N`
+rounds of 30 frames timed, 5 unset). `shots` takes one `--graphics <preset>[,switch=level…]` and
+`frames` several, each set timed in turn, the first the one both views draw at (High unset). `shots`
+pins each spot twice: first on the coarse grid's height where its tile is not in memory
+(`gta.heightAt` falls back to it), then, 2 s later, once the view's tiles have streamed in, on the
+exact ground. A dev build's heap reads about 30 MB over a production build's, so a heap check
+standing in a town runs on a production build with `gta` turned on in a copy of `main.ts`.
 
 ## `pnpm playtest drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,…]`
 

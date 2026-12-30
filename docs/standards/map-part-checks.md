@@ -158,7 +158,8 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   that for every tunnel alike, never with an exception for one tunnel or one part.
 - The shadow box holds its size through a turn over the region's ground:
   `src/render/__tests__/shadow-box.map-test.ts` and `shadow-box-cesena.map-test.ts` turn the view
-  a whole turn each way at 8 and 6 texels a metre at Lunigiana's and Cesena's steepest fall,
+  a whole turn each way on foot and in a car (16 and 12 texels a metre on a 1920 × 1080 screen)
+  at Lunigiana's and Cesena's steepest fall,
   deepest gully and flattest ground (found by the terrain's shape on the coarse lattice, so a new
   part may move them), and fail where the box changes size more than 20 times a turn, on two frames
   in a row more than once or where the view did not force it, back to the size it held two frames

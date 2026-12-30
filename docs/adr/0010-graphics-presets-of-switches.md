@@ -6,6 +6,8 @@ status: accepted (2026-12-14)
 
 Amended (2026-12-19, issue #224): ground cover and ambient life join the set after a cut of the start heap, as two switches, Ground cover (on at High and Ultra) and Ambient life (on from Medium); chimney smoke is dropped, since no building has a chimney yet ([ADR 0013](0013-ground-cover-is-laid-per-chunk-while-on.md)).
 
+Amended (2026-12-30): the internal resolution is about 540 texels tall ([ADR 0016](0016-a-picture-540-texels-tall.md)). The other rejections below stand.
+
 The game had one look on every machine. We decided that Settings holds a Graphics section with four presets (Low, Medium, High, Ultra) over one switch per effect, that the first launch picks Medium on a coarse pointer and High elsewhere, that only the player changes it, and that the new effects are on by default by the presets' columns (Medium the cheap ones, High the rest), so a weak computer gets out with one click and a strong one gets the richer look by default ([spec](../specs/graphics-quality.md)). Every effect stays in the settled pixel look: computed at texel resolution, upscaled nearest-neighbour, with hard shadows.
 
 ## Considered

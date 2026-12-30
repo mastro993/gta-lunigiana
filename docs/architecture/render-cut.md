@@ -37,8 +37,9 @@ Gate 3 traces from its characters toward the camera the same way.
 
 ## What
 
-**What** (`src/render/see-through.ts`): a circle of 54 texels' radius on screen (6.75 m on foot,
-9 m in a car, 10.8 m above 16 m/s: 40 % of the view's height across) round the middle of the
+**What** (`src/render/see-through.ts`): a circle whose radius is a fifth of the view's height on
+screen (6.75 m on foot, 9 m in a car, 10.8 m above 16 m/s, in any window: 40 % of the view's height
+across) round the middle of the
 player's body. Inside it, a fragment
 nearer the camera than that middle is dropped (`discard`, before it is shaded) when it is:
 - a building, city wall, bridge, platform, lamp, tree or lit pane (`CUT_ABOVE`) more than 0.4 m over
