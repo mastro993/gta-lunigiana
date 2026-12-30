@@ -8,6 +8,7 @@ import {
   Driving,
   Footing,
   Game,
+  InWater,
   Player,
   Pose,
   SetClock,
@@ -27,6 +28,7 @@ const Footings = Game.Inspector(
           footing: Game.Query.read(Footing),
           driving: Game.Query.optional(Driving),
           player: Game.Query.optional(Player),
+          wet: Game.Query.optional(InWater),
         },
       }),
       vehicles: Game.Query({
@@ -49,6 +51,7 @@ const Footings = Game.Inspector(
         id: entity.id,
         player: data.player.present,
         driving: driving !== undefined,
+        swimming: data.wet.value()?.swimming === true,
         z,
         settled:
           car?.ok === true
@@ -70,8 +73,10 @@ test("footing: after every step of the joyride each person's and animal's footin
   let driven = 0
   game.run(1620, (frame) => {
     const footings = game.runtime.inspect(Footings)
+    // A swimmer's feet hang in the water, over the ground (`feetAfloat`).
     for (const f of footings)
-      assert.equal(f.z, f.settled, `step ${frame}: body ${f.id}${f.driving ? ", driving" : ""}`)
+      if (!f.swimming)
+        assert.equal(f.z, f.settled, `step ${frame}: body ${f.id}${f.driving ? ", driving" : ""}`)
     const player = footings.find((f) => f.player)!
     if (player.driving) driven++
     assert.equal(game.view()!.z, player.z, `step ${frame}: the view on the player's footing`)
