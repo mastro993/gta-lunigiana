@@ -471,6 +471,30 @@ test("extractAreas: untagged water its namesake watercourse runs through is a ri
   )
 })
 
+test("extractBuildings: a fortress courtyard belongs to its curtain walls, not the separate towers", () => {
+  const { osm, square } = areaOsm()
+  const walls = square(0, 0, 100),
+    court = square(10, 10, 80),
+    keep = square(30, 30, 15),
+    tower = square(110, 0, 10)
+  osm.relations.set("1083815", {
+    id: "1083815",
+    tags: { type: "multipolygon", building: "yes", historic: "castle" },
+    members: [walls, keep, tower]
+      .map((ref) => ({ type: "way", ref, role: "outer" }))
+      .concat({
+        type: "way",
+        ref: court,
+        role: "inner",
+      }),
+  })
+  const { held } = extractBuildings(osm, { buildings: [], roadAreas: [], mapped: [] }, true)
+  assert.deepEqual(
+    held.map((b) => b.holes?.length ?? 0),
+    [1, 0, 0],
+  )
+})
+
 // Regression: Fosdinovo's restaurant compound by Canepari (way 1496142522, amenity=restaurant,
 // building=no) stood as a 2,060 m² block 6 m tall over its house, and a pool's pergola (697022823,
 // building=roof) as a closed 6 m box. OSM's building=no is no building, and a roof is open at ground

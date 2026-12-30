@@ -165,9 +165,10 @@ export interface Classified {
 }
 
 /** A building's piece as the classifier reads it: its features and its walls' surveyed or tagged height over its floor, m, where one is known. */
-export type Piece = Pick<BuildingF, "id" | "evidence" | "levels" | "outer" | "holes"> & {
-  readonly height?: number
-}
+export type Piece = Pick<
+  BuildingF,
+  "id" | "evidence" | "levels" | "outer" | "holes" | "height" | "footprintHeight"
+>
 
 /** A building: its pieces by index, the largest first, and what they come to together. */
 interface Unit {
@@ -441,7 +442,7 @@ export const classify = (
           ...(edges.length === 0 ? {} : { shared: edges }),
           ...(front === undefined ? {} : { front: front.edge }),
           ...(m === 0 ? {} : { annexOf: members[0]!.id }),
-          h: pieces[i]!.height ?? u.height ?? TYPICAL[type],
+          h: pieces[i]!.height ?? pieces[i]!.footprintHeight ?? u.height ?? TYPICAL[type],
         }
       }
     })

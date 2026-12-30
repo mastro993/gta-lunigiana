@@ -9,6 +9,8 @@ import type { Building } from "../../sim/map/index.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
+import { cesenaLook, cesenaTop, stationEnvelope } from "./cesena-landmarks.ts"
+import { theaterLook, theaterTop } from "./cesena-theaters.ts"
 import { eaveOf } from "./facades.ts"
 import { HISTORIC, slabShare } from "./historic.ts"
 import { HOMES, SEASIDE } from "./homes.ts"
@@ -57,7 +59,8 @@ const dulled = (hex: number): number =>
   }, 0)
 
 /** The look of `b`: what its recipe gives its id. */
-export const lookOf = (b: Building): Look => {
+export const lookOf = (building: Building): Look => {
+  const b = stationEnvelope(building)
   const {
       roof: roofing,
       walls,
@@ -86,30 +89,33 @@ export const lookOf = (b: Building): Look => {
     rollers = hash01(id, DRAW.rollers) < (details.rollers ?? 0),
     balconies = details.balconies && draw(details.balconies, DRAW.balconies)
   if (terrace) cover = PAVED
-  return {
-    eave,
-    roof,
-    roofHex: worn(draw(cover, DRAW.cover)),
-    wallHex: worn(draw(walls, DRAW.wall)),
-    shutterHex: worn(rollers ? PALETTE.rollerShutter : draw(shutters, DRAW.shutter)),
-    doorHex: worn(door),
-    details,
-    chimneys: details.chimneys === undefined ? 0 : draw(details.chimneys, DRAW.chimneys),
-    // An annex of a house has its own door and walls, so its own draws.
-    arched: hash01(b.id, DRAW.arched) < (details.arched ?? 0),
-    stairs: hash01(b.id, DRAW.stairs) < (details.stairs ?? 0),
-    belfry: details.belfry === true && !(details.battlements === true && roof.form === "flat"),
-    portico: hash01(b.id, DRAW.portico) < (details.portico ?? 0),
-    balconies: balconies && { ...balconies, rail: worn(balconies.rail) },
-    rollers,
-    garage: hash01(b.id, DRAW.garage) < (details.garage ?? 0),
-    terrace,
-    loggia: hash01(b.id, DRAW.loggia) < (details.loggia ?? 0),
-  }
+  return theaterLook(
+    b,
+    cesenaLook(b, {
+      eave,
+      roof,
+      roofHex: worn(draw(cover, DRAW.cover)),
+      wallHex: worn(draw(walls, DRAW.wall)),
+      shutterHex: worn(rollers ? PALETTE.rollerShutter : draw(shutters, DRAW.shutter)),
+      doorHex: worn(door),
+      details,
+      chimneys: details.chimneys === undefined ? 0 : draw(details.chimneys, DRAW.chimneys),
+      // An annex of a house has its own door and walls, so its own draws.
+      arched: hash01(b.id, DRAW.arched) < (details.arched ?? 0),
+      stairs: hash01(b.id, DRAW.stairs) < (details.stairs ?? 0),
+      belfry: details.belfry === true && !(details.battlements === true && roof.form === "flat"),
+      portico: hash01(b.id, DRAW.portico) < (details.portico ?? 0),
+      balconies: balconies && { ...balconies, rail: worn(balconies.rail) },
+      rollers,
+      garage: hash01(b.id, DRAW.garage) < (details.garage ?? 0),
+      terrace,
+      loggia: hash01(b.id, DRAW.loggia) < (details.loggia ?? 0),
+    }),
+  )
 }
 
-/** Render y of the top of a building's walls and roof, its ridge or its parapet's: what stands over it (a chimney, a merlon, a cross, a church front's gable) is too slim to hide anyone from the camera. */
+/** Render y of a building's highest point: its ridge, or its parapet's top. */
 export const topOf = (b: Building): number => {
-  const { eave, roof } = lookOf(b)
-  return eave + roof.rise
+  const look = lookOf(b)
+  return theaterTop(b, look, cesenaTop(b, look))
 }

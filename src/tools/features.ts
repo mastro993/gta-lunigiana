@@ -73,6 +73,8 @@ export interface BuildingF {
   readonly evidence: Evidence
   /** Surveyed or tagged wall height, where there is no plausible surveyed `eave`, m. */
   readonly height?: number
+  /** Surveyed wall height of just this footprint, not a fallback for other pieces of the same building. */
+  readonly footprintHeight?: number
   /** OSM's `building:levels`. */
   readonly levels?: number
   /** Surveyed eave elevation (CTR), m a.s.l. */
@@ -398,7 +400,11 @@ const areaKind = (t: Tags): AreaKind | "orchard" | undefined => {
  * no area without `ground`: Lunigiana's build passes its terrain, Cesena's none (Romagna's orchards
  * are its fruit).
  */
-export const extractAreas = (osm: Osm, ground?: (x: number, y: number) => number): Array<Area> => {
+export const extractAreas = (
+  osm: Osm,
+  ground?: (x: number, y: number) => number,
+  wayNames?: ReadonlyMap<string, string>,
+): Array<Area> => {
   const areas: Array<Area> = []
   /** The kind of an area tagged `tagged` with outer ring `ring` (flat). */
   const kindOf = (tagged: AreaKind | "orchard", ring: ReadonlyArray<number>) => {
@@ -429,11 +435,12 @@ export const extractAreas = (osm: Osm, ground?: (x: number, y: number) => number
     const tagged = areaKind(w.tags)
     if (tagged === undefined || isBuilding(w.tags) || !closed(w)) continue
     const ring = flatRing(clipRing(ringOf(osm, w.nds), TERRAIN_BOX), true)
-    const kind = ring === undefined ? undefined : riverOf(kindOf(tagged, ring), w.tags, ring)
+    const kind = ring === undefined ? undefined : riverOf(kindOf(tagged, ring), w.tags, ring),
+      name = wayNames?.get(w.id) ?? w.tags.name
     if (ring !== undefined && kind !== undefined)
       areas.push({
         kind,
-        ...(w.tags.name ? { name: w.tags.name } : {}),
+        ...(name ? { name } : {}),
         rings: [ring],
         ...eleOf(kind, w.tags),
       })

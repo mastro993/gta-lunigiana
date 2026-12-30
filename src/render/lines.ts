@@ -24,6 +24,7 @@ import { borePiece } from "./bores.ts"
 import type { Flowing, Piece, SinkAt } from "./geometry.ts"
 import { surfaceY, yOf } from "./ground.ts"
 import { PALETTE } from "./palette.ts"
+import { ponteVecchio } from "./ponte-vecchio.ts"
 import { prism, type RibbonSpec, strips, throughApron } from "./ribbons.ts"
 import { isThrown } from "./thrown.ts"
 import { underPanel } from "./track-index.ts"
@@ -54,10 +55,17 @@ const bridge = (
   }
 }
 
+// Mapped walking routes across Piazza del Popolo, Piazza Bufalini and the station forecourt.
+const CESENA_SQUARE_PATHS: ReadonlySet<number> = new Set([
+  43076057, 69821184, 69821185, 166880969, 166880971, 185180765, 823785760, 823785761, 823785763,
+  823785764, 823785765, 823785766, 823785767, 1589661683, 1589661684, 1589661685, 1589661686,
+])
+
 /** The surface colour of a road. */
 export const roadHex = (road: Road): number => {
   const cls = roadClassOf(road)
   if (cls === "steps") return PALETTE.stoneLight
+  if (CESENA_SQUARE_PATHS.has(road.id)) return PALETTE.asphaltWorn
   switch (road.surface) {
     case "asphalt":
       return cls === "service" || cls === "track" || cls === "path"
@@ -184,7 +192,11 @@ export const roadPieces = (road: Road): Array<Piece> => {
   return [
     cutStrips(line, specs),
     ...(road.bridge === true
-      ? [deck(road.pts, (k) => yOf(road.z[k]!) + lift, road.w, bridgeHex(road))]
+      ? [
+          road.id === 219319938 && road.name === "Ponte Vecchio"
+            ? ponteVecchio(road, lift)
+            : deck(road.pts, (k) => yOf(road.z[k]!) + lift, road.w, bridgeHex(road)),
+        ]
       : isBored(road)
         ? [borePiece(road)]
         : []),

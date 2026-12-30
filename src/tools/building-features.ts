@@ -5,6 +5,7 @@
 import { staticGrid } from "../sim/collide.ts"
 import { type Sign, SIGNS } from "../sim/map/building-types.ts"
 import { type Claim, isNamed, osmClaim, osmSign, poiClaim } from "./building-evidence.ts"
+import { cesenaHeight, ROCCA } from "./cesena-sites.ts"
 import type { Survey } from "./ctr.ts"
 import { type BuildingF, closed, isBuilding, ringOf } from "./features.ts"
 import {
@@ -41,8 +42,9 @@ const DOORSTEP = 10
 export const extractBuildings = (
   osm: Osm,
   survey: Survey,
+  cesena = false,
 ): { readonly held: Array<BuildingF>; readonly beyond: Array<BuildingF> } => {
-  const fromOsm = osmBuildings(osm)
+  const fromOsm = osmBuildings(osm, cesena)
   const osmIn = staticGrid(fromOsm.length, (k) => ringBox(fromOsm[k]!.outer), 32)
   /** The index of the first OSM footprint (file order) around the point, or -1. */
   const hostOf = (x: number, y: number) => {
@@ -192,7 +194,7 @@ const positive = (tag: string | undefined): number | undefined => {
   return n > 0 ? n : undefined
 }
 
-const osmBuildings = (osm: Osm): Array<BuildingF> => {
+const osmBuildings = (osm: Osm, cesena: boolean): Array<BuildingF> => {
   const rels = [...osm.relations.values()].filter(
     (r) => r.tags.type === "multipolygon" && isBuilding(r.tags),
   )
@@ -202,10 +204,12 @@ const osmBuildings = (osm: Osm): Array<BuildingF> => {
     t: Tags,
     outer: Array<P>,
     holes: Array<Array<P>>,
+    nodes: ReadonlyArray<string>,
   ): BuildingF | undefined => {
     const o = flatRing(clipRing(outer, TERRAIN_BOX), true)
     if (o === undefined) return undefined
     const height = positive(t.height),
+      footprintHeight = height === undefined && cesena ? cesenaHeight(id, nodes) : undefined,
       levels = positive(t["building:levels"]),
       sign = osmSign(t)
     const hs = holes
@@ -216,6 +220,7 @@ const osmBuildings = (osm: Osm): Array<BuildingF> => {
       ...(t.name ? { name: t.name } : {}),
       evidence: { claims: [osmClaim(t)], ...(sign === undefined ? {} : { sign }) },
       ...(height === undefined ? {} : { height: r1(Math.min(Math.max(height, 2.5), 22)) }),
+      ...(footprintHeight === undefined ? {} : { footprintHeight: r1(footprintHeight) }),
       ...(levels === undefined ? {} : { levels }),
       outer: o,
       ...(hs.length > 0 ? { holes: hs } : {}),
@@ -224,12 +229,18 @@ const osmBuildings = (osm: Osm): Array<BuildingF> => {
   return [
     ...[...osm.ways.values()]
       .filter((w) => isBuilding(w.tags) && !inRel.has(w.id) && closed(w))
-      .map((w) => make(w.id, w.tags, ringOf(osm, w.nds), [])),
+      .map((w) => make(w.id, w.tags, ringOf(osm, w.nds), [], w.nds)),
     ...rels.flatMap((r) => {
       const inner = assembleRings(osm, r, "inner").map((ring) => ringOf(osm, ring))
-      return assembleRings(osm, r, "outer").map((ring) =>
-        make(r.id, r.tags, ringOf(osm, ring), inner),
-      )
+      return assembleRings(osm, r, "outer").map((nodes) => {
+        const outer = ringOf(osm, nodes)
+        // The Rocca maps its separate keeps in the same relation as the curtain walls.
+        const holes =
+          cesena && r.id === ROCCA
+            ? inner.filter((hole) => hole.length > 0 && pointInRing(...hole[0]!, outer.flat()))
+            : inner
+        return make(r.id, r.tags, outer, holes, nodes)
+      })
     }),
   ].filter((b) => b !== undefined)
 }

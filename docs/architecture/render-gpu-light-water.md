@@ -54,6 +54,14 @@ draw under the platform lamps.
   and longest load task, three runs each). The branch's numbers lie within the merge-base's: its
   longest load task 212–219 ms against 213–215 ms.
 
+## The Manuzzi floodlights
+
+At High in headless Chrome with Metal, on the same Cesena map at 1280 × 720, a paused frame at the
+stadium took 0.56 ms of GPU time at noon and 0.50 ms at 22:00, versus 0.41 ms at both hours on
+`origin/main` at `e2226e9d`. At the station the times were 0.53 and 0.51 ms, versus 0.51 and
+0.48 ms. These are medians of five 30-frame rounds with each frame timed alone; the comparison
+includes the other Cesena rendering changes, not just the extra spotlights.
+
 ## Shine
 
 Shine was measured on the bloom's machine before the bloom was merged (2026-12-18, dev server,

@@ -103,6 +103,13 @@ counts are in every lit program's key, so changing one would recompile everythin
 hitch. An unused light has intensity 0; none casts shadows; a light hands over to another car only
 after fading out over 0.35 s.
 
+#### The stadium lights
+
+On Cesena, four fixed `SpotLight`s mount on the Manuzzi's exterior towers. Their broad, overlapping
+beams with shallow falloff light the pitch to the touchlines; their intensity and the towers'
+glowing fittings follow `frame.lamps`. Only the leading headlight slots compile an actor-shadow
+lookup, since only they have caster rows.
+
 #### The lamp field
 
 **The lamp field** (`lamp-field.ts` fills it, `lamp-light.ts` holds its textures and GLSL): every

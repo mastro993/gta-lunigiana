@@ -6,13 +6,15 @@
 
 import type { JoinedMap } from "../../../tools/map-file.ts"
 import { segDist2, staticGrid } from "../../collide.ts"
+import { manuzziFootZ } from "../cesena-access.ts"
 import { coverAt } from "../cover.ts"
 import { groundBuckets } from "../ground-buckets.ts"
 import { wholeGround } from "../ground-model.ts"
 import { terrainNodeZ } from "../ground.ts"
 import type { Road } from "../index.ts"
-import { anchorOf } from "../kinds.ts"
+import { anchorOf, ONE_LEVEL } from "../kinds.ts"
 import type { Surface } from "../surface.ts"
+import { verdiStepZ } from "../verdi-steps.ts"
 import { mainWater } from "./water-oracle.ts"
 
 /** Off the road, by land cover (surface.ts's table). */
@@ -87,7 +89,15 @@ export const oracle = (map: JoinedMap) => {
     tunnel,
     passage,
   }))
-  const { platformTop, groundZ, deckNear, footZ, roadLevel, atGrade, drawnZ } = wholeGround({
+  const {
+    platformTop,
+    groundZ,
+    deckNear,
+    footZ: modelFootZ,
+    roadLevel,
+    atGrade,
+    drawnZ,
+  } = wholeGround({
     anchor: { x, y },
     cell: hm.cell,
     // The tiles' nodes one by one (the joined heightmap holds none in an unlisted tile): the game
@@ -103,6 +113,16 @@ export const oracle = (map: JoinedMap) => {
       top,
     })),
   })
+  const verdi = map.pois.some((poi) => poi.id === -539508367 && poi.kind === "landmark=site"),
+    manuzzi = map.pois.some((poi) => poi.id === -124108183 && poi.kind === "landmark=site"),
+    footZ = (x: number, y: number, near?: number): number => {
+      const ordinary = modelFootZ(x, y, near),
+        stand = manuzzi ? manuzziFootZ(x, y) : undefined
+      if (stand !== undefined && (near === undefined || Math.abs(stand - near) < ONE_LEVEL))
+        return Math.max(ordinary, stand)
+      const stair = verdi ? verdiStepZ(x, y) : undefined
+      return stair === undefined ? ordinary : Math.max(ordinary, stair)
+    }
   /** Every 16 m bucket some road reaches into, by key (`../buckets.ts`). */
   const buckets = groundBuckets(roads.map((r, index) => ({ ...r, index }))).lists
 

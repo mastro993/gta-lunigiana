@@ -119,6 +119,8 @@ taller map. The majors among them keep their own ranks. A small screen names the
 places with the zoom, not with smaller labels (the user's choice): the whole map fitted names
 every town on every screen, and zoomed on a place it leaves out, the frame names it
 (`worldmap.map-test.ts` checks both, and that some are left out, so it checks something).
+Cesena's landmark labels appear from 0.3 px/m (`LANDMARK_SCALE`), so they do not crowd the regional
+overview.
 
 ## Placing the labels
 

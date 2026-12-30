@@ -189,6 +189,9 @@ no column moves, so a change to one is a reload.
   tallest van is 2.65 m, and a canopy, a balcony or a flag where another building stands in its way
   (`room.ts`, which the outside stairs and the balconies ask too).
 
+Cesena's landmark and theatre façades draw their own openings and details instead of a generated
+frontage layered over them.
+
 ## Out of use
 
 **Out of use** (`disused`): the shutters are shut, a shop's too, with no awning, the colours dull by

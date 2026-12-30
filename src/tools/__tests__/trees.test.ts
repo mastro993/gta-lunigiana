@@ -357,6 +357,17 @@ test("on the flat canopy the woods the land cover draws grow the lattice's trees
   for (let k = 0; k < measured.ids.length; k++) assert.ok(measured.trees[3 * k]! >= 249)
 })
 
+test("open roofs do not suppress fallback trees in woods or olive groves", () => {
+  const rings = [ring([100, 100, 400, 300])]
+  const roof = { kind: "roof", rings, level: 20 }
+  for (const kind of ["forest", "olive"]) {
+    const cover = { kind, rings }
+    const bare = treeScatter(only(cover), LUCIDO, noCanopy)([0, 0, 500, 500])
+    assert.ok(bare.ids.length > 0, kind)
+    assert.deepEqual(treeScatter(only(cover, roof), LUCIDO, noCanopy)([0, 0, 500, 500]), bare)
+  }
+})
+
 test("beyond the play area the trees keep off the roads, water, rail and buildings the map leaves out", () => {
   // A wood with, beyond the play area, a road along y = 1950, a stream along y = 2000, a track along
   // y = 2050 and a house, none of them in the map.

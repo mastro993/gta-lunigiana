@@ -145,6 +145,27 @@ test("a round tower drawn in walls shorter than a merlon has battlements too, wi
   assert.equal(tops.length / 2, 7)
 })
 
+test("the Rocca draws swallowtails without rectangular merlons on its curtain wall", () => {
+  const b = deep({
+      id: 1083815,
+      type: "castle",
+      z0: 73,
+      h: 12,
+      holes: [[X + 3, Y + 3, X + 3, Y + 17, X + 9, Y + 17, X + 9, Y + 3]],
+    }),
+    { eave, roof } = lookOf(b),
+    parapet = eave + roof.rise,
+    faces = facesOf(drawn(b).solid)
+  assert.ok(
+    faces.some(({ at }) => at[1]! > parapet + 1),
+    "missing swallowtail peaks",
+  )
+  assert.ok(
+    !faces.some(({ at }) => [1, 4, 7].every((i) => Math.abs(at[i]! - parapet - 0.9) < 1e-6)),
+    "generic rectangular merlons overlap the Rocca's swallowtails",
+  )
+})
+
 test("a tower house's corbels run round its eaves but along no wall another building stands against", () => {
   const corbels = (shared?: ReadonlyArray<number>) =>
     middles(

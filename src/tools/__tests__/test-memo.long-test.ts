@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process"
 import { globSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
+import { stripVTControlCharacters } from "node:util"
 
 import { tempDir, write } from "./git-repo.ts"
 
@@ -29,10 +30,11 @@ const run = (root: string, store: string) => {
     env,
     encoding: "utf8",
   })
+  const plain = stripVTControlCharacters(stdout)
   return {
     status,
     stdout,
-    ran: [...new Set([...stdout.matchAll(/^[✔✖] (\w+) \(/gm)].map(([, name]) => name!))].sort(),
+    ran: [...new Set([...plain.matchAll(/^[✔✖] (\w+) \(/gm)].map(([, name]) => name!))].sort(),
     kept: globSync("tests/*.json", { cwd: store })
       .map((path) => JSON.parse(readFileSync(join(store, path), "utf8")) as { file: string })
       .map((entry) => entry.file.split(".")[0]!)

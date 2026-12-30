@@ -5,12 +5,15 @@
  * the first follows the player's car, the other three the nearest cars with their lamps on. A light
  * hands over to a new car only after fading out (0.35 s), and keeps the one it follows while that
  * stays among the nearest, so beams do not snap from car to car. No shadows; an unused light has
- * intensity 0. The street lamps need none (`lamp-field.ts`).
+ * intensity 0. The street lamps need none (`lamp-field.ts`). Cesena also keeps four stadium lights
+ * at their fixed towers.
  *
  * @module render/sky/night-lights
  */
 import { type Object3D, SpotLight } from "three"
 
+import { MANUZZI_PITCH, MANUZZI_TOWERS } from "../../sim/map/cesena-access.ts"
+import { yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
 import type { SkyFrame } from "./frame.ts"
 
@@ -40,6 +43,8 @@ export const FULL_CANDELA = HEAD.candela
 const CAR_RANGE = { add: 80, keep: 110 } as const
 /** Longest frame step faded, s. */
 const MAX_DT = 0.25
+// Overlap broad beams at the touchlines; shallow falloff keeps the near roofs from dominating.
+const FLOODLIGHT = { intensity: 14, range: 185, angle: 0.52, penumbra: 0.38, decay: 0.35 }
 
 /** A candidate for a light: what it is (a car id) and its distance from the focus, m. */
 interface Candidate {
@@ -111,6 +116,8 @@ export interface LitCar {
 export class NightLights {
   /** Headlight beams: slot 0 follows the player's car, the rest the nearest cars with lamps on. */
   readonly spots: ReadonlyArray<SpotLight>
+  /** Cesena's fixed pitch lights, absent on the other maps. */
+  readonly stadium: ReadonlyArray<SpotLight>
   private readonly driven = new SlotPool(1)
   private readonly traffic = new SlotPool(K_SPOT - 1)
   /** Last pose (x, y, z, angle) of what each spot follows, so a beam fades out in place when its car is gone. */
@@ -120,7 +127,7 @@ export class NightLights {
   private last = Number.NaN
 
   /** Makes every light (intensity 0) and adds it, with each spot's target, to `scene`. */
-  constructor(scene: Object3D) {
+  constructor(scene: Object3D, manuzzi = false) {
     this.spots = Array.from({ length: K_SPOT }, () => {
       const spot = new SpotLight(
         PALETTE.headlight,
@@ -133,6 +140,16 @@ export class NightLights {
       scene.add(spot, spot.target)
       return spot
     })
+    this.stadium = manuzzi
+      ? MANUZZI_TOWERS.map(({ xy: [x, y], head, aim: [ax, ay] }) => {
+          const { range, angle, penumbra, decay } = FLOODLIGHT
+          const spot = new SpotLight(0xe9f3ff, 0, range, angle, penumbra, decay)
+          spot.position.set(x, yOf(head + 0.42), -y)
+          spot.target.position.set(ax, yOf(MANUZZI_PITCH.base), -ay)
+          scene.add(spot, spot.target)
+          return spot
+        })
+      : []
   }
 
   /**
@@ -150,6 +167,7 @@ export class NightLights {
     const fx = focus.x,
       fy = -focus.z,
       ranked = this.ranked
+    for (const spot of this.stadium) spot.intensity = frame.lamps * FLOODLIGHT.intensity
     this.cars.clear()
     ranked.length = 0
     let driven: LitCar | undefined

@@ -16,6 +16,7 @@
 import { Color, DirectionalLight, HemisphereLight, type Object3D, Vector2, Vector3 } from "three"
 
 import { type LightningValue, STEP, type WeatherValue } from "../../sim/index.ts"
+import { MAP } from "../../sim/map/index.ts"
 import { moonAt, moonPhase } from "../../sim/sky/astro.ts"
 import { airAt } from "../../sim/sky/climate.ts"
 import { sunOver } from "../../sim/sky/day.ts"
@@ -180,7 +181,10 @@ export class SkyHost {
       this.bolts.object,
       this.beams.mesh,
     )
-    this.lights = new NightLights(scene)
+    this.lights = new NightLights(
+      scene,
+      MAP.pois.some((p) => p.id === -124108183 && p.kind === "landmark=site"),
+    )
   }
 
   /**

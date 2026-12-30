@@ -12,6 +12,18 @@ import { hash01 } from "../../tools/geometry.ts"
 import { boxOver, type Piece, type Sink, type Triangles } from "../geometry.ts"
 import { terrainY, yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
+import {
+  cesenaWallBase,
+  customCesenaFacade,
+  drawCesenaLandmark,
+  STATION_FORECOURT_READS,
+} from "./cesena-landmarks.ts"
+import {
+  cesenaTheater,
+  drawCesenaTheater,
+  theaterGroundReads,
+  theaterWallBase,
+} from "./cesena-theaters.ts"
 import { drawDetails, type Fittings, fittingsOf } from "./details.ts"
 import { doorOf, MARGIN, OUT } from "./doors.ts"
 import { columnsOf, rhythmOf, storeysOf, type Windows } from "./facades.ts"
@@ -50,17 +62,20 @@ const drawWalls = (
   { eave, roof, wallHex }: Look,
   open: OpenFront | undefined,
 ): void => {
+  const base = yOf(b.z0) - FOOTING
   for (const ring of [b.outer, ...(b.holes ?? [])])
     for (const [edge, wall] of wallsOf(ring).entries()) {
       const { ax, ay, dx, dy, len } = wall,
-        base =
+        foot =
           open !== undefined && ring === b.outer && edge === open.edge
             ? open.head
-            : yOf(b.z0) - FOOTING
+            : ring === b.outer
+              ? theaterWallBase(b, ax, ay, cesenaWallBase(b, edge, eave, base))
+              : base
       if (roof.form === "flat") {
         const top = eave + roof.rise,
           whole = [0, len] as const
-        panel(tris, wall, whole, base, [top, top], wallHex)
+        panel(tris, wall, whole, foot, [top, top], wallHex)
         if (top > eave + roof.floor)
           panel(tris, wall, whole, eave + roof.floor, [top, top], wallHex, 0, true)
         continue
@@ -70,7 +85,7 @@ const drawWalls = (
       for (let k = 1; k < tops.length; k++) {
         const [t0, rise0] = tops[k - 1]!,
           [t1, rise1] = tops[k]!
-        panel(tris, wall, [t0 * len, t1 * len], base, [eave + rise0, eave + rise1], wallHex)
+        panel(tris, wall, [t0 * len, t1 * len], foot, [eave + rise0, eave + rise1], wallHex)
       }
     }
 }
@@ -171,15 +186,21 @@ const drawOpenings = (
 /** Building `b` as a piece anchored at its first vertex (it goes whole into that chunk), reading the ground round its footprint. */
 export const buildingPiece = (b: Building): Piece => ({
   pts: [b.outer[0]!, b.outer[1]!],
-  reads: boxOver(b.outer),
+  reads: b.id === 185180766 ? STATION_FORECOURT_READS : theaterGroundReads(b, boxOver(b.outer)),
   draw: (at) => {
     const sink = at(b.outer[0]!, b.outer[1]!),
       look = lookOf(b),
-      fittings = fittingsOf(b, look)
-    drawWalls(sink.solid, b, look, fittings.open)
+      fittings = fittingsOf(b, look),
+      specialFacade = customCesenaFacade(b) || cesenaTheater(b)
+    const ownFittings = specialFacade
+      ? { ...fittings, open: undefined, frontage: undefined }
+      : fittings
+    drawWalls(sink.solid, b, look, ownFittings.open)
     // A barn open to its yard has no other opening.
-    if (fittings.open === undefined) drawOpenings(sink, b, look, fittings)
+    if (!specialFacade && ownFittings.open === undefined) drawOpenings(sink, b, look, ownFittings)
     drawRoof(sink.solid, b, look.roof, look.eave, look.roofHex, look.wallHex)
-    drawDetails(sink, b, look, fittings)
+    drawCesenaLandmark(sink, b, look)
+    drawCesenaTheater(sink, b, look)
+    drawDetails(sink, b, look, ownFittings)
   },
 })

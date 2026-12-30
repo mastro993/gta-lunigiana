@@ -167,6 +167,18 @@ chunk builds only once every tile its build reads is in memory.
   tunnels](render-tunnels.md)), the platforms, the name boards and the canopies, and the lifts (a piece
   a lift, its pylons' polyline the anchor: [Lifts](render-roads.md#lifts)), made from `MAP.rail`, `MAP.railway`,
   `MAP.derived` and `MAP.lifts`. The buildings, roads, rivers and lamps come with the tiles (below).
+  Cesena's Fontana Masini is anchored at its mapped POI and reads the terrain only when its chunk
+  draws. Its outer step and the Manuzzi's stands and exterior fences share their plans with the
+  baked walk and drive walls; road-based openings do not cut them again. Teatro Verdi's exterior
+  treads and landing provide a local `footZ` surface only on foot, using the same stair plan as the
+  visible steps and baked railing walls. The Manuzzi's stands, exterior stairs, gates and floodlight
+  towers are global pieces. The exterior treads and stand terraces provide walking footing only.
+  The corner treads connect the Distinti to both end stands at the upper rows, without covering the
+  lower end rows. Baked walls protect the landings and exposed edges but leave the rear aisles
+  connected. Its pitch and hardstanding declare the ground they read. Piazza Aguselli's markings
+  stream with its parking areas. Identified Cesena buildings draw their architectural details with
+  their streamed building piece; their highest roof details are reflected in the sightline's height
+  estimate.
 - **Pieces per tile** (`Pieces` in `src/render/pieces.ts`): `tileProvided(key)` makes the pieces of
   the tile's buildings, roads (a road's ribbons, then its deck on a bridge or its bore in a tunnel),
   rivers and lamps from its vectors (`tileVectors`), its lamps (`tileLamps`) and the roads'

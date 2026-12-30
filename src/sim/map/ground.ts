@@ -7,12 +7,14 @@
  *
  * @module map/ground
  */
+import { manuzziFootZ } from "./cesena-access.ts"
 import { type GroundRoad, groundBuckets } from "./ground-buckets.ts"
 import { groundModel } from "./ground-model.ts"
 import { MAP } from "./index.ts"
-import { anchorOf, ON_DECK, ROAD_LIFT } from "./kinds.ts"
+import { anchorOf, ON_DECK, ONE_LEVEL, ROAD_LIFT } from "./kinds.ts"
 import { cellCorners, derived, nodeAt, type Place, placeAt } from "./tiles.ts"
 import { roadIndexAt } from "./vectors.ts"
+import { verdiStepZ } from "./verdi-steps.ts"
 
 export { ON_DECK, ROAD_LIFT }
 
@@ -82,8 +84,18 @@ export const rolledTo = ground.rolledTo
 export const facingAt = ground.facingAt
 /** The highest bridge deck within `pad` m past its edge at (x, y), or undefined (`groundModel`). */
 export const deckNear = ground.deckNear
-/** Where someone on foot at (x, y) stands, m a.s.l. (`groundModel`). */
-export const footZ = ground.footZ
+const verdi = MAP.pois.some((poi) => poi.id === -539508367 && poi.kind === "landmark=site")
+const manuzzi = MAP.pois.some((poi) => poi.id === -124108183 && poi.kind === "landmark=site")
+
+/** Where someone on foot stands, including Cesena's exterior steps, which do not carry wheels. */
+export const footZ = (x: number, y: number, near?: number): number => {
+  const ordinary = ground.footZ(x, y, near)
+  const stand = manuzzi ? manuzziFootZ(x, y) : undefined
+  if (stand !== undefined && (near === undefined || Math.abs(stand - near) < ONE_LEVEL))
+    return Math.max(ordinary, stand)
+  const stair = verdi ? verdiStepZ(x, y) : undefined
+  return stair === undefined ? ordinary : Math.max(ordinary, stair)
+}
 /** Road `road`'s surface elevation at its point nearest (x, y), within `HALO` of it (`groundModel`). */
 export const roadLevel = ground.roadLevel
 /** The ground at (x, y) on the terrain's level: a road at grade, never a deck or a tunnel (`groundModel`). */

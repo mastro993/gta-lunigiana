@@ -116,6 +116,7 @@ const AREA = {
   olive: [97, 106, 64],
   sea: rgbOf(PALETTE.seaShallow), // shaded by its depth below (`seaAt`)
   sand: rgbOf(PALETTE.sand),
+  roof: rgbOf(PALETTE.canopyGrey),
 } as const satisfies Record<AreaKind, RGB>
 /** The sea's colour over ground `z` m a.s.l., as the game's water shader has it: its shallows to the deep sea's over 0–6 m of depth. */
 const seaAt = (z: number): RGB => {

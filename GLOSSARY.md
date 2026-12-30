@@ -528,6 +528,9 @@ _Avoid_: Bumper, end block
 
 ## Buildings
 
+**Open roof**:
+A mapped roof over open ground, drawn at a surveyed elevation without walls or collision. It does not change the land cover below it.
+
 **Building type**:
 What a building is, from a closed list (`BUILDING_TYPES`: `borgo`, `villetta`, `condominio`, `school`, `church`, `barn`, `industrial`…), which the map build gives it from its evidence first and infers from its place and form where the evidence is silent ([spec](docs/specs/building-types.md)). It decides how the building is drawn and who lives in it.
 _Avoid_: Style, kind (the fields it replaced), category, archetype

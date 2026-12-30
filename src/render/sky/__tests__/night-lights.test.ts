@@ -1,9 +1,12 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Scene, SpotLight, Vector3 } from "three"
+import { MathUtils, Scene, SpotLight, Vector3 } from "three"
 
+import { MANUZZI_PITCH, manuzziPoint } from "../../../sim/map/cesena-access.ts"
 import { MAP } from "../../../sim/map/index.ts"
+import { yOf } from "../../ground.ts"
+import { residentAround } from "../../testing.ts"
 import { K_SPOT, type LitCar, NightLights, SlotPool } from "../night-lights.ts"
 import { NOON } from "../testing.ts"
 
@@ -135,4 +138,63 @@ test("night lights: the first beam follows the player's car", () => {
   )
   for (const spot of lights.spots.slice(1))
     assert.equal(spot.intensity, 0, "no traffic: the other beams stay dark")
+})
+
+test("the Manuzzi floodlights stay mounted on their towers and illuminate the pitch only at night", () => {
+  const scene = new Scene(),
+    lights = new NightLights(scene, true),
+    { x, y } = MAP.spawns.player,
+    focus = new Vector3(x, 0, -y)
+  residentAround([{ x, y }], 100)
+  assert.equal(lights.stadium.length, 4)
+  const mounts = lights.stadium.map((spot) => spot.position.clone())
+  const count = scene.children.length
+  for (const [frame, lit] of [
+    [NOON, false],
+    [NIGHT, true],
+    [NOON, false],
+  ] as const) {
+    lights.update(frame, focus, [])
+    assert.equal(scene.children.length, count)
+    for (const [i, spot] of lights.stadium.entries()) {
+      assert.equal(spot.intensity > 0, lit)
+      assert.ok(spot.position.equals(mounts[i]!) && spot.target.position.y < spot.position.y)
+      assert.ok(Math.hypot(spot.target.position.x - 1515.85, spot.target.position.z + 141.9) < 28)
+    }
+  }
+})
+
+test("the Manuzzi lights cover the entire pitch without dark bands between beams", () => {
+  const lights = new NightLights(new Scene(), true)
+  const { x, y } = MAP.spawns.player
+  residentAround([{ x, y }], 100)
+  lights.update(NIGHT, new Vector3(x, 0, -y), [])
+  const { base, halfWidth, halfLength } = MANUZZI_PITCH
+  let darkest = Infinity,
+    brightest = 0
+  for (let u = -5; u <= 5; u++) {
+    for (let v = -5; v <= 5; v++) {
+      const [px, py] = manuzziPoint((u * halfWidth) / 5, (v * halfLength) / 5)
+      const point = new Vector3(px, yOf(base), -py)
+      let light = 0
+      for (const spot of lights.stadium) {
+        const ray = point.clone().sub(spot.position)
+        const beam = spot.target.position.clone().sub(spot.position)
+        const distance = ray.length()
+        const cone = MathUtils.smoothstep(
+          Math.cos(beam.angleTo(ray)),
+          Math.cos(spot.angle),
+          Math.cos(spot.angle * (1 - spot.penumbra)),
+        )
+        const falloff =
+          Math.max(0, 1 - (distance / spot.distance) ** 4) ** 2 / distance ** spot.decay
+        light += (spot.intensity * cone * falloff * -ray.y) / distance
+      }
+      darkest = Math.min(darkest, light)
+      brightest = Math.max(brightest, light)
+    }
+  }
+  assert.ok(darkest >= 1.65, `darkest patch receives only ${darkest} units of direct light`)
+  assert.ok(brightest <= 3, `brightest patch receives ${brightest} units of direct light`)
+  assert.ok(darkest >= 0.65 * brightest, `pitch brightness ranges from ${darkest} to ${brightest}`)
 })

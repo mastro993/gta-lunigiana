@@ -12,6 +12,7 @@ import { isWaterArea, TILE } from "../sim/map/kinds.ts"
 import { nameFromAddresses } from "./addresses.ts"
 import { uncarvedGrid } from "./build-grid.ts"
 import { extractBuildings } from "./building-features.ts"
+import { cesenaAreaNames, cesenaSites } from "./cesena-sites.ts"
 import { lifted } from "./chains.ts"
 import { coastIndex, coastLines, seaAreas, shoreLines } from "./coast.ts"
 import { conflateRail } from "./conflate.ts"
@@ -114,6 +115,7 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   const lig = ligFolders(root, REGION.parts)
   // Every part's extract, merged by id (fetch-osm writes one a part).
   const osm = readOsms(osmFiles(REGION).map((file) => join(root, file)))
+  const sites = REGION.id === "cesena" ? cesenaSites(osm) : undefined
   // Liguria's beaches (Spiagge), where a part's sources hold them; the shore; and the sea, closed
   // from OSM's coastline over each listed tile (none where the extracts hold no coastline), the
   // breakwaters off the beach cut out of it.
@@ -161,7 +163,7 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   const drawable = (a: Area) => !isWaterArea(a.kind) || holdsCell(a.rings)
   // Lunigiana's orchards with no trees tag are olive groves low down (`extractAreas`).
   const osmAreas = [
-      ...extractAreas(osm, lunigiana ? dem.at : undefined),
+      ...extractAreas(osm, lunigiana ? dem.at : undefined, sites ? cesenaAreaNames : undefined),
       // The ski pistes, each downhill way widened to its cut (`extractPistes`).
       ...extractPistes(osm),
       // And the cut under each drawn lift, the woods cleared along its line (`liftCuts`).
@@ -179,6 +181,7 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   const floor = seaFloor(shoreline, readIsobaths(ligFiles("isobaths.json.gz")))
   const areas: Array<Area> = [
     ...osmAreas.filter((a) => a.kind !== "platform"),
+    ...(sites?.areas ?? []),
     // Rock, pastures and quarries OSM lacks above the woods, the rivers' gravel, the woods by type
     // (they refine OSM's, and fill only ground no OSM area claims: `FILL` in sim/map/raster.ts),
     // the olive groves and vineyards OSM lacks on the hills, and the water bodies OSM and the sea
@@ -239,7 +242,7 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
     platforms.map((p) => p.rings),
     dem.at,
   )
-  const { held, beyond: buildingsBeyond } = extractBuildings(osm, survey)
+  const { held, beyond: buildingsBeyond } = extractBuildings(osm, survey, sites !== undefined)
   // Each building's age, where Regione Toscana's dated footprints say it, read off its whole outline.
   const stood = stoodIn1954(
     readDatedFootprints(
@@ -253,12 +256,16 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
     return old === undefined ? b : { ...b, evidence: { ...b.evidence, old } }
   })
   const buildings = clipBuildings(dated, roads),
-    barriers: Array<Barrier> = openBarriers([...extractBarriers(osm), ...shore.barriers], roads),
+    barriers: Array<Barrier> = [
+      ...openBarriers([...extractBarriers(osm), ...shore.barriers], roads),
+      ...(sites?.barriers ?? []),
+    ],
     // Stops and the Equi foot crossing stand where the rail took their nodes.
     pois = extractPois(osm).map((p) => {
       const to = p.kind.startsWith("area:") ? undefined : moves.get(String(p.id))
       return to === undefined ? p : { ...p, x: r1(to.x), y: r1(to.y) }
     })
+  if (sites !== undefined) pois.push(...sites.pois)
   // The aerialways, those with both ends in play, a station left off where a building stands by it.
   const lifts = extractLifts(osm, {
     inside: (x, y) => inPlay(x, y),

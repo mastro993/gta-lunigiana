@@ -111,7 +111,7 @@ const lakeEdges = (map: Pick<JoinedMap, "areas" | "heightmap">): Map<number, num
   const wet = new Set(water.flatMap(({ cells }) => cells)),
     out = new Map<number, number>()
   for (const { a, cells } of water) {
-    if (a.level === undefined || a.kind === "sea") continue
+    if (!isWaterArea(a.kind) || a.level === undefined || a.kind === "sea") continue
     for (const k of cells) {
       const i = k % cols,
         j = (k - i) / cols

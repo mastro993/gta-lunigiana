@@ -178,7 +178,10 @@ test("under the recorder, promisify gives execFile's own promise, and a program 
   write(dir, {
     "test.mjs": `import { exec, execFile } from "node:child_process"
 import { promisify } from "node:util"
-const { stdout } = await promisify(execFile)(process.execPath, ["-p", "6 * 7"])
+    const { stdout } = await promisify(execFile)(process.execPath, [
+      "-e",
+      'process.stdout.write(String(6 * 7) + "\\\\n")',
+    ])
 await promisify(execFile)("true")
 await promisify(exec)("test 1 = 1")
 process.stdout.write(stdout)`,

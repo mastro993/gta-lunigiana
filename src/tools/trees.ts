@@ -286,9 +286,9 @@ export const treeScatter = (
     }
     return { rings, box, rank }
   }
-  // A meadow, first in the fill, draws over nothing the trees read.
+  // A meadow draws over nothing the trees read; an open roof is not ground cover.
   const areas = features.areas
-    .filter((a) => fillRank(a.kind) > 0)
+    .filter((a) => a.kind !== "roof" && fillRank(a.kind) > 0)
     .map((a) => boxed(a.rings, fillRank(a.kind) + 1))
   // The buildings and the bare ground, each a mask of its own.
   const buildings = keptOff.flatMap((k) =>

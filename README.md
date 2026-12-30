@@ -97,6 +97,8 @@ Then open `http://localhost:5173`. Add `?seed=42` to the address to replay the s
 
 ## Contribute
 
+Choose **Cesena** on the title card, or open `http://localhost:5173/?map=cesena&seed=42`. The separate Cesena map covers a continuous 29 × 34 km area from the Adriatic coast through Cesena and Cesenatico to Mercato Saraceno. It uses OpenStreetMap streets and building footprints and Regione Emilia-Romagna's 5 m terrain model. It does not replace or extend Lunigiana. Building heights use OSM tags and selected regional survey measurements where available, and defaults elsewhere.
+
 You don't have to write code to help. If you know Lunigiana, you can spot what the data got wrong: a missing bridge, a road that doesn't exist, a church with no bell tower.
 
 - **Report a problem.** [Open an issue](https://github.com/mastro993/gta-lunigiana/issues/new) with the name of the place or street, what you see, what should be there and a screenshot.

@@ -5,14 +5,175 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { moveCircles } from "../../sim/collide.ts"
 import { overpassShortfalls } from "../../sim/map/__tests__/overpass-checks.ts"
+import {
+  MANUZZI_ACCESS,
+  manuzziFencePoint,
+  manuzziPoint,
+  masiniPoint,
+} from "../../sim/map/cesena-access.ts"
 import { isMotorRoad } from "../../sim/map/kinds.ts"
 import { offsetAt } from "../../sim/map/lane-table.ts"
-import { segDist2 } from "../geometry.ts"
+import { centroid, pointInRing, segDist2 } from "../geometry.ts"
 import { wholeMap } from "../map-file.ts"
 
 const map = wholeMap("cesena")
 const roadOf = (edge: number) => map.roads[map.graph.edges[3 * edge + 2]!]!
+
+test("Piazza del Popolo has a paved surface that reaches Fontana Masini", () => {
+  const fountain = map.pois.find((p) => p.name === "Fontana Masini")
+  assert.ok(fountain, "missing Fontana Masini")
+  assert.ok(
+    map.areas.some(
+      (a) =>
+        a.name === "Piazza del Popolo" &&
+        a.kind === "paved" &&
+        pointInRing(fountain.x, fountain.y, a.rings[0]!),
+    ),
+    "Fontana Masini must sit inside the paved square",
+  )
+})
+
+const crossing = (
+  kind: "walk" | "drive",
+  [x, y]: readonly [number, number],
+  [bx, by]: readonly [number, number],
+) => {
+  const flat = map.walls[kind],
+    walls = []
+  for (let k = 0; k < flat.length; k += 4) {
+    const ax = flat[k]!,
+      ay = flat[k + 1]!,
+      ex = flat[k + 2]!,
+      ey = flat[k + 3]!
+    if (
+      Math.max(ax, ex) < Math.min(x, bx) - 2 ||
+      Math.min(ax, ex) > Math.max(x, bx) + 2 ||
+      Math.max(ay, ey) < Math.min(y, by) - 2 ||
+      Math.min(ay, ey) > Math.max(y, by) + 2
+    )
+      continue
+    walls.push({ ax, ay, bx: ex, by: ey })
+  }
+  const radius = kind === "walk" ? 0.35 : 0.95
+  return moveCircles({ x, y }, [{ x: 0, y: 0 }], { x: bx - x, y: by - y }, radius, walls)
+}
+
+test("Fontana Masini blocks feet and wheels at its outer step, not across the square", () => {
+  const site = map.pois.find((p) => p.id === -354608075)
+  assert.ok(site)
+  const p = (u: number, v: number) => masiniPoint(site.x, site.y, u, v)
+  for (const kind of ["walk", "drive"] as const) {
+    assert.ok(crossing(kind, p(0, -7), p(0, 0)).blocked)
+    assert.ok(crossing(kind, p(7, 0), p(0, 0)).blocked)
+    assert.ok(!crossing(kind, p(-7, -5.2), p(7, -5.2)).blocked)
+  }
+  assert.ok(
+    !crossing("walk", p(6, 3.64), p(4.44, 3.64)).blocked,
+    "clipped corner should remain clear",
+  )
+})
+
+test("the Manuzzi perimeter stops passage except at the open spectator gates", () => {
+  for (const kind of ["walk", "drive"] as const) {
+    for (const side of MANUZZI_ACCESS) {
+      const p = (along: number, inward: number) => manuzziFencePoint(side, along, inward)
+      const fence = side.gate + (side.gate > 0 ? -12 : 12)
+      assert.ok(crossing(kind, p(fence, -2.5), p(fence, 2.5)).blocked)
+      assert.ok(!crossing(kind, p(side.gate, -2.5), p(side.gate, 2.5)).blocked)
+    }
+    assert.ok(
+      !crossing(kind, [1441.1, 192.5], [1451.5, 214]).blocked,
+      "Via dello Stadio must stay open",
+    )
+  }
+})
+
+test("the Manuzzi stands stop feet and wheels without closing the walk onto the pitch", () => {
+  for (const kind of ["walk", "drive"] as const) {
+    for (const [outside, inside] of [
+      [manuzziPoint(-56, 1), manuzziPoint(-47, 1)],
+      [manuzziPoint(62, 1), manuzziPoint(56, 1)],
+      [manuzziPoint(0, -82), manuzziPoint(0, -75)],
+      [manuzziPoint(0, 82), manuzziPoint(0, 75)],
+      [manuzziPoint(33, 40), manuzziPoint(37, 40)],
+      [manuzziPoint(42, 51), manuzziPoint(42, 58)],
+    ] as const)
+      assert.ok(crossing(kind, outside, inside).blocked, `${kind} passes through a stand`)
+    assert.ok(!crossing(kind, manuzziPoint(-56, 53.65), manuzziPoint(-29, 53.65)).blocked)
+    assert.ok(!crossing(kind, manuzziPoint(-29, 53.65), manuzziPoint(-29, 46)).blocked)
+  }
+  const { xy, edges, traffic } = map.graph
+  assert.ok(
+    traffic.some((e) => {
+      if (roadOf(e).id !== 23487623) return false
+      return [edges[3 * e]!, edges[3 * e + 1]!].some(
+        (node) => Math.hypot(xy[2 * node]! - 1451.5, xy[2 * node + 1]! - 214) < 0.1,
+      )
+    }),
+    "traffic must still reach the end of Via dello Stadio beside the northern stand",
+  )
+})
+
+test("the Manuzzi goal nets and dugouts are solid without fencing the goal mouths", () => {
+  for (const kind of ["walk", "drive"] as const) {
+    for (const sign of [-1, 1]) {
+      assert.ok(!crossing(kind, manuzziPoint(0, sign * 50), manuzziPoint(0, sign * 52.75)).blocked)
+      assert.ok(
+        crossing(kind, manuzziPoint(0, sign * 52.75), manuzziPoint(0, sign * 54.45)).blocked,
+      )
+      assert.ok(
+        crossing(kind, manuzziPoint(-34.04, sign * 9.2), manuzziPoint(-34.04, sign * 13)).blocked,
+      )
+    }
+  }
+})
+
+test("Piazza Aguselli has the two mapped parking surfaces and a label on the main lot", () => {
+  const areas = map.areas.filter((a) => a.kind === "parking" && a.name === "Piazza Aguselli")
+  assert.equal(areas.length, 2)
+  const label = map.pois.find((p) => p.name === "Parcheggio Piazza Aguselli")
+  assert.ok(label)
+  assert.ok(areas.some((area) => pointInRing(label.x, label.y, area.rings[0]!)))
+  assert.ok(areas.some((area) => pointInRing(93, -369, area.rings[0]!)))
+})
+
+test("Cesena builds the Rocca's courtyard and survey-matched building heights", () => {
+  const fortress = map.buildings.filter((b) => b.id === 1083815),
+    walls = fortress.filter((b) => b.holes?.length)
+  assert.equal(walls.length, 1, "only the curtain walls enclose a courtyard")
+  assert.equal(walls[0]!.h, 7.9)
+  assert.deepEqual(
+    fortress
+      .filter((b) => !b.holes?.length)
+      .map((b) => b.h)
+      .toSorted((a, b) => a - b),
+    [10, 10, 18],
+    "only the measured keep uses the surveyed height; the other towers keep their default",
+  )
+  assert.ok(
+    map.buildings.some((b) => b.name === "Cesena" && b.type === "station" && b.h === 4.4),
+    "the main station building should use its surveyed height",
+  )
+})
+
+test("the Manuzzi's two open roofs use surveyed elevations and leave the pitch exposed", () => {
+  const name = "Orogel Stadium Dino Manuzzi",
+    stadium = map.pois.find((p) => p.name === name),
+    roofs = map.areas.filter((a) => a.kind === "roof" && a.name === name)
+  assert.ok(stadium, "missing the stadium")
+  const pitch = map.areas.find(
+    (a) => a.kind === "pitch" && pointInRing(stadium.x, stadium.y, a.rings[0]!),
+  )
+  assert.ok(pitch, "missing the stadium pitch")
+  const [x, y] = centroid(pitch.rings[0]!)
+  assert.deepEqual(
+    roofs.map((a) => a.level).toSorted((a, b) => a! - b!),
+    [40.9, 48.3],
+  )
+  assert.ok(roofs.every((a) => !pointInRing(x, y, a.rings[0]!)))
+})
 
 // A road without its line would pass every check below unchecked.
 test("Cesena: every road has its line", () => {
