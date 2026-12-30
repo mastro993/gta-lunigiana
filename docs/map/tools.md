@@ -162,7 +162,8 @@ frames' page script, report and base tree in `playtest-frames.ts`, the start-up 
 `playtest-perf.ts`; `pnpm perf` runs its `perf`) drives a headless Chrome
 already running ([docs/standards/playtest.md](../standards/playtest.md)) in a tab of its own: `shots
 <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map]` pins the view on each spot (dev builds only:
-it needs `window.gta`) and writes a PNG each, `map` the full map; `perf <url>` loads the page on a
+it needs `window.gta`) and writes a PNG each, `map` the full map, at the page size `--size WxH`
+sets (1280×720; a zoom given in texels a metre shows more ground in a shorter picture); `perf <url>` loads the page on a
 cold cache and prints the first frame (the card's "Press
 any key"), the MB downloaded and the longest task before it, the frame rate, the p95, p99 and
 slowest frame over `--seconds` (10) and the JS heap after a forced GC, failing (exit 1, after the report) when one

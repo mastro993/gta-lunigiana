@@ -14,7 +14,7 @@ import {
 import { isRegime, type Regime } from "../sim/sky/regimes.ts"
 
 /** What the CLI prints after a bad line's error. */
-export const USAGE = `usage: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--graphics preset[,switch=level…]]
+export const USAGE = `usage: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--size WxH] [--graphics preset[,switch=level…]]
        node src/tools/playtest.ts frames <url> <outdir> <base src path> <name>:<x>,<y>[,<texels/m>] … [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--size WxH] [--rounds N] [--graphics preset[,switch=level…]] …
        node src/tools/playtest.ts perf <url> [--warm] [--port N] [--seconds s] [--at x,y [--traffic N]] [--date YYYY-MM-DD] [--time HH:MM]
        node src/tools/playtest.ts drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,x2,y2,…]
@@ -46,6 +46,8 @@ export type Command =
       readonly time?: number
       /** The weather held while the clock is; unset: clear. */
       readonly weather?: Regime
+      /** The page's CSS size at a device pixel ratio of 1; unset: 1280×720. */
+      readonly size?: { readonly width: number; readonly height: number }
       /** The graphics switches the page plays at; unset: High's, a desktop's first launch. */
       readonly graphics?: GraphicsSwitches
     }
@@ -242,6 +244,7 @@ export const parseCli = (argv: ReadonlyArray<string>): Command => {
       ...(values.date === undefined ? {} : { date: parseDay(values.date) }),
       ...(values.time === undefined ? {} : { time: parseTime(values.time) }),
       ...(values.weather === undefined ? {} : { weather: parseWeather(values.weather) }),
+      ...(values.size === undefined ? {} : { size: parseSize(values.size) }),
       ...(values.graphics === undefined ? {} : { graphics: parseOneGraphics(values.graphics) }),
     }
   }
