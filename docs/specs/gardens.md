@@ -1,7 +1,7 @@
 # Garden walls, fences and hedges
 
-**Status:** slices 1–4 built (issue #166); slice 5, Cesena's survey, is not. It is slice 8 of [Buildings
-by type](building-types.md#slices). How it behaves is in [Garden walls, fences and
+**Status:** slices 1–4 built (issue #166); slice 5, Cesena's survey, is not (issue #354). It is slice 8
+of [Buildings by type](building-types.md#slices). How it behaves is in [Garden walls, fences and
 hedges](../map/enclosures.md), [Collision walls](../map/walls.md) and [Breaking a fence or a
 hedge](../gameplay/driving.md#breaking-a-fence-or-a-hedge).
 

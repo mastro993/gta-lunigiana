@@ -1,6 +1,7 @@
 # Buildings by type
 
-**Status:** slices 1–7 are built (issues #159–#165), slice 8 is open (#166).
+**Status:** all eight slices are done (issues #159–#166) and the acceptance holds (issue #158). Of
+slice 8's garden walls, Cesena's are not built (issue #354).
 The Problem describes the game before slice 1; what the game does now is in [Building
 types](../map/building-types.md) and [Rendering: buildings](../architecture/render-buildings.md).
 
@@ -403,4 +404,4 @@ Slices 3–6 can run side by side once 2 lands.
 
 ## Open questions
 
-None blocks slice 1. Slice 8 starts with its own design.
+None.
