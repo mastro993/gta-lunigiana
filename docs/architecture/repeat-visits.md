@@ -69,10 +69,12 @@ again once. For a failure outside the cache (a bug, a broken deploy) the failed 
 deletes the worker's whole cache with `dropAssets` (`src/cache/drop.ts`: `caches.delete`, never
 throwing where the storage is missing, blocked or refuses) once the card shows the error, and so
 does the inline script in `index.html` when a script does not load, so the reload (Retry, or the
-player's own) reads the network and stores the files again. That drop is a last resort and has a
-cost: the files come over the wire once more. A network that answers with other bytes for a file
-(a proxy that rewrites it) gets the file passed on and never stored: the game loads as without the
-worker, and starts cold.
+player's own) fetches every file afresh and stores it again. That drop is a last resort and has a
+cost: the files come over the wire once more, unless the browser's HTTP cache still holds them. The
+drop does not clear that cache, so a bad 200 answer kept there can come back until its `max-age`
+ends (a year, by the Cloudflare rule below) or the player does a hard reload, which skips it. A
+network that answers with other bytes for a file (a proxy that rewrites it) gets the file passed on
+and never stored: the game loads as without the worker, and starts cold.
 
 ## A lost connection keeps the files
 
@@ -130,12 +132,15 @@ visits it until the worker keeps its files, swaps the served folder for the seco
 map has other bytes, so another hash) and visits again, and fails unless the new map was loaded,
 the old deploy's files left the cache and the files the two share stayed.
 
-**The Cloudflare rule, a step for the repository owner.** The hashed files never change, so the
-browser may keep them for a year without asking. In the Cloudflare dashboard of the site: Rules,
-Transform Rules, Modify Response Header, Create rule; when the expression is
-`starts_with(http.request.uri.path, "/assets/")` (or `http.request.uri.path contains "/assets/"` when
-the site lives under a project path), Set static the header `Cache-Control` to
-`public, max-age=31536000, immutable`; deploy it. A response header rule changes what the browser
-is told, not Cloudflare's own caching (which it does not influence), and that is what is wanted
-here. Never match `index.html` or `sw.js`: the page must find the new deploy's names, and the browser
-must find a new worker. Check it with `curl -sI https://<site>/assets/<any hashed file>`.
+**The Cloudflare rule.** The hashed files never change, so the browser may keep them for a year without
+asking. The site's Cloudflare zone, `fedemas.dev`, has a Response Header Transform Rule (Rules,
+Overview) that says so since 2026-12-30: when
+`http.host eq "gta-lunigiana.fedemas.dev" and starts_with(http.request.uri.path, "/assets/") and http.response.code eq 200`,
+Set static the header `Cache-Control` to `public, max-age=31536000, immutable`. The host is in the
+expression because a rule covers every site of the zone, and the status because a browser would
+else keep a 404 for a year too (a file asked for in the middle of a deploy). Set static replaces the
+header, where Add static leaves Cloudflare's `max-age=14400` beside the new one. The rule changes
+what the browser is told, not Cloudflare's own caching (which it does not influence), and that is
+what is wanted here. It must never match `index.html` or `sw.js`: the page must find the new deploy's names, and the browser
+must find a new worker. `curl -sI https://gta-lunigiana.fedemas.dev/assets/<any hashed file>` shows one
+`cache-control` line, the year's, and a name that does not exist shows a 404 without it.
