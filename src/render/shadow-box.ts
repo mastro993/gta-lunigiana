@@ -90,7 +90,7 @@ export const shadowFit = (
 
 /** Each step of the box's size is this many times the one below it, from the zoom's flat fit (`shadowBase`) up to SHADOW_CAP. */
 const STEP = Math.SQRT2
-/** A step landing within this factor of SHADOW_CAP gives way to the cap: a step of a few per cent would redraw every shadow edge for a texel hardly finer (283.7 m on foot, 297 m at zoom 5). */
+/** A step landing within this factor of SHADOW_CAP gives way to the cap: a step of a few per cent would redraw every shadow edge for a texel hardly finer (280.8 m in a car at 1920 × 1080). */
 const LEAST = 1.1
 /** Growing, the box takes the step that holds the fit with this share to spare, so a fit still growing through a turn does not take another step the next frame. */
 const SPARE = 0.1

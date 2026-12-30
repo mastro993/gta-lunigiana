@@ -119,9 +119,11 @@ test("a box more than one step above what the view asks for drops to the view's 
 })
 
 // Regression (review of #89): the last step below the cap was 283.7 m on foot (× 1.06) and 297 m at zoom 5
-// (× 1.01), and most turns crossed it, redrawing every shadow edge for a texel 6 % or 1 % finer.
+// (× 1.01), and most turns crossed it, redrawing every shadow edge for a texel 6 % or 1 % finer. Today the car's
+// ladder (12 texels a metre) would put a step at 280.8 m (× 1.07).
 test("no step lands within a tenth of the 300 m cap: the box grows from the step below it straight to the cap, and waits there a second", () => {
-  for (const texelsPerMetre of [16, 10]) {
+  // On foot, in a car and above 16 m/s, 540 texels tall.
+  for (const texelsPerMetre of [16, 12, 10]) {
     const base = shadowBase(SCREEN, texelsPerMetre),
       below = ladder(base).at(-2)!
     const start = holdBox(undefined, below, base, 0)
