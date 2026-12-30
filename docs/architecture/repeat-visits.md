@@ -130,12 +130,14 @@ visits it until the worker keeps its files, swaps the served folder for the seco
 map has other bytes, so another hash) and visits again, and fails unless the new map was loaded,
 the old deploy's files left the cache and the files the two share stayed.
 
-**The Cloudflare rule, a step for the repository owner.** The hashed files never change, so the
-browser may keep them for a year without asking. In the Cloudflare dashboard of the site: Rules,
-Transform Rules, Modify Response Header, Create rule; when the expression is
-`starts_with(http.request.uri.path, "/assets/")` (or `http.request.uri.path contains "/assets/"` when
-the site lives under a project path), Set static the header `Cache-Control` to
-`public, max-age=31536000, immutable`; deploy it. A response header rule changes what the browser
-is told, not Cloudflare's own caching (which it does not influence), and that is what is wanted
-here. Never match `index.html` or `sw.js`: the page must find the new deploy's names, and the browser
-must find a new worker. Check it with `curl -sI https://<site>/assets/<any hashed file>`.
+**The Cloudflare rule.** The hashed files never change, so the browser may keep them for a year without
+asking. The site's Cloudflare zone, `fedemas.dev`, has a Response Header Transform Rule (Rules,
+Overview) that says so since 2026-12-30: when
+`http.host eq "gta-lunigiana.fedemas.dev" and starts_with(http.request.uri.path, "/assets/")`, Set
+static the header `Cache-Control` to `public, max-age=31536000, immutable`. The host is in the
+expression because a rule covers every site of the zone. Set static replaces the header, where Add
+static leaves Cloudflare's `max-age=14400` beside the new one. The rule changes what the browser is
+told, not Cloudflare's own caching (which it does not influence), and that is what is wanted here. It
+must never match `index.html` or `sw.js`: the page must find the new deploy's names, and the browser
+must find a new worker. `curl -sI https://gta-lunigiana.fedemas.dev/assets/<any hashed file>` shows one
+`cache-control` line, the year's.
