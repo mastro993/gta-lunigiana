@@ -4,7 +4,7 @@
 // `classify` (building-types.ts) reads the evidence once their floors are known.
 import { staticGrid } from "../sim/collide.ts"
 import { type Sign, SIGNS } from "../sim/map/building-types.ts"
-import { type Claim, isNamed, osmClaim, osmSign, poiClaim } from "./building-evidence.ts"
+import { ARTEFACTS, type Claim, isNamed, osmClaim, osmSign, poiClaim } from "./building-evidence.ts"
 import type { Survey } from "./ctr.ts"
 import { type BuildingF, closed, isBuilding, ringOf } from "./features.ts"
 import {
@@ -116,7 +116,10 @@ const castleGrounds = (osm: Osm): Array<ReadonlyArray<P>> => {
   ]
 }
 
-/** `buildings` with the castle whose grounds (`castleGrounds`) each stands in, and with what each of OSM's points of interest says given to the one that holds it, else to the nearest within DOORSTEP: its use after the building's own claims, and of the signs of one building the first of `SIGNS`. */
+/** The claims of the industrial structures, which stand in a castle's grounds without being the castle's. */
+const STRUCTURES: ReadonlySet<Claim> = new Set(Object.values(ARTEFACTS))
+
+/** `buildings` with the castle whose grounds (`castleGrounds`) each stands in, but a structure (`STRUCTURES`), and with what each of OSM's points of interest says given to the one that holds it, else to the nearest within DOORSTEP: its use after the building's own claims, and of the signs of one building the first of `SIGNS`. */
 const withInterests = (osm: Osm, buildings: ReadonlyArray<BuildingF>): Array<BuildingF> => {
   const grid = staticGrid(buildings.length, (k) => ringBox(buildings[k]!.outer), 32)
   const buildingAt = (x: number, y: number): number => {
@@ -140,7 +143,11 @@ const withInterests = (osm: Osm, buildings: ReadonlyArray<BuildingF>): Array<Bui
   for (const ring of castleGrounds(osm)) {
     const outline = ring.flat()
     grid(...ringBox(outline), (k) => {
-      if (pointInRing(...centroid(buildings[k]!.outer), outline))
+      const { outer, evidence } = buildings[k]!
+      if (
+        !evidence.claims.some((c) => STRUCTURES.has(c)) &&
+        pointInRing(...centroid(outer), outline)
+      )
         uses.set(k, [...(uses.get(k) ?? []), "castle"])
     })
   }

@@ -87,3 +87,17 @@ test("the buildings inside a castle's grounds OSM draws as no building are the c
   assert.deepEqual(found.get(-2)?.claims, ["worship", "castle"]) // its chapel stays one: the survey's named use comes first
   assert.deepEqual(found.get(2)?.claims, ["home"])
 })
+
+// Regression: the NC5's greenhouse 248082_2406814, by the Fortezza Firmafede's walls, stood as a 10 m castle.
+test("a greenhouse, a silo or a transformer cabin inside a castle's grounds is not the castle's", () => {
+  const osm = extract([[0, 0, 60, { historic: "castle" }]])
+  const structures = ["greenhouse", "silo", "substation"] as const
+  const found = evidence(
+    osm,
+    structures.map((claim, k) => unit(-1 - k, claim, 5 + 15 * k, 10)),
+  )
+  assert.deepEqual(
+    structures.map((_, k) => found.get(-1 - k)?.claims),
+    structures.map((claim) => [claim]),
+  )
+})

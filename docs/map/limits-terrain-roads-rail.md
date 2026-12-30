@@ -55,10 +55,9 @@ that much shorter. It lies about a metre over the minor buildings' foot, so most
 default 2.5 m (`sarzana.map-test.ts` prints their share). The
 NC5's carriageways are all paved, as no field of theirs gives the surface, and unnamed, and a road
 with no carriageway has no surface (its road areas, `L6861`, are not read, where the DBT's fill
-in); its bell towers may be coded churches (Sarzana's cathedral's is); and its other man-made
-structures (`L6872`: greenhouses, silos and cabins), which the DBT's buildings take in, are not
-read yet, a follow-up. The land use keeps the open classes alone, and the Magra's gravel, inside
-its river bed (5111), is not drawn as pebble.
+in); its bell towers may be coded churches (Sarzana's cathedral's is); and its greenhouses, silos
+and transformer cabins carry no height, so each stands at its type's typical one. The land use keeps
+the open classes alone, and the Magra's gravel, inside its river bed (5111), is not drawn as pebble.
 The coast's pebble beaches stand on that DTM (the coast has no LiDAR), which, interpolated from
 the NC5's contours, ramps from the shore up to the cliffs behind them, metres high within 40 m
 of the sea, most in the coves under Montemarcello and Punta Bianca. Reshaping them by hand would

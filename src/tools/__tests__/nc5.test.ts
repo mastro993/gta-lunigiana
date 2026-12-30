@@ -220,3 +220,31 @@ test("readNc5: a polygon's first ring is its outline and the rest its holes, a h
     [2],
   )
 })
+
+test("readNc5: the greenhouses, silos and transformer cabins above ground, their Z no eave, each once with ids from 2e9", (t) => {
+  const structure = (serial: number, mn_ind_ty: string, e: number, mn_ind_so = "01") => ({
+    properties: { classref: `248082_${serial}`, mn_ind_ty, mn_ind_so, mn_ind_liv: 0 },
+    polygons: [[square(e, N, 10, 12.5)]],
+  })
+  const layers = {
+    L6872: [
+      structure(2426313, "13", E),
+      structure(2426314, "0703", E + 20),
+      structure(2426315, "01", E + 40),
+      structure(2426316, "11", E + 60), // a basin
+      structure(2426317, "0702", E + 80), // a tank
+      structure(2426318, "02", E + 100), // a water cabin
+      structure(2426319, "13", E + 120, "02"), // underground
+    ],
+  }
+  const { buildings } = readNc5([part(t, layers), part(t, layers)], ANYWHERE)
+  const id = (serial: number) => surveyId("nc5", element5k("248082"), 2e9 + localOf(serial, 0))
+  assert.deepEqual(
+    buildings.map((b) => [b.id, b.claim, b.eave, b.height]),
+    [
+      [id(2426313), "greenhouse", undefined, undefined],
+      [id(2426314), "silo", undefined, undefined],
+      [id(2426315), "substation", undefined, undefined],
+    ],
+  )
+})

@@ -214,8 +214,9 @@ The inputs in `data/raw` are:
   added the four crops of the DTM `dtm/-14_4.tif` to `dtm/-14_7.tif` west of them, and the coast's,
   for its Ameglia, Sarzana, Luni, Castelnuovo Magra, Lerici and Arcola and the sea off them:
   - `nc5/<layer>.json.gz`: the DB Geotopografico NC5 1:5000, `L6871` (buildings, their Z the eave),
-    `L6870` (minor buildings), `L6858` (carriageways) and `L6945` (the area it maps, clipped to the
-    box), each feature's attributes as served and its polygons in EPSG:25832.
+    `L6870` (minor buildings), `L6872` (greenhouses, silos, cabins and other structures, their Z
+    the ground), `L6858` (carriageways) and `L6945` (the area it maps, clipped to the box), each
+    feature's attributes as served and its polygons in EPSG:25832.
   - `dtm/<i>_<j>.tif`: the DTM ed. 2023's native 5 m cells (whole metres, EPSG:3003) over each 2 km
     tile that the cells `fetch-rt` fills for the part meet, and 10 m round it, as its WCS gives
     them; `fetch-rt` mosaics them past the LiDAR.
