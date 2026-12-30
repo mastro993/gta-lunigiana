@@ -108,10 +108,13 @@ added; the bus never parks, so no spot moves, and every other value is version 1
 stop serves and where along it is in no file: the game works it out where it reads it.
 
 Version 15 gave each building its type, sign, disuse, shared walls, front and annex link in place of
-its kind, facade style, ruin flag and tint (issue #159, [Building types](building-types.md)), so `pnpm map-diff` against the
-version-14 build reads the type off the old style and kind (stone a `borgo` house, plaster a
-`villetta`) and counts nearly every building as changed; the farms, read off the types, and the wall
-lanterns move with them, and every other value is version 14's.
+its kind, facade style, ruin flag and tint (issue #159, [Building types](building-types.md)); the
+farms, read off the types, and the wall lanterns moved with them, and every other value is version
+14's.
+
+Version 16 gave the tiles over Liguria's woods their cells' forest types (issue #213, [A
+tile](file-tile.md)), so `pnpm map-diff` against the version-15 build (read as one of version 16
+with none) counts only those cells, as `forest types`; every other value is version 15's.
 
 ## The baked tables
 

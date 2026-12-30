@@ -178,15 +178,16 @@ by changing the parked cars' `TILT_LIMIT` (0.26 to 0.2) and the farms' `RURAL` (
 check catches a change to them.
 `src/tools/__tests__/tile-map.test.ts` cuts a 24 m map into its four
 tiles and joins them back as they were (walls in order, trees with sparse ids merged back in id
-order, which is not their tiles' order) and the walls' levels, with the region's tree corner; gives a
+order, which is not their tiles' order) and the walls' levels, with the region's tree corner; gives
+the forest types' cells to the tiles that hold any alone; gives a
 tile the trees of every part of trees that fall in it, merged by id;
 puts each vector whole, with its index and the water's baked floor, in every tile it comes within
 the halo of, joins them back and writes the vectors' counts and lattice corners; gives a vector by
 an unlisted tile to the listed tiles round it; refuses a road whose verge reaches past the halo and
 a tile from another build; and stamps each tile as `encodeTile` packs it with the build hash.
-`map-upgrade.test.ts` reads a version-14 build, written by the test with a class, a facade style, a
-ruin flag and a tint on each building, as the same build of today's with the type those stand for
-(`decodeUpgraded`), and checks that a version-13 build is refused.
+`map-upgrade.test.ts` reads a version-15 build, written by the test with no forest types on the
+tiles' lines, as the same build of today's with none (`decodeUpgraded`), and checks that a
+version-14 build is refused.
 `terrain.test.ts` checks that `decimetre`, which rounds each node of a tile's window into the
 `Int16Array` the later phases and the cut read, throws for a height that does not fit int16
 decimetres (4000 m, −4000 m, 3276.75 m, NaN, infinity) instead of wrapping it, and that `sampleGrid`
