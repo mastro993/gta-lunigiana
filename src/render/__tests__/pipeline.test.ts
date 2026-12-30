@@ -312,7 +312,8 @@ test("the bloom's cells keep their world texels as the view scrolls and its targ
   }
   const view = new PixelView(renderer as unknown as WebGLRenderer)
   view.resize(1280, 720, 1)
-  view.texelsPerMetre = 8
+  // On foot, 10.67 texels a metre: a texel no whole fraction of a metre.
+  view.texelsPerMetre = view.view.y / VIEW_HEIGHTS[2]
   const texel = 1 / view.texelsPerMetre
   const { right, up } = viewAxes(view.yaw)
   // A world point on the ground near the start, and where in its cell (0 to 3) it lies along each screen axis.
