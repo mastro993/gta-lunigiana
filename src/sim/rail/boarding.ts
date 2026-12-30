@@ -13,6 +13,7 @@
 import { Ops, type Vec2 } from "@typeonce/ritmo-math"
 
 import { crossesAny, standClear, vehicleInReach, walkBy, wallsAlong, wrapAngle } from "../body.ts"
+import type { Breach } from "../breaches.ts"
 import { footZ } from "../map/ground.ts"
 import { MAP } from "../map/index.ts"
 import { onOneLevel } from "../one-level.ts"
@@ -90,6 +91,7 @@ export const trainInReach = <T>(
   ground: number,
   trains: ReadonlyArray<T>,
   of: (train: T) => Boardable,
+  breaches?: ReadonlyArray<Breach>,
 ): { readonly train: T; readonly door: CabDoor; readonly gap: number } | undefined => {
   let found: { readonly train: T; readonly door: CabDoor; readonly gap: number } | undefined
   for (const train of trains) {
@@ -99,7 +101,16 @@ export const trainInReach = <T>(
     for (const door of doorsOf(line, motion, model)) {
       const gap = Ops.hypot(door.x - at.x, door.y - at.y)
       if (gap > (found?.gap ?? ENTER_GAP) || !onOneLevel(ground, door.z)) continue
-      const walls = wallsAlong("walk", at.x, at.y, door.x - at.x, door.y - at.y, 0.5, ground)
+      const walls = wallsAlong(
+        "walk",
+        at.x,
+        at.y,
+        door.x - at.x,
+        door.y - at.y,
+        0.5,
+        ground,
+        breaches,
+      )
       if (crossesAny(walls, at, door)) continue
       found = { train, door, gap }
     }
@@ -129,9 +140,10 @@ export const boardingAt = <V, T>(
   },
   trains: ReadonlyArray<T>,
   of: (train: T) => Boardable,
+  breaches?: ReadonlyArray<Breach>,
 ): Boarding<V, T> | undefined => {
-  const door = trainInReach(at, ground, trains, of),
-    vehicle = vehicleInReach(at, ground, vehicles, bodyOf, door?.gap)
+  const door = trainInReach(at, ground, trains, of, breaches),
+    vehicle = vehicleInReach(at, ground, vehicles, bodyOf, door?.gap, breaches)
   if (vehicle !== undefined) return { kind: "vehicle", vehicle }
   return door === undefined ? undefined : { kind: "train", train: door.train, door: door.door }
 }
@@ -170,6 +182,7 @@ export const exitSpot = (
   end: 0 | 1,
   sides: ReadonlyArray<1 | -1>,
   platform = false,
+  breaches?: ReadonlyArray<Breach>,
 ): PoseValue | undefined => {
   const doors = doorsOf(line, motion, model),
     { angle } = cabOf(line, motion, model)
@@ -182,8 +195,9 @@ export const exitSpot = (
       y: door.y - Ops.cos(at.angle) * side * DOOR_GAP,
     }
     const ground = footZ(spot.x, spot.y, at.z)
-    if (!onOneLevel(ground, at.z) || !standClear(spot, ground)) return []
-    if (walkBy(at, { x: spot.x - at.x, y: spot.y - at.y }, PERSON_RADIUS, ground).blocked) return []
+    if (!onOneLevel(ground, at.z) || !standClear(spot, ground, breaches)) return []
+    const step = { x: spot.x - at.x, y: spot.y - at.y }
+    if (walkBy(at, step, PERSON_RADIUS, ground, breaches).blocked) return []
     // Facing the way the train's end faces: the active cab's way, the far cab's the other.
     return [{ side, pose: { ...spot, angle: end === 0 ? angle : wrapAngle(angle + Math.PI) } }]
   })

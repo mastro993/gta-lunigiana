@@ -7,6 +7,8 @@
 import { Ops, type Vec2 } from "@typeonce/ritmo-math"
 
 import { crossesAny, wallsAlong } from "../body.ts"
+import type { Breach } from "../breaches.ts"
+import { type Wall, WALL } from "../map/index.ts"
 import { alongLane, laneOf, lanePoint, roadOf, walkSide } from "../route.ts"
 import type { PoseValue, RouteValue } from "../schema.ts"
 import { KNOCK_SPEED, PERSON_RADIUS } from "../tuning.ts"
@@ -142,9 +144,26 @@ export const honkedAt = (at: Vec2.Vec2, car: PoseValue): boolean => {
   return rx * fx + ry * fy > 0 && Math.abs(ry * fx - rx * fy) < HORN_AIM
 }
 
-/** Whether no walk wall stands between `a` and `b` that someone at `a` meets standing at `z` (m a.s.l.; every one when left out). */
-export const inSight = (a: Vec2.Vec2, b: Vec2.Vec2, z?: number): boolean =>
-  !crossesAny(wallsAlong("walk", a.x, a.y, b.x - a.x, b.y - a.y, 0, z), a, b)
+/** A wall someone sees past: over a garden wall, through a fence. */
+const seenPast = ({ flags }: Wall): boolean => (flags & (WALL.low | WALL.fence)) !== 0
+
+/**
+ * Whether someone at `a` sees `b`: no walk wall stands between them that they meet standing at `z` (m
+ * a.s.l.; every one when left out), but those they see past, a garden wall and a fence, and through the `breaches`. A hedge hides.
+ */
+export const inSight = (
+  a: Vec2.Vec2,
+  b: Vec2.Vec2,
+  z?: number,
+  breaches?: ReadonlyArray<Breach>,
+): boolean =>
+  !crossesAny(
+    wallsAlong("walk", a.x, a.y, b.x - a.x, b.y - a.y, 0, z, breaches).filter(
+      (wall) => !seenPast(wall),
+    ),
+    a,
+    b,
+  )
 
 /**
  * The verge of `route` on the person's own side of a vehicle's path, so they never cross in front of it (either, when they stand

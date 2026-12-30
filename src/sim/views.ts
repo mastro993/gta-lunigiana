@@ -37,6 +37,7 @@ import {
   View,
   Weather,
   type WeatherValue,
+  Breaches,
 } from "./schema.ts"
 import { type RomeTime, romeTime } from "./sky/calendar.ts"
 import { WASTED } from "./systems/explosions.ts"
@@ -142,6 +143,7 @@ export const PlayerView = Game.Inspector(
     resources: {
       view: Game.System.readResource(View),
       time: Game.System.readResource(Time),
+      breaches: Game.System.readResource(Breaches),
     },
   },
   ({ queries, resources }): PlayerViewModel | undefined => {
@@ -193,6 +195,7 @@ export const PlayerView = Game.Inspector(
             }),
             queries.trains.each(),
             ({ data: t }) => ({ motion: t.motion.get(), model: t.train.get().model }),
+            resources.breaches.get(),
           )
     const canInteract =
       driving === undefined &&
@@ -214,6 +217,7 @@ export const PlayerView = Game.Inspector(
             ground: person.footing.get().z,
           }),
           GRAB_REACH,
+          resources.breaches.get(),
         )
       : undefined
     const person =
@@ -232,6 +236,7 @@ export const PlayerView = Game.Inspector(
               ground: person.footing.get().z,
             }),
             INSULT_REACH,
+            resources.breaches.get(),
           )
     const interactionPerson = grabbable ?? person
     return {
@@ -325,6 +330,13 @@ export const SkyView = Game.Inspector(
       flow: specificDischarge(resources.rivers.get(), FLOW),
     }
   },
+)
+
+/** The gaps in the fences and hedges, for the renderer: the same list until one is made or mended. */
+export const BreachesView = Game.Inspector(
+  "Lunigiana/BreachesView",
+  { resources: { breaches: Game.System.readResource(Breaches) } },
+  ({ resources }) => resources.breaches.get(),
 )
 
 /** The traffic, each vehicle's model and place, for the dev handle `gta.traffic` (the playtest bot's counts). */

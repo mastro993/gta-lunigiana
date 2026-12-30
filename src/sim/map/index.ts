@@ -73,6 +73,7 @@ export type {
   Station,
 } from "./railway.ts"
 export { type Segment, treesIn, type Wall, type WallKind, wallsNear } from "./walls.ts"
+export { WALL } from "./wall-list.ts"
 
 /** The built terrain's box, metres: the box round the map's parts, which the play area (`outline`) lies in. */
 interface Bounds {
@@ -249,12 +250,13 @@ export interface Area {
 }
 
 /**
- * "wall" | "guard_rail" | "cliff" | "breakwater" (a breakwater's or a groyne's outline) | "city_wall"
- * (a town's or a fortress's wall, the one kind the renderer draws) polyline.
+ * "wall" | "fence" | "hedge" (the enclosures of a garden, a field or a yard: `isEnclosure`) |
+ * "guard_rail" | "cliff" | "breakwater" (a breakwater's or a groyne's outline) | "city_wall" (a
+ * town's or a fortress's wall) polyline. The renderer draws the enclosures and the city walls.
  */
 export interface Barrier {
   readonly kind: string
-  /** A city wall's height over the ground along it, m: OSM's `height`, else a default (src/tools/city-walls.ts). No other kind has one. */
+  /** A city wall's height over the ground along it, m: OSM's `height`, else a default (src/tools/city-walls.ts); an enclosure's only where OSM tags it, else its kind's (`ENCLOSURE_HEIGHTS`). No other kind has one. */
   readonly height?: number
   readonly pts: ReadonlyArray<number>
 }
@@ -388,14 +390,11 @@ export interface MonzoneMap {
    * The walls' broad phases: how far any wall reaches past its midpoint along either axis (m: a wall
    * lives in its midpoint's tile, so a query looks this far into the next), the south-west corner of
    * each kind's lattice (the lowest corner of any of its walls, where the whole map's broad phase put
-   * it: `./lattice.ts`) and the trees' (fixed per region: src/tools/trees.ts `treeCorner`), and how
-   * many walk and drive walls there are (a shore wall's index in the land and traffic broad phases
-   * follows them).
+   * it: `./lattice.ts`) and the trees' (fixed per region: src/tools/trees.ts `treeCorner`).
    */
   readonly walls: {
     readonly reach: number
     readonly lattice: Readonly<Record<WallKind | "trees", readonly [number, number]>>
-    readonly counts: { readonly walk: number; readonly drive: number }
   }
   /**
    * How the vectors are cut into the tiles (`./vectors.ts`): each feature lies whole in every tile

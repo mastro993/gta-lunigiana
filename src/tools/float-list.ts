@@ -12,7 +12,7 @@ const CHUNK = 1 << 19
  * length.
  */
 export class FloatList {
-  private chunks: Array<Float64Array> = []
+  private chunks: Array<Float64Array<ArrayBuffer>> = []
   private filled = CHUNK
 
   /** How many numbers the list holds. */
@@ -32,12 +32,17 @@ export class FloatList {
     return this.length
   }
 
-  /** The numbers in an array of exactly their length; the list is empty after it, its chunks free for the next collection. */
+  /**
+   * The numbers in an array of exactly their length; the list is empty after it. Each chunk gives its
+   * memory back once copied (`transfer` detaches it): left to a collection, Lunigiana's walls stood
+   * in memory twice, 240 MB each.
+   */
   toFloat64Array(): Float64Array {
     const out = new Float64Array(this.length)
-    this.chunks.forEach((chunk, c) =>
-      out.set(c === this.chunks.length - 1 ? chunk.subarray(0, this.filled) : chunk, c * CHUNK),
-    )
+    this.chunks.forEach((chunk, c) => {
+      out.set(c === this.chunks.length - 1 ? chunk.subarray(0, this.filled) : chunk, c * CHUNK)
+      chunk.buffer.transfer(0)
+    })
     this.chunks = []
     this.filled = CHUNK
     return out

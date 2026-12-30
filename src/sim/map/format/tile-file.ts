@@ -10,6 +10,7 @@
  */
 import type { Area, Barrier, Building, FarmEntry, Lamp, RoadLine, Water } from "../index.ts"
 import { TILE } from "../kinds.ts"
+import type { WallList } from "../wall-list.ts"
 import { farmsOf, lampsOf, PLACED } from "./baked-tables.ts"
 import {
   concat,
@@ -107,7 +108,7 @@ interface TileJson {
   readonly hash: string
   readonly i: number
   readonly j: number
-  readonly walls: { readonly walk: number; readonly shore: number; readonly drive: number }
+  readonly walls: number
   readonly trees: number
   /** Every cell of the square where a forest type is mapped in the tile, else 0. */
   readonly forest: number
@@ -138,20 +139,13 @@ export interface TileData {
   readonly j: number
   /** `TILE_NODES` × `TILE_NODES` nodes, decimetres, row-major from the south-west corner; outside the map's bounds, the edge extended. */
   readonly heights: Int16Array
-  /** Flat (ax, ay, bx, by) segments, m, each in the tile holding its midpoint, in the whole map's order. */
+  /** The walls whose midpoint the tile holds (`WallList`), in the whole map's order, and each one's index in the whole map's list. */
   readonly walls: {
-    readonly walk: Float64Array
-    readonly shore: Float64Array
-    readonly drive: Float64Array
+    readonly flat: Float64Array
+    readonly flags: Uint8Array
+    readonly levels: Float64Array
+    readonly ids: Int32Array
   }
-  /** Each wall's index in the whole map's list of its kind. */
-  readonly wallIds: {
-    readonly walk: Int32Array
-    readonly shore: Int32Array
-    readonly drive: Int32Array
-  }
-  /** Each walk and drive wall's level, m a.s.l. (a bridge's parapet's: its deck's top), NaN for one that stands at every level; the shore's have none. */
-  readonly wallLevels: { readonly walk: Float64Array; readonly drive: Float64Array }
   /** Flat (x, y, size) triples of the trees standing in the tile, in the whole map's order (the size as `treeSize` in `../kinds.ts` packs it). */
   readonly trees: Float64Array
   /** Each tree's id (its lattice cell's number, a treetop's 4 m cell's past them, or an olive's; src/tools/trees.ts), ascending. */
@@ -168,11 +162,11 @@ export interface TileData {
 }
 
 /** What a tile file is packed from: a decoded tile, its dense layers as any arrays of numbers. */
-type TileInput = Omit<TileData, "heights" | "cover" | "forest" | "wallLevels"> & {
+type TileInput = Omit<TileData, "heights" | "cover" | "forest" | "walls"> & {
   readonly heights: ArrayLike<number>
   readonly cover: ArrayLike<number>
   readonly forest: ArrayLike<number>
-  readonly wallLevels: { readonly walk: ArrayLike<number>; readonly drive: ArrayLike<number> }
+  readonly walls: WallList & { readonly ids: ArrayLike<number> }
 }
 
 /** A wall's level in a tile file where it has none, and stands at every level: below any ground (int16's least, decimetres). */
@@ -183,8 +177,6 @@ const wallOrigin = (line: TileJson): { readonly x: number; readonly y: number } 
   x: Math.round(line.i * TILE * 10) - 1000,
   y: Math.round(line.j * TILE * 10) - 1000,
 })
-
-type WallKind = keyof TileData["walls"]
 
 /**
  * Every xy array of the vectors in `mapXy`'s order, each vertex (x, y) in decimetres from
@@ -223,57 +215,66 @@ const COORDINATES: Section<Pick<TileInput, "vectors">, TileJson, TileVectors> = 
   },
 }
 
-/** A kind's walls: (ax, ay, bx, by) in decimetres from `wallOrigin`, each delta from the previous x or y. */
-const walls = (kind: WallKind): Section<TileInput, TileJson, Float64Array> => ({
-  label: `${kind} walls`,
-  bytes: 2,
-  stride: 2,
-  count: (line) => 4 * line.walls[kind],
-  encode: (tile, line) => {
-    const o = wallOrigin(line)
-    return Array.from(tile.walls[kind], (v, k) => Math.round(v * 10) - (k % 2 === 0 ? o.x : o.y))
+/** The walls' sections: the segments, then each wall's index, byte and level. */
+const WALLS = {
+  /** (ax, ay, bx, by) in decimetres from `wallOrigin`, each delta from the previous x or y. */
+  walls: {
+    label: "walls",
+    bytes: 2,
+    stride: 2,
+    count: (line) => 4 * line.walls,
+    encode: (tile, line) => {
+      const o = wallOrigin(line)
+      return Array.from(tile.walls.flat, (v, k) => Math.round(v * 10) - (k % 2 === 0 ? o.x : o.y))
+    },
+    decode: (dm, line) => {
+      const out = new Float64Array(dm.length),
+        o = wallOrigin(line)
+      for (let k = 0; k < dm.length; k++) out[k] = (dm[k]! + (k % 2 === 0 ? o.x : o.y)) / 10
+      return out
+    },
   },
-  decode: (dm, line) => {
-    const out = new Float64Array(dm.length),
-      o = wallOrigin(line)
-    for (let k = 0; k < dm.length; k++) out[k] = (dm[k]! + (k % 2 === 0 ? o.x : o.y)) / 10
-    return out
+  /** Each wall's index in the whole map's list (the broad phases answer in that order). */
+  wallIds: {
+    label: "wall ids",
+    bytes: 4,
+    stride: 1,
+    count: (line) => line.walls,
+    encode: (tile) => tile.walls.ids,
+    decode: (ids) => ids,
   },
-})
-
-/** A kind's wall ids: each wall's index in the whole map's list of its kind (the broad phases answer in that order). */
-const wallIds = (kind: WallKind): Section<TileInput, TileJson, Int32Array> => ({
-  label: `${kind} wall ids`,
-  bytes: 4,
-  stride: 1,
-  count: (line) => line.walls[kind],
-  encode: (tile) => tile.wallIds[kind],
-  decode: (ids) => ids,
-})
-
-/** A kind's wall levels (m a.s.l., NaN for none) in decimetres, `NO_LEVEL` for none: each must fit int16 above it, as the terrain does. */
-const wallLevels = (
-  kind: keyof TileData["wallLevels"],
-): Section<TileInput, TileJson, Float64Array> => ({
-  label: `${kind} wall levels`,
-  bytes: 4,
-  stride: 1,
-  count: (line) => line.walls[kind],
-  encode: (tile, _, what) =>
-    Array.from(tile.wallLevels[kind], (v, k) => {
-      if (Number.isNaN(v)) return NO_LEVEL
-      const dm = Math.round(v * 10)
-      if (dm <= NO_LEVEL || dm > 32767) throw new Error(`${what}: ${v} at ${k} does not fit int16`)
-      return dm
-    }),
-  decode: (dm) => Float64Array.from(dm, (v) => (v === NO_LEVEL ? NaN : v / 10)),
-})
+  /** Each wall's byte (`WALL` in `../wall-list.ts`). */
+  wallFlags: {
+    label: "wall flags",
+    bytes: 1,
+    stride: 1,
+    count: (line) => line.walls,
+    encode: (tile) => tile.walls.flags,
+    decode: (flags) => Uint8Array.from(flags),
+  },
+  /** Each wall's level (m a.s.l., NaN for none) in decimetres, `NO_LEVEL` for none: each must fit int16 above it, as the terrain does. */
+  wallLevels: {
+    label: "wall levels",
+    bytes: 4,
+    stride: 1,
+    count: (line) => line.walls,
+    encode: (tile, _, what) =>
+      Array.from(tile.walls.levels, (v, k) => {
+        if (Number.isNaN(v)) return NO_LEVEL
+        const dm = Math.round(v * 10)
+        if (dm <= NO_LEVEL || dm > 32767)
+          throw new Error(`${what}: ${v} at ${k} does not fit int16`)
+        return dm
+      }),
+    decode: (dm) => Float64Array.from(dm, (v) => (v === NO_LEVEL ? NaN : v / 10)),
+  },
+} satisfies Layout<TileInput, TileJson>
 
 /** The sections a tile file opens with, which `decodeTileVectors` reads alone: the vectors' coordinates. */
 const VECTORS_HEAD = { coordinates: COORDINATES }
 
 /** A tile file's sections, in file order (docs/map.md, "A tile"): `VECTORS_HEAD` first, so the vectors decode alone (`decodeTileVectors`). */
-const TILE_LAYOUT = {
+export const TILE_LAYOUT = {
   ...VECTORS_HEAD,
   /** 501 × 501 nodes, each row delta-coded from its first node, then from the node to the south. */
   heightmap: {
@@ -284,12 +285,7 @@ const TILE_LAYOUT = {
     encode: (tile, _, what) => rowDeltas(tile.heights, TILE_NODES, what),
     decode: (deltas) => fromRowDeltas(deltas, TILE_NODES),
   },
-  walk: walls("walk"),
-  shore: walls("shore"),
-  drive: walls("drive"),
-  walkIds: wallIds("walk"),
-  shoreIds: wallIds("shore"),
-  driveIds: wallIds("drive"),
+  ...WALLS,
   trees: TREES,
   /** Each tree's id, ascending: its look's seed (its lattice cell's number, src/tools/trees.ts), and its guess's (`./tree-guess.ts`). */
   ids: {
@@ -318,8 +314,6 @@ const TILE_LAYOUT = {
     encode: (tile) => tile.forest,
     decode: (forest) => Uint8Array.from(forest),
   },
-  walkLevels: wallLevels("walk"),
-  driveLevels: wallLevels("drive"),
   ...PLACED,
 } satisfies Layout<TileInput, TileJson>
 
@@ -334,11 +328,7 @@ export const encodeTile = (
     hash,
     i,
     j,
-    walls: {
-      walk: walls.walk.length / 4,
-      shore: walls.shore.length / 4,
-      drive: walls.drive.length / 4,
-    },
+    walls: walls.flat.length / 4,
     trees: trees.length / 3,
     forest: forest.length,
     farms: farms.length,
@@ -357,14 +347,17 @@ type TileValues = Omit<
 }
 
 /** A tile from its JSON line and its sections' values: what `decodeTile` and the reader of the version before (src/tools/map-upgrade.ts) give. */
-const tileOf = (line: TileJson, values: TileValues): TileData => ({
+export const tileOf = (line: TileJson, values: TileValues): TileData => ({
   hash: line.hash,
   i: line.i,
   j: line.j,
   heights: values.heightmap,
-  walls: { walk: values.walk, shore: values.shore, drive: values.drive },
-  wallIds: { walk: values.walkIds, shore: values.shoreIds, drive: values.driveIds },
-  wallLevels: { walk: values.walkLevels, drive: values.driveLevels },
+  walls: {
+    flat: values.walls,
+    flags: values.wallFlags,
+    levels: values.wallLevels,
+    ids: values.wallIds,
+  },
   trees: values.trees,
   ids: values.ids,
   cover: values.cover,

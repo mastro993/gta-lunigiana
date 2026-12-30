@@ -190,8 +190,8 @@ its whole build until it retired:
     kept the samples either side of a step in the catchment area ([The shipped water line](water-carving.md#the-shipped-water-line));
 ### The shore and the piers
 
-- `coast-shore.map-test.ts` (5 tests): no walk wall stands on the sand but a house's or a
-  wall's or the play area's own outline's; every pier, found by
+- `coast-shore.map-test.ts` (5 tests): no walk wall stands on the sand but a house's or an
+  enclosure's or the play area's own outline's; every pier, found by
   geometry (a path on a bridge with a segment's middle in a water area), is walked from the dry
   ground 2 m past its landward end (the 0.5 m past it and the 2 m both out of the water areas, or,
   for a pier no walker reached so, dry by the game's own water where a polygon overruns the bank)
@@ -204,7 +204,7 @@ its whole build until it retired:
   test in `pierDeck` that reads the ground against the polygon's level, made it worse (the DTM reads
   the estuary at the quay's height) and was reverted. A drive
   wall runs all along every breakwater's and groyne's outline and a walker crosses it but where a
-  tree or a house stands on it; no parked spot stands on the sand or in the water, and no tree lies
+  tree, a house or an enclosure stands on it; no parked spot stands on the sand or in the water, and no tree lies
   farther inside a sand or sea area than 2.12 m; the coast's eight villages (the issue's six and
   Cafaggio and Portonetti, found by their POIs' kind) and Punta Bianca name their own districts,
   and the Magra's mouth is the Foce del Magra. The test region's outline check (its walls end to

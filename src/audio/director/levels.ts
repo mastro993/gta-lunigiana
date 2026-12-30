@@ -76,6 +76,8 @@ export const LEVELS = {
   explosion: { db: 124, rMin: 3 },
   thud: { db: 85, rMin: 1 },
   // TUNED (estimated, no recording measured): a car slamming its bump stops at 5 m/s, 20 dB under a Panda's crash at that speed (105).
+  // A fence's posts and rails or a hedge's stems giving way, from 50 km/h: well under the crash of the car against a wall.
+  break: { db: 100, rMin: 2 },
   clunk: { db: 85, rMin: 1.5 },
   door: { db: 82, rMin: 1 },
   ignition: { db: 85, rMin: 1 },

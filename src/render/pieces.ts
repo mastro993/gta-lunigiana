@@ -1,12 +1,12 @@
 /**
  * The static world's pieces (`Piece` in render/geometry) and the part of each every chunk draws.
- * The buildings, roads, rivers and city walls come with the map tiles (`provide`, as the host hands each tile
+ * The buildings, roads, rivers and the drawn barriers (city walls, garden walls, fences and hedges) come with the map tiles (`provide`, as the host hands each tile
  * to the world), each whole in every tile it comes within the tiles' halo of: a piece is made once,
  * however many of the tiles in hold it, and goes with the last of them (`drop`). The railway, the
  * stations and the lifts come from the global map, made with the world, reading no tile; each lamp
  * comes with the one tile that holds it, after the global pieces in the draw order, by its index in
  * the whole map's list. Every piece has a key in the whole map's draw order (the buildings, each
- * road's ribbons then its deck or bore, the rivers, the city walls, then the track, the crossings, the portals, the
+ * road's ribbons then its deck or bore, the rivers, the walls, fences and hedges, then the track, the crossings, the portals, the
  * platforms, the name boards, the canopies and the lifts, each by its index, then the lamps, each by
  * its index in the whole map's list), and a chunk draws its pieces in that order
  * (`entries`), so it gets the very triangles, in the very order, a whole-map build sends it.
@@ -14,19 +14,23 @@
  * @module render/pieces
  */
 
+import { type Breach, standing } from "../sim/breaches.ts"
 import type { Layer, TileVectors } from "../sim/map/format/tile-file.ts"
-import { type Lamp, MAP } from "../sim/map/index.ts"
+import { type Barrier, type Lamp, MAP } from "../sim/map/index.ts"
+import { isEnclosure } from "../sim/map/kinds.ts"
 import { tilesOver } from "../sim/map/tiles.ts"
 import { streetLampPiece } from "./buildings/front-lamps.ts"
 import { buildingPiece } from "./buildings/piece.ts"
 import { CHUNKS, chunkOf } from "./chunks.ts"
 import { cityWallPiece } from "./city-walls.ts"
+import { enclosurePiece } from "./enclosures.ts"
 import type { Piece } from "./geometry.ts"
 import { liftPieces } from "./lifts.ts"
 import { roadPieces, twoPieces, waterPiece } from "./lines.ts"
 import { railPieces, type RoadsNear } from "./rail.ts"
 import { streetLampOf } from "./sky/lamps.ts"
 import { stationPieces } from "./stations.ts"
+import type { Spans } from "./wall-line.ts"
 
 /**
  * The chunks the segments of the anchor polyline `pts` reach, flat (chunk, k0, k1), in the order
@@ -78,10 +82,19 @@ const { buildings: BUILDINGS, roads: ROADS, water: WATER, barriers: BARRIERS } =
 const roadKey = (r: number, part: 0 | 1): number => BUILDINGS + 2 * r + part
 /** The key of river `w`. */
 const waterKey = (w: number): number => BUILDINGS + 2 * ROADS + w
-/** The key of city wall `b`, by its index in the map's barriers (no other kind has a piece). */
-const cityWallKey = (b: number): number => BUILDINGS + 2 * ROADS + WATER + b
+/** The longest stretch a wall's piece draws in one chunk, m (`STEP` in render/enclosures). */
+const REACH = 4
+/** The key of barrier `b`, by its index in the map's barriers. */
+const barrierKey = (b: number): number => BUILDINGS + 2 * ROADS + WATER + b
 /** The key of the first global piece (`Pieces.global`): every tile's piece comes before it. */
 const GLOBAL = BUILDINGS + 2 * ROADS + WATER + BARRIERS
+
+/** How the piece of `barrier` is made: none for a guard rail, a cliff or a breakwater, which are not drawn as walls. */
+export const barrierPiece = (barrier: Barrier, spans?: Spans): (() => Piece) | undefined => {
+  const { kind } = barrier
+  if (kind === "city_wall") return () => cityWallPiece(barrier)
+  return isEnclosure(kind) ? () => enclosurePiece({ ...barrier, kind }, spans) : undefined
+}
 
 /** Every global piece of the map, in draw order: the railway (laid over the road ribbons `roads` gives), the stations and the lifts. */
 const globalPieces = (roads: RoadsNear): Array<Piece> => [
@@ -128,13 +141,17 @@ export class Pieces {
   /** The key of the first lamp's piece: every global piece comes before it, and a lamp's is this plus its index in the whole map's lamps. */
   private readonly lampBase = GLOBAL + this.global.length
 
+  /** The gaps vehicles left in the fences and hedges (`setBreaches`). */
+  private breaches: ReadonlyArray<Breach> = []
+  private readonly spans: Spans = (ax, ay, bx, by) => standing(this.breaches, ax, ay, bx, by)
+
   /** The pieces of the world planned as `plan`: the global ones are made now, reading no tile. */
   constructor(plan: Plan) {
     this.plan = plan
     this.held = plan.keys.map(() => undefined)
   }
 
-  /** Tile `t`'s vectors and lamps are in: makes the pieces of its buildings, roads, rivers, city walls and lamps that are not made yet, and lists the chunks on it they reach. */
+  /** Tile `t`'s vectors and lamps are in: makes the pieces of its buildings, roads, rivers, drawn barriers and lamps that are not made yet, and lists the chunks on it they reach. */
   provide(t: number, vectors: TileVectors, lamps: Layer<Lamp>): void {
     if (this.held[t] !== undefined) return
     const keys: Array<number> = [],
@@ -176,12 +193,29 @@ export class Pieces {
     })
     barriers.ids.forEach((b, k) => {
       const barrier = barriers.items[k]!
-      if (barrier.kind === "city_wall") hold(cityWallKey(b), () => cityWallPiece(barrier))
+      const piece = barrierPiece(barrier, this.spans)
+      if (piece !== undefined) hold(barrierKey(b), piece)
     })
     lamps.ids.forEach((id, k) =>
       hold(this.lampBase + id, () => streetLampPiece(streetLampOf(lamps.items[k]!))),
     )
     this.held[t] = { keys, lines, chunks }
+  }
+
+  /** From now on the fences and hedges are drawn with `breaches` in them; gives the chunks where that shows, the breaches made and mended since the last call. */
+  setBreaches(breaches: ReadonlyArray<Breach>): ReadonlySet<number> {
+    const before = this.breaches,
+      chunks = new Set<number>()
+    if (breaches === before) return chunks
+    this.breaches = breaches
+    for (const { x, y, r } of [
+      ...breaches.filter((b) => !before.includes(b)),
+      ...before.filter((b) => !breaches.includes(b)),
+    ])
+      // A stretch is drawn whole in the chunk its middle lies in.
+      for (const dx of [-r - REACH, r + REACH])
+        for (const dy of [-r - REACH, r + REACH]) chunks.add(chunkOf(x + dx, y + dy))
+    return chunks
   }
 
   /** Tile `t` goes: the pieces no other tile in holds go with it. */

@@ -2,13 +2,14 @@ import "../../sim/map/__tests__/use-cesena.ts"
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { wallsOf } from "../../sim/map/__tests__/wall-kinds.ts"
 import { decodeMap } from "../../sim/map/format/global-file.ts"
 import { decodeTile, type Layer, type TileVectors } from "../../sim/map/format/tile-file.ts"
 import { isMotorRoad, isTraffic, TILE, tileKey } from "../../sim/map/kinds.ts"
 import { MAP_URL, readMapFile } from "../../sim/map/source.ts"
 import { carOn } from "../../sim/population/parked.ts"
 import { pointInRing, segDist2 } from "../geometry.ts"
-import { clearance } from "../spawns.ts"
+import { clearance, wallIndex } from "../spawns.ts"
 import { trunkIndex } from "../trunk-index.ts"
 
 // Cesena's global file, and the tiles round its start: every wall within 50 m of it lives in one of
@@ -39,8 +40,8 @@ const start = (() => {
     return [...byId].sort(([a], [b]) => a - b)
   }
   return {
-    walk: tiles.flatMap((t) => Array.from(t.walls.walk)),
-    drive: tiles.flatMap((t) => Array.from(t.walls.drive)),
+    walk: tiles.flatMap((t) => Array.from(wallsOf(t.walls, "walk").walls)),
+    drive: tiles.flatMap((t) => Array.from(wallsOf(t.walls, "drive").walls)),
     trees: tiles.flatMap((t) => Array.from(t.trees)),
     roads: merged((v) => v.roads).map(([k, line]) => ({ ...map.roads[k]!, ...line })),
     buildings: merged((v) => v.buildings).map(([, b]) => b),
@@ -77,9 +78,9 @@ test("Cesena starts on clear ground near Ponte Vecchio with cars to steal", () =
   )
   assert.equal(containing, undefined, `Player starts inside building ${containing?.id}`)
   const trunks = trunkIndex([trees])
-  const walk = clearance([start.walk], trunks)
+  const walk = clearance(wallIndex([start.walk]), trunks)
   assert.ok(walk.circle(x, y, 1.2))
-  assert.ok(clearance([start.drive], trunks).circle(x, y, 1.2))
+  assert.ok(clearance(wallIndex([start.drive]), trunks).circle(x, y, 1.2))
   const reachesStreet = start.roads.some((road) => {
     if (!isTraffic(road.cls) || isMotorRoad(road)) return false
     for (let index = 0; index + 3 < road.pts.length; index += 2) {

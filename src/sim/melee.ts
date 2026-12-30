@@ -1,7 +1,8 @@
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
+import { wayClear } from "./body.ts"
+import type { Breach } from "./breaches.ts"
 import type { CombatMoveValue, PoseValue, Strike } from "./schema.ts"
-import { inSight } from "./systems/senses.ts"
 
 /** Strike timing in fixed steps, centre-to-centre reach in metres, damage, and knockback in m/s. */
 export const STRIKES = {
@@ -35,11 +36,16 @@ export const faces = (at: PoseValue, target: PoseValue, cosine: number): boolean
 }
 
 /** Melee never crosses a walk wall or bridges a gap between levels. */
-export const canReach = (a: Combatant, b: Combatant, reach: number): boolean =>
+export const canReach = (
+  a: Combatant,
+  b: Combatant,
+  reach: number,
+  breaches?: ReadonlyArray<Breach>,
+): boolean =>
   Math.abs(a.z - b.z) <= 0.85 &&
   Vec2.distanceSquared(a.at, b.at) <= reach * reach &&
-  inSight(a.at, b.at, a.z) &&
-  inSight(b.at, a.at, b.z)
+  wayClear(a.at, b.at, a.z, breaches) &&
+  wayClear(b.at, a.at, b.z, breaches)
 
 /** Motion driven by a committed action instead of the usual foot controller; guards can still move. */
 export const meleeVelocity = (

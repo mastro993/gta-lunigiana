@@ -27,20 +27,26 @@ import { inAreas } from "./water-areas.ts"
 const REACH = 3
 
 /**
- * Clearance checks against the flat (ax, ay, bx, by) walls of `walls`' arrays, one after another,
- * plus the TRUNK square of every tree of `trunks` (`trunkIndex`). With `levelled`, a wall with a level (NaN for none: a bridge's parapet,
+ * The flat (ax, ay, bx, by) walls of `walls`' arrays, one after another, as `clearance` asks for
+ * them. The walk and drive checks share one: its buckets cover the walls' whole box.
+ */
+export const wallIndex = (walls: ReadonlyArray<ArrayLike<number>>) => staticSegs(walls, REACH, 32)
+
+/**
+ * Clearance checks against the walls `wallsAt` holds (`wallIndex`), plus the TRUNK square of every tree of `trunks` (`trunkIndex`). With `levelled`, a wall with a level (NaN for none: a bridge's parapet,
  * parapets.ts) counts only for a query within ONE_LEVEL of it, a query standing at its own level or
- * on `ground` at its point, as a body meets it in the game; without, every wall counts.
+ * on `ground` at its point, as a body meets it in the game; without, every wall counts. With
+ * `holds`, only the walls it accepts by their index.
  */
 export const clearance = (
-  walls: ReadonlyArray<ArrayLike<number>>,
+  wallsAt: ReturnType<typeof wallIndex>,
   { near: treesIn }: ReturnType<typeof trunkIndex>,
   levelled?: {
     readonly levels: ArrayLike<number>
     readonly ground: (x: number, y: number) => number
   },
+  holds: (k: number) => boolean = () => true,
 ) => {
-  const wallsAt = staticSegs(walls, REACH)
   const trunk: Array<number> = [],
     wall = { ax: 0, ay: 0, bx: 0, by: 0 },
     edge = { ax: 0, ay: 0, bx: 0, by: 0 }
@@ -55,6 +61,7 @@ export const clearance = (
     ) => void,
   ) => {
     wallsAt(x, y, (k, d2, ax, ay, bx, by) => {
+      if (!holds(k)) return
       const level = levelled?.levels[k] ?? NaN
       if (Number.isNaN(level) || z === undefined || Math.abs(level - z) < ONE_LEVEL) {
         ;[wall.ax, wall.ay, wall.bx, wall.by] = [ax, ay, bx, by]
@@ -239,7 +246,16 @@ interface ParkingInput {
 }
 
 /** The roads with kerbs to park by: no motor road (`isMotorRoad`: a motorway, a trunk road or their slip roads), where the Codice della Strada bans stopping (art. 176, comma 5). */
-const KERB_CLASSES = new Set(["primary", "secondary", "tertiary", "unclassified", "residential"])
+const KERB_CLASSES: ReadonlySet<string> = new Set([
+  "primary",
+  "secondary",
+  "tertiary",
+  "unclassified",
+  "residential",
+])
+/** Whether cars park along `road`'s kerbs. */
+export const hasKerbs = (road: { readonly cls: string; readonly ramp?: boolean }): boolean =>
+  KERB_CLASSES.has(road.cls) && !isMotorRoad(road)
 /** Kerbside spots stand at least this far apart, m. */
 const SPOT_GAP = 9
 /**
@@ -386,7 +402,7 @@ export const parkedSpots = ({
     Math.hypot(x - avoid.x, y - avoid.y) > 6
   const candidates: Array<Spawn & { readonly order: number }> = []
   roads.forEach((r) => {
-    if (!KERB_CLASSES.has(r.cls) || isMotorRoad(r) || r.bridge === true || r.tunnel === true) return
+    if (!hasKerbs(r) || r.bridge === true || r.tunnel === true) return
     const s = arcLengths(r.pts),
       total = s.at(-1)!
     for (let d = 6; d <= total - 6; d += 3) {

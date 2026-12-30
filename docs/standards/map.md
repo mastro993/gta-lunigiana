@@ -20,7 +20,7 @@ each map, `pnpm map-diff`, the checks and the PR's headroom line.
   `src/sim/map/format/sections.ts`) rewrites the reader of the version before
   (`src/tools/map-upgrade.ts`, which `readWholeMap` calls) for the version it replaces, so `pnpm
   map-diff` still compares the build before with the new one, and drops the reader of the version
-  before that: no build of it is left to compare. Today it reads version 15 as one of 16. A change
+  before that: no build of it is left to compare. Today it reads version 16 as one of 17. A change
   to the shape of a baked table's entry (a mouth's new kind, or a field added, renamed or removed)
   is such a change, since a build before it would be read wrong; a change to which entries the bake
   gives, in the same shape, is a rebuild (`pnpm maps`) alone (the user's answer to issue
@@ -146,10 +146,11 @@ luck. The rules the cuts followed: `collect()` (`src/tools/collect.ts`, `gc` exp
 so a program needs no flag for it, in V8's last-resort flavour, which also returns the
 pages it frees to the system) runs at each stage's end (`lap` in `build-cut.ts`) and at each seam
 where a phase's values have gone out of scope (after the sources, the profiles, the terrain and
-the world, after the catchments' flood, after the verges, and after each OSM file), since V8
+the world, before and after the buildings and the barriers among the sources, after the catchments'
+flood, the clearance indexes and the verges, after the buildings' classing, and after each OSM file), since V8
 collects them only as the heap grows; a seam helps only where the values are unreachable, so a
 phase's function returns them before it is called, and a running function holds everything it
-declares until it returns (`solid`). A pass over the grid's nodes works on the listed tiles' and
+declares until it returns (`solid`), as does any function made in it while that one lives (`saying`). A pass over the grid's nodes works on the listed tiles' and
 leaves the box's others alone (the catchments' flood holds no node outside the listed tiles but
 those beside one), and the DTM holds each row's span of the tiles' cells, not the box's. What grows
 with the box is held in typed arrays at the fewest bytes that keep its values bit for bit (the

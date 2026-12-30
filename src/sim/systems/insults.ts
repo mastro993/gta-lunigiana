@@ -29,6 +29,7 @@ import {
   Route,
   STEP,
   Time,
+  Breaches,
 } from "../schema.ts"
 import { FLEE_TIME, runFrom } from "./pedestrians.ts"
 
@@ -76,6 +77,7 @@ export const InsultNearby = Game.System(
       input: Game.System.readResource(Input),
       time: Game.System.thisTick(Game.System.readResource(Time)),
       rng: Game.System.writeResource(Rng),
+      breaches: Game.System.readResource(Breaches),
     },
     commands: Game.System.commands(Game.System.inserts(Insulted, Grudge)),
   },
@@ -93,6 +95,7 @@ export const InsultNearby = Game.System(
         .filter(({ data }) => !data.combat.present && !data.down.present && !data.dead.present),
       ({ data }) => ({ ...data.pose.get(), ground: data.footing.get().z }),
       INSULT_REACH,
+      resources.breaches.get(),
     )
     if (target === undefined) return
 

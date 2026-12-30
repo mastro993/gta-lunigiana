@@ -18,6 +18,7 @@
 import { Ops } from "@typeonce/ritmo-math"
 
 import { walkBy } from "../body.ts"
+import type { Breach } from "../breaches.ts"
 import { segD2, segDist2 } from "../collide.ts"
 import { addToBuckets, bucketItems, emptyBuckets } from "../map/buckets.ts"
 import type { Layer } from "../map/format/tile-file.ts"
@@ -540,7 +541,8 @@ export const walkDry = (
   wet: boolean,
   q: number,
   z: number,
+  breaches?: ReadonlyArray<Breach>,
 ) =>
   careful && !wet && waterUnder(at.x + step.x, at.y + step.y, false, q) !== undefined
-    ? walkBy(at, { x: 0, y: 0 }, r, z)
-    : walkBy(at, step, r, z)
+    ? walkBy(at, { x: 0, y: 0 }, r, z, breaches)
+    : walkBy(at, step, r, z, breaches)

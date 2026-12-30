@@ -1,7 +1,7 @@
 // Downloads Regione Liguria's sources over a part (issue #12) and writes them to data/raw/lig/<part>
-// (`ligDir`). Run: node src/tools/fetch-lig.ts <part> [tipi]  (pnpm fetch-lig <part>), for a
+// (`ligDir`). Run: node src/tools/fetch-lig.ts <part> [tipi | recinzioni]  (pnpm fetch-lig <part>), for a
 // Lunigiana part or a test region's (`region.ts`), from its rectangles; `tipi` fetches the forest
-// types alone, for a part fetched before them. Every answer is CC BY 4.0 (`liguria.ts`),
+// types alone, `recinzioni` the NC5's walls and fences alone, for a part fetched before them. Every answer is CC BY 4.0 (`liguria.ts`),
 // and each file's bytes come out the same on every run against the same data: the WFS's per-answer
 // `timeStamp` and its page links are dropped, and the WCS gives the same GeoTIFF bytes each time. A
 // file whose bytes the lock does not hold is recorded there with its source, for `pnpm pin-raw`
@@ -12,6 +12,7 @@
 //   its polygons as flat rings [e, n, z, …] on whole centimetres; the mapped area (L6945), one
 //   polygon of 942.57 km² over La Spezia's lot, clipped to the box. Each file holds its box and the
 //   server's count.
+// - nc5/L6883.json.gz and L6881.json.gz: the NC5's walls and fences as lines (`nc5LineFile`).
 // - dtm/<i>_<j>.tif: the DTM ed. 2023's native 5 m cells over each 2 km tile the cells fetch-rt
 //   fills for the part meet (`dtmTiles`, `dtmCropBox`), as the WCS gives them (a deflated GeoTIFF
 //   in EPSG:3003); none for a tile beyond the coverage or without a cell of data (past the regional
@@ -63,18 +64,24 @@ import {
   udsQuery,
   wfsUrl,
 } from "./liguria.ts"
+import { NC5_LINES, nc5LineFile } from "./nc5-lines.ts"
 import { getText, requestBytes } from "./net.ts"
 import { dropRaw, fetchedToday, writeRaw } from "./raw-lock.ts"
 import { ligDir, partOf, type Rect, regionOfPart, tilesOf } from "./region.ts"
 import { REACH } from "./sea-floor.ts"
+import { ENCLOSURES } from "./survey-enclosures.ts"
 import { geoTiffRaster } from "./terrain-sources.ts"
 import { kindOfCode, UCS_CODES } from "./ucs.ts"
 
 const ROOT = join(import.meta.dirname, "../..")
 const { positionals } = parseArgs({ allowPositionals: true, strict: true })
 const [, stage] = positionals
-if (positionals.length === 0 || positionals.length > 2 || (stage !== undefined && stage !== "tipi"))
-  throw new Error("usage: fetch-lig <part> [tipi]")
+if (
+  positionals.length === 0 ||
+  positionals.length > 2 ||
+  (stage !== undefined && stage !== "tipi" && stage !== ENCLOSURES)
+)
+  throw new Error(`usage: fetch-lig <part> [tipi | ${ENCLOSURES}]`)
 const part = partOf(positionals[0])
 const OUT = join(ROOT, ligDir(part))
 /** The EPSG:25832 box of `rects`, on whole metres outwards: the WFS's box filter is a superset of it. */
@@ -92,6 +99,19 @@ const tiles = tilesOf(part.rects).map(({ i, j }): Rect => [
   (i + 1) * TILE,
   (j + 1) * TILE,
 ])
+if (stage !== "tipi")
+  for (const lines of Object.values(NC5_LINES)) {
+    const q = nc5Query(lines.layer, box),
+      features = await fetchWfs(q, getText)
+    writeJson(
+      `nc5/${lines.layer}.json.gz`,
+      nc5LineFile(q, lines, box, features),
+      fetchedToday(wfsUrl(q, 0)),
+    )
+    console.log({ layer: lines.layer, features: features.length })
+  }
+if (stage === ENCLOSURES) process.exit()
+
 for (const edition of FOREST_EDITIONS) {
   const q = forestQuery(edition, boxOf(tiles)),
     polygons = forestPolygons(edition, await fetchWfs(q, getText))

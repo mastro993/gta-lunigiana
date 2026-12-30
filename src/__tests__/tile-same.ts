@@ -33,7 +33,7 @@ export const checkSame = (file: Uint8Array, name: string): void => {
     parts = throughParts(file)
   const a = arraysOf(today),
     b = arraysOf(parts)
-  assert.equal(b.length, 13, `${name}: its typed arrays`)
+  assert.equal(b.length, 9, `${name}: its typed arrays`)
   assert.deepEqual(
     b.map(([at, type]) => `${at} ${type}`),
     a.map(([at, type]) => `${at} ${type}`),

@@ -14,6 +14,7 @@ import { terrainZ } from "../ground.ts"
 import { heightAt, MAP, treesIn, wallsNear } from "../index.ts"
 import { anchorOf, pushTrunk, TILE, tileKey, tileRange, tilesRound, TRUNK } from "../kinds.ts"
 import { MAP_URL, tileFromDisk } from "../source.ts"
+import { wallsOf } from "./wall-kinds.ts"
 
 // Map checks (pnpm test:map): every tile of the shipped map, and the whole map joined from them
 // (src/tools/__tests__/seams.map-test.ts checks the nodes two tiles share, on both maps).
@@ -77,25 +78,22 @@ test("each wall lives in the tile of its midpoint and each tree in the tile of i
   let walls = 0,
     trees = 0
   for (const [key, t] of tiles) {
-    for (const flat of [t.walls.walk, t.walls.shore, t.walls.drive])
-      for (let k = 0; k < flat.length; k += 4) {
-        const ax = flat[k]!,
-          ay = flat[k + 1]!,
-          bx = flat[k + 2]!,
-          by = flat[k + 3]!
-        assert.equal(owner((ax + bx) / 2, (ay + by) / 2), key)
-        assert.ok(Math.max(Math.abs(bx - ax), Math.abs(by - ay)) / 2 < MAP.walls.reach)
-        walls++
-      }
+    const { flat } = t.walls
+    for (let k = 0; k < flat.length; k += 4) {
+      const ax = flat[k]!,
+        ay = flat[k + 1]!,
+        bx = flat[k + 2]!,
+        by = flat[k + 3]!
+      assert.equal(owner((ax + bx) / 2, (ay + by) / 2), key)
+      assert.ok(Math.max(Math.abs(bx - ax), Math.abs(by - ay)) / 2 < MAP.walls.reach)
+      walls++
+    }
     for (let k = 0; k < t.trees.length; k += 3)
       assert.equal(owner(t.trees[k]!, t.trees[k + 1]!), key)
     trees += t.ids.length
     assert.equal(t.cover.length, TILE_CELLS * TILE_CELLS)
   }
-  assert.equal(
-    walls,
-    (WHOLE.walls.walk.length + WHOLE.walls.shore.length + WHOLE.walls.drive.length) / 4,
-  )
+  assert.equal(walls, WHOLE.walls.flags.length)
   assert.equal(trees, WHOLE.trees.length / 3)
 })
 
@@ -251,10 +249,10 @@ test("wallsNear and treesIn answer exactly as one broad phase over the whole map
     }
   }
   const kinds = {
-    walk: whole(walls.walk),
-    land: whole(joined(walls.walk, walls.shore)),
-    drive: whole(walls.drive),
-    traffic: whole(joined(walls.drive, walls.shore)),
+    walk: whole(wallsOf(walls, "walk").walls),
+    land: whole(joined(wallsOf(walls, "walk").walls, wallsOf(walls, "shore").walls)),
+    drive: whole(wallsOf(walls, "drive").walls),
+    traffic: whole(joined(wallsOf(walls, "drive").walls, wallsOf(walls, "shore").walls)),
   }
   // Boxes from 1 to 60 m across, half of them within 40 m of a seam.
   let seed = 7

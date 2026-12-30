@@ -30,6 +30,7 @@ import {
   STEP,
   Time,
   Vehicle,
+  Breaches,
 } from "../schema.ts"
 import { VEHICLES, type VehicleModel } from "../vehicles.ts"
 import { DOWN_TIME } from "./contacts.ts"
@@ -116,6 +117,7 @@ export const Explode = Game.System(
     resources: {
       rng: Game.System.writeResource(Rng),
       time: Game.System.thisTick(Game.System.readResource(Time)),
+      breaches: Game.System.readResource(Breaches),
     },
     events: { explosion: Game.System.writeEvent(Explosion) },
     commands: Game.System.commands(Game.System.inserts(Down, Dead), Game.System.removes(Driving)),
@@ -205,7 +207,7 @@ export const Explode = Game.System(
           model = car.data.vehicle.get().model
         // On the ground beside the wreck, on the level its wheels stood on.
         const wheels = wheelsAt(VEHICLES[model], car.data.chassis.get())
-        const out = freeDoor(pose, model, wheels) ?? pose,
+        const out = freeDoor(pose, model, wheels, resources.breaches.get()) ?? pose,
           away = Vec2.normalizeOr(Vec2.subtract(out, pose), { x: 1, y: 0 })
         data.pose.set({ x: out.x, y: out.y, angle: pose.angle })
         data.motion.set({ vx: away.x * BLAST.throw, vy: away.y * BLAST.throw, spin: 0 })

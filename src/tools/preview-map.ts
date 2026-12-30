@@ -9,6 +9,7 @@ import type { AreaKind, RoadClass } from "../sim/map/index.ts"
 import { crownOf } from "../sim/map/kinds.ts"
 import { fillRank } from "../sim/map/raster.ts"
 import { useDiskMap } from "../sim/map/source.ts"
+import { WALL, wallsSaying } from "../sim/map/wall-list.ts"
 import { fillPolygon, segDist2 } from "./geometry.ts"
 import { builtMapUrl, readWholeMap } from "./map-file.ts"
 import { encodePngRgb } from "./png.ts"
@@ -208,19 +209,26 @@ for (const b of buildings) {
   for (const ring of [b.outer, ...(b.holes ?? [])])
     polyline([...ring, ring[0]!, ring[1]!], 0.25, [60, 40, 30])
 }
-const BARRIER: Readonly<Record<string, RGB>> = { cliff: [90, 60, 60], city_wall: [150, 40, 160] }
+const BARRIER: Readonly<Record<string, RGB>> = {
+  cliff: [90, 60, 60],
+  city_wall: [150, 40, 160],
+  wall: [130, 80, 40],
+  fence: [40, 90, 190],
+  hedge: [30, 120, 50],
+}
 for (const b of barriers) polyline(b.pts, 0.6, BARRIER[b.kind] ?? [100, 100, 100])
 // the lifts: a magenta line, a dot at each pylon
 for (const l of MAP.lifts ?? []) {
   polyline(l.pts, 0.8, [200, 40, 200])
   for (let k = 0; k < l.pts.length; k += 2) dot(l.pts[k]!, l.pts[k + 1]!, 3, [120, 0, 120])
 }
-const segs = (flat: ArrayLike<number>, c: RGB) => {
-  for (let i = 0; i + 3 < flat.length; i += 4)
-    line(flat[i]!, flat[i + 1]!, flat[i + 2]!, flat[i + 3]!, 0.15, c)
+const segs = (mask: number, c: RGB) => {
+  const { flat, flags } = walls
+  for (const w of wallsSaying(flags, mask))
+    line(flat[4 * w]!, flat[4 * w + 1]!, flat[4 * w + 2]!, flat[4 * w + 3]!, 0.15, c)
 }
-segs(walls.drive, [255, 150, 0])
-segs(walls.walk, [220, 0, 0])
+segs(WALL.drive, [255, 150, 0])
+segs(WALL.walk, [220, 0, 0])
 for (const e of graph.trafficEdges) {
   const a = graph.edgeA(e),
     b = graph.edgeB(e)

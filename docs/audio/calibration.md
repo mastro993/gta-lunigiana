@@ -22,10 +22,11 @@
   idle, none at the redline under full load, 2 dB more at full damage), `clunkQuiet`
   (`synth/impacts.ts`), `crashQuiet` (`synth/crash/index.ts`, the crash's level law: 18 dB under
   at a 2 m/s bump, none at the 15 m/s reference, 6 dB over from about 30 m/s, 2 dB more for a
-  ringing guard rail or sheet wall), `animalQuiet` (`synth/animals.ts`: a plain meow 12 dB
+  ringing guard rail or sheet wall), `breakQuiet` (`synth/breaks.ts`, a fence or a hedge giving way: 6 dB
+  under per halving of the speed under 14 m/s, 12 at most), `animalQuiet` (`synth/animals.ts`: a plain meow 12 dB
   under a yowl), `railsQuiet` and `brakesQuiet` (`synth/rail.ts`: a train's wheels 30 dB under per
   decade of speed under 130 km/h, its brakes by their squeal): how far the wind, rain, crickets,
-  thunder, walking-step, engine, clunk, crash, meow, wheel and brake synths play under (or over)
+  thunder, walking-step, engine, clunk, crash, break, meow, wheel and brake synths play under (or over)
   that, so masking counts the sound actually played. All but
   `windDb`, `rainDb` and `roofDb` live beside the synths they describe, derived from the same
   numbers.

@@ -1,12 +1,27 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { wallsOf } from "../../sim/map/__tests__/wall-kinds.ts"
 import type { Area } from "../../sim/map/index.ts"
 import type { BuildingF, RoadF } from "../features.ts"
 import { inRings, ringBox, segDist2 } from "../geometry.ts"
 import { gridLattice } from "../terrain.ts"
-import { buildWalls } from "../walls.ts"
+import { buildWalls as build } from "../walls.ts"
 import { segments } from "./wall-segments.ts"
+
+/** `buildWalls`, its one list seen a kind at a time. */
+const buildWalls = (...args: Parameters<typeof build>) => {
+  const { list, driveShore } = build(...args),
+    walk = wallsOf(list, "walk"),
+    drive = wallsOf(list, "drive")
+  return {
+    walk: walk.walls,
+    shore: wallsOf(list, "shore").walls,
+    drive: drive.walls,
+    driveShore,
+    levels: { walk: walk.levels, drive: drive.levels },
+  }
+}
 
 /** No bridge, so no parapet and no wall under a deck; no tunnel, so no bore wall and no tunnel's level; no building's floor. */
 const NO_PARAPETS = { walls: [], levels: [], onFoot: [] },

@@ -41,8 +41,8 @@ export type CabinModel = VehicleModel | TrainModel
 
 /** What a vehicle hit, by how it sounds: masonry (rendered houses), stone (rubble stone, dry-stone walls,
  *  churches, ruins), sheet (metal-clad industrial walls), glass (greenhouses), rail (steel W-beam guard rail),
- *  rock (cliffs), earth (steep banks, every other drive wall and loose ground), tree (a trunk), road (the
- *  asphalt or paving it lands or rolls on). */
+ *  rock (cliffs), earth (steep banks, every other drive wall and loose ground), tree (a trunk), hedge (its
+ *  stems and leaves), road (the asphalt or paving it lands or rolls on). */
 export type Material =
   | "masonry"
   | "stone"
@@ -52,6 +52,7 @@ export type Material =
   | "rock"
   | "earth"
   | "tree"
+  | "hedge"
   | "road"
 /** Where a hit lands on a vehicle's body: its front, a side (the roof too), its rear, or under it (bottoming out after a jump). */
 export type Zone = "front" | "side" | "rear" | "under"
@@ -181,6 +182,8 @@ export type Happening =
       readonly other?: number
       /** The face of the body that struck the ground (hit "ground"). */
       readonly face?: "under" | "roof" | "side" | "front" | "rear"
+      /** What a wall hit broke, and the speed it cost the car, m/s: its crush sounds by that, the break by `speed`. */
+      readonly broke?: { readonly kind: "fence" | "hedge"; readonly lost: number }
       /** What a wall hit met, when the sim says (a train's steel): otherwise the drive wall's material there (`wallAt`). */
       readonly material?: Material
       /** The vehicle `car`'s model and the zone of it the hit landed on; `otherBody`, the vehicle `other`'s (hit "car"). */
@@ -408,6 +411,8 @@ export type OneShot =
         | { readonly kind: "car"; readonly body: Body }
       readonly surface: Surface
     }
+  /** A fence or a hedge giving way to a vehicle that hit it at `speed` m/s. */
+  | { readonly kind: "break"; readonly what: "fence" | "hedge"; readonly speed: number }
   /** A burning wreck blowing up; its debris rains down on `surface`. */
   | { readonly kind: "explosion"; readonly surface: Surface }
   /** A body hit by a vehicle. */

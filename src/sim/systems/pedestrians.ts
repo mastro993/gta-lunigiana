@@ -2,6 +2,7 @@ import { Clock } from "@typeonce/ritmo"
 import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
 import { crossesAny, walkBy, wallsAlong, wrapAngle } from "../body.ts"
+import type { Breach } from "../breaches.ts"
 import { meleeVelocity } from "../melee.ts"
 import { MEAN_HEIGHT } from "../population/looks.ts"
 import {
@@ -38,6 +39,7 @@ import {
   type RouteValue,
   STEP,
   Time,
+  Breaches,
 } from "../schema.ts"
 import { PERSON_RADIUS } from "../tuning.ts"
 import { FLOW, specificDischarge } from "../water/flow.ts"
@@ -144,6 +146,7 @@ export const followVelocity = (
   run: number,
   route: RouteValue,
   z?: number,
+  breaches?: ReadonlyArray<Breach>,
 ): Vec2.Vec2 => {
   const goal = Vec2.distanceSquared(at, place) > CATCH_UP ** 2 ? leader : place
   const way = Vec2.subtract(goal, at)
@@ -151,7 +154,7 @@ export const followVelocity = (
   if (
     bridge === true ||
     tunnel === true ||
-    crossesAny(wallsAlong("land", at.x, at.y, way.x, way.y, 0, z), at, goal)
+    crossesAny(wallsAlong("land", at.x, at.y, way.x, way.y, 0, z, breaches), at, goal)
   ) {
     const lane = laneOf(route.edge, route.forward),
       side = (leader.x - lane.x) * lane.rx + (leader.y - lane.y) * lane.ry
@@ -270,12 +273,14 @@ export const Pedestrians = Game.System(
       rng: Game.System.writeResource(Rng),
       time: Game.System.thisTick(Game.System.readResource(Time)),
       rivers: Game.System.readResource(Rivers),
+      breaches: Game.System.readResource(Breaches),
     },
   },
   ({ queries, resources }) => {
     const { dt } = resources.time.get()
     if (dt <= 0) return
     const q = specificDischarge(resources.rivers.get(), FLOW)
+    const breaches = resources.breaches.get()
     const random = Random.draw(resources.rng)
     const holder = queries.dragging.singleOptional()
     const held =
@@ -319,7 +324,7 @@ export const Pedestrians = Game.System(
           ACCEL,
           dt,
         )
-        const moved = walkBy(pose, Vec2.scale(velocity, dt), PERSON_RADIUS, ground)
+        const moved = walkBy(pose, Vec2.scale(velocity, dt), PERSON_RADIUS, ground, breaches)
         const real = Vec2.scale(Vec2.subtract(moved.position, pose), 1 / dt)
         const angle =
           lying || Vec2.lengthSquared(real) <= STILL * STILL
@@ -331,7 +336,7 @@ export const Pedestrians = Game.System(
       }
       if (data.down.present || data.dead.present) {
         const velocity = slide({ x: motion.vx, y: motion.vy }, dt)
-        const moved = walkBy(pose, Vec2.scale(velocity, dt), PERSON_RADIUS, ground)
+        const moved = walkBy(pose, Vec2.scale(velocity, dt), PERSON_RADIUS, ground, breaches)
         const angle =
           Vec2.lengthSquared(velocity) > 0.01 ? Ops.atan2(velocity.y, velocity.x) : pose.angle
         data.pose.set({ x: moved.position.x, y: moved.position.y, angle })
@@ -378,6 +383,7 @@ export const Pedestrians = Game.System(
           wet !== undefined,
           q,
           ground,
+          breaches,
         )
         const real = Vec2.scale(Vec2.subtract(moved.position, pose), 1 / dt)
         const angle =
@@ -401,6 +407,7 @@ export const Pedestrians = Game.System(
           pace.run,
           route,
           ground,
+          breaches,
         )
         face = mood.mood === "walk" || mood.mood === "flee" ? at.angle : toward
         mood = { ...mood, blocked: 0 }
@@ -464,6 +471,7 @@ export const Pedestrians = Game.System(
         wet !== undefined,
         q,
         ground,
+        breaches,
       )
       const real = Vec2.scale(Vec2.subtract(moved.position, pose), 1 / dt)
       const still = Vec2.lengthSquared(real) <= (face === undefined ? 0.01 : STILL * STILL)

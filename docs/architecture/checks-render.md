@@ -232,7 +232,9 @@
   the cut's easing, hold, radius, ground depth, reduced motion and sim time going back;
   `city-walls.test.ts`: a city wall its height over the terrain on its line, 0.7 m thick, its
   corners closed, a chunk's cut of it the cut of the wall drawn whole, and Sarzana's hiding who
-  stands behind it, not over it or before it.
+  stands behind it, not over it or before it; `enclosures.test.ts`: a garden wall, a fence and a hedge
+  their height over the terrain, a fence open between its kerb and its rails, and a piece for every
+  kind of enclosure.
 - Beside the modules they test, unit tests hold the rest of `src/render`: `swing.test.ts` (a quarter
   turn's third of a second, the follow spring's ease, frame-rate independence and settling on the
   seat), `bore-ahead.test.ts` (the cut's look ahead and its stretch along a bore, the 87 m path's bend

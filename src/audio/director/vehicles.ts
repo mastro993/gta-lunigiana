@@ -21,6 +21,7 @@ import { hash01 } from "../../tools/geometry.ts"
 import { mixGain } from "../acoustics.ts"
 import { wallAt } from "../places.ts"
 import type { HeardTrain } from "../rail-types.ts"
+import { breakQuiet } from "../synth/breaks.ts"
 import { crushSpeeds } from "../synth/crash/hit.ts"
 import { crashQuiet } from "../synth/crash/index.ts"
 import { engineQuiet } from "../synth/engine.ts"
@@ -208,7 +209,21 @@ export const makeVehicles = () => {
       const hits = heard.happenings
         .filter((h): h is Hit => h.kind === "impact" && h.hit !== "person" && h.hit !== "animal")
         .sort((a, b) => b.speed - a.speed)
-      for (const hit of hits) {
+      for (const { car: by, x, y, speed, broke } of hits) {
+        if (broke === undefined) continue
+        const z = groundAt(x, y, levelOf(byId.get(by))) + HEIGHT.vehicle
+        frame.play(
+          { kind: "break", what: broke.kind, speed },
+          frame.path(by === mine ? undefined : `car:${by}`, { x, y, z }, LEVELS.break, {
+            cabin: by !== mine,
+            quiet: breakQuiet(speed),
+          }),
+        )
+      }
+      // What broke crushes the car by the speed it cost it alone.
+      for (const hit of hits.map((h) =>
+        h.broke === undefined ? h : { ...h, speed: h.broke.lost },
+      )) {
         const v = byId.get(hit.car),
           level = levelOf(v) ?? railLevel(heard.trains, hit.car, hit.x, hit.y),
           bottomed = hit.hit === "ground" && hit.face === "under"

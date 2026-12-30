@@ -1,6 +1,7 @@
 import { Vec2 } from "@typeonce/ritmo-math"
 
 import { crossesAny, wallsAlong } from "./body.ts"
+import type { Breach } from "./breaches.ts"
 import { onOneLevel } from "./one-level.ts"
 
 /** Close enough to grab a person and connect cleanly to their body, m. */
@@ -28,6 +29,7 @@ export const personInReach = <T>(
   people: ReadonlyArray<T>,
   bodyOf: (person: T) => PersonInReach,
   reach = GRAB_REACH,
+  breaches?: ReadonlyArray<Breach>,
 ): T | undefined => {
   let best = reach
   let found: T | undefined
@@ -37,7 +39,7 @@ export const personInReach = <T>(
     if (gap > best || !onOneLevel(ground, body.ground)) continue
     if (
       crossesAny(
-        wallsAlong("walk", at.x, at.y, body.x - at.x, body.y - at.y, 0.5, ground),
+        wallsAlong("walk", at.x, at.y, body.x - at.x, body.y - at.y, 0.5, ground, breaches),
         at,
         body,
       )

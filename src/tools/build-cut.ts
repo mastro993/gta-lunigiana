@@ -8,6 +8,7 @@
 import { join } from "node:path"
 import { parseArgs } from "node:util"
 
+import { WALL, wallsSaying } from "../sim/map/wall-list.ts"
 import { assembleMap } from "./assemble-map.ts"
 import { readSources } from "./build-sources.ts"
 import { finishTerrain, profileTerrain } from "./build-terrain.ts"
@@ -90,7 +91,12 @@ const assembled = async () => {
       clear: world.clearReport,
       offTrack: src.offTrack,
       blockedCells: world.blockedCells,
-      shoreWalls: built.walls.shore.length / 4,
+      walls: Object.fromEntries(
+        Object.entries(WALL).map(([name, bit]) => [
+          name,
+          wallsSaying(built.walls.flags, bit).length,
+        ]),
+      ),
       trees: built.trees.reduce((n, part) => n + part.ids.length, 0),
     },
   }
@@ -169,9 +175,8 @@ console.log({
   underDecks: report.underDecks,
   areas: map.vectors.counts.areas,
   barriers: map.vectors.counts.barriers,
-  wallsWalk: map.walls.counts.walk,
-  wallsShore: report.shoreWalls,
-  wallsDrive: map.walls.counts.drive,
+  // the walls by what they say (wall-list.ts): one that stops people and vehicles counts in both
+  walls: report.walls,
   blockedCells: report.blockedCells,
   nodes: map.graph.xy.length / 2,
   edges: map.graph.edges.length / 3,

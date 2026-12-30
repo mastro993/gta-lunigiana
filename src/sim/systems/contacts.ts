@@ -1,9 +1,9 @@
 import { Clock } from "@typeonce/ritmo"
 import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
-import { carCircles, carRadius, moveCar, walkBy, wallsAlong } from "../body.ts"
+import { carCircles, carRadius } from "../body.ts"
 import { FAUNA } from "../fauna.ts"
-import { onOneLevel, type Pitched, pitched } from "../one-level.ts"
+import { onOneLevel, pitched } from "../one-level.ts"
 import {
   type Age,
   Animal,
@@ -28,9 +28,19 @@ import {
   Time,
   Vehicle,
   BodyDrag,
+  Breaches,
 } from "../schema.ts"
+import {
+  type Body,
+  breakBehind,
+  type Car,
+  deepest,
+  shoveBody,
+  shoveCar,
+  stopInto,
+} from "../shoving.ts"
 import { KNOCK_SPEED, PERSON_RADIUS } from "../tuning.ts"
-import { VEHICLES, type VehicleModel } from "../vehicles.ts"
+import { VEHICLES } from "../vehicles.ts"
 import { FLEE_TIME, runFrom } from "./pedestrians.ts"
 import { inReach, playerPose } from "./reach.ts"
 
@@ -70,115 +80,12 @@ export const deathChance = (speed: number, half: number, spread = DEATH_SPREAD):
 /** The speed (m/s) that kills a person of `age` half the time (an animal's is its species' `lethal`). */
 export const halfOf = (age: Age): number => DEATH_HALF - (age === "elder" ? ELDER_FRAILTY : 0)
 
-/** The deepest overlap between two circle sets: penetration, unit normal from `b` to `a`, and the contact point (px, py) on `b`'s surface. */
-const deepest = (
-  as: ReadonlyArray<Vec2.Vec2>,
-  ra: number,
-  bs: ReadonlyArray<Vec2.Vec2>,
-  rb: number,
-) => {
-  let depth = 0,
-    nx = 0,
-    ny = 0,
-    px = 0,
-    py = 0
-  for (const a of as)
-    for (const b of bs) {
-      const dx = a.x - b.x,
-        dy = a.y - b.y
-      const d = Math.sqrt(dx * dx + dy * dy)
-      const pen = ra + rb - d
-      if (pen <= depth) continue
-      depth = pen
-      nx = d > 1e-9 ? dx / d : 1
-      ny = d > 1e-9 ? dy / d : 0
-      px = b.x + nx * rb
-      py = b.y + ny * rb
-    }
-  return { depth, nx, ny, px, py }
-}
-
-/** A body's working copy for this step (written back once, if `moved`). */
-interface Mover {
-  x: number
-  y: number
-  vx: number
-  vy: number
-  moved: boolean
-}
-/** A vehicle: its circles' radius, on its pitched level (the ground under its middle the drive walls it meets are read from). */
-interface Car extends Mover, Omit<Pitched, "x" | "y"> {
-  readonly model: VehicleModel
-  /** Tonnes, as Impact carries it. */
-  readonly mass: number
-  readonly r: number
-}
-/** A person or an animal: one circle. */
-interface Body extends Mover {
-  /** On the ground: knocked down or dead. */
-  down: boolean
-  readonly hit: "person" | "animal"
-  readonly r: number
-  /** Tonnes. */
-  readonly mass: number
-  /** The impact speed (m/s) that kills it half the time; undefined: no vehicle kills it (the player). */
-  readonly half: number | undefined
-  /** Meets a car like another vehicle (a cow): shoved by mass share, knocked down only by a hit twice KNOCK_SPEED. */
-  readonly heavy: boolean
-  /** Its party (the leader's entity id, or its own): a parent and child, or a dog on its lead, walk touching. */
-  readonly party: number
-  /** The ground it stands on, m a.s.l.: its `Footing`, which the walk walls it meets and what it touches read. */
-  readonly ground: number
-}
-
-/** Moves `body` `by` metres along (nx, ny), as far as `move` lets it go; returns how far it got. */
-const shove = (
-  body: Mover,
-  nx: number,
-  ny: number,
-  by: number,
-  move: (delta: Vec2.Vec2) => Vec2.Vec2,
-): number => {
-  const position = move({ x: nx * by, y: ny * by })
-  const got = (position.x - body.x) * nx + (position.y - body.y) * ny
-  body.x = position.x
-  body.y = position.y
-  body.moved = true
-  return got
-}
-
-/** Shoves a car without passing through (or deeper into) the drive walls on its level. */
-const shoveCar = (car: Car, nx: number, ny: number, by: number): number =>
-  shove(
-    car,
-    nx,
-    ny,
-    by,
-    (delta) =>
-      moveCar(
-        car.model,
-        car,
-        car.angle,
-        delta,
-        wallsAlong("drive", car.x, car.y, delta.x, delta.y, car.reach + 0.5, car.ground),
-      )?.position ?? car,
-  )
-/** Shoves a person or an animal without passing through the walk walls on its level. */
-const shoveBody = (body: Body, nx: number, ny: number, by: number): number =>
-  shove(body, nx, ny, by, (delta) => walkBy(body, delta, body.r, body.ground).position)
-/** A standing body stops walking into what pushed it along (nx, ny), so a walker can tell it is blocked. */
-const stopInto = (body: Body, nx: number, ny: number) => {
-  const into = body.vx * nx + body.vy * ny
-  if (body.down || into >= 0) return
-  body.vx -= into * nx
-  body.vy -= into * ny
-}
-
 /**
  * Bodies touching after physics, never shoved through the walls on their level: vehicles shove each other (mass-weighted
  * separation and an impulse); a vehicle hitting a standing person or a light animal faster than KNOCK_SPEED knocks them down and
  * throws them, and may kill them (`deathChance`: a point for the player when it was their car and a person), slower it pushes
- * them aside, and one pinned against a wall stops the vehicle instead; a cow meets a vehicle like another vehicle, falling only
+ * them aside, and one pinned against a wall stops the vehicle instead, unless it is a fence or a hedge the vehicle breaks
+ * (`breakBehind`); a cow meets a vehicle like another vehicle, falling only
  * to a hit twice KNOCK_SPEED; people and animals step apart. Only bodies on one level touch (`onOneLevel`, within 2 m): a
  * vehicle's read toward where they touch, a person's or an animal's its `Footing`, so a car on a bridge passes over what stands
  * or drives under its deck. Vehicles closing on each other, hits on people and animals, and a vehicle stopped
@@ -226,6 +133,7 @@ export const Contacts = Game.System(
       score: Game.System.writeResource(Score),
       time: Game.System.readResource(Time),
       rng: Game.System.writeResource(Rng),
+      breaches: Game.System.writeResource(Breaches),
     },
     commands: Game.System.commands(Game.System.inserts(Down, Dead)),
     events: { impact: Game.System.writeEvent(Impact) },
@@ -234,6 +142,7 @@ export const Contacts = Game.System(
     const mine = new Set(
       queries.driver.each().map(({ data }) => Game.Entity.id(data.driving.get().vehicle)),
     )
+    let breaches = resources.breaches.get()
     const random = Random.draw(resources.rng),
       player = queries.player.each()[0]?.data.pose.get()
     const cars = queries.vehicles.each().flatMap((match) => {
@@ -264,8 +173,8 @@ export const Contacts = Game.System(
         if (depth <= 0 || !onOneLevel(a, b, { x: px, y: py })) continue
         // a takes its mass share of the separation; b the rest, including what a's walls refused.
         const share = depth * (b.mass / (a.mass + b.mass))
-        const rest = depth - shoveCar(a, nx, ny, share)
-        shoveCar(b, -nx, -ny, rest)
+        const rest = depth - shoveCar(a, nx, ny, share, breaches)
+        shoveCar(b, -nx, -ny, rest, breaches)
         const closing = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny
         if (closing < 0) {
           const impulse = (-(1 + RESTITUTION) * closing) / (1 / a.mass + 1 / b.mass)
@@ -356,8 +265,9 @@ export const Contacts = Game.System(
         if (depth <= 0 || !onOneLevel(body.ground, car, body)) continue
         if (body.heavy) {
           // Like two vehicles: the cow takes its mass share of the separation (walls permitting), the car the rest, and an impulse.
-          const rest = depth - shoveBody(body, nx, ny, depth * (car.mass / (body.mass + car.mass)))
-          shoveCar(car, -nx, -ny, rest)
+          const rest =
+            depth - shoveBody(body, nx, ny, depth * (car.mass / (body.mass + car.mass)), breaches)
+          shoveCar(car, -nx, -ny, rest, breaches)
           const closing = (car.vx - body.vx) * nx + (car.vy - body.vy) * ny
           if (closing <= 0) continue
           const impulse = ((1 + RESTITUTION) * closing) / (1 / body.mass + 1 / car.mass)
@@ -384,9 +294,28 @@ export const Contacts = Game.System(
         const knocked = !body.down && car.vx * nx + car.vy * ny > 0 && speed2 > KNOCK_SPEED ** 2
         // Out of the car's way; whatever a wall behind them refuses, the car gives back.
         const want = depth + 0.01
-        const short = want - shoveBody(body, nx, ny, want)
+        let short = want - shoveBody(body, nx, ny, want, breaches)
+        // Between the car and a fence or a hedge, the body goes through it with the car, if the car is fast enough to break it.
+        while (short > 1e-3) {
+          const broken = breakBehind(body, car, nx, ny, short, breaches, step)
+          if (broken === undefined) break
+          resources.breaches.update((all) => [...all, { ...broken.breach, since: step }])
+          breaches = resources.breaches.get()
+          if (!broken.widens)
+            events.impact.emit({
+              hit: "wall",
+              x: broken.breach.x,
+              y: broken.breach.y,
+              speed: broken.speed,
+              mass: car.mass,
+              car: owner.entity.id,
+              broke: { kind: broken.kind, lost: broken.lost },
+            })
+          ;({ x: car.vx, y: car.vy } = broken.velocity)
+          short -= shoveBody(body, nx, ny, short, breaches)
+        }
         if (short > 1e-3) {
-          shoveCar(car, -nx, -ny, short)
+          shoveCar(car, -nx, -ny, short, breaches)
           const into = car.vx * nx + car.vy * ny
           if (into > 0) {
             car.vx -= into * nx
@@ -441,8 +370,8 @@ export const Contacts = Game.System(
         const push = (reach - d) * 0.5
         const nx = d > 1e-9 ? dx / d : 1,
           ny = d > 1e-9 ? dy / d : 0
-        shoveBody(a, nx, ny, (push * b.mass) / (a.mass + b.mass))
-        shoveBody(b, -nx, -ny, (push * a.mass) / (a.mass + b.mass))
+        shoveBody(a, nx, ny, (push * b.mass) / (a.mass + b.mass), breaches)
+        shoveBody(b, -nx, -ny, (push * a.mass) / (a.mass + b.mass), breaches)
         stopInto(a, nx, ny)
         stopInto(b, -nx, -ny)
       }

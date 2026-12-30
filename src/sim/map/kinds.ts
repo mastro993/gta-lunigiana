@@ -294,6 +294,19 @@ export const chordIn = (pts: ArrayLike<number>, n: number, end: number): number 
 export const footReach = (cls: string, w: number, verge?: number): number =>
   Math.max(w / 2 + ROAD_PAD, (verge ?? vergeOf(cls, w)) + 0.5)
 
+/**
+ * What encloses a garden, a field or a yard, and how high each stands over the ground, m, where no
+ * source says: design values the user chose (issue #166), low enough to see over a wall.
+ */
+export const ENCLOSURE_HEIGHTS = { wall: 1.2, fence: 1.4, hedge: 1.7 } as const
+/** A garden wall, a fence or a hedge: the barriers of these kinds are enclosures. */
+export type EnclosureKind = keyof typeof ENCLOSURE_HEIGHTS
+/** Whether a barrier of `kind` is an enclosure. */
+export const isEnclosure = (kind: string): kind is EnclosureKind =>
+  Object.hasOwn(ENCLOSURE_HEIGHTS, kind)
+/** A wall this high or higher hides who stands behind it, m, as a hedge does; people see over a lower one. */
+export const HIDES_FROM = 1.6
+
 /** A traffic lane's width, m: a `lanes` tag on a main road (motorway to secondary) gives it this much per lane. */
 export const LANE = 3.5
 

@@ -14,22 +14,25 @@
 //   buildings, AGE = other areas (garages, ruins, station platforms, level crossings), AVI = road
 //   areas, AZR = the mapped area of each sheet, AFE = the rail ballast bed (its bridge and tunnel
 //   spans), VLI = the railway track centrelines only (code 0117; the rest of the layer, mostly
-//   contour lines, is dropped). Some sheets map only part of their frame; where none does, OSM
+//   contour lines, is dropped), recinzioni = the walls, fences and hedges of LGE, its general lines
+//   (the codes of `CTR_CODES`). Some sheets map only part of their frame; where none does, OSM
 //   fills in. A sheet may lack AED, AGE, AVI or AFE (nothing of the kind in it: fivizzano's 24E41
 //   maps no building) and has a VLI file only where a track runs. Two parts listing one sheet write the same files.
 // - ctr2009/<sheet>_<layer>.shp.gz + .dbf.gz: CTR 1:2000, 2009 flight, the old schema, EPSG:6707
 //   (CC BY: 3.0 IT as the cartoteca lists it, 4.0 as its archive's licence states): AE_a = buildings,
 //   AV_a = road areas, AC_a = the mapped area, with the surveyors' names blanked (`SURVEYORS`),
-//   ML_l = the ruins only (code 0205; the rest of the layer, other man-made lines, is dropped). A
+//   ML_l = the ruins only (code 0205), recinzioni = the same layer's walls, fences and hedges, in a
+//   file of their own, as a ruin's id is its record's place in its file; the rest is dropped. A
 //   sheet may lack AE_a or AV_a (it maps no building or road: lucido's 22D02, 22D06, 22D07), and
 //   has an ML_l file only where it draws a ruin (not lucido's 22D06 and 22D07).
 // - ctr10k/<section>_<layer>.shp.gz + .dbf.gz: CTR 1:10 000, the 2010 edition of each section
-//   (CC BY 4.0), the same schema and layers.
+//   (CC BY 4.0), the same schema and layers, but no recinzioni.
 // - dbt2k/<ISTAT>_<layer>.shp.gz + .dbf.gz: DBT 1:2000 of a comune (CC BY 4.0), EPSG:3003, only
 //   the records whose box meets the EPSG:3003 box + 500 m round every part that lists the comune (a
 //   comune's archive holds all of it, and its files are one a comune: `dbtRects`): un_vol =
 //   volumetric units, mn_ind = industrial artefacts, ar_str = road areas, ac_vei = carriageways,
-//   ar_vms = dirt tracks, zona_r = the mapped zones. No field of these names a person (zona_r_dt
+//   ar_vms = dirt tracks, zona_r = the mapped zones, recinzioni = the walls, fences and hedges of
+//   el_div (the types of `DBT_CODES`). No field of these names a person (zona_r_dt
 //   names the survey firms).
 // - sedimi/<part>.shp.gz + .dbf.gz: the dated footprints ("Sedime edificato periodizzato", CC BY 4.0),
 //   EPSG:3003, the records whose box meets the EPSG:3003 box + SEDIMI_PAD round a part whose
@@ -97,6 +100,7 @@ import { fetchedToday, writeRaw } from "./raw-lock.ts"
 import { PARTS, REGION, type Rect, dtmDir, ligDir, osmFile, sedimiFile, ucsFile } from "./region.ts"
 import { fetch7z, fetchZip, findFile, mustFind } from "./rt-cache.ts"
 import { subsetShp } from "./shp.ts"
+import { CTR_CODES, DBT_CODES, ENCLOSURES } from "./survey-enclosures.ts"
 import { UCS_CODES, readUcsFile } from "./ucs.ts"
 
 const ROOT = join(import.meta.dirname, "../..")
@@ -207,6 +211,7 @@ const DBT_LAYERS = {
   ac_vei: "010101_ac_vei",
   ar_vms: "010105_ar_vms",
   zona_r: "000201_zona_r",
+  [ENCLOSURES]: "020209_el_div",
 } as const
 /** The EPSG:3003 box round `rects`, widened by `pad`, on whole metres outwards. */
 const wholeBox = (rects: ReadonlyArray<Rect>, pad: number) =>
@@ -224,10 +229,26 @@ for (const sheet of surveys.ctr) {
   pinLayer(dir, `S_${sheet}_2019_VLI`, out("VLI"), ctrUrl(sheet), {
     cut: (shp, dbf) => subsetShp(shp, dbf, (attrs) => attrs.Cod_CTR === TRACK),
   })
+  pinLayer(dir, `S_${sheet}_2019_LGE`, out(ENCLOSURES), ctrUrl(sheet), {
+    optional: true,
+    cut: (shp, dbf) => subsetShp(shp, dbf, (attrs) => (attrs.Cod_CTR ?? "") in CTR_CODES),
+  })
 }
-for (const sheet of surveys.ctr2009)
+for (const sheet of surveys.ctr2009) {
+  const url = ctrUrl(sheet, 2009)
   // The archive's layers are `<sheet><layer>`, with no underscore between.
-  await pinOldCtr(ctrUrl(sheet, 2009), "ctr2009", sheet, (layer) => `${sheet}${layer}`)
+  await pinOldCtr(url, "ctr2009", sheet, (layer) => `${sheet}${layer}`)
+  pinLayer(
+    await fetchZip(url),
+    `${sheet}ML_l`,
+    join(SURVEYS, "ctr2009", `${sheet}_${ENCLOSURES}`),
+    url,
+    {
+      optional: true,
+      cut: (shp, dbf) => subsetShp(shp, dbf, (attrs) => (attrs.Codice ?? "") in CTR_CODES),
+    },
+  )
+}
 for (const name of surveys.ctr10k) {
   const [, section, year] = name.split("_")
   await pinOldCtr(ctr10kUrl(name), "ctr10k", section!, (layer) => `S_${section}_${year}_${layer}`)
@@ -244,7 +265,12 @@ for (const name of surveys.dbt2k) {
   for (const [layer, member] of Object.entries(DBT_LAYERS)) {
     const out = join(SURVEYS, "dbt2k", `${name.split("_")[1]}_${layer}`)
     const pinned = pinLayer(dir, member, out, source, {
-      cut: (shp, dbf) => meetingBox(shp, dbf, dbtBox),
+      cut: (shp, dbf) => {
+        const near = meetingBox(shp, dbf, dbtBox)
+        return near === undefined || layer !== ENCLOSURES
+          ? near
+          : subsetShp(near.shp, near.dbf, (attrs) => (attrs.el_div_ty ?? "") in DBT_CODES)
+      },
     })
     if (!pinned && layer === "zona_r")
       throw new Error(`${name}: no mapped zone meets EPSG:3003 ${dbtBox.join(",")}`)

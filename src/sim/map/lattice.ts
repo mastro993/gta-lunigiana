@@ -38,7 +38,7 @@ export interface CellGrid {
   /** Cell k's items are `items[starts[k]] … items[starts[k + 1] − 1]`. */
   readonly starts: Int32Array
   readonly items: Int32Array
-  /** Each item's id, ascending with the item: a wall's index in the whole map's list of its kind, a tree's id. */
+  /** Each item's id, ascending with the item: a wall's index in the whole map's list, a tree's id. */
   readonly ids: ArrayLike<number>
   /** `seen[item] === stamp` once the current query has visited the item. */
   readonly seen: Int32Array

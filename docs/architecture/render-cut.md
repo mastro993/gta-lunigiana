@@ -13,7 +13,7 @@ top (`sight`). Every 2 m up to 500 m along each they look for terrain over the l
 first meet it (past the tiles in memory on the coarse grid, `farTerrainY`); then every 0.75 m up to
 100 m (50 m up) for a building (inside its walls, under its ridge or its parapet's top: `topOf` in
 `src/render/buildings/recipes.ts`, kept by the building's index in the whole map's list once worked
-out), a city wall it crosses (`crossesCityWall`, where it meets the wall's line rather than by
+out), a city wall, or a garden wall OSM tags taller than a hedge, it crosses (`crossesWall`, where it meets the wall's line rather than by
 steps, as the wall is thinner than one) and a tree crown as drawn (`inCrown` in `trees.ts`: its
 variant's hull, the planes round each lobe or tier of its crown, as its placement turns, leans and
 scales it, of the tree's site, `siteAt`, its site shapes included, and size, each tree's site read

@@ -38,7 +38,7 @@ import type { ShpRecord } from "./shp.ts"
 import { comune, surveyId } from "./survey-ids.ts"
 
 /** A DBT coordinate (EPSG:3003 easting, northing) in local metres. */
-const local = ([e, n]: readonly [number, number]): P =>
+export const dbtLocal = ([e, n]: readonly [number, number]): P =>
   toLocal(...gaussBoagaToLatLon(e, n, DBT_RESIDUAL))
 
 /** A unit's height over its foot, m, inside which it stands in for an implausible eave. */
@@ -130,7 +130,7 @@ export const readDbt = (dir: string, box = TERRAIN_BOX, reach?: Reach): Survey =
         house = rec.attrs.edifc_id ?? "",
         serial = serialOf(rec.attrs.un_vol_id, "020101")
       return buildingsOf(
-        polygonsOf(rec, local, box),
+        polygonsOf(rec, dbtLocal, box),
         {
           ...claim,
           ...(house === "" ? {} : { record: house }),
@@ -144,8 +144,11 @@ export const readDbt = (dir: string, box = TERRAIN_BOX, reach?: Reach): Survey =
       const claim = ARTEFACTS[rec.attrs.mn_ind_ty ?? ""]
       if (claim === undefined) return []
       const serial = serialOf(rec.attrs.suolo_id, "020201")
-      return buildingsOf(polygonsOf(rec, local, box), { claim }, Number(rec.attrs.mn_ind_qe), (k) =>
-        surveyId("dbt2k", comune(sheet), localId(ARTEFACTS_FROM, serial, k)),
+      return buildingsOf(
+        polygonsOf(rec, dbtLocal, box),
+        { claim },
+        Number(rec.attrs.mn_ind_qe),
+        (k) => surveyId("dbt2k", comune(sheet), localId(ARTEFACTS_FROM, serial, k)),
       ).filter((b) => inReachOf(reach, sheet, b))
     }),
   ]
@@ -158,7 +161,7 @@ export const readDbt = (dir: string, box = TERRAIN_BOX, reach?: Reach): Survey =
   /** A record's road surfaces in the box, named from its `ar_str_uff` when that is a street name. */
   const surfaces = (sheet: string, rec: ShpRecord, paved: boolean): Array<RoadArea> => {
     const name = streetName(rec.attrs.ar_str_uff ?? "")
-    return clippedTo(reach, sheet, rec, local, box).map((rings) => ({
+    return clippedTo(reach, sheet, rec, dbtLocal, box).map((rings) => ({
       ...(name === undefined ? {} : { name }),
       paved,
       rings,
@@ -172,11 +175,11 @@ export const readDbt = (dir: string, box = TERRAIN_BOX, reach?: Reach): Survey =
       roadsWithOne.has(`${sheet} ${rec.attrs.ar_str_id}`) ? [] : surfaces(sheet, rec, true),
     ),
     ...layer(dir, "ar_vms").flatMap(({ sheet, rec }) =>
-      clippedTo(reach, sheet, rec, local, box).map((rings) => ({ paved: false, rings })),
+      clippedTo(reach, sheet, rec, dbtLocal, box).map((rings) => ({ paved: false, rings })),
     ),
   ]
   const mapped = layer(dir, "zona_r").flatMap(({ sheet, rec }) =>
-    clippedTo(reach, sheet, rec, local, box).map((rings) => rings[0]!),
+    clippedTo(reach, sheet, rec, dbtLocal, box).map((rings) => rings[0]!),
   )
   return { buildings, roadAreas, mapped }
 }

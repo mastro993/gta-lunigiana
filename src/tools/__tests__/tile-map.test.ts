@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { wallList } from "../../sim/map/__tests__/wall-kinds.ts"
 import { decodeMap } from "../../sim/map/format/global-file.ts"
 import { decodeTile } from "../../sim/map/format/tile-file.ts"
 import { joinTiles, joinWindow } from "../map-file.ts"
@@ -30,10 +31,8 @@ test("cutMap cuts the dense layers into tiles that joinTiles puts back as they w
   const tiles = global.tiles.map(({ i, j }) => decodeTile(files.get(`${i}_${j}`)!))
   const whole = joinTiles(decodeMap(files.get("")!), tiles)
   assert.deepEqual(Array.from(whole.heightmap.data), data)
-  for (const kind of ["walk", "shore", "drive"] as const)
-    assert.deepEqual(Array.from(whole.walls[kind]), built(data).walls[kind])
-  for (const kind of ["walk", "drive"] as const)
-    assert.deepEqual(Array.from(whole.walls.levels[kind]), built(data).walls.levels[kind])
+  for (const part of ["flat", "flags", "levels"] as const)
+    assert.deepEqual(Array.from(whole.walls[part]), Array.from(built(data).walls[part]))
   assert.deepEqual(Array.from(whole.trees), TREES)
   assert.deepEqual(Array.from(whole.treeIds), [12, 40_000, 2 ** 28 + 5])
   assert.deepEqual(
@@ -70,11 +69,7 @@ test("cutMap writes the listed tiles alone: a wall or tree in an unlisted one go
   const l: BuiltMap = {
     ...whole,
     tiles: whole.tiles.slice(0, 3),
-    walls: {
-      ...whole.walls,
-      walk: [...Array.from(whole.walls.walk), 2, 2, 4, 2],
-      levels: { ...whole.walls.levels, walk: [...Array.from(whole.walls.levels.walk), NaN] },
-    },
+    walls: wallList({ walk: [-3, 5, 1, 5, -10, -10, -8, -9, 2, 2, 4, 2] }),
   }
   const { global, files } = filesOf(l)
   assert.deepEqual([...files.keys()], ["", "-1_-1", "0_-1", "-1_0"])
@@ -86,7 +81,7 @@ test("cutMap writes the listed tiles alone: a wall or tree in an unlisted one go
   // The new wall, midpoint (3, 2), lies 2 m from 0_-1, 3 m from -1_0; 0_0's tree, at (0, 0), on all three, goes to the
   // first in key order, -1_-1.
   assert.deepEqual(
-    tiles.map((t) => Array.from(t.wallIds.walk)),
+    tiles.map((t) => Array.from(t.walls.ids)),
     [[1], [2], [0]],
   )
   assert.deepEqual(
@@ -94,7 +89,7 @@ test("cutMap writes the listed tiles alone: a wall or tree in an unlisted one go
     [[12, 40_000], [2 ** 28 + 5], []],
   )
   const joined = joinTiles(decodeMap(files.get("")!), tiles)
-  assert.deepEqual(Array.from(joined.walls.walk), l.walls.walk)
+  assert.deepEqual(Array.from(joined.walls.flat), Array.from(l.walls.flat))
   assert.deepEqual(Array.from(joined.trees), TREES)
 })
 
@@ -299,7 +294,7 @@ test("joinWindow joins the tiles it is given alone: their grid, their vectors by
   const west = joinWindow(stamped.global, [decoded.get("-1_-1")!])
   assert.deepEqual(west.roadIds, [])
   assert.deepEqual(west.buildings, [whole.buildings[0]])
-  assert.deepEqual(Array.from(west.walls.walk), [-10, -10, -8, -9])
+  assert.deepEqual(Array.from(west.walls.flat), [-10, -10, -8, -9])
   assert.throws(
     () => joinWindow(stamped.global, [{ ...decoded.get("0_0")!, i: 9 }]),
     /tile 9_0 is not in the map/,

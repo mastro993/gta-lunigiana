@@ -151,7 +151,10 @@ walk, sorts it first:
   answers every level: `wallsAlong` (`src/sim/body.ts`) keeps the walls a body meets standing at the
   level it is
   given (`meets`: a wall with no level, or one on one level with it, `onOneLevel`), every wall when
-  it is given none. The physics, the contacts and the trains' strikes give a car's wheels
+  it is given none, and takes the breached stretches out of the fences and hedges when it is given the
+  `Breaches`, as every system that moves or looks for a body does; the lanes, the parked spots and the
+  spawns read the map alone. Each wall also carries what it says (`flags`, `WALL`): `inSight` looks past
+  a garden wall and a fence. The physics, the contacts and the trains' strikes give a car's wheels
   (`wheelsAt`), `carClear` the level it is asked at (a traffic spawn's road surface, a parked spot's
   settled wheels, a teleport's ground), and the baked lanes their road's surface where the edge
   passes nearest a parapet. Everyone on foot gives their `Footing`: the player's step

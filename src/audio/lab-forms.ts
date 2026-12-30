@@ -162,6 +162,7 @@ export const PLAYED = {
   explosion: { kind: "explosion", surface: "asphalt" },
   thud: { kind: "thud", speed: 8 },
   melee: { kind: "melee", contact: "hit", heavy: false },
+  break: { kind: "break", what: "fence", speed: 10 },
   clunk: { kind: "clunk", speed: 3, heavy: false },
   door: { kind: "door", model: "panda", open: false },
   ignition: { kind: "ignition", model: "panda" },

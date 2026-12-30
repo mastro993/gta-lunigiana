@@ -192,7 +192,8 @@ Liguria's sources over a part's rectangles from the Geoportale's GeoServer into
 `tipi-2010.json.gz`, `FOREST_EDITIONS`: the woods' polygons and, of the 2025 edition, the rivers'
 beds, whose bounding boxes meet the box round the part's 2 km tiles, since its trees stand on the
 whole of them; `pnpm fetch-lig <part> tipi` fetches them alone, for a part fetched before them), the
-NC5's five layers, the DTM's crops, the land use, the beaches (`spiagge.json.gz`: the polygons whose
+NC5's five layers of areas and its two of lines, the walls and the fences (`nc5LineFile` in
+`nc5-lines.ts`; `pnpm fetch-lig <part> recinzioni` fetches those two alone), the DTM's crops, the land use, the beaches (`spiagge.json.gz`: the polygons whose
 bounding boxes meet the part's box, in the land use's shape, each its `ogr_fid`, its physical
 character's code and its rings on decimetres, no other attribute, as the build reads none) and the
 sea floor's isobaths (`isobaths.json.gz`: the lines whose bounding boxes meet the part's box grown

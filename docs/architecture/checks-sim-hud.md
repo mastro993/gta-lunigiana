@@ -13,7 +13,7 @@ by `pnpm test:long`, both files are named):
   joyride twice, with the handling off its real values (`SetHandling`), the clock at ten game
   minutes a step (`SetClock { rate: 600 }`: 100 game hours of weather, its days planned from the
   weather seed, the roads wetting and drying under the car), a car crashing into a house wall to
-  drive on misfiring and a wreck blowing up beside a passer-by, and requires identical state,
+  drive on misfiring, one going through a garden's fence and a wreck blowing up beside a passer-by, and requires identical state,
   transient components included. Its cast reaches the population's state: a mother, her son and
   their dog on a lead come on a man lying dead (shocked, they run), a cat sits across the street,
   and `PopulateParked` parks cars 90–300 m round the player (`Parked`) and takes a parked car's
@@ -76,6 +76,14 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   backs up short of the car queued behind, waits for a car beside its front as it steers back
   into its lane, backs up straight past a car alongside, and keeps slower and further back on a
   wet road, each on the first seed from 1 on which its car backs up rather than turns round.
+- `src/sim/__tests__/breaches.test.ts`: the speed from which a vehicle breaks a fence or a hedge, what
+  the break costs it, the width a breach opens and what it leaves of a segment. `enclosures.test.ts`, on
+  enclosures of the built map: a Panda stopped by a fence at 18 km/h, a hedge at 8 and a garden wall at
+  50, through a fence at 24 and a hedge at 13, and on at 46 after a fence at 50, only scuffed; a breach
+  walked and seen through, kept by a save and mended once the player is over 400 m off, but not round a
+  car; one price for a fence gone through aslant, by seven models, to 10° off its line, and another for a car
+  that comes back through the breach off its middle; a person between the car and the fence; people seen over
+  a wall and through a fence, not through a hedge, and none of the three struck through.
 - `src/sim/__tests__/viaduct.test.ts` (parapets, issue #91, at the crossing `viaduct.ts` finds
   for the level tests too): a Panda driven across the SR445's viaduct west of Gragnola over the
   residential road under it, either way, stays on the deck (before, it dropped 8 m onto that

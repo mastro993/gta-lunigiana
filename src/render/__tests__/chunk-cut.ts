@@ -6,10 +6,10 @@ import { MAP } from "../../sim/map/index.ts"
 import { streetLampPiece } from "../buildings/front-lamps.ts"
 import { buildingPiece } from "../buildings/piece.ts"
 import { chunkRect, chunkOf } from "../chunks.ts"
-import { cityWallPiece } from "../city-walls.ts"
 import { boxOver, emptySink, type Piece, type Sink } from "../geometry.ts"
 import { liftPieces } from "../lifts.ts"
 import { roadPieces, waterPiece } from "../lines.ts"
+import { barrierPiece } from "../pieces.ts"
 import type { Pieces } from "../pieces.ts"
 import { railPieces } from "../rail.ts"
 import { streetLampOf } from "../sky/lamps.ts"
@@ -46,7 +46,7 @@ export const wholeBuild = (vectors: Vectors): Array<Piece> => {
   return [
     ...vectors.buildings.items.map(buildingPiece),
     ...lines,
-    ...vectors.barriers.items.filter((b) => b.kind === "city_wall").map(cityWallPiece),
+    ...vectors.barriers.items.flatMap((b) => barrierPiece(b)?.() ?? []),
     ...railPieces(() => lines),
     ...stationPieces(),
     ...liftPieces(),

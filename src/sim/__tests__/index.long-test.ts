@@ -160,6 +160,10 @@ test("saves: a snapshot taken mid-joyride, in a thunderstorm, restores through J
       ),
     "and a car misfires after its crash",
   )
+  assert.ok(
+    a.heard.impacts.some((i) => i.broke !== undefined),
+    "another goes through a fence, whose breach is saved too",
+  )
   assert.equal(a.heard.explosions.length, 1, "and a wreck blows up")
   assert.ok(
     a.world().peds.some((p) => p.dead !== undefined && p.dead > 0),

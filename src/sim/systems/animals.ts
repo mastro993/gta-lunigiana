@@ -41,6 +41,7 @@ import {
   TrainMotion,
   Vehicle,
   Whistle,
+  Breaches,
 } from "../schema.ts"
 import { FLOW, specificDischarge } from "../water/flow.ts"
 import { waterUnder, walkDry } from "../water/rivers.ts"
@@ -162,6 +163,7 @@ export const Animals = Game.System(
       rng: Game.System.writeResource(Rng),
       time: Game.System.thisTick(Game.System.readResource(Time)),
       rivers: Game.System.readResource(Rivers),
+      breaches: Game.System.readResource(Breaches),
     },
     events: {
       honks: Game.System.readEvent(Honk),
@@ -171,6 +173,7 @@ export const Animals = Game.System(
     commands: Game.System.commands(Game.System.removes(Follows)),
   },
   ({ queries, resources, events, commands }) => {
+    const breaches = resources.breaches.get()
     const { step, dt } = resources.time.get()
     if (dt <= 0) return
     const random = Random.draw(resources.rng),
@@ -252,6 +255,7 @@ export const Animals = Game.System(
           wet !== undefined,
           q,
           ground,
+          breaches,
         )
         const real = Vec2.scale(Vec2.subtract(moved.position, pose), 1 / dt)
         const look = facing ?? (Vec2.lengthSquared(real) > 0.01 ? real : undefined)
@@ -281,7 +285,7 @@ export const Animals = Game.System(
           WADE_ACCEL,
           dt,
         )
-        const moved = walkBy(pose, Vec2.scale(velocity, dt), r, ground)
+        const moved = walkBy(pose, Vec2.scale(velocity, dt), r, ground, breaches)
         const real = Vec2.scale(Vec2.subtract(moved.position, pose), 1 / dt)
         data.pose.set({
           x: moved.position.x,
@@ -293,7 +297,7 @@ export const Animals = Game.System(
       }
       if (data.down.present || data.dead.present) {
         const velocity = slide({ x: motion.vx, y: motion.vy }, dt)
-        const moved = walkBy(pose, Vec2.scale(velocity, dt), r, ground)
+        const moved = walkBy(pose, Vec2.scale(velocity, dt), r, ground, breaches)
         data.pose.set({ x: moved.position.x, y: moved.position.y, angle: pose.angle })
         data.motion.set({ vx: velocity.x, vy: velocity.y, spin: 0 })
         continue
@@ -331,7 +335,16 @@ export const Animals = Game.System(
         const still = vx * vx + vy * vy < 0.01 && Vec2.distanceSquared(spot, pose) < NEAR * NEAR
         const velocity = still
           ? Vec2.zero
-          : followVelocity(pose, spot, at, { x: vx, y: vy }, fauna.run, leader.route.get(), ground)
+          : followVelocity(
+              pose,
+              spot,
+              at,
+              { x: vx, y: vy },
+              fauna.run,
+              leader.route.get(),
+              ground,
+              breaches,
+            )
         const real = place(
           velocity,
           still ? { x: Ops.cos(at.angle), y: Ops.sin(at.angle) } : undefined,

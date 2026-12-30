@@ -32,6 +32,8 @@ import {
 
 const ROOT = join(import.meta.dirname, "../../..")
 const SHA = "a".repeat(64)
+/** SHA as a lock file writes it. */
+const SHA64 = Buffer.from(SHA, "hex").toString("base64url")
 
 const dirs: Array<string> = []
 after(() => {
@@ -90,9 +92,9 @@ test("a lock is written sorted by path, one entry to a line, and read back", () 
     "contributor/gta-lunigiana/raw-20261208"
   ],
   "files": {
-    "lunigiana.osm.gz": ["${SHA}",3,0,0],
-    "osm/cesena.osm.gz": ["${SHA}",4,0,1],
-    "rt/ucs.json.gz": ["${SHA}",5,1]
+    "lunigiana.osm.gz": ["${SHA64}",3,0,0],
+    "osm/cesena.osm.gz": ["${SHA64}",4,0,1],
+    "rt/ucs.json.gz": ["${SHA64}",5,1]
   }
 }
 `,
@@ -165,9 +167,9 @@ test("a lock holds each step of the sources, each source and each release once, 
     "raw-20261031",
     "contributor/gta-lunigiana/raw-20261031",
   ])
-  assert.deepEqual(file.files["osm/lucido.osm.gz"], [SHA, 4, 0, 0, "lunigiana.osm.gz"])
-  assert.deepEqual(file.files["rt/dtm/0_2.bin"], [SHA, 3, 2, 1])
-  assert.deepEqual(file.files["rt/dtm/0_3.bin"], [SHA, 5, 2, 2])
+  assert.deepEqual(file.files["osm/lucido.osm.gz"], [SHA64, 4, 0, 0, "lunigiana.osm.gz"])
+  assert.deepEqual(file.files["rt/dtm/0_2.bin"], [SHA64, 3, 2, 1])
+  assert.deepEqual(file.files["rt/dtm/0_3.bin"], [SHA64, 5, 2, 2])
   assert.deepEqual(readLock(lock), entries)
 })
 
@@ -187,31 +189,32 @@ test("a lock that is not the form a lock file takes, or names an entry it cannot
     ...more,
     files,
   })
-  const pin = (more: Record<string, unknown>) => file({ "a.bin": [SHA, 3, 0, 0] }, more)
+  const pin = (more: Record<string, unknown>) => file({ "a.bin": [SHA64, 3, 0, 0] }, more)
   for (const [label, contents] of [
     ["a short hash", file({ "a.bin": ["abc", 3, 0, 0] })],
-    ["a source of no steps", file({ "a.bin": [SHA, 3, 0] }, { sources: [[]] })],
-    ["an empty source", file({ "a.bin": [SHA, 3, 0] }, { segments: [""] })],
-    ["an asset outside a raw release", file({ "a.bin": [SHA, 3, 0, 0] }, { tags: ["v1.0"] })],
-    ["an asset with no name", file({ "a.bin": [SHA, 3, 0, 0, ""] })],
+    ["a hash in hex", file({ "a.bin": [SHA, 3, 0, 0] })],
+    ["a source of no steps", file({ "a.bin": [SHA64, 3, 0] }, { sources: [[]] })],
+    ["an empty source", file({ "a.bin": [SHA64, 3, 0] }, { segments: [""] })],
+    ["an asset outside a raw release", file({ "a.bin": [SHA64, 3, 0, 0] }, { tags: ["v1.0"] })],
+    ["an asset with no name", file({ "a.bin": [SHA64, 3, 0, 0, ""] })],
     ["a fork that is not owner/repo", pin({ tags: ["contributor/raw-20261030-2"] })],
     ["a fork outside owner/repo's names", pin({ tags: ["contributor/../raw-20261030-2"] })],
     ["a fork owner that reads as a flag", pin({ tags: ["-R/x/raw-20261030-2"] })],
-    ["a path out of data/raw", file({ "../a.bin": [SHA, 3, 0, 0] })],
-    ["a dotfile", file({ "rt/.DS_Store": [SHA, 3, 0, 0] })],
-    ["an entry of too few fields", file({ "a.bin": [SHA, 3] })],
-    ["an entry of too many", file({ "a.bin": [SHA, 3, 0, 0, "a.bin", 1] })],
+    ["a path out of data/raw", file({ "../a.bin": [SHA64, 3, 0, 0] })],
+    ["a dotfile", file({ "rt/.DS_Store": [SHA64, 3, 0, 0] })],
+    ["an entry of too few fields", file({ "a.bin": [SHA64, 3] })],
+    ["an entry of too many", file({ "a.bin": [SHA64, 3, 0, 0, "a.bin", 1] })],
     ["an entry in the old form", { "a.bin": { sha256: SHA, bytes: 3, source: "s" } }],
   ] as const) {
     writeFileSync(lock, JSON.stringify(contents))
     assert.throws(() => readLock(lock), v.ValiError, label)
   }
   for (const [label, contents, what] of [
-    ["a source out of range", file({ "a.bin": [SHA, 3, 1] }), /source 1 of 1/],
-    ["a tag out of range", file({ "a.bin": [SHA, 3, 0, 1] }), /tag 1 of 1/],
+    ["a source out of range", file({ "a.bin": [SHA64, 3, 1] }), /source 1 of 1/],
+    ["a tag out of range", file({ "a.bin": [SHA64, 3, 0, 1] }), /tag 1 of 1/],
     [
       "a step out of range",
-      file({ "a.bin": [SHA, 3, 0] }, { sources: [[0, 1]] }),
+      file({ "a.bin": [SHA64, 3, 0] }, { sources: [[0, 1]] }),
       /segment 1 of 1/,
     ],
   ] as const) {

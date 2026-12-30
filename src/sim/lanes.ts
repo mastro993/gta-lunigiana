@@ -166,7 +166,7 @@ const wallsBeside = (edge: number, ab: Lane, pad: number): ReadonlyArray<Wall> =
         Math.max(across(s.ax, s.ay), across(s.bx, s.by)) >= -pad &&
         Math.min(across(s.ax, s.ay), across(s.bx, s.by)) <= pad,
     )
-    .map(({ ax, ay, bx, by, level }) => ({ ax, ay, bx, by, level }))
+    .map(({ ax, ay, bx, by, level, flags }) => ({ ax, ay, bx, by, level, flags }))
 }
 
 /** Of `walls`, those a body standing at (x, y) on `edge`'s road meets, at its level there as traffic stands (`carClear`'s). */

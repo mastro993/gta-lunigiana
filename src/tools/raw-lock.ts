@@ -55,6 +55,12 @@ const LockSchema = v.record(
 
 /** A table index in a lock file. */
 const Index = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+/** A SHA-256 in a lock file: base64url's 43 characters, where hex takes 64 (93 KB of 4,454 files' lock). */
+const Sha = v.pipe(
+  v.string(),
+  v.regex(/^[\w-]{43}$/),
+  v.transform((sha) => Buffer.from(sha, "base64url").toString("hex")),
+)
 /**
  * The lock as `data/raw.lock.json` holds it, which keeps the file small (1.13 MB as one object of
  * entries per file, 0.37 MB so; a part adds 0.05–0.1 MB):
@@ -63,7 +69,7 @@ const Index = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
  *   once and a source is the list of its steps' indices in `segments`; each distinct source once;
  * - `tags`: the releases the assets lie under, each its tag, in `REPO`, or `owner/repo/` and the
  *   tag in a fork a contributor pinned to (an entry's `from`, which two forks can share a tag in);
- * - `files`: a file's `[sha256, bytes, source]`, a pinned one's `[…, tag]` or, for an asset not
+ * - `files`: a file's `[sha256, bytes, source]`, its hash in base64url (`Sha`), a pinned one's `[…, tag]` or, for an asset not
  *   named after its path (`assetName`), `[…, tag, name]`, the indices into `sources` and `tags`.
  */
 const FileSchema = v.strictObject({
@@ -73,9 +79,9 @@ const FileSchema = v.strictObject({
   files: v.record(
     v.string(),
     v.union([
-      v.strictTuple([v.string(), v.number(), Index]),
-      v.strictTuple([v.string(), v.number(), Index, Index]),
-      v.strictTuple([v.string(), v.number(), Index, Index, v.string()]),
+      v.strictTuple([Sha, v.number(), Index]),
+      v.strictTuple([Sha, v.number(), Index, Index]),
+      v.strictTuple([Sha, v.number(), Index, Index, v.string()]),
     ]),
   ),
 })
@@ -167,7 +173,7 @@ export const writeLock = (lock: Lock, path = LOCK_PATH): void => {
       const entry = lock[file]!,
         steps = entry.source.split(STEP).map((step) => indexIn(segments, step))
       const row: Array<string | number> = [
-        entry.sha256,
+        Buffer.from(entry.sha256, "hex").toString("base64url"),
         entry.bytes,
         indexIn(sources, JSON.stringify(steps)),
       ]

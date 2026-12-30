@@ -9,7 +9,8 @@ its durability its crashes have used up, from 0 (as new) to 1 (destroyed). Nothi
 ### What a crash costs and what it shows
 
 - **What a crash costs.** Each `Impact` is a hit at the struck vehicle's barrier-equivalent speed:
-  the speed into a wall that would shake it as hard. A wall counts at the impact's speed; two
+  the speed into a wall that would shake it as hard. A wall counts at the impact's speed, a fence or a
+  hedge that breaks at the speed it cost the car ([Breaking a fence or a hedge](driving.md#breaking-a-fence-or-a-hedge)); two
   vehicles split their closing speed by mass, each taking the other's share, so a Panda driven
   into the laden truck takes 96% of it and the truck 4%. A landing on the wheels (`under`) counts
   less the 2 m/s the bump stops take, and a side or the roof striking the ground counts at least
@@ -126,8 +127,9 @@ the 44 traffic vehicles on the map in that time (24 at once) took any damage, at
 
 ## Knockdowns, deaths and score
 
-`Contacts` (`systems/contacts.ts`) resolves touching bodies after physics. Nothing is ever shoved
-through a wall.
+`Contacts` (`systems/contacts.ts`) resolves touching bodies after physics, shoving them apart (`src/sim/shoving.ts`). Nothing is ever
+shoved through a wall; a fence or a hedge breaks behind someone a fast car pushes into it ([Breaking a
+fence or a hedge](driving.md#breaking-a-fence-or-a-hedge)).
 
 - **Car and car**: they separate by mass share and exchange an impulse (restitution 0.2).
 - **Car and a standing person or a light animal** (a dog, a cat, a pig): a car moving into them

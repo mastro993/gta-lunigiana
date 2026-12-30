@@ -1,6 +1,7 @@
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
-import { forwardSpeed, moveCar, wallsAlong } from "../body.ts"
+import { forwardSpeed, moveCar, wallsAlong, carCircles, carRadius } from "../body.ts"
+import { breakThrough, passing } from "../breaches.ts"
 import { overturned, type Rig, rigFor, RIGS, wheelsAt } from "../chassis.ts"
 import { destroyed, NEW_ENGINE, type Wear } from "../damage.ts"
 import { BRAKING, driveForce, shiftGear } from "../drivetrain.ts"
@@ -25,6 +26,7 @@ import {
   Time,
   Vehicle,
   Weather,
+  Breaches,
 } from "../schema.ts"
 import { airAt } from "../sky/climate.ts"
 import { DRY, type GroundWeather } from "../sky/local.ts"
@@ -37,6 +39,8 @@ import { inReach, playerPose } from "./reach.ts"
 
 /** Wall hits: share of the impact speed bounced back, and speed lost per m/s of impact. */
 const BOUNCE = 0.2
+/** The most fences and hedges a car breaks in one step: two side by side, and one across its corner. */
+const BREAKS = 3
 const IMPACT_LOSS = 0.04
 /** Hits slower than this (m/s) are float noise; how loud a real one sounds is the audio host's call. */
 const NOISE = 0.05
@@ -311,7 +315,7 @@ const waterAround = (
  * it; the throttle against the motion is the brake pedal and the handbrake locks the rear wheels;
  * then the body moves on its springs and tyres (`integrate`), and its planar move is swept against
  * the drive walls: a hit keeps the sliding part, bounces a little and costs speed by how hard it
- * was. Wall and ground hits are Impact events, sliding tyres Skid events. A vehicle at rest with
+ * was, but a fence or a hedge hit hard enough breaks and lets it through (`breakThrough`). Wall and ground hits are Impact events, sliding tyres Skid events. A vehicle at rest with
  * its pedal up sleeps until something moves it, unless it stands in a river, which buoys it, drags
  * it with its current and stalls its engine once over the air intake. One beyond the player's reach stands frozen (`inReach`).
  */
@@ -337,6 +341,7 @@ export const VehiclePhysics = Game.System(
       weather: Game.System.readResource(Weather),
       clock: Game.System.readResource(GameClock),
       rivers: Game.System.readResource(Rivers),
+      breaches: Game.System.writeResource(Breaches),
     },
     events: { impact: Game.System.writeEvent(Impact), skid: Game.System.writeEvent(Skid) },
   },
@@ -396,16 +401,48 @@ export const VehiclePhysics = Game.System(
       // body into a wall is undone; if moving at all does, the car stays put.
       let vx = body.vx,
         vy = body.vy
-      const delta = { x: body.x - pose.x, y: body.y - pose.y }
-      const walls = wallsAlong(
-        "drive",
-        pose.x,
-        pose.y,
-        delta.x,
-        delta.y,
-        spec.length / 2 + 0.5,
-        wheelsAt(spec, chassis),
-      )
+      let delta = { x: body.x - pose.x, y: body.y - pose.y }
+      const wallsOn = () =>
+        wallsAlong(
+          "drive",
+          pose.x,
+          pose.y,
+          delta.x,
+          delta.y,
+          spec.length / 2 + 0.5,
+          wheelsAt(spec, chassis),
+          resources.breaches.get(),
+        )
+      let walls = wallsOn()
+      // A fence or a hedge it hits hard enough gives way: the car goes on through the breach with the speed that leaves it.
+      for (let n = 0; n < BREAKS; n++) {
+        const broken = breakThrough(
+          walls,
+          pose,
+          carCircles(model, body.angle),
+          carRadius(model),
+          spec.mass,
+          { x: vx, y: vy },
+          delta,
+          passing(resources.breaches.get(), step),
+        )
+        if (broken === undefined) break
+        const { breach, widens, kind, speed, lost, velocity } = broken
+        resources.breaches.update((all) => [...all, { ...breach, since: step }])
+        if (!widens)
+          events.impact.emit({
+            hit: "wall",
+            x: breach.x,
+            y: breach.y,
+            speed,
+            mass: spec.mass / 1000,
+            car: entity.id,
+            broke: { kind, lost },
+          })
+        delta = { x: delta.x + (velocity.x - vx) * dt, y: delta.y + (velocity.y - vy) * dt }
+        ;({ x: vx, y: vy } = velocity)
+        walls = wallsOn()
+      }
       const turned = moveCar(model, pose, body.angle, delta, walls)
       const moved = turned ?? moveCar(model, pose, pose.angle, delta, walls)
       // An undone turn keeps the heading, plus the half turn if the body's angles folded past vertical this step.

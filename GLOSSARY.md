@@ -361,6 +361,10 @@ _Avoid_: same height, same floor, level with
 What two bodies on one level can do at a point: touch, see or scare each other, get in. Bodies not on one level pass as if the other were not there.
 _Avoid_: collide (only one kind of meeting), interact
 
+**Breach**:
+The gap a vehicle leaves in a fence or a hedge it breaks (`Breaches`): people, animals and vehicles pass and see through it, until it mends once the player is far off.
+_Avoid_: Hole, opening (a gate's, or a way's through a barrier)
+
 **Point level**:
 A level taken as one height over the whole body: a person's, an animal's, a train car's, a wall's.
 
@@ -503,6 +507,14 @@ _Avoid_: Jetty, boardwalk
 **City wall**:
 A town's or a fortress's wall as OSM maps it (`city_wall`): a barrier with a height, drawn in stone, that stops walkers and vehicles and opens at its gates and the ways through it.
 _Avoid_: Town wall, rampart, citywalls (OSM's `historic` value)
+
+**Enclosure**:
+A garden wall, a fence or a hedge, whatever it closes (a garden, a yard, a field): a barrier of one of those kinds (`isEnclosure`), drawn where a survey or OSM maps it.
+_Avoid_: Plot, boundary, railing (a balcony's)
+
+**Street strip**:
+The ground beside a street's carriageway that enclosures keep off, for the people who walk and the cars that park there (`STRIP` in `src/tools/enclosures.ts`).
+_Avoid_: Verge (the line people walk), kerb (a tunnel's, `BORE_KERB`)
 
 **Breakwater barrier**:
 A breakwater's or a groyne's outline (`breakwater`): a wall that stops vehicles alone, as a guard rail does, round rock raised 1.5 m over the sea.

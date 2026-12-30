@@ -6,7 +6,7 @@ import { Vector3 } from "three"
 import { MAP } from "../../sim/map/index.ts"
 import { tileVectors, tilesOver } from "../../sim/map/tiles.ts"
 import { chunkOf, chunkRect } from "../chunks.ts"
-import { cityWallPiece, crossesCityWall } from "../city-walls.ts"
+import { cityWallPiece, crossesWall } from "../city-walls.ts"
 import { emptySink, type Sink } from "../geometry.ts"
 import { terrainY } from "../ground.ts"
 import { sight } from "../sightline.ts"
@@ -118,7 +118,7 @@ test("a city wall between a person and the camera hides them, but not over its t
     ground = terrainY(best.x, best.y)
   /** Whether the wall stands between the camera and a point `off` m to its left, `over` m over the ground on it. */
   const crossed = (off: number, over: number) =>
-    crossesCityWall(
+    crossesWall(
       {
         x: best.x + best.nx * off,
         y: best.y + best.ny * off,

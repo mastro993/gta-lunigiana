@@ -1,3 +1,4 @@
+import { wallList } from "../../sim/map/__tests__/wall-kinds.ts"
 // The small map the cut's and the upgrader's tests build: four tiles meeting at the origin, with
 // vectors over them or without.
 import { MAP_VERSION } from "../../sim/map/format/sections.ts"
@@ -41,12 +42,12 @@ export const built = (data: ReadonlyArray<number>): BuiltMap => ({
   graph: { xy: [], edges: [], traffic: [], walk: [] },
   // A wall across the x = 0 seam (its midpoint east of it), one in the south-west tile, a shore wall
   // on the edge; the drive wall at a level (a parapet's).
-  walls: {
+  walls: wallList({
     walk: [-3, 5, 1, 5, -10, -10, -8, -9],
-    shore: [12, -12, 12, 12],
     drive: [-3, 5, 1, 5],
-    levels: { walk: [NaN, NaN], drive: [148.5] },
-  },
+    shore: [12, -12, 12, 12],
+    levels: { drive: [148.5] },
+  }),
   // Sparse ids, as the scatter numbers trees (lattice cells, treetops past 2^28): in id order the
   // trees are not in their tiles' order (0_0's comes before 0_-1's). Two parts, each in id order:
   // the first tile's and the second's trees.

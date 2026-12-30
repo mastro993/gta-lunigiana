@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { pointInRing, segDist2 } from "../../sim/collide.ts"
+import { wallsOf } from "../../sim/map/__tests__/wall-kinds.ts"
 import { coverAt } from "../../sim/map/cover.ts"
 import { decodeTile } from "../../sim/map/format/tile-file.ts"
 import { type Barrier, type Building, heightAt, MAP, treesIn } from "../../sim/map/index.ts"
@@ -218,7 +219,7 @@ test("walls: the nearest source wins, a trunk by a house wall is the trunk; a ba
   let bank: { readonly x: number; readonly y: number } | undefined
   // In the four tiles by Monzone, meeting at (0, 0).
   for (const key of tilesOver(-1, -1, 1, 1))
-    bank ??= wildBank(decodeTile(tileFromDisk(key)).walls.drive)
+    bank ??= wildBank(wallsOf(decodeTile(tileFromDisk(key)).walls, "drive").walls)
   assert.ok(bank !== undefined, "a wooded bank")
   assert.equal(wallAt(bank.x, bank.y), "earth")
 })

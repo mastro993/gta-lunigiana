@@ -15,6 +15,7 @@ import { extractBuildings } from "./building-features.ts"
 import { lifted } from "./chains.ts"
 import { cityWalls } from "./city-walls.ts"
 import { coastIndex, coastLines, seaAreas, shoreLines } from "./coast.ts"
+import { collect } from "./collect.ts"
 import { conflateRail } from "./conflate.ts"
 import { readCtrRail, splitIn } from "./ctr-rail.ts"
 import { fitRoads, pavedAreas } from "./ctr.ts"
@@ -22,6 +23,7 @@ import { extractCulverts } from "./culverts.ts"
 import { readDatedFootprints, stoodIn1954 } from "./dated-footprints.ts"
 import { fitDistricts } from "./districts.ts"
 import { type Dem, loadDtm, loadGeoDtm, sourceAreas } from "./dtm.ts"
+import { enclosures } from "./enclosures.ts"
 import {
   extractAreas,
   extractBarriers,
@@ -234,13 +236,16 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
       ends,
       routes,
     )
+  const runs = allRail.filter((r, i) => running[i]! && !lifted(r)),
+    track = runs.map((r) => flatLine(r.pts))
   const offTrack = moveOffTrack(
     roads,
-    allRail.filter((r, i) => running[i]! && !lifted(r)),
+    runs,
     allRail.filter(lifted),
     platforms.map((p) => p.rings),
     dem.at,
   )
+  collect()
   const { held, beyond: buildingsBeyond } = extractBuildings(osm, survey)
   // Each building's age, where Regione Toscana's dated footprints say it, read off its whole outline.
   const stood = stoodIn1954(
@@ -254,16 +259,19 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
     const old = stood(b)
     return old === undefined ? b : { ...b, evidence: { ...b.evidence, old } }
   })
-  const buildings = clipBuildings(dated, roads),
-    barriers: Array<Barrier> = [
-      ...openBarriers([...extractBarriers(osm), ...shore.barriers], roads),
-      ...cityWalls(osm, roads),
-    ],
-    // Stops and the Equi foot crossing stand where the rail took their nodes.
-    pois = extractPois(osm).map((p) => {
-      const to = p.kind.startsWith("area:") ? undefined : moves.get(String(p.id))
-      return to === undefined ? p : { ...p, x: r1(to.x), y: r1(to.y) }
-    })
+  const buildings = clipBuildings(dated, roads)
+  collect()
+  const barriers: Array<Barrier> = [
+    ...openBarriers([...extractBarriers(osm), ...shore.barriers], roads),
+    ...cityWalls(osm, roads),
+    ...enclosures(osm, survey.enclosures ?? [], { roads, buildings, track }),
+  ]
+  collect()
+  // Stops and the Equi foot crossing stand where the rail took their nodes.
+  const pois = extractPois(osm).map((p) => {
+    const to = p.kind.startsWith("area:") ? undefined : moves.get(String(p.id))
+    return to === undefined ? p : { ...p, x: r1(to.x), y: r1(to.y) }
+  })
   // The aerialways, those with both ends in play, a station left off where a building stands by it.
   const lifts = extractLifts(osm, {
     inside: (x, y) => inPlay(x, y),

@@ -24,10 +24,11 @@ import {
   TOWARD,
 } from "../testing.ts"
 import { VEHICLES } from "../vehicles.ts"
+import { across, siteOf } from "./enclosures.ts"
 
 /**
  * Walk to a car, drive it hard around Via Cesare Battisti, the view following it, get out and turn the view, while another car crashes into a house wall and
- * goes on pushing at it on its worn, misfiring engine, and a wreck across the road blows up, killing a bystander and setting
+ * goes on pushing at it on its worn, misfiring engine, a third goes through a garden's fence, and a wreck across the road blows up, killing a bystander and setting
  * the car beside it on fire: every system has work to do.
  */
 export const joyride: Timeline = [
@@ -73,6 +74,7 @@ export const joyrideCast = (() => {
       cars: [
         parkedCar("panda", 0xb8312b, ON_BATTISTI),
         rolling("panda", { ...facing(4.85), angle: TOWARD }, 34, 1),
+        rolling("panda", across(siteOf("fence", { ...ON_BATTISTI, reach: 280 }), -6), 14, 0),
         // Its blast at step 125 lights the neighbour's fuse, 5–10 s (300–600 steps) from step 126: still
         // lit at the save, step 420, whatever the draw.
         burning("panda", FAR, 125),

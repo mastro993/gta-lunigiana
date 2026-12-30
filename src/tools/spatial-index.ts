@@ -130,7 +130,7 @@ export const segIndex = <T>(bucket = 16) => {
 
 /**
  * `segIndex` over a fixed set of flat (ax, ay, bx, by) segments, all with buffer radius `r`, the
- * segments of `parts` one after another (the clearance's walls and their shore's, with no copy of
+ * segments of `parts` one after another (the clearances' walls and their shore's, with no copy of
  * both): the same buckets, each one's segment indices packed into one Int32Array in the order added
  * (an object a segment and an array a bucket took about 500 MB at Lunigiana's 1.7 million walls).
  * The query calls `visit` with the index of each segment whose buffer contains (x, y), in index
@@ -177,8 +177,8 @@ export const staticSegs = (parts: ReadonlyArray<ArrayLike<number>>, r: number, b
     j0 = Math.min(j0, c)
     j1 = Math.max(j1, d)
   }
-  const cols = count === 0 ? 0 : i1 - i0 + 1,
-    rows = count === 0 ? 0 : j1 - j0 + 1
+  const cols = i1 < i0 ? 0 : i1 - i0 + 1,
+    rows = i1 < i0 ? 0 : j1 - j0 + 1
   // Bucket q's segments are items[starts[q] .. starts[q + 1]): count them, sum, then fill. The counts
   // go one place on, so that the fill moves each bucket's start to its end, the next one's start.
   const starts = new Int32Array(cols * rows + 2)

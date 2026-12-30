@@ -255,8 +255,8 @@ byte a cell, and their trace, a bit a crossing; and the buckets of the spawns' c
 over the walls' and the trees' box. The DTM grows with the tiles' rows' spans. What grows with the
 data and peaks at the spawns: the trees, 12 and 4 bytes each with their ids, which woods grow most,
 held in a part for each tile, and the clearance indexes over them and the walls. The spawns'
-clearance indexes are packed `Int32` buckets (`staticSegs`) and one trunk point index the walk and
-drive checks share (`staticPoints`; `trunkIndex` in `src/tools/trunk-index.ts` makes it, each
+clearance indexes are packed `Int32` buckets (`staticSegs`) and a trunk point index, one of each that the
+walk and drive checks share (`wallIndex`; `staticPoints`, which `trunkIndex` in `src/tools/trunk-index.ts` makes, each
 part's trees on their own, their TRUNK squares rounded on query as `wallsNear` does in the game),
 with no copy of the walls.
 

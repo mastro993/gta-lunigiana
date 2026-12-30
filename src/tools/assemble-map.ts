@@ -8,6 +8,7 @@ import type { Terrain } from "./build-terrain.ts"
 import type { buildWorld } from "./build-world.ts"
 import { placesOf } from "./building-place.ts"
 import { classify, type Piece } from "./building-types.ts"
+import { collect } from "./collect.ts"
 import type { RoadF } from "./features.ts"
 import { forestBlocks } from "./forest-types.ts"
 import { BOUNDS, M_PER_DEG, ORIGIN, r1 } from "./geometry.ts"
@@ -51,6 +52,9 @@ export const assembleMap = (
     const rise = b.eave === undefined ? Number.NaN : b.eave - floors[i]!
     return rise >= EAVE.min && rise <= EAVE.max ? { ...b, height: rise } : b
   })
+  const classed = classify(standing, roads, placesOf(src))
+  // The classing's indexes, before the map's own copies are made.
+  collect()
   const map: Omit<BuiltMap, "cover" | "forest"> = {
     version: MAP_VERSION,
     origin: ORIGIN,
@@ -69,7 +73,7 @@ export const assembleMap = (
       data: grid.dm,
     },
     roads: roads.map(roadOut),
-    buildings: classify(standing, roads, placesOf(src)).map(({ h, ...typed }, i) => {
+    buildings: classed.map(({ h, ...typed }, i) => {
       const { id, name, outer, holes } = buildings[i]!
       return {
         id,

@@ -13,7 +13,7 @@ majority-filtered (3 × 3) so the walls follow slopes, not single-cell bumps.
 | Water cells (within max(w/2, 2) m of the centreline, and the cells of the lakes, the river polygons and the sea, but a sea cell whose ground at its centre stands over 0 m) | no | yes, except on any road or a steep cell | no |
 | Slope | > 35°, except on any road | no | > 25°, except within w/2 + 1.5 m of a drivable road |
 | Building outlines | yes | no | yes |
-| `wall`, `cliff` and `city_wall` barriers | yes | no | yes |
+| `cliff` and `city_wall` barriers, and the garden walls, fences and hedges ([Garden walls, fences and hedges](enclosures.md)) | yes | no | yes |
 | `guard_rail` barriers, and `breakwater` ones (a breakwater's or a groyne's outline) | no | no | yes |
 | The play area's outline (each ring's edges in ring order, 64 m pieces) | yes | no | yes |
 | Road-exit caps (4 m in along the road, where drivable roads leave the area: across its carriageway and 1 m past, but on no other drivable road's carriageway, `exit-caps.ts`) | no | no | yes |

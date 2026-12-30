@@ -143,7 +143,9 @@ The inputs in `data/raw` are:
     ruins, station platforms, level crossings), `AVI` (road surfaces with street names; 23D47,
     24C62, 25D37, 25D43, 25D45 and 25D54 map none), `AZR` (the area each sheet maps), and in the 35
     sheets a railway crosses `AFE` (the ballast bed, with its bridge and tunnel spans) and, in the
-    19 of them that draw track, `VLI` cut down to its railway track centrelines (code 0117).
+    19 of them that draw track, `VLI` cut down to its railway track centrelines (code 0117), and
+    `recinzioni`, the walls, fences and hedges of its general lines, `LGE`
+    ([Garden walls, fences and hedges](enclosures.md#sources)).
   - `ctr2009/<sheet>_<layer>.shp.gz` + `.dbf.gz`: CTR 1:2000 (2009), the 30 sheets of the Carrara
     side whose mapped area meets the play area: lucido's 12 (22D02–07, 22D10–15), fosdinovo's 9
     (22C08, 22C16, 22D01, 22D02, 22D09, 22D10, 23C64, 23D57 and 23D58) and the coast's 12 (21C07,
@@ -151,7 +153,9 @@ The inputs in `data/raw` are:
     both lucido's and fosdinovo's, 22D09 fosdinovo's and the coast's. They are in the old schema:
     `AE_a` (buildings with eave elevations; 22C16, 22D02, 22D06, 22D07, 23C64, 23D57 and 23D58 map
     none), `ML_l` cut down to its ruins (code 0205, whose closed lines are the ruins' outlines;
-    22C08, 22C16, 22D06, 22D07, 23C64, 23D57 and 23D58 draw none), `AV_a` (road surfaces with street
+    22C08, 22C16, 22D06, 22D07, 23C64, 23D57 and 23D58 draw none), `recinzioni`, the same layer's
+    walls, fences and hedges in a file of their own, as a ruin's id is its record's place in its
+    file, `AV_a` (road surfaces with street
     names; 22D06 and 22D07 map none) and `AC_a` (the area each sheet maps, the surveyors' names
     blanked).
   - `ctr10k/<section>_<layer>.shp.gz` + `.dbf.gz`: CTR 1:10 000 (2010), the same layers for each
@@ -166,7 +170,7 @@ The inputs in `data/raw` are:
     Minucciano (046019), both of 2011, fivizzano's, and of Pontremoli (045014) and Zeri (045017),
     both of 2010, pontremoli's and zeri's: the records whose box meets the box plus 500 m round
     every part that lists the comune, in the six layers `un_vol`, `mn_ind`, `ar_str`, `ac_vei`,
-    `ar_vms` and `zona_r`.
+    `ar_vms` and `zona_r`, and in `recinzioni`, the walls, fences and hedges of `020209_el_div`.
   - `sedimi/<part>.shp.gz` + `.dbf.gz`: the dated footprints of every part, which mark the buildings
     that stood in 1954: the records of Regione Toscana's one archive for all of Tuscany whose box
     meets the part's box plus 10 m.

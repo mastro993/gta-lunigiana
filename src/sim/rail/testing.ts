@@ -14,7 +14,7 @@ import { Ops, Vec2 } from "@typeonce/ritmo-math"
 import { crossesAny, wallsAlong } from "../body.ts"
 import { segDist2 } from "../collide.ts"
 import { footZ, groundZ, platformTop, roadLevel } from "../map/ground.ts"
-import { graph, MAP, type Road, type RoadLine, wholeRoad } from "../map/index.ts"
+import { graph, MAP, type Road, type RoadLine, WALL, wholeRoad } from "../map/index.ts"
 import { eachTile, placeAt, type Tile } from "../map/tiles.ts"
 import { isTrafficEdge, laneOf, type Step } from "../route.ts"
 import {
@@ -400,12 +400,17 @@ export const acrossWall = once(() => {
   throw new Error("no wall across the line")
 })
 
-/** The nearest drive wall to (x, y) within `reach` m, its distance, m; `reach` when none is nearer. */
+/** The nearest drive wall to (x, y) within `reach` m, its distance, m; `reach` when none is nearer, 0 when it is an enclosure's: a garden's fence ends or opens every few metres. */
 const wallOff = (x: number, y: number, reach: number): number => {
-  let near = reach
-  for (const wall of wallsAlong("drive", x, y, 0, 0, reach))
-    near = Math.min(near, Math.sqrt(segDist2(x, y, wall.ax, wall.ay, wall.bx, wall.by).d2))
-  return near
+  let near = reach,
+    enclosure = false
+  for (const wall of wallsAlong("drive", x, y, 0, 0, reach)) {
+    const off = Math.sqrt(segDist2(x, y, wall.ax, wall.ay, wall.bx, wall.by).d2)
+    if (off >= near) continue
+    near = off
+    enclosure = (wall.flags & (WALL.low | WALL.fence | WALL.hedge)) !== 0
+  }
+  return enclosure ? 0 : near
 }
 /**
  * Where Monzone's line runs at grade beside a wall: the starts of the first two stretches, each at least 20 m long by the metre

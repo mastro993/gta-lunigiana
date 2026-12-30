@@ -23,6 +23,7 @@ import {
   Time,
   Traffic,
   Vehicle,
+  Breaches,
 } from "../schema.ts"
 import { VEHICLES } from "../vehicles.ts"
 import { fleeingDriver } from "./enter-exit.ts"
@@ -65,6 +66,7 @@ export const CrashDamage = Game.System(
     resources: {
       rng: Game.System.writeResource(Rng),
       time: Game.System.thisTick(Game.System.readResource(Time)),
+      breaches: Game.System.readResource(Breaches),
     },
     events: { impacts: Game.System.thisTick(Game.System.readEvent(Impact)) },
     commands: Game.System.commands(
@@ -133,7 +135,8 @@ export const CrashDamage = Game.System(
           continue
         }
         if (impact.hit !== "car" || impact.other === undefined) {
-          hit(impact.car, impact.speed, -1)
+          // What breaks costs what it took of the car's speed, no more.
+          hit(impact.car, impact.broke?.lost ?? impact.speed, -1)
           continue
         }
         const a = massOf(impact.car),
@@ -169,6 +172,7 @@ export const CrashDamage = Game.System(
         wheelsAt(VEHICLES[model], data.chassis.get()),
         dice,
         step + Clock.steps(FLEE_TIME),
+        resources.breaches.get(),
       )
       if (driver !== undefined) commands.spawn(driver)
     }
