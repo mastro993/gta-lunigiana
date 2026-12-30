@@ -59,6 +59,8 @@ export interface JoinedMap extends Omit<
   readonly treeIds: ArrayLike<number>
   /** Every land-cover cell, `(cols − 1) × (rows − 1)`. */
   readonly cover: ArrayLike<number>
+  /** Each of those cells' forest type (`FOREST_TYPES`: 0 none). */
+  readonly forest: ArrayLike<number>
 }
 
 interface Grid {
@@ -132,7 +134,8 @@ const joined = (
         `join: tile ${tileKey(t.i, t.j)} is from another build (${t.hash}, not ${global.hash})`,
       )
   const data = new Int16Array(cols * rows),
-    cover = new Uint8Array((cols - 1) * (rows - 1))
+    cover = new Uint8Array((cols - 1) * (rows - 1)),
+    forest = new Uint8Array(cover.length)
   const flat = (kind: "walk" | "shore" | "drive") => {
     const out = new Float64Array(listed.reduce((sum, t) => sum + t.walls[kind].length, 0))
     if (whole)
@@ -175,8 +178,9 @@ const joined = (
       for (let c = 0; c < TILE_CELLS; c++) {
         const ci = n * i + c - cx,
           cj = n * j + r - cy
-        if (ci >= 0 && ci < cols - 1 && cj >= 0 && cj < rows - 1)
-          cover[cj * (cols - 1) + ci] = t.cover[r * TILE_CELLS + c]!
+        if (ci < 0 || ci >= cols - 1 || cj < 0 || cj >= rows - 1) continue
+        cover[cj * (cols - 1) + ci] = t.cover[r * TILE_CELLS + c]!
+        forest[cj * (cols - 1) + ci] = t.forest[r * TILE_CELLS + c] ?? 0
       }
   }
   const { trees, ids } = mergeTrees(listed, (n) => new Float64Array(n))
@@ -201,6 +205,7 @@ const joined = (
     trees,
     treeIds: ids,
     cover,
+    forest,
   }
 }
 

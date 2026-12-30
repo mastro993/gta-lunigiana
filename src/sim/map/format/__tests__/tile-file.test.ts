@@ -39,6 +39,7 @@ const tile = {
   trees: Float64Array.from([-2100, -100, 15_395, 30667, 1999, 162_640]),
   ids: Int32Array.from([5, 1_000_000]),
   cover: Uint8Array.from({ length: TILE_CELLS * TILE_CELLS }, (_, k) => (k * 13) % 22),
+  forest: Uint8Array.from({ length: TILE_CELLS * TILE_CELLS }, (_, k) => (k * 7) % 30),
   // the farms' buildings ascend, up to the widest int32; −0 is no lamp's number (JSON would write 0)
   farms: [
     { building: 0, rural: true, pen: false },

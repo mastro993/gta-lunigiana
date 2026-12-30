@@ -1,5 +1,6 @@
 // The built map put together: every layer whole as the phases before it made them, its buildings
-// classed and its land cover rasterised a tile at a time as the cut asks for it (tile-map.ts).
+// classed and its land cover and forest types rasterised a tile at a time as the cut asks for them
+// (tile-map.ts).
 import { MAP_VERSION } from "../sim/map/format/sections.ts"
 import { coverBlocks } from "../sim/map/raster.ts"
 import type { Sources } from "./build-sources.ts"
@@ -8,6 +9,7 @@ import type { buildWorld } from "./build-world.ts"
 import { placesOf } from "./building-place.ts"
 import { classify, type Piece } from "./building-types.ts"
 import type { RoadF } from "./features.ts"
+import { forestBlocks } from "./forest-types.ts"
 import { BOUNDS, M_PER_DEG, ORIGIN, r1 } from "./geometry.ts"
 import { OUTLINE } from "./play-area.ts"
 import { REGION } from "./region.ts"
@@ -17,14 +19,14 @@ import { treeCorner } from "./trees.ts"
 /** Surveyed eave over a building's lowest ground, m, outside which the eave is a survey slip. */
 const EAVE = { min: 1.5, max: 45 }
 
-/** The map as built: every layer whole, but the land cover, which the cut rasterises tile by tile. */
+/** The map as built: every layer whole, but the land cover and the forest types, which the cut rasterises tile by tile. */
 export const assembleMap = (
   src: Sources,
   terrain: Terrain,
   water: Awaited<Terrain["water"]>,
   world: Awaited<ReturnType<typeof buildWorld>>,
 ): BuiltMap => {
-  const { roads, buildings, areas, barriers, pois, busStops, lifts, districts } = src
+  const { roads, buildings, areas, barriers, pois, busStops, lifts, districts, forestTypes } = src
   const { grid, roadLines, railLines } = terrain
   const { verges, kinds, floors } = world
   const roadOut = (r: RoadF, i: number) => ({
@@ -49,7 +51,7 @@ export const assembleMap = (
     const rise = b.eave === undefined ? Number.NaN : b.eave - floors[i]!
     return rise >= EAVE.min && rise <= EAVE.max ? { ...b, height: rise } : b
   })
-  const map: Omit<BuiltMap, "cover"> = {
+  const map: Omit<BuiltMap, "cover" | "forest"> = {
     version: MAP_VERSION,
     origin: ORIGIN,
     mPerDeg: M_PER_DEG,
@@ -105,5 +107,9 @@ export const assembleMap = (
     spawns: world.spawns,
   }
   // Rasterised a tile at a time, as the cut asks for it.
-  return { ...map, cover: coverBlocks(map) }
+  return {
+    ...map,
+    cover: coverBlocks(map),
+    forest: forestBlocks(map.heightmap, forestTypes.ed2025, forestTypes.ed2010),
+  }
 }

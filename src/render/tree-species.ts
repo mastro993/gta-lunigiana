@@ -1,18 +1,20 @@
 /**
- * Which tree stands where: each tree's kind by the land cover, height and aspect under it
- * (`speciesAt`), the olive groves' olives by their ids, the riparian kinds on the banks of the
- * streams 4 m wide or more (`RIPARIAN`), the snags among the woods' trees (`SNAGS`), and the site
+ * Which tree stands where: each tree's kind by the forest type mapped under it, where Liguria maps
+ * one (render/forest-kinds), elsewhere by the land cover, height and aspect (`speciesAt`) and the
+ * riparian kinds on the banks of the streams 4 m wide or more (`RIPARIAN`), the olive groves' olives
+ * by their ids, the snags among the woods' trees (`SNAGS`), and the site
  * shapes its ground and its neighbours give it (render/tree-shape), all drawn from the tree's seed
  * (three times its id) and the map, so a tree is the same whichever tile or chunk asks.
  *
  * @module render/tree-species
  */
-import { type Cover, coverAt } from "../sim/map/cover.ts"
+import { type Cover, coverAt, forestTypeAt } from "../sim/map/cover.ts"
 import { type Area, heightAt, isWood, OLIVE_TREES, TILE, type Water } from "../sim/map/index.ts"
 import { MIXED } from "../sim/map/kinds.ts"
 import { derived, type Place, placeAt, placeRegion, type Region } from "../sim/map/tiles.ts"
 import { ASPECT } from "../sim/sky/leaves.ts"
 import { hash01 } from "../tools/geometry.ts"
+import { kindIn } from "./forest-kinds.ts"
 import { edgeAround, flatOf, groundLean } from "./tree-shape.ts"
 
 /**
@@ -403,10 +405,11 @@ export const cornerHeight = (i: number, j: number, a: number, b: number): number
 
 /**
  * The tree at (x, y), whole metres, drawn from `seed` (its own: 3 × its id): an olive for an olive
- * grove's (its id from OLIVE_TREES), else its species (`speciesAt`) on the land cover under it, at
+ * grove's (its id from OLIVE_TREES), else at the shares of the forest type mapped under it
+ * (`kindIn`), and where none is its species (`speciesAt`) on the land cover under it, at
  * its height and aspect on its tile's `SLOPE` m square, whose corners' heights `height` gives as
  * `cornerHeight` does (the tree's tile must be in memory), a poplar or a willow on a bank
- * (`riparianOf`, drawn first; not in a conifer wood), and in a wood a snag at `SNAGS`. The
+ * (`riparianOf`, drawn first; not in a conifer wood); and in a wood a snag at `SNAGS`. The
  * northness is the share of the square's slope that falls to the north (`FLAT`); it sets the kind
  * and the phase height. The square's normal gives the tree's face. Its site shapes: down the
  * square's slope (`groundLean`), flatter near the treeline or on a crest (`flatOf`: how far the
@@ -448,9 +451,14 @@ export const siteAt = (
   const northness = northnessOf(east, north)
   const cover = coverAt(x, y),
     wood = isWood(cover),
-    snag = wood && hash01(seed, 23) < SNAGS
-  const riparian =
-    cover !== "conifer" && onBank(x, y) ? riparianOf(hash01(seed, 19), wood) : undefined
+    snag = wood && hash01(seed, 23) < SNAGS,
+    type = forestTypeAt(x, y)
+  const kind = (): TreeKind => {
+    if (type !== undefined) return kindIn(type, hash01(seed, 11))
+    const riparian =
+      cover !== "conifer" && onBank(x, y) ? riparianOf(hash01(seed, 19), wood) : undefined
+    return riparian ?? speciesAt(cover, z, northness, hash01(seed, 11))
+  }
   // The window's middle, its 4 inner corners, over its rim, the 12 outer ones.
   let all = 0
   for (let k = 0; k < 16; k++) all += WINDOW[k]!
@@ -463,7 +471,7 @@ export const siteAt = (
     lean[1] += Math.sin(open)
   }
   return {
-    kind: riparian ?? speciesAt(cover, z, northness, hash01(seed, 11)),
+    kind: kind(),
     wood,
     snag,
     phase: Math.round(z + ASPECT * northness),

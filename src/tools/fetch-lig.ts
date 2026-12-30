@@ -1,6 +1,7 @@
 // Downloads Regione Liguria's sources over a part (issue #12) and writes them to data/raw/lig/<part>
-// (`ligDir`). Run: node src/tools/fetch-lig.ts <part>  (pnpm fetch-lig <part>), for a Lunigiana part
-// or a test region's (`region.ts`), from its rectangles. Every answer is CC BY 4.0 (`liguria.ts`),
+// (`ligDir`). Run: node src/tools/fetch-lig.ts <part> [tipi]  (pnpm fetch-lig <part>), for a
+// Lunigiana part or a test region's (`region.ts`), from its rectangles; `tipi` fetches the forest
+// types alone, for a part fetched before them. Every answer is CC BY 4.0 (`liguria.ts`),
 // and each file's bytes come out the same on every run against the same data: the WFS's per-answer
 // `timeStamp` and its page links are dropped, and the WCS gives the same GeoTIFF bytes each time. A
 // file whose bytes the lock does not hold is recorded there with its source, for `pnpm pin-raw`
@@ -30,10 +31,15 @@
 //   contours round it), {crs, lines: [{id, depth, line}]}, sorted by id (`ID1`), the depth in
 //   metres under the sea (`VALUE` less its sign), the line flat [e, n, …] on decimetres, no other
 //   attribute; empty where no sea lies.
+// - tipi.json.gz and tipi-2010.json.gz: the forest types' editions (`FOREST_EDITIONS`), the polygons
+//   whose bounding boxes meet the box round the part's 2 km tiles, as its trees stand on the whole of
+//   them, in the land use's shape, sorted by id (`ogr_fid`), the code the type's, or a river bed's
+//   land use; empty where no wood is mapped.
 import { existsSync, readdirSync } from "node:fs"
 import { join } from "node:path"
 import { parseArgs } from "node:util"
 
+import { TILE } from "../sim/map/kinds.ts"
 import { utm32Box } from "./geometry.ts"
 import {
   beyondCoverage,
@@ -41,6 +47,9 @@ import {
   dtmCropUrl,
   dtmTiles,
   fetchWfs,
+  FOREST_EDITIONS,
+  forestPolygons,
+  forestQuery,
   isobathLines,
   isobathsQuery,
   NC5_LAYERS,
@@ -55,24 +64,44 @@ import {
 } from "./liguria.ts"
 import { getText, requestBytes } from "./net.ts"
 import { dropRaw, fetchedToday, writeRaw } from "./raw-lock.ts"
-import { ligDir, partOf, type Rect, regionOfPart } from "./region.ts"
+import { ligDir, partOf, type Rect, regionOfPart, tilesOf } from "./region.ts"
 import { REACH } from "./sea-floor.ts"
 import { geoTiffRaster } from "./terrain-sources.ts"
 import { kindOfCode, UCS_CODES } from "./ucs.ts"
 
 const ROOT = join(import.meta.dirname, "../..")
 const { positionals } = parseArgs({ allowPositionals: true, strict: true })
-if (positionals.length !== 1) throw new Error("usage: fetch-lig <part>")
+const [, stage] = positionals
+if (positionals.length === 0 || positionals.length > 2 || (stage !== undefined && stage !== "tipi"))
+  throw new Error("usage: fetch-lig <part> [tipi]")
 const part = partOf(positionals[0])
 const OUT = join(ROOT, ligDir(part))
-/** The part's EPSG:25832 box, on whole metres outwards: the WFS's box filter is a superset of it. */
-const box = utm32Box(part.rects).map((v, k) =>
-  k < 2 ? Math.floor(v) : Math.ceil(v),
-) as unknown as Rect
+/** The EPSG:25832 box of `rects`, on whole metres outwards: the WFS's box filter is a superset of it. */
+const boxOf = (rects: ReadonlyArray<Rect>) =>
+  utm32Box(rects).map((v, k) => (k < 2 ? Math.floor(v) : Math.ceil(v))) as unknown as Rect
+const box = boxOf(part.rects)
 
 /** The JSON of `value`, gzipped, as `name` under the part's folder, recorded with `source`. */
 const writeJson = (name: string, value: unknown, source: string): void =>
   writeRaw(join(OUT, name), Buffer.from(JSON.stringify(value)), source)
+
+const tiles = tilesOf(part.rects).map(({ i, j }): Rect => [
+  i * TILE,
+  j * TILE,
+  (i + 1) * TILE,
+  (j + 1) * TILE,
+])
+for (const edition of FOREST_EDITIONS) {
+  const q = forestQuery(edition, boxOf(tiles)),
+    polygons = forestPolygons(edition, await fetchWfs(q, getText))
+  writeJson(
+    edition.file,
+    { crs: "EPSG:25832", year: edition.year, polygons },
+    fetchedToday(wfsUrl(q, 0)),
+  )
+  console.log({ [edition.file]: polygons.length })
+}
+if (stage === "tipi") process.exit()
 
 for (const layer of Object.values(NC5_LAYERS)) {
   const q = nc5Query(layer, box)

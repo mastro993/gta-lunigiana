@@ -11,6 +11,9 @@
 // - the sea floor's isobaths (P.T.A.M.C. C01 "Isobatimetriche di dettaglio", id 2112, from the
 //   multibeam surveys of 2010–2019) on WFS M2112, layer L7174, in EPSG:25832: lines every metre of
 //   depth, each its `VALUE` (m, negative under the sea) and a unique integer `ID1`;
+// - the forest types (Tipi Forestali), ed. 2025 1:10 000 (id 2661) on WFS M2661, layer L10450, and
+//   ed. 2010 1:25 000 (id 1363) on WFS M1363, layer L3522: each polygon's type
+//   (`cod_tipofo`, `cod_var`), the 2025's with its land use's code (`cod_uso`);
 // - the DTM ed. 2023 (id 2056) on WCS M2056, coverage M2056__L6952: EPSG:3003, 5 m cells of whole
 //   metres (Int16, −32767 where none), clipped at the regional border; in La Spezia's province it is
 //   interpolated from the NC5's own heights.
@@ -94,6 +97,43 @@ export const udsQuery = (box: Rect, classes: ReadonlyArray<string>): WfsQuery =>
   filter: {
     cql_filter: `BBOX(GEOMETRY,${box.join(",")}) AND (${classes.map((c) => `COD_USO LIKE '${c}%'`).join(" OR ")})`,
   },
+})
+
+/** An edition of the forest types: its file under a part's folder, its year, its layer, and which of its polygons are kept, with the attribute each one's code is. */
+interface ForestEdition extends Pick<WfsQuery, "map" | "layer"> {
+  readonly file: string
+  readonly year: number
+  /** The CQL of the polygons kept: the woods' types, no shrubland (AM, CP, MM), burnt ground (AI) or ground of no type (NA). */
+  readonly kept: string
+  readonly codeOf: (properties: WfsFeature["properties"]) => string
+}
+
+/** The forest types' editions (src/tools/forest-types.ts says how the build reads the two): of 2025 also the rivers' beds, under their land use's code (511x), as it gives them no type. */
+export const FOREST_EDITIONS: ReadonlyArray<ForestEdition> = [
+  {
+    file: "tipi.json.gz",
+    year: 2025,
+    map: "M2661",
+    layer: "L10450",
+    kept: "(cod_catfor NOT IN ('NA','AM','CP','MM') OR cod_uso LIKE '511%')",
+    codeOf: ({ cod_tipofo, cod_uso }) => String(cod_tipofo === "NA" ? cod_uso : cod_tipofo),
+  },
+  {
+    file: "tipi-2010.json.gz",
+    year: 2010,
+    map: "M1363",
+    layer: "L3522",
+    kept: "cod_cat NOT IN ('NA','AI','AM','CP','MM')",
+    codeOf: ({ cod_var }) => String(cod_var),
+  },
+]
+
+/** The forest types' polygons of an edition whose bounding box meets the EPSG:25832 `box` (named: the 2010 layer is stored in another CRS, whose metres a bare box would be read in), by `ogr_fid`. */
+export const forestQuery = ({ map, layer, kept }: ForestEdition, box: Rect): WfsQuery => ({
+  map,
+  layer,
+  sortBy: "ogr_fid",
+  filter: { cql_filter: `BBOX(wkb_geometry,${box.join(",")},'EPSG:25832') AND ${kept}` },
 })
 
 /** The GetFeature URL of `q`: its count when `startIndex` is undefined, else its GeoJSON page from there, in EPSG:25832. */
@@ -230,6 +270,13 @@ export const spiaggePolygons = (features: ReadonlyArray<WfsFeature>): Array<Code
     codedPolygons(f, Number(f.properties.ogr_fid), String(f.properties.cod_caratt_fis)),
   )
 
+/** An edition's features as its file holds polygons, the land use's shape (`udsPolygons`): its `ogr_fid`, its code and its rings. */
+export const forestPolygons = (
+  { codeOf }: ForestEdition,
+  features: ReadonlyArray<WfsFeature>,
+): Array<CodedPolygon> =>
+  features.flatMap((f) => codedPolygons(f, Number(f.properties.ogr_fid), codeOf(f.properties)))
+
 /** A line of `isobaths.json.gz`: its id, its depth (m under the sea, positive) and its points flat [e, n, …]. */
 export interface DepthLine {
   readonly id: number
@@ -266,7 +313,7 @@ const linesOfFeature = (f: WfsFeature): Array<ReadonlyArray<ReadonlyArray<number
   throw new Error(`not a line: ${g.type}`)
 }
 
-/** A polygon of a land cover file (`ucs.json.gz`, `uds.json.gz`, `spiagge.json.gz`): its id, its class code and its rings flat [e, n, …], outer first. */
+/** A polygon of a land cover file (`ucs.json.gz`, `uds.json.gz`, `spiagge.json.gz`, `tipi.json.gz`): its id, its class code and its rings flat [e, n, …], outer first. */
 export interface CodedPolygon {
   readonly id: number
   readonly code: string

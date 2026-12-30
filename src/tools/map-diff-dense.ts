@@ -1,5 +1,5 @@
 // The dense layers' differences, for map-diff.ts: the heightmap's grid and the nodes both grids
-// share, the land cover's cells, the coarse grid, a kind of wall or the trees as a multiset and in
+// share, the land cover's and the forest types' cells, the coarse grid, a kind of wall or the trees as a multiset and in
 // order, and the trees whose id differs on a spot both maps plant.
 import { anchorOf } from "../sim/map/kinds.ts"
 import {
@@ -93,8 +93,8 @@ export const diffHeightmap = (a: Heightmap, b: Heightmap): Array<string> => {
   return out
 }
 
-/** The land-cover cells both maps' grids share that differ: how many, and their box. */
-export const diffCover = (a: JoinedMap, b: JoinedMap): Array<string> => {
+/** The cells of `layer`, the land cover or the forest types, both maps' grids share that differ: how many, and their box. */
+export const diffCells = (layer: "cover" | "forest", a: JoinedMap, b: JoinedMap): Array<string> => {
   const ga = a.heightmap,
     gb = b.heightmap,
     di = (gb.x0 - ga.x0) / ga.cell,
@@ -110,7 +110,7 @@ export const diffCover = (a: JoinedMap, b: JoinedMap): Array<string> => {
   const box = emptyBox()
   for (let j = j0; j < j1; j++)
     for (let i = i0; i < i1; i++)
-      if (a.cover[j * ca + i] !== b.cover[(j - dj) * cb + i - di]) {
+      if (a[layer][j * ca + i] !== b[layer][(j - dj) * cb + i - di]) {
         changed++
         addFlat(box, [ga.x0 + (i + 0.5) * ga.cell, ga.y0 + (j + 0.5) * ga.cell])
       }
