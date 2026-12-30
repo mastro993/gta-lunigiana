@@ -4,19 +4,20 @@
  * songbirds sing by the sun (a dawn chorus before sunrise, a last round at dusk, nothing at night)
  * and fall quiet in rain; the tawny owl calls once it is dark; the wind blows as much harder as the
  * weather's does, in its gusts; and rain is heard as a bed outside and as the roof's drumming inside
- * a car. Under the defaults the director's tests use (a 10:10 sun 22° up, dry, the usual wind) each
+ * a car, both kept out deep in a road tunnel and the bed fainter under a wide deck. Under the
+ * defaults the director's tests use (a 10:10 sun 22° up, dry, the usual wind) each
  * law is the identity, so the day sounds as it did before the weather.
  *
  * @module audio/director/sky
  */
 import type { WeatherValue } from "../../sim/schema.ts"
-import { AMBIENT_DB, CABIN, dbToGain, mixGain, NIGHT_DB, sumDb } from "../acoustics.ts"
+import { AMBIENT_DB, CABIN, dbToGain, gainToDb, mixGain, NIGHT_DB, sumDb } from "../acoustics.ts"
 import { smoothstep } from "../buffers.ts"
 import { unit } from "../synth/graph.ts"
 import { rainQuiet } from "../synth/rain.ts"
 import type { CabinModel } from "../types.ts"
 import type { Hearing } from "./hearing.ts"
-import { rainDb, roofDb } from "./levels.ts"
+import { rainDb, roofDb, SHELTER } from "./levels.ts"
 
 /** The masking floor at its stillest, dB(A), with the sun `sun`° up: the rural day's, down to the night's as dusk ends (0° … −10°). */
 export const floorDb = (sun: number): number =>
@@ -56,24 +57,44 @@ export const gustsOf = (weather: Pick<WeatherValue, "gust">): number => unit(wea
 /** Rain lighter than this (mm/h) is a drizzle too fine to hear: no bed. */
 export const RAINING = 0.1
 
-/** The rain at `rate` mm/h as heard at the ears, dB(A): the bed outside, or the bed through `inside`'s cabin and the drumming on its roof. */
-export const rainHeard = (rate: number, inside: CabinModel | undefined): number =>
+/**
+ * What keeps the weather off the ears: `open`, the share of the weather outside a road tunnel's bore lets in (1 out of one, 0 deep
+ * in it), and `cover`, how far under a wide bridge deck they stand (0 in the open, 1 where the ground round them is dry).
+ */
+export interface Shelter {
+  readonly open: number
+  readonly cover: number
+}
+
+/** How many dB `shelter` takes off the rain bed (a deck's `SHELTER.rain` at full cover), and off the roof's drumming (none under a deck). */
+export const rainLoss = ({ open, cover }: Shelter): number => -gainToDb(open) + SHELTER.rain * cover
+const roofLoss = ({ open, cover }: Shelter): number => -gainToDb(open * (1 - cover))
+
+/** The rain at `rate` mm/h as heard at the ears under `shelter`, dB(A): the bed outside, or the bed through `inside`'s cabin and the drumming on its roof. */
+export const rainHeard = (
+  rate: number,
+  inside: CabinModel | undefined,
+  shelter: Shelter,
+): number =>
   rate < RAINING
     ? -Infinity
     : inside === undefined
-      ? rainDb(rate)
-      : sumDb([rainDb(rate) - CABIN[inside].loss, roofDb(rate)])
+      ? rainDb(rate) - rainLoss(shelter)
+      : sumDb([
+          rainDb(rate) - CABIN[inside].loss - rainLoss(shelter),
+          roofDb(rate) - roofLoss(shelter),
+        ])
 
-/** Rain at `rate` mm/h drumming on the roof of the car the listener sits in: at the seat, centred, through no cabin (the roof radiates inside), like the own engine. */
-export const roofHearing = (rate: number): Hearing => ({
+/** Rain at `rate` mm/h drumming on the roof of the car the listener sits in under `shelter`: at the seat, centred, through no cabin (the roof radiates inside), like the own engine. */
+export const roofHearing = (rate: number, shelter: Shelter): Hearing => ({
   placement: {
-    gain: mixGain(roofDb(rate), 0) * dbToGain(rainQuiet(rate)),
+    gain: mixGain(roofDb(rate), roofLoss(shelter)) * dbToGain(rainQuiet(rate)),
     pan: 0,
     cutoff: 20000,
     cents: 0,
     wet: 0,
   },
-  level: roofDb(rate),
+  level: roofDb(rate) - roofLoss(shelter),
   audible: true,
   r: 0,
   delay: 0,

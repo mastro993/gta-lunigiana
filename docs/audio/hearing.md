@@ -19,7 +19,8 @@ Sounds of the player's own car are heard from inside it:
   street reverb and their echoes come back from outside and pass the whole cabin (its blast is
   always heard on foot: the sim throws the driver out of the door in the step it blows up);
 - the rain drums on its roof and windscreen (`roof`), heard from the seat through no cabin, while
-  the rain bed outside passes the whole cabin;
+  the rain bed outside passes the whole cabin; neither deep in a road tunnel, and the roof is
+  still under a wide deck ([Tunnels and decks](#tunnels-and-decks));
 - the tyres, the truck's beeper, the beds and thunder pass the whole cabin.
 
 In a train's cab, the player's own train is heard as a car's own engine is from its seat, at its own
@@ -201,7 +202,8 @@ that arrives after the direct sound stays 15 dB and more under it (the ground's 
 under 2 ms late, is the ground effect), so the fields and the open valley play dry. A forest's
 trunks scatter more: its tail sits about 30 dB under the direct sound 10 m away, but the direct
 sound falls faster than the diffuse tail, which is only 10–16 dB under it 100 m away. The woods
-play dry all the same (see Known limits): only streets send to the reverb.
+play dry all the same (see Known limits): only streets and tunnels send to the reverb
+([Tunnel reverb](#tunnel-reverb)).
 
 `streetAt` measures how enclosed the ears are: 8 directions out to 15 m, each counting the facade it
 meets by its height above the listener's ground (4 m and more count fully). The mean, 0 (open) to 1
@@ -227,6 +229,28 @@ wet = street² · 10^(8/20) · √(r / 10), with r clamped to 2.5–40 m
   street's floor no longer reflects (fresh snow's noise reduction coefficient is near 0.9).
 
 Held voices glide their send as the street eases, so walking into a village fades the reverb in.
+
+### Tunnel reverb
+
+In a road tunnel's bore, or in the player's train in one, a tunnel's reverb rings instead of the
+street's. The mixer's second convolver holds a generated bore's impulse response (3 s long, RT60
+2.5 s, 20 ms pre-delay: the return off a vault about 5 m over the floor, 3.4 m over the ears). Measured road tunnels ring longer,
+5.5–5.7 s at 500 Hz–1 kHz in the 2.3 km Sydney Harbour Tunnel (Ridley and Spearritt 2011) and 6.4 s
+in the 2.4 km Waterview (Hayne 2018); the valley's bores are 30–600 m long, open at both ends and
+partly bare rock, so 2.5 s is a starting value (`ROOMS` in `mixer.ts`, TUNED). A fully wet send
+returns 12 dB under the dry sound, as the street's does.
+
+How far into a bore the ears are is measured along its line to the nearer mouth (`boreDepth` in
+`overhead.ts`, the march the see-through cut follows a bore with, `boreAhead`), from the level of
+the feet (`boreAt`: a bore within 2 m of it, `ONE_LEVEL`), so the hill over a tunnel is no bore.
+Over the first 10 m in (`SHELTER.mouth`) the bore's reverb takes over from the street's (the speaker's
+`room`, a crossfade of the two convolvers' inputs, so the one not ringing idles), and the ears count
+as fully enclosed: every source's send is the street formula's at street 1, so a horn 10 m off in the
+bore returns 4 dB under its dry sound, as in the narrowest street, and the rock faces outside echo
+no more. In the player's
+train the cab's car being in a bore (`seatOf`) puts the bore's reverb round them at once.
+The cabin rule holds: a sound through the cab sends a quarter, and the own engine and wheels,
+heard from the seat, none.
 
 ### Stereo
 
@@ -272,8 +296,25 @@ stills 0.7 of them (`SNOW_LEAVES`).
 plays a bed at its rate, on the ground's shares of leaves (the crowns in leaf, as the wind's),
 roofs and paving, and water (a river
 or a fountain within 5–40 m, or the puddles of a wet village: the wetness × the built share); in
-a car it also drums on the roof ([Rain](weather-voices.md#rain)). Snow falls silent: only the liquid rate plays,
-so sleet plays its rain.
+a car it also drums on the roof ([Rain](weather-voices.md#rain)), neither deep in a tunnel and
+the bed fainter under a wide deck ([Tunnels and decks](#tunnels-and-decks)). Snow falls silent:
+only the liquid rate plays, so sleet plays its rain.
+
+### Tunnels and decks
+
+What stands over the ears keeps the weather off (`SHELTER` in `levels.ts`, TUNED, starting values;
+`overhead.ts` finds it every 0.25 s or 2 m, with the water nearby).
+
+- **In a road tunnel** the wind, rain and cricket beds and the roof's drumming fade from the mouth
+  in, by 1 − smoothstep(0, 50 m) of the depth along the bore ([Tunnel reverb](#tunnel-reverb)), to
+  silence 50 m in (`SHELTER.deep`); walking in, the rain loses at most 3 % of its open gain a metre.
+  The masking floor follows what plays, never under the stillest air's (`floorDb`). In the
+  player's train in a bore none of them play.
+- **Under a bridge's deck** wider than 6 m (`SHELTER.wide`; its slab, the carriageway and 0.4 m
+  either side, `DECK_SLAB`, as drawn) more than 2 m over the feet, the rain bed is 6 dB lower
+  (`SHELTER.rain`) and a car's roof does not drum, both reached 2 m in from the deck's nearer edge
+  (`SHELTER.edge`): the ground round the ears is dry, the rain beside it still heard. Under the
+  SR445's viaduct by Gragnola, 7.8 m across, the rain is 6 dB under the rain 10 m beside it.
 
 ### Snow
 

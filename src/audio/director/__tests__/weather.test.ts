@@ -34,6 +34,7 @@ import {
   GROVE,
   MORNING,
   person,
+  raining,
   RIDGE,
   rig,
   SOUTH,
@@ -45,8 +46,6 @@ import {
 
 /** The night: 02:00, the sun 55° under. */
 const NIGHT = skyAt(at(2))
-/** `CALM` raining `precip` mm/h at sea level (more uphill). */
-const raining = (precip: number): WeatherValue => ({ ...CALM, cloud: 1, precip })
 /** Fresh snow on the whole map. */
 const SNOWY: WeatherValue = { ...CALM, snowLine: 0 }
 

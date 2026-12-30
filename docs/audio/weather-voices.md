@@ -6,6 +6,9 @@ Rain is two voices in `synth/rain.ts`, both following the drops' kinetic energy:
 the listener outside (`rain`), and the drumming on the roof of the car the listener sits in
 (`roof`).
 
+- **Sheltered**: deep in a road tunnel neither plays, and under a bridge's deck wider than 6 m
+  the bed is 6 dB lower and no roof drums ([Tunnels and
+  decks](hearing.md#tunnels-and-decks)).
 - **The level law** (`rainQuiet`): both voices play under their nominal peak, a 60 mm/h downpour
   (`DOWNPOUR`), by the drops' kinetic energy against a downpour's, KE = R·(11.9 + 8.7·log10 R)
   J/m²/h with R held to 0.1–76 mm/h (Wischmeier and Smith; it saturates past 76): 21.4 dB under at

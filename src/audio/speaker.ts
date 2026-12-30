@@ -282,6 +282,7 @@ export const makeSpeaker = (
       for (const shot of playing) if (shot.sound === sound) shot.emitter.release(now, STOP_FADE)
       playing = playing.filter((shot) => shot.sound !== sound)
     },
+    room: (bore) => live?.mixer.room(bore, live.ctx.currentTime),
     flush: () => {
       if (live === undefined) return
       const now = live.ctx.currentTime

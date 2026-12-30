@@ -547,6 +547,8 @@ export interface Speaker {
   readonly play: (sound: OneShot, at: Placement, delay: number) => void
   /** Fades out what is left of every play of `sound` (the same params object): its echoes too. */
   readonly stop: (sound: OneShot) => void
+  /** Which reverb rings round the listener from now on: a street's (0) or a tunnel bore's longer one (1), or a mix of the two. */
+  readonly room: (bore: number) => void
   /** Ends the frame: every voice not held since the last flush fades out. */
   readonly flush: () => void
 }

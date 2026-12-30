@@ -208,6 +208,11 @@ from one portal: its wheels jumped 2.9 dB as its last car went into the 271 m tu
 15.9 dB as its cab car came out of the 67 m one. The player's own train is heard from its cab
 ([Inside a vehicle](hearing.md#inside-a-vehicle)), in a tunnel too.
 
+A listener in a tunnel, in a road tunnel's bore or in their train in one, hears the bore's reverb
+round them and none of the weather outside once deep in it ([Tunnel
+reverb](hearing.md#tunnel-reverb), [Tunnels and decks](hearing.md#tunnels-and-decks)); how a
+sound in a bore leaves its portal for a listener outside is still the hill's edge.
+
 A bore that a line's run-out carries on past its terminal ([The
 service](../gameplay/trains.md#the-service)) pairs its mouth in play with its end along the run-out: where
 the run-out comes out of the hill, as the Genova–Pisa's and the Pontremolese's do 161–337 m past

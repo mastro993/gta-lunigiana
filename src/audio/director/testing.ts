@@ -152,6 +152,9 @@ export const CALM: WeatherValue = {
   snowLine: NO_SNOW,
 }
 
+/** `CALM` raining `precip` mm/h at sea level (more uphill). */
+export const raining = (precip: number): WeatherValue => ({ ...CALM, cloud: 1, precip })
+
 // The speech tests' mulberry32: a plain LCG's consecutive draws correlate, so a rare event's draw fixed the line drawn next.
 export { seeded }
 
@@ -170,6 +173,8 @@ export const rig = (
 ) => {
   let holding = new Map<string, { readonly sound: Continuous; readonly at: Placement }>()
   let held = holding
+  /** The reverb's room as the last frame left it: a street's (0) or a bore's (1). */
+  let room = 0
   const plays: Array<Played> = [],
     stops: Array<{ readonly sound: OneShot; readonly t: number }> = [],
     renders: Array<{ readonly sound: OneShot; readonly soon: boolean; readonly t: number }> = []
@@ -179,6 +184,7 @@ export const rig = (
     render: (sound, soon) => void renders.push({ sound, soon, t }),
     play: (sound, at, delay) => void plays.push({ sound, at, delay, t }),
     stop: (sound) => void stops.push({ sound, t }),
+    room: (bore) => void (room = bore),
     flush: () => {
       held = holding
       holding = new Map()
@@ -198,6 +204,8 @@ export const rig = (
     now: () => t,
     /** What the last frame held. */
     held: () => held,
+    /** Which reverb the last frame rang: a street's (0) or a tunnel bore's (1). */
+    room: () => room,
     hear: (heard: Heard, frames = 1, dt = FRAME) => {
       for (let i = 0; i < frames; i++) {
         t += dt

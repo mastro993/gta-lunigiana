@@ -185,8 +185,9 @@ Input (horn) ──────────────────────�
    - works out the weather at the ears with the sim's own `conditionsAt` (at the ground under
      them): the air's temperature, the rain and snow falling (mm/h), the ground's wetness and snow
      cover, the fog ([Day, night and weather](hearing.md#day-night-and-weather));
-   - asks the world part for the masking floor and how enclosed the street is (`world.ts`), and
-     every 1 s or 10 m looks up the rock faces that echo;
+   - asks the world part for the masking floor, how enclosed the street or the tunnel is and how
+     far into a bore the ears are (`world.ts`, [Tunnels and decks](hearing.md#tunnels-and-decks)),
+     and every 1 s or 10 m looks up the rock faces that echo;
    - lets its vehicle (`vehicles.ts`), train and crossing (`rail.ts`), people (`people.ts`: steps,
      cries, punches and the player's insults), combat (`combat.ts`: the words of a fight), talk
      (`talk.ts`: conversations), animal (`animals.ts`), world (`world.ts`) and thunder
@@ -196,7 +197,8 @@ Input (horn) ──────────────────────�
    - plays one-shots at once (with their echoes; the direct sound of a crash at most 8 dB over
      gain 1, of an explosion 10, of a thunder or a train's honk 2, `MOST_DB`), and keeps the
      loudest offered continuous voices of each kind up to its cap (`frame.ts`);
-   - re-measures a few stale obstacle paths (`occluder.ts`) and flushes the speaker.
+   - re-measures a few stale obstacle paths (`occluder.ts`), tells the speaker which reverb rings
+     (`room`: the street's, the bore's or a mix) and flushes it.
 
    Time is the speaker's clock. Before the AudioContext exists it reads 0 and the frame is not
    `live`: the director still tracks who sits where, but measures and plays nothing, thunders no
@@ -224,7 +226,8 @@ Input (horn) ──────────────────────�
    stereo pan, and a send to the shared reverb. A started `ConstantSourceNode` carries the Doppler
    shift in cents into the synth's detunes. Gain, pan, send and pitch glide with a 50 ms time
    constant, the cutoff with 100 ms. The mixer (`mixer.ts`) sums the dry signals and the reverb
-   return into a master gain (0.8), then a limiter (threshold −6 dBFS, knee 6 dB, ratio 12, attack
+   return (a street's and a tunnel bore's convolver, crossfaded at equal power at their inputs by
+   `room` with a 50 ms time constant, [Tunnel reverb](hearing.md#tunnel-reverb)) into a master gain (0.8), then a limiter (threshold −6 dBFS, knee 6 dB, ratio 12, attack
    1 ms, release 250 ms, its built-in makeup gain of 2.14 dB trimmed off), an analyser for the
    level meter, and the output. The 1 ms attack holds the near sounds that still go past gain 1 (the
    own horn and siren, a clunk, a door): before their cap, crashes got through a 3 ms attack to

@@ -1,0 +1,162 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import { SR445, tunnelAt } from "../../../render/mouths/__tests__/tunnels.ts"
+import { BELOW, BENEATH } from "../../../sim/__tests__/viaduct.ts"
+import { atGrade, groundZ, terrainZ } from "../../../sim/map/ground.ts"
+import { MAP } from "../../../sim/map/index.ts"
+import { alongLane, laneOf, lanePoint } from "../../../sim/route.ts"
+import { VEHICLES } from "../../../sim/vehicles.ts"
+import { dbToGain, gainToDb, mixGain } from "../../acoustics.ts"
+import { rainQuiet } from "../../synth/rain.ts"
+import { HELD, residentAround } from "../../testing.ts"
+import type { Heard } from "../../types.ts"
+import { rainDb, SHELTER } from "../levels.ts"
+import { car, FRAME, GRAGNOLA, MEADOW, raining, rig, world } from "../testing.ts"
+
+// The SR445's 172 m tunnel by Groppoli (src/render/mouths/__tests__/tunnels.ts), its middle 86 m from either mouth under 28 m of
+// hill, and its viaduct west of Gragnola over the road under it (src/sim/__tests__/viaduct.ts), its slab 7.8 m across.
+residentAround([SR445, BENEATH], HELD)
+
+const [, id] = tunnelAt(SR445)
+const east = MAP.derived.mouths.filter((m) => m.road === id).reduce((a, b) => (b.x > a.x ? b : a))
+const [ox, oy] = [Math.cos(east.angle), Math.sin(east.angle)]
+/** The tunnel's floor `d` m in from its east mouth along its way (out of it, on its approach, where negative). */
+const bore = (d: number) => {
+  const x = east.x - ox * d,
+    y = east.y - oy * d
+  return { x, y, z: groundZ(x, y, east.z) }
+}
+/** The tunnel's middle. */
+const MIDDLE = 86
+/** The beds the weather plays, and the roof's drumming. */
+const WEATHER = ["wind", "rain", "roof", "crickets"]
+
+/** The listener standing at `spot` (its z the ground under their feet), or sitting in their Panda there. */
+const there = (
+  spot: { readonly x: number; readonly y: number; readonly z: number },
+  more: Partial<Heard> = {},
+  driving = false,
+): Heard => {
+  const own = car(5, "panda", spot, { mine: true, z: spot.z + VEHICLES.panda.cg }),
+    heard = world(
+      spot,
+      { ...more, vehicles: [...(driving ? [own] : []), ...(more.vehicles ?? [])] },
+      driving ? 5 : undefined,
+    )
+  return { ...heard, listener: { ...heard.listener, z: spot.z } }
+}
+
+/** What of the weather plays with the listener at `spot`, on foot or driving, in `more`'s world. */
+const weatherAt = (
+  spot: Parameters<typeof there>[0],
+  more: Partial<Heard>,
+  driving: boolean,
+): ReadonlyArray<string> => {
+  const director = rig()
+  director.hear(there(spot, more, driving))
+  return WEATHER.filter((k) => director.held().has(k))
+}
+
+test("50 m and more into a road tunnel, on foot or driving, no wind, rain or crickets play and no roof drums; out on its approach they all do", () => {
+  for (const driving of [false, true]) {
+    const wet = { weather: raining(10) }
+    assert.deepEqual(weatherAt(bore(-20), wet, driving), [
+      "wind",
+      "rain",
+      ...(driving ? ["roof"] : []),
+    ])
+    assert.deepEqual(weatherAt(bore(-20), {}, driving), ["wind", "crickets"])
+    for (const d of [SHELTER.deep, MIDDLE])
+      for (const more of [wet, {}])
+        assert.deepEqual(weatherAt(bore(d), more, driving), [], `${d} m in, driving ${driving}`)
+  }
+})
+
+test("walking into a road tunnel in the rain and back out, the rain fades out and comes back smoothly, by no more than 4% of its gain a metre", () => {
+  const director = rig(),
+    pace = 1.4,
+    walk = Array.from({ length: 61 }, (_, k) => k - 5),
+    gains: Array<number> = []
+  for (const d of [...walk, ...walk.toReversed()]) {
+    director.hear(there(bore(d), { weather: raining(10) }), 1, 1 / pace)
+    gains.push(director.held().get("rain")?.at.gain ?? 0)
+  }
+  const open = gains[0]!
+  assert.ok(open > 0)
+  gains.forEach((gain, k) => {
+    const step = k === 0 ? 0 : Math.abs(gain - gains[k - 1]!)
+    assert.ok(step <= 0.04 * open, `${(step / open).toFixed(3)} of the open's gain at step ${k}`)
+  })
+  // Silent from 50 m in, and the way out mirrors the way in.
+  assert.equal(gains[walk.indexOf(SHELTER.deep)], 0)
+  const back = gains.slice(walk.length).toReversed()
+  gains.slice(0, walk.length).forEach((gain, k) => assert.ok(Math.abs(gain - back[k]!) < 1e-9))
+})
+
+test("a horn sounded in a road tunnel rings with the bore's reverb; in the open meadow it plays dry, and in a walled street with the street's", () => {
+  const honk = (spot: Parameters<typeof there>[0], from: Parameters<typeof there>[0]) => {
+    const director = rig(),
+      horn = car(1, "panda", from, { z: from.z + VEHICLES.panda.cg })
+    director.hear(
+      there(spot, {
+        vehicles: [horn],
+        happenings: [{ kind: "honk", car: 1, model: "panda", x: from.x, y: from.y }],
+      }),
+    )
+    const [played] = director.take("honk")
+    assert.ok(played !== undefined)
+    return { wet: played.at.wet, room: director.room() }
+  }
+  const ground = (at: { readonly x: number; readonly y: number }) => ({
+    ...at,
+    z: groundZ(at.x, at.y),
+  })
+  const inBore = honk(bore(MIDDLE), bore(MIDDLE - 10)),
+    open = honk(ground(MEADOW), ground({ x: MEADOW.x, y: MEADOW.y - 10 })),
+    walled = honk(ground(GRAGNOLA), ground({ x: GRAGNOLA.x, y: GRAGNOLA.y - 10 }))
+  assert.deepEqual(open, { wet: 0, room: 0 })
+  // As wet as the most enclosed street, 10 m off (a fully wet send there is 8 dB over 1).
+  assert.ok(inBore.room === 1 && inBore.wet > 2.4, JSON.stringify(inBore))
+  assert.ok(walled.room === 0 && walled.wet > 2.4, JSON.stringify(walled))
+})
+
+test("on the hill over a road tunnel nothing changes: the wind and the rain play as in the open, the street's reverb", () => {
+  const { x, y } = bore(MIDDLE),
+    hill = { x, y, z: terrainZ(x, y) }
+  assert.ok(hill.z - bore(MIDDLE).z > 20, "the hill stands over the bore")
+  const director = rig()
+  director.hear(there(hill, { weather: raining(10) }))
+  const rain = director.held().get("rain")
+  assert.ok(rain?.sound.kind === "rain" && director.held().has("wind"))
+  const unsheltered = mixGain(rainDb(rain.sound.rate), 0) * dbToGain(rainQuiet(rain.sound.rate))
+  assert.ok(Math.abs(rain.at.gain - unsheltered) < 1e-12)
+  assert.equal(director.room(), 0)
+})
+
+test("under a bridge's deck wider than 6 m the rain bed plays at least 6 dB under the rain beside it, and the roof of a car there does not drum", () => {
+  const lane = laneOf(BELOW, true),
+    start = alongLane(lane, BENEATH.x, BENEATH.y)
+  /** The road below `metres` past BENEATH northward, on its own level under the deck. */
+  const road = (metres: number) => {
+    const at = lanePoint(lane, start + metres, 0)
+    return { ...at, z: atGrade(at.x, at.y) }
+  }
+  // The deck spans the road below from about 5 m south of BENEATH to 1 m north of it.
+  const under = road(-2),
+    beside = road(-12)
+  const heard = (spot: Parameters<typeof there>[0], driving: boolean) => {
+    const director = rig()
+    director.hear(there(spot, { weather: raining(10) }, driving), 30, FRAME)
+    return director.held()
+  }
+  const rainDbAt = (spot: Parameters<typeof there>[0]) =>
+    gainToDb(heard(spot, false).get("rain")!.at.gain)
+  assert.ok(
+    rainDbAt(beside) - rainDbAt(under) >= SHELTER.rain - 1e-9,
+    `${rainDbAt(beside).toFixed(2)} beside, ${rainDbAt(under).toFixed(2)} under`,
+  )
+  assert.ok(heard(beside, true).has("roof"))
+  assert.equal(heard(under, true).has("roof"), false)
+  assert.ok(heard(under, true).has("rain"))
+})
