@@ -95,7 +95,7 @@ on the verge meets it, and it stops whoever stands in the cut. A verge that dips
 the end on its way (a ditch: 6.7 m under 102308011's), lifts its walkers 1 m or more onto the road
 in one step ([The steps round a deck's end](#the-steps-round-a-decks-end)), or runs beside the deck
 more than 2 m past its end (a road turning back along it, as 145347889 by 1362959048), still meets
-the walls, as anyone under or beside a deck does: 5 of Lunigiana's deck ends and 1 of Cesena's.
+the walls, as anyone under or beside a deck does.
 
 ## The steps round a deck's end
 
@@ -116,16 +116,15 @@ that is lower, so whoever stands at its foot meets it and nobody on the road doe
 walks each road meeting the end onto the deck, on its centreline and both verges, from 6 m back to 6
 m on (`waysOnto`): where that walk reaches the deck's top with no step of 1 m or more (`LIFT`), no
 wall stands within a body of it. A verge that takes such a step is walled, though its own walkers
-came onto the deck by it: on the inside of a bend onto the deck it ran 1.1–1.5 m under the road, and
+came onto the deck by it: on the inside of a bend onto the deck it ran 1.1–1.7 m under the road, and
 whoever came out from under the deck was lifted there too, so the user chose the wall over the verge
-(issue #300). It shuts one verge at five ends (Lunigiana's 262912001, which issue #246 had opened,
-849844664, 1486806462 and 653819480, and Cesena's 69810798), whose road and other verge still lead
-on. Nor does one stand on a road at the step's foot, on its level, but where the ground over the
-step covers it 0.7 m or more off its middle (`MIDDLE`), as whoever walks in under that ground is
-lifted onto it: the motorway 520616095 reaches 5 m in under the end of the service bridge 100468174
-(`map.map-test.ts` lets a wall there only with the ground stepping up behind it). And never in a
-tunnel, whose hill covers all of it, out to its bore's walls. Opened wherever a verge stood within 2
-m of the end instead, the walls let walkers from under the decks up onto them.
+(issue #300), at 262912001 too, whose verge issue #246 had opened. The road and its other verge
+still lead on. Nor does one stand on a road at the step's foot, on its level, but where the ground
+over the step covers it 0.7 m or more off its middle (`MIDDLE`), as whoever walks in under that
+ground is lifted onto it: the motorway 520616095 reaches 5 m in under the end of the service bridge
+100468174 (`map.map-test.ts` lets a wall there only with the ground stepping up behind it). And
+never in a tunnel, whose hill covers all of it, out to its bore's walls. Opened wherever a verge
+stood within 2 m of the end instead, the walls let walkers from under the decks up onto them.
 
 The walls under the decks are worked out on the game's ground, as a deck's ends meet it: on the
 build's own ground copy they stood a few centimetres off, the most 2.41 m at the north end of
