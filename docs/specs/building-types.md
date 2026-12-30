@@ -1,6 +1,7 @@
 # Buildings by type
 
-**Status:** slices 1–4 and 7 are built (issues #159–#163), slices 5, 6 and 8 are open (#164–#166).
+**Status:** slices 1–4, 6 and 7 are built (issues #159–#163 and #165), slices 5 and 8 are open (#164,
+#166).
 The Problem describes the game before slice 1; what the game does now is in [Building
 types](../map/building-types.md) and [Rendering: buildings](../architecture/render-buildings.md).
 
@@ -234,7 +235,7 @@ flowchart LR
   The survey record carries `{ use, type, state, group }` beside its code.
 - **One classifier** in the map build, `src/tools/building-types.ts`: a table of rules, evidence
   first by level (rule 1), then inference (rule 3), first match wins, each rule a line, under test
-  by hand-made cases. It runs in `assembleMap` (`build-output.ts`), where each building's wall
+  by hand-made cases. It runs in `assembleMap` (`assemble-map.ts`), where each building's wall
   height is final (after the terrain's floors), and reads the areas (land cover), the roads, the
   stone cores and the districts, which `fitDistricts` fits from the outlines alone, each with its
   OSM place's class. The cut into pieces (`clipBuildings`, in `build-sources.ts`) runs before it, so

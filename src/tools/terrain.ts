@@ -212,6 +212,59 @@ const forNodesNear = (
     }
 }
 
+/** Samples of a profile in a run: about 60 m of line. */
+const RUN = 32
+
+/** Each profile's runs' boxes, flat (minX, minY, maxX, maxY), by its samples' x, which no pass moves. */
+const runBoxes = new WeakMap<Profile["x"], Float64Array>()
+
+const runBoxesOf = ({ x, y }: Profile): Float64Array => {
+  let boxes = runBoxes.get(x)
+  if (boxes === undefined) {
+    const last = x.length - 1
+    boxes = new Float64Array(4 * Math.ceil(Math.max(0, last) / RUN))
+    for (let r = 0; 4 * r < boxes.length; r++) {
+      const box = [Infinity, Infinity, -Infinity, -Infinity]
+      for (let k = r * RUN; k <= Math.min(last, (r + 1) * RUN); k++) {
+        box[0] = Math.min(box[0]!, x[k]!)
+        box[1] = Math.min(box[1]!, y[k]!)
+        box[2] = Math.max(box[2]!, x[k]!)
+        box[3] = Math.max(box[3]!, y[k]!)
+      }
+      boxes.set(box, 4 * r)
+    }
+    runBoxes.set(x, boxes)
+  }
+  return boxes
+}
+
+/**
+ * Calls `visit` with each segment of `p`, in order, that may come within `reach` m of a node `g`
+ * holds: a run of segments farther off is passed over whole. A tile's window or an approach's meets
+ * a few of the map's lines, and every segment of every line was measured against each: 100 s of
+ * Lunigiana's grid.
+ */
+const segmentsNear = (g: Grid, p: Profile, reach: number, visit: (k: number) => void): void => {
+  const { i0, j0, cols, rows } = g.span ?? { i0: 0, j0: 0, cols: g.cols, rows: g.rows },
+    boxes = runBoxesOf(p),
+    // A cell past the reach: no rounding of a distance brings a node in.
+    r = reach + g.cell,
+    minX = g.x0 + i0 * g.cell - r,
+    minY = g.y0 + j0 * g.cell - r,
+    maxX = g.x0 + (i0 + cols - 1) * g.cell + r,
+    maxY = g.y0 + (j0 + rows - 1) * g.cell + r
+  for (let q = 0; 4 * q < boxes.length; q++) {
+    if (
+      boxes[4 * q]! > maxX ||
+      boxes[4 * q + 1]! > maxY ||
+      boxes[4 * q + 2]! < minX ||
+      boxes[4 * q + 3]! < minY
+    )
+      continue
+    for (let k = q * RUN; k < Math.min(p.x.length - 1, (q + 1) * RUN); k++) visit(k)
+  }
+}
+
 /**
  * Lowers the terrain along a water-surface profile: the bed `depth`/2 below the surface inside w/2,
  * a gravel slope to `bed`, then a one-cell bank back to the terrain. Uses min(), so a node only goes
@@ -228,7 +281,7 @@ export const carve = (
   keep: (n: number) => boolean = () => false,
 ): void => {
   const reach = bed + g.cell
-  for (let k = 0; k + 1 < p.z.length; k++)
+  segmentsNear(g, p, reach, (k) =>
     forNodesNear(g, p.x[k]!, p.y[k]!, p.x[k + 1]!, p.y[k + 1]!, reach, (n, d, t) => {
       const surface = lerp(p.z[k]!, p.z[k + 1]!, t),
         floor = surface - depth / 2,
@@ -240,7 +293,8 @@ export const carve = (
             ? lerp(floor, gravel, (d - w / 2) / Math.max(1e-6, bed - w / 2))
             : lerp(gravel, g.z[n]!, (d - bed) / g.cell)
       if (z < g.z[n]! && !keep(n)) g.z[n] = z
-    })
+    }),
+  )
 }
 
 /**
@@ -285,7 +339,9 @@ export const flatten = (
     number,
     { d: number; z: number; c: number; past: boolean; half: number; sinks: boolean }
   >()
-  for (let k = 0; k + 1 < p.z.length; k++)
+  let widest = 0
+  for (let k = 0; k + 1 < p.z.length; k++) widest = Math.max(widest, core[k]!)
+  segmentsNear(g, p, widest + blend, (k) => {
     if (!skip(k))
       forNodesNear(
         g,
@@ -309,6 +365,7 @@ export const flatten = (
             })
         },
       )
+  })
   for (const [n, { d, z, c, past, half: edge, sinks: low }] of [...best].sort(
     (a, b) => a[0] - b[0],
   )) {

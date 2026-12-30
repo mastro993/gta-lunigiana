@@ -33,14 +33,14 @@ the start, Gragnola's rail layout to lucido's north edge) and x 0…2400 by y 0�
 its station), 6 tiles; the notch, x 0…2400 by y 1400…3900 round Fazzano, Casciana and Codiponte, is
 real land, its two tiles unlisted, and the build reads no terrain there: the grid's tile pass works
 the 6 listed tiles alone, the catchments end at the notch's sides and the place leaves it out
-([Pipeline](pipeline.md), [Adding a part](adding-a-part.md)). `pnpm maps` builds it after
-the two maps, and CI caches it with them (it reads their inputs and code, so it shares their key,
-and the reproducible job's hash covers it, its overview included). As a test region built from
+([Pipeline](pipeline.md), [Adding a part](adding-a-part.md)). `pnpm maps` builds it beside
+the two maps, under a key of its own ([One build a map](one-build-a-map.md#the-key)), and CI builds it
+twice and keeps it as it does them. As a test region built from
 Lunigiana's inputs it reads every part's extract, Fosdinovo's too, but an address names only the
 road it stands by (`nameFromAddresses` in `addresses.ts`, [Features: roads, rail, barriers, POIs](features-roads.md)), so
 the addresses past its edges name none of its roads. `src/tools/__tests__/l-region.map-test.ts`
 (`pnpm test:map`; without the build every check is skipped, saying how to build it, but in CI, which
-builds it, the file fails instead, so a broken `maps` script or cache path cannot pass with nothing
+builds it, the file fails instead, so a broken `maps` script or artifact path cannot pass with nothing
 checked) loads it and checks, through the game's own lookups:
 - the outline walls, walk and drive, run end to end along every edge of the L, and `wallsNear`
   answers them every 4 m along it, the notch's sides included (the cut keeps their walls in the

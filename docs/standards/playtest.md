@@ -155,7 +155,8 @@ this WebGL page, so drive headless Chrome over CDP:
 
    For a visible change, shoot the same spot before you change the code too: the PR shows before
    and after. M opens the full map. Shots for the README come from `pnpm build && pnpm preview` at
-   1280×720, go in `docs/screenshots/`, and are committed with the README change.
+   1280×720 (the full map's at 1180×1000, since at 1280×720 the credits cover its southern place
+   names), go in `docs/screenshots/`, and are committed with the README change.
 6. Kill the Vite and Chrome processes you started, by PID.
 
 Done when you have seen the changed behaviour in the browser (a PNG of it that you opened, or for

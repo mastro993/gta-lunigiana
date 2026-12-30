@@ -16,9 +16,10 @@ import assert from "node:assert/strict"
 import { join } from "node:path"
 import { test } from "node:test"
 
+import { uncarvedGrid } from "../build-grid.ts"
 import { loadDtm } from "../dtm.ts"
 import { listedNodes } from "../grid-tiles.ts"
-import { dtmDir, regionFromArgs } from "../region.ts"
+import { dtmDir, REGION } from "../region.ts"
 import { gridLattice } from "../terrain.ts"
 import { seamSteps } from "./seam-steps.ts"
 
@@ -28,16 +29,17 @@ const ROOT = join(import.meta.dirname, "../../..")
 const UNLISTED = "unlisted"
 
 /**
- * A region's terrain on its whole 4 m grid: heights and each node's source (an index into `names`,
- * UNLISTED where no listed tile holds the node: the build reads no terrain there, and the DTM draws
- * its edge on into it). Typed arrays: Lunigiana's grid has more nodes than a plain array holds.
+ * Lunigiana's terrain on its whole 4 m grid, sampled as the build samples it: heights and each node's source (an index into `names`,
+ * UNLISTED where no listed tile holds the node: the build reads no terrain there, and its height is
+ * 0). Typed arrays: Lunigiana's grid has more nodes than a plain array holds.
  */
-const readTerrain = (key: string) => {
-  const region = regionFromArgs(["--region", key])
-  const dem = loadDtm(join(ROOT, dtmDir(region)), region)
-  const g = gridLattice(region)
-  const z = dem.grid({ i0: 0, j0: 0, cols: g.cols, rows: g.rows }).z
-  const listed = listedNodes(g, region.tiles)
+const readTerrain = async () => {
+  const dem = loadDtm(join(ROOT, dtmDir(REGION)), REGION)
+  const g = gridLattice()
+  const file = await uncarvedGrid(dem.shared!),
+    z = file.whole(g.cols * g.rows)
+  file.close()
+  const listed = listedNodes(g, REGION.tiles)
   const names = [UNLISTED]
   const src = new Uint8Array(g.cols * g.rows)
   for (let j = 0; j < g.rows; j++)
@@ -52,15 +54,9 @@ const readTerrain = (key: string) => {
   return { g, z, src, names }
 }
 
-/** The regions' terrain read so far: Lunigiana's takes most of the file's time, and two tests read it. */
-const terrains = new Map<string, ReturnType<typeof readTerrain>>()
-
-/** `key`'s terrain, read once. */
-const terrainOf = (key: string) => {
-  let terrain = terrains.get(key)
-  if (terrain === undefined) terrains.set(key, (terrain = readTerrain(key)))
-  return terrain
-}
+/** The terrain, read once: it takes most of the file's time, and two tests read it. */
+let terrain: ReturnType<typeof readTerrain> | undefined
+const terrainOnce = () => (terrain ??= readTerrain())
 
 /** How far round a scarp's place its seams are its own, m: two nodes. */
 const SCARP_REACH = 8
@@ -109,8 +105,8 @@ for (const [key, pairs] of [
     ],
   ],
 ] as const)
-  test(`${key}: no seam between terrain sources steps over 1 m more than the terrain round it`, () => {
-    const { g, z, src, names } = terrainOf(key)
+  test(`${key}: no seam between terrain sources steps over 1 m more than the terrain round it`, async () => {
+    const { g, z, src, names } = await terrainOnce()
     const all = seamSteps(g.cols, g.rows, z, src, names).filter((s) => !s.pair.includes(UNLISTED))
     const kinds = new Set(all.map((s) => s.pair))
     for (const pair of pairs) assert.ok(kinds.has(pair), `no ${pair} seam`)
@@ -149,8 +145,8 @@ for (const [key, pairs] of [
     )
   })
 
-test("lunigiana: Monte Sillara's summit is within 5 m of its 1861 m", () => {
-  const { g, z } = terrainOf("lunigiana")
+test("lunigiana: Monte Sillara's summit is within 5 m of its 1861 m", async () => {
+  const { g, z } = await terrainOnce()
   // The highest node within 100 m of the summit (#22's place for it, on OSM's peak): the bent 10 m
   // DTM's, as the canopy filter clears the bare rock round it, whose surface model stands metres
   // over the survey (docs/map.md, "Sources").

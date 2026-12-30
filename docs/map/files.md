@@ -84,21 +84,15 @@ The build hash (`hash`, 16 hex digits of SHA-256 over every `.bin` file unstampe
 global file and in every tile: `provideTile` refuses a tile from another build ("map tile i_j is
 from another build"). The overview carries no hash: `overview.map-test.ts` checks it is the
 picture its map paints ([Checks: trees, regions, seams and bakes](checks-places-bakes.md#overviews-bakes-and-overlaps)). Last, the build writes the map
-stamp, `stamp.json` beside the tiles (`map-stamp.ts`): the commit it started on, whether it is
-dirty, and the build hash. It is dirty when any map input (`mapInputs` in `map-key.ts`: the raw
-lock, the parts' manifests, the package manifest and lock, and every file the build imports)
-differed from HEAD at the build's start or at its end, untracked files included whatever the
-user's git config hides, or when a commit made between the two moved a map input (`inputsMoved`):
-the build imports the bake's code only when the bake starts, a quarter of an hour in, so an input
-edited while it runs, committed or not, can be in the map. A commit that moves no map input, such
-as a docs or test commit, leaves it clean. It is dirty too when `data/raw` does not hold every file
-the lock pins, byte for byte (a checkout or rebase with no `pnpm fetch-raw` after it), as git
-ignores `data/raw`: the stamp checks each file's size and SHA-256 against the lock. A copy of the
-tiles' directory carries it, and a build that stops leaves none, as writing the tiles empties their
-directory first. The game never reads it; CI's map cache carries it, so `tiles.map-test.ts` checks
-that the build wrote it, with a commit and the map's own build hash. The files are not in git:
-`pnpm maps` builds both maps and the L test region from the pinned inputs, and CI caches them
-([Pinned inputs and CI](raw-inputs.md)).
+stamp, `stamp.json` beside the tiles (`map-stamp.ts`): the map's key ([One build a
+map](one-build-a-map.md#the-key)), the commit the build started on, whether it is dirty, and the
+build hash. It is dirty when any map input (`mapInputs` in `map-key.ts`) differed from HEAD then,
+untracked files included whatever the user's git config hides. The key says what the map was built
+from, whatever the commit; the commit and `dirty` tell a reader where to look. A copy of the tiles'
+directory carries the stamp. The game never reads it; CI's artifacts carry it, so
+`tiles.map-test.ts` checks that the build wrote it, with a commit and the map's own build hash. The
+files are not in git: `pnpm maps` puts both maps and the L test region in place ([One build a
+map](one-build-a-map.md)).
 
 ## The overview
 

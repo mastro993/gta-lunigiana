@@ -1,0 +1,53 @@
+# Builds one region's map from the raw inputs the run's `raw` job fetched, on the cut another run
+# holds when only the code of its baked tables changed, and hashes it. ci.yml runs it on x64 (`maps`)
+# and on arm64 (`reproducible`) for each map no run holds, and its `keep` job keeps the map only once
+# the two hashes match, so every new set of inputs is built and compared once. Runs after the
+# checkout and the setup action.
+name: Map
+description: Build a region's map from the run's raw inputs and hash it
+inputs:
+  map:
+    description: The map's entry in ci-plan.ts's `maps`, as JSON
+    required: true
+  machine:
+    description: What the hash is told apart by (x64 or arm64)
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: raw
+        path: data/raw
+
+    - if: fromJSON(inputs.map).cutRun != ''
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: ${{ fromJSON(inputs.map).cut }}
+        path: .store/cuts/${{ fromJSON(inputs.map).cutKey }}
+        run-id: ${{ fromJSON(inputs.map).cutRun }}
+        github-token: ${{ github.token }}
+
+    - shell: bash
+      run: pnpm map --region ${{ fromJSON(inputs.map).region }}
+
+    # The map files gunzipped and the overview's image data inflated (src/tools/png.ts), so the hash
+    # is the same wherever the build ran (another zlib compresses differently).
+    - shell: bash
+      env:
+        MAP: ${{ fromJSON(inputs.map).home }}/${{ fromJSON(inputs.map).file }}
+      run: |
+        mkdir -p hashes
+        {
+          find "$MAP.bin" "$MAP" -name '*.bin' -print0 | LC_ALL=C sort -z | xargs -0 gunzip -c
+          node src/tools/png.ts "$MAP/overview.png"
+        } | sha256sum | cut -d' ' -f1 > "hashes/${{ inputs.machine }}"
+        cat "hashes/${{ inputs.machine }}"
+
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: hash-${{ inputs.machine }}-${{ fromJSON(inputs.map).region }}
+        path: hashes
+        overwrite: true
+        retention-days: 7
+        if-no-files-found: error

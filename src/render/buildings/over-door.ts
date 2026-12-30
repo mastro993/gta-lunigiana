@@ -1,7 +1,7 @@
 /**
- * What marks a public building's door besides its board: the canopy over a school's, a hospital's or
- * a barracks', a town hall's balcony and the Italian flag. Nothing in the sim meets them, so each
- * stands only where no other building, road or street lantern is in its way.
+ * What marks a door besides its board: the canopy over a school's, a hospital's or a barracks', and
+ * over each of a works' and a cowshed's, a town hall's balcony and the Italian flag. Nothing in the
+ * sim meets them, so each stands only where no other building, road or street lantern is in its way.
  *
  * @module render/buildings/over-door
  */
@@ -9,14 +9,15 @@ import type { Building } from "../../sim/map/index.ts"
 import type { Triangles } from "../geometry.ts"
 import { terrainY } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
-import { storeysOf } from "./facades.ts"
+import { doorOf } from "./doors.ts"
+import { columnsOf, storeysOf } from "./facades.ts"
 import type { Frontage } from "./frontage.ts"
 import type { Look } from "./materials.ts"
 import { builtOver, lanternOver, overRoad, stripOf } from "./room.ts"
-import { block, pointOn, type Span } from "./walls.ts"
+import { block, pointOn, type Span, type Wall } from "./walls.ts"
 
-/** A canopy: its slab's thickness, how far over the door's head it lies, how deep one stands on posts, and half a post's width, m. */
-const CANOPY = { thick: 0.25, over: 0.1, posts: 2, post: 0.15 } as const
+/** A canopy: its slab's thickness, how far over the door's head it lies, how deep one stands on posts, half a post's width, and how high over the ground one may hang over a road, m: the tallest van is 2.65 m. */
+const CANOPY = { thick: 0.25, over: 0.1, posts: 2, post: 0.15, clear: 3.5 } as const
 /** A balcony: half its widths, the widest that clears the lanterns taken, how far out, its slab's thickness, its parapet's height and thickness, the least it lies over the door's head and the most over the floor it opens on, m. */
 const BALCONY = {
   halves: [1.8, 1.2],
@@ -40,30 +41,34 @@ const FLAG = {
   over: 2.4,
 } as const
 
-/** The canopy over the door, on posts where it is deep. */
+/** The canopy over the door at `s` m along `wall`, its head at render y `head`, on posts where it is deep. */
 const drawCanopy = (
   tris: Triangles,
-  { wall, door }: Frontage,
-  { half, out }: { readonly half: number; readonly out: number },
+  wall: Wall,
+  s: number,
+  head: number,
+  { half, out, hex = PALETTE.canopySlab }: NonNullable<Look["details"]["canopy"]>,
   eave: number,
 ): void => {
-  const span = [Math.max(0, door.s - half), Math.min(wall.len, door.s + half)] as const,
-    low = door.head + CANOPY.over,
+  const span = [Math.max(0, s - half), Math.min(wall.len, s + half)] as const,
+    low = head + CANOPY.over,
     strip = stripOf(wall, span, [0.4, out / 2, out])
-  if (door.half === 0 || low + CANOPY.thick > eave) return
-  if (builtOver(strip) || overRoad(strip) || lanternOver(wall, span, out)) return
-  block(tris, wall, span, [0, out], low, low + CANOPY.thick, PALETTE.canopySlab)
+  if (low + CANOPY.thick > eave) return
+  if (builtOver(strip) || lanternOver(wall, span, out)) return
+  const ground = Math.max(...strip.map((at) => terrainY(...at)))
+  if (low - ground < CANOPY.clear && overRoad(strip)) return
+  block(tris, wall, span, [0, out], low, low + CANOPY.thick, hex)
   if (out < CANOPY.posts) return
   const { post } = CANOPY
-  for (const s of [span[0] + 2 * post, span[1] - 2 * post])
+  for (const at of [span[0] + 2 * post, span[1] - 2 * post])
     block(
       tris,
       wall,
-      [s - post, s + post],
+      [at - post, at + post],
       [out - 3 * post, out - post],
-      terrainY(...pointOn(wall, s, out - 2 * post)) - 0.2,
+      terrainY(...pointOn(wall, at, out - 2 * post)) - 0.2,
       low,
-      PALETTE.canopySlab,
+      hex,
     )
 }
 
@@ -119,7 +124,12 @@ export const drawOverDoor = (
   frontage: Frontage,
 ): void => {
   if (b.annexOf !== undefined) return
-  if (details.canopy !== undefined) drawCanopy(tris, frontage, details.canopy, eave)
+  const { edge, wall } = frontage
+  if (details.canopy !== undefined)
+    for (const column of columnsOf(b, edge, wall.len)) {
+      const door = doorOf(b, wall, column, eave)
+      if (door !== undefined) drawCanopy(tris, wall, column.s, door.head, details.canopy, eave)
+    }
   const { count, height } = storeysOf(b, eave)
   if (details.balcony === true && count > 1)
     drawBalcony(tris, frontage, eave - (count - 1) * height)

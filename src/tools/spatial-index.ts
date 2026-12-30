@@ -179,23 +179,17 @@ export const staticSegs = (parts: ReadonlyArray<ArrayLike<number>>, r: number, b
   }
   const cols = count === 0 ? 0 : i1 - i0 + 1,
     rows = count === 0 ? 0 : j1 - j0 + 1
-  // Bucket q's segments are items[starts[q] .. starts[q + 1]): count them, sum, then fill.
-  const starts = new Int32Array(cols * rows + 1)
+  // Bucket q's segments are items[starts[q] .. starts[q + 1]): count them, sum, then fill. The counts
+  // go one place on, so that the fill moves each bucket's start to its end, the next one's start.
+  const starts = new Int32Array(cols * rows + 2)
   const each = (k: number, f: (q: number) => void) => {
     const [a, b, c, d] = span(k)
     for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) f((j - j0) * cols + i - i0)
   }
-  for (let k = 0; k < count; k++) each(k, (q) => starts[q + 1]!++)
-  for (let q = 0; q < cols * rows; q++) starts[q + 1]! += starts[q]!
-  // The fill cursors live in `pack` alone: a variable a closure here reads stays with every closure
-  // of this scope, `visit`'s among them, which would hold `next` (21.6 MB on Lunigiana's walls) for good.
-  const pack = (): Int32Array => {
-    const packed = new Int32Array(starts[cols * rows]!),
-      next = starts.slice(0, -1)
-    for (let k = 0; k < count; k++) each(k, (q) => (packed[next[q]!++] = k))
-    return packed
-  }
-  const items = pack()
+  for (let k = 0; k < count; k++) each(k, (q) => starts[q + 2]!++)
+  for (let q = 0; q < cols * rows; q++) starts[q + 2]! += starts[q + 1]!
+  const items = new Int32Array(starts[cols * rows + 1]!)
+  for (let k = 0; k < count; k++) each(k, (q) => (items[starts[q + 1]!++] = k))
   return (
     x: number,
     y: number,
@@ -239,13 +233,12 @@ export const staticPoints = (xy: ArrayLike<number>, stride: number, cellSize: nu
   const col = (x: number) => Math.floor((x - x0) / cellSize),
     row = (y: number) => Math.floor((y - y0) / cellSize)
   const cellOf = (i: number) => row(xy[stride * i + 1]!) * cols + col(xy[stride * i]!)
-  // Cell k's points are items[starts[k] .. starts[k + 1]): count them, sum, then fill.
-  const starts = new Int32Array(cols * rows + 1)
-  for (let i = 0; i < count; i++) starts[cellOf(i) + 1]!++
-  for (let k = 0; k < cols * rows; k++) starts[k + 1]! += starts[k]!
+  // Cell k's points are items[starts[k] .. starts[k + 1]), counted and filled as `staticSegs`'.
+  const starts = new Int32Array(cols * rows + 2)
+  for (let i = 0; i < count; i++) starts[cellOf(i) + 2]!++
+  for (let k = 0; k < cols * rows; k++) starts[k + 2]! += starts[k + 1]!
   const items = new Int32Array(count)
-  const next = starts.slice(0, -1)
-  for (let i = 0; i < count; i++) items[next[cellOf(i)]!++] = i
+  for (let i = 0; i < count; i++) items[starts[cellOf(i) + 1]!++] = i
   return (
     minX: number,
     minY: number,

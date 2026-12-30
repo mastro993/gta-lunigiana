@@ -3,7 +3,7 @@
 // a time, and stamps them with the build hash. The cut is exact: joining the tiles back (`joinTiles`
 // in map-file.ts, for the tools that read a whole map) gives back every node, wall, tree, cover cell
 // and vector, in order (the trees in id order: merged by id, `mergeTrees` in trees.ts).
-import { deflateRawSync } from "node:zlib"
+import { deflateRawSync, inflateRawSync } from "node:zlib"
 
 import type { PixelBlock } from "../sim/collide.ts"
 import {
@@ -116,6 +116,45 @@ export interface MapCut {
   readonly whole: Pick<BuiltMap, "roads" | "buildings" | "water">
   /** The bytes of each part of the tiles' dense layers, summed (`json` with the hash and the vectors still empty, `coordinates` none). */
   readonly sizes: Readonly<Record<string, number>>
+  /** What `openCut` makes this cut again from, given the tiles' files. */
+  readonly parts: CutParts
+}
+
+/** A cut's plain data but its tiles' files: what a stage of the build hands a later one through a file (cut-files.ts). */
+export interface CutParts {
+  /** The tiles' keys, south to north then west to east. */
+  readonly keys: ReadonlyArray<string>
+  readonly header: Header
+  readonly facts: GlobalFacts
+  readonly copies: Pick<MonzoneMap["derived"], "crossings" | "platforms" | "stations">
+  readonly spawns: BuiltMap["spawns"]
+  /** The whole map's vectors, and by slot which of them each tile holds (`vectorMembers`). */
+  readonly vectors: Pick<BuiltMap, VectorLayer>
+  readonly members: ReturnType<typeof vectorMembers>
+  readonly sizes: Readonly<Record<string, number>>
+}
+
+/**
+ * The cut whose data is `parts`, its tile `key` as `dense` gives it: a gunzipped file whose dense
+ * layers are the tile's, whatever its vectors, farms and lamps.
+ */
+export const openCut = (parts: CutParts, dense: (key: string) => Uint8Array): MapCut => {
+  const { keys, header, facts, copies, spawns, vectors, members, sizes } = parts
+  const { slotOf, slotAt } = placement(header.bounds, header.tiles, header.heightmap.cell)
+  const slots = new Map(
+    keys.map((key) => {
+      const [i, j] = key.split("_").map(Number)
+      return [key, slotOf(i!, j!)] as const
+    }),
+  )
+  const { roads, buildings, water } = vectors
+  return {
+    ...tilesOf(keys, dense, slots, vectors, members, slotAt),
+    sizes,
+    whole: { roads, buildings, water },
+    global: globalOf(header, facts, copies, spawns),
+    parts,
+  }
 }
 
 /**
@@ -368,21 +407,12 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
     graph,
     spawns,
   } = map
-  const vectors = vectorFacts(map)
-  const slotsOf = new Map(
-    [...files.keys()].map((key) => {
-      const [i, j] = key.split("_").map(Number)
-      return [key, slotOf(i!, j!)] as const
-    }),
-  )
   const { water, barriers } = map
-  return {
-    ...tilesOf(files, slotsOf, { roads, buildings, water, areas, barriers }, members, slotAt),
-    sizes,
-    whole: { roads, buildings, water },
-    global: globalOf(
+  return openCut(
+    {
+      keys: [...files.keys()],
       header,
-      {
+      facts: {
         // the roads' attributes: their lines are in the tiles
         roads: roads.map((road) => {
           const { pts: _, z: __, ...info } = road
@@ -396,9 +426,9 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
         districts,
         graph,
         walls,
-        vectors,
+        vectors: vectorFacts(map),
       },
-      {
+      copies: {
         crossings: railway.crossings.map((c) => ({ pts: roads[c.road]!.pts, z: roads[c.road]!.z })),
         platforms: railway.platforms.map((p) => areas[p.area]!.rings),
         stations: railway.stations.map(
@@ -406,8 +436,12 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
         ),
       },
       spawns,
-    ),
-  }
+      vectors: { roads, buildings, water, areas, barriers },
+      members,
+      sizes,
+    },
+    (key) => inflateRawSync(files.get(key)!),
+  )
 }
 
 /** The global map's parts that come before the vectors, in file order. */
@@ -425,6 +459,21 @@ type Header = Pick<
   | "coarse"
 >
 
+/** The global map's parts between the header and the spawns: what the bakes leave as the build makes it. */
+type GlobalFacts = Pick<
+  MonzoneMap,
+  | "roads"
+  | "rail"
+  | "railway"
+  | "pois"
+  | "busStops"
+  | "lifts"
+  | "districts"
+  | "graph"
+  | "walls"
+  | "vectors"
+>
+
 /**
  * The global map with the bakes, from its parts (in the file's key order) and the landings
  * (`landBakes`): made apart from `cutMap`, so the closure holds these alone and not the dense
@@ -433,20 +482,8 @@ type Header = Pick<
 const globalOf =
   (
     header: Header,
-    v: Pick<
-      MonzoneMap,
-      | "roads"
-      | "rail"
-      | "railway"
-      | "pois"
-      | "busStops"
-      | "lifts"
-      | "districts"
-      | "graph"
-      | "walls"
-      | "vectors"
-    >,
-    copies: Pick<MonzoneMap["derived"], "crossings" | "platforms" | "stations">,
+    v: GlobalFacts,
+    copies: CutParts["copies"],
     { player, parked, police }: BuiltMap["spawns"],
   ) =>
   (bakes?: Partial<Bakes>): Omit<MonzoneMap, "hash"> =>
