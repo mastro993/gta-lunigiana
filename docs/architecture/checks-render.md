@@ -215,23 +215,24 @@
 
 ## Ground, the ceiling and the cut
 
-- `chunks.test.ts`: the box from the tiles' lowest and highest
-  nodes holding the exact one, for every chunk of the four tiles by Monzone; `ground.test.ts`:
-  `farTerrainY` the terrain where it is in memory and the coarse grid's height where not, and a
-  car and a walker on the deck of every drivable bridge within 2 km of Monzone (the walker kept to
-  its footing as `FindFooting` settles it, drawn by `footY` on that); `terrain-ceiling.test.ts`:
-  `terrainAgainst` answering as `farTerrainY` does over a tile seam, at a notch's edge, past the
-  map and as tiles go and come back, and the shadow box (`shadow-box.test.ts`) fitted against it
-  as on the terrain itself, on a mountain and a plain; `index.test.ts`:
-  no x-ray in the water, a swimmer floating at its shoulders; `sightline.test.ts`: a person behind
-  a house near the spawn, under a chestnut's crown (in leaf: out of it the bare twigs hide
-  nothing, and the cut opens under it in July and not in January from the sky host's day) or
-  under the ground is hidden, the player at the
-  spawn is not, a hill hiding a road within 1.5 km of the spawn says where it meets the line, 60
-  lines round it, in leaf and bare, meet what a look round each of their steps meets
-  (`stepByStep`), as do lines that keep what the ones before read while the day, the view, the
-  town, the height and the tiles in memory change, and
-  the cut's easing, hold, radius, ground depth, reduced motion and sim time going back.
+- `chunks.test.ts`: the box from the tiles' lowest and highest nodes holding the exact one, for
+  every chunk of the four tiles by Monzone; `ground.test.ts`: `farTerrainY` the terrain where it is
+  in memory and the coarse grid's height where not, and a car and a walker on the deck of every
+  drivable bridge within 2 km of Monzone (the walker kept to its footing as `FindFooting` settles
+  it, drawn by `footY` on that); `terrain-ceiling.test.ts`: `terrainAgainst` answering as
+  `farTerrainY` does over a tile seam, at a notch's edge, past the map and as tiles go and come
+  back, and the shadow box (`shadow-box.test.ts`) fitted against it as on the terrain itself, on a
+  mountain and a plain; `index.test.ts`: no x-ray in the water, a swimmer floating at its shoulders;
+  `sightline.test.ts`: a person behind a house near the spawn, under a chestnut's crown (in leaf:
+  out of it the bare twigs hide nothing, and the cut opens under it in July and not in January from
+  the sky host's day) or under the ground is hidden, the player at the spawn is not, a hill hiding a
+  road within 1.5 km of the spawn says where it meets the line, 60 lines round it, in leaf and bare,
+  meet what a look round each of their steps meets (`stepByStep`), as do lines that keep what the
+  ones before read while the day, the view, the town, the height and the tiles in memory change, and
+  the cut's easing, hold, radius, ground depth, reduced motion and sim time going back;
+  `city-walls.test.ts`: a city wall its height over the terrain on its line, 0.7 m thick, its
+  corners closed, a chunk's cut of it the cut of the wall drawn whole, and Sarzana's hiding who
+  stands behind it, not over it or before it.
 - Beside the modules they test, unit tests hold the rest of `src/render`: `swing.test.ts` (a quarter
   turn's third of a second, the follow spring's ease, frame-rate independence and settling on the
   seat), `bore-ahead.test.ts` (the cut's look ahead and its stretch along a bore, the 87 m path's bend

@@ -248,9 +248,14 @@ export interface Area {
   readonly waters?: ReadonlyArray<number>
 }
 
-/** "wall" | "guard_rail" | "cliff" | "breakwater" (a breakwater's or a groyne's outline) polyline. */
+/**
+ * "wall" | "guard_rail" | "cliff" | "breakwater" (a breakwater's or a groyne's outline) | "city_wall"
+ * (a town's or a fortress's wall, the one kind the renderer draws) polyline.
+ */
 export interface Barrier {
   readonly kind: string
+  /** A city wall's height over the ground along it, m: OSM's `height`, else a default (src/tools/city-walls.ts). No other kind has one. */
+  readonly height?: number
   readonly pts: ReadonlyArray<number>
 }
 

@@ -129,7 +129,7 @@ export class Triangles {
 }
 
 /** A three-world point. */
-type Point3 = readonly [number, number, number]
+export type Point3 = readonly [number, number, number]
 
 /** A river vertex's own: its rise per unit stage (m: the depth at q^STAGE = 1), and its flow, map x east and y north (a unit vector) and its mean speed per unit (m/s). */
 export type Flowing = readonly [stage: number, x: number, y: number, speed: number]

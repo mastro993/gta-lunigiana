@@ -357,3 +357,23 @@ test("dogs and owls are stable picks out in the farms and the woods, near ones t
   }
   assert.equal(birdSpot(TREELESS.x, TREELESS.y, random), undefined)
 })
+
+test("a city wall sounds of stone: Sarzana's by the Cittadella", () => {
+  const SARZANA = { x: -13290, y: -5600 }
+  residentAround([SARZANA], HELD)
+  const heard = placeAt(SARZANA.x, SARZANA.y).vectors.barriers.items.flatMap(({ kind, pts }) =>
+    kind === "city_wall"
+      ? pts.flatMap((x, k) =>
+          k % 2 === 0 && k + 3 < pts.length
+            ? [wallAt((x + pts[k + 2]!) / 2, (pts[k + 1]! + pts[k + 3]!) / 2)]
+            : [],
+        )
+      : [],
+  )
+  assert.ok(heard.length > 50)
+  // On its line only a trunk round the very point or a house's edge along it comes before the wall.
+  assert.ok(
+    heard.filter((material) => material === "stone").length > 0.9 * heard.length,
+    heard.join(" "),
+  )
+})

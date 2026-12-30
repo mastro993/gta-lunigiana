@@ -40,14 +40,14 @@ orthophoto, and a whole hamlet of up to 200 buildings takes one age. Where one d
 only line it draws: a town house of the 1930s is as old as a medieval one, and is drawn as a `borgo`
 house or a `palazzo`.
 
-## City walls are never built
+## City walls are gaps where OSM draws a path on their line
 
-The build reads `barrier=wall`, `guard_rail` and `natural=cliff` as barriers (`extractBarriers` in
-`features.ts`), not OSM's `barrier=city_wall`: the 28 city-wall ways in play (Sarzana's,
-Caprigliola's, Fosdinovo's, Sarzanello's ring, Santo Stefano di Magra's, Monti's, Forte Bastia's and
-Bolano's), are no walls on the map. The renderer draws no barrier of the map's, which feed the
-walls, the sound and `preview-map` alone, so read as barriers they would be walls no one sees, and
-Sarzanello's ring would fence its hill off but where a road opens it: a follow-up.
+OSM maps a city wall ([City walls](features-roads.md#city-walls)) as a line, and some footways on
+the same nodes or under 0.75 m beside it: the walk round the Castello del Piagnaro at Pontremoli,
+the pavement of Via Dogana Vecchia and the south of Via Cittadella at Sarzana. The wall is left out
+along those, as no data says which side of it the path runs. A wall with no `height` tag stands 4 m
+high and every wall is 0.7 m thick, however thick the real one is; a wall that holds up a terrace
+rises its height over the ground on its line, so it stands proud of the terrace too.
 
 ## River widths are one value per river
 

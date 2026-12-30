@@ -297,3 +297,53 @@ test("levelled wall pieces are 0.5 m long at least where their level climbs fast
     [0.5, 0.5, 0.5, 0.5, 0.3],
   )
 })
+
+// Streets run along OSM's city walls with the wall inside their w/2 (527211371 at Santo Stefano di
+// Magra, 2 m off a 4.5 m street's centreline along 96 of its 107 m): opened over w/2, the wall was gone.
+test("a city wall stands beside a street inside its w/2, and opens at the middle of a road, a path and a building passage through it, but not of a bored tunnel; it keeps its height", () => {
+  const road = (
+    cls: RoadF["cls"],
+    w: number,
+    from: readonly [number, number],
+    to: readonly [number, number],
+    more: Partial<RoadF> = {},
+  ): RoadF => ({
+    id: 1,
+    cls,
+    w,
+    surface: "asphalt",
+    private: false,
+    pts: [from, to].map(([x, y]) => ({ x, y })),
+    ...more,
+  })
+  const across = (cls: RoadF["cls"], w: number, x: number, more: Partial<RoadF> = {}) =>
+    road(cls, w, [x, -20], [x, 20], more)
+  const walls = openBarriers(
+    [{ kind: "city_wall", height: 6, pts: [0, 0, 100, 0] }],
+    [
+      road("residential", 6, [0, -2], [100, -2]),
+      across("residential", 6, 20),
+      across("path", 1.5, 40),
+      across("service", 3.5, 60, { tunnel: true, passage: true }),
+      across("tertiary", 6, 80, { tunnel: true }),
+    ],
+  )
+  assert.ok(walls.every((w) => w.kind === "city_wall" && w.height === 6))
+  assert.deepEqual([walls[0]!.pts[0], walls.at(-1)!.pts.at(-2)], [0, 100])
+  const gaps = walls.slice(1).map((w, k) => [walls[k]!.pts.at(-2)!, w.pts[0]!] as const)
+  assert.equal(gaps.length, 3)
+  for (const [k, [x, half]] of (
+    [
+      [20, 1.2],
+      [40, 0.75],
+      [60, 1.2],
+    ] as const
+  ).entries())
+    for (const edge of gaps[k]!) {
+      const gap = Math.abs(edge - x)
+      assert.ok(
+        gap >= half - 1e-9 && gap <= half + 0.3 + 1e-9,
+        `the wall ends ${gap} m from the way at ${x}`,
+      )
+    }
+})

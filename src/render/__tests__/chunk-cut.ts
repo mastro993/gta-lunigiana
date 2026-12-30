@@ -6,6 +6,7 @@ import { MAP } from "../../sim/map/index.ts"
 import { streetLampPiece } from "../buildings/front-lamps.ts"
 import { buildingPiece } from "../buildings/piece.ts"
 import { chunkRect, chunkOf } from "../chunks.ts"
+import { cityWallPiece } from "../city-walls.ts"
 import { boxOver, emptySink, type Piece, type Sink } from "../geometry.ts"
 import { liftPieces } from "../lifts.ts"
 import { roadPieces, waterPiece } from "../lines.ts"
@@ -16,14 +17,14 @@ import { stationPieces } from "../stations.ts"
 import { type Vectors, vectorsAround } from "../testing.ts"
 import { thrownSink } from "../thrown.ts"
 
-/** Every road, building and river of the map, joined from every tile (map tests only), each by its index. */
+/** Every road, building, river and barrier of the map, joined from every tile (map tests only), each by its index. */
 export const wholeVectors = (): Vectors => {
   const { minX, minY, maxX, maxY } = MAP.bounds,
     vectors = vectorsAround(
       [{ x: (minX + maxX) / 2, y: (minY + maxY) / 2 }],
       Math.max(maxX - minX, maxY - minY),
     )
-  for (const layer of ["roads", "buildings", "water"] as const)
+  for (const layer of ["roads", "buildings", "water", "barriers"] as const)
     assert.equal(vectors[layer].ids.length, MAP.vectors.counts[layer], `every one of the ${layer}`)
   vectors.lamps.ids.forEach((id, k) => assert.equal(id, k, `lamp ${k} is in a tile`))
   return vectors
@@ -37,7 +38,7 @@ export const linesOf = ({ roads, water }: Vectors): Array<Piece> => [
 
 /**
  * Every piece of `vectors` (all of the map's, or all of them round a spot) in the whole map's draw order, as a whole-map
- * build makes them: the buildings, each road's ribbons and deck or bore, the rivers, then the railway (its crossings laid over
+ * build makes them: the buildings, each road's ribbons and deck or bore, the rivers, the city walls, then the railway (its crossings laid over
  * every road ribbon of `vectors`), the stations, the lifts and the lamps (`vectors.lamps`, after the global pieces).
  */
 export const wholeBuild = (vectors: Vectors): Array<Piece> => {
@@ -45,6 +46,7 @@ export const wholeBuild = (vectors: Vectors): Array<Piece> => {
   return [
     ...vectors.buildings.items.map(buildingPiece),
     ...lines,
+    ...vectors.barriers.items.filter((b) => b.kind === "city_wall").map(cityWallPiece),
     ...railPieces(() => lines),
     ...stationPieces(),
     ...liftPieces(),

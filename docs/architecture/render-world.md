@@ -165,24 +165,25 @@ chunk builds only once every tile its build reads is in memory.
   it. A `Piece` is an anchor polyline plus a `draw` function; the global ones are the track, the
   crossings' fixed parts, the tunnel portals (the railway's, then the road tunnels' portals and head
   walls, each a one-point piece at its mouth, from `MAP.derived.mouths`: [Road
-  tunnels](render-tunnels.md)), the platforms, the name boards and the canopies, and the lifts (a piece
-  a lift, its pylons' polyline the anchor: [Lifts](render-roads.md#lifts)), made from `MAP.rail`, `MAP.railway`,
-  `MAP.derived` and `MAP.lifts`. The buildings, roads, rivers and lamps come with the tiles (below).
+  tunnels](render-tunnels.md)), the platforms, the name boards and the canopies, and the lifts (a
+  piece a lift, its pylons' polyline the anchor: [Lifts](render-roads.md#lifts)), made from
+  `MAP.rail`, `MAP.railway`, `MAP.derived` and `MAP.lifts`. The buildings, roads, rivers, city walls
+  and lamps come with the tiles (below).
 - **Pieces per tile** (`Pieces` in `src/render/pieces.ts`): `tileProvided(key)` makes the pieces of
   the tile's buildings, roads (a road's ribbons, then its deck on a bridge or its bore in a tunnel),
-  rivers and lamps from its vectors (`tileVectors`), its lamps (`tileLamps`) and the roads'
-  attributes in `MAP.roads`. A feature lies whole in every tile within the halo of it, so its piece
-  is made once, however many of the tiles in memory hold it, and goes with the last of them. Every
-  piece has a key in the whole map's draw order (the buildings by index, then each road's ribbons
-  and deck or bore, then the rivers, then the global pieces, then the lamps by their index in the
-  whole map's list), and a chunk draws the pieces of the tiles under its square but their lamps,
-  each once, in that order, then the global ones, then the lamps (`entries`; a lamp lies in one tile
-  alone, the one that holds its point). It draws each piece's segments plus one neighbour on each
-  side (for ribbon mitres) and keeps exactly the triangles that fall in the chunk, so it gets the
-  very triangles, in the very order, that cutting a whole-map build gives it, whichever order the
-  tiles came in (`rail.map-test.ts` checks every chunk of the map against its cut of the whole build
-  of every tile's vectors joined, the tiles handed in reverse key order; `rail.long-test.ts` the
-  chunks by Monzone station, the tiles handed both ways).
+  rivers, city walls and lamps from its vectors (`tileVectors`), its lamps (`tileLamps`) and the
+  roads' attributes in `MAP.roads`. A feature lies whole in every tile within the halo of it, so its
+  piece is made once, however many of the tiles in memory hold it, and goes with the last of them.
+  Every piece has a key in the whole map's draw order (the buildings by index, then each road's
+  ribbons and deck or bore, then the rivers, the city walls, then the global pieces, then the lamps
+  by their index in the whole map's list), and a chunk draws the pieces of the tiles under its
+  square but their lamps, each once, in that order, then the global ones, then the lamps (`entries`;
+  a lamp lies in one tile alone, the one that holds its point). It draws each piece's segments plus
+  one neighbour on each side (for ribbon mitres) and keeps exactly the triangles that fall in the
+  chunk, so it gets the very triangles, in the very order, that cutting a whole-map build gives it,
+  whichever order the tiles came in (`rail.map-test.ts` checks every chunk of the map against its
+  cut of the whole build of every tile's vectors joined, the tiles handed in reverse key order;
+  `rail.long-test.ts` the chunks by Monzone station, the tiles handed both ways).
 - **What a build throws away**: the triangles outside the chunk go to a sink of their own
   (`thrownSink` in `src/render/thrown.ts`), and roads and rivers leave them out before working
   them out (`cutStrips` in `src/render/lines.ts`), but for a ribbon with painted lines over it,

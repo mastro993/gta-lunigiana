@@ -46,7 +46,10 @@ const DRIVE_ONLY: ReadonlySet<string> = new Set(["guard_rail", "breakwater"])
  * its w/2 as OSM draws it, so it opens only where a drivable road's middle min(w/2, ARCH) reaches
  * it: a track OSM draws leaving its road past the rail's end, which stops 0.7 m short of the
  * track's centreline; so does a breakwater's outline, which a path onto it leaves walled for
- * vehicles. Tunnels open nothing here: a bore opens them only at its level, as `barrierWalls`
+ * vehicles. A city wall opens as a house does (`houseWalls`), only where the middle min(w/2, ARCH) of
+ * a road, path or steps reaches it, a building passage's too: streets run along a town's walls with
+ * the wall inside their w/2 (96 of the 107 m of 527211371 at Santo Stefano di Magra), and opened over w/2
+ * those walls were gone. Bored tunnels open nothing here: a bore opens them only at its level, as `barrierWalls`
  * reads the ground they stand on (a bridge's parapets do open where the road runs on into one:
  * parapets.ts).
  */
@@ -55,15 +58,19 @@ export const openBarriers = (
   roads: ReadonlyArray<RoadF>,
 ): Array<Barrier> => {
   const ways = segIndex<null>(),
-    lanes = segIndex<null>()
-  for (const r of roads)
-    if (r.tunnel !== true) {
-      ways.addLine(r.pts, r.w / 2, null)
-      if (isDrivable(r.cls)) lanes.addLine(r.pts, Math.min(r.w / 2, ARCH), null)
-    }
-  const way = (x: number, y: number) => ways.covers(x, y),
-    lane = (x: number, y: number) => lanes.covers(x, y)
-  return barriers.flatMap((b) => opened([b], DRIVE_ONLY.has(b.kind) ? lane : way))
+    lanes = segIndex<null>(),
+    arches = segIndex<null>()
+  for (const r of roads) {
+    const middle = Math.min(r.w / 2, ARCH)
+    if (!isBored(r)) arches.addLine(r.pts, middle, null)
+    if (r.tunnel === true) continue
+    ways.addLine(r.pts, r.w / 2, null)
+    if (isDrivable(r.cls)) lanes.addLine(r.pts, middle, null)
+  }
+  return barriers.flatMap((b) => {
+    const open = b.kind === "city_wall" ? arches : DRIVE_ONLY.has(b.kind) ? lanes : ways
+    return opened([b], (x, y) => open.covers(x, y))
+  })
 }
 
 /**

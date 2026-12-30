@@ -1,7 +1,7 @@
 /**
  * Whether the world hides the player from the camera, and the see-through cut that opens while it
  * does (`render/see-through`). The line from a point toward the camera is marched through the
- * terrain, the buildings (walls up to their ridge) and the tree crowns as they are drawn, as
+ * terrain, the buildings (walls up to their ridge), the city walls and the tree crowns as they are drawn, as
  * Baldur's Gate 3 traces from its characters toward the camera; where it first meets the terrain
  * is where the cut starts taking the ground.
  *
@@ -15,6 +15,7 @@ import { buildingsIn } from "../sim/map/vectors.ts"
 import type { Season } from "../sim/sky/leaves.ts"
 import { type BoreAhead, boreAhead } from "./bore-ahead.ts"
 import { topOf } from "./buildings/recipes.ts"
+import { crossesCityWall } from "./city-walls.ts"
 import { yOf, zOf } from "./ground.ts"
 import { viewAxes } from "./pipeline.ts"
 import { ABOVE_FEET, CUT_UNIFORMS, NO_FLOOR } from "./see-through.ts"
@@ -116,8 +117,8 @@ const hiddenNear = (
 const near: Array<number> = []
 
 /**
- * Whether any of the line's `NEAR` steps is inside a building or a tree crown (bare ones let it
- * through in `season`). The buildings and trees round the line are looked up once, each tested at the
+ * Whether the line crosses a city wall, or any of its `NEAR` steps is inside a building or a tree
+ * crown (bare ones let it through in `season`). The buildings and trees round the line are looked up once, each tested at the
  * steps it can reach; `sites` keeps the trees' sites the line has read, by seed.
  */
 const blocked = (line: Line, season: Season | undefined, sites: Map<number, TreeSite>): boolean => {
@@ -127,6 +128,7 @@ const blocked = (line: Line, season: Season | undefined, sites: Map<number, Tree
     minY = Math.min(line.y, y1),
     maxX = Math.max(line.x, x1),
     maxY = Math.max(line.y, y1)
+  if (crossesCityWall(line, NEAR.reach)) return true
   let found = false
   buildingsIn(minX, minY, maxX, maxY, (i, b, [bx0, by0, bx1, by1]) => {
     found ||= hiddenNear(
@@ -171,7 +173,7 @@ export interface Sight {
 
 /**
  * What stands on the line from `from` (three space) along `back` (the camera's back axis: toward
- * the camera, 30° up) within 500 m: a building, a tree crown (as the trees wear `season`: all in
+ * the camera, 30° up) within 500 m: a building, a city wall, a tree crown (as the trees wear `season`: all in
  * leaf by default) or the terrain. The trees' sites it reads are kept in `sites` by seed, for the
  * next line near it.
  */

@@ -8,6 +8,7 @@ import { Mesh, type Object3D, type Vector3 } from "three"
 import { type Layer } from "../sim/map/format/tile-file.ts"
 import {
   type Area,
+  type Barrier,
   type Building,
   type Lamp,
   type Road,
@@ -66,6 +67,7 @@ export interface Vectors {
   readonly buildings: Layer<Building>
   readonly water: Layer<Water>
   readonly areas: Layer<Area>
+  readonly barriers: Layer<Barrier>
   readonly lamps: Layer<Lamp>
 }
 
@@ -78,7 +80,7 @@ const merged = <T>(layers: ReadonlyArray<Layer<T>>): Layer<T> => {
 }
 
 /**
- * The roads, buildings, rivers, areas and lamps the tiles within `reach` m (along either axis) of any of `spots`
+ * The roads, buildings, rivers, areas, barriers and lamps the tiles within `reach` m (along either axis) of any of `spots`
  * hold (in Node read from disk), each once, in the whole map's order: among them every one with a
  * segment, or a building's box, that near, so a search of them for the first that fits there finds
  * the whole map's first. Never the whole map, so a test's cost does not grow with it.
@@ -97,6 +99,7 @@ export const vectorsAround = (
     buildings: merged(tiles.map((v) => v.buildings)),
     water: merged(tiles.map((v) => v.water)),
     areas: merged(tiles.map((v) => v.areas)),
+    barriers: merged(tiles.map((v) => v.barriers)),
     lamps: merged([...keys].map(tileLamps)),
   }
 }

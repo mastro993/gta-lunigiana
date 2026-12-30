@@ -7,34 +7,33 @@ whether or not they are hidden, and shows its road inside the hill.
 
 ## When
 
-**When** (`SeeThrough` in `src/render/sightline.ts`): each frame two sight lines run from the
-player toward the camera (along its back axis, 30° up), one 0.4 m over their feet and one 0.1 m
-under their top (`sight`). Every 2 m up to 500 m along each they look for terrain over the line,
-and where they first meet it (past the tiles in memory on the coarse grid, `farTerrainY`); then
-every 0.75 m up to 100 m (50 m up) for a building (inside its walls, under its ridge or its
-parapet's top: `topOf` in `src/render/buildings/recipes.ts`, kept by the building's index in the whole map's list once worked out) and a tree
-crown as drawn (`inCrown` in `trees.ts`: its variant's hull, the planes round each lobe or tier
-of its crown, as its placement turns, leans and scales it, of the tree's site, `siteAt`, its site
-shapes included, and size, each tree's site read once and kept by its seed, across
-frames, up to 4,096 before they are forgotten at once (`SITES`); a snag hides nothing,
-nor does a tree out of leaf: the season is the one the trees wore last
-frame, the sky host's `season`, which `main.ts` hands `SeeThrough` to read). The buildings (`buildingsIn`) and the trees (`treesIn`)
-in the box round those 100 m, 87 m over the ground, are looked up once a line, the trees with
-`CROWN_REACH`, 13.5 m, to spare: the widest crown widened and leaning its most. Each is then tested
-only at the line's steps near it (`hiddenNear`), a crown placed once for all of them. The lookups
-read the tiles under the buildings' 64 m cells, within 151 m of the player along either axis,
-inside the `STEP_REACH` the host keeps in memory.
-Either line blocked holds the cut open; it opens over 0.2 s, stays 0.4 s after the player was last
-hidden (it does not flicker at a wall's edge) and shuts over 0.2 s. Under `prefers-reduced-motion`
-it opens and shuts at once. When sim time goes back (a state the devtools replay restores), it
-forgets when the player was last hidden, so the cut is not held open until the clock catches up. A
-sight line that nothing blocks costs 0.016–0.025 ms at the median, two a frame, and one a house or
-a crown blocks 0.011–0.023 ms; looking the buildings and the trees up afresh at each step, placing
-each crown at each, and reading the terrain all along the far march, they cost 0.19–0.30 ms and
-0.023–0.071 ms (Node, 2026-12-26, a 4-core container, 722 lines round each of Monzone, Sarzana and
-Aulla, 7 rounds in turn).
-Baldur's Gate 3 traces from its characters toward
-the camera the same way.
+**When** (`SeeThrough` in `src/render/sightline.ts`): each frame two sight lines run from the player
+toward the camera (along its back axis, 30° up), one 0.4 m over their feet and one 0.1 m under their
+top (`sight`). Every 2 m up to 500 m along each they look for terrain over the line, and where they
+first meet it (past the tiles in memory on the coarse grid, `farTerrainY`); then every 0.75 m up to
+100 m (50 m up) for a building (inside its walls, under its ridge or its parapet's top: `topOf` in
+`src/render/buildings/recipes.ts`, kept by the building's index in the whole map's list once worked
+out), a city wall it crosses (`crossesCityWall`, where it meets the wall's line rather than by
+steps, as the wall is thinner than one) and a tree crown as drawn (`inCrown` in `trees.ts`: its
+variant's hull, the planes round each lobe or tier of its crown, as its placement turns, leans and
+scales it, of the tree's site, `siteAt`, its site shapes included, and size, each tree's site read
+once and kept by its seed, across frames, up to 4,096 before they are forgotten at once (`SITES`); a
+snag hides nothing, nor does a tree out of leaf: the season is the one the trees wore last frame,
+the sky host's `season`, which `main.ts` hands `SeeThrough` to read). The buildings (`buildingsIn`)
+and the trees (`treesIn`) in the box round those 100 m, 87 m over the ground, are looked up once a
+line, the trees with `CROWN_REACH`, 13.5 m, to spare: the widest crown widened and leaning its most.
+Each is then tested only at the line's steps near it (`hiddenNear`), a crown placed once for all of
+them. The lookups read the tiles under the buildings' 64 m cells, within 151 m of the player along
+either axis, inside the `STEP_REACH` the host keeps in memory. Either line blocked holds the cut
+open; it opens over 0.2 s, stays 0.4 s after the player was last hidden (it does not flicker at a
+wall's edge) and shuts over 0.2 s. Under `prefers-reduced-motion` it opens and shuts at once. When
+sim time goes back (a state the devtools replay restores), it forgets when the player was last
+hidden, so the cut is not held open until the clock catches up. A sight line that nothing blocks
+costs 0.016–0.025 ms at the median, two a frame, and one a house or a crown blocks 0.011–0.023 ms;
+looking the buildings and the trees up afresh at each step, placing each crown at each, and reading
+the terrain all along the far march, they cost 0.19–0.30 ms and 0.023–0.071 ms (Node, 2026-12-26, a
+4-core container, 722 lines round each of Monzone, Sarzana and Aulla, 7 rounds in turn). Baldur's
+Gate 3 traces from its characters toward the camera the same way.
 
 ## What
 
@@ -42,8 +41,8 @@ the camera the same way.
 9 m in a car, 10.8 m above 16 m/s: 40 % of the view's height across) round the middle of the
 player's body. Inside it, a fragment
 nearer the camera than that middle is dropped (`discard`, before it is shaded) when it is:
-- a building, bridge, platform, lamp, tree or lit pane (`CUT_ABOVE`) more than 0.4 m over the
-  player's feet: walls stand as stubs round the ground, as in The Sims' cutaway, and the trunks
+- a building, city wall, bridge, platform, lamp, tree or lit pane (`CUT_ABOVE`) more than 0.4 m over
+  the player's feet: walls stand as stubs round the ground, as in The Sims' cutaway, and the trunks
   as stumps;
 - the terrain, a road or a river (`CUT_GROUND`) more than `uCutGround` m nearer: 2 m (the
   march's step) short of where a sight line first meets the terrain, measured along the view from
