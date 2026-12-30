@@ -21,7 +21,11 @@ const STEP = 2
 /** The most a corner's mitre widens the wall, times. */
 const MITRE = 2
 
-/** From the line's vertex `k` to its left face, m: square to the segments beside it, mitred between two. */
+/** Whether a wall's line ends where it starts. */
+const isRing = (pts: ReadonlyArray<number>): boolean =>
+  pts[0] === pts.at(-2) && pts[1] === pts.at(-1)
+
+/** From the line's vertex `k` to its left face, m: square to the segments beside it, mitred between two (a ring's last and first too). */
 const outAt = (pts: ReadonlyArray<number>, k: number): readonly [number, number] => {
   const left = (i: number): readonly [number, number] => {
     const dx = pts[2 * i + 2]! - pts[2 * i]!,
@@ -30,8 +34,9 @@ const outAt = (pts: ReadonlyArray<number>, k: number): readonly [number, number]
     return [-dy / l, dx / l]
   }
   const last = pts.length / 2 - 2,
-    a = left(Math.max(0, k - 1)),
-    b = left(Math.min(last, k)),
+    ring = isRing(pts),
+    a = left(k > 0 ? k - 1 : ring ? last : 0),
+    b = left(k <= last ? k : ring ? 0 : last),
     mx = a[0] + b[0],
     my = a[1] + b[1],
     l = Math.hypot(mx, my)
@@ -62,7 +67,8 @@ const stretch = (tris: Triangles, a: Section, b: Section, dx: number, dy: number
 export const cityWallPiece = ({ pts, height = 0 }: Barrier): Piece => ({
   pts,
   draw: (at, k0, k1) => {
-    const last = pts.length / 2 - 2
+    const last = pts.length / 2 - 2,
+      ring = isRing(pts)
     for (let k = Math.max(0, k0); k <= Math.min(last, k1); k++) {
       const ax = pts[2 * k]!,
         ay = pts[2 * k + 1]!,
@@ -80,10 +86,10 @@ export const cityWallPiece = ({ pts, height = 0 }: Barrier): Piece => ({
         const to = section(j + 1),
           tris = at(ax + (dx * (j + 0.5)) / n, ay + (dy * (j + 0.5)) / n).solid
         stretch(tris, from, to, dx, dy)
-        // The wall's two ends, at a gate or where OSM's line stops.
-        if (k === 0 && j === 0)
+        // The wall's two ends, at a gate or where OSM's line stops; a ring has none.
+        if (!ring && k === 0 && j === 0)
           tris.face(from[0], from[1], from[3], from[2], [-dx, 0, dy], PALETTE.stoneMid)
-        if (k === last && j === n - 1)
+        if (!ring && k === last && j === n - 1)
           tris.face(to[0], to[1], to[3], to[2], [dx, 0, -dy], PALETTE.stoneMid)
         from = to
       }

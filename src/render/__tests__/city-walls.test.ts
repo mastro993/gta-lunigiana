@@ -50,6 +50,27 @@ test("a city wall stands its height over the terrain on its line, its foot under
   )
 })
 
+test("a ring's corner where its line starts and ends is mitred as any other, and it has no ends", () => {
+  const { x, y } = spawn,
+    ring = { kind: "city_wall", height: 4, pts: [x, y, x + 6, y, x + 6, y + 6, x, y + 6, x, y] },
+    sink = emptySink()
+  cityWallPiece(ring).draw(() => sink, 0, 3)
+  for (const [dx, dy] of [
+    [-0.35, -0.35],
+    [6.35, -0.35],
+    [6.35, 6.35],
+    [-0.35, 6.35],
+  ] as const)
+    assert.ok(
+      cornersOf(sink).some(
+        ([cx, , cz]) => Math.abs(cx - x - dx) < 1e-6 && Math.abs(-cz - y - dy) < 1e-6,
+      ),
+      `the outer corner at (${dx}, ${dy})`,
+    )
+  // Four sides of three 2 m stretches, two faces and a top each, two triangles a face.
+  assert.equal(cornersOf(sink).length, 4 * 3 * 3 * 2 * 3)
+})
+
 test("a chunk that draws only the segments reaching it gets its cut of the wall drawn whole, and the chunks together the whole wall", () => {
   const east = chunkOf(SEAM + 1, spawn.y),
     cut = (keep: (chunk: number) => boolean, k0: number, k1: number) => {

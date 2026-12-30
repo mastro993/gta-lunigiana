@@ -257,7 +257,7 @@ along its road inside its w/2 but opened where a drivable road's middle 1.2 m re
 last free 0.25 m sample, as OSM's by Tendola needs, while a wall drawn the same, standing in the
 road, goes, and a city wall kept beside a street inside its w/2 but opened by the middle of a road,
 a path and a building passage through it; `city-walls.test.ts` a city wall's height, OSM's or the
-default, its gates, and an archaeological site's outline left out; `parapets.test.ts` a deck's parapets closed over a road 7 m under it at the deck's top,
+default, its gates, an archaeological site's outline left out, a wall in a street's carriageway moved to its edge, and walls that meet end to end joined; `parapets.test.ts` a deck's parapets closed over a road 7 m under it at the deck's top,
 150.2 m, and open where a road on its level joins it from one side alone, on 0.1 m and in pieces of
 16 m at most, closed by that road where it runs at grade over a bank 3 m and more over the deck's
 level, and `parapetFaults` finding the opening the old rule left over the road under it, a parapet

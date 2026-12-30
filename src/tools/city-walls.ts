@@ -1,12 +1,16 @@
 // OSM's city walls (`barrier=city_wall`: a town's walls, a fortress's ring) as barriers with a
-// height, open at the gates OSM maps on them; the ways through them open them in `openBarriers`
-// (walls.ts).
+// height: open at the gates OSM maps on them and at the ways through them (`openBarriers` in
+// walls.ts), clear of the streets beside them, and joined where two meet end to end.
 import type { Barrier } from "../sim/map/index.ts"
-import { lineVertices, toPlay } from "./features.ts"
-import { flatLine, toLocal, type P } from "./geometry.ts"
+import { isDrivable } from "../sim/map/kinds.ts"
+import { lineVertices, type RoadF, toPlay } from "./features.ts"
+import { flatLine, type P, r1, toLocal } from "./geometry.ts"
 import { ARCH } from "./house-walls.ts"
+import { simplifyLoop } from "./loops.ts"
 import type { Osm, Tags } from "./osm.ts"
+import { segIndex } from "./spatial-index.ts"
 import { opened } from "./wall-pieces.ts"
+import { openBarriers } from "./walls.ts"
 
 /**
  * A city wall's height where OSM gives none, m: the median of the `height` tags on the walls in play
@@ -51,3 +55,103 @@ export const extractCityWalls = (osm: Osm, clip = toPlay): Array<Barrier> =>
       }))
       return opened(walls, (x, y) => gates.some(([gx, gy]) => Math.hypot(gx - x, gy - y) < ARCH))
     })
+
+/** How far apart a wall beside a street is read, m. */
+const READ = 0.5
+/** How far a wall moved off a street may stray from where it was moved, m (`simplifyLoop`'s tolerance). */
+const MOVED_TOL = 0.1
+/** How often a point is moved off the street it stands deepest in: at a bend or a junction one street's edge may lie in the next's. */
+const MOVES = 4
+
+/**
+ * `walls`, each stretch that stands in the carriageway of a drivable road at grade moved out to its
+ * edge, w/2 from its centreline, on the side it stands; where the streets leave it no room, open. A
+ * wall no street reaches keeps its vertices. OSM draws Caprigliola's walls 1.3 to 2 m off the
+ * centrelines of the streets inside them, w/2 2.8 to 3.7 m: left there, two cars could not pass
+ * (`fitLanes`), and Via Portello and Via Sotto 'l Po, 0.6 km, held no traffic.
+ */
+export const besideStreets = (
+  walls: ReadonlyArray<Barrier>,
+  roads: ReadonlyArray<RoadF>,
+): Array<Barrier> => {
+  const streets = segIndex<null>()
+  for (const r of roads)
+    if (isDrivable(r.cls) && r.tunnel !== true && r.bridge !== true)
+      streets.addLine(r.pts, r.w / 2, null)
+  /** The point off (x, y) at the edge of the street it stands deepest in, or undefined when it stands in none. */
+  const out = (x: number, y: number): P | undefined => {
+    let deepest = 1e-6,
+      to: P | undefined
+    streets.within(x, y, ({ ax, ay, bx, by, r }, d2, t) => {
+      const d = Math.sqrt(d2)
+      if (r - d <= deepest || d === 0) return
+      deepest = r - d
+      const cx = ax + (bx - ax) * t,
+        cy = ay + (by - ay) * t
+      to = [cx + ((x - cx) * r) / d, cy + ((y - cy) * r) / d]
+    })
+    return to
+  }
+  return walls.flatMap((wall) => {
+    const { pts } = wall,
+      reads: Array<P> = [[pts[0]!, pts[1]!]]
+    for (let k = 0; k + 3 < pts.length; k += 2) {
+      const [ax, ay, bx, by] = [pts[k]!, pts[k + 1]!, pts[k + 2]!, pts[k + 3]!],
+        n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / READ))
+      for (let j = 1; j <= n; j++) reads.push([ax + ((bx - ax) * j) / n, ay + ((by - ay) * j) / n])
+    }
+    if (reads.every(([x, y]) => out(x, y) === undefined)) return [wall]
+    const runs: Array<Array<P>> = [[]]
+    for (const read of reads) {
+      let at = read,
+        to = out(...at)
+      for (let move = 0; move < MOVES && to !== undefined; move++) {
+        at = to
+        to = out(...at)
+      }
+      if (to === undefined || Math.hypot(to[0] - at[0], to[1] - at[1]) < MOVED_TOL)
+        runs.at(-1)!.push(at)
+      else runs.push([])
+    }
+    return runs.flatMap((run) => {
+      const line = simplifyLoop(run, MOVED_TOL)
+        .map(([x, y]): P => [r1(x), r1(y)])
+        .filter(([x, y], k, all) => k === 0 || x !== all[k - 1]![0] || y !== all[k - 1]![1])
+      return line.length < 2 ? [] : [{ ...wall, pts: line.flat() }]
+    })
+  })
+}
+
+/** `pts` run the other way. */
+const reversed = (pts: ReadonlyArray<number>): Array<number> =>
+  pts.flatMap((_, k) => (k % 2 === 0 ? [pts[pts.length - 2 - k]!, pts[pts.length - 1 - k]!] : []))
+
+/**
+ * `walls`, those of one height that meet end to end made one, so the renderer mitres the corner
+ * between them: OSM draws Sarzanello's ring from a corner of it, and Caprigliola's.
+ */
+export const joined = (walls: ReadonlyArray<Barrier>): Array<Barrier> => {
+  const out = [...walls]
+  const meet = (a: Barrier, b: Barrier): Array<number> | undefined => {
+    if (a.height !== b.height) return undefined
+    for (const p of [a.pts, reversed(a.pts)])
+      for (const q of [b.pts, reversed(b.pts)])
+        if (p.at(-2) === q[0] && p.at(-1) === q[1]) return [...p, ...q.slice(2)]
+    return undefined
+  }
+  for (let i = 0; i < out.length; i++)
+    for (let j = i + 1; j < out.length; j++) {
+      const pts = meet(out[i]!, out[j]!)
+      if (pts === undefined) continue
+      out[i] = { ...out[i]!, pts }
+      out.splice(j, 1)
+      // The longer wall may meet one it passed over.
+      j = i
+    }
+  return out
+}
+
+/** The city walls as they stand among `roads`: open at their gates and the ways through them, clear of the streets beside them. */
+export const cityWalls = (osm: Osm, roads: ReadonlyArray<RoadF>): Array<Barrier> =>
+  // Opened before a stretch on either side of a road is moved off it, and again as it may be moved onto a path.
+  joined(openBarriers(besideStreets(openBarriers(extractCityWalls(osm), roads), roads), roads))

@@ -13,7 +13,7 @@ import { nameFromAddresses } from "./addresses.ts"
 import { uncarvedGrid } from "./build-grid.ts"
 import { extractBuildings } from "./building-features.ts"
 import { lifted } from "./chains.ts"
-import { extractCityWalls } from "./city-walls.ts"
+import { cityWalls } from "./city-walls.ts"
 import { coastIndex, coastLines, seaAreas, shoreLines } from "./coast.ts"
 import { conflateRail } from "./conflate.ts"
 import { readCtrRail, splitIn } from "./ctr-rail.ts"
@@ -254,10 +254,10 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
     return old === undefined ? b : { ...b, evidence: { ...b.evidence, old } }
   })
   const buildings = clipBuildings(dated, roads),
-    barriers: Array<Barrier> = openBarriers(
-      [...extractBarriers(osm), ...extractCityWalls(osm), ...shore.barriers],
-      roads,
-    ),
+    barriers: Array<Barrier> = [
+      ...openBarriers([...extractBarriers(osm), ...shore.barriers], roads),
+      ...cityWalls(osm, roads),
+    ],
     // Stops and the Equi foot crossing stand where the rail took their nodes.
     pois = extractPois(osm).map((p) => {
       const to = p.kind.startsWith("area:") ? undefined : moves.get(String(p.id))

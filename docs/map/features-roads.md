@@ -116,7 +116,7 @@ where nobody walks or parks and no Ape drives.
 
 ## City walls
 
-OSM's `barrier=city_wall` lines (`extractCityWalls` in `src/tools/city-walls.ts`, issue #134) are
+OSM's `barrier=city_wall` lines (`cityWalls` in `src/tools/city-walls.ts`, issue #134) are
 `city_wall` barriers, the one kind the renderer draws ([City walls](../architecture/render-roads.md#city-walls)): the walls of Sarzana,
 Caprigliola, Fosdinovo, Santo Stefano di Magra, Pontremoli and Cesena, and the rings of fortresses such as
 Sarzanello.
@@ -129,6 +129,13 @@ Sarzanello.
   where its middle min(w/2, 1.2) m reaches the wall, as it opens a house (`openBarriers`). Opened over
   the whole w/2, as a garden wall is, a town's walls went wherever a street runs along them: 96 of
   the 107 m of 527211371 at Santo Stefano di Magra, 2 m off a 4.5 m street's centreline.
+- **Beside a street**: a wall OSM draws inside the carriageway of a drivable road at grade stands at
+  its edge, w/2 from the centreline, on its own side (`besideStreets`). Caprigliola's run 1.3 to 2 m
+  off the centrelines of the streets inside them: left there, two cars could not pass, and Via
+  Portello and Via Sotto 'l Po held no traffic. So a street through a wall opens it over its whole
+  width.
+- **Corners**: walls of one height that meet end to end are one barrier (`joined`), so the renderer
+  mitres the corner between them.
 - **Left out**: a line that is also `historic=archaeological_site`. That is Roman Luni's (77287923,
   2.1 km), whose walls' remains "non sono più visibili" ([Musei nazionali
   Liguria](https://museiliguria.cultura.gov.it/musei?mid=404&nome=museo-archeologico-nazionale-e-zona-archeologica-di-luni)).
