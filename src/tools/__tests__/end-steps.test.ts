@@ -161,32 +161,117 @@ test("endSteps: a path meeting the deck's end over the edge of its road stays op
   assert.ok(stopped(walls, 5, [-6, -5], [-6, 0]), "no wall beside it")
 })
 
-// The verge of a road that turns 78° onto a short deck, 1.6 m under it where its walkers come nearest
-// (issue #246: 262912001 by Sarzana): it leads onto the deck, whatever step it takes there.
-test("endSteps: the verge of a road turning onto a deck stays open right round its corner", () => {
-  const turning = [
+/** The verge of a road turning 78° onto a short deck, `fall` m down for each metre along the deck, and the walk along it. */
+const turning = (fall: number) => {
+  const { ground, walls } = scene(
+    [
       road(1, "service", 5, [0, 0, 10.7, 0], [10, 10], "bridge"),
       road(2, "service", 5, [-9, -39, 0, 0], [10, 10]),
     ],
-    { ground, walls } = scene(turning, (x) => 10 - 0.8 * Math.max(0, Math.min(x, 6)))
+    (x) => 10 - fall * Math.max(0, Math.min(x, 6)),
+  )
   const way: ReadonlyArray<readonly [number, number]> = [
     [2, -6],
     [2, -3.3],
     [6, -3.3],
   ]
-  let z = ground.footZ(2, -6, 10)
-  const low = z
+  let z = ground.footZ(2, -6, 10),
+    lift = 0,
+    walled = false
   for (const [k, b] of way.slice(1).entries()) {
     const a = way[k]!
     for (let q = 1; q <= 100; q++) {
       const x = a[0] + ((b[0] - a[0]) * q) / 100,
-        y = a[1] + ((b[1] - a[1]) * q) / 100
+        y = a[1] + ((b[1] - a[1]) * q) / 100,
+        was = z
       z = ground.footZ(x, y, z)
-      assert.ok(!stopped(walls, z, [x, y], [x, y]), `a wall at (${x}, ${y}), ${z.toFixed(2)} m`)
+      lift = Math.max(lift, z - was)
+      walled ||= stopped(walls, was, [x, y], [x, y])
     }
   }
-  assert.ok(
-    TOP - low > 1 && Math.abs(z - TOP) < 0.05,
-    `from ${low.toFixed(2)} m to ${z.toFixed(2)} m`,
+  return { lift, walled, onto: Math.abs(z - TOP) < 0.05 }
+}
+
+test("endSteps: the verge of a road turning onto a deck stays open right round its corner, but where it is a metre or more under the road", () => {
+  const shallow = turning(0.4)
+  assert.ok(shallow.onto && shallow.lift > 0.8 && shallow.lift < 1, `${shallow.lift} m in one step`)
+  assert.ok(!shallow.walled, "a wall across it")
+  // Someone from under the deck comes up the same way (issue #300: 262912001 by Sarzana, 1.5 m).
+  const deep = turning(0.8)
+  assert.ok(deep.onto && deep.lift > 1, `${deep.lift} m in one step`)
+  assert.ok(deep.walled, "no wall where it lifts its walkers")
+})
+
+/**
+ * The first walk that lifts its walker a metre or more in a step, out from the ground under the deck of a scene, `w` m wide
+ * from its end at (0, 0) along the unit (ux, uy), toward a point 1 m past the end; one a wall stops goes no farther.
+ */
+const lifted = (
+  { ground, walls }: ReturnType<typeof scene>,
+  w: number,
+  [ux, uy]: readonly [number, number],
+) => {
+  const at = (along: number, left: number) =>
+    [ux * along - uy * left, uy * along + ux * left] as const
+  for (let along = 1.5; along <= 8; along += 0.25)
+    for (let from = -4; from <= 4; from++)
+      for (let to = -8; to <= 8; to++) {
+        const [ax, ay] = at(along, (from * w) / 8),
+          [bx, by] = at(-1, (to * w) / 8),
+          paces = Math.ceil(Math.hypot(bx - ax, by - ay) / 0.1)
+        let z = ground.atGrade(ax, ay)
+        for (let q = 0; q <= paces; q++) {
+          const x = ax + ((bx - ax) * q) / paces,
+            y = ay + ((by - ay) * q) / paces,
+            next = ground.footZ(x, y, z)
+          if (stopped(walls, z, [x, y], [x, y])) break
+          if (next - z >= 1)
+            return `${(next - z).toFixed(2)} m at (${x.toFixed(2)}, ${y.toFixed(2)}) from (${ax.toFixed(2)}, ${ay.toFixed(2)})`
+          z = next
+        }
+      }
+  return undefined
+}
+
+// Regression (issue #300): the motorway 520616095, 24 m wide, reaches 5 m in under the end of the service bridge 100468174
+// from where it widens, and no wall stood more than a metre in from its edge.
+test("endSteps: nobody on the ground is lifted at a deck's end that a wide road reaches far in under", () => {
+  const ways = [
+    road(1, "service", 3.5, [0, 0, 16.4, 24.2], [10, 10], "bridge"),
+    road(2, "service", 5, [-11.5, -18.4, 0, 0], [10, 10]),
+    road(3, "service", 10, [-11.5, 21.8, 7.8, 4], [5, 5]),
+    road(4, "service", 24, [7.8, 4, 19.3, -7], [5, 5]),
+  ]
+  assert.equal(
+    lifted(
+      scene(ways, () => 5),
+      3.5,
+      [0.561, 0.828],
+    ),
+    undefined,
+  )
+})
+
+// Regression (issue #300): at the SS1's fork by Sarzana (86257908) the edges of two roads on two levels cross, where their
+// surfaces blend into a ramp a few tenths of a metre wide with a flat foot along either edge, which read as no step.
+test("endSteps: nobody on the ground is lifted where the edge of a road crosses under that of the road at a deck's end", () => {
+  const ways = [
+    road(1, "service", 12, [0, 0, 29.1, -7.4], [19, 19], "bridge"),
+    road(
+      2,
+      "service",
+      11.6,
+      [0, 0, -4.2, 1.4, -8.3, 2.7, -12.5, 4.1, -29, 9.5],
+      [19, 19, 19, 19, 19],
+    ),
+    road(3, "service", 8.4, [15, -30, -1.6, 30], [14, 14]),
+  ]
+  assert.equal(
+    lifted(
+      scene(ways, () => 12),
+      12,
+      [0.969, -0.246],
+    ),
+    undefined,
   )
 })
