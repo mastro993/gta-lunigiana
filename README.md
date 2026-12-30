@@ -1,6 +1,6 @@
 # Grand Theft Auto: Lunigiana
 
-![A stolen Carabinieri car passes olive trees, a bell tower and a crenellated castle in Bagnone, seen from above in pixel art, with the street name, the minimap and the speedometer on screen](docs/screenshots/hero.png)
+![A stolen Carabinieri car passes trees and a crenellated castle in Bagnone, seen from above in pixel art, with the street name, the minimap and the speedometer on screen](docs/screenshots/hero.png)
 
 **What if GTA were set in your hometown?** This one is set in Lunigiana, the Italian valley of the river Magra, where Tuscany meets Liguria. It is an open-world car-theft game in isometric pixel art. The map is built from survey data of the real place: its streets, houses, rivers, railways and mountains.
 
@@ -26,7 +26,7 @@ Trains run on the valley's real lines and call at every station. Level crossings
 
 ### Meet the locals
 
-![Two villagers walk past the player on Via Giuseppe Mazzini in Fosdinovo, and the prompt reads “I: insult”](docs/screenshots/fosdinovo.png)
+![A villager walks past the player on Via Giuseppe Mazzini in Fosdinovo, and the prompt reads “I: insult”](docs/screenshots/fosdinovo.png)
 
 The number of people out depends on the homes nearby and the hour. Town centres are liveliest at six on a Saturday evening, and country roads are empty. People walk alone, in couples, with their children or a dog, and stop to chat. They glare at a speeding car and jump out of its way.
 

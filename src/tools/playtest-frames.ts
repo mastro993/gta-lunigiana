@@ -148,7 +148,7 @@ export const timeFrames = async (
 /**
  * The page script (a dev build's `gta`, the game paused so nothing else draws) that imports the
  * base's `PixelView` from `<base>/render/pipeline.ts`, sets it as the page's view stands (the size,
- * the focus, the yaw, the zoom and its cells, `CELLS`, again after each change of the switches), then draws the scene with it twice and
+ * the focus, the yaw, the metres in view, which a base drawing fewer texels shows at fewer texels per metre, and its cells, `CELLS`, again after each change of the switches), then draws the scene with it twice and
  * with the page's view once at the page's graphics switches, each read back in the task that drew
  * it. It times `rounds` rounds of `perRound` frames of each, each frame drawn alone, alternating, at each set of `sets` in
  * turn (`gta.graphics`; the page's own switches when `sets` is empty), so the GPU's clock moves
@@ -165,7 +165,7 @@ export const compareScript = (
   const other = new PixelView(renderer)
   other.resize(document.body.clientWidth, document.body.clientHeight, devicePixelRatio)
   other.yaw = view.yaw
-  other.texelsPerMetre = view.texelsPerMetre
+  other.texelsPerMetre = (view.texelsPerMetre * other.view.y) / view.view.y
   other.focus.copy(view.focus)
   const cells = () => { for (const group of ${JSON.stringify(CELLS)}) (${copyCells.toString()})(view[group], other[group] ?? {}) }
   cells()
@@ -214,7 +214,10 @@ export const framesReport = (
   readonly itself: Difference
   readonly branch: Difference & { readonly share: number }
   readonly clock: Frames["clock"]
-  readonly ms: ReadonlyArray<{ readonly baseMs: number | null; readonly branchMs: number | null }>
+  readonly ms: ReadonlyArray<{
+    readonly baseMs: number | null
+    readonly branchMs: number | null
+  }>
 } => {
   const ms = (values: ReadonlyArray<number>) => {
     const timed = values.filter(Number.isFinite)
@@ -223,9 +226,15 @@ export const framesReport = (
   return {
     name,
     itself: frames.itself,
-    branch: { ...frames.branch, share: frames.branch.differ / (frames.width * frames.height) },
+    branch: {
+      ...frames.branch,
+      share: frames.branch.differ / (frames.width * frames.height),
+    },
     clock: frames.clock,
-    ms: frames.timed.map((t) => ({ baseMs: ms(t.baseMs), branchMs: ms(t.branchMs) })),
+    ms: frames.timed.map((t) => ({
+      baseMs: ms(t.baseMs),
+      branchMs: ms(t.branchMs),
+    })),
   }
 }
 
@@ -244,7 +253,10 @@ export const pngOf = (dataUrl: string): Buffer => {
 const writeBase = (commit: string, out: string): ReadonlyArray<string> => {
   const git = (...args: Array<string>) => execFileSync("git", args, { encoding: "utf8" })
   rmSync(out, { recursive: true, force: true })
-  for (const file of readdirSync("src", { recursive: true, withFileTypes: true })) {
+  for (const file of readdirSync("src", {
+    recursive: true,
+    withFileTypes: true,
+  })) {
     if (!file.isFile()) continue
     const from = resolve(file.parentPath, file.name),
       to = join(out, file.parentPath, file.name)
@@ -268,7 +280,9 @@ const writeBase = (commit: string, out: string): ReadonlyArray<string> => {
 if (import.meta.main) {
   const commit =
     process.argv[2] ??
-    execFileSync("git", ["merge-base", "HEAD", "origin/main"], { encoding: "utf8" }).trim()
+    execFileSync("git", ["merge-base", "HEAD", "origin/main"], {
+      encoding: "utf8",
+    }).trim()
   const swapped = writeBase(commit, ".research/base")
   console.log(`.research/base/src: ${commit.slice(0, 8)}, ${swapped.length} files as it has them`)
   for (const path of swapped) console.log(`  ${path}`)

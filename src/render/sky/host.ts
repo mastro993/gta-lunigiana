@@ -28,7 +28,7 @@ import type { ShadowLevel } from "../graphics.ts"
 import { applyFlowers } from "../ground-cover/material.ts"
 import { farTerrainY, yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
-import { type PixelView, viewAxes, WIDEST_ZOOM } from "../pipeline.ts"
+import { type PixelView, viewAxes, WIDEST_VIEW } from "../pipeline.ts"
 import { followSun, type HeldBox, holdBox, shadowBase, shadowFit } from "../shadow-box.ts"
 import { writeSplashes } from "../splashes.ts"
 import { terrainAgainst } from "../terrain-ceiling.ts"
@@ -153,6 +153,8 @@ export class SkyHost {
   private levelMoved = false
   private axes = viewAxes(0)
   private axesYaw = 0
+  /** A texel along the screen's right and up, three space: where the bolts draw their lines again. */
+  private readonly across = { right: new Vector3(), up: new Vector3() }
   /** The key light's shadow box, its size held in steps (`holdBox`), and the zoom it was held at, texels per metre. */
   private box: HeldBox | undefined
   private boxZoom = 0
@@ -272,7 +274,11 @@ export class SkyHost {
     for (const l of this.strikes)
       this.bolts.strike(l, farTerrainY(l.x, l.y), l.step * STEP.dt, focus)
     this.strikes.length = 0
-    const flash = this.bolts.update({ now }),
+    if (view.yaw !== this.axesYaw) [this.axes, this.axesYaw] = [viewAxes(view.yaw), view.yaw]
+    const texel = 1 / view.texelsPerMetre
+    this.across.right.copy(this.axes.right).multiplyScalar(texel)
+    this.across.up.copy(this.axes.up).multiplyScalar(texel)
+    const flash = this.bolts.update({ now }, this.across),
       flashLight = (flash * FLASH_LIGHT) / exposure
 
     // The key light: aimed in steps (hard shadow edges must not crawl), fixed in the sky whichever way the view looks; its shadow pass skipped when it is dark.
@@ -282,7 +288,6 @@ export class SkyHost {
     setRgb(this.key.color, key.color)
     this.key.intensity = key.intensity
     // Its shadow box covers the ground the view shows, its size held in steps (a change of size redraws every shadow edge).
-    if (view.yaw !== this.axesYaw) [this.axes, this.axesYaw] = [viewAxes(view.yaw), view.yaw]
     const zoom = view.texelsPerMetre,
       fit = shadowFit(
         focus,
@@ -386,8 +391,8 @@ export class SkyHost {
       sparkle,
     })
     this.precipitation.update(frame, focus, this.axes, view.texelsPerMetre, {
-      width: view.view.x / WIDEST_ZOOM,
-      height: view.view.y / WIDEST_ZOOM,
+      width: (view.view.x / view.view.y) * WIDEST_VIEW,
+      height: WIDEST_VIEW,
     })
     this.lights.update(frame, focus, this.cars)
     // By day no material reads it: the start, at 08:00, waits for no lamp.

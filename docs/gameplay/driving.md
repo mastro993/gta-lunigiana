@@ -263,8 +263,8 @@ durability ([Damage](damage.md#damage)), a mesh and an engine for its smoke and 
 `src/render/actors.ts`, its tread (`src/render/marks.ts`), and in the audio its trim, knock and
 exhaust voicing, its level, horn, doors, starter and crash body.
 
-The camera zooms out with speed (6 texels/m in a car, 5 above 16 m/s). The HUD speedometer shows
-km/h.
+The camera zooms out with speed: the view shows 45 m of height in a car and 54 m above 16 m/s,
+against 33.75 m on foot. The HUD speedometer shows km/h.
 
 ### Vehicles far from the player
 

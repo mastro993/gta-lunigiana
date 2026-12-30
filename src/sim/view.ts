@@ -69,7 +69,7 @@ export const LOOK_AHEAD = { seconds: 0.6, max: 14 } as const
 
 /**
  * Farthest ground the camera shows from the player, m: half the diagonal of the widest view (16:9,
- * 270 texels tall at 5 texels/m from 30° up: 96 × 108 m, so 72 m) plus the full look-ahead, rounded
+ * 54 m tall in any window from 30° up: 96 × 108 m, so 72 m) plus the full look-ahead, rounded
  * up. Populate spawns, and quietly removes bodies, only beyond it. The diagonal does not depend on
  * which way the view is turned.
  */

@@ -100,7 +100,8 @@ keep their phase as the wind turns however far they are from the map's origin).
 ## No outline rings a tuft
 
 The texel over a shape's top shows ground more than 1 m deeper wherever the top stands over about
-0.43 m on level ground at 8 texels a metre, less on a slope falling away from the view: on the
+0.43 m on level ground at 8 texels a metre and about half that at 16 (on foot, 540 texels tall:
+the step scales with the texel's metres), less on a slope falling away from the view: on the
 meadow at (-194, 617) the outlines would have darkened 34% of the open flower heads and 18% of the
 tufts (slice 11's review). So the cover writes `COVER_ALPHA` (16) into the scene target's alpha
 after three's `opaque_fragment`, and the post pass darkens no texel so marked ([Post

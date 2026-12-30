@@ -57,7 +57,7 @@ import {
   Trains,
   Vehicles,
 } from "./render/index.ts"
-import { PixelView, WIDEST_ZOOM, zoomFor } from "./render/pipeline.ts"
+import { PixelView, viewHeightFor, WIDEST_VIEW } from "./render/pipeline.ts"
 import { SeeThrough } from "./render/sightline.ts"
 import { SkyHost } from "./render/sky/host.ts"
 import { SKY_UNIFORMS } from "./render/sky/uniforms.ts"
@@ -168,7 +168,7 @@ const hud = makeHud(document)
 
 const view = new PixelView(renderer)
 /** Screen metres from the view's centre to its corner at the widest zoom: what streaming must cover. */
-const reach = () => Math.hypot(view.view.x, view.view.y) / 2 / WIDEST_ZOOM
+const reach = () => ((Math.hypot(view.view.x, view.view.y) / 2) * WIDEST_VIEW) / view.view.y
 /** Milliseconds per frame spent building chunks (at least one chunk is built when any is missing). */
 const STREAM_BUDGET_MS = 4
 /** Milliseconds of chunks built between two pauses while the first view is made (the start's tasks stay short). */
@@ -217,7 +217,7 @@ const effects = makeEffects(scene, { reduced: () => reduceMotion.matches })
 const blobs = new Blobs(scene, { people, animals, vehicles })
 // The shadows the actors cast in the lamps' and the headlights' light, once the sky host has placed the lights.
 const actorShadows = new ActorShadows({ people, animals, vehicles, trains })
-// The circle that opens round the player while the world hides them, sized in texels of the view.
+// The circle that opens round the player while the world hides them, sized by the view's height.
 const cut = new SeeThrough(
   view,
   () => reduceMotion.matches,
@@ -348,7 +348,15 @@ if (spawn !== undefined) {
   while (world.update(at, spawn.turns * QUARTER, reach(), FIRST_VIEW_SLICE_MS) > 0) await yielded()
 }
 
-const camera = { x: 0, y: 0, elevation: 0, placed: false, zoom: 8 }
+/** `zoom` is the view's height the player's mode asks for (`viewHeightFor`), m, and `height` the one shown, easing toward it. */
+const camera = {
+  x: 0,
+  y: 0,
+  elevation: 0,
+  placed: false,
+  zoom: viewHeightFor(undefined, 0),
+  height: viewHeightFor(undefined, 0),
+}
 /** The camera trails the player by at most about 26 m (its lead and its easing); farther than this (m) the player jumped. */
 const CUT_BEYOND = 200
 let swing: Swing = { yaw: view.yaw, rate: 0, by: "keys", seat: 0 }
@@ -396,11 +404,13 @@ const draw = (
   )
   view.yaw = swing.yaw
   camera.placed = true
-  const zoom = (camera.zoom = zoomFor(player.vehicle?.speed, camera.zoom))
-  view.texelsPerMetre +=
-    Math.abs(zoom - view.texelsPerMetre) < 0.01
-      ? zoom - view.texelsPerMetre
-      : (zoom - view.texelsPerMetre) * (1 - Math.exp(-3 * dt))
+  const zoom = (camera.zoom = viewHeightFor(player.vehicle?.speed, camera.zoom))
+  camera.height +=
+    Math.abs(zoom - camera.height) < 0.01
+      ? zoom - camera.height
+      : (zoom - camera.height) * (1 - Math.exp(-3 * dt))
+  // From the picture's own height, so a resize shows the same metres at once.
+  view.texelsPerMetre = view.view.y / camera.height
   skyHost.draw(view, renderer)
   actorShadows.update(view.focus, skyHost.lit())
   world.breach(runtime.inspect(BreachesView))

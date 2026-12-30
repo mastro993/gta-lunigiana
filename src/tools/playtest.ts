@@ -2,19 +2,21 @@
 // port (start it as docs/standards/playtest.md step 2 says), each run in a new tab of its own,
 // closed at the end, at 1280×720 and a device pixel ratio of 1 (perf's phone at its own,
 // src/tools/playtest-perf.ts).
-// Run: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--graphics preset[,switch=level…]]
+// Run: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--size WxH] [--graphics preset[,switch=level…]]
 //      node src/tools/playtest.ts frames <url> <outdir> <base src path> <name>:<x>,<y>[,<texels/m>] … [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--size WxH] [--rounds N] [--graphics preset[,switch=level…]] …
 //      node src/tools/playtest.ts perf <url> [--warm] [--port N] [--seconds s] [--at x,y [--traffic N]] [--date YYYY-MM-DD] [--time HH:MM]  (pnpm perf …)
 //      node src/tools/playtest.ts drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,x2,y2,…]
 // - shots needs a dev build (`pnpm exec vite`), whose page has `window.gta`, and fails on a
 //   production one. It dismisses the title card, then for each spot shows only the canvas, pins the
-//   zoom when given (texels per metre; else the game's own), pins the view's focus on the ground at
+//   zoom when given (texels per metre, so the picture's height sets the metres it shows; else the
+//   game's own), pins the view's focus on the ground at
 //   (x east, y north) in map metres, waits --wait s (6) for the world to stream and writes
 //   <outdir>/<name>.png. `map` opens the full map (M) with the HUD shown and writes map.png. With
 //   --date the game starts on that day (the page's clock is moved there before it loads), so its
 //   snow and its trees' leaves are that day's, and the clock stands at noon under a clear sky;
 //   --time stands it at that Rome time instead (with or without --date); --weather holds that regime,
-//   settled, instead of the clear sky. --graphics plays at that graphics preset (low, medium, high,
+//   settled, instead of the clear sky. --size WxH sets the page's size (1280×720) at a device pixel
+//   ratio of 1. --graphics plays at that graphics preset (low, medium, high,
 //   ultra; unset: high, a desktop's first launch, over whatever an earlier run left in the browser's
 //   storage), each switch after it set to its level (`medium,edgeHighlights=false`, a mix no preset
 //   sets), so a shot shows its look; a page without the graphics settings ignores it, a page
@@ -301,10 +303,12 @@ const shots = async (
   tab: Tab,
   command: Extract<Command, { command: "shots" }>,
 ): Promise<undefined> => {
+  const size = command.size ?? { width: METRICS.width, height: METRICS.height }
   const seconds = await load(
     tab,
     command.url,
     command.date === undefined ? undefined : startOnScript(command.date),
+    { ...size, deviceScaleFactor: 1, mobile: false },
   )
   console.log(`ready in ${seconds.toFixed(1)} s`)
   await needDevBuild(tab, "shots", ["heightAt"])

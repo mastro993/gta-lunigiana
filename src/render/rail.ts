@@ -3,11 +3,12 @@
  * lines' running track, loops and sidings; a tunnel's only as far in from its mouths as a portal's
  * open mouth shows it) and the lines' run-outs over the drawn run past their terminals
  * (render/drawn-runs), the fixed parts of each level crossing, and the tunnel portals
- * (render/portals). Drawn widths are reading widths, not real ones: at 5 texels/m, the zoom a
- * driven train lives at, a real sleeper every 0.6 m is 1.5 texels a period on the screen's vertical
- * and breaks into a crawling moiré, and a real 0.07 m rail head flickers (at 0.18 m, 0.9 texel,
- * the rails still broke into dashes that crawled from frame to frame), so sleepers are 0.6 m every
- * 1.2 m and rails 0.24 m wide, 1.2 texels, both decals on a low 3D ballast bed people walk over. Nothing
+ * (render/portals). Drawn widths are reading widths, not real ones, chosen at 5 texels/m, the zoom
+ * a driven train lived at when the picture was 270 texels tall (10 at 540: render-rail.md): there a
+ * real sleeper every 0.6 m was 1.5 texels a period on the screen's vertical and broke into a
+ * crawling moiré, and a real 0.07 m rail head flickered (at 0.18 m, 0.9 texel, the rails still broke
+ * into dashes that crawled from frame to frame), so sleepers are 0.6 m every 1.2 m and rails 0.24 m
+ * wide, 1.2 texels then, both decals on a low 3D ballast bed people walk over. Nothing
  * 3D stands in a crossing's box (its road's carriageway, a metre wider for the bed): the road decal
  * floats over its profile and hides decal rails, so the box draws its panels and rails over it.
  * What moves or lights at a crossing (the arms and the lenses) is render/crossings'; the housings, the

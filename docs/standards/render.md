@@ -5,8 +5,8 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
 
 - **Settled design**: the user chose the look and the controls, so keep them unless the user asks
   for a change:
-  - **Rendering style**: real low-poly 3D rendered at low resolution and upscaled
-    nearest-neighbour, with no sprites.
+  - **Rendering style** (2026-12-30): real low-poly 3D rendered about 540 texels tall and upscaled
+    nearest-neighbour, each texel at least 2 device pixels, with no sprites.
   - **Camera**: an orthographic camera at 30°, for exact 2:1 pixel lines; the home view
     north-west of the player; quarter turns on Q/E, eased over about 1/3 s; driving, a view that
     follows the car on a spring, the road ahead up the screen, and settles on the nearest quarter
@@ -65,8 +65,8 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
       the marcescent oaks' dead leaves until spring, drifting with the wind and lying a few
       seconds where they land, and fireflies flash yellow-green about once a second over meadows
       and wood edges, away from street lamps, on dry, calm, mild nights of their early-summer
-      season (later the higher) from an hour after sunset to 23:30, one texel each with the bloom
-      round it, glowing steadily under reduced motion.
+      season (later the higher) from an hour after sunset to 23:30, two texels wide each with the
+      bloom round it, glowing steadily under reduced motion.
     - **Weather detail**, a level of its own (Off at Low, Low at Medium, High at High and Ultra):
       from Low, rain splashes as pale texels on the ground and roofs that change 3 times a second
       and hold still under reduced motion, and wheels leave tracks in the snow; at High, cars also

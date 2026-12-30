@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { Frustum, Matrix4, MeshBasicMaterial, OrthographicCamera, Sphere, Vector3 } from "three"
 
 import { DRAW_ORDER } from "../../order.ts"
-import { DISTANCE, FAR, viewAxes, ZOOMS } from "../../pipeline.ts"
+import { DISTANCE, FAR, VIEW_HEIGHTS, viewAxes } from "../../pipeline.ts"
 import { KINDS } from "../lay.ts"
 import { coverMesh, PARTS } from "../shapes.ts"
 
@@ -89,23 +89,23 @@ test("a chunk's cover draws the one run of its spots that holds every shape that
         [118, 40],
         [70, 125],
       ],
-      most: { 8: 0.7, 6: 0.85, 5: 0.95 },
+      most: { 33.75: 0.7, 45: 0.85, 54: 0.95 },
     },
     {
       spots: [
         [-25, 64],
         [64, 153],
       ],
-      most: { 8: 0.4, 6: 0.65, 5: 0.8 },
+      most: { 33.75: 0.4, 45: 0.65, 54: 0.8 },
     },
   ] as const)
-    for (const zoom of ZOOMS) {
+    for (const height of VIEW_HEIGHTS) {
       let submitted = 0,
         partly = 0
       for (let turn = 0; turn < 8; turn++)
         for (const [x, y] of spots) {
           const at = new Vector3(1000 + x, 200 + x / 3, -(3000 + y)),
-            view = viewOf(at, (turn * Math.PI) / 4, 456 / zoom, 272 / zoom)
+            view = viewOf(at, (turn * Math.PI) / 4, (height * 16) / 9, height)
           const codes = new Set(mesh.intersectsFrustum(view) ? drawn() : [])
           for (let k = 0; k < all; k++) {
             shape.center.fromArray(CHUNK_SPOTS, 4 * k)
@@ -113,7 +113,7 @@ test("a chunk's cover draws the one run of its spots that holds every shape that
             if (!view.containsPoint(shape.center)) partly++
             assert.ok(
               codes.has(k),
-              `spot ${k}, view round (${x}, ${y}), turn ${turn}, zoom ${zoom}`,
+              `spot ${k}, view round (${x}, ${y}), turn ${turn}, ${height} m tall`,
             )
           }
           submitted += codes.size
@@ -121,8 +121,8 @@ test("a chunk's cover draws the one run of its spots that holds every shape that
       assert.ok(partly > 100, `${partly} shapes reach in over the view's edges`)
       const share = submitted / (8 * spots.length * all)
       assert.ok(
-        share < most[zoom],
-        `${share} of the spots a view, under ${most[zoom]}, zoom ${zoom}`,
+        share < most[height],
+        `${share} of the spots a view, under ${most[height]}, ${height} m tall`,
       )
     }
   // 25 m off the chunk's south side nothing is drawn, though the view meets the sphere round it all.

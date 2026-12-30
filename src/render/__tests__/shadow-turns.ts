@@ -28,8 +28,8 @@ import { nextStep, stepFor } from "./shadow-steps.ts"
 
 /** 08:00 in Rome on 4 November 2026, the playtest of issue #89: the sun 8.9° up, cast from SHADOW_FLOOR's 20°. */
 const MORNING = utcFromRome(daysFromCivil(2026, 11, 4) * DAY + 8 * 3600)
-/** A 1280 × 720 screen's view, texels. */
-const SCREEN = new Vector2(427, 240)
+/** A 1920 × 1080 screen's view, texels: 16 a metre on foot, 12 in a car, 10 above 16 m/s. */
+const SCREEN = new Vector2(960, 540)
 /** A frame at 60 fps, s. */
 const FRAME = 1 / 60
 /** A map point to turn the view at. */
@@ -51,7 +51,7 @@ interface Frame {
   readonly need: number
 }
 
-/** The box over flat ground at `texelsPerMetre` on a 1280 × 720 screen, m: the view's ground rectangle's circumscribed circle plus 10 m (50.2 m on foot). */
+/** The box over flat ground at `texelsPerMetre` on a 1920 × 1080 screen, m: the view's ground rectangle's circumscribed circle plus 10 m (55.2 m on foot). */
 export const flatHalf = (texelsPerMetre: number): number =>
   Math.hypot(SCREEN.x / texelsPerMetre, SCREEN.y / texelsPerMetre / Math.sin(Math.PI / 6)) / 2 + 10
 
@@ -86,13 +86,17 @@ export const followTurn = (texelsPerMetre: number, dir: 1 | -1): Array<Pose> => 
   })
 }
 
-/** Two seconds at `from` texels per metre and yaw `yaw`, then the zoom eased to `to` as the host eases it (main.ts), 4 s in all. */
+/** Two seconds at `from` texels per metre and yaw `yaw`, then the view's height eased to `to`'s as the host eases it (main.ts), 4 s in all. */
 export const zoomEase = (yaw: number, from: number, to: number): Array<Pose> => {
-  let zoom = from
+  let height = SCREEN.y / from
+  const goal = SCREEN.y / to
   return Array.from({ length: Math.round(6 / FRAME) }, (_, k) => {
     if (k > 120)
-      zoom += Math.abs(to - zoom) < 0.01 ? to - zoom : (to - zoom) * (1 - Math.exp(-3 * FRAME))
-    return { yaw, texelsPerMetre: zoom }
+      height +=
+        Math.abs(goal - height) < 0.01
+          ? goal - height
+          : (goal - height) * (1 - Math.exp(-3 * FRAME))
+    return { yaw, texelsPerMetre: SCREEN.y / height }
   })
 }
 

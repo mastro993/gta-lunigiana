@@ -68,7 +68,7 @@ const FALL = {
 } as const
 /**
  * A leaf's size, m along and across, drawn × 0.8–1.2 (TUNED: about twice a chestnut's 15–25 cm, so
- * one reads as 2–3 texels at the 5–8 texels a metre the view draws).
+ * one read as 2–3 texels at the 5–8 texels a metre of a picture 270 texels tall; 4–6 at 540).
  */
 const SIZE = { long: 0.4, wide: 0.25 } as const
 /** Spawns a frame stands for at most, s: a stalled tab does not dump a shower. */

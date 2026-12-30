@@ -121,7 +121,8 @@ the trains'.
 
 ### Rain and snow
 
-**Rain and snow** fall as 1-texel streaks and 1–2-texel flakes over the whole view, slanted by the
+**Rain and snow** fall as 2-texel streaks (each two lines side by side, as a WebGL line is one texel
+wide) and 2–4-texel flakes over the whole view, slanted by the
 wind: 0.6 streaks per m² of the view at 10 mm/h, growing as the rate^0.6, and 0.7 flakes at 1 mm/h
 of water, as the rate^0.5, up to 12,288 streaks and 36,864 flakes; rain falls at 8 m/s and snow at
 1 m/s. Over the widest 1080p view they keep thickening past the heaviest the weather sends on
@@ -165,7 +166,8 @@ to 0.6 at the focus or the rain and snow reach 4 mm/h of water (snow counted thr
 
 ### Lightning
 
-A bolt is a jagged, seeded channel with branches that flickers in 2–4 strokes 30–120 ms apart. The
+A bolt is a jagged, seeded channel with branches, two texels wide (its lines drawn again a texel to
+the right and a texel up), that flickers in 2–4 strokes 30–120 ms apart. The
 scene flashes once per flash, a smooth pulse (a 50 ms rise, then a 0.25 s decay), fainter with
 distance and at 0.6 for a flash in the cloud; the strokes move it by ±5 % at most, and a new pulse
 needs 0.4 s since the last (2.5 a second, under WCAG 2.3.1's three). Under `prefers-reduced-motion`
