@@ -64,7 +64,7 @@ const honk = (
   )
   const [played] = director.take("honk")
   assert.ok(played !== undefined)
-  return { gain: played.at.gain, wet: played.at.wet, room: director.room() }
+  return { gain: played.at.gain, wet: played.at.wet, bore: director.bore() }
 }
 /** The ground at (x, y). */
 const ground = (at: { readonly x: number; readonly y: number }) => ({
@@ -123,10 +123,10 @@ test("a horn sounded in a road tunnel rings with the bore's reverb; in the open 
   const inBore = honk(bore(MIDDLE), bore(MIDDLE - 10)),
     open = honk(ground(MEADOW), ground({ x: MEADOW.x, y: MEADOW.y - 10 })),
     walled = honk(ground(GRAGNOLA), ground({ x: GRAGNOLA.x, y: GRAGNOLA.y - 10 }))
-  assert.deepEqual({ wet: open.wet, room: open.room }, { wet: 0, room: 0 })
+  assert.deepEqual({ wet: open.wet, bore: open.bore }, { wet: 0, bore: 0 })
   // As wet as the most enclosed street, 10 m off (a fully wet send there is 8 dB over 1).
-  assert.ok(inBore.room === 1 && inBore.wet > 2.4, JSON.stringify(inBore))
-  assert.ok(walled.room === 0 && walled.wet > 2.4, JSON.stringify(walled))
+  assert.ok(inBore.bore === 1 && inBore.wet > 2.4, JSON.stringify(inBore))
+  assert.ok(walled.bore === 0 && walled.wet > 2.4, JSON.stringify(walled))
 })
 
 test("a horn in the listener's own bore comes along it, not over the hill: as loud as the same horn as far off in the open meadow, snow outside or not", () => {
@@ -150,7 +150,7 @@ test("on the hill over a road tunnel nothing changes: the wind and the rain play
   assert.ok(rain?.sound.kind === "rain" && director.held().has("wind"))
   const unsheltered = mixGain(rainDb(rain.sound.rate), 0) * dbToGain(rainQuiet(rain.sound.rate))
   assert.ok(Math.abs(rain.at.gain - unsheltered) < 1e-12)
-  assert.equal(director.room(), 0)
+  assert.equal(director.bore(), 0)
 })
 
 test("under a bridge's deck wider than 6 m the rain bed plays at least 6 dB under the rain beside it, and the roof of a car there does not drum", () => {

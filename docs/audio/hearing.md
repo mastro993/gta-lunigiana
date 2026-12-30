@@ -233,23 +233,22 @@ Held voices glide their send as the street eases, so walking into a village fade
 ### Tunnel reverb
 
 In a road tunnel's bore, or in the player's train in one, a tunnel's reverb rings instead of the
-street's. The mixer's second convolver holds a generated bore's impulse response (3 s long, RT60
-2.5 s, 20 ms pre-delay: the return off a vault about 5 m over the floor, 3.4 m over the ears). Measured road tunnels ring longer,
-5.5–5.7 s at 500 Hz–1 kHz in the 2.3 km Sydney Harbour Tunnel (Ridley and Spearritt 2011) and 6.4 s
-in the 2.4 km Waterview (Hayne 2018); the valley's bores are 30–600 m long, open at both ends and
-partly bare rock, so 2.5 s is a starting value (`ROOMS` in `mixer.ts`, TUNED). A fully wet send
-returns 12 dB under the dry sound, as the street's does.
+street's. The mixer's second convolver holds a generated bore's impulse response (3 s long,
+RT60 2.5 s, 20 ms pre-delay: the return off a vault about 5 m over the floor, 3.4 m over the ears).
+Measured road tunnels ring longer, 5.5–5.7 s at 500 Hz–1 kHz in the 2.3 km Sydney Harbour Tunnel
+(Ridley and Spearritt 2011) and 6.4 s in the 2.4 km Waterview (Hayne 2018); the valley's bores are
+30–600 m long, open at both ends and partly bare rock, so 2.5 s is a starting value (`REVERBS` in
+`mixer.ts`, TUNED). A fully wet send returns 12 dB under the dry sound, as the street's does.
 
 How far into a bore the ears are is how far its nearer mouth lies along the bore's line where they
 stand (`boreDepth` in `overhead.ts`, the march the see-through cut follows a bore with, `boreAhead`,
 which projects each end it reaches onto that line), from the level of the feet (`boreAt`: a bore
 within 2 m of it, `ONE_LEVEL`), so the hill over a tunnel is no bore. Round a sharp bend that
-projection jumps ([Limits](limits.md)).
-Over the first 10 m in (`SHELTER.mouth`) the bore's reverb takes over from the street's (the speaker's
-`room`, a crossfade of the two convolvers' inputs, so the one not ringing idles), and the ears count
-as fully enclosed: every source's send is the street formula's at street 1, so a horn 10 m off in the
-bore returns 4 dB under its dry sound, as in the narrowest street, and the rock faces outside echo
-no more. In the player's
+projection jumps ([Limits](limits.md)). Over the first 10 m in (`SHELTER.mouth`) the bore's
+reverb takes over from the street's (the speaker's `bore`, a crossfade of the two convolvers'
+inputs, so the one not ringing idles), and the ears count as fully enclosed: every source's send is
+the street formula's at street 1, so a horn 10 m off in the bore returns 4 dB under its dry sound,
+as in the narrowest street, and the rock faces outside echo no more. In the player's
 train the cab's car being in a bore (`seatOf`) puts the bore's reverb round them at once.
 The cabin rule holds: a sound through the cab sends a quarter, and the own engine and wheels,
 heard from the seat, none.

@@ -2,7 +2,7 @@
  * The master bus: every emitter's dry signal and the shared reverb's return meet in a master gain,
  * then a limiter (its makeup gain trimmed off), an analyser (the output level, for browser checks)
  * and the speakers. The reverb is two convolvers on generated impulse responses, a stone street's
- * and a road tunnel's longer one, crossfaded by where the listener stands (`room`); the emitters'
+ * and a road tunnel's longer one, crossfaded by where the listener stands (`bore`); the emitters'
  * sends say how much of it each sound gets (none in the open).
  *
  * @module audio/mixer
@@ -14,8 +14,8 @@ import type { Bus } from "./emitter.ts"
 export interface Mixer extends Bus {
   /** The output's RMS level over the last ~43 ms, dBFS (`SILENCE_DB` when silent). */
   readonly level: () => number
-  /** Glides the reverb from `now` to a street's (`bore` 0), a tunnel bore's (1) or a mix of the two. */
-  readonly room: (bore: number, now: number) => void
+  /** Glides the reverb from `now` to a street's (`share` 0), a tunnel bore's (1) or a mix of the two. */
+  readonly bore: (share: number, now: number) => void
 }
 
 /** The floor `level` reports for silence, dBFS. */
@@ -35,7 +35,7 @@ const LIMITER = { threshold: -6, knee: 6, ratio: 12, attack: 0.001, release: 0.2
  */
 const MAKEUP_DB = 2.14
 /** An impulse response's length, RT60 and pre-delay (its first reflection's lag), s. */
-interface Room {
+interface Reverb {
   readonly seconds: number
   readonly rt60: number
   readonly preDelay: number
@@ -49,12 +49,12 @@ interface Room {
  * Tunnel, Ridley and Spearritt 2011) and 2.4 km 6.4 s (Waterview, Hayne 2018); the valley's bores
  * are 30–600 m long, open at both ends and partly bare rock, so less (TUNED, a starting value).
  */
-export const ROOMS = {
+export const REVERBS = {
   street: { seconds: 1.2, rt60: 1, preDelay: 0.012 },
   bore: { seconds: 3, rt60: 2.5, preDelay: 0.02 },
-} as const satisfies Record<string, Room>
-/** The reverb glides to a new room with this time constant, s: as fast as a voice's placement. */
-const ROOM_GLIDE = 0.05
+} as const satisfies Record<string, Reverb>
+/** The reverb glides to a new mix with this time constant, s: as fast as a voice's placement. */
+const REVERB_GLIDE = 0.05
 /** A fully wet send returns this many dB below the dry signal. */
 const WET_DB = -12
 
@@ -83,8 +83,8 @@ export const makeMixer = (ctx: BaseAudioContext): Mixer => {
     .connect(analyser)
     .connect(ctx.destination)
   const reverb = new GainNode(ctx)
-  // Each room's convolver behind a gate, so the one not ringing gets silence and idles once its tail is out.
-  const gate = ({ seconds, rt60, preDelay }: Room, gain: number): GainNode => {
+  // Each reverb's convolver behind a gate, so the one not ringing gets silence and idles once its tail is out.
+  const gate = ({ seconds, rt60, preDelay }: Reverb, gain: number): GainNode => {
     const into = new GainNode(ctx, { gain }),
       buffer = impulseResponse(ctx, seconds, rt60, preDelay)
     // Normalisation would scale the IR by its own rule; returnGain calibrates it instead.
@@ -95,16 +95,16 @@ export const makeMixer = (ctx: BaseAudioContext): Mixer => {
       .connect(master)
     return into
   }
-  const street = gate(ROOMS.street, 1),
-    bore = gate(ROOMS.bore, 0)
+  const street = gate(REVERBS.street, 1),
+    bore = gate(REVERBS.bore, 0)
   const samples = new Float32Array(analyser.fftSize)
   return {
     dry: master,
     reverb,
     // Equal power: the two tails are uncorrelated, so halfway each plays at √½.
-    room: (share, now) => {
-      street.gain.setTargetAtTime(Math.sqrt(1 - share), now, ROOM_GLIDE)
-      bore.gain.setTargetAtTime(Math.sqrt(share), now, ROOM_GLIDE)
+    bore: (share, now) => {
+      street.gain.setTargetAtTime(Math.sqrt(1 - share), now, REVERB_GLIDE)
+      bore.gain.setTargetAtTime(Math.sqrt(share), now, REVERB_GLIDE)
     },
     level: () => {
       analyser.getFloatTimeDomainData(samples)

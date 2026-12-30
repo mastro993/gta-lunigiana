@@ -89,7 +89,7 @@ export const ringsAt = (
             render: () => {},
             play: () => {},
             stop: () => {},
-            room: () => {},
+            bore: () => {},
             flush: () => {},
           },
           offers: [],

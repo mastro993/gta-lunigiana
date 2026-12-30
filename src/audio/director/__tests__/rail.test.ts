@@ -227,7 +227,7 @@ test("riding through a tunnel no wind, rain or crickets play, the cab's horn rin
       ),
       horn: true,
     })
-    return { held: director.held(), room: director.room() }
+    return { held: director.held(), bore: director.bore() }
   }
   const bore = ride(DEEP),
     open = ride(OPEN)
@@ -240,8 +240,8 @@ test("riding through a tunnel no wind, rain or crickets play, the cab's horn rin
   assert.ok(Math.abs(wheels(bore) - wheels(open)) < 0.5, `${wheels(bore)} ${wheels(open)}`)
   // The bore's tail comes back through the cab, as a street's would; none in the open.
   const horn = (ridden: typeof bore) => ridden.held.get("trainHorn:1")!.at.wet
-  assert.ok(bore.room === 1 && horn(bore) > 0.25, `${horn(bore)}`)
-  assert.ok(open.room === 0 && horn(open) === 0, `${horn(open)}`)
+  assert.ok(bore.bore === 1 && horn(bore) > 0.25, `${horn(bore)}`)
+  assert.ok(open.bore === 0 && horn(open) === 0, `${horn(open)}`)
 })
 
 // Regression: a train wholly in a tunnel radiated its whole length from one portal, and none of it while a

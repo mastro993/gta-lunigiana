@@ -156,7 +156,7 @@ export const makeDirector = (
       thunder.hear(frame)
       if (live) occluder.refresh(now)
       held = commit(offers, speaker, held)
-      speaker.room(bore)
+      speaker.bore(bore)
       speaker.flush()
     },
   }

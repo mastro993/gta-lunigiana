@@ -173,8 +173,8 @@ export const rig = (
 ) => {
   let holding = new Map<string, { readonly sound: Continuous; readonly at: Placement }>()
   let held = holding
-  /** The reverb's room as the last frame left it: a street's (0) or a bore's (1). */
-  let room = 0
+  /** The reverb as the last frame left it: a street's (0) or a bore's (1). */
+  let boreShare = 0
   const plays: Array<Played> = [],
     stops: Array<{ readonly sound: OneShot; readonly t: number }> = [],
     renders: Array<{ readonly sound: OneShot; readonly soon: boolean; readonly t: number }> = []
@@ -184,7 +184,7 @@ export const rig = (
     render: (sound, soon) => void renders.push({ sound, soon, t }),
     play: (sound, at, delay) => void plays.push({ sound, at, delay, t }),
     stop: (sound) => void stops.push({ sound, t }),
-    room: (bore) => void (room = bore),
+    bore: (share) => void (boreShare = share),
     flush: () => {
       held = holding
       holding = new Map()
@@ -205,7 +205,7 @@ export const rig = (
     /** What the last frame held. */
     held: () => held,
     /** Which reverb the last frame rang: a street's (0) or a tunnel bore's (1). */
-    room: () => room,
+    bore: () => boreShare,
     hear: (heard: Heard, frames = 1, dt = FRAME) => {
       for (let i = 0; i < frames; i++) {
         t += dt

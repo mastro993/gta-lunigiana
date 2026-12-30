@@ -198,7 +198,7 @@ Input (horn) ──────────────────────�
      gain 1, of an explosion 10, of a thunder or a train's honk 2, `MOST_DB`), and keeps the
      loudest offered continuous voices of each kind up to its cap (`frame.ts`);
    - re-measures a few stale obstacle paths (`occluder.ts`), tells the speaker which reverb rings
-     (`room`: the street's, the bore's or a mix) and flushes it.
+     (`bore`: the street's, the bore's or a mix) and flushes it.
 
    Time is the speaker's clock. Before the AudioContext exists it reads 0 and the frame is not
    `live`: the director still tracks who sits where, but measures and plays nothing, thunders no
@@ -227,8 +227,9 @@ Input (horn) ──────────────────────�
    shift in cents into the synth's detunes. Gain, pan, send and pitch glide with a 50 ms time
    constant, the cutoff with 100 ms. The mixer (`mixer.ts`) sums the dry signals and the reverb
    return (a street's and a tunnel bore's convolver, crossfaded at equal power at their inputs by
-   `room` with a 50 ms time constant, [Tunnel reverb](hearing.md#tunnel-reverb)) into a master gain (0.8), then a limiter (threshold −6 dBFS, knee 6 dB, ratio 12, attack
-   1 ms, release 250 ms, its built-in makeup gain of 2.14 dB trimmed off), an analyser for the
+   `bore` with a 50 ms time constant, [Tunnel reverb](hearing.md#tunnel-reverb)) into a master
+   gain (0.8), then a limiter (threshold −6 dBFS, knee 6 dB, ratio 12, attack 1 ms, release
+   250 ms, its built-in makeup gain of 2.14 dB trimmed off), an analyser for the
    level meter, and the output. The 1 ms attack holds the near sounds that still go past gain 1 (the
    own horn and siren, a clunk, a door): before their cap, crashes got through a 3 ms attack to
    +0.1…+2.4 dBFS (see [Calibration and mix](calibration.md)).
