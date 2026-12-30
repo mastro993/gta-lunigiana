@@ -47,6 +47,10 @@
   track's deck is drawn 3.2 m across), nor a building's arcade or a loggia; a road
   tunnel's rain fades over a fixed 50 m and a deck's over 2 m in from its edge, whatever the wind.
   The own engine and wheels stay dry in a bore as in a street, heard from the seat.
+- **A sound in a tunnel jumps as the listener crosses its mouth.** Only ears inside a bore hear a
+  source in it along the bore; from just outside, the hill over the bore is its edge in the way. A
+  horn 20 m into the SR445's tunnel goes from −14.7 dB at the mouth to +5.4 dB a metre in, so a car
+  followed into a tunnel drops out and comes back. How sound leaves a portal was left out of #342.
 - **A bore's depth jumps round a sharp bend.** It is how far the nearer mouth lies along the bore's
   line where the ears stand, so past a bend it jumps: walking every road tunnel of Lunigiana's map
   metre by metre (2026-12-31), the weather's share moves more than 6 % of full in a metre in 11 of

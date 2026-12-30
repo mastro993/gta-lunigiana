@@ -5,14 +5,18 @@ import { SR445, tunnelAt } from "../../../render/mouths/__tests__/tunnels.ts"
 import { BELOW, BENEATH } from "../../../sim/__tests__/viaduct.ts"
 import { atGrade, groundZ, terrainZ } from "../../../sim/map/ground.ts"
 import { MAP } from "../../../sim/map/index.ts"
+import { tileKey } from "../../../sim/map/kinds.ts"
+import { setTileSource, tileFromDisk } from "../../../sim/map/source.ts"
+import { dropTile, tilesOver } from "../../../sim/map/tiles.ts"
 import { alongLane, laneOf, lanePoint } from "../../../sim/route.ts"
 import { VEHICLES } from "../../../sim/vehicles.ts"
 import { dbToGain, gainToDb, mixGain } from "../../acoustics.ts"
+import { skyAt } from "../../index.ts"
 import { rainQuiet } from "../../synth/rain.ts"
 import { HELD, residentAround } from "../../testing.ts"
 import type { Heard } from "../../types.ts"
 import { rainDb, SHELTER } from "../levels.ts"
-import { CALM, car, FRAME, GRAGNOLA, MEADOW, raining, rig, world } from "../testing.ts"
+import { at, CALM, car, FRAME, GRAGNOLA, MEADOW, raining, rig, world } from "../testing.ts"
 
 // The SR445's 172 m tunnel by Groppoli (src/render/mouths/__tests__/tunnels.ts), its middle 86 m from either mouth under 28 m of
 // hill, and its viaduct west of Gragnola over the road under it (src/sim/__tests__/viaduct.ts), its slab 7.8 m across.
@@ -137,6 +141,31 @@ test("a horn in the listener's own bore comes along it, not over the hill: as lo
     const apart = gainToDb(inBore.gain) - gainToDb(open.gain)
     assert.ok(Math.abs(apart) < 3, `${d} m: ${apart.toFixed(1)} dB from the meadow's`)
     assert.deepEqual(snowed, inBore)
+  }
+})
+
+test("from inside a road tunnel, with only the tiles round it in memory, the hour's bells and a strike 3 km off play, reading no tile out of memory", () => {
+  const ears = bore(MIDDLE),
+    // What the game holds round the listener: the tiles within 1.5 km (`KEEP` in src/stream.ts); the rest are let go.
+    held = new Set(tilesOver(ears.x - 1500, ears.y - 1500, ears.x + 1500, ears.y + 1500))
+  setTileSource(undefined)
+  for (const { i, j } of MAP.tiles) if (!held.has(tileKey(i, j))) dropTile(tileKey(i, j))
+  try {
+    const bells = rig()
+    bells.hear(there(ears, { sky: skyAt(at(9)) }), 15 * 60)
+    assert.ok(bells.take("bell").length > 0, "the 09:00 bells")
+    const storm = rig()
+    storm.hear(
+      there(ears, {
+        happenings: [
+          { kind: "lightning", x: ears.x - 3000, y: ears.y, bolt: true, power: 1, seed: 3 },
+        ],
+      }),
+    )
+    storm.hear(there(ears), 20 * 60)
+    assert.ok(storm.take("thunder").length > 0, "the thunder arrives")
+  } finally {
+    setTileSource(tileFromDisk)
   }
 })
 

@@ -15,6 +15,7 @@ import { boreAt } from "../sim/map/ground.ts"
 import { MAP } from "../sim/map/index.ts"
 import { DECK_SLAB, ONE_LEVEL } from "../sim/map/kinds.ts"
 import { derived, type Place, placeAt } from "../sim/map/tiles.ts"
+import { exactAt } from "./ground.ts"
 
 /**
  * How deep (x, y) lies in a road tunnel's bore for feet at `feet` m a.s.l.: how far along its line there its nearer mouth is, m, up
@@ -31,9 +32,12 @@ const LIFT = 1
 /** The line between two points in bores is read every this many m. */
 const SAMPLE = 5
 
-/** The floor of the road tunnel's bore a point at (x, y, z) lies in, m a.s.l., or undefined in none (`boreAt`, LIFT under it). */
+/**
+ * The floor of the road tunnel's bore a point at (x, y, z) lies in, m a.s.l., or undefined in none (`boreAt`, LIFT under it), and
+ * undefined off the tiles in memory (`exactAt`): a bell or a strike km off is no sound along the listener's bore.
+ */
 export const boreFloor = (at: { readonly x: number; readonly y: number; readonly z: number }) =>
-  boreAt(at.x, at.y, at.z - LIFT)?.floor
+  exactAt(at.x, at.y) ? boreAt(at.x, at.y, at.z - LIFT)?.floor : undefined
 
 /**
  * The floor under `to`, m a.s.l., when it lies in a bore and the straight line from `from` (itself in a bore)

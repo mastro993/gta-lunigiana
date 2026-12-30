@@ -170,8 +170,12 @@ only the tiles hold (buildings, rivers), and never reads a tile that is not in m
 - **What only the tiles in memory give**: occlusion's buildings (`buildingsInMemory`: past the
   tiles in memory a path meets only the coarse terrain), the buildings `dogsNear` finds its dogs at
   (the same reader, sorted by index into the whole map's order) and the rivers and streams
-  `waterNear` hears (`reachesIn`: none while a tile under its 32 m cells is missing). Round the
-  player all of them are in memory, so there the answers are the exact map's.
+  `waterNear` hears (`reachesIn`: none while a tile under its 32 m cells is missing), and the
+  bores a sound along the listener's own tunnel lies in (`boreFloor` in `overhead.ts`: off the
+  tiles in memory a source is in no bore, so a bell or a strike km off keeps the hill's way, and
+  with only the tiles within 1.5 km of the SR445's tunnel in memory and no tile source, the 09:00
+  bells and a strike 3 km off play from inside it). Round the player all of them are in memory, so
+  there the answers are the exact map's.
 - **What stays exact**: the reads within 600 m of the player (`STEP_REACH`, whose tiles are always
   in memory) read the map directly: `echoesAt` (up to 400 m), `streetAt` (15 m) and `wallAt` (3 m),
   whose buildings come through the tiled `buildingsIn` (`src/sim/map/vectors.ts`, the tiles of the
