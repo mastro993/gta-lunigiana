@@ -40,10 +40,11 @@ const DRAW = {
   arched: 7,
   stairs: 8,
   portico: 9,
-  balconies: 10,
+  loggia: 10,
   rollers: 11,
   garage: 12,
   terrace: 13,
+  balconies: 14,
 } as const
 
 /** How far the colours of a building out of use dull toward bare stone. */
@@ -103,6 +104,7 @@ export const lookOf = (b: Building): Look => {
     rollers,
     garage: hash01(b.id, DRAW.garage) < (details.garage ?? 0),
     terrace,
+    loggia: hash01(b.id, DRAW.loggia) < (details.loggia ?? 0),
   }
 }
 

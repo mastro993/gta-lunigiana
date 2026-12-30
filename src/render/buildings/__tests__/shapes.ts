@@ -4,7 +4,7 @@ import { emptySink, linear, type Triangles } from "../../geometry.ts"
 import { drawDetails, fittingsOf } from "../details.ts"
 import { buildingPiece } from "../piece.ts"
 import { lookOf } from "../recipes.ts"
-import { builtOver, lanternOver, overRoad, stripOf } from "../room.ts"
+import { builtOver, lanternOver, overRoad, type Strip, stripOf } from "../room.ts"
 import { wallsOf } from "../walls.ts"
 
 /** Points given in a frame turned `angle` rad about (0, 0), moved to (x, y). */
@@ -50,6 +50,10 @@ export const house = (over: Partial<Building> = {}): Building => {
     ...over,
   }
 }
+
+/** The strip 3 m deep before a front 16 m long that looks south from (x, y). */
+export const beforeAt = (x: number, y: number): Strip =>
+  stripOf(wallsOf(placed(oblong(16, 10), 0, x, y))[0]!, [0, 16], [0.4, 1.1, 1.8, 2.6, 3])
 
 /** The nearest spot by the spawn, on a grid of 5 m, with no building, road or lantern within 3 m of the front of a house `w` by `d` m there; where `level`, nor of its back, and the ground before both level within 1 m. */
 export const openSpot = (w: number, d: number, level = false): readonly [number, number] => {

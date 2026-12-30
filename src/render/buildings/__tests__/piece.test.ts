@@ -189,7 +189,7 @@ test("a front the ground climbs to the eaves of has no door", () => {
   assert.ok(solid.every((q) => q.high <= lookOf(dug).eave))
 })
 
-test("a church's windows hang under its eaves, a barn of any height has its own, and a borgo house's keep no line", () => {
+test("a church's windows hang under its eaves, a shut barn of any height has its own, and a borgo house's keep no line", () => {
   const church = house({ type: "church", h: 12 }),
     { under, h } = RHYTHMS.church.windows,
     head = lookOf(church).eave - under
@@ -197,7 +197,10 @@ test("a church's windows hang under its eaves, a barn of any height has its own,
   assert.ok(windows.length >= 4 && windows.every((q) => Math.abs(q.high - head) < 1e-6))
   // Regression: a head put exactly at the margin under the eaves was dropped for a rounding.
   for (let tall = 24; tall <= 90; tall++)
-    assert.ok(onWalls(house({ type: "barn", h: tall / 10 })).solid.length > 4, `${tall / 10} m`)
+    assert.ok(
+      onWalls(house({ type: "barn", h: tall / 10, annexOf: 77 })).solid.length > 4,
+      `${tall / 10} m`,
+    )
   const counts = new Set<number>()
   for (let id = 1; id <= 20; id++)
     counts.add(onWalls(house({ id, type: "borgo" })).solid.filter((q) => q.out < 0.06).length)

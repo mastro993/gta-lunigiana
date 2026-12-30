@@ -11,10 +11,11 @@ import { covers, frontageOf } from "../frontage.ts"
 import { lookOf } from "../recipes.ts"
 import { overRoad, stripOf } from "../room.ts"
 import { TRADES } from "../signs.ts"
-import { wallsOf } from "../walls.ts"
-import { drawn, facesOf, house, oblong, openSpot, placed } from "./shapes.ts"
+import { beforeAt, drawn, facesOf, house, oblong, openSpot, placed } from "./shapes.ts"
 
 const { x: SPAWN_X, y: SPAWN_Y } = MAP.spawns.player
+
+/** Where a front stands with nothing before it. */
 const [X, Y] = openSpot(16, 10)
 
 /** A house 16 m along its street, its front to the south, three storeys tall. */
@@ -265,15 +266,7 @@ test("a barracks has its dark blue board and the flag, a school and a hospital a
 
 test("no canopy hangs over a road", () => {
   // The street by the spawn, which the front at the spawn stands on.
-  assert.ok(
-    overRoad(
-      stripOf(
-        wallsOf(placed(oblong(16, 10), 0, SPAWN_X, SPAWN_Y))[0]!,
-        [0, 16],
-        [0.4, 1.1, 1.8, 2.6],
-      ),
-    ),
-  )
+  assert.ok(overRoad(beforeAt(SPAWN_X, SPAWN_Y)))
   const on = { outer: placed(oblong(16, 10), 0, SPAWN_X, SPAWN_Y) }
   assert.ok(facesOf(drawn(long({ type: "school" })).solid, PALETTE.canopySlab).length > 0)
   assert.equal(facesOf(drawn(long({ type: "school", ...on })).solid, PALETTE.canopySlab).length, 0)

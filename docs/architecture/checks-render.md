@@ -154,7 +154,10 @@
   awning on a walker's head; `homes.test.ts`: the balconies storey over storey before their windows,
   none on a shared wall, an annex or over a walker's head, a garage's door clear of the house's own
   and of the windows, a terrace's railing, the coast's look, and a beach club's veranda on the side to
-  the sea with no window among its cabins; and over the whole map
+  the sea with no window among its cabins; `rural.test.ts`: a tall barn open on its piers with no
+  opening, all of it inside its walls, a low one shut under its canopy, a works' skylights on its
+  slopes and a canopy over each door, high over a road, a greenhouse's bars, a silo's hoops and a
+  farmhouse's loggia with no window behind it; and over the whole map
   `roofs.map-test.ts` (no hole over a footprint, no wall over its roof),
   `building-variety.map-test.ts` (the types, forms and looks at the six baseline spots, no flat
   roof in tiles, the slabs' share by part), `building-details.map-test.ts` (the rose window of
@@ -162,9 +165,9 @@
   front, no lantern inside one or over a flight of stairs, and no flight on end),
   `homes.map-test.ts` (each detail of the modern homes at the two villette spots, the stabilimenti's
   cabins and verandas and the seaside's terraces, an annex by the sea alike its house, no awning on a
-  roof in another building, and no lantern in a balcony or road under one) and `frontage.map-test.ts` (Pontremoli's post
-  office's sign in the glow layer, the share of the signed buildings with a board, and of the town
-  halls and the barracks with a flag).
+  roof in another building, and no lantern in a balcony or road under one) and
+  `frontage.map-test.ts` (Pontremoli's post office's sign in the glow layer, the share of the signed
+  buildings with a board, and of the town halls and the barracks with a flag).
 
 ## The world and its tiles
 

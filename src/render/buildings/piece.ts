@@ -17,6 +17,7 @@ import { doorOf, MARGIN, OUT } from "./doors.ts"
 import { columnsOf, rhythmOf, storeysOf, type Windows } from "./facades.ts"
 import { covers } from "./frontage.ts"
 import type { Look } from "./materials.ts"
+import type { OpenFront } from "./open-front.ts"
 import { lookOf } from "./recipes.ts"
 import { drawRoof } from "./roof-mesh.ts"
 import { wallTop } from "./roofs.ts"
@@ -42,12 +43,20 @@ const DARK: ReadonlySet<BuildingType> = new Set<BuildingType>([
 /** A French window's step over its balcony's floor, m. */
 const STEP = 0.1
 
-/** The walls of `b` from under the ground to its roof: up its gables, and round a flat roof both faces of its parapet. */
-const drawWalls = (tris: Triangles, b: Building, { eave, roof, wallHex }: Look): void => {
-  const base = yOf(b.z0) - FOOTING
+/** The walls of `b` from under the ground to its roof, but over its `open` front from the piers' heads: up its gables, and round a flat roof both faces of its parapet. */
+const drawWalls = (
+  tris: Triangles,
+  b: Building,
+  { eave, roof, wallHex }: Look,
+  open: OpenFront | undefined,
+): void => {
   for (const ring of [b.outer, ...(b.holes ?? [])])
     for (const [edge, wall] of wallsOf(ring).entries()) {
-      const { ax, ay, dx, dy, len } = wall
+      const { ax, ay, dx, dy, len } = wall,
+        base =
+          open !== undefined && ring === b.outer && edge === open.edge
+            ? open.head
+            : yOf(b.z0) - FOOTING
       if (roof.form === "flat") {
         const top = eave + roof.rise,
           whole = [0, len] as const
@@ -167,8 +176,9 @@ export const buildingPiece = (b: Building): Piece => ({
     const sink = at(b.outer[0]!, b.outer[1]!),
       look = lookOf(b),
       fittings = fittingsOf(b, look)
-    drawWalls(sink.solid, b, look)
-    drawOpenings(sink, b, look, fittings)
+    drawWalls(sink.solid, b, look, fittings.open)
+    // A barn open to its yard has no other opening.
+    if (fittings.open === undefined) drawOpenings(sink, b, look, fittings)
     drawRoof(sink.solid, b, look.roof, look.eave, look.roofHex, look.wallHex)
     drawDetails(sink, b, look, fittings)
   },

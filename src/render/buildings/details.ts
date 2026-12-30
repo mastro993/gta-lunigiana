@@ -13,10 +13,12 @@ import { PALETTE } from "../palette.ts"
 import { type Balcony, balconiesOf, drawBalconies } from "./balconies.ts"
 import { type Club, clubOf, drawClub } from "./beach-club.ts"
 import { drawChurchFront } from "./church-front.ts"
-import { drawCorbels, drawCornices } from "./courses.ts"
+import { drawCorbels, drawCornices, drawHoops } from "./courses.ts"
 import { doorEdge } from "./facades.ts"
 import { drawFrontage, type Frontage, frontageOf } from "./frontage.ts"
+import { drawBars, drawSkylights } from "./glass.ts"
 import type { Look } from "./materials.ts"
+import { drawOpenFront, type OpenFront, openFrontOf } from "./open-front.ts"
 import { drawOverDoor } from "./over-door.ts"
 import type { Wing } from "./roofs.ts"
 import { drawStairs, type Stairs, stairsOf } from "./stairs.ts"
@@ -88,6 +90,8 @@ const drawWoodpile = (tris: Triangles, b: Building): void => {
 /** The details of one building that take windows' places: worked out once, before its openings are drawn. */
 export interface Fittings {
   readonly stairs: Stairs | undefined
+  /** A hay barn's open front, which leaves nothing else on it. */
+  readonly open: OpenFront | undefined
   readonly frontage: Frontage | undefined
   readonly balconies: ReadonlyArray<Balcony>
   readonly club: Club | undefined
@@ -95,9 +99,11 @@ export interface Fittings {
 
 /** The fittings of `b`, drawn as `look`. */
 export const fittingsOf = (b: Building, look: Look): Fittings => {
-  const frontage = frontageOf(b, look)
+  const open = look.details.openFront === true ? openFrontOf(b, look.eave) : undefined,
+    frontage = open === undefined ? frontageOf(b, look) : undefined
   return {
     stairs: look.stairs ? stairsOf(b, look.eave) : undefined,
+    open,
     frontage,
     balconies: balconiesOf(b, look, frontage),
     club: look.details.club === true ? clubOf(b) : undefined,
@@ -109,11 +115,12 @@ export const drawDetails = (
   sink: Sink,
   b: Building,
   look: Look,
-  { stairs, frontage, balconies, club }: Fittings,
+  { stairs, open, frontage, balconies, club }: Fittings,
 ): void => {
   const tris = sink.solid,
     { details, roof, chimneys } = look,
     main = b.annexOf === undefined
+  if (open !== undefined) drawOpenFront(tris, b, open)
   if (frontage !== undefined) {
     drawFrontage(sink, b, frontage)
     drawOverDoor(tris, b, look, frontage)
@@ -129,5 +136,8 @@ export const drawDetails = (
   if (details.corbels === true) drawCorbels(tris, b, look)
   if (details.cornice === true) drawCornices(tris, b, look)
   if (details.battlements === true) drawBattlements(tris, b, look)
+  if (details.skylights === true) drawSkylights(tris, b, look)
+  if (details.bars === true) drawBars(tris, b, look)
+  if (details.hoops === true) drawHoops(tris, b, look)
   if (details.woodpile === true) drawWoodpile(tris, b)
 }
