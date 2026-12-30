@@ -22,12 +22,10 @@ import { wholeMap } from "../map-file.ts"
 const saved = (value: unknown): unknown => JSON.parse(JSON.stringify(value))
 
 /**
- * The workers the bakes run on and node's flags for them, those build-map.ts gives them (its `FLAGS`): four without the flags
- * took bake.map-test.ts's processes to 9 to 14 GB, which with a slice of the ground's 5.8 GB beside them took down CI's
- * 16 GB runner; so they stand at 6 to 8 GB.
+ * The processes the bake runs in: half the build's, as each holds up to 3.5 GB of Lunigiana's map and
+ * CI runs another test file beside this one, up to 6 GB, on a 16 GB runner.
  */
-const WORKERS = 3,
-  FLAGS = ["--heap-growing-percent=20", "--max-semi-space-size=16"]
+const WORKERS = 2
 
 /** What to run to bake `map` again. */
 const hintFor = (map: MonzoneMap) =>
@@ -43,12 +41,11 @@ export const assertBakesCurrent = async (map: MonzoneMap, region: string): Promi
     await runBakes(
       fileURLToPath(new URL(`${map.name}.bin`, MAP_URL)),
       region,
-      undefined,
+      undefined, // every bake
       WORKERS,
-      FLAGS,
     ),
   ) as Bakes
-  // Read once the workers have ended, so it does not stand in memory beside them.
+  // Read once the workers have ended, so this process never holds the whole map beside theirs.
   const whole = wholeMap(map.name)
   const hint = hintFor(map)
   for (const { name, path, value } of landings((name) => fresh[name])) {
