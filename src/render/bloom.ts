@@ -8,7 +8,9 @@
  *   hue kept. At a clear noon only the signal lamps have any; at sunset a few faces turned to the
  *   low sun do too, and glow faintly.
  * - Blur, at ¼: two draws of one program, each halving one axis (the mean of two ½ cells) and
- *   blurring along it.
+ *   blurring along it, as far in metres whatever the picture's size: the cells stay 2 and 4 texels,
+ *   and the blur's spread and radius, uniforms set by `PixelView.resize`, grow with the texels
+ *   (`bloomBlur`).
  * - Present: each texel adds the ¼ grid's light, bilinear at the texel's centre, before the limit,
  *   so the glow steps texel by texel and never blurs across the texel grid.
  *
@@ -23,35 +25,77 @@ import { Vector2 } from "three"
 
 import { LIMIT_GLSL } from "./sky/post.ts"
 
-/** The blur, in ¼ cells (4 texels): a Gaussian of `sigma` cut at `radius` cells; `strength` scales the light the present pass adds. */
-const BLOOM = { sigma: 1, radius: 2, strength: 1 } as const
-
-/** The blur's weights at 0 … `radius` cells from the centre, summing to 1 over both sides, so the blur moves light without adding any. */
-const weights = (() => {
-  const raw = Array.from({ length: BLOOM.radius + 1 }, (_, d) =>
-    Math.exp(-(d * d) / (2 * BLOOM.sigma ** 2)),
-  )
-  const sum = raw[0]! + 2 * raw.slice(1).reduce((a, b) => a + b, 0)
-  return raw.map((w) => w / sum)
-})()
+/**
+ * The blur, in ¼ cells (4 texels), tuned on a picture 270 texels tall (`PixelView.tuned` of 1): a
+ * Gaussian of `sigma` cells cut at `radius`; `strength` scales the light the present pass adds;
+ * `most` is the widest radius its weights' uniform holds (a picture 1,080 texels tall).
+ */
+const BLOOM = { sigma: 1, radius: 2, strength: 1, most: 8 } as const
 
 /**
- * The farthest texel whose light reaches a screen texel: a lit texel's light fills its own ¼ cell (up
- * to 3 texels on), the blur carries it `radius` cells of 4 texels on, and the present pass's bilinear
- * read takes a cell's light up to 2 texels past its edge.
+ * What the cells add to the glow's spread, texels²: the ¼ cell's box of 4 texels, the ½ cell's of
+ * 2 and the present pass's bilinear read across a ¼ cell. They do not grow with the picture, so the
+ * blur takes the rest of the spread a finer picture needs.
  */
-const REACH = 3 + 4 * BLOOM.radius + 2
+const CELLS_SPREAD = 16 / 12 + 4 / 12 + 16 / 6
 
-/** The bloom's cells, which its passes hold by reference: `uBloom` is the switch (`applyGraphics`), `uBloomPhase` the world texel of the target's corner mod 4 (`PixelView.render`). */
-export const makeBloom = () => ({
-  uBloom: { value: false },
-  uBloomPhase: { value: new Vector2() },
-})
+/**
+ * The farthest texel whose light reaches a screen texel past the lit one, from a blur of `radius`
+ * cells: a lit texel's light fills its own ¼ cell (up to 3 texels on), the blur carries it `radius`
+ * cells of 4 texels on, and the present pass's bilinear read takes a cell's light up to 2 texels past
+ * its edge.
+ */
+const reachOf = (radius: number): number => 3 + 4 * radius + 2
+
+/**
+ * The blur for a picture of `tuned` texels to the tuned one's (`PixelView.tuned`), so the glow keeps
+ * its metres: the Gaussian whose spread, with the cells', is `tuned` times the tuned one's, and the
+ * radius that takes a lamp's light, on average over where it lies in its ¼ cell, as far as the tuned
+ * one's (1.6 m on foot). Its weights at 0 … `most` cells from the centre sum to 1 over both sides up
+ * to `radius`, so the blur moves light without adding any.
+ */
+export const bloomBlur = (
+  tuned: number,
+): { readonly radius: number; readonly weights: ReadonlyArray<number> } => {
+  const spread = (BLOOM.sigma * 4) ** 2 + CELLS_SPREAD
+  const sigma = Math.sqrt(Math.max(tuned * tuned * spread - CELLS_SPREAD, 1)) / 4
+  // The mean reach over a lamp's place in its cell is 1.5 texels short of `reachOf`.
+  const mean = (reachOf(BLOOM.radius) - 1.5) * tuned
+  const radius = Math.min(BLOOM.most, Math.max(1, Math.round((mean + 1.5 - reachOf(0)) / 4)))
+  const raw = Array.from({ length: BLOOM.most + 1 }, (_, d) =>
+    d > radius ? 0 : Math.exp(-(d * d) / (2 * sigma ** 2)),
+  )
+  const sum = raw[0]! + 2 * raw.slice(1).reduce((a, b) => a + b, 0)
+  return { radius, weights: raw.map((w) => w / sum) }
+}
+
+/**
+ * The bloom's cells, which its passes hold by reference: `uBloom` is the switch (`applyGraphics`),
+ * `uBloomPhase` the world texel of the target's corner mod 4 (`PixelView.render`), and
+ * `uBloomRadius` and `uBloomWeights` the blur (`bloomBlur`, `PixelView.resize`).
+ */
+export const makeBloom = () => {
+  const { radius, weights } = bloomBlur(1)
+  return {
+    uBloom: { value: false },
+    uBloomPhase: { value: new Vector2() },
+    uBloomRadius: { value: radius },
+    uBloomWeights: { value: [...weights] },
+  }
+}
 /** One view's bloom cells. */
 export type Bloom = ReturnType<typeof makeBloom>
 
+/** Sets `on`'s blur for a picture of `tuned` texels to the tuned one's (`bloomBlur`). */
+export const spreadBloom = (on: Bloom, tuned: number): void => {
+  const { radius, weights } = bloomBlur(tuned)
+  on.uBloomRadius.value = radius
+  on.uBloomWeights.value = [...weights]
+}
+
 /** The farthest texel the bloom reads past the one it lights, 0 with it off: the margin the scene's target needs on each side. */
-export const bloomReach = (on: Bloom): number => (on.uBloom.value ? REACH : 0)
+export const bloomReach = (on: Bloom): number =>
+  on.uBloom.value ? reachOf(on.uBloomRadius.value) : 0
 
 /** The ½ grid's and the ¼ grid's sizes for a target of `size` texels: enough cells to cover it at any phase. */
 export const bloomSizes = (
@@ -97,6 +141,8 @@ export const BLUR_FRAGMENT = /* glsl */ `
   uniform vec2 uFromSize;
   uniform vec2 uAxis;
   uniform vec2 uBloomPhase;
+  uniform int uBloomRadius;
+  uniform float uBloomWeights[${BLOOM.most + 1}];
 
   vec3 cellAt(ivec2 s) {
     return any(lessThan(s, ivec2(0))) || any(greaterThanEqual(s, ivec2(uFromSize))) ? vec3(0.0) : texelFetch(tFrom, s, 0).rgb;
@@ -106,11 +152,10 @@ export const BLUR_FRAGMENT = /* glsl */ `
     ivec2 axis = ivec2(uAxis), m = ivec2(gl_FragCoord.xy);
     int shift = int(dot(floor(uBloomPhase / 2.0), uAxis));
     ivec2 first = m + axis * (m - shift);
-    const float WEIGHTS[${weights.length}] = float[${weights.length}](${weights.map(glsl).join(", ")});
-    vec3 sum = WEIGHTS[0] * (cellAt(first) + cellAt(first + axis));
-    for (int d = 1; d < ${weights.length}; d++) {
+    vec3 sum = uBloomWeights[0] * (cellAt(first) + cellAt(first + axis));
+    for (int d = 1; d <= uBloomRadius; d++) {
       ivec2 ahead = first + 2 * d * axis, behind = first - 2 * d * axis;
-      sum += WEIGHTS[d] * (cellAt(ahead) + cellAt(ahead + axis) + cellAt(behind) + cellAt(behind + axis));
+      sum += uBloomWeights[d] * (cellAt(ahead) + cellAt(ahead + axis) + cellAt(behind) + cellAt(behind + axis));
     }
     gl_FragColor = vec4(0.5 * sum, 1.0);
   }`

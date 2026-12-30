@@ -131,8 +131,8 @@ test("Precipitation: draw ranges follow the rates, the colour the ambient light,
   p.update(storm, focus, { right, up }, 8, view)
   assert.equal(
     p.rain.geometry.drawRange.count,
-    2 * dropCount("rain", 20, area),
-    "two vertices per streak",
+    4 * dropCount("rain", 20, area),
+    "two lines of two vertices per streak",
   )
   assert.equal(p.snow.geometry.drawRange.count, dropCount("snow", 0.5, area))
   const cell = p.rain.material.uniforms["uColor"] as { value: Color },
@@ -195,4 +195,27 @@ test("Precipitation: turning the view with the clock stopped leaves every drop w
       ),
     )
   }
+})
+
+// At 1920 × 1080 a texel was 4 device pixels at 270 texels tall and is 2 at 540: twice the texels keep the drops' width.
+test("a rain streak is two texels wide, its second line a texel across its main axis, and a snowflake two or four", () => {
+  const p = new Precipitation(),
+    focus = new Vector3(100, 50, -200),
+    view = { width: 86, height: 48 }
+  const side = p.rain.material.uniforms["uSide"]!.value as Vector2,
+    streak = p.rain.material.uniforms["uStreak"]!.value as Vector2
+  const sides = new Set<string>()
+  // Still air, then a gale across the screen: the streak falls straight, then slants past 45°.
+  for (const wind of [
+    { x: 0, y: 0 },
+    { x: -40, y: -40 },
+  ]) {
+    p.update({ ...NOON, now: 1, rain: 10, wind }, focus, { right, up }, 16, view)
+    const across = Math.abs(streak.y) >= Math.abs(streak.x) ? [1 / 16, 0] : [0, 1 / 16]
+    assert.deepEqual(side.toArray(), across, `${streak.toArray()}`)
+    sides.add(across.join())
+  }
+  assert.equal(sides.size, 2, "both ways")
+  assert.match(p.rain.material.vertexShader, /wrapped\(\) - uStreak \* tail \+ uSide \* side/)
+  assert.match(p.snow.material.vertexShader, /gl_PointSize = position\.z > 0\.9 \? 4\.0 : 2\.0;/)
 })

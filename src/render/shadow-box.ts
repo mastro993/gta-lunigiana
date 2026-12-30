@@ -9,7 +9,7 @@
  */
 import { type DirectionalLight, Matrix4, Object3D, type Vector2, Vector3 } from "three"
 
-import { DISTANCE, ELEVATION, FAR, ZOOMS } from "./pipeline.ts"
+import { DISTANCE, ELEVATION, FAR, VIEW_HEIGHTS } from "./pipeline.ts"
 
 const lightBasis = new Matrix4(),
   origin = new Vector3(),
@@ -106,13 +106,14 @@ export interface HeldBox {
 
 /**
  * The first step of the box's size for a view of `view` texels at `texelsPerMetre`: the flat fit of
- * the narrowest zoom `zoomFor` picks that shows at least as much ground. At rest on a zoom that is
- * its own (50.2 m on foot at 1280 × 720); while the zoom eases between two, the wider one's, so the
- * steps hold still through the change.
+ * the narrowest view height `viewHeightFor` picks that shows at least as much ground. At rest on a
+ * zoom that is its own (55.2 m on foot at 16:9); while the zoom eases between two, the wider one's,
+ * so the steps hold still through the change.
  */
 export const shadowBase = (view: Vector2, texelsPerMetre: number): number => {
-  const zoom = ZOOMS.findLast((z) => z <= texelsPerMetre) ?? texelsPerMetre
-  return flatHalf(view.x / zoom, view.y / zoom)
+  const shown = view.y / texelsPerMetre,
+    height = VIEW_HEIGHTS.findLast((h) => h >= shown - 1e-9) ?? shown
+  return flatHalf((view.x / view.y) * height, height)
 }
 
 /** The step above `half`: STEP times it, or SHADOW_CAP once that lands within LEAST of the cap. */

@@ -13,7 +13,7 @@
  * - The march: from the water's surface, which draws one depth slope nearer the camera than it lies
  *   (a decal's polygon offset, `render/geometry`), so the march starts a texel on, past the
  *   neighbour that offset brings in front of the ray; then one texel a step along the screen
- *   (`REFLECT.reach` at most, and never past the target), meeting the first drawn surface that
+ *   (`REFLECT.reach` at most, in the tuned picture's texels, and never past the target), meeting the first drawn surface that
  *   stands in front of the ray by less than `REFLECT.thickness` m; one further in front is something
  *   nearer the camera that the ray passes behind. What the ray meets is mirrored as the scene drew
  *   it, before the outlines and the atmosphere, which then mark the water texel as any other. A ray
@@ -44,14 +44,11 @@ import { Vector2 } from "three"
  */
 export const PAVED_MARK = { scale: 1 / 16, under: 1 + 0.5 / 16 } as const
 
-/** The switch's cell, which the post pass holds by reference: write `.value` only. */
-export const makeReflections = () => ({ uWaterReflections: { value: false } })
-/** One view's water-reflections switch. */
-export type Reflections = ReturnType<typeof makeReflections>
-
 /**
- * The march: at most `reach` texels a ray, a hit where the drawn surface stands in front of the ray
- * by under `thickness` m, and the mirror fading over the ray's last `fade` steps in the target. A
+ * The march, tuned on a picture 270 texels tall (`PixelView.tuned` of 1): at most `reach` texels a
+ * ray (32 m on foot), a hit where the drawn surface stands in front of the ray by under `thickness`
+ * m, and the mirror fading over the ray's last `fade` steps in the target. A finer picture takes
+ * `tuned` times the texels of both, so the mirror keeps its metres (`mirrorReach`). A
  * wall closes on a level ray by about 0.15–0.25 m a texel, so it is never stepped over. A ray
  * passing under a slab (a bridge's deck) goes behind the slab's drawn front first, so the deck
  * mirrors from its lower edge on the screen, a few texels below where the ray meets its underside.
@@ -62,15 +59,35 @@ export type Reflections = ReturnType<typeof makeReflections>
 const REFLECT = { reach: 256, thickness: 3, fade: 16 } as const
 
 /**
+ * The switch's cell and the march's reach and fade in texels, which the post pass holds by
+ * reference: `uWaterReflections` is the switch (`applyGraphics`), the others `mirrorReach`'s.
+ */
+export const makeReflections = () => ({
+  uWaterReflections: { value: false },
+  uReflectReach: { value: REFLECT.reach as number },
+  uReflectFade: { value: REFLECT.fade as number },
+})
+/** One view's water-reflections switch and march. */
+export type Reflections = ReturnType<typeof makeReflections>
+
+/** Sets `on`'s march for a picture of `tuned` texels to the tuned one's (`PixelView.tuned`): as many metres as there. */
+export const mirrorReach = (on: Reflections, tuned: number): void => {
+  on.uReflectReach.value = Math.round(REFLECT.reach * tuned)
+  on.uReflectFade.value = REFLECT.fade * tuned
+}
+
+/**
  * The depth blocks, texels: narrow, so a trunk or a post keeps only its own columns from being stepped
  * over; `low`, so a ray soon stands at a block's first row, and `tall`, a whole number of low ones, as
  * tall as pays on open sea. A ray clears a block's depths by `slack` m more than the march asks, as a
  * GPU may round the two sums apart: 41 of a 32-bit float's steps at 3,000 m, the farthest depth drawn,
  * where the sums can part by some 15. It clears the columns `drift` texels past where one product puts
  * it: the march's own sums round a step at a time, and `REFLECT.reach` of them, each a float further off
- * than it need be, part from the product by 0.09 at most on a target under 4,096 texels wide.
+ * than it need be, part from the product by 0.09 at most on a target under 4,096 texels wide. The
+ * error grows with the steps, so the 640 of the tallest picture's march (675 texels, `tuned` 2.5)
+ * take 0.25, worked out from the 256's and not measured.
  */
-const BLOCK = { width: 2, low: 4, tall: 32, slack: 0.01, drift: 0.1 } as const
+const BLOCK = { width: 2, low: 4, tall: 32, slack: 0.01, drift: 0.25 } as const
 
 /** The blocks' target for a target of `size` texels, whose edge cuts the last blocks: the low blocks' rows, then the tall ones'. */
 export const blocksSize = (size: Vector2): Vector2 =>
@@ -119,6 +136,8 @@ export const BLOCKS_FRAGMENT = /* glsl */ `
  */
 export const REFLECTIONS_GLSL = /* glsl */ `
   uniform bool uWaterReflections;
+  uniform int uReflectReach;
+  uniform float uReflectFade;
   uniform highp sampler2D tBlocks;
 
   // The share a texel of scene alpha a mirrors: the water's under 1, wet paving's just over it, none for the rest.
@@ -148,7 +167,7 @@ export const REFLECTIONS_GLSL = /* glsl */ `
     q.y += stride.y;
     // The steps q.x still owes, and what the ray tries to step over next: 2 a tall block, 1 a low one, 0 the texel.
     int owed = 1, most = screen.y >= abs(screen.x) ? 2 : 0, level = most;
-    for (int i = 2; i <= ${REFLECT.reach} && q.y < uRtSize.y;) {
+    for (int i = 2; i <= uReflectReach && q.y < uRtSize.y;) {
       if (level == 2 && int(q.y) % ${BLOCK.tall} != 0) level = 1;
       if (level == 1 && int(q.y) % ${BLOCK.low} != 0) level = 0;
       if (level > 0) {
@@ -187,7 +206,7 @@ export const REFLECTIONS_GLSL = /* glsl */ `
         // Steps left before the ray leaves the target, by its top or by the side it climbs toward.
         float side = stride.x < 0.0 ? q.x : uRtSize.x - q.x;
         float edge = min((uRtSize.y - q.y) / stride.y, side / max(abs(stride.x), 1e-4));
-        return mix(c.rgb, texelFetch(tColor, ivec2(q), 0).rgb, share * clamp(edge / ${glsl(REFLECT.fade)}, 0.0, 1.0));
+        return mix(c.rgb, texelFetch(tColor, ivec2(q), 0).rgb, share * clamp(edge / uReflectFade, 0.0, 1.0));
       }
       q.y += stride.y;
       owed++;

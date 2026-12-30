@@ -15,7 +15,7 @@ import { dropTile, isResident, provideTile } from "../../sim/map/tiles.ts"
 import { type chunkTiles, chunksWithin, providePlan } from "../chunk-tiles.ts"
 import { screenDistance } from "../chunks.ts"
 import { terrainY, yOf } from "../ground.ts"
-import { viewAxes, WIDEST_ZOOM } from "../pipeline.ts"
+import { viewAxes, WIDEST_VIEW } from "../pipeline.ts"
 import { streamAround } from "../testing.ts"
 import { World } from "../world.ts"
 
@@ -41,8 +41,8 @@ export const checkPlan = (
   }
 }
 
-/** How far a 1280 × 720 window's view reaches from its centre at the widest zoom, screen metres (`reach` in src/main.ts). */
-const VIEW = Math.hypot(640, 360) / 2 / WIDEST_ZOOM
+/** How far a 16:9 window's view reaches from its centre at the widest zoom, screen metres (`reach` in src/main.ts). */
+const VIEW = ((Math.hypot(640, 360) / 2) * WIDEST_VIEW) / 360
 
 /** The camera focus over map point (x, y), its height off the coarse grid: no tile is read. */
 const focusOver = ([x, y]: readonly [number, number]) =>

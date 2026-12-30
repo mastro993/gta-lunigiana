@@ -215,3 +215,9 @@ test("each flashes about once a second; under reduced motion each glows steadily
     for (let k = 0; k < cells.length; k++) assert.equal(g.getX(k), glowOf(0, 0, true))
   }
 })
+
+// At 1920 × 1080 a texel was 4 device pixels at 270 texels tall and is 2 at 540: two texels keep a firefly's width.
+test("a firefly is a point two texels wide", () => {
+  const material = new Fireflies().points.material as { vertexShader: string }
+  assert.match(material.vertexShader, /gl_PointSize = 2\.0;/)
+})

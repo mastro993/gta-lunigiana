@@ -11,10 +11,17 @@ import {
   type WebGLRenderer,
 } from "three"
 
-import { QUARTER, screenAxes } from "../../sim/view.ts"
-import { bloomReach } from "../bloom.ts"
+import { LOOK_AHEAD, QUARTER, screenAxes, VIEW_REACH } from "../../sim/view.ts"
+import { bloomReach, makeBloom } from "../bloom.ts"
 import { depthReach } from "../depth-effects.ts"
-import { PixelView, viewAxes, ZOOMS, zoomFor } from "../pipeline.ts"
+import {
+  ELEVATION,
+  PixelView,
+  VIEW_HEIGHTS,
+  viewAxes,
+  viewHeightFor,
+  WIDEST_VIEW,
+} from "../pipeline.ts"
 
 test("at every quarter turn the camera's screen axes are the sim's on the ground, and ground axes project as exact 2:1 pixel lines", () => {
   for (const turns of [0, 1, 2, 3, -1, 6]) {
@@ -38,13 +45,96 @@ test("at every quarter turn the camera's screen axes are the sim's on the ground
   }
 })
 
-test("the driving zoom widens above 16 m/s and narrows again only below 13 m/s", () => {
-  assert.equal(zoomFor(undefined, 5), 8)
-  assert.equal(zoomFor(15, 8), 6, "just got in at town speed")
-  assert.equal(zoomFor(17, 6), 5)
-  assert.equal(zoomFor(-14, 5), 5, "slowing through the band keeps the wide view")
-  assert.equal(zoomFor(12, 5), 6)
-  assert.equal(zoomFor(15, 6), 6)
+test("the view shows 33.75 m of height on foot and 45 m in a car, widening to 54 m above 16 m/s and narrowing again only below 13 m/s", () => {
+  assert.equal(viewHeightFor(undefined, 54), 33.75)
+  assert.equal(viewHeightFor(15, 33.75), 45, "just got in at town speed")
+  assert.equal(viewHeightFor(17, 45), 54)
+  assert.equal(viewHeightFor(-14, 54), 54, "slowing through the band keeps the wide view")
+  assert.equal(viewHeightFor(12, 54), 45)
+  assert.equal(viewHeightFor(15, 45), 45)
+})
+
+/** Windows at a pixel ratio of 1, and the picture each draws, texels tall. */
+const WINDOWS = [
+  [1280, 720, 360],
+  [1366, 768, 384],
+  [1920, 1080, 540],
+  [2560, 1440, 480],
+  [3840, 2160, 540],
+] as const
+
+/** A view sized for a `width` × `height` window at a pixel ratio of 1, and what it binds as it renders. */
+const sized = (width: number, height: number) => {
+  const rendered: Array<{ width: number; height: number } | null> = []
+  const renderer = {
+    setRenderTarget: (target: { width: number; height: number } | null) => rendered.push(target),
+    render: () => {},
+    setPixelRatio: () => {},
+    setSize: () => {},
+    getDrawingBufferSize: (size: { set(x: number, y: number): unknown }) => size.set(width, height),
+    extensions: { has: () => true },
+  }
+  const view = new PixelView(renderer as unknown as WebGLRenderer)
+  view.resize(width, height, 1)
+  return { view, rendered }
+}
+
+test("the picture is about 540 texels tall, each texel a whole number of device pixels and at least 2", () => {
+  for (const [width, height, texels] of WINDOWS) {
+    const { view } = sized(width, height)
+    assert.equal(view.view.y, texels, `${width} × ${height}`)
+    assert.ok(Number.isInteger(view.scale) && view.scale >= 2, `${view.scale} pixels a texel`)
+    assert.equal(view.view.y, Math.ceil(height / view.scale))
+  }
+})
+
+test("in every window the view shows 33.75 m of height on foot, 45 m in a car and 54 m above 16 m/s, within 1%", () => {
+  for (const [width, height] of WINDOWS)
+    for (const shown of VIEW_HEIGHTS) {
+      const { view, rendered } = sized(width, height)
+      // As the host sets the zoom (main.ts).
+      view.texelsPerMetre = view.view.y / shown
+      view.render(new Scene())
+      const target = rendered[0]!,
+        margin = (target.height - view.view.y) / 2,
+        metres = view.camera.top - view.camera.bottom - (2 * margin) / view.texelsPerMetre
+      assert.ok(
+        Math.abs(metres / shown - 1) < 0.01,
+        `${width} × ${height}: ${metres} m for ${shown}`,
+      )
+    }
+})
+
+test("in every window at the widest zoom no ground on screen lies farther from the player than VIEW_REACH, with the camera leading them by its full look-ahead", () => {
+  for (const [width, height] of WINDOWS) {
+    const { view } = sized(width, height)
+    // The screen's ground rectangle on level ground, seen 30° up: its height on the ground is the screen's over sin 30°.
+    const across = (view.view.x / view.view.y) * WIDEST_VIEW,
+      along = WIDEST_VIEW / Math.sin(ELEVATION)
+    const farthest = Math.hypot(across / 2, along / 2) + LOOK_AHEAD.max
+    assert.ok(farthest <= VIEW_REACH, `${width} × ${height}: ${farthest.toFixed(1)} m`)
+  }
+})
+
+test("in every window a lamp's bloom reaches as far in metres as at 270 texels tall, within a texel of it, and the water's mirror 32 m on foot", () => {
+  const [, , onFoot] = VIEW_HEIGHTS
+  // A lamp's light, on average over where it lies in its ¼ cell, reaches 1.5 texels short of the farthest texel.
+  const metres = (reach: number, texelsPerMetre: number) => (reach - 1.5) / texelsPerMetre
+  const tuned = makeBloom()
+  tuned.uBloom.value = true
+  const before = metres(bloomReach(tuned), 270 / onFoot)
+  for (const [width, height] of WINDOWS) {
+    const { view } = sized(width, height)
+    view.bloom.uBloom.value = true
+    const zoom = view.view.y / onFoot,
+      at = `${width} × ${height}`
+    assert.ok(
+      Math.abs(metres(bloomReach(view.bloom), zoom) - before) <= onFoot / 270,
+      `${at}: ${metres(bloomReach(view.bloom), zoom)} m against ${before} m`,
+    )
+    const mirror = view.reflections.uReflectReach.value / zoom
+    assert.ok(Math.abs(mirror - 32) <= 1 / zoom, `${at}: the mirror reaches ${mirror} m`)
+  }
 })
 
 /** A renderer that records the target bound at each `compile` and `render`, its drawing buffer `width` × `height`. */
@@ -186,7 +276,7 @@ test("the target reaches past the screen on every side by the texel the scroll c
     uAmbientOcclusion.value = ao
     uEdgeHighlights.value = edges
     uBloom.value = bloom
-    for (const zoom of ZOOMS) {
+    for (const zoom of VIEW_HEIGHTS.map((height) => view.view.y / height)) {
       rendered.length = 0
       view.texelsPerMetre = zoom
       view.render(new Scene())

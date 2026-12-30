@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { Vector2, Vector3 } from "three"
 
 import { farTerrainY } from "../ground.ts"
-import { viewAxes } from "../pipeline.ts"
+import { VIEW_HEIGHTS, viewAxes } from "../pipeline.ts"
 import { type HeldBox, holdBox, shadowBase, shadowFit } from "../shadow-box.ts"
 import { terrainAgainst } from "../terrain-ceiling.ts"
 import { residentAround } from "../testing.ts"
@@ -56,11 +56,11 @@ test("the shadow box fitted against the terrain's ceilings is the one fitted on 
     residentAround([{ x, y }], 600)
     for (let n = 0; n < 12; n++, k++) {
       const focus = new Vector3(x + 90 * Math.cos(k), 0, -y + 90 * Math.sin(k)),
-        zoom = [5, 6, 8][k % 3]!,
+        zoom = [10, 12, 16][k % 3]!,
         toSun = new Vector3(Math.cos(k), 0.2 + (k % 5) / 4, Math.sin(k)).normalize()
       focus.y = farTerrainY(focus.x, -focus.z)
       const fit = (groundAt: (x: number, z: number, y: number) => number) =>
-        shadowFit(focus, viewAxes(0.7 * k), 427 / zoom, 240 / zoom, toSun, groundAt)
+        shadowFit(focus, viewAxes(0.7 * k), 960 / zoom, 540 / zoom, toSun, groundAt)
       assert.deepEqual(
         fit((gx, gz, h) => terrainAgainst(gx, -gz, h)),
         fit((gx, gz) => farTerrainY(gx, -gz)),
@@ -70,42 +70,42 @@ test("the shadow box fitted against the terrain's ceilings is the one fitted on 
   }
 })
 
-/** A 1280 × 720 screen's view, texels; the steps on foot (50.2, 70.9, 100.3, 141.9, 200.6 and 300 m); a sun 50° up. */
-const SCREEN = new Vector2(427, 240),
-  FOOT = shadowBase(SCREEN, 8),
+/** A 1920 × 1080 screen's view, texels (16 a metre on foot); the steps on foot (55.2, 78, 110.3, 156, 220.6 and 300 m); a sun 50° up. */
+const SCREEN = new Vector2(960, 540),
+  FOOT = shadowBase(SCREEN, 16),
   STEPS = ladder(FOOT),
   SUN = new Vector3(-0.75, 1, 0.35).normalize()
 /** `n` frames asking for `need` m. */
 const asking = (n: number, need: number): Array<number> => Array.from({ length: n }, () => need)
 /** The flat ground's fit for the view at `texelsPerMetre`. */
 const flatFit = (texelsPerMetre: number): number =>
-  shadowFit(new Vector3(), viewAxes(0), 427 / texelsPerMetre, 240 / texelsPerMetre, SUN, () => 0)
+  shadowFit(new Vector3(), viewAxes(0), 960 / texelsPerMetre, 540 / texelsPerMetre, SUN, () => 0)
     .half
 /** The box after each of `needs`, one 60 fps frame apart, from `box`, on the steps from `base`. */
 const held = (box: HeldBox | undefined, needs: ReadonlyArray<number>, base = FOOT): Array<number> =>
   needs.map((need) => (box = holdBox(box, need, base, 1 / 60)).half)
 
-test("the home view's box on foot is its own flat fit, 50.2 m on a 1280 × 720 screen, and stays so", () => {
-  assert.equal(FOOT, flatFit(8))
-  assert.equal(FOOT.toFixed(1), "50.2")
+test("the home view's box on foot is its own flat fit, 55.2 m on a 1920 × 1080 screen, and stays so", () => {
+  assert.equal(FOOT, flatFit(16))
+  assert.equal(FOOT.toFixed(1), "55.2")
   assert.deepEqual(held(undefined, [FOOT, FOOT, FOOT]), [FOOT, FOOT, FOOT])
 })
 
 // Regression (#89): sized for each frame's yaw, the box changed size on most degrees of a turn, redrawing every shadow edge.
 test("the box grows at once to the step that holds the view's ground with a tenth to spare, and shrinks a second after the view asks for less", () => {
   const start = holdBox(undefined, FOOT, FOOT, 0)
-  // 1.2 m over the first step: the second holds it; 65 m: 71.5 with the spare needs the third.
-  assert.deepEqual(held(start, [51.4]), [STEPS[1]])
-  assert.deepEqual(held(start, [65]), [STEPS[2]])
+  // 1.2 m over the first step: the second holds it; 72 m: 79.2 with the spare needs the third.
+  assert.deepEqual(held(start, [56.4]), [STEPS[1]])
+  assert.deepEqual(held(start, [72]), [STEPS[2]])
   // Asking for the second step for 0.95 s keeps the third; by 1.05 s it has dropped to the step that held the most asked meanwhile.
   const settling = held(
-    holdBox(start, 65, FOOT, 1 / 60),
-    Array.from({ length: 63 }, (_, k) => (k === 30 ? 60 : 52)),
+    holdBox(start, 72, FOOT, 1 / 60),
+    Array.from({ length: 63 }, (_, k) => (k === 30 ? 66 : 57)),
   )
   assert.deepEqual(settling.slice(0, 57), asking(57, STEPS[2]!))
   assert.equal(settling.at(-1), STEPS[1])
   // A need back on the box's own step restarts the wait.
-  const back = held(holdBox(start, 65, FOOT, 1 / 60), [...asking(50, 52), 80, ...asking(50, 52)])
+  const back = held(holdBox(start, 72, FOOT, 1 / 60), [...asking(50, 57), 90, ...asking(50, 57)])
   assert.ok(
     back.every((half) => half === STEPS[2]),
     "held through the restart",
@@ -113,15 +113,15 @@ test("the box grows at once to the step that holds the view's ground with a tent
 })
 
 test("a box more than one step above what the view asks for drops to the view's step at once", () => {
-  const wide = holdBox(holdBox(undefined, FOOT, FOOT, 0), 120, FOOT, 1 / 60)
+  const wide = holdBox(holdBox(undefined, FOOT, FOOT, 0), 132, FOOT, 1 / 60)
   assert.equal(wide.half, STEPS[3])
-  assert.deepEqual(held(wide, [90, 60, 52]), [STEPS[3], STEPS[1], STEPS[1]])
+  assert.deepEqual(held(wide, [99, 66, 57]), [STEPS[3], STEPS[1], STEPS[1]])
 })
 
 // Regression (review of #89): the last step below the cap was 283.7 m on foot (× 1.06) and 297 m at zoom 5
 // (× 1.01), and most turns crossed it, redrawing every shadow edge for a texel 6 % or 1 % finer.
 test("no step lands within a tenth of the 300 m cap: the box grows from the step below it straight to the cap, and waits there a second", () => {
-  for (const texelsPerMetre of [8, 5]) {
+  for (const texelsPerMetre of [16, 10]) {
     const base = shadowBase(SCREEN, texelsPerMetre),
       below = ladder(base).at(-2)!
     const start = holdBox(undefined, below, base, 0)
@@ -135,24 +135,26 @@ test("no step lands within a tenth of the 300 m cap: the box grows from the step
 })
 
 test("easing from foot to car and back, the box changes size once each way, never under the view's ground", () => {
-  /** The box through `seconds` of the zoom easing from `from` to `to` texels per metre as the host eases it (main.ts). */
+  /** The box through `seconds` of the view's height easing from `from` to `to` m as the host eases it (main.ts). */
   const ease = (from: number, to: number, seconds: number) => {
     let box: HeldBox | undefined,
-      zoom = from
+      height = from
     const halves: Array<number> = []
     for (let t = 0; t < seconds; t += 1 / 60) {
-      const need = flatFit(zoom)
+      const zoom = SCREEN.y / height,
+        need = flatFit(zoom)
       box = holdBox(box, need, shadowBase(SCREEN, zoom), 1 / 60)
       assert.ok(box.half >= need, `${box.half} m holds ${need} m`)
       halves.push(box.half)
-      zoom += Math.abs(to - zoom) < 0.01 ? to - zoom : (to - zoom) * (1 - Math.exp(-3 / 60))
+      height += Math.abs(to - height) < 0.01 ? to - height : (to - height) * (1 - Math.exp(-3 / 60))
     }
     return halves
   }
-  const car = shadowBase(SCREEN, 6)
+  const [, inCar, onFoot] = VIEW_HEIGHTS,
+    car = shadowBase(SCREEN, SCREEN.y / inCar)
   for (const [from, to, end] of [
-    [8, 6, car],
-    [6, 8, FOOT],
+    [onFoot, inCar, car],
+    [inCar, onFoot, FOOT],
   ] as const) {
     const halves = ease(from, to, 4)
     assert.equal(

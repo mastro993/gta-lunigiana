@@ -174,3 +174,21 @@ test("Bolts: a fixed pool drawing the bolt (branches on the first stroke only), 
   assert.ok(inCloud.update({ now: 0.06 }) > 0, "a flash in the cloud lights the scene")
   assert.equal(Math.max(...drawn(inCloud)), 0, "but draws no bolt")
 })
+
+// At 1920 × 1080 a texel was 4 device pixels at 270 texels tall and is 2 at 540: two texels keep the bolt's width.
+test("Bolts: each bolt draws its segments again a texel to the right and a texel up, two texels wide whichever way one runs", () => {
+  const bolts = new Bolts(),
+    across = { right: new Vector3(0.0625, 0, 0), up: new Vector3(0, 0.03125, -0.054) }
+  bolts.strike({ x: 0, y: 0, bolt: true, power: 1, seed: 5 }, 0, 0, new Vector3())
+  bolts.update({ now: 0 }, across)
+  for (const line of bolts.lines) {
+    const [right, up] = line.children as Array<typeof line>
+    assert.deepEqual(right!.position.toArray(), across.right.toArray())
+    assert.deepEqual(up!.position.toArray(), across.up.toArray())
+    for (const copy of [right!, up!]) {
+      assert.equal(copy.geometry, line.geometry, "the same segments")
+      assert.equal(copy.material, line.material, "the same colour")
+      assert.equal(copy.renderOrder, line.renderOrder)
+    }
+  }
+})
