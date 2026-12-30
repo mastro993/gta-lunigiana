@@ -623,7 +623,6 @@ test("level water at the target's sides mirrors as it does mid-frame: its ray cl
 })
 
 test("a wet road's mirror share is told from the water's, and stays so under what blends over it: rain, snow, smoke or a tyre mark only fades either share, and the rain splashes the road alone", () => {
-  const share = mirrorShare
   const { rain, snow } = new Precipitation()
   const overlays = [rain, snow].map((drops) => drops.material.uniforms["uAlpha"]!.value as number)
   overlays.push((new Smoke().mesh.material as Material).opacity, 0.05, 0.3)
@@ -633,19 +632,22 @@ test("a wet road's mirror share is told from the water's, and stays so under wha
   assert.ok(SPLASHES_GLSL.includes(`|| c.a < 1.0 || c.a >= ${PAVED_MARK.under} ||`))
   for (const mirror of [0.05, 0.16, 0.45]) {
     const road = 1 + mirror * PAVED_MARK.scale
-    assert.ok(Math.abs(share(road) - mirror) < 1e-9 && splashes(road), `a road of ${mirror}`)
+    assert.ok(Math.abs(mirrorShare(road) - mirror) < 1e-9 && splashes(road), `a road of ${mirror}`)
     for (const a of overlays) {
       const under = over(a, road)
-      assert.ok(Math.abs(share(under) - mirror * (1 - a)) < 1e-9, `${a} over a road of ${mirror}`)
+      assert.ok(
+        Math.abs(mirrorShare(under) - mirror * (1 - a)) < 1e-9,
+        `${a} over a road of ${mirror}`,
+      )
       assert.ok(splashes(under), `${a} over a road of ${mirror} splashes`)
     }
   }
   for (const a of [0, ...overlays]) {
     const water = over(a, 1 - MIRROR)
-    assert.ok(Math.abs(share(water) - MIRROR * (1 - a)) < 1e-9, `${a} over the water`)
+    assert.ok(Math.abs(mirrorShare(water) - MIRROR * (1 - a)) < 1e-9, `${a} over the water`)
     assert.ok(!splashes(water))
     // Dry ground, an actor (2) and the ground cover.
     for (const alpha of [1, 2, COVER_ALPHA])
-      assert.equal(share(over(a, alpha)), 0, `${a}, ${alpha}`)
+      assert.equal(mirrorShare(over(a, alpha)), 0, `${a}, ${alpha}`)
   }
 })

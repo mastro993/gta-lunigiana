@@ -67,8 +67,8 @@ const REFLECT = { reach: 256, thickness: 3, fade: 16 } as const
  * tall as pays on open sea. A ray clears a block's depths by `slack` m more than the march asks, as a
  * GPU may round the two sums apart: 41 of a 32-bit float's steps at 3,000 m, the farthest depth drawn,
  * where the sums can part by some 15. It clears the columns `drift` texels past where one product puts
- * it: the march's own sums round a step at a time, and `REFLECT.reach` of them part from the product by
- * 0.063 at most on a target under 4,096 texels wide.
+ * it: the march's own sums round a step at a time, and `REFLECT.reach` of them, each a float further off
+ * than it need be, part from the product by 0.09 at most on a target under 4,096 texels wide.
  */
 const BLOCK = { width: 2, low: 4, tall: 32, slack: 0.01, drift: 0.1 } as const
 
