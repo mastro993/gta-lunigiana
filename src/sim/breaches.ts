@@ -30,6 +30,8 @@ const WIDEST = 4
 export const MENDS_BEYOND = 400
 /** The shortest stretch of a wall left standing beside a breach, m: a shorter stub holds nothing. */
 const STUB = 0.1
+/** A point this near a breach's rim is on it, m: past the stub it takes with it. */
+const RIM = 0.2
 
 /** What `wall` is, if it breaks. */
 const breaksAs = ({ flags }: Wall): Breakable | undefined => {
@@ -96,9 +98,10 @@ export const unbroken = (
   })
 }
 
-/** What a vehicle broke: the breach it leaves, what it hit and how fast, square to it, and the velocity it goes on with and what it lost, m/s. */
+/** What a vehicle broke: the breach it leaves, what it hit and how fast, square to it, and the velocity it goes on with and what it lost, m/s. One that `widens` a breach it is still going through cost it nothing, and is no hit of its own. */
 export interface Break {
   readonly breach: Breach
+  readonly widens: boolean
   readonly kind: Breakable
   readonly speed: number
   readonly lost: number
@@ -116,7 +119,9 @@ const nearestOn = ({ ax, ay, bx, by }: Segment, at: Vec2.Vec2): Vec2.Vec2 => {
  * it moves by `delta` at `velocity`: a fence or a hedge it brings more than its toughness, ½·m·v² with v
  * its speed square to it; undefined when it touches none, and one it brings less stops it as a wall
  * does. It goes on with what is left of that energy across the line and its whole speed along it. The
- * toughest thing it breaks sets the price, once: the breach is as long as its way through is aslant.
+ * toughest thing it breaks sets the price, once: the breach is as long as its way through is aslant, and
+ * where it goes on so nearly along the line that it meets the cut end of one of `breaches` it is still in,
+ * it takes that end with it (`widens`), as long as it is fast enough to break it afresh.
  */
 export const breakThrough = (
   walls: ReadonlyArray<Wall>,
@@ -126,7 +131,13 @@ export const breakThrough = (
   mass: number,
   velocity: Vec2.Vec2,
   delta: Vec2.Vec2,
+  breaches: ReadonlyArray<Breach> = [],
 ): Break | undefined => {
+  // The breaches it stands in: a stretch it meets at the rim of one is that one's cut end.
+  const within = breaches.filter((b) =>
+    circles.some((c) => Vec2.distance(Vec2.add(at, c), b) < b.r + r),
+  )
+  let widened: Break | undefined
   let hit:
     | {
         readonly kind: Breakable
@@ -147,14 +158,32 @@ export const breakThrough = (
       // Square to the wall, or at its end from the end, from the circle's side.
       const normal = Vec2.normalizeOr(Vec2.subtract(nearestOn(wall, from), from), Vec2.zero),
         speed = velocity.x * normal.x + velocity.y * normal.y
+      if (speed <= 0) continue
+      const rim = within.some((b) => Vec2.distance(point, b) < b.r + RIM),
+        brought = rim ? Vec2.lengthSquared(velocity) : speed * speed
       // One it cannot break stops it (`moveCar`), and saves nothing behind it.
-      if (speed <= 0 || speed * speed <= (2 * TOUGHNESS[kind]) / mass) continue
+      if (brought <= (2 * TOUGHNESS[kind]) / mass) continue
+      if (rim) {
+        widened = {
+          // From the rim it met, on ahead.
+          breach: {
+            ...Vec2.add(point, Vec2.scale(Vec2.normalizeOr(velocity, Vec2.zero), r)),
+            r: r + PAST,
+          },
+          widens: true,
+          kind,
+          speed,
+          lost: 0,
+          velocity,
+        }
+        continue
+      }
       const tougher = hit === undefined || TOUGHNESS[kind] > TOUGHNESS[hit.kind]
       if (tougher || (kind === hit!.kind && speed > hit!.speed))
         hit = { kind, from, point, normal, speed }
     }
   }
-  if (hit === undefined) return undefined
+  if (hit === undefined) return widened
   const { kind, from, point, normal, speed } = hit,
     across = Math.sqrt(speed * speed - (2 * TOUGHNESS[kind]) / mass),
     lost = speed - across,
@@ -169,6 +198,7 @@ export const breakThrough = (
     shift = off > reach - PAST ? (reach - PAST) / off : 1
   return {
     breach: { ...Vec2.add(point, Vec2.scale(middle, shift)), r: reach },
+    widens: false,
     kind,
     speed,
     lost,

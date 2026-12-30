@@ -89,17 +89,20 @@ test("a breach opens every fence and hedge within it, as wide as the car and hal
   assert.equal(unbroken([across(WALL.hedge)], []).length, 1)
 })
 
-test("a car that goes through a fence aslant breaks it once: the breach is as long as its way through it", () => {
+test("a car that goes through a fence aslant pays for it once, widening the breach it is in where it runs on along it", () => {
   for (const [degrees, kmh] of [
     [0, 50],
     [30, 50],
     [45, 50],
     [60, 80],
+    [75, 100],
+    [79, 120],
   ] as const) {
     const angle = (degrees * Math.PI) / 180,
       fence = [{ ...across(WALL.fence), ay: -60, by: 60 }],
       circles = carCircles("panda", angle),
       breaches: Array<Breach> = []
+    let hits = 0
     let at = { x: -6 * Ops.cos(angle), y: -6 * Ops.sin(angle) },
       velocity = { x: kmh * KMH * Ops.cos(angle), y: kmh * KMH * Ops.sin(angle) }
     for (let step = 0; step < 240; step++) {
@@ -113,15 +116,19 @@ test("a car that goes through a fence aslant breaks it once: the breach is as lo
           VEHICLES.panda.mass,
           velocity,
           delta,
+          breaches,
         )
       if (hit !== undefined) {
+        if (hit.widens) assert.equal(hit.lost, 0)
+        else hits++
         breaches.push(hit.breach)
         velocity = hit.velocity
       }
       at = { x: at.x + velocity.x / 60, y: at.y + velocity.y / 60 }
     }
-    assert.ok(at.x > 5, `${degrees}°: through it`)
-    assert.equal(breaches.length, 1, `${degrees}° at ${kmh} km/h`)
+    assert.ok(at.x > 5, `${degrees}°: through it, ${at.x}`)
+    assert.equal(hits, 1, `${degrees}° at ${kmh} km/h`)
+    assert.ok(breaches.length <= 8, `${breaches.length} breaches at ${degrees}°`)
   }
 })
 

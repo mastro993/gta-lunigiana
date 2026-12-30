@@ -301,15 +301,16 @@ export const Contacts = Game.System(
           if (broken === undefined) break
           resources.breaches.update((all) => [...all, broken.breach])
           breaches = resources.breaches.get()
-          events.impact.emit({
-            hit: "wall",
-            x: broken.breach.x,
-            y: broken.breach.y,
-            speed: broken.speed,
-            mass: car.mass,
-            car: owner.entity.id,
-            broke: { kind: broken.kind, lost: broken.lost },
-          })
+          if (!broken.widens)
+            events.impact.emit({
+              hit: "wall",
+              x: broken.breach.x,
+              y: broken.breach.y,
+              speed: broken.speed,
+              mass: car.mass,
+              car: owner.entity.id,
+              broke: { kind: broken.kind, lost: broken.lost },
+            })
           ;({ x: car.vx, y: car.vy } = broken.velocity)
           short -= shoveBody(body, nx, ny, short, breaches)
         }

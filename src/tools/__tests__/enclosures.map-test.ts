@@ -28,6 +28,7 @@ const atLeast = (t: TestContext, what: string, hit: number, all: number, min: nu
 test("95% of each survey's walls, fences and hedges clear of the streets, the ways, the track and the houses stand on the map, each within 0.3 m of its line and of its kind", (t) => {
   const surveys = {
     "CTR 2019": shpEnclosures(join(ROOT, "data/raw/rt/ctr"), "ctr2019"),
+    "CTR 2009": shpEnclosures(join(ROOT, "data/raw/rt/ctr2009"), "ctr2009"),
     DBT: shpEnclosures(join(ROOT, "data/raw/rt/dbt2k"), "dbt2k"),
     NC5: nc5Enclosures(ligFolders(ROOT, PARTS).map((dir) => join(dir, "nc5"))),
   }

@@ -424,19 +424,21 @@ export const VehiclePhysics = Game.System(
           spec.mass,
           { x: vx, y: vy },
           delta,
+          resources.breaches.get(),
         )
         if (broken === undefined) break
-        const { breach, kind, speed, lost, velocity } = broken
+        const { breach, widens, kind, speed, lost, velocity } = broken
         resources.breaches.update((all) => [...all, breach])
-        events.impact.emit({
-          hit: "wall",
-          x: breach.x,
-          y: breach.y,
-          speed,
-          mass: spec.mass / 1000,
-          car: entity.id,
-          broke: { kind, lost },
-        })
+        if (!widens)
+          events.impact.emit({
+            hit: "wall",
+            x: breach.x,
+            y: breach.y,
+            speed,
+            mass: spec.mass / 1000,
+            car: entity.id,
+            broke: { kind, lost },
+          })
         delta = { x: delta.x + (velocity.x - vx) * dt, y: delta.y + (velocity.y - vy) * dt }
         ;({ x: vx, y: vy } = velocity)
         walls = wallsOn()

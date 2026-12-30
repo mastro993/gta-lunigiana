@@ -81,7 +81,7 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   enclosures of the built map: a Panda stopped by a fence at 18 km/h, a hedge at 8 and a garden wall at
   50, through a fence at 24 and a hedge at 13, and on at 46 after a fence at 50, only scuffed; a breach
   walked and seen through, kept by a save and mended once the player is over 400 m off, but not round a
-  car; one break for a fence gone through aslant; a person between the car and the fence; people seen over
+  car; one price for a fence gone through aslant, to 11° off its line; a person between the car and the fence; people seen over
   a wall and through a fence, not through a hedge, and none of the three struck through.
 - `src/sim/__tests__/viaduct.test.ts` (parapets, issue #91, at the crossing `viaduct.ts` finds
   for the level tests too): a Panda driven across the SR445's viaduct west of Gragnola over the

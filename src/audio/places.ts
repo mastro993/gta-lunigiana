@@ -25,7 +25,7 @@ import {
   wallsNear,
 } from "../sim/map/index.ts"
 import { anchorOf, MIXED } from "../sim/map/kinds.ts"
-import { isResident, placeAt, tilesOver } from "../sim/map/tiles.ts"
+import { derived, isResident, type Place, placeAt, tilesOver } from "../sim/map/tiles.ts"
 import { buildingsIn } from "../sim/map/vectors.ts"
 import { hash01 } from "../tools/geometry.ts"
 import { delayOf, EAR_HEIGHT } from "./acoustics.ts"
@@ -81,6 +81,23 @@ const distanceTo = (pts: ReadonlyArray<number>, closed: boolean, x: number, y: n
   return Math.sqrt(d2)
 }
 
+/** The box of each barrier of a tile, flat (x0, y0, x1, y1): a tile holds up to 6,000 of them, and a scraping car asks at every contact. */
+const barrierBoxes = derived(({ vectors }: Place): Float64Array => {
+  const { items } = vectors.barriers,
+    boxes = new Float64Array(4 * items.length)
+  items.forEach(({ pts }, k) => {
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
+    for (let i = 0; i < pts.length; i += 2) {
+      x0 = Math.min(x0, pts[i]!)
+      y0 = Math.min(y0, pts[i + 1]!)
+      x1 = Math.max(x1, pts[i]!)
+      y1 = Math.max(y1, pts[i + 1]!)
+    }
+    boxes.set([x0, y0, x1, y1], 4 * k)
+  })
+  return boxes
+})
+
 /** A drive wall in the bare-stone covers is the rock itself: a cut quarry face, a crag, a bank of scree. */
 const BANK_MATERIAL: Partial<Record<Cover, Material>> = {
   rock: "rock",
@@ -119,11 +136,15 @@ export const wallAt = (x: number, y: number): Material => {
     for (const ring of [building.outer, ...(building.holes ?? [])])
       offer(distanceTo(ring, true, x, y), what)
   })
-  // A tile holds a few hundred barriers at most: every one the point's tile holds is measured, in the whole map's order.
-  for (const { kind, pts } of placeAt(x, y).vectors.barriers.items) {
+  // Those of the point's tile that come near it, in the whole map's order.
+  const place = placeAt(x, y),
+    boxes = barrierBoxes(place)
+  place.vectors.barriers.items.forEach(({ kind, pts }, k) => {
+    if (boxes[4 * k]! > x1 || boxes[4 * k + 1]! > y1) return
+    if (boxes[4 * k + 2]! < x0 || boxes[4 * k + 3]! < y0) return
     const what = BARRIER_MATERIAL[kind]
     if (what !== undefined) offer(distanceTo(pts, false, x, y), what)
-  }
+  })
   return material
 }
 

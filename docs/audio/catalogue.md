@@ -124,7 +124,8 @@ a fence `sheet`, a hedge `hedge`, a cliff and a breakwater's or a groyne's outli
 bare-stone covers (a quarry's cut face, a crag, scree), and anything else, a steep bank or the end
 of the map, is `earth`, though trees stand a metre or two off it (35 % of the probes 0.15 m off the
 map's banks read `tree` before that rule, 3.6 % after). The barriers measured are those of the
-contact point's tile (`placeAt`; most in Sarzana's, with its walls): a tile holds every barrier
+contact point's tile (`placeAt`) whose box comes near it (`barrierBoxes`: a tile holds up to about
+6,000, garden walls and fences most): a tile holds every barrier
 within 32 m of it, so it holds all within 3 m of the point. On a tie the first offered wins: trunks,
 buildings in the broad phase's order, then barriers in the whole map's. The buildings' lattice
 counts from the lowest building's corner, so a part that adds buildings far off turns a tie either

@@ -145,5 +145,6 @@ export const breakBehind = (
     car.mass * 1000,
     { x: car.vx, y: car.vy },
     delta,
+    breaches,
   )
 }
