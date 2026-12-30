@@ -55,7 +55,7 @@ Faces steeper than about 50° (the normal's up part under 0.64, `ROCK_NORMAL_Y`,
 paints as bare rock) hold none, and it thins out from about 37° (0.8, `SNOW_SETTLES`). Which way the
 ground faces is the terrain mesh's own triangle (`facingAt`, `src/sim/map/ground.ts`, the cell split
 as the renderer draws it); a road, a bridge deck, a platform or a tunnel's floor counts as level.
-The wheels (`VehiclePhysics` and the traffic's caution, through `underfoot`,
+The wheels (`VehiclePhysics`, the traffic's caution and the tyres' sound, through `underfoot`,
 `src/sim/sky/underfoot.ts`: `groundAt` with `facingAt` bound, reading the map's tiles at the point, so
 only where they are in memory) and the footsteps' crunch (`snowCoverAt`) read it; the rail, the HUD's
 readout and the sounds' ambience take level ground. A face too
