@@ -1,7 +1,6 @@
 # Buildings by type
 
-**Status:** slices 1–4, 6 and 7 are built (issues #159–#163 and #165), slices 5 and 8 are open (#164,
-#166).
+**Status:** slices 1–7 are built (issues #159–#165), slice 8 is open (#166).
 The Problem describes the game before slice 1; what the game does now is in [Building
 types](../map/building-types.md) and [Rendering: buildings](../architecture/render-buildings.md).
 

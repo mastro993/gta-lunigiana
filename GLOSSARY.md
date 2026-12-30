@@ -571,8 +571,16 @@ A tenant's mark on a building, drawn as blocks of colour with no text and lit at
 _Avoid_: Label, logo, POI (where it comes from)
 
 **Frontage**:
-What stands on a front: on its ground storey shop windows and awnings, a portico's arches, and the board of a tenant's sign or of a public building's own use, and on a farmhouse's top one a loggia's arches.
+What stands on a front: on its ground storey shop windows and awnings, a portico's arches, a house's garage door, and the board of a tenant's sign or of a public building's own use, and on a farmhouse's top one a loggia's arches.
 _Avoid_: Shopfront (a sign's value), facade (any wall)
+
+**Fittings**:
+A building's details that take windows' places: its outside stairs, its frontage, a barn's open front, its balconies and a beach club's cabins, worked out before its openings are drawn.
+_Avoid_: Fixtures, furniture
+
+**Seaside**:
+The land within 500 m of the sea, where villas and villette take a recipe of their own.
+_Avoid_: Coast (the map part and the shore), seafront
 
 **Open front**:
 A hay barn's front (a fienile's): brick piers with a dark bay and hay behind them, inside the footprint, in place of a door and windows; a low barn (a stalla) is shut.
