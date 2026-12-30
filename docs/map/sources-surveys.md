@@ -206,18 +206,20 @@ part](adding-a-part.md)); `fetch-lig` writes the NC5's layers as JSON.
   Sarzana test region of issue #12) the sheds stand 2.23 m over the ground at the
   median (10 of 15 within 1.5–45 m) and the buildings 5.00 m (25 of 26). A structure's Z is the
   ground's, not a top (over Sarzana's part a greenhouse's, a silo's and a transformer cabin's lie
-  0–0.12 m over the nearest carriageway vertex within 30 m at the median, a building's 5.97 m), and the layer has no height field (the
-  DBT's `mn_ind_qe`), so a structure has no eave and takes its type's typical height. An id's section is the
-  1:5000 element of the feature's own reference (`classref`, `248082_1707522`: element 248082) and
-  its local number the reference's serial and the polygon's place in the feature, the minor
-  buildings' from 10⁹ and the structures' from 2 × 10⁹ ([Features: buildings](features-buildings.md#ids)); `ogr_fid` and the server's key
-  (`id1`, its feature id `L6871.<id1>`) are serials of the database's load. A building or a
-  carriageway on two parts' boxes is in both their files and read once, by its reference
-  (`subregid` for a carriageway); the mapped area, one feature that `fetch-lig` clips to each
-  part's box, is read from every part's. A house at the border that copies a 2019 CTR unit outside
-  the CTR's mapped area goes, as one copy of a building two sources map ([One record and the sources' priority](features-buildings.md#one-record-and-the-sources-priority)). The NC5 keeps some monuments in a layer of their own (`L6874`), not
-  among its buildings: the Fortezza di Sarzanello is one, which OSM's footprint stands for
-  ([Features: buildings](features-buildings.md#buildings)).
+  0–0.12 m over the nearest carriageway vertex within 30 m at the median, a building's 5.97 m), and
+  the layer has no height field (the DBT's `mn_ind_qe`), so a structure has no eave and takes its
+  type's typical height. An id's section is the 1:5000 element of the feature's own reference
+  (`classref`, `248082_1707522`: element 248082) and its local number the reference's serial and the
+  polygon's place in the feature, the minor buildings' from 10⁹ and the structures' from 2 × 10⁹
+  ([Features: buildings](features-buildings.md#ids)); `ogr_fid` and the server's key (`id1`, its
+  feature id `L6871.<id1>`) are serials of the database's load. A building or a carriageway on two
+  parts' boxes is in both their files and read once, by its reference (`subregid` for a
+  carriageway); the mapped area, one feature that `fetch-lig` clips to each part's box, is read from
+  every part's. A house at the border that copies a 2019 CTR unit outside the CTR's mapped area
+  goes, as one copy of a building two sources map ([One record and the sources'
+  priority](features-buildings.md#one-record-and-the-sources-priority)). The NC5 keeps some
+  monuments in a layer of their own (`L6874`), not among its buildings: the Fortezza di Sarzanello
+  is one, which OSM's footprint stands for ([Features: buildings](features-buildings.md#buildings)).
 
 ### Left out, with the reason
 

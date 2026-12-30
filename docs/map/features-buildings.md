@@ -69,8 +69,8 @@ whose house's top it buried by 1.3 m; Cesena loses its 2 roofs (124108196, 18518
   `ML_l` 5 × 10⁶) plus the record's index; in the DBT, RT's own serial (the last 8 digits of
   `un_vol_id`, or of `suolo_id` for an artefact, from 10⁹), not the record's place in the file,
   which moves with the box a part cuts the comune's layers to; in the NC5, the serial of the
-  feature's `classref` (a minor building's from 10⁹, a structure's from 2 × 10⁹). A record's further polygons step by
-  10⁷ (10⁸ in the DBT). The largest slot, 2²¹ − 1, keeps every id a safe integer
+  feature's `classref` (a minor building's from 10⁹, a structure's from 2 × 10⁹). A record's further
+  polygons step by 10⁷ (10⁸ in the DBT). The largest slot, 2²¹ − 1, keeps every id a safe integer
   (2²¹ × 2³² = 2⁵³). So 23D11's `AED` record 0 is −(11 × 10⁵ + 2³² × 66,137) =
   −284,056,253,155,552.
 - **The looks kept**: the low 32 bits of a survey's id are its local number (`id | 0` is

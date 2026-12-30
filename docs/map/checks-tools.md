@@ -37,22 +37,22 @@ copy, not its 20 m² one: proven red on the first copy), every zone, and a road'
 identical copy of one; `nc5.test.ts` on layer files written as `fetch-lig` writes them, Sarzana's
 cathedral's attributes among them: a footprint per polygon at its own eave (a multipolygon's two
 parts, a ring's highest Z), the claims of the DBT's codes, the minor buildings' ids from
-10⁹, the greenhouses, silos and transformer cabins above ground with no eave and ids from 2 × 10⁹, the carriageways paved but the one in a tunnel, a building in two parts' files read once but
-each part's own clipped piece of the mapped area kept (proven red with it read once by its
-`classid`), a feature without its `classref` refused, and a polygon's first ring its outline and
-the rest its holes, one touching the outline at a vertex too, as Trebiano's castle's courtyard,
-whose ring starts on the outline's corner (a building and a carriageway of one outline and one
-hole); `survey-ids.test.ts` the section codes and their refusals (`element5k` too), 23D11, 22D11 and
-24C11 and the five sources apart, `id | 0` the
-old id and its seeds, safe integers up to the last slot, and a local number of 2³¹ refused; `surveys.test.ts` `bySourcePriority`
-on squares and `readSurveys` on a copy of the fixtures and an NC5 folder, in their order, which
-drops those two 1:10 000 records; `features.test.ts` a surveyed building's tint the one its
-2019 id gave, in any section (the old seed, `-id % 1e9`, breaks 10 of its 12 cases); and, from the
-Cisa's part (issue #25), `features.test.ts` a node tagged `natural=peak` kept as a peak whether it
-also carries `man_made=cross`, `tourism=viewpoint` or `tourism=information`, while a cross alone
-stays a cross and a board alone is dropped, and `walls.test.ts` the real house at (−16499.4,
-27539.7) carved by `clipBuildings` so its wall stands at least 1.2 m from Toplecca's unrounded road
-(0.9965 m before).
+10⁹, the greenhouses, silos and transformer cabins above ground with no eave and ids from 2 × 10⁹,
+the carriageways paved but the one in a tunnel, a building in two parts' files read once but each
+part's own clipped piece of the mapped area kept (proven red with it read once by its `classid`), a
+feature without its `classref` refused, and a polygon's first ring its outline and the rest its
+holes, one touching the outline at a vertex too, as Trebiano's castle's courtyard, whose ring starts
+on the outline's corner (a building and a carriageway of one outline and one hole);
+`survey-ids.test.ts` the section codes and their refusals (`element5k` too), 23D11, 22D11 and 24C11
+and the five sources apart, `id | 0` the old id and its seeds, safe integers up to the last slot,
+and a local number of 2³¹ refused; `surveys.test.ts` `bySourcePriority` on squares and `readSurveys`
+on a copy of the fixtures and an NC5 folder, in their order, which drops those two 1:10 000 records;
+`features.test.ts` a surveyed building's tint the one its 2019 id gave, in any section (the old
+seed, `-id % 1e9`, breaks 10 of its 12 cases); and, from the Cisa's part (issue #25),
+`features.test.ts` a node tagged `natural=peak` kept as a peak whether it also carries
+`man_made=cross`, `tourism=viewpoint` or `tourism=information`, while a cross alone stays a cross
+and a board alone is dropped, and `walls.test.ts` the real house at (−16499.4, 27539.7) carved by
+`clipBuildings` so its wall stands at least 1.2 m from Toplecca's unrounded road (0.9965 m before).
 `src/tools/__tests__/shp.test.ts` subsets a synthetic shapefile with `subsetShp` and reads it back,
 keeps records by their box and blanks the fields it is told to, and reads a table's NUL padding and
 UTF-8.
