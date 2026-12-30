@@ -8,6 +8,7 @@ import { heightAt, MAP, wallsNear } from "../index.ts"
 import { setTileSource, tileFromDisk } from "../source.ts"
 import { cellCorners, dropTile, isResident, nodeAt, provideTile, tilesOver } from "../tiles.ts"
 import { emptied, outlineOnSeam, wallsAt } from "./tile-kit.ts"
+import { wallsOf } from "./wall-kinds.ts"
 
 // The checks over every tile and the whole map joined live in tiles.map-test.ts (pnpm test:map), and
 // the order check in tiles.long-test.ts (pnpm test:long); these read only the tiles round a few spots.
@@ -27,7 +28,7 @@ test("wallsNear finds every wall whose box overlaps the query, from whichever ti
       // A wall lives in the tile of its midpoint and reaches at most `reach` from it (tiles.map-test.ts):
       // every wall that can overlap the box lives in a tile over the box grown by `reach`.
       for (const key of tilesOver(x - r - reach, y - r - reach, x + r + reach, y + r + reach)) {
-        const flat = tile(key).walls[kind]
+        const flat = wallsOf(tile(key).walls, kind).walls
         for (let k = 0; k < flat.length; k += 4) {
           const ax = flat[k]!,
             ay = flat[k + 1]!,

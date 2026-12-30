@@ -11,6 +11,7 @@ import { decodeMap } from "../../sim/map/format/global-file.ts"
 import { decodeTile, type TileData, TILE_NODES } from "../../sim/map/format/tile-file.ts"
 import { TILE, tileKey } from "../../sim/map/kinds.ts"
 import { MAP_URL, readMapFile } from "../../sim/map/source.ts"
+import { WALL, wallsSaying } from "../../sim/map/wall-list.ts"
 
 const KINDS = ["walk", "shore", "drive"] as const
 
@@ -62,20 +63,19 @@ for (const { name, global, tiles } of MAPS) {
     const tileAt = (x: number, y: number) => [Math.floor(x / TILE), Math.floor(y / TILE)] as const
     for (const kind of KINDS) {
       // Every wall once, in one tile: none lost or doubled where it crosses a seam.
-      const seen = new Uint8Array(
-        [...tiles.values()].reduce((n, t) => n + t.wallIds[kind].length, 0),
-      )
+      const seen = new Uint8Array([...tiles.values()].reduce((n, t) => n + t.walls.ids.length, 0))
       for (const t of tiles.values())
-        for (const id of t.wallIds[kind]) {
+        for (const k of wallsSaying(t.walls.flags, WALL[kind])) {
+          const id = t.walls.ids[k]!
           assert.equal(seen[id], 0, `${kind} wall ${id} twice`)
           seen[id] = 1
         }
-      if (kind !== "shore") assert.equal(seen.length, global.walls.counts[kind])
       const point = (x: number, y: number) => `${Math.round(x * 10)},${Math.round(y * 10)}`
       /** A tile's walls' ends: x, y and the wall's id. */
       const endsOf = function* (t: TileData) {
-        const w = t.walls[kind]
-        for (const [k, id] of t.wallIds[kind].entries()) {
+        const w = t.walls.flat
+        for (const k of wallsSaying(t.walls.flags, WALL[kind])) {
+          const id = t.walls.ids[k]!
           yield [w[4 * k]!, w[4 * k + 1]!, id] as const
           yield [w[4 * k + 2]!, w[4 * k + 3]!, id] as const
         }

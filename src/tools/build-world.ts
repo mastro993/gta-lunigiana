@@ -3,6 +3,7 @@
 // The clearance indexes the spawns and the graph's dead ends are checked against go out of scope
 // here.
 import { isDrivable } from "../sim/map/kinds.ts"
+import { WALL } from "../sim/map/wall-list.ts"
 import { boreWalls } from "./bore-walls.ts"
 import { gridGround, levelOn } from "./build-ground.ts"
 import type { Sources } from "./build-sources.ts"
@@ -129,8 +130,17 @@ export const buildWorld = async (src: Sources, terrain: Terrain, lap: (label: st
     const trees = await scattered
     lap("trees")
     const trunks = trunkIndex(trees.map((part) => part.trees))
-    const walkClear = clearance([walls.walk, walls.shore], trunks, levelled(walls.levels.walk)),
-      driveClear = clearance([walls.drive, walls.driveShore], trunks, levelled(walls.levels.drive))
+    const { flat, flags, levels: wallLevels } = walls.list,
+      says = (k: number, mask: number) => (flags[k]! & mask) !== 0
+    const walkClear = clearance([flat], trunks, levelled(wallLevels), (k) =>
+        says(k, WALL.walk | WALL.shore),
+      ),
+      driveClear = clearance(
+        [flat, walls.driveShore],
+        trunks,
+        levelled(wallLevels),
+        (k) => k >= flags.length || says(k, WALL.drive),
+      )
     // At-grade running track: no dead end of the graph on it, nor a lane or verge beside it.
     const track = railLines.flatMap(({ r, pts, z }, i) =>
       kinds[i] === undefined && !lifted(r) ? [{ pts, z }] : [],
@@ -233,7 +243,7 @@ export const buildWorld = async (src: Sources, terrain: Terrain, lap: (label: st
   })
   lap("spawns")
   return {
-    walls: { walk: walls.walk, shore: walls.shore, drive: walls.drive, levels: walls.levels },
+    walls: walls.list,
     blockedCells: { walk: walls.walkCells, shore: walls.shoreCells, drive: walls.driveCells },
     trees,
     graph: { xy: graph.xy, edges: graph.edges, traffic: graph.traffic, walk: graph.walk },

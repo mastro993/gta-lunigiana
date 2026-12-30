@@ -160,8 +160,8 @@ test("parapetFaults: none where the parapets hold; an opening over the road unde
   const shipped = ROADS.map((r) => r.shipped),
     level = levelOf(ROADS)
   const walls = (drive: ReadonlyArray<number>, levels: ReadonlyArray<number>) => ({
-    drive,
-    levels: { drive: levels },
+    walls: drive,
+    levels,
   })
   assert.deepEqual(parapetFaults(shipped, walls(built.walls, built.levels), level), [])
   // The parapets as they were, open over every road's carriageway: as if the road under the deck ran on its level.
@@ -225,7 +225,7 @@ test("parapetFaults reads a road at grade where the parapet stands: one ending w
   const roads = [DECK, SIDE],
     climb = grid((x) => Math.min(158, Math.max(140, 140 + 1.5 * (x - 10)))),
     level = levelOf(roads, climb)
-  const walls = (p: ReturnType<typeof build>) => ({ drive: p.walls, levels: { drive: p.levels } })
+  const walls = (p: ReturnType<typeof build>) => ({ walls: p.walls, levels: p.levels })
   assert.deepEqual(
     parapetFaults(
       roads.map((r) => r.shipped),
@@ -293,7 +293,7 @@ test("parapets: each piece within 0.1 m of its deck's top all along it, and a de
   assert.deepEqual(
     parapetFaults(
       roads.map((r) => r.shipped),
-      { drive: walls, levels: { drive: levels } },
+      { walls, levels },
       level,
     ),
     [],

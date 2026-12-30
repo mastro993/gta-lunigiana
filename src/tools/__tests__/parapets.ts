@@ -16,8 +16,8 @@ export interface ShippedRoad {
 
 /** The drive walls as shipped: flat (ax, ay, bx, by) and each one's level, NaN for none. */
 interface DriveWalls {
-  readonly drive: ArrayLike<number>
-  readonly levels: { readonly drive: ArrayLike<number> }
+  readonly walls: ArrayLike<number>
+  readonly levels: ArrayLike<number>
 }
 
 /** Where a bridge's parapets stand past half its carriageway, m (`lines.ts` draws them there). */
@@ -47,7 +47,7 @@ const LEVEL_MARGIN = 0.15
  */
 export const parapetFaults = (
   roads: ReadonlyArray<ShippedRoad>,
-  walls: DriveWalls,
+  { walls: drive, levels }: DriveWalls,
   level: (road: number, x: number, y: number) => number,
 ): Array<string> => {
   const ways = segIndex<{
@@ -66,16 +66,8 @@ export const parapetFaults = (
         { road, index, k },
       )
   const near = segIndex<number>()
-  const { drive, levels } = walls
   for (let w = 0; 4 * w + 3 < drive.length; w++)
-    near.add(
-      drive[4 * w]!,
-      drive[4 * w + 1]!,
-      drive[4 * w + 2]!,
-      drive[4 * w + 3]!,
-      ON,
-      levels.drive[w]!,
-    )
+    near.add(drive[4 * w]!, drive[4 * w + 1]!, drive[4 * w + 2]!, drive[4 * w + 3]!, ON, levels[w]!)
   return roads.flatMap((r, i) => {
     if (r.bridge !== true || !isDrivable(r.cls)) return []
     for (let k = 0; k + 1 < r.z.length; k++) {

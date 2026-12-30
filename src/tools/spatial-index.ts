@@ -131,12 +131,17 @@ export const segIndex = <T>(bucket = 16) => {
 /**
  * `segIndex` over a fixed set of flat (ax, ay, bx, by) segments, all with buffer radius `r`, the
  * segments of `parts` one after another (the clearance's walls and their shore's, with no copy of
- * both): the same buckets, each one's segment indices packed into one Int32Array in the order added
+ * both), but those `holds` leaves out by their index: the same buckets, each one's segment indices packed into one Int32Array in the order added
  * (an object a segment and an array a bucket took about 500 MB at Lunigiana's 1.7 million walls).
  * The query calls `visit` with the index of each segment whose buffer contains (x, y), in index
  * order, the squared distance and the segment.
  */
-export const staticSegs = (parts: ReadonlyArray<ArrayLike<number>>, r: number, bucket = 16) => {
+export const staticSegs = (
+  parts: ReadonlyArray<ArrayLike<number>>,
+  r: number,
+  holds: (k: number) => boolean = () => true,
+  bucket = 16,
+) => {
   // The segments each part ends at, counted from the first part's first.
   const ends: Array<number> = []
   let count = 0
@@ -171,18 +176,20 @@ export const staticSegs = (parts: ReadonlyArray<ArrayLike<number>>, r: number, b
     j0 = Infinity,
     j1 = -Infinity
   for (let k = 0; k < count; k++) {
+    if (!holds(k)) continue
     const [a, b, c, d] = span(k)
     i0 = Math.min(i0, a)
     i1 = Math.max(i1, b)
     j0 = Math.min(j0, c)
     j1 = Math.max(j1, d)
   }
-  const cols = count === 0 ? 0 : i1 - i0 + 1,
-    rows = count === 0 ? 0 : j1 - j0 + 1
+  const cols = i1 < i0 ? 0 : i1 - i0 + 1,
+    rows = i1 < i0 ? 0 : j1 - j0 + 1
   // Bucket q's segments are items[starts[q] .. starts[q + 1]): count them, sum, then fill. The counts
   // go one place on, so that the fill moves each bucket's start to its end, the next one's start.
   const starts = new Int32Array(cols * rows + 2)
   const each = (k: number, f: (q: number) => void) => {
+    if (!holds(k)) return
     const [a, b, c, d] = span(k)
     for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) f((j - j0) * cols + i - i0)
   }

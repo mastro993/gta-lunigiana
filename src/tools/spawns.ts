@@ -30,7 +30,8 @@ const REACH = 3
  * Clearance checks against the flat (ax, ay, bx, by) walls of `walls`' arrays, one after another,
  * plus the TRUNK square of every tree of `trunks` (`trunkIndex`). With `levelled`, a wall with a level (NaN for none: a bridge's parapet,
  * parapets.ts) counts only for a query within ONE_LEVEL of it, a query standing at its own level or
- * on `ground` at its point, as a body meets it in the game; without, every wall counts.
+ * on `ground` at its point, as a body meets it in the game; without, every wall counts. With
+ * `holds`, only the walls it accepts by their index.
  */
 export const clearance = (
   walls: ReadonlyArray<ArrayLike<number>>,
@@ -39,8 +40,9 @@ export const clearance = (
     readonly levels: ArrayLike<number>
     readonly ground: (x: number, y: number) => number
   },
+  holds?: (k: number) => boolean,
 ) => {
-  const wallsAt = staticSegs(walls, REACH)
+  const wallsAt = staticSegs(walls, REACH, holds)
   const trunk: Array<number> = [],
     wall = { ax: 0, ay: 0, bx: 0, by: 0 },
     edge = { ax: 0, ay: 0, bx: 0, by: 0 }

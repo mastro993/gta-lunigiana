@@ -5,6 +5,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { wallsOf } from "../../sim/map/__tests__/wall-kinds.ts"
 import { latticeGround, levelOn } from "../build-ground.ts"
 import { type JoinedMap, readWholeMap, wholeMap } from "../map-file.ts"
 import { parapetFaults } from "./parapets.ts"
@@ -22,7 +23,7 @@ test("parapets: a car on a deck meets its parapet wherever no road on the deck's
     .flatMap(([name, map]) =>
       parapetFaults(
         map.roads,
-        map.walls,
+        wallsOf(map.walls, "drive"),
         levelOn(latticeGround(map.heightmap, (n) => map.heightmap.data[n]!, map.roads)),
       ).map((f) => `${name}: ${f}`),
     )

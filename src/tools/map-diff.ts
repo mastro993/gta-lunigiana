@@ -36,6 +36,7 @@
 import { pathToFileURL } from "node:url"
 
 import { offsetAt } from "../sim/map/lane-table.ts"
+import { WALL, type WallFlag, type WallList, wallsSaying } from "../sim/map/wall-list.ts"
 import type { LaneClass } from "../sim/vehicles.ts"
 import {
   addFlat,
@@ -71,22 +72,21 @@ const RENUMBERED = 3
 type MonzoneMap = JoinedMap
 
 const TOP_FIELDS = ["origin", "mPerDeg", "bounds", "place"] as const
-const WALL_KINDS = ["walk", "shore", "drive"] as const
+const WALL_KINDS = Object.keys(WALL) as ReadonlyArray<WallFlag>
 const RAILWAY_PARTS = ["lines", "stations", "crossings", "platforms"] as const
 
 /**
- * The walls of `kind` as (ax, ay, bx, by, level) tuples, a wall with no level (the shore's, and most
+ * The walls that say `kind` as (ax, ay, bx, by, level) tuples, a wall with no level (the shore's, and most
  * others) at −Infinity, so equal walls compare equal: a wall that only took a level differs.
  */
-const levelled = (walls: MonzoneMap["walls"], kind: (typeof WALL_KINDS)[number]): Float64Array => {
-  const flat = walls[kind],
-    levels = kind === "shore" ? undefined : walls.levels[kind],
-    out = new Float64Array((flat.length / 4) * 5)
-  for (let w = 0; w < flat.length / 4; w++) {
-    for (let c = 0; c < 4; c++) out[5 * w + c] = flat[4 * w + c]!
-    const level = levels?.[w] ?? NaN
-    out[5 * w + 4] = Number.isNaN(level) ? -Infinity : level
-  }
+const levelled = ({ flat, flags, levels }: WallList, kind: WallFlag): Float64Array => {
+  const at = wallsSaying(flags, WALL[kind]),
+    out = new Float64Array(at.length * 5)
+  at.forEach((w, k) => {
+    for (let c = 0; c < 4; c++) out[5 * k + c] = flat[4 * w + c]!
+    const level = levels[w]!
+    out[5 * k + 4] = Number.isNaN(level) ? -Infinity : level
+  })
   return out
 }
 
@@ -133,7 +133,7 @@ const COMPARED: ReadonlyArray<readonly [string, (m: MonzoneMap) => object, Reado
     ],
     ["heightmap", (m) => m.heightmap, ["cell", "cols", "rows", "x0", "y0", "ax", "ay", "data"]],
     ["graph", (m) => m.graph, ["xy", "edges", "traffic", "walk"]],
-    ["walls", (m) => m.walls, [...WALL_KINDS, "levels", "reach", "lattice", "counts"]],
+    ["walls", (m) => m.walls, ["flat", "flags", "levels", "reach", "lattice"]],
     ["coarse", (m) => m.coarse, ["cell", "cols", "rows", "x0", "y0", "heights", "cover"]],
     ["railway", (m) => m.railway, RAILWAY_PARTS],
     ["spawns", (m) => m.spawns, ["player", "parked", "police", "carabinieri"]],
@@ -430,10 +430,9 @@ export const diffMaps = (a: MonzoneMap, b: MonzoneMap): ReadonlyArray<Block> => 
           orderedLines(k, "segments", levelled(a.walls, k), levelled(b.walls, k), 5, 4),
         ),
         ...(a.walls.reach === b.walls.reach ? [] : [`reach: ${a.walls.reach} -> ${b.walls.reach}`]),
-        ...(["lattice", "counts"] as const).flatMap((k) => {
-          const changes = fieldChanges(a.walls[k], b.walls[k])
-          return changes.length > 0 ? [`${k}: ${changes.join(", ")}`] : []
-        }),
+        ...[fieldChanges(a.walls.lattice, b.walls.lattice)].flatMap((changes) =>
+          changes.length > 0 ? [`lattice: ${changes.join(", ")}`] : [],
+        ),
       ],
     },
     { category: "coarse", lines: diffCoarse(a.coarse, b.coarse) },

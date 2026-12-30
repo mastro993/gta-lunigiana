@@ -1,7 +1,7 @@
 # A tile
 
 A tile's JSON line (`TileJson` in `src/sim/map/format/tile-file.ts`) is `{ version, hash, i, j,
-walls, trees, forest, farms, lamps, coordinates, vectors }`: the counts of its walk, shore and drive
+walls, trees, forest, farms, lamps, coordinates, vectors }`: the counts of its
 walls, of its trees, forest-type cells, farms and lamps and of the integers its coordinates section
 holds, and the vectors round it (`TileVectors`, [What goes in which
 tile](#what-goes-in-which-tile)), each xy array (a road's, a river's or a barrier's `pts`, a
@@ -25,13 +25,14 @@ Its sections follow the newline in file order:
 |---|---|---|---|
 | coordinates | every xy array of the vectors, layer by layer (roads, buildings, water, areas, barriers), feature by feature, a building's outer ring before its holes: each vertex (x, y) in decimetres from a point 100 m south-west of the tile's corner | 4 | 2: the previous x or y |
 | heightmap | 501 × 501 nodes, decimetres (int16), each row delta-coded from its first node | 2 | 501: the node to the south |
-| walk, shore, drive walls | (ax, ay, bx, by) decimetres from the same point (the outline walls stick out of their tile) | 2 | 2: the previous x or y |
-| walk, shore, drive wall ids | each wall's index in the whole map's list of its kind | 4 | 1 |
+| walls | (ax, ay, bx, by) decimetres from the same point (the outline walls stick out of their tile) | 2 | 2: the previous x or y |
+| wall ids | each wall's index in the whole map's list | 4 | 1 |
+| wall flags | each wall's byte (`WALL` in `src/sim/map/wall-list.ts`), a bit for each thing it says: 1 it stops people, 2 it stops vehicles, 4 it is the water's edge | 1 | 1 |
+| wall levels | each wall's level (a bridge's parapet's, its deck's top; a bore wall's, its tunnel's floor; a wall under a deck's, the ground's there: [Collision walls](walls.md)), decimetres a.s.l., or −32768 (`NO_LEVEL`) for a wall that stands at every level | 4 | 1 |
 | trees | four runs of a value per tree ([The trees' guesses](#the-trees-guesses)): its x and its y offsets from its guess, whole metres (trees stand on whole metres); its height less the tree's before; its crown's offset from its guess (dm each). `placeTrees` decodes them to each tree's x, y and size (height × 128 + crown, dm: `treeSize`) | 4 | none |
 | tree ids | each tree's id (its cell's number, [Trees](graph-trees-spawns.md#trees-spawns-districts); its look's seed), ascending | 4 | 1 |
 | cover | 500 × 500 cells, the land-cover index | 1 | 500: the cell to the south |
 | forest types | the same cells' forest type (`FOREST_TYPES` in `src/sim/map/forest-types.ts`: 0 for none, else its place in the list + 1); no cells in a tile where none is mapped, most of them | 1 | 500: the cell to the south |
-| walk, drive wall levels | each wall's level (a bridge's parapet's, its deck's top; a bore wall's, its tunnel's floor; a wall under a deck's, the ground's there: [Collision walls](walls.md)), decimetres a.s.l., or −32768 (`NO_LEVEL`) for a wall that stands at every level | 4 | 1 |
 | farm buildings | each farm's building, its index in the whole map's list of buildings (ascending, and with it the farm's index in the whole map's list) | 4 | 1 |
 | farm flags | per farm, 1 where it is rural, 2 where pigs are kept by it | 1 | none |
 | lamp ids | each lamp's index in the whole map's list of lamps, ascending | 4 | 1 |
@@ -82,8 +83,7 @@ fails on the start tiles.
 
 The farms and the lamps come last (format version 8), the only sections the bakes complete: the cut
 packs the dense layers first, with none, and `relineTile` appends them once the bakes have run,
-beside the vectors it sets. The levels come before them (format version 5 added them). Most walls
-have none, so each tile's level sections are runs of one value and gzip to little ([Walls under the decks](walls-under-decks.md)).
+beside the vectors it sets.
 
 ## How a section is packed
 
@@ -111,7 +111,10 @@ other. Decoding is exact: the same numbers a one-decimal JSON array would give.
 - **Walls**: each segment lives in the tile of its midpoint, clamped to the box of the listed tiles
   (Cesena's outline walls lie on a seam), or, where that tile is not listed, in the listed tile round
   it nearest the midpoint. A tile's walls keep the whole map's order and carry their index in it,
-  and its walk and drive walls their level.
+  their flags and their level. There is one list, whatever a wall stops: a house's wall, which stops
+  people and vehicles, lies in it once and says both (format version 17; a list for each kind held
+  it twice, and took the densest tile past what it could hold with the garden walls). Most walls
+  have no level and stop the same, so the flags and the levels gzip to little.
 - **Trees**: each in the tile of its point, the same way (the scatter already made it there), with
   its id.
 - **Cover**: the 500 × 500 cells of the whole map's raster that fall in the tile (`coverBlocks` in

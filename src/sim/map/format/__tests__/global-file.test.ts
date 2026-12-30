@@ -51,7 +51,6 @@ const map: MonzoneMap = {
       traffic: [-52.5, -21],
       trees: [-49, -19],
     },
-    counts: { walk: 12, drive: 9 },
   },
   vectors: {
     halo: 32,

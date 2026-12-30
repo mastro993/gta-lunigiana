@@ -5,6 +5,7 @@
 import { fillPolygon } from "../sim/collide.ts"
 import type { Area, Barrier } from "../sim/map/index.ts"
 import { BORE_KERB, isBored, isDrivable, isWaterArea, UNDERPASS } from "../sim/map/kinds.ts"
+import { WALL, type WallList } from "../sim/map/wall-list.ts"
 import type { BoreWalls } from "./bore-walls.ts"
 import { collect } from "./collect.ts"
 import { exitCaps } from "./exit-caps.ts"
@@ -157,21 +158,19 @@ export const barrierWalls = (
 }
 
 interface Walls {
-  /** What stops anyone on foot: buildings, steep ground, barriers, bore walls, the play area's outline. */
-  readonly walk: Float64Array
-  /** The water's edge (the lines' beds, the lakes, river polygons and the sea), which people and animals keep to by choice (none where a road crosses). */
-  readonly shore: Float64Array
-  /** What stops a vehicle: `walk`'s plus slopes over 25°, guard rails, breakwaters, parapets, bore walls and road-exit caps; water is no wall. */
-  readonly drive: Float64Array
-  /** The water's edge for `drive` (open where a drivable road crosses): kept clear by traffic's dead ends and the spawns, never stored. */
-  readonly driveShore: Float64Array
   /**
-   * Each walk and drive wall's level, m a.s.l.: a parapet's is its deck's top, a bore wall's its
-   * tunnel's floor, a wall under a deck's and a house's or a barrier's over a bore deep under it the
-   * ground's there, and it stops only a body whose
-   * ground stands within ONE_LEVEL of it; NaN for every other wall, which stops anyone.
+   * Every wall the map stores: what stops anyone on foot (buildings, steep ground, barriers, bore
+   * walls, the play area's outline), what stops a vehicle (those, slopes over 25°, guard rails,
+   * breakwaters, parapets, bore walls and road-exit caps; water is no wall), one that stops both
+   * once, and last the water's edge (the lines' beds, the lakes, river polygons and the sea), which
+   * people and animals keep to by choice (none where a road crosses). A wall's level is a parapet's
+   * deck's top, a bore wall's tunnel's floor, the ground's for a wall under a deck and for a house's
+   * or a barrier's over a bore deep under it: it stops only a body whose ground stands within
+   * ONE_LEVEL of it; NaN for every other wall, which stops anyone.
    */
-  readonly levels: { readonly walk: Float64Array; readonly drive: Float64Array }
+  readonly list: WallList & { readonly flat: Float64Array }
+  /** The water's edge for vehicles (open where a drivable road crosses): kept clear by traffic's dead ends and the spawns, never stored. */
+  readonly driveShore: Float64Array
   readonly walkCells: number
   readonly shoreCells: number
   readonly driveCells: number
@@ -183,14 +182,6 @@ const WALK = 1,
   DRIVE = 4,
   DRIVE_SHORE = 8
 
-/** The levels of `n` walls (`at` gives each one's) and then of those `after` them, in one array. */
-const levelsOf = (n: number, at: (w: number) => number, after: ReadonlyArray<number>) => {
-  const out = new Float64Array(n + after.length)
-  for (let w = 0; w < n; w++) out[w] = at(w)
-  out.set(after, n)
-  return out
-}
-
 /** Walls with a level: flat (ax, ay, bx, by) pieces and each one's level, m a.s.l. */
 export interface Levelled {
   readonly walls: ReadonlyArray<number>
@@ -198,10 +189,10 @@ export interface Levelled {
 }
 
 /**
- * The walls on grid `g` (`Walls`): the bridges' `parapets` (parapets.ts) among the drive walls, the
- * road tunnels' bore walls `bores` (bore-walls.ts) among the drive walls and, at their levels `onFoot`, the walk
- * walls, and the walls `under` the decks (deck-walls.ts), with those at the lifts and at the steps round
- * the decks' ends, last of both.
+ * The walls on grid `g` (`Walls`): the bridges' `parapets` (parapets.ts) stop vehicles, the
+ * road tunnels' bore walls `bores` (bore-walls.ts) vehicles and, at their levels `onFoot`, people,
+ * and the walls `under` the decks (deck-walls.ts), with those at the lifts and at the steps round
+ * the decks' ends, come last but the water's edge.
  */
 export const buildWalls = (
   g: DmGrid,
@@ -351,71 +342,71 @@ export const buildWalls = (
   }
   // Lists of chunks (`FloatList`): 30 million values as pushed arrays took 0.45 GB of heap, and
   // another 0.24 GB beside them while they were copied into the typed arrays the walls ship as.
-  const walk = new FloatList(),
-    shore = new FloatList(),
-    drive = new FloatList(),
+  const flat = new FloatList(),
     driveShore = new FloatList()
-  boundary(g, blocked, [walk], SLACK, WALK)
-  boundary(g, blocked, [shore], SLACK, SHORE)
-  boundary(g, blocked, [drive], SLACK, DRIVE)
-  boundary(g, blocked, [driveShore], SLACK, DRIVE_SHORE)
-  // Nothing more is added to the water's edges: their lists go to their arrays now.
-  const shoreWalls = shore.toFloat64Array(),
-    driveShoreWalls = driveShore.toFloat64Array()
-  // Each walk and drive wall's level, by wall, but those that stand at every level (NaN).
-  const walkLevels = new Map<number, number>(),
-    driveLevels = new Map<number, number>()
-  const walkers = [walk, walkLevels] as const,
-    vehicles = [drive, driveLevels] as const
-  /** Adds `walls` to the lists `to`, each with its level. */
-  const stand = ({ walls, levels }: Levelled, ...to: ReadonlyArray<typeof walkers>) => {
-    for (const [out, by] of to) {
-      levels.forEach((z, w) => {
-        if (!Number.isNaN(z)) by.set(out.length / 4 + w, z)
-      })
-      append(out, walls)
-    }
+  // The walls that have a level, by wall; and the flags of each run of walls pushed, by where it ends.
+  const levelled = new Map<number, number>(),
+    runsOf: Array<{ readonly end: number; readonly flags: number }> = []
+  /** Flags the walls pushed since the last call. */
+  const flag = (flags: number) => runsOf.push({ end: flat.length / 4, flags })
+  /** Adds `walls` to the list, each with its level, as what `flags` say. */
+  const stand = ({ walls, levels }: Levelled, flags: number) => {
+    levels.forEach((z, w) => {
+      if (!Number.isNaN(z)) levelled.set(flat.length / 4 + w, z)
+    })
+    append(flat, walls)
+    flag(flags)
   }
+  const both = WALL.walk | WALL.drive
+  boundary(g, blocked, [flat], SLACK, WALK)
+  flag(WALL.walk)
+  boundary(g, blocked, [flat], SLACK, DRIVE)
+  flag(WALL.drive)
+  boundary(g, blocked, [driveShore], SLACK, DRIVE_SHORE)
+  // Nothing more is added to the vehicles' water's edge: its list goes to its array now.
+  const driveShoreWalls = driveShore.toFloat64Array()
   // The houses' walls, and the levels of those over a bore deep under them.
   const arches = houseArches(roads)
   buildings.forEach((b, i) =>
     stand(
       houseWalls(b, arches, heights.floors[i] ?? Number.NaN, heights.level, heights.terrain),
-      walkers,
-      vehicles,
+      both,
     ),
   )
   // The barriers' walls, and the levels of those over a bore deep under them.
   const over = boresOf(roads)
-  for (const b of barriers) {
-    const walls = barrierWalls(b, over, heights.level, heights.terrain)
-    if (DRIVE_ONLY.has(b.kind)) stand(walls, vehicles)
-    else stand(walls, walkers, vehicles)
-  }
-  stand(parapets, vehicles)
-  stand(bores, vehicles)
-  stand({ walls: bores.walls, levels: bores.onFoot }, walkers)
-  pushOutline([walk, drive], OUTLINE)
+  for (const b of barriers)
+    stand(
+      barrierWalls(b, over, heights.level, heights.terrain),
+      DRIVE_ONLY.has(b.kind) ? WALL.drive : both,
+    )
+  stand(parapets, WALL.drive)
+  stand(bores, WALL.drive)
+  stand({ walls: bores.walls, levels: bores.onFoot }, WALL.walk)
+  pushOutline([flat], OUTLINE)
+  flag(both)
   // Road-block caps a few metres inside the outline where drivable roads leave the play area.
-  for (const cap of exitCaps(roads)) pushSplit(drive, ...cap)
-  // The levels, those of the walls under the decks after every other.
-  const levels = {
-    walk: levelsOf(walk.length / 4, (w) => walkLevels.get(w) ?? NaN, under.walk.levels),
-    drive: levelsOf(drive.length / 4, (w) => driveLevels.get(w) ?? NaN, under.drive.levels),
+  for (const cap of exitCaps(roads)) pushSplit(flat, ...cap)
+  flag(WALL.drive)
+  stand(under.walk, WALL.walk)
+  stand(under.drive, WALL.drive)
+  // Last, so that every kind's broad phase answers the water's edge after its other walls.
+  boundary(g, blocked, [flat], SLACK, SHORE)
+  flag(WALL.shore)
+  const flags = new Uint8Array(flat.length / 4),
+    levels = new Float64Array(flags.length).fill(Number.NaN)
+  let from = 0
+  for (const run of runsOf) {
+    flags.fill(run.flags, from, run.end)
+    from = run.end
   }
-  append(walk, under.walk.walls)
-  append(drive, under.drive.walls)
-  // Each list's chunks go before the next's array is made: they are what the collection frees.
-  const walkWalls = walk.toFloat64Array()
-  collect()
-  const driveWalls = drive.toFloat64Array()
+  for (const [w, z] of levelled) levels[w] = z
+  // The list's chunks go before anything else is made: they are what the collection frees.
+  const list = { flat: flat.toFloat64Array(), flags, levels }
   collect()
   return {
-    walk: walkWalls,
-    shore: shoreWalls,
-    drive: driveWalls,
+    list,
     driveShore: driveShoreWalls,
-    levels,
     walkCells: blocked.reduce((s, v) => s + (v & WALK), 0),
     shoreCells: blocked.reduce((s, v) => s + ((v & SHORE) >> 1), 0),
     driveCells: blocked.reduce((s, v) => s + ((v & DRIVE) >> 2), 0),

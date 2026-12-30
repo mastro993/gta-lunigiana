@@ -11,6 +11,7 @@ import type { Vec2 } from "@typeonce/ritmo-math"
 import { MEAN } from "../../sim/__tests__/flows.ts"
 import { walkBy } from "../../sim/body.ts"
 import { settleFooting } from "../../sim/footing.ts"
+import { wallsOf } from "../../sim/map/__tests__/wall-kinds.ts"
 import { coverAt, coverName } from "../../sim/map/cover.ts"
 import { atGrade, footZ, roadLevel } from "../../sim/map/ground.ts"
 import {
@@ -47,7 +48,7 @@ test("beaches: no walk wall stands on the sand but a house's or a wall's, so not
       i >= 0 && j >= 0 && i < cols - 1 && j < rows - 1 && WHOLE.cover[j * (cols - 1) + i] === sand
     )
   }
-  const walls = WHOLE.walls.walk
+  const { walls } = wallsOf(WHOLE.walls, "walk")
   let over = 0
   for (let w = 0; w < walls.length; w += 4) {
     const ax = walls[w]!,

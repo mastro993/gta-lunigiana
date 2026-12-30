@@ -96,8 +96,6 @@ export const split = (
   const arrays = [
     rest.heights,
     ...Object.values(rest.walls),
-    ...Object.values(rest.wallIds),
-    ...Object.values(rest.wallLevels),
     rest.trees,
     rest.ids,
     rest.cover,
@@ -131,15 +129,13 @@ export function* assembled({ rest, ids, xy, chunks }: TileParts): Generator<void
     yield
   }
   // Literals with `decodeTile`'s keys in its order, not the clone's own objects: one shape for the tiles of both.
-  const { hash, i, j, heights, walls, wallIds, wallLevels, trees, cover, forest } = rest
+  const { hash, i, j, heights, walls, trees, cover, forest } = rest
   return {
     hash,
     i,
     j,
     heights,
-    walls: { walk: walls.walk, shore: walls.shore, drive: walls.drive },
-    wallIds: { walk: wallIds.walk, shore: wallIds.shore, drive: wallIds.drive },
-    wallLevels: { walk: wallLevels.walk, drive: wallLevels.drive },
+    walls: { flat: walls.flat, flags: walls.flags, levels: walls.levels, ids: walls.ids },
     trees,
     ids: rest.ids,
     cover,

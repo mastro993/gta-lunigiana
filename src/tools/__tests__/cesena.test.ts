@@ -2,6 +2,7 @@ import "../../sim/map/__tests__/use-cesena.ts"
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { wallsOf } from "../../sim/map/__tests__/wall-kinds.ts"
 import { decodeMap } from "../../sim/map/format/global-file.ts"
 import { decodeTile, type Layer, type TileVectors } from "../../sim/map/format/tile-file.ts"
 import { isMotorRoad, isTraffic, TILE, tileKey } from "../../sim/map/kinds.ts"
@@ -39,8 +40,8 @@ const start = (() => {
     return [...byId].sort(([a], [b]) => a - b)
   }
   return {
-    walk: tiles.flatMap((t) => Array.from(t.walls.walk)),
-    drive: tiles.flatMap((t) => Array.from(t.walls.drive)),
+    walk: tiles.flatMap((t) => Array.from(wallsOf(t.walls, "walk").walls)),
+    drive: tiles.flatMap((t) => Array.from(wallsOf(t.walls, "drive").walls)),
     trees: tiles.flatMap((t) => Array.from(t.trees)),
     roads: merged((v) => v.roads).map(([k, line]) => ({ ...map.roads[k]!, ...line })),
     buildings: merged((v) => v.buildings).map(([, b]) => b),

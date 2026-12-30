@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
 
+import { wallList } from "../../sim/map/__tests__/wall-kinds.ts"
 import { MAP_VERSION } from "../../sim/map/format/sections.ts"
 import { packLanes } from "../../sim/map/lane-table.ts"
 import { exitCodeOf, parseArgs } from "../map-diff-args.ts"
@@ -23,6 +24,17 @@ const LANES = {
   tractor: [-1, -1, 1.5, 1.5],
   bus: [-1, -1, 1.75, 1.75],
 }
+
+/** The walls of `MAP`, a kind at a time: two for walkers, one of them for vehicles too, and the shore. */
+const WALLS = {
+  walk: [1, 1, 5, 1, 5, 1, 5, 5],
+  shore: [-11, -10, -11, 10],
+  drive: [1, 1, 5, 1],
+}
+/** `MAP`'s walls with `kinds` in place of theirs. */
+const withWalls = (kinds: Parameters<typeof wallList>[0]): Pick<MonzoneMap, "walls"> => ({
+  walls: { ...MAP.walls, ...wallList({ ...WALLS, ...kinds }) },
+})
 
 const MAP: MonzoneMap = {
   version: MAP_VERSION,
@@ -98,10 +110,7 @@ const MAP: MonzoneMap = {
     walk: [0, 1, 2],
   },
   walls: {
-    walk: [1, 1, 5, 1, 5, 1, 5, 5],
-    shore: [-11, -10, -11, 10],
-    drive: [1, 1, 5, 1],
-    levels: { walk: [NaN, NaN], drive: [NaN] },
+    ...wallList(WALLS),
     reach: 3,
     lattice: {
       walk: [1, 1],
@@ -110,7 +119,6 @@ const MAP: MonzoneMap = {
       traffic: [-11, -10],
       trees: [10, 10],
     },
-    counts: { walk: 2, drive: 1 },
   },
   coarse: {
     cell: 64,
@@ -177,21 +185,17 @@ const CASES: ReadonlyArray<readonly [string, Partial<MonzoneMap>, RegExp]> = [
     { heightmap: { ...MAP.heightmap, cell: 2 } },
     /^nodes: the grids do not line up, so no node is compared$/,
   ],
+  ["walls", withWalls({ walk: [1, 1, 5, 1] }), /^walk: 1 removed, in x 5\.\.5, y 1\.\.5$/],
   [
     "walls",
-    { walls: { ...MAP.walls, walk: [1, 1, 5, 1] } },
-    /^walk: 1 removed, in x 5\.\.5, y 1\.\.5$/,
-  ],
-  [
-    "walls",
-    { walls: { ...MAP.walls, drive: [1, 1, 5, 1, 0, 0, 2, 2] } },
+    withWalls({ drive: [1, 1, 5, 1, 0, 0, 2, 2] }),
     /^drive: 1 added, in x 0\.\.2, y 0\.\.2$/,
   ],
-  ["walls", { walls: { ...MAP.walls, shore: [] } }, /^shore: 1 removed/],
+  ["walls", withWalls({ shore: [] }), /^shore: 1 removed/],
   // A wall that only took a level (a bridge's parapet) is another wall.
   [
     "walls",
-    { walls: { ...MAP.walls, levels: { ...MAP.walls.levels, drive: [148.5] } } },
+    withWalls({ levels: { drive: [148.5] } }),
     /^drive: 1 added, 1 removed, in x 1\.\.5, y 1\.\.1$/,
   ],
   ["trees", { trees: [12, 10, 0.8], treeIds: [7] }, /^1 removed, in x 10\.\.10, y 10\.\.10$/],
@@ -346,7 +350,6 @@ const CASES: ReadonlyArray<readonly [string, Partial<MonzoneMap>, RegExp]> = [
   ],
   ["farms", { farms: [{ building: 0, rural: false, pen: false }] }, /^1 added, 1 removed/],
   ["walls", { walls: { ...MAP.walls, reach: 4 } }, /^reach: 3 -> 4$/],
-  ["walls", { walls: { ...MAP.walls, counts: { walk: 2, drive: 2 } } }, /^counts: drive 1 -> 2$/],
   [
     "coarse",
     { coarse: { ...MAP.coarse, heights: Int16Array.from([100, 111, 120, 130]) } },
@@ -398,10 +401,9 @@ test("the Carabinieri station the build chose is reported under spawns: added, m
 // in the list is its id: a multiset comparison would hide both.
 test("walls of a kind and trees in another order are a difference, beside their adds and removals", () => {
   // Two swapped: one of them moved.
-  assert.deepEqual(
-    diffMaps(MAP, { ...MAP, walls: { ...MAP.walls, walk: [5, 1, 5, 5, 1, 1, 5, 1] } }),
-    [{ category: "walls", lines: ["walk order: 1 of 2 shared segments moved, in x 1..5, y 1..1"] }],
-  )
+  assert.deepEqual(diffMaps(MAP, { ...MAP, ...withWalls({ walk: [5, 1, 5, 5, 1, 1, 5, 1] }) }), [
+    { category: "walls", lines: ["walk order: 1 of 2 shared segments moved, in x 1..5, y 1..1"] },
+  ])
   assert.deepEqual(diffMaps(MAP, { ...MAP, trees: [12, 10, 0.8, 10, 10, 1], treeIds: [7, 3] }), [
     { category: "trees", lines: ["order: 1 of 2 shared trees moved, in x 10..10, y 10..10"] },
   ])
@@ -413,7 +415,7 @@ test("walls of a kind and trees in another order are a difference, beside their 
   assert.deepEqual(
     diffMaps(MAP, {
       ...MAP,
-      walls: { ...MAP.walls, walk: [0, 0, 1, 0, 5, 1, 5, 5, 1, 1, 5, 1] },
+      ...withWalls({ walk: [0, 0, 1, 0, 5, 1, 5, 5, 1, 1, 5, 1] }),
     })[0]!.lines,
     [
       "walk: 1 added, in x 0..1, y 0..0",
@@ -564,8 +566,8 @@ test("a segment with a copy removed is left out of the order, so the others betw
     run = [1, 2, 3, 4, 5].flatMap((x) => [x, 0, x, 1])
   assert.deepEqual(
     diffMaps(
-      { ...MAP, walls: { ...MAP.walls, walk: [0, 0, 0, 1, ...twin, ...run, ...twin] } },
-      { ...MAP, walls: { ...MAP.walls, walk: [0, 0, 0, 2, ...twin, ...run] } },
+      { ...MAP, ...withWalls({ walk: [0, 0, 0, 1, ...twin, ...run, ...twin] }) },
+      { ...MAP, ...withWalls({ walk: [0, 0, 0, 2, ...twin, ...run] }) },
     ),
     [{ category: "walls", lines: ["walk: 1 added, 2 removed, in x 0..9, y 0..9"] }],
   )
@@ -610,7 +612,7 @@ test("a key diffMaps does not compare, at the top level or inside a part it read
     lights: [1, 2],
     heightmap: { ...MAP.heightmap, scale: 10 },
     graph: { ...MAP.graph, signals: [0] },
-    walls: { ...MAP.walls, fence: [0, 0, 1, 1] },
+    walls: { ...MAP.walls, moss: [0, 0, 1, 1] },
   } as MonzoneMap
   assert.deepEqual(diffMaps(MAP, added), [
     {
@@ -619,7 +621,7 @@ test("a key diffMaps does not compare, at the top level or inside a part it read
         "lights: differs",
         "heightmap.scale: differs",
         "graph.signals: differs",
-        "walls.fence: differs",
+        "walls.moss: differs",
       ],
     },
   ])

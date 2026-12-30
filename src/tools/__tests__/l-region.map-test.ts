@@ -6,6 +6,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { wallsOf } from "../../sim/map/__tests__/wall-kinds.ts"
 import { useDiskMap } from "../../sim/map/source.ts"
 import { placeFrom } from "../../sim/sky/place.ts"
 import { centroid, pointInRing, ringBox, segDist2 } from "../geometry.ts"
@@ -56,7 +57,14 @@ test(
   "outline walls, walk and drive, run end to end along every edge of the L, and the game finds them there",
   { skip },
   () => {
-    assertOutlineWalls(WHOLE!.walls, EDGES, sim!.wallsNear)
+    assertOutlineWalls(
+      {
+        walk: wallsOf(WHOLE!.walls, "walk").walls,
+        drive: wallsOf(WHOLE!.walls, "drive").walls,
+      },
+      EDGES,
+      sim!.wallsNear,
+    )
   },
 )
 
@@ -279,7 +287,7 @@ test("no wall of the L lies wholly more than 5 m outside its play area", { skip 
   const { inPlay, outlineDistance } = sim!
   const out = (x: number, y: number) => !inPlay(x, y) && outlineDistance(x, y) > 5
   for (const kind of ["walk", "shore", "drive"] as const) {
-    const flat = WHOLE!.walls[kind]
+    const flat = wallsOf(WHOLE!.walls, kind).walls
     for (let w = 0; w < flat.length; w += 4) {
       const ax = flat[w]!,
         ay = flat[w + 1]!,

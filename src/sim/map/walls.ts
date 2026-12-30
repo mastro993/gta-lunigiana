@@ -9,77 +9,46 @@ import { MAP } from "./global.ts"
 import { pushTrunk, TRUNK } from "./kinds.ts"
 import { CELL, cellBox, type CellGrid, cellGrid, queryCells } from "./lattice.ts"
 import { derived, eachTile, type Tile } from "./tiles.ts"
+import { WALL, wallsSaying } from "./wall-list.ts"
 
 /** The kinds of wall `wallsNear` answers. */
 export type WallKind = "walk" | "land" | "drive" | "traffic"
 
-/** A wall broad phase over one tile's flat (ax, ay, bx, by) segments, and each one's level (NaN for none). */
-interface Walls {
-  readonly flat: ArrayLike<number>
-  readonly levels: ArrayLike<number>
-  readonly grid: CellGrid
+/** What a wall says (`WALL`) to stand in each kind's answers. */
+const SAYING: Readonly<Record<WallKind, number>> = {
+  walk: WALL.walk,
+  land: WALL.walk | WALL.shore,
+  drive: WALL.drive,
+  traffic: WALL.drive | WALL.shore,
 }
 
-/** `a`'s values then `b`'s. */
-const joined = <A extends Float64Array | Int32Array>(
-  a: A,
-  b: ArrayLike<number>,
-  offset = 0,
-  make: (n: number) => A,
-): A => {
-  const out = make(a.length + b.length)
-  out.set(a)
-  for (let k = 0; k < b.length; k++) out[a.length + k] = b[k]! + offset
-  return out
+/** A broad phase over the walls of one kind in a tile: the grid's item k is the tile's wall `at[k]`. */
+interface Walls {
+  readonly walls: Tile["data"]["walls"]
+  readonly at: Int32Array
+  readonly grid: CellGrid
 }
 
 /** The tile's broad phase of wall `kind` on the kind's lattice, its walls answering in the whole map's order. */
 const wallGrid = (tile: Tile, kind: WallKind): Walls => {
-  const { walls, wallIds, wallLevels } = tile.data,
-    { counts, lattice } = MAP.walls
-  // The land and traffic broad phases hold the walk or drive walls, then the shore's after every one of them.
-  const flat =
-      kind === "walk" || kind === "drive"
-        ? walls[kind]
-        : joined(
-            kind === "land" ? walls.walk : walls.drive,
-            walls.shore,
-            0,
-            (n) => new Float64Array(n),
-          ),
-    ids =
-      kind === "walk" || kind === "drive"
-        ? wallIds[kind]
-        : joined(
-            kind === "land" ? wallIds.walk : wallIds.drive,
-            wallIds.shore,
-            kind === "land" ? counts.walk : counts.drive,
-            (n) => new Int32Array(n),
-          ),
-    // The shore's walls have no level.
-    levels =
-      kind === "walk" || kind === "drive"
-        ? wallLevels[kind]
-        : joined(
-            kind === "land" ? wallLevels.walk : wallLevels.drive,
-            new Float64Array(walls.shore.length / 4).fill(NaN),
-            0,
-            (n) => new Float64Array(n),
-          )
+  const { walls } = tile.data,
+    { flat, flags, ids } = walls,
+    at = wallsSaying(flags, SAYING[kind])
   const grid = cellGrid(
-    flat.length / 4,
-    (i) => {
-      const ax = flat[4 * i]!,
+    at.length,
+    (k) => {
+      const i = at[k]!,
+        ax = flat[4 * i]!,
         ay = flat[4 * i + 1]!,
         bx = flat[4 * i + 2]!,
         by = flat[4 * i + 3]!
       return [Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by)]
     },
-    ids,
-    lattice[kind],
+    Int32Array.from(at, (i) => ids[i]!),
+    MAP.walls.lattice[kind],
     CELL,
   )
-  return { flat, levels, grid }
+  return { walls, at, grid }
 }
 
 /** Each tile's broad phase of each wall kind, built on first use. */
@@ -215,8 +184,12 @@ export const wallsNear = (
     wallTiles.push(walls)
     wallGrids.push(walls.grid)
   })
-  queryCells(wallGrids, MAP.walls.lattice[kind], CELL, minX, minY, maxX, maxY, (g, i) => {
-    const { flat, levels } = wallTiles[g]!
+  queryCells(wallGrids, MAP.walls.lattice[kind], CELL, minX, minY, maxX, maxY, (g, k) => {
+    const {
+        walls: { flat, levels },
+        at,
+      } = wallTiles[g]!,
+      i = at[k]!
     add(flat[4 * i]!, flat[4 * i + 1]!, flat[4 * i + 2]!, flat[4 * i + 3]!, levels[i]!)
   })
   treesIn(minX - TRUNK / 2, minY - TRUNK / 2, maxX + TRUNK / 2, maxY + TRUNK / 2, (x, y) => {

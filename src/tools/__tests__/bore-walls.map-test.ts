@@ -5,6 +5,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { wallsOf } from "../../sim/map/__tests__/wall-kinds.ts"
 import { latticeGround, levelOn } from "../build-ground.ts"
 import { type JoinedMap, readWholeMap, wholeMap } from "../map-file.ts"
 import { boreFaults, CAR, floorFaults, WALKER } from "./bore-walls.ts"
@@ -19,16 +20,11 @@ test("bore walls: a car and someone on foot on a road tunnel's floor meet a wall
   const faults = maps.flatMap(([name, map]) => {
     const ground = latticeGround(map.heightmap, (n) => map.heightmap.data[n]!, map.roads),
       level = levelOn(ground),
-      { walk, drive, levels } = map.walls
+      walk = wallsOf(map.walls, "walk"),
+      drive = wallsOf(map.walls, "drive")
     return [
-      ...boreFaults(map.roads, CAR, { walls: drive, levels: levels.drive }, level, ground.terrainZ),
-      ...boreFaults(
-        map.roads,
-        WALKER,
-        { walls: walk, levels: levels.walk },
-        level,
-        ground.terrainZ,
-      ),
+      ...boreFaults(map.roads, CAR, drive, level, ground.terrainZ),
+      ...boreFaults(map.roads, WALKER, walk, level, ground.terrainZ),
       ...floorFaults(map.roads, level, ground),
     ].map((f) => `${name}: ${f}`)
   })

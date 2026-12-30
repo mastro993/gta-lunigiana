@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { WALL } from "../../wall-list.ts"
 import { toWords } from "../baked-tables.ts"
 import {
   decodeTile,
@@ -23,17 +24,14 @@ const tile = {
   heights: Int16Array.from({ length: TILE_NODES * TILE_NODES }, (_, k) => ((k * 7) % 4001) - 2000),
   walls: {
     // x from the origin: 0 then 32767 dm, then back to 0: deltas +32767 and −32767, the widest 2-byte zigzag codes
-    walk: Float64Array.from([-2100, -100, 1176.7, 3176.7, -2100, -99.9, -2000.5, 0.3]),
-    shore: Float64Array.from([-1999.5, 2.5, -1990.5, 4.5]),
-    drive: new Float64Array(),
+    flat: Float64Array.from([
+      -2100, -100, 1176.7, 3176.7, -2100, -99.9, -2000.5, 0.3, -1999.5, 2.5, -1990.5, 4.5,
+    ]),
+    flags: Uint8Array.from([WALL.walk | WALL.drive, WALL.drive, WALL.shore]),
+    // walls at every level, and one at the highest level that fits
+    levels: Float64Array.from([NaN, 3276.7, NaN]),
+    ids: Int32Array.from([0, 7, 30]),
   },
-  wallIds: {
-    walk: Int32Array.from([0, 7]),
-    shore: Int32Array.from([3]),
-    drive: new Int32Array(),
-  },
-  // a wall at every level, and one at the highest level that fits
-  wallLevels: { walk: Float64Array.from([NaN, 3276.7]), drive: new Float64Array() },
   // trees off their lattice cells' guesses, one 32 km out; a 12 m tree with a 3.5 m crown, and the
   // tallest canopy's with the widest crown
   trees: Float64Array.from([-2100, -100, 15_395, 30667, 1999, 162_640]),
@@ -145,11 +143,9 @@ test("encodeTile and decodeTile round-trip a tile (negative values, the widest d
     () =>
       encodeTile({
         ...tile,
-        walls: { ...tile.walls, drive: Float64Array.from([-2100, -100, 1176.8, 0]) },
-        wallIds: { ...tile.wallIds, drive: Int32Array.from([0]) },
-        wallLevels: { ...tile.wallLevels, drive: [NaN] },
+        walls: { flat: [-2100, -100, 1176.8, 0], flags: [WALL.drive], levels: [NaN], ids: [0] },
       }),
-    /tile -1_0 drive walls: 32768 at 2 is 32768 from the value 2 back, too far for 2 bytes/,
+    /tile -1_0 walls: 32768 at 2 is 32768 from the value 2 back, too far for 2 bytes/,
   )
   assert.throws(
     () =>
@@ -161,20 +157,20 @@ test("encodeTile and decodeTile round-trip a tile (negative values, the widest d
     /tile -1_0 cover: 3 values where the file holds 250000/,
   )
   assert.throws(
-    () => encodeTile({ ...tile, wallLevels: { ...tile.wallLevels, walk: [NaN, 3276.8] } }),
-    /tile -1_0 walk wall levels: 3276.8 at 1 does not fit int16/,
+    () => encodeTile({ ...tile, walls: { ...tile.walls, levels: [NaN, 3276.8, NaN] } }),
+    /tile -1_0 wall levels: 3276.8 at 1 does not fit int16/,
   )
   assert.throws(
-    () => encodeTile({ ...tile, wallLevels: { ...tile.wallLevels, walk: [NaN] } }),
-    /tile -1_0 walk wall levels: 1 values where the file holds 2/,
+    () => encodeTile({ ...tile, walls: { ...tile.walls, levels: [NaN] } }),
+    /tile -1_0 wall levels: 1 values where the file holds 3/,
   )
 })
 
 test("encodeTile refuses sections that share a count but disagree, and decodeTile a file whose sections do not end with it", () => {
-  // the walk walls' count is their segments' (2), which their ids share
+  // the walls' count is their segments' (3), which their ids share
   assert.throws(
-    () => encodeTile({ ...tile, wallIds: { ...tile.wallIds, walk: Int32Array.from([0]) } }),
-    /tile -1_0 walk wall ids: 1 values where the file holds 2/,
+    () => encodeTile({ ...tile, walls: { ...tile.walls, ids: Int32Array.from([0]) } }),
+    /tile -1_0 wall ids: 1 values where the file holds 3/,
   )
   assert.throws(
     () => encodeTile({ ...tile, ids: Int32Array.from([5]) }),

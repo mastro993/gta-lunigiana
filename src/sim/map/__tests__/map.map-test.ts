@@ -31,6 +31,7 @@ import {
   type Segment,
   wallsNear,
 } from "../index.ts"
+import { WALL, wallsSaying } from "../wall-list.ts"
 import { allNodes, edgeAt, nodeAt } from "./graph-at.ts"
 import { bucketed, segsOf, WHOLE } from "./map-checks.ts"
 
@@ -754,7 +755,8 @@ const underEdge = (s: Segment & { readonly level?: number }, z: number) => {
 }
 
 test("walls: none on a road; only buildings and barriers come inside w/2, and in its outer metre a walk wall under the edge of a road over it", () => {
-  assert.ok(WHOLE.walls.walk.length > 0 && WHOLE.walls.drive.length > 0)
+  for (const flag of [WALL.walk, WALL.drive])
+    assert.ok(wallsSaying(WHOLE.walls.flags, flag).length > 0)
   const near = (x: number, y: number, ring: ReadonlyArray<number>, d: number) =>
     inRing(x, y, ring) || segsOf(ring, true).some((s) => segmentDistance(s, x, y) < d)
   // A barrier's walls are its edges cut into pieces of at most 16 m, each end rounded to 0.1 m

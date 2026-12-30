@@ -12,6 +12,7 @@ import { wholeMap } from "../../../tools/map-file.ts"
 import { ROAD_LIFT } from "../ground.ts"
 import { heightAt, inPlay, isDrivable, roadClassOf } from "../index.ts"
 import { type At, chainsOf, driven, type Piece, ROUNDING } from "./seam-chains.ts"
+import { wallsOf } from "./wall-kinds.ts"
 
 const WHOLE = wholeMap()
 
@@ -150,7 +151,7 @@ test("zeri seams: every road crossing a seam is one piece across it, ends nowher
 test("zeri seams: no wall ends alone on a seam, and walls of every kind cross each", () => {
   const point = (x: number, y: number) => `${Math.round(x * 10)},${Math.round(y * 10)}`
   for (const kind of ["walk", "drive", "shore"] as const) {
-    const w = WHOLE.walls[kind],
+    const w = wallsOf(WHOLE.walls, kind).walls,
       ends = new Map<string, number>()
     for (let k = 0; k < w.length; k += 4)
       for (const e of [0, 2]) {

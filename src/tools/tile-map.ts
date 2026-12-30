@@ -14,6 +14,7 @@ import {
 } from "../sim/map/format/tile-file.ts"
 import type { Area, Barrier, Building, MonzoneMap, Road, Spawn, Water } from "../sim/map/index.ts"
 import { TILE, tileKey } from "../sim/map/kinds.ts"
+import { WALL, type WallList } from "../sim/map/wall-list.ts"
 import { placeFrom } from "../sim/sky/place.ts"
 import { type Bakes, landBakes } from "./bake-landings.ts"
 import { listedNodes } from "./grid-tiles.ts"
@@ -50,13 +51,8 @@ export interface BuiltMap extends Omit<
   readonly heightmap: MonzoneMap["heightmap"] & { readonly data: Int16Array }
   /** The tiles to cut and write, the region's (`tiles` in region.ts): those of the bounds' box its parts leave out (an L's notch) are not. */
   readonly tiles: ReadonlyArray<{ readonly i: number; readonly j: number }>
-  readonly walls: {
-    readonly walk: ArrayLike<number>
-    readonly shore: ArrayLike<number>
-    readonly drive: ArrayLike<number>
-    /** Each walk and drive wall's level, m a.s.l. (a bridge's parapet's, a wall's under a deck or of a house or a barrier over a bore), NaN for one that stands at every level. */
-    readonly levels: { readonly walk: ArrayLike<number>; readonly drive: ArrayLike<number> }
-  }
+  /** Every wall, the water's edge after all the others: the order each kind's broad phase answers in. */
+  readonly walls: WallList
   /**
    * The trees in parts, each a tile's (the scatter's, trees.ts) or any other cut of them, in id
    * order, no id in two: each part's flat (x, y, size) triples, x and y whole metres and the size
@@ -185,29 +181,25 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
   // Each wall in the tile of its midpoint, and each kind's lattice corner: the lowest corner of any
   // of its walls, where the whole map's broad phase put it.
   let reach = 0
+  const { flat, flags, levels } = map.walls
   const low = {
     walk: [Infinity, Infinity],
     shore: [Infinity, Infinity],
     drive: [Infinity, Infinity],
   }
-  const wallsOf = Object.fromEntries(
-    (["walk", "shore", "drive"] as const).map((kind) => {
-      const flat = map.walls[kind]
-      return [
-        kind,
-        bySlot(flat.length / 4, slots, (w) => {
-          const ax = flat[4 * w]!,
-            ay = flat[4 * w + 1]!,
-            bx = flat[4 * w + 2]!,
-            by = flat[4 * w + 3]!
-          reach = Math.max(reach, Math.abs(bx - ax) / 2, Math.abs(by - ay) / 2)
-          low[kind][0] = Math.min(low[kind][0]!, ax, bx)
-          low[kind][1] = Math.min(low[kind][1]!, ay, by)
-          return slotAt((ax + bx) / 2, (ay + by) / 2)
-        }),
-      ]
-    }),
-  ) as Record<"walk" | "shore" | "drive", (s: number) => Int32Array>
+  const wallsOf = bySlot(flags.length, slots, (w) => {
+    const ax = flat[4 * w]!,
+      ay = flat[4 * w + 1]!,
+      bx = flat[4 * w + 2]!,
+      by = flat[4 * w + 3]!
+    reach = Math.max(reach, Math.abs(bx - ax) / 2, Math.abs(by - ay) / 2)
+    for (const kind of ["walk", "shore", "drive"] as const)
+      if ((flags[w]! & WALL[kind]) !== 0) {
+        low[kind][0] = Math.min(low[kind][0]!, ax, bx)
+        low[kind][1] = Math.min(low[kind][1]!, ay, by)
+      }
+    return slotAt((ax + bx) / 2, (ay + by) / 2)
+  })
   const treesOf = map.trees.map(({ trees }) =>
     bySlot(trees.length / 3, slots, (t) => slotAt(trees[3 * t]!, trees[3 * t + 1]!)),
   )
@@ -316,9 +308,7 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
         })
         return out
       }
-      const walk = wallsOf.walk(s),
-        shore = wallsOf.shore(s),
-        drive = wallsOf.drive(s)
+      const walls = wallsOf(s)
       // The part's trees that fall in the tile, a part at a time, and merged by id: a tile's own part
       // is the only one in the build.
       const trees = mergeTrees(
@@ -336,14 +326,10 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
         j,
         heights,
         walls: {
-          walk: flatOf(map.walls.walk, walk, 4),
-          shore: flatOf(map.walls.shore, shore, 4),
-          drive: flatOf(map.walls.drive, drive, 4),
-        },
-        wallIds: { walk, shore, drive },
-        wallLevels: {
-          walk: flatOf(map.walls.levels.walk, walk, 1),
-          drive: flatOf(map.walls.levels.drive, drive, 1),
+          flat: flatOf(flat, walls, 4),
+          flags: Uint8Array.from(walls, (w) => flags[w]!),
+          levels: flatOf(levels, walls, 1),
+          ids: walls,
         },
         trees: trees.trees,
         ids: trees.ids,
@@ -378,7 +364,6 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
       traffic: corner("drive", "shore"),
       trees: map.treeCorner,
     },
-    counts: { walk: map.walls.walk.length / 4, drive: map.walls.drive.length / 4 },
   }
   // Over the listed tiles' nodes: an unlisted tile's have no ground of their own.
   const place = placeFrom(map.origin, map.heightmap, listedNodes(map.heightmap, map.tiles))

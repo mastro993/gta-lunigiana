@@ -24,6 +24,7 @@ import type {
 } from "../sim/map/index.ts"
 import { TILE, tileKey } from "../sim/map/kinds.ts"
 import { MAP_URL, readMapFile } from "../sim/map/source.ts"
+import type { WallList } from "../sim/map/wall-list.ts"
 import { decodeUpgraded } from "./map-upgrade.ts"
 import { mapDir, type Region } from "./region.ts"
 import { mergeTrees } from "./trees.ts"
@@ -41,14 +42,8 @@ export interface JoinedMap extends Omit<
   readonly barriers: ReadonlyArray<Barrier>
   /** `cols` × `rows` nodes, decimetres, row-major from the south-west node. */
   readonly heightmap: MonzoneMap["heightmap"] & { readonly data: ArrayLike<number> }
-  /** The global walls' broad-phase facts, and every flat (ax, ay, bx, by) wall in the whole map's order. */
-  readonly walls: MonzoneMap["walls"] & {
-    readonly walk: ArrayLike<number>
-    readonly shore: ArrayLike<number>
-    readonly drive: ArrayLike<number>
-    /** Each walk and drive wall's level, m a.s.l. (a bridge's parapet's, a wall's under a deck or of a house or a barrier over a bore), NaN for one that stands at every level. */
-    readonly levels: { readonly walk: ArrayLike<number>; readonly drive: ArrayLike<number> }
-  }
+  /** The global walls' broad-phase facts, and every wall in the whole map's order. */
+  readonly walls: MonzoneMap["walls"] & WallList
   /** Every farm, in the whole map's order (by building). */
   readonly farms: ReadonlyArray<FarmEntry>
   /** Every lamp, in the whole map's order (by id). */
@@ -136,35 +131,20 @@ const joined = (
   const data = new Int16Array(cols * rows),
     cover = new Uint8Array((cols - 1) * (rows - 1)),
     forest = new Uint8Array(cover.length)
-  const flat = (kind: "walk" | "shore" | "drive") => {
-    const out = new Float64Array(listed.reduce((sum, t) => sum + t.walls[kind].length, 0))
-    if (whole)
-      for (const t of listed)
-        t.wallIds[kind].forEach((id, k) =>
-          out.set(t.walls[kind].subarray(4 * k, 4 * k + 4), 4 * id),
-        )
-    else {
-      let at = 0
-      for (const t of listed) {
-        out.set(t.walls[kind], at)
-        at += t.walls[kind].length
-      }
+  const count = listed.reduce((sum, t) => sum + t.walls.ids.length, 0),
+    walls = {
+      flat: new Float64Array(4 * count),
+      flags: new Uint8Array(count),
+      levels: new Float64Array(count),
     }
-    return out
-  }
-  const levels = (kind: "walk" | "drive") => {
-    const out = new Float64Array(listed.reduce((sum, t) => sum + t.wallIds[kind].length, 0))
-    if (whole)
-      for (const t of listed) t.wallIds[kind].forEach((id, k) => (out[id] = t.wallLevels[kind][k]!))
-    else {
-      let at = 0
-      for (const t of listed) {
-        out.set(t.wallLevels[kind], at)
-        at += t.wallLevels[kind].length
-      }
-    }
-    return out
-  }
+  let next = 0
+  for (const { walls: held } of listed)
+    held.ids.forEach((id, k) => {
+      const at = whole ? id : next++
+      walls.flat.set(held.flat.subarray(4 * k, 4 * k + 4), 4 * at)
+      walls.flags[at] = held.flags[k]!
+      walls.levels[at] = held.levels[k]!
+    })
   for (const t of listed) {
     const { i, j } = t
     for (let r = 0; r < TILE_NODES; r++)
@@ -193,13 +173,7 @@ const joined = (
     roads,
     roadIds,
     heightmap: { ...heightmap, ...grid, data },
-    walls: {
-      ...global.walls,
-      walk: flat("walk"),
-      shore: flat("shore"),
-      drive: flat("drive"),
-      levels: { walk: levels("walk"), drive: levels("drive") },
-    },
+    walls: { ...global.walls, ...walls },
     farms,
     lamps,
     trees,
