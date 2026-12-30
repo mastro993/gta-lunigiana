@@ -7,16 +7,22 @@
  */
 import type { Building } from "../../sim/map/index.ts"
 import { hash01 } from "../../tools/geometry.ts"
-import type { Triangles } from "../geometry.ts"
+import type { Sink, Triangles } from "../geometry.ts"
 import { terrainY } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
+import { type Balcony, balconiesOf, drawBalconies } from "./balconies.ts"
+import { type Club, clubOf, drawClub } from "./beach-club.ts"
 import { drawChurchFront } from "./church-front.ts"
 import { drawCorbels, drawCornices, drawHoops } from "./courses.ts"
 import { doorEdge } from "./facades.ts"
+import { drawFrontage, type Frontage, frontageOf } from "./frontage.ts"
 import { drawBars, drawSkylights } from "./glass.ts"
 import type { Look } from "./materials.ts"
+import { drawOpenFront, type OpenFront, openFrontOf } from "./open-front.ts"
+import { drawOverDoor } from "./over-door.ts"
 import type { Wing } from "./roofs.ts"
-import { drawStairs, type Stairs } from "./stairs.ts"
+import { drawStairs, type Stairs, stairsOf } from "./stairs.ts"
+import { drawTerrace } from "./terrace.ts"
 import { drawBattlements, drawBelfry } from "./towers.ts"
 import { block, pointOn, type Wall, wallsOf } from "./walls.ts"
 
@@ -81,15 +87,47 @@ const drawWoodpile = (tris: Triangles, b: Building): void => {
   )
 }
 
-/** Draws the details of `b`: what its look carries, and its `stairs`, which `piece.ts` works out first, as they take windows' places. An annex has no chimney or front of its own. */
+/** The details of one building that take windows' places: worked out once, before its openings are drawn. */
+export interface Fittings {
+  readonly stairs: Stairs | undefined
+  /** A hay barn's open front, which leaves nothing else on it. */
+  readonly open: OpenFront | undefined
+  readonly frontage: Frontage | undefined
+  readonly balconies: ReadonlyArray<Balcony>
+  readonly club: Club | undefined
+}
+
+/** The fittings of `b`, drawn as `look`. */
+export const fittingsOf = (b: Building, look: Look): Fittings => {
+  const open = look.details.openFront === true ? openFrontOf(b, look.eave) : undefined,
+    frontage = open === undefined ? frontageOf(b, look) : undefined
+  return {
+    stairs: look.stairs ? stairsOf(b, look.eave) : undefined,
+    open,
+    frontage,
+    balconies: balconiesOf(b, look, frontage),
+    club: look.details.club === true ? clubOf(b) : undefined,
+  }
+}
+
+/** Draws the details of `b`: its `fittings`, and what else its look carries. An annex has no chimney or front of its own. */
 export const drawDetails = (
-  tris: Triangles,
+  sink: Sink,
   b: Building,
   look: Look,
-  stairs: Stairs | undefined,
+  { stairs, open, frontage, balconies, club }: Fittings,
 ): void => {
-  const { details, roof, chimneys } = look,
+  const tris = sink.solid,
+    { details, roof, chimneys } = look,
     main = b.annexOf === undefined
+  if (open !== undefined) drawOpenFront(tris, b, open)
+  if (frontage !== undefined) {
+    drawFrontage(sink, b, frontage)
+    drawOverDoor(tris, b, look, frontage)
+  }
+  drawBalconies(tris, look, balconies)
+  if (club !== undefined) drawClub(tris, b, look, club)
+  if (look.terrace) drawTerrace(tris, b, look)
   if (main && chimneys > 0 && (roof.form === "hip" || roof.form === "gable"))
     drawChimneys(tris, b, roof.wings[0]!, look, chimneys)
   if (stairs !== undefined) drawStairs(tris, stairs, wallsOf(b.outer)[stairs.edge]!, look)

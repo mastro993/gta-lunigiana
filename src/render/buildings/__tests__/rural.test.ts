@@ -18,14 +18,14 @@ import {
   house,
   L,
   oblong,
-  openGround,
+  openSpot,
   over,
   placed,
   WEDGE,
 } from "./shapes.ts"
 
 /** Where a front stands with nothing before it. */
-const [X, Y] = openGround()
+const [X, Y] = openSpot(16, 10)
 /** The highest ground 1 m before a front 16 m long there, render y. */
 const HIGHEST = Math.max(
   ...Array.from({ length: 33 }, (_, k) => terrainY(X + k / 2, Y - 1)),

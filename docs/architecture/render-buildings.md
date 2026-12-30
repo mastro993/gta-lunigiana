@@ -13,7 +13,8 @@ churches, towers and castles), `homes.ts` (villas, villette, blocks of flats, be
 `public.ts` (public buildings and shops) and `rural.ts` (farms, works, sheds, garages, ruins and
 building sites). A recipe names its roof's forms and covers, its walls', shutters' and door's
 colours, each a list the id draws from, a value listed twice twice as often, and its details;
-`materials.ts` holds the lists they share. The roofs' colours are orthophoto medians, the rest
+`materials.ts` holds the lists they share. A villa and a villetta by the sea take a recipe of their
+own (`SEASIDE` in `homes.ts`, [The coast](#the-coast)). The roofs' colours are orthophoto medians, the rest
 design values (`palette.ts`); bare stone takes one of three sandstones, each darker, as it is or
 lighter (`STONE`), so a borgo's walls differ.
 
@@ -65,10 +66,14 @@ a roof's form, or to which of the palette's colours a type takes, is a reload.
 **Details** (`Details` in `materials.ts`, drawn by `details.ts`) are shapes a recipe asks for by
 name, in vertex colours in the chunk's solid mesh, on the surveyed footprint and height. They move
 no opening, so a change to one is a reload. Nothing in the sim meets them: they stand 1.1 m out of
-the walls at most. The farms' and the works' have [a section of their own](#farms-and-works).
-- Chimneys stand by the ridge of three borgo houses in four, of every tower house and, one or two,
-  of a palazzo and of three farmhouses in four; a flat roof and an annex have none. The doors of 40%
-  of the borgo houses and of every tower house, palazzo, church, tower and castle have round heads.
+the walls at most, but for a canopy and a veranda on posts. Those that take windows' places
+(`Fittings`: the outside stairs, the front's, a barn's open front, the balconies, a beach club's
+cabins) are worked out once, before the openings are drawn. The farms' and the works' have [a section
+of their own](#farms-and-works).
+- Chimneys stand by the ridge of three borgo houses in four, of every tower house, of two villette
+  in three, of every other row house and, one or two, of a palazzo, a villa and three farmhouses in
+  four; a flat roof and an annex have none. The doors of 40% of the borgo houses and of every tower
+  house, palazzo, church, tower and castle have round heads.
 - Stone stairs (`stairs.ts`) climb to a first-floor door on one borgo house in eight: 30% ask for
   them, and four in nine of those have a wall for them. Half the farmhouses ask for them, and one in
   five has them. The door takes a window's place, on a wall that is not the front, where no building
@@ -94,6 +99,41 @@ the walls at most. The farms' and the works' have [a section of their own](#farm
   stacked by a wall.
 - `topOf` is the walls' and the roof's alone: a chimney, a merlon or a front's gable is too slim to
   hide anyone, and opens no see-through cut.
+
+## Modern homes
+
+**The modern homes** (`homes.ts`) carry what lives on their walls and roofs, each by its id; an annex
+has none of it but its house's shutters and terrace.
+- **Balconies** (`balconies.ts`) hang on every upper storey, 1.1 m out: a slab and a railing 1 m tall,
+  of painted iron or a plaster parapet, drawn as one panel (bars would be thinner than a texel). A
+  row house has one over its door or none, a villetta a wide one too; a palazzina and a condominio
+  have them front and back, one to a pair of windows or one all along the wall. They stand before the
+  columns of windows the rhythm sets, whose windows open down to the balcony's floor. One is left out
+  where its slab would hang lower than a door's head over the ground under it, or where another
+  building, a road, a street lantern or a sign's board is in its way (`room.ts`). 18,500 of the 41,000
+  homes that are no annex have some, 42,000 in all: nearly half of the villette have one storey alone.
+- **Roller shutters** hang part-way down the windows of every palazzina and condominio, and of three
+  villette and four row houses in ten, in place of leaves.
+- **Garages**: a garage door, 2.5 m wide at most, stands on the wider side of the house's own, on a
+  front of 5 m or more by a road (`garageOf` in `frontage.ts`): 3,800 villette, 1,250 row houses and
+  1,700 palazzine have one. A shop's windows take the front instead. The `garage` type keeps its own
+  recipe in `rural.ts`.
+- **Terraces** (`terrace.ts`): a share of the flat roofs, 3,000 of them, is paved in pale stone behind
+  an iron railing on the parapet. 1,400 have an awning on four posts: an annex has none, nor a roof
+  too narrow for one or with another unit standing in its place.
+
+## The coast
+
+**The coast** reads its place from the whole map's coarse land cover (`towardSea` in `seaside.ts`:
+the way to the sea within 500 m), so a building looks the same whichever tiles are in memory.
+- A villa or a villetta there is white or pale, with blue or green shutters, a wide balcony more
+  often, and a terrace on every flat roof: 514 are, 170 of them with a terrace.
+- A stabilimento (`beach-club.ts`) has a veranda of striped canvas on its longest wall toward the
+  sea, 2.4 m out on posts, and changing cabins along its others but its door's: a row of doors in turn
+  of the club's colour and white, in the windows' place, with a band of that colour round a flat roof.
+  Of 152, 129 have cabins, 95 a wall to the sea and 59 the veranda; the others' would hang at a
+  walker's head or over another building. No beach umbrellas stand on the sand: they would be up in
+  January too, off the footprint and with nothing to stop a walker.
 
 ## Farms and works
 
@@ -121,8 +161,9 @@ The counts are Lunigiana's, on 2026-12-29.
 ## Fronts
 
 **Fronts** (`frontage.ts`) show a building's use on its front's ground storey, by its sign
-(`TRADES` in `signs.ts`) or its recipe. The frontage is worked out before the openings are drawn,
-and the windows it stands before are left out; no column moves, so a change to one is a reload.
+(`TRADES` in `signs.ts`) or its recipe (a house's garage: [Modern homes](#modern-homes)). The
+frontage is worked out before the openings are drawn, and the windows it stands before are left out;
+no column moves, so a change to one is a reload.
 - A tenant's **sign** is a board over the door, 4.2 by 1 m at most, in two colours and with no text:
   the Poste's yellow and blue, a pharmacy's white and green under a green cross, a bar's red, a
   bank's green, a hotel's dark red, a tobacconist's blue. It hangs over the door's head, or before it
@@ -146,7 +187,7 @@ and the windows it stands before are left out; no column moves, so a change to o
   shortens on rising ground, and where that is not enough it is left out), an awning or a canopy is
   left out where any of it would hang over a road, but for a canopy 3.5 m over it or more, as the
   tallest van is 2.65 m, and a canopy, a balcony or a flag where another building stands in its way
-  (`room.ts`, which the outside stairs ask too).
+  (`room.ts`, which the outside stairs and the balconies ask too).
 
 ## Out of use
 
@@ -214,6 +255,30 @@ download. `pnpm playtest drive` holds 16.8 ms in 6 runs of 6 (main: 5 of 6, one 
 drive through Sarzana (`--route=-14600,-6300,-13400,-5200,-14300,-4500,-12900,-6300`) holds it in 11
 runs of 12 (main: 10 of 12); the others, in one stretch on a busy machine, had a frame of 116.7 ms
 (main: 50 and 33.3 ms).
+
+The modern homes' and the coast's details cost most where villette and blocks stand thickest (issue
+#164, 2026-12-29, against main at bf53b6db, an M5 Pro). Drawing the buildings alone, chunk by chunk,
+within 500 m of six centres takes, in Node (best of 12):
+
+| Round | Mean a chunk | 90th percentile | Slowest | Triangles, panes too |
+|---|---|---|---|---|
+| Sarzana | 0.78 ms (main 0.75) | 1.8 ms (1.8) | 3.0 ms (4.4) | 295,400 (241,300) |
+| Sarzana's villette | 0.22 ms (0.16) | 0.6 ms (0.4) | 1.0 ms (0.8) | 83,500 (64,800) |
+| Aulla | 0.22 ms (0.19) | 0.6 ms (0.5) | 1.1 ms (0.7) | 63,100 (51,300) |
+| Fivizzano | 0.32 ms (0.27) | 0.9 ms (0.7) | 1.7 ms (1.8) | 83,000 (74,500) |
+| Marina di Carrara | 0.33 ms (0.23) | 0.7 ms (0.5) | 1.0 ms (0.7) | 91,600 (72,100) |
+| Fiumaretta | 0.43 ms (0.25) | 1.2 ms (0.6) | 1.4 ms (0.9) | 70,600 (49,800) |
+
+Asking whether a road runs under a wall looked at every road of the tile, for the awnings and the
+canopies too; `stretchesOf` in `room.ts` grids their pieces once a tile, which took Sarzana's mean
+from 1.3 to 0.8 ms.
+
+On the production build, three runs each in turn with main (headless Chrome), the heap is 135 MB
+(134) and the first frame 0.64–0.66 s (0.63–0.65); the details add 2 KB to the download.
+`pnpm playtest drive` holds 16.8 ms in 9 runs of 9, as main does: three through Sarzana (the route
+above), three along the coast
+(`--route=-11800,-12600,-11100,-12250,-10000,-12250,-8700,-12950,-8000,-13350`) and three on its own
+route.
 
 The farms' and the works' details cost little (issue #165, 2026-12-29, against main at bf53b6db, an M5
 Pro). Drawing the buildings alone, chunk by chunk, within 500 m of six centres takes, in Node (best of
