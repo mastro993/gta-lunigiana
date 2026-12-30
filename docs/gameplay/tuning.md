@@ -62,7 +62,7 @@
 | `src/sim/systems/*.ts` | each system's own constants at the top of its file (physics: steering rates and the speed-sensitive lock; traffic: comfort, leaning, turning room, the cone's `CONE_CLEARANCE`, backing's `BACK_GAP` and `ALONGSIDE`; foot, enter/exit) |
 | `src/sim/sky/` | the clock, the map's place, the climate, the odds, the day plan, the regimes and the ground's weather (see [weather.md](../weather/tuning-tests-limits.md#tuning)) |
 | `src/sim/map/kinds.ts` | road widths and which classes carry traffic, the player's car, or only people; `ONE_LEVEL` (the level every rule between two bodies keeps to: getting in, what traffic brakes for, what touches, what people and animals run from, the trains' rules, the walls a body meets; baked into the parapets and the walls under the decks, so run `pnpm maps` after a change) |
-| `src/render/pipeline.ts` | `zoomFor` zoom levels |
+| `src/render/pipeline.ts` | the view's heights on foot, in a car and at speed (`viewHeightFor`), and the picture's height (`TARGET_HEIGHT`, `LEAST_SCALE`) |
 | `src/render/shadow-box.ts` | the shadow box's steps (`STEP`), the least last step below its widest size (`LEAST`), its spare when it grows (`SPARE`), how long it waits to shrink (`HOLD`) and its widest size (`SHADOW_CAP`) |
 | `src/render/swing.ts` | `turnToward` view turn speed; the follow spring's `FOLLOW`, `HOLD`, `SETTLE` and `LAND` |
 | `src/render/people.ts`, `src/render/animals.ts`, `src/render/blood.ts` | the figures' proportions and `STOOP`, the frame choice (`STILL_SPEED`, `RUN_GAIT`, `WALK_STEP`, `RUN_STEP`, `TALK_BEAT`), the animals' builds, the blood pools' sizes and `SPREAD` |

@@ -119,7 +119,8 @@
       rolling downwind adds a quarter of that per m/s of wind at its peak, of the crowns' first
       gust's length and pace (40 m, 1.7 rad/s) but not in step with it, and a frame stands for at
       most 0.25 s of them. A leaf is a quad 0.4 × 0.25 m, twice a
-      chestnut leaf so it reads as 2–3 texels at 5–8 texels a metre, drawn on both faces in its
+      chestnut leaf so it read as 2–3 texels at 5–8 texels a metre (270 texels tall; 4–6 at 540),
+      drawn on both faces in its
       tree's autumn colour (the crowns', `oakDead` for the dead leaves) × 0.85–1.15. It is born in
       the crown, 0.55–0.95 of the tree's height up (none where that spot is under the ground of a
       steep slope), falls at 0.8–1.4 m/s drifting at 0.6 of the wind, swinging 0.15–0.4 m to and
@@ -150,8 +151,8 @@
       at Mezzana). They fly only on their nights (`fireflyNight`): from an hour after sunset to
       23:30 Rome time, no rain or snow falling (under 0.01 mm/h at the player's ground), the wind
       there under 4 m/s and the air at 15 °C or more, which on a clear August night at 1,400 m
-      (14–15 °C at 22:30) lets them fly on the mild ones only. The nearest 64 are unlit points of
-      one texel (`Fireflies`), each drifting 0.5–2 m over its spot's ground and up to 1.5 m from
+      (14–15 °C at 22:30) lets them fly on the mild ones only. The nearest 64 are unlit points
+      two texels wide (`Fireflies`), each drifting 0.5–2 m over its spot's ground and up to 1.5 m from
       it, flashing every 0.85–1.15 s by its seed, lit for 0.45 s in a sin² pulse (`glowOf`), and
       glowing a steady half under reduced motion. Their light, linear (2.4, 5, 0.6) × the glow ÷
       the exposure (as the lit windows'), is past full brightness, so the bloom spills a soft glow

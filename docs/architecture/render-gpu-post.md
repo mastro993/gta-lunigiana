@@ -96,7 +96,8 @@ median of 24 rounds of 30 frames, the four sets taking turns in one page, Shadow
 | Monzone station | 3840×2160 | 1.043 ms | 1.411 ms | 1.536 ms | 1.697 ms |
 | Sarzana | 3840×2160 | 1.799 ms | 1.970 ms | 2.102 ms | 2.173 ms |
 
-- **The work is the same at every size.** 1920×1080 and 3840×2160 draw the same 480×270 texels.
+- **The work is the same at every size.** 1920×1080 and 3840×2160 drew the same 480×270 texels
+  when these were measured, at 270 texels tall; at 540 both draw 960×540.
   Timing each `renderer.render` alone (12 rounds of 20 frames, Monzone), the effects add the same
   at both sizes: 0.11 ms (edges), 0.17 ms (AO) and 0.22 ms (both) to the post pass, and 0.03–0.05
   ms to the scene pass for the wider margin.

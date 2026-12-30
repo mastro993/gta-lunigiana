@@ -258,7 +258,7 @@ chunk builds only once every tile its build reads is in memory.
   drive's route, 4 yaws, reach 210) the wanted sets once settled are the build before's in all 104,
   and the first update's is one tile smaller in 5.
 - `world.update(focus, yaw, reach, budgetMs)` runs every frame. `reach` is the half-diagonal of the
-  view at the widest zoom (`WIDEST_ZOOM`, 5 texels/m), so zooming out never shows a missing chunk.
+  view at the widest zoom (`WIDEST_VIEW`, 54 m tall), so zooming out never shows a missing chunk.
   Chunks within reach + 64 m are built, nearest first, until 4 ms of the frame are spent (at least
   one per frame). Chunks beyond reach + 64 + 128 m are dropped: removed from the scene, their
   geometry and instance buffers disposed (the tree models are shared and stay).

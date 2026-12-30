@@ -57,8 +57,8 @@ tiles give (`l-region.map-test.ts` checks every node against the tiles).
 From every road the camera's view stays inside the render's 192 m apron, at the widest zoom and
 any heading (`APRON` in `src/render/chunks.ts`). On foot the clear colour
 shows past the apron where the ground falls away from a ridge by the edge (the far plane's check,
-[Relief](../standards/map.md#new-map-part-or-biome)). Read on the camera's geometry (30°, 500 m back, 8
-texels a metre, the four seats), view rays from the play area near an edge pass over the apron's
+[Relief](../standards/map.md#new-map-part-or-biome)). Read on the camera's geometry (30°, 500 m back, the
+view 33.75 m tall on foot, the four seats), view rays from the play area near an edge pass over the apron's
 last ground, and past its mirrored tree crowns, where no part joins that edge yet.
 
 ## Reading the files

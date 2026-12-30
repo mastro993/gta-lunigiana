@@ -9,7 +9,7 @@ focus and elevation, the zoom easing) and the tile wait and teleport sequence in
 respawn gate, the clear spot, the send, forgetting the goal) stay in `src/main.ts`, not in a
 camera-rig or travel-gate module. Each such module would have one caller and an interface about
 as wide as its body, and the parts that hold the logic are already tested modules: `swingView`,
-`followYaw`, `zoomFor`, the tile stream behind `TileStreamHost` (`src/stream.ts`) and `clearSpot`.
+`followYaw`, `viewHeightFor`, the tile stream behind `TileStreamHost` (`src/stream.ts`) and `clearSpot`.
 Neither function has had a bug of its own: the one camera bug, #93 (the camera on a bridge deck
 after a jump under it), was in the ground lookup, and its check reads `PlayerView.z`, which a
 camera-rig test would not have reached. Revisit when a bug lands in the cut, the easing or the

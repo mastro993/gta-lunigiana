@@ -11,8 +11,10 @@ nodes ([Trains and crossings](#trains-and-crossings)).
 
 ### Drawn widths are reading widths
 
-The camera draws 5 texels/m above 16 m/s, where a driven train lives, and ground lengths along the
-screen's vertical shrink by sin 30° = 0.5. A real sleeper every 0.6 m would be 1.5 texels a period
+The camera drew 5 texels/m above 16 m/s, where a driven train lives, when these widths were
+chosen; at 540 texels tall it draws 10, and 6.7 in a 1280 × 720 window (360 texels tall), so they
+read the more easily now. Ground lengths along the screen's vertical shrink by sin 30° = 0.5. At 5
+texels/m a real sleeper every 0.6 m would be 1.5 texels a period
 there, under the 2 a pattern needs, and crawl in a moiré as the zoom eases; a real 0.07 m rail head
 would flicker, and at 0.18 m, 0.9 texel, the rails broke into dashes that crawled from frame to
 frame. So the sleepers are 0.6 m every 1.2 m (3 texels a period) and the rails 0.24 m wide (1.2
