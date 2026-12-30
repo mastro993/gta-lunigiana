@@ -47,6 +47,12 @@
   track's deck is drawn 3.2 m across), nor a building's arcade or a loggia; a road
   tunnel's rain fades over a fixed 50 m and a deck's over 2 m in from its edge, whatever the wind.
   The own engine and wheels stay dry in a bore as in a street, heard from the seat.
+- **A bore's depth jumps round a sharp bend.** It is how far the nearer mouth lies along the bore's
+  line where the ears stand, so past a bend it jumps: walking every road tunnel of Lunigiana's map
+  metre by metre (2026-12-31), the weather's share moves more than 6 % of full in a metre in 11 of
+  578, ten footpaths and a service road, by 39 % at most (the path at (-12241, 6354)). Counting
+  the march's own steps along the bore instead jumped in 32, motorways included, as it loses the
+  line at joints.
 - **Bells at the dev menu's rates:** a new hour's ring cuts what is left of the last, and frames
   that skip minute 0 (the fast rates) miss a ring.
 

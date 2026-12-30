@@ -240,9 +240,11 @@ in the 2.4 km Waterview (Hayne 2018); the valley's bores are 30–600 m long, op
 partly bare rock, so 2.5 s is a starting value (`ROOMS` in `mixer.ts`, TUNED). A fully wet send
 returns 12 dB under the dry sound, as the street's does.
 
-How far into a bore the ears are is measured along its line to the nearer mouth (`boreDepth` in
-`overhead.ts`, the march the see-through cut follows a bore with, `boreAhead`), from the level of
-the feet (`boreAt`: a bore within 2 m of it, `ONE_LEVEL`), so the hill over a tunnel is no bore.
+How far into a bore the ears are is how far its nearer mouth lies along the bore's line where they
+stand (`boreDepth` in `overhead.ts`, the march the see-through cut follows a bore with, `boreAhead`,
+which projects each end it reaches onto that line), from the level of the feet (`boreAt`: a bore
+within 2 m of it, `ONE_LEVEL`), so the hill over a tunnel is no bore. Round a sharp bend that
+projection jumps ([Limits](limits.md)).
 Over the first 10 m in (`SHELTER.mouth`) the bore's reverb takes over from the street's (the speaker's
 `room`, a crossfade of the two convolvers' inputs, so the one not ringing idles), and the ears count
 as fully enclosed: every source's send is the street formula's at street 1, so a horn 10 m off in the

@@ -1,9 +1,11 @@
 /**
  * What stands over the listener's head: the hill over a road tunnel's bore, or a bridge's deck. How
- * deep in a bore the ears are is measured along its line to its nearer mouth, by the march the
- * see-through cut follows a bore with (`boreAhead`); a deck over them by the map's bridges round
- * them, its slab as wide as the renderer draws it. Map lookups only, as places.ts's: the director
- * turns them into the weather kept out and the bore's reverb (world.ts).
+ * deep in a bore the ears are is how far its nearer mouth lies along its line where they stand, by
+ * the march the see-through cut follows a bore with (`boreAhead`); a deck over them by the map's
+ * bridges round them, its slab as wide as the renderer draws it; and whether a sound and the ears
+ * share a bore, the line between them inside it, so it comes along the bore and not over the hill.
+ * Map lookups only, as places.ts's: the director turns them into the weather kept out and the
+ * bore's reverb (world.ts), and the path along a bore (frame.ts).
  *
  * @module audio/overhead
  */
@@ -15,7 +17,7 @@ import { DECK_SLAB, ONE_LEVEL } from "../sim/map/kinds.ts"
 import { derived, type Place, placeAt } from "../sim/map/tiles.ts"
 
 /**
- * How deep (x, y) lies in a road tunnel's bore for feet at `feet` m a.s.l.: how far along its line its nearer mouth is, m, up
+ * How deep (x, y) lies in a road tunnel's bore for feet at `feet` m a.s.l.: how far along its line there its nearer mouth is, m, up
  * to `most`; 0 out of every bore, the hill over one included (`boreAt` reads only the level within ONE_LEVEL of the feet).
  */
 export const boreDepth = (x: number, y: number, feet: number, most: number): number => {
