@@ -20,6 +20,7 @@ import {
   spreading,
 } from "../acoustics.ts"
 import { terrainAt } from "../ground.ts"
+import { alongBore, boreFloor } from "../overhead.ts"
 import type { Echo } from "../places.ts"
 import type { CabinModel, Continuous, Heard, OneShot, Placement, Speaker } from "../types.ts"
 import { type Ears, hear, type Hearing, SILENT, type Source } from "./hearing.ts"
@@ -107,7 +108,9 @@ const finite = (p: Placement): boolean =>
 /** This frame's view and requests. */
 export const makeFrame = (setup: Setup): Frame => {
   const { ears, air, inside, ambient, street, speaker, occluder, now } = setup
-  const cabin = inside === undefined ? undefined : CABIN[inside]
+  const cabin = inside === undefined ? undefined : CABIN[inside],
+    // The floor of the bore the ears are in: a source along the same bore is heard along it.
+    floor = boreFloor(ears)
   const play = (sound: OneShot, at: Hearing, after = 0) => {
     const delay = at.delay + after
     if (!at.audible || !finite(at.placement) || !Number.isFinite(delay)) return false
@@ -173,11 +176,16 @@ export const makeFrame = (setup: Setup): Frame => {
         ) === 0
       )
         return SILENT
-      const between = key === undefined ? CLEAR : occluder.between(key, ears, source, now)
-      // ISO 9613-2's mean path height: both ends over the terrain under them (a bridge deck lifts the path).
+      // Along the ears' own bore, the way runs under the hill over it, over the bore's floor, which no snow covers.
+      const bored = floor === undefined ? undefined : alongBore(ears, source)
+      const between =
+        key === undefined || bored !== undefined ? CLEAR : occluder.between(key, ears, source, now)
+      // ISO 9613-2's mean path height: both ends over the ground under them (a bridge deck lifts the path, a bore's floor lowers it).
       const height = Math.max(
         0,
-        (ears.z - terrainAt(ears.x, ears.y) + source.z - terrainAt(source.x, source.y)) / 2,
+        bored !== undefined && floor !== undefined
+          ? (ears.z - floor + source.z - bored) / 2
+          : (ears.z - terrainAt(ears.x, ears.y) + source.z - terrainAt(source.x, source.y)) / 2,
       )
       return hear({
         ears,
@@ -186,7 +194,7 @@ export const makeFrame = (setup: Setup): Frame => {
         rMin: level.rMin,
         height,
         aloft: level.aloft,
-        snow: air.snowCover,
+        snow: bored === undefined ? air.snowCover : 0,
         quiet: way.quiet,
         loss: way.loss,
         delta: between.delta,

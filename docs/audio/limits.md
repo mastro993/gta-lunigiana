@@ -38,10 +38,25 @@
 - **Echoes inherit the direct path's occlusion**, and only rock faces echo.
 - **The woods play dry.** A forest's tail reaches 10–16 dB under the direct sound 100 m away
   (Huisman and Attenborough 1991), so a bark, a bell or a crash heard across the woods should
-  carry a faint tail, but only streets send to the reverb.
-- **The reverb is the listener's street.** A source in a street heard from outside it plays dry:
-  its street's tail, escaping through the street's mouth, is left out. Every street shares one
-  reverb time; only the send scales.
+  carry a faint tail, but only streets and tunnels send to the reverb.
+- **The reverb is the listener's street or bore.** A source in a street or a tunnel heard from
+  outside it plays dry: its tail, escaping through the street's or the portal's mouth, is left
+  out. Every street shares one reverb time and every bore another (2.5 s, a starting value under
+  the 5.5–6.4 s of long road tunnels); only the send scales.
+- **A wide deck keeps the rain off a road's deck only.** Rail bridges are not looked for (a
+  track's deck is drawn 3.2 m across), nor a building's arcade or a loggia; a road
+  tunnel's rain fades over a fixed 50 m and a deck's over 2 m in from its edge, whatever the wind.
+  The own engine and wheels stay dry in a bore as in a street, heard from the seat.
+- **A sound in a tunnel jumps as the listener crosses its mouth.** Only ears inside a bore hear a
+  source in it along the bore; from just outside, the hill over the bore is its edge in the way. A
+  horn 20 m into the SR445's tunnel goes from −14.7 dB at the mouth to +5.4 dB a metre in, so a car
+  followed into a tunnel drops out and comes back. How sound leaves a portal was left out of #342.
+- **A bore's depth jumps round a sharp bend.** It is how far the nearer mouth lies along the bore's
+  line where the ears stand, so past a bend it jumps: walking every road tunnel of Lunigiana's map
+  metre by metre (2026-12-31), the weather's share moves more than 6 % of full in a metre in 11 of
+  578, ten footpaths and a service road, by 39 % at most (the path at (-12241, 6354)). Counting
+  the march's own steps along the bore instead jumped in 32, motorways included, as it loses the
+  line at joints.
 - **Bells at the dev menu's rates:** a new hour's ring cuts what is left of the last, and frames
   that skip minute 0 (the fast rates) miss a ring.
 
@@ -65,9 +80,8 @@
 - **A flash not heard when it strikes is never thundered**, even if the listener then closes in.
 - **The snow cover at the ears stands for the whole path**: its loss and the halved reverb send
   (thunder, aloft, is spared both).
-- **Rain falls under bridges and in road tunnels:** nothing checks for a deck overhead (riding a
-  train through a tunnel, none falls), and the tyres hiss on a tunnel's road as on the wet road
-  outside, whose wetness the ground's weather sets for the whole map. Snow falls silent.
+- **The tyres hiss on a tunnel's road and under a deck as on the wet road outside**, whose
+  wetness the ground's weather sets for the whole map. Snow falls silent.
 - **Far thunder on phones:** in-cloud flashes keep 2.3–2.8 % of their energy above 180 Hz, an 8 km
   bolt 0.9 %, as the air leaves them, so a phone's speaker plays them faint or not at all; bolts
   within 2 km keep a third or more at 100–400 Hz. More upper partials would change the timbre on
@@ -179,16 +193,12 @@
   90th percentile of 18.1 dB and a maximum of 46.2 dB; a Panda past the same portals, a 90th
   percentile of 27 dB and a maximum of 39.1 dB. Easing each path toward its new measure over the
   refresh, or a slower glide for a change of occlusion alone, would smooth it.
-- **Only the player's train knows it is in a tunnel**: in a car in a road tunnel the wind and rain
-  beds blow as outside.
 - **The cab's horn plays louder than an AI train's beside it.** H plays from the roof through the
   cab at 8.3 dB over gain 1 in the game, uncapped, as a car's own horn from its seat is (held, it
   ducks the mix 2.0 dB on average, the car's 2.9 dB), while an AI train's horn is held to
   `MOST_DB.trainHonk`, 2 dB, at any distance under about 60 m: inside the sealed cab it is louder
   than beside the train. Holding it to that cap too would put the cab under the outside, as a
   real sealed cab is.
-- **No tunnel reverb.** Riding through a tunnel, the mix stays as dry as the open: the street
-  reverb counts facades only.
 - **No train doors, no bridge boom, no flange squeal on curves, no air-brake hiss:** getting into a
   train's cab plays nothing, a steel or masonry bridge rings no differently, and curves are silent.
 - **A train's crash is the truck's body on steel** (`TRAIN_BODY`, `STEEL` in `src/audio/rail.ts`)
@@ -202,7 +212,7 @@ Where to tune:
 
 | Where | What |
 |---|---|
-| `src/audio/director/levels.ts` | every source level and size (the owl's `OWL`, thunder's, a train's power pack's in `ENGINE` and its wheels' `ROLLING`, the player's own train from its cab, `OWN_TRAIN_DB`), the beds (`BEDS`, `GALE_DB`, the roof's `ROOF_DB`), heights and the animals' `MOUTH`, how much softer a woman's or a child's speech is (`SOFTER`), caps and hysteresis, the one-shots' gain caps (`MOST_DB`: the crash's, the explosion's, thunder's and a train's honk's), the bell towers, delay, the reverb send (and the snow's share of it), the echo floor and which one-shots echo |
+| `src/audio/director/levels.ts` | every source level and size (the owl's `OWL`, thunder's, a train's power pack's in `ENGINE` and its wheels' `ROLLING`, the player's own train from its cab, `OWN_TRAIN_DB`), the beds (`BEDS`, `GALE_DB`, the roof's `ROOF_DB`), heights and the animals' `MOUTH`, how much softer a woman's or a child's speech is (`SOFTER`), caps and hysteresis, the one-shots' gain caps (`MOST_DB`: the crash's, the explosion's, thunder's and a train's honk's), the bell towers, delay, the reverb send (and the snow's share of it), what keeps the weather off in a tunnel and under a deck (`SHELTER`), the echo floor and which one-shots echo |
 | `src/audio/acoustics.ts` | `AMBIENT_DB`, `NIGHT_DB`, `CABIN` (a train's cab too), the snow's loss (`snowLoss`), the mix rule (`L_REF`, `K`, `FULL_SCALE`), the air and diffraction tables |
 | `src/audio/index.ts` | when a still vehicle is heard (`STILL`), when its wheels are off the ground (`AIRBORNE`), the zone of each face that strikes the ground |
 | `src/audio/rail.ts` | a train's revs from its power (`trainRevs`), what a train struck sounds like (`STEEL`) and its own body in a crash (`TRAIN_BODY`) |
@@ -223,7 +233,7 @@ Where to tune:
 | `src/audio/synth/fire.ts` | a burning wreck's roar and its flicker (`ROAR`), its crackle (`CRACKLE`: pops a second, bands, decays, peaks) |
 | `src/audio/synth/explosion.ts` | the blast: each layer's top (`TOP`), the soft clip (`SATURATE`), the thump's saturation (`DRIVE`), the roar's swell, spread and billowing (`ROAR`), the crack, the boom, the thump's glide and the debris in their functions |
 | `src/audio/synth/crash/` | the crash: its level law, the mass's 1/√ and timing (`hit.ts`), the crunch, partials, contact and the shells' clank (`render.ts`, with `SCALE`, the reference crash's output scale, and `SHELL`), each model (`bodies.ts`), each material and the road (`targets.ts`, with `ROAD`), what breaks and falls (`parts.ts`), grit, trains and landings by surface (`textures.ts`) |
-| `src/audio/mixer.ts`, `src/audio/speaker.ts` | master gain, limiter, the street reverb and its return; the one-shot cap |
+| `src/audio/mixer.ts`, `src/audio/speaker.ts` | master gain, limiter, the street's and the bore's reverb (`REVERBS`) and their return; the one-shot cap |
 | `src/audio/synth/*.ts` | each synth's own table: horns, tyre grounds (the snow's `SNOW` and the wet road's `HISS` too) and the skid's fade-in, the clunk (`BOTTOMED`), the scrape's materials, treads (the snow's `SNOW` too), the scream and groan, calls (the owl's too), bubbles, the rain's layers and surfaces (`RAIN_LAYERS`, `SURFACES`, `WATER`), the thunder's channel and roll (`CHANNEL`, `PEARL`, `ROLL`); the animal calls' contours, tracts and `MEOW_QUIET` (`synth/animals.ts`) |
 | `src/audio/speech/` | the lexicon, fillers, gibberish weights and `PROFANE` (`lines.ts`); timing, tempo, F0, tract and voice quality, the yell (`plan.ts`); the synth's bandwidths, glides and noise levels (`render.ts`) |
 

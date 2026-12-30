@@ -16,7 +16,7 @@ const LOOK = 4
 /** The cut stands this many of its radii past the player, or past the mouth ahead, into the tunnel: the player stays inside it, 0.5 radii (3.4–5.4 m) from its edge at most. */
 export const AHEAD = 0.5
 /** The bore is followed this many radii past where the cut stands, and behind where it meets the player's way: as far along the ground as the circle reaches at 30° (two radii) and a half more. */
-const REACH = 2.5
+export const REACH = 2.5
 /** The march's step along the bore, m. */
 const STEP = 0.5
 /** The step of the look for a mouth ahead, m. */

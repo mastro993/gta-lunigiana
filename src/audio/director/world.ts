@@ -4,8 +4,10 @@
  * the woods at night, farm dogs, and the church bells striking the game clock's hours from the
  * village towers within earshot. Rivers, the wind and the rain raise the masking floor every other
  * sound is heard against, from the rural night's stillness to a downpour's roar; the streets around
- * the listener set the reverb send, and snow on the ground stills the leaves. In a tunnel (the
- * player's train in a bore) no wind blows, no rain falls and no crickets sing.
+ * the listener set the reverb send, and snow on the ground stills the leaves. Deep in a tunnel (a
+ * road tunnel's bore 50 m from its mouths, or the player's train in a bore) no wind blows, no rain
+ * falls and no crickets sing, and the bore's reverb rings round the listener; under a wide bridge
+ * deck the rain is fainter and no roof drums.
  *
  * @module audio/director/world
  */
@@ -18,12 +20,14 @@ import {
   dbToGain,
   deltaTaking,
   EAR_HEIGHT,
+  gainToDb,
   mixGain,
   spreading,
   sumDb,
 } from "../acoustics.ts"
 import { smoothstep } from "../buffers.ts"
 import { pathDifference } from "../occlusion.ts"
+import { boreDepth, deckOver, type Overhead } from "../overhead.ts"
 import {
   ambienceAt,
   type Bell,
@@ -49,6 +53,7 @@ import {
   LEVELS,
   OWL,
   rainDb,
+  SHELTER,
   TOWERS,
   WATER_R_MIN,
   windDb,
@@ -61,7 +66,9 @@ import {
   owlActivity,
   RAINING,
   rainHeard,
+  rainLoss,
   roofHearing,
+  type Shelter,
   windFactor,
 } from "./sky.ts"
 
@@ -121,7 +128,7 @@ interface Water extends WaterHeard {
   readonly r: number
 }
 
-/** What the listener's surroundings are this frame, before the rest of it: the sky, the weather there, the cabin around them and whether it stands in a tunnel. */
+/** What the listener's surroundings are this frame, before the rest of it: the sky, the weather there, the cabin around them and whether it stands in a tunnel (the player's train). */
 export interface Around {
   readonly sky: HeardSky
   readonly weather: WeatherValue
@@ -183,6 +190,9 @@ export const makeWorld = () => {
         readonly water: ReadonlyArray<Water>
         readonly dogs: ReadonlyArray<Dog>
         readonly owls: ReadonlyArray<Owl>
+        /** How deep in a road tunnel's bore the ears are (m, up to `SHELTER.deep`), and the deck over them. */
+        readonly depth: number
+        readonly deck: Overhead | undefined
       }
     | undefined
   let street: number | undefined
@@ -191,7 +201,7 @@ export const makeWorld = () => {
     leaves = 0,
     open = 0,
     built = 0,
-    underground = false
+    shelter: Shelter = { open: 1, cover: 0 }
   /** The loudest water as heard last frame (occlusion and cabin included), dB(A): an occluded river masks only as loud as it sounds. */
   let loudest = -Infinity
   let rung = ""
@@ -200,31 +210,33 @@ export const makeWorld = () => {
   const calls = new Map<string, number>()
 
   /**
-   * The bed of `db` dB(A) at the ears, whose voice plays `under` dB under its nominal by itself: everywhere at once,
-   * through the cabin when inside, and diffuse already (no reverb send). Its level is compressed like any source's, so
-   * the gain gives back what the voice took.
+   * The bed of `db` dB(A) at the ears, whose voice plays `under` dB under its nominal by itself and loses `kept` dB to the
+   * shelter over the ears: everywhere at once, through the cabin when inside, and diffuse already (no reverb send). Its level is
+   * compressed like any source's, so the gain gives back what the voice took.
    */
-  const bed = (frame: Frame, db: number, under: number): Hearing => {
-    const cabin = frame.inside === undefined ? undefined : CABIN[frame.inside]
+  const bed = (frame: Frame, db: number, under: number, kept: number): Hearing => {
+    const cabin = frame.inside === undefined ? undefined : CABIN[frame.inside],
+      loss = (cabin?.loss ?? 0) + kept
     return {
       placement: {
-        gain: mixGain(db, cabin?.loss ?? 0) * dbToGain(under),
+        gain: mixGain(db, loss) * dbToGain(under),
         pan: 0,
         cutoff: cabin?.cutoff ?? 20000,
         cents: 0,
         wet: 0,
       },
-      level: db - (cabin?.loss ?? 0),
+      level: db - loss,
       audible: true,
       r: 0,
       delay: 0,
     }
   }
 
-  /** The beds round the listener: the wind, the rain (and its drumming on the roof inside), and the crickets in the meadows. */
+  /** The beds round the listener as far as the shelter over them lets in: the wind, the rain (and its drumming on the roof inside), and the crickets in the meadows. */
   const beds = (frame: Frame) => {
     const { ears, air } = frame,
-      { weather } = frame.heard
+      { weather } = frame.heard,
+      out = -gainToDb(shelter.open)
     // A gale's voice blows at full strength, its bed louder: the voice plays as far under its nominal as its own strength takes.
     const voice = Math.min(1, strength)
     frame.hold(
@@ -235,7 +247,7 @@ export const makeWorld = () => {
         forest: leaves * (1 - SNOW_LEAVES * air.snowCover),
         gusts: gustsOf(weather),
       },
-      bed(frame, windDb(strength), BEDS.wind - windDb(voice)),
+      bed(frame, windDb(strength), BEDS.wind - windDb(voice), out),
     )
     // Rain on whatever lies around: leaves, roofs and paving, a river near or the puddles of a wet village; and on the car's roof.
     if (air.rain >= RAINING) {
@@ -244,10 +256,10 @@ export const makeWorld = () => {
       frame.hold(
         "rain",
         { kind: "rain", rate: air.rain, forest: leaves, built, water },
-        bed(frame, rainDb(air.rain), rainQuiet(air.rain)),
+        bed(frame, rainDb(air.rain), rainQuiet(air.rain), rainLoss(shelter)),
       )
-      if (frame.inside !== undefined)
-        frame.hold("roof", { kind: "roof", rate: air.rain }, roofHearing(air.rain))
+      if (frame.inside !== undefined && shelter.cover < 1)
+        frame.hold("roof", { kind: "roof", rate: air.rain }, roofHearing(air.rain, shelter))
     }
     // Tree crickets sing in the meadows, not in the villages, in air warm enough and dry: a bed, with no reverb send.
     const density = Math.max(0, open - built)
@@ -256,7 +268,7 @@ export const makeWorld = () => {
         undefined,
         ears,
         { db: BEDS.crickets, rMin: 1 },
-        { quiet: cricketsQuiet(density) },
+        { quiet: cricketsQuiet(density), loss: out },
       )
       frame.hold(
         "crickets",
@@ -277,7 +289,7 @@ export const makeWorld = () => {
       now: number,
       dt: number,
       around: Around,
-    ): { readonly ambient: number; readonly street: number } => {
+    ): { readonly ambient: number; readonly street: number; readonly bore: number } => {
       if (
         near === undefined ||
         now - near.at >= NEAR_EVERY ||
@@ -287,6 +299,7 @@ export const makeWorld = () => {
           ...w,
           r: Math.hypot(w.x - ears.x, w.y - ears.y, w.z + HEIGHT.water - ears.z),
         }))
+        const feet = ears.z - EAR_HEIGHT
         near = {
           x: ears.x,
           y: ears.y,
@@ -294,6 +307,8 @@ export const makeWorld = () => {
           water,
           dogs: dogsNear(ears.x, ears.y, DOG_REACH),
           owls: owlsNear(ears.x, ears.y, OWL_REACH),
+          depth: boreDepth(ears.x, ears.y, feet, SHELTER.deep),
+          deck: deckOver(ears.x, ears.y, feet),
         }
       }
       const enclosed = streetAt(ears.x, ears.y)
@@ -316,21 +331,29 @@ export const makeWorld = () => {
         GUSTIEST,
         Math.max(still, (height + OPEN * open - STREETS * street) * windFactor(around.weather)),
       )
-      // What masks is what plays: inside, the wind bed comes through the cabin (`bed`), as every source it masks does. In a
-      // tunnel no wind blows nor rain falls: the floor is the stillest air's.
-      ;({ underground } = around)
+      // What keeps the weather off: the hill over a road tunnel's bore, all of it in the player's train in one; a wide deck overhead.
+      const { depth, deck } = near,
+        wide = deck !== undefined && deck.width > SHELTER.wide
+      shelter = {
+        open: around.underground ? 0 : 1 - smoothstep(0, SHELTER.deep, depth),
+        cover: wide ? smoothstep(0, SHELTER.edge, deck.inside) : 0,
+      }
+      // What masks is what plays: inside, the wind bed comes through the cabin (`bed`), as every source it masks does; in a
+      // tunnel as much of the wind and the rain as come in, the floor never under the stillest air's.
       const wind =
-        windDb(underground ? still : strength) -
+        Math.max(windDb(still), windDb(strength) + gainToDb(shelter.open)) -
         (around.inside === undefined ? 0 : CABIN[around.inside].loss)
-      const rain = underground ? -Infinity : rainHeard(around.air.rain, around.inside)
-      return { ambient: sumDb([wind, rain, loudest]), street }
+      const rain = rainHeard(around.air.rain, around.inside, shelter)
+      // In a bore its own reverb rings round the ears, wholly so past its first metres from the mouth.
+      const bore = around.underground ? 1 : smoothstep(0, SHELTER.mouth, depth)
+      return { ambient: sumDb([wind, rain, loudest]), street: Math.max(street, bore), bore }
     },
 
     hear: (frame: Frame): void => {
       const { ears, now, dt, random, air } = frame,
         { sky } = frame.heard
-      // In a tunnel (the player's train in a bore) no wind, rain nor crickets: only water, the animals and the bells, through the hill.
-      if (!underground) beds(frame)
+      // Deep in a tunnel no wind, rain nor crickets: only water, the animals and the bells, through the hill.
+      if (shelter.open > 0) beds(frame)
       // The level looked up holds the distance cue: it passes as the source level back to 1 m, the spreading as the loss
       // (obstacles, lowpass, masking). Like a bed's, that level here is what the mix compresses: far water is no louder a source.
       loudest = -Infinity
