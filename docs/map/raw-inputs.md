@@ -29,7 +29,7 @@ fetch that gave it cells, and the tiles share most of their steps), `sources` ea
 distinct source as the indices of its steps, `tags` the releases, each a tag in `REPO` or
 `owner/repo/` and the tag in a contributor's fork (two forks can pin on the same fresh tag, so the
 fork goes with the release rather than with the tag alone), and `files`, sorted by path, each file
-as `[sha256, bytes, source]`, with the release's index for a pinned one and, for an asset not
+as `[sha256, bytes, source]`, the hash in base64url (43 characters where hex takes 64), with the release's index for a pinned one and, for an asset not
 named after its path (the OSM extract of lucido), the asset's name after it. `writeLock` fills the
 tables in the order of the files, so a re-pin's diff shows the files that changed and the indices
 that follow a new source or release; a part adds its files and the steps of its tiles' new chains.
