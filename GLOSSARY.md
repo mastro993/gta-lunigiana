@@ -496,6 +496,10 @@ _Avoid_: Beach type, surface (that is OSM's tag, or what a foot or a tyre is on)
 A pier's stretch over the water: a path on a deck 1 m over the water's level, its ends on dry ground at the ground there (`pierDeck`). Its stretch on dry ground is a path at grade.
 _Avoid_: Jetty, boardwalk
 
+**City wall**:
+A town's or a fortress's wall as OSM maps it (`city_wall`): a barrier with a height, drawn in stone, that stops walkers and vehicles and opens at its gates and the ways through it.
+_Avoid_: Town wall, rampart, citywalls (OSM's `historic` value)
+
 **Breakwater barrier**:
 A breakwater's or a groyne's outline (`breakwater`): a wall that stops vehicles alone, as a guard rail does, round rock raised 1.5 m over the sea.
 _Avoid_: Mole, groyne wall

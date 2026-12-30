@@ -208,7 +208,8 @@ for (const b of buildings) {
   for (const ring of [b.outer, ...(b.holes ?? [])])
     polyline([...ring, ring[0]!, ring[1]!], 0.25, [60, 40, 30])
 }
-for (const b of barriers) polyline(b.pts, 0.6, b.kind === "cliff" ? [90, 60, 60] : [100, 100, 100])
+const BARRIER: Readonly<Record<string, RGB>> = { cliff: [90, 60, 60], city_wall: [150, 40, 160] }
+for (const b of barriers) polyline(b.pts, 0.6, BARRIER[b.kind] ?? [100, 100, 100])
 // the lifts: a magenta line, a dot at each pylon
 for (const l of MAP.lifts ?? []) {
   polyline(l.pts, 0.8, [200, 40, 200])

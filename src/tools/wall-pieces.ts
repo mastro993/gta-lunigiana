@@ -93,7 +93,7 @@ export const opened = (
   open: (x: number, y: number) => boolean,
 ): Array<Barrier> =>
   barriers.flatMap((b) =>
-    runs(b.pts, (x, y) => (open(x, y) ? -1 : 0)).map(({ pts }) => ({ kind: b.kind, pts })),
+    runs(b.pts, (x, y) => (open(x, y) ? -1 : 0)).map(({ pts }) => ({ ...b, pts })),
   )
 
 /** Pushes a-b as pieces no longer than `run`. */

@@ -166,14 +166,14 @@ chunk builds only once every tile its build reads is in memory.
   walls, each a one-point piece at its mouth, from `MAP.derived.mouths`: [Road
   tunnels](render-tunnels.md)), the platforms, the name boards and the canopies, and the lifts (a piece
   a lift, its pylons' polyline the anchor: [Lifts](render-roads.md#lifts)), made from `MAP.rail`, `MAP.railway`,
-  `MAP.derived` and `MAP.lifts`. The buildings, roads, rivers and lamps come with the tiles (below).
+  `MAP.derived` and `MAP.lifts`. The buildings, roads, rivers, city walls and lamps come with the tiles (below).
 - **Pieces per tile** (`Pieces` in `src/render/pieces.ts`): `tileProvided(key)` makes the pieces of
   the tile's buildings, roads (a road's ribbons, then its deck on a bridge or its bore in a tunnel),
-  rivers and lamps from its vectors (`tileVectors`), its lamps (`tileLamps`) and the roads'
+  rivers, city walls and lamps from its vectors (`tileVectors`), its lamps (`tileLamps`) and the roads'
   attributes in `MAP.roads`. A feature lies whole in every tile within the halo of it, so its piece
   is made once, however many of the tiles in memory hold it, and goes with the last of them. Every
   piece has a key in the whole map's draw order (the buildings by index, then each road's ribbons
-  and deck or bore, then the rivers, then the global pieces, then the lamps by their index in the
+  and deck or bore, then the rivers, the city walls, then the global pieces, then the lamps by their index in the
   whole map's list), and a chunk draws the pieces of the tiles under its square but their lamps,
   each once, in that order, then the global ones, then the lamps (`entries`; a lamp lies in one tile
   alone, the one that holds its point). It draws each piece's segments plus one neighbour on each

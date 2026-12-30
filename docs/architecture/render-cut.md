@@ -12,7 +12,8 @@ player toward the camera (along its back axis, 30° up), one 0.4 m over their fe
 under their top (`sight`). Every 2 m up to 500 m along each they look for terrain over the line,
 and where they first meet it (past the tiles in memory on the coarse grid, `farTerrainY`); then
 every 0.75 m up to 100 m (50 m up) for a building (inside its walls, under its ridge or its
-parapet's top: `topOf` in `src/render/buildings/recipes.ts`, kept by the building's index in the whole map's list once worked out) and a tree
+parapet's top: `topOf` in `src/render/buildings/recipes.ts`, kept by the building's index in the whole map's list once worked out), a
+city wall it crosses (`crossesCityWall`, where it meets the wall's line rather than by steps, as the wall is thinner than one) and a tree
 crown as drawn (`inCrown` in `trees.ts`: its variant's hull, the planes round each lobe or tier
 of its crown, as its placement turns, leans and scales it, of the tree's site, `siteAt`, its site
 shapes included, and size, each tree's site read once and kept by its seed, across
@@ -42,7 +43,7 @@ the camera the same way.
 9 m in a car, 10.8 m above 16 m/s: 40 % of the view's height across) round the middle of the
 player's body. Inside it, a fragment
 nearer the camera than that middle is dropped (`discard`, before it is shaded) when it is:
-- a building, bridge, platform, lamp, tree or lit pane (`CUT_ABOVE`) more than 0.4 m over the
+- a building, city wall, bridge, platform, lamp, tree or lit pane (`CUT_ABOVE`) more than 0.4 m over the
   player's feet: walls stand as stubs round the ground, as in The Sims' cutaway, and the trunks
   as stumps;
 - the terrain, a road or a river (`CUT_GROUND`) more than `uCutGround` m nearer: 2 m (the

@@ -229,7 +229,10 @@
   lines round it, in leaf and bare, meet what a look round each of their steps meets
   (`stepByStep`), as do lines that keep what the ones before read while the day, the view, the
   town, the height and the tiles in memory change, and
-  the cut's easing, hold, radius, ground depth, reduced motion and sim time going back.
+  the cut's easing, hold, radius, ground depth, reduced motion and sim time going back;
+  `city-walls.test.ts`: a city wall its height over the terrain on its line, 0.7 m thick, its corners
+  closed, a chunk's cut of it the cut of the wall drawn whole, and Sarzana's hiding who stands
+  behind it, not over it or before it.
 - Beside the modules they test, unit tests hold the rest of `src/render`: `swing.test.ts` (a quarter
   turn's third of a second, the follow spring's ease, frame-rate independence and settling on the
   seat), `bore-ahead.test.ts` (the cut's look ahead and its stretch along a bore, the 87 m path's bend

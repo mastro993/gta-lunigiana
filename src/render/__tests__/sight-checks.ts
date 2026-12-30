@@ -16,6 +16,7 @@ import { buildingsIn } from "../../sim/map/vectors.ts"
 import { DAY, daysFromCivil } from "../../sim/sky/calendar.ts"
 import { type Season, seasonOn } from "../../sim/sky/leaves.ts"
 import { topOf } from "../buildings/recipes.ts"
+import { crossesCityWall } from "../city-walls.ts"
 import { farTerrainY, terrainY, yOf } from "../ground.ts"
 import { viewAxes } from "../pipeline.ts"
 import { type Sight, sight } from "../sightline.ts"
@@ -24,7 +25,7 @@ import type { TreeSite } from "../tree-species.ts"
 import { inCrown } from "../trees.ts"
 
 /**
- * What `sight` answers, looked for a step at a time: the terrain every 2 m from 1 m to 500 m, then the buildings and crowns
+ * What `sight` answers, looked for a step at a time: the terrain every 2 m from 1 m to 500 m, then the city walls, and the buildings and crowns
  * round each point every 0.75 m up to 100 m.
  */
 export const stepByStep = (from: Vector3, back: Vector3, season?: Season): Sight => {
@@ -34,6 +35,9 @@ export const stepByStep = (from: Vector3, back: Vector3, season?: Season): Sight
     const [x, y, h] = along(t)
     if (farTerrainY(x, y) > h) return { hidden: true, ground: t }
   }
+  const [x0, y0, h0] = along(0)
+  if (crossesCityWall({ x: x0, y: y0, h: h0, dx: back.x, dy: -back.z, dh: back.y }, 100))
+    return { hidden: true, ground: Number.POSITIVE_INFINITY }
   for (let t = 0.75; t <= 100; t += 0.75) {
     const [x, y, h] = along(t)
     let hidden = false

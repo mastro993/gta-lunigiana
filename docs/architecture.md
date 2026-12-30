@@ -52,7 +52,7 @@ lines.
 | [Rendering: the static world](architecture/render-world.md) | 128 m chunks, their pieces, what a chunk reads and when it builds |
 | [Rendering: camera and sun shadows](architecture/render-camera.md) | the pixel pipeline's camera, zoom, look-ahead and the shadow box |
 | [Rendering: buildings](architecture/render-buildings.md) | recipes by type, roofs, openings, details, fronts and their cost |
-| [Rendering: roads at grade and lifts](architecture/render-roads.md) | ribbons, junctions, draping, the ski lifts |
+| [Rendering: roads at grade, city walls and lifts](architecture/render-roads.md) | ribbons, junctions, draping, the city walls, the ski lifts |
 | [Rendering: road tunnels](architecture/render-tunnels.md) | bores, portals, head walls, open mouths |
 | [Rendering: track, stations, trains](architecture/render-rail.md) | track, platforms, portals, level crossings, train models |
 | [Rendering: ground cover](architecture/render-ground-cover.md) | grass, flowers and stones |

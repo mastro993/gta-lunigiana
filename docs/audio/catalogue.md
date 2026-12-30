@@ -118,13 +118,13 @@ drive wall (`wallAt` in `places.ts`) is that of the nearest wall source within 3
 point, if it is the wall the car met (within 0.6 m of the nearest drive wall of any kind): a tree
 trunk (`tree`); a building's walls by type (a greenhouse `glass`, the other industrial types,
 substations and silos among them, `sheet`, the historic homes but the villas, churches, towers, castles, metati and
-ruins `stone`, the rest `masonry`); a barrier (a guard rail `rail`, a wall `stone`, a cliff and a breakwater's or
+ruins `stone`, the rest `masonry`); a barrier (a guard rail `rail`, a wall and a city wall `stone`, a cliff and a breakwater's or
 a groyne's outline `rock`); else the
 bank itself: `rock` in the bare-stone covers (a quarry's cut face, a crag, scree), and anything
 else, a steep bank or the end of the map, is `earth`, though trees stand a metre
 or two off it (35 % of the probes 0.15 m off the map's banks read `tree` before that rule, 3.6 %
-after). The barriers measured are those of the contact point's tile (`placeAt`; at most 14 a tile
-on Lunigiana): a tile holds every barrier within 32 m of it, so it holds all within 3 m of the
+after). The barriers measured are those of the contact point's tile (`placeAt`; most in
+Sarzana's, with its walls): a tile holds every barrier within 32 m of it, so it holds all within 3 m of the
 point. On a tie the first offered wins: trunks, buildings in the broad phase's order, then barriers
 in the whole map's. The buildings' lattice counts from the lowest building's corner, so a part that
 adds buildings far off turns a tie either way: with the Cisa's part (the corner at x −28424.8) the

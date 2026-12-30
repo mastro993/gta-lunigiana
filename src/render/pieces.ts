@@ -1,12 +1,12 @@
 /**
  * The static world's pieces (`Piece` in render/geometry) and the part of each every chunk draws.
- * The buildings, roads and rivers come with the map tiles (`provide`, as the host hands each tile
+ * The buildings, roads, rivers and city walls come with the map tiles (`provide`, as the host hands each tile
  * to the world), each whole in every tile it comes within the tiles' halo of: a piece is made once,
  * however many of the tiles in hold it, and goes with the last of them (`drop`). The railway, the
  * stations and the lifts come from the global map, made with the world, reading no tile; each lamp
  * comes with the one tile that holds it, after the global pieces in the draw order, by its index in
  * the whole map's list. Every piece has a key in the whole map's draw order (the buildings, each
- * road's ribbons then its deck or bore, the rivers, then the track, the crossings, the portals, the
+ * road's ribbons then its deck or bore, the rivers, the city walls, then the track, the crossings, the portals, the
  * platforms, the name boards, the canopies and the lifts, each by its index, then the lamps, each by
  * its index in the whole map's list), and a chunk draws its pieces in that order
  * (`entries`), so it gets the very triangles, in the very order, a whole-map build sends it.
@@ -20,6 +20,7 @@ import { tilesOver } from "../sim/map/tiles.ts"
 import { streetLampPiece } from "./buildings/front-lamps.ts"
 import { buildingPiece } from "./buildings/piece.ts"
 import { CHUNKS, chunkOf } from "./chunks.ts"
+import { cityWallPiece } from "./city-walls.ts"
 import type { Piece } from "./geometry.ts"
 import { liftPieces } from "./lifts.ts"
 import { roadPieces, twoPieces, waterPiece } from "./lines.ts"
@@ -72,13 +73,15 @@ export const bucketPieces = (pieces: ReadonlyArray<Piece>): Map<number, Array<nu
   return chunks
 }
 
-const { buildings: BUILDINGS, roads: ROADS, water: WATER } = MAP.vectors.counts
+const { buildings: BUILDINGS, roads: ROADS, water: WATER, barriers: BARRIERS } = MAP.vectors.counts
 /** The key of road `r`'s ribbons (`part` 0) or its deck or bore (1); building `i`'s is `i`. */
 const roadKey = (r: number, part: 0 | 1): number => BUILDINGS + 2 * r + part
 /** The key of river `w`. */
 const waterKey = (w: number): number => BUILDINGS + 2 * ROADS + w
+/** The key of city wall `b`, by its index in the map's barriers (no other kind has a piece). */
+const cityWallKey = (b: number): number => BUILDINGS + 2 * ROADS + WATER + b
 /** The key of the first global piece (`Pieces.global`): every tile's piece comes before it. */
-const GLOBAL = BUILDINGS + 2 * ROADS + WATER
+const GLOBAL = BUILDINGS + 2 * ROADS + WATER + BARRIERS
 
 /** Every global piece of the map, in draw order: the railway (laid over the road ribbons `roads` gives), the stations and the lifts. */
 const globalPieces = (roads: RoadsNear): Array<Piece> => [
@@ -131,7 +134,7 @@ export class Pieces {
     this.held = plan.keys.map(() => undefined)
   }
 
-  /** Tile `t`'s vectors and lamps are in: makes the pieces of its buildings, roads, rivers and lamps that are not made yet, and lists the chunks on it they reach. */
+  /** Tile `t`'s vectors and lamps are in: makes the pieces of its buildings, roads, rivers, city walls and lamps that are not made yet, and lists the chunks on it they reach. */
   provide(t: number, vectors: TileVectors, lamps: Layer<Lamp>): void {
     if (this.held[t] !== undefined) return
     const keys: Array<number> = [],
@@ -155,7 +158,7 @@ export class Pieces {
         list.push(key, ranges[n + 1]!, ranges[n + 2]!)
       }
     }
-    const { buildings, roads, water } = vectors
+    const { buildings, roads, water, barriers } = vectors
     buildings.ids.forEach((i, k) => hold(i, () => buildingPiece(buildings.items[k]!)))
     roads.ids.forEach((r, k) => {
       const info = MAP.roads[r]!
@@ -170,6 +173,10 @@ export class Pieces {
     water.ids.forEach((w, k) => {
       hold(waterKey(w), () => waterPiece(water.items[k]!))
       lines.push(waterKey(w))
+    })
+    barriers.ids.forEach((b, k) => {
+      const barrier = barriers.items[k]!
+      if (barrier.kind === "city_wall") hold(cityWallKey(b), () => cityWallPiece(barrier))
     })
     lamps.ids.forEach((id, k) =>
       hold(this.lampBase + id, () => streetLampPiece(streetLampOf(lamps.items[k]!))),

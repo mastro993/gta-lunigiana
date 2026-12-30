@@ -66,6 +66,7 @@ const buildingMaterial = ({ type }: Building): Material =>
 const BARRIER_MATERIAL: Partial<Record<string, Material>> = {
   guard_rail: "rail",
   wall: "stone",
+  city_wall: "stone",
   cliff: "rock",
   breakwater: "rock",
 }
@@ -116,7 +117,7 @@ export const wallAt = (x: number, y: number): Material => {
     for (const ring of [building.outer, ...(building.holes ?? [])])
       offer(distanceTo(ring, true, x, y), what)
   })
-  // A tile holds a dozen barriers at most: every one the point's tile holds is measured, in the whole map's order.
+  // A tile holds a few hundred barriers at most: every one the point's tile holds is measured, in the whole map's order.
   for (const { kind, pts } of placeAt(x, y).vectors.barriers.items) {
     const what = BARRIER_MATERIAL[kind]
     if (what !== undefined) offer(distanceTo(pts, false, x, y), what)

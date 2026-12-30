@@ -1,4 +1,4 @@
-# Rendering: roads at grade and lifts
+# Rendering: roads at grade, city walls and lifts
 
 ## Roads at grade
 
@@ -82,6 +82,16 @@ before drew three: 33.4, 116.7 and 249.9 ms) and 246 MB of heap at the end as be
 1,206 m over Fivizzano's SS63 junction none over 16.8 ms (239 MB, 238 before); `pnpm playtest
 heap` standing at 376037643's mouth reads a first frame at 0.64 s and 228 MB (0.71 s and 230 MB
 before).
+
+## City walls
+
+A `city_wall` barrier ([City walls](../map/features-roads.md#city-walls)) is drawn as a plain wall of
+stone (`cityWallPiece` in `src/render/city-walls.ts`), the only barrier of the map's that is drawn.
+Its top stands the wall's height over the terrain on its line, read every 2 m, and its foot 1 m under
+it. It is 0.7 m thick, twice `PERSON_RADIUS`: the collision wall is the line itself, so someone
+pressed against it stands against the face. Corners are mitred and each end is closed. It goes in the solid layer, so it
+casts shadows and the see-through cut takes it, and a wall across either sight line opens the cut
+(`crossesCityWall`, [When](render-cut.md#when)).
 
 ## Lifts
 
