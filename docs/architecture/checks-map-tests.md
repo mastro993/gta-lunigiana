@@ -13,7 +13,9 @@ at once 628 s and 4,711 s on 7.5; 4 at once 939 s and 4,452 s on 4.7. Fewer at o
 on the same tests, and half the cores keeps the wall clock within 15% of all but one. The peak
 memory stays 24–29 GB summed whatever the count: a single file reaches 6–8 GB. CI runs these files
 and the long ones in seven shards of its own, two at once: three of the
-ground's slices, about 5.5 GB each at their peak, took down its 16 GB runners.
+ground's slices, about 5.5 GB each at their peak, took down its 16 GB runners. So did the bake's
+check beside one slice: a file's worker processes count too, and it ran four, each holding the map,
+17 GB with its own. `bakes.ts` runs two and reads the whole map once they have ended, 7.5 GB.
 
 The suffix is not `*.map.test.ts` because `node --test` cannot leave files out of
 a glob, and that name matches `*.test.ts`. They sit in `__tests__` beside the tests (the lint rule in [Checks and CI](checks.md)), and their shared checks in helper modules there (`route-checks.ts`, `trunk-corners.ts`,
