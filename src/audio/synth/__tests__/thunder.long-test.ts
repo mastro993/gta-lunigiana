@@ -5,20 +5,12 @@ import { measure } from "../../measure.ts"
 import { fft } from "../crash/dsp.ts"
 import { bandEnergy } from "../crash/testing.ts"
 import { IN_CLOUD, LONGEST, renderThunder, thunderQuiet } from "../thunder.ts"
+import { aWeight } from "./a-weighting.ts"
 import { EARS, median, onset, RATE, renders } from "./thunders.ts"
 
 /** The share of `x`'s energy between `lo` and `hi` Hz, over its first `seconds` (all of it when undefined). */
 const share = (x: Float32Array, lo: number, hi: number, seconds = x.length / RATE): number =>
   bandEnergy(x, RATE, 0, seconds, lo, hi) / bandEnergy(x, RATE, 0, seconds, 1, RATE / 2)
-
-/** IEC 61672 A-weighting, as a power gain. */
-const aWeight = (hz: number): number => {
-  const f2 = hz * hz,
-    ra =
-      (12194 ** 2 * f2 * f2) /
-      ((f2 + 20.6 ** 2) * Math.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194 ** 2))
-  return (ra * 10 ** (2 / 20)) ** 2
-}
 
 /** The loudest 128 ms of `x` (half-overlapping Hann frames), A-weighted, dB: a sound level meter's fast maximum. */
 const loudestA = (x: Float32Array): number => {
