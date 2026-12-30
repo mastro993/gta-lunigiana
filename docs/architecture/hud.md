@@ -225,9 +225,11 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   prompt: the action
   button shows its verb, without the vehicle. The card trades its key list for three touch hints and
   "Tap to play", and hides on the tap's click, not its press, so the click cannot land on the
-  minimap under it. The keyboard keeps working. In headless Chrome emulating an 844 × 390 phone at 3× on an M4
-  Pro, the view is 633 × 293 texels and runs at 60 fps with no frame over 30 ms while the stick is
-  held; no real phone has been measured.
+  minimap under it. The keyboard keeps working. In headless Chrome emulating an 844 × 390 phone at 3× on an
+  M4 Pro, the view was 633 × 293 texels (270 texels tall) and ran at 60 fps with no frame over 30
+  ms while the stick was held. Since [ADR 0016](../adr/0016-a-picture-540-texels-tall.md) that phone
+  draws 1266 × 585 texels, four times as many, which no phone has been timed at; no real phone has
+  been measured.
 - Touch controls (`src/hud/touch.ts`, `#hud-touch`): Ritmo's `Touch` tracks the fingers on the
   canvas. On foot, a thumb on the left half brings the stick under it (full tilt at 56 px), and
   Run shows on the right. In a car the stick goes, and buttons hold the arrow keys like the

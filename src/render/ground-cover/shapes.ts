@@ -103,7 +103,7 @@ const blades = (
 
 /**
  * A tuft: seven blades of uneven heights fanning out of a ring, a clump some 0.8 m across, so it
- * stands out as one at 5 to 8 texels a metre (TUNED on the previews).
+ * stands out as one at 5 to 8 texels a metre (TUNED on the previews, 270 texels tall; 10 to 16 at 540).
  */
 const TUFT = shape(
   blades(

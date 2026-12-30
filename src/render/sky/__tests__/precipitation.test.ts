@@ -40,7 +40,8 @@ test("drop counts grow with the rate, none in a dry sky, capped at the buffer; s
     dropDensity("snow", 1) > 4 * dropDensity("rain", 1),
     "snow falls 8× slower: more flakes in the air than drops",
   )
-  // Heavy rain over a 1280×720 view on foot (54 × 30 screen metres): about one streak per 100 texels at 8 texels/m.
+  // Heavy rain over a 1280×720 view on foot (54 × 30 screen metres): about one streak per 100 texels
+  // at 8 texels/m (TUNED at 270 texels tall).
   const texelsPerStreak = (54 * 30 * 64) / (dropDensity("rain", 10) * 54 * 30)
   assert.ok(
     texelsPerStreak > 80 && texelsPerStreak < 130,
@@ -64,7 +65,7 @@ test("rain and snow keep thickening over the widest view, 16:9 and 21:9, up to t
   // The day plan's heaviest falls up to twice as hard on high ground (`orographic`'s cap): 30 mm/h of water, rain or snow.
   const heaviest = heaviestPlanned() * orographic(NO_SNOW)
   assert.ok(heaviest >= 20, `${heaviest} mm/h: the plan's cloudbursts reach the cap`)
-  // The widest zoom (5 texels/m) at 1080 px tall: 96 × 54 m at 16:9, 128 × 54 m at 21:9.
+  // The widest zoom (54 m tall): 96 × 54 m at 16:9, 128 × 54 m at 21:9.
   for (const [width, height] of [
     [96, 54],
     [128, 54],
