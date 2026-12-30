@@ -69,6 +69,10 @@ const scene = (ways: ReadonlyArray<ReturnType<typeof road>>, terrain: (x: number
   }
 }
 
+/** Whether someone on ground at `z` touches one of `walls` at (x, y). */
+const touches = (walls: ReturnType<typeof scene>["walls"], z: number, x: number, y: number) =>
+  walls.some((w) => Math.abs(w.level - z) < ONE_LEVEL && segmentDistance(w, x, y) < PERSON_RADIUS)
+
 /** Whether someone on ground at `z` touches one of `walls` on the straight way from a to b. */
 const stopped = (
   walls: ReturnType<typeof scene>["walls"],
@@ -79,11 +83,7 @@ const stopped = (
   Array.from({ length: 101 }, (_, q) => [
     ax + ((bx - ax) * q) / 100,
     ay + ((by - ay) * q) / 100,
-  ]).some(([x, y]) =>
-    walls.some(
-      (w) => Math.abs(w.level - z) < ONE_LEVEL && segmentDistance(w, x!, y!) < PERSON_RADIUS,
-    ),
-  )
+  ]).some(([x, y]) => touches(walls, z, x!, y!))
 
 // Regression (issue #300): the road's surface, 5 m over the ground, was the only ground past its edge, so
 // someone walking out from under the deck, or in from beside it, was lifted onto it.
@@ -186,7 +186,7 @@ const turning = (fall: number) => {
         was = z
       z = ground.footZ(x, y, z)
       lift = Math.max(lift, z - was)
-      walled ||= stopped(walls, was, [x, y], [x, y])
+      walled ||= touches(walls, was, x, y)
     }
   }
   return { lift, walled, onto: Math.abs(z - TOP) < 0.05 }
@@ -224,7 +224,7 @@ const lifted = (
           const x = ax + ((bx - ax) * q) / paces,
             y = ay + ((by - ay) * q) / paces,
             next = ground.footZ(x, y, z)
-          if (stopped(walls, z, [x, y], [x, y])) break
+          if (touches(walls, z, x, y)) break
           if (next - z >= 1)
             return `${(next - z).toFixed(2)} m at (${x.toFixed(2)}, ${y.toFixed(2)}) from (${ax.toFixed(2)}, ${ay.toFixed(2)})`
           z = next
