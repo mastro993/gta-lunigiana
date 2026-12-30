@@ -114,9 +114,10 @@ test("about half the windows of every type people live or work in are lit at nig
         { glow } = drawn(b),
         { board } = lookOf(b).details,
         shines = [...lit, ...(board === undefined ? [] : [board.hex, board.stripe])].map(linear),
-        // The front's ground storey holds the door, a portico or a board.
+        // The front's ground storey holds the door, a portico, a garage or a board; a beach club's other walls its cabins.
         walls = onWalls(b),
-        aside = (q: Opening) => q.edge !== 0
+        aside = (q: Opening) =>
+          type === "beach-club" ? q.edge === 0 && q.high - q.low < 2 : q.edge !== 0
       panes += walls.glow.filter(aside).length
       // What a window hangs on its wall, shutters or glass.
       if (!DARK.has(type)) windows += walls.solid.filter((q) => q.out < 0.06 && aside(q)).length

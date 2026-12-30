@@ -80,6 +80,8 @@ const MOUNT = { height: 4.5, lowest: 3, eaves: 0.4 } as const
 /** How far the lantern's centre stands out from the wall or the pole, m, and hangs under the bracket. */
 const ARM = 0.6
 const HANG = 0.3
+/** How far over the lantern's centre its bracket reaches, m. */
+export const BRACKET_TOP = HANG + 0.12
 /** Room kept from a wall's corners, m. */
 const CORNER = 0.4
 /** Wall a lantern's cap takes either side of its middle, and a hand's breadth more, m. */
@@ -352,30 +354,20 @@ const drawLamp = (sink: Sink, lamp: StreetLamp): void => {
     z = -lamp.y,
     ux = lamp.nx,
     uz = -lamp.ny,
-    top = lamp.h + HANG,
+    bracket = lamp.h + HANG,
+    top = lamp.h + BRACKET_TOP,
     iron = PALETTE.lanternIron,
     holder = lamp.kind === "pole" ? PALETTE.signalPole : iron
   if (lamp.kind === "pole") {
     const px = x - ux * ARM,
       pz = z - uz * ARM,
       foot = groundY(px, -pz)
-    block(
-      sink.solid,
-      px,
-      (foot + top + 0.12) / 2,
-      pz,
-      ux,
-      uz,
-      0.06,
-      (top + 0.12 - foot) / 2,
-      0.06,
-      holder,
-    )
+    block(sink.solid, px, (foot + top) / 2, pz, ux, uz, 0.06, (top - foot) / 2, 0.06, holder)
   }
   block(
     sink.solid,
     x - ux * (ARM / 2),
-    top + 0.06,
+    bracket + 0.06,
     z - uz * (ARM / 2),
     ux,
     uz,

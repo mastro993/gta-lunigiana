@@ -11,13 +11,23 @@ import { yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
 import { eaveOf } from "./facades.ts"
 import { HISTORIC, slabShare } from "./historic.ts"
-import { HOMES } from "./homes.ts"
-import { type Choice, FLAT, type Look, type Recipe, SLABS, WOOD } from "./materials.ts"
+import { HOMES, SEASIDE } from "./homes.ts"
+import { type Choice, FLAT, type Look, PAVED, type Recipe, SLABS, WOOD } from "./materials.ts"
 import { PUBLIC } from "./public.ts"
 import { flatRoof, type Roof, roofOf } from "./roofs.ts"
 import { RURAL } from "./rural.ts"
+import { towardSea } from "./seaside.ts"
 
 const RECIPES: Record<BuildingType, Recipe> = { ...HISTORIC, ...HOMES, ...PUBLIC, ...RURAL }
+const BY_THE_SEA: Partial<Record<BuildingType, Recipe>> = SEASIDE
+
+/** The recipe of `b`: its type's, or by the sea the one its type has there. */
+const recipeOf = ({ type, outer }: Building): Recipe => {
+  const recipe = BY_THE_SEA[type]
+  return recipe !== undefined && towardSea(outer[0]!, outer[1]!) !== undefined
+    ? recipe
+    : RECIPES[type]
+}
 
 /** What a building's id draws, each apart from the others. */
 const DRAW = {
@@ -31,6 +41,10 @@ const DRAW = {
   stairs: 8,
   portico: 9,
   loggia: 10,
+  rollers: 11,
+  garage: 12,
+  terrace: 13,
+  balconies: 14,
 } as const
 
 /** How far the colours of a building out of use dull toward bare stone. */
@@ -50,7 +64,7 @@ export const lookOf = (b: Building): Look => {
       shutters = WOOD,
       door = PALETTE.woodBrown,
       details = {},
-    }: Recipe = RECIPES[b.type],
+    } = recipeOf(b),
     id = b.annexOf ?? b.id,
     draw = <T>(from: Choice<T>, salt: number): T =>
       from[Math.floor(hash01(id, salt) * from.length)]!,
@@ -68,12 +82,16 @@ export const lookOf = (b: Building): Look => {
       roofing.slabs === true && hash01(id, DRAW.slab) < slabShare(b.outer[0]!, b.outer[1]!)
     if (roof.form !== "flat") cover = slabs ? SLABS : roofing.covers
   }
+  const terrace = roof.form === "flat" && hash01(id, DRAW.terrace) < (details.terrace ?? 0),
+    rollers = hash01(id, DRAW.rollers) < (details.rollers ?? 0),
+    balconies = details.balconies && draw(details.balconies, DRAW.balconies)
+  if (terrace) cover = PAVED
   return {
     eave,
     roof,
     roofHex: worn(draw(cover, DRAW.cover)),
     wallHex: worn(draw(walls, DRAW.wall)),
-    shutterHex: worn(draw(shutters, DRAW.shutter)),
+    shutterHex: worn(rollers ? PALETTE.rollerShutter : draw(shutters, DRAW.shutter)),
     doorHex: worn(door),
     details,
     chimneys: details.chimneys === undefined ? 0 : draw(details.chimneys, DRAW.chimneys),
@@ -82,6 +100,10 @@ export const lookOf = (b: Building): Look => {
     stairs: hash01(b.id, DRAW.stairs) < (details.stairs ?? 0),
     belfry: details.belfry === true && !(details.battlements === true && roof.form === "flat"),
     portico: hash01(b.id, DRAW.portico) < (details.portico ?? 0),
+    balconies: balconies && { ...balconies, rail: worn(balconies.rail) },
+    rollers,
+    garage: hash01(b.id, DRAW.garage) < (details.garage ?? 0),
+    terrace,
     loggia: hash01(b.id, DRAW.loggia) < (details.loggia ?? 0),
   }
 }

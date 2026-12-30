@@ -11,12 +11,12 @@ import { covers, frontageOf } from "../frontage.ts"
 import { lookOf } from "../recipes.ts"
 import { overRoad, stripOf } from "../room.ts"
 import { TRADES } from "../signs.ts"
-import { beforeAt, drawn, facesOf, house, oblong, openGround, placed } from "./shapes.ts"
+import { beforeAt, drawn, facesOf, house, oblong, openSpot, placed } from "./shapes.ts"
 
 const { x: SPAWN_X, y: SPAWN_Y } = MAP.spawns.player
 
 /** Where a front stands with nothing before it. */
-const [X, Y] = openGround()
+const [X, Y] = openSpot(16, 10)
 
 /** A house 16 m along its street, its front to the south, three storeys tall. */
 const long = (more: Partial<Building> = {}): Building =>

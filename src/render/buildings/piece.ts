@@ -1,9 +1,8 @@
 /**
- * A building drawn: its walls up to its roof, the windows and doors on them, the roof, what stands
- * on its front (`frontage.ts`, `over-door.ts`) and the details (`details.ts`), each as its look
- * says (`recipes.ts`) and its openings stand (`facades.ts`). Half the windows of a building in use
- * are lit at night, by a pane in the glow layer, which is not drawn by day: the shutters or the
- * dark glass behind it show then.
+ * A building drawn: its walls up to its roof, the windows and doors on them, the roof and the details
+ * (`details.ts`), each as its look says (`recipes.ts`) and its openings stand (`facades.ts`). Half
+ * the windows of a building in use are lit at night, by a pane in the glow layer, which is not drawn
+ * by day: the shutters or the dark glass behind it show then.
  *
  * @module render/buildings/piece
  */
@@ -13,17 +12,16 @@ import { hash01 } from "../../tools/geometry.ts"
 import { boxOver, type Piece, type Sink, type Triangles } from "../geometry.ts"
 import { terrainY, yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
-import { drawDetails } from "./details.ts"
+import { drawDetails, type Fittings, fittingsOf } from "./details.ts"
 import { doorOf, MARGIN, OUT } from "./doors.ts"
 import { columnsOf, rhythmOf, storeysOf, type Windows } from "./facades.ts"
-import { covers, drawFrontage, type Frontage, frontageOf } from "./frontage.ts"
+import { covers } from "./frontage.ts"
 import type { Look } from "./materials.ts"
-import { drawOpenFront, type OpenFront, openFrontOf } from "./open-front.ts"
-import { drawOverDoor } from "./over-door.ts"
+import type { OpenFront } from "./open-front.ts"
 import { lookOf } from "./recipes.ts"
 import { drawRoof } from "./roof-mesh.ts"
 import { wallTop } from "./roofs.ts"
-import { hides, type Stairs, stairsOf } from "./stairs.ts"
+import { hides } from "./stairs.ts"
 import { belfryFoot } from "./towers.ts"
 import { arch, FOOTING, panel, pointOn, shape, wallsOf } from "./walls.ts"
 
@@ -41,6 +39,9 @@ const DARK: ReadonlySet<BuildingType> = new Set<BuildingType>([
   "tower",
   "castle",
 ])
+
+/** A French window's step over its balcony's floor, m. */
+const STEP = 0.1
 
 /** The walls of `b` from under the ground to its roof, but over its `open` front from the piers' heads: up its gables, and round a flat roof both faces of its parapet. */
 const drawWalls = (
@@ -120,15 +121,15 @@ const drawWindow = (
   if (light < LIT) quad(sink.glow, half, sill, foot, glow, OUT.over)
 }
 
-/** The windows and doors of `b`: its columns storey by storey, over the ground outside each wall, but where `stairs` or its `frontage` stand before them or the stairs' door takes a window's place, and none in a belfry. */
+/** The windows and doors of `b`: its columns storey by storey, over the ground outside each wall, but where its outside stairs, its frontage or a beach club's cabins stand before them or the stairs' door takes a window's place, and none in a belfry; one on a balcony opens down to its floor. */
 const drawOpenings = (
   sink: Sink,
   b: Building,
-  { eave, shutterHex, doorHex, arched, belfry }: Look,
-  stairs: Stairs | undefined,
-  frontage: Frontage | undefined,
+  { eave, shutterHex, doorHex, arched, belfry, rollers }: Look,
+  { stairs, frontage, balconies, club }: Fittings,
 ): void => {
-  const { windows } = rhythmOf(b),
+  const { windows: usual } = rhythmOf(b),
+    windows: Windows | undefined = usual && rollers ? { ...usual, kind: "roller" } : usual,
     under = belfry ? belfryFoot(b, eave) : eave,
     sills = windows === undefined ? [] : sillsOf(b, windows, eave)
   for (const [edge, wall] of wallsOf(b.outer).entries())
@@ -144,11 +145,16 @@ const drawOpenings = (
       }
       // The lowest a window's sill may stand: clear of the ground, and of a door under it.
       const clear = (door?.head ?? terrainY(...pointOn(wall, s, 1))) + MARGIN
-      if (windows === undefined) continue
-      for (const [storey, sill] of sills.entries()) {
+      if (windows === undefined || club?.cabins.includes(edge) === true) continue
+      for (const [storey, usualSill] of sills.entries()) {
+        const balcony = balconies.find(
+            (at) => at.edge === edge && at.storey === storey && s > at.span[0] && s < at.span[1],
+          ),
+          head = usualSill + windows.h,
+          sill = balcony === undefined ? usualSill : balcony.floor + STEP
         const draw = (salt: number) => hash01(b.id, edge, k, storey, salt)
         // A sill lowered to fit a low storey puts the head at the margin, give or take a rounding.
-        const fits = sill >= clear && sill + windows.h <= under - MARGIN + 1e-6
+        const fits = sill >= clear && head <= under - MARGIN + 1e-6
         if (!fits || draw(1) < (windows.blind ?? 0)) continue
         if (
           stairs?.edge === edge &&
@@ -156,8 +162,8 @@ const drawOpenings = (
         )
           continue
         const wide = Math.min(half, windows.w / 2)
-        if (frontage?.edge === edge && covers(frontage, s, wide, sill, sill + windows.h)) continue
-        drawWindow(sink, quad, b, windows, wide, sill, shutterHex, draw)
+        if (frontage?.edge === edge && covers(frontage, s, wide, sill, head)) continue
+        drawWindow(sink, quad, b, { ...windows, h: head - sill }, wide, sill, shutterHex, draw)
       }
     }
 }
@@ -169,18 +175,11 @@ export const buildingPiece = (b: Building): Piece => ({
   draw: (at) => {
     const sink = at(b.outer[0]!, b.outer[1]!),
       look = lookOf(b),
-      stairs = look.stairs ? stairsOf(b, look.eave) : undefined,
-      open = look.details.openFront === true ? openFrontOf(b, look.eave) : undefined,
-      // A barn open to its yard has no other opening, and nothing hangs on its front.
-      frontage = open === undefined ? frontageOf(b, look) : undefined
-    drawWalls(sink.solid, b, look, open)
-    if (open === undefined) drawOpenings(sink, b, look, stairs, frontage)
-    else drawOpenFront(sink.solid, b, open)
+      fittings = fittingsOf(b, look)
+    drawWalls(sink.solid, b, look, fittings.open)
+    // A barn open to its yard has no other opening.
+    if (fittings.open === undefined) drawOpenings(sink, b, look, fittings)
     drawRoof(sink.solid, b, look.roof, look.eave, look.roofHex, look.wallHex)
-    if (frontage !== undefined) {
-      drawFrontage(sink, b, frontage)
-      drawOverDoor(sink.solid, b, look, frontage)
-    }
-    drawDetails(sink.solid, b, look, stairs)
+    drawDetails(sink, b, look, fittings)
   },
 })
