@@ -90,17 +90,15 @@ test("the picture is about 540 texels tall, each texel a whole number of device 
 
 // Regression (review of #358): a page 0 px tall made a picture 0 texels tall, so the host's zoom
 // (texels a metre = texels tall ÷ metres shown) was 0 and the shadow box's fit threw on the first frame.
-test("a page with no width or height still draws a picture of at least a texel each way, at a finite zoom", () => {
+// Clamping each side to a texel made 1280 × 0 a 640 × 1 strip, whose reach asked for 17 km of map.
+test("a page with no width or no height draws a picture of a single texel, at a finite zoom", () => {
   for (const [width, height] of [
     [1280, 0],
     [0, 720],
     [0, 0],
   ] as const) {
     const { view } = sized(width, height)
-    assert.ok(
-      view.view.x >= 1 && view.view.y >= 1,
-      `${width} × ${height}: ${view.view.x} × ${view.view.y}`,
-    )
+    assert.deepEqual([view.view.x, view.view.y], [1, 1], `${width} × ${height}`)
     view.texelsPerMetre = view.view.y / VIEW_HEIGHTS[2]
     view.render(new Scene())
     assert.ok(

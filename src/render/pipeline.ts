@@ -381,18 +381,17 @@ export class PixelView {
 
   /**
    * Fits the canvas to the CSS size and picks the whole upscale for ~`TARGET_HEIGHT` texels, at
-   * least `LEAST_SCALE`. The picture is at least a texel each way, so a page with no height (a
-   * collapsed frame) still gives the host a finite zoom.
+   * least `LEAST_SCALE`. A page with no width or no height (a collapsed frame) gets a picture of a
+   * single texel: the host's zoom stays finite and the ground it streams lies within 40 m (a
+   * 640 × 1 strip would ask for 17 km of map).
    */
   resize(cssWidth: number, cssHeight: number, dpr: number): void {
     this.renderer.setPixelRatio(dpr)
     this.renderer.setSize(cssWidth, cssHeight)
     const device = this.renderer.getDrawingBufferSize(this.size)
     this.scale = Math.max(LEAST_SCALE, Math.round(device.y / TARGET_HEIGHT))
-    this.view.set(
-      Math.max(1, Math.ceil(device.x / this.scale)),
-      Math.max(1, Math.ceil(device.y / this.scale)),
-    )
+    if (device.x === 0 || device.y === 0) this.view.set(1, 1)
+    else this.view.set(Math.ceil(device.x / this.scale), Math.ceil(device.y / this.scale))
     this.scaleCell.value = this.scale
     spreadBloom(this.bloom, this.tuned)
     mirrorReach(this.reflections, this.tuned)
