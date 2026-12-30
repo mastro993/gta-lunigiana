@@ -48,7 +48,7 @@ export const RETRY_WAITS: ReadonlyArray<number> = [60_000, 180_000, 600_000]
 
 /**
  * The release notes: what the release holds, that it is changed from its sources, and the credits
- * and licences they ask for (as the README's attribution section gives them).
+ * and licences they ask for (as CREDITS.md gives them).
  */
 export const NOTES = `Raw map inputs, pinned by \`pnpm pin-raw\`. \`data/raw.lock.json\` maps each file in \`data/raw\` to its asset here, its SHA-256 and its source; \`pnpm fetch-raw\` downloads them.
 

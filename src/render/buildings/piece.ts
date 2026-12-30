@@ -30,6 +30,7 @@ import { doorOf, MARGIN, OUT } from "./doors.ts"
 import { columnsOf, rhythmOf, storeysOf, type Windows } from "./facades.ts"
 import { covers, drawFrontage, type Frontage, frontageOf } from "./frontage.ts"
 import type { Look } from "./materials.ts"
+import { drawOpenFront, type OpenFront, openFrontOf } from "./open-front.ts"
 import { drawOverDoor } from "./over-door.ts"
 import { lookOf } from "./recipes.ts"
 import { drawRoof } from "./roof-mesh.ts"
@@ -53,14 +54,22 @@ const DARK: ReadonlySet<BuildingType> = new Set<BuildingType>([
   "castle",
 ])
 
-/** The walls of `b` from under the ground to its roof: up its gables, and round a flat roof both faces of its parapet. */
-const drawWalls = (tris: Triangles, b: Building, { eave, roof, wallHex }: Look): void => {
-  const base = yOf(b.z0) - FOOTING
+/** The walls of `b` from under the ground to its roof, but over its `open` front from the piers' heads: up its gables, and round a flat roof both faces of its parapet. */
+const drawWalls = (
+  tris: Triangles,
+  b: Building,
+  { eave, roof, wallHex }: Look,
+  open: OpenFront | undefined,
+): void => {
   for (const ring of [b.outer, ...(b.holes ?? [])])
     for (const [edge, wall] of wallsOf(ring).entries()) {
-      const { ax, ay, dx, dy, len } = wall
-      const foot =
-        ring === b.outer ? theaterWallBase(b, ax, ay, cesenaWallBase(b, edge, eave, base)) : base
+      const { ax, ay, dx, dy, len } = wall,
+        foot =
+          open !== undefined && ring === b.outer && edge === open.edge
+            ? open.head
+            : ring === b.outer
+              ? theaterWallBase(b, ax, ay, cesenaWallBase(b, edge, eave, base))
+              : base
       if (roof.form === "flat") {
         const top = eave + roof.rise,
           whole = [0, len] as const
@@ -176,9 +185,12 @@ export const buildingPiece = (b: Building): Piece => ({
       look = lookOf(b),
       stairs = look.stairs ? stairsOf(b, look.eave) : undefined,
       specialFacade = customCesenaFacade(b) || cesenaTheater(b),
-      frontage = specialFacade ? undefined : frontageOf(b, look)
-    drawWalls(sink.solid, b, look)
-    if (!specialFacade) drawOpenings(sink, b, look, stairs, frontage)
+      open = !specialFacade && look.details.openFront === true ? openFrontOf(b, look.eave) : undefined,
+      // A barn open to its yard has no other opening, and nothing hangs on its front.
+      frontage = specialFacade || open !== undefined ? undefined : frontageOf(b, look)
+    drawWalls(sink.solid, b, look, open)
+    if (!specialFacade && open === undefined) drawOpenings(sink, b, look, stairs, frontage)
+    else if (open !== undefined) drawOpenFront(sink.solid, b, open)
     drawRoof(sink.solid, b, look.roof, look.eave, look.roofHex, look.wallHex)
     drawCesenaLandmark(sink, b, look)
     drawCesenaTheater(sink, b, look)

@@ -31,7 +31,7 @@ A map change is a change to a map input ([GLOSSARY.md](../../../GLOSSARY.md)). E
    - Leave to commit locally as each change is ready, unless the user's request already asks for commits. A push and a PR's merge still wait for the user ([commits-and-prs.md](../../../docs/standards/commits-and-prs.md)).
    - If the change fetches `data/raw` again, whether to run `pnpm pin-raw` when the inputs are final ([Raw inputs](../../../docs/standards/map.md#every-map-change)).
 
-   Then, if the change fetches, fetch as step 1 of "To change the inputs" in the README's [Rebuilding the map](../../../README.md#rebuilding-the-map) says. Done when the user has answered each question, and the fetch tool has written the files or the change fetches nothing.
+   Then, if the change fetches, fetch as step 1 of [Changing the inputs](../../../docs/map/inputs.md#changing-the-inputs) says. Done when the user has answered each question, and the fetch tool has written the files or the change fetches nothing.
 
 4. **Change and commit.** Make the change, meeting each rule of [Every map change](../../../docs/standards/map.md#every-map-change) it touches: a format version, pinned positions, a hand table. Commit it under step 3's leave. Done when the change is made and, under that leave, `git status --porcelain` lists no map input.
 
@@ -58,9 +58,9 @@ A map change is a change to a map input ([GLOSSARY.md](../../../GLOSSARY.md)). E
 8. **Check.** After each build, run `pnpm test:map` in the background as the quick loop. Fix each failure at its root cause. A fix to a map input is a new change, from step 4. Before the PR, run `pnpm check`, which ends in `pnpm test:map`, as [CODING_STANDARDS.md](../../../CODING_STANDARDS.md) step 5 says. Done when `pnpm check` exits 0 on the last build.
 
 9. **PR.** When the user asks for the PR:
-   - If the change fetched inputs, run `pnpm pin-raw` as the user agreed in step 3, then commit `data/raw.lock.json`, as steps 3 and 4 of the README's procedure say.
+   - If the change fetched inputs, run `pnpm pin-raw` as the user agreed in step 3, then commit `data/raw.lock.json`, as steps 3 and 4 of [Changing the inputs](../../../docs/map/inputs.md#changing-the-inputs) say.
    - Fill in the headroom line of [the PR template](../../../.github/pull_request_template.md) from this branch's maps, each figure measured as its comment says. The build peak and the largest tile are the `peak` and the `largestTile` of Lunigiana's lines in `.research/maps.log`, or, when its map came from the store, in the `build.log` of the folder its last line names. A map downloaded from CI has no log, and one built from a kept cut no `peak`: `pnpm map --force` prints both.
-   - If the user declined `pnpm pin-raw`, the lock keeps fetched entries, and CI's `pnpm fetch-raw` fails on them. Open the PR as a draft that says its inputs wait for a pin, and offer the README's pin to a fork.
+   - If the user declined `pnpm pin-raw`, the lock keeps fetched entries, and CI's `pnpm fetch-raw` fails on them. Open the PR as a draft that says its inputs wait for a pin, and offer that procedure's pin to a fork.
    - Put every other figure measured on one build in the PR body, never in the docs ([Figures](../../../docs/standards/map.md#every-map-change)).
 
    Done when `git status --short data/raw.lock.json` prints nothing, the headroom line holds no `__`, and the lock pins every fetched input or the draft PR says it waits for a pin.

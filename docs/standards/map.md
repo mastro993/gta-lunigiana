@@ -47,9 +47,9 @@ each map, `pnpm map-diff`, the checks and the PR's headroom line.
   change the inputs on purpose: OSM returns current edits, so the map moves. `pnpm pin-raw`
   publishes the files as release assets of the public repository, so ask the user once per part, in
   the opening round, whether to pin its inputs when they are final. Ask once at the start of any
-  other change of the inputs. That answer covers each `pnpm pin-raw` the part or change runs. The
-  README's [Rebuilding the map](../../README.md#rebuilding-the-map) gives the steps to change an
-  input, a contributor's pin to their fork among them.
+  other change of the inputs. That answer covers each `pnpm pin-raw` the part or change runs.
+  [Changing the inputs](../map/inputs.md#changing-the-inputs) gives the steps to change an input, a
+  contributor's pin to their fork among them.
 - **Figures**: docs state rules, limits and their reasons. A figure measured on one build (a size,
   count, peak, time or hash) goes in the PR body; a limit's own check holds its number.
 
@@ -58,7 +58,7 @@ each map, `pnpm map-diff`, the checks and the PR's headroom line.
 - **Licences**: accept CC BY and the ODbL (OpenStreetMap's). Ask the user before any other
   share-alike source (CC BY-SA and the like), and leave out non-commercial or unlicensed data.
 - **Records and credits**: record each accepted and rejected source, with the reason, in
-  the source topics of [docs/map.md](../map.md#inputs). Credit each accepted one in the README, in the three credit blocks of
+  the source topics of [docs/map.md](../map.md#inputs). Credit each accepted one in `CREDITS.md`, in the three credit blocks of
   `index.html` (the HUD's, the settings dialog's and the title card's) and in the release notes
   `pin-raw` writes (`NOTES` in `src/tools/pin-raw.ts`), keeping Regione Toscana's wording verbatim.
   Where two of a source's own statements name different licences (the CTR 1:2000's archive says CC

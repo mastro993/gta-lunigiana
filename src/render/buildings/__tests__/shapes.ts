@@ -3,10 +3,13 @@ import { type Building, heightAt, MAP } from "../../../sim/map/index.ts"
 import { emptySink, linear, type Triangles } from "../../geometry.ts"
 import { drawDetails } from "../details.ts"
 import { drawFrontage, frontageOf } from "../frontage.ts"
+import { openFrontOf } from "../open-front.ts"
 import { drawOverDoor } from "../over-door.ts"
 import { buildingPiece } from "../piece.ts"
 import { lookOf } from "../recipes.ts"
+import { builtOver, lanternOver, overRoad, type Strip, stripOf } from "../room.ts"
 import { stairsOf } from "../stairs.ts"
+import { wallsOf } from "../walls.ts"
 
 /** Points given in a frame turned `angle` rad about (0, 0), moved to (x, y). */
 export const placed = (points: ReadonlyArray<number>, angle = 0, x = 0, y = 0): Array<number> => {
@@ -52,6 +55,24 @@ export const house = (over: Partial<Building> = {}): Building => {
   }
 }
 
+/** The strip 3 m deep before a front 16 m long that looks south from (x, y). */
+export const beforeAt = (x: number, y: number): Strip =>
+  stripOf(wallsOf(placed(oblong(16, 10), 0, x, y))[0]!, [0, 16], [0.4, 1.1, 1.8, 2.6, 3])
+
+/** The nearest spot by the spawn, on a grid of 5 m, with no building, road or lantern before such a front. */
+export const openGround = (): readonly [number, number] => {
+  const { x: X, y: Y } = MAP.spawns.player,
+    steps = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]
+  return steps
+    .flatMap((i) => steps.map((j) => [X + 5 * i, Y + 5 * j] as const))
+    .toSorted((a, b) => Math.hypot(a[0] - X, a[1] - Y) - Math.hypot(b[0] - X, b[1] - Y))
+    .find(([x, y]) => {
+      const strip = beforeAt(x, y),
+        [wall] = wallsOf(placed(oblong(16, 10), 0, x, y))
+      return !builtOver(strip) && !overRoad(strip) && !lanternOver(wall!, [0, 16], 3)
+    })!
+}
+
 /** One building drawn into a fresh sink. */
 export const drawn = (b: Building) => {
   const sink = emptySink()
@@ -63,7 +84,8 @@ export const drawn = (b: Building) => {
 export const detailsOf = (b: Building): Triangles => {
   const sink = emptySink(),
     look = lookOf(b),
-    frontage = frontageOf(b, look)
+    open = look.details.openFront === true && openFrontOf(b, look.eave) !== undefined,
+    frontage = open ? undefined : frontageOf(b, look)
   if (frontage !== undefined) {
     drawFrontage(sink, b, frontage)
     drawOverDoor(sink.solid, b, look, frontage)

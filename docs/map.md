@@ -32,8 +32,8 @@ stations, level-crossing boxes and the verges pulled in off the track), the stee
 class, the size of each part of the files before gzip, summed over the tiles, then each layer of the
 tiles' vectors (its JSON on the lines, a vertex count in place of each xy array, and its
 coordinates, 4 bytes each: its share of the tiles' lines and coordinates sections), and the global
-line's two biggest fields, the roads and the POIs. Inputs and attribution are in the
-[README](../README.md).
+line's two biggest fields, the roads and the POIs. The inputs are in [Map
+inputs](map/inputs.md) and their attribution in [CREDITS.md](../CREDITS.md).
 
 `src/sim/map/kinds.ts` holds the vocabulary that the build and the game share: road classes and
 their default widths, where people walk and cars drive across them (`vergeOf`, `laneOffset`), how
@@ -72,6 +72,7 @@ lines.
 | [Sources: terrain, beaches and sea floor](map/sources-terrain.md) | LiDAR, the fallback chain past it, beaches, isobaths |
 | [Sources: land cover and trees](map/sources-land-cover.md) | the UCS land cover, the canopy's sources, the forest inventories |
 | [Sources: fetching them](map/sources-fetching.md) | what `fetch-rt` and `fetch-lig` download and how, the canopy's chain, hydrology figures, sources used only to verify |
+| [Map inputs](map/inputs.md) | how to rebuild the maps from the pinned inputs, where the inputs are stored, how to change one, and what each holds |
 | [Pinned inputs and CI](map/raw-inputs.md) | `data/raw.lock.json`, `fetch-raw`, `pin-raw`, `mirror-raw`, and CI's map build |
 | [One build a map](map/one-build-a-map.md) | when a map is built and when it is reused: its key, the machine's store, CI's maps, the build's kept pieces |
 

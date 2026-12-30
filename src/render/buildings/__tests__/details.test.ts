@@ -247,7 +247,7 @@ test("near the spawn outside stairs climb a storey, off the street's wall, clear
       { count, height } = storeysOf(b, look.eave),
       what = `${b.type} ${b.id}`,
       [s0, s1] = stairs.span
-    assert.equal(b.type, "borgo")
+    assert.ok(b.type === "borgo" || b.type === "farmhouse", what)
     assert.ok(stairs.edge !== doorEdge(b) && b.shared?.includes(stairs.edge) !== true, what)
     assert.ok(Math.abs(stairs.landing - look.eave + (count - stairs.storey) * height) < 1e-9, what)
     assert.ok(s0 > 0.1 && s1 < wall.len - 0.1, what)

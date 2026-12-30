@@ -1,9 +1,9 @@
 # Pinned inputs and CI
 
 `data/raw` is gitignored. `data/raw.lock.json` pins it (`src/tools/raw-lock.ts`), and CI builds the
-maps from it. The README's [Rebuilding the map](../../README.md#rebuilding-the-map) gives the reasons
-(git cannot delta the deflated inputs; Git LFS's free tier has a bandwidth cap) and the steps to
-change an input.
+maps from it. [Where the inputs are stored](inputs.md#where-the-inputs-are-stored) gives the reasons
+(git cannot delta the deflated inputs; Git LFS's free tier has a bandwidth cap), and [Changing the
+inputs](inputs.md#changing-the-inputs) the steps to change an input.
 
 ## The lock
 
@@ -160,7 +160,7 @@ asset's name to its new path (the one at the old path reported and left), a down
 fails with `data/raw` unchanged, a fetched file replaced since is refused, and a fork's pin comes
 from the fork until `REPO` holds it with the pinned bytes. `pin-raw.test.ts` runs against a fake
 `gh`: an upload of 1,001 files takes two releases (`pin-raw.long-test.ts`), the release notes carry
-the README's credits and licence links, `pinRepo` takes the fork only without push access and a
+`CREDITS.md`'s credits and licence links, `pinRepo` takes the fork only without push access and a
 fork's pin takes a tag neither repository has and carries `from`; and `mirror-raw.test.ts` that a
 mirror copies only what `REPO` lacks (nothing the second time), refuses an asset there with other
 bytes and a release past 1,000 assets, remakes an upload cut short and publishes its draft, and

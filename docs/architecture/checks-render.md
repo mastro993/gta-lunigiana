@@ -151,7 +151,10 @@
   day and in the glow layer, none lit out of use, the windows a shop takes and those it leaves,
   on a slope too, a board and a pharmacy's cross under low eaves, a town hall's portico, balcony and
   flag, a barracks', a school's and a hospital's fronts, no canopy or awning over a road and no
-  awning on a walker's head; and over the whole map
+  awning on a walker's head; `rural.test.ts`: a tall barn open on its piers with no opening, all of
+  it inside its walls, a low one shut under its canopy, a works' skylights on its slopes and a canopy
+  over each door, high over a road, a greenhouse's bars, a silo's hoops and a farmhouse's loggia with
+  no window behind it; and over the whole map
   `roofs.map-test.ts` (no hole over a footprint, no wall over its roof),
   `building-variety.map-test.ts` (the types, forms and looks at the six baseline spots, no flat
   roof in tiles, the slabs' share by part), `building-details.map-test.ts` (the rose window of

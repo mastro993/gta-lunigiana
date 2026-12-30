@@ -33,8 +33,8 @@ cut](render-cut.md)'s sight line passes over, all read it.
   at the eaves.
 - Any other footprint, and every one with a courtyard, is flat behind a parapet, 0.9 m tall or 15%
   of the walls. An industrial one never is: it takes a metal roof of 7° at most over any depth, or
-  over an outline that is no rectangle one low slope. A ruin has no roof: its floor shows 1.5 m
-  under its walls' top.
+  over an outline that is no rectangle one low slope. A greenhouse's glass roof covers any depth too,
+  climbing 2.5 m at most. A ruin has no roof: its floor shows 1.5 m under its walls' top.
 - A shared wall carries no overhang. A ridge ends on it in a gable, so where neighbours stand
   against a house's long sides its ridge turns to run along the street, and a hip is kept for the
   open end of a row. Where a neighbour's wall is set in from the rectangle, so a roof over the whole
@@ -65,15 +65,16 @@ a roof's form, or to which of the palette's colours a type takes, is a reload.
 **Details** (`Details` in `materials.ts`, drawn by `details.ts`) are shapes a recipe asks for by
 name, in vertex colours in the chunk's solid mesh, on the surveyed footprint and height. They move
 no opening, so a change to one is a reload. Nothing in the sim meets them: they stand 1.1 m out of
-the walls at most.
+the walls at most. The farms' and the works' have [a section of their own](#farms-and-works).
 - Chimneys stand by the ridge of three borgo houses in four, of every tower house and, one or two,
-  of a palazzo; a flat roof and an annex have none. The doors of 40% of the borgo houses and of
-  every tower house, palazzo, church, tower and castle have round heads.
+  of a palazzo and of three farmhouses in four; a flat roof and an annex have none. The doors of 40%
+  of the borgo houses and of every tower house, palazzo, church, tower and castle have round heads.
 - Stone stairs (`stairs.ts`) climb to a first-floor door on one borgo house in eight: 30% ask for
-  them, and four in nine of those have a wall for them. The door takes a window's place, on a wall
-  that is not the front, where no building stands within 0.5 m of the stairs, no road at grade runs
-  under them, no lantern hangs over them and the ground does not fall away so far that they would
-  climb over 1.5 m a metre; the windows behind the flight are left out.
+  them, and four in nine of those have a wall for them. Half the farmhouses ask for them, and one in
+  five has them. The door takes a window's place, on a wall that is not the front, where no building
+  stands within 0.5 m of the stairs, no road at grade runs under them, no lantern hangs over them and
+  the ground does not fall away so far that they would climb over 1.5 m a metre; the windows behind
+  the flight are left out.
 - A church or a chapel has a front (`church-front.ts`): a gabled wall 0.6 m over the roof behind it,
   with a rose window over an arched portal. It stands on the free gable its street runs by, else on
   the widest nave's, the western of its two ends, as churches face; under a flat roof it is a
@@ -94,6 +95,29 @@ the walls at most.
 - `topOf` is the walls' and the roof's alone: a chimney, a merlon or a front's gable is too slim to
   hide anyone, and opens no see-through cut.
 
+## Farms and works
+
+**Farms and works** (`rural.ts`) read by what stands open and what the roof is made of (issue #165).
+The counts are Lunigiana's, on 2026-12-29.
+- A **farmhouse** draws outside stairs, a portico along its front and a loggia, each by its id: 2,327
+  of the 4,834 that are no annex have one or more. The loggia is up to three arches at one end of
+  the front's top storey, in the place of its windows, on a house of two storeys or more with no
+  tenant, 2.6 m over the ground at least.
+- A **barn** is one type drawn two ways, by its height. One whose walls stand 4.1 m or more over the
+  ground before its front holds hay (a fienile): its front, of 5 m or more, is open on brick piers
+  about 4 m apart, with a dark bay 3.2 m deep and stacks of hay behind them, and it has no door or
+  window (`open-front.ts`; 510 of 2,452). The bay stands inside the footprint, so a walker stops at
+  the front's line. A lower one holds animals (a stalla): it is shut, with its high windows and a
+  tiled canopy 1.6 m out over its door. An annex, a barn with a tenant, one whose front holds a
+  street lantern, one too shallow or too skewed for the bay and one the ground climbs over 1 m in
+  stay shut too.
+- A **works** has skylights along both slopes of its metal roof (`glass.ts`), a strip to every 6 m of
+  slope, or panes in rows where the roof is one slope over an outline that is no rectangle: 1,741 of
+  2,178 have some, the others being too shallow. A metal canopy hangs 1.8 m out over each of its
+  doors (`over-door.ts`).
+- A **greenhouse** has steel bars about 2.5 m apart between its panes, up its walls and over its roof,
+  and a **silo** a steel hoop every 2.2 m (`courses.ts`). A `substation` keeps its plain walls.
+
 ## Fronts
 
 **Fronts** (`frontage.ts`) show a building's use on its front's ground storey, by its sign
@@ -111,16 +135,18 @@ and the windows it stands before are left out; no column moves, so a change to o
   windows, like a portico's arches, end under the ceiling of the storey the street is on, the one
   whose floor is nearest the ground at the door, so the storey over it keeps its windows on a slope
   too, but for those behind the board.
-- A town hall, and one palazzo in five with no shop, has a **portico** along a front of 5 m or more:
-  dark arches either side of the door, drawn on the wall, not cut into it.
+- A town hall, and with no shop one palazzo in five and one farmhouse in four, has a **portico** along
+  a front of 5 m or more: dark arches either side of the door, drawn on the wall, not cut into it.
 - A school, a hospital, a barracks and a station have a board of their own on such a front, which a
   tenant's sign does not take. Over the door (`over-door.ts`), a school and a hospital have a canopy
   on posts, 2.6 m out, a barracks a small one, a town hall a balcony, and a town hall and a barracks
-  the Italian flag, 2.4 m over the ground at least. An annex has none of these.
+  the Italian flag, 2.4 m over the ground at least. A works and a shut barn have a canopy over each
+  of their doors, on a front of any length. An annex has none of these.
 - Nothing in the sim meets them, so an awning hangs 1.9 m over the ground at least (its valance
   shortens on rising ground, and where that is not enough it is left out), an awning or a canopy is
-  left out where any of it would hang over a road, and a canopy, a balcony or a flag where another
-  building stands in its way (`room.ts`, which the outside stairs ask too).
+  left out where any of it would hang over a road, but for a canopy 3.5 m over it or more, as the
+  tallest van is 2.65 m, and a canopy, a balcony or a flag where another building stands in its way
+  (`room.ts`, which the outside stairs ask too).
 
 Cesena's landmark and theatre façades draw their own openings and details instead of a generated
 frontage layered over them.
@@ -191,3 +217,22 @@ download. `pnpm playtest drive` holds 16.8 ms in 6 runs of 6 (main: 5 of 6, one 
 drive through Sarzana (`--route=-14600,-6300,-13400,-5200,-14300,-4500,-12900,-6300`) holds it in 11
 runs of 12 (main: 10 of 12); the others, in one stretch on a busy machine, had a frame of 116.7 ms
 (main: 50 and 33.3 ms).
+
+The farms' and the works' details cost little (issue #165, 2026-12-29, against main at bf53b6db, an M5
+Pro). Drawing the buildings alone, chunk by chunk, within 500 m of six centres takes, in Node (best of
+10):
+
+| Round | Mean a chunk | 90th percentile | Slowest | Triangles, panes too |
+|---|---|---|---|---|
+| Monzone, (0, 0) | 0.23 ms (main 0.22) | 0.5 ms (0.5) | 1.8 ms (1.8) | 26,700 (26,100) |
+| Farms north of Aulla, (−10585, 8103) | 0.05 ms (0.04) | 0.1 ms (0.1) | 0.3 ms (0.2) | 7,400 (6,200) |
+| Fivizzano | 0.33 ms (0.32) | 0.9 ms (0.9) | 1.8 ms (1.8) | 67,800 (67,600) |
+| Sarzana | 0.67 ms (0.68) | 1.8 ms (1.8) | 3.3 ms (3.4) | 176,200 (175,400) |
+| Santo Stefano's works, (−15377, −2379) | 0.13 ms (0.08) | 0.3 ms (0.2) | 0.9 ms (0.4) | 23,800 (17,100) |
+| Carrara's works, (−11678, −8212) | 0.09 ms (0.07) | 0.2 ms (0.2) | 0.3 ms (0.3) | 17,500 (15,100) |
+
+On the production build, three runs each in turn with main (headless Chrome), the heap stays 134–135
+MB (135–136) and the first frame 0.61–0.63 s (0.62–0.64); the details add 1 KB to the download.
+`pnpm playtest drive` holds 16.8 ms in 2 runs of 2 (main: 2 of 2), and so does a drive through Santo
+Stefano's works (`--route=-15900,-2900,-14900,-1900,-15600,-1400,-14800,-2800`) in 3 runs of 3 (main:
+3 of 3).
