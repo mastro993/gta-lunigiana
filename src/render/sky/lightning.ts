@@ -3,7 +3,7 @@
  * flash, as return strokes reuse the channel), the strokes' flicker on the bolt, and the scene-wide
  * flash. The scene flash is one smooth pulse per flash, at most three a second, with the strokes
  * modulating it by ±10 % at most: full-field 10–16 Hz flicker would fail WCAG 2.3.1 (three flashes).
- * Only the bolt, a thin line, flickers fully; under `reduced` (prefers-reduced-motion) it does not
+ * Only the bolt, a line two texels wide, flickers fully; under `reduced` (prefers-reduced-motion) it does not
  * flicker and the scene flash is halved. Everything runs on sim seconds, so it freezes in the pause.
  *
  * @module render/sky/lightning
@@ -238,7 +238,11 @@ export class Bolts {
   readonly object = new Group()
   /** prefers-reduced-motion: bolts do not flicker, the scene flash is halved. */
   reduced: boolean
-  /** The bolt pool (children of `object`): each draws its flash's segments, or nothing (`drawRange` count 0). */
+  /**
+   * The bolt pool (children of `object`): each draws its flash's segments, or nothing (`drawRange`
+   * count 0). A WebGL line is one texel wide, so each line's two children draw it again a texel to
+   * the right and a texel up (`update`): two texels wide whichever way a segment runs.
+   */
   readonly lines: ReadonlyArray<LineSegments<BufferGeometry, LineBasicMaterial>>
   /** Each bolt's position buffer (endpoint pairs), rewritten per flash. */
   private readonly buffers: ReadonlyArray<Float32Array>
@@ -264,8 +268,15 @@ export class Bolts {
           toneMapped: false,
         }),
       )
-      line.frustumCulled = false // it moves every flash; an idle one draws nothing
-      line.renderOrder = DRAW_ORDER.bolt
+      for (const drawn of [
+        line,
+        new LineSegments(geometry, line.material),
+        new LineSegments(geometry, line.material),
+      ]) {
+        drawn.frustumCulled = false // it moves every flash; an idle one draws nothing
+        drawn.renderOrder = DRAW_ORDER.bolt
+        if (drawn !== line) line.add(drawn)
+      }
       this.object.add(line)
       return line
     })
@@ -292,10 +303,21 @@ export class Bolts {
     this.flashes.push({ seed: l.seed, start: now, power, distance, slot, trunk, count })
   }
 
-  /** Moves the bolts and the flash to sim time `frame.now` (s); returns the scene flash now, 0..1. */
-  update(frame: Pick<SkyFrame, "now">): number {
+  /**
+   * Moves the bolts and the flash to sim time `frame.now` (s), each bolt's second and third lines
+   * `across` it (a texel along the screen's right and up, three space); returns the scene flash now, 0..1.
+   */
+  update(
+    frame: Pick<SkyFrame, "now">,
+    across?: { readonly right: Vector3; readonly up: Vector3 },
+  ): number {
     let flash = 0
-    for (const line of this.lines) line.geometry.setDrawRange(0, 0)
+    for (const line of this.lines) {
+      line.geometry.setDrawRange(0, 0)
+      if (across === undefined) continue
+      line.children[0]!.position.copy(across.right)
+      line.children[1]!.position.copy(across.up)
+    }
     for (let i = this.flashes.length - 1; i >= 0; i--) {
       const f = this.flashes[i]!,
         age = frame.now - f.start,

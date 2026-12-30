@@ -264,12 +264,13 @@ look-out then holds the train for it.
 
 ### The first train passes out of view
 
-At 1280×720 the view is 427 × 240 texels (`PixelView` rounds 720 / 270 up to a 3× upscale), ±26.7 m
-of ground across and ±30 m deep about the player at 8 texels a metre, and the line's nearest point
-is 36.8 m from the start: in seeds 1–16 the train goes by just past the frame's top-right corner,
-never on screen. A 1440×900 or 1920×1080 window (480 × 300 or 480 × 270 texels) catches it in that
-corner for 6.0–6.4 s, under the HUD's score. Showing it from the start would take a start nearer the
-line or a wider view there.
+Every window shows the same ground on foot since the picture is about 540 texels tall ([ADR
+0016](../adr/0016-a-picture-540-texels-tall.md)): a 16:9 one ±30 m across and ±33.75 m deep about
+the player (a 1280×720 window is 640 × 360 texels at 10.7 texels a metre), and the line's nearest
+point is 36.8 m from the start. A 1920×1080 window, which showed that ground before, caught the
+train in the frame's top-right corner for 6.0–6.4 s in seeds 1–16, under the HUD's score, and a
+1280×720 one, which then showed ±26.7 × ±30 m, never; now both show what the 1920×1080 one did.
+Showing it longer would take a start nearer the line or a wider view there.
 
 ### No platform passengers
 

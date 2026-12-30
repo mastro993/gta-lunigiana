@@ -9,7 +9,7 @@
  * May on the plain to the end of August at 1,300–1,500 m, preferably from an hour after sunset to
  * about 23:30, shunning lit streets; the rain, wind and temperature limits are design values.
  *
- * The nearest 64 are unlit points of one texel (`Fireflies`), each drifting 0.5–2 m over the
+ * The nearest 64 are unlit points two texels wide (`Fireflies`), each drifting 0.5–2 m over the
  * ground and flashing about once a second (`glowOf`), bright enough for the bloom to spill round
  * them; under reduced motion each glows steadily. They move by sim time, so they hang still while
  * the game is paused.
@@ -202,7 +202,7 @@ const FLIGHT = { low: 0.5, high: 2, wander: 1.5, pace: 0.4 } as const
 const LIGHT = new Color(2.4, 5, 0.6)
 
 /**
- * The points' material: one texel each, unlit, its light × its glow over the exposure (as the lit
+ * The points' material: two texels wide each, unlit, its light × its glow over the exposure (as the lit
  * windows'), so it shows alike at dusk and at midnight; added to the colour only, leaving the
  * target's alpha, depth-tested but writing no depth, so the outlines leave it alone.
  */
@@ -213,7 +213,7 @@ const material = new ShaderMaterial({
     varying float vGlow;
     void main() {
       vGlow = glow;
-      gl_PointSize = 1.0;
+      gl_PointSize = 2.0;
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
     }
   `,

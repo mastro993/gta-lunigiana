@@ -1,7 +1,7 @@
 /**
  * Pixel-art isometric pipeline (three 0.186): an orthographic camera at 30° elevation sitting
  * opposite screen-up (north-west of the focus at the home seat, turned by `render/swing`), the
- * scene rendered into a low-res HalfFloat target (~270 texels tall), then fullscreen passes. With the
+ * scene rendered into a low-res HalfFloat target (~540 texels tall), then fullscreen passes. With the
  * water reflections on, a pass writes the blocks of depth their march steps over (`reflections.ts`).
  * The post pass runs once per texel into a texel-sized 32-bit float target: it mirrors the scene in the water
  * where its switch is on (`reflections.ts`), draws depth-edge outlines, the edge highlights and ambient
@@ -43,9 +43,16 @@ import {
   BLUR_FRAGMENT,
   BRIGHT_FRAGMENT,
   makeBloom,
+  spreadBloom,
 } from "./bloom.ts"
 import { DEPTH_GLSL, depthReach, makeDepthEffects } from "./depth-effects.ts"
-import { BLOCKS_FRAGMENT, blocksSize, makeReflections, REFLECTIONS_GLSL } from "./reflections.ts"
+import {
+  BLOCKS_FRAGMENT,
+  blocksSize,
+  makeReflections,
+  mirrorReach,
+  REFLECTIONS_GLSL,
+} from "./reflections.ts"
 import { CUT_ROCK_GLSL, CUT_UNIFORMS } from "./see-through.ts"
 import { LIMIT_GLSL, makePost, POST_GLSL } from "./sky/post.ts"
 import { makeSplashes, SPLASHES_GLSL } from "./splashes.ts"
@@ -172,22 +179,35 @@ const pass = (
     }),
   )
 
-/** The widest zoom `zoomFor` picks, texels per metre: the most ground the view ever shows. */
-export const WIDEST_ZOOM = 5
-const IN_CAR = 6,
-  ON_FOOT = 8
-/** Every zoom `zoomFor` picks, texels per metre, widest first. */
-export const ZOOMS = [WIDEST_ZOOM, IN_CAR, ON_FOOT] as const
+/**
+ * The view's height on screen, m, that `viewHeightFor` picks: 33.75 on foot, 45 in a car and 54
+ * above 16 m/s, whatever the window. The widest shows the most ground the view ever shows.
+ */
+export const WIDEST_VIEW = 54
+const IN_CAR = 45,
+  ON_FOOT = 33.75
+/** Every view height `viewHeightFor` picks, m, widest first. */
+export const VIEW_HEIGHTS = [WIDEST_VIEW, IN_CAR, ON_FOOT] as const
 
 /**
- * Texels per metre: 8 on foot, 6 in a car, 5 above 16 m/s; back to 6 only below 13 m/s, so town
- * speeds around the threshold never flip the zoom. `last` is the previous result.
+ * The view's height on screen, m: 33.75 on foot, 45 in a car, 54 above 16 m/s; back to 45 only
+ * below 13 m/s, so town speeds around the threshold never flip the zoom. `last` is the previous result.
  */
-export const zoomFor = (speed: number | undefined, last: number): number => {
+export const viewHeightFor = (speed: number | undefined, last: number): number => {
   if (speed === undefined) return ON_FOOT
   const s = Math.abs(speed)
-  return s > 16 || (s >= 13 && last === WIDEST_ZOOM) ? WIDEST_ZOOM : IN_CAR
+  return s > 16 || (s >= 13 && last === WIDEST_VIEW) ? WIDEST_VIEW : IN_CAR
 }
+
+/** About how many texels tall the picture is: the device pixels over the whole upscale nearest to fit it, at least `LEAST_SCALE`. */
+const TARGET_HEIGHT = 540
+/** The fewest device pixels a texel spans, so a short window still shows its pixels. */
+const LEAST_SCALE = 2
+/**
+ * The picture's height the effects' sizes were tuned at, texels: an effect sized in its texels (the
+ * bloom's spread, the water's mirror) keeps its size in metres by taking `PixelView.tuned` of them.
+ */
+const TUNED_HEIGHT = 270
 
 /** The low-res render target, the camera that fills it, the post pass, the bloom's passes and the present pass to the canvas. */
 export class PixelView {
@@ -196,10 +216,10 @@ export class PixelView {
   readonly focus = new Vector3()
   /** Radians the view is turned to the left of its home seat; host code turns it. */
   yaw = 0
-  /** Low-res texels per world metre (zoom). */
-  texelsPerMetre = 8
-  /** Device pixels per low-res texel (integer, from `resize`). */
-  scale = 1
+  /** Low-res texels per world metre (zoom): the host sets it to `view.y` over the view's height in metres (`viewHeightFor`). */
+  texelsPerMetre = 16
+  /** Device pixels per low-res texel (a whole number, at least `LEAST_SCALE`, from `resize`). */
+  scale = LEAST_SCALE
   /** Low-res texels on screen, margin excluded. */
   readonly view = new Vector2(1, 1)
   /** The post pass's uniforms: the camera's are written here each frame, the atmosphere's by the sky host (`writePost`). */
@@ -214,7 +234,6 @@ export class PixelView {
   readonly bloom = makeBloom()
 
   private readonly renderer: WebGLRenderer
-  private readonly targetHeight: number
   /** The scene, texel-sized with a margin, and its depth. */
   private readonly target: WebGLRenderTarget
   /**
@@ -265,9 +284,8 @@ export class PixelView {
   private aimed = Number.NaN
   private readonly size = new Vector2()
 
-  constructor(renderer: WebGLRenderer, targetHeight = 270) {
+  constructor(renderer: WebGLRenderer) {
     this.renderer = renderer
-    this.targetHeight = targetHeight
     const texels = { minFilter: NearestFilter, magFilter: NearestFilter } as const
     this.floats = renderer.extensions.has("EXT_color_buffer_float")
     this.target = new WebGLRenderTarget(1, 1, {
@@ -335,6 +353,8 @@ export class PixelView {
           uFromSize: { value: size },
           uAxis: { value: axis },
           uBloomPhase: phase,
+          uBloomRadius: this.bloom.uBloomRadius,
+          uBloomWeights: this.bloom.uBloomWeights,
         },
         BLUR_FRAGMENT,
       )
@@ -354,20 +374,35 @@ export class PixelView {
     )
   }
 
-  /** Fits the canvas to the CSS size and picks the integer upscale for ~`targetHeight` texels. */
+  /** Texels to one texel of the picture the effects' sizes were tuned at (`TUNED_HEIGHT`): 2 at 540 texels tall. */
+  get tuned(): number {
+    return this.view.y / TUNED_HEIGHT
+  }
+
+  /**
+   * Fits the canvas to the CSS size and picks the whole upscale for ~`TARGET_HEIGHT` texels, at
+   * least `LEAST_SCALE`. A page with no width or no height (a collapsed frame) gets a picture of a
+   * single texel: the host's zoom stays finite and the ground it streams lies within 40 m (a
+   * 640 × 1 strip would ask for 17 km of map).
+   */
   resize(cssWidth: number, cssHeight: number, dpr: number): void {
     this.renderer.setPixelRatio(dpr)
     this.renderer.setSize(cssWidth, cssHeight)
     const device = this.renderer.getDrawingBufferSize(this.size)
-    this.scale = Math.max(1, Math.round(device.y / this.targetHeight))
-    this.view.set(Math.ceil(device.x / this.scale), Math.ceil(device.y / this.scale))
+    this.scale = Math.max(LEAST_SCALE, Math.round(device.y / TARGET_HEIGHT))
+    if (device.x === 0 || device.y === 0) this.view.set(1, 1)
+    else this.view.set(Math.ceil(device.x / this.scale), Math.ceil(device.y / this.scale))
     this.scaleCell.value = this.scale
+    spreadBloom(this.bloom, this.tuned)
+    mirrorReach(this.reflections, this.tuned)
     this.fit()
   }
 
-  /** The margin the effects that are on need: the scroll's texel and the farthest any of them reads. */
+  /** The margin the effects that are on need: the scroll's texel and the farthest any of them reads, at the nearest zoom. */
   private wanted(): number {
-    return 1 + Math.max(depthReach(this.depthEffects, ON_FOOT), bloomReach(this.bloom))
+    return (
+      1 + Math.max(depthReach(this.depthEffects, this.view.y / ON_FOOT), bloomReach(this.bloom))
+    )
   }
 
   /** Sizes the targets to the screen plus the margin the effects that are on need, and the bloom's grids to cover them. */

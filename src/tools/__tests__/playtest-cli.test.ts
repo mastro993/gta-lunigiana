@@ -150,7 +150,7 @@ test("parseCli: shots, perf and drive with their defaults and flags; bad lines t
   assert.throws(() => parseCli(["perf", "http://h/", "--nope"]))
 })
 
-test("parseCli: frames takes a base src path and spots, the held weather, a page size, the rounds timed and graphics switches; shots the weather and the switches", () => {
+test("parseCli: frames takes a base src path and spots, the held weather, a page size, the rounds timed and graphics switches; shots the weather, a page size and the switches", () => {
   assert.deepEqual(
     parseCli([
       "frames",
@@ -207,6 +207,10 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
       }
     ).weather,
     "fog",
+  )
+  assert.deepEqual(
+    (parseCli(["shots", "http://h/", "o", "map", "--size", "1920x1080"]) as { size: unknown }).size,
+    { width: 1920, height: 1080 },
   )
   // The weather is held with the clock: without one, shots would get the live weather.
   assert.throws(

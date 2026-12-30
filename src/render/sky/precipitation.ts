@@ -1,5 +1,6 @@
 /**
- * Rain and snow: one static buffer each (rain 1-texel line streaks, snow 1–2-texel points) whose
+ * Rain and snow: one static buffer each (rain 2-texel streaks, each two lines side by side, as a
+ * WebGL line is one texel wide; snow 2–4-texel points) whose
  * drops are anchored to the world on the camera plane and wrapped in a box around the focus by the
  * vertex shader, so the camera never drags them and nothing is uploaded per frame. In this
  * orthographic view rain falls in front of whatever it falls on, so the drops ignore depth and draw
@@ -31,7 +32,7 @@ import { phaseLocked, TIME_WRAP } from "./uniforms.ts"
 type Kind = "rain" | "snow"
 
 /**
- * Most drops drawn at once, per kind (the static buffers' size: 12288 streaks and 36864 flakes, 0.84 MB): over the widest
+ * Most drops drawn at once, per kind (the static buffers' size: 12288 streaks and 36864 flakes, 1.03 MB): over the widest
  * 1080p view (a 112 × 64 m box at 16:9, 144 × 64 m at 21:9) rain keeps thickening to ≈ 57 (21:9: 38) mm/h and snow to
  * ≈ 54 (33) mm/h of water, past the heaviest the weather sends on high ground (the day plan's 15 mm/h at sea level, twice that
  * from about 1700 m up: `orographic`). The flakes are laid in order, so snow under ≈ 11 (6.5) mm/h draws only the first 16384.
@@ -43,14 +44,15 @@ const FALL = { rain: 8, snow: 1 } as const satisfies Record<Kind, number>
 const LAYERS = [0.75, 1, 1.3] as const
 /**
  * Drops per square metre of the camera plane at the reference rate `at` (mm/h), growing as the
- * rate^`power`: heavy rain (10 mm/h) ≈ 1 streak per 100 texels at 8 texels/m, moderate snow (1 mm/h
- * of water) ≈ 1 flake per 90. Snow falls 8× slower than rain, so the same water is many more flakes.
+ * rate^`power`: heavy rain (10 mm/h) ≈ 1 streak per 430 texels at 16 texels/m (on foot, 540 texels
+ * tall), moderate snow (1 mm/h of water) ≈ 1 flake per 370. Snow falls 8× slower than rain, so the
+ * same water is many more flakes.
  */
 const DENSITY = {
   rain: { perM2: 0.6, at: 10, power: 0.6 },
   snow: { perM2: 0.7, at: 1, power: 0.5 },
 } as const satisfies Record<Kind, unknown>
-/** Rain streak length on the camera plane, m (4–6 texels): motion blur, exaggerated. */
+/** Rain streak length on the camera plane, m (about 11 texels on foot, 540 texels tall): motion blur, exaggerated. */
 const STREAK = 0.7
 /** Snowflakes drift this far sideways, m, as they fall, swaying at ≈ 1.3 rad/s (phase-locked to the uTime wrap). */
 const WOBBLE = { metres: 0.3, rate: phaseLocked(1.3) } as const
@@ -172,18 +174,16 @@ export class Precipitation {
   /** `seed` lays the drops (the same every load). */
   constructor(seed = 1) {
     const r = stream(seed)
-    const rainSeeds = new Float32Array(MOST.rain * 6),
-      tail = new Float32Array(MOST.rain * 2)
+    // Each streak's two lines, head and tail each: its vertex's index says which (`gl_VertexID`).
+    const rainSeeds = new Float32Array(MOST.rain * 12)
     for (let i = 0; i < MOST.rain; i++) {
       const x = r(),
         y = r(),
         z = r()
-      rainSeeds.set([x, y, z, x, y, z], i * 6)
-      tail[i * 2 + 1] = 1
+      rainSeeds.set([x, y, z, x, y, z, x, y, z, x, y, z], i * 12)
     }
     const rainGeometry = new BufferGeometry()
     rainGeometry.setAttribute("position", new Float32BufferAttribute(rainSeeds, 3))
-    rainGeometry.setAttribute("tail", new Float32BufferAttribute(tail, 1))
     this.rain = new LineSegments(
       rainGeometry,
       new ShaderMaterial({
@@ -191,17 +191,20 @@ export class Precipitation {
           ...this.shared,
           uScroll: { value: this.scroll.rain },
           uStreak: { value: new Vector2() },
+          uSide: { value: new Vector2() },
           uColor: { value: new Color() },
           uAlpha: { value: 0.55 },
         },
         vertexShader: /* glsl */ `
-        attribute float tail;
         uniform vec2 uStreak;
+        uniform vec2 uSide;
         ${PLACE}
         void main() {
           vShade = 0.7 + 0.3 * fract(position.z * 3.0);
-          // The tail is the head minus a whole-texel streak: every streak has the same pixel shape.
-          gl_Position = project(wrapped() - uStreak * tail);
+          float tail = float(gl_VertexID & 1), side = float((gl_VertexID >> 1) & 1);
+          // The tail is the head minus a whole-texel streak: every streak has the same pixel shape. The second line lies
+          // a texel across it, beside the first.
+          gl_Position = project(wrapped() - uStreak * tail + uSide * side);
         }
       `,
         fragmentShader: FRAGMENT,
@@ -232,7 +235,7 @@ export class Precipitation {
           vec2 local = wrapped();
           local.x += ${WOBBLE.metres.toFixed(2)} * sin(uTime * ${WOBBLE.rate.toFixed(8)} + position.z * 40.0);
           gl_Position = project(local);
-          gl_PointSize = position.z > 0.9 ? 2.0 : 1.0; // texels of the render target (not PointsMaterial: it multiplies by the pixel ratio)
+          gl_PointSize = position.z > 0.9 ? 4.0 : 2.0; // texels of the render target (not PointsMaterial: it multiplies by the pixel ratio)
         }
       `,
         fragmentShader: FRAGMENT,
@@ -252,7 +255,7 @@ export class Precipitation {
   /**
    * Moves the drops to sim time `frame.now` around `focus` (three space) for a camera with plane
    * axes `axes` at `texelsPerMetre`, and sets how many fall from `frame.rain` and `frame.snow`.
-   * `viewMetres` sizes the wrap box: pass the view at the widest zoom (`view.view / WIDEST_ZOOM`),
+   * `viewMetres` sizes the wrap box: pass the view at the widest zoom (`WIDEST_VIEW` m tall),
    * so the zoom easing never resizes the box (which reshuffles every drop).
    */
   update(
@@ -298,7 +301,7 @@ export class Precipitation {
         ),
       )
       const count = dropCount(kind, kind === "rain" ? frame.rain : frame.snow, area)
-      drops.geometry.setDrawRange(0, kind === "rain" ? 2 * count : count)
+      drops.geometry.setDrawRange(0, kind === "rain" ? 4 * count : count)
       const color = uniforms["uColor"]!.value as Color
       color.setHex(kind === "rain" ? PALETTE.rain : PALETTE.snowFlake).multiplyScalar(frame.ambient)
     }
@@ -310,6 +313,10 @@ export class Precipitation {
       Math.round(((v.x / speed) * STREAK) / texel) * texel,
       Math.round(((v.y / speed) * STREAK) / texel) * texel,
     )
+    // The second line a texel across the streak's main axis, so it is two texels wide whichever way it slants.
+    const side = this.rain.material.uniforms["uSide"]!.value as Vector2
+    if (Math.abs(streak.y) >= Math.abs(streak.x)) side.set(texel, 0)
+    else side.set(0, texel)
     this.snow.material.uniforms["uTime"]!.value = frame.now % TIME_WRAP
   }
 }

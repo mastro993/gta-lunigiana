@@ -6,8 +6,15 @@ import { type Material, Vector2, Vector3 } from "three"
 import { DECK_SLAB } from "../../sim/map/kinds.ts"
 import { DEPTH_GLSL } from "../depth-effects.ts"
 import { waterMaterial } from "../geometry.ts"
-import { COVER_ALPHA, FAR, viewAxes, ZOOMS } from "../pipeline.ts"
-import { BLOCKS_FRAGMENT, blocksSize, PAVED_MARK, REFLECTIONS_GLSL } from "../reflections.ts"
+import { COVER_ALPHA, FAR, VIEW_HEIGHTS, viewAxes } from "../pipeline.ts"
+import {
+  BLOCKS_FRAGMENT,
+  blocksSize,
+  makeReflections,
+  mirrorReach,
+  PAVED_MARK,
+  REFLECTIONS_GLSL,
+} from "../reflections.ts"
 import { Precipitation } from "../sky/precipitation.ts"
 import { WATER_FRAGMENT } from "../sky/water-shader.ts"
 import { Smoke } from "../smoke.ts"
@@ -24,9 +31,19 @@ const UNDER = read(/return a < 1\.0 \? min\(1\.0 - a, 1\.0\) : a < ([\d.]+) \?/)
   SCALE = read(/\? \(a - 1\.0\) \/ ([\d.]+) : 0\.0;/)
 /** The share of scene alpha `a` a texel mirrors, by the numbers the GLSL's `mirrorShare` holds. */
 const mirrorShare = (a: number) => (a < 1 ? Math.min(1 - a, 1) : a < UNDER ? (a - 1) / SCALE : 0)
-const REACH = read(/i <= (\d+) && q\.y < uRtSize\.y;/),
-  THICKNESS = read(/gap < ([\d.]+)\)/),
-  FADE = read(/edge \/ ([\d.]+), 0\.0, 1\.0/)
+const THICKNESS = read(/gap < ([\d.]+)\)/)
+/** The march's uniforms in a picture `tuned` times as many texels tall as the tuned one's (`PixelView.tuned`). */
+const marchOf = (tuned: number) => {
+  const on = makeReflections()
+  mirrorReach(on, tuned)
+  return on
+}
+/** The march's reach and fade in a picture 540 texels tall, and the reach in the tallest the game draws, 675. */
+const REACH = marchOf(2).uReflectReach.value,
+  FADE = marchOf(2).uReflectFade.value,
+  MOST_REACH = marchOf(2.5).uReflectReach.value
+for (const uniform of ["i <= uReflectReach && q.y < uRtSize.y;", "edge / uReflectFade, 0.0, 1.0"])
+  assert.ok(REFLECTIONS_GLSL.includes(uniform), uniform)
 
 const MIRROR = Number(/float waterMirror = ([\d.]+);/.exec(WATER_FRAGMENT)?.[1])
 assert.ok(MIRROR > 0 && MIRROR < 1, "the water's mirror share")
@@ -428,7 +445,7 @@ test("no block is stepped over that holds a hit, though a GPU rounds every sum a
   assert.ok(close > 10_000, `${close} depths near a hit`)
 })
 
-test("the columns a ray is told to cross in a block hold every one the march's own sums put it in, though a GPU rounds each a float further the same way, on targets to 4,095 texels wide", () => {
+test("the columns a ray is told to cross in a block hold every one the march's own sums put it in, though a GPU rounds each a float further the same way, on targets to 4,095 texels wide and over the tallest picture's march", () => {
   let farthest = 0
   for (const width of [455, 1024, 2047, 4095])
     for (const drift of [0, 1e-7, 0.007, 0.1, 0.33, 0.9])
@@ -437,7 +454,7 @@ test("the columns a ray is told to cross in a block hold every one the march's o
           start = f32((way > 0 ? 0.3 : 0.7) * width) + 0.5
         for (const off of [-1, 1]) {
           let x = start
-          for (let k = 1; k <= REACH; k++) {
+          for (let k = 1; k <= MOST_REACH; k++) {
             x = ulps(f32(x + step), off)
             const told = f32(start + f32(k * step))
             farthest = Math.max(farthest, Math.abs(x - told))
@@ -448,7 +465,7 @@ test("the columns a ray is told to cross in a block hold every one the march's o
 })
 
 test("a ray over open water reads under a tenth of the depths, and one on a target whose blocks were never written two blocks more than all of them", () => {
-  const sea = { width: 455, height: 268, at: (_: number, y: number) => 400 + 0.2165 * y }
+  const sea = { width: 455, height: REACH + 8, at: (_: number, y: number) => 400 + 0.2165 * y }
   const ray = { x: 200, y: 3, stride: { x: 0, y: 1 }, surface: 400.9, deeper: 0.0722 }
   const slow = marchTexels(sea, ray).reads
   assert.equal(slow, REACH - 1)
@@ -565,8 +582,9 @@ test("a bridge's deck, a slab as deep as the map's, mirrors in the water under i
     { name: "deck", at: 5, from: 4 - DECK_SLAB.depth, to: 4 },
   ]
   const faces = [...house, ...deck]
-  for (const zoom of ZOOMS) {
-    const f = frame(faces, 400, 1, 1 / zoom)
+  // The zooms of a picture 540 texels tall, over the ground 400 texels show at half of them.
+  for (const zoom of VIEW_HEIGHTS.map((height) => 540 / height)) {
+    const f = frame(faces, 800, 1, 1 / zoom)
     let decks = 0,
       beyond = 0
     for (let y = 0; y < f.size; y++) {
@@ -574,7 +592,9 @@ test("a bridge's deck, a slab as deep as the map's, mirrors in the water under i
       const want = truth(faces, f, y),
         got = mirrored(f, y)
       const shown = got === undefined ? undefined : f.column[got.texel]!.shows
-      if (want?.face === "deck") {
+      // A ray that grazes the deck's top edge, within half a texel of it, meets the deck or what lies past it as the
+      // texel's centre falls.
+      if (want?.face === "deck" && want.height < 4 - f.texel / 2) {
         assert.equal(shown?.face, "deck", `${zoom} texels a metre, row ${y}`)
         decks++
       }

@@ -92,7 +92,7 @@ const drawing = (seed: number, keys: Timeline = []) => {
     registries = makeRegistries(scene),
     effects = makeEffects(scene, { reduced: () => false }),
     sky = new SkyHost(scene, { reduced: () => false }),
-    cut = new SeeThrough({ yaw: 0, texelsPerMetre: 8 }, () => false),
+    cut = new SeeThrough({ yaw: 0, texelsPerMetre: 8, view: { y: 270 } }, () => false),
     clock = { alpha: 0 }
   const made = makeRuntime({
     seed,

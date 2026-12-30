@@ -84,7 +84,8 @@ const wheels = (model: VehicleModel): Array<BufferGeometry> => {
 const glass = PALETTE.carabinieriBlue
 /**
  * Roof bars and bright trim, drawn at reading widths (as the rails are: architecture.md): a real 5 cm bar would be under a
- * texel at the view's 5–8 texels/m and flicker, so a bar is 0.18–0.2 m wide and the 500's moustache 0.16 m tall.
+ * texel at the view's 10–16 texels/m (5–8 when tuned, 270 texels tall) and flicker, so a bar is
+ * 0.18–0.2 m wide and the 500's moustache 0.16 m tall.
  */
 const trim = PALETTE.plasterGrey
 

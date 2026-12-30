@@ -60,7 +60,7 @@ lines.
 | [Rendering: sky, lights and night](architecture/render-sky.md) | the sky host, sun and moon light, lamps and glow, rain, snow, lightning |
 | [Rendering: post pass and bloom](architecture/render-post.md) | reflections, outlines, depth effects, splashes, fog, grades, bloom |
 | [Rendering: wet and snowy surfaces, shader warm-up](architecture/render-surface.md) | the surface weather in the materials, program warm-up and draw order |
-| [GPU measurements: presets and post effects](architecture/render-gpu-post.md) | dated GPU timings of the day cycle, presets, depth effects, haze, bloom |
+| [GPU measurements: presets and post effects](architecture/render-gpu-post.md) | dated GPU timings of the day cycle, presets, depth effects, haze, bloom, the picture 540 texels tall |
 | [GPU measurements: light, water and weather](architecture/render-gpu-light-water.md) | dated GPU timings of shafts, beams, shine, reflections, weather detail |
 
 ### Checks

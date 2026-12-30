@@ -708,7 +708,7 @@ _Code_: `src/audio/sound-worker.ts`, `src/audio/sound-renderer.ts` · _Avoid_: w
 ## Graphics
 
 **Texel**:
-One pixel of the low-resolution target the scene renders into (about 270 texels tall), which the present pass upscales by a whole number of device pixels; every effect is computed per texel.
+One pixel of the low-resolution target the scene renders into (about 540 texels tall), which the present pass upscales by a whole number of device pixels, at least 2; every effect is computed per texel.
 _Avoid_: pixel (a device's), game pixel
 
 **Graphics preset**:
