@@ -297,9 +297,9 @@ export const Contacts = Game.System(
         let short = want - shoveBody(body, nx, ny, want, breaches)
         // Between the car and a fence or a hedge, the body goes through it with the car, if the car is fast enough to break it.
         while (short > 1e-3) {
-          const broken = breakBehind(body, car, nx, ny, short, breaches)
+          const broken = breakBehind(body, car, nx, ny, short, breaches, step)
           if (broken === undefined) break
-          resources.breaches.update((all) => [...all, broken.breach])
+          resources.breaches.update((all) => [...all, { ...broken.breach, since: step }])
           breaches = resources.breaches.get()
           if (!broken.widens)
             events.impact.emit({

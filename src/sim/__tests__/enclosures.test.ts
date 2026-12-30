@@ -92,6 +92,36 @@ test("a breach lets people walk and see through, is kept by a save, and mends on
   }
 })
 
+test("a car that comes back through a breach off its middle pays for the end it takes with it, unlike one still on the pass that made it", () => {
+  const site = SITES.fence
+  const middle = { x: site.x - Ops.sin(site.angle), y: site.y + Ops.cos(site.angle), r: 1.4 }
+  for (const [since, paid] of [
+    [-1000, 1],
+    [0, 0],
+  ] as const) {
+    const old = Game.System(
+      `Test/Old${since}`,
+      { resources: { breaches: Game.System.writeResource(Breaches) } },
+      ({ resources }) => resources.breaches.set([{ ...middle, since }]),
+    )
+    const { run, heard, runtime } = start(
+      [],
+      [
+        { ...across({ ...site, angle: site.angle + Math.PI / 2 }, 60), angle: 0 },
+        { cars: [rolling("panda", across(site, -4), 50 * KMH, 0)] },
+      ],
+      { alone: true },
+    )
+    assert.ok(runtime.tick(Game.Schedule(old)).ok)
+    run(30)
+    assert.equal(
+      heard.impacts.filter((i) => i.broke !== undefined).length,
+      paid,
+      `made at ${since}`,
+    )
+  }
+})
+
 test("a person standing before a fence goes through it with the car that hits them", () => {
   const site = SITES.fence,
     aside = across({ ...site, angle: site.angle + Math.PI / 2 }, 30),
@@ -134,15 +164,15 @@ test("a breach a car stands in stays open however far the player goes", () => {
       { resources: { breaches: Game.System.writeResource(Breaches) } },
       ({ resources }) =>
         resources.breaches.set([
-          { x: site.x, y: site.y, r: 1.25 },
-          { x: site.x + x, y: site.y, r: 1.25 },
+          { x: site.x, y: site.y, r: 1.25, since: 0 },
+          { x: site.x + x, y: site.y, r: 1.25, since: 0 },
         ]),
     )
   assert.ok(runtime.tick(Game.Schedule(open(20))).ok)
   const away = { ...across(site, 0), x: site.x + MENDS_BEYOND + 60 }
   assert.ok(runtime.tick(Game.Schedule(teleport(away))).ok)
   run(1)
-  assert.deepEqual(runtime.inspect(BreachList), [{ x: site.x, y: site.y, r: 1.25 }])
+  assert.deepEqual(runtime.inspect(BreachList), [{ x: site.x, y: site.y, r: 1.25, since: 0 }])
 })
 
 test("people see over a garden wall and through a fence, not through a hedge; none of the three lets them walk or strike through", () => {

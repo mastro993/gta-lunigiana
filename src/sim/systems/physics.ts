@@ -1,7 +1,7 @@
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import { forwardSpeed, moveCar, wallsAlong, carCircles, carRadius } from "../body.ts"
-import { breakThrough } from "../breaches.ts"
+import { breakThrough, passing } from "../breaches.ts"
 import { overturned, type Rig, rigFor, RIGS, wheelsAt } from "../chassis.ts"
 import { destroyed, NEW_ENGINE, type Wear } from "../damage.ts"
 import { BRAKING, driveForce, shiftGear } from "../drivetrain.ts"
@@ -424,11 +424,11 @@ export const VehiclePhysics = Game.System(
           spec.mass,
           { x: vx, y: vy },
           delta,
-          resources.breaches.get(),
+          passing(resources.breaches.get(), step),
         )
         if (broken === undefined) break
         const { breach, widens, kind, speed, lost, velocity } = broken
-        resources.breaches.update((all) => [...all, breach])
+        resources.breaches.update((all) => [...all, { ...breach, since: step }])
         if (!widens)
           events.impact.emit({
             hit: "wall",

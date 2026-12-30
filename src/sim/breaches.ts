@@ -18,6 +18,18 @@ export interface Breach {
   readonly r: number
 }
 
+/** A breach as it is saved (`Breaches`), with the step it was made at. */
+export interface Made extends Breach {
+  readonly since: number
+}
+
+/** A vehicle is through its breach this long after it made it, steps (3 s): one that comes back has first to stop and turn. */
+const PASS = 180
+
+/** Of `breaches`, those a vehicle may still be going through at `step`, on the pass that made them. */
+export const passing = (breaches: ReadonlyArray<Made>, step: number): ReadonlyArray<Breach> =>
+  breaches.filter(({ since }) => step - since < PASS)
+
 /** What breaks: a garden wall never does. */
 export type Breakable = "fence" | "hedge"
 
@@ -30,8 +42,8 @@ const WIDEST = 4
 export const MENDS_BEYOND = 400
 /** The shortest stretch of a wall left standing beside a breach, m: a shorter stub holds nothing. */
 const STUB = 0.1
-/** A point this near a breach's rim is on it, m: past the stub it takes with it. */
-const RIM = 0.2
+/** A point this near a breach's rim is its cut end, m: past the stub it takes with it, and where a long side turned by the break meets the line. */
+const RIM = 0.5
 
 /** What `wall` is, if it breaks. */
 const breaksAs = ({ flags }: Wall): Breakable | undefined => {
@@ -108,13 +120,6 @@ export interface Break {
   readonly velocity: Vec2.Vec2
 }
 
-/** Whether `velocity` runs along `wall` rather than through it: over 60° off square to it. */
-const runsAlong = ({ ax, ay, bx, by }: Segment, velocity: Vec2.Vec2): boolean => {
-  const along = velocity.x * (bx - ax) + velocity.y * (by - ay),
-    through = velocity.x * (by - ay) - velocity.y * (bx - ax)
-  return along * along > 3 * through * through
-}
-
 /** The point of `wall` nearest `at`. */
 const nearestOn = ({ ax, ay, bx, by }: Segment, at: Vec2.Vec2): Vec2.Vec2 => {
   const t = segT(at.x, at.y, ax, ay, bx, by)
@@ -127,8 +132,8 @@ const nearestOn = ({ ax, ay, bx, by }: Segment, at: Vec2.Vec2): Vec2.Vec2 => {
  * its speed square to it; undefined when it touches none, and one it brings less stops it as a wall
  * does. It goes on with what is left of that energy across the line and its whole speed along it. The
  * toughest thing it breaks sets the price, once: the breach is as long as its way through is aslant, and
- * where it goes on so nearly along the line that it meets the cut end of one of `breaches` it is still in,
- * it takes that end with it (`widens`), as long as it is fast enough to break it afresh.
+ * where it meets the cut end of one it is still going through (`passed`, the breaches of its pass:
+ * `passing`), it takes that end with it (`widens`), as long as it is fast enough to break it afresh.
  */
 export const breakThrough = (
   walls: ReadonlyArray<Wall>,
@@ -138,10 +143,10 @@ export const breakThrough = (
   mass: number,
   velocity: Vec2.Vec2,
   delta: Vec2.Vec2,
-  breaches: ReadonlyArray<Breach> = [],
+  passed: ReadonlyArray<Breach> = [],
 ): Break | undefined => {
   // The breaches it stands in: a stretch it meets at the rim of one is that one's cut end.
-  const within = breaches.filter((b) =>
+  const within = passed.filter((b) =>
     circles.some((c) => Vec2.distance(Vec2.add(at, c), b) < b.r + r),
   )
   let widened: Break | undefined
@@ -166,8 +171,7 @@ export const breakThrough = (
       const normal = Vec2.normalizeOr(Vec2.subtract(nearestOn(wall, from), from), Vec2.zero),
         speed = velocity.x * normal.x + velocity.y * normal.y
       if (speed <= 0) continue
-      const rim =
-          runsAlong(wall, velocity) && within.some((b) => Vec2.distance(point, b) < b.r + RIM),
+      const rim = within.some((b) => Vec2.distance(point, b) < b.r + RIM),
         brought = rim ? Vec2.lengthSquared(velocity) : speed * speed
       // One it cannot break stops it (`moveCar`), and saves nothing behind it.
       if (brought <= (2 * TOUGHNESS[kind]) / mass) continue

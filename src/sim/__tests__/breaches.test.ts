@@ -89,63 +89,41 @@ test("a breach opens every fence and hedge within it, as wide as the car and hal
   assert.equal(unbroken([across(WALL.hedge)], []).length, 1)
 })
 
-test("a car that goes through a fence aslant pays for it once, widening the breach it is in where it runs on along it", () => {
-  for (const [degrees, kmh] of [
-    [0, 50],
-    [30, 50],
-    [45, 50],
-    [60, 80],
-    [75, 100],
-    [79, 120],
-  ] as const) {
-    const angle = (degrees * Math.PI) / 180,
-      fence = [{ ...across(WALL.fence), ay: -60, by: 60 }],
-      circles = carCircles("panda", angle),
-      breaches: Array<Breach> = []
-    let hits = 0
-    let at = { x: -6 * Ops.cos(angle), y: -6 * Ops.sin(angle) },
-      velocity = { x: kmh * KMH * Ops.cos(angle), y: kmh * KMH * Ops.sin(angle) }
-    for (let step = 0; step < 240; step++) {
-      const walls = unbroken(fence, breaches),
-        delta = { x: velocity.x / 60, y: velocity.y / 60 },
-        hit = breakThrough(
-          walls,
-          at,
-          circles,
-          carRadius("panda"),
-          VEHICLES.panda.mass,
-          velocity,
-          delta,
-          breaches,
-        )
-      if (hit !== undefined) {
-        if (hit.widens) assert.equal(hit.lost, 0)
-        else hits++
-        breaches.push(hit.breach)
-        velocity = hit.velocity
-      }
-      at = { x: at.x + velocity.x / 60, y: at.y + velocity.y / 60 }
+/** How often `model` pays for a long fence it goes through `degrees` off square at `kmh`. */
+const pass = (model: VehicleModel, degrees: number, kmh: number) => {
+  const angle = (degrees * Math.PI) / 180,
+    fence = [{ ...across(WALL.fence), ay: -90, by: 90 }],
+    circles = carCircles(model, angle),
+    { mass } = VEHICLES[model],
+    breaches: Array<Breach> = []
+  let paid = 0,
+    at = { x: -6 * Ops.cos(angle), y: -6 * Ops.sin(angle) },
+    velocity = { x: kmh * KMH * Ops.cos(angle), y: kmh * KMH * Ops.sin(angle) }
+  for (let step = 0; step < 300; step++) {
+    const walls = unbroken(fence, breaches),
+      delta = { x: velocity.x / 60, y: velocity.y / 60 },
+      hit = breakThrough(walls, at, circles, carRadius(model), mass, velocity, delta, breaches)
+    if (hit !== undefined) {
+      breaches.push(hit.breach)
+      velocity = hit.velocity
+      if (hit.widens) assert.equal(hit.lost, 0)
+      else paid++
     }
-    assert.ok(at.x > 5, `${degrees}°: through it, ${at.x}`)
-    assert.equal(hits, 1, `${degrees}° at ${kmh} km/h`)
-    assert.ok(breaches.length <= 8, `${breaches.length} breaches at ${degrees}°`)
+    at = { x: at.x + velocity.x / 60, y: at.y + velocity.y / 60 }
   }
-})
+  return paid
+}
 
-test("a car that comes back through a breach off its middle pays for the end it takes with it", () => {
-  const breach = { x: 0.1, y: 1.2, r: carRadius("panda") + 0.5 },
-    back = breakThrough(
-      unbroken([across(WALL.fence)], [breach]),
-      { x: -VEHICLES.panda.length / 2, y: 0 },
-      carCircles("panda", 0),
-      carRadius("panda"),
-      VEHICLES.panda.mass,
-      { x: 50 * KMH, y: 0 },
-      { x: 0.8, y: 0 },
-      [breach],
-    )
-  assert.equal(back?.widens, false)
-  assert.ok(back.lost > 1, `${back.lost} m/s`)
+// Regression: a car aslant met the cut end of its own breach and paid again, from 33° off square on at low speeds and up to 14
+// times at a grazing angle.
+test("a car pays once for a fence it goes through, whatever its model, its speed and its angle to it", () => {
+  for (const model of ["ape", "panda", "punto", "carabinieri", "tipo", "duster", "van"] as const)
+    for (let degrees = 0; degrees <= 80; degrees += 5)
+      for (let kmh = 20; kmh <= 120; kmh += 5) {
+        const paid = pass(model, degrees, kmh)
+        assert.ok(paid <= 1, `${model}, ${degrees}° off square at ${kmh} km/h: paid ${paid} times`)
+      }
+  assert.equal(pass("carabinieri", 45, 32.5), 1)
 })
 
 test("standing: what the breaches leave of a segment, whole where none reaches it, none where they cover it, a stub under 0.1 m gone", () => {

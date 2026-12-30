@@ -372,7 +372,7 @@ export const Parking = Descriptor.ConstructedResource(
 )("Lunigiana/Parking")
 /** The gaps vehicles left in fences and hedges (`breaches.ts`), in the order they were made, until each mends. Saved. */
 export const Breaches = Descriptor.ConstructedResource(
-  v.array(v.object({ x: finite, y: finite, r: finite })),
+  v.array(v.object({ x: finite, y: finite, r: finite, since: integer })),
 )("Lunigiana/Breaches")
 /** Counts of the vehicles stolen and the people knocked down. Saved; the HUD shows neither. */
 export const Score = Descriptor.ConstructedResource(

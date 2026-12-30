@@ -7,7 +7,7 @@
 import { Vec2 } from "@typeonce/ritmo-math"
 
 import { moveCar, walkBy, wallsAlong } from "./body.ts"
-import { type Breach, type Break, breakThrough } from "./breaches.ts"
+import { type Breach, type Break, breakThrough, type Made, passing } from "./breaches.ts"
 import type { Pitched } from "./one-level.ts"
 import type { VehicleModel } from "./vehicles.ts"
 
@@ -134,7 +134,8 @@ export const breakBehind = (
   nx: number,
   ny: number,
   by: number,
-  breaches: ReadonlyArray<Breach>,
+  breaches: ReadonlyArray<Made>,
+  step: number,
 ): Break | undefined => {
   const delta = { x: nx * by, y: ny * by }
   return breakThrough(
@@ -145,6 +146,6 @@ export const breakBehind = (
     car.mass * 1000,
     { x: car.vx, y: car.vy },
     delta,
-    breaches,
+    passing(breaches, step),
   )
 }
