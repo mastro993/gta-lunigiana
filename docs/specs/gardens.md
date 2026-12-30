@@ -224,7 +224,7 @@ flowchart LR
 - **What a wall is.** The same byte says low (seen over), fence or hedge; a wall with none of them is
   solid. `wallsNear` answers it on the wall beside its level. `inSight` and the breaking rule read that and
   nothing else.
-- **Breaches** are a saved resource, a list of `{ x, y, r }`, with no wall's index in it. The queries
+- **Breaches** are a saved resource, a list of `{ x, y, r, since }`, with no wall's index in it. The queries
   made for a body take the list and cut the breached part out of a fence or a hedge.
 - **Drawing** joins the chunk's `solid` mesh in vertex colours: no new material, stand-in or draw
   call. A breach made or mended rebuilds the one or two chunks it lies in; a chunk's buildings, its

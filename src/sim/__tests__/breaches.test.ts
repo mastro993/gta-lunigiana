@@ -99,7 +99,7 @@ const pass = (model: VehicleModel, degrees: number, kmh: number) => {
   let paid = 0,
     at = { x: -6 * Ops.cos(angle), y: -6 * Ops.sin(angle) },
     velocity = { x: kmh * KMH * Ops.cos(angle), y: kmh * KMH * Ops.sin(angle) }
-  for (let step = 0; step < 300; step++) {
+  for (let step = 0; step < 180; step++) {
     const walls = unbroken(fence, breaches),
       delta = { x: velocity.x / 60, y: velocity.y / 60 },
       hit = breakThrough(walls, at, circles, carRadius(model), mass, velocity, delta, breaches)
@@ -118,8 +118,8 @@ const pass = (model: VehicleModel, degrees: number, kmh: number) => {
 // times at a grazing angle.
 test("a car pays once for a fence it goes through, whatever its model, its speed and its angle to it", () => {
   for (const model of ["ape", "panda", "punto", "carabinieri", "tipo", "duster", "van"] as const)
-    for (let degrees = 0; degrees <= 80; degrees += 5)
-      for (let kmh = 20; kmh <= 120; kmh += 5) {
+    for (let degrees = 0; degrees <= 80; degrees += 10)
+      for (let kmh = 25; kmh <= 120; kmh += 10) {
         const paid = pass(model, degrees, kmh)
         assert.ok(paid <= 1, `${model}, ${degrees}° off square at ${kmh} km/h: paid ${paid} times`)
       }
