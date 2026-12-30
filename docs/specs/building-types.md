@@ -396,7 +396,8 @@ and two roof forms (hip and flat).
    Depends on 1; independent of 2–6.
 8. **Gardens.** Walls, railings and hedges round the villette's plots, with collision, from a plot
    rule or the Agenzia delle Entrate's cadastral parcels (CC BY 4.0): designed in its own spec
-   before any build. Depends on 5.
+   before any build. Depends on 5. Designed in [Garden walls, fences and hedges](gardens.md), which
+   takes neither source but the surveys' own lines.
 
 Slices 3–6 can run side by side once 2 lands.
 

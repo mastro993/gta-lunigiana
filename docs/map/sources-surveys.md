@@ -256,6 +256,13 @@ Left out, with the reason:
   round Sarzana the A12, the SS1 and the SS62; no layer names a street, so the NC5's road surfaces
   stay unnamed and the build's name vote reads OSM's), its sidewalks (`L6859`, left out of the
   road surfaces as the CTR's leave them) and its spot heights (`L6911`).
+- **The cadastre's parcels** (Agenzia delle Entrate's WFS, `CP:CadastralParcel`, CC BY 4.0, probed on
+  2026-12-30 as a source of the gardens' walls): a parcel says who owns the ground, not what
+  encloses it, and its edges run more than 0.5 m inside 63 of the 208 buildings at Sarzana's and
+  Aulla's villette.
+- **The surveys' walls, fences and hedges** (the CTR's codes 0501 to 0510, the DBT's `020209_el_div`,
+  the NC5's `L6881` and `L6883`): not read yet. [Garden walls, fences and
+  hedges](../specs/gardens.md) says how they will be, and why the CTR 1:10 000's will not.
 
 ## The dated footprints
 
