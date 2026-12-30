@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import type { ShaderMaterial } from "three"
+
 import { type Cover, coverAt } from "../../../sim/map/cover.ts"
 import { isWood } from "../../../sim/map/kinds.ts"
 import { DAY, daysFromCivil, utcFromRome } from "../../../sim/sky/calendar.ts"
@@ -218,6 +220,6 @@ test("each flashes about once a second; under reduced motion each glows steadily
 
 // At 1920 × 1080 a texel was 4 device pixels at 270 texels tall and is 2 at 540: two texels keep a firefly's width.
 test("a firefly is a point two texels wide", () => {
-  const material = new Fireflies().points.material as { vertexShader: string }
+  const material = new Fireflies().points.material as ShaderMaterial
   assert.match(material.vertexShader, /gl_PointSize = 2\.0;/)
 })

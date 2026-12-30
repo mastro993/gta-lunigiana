@@ -54,7 +54,7 @@ const reachOf = (radius: number): number => 3 + 4 * radius + 2
  * one's (1.6 m on foot). Its weights at 0 … `most` cells from the centre sum to 1 over both sides up
  * to `radius`, so the blur moves light without adding any.
  */
-export const bloomBlur = (
+const bloomBlur = (
   tuned: number,
 ): { readonly radius: number; readonly weights: ReadonlyArray<number> } => {
   const spread = (BLOOM.sigma * 4) ** 2 + CELLS_SPREAD

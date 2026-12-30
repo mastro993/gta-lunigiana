@@ -12,10 +12,11 @@ import { coarseHeightAt } from "../../sim/map/coarse.ts"
 import { MAP } from "../../sim/map/index.ts"
 import { setTileSource, tileFromDisk } from "../../sim/map/source.ts"
 import { dropTile, isResident, provideTile } from "../../sim/map/tiles.ts"
+import { VIEW_REACH } from "../../sim/view.ts"
 import { type chunkTiles, chunksWithin, providePlan } from "../chunk-tiles.ts"
 import { screenDistance } from "../chunks.ts"
 import { terrainY, yOf } from "../ground.ts"
-import { viewAxes, WIDEST_VIEW } from "../pipeline.ts"
+import { viewAxes } from "../pipeline.ts"
 import { streamAround } from "../testing.ts"
 import { World } from "../world.ts"
 
@@ -41,9 +42,6 @@ export const checkPlan = (
   }
 }
 
-/** How far a 16:9 window's view reaches from its centre at the widest zoom, screen metres (`reach` in src/main.ts). */
-const VIEW = ((Math.hypot(640, 360) / 2) * WIDEST_VIEW) / 360
-
 /** The camera focus over map point (x, y), its height off the coarse grid: no tile is read. */
 const focusOver = ([x, y]: readonly [number, number]) =>
   new Vector3(x, yOf(coarseHeightAt(x, y)), -y)
@@ -62,11 +60,11 @@ export const checkWithin = (
       r = focus.dot(axes.right),
       u = focus.dot(axes.up)
     const every = [...plan.owner.keys()].filter(
-      (key) => screenDistance(plan.boxes, key, axes.right, axes.up, r, u) <= VIEW,
+      (key) => screenDistance(plan.boxes, key, axes.right, axes.up, r, u) <= VIEW_REACH,
     )
     assert.ok(every.length > 0, `some chunk over ${spot.join(", ")}`)
     assert.deepEqual(
-      chunksWithin(plan, axes, r, u, VIEW),
+      chunksWithin(plan, axes, r, u, VIEW_REACH),
       every.sort((a, b) => plan.owner[a]! - plan.owner[b]! || a - b),
     )
   }
@@ -105,7 +103,7 @@ export const mostMeasured = (
   for (const spot of spots)
     for (let turns = 0; turns < 4; turns++) {
       measured.clear()
-      world.update(focusOver(spot), (turns * Math.PI) / 2, VIEW, 0)
+      world.update(focusOver(spot), (turns * Math.PI) / 2, VIEW_REACH, 0)
       most = Math.max(most, measured.size)
     }
   return most
