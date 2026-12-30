@@ -16,6 +16,7 @@ this WebGL page, so drive headless Chrome over CDP:
    ```
 
    Vite listens on `localhost`, not `127.0.0.1`.
+
 2. Start Chrome with `--headless=new`, `--remote-debugging-port=<port>`,
    `--user-data-dir=$(mktemp -d)`, `--window-size=1280,720`, `--force-device-scale-factor=1` and
    `--mute-audio`, plus `--use-angle=metal --enable-gpu --ignore-gpu-blocklist` on macOS
@@ -64,7 +65,8 @@ this WebGL page, so drive headless Chrome over CDP:
    round times no leaves: time them by showing and hiding `gta.effects.life.leaves.mesh`
    instead. With the game paused, it
    draws each spot with the base's pixel view and the page's, both at the page's graphics switches
-   (`CELLS` in `src/tools/playtest-frames.ts`; an effect the base lacks stays off there), reports
+   (`CELLS` in `src/tools/playtest-frames.ts`; an effect the base lacks stays off there) and
+   showing the same metres (a base whose picture is fewer texels tall draws fewer per metre), reports
    the pixels that differ and, per graphics set, the median ms per frame of each over `--rounds` rounds of 30 frames (5;
    `--size 3840x2160` for a 4K page), and fails when the base differs from itself. It times each
    frame alone, the GPU drained after it: ANGLE's Metal timer adds up whole command buffers, and
@@ -84,7 +86,7 @@ this WebGL page, so drive headless Chrome over CDP:
    in the main checkout (`git worktree list`): copy them over, then change their hard-coded CDP port
    (9333) and game URL (port 5173). On every new CDP connection send
    `Emulation.setDeviceMetricsOverride` with `{ width: 1280, height: 720, deviceScaleFactor: 1,
-   mobile: false }`: the override lasts only as long as the connection that set it, and without it
+mobile: false }`: the override lasts only as long as the connection that set it, and without it
    the page is 1280×633 (the window's 720 px include the browser's frame), and so are the
    shots.
    For a phone, send it before loading the page with `mobile: true` (for example 844 × 390 at
@@ -120,7 +122,11 @@ this WebGL page, so drive headless Chrome over CDP:
      stopped:
 
      ```js
-     gta.sky.setRate(0); gta.sky.setDate({ year: 2026, month: 12, day: 21 }); gta.sky.setTime(20 * 3600 + 30 * 60); gta.sky.force("rain"); gta.sky.settle()
+     gta.sky.setRate(0);
+     gta.sky.setDate({ year: 2026, month: 12, day: 21 });
+     gta.sky.setTime(20 * 3600 + 30 * 60);
+     gta.sky.force("rain");
+     gta.sky.settle();
      ```
 
    - `gta.skyLook()` returns what the sky host drew last: the sky frame (night, lamps, ambient,
@@ -144,7 +150,13 @@ this WebGL page, so drive headless Chrome over CDP:
 5. To shoot the spot at (x east, y north), run this, then wait about 6 s:
 
    ```js
-   const f = gta.view.focus; f.set = function () { return this }; f.x = x; f.y = gta.heightAt(x, y) - 200; f.z = -y
+   const f = gta.view.focus;
+   f.set = function () {
+     return this;
+   };
+   f.x = x;
+   f.y = gta.heightAt(x, y) - 200;
+   f.z = -y;
    ```
 
    For a spot off the tiles in memory (only those round the player and the view are), `gta.heightAt`
@@ -157,6 +169,7 @@ this WebGL page, so drive headless Chrome over CDP:
    and after. M opens the full map. Shots for the README come from `pnpm build && pnpm preview` at
    1280×720 (the full map's at 1180×1000, since at 1280×720 the credits cover its southern place
    names), go in `docs/screenshots/`, and are committed with the README change.
+
 6. Kill the Vite and Chrome processes you started, by PID.
 
 Done when you have seen the changed behaviour in the browser (a PNG of it that you opened, or for

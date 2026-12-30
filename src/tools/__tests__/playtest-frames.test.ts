@@ -29,10 +29,12 @@ test("compareScript is one script the page can run, importing the base's pixel v
 // Regression: the base's view took the atmosphere's cells alone, so High against High drew the base with every effect off.
 test("compareScript draws the base at the page's effect switches: before the frames compared, and after each set it times", async () => {
   const seen: Array<ReadonlyArray<boolean>> = []
-  const makeView = (on: boolean) => {
+  const makeView = (on: boolean, height: number) => {
     const cells = CELLS.map((group) => ({ group, uOn: { value: on } }))
     return {
       ...Object.fromEntries(cells.map(({ group, uOn }) => [group, { uOn }])),
+      view: { y: height },
+      texelsPerMetre: 16,
       focus: { copy: () => {} },
       resize: () => {},
       render: () => void seen.push(cells.map(({ uOn }) => uOn.value)),
@@ -41,7 +43,8 @@ test("compareScript draws the base at the page's effect switches: before the fra
       },
     }
   }
-  const view = makeView(true)
+  const view = makeView(true, 540)
+  const base = makeView(false, 270)
   const gl = {
     drawingBufferWidth: 1,
     drawingBufferHeight: 1,
@@ -57,7 +60,7 @@ test("compareScript draws the base at the page's effect switches: before the fra
     },
     base: {
       PixelView: function PixelView() {
-        return makeView(false)
+        return base
       },
     },
     document: { body: {} },
@@ -73,6 +76,8 @@ test("compareScript draws the base at the page's effect switches: before the fra
     seen,
     expected.map((on) => CELLS.map(() => on)),
   )
+  // A base drawing half the page's texels shows the page's metres at half its texels per metre.
+  assert.equal(base.texelsPerMetre, 8)
 })
 
 /** A WebGL2 context that logs the calls `timeFrames` makes; each query reports `ns` once ended. */
@@ -128,7 +133,10 @@ test("copyCells, as the page script runs it, copies a vector into the base's own
     tGone: { value: new Texture() },
     uOn: { value: false },
   }
-  new Script(`(${copyCells.toString()})(page, base)`).runInNewContext({ page, base })
+  new Script(`(${copyCells.toString()})(page, base)`).runInNewContext({
+    page,
+    base,
+  })
   assert.equal(base.tShadow?.value, shadowMap)
   assert.equal(base.uBack?.value, back)
   assert.deepEqual(back.toArray(), [1, 2, 3])
