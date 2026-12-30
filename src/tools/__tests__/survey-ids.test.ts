@@ -93,6 +93,10 @@ test("surveyId: every id is a safe integer, up to the last section of the last s
   assert.ok((last + 1) * 2 ** 16 <= 2 ** 21)
   for (const section of [-1, 2 ** 16, 1.5, Number.NaN])
     assert.throws(() => surveyId("dbt2k", section, 0), /section code/, `${section}`)
+  // A local number of 2^31 or more would run into the next one's sign in `id | 0`, or the next slot.
+  assert.equal(surveyId("nc5", 0, 2 ** 31 - 1) | 0, -(2 ** 31 - 1))
+  for (const local of [-1, 2 ** 31, 1.5, Number.NaN])
+    assert.throws(() => surveyId("nc5", 0, local), /local number/, `${local}`)
 })
 
 test("localOf: a record's number under 1e7 and up to 100 polygons, so the local part stays under 2^31", () => {

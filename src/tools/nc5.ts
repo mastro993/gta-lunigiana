@@ -12,6 +12,10 @@
 //   highest Z of its rings as the eave; a minor building's Z is its eave too (on the sheds with a
 //   spot height at their foot, 0.63–5.42 m over it). NC5 has no height field, no names and no
 //   monument flag set.
+// - Structures: the greenhouses, silos and transformer cabins of L6872 (the national schema's
+//   `mn_ind`, by the DBT's ARTEFACTS) that stand above ground (`mn_ind_so` 01). Their Z is the
+//   ground's, not a top, and the layer has no `mn_ind_qe`, so they have no eave and take their
+//   type's typical height.
 // - Road surfaces: the carriageways of L6858 ("Area di circolazione veicolare"), but those in a
 //   tunnel (`ac_vei_sed` 03), all paved (no field gives the surface) and unnamed. They leave out the
 //   sidewalks (L6859), as the CTR's road surfaces do; the road areas (L6861) are not read, so a road
@@ -23,7 +27,7 @@ import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { gunzipSync } from "node:zlib"
 
-import { type DbtAttrs, dbtClaim } from "./building-evidence.ts"
+import { ARTEFACTS, type DbtAttrs, dbtClaim } from "./building-evidence.ts"
 import { buildingsOf, local, type Survey } from "./ctr.ts"
 import { clipRing, flatRing, type P, TERRAIN_BOX } from "./geometry.ts"
 import { NC5_LAYERS, type Nc5LayerFile } from "./liguria.ts"
@@ -39,6 +43,8 @@ export const referenceOf = (ref: string): { readonly section: number; readonly s
 
 /** The minor buildings' local ids start here, after the buildings'. */
 const MINOR_FROM = 1e9
+/** The structures' local ids start here, after the minor buildings'. */
+const STRUCTURES_FROM = 2e9
 
 /**
  * One polygon of a feature in local metres, clipped to `box`: its first ring the outline and the
@@ -90,10 +96,18 @@ export const readNc5 = (dirs: ReadonlyArray<string>, box: Rect = TERRAIN_BOX): S
       })
     })
   }
-  /** The buildings of a footprint layer, each polygon at its own eave, minor ones' ids from `base`. */
-  const footprints = (name: string, base: number, attrsOf: (a: DbtAttrs) => DbtAttrs) =>
+  /**
+   * The buildings of a footprint layer, their local ids from `base`: what `claimOf` makes of a
+   * feature, none where undefined, and each polygon at the eave `eaveOf` reads, 0 for none.
+   */
+  const footprints = (
+    name: string,
+    base: number,
+    claimOf: (a: DbtAttrs) => ReturnType<typeof dbtClaim>,
+    eaveOf: (rings: ReadonlyArray<ReadonlyArray<number>>) => number,
+  ) =>
     layer(name, "classref").flatMap(({ ref, attrs, polygons }) => {
-      const claim = dbtClaim(attrsOf(attrs))
+      const claim = claimOf(attrs)
       if (claim === undefined) return []
       const { section, serial } = referenceOf(ref)
       return polygons.flatMap((rings, k) => {
@@ -101,18 +115,29 @@ export const readNc5 = (dirs: ReadonlyArray<string>, box: Rect = TERRAIN_BOX): S
         return buildingsOf(
           polygon.length === 0 ? [] : [polygon],
           { ...claim, record: ref },
-          topOf(rings),
+          eaveOf(rings),
           () => surveyId("nc5", section, base + localOf(serial, k)),
         )
       })
     })
   const buildings = [
-    ...footprints(NC5_LAYERS.buildings, 0, (a) => a),
+    ...footprints(NC5_LAYERS.buildings, 0, dbtClaim, topOf),
     // A minor building's type and state, in the codes of the DBT's.
-    ...footprints(NC5_LAYERS.minor, MINOR_FROM, (a) => ({
-      edi_min_ty: a.edi_min_ty ?? "",
-      edifc_stat: a.edi_min_st ?? "",
-    })),
+    ...footprints(
+      NC5_LAYERS.minor,
+      MINOR_FROM,
+      (a) => dbtClaim({ edi_min_ty: a.edi_min_ty ?? "", edifc_stat: a.edi_min_st ?? "" }),
+      topOf,
+    ),
+    ...footprints(
+      NC5_LAYERS.structures,
+      STRUCTURES_FROM,
+      (a) => {
+        const claim = a.mn_ind_so === "01" ? ARTEFACTS[a.mn_ind_ty ?? ""] : undefined
+        return claim === undefined ? undefined : { claim }
+      },
+      () => 0,
+    ),
   ]
   const roadAreas = layer(NC5_LAYERS.carriageways, "subregid").flatMap(({ attrs, polygons }) =>
     attrs.ac_vei_sed === "03"

@@ -118,8 +118,9 @@
   through the build's own readers (`readNc5`, `readUcs`, `loadDtm`, `ligRaster`) and fails at load
   without them, saying that `pnpm fetch-raw` restores them, as CI does for it ([Pinned inputs and
   CI](raw-inputs.md)). It checks:
-  - every NC5 building and minor building whose outline's centroid lies in the window is one
-    building, by its id, and no id is two, of `L6871` and of `L6870` (a polygon under 0.5 m² is a
+  - every NC5 building, minor building and greenhouse, silo or transformer cabin whose outline's
+    centroid lies in the window is one building, by its id, and no id is two, of `L6871`, of
+    `L6870` and of `L6872` (a polygon under 0.5 m² is a
     sliver, which every survey's reader drops, `flatRing`), and each layer's file holds the
     server's count (`numberMatched`);
   - at least 90% of the buildings (`L6871`) whose outline meets the window, clipped to it, stand

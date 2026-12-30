@@ -1,7 +1,8 @@
 // Regione Liguria's Geoportale services (issue #12), each CC BY 4.0 in its ISO metadata
 // (srvcarto.regione.liguria.it/geoservices/REST/metadata/scheda_xml/<id>), as `fetch-lig` asks them:
 // - the NC5 (DB Geotopografico National Core 1:5000, id 2052) on WFS M2052, in EPSG:25832, 3D:
-//   buildings (L6871), minor buildings (L6870), carriageways (L6858) and the mapped area (L6945);
+//   buildings (L6871), minor buildings (L6870), industrial structures (L6872), carriageways (L6858)
+//   and the mapped area (L6945);
 // - the land use 1:10 000, ed. 2025 (Uso del Suolo, id 2660) on WFS M2660, layer L10449, in
 //   EPSG:25832 (its Z is 0);
 // - the beaches (Spiagge, id 1219, photo-interpreted on AGEA's 2022 orthophoto) on WFS M1219, layer
@@ -53,6 +54,7 @@ export interface WfsQuery {
 export const NC5_LAYERS = {
   buildings: "L6871",
   minor: "L6870",
+  structures: "L6872",
   carriageways: "L6858",
   mapped: "L6945",
 } as const
