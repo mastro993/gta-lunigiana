@@ -22,6 +22,7 @@ import {
   treesIn,
   wallsNear,
 } from "../../sim/map/index.ts"
+import { isEnclosure } from "../../sim/map/kinds.ts"
 import { waterAt } from "../../sim/water/rivers.ts"
 import { segDist2 } from "../geometry.ts"
 import { segIndex } from "../spatial-index.ts"
@@ -31,7 +32,7 @@ import { coastWindow, inCoast, intoSea } from "./coast-map.ts"
 /** The coast's tiles, joined. */
 const WHOLE = coastWindow()
 
-test("beaches: no walk wall stands on the sand but a house's or a wall's, so nothing of the ground (a slope, the sea's edge) shuts a beach", () => {
+test("beaches: no walk wall stands on the sand but a house's or an enclosure's, so nothing of the ground (a slope, the sea's edge) shuts a beach", () => {
   const { cell, cols, rows, x0, y0 } = WHOLE.heightmap
   // The houses' outlines, traced on a finer raster and simplified (walls.ts), and the barriers'
   // lines, as lookups of what lies within their walls' reach.
@@ -39,7 +40,7 @@ test("beaches: no walk wall stands on the sand but a house's or a wall's, so not
   for (const { outer, holes } of WHOLE.buildings)
     for (const ring of [outer, ...(holes ?? [])])
       made.addLine([...ring, ring[0]!, ring[1]!], 2, null)
-  for (const { kind, pts } of WHOLE.barriers) if (kind === "wall") made.addLine(pts, 0.5, null)
+  for (const { kind, pts } of WHOLE.barriers) if (isEnclosure(kind)) made.addLine(pts, 0.5, null)
   const sand = Array.from({ length: 256 }, (_, v) => v).find((v) => coverName(v) === "sand")
   const onSand = (x: number, y: number) => {
     const i = Math.floor((x - x0) / cell),
@@ -254,10 +255,10 @@ test("piers: from the dry ground at each pier's landward end (on the beach or th
   assert.ok(piers.length >= 10 && landward >= 8, `${piers.length} piers, ${landward} landward ends`)
 })
 
-test("breakwaters and groynes: a drive wall all along their outline keeps vehicles off, and a walker crosses it, but where a tree or a house stands on it", () => {
-  const houses = segIndex<null>()
-  for (const { outer } of WHOLE.buildings)
-    houses.addLine([...outer, outer[0]!, outer[1]!], 1.5, null)
+test("breakwaters and groynes: a drive wall all along their outline keeps vehicles off, and a walker crosses it, but where a tree, a house or an enclosure stands on it", () => {
+  const made = segIndex<null>()
+  for (const { outer } of WHOLE.buildings) made.addLine([...outer, outer[0]!, outer[1]!], 1.5, null)
+  for (const { kind, pts } of WHOLE.barriers) if (isEnclosure(kind)) made.addLine(pts, 2, null)
   const outlines = WHOLE.barriers.filter((b) => b.kind === "breakwater")
   let samples = 0,
     kept = 0
@@ -281,7 +282,7 @@ test("breakwaters and groynes: a drive wall all along their outline keeps vehicl
           `no drive wall on the breakwater at ${x.toFixed(1)}, ${y.toFixed(1)}`,
         )
         // Across it, from 1.5 m on one side to 1.5 m on the other: stopped only by a tree's
-        // trunk or a house's walls.
+        // trunk, a house's walls or an enclosure.
         let at = { x: x + uy * 1.5, y: y - ux * 1.5 },
           z = footZ(at.x, at.y)
         for (let s = 0; s < 3 / STEP; s++) {
@@ -290,7 +291,7 @@ test("breakwaters and groynes: a drive wall all along their outline keeps vehicl
             let tree = false
             treesIn(x - 1.5, y - 1.5, x + 1.5, y + 1.5, () => (tree = true))
             assert.ok(
-              tree || houses.covers(x, y),
+              tree || made.covers(x, y),
               `a wall stops a walker crossing the breakwater at ${x.toFixed(1)}, ${y.toFixed(1)}`,
             )
             kept++
@@ -301,12 +302,12 @@ test("breakwaters and groynes: a drive wall all along their outline keeps vehicl
         }
       }
     }
-  // 20 outlines, 846 places along them, none stopped by a tree or a house (measured 2026-12-09)
+  // 20 outlines, 846 places along them, none stopped by a tree or a house (measured 2026-12-09, before the enclosures)
   assert.ok(
     outlines.length >= 15 && samples > 600,
     `${outlines.length} outlines, ${samples} places`,
   )
-  assert.ok(kept < samples / 50, `${kept} places stopped by a tree or a house`)
+  assert.ok(kept < samples / 50, `${kept} places stopped by a tree, a house or an enclosure`)
 })
 
 /**
