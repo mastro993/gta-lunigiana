@@ -92,29 +92,29 @@ round the end let a walker up onto bridge 798008343 5.1 m from its end. A wall a
 in the verge, where the ground drops 2 m or more within a body's radius, stays wherever it stands
 (`atCut`, issue #245), if none of the verge's ground that near lies within 2 m of its level: nobody
 on the verge meets it, and it stops whoever stands in the cut. A verge that dips 2 m or more under
-the end on its way (a ditch: 6.7 m under 102308011's), lifts its walkers 1 m or more onto the road in
-one step ([The steps round a deck's end](#the-steps-round-a-decks-end)), or runs beside the deck more than 2 m past
-its end (a road turning back along it, as 145347889 by 1362959048), still meets the walls, as anyone
-under or beside a deck does: 5 of Lunigiana's deck ends and 1 of Cesena's.
+the end on its way (a ditch: 6.7 m under 102308011's), lifts its walkers 1 m or more onto the road
+in one step ([The steps round a deck's end](#the-steps-round-a-decks-end)), or runs beside the deck
+more than 2 m past its end (a road turning back along it, as 145347889 by 1362959048), still meets
+the walls, as anyone under or beside a deck does: 5 of Lunigiana's deck ends and 1 of Cesena's.
 
 ## The steps round a deck's end
 
-**The steps round a deck's end** (`end-steps.ts`, issue #300): a road at grade never dips under
-the terrain but may float metres over it, as the build lays no embankment under it, so the road
-carrying on from a deck's end can stand that far over the ground beside it and under the deck.
-Past its edge its surface is the only ground, so someone walking out from under the deck, with
-headroom and so with no low space to stop them, was lifted onto the road, or onto the deck, in one
-step: 5 m under the end of the residential bridge 843689153. A walk wall stands along each edge a
-surface has there, up to 6 m (`ROUND`) past the deck's walk walls (`walkSide`) from the end's
-point on the deck's line, and nowhere farther off (a road's sides and round its vertices, and
-where it stops under the deck, `underCut`), wherever the ground at the terrain's level steps 0.8 m
-or more across it, read up to 0.15 m either side (`STEP`: under the metre the check measures, as a
-walker crosses an edge at a slant; `ACROSS`: where the edges of two roads on two levels cross, their
-surfaces blend into a ramp with a flat foot along each, and read 0.1 m off, the 5 m one at the SS1's
-fork by Sarzana, 86257908, was no step). Its level is the ground's at its foot, or 2.5 m under the ground over the step where that
-is lower, so whoever stands at its foot meets it and nobody on the road does. The build first
-walks each road meeting the end onto the deck, on its centreline and both verges, from 6 m back to
-6 m on (`waysOnto`): where that walk reaches the deck's top with no step of 1 m or more (`LIFT`), no
+**The steps round a deck's end** (`end-steps.ts`, issue #300): a road at grade never dips under the
+terrain but may float metres over it, as the build lays no embankment under it, so the road carrying
+on from a deck's end can stand that far over the ground beside it and under the deck. Past its edge
+its surface is the only ground, so someone walking out from under the deck, with headroom and so
+with no low space to stop them, was lifted onto the road, or onto the deck, in one step: 5 m under
+the end of the residential bridge 843689153. A walk wall stands along each edge a surface has there,
+up to 6 m (`ROUND`) past the deck's walk walls (`walkSide`) from the end's point on the deck's line,
+and nowhere farther off (a road's sides and round its vertices, and where it stops under the deck,
+`underCut`), wherever the ground at the terrain's level steps 0.8 m or more across it, read up to
+0.15 m either side (`STEP`: under the metre the check measures, as a walker crosses an edge at a
+slant; `ACROSS`: where the edges of two roads on two levels cross, their surfaces blend into a ramp
+with a flat foot along each, and read 0.1 m off, the 5 m one at the SS1's fork by Sarzana, 86257908,
+was no step). Its level is the ground's at its foot, or 2.5 m under the ground over the step where
+that is lower, so whoever stands at its foot meets it and nobody on the road does. The build first
+walks each road meeting the end onto the deck, on its centreline and both verges, from 6 m back to 6
+m on (`waysOnto`): where that walk reaches the deck's top with no step of 1 m or more (`LIFT`), no
 wall stands within a body of it. A verge that takes such a step is walled, though its own walkers
 came onto the deck by it: on the inside of a bend onto the deck it ran 1.1–1.5 m under the road, and
 whoever came out from under the deck was lifted there too, so the user chose the wall over the verge
@@ -124,8 +124,8 @@ on. Nor does one stand on a road at the step's foot, on its level, but where the
 step covers it 0.7 m or more off its middle (`MIDDLE`), as whoever walks in under that ground is
 lifted onto it: the motorway 520616095 reaches 5 m in under the end of the service bridge 100468174
 (`map.map-test.ts` lets a wall there only with the ground stepping up behind it). And never in a
-tunnel, whose hill covers all of it, out to its bore's walls. Opened wherever a verge stood within 2 m of the end instead, the walls let walkers from
-under the decks up onto them.
+tunnel, whose hill covers all of it, out to its bore's walls. Opened wherever a verge stood within 2
+m of the end instead, the walls let walkers from under the decks up onto them.
 
 The walls under the decks are worked out on the game's ground, as a deck's ends meet it: on the
 build's own ground copy they stood a few centimetres off, the most 2.41 m at the north end of

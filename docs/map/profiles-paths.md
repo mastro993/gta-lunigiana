@@ -48,15 +48,15 @@ end where its way runs on at grade.
 
 ### A path's fall off a bridge's end
 
-A path or steps at grade that meets a bridge's end on the natural ground takes the finished grid from
-there on, and where another way's cut or a stream's bed had lowered the grid beside the end it fell
-with it: off the steps bridge 717897184 by Aulla, 3 m in 0.2 m into the cut of the passage under it,
-whose walkers were lifted onto the deck and whose own never got onto it (issue #300), and off the
-footbridge 684173552, 9.8 m in 11 m into the stream's bed. So off a bridge's end it goes under the
-uncarved ground no faster than its class's grade (`APPROACH_GRADE`), from way to way, until the grid
-catches it up (`endFalls` in `end-falls.ts`, looked for 8 m down); till then it stands over the grid,
-as a road at grade does. A node whose level the fits set keeps it, and so does a way that keeps a
-clearance under a deck or over a bore.
+A path or steps at grade that meets a bridge's end on the natural ground takes the finished grid
+from there on, and where another way's cut or a stream's bed had lowered the grid beside the end it
+fell with it: off the steps bridge 717897184 by Aulla, 3 m in 0.2 m into the cut of the passage
+under it, whose walkers were lifted onto the deck and whose own never got onto it (issue #300), and
+off the footbridge 684173552, 9.8 m in 11 m into the stream's bed. So off a bridge's end it goes
+under the uncarved ground no faster than its class's grade (`APPROACH_GRADE`), from way to way,
+until the grid catches it up (`endFalls` in `end-falls.ts`, looked for 8 m down); till then it
+stands over the grid, as a road at grade does. A node whose level the fits set keeps it, and so does
+a way that keeps a clearance under a deck or over a bore.
 
 ### Where a path deck's end stands
 
