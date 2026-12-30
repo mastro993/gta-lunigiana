@@ -278,7 +278,13 @@ so sleet plays its rain.
 ### Snow
 
 **Snow** on the ground hushes the valley: up to 12 dB more loss on the way, the street's reverb
-halved, the leaves stiller; a step crunches where the snow covers half the ground or more.
+halved, the leaves stiller; a step crunches where the snow covers half the ground or more, and a
+tyre rolls dull and crunches in it, and never squeals ([the tyres](catalogue.md#continuous-voices)).
+
+### Wet roads
+
+**Wet roads** hiss under the tyres, more the wetter the ground under the wheels is, and a damp
+one hardly ([the tyres](catalogue.md#continuous-voices)).
 
 ### Songbirds
 

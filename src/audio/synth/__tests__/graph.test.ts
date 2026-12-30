@@ -1,11 +1,12 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import type { Kit, VoiceIo } from "../../types.ts"
+import type { VoiceIo } from "../../types.ts"
 import { segmentsUntil } from "../graph.ts"
 import { wind } from "../nature.ts"
 import { rain, roof } from "../rain.ts"
 import { tyres } from "../tyres.ts"
+import { stubs } from "./stand-in.ts"
 
 /** A small deterministic random source, so the checks never flake. */
 const seeded = (seed: number) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32
@@ -61,87 +62,6 @@ test("the texture plays the 3 s grains at double speed with no 1.5 s period: the
   // A plain loop is at the same place every time.
   assert.ok(same / checked < 0.05, `${same} of ${checked}`)
 })
-
-/** A Web Audio stand-in that records each node, its options, its connections and its sources' starts and stops. */
-const stubs = () => {
-  const sources: Array<Source> = [],
-    connects: Array<readonly [unknown, unknown]> = []
-  class Param {
-    value: number
-    constructor(value = 0) {
-      this.value = value
-    }
-    setTargetAtTime() {}
-    setValueAtTime() {}
-    linearRampToValueAtTime() {}
-    exponentialRampToValueAtTime() {}
-    setValueCurveAtTime() {}
-    cancelScheduledValues() {}
-  }
-  class Node {
-    readonly options: Record<string, unknown>
-    gain: Param
-    frequency = new Param()
-    detune = new Param()
-    Q = new Param()
-    pan = new Param()
-    playbackRate: Param
-    offset: Param
-    constructor(_ctx: unknown, options: Record<string, unknown> = {}) {
-      this.options = options
-      this.gain = new Param(Number(options.gain ?? 1))
-      this.playbackRate = new Param(Number(options.playbackRate ?? 1))
-      this.offset = new Param(Number(options.offset ?? 1))
-    }
-    connect<T>(to: T): T {
-      connects.push([this, to])
-      return to
-    }
-    disconnect() {}
-    setPeriodicWave() {}
-  }
-  class Source extends Node {
-    readonly starts: Array<readonly [number, number]> = []
-    readonly stops: Array<number> = []
-    onended: (() => void) | null = null
-    constructor(ctx: unknown, options: Record<string, unknown> = {}) {
-      super(ctx, options)
-      sources.push(this)
-    }
-    start(when = 0, offset = 0) {
-      this.starts.push([when, offset])
-    }
-    stop(when = 0) {
-      this.stops.push(when)
-    }
-  }
-  Object.assign(globalThis, {
-    GainNode: Node,
-    BiquadFilterNode: Node,
-    WaveShaperNode: Node,
-    StereoPannerNode: Node,
-    PeriodicWave: Node,
-    AudioBufferSourceNode: Source,
-    ConstantSourceNode: Source,
-    OscillatorNode: Source,
-  })
-  const buffer = (duration: number) => ({ duration, copyToChannel: () => {} })
-  const ctx = {
-    sampleRate: 8000,
-    currentTime: 0,
-    createBuffer: (_: number, length: number, rate: number) => buffer(length / rate),
-  }
-  const kit = {
-    white: buffer(4),
-    pink: buffer(4),
-    brown: buffer(4),
-    crackle: buffer(3),
-    gust: buffer(64),
-  }
-  const cents = new Source(ctx)
-  const io = { ctx, out: new Node(ctx), cents, kit } as unknown as VoiceIo
-  return { io, kit: kit as unknown as Kit, cents, sources, connects }
-}
 
 // Regression: the wind's leaves looped the kit's 3 s grains at double speed (the same crackle every 1.5 s, on the same
 // footstep at a walk); the rain's drops, the roof's patter and the tyres' crunch looped them every 3 s.
