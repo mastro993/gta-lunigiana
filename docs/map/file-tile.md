@@ -1,9 +1,10 @@
 # A tile
 
 A tile's JSON line (`TileJson` in `src/sim/map/format/tile-file.ts`) is `{ version, hash, i, j,
-walls, trees, farms, lamps, coordinates, vectors }`: the counts of its walk, shore and drive walls,
-of its trees, farms and lamps and of the integers its coordinates section holds, and the vectors
-round it (`TileVectors`, [What goes in which tile](#what-goes-in-which-tile)), each xy array (a road's, a river's or a barrier's `pts`, a
+walls, trees, forest, farms, lamps, coordinates, vectors }`: the counts of its walk, shore and drive
+walls, of its trees, forest-type cells, farms and lamps and of the integers its coordinates section
+holds, and the vectors round it (`TileVectors`, [What goes in which
+tile](#what-goes-in-which-tile)), each xy array (a road's, a river's or a barrier's `pts`, a
 building's `outer` and each of its `holes`, each of an area's `rings`) replaced by its vertex count,
 its coordinates in the first section. Each layer of the vectors is `{ ids, items }`: each feature's
 index in the whole map's list, ascending, and the feature, whole:
@@ -29,6 +30,7 @@ Its sections follow the newline in file order:
 | trees | four runs of a value per tree ([The trees' guesses](#the-trees-guesses)): its x and its y offsets from its guess, whole metres (trees stand on whole metres); its height less the tree's before; its crown's offset from its guess (dm each). `placeTrees` decodes them to each tree's x, y and size (height × 128 + crown, dm: `treeSize`) | 4 | none |
 | tree ids | each tree's id (its cell's number, [Trees](graph-trees-spawns.md#trees-spawns-districts); its look's seed), ascending | 4 | 1 |
 | cover | 500 × 500 cells, the land-cover index | 1 | 500: the cell to the south |
+| forest types | the same cells' forest type (`FOREST_TYPES` in `src/sim/map/forest-types.ts`: 0 for none, else its place in the list + 1); no cells in a tile where none is mapped, most of them | 1 | 500: the cell to the south |
 | walk, drive wall levels | each wall's level (a bridge's parapet's, its deck's top; a bore wall's, its tunnel's floor; a wall under a deck's, the ground's there: [Collision walls](walls.md)), decimetres a.s.l., or −32768 (`NO_LEVEL`) for a wall that stands at every level | 4 | 1 |
 | farm buildings | each farm's building, its index in the whole map's list of buildings (ascending, and with it the farm's index in the whole map's list) | 4 | 1 |
 | farm flags | per farm, 1 where it is rural, 2 where pigs are kept by it | 1 | none |
@@ -114,7 +116,10 @@ other. Decoding is exact: the same numbers a one-decimal JSON array would give.
   its id.
 - **Cover**: the 500 × 500 cells of the whole map's raster that fall in the tile (`coverBlocks` in
   `src/sim/map/raster.ts`, rasterised at build time for the tile's cells alone, the same cells a
-  raster of the whole map gives there); cells past the bounds are 0 and never read.
+  raster of the whole map gives there); cells past the bounds are 0 and never read. The **forest
+  types** are the same cells' (`forestBlocks` in `src/tools/forest-types.ts`): the type Liguria maps
+  at the cell's centre ([The woods' types in
+  Liguria](sources-land-cover.md#the-woods-types-in-liguria)), 0 where it maps none.
 - **Farms** (`TileData.farms`): each in the tile that holds its building's centre (`buildingCentre`:
   the mean of its outer ring's vertices), which also holds the building (a tile holds every building
   whose box comes within `HALO` of its square), the same way as the trees: in an unlisted tile, in
@@ -183,21 +188,21 @@ Three are for the hosts alone, since what they give depends on the tiles in memo
 the rest without reading them (a far sound path's occlusion, the dogs' barking); `tileVectors(key)`
 hands a tile's vectors to the renderer as the tile comes in; and `residentTile(key)` gives a tile
 only while it is in memory, never reading it (the minimap paints a tile's canvas from it). The
-ground lookups in `src/sim/map/ground.ts`
-(`groundZ`, `footZ`, `deckNear`, `drawnZ`, `atGrade`, `roadLevel`) read the road lines in 16 m
-buckets on the origin (`src/sim/map/buckets.ts`), each bucket from the place holding its centre;
-`surfaceAt` (`surface.ts`) and the rivers' reaches (`src/sim/water/rivers.ts`) read theirs in 32 m
-buckets at the point's place. A place's buckets are built on its first use and dropped with its
-tile, and list the same items in the same order as one set over the whole map, so the answers are
-the whole map's to the bit. `roadLevel(road, x, y)` takes the road's index and answers within
-`HALO` of it, undefined farther off, where nothing stands on it. `platformTop` in
-`src/sim/map/ground.ts` gives a platform's top at a point (its axis's nearest point) from the global
-file (`railway.platforms` and `derived.platforms`), so it reads no tile, and `groundZ` stands
-people on it (or on the terrain, where that is higher).
-`inPlay(x, y, margin)` and `outlineDistance` test a point against the play area (`MAP.outline`,
-through `src/sim/map/outline.ts`, which the build shares): the teleport (`SetPlayer`), the bolts,
-the herds and the tunnels' mouths (one 0.5 m off the outline is an open end, not a portal) read it.
-`coverAt` (`src/sim/map/cover.ts`) reads the land cover from the tiles, and `coarseHeightAt` and
-`coarseCoverAt` (`src/sim/map/coarse.ts`) read the coarse grid. A lookup in a listed tile that is not
-in memory throws "map tile i_j not loaded" in the browser; the host makes sure that never happens
-([Tile streaming](../architecture/tile-streaming.md)). The game never reads the files itself.
+ground lookups in `src/sim/map/ground.ts` (`groundZ`, `footZ`, `deckNear`, `drawnZ`, `atGrade`,
+`roadLevel`) read the road lines in 16 m buckets on the origin (`src/sim/map/buckets.ts`), each
+bucket from the place holding its centre; `surfaceAt` (`surface.ts`) and the rivers' reaches
+(`src/sim/water/rivers.ts`) read theirs in 32 m buckets at the point's place. A place's buckets are
+built on its first use and dropped with its tile, and list the same items in the same order as one
+set over the whole map, so the answers are the whole map's to the bit. `roadLevel(road, x, y)` takes
+the road's index and answers within `HALO` of it, undefined farther off, where nothing stands on it.
+`platformTop` in `src/sim/map/ground.ts` gives a platform's top at a point (its axis's nearest
+point) from the global file (`railway.platforms` and `derived.platforms`), so it reads no tile, and
+`groundZ` stands people on it (or on the terrain, where that is higher). `inPlay(x, y, margin)` and
+`outlineDistance` test a point against the play area (`MAP.outline`, through
+`src/sim/map/outline.ts`, which the build shares): the teleport (`SetPlayer`), the bolts, the herds
+and the tunnels' mouths (one 0.5 m off the outline is an open end, not a portal) read it. `coverAt`
+(`src/sim/map/cover.ts`) reads the land cover from the tiles, `forestTypeAt` the forest type (none
+in a tile that holds no cells of them), and `coarseHeightAt` and `coarseCoverAt`
+(`src/sim/map/coarse.ts`) read the coarse grid. A lookup in a listed tile that is not in memory
+throws "map tile i_j not loaded" in the browser; the host makes sure that never happens ([Tile
+streaming](../architecture/tile-streaming.md)). The game never reads the files itself.

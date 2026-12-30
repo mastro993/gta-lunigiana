@@ -18,12 +18,12 @@ each map, `pnpm map-diff`, the checks and the PR's headroom line.
   `Map` or `Set` walk, a sort's ties, parallel work) also shows two local builds byte-identical.
 - **Format version**: a change to the file format (`MAP_VERSION` in
   `src/sim/map/format/sections.ts`) rewrites the reader of the version before
-  (`src/tools/map-upgrade.ts`, which `readWholeMap` calls) for the version it replaces, so
-  `pnpm map-diff` still compares the build before with the new one, and drops the reader of the
-  version before that: no build of it is left to compare. Today it reads version 14 as one of 15. A
-  change to the shape of a baked table's entry (a mouth's new kind, or a field added, renamed or
-  removed) is such a change, since a build before it would be read wrong; a change to which entries
-  the bake gives, in the same shape, is a rebuild (`pnpm maps`) alone (the user's answer to issue
+  (`src/tools/map-upgrade.ts`, which `readWholeMap` calls) for the version it replaces, so `pnpm
+  map-diff` still compares the build before with the new one, and drops the reader of the version
+  before that: no build of it is left to compare. Today it reads version 15 as one of 16. A change
+  to the shape of a baked table's entry (a mouth's new kind, or a field added, renamed or removed)
+  is such a change, since a build before it would be read wrong; a change to which entries the bake
+  gives, in the same shape, is a rebuild (`pnpm maps`) alone (the user's answer to issue
   #111's seventh question). The parked spots travel field by field in the global file's sections,
   the farms and the lamps in the tiles', so a field added to one is such a change too: it fails to
   compile until `PARKED_FIELDS`, `FARM_FLAGS` or `LAMP_WORDS` in

@@ -124,7 +124,8 @@ clearing, and the open ground past the 10 m DTM's edge, all proven red);
 filter, `fetchWfs` reading three pages and refusing a short answer, a repeated or unsorted row, a
 count that moves while paging and an answer with no count, the polygons on whole centimetres,
 `nc5File` clipping the mapped area alone and keeping a building past the box whole, `udsPolygons` (a
-fourth-level code kept whole, Z dropped, decimetres; a code outside the classes refused),
+fourth-level code kept whole, Z dropped, decimetres; a code outside the classes refused), the forest
+types' box naming its CRS and their codes in both editions, a river bed's its land use's,
 `staleCrops` (a `.DS_Store` left alone, proven red), `beyondCoverage` (only the empty-subset 404),
 the crops of `dtmTiles` covering `fetch-rt`'s crop of a tile-aligned part 6 km tall, of an L with
 its notch and of Sarzana's town's rectangle with terrain of its own (proven red with the tiles of
@@ -137,8 +138,10 @@ olive grove, 2212 left out, 2231 an olive grove by its 223), a polygon two files
 multipolygon's every polygon, a file in another CRS refused, a wood cut on the 500 m squares, each
 piece 4 m past its square, filling the whole wood's pixels but within 6 cm of its edges, an open
 cover kept whole, and a clearing wider than a piece kept clear whichever vertex its ring starts at;
-`fetch-lig.test.ts` the tool's refusals of two parts and an unknown one before any request;
-`crs.test.ts` inverts `utm32ToLatLon` within 1 mm, on Liguria's side too;
+`forest-types.test.ts` the types' cells: the 2025 edition's type, the 2010 one's in a river bed
+alone, a block's cells the whole raster's, and a code with no type refused; `fetch-lig.test.ts` the
+tool's refusals of two parts and an unknown one before any request; `crs.test.ts` inverts
+`utm32ToLatLon` within 1 mm, on Liguria's side too;
 
 ### The footprint critic, OSM fetching, coverage and orthophotos
 

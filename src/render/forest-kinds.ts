@@ -68,7 +68,7 @@ export const FOREST_MIXES: Readonly<Record<ForestType, Mix>> = {
   // The black pine and the firs of the inland plantations, cones as the Tuscan ones are; the
   // manual charts them with the coast's, whose maritime pine is the `pine` type's.
   plantation: { conifer: 0.93, broadleaf: 0.04, oak: 0.03 },
-  pioneer: { broadleaf: 0.95, oak: 0.05 },
+  "mixed-broadleaf": { broadleaf: 0.95, oak: 0.05 },
   // "var a": three quarters of the canopy or more.
   aspen: { poplar: 0.75, broadleaf: 0.25 },
   // The manual charts the riparian woods as one, mostly alder, so the poplar's and the willow's

@@ -139,6 +139,11 @@
     of its nodes on Liguria's DTM, as the bend fades (`LIG_FADE`);
   - `unround` settles on a crop of the DTM (−7_−3), and on the same raised 1,500 m, under
     `MAX_SWEEPS` (relaxed in 32 bits, the raised one ran out of sweeps).
+- `src/tools/__tests__/forest-types.map-test.ts`: issue #213's check of Regione Liguria's forest
+  types, on the built map against the raw files: over every tile, at every 11th cell of every 11th
+  row, the tiles hold the type of the 2025 edition's polygon the cell's centre lies in, a river
+  bed's the 2010 edition's, one type a code, and none anywhere else, and a tile that meets no such
+  polygon holds no cells of them.
 
 ## Overviews, bakes and overlaps
 

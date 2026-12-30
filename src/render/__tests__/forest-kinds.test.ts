@@ -7,7 +7,7 @@ import type { TreeKind } from "../tree-species.ts"
 
 /** The kind that holds the most of each type's canopy by the survey's typology (its category's species). */
 const MAIN: ReadonlyArray<readonly [RegExp, TreeKind]> = [
-  [/^(chestnut|hornbeam|pioneer|alder)/, "broadleaf"],
+  [/^(chestnut|hornbeam|mixed|alder)/, "broadleaf"],
   [/oak(-|$)(?<!^(pine|chestnut|hornbeam)-oak)/, "oak"],
   [/^beech/, "beech"],
   [/^(mountain-)?pine/, "pine"],

@@ -126,9 +126,11 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
   level crossing, platform, tunnel mouth, road tunnel portal and head wall, and corner of the map
   (the 244 spots of `chunk-tile-spots.ts`, spot k in slice file (k mod 4) + 1; the one test took 184 s in one
   file); `trees.map-test.ts`, `chunks.map-test.ts` and `rail.map-test.ts`:
-  their checks over every chunk (`trees.map-test.ts` also the beech's share of the woods' trees in
-  each band of height within 10 points of the forest inventory's,
-  [Tree species are drawn, not mapped](../map/limits-buildings-water-trees.md#tree-species-are-drawn-not-mapped)), `rail.map-test.ts`'s every chunk over the box and its
+  their checks over every chunk (`trees.map-test.ts` also each kind's share of the trees of each
+  mapped forest type of 5,000 trees or more within 2 points of the type's, and, where no type is
+  mapped, the beech's share of the woods' trees in each band of height within 10 points of the
+  forest inventory's,
+  [Tree species are drawn at shares](../map/limits-buildings-water-trees.md#tree-species-are-drawn-at-shares-not-mapped-tree-by-tree)), `rail.map-test.ts`'s every chunk over the box and its
   apron built from the pieces of all the listed tiles, handed in reverse key order, against its
   cut of the whole build of every tile's vectors joined (`chunk-cut.ts`), `rail.test.ts`'s checks over every crossing and
   tunnel mouth, and both rails drawn every metre of every drawn run out of a tunnel, where the

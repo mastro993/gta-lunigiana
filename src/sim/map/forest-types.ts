@@ -35,7 +35,7 @@ export const FOREST_TYPES = [
   "pine-chestnut",
   "mountain-pine",
   "plantation",
-  "pioneer",
+  "mixed-broadleaf",
   "aspen",
   "poplar",
   "willow",

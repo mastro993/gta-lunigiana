@@ -236,6 +236,7 @@ same, as a stamp only informs. It joins each map
 whole (`readWholeMap` in `map-file.ts`) and compares the heightmap's grid (with the anchor its
 lookups count from where either map names one: a map grown round lucido's anchor shows only its
 grid moved) and its nodes (count, largest and RMS difference, their box), the land cover's cells,
+the forest types' the same way,
 the coarse grid (its lattice, then how many heights and covers differ), walls (and their reach,
 lattices and counts), trees, roads, buildings, water, rail, areas, the tile list, the place, the
 name, the play area's outline (its rings as a multiset; a map built before it, issue #7, has
@@ -266,7 +267,8 @@ compares two builds of the format version the decoders read, or a build of the v
 ([the format's `version`](file-global.md)) with one of today, and it exits 0 for "no
 differences", 1 when they differ and 2 on bad arguments, an unknown category among them, or a file
 it cannot read. `--except trees,walls` accepts those categories (the names its blocks print:
-`unhandled keys`, `top level`, `outline`, `tiles`, `heightmap`, `cover`, `walls`, `coarse`,
+`unhandled keys`, `top level`, `outline`, `tiles`, `heightmap`, `cover`,
+`forest types`, `walls`, `coarse`,
 `trees`, `roads`, `buildings`, `water`, `rail`, `railway`, `areas`, `barriers`, `pois`, `bus stops`, `lifts`,
 `districts`, `spawns`, `graph`, `lanes`, `farms`, `lamps`; quote a name with a
 space, `--except 'top level'`): their differences are still printed,

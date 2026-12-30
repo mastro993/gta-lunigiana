@@ -43,9 +43,11 @@ const TYPES: Readonly<Record<string, ForestType>> = {
   OS30X: "hornbeam", // ostrieto mesoxerofilo
   OS30B: "hornbeam-beech", // var con faggio
   OS30C: "hornbeam-oak", // var con querce varie
+  OS31X: "hornbeam", // st dei substrati silicatici
   OS31A: "hornbeam", // st dei substrati silicatici var con castagno
   FR10X: "willow", // saliceto arbustivo ripario
   FR30X: "poplar", // pioppeto ripario
+  FR30A: "poplar", // var a pioppo nero
   FR40X: "alder", // alneto di ontano nero
   QU20X: "downy-oak", // querceto acidofilo di roverella a Erica arborea
   QU20A: "downy-oak-pine", // var con pino marittimo
@@ -69,40 +71,47 @@ const TYPES: Readonly<Record<string, ForestType>> = {
   CA30C: "chestnut-beech", // var con faggio
   CA30D: "chestnut-oak", // var con cerro
   CA40X: "chestnut", // castagneto neutrofilo
+  CA40A: "chestnut", // var con carpino nero
   FA10X: "beech", // faggeta oligotrofica
   FA10A: "beech-chestnut", // var con castagno
   FA11X: "beech", // st ad accrescimento ridotto
   FA20X: "beech", // faggeta mesotrofica
   FA20B: "beech-chestnut", // var con castagno
-  LM30X: "pioneer", // acero-frassineto d'invasione
+  LM10X: "mixed-broadleaf", // carpineto misto submontano
+  LM20X: "mixed-broadleaf", // acero-tiglio-frassineto di forra
+  LM30X: "mixed-broadleaf", // acero-frassineto d'invasione
   PM20X: "mountain-pine", // pineta acidofila di pino silvestre
-  BS10X: "pioneer", // robinieto
-  BS10A: "pioneer", // var con latifoglie varie
-  BS20X: "pioneer", // corileto d'invasione
-  BS20A: "pioneer", // var con latifoglie varie
-  BS30X: "pioneer", // boscaglie d'invasione
+  BS10X: "mixed-broadleaf", // robinieto
+  BS10A: "mixed-broadleaf", // var con latifoglie varie
+  BS20X: "mixed-broadleaf", // corileto d'invasione
+  BS20A: "mixed-broadleaf", // var con latifoglie varie
+  BS30X: "mixed-broadleaf", // boscaglie d'invasione
   BS30C: "aspen", // var a pioppo tremolo e/o gatterino
-  BS30F: "pioneer", // var a ciliegio
-  BS30G: "pioneer", // var a orniello
+  BS30F: "mixed-broadleaf", // var a ciliegio
+  BS30G: "mixed-broadleaf", // var a orniello
+  BS40X: "mixed-broadleaf", // boscaglie rupestri pioniere
   RI10X: "pine", // rimboschimenti mediterranei delle zone costiere
+  RI10A: "pine", // var a pino marittimo
   RI20X: "plantation", // rimboschimenti collinari e montani interni
   RI20A: "plantation", // var con pino nero
   RI20D: "plantation", // var con douglasia
 }
 
-/** Whether `code` is a river bed's in the 2025 edition: the land use (511x) of ground it gives no type. */
-const isBed = (code: string): boolean => code.startsWith("511")
+/** The mark of a river bed's cell while a block is filled: past every type's value. */
+const BED = 255
 
-/** The value the tiles hold for the survey's type `code`; throws on a code `TYPES` lacks, so a new one is never dropped unseen. */
-const valueOf = (code: string): number => {
+/**
+ * The value the tiles hold for the survey's type `code`, or `BED` for a river bed's in the 2025
+ * edition, the land use (511x) of ground it gives no type; throws on a code `TYPES` lacks, so a new
+ * one is never dropped unseen (`fetch-lig` asks it of each code it fetches).
+ */
+export const forestValue = (code: string): number => {
+  if (code.startsWith("511")) return BED
   const type = TYPES[code]
   if (type === undefined)
     throw new Error(`forest type ${code} not in TYPES (src/tools/forest-types.ts)`)
   return FOREST_TYPES.indexOf(type) + 1
 }
-
-/** The mark of a river bed's cell while a block is filled: past every type's value. */
-const BED = 255
 
 /** A polygon ready to fill: its value, its flat rings and its box. */
 interface Fill {
@@ -111,9 +120,9 @@ interface Fill {
   readonly box: Rect
 }
 
-const fillOf = ({ rings }: LocalPolygon, value: number): Fill => {
+const fillOf = ({ code, rings }: LocalPolygon): Fill => {
   const flat = rings.map((ring) => ring.flat())
-  return { value, rings: flat, box: ringBox(flat[0]!) }
+  return { value: forestValue(code), rings: flat, box: ringBox(flat[0]!) }
 }
 
 /**
@@ -126,9 +135,10 @@ export const forestBlocks = (
   ed2025: ReadonlyArray<LocalPolygon>,
   ed2010: ReadonlyArray<LocalPolygon>,
 ): ((block: PixelBlock) => Uint8Array) => {
-  const beds = ed2025.filter((p) => isBed(p.code)).map((p) => fillOf(p, BED)),
-    woods = ed2025.filter((p) => !isBed(p.code)).map((p) => fillOf(p, valueOf(p.code))),
-    before = ed2010.map((p) => fillOf(p, valueOf(p.code)))
+  const now = ed2025.map(fillOf),
+    beds = now.filter(({ value }) => value === BED),
+    woods = now.filter(({ value }) => value !== BED),
+    before = ed2010.map(fillOf)
   const { cell, x0, y0 } = heightmap,
     anchor = anchorOf(heightmap)
   return (block) => {

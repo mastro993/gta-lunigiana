@@ -40,6 +40,7 @@ import { join } from "node:path"
 import { parseArgs } from "node:util"
 
 import { TILE } from "../sim/map/kinds.ts"
+import { forestValue } from "./forest-types.ts"
 import { utm32Box } from "./geometry.ts"
 import {
   beyondCoverage,
@@ -94,6 +95,7 @@ const tiles = tilesOf(part.rects).map(({ i, j }): Rect => [
 for (const edition of FOREST_EDITIONS) {
   const q = forestQuery(edition, boxOf(tiles)),
     polygons = forestPolygons(edition, await fetchWfs(q, getText))
+  for (const { code } of polygons) forestValue(code) // throws on one the build has no type for
   writeJson(
     edition.file,
     { crs: "EPSG:25832", year: edition.year, polygons },

@@ -190,25 +190,27 @@
 ## Trees
 
 - `trees.test.ts`: each chunk's trees from its tiles the whole map's bucket for it, the apron's
-  mirrors and order included, over the six tiles by Monzone and on the west edge, each drawn as
-  its site's kind and a mirror as its tree, a variant and its variations drawn from the seed, each
+  mirrors and order included, over the six tiles by Monzone and on the west edge, each drawn as its
+  site's kind and a mirror as its tree, a variant and its variations drawn from the seed, each
   tree's phase (its phase height and face, a draw within `DRAW`, its season code with its exposure
   at its ground: half the oaks marcescent, most of the broadleaf chestnut, a snag none) and its
-  tint's share spread from shaded to sunlit, in its instance colour, its shadow dropping its
-  leaves out of leaf and bowing under heavy snow on the day's fronts and snow line, a tree
-  standing its crown as wide as its size's, its crown's height by its variant's proportions within
-  the crown's share, and no vertex over its height whatever its lean (a snag too), from 3 m to
-  31.5 m tall, and its crown where its size puts it (`inCrown`: every point of the drawn crown,
-  none of a snag, a tree bare in January or over the top, an oak's dead leaves for the half that
-  keeps them); `tree-species.test.ts`: the species, phase height and face by cover, height and
-  aspect (`speciesAt`: the beech's share rising with the height, under 5% below 700 m and over 85%
-  above 1250 m; conifer and mixed woods, oaks, pines), the riparian kinds at
-  `RIPARIAN`'s share and split on a bank (`riparianOf`), the bank index (`bankIndex`, `onBank`)
-  against a brute-force distance to every stream and river polygon, bounded to a region or not,
-  an olive grove's tree an olive by its id, the snags' share; `tree-models.test.ts`: each kind's
-  3–4 variants, a deciduous one's bare tree inside its leafy crown with 3–5 branches, the vertex
-  weights (nothing of a snag bends), the unit crown space, the age shares, one model for every
-  read, and a model dropping its arrays on upload and getting them back when a context is
+  tint's share spread from shaded to sunlit, in its instance colour, its shadow dropping its leaves
+  out of leaf and bowing under heavy snow on the day's fronts and snow line, a tree standing its
+  crown as wide as its size's, its crown's height by its variant's proportions within the crown's
+  share, and no vertex over its height whatever its lean (a snag too), from 3 m to 31.5 m tall, and
+  its crown where its size puts it (`inCrown`: every point of the drawn crown, none of a snag, a
+  tree bare in January or over the top, an oak's dead leaves for the half that keeps them);
+  `tree-species.test.ts`: the species, phase height and face by cover, height and aspect
+  (`speciesAt`: the beech's share rising with the height, under 5% below 700 m and over 85% above
+  1250 m; conifer and mixed woods, oaks, pines), the riparian kinds at `RIPARIAN`'s share and split
+  on a bank (`riparianOf`), the bank index (`bankIndex`, `onBank`) against a brute-force distance to
+  every stream and river polygon, bounded to a region or not, a tree in a mapped poplar wood at its
+  type's shares on a bank and off it, an olive grove's tree an olive by its id, the snags' share;
+  `forest-kinds.test.ts`: each forest type's shares summing to 1, its own tree the most of them and
+  the second its name gives 25 to 50%, and the draw at those shares; `tree-models.test.ts`: each
+  kind's 3–4 variants, a deciduous one's bare tree inside its leafy crown with 3–5 branches, the
+  vertex weights (nothing of a snag bends), the unit crown space, the age shares, one model for
+  every read, and a model dropping its arrays on upload and getting them back when a context is
   restored.
 
 ## Ground, the ceiling and the cut
