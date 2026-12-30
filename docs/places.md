@@ -306,9 +306,11 @@ conifer, mixed), the woods OpenStreetMap lacks, and the olive groves and vineyar
 Trees stand where the canopy is 3 m or more: where Regione Toscana's 2021 surface model, less the
 terrain, shows one (in a wood, a hedgerow, a garden, a street), and, where no source reaches yet, in
 the land cover's woods and olive groves at one height each. Each tree's species (chestnut, oak,
-beech, conifer or pine, and poplar or willow by the wider streams' banks) is drawn from its wood's
-type, its height, the way its slope faces and the water beside it, by the shares of Regione
-Toscana's forest inventory; the olive groves grow olives in rows.
+beech, conifer or pine, and poplar or willow by the wider streams' banks) is drawn, in the woods of
+Liguria, by the forest type Regione Liguria's map gives them (2025, and 2010 in the rivers' beds),
+so the lower Magra's floodplain has its poplar woods; elsewhere from its wood's type, its height,
+the way its slope faces and the water beside it, by the shares of Regione Toscana's forest
+inventory. The olive groves grow olives in rows.
 
 ## Sources of the descriptions
 

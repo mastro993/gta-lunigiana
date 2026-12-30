@@ -181,7 +181,7 @@ in the bake's order, the Carabinieri's cars staying on the line, and a spot's fl
 models the line lists, in whatever order), and `tile-file.test.ts` a tile through `encodeTile` and
 `decodeTile` (negative values, the widest deltas, an empty section, walls with and without a level,
 the vectors' keys in their order, a building's holes and an area's rings kilometres past the tile,
-the line holding each xy array's vertex count, the farms and the lamps with their ids to the bit,
+the line holding each xy array's vertex count, the forest types, the farms and the lamps with their ids to the bit,
 keys in the bake's order), `decodeTileVectors` over the line and the coordinates alone, and
 `relineTile` setting the vectors (its line and coordinates written again) or the hash alone as
 `encodeTile` packs them; they check that a file of another version, a value too far for its section,

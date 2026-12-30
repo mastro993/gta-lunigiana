@@ -61,6 +61,7 @@ export const built = (data: ReadonlyArray<number>): BuiltMap => ({
         r = b.r0 + Math.floor(k / b.cols)
       return cover[r * 6 + c]!
     }),
+  forest: (b) => new Uint8Array(b.cols * b.rows),
   spawns: { player: { x: 1, y: 2, angle: 0 }, parked: [] },
 })
 /** Its nodes' heights, decimetres. */

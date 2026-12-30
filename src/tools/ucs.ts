@@ -12,9 +12,10 @@
 // claims; the olive groves and vineyards draw over OSM's woods, open covers, grassland, fields and
 // residential land (the 2023 orthophoto shows them where OSM draws its woods, grassland or fields),
 // and under its farmyards, parks, squares and the like. Liguria's beaches (Spiagge,
-// data/raw/lig/<part>/spiagge.json.gz, fetch-lig.ts, in the same shape) are read here too, in local
-// metres with their physical character's code (`readSpiagge`), and the isobaths of its sea floor
-// (data/raw/lig/<part>/isobaths.json.gz, fetch-lig.ts) with their depth (`readIsobaths`).
+// data/raw/lig/<part>/spiagge.json.gz, fetch-lig.ts, in the same shape) and its forest types
+// (tipi.json.gz and tipi-2010.json.gz, the same) are read here too, in local metres with their code
+// (`readPolygons`), and the isobaths of its sea floor (data/raw/lig/<part>/isobaths.json.gz,
+// fetch-lig.ts) with their depth (`readIsobaths`).
 import { readFileSync } from "node:fs"
 import { gunzipSync } from "node:zlib"
 
@@ -191,29 +192,30 @@ const localRings = (
     return ring.slice(0, -1) // gml and GeoJSON repeat the first point
   })
 
-/** A polygon of Liguria's beaches (Spiagge) in local metres: its id, its physical character's code and its rings, outer first, each open. */
-export interface Beach {
+/** A polygon of Liguria's beaches (Spiagge) or forest types in local metres: its id, its code and its rings, outer first, each open. */
+export interface LocalPolygon {
   readonly id: number
-  /** `cod_caratt_fis`: 102 sand, 103 pebbles, 104 rocky shore, 106 fill, 301 and 302 a river's course. */
+  /** A beach's `cod_caratt_fis`: 102 sand, 103 pebbles, 104 rocky shore, 106 fill, 301 and 302 a river's course; a wood's type (src/tools/forest-types.ts). */
   readonly code: string
   readonly rings: ReadonlyArray<ReadonlyArray<P>>
 }
 
 /**
- * The beaches of the Spiagge files at `paths` (`fetch-lig`'s spiagge.json.gz, in the land use's
- * shape) in local metres, unclipped, in the files' order: a polygon two parts' files hold is read
- * from the first, while the pieces of one multipolygon share its id.
+ * The polygons of the files at `paths` (`fetch-lig`'s spiagge.json.gz, tipi.json.gz or
+ * tipi-2010.json.gz, in the land use's shape) in local metres, unclipped, in the files' order: a
+ * polygon two parts' files hold is read from the first, while the pieces of one multipolygon share
+ * its id.
  */
-export const readSpiagge = (paths: ReadonlyArray<string>): Array<Beach> => {
+export const readPolygons = (paths: ReadonlyArray<string>): Array<LocalPolygon> => {
   const seen = new Set<number>()
   return paths.flatMap((path) => {
     const file = readUcsFile(path),
       project = projectionOf(path, file)
-    const beaches = file.polygons.flatMap(({ id, code, rings }) =>
+    const polygons = file.polygons.flatMap(({ id, code, rings }) =>
       seen.has(id) ? [] : [{ id, code, rings: localRings(project, rings) }],
     )
     for (const { id } of file.polygons) seen.add(id)
-    return beaches
+    return polygons
   })
 }
 

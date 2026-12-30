@@ -223,6 +223,10 @@ The inputs in `data/raw` are:
   - `uds.json.gz`: the land use ed. 2025 polygons of the classes the build uses (the woods, olive
     groves and vineyards on the hills, and the quarries and lakes of Sarzana's plain among them), in
     EPSG:25832, as `rt/ucs/<part>.json.gz` holds Tuscany's.
+  - `tipi.json.gz` and `tipi-2010.json.gz`: the forest types (Tipi Forestali, ed. 2025 1:10 000 and
+    ed. 2010 1:25 000) whose boxes meet the box round the part's tiles, each polygon's id, its
+    type's code (a river bed's land use in the 2025 edition, which gives it no type) and its rings,
+    in EPSG:25832, in the land use's shape.
   - `spiagge.json.gz`: the beaches (Spiagge, 2022) whose boxes meet the part's, each polygon's id,
     its physical character (sand, pebbles, rocky shore, fill or a river's course) and its rings, in
     EPSG:25832, in the land use's shape; empty where no beach lies.

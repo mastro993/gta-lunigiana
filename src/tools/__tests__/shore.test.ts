@@ -16,7 +16,7 @@ import {
   type Shore,
   splitPiers,
 } from "../shore.ts"
-import type { Beach } from "../ucs.ts"
+import type { LocalPolygon } from "../ucs.ts"
 
 /**
  * An empty OSM extract, `way`, which adds a way through `pts` (closed when its last point repeats
@@ -58,7 +58,7 @@ const square = (x: number, y: number, side: number): Array<P> => [
   [x, y],
 ]
 /** A Spiagge polygon of `code` over the square of `side` m from (x, y). */
-const beach = (id: number, code: string, x: number, y: number, side: number): Beach => ({
+const beach = (id: number, code: string, x: number, y: number, side: number): LocalPolygon => ({
   id,
   code,
   rings: [square(x, y, side).slice(0, -1)],
@@ -73,7 +73,7 @@ const kindsOf = (areas: ReadonlyArray<Area>) =>
       Math.round(signedArea(ring.flatMap((v, i) => (i % 2 === 0 ? [[v, ring[i + 1]!] as P] : [])))),
     ),
   ])
-const shoreOf = (osm: Osm, beaches: ReadonlyArray<Beach> = []): Shore =>
+const shoreOf = (osm: Osm, beaches: ReadonlyArray<LocalPolygon> = []): Shore =>
   extractShore(osm, beaches, whole)
 
 test("a beach's material is Spiagge's where its polygons of one material (102 sand, 103 pebbles, 104 rocky shore) hold half the beach or more, else OSM's surface, else sand", () => {
@@ -108,7 +108,7 @@ test("a beach's material is Spiagge's where its polygons of one material (102 sa
     y0: number,
     x1: number,
     y1: number,
-  ): Beach => ({
+  ): LocalPolygon => ({
     id,
     code,
     rings: [

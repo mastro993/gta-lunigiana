@@ -100,7 +100,7 @@ const mapXy = <A, B>(
   }
 }
 
-/** A tile file's JSON line: the build it belongs to, which tile it is, how many walls, trees, farms, lamps and vector coordinates its sections hold, and its vectors, each xy array's vertex count in its place. */
+/** A tile file's JSON line: the build it belongs to, which tile it is, how many walls, trees, forest-type cells, farms, lamps and vector coordinates its sections hold, and its vectors, each xy array's vertex count in its place. */
 interface TileJson {
   readonly version: number
   /** `MonzoneMap.hash` of the build that wrote it: a tile from another build is refused. */
@@ -109,6 +109,8 @@ interface TileJson {
   readonly j: number
   readonly walls: { readonly walk: number; readonly shore: number; readonly drive: number }
   readonly trees: number
+  /** Every cell of the square where a forest type is mapped in the tile, else 0. */
+  readonly forest: number
   readonly farms: number
   readonly lamps: number
   readonly coordinates: number
@@ -156,6 +158,8 @@ export interface TileData {
   readonly ids: Int32Array
   /** `TILE_CELLS` × `TILE_CELLS` land-cover indices, row-major from the south-west cell (0 past the map's bounds, never read). */
   readonly cover: Uint8Array
+  /** Each of those cells' forest type (`FOREST_TYPES` in `../forest-types.ts`: 0 none, else its place + 1); empty where the tile holds none. */
+  readonly forest: Uint8Array
   readonly vectors: TileVectors
   /** The farms whose building's centre is in the tile (`buildingCentre`), in the whole map's order: each one's building, which ascends with its index in the whole map's list. */
   readonly farms: ReadonlyArray<FarmEntry>
@@ -164,9 +168,10 @@ export interface TileData {
 }
 
 /** What a tile file is packed from: a decoded tile, its dense layers as any arrays of numbers. */
-type TileInput = Omit<TileData, "heights" | "cover" | "wallLevels"> & {
+type TileInput = Omit<TileData, "heights" | "cover" | "forest" | "wallLevels"> & {
   readonly heights: ArrayLike<number>
   readonly cover: ArrayLike<number>
+  readonly forest: ArrayLike<number>
   readonly wallLevels: { readonly walk: ArrayLike<number>; readonly drive: ArrayLike<number> }
 }
 
@@ -304,6 +309,15 @@ const TILE_LAYOUT = {
     encode: (tile) => tile.cover,
     decode: (cover) => Uint8Array.from(cover),
   },
+  /** The same cells' forest types (`../forest-types.ts`), in a tile that holds any. */
+  forest: {
+    label: "forest types",
+    bytes: 1,
+    stride: TILE_CELLS,
+    count: (line) => line.forest,
+    encode: (tile) => tile.forest,
+    decode: (forest) => Uint8Array.from(forest),
+  },
   walkLevels: wallLevels("walk"),
   driveLevels: wallLevels("drive"),
   ...PLACED,
@@ -313,7 +327,7 @@ const TILE_LAYOUT = {
 export const encodeTile = (
   tile: TileInput,
 ): { readonly file: Uint8Array; readonly sizes: Readonly<Record<string, number>> } => {
-  const { hash, i, j, walls, trees, vectors, farms, lamps } = tile,
+  const { hash, i, j, walls, trees, forest, vectors, farms, lamps } = tile,
     prefix = `tile ${i}_${j} `
   const line: TileJson = {
     version: MAP_VERSION,
@@ -326,6 +340,7 @@ export const encodeTile = (
       drive: walls.drive.length / 4,
     },
     trees: trees.length / 3,
+    forest: forest.length,
     farms: farms.length,
     lamps: lamps.items.length,
     ...vectorsLine(vectors, `${prefix}coordinates`),
@@ -353,6 +368,7 @@ const tileOf = (line: TileJson, values: TileValues): TileData => ({
   trees: values.trees,
   ids: values.ids,
   cover: values.cover,
+  forest: values.forest,
   vectors: values.coordinates,
   farms: farmsOf(values.farmBuildings, values.farmFlags),
   lamps: { ids: Array.from(values.lampIds), items: lampsOf(values.lamps, values.lampKinds) },

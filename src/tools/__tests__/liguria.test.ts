@@ -16,6 +16,9 @@ import {
   dtmCropUrl,
   dtmTiles,
   fetchWfs,
+  FOREST_EDITIONS,
+  forestPolygons,
+  forestQuery,
   isobathLines,
   isobathsQuery,
   ligFolders,
@@ -263,6 +266,50 @@ test("the beaches (Spiagge) are asked by box and sorted by ogr_fid; each polygon
   assert.deepEqual(spiaggePolygons([rocky]), [
     { id: 412, code: "104", rings },
     { id: 412, code: "104", rings },
+  ])
+})
+
+test("the forest types are asked by a box that names its CRS (the 2010 layer is stored in another) and sorted by ogr_fid: the woods' types alone, and of 2025 the rivers' beds under their land use", () => {
+  const [ed2025, ed2010] = FOREST_EDITIONS
+  const [q2025, q2010] = [ed2025!, ed2010!].map(
+    (edition) => new URL(wfsUrl(forestQuery(edition, BOX), 0)).searchParams,
+  )
+  assert.equal(q2025!.get("typeNames"), "M2661:L10450")
+  assert.equal(q2010!.get("typeNames"), "M1363:L3522")
+  for (const q of [q2025!, q2010!]) {
+    assert.equal(q.get("sortBy"), "ogr_fid")
+    assert.ok(
+      q.get("cql_filter")!.startsWith(`BBOX(wkb_geometry,${BOX.join(",")},'EPSG:25832') AND `),
+    )
+  }
+  const geometry = {
+    type: "Polygon",
+    coordinates: [
+      [
+        [576300.41, 4883023.62],
+        [576310.1, 4883023.62],
+        [576310.1, 4883030],
+        [576300.41, 4883023.62],
+      ],
+    ],
+  }
+  const rings = [[576300.4, 4883023.6, 576310.1, 4883023.6, 576310.1, 4883030, 576300.4, 4883023.6]]
+  const wood = { ogr_fid: 7, cod_uso: "3117", cod_catfor: "FR", cod_tipofo: "FR30X" },
+    bed = { ogr_fid: 8, cod_uso: "5114", cod_catfor: "NA", cod_tipofo: "NA" }
+  assert.deepEqual(
+    forestPolygons(ed2025!, [
+      { properties: wood, geometry },
+      { properties: bed, geometry },
+    ]),
+    [
+      { id: 7, code: "FR30X", rings },
+      { id: 8, code: "5114", rings },
+    ],
+  )
+  // The 2010 edition's type is its category's X where a variant names it apart (`cod_var`).
+  const old = { ogr_fid: 9, cod_cat: "CA", cod_tipo: "CA20X", cod_var: "CA20A" }
+  assert.deepEqual(forestPolygons(ed2010!, [{ properties: old, geometry }]), [
+    { id: 9, code: "CA20A", rings },
   ])
 })
 

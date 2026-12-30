@@ -269,14 +269,20 @@ export const cellCorners = (gi: number, gj: number, out: Int32Array): Int32Array
  * The land-cover index of heightmap cell (ci, cj) (on the lattice: 0 ≤ ci < cols − 1, 0 ≤ cj < rows −
  * 1); in an unlisted tile, the nearest listed cell's (`nearest`).
  */
-export const coverCell = (ci: number, cj: number): number => {
+export const coverCell = (ci: number, cj: number): number => layerCell("cover", ci, cj)!
+
+/** The forest type's value (`FOREST_TYPES`: 0 none) of heightmap cell (ci, cj), as `coverCell` reads its cover. */
+export const forestCell = (ci: number, cj: number): number => layerCell("forest", ci, cj) ?? 0
+
+/** Cell (ci, cj) of a tile's `layer` of cells; undefined in a tile that holds none of it. */
+const layerCell = (layer: "cover" | "forest", ci: number, cj: number): number | undefined => {
   let ni = CORNER.x + ci,
     nj = CORNER.y + cj,
     ti = indexOf(ni, range.i0, range.i1),
     tj = indexOf(nj, range.j0, range.j1)
   const s = slotOf(ti, tj)
   if (listed[s] !== 1) ({ ti, tj, ni, nj } = nearest(s, ni, nj, 1))
-  return tileAt(ti, tj).data.cover[(nj - N * tj) * TILE_CELLS + ni - N * ti]!
+  return tileAt(ti, tj).data[layer][(nj - N * tj) * TILE_CELLS + ni - N * ti]
 }
 
 /**

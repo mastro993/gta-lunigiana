@@ -8,7 +8,7 @@ import { gzipSync } from "node:zlib"
 import { fillPolygon, segDist2 } from "../../sim/collide.ts"
 import { gaussBoagaToLatLon, latLonToGaussBoaga, latLonToUtm32, utm32ToLatLon } from "../crs.ts"
 import { centroid, fromLocal, type P, toLocal } from "../geometry.ts"
-import { kindOfCode, readIsobaths, readSpiagge, readUcs, ucsAreas } from "../ucs.ts"
+import { kindOfCode, readIsobaths, readPolygons, readUcs, ucsAreas } from "../ucs.ts"
 
 /** A closed square ring [e, n, …] of side `s` from (e, n). */
 const square = (e: number, n: number, s: number) => [e, n, e + s, n, e + s, n + s, e, n + s, e, n]
@@ -210,7 +210,7 @@ test("ucsAreas: a clearing wider than a piece stays clear in every piece, whiche
     }
 })
 
-test("readSpiagge reads the beaches in local metres with their code, each id from the first file that holds it", (t) => {
+test("readPolygons reads the beaches in local metres with their code, each id from the first file that holds it", (t) => {
   const [e, n] = latLonToUtm32(...fromLocal(-9000, -12700))
   const one = file(t, "EPSG:25832", [
     { id: 5, code: "102", rings: [square(e, n, 50), square(e + 10, n + 10, 5)] },
@@ -221,7 +221,7 @@ test("readSpiagge reads the beaches in local metres with their code, each id fro
     { id: 9, code: "103", rings: [square(e + 100, n, 20)] }, // the first file's copy wins
     { id: 11, code: "106", rings: [square(e + 300, n, 20)] },
   ])
-  const beaches = readSpiagge([one, two])
+  const beaches = readPolygons([one, two])
   assert.deepEqual(
     beaches.map((b) => [b.id, b.code, b.rings.length]),
     [
@@ -237,7 +237,7 @@ test("readSpiagge reads the beaches in local metres with their code, each id fro
   const [x, y] = toLocal(...utm32ToLatLon(e, n))
   assert.ok(Math.hypot(sand[0]![0] - x, sand[0]![1] - y) < 1e-6)
   assert.ok(Math.hypot(x + 9000, y + 12700) < 1e-3)
-  assert.throws(() => readSpiagge([file(t, "EPSG:4326", [])]), /land cover in EPSG:4326/)
+  assert.throws(() => readPolygons([file(t, "EPSG:4326", [])]), /land cover in EPSG:4326/)
 })
 
 test("readIsobaths reads the survey's lines in local metres with their depth, each id from the first file that holds it", (t) => {

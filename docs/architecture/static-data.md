@@ -91,8 +91,8 @@ in the tile that holds it with its index in the whole map's list, each by its ow
 place. So are what readers far from the player need of the vectors (`MAP.derived`): each level
 crossing's road line, each platform's rings and each station's building, which the railway and the
 trains' look-out read anywhere; the bells the audio hears all over the map (`bellsOf` in
-`src/tools/bells.ts`); and each road tunnel's mouth, where a portal or head wall stands or the
-mouth is open (`mouths`, `bakeMouths` in `src/render/mouths/index.ts`). The table's types are in
+`src/tools/bells.ts`); and each road tunnel's mouth, where a portal or head wall stands or the mouth
+is open (`mouths`, `bakeMouths` in `src/render/mouths/index.ts`). The table's types are in
 `src/sim/map/derived.ts`. What the game can work out where it reads it, inside `STEP_REACH`, the map
 keeps no table of: a parked car's rest, a walk edge's residents and a farm's centre ([ADR
 0009](../adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)). Each bake is one entry of a
@@ -103,8 +103,9 @@ its own) runs every bake and the place fit again, checks the railway's copies ag
 map's vectors, and fails while one is stale; `bake.test.ts` and `cesena-bake.test.ts` do the parked
 spots, water beds and farms round Monzone and Cesena's start. The land cover is read from the tiles
 (`coverAt` and `coverIndexAt` in `src/sim/map/cover.ts`: each tile holds its 500 × 500 cells,
-rasterised for that tile at build time), and `surfaceAt` (`src/sim/map/surface.ts`) buckets each
-tile's roads in 32 m cells the first time a query reaches it.
+rasterised for that tile at build time; `forestTypeAt` beside them reads the same cells' forest
+types, which only the tiles over Liguria's woods hold), and `surfaceAt` (`src/sim/map/surface.ts`)
+buckets each tile's roads in 32 m cells the first time a query reaches it.
 
 ### Static grids and the order they answer in
 
