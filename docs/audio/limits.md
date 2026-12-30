@@ -238,24 +238,25 @@ Sources for the numbers: ISO 9613-1 (air absorption) and ISO 9613-2 (ground effe
 Maekawa's barrier chart (diffraction), Thomas et al. 2013 (reverb in streets and in the open),
 Picaut et al. 2005 (a street's reverb time), Huisman and Attenborough 1991 (forest reverb), Pieren
 and Wunderli 2011 (cliff echoes), Wunderli and Salomons 2009 (forest edges), ITU-R BT.1359 (audio
-lag), D.M. 20/03/1979 (the siren), CNOSSOS-EU (tyre rolling noise), Harmonoise D09 and Freitas et al. 2009 (tyres on a wet road), van den Doel 2005 (bubbles),
-Farnell, *Designing Sound* (footsteps, wind, rain), Peterson and Barney 1952 (vowel formants), Arnal
-et al. 2015 (the roughness of screams), Dolbear's law (cricket rate) and Friedlander's form of a
-blast wave (the explosion's crack). For the weather: Few 1969 and Hill 1968 (thunder's string of
-pearls and its channel), Wischmeier and Smith (rain's kinetic energy), Medwin and Nystuen 1992 (rain
-on water), Albert, CRREL (sound over snow), Thomas et al. 2002 (the dawn chorus), and the BTO on the
-tawny owl's calls. For crashes: crash-pulse durations (Locey et al. 2012, NHTSA fleet data),
-restitution (Cipriani 2002), crumpling's power law (Houle and Sethna 1996), modal synthesis and
-contact spectra (van den Doel and Pai; Chadwick, Zheng and James 2012), PhISEM grain streams (Cook,
-STK), tempered glass (UN R43 Annex 5; Nielsen et al. 2009), the W-beam's bands (a highway guard
-rail's contact-mic recording) and 16 crash recordings measured for the critique (Freesound CC0/CC
-BY, BBC Sound Effects for analysis only). For speech: Pearsons, Bennett and Fidell 1977 (speech
-levels), Klatt 1980 and Klatt and Klatt 1990 (the synthesiser and voice quality), Ferrero 1972
-(Italian vowels), Delattre, Liberman and Cooper 1955 (consonant transitions), Stevens and Blumstein
-1978 (bursts), Jongman, Wayland and Wong 2000 (fricatives), Fujimura 1962 (nasals), Ladefoged and
-Maddieson 1996 (the trill), Esposito and Di Benedetto 1999, Bertinetto 1981 and D'Imperio and
-Rosenthall 1999 (Italian durations), Krämer 2009 (Italian phonotactics), Pellegrino, Coupé and
-Marsico 2011 (speech rate), Titze 1994 (F0), Xue and Deliyski 2001 (elders' voices), Schulman 1989
-(shouting), Bachorowski, Smoski and Owren 2001 (laughter) and Stivers et al. 2009 (turn-taking). For
-animals: Padilla de la Torre et al. 2015 (cattle calls), Riede and Fitch 1999 (dogs' vocal tracts),
-Schötz 2013 (meows), Engenharia Agrícola 2018 (piglets' squeals) and Rosenberg's glottal pulse.
+lag), D.M. 20/03/1979 (the siren), CNOSSOS-EU (tyre rolling noise), Harmonoise D09 and Freitas et
+al. 2009 (tyres on a wet road), van den Doel 2005 (bubbles), Farnell, *Designing Sound* (footsteps,
+wind, rain), Peterson and Barney 1952 (vowel formants), Arnal et al. 2015 (the roughness of
+screams), Dolbear's law (cricket rate) and Friedlander's form of a blast wave (the explosion's
+crack). For the weather: Few 1969 and Hill 1968 (thunder's string of pearls and its channel),
+Wischmeier and Smith (rain's kinetic energy), Medwin and Nystuen 1992 (rain on water), Albert, CRREL
+(sound over snow), Thomas et al. 2002 (the dawn chorus), and the BTO on the tawny owl's calls. For
+crashes: crash-pulse durations (Locey et al. 2012, NHTSA fleet data), restitution (Cipriani 2002),
+crumpling's power law (Houle and Sethna 1996), modal synthesis and contact spectra (van den Doel and
+Pai; Chadwick, Zheng and James 2012), PhISEM grain streams (Cook, STK), tempered glass (UN R43 Annex
+5; Nielsen et al. 2009), the W-beam's bands (a highway guard rail's contact-mic recording) and 16
+crash recordings measured for the critique (Freesound CC0/CC BY, BBC Sound Effects for analysis
+only). For speech: Pearsons, Bennett and Fidell 1977 (speech levels), Klatt 1980 and Klatt and Klatt
+1990 (the synthesiser and voice quality), Ferrero 1972 (Italian vowels), Delattre, Liberman and
+Cooper 1955 (consonant transitions), Stevens and Blumstein 1978 (bursts), Jongman, Wayland and Wong
+2000 (fricatives), Fujimura 1962 (nasals), Ladefoged and Maddieson 1996 (the trill), Esposito and Di
+Benedetto 1999, Bertinetto 1981 and D'Imperio and Rosenthall 1999 (Italian durations), Krämer 2009
+(Italian phonotactics), Pellegrino, Coupé and Marsico 2011 (speech rate), Titze 1994 (F0), Xue and
+Deliyski 2001 (elders' voices), Schulman 1989 (shouting), Bachorowski, Smoski and Owren 2001
+(laughter) and Stivers et al. 2009 (turn-taking). For animals: Padilla de la Torre et al. 2015
+(cattle calls), Riede and Fitch 1999 (dogs' vocal tracts), Schötz 2013 (meows), Engenharia Agrícola
+2018 (piglets' squeals) and Rosenberg's glottal pulse.

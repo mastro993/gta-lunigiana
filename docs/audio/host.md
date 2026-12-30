@@ -140,16 +140,15 @@ level meter.
 
 Each continuous kind has Hold / Release and each one-shot Play, with a control for every param
 (sliders, menus, checkboxes): the engine's `model` (the vehicles' and the ATR 220's), `rpm`
-(0–7000), `load`, `variant`, `damage` and `misfire`, the tyres' `speed`, `skid`, `slip` and the ground's `wet`
-and `snow` (0–1). The
-rolling voice's only control is its speed `v` (−40 to 40 m/s): an ATR 220 rolls on along joints 36 m
-apart as the page plays it (`railsAt`), so its axles clack; the brakes' `speed` (0–8 m/s) and
-`brake`, a train's honk's `urgent`. The crash's are flat: speed and mass (0.1–30 t) sliders, the
-`model` and `zone` of the body that hits, `against` (a material for a wall or the ground, or a model
-for a car, struck on its `struck` zone) and the `surface`. Speech's are flat too: a `situation` and
-the speaker's `voice`, `age` and sex, each Play drawing a fresh line; an animal call's are its
-`size` (0.85–1.15) and a meow's `yowl`; a punch's, its `contact` (`swing`, `hit` or `block`)
-and `heavy`. Each panel shows how its sound is heard at that spot: the
+(0–7000), `load`, `variant`, `damage` and `misfire`, the tyres' `speed`, `skid`, `slip` and the
+ground's `wet` and `snow` (0–1). The rolling voice's only control is its speed `v` (−40 to 40 m/s):
+an ATR 220 rolls on along joints 36 m apart as the page plays it (`railsAt`), so its axles clack;
+the brakes' `speed` (0–8 m/s) and `brake`, a train's honk's `urgent`. The crash's are flat: speed
+and mass (0.1–30 t) sliders, the `model` and `zone` of the body that hits, `against` (a material for
+a wall or the ground, or a model for a car, struck on its `struck` zone) and the `surface`. Speech's
+are flat too: a `situation` and the speaker's `voice`, `age` and sex, each Play drawing a fresh
+line; an animal call's are its `size` (0.85–1.15) and a meow's `yowl`; a punch's, its `contact`
+(`swing`, `hit` or `block`) and `heavy`. Each panel shows how its sound is heard at that spot: the
 level at 1 m (at the ears for the beds) and at the listener (an engine `engineQuiet`, a clunk
 `clunkQuiet`, a crash `crashQuiet`, a meow `animalQuiet` under it; a woman's or a child's speech at
 its `speechLevel`), the gain, pan, lowpass, reverb send and delay. The weather's controls: the
@@ -175,35 +174,33 @@ redline off the throttle at 0.99 (its loudest knock), a Panda at 3000 rpm and ha
 0.9 misfiring in every other 0.25 s window (its params changed frame by frame, as the director
 holds them), and the fire; the tyres a full slide at the Giulia's top speed, rolling, a standing
 burnout, a locked wheel and an ABS stop at the limit, in sand a full slide at the Giulia's top
-speed and a standing spin, a Panda at 50 km/h on a damp and on a fully wet road, wet setts, the truck
-on a wet road, the full slide at the Giulia's top speed on a wet road, and a Panda rolling and
-sliding in snow. The crashes cover a matrix, each at the
-sim's mass (the car's, the reduced mass of two): a Panda into a house wall at 2 (a bump), 5, 14
-and 20 m/s, a Panda–Panda at 10, a Panda–truck at 12, an Ape into stone at 8, the Giulia into the
-guard rail at 12, a Panda into a tree at 10 and into earth at 8, a side hit at 12, the Giulia
-wrecked at 40, the laden truck into a house at 2 and 12 and a Panda landing hard on the road and
-rolling onto it at 8, each drawn anew on every run (a fresh params object, so the crash's
-per-object memo never replays an earlier run); the explosion with its debris on asphalt, setts
-and grass, drawn anew the same way; a punch swings, hits heavily and is blocked; the scrape plays along every material at 12 m/s, along
-masonry at 4 and along the guard rail at 2.5, where it squeals. Speech is said by a man chatting,
-a woman replying, an elder greeting and a girl laughing, and yelled in fright, anger, shock and
-surprise by a man, a woman, an elder woman and a boy, a fresh line each run; the animals give a
-moo at 0.85 and at 1.15 of a cow's size, a grunt, a squeal, a yelp, a meow and a yowl, and a
-hiss. The weather's rows: the wind's squalls (strength 1, gusts 1); the crickets at 5 °C, their
-slowest chirp; the rain at 1 mm/h on open ground, 10 in the woods, 6 on a river (its plinks at
-their loudest), 60 on a village by the river and 60 on open ground; the roof at 1, 10 and
-60 mm/h; the owl; a step in snow; and thunder from bolts 300 m, 2 km and 8 km away and an
-in-cloud flash overhead. The trains' rows: the ATR 220's power pack at its rated 1800 rpm under
-full power and idling; an ATR 220 rolling on over the joints at 130, 80 and 20 km/h (its params
-changed frame by frame, `railsAt`); its brakes at 2 m/s braking at 0.6 and at 4 m/s at 0.3; the
-crossing's bell; the player's horn; an AI train's long blast and its alarm. An engine with
-`inside` ticked plays through no cabin, as the game plays the listener's own car's (the synth
-makes its cabin).
-Adding a kind fails to compile until the page has a panel and render rows for it. Three low
-peaks are by design: the wind swells with gusts over seconds, so at strength 1 a 2 s render peaks
-near 0.2–0.3 while its 64 s gust loop reaches 0.45–0.65; the blackbird's thin "seee" (30 % of its
-calls) peaks at 0.25 yet is 6 dB louder over 125 ms than its "chink" series at 0.5; and a plain
-meow peaks at 0.126, `MEOW_QUIET` (12 dB) under its yowl.
+speed and a standing spin, a Panda at 50 km/h on a damp and on a fully wet road, wet setts, the
+truck on a wet road, the full slide at the Giulia's top speed on a wet road, and a Panda rolling and
+sliding in snow. The crashes cover a matrix, each at the sim's mass (the car's, the reduced mass of
+two): a Panda into a house wall at 2 (a bump), 5, 14 and 20 m/s, a Panda–Panda at 10, a Panda–truck
+at 12, an Ape into stone at 8, the Giulia into the guard rail at 12, a Panda into a tree at 10 and
+into earth at 8, a side hit at 12, the Giulia wrecked at 40, the laden truck into a house at 2 and
+12 and a Panda landing hard on the road and rolling onto it at 8, each drawn anew on every run (a
+fresh params object, so the crash's per-object memo never replays an earlier run); the explosion
+with its debris on asphalt, setts and grass, drawn anew the same way; a punch swings, hits heavily
+and is blocked; the scrape plays along every material at 12 m/s, along masonry at 4 and along the
+guard rail at 2.5, where it squeals. Speech is said by a man chatting, a woman replying, an elder
+greeting and a girl laughing, and yelled in fright, anger, shock and surprise by a man, a woman, an
+elder woman and a boy, a fresh line each run; the animals give a moo at 0.85 and at 1.15 of a cow's
+size, a grunt, a squeal, a yelp, a meow and a yowl, and a hiss. The weather's rows: the wind's
+squalls (strength 1, gusts 1); the crickets at 5 °C, their slowest chirp; the rain at 1 mm/h on open
+ground, 10 in the woods, 6 on a river (its plinks at their loudest), 60 on a village by the river
+and 60 on open ground; the roof at 1, 10 and 60 mm/h; the owl; a step in snow; and thunder from
+bolts 300 m, 2 km and 8 km away and an in-cloud flash overhead. The trains' rows: the ATR 220's
+power pack at its rated 1800 rpm under full power and idling; an ATR 220 rolling on over the joints
+at 130, 80 and 20 km/h (its params changed frame by frame, `railsAt`); its brakes at 2 m/s braking
+at 0.6 and at 4 m/s at 0.3; the crossing's bell; the player's horn; an AI train's long blast and its
+alarm. An engine with `inside` ticked plays through no cabin, as the game plays the listener's own
+car's (the synth makes its cabin). Adding a kind fails to compile until the page has a panel and
+render rows for it. Three low peaks are by design: the wind swells with gusts over seconds, so at
+strength 1 a 2 s render peaks near 0.2–0.3 while its 64 s gust loop reaches 0.45–0.65; the
+blackbird's thin "seee" (30 % of its calls) peaks at 0.25 yet is 6 dB louder over 125 ms than its
+"chink" series at 0.5; and a plain meow peaks at 0.126, `MEOW_QUIET` (12 dB) under its yowl.
 
 The page places every sound with the director's own facts: the levels from `levels.ts` through
 `hear` in `hearing.ts`, the source at ear height over open, flat ground with nothing in the way, no
