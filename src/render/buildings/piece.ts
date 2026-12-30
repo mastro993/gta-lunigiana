@@ -62,6 +62,7 @@ const drawWalls = (
   { eave, roof, wallHex }: Look,
   open: OpenFront | undefined,
 ): void => {
+  const base = yOf(b.z0) - FOOTING
   for (const ring of [b.outer, ...(b.holes ?? [])])
     for (const [edge, wall] of wallsOf(ring).entries()) {
       const { ax, ay, dx, dy, len } = wall,
@@ -191,12 +192,15 @@ export const buildingPiece = (b: Building): Piece => ({
       look = lookOf(b),
       fittings = fittingsOf(b, look),
       specialFacade = customCesenaFacade(b) || cesenaTheater(b)
-    drawWalls(sink.solid, b, look, specialFacade ? undefined : fittings.open)
+    const ownFittings = specialFacade
+      ? { ...fittings, open: undefined, frontage: undefined }
+      : fittings
+    drawWalls(sink.solid, b, look, ownFittings.open)
     // A barn open to its yard has no other opening.
-    if (!specialFacade && fittings.open === undefined) drawOpenings(sink, b, look, fittings)
+    if (!specialFacade && ownFittings.open === undefined) drawOpenings(sink, b, look, ownFittings)
     drawRoof(sink.solid, b, look.roof, look.eave, look.roofHex, look.wallHex)
     drawCesenaLandmark(sink, b, look)
     drawCesenaTheater(sink, b, look)
-    drawDetails(sink, b, look, fittings)
+    drawDetails(sink, b, look, ownFittings)
   },
 })
