@@ -69,7 +69,7 @@ whose house's top it buried by 1.3 m; Cesena loses its 2 roofs (124108196, 18518
   `ML_l` 5 × 10⁶) plus the record's index; in the DBT, RT's own serial (the last 8 digits of
   `un_vol_id`, or of `suolo_id` for an artefact, from 10⁹), not the record's place in the file,
   which moves with the box a part cuts the comune's layers to; in the NC5, the serial of the
-  feature's `classref` (a minor building's from 10⁹). A record's further polygons step by
+  feature's `classref` (a minor building's from 10⁹, a structure's from 2 × 10⁹). A record's further polygons step by
   10⁷ (10⁸ in the DBT). The largest slot, 2²¹ − 1, keeps every id a safe integer
   (2²¹ × 2³² = 2⁵³). So 23D11's `AED` record 0 is −(11 × 10⁵ + 2³² × 66,137) =
   −284,056,253,155,552.
@@ -90,13 +90,15 @@ whose house's top it buried by 1.3 m; Cesena loses its 2 roofs (124108196, 18518
 - The DBT's buildings are its units standing on the ground (`un_vol_por` 01; not those over
   porticoes 03, underpasses 04 or covered passages 09, open at ground level, nor the
   semi-basements 08, under it); loggias and pressurised tents are no buildings. The greenhouses,
-  silos and transformer cabins of `020201_mn_ind`, which no unit holds, are buildings too.
+  silos and transformer cabins of `020201_mn_ind`, which no unit holds, are buildings too, as are
+  those of the NC5's `L6872`.
 - Height: the surveyed eave elevation (the 2019 CTR's `Qt_grmax`, the old schema's `Quota_gr`, the
   DBT's `un_vol_qe`, an artefact's top `mn_ind_qe`) minus the lowest ground under the footprint
   (see `z0` below), when that comes to 1.5–45 m. Otherwise the DBT's own height of the unit over
   its foot (`un_vol_av`) where that is 1.5–45 m, else its type's typical height (`TYPICAL` in
-  `building-types.ts`), as for the 2019 CTR's garages and ruins and the old schema's ruins, which
-  carry no elevations. The surveys' ground elevations are not used: the 2019 CTR's
+  `building-types.ts`), as for the 2019 CTR's garages and ruins, the old schema's ruins and
+  the NC5's structures (3 m a greenhouse, 8 m a silo, 4 m a transformer cabin), which carry no
+  elevations. The surveys' ground elevations are not used: the 2019 CTR's
   disagrees with the LiDAR on a quarter of the units, and the LiDAR decides where the walls start.
 - A surveyed building inside an OSM footprint takes that building's name, its storeys where they
   are tagged and what its tags say it is (the bell tower of San Prospero is an OSM tower), but a

@@ -134,7 +134,7 @@ export const dbtClaim = (a: DbtAttrs): SurveyClaim | undefined => {
   return { claim, ...(uso === "12" || used("1201") ? { sign: "hotel" } : {}) } // accommodation, hotels; not the camp sites (1203)
 }
 
-/** The claim a DBT industrial artefact of `020201_mn_ind` makes, by type: greenhouses, silos, transformer cabins. */
+/** The claim an industrial artefact of the DBT's `020201_mn_ind` or the NC5's L6872 makes, by type (`mn_ind_ty`): greenhouses, silos, transformer cabins. */
 export const ARTEFACTS: Readonly<Record<string, Claim>> = {
   "13": "greenhouse",
   "0703": "silo",

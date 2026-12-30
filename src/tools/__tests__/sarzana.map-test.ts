@@ -48,17 +48,18 @@ const atLeast = (t: TestContext, what: string, hit: number, all: number, min: nu
   assert.ok(all > 0 && hit >= min * all, `${what}: ${hit} of ${all}, under ${100 * min}%`)
 }
 
-/** Whether a building is a minor building's (L6870): their local ids start at 1e9 (nc5.ts). */
-const minor = (id: number) => -id % 2 ** 32 >= 1e9
+/** Where the local ids of an NC5 building's layer start (nc5.ts): 0, the minor buildings' 1e9, the structures' 2e9. */
+const baseOf = (id: number) => Math.floor((-id % 2 ** 32) / 1e9) * 1e9
 
 /** The whole plane: the outlines unclipped, for their centroids. */
 const PLANE: Rect = [-Infinity, -Infinity, Infinity, Infinity]
 
-test("the reader gives every NC5 building and minor building in the window as one building, by its id", (t) => {
+test("the reader gives every NC5 building, minor building and structure it reads in the window as one building, by its id", (t) => {
   const unclipped = readNc5([NC5], PLANE).buildings
   for (const [layer, base] of [
     [NC5_LAYERS.buildings, 0],
     [NC5_LAYERS.minor, 1e9],
+    [NC5_LAYERS.structures, 2e9],
   ] as const) {
     const file = layerFile(layer)
     // fetch-lig checked the pages against the server's count; the file keeps every feature.
@@ -68,6 +69,15 @@ test("the reader gives every NC5 building and minor building in the window as on
     // reader drops (`flatRing`).
     let slivers = 0
     const expected = file.features.flatMap(({ properties, polygons }) => {
+      // Of the structures, the greenhouses, silos and transformer cabins above ground.
+      if (
+        layer === NC5_LAYERS.structures &&
+        !(
+          properties.mn_ind_so === "01" &&
+          ["13", "0703", "01"].includes(String(properties.mn_ind_ty))
+        )
+      )
+        return []
       const { section, serial } = referenceOf(String(properties.classref))
       return polygons.flatMap((rings, k) => {
         const outer: Array<P> = []
@@ -81,7 +91,7 @@ test("the reader gives every NC5 building and minor building in the window as on
       })
     })
     const built = unclipped
-      .filter((b) => minor(b.id) === base > 0 && inRects(RECTS, ...centroid(b.outer)))
+      .filter((b) => baseOf(b.id) === base && inRects(RECTS, ...centroid(b.outer)))
       .map((b) => b.id)
     t.diagnostic(`${layer}: ${expected.length} in the window, ${slivers} slivers in the file`)
     assert.deepEqual(
@@ -89,6 +99,7 @@ test("the reader gives every NC5 building and minor building in the window as on
       expected.sort((a, b) => a - b),
       layer,
     )
+    assert.ok(expected.length > 0, `${layer}: none in the window`)
     assert.equal(new Set(built).size, built.length, `${layer}: an id twice`)
   }
 })
@@ -106,7 +117,7 @@ test("at least 90% of the NC5's buildings in the town stand 1.5–45 m over thei
     const r = rise(b)
     return r >= 1.5 && r <= 45
   }
-  const buildings = BUILDINGS.filter((b) => !minor(b.id) && b.eave !== undefined)
+  const buildings = BUILDINGS.filter((b) => baseOf(b.id) === 0 && b.eave !== undefined)
   atLeast(
     t,
     "buildings 1.5–45 m over their ground",
@@ -115,7 +126,7 @@ test("at least 90% of the NC5's buildings in the town stand 1.5–45 m over thei
     0.9,
   )
   // A shed's eave stands about a metre over Liguria's DTM (docs/map.md): most take their default 2.5 m.
-  const sheds = BUILDINGS.filter((b) => minor(b.id))
+  const sheds = BUILDINGS.filter((b) => baseOf(b.id) === 1e9)
   t.diagnostic(
     `minor buildings 1.5–45 m over their ground: ${sheds.filter(plausible).length} of ${sheds.length}`,
   )

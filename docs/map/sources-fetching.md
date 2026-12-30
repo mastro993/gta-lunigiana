@@ -188,7 +188,7 @@ square; a tile no part lists reads none, and so the flat canopy, as Cesena's doe
 
 `pnpm fetch-lig <part>` (`src/tools/fetch-lig.ts`, the services in `liguria.ts`) downloads Regione
 Liguria's sources over a part's rectangles from the Geoportale's GeoServer into
-`data/raw/lig/<part>/` (`ligDir` in `region.ts`): the NC5's four layers, the DTM's crops, the land
+`data/raw/lig/<part>/` (`ligDir` in `region.ts`): the NC5's five layers, the DTM's crops, the land
 use, the beaches (`spiagge.json.gz`: the polygons whose bounding boxes meet the part's box, in the
 land use's shape, each its `ogr_fid`, its physical character's code and its rings on decimetres,
 no other attribute, as the build reads none) and the sea floor's isobaths (`isobaths.json.gz`:

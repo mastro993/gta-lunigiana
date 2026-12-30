@@ -26,7 +26,8 @@ generic `home`, `house`, `terrace` and `minor`.
   is worship), a tower or gate, a castle, a place of worship, a station, a hospital, a school, the
   police, a transformer station, an industrial building, a barn, commerce, any other public use,
   a villa, a row house, a garage, then the generic minor buildings and homes. A hotel (use 1201)
-  shows a `hotel` sign.
+  shows a `hotel` sign. Their industrial structures (`020201_mn_ind`, `L6872`) claim by type
+  through `ARTEFACTS`: a greenhouse, a silo or a substation.
 - OSM's tags, through `osmClaim`, of the footprint itself or of the one a surveyed building stands
   in, and the use a point of interest gives the building that holds it, or the nearest within
   10 m (`extractBuildings` in `building-features.ts`). An outline tagged `historic=castle` or `fort`

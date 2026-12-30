@@ -185,6 +185,10 @@ part](adding-a-part.md)); `fetch-lig` writes the NC5's layers as JSON.
   ruined, `edifc_uso` 09, the NC5's farm buildings, a barn, as 0902 and 0903 already were: most of
   the province's agricultural buildings); `L6870` (minor buildings,
   `edi_min_ty` and `edi_min_st` through the same rules: sheds);
+  `L6872` (industrial structures, the DBT's `mn_ind`), its greenhouses (`mn_ind_ty` 13), silos
+  (0703) and transformer cabins (01) above ground (`mn_ind_so` 01), through the DBT's `ARTEFACTS`:
+  its basins, tanks, solar panels, chimneys and water and gas cabins are no buildings, as in the
+  DBT;
   `L6858` (carriageways, "Area di circolazione veicolare"), its road surfaces: paved, as no field
   of it gives the surface, unnamed, and none in a tunnel (`ac_vei_sed` 03; 02, on a bridge, is
   kept, as the CTR's road surfaces keep their bridges); and `L6945`, the area the lot restitutes
@@ -200,10 +204,13 @@ part](adding-a-part.md)); `fetch-lig` writes the NC5's layers as JSON.
   (248083_1704235), whose ring starts on the outline's corner, and stopped Sarzana's build. The
   minor buildings' Z is their eave too: over the LiDAR at the north edge of Sarzana's town (the
   Sarzana test region of issue #12) the sheds stand 2.23 m over the ground at the
-  median (10 of 15 within 1.5–45 m) and the buildings 5.00 m (25 of 26). An id's section is the
+  median (10 of 15 within 1.5–45 m) and the buildings 5.00 m (25 of 26). A structure's Z is the
+  ground's, not a top (over Sarzana's part a greenhouse's, a silo's and a transformer cabin's lie
+  0–0.12 m over the nearest carriageway vertex within 30 m at the median, a building's 5.97 m), and the layer has no height field (the
+  DBT's `mn_ind_qe`), so a structure has no eave and takes its type's typical height. An id's section is the
   1:5000 element of the feature's own reference (`classref`, `248082_1707522`: element 248082) and
   its local number the reference's serial and the polygon's place in the feature, the minor
-  buildings' from 10⁹ ([Features: buildings](features-buildings.md#ids)); `ogr_fid` and the server's key
+  buildings' from 10⁹ and the structures' from 2 × 10⁹ ([Features: buildings](features-buildings.md#ids)); `ogr_fid` and the server's key
   (`id1`, its feature id `L6871.<id1>`) are serials of the database's load. A building or a
   carriageway on two parts' boxes is in both their files and read once, by its reference
   (`subregid` for a carriageway); the mapped area, one feature that `fetch-lig` clips to each
@@ -246,9 +253,7 @@ Left out, with the reason:
   as lines to be matched to the carriageways), its administrative roads' names (`L6939`, `L6940`:
   round Sarzana the A12, the SS1 and the SS62; no layer names a street, so the NC5's road surfaces
   stay unnamed and the build's name vote reads OSM's), its sidewalks (`L6859`, left out of the
-  road surfaces as the CTR's leave them), its spot heights (`L6911`) and its other man-made
-  structures (`L6872`: greenhouses, silos and cabins, which the DBT's buildings count and the
-  NC5's leave out; not read yet, a follow-up: [Liguria's sources are coarser than Tuscany's](limits-terrain-roads-rail.md#ligurias-sources-are-coarser-than-tuscanys)).
+  road surfaces as the CTR's leave them) and its spot heights (`L6911`).
 
 ## The dated footprints
 
