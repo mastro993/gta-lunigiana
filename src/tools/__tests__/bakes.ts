@@ -21,6 +21,12 @@ import { wholeMap } from "../map-file.ts"
 /** As the map file holds it: JSON keeps no −0 and no undefined. */
 const saved = (value: unknown): unknown => JSON.parse(JSON.stringify(value))
 
+/**
+ * The processes the bake runs in: half the build's, as each holds up to 3.5 GB of Lunigiana's map and
+ * CI runs another test file beside this one, up to 6 GB, on a 16 GB runner.
+ */
+const WORKERS = 2
+
 /** What to run to bake `map` again. */
 const hintFor = (map: MonzoneMap) =>
   `run pnpm map${map.name === "monzone" ? "" : " --region cesena"}`
@@ -31,10 +37,16 @@ const hintFor = (map: MonzoneMap) =>
  * fit over its listed tiles' nodes.
  */
 export const assertBakesCurrent = async (map: MonzoneMap, region: string): Promise<void> => {
-  const whole = wholeMap(map.name)
   const fresh = saved(
-    await runBakes(fileURLToPath(new URL(`${map.name}.bin`, MAP_URL)), region),
+    await runBakes(
+      fileURLToPath(new URL(`${map.name}.bin`, MAP_URL)),
+      region,
+      undefined, // every bake
+      WORKERS,
+    ),
   ) as Bakes
+  // Read once the workers have ended, so this process never holds the whole map beside theirs.
+  const whole = wholeMap(map.name)
   const hint = hintFor(map)
   for (const { name, path, value } of landings((name) => fresh[name])) {
     let held: unknown = map
