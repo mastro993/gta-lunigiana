@@ -86,13 +86,30 @@ before).
 ## City walls
 
 A `city_wall` barrier ([City walls](../map/features-roads.md#city-walls)) is drawn as a plain wall
-of stone (`cityWallPiece` in `src/render/city-walls.ts`), the only barrier of the map's that is
-drawn. Its top stands the wall's height over the terrain on its line, read every 2 m, and its foot 1
+of stone (`cityWallPiece` in `src/render/city-walls.ts`). Its top stands the wall's height over the terrain on its line, read every 2 m, and its foot 1
 m under it. It is 0.7 m thick, twice `PERSON_RADIUS`: the collision wall is the line itself, so
 someone pressed against it stands against the face. Corners are mitred, a ring's first and last too,
 and each end is closed. It goes in the solid layer, so it casts shadows and the see-through cut
-takes it, and a wall across either sight line opens the cut (`crossesCityWall`,
+takes it, and a wall across either sight line opens the cut (`crossesWall`,
 [When](render-cut.md#when)).
+
+## Garden walls, fences and hedges
+
+The enclosures ([Garden walls, fences and hedges](../map/enclosures.md)) are drawn as the city walls
+are, one piece a line in the solid layer (`enclosurePiece` in `src/render/enclosures.ts`): bands over
+the terrain on the line, each a box along it (`wallLinePiece` in `src/render/wall-line.ts`, which
+draws both).
+
+- A **garden wall** is 0.25 m thick under a wider cap, in one of seven plasters and stones. A
+  **fence** is a low concrete kerb with an iron post every 2 m and two rails, seen through between
+  them: bars would be thinner than a texel. A **hedge** is a clipped box 0.6 m wide in one of three
+  greens. The colours come from the place its line starts at, so every chunk and session draws the
+  same.
+- An enclosure of a hedge's height or less never opens the see-through cut, as the player's head stays
+  in view over it. A wall OSM tags taller does, like a city wall.
+- **A breach** is drawn as a gap: each piece asks which stretches of its segments stand (`standing` in
+  `src/sim/breaches.ts`). When the sim's list changes, `World.breach` builds the one or two chunks it
+  touches again and swaps them in the same frame, so a car never drives through a fence still drawn.
 
 ## Lifts
 

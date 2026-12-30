@@ -126,6 +126,24 @@ part of the motion, bounces back 0.2 of the impact speed, and loses 4% of its sp
 impact (keeping at least 20%). A turn that would wedge the body into a wall is undone; if any move
 would, the car stops.
 
+#### Breaking a fence or a hedge
+
+A fence or a hedge ([Garden walls, fences and hedges](../map/enclosures.md)) stops a car as a wall does
+until the car brings it enough energy; then it breaks and the car goes on (`breakThrough` in
+`src/sim/breaches.ts`). A garden wall never breaks.
+
+- **It breaks** when ½·m·v² is more than its toughness, 16 kJ for a fence and 4 kJ for a hedge, with v
+  the car's speed square to it: a Panda from 20 and 10 km/h, the Ape from 33 and 16, the marble truck
+  from 4 and 2. The values are TUNED, not measured.
+- **The car keeps** the rest of that energy across the line and its whole speed along it, so there is no
+  jump between a car that stops and one that goes through: a Panda at 50 km/h goes on at 46.
+- **The breach** opens every fence and hedge within half the car's width and 0.5 m of the contact.
+  People, animals and vehicles pass and see through it (`Breaches`, saved). It mends once the player is
+  more than 400 m away. Traffic's lanes, the parked spots and the spawns take no notice of it.
+- **What it tells the game**: one `Impact` at the speed into the line, with what broke and the speed it
+  cost (`broke`). People and animals react to the first, as to any crash; damage counts the second,
+  which falls as the car goes faster.
+
 #### Sleep
 
 A vehicle with its pedal up that has been still (under 0.05 m/s) for two steps without gathering

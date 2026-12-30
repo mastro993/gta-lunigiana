@@ -17,6 +17,7 @@ import {
   Rivers,
   Time,
   View,
+  Breaches,
 } from "../schema.ts"
 import { PERSON_RADIUS, SPRINT_SPEED, WALK_SPEED } from "../tuning.ts"
 import { screenAxes } from "../view.ts"
@@ -63,6 +64,7 @@ export const PlayerFoot = Game.System(
       view: Game.System.readResource(View),
       time: Game.System.thisTick(Game.System.readResource(Time)),
       rivers: Game.System.readResource(Rivers),
+      breaches: Game.System.readResource(Breaches),
     },
   },
   ({ queries, resources }) => {
@@ -115,7 +117,13 @@ export const PlayerFoot = Game.System(
         velocity = data.down.present
           ? slide(current, dt)
           : (forced ?? Vec2.moveToward(current, wanted, FOOT_ACCEL * dt))
-      const moved = walkBy(pose, Vec2.scale(velocity, dt), PERSON_RADIUS, data.footing.get().z)
+      const moved = walkBy(
+        pose,
+        Vec2.scale(velocity, dt),
+        PERSON_RADIUS,
+        data.footing.get().z,
+        resources.breaches.get(),
+      )
       // Velocity is what actually happened, so walls stop it instead of storing it up.
       const real =
         dt > 0

@@ -25,6 +25,7 @@ import {
   type Vector3,
 } from "three"
 
+import type { Breach } from "../sim/breaches.ts"
 import { tileLamps, tileVectors } from "../sim/map/tiles.ts"
 import { chunksWithin, takePlan } from "./chunk-tiles.ts"
 import { CHUNKS, chunkOf, exactBox, plan, radiiFor, screenDistance } from "./chunks.ts"
@@ -197,6 +198,20 @@ export class World {
       built++
     }
     return built
+  }
+
+  /**
+   * The gaps vehicles left in the fences and hedges, as the sim has them (`Breaches`): the built chunks where one was made or
+   * mended since the last call are built again at once and swapped, so a car never drives through a fence still standing.
+   */
+  breach(breaches: ReadonlyArray<Breach>): void {
+    for (const key of this.pieces.setBreaches(breaches)) {
+      if (!this.loaded.has(key)) continue
+      const meshes = this.build(key)
+      this.drop(key)
+      this.parent.add(...meshes)
+      this.loaded.set(key, meshes)
+    }
   }
 
   /** Whether chunk `key`'s box lies wholly behind the near plane of the camera looking at `focus` (`BEHIND`). */

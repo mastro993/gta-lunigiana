@@ -260,9 +260,8 @@ Left out, with the reason:
   2026-12-30 as a source of the gardens' walls): a parcel says who owns the ground, not what
   encloses it, and its edges run more than 0.5 m inside 63 of the 208 buildings at Sarzana's and
   Aulla's villette.
-- **The surveys' walls, fences and hedges** (the CTR's codes 0501 to 0510, the DBT's `020209_el_div`,
-  the NC5's `L6881` and `L6883`): not read yet. [Garden walls, fences and
-  hedges](../specs/gardens.md) says how they will be, and why the CTR 1:10 000's will not.
+- **The surveys' drystone and retaining walls, and every line of the CTR 1:10 000**: not read. Their
+  garden walls, fences and hedges are ([Garden walls, fences and hedges](enclosures.md#sources)).
 
 ## The dated footprints
 

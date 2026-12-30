@@ -28,7 +28,7 @@ Input (horn) ──────────────────────�
    and `Whistle` leave a trace in the world's state: the damage an impact does (`CrashDamage`,
    [gameplay.md](../gameplay/damage.md#damage)), and the moods both set in the people and animals around
    (`Perceive`, `Startle`, `Animals`, [gameplay.md](../gameplay/people.md#reactions)):
-   - `Impact` (`hit`, `x`, `y`, `speed`, `mass`, `car`, `other?`, `face?`, `fatal?`): a vehicle
+   - `Impact` (`hit`, `x`, `y`, `speed`, `mass`, `car`, `other?`, `face?`, `fatal?`, `broke?`): a vehicle
      hit something this step, with the mass behind it in tonnes (the vehicle's, or the reduced
      mass of two).
      `VehiclePhysics` emits `ground` when a car lands hard or its body strikes the ground rolling
@@ -43,6 +43,8 @@ Input (horn) ──────────────────────�
      wedged): the end circle that leads, W/2 along u from its centre. So an oblique hit lands on the
      front corner, on the wall itself, and a square-on side hit in the middle of the side. The
      speed is never more than the car was going (a push-out of the body is not part of the hit).
+     A `wall` hit that broke a fence or a hedge says so (`broke`: which, and the speed it cost the
+     car); its `speed` is the car's into it.
      `Contacts` emits `car` when two vehicles close on each other: the closing speed, the reduced
      mass 1/(1/m₁ + 1/m₂), at the contact point (`car` and `other` follow query order, not who
      struck whom). It emits `person` or `animal` for each person or light animal it knocks down or

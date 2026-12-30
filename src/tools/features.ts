@@ -462,12 +462,10 @@ export const extractAreas = (osm: Osm, ground?: (x: number, y: number) => number
   return areas
 }
 
+/** The guard rails and the cliffs in play; the garden walls, fences and hedges are enclosures.ts's, the city walls city-walls.ts's. */
 export const extractBarriers = (osm: Osm): Array<Barrier> =>
   [...osm.ways.values()]
-    .filter(
-      (w) =>
-        w.tags.barrier === "wall" || w.tags.barrier === "guard_rail" || w.tags.natural === "cliff",
-    )
+    .filter((w) => w.tags.barrier === "guard_rail" || w.tags.natural === "cliff")
     .flatMap((w) =>
       toPlay(lineVertices(osm, w.nds)).map((pts) => ({
         kind: w.tags.natural === "cliff" ? "cliff" : w.tags.barrier!,

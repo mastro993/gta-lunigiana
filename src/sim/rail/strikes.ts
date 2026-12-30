@@ -40,6 +40,7 @@ import {
   Train,
   TrainMotion,
   Vehicle,
+  Breaches,
 } from "../schema.ts"
 import { deathChance, DOWN_TIME, halfOf } from "../systems/contacts.ts"
 import { inReach, playerPose } from "../systems/reach.ts"
@@ -159,6 +160,7 @@ export const TrainContacts = Game.System(
       score: Game.System.writeResource(Score),
       time: Game.System.thisTick(Game.System.readResource(Time)),
       rng: Game.System.writeResource(Rng),
+      breaches: Game.System.readResource(Breaches),
     },
     commands: Game.System.commands(Game.System.inserts(Down, Dead)),
     events: { impact: Game.System.writeEvent(Impact) },
@@ -209,7 +211,16 @@ export const TrainContacts = Game.System(
             pose,
             pose.angle,
             delta,
-            wallsAlong("drive", pose.x, pose.y, delta.x, delta.y, spec.length / 2 + 0.5, ground),
+            wallsAlong(
+              "drive",
+              pose.x,
+              pose.y,
+              delta.x,
+              delta.y,
+              spec.length / 2 + 0.5,
+              ground,
+              resources.breaches.get(),
+            ),
           )?.position ?? pose
         const got = (to.x - pose.x) * nx + (to.y - pose.y) * ny,
           dragged = want - got > 1e-3 && car.speed > MOVING
@@ -231,6 +242,7 @@ export const TrainContacts = Game.System(
                   along.y,
                   spec.length / 2 + 0.5,
                   ground,
+                  resources.breaches.get(),
                 ),
               )?.position ?? pose
           ;[vx, vy] = [(slid.x - pose.x) / dt, (slid.y - pose.y) / dt]
@@ -298,6 +310,7 @@ export const TrainContacts = Game.System(
           { x: n.x * (depth + 0.01), y: n.y * (depth + 0.01) },
           r,
           ground,
+          resources.breaches.get(),
         ).position
         at.x = position.x
         at.y = position.y

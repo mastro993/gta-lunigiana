@@ -22,7 +22,15 @@ import { aside, share } from "./programs.ts"
 import { clearVerges, onTrack } from "./rail-clear.ts"
 import { crossingBoxes, layRailway, toRailLines } from "./railway.ts"
 import { REGION } from "./region.ts"
-import { clearance, KERB_SHARE, parkedSpots, playerSpawn, regionPoi, startNear } from "./spawns.ts"
+import {
+  clearance,
+  KERB_SHARE,
+  parkedSpots,
+  playerSpawn,
+  regionPoi,
+  startNear,
+  wallIndex,
+} from "./spawns.ts"
 import { sampleGrid } from "./terrain.ts"
 import { type TreeFeatures, type TreeList, treeNeeds } from "./trees.ts"
 import { trunkIndex } from "./trunk-index.ts"
@@ -52,6 +60,16 @@ const scatterBeside = async (features: TreeFeatures): Promise<ReadonlyArray<Tree
     return { trees: ints[n]!, ids: ints[n + 1]! }
   })
 }
+
+/**
+ * Whether the wall of an index says any of `mask`'s bits in `flags`, or, past the flagged list, is one
+ * that `past` counts. Out here, as a function made in `solid` would hold all that `solid` does, the
+ * ground among it, for as long as the clearances live.
+ */
+const saying =
+  (flags: ArrayLike<number>, mask: number, past: boolean) =>
+  (k: number): boolean =>
+    k < flags.length ? (flags[k]! & mask) !== 0 : past
 
 /** The railway, walls, trees, graph and spawns on `terrain`; `lap` marks the end of each stage. */
 export const buildWorld = async (src: Sources, terrain: Terrain, lap: (label: string) => void) => {
@@ -106,41 +124,50 @@ export const buildWorld = async (src: Sources, terrain: Terrain, lap: (label: st
     // The game's ground over the finished terrain, the shipped roads and the platforms just laid.
     const ground = gridGround(grid, roads, roadLines, platforms),
       level = levelOn(ground)
-    const decks = parapets(roads, level),
-      bores = boreWalls(roads, level, ground.terrainZ),
-      under = deckWalls(ground, roads, roadLines),
-      lifts = liftEnds(roads, level, ground.terrainZ),
-      steps = endSteps(ground, roads, roadLines)
     // The buildings' floors, which the shipped map carries, and the tunnels' levels on the ground: a
     // bore opens a house's walls only where it passes the house at its level.
     const floors = floorsOf(grid, terrain.floors, buildings)
-    /** The walls of all of `lists`, in turn. */
-    const joined = (...lists: ReadonlyArray<Levelled>): Levelled => ({
-      walls: lists.flatMap(({ walls }) => walls),
-      levels: lists.flatMap(({ levels }) => levels),
-    })
-    // The lifts' ends stop walkers and vehicles alike, the steps round the decks' ends walkers alone.
-    const decked = { walk: joined(under.walk, lifts, steps), drive: joined(under.drive, lifts) }
-    const walls = buildWalls(grid, roads, water, buildings, barriers, areas, decks, bores, decked, {
-      floors,
-      level,
-      terrain: ground.terrainZ,
-    })
+    /** The walls, and what the report prints of them. The decks' and the bores' own lists go when this returns. */
+    const raised = () => {
+      const decks = parapets(roads, level),
+        bores = boreWalls(roads, level, ground.terrainZ),
+        under = deckWalls(ground, roads, roadLines),
+        lifts = liftEnds(roads, level, ground.terrainZ),
+        steps = endSteps(ground, roads, roadLines)
+      /** The walls of all of `lists`, in turn. */
+      const joined = (...lists: ReadonlyArray<Levelled>): Levelled => ({
+        walls: lists.flatMap(({ walls }) => walls),
+        levels: lists.flatMap(({ levels }) => levels),
+      })
+      // The lifts' ends stop walkers and vehicles alike, the steps round the decks' ends walkers alone.
+      const decked = { walk: joined(under.walk, lifts, steps), drive: joined(under.drive, lifts) }
+      return {
+        walls: buildWalls(grid, roads, water, buildings, barriers, areas, decks, bores, decked, {
+          floors,
+          level,
+          terrain: ground.terrainZ,
+        }),
+        parapetsReport: { walls: decks.levels.length, over: decks.over },
+        boresReport: { walls: bores.levels.length },
+        underReport: under.report,
+      }
+    }
+    const { walls, ...reports } = raised()
     lap("walls")
     const trees = await scattered
     lap("trees")
     const trunks = trunkIndex(trees.map((part) => part.trees))
-    const { flat, flags, levels: wallLevels } = walls.list,
-      says = (k: number, mask: number) => (flags[k]! & mask) !== 0
-    const walkClear = clearance([flat], trunks, levelled(wallLevels), (k) =>
-        says(k, WALL.walk | WALL.shore),
-      ),
-      driveClear = clearance(
-        [flat, walls.driveShore],
+    const { flat, flags, levels: wallLevels } = walls.list
+    // The vehicles' water's edge after the list's walls: it stops the drive checks alone.
+    const wallsAt = wallIndex([flat, walls.driveShore]),
+      walkClear = clearance(
+        wallsAt,
         trunks,
         levelled(wallLevels),
-        (k) => k >= flags.length || says(k, WALL.drive),
-      )
+        saying(flags, WALL.walk | WALL.shore, false),
+      ),
+      driveClear = clearance(wallsAt, trunks, levelled(wallLevels), saying(flags, WALL.drive, true))
+    collect()
     // At-grade running track: no dead end of the graph on it, nor a lane or verge beside it.
     const track = railLines.flatMap(({ r, pts, z }, i) =>
       kinds[i] === undefined && !lifted(r) ? [{ pts, z }] : [],
@@ -160,9 +187,7 @@ export const buildWorld = async (src: Sources, terrain: Terrain, lap: (label: st
       driveClear,
       track,
       graph,
-      parapetsReport: { walls: decks.levels.length, over: decks.over },
-      boresReport: { walls: bores.levels.length },
-      underReport: under.report,
+      ...reports,
     }
   }
   const {
@@ -222,6 +247,7 @@ export const buildWorld = async (src: Sources, terrain: Terrain, lap: (label: st
     inWater(areas),
     start.road,
   )
+  collect()
   const junctions = graph.degree.flatMap((d, n) =>
     d >= 3 ? [[graph.xy[2 * n]!, graph.xy[2 * n + 1]!] as const] : [],
   )

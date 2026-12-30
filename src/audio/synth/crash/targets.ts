@@ -240,6 +240,25 @@ const tree = (mix: Mix, hit: Hit): void => {
   }
 }
 
+/** A clipped hedge: a rush of leaves over the first half second, twigs snapping in it, no knock of wood. */
+const hedge = (mix: Mix, hit: Hit): void => {
+  const { random } = mix,
+    drive = smoothstep(1, 8, hit.speed),
+    last = between(random, 0.4, 0.8)
+  puff(mix, 0.004, 0.02, last / 3, 0.0004 * drive, LEAVES)
+  grains(mix, 0.004, last, 1800, last / 2, 0.0015, 0.0012 * drive, LEAVES)
+  for (let i = Math.round(between(random, 6, 18) * drive); i > 0; i--)
+    land(
+      mix,
+      between(random, 0.01, last),
+      "asphalt",
+      0.004 * random(),
+      TWIG,
+      [[between(random, 600, 2600), 0.02]],
+      0.4,
+    )
+}
+
 /** The W-beam (3 mm, posts every 2 m), driven while it deflects through the crush pulse: the only long tonal ring of any target, its beam and face bands near 180, 430, 770 Hz and 2–2.7 kHz, each mode with a split partner that beats; T60 1.4–2.4 s (η 0.001–0.003 near 1 kHz; lower modes lose their energy along the beam); a post's dull thud; bolts rattling. */
 const rail = (mix: Mix, hit: Hit): void => {
   const { random } = mix,
@@ -406,6 +425,16 @@ export const TARGETS = {
     ringing: 3,
     adds: 0,
     add: tree,
+  },
+  // Stems bend and give: softer and duller than a bank, its leaves rushing on a little.
+  hedge: {
+    stiffness: 0.2,
+    contact: [0.006, 0.01],
+    soft: 3,
+    tint: [0, 0, 0, 0, -1, -3, -5, -7, -9, -12],
+    ringing: 1,
+    adds: 0,
+    add: hedge,
   },
   // The body meets the road face-on: a little longer than a wall's edge. Its thump peaks 3.5 (a roll) to 6 dB (a landing) over the law.
   road: {

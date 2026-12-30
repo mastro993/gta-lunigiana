@@ -7,7 +7,8 @@ import type { HandlingKey } from "./handling.ts"
 import { interactionState } from "./interaction-state.ts"
 import type { Surface } from "./map/surface.ts"
 import { CROSSING_PHASES, RUN_STATES, TRAIN_MODELS } from "./rail/models.ts"
-import { EVENTS, FOGS, INTENSITIES, type Regime, REGIMES, SKIES } from "./sky/regimes.ts"
+import { Plan } from "./sky/plan-codec.ts"
+import { type Regime, REGIMES } from "./sky/regimes.ts"
 import { VEHICLE_MODELS, type VehicleModel } from "./vehicles.ts"
 
 /**
@@ -369,6 +370,10 @@ export const Rng = Descriptor.ConstructedResource(Random.codec)("Lunigiana/Rng")
 export const Parking = Descriptor.ConstructedResource(
   v.object({ seed: integer, wrecked: v.array(integer) }),
 )("Lunigiana/Parking")
+/** The gaps vehicles left in fences and hedges (`breaches.ts`), in the order they were made, until each mends. Saved. */
+export const Breaches = Descriptor.ConstructedResource(
+  v.array(v.object({ x: finite, y: finite, r: finite })),
+)("Lunigiana/Breaches")
 /** Counts of the vehicles stolen and the people knocked down. Saved; the HUD shows neither. */
 export const Score = Descriptor.ConstructedResource(
   v.object({ stolen: integer, knocked: integer }),
@@ -449,33 +454,6 @@ export const LevelCrossings = Descriptor.ConstructedResource(
   ),
 )("Lunigiana/LevelCrossings")
 /**
- * A day of weather as the weather plans it at Rome's midnight (sky/plan.ts), times as seconds since that
- * Rome day's midnight (a day the clocks change lasts 23 or 25 hours): the `day` (Rome's calendar day, days
- * since 1970-01-01), whether it has been `drawn` (not yet in a new game before its first step) and `from`
- * when it holds (before it, a new game's calm, clear start; 0 on any other day).
- * Whether the day is `wet` (at least 1 mm at sea level); a wet day's `event` regime between `start` and
- * `end` at `precip` mm/h at sea level, its `intensity` class; the day's `sky` (a dry day's regime, a wet
- * day's around its rain); a dry day's `fog` until `lift`, and its strong wind from `windyFrom` to
- * `windyTo`; and the day's `airMass`, its departure from the normal temperature (°C).
- */
-const Plan = v.object({
-  day: integer,
-  drawn: v.boolean(),
-  from: integer,
-  wet: v.boolean(),
-  event: v.picklist(EVENTS),
-  intensity: v.picklist(INTENSITIES),
-  start: integer,
-  end: integer,
-  precip: finite,
-  sky: v.picklist(SKIES),
-  fog: v.picklist(FOGS),
-  lift: integer,
-  windyFrom: integer,
-  windyTo: integer,
-  airMass: finite,
-})
-/**
  * The weather (sky/weather.ts): the weather `seed` the game drew it from (`WeatherRng`'s first state,
  * never changed; each day's plan draws from it and the day alone), the `regime` it is moving toward (the
  * day's plan's at this hour, or the one the dev menu `forced`). Then what eases toward the regime's
@@ -552,7 +530,8 @@ export const SetWeather = Descriptor.Event<{
  * animal is such a hit with the train as `car`, and a vehicle and a train meeting is a `train` hit, `car`
  * the vehicle and `other` the train, `fatal` when it wrecks the vehicle; two trains meeting are a `train`
  * hit, `car` the striking train and `other` the struck one, and a train against a buffer stop a `wall`
- * hit with the train as `car`. Not saved; the audio schedule plays it.
+ * hit with the train as `car`. A `wall` hit that broke a fence or a hedge says so (`broke`): `speed` is the car's into it,
+ * and `lost` what it cost the car, which its damage reads: the faster the car, the less. Not saved; the audio schedule plays it.
  */
 export const Impact = Descriptor.Event<{
   readonly hit: "wall" | "car" | "person" | "animal" | "ground" | "train"
@@ -564,6 +543,7 @@ export const Impact = Descriptor.Event<{
   readonly other?: number
   readonly face?: "under" | "roof" | "side" | "front" | "rear"
   readonly fatal?: boolean
+  readonly broke?: { readonly kind: "fence" | "hedge"; readonly lost: number }
 }>()("Lunigiana/Impact")
 /**
  * A tyre slid this step: wheel `wheel` (index into the model's `wheels`) of vehicle `car`, at its
@@ -739,6 +719,7 @@ export const Game = Schema.bind(
       WeatherRng,
       RailRng,
       Parking,
+      Breaches,
       Score,
       View,
       Handling,

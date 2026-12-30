@@ -10,7 +10,7 @@ import { join } from "node:path"
 
 import { staticGrid } from "../sim/collide.ts"
 import type { Area } from "../sim/map/index.ts"
-import { isBored } from "../sim/map/kinds.ts"
+import { type EnclosureKind, isBored } from "../sim/map/kinds.ts"
 import { ctrClaim, type SurveyClaim } from "./building-evidence.ts"
 import { utm32ToLatLon } from "./crs.ts"
 import {
@@ -59,6 +59,12 @@ export interface RoadArea {
   readonly rings: ReadonlyArray<ReadonlyArray<number>>
 }
 
+/** A wall, a fence or a hedge a survey draws, a flat line (x, y) in local metres on 0.1 m, cut to the play area. */
+export interface SurveyEnclosure {
+  readonly kind: EnclosureKind
+  readonly pts: ReadonlyArray<number>
+}
+
 /** The `Sede` of a road surface in a tunnel, in both CTR schemas (`ctr-rail.ts` reads the rail's the same way). */
 const IN_TUNNEL = "054"
 
@@ -72,6 +78,8 @@ export interface Survey {
   readonly roadAreas: ReadonlyArray<RoadArea>
   /** Outer rings of the area each sheet, section or zone maps (counter-clockwise). */
   readonly mapped: ReadonlyArray<ReadonlyArray<number>>
+  /** The walls, fences and hedges it draws in play (survey-enclosures.ts). */
+  readonly enclosures?: ReadonlyArray<SurveyEnclosure>
 }
 
 /** A CTR coordinate (EPSG:6707 easting, northing) in local metres. */
@@ -94,18 +102,17 @@ export const ctrRecords = (
   layer: string,
   encoding: DbfEncoding = "latin1",
 ): Array<CtrRecord> =>
+  sheetsOf(dir, layer).flatMap((sheet) =>
+    readShp(join(dir, `${sheet}_${layer}`), encoding).map((rec, index) => ({ sheet, index, rec })),
+  )
+
+/** The sheets, sections or comuni with a file of `layer` in `dir`, in name order: none when it does not exist. */
+export const sheetsOf = (dir: string, layer: string): Array<string> =>
   existsSync(dir)
     ? readdirSync(dir)
         .filter((f) => f.endsWith(`_${layer}.shp.gz`))
         .sort()
-        .flatMap((f) => {
-          const sheet = f.slice(0, -`_${layer}.shp.gz`.length)
-          return readShp(join(dir, `${sheet}_${layer}`), encoding).map((rec, index) => ({
-            sheet,
-            index,
-            rec,
-          }))
-        })
+        .map((f) => f.slice(0, -`_${layer}.shp.gz`.length))
     : []
 
 /**

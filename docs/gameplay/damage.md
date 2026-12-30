@@ -9,7 +9,8 @@ its durability its crashes have used up, from 0 (as new) to 1 (destroyed). Nothi
 ### What a crash costs and what it shows
 
 - **What a crash costs.** Each `Impact` is a hit at the struck vehicle's barrier-equivalent speed:
-  the speed into a wall that would shake it as hard. A wall counts at the impact's speed; two
+  the speed into a wall that would shake it as hard. A wall counts at the impact's speed, a fence or a
+  hedge that breaks at the speed it cost the car ([Breaking a fence or a hedge](driving.md#breaking-a-fence-or-a-hedge)); two
   vehicles split their closing speed by mass, each taking the other's share, so a Panda driven
   into the laden truck takes 96% of it and the truck 4%. A landing on the wheels (`under`) counts
   less the 2 m/s the bump stops take, and a side or the roof striking the ground counts at least

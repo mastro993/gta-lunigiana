@@ -69,6 +69,7 @@ import { clearSpot } from "./sim/body.ts"
 import {
   bindings,
   Game,
+  BreachesView,
   HandlingView,
   KeyboardInput,
   makeRuntime,
@@ -402,6 +403,7 @@ const draw = (
       : (zoom - view.texelsPerMetre) * (1 - Math.exp(-3 * dt))
   skyHost.draw(view, renderer)
   actorShadows.update(view.focus, skyHost.lit())
+  world.breach(runtime.inspect(BreachesView))
   world.update(view.focus, view.yaw, reach(), STREAM_BUDGET_MS)
   blobs.update(view)
   view.render(scene)

@@ -15,7 +15,7 @@ index in the whole map's list, ascending, and the feature, whole:
 | `buildings` | `id` (OSM id, or negative for a survey's: `survey-ids.ts`, [Features: buildings](features-buildings.md#ids)), `type` (one of `BUILDING_TYPES`, `src/sim/map/building-types.ts`), `name?`, `sign?` (one of `SIGNS`), `disused?`, `shared?` (the edges of `outer` another building stands against, edge k from vertex k to the next), `front?` (the edge its door is on), `annexOf?` (the id of the house it is part of), `h` (wall height above `z0`), `z0` (lowest ground under the footprint: the grid at its rings' vertices, as it stood before the paths' approaches, [Approaches to decks and bores](profiles-paths.md#approaches-to-decks-and-bores)), `outer`, `holes?` |
 | `water` | `id`, `kind` (`river` or `stream`), `name?`, `w` (the water's width), `bed` (the gravel bed's half-width), `depth` (the bed is carved `depth`/2 under `z`), `pts`, `z` (the built water surface per vertex), `area` (the catchment upstream of each vertex, km²), `span?` (the flow width per vertex, m, where a river polygon draws the water wider than `w`: [The flow width of a river polygon's waterways](water-areas.md#the-flow-width-of-a-river-polygons-waterways); none when no vertex is wider), `floor` (baked: the bed under the centreline per vertex, m a.s.l.) |
 | `areas` | `kind` (one of `AREA_KINDS`), `name?`, `rings` (outer first, then holes), a water area's still `level?` (m) or its river's `waters?` (indices into the whole map's water; [Water areas](water-areas.md#water-areas)), whose pieces lie in every tile the area does; the platforms (`platform`) and walkways (`paved`) are the whole map's last |
-| `barriers` | `kind` (`wall`, `guard_rail`, `cliff`, `breakwater`, `city_wall`), `height?` (a city wall's, m), `pts` |
+| `barriers` | `kind` (`wall`, `fence`, `hedge`, `guard_rail`, `cliff`, `breakwater`, `city_wall`), `height?` (m: a city wall's, and an enclosure's where OSM tags it), `pts` |
 
 ## The sections
 
@@ -27,7 +27,7 @@ Its sections follow the newline in file order:
 | heightmap | 501 × 501 nodes, decimetres (int16), each row delta-coded from its first node | 2 | 501: the node to the south |
 | walls | (ax, ay, bx, by) decimetres from the same point (the outline walls stick out of their tile) | 2 | 2: the previous x or y |
 | wall ids | each wall's index in the whole map's list | 4 | 1 |
-| wall flags | each wall's byte (`WALL` in `src/sim/map/wall-list.ts`), a bit for each thing it says: 1 it stops people, 2 it stops vehicles, 4 it is the water's edge | 1 | 1 |
+| wall flags | each wall's byte (`WALL` in `src/sim/map/wall-list.ts`), a bit for each thing it says: 1 it stops people, 2 it stops vehicles, 4 it is the water's edge, 8 people see over it, 16 it is a fence, 32 a hedge | 1 | 1 |
 | wall levels | each wall's level (a bridge's parapet's, its deck's top; a bore wall's, its tunnel's floor; a wall under a deck's, the ground's there: [Collision walls](walls.md)), decimetres a.s.l., or −32768 (`NO_LEVEL`) for a wall that stands at every level | 4 | 1 |
 | trees | four runs of a value per tree ([The trees' guesses](#the-trees-guesses)): its x and its y offsets from its guess, whole metres (trees stand on whole metres); its height less the tree's before; its crown's offset from its guess (dm each). `placeTrees` decodes them to each tree's x, y and size (height × 128 + crown, dm: `treeSize`) | 4 | none |
 | tree ids | each tree's id (its cell's number, [Trees](graph-trees-spawns.md#trees-spawns-districts); its look's seed), ascending | 4 | 1 |

@@ -45,6 +45,7 @@ import { FindFooting } from "./systems/footing.ts"
 import { Startle } from "./systems/fright.ts"
 import { InsultNearby } from "./systems/insults.ts"
 import { Melee } from "./systems/melee.ts"
+import { Mend } from "./systems/mend.ts"
 import { Pedestrians } from "./systems/pedestrians.ts"
 import { Perceive } from "./systems/perceive.ts"
 import { VehiclePhysics } from "./systems/physics.ts"
@@ -62,6 +63,7 @@ import { initialRivers, jumpRestartsLow } from "./water/flow.ts"
 export * from "./schema.ts"
 export { TrainView, type TrainViewModel } from "./rail/view.ts"
 export {
+  BreachesView,
   HandlingView,
   PlayerView,
   type PlayerViewModel,
@@ -244,6 +246,7 @@ export const update = Game.Schedule(
   Respawn,
   // After the player's last move of the step: whoever a jump left behind goes before the next step reads the map there.
   LeaveBehind,
+  Mend,
   Dispatch,
   Populate,
   PopulateAnimals,
@@ -286,6 +289,7 @@ export const makeRuntime = <const Services extends RuntimeServices>(options: {
       WeatherRng: weatherSeed,
       RailRng: Random.seed(options.seed ^ RAIL_SEED),
       Parking: { seed: Random.seed(options.seed), wrecked: [] },
+      Breaches: [],
       Score: { stolen: 0, knocked: 0 },
       View: { turns: 0 },
       Handling: DEFAULT_HANDLING,

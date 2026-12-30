@@ -93,12 +93,12 @@ test("loops are made ahead one after another, 2 ms a task, each once", async (t)
 
 // Regression: a wall's first scrape and a river first heard made their loops in the frame that plays them, 29 ms and more.
 // Rain's first sound took 22 ms of its frame, its drumming on a car 25.
-test("the grinds, the waters, the rain and its drumming are made ahead: nine loops, three, two and one, no more once they are there", async (t) => {
+test("the grinds, the waters, the rain and its drumming are made ahead: ten loops, three, two and one, no more once they are there", async (t) => {
   const { task } = clock(t),
     // Not `RATE`: nearly every bubble of the rain rings above what 8 kHz holds.
     sampleRate = 44100
   for (const [voice, loops] of [
-    [scrape, 9],
+    [scrape, 10],
     [water, 3],
     [rain, 2],
     [roof, 1],

@@ -22,6 +22,7 @@ import {
   Route,
   STEP,
   Time,
+  Breaches,
 } from "../schema.ts"
 import { PERSON_RADIUS } from "../tuning.ts"
 import { FLEE_TIME, runFrom } from "./pedestrians.ts"
@@ -67,6 +68,7 @@ export const GrabBody = Game.System(
       input: Game.System.readResource(Input),
       time: Game.System.thisTick(Game.System.readResource(Time)),
       rng: Game.System.writeResource(Rng),
+      breaches: Game.System.readResource(Breaches),
     },
     commands: Game.System.commands(Game.System.inserts(BodyDrag), Game.System.removes(BodyDrag)),
   },
@@ -110,6 +112,7 @@ export const GrabBody = Game.System(
         ground: person.footing.get().z,
       }),
       GRAB_REACH,
+      resources.breaches.get(),
     )
     if (target === undefined) return
     const step = resources.time.get().step
@@ -157,7 +160,10 @@ export const MoveDraggedBody = Game.System(
         with: [Pedestrian],
       }),
     },
-    resources: { time: Game.System.thisTick(Game.System.readResource(Time)) },
+    resources: {
+      time: Game.System.thisTick(Game.System.readResource(Time)),
+      breaches: Game.System.readResource(Breaches),
+    },
     events: { cries: Game.System.writeEvent(Cry) },
     commands: Game.System.commands(Game.System.removes(BodyDrag)),
   },
@@ -223,6 +229,7 @@ export const MoveDraggedBody = Game.System(
       Vec2.scale(velocity, dt),
       PERSON_RADIUS,
       body.footing.get().z,
+      resources.breaches.get(),
     ).position
     const real = dt > 0 ? Vec2.scale(Vec2.subtract(moved, pose), 1 / dt) : Vec2.zero
     body.pose.set({ x: moved.x, y: moved.y, angle: at.angle })

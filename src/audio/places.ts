@@ -66,6 +66,8 @@ const buildingMaterial = ({ type }: Building): Material =>
 const BARRIER_MATERIAL: Partial<Record<string, Material>> = {
   guard_rail: "rail",
   wall: "stone",
+  fence: "sheet",
+  hedge: "hedge",
   city_wall: "stone",
   cliff: "rock",
   breakwater: "rock",

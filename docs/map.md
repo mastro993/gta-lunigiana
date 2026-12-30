@@ -98,6 +98,7 @@ lines.
 | [Profiles: terrain under carriageways and decks](map/profiles-ground.md) | bringing the terrain under at-grade roads and out of bridge decks |
 | [Water under decks](map/water-under-decks.md) | streams under bridges and at-grade roads |
 | [The railway in the map](map/railway.md) | lines, run-outs, platforms, stations, level crossings, clearance |
+| [Garden walls, fences and hedges](map/enclosures.md) | which lines the surveys and OSM map become enclosures, where they open, how far they keep off a street |
 | [Collision walls](map/walls.md) | walk, shore and drive walls, levels, parapets, bore walls, exit caps |
 | [Walls under the decks](map/walls-under-decks.md) | what stops walkers and cars coming up through a bridge's deck |
 | [Road graph, trees and spawns](map/graph-trees-spawns.md) | the graph's nodes and edges, how trees are scattered, the spawn and parked spots |

@@ -2,13 +2,11 @@
 // height: open at the gates OSM maps on them and at the ways through them (`openBarriers` in
 // walls.ts), clear of the streets beside them, and joined where two meet end to end.
 import type { Barrier } from "../sim/map/index.ts"
-import { isDrivable } from "../sim/map/kinds.ts"
+import { besideStreets } from "./beside-streets.ts"
 import { lineVertices, type RoadF, toPlay } from "./features.ts"
-import { flatLine, type P, r1, toLocal } from "./geometry.ts"
+import { flatLine, type P, toLocal } from "./geometry.ts"
 import { ARCH } from "./house-walls.ts"
-import { simplifyLoop } from "./loops.ts"
 import type { Osm, Tags } from "./osm.ts"
-import { segIndex } from "./spatial-index.ts"
 import { opened } from "./wall-pieces.ts"
 import { openBarriers } from "./walls.ts"
 
@@ -34,101 +32,42 @@ const isGate = ({ barrier, entrance, historic }: Tags): boolean =>
 const isCityWall = ({ barrier, historic }: Tags): boolean =>
   barrier === "city_wall" && historic !== "archaeological_site"
 
-const heightOf = ({ height }: Tags): number => {
+/** OSM's `height`, m, where it is a number over 0. */
+export const taggedHeight = ({ height }: Tags): number | undefined => {
   const tagged = Number.parseFloat(height ?? "")
-  return tagged > 0 ? tagged : CITY_WALL_HEIGHT
+  return tagged > 0 ? tagged : undefined
+}
+
+/** `walls`, the line of the way of nodes `nds`, open ARCH m either side of every gate on it. */
+export const openAtGates = (
+  osm: Osm,
+  nds: ReadonlyArray<string>,
+  walls: ReadonlyArray<Barrier>,
+): Array<Barrier> => {
+  const gates = nds.flatMap((id): Array<P> => {
+    const node = osm.nodes.get(id)
+    return node !== undefined && isGate(node.tags) ? [toLocal(node.lat, node.lon)] : []
+  })
+  return gates.length === 0
+    ? [...walls]
+    : opened(walls, (x, y) => gates.some(([gx, gy]) => Math.hypot(gx - x, gy - y) < ARCH))
 }
 
 /** The city walls in play, each open ARCH m either side of every gate on its line. */
 export const extractCityWalls = (osm: Osm, clip = toPlay): Array<Barrier> =>
   [...osm.ways.values()]
     .filter((w) => isCityWall(w.tags))
-    .flatMap((w) => {
-      const gates = w.nds.flatMap((id): Array<P> => {
-        const node = osm.nodes.get(id)
-        return node !== undefined && isGate(node.tags) ? [toLocal(node.lat, node.lon)] : []
-      })
-      const walls = clip(lineVertices(osm, w.nds)).map((pts): Barrier => ({
-        kind: "city_wall",
-        height: heightOf(w.tags),
-        pts: flatLine(pts),
-      }))
-      return opened(walls, (x, y) => gates.some(([gx, gy]) => Math.hypot(gx - x, gy - y) < ARCH))
-    })
-
-/** How far apart a wall beside a street is read, m. */
-const READ = 0.5
-/** How far a wall moved off a street may stray from where it was moved, m (`simplifyLoop`'s tolerance). */
-const MOVED_TOL = 0.1
-/** How often a point is moved off the street it stands deepest in: at a bend or a junction one street's edge may lie in the next's. */
-const MOVES = 4
-
-/**
- * `walls`, each stretch that stands in the carriageway of a drivable road at grade moved out to its
- * edge, w/2 from its centreline, on the side it stands; open where it crosses the road, and where the
- * streets leave it no room. A wall no street reaches keeps its vertices. OSM draws Caprigliola's walls 1.3 to 2 m off the
- * centrelines of the streets inside them, w/2 2.8 to 3.7 m: left there, two cars could not pass
- * (`fitLanes`), and Via Portello and Via Sotto 'l Po, 0.6 km, held no traffic.
- */
-export const besideStreets = (
-  walls: ReadonlyArray<Barrier>,
-  roads: ReadonlyArray<RoadF>,
-): Array<Barrier> => {
-  const streets = segIndex<null>()
-  for (const r of roads)
-    if (isDrivable(r.cls) && r.tunnel !== true && r.bridge !== true)
-      streets.addLine(r.pts, r.w / 2, null)
-  /** How deep (x, y) stands in the street it stands deepest in, m, and the point at that street's edge on its side (itself on the very centreline); undefined when it stands in none. */
-  const inStreet = (
-    x: number,
-    y: number,
-  ): { readonly depth: number; readonly edge: P } | undefined => {
-    let found: { readonly depth: number; readonly edge: P } | undefined
-    streets.within(x, y, ({ ax, ay, bx, by, r }, d2, t) => {
-      const d = Math.sqrt(d2)
-      if (r - d <= (found?.depth ?? 1e-6)) return
-      const cx = ax + (bx - ax) * t,
-        cy = ay + (by - ay) * t
-      found = {
-        depth: r - d,
-        edge: d === 0 ? [x, y] : [cx + ((x - cx) * r) / d, cy + ((y - cy) * r) / d],
-      }
-    })
-    return found
-  }
-  return walls.flatMap((wall) => {
-    const { pts } = wall,
-      reads: Array<P> = [[pts[0]!, pts[1]!]]
-    for (let k = 0; k + 3 < pts.length; k += 2) {
-      const [ax, ay, bx, by] = [pts[k]!, pts[k + 1]!, pts[k + 2]!, pts[k + 3]!],
-        n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / READ))
-      for (let j = 1; j <= n; j++) reads.push([ax + ((bx - ax) * j) / n, ay + ((by - ay) * j) / n])
-    }
-    if (reads.every(([x, y]) => inStreet(x, y) === undefined)) return [wall]
-    const runs: Array<Array<P>> = [[]]
-    for (const read of reads) {
-      let at = read,
-        street = inStreet(...at)
-      for (let move = 0; move < MOVES && street !== undefined; move++) {
-        at = street.edge
-        street = inStreet(...at)
-      }
-      const last = runs.at(-1)!.at(-1)
-      // Across the street from the point before it: the wall crosses there.
-      const across =
-        last === undefined ? undefined : inStreet((last[0] + at[0]) / 2, (last[1] + at[1]) / 2)
-      if ((across?.depth ?? 0) > READ) runs.push([])
-      if ((street?.depth ?? 0) < MOVED_TOL) runs.at(-1)!.push(at)
-      else runs.push([])
-    }
-    return runs.flatMap((run) => {
-      const line = simplifyLoop(run, MOVED_TOL)
-        .map(([x, y]): P => [r1(x), r1(y)])
-        .filter(([x, y], k, all) => k === 0 || x !== all[k - 1]![0] || y !== all[k - 1]![1])
-      return line.length < 2 ? [] : [{ ...wall, pts: line.flat() }]
-    })
-  })
-}
+    .flatMap((w) =>
+      openAtGates(
+        osm,
+        w.nds,
+        clip(lineVertices(osm, w.nds)).map((pts): Barrier => ({
+          kind: "city_wall",
+          height: taggedHeight(w.tags) ?? CITY_WALL_HEIGHT,
+          pts: flatLine(pts),
+        })),
+      ),
+    )
 
 /** `pts` run the other way. */
 const reversed = (pts: ReadonlyArray<number>): Array<number> =>

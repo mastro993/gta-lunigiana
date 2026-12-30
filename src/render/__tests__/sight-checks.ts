@@ -16,7 +16,7 @@ import { buildingsIn } from "../../sim/map/vectors.ts"
 import { DAY, daysFromCivil } from "../../sim/sky/calendar.ts"
 import { type Season, seasonOn } from "../../sim/sky/leaves.ts"
 import { topOf } from "../buildings/recipes.ts"
-import { crossesCityWall } from "../city-walls.ts"
+import { crossesWall } from "../city-walls.ts"
 import { farTerrainY, terrainY, yOf } from "../ground.ts"
 import { viewAxes } from "../pipeline.ts"
 import { type Sight, sight } from "../sightline.ts"
@@ -36,7 +36,7 @@ export const stepByStep = (from: Vector3, back: Vector3, season?: Season): Sight
     if (farTerrainY(x, y) > h) return { hidden: true, ground: t }
   }
   const [x0, y0, h0] = along(0)
-  if (crossesCityWall({ x: x0, y: y0, h: h0, dx: back.x, dy: -back.z, dh: back.y }, 100))
+  if (crossesWall({ x: x0, y: y0, h: h0, dx: back.x, dy: -back.z, dh: back.y }, 100))
     return { hidden: true, ground: Number.POSITIVE_INFINITY }
   for (let t = 0.75; t <= 100; t += 0.75) {
     const [x, y, h] = along(t)

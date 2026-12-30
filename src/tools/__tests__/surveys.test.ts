@@ -25,7 +25,8 @@ const road = (name: string, x: number, y: number, w = 10): RoadArea => ({
   paved: true,
   rings: [rect(x, y, w, 4)],
 })
-const survey = (s: Partial<Survey>): Survey => ({ buildings: [], roadAreas: [], mapped: [], ...s })
+const NONE = { buildings: [], roadAreas: [], mapped: [], enclosures: [] }
+const survey = (s: Partial<Survey>): Survey => ({ ...NONE, ...s })
 
 test("bySourcePriority keeps a later source's building or road surface only where no earlier source maps the ground, by its centroid", () => {
   const first = survey({
@@ -60,7 +61,27 @@ test("bySourcePriority keeps a later source's building or road surface only wher
   assert.deepEqual(merged.mapped, [...first.mapped, ...second.mapped, ...third.mapped])
   // A source alone, or first, keeps all it has.
   assert.deepEqual(bySourcePriority([second]), second)
-  assert.deepEqual(bySourcePriority([]), { buildings: [], roadAreas: [], mapped: [] })
+  assert.deepEqual(bySourcePriority([]), NONE)
+})
+
+test("bySourcePriority keeps a later source's wall, fence or hedge only where no earlier source maps the ground, by its middle vertex", () => {
+  const line = (kind: "wall" | "fence" | "hedge", ...xs: Array<number>) => ({
+    kind,
+    pts: xs.flatMap((x) => [x, 50]),
+  })
+  const first = survey({ mapped: [rect(0, 0, 100)], enclosures: [line("wall", 10, 20)] }),
+    second = survey({
+      enclosures: [
+        line("fence", 80, 90, 130),
+        line("hedge", 90, 110, 130),
+        line("fence", 300, 310),
+      ],
+    })
+  assert.deepEqual(bySourcePriority([first, second]).enclosures, [
+    line("wall", 10, 20),
+    line("hedge", 90, 110, 130),
+    line("fence", 300, 310),
+  ])
 })
 
 // Regression: at the Liguria border two 2019 CTR houses outside their sheets' AZR stood twice, with
@@ -136,9 +157,5 @@ test("readSurveys merges the sources in the order 2019 CTR, DBT 1:2000, CTR 2009
   )
   assert.equal(survey.roadAreas.length, sources.reduce((n, s) => n + s.roadAreas.length, 0) - 1)
   // Where the sources are missing (Lunigiana fetches no DBT), none is read.
-  assert.deepEqual(readSurveys(join(rt, "nowhere"), [join(rt, "nowhere")], box).survey, {
-    buildings: [],
-    roadAreas: [],
-    mapped: [],
-  })
+  assert.deepEqual(readSurveys(join(rt, "nowhere"), [join(rt, "nowhere")], box).survey, NONE)
 })

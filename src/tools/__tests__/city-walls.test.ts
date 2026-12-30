@@ -1,7 +1,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { besideStreets, extractCityWalls, joined } from "../city-walls.ts"
+import { besideStreets } from "../beside-streets.ts"
+import { extractCityWalls, joined } from "../city-walls.ts"
 import type { RoadF } from "../features.ts"
 import type { Tags } from "../osm.ts"
 import { osmOf, whole } from "./osm-fixture.ts"

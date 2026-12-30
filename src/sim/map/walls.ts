@@ -115,6 +115,8 @@ export interface Segment {
  */
 export interface Wall extends Segment {
   readonly level: number | undefined
+  /** What it says (`WALL`): a trunk's edge says nothing. */
+  readonly flags: number
 }
 
 /** A reused answer and its reused walls. */
@@ -126,6 +128,7 @@ interface Answer {
     bx: number
     by: number
     level: number | undefined
+    flags: number
   }>
 }
 const answer = (): Answer => ({ found: [], pool: [] })
@@ -165,14 +168,16 @@ export const wallsNear = (
 ): ReadonlyArray<Wall> => {
   const { found, pool } = answers[kind]
   found.length = 0
-  const add = (ax: number, ay: number, bx: number, by: number, level: number) => {
+  const add = (ax: number, ay: number, bx: number, by: number, level: number, flags: number) => {
     const s =
-      pool[found.length] ?? (pool[found.length] = { ax: 0, ay: 0, bx: 0, by: 0, level: undefined })
+      pool[found.length] ??
+      (pool[found.length] = { ax: 0, ay: 0, bx: 0, by: 0, level: undefined, flags: 0 })
     s.ax = ax
     s.ay = ay
     s.bx = bx
     s.by = by
     s.level = Number.isNaN(level) ? undefined : level
+    s.flags = flags
     found.push(s)
   }
   const r = MAP.walls.reach
@@ -186,17 +191,17 @@ export const wallsNear = (
   })
   queryCells(wallGrids, MAP.walls.lattice[kind], CELL, minX, minY, maxX, maxY, (g, k) => {
     const {
-        walls: { flat, levels },
+        walls: { flat, levels, flags },
         at,
       } = wallTiles[g]!,
       i = at[k]!
-    add(flat[4 * i]!, flat[4 * i + 1]!, flat[4 * i + 2]!, flat[4 * i + 3]!, levels[i]!)
+    add(flat[4 * i]!, flat[4 * i + 1]!, flat[4 * i + 2]!, flat[4 * i + 3]!, levels[i]!, flags[i]!)
   })
   treesIn(minX - TRUNK / 2, minY - TRUNK / 2, maxX + TRUNK / 2, maxY + TRUNK / 2, (x, y) => {
     trunk.length = 0
     pushTrunk(trunk, x, y)
     for (let k = 0; k < trunk.length; k += 4)
-      add(trunk[k]!, trunk[k + 1]!, trunk[k + 2]!, trunk[k + 3]!, NaN)
+      add(trunk[k]!, trunk[k + 1]!, trunk[k + 2]!, trunk[k + 3]!, NaN, 0)
   })
   return found
 }

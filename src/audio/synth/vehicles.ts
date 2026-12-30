@@ -1,10 +1,11 @@
+import type { Shots, Voices } from "../types.ts"
 /**
  * Every vehicle and train sound kind and its synth: the speaker's `Voices` and `Shots` tables spread
  * these in beside the world's, so a vehicle kind without a synth fails to compile.
  *
  * @module audio/synth/vehicles
  */
-import type { Shots, Voices } from "../types.ts"
+import { breaking } from "./breaks.ts"
 import { crash } from "./crash/index.ts"
 import { engine } from "./engine.ts"
 import { explosion } from "./explosion.ts"
@@ -45,6 +46,7 @@ export const VEHICLE_VOICES = {
 export const VEHICLE_SHOTS = {
   crash,
   explosion,
+  break: breaking,
   thud,
   clunk,
   door,
@@ -54,5 +56,14 @@ export const VEHICLE_SHOTS = {
   trainHonk,
 } satisfies Pick<
   Shots,
-  "crash" | "explosion" | "thud" | "clunk" | "door" | "ignition" | "honk" | "airBrake" | "trainHonk"
+  | "crash"
+  | "break"
+  | "explosion"
+  | "thud"
+  | "clunk"
+  | "door"
+  | "ignition"
+  | "honk"
+  | "airBrake"
+  | "trainHonk"
 >

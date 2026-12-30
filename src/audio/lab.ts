@@ -59,6 +59,7 @@ import { type Row, SHOTS, type Sound, VOICES } from "./lab-render.ts"
 import { renderRows } from "./lab-rows.ts"
 import { makeMixer, type Mixer } from "./mixer.ts"
 import { animalQuiet } from "./synth/animals.ts"
+import { breakQuiet } from "./synth/breaks.ts"
 import { crashQuiet } from "./synth/crash/index.ts"
 import { engineQuiet } from "./synth/engine.ts"
 import { clunkQuiet } from "./synth/impacts.ts"
@@ -123,32 +124,34 @@ const sourceOf = (sound: Sound, r: number): Calibration =>
       ? { ...LEVELS.crash, quiet: crashQuiet(sound) }
       : sound.kind === "clunk"
         ? { ...LEVELS.clunk, quiet: clunkQuiet(sound.speed) }
-        : sound.kind === "talk" || sound.kind === "yell"
-          ? speechLevel(sound.kind, sound.speaker)
-          : sound.kind === "meow"
-            ? { ...LEVELS.meow, quiet: animalQuiet(sound) }
-            : sound.kind === "water"
-              ? { db: WATER_DB[sound.body], rMin: WATER_R_MIN }
-              : sound.kind === "wind"
-                ? {
-                    db: windDb(sound.strength),
-                    rMin: 1,
-                    wet: 0,
-                    under: BEDS.wind - windDb(sound.strength),
-                  }
-                : sound.kind === "crickets"
-                  ? { db: BEDS.crickets, rMin: 1, wet: 0 }
-                  : sound.kind === "rain"
-                    ? { db: rainDb(sound.rate), rMin: 1, wet: 0, under: rainQuiet(sound.rate) }
-                    : sound.kind === "roof"
-                      ? { db: roofDb(sound.rate), rMin: 1, wet: 0, under: rainQuiet(sound.rate) }
-                      : sound.kind === "thunder"
-                        ? { ...LEVELS.thunder, quiet: thunderQuiet(rangeOf(sound)) }
-                        : sound.kind === "rails"
-                          ? { db: rollingAt(r), rMin: ROLLING.rMin, quiet: railsQuiet(sound.v) }
-                          : sound.kind === "brakes"
-                            ? { ...LEVELS.brakes, quiet: brakesQuiet(sound) }
-                            : LEVELS[sound.kind]
+        : sound.kind === "break"
+          ? { ...LEVELS.break, quiet: breakQuiet(sound.speed) }
+          : sound.kind === "talk" || sound.kind === "yell"
+            ? speechLevel(sound.kind, sound.speaker)
+            : sound.kind === "meow"
+              ? { ...LEVELS.meow, quiet: animalQuiet(sound) }
+              : sound.kind === "water"
+                ? { db: WATER_DB[sound.body], rMin: WATER_R_MIN }
+                : sound.kind === "wind"
+                  ? {
+                      db: windDb(sound.strength),
+                      rMin: 1,
+                      wet: 0,
+                      under: BEDS.wind - windDb(sound.strength),
+                    }
+                  : sound.kind === "crickets"
+                    ? { db: BEDS.crickets, rMin: 1, wet: 0 }
+                    : sound.kind === "rain"
+                      ? { db: rainDb(sound.rate), rMin: 1, wet: 0, under: rainQuiet(sound.rate) }
+                      : sound.kind === "roof"
+                        ? { db: roofDb(sound.rate), rMin: 1, wet: 0, under: rainQuiet(sound.rate) }
+                        : sound.kind === "thunder"
+                          ? { ...LEVELS.thunder, quiet: thunderQuiet(rangeOf(sound)) }
+                          : sound.kind === "rails"
+                            ? { db: rollingAt(r), rMin: ROLLING.rMin, quiet: railsQuiet(sound.v) }
+                            : sound.kind === "brakes"
+                              ? { ...LEVELS.brakes, quiet: brakesQuiet(sound) }
+                              : LEVELS[sound.kind]
 
 /** The listener's side of the page's controls: the source `r` m away towards `side` (−1 screen-left … 1 screen-right), their cabin and street. */
 interface Where {

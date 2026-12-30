@@ -7,6 +7,7 @@
  */
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
+import { type Breach, unbroken } from "./breaches.ts"
 import { overturned } from "./chassis.ts"
 import { moveCircles, segmentDistance } from "./collide.ts"
 import { destroyed } from "./damage.ts"
@@ -59,10 +60,14 @@ const onItsLevel: Readonly<Record<WallKind, Array<Wall>>> = {
   traffic: [],
 }
 
+/** No breach: the map as it was built. */
+const UNBROKEN: ReadonlyArray<Breach> = []
+
 /**
  * Wall segments that may touch a body of half-extent `pad` moving from (x, y) by (dx, dy): those it
  * meets (`meets`) when its ground stands at `z` (m a.s.l.: a car's wheels, `wheelsAt`), every
- * one when `z` is left out. Reused by the next call of the same kind.
+ * one when `z` is left out, less what `breaches` took of the fences and hedges. Reused by the next
+ * call of the same kind.
  */
 export const wallsAlong = (
   kind: WallKind,
@@ -72,13 +77,17 @@ export const wallsAlong = (
   dy: number,
   pad: number,
   z?: number,
+  breaches: ReadonlyArray<Breach> = UNBROKEN,
 ): ReadonlyArray<Wall> => {
-  const near = wallsNear(
-    kind,
-    Math.min(x, x + dx) - pad,
-    Math.min(y, y + dy) - pad,
-    Math.max(x, x + dx) + pad,
-    Math.max(y, y + dy) + pad,
+  const near = unbroken(
+    wallsNear(
+      kind,
+      Math.min(x, x + dx) - pad,
+      Math.min(y, y + dy) - pad,
+      Math.max(x, x + dx) + pad,
+      Math.max(y, y + dy) + pad,
+    ),
+    breaches,
   )
   if (z === undefined) return near
   const out = onItsLevel[kind]
@@ -97,8 +106,13 @@ export const clearOf = (
 ): boolean => segs.every((s) => segmentDistance(s, x, y) >= r - slack)
 
 /** Whether a person can stand at `at`: clear of the walk walls they meet standing at `z` (m a.s.l.; every one when left out). */
-export const standClear = (at: Vec2.Vec2, z?: number): boolean =>
-  clearOf(wallsAlong("walk", at.x, at.y, 0, 0, PERSON_RADIUS + 0.5, z), at.x, at.y, PERSON_RADIUS)
+export const standClear = (at: Vec2.Vec2, z?: number, breaches?: ReadonlyArray<Breach>): boolean =>
+  clearOf(
+    wallsAlong("walk", at.x, at.y, 0, 0, PERSON_RADIUS + 0.5, z, breaches),
+    at.x,
+    at.y,
+    PERSON_RADIUS,
+  )
 
 /** How deep (m) circles of radius `r` at `at` + each of `offsets` reach into `segs`; 0 when clear. */
 const depthIn = (
@@ -121,6 +135,14 @@ export const crossesAny = (segs: ReadonlyArray<Segment>, p: Vec2.Vec2, q: Vec2.V
     return wall(p.x, p.y) * wall(q.x, q.y) < 0 && path(s.ax, s.ay) * path(s.bx, s.by) < 0
   })
 
+/** Whether nothing that stops a person at `a`, standing at `z` (m a.s.l.; every wall when left out), stands on the way to `b`. */
+export const wayClear = (
+  a: Vec2.Vec2,
+  b: Vec2.Vec2,
+  z?: number,
+  breaches?: ReadonlyArray<Breach>,
+): boolean => !crossesAny(wallsAlong("walk", a.x, a.y, b.x - a.x, b.y - a.y, 0, z, breaches), a, b)
+
 /**
  * Of `vehicles`, the one a person at `at` standing on `ground` (m a.s.l.) gets into with the action
  * key: the nearest body (the capsule around its circles) within `reach` m (ENTER_GAP), the later one
@@ -140,6 +162,7 @@ export const vehicleInReach = <T>(
     readonly damage: number
   },
   reach = ENTER_GAP,
+  breaches?: ReadonlyArray<Breach>,
 ): T | undefined => {
   let best = reach,
     found: T | undefined
@@ -156,7 +179,8 @@ export const vehicleInReach = <T>(
       dy = at.y - axis.y
     const gap = Math.sqrt(dx * dx + dy * dy) - width / 2
     if (gap > best || !onOneLevel(ground, pitched(model, pose, chassis), at)) continue
-    if (crossesAny(wallsAlong("walk", at.x, at.y, -dx, -dy, 0.5, ground), at, axis)) continue
+    if (crossesAny(wallsAlong("walk", at.x, at.y, -dx, -dy, 0.5, ground, breaches), at, axis))
+      continue
     best = gap
     found = vehicle
   }
@@ -247,10 +271,23 @@ export const clearSpot = (
 
 /**
  * Moves a body's circle of radius `r` (a person's by default) from `at` by `delta`, sliding along the
- * walk walls it meets standing at `z` (m a.s.l.; every one when left out) and never through them.
+ * walk walls it meets standing at `z` (m a.s.l.; every one when left out) and never through them, but
+ * through the `breaches`.
  */
-export const walkBy = (at: Vec2.Vec2, delta: Vec2.Vec2, r = PERSON_RADIUS, z?: number) =>
-  moveCircles(at, CENTRE, delta, r, wallsAlong("walk", at.x, at.y, delta.x, delta.y, r + 0.5, z))
+export const walkBy = (
+  at: Vec2.Vec2,
+  delta: Vec2.Vec2,
+  r = PERSON_RADIUS,
+  z?: number,
+  breaches?: ReadonlyArray<Breach>,
+) =>
+  moveCircles(
+    at,
+    CENTRE,
+    delta,
+    r,
+    wallsAlong("walk", at.x, at.y, delta.x, delta.y, r + 0.5, z, breaches),
+  )
 
 /** Speed along the heading `angle` (negative when reversing). */
 export const forwardSpeed = (

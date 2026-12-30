@@ -6,8 +6,12 @@
  * @module map/wall-list
  */
 
-/** What a wall's byte says, a bit each: it stops people (`walk`), it stops vehicles (`drive`), it is the water's edge (`shore`). */
-export const WALL = { walk: 1, drive: 2, shore: 4 } as const
+/**
+ * What a wall's byte says, a bit each: it stops people (`walk`), it stops vehicles (`drive`), it is
+ * the water's edge (`shore`), people see over it (`low`: a garden wall), it is a fence, which they
+ * see through, or a hedge.
+ */
+export const WALL = { walk: 1, drive: 2, shore: 4, low: 8, fence: 16, hedge: 32 } as const
 /** One of the things a wall's byte says. */
 export type WallFlag = keyof typeof WALL
 

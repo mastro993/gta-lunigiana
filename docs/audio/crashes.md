@@ -126,6 +126,7 @@ its own sound:
 | `rail` | 2 | the only long tonal ring: W-beam modes near 180, 430, 770 Hz and 2–2.7 kHz with split partners, T60 1.4–2.4 s, driven while it deflects; a post's thud, bolts rattling |
 | `earth` | 0.43 (the car crushes 30 %) | the softest, slowest contact, a dull crunch, a 60–110 Hz thud, dirt sprayed up, clods |
 | `tree` | 1.5 (the car crushes 60 %) | a wood knock (Farnell's wood bank), a creak above ~8 m/s, leaves rustling faintly for 2–4 s (at 2–2.5 s about 23 dB under the crash's first 300 ms in 2.5–8 kHz, 9–13 dB over a house wall's tail there), twigs and burrs ticking dully on the bonnet (300–2000 Hz, η 0.01) |
+| `hedge` | 0.2 | gives the most of all: a slow, dull contact, a rush of leaves over the first half second and twigs snapping in it, no knock of wood |
 | `road` | rigid | the asphalt or paving a car lands or rolls on: the body's slap and a 50–90 Hz thump under its weight, grating along the coarse surface for 0.2–0.5 s, grit flicked; landing on its wheels, the bump stops' 70–110 Hz thump and the suspension's steel clanking (about 330 and 760 Hz, as a clunk's). Medians: a 6 m/s landing has 56 % of its energy under 200 Hz and falls 10 dB in 80 ms (a house wall as hard: 30 % and 220 ms); an 8 m/s roll lifts 63 Hz to 0.4 dB under the loudest octave (a side into a house wall: 12 dB under) |
 
 ### Where the pieces land

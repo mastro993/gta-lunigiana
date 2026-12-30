@@ -36,6 +36,7 @@ export const MATERIALS = Object.keys({
   rock: 0,
   earth: 0,
   tree: 0,
+  hedge: 0,
   road: 0,
 } satisfies Record<Material, 0>) as ReadonlyArray<Material>
 
@@ -270,6 +271,12 @@ const SHOT_RENDERS = {
     { kind: "melee", contact: "swing", heavy: false },
     { kind: "melee", contact: "hit", heavy: true },
     { kind: "melee", contact: "block", heavy: false },
+  ],
+  break: [
+    { kind: "break", what: "fence", speed: 6 },
+    { kind: "break", what: "fence", speed: 14 },
+    { kind: "break", what: "hedge", speed: 3 },
+    { kind: "break", what: "hedge", speed: 14 },
   ],
   clunk: [
     { kind: "clunk", speed: 5, heavy: false },

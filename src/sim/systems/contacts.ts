@@ -2,6 +2,7 @@ import { Clock } from "@typeonce/ritmo"
 import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
 import { carCircles, carRadius, moveCar, walkBy, wallsAlong } from "../body.ts"
+import type { Breach } from "../breaches.ts"
 import { FAUNA } from "../fauna.ts"
 import { onOneLevel, type Pitched, pitched } from "../one-level.ts"
 import {
@@ -28,6 +29,7 @@ import {
   Time,
   Vehicle,
   BodyDrag,
+  Breaches,
 } from "../schema.ts"
 import { KNOCK_SPEED, PERSON_RADIUS } from "../tuning.ts"
 import { VEHICLES, type VehicleModel } from "../vehicles.ts"
@@ -148,7 +150,13 @@ const shove = (
 }
 
 /** Shoves a car without passing through (or deeper into) the drive walls on its level. */
-const shoveCar = (car: Car, nx: number, ny: number, by: number): number =>
+const shoveCar = (
+  car: Car,
+  nx: number,
+  ny: number,
+  by: number,
+  breaches: ReadonlyArray<Breach>,
+): number =>
   shove(
     car,
     nx,
@@ -160,12 +168,18 @@ const shoveCar = (car: Car, nx: number, ny: number, by: number): number =>
         car,
         car.angle,
         delta,
-        wallsAlong("drive", car.x, car.y, delta.x, delta.y, car.reach + 0.5, car.ground),
+        wallsAlong("drive", car.x, car.y, delta.x, delta.y, car.reach + 0.5, car.ground, breaches),
       )?.position ?? car,
   )
 /** Shoves a person or an animal without passing through the walk walls on its level. */
-const shoveBody = (body: Body, nx: number, ny: number, by: number): number =>
-  shove(body, nx, ny, by, (delta) => walkBy(body, delta, body.r, body.ground).position)
+const shoveBody = (
+  body: Body,
+  nx: number,
+  ny: number,
+  by: number,
+  breaches: ReadonlyArray<Breach>,
+): number =>
+  shove(body, nx, ny, by, (delta) => walkBy(body, delta, body.r, body.ground, breaches).position)
 /** A standing body stops walking into what pushed it along (nx, ny), so a walker can tell it is blocked. */
 const stopInto = (body: Body, nx: number, ny: number) => {
   const into = body.vx * nx + body.vy * ny
@@ -226,6 +240,7 @@ export const Contacts = Game.System(
       score: Game.System.writeResource(Score),
       time: Game.System.readResource(Time),
       rng: Game.System.writeResource(Rng),
+      breaches: Game.System.readResource(Breaches),
     },
     commands: Game.System.commands(Game.System.inserts(Down, Dead)),
     events: { impact: Game.System.writeEvent(Impact) },
@@ -234,6 +249,7 @@ export const Contacts = Game.System(
     const mine = new Set(
       queries.driver.each().map(({ data }) => Game.Entity.id(data.driving.get().vehicle)),
     )
+    const breaches = resources.breaches.get()
     const random = Random.draw(resources.rng),
       player = queries.player.each()[0]?.data.pose.get()
     const cars = queries.vehicles.each().flatMap((match) => {
@@ -264,8 +280,8 @@ export const Contacts = Game.System(
         if (depth <= 0 || !onOneLevel(a, b, { x: px, y: py })) continue
         // a takes its mass share of the separation; b the rest, including what a's walls refused.
         const share = depth * (b.mass / (a.mass + b.mass))
-        const rest = depth - shoveCar(a, nx, ny, share)
-        shoveCar(b, -nx, -ny, rest)
+        const rest = depth - shoveCar(a, nx, ny, share, breaches)
+        shoveCar(b, -nx, -ny, rest, breaches)
         const closing = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny
         if (closing < 0) {
           const impulse = (-(1 + RESTITUTION) * closing) / (1 / a.mass + 1 / b.mass)
@@ -356,8 +372,9 @@ export const Contacts = Game.System(
         if (depth <= 0 || !onOneLevel(body.ground, car, body)) continue
         if (body.heavy) {
           // Like two vehicles: the cow takes its mass share of the separation (walls permitting), the car the rest, and an impulse.
-          const rest = depth - shoveBody(body, nx, ny, depth * (car.mass / (body.mass + car.mass)))
-          shoveCar(car, -nx, -ny, rest)
+          const rest =
+            depth - shoveBody(body, nx, ny, depth * (car.mass / (body.mass + car.mass)), breaches)
+          shoveCar(car, -nx, -ny, rest, breaches)
           const closing = (car.vx - body.vx) * nx + (car.vy - body.vy) * ny
           if (closing <= 0) continue
           const impulse = ((1 + RESTITUTION) * closing) / (1 / body.mass + 1 / car.mass)
@@ -384,9 +401,9 @@ export const Contacts = Game.System(
         const knocked = !body.down && car.vx * nx + car.vy * ny > 0 && speed2 > KNOCK_SPEED ** 2
         // Out of the car's way; whatever a wall behind them refuses, the car gives back.
         const want = depth + 0.01
-        const short = want - shoveBody(body, nx, ny, want)
+        const short = want - shoveBody(body, nx, ny, want, breaches)
         if (short > 1e-3) {
-          shoveCar(car, -nx, -ny, short)
+          shoveCar(car, -nx, -ny, short, breaches)
           const into = car.vx * nx + car.vy * ny
           if (into > 0) {
             car.vx -= into * nx
@@ -441,8 +458,8 @@ export const Contacts = Game.System(
         const push = (reach - d) * 0.5
         const nx = d > 1e-9 ? dx / d : 1,
           ny = d > 1e-9 ? dy / d : 0
-        shoveBody(a, nx, ny, (push * b.mass) / (a.mass + b.mass))
-        shoveBody(b, -nx, -ny, (push * a.mass) / (a.mass + b.mass))
+        shoveBody(a, nx, ny, (push * b.mass) / (a.mass + b.mass), breaches)
+        shoveBody(b, -nx, -ny, (push * a.mass) / (a.mass + b.mass), breaches)
         stopInto(a, nx, ny)
         stopInto(b, -nx, -ny)
       }

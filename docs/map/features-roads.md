@@ -86,11 +86,11 @@ where nobody walks or parks and no Ape drives.
   the catchments and the culverts join by. An edit glued four streams' junctions 0.008–0.073 m
   from their next node in fivizzano (the Torrente Mommio's twice).
 
-- **Barriers**: `barrier=wall`, `barrier=guard_rail` and `natural=cliff` lines, and the
+- **Barriers**: `barrier=guard_rail` and `natural=cliff` lines, and the
   breakwaters' and groynes' outlines (`breakwater`, [The sea and the shore](features-areas-coast.md#the-sea-and-the-shore)), which open as a guard rail does.
-  Walls and cliffs
-  are opened wherever a road at grade or on a bridge comes within w/2 of them (`openBarriers` in
-  `walls.ts`): OSM draws cliffs across the paths that climb through them and garden walls up to
+  Cliffs, like garden walls, fences and hedges ([Garden walls, fences and hedges](enclosures.md)),
+  are opened wherever a road at grade, on a bridge or in a building's passage comes within w/2 of
+  them (`openBarriers` in `walls.ts`): OSM draws cliffs across the paths that climb through them and garden walls up to
   the centreline. A road tunnel's bore opens them in the same way only where it passes at the level
   of the ground they stand on, and over it deep they take that ground's level over its carriageway
   (`barrierWalls`, [Collision walls](walls.md)).
@@ -117,7 +117,7 @@ where nobody walks or parks and no Ape drives.
 ## City walls
 
 OSM's `barrier=city_wall` lines (`cityWalls` in `src/tools/city-walls.ts`, issue #134) are
-`city_wall` barriers, the one kind the renderer draws ([City
+`city_wall` barriers, drawn as walls of stone ([City
 walls](../architecture/render-roads.md#city-walls)): the walls of Sarzana, Caprigliola, Fosdinovo,
 Santo Stefano di Magra, Pontremoli and Cesena, and the rings of fortresses such as Sarzanello.
 

@@ -1,7 +1,9 @@
 # Garden walls, fences and hedges
 
-**Status:** designed (issue #166), not built. It is slice 8 of [Buildings by
-type](building-types.md#slices).
+**Status:** slices 1–4 built (issue #166); slice 5, Cesena's survey, is not. It is slice 8 of [Buildings
+by type](building-types.md#slices). How it behaves is in [Garden walls, fences and
+hedges](../map/enclosures.md), [Collision walls](../map/walls.md) and [Breaking a fence or a
+hedge](../gameplay/driving.md#breaking-a-fence-or-a-hedge).
 
 ## Problem
 
@@ -207,8 +209,8 @@ flowchart LR
   the spawns, the lanes and the parked spots. A second collision path would have to repeat all that.
 - **Walls stored once.** A tile stores today each wall that stops people and vehicles twice, in
   `walk` and in `drive`: 1,023,146 walls of the map's 3.12 M and 3.69 M. Enclosures are all such
-  walls. So the shared ones move to a list of their own, which `wallsNear` answers for every kind,
-  in the build's memory as in the file. Measured on the largest tile, −7_−3, with every NC5
+  walls. So every wall moves to one list, each with a byte of flags: whom it stops, and what it is.
+  `wallsNear` asks it for one kind at a time, in the build's memory as in the file. Measured on the largest tile, −7_−3, with every NC5
   enclosure in it (99 km):
 
   | Tile −7_−3, gzipped (cap 700,000 B) | Bytes |
@@ -218,8 +220,8 @@ flowchart LR
   | shared walls stored once | 559,871 |
   | shared walls stored once, with the enclosures | 639,827 |
 
-- **What a wall is.** Each wall gets one small value: solid, low (seen over), fence, or hedge.
-  `wallsNear` answers it on the wall beside its level. `inSight` and the breaking rule read that and
+- **What a wall is.** The same byte says low (seen over), fence or hedge; a wall with none of them is
+  solid. `wallsNear` answers it on the wall beside its level. `inSight` and the breaking rule read that and
   nothing else.
 - **Breaches** are a saved resource, a list of `{ x, y, r }`, with no wall's index in it. The queries
   made for a body take the list and cut the breached part out of a fence or a hedge.
@@ -227,8 +229,8 @@ flowchart LR
   call. A breach made or mended rebuilds the one or two chunks it lies in; a chunk's buildings, its
   heaviest piece, take 3.0 ms at the slowest in Sarzana
   ([Buildings](../architecture/render-buildings.md)).
-- **Format**: two changes of `MAP_VERSION`, the shared walls in slice 1 and what a wall is in
-  slice 2, each with its upgrader.
+- **Format**: one change of `MAP_VERSION`, to 17, with its upgrader: the byte that says whom a wall
+  stops has room for what it is.
 
 ### Considered and rejected
 
@@ -282,8 +284,7 @@ flowchart LR
 
 ## Slices
 
-1. **Walls that stop everyone are stored once.** The shared list in the build, the format and
-   `wallsNear`. Checks: `pnpm map-diff` shows the same walls, every query answers as before, the
+1. **Every wall is stored once.** One list with its flags in the build, the format and `wallsNear`. Checks: `pnpm map-diff` shows the same walls, every query answers as before, the
    largest tile under 0.58 MB. It changes nothing the player sees, and gives the next map part its
    headroom.
 2. **OSM's walls, fences and hedges stand and are drawn**, on both maps, with no new input. The

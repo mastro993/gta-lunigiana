@@ -10,6 +10,7 @@ import { hash01 } from "../../../tools/geometry.ts"
 import { AMBIENT_DB, CABIN, dbToGain, gainToDb, SPEED_OF_SOUND } from "../../acoustics.ts"
 import { skyAt } from "../../index.ts"
 import { bells, streetAt, wallAt } from "../../places.ts"
+import { breakQuiet } from "../../synth/breaks.ts"
 import { stepRate } from "../../synth/steps.ts"
 import type { Happening, Zone } from "../../types.ts"
 import { MOST_DB, TOWERS, windDb } from "../levels.ts"
@@ -310,6 +311,30 @@ test("cresting a hump bottoms the suspension out with a clunk, a step or two of 
   land([], 7)
   land([9])
   assert.deepEqual([director.take("clunk").length, director.take("crash").length], [0, 1])
+})
+
+test("a fence a car breaks sounds of its own, louder the faster it is hit, the car's crush by what it lost: none under a crash's speed", () => {
+  const at = away(MEADOW, 3, SOUTH)
+  const broken = (speed: number, lost: number) => {
+    const director = rig()
+    director.hear(
+      world(MEADOW, {
+        vehicles: [car(1, "panda", at, { vx: speed })],
+        happenings: [{ ...wallHit(at, speed), broke: { kind: "fence", lost } }],
+      }),
+    )
+    return { breaks: director.take("break"), crashes: director.take("crash") }
+  }
+  const slow = broken(6.1, 3.6),
+    fast = broken(27.8, 0.6)
+  for (const { breaks } of [slow, fast]) assert.equal(breaks.length, 1)
+  const [a, b] = [slow.breaks[0]!.sound, fast.breaks[0]!.sound]
+  assert.ok(a.kind === "break" && b.kind === "break")
+  assert.deepEqual([a.what, a.speed, b.speed], ["fence", 6.1, 27.8])
+  assert.ok(breakQuiet(27.8) < breakQuiet(6.1), "the faster one is the louder")
+  assert.deepEqual([slow.crashes.length, fast.crashes.length], [1, 0])
+  const [crash] = slow.crashes
+  assert.ok(crash?.sound.kind === "crash" && crash.sound.speed === 3.6)
 })
 
 test("a building between the listener and a car 30 m away muffles it: lower gain and cutoff", () => {

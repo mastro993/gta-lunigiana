@@ -35,6 +35,7 @@ import {
   Vehicle,
   Whistle,
   Witness,
+  Breaches,
 } from "../schema.ts"
 import { FLEE_TIME, runFrom, sameRoute } from "./pedestrians.ts"
 import {
@@ -266,6 +267,7 @@ export const Perceive = Game.System(
       rng: Game.System.writeResource(Rng),
       time: Game.System.thisTick(Game.System.readResource(Time)),
       crossings: Game.System.thisTick(Game.System.readResource(LevelCrossings)),
+      breaches: Game.System.readResource(Breaches),
     },
     events: {
       impacts: Game.System.thisTick(Game.System.readEvent(Impact)),
@@ -342,7 +344,8 @@ export const Perceive = Game.System(
     )
     const bodies = walkers.filter((w) => w.dead).map((w) => w.at)
     const lying = walkers.filter((w) => w.dead || w.down).map((w) => w.at)
-    const impacts = events.impacts.all(),
+    const breaches = resources.breaches.get(),
+      impacts = events.impacts.all(),
       honks = events.honks.all()
     const shover = queries.player
       .each()
@@ -438,7 +441,7 @@ export const Perceive = Game.System(
           grown &&
           !w.wet &&
           crowd < GATHER_MOST &&
-          inSight(w.at, victim, w.footing) &&
+          inSight(w.at, victim, w.footing, breaches) &&
           random.next() < GATHER_SHARE
         )
           gather(w, victim, stepsOf(random.range(...GATHER_DEATH)))
@@ -520,7 +523,7 @@ export const Perceive = Game.System(
           !near(w.at, hit, STRUCK.sight)
         )
           continue
-        if (!near(w.at, hit, STRUCK.hear) && !inSight(w.at, hit, w.footing)) continue
+        if (!near(w.at, hit, STRUCK.hear) && !inSight(w.at, hit, w.footing, breaches)) continue
         const car = positions.get(hit.car) ?? hit,
           killed = hit.hit === "person" && hit.fatal === true
         // Jumping back from the car, a witness of a killing keeps the victim in mind (its point) to take in once clear.
@@ -546,7 +549,9 @@ export const Perceive = Game.System(
           )
       }
       if (w.mood.mood === "walk" && w.mood.until <= step) {
-        const body = bodies.find((b) => near(w.at, b, BODY_RANGE) && inSight(w.at, b, w.footing))
+        const body = bodies.find(
+          (b) => near(w.at, b, BODY_RANGE) && inSight(w.at, b, w.footing, breaches),
+        )
         if (body !== undefined)
           found.push(
             reaction("shock", Clock.steps(BODY_SHOCK), body, { feeling: "shock", witness: true }),

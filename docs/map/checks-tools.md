@@ -45,8 +45,10 @@ holes, one touching the outline at a vertex too, as Trebiano's castle's courtyar
 on the outline's corner (a building and a carriageway of one outline and one hole);
 `survey-ids.test.ts` the section codes and their refusals (`element5k` too), 23D11, 22D11 and 24C11
 and the five sources apart, `id | 0` the old id and its seeds, safe integers up to the last slot,
-and a local number of 2³¹ refused; `surveys.test.ts` `bySourcePriority` on squares and `readSurveys`
-on a copy of the fixtures and an NC5 folder, in their order, which drops those two 1:10 000 records;
+and a local number of 2³¹ refused; `surveys.test.ts` `bySourcePriority` on squares, a wall, a fence or a
+hedge by its middle vertex among them, and `readSurveys` on a copy of the fixtures and an NC5 folder, in
+their order, which drops those two 1:10 000 records; `survey-enclosures.test.ts` each source's codes as
+walls, fences and hedges, the terraces' walls, the gates and a town's walls left out;
 `features.test.ts` a surveyed building's tint the one its 2019 id gave, in any section (the old
 seed, `-id % 1e9`, breaks 10 of its 12 cases); and, from the Cisa's part (issue #25),
 `features.test.ts` a node tagged `natural=peak` kept as a peak whether it also carries
@@ -261,7 +263,10 @@ last free 0.25 m sample, as OSM's by Tendola needs, while a wall drawn the same,
 road, goes, and a city wall kept beside a street inside its w/2 but opened by the middle of a road,
 a path and a building passage through it; `city-walls.test.ts` a city wall's height, OSM's or the
 default, its gates, an archaeological site's outline left out, a wall in a street's carriageway
-moved to its edge, and walls that meet end to end joined; `parapets.test.ts` a deck's parapets
+moved to its edge, and walls that meet end to end joined; `enclosures.test.ts` OSM's garden walls,
+fences and hedges, each opened at a gate and gone where a surveyed one runs within 2 m, a line along a
+street stood past its strip on its own side, or left out where a house takes the room, and one across a
+street, a path or a building's passage opened; `parapets.test.ts` a deck's parapets
 closed over a road 7 m under it at the deck's top, 150.2 m, and open where a road on its level joins
 it from one side alone, on 0.1 m and in pieces of 16 m at most, closed by that road where it runs at
 grade over a bank 3 m and more over the deck's level, and `parapetFaults` finding the opening the

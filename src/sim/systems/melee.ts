@@ -28,6 +28,7 @@ import {
   Route,
   type Strike,
   Time,
+  Breaches,
 } from "../schema.ts"
 import { runFrom } from "./pedestrians.ts"
 
@@ -86,6 +87,7 @@ export const Melee = Game.System(
     resources: {
       input: Game.System.readResource(Input),
       time: Game.System.thisTick(Game.System.readResource(Time)),
+      breaches: Game.System.readResource(Breaches),
     },
     commands: Game.System.commands(
       Game.System.inserts(CombatMove, Fighter, Grudge, Down, Dead),
@@ -95,7 +97,8 @@ export const Melee = Game.System(
   },
   ({ queries, resources, commands, events }) => {
     const { step } = resources.time.get()
-    const keys = resources.input.get().actions
+    const keys = resources.input.get().actions,
+      breaches = resources.breaches.get()
     const found = queries.player.singleOptional()
     if (!found.ok || found.value === undefined) return
     const playerEntity = found.value.entity
@@ -231,7 +234,7 @@ export const Melee = Game.System(
         incoming?._tag === "windup" &&
         step >= incoming.since + profile.reaction &&
         faces(player.at, actor.at, FORWARD) &&
-        canReach(actor, player, STRIKES[incoming.kind].reach + 0.18)
+        canReach(actor, player, STRIKES[incoming.kind].reach + 0.18, breaches)
       ) {
         if (profile.kind === "guard")
           actor.move = { _tag: "guard", since: step, until: step + GUARD }
@@ -260,7 +263,7 @@ export const Melee = Game.System(
               : "left"
       if (
         faces(actor.at, player.at, FORWARD) &&
-        canReach(actor, player, STRIKES[kind].reach - 0.08)
+        canReach(actor, player, STRIKES[kind].reach - 0.08, breaches)
       )
         strike(actor, kind)
     }
@@ -285,7 +288,7 @@ export const Melee = Game.System(
         if (
           gap >= nearest ||
           !faces(attacker.at, target.at, FORWARD) ||
-          !canReach(attacker, target, reach)
+          !canReach(attacker, target, reach, breaches)
         )
           continue
         victim = target
@@ -333,7 +336,7 @@ export const Melee = Game.System(
       for (const witness of actors) {
         if (witness === player || !ready(witness) || !witness.data.ped.present) continue
         const direct = witness === victim
-        if (!direct && !canReach(witness, victim, WITNESS_REACH)) continue
+        if (!direct && !canReach(witness, victim, WITNESS_REACH, breaches)) continue
         const profile = profileOf(witness.entity.id)
         const retaliates =
           witness.age === "adult" &&

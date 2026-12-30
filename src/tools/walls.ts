@@ -4,7 +4,15 @@
 // road-exit caps. Flat (ax, ay, bx, by) arrays.
 import { fillPolygon } from "../sim/collide.ts"
 import type { Area, Barrier } from "../sim/map/index.ts"
-import { BORE_KERB, isBored, isDrivable, isWaterArea, UNDERPASS } from "../sim/map/kinds.ts"
+import {
+  BORE_KERB,
+  ENCLOSURE_HEIGHTS,
+  HIDES_FROM,
+  isBored,
+  isDrivable,
+  isWaterArea,
+  UNDERPASS,
+} from "../sim/map/kinds.ts"
 import { WALL, type WallList } from "../sim/map/wall-list.ts"
 import type { BoreWalls } from "./bore-walls.ts"
 import { collect } from "./collect.ts"
@@ -39,8 +47,18 @@ const SLACK = 1.5
  */
 const DRIVE_ONLY: ReadonlySet<string> = new Set(["guard_rail", "breakwater"])
 
+/** What the walls of barrier `b` say (`WALL`): whom they stop and, an enclosure's, what they are. */
+const saidOf = ({ kind, height }: Barrier): number => {
+  if (DRIVE_ONLY.has(kind)) return WALL.drive
+  const both = WALL.walk | WALL.drive
+  if (kind === "fence") return both | WALL.fence
+  if (kind === "hedge") return both | WALL.hedge
+  return kind === "wall" && (height ?? ENCLOSURE_HEIGHTS.wall) < HIDES_FROM ? both | WALL.low : both
+}
+
 /**
- * Cliffs and walls with an opening wherever a road (not a tunnel) comes within w/2 of them. OSM
+ * Cliffs and walls with an opening wherever a road comes within w/2 of them, through a building's
+ * passage too (left closed there, a hedge across 1221619186 ended the drive under a house). OSM
  * draws cliffs across the paths that climb through them and garden walls up to the road's
  * centreline; the way itself is open (a gap, a gate, steps cut in the rock). Original vertices are
  * kept; each opening ends at the last free sample. A guard rail runs along its road, often inside
@@ -58,18 +76,25 @@ export const openBarriers = (
   barriers: ReadonlyArray<Barrier>,
   roads: ReadonlyArray<RoadF>,
 ): Array<Barrier> => {
-  const ways = segIndex<null>(),
-    lanes = segIndex<null>(),
-    arches = segIndex<null>()
-  for (const r of roads) {
-    const middle = Math.min(r.w / 2, ARCH)
-    if (!isBored(r)) arches.addLine(r.pts, middle, null)
-    if (r.tunnel === true) continue
-    ways.addLine(r.pts, r.w / 2, null)
-    if (isDrivable(r.cls)) lanes.addLine(r.pts, middle, null)
+  const middle = (r: RoadF) => Math.min(r.w / 2, ARCH)
+  /** The roads `holds` takes, each segment reaching `half` of it, indexed when a barrier first asks. */
+  const index = (holds: (r: RoadF) => boolean, half: (r: RoadF) => number) => {
+    let segs: ReturnType<typeof segIndex<null>> | undefined
+    return () => {
+      if (segs !== undefined) return segs
+      segs = segIndex<null>()
+      for (const r of roads) if (holds(r)) segs.addLine(r.pts, half(r), null)
+      return segs
+    }
   }
+  const ways = index(
+      (r) => !isBored(r),
+      (r) => r.w / 2,
+    ),
+    lanes = index((r) => r.tunnel !== true && isDrivable(r.cls), middle),
+    arches = index((r) => !isBored(r), middle)
   return barriers.flatMap((b) => {
-    const open = b.kind === "city_wall" ? arches : DRIVE_ONLY.has(b.kind) ? lanes : ways
+    const open = (b.kind === "city_wall" ? arches : DRIVE_ONLY.has(b.kind) ? lanes : ways)()
     return opened([b], (x, y) => open.covers(x, y))
   })
 }
@@ -375,11 +400,7 @@ export const buildWalls = (
   )
   // The barriers' walls, and the levels of those over a bore deep under them.
   const over = boresOf(roads)
-  for (const b of barriers)
-    stand(
-      barrierWalls(b, over, heights.level, heights.terrain),
-      DRIVE_ONLY.has(b.kind) ? WALL.drive : both,
-    )
+  for (const b of barriers) stand(barrierWalls(b, over, heights.level, heights.terrain), saidOf(b))
   stand(parapets, WALL.drive)
   stand(bores, WALL.drive)
   stand({ walls: bores.walls, levels: bores.onFoot }, WALL.walk)

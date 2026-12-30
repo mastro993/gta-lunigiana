@@ -298,6 +298,14 @@ export const LAYERS = {
     },
     gain: 0.34,
   },
+  // Leaves and twigs brushing past: a high, dry hiss, no ring.
+  hedge: {
+    texture: { bumps: 400, gamma: 1.8, width: [0.0003, 0.0015], grit: 2, knocks: [] },
+    band: [1500, 6000],
+    direct: 1,
+    panels: 0.1,
+    gain: 0.4,
+  },
   // A W-beam: smooth, a post thump every 2 m and a splice click every 4 m, the rail's own long ring, and a squeal when slow.
   rail: {
     texture: {
