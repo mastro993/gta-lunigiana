@@ -113,7 +113,8 @@ absorption reaches 3 dB (ISO 9613-1, 15 °C, 70 % relative humidity), log-log be
 ### Ground and foliage
 
 - **Ground effect** over soft ground (ISO 9613-2 §7.3.2): max(0, 4.8 − (2h/r)(17 + 300/r)) dB,
-  h the mean height of the path above the terrain at both ends. Up to 4.8 dB at a distance.
+  h the mean height of the path above the terrain at both ends (above the bore's floor along the
+  listener's own road tunnel: [Tunnels](#tunnels)). Up to 4.8 dB at a distance.
 - **Foliage** (ISO 9613-2 Annex A, at 1 kHz): the metres of woods (broadleaf, conifer or mixed) on
   the straight path (sampled every 8 m on the land cover, the coarse grid's past the tiles in
   memory: [Reading the map far off](#reading-the-map-far-off)) cost nothing under 10 m, 1 dB for
@@ -212,6 +213,15 @@ A listener in a tunnel, in a road tunnel's bore or in their train in one, hears 
 round them and none of the weather outside once deep in it ([Tunnel
 reverb](hearing.md#tunnel-reverb), [Tunnels and decks](hearing.md#tunnels-and-decks)); how a
 sound in a bore leaves its portal for a listener outside is still the hill's edge.
+
+A sound in the listener's own road tunnel comes to them along its bore (`alongBore` in
+`overhead.ts`): when the ears and the source both lie in a bore (`boreAt`, 1 m under each, so a
+horn's 0.5 m and a mouth's 1.6 m over the floor count) and the straight line between them stays in
+one, read every 5 m, it takes no edge from the hill over them, its ground effect is worked out over
+the bores' floors under both ends, and it takes no snow loss, a bore's floor having none. A horn 10
+and 30 m off in the SR445's tunnel by Groppoli plays within 1 dB of the same horn as far off in an
+open meadow, snow outside or not; before, the hill took 19 dB off it at 10 m. A line that leaves
+the bore, round a bend, keeps the hill's edge.
 
 A bore that a line's run-out carries on past its terminal ([The
 service](../gameplay/trains.md#the-service)) pairs its mouth in play with its end along the run-out: where

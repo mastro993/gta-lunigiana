@@ -12,7 +12,7 @@ import { rainQuiet } from "../../synth/rain.ts"
 import { HELD, residentAround } from "../../testing.ts"
 import type { Heard } from "../../types.ts"
 import { rainDb, SHELTER } from "../levels.ts"
-import { car, FRAME, GRAGNOLA, MEADOW, raining, rig, world } from "../testing.ts"
+import { CALM, car, FRAME, GRAGNOLA, MEADOW, raining, rig, world } from "../testing.ts"
 
 // The SR445's 172 m tunnel by Groppoli (src/render/mouths/__tests__/tunnels.ts), its middle 86 m from either mouth under 28 m of
 // hill, and its viaduct west of Gragnola over the road under it (src/sim/__tests__/viaduct.ts), its slab 7.8 m across.
@@ -46,6 +46,31 @@ const there = (
     )
   return { ...heard, listener: { ...heard.listener, z: spot.z } }
 }
+
+/** A Panda's honk from `from`, heard at `spot` in `weather`: its gain, its reverb send and the reverb the listener is in. */
+const honk = (
+  spot: Parameters<typeof there>[0],
+  from: Parameters<typeof there>[0],
+  weather: Heard["weather"] = CALM,
+) => {
+  const director = rig(),
+    horn = car(1, "panda", from, { z: from.z + VEHICLES.panda.cg })
+  director.hear(
+    there(spot, {
+      weather,
+      vehicles: [horn],
+      happenings: [{ kind: "honk", car: 1, model: "panda", x: from.x, y: from.y }],
+    }),
+  )
+  const [played] = director.take("honk")
+  assert.ok(played !== undefined)
+  return { gain: played.at.gain, wet: played.at.wet, room: director.room() }
+}
+/** The ground at (x, y). */
+const ground = (at: { readonly x: number; readonly y: number }) => ({
+  ...at,
+  z: groundZ(at.x, at.y),
+})
 
 /** What of the weather plays with the listener at `spot`, on foot or driving, in `more`'s world. */
 const weatherAt = (
@@ -95,30 +120,24 @@ test("walking into a road tunnel in the rain and back out, the rain fades out an
 })
 
 test("a horn sounded in a road tunnel rings with the bore's reverb; in the open meadow it plays dry, and in a walled street with the street's", () => {
-  const honk = (spot: Parameters<typeof there>[0], from: Parameters<typeof there>[0]) => {
-    const director = rig(),
-      horn = car(1, "panda", from, { z: from.z + VEHICLES.panda.cg })
-    director.hear(
-      there(spot, {
-        vehicles: [horn],
-        happenings: [{ kind: "honk", car: 1, model: "panda", x: from.x, y: from.y }],
-      }),
-    )
-    const [played] = director.take("honk")
-    assert.ok(played !== undefined)
-    return { wet: played.at.wet, room: director.room() }
-  }
-  const ground = (at: { readonly x: number; readonly y: number }) => ({
-    ...at,
-    z: groundZ(at.x, at.y),
-  })
   const inBore = honk(bore(MIDDLE), bore(MIDDLE - 10)),
     open = honk(ground(MEADOW), ground({ x: MEADOW.x, y: MEADOW.y - 10 })),
     walled = honk(ground(GRAGNOLA), ground({ x: GRAGNOLA.x, y: GRAGNOLA.y - 10 }))
-  assert.deepEqual(open, { wet: 0, room: 0 })
+  assert.deepEqual({ wet: open.wet, room: open.room }, { wet: 0, room: 0 })
   // As wet as the most enclosed street, 10 m off (a fully wet send there is 8 dB over 1).
   assert.ok(inBore.room === 1 && inBore.wet > 2.4, JSON.stringify(inBore))
   assert.ok(walled.room === 0 && walled.wet > 2.4, JSON.stringify(walled))
+})
+
+test("a horn in the listener's own bore comes along it, not over the hill: as loud as the same horn as far off in the open meadow, snow outside or not", () => {
+  for (const d of [10, 30]) {
+    const inBore = honk(bore(MIDDLE), bore(MIDDLE - d)),
+      snowed = honk(bore(MIDDLE), bore(MIDDLE - d), { ...CALM, snowLine: 0 }),
+      open = honk(ground(MEADOW), ground({ x: MEADOW.x, y: MEADOW.y - d }))
+    const apart = gainToDb(inBore.gain) - gainToDb(open.gain)
+    assert.ok(Math.abs(apart) < 3, `${d} m: ${apart.toFixed(1)} dB from the meadow's`)
+    assert.deepEqual(snowed, inBore)
+  }
 })
 
 test("on the hill over a road tunnel nothing changes: the wind and the rain play as in the open, the street's reverb", () => {

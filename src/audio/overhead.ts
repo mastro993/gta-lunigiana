@@ -9,6 +9,7 @@
  */
 import { boreAhead, REACH } from "../render/bore-ahead.ts"
 import { segDist2 } from "../sim/collide.ts"
+import { boreAt } from "../sim/map/ground.ts"
 import { MAP } from "../sim/map/index.ts"
 import { DECK_SLAB, ONE_LEVEL } from "../sim/map/kinds.ts"
 import { derived, type Place, placeAt } from "../sim/map/tiles.ts"
@@ -21,6 +22,36 @@ export const boreDepth = (x: number, y: number, feet: number, most: number): num
   // With no heading the cut's march follows the bore REACH radii both ways from the feet (and a half more ahead).
   const bore = boreAhead(x, y, feet, 0, 0, most / REACH)
   return bore === undefined ? 0 : Math.max(0, Math.min(most, bore.to, -bore.from))
+}
+
+/** How far below a point `boreAt` looks for its bore's floor, m: between a horn's 0.5 m over the floor and ears' and mouths' 1.6 m. */
+const LIFT = 1
+/** The line between two points in bores is read every this many m. */
+const SAMPLE = 5
+
+/** The floor of the road tunnel's bore a point at (x, y, z) lies in, m a.s.l., or undefined in none (`boreAt`, LIFT under it). */
+export const boreFloor = (at: { readonly x: number; readonly y: number; readonly z: number }) =>
+  boreAt(at.x, at.y, at.z - LIFT)?.floor
+
+/**
+ * The floor under `to`, m a.s.l., when it lies in a bore and the straight line from `from` (itself in a bore)
+ * stays in one, read every SAMPLE m: a sound between them goes along the bore, under the hill; undefined otherwise.
+ */
+export const alongBore = (
+  from: { readonly x: number; readonly y: number; readonly z: number },
+  to: { readonly x: number; readonly y: number; readonly z: number },
+): number | undefined => {
+  const floor = boreFloor(to)
+  if (floor === undefined) return undefined
+  const n = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / SAMPLE)
+  for (let k = 1; k < n; k++) {
+    const t = k / n
+    const x = from.x + (to.x - from.x) * t,
+      y = from.y + (to.y - from.y) * t,
+      z = from.z + (to.z - from.z) * t
+    if (boreFloor({ x, y, z }) === undefined) return undefined
+  }
+  return floor
 }
 
 /** A bridge's deck: its line, its profile (m a.s.l. at each vertex) and half its slab's width, m. */
