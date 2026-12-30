@@ -126,7 +126,8 @@ slower than the Edge above, so compare within this table only.
   0.39 ms timed alone (High 0.955 against 0.509 ms, and 0.937 against 0.543 ms: Timing each
   frame alone, 24 and 12 rounds, load average 8). That frame is 97% open sea, and each water
   texel's ray marches to the target's top and meets nothing: about 100,000 texels, each reading
-  up to 270 depths. A river in a town (Sarzana) costs under the noise in both timings. The target
+  up to 270 depths, at 270 texels tall (four times the texels and up to 512 steps at 540: [The
+  picture 540 texels tall](render-gpu-post.md#the-picture-540-texels-tall)). A river in a town (Sarzana) costs under the noise in both timings. The target
   is the size of the texels, so the screen's size changes the cost little.
 - **A coarser march was tried and dropped.** It read every 4th texel, and every texel of a run
   that started or ended near a drawn surface. Timed queued, that cut the sea's cost to 0.75 ms

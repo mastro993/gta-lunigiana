@@ -231,3 +231,36 @@ and Fosdinovo at a clear noon, Sarzana at a clear 23:00.
 With the new switches off, `pnpm playtest frames` is byte-equal to the merge-base at Monzone station
 at noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45 (`--graphics
 medium,edgeHighlights=false,distanceHaze=false,goldenHour=false,bloom=false`).
+
+## The picture 540 texels tall
+
+Drawing the picture 540 texels tall instead of 270 was measured on the bloom's machine (headless
+Edge 159, ANGLE D3D11, an AMD Radeon RX 9070 XT, 2026-12-30, dev server, a clear noon held, the
+game paused behind the settings). GPU time for one `view.render`, each frame timed alone: the
+median of 12 rounds of 30 frames, the four presets taking turns in one page, the merge-base's view
+(270 texels tall) and the branch's showing the same metres. The CPU was fully loaded by other work
+during these runs.
+
+| Spot | Size | Low | Medium | High | Ultra |
+|---|---|---|---|---|---|
+| Monzone station | 1920×1080 | 0.160 → 0.318 ms | 0.287 → 0.492 ms | 0.333 → 0.580 ms | 0.458 → 0.697 ms |
+| Sarzana | 1920×1080 | 0.118 → 0.244 ms | 0.216 → 0.381 ms | 0.244 → 0.443 ms | 0.417 → 0.611 ms |
+| The Magra's mouth | 1920×1080 | 0.108 → 0.257 ms | 0.175 → 0.376 ms | 0.277 → 0.733 ms | 0.362 → 0.797 ms |
+| Monzone station | 3840×2160 | 0.231 → 0.386 ms | 0.359 → 0.562 ms | 0.410 → 0.650 ms | 0.534 → 0.771 ms |
+| Sarzana | 3840×2160 | 0.187 → 0.312 ms | 0.287 → 0.448 ms | 0.313 → 0.510 ms | 0.488 → 0.686 ms |
+| The Magra's mouth | 3840×2160 | 0.178 → 0.325 ms | 0.248 → 0.448 ms | 0.343 → 0.783 ms | 0.424 → 0.866 ms |
+
+- **Four times the texels cost 1.4–2.7 times the time.** Every frame stays under 0.9 ms.
+- **The water's mirror grows the most.** Over the open sea, High (Medium with the mirror and five
+  more effects) costs 0.36 ms more than Medium at 1920×1080, against
+  0.10 ms at 270 texels tall: four times the water texels, each marching up to 512 texels instead
+  of 256.
+- **The two sizes cost about the same.** 1920×1080 and 3840×2160 both draw 960×540 texels; the
+  larger screen adds its present pass.
+- The switches compile nothing: `renderer.info.programs.length` stays at 27 over two rounds of the
+  four presets, as at the merge-base.
+
+`pnpm perf` on the production builds, the branch's and the merge-base's in turns in one Edge, three
+runs each, with the CPU loaded as above: the first frame took 0.93–1.08 s (merge-base 0.98–1.05 s)
+against the budget of 0.9 s, so the load broke it on both. The rest held: p95 16.8–16.9 ms (16.9),
+p99 at most 17.0 ms (17.1), heap 138–139 MB (137–138), 5 MB downloaded (5).
