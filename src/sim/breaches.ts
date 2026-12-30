@@ -108,6 +108,13 @@ export interface Break {
   readonly velocity: Vec2.Vec2
 }
 
+/** Whether `velocity` runs along `wall` rather than through it: over 60° off square to it. */
+const runsAlong = ({ ax, ay, bx, by }: Segment, velocity: Vec2.Vec2): boolean => {
+  const along = velocity.x * (bx - ax) + velocity.y * (by - ay),
+    through = velocity.x * (by - ay) - velocity.y * (bx - ax)
+  return along * along > 3 * through * through
+}
+
 /** The point of `wall` nearest `at`. */
 const nearestOn = ({ ax, ay, bx, by }: Segment, at: Vec2.Vec2): Vec2.Vec2 => {
   const t = segT(at.x, at.y, ax, ay, bx, by)
@@ -159,7 +166,8 @@ export const breakThrough = (
       const normal = Vec2.normalizeOr(Vec2.subtract(nearestOn(wall, from), from), Vec2.zero),
         speed = velocity.x * normal.x + velocity.y * normal.y
       if (speed <= 0) continue
-      const rim = within.some((b) => Vec2.distance(point, b) < b.r + RIM),
+      const rim =
+          runsAlong(wall, velocity) && within.some((b) => Vec2.distance(point, b) < b.r + RIM),
         brought = rim ? Vec2.lengthSquared(velocity) : speed * speed
       // One it cannot break stops it (`moveCar`), and saves nothing behind it.
       if (brought <= (2 * TOUGHNESS[kind]) / mass) continue

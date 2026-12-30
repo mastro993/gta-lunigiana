@@ -132,6 +132,22 @@ test("a car that goes through a fence aslant pays for it once, widening the brea
   }
 })
 
+test("a car that comes back through a breach off its middle pays for the end it takes with it", () => {
+  const breach = { x: 0.1, y: 1.2, r: carRadius("panda") + 0.5 },
+    back = breakThrough(
+      unbroken([across(WALL.fence)], [breach]),
+      { x: -VEHICLES.panda.length / 2, y: 0 },
+      carCircles("panda", 0),
+      carRadius("panda"),
+      VEHICLES.panda.mass,
+      { x: 50 * KMH, y: 0 },
+      { x: 0.8, y: 0 },
+      [breach],
+    )
+  assert.equal(back?.widens, false)
+  assert.ok(back.lost > 1, `${back.lost} m/s`)
+})
+
 test("standing: what the breaches leave of a segment, whole where none reaches it, none where they cover it, a stub under 0.1 m gone", () => {
   assert.deepEqual(standing([], 0, 0, 10, 0), [[0, 1]])
   assert.deepEqual(standing([{ x: 5, y: 3, r: 2 }], 0, 0, 10, 0), [[0, 1]])
