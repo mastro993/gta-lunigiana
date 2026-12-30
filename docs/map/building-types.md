@@ -32,7 +32,8 @@ generic `home`, `house`, `terrace` and `minor`.
   in, and the use a point of interest gives the building that holds it, or the nearest within
   10 m (`extractBuildings` in `building-features.ts`). An outline tagged `historic=castle` or `fort`
   that is no building is the castle's grounds: every building in it is the castle's (Sarzana's
-  Fortezza Firmafede), but one with a named use of its own. Points of interest and tags give the
+  Fortezza Firmafede), but one with a named use of its own and a greenhouse, a silo or a
+  substation, as the greenhouse by the Firmafede's walls. Points of interest and tags give the
   `sign` too: `post`, `pharmacy`, `bank`, `bar`, `shop`, `hotel`, `tobacco`, the first of that
   order on one building.
 - A named use, a monument or a state beats a class (`civic`, `industrial`, `commercial`, `barn`…),
