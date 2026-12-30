@@ -63,33 +63,40 @@ up to 12 texels below where the ray meets the underside. 1.5 m mirrors the decks
 
 ### The depth blocks
 
-**The depth blocks** (`BLOCKS_VERTEX`, `BLOCKS_FRAGMENT`; `drawBlocks` in `pipeline.ts`) spare the
-march most of its depth reads, as over open water almost no ray meets anything. With the switch
-on, a pass between the scene and the post pass writes the nearest and the farthest depth of each
-block of 2 × 8 texels into a 32-bit float target. A ray at a block's first row steps over all 8
-rows where the whole block lies behind it, or over 3 m in front of it: no texel there can be a
-hit, so the frame is the one a texel a step draws. A ray that drifts reads the block beside too,
-and marches a texel a step where it drifts past that one. The step adds the ray's stride 8 times,
-as the march does: added once, multiplied by 8, it rounds otherwise, and the ray can meet the
-texel a column away ([Measured](render-gpu-post.md)).
+**The depth blocks** (`BLOCKS_FRAGMENT`; `drawBlocks` in `pipeline.ts`) spare the march most of its
+depth reads, as over open water almost no ray meets anything. With the switch on, a pass between
+the scene and the post pass writes the nearest and the farthest depth of each block into one 32-bit
+float target: the low blocks, 2 × 4 texels, and over their rows the tall ones, 2 × 32. A ray at a
+block's first row steps over all its rows where the whole block lies behind it, or over 3 m in
+front of it: no texel there can be a hit, so the frame is the one a texel a step draws. It tries the
+tall block first, then the low one, then its texel: low blocks bring a ray to a tall one's first row
+in few reads, and tall ones take it over the open sea. A browser that cannot render to 32-bit floats
+writes none, and a driver that finds the target incomplete cannot: it stays the 0 it is made with,
+and every ray marches a texel a step.
+
+**The pass reads nothing in its vertex stage.** Until 2026-12-30 it sampled the target's alpha
+there, to write no block where little water was in view. A vertex stage that reads what the scene
+pass drew waits for all of it, which cost every frame about 0.2 ms on an M5 Pro, water or none, more
+than the blocks saved ([Measured](render-gpu-light-water.md#depth-blocks)). Writing every block costs
+about 0.02 ms there.
+
+### The ray's column, exact where it reads a texel
+
+A ray drifts a little to a side, level water's too, as its depths round. Over blocks its column is
+only told near enough: the stride times the steps since its last texel, with 0.1 texel to spare on
+either side (`BLOCK.drift`), more than the march's 256 roundings can part from it on a target under
+4,096 texels wide. A ray that may cross into the block beside reads that one too, and one that may
+cross past it marches a texel a step. Before the ray reads a texel it adds the steps it owes one by
+one, as the march does: added once, multiplied, they round otherwise, and the ray can meet the texel
+a column away ([Measured](render-gpu-light-water.md#depth-blocks)).
 
 ### The skip leaves room for a GPU's own rounding
 
-A driver may reorder sums, so each addition of the step passes through an XOR with a 0 the shader
+A driver may reorder sums, so each addition of a step owed passes through an XOR with a 0 the shader
 compiler cannot know (`plus`), which keeps it an addition. A block is stepped over only with 1 cm to
 spare past the hit test (`BLOCK.slack`): with every sum and product of the march and of the skip 3
 floats off the worst way, at every depth to the camera's far plane (3,000 m), no block that holds a
 hit is stepped over (`reflections.test.ts`; 2 mm falls short there).
-
-### The blocks are written only where they pay
-
-Writing them reads every depth once, whatever the water. Wet paving that mirrors counts as water
-here. The pass's vertex stage samples the target's alpha at 32 × 18 texels, so nothing is read back
-and the CPU decides nothing: it writes no block where the water found would save fewer depths than
-the blocks read, and none under the lowest water found. A ray that finds no block written marches a
-texel a step, so what the samples miss changes the cost and never the frame. A browser that cannot
-render to 32-bit floats writes none, and a driver that finds the target incomplete cannot: it stays
-the 0 it is made with, no block written.
 
 ### What it cannot mirror
 

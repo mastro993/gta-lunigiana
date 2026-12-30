@@ -133,7 +133,7 @@ slower than the Edge above, so compare within this table only.
   (every 8th: 0.51 ms), but a bare tree's thin branches stand far clear of the ground behind
   them, so it drew the tree's mirror at Sarzana in stripes. Against the fine march in one page,
   1,656 pixels differed, where a step of 1 differs by 9–63 pixels of float rounding. The depth
-  blocks (2026-12-25, below) skip empty texels exactly, at the price of a pass, a target and a
+  blocks (below) skip empty texels exactly, at the price of a pass, a target and a
   program.
 - **Low is quicker than High** at every spot and size except Monzone station at 3840×2160. There
   Low read 1.230 against 1.006 ms, and the merge-base's view read the same way (1.544 against
@@ -181,36 +181,43 @@ each:
 
 ## Depth blocks
 
-The depth blocks were measured on 2026-12-25 in a Linux container of 4 cores with no GPU: headless
-Chromium on SwiftShader, 1280×720, High, a clear noon held, the game paused. The shaders counted
-their own depth reads: a march of a texel a step, against the blocks' march with the reads that write them.
-This is the cost of this one pass, not of the frame.
+The depth blocks cut the mirror's cost over open sea to half or less, and add at most 0.025 ms where
+no water is in view. They were measured on 2026-12-30 in headless Chrome (ANGLE Metal, an M5 Pro,
+seed 42, dev server, a clear noon held, the game paused, load average 5–27), each frame timed alone
+by `pnpm playtest frames`: the median of 24 rounds of 30 frames at 1280×720 and 12 at 3840×2160. The
+mirror's cost is High less High with `waterReflections=false`. The base is the same build with a
+march of a texel a step and no blocks, taking turns in the same page. Low to high of three runs, two
+for the rivers and the lake:
 
-| View (heading 0) | Water, share of the frame | A texel a step | With the blocks | Fewer |
-|---|---|---|---|---|
-| The Magra's mouth (-11420, -12560) | 91% | 14.51 M | 2.75 M | 5.3× |
-| The Magra by Aulla (-13281, 6491) | 73% | 10.90 M | 2.17 M | 5.0× |
-| The same, upstream (-13321, 5745) | 49% | 7.67 M | 1.79 M | 4.3× |
-| Sarzana's river (-13709, -5158) | 25% | 3.78 M | 0.83 M | 4.6× |
-| A lake (625, 20232), heading 2.1 | 75% | 13.61 M | 2.48 M | 5.5× |
-| Monzone's river (-483, 370) | 26% | 3.60 M | 0.86 M | 4.2× |
-| Monzone, a sloping reach (-751, 474) | 6% | 1.20 M | 0.63 M | 1.9× |
-| Aulla, little water (-13418, 5732), heading 4 | 3% | 0.253 M | 0.259 M | none written |
-| Monzone station, Sarzana, Aulla | none | 0 | 1,728 | none written |
+| Spot | Size | A texel a step | With the blocks |
+|---|---|---|---|
+| The Magra's mouth (-11420, -12560) | 1280×720 | 0.352–0.436 ms | 0.102–0.122 ms |
+| The Magra's mouth | 3840×2160 | 0.249–0.259 ms | 0.109–0.119 ms |
+| Monzone station (-494, 437), no water | 1280×720 | 0.000–0.003 ms | 0.017–0.021 ms |
+| Monzone station | 3840×2160 | -0.002–0.004 ms | 0.021–0.024 ms |
+| Sarzana (-13599, -5397), no water | 1280×720 | -0.005–0.016 ms | 0.012–0.018 ms |
+| Sarzana | 3840×2160 | -0.022–-0.004 ms | 0.011–0.025 ms |
+| The Magra by Aulla (-13281, 6491) | 3840×2160 | 0.240–0.247 ms | 0.122–0.142 ms |
+| A lake (625, 20232) | 3840×2160 | 0.141–0.164 ms | 0.094–0.116 ms |
+| Sarzana's river (-13709, -5158) | 3840×2160 | 0.102–0.115 ms | 0.119–0.120 ms |
+| Monzone's river (-483, 370) | 3840×2160 | 0.104–0.116 ms | 0.149–0.219 ms |
 
-- **The frame is the same to the byte** as the merge-base's view draws, in all 348 frames compared
-  (318 with water in view, a lake's among them): at noon, in rain at 16:15, fog at 07:45 and a storm
-  at 23:00, at headings 0, 2.1 and 4, at all three zooms, at 1280×720 and at 1003×617. The last 192
-  had the skip's 1 cm to spare and `plus`; the table and the other 156 came before them, and both can
-  only step over less.
-- **What it costs where it cannot help:** at most 7,528 reads more than a texel a step, in views with
-  little water or none: the 1,728 samples and one block read a water texel.
-- **SwiftShader's times** are a hint only, as it runs shaders on the CPU. Over 7 rounds of 3
-  frames in turns, the Magra's mouth took a median 109.1 ms (100.5–110.2) against the merge-base's
-  153.4 (146.3–154.6), and 88 to 89 with the switch off, so the mirror took 20.5 ms against 65.2; the
-  Magra by Aulla (-13321, 5745) 138.3 (131.3–141.2) against 161.0 (157.8–163.2), the mirror 10.6
-  against 33.3. With no water in view the ranges overlap: Sarzana 140.2 against 131.6 ms, Monzone
-  station 222.9 against 214.6. GPU times are not measured.
+- **A narrow river between banks gains nothing.** Its rays meet a bank after a few texels, so they
+  try blocks they cannot step over: at Monzone's the mirror costs 0.03–0.12 ms more at 3840×2160.
+- **A vertex stage that reads the scene's target costs about 0.2 ms a frame.** The first blocks (2 × 8
+  texels, 2026-12-25, measured then on a CPU renderer only) sampled its alpha there, to write none
+  where little water was in view. On the M5 Pro they cost 0.19–0.27 ms at Monzone station and
+  Sarzana, with no water in view, and 0.37–0.41 ms at the Magra's mouth, more than the march alone.
+  With no texture read there, writing no block and writing them all cost the same (0.039 ms each at
+  Monzone station, in one run under load).
+- **The heights were chosen at the Magra's mouth at 3840×2160**, where the march alone cost 0.25 ms:
+  2 × 8 blocks alone 0.18 ms, 2 × 16 alone 0.14 ms, 4 and 32 rows 0.11 ms, 4 and 16 rows 0.13 ms,
+  4 and 64 rows 0.15 ms, and 2, 8 and 32 rows 0.11 ms, but 0.03 ms dearer than 4 and 32 at Monzone's
+  river. Blocks 4 texels wide cost more than 2 at both.
+- **The frame is the same to the byte** as the texel march's, in all 648 frames compared (538 with
+  something mirrored): the Magra's mouth, Monzone station, two reaches of Monzone's river, Sarzana
+  and its river, Aulla and the Magra by it and a lake, at noon, in fog at 07:45 and a storm at 23:00,
+  at headings 0, 0.7, 2.1 and 4, at all three zooms, at 1280×720 and at 1003×617.
 - **The step has to add the stride as the march does.** A prototype that jumped by the stride times 8
   drew 18 pixels differently, by up to 12 of 255, at Monzone (-483, 370), heading 2.1. The water's
   depths round, so level water's ray drifts too, there by 0.007 texel a step; after 69 steps the

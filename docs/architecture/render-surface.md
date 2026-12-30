@@ -130,7 +130,7 @@ order.
   the sky host's construction, and three's `compile` builds hidden meshes too. Nor do the falling
   leaves and the fireflies: both wait in the scene from `makeEffects`, the leaves in the smoke's
   program and the fireflies' points with their own, whether Ambient life is on or off.
-- 27 programs at "Press any key" (seed 42, 2026-12-25): the water reflections' depth blocks added 1
+- 27 programs at "Press any key" (seed 42, 2026-12-30): the water reflections' depth blocks added 1
   to the 26 before them, drawn once behind the title card whether the switch is on or off; 27 held
   after the switch went off and on in play and behind the settings. 26 before it (2026-12-20): the
   fireflies' points added 1 to the 25 before them, and the falling leaves none; 26 held with 43
