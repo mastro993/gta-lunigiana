@@ -690,3 +690,18 @@ test("snow hushes the valley: a car farther off is fainter, a street's reverb dr
       steps(CALM).every((snow) => snow === false),
   )
 })
+
+test("tyres roll on the ground under the wheels as it is: wet after rain, snow-covered in snow, dry and bare on a fine day", () => {
+  const tyres = (weather: WeatherValue) => {
+    const director = rig()
+    director.hear(
+      world(MEADOW, { vehicles: [car(1, "panda", away(MEADOW, 10, SOUTH), { vx: 14 })], weather }),
+    )
+    const sound = director.held().get("tyres:1")?.sound
+    return sound?.kind === "tyres" ? { wet: sound.wet, snow: sound.snow } : undefined
+  }
+  assert.deepEqual(tyres(CALM), { wet: 0, snow: 0 })
+  assert.deepEqual(tyres({ ...CALM, wet: 0.7 }), { wet: 0.7, snow: 0 })
+  const snowy = tyres(SNOWY)
+  assert.ok(snowy !== undefined && snowy.snow > 0.9 && snowy.wet < 0.1, JSON.stringify(snowy))
+})

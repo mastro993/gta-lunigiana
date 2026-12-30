@@ -1,9 +1,10 @@
 /**
  * Every vehicle sound: engines (the listener's own from the driver's seat) at the sim's revs and load,
  * worn by its damage and cut by its misfires, a destroyed vehicle's fire until it blows up and the
- * blast, tyres rolling and skidding, horns and the Carabinieri siren (both dead with the engine), the
- * truck's reversing beeper, crashes into walls, vehicles and the ground, the suspension bottoming out,
- * scrapes along walls and the ground, people and animals hit (a person who lives groans), AI honks,
+ * blast, tyres rolling and skidding on the ground under them, as wet and as snowy as it is there, horns
+ * and the Carabinieri siren (both dead with the engine), the truck's reversing beeper, crashes into
+ * walls, vehicles and the ground, the suspension bottoming out, scrapes along walls and the ground,
+ * people and animals hit (a person who lives groans), AI honks,
  * a bus's brakes sighing at its stops, and the doors and starter of the listener getting in and out. A crash knows both bodies and how
  * worn each is where it was hit, the wall's or the ground's material and the ground under the car; a
  * scrape, the material; a blast, the ground its debris rains on. Sounds of the listener's own car are
@@ -16,6 +17,8 @@
 import { forwardSpeed } from "../../sim/body.ts"
 import { wheelsAt } from "../../sim/chassis.ts"
 import { surfaceAt } from "../../sim/map/surface.ts"
+import { airAt } from "../../sim/sky/climate.ts"
+import { underfoot } from "../../sim/sky/underfoot.ts"
 import { VEHICLES, type VehicleModel } from "../../sim/vehicles.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { mixGain } from "../acoustics.ts"
@@ -350,12 +353,14 @@ export const makeVehicles = () => {
       for (const id of sirens) if (byId.get(id)?.running !== true) sirens.delete(id)
 
       for (const [id, { until }] of skids) if (until <= now) skids.delete(id)
+      // The weather on the ground under the wheels, as the physics reads it for their grip.
+      const weatherUnder = underfoot(heard.weather, airAt(heard.sky.seconds, heard.weather))
       for (const v of heard.vehicles) {
         const at = sourceOf(v),
           key = keyOf(v.id),
           forward = forwardSpeed(v, v.angle),
           speed = Math.hypot(v.vx, v.vy),
-          level = levelOf(v)
+          level = wheelsAt(VEHICLES[v.model], v)
         const catches = cranking.get(v.id)
         if (v.running && (catches === undefined || catches <= now)) {
           const engine = {
@@ -379,12 +384,15 @@ export const makeVehicles = () => {
         const skid = skids.get(v.id)
         // In the air or on its side the tyres touch nothing; standing, they sound only while they skid.
         if (v.wheelsDown && (speed > ROLLING || skid !== undefined)) {
+          const ground = weatherUnder(v.x, v.y, level)
           const tyres = {
             kind: "tyres",
             speed,
             skid: skid?.amount ?? 0,
             slip: skid?.slip ?? 0,
             surface: skid?.surface ?? surfaceAt(v.x, v.y, level),
+            wet: ground.wet,
+            snow: ground.snow,
             heavy: heavy(v.model),
           } as const
           frame.hold(`tyres:${v.id}`, tyres, frame.path(key, at, LEVELS.tyres, { doppler: true }))

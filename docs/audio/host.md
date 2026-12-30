@@ -140,7 +140,8 @@ level meter.
 
 Each continuous kind has Hold / Release and each one-shot Play, with a control for every param
 (sliders, menus, checkboxes): the engine's `model` (the vehicles' and the ATR 220's), `rpm`
-(0–7000), `load`, `variant`, `damage` and `misfire`, the tyres' `speed`, `skid` and `slip`. The
+(0–7000), `load`, `variant`, `damage` and `misfire`, the tyres' `speed`, `skid`, `slip` and the ground's `wet`
+and `snow` (0–1). The
 rolling voice's only control is its speed `v` (−40 to 40 m/s): an ATR 220 rolls on along joints 36 m
 apart as the page plays it (`railsAt`), so its axles clack; the brakes' `speed` (0–8 m/s) and
 `brake`, a train's honk's `urgent`. The crash's are flat: speed and mass (0.1–30 t) sliders, the
@@ -162,7 +163,7 @@ played under its `MOST_DB` cap, as the game plays it. The first press starts the
 ### Render all
 
 **Render all** (also `window.lab.renderAll()`, which returns the rows) renders every voice and
-shot offline at 48 kHz at a few representative params (169 renders: 91 voices and 78 shots, each
+shot offline at 48 kHz at a few representative params (195 renders: 107 voices and 88 shots, each
 shot given 22 s, room for a 20 s thunder) and tabulates peak, RMS (dBFS), spectral centroid
 (`measure.ts`), NaNs and length. It flags silence (peak under 1e-4), clipping (over 0.95), an
 engine as new at the redline under full load peaking outside 0.42–0.6 ("off nominal": its trim
@@ -173,8 +174,10 @@ NaNs, and any sound left after a voice's stop or a shot's end. Each engine plays
 redline off the throttle at 0.99 (its loudest knock), a Panda at 3000 rpm and half load at damage
 0.9 misfiring in every other 0.25 s window (its params changed frame by frame, as the director
 holds them), and the fire; the tyres a full slide at the Giulia's top speed, rolling, a standing
-burnout, a locked wheel and an ABS stop at the limit, and in sand a full slide at the Giulia's top
-speed and a standing spin. The crashes cover a matrix, each at the
+burnout, a locked wheel and an ABS stop at the limit, in sand a full slide at the Giulia's top
+speed and a standing spin, a Panda at 50 km/h on a damp and on a fully wet road, wet setts, the truck
+on a wet road, the full slide at the Giulia's top speed on a wet road, and a Panda rolling and
+sliding in snow. The crashes cover a matrix, each at the
 sim's mass (the car's, the reduced mass of two): a Panda into a house wall at 2 (a bump), 5, 14
 and 20 m/s, a Panda–Panda at 10, a Panda–truck at 12, an Ape into stone at 8, the Giulia into the
 guard rail at 12, a Panda into a tree at 10 and into earth at 8, a side hit at 12, the Giulia

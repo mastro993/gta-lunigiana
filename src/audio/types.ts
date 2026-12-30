@@ -333,13 +333,18 @@ export type Continuous =
       readonly damage: number
       readonly misfire: boolean
     }
-  /** Rolling noise, squeal or gravel crunch: `speed` m/s over the ground, `skid` 0…1 past the tyres' grip, sliding at `slip` m/s. */
+  /**
+   * Rolling noise, squeal or gravel crunch: `speed` m/s over the ground, `skid` 0…1 past the tyres' grip, sliding at `slip` m/s,
+   * on `surface` as `wet` (0…1) and as snow-covered (`snow`, 0…1) as the ground under the wheels is.
+   */
   | {
       readonly kind: "tyres"
       readonly speed: number
       readonly skid: number
       readonly slip: number
       readonly surface: Surface
+      readonly wet: number
+      readonly snow: number
       readonly heavy: boolean
     }
   /** Grinding along a wall at `speed` m/s, on `material`. */

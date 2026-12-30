@@ -138,6 +138,8 @@ test("tyres play the sim's skids: a standing burnout squeals on the skidding whe
     skid: 1,
     slip: 8,
     surface: "asphalt",
+    wet: 0,
+    snow: 0,
     heavy: false,
   })
   // A frame with no sim step reports no skid: the last one holds for 50 ms, then the tyres fall silent (standing, nothing rolls).
@@ -148,6 +150,8 @@ test("tyres play the sim's skids: a standing burnout squeals on the skidding whe
     skid: 1,
     slip: 8,
     surface: "asphalt",
+    wet: 0,
+    snow: 0,
     heavy: false,
   })
   director.hear(world(MEADOW, { vehicles: [car(1, "panda", at, FULL)] }), 3)
@@ -159,6 +163,8 @@ test("tyres play the sim's skids: a standing burnout squeals on the skidding whe
     skid: 0,
     slip: 0,
     surface: surfaceAt(at.x, at.y),
+    wet: 0,
+    snow: 0,
     heavy: false,
   })
   director.hear(world(MEADOW, { vehicles: [car(1, "panda", at, { vx: 20, wheelsDown: false })] }))

@@ -140,6 +140,24 @@ export const railsAt = (v: number, t: number): Rails => {
 /** The rolling voice's renders: at its top speed, where it peaks near 0.5, at the line's 80 km/h, and crawling at 20 km/h. */
 const RAILS_SPEEDS = [RAILS_TOP, 80 / 3.6, 20 / 3.6] as const
 
+/** Tyres rolling at `speed` m/s, `skid` past their grip and sliding at `slip` m/s on `surface`: a car's, on dry, bare ground unless `more` says. */
+const tyresOn = (
+  speed: number,
+  skid: number,
+  slip: number,
+  surface: Surface,
+  more: { readonly wet?: number; readonly snow?: number; readonly heavy?: boolean } = {},
+): Extract<Continuous, { readonly kind: "tyres" }> => ({
+  kind: "tyres",
+  speed,
+  skid,
+  slip,
+  surface,
+  wet: more.wet ?? 0,
+  snow: more.snow ?? 0,
+  heavy: more.heavy ?? false,
+})
+
 /** "Render all": representative params per voice (rendered 2 s) and per shot. */
 const VOICE_RENDERS = {
   // Each model at the redline under full load (its trim's calibration: flagged off nominal outside 0.42–0.6), idling, and worn at the redline
@@ -164,18 +182,28 @@ const VOICE_RENDERS = {
   ],
   tyres: [
     // The loudest intended case, a full slide at the Giulia's top speed: peaks near 0.5.
-    { kind: "tyres", speed: 40, skid: 1, slip: 12, surface: "asphalt", heavy: false },
-    { kind: "tyres", speed: 14, skid: 0, slip: 0, surface: "asphalt", heavy: false },
-    { kind: "tyres", speed: 20, skid: 0.6, slip: 6, surface: "asphalt", heavy: false },
-    { kind: "tyres", speed: 10, skid: 0, slip: 0, surface: "stone", heavy: false },
-    { kind: "tyres", speed: 15, skid: 0.5, slip: 3, surface: "gravel", heavy: true },
+    tyresOn(40, 1, 12, "asphalt"),
+    tyresOn(14, 0, 0, "asphalt"),
+    tyresOn(20, 0.6, 6, "asphalt"),
+    tyresOn(10, 0, 0, "stone"),
+    tyresOn(15, 0.5, 3, "gravel", { heavy: true }),
     // Sand's hiss: a full slide at the Giulia's top speed (its loudest), and a car spinning its wheels where it stands.
-    { kind: "tyres", speed: 40, skid: 1, slip: 12, surface: "sand", heavy: false },
-    { kind: "tyres", speed: 0, skid: 1, slip: 8, surface: "sand", heavy: false },
+    tyresOn(40, 1, 12, "sand"),
+    tyresOn(0, 1, 8, "sand"),
     // A standing burnout, a locked wheel, ABS braking at the limit.
-    { kind: "tyres", speed: 0, skid: 1, slip: 8, surface: "asphalt", heavy: false },
-    { kind: "tyres", speed: 15, skid: 1, slip: 15, surface: "asphalt", heavy: false },
-    { kind: "tyres", speed: 20, skid: 0.25, slip: 3, surface: "asphalt", heavy: false },
+    tyresOn(0, 1, 8, "asphalt"),
+    tyresOn(15, 1, 15, "asphalt"),
+    tyresOn(20, 0.25, 3, "asphalt"),
+    // A Panda at 50 km/h on a damp and on a fully wet road (against the dry row above), wet setts, the truck on a wet road, and the
+    // loudest wet case, the full slide at the Giulia's top speed on it.
+    tyresOn(50 / 3.6, 0, 0, "asphalt", { wet: 0.2 }),
+    tyresOn(50 / 3.6, 0, 0, "asphalt", { wet: 1 }),
+    tyresOn(10, 0, 0, "stone", { wet: 1 }),
+    tyresOn(20, 0, 0, "asphalt", { wet: 1, heavy: true }),
+    tyresOn(40, 1, 12, "asphalt", { wet: 1 }),
+    // Snow: a Panda rolling through it at 50 km/h, and sliding in it.
+    tyresOn(50 / 3.6, 0, 0, "asphalt", { snow: 1 }),
+    tyresOn(15, 1, 8, "asphalt", { snow: 1 }),
   ],
   // Full grinding from 12 m/s, where every material peaks near 0.5; masonry slower, and the guard rail's squeal at 2.5 m/s.
   scrape: [
