@@ -303,8 +303,7 @@ meets the sea at (−5128, −12379), 2.2 km outside the play area, and the othe
 
 Where OSM maps a path's bridge or tunnel too short to clear what it crosses from its ends at grade,
 the two ways stay within 2 m (`levels.map-test.ts` leaves out those no fit of the path pass could
-clear); the steps' bridge 717897184/1065384887 at (−16438, 5072) is `deckEndsShut`'s known one
-([Checks: decks and tunnels](checks-decks-tunnels.md)). Lunigiana's [1311831119, 1311831121], which `KNOWN` listed,
+clear). Lunigiana's [1311831119, 1311831121], which `KNOWN` listed,
 clears 4.0 m since the path over the bore is fitted from its clearance before the approach out of it
 (issue #20).
 

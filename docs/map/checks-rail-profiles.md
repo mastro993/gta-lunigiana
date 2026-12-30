@@ -130,7 +130,8 @@ the bore that ends at it stays on the street, a bore ending at a door ends under
 class's grade, holds the cell where it meets a deck at the deck's level, keeps the clearance over a
 tunnel and under a bridge it crosses, fits a path again when a later approach sets the level of a
 vertex it shares, and lets a path over a bore lie on the finished grid where that keeps its
-clearance; `indoor-ends.test.ts` joins a lift to the ways of one level, never a bore or a bridge to
+clearance; `end-falls.test.ts` lets a path or steps fall off a bridge's end at its class's grade
+alone, from way to way, by the shortest way and as far as the next level set; `indoor-ends.test.ts` joins a lift to the ways of one level, never a bore or a bridge to
 a way on another, and reads a bore's dead end at a door as indoors, one a way goes on from or at no
 door as a mouth; `floors.test.ts` reads each building's floor off the ground as it stood before the
 approaches.
