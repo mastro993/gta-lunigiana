@@ -81,12 +81,32 @@ test("a city wall in a street's carriageway stands at its edge, on its own side;
     [100, 0],
   ])
   assert.deepEqual(besideStreets([wall(4, 10, 0.5, 90, 0.5)], [path]), [wall(4, 10, 0.5, 90, 0.5)])
+  // Within 1.2 m of the street's centreline, where a way through a wall opens it, it is moved all the same (#346's review).
+  assert.equal(besideStreets([wall(4, 10, 0.4, 90, 0.4)], [street]).length, 1)
   // Between two streets 4 m apart it has no room: it is open there.
   const twin = road("residential", 6, [
     [0, 4],
     [100, 4],
   ])
   assert.deepEqual(besideStreets([wall(4, 10, 2, 90, 2)], [street, twin]), [])
+})
+
+test("a street through a city wall opens it over its whole width, square to it, aslant or with a vertex on its centreline", () => {
+  const street = road("residential", 6, [
+    [0, -50],
+    [0, 50],
+  ])
+  for (const line of [
+    [-20, 0, 20, 0],
+    [-20, -10, 20, 10],
+    [-20, 0, 0, 0, 20, 0],
+    [-20.2, 0, 20, 0],
+  ]) {
+    const walls = besideStreets([wall(4, ...line)], [street])
+    assert.equal(walls.length, 2, line.join(" "))
+    assert.ok(walls[0]!.pts.every((x, k) => k % 2 === 1 || x <= -2.9))
+    assert.ok(walls[1]!.pts.every((x, k) => k % 2 === 1 || x >= 2.9))
+  }
 })
 
 test("city walls of one height that meet end to end are one, whichever way each is drawn; of two heights they stay apart", () => {

@@ -42,9 +42,9 @@ house or a `palazzo`.
 
 ## City walls are gaps where OSM draws a path on their line
 
-OSM maps a city wall ([City walls](features-roads.md#city-walls)) as a line, and some footways on the
-same nodes or under 0.75 m beside it: the walk round the Castello del Piagnaro at Pontremoli, the
-pavement of Via Dogana Vecchia and the south of Via Cittadella at Sarzana. The wall is left out
+OSM maps a city wall ([City walls](features-roads.md#city-walls)) as a line, and some footways on
+the same nodes or under 0.75 m beside it: the walk round the Castello del Piagnaro at Pontremoli,
+the pavement of Via Dogana Vecchia and the south of Via Cittadella at Sarzana. The wall is left out
 along those, as no data says which side of it the path runs. A wall with no `height` tag stands 4 m
 high and every wall is 0.7 m thick, however thick the real one is; a wall that holds up a terrace
 rises its height over the ground on its line, so it stands proud of the terrace too.

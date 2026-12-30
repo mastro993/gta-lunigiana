@@ -65,8 +65,8 @@ const MOVES = 4
 
 /**
  * `walls`, each stretch that stands in the carriageway of a drivable road at grade moved out to its
- * edge, w/2 from its centreline, on the side it stands; where the streets leave it no room, open. A
- * wall no street reaches keeps its vertices. OSM draws Caprigliola's walls 1.3 to 2 m off the
+ * edge, w/2 from its centreline, on the side it stands; open where it crosses the road, and where the
+ * streets leave it no room. A wall no street reaches keeps its vertices. OSM draws Caprigliola's walls 1.3 to 2 m off the
  * centrelines of the streets inside them, w/2 2.8 to 3.7 m: left there, two cars could not pass
  * (`fitLanes`), and Via Portello and Via Sotto 'l Po, 0.6 km, held no traffic.
  */
@@ -78,19 +78,23 @@ export const besideStreets = (
   for (const r of roads)
     if (isDrivable(r.cls) && r.tunnel !== true && r.bridge !== true)
       streets.addLine(r.pts, r.w / 2, null)
-  /** The point off (x, y) at the edge of the street it stands deepest in, or undefined when it stands in none. */
-  const out = (x: number, y: number): P | undefined => {
-    let deepest = 1e-6,
-      to: P | undefined
+  /** How deep (x, y) stands in the street it stands deepest in, m, and the point at that street's edge on its side (itself on the very centreline); undefined when it stands in none. */
+  const inStreet = (
+    x: number,
+    y: number,
+  ): { readonly depth: number; readonly edge: P } | undefined => {
+    let found: { readonly depth: number; readonly edge: P } | undefined
     streets.within(x, y, ({ ax, ay, bx, by, r }, d2, t) => {
       const d = Math.sqrt(d2)
-      if (r - d <= deepest || d === 0) return
-      deepest = r - d
+      if (r - d <= (found?.depth ?? 1e-6)) return
       const cx = ax + (bx - ax) * t,
         cy = ay + (by - ay) * t
-      to = [cx + ((x - cx) * r) / d, cy + ((y - cy) * r) / d]
+      found = {
+        depth: r - d,
+        edge: d === 0 ? [x, y] : [cx + ((x - cx) * r) / d, cy + ((y - cy) * r) / d],
+      }
     })
-    return to
+    return found
   }
   return walls.flatMap((wall) => {
     const { pts } = wall,
@@ -100,17 +104,21 @@ export const besideStreets = (
         n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / READ))
       for (let j = 1; j <= n; j++) reads.push([ax + ((bx - ax) * j) / n, ay + ((by - ay) * j) / n])
     }
-    if (reads.every(([x, y]) => out(x, y) === undefined)) return [wall]
+    if (reads.every(([x, y]) => inStreet(x, y) === undefined)) return [wall]
     const runs: Array<Array<P>> = [[]]
     for (const read of reads) {
       let at = read,
-        to = out(...at)
-      for (let move = 0; move < MOVES && to !== undefined; move++) {
-        at = to
-        to = out(...at)
+        street = inStreet(...at)
+      for (let move = 0; move < MOVES && street !== undefined; move++) {
+        at = street.edge
+        street = inStreet(...at)
       }
-      if (to === undefined || Math.hypot(to[0] - at[0], to[1] - at[1]) < MOVED_TOL)
-        runs.at(-1)!.push(at)
+      const last = runs.at(-1)!.at(-1)
+      // Across the street from the point before it: the wall crosses there.
+      const across =
+        last === undefined ? undefined : inStreet((last[0] + at[0]) / 2, (last[1] + at[1]) / 2)
+      if ((across?.depth ?? 0) > READ) runs.push([])
+      if ((street?.depth ?? 0) < MOVED_TOL) runs.at(-1)!.push(at)
       else runs.push([])
     }
     return runs.flatMap((run) => {
@@ -151,7 +159,7 @@ export const joined = (walls: ReadonlyArray<Barrier>): Array<Barrier> => {
   return out
 }
 
-/** The city walls as they stand among `roads`: open at their gates and the ways through them, clear of the streets beside them. */
+/** The city walls as they stand among `roads`: open at their gates, clear of the streets beside them and open at the ways through them. */
 export const cityWalls = (osm: Osm, roads: ReadonlyArray<RoadF>): Array<Barrier> =>
-  // Opened before a stretch on either side of a road is moved off it, and again as it may be moved onto a path.
-  joined(openBarriers(besideStreets(openBarriers(extractCityWalls(osm), roads), roads), roads))
+  // Moved first: a street beside a wall whose middle reaches it (29.9 m of Fosdinovo's by Via Giuseppe Mazzini) would open it.
+  joined(openBarriers(besideStreets(extractCityWalls(osm), roads), roads))

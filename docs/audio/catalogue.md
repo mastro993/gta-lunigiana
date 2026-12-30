@@ -103,30 +103,30 @@ crash: centroid 1.5–1.8 kHz, band flatness 0.33–0.51, octaves within 5 dB fr
 
 A crash's params say what met: `body` is the Impact's `car` (query order, not necessarily the one
 that struck; model and zone), `against` either the wall's or the ground's `material` or the other
-vehicle's body (the contact sounds the same from either car). Each body carries its
-`worn`: the director's record of the hardest crush (the barrier-equivalent speed, `crushSpeeds`
-in `synth/crash/hit.ts`) that zone of that vehicle took before, so a mirror, a window, a lamp, a
+vehicle's body (the contact sounds the same from either car). Each body carries its `worn`: the
+director's record of the hardest crush (the barrier-equivalent speed, `crushSpeeds` in
+`synth/crash/hit.ts`) that zone of that vehicle took before, so a mirror, a window, a lamp, a
 windscreen or an airbag that went then does not go again. `surface` is what debris lands on: read
 like a tyre's under the car for a wall hit (its contact point lies on the house front, often on a
 verge or a paved strip off the street), at the contact point between two cars or under a car that
 struck the ground. The ground a car lands or rolls on is no drive wall, so `wallAt` (which would
 find the nearest house, trunk or rail within 3 m) is not asked: the road and paving (`asphalt`,
 `stone`) crash against `road` (a heavy thump under the car's weight, the body grating on it) and
-scrape like `masonry`, loose ground (`gravel`, `dirt`, `grass`, `leaves`, `sand`) like `earth`
-(the soft, slow contact, the thud, dirt sprayed up). The material of a
-drive wall (`wallAt` in `places.ts`) is that of the nearest wall source within 3 m of the contact
-point, if it is the wall the car met (within 0.6 m of the nearest drive wall of any kind): a tree
-trunk (`tree`); a building's walls by type (a greenhouse `glass`, the other industrial types,
-substations and silos among them, `sheet`, the historic homes but the villas, churches, towers, castles, metati and
-ruins `stone`, the rest `masonry`); a barrier (a guard rail `rail`, a wall and a city wall `stone`, a cliff and a breakwater's or
-a groyne's outline `rock`); else the
-bank itself: `rock` in the bare-stone covers (a quarry's cut face, a crag, scree), and anything
-else, a steep bank or the end of the map, is `earth`, though trees stand a metre
-or two off it (35 % of the probes 0.15 m off the map's banks read `tree` before that rule, 3.6 %
-after). The barriers measured are those of the contact point's tile (`placeAt`; most in
-Sarzana's, with its walls): a tile holds every barrier within 32 m of it, so it holds all within 3 m of the
-point. On a tie the first offered wins: trunks, buildings in the broad phase's order, then barriers
-in the whole map's. The buildings' lattice counts from the lowest building's corner, so a part that
-adds buildings far off turns a tie either way: with the Cisa's part (the corner at x −28424.8) the
-substation 22125 and the garage 54246, which shares its longest edge, are parted by a cell line,
-and the test reads each kind's wall at a point no other building comes within 0.5 m of.
+scrape like `masonry`, loose ground (`gravel`, `dirt`, `grass`, `leaves`, `sand`) like `earth` (the
+soft, slow contact, the thud, dirt sprayed up). The material of a drive wall (`wallAt` in
+`places.ts`) is that of the nearest wall source within 3 m of the contact point, if it is the wall
+the car met (within 0.6 m of the nearest drive wall of any kind): a tree trunk (`tree`); a
+building's walls by type (a greenhouse `glass`, the other industrial types, substations and silos
+among them, `sheet`, the historic homes but the villas, churches, towers, castles, metati and ruins
+`stone`, the rest `masonry`); a barrier (a guard rail `rail`, a wall and a city wall `stone`, a
+cliff and a breakwater's or a groyne's outline `rock`); else the bank itself: `rock` in the
+bare-stone covers (a quarry's cut face, a crag, scree), and anything else, a steep bank or the end
+of the map, is `earth`, though trees stand a metre or two off it (35 % of the probes 0.15 m off the
+map's banks read `tree` before that rule, 3.6 % after). The barriers measured are those of the
+contact point's tile (`placeAt`; most in Sarzana's, with its walls): a tile holds every barrier
+within 32 m of it, so it holds all within 3 m of the point. On a tie the first offered wins: trunks,
+buildings in the broad phase's order, then barriers in the whole map's. The buildings' lattice
+counts from the lowest building's corner, so a part that adds buildings far off turns a tie either
+way: with the Cisa's part (the corner at x −28424.8) the substation 22125 and the garage 54246,
+which shares its longest edge, are parted by a cell line, and the test reads each kind's wall at a
+point no other building comes within 0.5 m of.
