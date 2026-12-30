@@ -1,13 +1,18 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { Group, Vector3 } from "three"
+
 import { MAP } from "../../sim/map/index.ts"
 import { ENCLOSURE_HEIGHTS, type EnclosureKind } from "../../sim/map/kinds.ts"
+import { tilesOver, tileVectors } from "../../sim/map/tiles.ts"
+import { chunkOf } from "../chunks.ts"
 import { enclosurePiece } from "../enclosures.ts"
 import { emptySink } from "../geometry.ts"
 import { terrainY } from "../ground.ts"
 import { barrierPiece } from "../pieces.ts"
-import { residentAround } from "../testing.ts"
+import { residentAround, streamAround } from "../testing.ts"
+import { World } from "../world.ts"
 
 const { x, y } = MAP.spawns.player
 residentAround([{ x, y }], 100)
@@ -52,6 +57,71 @@ test("a fence is seen through: between its kerb and its rails nothing but posts 
     return off > 0.2 && c.over > 0.45 && c.over < 0.7
   })
   assert.deepEqual(between, [])
+})
+
+test("a gap in a hedge changes only the steps it reaches, so each chunk's part of it is drawn alone", () => {
+  const drawn = (gaps: boolean) => {
+    const parts = new Map<number, ReturnType<typeof emptySink>>()
+    enclosurePiece(
+      { kind: "hedge", pts: [x, y, x + 40, y] },
+      gaps
+        ? () => [
+            [0, 0.45],
+            [0.5, 1],
+          ]
+        : undefined,
+    ).draw(
+      (mx) => {
+        const key = Math.round(mx - x)
+        if (!parts.has(key)) parts.set(key, emptySink())
+        return parts.get(key)!
+      },
+      0,
+      0,
+    )
+    return new Map([...parts].map(([key, sink]) => [key, [...sink.solid.position]]))
+  }
+  const whole = drawn(false),
+    broken = drawn(true)
+  assert.deepEqual([...broken.keys()], [...whole.keys()])
+  for (const [middle, position] of whole)
+    // The gap runs from 18 to 20 m along, in the step of 16–20 m.
+    if (middle === 18) assert.notDeepEqual(broken.get(middle), position)
+    else assert.deepEqual(broken.get(middle)?.slice(0, 9), position.slice(0, 9), `${middle} m`)
+})
+
+test("a breach leaves what a world built with it draws, chunk by chunk", () => {
+  // A long hedge near Aulla over two chunks, the breach in one of them.
+  const { pts } = tilesOver(-11200, 4400, -11100, 4500)
+      .flatMap((key) => tileVectors(key).barriers.items)
+      .find(({ kind, pts: line }) => {
+        const [ax, ay, bx, by] = [line[0]!, line[1]!, line[2]!, line[3]!]
+        return (
+          kind === "hedge" &&
+          Math.hypot(bx - ax, by - ay) > 24 &&
+          chunkOf(ax, ay) !== chunkOf(ax + (bx - ax) * 0.6, ay + (by - ay) * 0.6)
+        )
+      })!,
+    [ax, ay, bx, by] = [pts[0]!, pts[1]!, pts[2]!, pts[3]!],
+    at = { x: ax + (bx - ax) * 0.6, y: ay + (by - ay) * 0.6 },
+    breaches = [{ ...at, r: 1.25 }],
+    focus = new Vector3(at.x, terrainY(at.x, at.y), -at.y)
+  const later = new World(new Group()),
+    fresh = new World(new Group()),
+    before = new World(new Group())
+  for (const world of [later, before]) streamAround(world, focus)
+  later.breach(breaches)
+  fresh.breach(breaches)
+  streamAround(fresh, focus)
+  const drawn = (world: World) =>
+    new Map(
+      [...world.loaded].map(([key, meshes]) => [
+        key,
+        meshes.map((mesh) => [...mesh.geometry.getAttribute("position").array]),
+      ]),
+    )
+  assert.deepEqual(drawn(later), drawn(fresh))
+  assert.notDeepEqual(drawn(later), drawn(before))
 })
 
 test("every kind of enclosure and the city walls have a piece, a guard rail, a cliff and a breakwater none", () => {

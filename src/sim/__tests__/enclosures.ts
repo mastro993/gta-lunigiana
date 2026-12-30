@@ -1,7 +1,7 @@
 /**
  * A stretch of fence, of hedge and of garden wall of the built map with open, level ground either side
- * of it, for the tests that drive at one, look over one and walk through one: found by geometry round
- * Aulla's villette, so they survive a map rebuild.
+ * of it, for the tests that drive at one, look over one and walk through one: found by geometry, so they
+ * survive a map rebuild.
  *
  * @module sim/__tests__/enclosures
  */
@@ -16,8 +16,8 @@ import type { EnclosureKind } from "../map/kinds.ts"
 import { tilesOver, tileVectors } from "../map/tiles.ts"
 import { waterUnder } from "../water/rivers.ts"
 
-/** Where Aulla's villette stand. */
-const AULLA = { x: -12675, y: 6525 }
+/** Where Aulla's villette stand, and how far round them to look, m. */
+const AULLA = { x: -12675, y: 6525, reach: 1200 }
 /** Ground clear of any other wall before and past the enclosure, along the way square to it, m, and either side of that way. */
 const BEFORE = 9
 const PAST = 7
@@ -56,10 +56,9 @@ const clear = (site: Site, own: Segment): boolean => {
   return true
 }
 
-/** The first straight stretch of `kind` of 5 m or more within 1.2 km of Aulla's villette with a clear way across its middle. */
-export const siteOf = (kind: EnclosureKind): Site => {
-  const reach = 1200
-  for (const key of tilesOver(AULLA.x - reach, AULLA.y - reach, AULLA.x + reach, AULLA.y + reach))
+/** The first straight stretch of `kind` of 5 m or more within `reach` m of (x, y) along either axis (round Aulla's villette by default) with a clear way across its middle. */
+export const siteOf = (kind: EnclosureKind, { x, y, reach } = AULLA): Site => {
+  for (const key of tilesOver(x - reach, y - reach, x + reach, y + reach))
     for (const { kind: of, height, pts } of tileVectors(key).barriers.items) {
       if (of !== kind || height !== undefined) continue
       for (let k = 0; k + 3 < pts.length; k += 2) {
@@ -70,7 +69,8 @@ export const siteOf = (kind: EnclosureKind): Site => {
           y: (ay + by) / 2,
           angle: Ops.atan2(by - ay, bx - ax) + Math.PI / 2,
         }
-        if (clear(site, { ax, ay, bx, by })) return site
+        const near = Math.abs(site.x - x) <= reach && Math.abs(site.y - y) <= reach
+        if (near && clear(site, { ax, ay, bx, by })) return site
       }
     }
   return assert.fail(`no ${kind} with a clear way across it`)

@@ -236,9 +236,11 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
       ends,
       routes,
     )
+  const runs = allRail.filter((r, i) => running[i]! && !lifted(r)),
+    track = runs.map((r) => flatLine(r.pts))
   const offTrack = moveOffTrack(
     roads,
-    allRail.filter((r, i) => running[i]! && !lifted(r)),
+    runs,
     allRail.filter(lifted),
     platforms.map((p) => p.rings),
     dem.at,
@@ -262,7 +264,7 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   const barriers: Array<Barrier> = [
     ...openBarriers([...extractBarriers(osm), ...shore.barriers], roads),
     ...cityWalls(osm, roads),
-    ...enclosures(osm, survey.enclosures ?? [], roads, buildings),
+    ...enclosures(osm, survey.enclosures ?? [], { roads, buildings, track }),
   ]
   collect()
   // Stops and the Equi foot crossing stand where the rail took their nodes.

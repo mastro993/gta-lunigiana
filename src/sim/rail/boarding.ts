@@ -182,6 +182,7 @@ export const exitSpot = (
   end: 0 | 1,
   sides: ReadonlyArray<1 | -1>,
   platform = false,
+  breaches?: ReadonlyArray<Breach>,
 ): PoseValue | undefined => {
   const doors = doorsOf(line, motion, model),
     { angle } = cabOf(line, motion, model)
@@ -194,8 +195,9 @@ export const exitSpot = (
       y: door.y - Ops.cos(at.angle) * side * DOOR_GAP,
     }
     const ground = footZ(spot.x, spot.y, at.z)
-    if (!onOneLevel(ground, at.z) || !standClear(spot, ground)) return []
-    if (walkBy(at, { x: spot.x - at.x, y: spot.y - at.y }, PERSON_RADIUS, ground).blocked) return []
+    if (!onOneLevel(ground, at.z) || !standClear(spot, ground, breaches)) return []
+    const step = { x: spot.x - at.x, y: spot.y - at.y }
+    if (walkBy(at, step, PERSON_RADIUS, ground, breaches).blocked) return []
     // Facing the way the train's end faces: the active cab's way, the far cab's the other.
     return [{ side, pose: { ...spot, angle: end === 0 ? angle : wrapAngle(angle + Math.PI) } }]
   })

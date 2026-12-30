@@ -22,7 +22,10 @@ const lock = (files: Record<string, readonly [digit: string, source: string]>): 
     sources: Object.keys(files).map((_, k) => [k]),
     tags: [],
     files: Object.fromEntries(
-      Object.entries(files).map(([path, [digit]], k) => [path, [digit.repeat(64), 1, k]]),
+      Object.entries(files).map(([path, [digit]], k) => [
+        path,
+        [Buffer.from(digit.repeat(64), "hex").toString("base64url"), 1, k],
+      ]),
     ),
   })
 

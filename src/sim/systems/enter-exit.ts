@@ -176,7 +176,8 @@ export const EnterExit = Game.System(
   },
   ({ queries, resources, commands }) => {
     if (!resources.input.get().actions.action.pressed) return
-    const until = () => resources.time.get().step + Clock.steps(FLEE_TIME)
+    const breaches = resources.breaches.get(),
+      until = () => resources.time.get().step + Clock.steps(FLEE_TIME)
     for (const { entity, data } of queries.player.each()) {
       if (data.down.present) continue
       const driving = data.driving.value()
@@ -187,7 +188,7 @@ export const EnterExit = Game.System(
             { model } = car.value.data.vehicle.get()
           // On the ground beside it, on their footing's level: the ground under it on its wheels' ground.
           const level = data.footing.get().z
-          const door = freeDoor(pose, model, level, resources.breaches.get())
+          const door = freeDoor(pose, model, level, breaches)
           if (door === undefined) continue
           data.pose.set({ x: door.x, y: door.y, angle: pose.angle })
           data.footing.set({ z: footZ(door.x, door.y, level) })
@@ -199,7 +200,7 @@ export const EnterExit = Game.System(
             line = LINES[motion.line]
           if (line === undefined || !boardable(motion.v)) continue
           const model = train.value.data.train.get().model,
-            spot = exitSpot(line, motion, model, 0, cabSides(motion.facing), true)
+            spot = exitSpot(line, motion, model, 0, cabSides(motion.facing), true, breaches)
           // Nowhere to step down: through the train to its far cab, which becomes the active one.
           if (spot === undefined) {
             train.value.data.motion.set(boarded(motion, model, 1))
@@ -227,7 +228,7 @@ export const EnterExit = Game.System(
         }),
         queries.trains.each(),
         ({ data: t }) => ({ motion: t.motion.get(), model: t.train.get().model }),
-        resources.breaches.get(),
+        breaches,
       )
       if (near === undefined) continue
       const { entity: target, data: got } = near.kind === "vehicle" ? near.vehicle : near.train
@@ -250,7 +251,7 @@ export const EnterExit = Game.System(
           wheelsAt(VEHICLES[model], car.chassis.get()),
           Random.draw(resources.rng),
           until(),
-          resources.breaches.get(),
+          breaches,
         )
         if (driver !== undefined) commands.spawn(driver)
         continue
@@ -268,7 +269,9 @@ export const EnterExit = Game.System(
       const [left, right] = cabSides(motion.facing),
         away = near.door.end === 0 && near.door.side === left,
         sides = away ? [right, left] : [left, right]
-      const out = exitSpot(line, motion, model, 0, sides) ?? exitSpot(line, motion, model, 1, sides)
+      const out =
+        exitSpot(line, motion, model, 0, sides, false, breaches) ??
+        exitSpot(line, motion, model, 1, sides, false, breaches)
       if (out === undefined) continue
       const cab = cabOf(line, motion, model)
       commands.spawn(

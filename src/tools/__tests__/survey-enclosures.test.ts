@@ -7,22 +7,27 @@ import { join } from "node:path"
 import { type TestContext, test } from "node:test"
 import { gzipSync } from "node:zlib"
 
-import { utm32ToLatLon } from "../crs.ts"
-import { r1, toLocal } from "../geometry.ts"
+import { DBT_RESIDUAL, gaussBoagaToLatLon, utm32ToLatLon } from "../crs.ts"
+import { type P, r1, toLocal } from "../geometry.ts"
 import { NC5_LINES, nc5LineFile } from "../nc5-lines.ts"
 import { nc5Enclosures, shpEnclosures } from "../survey-enclosures.ts"
 import { whole } from "./osm-fixture.ts"
 import { shpOf } from "./shp-fixture.ts"
 
-const E = 577_010,
-  N = 4_884_780
-/** A line of 10 m, `k` m north of (E, N). */
-const line = (k: number) => [
-  [E, N + k],
-  [E + 10, N + k],
+/** Where the lines stand in the CTRs' and the NC5's coordinates (EPSG:6707), and in the DBT's (EPSG:3003), at Pontremoli. */
+const UTM: P = [577_010, 4_884_780]
+const GAUSS_BOAGA: P = [1_569_500, 4_914_500]
+/** A line of 10 m, `k` m north of (e, n). */
+const line = (k: number, [e, n] = UTM) => [
+  [e, n + k],
+  [e + 10, n + k],
 ]
-const local = (k: number) =>
-  line(k).flatMap(([e, n]) => toLocal(...utm32ToLatLon(e!, n!)).map((v) => r1(v)))
+const local = (k: number, dbt = false) =>
+  line(k, dbt ? GAUSS_BOAGA : UTM).flatMap(([e, n]) =>
+    toLocal(...(dbt ? gaussBoagaToLatLon(e!, n!, DBT_RESIDUAL) : utm32ToLatLon(e!, n!))).map((v) =>
+      r1(v),
+    ),
+  )
 const folder = (t: TestContext) => {
   const dir = mkdtempSync(join(tmpdir(), "enclosures-"))
   t.after(() => rmSync(dir, { recursive: true }))
@@ -63,13 +68,15 @@ test("shpEnclosures reads each source's codes as walls, fences and hedges, and l
       of = Object.entries(codes)
     const { shp, dbf } = shpOf(
       field,
-      of.map(([code], k) => ({ code, line: line(k) })),
+      of.map(([code], k) => ({ code, line: line(k, source === "dbt2k" ? GAUSS_BOAGA : UTM) })),
     )
     writeFileSync(join(dir, "23D11_recinzioni.shp.gz"), gzipSync(shp))
     writeFileSync(join(dir, "23D11_recinzioni.dbf.gz"), gzipSync(dbf))
     assert.deepEqual(
       shpEnclosures(dir, source, whole),
-      of.flatMap(([, kind], k) => (kind === undefined ? [] : [{ kind, pts: local(k) }])),
+      of.flatMap(([, kind], k) =>
+        kind === undefined ? [] : [{ kind, pts: local(k, source === "dbt2k") }],
+      ),
       source,
     )
   }

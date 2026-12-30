@@ -7,8 +7,9 @@ import { wayClear } from "../body.ts"
 import { MENDS_BEYOND } from "../breaches.ts"
 import type { EnclosureKind } from "../map/kinds.ts"
 import { Breaches, Game } from "../schema.ts"
+import { parkedCar, pedestrian } from "../spawning.ts"
 import { inSight } from "../systems/senses.ts"
-import { rolling, start, teleport } from "../testing.ts"
+import { BATTISTI, LOOK, rolling, start, teleport } from "../testing.ts"
 import { across, siteOf } from "./enclosures.ts"
 
 const KMH = 1 / 3.6
@@ -89,6 +90,59 @@ test("a breach lets people walk and see through, is kept by a save, and mends on
     run(1)
     assert.equal(breaches().length, left, `the player ${off} m off`)
   }
+})
+
+test("a person standing before a fence goes through it with the car that hits them", () => {
+  const site = SITES.fence,
+    aside = across({ ...site, angle: site.angle + Math.PI / 2 }, 30),
+    at = across(site, -0.8)
+  const { run, world, heard } = start(
+    [],
+    [
+      { ...aside, angle: 0 },
+      {
+        cars: [rolling("panda", across(site, -4), 60 * KMH, 0)],
+        peds: [
+          pedestrian(
+            LOOK,
+            at,
+            { ...BATTISTI, side: 0 },
+            { mood: "look", until: 600, fx: at.x, fy: at.y },
+          ),
+        ],
+      },
+    ],
+    { alone: true },
+  )
+  run(60)
+  const car = world().vehicles[0]!
+  assert.ok(heard.impacts.some((i) => i.hit === "person"))
+  assert.ok(heard.impacts.some((i) => i.broke?.kind === "fence"))
+  assert.ok((car.x - site.x) * Ops.cos(site.angle) + (car.y - site.y) * Ops.sin(site.angle) > 3)
+})
+
+test("a breach a car stands in stays open however far the player goes", () => {
+  const site = SITES.hedge
+  const { runtime, run } = start(
+    [],
+    [{ ...across(site, -20), angle: 0 }, { cars: [parkedCar("panda", 0xffffff, across(site, 0))] }],
+    { alone: true },
+  )
+  const open = (x: number) =>
+    Game.System(
+      `Test/Open${x}`,
+      { resources: { breaches: Game.System.writeResource(Breaches) } },
+      ({ resources }) =>
+        resources.breaches.set([
+          { x: site.x, y: site.y, r: 1.25 },
+          { x: site.x + x, y: site.y, r: 1.25 },
+        ]),
+    )
+  assert.ok(runtime.tick(Game.Schedule(open(20))).ok)
+  const away = { ...across(site, 0), x: site.x + MENDS_BEYOND + 60 }
+  assert.ok(runtime.tick(Game.Schedule(teleport(away))).ok)
+  run(1)
+  assert.deepEqual(runtime.inspect(BreachList), [{ x: site.x, y: site.y, r: 1.25 }])
 })
 
 test("people see over a garden wall and through a fence, not through a hedge; none of the three lets them walk or strike through", () => {

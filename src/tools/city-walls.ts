@@ -17,7 +17,7 @@ import { openBarriers } from "./walls.ts"
 const CITY_WALL_HEIGHT = 4
 
 /** Whether a node on a wall is a way through it: a gate, a sally port or an entrance. */
-const isGate = ({ barrier, entrance, historic }: Tags): boolean =>
+export const isGate = ({ barrier, entrance, historic }: Tags): boolean =>
   barrier === "gate" ||
   barrier === "sally_port" ||
   barrier === "entrance" ||
@@ -39,7 +39,7 @@ export const taggedHeight = ({ height }: Tags): number | undefined => {
 }
 
 /** `walls`, the line of the way of nodes `nds`, open ARCH m either side of every gate on it. */
-export const openAtGates = (
+const openAtGates = (
   osm: Osm,
   nds: ReadonlyArray<string>,
   walls: ReadonlyArray<Barrier>,

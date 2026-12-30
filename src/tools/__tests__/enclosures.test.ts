@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { distanceToSegment } from "../../sim/collide.ts"
 import { enclosures, extractEnclosures } from "../enclosures.ts"
 import type { RoadF } from "../features.ts"
 import { osmOf, whole } from "./osm-fixture.ts"
@@ -28,16 +29,16 @@ const stood = (
   lines: ReadonlyArray<ReturnType<typeof wall>>,
   roads: ReadonlyArray<RoadF> = [],
   houses: ReadonlyArray<ReadonlyArray<number>> = [],
+  track: ReadonlyArray<ReadonlyArray<number>> = [],
 ) =>
   enclosures(
     NO_OSM,
     lines,
-    roads,
-    houses.map((outer) => ({ outer })),
+    { roads, buildings: houses.map((outer) => ({ outer })), track },
     whole,
   ).map((b) => b.pts)
 
-test("extractEnclosures: OSM's garden walls, fences and hedges, with its height where tagged, open at a gate; no retaining wall, city wall or guard rail", () => {
+test("extractEnclosures: OSM's garden walls, fences and hedges, with its height where tagged and likely; no kerb, retaining wall, city wall or guard rail", () => {
   const osm = osmOf([
     { barrier: "wall", height: "2" },
     { barrier: "fence" },
@@ -45,23 +46,55 @@ test("extractEnclosures: OSM's garden walls, fences and hedges, with its height 
     { barrier: "retaining_wall" },
     { barrier: "city_wall" },
     { barrier: "guard_rail" },
+    { barrier: "wall", height: "33" },
+    { barrier: "wall", height: "0.1" },
   ])
   assert.deepEqual(extractEnclosures(osm, whole), [
     { kind: "wall", height: 2, pts: [0, 0, 50, 0] },
     { kind: "fence", pts: [0, 10, 50, 10] },
     { kind: "hedge", pts: [0, 20, 50, 20] },
+    { kind: "wall", pts: [0, 60, 50, 60] },
   ])
-  osm.nodes.set("1:1", { ...osm.nodes.get("1:1")!, tags: { barrier: "gate" } })
-  const [, fence] = extractEnclosures(osm, whole)
+})
+
+test("a gate OSM maps on an enclosure opens it, and the surveyed line that stands for it", () => {
+  const osm = osmOf([{ barrier: "fence" }])
+  osm.nodes.set("0:1", { ...osm.nodes.get("0:1")!, tags: { barrier: "gate" } })
+  const among = { roads: [], buildings: [], track: [] }
+  const [fence, ...none] = enclosures(osm, [], among, whole)
+  assert.equal(none.length, 0)
   assert.ok(Math.abs(fence!.pts.at(-2)! - 48.8) < 0.3, `the fence ends at ${fence!.pts.at(-2)}`)
+  const [before, after, ...rest] = enclosures(osm, [wall([0, 1], [80, 1])], among, whole)
+  assert.equal(rest.length, 0)
+  assert.equal(before!.kind, "wall")
+  assert.ok(Math.abs(before!.pts.at(-2)! - 48.8) < 0.3 && Math.abs(after!.pts[0]! - 51.2) < 0.3)
+})
+
+test("an enclosure keeps 2 m off the track trains run on", () => {
+  const track = [[0, 0, 100, 0]]
+  assert.deepEqual(stood([wall([10, 1], [90, 1])], [], [], track), [])
+  assert.deepEqual(stood([wall([10, 2.5], [90, 2.5])], [], [], track), [[10, 2.5, 90, 2.5]])
+  const across = stood([wall([50, -10], [50, 10])], [], [], track)
+  assert.equal(across.length, 2)
+  for (const line of across) assert.ok(line.every((v, k) => k % 2 === 0 || Math.abs(v) >= 2))
+})
+
+test("no wall is drawn between two streets' edges where none ran", () => {
+  // Between two streets 7.8 m apart, whose strips meet at y 3.9: past the middle it leaps from one to the other's far side.
+  const streets = [
+    road("residential", 6, [0, 0], [100, 0]),
+    road("residential", 6, [0, 7.8], [100, 7.8]),
+  ]
+  for (const pts of stood([wall([10, 2], [90, 6])], streets))
+    for (let k = 0; k + 3 < pts.length; k += 2)
+      assert.ok(Math.abs(pts[k + 3]! - pts[k + 1]!) < 3, pts.join(" "))
 })
 
 test("OSM's enclosure goes where a surveyed one runs within 2 m of it, and stays past its end", () => {
   const built = enclosures(
     osmOf([{ barrier: "fence" }]),
     [wall([0, 1.5], [20, 1.5])],
-    [],
-    [],
+    { roads: [], buildings: [], track: [] },
     whole,
   )
   assert.deepEqual(built[0], { kind: "wall", pts: [0, 1.5, 20, 1.5] })
@@ -94,6 +127,28 @@ test("an enclosure along a street stands past the strip its walkers and parked c
   assert.deepEqual(stood([wall([10, 1], [90, 1])], [road("path", 1.5, [0, 0], [100, 0])]), [
     [10, 1, 90, 1],
   ])
+})
+
+test("an enclosure past a street's corner goes round it, with no line cut across the strip", () => {
+  const corner = [
+    [0, 0, 50, 0],
+    [50, 0, 50, 50],
+  ] as const
+  const lines = stood(
+    [wall([30, -3], [90, 5])],
+    [road("residential", 6, [0, 0], [50, 0], [50, 50])],
+  )
+  assert.ok(lines.length > 0)
+  for (const pts of lines)
+    for (let k = 0; k + 3 < pts.length; k += 2)
+      for (let t = 0; t <= 1; t += 0.02) {
+        const x = pts[k]! + (pts[k + 2]! - pts[k]!) * t,
+          y = pts[k + 1]! + (pts[k + 3]! - pts[k + 1]!) * t,
+          off = Math.min(
+            ...corner.map(([ax, ay, bx, by]) => distanceToSegment(ax, ay, bx, by, x, y)),
+          )
+        assert.ok(off > 5.15, `${off.toFixed(2)} m off the street at (${x}, ${y})`)
+      }
 })
 
 test("a wall square to a street ends at its strip, one across it opens over it, and a path or a building's passage through a wall opens it", () => {

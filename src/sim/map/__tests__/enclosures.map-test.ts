@@ -7,14 +7,17 @@ import { hasKerbs } from "../../../tools/spawns.ts"
 import { distanceToSegment } from "../../collide.ts"
 import { roadOf, walkSide } from "../../route.ts"
 import { graph, WALL, wallsNear } from "../index.ts"
-import { isDrivable, isEnclosure } from "../kinds.ts"
+import { isBored, isDrivable, isEnclosure } from "../kinds.ts"
 import { bucketed, segsOf, WHOLE } from "./map-checks.ts"
 
 // Map checks (pnpm test:map): every garden wall, fence and hedge of the map (issue #166).
 const ENCLOSURES = WHOLE.barriers.filter((b) => isEnclosure(b.kind))
 const SAID = { wall: WALL.low, fence: WALL.fence, hedge: WALL.hedge } as const
 
-test("the map holds garden walls, fences and hedges, each stopping people and vehicles and saying what it is, in the middle of every stretch", () => {
+test("the map holds garden walls, fences and hedges, each stopping people and vehicles and saying what it is, in the middle of every stretch but at a tunnel's mouth, whose bore opens it", () => {
+  const bores = WHOLE.roads
+    .filter((r) => isBored(r))
+    .flatMap((r) => segsOf(r.pts).map((s) => ({ s, half: r.w / 2 })))
   for (const kind of ["wall", "fence", "hedge"] as const) {
     const lines = ENCLOSURES.filter((b) => b.kind === kind && b.height === undefined)
     assert.ok(lines.length > 1000, `${lines.length} of kind ${kind}`)
@@ -23,6 +26,8 @@ test("the map holds garden walls, fences and hedges, each stopping people and ve
       const s = segsOf(lines[k]!.pts)[0]!,
         x = (s.ax + s.bx) / 2,
         y = (s.ay + s.by) / 2
+      if (bores.some((b) => distanceToSegment(b.s.ax, b.s.ay, b.s.bx, b.s.by, x, y) < b.half + 0.1))
+        continue
       for (const by of ["walk", "drive"] as const)
         assert.ok(
           wallsNear(by, x - 0.5, y - 0.5, x + 0.5, y + 0.5).some(

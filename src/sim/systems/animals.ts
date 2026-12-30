@@ -335,7 +335,16 @@ export const Animals = Game.System(
         const still = vx * vx + vy * vy < 0.01 && Vec2.distanceSquared(spot, pose) < NEAR * NEAR
         const velocity = still
           ? Vec2.zero
-          : followVelocity(pose, spot, at, { x: vx, y: vy }, fauna.run, leader.route.get(), ground)
+          : followVelocity(
+              pose,
+              spot,
+              at,
+              { x: vx, y: vy },
+              fauna.run,
+              leader.route.get(),
+              ground,
+              breaches,
+            )
         const real = place(
           velocity,
           still ? { x: Ops.cos(at.angle), y: Ops.sin(at.angle) } : undefined,

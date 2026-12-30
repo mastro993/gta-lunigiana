@@ -13,6 +13,8 @@ const READ = 0.5
 const MOVED_TOL = 0.1
 /** How often a point is moved off the street it stands deepest in: at a bend or a junction one street's edge may lie in the next's. */
 const MOVES = 4
+/** Two points of a wall read next to each other and moved farther apart than this have no wall between them, m. */
+const LEAP = 2.5
 
 /**
  * `walls`, each stretch that stands in the carriageway of a drivable road at grade, or within
@@ -72,6 +74,12 @@ export const besideStreets = (
       const across =
         last === undefined ? undefined : inStreet((last[0] + at[0]) / 2, (last[1] + at[1]) / 2)
       if ((across?.depth ?? 0) > READ) runs.push([])
+      // Round a street's corner two points moved out stand metres apart, and the line between them cuts it.
+      else if ((across?.depth ?? 0) > MOVED_TOL && inStreet(...across!.edge) === undefined)
+        runs.at(-1)!.push(across!.edge)
+      // Two points moved to different streets' edges: no wall ran between those.
+      else if (last !== undefined && Math.hypot(at[0] - last[0], at[1] - last[1]) > LEAP)
+        runs.push([])
       if ((street?.depth ?? 0) < MOVED_TOL && (at === read || !taken(...at))) runs.at(-1)!.push(at)
       else runs.push([])
     }

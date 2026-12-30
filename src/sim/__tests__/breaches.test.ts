@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { carCircles, carRadius } from "../body.ts"
-import { type Breakable, breakThrough, standing, unbroken } from "../breaches.ts"
+import { type Breach, type Breakable, breakThrough, standing, unbroken } from "../breaches.ts"
 import { type Wall, WALL } from "../map/index.ts"
 import { VEHICLES, type VehicleModel } from "../vehicles.ts"
 
@@ -70,6 +70,9 @@ test("a break costs what the fence takes and no more: less the faster the car, s
   // A hedge behind the fence is paid with it.
   const both = drive("panda", 50, [across(WALL.hedge), across(WALL.fence)])!
   assert.deepEqual([both.kind, both.lost], ["fence", square.lost])
+  // A fence it only brushes, with a hedge ahead, neither sets the price nor saves the hedge.
+  const beside = { ...across(WALL.fence), ax: -4, ay: 0.7, bx: 0, by: 0.6 }
+  assert.equal(drive("panda", 50, [beside, across(WALL.hedge)])?.kind, "hedge")
   // Driving away from it breaks nothing.
   assert.equal(drive("panda", 50, [across(WALL.fence)], Math.PI), undefined)
 })
@@ -84,6 +87,42 @@ test("a breach opens every fence and hedge within it, as wide as the car and hal
   for (const what of [0, WALL.low])
     assert.deepEqual(unbroken([across(what)], [breach]), [across(what)])
   assert.equal(unbroken([across(WALL.hedge)], []).length, 1)
+})
+
+test("a car that goes through a fence aslant breaks it once: the breach is as long as its way through it", () => {
+  for (const [degrees, kmh] of [
+    [0, 50],
+    [30, 50],
+    [45, 50],
+    [60, 80],
+  ] as const) {
+    const angle = (degrees * Math.PI) / 180,
+      fence = [{ ...across(WALL.fence), ay: -60, by: 60 }],
+      circles = carCircles("panda", angle),
+      breaches: Array<Breach> = []
+    let at = { x: -6 * Ops.cos(angle), y: -6 * Ops.sin(angle) },
+      velocity = { x: kmh * KMH * Ops.cos(angle), y: kmh * KMH * Ops.sin(angle) }
+    for (let step = 0; step < 240; step++) {
+      const walls = unbroken(fence, breaches),
+        delta = { x: velocity.x / 60, y: velocity.y / 60 },
+        hit = breakThrough(
+          walls,
+          at,
+          circles,
+          carRadius("panda"),
+          VEHICLES.panda.mass,
+          velocity,
+          delta,
+        )
+      if (hit !== undefined) {
+        breaches.push(hit.breach)
+        velocity = hit.velocity
+      }
+      at = { x: at.x + velocity.x / 60, y: at.y + velocity.y / 60 }
+    }
+    assert.ok(at.x > 5, `${degrees}°: through it`)
+    assert.equal(breaches.length, 1, `${degrees}° at ${kmh} km/h`)
+  }
 })
 
 test("standing: what the breaches leave of a segment, whole where none reaches it, none where they cover it, a stub under 0.1 m gone", () => {

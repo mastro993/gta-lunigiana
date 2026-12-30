@@ -163,9 +163,10 @@ which every road took the same one:
   loses 4 km/h, which only scuffs it. The two must stay apart, since the faster the car, the less it
   loses: at 45 km/h a Panda loses under the 1.5 m/s from which a crash sounds (`CRASH_FROM`).
 - **The breach** is the part of every fence and hedge within half the vehicle's width plus 0.5 m of
-  the contact. One contact pays once, the larger `E` of what it breaks. People, animals and vehicles
+  the car's way through, longer the more aslant it goes. One contact pays once, the larger `E` of what
+  it breaks. People, animals and vehicles
   pass through a breach and see through it.
-- **A breach mends** once the player is more than 400 m from it, the distance at which an unmoved
+- **A breach mends** once the player is more than 400 m from it and no vehicle stands in it, the distance at which an unmoved
   parked car goes. So the list of breaches stays short.
 - **AI traffic and spawns** ignore breaches: lanes, kerbside spots and homes read the map alone.
 

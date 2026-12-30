@@ -23,8 +23,9 @@ export type Breakable = "fence" | "hedge"
 
 /** The energy each takes to break, J: a Panda (1,015 kg) needs 20 km/h square on for a fence and 10 for a hedge. TUNED. */
 const TOUGHNESS: Readonly<Record<Breakable, number>> = { fence: 16_000, hedge: 4_000 }
-/** A breach reaches this far past the sides of the vehicle that made it, m. */
+/** A breach reaches this far past the sides of the vehicle that made it, m, and never farther than this from its middle, however aslant it went through. */
 const PAST = 0.5
+const WIDEST = 4
 /** A breach mends once the player is farther from it than this, m, as an unmoved parked car goes (`PARKING.despawn`). */
 export const MENDS_BEYOND = 400
 /** The shortest stretch of a wall left standing beside a breach, m: a shorter stub holds nothing. */
@@ -112,10 +113,10 @@ const nearestOn = ({ ax, ay, bx, by }: Segment, at: Vec2.Vec2): Vec2.Vec2 => {
 
 /**
  * What a body of mass `mass` kg, a row of `circles` of radius `r` about `at`, breaks among `walls` as
- * it moves by `delta` at `velocity`: undefined when it touches no fence and no hedge, or brings one it
- * touches less than its toughness, ½·m·v² with v its speed square to it, which then stops it as a wall
+ * it moves by `delta` at `velocity`: a fence or a hedge it brings more than its toughness, ½·m·v² with v
+ * its speed square to it; undefined when it touches none, and one it brings less stops it as a wall
  * does. It goes on with what is left of that energy across the line and its whole speed along it. The
- * toughest thing it touches sets the price, once.
+ * toughest thing it breaks sets the price, once: the breach is as long as its way through is aslant.
  */
 export const breakThrough = (
   walls: ReadonlyArray<Wall>,
@@ -129,6 +130,7 @@ export const breakThrough = (
   let hit:
     | {
         readonly kind: Breakable
+        readonly from: Vec2.Vec2
         readonly point: Vec2.Vec2
         readonly normal: Vec2.Vec2
         readonly speed: number
@@ -145,22 +147,31 @@ export const breakThrough = (
       // Square to the wall, or at its end from the end, from the circle's side.
       const normal = Vec2.normalizeOr(Vec2.subtract(nearestOn(wall, from), from), Vec2.zero),
         speed = velocity.x * normal.x + velocity.y * normal.y
-      if (speed <= 0) continue
+      // One it cannot break stops it (`moveCar`), and saves nothing behind it.
+      if (speed <= 0 || speed * speed <= (2 * TOUGHNESS[kind]) / mass) continue
       const tougher = hit === undefined || TOUGHNESS[kind] > TOUGHNESS[hit.kind]
       if (tougher || (kind === hit!.kind && speed > hit!.speed))
-        hit = { kind, point, normal, speed }
+        hit = { kind, from, point, normal, speed }
     }
   }
   if (hit === undefined) return undefined
-  const { kind, point, normal, speed } = hit,
-    left = speed * speed - (2 * TOUGHNESS[kind]) / mass
-  if (left <= 0) return undefined
-  const lost = speed - Math.sqrt(left)
+  const { kind, from, point, normal, speed } = hit,
+    across = Math.sqrt(speed * speed - (2 * TOUGHNESS[kind]) / mass),
+    lost = speed - across,
+    on = { x: velocity.x - normal.x * lost, y: velocity.y - normal.y * lost },
+    // Its sides sweep r of the line square to it, and as much more as it goes on aslant.
+    aslant = Vec2.length(on) / across,
+    reach = Math.min(WIDEST, r * aslant + PAST),
+    // Its middle: where the body goes on through the line, as far from where it touches as the breach yet covers that.
+    way = Vec2.dot(Vec2.subtract(point, from), normal) / across,
+    middle = Vec2.subtract(Vec2.add(from, Vec2.scale(on, way)), point),
+    off = Vec2.length(middle),
+    shift = off > reach - PAST ? (reach - PAST) / off : 1
   return {
-    breach: { x: point.x, y: point.y, r: r + PAST },
+    breach: { ...Vec2.add(point, Vec2.scale(middle, shift)), r: reach },
     kind,
     speed,
     lost,
-    velocity: { x: velocity.x - normal.x * lost, y: velocity.y - normal.y * lost },
+    velocity: on,
   }
 }

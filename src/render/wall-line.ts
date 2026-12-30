@@ -112,7 +112,9 @@ const WHOLE: ReadonlyArray<readonly [number, number]> = [[0, 1]]
 
 /**
  * The piece of what stands along `pts` as `look`, in the solid layer: the stretches of each segment
- * `spans` says, read as it is drawn, the whole of it by default.
+ * `spans` says, read as it is drawn, the whole of it by default. A segment is cut in the same steps
+ * whatever stands of it, each drawn in the chunk its middle lies in, so a gap changes only the steps
+ * it reaches, and the chunks those lie in (`setBreaches` in render/pieces).
  */
 export const wallLinePiece = (
   pts: ReadonlyArray<number>,
@@ -136,22 +138,23 @@ export const wallLinePiece = (
           [ox, oy] = t === 0 ? outAt(pts, k) : t === 1 ? outAt(pts, k + 1) : square
         return { x, y, ground: terrainY(x, y), ox, oy }
       }
+      const n = Math.max(1, Math.ceil(length / step))
       for (const [t0, t1] of spans(ax, ay, ax + dx, ay + dy)) {
-        const n = Math.max(1, Math.ceil((length * (t1 - t0)) / step))
+        const start = Math.floor(t0 * n)
         let from = station(t0)
-        for (let j = 0; j < n; j++) {
-          const t = (part: number) => (part === n ? t1 : t0 + ((t1 - t0) * part) / n),
-            to = station(t(j + 1)),
-            mid = t(j + 0.5),
+        for (let j = start; j < n && j / n < t1; j++) {
+          const t = Math.min(t1, (j + 1) / n),
+            to = station(t),
+            mid = (j + 0.5) / n,
             tris = at(ax + dx * mid, ay + dy * mid).solid
           for (const band of bands) {
             stretch(tris, band, from, to, dx, dy)
             // Its ends: where the line stops or is broken; a ring has none.
-            if (j === 0 && (t0 > 0 || (!ring && k === 0))) end(tris, band, from, -dx, -dy)
-            if (j === n - 1 && (t1 < 1 || (!ring && k === last))) end(tris, band, to, dx, dy)
+            if (j === start && (t0 > 0 || (!ring && k === 0))) end(tris, band, from, -dx, -dy)
+            if (t === t1 && (t1 < 1 || (!ring && k === last))) end(tris, band, to, dx, dy)
           }
           post?.(tris, from.x, from.y)
-          if (j === n - 1 && (t1 < 1 || k === last)) post?.(tris, to.x, to.y)
+          if (t === t1 && (t1 < 1 || k === last)) post?.(tris, to.x, to.y)
           from = to
         }
       }

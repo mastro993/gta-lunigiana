@@ -106,9 +106,11 @@ draws both).
   greens. The colours come from the place its line starts at, so every chunk and session draws the
   same.
 - An enclosure of a hedge's height or less never opens the see-through cut, as the player's head stays
-  in view over it. A wall OSM tags taller does, like a city wall.
+  in view over it. A wall or a hedge OSM tags taller does, like a city wall; a fence never does, as it
+  hides no one.
 - **A breach** is drawn as a gap: each piece asks which stretches of its segments stand (`standing` in
-  `src/sim/breaches.ts`). When the sim's list changes, `World.breach` builds the one or two chunks it
+  `src/sim/breaches.ts`). A segment is cut in the same steps whatever stands of it, so a breach changes
+  only the steps it reaches. When the sim's list changes, `World.breach` builds the one or two chunks it
   touches again and swaps them in the same frame, so a car never drives through a fence still drawn.
 
 ## Lifts

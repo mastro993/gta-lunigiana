@@ -79,7 +79,7 @@ Saved resources:
 | `WeatherRng` | the weather's own random stream: the storm cell and lightning (its first state is the weather seed) |
 | `RailRng` | the railway's own random stream: which way each line's first train runs where either way passes the start, the dwells and the layovers |
 | `Parking` | `seed`, the game's seed (never changed): with a spot's place it hashes whether the spot holds a car, its model and its paint; `wrecked`, the spots whose car was destroyed and has gone, in the order they went, which hold no car again |
-| `Breaches` | the gaps vehicles left in fences and hedges, each `x`, `y` and radius `r` (m), in the order they were made; one goes once the player is more than 400 m from it (`Mend`) |
+| `Breaches` | the gaps vehicles left in fences and hedges, each `x`, `y` and radius `r` (m), in the order they were made; one goes once the player is more than 400 m from it and no vehicle stands in it (`Mend`) |
 | `Score` | `stolen` (vehicles and trains), and `knocked`: people the player's car or train knocked down or killed |
 | `View` | `turns`, the net quarter turns of the camera; driving, the seat nearest the car's heading |
 | `Handling` | the 16 handling knobs ([gameplay.md](../gameplay/handling.md#handling)) |

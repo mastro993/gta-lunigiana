@@ -127,8 +127,9 @@ the 44 traffic vehicles on the map in that time (24 at once) took any damage, at
 
 ## Knockdowns, deaths and score
 
-`Contacts` (`systems/contacts.ts`) resolves touching bodies after physics. Nothing is ever shoved
-through a wall.
+`Contacts` (`systems/contacts.ts`) resolves touching bodies after physics, shoving them apart (`src/sim/shoving.ts`). Nothing is ever
+shoved through a wall; a fence or a hedge breaks behind someone a fast car pushes into it ([Breaking a
+fence or a hedge](driving.md#breaking-a-fence-or-a-hedge)).
 
 - **Car and car**: they separate by mass share and exchange an impulse (restitution 0.2).
 - **Car and a standing person or a light animal** (a dog, a cat, a pig): a car moving into them

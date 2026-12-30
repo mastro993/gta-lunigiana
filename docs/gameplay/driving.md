@@ -137,9 +137,13 @@ until the car brings it enough energy; then it breaks and the car goes on (`brea
   from 4 and 2. The values are TUNED, not measured.
 - **The car keeps** the rest of that energy across the line and its whole speed along it, so there is no
   jump between a car that stops and one that goes through: a Panda at 50 km/h goes on at 46.
-- **The breach** opens every fence and hedge within half the car's width and 0.5 m of the contact.
-  People, animals and vehicles pass and see through it (`Breaches`, saved). It mends once the player is
-  more than 400 m away. Traffic's lanes, the parked spots and the spawns take no notice of it.
+- **The breach** opens every fence and hedge within half the car's width and 0.5 m of where the car goes
+  through, and wider the more aslant it goes, up to 4 m, so it breaks one fence once. People, animals
+  and vehicles pass and see through it (`Breaches`, saved). It mends once the player is more than 400 m
+  away and no vehicle stands in it: mended round a car, the fence would hold it for good. Traffic's
+  lanes, the parked spots and the spawns take no notice of it.
+- **Someone between the car and the fence** goes through it with the car, where a wall pins them and
+  stops the car (`Contacts`).
 - **What it tells the game**: one `Impact` at the speed into the line, with what broke and the speed it
   cost (`broke`). People and animals react to the first, as to any crash; damage counts the second,
   which falls as the car goes faster.

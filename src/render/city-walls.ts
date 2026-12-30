@@ -43,9 +43,9 @@ interface Line {
 /** A wall this high or lower leaves the player's head in view over it, m: the tallest enclosure of its kind's height, the hedge. */
 const SEEN_OVER = ENCLOSURE_HEIGHTS.hedge
 
-/** The walls of the tile that can hide the player: its city walls, and the enclosures OSM tags taller than a hedge. */
+/** The walls of the tile that can hide the player: its city walls, and the garden walls and hedges OSM tags taller than a hedge; a fence is seen through. */
 const tallWalls = derived(({ vectors }: Tile): ReadonlyArray<Barrier> =>
-  vectors.barriers.items.filter(({ height = 0 }) => height > SEEN_OVER),
+  vectors.barriers.items.filter(({ kind, height = 0 }) => kind !== "fence" && height > SEEN_OVER),
 )
 
 /** Whether `line` crosses a city wall or an enclosure as tall, between its foot and its top, short of `reach` along; it reads the tiles under that stretch. */

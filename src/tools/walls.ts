@@ -52,8 +52,9 @@ const saidOf = ({ kind, height }: Barrier): number => {
   if (DRIVE_ONLY.has(kind)) return WALL.drive
   const both = WALL.walk | WALL.drive
   if (kind === "fence") return both | WALL.fence
-  if (kind === "hedge") return both | WALL.hedge
-  return kind === "wall" && (height ?? ENCLOSURE_HEIGHTS.wall) < HIDES_FROM ? both | WALL.low : both
+  if (kind !== "wall" && kind !== "hedge") return both
+  const low = (height ?? ENCLOSURE_HEIGHTS[kind]) < HIDES_FROM ? WALL.low : 0
+  return both | low | (kind === "hedge" ? WALL.hedge : 0)
 }
 
 /**

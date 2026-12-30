@@ -10,6 +10,7 @@ import { join } from "node:path"
 
 import type { EnclosureKind } from "../sim/map/kinds.ts"
 import { local, sheetsOf, type SurveyEnclosure } from "./ctr.ts"
+import { dbtLocal } from "./dbt.ts"
 import { type Clip, toPlay } from "./features.ts"
 import { type P, r1 } from "./geometry.ts"
 import { simplifyLoop } from "./loops.ts"
@@ -39,25 +40,30 @@ export const DBT_CODES: Codes = {
 /** The name the pinned enclosure layers share (`<key>_recinzioni`). */
 export const ENCLOSURES = "recinzioni"
 
-/** Which field of each shapefile source holds its code, and what each code is. */
+/** Which field of each shapefile source holds its code, what each code is, and its coordinates in local metres: the DBT's are in another projection than the rest. */
 const SOURCES = {
-  ctr2019: { field: "Cod_CTR", codes: CTR_CODES, encoding: "latin1" },
-  ctr2009: { field: "Codice", codes: CTR_CODES, encoding: "latin1" },
-  dbt2k: { field: "el_div_ty", codes: DBT_CODES, encoding: "utf8" },
+  ctr2019: { field: "Cod_CTR", codes: CTR_CODES, encoding: "latin1", place: local },
+  ctr2009: { field: "Codice", codes: CTR_CODES, encoding: "latin1", place: local },
+  dbt2k: { field: "el_div_ty", codes: DBT_CODES, encoding: "utf8", place: dbtLocal },
 } as const
 
 /** How far a line may stray from its vertices, m. */
 const TOL = 0.15
 
 /**
- * The line `pts` in the surveys' coordinates as the enclosures of `kind` it makes, cut by `clip`: each
+ * The line `pts`, each point put in local metres by `place`, as the enclosures of `kind` it makes, cut by `clip`: each
  * file's lines are read and cut before the next's, since every sheet's records at once took the build
  * past its 3 GB (docs/standards/map.md, "Build memory").
  */
-const lineOf = (kind: EnclosureKind, pts: ReadonlyArray<P>, clip: Clip): Array<SurveyEnclosure> =>
+const lineOf = (
+  kind: EnclosureKind,
+  pts: ReadonlyArray<P>,
+  place: (p: P) => P,
+  clip: Clip,
+): Array<SurveyEnclosure> =>
   clip(
     pts.map((p) => {
-      const [x, y] = local(p)
+      const [x, y] = place(p)
       return { x, y }
     }),
   ).flatMap((run) => {
@@ -74,7 +80,7 @@ export const shpEnclosures = (
   source: keyof typeof SOURCES,
   clip = toPlay,
 ): Array<SurveyEnclosure> => {
-  const { field, codes, encoding } = SOURCES[source],
+  const { field, codes, encoding, place } = SOURCES[source],
     seen = new Set<string>(),
     out: Array<SurveyEnclosure> = []
   for (const sheet of sheetsOf(dir, ENCLOSURES))
@@ -83,7 +89,7 @@ export const shpEnclosures = (
         id = attrs.el_div_id ?? ""
       if (kind === undefined || seen.has(id)) continue
       if (id !== "") seen.add(id)
-      for (const part of parts) out.push(...lineOf(kind, part, clip))
+      for (const part of parts) out.push(...lineOf(kind, part, place, clip))
     }
   return out
 }
@@ -94,7 +100,9 @@ export const nc5Enclosures = (
   clip = toPlay,
 ): Array<SurveyEnclosure> => [
   ...readNc5Lines(dirs, NC5_LINES.walls).flatMap(({ properties, line }) =>
-    properties.mu_div_ty === "02" ? lineOf("wall", line, clip) : [],
+    properties.mu_div_ty === "02" ? lineOf("wall", line, local, clip) : [],
   ),
-  ...readNc5Lines(dirs, NC5_LINES.dividers).flatMap(({ line }) => lineOf("fence", line, clip)),
+  ...readNc5Lines(dirs, NC5_LINES.dividers).flatMap(({ line }) =>
+    lineOf("fence", line, local, clip),
+  ),
 ]

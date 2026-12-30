@@ -25,11 +25,12 @@ const atLeast = (t: TestContext, what: string, hit: number, all: number, min: nu
   assert.ok(all > 0 && hit >= min * all, `${what}: ${hit} of ${all}, under ${100 * min}%`)
 }
 
-test("95% of the 2019 CTR's and the NC5's walls, fences and hedges clear of the streets, the ways and the houses stand on the map, each within 0.3 m of its line and of its kind", (t) => {
-  const lines = [
-    ...shpEnclosures(join(ROOT, "data/raw/rt/ctr"), "ctr2019"),
-    ...nc5Enclosures(ligFolders(ROOT, PARTS).map((dir) => join(dir, "nc5"))),
-  ]
+test("95% of each survey's walls, fences and hedges clear of the streets, the ways, the track and the houses stand on the map, each within 0.3 m of its line and of its kind", (t) => {
+  const surveys = {
+    "CTR 2019": shpEnclosures(join(ROOT, "data/raw/rt/ctr"), "ctr2019"),
+    DBT: shpEnclosures(join(ROOT, "data/raw/rt/dbt2k"), "dbt2k"),
+    NC5: nc5Enclosures(ligFolders(ROOT, PARTS).map((dir) => join(dir, "nc5"))),
+  }
   const built = segIndex<string>(),
     ways = segIndex<null>()
   for (const { kind, pts } of MAP.barriers) if (isEnclosure(kind)) built.addLine(pts, 0.3, kind)
@@ -40,6 +41,8 @@ test("95% of the 2019 CTR's and the NC5's walls, fences and hedges clear of the 
         r.w / 2 + (isDrivable(r.cls) && r.bridge !== true ? (hasKerbs(r) ? 2.35 : 1.25) : 0) + 0.6,
         null,
       )
+  for (const { pts, bridge, tunnel } of MAP.rail)
+    if (bridge !== true && tunnel !== true) ways.addLine(pts, 2.6, null)
   const boxes = MAP.buildings.map((b) => ringBox(b.outer)),
     houses = staticGrid(boxes.length, (k) => boxes[k]!, 64)
   const housed = (x: number, y: number) => {
@@ -47,20 +50,38 @@ test("95% of the 2019 CTR's and the NC5's walls, fences and hedges clear of the 
     houses(x, y, x, y, (k) => (hit ||= inRings([MAP.buildings[k]!.outer], x, y)))
     return hit
   }
-  let all = 0,
-    hit = 0
-  for (const { kind, pts } of lines)
+  for (const [survey, lines] of Object.entries(surveys)) {
+    let all = 0,
+      hit = 0
+    for (const { kind, pts } of lines)
+      for (let k = 0; k + 3 < pts.length; k += 2) {
+        const x = (pts[k]! + pts[k + 2]!) / 2,
+          y = (pts[k + 1]! + pts[k + 3]!) / 2,
+          length = Math.hypot(pts[k + 2]! - pts[k]!, pts[k + 3]! - pts[k + 1]!)
+        if (length < 1 || ways.covers(x, y) || housed(x, y)) continue
+        all += length
+        let found = false
+        built.within(x, y, ({ data }) => (found ||= data === kind))
+        if (found) hit += length
+      }
+    atLeast(t, `${survey}: metres of line`, Math.round(hit), Math.round(all), 0.95)
+  }
+})
+
+test("no enclosure stands on a line the trains run", () => {
+  const near = segIndex<null>()
+  for (const { pts, kind } of MAP.barriers) if (isEnclosure(kind)) near.addLine(pts, 1.44, null)
+  for (const { kind, bridge, tunnel, pts } of MAP.rail) {
+    if (kind !== undefined || bridge === true || tunnel === true) continue
     for (let k = 0; k + 3 < pts.length; k += 2) {
-      const x = (pts[k]! + pts[k + 2]!) / 2,
-        y = (pts[k + 1]! + pts[k + 3]!) / 2,
-        length = Math.hypot(pts[k + 2]! - pts[k]!, pts[k + 3]! - pts[k + 1]!)
-      if (length < 1 || ways.covers(x, y) || housed(x, y)) continue
-      all += length
-      let found = false
-      built.within(x, y, ({ data }) => (found ||= data === kind))
-      if (found) hit += length
+      const n = Math.max(1, Math.ceil(Math.hypot(pts[k + 2]! - pts[k]!, pts[k + 3]! - pts[k + 1]!)))
+      for (let s = 0; s <= n; s++) {
+        const x = pts[k]! + ((pts[k + 2]! - pts[k]!) * s) / n,
+          y = pts[k + 1]! + ((pts[k + 3]! - pts[k + 1]!) * s) / n
+        assert.ok(!near.covers(x, y), `on the track at (${x.toFixed(1)}, ${y.toFixed(1)})`)
+      }
     }
-  atLeast(t, "metres of surveyed line", Math.round(hit), Math.round(all), 0.95)
+  }
 })
 
 /** The flood's cell, m, and how far past its square it reads. */
