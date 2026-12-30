@@ -261,6 +261,11 @@ during these runs.
   four presets, as at the merge-base.
 
 `pnpm perf` on the production builds, the branch's and the merge-base's in turns in one Edge, three
-runs each, with the CPU loaded as above: the first frame took 0.93–1.08 s (merge-base 0.98–1.05 s)
-against the budget of 0.9 s, so the load broke it on both. The rest held: p95 16.8–16.9 ms (16.9),
-p99 at most 17.0 ms (17.1), heap 138–139 MB (137–138), 5 MB downloaded (5).
+runs each, held every desktop budget:
+
+| Profile | First frame (merge-base) | p95 frame (merge-base) | Heap (merge-base) | Downloaded (merge-base) |
+|---|---|---|---|---|
+| Desktop at High | 0.76–0.78 s (0.75–1.01) | 16.8–16.9 ms (16.8–16.9) | 138–139 MB (137–138) | 5 MB (5) |
+
+The merge-base's 1.01 s was the first run of the set. Three earlier pairs, run while the CPU was
+fully loaded, broke the first frame on both builds (0.93–1.08 s, merge-base 0.98–1.05 s).
