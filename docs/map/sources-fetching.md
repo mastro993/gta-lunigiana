@@ -188,31 +188,35 @@ square; a tile no part lists reads none, and so the flat canopy, as Cesena's doe
 
 `pnpm fetch-lig <part>` (`src/tools/fetch-lig.ts`, the services in `liguria.ts`) downloads Regione
 Liguria's sources over a part's rectangles from the Geoportale's GeoServer into
-`data/raw/lig/<part>/` (`ligDir` in `region.ts`): the NC5's five layers, the DTM's crops, the land
-use, the beaches (`spiagge.json.gz`: the polygons whose bounding boxes meet the part's box, in the
-land use's shape, each its `ogr_fid`, its physical character's code and its rings on decimetres,
-no other attribute, as the build reads none) and the sea floor's isobaths (`isobaths.json.gz`:
-the lines whose bounding boxes meet the part's box grown by 1,500 m, `REACH` in `sea-floor.ts`,
-so a node by the part's edge reads the contours round it as a bigger region's would, each its
-`ID1`, its depth in metres under the sea and its points on decimetres; empty inland, as every
-part's fetch writes one). Its conversions are `liguria.ts`'s (`nc5File`, `clippedRings`,
-`udsPolygons`, `spiaggePolygons`, `isobathLines`), and its
-files go through `writeRaw` in `raw-lock.ts`, as `fetch-rt`'s do.
+`data/raw/lig/<part>/` (`ligDir` in `region.ts`): the forest types (`tipi.json.gz` and
+`tipi-2010.json.gz`, `FOREST_EDITIONS`: the woods' polygons and, of the 2025 edition, the rivers'
+beds, whose bounding boxes meet the box round the part's 2 km tiles, since its trees stand on the
+whole of them; `pnpm fetch-lig <part> tipi` fetches them alone, for a part fetched before them), the
+NC5's five layers, the DTM's crops, the land use, the beaches (`spiagge.json.gz`: the polygons whose
+bounding boxes meet the part's box, in the land use's shape, each its `ogr_fid`, its physical
+character's code and its rings on decimetres, no other attribute, as the build reads none) and the
+sea floor's isobaths (`isobaths.json.gz`: the lines whose bounding boxes meet the part's box grown
+by 1,500 m, `REACH` in `sea-floor.ts`, so a node by the part's edge reads the contours round it as a
+bigger region's would, each its `ID1`, its depth in metres under the sea and its points on
+decimetres; empty inland, as every part's fetch writes one). Its conversions are `liguria.ts`'s
+(`nc5File`, `clippedRings`, `udsPolygons`, `spiaggePolygons`, `forestPolygons`, `isobathLines`), and
+its files go through `writeRaw` in `raw-lock.ts`, as `fetch-rt`'s do.
 
 ### Paging the WFS
 
-The WFS's box filter matches a feature's bounding box (a superset of the features that
-meet the box), a page holds at most 5,000 features whatever count is asked, and a page asked without
-a `startIndex` comes back unsorted, in an order that changes from call to call: so `fetchWfs` asks
-the count first (`resultType=hits`), then each page from its `startIndex`, sorted by a unique field
-(`ogr_fid`, the land use's `ID_RLIG` or the isobaths' `ID1`), and refuses unless the pages hold
-that many features, each
-once, in order. The box is the part's EPSG:25832 box, on whole metres outward; the land use's is a
-CQL filter with the kept classes (`COD_USO LIKE '131%' OR …`), as the server takes a `bbox` or a
-filter, not both, and its sea, one polygon of 1,071 km² and 1.4 MB, would come with every box on the
-coast. Each feature's attributes are written as served (codes, their labels, ids and dates: no field
-names a person) and its coordinates on whole centimetres, without the answer's `timeStamp` and page
-links, which change on every call, so two runs write the same bytes.
+The WFS's box filter matches a feature's bounding box (a superset of the features that meet the
+box), a page holds at most 5,000 features whatever count is asked, and a page asked without a
+`startIndex` comes back unsorted, in an order that changes from call to call: so `fetchWfs` asks the
+count first (`resultType=hits`), then each page from its `startIndex`, sorted by a unique field
+(`ogr_fid`, the land use's `ID_RLIG` or the isobaths' `ID1`), and refuses unless the pages hold that
+many features, each once, in order. The box is the part's EPSG:25832 box, on whole metres outward;
+the land use's is a CQL filter with the kept classes (`COD_USO LIKE '131%' OR …`), as the server
+takes a `bbox` or a filter, not both, and its sea, one polygon of 1,071 km² and 1.4 MB, would come
+with every box on the coast. The forest types' is a CQL filter too, its box naming EPSG:25832: a
+bare one is read in the CRS the layer is stored in, and the 2010 edition's answered no feature and
+no error. Each feature's attributes are written as served (codes, their labels, ids and dates: no
+field names a person) and its coordinates on whole centimetres, without the answer's `timeStamp` and
+page links, which change on every call, so two runs write the same bytes.
 
 ### The DTM's crops
 

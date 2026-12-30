@@ -97,27 +97,44 @@ gate figures in [Canopy height where no LiDAR flew](sources-land-cover.md#canopy
 Cesena's canopy is the flat one: the woods and the olive groves the land cover draws have their
 trees, and no hedgerow, lone tree or garden tree stands there, nor does a wood's clearing show.
 
-## Tree species are drawn, not mapped
+## Tree species are drawn at shares, not mapped tree by tree
 
-No open source maps them tree by tree: each tree's comes from its land cover, height and aspect by
-the forest inventory's shares (`speciesAt` in `src/render/tree-species.ts`), so a beech wood or a
-chestnut grove has its mix, not its edge. On the built map the beech's share of the woods' trees is
-0% below 400 m, 1.3% at 400–800 m, 17.6% at 800–1000 m, 57.8% at 1000–1200 m, 89.5% at 1200–1400 m
-and 98.7% at 1400–1600 m, against the inventory's 0, 0–1, 16, 55, 89 and 100% (`trees.map-test.ts`);
-the oaks' 31.6% below 200 m, 34.1% at 200–400 m, 18.4% at 400–800 m, 18.0% at 800–1000 m and 11.1%
-at 1000–1200 m against its 39, 26, 18, 23 and 10%. The hop-hornbeam and the alder (as common by the
-banks as the poplar) draw as chestnut, and the black pine and Douglas fir of the plantations as the
-conifers' cone. The riparian kinds, poplar and willow, stand only within 18.5 m of the bank of a
-stream 4 m wide or more or of a river polygon (`RIPARIAN`, `siteAt`), the most the tiles' 32 m halo
-allows past the widest bed: half the inventory's poplar and willow points stand further out (24 m
-their median, 130 m their 90th percentile), as do Regione Liguria's mapped riparian woods (34 m in
-its 2025 forest types), and Liguria's poplar floodplain on the lower Magra, which its forest types
-map at 30% poplar within the band, draws the inventory's Tuscan shares (5% in a wood, 18% out of
-one). Those shares are the inventory's over all the trees by a bank, so they replace the species of
-a broadleaf or mixed wood's tree, or of one out of the woods, but not of a conifer wood's. A wood's
-snags, 7.2% of its trees, are drawn where the seed falls, not where the dead stand. Liguria's woods
-come through `UCS_CODES` too (3111–3115 as `forest`): Sarzana's part's file holds them, 29 broadleaf
-and 3 mixed woods in its town's window alone, where the Sarzana test region's file predated them.
+No open source maps them tree by tree, so each tree's is drawn from its seed at the shares of the
+ground it stands on: in Liguria's woods those of the forest type mapped there (`FOREST_MIXES` in
+`src/render/forest-kinds.ts`), elsewhere the forest inventory's by land cover, height and aspect
+(`speciesAt` in `src/render/tree-species.ts`). So a Ligurian beech wood stands where it stands, its
+edge to the survey's few metres, and a Tuscan or Emilian beech wood or chestnut grove has its mix,
+not its edge.
+
+### Where Liguria maps the type
+
+A type's shares are its category's stem volume by species over the whole region ([The woods' types
+in Liguria](sources-land-cover.md#the-woods-types-in-liguria)), not that wood's own; a variant's
+second species, 25 to 50% of the canopy by the survey's definition, stands at 37.5%. The survey's
+manual charts the riparian woods as one, most of it alder, so a poplar wood's 60% poplar, 25% willow
+and 15% broadleaf and a willow scrub's 80% willow are design values that keep its main tree over
+half. `trees.map-test.ts` holds each type of 5,000 trees or more to its shares within 2 points. The
+type outranks the riparian rule and the land cover: a tree on a bank in a mapped oak wood is an oak
+or what else its type holds. The holm oak draws as the deciduous oak, bare in winter where the real
+one is green, and the hop-hornbeam, the alder, the robinia and the hazel as chestnut, since the game
+has no kind for them; the Scots pine draws as pine. A tree in Liguria off the mapped woods (a
+town's, a hedgerow's, a shrubland's) follows the rule below.
+
+### Everywhere else
+
+On the built map the beech's share of the woods' trees with no forest type is 0% below 400 m, 1.3%
+at 400–800 m, 15.6% at 800–1000 m, 57.3% at 1000–1200 m, 90.5% at 1200–1400 m and 98.5% at 1400–1600
+m, against the inventory's 0, 0–1, 16, 55, 89 and 100% (`trees.map-test.ts`); the oaks' 33.5% below
+200 m, 35.1% at 200–400 m, 20.0% at 400–800 m, 20.3% at 800–1000 m and 11.6% at 1000–1200 m against
+its 39, 26, 18, 23 and 10%. The hop-hornbeam and the alder (as common by the banks as the poplar)
+draw as chestnut, and the black pine and Douglas fir of the plantations as the conifers' cone. The
+riparian kinds, poplar and willow, stand only within 18.5 m of the bank of a stream 4 m wide or more
+or of a river polygon (`RIPARIAN`, `siteAt`), the most the tiles' 32 m halo allows past the widest
+bed: half the inventory's poplar and willow points stand further out (24 m their median, 130 m their
+90th percentile), as do Regione Liguria's mapped riparian woods (34 m in its 2025 forest types).
+Those shares are the inventory's over all the trees by a bank, so they replace the species of a
+broadleaf or mixed wood's tree, or of one out of the woods, but not of a conifer wood's. A wood's
+snags, 7.2% of its trees, are drawn where the seed falls, not where the dead stand.
 
 ## Some names only exist on addresses
 

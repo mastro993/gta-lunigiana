@@ -36,6 +36,7 @@ const MAP: MonzoneMap = {
   tiles: [{ i: -1, j: -1, zmin: 100, zmax: 150 }],
   place: { floor: 10, downslope: 2 },
   cover: [0, 3],
+  forest: [0, 0],
   roads: [
     // two pieces cut from one OSM way share its id
     { id: 7, cls: "tertiary", w: 6, surface: "asphalt", pts: [0, 0, 10, 0], z: [100, 101] },
@@ -317,6 +318,11 @@ const CASES: ReadonlyArray<readonly [string, Partial<MonzoneMap>, RegExp]> = [
     "cover",
     { cover: [0, 4] },
     /^cells: 1 of 2 shared cells differ, in x -46\.\.-46, y -22\.\.-22$/,
+  ],
+  [
+    "forest types",
+    { forest: [27, 0] },
+    /^cells: 1 of 2 shared cells differ, in x -50\.\.-50, y -22\.\.-22$/,
   ],
   [
     "lanes",

@@ -9,10 +9,12 @@ const fetchLig = (args: ReadonlyArray<string>) =>
     encoding: "utf8",
   })
 
-test("fetch-lig takes one known part and refuses anything else before it asks for anything", () => {
-  const two = fetchLig(["sarzana", "lucido"])
-  assert.notEqual(two.status, 0)
-  assert.match(two.stderr, /usage: fetch-lig <part>/)
+test("fetch-lig takes one known part, with tipi or alone, and refuses anything else before it asks for anything", () => {
+  for (const args of [[], ["sarzana", "lucido"], ["sarzana", "tipi", "tipi"]]) {
+    const { status, stderr } = fetchLig(args)
+    assert.notEqual(status, 0)
+    assert.match(stderr, /usage: fetch-lig <part> \[tipi\]/)
+  }
   const unknown = fetchLig(["nowhere"])
   assert.notEqual(unknown.status, 0)
   assert.match(unknown.stderr, /unknown part nowhere: use one of lucido, .*sarzana/)

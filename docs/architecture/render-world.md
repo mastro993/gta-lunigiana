@@ -29,29 +29,30 @@ and tree meshes exist only where the chunk has some.
 
 ### Tree sites and seasons
 
-A tree's site (`siteAt` in
-`src/render/tree-species.ts`) gives its kind and whether it is a snag: an olive grove's tree by its
-id, else its land cover, height and aspect by the forest inventory's shares (`speciesAt`, of
-broadleaf, oak, beech, conifer and pine: [Tree species are drawn, not mapped](../map/limits-buildings-water-trees.md#tree-species-are-drawn-not-mapped)); a tree of a
-broadleaf or mixed wood, or out of the woods, within `RIPARIAN.reach` of the bank of a stream 4 m
-wide or more, or of a river polygon, is a poplar or a willow at `RIPARIAN`'s share whatever its
-species would be (drawn first; a conifer wood's trees stay), and a wood's tree a snag at the share
-of the standing dead in the forest inventory (`SNAGS`), and its phase height (its height, more on a
-north face) for the season, its ground's face (the north part of its square's normal), and its
-site shapes (`src/render/tree-shape.ts`): a lean down a slope steeper than 30%, a crown flatter and
-wider near the treeline or on a crest and leaning downwind there, and a wood's living tree with
-open ground on half its round leaning out to it ([weather.md](../weather/leaves.md)). Each
-chunk's tree mesh carries every tree's phase in its instance colour, which holds no colour
-(`treeValues`: its phase height in whole metres plus its face as a share, its draw of days early or
-late, and its season code, its kind, a marcescent oak, a chestnut and its exposure to a drought,
-plus its tint's share; a geometry of its
-own per chunk to carry them as an attribute held about 900 bytes of heap per tree mesh more, and
-had to be freed apart from the shared models); the tree shader and its
-shadow's read it against the day's fronts in their uniforms, which
-the sky host writes each frame (`applySeason`, `src/render/sky/season.ts`): out of leaf the leaves
-shrink away round the bare tree, an oak may hold its dead leaves, and the crowns go fresh, in
-flower and autumn-coloured on their days, brown in a summer drought by their exposure and, an
-evergreen's, bow under heavy snow; the snow on a crown takes its face
+A tree's site (`siteAt` in `src/render/tree-species.ts`) gives its kind and whether it is a snag: an
+olive grove's tree by its id, a tree where Liguria maps its wood's forest type (`forestTypeAt`) by
+that type's shares (`kindIn` in `src/render/forest-kinds.ts`), and any other by its land cover,
+height and aspect at the forest inventory's shares (`speciesAt`, of broadleaf, oak, beech, conifer
+and pine: [Tree species are drawn at
+shares](../map/limits-buildings-water-trees.md#tree-species-are-drawn-at-shares-not-mapped-tree-by-tree));
+such a tree of a broadleaf or mixed wood, or out of the woods, within `RIPARIAN.reach` of the bank
+of a stream 4 m wide or more, or of a river polygon, is a poplar or a willow at `RIPARIAN`'s share
+whatever its species would be (drawn first; a conifer wood's trees stay), and a wood's tree a snag
+at the share of the standing dead in the forest inventory (`SNAGS`), and its phase height (its
+height, more on a north face) for the season, its ground's face (the north part of its square's
+normal), and its site shapes (`src/render/tree-shape.ts`): a lean down a slope steeper than 30%, a
+crown flatter and wider near the treeline or on a crest and leaning downwind there, and a wood's
+living tree with open ground on half its round leaning out to it
+([weather.md](../weather/leaves.md)). Each chunk's tree mesh carries every tree's phase in its
+instance colour, which holds no colour (`treeValues`: its phase height in whole metres plus its face
+as a share, its draw of days early or late, and its season code, its kind, a marcescent oak, a
+chestnut and its exposure to a drought, plus its tint's share; a geometry of its own per chunk to
+carry them as an attribute held about 900 bytes of heap per tree mesh more, and had to be freed
+apart from the shared models); the tree shader and its shadow's read it against the day's fronts in
+their uniforms, which the sky host writes each frame (`applySeason`, `src/render/sky/season.ts`):
+out of leaf the leaves shrink away round the bare tree, an oak may hold its dead leaves, and the
+crowns go fresh, in flower and autumn-coloured on their days, brown in a summer drought by their
+exposure and, an evergreen's, bow under heavy snow; the snow on a crown takes its face
 ([weather.md](../weather/leaves.md)).
 
 ### The wind and the woodland floor

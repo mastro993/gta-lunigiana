@@ -1,4 +1,4 @@
-// The shore (issue #13) from OSM and Regione Liguria's beaches (Spiagge, `readSpiagge` in ucs.ts),
+// The shore (issue #13) from OSM and Regione Liguria's beaches (Spiagge, `readPolygons` in ucs.ts),
 // in local metres: the beaches as `sand`, `pebble` or `rock` areas, by their Spiagge polygon, else
 // OSM's `surface`, else sand; Spiagge's own sand, pebbles and rocky shore, where OSM maps no beach
 // (the coves under Montemarcello and Punta Bianca); the piers OSM maps as lines as paths on decks
@@ -25,7 +25,7 @@ import {
 } from "./geometry.ts"
 import { assembleRings, type Osm, type Tags } from "./osm.ts"
 import { clipPieces, clipToPlay } from "./play-area.ts"
-import { type Beach, ucsAreas } from "./ucs.ts"
+import { type LocalPolygon, ucsAreas } from "./ucs.ts"
 
 /** A pier's deck stands this high over the water under it (the sea's 0 m, a lake's level, a river's surface), m. */
 export const PIER_DECK = 1
@@ -110,7 +110,7 @@ const areaOf = (kind: AreaKind, rings: ReadonlyArray<ReadonlyArray<P>>): Area | 
 }
 
 /** Whether (x, y) lies in a Spiagge polygon's rings, even-odd over them. */
-const onBeach = ({ rings }: Beach, x: number, y: number): boolean => {
+const onBeach = ({ rings }: LocalPolygon, x: number, y: number): boolean => {
   let inside = false
   for (const ring of rings) if (pointInRing(x, y, ring.flat())) inside = !inside
   return inside
@@ -129,7 +129,7 @@ const SAMPLE = 2
 const beachKind = (
   tags: Tags,
   outer: ReadonlyArray<P>,
-  beaches: ReadonlyArray<Beach>,
+  beaches: ReadonlyArray<LocalPolygon>,
 ): AreaKind => {
   const ring = outer.flat(),
     [x0, y0, x1, y1] = ringBox(ring)
@@ -198,7 +198,7 @@ const isBreakwater = (t: Tags) => t.man_made === "breakwater" || t.man_made === 
  */
 export const extractShore = (
   osm: Osm,
-  beaches: ReadonlyArray<Beach>,
+  beaches: ReadonlyArray<LocalPolygon>,
   clip: Clip = toPlay,
 ): Shore => {
   const sands = polygonsOf(osm, isBeach).flatMap(({ tags, rings }) => {
@@ -313,7 +313,7 @@ export const holedSea = (sea: ReadonlyArray<Area>, raised: ReadonlyArray<Raised>
  */
 export const offBeaches = (
   areas: ReadonlyArray<Area>,
-  beaches: ReadonlyArray<Beach>,
+  beaches: ReadonlyArray<LocalPolygon>,
 ): Array<Area> => {
   const outers = beaches.map((b) => b.rings[0]!.flat())
   return areas.filter(

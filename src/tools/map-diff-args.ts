@@ -9,6 +9,7 @@ export const CATEGORIES = [
   "tiles",
   "heightmap",
   "cover",
+  "forest types",
   "walls",
   "coarse",
   "trees",

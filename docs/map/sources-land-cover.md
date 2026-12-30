@@ -10,7 +10,7 @@ the rivers' gravel ("spiagge, dune e sabbie", 331: inland, the bars of the beds,
 17.9 ha on the Aulella and the lower Lucido, where OSM draws the woods the 2011–2014 floods scoured;
 the 2023 orthophoto shows open gravel there) and the water bodies ("corpi d'acqua", 512), but not
 one OSM already draws ([Features: areas, the sea and the shore](features-areas-coast.md#areas): the one in the bounds is OSM's lake by
-the Solco di Equi). And it adds the woods by type, the trees' species' first clue (`speciesAt` in
+the Solco di Equi). And it adds the woods by type, the trees' species' first clue where no forest type is mapped (`speciesAt` in
 `src/render/tree-species.ts`): broadleaf woods (311) as `forest`, conifer woods (312) as `conifer`
 and mixed woods (313) as `mixed`. Inside OSM's forest the conifer and mixed woods refine it, and
 elsewhere a UCS wood holds only ground no OSM area claims ([Features: areas, the sea and the shore](features-areas-coast.md#areas)): in
@@ -136,6 +136,40 @@ Attribuzione)" and whose `download_type` "No download"; its altimetry catalogue 
 survey's DTM (`DTM 0,5x0,5m - RER 2023-24`, CC BY 4.0) and no surface model (2026-12-13).
 Lunigiana's ground past the Apennine ridge reads CHMv2 (above); Cesena's keeps the flat canopy.
 
+## The woods' types in Liguria
+
+Regione Liguria's Tipi Forestali map each wood's type, the only licensed source of the woods'
+species found over the map: a tree standing in one takes its kind from it ([Tree species are drawn
+at
+shares](limits-buildings-water-trees.md#tree-species-are-drawn-at-shares-not-mapped-tree-by-tree)).
+Two editions are read, both in EPSG:25832 from the Geoportale's WFS:
+
+- **Tipi Forestali della Regione Liguria sc. 1:10000 - ed. 2025** (id 2661, WFS `M2661`, layer
+  `L10450`), photo-interpreted on AGEA's 2019 and 2022 orthophotos and satellite images over the
+  whole region, each polygon a type (`cod_tipofo`) with its land use's class (`cod_uso`).
+- **Tipi Forestali della Regione Liguria sc. 1:25000 - ed. 2010** (id 1363, WFS `M1363`, layer
+  `L3522`), the same typology (`cod_var`), photo-interpreted on QuickBird images and checked on the
+  ground.
+
+Each one's ISO metadata
+(`https://srvcarto.regione.liguria.it/geoservices/REST/metadata/scheda_xml/2661` and `…/1363`, read
+2026-12-30) gives under `useConstraints` "Creative Commons Attribuzione 4.0 Internazionale (CC BY
+4.0)", linked to `https://creativecommons.org/licenses/by/4.0/`, and under `accessConstraints`
+"Nessuna limitazione al pubblico accesso"; each WFS's capabilities say "NONE" under both `Fees` and
+`AccessConstraints`.
+
+The 2025 edition gives every wood its type but those in the rivers' beds: the land use it is drawn
+on takes a bed whole, trees and all (511x, "alvei di fiumi e torrenti con vegetazione abbondante"
+among them), and calls it "aree non classificabili". There alone the 2010 edition's type stands,
+most of it the lower Magra's poplar woods ("pioppeto ripario", FR30X). The rest of the ground the
+2025 edition gives no type is towns, fields and groves, where it is the later word. The shrublands
+(its categories AM, CP and MM) are no woods and are left out, so a tree in one keeps the rule off
+Liguria's woods. `TYPES` in `src/tools/forest-types.ts` gives each of the survey's codes its type in
+the tiles (`FOREST_TYPES`, [A tile](file-tile.md)); `fetch-lig` and the build throw on a code it lacks.
+
+No such source was found for the rest of the map: Regione Toscana's forest inventory has no licence
+record (below), and Emilia-Romagna's forest areas carry no species.
+
 ## Forest inventories, for constants only
 
 - **Forest inventory, for constants only**: Regione Toscana's Inventario Forestale (IFT, WFS
@@ -156,11 +190,11 @@ Lunigiana's ground past the Apennine ridge reads CHMv2 (above); Cesena's keeps t
   (`RIPARIAN` in `src/render/tree-species.ts`: 269 points on the map's woods, 126 off them, each
   point's species weighted by its cover) and measured the two kinds' colours round its points
   (`PALETTE.poplar` and `willow`).
-- **Liguria's forest types, for constants only**: Regione Liguria's Tipi Forestali (ed. 2025,
-  1:10000, WFS `M2661` layer `L10450`; ed. 2010, 1:25000, `M1363` layer `L3522`; both CC BY 4.0 in
-  their metadata) gave the riparian woods' distances from the banks that `RIPARIAN`'s reach is
-  checked against; none of it is fetched by the build or shipped. As a species source in its own
-  right it waits on issue #213.
+- **The composition of Liguria's woods, for constants only**: "I Tipi forestali della Liguria"
+  (Camerano, Grieco, Mensio and Varese, Regione Liguria, 2008), the manual of the typology below,
+  charts each category's species in the region's forest inventory by stem volume (the hornbeam
+  woods' by number alone) and says what a variant's name means; `FOREST_MIXES` in
+  `src/render/forest-kinds.ts` holds the shares, and nothing of it is reproduced.
 - **Italy's forest inventory, for constants only**: INFC2015 (Arma dei Carabinieri CUFA and CREA
   Foreste e Legno; Tab. 1.1.1, 1.3.1, 2.1.1 and 2.2.1 for Toscana) gives the snags' share of the
   woods' trees, the standing dead's stem volume over the living's in the tall-tree forest (11.7 of

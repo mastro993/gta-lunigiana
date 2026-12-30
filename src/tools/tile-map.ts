@@ -71,6 +71,8 @@ export interface BuiltMap extends Omit<
   readonly treeCorner: readonly [number, number]
   /** The land cover of a block of the heightmap's `(cols − 1) × (rows − 1)` cells (`coverBlocks`), row-major. */
   readonly cover: (block: PixelBlock) => ArrayLike<number>
+  /** The same cells' forest types (`forestBlocks`), 0 where none is mapped. */
+  readonly forest: (block: PixelBlock) => ArrayLike<number>
   readonly water: ReadonlyArray<Omit<Water, "floor">>
   readonly spawns: Omit<MonzoneMap["spawns"], "parked" | "carabinieri"> & {
     readonly parked: ReadonlyArray<Spawn>
@@ -159,7 +161,8 @@ export const openCut = (parts: CutParts, dense: (key: string) => Uint8Array): Ma
 
 /**
  * `map` named `name` cut into its tiles (`map.tiles`), one at a time, each packed as it is cut: its
- * terrain nodes, its land cover (asked of `map.cover` for its cells alone), and its walls and trees
+ * terrain nodes, its land cover and forest types (asked of `map.cover` and `map.forest` for its
+ * cells alone; a tile with no type holds no cells of them), and its walls and trees
  * (with their ids) in the whole map's order; and the vectors round it (tile-vectors.ts), which the
  * bakes complete (`tiles`). A wall or tree whose midpoint falls in a tile of the bounds' box left
  * off the list goes to the listed tile round it (`tilesRound`) nearest it, which a lookup there
@@ -274,7 +277,6 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
     for (let i = range.i0; i <= range.i1; i++) {
       const s = slotOf(i, j)
       if (listed[s] !== 1) continue
-      const cover = new Uint8Array(TILE_CELLS * TILE_CELLS)
       // The tile's cells on the heightmap; cells past the bounds stay 0.
       const c0 = Math.max(0, n * i - cx),
         r0 = Math.max(0, n * j - cy)
@@ -284,11 +286,16 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
         cols: Math.min(cols - 1, n * (i + 1) - cx) - c0,
         rows: Math.min(rows - 1, n * (j + 1) - cy) - r0,
       }
-      const cells = map.cover(block)
-      for (let r = 0; r < block.rows; r++)
-        for (let c = 0; c < block.cols; c++)
-          cover[(r0 + r + cy - n * j) * TILE_CELLS + c0 + c + cx - n * i] =
-            cells[r * block.cols + c]!
+      const squareOf = (cells: ArrayLike<number>): Uint8Array => {
+        const square = new Uint8Array(TILE_CELLS * TILE_CELLS)
+        for (let r = 0; r < block.rows; r++)
+          for (let c = 0; c < block.cols; c++)
+            square[(r0 + r + cy - n * j) * TILE_CELLS + c0 + c + cx - n * i] =
+              cells[r * block.cols + c]!
+        return square
+      }
+      const cover = squareOf(map.cover(block)),
+        forest = squareOf(map.forest(block))
       for (const k of coarseOf(s)) {
         const [, ni, nj] = coarseCells[k]!
         coarseCover[k] = cover[(nj - n * j) * TILE_CELLS + ni - n * i]!
@@ -341,6 +348,7 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
         trees: trees.trees,
         ids: trees.ids,
         cover,
+        forest: forest.some((type) => type !== 0) ? forest : [],
         vectors: NO_VECTORS,
         farms: [],
         lamps: { ids: [], items: [] },

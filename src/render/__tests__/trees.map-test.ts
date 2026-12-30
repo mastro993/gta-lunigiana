@@ -1,11 +1,13 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { coverAt } from "../../sim/map/cover.ts"
-import { heightAt, isWood, MAP, TILE } from "../../sim/map/index.ts"
+import { coverAt, forestTypeAt } from "../../sim/map/cover.ts"
+import type { ForestType } from "../../sim/map/forest-types.ts"
+import { heightAt, isWood, MAP, OLIVE_TREES, TILE } from "../../sim/map/index.ts"
 import { HALO } from "../../sim/map/kinds.ts"
 import { placeAt, tileTrees } from "../../sim/map/tiles.ts"
-import { cornerHeight, RIPARIAN, siteAt } from "../tree-species.ts"
+import { FOREST_MIXES } from "../forest-kinds.ts"
+import { cornerHeight, RIPARIAN, siteAt, type TreeKind } from "../tree-species.ts"
 import { assertChunkTrees } from "./chunk-trees.ts"
 
 // Map checks (pnpm test:map): every tile's trees and every chunk; trees.test.ts checks a few tiles.
@@ -53,15 +55,51 @@ const IFT_BEECH = [
   [1400, 1600, 100],
 ] as const
 
-test("trees: the beech's share of the woods' trees in each band of height is within 10 points of the forest inventory's", () => {
+/** How far a type's share of a kind may lie from its mix's on the built map, points of its trees, for a type of `least` trees or more. */
+const TOLERANCE = { points: 2, least: 5000 } as const
+
+test("trees: in the woods Liguria maps the type of, each kind holds its type's share of the trees within 2 points, whatever the bank, height and land cover", () => {
+  const drawn = new Map<ForestType, Map<TreeKind, number>>()
+  for (const key of KEYS) {
+    const { trees, ids } = tileTrees(key)
+    for (let k = 0; k < ids.length; k++) {
+      const x = trees[3 * k]!,
+        y = trees[3 * k + 1]!,
+        type = forestTypeAt(x, y)
+      if (type === undefined || ids[k]! >= OLIVE_TREES) continue
+      const { kind } = siteAt(x, y, 3 * ids[k]!, cornerHeight, () => Number.NaN)
+      const kinds = drawn.get(type) ?? new Map<TreeKind, number>()
+      drawn.set(type, kinds.set(kind, (kinds.get(kind) ?? 0) + 1))
+    }
+  }
+  let checked = 0
+  for (const [type, kinds] of drawn) {
+    const all = [...kinds.values()].reduce((a, b) => a + b, 0),
+      mix = FOREST_MIXES[type]
+    for (const kind of kinds.keys()) assert.ok(mix[kind] !== undefined, `a ${kind} in ${type}`)
+    if (all < TOLERANCE.least) continue
+    checked++
+    for (const [kind, share] of Object.entries(mix)) {
+      const got = (kinds.get(kind as TreeKind) ?? 0) / all
+      assert.ok(
+        Math.abs(got - share) <= TOLERANCE.points / 100,
+        `${type}, ${all} trees: ${(100 * got).toFixed(1)}% ${kind}, its mix ${100 * share}%`,
+      )
+    }
+  }
+  assert.ok(checked >= 15, `${checked} types of ${TOLERANCE.least} trees or more`)
+  assert.ok(drawn.has("poplar"), "the lower Magra's poplar woods")
+})
+
+test("trees: the beech's share of the woods' trees in each band of height, where no forest type is mapped, is within 10 points of the forest inventory's", () => {
   const bands = IFT_BEECH.map(() => ({ all: 0, beech: 0 }))
   for (const key of KEYS) {
     const { trees, ids } = tileTrees(key)
     for (let k = 0; k < ids.length; k++) {
       const x = trees[3 * k]!,
         y = trees[3 * k + 1]!
-      // A tree out of the woods (a hedgerow's, a garden's) counts in no band.
-      if (!isWood(coverAt(x, y))) continue
+      // A tree out of the woods (a hedgerow's, a garden's) counts in no band, nor one of a mapped type.
+      if (!isWood(coverAt(x, y)) || forestTypeAt(x, y) !== undefined) continue
       const z = heightAt(x, y),
         band = bands[IFT_BEECH.findIndex(([from, to]) => z >= from && z < to)]
       if (band === undefined) continue

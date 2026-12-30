@@ -1,11 +1,12 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { type Cover, coverAt } from "../../sim/map/cover.ts"
+import { type Cover, coverAt, forestTypeAt } from "../../sim/map/cover.ts"
 import { type Area, isWood, OLIVE_TREES, TILE, type Water } from "../../sim/map/index.ts"
 import { type Place, placeAt, type Region, tilesOver, tileTrees } from "../../sim/map/tiles.ts"
 import { ASPECT } from "../../sim/sky/leaves.ts"
 import { hash01 } from "../../tools/geometry.ts"
+import { FOREST_MIXES } from "../forest-kinds.ts"
 import { DOWNWIND } from "../tree-shape.ts"
 import {
   bankIndex,
@@ -232,6 +233,36 @@ test("siteAt: on a bank a tree of the woods is a poplar or a willow at RIPARIAN'
     const { share } = wood ? RIPARIAN.wood : RIPARIAN.open
     assert.ok(Math.abs(riparian / M - share) < 0.015, `wood ${wood}: ${riparian / M}`)
   }
+})
+
+test("siteAt: in the lower Magra's floodplain a tree in a mapped poplar wood is drawn at the type's shares, off the banks too, and one beside it with no type by its cover", () => {
+  // Round the poplar wood by Sarzana, (−16089, −4907): its tile's trees in it past the riparian reach.
+  const [key] = tilesOver(-16089, -4907, -16089, -4907)
+  const { trees } = tileTrees(key!)
+  const find = (wanted: (x: number, y: number) => boolean) => {
+    for (let k = 0; k < trees.length; k += 3)
+      if (wanted(trees[k]!, trees[k + 1]!)) return [trees[k]!, trees[k + 1]!] as const
+    throw new Error(`no such tree in ${key}`)
+  }
+  const M = 5000
+  const sharesAt = (at: readonly [number, number]) => {
+    const drawn = new Map<string, number>()
+    for (let n = 0; n < M; n++) {
+      const { kind } = siteAt(...at, 3 * n, () => 1500, NO_EDGE)
+      drawn.set(kind, (drawn.get(kind) ?? 0) + 1 / M)
+    }
+    return drawn
+  }
+  for (const bank of [true, false]) {
+    const drawn = sharesAt(find((x, y) => forestTypeAt(x, y) === "poplar" && onBank(x, y) === bank))
+    assert.deepEqual([...drawn.keys()].sort(), Object.keys(FOREST_MIXES.poplar).sort())
+    for (const [kind, share] of Object.entries(FOREST_MIXES.poplar))
+      assert.ok(Math.abs(drawn.get(kind)! - share) < 0.02, `${kind}, on a bank ${bank}`)
+  }
+  const beside = sharesAt(
+    find((x, y) => forestTypeAt(x, y) === undefined && coverAt(x, y) === "meadow" && !onBank(x, y)),
+  )
+  assert.deepEqual([...beside.keys()], ["broadleaf"])
 })
 
 test("siteAt: a tree's species, phase height and face take its height and aspect from its tile's 20 m squares, ground falling north facing north", () => {

@@ -36,7 +36,7 @@ import { centroid, flatLine, pointInRing, r1, type V } from "./geometry.ts"
 import { clipBuildings } from "./house-walls.ts"
 import { indoorEnds } from "./indoor-ends.ts"
 import { builtNear, extractLifts, liftCuts, liftLines } from "./lifts.ts"
-import { ligFolders } from "./liguria.ts"
+import { FOREST_EDITIONS, ligFolders } from "./liguria.ts"
 import { readManifest } from "./manifest.ts"
 import { readOsms } from "./osm.ts"
 import { extractPistes } from "./pistes.ts"
@@ -60,7 +60,7 @@ import { moveOffTrack } from "./road-off-track.ts"
 import { seaFloor } from "./sea-floor.ts"
 import { extractShore, holedSea, offBeaches, splitPiers } from "./shore.ts"
 import { NO_SURVEY, readSurveys } from "./surveys.ts"
-import { readIsobaths, readSpiagge, readUcs } from "./ucs.ts"
+import { readIsobaths, readPolygons, readUcs } from "./ucs.ts"
 import { openBarriers } from "./walls.ts"
 import { holdsCell, inAreas } from "./water-areas.ts"
 
@@ -120,7 +120,7 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   // breakwaters off the beach cut out of it.
   const ligFiles = (name: string) =>
     lig.map((dir) => join(dir, name)).filter((file) => existsSync(file))
-  const beaches = readSpiagge(ligFiles("spiagge.json.gz"))
+  const beaches = readPolygons(ligFiles("spiagge.json.gz"))
   const shore = extractShore(osm, beaches)
   const coast = coastLines(osm),
     sea = holedSea(seaAreas(coast, tileBoxes()), shore.raised)
@@ -178,6 +178,7 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
     ),
   )
   const floor = seaFloor(shoreline, readIsobaths(ligFiles("isobaths.json.gz")))
+  const [tipi2025, tipi2010] = FOREST_EDITIONS.map(({ file }) => readPolygons(ligFiles(file)))
   const areas: Array<Area> = [
     ...osmAreas.filter((a) => a.kind !== "platform"),
     // Rock, pastures and quarries OSM lacks above the woods, the rivers' gravel, the woods by type
@@ -302,6 +303,8 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
     busStops: extractBusStops(osm),
     lifts,
     areas,
+    /** Liguria's forest types, its edition of 2025's polygons and of 2010's (forest-types.ts). */
+    forestTypes: { ed2025: tipi2025!, ed2010: tipi2010! },
     platforms,
     railCrossings: crossings.map((c) => c.rings),
     /** Where OSM's train routes end, and the ways they reach those stops along (`routeEnds`): the lines' termini in play. */

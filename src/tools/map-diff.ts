@@ -32,7 +32,7 @@
 //   renumber every edge into a difference, nor does renumbering the buildings change every farm.
 // - The heightmap compares the nodes both grids share (they must line up: one cell size, origins
 //   whole cells apart): how many differ, by how much at most and RMS (m), and where; the land cover
-//   the cells both share.
+//   and the forest types the cells both share.
 import { pathToFileURL } from "node:url"
 
 import { offsetAt } from "../sim/map/lane-table.ts"
@@ -53,7 +53,7 @@ import {
   renumbered,
 } from "./diff-lists.ts"
 import { type Category, exitCodeOf, parseArgs } from "./map-diff-args.ts"
-import { diffCoarse, diffCover, diffHeightmap, idLines, orderedLines } from "./map-diff-dense.ts"
+import { diffCells, diffCoarse, diffHeightmap, idLines, orderedLines } from "./map-diff-dense.ts"
 import { type JoinedMap, readWholeMap } from "./map-file.ts"
 import { stampLine } from "./map-stamp.ts"
 
@@ -108,6 +108,7 @@ const COMPARED: ReadonlyArray<readonly [string, (m: MonzoneMap) => object, Reado
         "place",
         "heightmap",
         "cover",
+        "forest",
         "coarse",
         "walls",
         "trees",
@@ -420,7 +421,8 @@ export const diffMaps = (a: MonzoneMap, b: MonzoneMap): ReadonlyArray<Block> => 
     { category: "outline", lines: diffOutline(a, b) },
     { category: "tiles", lines: [bagLine(a.tiles, b.tiles)[0] ?? []].flat() },
     { category: "heightmap", lines: diffHeightmap(a.heightmap, b.heightmap) },
-    { category: "cover", lines: diffCover(a, b) },
+    { category: "cover", lines: diffCells("cover", a, b) },
+    { category: "forest types", lines: diffCells("forest", a, b) },
     {
       category: "walls",
       lines: [

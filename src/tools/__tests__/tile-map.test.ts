@@ -45,6 +45,25 @@ test("cutMap cuts the dense layers into tiles that joinTiles puts back as they w
   assert.equal(global.walls.reach, 13) // the 24 m shore wall on the edge reaches 12 m past its midpoint, plus the margin
 })
 
+test("cutMap gives the forest types' cells to the tiles that hold any alone, and joinTiles puts them back", () => {
+  // The 6 × 6 cells' types: one in the north-east tile, one in the south-east.
+  const types = Array.from({ length: 36 }, (_, k) => (k === 35 ? 27 : k === 5 ? 1 : 0))
+  const { global, files } = filesOf({
+    ...built(data),
+    forest: (b) =>
+      Array.from(
+        { length: b.cols * b.rows },
+        (_, k) => types[(b.r0 + Math.floor(k / b.cols)) * 6 + b.c0 + (k % b.cols)]!,
+      ),
+  })
+  const tiles = global.tiles.map(({ i, j }) => decodeTile(files.get(`${i}_${j}`)!))
+  assert.deepEqual(
+    tiles.map((t) => t.forest.length),
+    [0, 250_000, 0, 250_000],
+  )
+  assert.deepEqual(Array.from(joinTiles(decodeMap(files.get("")!), tiles).forest), types)
+})
+
 test("cutMap writes the listed tiles alone: a wall or tree in an unlisted one goes to the listed tile round it nearest it", () => {
   const whole = built(data)
   // (0, 0) unlisted, as an L leaves its notch; a wall and a tree in it

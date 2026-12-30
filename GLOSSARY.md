@@ -210,8 +210,12 @@ _Avoid_: Site (the whole tree site), wind lean (the shader's bend, `LEAN` in `su
 Where a wood's living tree stands open: its neighbours within `EDGE` (14 m) leave a gap of half its round or more, and it leans out toward that gap's middle, up to 4° with its seed's lean (`edgeOf` in `src/render/tree-shape.ts`). A snag, a tree out of the woods and one with no neighbour at all have none.
 _Avoid_: Forest edge, treeline (the height where the woods give out), clearing
 
+**Forest type**:
+What Regione Liguria's Tipi Forestali map a wood as, one of `FOREST_TYPES` (`src/sim/map/forest-types.ts`), named after its main tree and, after a dash, its second (`chestnut-pine`): the tiles hold it by land-cover cell (`forestTypeAt`), and a tree standing in one is drawn at its shares of the tree kinds (`FOREST_MIXES` in `src/render/forest-kinds.ts`). Off Liguria's woods there is none.
+_Avoid_: Wood type (the land cover's broadleaf, conifer or mixed wood), species (a tree's), stand (the trees round a tree, `standOver`)
+
 **Riparian kind**:
-A poplar or a willow: the kinds a tree of a broadleaf or mixed wood, or out of the woods, is at `RIPARIAN`'s share whatever its species, within its reach of the bank of a stream 4 m wide or more or of a river polygon; a conifer wood's trees stay.
+A poplar or a willow: the kinds a tree with no forest type mapped, in a broadleaf or mixed wood or out of the woods, is at `RIPARIAN`'s share whatever its species, within its reach of the bank of a stream 4 m wide or more or of a river polygon; a conifer wood's trees stay.
 _Avoid_: Bank tree (the scatter's old trees along the banks, deleted with the canopy's first slice)
 
 **Variant**:
