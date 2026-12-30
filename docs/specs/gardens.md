@@ -155,8 +155,11 @@ which every road took the same one:
 
   A Panda that meets a fence square on at 50 km/h goes on at 46. The energies are design values,
   tuned in slice 4.
-- **What it costs**: the crash is an `Impact` at the speed lost, so [damage](../gameplay/damage.md)
-  needs no new rule. The Panda above loses 4 km/h, which only scuffs it.
+- **What a break tells the rest of the game**: it is an `Impact` at the speed into the line, with
+  what broke and the speed lost beside it (`broke: { kind, lost }`). People and animals react to the
+  speed, as to any crash. [Damage](../gameplay/damage.md) counts the speed lost: the Panda above
+  loses 4 km/h, which only scuffs it. The two must stay apart, since the faster the car, the less it
+  loses: at 45 km/h a Panda loses under the 1.5 m/s from which a crash sounds (`CRASH_FROM`).
 - **The breach** is the part of every fence and hedge within half the vehicle's width plus 0.5 m of
   the contact. One contact pays once, the larger `E` of what it breaks. People, animals and vehicles
   pass through a breach and see through it.
@@ -181,6 +184,8 @@ taller walls hide people as today.
   enclosure away as it takes buildings.
 - A crash into a wall sounds of `stone`, as today, and into a fence of `sheet`. A hedge gets a
   material of its own, since a trunk's knock is wrong for twigs.
+- A fence or a hedge that breaks sounds of its own breaking, louder with the speed into it, at every
+  speed that breaks it. The car's own crush sounds by the speed lost.
 
 ## Design
 
@@ -264,6 +269,9 @@ flowchart LR
 - **Breaking**: a Panda stops at a fence at 18 km/h, breaks it at 22, and leaves a 50 km/h crash at
   46 ± 1. A wall holds at any speed. A walker passes the breach. A restored save has the same
   breaches, and one 401 m away is gone.
+- **A break is noticed**: a Panda through a fence at 22, 50 and 100 km/h, and through a hedge at 12,
+  50 and 100, sounds each time, no quieter the faster it goes, and takes damage by the speed lost
+  alone. A walker in range looks at the 50 km/h one.
 - **Sight**: a killing is seen over a garden wall and through a fence, and not through a hedge, but
   through a breach in one.
 - **Budgets**: largest tile under 0.7 MB, build peak under 3 GB, start heap under 150 MB, first frame
