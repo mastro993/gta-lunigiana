@@ -122,19 +122,19 @@ town's, a hedgerow's, a shrubland's) follows the rule below.
 
 ### Everywhere else
 
-On the built map the beech's share of the woods' trees is 0% below 400 m, 1.3% at 400–800 m, 17.6%
-at 800–1000 m, 57.8% at 1000–1200 m, 89.5% at 1200–1400 m and 98.7% at 1400–1600 m, against the
-inventory's 0, 0–1, 16, 55, 89 and 100% (`trees.map-test.ts`); the oaks' 31.6% below 200 m, 34.1% at
-200–400 m, 18.4% at 400–800 m, 18.0% at 800–1000 m and 11.1% at 1000–1200 m against its 39, 26, 18,
-23 and 10%. The hop-hornbeam and the alder (as common by the banks as the poplar) draw as chestnut,
-and the black pine and Douglas fir of the plantations as the conifers' cone. The riparian kinds,
-poplar and willow, stand only within 18.5 m of the bank of a stream 4 m wide or more or of a river
-polygon (`RIPARIAN`, `siteAt`), the most the tiles' 32 m halo allows past the widest bed: half the
-inventory's poplar and willow points stand further out (24 m their median, 130 m their 90th
-percentile), as do Regione Liguria's mapped riparian woods (34 m in its 2025 forest types). Those
-shares are the inventory's over all the trees by a bank, so they replace the species of a broadleaf
-or mixed wood's tree, or of one out of the woods, but not of a conifer wood's. A wood's snags, 7.2%
-of its trees, are drawn where the seed falls, not where the dead stand.
+On the built map the beech's share of the woods' trees with no forest type is 0% below 400 m, 1.3%
+at 400–800 m, 15.6% at 800–1000 m, 57.3% at 1000–1200 m, 90.5% at 1200–1400 m and 98.5% at 1400–1600
+m, against the inventory's 0, 0–1, 16, 55, 89 and 100% (`trees.map-test.ts`); the oaks' 33.5% below
+200 m, 35.1% at 200–400 m, 20.0% at 400–800 m, 20.3% at 800–1000 m and 11.6% at 1000–1200 m against
+its 39, 26, 18, 23 and 10%. The hop-hornbeam and the alder (as common by the banks as the poplar)
+draw as chestnut, and the black pine and Douglas fir of the plantations as the conifers' cone. The
+riparian kinds, poplar and willow, stand only within 18.5 m of the bank of a stream 4 m wide or more
+or of a river polygon (`RIPARIAN`, `siteAt`), the most the tiles' 32 m halo allows past the widest
+bed: half the inventory's poplar and willow points stand further out (24 m their median, 130 m their
+90th percentile), as do Regione Liguria's mapped riparian woods (34 m in its 2025 forest types).
+Those shares are the inventory's over all the trees by a bank, so they replace the species of a
+broadleaf or mixed wood's tree, or of one out of the woods, but not of a conifer wood's. A wood's
+snags, 7.2% of its trees, are drawn where the seed falls, not where the dead stand.
 
 ## Some names only exist on addresses
 
