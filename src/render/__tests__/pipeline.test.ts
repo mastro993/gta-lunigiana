@@ -1,7 +1,15 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Group, Scene, Vector3, type WebGLRenderer } from "three"
+import {
+  Group,
+  Mesh,
+  type Object3D,
+  Scene,
+  type ShaderMaterial,
+  Vector3,
+  type WebGLRenderer,
+} from "three"
 
 import { QUARTER, screenAxes } from "../../sim/view.ts"
 import { bloomReach } from "../bloom.ts"
@@ -85,6 +93,29 @@ test("compile builds the programs into the target the scene renders into and dra
   assert.deepEqual(compiled, [target, target], "the scene and the stand-ins, both into that target")
 })
 
+// Regression: the blocks' pass sampled the scene target in its vertex stage, which waits for the whole
+// scene pass to end: 0.2 ms a frame on an M5 Pro, water in view or not, more than the blocks saved.
+test("no pass over the frame reads a texture in its vertex stage", () => {
+  const { renderer } = recorder(1280, 720)
+  const vertex: Array<string> = []
+  Object.assign(renderer, {
+    render: (scene: Object3D) => {
+      if (scene instanceof Mesh) vertex.push((scene.material as ShaderMaterial).vertexShader)
+    },
+  })
+  const view = new PixelView(renderer)
+  view.resize(1280, 720, 1)
+  view.reflections.uWaterReflections.value = true
+  view.bloom.uBloom.value = true
+  view.render(new Scene())
+  assert.equal(
+    vertex.length,
+    6,
+    "the blocks, the post pass, the bloom's three and the present pass",
+  )
+  for (const shader of vertex) assert.doesNotMatch(shader, /sampler|texture|texelFetch/)
+})
+
 test("no bloom pass renders while the bloom is off; on, its bright pass and two blurs render, each into its own grid, between the post pass and the present pass", () => {
   const { renderer, rendered } = recorder(1280, 720)
   const view = new PixelView(renderer),
@@ -121,7 +152,10 @@ test("no blocks' pass renders while the water reflections are off; on, one rende
       assert.deepEqual([rendered[0], rendered[2], rendered[3]], [target, graded, canvas])
       const blocks = rendered[1] as { width: number; height: number },
         { width, height } = target as { width: number; height: number }
-      assert.deepEqual([blocks.width, blocks.height], [Math.ceil(width / 2), Math.ceil(height / 8)])
+      assert.deepEqual(
+        [blocks.width, blocks.height],
+        [Math.ceil(width / 2), Math.ceil(height / 4) + Math.ceil(height / 32)],
+      )
     }
   }
 })

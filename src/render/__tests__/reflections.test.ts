@@ -7,13 +7,7 @@ import { DECK_SLAB } from "../../sim/map/kinds.ts"
 import { DEPTH_GLSL } from "../depth-effects.ts"
 import { waterMaterial } from "../geometry.ts"
 import { COVER_ALPHA, FAR, viewAxes, ZOOMS } from "../pipeline.ts"
-import {
-  BLOCKS_FRAGMENT,
-  BLOCKS_VERTEX,
-  blocksSize,
-  PAVED_MARK,
-  REFLECTIONS_GLSL,
-} from "../reflections.ts"
+import { BLOCKS_FRAGMENT, blocksSize, PAVED_MARK, REFLECTIONS_GLSL } from "../reflections.ts"
 import { Precipitation } from "../sky/precipitation.ts"
 import { WATER_FRAGMENT } from "../sky/water-shader.ts"
 import { Smoke } from "../smoke.ts"
@@ -26,17 +20,11 @@ const read = (pattern: RegExp): number => {
   return Number(found)
 }
 const f32 = Math.fround
-/** The share of scene alpha `a` that `glsl`'s `mirrorShare` mirrors, by the numbers it holds. */
-const mirrorShare = (glsl: string) => {
-  const found =
-    /return a < 1\.0 \? min\(1\.0 - a, 1\.0\) : a < ([\d.]+) \? \(a - 1\.0\) \/ ([\d.]+) : 0\.0;/.exec(
-      glsl,
-    )
-  assert.ok(found !== null, "mirrorShare")
-  const [under, scale] = [Number(found[1]), Number(found[2])]
-  return (a: number) => (a < 1 ? Math.min(1 - a, 1) : a < under ? (a - 1) / scale : 0)
-}
-const REACH = read(/i <= (\d+); i\+\+/),
+const UNDER = read(/return a < 1\.0 \? min\(1\.0 - a, 1\.0\) : a < ([\d.]+) \?/),
+  SCALE = read(/\? \(a - 1\.0\) \/ ([\d.]+) : 0\.0;/)
+/** The share of scene alpha `a` a texel mirrors, by the numbers the GLSL's `mirrorShare` holds. */
+const mirrorShare = (a: number) => (a < 1 ? Math.min(1 - a, 1) : a < UNDER ? (a - 1) / SCALE : 0)
+const REACH = read(/i <= (\d+) && q\.y < uRtSize\.y;/),
   THICKNESS = read(/gap < ([\d.]+)\)/),
   FADE = read(/edge \/ ([\d.]+), 0\.0, 1\.0/)
 
@@ -97,10 +85,12 @@ const frame = (faces: ReadonlyArray<Face>, size: number, mirror: number, texel =
 }
 type Frame = ReturnType<typeof frame>
 
-/** A block's rows and columns, and the metres past its depths a ray must clear, as the GLSL has them. */
-const ROWS = read(/int\(q\.y\) % (\d+) == 0/),
-  COLUMNS = read(/ivec2\(q\) \/ ivec2\((\d+), /),
-  SLACK = read(/ends\.x - ([\d.]+) \|\|/)
+/** A low and a tall block's rows, their columns, and the metres past their depths and the texels past its columns a ray must clear, as the GLSL has them. */
+const LOW = read(/level == 1 && int\(q\.y\) % (\d+) != 0/),
+  TALL = read(/level == 2 && int\(q\.y\) % (\d+) != 0/),
+  COLUMNS = read(/uRtSize\.x - 1\.0\)\) \/ (\d+);/),
+  SLACK = read(/ends\.x - ([\d.]+) \|\|/),
+  DRIFT = read(/max\(enter, leave\) \+ ([\d.]+)\)/)
 
 /** A target `width` × `height` texels with a depth (m) for each. */
 interface Depths {
@@ -117,20 +107,19 @@ interface Ray {
   readonly deeper: number
 }
 
-/** `BLOCKS_FRAGMENT` on the CPU: a block's nearest and farthest depth, 0 under texel row `from`, worked out when it is read. */
-const blocksOf = (f: Depths, from = 0) => {
-  assert.ok(BLOCKS_FRAGMENT.includes("ends = vec2(min(ends.x, d), max(ends.y, d));"))
-  assert.ok(BLOCKS_FRAGMENT.includes("if (float(end.y) <= vFrom) return;"))
-  const { x: across, y: up } = blocksSize(new Vector2(f.width, f.height))
+/** `BLOCKS_FRAGMENT` on the CPU: the nearest and farthest depth a texel of the blocks' target holds, worked out when it is read. */
+const blocksOf = (f: Depths) => {
+  const { x: across, y: up } = blocksSize(new Vector2(f.width, f.height)),
+    lows = Math.ceil(f.height / LOW)
   return (column: number, row: number) => {
     if (column < 0 || column >= across || row < 0 || row >= up)
       assert.fail(`block ${column}, ${row} is off the ${across} × ${up} target`)
-    const x0 = column * COLUMNS,
-      y0 = row * ROWS
+    const rows = row >= lows ? TALL : LOW,
+      x0 = column * COLUMNS,
+      y0 = (row >= lows ? row - lows : row) * rows
     let near = Infinity,
       far = 0
-    if (Math.min(y0 + ROWS, f.height) <= from) return { near: 0, far: 0 }
-    for (let y = y0; y < Math.min(y0 + ROWS, f.height); y++)
+    for (let y = y0; y < Math.min(y0 + rows, f.height); y++)
       for (let x = x0; x < Math.min(x0 + COLUMNS, f.width); x++) {
         near = Math.min(near, f.at(x, y))
         far = Math.max(far, f.at(x, y))
@@ -139,87 +128,131 @@ const blocksOf = (f: Depths, from = 0) => {
   }
 }
 
-/**
- * `waterReflection`'s march on the CPU: where on the screen the ray meets something, and the depths
- * and blocks it read. Without `blocks`, a texel a step. Each sum goes through `round`, a 32-bit
- * float's rounding as the GPU's unless given.
- */
-const march = (
-  f: Depths,
-  ray: Ray,
-  blocks?: ReturnType<typeof blocksOf>,
-  round: (v: number) => number = Math.fround,
-) => {
+test("the blocks the pass writes are the ones these tests work out", () => {
+  for (const line of [
+    `int lows = (int(uRtSize.y) + ${LOW - 1}) / ${LOW};`,
+    "bool tall = at.y >= lows;\n    if (tall) at.y -= lows;",
+    `ivec2 block = ivec2(${COLUMNS}, tall ? ${TALL} : ${LOW});`,
+    "ivec2 first = at * block, end = min(first + block, ivec2(uRtSize));",
+    "ends = vec2(min(ends.x, d), max(ends.y, d));",
+    "gl_FragColor = vec4(ends, 0.0, 1.0);",
+  ])
+    assert.ok(BLOCKS_FRAGMENT.includes(line), line)
+})
+
+/** The march the blocks stand in for, a texel a step: where on the screen the ray meets something, and the depths it read. Each sum goes through `round`. */
+const marchTexels = (f: Depths, ray: Ray, round: (v: number) => number = f32) => {
   const { stride, surface, deeper } = ray
-  const depthOfRay = (i: number) => round(surface + round(deeper * i))
   let x = round(ray.x + 0.5 + stride.x),
     y = round(ray.y + 0.5 + stride.y),
-    reads = 0,
-    written = blocks !== undefined && stride.y >= Math.abs(stride.x)
+    reads = 0
   for (let i = 2; i <= REACH; i++) {
     x = round(x + stride.x)
     y = round(y + stride.y)
     if (x < 0 || x >= f.width || y >= f.height) break
-    if (written && Math.floor(y) % ROWS === 0) {
-      let lastX = x,
-        lastY = y
-      for (let k = 1; k < ROWS; k++) {
-        lastX = round(lastX + stride.x)
-        lastY = round(lastY + stride.y)
-      }
-      const column = Math.floor(x / COLUMNS),
-        row = Math.floor(y / ROWS),
-        beside = Math.floor(Math.min(Math.max(lastX, 0), f.width - 1) / COLUMNS)
-      if (Math.abs(beside - column) <= 1) {
-        let { near, far } = blocks!(column, row)
-        reads++
-        written = near > 0
-        if (written && beside !== column) {
-          const other = blocks!(beside, row)
-          reads++
-          near = Math.min(near, other.near)
-          far = Math.max(far, other.far)
-        }
-        const enters = depthOfRay(i),
-          leaves = depthOfRay(i + ROWS - 1)
-        if (
-          written &&
-          (Math.max(enters, leaves) < near - SLACK ||
-            Math.min(enters, leaves) > far + THICKNESS + SLACK)
-        ) {
-          x = lastX
-          y = lastY
-          i += ROWS - 1
-          continue
-        }
-      }
-    }
     reads++
-    const gap = round(depthOfRay(i) - f.at(Math.floor(x), Math.floor(y)))
+    const gap = round(round(surface + round(deeper * i)) - f.at(Math.floor(x), Math.floor(y)))
     if (gap >= 0 && gap < THICKNESS) return { met: { x, y }, reads }
   }
   return { met: undefined, reads }
 }
 
+/**
+ * `waterReflection`'s march on the CPU: where on the screen the ray meets something, and the depths
+ * and blocks it read. Each sum goes through `round`, a 32-bit float's rounding as the GPU's unless
+ * given.
+ */
+const march = (
+  f: Depths,
+  ray: Ray,
+  blocks: ReturnType<typeof blocksOf>,
+  round: (v: number) => number = f32,
+) => {
+  const { stride, surface, deeper } = ray
+  const depthOfRay = (i: number) => round(surface + round(deeper * i))
+  const column = (x: number) => Math.floor(Math.min(Math.max(x, 0), f.width - 1) / COLUMNS)
+  let x = round(ray.x + 0.5 + stride.x),
+    y = round(round(ray.y + 0.5 + stride.y) + stride.y),
+    reads = 0,
+    owed = 1,
+    most = stride.y >= Math.abs(stride.x) ? 2 : 0,
+    level = most
+  for (let i = 2; i <= REACH && y < f.height;) {
+    if (level === 2 && Math.floor(y) % TALL !== 0) level = 1
+    if (level === 1 && Math.floor(y) % LOW !== 0) level = 0
+    if (level > 0) {
+      const rows = level === 2 ? TALL : LOW
+      const enter = round(x + round(owed * stride.x)),
+        leave = round(enter + round((rows - 1) * stride.x))
+      const first = column(Math.min(enter, leave) - DRIFT),
+        last = column(Math.max(enter, leave) + DRIFT)
+      if (last - first <= 1) {
+        const row = Math.floor(y / rows) + (level === 2 ? Math.ceil(f.height / LOW) : 0)
+        let { near, far } = blocks(first, row)
+        reads++
+        if (last !== first) {
+          const other = blocks(last, row)
+          reads++
+          near = Math.min(near, other.near)
+          far = Math.max(far, other.far)
+        }
+        if (near <= 0) most = 0
+        const enters = depthOfRay(i),
+          leaves = depthOfRay(i + rows - 1)
+        if (
+          most > 0 &&
+          (Math.max(enters, leaves) < near - SLACK ||
+            Math.min(enters, leaves) > far + THICKNESS + SLACK)
+        ) {
+          y = round(y + round(rows * stride.y))
+          owed += rows
+          i += rows
+          level = most
+          continue
+        }
+      }
+      level--
+      continue
+    }
+    for (; owed > 0; owed--) x = round(x + stride.x)
+    if (x < 0 || x >= f.width) break
+    reads++
+    const gap = round(depthOfRay(i) - f.at(Math.floor(x), Math.floor(y)))
+    if (gap >= 0 && gap < THICKNESS) return { met: { x, y }, reads }
+    y = round(y + stride.y)
+    owed++
+    i++
+    level = most
+  }
+  return { met: undefined, reads }
+}
+
 test("the march in the shader is the one these tests run", () => {
+  const lows = `(int(uRtSize.y) + ${LOW - 1}) / ${LOW}`
   for (const line of [
-    "vec2 q = t + 0.5 + stride;\n    bool blocks = screen.y >= abs(screen.x);\n    for (int i = 2; i <= ",
-    "if (q.x < 0.0 || q.x >= uRtSize.x || q.y >= uRtSize.y) break;",
     "float plus(float a, float b) { return uintBitsToFloat(floatBitsToUint(a + b) ^ (uint(uRtSize.x) >> 16)); }",
-    `vec2 last = vec2(${"plus(".repeat(ROWS - 1)}q.x${", stride.x)".repeat(ROWS - 1)}, q.y + ${(ROWS - 1).toFixed(4)} * stride.y);`,
-    `ivec2 at = ivec2(q) / ivec2(${COLUMNS}, ${ROWS});`,
-    `int beside = int(clamp(last.x, 0.0, uRtSize.x - 1.0)) / ${COLUMNS};`,
-    "if (abs(beside - at.x) <= 1) {",
-    "vec2 ends = texelFetch(tBlocks, at, 0).rg;",
-    "blocks = ends.x > 0.0;",
-    "if (blocks && beside != at.x) {",
-    "vec2 other = texelFetch(tBlocks, ivec2(beside, at.y), 0).rg;",
+    "vec2 q = t + 0.5 + stride;\n    q.y += stride.y;",
+    "int owed = 1, most = screen.y >= abs(screen.x) ? 2 : 0, level = most;\n    for (int i = 2; i <= ",
+    `if (level == 2 && int(q.y) % ${TALL} != 0) level = 1;\n      if (level == 1 && int(q.y) % ${LOW} != 0) level = 0;\n      if (level > 0) {`,
+    `int rows = level == 2 ? ${TALL} : ${LOW};`,
+    "float enter = q.x + float(owed) * stride.x, leave = enter + float(rows - 1) * stride.x;",
+    `vec2 span = vec2(min(enter, leave) - ${DRIFT.toFixed(4)}, max(enter, leave) + ${DRIFT.toFixed(4)});`,
+    `ivec2 across = ivec2(clamp(span, 0.0, uRtSize.x - 1.0)) / ${COLUMNS};`,
+    "if (across.y - across.x <= 1) {",
+    `int row = int(q.y) / rows + (level == 2 ? ${lows} : 0);`,
+    "vec2 ends = texelFetch(tBlocks, ivec2(across.x, row), 0).rg;",
+    "if (across.y != across.x) {",
+    "vec2 other = texelFetch(tBlocks, ivec2(across.y, row), 0).rg;",
     "ends = vec2(min(ends.x, other.x), max(ends.y, other.y));",
-    `float enters = surface + deeper * float(i), leaves = surface + deeper * float(i + ${ROWS - 1});`,
-    `if (blocks && (max(enters, leaves) < ends.x - ${SLACK.toFixed(4)} || min(enters, leaves) > ends.y + ${(THICKNESS + SLACK).toFixed(4)})) {`,
-    `q = last;\n            i += ${ROWS - 1};\n            continue;`,
+    "if (ends.x <= 0.0) most = 0;",
+    "float enters = surface + deeper * float(i), leaves = surface + deeper * float(i + rows - 1);",
+    `if (most > 0 && (max(enters, leaves) < ends.x - ${SLACK.toFixed(4)} || min(enters, leaves) > ends.y + ${(THICKNESS + SLACK).toFixed(4)})) {`,
+    "q.y += float(rows) * stride.y;\n            owed += rows;\n            i += rows;\n            level = most;\n            continue;",
+    "level--;\n        continue;",
+    "for (; owed > 0; owed--) q.x = plus(q.x, stride.x);\n      if (q.x < 0.0 || q.x >= uRtSize.x) break;",
     "float gap = surface + deeper * float(i) - depthOf(floor(q));",
     "if (gap >= 0.0 && gap < ",
+    "q.y += stride.y;\n      owed++;\n      i++;\n      level = most;",
   ])
     assert.ok(REFLECTIONS_GLSL.includes(line), line)
 })
@@ -268,7 +301,7 @@ test("stepping over blocks never passes a texel the one-texel march meets: over 
         deeper: f32(0.0722 * (1 + (roll() - 0.5) * (k % 4))),
       }
       const from = { ...ray, surface: f32(f.at(ray.x, ray.y) + 0.2165) }
-      const slow = march(f, from),
+      const slow = marchTexels(f, from),
         fast = march(f, from, blocks)
       assert.deepEqual(fast.met, slow.met, `frame ${n}, ${JSON.stringify(from)}`)
       if (slow.met !== undefined) {
@@ -341,7 +374,7 @@ test("on targets of any size, down to one texel, the blocks meet what the one-te
         height,
         at: (cx: number, cy: number) => path.get(cy * width + cx) ?? behind,
       }
-      const slow = march(f, ray),
+      const slow = marchTexels(f, ray),
         fast = march(f, ray, blocksOf(f))
       assert.deepEqual(fast.met, slow.met, `${width}×${height}, ${JSON.stringify(ray)}`)
       if (slow.met !== undefined) {
@@ -370,10 +403,10 @@ test("no block is stepped over that holds a hit, though a GPU rounds every sum a
   let close = 0
   for (let range = 4; range <= FAR; range += 29)
     for (const deeper of [0, 0.0722, -0.0722, 0.4, -0.4, 1.3])
-      for (let row = 0; row < ROWS; row++)
+      for (let row = 0; row < TALL; row += 3)
         for (const edge of [0, THICKNESS])
           for (let n = -80; n <= 80; n += 5) {
-            const i = 2 + 8 * (range % 31),
+            const i = 2 + 7 * (range % 31),
               surface = f32(range),
               at = f32(surface + f32(deeper * (i + row)))
             const depth = ulps(f32(at - edge), n)
@@ -383,7 +416,7 @@ test("no block is stepped over that holds a hit, though a GPU rounds every sum a
               low(ray(low, surface, deeper, i + row) - high(depth)) < THICKNESS
             if (!hit) continue
             close++
-            const ends = [i, i + ROWS - 1],
+            const ends = [i, i + TALL - 1],
               nearest = Math.max(...ends.map((k) => ray(low, surface, deeper, k))),
               farthest = Math.min(...ends.map((k) => ray(high, surface, deeper, k)))
             if (
@@ -395,59 +428,34 @@ test("no block is stepped over that holds a hit, though a GPU rounds every sum a
   assert.ok(close > 10_000, `${close} depths near a hit`)
 })
 
-test("a ray over open water reads under a fifth of the depths, and one where no block is written a single block more than all of them", () => {
-  const sea = { width: 455, height: 268, at: (_: number, y: number) => 400 + 0.2165 * y }
-  const ray = { x: 200, y: 3, stride: { x: 0, y: 1 }, surface: 400.9, deeper: 0.0722 }
-  const slow = march(sea, ray).reads
-  assert.equal(slow, REACH - 1)
-  const { reads } = march(sea, ray, blocksOf(sea))
-  assert.ok(reads < slow / 5, `${reads} reads for ${slow}`)
-  assert.equal(march(sea, ray, blocksOf(sea, sea.height)).reads, slow + 1)
+test("the columns a ray is told to cross in a block hold every one the march's own sums put it in, though a GPU rounds each a float further the same way, on targets to 4,095 texels wide", () => {
+  let farthest = 0
+  for (const width of [455, 1024, 2047, 4095])
+    for (const drift of [0, 1e-7, 0.007, 0.1, 0.33, 0.9])
+      for (const way of [-1, 1]) {
+        const step = f32(way * drift),
+          start = f32((way > 0 ? 0.3 : 0.7) * width) + 0.5
+        for (const off of [-1, 1]) {
+          let x = start
+          for (let k = 1; k <= REACH; k++) {
+            x = ulps(f32(x + step), off)
+            const told = f32(start + f32(k * step))
+            farthest = Math.max(farthest, Math.abs(x - told))
+          }
+        }
+      }
+  assert.ok(farthest > DRIFT / 4 && farthest < DRIFT, `${farthest} texels apart`)
 })
 
-/** `BLOCKS_VERTEX` on the CPU: the texel row the blocks are written from, for a target whose texels `water` picks. */
-const writtenFrom = (width: number, height: number, water: (x: number, y: number) => boolean) => {
-  const [, across, up] = /apart = uRtSize \/ vec2\(([\d.]+), ([\d.]+)\);/
-    .exec(BLOCKS_VERTEX)!
-    .map(Number)
-  const saves = Number(/apart\.x \* apart\.y \* ([\d.]+);/.exec(BLOCKS_VERTEX)?.[1])
-  for (const line of [
-    "vec2 t = (vec2(x, y) + 0.5) * apart;",
-    "if (mirrorShare(texelFetch(tColor, ivec2(t), 0).a) <= 0.0) continue;",
-    "lowest = min(lowest, max(t.y - apart.y, 0.0));",
-    "vFrom = saved > uRtSize.x * (uRtSize.y - lowest) ? lowest : uRtSize.y;",
-  ])
-    assert.ok(BLOCKS_VERTEX.includes(line), line)
-  const apart = { x: width / across!, y: height / up! }
-  let found = 0,
-    lowest = height
-  for (let y = 0; y < up!; y++)
-    for (let x = 0; x < across!; x++) {
-      const t = { x: (x + 0.5) * apart.x, y: (y + 0.5) * apart.y }
-      if (!water(Math.floor(t.x), Math.floor(t.y))) continue
-      found++
-      lowest = Math.min(lowest, Math.max(t.y - apart.y, 0))
-    }
-  return found * apart.x * apart.y * saves > width * (height - lowest) ? lowest : height
-}
-
-test("no block is written, so no depth read for one, with no water in view or too little to pay for them; a frame of sea writes them all, and a river across the screen those from just under it up", () => {
-  const from = (water: (x: number, y: number) => boolean) => writtenFrom(455, 268, water)
-  assert.equal(
-    from(() => false),
-    268,
-  )
-  assert.equal(
-    from((x, y) => x < 20 && y < 20),
-    268,
-    "a puddle",
-  )
-  assert.equal(
-    from(() => true),
-    0,
-  )
-  const river = from((_, y) => y >= 100 && y < 140)
-  assert.ok(river > 70 && river <= 100, `from row ${river}`)
+test("a ray over open water reads under a tenth of the depths, and one on a target whose blocks were never written two blocks more than all of them", () => {
+  const sea = { width: 455, height: 268, at: (_: number, y: number) => 400 + 0.2165 * y }
+  const ray = { x: 200, y: 3, stride: { x: 0, y: 1 }, surface: 400.9, deeper: 0.0722 }
+  const slow = marchTexels(sea, ray).reads
+  assert.equal(slow, REACH - 1)
+  const { reads } = march(sea, ray, blocksOf(sea))
+  assert.ok(reads < slow / 10, `${reads} reads for ${slow}`)
+  const unwritten = march(sea, ray, () => ({ near: 0, far: 0 })).reads
+  assert.ok(unwritten <= slow + 2, `${unwritten} reads for ${slow}`)
 })
 
 /** `waterReflection` on the CPU, as the GLSL has it, over `f` (the same all along the camera's right, `f.size` texels wide): what the texel at row `y` and column `x` shows after its mirror, or the row it mirrors with its weight. */
@@ -457,7 +465,7 @@ const mirrored = (f: Frame, y: number, on = true, x = f.size / 2) => {
   assert.ok(REFLECTIONS_GLSL.includes("float surface = d + max(abs(s.x), abs(s.y));"))
   assert.ok(REFLECTIONS_GLSL.includes("float deeper = -dot(r, uBack) * uTexel / along;"))
   const depthOf = (ty: number) => f.column[ty]?.depth ?? 3000
-  const share = mirrorShare(REFLECTIONS_GLSL)(f.column[y]!.alpha)
+  const share = mirrorShare(f.column[y]!.alpha)
   if (!on || share <= 0) return undefined
   assert.ok(
     DEPTH_GLSL.includes("abs(2.0 * b1 - b2 - d) < abs(2.0 * f1 - f2 - d) ? d - b1 : f1 - d"),
@@ -485,7 +493,7 @@ const mirrored = (f: Frame, y: number, on = true, x = f.size / 2) => {
   const stride = { x: sx / along, y: sy2 / along }
   const ray = { x, y, stride, surface, deeper },
     exact = (v: number) => v
-  const { met } = march(f.depths, ray, undefined, exact)
+  const { met } = marchTexels(f.depths, ray, exact)
   assert.deepEqual(march(f.depths, ray, f.blocks, exact).met, met, `row ${y}, with the blocks`)
   if (met === undefined) return undefined
   const side = stride.x < 0 ? met.x : f.size - met.x
@@ -615,7 +623,7 @@ test("level water at the target's sides mirrors as it does mid-frame: its ray cl
 })
 
 test("a wet road's mirror share is told from the water's, and stays so under what blends over it: rain, snow, smoke or a tyre mark only fades either share, and the rain splashes the road alone", () => {
-  const share = mirrorShare(REFLECTIONS_GLSL)
+  const share = mirrorShare
   const { rain, snow } = new Precipitation()
   const overlays = [rain, snow].map((drops) => drops.material.uniforms["uAlpha"]!.value as number)
   overlays.push((new Smoke().mesh.material as Material).opacity, 0.05, 0.3)

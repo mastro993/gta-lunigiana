@@ -45,13 +45,7 @@ import {
   makeBloom,
 } from "./bloom.ts"
 import { DEPTH_GLSL, depthReach, makeDepthEffects } from "./depth-effects.ts"
-import {
-  BLOCKS_FRAGMENT,
-  BLOCKS_VERTEX,
-  blocksSize,
-  makeReflections,
-  REFLECTIONS_GLSL,
-} from "./reflections.ts"
+import { BLOCKS_FRAGMENT, blocksSize, makeReflections, REFLECTIONS_GLSL } from "./reflections.ts"
 import { CUT_ROCK_GLSL, CUT_UNIFORMS } from "./see-through.ts"
 import { LIMIT_GLSL, makePost, POST_GLSL } from "./sky/post.ts"
 import { makeSplashes, SPLASHES_GLSL } from "./splashes.ts"
@@ -167,14 +161,13 @@ const mod4 = (k: number): number => ((k % 4) + 4) % 4
 const pass = (
   uniforms: Record<string, { value: unknown }>,
   fragmentShader: string,
-  vertexShader = "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }",
 ): FullScreenQuad =>
   new FullScreenQuad(
     new ShaderMaterial({
       uniforms,
       depthTest: false,
       depthWrite: false,
-      vertexShader,
+      vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }",
       fragmentShader,
     }),
   )
@@ -235,7 +228,7 @@ export class PixelView {
   /**
    * The water reflections' blocks: each one's nearest and farthest depth (`reflections.ts`), in 32-bit
    * floats so neither is rounded. A browser that cannot render to them never writes the target, which
-   * then reads 0, no block written, and each ray marches a texel a step.
+   * then reads 0, and each ray marches a texel a step.
    */
   private readonly blocks: WebGLRenderTarget
   /** The bloom's grids: the bright pass's ½ cells, the blur along x (¼ wide, ½ tall), then along y (¼ by ¼, read linearly). */
@@ -304,12 +297,10 @@ export class PixelView {
     const phase = this.bloom.uBloomPhase
     this.blocksPass = pass(
       {
-        tColor: { value: this.target.texture },
         tDepth: { value: this.target.depthTexture },
         uRtSize: { value: this.rtSize },
       },
       BLOCKS_FRAGMENT,
-      BLOCKS_VERTEX,
     )
     this.postPass = pass(
       {

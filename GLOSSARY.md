@@ -764,7 +764,7 @@ The graphics switch's mirror of the frame in the sea, lakes and rivers (the wate
 _Avoid_: SSR in prose, planar reflections, shine (the glint's)
 
 **Depth block**:
-The nearest and the farthest depth of 2 × 8 texels of the scene's target, which a pass writes while the water reflections are on, so a reflected ray steps over the whole block where nothing in it can be what it meets (`src/render/reflections.ts`).
+The nearest and the farthest depth of 2 × 4 (a low block) or 2 × 32 (a tall one) texels of the scene's target, which a pass writes while the water reflections are on, so a reflected ray steps over the whole block where nothing in it can be what it meets (`src/render/reflections.ts`).
 _Avoid_: tile, cell, mip, pyramid
 
 **Weather detail**:
