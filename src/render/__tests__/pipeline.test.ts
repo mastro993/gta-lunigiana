@@ -88,6 +88,28 @@ test("the picture is about 540 texels tall, each texel a whole number of device 
   }
 })
 
+// Regression (review of #358): a page 0 px tall made a picture 0 texels tall, so the host's zoom
+// (texels a metre = texels tall ÷ metres shown) was 0 and the shadow box's fit threw on the first frame.
+test("a page with no width or height still draws a picture of at least a texel each way, at a finite zoom", () => {
+  for (const [width, height] of [
+    [1280, 0],
+    [0, 720],
+    [0, 0],
+  ] as const) {
+    const { view } = sized(width, height)
+    assert.ok(
+      view.view.x >= 1 && view.view.y >= 1,
+      `${width} × ${height}: ${view.view.x} × ${view.view.y}`,
+    )
+    view.texelsPerMetre = view.view.y / VIEW_HEIGHTS[2]
+    view.render(new Scene())
+    assert.ok(
+      Number.isFinite(view.camera.top) && view.camera.top > view.camera.bottom,
+      `${width} × ${height}`,
+    )
+  }
+})
+
 test("in every window the view shows 33.75 m of height on foot, 45 m in a car and 54 m above 16 m/s, within 1%", () => {
   for (const [width, height] of WINDOWS)
     for (const shown of VIEW_HEIGHTS) {

@@ -379,13 +379,20 @@ export class PixelView {
     return this.view.y / TUNED_HEIGHT
   }
 
-  /** Fits the canvas to the CSS size and picks the whole upscale for ~`TARGET_HEIGHT` texels, at least `LEAST_SCALE`. */
+  /**
+   * Fits the canvas to the CSS size and picks the whole upscale for ~`TARGET_HEIGHT` texels, at
+   * least `LEAST_SCALE`. The picture is at least a texel each way, so a page with no height (a
+   * collapsed frame) still gives the host a finite zoom.
+   */
   resize(cssWidth: number, cssHeight: number, dpr: number): void {
     this.renderer.setPixelRatio(dpr)
     this.renderer.setSize(cssWidth, cssHeight)
     const device = this.renderer.getDrawingBufferSize(this.size)
     this.scale = Math.max(LEAST_SCALE, Math.round(device.y / TARGET_HEIGHT))
-    this.view.set(Math.ceil(device.x / this.scale), Math.ceil(device.y / this.scale))
+    this.view.set(
+      Math.max(1, Math.ceil(device.x / this.scale)),
+      Math.max(1, Math.ceil(device.y / this.scale)),
+    )
     this.scaleCell.value = this.scale
     spreadBloom(this.bloom, this.tuned)
     mirrorReach(this.reflections, this.tuned)
