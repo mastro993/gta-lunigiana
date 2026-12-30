@@ -21,6 +21,14 @@ import { wholeMap } from "../map-file.ts"
 /** As the map file holds it: JSON keeps no −0 and no undefined. */
 const saved = (value: unknown): unknown => JSON.parse(JSON.stringify(value))
 
+/**
+ * The workers the bakes run on and node's flags for them, those build-map.ts gives them (its `FLAGS`): four without the flags
+ * took bake.map-test.ts's processes to 9 to 14 GB, which with a slice of the ground's 5.8 GB beside them took down CI's
+ * 16 GB runner; so they stand at 6 to 8 GB.
+ */
+const WORKERS = 3,
+  FLAGS = ["--heap-growing-percent=20", "--max-semi-space-size=16"]
+
 /** What to run to bake `map` again. */
 const hintFor = (map: MonzoneMap) =>
   `run pnpm map${map.name === "monzone" ? "" : " --region cesena"}`
@@ -31,10 +39,17 @@ const hintFor = (map: MonzoneMap) =>
  * fit over its listed tiles' nodes.
  */
 export const assertBakesCurrent = async (map: MonzoneMap, region: string): Promise<void> => {
-  const whole = wholeMap(map.name)
   const fresh = saved(
-    await runBakes(fileURLToPath(new URL(`${map.name}.bin`, MAP_URL)), region),
+    await runBakes(
+      fileURLToPath(new URL(`${map.name}.bin`, MAP_URL)),
+      region,
+      undefined,
+      WORKERS,
+      FLAGS,
+    ),
   ) as Bakes
+  // Read once the workers have ended, so it does not stand in memory beside them.
+  const whole = wholeMap(map.name)
   const hint = hintFor(map)
   for (const { name, path, value } of landings((name) => fresh[name])) {
     let held: unknown = map
