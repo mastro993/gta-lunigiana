@@ -274,11 +274,15 @@ junctions and narrow streets still deadlock head-on until the drivers back up an
 rain the same runs gave 0.12, 0.08 and 0.13–0.34 at 13.9–22.2 km/h; on full snow cover, the clock
 stopped, 0.10, 0.08 and 0.17–0.39 at 11.1–17.9 km/h. Now and then a car overturns, nearly always
 slowly on a steep bank: in the six clear runs a Panda at 0.3 m/s at (1677, 704) near Equi Terme, the
-bank where Pandas overturn in every weather, and an Ape at 1.5 m/s at (1790, 805). A tractor
-overturns more often: staged alone for 30 s on each of 120 farm edges, 7 overturned against a
-Panda's 3, and 11 without its `inset`. Two are where the Panda overturns too, at (−4550, 8249) and
-(−5666, 5751); the other five took a bend of an unclassified, residential or service road at 2.5–8.4
-m/s, two with the wheel at full lock, from which it tips at 8.5 m/s on the flat and sooner on a
-cross slope (a known limit, issue #211). Past the SR445's bend at (−414, 3862), where the terrain no
-longer rises into the road, it still overturns at its cruise where the bend tightens at (−429,
-3924).
+bank where Pandas overturn in every weather, and an Ape at 1.5 m/s at (1790, 805). Staged alone for
+30 s at its cruise on each of 480 farm edges (paved, off the motor roads, longer than 15 m and open
+to both), a tractor overturned on 20 and a Panda on 14, five of them at the same places, such as
+(−19584, 21115) and (−16907, 10896), so the ground beside the roads tips both alike (a known
+limit). 12 of the tractor's went over under 3 m/s. Of six traced, four went over with wheels off the
+carriageway, cutting a bend or running wide onto a bank as steep as 45–60° or down a 2.8 m drop, one
+was set down on a 30° bank, and one rolled at 7.8 m/s with its wheels on a straight road 15°
+across, for no cause found. Slowing the tractor for the tightest bend within its braking distance as
+well as for the curve it steers changed nothing (17 of the 480), so the drivers look no further
+ahead than the next corner. Held at full lock the tractor tips from 8.5 m/s on the flat, over its 8
+m/s cruise ([Vehicles](driving.md#vehicles)); it takes the SR445's bends at (−414, 3862) and (−429,
+3924) at that cruise, rolling 3.4° at worst (`traffic.long-test.ts`).

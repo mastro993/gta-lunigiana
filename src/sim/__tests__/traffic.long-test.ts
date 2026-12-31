@@ -55,7 +55,7 @@ const onRun = (steps: ReadonlyArray<Step>, model: VehicleModel, along: number, s
 const onSr445 = (model: VehicleModel, along: number, speed: number) =>
   onRun(SR445, model, along, speed)
 
-test("traffic: a tractor on the SR445 cruises at its 8 m/s, and a Panda coming 30 m behind at the road's speed slows to follow at its speed, keeping its 2 m gap", () => {
+test("traffic: a tractor on the SR445 cruises at its 8 m/s through the bends at (−414, 3862) and (−429, 3924), upright, and a Panda coming 30 m behind at the road's speed slows to follow at its speed, keeping its 2 m gap", () => {
   const road = roadOf(SR445[0]!.edge)
   assert.ok(cruiseFor(road, "panda") > 8, "the road is faster than the tractor")
   assert.equal(cruiseFor(road, "tractor"), 8)
@@ -78,7 +78,9 @@ test("traffic: a tractor on the SR445 cruises at its 8 m/s, and a Panda coming 3
   assert.deepEqual([panda?.model, tractor?.model], ["panda", "tractor"])
   const bumpers = (VEHICLES.panda.length + VEHICLES.tractor.length) / 2
   let fastest = 0,
-    closest = Infinity
+    closest = Infinity,
+    rolled = 0,
+    bend = Infinity
   const speeds = (): { readonly panda: number; readonly tractor: number; readonly gap: number } => {
     const of = (id: number) => game.world().vehicles.find((v) => v.id === id)!
     const p = of(panda!.id),
@@ -89,12 +91,20 @@ test("traffic: a tractor on the SR445 cruises at its 8 m/s, and a Panda coming 3
       gap: Ops.hypot(t.x - p.x, t.y - p.y) - bumpers,
     }
   }
-  // 20 s, the tractor's 160 m: just past them, where the SR445's bend at (−414, 3862) tightens, the tractor overturns at its cruise
-  game.run(20 * 60, () => {
-    const now = speeds()
+  // 32 s, the tractor's 255 m: through the SR445's bend at (−414, 3862) and on where it tightens at (−429, 3924)
+  game.run(32 * 60, () => {
+    const now = speeds(),
+      t = game.world().vehicles.find((v) => v.id === tractor!.id)!
     fastest = Math.max(fastest, now.tractor)
     closest = Math.min(closest, now.gap)
+    rolled = Math.max(rolled, Math.abs(t.chassis.roll))
+    bend = Math.min(bend, Ops.hypot(t.x + 429, t.y - 3924))
   })
+  assert.ok(bend < 3, `the tractor passed ${bend.toFixed(1)} m from the bend at (−429, 3924)`)
+  assert.ok(
+    rolled < (5 * Math.PI) / 180,
+    `the tractor rolled ${((rolled * 180) / Math.PI).toFixed(1)}° at worst`,
+  )
   const end = speeds()
   // A driver's pedal holds its speed by the error alone (`throttleFor`), so down the SR445's fall
   // here the tractor runs a little over its cruise, as every car does over its own
