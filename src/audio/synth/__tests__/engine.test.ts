@@ -3,6 +3,7 @@ import { test } from "node:test"
 
 import { STAGE_FROM } from "../../../sim/damage.ts"
 import { type EngineSpec, VEHICLE_MODELS, VEHICLES } from "../../../sim/vehicles.ts"
+import type { EngineModel } from "../../types.ts"
 import { CABIN, engineQuiet, engineTargets, timbre, timbreOf, variation } from "../engine.ts"
 
 const db = (a: number, b: number) => 20 * Math.log10(a / b)
@@ -139,7 +140,8 @@ const PLAYED = {
   van: [25.7, 15.9, 16.8, 10.6, 10.1],
   tractor: [22.8, 13.1, 15.4, 9.9, 10.4],
   bus: [25.6, 15.8, 17.0, 9.8, 10.1],
-} as const satisfies Record<keyof typeof VEHICLES, ReadonlyArray<number>>
+  atr220: [24.1, 14.3, 16.7, 10.4, 10.5],
+} as const satisfies Record<EngineModel, ReadonlyArray<number>>
 
 // Regression: masking counted an idling engine 11 dB under full load at the redline, the gain law alone, while the voice
 // played it 23–29 dB under (A-weighted), so an idling car was culled later than it should be.
@@ -151,8 +153,8 @@ test("masking counts the level an engine plays: idle with no load 23–29 dB und
     [0.5, 0.3],
     [1, 0],
   ] as const
-  for (const model of VEHICLE_MODELS) {
-    const { idle, redline } = VEHICLES[model].engine
+  for (const model of Object.keys(PLAYED) as ReadonlyArray<EngineModel>) {
+    const { idle, redline } = timbre(model)
     assert.equal(engineQuiet(model, redline, 1), 0, model)
     for (const [k, [revs, load]] of points.entries()) {
       const quiet = engineQuiet(model, idle + revs * (redline - idle), load)

@@ -175,12 +175,12 @@ before the pan, and a panned one lower):
   0.5–0.8 s), against the wreck's −14.2 to −14.6 (7.1–7.3 dB) and a 12 m/s Panda's −15.5 to −17.3.
 - a settled storm at the spawn (5 mm/h) reads a median of −29.5 dBFS (loudest −23.9), about
   10 dB over a dry day, as `rainDb` says it should.
-- a train, from the spawn in Monzone (`?seed=1`, the director's gains recorded in the game): the
-  ATR 220 idling at the station, its near power pack at −39 dB and the far one at −50.6; Via
-  Riolo's bell, 81 m off, at −38.9 dB for the 19 s it rang (the warning and the arms coming down);
-  then the train pulling away, its power packs rising to −26.5 dB and its wheels to −22.9 as it
-  passed, under −60 dB 20 s later. The meter read −35 to −41 dBFS meanwhile, the street's traffic
-  and the Lucido as loud.
+- a train, from the spawn in Monzone (`?seed=1`, the director's gains recorded in the game for
+  130 s): the ATR 220 idling at the station is masked, its power packs 24 dB under their nominal
+  (`engineQuiet`); Via Riolo's bell, 81 m off, at −38.9 dB for the 19 s it rang (the warning and
+  the arms coming down); then the train pulling away, its power packs held from 56 s in and rising
+  to −26 dB, its wheels from 7 s later to −22 dB as it passed, all released by 111 s. The meter's
+  median read −40.2 dBFS, the street's traffic and the Lucido as loud.
 
 ## The weather and the limiter
 
