@@ -1,8 +1,8 @@
 // The mouth links: a drivable road's pieces at grade so short that no vehicle stands on one whole, which join a drivable
-// bridge's end to a tunnel's mouth and meet no other drivable road (a path's reach opens their walls, parapets.ts). OSM ends a bridge at its abutment and starts a tunnel at its portal
-// or its house's wall, and where those stand that close together, the piece between them is the joint of the two: at Gragnola,
-// Via Borgo Lucido runs off its bridge over the Lucido into the passage under a house through 2.2 m at grade over the river's
-// bank. The bridge's parapets run on along it to the mouth (parapets.ts).
+// bridge's end to a tunnel's mouth and meet no other drivable road (a path's reach opens their walls, parapets.ts). OSM ends a
+// bridge at its abutment and starts a tunnel at its portal or its house's wall, and where those stand that close together, the
+// piece between them is the joint of the two: at Gragnola, Via Borgo Lucido runs off its bridge over the Lucido into the passage
+// under a house through 2.2 m at grade over the river's bank. The bridge's parapets run on along it to the mouth (parapets.ts).
 import { isDrivable } from "../sim/map/kinds.ts"
 import { VEHICLES } from "../sim/vehicles.ts"
 import type { V } from "./geometry.ts"
