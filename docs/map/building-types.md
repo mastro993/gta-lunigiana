@@ -91,6 +91,7 @@ in reach comes before an unnamed one, which a lane or a car park's aisle along t
 Where the path turns a corner there, closes a ring or meets another way of it, every leg that ends
 there counts. A path keeps OSM's name alone ([Roads](features-roads.md)), so without this the
 homes on the sidewalks of Sarzana's Viale della Pace and on Cesena's cycleways would stand on no
-street, and those behind the sidewalk of an unnamed main road would lose its shop fronts. A
-crossing runs across its street, and a path through a block of flats has none within reach, so
-their homes stand on none.
+street, and those behind the sidewalk of an unnamed main road would lose its shop fronts. A trail
+number given as a path's name ("291", "37B", "V1") is no name (`holdsWord`). A crossing runs
+across its street, and a path through a block of flats has none within reach, so their homes stand
+on none.

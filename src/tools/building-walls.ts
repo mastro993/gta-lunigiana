@@ -2,7 +2,7 @@
 // another building (GLOSSARY: Shared wall), the length each pair shares, and its front (GLOSSARY:
 // Front), the edge its door and any shop front stand on.
 import { segT, staticGrid } from "../sim/collide.ts"
-import { isBored, isMotorRoad, isTraffic } from "../sim/map/kinds.ts"
+import { holdsWord, isBored, isMotorRoad, isTraffic } from "../sim/map/kinds.ts"
 import type { BuildingF, RoadF } from "./features.ts"
 import { grownBox, ringBox } from "./geometry.ts"
 
@@ -140,7 +140,7 @@ export interface Front {
  * A path keeps OSM's name alone (addresses.ts), so the house on a sidewalk or a cycleway along a
  * street stands on the nearest street, not a path, a named one first, whose line runs within BESIDE
  * of the path's where the front faces it and turns less than ALONG from it, or from either leg of a
- * corner.
+ * corner. A trail number given as a path's name is none (`holdsWord`).
  */
 export const frontsOn = (
   roads: ReadonlyArray<RoadF>,
@@ -244,7 +244,7 @@ export const frontsOn = (
     if (front === undefined) return undefined
     const { road, a, b } = segments[front.k]!,
       street =
-        road.cls !== "path" || road.name !== undefined
+        road.cls !== "path" || holdsWord(road.name)
           ? road
           : besideOf(front.k, segT(front.x, front.y, a.x, a.y, b.x, b.y))
     return { edge: front.edge, road, ...(street === undefined ? {} : { street }) }

@@ -162,8 +162,10 @@ test("frontsOn: a front on a path with no name stands on the street the path run
     { name: "Via Roma" },
   )
   assert.equal(streetOf([sidewalk, across]), undefined)
-  // A named path is its own street.
+  // A named path is its own street, but a trail number given as its name is no name.
   assert.equal(streetOf([{ ...sidewalk, name: "Via Buca" }, along(-9)])?.name, "Via Buca")
+  for (const code of ["291", "37B", "V1"])
+    assert.equal(streetOf([{ ...sidewalk, name: code }, along(-9)])?.name, "Via Roma")
   // A road that is not a path is its own street, named or not.
   assert.equal(streetOf([along(-3)])?.name, "Via Roma")
   const lane = { ...sidewalk, cls: "service" }
