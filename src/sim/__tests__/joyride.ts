@@ -3,6 +3,7 @@
  *
  * @module sim/__tests__/joyride
  */
+import type { Gamepad } from "@typeonce/ritmo-browser"
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import { type Look } from "../index.ts"
@@ -11,6 +12,7 @@ import { carOn, PARKING, spotsWithin } from "../population/parked.ts"
 import { MONZONE, passengerAt } from "../rail/testing.ts"
 import { laneOf, lanePoint, roadOf, walkIndex, walkSide } from "../route.ts"
 import { animal, parkedCar, pedestrian } from "../spawning.ts"
+import { press, scripted, type Timeline } from "../testing-controls.ts"
 import {
   BATTISTI,
   burning,
@@ -19,9 +21,7 @@ import {
   FAR,
   LOOK,
   ON_BATTISTI,
-  press,
   rolling,
-  type Timeline,
   TOWARD,
 } from "../testing.ts"
 import { VEHICLES } from "../vehicles.ts"
@@ -32,7 +32,7 @@ import { across, siteOf } from "./enclosures.ts"
  * goes on pushing at it on its worn, misfiring engine, a third goes through a garden's fence, and a wreck across the road blows up, killing a bystander and setting
  * the car beside it on fire: every system has work to do.
  */
-export const joyride: Timeline = [
+const joyrideKeys: Timeline = [
   { frame: 0, press: ["left"] },
   { frame: 10, release: ["left"] },
   ...press(12, "action"),
@@ -47,6 +47,15 @@ export const joyride: Timeline = [
   { frame: 340, press: ["up", "sprint"] },
   { frame: 400, release: ["up", "sprint"] },
 ]
+/** The gamepad's part in it: a light pull and lean before they get out, and a stroll at half push at the end. */
+const joyridePad: Gamepad.Timeline = [
+  { frame: 305, rightTrigger: 0.4, left: { x: 0.35, y: 0 } },
+  { frame: 325, rightTrigger: 0, left: { x: 0, y: 0 } },
+  { frame: 402, left: { x: 0.3, y: -0.4 } },
+  { frame: 415, left: { x: 0, y: 0 } },
+]
+/** The joyride's controls, from its first step. */
+export const joyride = () => scripted(joyrideKeys, { gamepad: joyridePad })
 
 /**
  * Up the street, a mother with her son and their dog on a lead walk toward a man lying dead on their verge: they come on him in

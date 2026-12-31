@@ -14,7 +14,7 @@ import { footZ } from "../map/ground.ts"
 import { MAP } from "../map/index.ts"
 import { onOneLevel } from "../one-level.ts"
 import { indoors } from "../population/farms.ts"
-import { outShare } from "../population/outings.ts"
+import { outShare, type Sky } from "../population/outings.ts"
 import type { When } from "../population/traffic-demand.ts"
 import { alongLane, laneOf, lanePoint, roadOf, walkSide } from "../route.ts"
 import type { PoseValue, TrainMotionValue } from "../schema.ts"
@@ -43,14 +43,14 @@ const WAIT_MOST = 4
 const TRIES = 4
 
 /**
- * How many passengers wait for the line's train at station `index` `when`, and get off it there: by its length and the hour
- * (`outShare`).
+ * How many passengers wait for the line's train at station `index` `when` under `sky`, and get off it there: by its length, the
+ * hour and the rain and thunderstorm that keep people in (`outShare`).
  */
-export const waitingAt = (index: number, when: When): number => {
+export const waitingAt = (index: number, when: When, sky: Sky): number => {
   const { s0, s1 } = MAP.railway.stations[index]!
   return exitOf(index) === undefined
     ? 0
-    : Math.round(Math.min(WAIT_MOST, (s1 - s0) / WAIT_SPACING) * outShare(when))
+    : Math.round(Math.min(WAIT_MOST, (s1 - s0) / WAIT_SPACING) * outShare(when, sky))
 }
 
 /** Per station, the platforms of its name people wait on (no walkway), filled in on first use. */

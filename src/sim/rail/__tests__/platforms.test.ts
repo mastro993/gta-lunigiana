@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import { Ops, Random } from "@typeonce/ritmo-math"
 
-import { BUSIEST } from "../../__tests__/spots.ts"
+import { BUSIEST, FINE } from "../../__tests__/spots.ts"
 import { crossesAny, wallsAlong } from "../../body.ts"
 import { DEFAULT_START } from "../../index.ts"
 import { footZ } from "../../map/ground.ts"
@@ -38,12 +38,12 @@ const offLine = (x: number, y: number) => {
 
 test("platforms: as many wait for a line's train as its station's length and the hour call for, none where nobody waits on a platform", () => {
   // Monzone's 104 m station: 3 at the busiest hour, 2 at the game's start (08:00 on a working day, 0.6 of the most out).
-  assert.equal(waitingAt(station, romeDay(BUSIEST)), 3)
-  assert.equal(waitingAt(station, romeDay(DEFAULT_START)), 2)
+  assert.equal(waitingAt(station, romeDay(BUSIEST), FINE), 3)
+  assert.equal(waitingAt(station, romeDay(DEFAULT_START), FINE), 2)
   // Luni's 46 m halt 2, Equi Terme's 136 m station the most, 4; Gragnola's trains call along a walkway between its tracks.
-  assert.equal(waitingAt(named("Luni"), romeDay(BUSIEST)), 2)
-  assert.equal(waitingAt(named("Equi Terme"), romeDay(BUSIEST)), 4)
-  assert.equal(waitingAt(named("Gragnola"), romeDay(BUSIEST)), 0)
+  assert.equal(waitingAt(named("Luni"), romeDay(BUSIEST), FINE), 2)
+  assert.equal(waitingAt(named("Equi Terme"), romeDay(BUSIEST), FINE), 4)
+  assert.equal(waitingAt(named("Gragnola"), romeDay(BUSIEST), FINE), 0)
 })
 
 test("platforms: a passenger waits behind the yellow line on the station's platform, facing the track, never by the track or across it", () => {

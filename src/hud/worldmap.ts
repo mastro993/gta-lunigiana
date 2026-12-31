@@ -467,16 +467,16 @@ export const makeWorldMap = (
     })
     refine()
   }
-  const gestures = mapGestures(root, canvas, (target) => target === canvas || target === marker, {
-    pan: (dx, dy) => {
-      view = panView(screen(), view, dx, dy)
-      schedule()
-    },
-    zoom: (factor, sx, sy) => {
-      view = zoomView(screen(), view, factor, sx, sy, most())
-      schedule()
-    },
-  })
+  const pan = (dx: number, dy: number): void => {
+    view = panView(screen(), view, dx, dy)
+    schedule()
+  }
+  const zoom = (factor: number, sx: number, sy: number): void => {
+    view = zoomView(screen(), view, factor, sx, sy, most())
+    schedule()
+  }
+  const onMap = (target: EventTarget | null) => target === canvas || target === marker
+  const gestures = mapGestures(root, canvas, onMap, { pan, zoom })
 
   return {
     get open(): boolean {
@@ -509,6 +509,13 @@ export const makeWorldMap = (
     },
     /** Whether the click now heard ends a drag or a pinch of the map, rather than a tap. */
     dragged: gestures.dragged,
+    /** Slides the map (dx, dy) px across the screen. */
+    pan,
+    /** Zooms the map `factor` times about the middle of the screen. */
+    zoom: (factor: number): void => {
+      const { width, height } = screen()
+      zoom(factor, width / 2, height / 2)
+    },
     hide: (): void => {
       root.hidden = true
       clearTimeout(settling)

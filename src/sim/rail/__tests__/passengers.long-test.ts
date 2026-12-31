@@ -37,7 +37,7 @@ test("passengers: those waiting on Monzone's platform at the start get in the tr
   const first = game.world()
   const waiting = first.peds.filter((p) => p.passenger === station)
   // 08:00 on a working day: 2 wait for the Lucca–Aulla line's train, behind the yellow line.
-  assert.equal(waiting.length, waitingAt(station, romeDay(DEFAULT_START)))
+  assert.equal(waiting.length, waitingAt(station, romeDay(DEFAULT_START), first.weather))
   assert.equal(waiting.length, 2)
   for (const p of waiting) {
     assert.equal(p.mood, "wait")
@@ -93,7 +93,7 @@ test("passengers: a train coming to a stand at Monzone lets people off at its do
     }
   })
   assert.ok(opened !== undefined, "the train came to a stand")
-  assert.equal(off.length, waitingAt(station, romeDay(DEFAULT_START)))
+  assert.equal(off.length, waitingAt(station, romeDay(DEFAULT_START), game.world().weather))
   // Within a minute each reached the street: walking on the verge of its walk edge.
   const reached = new Set<number>()
   game.run(60 * S, () => {

@@ -14,7 +14,7 @@ AdvanceWeather ────────Lightning───┤
 Explode ───────────────Explosion───┤
 TrainAI ─────────────────Whistle───┤
 components, Time, GameClock,       │
-LevelCrossings, Weather,           │
+LevelCrossings, Weather, Rivers,   │
 Input (horn) ──────────────────────┴─► audio schedule (Lunigiana/Hear) ──Heard──► director
                                                                                      │
                                  hold / play / stop / flush, each with a Placement   │
@@ -100,8 +100,9 @@ Input (horn) ──────────────────────�
    and crossings in `src/audio/rail-types.ts`):
    - `listener`: the player's pose and velocity, their footing (`z`, m a.s.l.: their
      `Footing`, so under a bridge the road, not the deck), the vehicle they sit
-     in, and the view's yaw, which the stereo image turns with: the `View` resource's quarter turns
-     on foot, the yaw that puts the car's heading up the screen (`followYaw`) driving;
+     in, and the view's yaw as the host last drew it (the `DrawnView` service, which `main.ts`
+     provides: the camera's swing through the quarter turns and after the car), which the stereo
+     image turns with;
    - `vehicles`: every vehicle that runs (AI traffic, or the player's car, unless destroyed), moves
      (faster than 0.01 m/s, spinning, or its body rising, falling, pitching or rolling faster than
      0.01 m/s or rad/s, so a car rolling over on the spot is heard) or burns (destroyed, its
@@ -166,7 +167,10 @@ Input (horn) ──────────────────────�
      (days since 1 January 1970 there), the hour and minute there, and the sun's elevation over the
      map in degrees;
    - `weather`: a copy of the `Weather` resource, which the director turns into the weather at the
-     ears.
+     ears;
+   - `discharge`: what the rivers carry, m³/s per km² of catchment (`specificDischarge` of the
+     `Rivers` resource), which the water's loudness follows
+     ([A spate's loudness](propagation.md#a-spates-loudness)).
 
    It hands that to the `Audio` service and writes nothing (`src/render/__tests__/index.test.ts` checks it).
    It does no acoustics. Once a system has run, it receives every event of the update steps
@@ -184,8 +188,10 @@ Input (horn) ──────────────────────�
      its floor, 1.2 m over the rail head at the driver's place (on a rail deck 20 m over a valley
      too, `seatOf`), and notes the cabin around them;
    - works out the weather at the ears with the sim's own `conditionsAt` (at the ground under
-     them): the air's temperature, the rain and snow falling (mm/h), the ground's wetness and snow
-     cover, the fog ([Day, night and weather](day-night-weather.md));
+     them): the air's temperature, which sets how the air absorbs on every way to the ears
+     ([Air absorption](propagation.md#air-absorption)), the rain and snow falling (mm/h), the
+     ground's wetness and snow cover, the fog
+     ([Day, night and weather](day-night-weather.md));
    - asks the world part for the masking floor, how enclosed the street or the tunnel is and how
      far into a bore the ears are (`world.ts`, [Tunnels and decks](day-night-weather.md#tunnels-and-decks)),
      and every 1 s or 10 m looks up the rock faces that echo;
@@ -197,7 +203,8 @@ Input (horn) ──────────────────────�
      cries](weather-voices.md#conversations-and-cries));
    - plays one-shots at once (with their echoes; the direct sound of a crash at most 8 dB over
      gain 1, of an explosion 10, of a thunder or a train's honk 2, `MOST_DB`), and keeps the
-     loudest offered continuous voices of each kind up to its cap (`frame.ts`);
+     loudest offered continuous voices of each kind up to its cap (`frame.ts`), the own horn,
+     the siren and a train cab's horn at most 2 dB over gain 1 (`MOST_DB` too);
    - re-measures a few stale obstacle paths (`occluder.ts`), tells the speaker which reverb rings
      (`bore`: the street's, the bore's or a mix) and flushes it.
 
@@ -231,8 +238,8 @@ Input (horn) ──────────────────────�
    `bore` with a 50 ms time constant, [Tunnel reverb](hearing.md#tunnel-reverb)) into a master
    gain (0.8), then a limiter (threshold −6 dBFS, knee 6 dB, ratio 12, attack 1 ms, release
    250 ms, its built-in makeup gain of 2.14 dB trimmed off), an analyser for the
-   level meter, and the output. The 1 ms attack holds the near sounds that still go past gain 1 (the
-   own horn and siren, a clunk, a door): before their cap, crashes got through a 3 ms attack to
+   level meter, and the output. The 1 ms attack holds the near sounds that still go past gain 1 (a
+   honk close by, a clunk, a door): before their cap, crashes got through a 3 ms attack to
    +0.1…+2.4 dBFS (see [Calibration and mix](calibration.md)).
 
 ## Where state lives
@@ -261,7 +268,7 @@ The events are transient, and the audio host never writes the world.
   pair no longer talks;
 - animals: each animal's last call, and the calls waiting for their frame;
 - trains: nothing of their own. Each train's rolling voice keeps, per axle, the s up to which its
-  clacks are scheduled (in the voice, `synth/rail.ts`), so each joint clacks once per pass;
+  clacks are scheduled (in the voice, `synth/rail.ts`), so each switch clacks once per pass;
 - the valley: the water, farm dogs and owls near the ears (looked up again every 0.25 s or 2 m),
   the eased street, the loudest water heard last frame, each owl's last call, the last bell ring
   (the game's day and hour) and its strokes to come;

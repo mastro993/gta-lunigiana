@@ -11,6 +11,7 @@ import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
 import { MAP } from "../map/index.ts"
 import { ELDERS, lookOf } from "../population/looks.ts"
+import type { Sky } from "../population/outings.ts"
 import {
   Dead,
   DoorsOpen,
@@ -35,6 +36,7 @@ import {
   TrainMotion,
   type TrainMotionValue,
   TrainRun,
+  Weather,
 } from "../schema.ts"
 import { romeDay } from "../sky/calendar.ts"
 import { pedestrian } from "../spawning.ts"
@@ -167,6 +169,7 @@ export const Passengers = Game.System(
       rng: Game.System.writeResource(Rng),
       time: Game.System.thisTick(Game.System.readResource(Time)),
       clock: Game.System.readResource(GameClock),
+      weather: Game.System.readResource(Weather),
     },
     events: { doors: Game.System.thisTick(Game.System.readEvent(DoorsOpen)) },
     commands: Game.System.commands(
@@ -249,7 +252,8 @@ export const Passengers = Game.System(
     const player = queries.player.singleOptional()
     if (!player.ok || player.value === undefined) return
     const me = player.value.data.pose.get(),
-      when = romeDay(resources.clock.get().seconds)
+      when = romeDay(resources.clock.get().seconds),
+      sky = resources.weather.get()
     let random: Random.Random | undefined
     for (const { train, station } of events.doors.all()) {
       const called = trains.get(train)
@@ -260,7 +264,7 @@ export const Passengers = Game.System(
         doors = platformDoors(station, called.motion, called.model)
       if (exit === undefined || doors.length === 0) continue
       random ??= Random.draw(resources.rng)
-      for (let k = 0; k < waitingAt(station, when); k++) {
+      for (let k = 0; k < waitingAt(station, when, sky); k++) {
         const { pose, z } = offAt(doors, k)
         commands.spawn(
           pedestrian(
@@ -278,13 +282,15 @@ export const Passengers = Game.System(
 
 /**
  * Up to `slots` passengers to bring out `band` m from the player at `at`, at the stations whose waiting falls short of what their
- * length and the hour `when` call for (`waitingAt`), `out` already waiting there by station, and no more than `MOST` in all.
+ * length, the hour `when` and the weather `sky` call for (`waitingAt`), `out` already waiting there by station, and no more than
+ * `MOST` in all.
  */
 const placePassengers = (
   random: Random.Random,
   at: Vec2.Vec2,
   band: readonly [number, number],
   when: ReturnType<typeof romeDay>,
+  sky: Sky,
   out: Map<number, number>,
   slots: number,
 ) => {
@@ -294,7 +300,7 @@ const placePassengers = (
     if (Vec2.distance(middle, at) > band[1] + WAIT_REACH) return
     const exit = exitOf(station)
     if (exit === undefined) return
-    for (let n = out.get(station) ?? 0; n < waitingAt(station, when); n++) {
+    for (let n = out.get(station) ?? 0; n < waitingAt(station, when, sky); n++) {
       if (placed.length >= slots || all >= MOST) return
       const spot = waitSpot(random, station),
         away = spot === undefined ? 0 : Vec2.distance(spot.pose, at)
@@ -334,6 +340,7 @@ export const PopulatePlatforms = Game.System(
       rng: Game.System.writeResource(Rng),
       time: Game.System.thisTick(Game.System.readResource(Time)),
       clock: Game.System.thisTick(Game.System.readResource(GameClock)),
+      weather: Game.System.thisTick(Game.System.readResource(Weather)),
     },
     commands: spawnsPassengers,
   },
@@ -350,6 +357,7 @@ export const PopulatePlatforms = Game.System(
       at,
       band,
       when,
+      resources.weather.get(),
       countBy(queries.passengers.each().map(({ data }) => data.passenger.get().station)),
       PER_TICK,
     ))
@@ -365,7 +373,11 @@ export const FillPlatforms = Game.System(
   "Lunigiana/FillPlatforms",
   {
     queries: { player: Game.Query({ selection: { pose: Game.Query.read(Pose) }, with: [Player] }) },
-    resources: { rng: Game.System.writeResource(Rng), clock: Game.System.readResource(GameClock) },
+    resources: {
+      rng: Game.System.writeResource(Rng),
+      clock: Game.System.readResource(GameClock),
+      weather: Game.System.readResource(Weather),
+    },
     commands: spawnsPassengers,
   },
   ({ queries, resources, commands }) => {
@@ -378,6 +390,7 @@ export const FillPlatforms = Game.System(
       at,
       [FILL_NEAR, PEDESTRIANS.despawn],
       romeDay(resources.clock.get().seconds),
+      resources.weather.get(),
       new Map(),
       MOST,
     ))

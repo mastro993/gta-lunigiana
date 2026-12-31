@@ -12,9 +12,9 @@ station or a shopping centre houses nobody.
 
 `peopleOut` is 0.09 (`RESIDENTS_OUT`, an estimate of the share of residents out on the street at
 the busiest hour) × the residents within 140 m of the player × the hour's share of that most
-([By the hour and the kind of day](#by-the-hour-and-the-kind-of-day)), rounded, at most 22. Only the
-living count, and no passenger waiting for a train ([Passengers](trains-passengers.md#how-many)).
-The sum
+([By the hour and the kind of day](#by-the-hour-and-the-kind-of-day)), less those the weather
+keeps in ([In the rain](#in-the-rain)), rounded, at most 22. Only the living count, and no passenger
+waiting for a train ([Passengers](trains-passengers.md#how-many)). The sum
 (`residentsNear`) works each home's residents out from its building in the tiles round the point
 (`buildingsIn` in `src/sim/map/vectors.ts`) and adds them in the whole map's order, so it is the
 same whichever tiles are in memory.
@@ -96,15 +96,47 @@ these sources:
 
 | Spot and hour | Share | People out |
 |---|---|---|
-| Fivizzano's walled centre, 03:00 on a working day | 0.02 | 1 (36.5 × 0.02 = 0.7) |
-| Fivizzano's walled centre, 11:00 on a Saturday | 1 | 22, the cap (36.5) |
-| Monzone, the player's start, 08:00 on Thursday 22 October 2026 (the game's start) | 0.60 | 5 (8.7 × 0.6) |
+| Fivizzano's walled centre, 03:00 on a working day | 0.02 | 1 (31.1 × 0.02 = 0.6) |
+| Fivizzano's walled centre, 11:00 on a Saturday | 1 | 22, the cap (31.1) |
+| Monzone, the player's start, 08:00 on Thursday 22 October 2026 (the game's start) | 0.60 | 4 (6.3 × 0.6) |
 | Gragnola's centre at 09:00: a working day, a Saturday, a holiday | 0.70, 0.80, 0.55 | 12, 14, 10 |
 
-When the count falls (the evening, or the player walking out of a centre), `Populate` sends the
-people over it home out of view (`partiesHome` in `src/sim/population/outings.ts`): whole parties
+When the count falls (the evening, the rain, or the player walking out of a centre), `Populate`
+sends the people over it home out of view (`partiesHome` in `src/sim/population/outings.ts`): whole parties
 go, and only a party wholly beyond 90 m, its dog too, the farthest first, until the living out are
 within the count; nobody in view goes, nor a party with anyone in view, as with the traffic. When it rises (the morning), parties come out out of view, 3 a run.
+
+### In the rain
+
+Rain and thunderstorms keep people in: `outShare` takes the hour's share down by what the
+`Weather` resource has falling and storming now (`RAIN` and `STORM_IN` in
+`src/sim/population/outings.ts`), so fewer parties come out, and the parties out of view over the
+new count go home as the rain comes.
+
+- **Rain** keeps 0.45 of the hour's people in. Attaset, Schneider, Arnold and Ragland (*Effects of
+  weather variables on pedestrian volumes in Alameda County, California*, UC Berkeley SafeTREC,
+  2010) counted the walkers by the hour at 13 sidewalks for a year: an hour of rain cut the counts
+  by 35–56 % of the usual, and the game takes 45 %, about the middle. They counted in a
+  Mediterranean climate like Lunigiana's, where it rains rather than snows; Montpelier's counter, in
+  a Vermont town of 8,000, fell 13–15 % in hours of rain or snow (Aultman-Hall, Lane and Lambert,
+  *Transportation Research Record* 2140, 2009).
+- **How hard it rains**: the share falls from none at 0.05 mm/h, the drizzle the ground still dries
+  under, to all of it at 0.25 mm/h, about the least an hourly gauge records (one 0.01-inch tip), in
+  a straight line between: an estimate of where the counts' hour of rain begins. An overcast day's
+  0.03 mm/h keeps nobody in. It reads the rain at sea level, so a village on a hill, where more
+  falls, reads the same; snow falling counts as rain (an estimate).
+- **A thunderstorm** overhead (`storm` 1) keeps 0.15 more in, so 0.4 of the hour's people are out in
+  its rain, about as many as rain kept in at its most measured (61 % at noon on Sundays): an
+  estimate, as no count measures a thunderstorm alone.
+- The counts fell more on a Sunday's noon (61 %) than at 08:00 on a working day (24 %), when fewer
+  can stay in; the game takes one share for every hour.
+
+| Spot and hour | Fine | Rain | Thunderstorm |
+|---|---|---|---|
+| Gragnola's centre, 11:00 on a Saturday | 17 | 10 | 7 |
+| Gragnola's centre, 09:00 on a working day | 12 | 7 | 5 |
+| Fivizzano's walled centre, 11:00 on a Saturday | 22, the cap (31) | 17 | 12 |
+| Monzone, the player's start, 08:00 on a working day | 4 | 2 | 2 |
 
 ## Where they come out
 
@@ -196,8 +228,9 @@ there are 32 % of those within 140 m), 1 cat and 3 free dogs.
 - In Vinca's narrow alleys about half the walkers stall in place, blocked by the walk walls
   whatever way they choose: of 8 walkers staged at its centre, 4 never move in 2 minutes, with a
   random walk choice as with this one. Vinca's centre stays nearly empty.
-- The weather changes nothing here: as many people and animals are out in a thunderstorm as on a
-  fine morning, and nobody takes shelter from the rain.
+- The weather changes only how many people are out: those out walk and chat in a thunderstorm as on
+  a fine morning, and nobody shelters under a porch or opens an umbrella. The cats, the free dogs
+  and the farm animals are out in any weather.
 - The hour changes how many are out, not who or what they do: the few out at 03:00 walk and chat
   as by day, and the morning fills a village 3 parties a half second, out of view.
 - No walk wall edges the raised road past the end of Via Borgo Lucido's bridge in Gragnola, so a

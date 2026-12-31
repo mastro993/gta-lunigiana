@@ -122,19 +122,9 @@ test("Cesena keeps a parked car within 25 m of the start across seeds", () => {
 })
 
 test("Cesena boots the existing simulation, populates it and replays walking deterministically", async () => {
-  const { Keyboard } = await import("@typeonce/ritmo-browser")
-  const {
-    bindings,
-    Game,
-    KeyboardInput,
-    makeRuntime,
-    Parked,
-    PlayerView,
-    Pose,
-    setup,
-    update,
-    Vehicle,
-  } = await import("../../sim/index.ts")
+  const { scripted } = await import("../../sim/testing-controls.ts")
+  const { Game, PlayerInput, makeRuntime, Parked, PlayerView, Pose, setup, update, Vehicle } =
+    await import("../../sim/index.ts")
   const vehicles = Game.Inspector(
     "Test/CesenaVehicles",
     { queries: { vehicles: Game.Query({ selection: { vehicle: Game.Query.read(Vehicle) } }) } },
@@ -157,8 +147,8 @@ test("Cesena boots the existing simulation, populates it and replays walking det
       seed,
       services: Game.Runtime.services(
         Game.Runtime.service(
-          KeyboardInput,
-          Keyboard.scripted(bindings, [
+          PlayerInput,
+          scripted([
             { frame: 0, press: ["up"] },
             { frame: 120, release: ["up"] },
           ]),

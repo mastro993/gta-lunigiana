@@ -1,4 +1,4 @@
-import { InputAxis, Ops, Vec2 } from "@typeonce/ritmo-math"
+import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import { walkBy } from "../body.ts"
 import { meleeVelocity } from "../melee.ts"
@@ -36,10 +36,10 @@ export const slide = (velocity: Vec2.Vec2, dt: number): Vec2.Vec2 =>
   Vec2.moveToward(velocity, Vec2.zero, SLIDE_DECEL * dt)
 
 /**
- * The player on foot: arrow keys move along the screen axes of the turned view (up key = screen-up),
- * sprint held runs, the body faces where the keys point. Knocked down, it only slides. In the water
- * it wades, slower the deeper it is, or swims with the current (sprint held, a hard crawl); knocked
- * down there, the current takes it.
+ * The player on foot: `move` walks along the screen axes of the turned view (up = screen-up), in any
+ * direction and as fast as it is pushed, sprint held runs, the body faces the way it points. Knocked
+ * down, it only slides. In the water it wades, slower the deeper it is, or swims with the current
+ * (sprint held, a hard crawl); knocked down there, the current takes it.
  */
 export const PlayerFoot = Game.System(
   "Lunigiana/PlayerFoot",
@@ -69,7 +69,10 @@ export const PlayerFoot = Game.System(
   },
   ({ queries, resources }) => {
     const { dt } = resources.time.get()
-    const keys = resources.input.get()
+    const {
+      actions,
+      vectors: { move },
+    } = resources.input.get()
     const { up, right } = screenAxes(resources.view.get().turns)
     for (const { data } of queries.player.each()) {
       const pose = data.pose.get()
@@ -77,25 +80,27 @@ export const PlayerFoot = Game.System(
       const current = { x: motion.vx, y: motion.vy }
       const combat = data.combat.value(),
         forced = meleeVelocity(combat, current, dt)
-      const ix = InputAxis.axis(keys.actions.left.held, keys.actions.right.held)
-      const iy = InputAxis.axis(keys.actions.down.held, keys.actions.up.held)
       const wish =
         data.down.present || forced !== undefined
           ? Vec2.zero
-          : Vec2.normalizeOr(
-              { x: right.x * ix + up.x * iy, y: right.y * ix + up.y * iy },
-              Vec2.zero,
+          : Vec2.clampLength(
+              // The screen's y grows down. From 0, so that standing still is 0, not the −0 a save would lose.
+              {
+                x: 0 + right.x * move.x - up.x * move.y,
+                y: 0 + right.y * move.x - up.y * move.y,
+              },
+              1,
             )
       const wet = data.wet.value(),
         water =
           wet === undefined
             ? undefined
-            : waterUnder(pose.x, pose.y, true, specificDischarge(resources.rivers.get(), FLOW))
+            : waterUnder(pose.x, pose.y, specificDischarge(resources.rivers.get(), FLOW))
       const wanted = Vec2.scale(
         wish,
         combat?._tag === "guard"
           ? WALK_SPEED * 0.55
-          : keys.actions.sprint.held
+          : actions.sprint.held
             ? SPRINT_SPEED
             : WALK_SPEED,
       )
@@ -109,7 +114,7 @@ export const PlayerFoot = Game.System(
           water,
           personBuild(look.height),
           wet.swimming || down,
-          down ? 0 : STROKE[look.age] * (keys.actions.sprint.held ? HARD_STROKE : 1),
+          down ? 0 : STROKE[look.age] * (actions.sprint.held ? HARD_STROKE : 1) * Vec2.length(wish),
           FOOT_ACCEL,
           dt,
         )

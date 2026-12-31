@@ -22,7 +22,7 @@ Saved world state (in snapshots), declared in `src/sim/schema.ts` (`BodyDrag` an
 | `Witness` | pedestrians | tag: saw a person killed or came on a body; its shock ends in the choice to gather or run |
 | `Down` | knocked-down and dead people and animals | step at which they get up; for the `Dead`, the step they died, and `Recover` never lifts them |
 | `Dead` | the killed, or the player at zero melee health | step of death or knockout (`since`); always with `Down`; the player respawns |
-| `Footing` | the player, pedestrians and animals, from their spawn | the ground it stands on, m a.s.l., where its pose is at the end of the step (`FindFooting`), kept on the level it was on; swimming, where its feet hang in the water (0.7 of its height under the surface, never under the bed); for the player driving, the ground under the car on its wheels' ground or the rail head under the train's cab. Spawned on its first footing (`firstFooting` in `footing.ts`: its `Route`'s road where that is a deck or a tunnel's floor, else at the terrain's level). The movers, the contacts, the railway's rules and `Perceive` read it, getting out stands the player beside the vehicle on its level, the render stands each figure on its level at its drawn place (`footY`, through `settleFooting`), the audio voices each on it (the player's ears too), and `PlayerView.z` is the player's, for the camera |
+| `Footing` | the player, pedestrians and animals, from their spawn | the ground it stands on, m a.s.l., where its pose is at the end of the step (`FindFooting`), kept on the level it was on; swimming, where its feet hang in the water (0.7 of its height under the surface, never under the bed); for the player driving, the ground under the car on its wheels' ground or the rail head under the train's cab. Spawned on its first footing (`firstFooting` in `footing.ts`: its `Route`'s road where that is a deck or a tunnel's floor, else at the terrain's level). The movers, `Wade` (one not yet in the water meets it on its level), the contacts, the railway's rules and `Perceive` read it, getting out stands the player beside the vehicle on its level, the render stands each figure on its level at its drawn place (`footY`, through `settleFooting`), the audio voices each on it (the player's ears too), and `PlayerView.z` is the player's, for the camera |
 | `Animal` | animals | species (`dog`, `cat`, `cow`, `pig`), coat and patch colours, size × the species' usual (immutable) |
 | `InWater` | the player on foot, pedestrians, animals in a river, a stream, a lake or the sea | `swimming`: off its feet; while it has it, it is in the water under a bridge, not on its deck |
 | `Roam` | animals | mood (`idle`, `walk`, `flee`), the step it ends, home (hx, hy), and the point (tx, ty) it walks to or runs from |
@@ -122,6 +122,12 @@ which `TrainAI` emits and nothing outside the sim reads: these are the only trac
 in the components (`Damage`, and the moods and `Witness`es it sets). An in-cloud flash may lie off
 the map; a bolt never does.
 
+`Jump` (the player was put somewhere else at once, from `x`, `y`, where they stood) is the
+simulation's own: `ApplyPlayer` emits it for each `SetPlayer` it applies and `Respawn` when the
+player comes back at the start, and `PopulateParked` reads it later in the same step to park the
+spots out of the view the player jumped from
+([Parked cars](../gameplay/population-traffic.md#after-a-jump)). No host reads it.
+
 ## Host requests
 
 Five events are host intents, which no system emits and the host sends
@@ -146,6 +152,6 @@ with `runtime.send`:
 ## Snapshots and events
 
 Snapshots hold no events: `CrashDamage`, `Perceive` and `Startle` read each `Impact`, `Perceive`
-each `Honk`, `Perceive` and `Animals` each `Whistle`, and `Passengers` each `DoorsOpen`, in the step
-it is emitted (`thisTick`), so
-a snapshot between steps loses none and a restored save plays on alike.
+each `Honk`, `Perceive` and `Animals` each `Whistle`, `PopulateParked` each `Jump`, and `Passengers`
+each `DoorsOpen`, in the step it is emitted (`thisTick`), so a snapshot between steps loses none and
+a restored save plays on alike.

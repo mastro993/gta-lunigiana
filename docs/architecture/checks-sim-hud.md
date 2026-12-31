@@ -13,7 +13,8 @@ by `pnpm test:long`, both files are named):
   joyride twice, with the handling off its real values (`SetHandling`), the clock at ten game
   minutes a step (`SetClock { rate: 600 }`: 100 game hours of weather, its days planned from the
   weather seed, the roads wetting and drying under the car), a car crashing into a house wall to
-  drive on misfiring, one going through a garden's fence and a wreck blowing up beside a passer-by, and requires identical state,
+  drive on misfiring, one going through a garden's fence and a wreck blowing up beside a passer-by, a gamepad's
+  light pull and lean at the wheel and its stick at half push on foot, and requires identical state,
   transient components included. Its cast reaches the population's state: a mother, her son and
   their dog on a lead come on a man lying dead (shocked, they run), a cat sits across the street,
   a passenger waits on Monzone's platform (`Passenger`), and `PopulateParked` parks cars 90–300 m round the player (`Parked`) and takes a parked car's
@@ -61,8 +62,9 @@ by `pnpm test:long`, both files are named):
   door, and comes back on foot at the start 4 s later; `people.long-test.ts`: `Populate` fills
   traffic and pedestrians in out of view round a moving player within the limits, and far ones go;
   `src/sim/population/__tests__/outings.test.ts`: no hour of any kind of day puts out more than the
-  most (a Saturday's 11:00), the cows and pigs are out from 07:00 to 19:00, and over the count only
-  parties wholly out of view go home, the farthest first.
+  most (a Saturday's 11:00), rain keeps 0.45 of them in and a thunderstorm 0.6 while drizzle keeps
+  nobody in, the cows and pigs are out from 07:00 to 19:00, and over the count only parties wholly
+  out of view go home, the farthest first.
 
 The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway tests](checks-rail.md).
 
@@ -254,12 +256,24 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   `src/render/__tests__/lines.test.ts`: `roadLines`, the white lines along the main roads, and
   `roadHex`, a road drawn as the surface the sim reads it as.
 
+## The controls
+
+- `src/sim/__tests__/controls.test.ts`: the same outing scripted on the keyboard, a gamepad and a
+  touch screen (10 m at 30° to the screen's axes, the keys at 45°, half speed at half push, a sprint,
+  50 m in a car with a turn, and out); `driveOf` over the triggers, the stick and a key beside them;
+  an outing recorded on the keyboard and a gamepad replaying to an equal save.
+- `src/hud/__tests__/gamepad.test.ts`: a scripted pad dismissing the title card, working the settings
+  and the map and pausing the game as it is unplugged (not while the keys play), the steps a held
+  stick takes, the one in play of two dropping out, a stick or a trigger held as the map opens, whose
+  buttons the hints name, and a stick behind the title card or a button held through a menu doing
+  nothing in the game.
+
 ## The HUD
 
 - `src/hud/__tests__/handling.test.ts`: the handling store (what it stores, restores and
   sends); `src/hud/__tests__/settings.test.ts`: the settings' keys (Esc on to the router, every
   other key kept from the game) and the preset they show (Custom for a hand-set mix);
-  `src/hud/__tests__/hud.test.ts`: the Esc and M routing (`overlayKey`), the pause, the loop's rest
+  `src/hud/__tests__/hud.test.ts`: the prompt by key and by gamepad button, the Esc and M routing (`overlayKey`), the pause, the loop's rest
   and its waking (`restingSource`), and a train's prompt offering to get out only below
   `BOARD_SPEED`;
   `src/hud/__tests__/minimap.test.ts`: the minimap turned screen-up to the top at every yaw, the
@@ -301,8 +315,8 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   painter's fills, strokes and clips; `src/render/__tests__/map-style.test.ts`: the areas in the
   land cover's order, the water opaque, and a road in a tunnel dashed in its own look from its
   start, half its line drawn, a path in a tunnel left out;
-  `src/hud/__tests__/touch.test.ts`: the stick and buttons as keys, a hidden control letting go
-  of its key, and in a train only ◀ ▶ hidden (read from hud.css and
+  `src/hud/__tests__/touch.test.ts`: a hidden stick or button letting go,
+  and in a train only ◀ ▶ hidden (read from hud.css and
   index.html, and marked by `draw` on the controls, `data-vehicle="train"`).
 - `src/hud/__tests__/combat-captions.test.ts`: the subtitle choice surviving reloads both ways,
   blocked storage, and captions following the audio time across a pause;

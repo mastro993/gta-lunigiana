@@ -2,8 +2,8 @@
 
 All rules are simulation systems in `src/sim/systems`, and the railway's in `src/sim/rail`. The step
 order is in [architecture.md](architecture.md). Units are metres, seconds and radians. One step is
-1/60 s. The keys named here are the keyboard's; in mobile mode the touch controls press the same
-keys ([architecture.md](architecture/host-loop.md#input)).
+1/60 s. The keys named here are the keyboard's; a gamepad and, in mobile mode, the touch
+screen have controls for the same actions ([Controls](controls.md)).
 
 ## Topics
 

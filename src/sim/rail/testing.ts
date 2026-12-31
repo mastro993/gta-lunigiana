@@ -8,7 +8,6 @@
  * @module rail/testing
  */
 import { Clock } from "@typeonce/ritmo"
-import type { Keyboard } from "@typeonce/ritmo-browser"
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import { crossesAny, wallsAlong } from "../body.ts"
@@ -18,7 +17,6 @@ import { graph, MAP, type Road, type RoadLine, WALL, wholeRoad } from "../map/in
 import { eachTile, placeAt, type Tile } from "../map/tiles.ts"
 import { isTrafficEdge, laneOf, type Step } from "../route.ts"
 import {
-  bindings,
   CarInput,
   Driving,
   Game,
@@ -254,42 +252,6 @@ export const wayInto = (box: number, approach: number) => {
       return lq.dx * lane.dx + lq.dy * lane.dy > lp.dx * lane.dx + lp.dy * lane.dy ? q : p
     })
   return { step, from, stop: way.stop, before }
-}
-
-/** A keyboard a test plays as it goes (`start`'s `keys`): keys held until let go, and taps that press a key for one step. */
-export const liveKeys = () => {
-  type Key = keyof typeof bindings
-  const held = new Set<Key>(),
-    pressed = new Set<Key>(),
-    released = new Set<Key>()
-  return {
-    hold: (...keys: Array<Key>) => {
-      for (const key of keys) {
-        if (!held.has(key)) pressed.add(key)
-        held.add(key)
-      }
-    },
-    release: (...keys: Array<Key>) => {
-      for (const key of keys) if (held.delete(key)) released.add(key)
-    },
-    tap: (...keys: Array<Key>) => {
-      for (const key of keys) pressed.add(key)
-    },
-    snapshot: (): Keyboard.Snapshot<typeof bindings> => {
-      const state = (key: Key) => ({
-        held: held.has(key),
-        pressed: pressed.has(key),
-        released: released.has(key) && !held.has(key),
-      })
-      const actions = Object.fromEntries(
-        Object.keys(bindings).map((key) => [key, state(key as Key)]),
-      ) as Keyboard.Snapshot<typeof bindings>["actions"]
-      const snapshot = { actions, vectors: {}, used: held.size > 0 || pressed.size > 0 }
-      pressed.clear()
-      released.clear()
-      return snapshot
-    },
-  }
 }
 
 /** Seats the player in the first train's active cab, driving it (`runtime.tick` it): to start aboard where nobody could get in, on a bridge or in a tunnel. */

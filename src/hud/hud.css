@@ -388,6 +388,8 @@ body {
   cursor: pointer;
   text-shadow: none;
 }
+/* A gamepad moves the focus by script, which not every browser counts as the keyboard's. */
+html.gamepad #settings :focus,
 #settings :focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
@@ -540,7 +542,10 @@ body {
 /* Mobile mode (html.touch, set in index.html): controls on the screen, a smaller HUD, landscape only. */
 /* !important: the mode outranks each element's own display (#title .keys is a grid). */
 html:not(.touch) .for-touch,
-html.touch .for-keys {
+html.touch .for-keys,
+/* The hints of the device used last (html.gamepad, set in main.ts): a gamepad's in place of the keys' or the touch screen's. */
+html:not(.gamepad) .for-gamepad,
+html.gamepad .not-gamepad {
   display: none !important;
 }
 html.touch body {
@@ -807,22 +812,22 @@ html.touch .map-title {
   height: 76px;
   font-size: 26px;
 }
-#hud-touch-left {
+#hud-touch-steerLeft {
   left: 24px;
 }
-#hud-touch-right {
+#hud-touch-steerRight {
   left: 116px;
 }
 .pad.pedal {
   font-size: 12px;
 }
-#hud-touch-up {
+#hud-touch-gas {
   right: 20px;
   bottom: 24px;
   width: 76px;
   height: 76px;
 }
-#hud-touch-down {
+#hud-touch-brake {
   right: 108px;
   bottom: 20px;
   width: 64px;

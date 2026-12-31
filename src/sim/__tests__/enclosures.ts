@@ -42,7 +42,10 @@ const clear = (site: Site, own: Segment): boolean => {
   const z = atGrade(site.x, site.y)
   for (let d = -BEFORE; d <= PAST; d += 0.5) {
     const p = across(site, d)
-    if (Math.abs(atGrade(p.x, p.y) - z) > 0.25 || waterUnder(p.x, p.y, false, 0) !== undefined)
+    if (
+      Math.abs(atGrade(p.x, p.y) - z) > 0.25 ||
+      waterUnder(p.x, p.y, 0, atGrade(p.x, p.y)) !== undefined
+    )
       return false
     for (const w of wallsNear("drive", p.x - SIDE, p.y - SIDE, p.x + SIDE, p.y + SIDE)) {
       // The enclosure's own pieces lie on its line.
