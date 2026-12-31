@@ -142,8 +142,10 @@
       way to the newest. Nothing reads a light, so no program recompiles, and every mesh is in the
       scene from the first frame.
     - Measured (headless Edge on a desktop GPU, 2026-12-31): six cars crashing at 20 m/s every
-      frame for 2 s, the glass pool full, hold 60 fps; over six runs the slowest frame was
-      16.9–18 ms against 17 ms with no crash, and the program count stayed at 27.
+      frame for 2 s, the glass pool full, hold 60 fps. Over 13 runs the slowest frame was
+      16.9–18 ms against 17 ms with no crash, but for one of 33.5 ms and one of 100 ms, each in a
+      tab already through a dozen crash runs and after the crashes had stopped; `impact` and
+      `update` together took at most 1.3 ms of a frame, and the program count stayed at 27.
   - Ambient life (`src/render/ambient-life/`, its graphics switch, on from Medium;
     [the graphics spec](../specs/graphics-quality.md)): two pools round the player, in the scene
     from the first frame and fed by `DrawEffects` while the switch is on (`AmbientLife`, with the
