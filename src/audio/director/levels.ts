@@ -124,7 +124,7 @@ export const LEVELS = {
 } as const satisfies Record<
   Exclude<
     Continuous["kind"] | OneShot["kind"],
-    "engine" | "water" | "wind" | "crickets" | "rain" | "roof" | "rails"
+    "engine" | "water" | "wind" | "crickets" | "cicadas" | "rain" | "roof" | "rails"
   >,
   Level
 >
@@ -177,15 +177,25 @@ export const WATER_R_MIN = 1
 /**
  * The beds, dB(A) at the listener at full strength / density, and the rain in a 60 mm/h downpour (estimated from noise charts: gentle
  * rain under 40, heavy 60–70). The voices scale themselves below that; a gale's wind bed plays over its full strength, up to
- * `GALE_DB`.
+ * `GALE_DB`. The cicadas' full chorus is estimated from the ash cicada's song measured under the trees of the Maremma in late
+ * July (Patterson and Cavallini 1996, 1–10 kHz): 47.8 dB at the loudest pinewood site, 42.2 in the pinewoods and 39.0 in the
+ * olive groves on average; the game sings as loud in any wood or grove as at that loudest site.
  */
-export const BEDS = { wind: 60, crickets: 42, rain: 64 } as const
+export const BEDS = { wind: 60, crickets: 42, cicadas: 48, rain: 64 } as const
 
 /**
  * The loudest the wind bed plays, dB(A): a gale on a crest, the loudest a bed's 0.5 peak plays under the master limiter (gain 1.25).
  * Past the voice's full strength (`BEDS.wind`) only the bed's gain rises, so the usual wind keeps the voice it was tuned with.
  */
 export const GALE_DB = 65
+
+/**
+ * The loudest running water plays and masks, dB(A) at the ears: gain +10.2 dB. Rendered centred through the real emitter and
+ * mixer, a river's voice had next to nothing taken by the master limiter at +8.9 dB of gain, 1 dB or less at +10.8, and about 3
+ * dB at +14.9 (the Lucido's rapids 2 m off in the yearly flood), held for as long as the player stands there, so the whole mix
+ * dips. Past it, at a river's edge in spate or at the Cascata's foot, only the level looked up grows, as the wind's past `GALE_DB`.
+ */
+export const ROAR_DB = 79
 
 /** The wind (body and leaves) at `strength` follows strength², so its level falls 40 dB per decade of strength; past 1, the bed's gain carries it to `GALE_DB`. */
 export const windDb = (strength: number): number =>
@@ -245,6 +255,7 @@ export const CAPS = {
   water: 4,
   wind: 1,
   crickets: 1,
+  cicadas: 1,
   rain: 1,
   roof: 1,
   rails: 2,

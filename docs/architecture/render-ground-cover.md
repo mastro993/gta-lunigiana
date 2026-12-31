@@ -93,9 +93,10 @@ code's face, by its height and 0.25 m more, and hands that face to the fragments
 takes it in place of their own normal, so a blade on a bare south face stays green; turns the blades toward straw
 by 0.7 of the summer's dryness (`uDryness`); and sways the blades' and the flowers' tips along
 the camera's right in whole texels, by a quarter of the crowns' sway (`uSway`, `uSwayLean`) on a
-flutter of its own (2.6 rad/s, a wave rolling 20 m long downwind, each 1 m cell lagged by the
-lattice, shifted by twice the trees' gust-front shift, `uGustShift`, so the blades by the player
-keep their phase as the wind turns however far they are from the map's origin).
+flutter of its own, a wave 20 m long rolling downwind at the wind's speed, each 1 m cell lagged by
+the lattice: its phase is twice the trees' gust-front phase (`uGustShift`), which the wind
+carries on, so the blades by the player also keep their phase as the wind turns however far they
+are from the map's origin.
 
 ## No outline rings a tuft
 

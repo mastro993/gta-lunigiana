@@ -7,7 +7,7 @@
  * all" renders every voice and shot offline at a few representative params (lab-rows.ts: the
  * crashes over a matrix of bodies, targets and speeds, the scrape along every material, each engine
  * at its redline under full load, where its trim is calibrated, and worn by damage, one misfiring,
- * a train rolling over its joints, speech in every register, each animal's calls) and tabulates
+ * a train rolling over switches, speech in every register, each animal's calls) and tabulates
  * peak, RMS, spectral centroid and NaNs; `window.lab.renderAll()` returns the same rows, for CDP
  * checks. Thunder is heard from its own `distance` and `ears` height (its render holds the air),
  * aloft (over no ground, as the director hears it), from its first sound, under its cap; a train's
@@ -28,7 +28,7 @@ import {
   spreading,
 } from "./acoustics.ts"
 import { makeKit } from "./buffers.ts"
-import { hear, type Hearing } from "./director/hearing.ts"
+import { CLEAR, hear, type Hearing } from "./director/hearing.ts"
 import {
   BEDS,
   ENGINE,
@@ -60,6 +60,7 @@ import { renderRows } from "./lab-rows.ts"
 import { makeMixer, type Mixer } from "./mixer.ts"
 import { animalQuiet } from "./synth/animals.ts"
 import { breakQuiet } from "./synth/breaks.ts"
+import { cicadasQuiet } from "./synth/cicadas.ts"
 import { crashQuiet } from "./synth/crash/index.ts"
 import { engineQuiet } from "./synth/engine.ts"
 import { clunkQuiet } from "./synth/impacts.ts"
@@ -141,17 +142,29 @@ const sourceOf = (sound: Sound, r: number): Calibration =>
                     }
                   : sound.kind === "crickets"
                     ? { db: BEDS.crickets, rMin: 1, wet: 0 }
-                    : sound.kind === "rain"
-                      ? { db: rainDb(sound.rate), rMin: 1, wet: 0, under: rainQuiet(sound.rate) }
-                      : sound.kind === "roof"
-                        ? { db: roofDb(sound.rate), rMin: 1, wet: 0, under: rainQuiet(sound.rate) }
-                        : sound.kind === "thunder"
-                          ? { ...LEVELS.thunder, quiet: thunderQuiet(rangeOf(sound)) }
-                          : sound.kind === "rails"
-                            ? { db: rollingAt(r), rMin: ROLLING.rMin, quiet: railsQuiet(sound.v) }
-                            : sound.kind === "brakes"
-                              ? { ...LEVELS.brakes, quiet: brakesQuiet(sound) }
-                              : LEVELS[sound.kind]
+                    : sound.kind === "cicadas"
+                      ? {
+                          db: BEDS.cicadas - cicadasQuiet(sound.density),
+                          rMin: 1,
+                          wet: 0,
+                          under: cicadasQuiet(sound.density),
+                        }
+                      : sound.kind === "rain"
+                        ? { db: rainDb(sound.rate), rMin: 1, wet: 0, under: rainQuiet(sound.rate) }
+                        : sound.kind === "roof"
+                          ? {
+                              db: roofDb(sound.rate),
+                              rMin: 1,
+                              wet: 0,
+                              under: rainQuiet(sound.rate),
+                            }
+                          : sound.kind === "thunder"
+                            ? { ...LEVELS.thunder, quiet: thunderQuiet(rangeOf(sound)) }
+                            : sound.kind === "rails"
+                              ? { db: rollingAt(r), rMin: ROLLING.rMin, quiet: railsQuiet(sound.v) }
+                              : sound.kind === "brakes"
+                                ? { ...LEVELS.brakes, quiet: brakesQuiet(sound) }
+                                : LEVELS[sound.kind]
 
 /** The listener's side of the page's controls: the source `r` m away towards `side` (−1 screen-left … 1 screen-right), their cabin and street. */
 interface Where {
@@ -188,8 +201,7 @@ const heard = (
     height: EAR_HEIGHT,
     aloft: source.aloft,
     quiet: source.quiet,
-    delta: 0,
-    forest: 0,
+    between: CLEAR,
     ambient: AMBIENT_DB,
     street: where.street,
     cabin: own ? undefined : where.cabin,

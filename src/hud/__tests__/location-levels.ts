@@ -1,12 +1,12 @@
 // The checks location.map-test.ts runs on every built map: the road the HUD names (`roadOn`) to
 // someone standing in every named road tunnel, on every named road bridge and under its deck.
 import { segD2 } from "../../sim/collide.ts"
-import { DECK_SLAB, isBored, isRoadClass, ONE_LEVEL } from "../../sim/map/kinds.ts"
+import { DECK_SLAB, isBored, ONE_LEVEL } from "../../sim/map/kinds.ts"
 import { PERSON_HEIGHT } from "../../sim/tuning.ts"
 import { latticeGround } from "../../tools/build-ground.ts"
 import type { JoinedMap } from "../../tools/map-file.ts"
 import { segIndex } from "../../tools/spatial-index.ts"
-import { roadOn } from "../location.ts"
+import { nameable, roadOn } from "../location.ts"
 
 type Road = JoinedMap["roads"][number]
 
@@ -20,11 +20,7 @@ const ROOM = DECK_SLAB.depth + PERSON_HEIGHT
 const REACH = 16
 
 const titleOf = (road: Road): string | undefined => road.name ?? road.ref
-const named = (road: Road): boolean =>
-  titleOf(road) !== undefined &&
-  isRoadClass(road.cls) &&
-  road.cls !== "track" &&
-  road.cls !== "path"
+const named = (road: Road): boolean => titleOf(road) !== undefined && nameable(road)
 
 /** The points STEP apart up to IN from either end of `road`, short of the ends themselves (as much the next road's), on its line and on both edges of its carriageway. */
 const stands = ({ pts, w }: Road): Array<readonly [number, number]> => {
