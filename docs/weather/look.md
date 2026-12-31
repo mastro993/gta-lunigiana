@@ -85,9 +85,11 @@ the sky's colour, so ridges stand in paler layers, warm ones with the sun low.
 
 ### Weather
 
-An overcast sky dims and greys the light and casts no shadows; rain greys and dims it further, a
-thunderstorm darkens it more and turns the lamps on. Clouds cast shadows straight down, locked to
-the world and drifting at 2.5 × the wind; the shaded share of the ground equals the cloud cover, so
+An overcast sky dims and greys the light and casts no shadows, and by day the eye adapts to it, so
+an overcast noon reads as a grey day and not as dusk
+([Lights](../architecture/render-sky.md#lights)); rain greys and dims it further, a thunderstorm
+darkens it more and turns the lamps on. Clouds cast shadows straight down, locked to the world and
+drifting at 2.5 × the wind; the shaded share of the ground equals the cloud cover, so
 a cloudy sky keeps sunny gaps. At night the weather dims the sky's light only 0.15 as much, as low
 cloud glows with the valley's lights.
 

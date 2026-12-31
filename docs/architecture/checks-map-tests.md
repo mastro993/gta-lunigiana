@@ -170,7 +170,8 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
   so the stubs sink under the stairs and the ground at their mouths stands the bores' clear height
   over them; the same pass moves the ground round three mouths, one of which gets a portal and two
   of which are no longer crowded (29,764 wall triangles, 41 portals, none buried, 215 low and 22
-  crowded before it); `ground.map-test.ts`: every drivable bridge;
+  crowded before it); `ground.map-test.ts`: every drivable bridge; `road-colours.map-test.ts`: no
+  road the sim reads as stone or asphalt drawn as dirt;
   `terrain-ceiling.map-test.ts` and `terrain-ceiling-cesena.map-test.ts`: no terrain node standing
   over its block's ceiling, nor the coarse grid along a tile's last row and column;
   `shadow-box.map-test.ts` and
