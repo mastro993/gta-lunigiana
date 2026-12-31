@@ -153,10 +153,10 @@ end, which takes the elevation model's point, can sit under the ground beside it
 
 A stream's surface never climbs downstream ([The water
 surface](water-carving.md#the-water-surface)), so where OSM's line leaves its valley and crosses a
-spur the bed is a trench through it: the stream 214322148 lies 81 m under the ground at (2664, 680),
-and some fifteen more lie over 20 m under it somewhere. A stream drawn uphill that carries another's
-water keeps its trench too, as turning it would leave that water no way down. Beside a stream's
-trench a road's shoulder past its core falls into it.
+spur the bed is a trench through it: the stream 214322148 lies 81 m under the ground at (2664, 680).
+A stretch whose ground climbs in the middle of a watercourse keeps its trench too, as turning it
+would leave the water above it no way down: the Torrente Teglia's (way 793968752), up to the mouth
+of its culvert. Beside a stream's trench a road's shoulder past its core falls into it.
 
 ## A run-out with no track past it goes straight on
 

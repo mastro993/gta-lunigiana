@@ -36,6 +36,7 @@ import {
   extractWater,
 } from "./features.ts"
 import { centroid, flatLine, pointInRing, r1, type V } from "./geometry.ts"
+import { inListed } from "./grid-tiles.ts"
 import { clipBuildings } from "./house-walls.ts"
 import { indoorEnds } from "./indoor-ends.ts"
 import { builtNear, extractLifts, liftCuts, liftLines } from "./lifts.ts"
@@ -286,7 +287,7 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   // the catchments burn its water, so a river the outline cuts drains on down it (catchment.ts).
   const beyond = {
     roads: extractRoads(osm, clipBeyond),
-    water: turnDownhill(extractWater(osm, dem.at, clipBeyond, openCulvert), dem.at),
+    water: turnDownhill(extractWater(osm, dem.at, clipBeyond, openCulvert), dem.at, inListed()),
     rail: extractRail(osm, clipBeyond),
     buildings: buildingsBeyond,
   }
