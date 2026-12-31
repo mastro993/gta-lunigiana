@@ -2,13 +2,16 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { SR445, tunnelAt } from "../../../render/mouths/__tests__/tunnels.ts"
+import { vectorsAround } from "../../../render/testing.ts"
 import { groundZ, terrainZ } from "../../../sim/map/ground.ts"
 import { LINES, pointAt } from "../../../sim/rail/lines.ts"
 import { TRAINS } from "../../../sim/rail/models.ts"
 import { HELD, residentAround } from "../../testing.ts"
 import { buriedAt, buriedOnLine, cutAtMouths, type Exit, mouthsNear } from "../bores.ts"
 
-residentAround([SR445], HELD)
+/** In the Cisa's Galleria Montelungo, by a joint of its line. */
+const MONTELUNGO = { x: -17518, y: 30879 }
+residentAround([SR445, MONTELUNGO], HELD)
 const [road, id] = tunnelAt(SR445)
 const last = road.pts.length - 2,
   ends = [0, last].map((k) => ({ x: road.pts[k]!, y: road.pts[k + 1]! }))
@@ -38,6 +41,32 @@ test("a point in a road tunnel reaches the open by its two mouths, each as far a
     near.map(({ exits }) => exits.map(({ depth }) => Math.round(depth)).sort((a, b) => a - b)),
     [[0, Math.round(LONG)]],
   )
+})
+
+// Regression: the depth was taken at the point `boreAt` gives, which past a joint of the line stays on it, then jumps up to 6.3 m.
+test("a point moving down a road tunnel is as much deeper as it moves, past the joints of its line too", () => {
+  const { roads } = vectorsAround([MONTELUNGO], 50),
+    bored = roads.items.find((r) => r.tunnel === true && r.name === "Galleria Montelungo")
+  assert.ok(bored !== undefined)
+  const { pts, z } = bored,
+    spots = z.slice(1).flatMap((_, k) => {
+      const [ax, ay] = [pts[2 * k]!, pts[2 * k + 1]!],
+        [dx, dy] = [pts[2 * k + 2]! - ax, pts[2 * k + 3]! - ay],
+        steps = Math.ceil(Math.hypot(dx, dy))
+      return Array.from({ length: steps }, (_, j) => ({
+        x: ax + (dx * j) / steps,
+        y: ay + (dy * j) / steps,
+        z: z[k]! + ((z[k + 1]! - z[k]!) * j) / steps + 1.6,
+      }))
+    }),
+    near = spots.filter(({ x, y }) => Math.hypot(x - MONTELUNGO.x, y - MONTELUNGO.y) < 60)
+  assert.ok(near.length > 100)
+  const depths = near.map((at) => buriedAt(at)!.exits.map(({ depth }) => depth))
+  for (const [k, now] of depths.slice(1).entries())
+    now.forEach((depth, way) => {
+      const step = Math.abs(depth - depths[k]![way]!)
+      assert.ok(step <= 1.01, `${step.toFixed(1)} m in a step of 1 m, ${k} m on`)
+    })
 })
 
 test("a train in a tunnel reaches the open by its two portals, each as deep as the track from it; out of a tunnel by none", () => {

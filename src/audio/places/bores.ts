@@ -158,8 +158,8 @@ export const buriedAt = (at: {
   for (const road of roads)
     for (let k = 0; k + 1 < road.z.length; k++) {
       const { d2, t } = segDist2(
-        bore.x,
-        bore.y,
+        at.x,
+        at.y,
         road.pts[2 * k]!,
         road.pts[2 * k + 1]!,
         road.pts[2 * k + 2]!,
