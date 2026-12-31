@@ -34,15 +34,19 @@ platform.
 
 ## Matched runs
 
-**Matched runs** take the CTR's own vertices, simplified to 0.05 m. Every OSM vertex with an id
-gets one position, which the roads, the water and the stops sharing that id take too: its foot
-on the CTR track, or for a level-crossing node the point where the rail crosses its road,
-slid along the road by less than half the road segment (the build throws otherwise). A road that
-only ends on the rail (the node every road holding it has first or last) keeps ending on it, at
-the moved rail's point nearest its end, within the same half-segment bound (`slideCrossing` in
+**Matched runs** follow the CTR's track as a curve (`smoothTrack` in `rail-smooth.ts`): a smoothing
+spline fitted to the track's vertices, its ends held, simplified to 0.05 m. The CTR draws a bend
+with a vertex every 12–21 m turning 2–5.5°, and on those vertices the track, the rails drawn on it
+and a train's cars turned at each. The curve lies at most 0.5 m off them, inside the survey's 1:2000
+accuracy, and turns under 3° at a vertex, about what the map's 0.1 m grid leaves. Every OSM vertex
+with an id gets one position, which the roads, the water and the stops sharing that id take too: its
+foot on the CTR track, or for a level-crossing node the point where the rail crosses its road, slid
+along the road by less than half the road segment (the build throws otherwise). A road that only
+ends on the rail (the node every road holding it has first or last) keeps ending on it, at the moved
+rail's point nearest its end, within the same half-segment bound (`slideCrossing` in
 `rail-crossings.ts`, issue #20): the driveway 1455968336 at Santo Stefano di Magra ends on the
-Pontremolese, which the CTR moves short of its last segment, and the build stopped there, where
-the rail no longer crossed it; a road through the rail that no longer crosses it still throws.
+Pontremolese, which the CTR moves short of its last segment, and the build stopped there, where the
+rail no longer crossed it; a road through the rail that no longer crosses it still throws.
 
 The build prints each level crossing's slide along its road.
 
@@ -57,25 +61,25 @@ it keeps the run's ends and, through anchor points 5 and 10 m into the CTR track
 where it bends tighter than 320 m it is solved again with those bends weighted up (30 rounds at
 most). OSM draws the curved tunnels with few vertices: a 16° bend at the Terma tunnel's north
 portal, and the Aiola tunnel straight though the CTR enters it at 26° and leaves it at 51°.
-Smoothed, both tunnels lie mostly inside the CTR's tunnel bed (`AFE` `Sede` 054), where OSM's
-lines lie mostly outside it. Towards a chain end (the Galleria del Lupacino's 1,325 m
-from its west portal by Pieve San Lorenzo to the outline at x 6700, inside the bore) no survey
-says where the track bends, so OSM's line keeps its shape, moved as its last matched sample
-(1.6–1.7 m), its end on the outline: a spline there bent a 20° kink 6 m off OSM in a test with no
-CTR at all. But a corner of it that turns more than 6° (`ROUND_TURN` in `rail-smooth.ts`: over the
-CTR's own vertices' 2–5.5°, under OSM's coarse corners, 11.4° in the Lucca–Aulla line's tunnel
-140772193 and 8–10.2° on the Pontremolese's 842172341) is rounded through OSM's vertices where
-the curve bows at most 1.5 m (`ROUND_OFF`, within OSM's own accuracy) off its segments
-(`roundCorners`). A free vertex within 10 m (`ROUND_NEAR`) of a sharper corner beside it sets no
-heading: it slides onto the curve through the others, by at most 1.5 m, and its roads, water and
-stops follow it (the Pontremolese's bridge 842172344, 4.3 m on from an 11.4° corner at 687047721,
-took the whole turn in its 4.3 m, a bend of 107.4/108.1 m over 20 m). Where the curve through a
-corner's neighbours would bow more than 1.5 m off a segment, the corner takes an arc inside it
-instead, the widest whose middle passes the corner within 1.5 m and that uses at most half of
-either straight, and the corner node slides onto it (`roundThrough`): the twin tunnels north of
-Aulla turned 9° at 946219202 and 3810624666 between straights of 143–257 m, bends of under 130 m
-over 20 m left at a point. Plain OSM vertices on an arc may then fall to the
-short-segment pruning ([No short segments](#no-short-segments)), as they carried only the drawing.
+Smoothed, both tunnels lie mostly inside the CTR's tunnel bed (`AFE` `Sede` 054), where OSM's lines
+lie mostly outside it. Towards a chain end (the Galleria del Lupacino's 1,325 m from its west portal
+by Pieve San Lorenzo to the outline at x 6700, inside the bore) no survey says where the track
+bends, so OSM's line keeps its shape, moved as its last matched sample (1.6–1.7 m), its end on the
+outline: a spline there bent a 20° kink 6 m off OSM in a test with no CTR at all. But a corner of it
+that turns more than 3° (`ROUND_TURN` in `rail-smooth.ts`: about what a smooth curve's vertex turns
+on the map's grid; OSM draws the Pontremolese's bends in corners of 3–6° 15–30 m apart, and up to
+11.4° in the Lucca–Aulla line's tunnel 140772193) is rounded through OSM's vertices where the curve
+bows at most 1.5 m (`ROUND_OFF`, within OSM's own accuracy) off its segments (`roundCorners`). A
+free vertex within 10 m (`ROUND_NEAR`) of a sharper corner beside it sets no heading: it slides onto
+the curve through the others, by at most 1.5 m, and its roads, water and stops follow it (the
+Pontremolese's bridge 842172344, 4.3 m on from an 11.4° corner at 687047721, took the whole turn in
+its 4.3 m, a bend of 107.4/108.1 m over 20 m). Where the curve through a corner's neighbours would
+bow more than 1.5 m off a segment, the corner takes an arc inside it instead, the widest up to 500 m
+(`ROUND_RADIUS`) whose middle passes the corner within 1.5 m and that uses at most half of either
+straight, and the corner node slides onto it (`roundThrough`): the twin tunnels north of Aulla
+turned 9° at 946219202 and 3810624666 between straights of 143–257 m, bends of under 130 m over 20 m
+left at a point. Plain OSM vertices on an arc may then fall to the short-segment pruning ([No short
+segments](#no-short-segments)), as they carried only the drawing.
 
 ## Bends of OSM's own vertices under 205 m are eased
 

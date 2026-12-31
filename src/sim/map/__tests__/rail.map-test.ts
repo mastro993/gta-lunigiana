@@ -349,15 +349,14 @@ test("rail: at-grade track stands on the ground, but beside a lower road running
     assert.ok(over.has(o), `rail ${o.id} stands on the ground now: drop it from the known limits`)
 })
 
-// The CTR draws curves with a vertex every 12–21 m turning 2–5.5°, so chords shorter than 40 m see
-// its own drawing (191 m at 20 m chords). The bound was 250 m, from RFI's 300 m for the Lucca–Aulla
-// line ("nei tratti più difficili") and 252 m at the least between Pieve San Lorenzo and Rometta;
-// loosened to 200 m, one bound for every line, since the map took in Aulla's part: the CTR surveys
-// 212.2 m on the line's approach to Aulla (way 183923138, 562 m of it on the CTR, at (−11631,
-// 4330)), the tunnel 221235472 west of it, smoothed onto the CTR's headings at both its portals,
-// curves at 225.0 m (−11788, 4454), and the tunnel 140772193, whose OSM corner `roundCorners`
-// rounds, at 216.8 m (−11769, 5200). The Lucca–Aulla line east of x −5300 stays at 253.5 m or
-// more, the Pontremolese at 275.1 m or more (measured on the built map, 2026-11-17).
+// The bound was 250 m, from RFI's 300 m for the Lucca–Aulla line ("nei tratti più difficili") and
+// 252 m at the least between Pieve San Lorenzo and Rometta; loosened to 200 m, one bound for every
+// line, since the map took in Aulla's part: the CTR surveys about 212 m on the line's approach to
+// Aulla (way 183923138, 562 m of it on the CTR, at (−11624, 4328)), the tunnel 221235472 west of
+// it, smoothed onto the CTR's headings at both its portals, curves at about 221 m (−11796, 4469),
+// and the tunnel 140772193, whose OSM corner `roundCorners` rounds, at about 218 m (−11770, 5203).
+// The Pontremolese's north bends (since the Cisa's part) come nearest the bound, at about 210 m in
+// the tunnel 417863136 (−22090, 24408).
 test("rail: every line curves no tighter than 200 m over 40 m chords", () => {
   for (const pts of chains()) {
     const s = [0]

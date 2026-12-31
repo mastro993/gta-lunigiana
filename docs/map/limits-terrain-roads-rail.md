@@ -85,12 +85,12 @@ moved and smoothed: the tunnels' axes are estimates, the open line there lies 3.
 OSM's vertices at most, and the Galleria del Lupacino, at the line's end, is OSM's drawing moved
 1.6–1.7 m. Pieve San Lorenzo's yard siding 621942965 ends at the loop's switch, 0.9 m off its CTR
 track, and the CTR draws two of the yard's tracks 2 m apart up to its east switch (5875295216), so
-the line jogs 2 m sideways there. The CTR draws curves with a vertex every 12–21 m turning 2–5.5°,
-so the running line has kinks a train's cars feel (193 m over 20 m chords at (−1253, 2271)). The CTR
-is from 2019: Monzone's and Equi Terme's old sidings may since have been lifted. The Via Castel
-dell'Aquila track-2 crossing slides 1.60 m of a 3.26 m road segment, 0.03 m inside the half-segment
-guard, so an OSM edit there can stop the build. Where a road runs beside the line above it (Via
-Riolo), the rail bed leaves the road's ribbon up to 0.8 m over the terrain at its edge.
+the line jogs 2 m sideways there, and short pieces between two switches in a yard keep their
+corners. The CTR is from 2019: Monzone's and Equi Terme's old sidings may since have been lifted.
+The Via Castel dell'Aquila track-2 crossing slides 1.60 m of a 3.26 m road segment, 0.03 m inside
+the half-segment guard, so an OSM edit there can stop the build. Where a road runs beside the line
+above it (Via Riolo), the rail bed leaves the road's ribbon up to 0.8 m over the terrain at its
+edge.
 
 ## The 4 m grid holds one level where a road runs beside the line below it
 
