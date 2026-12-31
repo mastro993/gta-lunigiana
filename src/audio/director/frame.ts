@@ -22,24 +22,27 @@ import {
   spreading,
 } from "../acoustics.ts"
 import { terrainAt } from "../ground.ts"
-import { alongBore, boreFloor } from "../overhead.ts"
 import type { Echo } from "../places.ts"
+import { type Buried, buriedAt } from "../places/bores.ts"
 import type { CabinModel, Continuous, Heard, OneShot, Placement, Speaker } from "../types.ts"
-import { CLEAR, type Ears, hear, type Hearing, SILENT, type Source } from "./hearing.ts"
+import { type Ears, hear, type Hearing, SILENT, type Source } from "./hearing.ts"
 import { CAPS, ECHO_MIN_DB, echoes, KEEP_DB, LEVELS, type Level, MOST_DB } from "./levels.ts"
 import type { Occluder } from "./occluder.ts"
+import { makeWays } from "./ways.ts"
 
 export { groundAt } from "../ground.ts"
 
 /**
  * How a path is heard: Doppler-shifted (vehicles), through the listener's `cabin` (unless false: their own car's crash, scrape,
- * doors), `quiet` dB under the nominal peak, and `loss` dB more lost on the way (a train deep in a tunnel, heard at its portal).
+ * doors), `quiet` dB under the nominal peak, `loss` dB more lost on the way (the crickets, out of a tunnel), and out of the
+ * railway's tunnel the source is `buried` in (a train's; a road tunnel is found from where the source is).
  */
 interface Way {
   readonly doppler?: boolean
   readonly cabin?: boolean
   readonly quiet?: number
   readonly loss?: number
+  readonly buried?: Buried | undefined
 }
 
 /** What the director's parts see and do this frame. */
@@ -114,8 +117,7 @@ const finite = (p: Placement): boolean =>
 export const makeFrame = (setup: Setup): Frame => {
   const { ears, air, inside, ambient, street, speaker, occluder, now } = setup
   const cabin = inside === undefined ? undefined : CABIN[inside],
-    // The floor of the bore the ears are in: a source along the same bore is heard along it.
-    floor = boreFloor(ears)
+    ways = makeWays(ears, occluder, now)
   const play = (sound: OneShot, at: Hearing, after = 0) => {
     const delay = at.delay + after
     if (!at.audible || !finite(at.placement) || !Number.isFinite(delay)) return false
@@ -181,27 +183,29 @@ export const makeFrame = (setup: Setup): Frame => {
         ) === 0
       )
         return SILENT
-      // Along the ears' own bore, the way runs under the hill over it, over the bore's floor, which no snow covers.
-      const bored = floor === undefined ? undefined : alongBore(ears, source)
-      const between =
-        key === undefined || bored !== undefined ? CLEAR : occluder.between(key, ears, source, now)
-      // ISO 9613-2's mean path height: both ends over the ground under them (a bridge deck lifts the path, a bore's floor lowers it).
+      const buried = way.buried ?? buriedAt(source),
+        { from, length, outdoors, loss, between } = ways.take(key, source, buried)
+      // ISO 9613-2's mean path height: both ends over the ground under them (a bridge deck lifts the path), in a bore over its floor.
       const height = Math.max(
         0,
-        bored !== undefined && floor !== undefined
-          ? (ears.z - floor + source.z - bored) / 2
-          : (ears.z - terrainAt(ears.x, ears.y) + source.z - terrainAt(source.x, source.y)) / 2,
+        (ears.z -
+          (ways.buried?.floor ?? terrainAt(ears.x, ears.y)) +
+          source.z -
+          (buried?.floor ?? terrainAt(source.x, source.y))) /
+          2,
       )
       return hear({
         ears,
-        source,
+        source: { ...source, ...from },
+        length,
+        outdoors: outdoors / Math.max(length, 1e-9),
         db: level.db,
         rMin: level.rMin,
         height,
         aloft: level.aloft,
-        snow: bored === undefined ? air.snowCover : 0,
+        snow: air.snowCover,
         quiet: way.quiet,
-        loss: way.loss,
+        loss: loss + (way.loss ?? 0),
         between,
         ambient,
         street,

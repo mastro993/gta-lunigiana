@@ -47,10 +47,10 @@
   track's deck is drawn 3.2 m across), nor a building's arcade or a loggia; a road
   tunnel's rain fades over a fixed 50 m and a deck's over 2 m in from its edge, whatever the wind.
   The own engine and wheels stay dry in a bore as in a street, heard from the seat.
-- **A sound in a tunnel jumps as the listener crosses its mouth.** Only ears inside a bore hear a
-  source in it along the bore; from just outside, the hill over the bore is its edge in the way. A
-  horn 20 m into the SR445's tunnel goes from −14.7 dB at the mouth to +5.4 dB a metre in, so a car
-  followed into a tunnel drops out and comes back. How sound leaves a portal was left out of #342.
+- **A tunnel's mouth is a point.** A sound leaves a bore from the middle of its mouth, and in a
+  short tunnel, where the ways out of its two mouths lose as much, it moves from one to the other at
+  once, its pan and its pitch with it (a train's pack by up to 92 cents, in 2 of 720 places round
+  the Lucca–Aulla's portals). The voice glides over 50 ms.
 - **A bore's depth jumps round a sharp bend.** It is how far the nearer mouth lies along the bore's
   line where the ears stand, so past a bend it jumps: walking every road tunnel of Lunigiana's map
   metre by metre (2026-12-31), the weather's share moves more than 6 % of full in a metre in 11 of
@@ -92,7 +92,7 @@
   passes its lows better.
 - **A flash not heard when it strikes is never thundered**, even if the listener then closes in.
 - **The snow cover at the ears stands for the whole path**: its loss and the halved reverb send
-  (thunder, aloft, is spared both).
+  (thunder, aloft, is spared both, and the way inside a tunnel its loss).
 - **Snow falls silent**: no voice plays the snow falling, only sleet's rain.
 - **Under a narrow deck** (6 m across or less) the tyres roll on its dry road and a step on it
   makes no crunch, while the rain bed plays as beside it and a car's roof drums on: the ground is
@@ -201,7 +201,7 @@
   limit shared by two, the wheels' 99.9 dB per metre its pass-by limit less the engines, the
   brakes' 95 a guess, the cab's 24 dB a guess sized to TSI's 95 dB(A) under the horn, the own
   train's levels from its cab tuned to a car's seat (TSI lets a cab reach 78 dB(A)), the tunnel's
-  0.1 dB a metre and its 400 m silence guesses. No ATR 220 recording was measured; only the bell
+  0.05 dB a metre a guess. No ATR 220 recording was measured; only the bell
   was.
 - **A welded line's insulated joints are left out.** The rails clack only at a line's switches,
   as on long welded rail ([Trains and level crossings](vehicles.md#trains-and-level-crossings));
@@ -209,9 +209,6 @@
   in the map, so they never clack.
 - **A train does not raise the masking floor.** A passing train masks no birds or steps, as no
   vehicle does.
-- **A train's power packs and horn change places at a portal**: each is heard where it is until
-  its car's middle passes into a tunnel, then from that tunnel's best portal, so a pack can step
-  several dB as its car crosses a portal (only the wheels are summed across it).
 - **No train doors, no bridge boom, no flange squeal on curves, no air-brake hiss:** getting into a
   train's cab plays nothing, a steel or masonry bridge rings no differently, and curves are silent.
 - **A train's crash is the truck's body on steel** (`TRAIN_BODY`, `STEEL` in `src/audio/rail.ts`)
@@ -230,7 +227,8 @@ Where to tune:
 | `src/audio/index.ts` | when a still vehicle is heard (`STILL`), when its wheels are off the ground (`AIRBORNE`) |
 | `src/sim/zones.ts` | the zone a hit lands on, and of each face that strikes the ground (shared with the crash debris' glass) |
 | `src/audio/rail.ts` | a train's revs from its power (`trainRevs`), what a train struck sounds like (`STEEL`) and its own body in a crash (`TRAIN_BODY`) |
-| `src/audio/director/rail.ts` | a train's source heights over its rail head (`OVER_RAIL`), the crossing bell's (`BELL_HEIGHT`), the tunnel's loss a metre (`TUNNEL_DB`) and the depth past which nothing is heard (`DEEP`) |
+| `src/audio/director/rail.ts` | a train's source heights over its rail head (`OVER_RAIL`), the crossing bell's (`BELL_HEIGHT`) |
+| `src/audio/director/ways.ts` | a tunnel's loss a metre (`BORE_DB`), the turn at its mouth (`TURN_DB`, `TURN_M`), how near a mouth the ears hear through its tunnel (`TUNNELS_REACH`) |
 | `src/audio/places/track.ts`, `src/audio/synth/rail.ts` | how near a piece's end must lie to a line to be a switch (`ON`); a bogie's wheelbase (`WHEELBASE`), the wheels' nominal speed (`RAILS_TOP`), the roughness the roar follows (`ROUGHNESS`), the clacks' lookahead and speed, the layers' gains (`ROAR`, `RUMBLE`, `CRACK`, `THUMP`), the squeal's bands and gain |
 | `src/audio/synth/crossing.ts`, `src/audio/synth/horns.ts` | the bell's measured partials (`PARTIALS`), its stroke (`STROKE`) and click; the train horn's tones (`TRAIN_TONES`), voicing and attack (`TRAIN_HORN`), an AI train's blasts (`LONG_BLAST`, `ALARM`) |
 | `src/audio/director/vehicles.ts` | when tyres roll and how long a skid holds, the beeper sounds, a hit crashes, clunks or scrapes, hits merge; the ground's materials; the groan and door timings; how much of the cabin the own horn and siren pass |
@@ -263,7 +261,8 @@ long welded rail) and Il Tirreno of 10 August 2015 (the Lucca–Aulla's rails fr
 Aulla welded into long rail).
 
 Sources for the numbers: ISO 9613-1 (air absorption) and ISO 9613-2 (ground effect, foliage),
-Maekawa's barrier chart (diffraction), Thomas et al. 2013 (reverb in streets and in the open),
+Maekawa's barrier chart (diffraction), Probst 2008 and Sakamoto 2018 (how sound leaves a tunnel's
+mouth), Thomas et al. 2013 (reverb in streets and in the open),
 Picaut et al. 2005 (a street's reverb time), Huisman and Attenborough 1991 (forest reverb), Pieren
 and Wunderli 2011 (cliff echoes), Wunderli and Salomons 2009 (forest edges), ITU-R BT.1359 (audio
 lag), D.M. 20/03/1979 (the siren), CNOSSOS-EU (tyre rolling noise), Harmonoise D09 and Freitas et

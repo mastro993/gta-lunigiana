@@ -197,7 +197,8 @@ Input (horn) ──────────────────────�
    - lets its vehicle (`vehicles.ts`), train and crossing (`rail.ts`), people (`people.ts`: steps,
      cries, punches and the player's insults), combat (`combat.ts`: the words of a fight), talk
      (`talk.ts`: conversations), animal (`animals.ts`), world (`world.ts`) and thunder
-     (`thunder.ts`) parts place their sounds through the acoustic chain (`hearing.ts`). Combat
+     (`thunder.ts`) parts place their sounds through the acoustic chain (`hearing.ts`), by the way
+     each takes to the ears (`ways.ts`, [Tunnels](propagation.md#tunnels)). Combat
      and insult lines share one speaking turn (`captioned-speech.ts`, [Conversations and
      cries](weather-voices.md#conversations-and-cries));
    - plays one-shots at once (with their echoes; the direct sound of a crash at most 8 dB over

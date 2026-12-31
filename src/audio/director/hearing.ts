@@ -75,11 +75,14 @@ export interface Path {
   /** The path's mean height over the ground under it, m (ISO 9613-2's ground effect); `aloft`: a source so high above it (thunder's channel) that the ground takes nothing. */
   readonly height: number
   readonly aloft?: boolean | undefined
+  /** The way's length, m, when it is not straight (through a tunnel, ways.ts), and how much of it lies outdoors, 0…1 (all, by default), where snow lies. */
+  readonly length?: number | undefined
+  readonly outdoors?: number | undefined
   /** How much fresh snow covers the ground around the ears, 0…1: it absorbs (`snowLoss`) and hushes the street's reverb. */
   readonly snow?: number | undefined
   /** How many dB the synth itself plays under its nominal peak with these params: counts for masking, not for the gain. */
   readonly quiet?: number
-  /** Any more loss on the way, dB (a tunnel's length between a source and its portal): counts for both. */
+  /** Any more loss on the way, dB (a tunnel's bore and the turn at its mouth): counts for both. */
   readonly loss?: number | undefined
   /** What stands in the way: the worst edge and the woods on the way (`betweenOf`). */
   readonly between: Between
@@ -122,8 +125,8 @@ export const hear = (path: Path): Hearing => {
     through = path.bare === true ? undefined : cabin
   const dx = source.x - ears.x,
     dy = source.y - ears.y,
-    r = Math.hypot(dx, dy, source.z - ears.z)
-  const snow = path.snow ?? 0
+    r = path.length ?? Math.hypot(dx, dy, source.z - ears.z)
+  const snow = (path.snow ?? 0) * (path.outdoors ?? 1)
   const ground = path.aloft === true ? 0 : groundLoss(r, path.height) + snowLoss(r, snow)
   const loss =
     spreading(r, path.rMin) + ground + path.between.loss + (through?.loss ?? 0) + (path.loss ?? 0)
