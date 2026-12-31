@@ -175,8 +175,9 @@ export const OWL: Level = { db: 90, rMin: 1 }
 export const WATER_R_MIN = 1
 
 /**
- * The beds, dB(A) at the listener at full strength / density, and the rain in a 60 mm/h downpour (estimated from noise charts: gentle
- * rain under 40, heavy 60–70). The voices scale themselves below that; a gale's wind bed plays over its full strength, up to
+ * The beds, dB(A) at the listener at full strength / density, and the rain in a 60 mm/h downpour: by `rainDb` within 3 dB of the
+ * median of rain measured outdoors at four sites (Sato et al. 2020) from 1 to 40 mm/h, under it in a drizzle and over it in a
+ * downpour (weather.test.ts). The voices scale themselves below that; a gale's wind bed plays over its full strength, up to
  * `GALE_DB`. The cicadas' full chorus is estimated from the ash cicada's song measured under the trees of the Maremma in late
  * July (Patterson and Cavallini 1996, 1–10 kHz): 47.8 dB at the loudest pinewood site, 42.2 in the pinewoods and 39.0 in the
  * olive groves on average; the game sings as loud in any wood or grove as at that loudest site.

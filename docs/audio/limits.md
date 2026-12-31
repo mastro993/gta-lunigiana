@@ -111,12 +111,15 @@
 - **Estimated levels:** the cicadas' full chorus, 48 dB(A) at the ears in any wood or olive grove:
   the loudest of the Maremma's pinewood sites in late July (47.8 dB at the ground, 1–10 kHz;
   Patterson and Cavallini 1996), where the pinewoods averaged 42.2 and the olive groves 39.0, so
-  the game's groves sing about 9 dB louder than those measured. The rain bed's 64 dB(A) (noise
-  charts: gentle rain under 40, heavy 60–70),
-  the roof's 66 (no in-car measurement found), thunder's 154 (anchored only on 88 dB(A) at 1 km)
-  and the owl's 90. The roof has no model, so the Ape's open cab drums like the Panda's (its 6 dB
-  cab lets the bed outside in louder anyway), and rain on water was tuned by measurement, not by
-  ear.
+  the game's groves sing about 9 dB louder than those measured. The roof's 66 dB(A) (no in-car
+  measurement found), thunder's 154 (anchored only on 88 dB(A) at 1 km) and the owl's 90 are
+  estimates too. The roof has no model, so the Ape's open cab drums like the Panda's (its 6 dB cab
+  lets the bed outside in louder anyway), and rain on water was tuned by measurement, not by ear.
+- **The rain bed rises faster than measured rain.** Its law climbs 12 dB a decade of rate where
+  three of four sites measured 8–10, so it plays up to 3 dB under their median in a drizzle and
+  3 dB over at 40 mm/h ([Against measured rain](weather-voices.md#rain)). The sites, two rooftops,
+  a wall among wooden houses and a gravel lot in Japanese towns, differ by 11 dB among themselves
+  at 40 mm/h, and none is a valley's open fields or woods.
 - **Water** loudness at the usual flow comes from width and grade, not from each reach's own
   catchment; a spate moves it by what the rivers carry but keeps the usual flow's colour
   ([A spate's loudness](propagation.md#a-spates-loudness)); the Cascata di Equi is hard-coded.
@@ -269,7 +272,8 @@ den Doel 2005 (bubbles), Farnell, *Designing Sound* (footsteps,
 wind, rain), Peterson and Barney 1952 (vowel formants), Arnal et al. 2015 (the roughness of
 screams), Dolbear's law (cricket rate) and Friedlander's form of a blast wave (the explosion's
 crack). For the weather: Few 1969 and Hill 1968 (thunder's string of pearls and its channel),
-Wischmeier and Smith (rain's kinetic energy), Medwin and Nystuen 1992 (rain on water), Albert, CRREL
+Wischmeier and Smith (rain's kinetic energy), Sato et al. 2020 (rain's level outdoors), Medwin and
+Nystuen 1992 (rain on water), Albert, CRREL
 (sound over snow), Thomas et al. 2002 (the dawn chorus), the BTO on the tawny owl's calls, and for
 the ash cicada Pinto-Juma et al. 2005 (its song), Patterson and Cavallini 1996 and Patterson et al.
 1997 (its chorus's level and density), ten years of first and last songs in the Maremma (Ecologia
