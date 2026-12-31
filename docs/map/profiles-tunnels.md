@@ -19,6 +19,16 @@
   road out of it 2.4 m within 2 m of the mouth, and the hill over the service tunnel 438625870,
   which no chain of its approach's pass held, the residential 438625873 4.6 m, and a driver at such
   a joint read a car past it off its level (`joints.map-test.ts`).
+- The core's round end past those 5.7 m, out to the core's half-width (5.8 m for a 7 m road), takes
+  the approach's levels at each node's foot, as a road's mouth runs its line on along its approach
+  at grade (`end` on its claim), and the hold keeps no other node. Held at the level of the 5.7 m's
+  end, those nodes stood a flat shelf over a road climbing into its mouth: at the SR445's east mouth
+  by Groppoli (552592651), climbing 14.8%, the nodes 8–11 m out stood 0.28–0.78 m over the profile,
+  and a bus stopped at the shelf's foot did not move off (`lane-climbs.map-test.ts`). Left to the
+  claims after the mouth's instead, a path's mouth 5.6 m from the mouth of Cesena's Via San Vito
+  (160396648) took two of them, in its carriageway, 0.9–1.2 m over its profile. A path's hold at a
+  deck's end or a mouth (`fitApproach` in `path-approaches.ts`) keeps its end's level: its path
+  follows the ground past it.
 
 ### Why each other bound stops where it does
 
