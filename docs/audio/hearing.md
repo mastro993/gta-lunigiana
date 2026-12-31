@@ -4,11 +4,13 @@
 
 ### Inside a vehicle
 
-From the driver's seat, outside sounds pass the body's insertion loss: 15 dB and a 1.4 kHz lowpass
+From the driver's seat, outside sounds pass the body's insertion loss: 22 dB and a 2 kHz lowpass
 in the closed cabins (every car and the truck), 6 dB and 3.5 kHz in the Ape's cab, open at the back,
 24 dB and 1.2 kHz in a train's cab (`CABIN.atr220`, TUNED: a sealed cab, quieter than a car's, so
 its own 130 dB horn 2.6 m away on the roof reaches the driver at 97.6 dB(A), near TSI Noise's
-95 dB(A) limit in the cab while the horn sounds).
+95 dB(A) limit in the cab while the horn sounds). The closed cabins' loss is fitted to three cars
+of 1972–74 measured with the windows up (BBN for the US DOT, 1977): A-weighted, it takes within
+2 dB of theirs for a rumble, a car passing, speech, a horn, birdsong and rain (`acoustics.test.ts`).
 Sounds of the player's own car are heard from inside it:
 
 - the engine has its own fixed level (68 dB(A), centred, no Doppler), and its voice switches to
@@ -227,7 +229,7 @@ wet = street² · 10^(8/20) · √(r / 10), with r clamped to 2.5–40 m
   as good as dry.
 - **Cabin and beds.** Inside a vehicle the send is a quarter (the cabin's own noise masks the
   tail). The tail comes back from outside, so a sound of the player's own car that skips the
-  cabin sends that much less again (15 dB in the closed cabins, 6 dB in the Ape). The wind, rain,
+  cabin sends that much less again (22 dB in the closed cabins, 6 dB in the Ape). The wind, rain,
   cricket and cicada beds are diffuse already and send nothing, nor do the roof's drumming and thunder,
   whose render holds the valley's roll.
 - **Snow.** Under a full snow cover the send is halved (`REVERB.snow`, 0.5 × the cover): the

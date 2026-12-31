@@ -152,11 +152,12 @@ export const ROLLING = { lw: 99.9, rMin: 1 } as const
  * at 1 m, it would play 15 dB over gain 1 from 20 m and slam the limiter, and its loud part lasts 1.2–2 s (the alarm again every 2
  * s while a train is held). At 8 the limiter took 3.1 dB of a long blast and 4.4 of the alarm at the widest pan, 2.1 and 3.3
  * centred, for 1.3–1.6 s; at 2, at most 0.3 and 0.8 dB. The listener's own horn and siren and a train cab's horn at 2, as thunder:
- * they last as long as the key is held. Through the cabin the horns played 11.4 dB over gain 1 (20.4 in the Ape's open cab, 16.4
- * on the tractor) and the siren 10, and the limiter took 0.1–2.7 dB of a closed car's horn, 11.3 of the Ape's, 8.1 of the
- * tractor's and 0.5 of the siren, 2.7–3.8 dB with the own engine at full load; at 2 none alone, at most 0.5 dB with the engine
- * (the tractor's 1.1). At 2 a closed car's horn plays (A-weighted) 2.6–3.9 dB under its engine at 90 % of the redline under full
- * load, 6.6–7.7 dB over it cruising. The cab's horn played 8.3 dB over: at 2 it is no louder than an AI train's honk beside it.
+ * they last as long as the key is held. Through the cabin a closed car's horn would play 4.4 dB over gain 1 (20.4 in the Ape's
+ * open cab, 16.4 on the tractor) and the siren 3.0; the limiter took none of a closed car's horn or the siren alone, 11.3 dB of
+ * the Ape's and 8.1 of the tractor's, and 0.3–1.0 dB of a closed car's horn or the siren with the own engine at full load; at 2
+ * none alone, at most 0.7 dB with the engine (the tractor's 1.1). At 2 a closed car's horn plays (A-weighted) 1.3–3.4 dB under
+ * its engine at 90 % of the redline under full load, 7.8–8.2 dB over it cruising. The cab's horn played 8.3 dB over: at 2 it is no
+ * louder than an AI train's honk beside it.
  */
 export const MOST_DB = {
   crash: 8,

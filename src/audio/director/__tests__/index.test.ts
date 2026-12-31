@@ -767,7 +767,7 @@ test("inside a closed car an outside engine is cut to the cabin's lowpass; the o
   }
   const panda = outside("panda"),
     ape = outside("ape")
-  assert.ok(panda.cutoff <= 1400)
+  assert.ok(panda.cutoff <= CABIN.panda.cutoff)
   assert.ok(ape.gain > panda.gain)
 })
 
@@ -858,8 +858,9 @@ test("in the Carabinieri car a horn press toggles the siren; in the Panda the ho
   assert.equal(horns[1]!.cutoff, CABIN.panda.cutoff)
 })
 
-// Regression: through the cabin the own horn still played 11.4 dB over gain 1 (20.4 in the Ape's open cab) and the siren 10, so
-// the limiter held them down and the rest of the mix dipped with them as long as the key was held.
+// Regression: through the cabin the own horn played 20.4 dB over gain 1 in the Ape's open cab (16.4 on the tractor, 4.4 in a
+// closed car) and the siren 3.0, so the limiter held the loudest down and the rest of the mix dipped with them as long as the key
+// was held.
 test("the listener's own horn and siren play at most their caps over gain 1, in the Ape's open cab and on the tractor too", () => {
   const held = (model: VehicleModel, key: string) => {
     const director = rig()
