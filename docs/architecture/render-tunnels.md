@@ -223,8 +223,9 @@ one portal's face wall stands 0.35–0.77 m inside the other's mouth, over its s
 places each clear of the other's road, not of its mouth. Through the cut the bore's road lies in the
 sun as the road outside, the hill and its walls casting no shadow on it (before the walls left the
 solid mesh, the sun-side wall shaded part of it; by the SR445, whose hill is gentler than the
-shadows' 20° floor, that was all their shadows reached, 2026-11-06). The bore's road gets the snow
-and the wet of the road outside, as the sim's grip does ([weather.md](../weather.md)). Between a mouth
+shadows' 20° floor, that was all their shadows reached, 2026-11-06). The bore's road is drawn with
+the snow and the wet of the road outside, as are a building passage's and the road under a deck,
+though the sim keeps them dry and bare ([Shelter](../weather/ground.md#shelter)). Between a mouth
 and a portal stood back from it the road runs on as the map's ground lets it, so where the hill
 already stands over the floor there it is hidden (the 87 m path's north mouth lies 1.6 m under the
 terrain). A mouth open for want of room shows its road running into the bank (Cesena's cycle path

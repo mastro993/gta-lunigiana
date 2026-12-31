@@ -1,17 +1,19 @@
 /**
  * Every train and level-crossing sound. A train's power packs, one under each end car, at the revs
  * and load its power gives; its wheels on the rails as a line source along its cars in the open,
- * with the clacks of its axles over the joints and switches (places/track.ts), its brakes
- * squealing to a stand and their air venting as they release from holding it, from the same place;
- * the player's horn from the cab (H) and the AI drivers'
- * (the sim's `Whistle`). Each car in a tunnel carries its own length's rolling out of the portal
- * losing least on the way to the ears, the tunnel's length lost on the way, and none past `DEEP`;
+ * with the clacks of its axles over the switches (places/track.ts), its brakes squealing to a
+ * stand and their air venting as they release from holding it, from the same place; the player's
+ * horn from the cab (H) and the AI drivers' (the sim's `Whistle`). Each car in a tunnel carries
+ * its own length's rolling out of the portal losing least on the way to the ears, the tunnel's
+ * length lost on the way, and none past `DEEP`;
  * the cars in the open and those portals are one voice, their sound summed, so the level runs on as
  * the cars pass a portal. So is a power pack or a horn in a tunnel heard at its portal. The
  * player's own train is heard from its cab as a car's own engine is from its seat (`OWN_TRAIN_DB`):
  * from where each source is, through the cab's lowpass, with nothing in the way. A level crossing
- * whose bell rings is one voice at its centre. Occlusion is keyed per car (`train:id:k`), so a
- * train's voices share their measured paths.
+ * whose bell rings is one voice at its centre. What stands in the way is cached for each end car's
+ * power pack, the cab's horn sharing the cab's (`train:id:k`), and for the place the wheels and
+ * brakes, and their air, are heard from (`train:id:wheels`), so it eases on as that place runs
+ * along the train.
  *
  * @module audio/director/rail
  */
@@ -19,7 +21,7 @@ import { serviceShare } from "../../sim/rail/dynamics.ts"
 import { TRAINS } from "../../sim/rail/models.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { CABIN, type LineSegment, lineLevel, mixGain, panOf, spreading } from "../acoustics.ts"
-import { jointsBetween, portalsOf } from "../places/track.ts"
+import { portalsOf, switchesBetween } from "../places/track.ts"
 import type { HeardCar, HeardTrain } from "../rail-types.ts"
 import { engineQuiet } from "../synth/engine.ts"
 import { axleOffsets, brakesQuiet, brakesTargets, LOOKAHEAD, railsQuiet } from "../synth/rail.ts"
@@ -109,16 +111,15 @@ const placeOf = (
 ): { readonly source: Source; readonly loss: number } | undefined =>
   !car.tunnel || train.mine ? { source: at, loss: 0 } : throughPortal(ears, train, s, over)
 
-/** A part of a train's rolling as heard: the car it lies on, its place, its level at the ears and how much of that its tunnel took. */
+/** A part of a train's rolling as heard: its place, its level at the ears and how much of that its tunnel took. */
 interface Part {
-  readonly car: number
   readonly source: Source
   readonly at: number
   readonly lost: number
 }
 
 /**
- * The rolling's source, the car it lies on, and its level there re 1 m with what more it loses on the way: the cars in the open
+ * The rolling's source and its level there re 1 m with what more it loses on the way: the cars in the open
  * as a line source, heard from its nearest point (the player's own train, all of it), and each car in a tunnel from its best
  * portal with its own length's sound power, the tunnel's length lost; their sound summed at the ears and heard from the louder
  * part's place, so it runs on as the cars pass a portal. None when nothing is heard out of the hill.
@@ -126,14 +127,12 @@ interface Part {
 export const rollingOf = (
   ears: Ears,
   train: HeardTrain,
-):
-  | { readonly source: Source; readonly car: number; readonly level: Level; readonly loss: number }
-  | undefined => {
-  const open = train.cars.flatMap((car, k) => (car.tunnel && !train.mine ? [] : [{ car, k }]))
+): { readonly source: Source; readonly level: Level; readonly loss: number } | undefined => {
+  const open = train.cars.filter((car) => !car.tunnel || train.mine)
   // The cars in the tunnels, each at its portal: the loudest at the ears, and their energy there.
   let deep: Part | undefined,
     buried = 0
-  for (const [k, car] of train.cars.entries()) {
+  for (const car of train.cars) {
     if (!car.tunnel || train.mine) continue
     const place = throughPortal(ears, train, car.s, OVER_RAIL.wheels)
     if (place === undefined) continue
@@ -145,31 +144,24 @@ export const rollingOf = (
       place.loss -
       spreading(Math.hypot(source.x - ears.x, source.y - ears.y, source.z - ears.z), ROLLING.rMin)
     buried += 10 ** (at / 10)
-    if (deep === undefined || at > deep.at) deep = { car: k, source, at, lost: place.loss }
+    if (deep === undefined || at > deep.at) deep = { source, at, lost: place.loss }
   }
   let line: Part | undefined
   if (open.length > 0) {
-    const segments: Array<LineSegment> = open.map(({ car }) => {
+    const segments: Array<LineSegment> = open.map((car) => {
       const front = endOf(car, 1),
         rear = endOf(car, -1)
       return { ax: rear.x, ay: rear.y, bx: front.x, by: front.y, lw: ROLLING.lw }
     })
     // Over or under the train (a deck, a hill over a cutting), the ears are as far from it as their height.
     const near = open.reduce((a, b) =>
-      Math.hypot(b.car.x - ears.x, b.car.y - ears.y) <
-      Math.hypot(a.car.x - ears.x, a.car.y - ears.y)
-        ? b
-        : a,
+      Math.hypot(b.x - ears.x, b.y - ears.y) < Math.hypot(a.x - ears.x, a.y - ears.y) ? b : a,
     )
-    const heard = lineLevel(segments, ears.x, ears.y, ears.z - near.car.z - OVER_RAIL.wheels)
-    const { car, k } = open.reduce((a, b) =>
-      Math.hypot(b.car.x - heard.x, b.car.y - heard.y) <
-      Math.hypot(a.car.x - heard.x, a.car.y - heard.y)
-        ? b
-        : a,
+    const heard = lineLevel(segments, ears.x, ears.y, ears.z - near.z - OVER_RAIL.wheels)
+    const car = open.reduce((a, b) =>
+      Math.hypot(b.x - heard.x, b.y - heard.y) < Math.hypot(a.x - heard.x, a.y - heard.y) ? b : a,
     )
     line = {
-      car: k,
       source: { x: heard.x, y: heard.y, z: car.z + OVER_RAIL.wheels, ...velocityOf(train, car) },
       at: heard.level,
       lost: 0,
@@ -183,7 +175,6 @@ export const rollingOf = (
     sum = 10 * Math.log10(buried + (line === undefined ? 0 : 10 ** (line.at / 10)))
   return {
     source,
-    car: from.car,
     level: { db: from.at + from.lost + spreading(r, ROLLING.rMin), rMin: ROLLING.rMin },
     loss: from.lost - (sum - from.at),
   }
@@ -196,8 +187,6 @@ export const makeRail = () => {
   return {
     hear: (frame: Frame): void => {
       const { heard } = frame
-      const keyOf = (train: HeardTrain, k: number) =>
-        train.mine ? undefined : `train:${train.id}:${k}`
       for (const train of heard.trains) {
         const { cars } = train,
           spec = TRAINS[train.model],
@@ -230,7 +219,7 @@ export const makeRail = () => {
             },
             train.mine
               ? fromCab(frame, train, place.source, OWN_TRAIN_DB.pack)
-              : frame.path(keyOf(train, k), place.source, ENGINE[train.model], {
+              : frame.path(`train:${train.id}:${k}`, place.source, ENGINE[train.model], {
                   doppler: true,
                   quiet: engineQuiet(train.model, train.rpm, train.load),
                   loss: place.loss,
@@ -247,7 +236,7 @@ export const makeRail = () => {
               kind: "rails",
               v: train.v,
               axles,
-              joints: jointsBetween(
+              joints: switchesBetween(
                 train.line,
                 Math.min(...axles) - reach,
                 Math.max(...axles) + reach,
@@ -255,7 +244,7 @@ export const makeRail = () => {
             },
             train.mine
               ? fromCab(frame, train, rolling.source, OWN_TRAIN_DB.rails)
-              : frame.path(keyOf(train, rolling.car), rolling.source, rolling.level, {
+              : frame.path(`train:${train.id}:wheels`, rolling.source, rolling.level, {
                   doppler: true,
                   quiet: railsQuiet(train.v),
                   loss: rolling.loss,
@@ -268,7 +257,7 @@ export const makeRail = () => {
               brakes,
               train.mine
                 ? fromCab(frame, train, rolling.source, OWN_TRAIN_DB.brakes)
-                : frame.path(keyOf(train, rolling.car), rolling.source, LEVELS.brakes, {
+                : frame.path(`train:${train.id}:wheels`, rolling.source, LEVELS.brakes, {
                     doppler: true,
                     quiet: brakesQuiet(brakes),
                     loss: rolling.loss,
@@ -280,9 +269,12 @@ export const makeRail = () => {
           if (was !== undefined && was >= hold && train.brake < hold)
             frame.play(
               { kind: "airBrake" },
-              frame.path(keyOf(train, rolling.car), rolling.source, LEVELS.airBrake, {
-                loss: rolling.loss,
-              }),
+              frame.path(
+                train.mine ? undefined : `train:${train.id}:wheels`,
+                rolling.source,
+                LEVELS.airBrake,
+                { loss: rolling.loss },
+              ),
             )
         }
         // The player's horn, on the active cab's roof: through the cab, as a car's horn is heard from its seat.

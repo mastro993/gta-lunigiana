@@ -191,12 +191,12 @@ test("each event's odds read as a percentage, whole from 10 %, to the tenth unde
   assert.equal(oddsText({ ...odds, snow: 0.0021 }, 1748).snow, "0.2 % at 1748 m")
 })
 
-test("the odds the menu shows are the sim's own for Rome's month at the map's latitude, snowfall at the player's height, the ones each day is drawn from", () => {
+test("the odds the menu shows are the sim's own for Rome's day at the map's latitude, snowfall at the player's height, the ones each day is drawn from", () => {
   for (const z of [209, 1748]) {
     const shown = oddsReadout(START, z),
       odds = oddsAt(START, place().lat, z)
     assert.deepEqual(shown.rows, oddsText(odds, z), `at ${z} m`)
-    assert.equal(shown.title, "Odds (October)")
+    assert.equal(shown.title, "Odds (22 October)")
   }
   assert.ok(
     oddsAt(START, place().lat, 1748).snow > oddsAt(START, place().lat, 209).snow,
@@ -206,14 +206,14 @@ test("the odds the menu shows are the sim's own for Rome's month at the map's la
     oddsReadout(START, 0).about.includes(`${place().lat.toFixed(2)}° N`),
     "names the latitude",
   )
-  // 23:30 UTC on 31 October 2026 is already 1 November in Rome: the month the day's plan belongs to.
+  // 23:30 UTC on 31 October 2026 is already 1 November in Rome: the day the plan belongs to.
   assert.equal(
     oddsReadout(daysFromCivil(2026, 10, 31) * DAY + 23.5 * 3600, 0).title,
-    "Odds (November)",
+    "Odds (1 November)",
   )
   assert.equal(
     oddsReadout(utcFromRome(daysFromCivil(2027, 1, 15) * DAY + 12 * 3600), 0).title,
-    "Odds (January)",
+    "Odds (15 January)",
   )
 })
 

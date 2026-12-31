@@ -78,6 +78,9 @@ export const lookOf = (b: Building): Look => {
     cover = roofing.floors ?? FLAT
   } else {
     roof = roofOf(b, draw(roofing.forms, DRAW.form), roofing, height)
+    // An outline hipped all round counts among the flat roofs a terrace is drawn for, and is flat under one.
+    if (roof.form === "skeleton" && hash01(id, DRAW.terrace) < (details.terrace ?? 0))
+      roof = flatRoof(height)
     const slabs =
       roofing.slabs === true && hash01(id, DRAW.slab) < slabShare(b.outer[0]!, b.outer[1]!)
     if (roof.form !== "flat") cover = slabs ? SLABS : roofing.covers

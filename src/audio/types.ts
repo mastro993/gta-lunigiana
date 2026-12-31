@@ -29,6 +29,7 @@ import type {
   WeatherValue,
 } from "../sim/schema.ts"
 import type { VehicleModel } from "../sim/vehicles.ts"
+import type { Zone } from "../sim/zones.ts"
 import type { HeardCrossing, HeardTrain } from "./rail-types.ts"
 import type { Speech } from "./speech/types.ts"
 
@@ -54,8 +55,6 @@ export type Material =
   | "tree"
   | "hedge"
   | "road"
-/** Where a hit lands on a vehicle's body: its front, a side (the roof too), its rear, or under it (bottoming out after a jump). */
-export type Zone = "front" | "side" | "rear" | "under"
 /** One vehicle in a crash; `worn`: the barrier-equivalent speed (m/s) of the hardest earlier hit on this zone, so what broke then stays broken (none: intact). */
 export interface Body {
   readonly model: VehicleModel
@@ -268,8 +267,8 @@ interface HeardListener {
   /** The vehicle or train the player sits in. */
   readonly car: number | undefined
   /**
-   * The view's yaw, rad to the left of its home seat: the sim's `View` quarter turns on foot, the
-   * car's heading (`followYaw`) driving. The screen, and the stereo image, turn with it.
+   * The view's yaw as the host last drew it (`DrawnView`), rad to the left of its home seat: eased
+   * through the quarter turns and after the car. The screen, and the stereo image, turn with it.
    */
   readonly yaw: number
 }
@@ -300,6 +299,8 @@ export interface Heard {
   readonly sky: HeardSky
   /** The weather over the map (a copy of the sim's `Weather`): the director works out what it is at the ears. */
   readonly weather: WeatherValue
+  /** What the rivers carry, m³/s per km² of catchment (`specificDischarge` of the sim's `Rivers`): the water's loudness follows it. */
+  readonly discharge: number
 }
 
 /** Where a sound reaches the listener from, after everything between them. */
@@ -357,7 +358,7 @@ export type Continuous =
   | { readonly kind: "beeper" }
   /** A destroyed vehicle burning, until it blows up. */
   | { readonly kind: "fire" }
-  /** Running water: `flow` 0 (trickle) … 1 (the Lucido in spate); `body` sets the texture. */
+  /** Running water: `flow` 0 (trickle) … 1 (the Lucido in rapids), its colour, from the water's width and grade; `body` sets the texture. */
   | {
       readonly kind: "water"
       readonly body: "fountain" | "stream" | "river"
@@ -372,6 +373,8 @@ export type Continuous =
     }
   /** Tree crickets in the grass around the listener: `density` 0…1; they chirp faster in warmer air (`celsius`). */
   | { readonly kind: "crickets"; readonly density: number; readonly celsius: number }
+  /** Ash cicadas singing in the trees around the listener on a hot summer day: `density` 0…1, how many sing and how loud. */
+  | { readonly kind: "cicadas"; readonly density: number }
   /** Rain falling around the listener: `rate` mm/h, on the shares of the ground that are `forest` (leaves), `built` (roofs, paving) and `water` (a river, puddles), 0…1 each. */
   | {
       readonly kind: "rain"
@@ -383,9 +386,9 @@ export type Continuous =
   /** Rain drumming on the roof and windscreen of the car the listener sits in: `rate` mm/h. */
   | { readonly kind: "roof"; readonly rate: number }
   /**
-   * A train rolling on its rails at `v` m/s toward +s of its line: the wheels' roar, and a clack as each axle runs over a rail
-   * joint or a switch. `axles`: each axle's s now, and `joints`: the s of the joints and switches near them (m, on that line); the
-   * voice schedules each axle's clacks a little ahead from them.
+   * A train rolling on its rails at `v` m/s toward +s of its line: the wheels' roar, and a clack as each axle runs over a gap in
+   * the rails. `axles`: each axle's s now, and `joints`: the s of the gaps near them (m, on that line: its switches, the welded
+   * rail having no other); the voice schedules each axle's clacks a little ahead from them.
    */
   | {
       readonly kind: "rails"
@@ -464,7 +467,7 @@ export type OneShot =
    * The thunder of a lightning flash `distance` m away horizontally (to the strike point of a `bolt`, to the point under an
    * in-cloud flash; not the slant range), heard with the ears `ears` m above the ground under the flash (1.6 on level ground,
    * hundreds on a ridge over a valley's strike, under 0 below one): a crack and a boom near, a low rumble far; `seed` (the
-   * flash's) draws its channel.
+   * flash's) draws its channel; the air it crosses is at `celsius` (the ears').
    */
   | {
       readonly kind: "thunder"
@@ -472,6 +475,7 @@ export type OneShot =
       readonly ears: number
       readonly bolt: boolean
       readonly seed: number
+      readonly celsius: number
     }
 
 /** Noise and control buffers made once per context and shared by every voice. */

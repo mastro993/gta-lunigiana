@@ -5,8 +5,8 @@
  * time, 1/r fainter. Segments across the line of sight add up into claps, the rest smears into
  * rumble, and the far end of the channel arrives seconds after the near one: a bolt nearby cracks
  * (its foot, a run of short N-waves) and booms, one far away only rumbles, low and slow to swell; an
- * in-cloud flash has no foot to crack. The air is one lowpass that closes as the render goes on,
- * since what arrives t s after the first sound travelled `c·t` m further.
+ * in-cloud flash has no foot to crack. The air, at the ears' temperature, is one lowpass that closes
+ * as the render goes on, since what arrives t s after the first sound travelled `c·t` m further.
  *
  * Its loudest clap peaks at the nominal 0.5 before the air, which then takes from a far one what it
  * takes (`thunderQuiet`); the distance and the ears' height over the flash's ground move its shape
@@ -16,13 +16,14 @@
  * for it on a frame after the flash's, seconds before the sound arrives, so the frame that plays it
  * only copies a buffer. When it is due and how long it lasts come from its channel alone
  * (`thunderTiming`), with no samples, a twentieth of the work. At 16 kHz for a bolt within 1 km (past
- * 100 m the air leaves nothing above 4 kHz) and 8 kHz past it and for an in-cloud flash, whose
- * channel starts 3 km up (nothing above 700 Hz, 900 from a summit 1.8 km over its ground; half the
- * work); the flash's seed draws the channel, so one flash always thunders alike.
+ * 100 m the air leaves nothing above 5 kHz) and 8 kHz past it and for an in-cloud flash, whose
+ * channel starts 3 km up (at 15 °C nothing above 700 Hz, 900 from a summit 1.8 km over its ground;
+ * in any air nothing past 1 km above 2.6 kHz; half the work); the flash's seed draws the channel,
+ * so one flash always thunders alike.
  *
  * @module audio/synth/thunder
  */
-import { airCutoff, SPEED_OF_SOUND } from "../acoustics.ts"
+import { type Absorption, absorptionAt, airCutoff, SPEED_OF_SOUND } from "../acoustics.ts"
 import { bufferOf } from "../buffers.ts"
 import type { OneShot, Shot } from "../types.ts"
 import { between, seeded } from "./crash/dsp.ts"
@@ -210,19 +211,19 @@ const QUIET_FROM = 300
 export const thunderQuiet = (range: number): number =>
   11.5 * Math.log10(Math.max(QUIET_FROM, range) / QUIET_FROM)
 
-/** Air absorption's 3 dB point after `r` m, Hz: the game's (`airCutoff`) to 2 km, then on down as ISO 9613-1 at 125–250 Hz (about 105 Hz at 8 km). */
-const thunderCutoff = (r: number): number =>
-  r <= 2000 ? airCutoff(r) : airCutoff(2000) * (2000 / r) ** 0.8
+/** Air absorption's 3 dB point after `r` m of `absorption`, Hz: the game's (`airCutoff`) to 2 km, then on down as ISO 9613-1 at 125–250 Hz (about 105 Hz at 8 km at 15 °C). */
+const thunderCutoff = (r: number, absorption: Absorption): number =>
+  r <= 2000 ? airCutoff(r, absorption) : airCutoff(2000, absorption) * (2000 / r) ** 0.8
 
-/** The air on `x` in place, the range growing from `near` m by c m a second: one pole at its 3 dB point and one three times higher (absorption in dB grows about as f^1.5, gentler than a Butterworth); coefficients every 16 samples. */
-const air = (x: Float32Array, rate: number, near: number): void => {
+/** The air (`absorption`) on `x` in place, the range growing from `near` m by c m a second: one pole at its 3 dB point and one three times higher (absorption in dB grows about as f^1.5, gentler than a Butterworth); coefficients every 16 samples. */
+const air = (x: Float32Array, rate: number, near: number, absorption: Absorption): void => {
   let lo = 0,
     hi = 0,
     a1 = 1,
     a2 = 1
   for (let i = 0; i < x.length; i++) {
     if ((i & 15) === 0) {
-      const fc = thunderCutoff(near + (SPEED_OF_SOUND * i) / rate)
+      const fc = thunderCutoff(near + (SPEED_OF_SOUND * i) / rate, absorption)
       a1 = 1 - Math.exp((-2 * Math.PI * fc) / rate)
       a2 = 1 - Math.exp((-2 * Math.PI * 3 * fc) / rate)
     }
@@ -340,7 +341,7 @@ export const renderThunder = (sound: Thunder, rate: number): Render => {
   let loudest = 0
   for (let i = 0; i < n; i++) loudest = Math.max(loudest, Math.abs(out[i]!))
   for (let i = 0; i < n; i++) out[i]! *= loudest > 0 ? 0.5 / loudest : 0
-  air(out, rate, near)
+  air(out, rate, near, absorptionAt(sound.celsius))
   roll(out, rate)
   const fade = Math.round((cut ? CUT_FADE : END) * rate)
   for (let i = Math.max(0, n - fade); i < n; i++) out[i]! *= (n - i) / fade

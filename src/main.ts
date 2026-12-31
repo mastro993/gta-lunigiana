@@ -22,7 +22,7 @@ import { Vec2 } from "@typeonce/ritmo-math"
 import { BasicShadowMap, Scene, Vector3, WebGLRenderer } from "three"
 
 import { makeDirector } from "./audio/director/index.ts"
-import { Audio, audio } from "./audio/index.ts"
+import { Audio, audio, DrawnView } from "./audio/index.ts"
 import { makeSpeaker } from "./audio/speaker.ts"
 import { VEHICLE_SHOTS, VEHICLE_VOICES } from "./audio/synth/vehicles.ts"
 import { WORLD_SHOTS, WORLD_VOICES } from "./audio/synth/world.ts"
@@ -257,6 +257,8 @@ const made = makeRuntime({
     Game.Runtime.service(Sky, skyHost),
     Game.Runtime.service(Cut, cut),
     Game.Runtime.service(Audio, director),
+    // The view as drawn last frame: the listener turns with the camera's swing, a frame behind.
+    Game.Runtime.service(DrawnView, view),
   ),
   ...(import.meta.env.DEV ? { debug: { hostClock: BrowserHostClock.make(window) } } : {}),
 })
