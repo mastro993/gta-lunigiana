@@ -41,7 +41,7 @@ test("the stand-ins hold every material the streamed world (its ground cover too
     streamAround(world, new Vector3(x, terrainY(x, y), -y))
   const car = vehicleNode("panda", 0xb8312b, vehicleMaterial),
     walker = new PersonNode(LOOK, actorMaterial)
-  car.setLamps(true)
+  car.setLamps({ brake: false })
   // The player and the car they drive show their x-ray boxes, built the first time they show.
   car.showXray(true)
   walker.showXray(true)
@@ -79,7 +79,7 @@ test("the stand-ins hold every material the streamed world (its ground cover too
       warmed.has(mesh.material as Material),
       `${mesh.name || mesh.type}: its material is warmed up`,
     )
-  assert.ok(warmed.has(vehicleLampMaterials.off) && warmed.has(vehicleLampMaterials.on))
+  assert.ok(warmed.has(vehicleLampMaterials.lit({ brake: false })))
   assert.ok(
     warmed.has(vehicleMaterial) && warmed.has(actorMaterial),
     "the vehicles' and the actors'",
