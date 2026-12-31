@@ -36,10 +36,11 @@ The continuous voices are in [Sound catalogue](catalogue.md).
 
 A crash's params say what met: `body` is the Impact's `car` (query order, not necessarily the one
 that struck; model and zone), `against` either the wall's or the ground's `material` or the other
-vehicle's body (the contact sounds the same from either car). Each body carries its `worn`: the
-director's record of the hardest crush (the barrier-equivalent speed, `crushSpeeds` in
-`synth/crash/hit.ts`) that zone of that vehicle took before, so a mirror, a window, a lamp, a
-windscreen or an airbag that went then does not go again. `surface` is what debris lands on: read
+vehicle's body (the contact sounds the same from either car). Each body carries its
+`car`, the vehicle's id, by which each of its parts breaks at a speed of its own, and its `worn`:
+the director's record of the hardest crush (the barrier-equivalent speed, `crushSpeeds` in
+`synth/crash/hit.ts`) each zone of that vehicle took before, so a part that went then does not go
+again ([What breaks](crashes.md#what-breaks)). `surface` is what debris lands on: read
 like a tyre's under the car for a wall hit (its contact point lies on the house front, often on a
 verge or a paved strip off the street), at the contact point between two cars or under a car that
 struck the ground. The ground a car lands or rolls on is no drive wall, so `wallAt` (which would

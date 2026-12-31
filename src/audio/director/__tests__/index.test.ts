@@ -556,14 +556,14 @@ test("a car crash is the Impact's from either car: its body first, the other the
     return played?.sound.kind === "crash" ? [played.sound.body, played.sound.against] : undefined
   }
   const truckFirst = [
-    { model: "truck", zone: "front", worn: 0 },
-    { kind: "car", body: { model: "panda", zone: "rear", worn: 0 } },
+    { model: "truck", zone: "front", car: 1, worn: {} },
+    { kind: "car", body: { model: "panda", zone: "rear", car: 2, worn: {} } },
   ]
   assert.deepEqual(crash(undefined), truckFirst)
   assert.deepEqual(crash(2), truckFirst, "sitting in the Panda")
 })
 
-test("what broke stays broken: a car's second crash on the same zone carries how hard the first one crushed it, another zone none", () => {
+test("what broke stays broken: a car's second crash on the same zone carries how hard the first one crushed it, and so does another zone's", () => {
   const director = rig()
   const at = MEADOW_BANK
   const hit = (speed: number, zone: Zone) => {
@@ -577,12 +577,12 @@ test("what broke stays broken: a car's second crash on the same zone carries how
     const [played] = director.take("crash")
     return played?.sound.kind === "crash" ? played.sound.body.worn : undefined
   }
-  assert.equal(hit(8, "side"), 0)
-  const first = hit(6, "side")
+  assert.deepEqual(hit(8, "side"), {})
+  const first = hit(6, "side")?.side
   // An earth bank takes 70 % of the crush: the car's barrier-equivalent speed is 8·√0.3.
   assert.ok(first !== undefined && Math.abs(first - 8 * Math.sqrt(0.43 / 1.43)) < 0.01, `${first}`)
-  assert.equal(hit(12, "side"), first, "the hardest so far")
-  assert.equal(hit(6, "front"), 0)
+  assert.deepEqual(hit(12, "side"), { side: first }, "the hardest so far")
+  assert.deepEqual(Object.keys(hit(6, "front") ?? {}), ["side"], "the front still whole")
 })
 
 // Regression: a wall crash read its debris surface at the contact point, on the house front (here its paved verge), not on the street the car stands on.
@@ -702,9 +702,11 @@ test("inside the Panda its own crash plays open, at most MOST_DB.crash over gain
   const crash = (spot: { readonly x: number; readonly y: number }, own: boolean, dir = SOUTH) => {
     const director = rig(),
       other = away(spot, 3, dir),
-      at = own ? spot : other
-    const vehicles = [car(5, "panda", spot, { mine: true }), car(2, "panda", other)]
-    director.hear(world(spot, { vehicles, happenings: [wallHit(at, 10, own ? 5 : 2)] }, 5))
+      at = own ? spot : other,
+      mine = own ? 5 : 2
+    // Car 5 crashes, the listener's or the other: the same car's parts break.
+    const vehicles = [car(mine, "panda", spot, { mine: true }), car(own ? 2 : 5, "panda", other)]
+    director.hear(world(spot, { vehicles, happenings: [wallHit(at, 10, 5)] }, mine))
     return director.take("crash")
   }
   const [own] = crash(GRAGNOLA, true),

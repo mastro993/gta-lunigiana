@@ -6,7 +6,7 @@
  * walls, vehicles and the ground, the suspension bottoming out, scrapes along walls and the ground,
  * people and animals hit (a person who lives groans), AI honks, a bus's brakes sighing at its stops,
  * and the doors and starter of the listener getting in and out (a train's cab: its crew door). A
- * crash knows both bodies and how worn each is where it was hit, the wall's or the ground's material
+ * crash knows both bodies, which car each is and how worn on every side, the wall's or the ground's material
  * and the ground under the car; a scrape, the material; a blast, the ground its debris rains on.
  * Sounds of the listener's own car are heard from inside it: its crash, clunk, scrape and doors
  * through no cabin, its horn and siren (out by the grille, up on the roof) through all of it; so are
@@ -150,11 +150,9 @@ export const makeVehicles = () => {
   const skids = new Map<number, Skidding & { readonly until: number }>()
   /** Vehicle → the hardest crush each zone of it took (barrier-equivalent m/s), so a broken part stays broken: the `WORN` most recently crashed. */
   const worn = new Map<number, Partial<Record<Zone, number>>>()
-  /** `body` of vehicle `id` with its zone's wear (0: intact). */
-  const wornOf = (id: number | undefined, body: Body): Body => ({
-    ...body,
-    worn: (id === undefined ? undefined : worn.get(id)?.[body.zone]) ?? 0,
-  })
+  /** `body` as vehicle `id`'s, with its wear (none: intact). */
+  const wornOf = (id: number | undefined, body: Body): Body =>
+    id === undefined ? body : { ...body, car: id, worn: worn.get(id) ?? {} }
   /** Vehicle `id`'s `zone` was just crushed at `speed`. */
   const wear = (id: number | undefined, zone: Zone, speed: number) => {
     if (id === undefined) return

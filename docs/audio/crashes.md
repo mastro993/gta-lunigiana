@@ -69,9 +69,15 @@ second cascade 1.5–2 s later in 40 % of panes; about 9 dB under the crunch it 
 pop 5 dB), so a hard frontal or a side hit stays under 3.5 kHz of centroid through 600 ms like
 the recordings. Under (a hard landing from 5 m/s; softer ones are clunks): nothing breaks, as no
 bumper, lamp, pane or airbag faces the ground, and the floor meets it through the tyres and bump
-stops, as dull a contact as a PP cover's (3–8 ms), without crumpling. A part breaks once: the mirror, the side
-glass, a lamp, the windscreen and the airbag go only if no earlier hit on that zone of the
-vehicle (its `worn`) passed their threshold.
+stops, as dull a contact as a PP cover's (3–8 ms), without crumpling.
+
+A part breaks once a car. Each threshold above is a range every car has its own value in, the same
+in all its crashes (`PARTS` and `own` in `parts.ts`, hashed from the vehicle's id, which is never
+used again), and the part goes only if no earlier hit on that zone (the car's `worn`) passed it: the
+mirror, a zone's tempered glass, its lamps, the windscreen, the airbag and a zone's hubcap, which is
+loose on 40 % of them and comes off from 9 m/s. The Giulia has one light bar, which breaks from
+6 m/s on any zone but under it, and a hit on one side counts for the others. The director remembers
+the 256 vehicles that crashed last, until the page is loaded again.
 
 ### The aftermath
 
