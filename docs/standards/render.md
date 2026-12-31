@@ -29,7 +29,7 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   - **The HUD maps** (2026-12-31): a stylised game atlas, not a satellite picture: the minimap
     and the full map paint in their own colours (`PALETTE.map*`), open land sage, woods deeper
     green, the towns blue-grey under slate buildings, water cyan, the sea deep blue and the roads
-    cream ([The minimap](../architecture/hud.md#the-minimap)).
+    cream; the minimap 16:9, as a game's radar ([The minimap](../architecture/hud.md#the-minimap)).
   - **Tunnel mouths** (2026-12-20): open; the road or the track is seen running in under the
     throat's dark lining, and a car or a train going in, as far as the dark at the throat's far
     end.

@@ -22,10 +22,10 @@ test("the minimap turns screen-up to the top, whichever way the view is turned",
   }
 })
 
-/** The minimap's reach from the player: the corner of its 300 m square, which a turn brings onto either axis. */
-const VIEW = 150 * Math.SQRT2
+/** The minimap's reach from the player: the corner of its 16:9 rectangle, 533 by 300 m, which a turn brings onto either axis. */
+const VIEW = Math.hypot(1600 / 3, 300) / 2
 
-test("the minimap shows the tiles its turned square can reach, nearest first, and none off the map", () => {
+test("the minimap shows the tiles its turned rectangle can reach, nearest first, and none off the map", () => {
   const keys = (x: number, y: number, r: number) => tilesNear(x, y, r).map((t) => t.key)
   assert.deepEqual(keys(1000, 1000, VIEW), ["0_0"], "mid-tile: one tile")
   assert.deepEqual(
@@ -98,4 +98,12 @@ test("the minimap paints a tile once it is in memory, nearest first, and never a
   } finally {
     setTileSource(tileFromDisk)
   }
+})
+
+test("the minimap is 16:9, a game radar's shape: 160 × 90 canvas px, 533 m across and 300 m tall at its 0.3 px/m", () => {
+  const document = {
+    createElement: () => ({ width: 0, height: 0, getContext: () => null }),
+  } as unknown as Document
+  const { canvas } = makeMinimap(document)
+  assert.deepEqual([canvas.width, canvas.height], [160, 90])
 })

@@ -207,7 +207,8 @@ body {
   cursor: pointer;
 }
 .minimap {
-  width: 180px;
+  /* Its 160 × 90 canvas px (16:9) at twice their size. */
+  width: 320px;
   height: 180px;
   image-rendering: pixelated;
   border: 2px solid var(--shadow);
@@ -581,12 +582,13 @@ html.touch #hud-minimap {
   left: 12px;
 }
 html.touch .minimap {
-  width: 120px;
+  width: 213px;
   height: 120px;
 }
+/* Right of the minimap: its 12 px inset, 213 px and 4 px of border, and a 12 px gap. */
 html.touch .top {
   top: 12px;
-  left: 148px;
+  left: 241px;
   right: 64px;
   gap: 12px;
 }

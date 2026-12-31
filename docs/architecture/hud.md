@@ -73,9 +73,10 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   as a share of half its carriageway. Looked up again only after moving 2 m, up or down too.
 ## The minimap
 
-- The minimap (`src/hud/minimap.ts`) is blitted around the player, 300 m across, turned with the
+- The minimap (`src/hud/minimap.ts`) is blitted around the player, 16:9 like a game's radar, 533
+  m across and 300 m tall, turned with the
   view so that screen-up is up, from offscreen canvases of one 2 km tile each. At 0.3 px/m, the
-  minimap's own scale (90 canvas px over 300 m, so the blit is 1:1), a tile's canvas is 602 × 602
+  minimap's own scale (160 × 90 canvas px over 533 × 300 m, so the blit is 1:1), a tile's canvas is 602 × 602
   px: its 600 px and 1 px past each side, so neighbours overlap under a turned nearest-neighbour
   blit instead of leaving a seam (0.36 MP, 1.45 MB). One canvas of the whole region would pass
   Safari's 16.7 MP limit as the map grows (Lunigiana's was already 2340 × 3000 px, 7 MP). A tile
@@ -103,12 +104,12 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   stream fetches every listed tile within 1 km of the player (`NEAR`) anyway, so painting waits
   only for the download. Only listed tiles are painted (`isListed`), so an L's notch shows the dark
   background. Past 1.5 km it is let go (its canvas set to 0 × 0, since Safari caps the memory of all
-  canvases), so at most 9 are kept (≈ 13 MB). The blit draws the tiles within 212 m, the turned
-  square's half-diagonal. Painted from the global vectors, a tile took about 3 ms in headless Chrome
+  canvases), so at most 9 are kept (≈ 13 MB). The blit draws the tiles within 306 m, the turned
+  rectangle's half-diagonal. Painted from the global vectors, a tile took about 3 ms in headless Chrome
   (Monzone's village tiles, -1_0 and 0_0), 1.3 ms (-1_-1, 0_-1) or 0.9 ms (2_-4), where the whole map
   took 18.8 ms; from its own vectors it paints the same fills and strokes in the same order
-  (`minimap.map-test.ts`), not timed again in the browser. hud.css shows its 90 px at 180 CSS px
-  (120 in mobile mode), and a click or tap on it opens the full map.
+  (`minimap.map-test.ts`), not timed again in the browser. hud.css shows its 160 × 90 px at 320 × 180 CSS
+  px (213 × 120 in mobile mode, where the top row starts right of it), and a click or tap on it opens the full map.
 
 ## Settings and their stores
 

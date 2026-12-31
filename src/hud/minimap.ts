@@ -25,14 +25,16 @@ import { screenAxes } from "../sim/view.ts"
 
 /** Base map pixels per metre: the minimap's own scale (90 canvas px over SPAN), so the blit is 1:1. */
 const BASE = 0.3
-/** Metres across the minimap. */
+/** Metres from the minimap's top to its bottom. */
 const SPAN = 300
+/** Metres from its left to its right: 16:9, a game radar's shape, so it shows more of the road to either side. */
+const SPAN_ACROSS = (SPAN * 16) / 9
 /** Pixels each tile's canvas reaches past its square on every side: under a turned nearest-neighbour blit, neighbours overlap instead of leaving a seam. */
 const OVERLAP = 1
 /** A tile canvas's side, px: 600 for the 2 km square plus the overlaps (1.4 MB of pixels). */
 const SIDE = TILE * BASE + 2 * OVERLAP
-/** How far the minimap shows from the player, m: the corner of its square, which a turn brings onto either axis. */
-const VIEW = (SPAN / 2) * Math.SQRT2
+/** How far the minimap shows from the player, m: the corner of its rectangle, which a turn brings onto either axis. */
+const VIEW = Math.hypot(SPAN_ACROSS, SPAN) / 2
 /** Tiles within this of the player (m, along either axis) get painted, nearest first, once in memory; those past `EVICT` are let go. */
 const PAINT = 1000
 const EVICT = 1500
@@ -215,13 +217,15 @@ const paintTile = (document: Document, { i, j }: TileRef, vectors: TileVectors) 
   return canvas
 }
 
-/** The minimap canvas (90 px square, which hud.css shows larger for chunky pixels) and its per-frame draw. */
+/** The minimap canvas (160 × 90 px, 16:9, which hud.css shows larger for chunky pixels) and its per-frame draw. */
 export const makeMinimap = (document: Document) => {
   const canvas = document.createElement("canvas")
   canvas.className = "minimap"
-  canvas.width = canvas.height = SPAN * BASE
+  canvas.width = Math.round(SPAN_ACROSS * BASE)
+  canvas.height = SPAN * BASE
   const ctx = canvas.getContext("2d")
-  const s = canvas.width
+  const w = canvas.width,
+    h = canvas.height
   /** The painted tiles' canvases, by key. */
   const painted = new Map<string, HTMLCanvasElement>()
   return {
@@ -245,8 +249,8 @@ export const makeMinimap = (document: Document) => {
       ctx.imageSmoothingEnabled = false
       ctx.setTransform(1, 0, 0, 1, 0, 0)
       ctx.fillStyle = css(PALETTE.forestDark)
-      ctx.fillRect(0, 0, s, s)
-      ctx.setTransform(1, 0, 0, 1, s / 2, s / 2)
+      ctx.fillRect(0, 0, w, h)
+      ctx.setTransform(1, 0, 0, 1, w / 2, h / 2)
       const rotation = minimapRotation(yaw)
       ctx.rotate(rotation)
       for (const tile of tilesNear(x, y, VIEW)) {
@@ -258,7 +262,7 @@ export const makeMinimap = (document: Document) => {
             (y - (tile.j + 1) * TILE) * BASE - OVERLAP,
           )
       }
-      ctx.setTransform(1, 0, 0, 1, s / 2, s / 2)
+      ctx.setTransform(1, 0, 0, 1, w / 2, h / 2)
       ctx.rotate(rotation - angle)
       paintArrow(ctx)
     },
