@@ -14,8 +14,10 @@ import { pathDifference, type Point3 } from "../occlusion.ts"
 import { forestAlong } from "../places.ts"
 import { type Between, betweenOf } from "./hearing.ts"
 
-/** A key is re-measured this often at most (s) and eased to its new measure over as long, this many a frame, and forgotten this long after its last ask (s). */
-const REFRESH = 0.15,
+/** A key is eased to a new measure over this long, s. */
+export const EASE = 0.15
+/** A key is re-measured this often at most (s), its last ease over, this many a frame, and forgotten this long after its last ask (s). */
+const REFRESH = EASE,
   PER_FRAME = 12,
   FORGET = 2
 
@@ -33,9 +35,9 @@ interface Entry {
 const measure = (from: Point3, to: Point3): Between =>
   betweenOf(pathDifference(from, to, DEEPEST), forestAlong(from.x, from.y, to.x, to.y, THICKEST))
 
-/** What stands in the way of `entry` at `now`: on the way from `was` to its last measure, `REFRESH` after which it is there. */
+/** What stands in the way of `entry` at `now`: on the way from `was` to its last measure, `EASE` after which it is there. */
 const easedAt = (entry: Entry, now: number): Between => {
-  const t = (now - entry.measured) / REFRESH,
+  const t = (now - entry.measured) / EASE,
     { was, between } = entry
   if (t >= 1) return between
   return {
@@ -71,7 +73,7 @@ export const makeOccluder = () => {
       }
       stale.sort((a, b) => a.measured - b.measured)
       for (const entry of stale.slice(0, PER_FRAME)) {
-        // Its ease is over: it took `REFRESH`, and a key is due again no sooner.
+        // Its ease is over: it took `EASE`, and a key is due again no sooner.
         entry.was = entry.between
         entry.between = measure(entry.from, entry.to)
         entry.measured = now
