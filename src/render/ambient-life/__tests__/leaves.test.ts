@@ -272,6 +272,42 @@ test("a tree giving off none drops none, and the pool holds at most 128", () => 
   assert.equal(leaves.count, 128)
 })
 
+test("a crown meets the gusts that shake its leaves loose at the wind's pace, one every 40 m / U s: 10 s at 4 m/s, 2 s at 20 m/s", () => {
+  // 100 leaves a second in a calm: 10 a frame of 0.1 s.
+  const chestnut: LeafTree = {
+    x: WOOD.x,
+    y: WOOD.y,
+    ground: terrainY(WOOD.x, WOOD.y),
+    height: 14,
+    crown: 4,
+    hex: PALETTE.autumnBroadleaf,
+    rate: 100,
+  }
+  for (const speed of [4, 20]) {
+    const wind = { x: speed, y: 0 },
+      leaves = new Leaves(seeded(5)),
+      period = Math.round(400 / speed),
+      born: Array<number> = []
+    leaves.emit([], wind, 0, WOOD)
+    for (let f = 1; f <= 2 * period; f++) {
+      leaves.emit([chestnut], wind, f / 10, WOOD)
+      born.push(leaves.count)
+      // Room for the next frame's: all let go, carrying on from this frame.
+      leaves.clear()
+      leaves.emit([], wind, f / 10, WOOD)
+    }
+    // Each m/s adds a quarter of the calm's rate at a gust's peak.
+    const fewest = Math.min(...born),
+      most = Math.max(...born)
+    assert.ok(most - fewest > 0.8 * 0.25 * speed * 10, `${speed} m/s: ${fewest}–${most} a frame`)
+    for (let f = 0; f < period; f++)
+      assert.ok(
+        Math.abs(born[f + period]! - born[f]!) <= 1,
+        `${speed} m/s, ${f / 10} s: ${born[f]} then ${born[f + period]} a period on`,
+      )
+  }
+})
+
 test("on the wood's slope with the wind blowing up it, each leaf flutters down from its crown at 0.8–1.4 m/s, never born lying, and lies on the ground where it comes down", () => {
   const ground = terrainY(WOOD.x, WOOD.y),
     gx = (terrainY(WOOD.x + 5, WOOD.y) - terrainY(WOOD.x - 5, WOOD.y)) / 10,

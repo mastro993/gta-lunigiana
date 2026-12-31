@@ -95,7 +95,7 @@ export const PlayerFoot = Game.System(
         water =
           wet === undefined
             ? undefined
-            : waterUnder(pose.x, pose.y, true, specificDischarge(resources.rivers.get(), FLOW))
+            : waterUnder(pose.x, pose.y, specificDischarge(resources.rivers.get(), FLOW))
       const wanted = Vec2.scale(
         wish,
         combat?._tag === "guard"

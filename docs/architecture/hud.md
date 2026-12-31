@@ -25,7 +25,7 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   that time (`local`), the `Weather` value, its seed and day plan included, and what the rivers
   carry (`flow`, m³/s per km² of catchment). Host code calls the
   sim's pure sky functions on it itself (`conditionsAt`, `sunOver`, `describeWeather`, `regimeAt`,
-  `untilChange`), so the HUD reads the weather as the physics and the sound do; the month's odds
+  `untilChange`), so the HUD reads the weather as the physics and the sound do; the day's odds
   are module content, which the menu reads with `oddsAt` at `place()`'s latitude.
 ## Clock, death and loading screens
 
@@ -186,7 +186,7 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   - Weather (`debug-sky.ts`): Auto and a button for each regime (`REGIME_SPECS`), "Settle now",
     readouts of the regime (and when the day's plan next changes it, `untilChange`), the air, the
     ground, the snow line, the wind and the sky where the player stands, and the weather seed in
-    hex (`seedText`); then an Odds group, an h4 headed with Rome's month ("Odds (October)"), a line
+    hex (`seedText`); then an Odds group, an h4 headed with Rome's date ("Odds (22 October)"), a line
     naming the map's latitude, and one row per `DayOdds` field from `oddsAt` through `oddsReadout`,
     snowfall at the player's ground height ([weather.md](../weather/look.md#the-hud-and-the-dev-menu)).
     Over the paused map a regime sent but not yet taken reads "(on resume)".

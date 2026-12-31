@@ -1,14 +1,16 @@
 /**
- * Outings: how many of the residents round the player are out at the Rome hour and the kind of day
- * (`peopleOut` multiplies its share), which parties go home when more are out than that, and the
- * hours the farms' cows and pigs are out of the barn.
+ * Outings: how many of the residents round the player are out at the Rome hour and the kind of day,
+ * fewer in the rain and in a thunderstorm (`peopleOut` multiplies its share), which parties go home
+ * when more are out than that, and the hours the farms' cows and pigs are out of the barn.
  * The rows are estimates shaped by ISTAT's *I tempi della vita quotidiana* (2014, fig. 5.19: who is
  * on the move by time of day) and Eurostat's HETUS 2010 for Italy (who is asleep by the hour, and
  * the weekend's walks and visits against a working day's), normalised so the busiest hour of a
- * Saturday is 1 (docs/gameplay.md, How many people are out).
+ * Saturday is 1; the rain's share is Attaset et al.'s hourly counts (2010) (docs/gameplay.md, How
+ * many people are out).
  *
  * @module population/outings
  */
+import type { WeatherValue } from "../schema.ts"
 import { type KindOfDay, kindOfDay } from "../sky/holidays.ts"
 import { between, shareAt, type When } from "./traffic-demand.ts"
 
@@ -28,9 +30,24 @@ const OUT_BY_HOUR = {
   ],
 } as const satisfies Record<KindOfDay, ReadonlyArray<number>>
 
-/** The share of the most people out `when`: its kind of day's row, read between whole hours. */
-export const outShare = (when: When): number =>
-  shareAt(OUT_BY_HOUR[kindOfDay(when.day)], when.second)
+/**
+ * Rain keeps `in` of the hour's people in (Attaset et al. 2010: rain cut the hourly counts at 13 sidewalks of Alameda County by
+ * 35–56 %; 45 %, about the middle), from `full` mm/h at sea level, about the least an hourly rain gauge records (one 0.01-inch tip, an
+ * estimate of where the counts' rain begins); none up to `from` mm/h, the drizzle the ground dries under, straight between. Snow
+ * falling counts as rain (an estimate).
+ */
+const RAIN = { in: 0.45, from: 0.05, full: 0.25 } as const
+/** A thunderstorm overhead (`storm` 1) keeps this share more in, so 0.4 are out in its rain: an estimate, as many as rain kept in at its most measured (61 % at noon on Sundays, Attaset et al.). */
+const STORM_IN = 0.15
+/** What keeps people in: the rain or snow falling at sea level (mm/h) and the thunderstorm's activity (0…1), as `Weather` holds them. */
+export type Sky = Pick<WeatherValue, "precip" | "storm">
+
+/** The share of the most people out `when` under `sky`: its kind of day's row, read between whole hours, less those the rain and a thunderstorm keep in (`RAIN`, `STORM_IN`). */
+export const outShare = (when: When, sky: Sky): number => {
+  const raining = Math.min(1, Math.max(0, (sky.precip - RAIN.from) / (RAIN.full - RAIN.from)))
+  const weather = 1 - RAIN.in * raining - STORM_IN * sky.storm
+  return shareAt(OUT_BY_HOUR[kindOfDay(when.day)], when.second) * weather
+}
 
 /** Farm hours, Rome time, every day: an estimate. */
 const FARM_HOURS = [7, 19] as const

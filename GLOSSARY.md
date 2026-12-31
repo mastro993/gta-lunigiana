@@ -255,7 +255,7 @@ How dry the woods are, 0 to 1 (`drynessOf` in `src/sim/water/flow.ts`): how far 
 _Avoid_: Drought (the season it shows), wetness (the ground's, from the rain)
 
 **Gust front**:
-The crowns' gust as it rolls downwind across the woods (`GUST_FRONT` in `src/render/sky/surface.ts`): a tree meets it later the further downwind it stands, 40 m a wavelength, up to about 4 m early or late by its place; as the wind turns, the front swings round the player (`rollGusts`), not round the map's origin.
+The crowns' gust as it rolls downwind across the woods at the wind's speed (`GUST_FRONT` and `rollGusts` in `src/render/sky/surface.ts`): a tree meets it later the further downwind it stands, 40 m a wavelength, up to about 4 m early or late by its place; as the wind turns, the front swings round the player (`rollGusts`), not round the map's origin.
 _Avoid_: Wind wave, gust alone (a tree's two sines)
 
 **At grade**:
@@ -580,8 +580,12 @@ A unit touching a bigger one of the same family along a shared wall and lower th
 _Avoid_: Extension, outbuilding (a `shed` or `barn` of its own)
 
 **Shared wall**:
-An edge of a building's outline that another building's touches: no window, door or overhang on it, and a gable's ends stand on it.
+An edge of a building's outline that another building's touches: no window, door or overhang on it, and a gable's ends stand on it unless the roof is hipped all round.
 _Avoid_: Party wall (the legal term), blind wall
+
+**Straight skeleton**:
+The lines inside a footprint where slopes rising at one pitch from all its walls meet (`skeleton.ts`): the ridges and hips of a roof hipped all round, over an outline that neither a rectangle nor right-angled wings fit.
+_Avoid_: Medial axis (the lines equally far from the walls, curved at a reflex corner), roof graph
 
 **Front**:
 The edge of a building's outline facing the nearest road within 30 m, which holds its door and any shop front.
@@ -684,7 +688,7 @@ How many living people `Populate` keeps round the player: 0.09 of the residents 
 _Code_: `peopleOut` in `src/sim/systems/populate.ts` · _Avoid_: crowd, density (the residents' sum)
 
 **Outing share**:
-The share of the most people out at a Rome hour on a kind of day, never above 1 (a Saturday's 11:00); with it, the farm hours the cows and pigs are out (07:00–19:00).
+The share of the most people out at a Rome hour on a kind of day, less those the rain and a thunderstorm keep in, never above 1 (a Saturday's 11:00 in fine weather); with it, the farm hours the cows and pigs are out (07:00–19:00).
 _Code_: `outShare`, `farmAnimalsOut` in `src/sim/population/outings.ts` · _Avoid_: schedule (a Ritmo system's order), activity
 
 ## Performance
