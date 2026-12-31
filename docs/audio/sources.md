@@ -33,10 +33,12 @@ Tirreno of 10 August 2015 (the Lucca–Aulla's rails from Fornaci di Barga to Au
 rail) and Schall 03 (a bridge's correction to the rolling). For curve squeal, Vincent et al. 2006
 (J. Sound Vib. 293) and Kim, Yun and Noh 2019 (Int. J. Precis. Eng. Manuf. 20: its level at 7.5 m
 and the radii it starts at), Thompson, Squicciarini, Ding and Baeza 2018 (the review in Notes on
-Numerical Fluid Mechanics 139: the wheel modes it squeals at, Liu and Meehan's single-mode model,
-flanging's band, and rain silencing it), Castellini et al. 2024 (Applied Acoustics: a wheel's n = 5
-mode between its n = 4 and 6) and squeals recorded round curves on Freesound (eight trains' and
-trams', CC0, CC BY 3.0 and 4.0, measured for their partials, flutter and noise, not shipped).
+Numerical Fluid Mechanics 139: the wheel modes it squeals at, flanging's peaks and broadband noise,
+and rain silencing it), Castellini et al. 2024 (Applied Acoustics: a wheel's n = 5 mode between its
+n = 4 and 6) and squeals recorded round curves on Freesound (eight trains' and trams', CC0, CC BY
+3.0 and 4.0, not shipped): the grinding the game plays sits by the two trains' that grind (its
+flatness 0.22 between their 0.13 and 0.42, 66 % of its energy over 3 kHz between their 60 and 77
+%, its centroid 4.9 kHz just under their 5.5–7.5).
 
 ## Weather and wildlife round the clock
 

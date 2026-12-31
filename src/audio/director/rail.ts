@@ -330,7 +330,7 @@ export const makeRail = () => {
             )
         }
         // Round a tight curve its wheels squeal, from the bogie on it nearest the ears, unless the rail is wet or under snow there
-        // (dry in a tunnel); the player's under the cab, through it as their horn is.
+        // (dry in a tunnel); the player's from its cab, as its brakes are.
         const bogie = squealingBogie(frame.ears, train),
           dry = {
             kind: "curveSqueal",
@@ -349,26 +349,26 @@ export const makeRail = () => {
                   rail.z,
                 ),
             squeal = { ...dry, wet: ground === undefined ? 0 : Math.max(ground.wet, ground.snow) },
-            car = cars.reduce((a, c) => (Math.abs(c.s - bogie.s) < Math.abs(a.s - bogie.s) ? c : a))
+            car = cars.reduce((a, c) =>
+              Math.abs(c.s - bogie.s) < Math.abs(a.s - bogie.s) ? c : a,
+            ),
+            source = {
+              x: rail.x,
+              y: rail.y,
+              z: rail.z + OVER_RAIL.wheels,
+              ...velocityOf(train, car),
+            }
           if (curveSquealTargets(squeal) > 0)
             frame.hold(
               `curveSqueal:${train.id}`,
               squeal,
-              frame.path(
-                train.mine ? undefined : `train:${train.id}:squeal`,
-                {
-                  x: rail.x,
-                  y: rail.y,
-                  z: rail.z + OVER_RAIL.wheels,
-                  ...velocityOf(train, car),
-                },
-                LEVELS.curveSqueal,
-                {
-                  doppler: true,
-                  quiet: curveSquealQuiet(squeal),
-                  buried: train.mine ? undefined : buriedOnLine(train.line, bogie.s),
-                },
-              ),
+              train.mine
+                ? fromCab(frame, train, source, OWN_TRAIN_DB.squeal)
+                : frame.path(`train:${train.id}:squeal`, source, LEVELS.curveSqueal, {
+                    doppler: true,
+                    quiet: curveSquealQuiet(squeal),
+                    buried: buriedOnLine(train.line, bogie.s),
+                  }),
             )
         }
         // The player's horn, on the active cab's roof: through the cab, as a car's horn is heard from its seat.

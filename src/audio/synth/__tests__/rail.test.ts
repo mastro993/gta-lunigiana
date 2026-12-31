@@ -14,6 +14,7 @@ import {
   RAILS_TOP,
   railsQuiet,
   railsTargets,
+  SQUEAL_GATE,
   SQUEAL_LOOP,
   squealSteps,
 } from "../rail.ts"
@@ -117,49 +118,46 @@ const welch = (x: Float32Array): Float64Array => {
   return power
 }
 
-/** The partials of `x` within 12 dB of its strongest, Hz: peaks over 400 Hz standing 10 dB over the median within 300 Hz, 40 Hz apart. */
-const strongPartials = (x: Float32Array, rate: number): ReadonlyArray<number> => {
+/** `x`'s level in each third-octave band from 2 to 10 kHz, dB under the loudest of them. */
+const thirds = (x: Float32Array, rate: number): ReadonlyArray<number> => {
   const power = welch(x),
     bin = rate / 8192,
-    half = Math.round(300 / bin),
-    db = (p: number) => 10 * Math.log10(p + 1e-30)
-  const found: Array<{ hz: number; db: number }> = []
-  for (let k = Math.ceil(400 / bin); k < power.length - half; k++) {
-    if (!(power[k]! > power[k - 1]! && power[k]! >= power[k + 1]!)) continue
-    const around = Array.from(power.subarray(k - half, k + half)).sort((a, b) => a - b)
-    if (db(power[k]!) - db(around[half]!) >= 10) found.push({ hz: k * bin, db: db(power[k]!) })
-  }
-  found.sort((a, b) => b.db - a.db)
-  const kept: typeof found = []
-  for (const peak of found)
-    if (kept.every((other) => Math.abs(other.hz - peak.hz) >= 40)) kept.push(peak)
-  return kept.filter((peak) => peak.db >= kept[0]!.db - 12).map((peak) => peak.hz)
-}
-
-/** How hard `x`'s level flutters at 20–200 Hz, a squeal's roughness: its envelope (RMS over 1.25 ms) in that band over its mean, the median of 1 s spans. */
-const flutter = (x: Float32Array, rate: number): number => {
-  const hop = Math.round(rate / 800),
-    env = Float64Array.from({ length: Math.floor(x.length / hop) }, (_, j) => {
+    db = [2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000].map((hz) => {
       let sum = 0
-      for (let i = j * hop; i < (j + 1) * hop; i++) sum += x[i]! ** 2
-      return Math.sqrt(sum / hop)
+      for (let k = Math.ceil((hz * 2 ** (-1 / 6)) / bin); k < (hz * 2 ** (1 / 6)) / bin; k++)
+        sum += power[k]!
+      return 10 * Math.log10(sum + 1e-30)
     })
-  const depths: Array<number> = []
-  for (let at = 0; at + 1024 <= env.length; at += 512) {
-    const span = env.subarray(at, at + 1024),
-      mean = span.reduce((a, b) => a + b) / 1024,
-      re = Float64Array.from(span, (v) => v - mean),
-      im = new Float64Array(1024)
-    fft(re, im)
-    let band = 0
-    for (let k = Math.ceil((20 * 1024) / 800); k <= (200 * 1024) / 800; k++)
-      band += 2 * (re[k]! ** 2 + im[k]! ** 2)
-    if (mean > 0) depths.push(Math.sqrt(band) / 1024 / mean)
-  }
-  return depths.sort((a, b) => a - b)[depths.length >> 1]!
+  return db.map((band) => band - Math.max(...db))
 }
 
-/** The voice the squeal replaced, as its graph played it: a wheel's 4.1 kHz tone and its second harmonic 14 dB under, its level swelling ±35 % and its pitch wandering ±15 cents with the gust signal ×6. */
+/** How far `x`'s level over 10 ms ranges, dB: from its 10th percentile to its 90th. */
+const swing = (x: Float32Array, rate: number): number => {
+  const hop = rate / 100,
+    db: Array<number> = []
+  for (let at = 0; at + hop <= x.length; at += hop) {
+    let sum = 0
+    for (let i = at; i < at + hop; i++) sum += x[i]! ** 2
+    db.push(10 * Math.log10(sum / hop + 1e-30))
+  }
+  db.sort((a, b) => a - b)
+  return db[Math.floor(db.length * 0.9)]! - db[Math.floor(db.length * 0.1)]!
+}
+
+/** `x`'s kurtosis: 1.5 for a sine, 3 for Gaussian noise, more the more its energy comes in clicks. */
+const kurtosis = (x: Float32Array): number => {
+  let mean = 0
+  for (const v of x) mean += v / x.length
+  let m2 = 0,
+    m4 = 0
+  for (const v of x) {
+    m2 += (v - mean) ** 2 / x.length
+    m4 += (v - mean) ** 4 / x.length
+  }
+  return m4 / m2 ** 2
+}
+
+/** The voice #400 first shipped, as its graph played it: a wheel's 4.1 kHz tone and its second harmonic 14 dB under, its level swelling ±35 % and its pitch wandering ±15 cents with the gust signal ×6. */
 const whistle = (rate: number, seconds: number): Float32Array => {
   const gust = gustSamples(8000 * 64, seeded(1)),
     out = new Float32Array(rate * seconds)
@@ -172,38 +170,75 @@ const whistle = (rate: number, seconds: number): Float32Array => {
   return out
 }
 
-test("a train's wheels squeal round a curve as wheels do, never as a whistle: several strong partials, not all harmonics of one, and a rough flutter", () => {
-  const rate = SQUEAL_LOOP.rate
-  /** Whether `hz` lies within 2 % of a harmonic of `f0`, or `f0` of one of it. */
-  const harmonic = (hz: number, f0: number) =>
-    [hz / f0, f0 / hz].some((r) => Math.abs(r - Math.round(r)) < 0.02 * r)
-  for (const seed of [1, 2, 3, 4]) {
-    const wheels = allOf(squealSteps(rate, SQUEAL_LOOP.seconds, seeded(seed))),
-      partials = strongPartials(wheels, rate)
-    // Recorded squeals hold 3–31 partials within 12 dB on trains (Freesound 700035, 57786, 114290), their levels fluttering 0.11–0.32 at 20–200 Hz.
-    assert.ok(partials.length >= 3, `seed ${seed}: ${partials.map(Math.round)}`)
-    assert.ok(
-      partials.slice(1).some((hz) => !harmonic(hz, partials[0]!)),
-      `seed ${seed}: ${partials.map(Math.round)}`,
-    )
-    assert.ok(flutter(wheels, rate) > 0.1, `seed ${seed}: ${flutter(wheels, rate)}`)
-  }
-  // The tone it replaced has one partial and no flutter: a whistle.
-  const tone = whistle(rate, 8)
-  assert.equal(strongPartials(tone, rate).length, 1)
-  assert.ok(flutter(tone, rate) < 0.02, `${flutter(tone, rate)}`)
+/** What makes a sound grind: its energy over most of 2–10 kHz, in bursts, rough as noise is. */
+const grinds = (x: Float32Array, rate: number) => ({
+  bands: thirds(x, rate).filter((db) => db >= -10).length,
+  swing: swing(x, rate),
+  kurtosis: kurtosis(x),
 })
 
-test("the wheels' squeal loops at its RMS with no seam", () => {
-  const wheels = allOf(squealSteps(SQUEAL_LOOP.rate, SQUEAL_LOOP.seconds, seeded(5)))
+// Regression: the user heard the squeal #400 first shipped, and the friction model after it, as a whistle; they chose the flange's
+// grinding.
+test("a train's wheels grind round a curve, never whistle: energy over most of 2–10 kHz, in bursts, rough as noise, where the tone it replaced fills one band, holds steady and is smooth", () => {
+  const rate = SQUEAL_LOOP.rate
+  for (const random of [undefined, seeded(1), seeded(2)]) {
+    const wheels = grinds(allOf(squealSteps(rate, SQUEAL_LOOP.seconds, random)), rate)
+    assert.ok(
+      wheels.bands >= 6 && wheels.swing > 15 && wheels.kurtosis > 2.5,
+      JSON.stringify(wheels),
+    )
+  }
+  const tone = grinds(whistle(rate, 10), rate)
+  assert.ok(tone.bands === 1 && tone.swing < 5 && tone.kurtosis < 2, JSON.stringify(tone))
+})
+
+// Regression: its loudest clicks peaked at 2.5, ten times its RMS, and its rows on the audition page clipped.
+test("the wheels' squeal loops at its RMS with no seam, peaking near three times it, the same loop each time", () => {
+  const wheels = allOf(squealSteps(SQUEAL_LOOP.rate, SQUEAL_LOOP.seconds))
   let energy = 0,
-    biggest = 0
+    biggest = 0,
+    peak = 0
   for (let i = 0; i < wheels.length; i++) {
     energy += wheels[i]! ** 2
+    peak = Math.max(peak, Math.abs(wheels[i]!))
     if (i > 0) biggest = Math.max(biggest, Math.abs(wheels[i]! - wheels[i - 1]!))
   }
   assert.ok(Math.abs(Math.sqrt(energy / wheels.length) - SQUEAL_LOOP.rms) < 1e-3)
+  assert.ok(peak < 3.2 * SQUEAL_LOOP.rms, `${peak}`)
   assert.ok(Math.abs(wheels[0]! - wheels.at(-1)!) <= biggest)
+  // The one the user chose, by ear: rendered from the same seed.
+  assert.deepEqual(allOf(squealSteps(SQUEAL_LOOP.rate, SQUEAL_LOOP.seconds)), wheels)
+})
+
+test("a curve's squeal comes and goes: open about 60 % of the time, for about a second at a time", () => {
+  const opens: Array<number> = [],
+    shuts: Array<number> = []
+  let open = 0,
+    total = 0
+  for (const seed of [1, 2, 3, 4]) {
+    const gust = gustSamples(8000 * 64, seeded(seed)),
+      dt = 1 / (8000 * SQUEAL_GATE.rate)
+    let run = 0,
+      was = true
+    for (const [i, g] of gust.entries()) {
+      const k = Math.round(((g + 1) / 2) * (SQUEAL_GATE.curve.length - 1)),
+        on = SQUEAL_GATE.curve[k]! >= 0.5
+      total++
+      if (on) open++
+      if (i > 0 && on !== was) {
+        ;(was ? opens : shuts).push(run * dt)
+        run = 0
+      }
+      run++
+      was = on
+    }
+  }
+  const median = (runs: Array<number>) => runs.sort((a, b) => a - b)[runs.length >> 1]!
+  assert.ok(Math.abs(open / total - 0.6) < 0.05, `${open / total}`)
+  assert.ok(median(opens) > 0.8 && median(opens) < 2, `${median(opens)}`)
+  assert.ok(median(shuts) > 0.4 && median(shuts) < 1.5, `${median(shuts)}`)
+  assert.equal(SQUEAL_GATE.curve[0], 0)
+  assert.equal(SQUEAL_GATE.curve.at(-1), 1)
 })
 
 test("a train's horn sounds EN 15153-2's tones one at a time: a moderately long high blast, or the alarm, high and low in turn", () => {

@@ -10,14 +10,28 @@ import { trainLength, TRAINS } from "../../../sim/rail/models.ts"
 import { railBridge, RIOLO } from "../../../sim/rail/testing.ts"
 import type { TrainMotionValue } from "../../../sim/schema.ts"
 import { axesAt } from "../../../sim/view.ts"
-import { absorptionAt, dbToGain, gainToDb, panOf, spreading, sumDb } from "../../acoustics.ts"
+import {
+  absorptionAt,
+  dbToGain,
+  gainToDb,
+  mixGain,
+  panOf,
+  spreading,
+  sumDb,
+} from "../../acoustics.ts"
 import { curveAt, switchesBetween } from "../../places/track.ts"
 import { heardCrossings, trainRevs } from "../../rail.ts"
 import { engineTargets, timbre } from "../../synth/engine.ts"
-import { axleOffsets, bogieOffsets, brakesQuiet, railsQuiet } from "../../synth/rail.ts"
+import {
+  axleOffsets,
+  bogieOffsets,
+  brakesQuiet,
+  curveSquealQuiet,
+  railsQuiet,
+} from "../../synth/rail.ts"
 import { residentAround } from "../../testing.ts"
 import { seatOf } from "../index.ts"
-import { CAPS, echoes, ENGINE, type Level, LEVELS, MOST_DB } from "../levels.ts"
+import { CAPS, echoes, ENGINE, type Level, LEVELS, MOST_DB, OWN_TRAIN_DB } from "../levels.ts"
 import { rollingOf } from "../rail.ts"
 import {
   away,
@@ -252,13 +266,30 @@ test("a train's wheels squeal round a tight curve on dry rail, from the bogie on
   const director = rig()
   director.hear(world(beside(OPEN, 15), { trains: [train(1, OPEN, { v: 15 })] }))
   assert.equal(director.held().has("curveSqueal:1"), false)
-  // The player's own, from under the cab, through it.
+  // The player's own from its cab, as its brakes are: at its seat's level, through the cab's 1.2 kHz.
   const mine = rig()
   mine.hear(world(beside(nose - 2.5, 0), { trains: [train(1, nose, { v: 15 }, true)] }, 1))
-  assert.ok(mine.held().get("curveSqueal:1")!.at.cutoff <= 1200)
-  // At its loudest, 100 dB(A) 7.5 m from the track: the lower end of the 100–110 measured round tight curves.
+  const own = mine.held().get("curveSqueal:1")!.at
+  assert.ok(own.cutoff <= 1200, `${own.cutoff}`)
+  assert.ok(Math.abs(own.gain - mixGain(OWN_TRAIN_DB.squeal, 0)) < 1e-9, `${gainToDb(own.gain)}`)
+})
+
+// Regression: at the 100 dB(A) measured 7.5 m from tight curves it played 8.8 dB over gain 1 from 15 m, drowned the train's wheels
+// and packs, and the limiter took up to 9 dB of the whole mix.
+test("a train's wheels squealing round a curve play 25 dB under the measured level, chosen by ear: under gain 1 from 15 m, at their cap close by", () => {
+  const nose = CURVE + 1 + bogieOffsets("atr220")[0]!
+  /** What the voice puts out at `metres` from the curve: its gain less what it plays under its nominal. */
+  const plays = (metres: number) => {
+    const director = rig()
+    director.hear(world(beside(CURVE + 1, metres), { trains: [train(1, nose, { v: 15 })] }))
+    const held = director.held().get("curveSqueal:1")!
+    assert.ok(held.sound.kind === "curveSqueal")
+    return gainToDb(held.at.gain) - curveSquealQuiet(held.sound)
+  }
   const at7 = LEVELS.curveSqueal.db - spreading(7.5, LEVELS.curveSqueal.rMin)
-  assert.ok(Math.abs(at7 - 100) <= 0.5, `${at7}`)
+  assert.ok(Math.abs(at7 - 75) <= 0.5, `${at7}`)
+  assert.ok(plays(15) < -3, `${plays(15)}`)
+  assert.ok(Math.abs(plays(3.5) - MOST_DB.curveSqueal) < 1e-9, `${plays(3.5)}`)
 })
 
 test("in a train's cab the ears ride over its rails, on a rail bridge 20 m over the valley too, behind the cab", () => {
