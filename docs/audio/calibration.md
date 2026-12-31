@@ -182,12 +182,13 @@ before the pan, and a panned one lower):
   then the train pulling away, its power packs rising to −26.5 dB and its wheels to −22.9 as it
   passed, under −60 dB 20 s later. The meter read −35 to −41 dBFS meanwhile, the street's traffic
   and the Lucido as loud.
-- a train squealing round a curve, 15 m beside the 269 m curve between Monzone and Equi Terme
-  (`?seed=3` at noon, the start train leaving for Equi Terme, the director's gains recorded in the
-  game, 2026-12-31): its wheels squealed for 8.7 s as its bogies passed radii of 267–300 m, the
-  voice at a median 4.2 dB and at most 5.5 dB over gain 1, its wheels at −2.6 dB at their loudest.
-  The meter read a median of −22.9 dBFS through the squeal (loudest −13.5), against −29.7 (−24.5)
-  in the 5 s before it and −30.5 (−25.7) in the 5 s after.
+- a train squealing round a curve, 15 m beside the 269 m curve past Monzone toward Gragnola
+  (`?seed=3` at noon, line 0's train pulling out of Monzone, the director's gains recorded in the
+  game, 2026-12-31): its wheels squealed unbroken for 8.1 s, the voice at a median 7.3 dB and at
+  most 8.7 dB over gain 1, its wheels at +0.8 dB at their loudest. The meter read a median of
+  −14.6 dBFS through the squeal (loudest −12.5), against −32.1 (−28.9) in the 5 s before it and
+  −32.0 (−23.1) in the 5 s after. The 291 m bend beyond it then squealed for 4.8 s at −46.5 dB,
+  under the meter.
 
 ## The weather and the limiter
 

@@ -2,8 +2,8 @@
  * Every train and level-crossing sound. A train's power packs, one under each end car, at the revs
  * and load its power gives; its wheels on the rails as a line source along its cars in the open,
  * with the clacks of its axles over the joints and switches (places/track.ts), its brakes
- * squealing to a stand and its wheels squealing round a tight curve on dry rail from the same
- * place; the player's horn from the cab (H) and the AI drivers'
+ * squealing to a stand from the same place, and its wheels squealing round a tight curve on dry
+ * rail from the bogie on it nearest the ears; the player's horn from the cab (H) and the AI drivers'
  * (the sim's `Whistle`). Each car in a tunnel carries its own length's rolling out of the portal
  * losing least on the way to the ears, the tunnel's length lost on the way, and none past `DEEP`;
  * the cars in the open and those portals are one voice, their sound summed, so the level runs on as
@@ -130,16 +130,16 @@ const throughPortal = (
     : { source: { x: best.x, y: best.y, z: best.z + over }, loss: best.depth * TUNNEL_DB }
 }
 
-/** Where a source in `car` of `train` at s is heard from, and what more it loses on the way: in the open where it is, in a tunnel at a portal (the player's own train from where it is); none when buried too deep. */
+/** Where a source of `train` at s is heard from, and what more it loses on the way: in the open where it is, in a tunnel at a portal (the player's own train from where it is); none when buried too deep. */
 const placeOf = (
   ears: Ears,
   train: HeardTrain,
-  car: HeardCar,
+  tunnel: boolean,
   at: Source,
   s: number,
   over: number,
 ): { readonly source: Source; readonly loss: number } | undefined =>
-  !car.tunnel || train.mine ? { source: at, loss: 0 } : throughPortal(ears, train, s, over)
+  !tunnel || train.mine ? { source: at, loss: 0 } : throughPortal(ears, train, s, over)
 
 /** A part of a train's rolling as heard: the car it lies on, its place, its level at the ears and how much of that its tunnel took. */
 interface Part {
@@ -237,7 +237,7 @@ export const makeRail = () => ({
         const place = placeOf(
           frame.ears,
           train,
-          car,
+          car.tunnel,
           { x: car.x, y: car.y, z: car.z + OVER_RAIL.pack, ...velocityOf(train, car) },
           car.s,
           OVER_RAIL.pack,
@@ -326,10 +326,11 @@ export const makeRail = () => ({
               0,
             ),
             car = cars[k]!,
+            // In a tunnel or not by the bogie's own rail: its car's middle may lie past a portal it has not reached.
             place = placeOf(
               frame.ears,
               train,
-              car,
+              rail.tunnel,
               { x: rail.x, y: rail.y, z: rail.z + OVER_RAIL.wheels, ...velocityOf(train, car) },
               bogie.s,
               OVER_RAIL.wheels,
@@ -372,7 +373,7 @@ export const makeRail = () => ({
           : placeOf(
               frame.ears,
               train,
-              cab,
+              cab.tunnel,
               { ...at, ...velocityOf(train, cab) },
               train.s,
               OVER_RAIL.horn,

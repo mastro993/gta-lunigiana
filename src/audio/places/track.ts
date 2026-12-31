@@ -9,7 +9,8 @@
  */
 import { MAP } from "../../sim/map/index.ts"
 import { type Line, LINES, linesNear, pointAt, type TrackPoint } from "../../sim/rail/lines.ts"
-import { CURVE, JOINT } from "../synth/rail.ts"
+import { TRAINS, type TrainModel } from "../../sim/rail/models.ts"
+import { bogieOffsets, CURVE, JOINT } from "../synth/rail.ts"
 
 /** A piece's end this near a line lies on it, m: shared vertices are bit-identical on the map's grid. */
 const ON = 0.05
@@ -51,11 +52,22 @@ export const jointsBetween = (line: number, lo: number, hi: number): Array<numbe
 const CHORD = 60
 /**
  * The lines are read every `STEP` m for their tight curves: runs under the squeal's onset, `CURVE.onset` m, with gaps under `GAP`
- * m between them bridged. A run shorter than `LEAST` m is a vertex of the drawing, not a curve.
+ * m between them bridged.
  */
 const STEP = 2,
-  GAP = 20,
-  LEAST = 40
+  GAP = 20
+/**
+ * A run this long or longer is a curve, m: longer than any train's bogies stand apart (17 m on the ATR 220), so a train holds its
+ * squeal unbroken from one bogie to the next. A shorter run would squeal in one burst for each bogie.
+ */
+const LEAST =
+  STEP +
+  Math.max(
+    ...(Object.keys(TRAINS) as Array<TrainModel>).flatMap((model) => {
+      const at = bogieOffsets(model)
+      return at.slice(1).map((o, i) => o - at[i]!)
+    }),
+  )
 
 /** The radius of the circle through points a, b and c, m (Infinity on a straight). */
 const circleRadius = (a: TrackPoint, b: TrackPoint, c: TrackPoint): number => {
