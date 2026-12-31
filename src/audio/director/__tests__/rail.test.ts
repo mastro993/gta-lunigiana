@@ -122,6 +122,12 @@ test("a train's brakes hiss once as they release from holding it, from its wheel
   hear({ v: FAST, brake: 0.05 })
   hear({ brake: hold / 2 }, 2)
   assert.equal(director.take("airBrake").length, 0)
+  // The emergency brake easing back to the hold still holds it: no vent until it falls under the hold, then one. Regression:
+  // every frame it fell above the hold vented, 23 times at 60 fps from an emergency stop.
+  for (const brake of [1, 0.95, 0.9, 0.85, 0.8, hold, hold]) hear({ brake })
+  assert.equal(director.take("airBrake").length, 0, "easing back to the hold")
+  for (const brake of [1, 0.9, 0.8, hold - 0.02, hold - 0.1, 0.4]) hear({ brake, power: 0.2 })
+  assert.equal(director.take("airBrake").length, 1, "released from the emergency brake")
   // The player's own train vents through its cab.
   const cab = rig()
   for (const brake of [hold, 0])

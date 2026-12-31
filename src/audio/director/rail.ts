@@ -274,8 +274,10 @@ export const makeRail = () => {
                     loss: rolling.loss,
                   }),
             )
-          // Brakes released from holding it (the full service step or more): their cylinders' air venting, as a bus's does.
-          if (was !== undefined && was + 1e-9 >= serviceShare(spec) && train.brake < was)
+          // Brakes released from holding it (the full service step or more): their cylinders' air venting, as a bus's
+          // does, once as they fall under the hold (the emergency brake easing back to it still holds the train).
+          const hold = serviceShare(spec) - 1e-9
+          if (was !== undefined && was >= hold && train.brake < hold)
             frame.play(
               { kind: "airBrake" },
               frame.path(keyOf(train, rolling.car), rolling.source, LEVELS.airBrake, {
