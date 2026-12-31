@@ -72,8 +72,10 @@ rest go bare. A broadleaf wood's floor shows its leaf litter (`litter`), a mixed
 and the rest their evergreen undergrowth, while the broadleaf at the cell's phase height is out of
 leaf, with no draw; the cell's phase height takes its own 4 m cell's height and facing, a tree's the
 20 m square round it (the terrain's `litter` attribute, one float a vertex: `litterOf` in
-`src/render/sky/season.ts`). Conifers and pines keep their needles, and olives their leaves. A tree
-out of leaf hides nothing from the see-through cut's sight line; an oak's dead leaves still do.
+`src/render/sky/season.ts`). Conifers and pines keep their needles, and olives and holm oaks their
+leaves: a holm oak stands on the broadleaf's crowns with no bare tree in them, in its own dark green
+(`holmOak`). A tree out of leaf hides nothing from the see-through cut's sight line; an oak's dead
+leaves still do.
 
 ## Snow on the crowns
 
@@ -89,10 +91,10 @@ them are. An olive takes the level line.
 
 ## Heavy snow
 
-**Heavy snow** bows an evergreen's crown (a conifer's, a pine's, an olive's): its tips drop up to
-a tenth of the crown's height at its reach, less toward its axis by the square of the distance, as
-far as its base stands over the snow line at its face, all of it 300 m over (`HEAVY`, design
-values), its shadow too. A deciduous crown, in leaf or bare, stands as it is.
+**Heavy snow** bows an evergreen's crown (a conifer's, a pine's, an olive's, a holm oak's): its
+tips drop up to a tenth of the crown's height at its reach, less toward its axis by the square of
+the distance, as far as its base stands over the snow line at its face, all of it 300 m over
+(`HEAVY`, design values), its shadow too. A deciduous crown, in leaf or bare, stands as it is.
 
 ## A summer drought
 
@@ -114,8 +116,8 @@ design value) by the dryness times its tree's exposure (`exposureOf` in
 `src/render/tree-species.ts`, held in its season code): all of it at 200 m and under, none at
 1000 m and over (`LOW`); in a wood all of it on a face whose normal points half south or more (a
 30° slope turned due south, `SOUTH`) and a third on level ground and north faces (`SHELTERED`);
-out of the woods all of it at its height. An olive, made for dry summers, shows a third of it
-wherever it stands (`SHELTERED`); a poplar or a willow drinks from its stream: none. The drought
+out of the woods all of it at its height. An olive or a holm oak, made for dry summers, shows a
+third of it wherever it stands (`SHELTERED`); a poplar or a willow drinks from its stream: none. The drought
 tints the fresh and summer green and an evergreen's needles; the blossom and the autumn colours
 stand over it.
 
@@ -145,9 +147,9 @@ Each vertex moves by its height in the crown (the models' `bend` weight: 0 up to
 crown reaches up into it), so a crown shears and the trunk under it stays: its top 0.03 m for each
 m/s over 2, up to 0.6 m from 22 m/s (`SWAY`, design values), twice that at a gust's peak in a full
 crosswind. A windy day's 11 m/s on low ground bends a top 0.27 m; the 27.5 m/s on exposed crests
-the whole 0.6 m. An evergreen (a conifer, a pine, an olive) bends half as far, a bare deciduous
-tree's branches half as far again (`BENDS`, design values); a marcescent oak in its dead leaves
-bends as in leaf, and a snag, a dead stem with nothing to catch the wind, stands still. Each
+the whole 0.6 m. An evergreen (a conifer, a pine, an olive, a holm oak) bends half as far, a bare
+deciduous tree's branches half as far again (`BENDS`, design values); a marcescent oak in its dead
+leaves bends as in leaf, and a snag, a dead stem with nothing to catch the wind, stands still. Each
 vertex moves in whole texels of its own along the screen's right, the settled pixel look, and the
 crowns lean downwind on the screen by half the amplitude in a full crosswind (`LEAN`). The gusts,
 two sines (the second turning 296 times for the first's 162, `GUST_TURNS`), roll downwind as a
@@ -183,7 +185,7 @@ gust's length and pace (40 m) but not in step with it. Each falls in its crown's
 or the oaks' tan (`oakDead`), drifting at 0.6 of the wind, and lies 3 s on the ground where it
 comes down; one the wind carries out of view, 90 m from the player, shrinks away in the air. The
 floor's litter is the woods' own (`litter`): the leaves gather in no pile. Conifers, pines,
-olives and snags give off none.
+olives, holm oaks and snags give off none.
 
 ## The fit
 
