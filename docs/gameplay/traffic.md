@@ -73,13 +73,18 @@ the SR445's tunnel (552592649), and an Ape's or a tractor's lane is not moved.
 
 The car aims at a point 6 m + 0.6 s × speed ahead along this edge and the next, or nearer, down to 3
 m (`NEAREST`), where its body going straight there would come within 0.3 m (`ROOM`) of a wall it
-meets on its level (`aimAlong` in `src/sim/systems/aim.ts`). Aiming past a bend, it cut the corner:
-the lanes clear every wall, but a car left its own for the point beyond, 0.5–1.2 m toward the bend's
-inside, and hit the house corner or the bridge's parapet there, at up to 11.5 m/s. Where it aims
-short it also slows, to (how far it aims − 3 m) ÷ 0.6 s but no less than 3 m/s (`CORNER_MIN`), as a
-car at speed slides wide of its aim: an Ape at 9 m/s could not move over in time for the house at
-(−10666, 17067) in Bagnone, which takes the lane in from 2.3 to 0.3 m off the centre line.
-`aim.test.ts` drives that corner and three of Monzone's.
+meets on its level (`aimAlong` in `src/sim/systems/aim.ts`). Where its lane bows by 0.3 m at most
+(`BOW`) and its body fits on it, the room the lane itself leaves is enough, less 0.1 m (`SWAY`):
+held to 0.3 m, a car crawled at 3 m/s on straight roads whose lane passes close by a wall's end, one
+place in every 1.5 km. Aiming past a bend, it cut the corner: the lanes clear every wall, but a car
+left its own for the point beyond, 0.5–1.2 m toward the bend's inside, and hit the house corner or
+the bridge's parapet there, at up to 11.5 m/s. Where it aims short it also slows, to (how far it
+aims − 3 m) ÷ 0.6 s but no less than 3 m/s (`CORNER_MIN`), as a car at speed slides wide of its aim:
+an Ape at 9 m/s could not move over in time for the house at (−10666, 17067) in Bagnone, which takes
+the lane in from 2.3 to 0.3 m off the centre line. It sees no farther than the edge after its own,
+so a sidestep past a short edge can still take it by surprise: by (−1734, 3438) near Gragnola an Ape
+meets the wall at 6 m/s (10 m/s before). `aim.test.ts` drives that corner and three of Monzone's,
+and two such straight roads.
 
 ## Route choice
 
@@ -274,23 +279,22 @@ ground (a deck, a train's car under it, a dip, a sag onto a rising deck, a bend)
 
 With the player standing 3 real minutes while traffic fills the roads, on a new game (seed 1, 22
 October 2026 from 08:00, Balanced handling) with the weather held clear, the share of the traffic's
-time under 1 m/s and the honks were 0.14 and 57 at Monzone's start, 0.05 and 23 at Equi Terme, and
-0.16–0.25 and 94–150 at four spots 15 m apart in Gragnola's walled centre; the mean speed was 17–23
-km/h. Cars wait rather than shove through each other: the six runs gave 2 car-to-car hits of 1.5 m/s
+time under 1 m/s and the honks were 0.09 and 37 at Monzone's start, 0.10 and 50 at Equi Terme, and
+0.19–0.34 and 121–204 at four spots 15 m apart in Gragnola's walled centre; the mean speed was 16–25
+km/h. Cars wait rather than shove through each other: the six runs gave 4 car-to-car hits of 1.5 m/s
 or more, the speed the audio plays a crash from. No driver gives way at a junction, so now and then
 two meet in one at up to 8.7 m/s. Walls they only brush: over 24 more runs of 3 minutes, 12 at
-Monzone's start and 12 in Bagnone, one car met a wall over 5 m/s, tumbling after it had overturned;
-before drivers aimed short of the walls ([Steering](#steering)), every one of the runs had such a
-hit, up to 11.5 m/s, and the share under 1 m/s was 0.16 against 0.11. Traffic is chaotic, and a run
-is one sample: a few junctions and narrow streets still deadlock head-on until the drivers back up
-and retry. In settled rain the first six runs gave 0.13, 0.10 and 0.13–0.32 at 12.8–20.9 km/h; on
-snow, the clock stopped, 0.10, 0.09 and 0.24–0.34 at 13.1–23.3 km/h. Now and then a car overturns,
-nearly always slowly on a steep bank: in the six clear runs three at 0.2–1.5 m/s round (−552, 613)
-in Monzone, where some do in every weather, and two Apes at 0.8–1 m/s, at (−1699, 3251) and (1730,
-893). A tractor overturns more often: staged alone for 30 s on each of 120 farm edges, 7 overturned
-against a Panda's 3, and 11 without its `inset`. Two are where the Panda overturns too, at (−4550,
-8249) and (−5666, 5751); the other five took a bend of an unclassified, residential or service road
-at 2.5–8.4 m/s, two with the wheel at full lock, from which it tips at 8.5 m/s on the flat and
-sooner on a cross slope (a known limit, issue #211). Past the SR445's bend at (−414, 3862), where
-the terrain no longer rises into the road, it still overturns at its cruise where the bend tightens
-at (−429, 3924).
+Monzone's start and 12 in Bagnone, no car met a wall over 4.5 m/s; before drivers aimed short of the
+walls ([Steering](#steering)), every one of the runs had a hit over 5 m/s, up to 11.5, and the share
+under 1 m/s was 0.16 against 0.11. Traffic is chaotic, and a run is one sample: a few junctions and
+narrow streets still deadlock head-on until the drivers back up and retry. In settled rain the first
+six runs gave 0.08, 0.08 and 0.20–0.32 at 14.4–22.5 km/h; on snow, the clock stopped, 0.10, 0.12 and
+0.28–0.37 at 13.6–21.5 km/h. Now and then a car overturns, nearly always slowly on a steep bank: in
+the six clear runs two at 1.4–1.6 m/s round (−552, 613) in Monzone, where some do in every weather,
+and an Ape at 1.3 m/s at (−1622, 3329) in Gragnola. A tractor overturns more often: staged alone for
+30 s on each of 120 farm edges, 7 overturned against a Panda's 3, and 11 without its `inset`. Two
+are where the Panda overturns too, at (−4550, 8249) and (−5666, 5751); the other five took a bend of
+an unclassified, residential or service road at 2.5–8.4 m/s, two with the wheel at full lock, from
+which it tips at 8.5 m/s on the flat and sooner on a cross slope (a known limit, issue #211). Past
+the SR445's bend at (−414, 3862), where the terrain no longer rises into the road, it still
+overturns at its cruise where the bend tightens at (−429, 3924).

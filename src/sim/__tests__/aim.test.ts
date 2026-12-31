@@ -16,7 +16,7 @@ const stepAt = (x: number, y: number, angle: number): Step => {
   return { edge, forward: facesForward(edge, angle) }
 }
 
-/** The hardest `model` meets a wall in 5 s of its lane from the start of `step`, coming in at `speed` m/s, and how far it goes, m. */
+/** The hardest `model` meets a wall in 5 s of its lane from the start of `step`, coming in at `speed` m/s, how far it goes, m, and its slowest, m/s. */
 const drive = (step: Step, model: VehicleModel, speed: number) => {
   const lane = laneOf(step.edge, step.forward),
     side = laneSide(step, model),
@@ -30,14 +30,17 @@ const drive = (step: Step, model: VehicleModel, speed: number) => {
     ],
     { alone: true },
   )
-  let gone = 0
+  let gone = 0,
+    slowest = Infinity
   for (let t = 0; t < 5 * 60; t++) {
     const { vx, vy } = game.world().vehicles[0]!
-    gone += Ops.hypot(vx, vy) / 60
+    const speed = Ops.hypot(vx, vy)
+    gone += speed / 60
+    slowest = Math.min(slowest, speed)
     game.run(1)
   }
   const walls = game.heard.impacts.filter(({ hit }) => hit === "wall")
-  return { hardest: Math.max(0, ...walls.map((hit) => hit.speed)), gone }
+  return { hardest: Math.max(0, ...walls.map((hit) => hit.speed)), gone, slowest }
 }
 
 /** Where a Panda `along` m down `step`'s lane aims, wanting `ahead` m on, m past where it is. */
@@ -83,3 +86,21 @@ for (const [name, x, y, angle, speed] of [
       assert.ok(gone > 20, `the ${model} went ${gone.toFixed(1)} m`)
     }
   })
+
+// Regression: where the lane passes a wall's end with under 0.3 m to spare, no aim was clear, and the driver crawled at 3 m/s.
+test("traffic: down a straight road whose lane passes close by a wall's end, a driver keeps its pace", () => {
+  for (const [x, y] of [
+    [-14410, 14792],
+    [-316, 8611],
+  ] as const) {
+    let step: Step = { edge: trafficIndex.nearest(x, y), forward: true }
+    // From 40 m or more before it.
+    for (let back = 0; back < 40; back += laneOf(step.edge, true).length) {
+      const { edge, forward } = straightOn({ edge: step.edge, forward: !step.forward })
+      step = { edge, forward: !forward }
+    }
+    const { hardest, slowest } = drive(step, "panda", 12)
+    assert.ok(slowest > 9, `by (${x}, ${y}) it slowed to ${slowest.toFixed(1)} m/s`)
+    assert.equal(hardest, 0, `by (${x}, ${y}) it met a wall`)
+  }
+})

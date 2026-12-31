@@ -44,7 +44,7 @@ import { treeSeason } from "./trees.ts"
 /**
  * How hard a hit must be to throw anything, and to burst a face's glass, m/s (the Impact's closing
  * speed). `hard` lies past what traffic does to walls on its own: in two minutes round Monzone
- * station (`?seed=3`) AI cars brush the walls 82 times, none over 3 m/s, and throw nothing,
+ * station (`?seed=3`) AI cars brush the walls 213 times, none over 3 m/s, and throw nothing,
  * while a car driven into a wall at 8 m/s (29 km/h) does.
  */
 export const CRASH = { hard: 7.5, glass: 10 } as const
