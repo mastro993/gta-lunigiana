@@ -92,7 +92,7 @@ test("frontsOn: of the walls along the nearest road, a step of a metre apart or 
 
 // Regression: once a path kept OSM's name alone (#376), the homes facing Sarzana's sidewalks along
 // Viale della Pace and Cesena's cycleway along Viale Giovanni Bovio stood on no named street, and 23
-// lost their shop fronts.
+// lost their shop fronts; Cesena's 185181630 faces its sidewalk's corner by Via Niccolò Machiavelli.
 test("frontsOn: a front on an unnamed path stands on the named street the path runs beside; not on one across it or out of reach", () => {
   const house = box(0, 0, 10, 8),
     sidewalk = road(
@@ -112,6 +112,16 @@ test("frontsOn: a front on an unnamed path stands on the named street the path r
       )
   const front = frontsOn([sidewalk, along(-9)])(house, [])
   assert.deepEqual([front?.edge, front?.road, front?.street], [0, sidewalk, "Via Roma"])
+  // A sidewalk turning the street's corner where the front faces it, its leg across the street drawn first.
+  const corner = road(
+    [
+      [5, -50],
+      [5, -3],
+      [-50, -3],
+    ],
+    { id: 2, cls: "path", w: 2 },
+  )
+  assert.equal(frontsOn([corner, along(-9)])(house, [])?.street, "Via Roma")
   assert.equal(frontsOn([sidewalk])(house, [])?.street, undefined)
   assert.equal(frontsOn([sidewalk, along(-16)])(house, [])?.street, undefined)
   // A street across the path's end, as at a crossing.

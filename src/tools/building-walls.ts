@@ -139,7 +139,7 @@ export interface Front {
  * much as the roads; a tunnel's bore and a motorway or trunk road, which no house opens onto, are none.
  * A path keeps OSM's name alone (addresses.ts), so the house on a sidewalk or a cycleway along a
  * street stands on the nearest street, not a path, with a name, whose line runs within BESIDE of the
- * path's where the front faces it and turns less than ALONG from it.
+ * path's where the front faces it and turns less than ALONG from it, or from either leg of a corner.
  */
 export const frontsOn = (
   roads: ReadonlyArray<RoadF>,
@@ -157,11 +157,21 @@ export const frontsOn = (
     },
     32,
   )
-  /** The name of the street segment `k`'s path runs beside at (x, y) on it: see `frontsOn`. */
-  const besideOf = (k: number, x: number, y: number): string | undefined => {
-    const { a, b } = segments[k]!,
-      ux = b.x - a.x,
-      uy = b.y - a.y
+  /**
+   * The name of the street the path of segment `k` runs beside at `t` along it: see `frontsOn`. At
+   * the path's vertex, where a sidewalk turns a corner, the segment either side of it may run along it.
+   */
+  const besideOf = (k: number, t: number): string | undefined => {
+    const { road, a, b } = segments[k]!,
+      x = a.x + (b.x - a.x) * t,
+      y = a.y + (b.y - a.y) * t,
+      // The path's directions there, each a unit vector.
+      path = [k, ...(t === 0 ? [k - 1] : t === 1 ? [k + 1] : [])].flatMap((i) => {
+        const s = segments[i]
+        if (s?.road !== road) return []
+        const len = Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y)
+        return len > 0 ? [[(s.b.x - s.a.x) / len, (s.b.y - s.a.y) / len] as const] : []
+      })
     let best = BESIDE,
       street: string | undefined
     grid(x - BESIDE, y - BESIDE, x + BESIDE, y + BESIDE, (j) => {
@@ -169,9 +179,10 @@ export const frontsOn = (
         vx = s.b.x - s.a.x,
         vy = s.b.y - s.a.y
       if (s.road.name === undefined || !isTraffic(s.road.cls)) return
-      const t = segT(x, y, s.a.x, s.a.y, s.b.x, s.b.y),
-        d = Math.hypot(s.a.x + vx * t - x, s.a.y + vy * t - y)
-      if (d < best && Math.abs(ux * vx + uy * vy) > ALONG * Math.hypot(ux, uy) * Math.hypot(vx, vy))
+      const u = segT(x, y, s.a.x, s.a.y, s.b.x, s.b.y),
+        d = Math.hypot(s.a.x + vx * u - x, s.a.y + vy * u - y),
+        len = Math.hypot(vx, vy)
+      if (d < best && path.some(([ux, uy]) => Math.abs(ux * vx + uy * vy) > ALONG * len))
         [best, street] = [d, s.road.name]
     })
     return street
@@ -215,11 +226,10 @@ export const frontsOn = (
       )
     if (front === undefined) return undefined
     const { road, a, b } = segments[front.k]!,
-      t = segT(front.x, front.y, a.x, a.y, b.x, b.y),
       street =
         road.name ??
         (road.cls === "path"
-          ? besideOf(front.k, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+          ? besideOf(front.k, segT(front.x, front.y, a.x, a.y, b.x, b.y))
           : undefined)
     return { edge: front.edge, road, ...(street === undefined ? {} : { street }) }
   }
