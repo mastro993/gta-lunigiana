@@ -80,9 +80,10 @@ out of leaf hides nothing from the see-through cut's sight line; an oak's dead l
 Snow clings to every crown's sides at half the share it settles on flat ground (`CANOPY_SNOW`), on
 the leaves and a bare tree's twigs (the `canopy` weight), not on the trunk and branches, so a snowy
 wood is flecked white, conifers included. Each crown takes the snow line as the ground under it does
-([Aspect and slope](ground.md#the-ground-wetness-snow-and-meltwater)): at its own height, 440 m lower for
-each unit of its ground's normal that points north (`SNOW_ASPECT`; the north part of its 20 m
-square's normal, `TreeSite.north`, which rides in its instance colour), so on a south face under the
+([Aspect and slope](ground.md#the-ground-wetness-snow-and-meltwater)): at its own height, lower by the
+season's snow aspect for each unit of its ground's normal that points north (`snowAspect`, the
+`uSnowAspect` uniform; the north part of its 20 m square's normal, `TreeSite.north`, which rides in
+its instance colour), so on a south face under the
 line a crown stays green while one at the same height on a north face is white, as the floors under
 them are. An olive takes the level line.
 
@@ -97,11 +98,11 @@ values), its shadow too. A deciduous crown, in leaf or bare, stands as it is.
 
 **A summer drought** browns the crowns in leaf. The woods are dry by the lowest the catchments'
 soil store has run this season ([water.md](../water/flow.md#the-rivers-flow-1)): not at all while that low
-holds 6.15% of its 78 mm capacity or more, all the way at 4.3% and under (`DROUGHT` and
+holds 5.88% of its 78 mm capacity or more, all the way at 3.93% and under (`DROUGHT` and
 `drynessOf` in `src/sim/water/flow.ts`). Under 30 years of the game's own weather the store's
-June–September low dips under 6.15% in two summers, the driest to 4.3%; its June–September median
+June–September low dips under 5.88% in two summers, the driest to 3.93%; its June–September median
 is 40%, so a usual summer browns nothing. Scorched leaves do not green again, so the browning
-holds through a shower (a 1.5 mm one on the driest store leaves it where it was): the low is
+holds through a shower (a 2 mm one on the driest store leaves it where it was): the low is
 kept in `Rivers.low`, following the soil down and never up, and starts again from the soil from
 1 December to 1 May. The browning eases in over the three weeks from 1 May, holds to 10 November
 and eases out over the three weeks after (`DRY_WINDOW`, design values), so no midnight steps it
@@ -149,14 +150,17 @@ tree's branches half as far again (`BENDS`, design values); a marcescent oak in 
 bends as in leaf, and a snag, a dead stem with nothing to catch the wind, stands still. Each
 vertex moves in whole texels of its own along the screen's right, the settled pixel look, and the
 crowns lean downwind on the screen by half the amplitude in a full crosswind (`LEAN`). The gusts,
-two sines locked to the time wrap (`GUSTS`), roll downwind as a front: their phase runs with each
-tree's place along the wind, the first gust's wavelength 40 m, so the front crosses the woods at
-10.8 m/s whatever the wind, and each tree meets it up to 0.6 rad of the first gust early or late
-(about 3.8 m of the front, `GUST_FRONT`, design values), so neighbours are not in step. As the
-wind turns, the front swings round the player, not round the map's origin (`rollGusts`): the tree
-where the player stands keeps its gust, and those on screen drift by at most 2.5 rad/s for each
-100 m from it as a breeze turns about at sunrise or sunset (turned round the origin, a tree 11 km
-from it would race through 170 rad/s and flicker). The shadows and the sight lines keep each
+two sines (the second turning 296 times for the first's 162, `GUST_TURNS`), roll downwind as a
+front the wind carries at its own speed: their phase runs with each tree's place along the wind,
+the first gust's wavelength 40 m, and the sky host carries the front's phase on as the wind blows
+(`rollGusts`). So a gust crosses the woods as fast as the wind and comes round at a tree every
+40 m over the wind's speed: 10 s in a 4 m/s breeze, 3.6 s in a windy day's 11 m/s on low ground,
+1.5 s in its 27.5 m/s on exposed crests. Each tree meets it up to 0.6 rad of the first gust early
+or late (about 3.8 m of the front, `GUST_FRONT`, design values), so neighbours are not in step. As
+the wind turns, the front swings round the player, not round the map's origin: the tree where the
+player stands keeps the wind's pace, and those on screen drift from it by at most 2.5 rad/s for
+each 100 m from it as a breeze turns about at sunrise or sunset (turned round the origin, a tree
+11 km from it would race through 170 rad/s and flicker). The shadows and the sight lines keep each
 crown's rest pose.
 
 ## The sound

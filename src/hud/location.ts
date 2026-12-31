@@ -1,6 +1,7 @@
 /**
  * Where the player is, in words: the name of the road they are on or the nearest one, if it has one
- * (tracks and paths skipped, their refs are trail numbers), and the district from the map.
+ * (tracks skipped, and a path named by its name alone, its ref being a trail number), and the
+ * district from the map.
  *
  * @module hud/location
  */
@@ -9,6 +10,7 @@ import { districtAt, MAP } from "../sim/map/index.ts"
 import {
   BORE_KERB,
   footReach,
+  holdsWord,
   isBored,
   isRoadClass,
   ONE_LEVEL,
@@ -35,8 +37,13 @@ interface NamedRoad {
   readonly z: ArrayLike<number>
 }
 
-/** Whether the HUD can name a road of class `cls`: tracks and paths not (a class the build does not emit reads as a path). */
-const nameable = (cls: string): boolean => isRoadClass(cls) && cls !== "track" && cls !== "path"
+/**
+ * Whether the HUD can name `road`: not a track, a path only by a name that holds a word (a CAI path's
+ * ref is its trail number, and some carry it as their name: "291", "37B"; `holdsWord`), and never a
+ * class the build does not emit.
+ */
+export const nameable = (road: Pick<NamedRoad, "cls" | "name">): boolean =>
+  isRoadClass(road.cls) && road.cls !== "track" && (road.cls !== "path" || holdsWord(road.name))
 
 /** How far either side of its line someone is on bridge or tunnel `road`, m: out to its bore's walls, else to its walkers' verges. */
 const sideOf = (road: NamedRoad): number =>
@@ -68,7 +75,7 @@ export const roadOn = (
     nearest: string | undefined,
     stoodOn: string | undefined
   for (const road of roads) {
-    if (!nameable(road.cls)) continue
+    if (!nameable(road)) continue
     const { pts } = road,
       lifted = road.bridge === true || road.tunnel === true,
       side = lifted ? sideOf(road) : 0,

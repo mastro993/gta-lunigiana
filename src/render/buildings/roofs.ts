@@ -1,15 +1,17 @@
 /**
  * Roofs. A footprint that nearly fills its rectangle, and is not too deep, takes the form its recipe
- * gives it; one of right-angled wings takes it wing by wing at one eave; any other is flat behind a
- * parapet, or on an industrial shed one low metal slope. `roofOf` works a roof out once, and
- * the drawing (`roof-mesh.ts`), the walls that close it (`wallTop`) and the sight line's ridge
- * (`rise`) all read it, so none disagrees with another.
+ * gives it; one of right-angled wings takes it wing by wing at one eave; any other is hipped all
+ * round (`skeleton-roof.ts`), or on an industrial shed one low metal slope, and one with a courtyard,
+ * or too deep for a ridge, is flat behind a parapet. `roofOf` works a roof out once, and the drawing
+ * (`roof-mesh.ts`), the walls that close it (`wallTop`) and the sight line's ridge (`rise`) all read
+ * it, so none disagrees with another.
  *
  * @module render/buildings/roofs
  */
 import type { Building } from "../../sim/map/index.ts"
 import { doorEdge } from "./facades.ts"
 import { fillsBox, type OrientedBox, orientedBox, type Rect, wingsOf } from "./footprints.ts"
+import { type Corner3, hippedOver, type Peak } from "./skeleton-roof.ts"
 
 /** The forms a recipe chooses between: hipped, two slopes between gables, one slope, slopes to a point over the walls, flat. */
 export type RoofForm = "hip" | "gable" | "shed" | "pyramid" | "flat"
@@ -72,6 +74,13 @@ export type Roof = {
     /** One slope over the rectangle `over`, or over the footprint itself where it names none. */
     | { readonly form: "shed"; readonly slope: Slope; readonly over?: Frame }
     | { readonly form: "pyramid"; readonly x: number; readonly y: number; readonly out: number }
+    /** Slopes rising `pitch` m a metre from every wall of a footprint of no right-angled wings, each a flat polygon of map points and their heights over the eaves, and where they peak. */
+    | {
+        readonly form: "skeleton"
+        readonly facets: ReadonlyArray<ReadonlyArray<Corner3>>
+        readonly pitch: number
+        readonly peak: Peak
+      }
     /** A floor `floor` m over the eaves (under them where negative), the walls `rise` m over them. */
     | { readonly form: "flat"; readonly floor: number }
   )
@@ -357,8 +366,12 @@ export const roofOf = (b: Building, form: RoofForm, style: RoofStyle, walls: num
     split = () => {
       const rects = wingsOf(b.outer, box)
       return rects && pitchedOver(overWings(b, box, rects, slopes, style), true, metal)
+    },
+    hipped = (): Roof | undefined => {
+      const over = metal ? undefined : hippedOver(b, style.pitch, style.eaves, DEEPEST)
+      return over && { form: "skeleton", pitch: style.pitch, ...over }
     }
-  if (!fills) return split() ?? bare
+  if (!fills) return split() ?? hipped() ?? bare
   const over = overNeighbour(b, box)
   if (over && form !== "pyramid") {
     const wings = split()
@@ -386,7 +399,7 @@ const wingAt = (wing: Wing, x: number, y: number): number => {
   )
 }
 
-/** How far the walls under `roof` climb over the eaves at (x, y) on them to meet it, m; none under a split one, whose wings close their own gables. */
+/** How far the walls under `roof` climb over the eaves at (x, y) on them to meet it, m; none under a split one, whose wings close their own gables, nor a hipped one's. */
 export const riseAt = (roof: Roof, x: number, y: number): number => {
   if (roof.form === "shed")
     return (x * roof.slope.ux + y * roof.slope.uy - roof.slope.from) * roof.slope.pitch
@@ -399,6 +412,7 @@ export const riseAt = (roof: Roof, x: number, y: number): number => {
 const overhangs = (roof: Roof): boolean => {
   if (roof.form === "hip" || roof.form === "gable")
     return roof.wings.some(({ out }) => out.some((m) => m > 0))
+  if (roof.form === "skeleton") return roof.facets.some((facet) => facet.some(([, , h]) => h < 0))
   return roof.form === "shed" ? roof.over !== undefined : roof.form === "pyramid" && roof.out > 0
 }
 

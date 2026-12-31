@@ -4,7 +4,7 @@ import { forwardSpeed, moveCar, wallsAlong, carCircles, carRadius } from "../bod
 import { breakThrough, passing } from "../breaches.ts"
 import { overturned, type Rig, rigFor, RIGS, wheelsAt } from "../chassis.ts"
 import { destroyed, NEW_ENGINE, type Wear } from "../damage.ts"
-import { BRAKING, driveForce, shiftGear } from "../drivetrain.ts"
+import { BRAKING, brakePedal, driveForce, shiftGear } from "../drivetrain.ts"
 import { type BodyState, type Controls, type Ground, integrate } from "../dynamics.ts"
 import { type HandlingValue, REAL_HANDLING } from "../handling.ts"
 import { groundZ } from "../map/ground.ts"
@@ -28,7 +28,7 @@ import {
   Weather,
   Breaches,
 } from "../schema.ts"
-import { airAt } from "../sky/climate.ts"
+import { airAt, snowAspect } from "../sky/climate.ts"
 import { DRY, type GroundWeather } from "../sky/local.ts"
 import { underfoot } from "../sky/underfoot.ts"
 import { weathered } from "../tyres.ts"
@@ -244,9 +244,7 @@ export const advance = (
   const gearbox = shiftGear(spec, chassis, speed, input.throttle, step)
   // The throttle against the motion is the brake pedal; standing with no pedal, the driver keeps a foot on the brake.
   const braking =
-    (input.throttle < 0 && speed > BRAKING) ||
-    (input.throttle > 0 && speed < -BRAKING) ||
-    (input.throttle === 0 && Math.abs(speed) < BRAKING)
+    brakePedal(input.throttle, speed) || (input.throttle === 0 && Math.abs(speed) < BRAKING)
   const c = Ops.cos(pose.angle),
     s = Ops.sin(pose.angle)
   const level = wheelsAt(spec, chassis)
@@ -350,8 +348,8 @@ export const VehiclePhysics = Game.System(
       handling = resources.handling.get(),
       weather = resources.weather.get()
     if (dt <= 0) return
-    const air = airAt(resources.clock.get().seconds, weather),
-      under = underfoot(weather, air),
+    const { seconds } = resources.clock.get(),
+      under = underfoot(weather, airAt(seconds, weather), snowAspect(seconds)),
       q = specificDischarge(resources.rivers.get(), FLOW),
       player = queries.player.each()[0]?.data.pose.get()
     for (const { entity, data } of queries.vehicles.each()) {

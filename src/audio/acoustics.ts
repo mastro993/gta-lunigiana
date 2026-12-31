@@ -45,18 +45,15 @@ export interface LineSegment {
  * Level at (x, y) of a polyline of incoherent line sources (§1, exact for any listener position):
  * Lp = 10·log10 Σ 10^(lwᵢ/10)·θᵢ/(4π·dᵢ), dᵢ the distance to segment i's line (clamped to 1 m), with
  * the listener `height` m over or under the polyline, and θᵢ the angle it subtends there; −Infinity
- * for no segments. Also the nearest point on the polyline.
+ * for no segments.
  */
 export const lineLevel = (
   segments: ReadonlyArray<LineSegment>,
   x: number,
   y: number,
   height = 0,
-): { readonly level: number; readonly x: number; readonly y: number } => {
-  let energy = 0,
-    nearest = Number.MAX_VALUE,
-    nx = x,
-    ny = y
+): number => {
+  let energy = 0
   for (const s of segments) {
     const length = Math.hypot(s.bx - s.ax, s.by - s.ay)
     if (length === 0) continue
@@ -67,42 +64,73 @@ export const lineLevel = (
       d = Math.max(1, Math.hypot((x - s.ax) * uy - (y - s.ay) * ux, height))
     energy +=
       (10 ** (s.lw / 10) * (Math.atan2(ta + length, d) - Math.atan2(ta, d))) / (4 * Math.PI * d)
-    const t = Math.min(length, Math.max(0, -ta)),
-      px = s.ax + ux * t,
-      py = s.ay + uy * t
-    const d2 = (px - x) ** 2 + (py - y) ** 2
-    if (d2 < nearest) [nearest, nx, ny] = [d2, px, py]
   }
-  return { level: 10 * Math.log10(energy), x: nx, y: ny }
+  return 10 * Math.log10(energy)
 }
 
 /**
- * Where air absorption reaches 3 dB at distance r, Hz (ISO 9613-1 at 15 °C / 70 % RH, §2), and
- * the 10–25 m slope extended up to 20 kHz (about 6 m). Log-log between the rows; 315 Hz past 2 km.
+ * The relative humidity sound's air is taken at, %: the simulation keeps none. At 70 % the cutoff
+ * 50 m–1 km off strays at most 0.36 octave from ISO 9613-1's in air of 60–100 % at −10 to 40 °C,
+ * 0.64 in air of 30 % at 20–40 °C, and up to 1.94 in cold, dry air (−9 °C, 30 %) (§2).
  */
-const AIR: ReadonlyArray<readonly [number, number]> = [
-  [6, 20000],
-  [10, 15100],
-  [25, 9100],
-  [50, 6300],
-  [100, 4300],
-  [200, 2900],
-  [300, 2200],
-  [500, 1500],
-  [1000, 680],
-  [2000, 315],
-]
+const HUMIDITY = 70
 
-/** The air-absorption lowpass cutoff for a source r m away, Hz. */
-export const airCutoff = (r: number): number => {
-  if (r <= AIR[0]![0]) return AIR[0]![1]
-  for (let i = 1; i < AIR.length; i++) {
-    const [r1, f1] = AIR[i]!
-    if (r > r1) continue
-    const [r0, f0] = AIR[i - 1]!
-    return f0 * (f1 / f0) ** (Math.log(r / r0) / Math.log(r1 / r0))
+/**
+ * The air as sound crosses it (ISO 9613-1 at `HUMIDITY` % and sea-level pressure, §2): its classical
+ * loss a hertz squared, and its oxygen's and nitrogen's relaxation, each a strength and a frequency, Hz.
+ */
+export interface Absorption {
+  readonly classical: number
+  readonly oxygen: number
+  readonly frO: number
+  readonly nitrogen: number
+  readonly frN: number
+}
+
+/** ISO 9613-1's air at `celsius`, `HUMIDITY` % relative humidity, 101.325 kPa (1000 m up moves a cutoff 0.5 %). */
+export const absorptionAt = (celsius: number): Absorption => {
+  const kelvin = celsius + 273.15,
+    t = kelvin / 293.15
+  // Water vapour's molar concentration, %, from the humidity and the saturation pressure (its Annex B).
+  const h = HUMIDITY * 10 ** (-6.8346 * (273.16 / kelvin) ** 1.261 + 4.6151)
+  return {
+    classical: 1.84e-11 * Math.sqrt(t),
+    oxygen: t ** -2.5 * 0.01275 * Math.exp(-2239.1 / kelvin),
+    frO: 24 + (4.04e4 * h * (0.02 + h)) / (0.391 + h),
+    nitrogen: t ** -2.5 * 0.1068 * Math.exp(-3352 / kelvin),
+    frN: t ** -0.5 * (9 + 280 * h * Math.exp(-4.17 * (t ** (-1 / 3) - 1))),
   }
-  return AIR.at(-1)![1]
+}
+
+/** How many dB `air` absorbs a metre at `f` Hz: rising with `f` at every temperature. */
+export const airLoss = (air: Absorption, f: number): number =>
+  8.686 *
+  f *
+  f *
+  (air.classical +
+    air.oxygen / (air.frO + (f * f) / air.frO) +
+    air.nitrogen / (air.frN + (f * f) / air.frN))
+
+/** The open lowpass, Hz, and the farthest the air's cutoff falls to, m: past 2 km it holds. */
+const OPEN = 20000,
+  AIR_FAR = 2000
+
+/**
+ * The air-absorption lowpass cutoff for a source r m away through `air`, Hz: where its loss reaches
+ * 3 dB (§2), bisected in log frequency to 0.01 %. At 15 °C 15.1 kHz at 10 m, 4.3 kHz at 100 m,
+ * 1.48 kHz at 500 m and 315 Hz at 2 km; open within about 6 m.
+ */
+export const airCutoff = (r: number, air: Absorption): number => {
+  const way = Math.min(r, AIR_FAR)
+  if (airLoss(air, OPEN) * way <= 3) return OPEN
+  let lo = Math.log(20),
+    hi = Math.log(OPEN)
+  for (let i = 0; i < 16; i++) {
+    const mid = (lo + hi) / 2
+    if (airLoss(air, Math.exp(mid)) * way > 3) hi = mid
+    else lo = mid
+  }
+  return Math.exp((lo + hi) / 2)
 }
 
 /** Ground effect over soft ground, dB (ISO 9613-2 §7.3.2, §3): max(0, 4.8 − (2h/r)(17 + 300/r)), h the mean path height. */
@@ -200,7 +228,17 @@ export interface Cabin {
   readonly cutoff: number
 }
 
-const CLOSED: Cabin = { loss: 15, cutoff: 1400 }
+/** How many dB the emitter's lowpass at `cutoff` Hz (a second-order Butterworth) takes off a tone of `hz`. */
+export const lowpassLoss = (hz: number, cutoff: number): number =>
+  10 * Math.log10(1 + (hz / cutoff) ** 4)
+
+/**
+ * A closed cabin with the windows up, fitted to cars' insertion loss measured at the driver's head (US DOT, BBN 1977, Fig. 16: 14
+ * dB at 63 Hz, 21 at 500, 27.5 at 1 and 2 kHz, 32 at 8 kHz): A-weighted it takes within 2 dB of the measurement for a rumble, a
+ * car passing, speech, a horn, birdsong and rain's hiss (acoustics.test.ts). A flat loss under a lowpass cannot follow it band
+ * by band: the cars let the bass under 250 Hz through 3–8 dB louder, 1 kHz 5 dB softer and 8 kHz 14 dB louder.
+ */
+const CLOSED: Cabin = { loss: 22, cutoff: 2000 }
 /**
  * Heard from the driver's seat (§10): closed cabins with the windows up; the Ape's cab is open at the back, and the tractor's
  * glass cab on rubber mounts keeps out less than a car's body (an estimate). A train's cab is
@@ -228,7 +266,7 @@ const L_REF = 120,
 /**
  * The compressed level, dB, that plays at gain 1, a voice's nominal peak (0.5, about −6 dBFS): a running step on stone
  * heard from 1 m (62 dB(A), levels.ts). So the listener's own steps peak near −22 dBFS over a valley near −40 and traffic
- * passing 10 m away near −20; the loudest near sounds (a horn or siren from the seat, a crash a few metres away) go past
+ * passing 10 m away near −20; the loudest near sounds (a horn beside them, a crash a few metres away) go past
  * gain 1 and the master limiter holds them under −1.5 dBFS.
  */
 const FULL_SCALE = L_REF + K * (62 - L_REF)

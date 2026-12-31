@@ -1,11 +1,11 @@
-# Rendering: marks, smoke, blasts, ambient life
+# Rendering: marks, smoke, blasts, crash debris, ambient life
 
-- `DrawEffects` reads the `Skid` and `Explosion` events since the last frame, every vehicle's
+- `DrawEffects` reads the `Skid`, `Explosion` and `Impact` events since the last frame, every vehicle's
   `Damage`, and the `Vehicle`, `Pose`, `Motion` and `Chassis` of every vehicle with the `Weather`
   and `GameClock` for the trails and the ambient life round the player (below), and feeds the
   effects host (`makeEffects` in `src/render/effects.ts`, made in `main.ts`
   beside the registries, passed as the `Effects` service, and `gta.effects` in dev builds). The
-  marks, the smoke, the flames, the falling leaves and the fireflies age by sim time (`Time.step`
+  marks, the smoke, the flames, the crash debris, the falling leaves and the fireflies age by sim time (`Time.step`
   plus the render alpha), so they stand still while the game is paused. They are host state for the
   page's life: nothing loads a save in the browser.
   - Tyre marks (`src/render/marks.ts`): one dynamic mesh for the whole map, a ring buffer of 4,096
@@ -36,9 +36,9 @@
     silhouettes included, and after the marks (render order 1), and it writes no depth.
   - Trails (`src/render/trails.ts`, Weather detail; [weather.md](../weather/look.md#what-it-looks-like)):
     each frame `DrawEffects` hands it every vehicle within the view's reach of the player that
-    moves and stands on its wheels, with the ground under each wheel (`underfoot` over `airAt`,
-    the grip's `groundAt`, `surfaceAt` and `waterAt`, and `groundZ`). A vehicle whose wheels'
-    level (`wheelsAt`) stands over the ground under its middle by more than its springs' sag,
+    moves and stands on its wheels, with the ground under each wheel (`underfoot` over `airAt` and
+    `snowAspect`, the grip's `groundAt`, `surfaceAt` and `waterAt`, and `groundZ`). A vehicle whose
+    wheels' level (`wheelsAt`) stands over the ground under its middle by more than its springs' sag,
     where a wheel there would carry no load, is in the air: it leaves nothing, and its tracks end
     there. From Low, a wheel on ground with at least
     0.1 of snow lays a point every 0.3 m or more into a second ring of 4,096 quads in the tyre
@@ -53,11 +53,12 @@
     neither; the rings keep what they hold, shown again when the level returns.
   - Marks and smoke are lit like the people and cars (the `actor` weather variant: cloud shadows,
     no snow, no wet darkening), so they are not left sunlit under an overcast sky.
-  - Pools (`src/render/pool.ts`): the smoke's puffs, the flames, the blasts' pieces and the falling
-    leaves each live in a `Pool`, the scaffolding they share: live pieces packed at the front of
-    one `InstancedMesh`, each with its floats in one array and a tint per instance. A piece that
-    goes leaves its slot to the last one, and a pool with nothing live now or last frame uploads
-    nothing.
+  - Pools (`src/render/pool.ts`): the smoke's puffs, the flames, the blasts' pieces, the crash
+    debris and the falling leaves each live in a `Pool`, the scaffolding they share: live pieces
+    packed at the front of one `InstancedMesh`, each with its floats in one array and a tint per
+    instance. A piece that goes leaves its slot to the last one, and a pool with nothing live now
+    or last frame uploads nothing. A full pool takes no new piece, but the crash debris's, told
+    where each piece's birth sits in its floats, lets its oldest piece give way to the new one.
   - Damaged engines (`src/render/wrecks.ts`), by the stage of damage
     ([gameplay.md](../gameplay/damage.md#damage)): white smoke from the medium stage (10 puffs a second,
     0.5–0.9 m in radius at their peak, a little bigger than a tyre's 0.4–0.8), black from the severe
@@ -101,6 +102,50 @@
     adding one would recompile them all. All the meshes are in the scene from the first frame, so
     their programs compile behind the title card. The flash writes no depth, so the outline pass
     draws the car's edges as faint lines through it for about 0.2 s.
+  - Crash debris (`src/render/crash-debris.ts`, no switch: it completes a look every preset
+    draws), from the `Impact` events within the view's reach of the player whose vehicle is
+    drawn, each thrown at the drawn moment's sim time. A hit under 7.5 m/s (`CRASH.hard`) throws
+    nothing, nor does a person or an animal struck. The threshold lies past what traffic does to
+    walls on its own: in two minutes round Monzone station (`?seed=3`) AI cars brush the walls
+    129 times, none over 3 m/s ([Steering](../gameplay/traffic.md#steering)). Past the
+    threshold:
+    - What a wall hit struck is the sim's `struckAt` (`src/sim/map/struck.ts`, the audio's
+      `wallAt` reads it too): the nearest trunk, building wall or barrier within 3 m of the contact
+      point, if it is the nearest drive wall, else the bank. A building, a garden wall or a town's
+      wall throws sparks and puffs of dust in its walls' colour (`lookOf`'s `wallHex`, the garden
+      wall's by its line, `stoneMid`); a fence or a guard rail sparks; a cliff, a breakwater or a
+      bank of rock, quarry or scree sparks with grey dust; any other bank gives off brown dust
+      alone. A tree sheds leaves out of its crown in its colour now (its kind's in leaf, its autumn
+      colour from its colouring day, a marcescent oak's dead ones; none bare or from a snag), and
+      a hedge in its green from the point struck: the falling leaves' flight, in a pool of their
+      own. Another vehicle or a train struck throws sparks.
+    - Sparks: 10–36 (more the harder, all of them from 20 m/s) unlit octahedra 0.05–0.1 m in
+      radius, white-hot through yellow and orange to red, thrown from the contact at the car's
+      centre of mass's height at 2.5–7 m/s within 70° of straight back off the wall (every way off
+      another vehicle), falling under gravity and gone when they land or after 0.25–0.55 s. They
+      draw with the blasts' fireball (render order 4).
+    - Glass: a hit of 10 m/s or more (`CRASH.glass`; through a fence or a hedge, the speed breaking
+      it cost the car, `broke.lost`, as the damage reads it) bursts the glass of each face struck,
+      the front, a side or the rear by the face of the car's box the point is nearest in proportion
+      (`zoneOf`, `src/sim/zones.ts`, the audio's zone; a ground hit's by the face that struck, a
+      roof's a side's, none from under), once a face (each vehicle's burst faces are kept until it
+      despawns; a burnt-out shell has none), both vehicles' in a crash between two: 12–24 pale chips
+      0.16–0.26 m long (under the 30° view a smaller chip lying down is less than a texel deep), lit
+      like the cars and pulled toward the camera like the roads they lie on (`glassMaterial`: a
+      road's offset hid every chip on the asphalt), thrown from 0.45 m over the centre of mass at
+      2–5 m/s, within 86° either way out of the face (back off a wall, so they land on the car's
+      side of it and past its body, which hides the ground by its nose from the following camera),
+      tumbling down to the ground on the level nearest the car's where each comes down (`drawnY`, a
+      road ribbon's over the ground), found in three passes, where they lie flat 4 cm over it for
+      6–10 s, then shrink away over 0.5 s.
+    - The pools hold 256 sparks, 192 shards, 96 puffs and 96 leaves; in a pile-up the oldest give
+      way to the newest. Nothing reads a light, so no program recompiles, and every mesh is in the
+      scene from the first frame.
+    - Measured (headless Edge on a desktop GPU, 2026-12-31): six cars crashing at 20 m/s every
+      frame for 2 s, the glass pool full, hold 60 fps. Over 13 runs the slowest frame was
+      16.9–18 ms against 17 ms with no crash, but for one of 33.5 ms and one of 100 ms, each in a
+      tab already through a dozen crash runs and after the crashes had stopped; `impact` and
+      `update` together took at most 1.3 ms of a frame, and the program count stayed at 27.
   - Ambient life (`src/render/ambient-life/`, its graphics switch, on from Medium;
     [the graphics spec](../specs/graphics-quality.md)): two pools round the player, in the scene
     from the first frame and fed by `DrawEffects` while the switch is on (`AmbientLife`, with the
@@ -117,8 +162,8 @@
       its fall), rising straight to 0.1 on its fall day, and a marcescent oak in its dead leaves
       (`Crown` "dead") a tenth of their mean from its fall to its leaf-out (`leafRate`); a gust
       rolling downwind adds a quarter of that per m/s of wind at its peak, of the crowns' first
-      gust's length and pace (40 m, 1.7 rad/s) but not in step with it, and a frame stands for at
-      most 0.25 s of them. A leaf is a quad 0.4 × 0.25 m, twice a
+      gust's length and pace (40 m, at the wind's speed) but not in step with it, and a frame
+      stands for at most 0.25 s of them. A leaf is a quad 0.4 × 0.25 m, twice a
       chestnut leaf so it read as 2–3 texels at 5–8 texels a metre (270 texels tall; 4–6 at 540),
       drawn on both faces in its
       tree's autumn colour (the crowns', `oakDead` for the dead leaves) × 0.85–1.15. It is born in

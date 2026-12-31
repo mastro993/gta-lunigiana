@@ -1,14 +1,15 @@
 /**
  * The audition page's controls (lab.ts): the menus and slider ranges of the params, and each kind's
  * params as first shown, a held voice's and a one-shot's. The crash and speech panels edit flat
- * forms (lab-rows.ts), and the rolling voice's only its speed: the train rolls on along a track of
- * joints as the page plays it.
+ * forms (lab-rows.ts), and the rolling voice's only its speed: the train rolls on over a switch
+ * every 36 m as the page plays it.
  *
  * @module audio/lab-forms
  */
 import { TRAIN_MODELS } from "../sim/rail/models.ts"
 import { AGES, type MeleeContact } from "../sim/schema.ts"
 import { VEHICLE_MODELS } from "../sim/vehicles.ts"
+import { ZONES } from "../sim/zones.ts"
 import { EAR_HEIGHT } from "./acoustics.ts"
 import {
   CRASH,
@@ -22,7 +23,7 @@ import {
 } from "./lab-rows.ts"
 import type { Situation } from "./speech/types.ts"
 import { VALLEY_GUSTS } from "./synth/nature.ts"
-import type { Continuous, OneShot, Surface, Zone } from "./types.ts"
+import type { Continuous, OneShot, Surface } from "./types.ts"
 
 type Crash = Extract<OneShot, { readonly kind: "crash" }>
 type WaterBody = Extract<Continuous, { readonly kind: "water" }>["body"]
@@ -37,8 +38,6 @@ const SURFACES = Object.keys({
   leaves: 0,
   sand: 0,
 } satisfies Record<Surface, 0>)
-/** Every zone of a body. */
-const ZONES = Object.keys({ front: 0, side: 0, rear: 0, under: 0 } satisfies Record<Zone, 0>)
 /** Menus for the string params, or for `kind.param` where kinds differ. */
 export const OPTIONS: Readonly<Record<string, ReadonlyArray<string>>> = {
   model: VEHICLE_MODELS,
@@ -100,7 +99,7 @@ export const RANGES: Readonly<Record<string, readonly [number, number, number] |
 /** A param's slider when nothing else is given: 0…1. */
 export const UNIT_RANGE = [0, 1, 0.01] as const
 
-/** The rolling voice's controls: its speed; the train rolls on along a track of joints (`railsAt`). */
+/** The rolling voice's controls: its speed; the train rolls on over a switch every 36 m (`railsAt`). */
 interface RailsForm {
   readonly kind: "rails"
   readonly v: number
@@ -141,6 +140,7 @@ export const HELD = {
   water: { kind: "water", body: "stream", flow: 0.6 },
   wind: { kind: "wind", strength: 0.6, forest: 0.3, gusts: VALLEY_GUSTS },
   crickets: { kind: "crickets", density: 0.7, celsius: 15 },
+  cicadas: { kind: "cicadas", density: 1 },
   rain: { kind: "rain", rate: 4, forest: 0.3, built: 0.2, water: 0 },
   roof: { kind: "roof", rate: 4 },
   rails: { kind: "rails", v: 22 },
@@ -192,5 +192,5 @@ export const PLAYED = {
   yelp: { kind: "yelp", size: 1 },
   meow: { kind: "meow", size: 1, yowl: false },
   hiss: { kind: "hiss", size: 1 },
-  thunder: { kind: "thunder", distance: 1500, ears: EAR_HEIGHT, bolt: true, seed: 1 },
+  thunder: { kind: "thunder", distance: 1500, ears: EAR_HEIGHT, bolt: true, seed: 1, celsius: 15 },
 } as const satisfies { readonly [K in OneShot["kind"]]: Extract<Form, { readonly kind: K }> }

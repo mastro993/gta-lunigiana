@@ -21,12 +21,12 @@ Grand Theft Auto: Lunigiana is a Ritmo ECS simulation (`src/sim`), the browser h
 |---|---|
 | systems, schedules, state, input, rendering, HUD, checks | [docs/architecture.md](docs/architecture.md) |
 | the player, vehicles, traffic, people and their reactions, animals, score, tuning | [docs/gameplay.md](docs/gameplay.md) |
-| the game clock, the map's place, sun and moon, the national climate model, odds and day plan and their sources, weather, the season's snow and the woods' leaves, grip, lightning, how the weather looks and sounds | [docs/weather.md](docs/weather.md) |
+| the game clock, the map's place, sun and moon, the national climate model and why it matches no station, odds and day plan and their sources, weather, the season's snow and the woods' leaves, grip, lightning, how the weather looks and sounds | [docs/weather.md](docs/weather.md) |
 | the rivers' flow and its calibration, their depth and current, wading and swimming, vehicles in the water, the shore walls, how the water looks | [docs/water.md](docs/water.md) |
 | the map build, its sources, the file format, the data's limits | [docs/map.md](docs/map.md) |
 | rebuilding the maps, the raw inputs and how to change them | [docs/map/inputs.md](docs/map/inputs.md) |
 | adding a part, the runbook's tools | [docs/map/adding-a-part.md](docs/map/adding-a-part.md), [docs/map/tools.md](docs/map/tools.md) |
 | sounds, acoustics, calibration, audio tests | [docs/audio.md](docs/audio.md) |
 | the towns, castles, passes and roads each part holds | [docs/places.md](docs/places.md) |
-| every key and touch control, the HUD | [docs/controls.md](docs/controls.md) |
+| every key, gamepad and touch control, the HUD | [docs/controls.md](docs/controls.md) |
 | every `pnpm` script, the repository layout, seeds, dev tools | [docs/development.md](docs/development.md) |

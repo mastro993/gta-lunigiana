@@ -18,7 +18,8 @@ driving, a train too.
 Browsers allow audio only after a user gesture, so the AudioContext is made on the first trusted
 `keydown`, `pointerdown` or `touchend` with user activation once the speaker exists (made during the
 last loading steps): normally the key or tap that dismisses the title card (Esc does not count).
-Until then nothing plays and no sound time passes. The gesture's own task builds only the context,
+A gamepad's buttons send no event, so the menus' pad (`src/hud/gamepad.ts`) calls `speaker.unlock` while
+one is down, which starts the sound only where the browser counts it as an activation. Until then nothing plays and no sound time passes. The gesture's own task builds only the context,
 the noise kit (`makeKit`, `src/audio/buffers.ts`) and the mixer. The kit's samples take ≈ 17 ms in Node; ≈ 7 of them are the gust
 signal, which turns each sine by a rotation per sample instead of calling `Math.sin` (three times
 slower). Each one-shot then pre-renders its buffers in tasks of its own: the crash and the explosion
@@ -48,7 +49,7 @@ the settings are open).
 
 ### Loops made ahead
 
-The scrape's nine surfaces, the running water's three bubble textures, the rain's drops and bubbles
+The scrape's ten surfaces, the running water's three bubble textures, the rain's drops and bubbles
 and its drumming on a car are rendered in plain TypeScript, 3–6 s each (`loopsOf`,
 `synth/loops.ts`), 9 MB in all at 44.1 or 48 kHz. Once every one-shot has pre-rendered its buffers,
 the speaker calls the voices' own `prepare`, one voice after another: it makes the loops one at a
@@ -59,11 +60,11 @@ first frame after the key, and the rain if it is raining. The rain and its drumm
 rain the drumming is wanted as soon as the player gets into a car, and no stream or fountain is
 heard at the spawn. A `prepare` that fails mutes nothing: the voice makes the loop itself when it is
 heard. In Chrome on a 4-core container without a GPU (medians of 5 or 6 sessions, range in brackets)
-all fifteen take some 100 tasks of 2 ms, 4.4 at worst, and are ready 1.5 s (1.4–1.8) after the key.
-A wall's first scrape then takes 1.2 ms (0.7–2.6) of its frame instead of 27.5 (0.7–62.7); the first
-rain takes 1.2 ms (1.1–1.3) instead of 14.9 (14–16.6), its first drumming 0.9 (0.8–1.2) instead of
-15.8 (15–20.9). With the CPU slowed 4x the rain's are ready some 13 s after the key, all of them
-only some 28–44 s after it.
+the fifteen there were then took some 100 tasks of 2 ms, 4.4 at worst, and were ready 1.5 s
+(1.4–1.8) after the key. A wall's first scrape then takes 1.2 ms (0.7–2.6) of its frame instead of
+27.5 (0.7–62.7); the first rain takes 1.2 ms (1.1–1.3) instead of 14.9 (14–16.6), its first drumming
+0.9 (0.8–1.2) instead of 15.8 (15–20.9). With the CPU slowed 4x the rain's are ready some 13 s after
+the key, all of them only some 28–44 s after it.
 
 ### Failures
 
@@ -142,7 +143,7 @@ Each continuous kind has Hold / Release and each one-shot Play, with a control f
 (sliders, menus, checkboxes): the engine's `model` (the vehicles' and the ATR 220's), `rpm`
 (0–7000), `load`, `variant`, `damage` and `misfire`, the tyres' `speed`, `skid`, `slip` and the
 ground's `wet` and `snow` (0–1). The rolling voice's only control is its speed `v` (−40 to 40 m/s):
-an ATR 220 rolls on along joints 36 m apart as the page plays it (`railsAt`), so its axles clack;
+an ATR 220 rolls on over a switch every 36 m as the page plays it (`railsAt`), so its axles clack;
 the brakes' `speed` (0–8 m/s) and `brake`, a train's honk's `urgent`. The crash's are flat: speed
 and mass (0.1–30 t) sliders, the `model` and `zone` of the body that hits, `against` (a material for
 a wall or the ground, or a model for a car, struck on its `struck` zone) and the `surface`. Speech's
@@ -156,13 +157,13 @@ rain's and the roof's `rate` (0–60 mm/h) and the rain's ground shares, the win
 crickets' `celsius` (−5 to 30 °C), the owl among the birds, the step's `snow`, and the thunder's
 `distance` (30 m to 15 km), `ears` (−400 to 1,000 m), `bolt` and `seed` (1–1,000). Thunder is heard
 from its own distance (the slant range to its channel for an in-cloud flash), at once, aloft, with
-only the cabin's lowpass (its air is in its render). Every one-shot's direct gain is shown and
-played under its `MOST_DB` cap, as the game plays it. The first press starts the audio.
+only the cabin's lowpass (its air is in its render). Every one-shot's direct gain and every held
+voice's is shown and played under its `MOST_DB` cap, as the game plays it. The first press starts the audio.
 
 ### Render all
 
 **Render all** (also `window.lab.renderAll()`, which returns the rows) renders every voice and
-shot offline at 48 kHz at a few representative params (195 renders: 107 voices and 88 shots, each
+shot offline at 48 kHz at a few representative params (197 renders: 109 voices and 88 shots, each
 shot given 22 s, room for a 20 s thunder) and tabulates peak, RMS (dBFS), spectral centroid
 (`measure.ts`), NaNs and length. It flags silence (peak under 1e-4), clipping (over 0.95), an
 engine as new at the redline under full load peaking outside 0.42–0.6 ("off nominal": its trim
@@ -188,11 +189,12 @@ guard rail at 2.5, where it squeals. Speech is said by a man chatting, a woman r
 greeting and a girl laughing, and yelled in fright, anger, shock and surprise by a man, a woman, an
 elder woman and a boy, a fresh line each run; the animals give a moo at 0.85 and at 1.15 of a cow's
 size, a grunt, a squeal, a yelp, a meow and a yowl, and a hiss. The weather's rows: the wind's
-squalls (strength 1, gusts 1); the crickets at 5 °C, their slowest chirp; the rain at 1 mm/h on open
-ground, 10 in the woods, 6 on a river (its plinks at their loudest), 60 on a village by the river
-and 60 on open ground; the roof at 1, 10 and 60 mm/h; the owl; a step in snow; and thunder from
+squalls (strength 1, gusts 1); the crickets at 5 °C, their slowest chirp; the cicadas, a few
+(density 0.2) and the full chorus, which peaks near 0.5; the rain at 1 mm/h on open ground, 10 in
+the woods, 6 on a river (its plinks at their loudest), 60 on a village by the river and 60 on open
+ground; the roof at 1, 10 and 60 mm/h; the owl; a step in snow; and thunder from
 bolts 300 m, 2 km and 8 km away and an in-cloud flash overhead. The trains' rows: the ATR 220's
-power pack at its rated 1800 rpm under full power and idling; an ATR 220 rolling on over the joints
+power pack at its rated 1800 rpm under full power and idling; an ATR 220 rolling on over switches
 at 130, 80 and 20 km/h (its params changed frame by frame, `railsAt`); its brakes at 2 m/s braking
 at 0.6 and at 4 m/s at 0.3; the crossing's bell; the player's horn; an AI train's long blast and its
 alarm. An engine with `inside` ticked plays through no cabin, as the game plays the listener's own
@@ -203,9 +205,10 @@ blackbird's thin "seee" (30 % of its calls) peaks at 0.25 yet is 6 dB louder ove
 "chink" series at 0.5; and a plain meow peaks at 0.126, `MEOW_QUIET` (12 dB) under its yowl.
 
 The page places every sound with the director's own facts: the levels from `levels.ts` through
-`hear` in `hearing.ts`, the source at ear height over open, flat ground with nothing in the way, no
-Doppler, masked against the day's 35 dB(A), and the wind and rain beds and the roof compressed at
-their levels at the ears as `world.ts` does. A train's wheels are heard as its whole 55.6 m length
+`hear` in `hearing.ts`, the source at ear height over open, flat ground with nothing in the way, in
+air at 15 °C (a thunder's render takes its own `celsius`), no Doppler, masked against the day's
+35 dB(A), and the wind and rain beds and the roof compressed at their levels at the ears as
+`world.ts` does. A train's wheels are heard as its whole 55.6 m length
 broadside at that distance, the line source's level there. Its controls' tables (the menus, the
 sliders' ranges, each panel's first params) are in `lab-forms.ts`; the page loads no map.
 Only water is a stand-in: a point source, the river (the Lucido) and the stream (a 4 m one) at their

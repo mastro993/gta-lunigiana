@@ -38,8 +38,9 @@ one lies (over the map's top it can still whiten north faces), else from the map
 highest node, `MAP.tiles`: 2018.3 m on the shipped map), down toward the freezing level at 150 m
 per game hour for each mm/h, × `orographic` at the line (`SNOWING`). Otherwise it rises by a
 degree-day melt of 1 m per game hour for each °C above 0 at the line, twice that under rain
-(`MELTING`), and once 408 m over the map's top (`SNOW_REACH`: the steepest face that holds snow,
-at the edge's highest reach) no snow is left. It never falls below the map's lowest ground less 50
+(`MELTING`), and once over the map's top by the day's reach (`snowReach`: the steepest face that
+holds snow, under the day's aspect, at the edge's highest reach; 221 m in mid-March, 762 m in
+mid-December) no snow is left. It never falls below the map's lowest ground less 50
 m (−66 m on the shipped map, whose lowest node is −16.0 m, the sea's floor off Lerici in the
 coast's tiles, −11.0 m in the Gulf of La Spezia in tile −12_−5 before them), so all the map can lie
 white. The rates are design values fitted to
@@ -47,19 +48,22 @@ Capozzi et al.'s snow-cover days ([Snow](calibration.md#snow)).
 
 ### Aspect and slope
 
-The line stands 440 m lower (`SNOW_ASPECT`) for each unit of the ground's normal that points north,
-higher on a south face: a 30° north face (its normal 0.5 north) holds snow 220 m under level
-ground's line, a 30° south face only 220 m over it. North faces see less sun, and the snow lasts
-there: MODIS over Lunigiana measures the fit ([The season's snow line](#the-seasons-snow-line)).
+The line stands lower by the season's snow aspect (`snowAspect`, `climate.ts`) for each unit of
+the ground's normal that points north, higher on a south face: 901 m a unit in mid-December, 197 m
+in mid-March, so a 30° north face (its normal 0.5 north) holds snow 450 m under level ground's line
+in December and 99 m under it in March, a 30° south face as far over it. North faces see less sun,
+the less the lower it stands, and the snow lasts there: MODIS over Lunigiana measures it month by
+month ([The season's snow line](#the-seasons-snow-line)).
 Faces steeper than about 50° (the normal's up part under 0.64, `ROCK_NORMAL_Y`, which the terrain
 paints as bare rock) hold none, and it thins out from about 37° (0.8, `SNOW_SETTLES`). Which way the
 ground faces is the terrain mesh's own triangle (`facingAt`, `src/sim/map/ground.ts`, the cell split
 as the renderer draws it); a road, a bridge deck, a platform or a tunnel's floor counts as level.
-The wheels (`VehiclePhysics`, the traffic's caution and the tyres' sound, through `underfoot`,
-`src/sim/sky/underfoot.ts`: `groundAt` with `facingAt` bound, reading the map's tiles at the point, so
-only where they are in memory) and the footsteps' crunch (`snowCoverAt`) read it; the rail, the HUD's
-readout and the sounds' ambience take level ground. A face too
-steep for the snow takes the weather's wet where it shows bare.
+The wheels (`VehiclePhysics`, the traffic's caution and the tyres' trails and sound, through
+`underfoot`, `src/sim/sky/underfoot.ts`: `groundAt` with `facingAt` and the day's aspect bound,
+reading the map's tiles at the point, so only where they are in memory) and the footsteps' crunch
+(`snowCoverAt`) read it, both out of [shelter](#shelter); the rail, the HUD's readout and the
+sounds' ambience take level ground. A face too steep for the snow takes the weather's wet where it
+shows bare.
 
 ### The ragged edge
 
@@ -74,15 +78,37 @@ is where the grip drops, north faces and steep ones included.
 Below the edge, a band 100 m deep (`MELT_BAND`) runs wet with meltwater where the air at that height
 is above 0 °C, fully from 1 °C (`MELT_FULL`), wetter toward the snow. Snowmelt wets only that band,
 never the map's `wet` (the lead's call): sunny valley roads 1000 m under the snow stay dry. On a
-clear 15 January on the shipped map, a new game's (seed 1) settled clear, from the season's 952 m
-snow line, the map's `wet` stays 0 all day; by 11:00 (the line at 3.5 °C) the band wets the mountain
+clear 15 January on the shipped map, a new game's (seed 1) settled clear, from the season's 880 m
+snow line, the map's `wet` stays 0 all day; by 11:00 (the line at 3.8 °C) the band wets the mountain
 roads within 100 m under the line, while the line climbs through the afternoon. In a frost the band
 stays dry.
 
+### Shelter
+
+Where something stands over the ground no rain or snow reaches it: `underfoot` gives dry, bare
+ground (`sheltered`, `src/sim/sky/underfoot.ts`) on a road tunnel's floor from mouth to mouth
+(`boreAt`), on a building passage's road under its house from end to end, and under a bridge's
+deck, its slab as drawn (the carriageway and 0.4 m either side, `DECK_SLAB`), more than 2 m
+(`ONE_LEVEL`) over the ground. The house's wall stands square across a passage's end that opens
+onto the street, so the street past it gets the weather however wide the road; where another
+passage carries on from an end, the corner between them stays covered. The hill over a bore and
+the deck a wheel stands on get the weather. So the grip, the traffic's caution, the tyres' trails
+and sound and the footsteps' crunch find dry ground in the SR445's tunnel by Groppoli, in Via
+Casola's passage and under the SR445's viaduct by Gragnola, whose deck stands 6 m over the road
+below, as a train finds dry rail in its tunnels
+([Train physics](../gameplay/trains.md#train-physics)). Only wet or snowy ground looks for a
+shelter over it: a look costs about 160 ns in Node against 11 ns for the open ground's (24,112
+wheel points round Monzone station and Gragnola on a wet day, 2026-12-31).
+
 ### Where it falls short
 
-One wetness and one snow line serve the whole map, so tunnels and bridges get wet and white too, and
-a road takes the level line where the slope it cuts across holds snow lower or higher.
+One wetness and one snow line serve the whole map, and a shelter keeps off all of them or none: the
+rain and the snow fall straight down, so none blows in at a tunnel's mouth or under a deck's edge,
+and a deck keeps the ground under it dry however high it stands, a viaduct over a valley as an
+underpass does. A rail bridge shelters no road under it. The renderer still draws a bore's road, a
+building passage's and the ground under a deck wet and white
+([Rendering: road tunnels](../architecture/render-tunnels.md#limits)). A road takes the level line
+where the slope it cuts across holds snow lower or higher.
 
 ### The rivers
 
@@ -101,36 +127,66 @@ aspect fit `groundAt` and the renderer apply.
 
 - **The measure.** NASA's MODIS snow cover (the normalised difference snow index of MOD10A1 and
   MYD10A1, Terra and Aqua) through NASA's GIBS imagery: every second day from 1 November to 31 May
-  of the ten seasons 2015/16–2024/25, 2,016 images of 156 × 116 pixels over 9.62–10.32 E and
+  of the 23 seasons 2002/03–2024/25, 4,763 images of 156 × 116 pixels over 9.62–10.32 E and
   43.98–44.50 N, crossed with a 100 m elevation model averaged over 500 m. A pixel is snowy at an
   index of 10 or more, and a half-month counts where snow was seen at least once in it. The line is
-  the height where half the seasons saw snow, straight between 100 m bands.
+  the height where half the seasons saw snow, straight between the 100 m bands of land (5 pixels
+  or more each) from the lowest that reaches half.
+- **Which seasons.** Each counts both satellites: with Terra's looks alone, half as many, snow is
+  seen less often, and the ten seasons' December line stands 406 m higher (1274 m against 868), so
+  2000/01 and 2001/02, before Aqua, are left out. A season's half-month counts where it has 10
+  images or more: GIBS serves no readable image for most of December 2022 to March 2023, so that
+  winter's December to March is left out, as is early April 2022 (7 images).
 - **Level ground and the aspect.** In each half-month the line is found in nine classes of the
-  slopes' north part (the unit normal's horizontal north component, −0.34 to +0.33 at the classes'
-  means) and fitted straight: its value at 0 is level ground's line, its slope the aspect.
+  slopes' north part (the unit normal's horizontal north component; ninths of the land's pixels,
+  −0.32 to +0.29 at the classes' means) and fitted straight: its value at 0 is level ground's line,
+  its slope the aspect. Where fewer than seven classes reach half, level ground's line is every
+  slope's at once.
 - **The table.** `SNOW_SEASON` holds level ground's line at mid-month, the mean of the month's two
   halves, and the line runs straight between the months' middles:
 
   | Month | First half, m | Second half, m | `SNOW_SEASON`, m |
   |---|---|---|---|
-  | November | 1601 | 1113 | 1357 |
-  | December | 733 | 984 | 859 |
-  | January | 979 | 872 | 926 |
-  | February | 1249 | 1417 | 1333 |
-  | March | 1369 | 1444 | 1407 |
-  | April | 1762 (every slope at once) | about 1980 | 1870 |
+  | November | 1542 | 1214 | 1378 |
+  | December | 743 | 841 | 792 |
+  | January | 951 | 757 | 854 |
+  | February | 980 | 1239 | 1109 |
+  | March | 1116 | 1357 | 1237 |
+  | April | 1560 | 1719 (every slope at once) | 1640 |
 
-  In late April no band reaches half (28–42 % from 1500 to 1800 m, rising about 4.5 points a
-  100 m), so its 1980 m is extrapolated. May's 2600 m and October's 2400 m carry the line off the
-  map's tops (October's meets early November's 1601 m late on the 8th; 1618 m at noon), and June to
-  September lay none (`NO_SNOW`). On the shipped map the season's snow can lie on some face from 16
-  October to 9 May (on lucido alone, under its 1799 m top, from 23 October to 29 April).
-- **The aspect.** One slope with an intercept per half-month, over the ten half-months from November
-  to March, gives −436 m for each unit of north (`SNOW_ASPECT`, 440). It runs from −832 and −888 in
-  December and −816 and −669 in January, when the low sun leaves north faces in shade all day, to
-  −112 and +18 in March; in April only the north classes still hold snow, too few to fit. The same
-  images give issue #16's table (the lowest 100 m band on the line by region and aspect class) to
-  the band.
+  In late April only the four classes facing north reach half, and every slope's line just does
+  (49 % in the band from 1600 m, 50 % from 1700 m). In May no band reaches half (the 1700 m band
+  20 % and 21 %), and no image covers October: May's 2600 m and October's 2400 m are design values
+  that carry the line off the map's tops (October's meets early November's 1542 m early on the
+  11th; it stands 93 m over it on the 8th, the half's middle), and June to September lay none
+  (`NO_SNOW`). On the shipped map the season's snow can lie on some face from 16 October to 8 May
+  (on lucido alone, under its 1799 m top, from 21 October to 30 April).
+- **Against the ten seasons before.** The ten seasons 2015/16–2024/25 alone, with every half-month
+  counted, give the earlier table back within 9 m a month (1365, 868, 931, 1339 and 1409 m from
+  November to March, against 1357, 859, 926, 1333 and 1407) and early April's 1767 m (1762). The 23
+  seasons lie 67–230 m lower from December to April, as the earlier record's note of a poor decade
+  expected, and 21 m higher in November.
+- **The aspect.** Each half-month's fit gives its slope too, m lower for each unit of north;
+  `SNOW_ASPECT` holds the mean of the month's two halves, and `snowAspect` runs straight between the
+  months' middles:
+
+  | Month | First half | Second half | `SNOW_ASPECT` |
+  |---|---|---|---|
+  | November | −240 | −764 | 502 |
+  | December | −890 | −912 | 901 |
+  | January | −903 | −695 | 799 |
+  | February | −456 | −258 | 357 |
+  | March | −215 | −178 | 197 |
+  | April | −321 | too few classes | 321 |
+
+  It is deepest in December and January, when the low sun leaves north faces in shade all day. In
+  late April only the four north classes still hold snow, too few to fit, so April takes its first
+  half's; the months that lay no snow hold the nearest month's (May to July April's, August to
+  October November's). One slope with an intercept per half-month, over November to March, gives
+  −551 over the 23 seasons and gave −436 over the ten (the 440 the game held all year before),
+  missing the months' own by 190–350 m a unit in five of the six months with snow. The ten seasons
+  2015/16–2024/25 give issue #16's table (the lowest 100 m band on the line by region and aspect
+  class) to the band.
 - **The pistes** (issue #26). `groundAt` reads the height, the aspect and the slope and no land
   cover, so the Zum Zeri pistes ([Pistes and lifts](../map/features-ski.md#pistes-and-lifts): grass cleared of its
   woods, inside the window the snow was measured over) whiten with the line as the ground round

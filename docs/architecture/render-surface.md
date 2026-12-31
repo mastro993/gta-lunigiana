@@ -16,6 +16,7 @@ never recompiles a shader.
 | `actorMaterial` | `actor` | people, animals, trains, burnt-out wrecks, tyre marks, smoke | cloud shadows only |
 | `vehicleMaterial` | `actor` | road vehicles, until one burns out | cloud shadows, Shine |
 | `bloodMaterial` | `actor` | blood pools, pulled toward the camera like the decals | cloud shadows only |
+| `glassMaterial` | `actor` | a crash's glass, pulled toward the camera like the decals | cloud shadows only |
 | `coverMaterial` | `terrain`, keyed `weather-cover` | the ground cover's tufts, flowers and stones ([Ground cover](render-ground-cover.md)) | as the terrain, the snow sinking each shape at its root; no wood floor's litter |
 
 ### Patching, snow and wetness
@@ -27,10 +28,11 @@ never recompiles a shader.
   them ([See-through cut](render-cut.md)).
 - The snow cover and the wetness are the sim's (`groundAt`): the snow edge's lattice hash and value
   noise are ported to 32-bit unsigned GLSL, with the sim's `EDGE`, `FEATHER`, `MELT_BAND`,
-  `MELT_FULL`, `SNOW_ASPECT`, `ROCK_NORMAL_Y` and `SNOW_SETTLES` written into the shader text, so the
-  white edge on screen is where the tyres lose grip. The season's snow line and its aspect are in
+  `MELT_FULL`, `ROCK_NORMAL_Y` and `SNOW_SETTLES` written into the shader text and the day's snow
+  aspect in a uniform (`uSnowAspect`, `snowAspect` in `applySurface`), so the white edge on screen is
+  where the tyres lose grip. The season's snow line and its aspect are in
   [weather.md](../weather/ground.md#the-seasons-snow-line): on the terrain (`WEATHER_ASPECT`, the terrain
-  variant's alone) the line stands `SNOW_ASPECT` m lower for each unit of the face's normal toward
+  variant's alone) the line stands `uSnowAspect` m lower for each unit of the face's normal toward
   the north, as the sim's `facingAt` gives the same triangle (`terrain.test.ts` compares every face
   of a chunk); a crown (`WEATHER_TREE`) takes its tree's ground face (`treeNorth()`, an olive's
   level) at its own height; and roads, decks and roofs take the level line, as `facingAt` gives
@@ -58,12 +60,12 @@ never recompiles a shader.
   deepest), the rest 0. The shader draws a lake's and a river's shallows and depth under it and
   over them the sea's colour, from its shallows' (`PALETTE.seaShallow`) to the deep sea's over
   0–6 m, and on the sea's own water, which no river lifts, its foam wherever it is under 0.3 m
-  deep, a crisp edge ([water.md](../water/look.md)). The two attributes cost nothing
-  measurable: on Lunigiana at the start (seed 7, dev server) the JS heap after GC is 191 MB with
-  them and without, the chunks within 640 m of Monzone station build in 174 ms (177 without, Node,
-  the third pass); on the retired coast test region 110 m off Marinella's beach, where the chunks within 640
-  m hold 802,944 water vertices, 78–79 MB (77 without) and 212 ms (202), and both hold 60 fps with
-  no frame over 16.8 ms (2026-11-17).
+  deep, a crisp edge, and none of the current's streaks ([water.md](../water/look.md)). The two
+  attributes cost nothing measurable: on Lunigiana at the start (seed 7, dev server) the JS heap
+  after GC is 191 MB with them and without, the chunks within 640 m of Monzone station build in 174
+  ms (177 without, Node, the third pass); on the retired coast test region 110 m off Marinella's
+  beach, where the chunks within 640 m hold 802,944 water vertices, 78–79 MB (77 without) and 212 ms
+  (202), and both hold 60 fps with no frame over 16.8 ms (2026-11-17).
 ### Cost
 
 - Cost: +0.015 ms a render at Monzone with snow, wet, clouds and wind on (0.25–0.27 ms against
@@ -117,9 +119,9 @@ order.
   is missing from the stand-ins.
 - Transparent objects draw in an explicit `renderOrder` (`DRAW_ORDER` in `src/render/order.ts`),
   so their order never depends on three's sort by distance: blob shadows 0, tyre marks 1, smoke
-  (tyres, engines, blasts), the falling leaves and the x-ray proxies 2, a wreck's flames and a
-  blast's flash 3, a blast's fireball and embers 4, bolts 5, rain and snow 6, the lamp beams and the
-  fireflies 7. The x-ray proxies and
+  (tyres, engines, blasts) and a crash's dust, the falling leaves (a crash's too) and the x-ray
+  proxies 2, a wreck's flames and a blast's flash 3, a blast's fireball and embers and a crash's
+  sparks 4, bolts 5, rain and snow 6, the lamp beams and the fireflies 7. The x-ray proxies and
   the ground cover are opaque, and three draws the opaque list by the same order before the
   transparent one: the proxies after the opaque world, the cover (3) after them, so a tuft never
   lights a proxy. The blob shadows draw
@@ -162,9 +164,9 @@ order.
   16 after a tour of the map's corners, Monte Sagro and Viano at every hour and regime, bolts and a
   night drive): `weather-solid`, `-terrain`, `-cover` (the ground cover's, since 2026-12-19), `-road`, `-water` and `-tree`; `weather-actor` four
   times (people, animals, cars in `vehicleMaterial`, trains, the crossings' arms and blood pools;
-  marks with vertex alpha; instanced smoke and the falling leaves; a blast's instanced debris); the
+  marks with vertex alpha; instanced smoke and the falling leaves; a blast's instanced debris and a crash's glass); the
   glow and lamp materials (the vehicle and signal lamps share one); rain and snow; the lamp beams;
   the fireflies' points; the bolts' line material;
-  the fire (a wreck's flames, a blast's flash, fireball and embers); the x-ray; two depth programs;
+  the fire (a wreck's flames, a blast's flash, fireball and embers, a crash's sparks); the x-ray; two depth programs;
   the post pass, the bloom's bright pass and blur, and the present pass. All but the present pass
   write linear colour into a target.

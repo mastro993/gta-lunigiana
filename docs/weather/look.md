@@ -8,8 +8,8 @@ and shows the odds behind them. The layout and the store are in
 
 - **The clock**: Rome's wall-clock time as a 24-hour "HH:MM", the minutes cut as a clock cuts them
   (`clockText`, `src/hud/clock.ts`), top centre, or under the score on screens 600 px wide or less.
-- **The readout**: a word and the air's temperature where the player stands, "Rain · 9 °C"
-  (`weatherText`): `conditionsAt` at the player's ground height, rounded to the whole degree, and
+- **The readout**: a word and the air's temperature where the player stands, "Pioggia rain · 9 °C"
+  (`weatherReadout`): `conditionsAt` at the player's ground height, rounded to the whole degree, and
   the word from `describeWeather` (`src/sim/sky/readout.ts`), what a person standing there sees
   rather than the regime the weather moves toward. It takes the first that applies:
   1. Storm: storm activity 0.3 or more and 0.5 mm/h or more falling.
@@ -20,28 +20,33 @@ and shows the odds behind them. The layout and the store are in
   5. Windy: a low-ground wind of 7 m/s or more.
   6. The cover: Clear under 0.2, Fair under 0.5, Cloudy under 0.85, else Overcast.
 
-  On `DEFAULT_START`'s 22 October a new game at the spawn reads "08:00" and "Clear · 8 °C"
-  (8.3 °C), before the anomaly eases toward the day's air mass. The words are English
-  (`lang="en"`), and the readout is no live region, so screen readers are not told every minute.
+  The word reads as the HUD's other labels do, Italian with the English in small type beside it
+  (`lang="en"`), each kind as the Aeronautica Militare's and the regional ARPA services' symbol
+  legends name it: Sereno (Clear), Poco nuvoloso (Fair), Nuvoloso (Cloudy), Coperto (Overcast),
+  Nebbia (Fog), Pioviggine (Drizzle), Pioggia (Rain), Pioggia e neve (Sleet), Neve (Snow),
+  Temporale (Storm) and Ventoso (Windy). On `DEFAULT_START`'s 22 October a new game at the spawn
+  reads "08:00" and "Sereno clear · 8 °C" (8.3 °C), before the anomaly eases toward the day's air
+  mass. The readout is no live region, so screen readers are not told every minute.
 - **The debug menu** (P, dev builds) has a Time and a Weather area above the handling.
   - Time: the rate (Stopped, Normal at 1 min/s, ×10, ×60 game seconds a step), the time of day, the
     date, sunrise and sunset buttons from `sunTimes`, and the sun and the moon over `place()`.
-  - Weather: Auto (left to the day's plan: "each day is drawn from the month's odds with the
-    weather seed, and its plan sets the regime hour by hour") and one button per regime; "Settle
+  - Weather: Auto (left to the day's plan: "each day is drawn from its odds with the weather
+    seed, and its plan sets the regime hour by hour") and one button per regime; "Settle
     now", which in Auto sends one request, `{ regime: null, settle: true }`, handing the weather
     back to the day's plan and settling on its regime; and readouts of the regime ("Cloudy, next
     change in 4 h 14 min": until the plan takes over, then until its next change that day, else
     midnight; "Rain, held" when forced), the air, the ground, the snow line, the wind, the sky and
     the weather seed, the 32-bit state in hex (`?seed=1` reads 0x9e3779b8).
-  - Odds (*month*): Rome's calendar month, the one a day's plan belongs to, with a line naming the
-    map's latitude, then one row per `DayOdds` field from `oddsAt` at the map's latitude, snowfall
+  - Odds (*day month*): Rome's date, the day a plan belongs to, with a line naming the map's
+    latitude, then one row per `DayOdds` field from `oddsAt` at the map's latitude, snowfall
     at the player's ground height (the map's floor before there is a player): Rain "…, 1 mm or
     more", Heavy rain "…, 10 mm or more", Rainstorm "…, 20 mm or more", Thunder, Snowfall "… at
     209 m", Fog "…, on the low ground", Clear-ish "…, 4/8 cloud or less", Overcast "…, rain days
     included", Windy "…, over 20 knots". A chance reads whole from 10 %, to a tenth under it,
     "< 0.1 %" when above 0 but too small to show, "0 %" only at 0. On 23 October 2026 at the spawn
-    (209 m) the rows read 27 %, 10 %, 4.6 %, 11 %, < 0.1 %, 15 %, 52 %, 35 % and 2.8 %; on
-    15 January 23 %, 6.4 %, 2.5 %, 3.0 %, 6.8 %, 29 %, 45 %, 31 % and 6.1 %.
+    (209 m) the rows read 28 %, 11 %, 4.9 %, 10 %, < 0.1 %, 17 %, 50 %, 37 % and 3.1 %; on
+    15 January 22 %, 6.0 %, 2.4 %, 2.2 %, 6.4 %, 31 %, 44 %, 30 % and 6.2 %. They move day by day
+    ([The national odds](climate.md#the-national-odds)).
 
   The time and the weather set there are not kept across loads (the handling knobs are). In dev,
   `gta.sky` is the same store, for scripts.
@@ -81,9 +86,11 @@ the sky's colour, so ridges stand in paler layers, warm ones with the sun low.
 
 ### Weather
 
-An overcast sky dims and greys the light and casts no shadows; rain greys and dims it further, a
-thunderstorm darkens it more and turns the lamps on. Clouds cast shadows straight down, locked to
-the world and drifting at 2.5 × the wind; the shaded share of the ground equals the cloud cover, so
+An overcast sky dims and greys the light and casts no shadows, and by day the eye adapts to it, so
+an overcast noon reads as a grey day and not as dusk
+([Lights](../architecture/render-sky.md#lights)); rain greys and dims it further, a thunderstorm
+darkens it more and turns the lamps on. Clouds cast shadows straight down, locked to the world and
+drifting at 2.5 × the wind; the shaded share of the ground equals the cloud cover, so
 a cloudy sky keeps sunny gaps. At night the weather dims the sky's light only 0.15 as much, as low
 cloud glows with the valley's lights.
 
@@ -136,8 +143,9 @@ about 57 mm/h at 16:9 and 38 at 21:9, snow to about 54 and 33.
 roofs (not on people, animals, vehicles or trains, nor on a blood pool, a crossing's arm or a
 blast's debris, which share their material) as pale single texels, more as it rains harder (2% of 0.25 m cells a tick at
 10 mm/h at the focus, at most 5%), changing 3 times a second and held still under reduced motion;
-and every wheel rolling where snow lies on the road (`groundAt`, as the grip reads it) leaves a
-track a tyre wide in the slush rut's colour, darker as the snow is deeper, that fades over 60 s.
+and every wheel rolling where snow lies on the road (`underfoot`, as the grip reads it, so none in
+a tunnel or under a deck: [Shelter](ground.md#shelter)) leaves a track a tyre wide in the slush
+rut's colour, darker as the snow is deeper, that fades over 60 s.
 At High a vehicle faster than 4 m/s also throws pale spray from its rear wheels on a wet road and
 dust in the ground's colour on a dry gravel, dirt or sand one, more the faster it goes; none from
 a wheel under water or from a vehicle in the air, whose tracks end where it leaves the ground.

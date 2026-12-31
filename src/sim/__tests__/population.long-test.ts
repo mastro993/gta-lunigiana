@@ -1,17 +1,15 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Keyboard } from "@typeonce/ritmo-browser"
 import { Vec2 } from "@typeonce/ritmo-math"
 
 import {
   Animal,
-  bindings,
   Dead,
   Follows,
   Footing,
   Game,
-  KeyboardInput,
+  PlayerInput,
   makeRuntime,
   Pedestrian,
   Person,
@@ -23,8 +21,9 @@ import {
 import { noTrains } from "../rail/testing.ts"
 import { romeDay } from "../sky/calendar.ts"
 import { PEDESTRIANS, peopleOut } from "../systems/populate.ts"
+import { scripted } from "../testing-controls.ts"
 import { start, teleport } from "../testing.ts"
-import { BUSIEST, GRAGNOLA, ISOLATED, RURAL, share, VINCA } from "./spots.ts"
+import { BUSIEST, FINE, GRAGNOLA, ISOLATED, RURAL, share, VINCA } from "./spots.ts"
 
 /** The people and the living dogs on a lead, with what the population tests read: look, party and whether they are alive. */
 const People = Game.Inspector(
@@ -99,7 +98,7 @@ test("populate: Gragnola's and Vinca's centres fill to their targets in parties;
   for (const seed of [2, 5])
     for (const centre of [GRAGNOLA, VINCA]) {
       const { run, people } = standAt(centre, seed)
-      const target = peopleOut(centre.x, centre.y, romeDay(BUSIEST))
+      const target = peopleOut(centre.x, centre.y, romeDay(BUSIEST), FINE)
       let most = 0
       run(2400, (frame) => {
         if (frame % 30 !== 29) return
@@ -186,17 +185,16 @@ const Talkers = Game.Inspector(
 test("parties: neighbours stop in the street to talk face to face, then go their ways", () => {
   let pairs = 0,
     natural = 0
-  // Many chats at the start are broken off by the traffic, a horn or a crash: of the 9 pairs over seeds 1-24, at the busiest
-  // hour with the clock held, 5 ran their course. Seed 19 has two pairs, one of which does; seed 20 one, which does. The first
-  // fill's draws pick among the edges round the start in the order the lookups hand them, counted from the region's anchor, so a
-  // part far off moves none.
-  for (const seed of [19, 20]) {
+  // Many chats at the start are broken off by the traffic, a horn or a crash: of the 12 pairs over seeds 1-24, at the busiest
+  // hour with the clock held, 7 ran their course. Seed 2 has two pairs, both of which do; seed 8 one, which does. The first
+  // fill's draws pick among the edges and shops round the start in the order the lookups hand them, counted from the region's
+  // anchor, so a part far off moves none; what each party is out for is drawn too, and the weather sets how many come out, so a
+  // change to the hour's errands or to the rain's share moves them.
+  for (const seed of [2, 8]) {
     const made = makeRuntime({
       seed,
       start: BUSIEST,
-      services: Game.Runtime.services(
-        Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
-      ),
+      services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted())),
     })
     // By Monzone station: no train, as in every test that does not ask for one.
     assert.ok(made.ok && made.value.tick(noTrains, setup).ok)

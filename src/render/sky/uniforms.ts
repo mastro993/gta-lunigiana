@@ -39,6 +39,8 @@ export const SKY_UNIFORMS = {
   // Surface weather (render/sky/surface: `applySurface` writes these).
   /** Render y of the snow line, `yOf(Weather.snowLine)`: far above the map, no snow. */
   uSnowLineY: { value: 1e4 },
+  /** How much lower the snow line stands on a face, m for each unit of its normal's north part (`snowAspect`, the day's). */
+  uSnowAspect: { value: 0 },
   /** Ground wetness where no snow lies, 0..1. */
   uWet: { value: 0 },
   /** The air at the snow line, °C, and how it changes with height, °C per m: where it thaws, meltwater wets the ground below the snow. */
@@ -64,7 +66,7 @@ export const SKY_UNIFORMS = {
   uSwayAxis: { value: new Vector3(1, 0, 0) },
   /** The way the wind blows, a unit vector in three space (0 in still air): the gusts roll along it. */
   uDownwind: { value: new Vector3() },
-  /** The gust front's shift, rad of the first gust (`rollGusts`): it holds the gust where the player is as the wind turns. */
+  /** The gust front's phase, rad of the first gust (`rollGusts`): the wind carries it on, and it holds the gust where the player is as the wind turns. */
   uGustShift: { value: 0 },
   /** The view's zoom, texels per metre. */
   uTexelsPerMetre: { value: 8 },
