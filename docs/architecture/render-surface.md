@@ -16,6 +16,7 @@ never recompiles a shader.
 | `actorMaterial` | `actor` | people, animals, trains, burnt-out wrecks, tyre marks, smoke | cloud shadows only |
 | `vehicleMaterial` | `actor` | road vehicles, until one burns out | cloud shadows, Shine |
 | `bloodMaterial` | `actor` | blood pools, pulled toward the camera like the decals | cloud shadows only |
+| `glassMaterial` | `actor` | a crash's glass, pulled toward the camera like the decals | cloud shadows only |
 | `coverMaterial` | `terrain`, keyed `weather-cover` | the ground cover's tufts, flowers and stones ([Ground cover](render-ground-cover.md)) | as the terrain, the snow sinking each shape at its root; no wood floor's litter |
 
 ### Patching, snow and wetness

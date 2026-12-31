@@ -46,7 +46,7 @@ import { Blasts } from "./blasts.ts"
 import { RenderClock } from "./clock.ts"
 import { type CrashBody, CrashDebris } from "./crash-debris.ts"
 import { makeCrossings } from "./crossings.ts"
-import { groundY, yOf } from "./ground.ts"
+import { drawnY, groundY, yOf } from "./ground.ts"
 import { Marks, TREAD } from "./marks.ts"
 import { Vehicles } from "./registries.ts"
 import { Smoke } from "./smoke.ts"
@@ -219,7 +219,7 @@ export const DrawEffects = Game.System(
           season: seasonOn(resources.clock.get().seconds),
           wind: windAt(weather, groundZ(at.x, at.y)),
           player: at,
-          ground: groundY,
+          ground: drawnY,
         }
       // Out of view: none is drawn (and the tiles under it may not be in memory).
       for (const hit of impacts)

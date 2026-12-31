@@ -5,7 +5,7 @@ import { struckAt } from "../../sim/map/struck.ts"
 import { seasonOn } from "../../sim/sky/leaves.ts"
 import { start } from "../../sim/testing.ts"
 import { CrashDebris } from "../crash-debris.ts"
-import { groundY, yOf } from "../ground.ts"
+import { drawnY, yOf } from "../ground.ts"
 
 test("two minutes of traffic round Monzone station (seed 3) brush the walls hundreds of times and throw no debris", () => {
   const game = start([], undefined, { seed: 3 }),
@@ -25,7 +25,7 @@ test("two minutes of traffic round Monzone station (seed 3) brush the walls hund
       season,
       wind: { x: 0, y: 0 },
       player: impacts[seen]!,
-      ground: groundY,
+      ground: drawnY,
     }
     for (; seen < impacts.length; seen++) debris.impact(impacts[seen]!, scene, frame / 60)
     debris.update(frame / 60)

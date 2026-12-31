@@ -148,6 +148,24 @@ test("a hit over 10 m/s on a face with glass bursts it: the shards fall to the g
   assert.equal(glass.count, 0)
 })
 
+test("each shard lies on the ground where it lands, on a road that slopes away from the contact", () => {
+  const debris = new CrashDebris(seeded()),
+    glass = debris.glass.mesh,
+    // Rising to the north and falling to the east, by 10 and 5 cm a metre.
+    slope = (x: number, y: number) => GROUND + 0.1 * y - 0.05 * x
+  debris.impact(
+    hit("car", 20, NOSE, 0, { other: 2 }),
+    { ...scene({ 1: panda(0), 2: panda(2 * NOSE, 0, Math.PI) }), ground: slope },
+    0,
+  )
+  debris.update(3)
+  assert.ok(glass.count > 0)
+  for (let i = 0; i < glass.count; i++) {
+    const at = where(glass, i)
+    assert.ok(Math.abs(at.y - slope(at.x, -at.z)) < 0.05, `shard ${i} on the ground`)
+  }
+})
+
 test("a crash bursts both vehicles' glass, a rollover the side's, a landing on the wheels none", () => {
   const debris = new CrashDebris(seeded()),
     glass = debris.glass.mesh

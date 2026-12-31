@@ -33,7 +33,7 @@ import { type LeafTree, Leaves, leafHex } from "./ambient-life/leaves.ts"
 import { lookOf } from "./buildings/recipes.ts"
 import { enclosureHex } from "./enclosures.ts"
 import { along, fireMaterial, fireShape, HOT, hot } from "./fire.ts"
-import { actorMaterial, paint } from "./geometry.ts"
+import { glassMaterial, paint } from "./geometry.ts"
 import { terrainY } from "./ground.ts"
 import { DRAW_ORDER } from "./order.ts"
 import { PALETTE } from "./palette.ts"
@@ -89,9 +89,9 @@ const SPARKS = {
 export const GLASS = {
   speed: [2, 5],
   climb: [0.2, 1],
-  spread: 1.3,
+  spread: 1.5,
   lie: [6, 10],
-  size: [0.1, 0.18],
+  size: [0.16, 0.26],
   spin: [5, 14],
 } as const satisfies Flight
 /** Dust: puffs of the wall's colour rolling off it. */
@@ -113,12 +113,21 @@ const GLASS_TINTS = [0.55, 0.75].map((by) =>
 /** Over its last this many seconds on the ground a shard shrinks away. */
 const SHRINK = 0.5
 /** How far over the ground a lying shard is drawn, m: clear of the ground's own faces. */
-const LIFT = 0.02
+const LIFT = 0.04
 /** How high over a vehicle's centre of mass its windows' glass is, m. */
 const WINDOWS = 0.45
 /** A hedge's crown, m: how far its leaves come from the point struck. */
 const HEDGE_REACH = 0.5
 const GRAVITY = 9.81
+/**
+ * Times a shard's landing is found, each on the ground found where the time before came down: the
+ * ground under a long throw is a slope's or a road ribbon's, not the contact's, and a shard lying on
+ * the contact's ground sank into a rising road or floated over a falling one (14 of 42 under it).
+ */
+const LANDINGS = 3
+
+/** The ground under three-space (x, z): its three y. */
+type Ground = (x: number, z: number) => number
 
 /** Floats per shard: launch point (three space), velocity (m/s), birth and life (sim s), size (m), spin axis, angle and rate, floor (three y), landing and lying times (s). */
 const STRIDE = 17
@@ -156,23 +165,23 @@ class Shards {
   }
 
   /**
-   * `count` shards from (x, y, z) in three space at sim time `born` (s), coming down on the ground
-   * at three y `floor`, aimed along map heading `aim` (rad; undefined: every way round), shard i
-   * tinted `tints[i % tints.length]` (sRGB hex) when the flight has no ramp.
+   * `count` shards from (x, y, z) in three space at sim time `born` (s), each coming down on
+   * `ground` where it lands (never over its launch), aimed along map heading `aim` (rad; undefined:
+   * every way round), shard i tinted `tints[i % tints.length]` (sRGB hex) when the flight has no ramp.
    */
   add(
     count: number,
     x: number,
     y: number,
     z: number,
-    floor: number,
+    ground: Ground,
     aim: number | undefined,
     born: number,
     tints: ReadonlyArray<number> = [],
   ): void {
     const r = this.random,
       flight = this.flight,
-      low = Math.min(floor, y)
+      foot = Math.min(ground(x, z), y)
     for (let n = 0; n < count; n++) {
       const i = this.pieces.take()
       const heading = aim === undefined ? r() * 2 * Math.PI : aim + (2 * r() - 1) * flight.spread,
@@ -182,11 +191,17 @@ class Shards {
         vx = Math.cos(heading) * flat,
         vy = Math.sin(climb) * speed,
         vz = -Math.sin(heading) * flat,
-        lands = (vy + Math.sqrt(vy * vy + 2 * GRAVITY * (y - low))) / GRAVITY,
+        fly = (on: number) => (vy + Math.sqrt(vy * vy + 2 * GRAVITY * (y - on))) / GRAVITY,
         lie = between(r, flight.lie),
         tilt = 2 * r() - 1,
         round = r() * 2 * Math.PI,
         across = Math.sqrt(1 - tilt * tilt)
+      let floor = foot
+      for (let pass = 0; pass < LANDINGS; pass++) {
+        const t = fly(floor)
+        floor = Math.min(ground(x + vx * t, z + vz * t), y)
+      }
+      const lands = fly(floor)
       this.pieces.data.set(
         [
           x,
@@ -203,7 +218,7 @@ class Shards {
           across * Math.sin(round),
           r() * 2 * Math.PI,
           between(r, flight.spin),
-          low,
+          floor,
           lands,
           lie,
         ],
@@ -259,8 +274,12 @@ class Shards {
   }
 }
 
-/** A shard of glass: a flat chip, 1 long, 0.7 wide and 0.15 thick, white (tinted per shard). */
-const glassShape = paint(new BoxGeometry(1, 0.15, 0.7), 0xffffff)
+/**
+ * A shard of glass: a flat chip, 1 long, 0.8 wide and 0.15 thick, white (tinted per shard). Lying
+ * on the ground under the 30° view its width shows at half, so the smallest (0.16 m, 2.6 texels
+ * long) is still a texel deep; at 0.1 m and 0.7 wide most never drew.
+ */
+const glassShape = paint(new BoxGeometry(1, 0.15, 0.8), 0xffffff)
 
 /** What a hard hit against what was `struck` throws besides glass: sparks, dust of a colour (sRGB hex), leaves from a crown. */
 export interface Thrown {
@@ -350,7 +369,7 @@ export interface CrashScene {
   readonly season: Season
   readonly wind: { readonly x: number; readonly y: number }
   readonly player: { readonly x: number; readonly y: number }
-  /** The ground at map (x, y) on the level nearest three y `near`, three y. */
+  /** What shows on top at map (x, y) on the level nearest three y `near` (the ground, or a road ribbon over it), three y. */
   readonly ground: (x: number, y: number, near: number) => number
 }
 
@@ -374,8 +393,8 @@ export class CrashDebris {
       fireMaterial,
       DRAW_ORDER.fireball,
     )
-    // Lit like the cars it came off: shaded by the clouds, not snowed on.
-    this.glass = new Shards(GLASS, random, MAX.glass, glassShape, actorMaterial, 0)
+    // Lit like the cars it came off (shaded by the clouds, not snowed on), drawn over the road it lies on.
+    this.glass = new Shards(GLASS, random, MAX.glass, glassShape, glassMaterial, 0)
     this.dust = new Smoke(random, MAX.dust, true)
     this.leaves = new Leaves(random, MAX.leaves, true)
   }
@@ -395,7 +414,7 @@ export class CrashDebris {
     if (hit.hit === "person" || hit.hit === "animal" || hit.speed < CRASH.hard) return
     const car = scene.body(hit.car)
     if (car === undefined) return
-    const floor = scene.ground(hit.x, hit.y, car.centre),
+    const ground: Ground = (gx, gz) => scene.ground(gx, -gz, car.centre),
       x = hit.x,
       y = car.centre,
       z = -hit.y,
@@ -419,7 +438,7 @@ export class CrashDebris {
           x,
           body.centre + WINDOWS,
           z,
-          floor,
+          ground,
           out,
           now,
           GLASS_TINTS,
@@ -431,7 +450,7 @@ export class CrashDebris {
       hit.hit === "wall"
         ? thrownBy(scene.struck(hit.x, hit.y), hit.x, hit.y, scene.season)
         : { sparks: true }
-    if (thrown.sparks) this.sparks.add(count(COUNT.sparks), x, y, z, floor, back, now)
+    if (thrown.sparks) this.sparks.add(count(COUNT.sparks), x, y, z, ground, back, now)
     if (thrown.dust !== undefined)
       for (let n = count(COUNT.dust); n > 0; n--) this.dust.puff(x, y, z, now, thrown.dust, DUST)
     if (thrown.leaves !== undefined)
