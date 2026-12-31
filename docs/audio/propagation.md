@@ -36,7 +36,7 @@ Each class of sound behaves differently:
 | Water | line (rivers, streams), point (fountains, the Cascata di Equi) | no | no (continuous) | no | yes |
 | Birds, owls, farm dogs, bells | point | no | past 40 m | barks, bells | yes |
 | Thunder | a point aloft, its channel kilometres above every ridge and roof: no ground or snow loss | no | yes, in the director, from its first sound; at once within 40 m | yes | no (through the cabin only) |
-| Wind, rain, crickets | a bed at the ears, centred | no | no | no | no (through the cabin only) |
+| Wind, rain, crickets, cicadas | a bed at the ears, centred | no | no | no | no (through the cabin only) |
 | Rain on the roof | at the seat, centred | no | no | no | no, nor the cabin: the roof drums inside |
 | Train voices: engine (a power pack under each end car), rails, brakes, the player's horn | point; the wheels a line along the cars in the open; in a tunnel at its portal | yes | no (continuous) | no | yes, except the player's own train: each power pack by its car, the wheels and the brakes by one path each |
 | A train's honk (`trainHonk`) | point at its nose; in a tunnel at its portal | no | past 40 m | yes | yes |
@@ -220,7 +220,7 @@ from one portal: its wheels jumped 2.9 dB as its last car went into the 271 m tu
 
 A listener in a tunnel, in a road tunnel's bore or in their train in one, hears the bore's reverb
 round them and none of the weather outside once deep in it ([Tunnel
-reverb](hearing.md#tunnel-reverb), [Tunnels and decks](hearing.md#tunnels-and-decks)); how a
+reverb](hearing.md#tunnel-reverb), [Tunnels and decks](day-night-weather.md#tunnels-and-decks)); how a
 sound in a bore leaves its portal for a listener outside is still the hill's edge.
 
 A sound in the listener's own road tunnel comes to them along its bore (`alongBore` in
