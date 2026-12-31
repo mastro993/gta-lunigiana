@@ -6,7 +6,7 @@
  *
  * Flags, by kind: vehicle voices Doppler-shift (water and the beds are static); every one-shot
  * waits its travel time past `DELAY_FROM`; `echoes` says which one-shots answer off rock faces;
- * `MOST_DB` caps the loudest ones' direct sound; every positional source is occluded (the
+ * `MOST_DB` caps the loudest ones' direct sound and the loudest held voices; every positional source is occluded (the
  * listener's own car, the beds and thunder are not); a source `aloft` (thunder) takes no ground
  * effect.
  *
@@ -111,7 +111,7 @@ export const LEVELS = {
   bell: { db: 118, rMin: 5 },
   // A train's disc brakes squealing in the last metres to a stand, at their loudest (`brakesTargets` 1): an ICE3's measured 91 dB(A)
   // at 7.5 m (DISSQ, Becker-Lindhorst 2003). An AI train's stop, at a tenth to a third of the emergency rate, squeals at least 7 dB
-  // under it; an emergency stop close by plays at most `SQUEAL_MOST_DB`.
+  // under it; an emergency stop close by plays at most `MOST_DB.brakes`.
   brakes: { db: 108.5, rMin: 3 },
   // A level crossing's bell: at least 90 dB at 1 m (the Wegh eLCSP's data sheet), heard from at least 100 m by law (DPR 495/1992
   // art. 186); a small bell on the post.
@@ -127,7 +127,7 @@ export const LEVELS = {
 } as const satisfies Record<
   Exclude<
     Continuous["kind"] | OneShot["kind"],
-    "engine" | "water" | "wind" | "crickets" | "rain" | "roof" | "rails"
+    "engine" | "water" | "wind" | "crickets" | "cicadas" | "rain" | "roof" | "rails"
   >,
   Level
 >
@@ -141,8 +141,8 @@ export const LEVELS = {
 export const ROLLING = { lw: 102.3, rMin: 1 } as const
 
 /**
- * At most this many dB over gain 1 a one-shot's direct sound plays (its echoes, at least `ECHO_MIN_DB` under it, keep the way's
- * own level). TUNED: a crash at 8, where the master limiter takes a few dB of a 15 m/s crash's peak; nearer (the listener's own
+ * At most this many dB over gain 1 a one-shot's direct sound (its echoes, at least `ECHO_MIN_DB` under it, keep the way's own
+ * level) or a held voice plays. TUNED: a crash at 8, where the master limiter takes a few dB of a 15 m/s crash's peak; nearer (the listener's own
  * crash comes about 25 dB over), it took 20 dB off the hit and, released 0.25 s later, gave the crunch's sub-hits back nearly as
  * loud as the hit: an echo. An explosion at 10: centred, it (crest 6–7 dB, a crash's 13) meters 4–5.5 dB over a 40 m/s wreck at
  * 8 while the limiter takes 2.5 dB of it (5.3 of the wreck); at 12 it took 4.3 dB, held into the roar for up to 0.8 s. Thunder at
@@ -150,7 +150,17 @@ export const ROLLING = { lw: 102.3, rMin: 1 } as const
  * −9 dBFS centred, −6.0 at the widest pan (±0.85); its rumble 10 dB and more under that. A train's honk at 2, as thunder: 130 dB
  * at 1 m, it would play 15 dB over gain 1 from 20 m and slam the limiter, and its loud part lasts 1.2–2 s (the alarm again every 2
  * s while a train is held). At 8 the limiter took 3.1 dB of a long blast and 4.4 of the alarm at the widest pan, 2.1 and 3.3
- * centred, for 1.3–1.6 s; at 2, at most 0.3 and 0.8 dB.
+ * centred, for 1.3–1.6 s; at 2, at most 0.3 and 0.8 dB. The listener's own horn and siren and a train cab's horn at 2, as thunder:
+ * they last as long as the key is held. Through the cabin a closed car's horn would play 4.4 dB over gain 1 (20.4 in the Ape's
+ * open cab, 16.4 on the tractor) and the siren 3.0; the limiter took none of a closed car's horn or the siren alone, 11.3 dB of
+ * the Ape's and 8.1 of the tractor's, and 0.3–1.0 dB of a closed car's horn or the siren with the own engine at full load; at 2
+ * none alone, at most 0.7 dB with the engine (the tractor's 1.1). At 2 a closed car's horn plays (A-weighted) 1.3–3.4 dB under
+ * its engine at 90 % of the redline under full load, 7.8–8.2 dB over it cruising. The cab's horn played 8.3 dB over: at 2 it is no
+ * louder than an AI train's honk beside it. A train's squeal at 2, its own fade (`brakesQuiet`) counted so a gentle stop keeps its
+ * level, as thunder: it lasts seconds. Beside an AI train's emergency stop, 3.5 m off, the full `LEVELS.brakes` played 16.5 dB over
+ * gain 1, and the limiter took up to 10.7 dB of the whole mix, over 6 dB for 2 s. At 6 it took up to 4.6 dB, over 1 dB for 3–4 s;
+ * at 2 up to 3.1, over 1 dB for 2.1 s (at the widest pan the squeal's 0.5 peak reaches the limiter's −6 dBFS, the wheels on top),
+ * and 0.25 at most on Equi Terme's platform as a train stops there.
  */
 export const MOST_DB = {
   crash: 8,
@@ -158,16 +168,11 @@ export const MOST_DB = {
   melee: 4,
   thunder: 2,
   trainHonk: 2,
-} as const satisfies Partial<Record<OneShot["kind"], number>>
-
-/**
- * At most this many dB over gain 1 a train's held squeal plays, its own target (`brakesTargets`) counted, so a gentle stop keeps its
- * level. TUNED at 2, as thunder and a train's honk (`MOST_DB`), since it too lasts seconds: beside an AI train's emergency stop, 3.5
- * m off, the full `LEVELS.brakes` played 16.5 dB over gain 1, and the limiter took up to 10.7 dB of the whole mix, over 6 dB for 2
- * s. At 6 it took up to 4.6 dB, over 1 dB for 3–4 s; at 2 up to 3.1, over 1 dB for 2.1 s (at the widest pan the squeal's 0.5 peak
- * reaches the limiter's −6 dBFS, the wheels on top), and 0.25 at most on Equi Terme's platform as a train stops there.
- */
-export const SQUEAL_MOST_DB = 2
+  horn: 2,
+  siren: 2,
+  trainHorn: 2,
+  brakes: 2,
+} as const satisfies Partial<Record<OneShot["kind"] | Continuous["kind"], number>>
 
 /**
  * The tawny owl's hoot, a bird's call of its own: estimated (no measurement found) 5 dB over a songbird's, low (800 Hz) and carrying,
@@ -181,15 +186,25 @@ export const WATER_R_MIN = 1
 /**
  * The beds, dB(A) at the listener at full strength / density, and the rain in a 60 mm/h downpour (estimated from noise charts: gentle
  * rain under 40, heavy 60–70). The voices scale themselves below that; a gale's wind bed plays over its full strength, up to
- * `GALE_DB`.
+ * `GALE_DB`. The cicadas' full chorus is estimated from the ash cicada's song measured under the trees of the Maremma in late
+ * July (Patterson and Cavallini 1996, 1–10 kHz): 47.8 dB at the loudest pinewood site, 42.2 in the pinewoods and 39.0 in the
+ * olive groves on average; the game sings as loud in any wood or grove as at that loudest site.
  */
-export const BEDS = { wind: 60, crickets: 42, rain: 64 } as const
+export const BEDS = { wind: 60, crickets: 42, cicadas: 48, rain: 64 } as const
 
 /**
  * The loudest the wind bed plays, dB(A): a gale on a crest, the loudest a bed's 0.5 peak plays under the master limiter (gain 1.25).
  * Past the voice's full strength (`BEDS.wind`) only the bed's gain rises, so the usual wind keeps the voice it was tuned with.
  */
 export const GALE_DB = 65
+
+/**
+ * The loudest running water plays and masks, dB(A) at the ears: gain +10.2 dB. Rendered centred through the real emitter and
+ * mixer, a river's voice had next to nothing taken by the master limiter at +8.9 dB of gain, 1 dB or less at +10.8, and about 3
+ * dB at +14.9 (the Lucido's rapids 2 m off in the yearly flood), held for as long as the player stands there, so the whole mix
+ * dips. Past it, at a river's edge in spate or at the Cascata's foot, only the level looked up grows, as the wind's past `GALE_DB`.
+ */
+export const ROAR_DB = 79
 
 /** The wind (body and leaves) at `strength` follows strength², so its level falls 40 dB per decade of strength; past 1, the bed's gain carries it to `GALE_DB`. */
 export const windDb = (strength: number): number =>
@@ -249,6 +264,7 @@ export const CAPS = {
   water: 4,
   wind: 1,
   crickets: 1,
+  cicadas: 1,
   rain: 1,
   roof: 1,
   rails: 2,

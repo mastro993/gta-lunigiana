@@ -2,11 +2,12 @@ import { wheelsAt } from "../../sim/chassis.ts"
 /**
  * The director: the brain of proximity and physical behaviour between the `Heard` frames of the
  * audio schedule and a `Speaker`. Each frame it finds the listener's ears (and the cabin around
- * them), the weather there (the sim's own laws, at the ears' height), the masking floor, how
- * enclosed the street or the tunnel is (and which reverb rings there) and the rock faces that echo, lets its parts place every sound through
- * the acoustic chain (hearing.ts), keeps the loudest voices of each kind up to their caps, and
- * flushes the speaker. Its parts: vehicles, trains and level crossings, people (steps and cries),
- * talk (conversations), animals, the world around and thunder. Pure TypeScript: Node tests drive it with a recording
+ * them), the weather there (the sim's own laws, at the ears' height; its temperature sets how the
+ * air absorbs), the masking floor, how enclosed the street or the tunnel is (and which reverb rings
+ * there) and the rock faces that echo, lets its parts place every sound through the acoustic chain
+ * (hearing.ts), keeps the loudest voices of each kind up to their caps, and flushes the speaker. Its
+ * parts: vehicles, trains and level crossings, people (steps and cries), talk (conversations),
+ * animals, the world around and thunder. Pure TypeScript: Node tests drive it with a recording
  * speaker and a seeded random source.
  *
  * Time is the speaker's: before its context exists (and while it is suspended) no time passes;
@@ -18,7 +19,7 @@ import { wheelsAt } from "../../sim/chassis.ts"
 import { conditionsAt } from "../../sim/sky/local.ts"
 import { VEHICLES } from "../../sim/vehicles.ts"
 import { axesAt } from "../../sim/view.ts"
-import { EAR_HEIGHT } from "../acoustics.ts"
+import { absorptionAt, EAR_HEIGHT } from "../acoustics.ts"
 import { echoesAt, type Echo } from "../places.ts"
 import type { CabinModel, Heard, Speaker } from "../types.ts"
 import { makeAnimals } from "./animals.ts"
@@ -105,6 +106,7 @@ export const makeDirector = (
       last = now
       const { listener } = heard
       const { ground, inside, underground } = seatOf(heard)
+      const air = conditionsAt(heard.sky.seconds, heard.weather, listener.x, listener.y, ground)
       const ears = {
         x: listener.x,
         y: listener.y,
@@ -112,11 +114,12 @@ export const makeDirector = (
         vx: listener.vx,
         vy: listener.vy,
         right: axesAt(listener.yaw).right,
+        absorption: absorptionAt(air.celsius),
       }
-      const air = conditionsAt(heard.sky.seconds, heard.weather, ears.x, ears.y, ground)
       const { ambient, street, bore } = world.listen(ears, now, dt, {
         sky: heard.sky,
         weather: heard.weather,
+        discharge: heard.discharge,
         air,
         inside,
         underground,
