@@ -194,16 +194,18 @@ Input (horn) ──────────────────────�
    - asks the world part for the masking floor, how enclosed the street or the tunnel is and how
      far into a bore the ears are (`world.ts`, [Tunnels and decks](day-night-weather.md#tunnels-and-decks)),
      and every 1 s or 10 m looks up the rock faces that echo;
-   - lets its vehicle (`vehicles.ts`), train and crossing (`rail.ts`), people (`people.ts`: steps,
-     cries, punches and the player's insults), combat (`combat.ts`: the words of a fight), talk
-     (`talk.ts`: conversations), animal (`animals.ts`), world (`world.ts`) and thunder
-     (`thunder.ts`) parts place their sounds through the acoustic chain (`hearing.ts`). Combat
-     and insult lines share one speaking turn (`captioned-speech.ts`, [Conversations and
-     cries](weather-voices.md#conversations-and-cries));
+   - lets its vehicle (`vehicles.ts`, with what a crash leaves sounding, `stricken.ts`), train and
+     crossing (`rail.ts`), people (`people.ts`: steps, cries, punches and the player's insults),
+     combat (`combat.ts`: the words of a fight), talk (`talk.ts`: conversations), animal
+     (`animals.ts`), world (`world.ts`) and thunder (`thunder.ts`) parts place their sounds through
+     the acoustic chain (`hearing.ts`), by the way each takes to the ears (`ways.ts`,
+     [Tunnels](propagation.md#tunnels)). Combat and insult lines share one speaking turn
+     (`captioned-speech.ts`, [Conversations and cries](weather-voices.md#conversations-and-cries));
    - plays one-shots at once (with their echoes; the direct sound of a crash at most 8 dB over
      gain 1, of an explosion 10, of a thunder or a train's honk 2, `MOST_DB`), and keeps the
      loudest offered continuous voices of each kind up to its cap (`frame.ts`), the own horn,
-     the siren and a train cab's horn at most 2 dB over gain 1 (`MOST_DB` too);
+     the siren, a train cab's horn and a train's squeal at most 2 dB over gain 1, the squeal's
+     own fade counted (`MOST_DB` too);
    - re-measures a few stale obstacle paths (`occluder.ts`), tells the speaker which reverb rings
      (`bore`: the street's, the bore's or a mix) and flushes it.
 
@@ -250,8 +252,8 @@ The events are transient, and the audio host never writes the world.
 ### The director's memory
 
 **The director's memory**, all of it per entity and pruned:
-- vehicles: the listener's car and the running vehicles of the last frame (to hear getting in,
-  getting out and the starter), the horn key's last state (the siren toggles on a press), engines
+- vehicles: the listener's car or train and the running vehicles of the last frame (to hear
+  getting in, getting out and the starter), the horn key's last state (the siren toggles on a press), engines
   still cranking, sirens on (off once the car is wrecked), each car's last crash or clunk (to
   merge one hit's steps), the cars scraping, with what they scrape along (and a new wall met but
   not yet switched to), and each car's last skid, held 0.05 s (a frame with no sim step in it, as
@@ -266,8 +268,9 @@ The events are transient, and the audio host never writes the world.
   may start, the lines said, a party's burst and whether the last line asked; dropped once the
   pair no longer talks;
 - animals: each animal's last call, and the calls waiting for their frame;
-- trains: nothing of their own. Each train's rolling voice keeps, per axle, the s up to which its
-  clacks are scheduled (in the voice, `synth/rail.ts`), so each switch clacks once per pass;
+- trains: each train's brakes last frame (to hear them release), dropped once the train is no
+  longer heard. Each train's rolling voice keeps, per axle, the s up to which its clacks are
+  scheduled (in the voice, `synth/rail.ts`), so each switch clacks once per pass;
 - the valley: the water, farm dogs and owls near the ears (looked up again every 0.25 s or 2 m),
   the eased street, the loudest water heard last frame, each owl's last call, the last bell ring
   (the game's day and hour) and its strokes to come;
@@ -275,6 +278,8 @@ The events are transient, and the audio host never writes the world.
   the flash, its level, and its timing once asked to render) until its sound arrives, and those
   still rolling, until they end;
 - the occluder: the obstacles of each source's path, forgotten 2 s after nobody asks for them;
+- what each source was heard to lose in the last frame, for one that passes a tunnel's mouth to run
+  on from (`passing.ts`);
 - the echoes around the ears, looked up again every 1 s or 10 m.
 
 ### The speaker

@@ -88,8 +88,28 @@ while the knock and the backfires it adds are sized so a worn engine still peaks
   constant (settled in about 25 ms) and each misfire pops a backfire, a thump at about 180 Hz and a
   crack at about 1.5 kHz.
 - **Dead** once destroyed or drowned ([Damage](../gameplay/damage.md#what-a-crash-costs-and-what-it-shows)):
-  the vehicle no longer runs, so the engine fades out (0.3 s), and with it the horn and the siren;
-  a destroyed one's fire takes over until the blast, and a drowned one still where it lies is silent.
+  the horn and the siren stop with it. A destroyed one's fire takes over until the blast, and its
+  engine coughs out over 2.4 s (`dyingEngine` in `director/stricken.ts`). Its revs run down
+  from what they were (at most 60 % of the redline) to 40 % of its idle, its ignition cut but for
+  five ever shorter, ever weaker catches, each cut popping a misfire's backfire. One switched off
+  whole just stops (0.3 s), and a wreck met already burning has no engine left to hear.
+
+### What a crash leaves sounding
+
+Two horns may go on by themselves after a crash (`director/stricken.ts`). They play the car's own
+horn voice under the horns' cap (the three loudest, at most 2 dB over gain 1), so a crash renders
+nothing more for them, and both end by themselves or when the car burns:
+
+- **A parked car's alarm.** Half the cars of the models sold with one (Panda, 500, Grande Punto,
+  Duster, Tipo SW, Ducato), drawn by entity id, sound it when a crash hits them where they stand:
+  0.4 s on, 0.4 s off for 27 s, inside UN R116's 25–30 s, as long on as off, 1–3 times a second. A
+  hit while it sounds adds nothing; one after it sets it off again. Getting in and starting the car
+  cuts it, and a car that someone has driven has its alarm off from then on.
+- **A stuck horn.** The first crush of a car's nose at 10 m/s or more (barrier-equivalent) jams 30 %
+  of the horns on, for 3–8 s, both drawn by entity id; it can happen once to each car.
+
+The traffic sets off neither by itself: near Monzone station, in four seeds of 3
+minutes, it hit no parked car and crushed no nose at over 5 m/s.
 
 ## Trains and level crossings
 
@@ -113,7 +133,10 @@ A train is heard as the sim moves it, car by car (`director/rail.ts`):
   a stall starts afresh. Under 0.5 m/s nothing clacks. So the bogie pairs give the "ta-tak" of a
   train running through a station's switches, 72 ms apart at 130 km/h.
 - **Brakes** squeal from the wheels' place while the train brakes harder than a tenth of its
-  emergency rate below 6 m/s, loudest just before it stands.
+  emergency rate below 6 m/s, loudest just before it stands. Released from holding it (from the
+  full service step, `serviceShare`, or more: standing, the lever's full brake, the emergency
+  brake), their air vents once from the same place, the bus's sigh (`airBrake`): a standing train
+  hisses as it pulls away. Easing off a lighter brake vents nothing.
 - **Horns.** The player's H in the cab holds the high tone from the roof at the nose, through the
   cab; an AI train's `Whistle` plays its honk there, echoing off rock faces.
 - **Tunnels** and **the cab** as above ([Tunnels](propagation.md#tunnels), [Inside a vehicle](hearing.md#inside-a-vehicle)).
@@ -123,6 +146,11 @@ A train is heard as the sim moves it, car by car (`director/rail.ts`):
   (6.0 dB over gain 1 in the 225 m tunnel past Monzone, as just before it), where the wind bed had
   blown as loud as them and the ground effect, both ends of the path under the terrain, had taken
   4.5 dB of them.
+- **The crew door.** Getting into a train's cab plays its door opening and closing 0.7 s later where
+  the player now sits, heard through no cab, as a car's door is; getting out plays it where they
+  stand. It is the truck's steel cab door (`CREW_DOOR` in `director/vehicles.ts`), the nearest
+  analogue, at a car door's 82 dB(A) at 1 m: no train's crew door is measured. No starter plays:
+  the power packs idle whoever drives.
 - **Hits** with trains crash as steel ([Data flow](data-flow.md#data-flow)): a car into a train, two trains, a
   buffer stop; a person or an animal a train strikes thuds, groans or cries out as from a car.
 

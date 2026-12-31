@@ -10,19 +10,17 @@ import { MAP } from "../../map/index.ts"
 import { placeAt } from "../../map/tiles.ts"
 import { alongLane, laneOf, lanePoint } from "../../route.ts"
 import { DAY, daysFromCivil, utcFromRome } from "../calendar.ts"
-import { airAt } from "../climate.ts"
+import { airAt, snowAspect } from "../climate.ts"
 import { DRY, groundAt } from "../local.ts"
 import { underfoot } from "../underfoot.ts"
 
 /** Monzone station. */
 const STATION = { x: -493.8, y: 436.9 }
 
-/** A clear, cold morning in mid-January. */
-const JANUARY = airAt(utcFromRome(daysFromCivil(2027, 1, 15) * DAY + 10 * 3600), {
-  cloud: 0,
-  wind: 2,
-  anomaly: -6,
-})
+/** A clear, cold morning in mid-January: its time, its air and its snow aspect. */
+const MORNING = utcFromRome(daysFromCivil(2027, 1, 15) * DAY + 10 * 3600),
+  JANUARY = airAt(MORNING, { cloud: 0, wind: 2, anomaly: -6 }),
+  ASPECT = snowAspect(MORNING)
 
 test("underfoot: a wheel on a north face takes the snow the face holds under a line 150 m over it, where level ground lies bare", () => {
   // Bare terrain round the station facing at least half north, gentle enough for the snow to settle, found by geometry.
@@ -34,7 +32,11 @@ test("underfoot: a wheel on a north face takes the snow the face holds under a l
       const face = facingAt(x, y, z)
       if (face.north < 0.5 || face.up < 0.81) continue
       const weather = { wet: 0, snowLine: z + 150 }
-      assert.equal(underfoot(weather, JANUARY)(x, y, z).snow, 1, `snow on the face at (${x}, ${y})`)
+      assert.equal(
+        underfoot(weather, JANUARY, ASPECT)(x, y, z).snow,
+        1,
+        `snow on the face at (${x}, ${y})`,
+      )
       assert.equal(
         groundAt(weather, x, y, z, JANUARY).snow,
         0,
@@ -64,8 +66,8 @@ const fromEast = (d: number) => {
 }
 
 test("underfoot: the floor of a road tunnel's bore lies dry and bare in rain and snow, the road outside its mouth and the hill over it wet and white", () => {
-  const rain = underfoot({ wet: 1, snowLine: 6000 }, JANUARY),
-    snow = underfoot({ wet: 0, snowLine: EAST.z - 300 }, JANUARY)
+  const rain = underfoot({ wet: 1, snowLine: 6000 }, JANUARY, ASPECT),
+    snow = underfoot({ wet: 0, snowLine: EAST.z - 300 }, JANUARY, ASPECT)
   let floor = 0
   for (let d = 1; d <= 120; d += 2) {
     const { x, y, z } = fromEast(d)
@@ -118,8 +120,8 @@ test("underfoot: a building passage's road lies dry and bare under its house in 
     }
     const { pts, z } = passagesAt(at).reduce((a, b) => (near(b.pts) < near(a.pts) ? b : a))
     assert.ok(near(pts) < 25, `a building passage by ${name}`)
-    const rain = underfoot({ wet: 1, snowLine: 6000 }, JANUARY),
-      snow = underfoot({ wet: 0, snowLine: z[0]! - 300 }, JANUARY)
+    const rain = underfoot({ wet: 1, snowLine: 6000 }, JANUARY, ASPECT),
+      snow = underfoot({ wet: 0, snowLine: z[0]! - 300 }, JANUARY, ASPECT)
     // Every metre of its road.
     for (let k = 0; k + 3 < pts.length; k += 2) {
       const length = Ops.hypot(pts[k + 2]! - pts[k]!, pts[k + 3]! - pts[k + 1]!)
@@ -177,13 +179,17 @@ test("underfoot: where another building passage carries on from a passage's end 
   const x = jx + 1.5 * (a.x - b.x),
     y = jy + 1.5 * (a.y - b.y),
     level = groundZ(x, y, into.z.at(-1))
-  assert.deepEqual(underfoot({ wet: 1, snowLine: 6000 }, JANUARY)(x, y, level), DRY, "dry")
-  assert.deepEqual(underfoot({ wet: 0, snowLine: level - 300 }, JANUARY)(x, y, level), DRY, "bare")
+  assert.deepEqual(underfoot({ wet: 1, snowLine: 6000 }, JANUARY, ASPECT)(x, y, level), DRY, "dry")
+  assert.deepEqual(
+    underfoot({ wet: 0, snowLine: level - 300 }, JANUARY, ASPECT)(x, y, level),
+    DRY,
+    "bare",
+  )
 })
 
 test("underfoot: the road under a bridge's deck lies dry and bare in rain and snow, the deck over it and the road beside it wet and white", () => {
-  const rain = underfoot({ wet: 1, snowLine: 6000 }, JANUARY),
-    snow = underfoot({ wet: 0, snowLine: ROAD_Z - 300 }, JANUARY)
+  const rain = underfoot({ wet: 1, snowLine: 6000 }, JANUARY, ASPECT),
+    snow = underfoot({ wet: 0, snowLine: ROAD_Z - 300 }, JANUARY, ASPECT)
   // The road under the SR445's viaduct west of Gragnola, the deck's surface 6.1 m over it, which spans it from about 5 m south
   // of BENEATH to 1 m north.
   const lane = laneOf(BELOW, true),
