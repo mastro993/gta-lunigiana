@@ -40,7 +40,7 @@ interface NamedRoad {
  * Whether the HUD can name `road`: not a track, a path only by its name (a CAI path's ref is its
  * trail number), and never a class the build does not emit.
  */
-const nameable = (road: NamedRoad): boolean =>
+export const nameable = (road: Pick<NamedRoad, "cls" | "name">): boolean =>
   isRoadClass(road.cls) && road.cls !== "track" && (road.cls !== "path" || road.name !== undefined)
 
 /** How far either side of its line someone is on bridge or tunnel `road`, m: out to its bore's walls, else to its walkers' verges. */
