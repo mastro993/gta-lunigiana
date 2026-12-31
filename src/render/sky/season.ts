@@ -62,7 +62,7 @@ const SUMMER_COLOUR: Readonly<Partial<Record<Seasonal, Color>>> = {
 /**
  * Each deciduous kind's autumn colour: the chestnut's, the rest of the broadleaf's and the hop-hornbeam's yellow-brown, the
  * beech's copper, the oaks' brown, the poplar's yellow, and the robinia's too, the willow's yellow-green (design values,
- * `PALETTE`); the alder drops its leaves green, so its own summer colour (`SUMMER_COLOUR`).
+ * `PALETTE`); the alder drops its leaves green, so its own summer colour (`SUMMER_COLOUR`), which its falling leaves wear.
  */
 export const AUTUMN = {
   beech: PALETTE.autumnBeech,
@@ -75,6 +75,9 @@ export const AUTUMN = {
   poplar: PALETTE.autumnPoplar,
   willow: PALETTE.autumnWillow,
 } as const satisfies Record<Seasonal, number>
+
+/** The kind that drops its leaves green: its crown never turns, so it keeps a drought's browning to its fall (`AUTUMN`). */
+const GREEN_FALL = SEASONAL.indexOf("alder") + 1
 
 /** The steps a tree's exposure is held in, in its season code (`seasonCode`). */
 const EXPOSURE_STEPS = 15
@@ -245,7 +248,7 @@ ${FLOWERING_KINDS.map(
   ) => `      float ${kind} = seasonSince(uFlowering[${k}], z, draw) - ${num(BLOSSOM[kind].opens)} * opens;
       if (kind == ${SEASONAL.indexOf(kind) + 1} && ${kind} >= 0.0 && ${kind} < ${num(BLOSSOM[kind].lasts)}) c = ${vec3(BLOSSOM[kind].colour)};`,
 ).join("\n")}
-      if (seasonSince(uLeafColour, z, draw + seasonLate(kind)) >= turns) c = autumn[kind - 1];
+      if (kind != ${GREEN_FALL} && seasonSince(uLeafColour, z, draw + seasonLate(kind)) >= turns) c = autumn[kind - 1];
     }
   } else if (leaf > 0.5) c = mix(c, ${vec3(PALETTE.drought)}, dry);
   float tint = fract(instanceColor.z);

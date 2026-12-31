@@ -41,7 +41,8 @@ face by face over the 20 days round it, from 10 days before to 10 after (`TURNIN
 its kind's autumn colour (`AUTUMN` in `src/render/sky/season.ts`): the chestnut's, the rest of the
 broadleaf's and the hop-hornbeam's yellow-brown, the beech's copper, the oaks' brown, the poplar's
 and the robinia's yellow, the willow's yellow-green (`autumnBroadleaf` … `autumnWillow`, design
-values). The alder drops its leaves green: its autumn colour is its summer one.
+values). The alder drops its leaves green: its crown never turns, and its falling leaves wear its
+summer colour.
 
 ## Leaf fall
 
@@ -126,7 +127,7 @@ design value) by the dryness times its tree's exposure (`exposureOf` in
 out of the woods all of it at its height. An olive or a holm oak, made for dry summers, shows a
 third of it wherever it stands (`SHELTERED`); a poplar or a willow drinks from its stream: none. The drought
 tints the fresh and summer green and an evergreen's needles; the blossom and the autumn colours
-stand over it.
+stand over it, and an alder, which never turns, stays browned to its fall.
 
 ## The site shapes
 

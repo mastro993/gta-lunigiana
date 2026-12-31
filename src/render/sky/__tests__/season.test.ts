@@ -124,7 +124,7 @@ const LINES = {
       `float ${kind} = seasonSince(uFlowering[@], z, draw) - @ * opens;`,
       `if (kind == @ && ${kind} >= 0.0 && ${kind} < @) c = ${RGB_AT};`,
     ]),
-    "if (seasonSince(uLeafColour, z, draw + seasonLate(kind)) >= turns) c = autumn[kind - 1];",
+    "if (kind != @ && seasonSince(uLeafColour, z, draw + seasonLate(kind)) >= turns) c = autumn[kind - 1];",
     "}",
     `} else if (leaf > 0.5) c = mix(c, ${RGB_AT}, dry);`,
     "float tint = fract(instanceColor.z);",
@@ -191,6 +191,7 @@ const buildMirror = () => {
       lasts: t.one(),
       colour: t.rgb(),
     })),
+    greenFall = t.one(),
     evergreenDrought = t.rgb(),
     tints = [t.rgb(), t.rgb(), t.rgb(), t.rgb()] as const
   const f = read(FLOOR_SEASON, LINES.floor)
@@ -246,7 +247,8 @@ const buildMirror = () => {
             if (kind === flower.kind && flowering >= 0 && flowering < flower.lasts)
               c = flower.colour
           }
-          if (since(u.uLeafColour.value, z, autumnDraw) >= turns) c = autumn[kind - 1]!
+          if (kind !== greenFall && since(u.uLeafColour.value, z, autumnDraw) >= turns)
+            c = autumn[kind - 1]!
         } else c = dead
       } else if (leaf > 0.5) c = mix(c, evergreenDrought, dry)
       const by =
@@ -477,7 +479,7 @@ test("the tree shader's colour: the new leaves are lighter and yellower from the
   }
 })
 
-test("the tree shader's colour: after its colouring each face of a crown turns to its kind's autumn colour, half of them by its day, all 10 days after, none 10 days before; the hop-hornbeam's colouring 13 days after the others', and the alder's leaves stay its summer green", () => {
+test("the tree shader's colour: after its colouring each face of a crown turns to its kind's autumn colour, half of them by its day, all 10 days after, none 10 days before; the hop-hornbeam's colouring 13 days after the others'; the alder's crown never turns, a drought's browning and all", () => {
   const AUTUMN = {
     beech: PALETTE.autumnBeech,
     chestnut: PALETTE.autumnBroadleaf,
@@ -491,7 +493,7 @@ test("the tree shader's colour: after its colouring each face of a crown turns t
   } as const
   assert.deepEqual(Object.keys(AUTUMN).sort(), [...SEASONAL].sort())
   const LATE: Readonly<Record<string, number>> = { hornbeam: 13 }
-  for (const kind of SEASONAL) {
+  for (const kind of SEASONAL.filter((kind) => kind !== "alder")) {
     const autumn = linear(AUTUMN[kind]),
       late = LATE[kind] ?? 0
     const turned = (colour: number) => {
@@ -507,10 +509,17 @@ test("the tree shader's colour: after its colouring each face of a crown turns t
     assert.equal(turned(10), FACES.length, kind)
     assert.equal(turned(17), FACES.length, kind)
   }
-  // The alder's autumn colour is the chestnut's model colour times its summer ratio: no turn shows.
-  const alder = linear(AUTUMN.alder),
-    summer = times(linear(PALETTE.forest), SUMMER_RATIO.alder)
-  assert.ok(near(alder, summer, 0.004), `${alder} against ${summer}`)
+  // The alder drops its leaves green: each face keeps the colour it wore before the colouring, browned in a drought or not.
+  const alder = (colour: number, dryness: number) => {
+    fronts({ out: 150, colour, fall: colour - 23, flowering: 100 }, dryness)
+    return FACES.map(
+      (turn) => mirror().tree(tree("alder", { exposure: 1 }), 1, GREEN, { turn, open: 0 }).colour,
+    )
+  }
+  for (const dryness of [0, 1])
+    for (const colour of [0, 10, 17])
+      assert.deepEqual(alder(colour, dryness), alder(-10.5, dryness), `${dryness}: ${colour} days`)
+  assert.ok(!near(alder(17, 1)[0]!, alder(17, 0)[0]!), "a drought's browning holds")
 })
 
 test("the tree shader's colour: out of leaf a marcescent oak's crown holds its dead leaves' colour, before the leaf-out as after the fall; the rest shrink away", () => {
