@@ -105,12 +105,10 @@
   - Crash debris (`src/render/crash-debris.ts`, no switch: it completes a look every preset
     draws), from the `Impact` events within the view's reach of the player whose vehicle is
     drawn, each thrown at the drawn moment's sim time. A hit under 7.5 m/s (`CRASH.hard`) throws
-    nothing, nor does a person or an animal struck. The threshold started at 5 m/s and was raised
-    past what traffic does on its own: in two minutes round Monzone station (`?seed=3`) AI cars
-    touch house walls and each other 231 times, all but 4 under 5 m/s and none over 7.1, where a
-    lane runs into a house corner; over six seeds and three minutes such hits reach 8.6 m/s at
-    three corners (map (-362, 390), (-563, 199) and (-387, 448)), so there a traffic car now and
-    then throws sparks. Past the threshold:
+    nothing, nor does a person or an animal struck. The threshold lies past what traffic does to
+    walls on its own: in two minutes round Monzone station (`?seed=3`) AI cars brush the walls
+    82 times, none over 3 m/s ([Steering](../gameplay/traffic.md#steering)). Past the
+    threshold:
     - What a wall hit struck is the sim's `struckAt` (`src/sim/map/struck.ts`, the audio's
       `wallAt` reads it too): the nearest trunk, building wall or barrier within 3 m of the contact
       point, if it is the nearest drive wall, else the bank. A building, a garden wall or a town's

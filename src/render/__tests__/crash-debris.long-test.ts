@@ -7,7 +7,7 @@ import { start } from "../../sim/testing.ts"
 import { CrashDebris } from "../crash-debris.ts"
 import { drawnY, yOf } from "../ground.ts"
 
-test("two minutes of traffic round Monzone station (seed 3) brush the walls hundreds of times and throw no debris", () => {
+test("two minutes of traffic round Monzone station (seed 3) brush the walls dozens of times and throw no debris", () => {
   const game = start([], undefined, { seed: 3 }),
     debris = new CrashDebris(),
     season = seasonOn(game.world().clock.seconds)
@@ -40,7 +40,7 @@ test("two minutes of traffic round Monzone station (seed 3) brush the walls hund
     debris.update(frame / 60)
   })
   const brushes = game.heard.impacts.filter(({ hit }) => hit === "wall" || hit === "car").length
-  assert.ok(brushes > 100, `${brushes} brushes`)
+  assert.ok(brushes > 24, `${brushes} brushes`)
   assert.deepEqual(
     debris.meshes.map((mesh) => mesh.count),
     [0, 0, 0, 0],
