@@ -71,8 +71,9 @@ const answer = () =>
       surfaceAt(x, y),
       surfaceAt(x, y, terrain + 30),
       waterAt(x, y, ground - 1, 0.6),
-      waterUnder(x, y, true, 0.6),
-      waterUnder(x, y, false, 0.6),
+      waterUnder(x, y, 0.6),
+      waterUnder(x, y, 0.6, ground),
+      waterUnder(x, y, 0.6, terrain),
       road === undefined ? undefined : roadLevel(road, x, y),
     ]
   })

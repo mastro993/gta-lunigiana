@@ -1,4 +1,4 @@
-# Sounds: rain, thunder, speech, animals
+# Sounds: rain, thunder, cicadas, speech, animals
 
 ## Rain
 
@@ -8,7 +8,7 @@ the listener outside (`rain`), and the drumming on the roof of the car the liste
 
 - **Sheltered**: deep in a road tunnel neither plays, and under a bridge's deck wider than 6 m
   the bed is 6 dB lower and no roof drums ([Tunnels and
-  decks](hearing.md#tunnels-and-decks)).
+  decks](day-night-weather.md#tunnels-and-decks)).
 - **The level law** (`rainQuiet`): both voices play under their nominal peak, a 60 mm/h downpour
   (`DOWNPOUR`), by the drops' kinetic energy against a downpour's, KE = R·(11.9 + 8.7·log10 R)
   J/m²/h with R held to 0.1–76 mm/h (Wischmeier and Smith; it saturates past 76): 21.4 dB under at
@@ -32,6 +32,24 @@ the listener outside (`rain`), and the drumming on the roof of the car the liste
   within 1.5 dB of its law on every ground at every rate, and the roof within 0.7 dB; a downpour
   peaks 0.46–0.60 outside and 0.45 on the roof; a shower's crest is 22.5 dB.
 
+## Cicadas
+
+The cicadas are one voice in `synth/cicadas.ts`, a chorus of eight ash cicadas (*Cicada orni*)
+all around the listener. Each singer's song is a loop rendered in plain TypeScript once per
+context, [ahead](host.md#start-pause-and-hidden-tabs), 3 s long and silent between its echemes, so
+it repeats without a seam.
+
+- **A song**: 4–5.4 echemes a second (the measured 4.69 ± 1.30), each 0.05–0.11 s (0.08 ± 0.03) and
+  a little early or late, of tymbal clicks 220 times a second ringing a two-pole resonance (Q 5) at
+  4.5–5.1 kHz, the body's (the measured peak 4,825 ± 486 Hz; Pinto-Juma et al. 2005). Rendered alone
+  each song peaks at 4.3–5.3 kHz with 3.4–6 echemes a second.
+- **The chorus**: each singer starts at its own place in its loop, 2 % faster or slower and panned
+  across ±0.8. `density` sets how many of the eight sing and the chorus's gain (0.6 + 0.4 ×
+  density), as the crickets' does; a singer joins or falls silent over half a second, so the
+  chorus thins out rather than stopping. `cicadasQuiet` is how far that plays under the full
+  chorus, which peaks near 0.5 in a channel from wherever the singers start (0.4–0.7 summed in
+  Node, 0.47 on the audition page).
+
 ## Thunder
 
 Thunder is rendered in plain TypeScript from Few's "string of pearls" (1969, `synth/thunder.ts`)
@@ -42,17 +60,21 @@ and held in the director until its sound reaches the listener (`director/thunder
   travel time, 1/r fainter. Segments across the line of sight add up into claps and the rest smears
   into rumble, so a near bolt cracks (its foot, a run of short N-waves) and booms, a far one only
   rumbles, low and slow to swell, and an in-cloud flash has no foot to crack. One lowpass for the
-  air closes as the render goes on, and a Schroeder reverb rolls it round the valley. The loudest
+  air, at the ears' temperature ([Air absorption](propagation.md#air-absorption), past 2 km on down
+  as ISO 9613-1 at 125–250 Hz), closes as the render goes on, and a Schroeder reverb rolls it round
+  the valley: a bolt 1 km off is duller at 30 °C than at 15 °C and brighter at 0 °C. The loudest
   clap peaks at the nominal 0.5 before the air; `thunderQuiet`, 11.5·log10(range / 300 m) past
-  300 m (3.5 dB per doubling), is how much quieter the air leaves it, within 2 dB of A-weighted
-  renders past 2 km. A render lasts at most 20 s (`LONGEST`).
+  300 m (3.5 dB per doubling), is how much quieter the air at 15 °C leaves it, within 2 dB of
+  A-weighted renders past 2 km. A render lasts at most 20 s (`LONGEST`).
 - **What it is rendered from**: `distance`, horizontal, to the strike point or to the point under
   an in-cloud flash; `ears`, the ears' height over the ground under the flash (1.6 m on level
   ground, hundreds on a ridge over a valley strike, where the trunk passing at the ears' height is
-  heard first); `bolt`; and `seed`, the flash's, which draws the channel.
+  heard first); `bolt`; `seed`, the flash's, which draws the channel; and `celsius`, the air's
+  temperature at the ears when it flashed.
 - **Rate and cost**: one render per params object (an echo replays it), at 16 kHz for a bolt within
-  1 km, and at 8 kHz past it and for every in-cloud flash, whose channel starts 3 km up (the air
-  leaves nothing above 700 Hz at the ground, 900 Hz on a summit 1.8 km over it). It is rendered in
+  1 km, and at 8 kHz past it and for every in-cloud flash, whose channel starts 3 km up (at 15 °C
+  the air leaves nothing above 700 Hz at the ground, 900 Hz on a summit 1.8 km over it; in any air,
+  nothing past 1 km above 2.6 kHz, under the 8 kHz render's 4 kHz). It is rendered in
   the [sound worker](host.md#the-sound-worker), whose table says what that saves.
 - **Its timing** (`thunderTiming`: `lead`, `height` and how long it lasts) comes from the channel
   alone, with no samples: 1.6 ms on the main thread in headless Chrome (median; 20 at most, the first

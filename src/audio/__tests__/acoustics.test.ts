@@ -3,7 +3,9 @@ import { test } from "node:test"
 
 import { screenAxes } from "../../sim/view.ts"
 import {
+  absorptionAt,
   airCutoff,
+  airLoss,
   audibility,
   CABIN,
   DEEPEST,
@@ -49,17 +51,43 @@ test("a finite line source matches the exact table for a 200 m reach, opposite i
   assert.equal(lineLevel([], 0, 0).level, -Infinity)
 })
 
-test("air absorption: the table's cutoffs, falling monotonically with distance, open within a few metres", () => {
+test("air absorbs as ISO 9613-1 has it at 70 % humidity: 4.98 dB/km at 1 kHz at 20 °C, more at 4 kHz in colder air", () => {
+  // ISO 9613-1 Table 1 at 20 °C, 70 %, 101.325 kPa (its exact midband frequencies): 4.98, 9.0 and 77 dB/km.
+  const mild = absorptionAt(20)
+  near(airLoss(mild, 1000) * 1000, 4.98, 0.01, "1 kHz:")
+  near(airLoss(mild, 2000) * 1000, 9.04, 0.05, "2 kHz:")
+  near(airLoss(mild, 8000) * 1000, 77.6, 0.5, "8 kHz:")
+  assert.ok(airLoss(absorptionAt(0), 4000) > 1.5 * airLoss(mild, 4000))
+  for (const celsius of [-15, 0, 15, 35])
+    for (let f = 20; f < 20000; f *= 1.2)
+      assert.ok(airLoss(absorptionAt(celsius), f * 1.2) > airLoss(absorptionAt(celsius), f))
+})
+
+test("air's lowpass: at 15 °C the 3 dB point of the old table's rows, falling with distance, open within a few metres, held past 2 km", () => {
+  const air = absorptionAt(15)
   for (const [r, f] of [
     [10, 15100],
     [25, 9100],
     [100, 4300],
     [500, 1500],
+    [1000, 680],
     [2000, 315],
   ] as const)
-    near(airCutoff(r), f, 1, `${r} m:`)
-  assert.equal(airCutoff(2), 20000)
-  for (let r = 1; r < 3000; r *= 1.1) assert.ok(airCutoff(r * 1.1) <= airCutoff(r), `${r} m`)
+    near(airCutoff(r, air) / f, 1, 0.016, `${r} m:`)
+  assert.equal(airCutoff(2, air), 20000)
+  assert.equal(airCutoff(5000, air), airCutoff(2000, air))
+  for (const celsius of [-15, 0, 15, 35])
+    for (let r = 1; r < 3000; r *= 1.1) {
+      const at = absorptionAt(celsius)
+      assert.ok(airCutoff(r * 1.1, at) <= airCutoff(r, at), `${celsius} °C, ${r} m`)
+    }
+})
+
+test("cold air dulls a sound 100 m away, 4.3 kHz at 15 °C to 2.8 at 0 °C; hot air one 500 m away, 1.48 kHz to 0.82 at 30 °C", () => {
+  near(airCutoff(100, absorptionAt(15)), 4279, 5)
+  near(airCutoff(100, absorptionAt(0)), 2801, 5)
+  near(airCutoff(500, absorptionAt(15)), 1478, 5)
+  near(airCutoff(500, absorptionAt(30)), 817, 5)
 })
 
 test("Doppler at 42 m/s: +228 cents approaching, −201 receding, none at the source", () => {
