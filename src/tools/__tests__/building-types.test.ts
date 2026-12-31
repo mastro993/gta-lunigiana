@@ -100,8 +100,11 @@ const NOWHERE = placesOf({
   roads: [STREET],
   districts: [{ name: "Village", x: 0, y: 0, r: 1000, place: "village" }],
 })
-const types = (pieces: ReadonlyArray<Piece>, places = NOWHERE, roads = [STREET]) =>
-  classify(pieces, roads, places)
+const types = (
+  pieces: ReadonlyArray<Piece>,
+  places = NOWHERE,
+  roads: ReadonlyArray<RoadF> = [STREET],
+) => classify(pieces, roads, places)
 
 test("classify: a lower unit joined to a house three times its size is its annex and takes its type; units alike in size are houses of their own", () => {
   const house = piece(box(0, 0, 12, 12), 9),
