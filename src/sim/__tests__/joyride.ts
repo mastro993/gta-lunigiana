@@ -67,7 +67,8 @@ export const WRECKED = spotsWithin(ON_BATTISTI, PARKING.fill[1]).find(
 const BEYOND = (() => {
   const off = (p: Vec2.Vec2) =>
     Math.max(Math.abs(p.x - ON_BATTISTI.x), Math.abs(p.y - ON_BATTISTI.y))
-  return MAP.spawns.parked.find((p) => off(p) > 650 && off(p) < 900)!
+  const { x, y, angle } = MAP.spawns.parked.find((p) => off(p) > 650 && off(p) < 900)!
+  return { x, y, angle }
 })()
 
 /** The joyride's cast on Via Cesare Battisti: the cars, the walkers, the dog and the cat it meets, and a car parked `BEYOND` its reach. */
