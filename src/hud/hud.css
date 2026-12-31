@@ -87,7 +87,7 @@ body {
    top-right corner, and the place takes the rest of the width, in a smaller type. */
 @media (max-width: 600px) {
   html:not(.touch) .top {
-    grid-template: "where when" auto / 1fr auto;
+    grid-template: "where when" auto / 1fr fit-content(45%);
   }
   html:not(.touch) .where {
     grid-area: where;
