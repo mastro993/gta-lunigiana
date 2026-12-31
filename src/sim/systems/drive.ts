@@ -1,5 +1,6 @@
-import { InputAxis, Ops } from "@typeonce/ritmo-math"
+import { Ops } from "@typeonce/ritmo-math"
 
+import { driveOf } from "../controls.ts"
 import { cabOf } from "../rail/boarding.ts"
 import { LINES } from "../rail/lines.ts"
 import {
@@ -16,8 +17,8 @@ import {
 } from "../schema.ts"
 
 /**
- * The player's keys drive their vehicle or train: throttle up − down, steer left − right (left turns CCW; a train ignores it),
- * handbrake (a train's emergency brake).
+ * The player's controls drive their vehicle or train: throttle and steer as `driveOf` reads them (steering left turns CCW; a train
+ * ignores it), handbrake (a train's emergency brake).
  */
 export const PlayerDrive = Game.System(
   "Lunigiana/PlayerDrive",
@@ -31,14 +32,13 @@ export const PlayerDrive = Game.System(
     resources: { input: Game.System.readResource(Input) },
   },
   ({ queries, resources }) => {
-    const keys = resources.input.get()
+    const input = resources.input.get()
     for (const { data } of queries.player.each()) {
       const driven = queries.controls.getHandle(data.driving.get().vehicle)
       if (!driven.ok) continue
       driven.value.data.input.set({
-        throttle: InputAxis.axis(keys.actions.down.held, keys.actions.up.held),
-        steer: InputAxis.axis(keys.actions.right.held, keys.actions.left.held),
-        handbrake: keys.actions.handbrake.held,
+        ...driveOf(input),
+        handbrake: input.actions.handbrake.held,
       })
     }
   },
