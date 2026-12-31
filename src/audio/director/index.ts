@@ -143,6 +143,7 @@ export const makeDirector = (
         inside,
         ambient,
         street,
+        bore,
         random,
         occluder,
         echoes: faces?.echoes ?? [],

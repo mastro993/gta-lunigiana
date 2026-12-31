@@ -7,15 +7,15 @@ Where the numbers in the audio come from. What they are used for stands in the t
 
 ISO 9613-1 (air absorption) and ISO 9613-2 (ground effect, foliage), Maekawa's barrier chart
 (diffraction), Thomas et al. 2013 (reverb in streets and in the open), Picaut et al. 2005 (a
-street's reverb time), Huisman and Attenborough 1991 (forest reverb), Pieren and Wunderli 2011
-(cliff echoes), Wunderli and Salomons 2009 (forest edges), ITU-R BT.1359 (audio lag), D.M.
-20/03/1979 (the siren), BBN's insertion loss of cars for the US DOT (1977, a cabin's loss), Land
-Steiermark 2023 (a car door's slam), CNOSSOS-EU (tyre rolling noise), Harmonoise D09 and Freitas et
-al. 2009 (tyres on a wet road), Danilevičius et al. 2023 (tyres on snow), Osborne et al. 2021 and
-2022 (a river's sound and its flow), van den Doel 2005 (bubbles), Farnell, *Designing Sound*
-(footsteps, wind, rain), Peterson and Barney 1952 (vowel formants), Arnal et al. 2015 (the roughness
-of screams), Dolbear's law (cricket rate) and Friedlander's form of a blast wave (the explosion's
-crack).
+street's reverb time), Ren et al. 2024 and Choi et al. 2004 (a car's and a train's cabin in a
+tunnel), Huisman and Attenborough 1991 (forest reverb), Pieren and Wunderli 2011 (cliff echoes),
+Wunderli and Salomons 2009 (forest edges), ITU-R BT.1359 (audio lag), D.M. 20/03/1979 (the siren),
+BBN's insertion loss of cars for the US DOT (1977, a cabin's loss), Land Steiermark 2023 (a car
+door's slam), CNOSSOS-EU (tyre rolling noise), Harmonoise D09 and Freitas et al. 2009 (tyres on a
+wet road), Danilevičius et al. 2023 (tyres on snow), Osborne et al. 2021 and 2022 (a river's sound
+and its flow), van den Doel 2005 (bubbles), Farnell, *Designing Sound* (footsteps, wind, rain),
+Peterson and Barney 1952 (vowel formants), Arnal et al. 2015 (the roughness of screams), Dolbear's
+law (cricket rate) and Friedlander's form of a blast wave (the explosion's crack).
 
 ## Trains and crossings
 
