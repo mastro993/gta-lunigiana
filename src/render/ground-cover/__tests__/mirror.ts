@@ -3,13 +3,7 @@
  * and how far a spot sinks under the snow. material.test.ts checks the patched vertex shader holds
  * each expression these mirror, so a test of a mirror is a test of the shader.
  */
-import {
-  FEATHER,
-  ROCK_NORMAL_Y,
-  snowEdge,
-  SNOW_ASPECT,
-  SNOW_SETTLES,
-} from "../../../sim/sky/local.ts"
+import { FEATHER, ROCK_NORMAL_Y, snowEdge, SNOW_SETTLES } from "../../../sim/sky/local.ts"
 import { zOf } from "../../ground.ts"
 import { CODE, faceSteps } from "../lay.ts"
 import type { FlowerFront } from "../material.ts"
@@ -61,8 +55,8 @@ export const flowerOpen = (front: FlowerFront, y: number, seed: number): boolean
 
 /**
  * How far a spot of code `code` at map point (x, y), render height `height`, has sunk under a snow
- * line at `snowLine` m a.s.l., 0 to 1 of its height: the terrain's snow cover at its root, as the
- * sim's `snowCoverAt` has it on the face its code holds.
+ * line at `snowLine` m a.s.l. and the snow aspect `aspect`, 0 to 1 of its height: the terrain's snow
+ * cover at its root, as the sim's `snowCoverAt` has it on the face its code holds.
  */
 export const sinkOf = (
   code: number,
@@ -70,10 +64,10 @@ export const sinkOf = (
   y: number,
   height: number,
   snowLine: number,
+  aspect: number,
 ): number => {
   const { north, settles } = decode(code)
   return (
-    smooth(-FEATHER, FEATHER, zOf(height) + snowEdge(x, y) + SNOW_ASPECT * north - snowLine) *
-    settles
+    smooth(-FEATHER, FEATHER, zOf(height) + snowEdge(x, y) + aspect * north - snowLine) * settles
   )
 }

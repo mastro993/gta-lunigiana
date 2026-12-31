@@ -60,7 +60,7 @@ Pieces of one named river are one body, heard from its nearest point.
 #### A train's wheels are a line source
 
 **A train's wheels are a line source** too: each car in the open is a segment from its rear end
-to its front, of Lw′ = 99.9 dB(A) per metre at 130 km/h (`ROLLING`), and the level at the ears
+to its front, of Lw′ = 102.3 dB(A) per metre at 130 km/h (`ROLLING`), and the level at the ears
 is the same exact sum, d counting the ears' height over or under the train (on a deck over the
 listener, a hill over a cutting), heard from its nearest point. So 10 m abreast the rear car of
 a passing ATR 220 it rolls 0.4 dB under abreast its middle, where a point at its middle would be

@@ -432,7 +432,7 @@ export type OneShot =
   | { readonly kind: "ignition"; readonly model: VehicleModel }
   /** A short AI honk. */
   | { readonly kind: "honk"; readonly model: VehicleModel }
-  /** A bus's brakes venting their air as it stands at a stop: the sigh. */
+  /** Brakes venting their air: a bus's as it stands at a stop (the sigh), a train's as they release from holding it. */
   | { readonly kind: "airBrake" }
   /** An AI train's horn: one moderately long high tone, or the alarm (`urgent`): short blasts, high and low in turn. */
   | { readonly kind: "trainHonk"; readonly urgent: boolean }

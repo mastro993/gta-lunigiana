@@ -279,24 +279,30 @@ ground (a deck, a train's car under it, a dip, a sag onto a rising deck, a bend)
 
 ## How it flows
 
-With the player standing 3 real minutes while traffic fills the roads, on a new game (seed 1, 22
+With the player standing 3 real minutes while traffic fills the roads, on new games (seeds 1–6, 22
 October 2026 from 08:00, Balanced handling) with the weather held clear, the share of the traffic's
-time under 1 m/s and the honks were 0.05 and 20 at Monzone's start, 0.19 and 87 at Equi Terme, and
-0.13–0.33 and 80–202 at four spots 15 m apart in Gragnola's walled centre; the mean speed was 16–28
-km/h. Cars wait rather than shove through each other: the six runs gave 1 car-to-car hit of 1.5 m/s
-or more, the speed the audio plays a crash from. No driver gives way at a junction, so now and then
-two meet in one at up to 9.7 m/s. Walls they only brush: over 24 more runs of 3 minutes, 12 at
-Monzone's start and 12 in Bagnone, no car met a wall over 4.5 m/s; before drivers aimed short of the
-walls ([Steering](#steering)), every one of the runs had a hit over 5 m/s, up to 11.5, and the share
-under 1 m/s was 0.16 against 0.11. Traffic is chaotic, and a run is one sample: a few junctions and
-narrow streets still deadlock head-on until the drivers back up and retry. In settled rain the first
-six runs gave 0.09, 0.09 and 0.16–0.30 at 15.7–23.3 km/h; on snow, the clock stopped, 0.07, 0.12 and
-0.23–0.37 at 13.6–21.9 km/h. Now and then a car overturns, nearly always slowly on a steep bank: in
-the six clear runs three at 1.2–1.4 m/s round (−552, 613) in Monzone, where some do in every
-weather. A tractor overturns more often: staged alone for 30 s on each of 120 farm edges, 7
-overturned against a Panda's 3, and 11 without its `inset`. Two are where the Panda overturns too,
-at (−4550, 8249) and (−5666, 5751); the other five took a bend of an unclassified, residential or
-service road at 2.5–8.4 m/s, two with the wheel at full lock, from which it tips at 8.5 m/s on the
-flat and sooner on a cross slope (a known limit, issue #211). Past the SR445's bend at (−414, 3862),
-where the terrain no longer rises into the road, it still overturns at its cruise where the bend
-tightens at (−429, 3924).
+time under 1 m/s and the honks were on average 0.10 and 45 at Monzone's start, 0.08 and 33 at Equi
+Terme and 0.24 and 149 in Gragnola's walled centre, one run 0.04 and another 0.40; the mean speed
+was 13–28 km/h. Cars wait rather than shove through each other: the 18 runs gave 2 car-to-car hits
+of 1.5 m/s or more, the speed the audio plays a crash from. No driver gives way at a junction, so
+now and then two meet in one, at up to 4.7 m/s in these runs and 7.6 on snow. Walls they mostly
+brush ([how often](../audio/limits.md#crashes-and-scrapes)): in one run of the 18 a car met a wall
+over 4.5 m/s, at 5.8 in Gragnola. Traffic is chaotic, and a run is one sample: a few junctions and
+narrow streets still deadlock head-on until the drivers back up and retry. In settled rain the same
+runs gave 0.10, 0.17 and 0.33 at 22.9, 18.7 and 14.8 km/h; on snow, the clock stopped (seeds 1–3 and
+6, as the snow line on 4 and 5 stands above the three places), 0.19, 0.17 and 0.32 at 16.4, 15.4 and
+12.1 km/h.
+
+Now and then a car overturns, nearly always on Via Cesare Battisti's right-hand bend at (−552, 613)
+in Monzone, where the ground falls 0.5–1.2 m away past the road's right edge: a car cuts inside the
+bend, 1–1.6 m right of its lane, its right wheels drop off the edge and it rolls over (the one
+traced tipped at 7 m/s), coming to rest at 0.5–2.8 m/s. The driver aims short only of walls
+([Steering](#steering)), and none stands there, a known limit. There were 10 of the 12 overturns in
+the clear runs (in four of Monzone's six), 16 of 19 in rain (all six) and 8 of 9 on snow (three of
+four); the rest were single cars in Equi Terme's streets. A tractor overturns more often: staged
+alone for 30 s on each of 480 farm edges, 10 overturned against a Panda's 7, mostly on a bend of an
+unclassified or residential road, each with a wheel more than 0.5 m off its lane before it tipped
+and seven of the ten under 3 m/s. At full lock it tips at 8.5 m/s on the flat and sooner on a cross
+slope (a known limit, issue #211). It keeps upright through the SR445's bends at (−414, 3862) and
+(−429, 3924) at its 8 m/s cruise, rolling 3.4° at most (`traffic.long-test.ts`), as do a truck and a
+bus through the SR445's left-hand bends at (1950, 3557) and (1270, 3274).
