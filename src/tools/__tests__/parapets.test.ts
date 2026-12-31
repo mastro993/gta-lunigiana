@@ -4,7 +4,7 @@ import { test } from "node:test"
 import type { RoadClass } from "../../sim/map/kinds.ts"
 import { gridGround, levelOn } from "../build-ground.ts"
 import type { RoadF } from "../features.ts"
-import { segDist2 } from "../geometry.ts"
+import { r1, segDist2 } from "../geometry.ts"
 import { LINK } from "../mouth-links.ts"
 import { parapets } from "../parapets.ts"
 import type { Grid } from "../terrain.ts"
@@ -346,13 +346,14 @@ test("parapets run on along a mouth link to its tunnel's mouth, joined to its de
   const bank = grid((x) => (x < 20 ? 130 : 150)),
     roads = linked(22.2),
     { walls, levels } = build(roads, bank)
-  // Along both sides of the link, 2.75 m off its line, and from each of the deck's parapets, 1.95 m
-  // off, 2.5 m back from its end, to them: at the link's top, 150.14 m, to 0.1 m.
+  // Along both sides of the link, 2.75 m off its line, and to them from each of the deck's parapets,
+  // 1.95 m off, where the link's carriageway opens it, 1.5 and 1.7 m back from its end (their lines
+  // rounded to 2 and -1.9 m): at the link's top, 150.14 m, to 0.1 m.
   for (const [x, y] of [
     [21.1, 2.75],
     [21.1, -2.75],
-    [18.75, 2.35],
-    [18.75, -2.35],
+    [19.25, 2.4],
+    [19.15, -2.3],
   ] as const)
     assert.deepEqual(levelsAt(walls, levels, x, y), [150.1], `at (${x}, ${y})`)
   const level = levelOf(roads, bank),
@@ -376,4 +377,138 @@ test("parapets run on along a mouth link to its tunnel's mouth, joined to its de
   // A piece longer than LINK is a road at grade: nothing walls it.
   const longer = build(linked(20 + LINK + 0.1), bank)
   assert.deepEqual(levelsAt(longer.walls, longer.levels, 21.5, 2.75), [])
+})
+
+// A footway at a mouth link's end or along it left it no link: neither side was walled.
+test("parapets wall a mouth link that a footway meets at its deck's end or along it, open where the footway reaches them", () => {
+  const bank = grid((x) => (x < 20 ? 130 : 150))
+  for (const at of [20, 21.1]) {
+    const roads = [
+      road(
+        5,
+        "unclassified",
+        3.4,
+        [
+          [0, 0],
+          [20, 0],
+        ],
+        [150, 150],
+        "bridge",
+      ),
+      road(
+        6,
+        "unclassified",
+        5,
+        [
+          [20, 0],
+          [21.1, 0],
+          [22.2, 0],
+        ],
+        [150, 150, 150],
+      ),
+      road(
+        7,
+        "unclassified",
+        5,
+        [
+          [22.2, 0],
+          [30, 0],
+        ],
+        [150, 150],
+        "tunnel",
+      ),
+      road(
+        8,
+        "path",
+        2,
+        [
+          [at, 0],
+          [at, 12],
+        ],
+        [150, 150],
+      ),
+    ]
+    const { walls, levels } = build(roads, bank)
+    // The link's side away from the footway walled, the footway's side open where it reaches.
+    assert.deepEqual(levelsAt(walls, levels, 21.6, -2.75), [150.1], `a footway at x ${at}`)
+    assert.deepEqual(levelsAt(walls, levels, at, 2.75), [], `a footway at x ${at}`)
+    assert.deepEqual(
+      parapetFaults(
+        roads.map((r) => r.shipped),
+        { walls, levels },
+        levelOf(roads, bank),
+      ),
+      [],
+    )
+  }
+})
+
+// The join from a mouth link's walls to its deck's parapets started the link's half-width back from
+// the deck's end, within its last segment: a 7 m tunnel 1 m past a 3.4 m deck opened the parapets
+// farther back than that, and past a 1 m last segment the link opened them on the one before.
+test("parapets join a mouth link's walls to its deck's parapets where these stop, however far back the link or its tunnel opens them", () => {
+  const bank = grid((x) => (x < 20 ? 130 : 150))
+  const cases = [
+    { deck: [0, 20], w: 3.4, mouth: 21, bore: 7 },
+    { deck: [0, 19, 20], w: 5, mouth: 22.2, bore: 5 },
+  ].flatMap((c) => [c, { ...c, deck: [...c.deck].reverse() }])
+  for (const { deck, w, mouth, bore } of cases) {
+    const roads = [
+      road(
+        5,
+        "unclassified",
+        3.4,
+        deck.map((x) => [x, 0] as const),
+        deck.map(() => 150),
+        "bridge",
+      ),
+      road(
+        6,
+        "unclassified",
+        w,
+        [
+          [20, 0],
+          [mouth, 0],
+        ],
+        [150, 150],
+      ),
+      road(
+        7,
+        "unclassified",
+        bore,
+        [
+          [mouth, 0],
+          [30, 0],
+        ],
+        [150, 150],
+        "tunnel",
+      ),
+    ]
+    const { walls, levels } = build(roads, bank)
+    const label = `a ${w} m link into a ${bore} m tunnel, the deck [${deck}]`
+    // On each side, the walls run end to end: free ends only at the deck's start and the mouth.
+    for (const side of [-1, 1]) {
+      const count = new Map<string, number>()
+      for (let k = 0; k < levels.length; k++)
+        if (walls[4 * k + 1]! * side > 0)
+          for (const e of [0, 2]) {
+            const key = `${walls[4 * k + e]!},${walls[4 * k + e + 1]!}`
+            count.set(key, (count.get(key) ?? 0) + 1)
+          }
+      assert.deepEqual(
+        [...count].flatMap(([key, n]) => (n === 1 ? [key] : [])).sort(),
+        [`0,${r1(side * 1.95)}`, `${mouth},${r1(side * (w / 2 + 0.25))}`].sort(),
+        `${label}, on the side at y ${side}`,
+      )
+    }
+    assert.deepEqual(
+      parapetFaults(
+        roads.map((r) => r.shipped),
+        { walls, levels },
+        levelOf(roads, bank),
+      ),
+      [],
+      label,
+    )
+  }
 })

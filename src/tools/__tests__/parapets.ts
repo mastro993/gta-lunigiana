@@ -44,7 +44,9 @@ const LEVEL_MARGIN = 0.15
  * - a parapet (a wall with a level) that a car on a drivable road well inside it there meets, its
  *   level within ONE_LEVEL of that road's surface where the wall stands (its point nearest): a
  *   junction on the deck closed, or a road under it walled off (a path is for people on foot, whom
- *   no drive wall stops);
+ *   no drive wall stops), but a deck's mouth link and its tunnel, whose join to the deck's parapet
+ *   is walled whatever they reach (a 7 m tunnel starting 1 m past a 3.4 m deck's end reaches 1.9 m
+ *   back along its sides);
  * - a wall with no level, which stops any car, over a drivable road passing under or over the deck.
  * One line per bridge, at its first failure; empty when every parapet holds where it should and only
  * there.
@@ -72,17 +74,21 @@ export const parapetFaults = (
   const near = segIndex<number>()
   for (let w = 0; 4 * w + 3 < drive.length; w++)
     near.add(drive[4 * w]!, drive[4 * w + 1]!, drive[4 * w + 2]!, drive[4 * w + 3]!, ON, levels[w]!)
-  // Each mouth link's road, by index, and the roads it runs on into, which open none of its parapets.
-  const links = new Map(
-    mouthLinks(
+  // Each mouth link's road, by index, and the roads it runs on into, which open none of its parapets;
+  // and each linked deck's links and their tunnels, which walk into none of its walls.
+  const found = mouthLinks(
       roads.map((r) => ({
         ...r,
         pts: r.z.map((_, k) => ({ x: r.pts[2 * k]!, y: r.pts[2 * k + 1]! })),
       })),
-    ).map(({ link, deck, tunnel }) => [link, new Set([deck, tunnel])]),
-  )
+    ),
+    links = new Map(found.map(({ link, deck, tunnel }) => [link, new Set([deck, tunnel])])),
+    joins = new Map<number, Set<number>>()
+  for (const { link, deck, tunnel } of found)
+    joins.set(deck, new Set([...(joins.get(deck) ?? []), link, tunnel]))
   return roads.flatMap((r, i) => {
-    const into = links.get(i)
+    const into = links.get(i),
+      joined = joins.get(i)
     if ((r.bridge !== true || !isDrivable(r.cls)) && into === undefined) return []
     const kind = into === undefined ? `${r.cls} bridge` : `${r.cls} mouth link`
     for (let k = 0; k + 1 < r.z.length; k++) {
@@ -107,7 +113,11 @@ export const parapetFaults = (
             if ((road === r && (j === k || into !== undefined)) || into?.has(index) === true) return
             const z = level(index, x, y)
             if (Math.abs(z - top) < ONE_LEVEL + LEVEL_MARGIN) reached = true
-            if (Math.sqrt(d2) < road.w / 2 - MARGIN && isDrivable(road.cls))
+            if (
+              Math.sqrt(d2) < road.w / 2 - MARGIN &&
+              isDrivable(road.cls) &&
+              joined?.has(index) !== true
+            )
               inside.push({ id: road.id, index })
           })
           let closed = false,

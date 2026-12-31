@@ -187,15 +187,19 @@ there is 1.45 m off it both ways, not 1.2 m one way.
 
 A deck's parapets run on along a mouth link to its tunnel's mouth (`mouth-links.ts`, `parapets.ts`):
 a drivable road at grade, no longer than the shortest vehicle (`LINK`, the Ape's 2.9 m), from a
-drivable bridge's end to a drivable tunnel's mouth (a building passage's too), that no other road
-meets at its ends or along it. Any vehicle on one stands on the deck or in the tunnel too, so the
-piece is the joint of the two, where OSM ends the bridge at its abutment and starts the tunnel at
-its portal or its house's wall; a longer piece is a road at grade, with its own ground beside it.
+drivable bridge's end to a drivable tunnel's mouth (a building passage's too), that no other
+drivable road meets at its ends or along it. Any vehicle on one stands on the deck or in the tunnel
+too, so the piece is the joint of the two, where OSM ends the bridge at its abutment and starts the
+tunnel at its portal or its house's wall; a longer piece is a road at grade, with its own ground
+beside it. A footway or a path meeting it leaves it a link, and opens its walls where it reaches
+them: before, one at a bridge's end left both the link's sides open.
 The link's parapets stand w/2 + 0.25 m off its line on both sides, each joined to the deck's on its
-side from the point of it the link's half-width back from the deck's end, as far as a link wider
-than its deck reaches back over the deck and opens its parapet. The link, its deck and its tunnel
-open none of them, as the three are one way through; any other road on the link's level that
-reaches them does. Each takes the link's surface at its middle, to 0.1 m. Before, nothing walled
+side where that one stops, nearest the deck's end: as far back as the link, wider than its deck,
+or its tunnel reaches over the deck and opens its parapet, on the deck's last segment or one
+before. Before, the join started the link's half-width back on the last segment, and left 0.3 m of
+the parapet open by a 7 m tunnel 1 m past a 3.4 m deck. The link, its deck and its tunnel open none
+of them, as the three are one way through; any other road on the link's level that reaches them
+does. Each takes the link's surface at its middle, to 0.1 m. Before, nothing walled
 the 2.2 m at grade between Via Borgo Lucido's bridge over the Lucido at Gragnola (140780476) and the
 passage under a house it runs into: the bridge's parapets opened where the road carried on, the
 house stood beyond, and a car driven off the piece's side dropped up to 5.5 m into the river.

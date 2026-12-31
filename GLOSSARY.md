@@ -275,7 +275,7 @@ A bridge deck with an end that no drivable road reaches, at the road's own end o
 _Avoid_: Dead-end bridge, spur
 
 **Mouth link**:
-A drivable road's piece at grade no longer than the shortest vehicle (2.9 m) that joins a drivable bridge's end to a drivable tunnel's mouth and meets no other road: the joint of the two, along which the deck's parapets run on to the mouth (`mouth-links.ts`).
+A drivable road's piece at grade no longer than the shortest vehicle (2.9 m) that joins a drivable bridge's end to a drivable tunnel's mouth and meets no other drivable road: the joint of the two, along which the deck's parapets run on to the mouth (`mouth-links.ts`).
 _Avoid_: Stub (a stub deck is a deck no road reaches), approach (a way at grade that meets the ground)
 
 **Tunnel floor**:

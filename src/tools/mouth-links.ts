@@ -1,5 +1,5 @@
 // The mouth links: a drivable road's pieces at grade so short that no vehicle stands on one whole, which join a drivable
-// bridge's end to a tunnel's mouth and meet no other road. OSM ends a bridge at its abutment and starts a tunnel at its portal
+// bridge's end to a tunnel's mouth and meet no other drivable road (a path's reach opens their walls, parapets.ts). OSM ends a bridge at its abutment and starts a tunnel at its portal
 // or its house's wall, and where those stand that close together, the piece between them is the joint of the two: at Gragnola,
 // Via Borgo Lucido runs off its bridge over the Lucido into the passage under a house through 2.2 m at grade over the river's
 // bank. The bridge's parapets run on along it to the mouth (parapets.ts).
@@ -34,8 +34,8 @@ const keyOf = ({ x, y }: V) => `${x},${y}`
 
 /**
  * Every mouth link of `roads`, by index: a drivable road neither a bridge nor in a tunnel, LINK m long at most, one of its ends a
- * drivable bridge's end and the other a drivable tunnel's (a building passage's too), where no other road has a point at either
- * end or along it.
+ * drivable bridge's end and the other a drivable tunnel's (a building passage's too), where no other drivable road has a point
+ * at either end or along it: a footway sharing a bridge's end with one left both its sides open.
  */
 export const mouthLinks = (roads: ReadonlyArray<Way>): Array<MouthLink> => {
   const at = new Map<string, Array<number>>()
@@ -47,9 +47,12 @@ export const mouthLinks = (roads: ReadonlyArray<Way>): Array<MouthLink> => {
     const { pts } = roads[j]!
     return keyOf(pts[0]!) === key || keyOf(pts.at(-1)!) === key
   }
-  /** The one other road at the end `key` of road `i`, if it ends there too and `kind` says it may: else undefined. */
+  /** The drivable roads but road `i` with a point at `key`. */
+  const othersAt = (i: number, key: string) =>
+    at.get(key)!.filter((j) => j !== i && isDrivable(roads[j]!.cls))
+  /** The one other drivable road at the end `key` of road `i`, if it ends there too and `kind` says it may: else undefined. */
   const only = (i: number, key: string, kind: (r: Way) => boolean) => {
-    const others = at.get(key)!.filter((j) => j !== i)
+    const others = othersAt(i, key)
     return others.length === 1 && endsAt(others[0]!, key) && kind(roads[others[0]!]!)
       ? others[0]
       : undefined
@@ -62,7 +65,7 @@ export const mouthLinks = (roads: ReadonlyArray<Way>): Array<MouthLink> => {
     for (let k = 1; k < r.pts.length; k++)
       length += Math.hypot(r.pts[k]!.x - r.pts[k - 1]!.x, r.pts[k]!.y - r.pts[k - 1]!.y)
     if (length === 0 || length > LINK) return []
-    if (r.pts.slice(1, -1).some((p) => at.get(keyOf(p))!.length > 1)) return []
+    if (r.pts.slice(1, -1).some((p) => othersAt(i, keyOf(p)).length > 0)) return []
     const first = keyOf(r.pts[0]!),
       last = keyOf(r.pts.at(-1)!)
     for (const fromStart of [true, false]) {
