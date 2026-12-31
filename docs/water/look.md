@@ -80,8 +80,11 @@ foams: the foam is the surf on the sea's own shore.
 ## The current
 
 Streaks 1.6 m long and 0.3 m wide carried downstream at the water's speed (`uRiverSpeed` = q^0.453),
-two phases 2 s apart dissolving into each other cell by cell; 2 % of them show on still water, up to
-30 % at 3 m/s and over (TUNED by eye).
+two phases 2 s apart dissolving into each other cell by cell; 2 % of them show on a still lake, up to
+30 % at 3 m/s and over (TUNED by eye). The sea's own water shows none in any wind: it does not run,
+and at 2 % its streaks read as rain on a clear day. River water the sea holds up keeps them, the
+Magra's mouth too: the shader tells the two apart as the foam does, by the river's lift (the sea's
+own vertices lift nothing, and held water takes any of the sea's look only from 0.5 m held).
 
 ## The sparkle
 
