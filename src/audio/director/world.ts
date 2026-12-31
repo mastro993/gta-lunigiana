@@ -53,6 +53,7 @@ import {
   LEVELS,
   OWL,
   rainDb,
+  ROAR_DB,
   SHELTER,
   TOWERS,
   WATER_R_MIN,
@@ -358,6 +359,7 @@ export const makeWorld = () => {
       if (shelter.open > 0) beds(frame)
       // The level looked up holds the distance cue: it passes as the source level back to 1 m, the spreading as the loss
       // (obstacles, lowpass, masking). Like a bed's, that level here is what the mix compresses: far water is no louder a source.
+      // It plays and masks no louder than `ROAR_DB`.
       loudest = -Infinity
       for (const w of near?.water ?? []) {
         const at = frame.path(
@@ -365,13 +367,16 @@ export const makeWorld = () => {
           { x: w.x, y: w.y, z: w.z + HEIGHT.water },
           { db: w.level + spreading(w.r, WATER_R_MIN), rMin: WATER_R_MIN },
         )
-        const gain = mixGain(w.level, w.level - at.level) * audibility(at.level, frame.ambient)
+        const level = Math.min(at.level, ROAR_DB),
+          gain =
+            Math.min(mixGain(w.level, w.level - at.level), mixGain(ROAR_DB, 0)) *
+            audibility(level, frame.ambient)
         frame.hold(
           w.key,
           { kind: "water", body: w.body, flow: w.flow },
           { ...at, placement: { ...at.placement, gain } },
         )
-        if (at.audible) loudest = Math.max(loudest, at.level)
+        if (at.audible) loudest = Math.max(loudest, level)
       }
 
       // The draws keep their order (birds, dogs, then owls only at night), so a day's random stream is the one it always was.

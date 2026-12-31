@@ -179,6 +179,14 @@ export const BEDS = { wind: 60, crickets: 42, rain: 64 } as const
  */
 export const GALE_DB = 65
 
+/**
+ * The loudest running water plays and masks, dB(A) at the ears: gain +10.2 dB. Rendered centred through the real emitter and
+ * mixer, a river's voice had next to nothing taken by the master limiter at +8.9 dB of gain, 1 dB or less at +10.8, and about 3
+ * dB at +14.9 (the Lucido's rapids 2 m off in the yearly flood), held for as long as the player stands there, so the whole mix
+ * dips. Past it, at a river's edge in spate or at the Cascata's foot, only the level looked up grows, as the wind's past `GALE_DB`.
+ */
+export const ROAR_DB = 79
+
 /** The wind (body and leaves) at `strength` follows strength², so its level falls 40 dB per decade of strength; past 1, the bed's gain carries it to `GALE_DB`. */
 export const windDb = (strength: number): number =>
   BEDS.wind + 40 * Math.log10(Math.max(0.05, strength))

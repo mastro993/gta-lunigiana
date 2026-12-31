@@ -10,11 +10,11 @@ import { DISCHARGE } from "../../../sim/water/flow.ts"
 import { hash01 } from "../../../tools/geometry.ts"
 import { AMBIENT_DB, CABIN, dbToGain, gainToDb, mixGain, SPEED_OF_SOUND } from "../../acoustics.ts"
 import { skyAt } from "../../index.ts"
-import { bells, streetAt, wallAt } from "../../places.ts"
+import { bells, streetAt, wallAt, waterNear } from "../../places.ts"
 import { breakQuiet } from "../../synth/breaks.ts"
 import { stepRate } from "../../synth/steps.ts"
 import type { Happening, Zone } from "../../types.ts"
-import { MOST_DB, TOWERS, windDb } from "../levels.ts"
+import { MOST_DB, ROAR_DB, TOWERS, windDb } from "../levels.ts"
 import {
   ACROSS_MEADOW,
   at as clock,
@@ -906,6 +906,44 @@ test("in a spate the Lucido 15 m away plays as much louder as the mix lets a sou
       `${discharge}: ${gainToDb(now.at.gain / usual.at.gain)} dB`,
     )
   }
+})
+
+test("at the Lucido's edge in the yearly flood its voice plays and masks no louder than ROAR_DB, as a gale's wind no louder than GALE_DB: a river held over the limiter would hold the whole mix down; at the usual flow it plays as ever", () => {
+  // 2 m from the Lucido's nearest point, on the way to `BANK`, and a Panda at full load 12 m further on.
+  const lucido = (at: { readonly x: number; readonly y: number }, discharge: number) =>
+      waterNear(at.x, at.y, 400, discharge).find((w) => w.key === "water:Torrente Lucido")!,
+    nearest = lucido(BANK, DISCHARGE.usual),
+    r = Math.hypot(BANK.x - nearest.x, BANK.y - nearest.y),
+    toward = { x: (BANK.x - nearest.x) / r, y: (BANK.y - nearest.y) / r },
+    edge = away(nearest, 2, toward),
+    panda = car(1, "panda", away(edge, 12, toward), FULL)
+  const gains = (discharge: number) => {
+    const director = rig()
+    director.hear(world(edge, { discharge, vehicles: [panda] }), 2)
+    const held = director.held()
+    return {
+      water: held.get("water:Torrente Lucido")!.at.gain,
+      car: held.get("engine:1")?.at.gain ?? 0,
+    }
+  }
+  const usual = lucido(edge, DISCHARGE.usual).level,
+    flood = lucido(edge, DISCHARGE.yearly).level
+  assert.ok(usual < ROAR_DB && flood > ROAR_DB + 5, `${usual} and ${flood} dB(A) at the edge`)
+  const before = gains(DISCHARGE.usual),
+    after = gains(DISCHARGE.yearly),
+    // The flow that brings the Lucido 1 dB over `ROAR_DB` at the edge.
+    over = gains(DISCHARGE.usual * 10 ** ((ROAR_DB + 1 - usual) / 10))
+  assert.ok(before.water < mixGain(ROAR_DB, 0), `${gainToDb(before.water)} dB at the usual flow`)
+  assert.ok(
+    Math.abs(after.water / mixGain(ROAR_DB, 0) - 1) < 1e-9,
+    `${gainToDb(after.water)} dB in the flood`,
+  )
+  // The flood partly masks the car, and no more than a river 1 dB over the cap does.
+  assert.ok(
+    after.car > 0 && after.car < before.car * dbToGain(-3),
+    `${after.car} against ${before.car}`,
+  )
+  assert.equal(after.car, over.car)
 })
 
 test("twenty running cars around: only the eight loudest, nearest engines play, and near-equals do not swap", () => {

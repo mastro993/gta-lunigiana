@@ -44,8 +44,9 @@ idle already).
 
 Every sound is heard against a floor: the energy sum of the wind bed, the rain and the loudest water
 heard in the last frame, each as it plays at the ears (occlusion included, so a river behind houses
-masks only as loud as it sounds; inside a car, the wind and the rain bed through the cabin, and the
-roof's drumming). The wind bed is never stiller than the rural background: 35 dB(A) by day
+masks only as loud as it sounds, and none louder than `ROAR_DB`; inside a car, the wind and the
+rain bed through the cabin, and the roof's drumming).
+The wind bed is never stiller than the rural background: 35 dB(A) by day
 (`AMBIENT_DB`), falling to 28 at night (`NIGHT_DB`) as the sun sinks from 0° to 10° under the
 horizon (`floorDb` in `director/sky.ts`). What masks is what plays: the background is the wind bed,
 not a silent number, so from a closed car in a calm street the floor is 20 dB(A), and a downpour

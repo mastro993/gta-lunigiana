@@ -103,7 +103,10 @@ sound–stage curve kinks once the flow tops its obstacles). Against the usual f
 at the 30 years' lowest (0.42), 10 dB over at ten times the usual flow (45 m³/s, exceeded 8 days
 a year) and 16.8 dB over from the yearly flood on (exceeded a few hours a year). The mix plays
 0.6 dB for each dB (`mixGain`): on a bank 15 m from the Lucido its voice's gain is −1.2 dB at the
-usual flow, −5.3 in the dry summer, +4.8 at ten times it and +8.9 in the yearly flood.
+usual flow, −5.3 in the dry summer, +4.8 at ten times it and +8.9 in the yearly flood. Nearer, the
+water plays and masks at most `ROAR_DB` (79 dB(A), gain +10.2), past which the master limiter
+would hold the whole mix down ([Calibration and mix](calibration.md)): 2 m from the Lucido's
+rapids the yearly flood is 87 dB(A), and the Cascata's foot is 80 at the usual flow.
 
 A spate keeps the usual flow's colour (`flow`, from the width and the grade): the measurements
 give no one law for it (the band that follows the stage best differs from site to site, Osborne

@@ -15,8 +15,9 @@
   55 and 82 dB(A) against men's 58 and 89).
 - `BEDS`: the wind and cricket beds at the ears at full strength and density (60 and 42 dB(A)),
   and the rain's in a 60 mm/h downpour (64); `GALE_DB` (65), the loudest the wind bed plays;
-  `ROOF_DB` (66, behind `roofDb`), the roof's drumming in a downpour. `windDb`, `rainDb` and
-  `roofDb` (here), `cricketsQuiet` (`synth/nature.ts`), `rainQuiet` (`synth/rain.ts`, the drops'
+  `ROAR_DB` (79), the loudest water plays; `ROOF_DB` (66, behind `roofDb`), the roof's drumming
+  in a downpour. `windDb`, `rainDb` and `roofDb` (here), `cricketsQuiet` (`synth/nature.ts`),
+  `rainQuiet` (`synth/rain.ts`, the drops'
   kinetic energy), `thunderQuiet` (`synth/thunder.ts`, the air on its way), `WALK_DB`
   (`synth/steps.ts`), `engineQuiet` (`synth/engine.ts`, the engine's gain law: 11 dB under at
   idle, none at the redline under full load, 2 dB more at full damage), `clunkQuiet`
@@ -120,7 +121,11 @@ The beds and water are known by their level at the ears, so that level is what i
 - the rain at `rainDb`, its voice already `rainQuiet` under its nominal, likewise; the roof at
   `roofDb`, at the seat through no cabin;
 - water at the line-source level `places` finds at the ears, with only the obstacles and the cabin
-  as losses, so a river 200 m away is not compressed as if it were a louder source 1 m away.
+  as losses, so a river 200 m away is not compressed as if it were a louder source 1 m away. It
+  plays and masks at most `ROAR_DB`, gain +10.2 dB: rendered centred through the real emitter and
+  mixer, a river's voice lost next to nothing to the limiter at +8.9 dB of gain, 1 dB or less at
+  +10.8 and about 3 dB at +14.9 (2.7 at `flow` 1, 3.6 at 0.4), where the Lucido's rapids 2 m off
+  would play in the yearly flood, and a held voice holds that dip over the whole mix.
 
 The crickets' density moves their level by up to about 12 dB (fewer singers in a quieter chorus)
 and is played as is.
