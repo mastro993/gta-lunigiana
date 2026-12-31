@@ -26,7 +26,7 @@ test("a burning car's fire is held where it lies and its engine, horn and siren 
       burning: true,
     }),
     intact = car(2, "panda", away(MEADOW, 25), { damage: 0.9 })
-  const giulia = (damage: number, horn: boolean) =>
+  const giulia = (damage: number, horn: boolean, frames = 1) =>
     director.hear(
       world(
         MEADOW,
@@ -45,10 +45,12 @@ test("a burning car's fire is held where it lies and its engine, horn and siren 
         },
         7,
       ),
+      frames,
     )
   giulia(0, true)
   assert.equal(director.held().has("siren:7"), true)
-  giulia(1, false)
+  // Its engine has coughed out (stricken.test.ts) in 3 s.
+  giulia(1, false, 180)
   const held = director.held()
   assert.deepEqual(
     ["fire:1", "engine:1", "fire:2", "engine:2", "fire:7", "engine:7", "siren:7"].map((key) =>

@@ -87,8 +87,28 @@ while the knock and the backfires it adds are sized so a worn engine still peaks
   windows, so the cough heard is the lurch felt): the voice falls toward 0.15 with a 5 ms time
   constant (settled in about 25 ms) and each misfire pops a backfire, a thump at about 180 Hz and a
   crack at about 1.5 kHz.
-- **Dead** once destroyed: the vehicle no longer runs, so the engine fades out (0.3 s), and with it
-  the horn and the siren; the fire takes over until the blast.
+- **Dead** once destroyed: the horn and the siren stop with it, the fire takes over until the blast,
+  and the engine coughs out over 2.4 s (`dyingEngine` in `director/stricken.ts`). Its revs run down
+  from what they were (at most 60 % of the redline) to 40 % of its idle, its ignition cut but for
+  five ever shorter, ever weaker catches, each cut popping a misfire's backfire. One switched off
+  whole just stops (0.3 s), and a wreck met already burning has no engine left to hear.
+
+### What a crash leaves sounding
+
+Two horns may go on by themselves after a crash (`director/stricken.ts`). They play the car's own
+horn voice under the horns' cap (the three loudest, at most 2 dB over gain 1), so a crash renders
+nothing more for them, and both end by themselves or when the car burns:
+
+- **A parked car's alarm.** Half the cars of the models sold with one (Panda, 500, Grande Punto,
+  Duster, Tipo SW, Ducato), drawn by entity id, sound it when a crash hits them where they stand:
+  0.4 s on, 0.4 s off for 27 s, inside UN R116's 25–30 s, as long on as off, 1–3 times a second. A
+  hit while it sounds adds nothing; one after it sets it off again. Getting in and starting the car
+  cuts it, and a car that someone has driven has its alarm off from then on.
+- **A stuck horn.** The first crush of a car's nose at 10 m/s or more (barrier-equivalent) jams 30 %
+  of the horns on, for 3–8 s, both drawn by entity id; it can happen once to each car.
+
+The traffic sets off neither by itself: near Monzone station, in four seeds of 3
+minutes, it hit no parked car and crushed no nose at over 5 m/s.
 
 ## Trains and level crossings
 
