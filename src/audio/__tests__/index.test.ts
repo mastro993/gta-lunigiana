@@ -1,7 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Keyboard } from "@typeonce/ritmo-browser"
 import { Vec2 } from "@typeonce/ritmo-math"
 
 import {
@@ -17,7 +16,6 @@ import { misfires, NEW_ENGINE, UNDAMAGED } from "../../sim/damage.ts"
 import { engineRevs } from "../../sim/drivetrain.ts"
 import {
   Animal,
-  bindings,
   CarInput,
   Chassis,
   type ChassisValue,
@@ -30,7 +28,7 @@ import {
   Game,
   Honk,
   Impact,
-  KeyboardInput,
+  PlayerInput,
   Lightning,
   makeRuntime,
   Motion,
@@ -50,6 +48,7 @@ import {
 import { groundZ } from "../../sim/map/ground.ts"
 import { laneOf, lanePoint, laneSide, roadOf, walkSide } from "../../sim/route.ts"
 import { animal, parkedCar, pedestrian, rollingChassis } from "../../sim/spawning.ts"
+import { press, scripted, type Timeline } from "../../sim/testing-controls.ts"
 import {
   BATTISTI,
   battistiTraffic,
@@ -57,10 +56,8 @@ import {
   door,
   LOOK,
   ON_BATTISTI,
-  press,
   rolling,
   stage,
-  type Timeline,
   wear,
 } from "../../sim/testing.ts"
 import { VEHICLES, type VehicleModel } from "../../sim/vehicles.ts"
@@ -74,7 +71,7 @@ const listen = (timeline: Timeline, ...staging: Parameters<typeof stage>) => {
   const made = makeRuntime({
     seed: 1,
     services: Game.Runtime.services(
-      Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, timeline)),
+      Game.Runtime.service(PlayerInput, scripted(timeline)),
       Game.Runtime.service(Audio, { hear: (heard: Heard) => frames.push(heard) }),
     ),
   })

@@ -10,7 +10,8 @@ import { Ops, Vec2 } from "@typeonce/ritmo-math"
 import { type PoseValue, SetPlayer } from "../index.ts"
 import { MAP } from "../map/index.ts"
 import { carOn, PARKING, spotsWithin } from "../population/parked.ts"
-import { door, press, start } from "../testing.ts"
+import { press } from "../testing-controls.ts"
+import { door, start } from "../testing.ts"
 
 /** A game as `start` makes it. */
 export type Run = ReturnType<typeof start>

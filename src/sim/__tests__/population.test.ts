@@ -1,17 +1,15 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Keyboard } from "@typeonce/ritmo-browser"
 import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
 import { midpointOf } from "../edges.ts"
 import {
   Animal,
-  bindings,
   DEFAULT_START,
   Follows,
   Game,
-  KeyboardInput,
+  PlayerInput,
   makeRuntime,
   Pedestrian,
   Pose,
@@ -41,6 +39,7 @@ import { romeDay } from "../sky/calendar.ts"
 import { pedestrian, trafficCar } from "../spawning.ts"
 import { ANIMALS } from "../systems/populate-animals.ts"
 import { PEDESTRIANS, peopleOut, TRAFFIC } from "../systems/populate.ts"
+import { scripted } from "../testing-controls.ts"
 import { start } from "../testing.ts"
 import { VIEW_REACH } from "../view.ts"
 import { BUSIEST, FIVIZZANO, GRAGNOLA, ISOLATED, rome, RURAL, share, VINCA } from "./spots.ts"
@@ -343,9 +342,7 @@ test("first fill: at the start the village is already peopled, in view as well a
   for (const seed of seeds) {
     const made = makeRuntime({
       seed,
-      services: Game.Runtime.services(
-        Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
-      ),
+      services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted())),
     })
     assert.ok(made.ok && made.value.tick(setup).ok)
     const { people: all, animals } = made.value.inspect(Startup)
@@ -375,9 +372,7 @@ test("first fill at night: at 03:00 on a working day nobody is out at the start,
   const made = makeRuntime({
     seed: 1,
     start: rome(2026, 10, 22, 3),
-    services: Game.Runtime.services(
-      Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
-    ),
+    services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted())),
   })
   assert.ok(made.ok && made.value.tick(setup).ok)
   const { people, animals } = made.value.inspect(Startup)

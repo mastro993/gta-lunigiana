@@ -2,22 +2,38 @@
 
 ## Input
 
-1. `src/main.ts` makes `Keyboard.actions(window, bindings)` and passes it as the `KeyboardInput`
-   service. In mobile mode ([HUD](hud.md)) it passes `withTouch` (`src/hud/touch.ts`) instead: the
-   keyboard's snapshot with the touch controls' added. The stick holds the direction keys it leans
-   more than 22.5° toward, so it has the keys' eight directions, and each button holds its key;
-   every key has a button. A key is held while any of them holds it, so the sim cannot tell a tap
-   from a key. A control the player's mode or vehicle hides is `null` in `Touch`'s layout, so one
-   hidden under a thumb that stays down (the stick on getting in, ◀ on getting out, ◀ ▶ on
-   boarding a train) lets go of its keys.
+1. `src/main.ts` merges the devices into one source, the `PlayerInput` service: `mergeControls`
+   (`src/sim/controls.ts`) over Ritmo's `Keyboard`, `Gamepad` and, in mobile mode ([HUD](hud.md)),
+   `Touch` ([ADR 0017](../adr/0017-one-input-with-the-aim-in-metres.md)). Its snapshot holds every
+   button action, held while any device holds it, and `move`, one vector no longer than 1, y down the
+   screen: the keys give it eight directions, a stick any direction and any length. The gamepad
+   lacks the `gas`, `brake` and steering buttons: `driveOf` reads its triggers and its stick from the
+   snapshot's `devices` instead, for analog pedals.
 2. `CaptureInput` (Ritmo's `InputCapture.system`) copies its snapshot into the `Input` resource
    at the start of each step.
-3. Systems read `Input`: `held` for movement, steering, handbrake and guard; `pressed` (once per
-   press) for the action, grab, insult, turn, punch and heavy-punch keys (the turn keys through
-   `TurnView`). No sim system reads `horn` (H): only the audio schedule does.
+3. Systems read `Input`: `move` for walking, `driveOf` for driving, `held` for sprint, handbrake and
+   guard; `pressed` (once per press) for the action, grab, insult, turn, punch and heavy-punch
+   controls (the turn ones through `TurnView`). No sim system reads `horn`: only the audio schedule
+   does. `PlayerView` says when the device used last is a gamepad (`gamepad`), for the HUD's prompts.
 
-`bindings` in `src/sim/schema.ts` is the only list of keys. Tests and replays use the same path:
-`Keyboard.scripted(bindings, timeline)` replaces the live keyboard.
+`src/sim/controls.ts` is the only list of the controls and their bindings. Tests and replays use the
+same path: `scripted` (`src/sim/testing-controls.ts`) merges the devices' scripted timelines in place
+of the live ones, and what Ritmo's `Keyboard.recording` and `Gamepad.recording` record replays to the
+same save.
+
+### The gamepad's menus
+
+`src/hud/gamepad.ts` reads the pads a second time, once a frame and outside the sim's input, for what
+the keys M and Esc and the pointer do: the title card, the map and the settings (`makePadMenus`; the
+buttons are in [Controls](../controls.md#gamepad)). Select and Start go through `overlayFor`, the
+rule `overlayKey` applies to M and Esc. The game's own pad reads through `padInPlay`: a button that
+is down while the card, the map or the settings are up reads as up until it is let go and pressed
+again, so the B that closes the settings grabs nobody. A pad that disconnects opens the settings if
+the player's last input came from it and neither they nor the map are open.
+
+A gamepad's buttons send the page no event, so only reading it hears one: `speaker.unlock` and the
+title card's `dismiss` are called from there, and the loop does not [rest](#resting-the-loop) while
+one is connected.
 
 ## Host loop
 
@@ -35,8 +51,9 @@ animation frame it:
    `MAP.spawns.player` while the player is dead (`Respawn` brings them back there) or a dev
    teleport's goal. It then sets `waiting` while a tile the next step reads is not in memory
    (`!stream.ready(pose, extra)`; the start's tiles count only in the last second before the
-   respawn, `PlayerView.respawnIn` ≤ 60 steps). This comes before the pause check, so the tiles keep
-   coming in while the game is paused. A tile the stream gives up on (`gone`) puts the title card
+   respawn, `PlayerView.respawnIn` ≤ 60 steps). This and the
+   gamepad's menus ([The gamepad's menus](#the-gamepads-menus)), read right after, come before the
+   pause check, so the tiles keep coming in, and the pad works, while the game is paused. A tile the stream gives up on (`gone`) puts the title card
    back up with a reload (`stopped` in `src/hud/title.ts`);
 2. writes the loop's `alpha` (fraction of a step since the last one) into `RenderClock`;
 3. ticks the `render` and `audio` schedules (`runtime.tick(render, audio)`); the render's `DrawSky`
@@ -71,7 +88,8 @@ hint at 354 ms and landed at 714 ms; with the tiles in the HTTP cache it took 17
 With the map or the settings open, a frame that leaves nothing to do is the last the page asks for:
 the loop rests (`idle` in `main.ts`, `restingSource` in `src/hud/hud.ts`). Nothing is left once every
 tile the player and the view need is in memory (`stream.settled()`) and no dev teleport waits to be
-sent; while a tile is missing, offline too, the frames go on. `frames.wake` sets the loop going
+sent; while a tile is missing, offline too, or a gamepad is connected, whose buttons only a frame can
+read, the frames go on. `frames.wake` sets the loop going
 again, and does nothing while it runs:
 
 - when the map or the settings open or close: a `MutationObserver` watches the attributes that say
@@ -79,7 +97,8 @@ again, and does nothing while it runs:
   whatever closes them (a key, a tap, a button, a script) wakes the loop with no call of its own;
 - when the view behind them changes (`redrawPaused`: a resize, a turned phone, another pixel ratio, a
   graphics change, a restored WebGL context), as it may need other tiles;
-- at a dev teleport.
+- at a dev teleport;
+- when a gamepad is plugged in (`gamepadconnected`).
 
 An overlay that is added to `paused` alone never lets the loop rest, which costs frames, not a stuck
 game. The first frame after a wake reports 0 ms, as the loop's first does, so it steps nothing and
@@ -144,7 +163,7 @@ every train car by car (its power packs' revs and load from `trainRevs`, its bra
 which cars stand in a tunnel), the `LevelCrossings` (whose bells ring, by
 `crossingAt`), the `Impact`, `Skid`, `Honk`, `Cry`, `Lightning`, `Explosion`, `Whistle` and
 `MeleeSound` events (a
-hit with a train in it rewritten as bodies the director knows, `railImpact`), the horn key, the
+hit with a train in it rewritten as bodies the director knows, `railImpact`), the horn control, the
 view's turns (the stereo image turns with the screen), the game clock (the Rome day, the time of day
 and the sun's elevation, `skyAt`) and a copy of the `Weather`, and hands them as plain `Heard` data
 to the `Audio` service. `main.ts` provides the director (`src/audio/director`, plain TypeScript),
@@ -154,6 +173,7 @@ holds each thunder until its sound arrives, and drives the Web Audio speaker
 and thunder, which are new every time, are rendered in a worker (`src/audio/sound-worker.ts`,
 [The sound worker](../audio/host.md#the-sound-worker)), or on the page where there is none. The speaker
 starts its AudioContext on the first key, click or tap once it exists (made during the last loading
-steps, so normally the one that dismisses the title card), and suspends it while the full map or the
+steps, so normally the one that dismisses the title card), or on a gamepad button where the browser
+counts one as a user gesture, and suspends it while the full map or the
 settings are open or the tab is hidden. In dev builds `gta.audio` exposes the speaker, its output
 level and the context. Everything else is in [audio.md](../audio.md).
