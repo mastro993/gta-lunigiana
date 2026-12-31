@@ -85,6 +85,16 @@
   m, or lowers the Magra's flow under its basin's. Known limits the user accepted (2026-12-11),
   listed with the next in `water.map-test.ts`, which must still flood
   ([Two boardwalks of the Magra's estuary flood in a spate](../map/limits-edges-villages.md#two-boardwalks-of-the-magras-estuary-flood-in-a-spate)).
+- **Cesena in a yearly spate** (1.12 m³/s per km², more than Romagna's hills give). The Marecchia
+  stands over its lower bank on 27% of its last piece (27473657), by up to 1.4 m. The Savio touches
+  the deck of a farm track's bridge (1496147479), and stands up to 2.7 m deep at a corner of two
+  buildings at Mercato Saraceno (185387552, 185383117). Four low bridges over the Uso (28947076,
+  762682356, 58707570, 509425281) lie 0.8–1.1 m under it, and did (0.7–1.0 m) before the inflow.
+- **Two side arms of the Savio carry the whole river** beside it: 674078993, 261 m by
+  (−3547, −12068), reads 405 km² and stands up to 1.5 m over the river 44 m away at the usual flow
+  and up to 4.7 m in a yearly spate; 443098639, 186 m in Cesena, reads 601 and stands within 0.6 m
+  of it at the usual flow. A fork shares its water only among pieces that start there
+  (`catchments`), and the Savio's line runs on through these two.
 - **A canal's mouth in a spate.** The service bridge 205066208 (deck 0.6–0.7 m) over the 18 km²
   canal 135653587, 120 m above its mouth in the Magra's estuary polygon, stands 0.42 m under a
   spate (the canal's 4 m line, 1.05 m over a bed of −0.5 m): the NC5 draws its last 300 m 8–24 m

@@ -205,9 +205,9 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
 - `src/tools/__tests__/bake.map-test.ts` and `cesena-bake.map-test.ts`: each map's baked tables
   and its place are what the game's code makes of it now ([Overviews, bakes and overlaps](../map/checks-places-bakes.md#overviews-bakes-and-overlaps));
   `cesena.map-test.ts`, on Cesena read whole: every road with its line, every piece of the Savio
-  over 8 m and at most 120 m wide, what the Savio, the Borello and the Marecchia drain, the
-  clearance under every road bridge, and its trunk road and slip roads driven by traffic but no Ape,
-  and nobody walking or parked by them;
+  over 8 m and at most 120 m wide, every stream `OFF_MAP` brings in and what the Savio, the
+  Borello and the Marecchia drain, the clearance under every road bridge, and its trunk road and
+  slip roads driven by traffic but no Ape, and nobody walking or parked by them;
   `overview.map-test.ts`: each built overview the image its whole map paints now (a stale one,
   after a change to the look, the palette or the vectors, wants `pnpm maps`);
   `playtest-drive.map-test.ts`: the playtest bot's default drive, the SP59 from Monzone to Vinca
