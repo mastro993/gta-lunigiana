@@ -69,8 +69,18 @@ body {
   font-size: 22px;
   color: var(--accent);
 }
+/* A narrow window wraps the readout rather than squeeze the place beside it; the temperature holds
+   together, and the dot stays with the word before it. */
 #hud-weather {
   font-size: 12px;
+  white-space: normal;
+}
+#hud-weather-temperature {
+  white-space: nowrap;
+}
+#hud-weather small {
+  font-size: 10px;
+  opacity: 0.75;
 }
 
 /* Narrow windows (mobile mode is always landscape, so these leave it alone) have no room for three columns: the clock goes to GTA's
@@ -601,6 +611,9 @@ html.touch #hud-clock {
 }
 html.touch #hud-weather {
   font-size: 10px;
+}
+html.touch #hud-weather small {
+  font-size: 8px;
 }
 /* Between the left controls and the right ones (◀ ▶ reach 192 px in, Brake 172 px), a long vehicle name cut short. */
 html.touch #hud-speedo {

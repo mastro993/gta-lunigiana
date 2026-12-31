@@ -206,4 +206,3 @@ What the model leaves out, or matches only roughly:
 - **Lightning needs a player**; without one the cell does not move and nothing flashes.
 - **The readout's temperature** is at the ground under the player: on a bridge that is the ground
   below, a few metres off.
-- **The readout's words are English**, beside the HUD's Italian score labels.

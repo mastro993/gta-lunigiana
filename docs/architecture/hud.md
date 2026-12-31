@@ -30,9 +30,11 @@ sky store `SkyView`, and the dev trains store `TrainView`:
 ## Clock, death and loading screens
 
 - The clock and weather readout (`src/hud/clock.ts`, `.when` in `index.html`): `#hud-clock`, a
-  `<time>`, shows Rome's time as a 24-hour "HH:MM" (`clockText`), and `#hud-weather` (`lang="en"`)
-  the sim's word for the weather where the player stands and the air's temperature at the ground
-  under them, to the whole degree ("Rain · 9 °C", `weatherText`). The ground's height is looked up
+  `<time>`, shows Rome's time as a 24-hour "HH:MM" (`clockText`), and `#hud-weather` the Italian
+  word for the sim's weather where the player stands, the sim's English word in small type beside
+  it (`lang="en"`), and the air's temperature at the ground under them, to the whole degree
+  ("Pioggia rain · 9 °C", `weatherReadout`); a window too narrow for it on one line wraps it, the
+  temperature whole, rather than squeeze the place beside it. The ground's height is looked up
   with the place names, after 2 m of movement; the DOM is touched only when a text changes; neither
   is a live region, so screen readers are not told every minute. The top row is a three-column
   grid (`.top`: place, clock, and an empty right column), so the clock stays at the screen's

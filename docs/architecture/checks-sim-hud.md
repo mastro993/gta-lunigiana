@@ -316,7 +316,8 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   `src/hud/__tests__/debug-trains.test.ts`: the Trains area's texts (lines and their ends named
   by their stations, or by compass points where a line calls at one station alone, waits, trains,
   crossings).
-- `src/hud/__tests__/clock.test.ts`: the clock's and the weather's texts;
+- `src/hud/__tests__/clock.test.ts`: the clock's text and the weather's, its Italian word and the
+  sim's English one;
   `src/hud/__tests__/sky.test.ts`: the sky store (clamped as the sim clamps, what it sent shown
   until the game steps, Auto heading for and settling on the day's plan, the title card's hold);
   `src/hud/__tests__/debug-sky.test.ts`: the menu's rates and readouts, the odds and seed texts,
