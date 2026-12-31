@@ -141,11 +141,9 @@ export const makeVehicles = () => {
   const skids = new Map<number, Skidding & { readonly until: number }>()
   /** Vehicle → the hardest crush each zone of it took (barrier-equivalent m/s), so a broken part stays broken: the `WORN` most recently crashed. */
   const worn = new Map<number, Partial<Record<Zone, number>>>()
-  /** `body` of vehicle `id` with its zone's wear (0: intact). */
-  const wornOf = (id: number | undefined, body: Body): Body => ({
-    ...body,
-    worn: (id === undefined ? undefined : worn.get(id)?.[body.zone]) ?? 0,
-  })
+  /** `body` as vehicle `id`'s, with its wear (none: intact). */
+  const wornOf = (id: number | undefined, body: Body): Body =>
+    id === undefined ? body : { ...body, car: id, worn: worn.get(id) ?? {} }
   /** Vehicle `id`'s `zone` was just crushed at `speed`. */
   const wear = (id: number | undefined, zone: Zone, speed: number) => {
     if (id === undefined) return

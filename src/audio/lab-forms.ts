@@ -9,7 +9,7 @@
 import { TRAIN_MODELS } from "../sim/rail/models.ts"
 import { AGES, type MeleeContact } from "../sim/schema.ts"
 import { VEHICLE_MODELS } from "../sim/vehicles.ts"
-import type { Zone } from "../sim/zones.ts"
+import { ZONES } from "../sim/zones.ts"
 import { EAR_HEIGHT } from "./acoustics.ts"
 import {
   CRASH,
@@ -39,7 +39,6 @@ const SURFACES = Object.keys({
   sand: 0,
 } satisfies Record<Surface, 0>)
 /** Every zone of a body. */
-const ZONES = Object.keys({ front: 0, side: 0, rear: 0, under: 0 } satisfies Record<Zone, 0>)
 /** Menus for the string params, or for `kind.param` where kinds differ. */
 export const OPTIONS: Readonly<Record<string, ReadonlyArray<string>>> = {
   model: VEHICLE_MODELS,
