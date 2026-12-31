@@ -54,10 +54,13 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   snow lasting within `SNOW_REACH` over the top, fog, the cloud bases, wind, the storm cell and
   lightning, and the readout; `underfoot.test.ts`: a wheel on a north face near
   Monzone takes the snow it holds where level ground lies bare, and the SR445's tunnel by Groppoli
-  (every 2 m of its first 120 m from its east mouth), Via Casola's building passage and the road
-  under the SR445's viaduct by Gragnola lie dry and bare in rain and in snow, while the road 3 m
-  out of the tunnel's mouth and of the passage's ends, the hill over the tunnel, the road 12 m
-  along from under the deck and the deck itself are wet and white.
+  (every 2 m of its first 120 m from its east mouth), three building passages (Via Casola's, the
+  A15 junction's 14 m wide one at Aulla and a path that curls round a courtyard off Largo Alfiero
+  Spinelli, every metre of each), the outside of the corner where one passage turns into another
+  in Pontremoli and the road under the SR445's viaduct by Gragnola lie dry and bare in rain and in
+  snow, while the road 3 m out of the tunnel's mouth, the street 0.5 m and 2 m past each
+  passage's ends, the hill over the tunnel, the road 12 m along from under the deck and the deck
+  itself are wet and white.
 - `mapfree.test.ts`: the modules the schema and the HUD import decode no map, and the place once
   the map is decoded; `bake.map-test.ts` (`pnpm test:map`): the place fitted again over every node
   of the map's listed tiles; `place.test.ts`: the fit over the listed nodes alone, a notch holding 0

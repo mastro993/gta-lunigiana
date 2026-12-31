@@ -83,12 +83,15 @@ stays dry.
 
 Where something stands over the ground no rain or snow reaches it: `underfoot` gives dry, bare
 ground (`sheltered`, `src/sim/sky/underfoot.ts`) on a road tunnel's floor from mouth to mouth
-(`boreAt`), on a building passage's road under its house, and under a bridge's deck, its slab as
-drawn (the carriageway and 0.4 m either side, `DECK_SLAB`), more than 2 m (`ONE_LEVEL`) over the
-ground. The hill over a bore and the deck a wheel stands on get the weather. So the grip, the
-traffic's caution, the tyres' trails and sound and the footsteps' crunch find dry ground in the
-SR445's tunnel by Groppoli, in Via Casola's passage and under the SR445's viaduct by Gragnola, whose
-deck stands 6 m over the road below, as a train finds dry rail in its tunnels
+(`boreAt`), on a building passage's road under its house from end to end, and under a bridge's
+deck, its slab as drawn (the carriageway and 0.4 m either side, `DECK_SLAB`), more than 2 m
+(`ONE_LEVEL`) over the ground. The house's wall stands square across a passage's end that opens
+onto the street, so the street past it gets the weather however wide the road; where another
+passage carries on from an end, the corner between them stays covered. The hill over a bore and
+the deck a wheel stands on get the weather. So the grip, the traffic's caution, the tyres' trails
+and sound and the footsteps' crunch find dry ground in the SR445's tunnel by Groppoli, in Via
+Casola's passage and under the SR445's viaduct by Gragnola, whose deck stands 6 m over the road
+below, as a train finds dry rail in its tunnels
 ([Train physics](../gameplay/trains.md#train-physics)). Only wet or snowy ground looks for a
 shelter over it: a look costs about 160 ns in Node against 11 ns for the open ground's (24,112
 wheel points round Monzone station and Gragnola on a wet day, 2026-12-31).

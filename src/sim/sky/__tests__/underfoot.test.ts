@@ -84,40 +84,101 @@ test("underfoot: the floor of a road tunnel's bore lies dry and bare in rain and
   assert.equal(rain(middle.x, middle.y, hill).wet, 1, "the hill over it wet")
 })
 
-/** In Via Casola's building passage in Casola, under its house. */
-const CASOLA = { x: 3577, y: 4152 }
+/** The building passages' roads (`passage` set) a lookup at `at` reads. */
+const passagesAt = (at: { readonly x: number; readonly y: number }) => {
+  const { ids, items } = placeAt(at.x, at.y).vectors.roads
+  return items.filter((_, k) => MAP.roads[ids[k]!]!.passage === true)
+}
 
-test("underfoot: a building passage's road lies dry and bare under its house in rain and snow, the street at either end wet and white", () => {
-  // The passage nearest CASOLA, found by geometry: 6.2 m long.
-  const { ids, items } = placeAt(CASOLA.x, CASOLA.y).vectors.roads,
-    n = items.findIndex(
-      ({ pts }, k) =>
-        MAP.roads[ids[k]!]!.passage === true &&
-        segDist2(CASOLA.x, CASOLA.y, pts[0]!, pts[1]!, pts[2]!, pts[3]!).d2 < 25,
-    )
-  assert.ok(n >= 0, "a building passage by CASOLA")
-  const { pts, z } = items[n]!,
-    [ax, ay, bx, by] = [pts[0]!, pts[1]!, pts[2]!, pts[3]!],
-    length = Ops.hypot(bx - ax, by - ay),
-    profile = z[0]!
-  /** The passage's road `d` m along it from its first end (past its ends where under 0 or over its length). */
-  const along = (d: number) => {
-    const x = ax + ((bx - ax) * d) / length,
-      y = ay + ((by - ay) * d) / length
-    return { x, y, z: groundZ(x, y, profile) }
+/** The unit vector from (ax, ay) to (bx, by). */
+const unit = (ax: number, ay: number, bx: number, by: number) => {
+  const l = Ops.hypot(bx - ax, by - ay)
+  return { x: (bx - ax) / l, y: (by - ay) / l }
+}
+
+/** In Via Casola's building passage in Casola, under its house: 6.2 m long in one segment, its road 4.5 m wide. */
+const CASOLA = { x: 3577, y: 4152 }
+/** In the building passage of the A15's junction at Aulla: 12.9 m long in two segments, its road 14 m wide. */
+const AULLA = { x: -13520, y: 6224 }
+/** On a path under the houses off Largo Alfiero Spinelli in Aulla, which curls round a courtyard back past its first end. */
+const SPINELLI = { x: -12880, y: 7285 }
+
+test("underfoot: a building passage's road lies dry and bare under its house in rain and snow, the street past either end wet and white", () => {
+  for (const [name, at] of [
+    ["CASOLA", CASOLA],
+    ["AULLA", AULLA],
+    ["SPINELLI", SPINELLI],
+  ] as const) {
+    // The passage nearest `at`, found by geometry; no other passage carries on from its ends.
+    const near = (pts: ArrayLike<number>) => {
+      let d2 = Infinity
+      for (let k = 0; k + 3 < pts.length; k += 2)
+        d2 = Math.min(d2, segDist2(at.x, at.y, pts[k]!, pts[k + 1]!, pts[k + 2]!, pts[k + 3]!).d2)
+      return d2
+    }
+    const { pts, z } = passagesAt(at).reduce((a, b) => (near(b.pts) < near(a.pts) ? b : a))
+    assert.ok(near(pts) < 25, `a building passage by ${name}`)
+    const rain = underfoot({ wet: 1, snowLine: 6000 }, JANUARY),
+      snow = underfoot({ wet: 0, snowLine: z[0]! - 300 }, JANUARY)
+    // Every metre of its road.
+    for (let k = 0; k + 3 < pts.length; k += 2) {
+      const length = Ops.hypot(pts[k + 2]! - pts[k]!, pts[k + 3]! - pts[k + 1]!)
+      for (let d = 0.5; d < length; d += 1) {
+        const x = pts[k]! + ((pts[k + 2]! - pts[k]!) * d) / length,
+          y = pts[k + 1]! + ((pts[k + 3]! - pts[k + 1]!) * d) / length,
+          level = groundZ(x, y, z[k / 2])
+        assert.deepEqual(rain(x, y, level), DRY, `dry ${d} m along ${name}'s segment ${k / 2}`)
+        assert.deepEqual(snow(x, y, level), DRY, `bare ${d} m along ${name}'s segment ${k / 2}`)
+      }
+    }
+    // The street on from the house's walls at either end, out along its end's segment, nearer the end than half the road's width.
+    const n = pts.length
+    for (const [end, k, from] of [
+      ["first", 0, 2],
+      ["last", n - 2, n - 4],
+    ] as const) {
+      const out = unit(pts[from]!, pts[from + 1]!, pts[k]!, pts[k + 1]!)
+      for (const d of [0.5, 2]) {
+        const x = pts[k]! + out.x * d,
+          y = pts[k + 1]! + out.y * d,
+          level = groundZ(x, y, z[k / 2])
+        assert.deepEqual(
+          rain(x, y, level),
+          { wet: 1, snow: 0 },
+          `wet ${d} m past ${name}'s ${end} end`,
+        )
+        assert.deepEqual(
+          snow(x, y, level),
+          { wet: 0, snow: 1 },
+          `white ${d} m past ${name}'s ${end} end`,
+        )
+      }
+    }
   }
-  const rain = underfoot({ wet: 1, snowLine: 6000 }, JANUARY),
-    snow = underfoot({ wet: 0, snowLine: profile - 300 }, JANUARY)
-  for (let d = 0.5; d < length; d += 1) {
-    const { x, y, z: level } = along(d)
-    assert.deepEqual(rain(x, y, level), DRY, `dry ${d} m along`)
-    assert.deepEqual(snow(x, y, level), DRY, `bare ${d} m along`)
-  }
-  for (const d of [-3, length + 3]) {
-    const { x, y, z: level } = along(d)
-    assert.deepEqual(rain(x, y, level), { wet: 1, snow: 0 }, `wet ${d.toFixed(1)} m along`)
-    assert.deepEqual(snow(x, y, level), { wet: 0, snow: 1 }, `white ${d.toFixed(1)} m along`)
-  }
+})
+
+/** In Pontremoli by the Ponte del Casotto, where one building passage ends and another turns off it at a right angle under the house. */
+const CASOTTO = { x: -19661, y: 23704 }
+
+test("underfoot: where another building passage carries on from a passage's end round a corner, the corner's outside lies dry under the house", () => {
+  // The passage ending by CASOTTO and the one starting at its end, found by geometry.
+  const lines = passagesAt(CASOTTO),
+    into = lines.find(
+      ({ pts }) => Ops.hypot(pts.at(-2)! - CASOTTO.x, pts.at(-1)! - CASOTTO.y) < 1,
+    )!,
+    jx = into.pts.at(-2)!,
+    jy = into.pts.at(-1)!,
+    on = lines.find(({ pts }) => pts[0] === jx && pts[1] === jy)
+  assert.ok(on !== undefined, "a passage carrying on from its end")
+  const a = unit(into.pts.at(-4)!, into.pts.at(-3)!, jx, jy),
+    b = unit(jx, jy, on.pts[2]!, on.pts[3]!)
+  assert.ok(Math.abs(a.x * b.x + a.y * b.y) < 0.2, "turning a right angle")
+  // 1.5 m on past the first's end and 1.5 m back before the other's start: past both ends, outside the corner.
+  const x = jx + 1.5 * (a.x - b.x),
+    y = jy + 1.5 * (a.y - b.y),
+    level = groundZ(x, y, into.z.at(-1))
+  assert.deepEqual(underfoot({ wet: 1, snowLine: 6000 }, JANUARY)(x, y, level), DRY, "dry")
+  assert.deepEqual(underfoot({ wet: 0, snowLine: level - 300 }, JANUARY)(x, y, level), DRY, "bare")
 })
 
 test("underfoot: the road under a bridge's deck lies dry and bare in rain and snow, the deck over it and the road beside it wet and white", () => {
