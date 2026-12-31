@@ -200,10 +200,12 @@ are one shared child mesh of the body (the Ape and the truck have them too), nev
 node, each vertex marked with its lamp (`lamp`: head, tail, left or right, `LAMP_ROLE`). `DrawSky`
 gives each car one of `vehicleLampMaterials` each frame: `off` when it is parked or left or its
 engine is dead (`destroyed`), else `lit({ brake, blink })`, one of six, all one program. A lit car's
-head lamps shine at night and its tail lamps at 0.35 of a lit lamp; while its throttle is against
+head lamps shine at night and its tail lamps at 0.25 of a lit lamp; while its throttle is against
 its motion past `BRAKING` (0.5 m/s, `brakePedal`, the physics' brake pedal) its tail lamps shine
-full, by day too, nearly three times as bright at night. The handbrake alone and the pedal up light
-none.
+full, by day too, four times as bright at night. The handbrake alone and the pedal up light none.
+Unlit, its indicators are dark glass (× 0.25, as an unlit signal lamp is): at the 0.7 of its other
+lamps an unlit amber one showed (203, 125, 36) at noon beside a lit one's (255, 159, 48), and the
+blink barely read by day.
 
 A traffic car signals (`signalOf`) within 30 m of the junction its edge ends at (a node where three
 traffic edges or more meet, not a bend in one road) when its next edge (`Autopilot.next`) turns off
@@ -229,10 +231,10 @@ draw per car at night.
 
 **Signal lamps** (`glow.ts`): a train's head and tail lamps and a level crossing's arm lamps
 and road lights shine by day too, so they take `signalLampMaterials`. A lamp shines with
-`max(uLamps · uNight, uDay)` of its role over its day look, its colour × ambient × `uPaint`.
-`uNight` and `uDay` (a gain for each role: head, tail, left, right; a mesh with no `lamp` attribute
-is all head) and `uPaint` are uniforms of each material (all 1 on a lit signal lamp, a vehicle's by
-what it shows), not `#define`s, so all ten lamp materials (the train's windows too) are one program
+`max(uLamps · uNight, uDay)` of its role over its day look, its colour × ambient × its role's
+`uPaint`. `uNight`, `uDay` and `uPaint` (a value for each role: head, tail, left, right; a mesh with
+no `lamp` attribute is all head) are uniforms of each material (all 1 on a lit signal lamp, a
+vehicle's by what it shows), not `#define`s, so all ten lamp materials (the train's windows too) are one program
 and a lamp lit for the first time compiles nothing (`uniforms.test.ts`). By day a lit signal
 lamp is its colour × (0.7 × ambient + 3), past full brightness, so the present pass dims it whole and
 keeps its hue: a lit red lamp shows (255, 72, 63) on screen at noon and at night alike. An unlit

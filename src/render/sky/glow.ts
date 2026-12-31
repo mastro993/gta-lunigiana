@@ -22,32 +22,36 @@ const GLOW_GAIN = 1.2
 const GLOW_FROM = 0.02
 /**
  * Lamps: day colour × ambient × LAMP_DAY (a lit painted box), lit colour × LAMP_GAIN on screen at full `uLamps`. An unlit signal
- * lamp is dark glass by day, × LAMP_DARK: at the day look's 0.7 a white head lamp read as lit beside the lit red tail lamps.
+ * lamp is dark glass by day, × LAMP_DARK: at the day look's 0.7 a white head lamp read as lit beside the lit red tail lamps. A
+ * car's unlit indicators are too: at 0.7 an amber one showed (203, 125, 36) at noon beside a lit one's (255, 159, 48).
  */
 const LAMP_DAY = 0.7
 const LAMP_DARK = 0.25
 const LAMP_GAIN = 3
 /** A vehicle's tail lamps at night while it does not brake, a share of a lit lamp: braking, they shine full, by day too. */
-const TAIL = 0.35
+const TAIL = 0.25
 
 /** Which of a vehicle's lamps a vertex is (its `lamp` attribute); a mesh without one (a signal lamp, a train's windows) is all `head`. */
 export const LAMP_ROLE = { head: 0, tail: 1, left: 2, right: 3 } as const
 /** How much each role shines: (head, tail, left, right). */
 type Gains = readonly [number, number, number, number]
 
-// Each role shines with the night's lamps (`uLamps` × its `uNight`) or by day (its `uDay`), whichever is more. Worked out per
-// vertex: every box of the lamps is one role.
+// Each role shines with the night's lamps (`uLamps` × its `uNight`) or by day (its `uDay`), whichever is more, over its own day
+// look (`uPaint`). Worked out per vertex: every box of the lamps is one role.
 const LAMP_VERTEX = /* glsl */ `
   attribute float lamp;
   uniform float uLamps;
   uniform vec4 uNight;
   uniform vec4 uDay;
+  uniform vec4 uPaint;
   varying vec3 vLit;
   varying float vShine;
+  varying float vPaint;
   void main() {
     vLit = color;
     vec4 role = vec4(equal(vec4(lamp), vec4(0.0, 1.0, 2.0, 3.0)));
     vShine = max(uLamps * dot(uNight, role), dot(uDay, role));
+    vPaint = dot(uPaint, role);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `
@@ -96,23 +100,23 @@ export const glowMaterial = new ShaderMaterial({
   `,
 })
 
-// A lamp shines (`vShine`) over its day look (`uPaint` of the vertex colour × ambient); where `uPane` is 1 it is a window pane,
+// A lamp shines (`vShine`) over its day look (`vPaint` of the vertex colour × ambient); where `uPane` is 1 it is a window pane,
 // not drawn by day at all. Uniforms, not defines, so every lamp material is one program.
 const LAMP_FRAGMENT = /* glsl */ `
   uniform float uLamps;
   uniform float uAmbient;
   uniform float uExposure;
-  uniform float uPaint;
   uniform float uPane;
   varying vec3 vLit;
   varying float vShine;
+  varying float vPaint;
   void main() {
     if (uPane > 0.5 && uLamps < ${GLOW_FROM.toFixed(2)}) discard;
-    gl_FragColor = vec4(vLit * (uAmbient * uPaint + vShine * ${LAMP_GAIN.toFixed(2)} / uExposure), 1.0);
+    gl_FragColor = vec4(vLit * (uAmbient * vPaint + vShine * ${LAMP_GAIN.toFixed(2)} / uExposure), 1.0);
   }
 `
 /** A lamp material: each role shines by `night` × the night's lamps or by `day`, over its day look × `paint`. One program for all. */
-const lampMaterial = (night: Gains, day: Gains, paint: number, pane = 0): ShaderMaterial => {
+const lampMaterial = (night: Gains, day: Gains, paint: Gains, pane = 0): ShaderMaterial => {
   const material = new ShaderMaterial({
     uniforms: {
       uLamps: SKY_UNIFORMS.uLamps,
@@ -120,7 +124,7 @@ const lampMaterial = (night: Gains, day: Gains, paint: number, pane = 0): Shader
       uExposure: SKY_UNIFORMS.uExposure,
       uNight: { value: new Vector4(...night) },
       uDay: { value: new Vector4(...day) },
-      uPaint: { value: paint },
+      uPaint: { value: new Vector4(...paint) },
       uPane: { value: pane },
     },
     vertexColors: true,
@@ -133,7 +137,12 @@ const lampMaterial = (night: Gains, day: Gains, paint: number, pane = 0): Shader
 }
 
 const ALL: Gains = [1, 1, 1, 1],
-  NONE: Gains = [0, 0, 0, 0]
+  NONE: Gains = [0, 0, 0, 0],
+  /** Every lamp's painted day look, and the dark glass of an unlit signal lamp. */
+  DAY: Gains = [LAMP_DAY, LAMP_DAY, LAMP_DAY, LAMP_DAY],
+  DARK: Gains = [LAMP_DARK, LAMP_DARK, LAMP_DARK, LAMP_DARK],
+  /** A car's: its head and tail lamps painted, its indicators dark glass. */
+  CAR: Gains = [LAMP_DAY, LAMP_DAY, LAMP_DARK, LAMP_DARK]
 
 /** What a running vehicle's lamps show besides its head and tail lamps: its brake lamps, and the indicators lit on one side. */
 export interface LampsLit {
@@ -144,7 +153,7 @@ export interface LampsLit {
 const vehicleLit = ({ brake, blink }: LampsLit): ShaderMaterial => {
   const left = blink === "left" ? 1 : 0,
     right = blink === "right" ? 1 : 0
-  return lampMaterial([1, brake ? 1 : TAIL, left, right], [0, brake ? 1 : 0, left, right], LAMP_DAY)
+  return lampMaterial([1, brake ? 1 : TAIL, left, right], [0, brake ? 1 : 0, left, right], CAR)
 }
 const LIT = [false, true].map((brake) => ({
   none: vehicleLit({ brake }),
@@ -157,7 +166,7 @@ const LIT = [false, true].map((brake) => ({
  * running one's (traffic, the player's car), one material for each brake and blink, all one program.
  */
 export const vehicleLampMaterials = {
-  off: lampMaterial(NONE, NONE, LAMP_DAY),
+  off: lampMaterial(NONE, NONE, CAR),
   lit: ({ brake, blink }: LampsLit): ShaderMaterial => LIT[brake ? 1 : 0]![blink ?? "none"],
 } as const
 /**
@@ -165,8 +174,8 @@ export const vehicleLampMaterials = {
  * and tail lamps and a crossing's red lights do; off, dark glass.
  */
 export const signalLampMaterials = {
-  on: lampMaterial(ALL, ALL, LAMP_DAY),
-  off: lampMaterial(NONE, NONE, LAMP_DARK),
+  on: lampMaterial(ALL, ALL, DAY),
+  off: lampMaterial(NONE, NONE, DARK),
 } as const
 
 /**
@@ -176,6 +185,6 @@ export const signalLampMaterials = {
 export const cabinLightMaterial = lampMaterial(
   [GLOW_GAIN / LAMP_GAIN, GLOW_GAIN / LAMP_GAIN, GLOW_GAIN / LAMP_GAIN, GLOW_GAIN / LAMP_GAIN],
   NONE,
-  0,
+  NONE,
   1,
 )

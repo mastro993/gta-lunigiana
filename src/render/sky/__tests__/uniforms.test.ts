@@ -102,13 +102,25 @@ test("the glow and lamp materials hold the shared uniform cells themselves, so o
   assert.deepEqual(shine(signalLampMaterials.off, 1), [0, 0, 0, 0])
   // Regression: an unlit signal lamp kept the lit one's painted day look, so by day a train showed white
   // and red dots at both ends and only their brightness told its direction.
-  const paint = (m: (typeof lamps)[number]) => Number(m.uniforms["uPaint"]!.value)
-  assert.match(signalLampMaterials.on.fragmentShader, /uAmbient \* uPaint \+/)
+  // A car's unlit indicators are dark glass too: at a painted 0.7 their blink barely showed at noon.
+  const paint = (m: (typeof lamps)[number]) => (m.uniforms["uPaint"]!.value as Vector4).toArray()
+  assert.match(signalLampMaterials.on.fragmentShader, /uAmbient \* vPaint \+/)
+  assert.match(signalLampMaterials.on.vertexShader, /vPaint = dot\(uPaint, role\);/)
   for (const material of vehicle)
-    assert.equal(paint(material), paint(vehicleLampMaterials.off), "a car's keeps its paint")
-  assert.equal(paint(signalLampMaterials.on), paint(vehicleLampMaterials.off))
+    assert.deepEqual(paint(material), paint(vehicleLampMaterials.off), "a car's keeps its paint")
+  const [headPaint, tailPaint, leftPaint, rightPaint] = paint(vehicleLampMaterials.off)
+  assert.deepEqual(
+    [headPaint, tailPaint],
+    paint(signalLampMaterials.on).slice(0, 2),
+    "its head and tail lamps painted",
+  )
+  assert.deepEqual(
+    [leftPaint, rightPaint],
+    paint(signalLampMaterials.off).slice(2),
+    "its indicators dark glass",
+  )
   assert.ok(
-    paint(signalLampMaterials.off) <= paint(signalLampMaterials.on) / 2,
+    paint(signalLampMaterials.off)[0] <= paint(signalLampMaterials.on)[0] / 2,
     "an unlit signal lamp is dark glass by day",
   )
   assert.match(
