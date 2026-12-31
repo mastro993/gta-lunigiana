@@ -9,15 +9,10 @@ import { graph } from "../map/index.ts"
 import { ONE_LEVEL } from "../map/kinds.ts"
 import { FROZEN_BEYOND, STEP_REACH } from "../map/tiles.ts"
 import { roadOf } from "../route.ts"
+import { comfortSpeed, leans } from "../systems/comfort.ts"
 import { steerLimit } from "../systems/physics.ts"
-import {
-  comfortSpeed,
-  coneRange,
-  followSpeed,
-  leans,
-  onPathLevel,
-  roomToTurn,
-} from "../systems/traffic.ts"
+import { coneRange, followSpeed, onPathLevel } from "../systems/traffic.ts"
+import { roomToTurn } from "../systems/turning.ts"
 import { BATTISTI, drive } from "../testing.ts"
 import { VEHICLE_MODELS, VEHICLES } from "../vehicles.ts"
 
