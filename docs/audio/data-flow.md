@@ -99,8 +99,9 @@ Input (horn) ──────────────────────�
    and crossings in `src/audio/rail-types.ts`):
    - `listener`: the player's pose and velocity, their footing (`z`, m a.s.l.: their
      `Footing`, so under a bridge the road, not the deck), the vehicle they sit
-     in, and the view's yaw, which the stereo image turns with: the `View` resource's quarter turns
-     on foot, the yaw that puts the car's heading up the screen (`followYaw`) driving;
+     in, and the view's yaw as the host last drew it (the `DrawnView` service, which `main.ts`
+     provides: the camera's swing through the quarter turns and after the car), which the stereo
+     image turns with;
    - `vehicles`: every vehicle that runs (AI traffic, or the player's car, unless destroyed), moves
      (faster than 0.01 m/s, spinning, or its body rising, falling, pitching or rolling faster than
      0.01 m/s or rad/s, so a car rolling over on the spot is heard) or burns (destroyed, its
