@@ -5,7 +5,7 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
 import { appendFileSync, existsSync, readFileSync, statSync } from "node:fs"
-import { join, relative } from "node:path"
+import { join, relative, sep } from "node:path"
 import { test } from "node:test"
 import { pathToFileURL } from "node:url"
 
@@ -32,7 +32,7 @@ test("the L's build reads data/raw and the parts' manifests, and loads its progr
   )
   const lines = readFileSync(record, "utf8").split("\n"),
     inRepository = (path: string) => {
-      const at = relative(ROOT, path)
+      const at = relative(ROOT, path).split(sep).join("/")
       return at.startsWith("..") || at.startsWith("node_modules/") ? [] : [at]
     }
   // The build is a process a test started, to the recorder: it loads its modules after an `&`.
