@@ -3,13 +3,17 @@ import { test } from "node:test"
 
 import { Color, Vector3 } from "three"
 
+import { sunAt } from "../../../sim/sky/astro.ts"
+import { DAY, daysFromCivil, utcFromRome } from "../../../sim/sky/calendar.ts"
 import { linear } from "../../geometry.ts"
 import {
   aimToward,
   CLEAR,
   easeLog,
   keyDirection,
+  type Lighting,
   luminance,
+  noonLight,
   SHADOW_FLOOR,
   skyLight,
   type SkyInput,
@@ -150,6 +154,65 @@ test("weather dims: cloud takes the direct sun, rain and storms the sky light; l
   assert.ok(storm.night > 0 && storm.night < 0.5, "a storm's gloom is a little blue")
   const snowy = skyLight(sky(35, { snowCover: 1 }))
   assert.ok(luminance(snowy.ground) > 1.5 * luminance(clear.ground), "snow throws light back up")
+})
+
+/** The regimes' weather (`REGIME_SPECS`) at the focus. */
+const OVERCAST = { cloud: 0.95, precip: 0.03, fog: 0.15 },
+  RAIN = { cloud: 1, precip: 2, fog: 0.3 },
+  STORM = { cloud: 1, precip: 5, storm: 1, fog: 0.2 }
+/** Noon (Rome) on 20 April 2027 at Equi Terme (44.17° N, 10.16° E). */
+const APRIL_NOON = sunAt(utcFromRome(daysFromCivil(2027, 4, 20) * DAY + 12 * 3600), 44.17, 10.16)
+/** On screen: scene light × exposure. */
+const screen = (l: Lighting) => l.irradiance * l.exposure
+/** Today's exposure before #330: the weather's dimming adapted to the power 0.15 at every hour. */
+const nightExposure = (l: Lighting) =>
+  Math.min(4, Math.max(1, (noonLight() / l.clear) ** 0.6 * (l.clear / l.irradiance) ** 0.15))
+
+test("an overcast noon reads as a grey day, not as dusk, and a storm is darker than rain, rain than overcast", () => {
+  const noon = (more: Partial<SkyInput>) => skyLight(sky(APRIL_NOON.elevation, more))
+  const clear = noon({}),
+    overcast = noon(OVERCAST),
+    rain = noon(RAIN),
+    storm = noon(STORM)
+  // The model's 0.50 made frames of 0.64 (Equi Terme) and 0.61 (Sarzana) of the clear noon's mean linear
+  // luminance in the browser, where the issue asks for 0.5–0.7; main's 0.41 made 0.52 and 0.49.
+  const ratio = screen(overcast) / screen(clear)
+  assert.ok(ratio > 0.45 && ratio < 0.55, `overcast on screen: ${ratio} of the clear noon`)
+  assert.ok(screen(storm) < screen(rain) && screen(rain) < screen(overcast))
+})
+
+test("the weather moves only the day's exposure: a clear sky's is unchanged, and from 3° under the horizon every weather's is the night's", () => {
+  for (let e = -30; e <= 70; e += 2.5) {
+    const l = skyLight(sky(e))
+    assert.equal(l.irradiance, l.clear, `${e}°: a clear sky is not dimmed`)
+    near(l.exposure, nightExposure(l), 1e-12, `clear at ${e}°`)
+  }
+  for (let e = -30; e <= -3; e += 1.5)
+    for (const weather of [OVERCAST, RAIN, STORM, { cloud: 0.9, fog: 0.9 }]) {
+      const l = skyLight(
+        sky(e, { moon: { elevation: 30, azimuth: 120 }, moonLit: 0.8, ...weather }),
+      )
+      assert.equal(l.exposure, nightExposure(l), `${JSON.stringify(weather)} at ${e}°`)
+    }
+})
+
+test("a clear noon turning overcast, and a rainy day turning to night, move the exposure with no step", () => {
+  let last = skyLight(sky(APRIL_NOON.elevation)).exposure
+  for (let k = 1; k <= 100; k++) {
+    const cloud = k / 100,
+      exposure = skyLight(sky(APRIL_NOON.elevation, { cloud, precip: 0.03 * cloud })).exposure
+    assert.ok(exposure >= last && exposure / last < 1.02, `cloud ${cloud}: ${last} → ${exposure}`)
+    last = exposure
+  }
+  last = skyLight(sky(10, RAIN)).exposure
+  for (let e = 10; e >= -10; e -= 0.1) {
+    const exposure = skyLight(sky(e, RAIN)).exposure
+    assert.ok(
+      Math.abs(Math.log(exposure / last)) < 0.02,
+      `rain at ${e.toFixed(2)}°: ${last} → ${exposure}`,
+    )
+    last = exposure
+  }
 })
 
 test("the key light's aim moves in steps of under a degree, at once after a clock jump, and the shadows never come from under SHADOW_FLOOR", () => {

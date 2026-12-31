@@ -157,9 +157,8 @@ id from the check's list, while any other failure fails the check.
   bridges 24777299 and 164195764 and the primary bridge 28971586.
 - **Decks climbed from under, and deck ends shut** (`under-decks-cesena.map-test.ts`, [Checks:
   decks and tunnels](checks-decks-tunnels.md)): a footpath or a road climbs from under each of the
-  trunk bridge 24777298, the tertiary bridge 53601607 and the trunk bridge 188445047 up onto its
-  deck (39.8 m or more along it), and the end of the primary bridge 28174657 stands against a wall of
-  the data.
+  trunk bridges 24777298 and 188445047 up onto its deck (39.8 m or more along it), and the end of the
+  primary bridge 28174657 stands against a wall of the data.
 - **Cesena's primary bridge 29714176** is cut by the map's southern bound, so its parapets
   (`parapets.map-test.ts`) are excused there.
 - **A bus at the SR445's tunnel mouth** (`lane-climbs.map-test.ts`): the road 552592649 steps up

@@ -28,7 +28,7 @@ import {
   spreading,
 } from "./acoustics.ts"
 import { makeKit } from "./buffers.ts"
-import { hear, type Hearing } from "./director/hearing.ts"
+import { CLEAR, hear, type Hearing } from "./director/hearing.ts"
 import {
   BEDS,
   ENGINE,
@@ -188,8 +188,7 @@ const heard = (
     height: EAR_HEIGHT,
     aloft: source.aloft,
     quiet: source.quiet,
-    delta: 0,
-    forest: 0,
+    between: CLEAR,
     ambient: AMBIENT_DB,
     street: where.street,
     cabin: own ? undefined : where.cabin,
