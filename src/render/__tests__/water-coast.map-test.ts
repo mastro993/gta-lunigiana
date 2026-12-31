@@ -222,7 +222,7 @@ const ON_PIER = { x: -11515.07, y: -12856.72 }
 test("FigureNode.place, the coast: a cat swimming under the pier off Bocca di Magra floats in the water under its deck, not on it", () => {
   const k = kit
   const { x, y } = ON_PIER
-  const water = k.waterUnder(x, y, true, k.MEAN)
+  const water = k.waterUnder(x, y, k.MEAN)
   assert.ok(water !== undefined, "water under the pier")
   const cat = { species: "cat", coat: 0x8a857c, patch: 0x4e4a45, size: 1 } as const
   const footing = k.feetAfloat(water, k.animalBuild(cat).height),

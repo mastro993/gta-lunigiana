@@ -110,28 +110,12 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
 
 ## Known limits
 
-What the model leaves out, or matches only roughly:
+What the model leaves out, or matches only roughly. A gap to a station or a region is not listed:
+the weather aims to be plausible, not a station's ([Plausible weather, not a
+station's](climate.md#plausible-weather-not-a-stations)).
 
 ### The climate and the day's plan
 
-- **Same latitude, same climate.** The place enters only through its latitude and heights, so two
-  maps at one latitude share a climate apart from height: Lunigiana (44.16 N) and Cesena (44.14 N,
-  PR #37) get the same odds. The Po plain and the Adriatic's colder winters, their roughly halved
-  rain, much more fog and the Bora are lost: SCIA's January mean is 3.3 °C at Bologna Borgo
-  Panigale (49 m) and 4.0 °C at Cervia (10 m), against the model's 5.3 and 5.8. Tyrrhenian valleys
-  run warmer in winter (Pontremoli depuratore, 290 m: 5.5 °C against 4.5), inland Apennine basins
-  1–2 °C colder and the Ligurian Riviera up to 5 °C warmer than the national fit.
-- **Fog is set by the place more than the latitude.** The Po plain has 46–91 fog days a year
-  (Milano Linate 91), breezy coasts 0.4–12 (Palermo 0.4), inland basins and plateaus 30–72 (Gioia
-  del Colle 72). The table interpolates lowland airports by latitude, so a northern coast gets the
-  plain's fog and a southern basin too little. The counts are 1971–2000, and fog has fallen since.
-- **Strong wind** is one national lowland row: exposed coasts, capes and the Bora's gulf blow more
-  often than the game's 13 days a year.
-- **Snow.** Mountain snowfall is about 0.65 of Capozzi et al.'s at 42 N and snow cover 0.65–0.82;
-  wet days do not rise with height, as one plan serves the whole map. The Po plain's lowland
-  snowfall (5.8 a year at sea level, 8.0 at 250 m) is above the design's 2–5 and awaits the user's
-  call; a lever that meets both is a lapse rate steepening toward the moist-adiabatic 6 K/km while
-  it rains, which would break the one-rate-a-month fit.
 - **The day runs a little cold**: nothing makes up the cooling under rain, so the air on the low
   ground averages 0.2 °C under the normal.
 - **One event a day.** A wet day's rain falls in one window inside its day (steady rain may run on
@@ -139,12 +123,6 @@ What the model leaves out, or matches only roughly:
   rain until the next day's plan.
 - **The tables step by calendar month**: the odds change on the 1st, while the temperature is
   interpolated between mid-months.
-- **Thunder days** are a design value (40 a year): no licensed source counts them. Where they would
-  outnumber the rain days they are capped, so a year gets 38–39. The Aeronautica Militare's
-  cumulonimbus shares depend on the observer, so only band means are used.
-- **Monthly rain amounts** are not SCIA's: a day's total comes from its class (national design
-  values the same at every latitude and month), so a month's total follows its rain days and
-  classes.
 ### The snow and the ground
 
 - **One wetness and one snow line** for the whole map: tunnels and bridges get wet and white too.

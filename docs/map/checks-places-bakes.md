@@ -32,10 +32,11 @@
 - `src/hud/__tests__/location.test.ts`: the road the HUD names, read from the roads of the
   player's place, is the old answer round Monzone, away from bridges and tunnels, in two residency
   orders, and it names nothing where the place is not in memory.
-- `src/hud/__tests__/location.map-test.ts`: every 2 m up to 60 m in from each end of every named
-  road tunnel and bridge of Lunigiana, Cesena and the L, on the centreline and both edges of the
-  carriageway, the HUD names that road (`roadOn`), but where another deck's or bore's carriageway
-  lies there too, and a deck never changes the name shown to someone with room to stand under it.
+- `src/hud/__tests__/location.map-test.ts`: every 2 m up to 60 m in from each end of every road
+  tunnel and bridge the HUD names (`nameable`: a path's by its name alone) of Lunigiana, Cesena and
+  the L, on the centreline and both edges of the carriageway, the HUD names that road (`roadOn`),
+  but where another deck's or bore's carriageway lies there too, and a deck never changes the name
+  shown to someone with room to stand under it.
 - `src/audio/places/__tests__/water.map-test.ts`: the rivers' sound's reaches, built per tile and
   gridded at 32 m on `vectors.lattice.water`, are those of one grid over every reach of the whole
   map's water, the same in the same order, each once, with their geometry (1,500 boxes 1–800 m
@@ -214,8 +215,9 @@ a surveyed building takes half of it, while any other OSM building there goes (i
 and no train platform, no stop position and no stop out of play (issue #174).
 `addresses.test.ts` checks the address vote: an address names its own road; one by a road beyond
 the play area, and one 150 m from any road, names none; one by a cut way's piece beyond the play
-area names its piece in play; and a way two streets vote for goes to the one with more votes
-(the old vote fails three of the four).
+area names its piece in play; a way two streets vote for goes to the one with more votes (the old
+vote fails three of the four); and a footway takes no street, nor does the road its street's fewer
+addresses stand by.
 
 `src/tools/__tests__/seams.map-test.ts` is a map test: it reads every tile of both maps, so it grows
 with the map and runs in `pnpm test:map`, not `pnpm test`. Wherever two listed tiles meet it checks

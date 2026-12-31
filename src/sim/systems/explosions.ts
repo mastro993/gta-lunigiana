@@ -18,6 +18,7 @@ import {
   Fighter,
   Footing,
   Game,
+  Jump,
   Motion,
   Pedestrian,
   Person,
@@ -234,7 +235,7 @@ export const Explode = Game.System(
   },
 )
 
-/** The dead player comes back on foot at the start (where a new game begins), on the ground there, once `WASTED` has passed. */
+/** The dead player comes back on foot at the start (where a new game begins), on the ground there, once `WASTED` has passed: a `Jump`. */
 export const Respawn = Game.System(
   "Lunigiana/Respawn",
   {
@@ -251,13 +252,16 @@ export const Respawn = Game.System(
       }),
     },
     resources: { time: Game.System.thisTick(Game.System.readResource(Time)) },
+    events: { jumps: Game.System.writeEvent(Jump) },
     commands: Game.System.commands(Game.System.removes(Dead, Down, CombatMove, Fighter)),
   },
-  ({ queries, resources, commands }) => {
+  ({ queries, resources, events, commands }) => {
     const { step } = resources.time.get()
     for (const { entity, data } of queries.player.each()) {
       if (step < data.dead.get().since + Clock.steps(WASTED)) continue
-      const start = MAP.spawns.player
+      const start = MAP.spawns.player,
+        { x, y } = data.pose.get()
+      events.jumps.emit({ x, y })
       // While the player is dead the host keeps the start's tiles in memory too (`STEP_REACH`, map/tiles.ts): the ground is read there.
       data.pose.set(start)
       data.prev.set(start)
