@@ -1,18 +1,19 @@
 /**
  * Headless test kit for the simulation tests: a world inspector, a staging
  * schedule that clears the map and places exactly what a test needs, and a
- * runner over scripted keys that also collects the events the systems emit.
+ * runner over scripted controls that also collects the events the systems emit.
  *
  * @module testing
  */
 import assert from "node:assert/strict"
 
 import type { Descriptor } from "@typeonce/ritmo"
-import { Keyboard } from "@typeonce/ritmo-browser"
+import type { InputCapture } from "@typeonce/ritmo-browser"
 import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
 import { clearOf, wallsAlong } from "./body.ts"
 import { settle } from "./chassis.ts"
+import type { PlayerControls } from "./controls.ts"
 import { UNDAMAGED, type Wear } from "./damage.ts"
 import { gearFor } from "./drivetrain.ts"
 import type { Ground, StepResult } from "./dynamics.ts"
@@ -21,7 +22,6 @@ import type { HandlingValue } from "./handling.ts"
 import {
   Animal,
   Autopilot,
-  bindings,
   CarInput,
   Chassis,
   type ChassisValue,
@@ -40,7 +40,6 @@ import {
   Impact,
   InWater,
   Insulted,
-  KeyboardInput,
   Lightning,
   type Look,
   makeRuntime,
@@ -50,6 +49,7 @@ import {
   Pedestrian,
   Person,
   Player,
+  PlayerInput,
   PlayerView,
   Pose,
   type PoseValue,
@@ -98,6 +98,7 @@ import {
   trafficCar,
 } from "./spawning.ts"
 import { advance } from "./systems/physics.ts"
+import { scripted, type Timeline } from "./testing-controls.ts"
 import { PERSON_RADIUS } from "./tuning.ts"
 import { VEHICLES, type VehicleModel } from "./vehicles.ts"
 import { FLOW } from "./water/flow.ts"
@@ -125,9 +126,6 @@ export const LOOK: Look = {
   hairdo: "short",
   height: 1.75,
 }
-
-/** Scripted keys, frame by frame. */
-export type Timeline = Keyboard.Timeline<typeof bindings>
 
 /** Everything a test asserts on, as plain data. */
 export const World = Game.Inspector(
@@ -470,15 +468,15 @@ export const start = (
   options: {
     readonly alone?: boolean
     readonly trains?: boolean
-    /** Keys a test plays as it goes, instead of `timeline` (`liveKeys` in rail/testing.ts). */
-    readonly keys?: { readonly snapshot: () => Keyboard.Snapshot<typeof bindings> }
+    /** Controls to play instead of `timeline`: another device's (`scripted`) or keys a test plays as it goes (`liveKeys`), both in testing-controls.ts. */
+    readonly input?: InputCapture.Source<PlayerControls>
     readonly seed?: number
   } = {},
 ) => {
   const made = makeRuntime({
     seed: options.seed ?? 1,
     services: Game.Runtime.services(
-      Game.Runtime.service(KeyboardInput, options.keys ?? Keyboard.scripted(bindings, timeline)),
+      Game.Runtime.service(PlayerInput, options.input ?? scripted(timeline)),
     ),
   })
   assert.ok(made.ok)
@@ -602,12 +600,6 @@ export const door = (car: PoseValue, side: 1 | -1 = 1): PoseValue => {
     angle: car.angle,
   }
 }
-
-/** `keys` pressed on `frame` and released on the next. */
-export const press = (frame: number, ...keys: Array<keyof typeof bindings>): Timeline => [
-  { frame, press: keys },
-  { frame: frame + 1, release: keys },
-]
 
 /** Whether a person at `p` is clear of walk walls (2 cm of slack). */
 export const walkClear = (p: { readonly x: number; readonly y: number }) =>

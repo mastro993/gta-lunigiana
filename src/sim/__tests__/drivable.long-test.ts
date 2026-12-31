@@ -6,9 +6,9 @@ import { Ops, Vec2 } from "@typeonce/ritmo-math"
 import { edgeIndex, isTrafficEdge } from "../edges.ts"
 import type { Step } from "../lanes.ts"
 import { graph } from "../map/index.ts"
-import { liveKeys } from "../rail/testing.ts"
 import { allowsClass, endNode, laneOf, lanePoint, laneSide } from "../route.ts"
 import { parkedCar } from "../spawning.ts"
+import { liveKeys } from "../testing-controls.ts"
 import { door, start } from "../testing.ts"
 import { VEHICLE_MODELS, VEHICLES } from "../vehicles.ts"
 
@@ -63,7 +63,7 @@ test("every car, the van, the tractor and the bus: the player gets in at its doo
     const keys = liveKeys()
     const game = start([], [door(AT), { cars: [parkedCar(model, 0xb8312b, AT)] }], {
       alone: true,
-      keys,
+      input: keys,
     })
     const until = (frames: number, done: () => boolean) => {
       for (let i = 0; i < frames && !done(); i++) game.run(1)

@@ -1,8 +1,9 @@
 import { Clock, Descriptor, Entity, Schema } from "@typeonce/ritmo"
-import { type InputCapture, Keyboard } from "@typeonce/ritmo-browser"
+import type { InputCapture } from "@typeonce/ritmo-browser"
 import { Random } from "@typeonce/ritmo-math"
 import * as v from "valibot"
 
+import type { PlayerControls } from "./controls.ts"
 import type { HandlingKey } from "./handling.ts"
 import { interactionState } from "./interaction-state.ts"
 import type { Surface } from "./map/surface.ts"
@@ -657,32 +658,11 @@ export const MeleeSound = Descriptor.Event<{
   readonly z: number
 }>()("Lunigiana/MeleeSound")
 
-/** Player controls. Keys are host detail, but they live here so `Controls` has one home. */
-export const bindings = {
-  up: ["ArrowUp", Keyboard.code("KeyW")],
-  down: ["ArrowDown", Keyboard.code("KeyS")],
-  left: ["ArrowLeft", Keyboard.code("KeyA")],
-  right: ["ArrowRight", Keyboard.code("KeyD")],
-  sprint: ["Shift"],
-  handbrake: [Keyboard.code("Space")],
-  action: [Keyboard.code("KeyF"), "Enter"],
-  punch: [Keyboard.code("KeyJ")],
-  heavyPunch: [Keyboard.code("KeyK")],
-  guard: [Keyboard.code("KeyL")],
-  grab: [Keyboard.code("KeyG")],
-  insult: [Keyboard.code("KeyI")],
-  turnLeft: [Keyboard.code("KeyQ")],
-  turnRight: [Keyboard.code("KeyE")],
-  // Only the audio host hears it: no gameplay effect.
-  horn: [Keyboard.code("KeyH")],
-} as const
-type Controls = Keyboard.Snapshot<typeof bindings>
-
-/** This step's controls, copied from the KeyboardInput service by InputCapture. Not saved. */
-export const Input = Descriptor.TransientResource<Controls>()("Lunigiana/Input")
-/** Any snapshot() source of Controls: live keyboard, scripted timeline, replay playback. */
-export const KeyboardInput =
-  Descriptor.Service<InputCapture.Source<Controls>>()("Lunigiana/Keyboard")
+/** This step's controls, copied from the PlayerInput service by InputCapture. Not saved. */
+export const Input = Descriptor.TransientResource<PlayerControls>()("Lunigiana/Input")
+/** Any snapshot() source of the player's controls: the live devices merged (`mergeControls`, controls.ts), a scripted timeline, a replay. */
+export const PlayerInput =
+  Descriptor.Service<InputCapture.Source<PlayerControls>>()("Lunigiana/PlayerInput")
 
 export const Game = Schema.bind(
   Schema.fragment({
