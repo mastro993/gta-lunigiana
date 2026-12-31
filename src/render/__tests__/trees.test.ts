@@ -201,7 +201,16 @@ test("treeMeshes: a tree's variant and variations are drawn from its seed, which
 })
 
 test("treeMeshes: each tree carries its phase through the year in its instance colour: its site's phase height and face, a draw within DRAW days, and its kind's season code with its exposure at its ground, half the oaks marcescent and most of the broadleaf chestnuts; a snag none", () => {
-  const kinds = ["broadleaf", "beech", "oak", "poplar", "willow", "conifer", "olive"] as const
+  const kinds = [
+    "broadleaf",
+    "beech",
+    "oak",
+    "poplar",
+    "willow",
+    "conifer",
+    "olive",
+    "holm",
+  ] as const
   const trees: Array<number> = [],
     sites: Array<TreeSite> = []
   // Each tree's phase height is 100 m over its number, so its instance tells which it is; its face is its number's fifth.
@@ -242,7 +251,7 @@ test("treeMeshes: each tree carries its phase through the year in its instance c
   }
   assert.equal(draws.length, 1400)
   assert.ok(Math.min(...draws) < -0.9 * DRAW && Math.max(...draws) > 0.9 * DRAW)
-  // 198 broadleaf and 197 oaks.
+  // 173 broadleaf and 173 oaks.
   assert.ok(
     counts.marcescent > 75 && counts.marcescent < 125,
     `${counts.marcescent} oaks marcescent`,
