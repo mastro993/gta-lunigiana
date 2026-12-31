@@ -7,6 +7,7 @@ import {
   airCutoff,
   airLoss,
   audibility,
+  CABIN,
   DEEPEST,
   deltaTaking,
   diffraction,
@@ -20,6 +21,7 @@ import {
   THICKEST,
 } from "../acoustics.ts"
 import { LEVELS } from "../director/levels.ts"
+import { aWeight } from "../synth/__tests__/a-weighting.ts"
 
 const near = (actual: number, expected: number, tolerance: number, what = "") =>
   assert.ok(
@@ -145,4 +147,69 @@ test("mix calibration: a running step on stone from 1 m plays at gain 1, levels 
   near(20 * Math.log10(mixGain(106, 0) / mixGain(116, 0)), -6, 1e-9)
   near(20 * Math.log10(mixGain(116, 10) / mixGain(116, 0)), -10, 1e-9)
   near(sumDb([60, 60]), 63.01, 0.01)
+})
+
+/**
+ * Cars' insertion loss with the windows closed, dB by third-octave band (Hz): the mean of three cars at eight angles of
+ * incidence, read off Fig. 16 of the US DOT's "Effectiveness of audible warning devices on emergency vehicles" (BBN for the
+ * TSC, 1977, DOT-TSC-OST-77-38), measured with white noise from a loudspeaker array at the driver's head.
+ */
+const WINDOWS_UP = [
+  [63, 14],
+  [125, 17],
+  [250, 19],
+  [500, 21],
+  [700, 27],
+  [1000, 27.5],
+  [1600, 28],
+  [1800, 27],
+  [2000, 27.5],
+  [4000, 30],
+  [8000, 32],
+] as const
+
+test("a closed cabin takes, A-weighted, within 2 dB of what cars measured with their windows up, for every kind of sound", () => {
+  const bands = Array.from({ length: 24 }, (_, k) => 50 * 2 ** (k / 3))
+  const measured = (hz: number) => {
+    const i = WINDOWS_UP.findIndex(([f]) => f >= hz)
+    if (i <= 0) return WINDOWS_UP[i === 0 ? 0 : WINDOWS_UP.length - 1]![1]
+    const [a, la] = WINDOWS_UP[i - 1]!,
+      [b, lb] = WINDOWS_UP[i]!
+    return la + ((lb - la) * Math.log(hz / a)) / Math.log(b / a)
+  }
+  // The flat loss and the emitter's lowpass, a Butterworth biquad.
+  const model = (hz: number) =>
+    CABIN.panda.loss + 10 * Math.log10(1 + (hz / CABIN.panda.cutoff) ** 4)
+  // Band levels, dB, of the sounds a driver hears from outside: a rumble, a car passing, speech, a horn, birdsong, rain's hiss.
+  const sounds: Record<string, (hz: number) => number> = {
+    engine: (hz) => -6 * Math.log2(Math.max(1, hz / 200)),
+    traffic: (hz) => -6 * Math.log2(Math.max(1, hz / 1000)),
+    speech: (hz) => (hz < 500 ? -3 * Math.log2(500 / hz) : -6 * Math.log2(hz / 500)),
+    horn: (hz) => (hz >= 400 && hz <= 4000 ? -3 * Math.log2(hz / 400) : -40),
+    birds: (hz) => (hz >= 2000 && hz <= 8000 ? 0 : -40),
+    rain: (hz) => 10 * Math.log10(hz / 1000),
+  }
+  const lossA = (sound: (hz: number) => number, loss: (hz: number) => number) => {
+    let outside = 0,
+      inside = 0
+    for (const hz of bands) {
+      const power = 10 ** (sound(hz) / 10) * aWeight(hz)
+      outside += power
+      inside += power * 10 ** (-loss(hz) / 10)
+    }
+    return 10 * Math.log10(outside / inside)
+  }
+  for (const [name, sound] of Object.entries(sounds))
+    near(lossA(sound, model), lossA(sound, measured), 2, name)
+  for (const car of [
+    "truck",
+    "carabinieri",
+    "cinquecento",
+    "punto",
+    "duster",
+    "tipo",
+    "van",
+    "bus",
+  ] as const)
+    assert.deepEqual(CABIN[car], CABIN.panda, car)
 })

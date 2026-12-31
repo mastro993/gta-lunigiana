@@ -267,8 +267,8 @@ interface HeardListener {
   /** The vehicle or train the player sits in. */
   readonly car: number | undefined
   /**
-   * The view's yaw, rad to the left of its home seat: the sim's `View` quarter turns on foot, the
-   * car's heading (`followYaw`) driving. The screen, and the stereo image, turn with it.
+   * The view's yaw as the host last drew it (`DrawnView`), rad to the left of its home seat: eased
+   * through the quarter turns and after the car. The screen, and the stereo image, turn with it.
    */
   readonly yaw: number
 }
@@ -432,7 +432,7 @@ export type OneShot =
   | { readonly kind: "ignition"; readonly model: VehicleModel }
   /** A short AI honk. */
   | { readonly kind: "honk"; readonly model: VehicleModel }
-  /** A bus's brakes venting their air as it stands at a stop: the sigh. */
+  /** Brakes venting their air: a bus's as it stands at a stop (the sigh), a train's as they release from holding it. */
   | { readonly kind: "airBrake" }
   /** An AI train's horn: one moderately long high tone, or the alarm (`urgent`): short blasts, high and low in turn. */
   | { readonly kind: "trainHonk"; readonly urgent: boolean }

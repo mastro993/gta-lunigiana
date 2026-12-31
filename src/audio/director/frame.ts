@@ -4,7 +4,7 @@
  * source to them (`path`, with the ground under it, its snow, and its obstacles, cached per key), and
  * the frame's requests. One-shots play at once (a crash, an explosion or thunder no louder than its
  * `MOST_DB`), loud ones with their echoes off rock faces, and can be cut short (`stop`); continuous
- * voices are offered (`hold`, a horn or siren no louder than its `MOST_DB` either) and `commit`
+ * voices are offered (`hold`, a horn, siren or squeal no louder than its `MOST_DB` either) and `commit`
  * keeps the loudest of each kind up to its cap.
  *
  * @module audio/director/frame
@@ -57,10 +57,12 @@ export interface Frame {
   readonly inside: CabinModel | undefined
   /** The masking floor at the ears, dB(A). */
   readonly ambient: number
+  /** How far the ears are into a tunnel's bore, by its reverb: 0 (outside) … 1. */
+  readonly bore: number
   readonly random: () => number
   /** How `source` reaches the ears; `key` caches its obstacles (none for sounds of the listener's own car or body). */
   readonly path: (key: string | undefined, source: Source, level: Level, way?: Way) => Hearing
-  /** Offers continuous voice `key` this frame (ignored when inaudible), no louder than its kind's `MOST_DB`. */
+  /** Offers continuous voice `key` this frame (ignored when inaudible), no louder than its kind's `MOST_DB` over its `quiet`. */
   readonly hold: (key: string, sound: Continuous, at: Hearing) => void
   /** Renders a one-shot ahead of its play, at once when that comes `soon` (`Speaker.render`). */
   readonly render: (sound: OneShot, soon: boolean) => void
@@ -89,6 +91,7 @@ export interface Setup {
   readonly inside: CabinModel | undefined
   readonly ambient: number
   readonly street: number
+  readonly bore: number
   readonly random: () => number
   readonly occluder: Occluder
   readonly echoes: ReadonlyArray<Echo>
@@ -100,10 +103,17 @@ export interface Setup {
 /** Each capped kind's most over gain 1, dB. */
 const MOST: Partial<Record<OneShot["kind"] | Continuous["kind"], number>> = MOST_DB
 
-/** `at` no louder than `kind`'s cap. */
-const capped = (kind: OneShot["kind"] | Continuous["kind"], at: Placement): Placement => {
+/**
+ * `at` no louder than `kind`'s cap, over the `quiet` dB its voice plays under its nominal: a held voice that scales itself (a
+ * train's squeal) puts out its gain less that, so a gentle one keeps its level.
+ */
+const capped = (
+  kind: OneShot["kind"] | Continuous["kind"],
+  at: Placement,
+  quiet = 0,
+): Placement => {
   const most = MOST[kind]
-  return most === undefined ? at : { ...at, gain: Math.min(at.gain, dbToGain(most)) }
+  return most === undefined ? at : { ...at, gain: Math.min(at.gain, dbToGain(most + quiet)) }
 }
 
 /** A placement Web Audio accepts: a non-finite one would mute its kind for the session. */
@@ -163,6 +173,7 @@ export const makeFrame = (setup: Setup): Frame => {
     air,
     inside,
     ambient,
+    bore: setup.bore,
     random: setup.random,
     path: (key, source, level, way = {}) => {
       if (!setup.live) return SILENT
@@ -215,7 +226,7 @@ export const makeFrame = (setup: Setup): Frame => {
         setup.offers.push({
           key,
           sound,
-          at: { ...at, placement: capped(sound.kind, at.placement) },
+          at: { ...at, placement: capped(sound.kind, at.placement, at.quiet) },
         })
     },
     render: (sound, soon) => speaker.render(sound, soon),

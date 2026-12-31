@@ -2,10 +2,9 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { HostClock } from "@typeonce/ritmo"
-import { Keyboard } from "@typeonce/ritmo-browser"
 import { Determinism } from "@typeonce/ritmo-devtools"
 
-import { bindings, Game, KeyboardInput, makeRuntime, setup, update } from "../index.ts"
+import { Game, PlayerInput, makeRuntime, setup, update } from "../index.ts"
 import { linesNear, pointAt, speedAt } from "../rail/lines.ts"
 import { CREEP } from "../rail/lookout.ts"
 import { isHeld } from "../rail/models.ts"
@@ -13,6 +12,7 @@ import { trainDraft } from "../rail/service.ts"
 import { WRECK_SPEED } from "../rail/strikes.ts"
 import { acrossWall, aiTrain, besideWall } from "../rail/testing.ts"
 import { parkedCar, pedestrian } from "../spawning.ts"
+import { scripted } from "../testing-controls.ts"
 import { jsonSave, LOOK, stage, start } from "../testing.ts"
 import { LENGTH, line, NEARBY, ON_TRACK, riolo, ROAD, ROUTE, S } from "./railway.ts"
 
@@ -37,9 +37,7 @@ test("trains: determinism and saves: trains holding for what is on the track, st
     ({ hostClock }) => {
       const made = makeRuntime({
         seed: 5,
-        services: Game.Runtime.services(
-          Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
-        ),
+        services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted())),
         debug: { hostClock },
       })
       if (!made.ok) throw new Error(JSON.stringify(made.error))

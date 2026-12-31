@@ -12,7 +12,7 @@ first step draws that holds clear for 90 game minutes, so the tests' first 600 s
 storm-free), `Rivers` (`initialRivers(start, weatherSeed)`: the year before the start run an hour
 at a time under the weather seed's plans, [water.md](../water/flow.md#a-new-games-rivers)), `Railway`
 (every line's next train due at step 0, from its start), `LevelCrossings` (every crossing open)
-and `Input` (idle keys).
+and `Input` (idle controls).
 
 - `start` is the game time a new game begins at, in whole Unix UTC seconds: a fraction fails to
   decode and no runtime is made. Without it the game starts at `DEFAULT_START`, 1792648800
@@ -74,7 +74,7 @@ replays with the seed.
 | # | System | File | Does |
 |---|---|---|---|
 | 1 | `AdvanceTime` | `index.ts` | advances `Time` (Ritmo `Clock.system`) |
-| 2 | `CaptureInput` | `index.ts` | copies the `KeyboardInput` snapshot into `Input` |
+| 2 | `CaptureInput` | `index.ts` | copies the `PlayerInput` snapshot into `Input` |
 | 3 | `StorePrevious` | `index.ts` | copies every `Pose` into `PrevPose` (for interpolation) |
 | 4 | `TurnView` | `index.ts` | turn keys: the view's quarter turns (`View`); driving, the seat nearest the car's heading |
 | 5 | `ApplyHandling` | `index.ts` | each `SetHandling` request sets its knob in `Handling`, kept in the knob's range |
@@ -93,10 +93,10 @@ replays with the seed.
 | 18 | `applyDeferred` | | applies the blast's deaths and knockdowns and who is in the water, before anything moves |
 | 19 | `Melee` | `systems/melee.ts` | advances strikes and NPC decisions, resolves contact, health and falls, and emits `MeleeSound` |
 | 20 | `applyDeferred` | | makes new combat poses and knockdowns visible to the foot controllers |
-| 21 | `PlayerFoot` | `systems/foot.ts` | player walking, sprinting, sliding when down; in the water wading or swimming with the current |
-| 22 | `PlayerDrive` | `systems/drive.ts` | player keys into the driven car's or train's `CarInput` |
+| 21 | `PlayerFoot` | `systems/foot.ts` | player walking the way `move` points, as fast as it is pushed, sprinting, sliding when down; in the water wading or swimming with the current |
+| 22 | `PlayerDrive` | `systems/drive.ts` | the player's controls into the driven car's or train's `CarInput` |
 | 23 | `Crossings` | `rail/systems.ts` | each level crossing moves on through its cycle (`LevelCrossings`: open, warning, lowering, closed, raising) from whether a train demands it now: moving at it, standing ready (an AI train about to go, the player's with its lever forward) or on it |
-| 24 | `TrafficAI` | `systems/traffic.ts` | AI drivers write their `CarInput`, aiming down their lane as far as they go straight clear of the walls (`aimAlong` in `systems/aim.ts`), braking for vehicles, people, animals and the cars of trains on their level (`onPathLevel`: the ground the driver's wheels come to rolling along its path to where each reaches into it, `rolledTo` in `map/ground.ts`, on one level with the other's there, `onOneLevel`), slower and keeping further back where the road is wet or snowy; at a level crossing (`rail/roads.ts`, reading `LevelCrossings` this step) they stop for a box not open (from the lowering on always, and short of the trains' envelope) and keep it and the junction before it clear, patient while it is closed for a train; a driver held up honks (`Honk`), and backs up rather than turn round beside a line's track; a bus brakes for the bus stop ahead on its lane and stands there 15–20 s, its brakes' air venting as it comes to stand (`AirBrake`), the cars queued behind it patient (`bus-stops.ts`); a car beyond the player's reach (`inReach`) is skipped, its route and controls kept |
+| 24 | `TrafficAI` | `systems/traffic.ts` | AI drivers write their `CarInput`, aiming down their lane as far as they go straight clear of the walls and of drops past the road's edge (`aimAlong` in `systems/aim.ts`), braking for vehicles, people, animals and the cars of trains on their level (`onPathLevel`: the ground the driver's wheels come to rolling along its path to where each reaches into it, `rolledTo` in `map/ground.ts`, on one level with the other's there, `onOneLevel`), slower and keeping further back where the road is wet or snowy; at a level crossing (`rail/roads.ts`, reading `LevelCrossings` this step) they stop for a box not open (from the lowering on always, and short of the trains' envelope) and keep it and the junction before it clear, patient while it is closed for a train; a driver held up honks (`Honk`), and backs up rather than turn round beside a line's track; a bus brakes for the bus stop ahead on its lane and stands there 15–20 s, its brakes' air venting as it comes to stand (`AirBrake`), the cars queued behind it patient (`bus-stops.ts`); a car beyond the player's reach (`inReach`) is skipped, its route and controls kept |
 | 25 | `TrainAI` | `rail/service.ts` | AI train drivers write their lever (`CarInput`): line speed, braking curves to the next station's stop point, behind a train ahead on their track (any line's, on shared track; short of where one coming at them will stand) and short of a crossing whose arms are not down, standing where they are while one within their braking distance comes down; they dwell at stations while the game clock runs (`TrainRun`), drawing from `RailRng`, and whistle entering long tunnels (`Whistle`); a person, an animal or a vehicle on the track ahead on their level, a vehicle touching their body alongside, or another train against either end, holds them (`rail/lookout.ts`): the emergency brake and the urgent whistle, the horn, then a creep on; shoved while dwelling, they pull the emergency brake |
 | 26 | `Pedestrians` | `systems/pedestrians.ts` | people move as their mood says: walk their routes, keep by their leader, stop, gather, run; the down and the dead slide except the held body, whose constrained drag move runs next; out of their depth in the water they make for the bank, and the current takes the down and the dead |
 | 27 | `MoveDraggedBody` | `systems/dragging.ts` | the held person's constrained follow point, swept through walk walls; releases on a stretched tether, a missing body or incompatible combat, vehicle or down/dead player state |

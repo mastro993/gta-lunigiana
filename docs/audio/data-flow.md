@@ -99,8 +99,9 @@ Input (horn) ──────────────────────�
    and crossings in `src/audio/rail-types.ts`):
    - `listener`: the player's pose and velocity, their footing (`z`, m a.s.l.: their
      `Footing`, so under a bridge the road, not the deck), the vehicle they sit
-     in, and the view's yaw, which the stereo image turns with: the `View` resource's quarter turns
-     on foot, the yaw that puts the car's heading up the screen (`followYaw`) driving;
+     in, and the view's yaw as the host last drew it (the `DrawnView` service, which `main.ts`
+     provides: the camera's swing through the quarter turns and after the car), which the stereo
+     image turns with;
    - `vehicles`: every vehicle that runs (AI traffic, or the player's car, unless destroyed), moves
      (faster than 0.01 m/s, spinning, or its body rising, falling, pitching or rolling faster than
      0.01 m/s or rad/s, so a car rolling over on the spot is heard) or burns (destroyed, its
@@ -202,7 +203,8 @@ Input (horn) ──────────────────────�
    - plays one-shots at once (with their echoes; the direct sound of a crash at most 8 dB over
      gain 1, of an explosion 10, of a thunder or a train's honk 2, `MOST_DB`), and keeps the
      loudest offered continuous voices of each kind up to its cap (`frame.ts`), the own horn,
-     the siren and a train cab's horn at most 2 dB over gain 1 (`MOST_DB` too);
+     the siren, a train cab's horn and a train's squeal at most 2 dB over gain 1, the squeal's
+     own fade counted (`MOST_DB` too);
    - re-measures a few stale obstacle paths (`occluder.ts`), tells the speaker which reverb rings
      (`bore`: the street's, the bore's or a mix) and flushes it.
 
@@ -249,8 +251,8 @@ The events are transient, and the audio host never writes the world.
 ### The director's memory
 
 **The director's memory**, all of it per entity and pruned:
-- vehicles: the listener's car and the running vehicles of the last frame (to hear getting in,
-  getting out and the starter), the horn key's last state (the siren toggles on a press), engines
+- vehicles: the listener's car or train and the running vehicles of the last frame (to hear
+  getting in, getting out and the starter), the horn key's last state (the siren toggles on a press), engines
   still cranking, sirens on (off once the car is destroyed), each car's last crash or clunk (to
   merge one hit's steps), the cars scraping, with what they scrape along (and a new wall met but
   not yet switched to), and each car's last skid, held 0.05 s (a frame with no sim step in it, as
@@ -265,8 +267,9 @@ The events are transient, and the audio host never writes the world.
   may start, the lines said, a party's burst and whether the last line asked; dropped once the
   pair no longer talks;
 - animals: each animal's last call, and the calls waiting for their frame;
-- trains: nothing of their own. Each train's rolling voice keeps, per axle, the s up to which its
-  clacks are scheduled (in the voice, `synth/rail.ts`), so each switch clacks once per pass;
+- trains: each train's brakes last frame (to hear them release), dropped once the train is no
+  longer heard. Each train's rolling voice keeps, per axle, the s up to which its clacks are
+  scheduled (in the voice, `synth/rail.ts`), so each switch clacks once per pass;
 - the valley: the water, farm dogs and owls near the ears (looked up again every 0.25 s or 2 m),
   the eased street, the loudest water heard last frame, each owl's last call, the last bell ring
   (the game's day and hour) and its strokes to come;

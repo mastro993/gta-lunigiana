@@ -6,13 +6,12 @@
  * @module lint
  */
 import { HostClock } from "@typeonce/ritmo"
-import { Keyboard } from "@typeonce/ritmo-browser"
 import type * as Lint from "@typeonce/ritmo-devtools/Lint"
 
+import { mergeControls } from "./sim/controls.ts"
 import {
-  bindings,
   Game,
-  KeyboardInput,
+  PlayerInput,
   makeRuntime,
   type Root,
   SetClock,
@@ -28,9 +27,7 @@ import {
 export const lintTarget = async (): Promise<Lint.Target<typeof Game.schema, typeof Root>> => {
   const made = makeRuntime({
     seed: 1,
-    services: Game.Runtime.services(
-      Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
-    ),
+    services: Game.Runtime.services(Game.Runtime.service(PlayerInput, mergeControls())),
     debug: { hostClock: HostClock.test() },
   })
   if (!made.ok) throw new Error(`invalid runtime: ${JSON.stringify(made.error)}`)

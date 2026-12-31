@@ -4,15 +4,18 @@
 
 ### Inside a vehicle
 
-From the driver's seat, outside sounds pass the body's insertion loss: 15 dB and a 1.4 kHz lowpass
+From the driver's seat, outside sounds pass the body's insertion loss: 22 dB and a 2 kHz lowpass
 in the closed cabins (every car and the truck), 6 dB and 3.5 kHz in the Ape's cab, open at the back,
 24 dB and 1.2 kHz in a train's cab (`CABIN.atr220`, TUNED: a sealed cab, quieter than a car's, so
 its own 130 dB horn 2.6 m away on the roof reaches the driver at 97.6 dB(A), near TSI Noise's
-95 dB(A) limit in the cab while the horn sounds).
+95 dB(A) limit in the cab while the horn sounds). The closed cabins' loss is fitted to three cars
+of 1972–74 measured with the windows up (BBN for the US DOT, 1977): A-weighted, it takes within
+2 dB of theirs for a rumble, a car passing, speech, a horn, birdsong and rain (`acoustics.test.ts`).
 Sounds of the player's own car are heard from inside it:
 
 - the engine has its own fixed level (68 dB(A), centred, no Doppler), and its voice switches to
-  the cabin tone behind the firewall (a 2.5 kHz lowpass and +4 dB at 120 Hz);
+  the cabin tone behind the firewall (a 2.5 kHz lowpass and +4 dB at 120 Hz); in a road tunnel it
+  and the tyres ring ([Tunnel reverb](#tunnel-reverb));
 - the horn (in the grille), the siren (on the roof) and the fire of a car destroyed around them
   pass the whole cabin, like any outside sound, the horn and the siren at most 2 dB over gain 1
   (`MOST_DB`, [Calibration and mix](calibration.md#the-calibration-table));
@@ -30,8 +33,8 @@ dB(A) at its rated revs under full power, its wheels 72 at 130 km/h, its brakes 
 mix's compression with no loss within half the cab's car of the ears, falling off with distance down
 the train past that (the far pack 43 m back 13 dB under), panned from where it is, Doppler-free, with
 nothing in the way and no ground effect, and dulled by the cab's 1.2 kHz lowpass (the engine voices
-play outside's tone, `inside` false). Heard instead through the cab's 24 dB as the 97 dB sources
-they are outside, compressed by the mix as such, the cab played 24–25 dB under a car's seat: in the
+play outside's tone, `inside` false). Heard instead through the cab's 24 dB as the sources they
+are outside, compressed by the mix as such, the cab played 24–25 dB under a car's seat: in the
 game, idling −53.9 dBFS and under power −37.4 to −37.8, its idling engines 13.8 dB under the wind
 bed. Now, seed 1, the output's level over 3 s: the cab idling at Monzone −31.3 dBFS and under full
 power at 9.8 and 15.5 m/s −14.9 and −14.6, against the Carabinieri car's −28.6 idling and −13.5
@@ -39,8 +42,8 @@ with W held and −42.4 on foot at the start; the idling pack plays 9 dB over th
 plays from the roof 2.6 m ahead through the cab, at most 2 dB over gain 1 (`MOST_DB.trainHorn`, about
 −18.6 dBFS held), no louder than an AI train's honk beside the train. A car the
 player's train strikes crashes as the player's own car's crash (open, at its cap) and grinds along
-it as their own scrape. Getting in and out of a train plays no door and no starter (its engines
-idle already).
+it as their own scrape. Getting in and out of a train plays its crew door as a car's door plays,
+and no starter (its engines idle already).
 
 ### Masking and proximity
 
@@ -132,7 +135,7 @@ radius is about 2.2 times longer: 7 dB more of spreading):
 | Panda engine at the redline under full load (90) | 580 m | 1.8 km |
 | yelp (90) | 581 m | 1.8 km |
 | moo, a level crossing's bell (92) | 730 m | 2.3 km |
-| an ATR 220's power pack at full power (97) | 1.3 km | 4.1 km |
+| an ATR 220's power pack at full power (99) | 1.6 km | 5.1 km |
 | scream (100) | 1.8 km | 5.8 km |
 | squeal (105) | 3.2 km | 10 km |
 | crash, horn, bell, explosion (115–124), a train's horn (130) | over 10 km | |
@@ -227,7 +230,7 @@ wet = street² · 10^(8/20) · √(r / 10), with r clamped to 2.5–40 m
   as good as dry.
 - **Cabin and beds.** Inside a vehicle the send is a quarter (the cabin's own noise masks the
   tail). The tail comes back from outside, so a sound of the player's own car that skips the
-  cabin sends that much less again (15 dB in the closed cabins, 6 dB in the Ape). The wind, rain,
+  cabin sends that much less again (22 dB in the closed cabins, 6 dB in the Ape). The wind, rain,
   cricket and cicada beds are diffuse already and send nothing, nor do the roof's drumming and thunder,
   whose render holds the valley's roll.
 - **Snow.** Under a full snow cover the send is halved (`REVERB.snow`, 0.5 × the cover): the
@@ -255,16 +258,25 @@ inputs, so the one not ringing idles), and the ears count as fully enclosed: eve
 the street formula's at street 1, so a horn 10 m off in the bore returns 4 dB under its dry sound,
 as in the narrowest street, and the rock faces outside echo no more. In the player's
 train the cab's car being in a bore (`seatOf`) puts the bore's reverb round them at once.
-The cabin rule holds: a sound through the cab sends a quarter, and the own engine and wheels,
-heard from the seat, none.
+The cabin rule holds: a sound through the cab sends a quarter, and the own train's wheels, packs
+and brakes, heard from the seat, none.
+
+The player's own car rings too: the walls throw its engine and tyres back at it, and they are most
+of what its driver hears. At 60 km/h a cabin measured 3.4 dB(A) louder in a 120 m tunnel than on the
+same road outside, and 6.6 in a 5 km one (Ren et al. 2024). Both voices send `REVERB.seat` (4) by
+the bore's share, so they swell over the first 10 m in and their direct sound stays as it is in the
+open. Rendered through the mixer in headless Edge, a Panda from 2,000 to 4,000 rpm at 60 km/h comes
+out 3.1 dB(A) louder, and at full load up to 6,000 rpm 2.2, the master limiter taking 0.9 dB (0.3 at
+a send of 3, which gives 2.0 dB(A) cruising). In a street the engine stays dry and the tyres' tail,
+through the cabin, comes back 22 dB and more under them.
 
 ### Stereo
 
 The pan is the source's direction along the screen's right axis, scaled to ±0.85 so nothing sits
 in one ear only, and fading to the centre within 2 m. The axis is `axesAt(yaw).right` for the
-listener's yaw, so a car on the right of the screen is heard on the right whichever way the
-camera looks; an echo pans toward its face the same way. A turn moves the pan at once: held voices
-glide to it with a 50 ms time constant, about as fast as the camera eases through the turn (83 ms).
-Driving, the pan turns with the car's heading at once, while the view follows it on its spring,
-half a second behind a steady turn.
-There is no front and back.
+view's yaw as the host last drew it (`DrawnView`), so a car on the right of the screen is heard on
+the right whichever way the camera looks, and stays where it is on the screen while the camera
+eases through a quarter turn, follows the car on its spring or settles on a seat after the player
+gets out; an echo pans toward its face the same way. The yaw is a frame behind the picture (the
+audio schedule runs before the frame's swing), and held voices glide to a new pan with a 50 ms time
+constant. There is no front and back.

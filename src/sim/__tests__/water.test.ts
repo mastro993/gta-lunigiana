@@ -1,7 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Keyboard } from "@typeonce/ritmo-browser"
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import { rigFor } from "../chassis.ts"
@@ -9,9 +8,8 @@ import { pointInRing } from "../collide.ts"
 import { integrate } from "../dynamics.ts"
 import { REAL_HANDLING } from "../handling.ts"
 import {
-  bindings,
   Game,
-  KeyboardInput,
+  PlayerInput,
   makeRuntime,
   Roam,
   SetClock,
@@ -29,7 +27,8 @@ import { Rivers } from "../schema.ts"
 import { utcFromRome, daysFromCivil, DAY } from "../sky/calendar.ts"
 import { animal, parkedCar, pedestrian } from "../spawning.ts"
 import { stalled } from "../systems/physics.ts"
-import { door, flood, jsonSave, LOOK, press, start, type Timeline, World } from "../testing.ts"
+import { press, scripted, type Timeline } from "../testing-controls.ts"
+import { door, flood, jsonSave, LOOK, start, World } from "../testing.ts"
 import { WALK_SPEED } from "../tuning.ts"
 import { VEHICLES } from "../vehicles.ts"
 import { waterUnder } from "../water/rivers.ts"
@@ -493,9 +492,7 @@ test("bridges: every walker's verge over the water in a spate is on the deck, on
 test("the rivers rise under rain and fall back after it", () => {
   const made = makeRuntime({
     seed: 3,
-    services: Game.Runtime.services(
-      Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
-    ),
+    services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted())),
   })
   assert.ok(made.ok && made.value.tick(setup).ok)
   const runtime = made.value,
@@ -515,9 +512,7 @@ test("the rivers rise under rain and fall back after it", () => {
 test("a step back or into another year starts the season's low again from the soil as it stands; a change of rate or a step forward in the year leaves it", () => {
   const made = makeRuntime({
     seed: 3,
-    services: Game.Runtime.services(
-      Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
-    ),
+    services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted())),
   })
   assert.ok(made.ok && made.value.tick(setup).ok)
   const runtime = made.value

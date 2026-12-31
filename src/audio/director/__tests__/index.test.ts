@@ -9,13 +9,21 @@ import { followYaw, QUARTER, screenAxes } from "../../../sim/view.ts"
 import { DISCHARGE } from "../../../sim/water/flow.ts"
 import type { Zone } from "../../../sim/zones.ts"
 import { hash01 } from "../../../tools/geometry.ts"
-import { AMBIENT_DB, CABIN, dbToGain, gainToDb, mixGain, SPEED_OF_SOUND } from "../../acoustics.ts"
+import {
+  AMBIENT_DB,
+  CABIN,
+  dbToGain,
+  gainToDb,
+  mixGain,
+  SPEED_OF_SOUND,
+  spreading,
+} from "../../acoustics.ts"
 import { skyAt } from "../../index.ts"
 import { bells, streetAt, wallAt, waterNear } from "../../places.ts"
 import { breakQuiet } from "../../synth/breaks.ts"
 import { stepRate } from "../../synth/steps.ts"
 import type { Happening } from "../../types.ts"
-import { MOST_DB, ROAR_DB, TOWERS, windDb } from "../levels.ts"
+import { LEVELS, MOST_DB, ROAR_DB, TOWERS, windDb } from "../levels.ts"
 import {
   ACROSS_MEADOW,
   at as clock,
@@ -759,7 +767,7 @@ test("inside a closed car an outside engine is cut to the cabin's lowpass; the o
   }
   const panda = outside("panda"),
     ape = outside("ape")
-  assert.ok(panda.cutoff <= 1400)
+  assert.ok(panda.cutoff <= CABIN.panda.cutoff)
   assert.ok(ape.gain > panda.gain)
 })
 
@@ -793,6 +801,13 @@ test("getting into a parked car: doors and the starter, the engine after it cran
   carjack.hear(world(MEADOW, { people: [person(1, away(MEADOW, 1.5), { player: true })] }))
   assert.equal(carjack.take("door").length, 2)
   assert.equal(carjack.held().has("engine:6"), false)
+})
+
+// Land Steiermark, ABT15 2023: ten cars' front doors (2005–2018, nine drivers' and a passenger's), slammed 123 times, measured
+// 72.4 dB(A) LAFmax at 3 m and 1.5 m high over hard ground, the energy mean of each car's 66.5–77.3.
+test("the calibration's car door slams as loud as ten cars' measured, 72.4 dB(A) at 3 m", () => {
+  const at3 = LEVELS.door.db - spreading(3, LEVELS.door.rMin)
+  assert.ok(Math.abs(at3 - 72.4) < 0.5, `${at3} dB(A) at 3 m`)
 })
 
 // Regression: the ears stayed 1.6 m over the ground while the car they sat in flew, so its own siren faded with the height.
@@ -843,8 +858,9 @@ test("in the Carabinieri car a horn press toggles the siren; in the Panda the ho
   assert.equal(horns[1]!.cutoff, CABIN.panda.cutoff)
 })
 
-// Regression: through the cabin the own horn still played 11.4 dB over gain 1 (20.4 in the Ape's open cab) and the siren 10, so
-// the limiter held them down and the rest of the mix dipped with them as long as the key was held.
+// Regression: through the cabin the own horn played 20.4 dB over gain 1 in the Ape's open cab (16.4 on the tractor, 4.4 in a
+// closed car) and the siren 3.0, so the limiter held the loudest down and the rest of the mix dipped with them as long as the key
+// was held.
 test("the listener's own horn and siren play at most their caps over gain 1, in the Ape's open cab and on the tractor too", () => {
   const held = (model: VehicleModel, key: string) => {
     const director = rig()
