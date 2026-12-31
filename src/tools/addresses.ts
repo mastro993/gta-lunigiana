@@ -18,9 +18,11 @@ const REACH = 100
  * Names `roads` (the play area's pieces) take from addresses: each address votes for the OSM road
  * way of `osm` with the vertex nearest it within REACH (the lower id on a tie), counted only where
  * that way has a piece in `roads` and none of them named. Each street name goes to the way most of
- * its addresses vote for (the lower id on a tie), whose pieces take it. The streets with more votes
- * for their way name first, so a way two streets vote for takes the one with more: Cesena's
- * 23562742, Via Fiorenzuola by 19 of its 50 addresses, not Via Emilia Levante by its 4.
+ * its addresses vote for (the lower id on a tie), whose pieces take it, but a path's: a path keeps
+ * OSM's name alone, so a street whose addresses stand by a sidewalk or a footpath names no way. The
+ * streets with more votes for their way name first, so a way two streets vote for takes the one
+ * with more: Cesena's 23562742, Via Fiorenzuola by 19 of its 50 addresses, not Via Emilia Levante
+ * by its 4.
  */
 export const nameFromAddresses = (osm: Osm, roads: ReadonlyArray<RoadF>): void => {
   const pieces = new Map<number, Array<RoadF>>()
@@ -71,7 +73,10 @@ export const nameFromAddresses = (osm: Osm, roads: ReadonlyArray<RoadF>): void =
     )
     .sort((a, b) => b[2] - a[2])
   for (const [street, id] of won) {
+    const of = pieces.get(id)!
+    // A way's pieces share its class.
+    if (of[0]!.cls === "path") continue
     const name = street.startsWith("Via") ? street : `Via ${street}`
-    for (const r of pieces.get(id)!) r.name ??= name
+    for (const r of of) r.name ??= name
   }
 }

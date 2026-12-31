@@ -59,6 +59,12 @@ const SUMMER_COLOUR: Readonly<Partial<Record<Seasonal, Color>>> = {
   alder: new Color(0.84, 0.92, 0.94),
 }
 
+/** The colour (sRGB hex) of `kind`'s leaves in summer on a model of colour `crown`, as the tree shader draws them. */
+export const summerHex = (kind: Seasonal, crown: number): number => {
+  const summer = SUMMER_COLOUR[kind]
+  return summer === undefined ? crown : new Color(crown).multiply(summer).getHex()
+}
+
 /**
  * Each deciduous kind's autumn colour: the chestnut's, the rest of the broadleaf's and the hop-hornbeam's yellow-brown, the
  * beech's copper, the oaks' brown, the poplar's yellow, and the robinia's too, the willow's yellow-green (design values,
@@ -71,7 +77,7 @@ export const AUTUMN = {
   oak: PALETTE.autumnOak,
   hornbeam: PALETTE.autumnBroadleaf,
   robinia: PALETTE.autumnPoplar,
-  alder: new Color(PALETTE.forest).multiply(SUMMER_COLOUR.alder!).getHex(),
+  alder: summerHex("alder", PALETTE.forest),
   poplar: PALETTE.autumnPoplar,
   willow: PALETTE.autumnWillow,
 } as const satisfies Record<Seasonal, number>

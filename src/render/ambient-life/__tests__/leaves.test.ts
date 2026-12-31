@@ -12,10 +12,11 @@ import { windAt } from "../../../sim/sky/local.ts"
 import { VIEW_REACH } from "../../../sim/view.ts"
 import { drawnY, terrainY } from "../../ground.ts"
 import { PALETTE } from "../../palette.ts"
-import { AUTUMN as CROWNS } from "../../sky/season.ts"
+import { AUTUMN as CROWNS, summerHex } from "../../sky/season.ts"
 import { residentAround } from "../../testing.ts"
+import { crownHex } from "../../tree-models.ts"
 import { type TreeSeason, treeSeason } from "../../trees.ts"
-import { LEAF_REACH, leafRate, type LeafTree, Leaves, leafTrees } from "../leaves.ts"
+import { LEAF_REACH, leafHex, leafRate, type LeafTree, Leaves, leafTrees } from "../leaves.ts"
 
 /** Deep in a chestnut wood (423 m). */
 const WOOD = { x: -1300, y: 8700 }
@@ -90,6 +91,22 @@ test("a chestnut gives off its leaves from its colouring day to its fall, more a
     later.findLastIndex((r) => r > 0),
     last + 13,
   )
+})
+
+test("leaves shaken from a crown wear its colour of the day: its kind's own in summer, its autumn's from its own colouring day", () => {
+  const chestnut = tree("chestnut"),
+    summer = seasonOn(noon(7, 15)),
+    kinds = ["chestnut", "oak", "hornbeam", "robinia", "alder"] as const
+  const wear = kinds.map((kind) => leafHex(summer, { ...chestnut, kind }))
+  assert.deepEqual(
+    wear,
+    kinds.map((kind) => summerHex(kind, crownHex("chestnut"))),
+  )
+  assert.equal(new Set(wear).size, kinds.length, "each kind its own")
+  // The hop-hornbeam still green on the chestnut's colouring day, turned 13 days later.
+  const turned = (kind: "chestnut" | "hornbeam") =>
+    days(200, 364).findIndex((season) => leafHex(season, { ...chestnut, kind }) === CROWNS[kind])
+  assert.equal(turned("hornbeam"), turned("chestnut") + 13)
 })
 
 test("a marcescent oak gives off a tenth as many of its dead leaves from its fall to its leaf-out, then none until it colours again", () => {
@@ -275,6 +292,42 @@ test("a tree giving off none drops none, and the pool holds at most 128", () => 
   for (let f = 0; f <= 600; f++)
     leaves.emit([{ ...tree, rate: 1000 }], { x: 0, y: 0 }, 10 + f / 60, WOOD)
   assert.equal(leaves.count, 128)
+})
+
+test("a crown meets the gusts that shake its leaves loose at the wind's pace, one every 40 m / U s: 10 s at 4 m/s, 2 s at 20 m/s", () => {
+  // 100 leaves a second in a calm: 10 a frame of 0.1 s.
+  const chestnut: LeafTree = {
+    x: WOOD.x,
+    y: WOOD.y,
+    ground: terrainY(WOOD.x, WOOD.y),
+    height: 14,
+    crown: 4,
+    hex: PALETTE.autumnBroadleaf,
+    rate: 100,
+  }
+  for (const speed of [4, 20]) {
+    const wind = { x: speed, y: 0 },
+      leaves = new Leaves(seeded(5)),
+      period = Math.round(400 / speed),
+      born: Array<number> = []
+    leaves.emit([], wind, 0, WOOD)
+    for (let f = 1; f <= 2 * period; f++) {
+      leaves.emit([chestnut], wind, f / 10, WOOD)
+      born.push(leaves.count)
+      // Room for the next frame's: all let go, carrying on from this frame.
+      leaves.clear()
+      leaves.emit([], wind, f / 10, WOOD)
+    }
+    // Each m/s adds a quarter of the calm's rate at a gust's peak.
+    const fewest = Math.min(...born),
+      most = Math.max(...born)
+    assert.ok(most - fewest > 0.8 * 0.25 * speed * 10, `${speed} m/s: ${fewest}–${most} a frame`)
+    for (let f = 0; f < period; f++)
+      assert.ok(
+        Math.abs(born[f + period]! - born[f]!) <= 1,
+        `${speed} m/s, ${f / 10} s: ${born[f]} then ${born[f + period]} a period on`,
+      )
+  }
 })
 
 test("on the wood's slope with the wind blowing up it, each leaf flutters down from its crown at 0.8–1.4 m/s, never born lying, and lies on the ground where it comes down", () => {

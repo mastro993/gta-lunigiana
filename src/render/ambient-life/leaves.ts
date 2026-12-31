@@ -32,8 +32,9 @@ import { drawnY, terrainY } from "../ground.ts"
 import { DRAW_ORDER } from "../order.ts"
 import { PALETTE } from "../palette.ts"
 import { Pool } from "../pool.ts"
-import { AUTUMN } from "../sky/season.ts"
+import { AUTUMN, summerHex } from "../sky/season.ts"
 import { weatherMaterial } from "../sky/surface.ts"
+import { crownHex } from "../tree-models.ts"
 import { type TreeSeason, treeSeason } from "../trees.ts"
 
 /** How far from the player a tree's leaves fall, m. */
@@ -48,10 +49,10 @@ const LEAVES = 128
 const RATE = { peak: 0.1, first: 0.15, dead: 0.1 } as const
 /**
  * The wind's part (TUNED): each m/s at the player's ground adds `perMs` to the rate at a gust's
- * peak, the gusts rolling downwind `wave` m long at `omega` rad/s: the length and pace of the
+ * peak, the gusts rolling downwind `wave` m long at the wind's speed: the length and pace of the
  * crowns' first gust (render/sky/surface), not in step with it.
  */
-const GUST = { perMs: 0.25, wave: 40, omega: 1.7 } as const
+const GUST = { perMs: 0.25, wave: 40 } as const
 /**
  * How a leaf falls (TUNED): at about `fall` m/s, drifting `drift` of the wind's speed, swinging `swing` m
  * either way at `beat` rad/s and tumbling at `spin` rad/s; it lies `rest` s on the ground, `lift` m
@@ -104,6 +105,22 @@ export const leafRate = (season: Season, tree: TreeSeason): number => {
   if (colour < 0) return 0
   const u = Math.min(1, colour / (colour - fall))
   return RATE.peak * (RATE.first + (1 - RATE.first) * u)
+}
+
+/**
+ * The colour of the leaves `tree` holds in `season`, as its crown shows them: its kind's own in
+ * leaf (an evergreen's all year), its autumn colour from its colouring day, a marcescent oak's
+ * dead ones out of leaf; none when it is bare.
+ */
+export const leafHex = (season: Season, tree: TreeSeason): number | undefined => {
+  const { kind, phase, draw } = tree
+  if (!seasonal(kind)) return crownHex(kind)
+  const crown = leavesOf(season, kind, phase, draw, tree.marcescent)
+  if (crown === "bare") return undefined
+  if (crown === "dead") return PALETTE.oakDead
+  return since(season.colour, phase, draw + autumnLag(kind)) >= 0
+    ? AUTUMN[kind]
+    : summerHex(kind, crownHex(kind))
 }
 
 /** A tree giving off leaves now: its trunk (map x, y), its ground (render y), its height and crown's radius (m), its leaves' colour and rate (a second, before the wind). */
@@ -247,10 +264,20 @@ export class Leaves {
   private readonly random: () => number
   private readonly pool: Pool
   private last: number | undefined
+  /** How far the wind has carried the gusts, rad of their wave, in [0, 2π). */
+  private gust = 0
 
-  constructor(random: () => number = Math.random) {
+  /** `max` leaves at most; `oldest`: when every one is out, the oldest gives way to a new one (else the new one waits). */
+  constructor(random: () => number = Math.random, max = LEAVES, oldest = false) {
     this.random = random
-    this.pool = new Pool(leafShape(), material, LEAVES, STRIDE, DRAW_ORDER.leaves)
+    this.pool = new Pool(
+      leafShape(),
+      material,
+      max,
+      STRIDE,
+      DRAW_ORDER.leaves,
+      oldest ? F.born : undefined,
+    )
   }
 
   /** The leaves' mesh, for the scene. */
@@ -279,13 +306,26 @@ export class Leaves {
     if (dt === 0) return
     const speed = Math.hypot(wind.x, wind.y),
       ex = speed > 0 ? wind.x / speed : 0,
-      ey = speed > 0 ? wind.y / speed : 0
+      ey = speed > 0 ? wind.y / speed : 0,
+      perMetre = (2 * Math.PI) / GUST.wave
+    this.gust = (this.gust + perMetre * speed * dt) % (2 * Math.PI)
     for (const tree of trees) {
       const along = tree.x * ex + tree.y * ey,
-        wave = 0.5 + 0.5 * Math.sin(GUST.omega * now - (2 * Math.PI * along) / GUST.wave),
+        wave = 0.5 + 0.5 * Math.sin(this.gust - perMetre * along),
         owed = tree.rate * (1 + GUST.perMs * speed * wave) * dt
       for (let n = Math.floor(owed + this.random()); n > 0; n--) this.leaf(tree, wind, now, player)
     }
+  }
+
+  /** Shakes `count` leaves at once out of `tree`'s crown at sim time `now`, falling in `wind`, for the player at `player`. */
+  shed(
+    tree: LeafTree,
+    count: number,
+    wind: { readonly x: number; readonly y: number },
+    now: number,
+    player: { readonly x: number; readonly y: number },
+  ): void {
+    for (let n = 0; n < count; n++) this.leaf(tree, wind, now, player)
   }
 
   /** Lets every leaf go, as the switch turns off: none is left to show when it turns on again. */
@@ -296,7 +336,7 @@ export class Leaves {
 
   /**
    * One leaf from `tree`'s crown at sim time `now`, falling in `wind`, for the player at `player`:
-   * none when the pool is full, nor where its crown's spot is under the ground of a steep slope. Its
+   * none when the pool is full and none gives way, nor where its crown's spot is under the ground of a steep slope. Its
    * fall is marched until it meets the drawn ground (`MARCH`), where it will lie, or until it ends
    * in the air.
    */
@@ -306,7 +346,7 @@ export class Leaves {
     now: number,
     player: { readonly x: number; readonly y: number },
   ): void {
-    if (this.pool.mesh.count >= LEAVES) return
+    if (this.pool.full) return
     const r = this.random,
       round = r() * 2 * Math.PI,
       out = tree.crown * Math.sqrt(r()) * 0.9,

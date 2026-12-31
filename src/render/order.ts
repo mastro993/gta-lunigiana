@@ -1,9 +1,10 @@
 /**
  * The draw order of the transparent effects (`renderOrder`): three otherwise sorts transparents by
  * distance, and their order flips as the camera moves. The blob shadows first (Shadows Off), then
- * the tyre marks over them; then the smoke (tyres, engines, blasts), the falling leaves (the
- * smoke's program) and the x-ray silhouettes; fire over the smoke it burns in (a wreck's flames
- * and a blast's flash, then the fireball and its embers through them); the bolts; the rain and
+ * the tyre marks over them; then the smoke (tyres, engines, blasts) and a crash's dust, the
+ * falling leaves (the smoke's program) and the x-ray silhouettes; fire over the smoke it burns in
+ * (a wreck's flames and a blast's flash, then the fireball, its embers and a crash's sparks
+ * through them); the bolts; the rain and
  * snow; and the lamp beams and the fireflies last, light added over everything, the rain and snow
  * they light included.
  *

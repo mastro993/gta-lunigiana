@@ -229,7 +229,7 @@ export const Animals = Game.System(
         r = fauna.radius * size
       const careful = data.roam.get().mood !== "flee"
       const wet = data.wet.value(),
-        water = wet === undefined ? undefined : waterUnder(pose.x, pose.y, true, q),
+        water = wet === undefined ? undefined : waterUnder(pose.x, pose.y, q),
         build = animalBuild(data.animal.get()),
         ground = data.footing.get().z
       const place = (wanted: Vec2.Vec2, facing?: Vec2.Vec2) => {

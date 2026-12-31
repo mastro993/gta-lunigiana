@@ -454,6 +454,10 @@ const COLOUR = {
   poplar: PALETTE.poplar,
   willow: PALETTE.willow,
 } as const satisfies Record<keyof typeof GROWN, number>
+/** Whether `kind` has models of its own; the others wear the chestnut's (`VARIANTS`). */
+const grown = (kind: TreeKind): kind is keyof typeof GROWN => kind in GROWN
+/** The colour of the model `kind` wears in leaf, which the tree shader multiplies by the kind's own (`summerHex` in render/sky/season). */
+export const crownHex = (kind: TreeKind): number => COLOUR[grown(kind) ? kind : "chestnut"]
 
 /**
  * A snag's model, tree space (its base at y 0, its broken top at y 1, reaching its crown's radius
