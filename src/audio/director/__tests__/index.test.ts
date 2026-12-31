@@ -9,13 +9,21 @@ import { followYaw, QUARTER, screenAxes } from "../../../sim/view.ts"
 import { DISCHARGE } from "../../../sim/water/flow.ts"
 import type { Zone } from "../../../sim/zones.ts"
 import { hash01 } from "../../../tools/geometry.ts"
-import { AMBIENT_DB, CABIN, dbToGain, gainToDb, mixGain, SPEED_OF_SOUND } from "../../acoustics.ts"
+import {
+  AMBIENT_DB,
+  CABIN,
+  dbToGain,
+  gainToDb,
+  mixGain,
+  SPEED_OF_SOUND,
+  spreading,
+} from "../../acoustics.ts"
 import { skyAt } from "../../index.ts"
 import { bells, streetAt, wallAt, waterNear } from "../../places.ts"
 import { breakQuiet } from "../../synth/breaks.ts"
 import { stepRate } from "../../synth/steps.ts"
 import type { Happening } from "../../types.ts"
-import { MOST_DB, ROAR_DB, TOWERS, windDb } from "../levels.ts"
+import { LEVELS, MOST_DB, ROAR_DB, TOWERS, windDb } from "../levels.ts"
 import {
   ACROSS_MEADOW,
   at as clock,
@@ -48,20 +56,20 @@ import {
   world,
 } from "../testing.ts"
 
-test("a running car 30 m away on screen-right is heard there; 2 km away it is not (proximity)", () => {
+test("a car revving 30 m away on screen-right is heard there; 2 km away it is not (proximity)", () => {
   const near = rig()
-  near.hear(world(MEADOW, { vehicles: [car(1, "panda", away(MEADOW, 30))] }))
+  near.hear(world(MEADOW, { vehicles: [car(1, "panda", away(MEADOW, 30), FULL)] }))
   const engine = near.held().get("engine:1")
   assert.ok(engine !== undefined && engine.at.gain > 0 && engine.at.pan > 0)
   const far = rig()
-  far.hear(world(MEADOW, { vehicles: [car(1, "panda", away(MEADOW, 2000))] }))
+  far.hear(world(MEADOW, { vehicles: [car(1, "panda", away(MEADOW, 2000), FULL)] }))
   assert.equal(far.held().has("engine:1"), false)
 })
 
 test("the stereo image turns with the view: a car ahead of the home seat's screen is heard on the right after a quarter turn left, and dead ahead of the driving view in the middle", () => {
   const pan = (yaw: number, ahead = screenAxes(0).up) => {
     const director = rig(),
-      heard = world(MEADOW, { vehicles: [car(1, "panda", away(MEADOW, 30, ahead))] })
+      heard = world(MEADOW, { vehicles: [car(1, "panda", away(MEADOW, 30, ahead), FULL)] })
     director.hear({ ...heard, listener: { ...heard.listener, yaw } })
     return director.held().get("engine:1")!.at.pan
   }
@@ -107,10 +115,10 @@ test("an engine plays the sim's revs, load, damage and misfires, with a variant 
 })
 
 // Regression: masking and the caps counted every engine at full load, so an idling car 50 m away outranked one revving 100 m away.
-test("engines rank by their load: one revving 100 m away keeps its voice over eight idling 40–54 m away", () => {
+test("engines rank by their load: one revving 100 m away keeps its voice over eight idling 12–22.5 m away", () => {
   const director = rig()
   const idling = Array.from({ length: 8 }, (_, i) =>
-    car(i + 1, "panda", away(MEADOW, 40 + 2 * i, SOUTH)),
+    car(i + 1, "panda", away(MEADOW, 12 + 1.5 * i, SOUTH)),
   )
   director.hear(
     world(MEADOW, { vehicles: [...idling, car(9, "panda", away(MEADOW, 100, SOUTH), FULL)] }),
@@ -347,7 +355,9 @@ test("a fence a car breaks sounds of its own, louder the faster it is hit, the c
 
 test("a building between the listener and a car 30 m away muffles it: lower gain and cutoff", () => {
   const director = rig()
-  director.hear(world(STREET, { vehicles: [car(1, "panda", BEHIND), car(2, "panda", OPEN)] }))
+  director.hear(
+    world(STREET, { vehicles: [car(1, "panda", BEHIND, FULL), car(2, "panda", OPEN, FULL)] }),
+  )
   const behind = director.held().get("engine:1")!.at,
     open = director.held().get("engine:2")!.at
   // Being a metre farther (uphill) is worth under a decibel; the roof takes 15 dB and leaves the diffraction lowpass.
@@ -388,6 +398,7 @@ test("an approaching car is shifted up, a receding one down", () => {
       world(MEADOW, {
         vehicles: [
           car(1, "panda", away(MEADOW, 50), {
+            ...FULL,
             vx: -speed * SCREEN_RIGHT.x,
             vy: -speed * SCREEN_RIGHT.y,
           }),
@@ -756,7 +767,7 @@ test("inside a closed car an outside engine is cut to the cabin's lowpass; the o
   }
   const panda = outside("panda"),
     ape = outside("ape")
-  assert.ok(panda.cutoff <= 1400)
+  assert.ok(panda.cutoff <= CABIN.panda.cutoff)
   assert.ok(ape.gain > panda.gain)
 })
 
@@ -792,7 +803,16 @@ test("getting into a parked car: doors and the starter, the engine after it cran
   assert.equal(carjack.held().has("engine:6"), false)
 })
 
+// Land Steiermark, ABT15 2023: ten cars' front doors (2005–2018, nine drivers' and a passenger's), slammed 123 times, measured
+// 72.4 dB(A) LAFmax at 3 m and 1.5 m high over hard ground, the energy mean of each car's 66.5–77.3.
+test("the calibration's car door slams as loud as ten cars' measured, 72.4 dB(A) at 3 m", () => {
+  const at3 = LEVELS.door.db - spreading(3, LEVELS.door.rMin)
+  assert.ok(Math.abs(at3 - 72.4) < 0.5, `${at3} dB(A) at 3 m`)
+})
+
 // Regression: the ears stayed 1.6 m over the ground while the car they sat in flew, so its own siren faded with the height.
+// It reaches its cap (`MOST_DB`) about 8 dB over, so only a lift whose fade beats that can show it: 20 m up the
+// ears left on the ground hear it 9.5 dB under the cap, while 5 m up its fade hides under the cap.
 test("the listener's own siren sounds the same in the air as on the ground: the ears ride in the car", () => {
   const gain = (lift: number) => {
     const director = rig(),
@@ -806,11 +826,10 @@ test("the listener's own siren sounds the same in the air as on the ground: the 
     )
     return gainToDb(director.held().get("siren:7")!.at.gain)
   }
-  for (const lift of [5, 20])
-    assert.ok(
-      Math.abs(gain(lift) - gain(0)) < 0.5,
-      `${lift} m up: ${gain(lift)} dB against ${gain(0)} on the ground`,
-    )
+  assert.ok(
+    Math.abs(gain(20) - gain(0)) < 0.5,
+    `20 m up: ${gain(20)} dB against ${gain(0)} on the ground`,
+  )
 })
 
 test("in the Carabinieri car a horn press toggles the siren; in the Panda the horn sounds while the key is held", () => {
@@ -837,6 +856,21 @@ test("in the Carabinieri car a horn press toggles the siren; in the Panda the ho
   )
   // The horn sits in the grille, outside the cabin: the driver hears it through the whole body.
   assert.equal(horns[1]!.cutoff, CABIN.panda.cutoff)
+})
+
+// Regression: through the cabin the own horn played 20.4 dB over gain 1 in the Ape's open cab (16.4 on the tractor, 4.4 in a
+// closed car) and the siren 3.0, so the limiter held the loudest down and the rest of the mix dipped with them as long as the key
+// was held.
+test("the listener's own horn and siren play at most their caps over gain 1, in the Ape's open cab and on the tractor too", () => {
+  const held = (model: VehicleModel, key: string) => {
+    const director = rig()
+    for (const horn of [false, true])
+      director.hear(world(MEADOW, { vehicles: [car(7, model, MEADOW, { mine: true })], horn }, 7))
+    return director.held().get(`${key}:7`)!.at.gain
+  }
+  for (const model of ["panda", "truck", "ape", "tractor"] as const)
+    assert.equal(held(model, "horn"), dbToGain(MOST_DB.horn), model)
+  assert.equal(held("carabinieri", "siren"), dbToGain(MOST_DB.siren))
 })
 
 test("bells strike the game clock's hours by day: at 15:00 the nearby tower three times 2.5 s apart, once a day; not on the half hour, nor 22:00–06:00", () => {
@@ -970,12 +1004,12 @@ test("at the Lucido's edge in the yearly flood its voice plays and masks no loud
   assert.equal(after.car, over.car)
 })
 
-test("twenty running cars around: only the eight loudest, nearest engines play, and near-equals do not swap", () => {
+test("twenty cars revving around: only the eight loudest, nearest engines play, and near-equals do not swap", () => {
   const director = rig()
   // Every 10 m to the south; the ninth at `ninth` m.
   const cars = (ninth: number) =>
     Array.from({ length: 20 }, (_, i) =>
-      car(i + 1, "panda", away(MEADOW, i === 8 ? ninth : 10 * (i + 1), SOUTH)),
+      car(i + 1, "panda", away(MEADOW, i === 8 ? ninth : 10 * (i + 1), SOUTH), FULL),
     )
   const engines = () =>
     [...director.held().keys()].filter((key) => key.startsWith("engine:")).sort()

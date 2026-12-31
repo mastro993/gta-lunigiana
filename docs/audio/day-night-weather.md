@@ -56,11 +56,14 @@ What stands over the ears keeps the weather off (`SHELTER` in `levels.ts`, TUNED
 **Snow** on the ground hushes the valley: up to 12 dB more loss on the way, the street's reverb
 halved, the leaves stiller; a step crunches where the snow covers half the ground or more, and a
 tyre rolls dull and crunches in it, and never squeals ([the tyres](catalogue.md#continuous-voices)).
+In a road tunnel's bore, a building passage and under a bridge's deck the ground lies bare, so
+neither crunches there ([Shelter](../weather/ground.md#shelter)).
 
 ## Wet roads
 
 **Wet roads** hiss under the tyres, more the wetter the ground under the wheels is, and a damp
-one hardly ([the tyres](catalogue.md#continuous-voices)).
+one hardly ([the tyres](catalogue.md#continuous-voices)); a tunnel's, a building passage's and the
+road under a deck lie dry and do not ([Shelter](../weather/ground.md#shelter)).
 
 ## Songbirds
 
@@ -115,7 +118,7 @@ condition thinning it smoothly:
 On 15 July at 15:00, clear and 30 °C, an olive grove 2 km west of Monzone sings at 0.89 of the full
 chorus and a wood above Isolano at all of it, a meadow at the edge of a wood at 0.09; open ground
 with no tree near is silent, as a wood at 900 m and the bore of a road tunnel are. A full chorus
-raises the masking floor: in the grove an idling Panda 80 m off, heard at 22 °C, is lost in it at
+raises the masking floor: in the grove an idling Panda 22 m off, heard at 22 °C, is lost in it at
 30.
 
 ## Bells
@@ -127,7 +130,7 @@ left of the last. A ring waits for the audio context: a new game's 08:00, held b
 card, strikes eight times once the card is dismissed. Frames that skip minute 0 (the dev menu's
 fast rates) miss the ring.
 
-Measured in the game (headless Chrome, the spawn, a clear settled sky): the wind bed sat at
-35.0 dB(A) at 10:00 and 28.0 at 02:00; songbirds called 7 times in 63 s at 10:00 and never in 93 s
+Measured in the game (headless Chromium, the spawn, a clear settled sky): the wind bed sat at
+35.0 dB(A) at 10:00 and 28.0 at 02:00; songbirds called 8 times in 126 s at 10:00 and never in 93 s
 at 02:00; 21:00 rang 9 strokes from each tower in earshot, 22:00 none; a new game's first 40 s
 after the card rang 32 strokes from 3 pitches.

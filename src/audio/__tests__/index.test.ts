@@ -1,7 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Keyboard } from "@typeonce/ritmo-browser"
 import { Vec2 } from "@typeonce/ritmo-math"
 
 import {
@@ -17,7 +16,6 @@ import { misfires, NEW_ENGINE, UNDAMAGED } from "../../sim/damage.ts"
 import { engineRevs } from "../../sim/drivetrain.ts"
 import {
   Animal,
-  bindings,
   CarInput,
   Chassis,
   type ChassisValue,
@@ -30,7 +28,7 @@ import {
   Game,
   Honk,
   Impact,
-  KeyboardInput,
+  PlayerInput,
   Lightning,
   makeRuntime,
   Motion,
@@ -50,6 +48,7 @@ import {
 import { groundZ } from "../../sim/map/ground.ts"
 import { laneOf, lanePoint, laneSide, roadOf, walkSide } from "../../sim/route.ts"
 import { animal, parkedCar, pedestrian, rollingChassis } from "../../sim/spawning.ts"
+import { press, scripted, type Timeline } from "../../sim/testing-controls.ts"
 import {
   BATTISTI,
   battistiTraffic,
@@ -57,25 +56,24 @@ import {
   door,
   LOOK,
   ON_BATTISTI,
-  press,
   rolling,
   stage,
-  type Timeline,
   wear,
 } from "../../sim/testing.ts"
 import { VEHICLES, type VehicleModel } from "../../sim/vehicles.ts"
-import { followYaw, QUARTER } from "../../sim/view.ts"
-import { Audio, audio, skyAt } from "../index.ts"
+import { Audio, audio, DrawnView, skyAt } from "../index.ts"
 import type { Heard } from "../types.ts"
 
-/** A runtime on `timeline` whose Audio service records every Heard, the audio schedule ticked after each update. */
+/** A runtime on `timeline` whose Audio service records every Heard, the audio schedule ticked after each update, the view drawn at `drawn`'s yaw. */
 const listen = (timeline: Timeline, ...staging: Parameters<typeof stage>) => {
-  const frames: Array<Heard> = []
+  const frames: Array<Heard> = [],
+    drawn = { yaw: 0 }
   const made = makeRuntime({
     seed: 1,
     services: Game.Runtime.services(
-      Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, timeline)),
+      Game.Runtime.service(PlayerInput, scripted(timeline)),
       Game.Runtime.service(Audio, { hear: (heard: Heard) => frames.push(heard) }),
+      Game.Runtime.service(DrawnView, drawn),
     ),
   })
   assert.ok(made.ok)
@@ -87,7 +85,7 @@ const listen = (timeline: Timeline, ...staging: Parameters<typeof stage>) => {
   }
   /** One audio frame with no sim step in between: the staged world as it is. */
   const hear = () => assert.ok(runtime.tick(audio).ok)
-  return { runtime, run, hear, frames }
+  return { runtime, run, hear, frames, drawn }
 }
 
 /** An unmanned `model` at `pose` rolling at `speed` along its heading with the pedal at `throttle`, its chassis changed by `chassis`, as worn as `damage`. */
@@ -218,8 +216,8 @@ test("hear: who each person is and what they do, who walks with whom, the animal
   )
 })
 
-test("hear: the listener carries the view's yaw, which the stereo image turns with: the quarter turns on foot, the car's heading driving", () => {
-  const { run, frames } = listen(
+test("hear: the listener carries the view's yaw as drawn, the camera's eased swing, not the sim's quarter seats on foot nor the car's heading driving", () => {
+  const { run, frames, drawn } = listen(
     [
       ...press(1, "turnLeft"),
       ...press(3, "turnLeft"),
@@ -229,14 +227,17 @@ test("hear: the listener carries the view's yaw, which the stereo image turns wi
     door(ON_BATTISTI),
     { cars: [parkedCar("panda", 0xb8312b, ON_BATTISTI)] },
   )
-  run(9)
+  // The renderer's swing, a frame at a time: easing through the quarter turns, then after the car.
+  const swing = [0, 0.6, 1.3, 1.57, 2.4, 2.9, 2.2, 1.6, 1.1]
+  for (const yaw of swing) {
+    drawn.yaw = yaw
+    run(1)
+  }
   assert.deepEqual(
-    frames.slice(0, 7).map((f) => f.listener.yaw),
-    [0, 1, 1, 2, 2, 1, 1].map((turns) => turns * QUARTER),
+    frames.map((f) => f.listener.yaw),
+    swing,
   )
-  const driving = frames.at(-1)!
-  assert.ok(driving.listener.car !== undefined)
-  assert.equal(driving.listener.yaw, followYaw(driving.vehicles[0]!.angle))
+  assert.ok(frames.at(-1)!.listener.car !== undefined)
 })
 
 test("hear: AI traffic runs even standing; a car nobody drives is heard only while it moves", () => {

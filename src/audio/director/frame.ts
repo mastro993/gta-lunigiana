@@ -4,13 +4,15 @@
  * source to them (`path`, with the ground under it, its snow, and its obstacles, cached per key), and
  * the frame's requests. One-shots play at once (a crash, an explosion or thunder no louder than its
  * `MOST_DB`), loud ones with their echoes off rock faces, and can be cut short (`stop`); continuous
- * voices are offered (`hold`) and `commit` keeps the loudest of each kind up to its cap.
+ * voices are offered (`hold`, a horn, siren or squeal no louder than its `MOST_DB` either) and `commit`
+ * keeps the loudest of each kind up to its cap.
  *
  * @module audio/director/frame
  */
 import type { Conditions } from "../../sim/sky/local.ts"
 import {
   airCutoff,
+  airLoss,
   audibility,
   CABIN,
   dbToGain,
@@ -58,7 +60,7 @@ export interface Frame {
   readonly random: () => number
   /** How `source` reaches the ears; `key` caches its obstacles (none for sounds of the listener's own car or body). */
   readonly path: (key: string | undefined, source: Source, level: Level, way?: Way) => Hearing
-  /** Offers continuous voice `key` this frame (ignored when inaudible). */
+  /** Offers continuous voice `key` this frame (ignored when inaudible), no louder than its kind's `MOST_DB` over its `quiet`. */
   readonly hold: (key: string, sound: Continuous, at: Hearing) => void
   /** Renders a one-shot ahead of its play, at once when that comes `soon` (`Speaker.render`). */
   readonly render: (sound: OneShot, soon: boolean) => void
@@ -95,8 +97,21 @@ export interface Setup {
   readonly offers: Array<Offer>
 }
 
-/** Each capped one-shot's most over gain 1, dB, by kind. */
-const MOST: Partial<Record<OneShot["kind"], number>> = MOST_DB
+/** Each capped kind's most over gain 1, dB. */
+const MOST: Partial<Record<OneShot["kind"] | Continuous["kind"], number>> = MOST_DB
+
+/**
+ * `at` no louder than `kind`'s cap, over the `quiet` dB its voice plays under its nominal: a held voice that scales itself (a
+ * train's squeal) puts out its gain less that, so a gentle one keeps its level.
+ */
+const capped = (
+  kind: OneShot["kind"] | Continuous["kind"],
+  at: Placement,
+  quiet = 0,
+): Placement => {
+  const most = MOST[kind]
+  return most === undefined ? at : { ...at, gain: Math.min(at.gain, dbToGain(most + quiet)) }
+}
 
 /** A placement Web Audio accepts: a non-finite one would mute its kind for the session. */
 const finite = (p: Placement): boolean =>
@@ -112,21 +127,21 @@ export const makeFrame = (setup: Setup): Frame => {
     const delay = at.delay + after
     if (!at.audible || !finite(at.placement) || !Number.isFinite(delay)) return false
     // The direct sound only: its echoes, far under it, keep the way's own level.
-    const most = MOST[sound.kind]
-    speaker.play(
-      sound,
-      most === undefined
-        ? at.placement
-        : { ...at.placement, gain: Math.min(at.placement.gain, dbToGain(most)) },
-      delay,
-    )
+    speaker.play(sound, capped(sound.kind, at.placement), delay)
     if (!echoes(sound)) return true
     for (const echo of setup.echoes) {
-      // The echo's extra way past the direct sound, never closer than `ECHO_MIN_DB` under it; in a street the facades
-      // hide all but the open share of the faces. It comes back from outside, through the cabin a sound of the own car skipped.
-      const shell = at.shell?.loss ?? 0
+      // The echo's extra way past the direct sound, the air taking its 1 kHz share on the way out and back, never closer
+      // than `ECHO_MIN_DB` under it; in a street the facades hide all but the open share of the faces. It comes back from
+      // outside, through the cabin a sound of the own car skipped.
+      const shell = at.shell?.loss ?? 0,
+        way = echo.delay * SPEED_OF_SOUND
       const extra =
-        Math.max(ECHO_MIN_DB, echo.loss - spreading(at.r, LEVELS[sound.kind].rMin)) -
+        Math.max(
+          ECHO_MIN_DB,
+          echo.loss +
+            airLoss(ears.absorption, 1000) * way -
+            spreading(at.r, LEVELS[sound.kind].rMin),
+        ) -
         gainToDb(1 - street) +
         shell
       if (audibility(at.level - extra, ambient) === 0) continue
@@ -135,7 +150,7 @@ export const makeFrame = (setup: Setup): Frame => {
         pan: panOf(echo.dx, echo.dy, ears.right),
         cutoff: Math.min(
           at.placement.cutoff,
-          airCutoff(echo.delay * SPEED_OF_SOUND),
+          airCutoff(way, ears.absorption),
           at.shell?.cutoff ?? 20000,
         ),
         cents: 0,
@@ -203,7 +218,12 @@ export const makeFrame = (setup: Setup): Frame => {
       })
     },
     hold: (key, sound, at) => {
-      if (at.audible && finite(at.placement)) setup.offers.push({ key, sound, at })
+      if (at.audible && finite(at.placement))
+        setup.offers.push({
+          key,
+          sound,
+          at: { ...at, placement: capped(sound.kind, at.placement, at.quiet) },
+        })
     },
     render: (sound, soon) => speaker.render(sound, soon),
     play,

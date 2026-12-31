@@ -120,8 +120,8 @@ test("a cloud coming over or a cooling evening thins the chorus out rather than 
   assert.ok(evening.filter((d) => d > 0 && d < 0.8).length >= 2, JSON.stringify(evening))
 })
 
-test("a full chorus raises the masking floor, as the other beds do: a Panda idling 80 m off, heard on a 22 °C afternoon, is lost in it", () => {
-  const panda = { vehicles: [car(1, "panda", away(GROVE, 80, SOUTH))] }
+test("a full chorus raises the masking floor, as the other beds do: a Panda idling 22 m off, heard on a 22 °C afternoon, is lost in it", () => {
+  const panda = { vehicles: [car(1, "panda", away(GROVE, 22, SOUTH))] }
   const engine = (celsius: number) =>
     heard(GROVE, AFTERNOON, warmed(GROVE, AFTERNOON, celsius), panda).held.has("engine:1")
   assert.deepEqual([engine(22), engine(30)], [true, false])
