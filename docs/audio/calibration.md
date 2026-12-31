@@ -8,8 +8,9 @@
   in the catalogue (`LEVELS.thunder` also stands `aloft`: 154 dB(A), `rMin` 300 m, no ground
   effect; `ROLLING` is a train's wheels per metre of train, at 130 km/h).
   Every synth peaks near 0.5 (−6 dBFS) at the loudest params it is meant for and scales itself
-  with its physical params: an engine idles 17–26 dB (RMS) under full load at the redline, tyres
-  follow the rolling law, a crash its speed. The level in the table is the one at that peak.
+  with its physical params: an engine idles 17–26 dB (RMS, 23–29 A-weighted) under full load at
+  the redline, tyres follow the rolling law, a crash its speed. The level in the table is the one
+  at that peak.
   `talk` and `yell` are a man's: `speechLevel` puts a woman's or a child's 3 dB under talking and
   7 dB under yelling (`SOFTER`; Pearsons, Bennett and Fidell 1977 measured women and children at
   55 and 82 dB(A) against men's 58 and 89).
@@ -18,18 +19,19 @@
   `ROOF_DB` (66, behind `roofDb`), the roof's drumming in a downpour. `windDb`, `rainDb` and
   `roofDb` (here), `cricketsQuiet` (`synth/nature.ts`), `rainQuiet` (`synth/rain.ts`, the drops'
   kinetic energy), `thunderQuiet` (`synth/thunder.ts`, the air on its way), `WALK_DB`
-  (`synth/steps.ts`), `engineQuiet` (`synth/engine.ts`, the engine's gain law: 11 dB under at
-  idle, none at the redline under full load, 2 dB more at full damage), `clunkQuiet`
-  (`synth/impacts.ts`), `crashQuiet` (`synth/crash/index.ts`, the crash's level law: 18 dB under
-  at a 2 m/s bump, none at the 15 m/s reference, 6 dB over from about 30 m/s, 2 dB more for a
-  ringing guard rail or sheet wall), `breakQuiet` (`synth/breaks.ts`, a fence or a hedge giving way: 6 dB
-  under per halving of the speed under 14 m/s, 12 at most), `animalQuiet` (`synth/animals.ts`: a plain meow 12 dB
-  under a yowl), `railsQuiet` and `brakesQuiet` (`synth/rail.ts`: a train's wheels 30 dB under per
-  decade of speed under 130 km/h, its brakes by their squeal): how far the wind, rain, crickets,
-  thunder, walking-step, engine, clunk, crash, break, meow, wheel and brake synths play under (or over)
-  that, so masking counts the sound actually played. All but
-  `windDb`, `rainDb` and `roofDb` live beside the synths they describe, derived from the same
-  numbers.
+  (`synth/steps.ts`), `engineQuiet` (`synth/engine.ts`, A-weighted: the engine's gain law, 11 dB
+  under at idle, and what its filters and its light drive take, measured per model (`FILTERED`),
+  so 23–29 dB under idling with no load, none at the redline under full load, 2 dB more at full
+  damage), `clunkQuiet` (`synth/impacts.ts`), `crashQuiet` (`synth/crash/index.ts`, the
+  crash's level law: 18 dB under at a 2 m/s bump, none at the 15 m/s reference, 6 dB over from
+  about 30 m/s, 2 dB more for a ringing guard rail or sheet wall), `breakQuiet`
+  (`synth/breaks.ts`, a fence or a hedge giving way: 6 dB under per halving of the speed under
+  14 m/s, 12 at most), `animalQuiet` (`synth/animals.ts`: a plain meow 12 dB under a yowl),
+  `railsQuiet` and `brakesQuiet` (`synth/rail.ts`: a train's wheels 30 dB under per decade of
+  speed under 130 km/h, its brakes by their squeal): how far the wind, rain, crickets, thunder,
+  walking-step, engine, clunk, crash, break, meow, wheel and brake synths play under (or over)
+  that, so masking counts the sound actually played. All but `windDb`, `rainDb` and `roofDb` live
+  beside the synths they describe, derived from the same numbers.
 - `MOST_DB`: the most a one-shot's direct sound plays over gain 1, its echoes keeping the way's
   own level. A crash at 8 dB, where the limiter takes a few dB of a 15 m/s crash's peak (nearer, at
   about 25 dB over, it took 20 dB off the hit and gave the sub-hits back as loud as the hit: an

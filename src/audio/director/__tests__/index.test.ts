@@ -46,20 +46,20 @@ import {
   world,
 } from "../testing.ts"
 
-test("a running car 30 m away on screen-right is heard there; 2 km away it is not (proximity)", () => {
+test("a car revving 30 m away on screen-right is heard there; 2 km away it is not (proximity)", () => {
   const near = rig()
-  near.hear(world(MEADOW, { vehicles: [car(1, "panda", away(MEADOW, 30))] }))
+  near.hear(world(MEADOW, { vehicles: [car(1, "panda", away(MEADOW, 30), FULL)] }))
   const engine = near.held().get("engine:1")
   assert.ok(engine !== undefined && engine.at.gain > 0 && engine.at.pan > 0)
   const far = rig()
-  far.hear(world(MEADOW, { vehicles: [car(1, "panda", away(MEADOW, 2000))] }))
+  far.hear(world(MEADOW, { vehicles: [car(1, "panda", away(MEADOW, 2000), FULL)] }))
   assert.equal(far.held().has("engine:1"), false)
 })
 
 test("the stereo image turns with the view: a car ahead of the home seat's screen is heard on the right after a quarter turn left, and dead ahead of the driving view in the middle", () => {
   const pan = (yaw: number, ahead = screenAxes(0).up) => {
     const director = rig(),
-      heard = world(MEADOW, { vehicles: [car(1, "panda", away(MEADOW, 30, ahead))] })
+      heard = world(MEADOW, { vehicles: [car(1, "panda", away(MEADOW, 30, ahead), FULL)] })
     director.hear({ ...heard, listener: { ...heard.listener, yaw } })
     return director.held().get("engine:1")!.at.pan
   }
@@ -105,10 +105,10 @@ test("an engine plays the sim's revs, load, damage and misfires, with a variant 
 })
 
 // Regression: masking and the caps counted every engine at full load, so an idling car 50 m away outranked one revving 100 m away.
-test("engines rank by their load: one revving 100 m away keeps its voice over eight idling 40–54 m away", () => {
+test("engines rank by their load: one revving 100 m away keeps its voice over eight idling 12–22.5 m away", () => {
   const director = rig()
   const idling = Array.from({ length: 8 }, (_, i) =>
-    car(i + 1, "panda", away(MEADOW, 40 + 2 * i, SOUTH)),
+    car(i + 1, "panda", away(MEADOW, 12 + 1.5 * i, SOUTH)),
   )
   director.hear(
     world(MEADOW, { vehicles: [...idling, car(9, "panda", away(MEADOW, 100, SOUTH), FULL)] }),
@@ -345,7 +345,9 @@ test("a fence a car breaks sounds of its own, louder the faster it is hit, the c
 
 test("a building between the listener and a car 30 m away muffles it: lower gain and cutoff", () => {
   const director = rig()
-  director.hear(world(STREET, { vehicles: [car(1, "panda", BEHIND), car(2, "panda", OPEN)] }))
+  director.hear(
+    world(STREET, { vehicles: [car(1, "panda", BEHIND, FULL), car(2, "panda", OPEN, FULL)] }),
+  )
   const behind = director.held().get("engine:1")!.at,
     open = director.held().get("engine:2")!.at
   // Being a metre farther (uphill) is worth under a decibel; the roof takes 15 dB and leaves the diffraction lowpass.
@@ -363,6 +365,7 @@ test("an approaching car is shifted up, a receding one down", () => {
       world(MEADOW, {
         vehicles: [
           car(1, "panda", away(MEADOW, 50), {
+            ...FULL,
             vx: -speed * SCREEN_RIGHT.x,
             vy: -speed * SCREEN_RIGHT.y,
           }),
@@ -889,12 +892,12 @@ test("the valley is never silent: in Monzone's sheltered street the wind blows a
   assert.ok(near.cutoff > 2 * behind.cutoff, `${near.cutoff} vs ${behind.cutoff} Hz`)
 })
 
-test("twenty running cars around: only the eight loudest, nearest engines play, and near-equals do not swap", () => {
+test("twenty cars revving around: only the eight loudest, nearest engines play, and near-equals do not swap", () => {
   const director = rig()
   // Every 10 m to the south; the ninth at `ninth` m.
   const cars = (ninth: number) =>
     Array.from({ length: 20 }, (_, i) =>
-      car(i + 1, "panda", away(MEADOW, i === 8 ? ninth : 10 * (i + 1), SOUTH)),
+      car(i + 1, "panda", away(MEADOW, i === 8 ? ninth : 10 * (i + 1), SOUTH), FULL),
     )
   const engines = () =>
     [...director.held().keys()].filter((key) => key.startsWith("engine:")).sort()
