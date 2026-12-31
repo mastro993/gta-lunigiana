@@ -37,7 +37,7 @@ const COVER = 0.6
 /** A wall faces an end of the nave within 25° of it (as a cosine), and is of its end within this many metres of the farthest. */
 const FACING = 0.9
 const DEEP = 1.5
-/** The front of a flat roof: its gable's rise a metre, and the most it climbs, m. */
+/** The front under a roof with no gable, a screen: its gable's rise a metre, and the most it climbs, m, from a flat roof's parapet, or from the eaves under one hipped all round, no higher than its ridge. */
 const SCREEN = { pitch: 0.4, most: 3 } as const
 /** Wall kept between the portal, the rose and the gable's tip, and the stone round each, m. */
 const CLEAR = 0.35
@@ -136,17 +136,21 @@ export const churchFrontOf = (
     const pitch = roof.wings[0]!.pitch
     rises = (s) => pitch * (end.w - Math.abs(s))
   } else {
-    // A flat roof's front is a screen on the wall its door is on.
+    // A roof with no gable has its front as a screen on the wall its door is on, standing over the
+    // roof behind it as a gable's front does: over a flat roof's parapet, or over the eaves of one
+    // hipped all round, which rises from that wall.
     const edge = doorEdge(b),
       door = wallsOf(b.outer)[edge]
     if (door === undefined || b.shared?.includes(edge) === true || door.len < NARROWEST)
       return undefined
     const half = door.len / 2,
       [ax, ay] = pointOn(door, half, 0),
-      pitch = Math.min(SCREEN.pitch, SCREEN.most / half)
+      [foot, most] =
+        roof.form === "flat" ? [roof.rise, SCREEN.most] : [0, Math.min(SCREEN.most, roof.rise)],
+      pitch = Math.min(SCREEN.pitch, most / half)
     wall = { ...door, ax, ay }
     span = [-half, half]
-    rises = (s) => roof.rise + pitch * (half - Math.abs(s))
+    rises = (s) => foot + pitch * (half - Math.abs(s))
   }
   const [s0, s1] = [span[0] - PAST, span[1] + PAST],
     topAt = (s: number): Span => [s, eave + rises(s) + RAISED],
