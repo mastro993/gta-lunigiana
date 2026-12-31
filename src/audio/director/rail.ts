@@ -108,16 +108,15 @@ const placeOf = (
 ): { readonly source: Source; readonly loss: number } | undefined =>
   !car.tunnel || train.mine ? { source: at, loss: 0 } : throughPortal(ears, train, s, over)
 
-/** A part of a train's rolling as heard: the car it lies on, its place, its level at the ears and how much of that its tunnel took. */
+/** A part of a train's rolling as heard: its place, its level at the ears and how much of that its tunnel took. */
 interface Part {
-  readonly car: number
   readonly source: Source
   readonly at: number
   readonly lost: number
 }
 
 /**
- * The rolling's source, the car it lies on, and its level there re 1 m with what more it loses on the way: the cars in the open
+ * The rolling's source and its level there re 1 m with what more it loses on the way: the cars in the open
  * as a line source, heard from its nearest point (the player's own train, all of it), and each car in a tunnel from its best
  * portal with its own length's sound power, the tunnel's length lost; their sound summed at the ears and heard from the louder
  * part's place, so it runs on as the cars pass a portal. None when nothing is heard out of the hill.
@@ -125,14 +124,12 @@ interface Part {
 export const rollingOf = (
   ears: Ears,
   train: HeardTrain,
-):
-  | { readonly source: Source; readonly car: number; readonly level: Level; readonly loss: number }
-  | undefined => {
-  const open = train.cars.flatMap((car, k) => (car.tunnel && !train.mine ? [] : [{ car, k }]))
+): { readonly source: Source; readonly level: Level; readonly loss: number } | undefined => {
+  const open = train.cars.filter((car) => !car.tunnel || train.mine)
   // The cars in the tunnels, each at its portal: the loudest at the ears, and their energy there.
   let deep: Part | undefined,
     buried = 0
-  for (const [k, car] of train.cars.entries()) {
+  for (const car of train.cars) {
     if (!car.tunnel || train.mine) continue
     const place = throughPortal(ears, train, car.s, OVER_RAIL.wheels)
     if (place === undefined) continue
@@ -144,31 +141,24 @@ export const rollingOf = (
       place.loss -
       spreading(Math.hypot(source.x - ears.x, source.y - ears.y, source.z - ears.z), ROLLING.rMin)
     buried += 10 ** (at / 10)
-    if (deep === undefined || at > deep.at) deep = { car: k, source, at, lost: place.loss }
+    if (deep === undefined || at > deep.at) deep = { source, at, lost: place.loss }
   }
   let line: Part | undefined
   if (open.length > 0) {
-    const segments: Array<LineSegment> = open.map(({ car }) => {
+    const segments: Array<LineSegment> = open.map((car) => {
       const front = endOf(car, 1),
         rear = endOf(car, -1)
       return { ax: rear.x, ay: rear.y, bx: front.x, by: front.y, lw: ROLLING.lw }
     })
     // Over or under the train (a deck, a hill over a cutting), the ears are as far from it as their height.
     const near = open.reduce((a, b) =>
-      Math.hypot(b.car.x - ears.x, b.car.y - ears.y) <
-      Math.hypot(a.car.x - ears.x, a.car.y - ears.y)
-        ? b
-        : a,
+      Math.hypot(b.x - ears.x, b.y - ears.y) < Math.hypot(a.x - ears.x, a.y - ears.y) ? b : a,
     )
-    const heard = lineLevel(segments, ears.x, ears.y, ears.z - near.car.z - OVER_RAIL.wheels)
-    const { car, k } = open.reduce((a, b) =>
-      Math.hypot(b.car.x - heard.x, b.car.y - heard.y) <
-      Math.hypot(a.car.x - heard.x, a.car.y - heard.y)
-        ? b
-        : a,
+    const heard = lineLevel(segments, ears.x, ears.y, ears.z - near.z - OVER_RAIL.wheels)
+    const car = open.reduce((a, b) =>
+      Math.hypot(b.x - heard.x, b.y - heard.y) < Math.hypot(a.x - heard.x, a.y - heard.y) ? b : a,
     )
     line = {
-      car: k,
       source: { x: heard.x, y: heard.y, z: car.z + OVER_RAIL.wheels, ...velocityOf(train, car) },
       at: heard.level,
       lost: 0,
@@ -182,7 +172,6 @@ export const rollingOf = (
     sum = 10 * Math.log10(buried + (line === undefined ? 0 : 10 ** (line.at / 10)))
   return {
     source,
-    car: from.car,
     level: { db: from.at + from.lost + spreading(r, ROLLING.rMin), rMin: ROLLING.rMin },
     loss: from.lost - (sum - from.at),
   }
