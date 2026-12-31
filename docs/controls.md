@@ -1,8 +1,8 @@
 # Controls
 
 Every key, gamepad and touch control, on foot and at the wheel, and what the heads-up display (HUD)
-shows. The bindings live in `src/sim/controls.ts` (`keyBindings`, `padBindings`). They all work at
-once, so a player can change device in the middle of the game.
+shows. The bindings live in `src/sim/controls.ts` (`keyBindings`, `padBindings`). The devices all
+work at once, so a player can change device in the middle of the game.
 
 ## Keyboard
 
@@ -74,7 +74,8 @@ full screen and locks it to landscape. On foot a stick walks; in a vehicle, butt
 ## The HUD
 
 The HUD shows the street and district you're in, the time in Rome with the weather and the
-temperature where you stand (for example “Rain · 9 °C”), the action the key or the gamepad button would take (it names the device used last), a
+temperature where you stand (for example “Rain · 9 °C”), the action the key or the gamepad
+button would take (it names the device used last), a
 speedometer while driving, a minimap, and “Sei morto” when you are killed. On screens 600 px wide or
 narrower the clock moves to the top-right corner.
 
