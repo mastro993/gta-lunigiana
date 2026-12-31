@@ -171,6 +171,37 @@ test("traffic: held up a few centimetres from a wall, or a wheel by the edge of 
   }
 })
 
+// Regression: with a wheel in the ditch inside Via Noce Verde's hairpin, backing up took the car lower on its way out, so a driver stood there.
+test("traffic: a driver with a wheel in a ditch backs out of it", () => {
+  const step = stepAt(1671.8, 664.6, false),
+    at = { x: 1671.62, y: 668.55, angle: 4.084 }
+  const { run, world } = start(
+    [],
+    [
+      { x: 1677, y: 704, angle: 0 },
+      {
+        traffic: [
+          trafficCar(
+            "punto",
+            0xffffff,
+            at,
+            0,
+            { ...step, side: laneSide(step, "punto") },
+            straightOn(step),
+          ),
+        ],
+      },
+    ],
+    { alone: true },
+  )
+  let far = 0
+  run(20 * 60, () => {
+    const v = world().vehicles.find((o) => o.traffic)
+    if (v !== undefined) far = Math.max(far, Ops.hypot(v.x - at.x, v.y - at.y))
+  })
+  assert.ok(far > 4, `it got ${far.toFixed(1)} m away in 20 s`)
+})
+
 // Regression: a turn that ended on a backing move was taken for shut in, so the driver backed up again and counted it as failed.
 test("traffic: a driver that comes round to its lane backing up drives on", () => {
   const { undone, back } = heldUp(stepAt(-529, 591), "ape", 25)

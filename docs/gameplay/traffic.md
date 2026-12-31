@@ -270,29 +270,32 @@ snow line on 4 and 5 stands above the three places), on average:
 
 | Weather | Place | Time under 1 m/s | Mean speed, km/h | Honks |
 |---|---|---|---|---|
-| clear | Monzone's start | 0.08 | 25.3 | 29 |
-| clear | Equi Terme | 0.13 | 21.6 | 40 |
-| clear | Gragnola's walled centre | 0.35 | 15.8 | 185 |
-| settled rain | the same three | 0.09, 0.24, 0.30 | 23.4, 16.4, 16.0 | 30, 91, 152 |
-| snow | the same three | 0.08, 0.26, 0.37 | 18.9, 14.3, 12.0 | 35, 121, 233 |
+| clear | Monzone's start | 0.06 | 26.2 | 23 |
+| clear | Equi Terme | 0.13 | 21.3 | 48 |
+| clear | Gragnola's walled centre | 0.25 | 18.1 | 130 |
+| settled rain | the same three | 0.07, 0.12, 0.30 | 23.6, 20.3, 15.3 | 23, 44, 168 |
+| snow | the same three | 0.08, 0.27, 0.27 | 19.0, 13.1, 13.7 | 39, 141, 176 |
 
-Traffic is chaotic, and a run is one sample: the clear ones ranged from 0.03 to 0.42. Cars wait
-rather than shove through each other: the 18 clear runs gave 3 car-to-car hits of 1.5 m/s or more,
+Traffic is chaotic, and a run is one sample: the clear ones ranged from 0.02 to 0.36. Cars wait
+rather than shove through each other: the 18 clear runs gave 4 car-to-car hits of 1.5 m/s or more,
 the speed the audio plays a crash from. No driver gives way at a junction, so now and then two meet
-in one, at up to 4.9 m/s in these runs, and a few junctions and streets too narrow for two deadlock
+in one, at up to 4.7 m/s in these runs, and a few junctions and streets too narrow for two deadlock
 head-on until one backs up or turns back. Walls they mostly brush ([how
-often](../audio/limits.md#crashes-and-scrapes)), the hardest at 6.7 m/s in Gragnola.
+often](../audio/limits.md#crashes-and-scrapes)), the hardest at 9.8 m/s in Gragnola.
 
-A turn in moves blocks a narrow street for longer than sweeping round through its walls and verges
-did: over 122 runs of 2 min at five places it took 4.4 ± 0.5 wall hits a minute off (standard error)
-and put 0.021 ± 0.005 on the share of time under 1 m/s, most in Gragnola (0.23 to 0.29).
+Turning round in moves, against sweeping round through walls and verges, took 3.7 ± 0.5 wall hits a
+minute off (standard error) over 122 runs of 2 min at five places, and left the share of time under
+1 m/s as it was within the error (+0.005 ± 0.006; Equi Terme +0.032 ± 0.019). In those runs 15 cars
+stayed within 1 m for over 25 s while trying to get away, 2 of them for over 60 s, against 23 and 6
+sweeping.
 
-Now and then a car still overturns: 2 in the clear runs, 3 in rain and 1 on snow, and 6 in those 122
-runs, where turning round in one sweep gave 22. All but one of the 12 were Apes, all at under 4 m/s,
-half of them on the banks round (1725, 900) and (1790, 805) at Equi Terme. A tractor overturns more
-often: staged alone for 30 s on each of 480 farm edges, 5 overturned and no Panda (10 and 7 aiming
-clear only of walls), each with a wheel more than 0.5 m off its lane before it tipped and four of
-the five at 2 m/s or less. At full lock it tips at 8.5 m/s on the flat and sooner on a cross slope
-(a known limit, issue #211). It keeps upright through the SR445's bends at (−414, 3862) and (−429,
-3924) at its 8 m/s cruise, rolling 3.4° at most (`traffic.long-test.ts`), as do a truck and a bus
-through the SR445's left-hand bends at (1950, 3557) and (1270, 3274).
+Now and then a car still overturns: 2 in the clear runs, 2 in rain and 1 on snow, and 11 in those
+122 runs, where turning round in one sweep gave 28. Of the 16, 11 were Apes, all at under 5 m/s;
+three went over on the bank by (1725, 900) and three in the ditch inside the hairpin at (1672, 672),
+both at Equi Terme. A tractor overturns more often: staged alone for 30 s on each of 480 farm edges,
+6 overturned and one Panda (10 and 7 aiming clear only of walls), each with a wheel more than 0.5 m
+off the road before it tipped and all but one at 2 m/s or less. At full lock it tips at 8.5 m/s on
+the flat and sooner on a cross slope (a known limit, issue #211). It keeps upright through the
+SR445's bends at (−414, 3862) and (−429, 3924) at its 8 m/s cruise, rolling 3.4° at most
+(`traffic.long-test.ts`), as do a truck and a bus through the SR445's left-hand bends at (1950,
+3557) and (1270, 3274).

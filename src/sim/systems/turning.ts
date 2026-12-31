@@ -103,7 +103,8 @@ const wheelsOf = (rig: Rig, at: PoseValue, past = 0) => {
 /**
  * Whether the wheels of a `model` standing at a pose near `from` are where they may be: on level ground, on the carriageway of
  * `edge` or of a road by it, KEEP inside its edge, or, on the `verge` too, where the ground is level BRINK past the wheel as well.
- * A wheel off the carriageway or on a slope at `from` may stay as far out.
+ * A wheel off the carriageway or on a slope at `from` may stay as far out; let on the verge, a vehicle with one already down a drop
+ * may go anywhere: the way out of a ditch is not level.
  */
 const wheelsFit = (
   model: VehicleModel,
@@ -123,6 +124,7 @@ const wheelsFit = (
       off: Math.max(limit, Math.min(...roads.map((road) => off(road, wheel)))) + 1e-3,
       step: Math.max(STEP, step(wheel, level)) + 1e-3,
     }))
+  if (verge && most.some((wheel) => wheel.step > STEP + 1e-3)) return () => true
   return (at) => {
     const under = groundZ(at.x, at.y, ground),
       beyond = verge ? wheelsOf(rig, at, BRINK) : []

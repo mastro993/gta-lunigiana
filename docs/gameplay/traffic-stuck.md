@@ -21,9 +21,13 @@ counts like any other obstacle. Backing up, the car slows as its tail nears anyt
 when following, and stops 0.5 m short (`BACK_GAP`; about 1 m in practice, as it stops once the gap
 allows less than 0.5 m/s), holding the handbrake, so it does not reverse into the car queued behind
 it; with anything within 0.6 m alongside (`ALONGSIDE`) it keeps the wheel straight, so its swinging
-nose does not sweep into it. With less than 2 m of road behind it (`BEHIND`) it slows and stops
-where a wheel would leave the carriageway or its body meet a wall: backing straight off a bend at
-(−2225, 3625) near Gragnola, a car went over the edge there.
+nose does not sweep into it. It looks 2 m behind its wheels (`BEHIND`) and slows to a stop where one
+would come onto ground over 0.4 m above or below that under its middle (`STEP`), or, off the
+carriageway, within 0.4 m of such ground (`BRINK`): backing straight off a bend at (−2225, 3625)
+near Gragnola, a car went over a drop of 1.6 m at the road's edge. Nothing else about the road stops
+it, or a car could not back away from what holds it: neither a level verge, nor a wall, which it
+grazes past, nor, with a wheel already down a drop, the way out of it, as from the ditch inside Via
+Noce Verde's hairpin at Equi Terme.
 
 ## Turning round
 
