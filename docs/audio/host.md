@@ -144,7 +144,8 @@ Each continuous kind has Hold / Release and each one-shot Play, with a control f
 (0–7000), `load`, `variant`, `damage` and `misfire`, the tyres' `speed`, `skid`, `slip` and the
 ground's `wet` and `snow` (0–1). The rolling voice's only control is its speed `v` (−40 to 40 m/s):
 an ATR 220 rolls on over a switch every 36 m as the page plays it (`railsAt`), so its axles clack;
-the brakes' `speed` (0–8 m/s) and `brake`, a train's honk's `urgent`. The crash's are flat: speed
+the brakes' `speed` (0–8 m/s) and `brake`, the curve squeal's `radius` (150–400 m), `speed`
+(0–30 m/s) and `wet`, a train's honk's `urgent`. The crash's are flat: speed
 and mass (0.1–30 t) sliders, the `model` and `zone` of the body that hits, `against` (a material for
 a wall or the ground, or a model for a car, struck on its `struck` zone) and the `surface`. Speech's
 are flat too: a `situation` and the speaker's `voice`, `age` and sex, each Play drawing a fresh
@@ -196,7 +197,9 @@ ground; the roof at 1, 10 and 60 mm/h; the owl; a step in snow; and thunder from
 bolts 300 m, 2 km and 8 km away and an in-cloud flash overhead. The trains' rows: the ATR 220's
 power pack at its rated 1800 rpm under full power and idling; an ATR 220 rolling on over switches
 at 130, 80 and 20 km/h (its params changed frame by frame, `railsAt`); its brakes at 2 m/s braking
-at 0.6 and at 4 m/s at 0.3; the crossing's bell; the player's horn; an AI train's long blast and its
+at 0.6 and at 4 m/s at 0.3; its wheels squealing round a 220 m curve at 15 m/s three times, each
+from its own place in the loop and its gate (one may fall silent as the gate shuts), and round a
+280 m one; the crossing's bell; the player's horn; an AI train's long blast and its
 alarm. An engine with `inside` ticked plays through no cabin, as the game plays the listener's own
 car's (the synth makes its cabin). Adding a kind fails to compile until the page has a panel and
 render rows for it. Three low peaks are by design: the wind swells with gusts over seconds, so at
