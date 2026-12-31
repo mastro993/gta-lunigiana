@@ -66,9 +66,16 @@ import { LANE_CLASS_SPECS, perLaneClass, VEHICLES, type VehicleModel } from "../
 import { steerLimit } from "./physics.ts"
 import { inReach, playerPose } from "./reach.ts"
 
-/** Look-ahead along the route: base metres plus seconds of speed. */
-const LOOK_BASE = 6
-const LOOK_TIME = 0.6
+/**
+ * Look-ahead along the route: base metres plus seconds of speed. Aiming L m ahead, a driver cuts a bend of θ by about (L/2)·sin(θ/2)
+ * toward its inside, on a right-hand bend the kerb and the houses. TUNED: at 6 m + 0.6 s, traffic round Monzone station hit walls
+ * 17.1 times a minute, nearly all on the inside of right-hand bends, 1–1.6 m right of its lane, and at this one 2.5; shorter ones
+ * tried (down to 1 m + 0.2 s) hit about as often, and turn more sharply where a lane bends at a joint.
+ */
+const LOOK_BASE = 2
+const LOOK_TIME = 0.4
+/** Backing up, the tail aims this far behind along the lane, m. */
+const BACK_LOOK = 6
 /**
  * Braking cone: base metres plus seconds of speed ahead, bent along the arc the front wheels steer, as wide as the car plus this
  * clearance to either side. Anything whose footprint reaches into it (a car's sideways body as well as its centre) holds the
@@ -555,7 +562,7 @@ export const TrafficAI = Game.System(
         // Backing up, the tail aims at a point behind on the lane (steering works mirrored in reverse). With anything close behind the
         // tail (the car queued there, a person) it stops instead of backing into it; with anything alongside it backs straight, so the
         // swinging nose does not sweep into it.
-        const behind = lanePoint(lane, along - LOOK_BASE, route.side)
+        const behind = lanePoint(lane, along - BACK_LOOK, route.side)
         const tail = wrapAngle(
           Ops.atan2(behind.y - pose.y, behind.x - pose.x) - pose.angle - Math.PI,
         )

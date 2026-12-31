@@ -71,7 +71,17 @@ the SR445's tunnel (552592649), and an Ape's or a tractor's lane is not moved.
 
 ## Steering
 
-The car aims at a point 6 m + 0.6 s × speed ahead along this edge and the next.
+The car aims at a point 2 m + 0.4 s × speed ahead along this edge and the next (`LOOK_BASE`,
+`LOOK_TIME` in `systems/traffic.ts`); backing up, its tail aims 6 m behind along the lane. Aiming L
+m ahead, a car cuts a bend of θ by up to (L/2)·sin(θ/2) toward the bend's inside, on a right-hand
+bend the kerb and what stands beside it. At 6 m + 0.6 s × speed, cars took right-hand bends up to
+1.6 m right of their lane: a Panda at 12 m/s hit the bank inside the SP10's bend at (−563, 199) at
+7 m/s, nine cars overturned on the bank beside Via Cesare Battisti at (−552, 612) in the six runs of
+[How it flows](#how-it-flows) at Monzone's start, traffic there hit walls about seven times as often
+([Crashes and scrapes](../audio/limits.md#crashes-and-scrapes)), and on the 480 farm edges 10
+tractors and 9 Pandas overturned. A shorter look-ahead turns the car more sharply where its lane
+bends at a joint: the tractor at its 8 m/s cruise rolls 12.8° in the SR445's bend at (−429, 3924),
+2.4 m/s² sideways, under its 3.5 comfort ([Lane](#lane)), where it rolled 3.4° cutting the bend.
 
 ## Route choice
 
@@ -264,21 +274,26 @@ ground (a deck, a train's car under it, a dip, a sag onto a rising deck, a bend)
 
 ## How it flows
 
-With the player standing 3 real minutes while traffic fills the roads, on a new game (22 October
-2026 from 08:00, Balanced handling) with the weather held clear, the share of the traffic's time
-under 1 m/s and the honks were 0.18 and 82 in Monzone's street, 0.13 and 61 at Equi Terme, and
-0.17–0.28 and 71–119 at four spots 15 m apart in Gragnola's walled centre; the mean speed was 18–22
-km/h. Cars wait rather than shove through each other: the six runs gave 4 car-to-car hits of 1.5 m/s
-or more, the speed the audio plays a crash from. Traffic is chaotic, and a run is one sample: a few
-junctions and narrow streets still deadlock head-on until the drivers back up and retry. In settled
-rain the same runs gave 0.12, 0.08 and 0.13–0.34 at 13.9–22.2 km/h; on full snow cover, the clock
-stopped, 0.10, 0.08 and 0.17–0.39 at 11.1–17.9 km/h. Now and then a car overturns, nearly always
-slowly on a steep bank: in the six clear runs a Panda at 0.3 m/s at (1677, 704) near Equi Terme, the
-bank where Pandas overturn in every weather, and an Ape at 1.5 m/s at (1790, 805). A tractor
-overturns more often: staged alone for 30 s on each of 120 farm edges, 7 overturned against a
-Panda's 3, and 11 without its `inset`. Two are where the Panda overturns too, at (−4550, 8249) and
-(−5666, 5751); the other five took a bend of an unclassified, residential or service road at 2.5–8.4
-m/s, two with the wheel at full lock, from which it tips at 8.5 m/s on the flat and sooner on a
-cross slope (a known limit, issue #211). Past the SR445's bend at (−414, 3862), where the terrain no
-longer rises into the road, it still overturns at its cruise where the bend tightens at (−429,
-3924).
+With the player standing 3 minutes while traffic fills the roads, on a new game (22 October 2026
+from 08:00, Balanced handling) with the weather held clear, over seeds 1–6 (headless, `start` in
+`src/sim/testing.ts`), the share of the traffic's time under 1 m/s and the honks averaged 0.09 and
+41 at Monzone's start, 0.17 and 77 at Equi Terme (1677, 704) and 0.30 and 188 in Gragnola's walled
+centre (−1751, 3360), a run anywhere from 0.01 to 0.38; the mean speed was 17–23 km/h. Cars wait
+rather than shove through each other: the 18 runs gave 6 car-to-car hits of 1.5 m/s or more, the
+speed the audio plays a crash from. Traffic is chaotic, and a run is one sample: a few junctions and
+narrow streets still deadlock head-on until the drivers back up and retry, and a one-lane bridge,
+where no car turns round, for good: two cars that meet on Via Noce Verde's at (1681, 716), 4.8 m
+wide, by Equi Terme, back up and retry to the end, in three of the six runs from about a minute in.
+In settled rain the same runs gave 0.09, 0.09 and 0.33 at 14.8–21.5 km/h; in settled snow on 15
+January, the clock stopped, 0.10, 0.11 and 0.33 at 12.9–17.5 km/h (seeds 1–3 and 6: on 4 and 5 the
+snow lies only above 478 and 873 m). Now and then a car overturns: in these 48 runs an Ape at
+(1790, 806) near Equi Terme, in every weather, and a van at (−663, 289) by Monzone in the rain.
+Staged alone for 30 s at its cruise on each of 480 farm edges (paved, off the motor roads, longer
+than 15 m and open to both, taken at an even stride through the map's edges), a tractor overturned
+on 7 and a Panda on 4. Six of the 11 went over turning 100–177° at a node of a road 4.6–5.6 m wide,
+their middle 1.1–9.4 m past the carriageway's edge in the 3 s before; one turning round at a dead
+end and two after backing up to get unstuck (a known limit: a car turns round on a circle at full
+lock, with no three-point turn); and two on winding narrow roads, the tractor at 8.5 m/s on a 4.4 m
+tertiary road at (−12720, 4896) and a Panda at 1.6 m/s on a 3.5 m service road at (−13003, 7213).
+Held at full lock the tractor tips from 8.5 m/s on the flat, over its 8 m/s cruise
+([Vehicles](driving.md#vehicles)).

@@ -140,11 +140,15 @@
   set so a blast stands clear of the loudest crash; every blast sounds alike whatever blew up (the
   sim's blast is the same for every model) and whatever fuel was left. Within about 20 m in the
   open its direct sound plays at its 10 dB cap, so nearer no longer sounds louder.
-- **Traffic brushes houses.** Near Monzone station (`?seed=3`) AI cars hit house walls 10–17
-  times a minute (front corners and sides at 1.5–9 m/s where a lane passes close to a facade, the
-  same cars again and again: in one 90 s run 16 of 26 crashes landed on a zone already worn), and
-  each hit is a crash: distant bumps, now and then a loud one in a nearby street, its mirror and
-  glass gone after the first.
+- **Traffic brushes walls.** With the player standing near Monzone station, AI cars hit walls at
+  1.5 m/s or more 2.5 times a minute (seeds 1–6, 2 min each, a car's hits merged as a crash plays
+  them; 17.1 when drivers cut the bends, [Steering](../gameplay/traffic.md#steering)), most at the
+  house on Via Cesare Battisti's right-hand bend at (−386, 448), which a car on its lane clears by
+  0.17 m: the lanes' bake asks only that a body clear the walls, with no margin, along the middle
+  80% of each edge. In Gragnola's walled centre they hit them 24 times a minute and in Fivizzano's
+  8.6, most backing up or turning round in the narrow streets or just after. Each hit is a crash:
+  distant bumps, now and then a loud one in a nearby street, its mirror and glass gone after the
+  first.
 - **What a crash leaves out:** a parked car's alarm, a stuck horn, the engine stalling (only a
   destroyed engine dies, fading out over 0.3 s, with no sputter of its own), tyre scrub after the
   hit, a hanging part swinging; the zone is front, side, rear or under (no corners: an oblique hit

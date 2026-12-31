@@ -8,8 +8,12 @@ import { laneOf, lanePoint, type Step } from "../lanes.ts"
 import { graph } from "../map/index.ts"
 import {
   allowsModel,
+  alongLane,
   cruiseFor,
+  distanceToEdge,
+  edgeIndex,
   endNode,
+  facesForward,
   isTrafficEdge,
   laneSide,
   roadOf,
@@ -106,6 +110,70 @@ test("traffic: a tractor on the SR445 cruises at its 8 m/s, and a Panda coming 3
   )
   assert.ok(end.gap < 20, `the Panda ${end.gap.toFixed(2)} m behind: it caught up`)
   assert.ok(closest >= 2, `the Panda came ${closest.toFixed(2)} m from the tractor`)
+})
+
+/** Eight steps on straightest from the lane of `road` nearest (x, y) headed `heading` (rad). */
+const roadRun = (road: string, x: number, y: number, heading: number): Array<Step> => {
+  const edge = edgeIndex(graph.trafficEdges.filter((e) => roadOf(e).name === road)).nearest(x, y),
+    steps: Array<Step> = [{ edge, forward: facesForward(edge, heading) }]
+  while (steps.length < 8) steps.push(straightOn(steps.at(-1)!))
+  return steps
+}
+
+/** How far down `steps` (x, y) lies, m: along the lanes before the one nearest it, and along that one. */
+const downRun = (steps: ReadonlyArray<Step>, x: number, y: number): number => {
+  const near = steps.reduce(
+    (best, st, k) =>
+      distanceToEdge(st.edge, x, y) < distanceToEdge(steps[best]!.edge, x, y) ? k : best,
+    0,
+  )
+  return (
+    steps.slice(0, near).reduce((sum, st) => sum + laneOf(st.edge, st.forward).length, 0) +
+    alongLane(laneOf(steps[near]!.edge, steps[near]!.forward), x, y)
+  )
+}
+
+// Regression: drivers aimed 6 m + 0.6 s × speed ahead and cut right-hand bends by 1–1.6 m toward their inside, where a Panda hit
+// the SP10's bank at 7 m/s and the house on Via Cesare Battisti's corner at 3.1 m/s.
+test("traffic: a Panda at its cruise rounds a right-hand bend clear of what stands on its inside, the bank in the SP10's bend at (−563, 195) and the house in Via Cesare Battisti's at (−392, 470)", () => {
+  for (const { road, from, heading, bend, seconds } of [
+    {
+      road: "Strada Provinciale 10 di Tenerano",
+      from: { x: -541, y: 212 },
+      heading: -130,
+      bend: { x: -563, y: 195 },
+      seconds: 6,
+    },
+    {
+      road: "Via Cesare Battisti",
+      from: { x: -405, y: 486 },
+      heading: -50,
+      bend: { x: -392, y: 470 },
+      seconds: 4,
+    },
+  ]) {
+    const steps = roadRun(road, from.x, from.y, (heading * Math.PI) / 180),
+      lane = laneOf(steps[0]!.edge, steps[0]!.forward),
+      speed = cruiseFor(roadOf(steps[0]!.edge), "panda")
+    // the player 30 m left of the lane's start, out of the way
+    const game = start(
+      [],
+      [
+        { x: lane.x - lane.rx * 30, y: lane.y - lane.ry * 30, angle: 0 },
+        { traffic: [onRun(steps, "panda", 0, speed)] },
+      ],
+      { alone: true },
+    )
+    game.run(seconds * 60)
+    const car = game.world().vehicles[0]!
+    assert.deepEqual(
+      game.heard.impacts.filter((h) => h.hit === "wall"),
+      [],
+      `on ${road} at ${speed} m/s it hit what stands inside the bend`,
+    )
+    const past = downRun(steps, car.x, car.y) - downRun(steps, bend.x, bend.y)
+    assert.ok(past > 5, `on ${road} it got ${past.toFixed(1)} m past the bend`)
+  }
 })
 
 /** The steps straight on from `first` along its own road, up to a dozen. */
