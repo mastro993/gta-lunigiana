@@ -320,4 +320,7 @@ test("classify: about a third of a town's blocks on a named street have a shop f
   assert.equal(shops([street], "town"), 0)
   assert.equal(shops([sidewalk, named], "town"), inTown)
   assert.equal(shops([sidewalk, street], "town"), 0)
+  // Behind a sidewalk, a main road's blocks keep their shop fronts with no name.
+  const main = { ...street, cls: "tertiary" }
+  assert.equal(shops([sidewalk, main], "town"), shops([main], "town"))
 })

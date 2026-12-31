@@ -129,8 +129,8 @@ const ALONG = 0.766
 export interface Front {
   readonly edge: number
   readonly road: RoadF
-  /** The name of its street: its road's, or where that is an unnamed path, a sidewalk's, the named street it runs beside. */
-  readonly street?: string
+  /** Its street: its road, or where that is a path with no name, a sidewalk, the street it runs beside, if any. */
+  readonly street?: RoadF
 }
 
 /**
@@ -138,8 +138,9 @@ export interface Front {
  * road within FRONTAGE; undefined where none does. The lanes and steps of a borgo are streets as
  * much as the roads; a tunnel's bore and a motorway or trunk road, which no house opens onto, are none.
  * A path keeps OSM's name alone (addresses.ts), so the house on a sidewalk or a cycleway along a
- * street stands on the nearest street, not a path, with a name, whose line runs within BESIDE of the
- * path's where the front faces it and turns less than ALONG from it, or from either leg of a corner.
+ * street stands on the nearest street, not a path, a named one first, whose line runs within BESIDE
+ * of the path's where the front faces it and turns less than ALONG from it, or from either leg of a
+ * corner.
  */
 export const frontsOn = (
   roads: ReadonlyArray<RoadF>,
@@ -158,32 +159,48 @@ export const frontsOn = (
     32,
   )
   /**
-   * The name of the street the path of segment `k` runs beside at `t` along it: see `frontsOn`. At
-   * the path's vertex, where a sidewalk turns a corner, the segment either side of it may run along it.
+   * The street the path of segment `k` runs beside at `t` along it: see `frontsOn`. At a vertex, where
+   * a sidewalk turns a corner, closes a ring or meets another way of it, every path segment that ends
+   * there may run along it.
    */
-  const besideOf = (k: number, t: number): string | undefined => {
-    const { road, a, b } = segments[k]!,
+  const besideOf = (k: number, t: number): RoadF | undefined => {
+    const { a, b } = segments[k]!,
+      vertex = t === 0 ? a : t === 1 ? b : undefined,
       x = a.x + (b.x - a.x) * t,
       y = a.y + (b.y - a.y) * t,
       // The path's directions there, each a unit vector.
-      path = [k, ...(t === 0 ? [k - 1] : t === 1 ? [k + 1] : [])].flatMap((i) => {
-        const s = segments[i]
-        if (s?.road !== road) return []
-        const len = Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y)
-        return len > 0 ? [[(s.b.x - s.a.x) / len, (s.b.y - s.a.y) / len] as const] : []
+      path: Array<readonly [number, number]> = [],
+      run = ({ a, b }: (typeof segments)[number]) => {
+        const len = Math.hypot(b.x - a.x, b.y - a.y)
+        if (len > 0) path.push([(b.x - a.x) / len, (b.y - a.y) / len])
+      }
+    if (vertex === undefined) run(segments[k]!)
+    else
+      grid(x, y, x, y, (j) => {
+        const s = segments[j]!,
+          ends = (p: { readonly x: number; readonly y: number }) =>
+            p.x === vertex.x && p.y === vertex.y
+        if (s.road.cls === "path" && (ends(s.a) || ends(s.b))) run(s)
       })
-    let best = BESIDE,
-      street: string | undefined
+    // The nearest, a named street before an unnamed one: beyond a lane or a car park's aisle along
+    // the sidewalk, the street with a name is the one its homes stand on.
+    let best = 2 * BESIDE,
+      street: RoadF | undefined
     grid(x - BESIDE, y - BESIDE, x + BESIDE, y + BESIDE, (j) => {
       const s = segments[j]!,
         vx = s.b.x - s.a.x,
         vy = s.b.y - s.a.y
-      if (s.road.name === undefined || !isTraffic(s.road.cls)) return
+      if (!isTraffic(s.road.cls)) return
       const u = segT(x, y, s.a.x, s.a.y, s.b.x, s.b.y),
         d = Math.hypot(s.a.x + vx * u - x, s.a.y + vy * u - y),
-        len = Math.hypot(vx, vy)
-      if (d < best && path.some(([ux, uy]) => Math.abs(ux * vx + uy * vy) > ALONG * len))
-        [best, street] = [d, s.road.name]
+        len = Math.hypot(vx, vy),
+        rank = d + (s.road.name === undefined ? BESIDE : 0)
+      if (
+        d < BESIDE &&
+        rank < best &&
+        path.some(([ux, uy]) => Math.abs(ux * vx + uy * vy) > ALONG * len)
+      )
+        [best, street] = [rank, s.road]
     })
     return street
   }
@@ -227,10 +244,9 @@ export const frontsOn = (
     if (front === undefined) return undefined
     const { road, a, b } = segments[front.k]!,
       street =
-        road.name ??
-        (road.cls === "path"
-          ? besideOf(front.k, segT(front.x, front.y, a.x, a.y, b.x, b.y))
-          : undefined)
+        road.cls !== "path" || road.name !== undefined
+          ? road
+          : besideOf(front.k, segT(front.x, front.y, a.x, a.y, b.x, b.y))
     return { edge: front.edge, road, ...(street === undefined ? {} : { street }) }
   }
 }

@@ -584,7 +584,7 @@ An edge of a building's outline that another building's touches: no window, door
 _Avoid_: Party wall (the legal term), blind wall
 
 **Front**:
-The edge of a building's outline facing the nearest road within 30 m, which holds its door and any shop front. It stands on that road's street, or where the road is an unnamed path along a street (a sidewalk, a cycleway), on that street.
+The edge of a building's outline facing the nearest road within 30 m, which holds its door and any shop front. It stands on that road, or where the road is a path with no name along a street (a sidewalk, a cycleway), on that street.
 _Avoid_: Facade (any wall), entrance
 
 **Sign**:

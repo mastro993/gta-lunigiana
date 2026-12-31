@@ -426,8 +426,8 @@ export const classify = (
           claim === "mixed" ||
           (m === 0 &&
             SHOP_HOUSES.has(type) &&
-            faced !== undefined &&
-            (HIGH_STREETS.has(faced.road.cls) || faced.street !== undefined) &&
+            faced?.street !== undefined &&
+            (HIGH_STREETS.has(faced.street.cls) || faced.street.name !== undefined) &&
             hash01(u.id, 11) < SHOPFRONTS &&
             places.inTown(x, y)))
       const sign = evidence.sign ?? (shops ? "shopfront" : undefined)
