@@ -28,17 +28,19 @@ const withSecond = (mix: Mix, kind: TreeKind): Mix => {
  * Each category's shares of the stem volume in Liguria's forest inventory, as the survey's manual
  * charts them (Camerano, Grieco, Mensio, Varese, "I Tipi forestali della Liguria", Regione Liguria,
  * 2008; facts only), the volume standing for the canopy as `SNAGS` takes it. Chestnut, hornbeam,
- * ash, alder, robinia and hazel are the game's broadleaf; holm, downy, sessile and Turkey oak its
- * oak; maritime, Aleppo and Scots pine its pine.
+ * ash, alder, robinia and hazel are the game's broadleaf; downy, sessile and Turkey oak its oak;
+ * the holm oak its holm; maritime, Aleppo and Scots pine its pine. The holm-oak woods' deciduous
+ * oaks are the downy oak's 2% of their volume alone, the rest of their oaks evergreen; the pine
+ * woods' 2% of oaks are holm and downy oak, which the manual gives together, taken as half each.
  */
 const CHESTNUT: Mix = { broadleaf: 0.92, pine: 0.06, oak: 0.02 }
 const TURKEY_OAK: Mix = { oak: 0.71, broadleaf: 0.29 }
 const DOWNY_OAK: Mix = { oak: 0.68, broadleaf: 0.23, pine: 0.09 }
-const HOLM_OAK: Mix = { oak: 0.54, broadleaf: 0.24, pine: 0.22 }
+const HOLM_OAK: Mix = { holm: 0.52, oak: 0.02, broadleaf: 0.24, pine: 0.22 }
 /** By the number of stems: the manual charts no volume for it. */
 const HORNBEAM: Mix = { broadleaf: 0.85, oak: 0.15 }
 const BEECH: Mix = { beech: 0.82, broadleaf: 0.14, conifer: 0.04 }
-const PINE: Mix = { pine: 0.89, broadleaf: 0.09, oak: 0.02 }
+const PINE: Mix = { pine: 0.89, broadleaf: 0.09, oak: 0.01, holm: 0.01 }
 
 /** Each type's shares. */
 export const FOREST_MIXES: Readonly<Record<ForestType, Mix>> = {
@@ -62,7 +64,8 @@ export const FOREST_MIXES: Readonly<Record<ForestType, Mix>> = {
   beech: BEECH,
   "beech-chestnut": withSecond(BEECH, "broadleaf"),
   pine: PINE,
-  "pine-oak": withSecond(PINE, "oak"),
+  // Both of the survey's pine woods with a second oak name the holm oak ("var con leccio").
+  "pine-oak": withSecond(PINE, "holm"),
   "pine-chestnut": withSecond(PINE, "broadleaf"),
   "mountain-pine": { pine: 0.64, broadleaf: 0.25, conifer: 0.06, oak: 0.05 },
   // The black pine and the firs of the inland plantations, cones as the Tuscan ones are; the

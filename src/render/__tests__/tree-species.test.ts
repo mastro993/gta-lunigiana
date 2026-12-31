@@ -4,7 +4,8 @@ import { test } from "node:test"
 import { type Cover, coverAt, forestTypeAt } from "../../sim/map/cover.ts"
 import { type Area, isWood, OLIVE_TREES, TILE, type Water } from "../../sim/map/index.ts"
 import { type Place, placeAt, type Region, tilesOver, tileTrees } from "../../sim/map/tiles.ts"
-import { ASPECT } from "../../sim/sky/leaves.ts"
+import { DAY, daysFromCivil, utcFromRome } from "../../sim/sky/calendar.ts"
+import { ASPECT, leavesOf, seasonOn } from "../../sim/sky/leaves.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { FOREST_MIXES } from "../forest-kinds.ts"
 import { DOWNWIND } from "../tree-shape.ts"
@@ -263,6 +264,26 @@ test("siteAt: in the lower Magra's floodplain a tree in a mapped poplar wood is 
     find((x, y) => forestTypeAt(x, y) === undefined && coverAt(x, y) === "meadow" && !onBank(x, y)),
   )
   assert.deepEqual([...beside.keys()], ["broadleaf"])
+})
+
+test("siteAt: in a mapped holm-oak wood west of the Magra half the trees are holm oaks, in leaf in January while the wood's downy oaks and broadleaf are bare", () => {
+  // The holm-oak wood round (−14700, −1300), 130 m up: a tree of its tile standing in it.
+  const [key] = tilesOver(-14700, -1300, -14700, -1300)
+  const { trees } = tileTrees(key!)
+  let at: readonly [number, number] | undefined
+  for (let k = 0; k < trees.length && at === undefined; k += 3)
+    if (forestTypeAt(trees[k]!, trees[k + 1]!) === "holm-oak") at = [trees[k]!, trees[k + 1]!]
+  assert.ok(at !== undefined, `no holm-oak wood in ${key}`)
+  const january = seasonOn(utcFromRome(daysFromCivil(2027, 1, 15) * DAY + 12 * 3600))
+  const M = 5000,
+    drawn = new Map<string, number>()
+  for (let n = 0; n < M; n++) {
+    const site = siteAt(...at, 3 * n, () => 130, NO_EDGE)
+    drawn.set(site.kind, (drawn.get(site.kind) ?? 0) + 1 / M)
+    const crown = leavesOf(january, site.kind, site.phase, 0, false)
+    assert.equal(crown === "leafy", site.kind === "holm" || site.kind === "pine", site.kind)
+  }
+  assert.ok(Math.abs(drawn.get("holm")! - 0.52) < 0.02, `${drawn.get("holm")} holm oaks`)
 })
 
 test("siteAt: a tree's species, phase height and face take its height and aspect from its tile's 20 m squares, ground falling north facing north", () => {

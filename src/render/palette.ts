@@ -101,6 +101,10 @@ export const PALETTE = {
   // pine woods on the Massa hills (the coast's stone pines read 4–7 times apart on the two flights).
   beech: 0x404f22,
   pine: 0x36442b,
+  // The holm oak's evergreen crown (render/tree-models), a design value: forest scaled in linear light by (0.62, 0.68, 0.8),
+  // darker than the deciduous oaks' and a little bluer, as its leathery leaves stand out dark among the chestnut woods'. Its
+  // woods lie in Liguria, off the Tuscan flights the canopies above were measured on.
+  holmOak: 0x384a2a,
   // The olive's grey-green crown (render/trees), and an olive grove on the HUD's maps: forest scaled in linear light by the
   // sunlit olive crowns' medians over the woods beside them, (1.90, 1.44, 1.81), on rt_ofc.5k23 over three groves round
   // Gragnola (250–460 m; the woods there low mixed broadleaf, not the chestnut woods beech and pine were scaled from).

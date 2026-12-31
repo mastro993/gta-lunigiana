@@ -115,10 +115,14 @@ manual charts the riparian woods as one, most of it alder, so a poplar wood's 60
 and 15% broadleaf and a willow scrub's 80% willow are design values that keep its main tree over
 half. `trees.map-test.ts` holds each type of 5,000 trees or more to its shares within 2 points. The
 type outranks the riparian rule and the land cover: a tree on a bank in a mapped oak wood is an oak
-or what else its type holds. The holm oak draws as the deciduous oak, bare in winter where the real
-one is green, and the hop-hornbeam, the alder, the robinia and the hazel as chestnut, since the game
-has no kind for them; the Scots pine draws as pine. A tree in Liguria off the mapped woods (a
-town's, a hedgerow's, a shrubland's) follows the rule below.
+or what else its type holds. The holm oak, evergreen, is a kind of its own where the survey names
+it: half the trees of a holm-oak wood, and the second tree of a pine wood "var con leccio" (PC10A,
+PC30A). Two variants share a type with woods of another second tree, so they draw as those do: a
+hop-hornbeam wood with holm oak (OS20A, 58 ha of the Ligurian parts' polygons) draws its oaks
+deciduous, as the hop-hornbeam woods with downy or mixed oaks, and a holm-oak wood with downy oak
+(LE20C, 52 ha) holds the holm-oak woods' 2% of it. The hop-hornbeam, the alder, the robinia and the
+hazel draw as chestnut, since the game has no kind for them; the Scots pine draws as pine. A tree in
+Liguria off the mapped woods (a town's, a hedgerow's, a shrubland's) follows the rule below.
 
 ### Everywhere else
 

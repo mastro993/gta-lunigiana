@@ -8,6 +8,7 @@ import type { TreeKind } from "../tree-species.ts"
 /** The kind that holds the most of each type's canopy by the survey's typology (its category's species). */
 const MAIN: ReadonlyArray<readonly [RegExp, TreeKind]> = [
   [/^(chestnut|hornbeam|mixed|alder)/, "broadleaf"],
+  [/^holm-oak/, "holm"],
   [/oak(-|$)(?<!^(pine|chestnut|hornbeam)-oak)/, "oak"],
   [/^beech/, "beech"],
   [/^(mountain-)?pine/, "pine"],
@@ -38,9 +39,27 @@ test("FOREST_MIXES: each type's shares sum to 1, its own tree holds the most of 
       type,
     )
     if (second === null) continue
-    const share = mix[SECOND[second[1]!]!]!
+    // The pine woods' "var con leccio" (PC10A, PC30A) are the only ones whose second oak is the holm oak.
+    const share = mix[type === "pine-oak" ? "holm" : SECOND[second[1]!]!]!
     assert.ok(share >= 0.25 && share <= 0.5, `${type}: ${share} of ${second[1]}`)
   }
+})
+
+test("FOREST_MIXES: a holm-oak wood's oaks are holm oaks but its downy oaks' 2% of the stem volume, and a pine wood's 2% of oaks half holm oak; no other type holds a holm oak", () => {
+  assert.equal(FOREST_MIXES["holm-oak"].holm, 0.52)
+  assert.equal(FOREST_MIXES["holm-oak"].oak, 0.02)
+  assert.equal(FOREST_MIXES.pine.holm, 0.01)
+  assert.equal(FOREST_MIXES.pine.oak, 0.01)
+  const holding: ReadonlySet<string> = new Set([
+    "holm-oak",
+    "holm-oak-broadleaf",
+    "holm-oak-pine",
+    "pine",
+    "pine-oak",
+    "pine-chestnut",
+  ])
+  for (const type of FOREST_TYPES)
+    assert.equal(FOREST_MIXES[type].holm !== undefined, holding.has(type), type)
 })
 
 test("kindIn draws each type's kinds at its shares, and a kind it lacks never", () => {
