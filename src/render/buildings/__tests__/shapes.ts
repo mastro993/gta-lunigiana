@@ -37,6 +37,20 @@ export const E = [
 ]
 /** A triangle, 20 by 16 m. */
 export const WEDGE = [0, 0, 20, 0, 0, 16]
+/** A house of a row on a curved street, 8 m deep over 40°: its front (edges 0 to 2) and back (4 to 6) bend round the street's centre, its sides (3 and 7) run toward it. */
+export const CURVED = [
+  5.14, 0.79, 9.67, 1.86, 14.33, 1.86, 18.86, 0.79, 21.6, 8.3, 15.26, 9.81, 8.74, 9.81, 2.4, 8.3,
+]
+/** A chevron 20 by 14 m, its back notched 4 m in. */
+export const CHEVRON = [0, 0, 10, 4, 20, 0, 20, 10, 10, 14, 0, 10]
+/** A hexagon 10 m across its corners. */
+export const HEXAGON = [11, 6, 8.5, 10.33, 3.5, 10.33, 1, 6, 3.5, 1.67, 8.5, 1.67]
+/** A house 12 m along its front, its sides 21° and 24° off square. */
+export const RHOMBOID = [0, 0, 12, 0, 16, 9, 3, 8]
+/** A rhomboid as the surveys draw one: jogs of 5 to 25 cm and walls a degree or two apart. */
+export const SURVEYED = [
+  0, 0, 6, 0.05, 6.1, 0.3, 12, 0.4, 12.02, 0.45, 15.5, 9, 9, 8.6, 8.95, 8.62, 2.5, 8.1,
+]
 
 /** A villetta 12 by 10 m by the spawn, two storeys tall. */
 export const house = (over: Partial<Building> = {}): Building => {

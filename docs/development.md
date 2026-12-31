@@ -43,7 +43,7 @@ on sliders, heard from a distance you pick (see [audio.md](audio/host.md#the-aud
 
 The debug menu sets the time (stop the clock or run it 10 or 60 times faster, pick the time of day
 and the date, jump to sunrise or sunset), the weather (leave it to the day's plan or force a regime,
-settled at once if you like, with this month's odds and the weather seed read out) and the vehicle
+settled at once if you like, with today's odds and the weather seed read out) and the vehicle
 handling, and shows the trains: each line's next train, each train and who drives it, and each level
 crossing's arms, light and bell, with a button that calls a train onto every line no AI train runs
 on. The handling knobs it changes stay for the next load; the time and the weather do not (see

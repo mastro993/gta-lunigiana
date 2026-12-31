@@ -1,12 +1,13 @@
 /**
  * The weather plan tests' days: Rome's midnights from 2001-01-01, the lowland places at the
- * calibration latitudes, and the plans drawn day after day. Shared by `plan.test.ts` and
- * `plan.long-test.ts`.
+ * calibration latitudes, the plans drawn day after day, and a month's odds as its days come out.
+ * Shared by `odds.test.ts`, `plan.test.ts`, `plan.long-test.ts` and `calibration.long-test.ts`.
  *
  * @module sim/sky/__tests__/plans
  */
 import type { PlanValue } from "../../schema.ts"
 import { DAY, daysFromCivil, utcFromRome } from "../calendar.ts"
+import { type DayOdds, oddsAt } from "../odds.ts"
 import type { Place } from "../place.ts"
 import { calmPlan, planFor } from "../plan.ts"
 
@@ -29,4 +30,42 @@ export const plans = (days: number, seed: number): Array<PlanValue> => {
   let plan = calmPlan(midnight(FIRST))
   for (let d = 0; d < days; d++) list.push((plan = planFor(plan, midnight(FIRST + d), seed)))
   return list
+}
+
+/** Every row of the odds. */
+export const ODDS = [
+  "rain",
+  "heavy",
+  "rainstorm",
+  "thunder",
+  "snow",
+  "fog",
+  "clear",
+  "overcast",
+  "windy",
+] as const satisfies ReadonlyArray<keyof DayOdds>
+
+/**
+ * The mean of each day's odds (at its Rome noon) over month `month` (1–12) of `year` at `lat`, snowfall at `z`: the chances a month's
+ * days come out at, which the odds keep at the national tables' as they move day by day.
+ */
+export const monthOdds = (year: number, month: number, lat: number, z = 0): DayOdds => {
+  const first = daysFromCivil(year, month, 1),
+    length = daysFromCivil(month === 12 ? year + 1 : year, (month % 12) + 1, 1) - first
+  const sum: Record<keyof DayOdds, number> = {
+    rain: 0,
+    heavy: 0,
+    rainstorm: 0,
+    thunder: 0,
+    snow: 0,
+    fog: 0,
+    clear: 0,
+    overcast: 0,
+    windy: 0,
+  }
+  for (let day = first; day < first + length; day++) {
+    const odds = oddsAt(utcFromRome(day * DAY + 12 * HOUR), lat, z)
+    for (const key of ODDS) sum[key] += odds[key] / length
+  }
+  return sum
 }
