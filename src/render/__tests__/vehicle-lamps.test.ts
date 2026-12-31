@@ -350,6 +350,12 @@ test("brake lamps light the frame the driver brakes, stay dark through a cruisin
     )
   }
   assert.ok(brakeLamps(dabs, 5).worst <= 3)
+  const late = brakeLampOf(undefined, -1, 20, 100)
+  assert.equal(
+    brakeLampOf(late, 0.3, 20, 2).lit,
+    false,
+    "sim time gone back (a replay): the old timings do not hold them",
+  )
 })
 
 test("indicators blink 60 to 120 times a minute, a texel changing at most 3 times a second, staggered car by car; steady under reduced motion", () => {

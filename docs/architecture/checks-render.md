@@ -142,7 +142,7 @@
   past a short exit edge to a junction turning the other way and ended once the car, cut across it,
   is past the junction lined up with the next lane, the brake lamps (lit the frame the
   pedal goes down, dark through a cruising driver's dither, steady through a corner's dabs, at most
-  3 changes a second under a random pedal), and the blink's rate (60 to 120 a minute, at most 3
+  3 changes a second under a random pedal, free again when sim time goes back), and the blink's rate (60 to 120 a minute, at most 3
   changes a second, steady under reduced motion).
 
 ## Buildings

@@ -210,7 +210,8 @@ traffic driver's pedal is proportional to the speed it wants, so it dithers abou
 its speed, and dabs on and off through a corner: the lamps stay dark through the dither, stay lit
 0.5 s after the pedal's last press, and show no change within 0.35 s of their last, so they change
 at most 3 times in any second (WCAG 2.3.1). From dark they light the frame the pedal goes down. The
-handbrake alone and the pedal up light none.
+handbrake alone and the pedal up light none. When sim time goes back (a state restored, as the
+devtools' replay does), the timings start again.
 
 Unlit, a car's indicators are dark glass (× 0.25, as an unlit signal lamp is): at the 0.7 of its
 other lamps an unlit amber one showed (203, 125, 36) at noon beside a lit one's (255, 159, 48), and

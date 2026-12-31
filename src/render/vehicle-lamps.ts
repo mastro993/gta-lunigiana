@@ -60,7 +60,11 @@ export const brakeLampOf = (
   speed: number,
   now: number,
 ): BrakeLamp => {
-  const shown = was ?? DARK,
+  // Sim time went back (a state restored, as the devtools' replay does): the old timings lie ahead of `now`.
+  const shown =
+      was === undefined || now < was.since || now < was.pressed
+        ? { ...DARK, lit: was?.lit ?? false }
+        : was,
     pressed =
       brakePedal(throttle, speed) && Math.abs(throttle) >= BRAKE_LAMP.press ? now : shown.pressed,
     lit = now - pressed < BRAKE_LAMP.hold
