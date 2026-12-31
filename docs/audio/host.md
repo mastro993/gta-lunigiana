@@ -157,8 +157,8 @@ rain's and the roof's `rate` (0–60 mm/h) and the rain's ground shares, the win
 crickets' `celsius` (−5 to 30 °C), the owl among the birds, the step's `snow`, and the thunder's
 `distance` (30 m to 15 km), `ears` (−400 to 1,000 m), `bolt` and `seed` (1–1,000). Thunder is heard
 from its own distance (the slant range to its channel for an in-cloud flash), at once, aloft, with
-only the cabin's lowpass (its air is in its render). Every one-shot's direct gain is shown and
-played under its `MOST_DB` cap, as the game plays it. The first press starts the audio.
+only the cabin's lowpass (its air is in its render). Every one-shot's direct gain and every held
+voice's is shown and played under its `MOST_DB` cap, as the game plays it. The first press starts the audio.
 
 ### Render all
 
@@ -205,9 +205,10 @@ blackbird's thin "seee" (30 % of its calls) peaks at 0.25 yet is 6 dB louder ove
 "chink" series at 0.5; and a plain meow peaks at 0.126, `MEOW_QUIET` (12 dB) under its yowl.
 
 The page places every sound with the director's own facts: the levels from `levels.ts` through
-`hear` in `hearing.ts`, the source at ear height over open, flat ground with nothing in the way, no
-Doppler, masked against the day's 35 dB(A), and the wind and rain beds and the roof compressed at
-their levels at the ears as `world.ts` does. A train's wheels are heard as its whole 55.6 m length
+`hear` in `hearing.ts`, the source at ear height over open, flat ground with nothing in the way, in
+air at 15 °C (a thunder's render takes its own `celsius`), no Doppler, masked against the day's
+35 dB(A), and the wind and rain beds and the roof compressed at their levels at the ears as
+`world.ts` does. A train's wheels are heard as its whole 55.6 m length
 broadside at that distance, the line source's level there. Its controls' tables (the menus, the
 sliders' ranges, each panel's first params) are in `lab-forms.ts`; the page loads no map.
 Only water is a stand-in: a point source, the river (the Lucido) and the stream (a 4 m one) at their

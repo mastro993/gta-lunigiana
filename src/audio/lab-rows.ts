@@ -402,7 +402,7 @@ const SHOT_RENDERS = {
     ] as const
   ).map(
     ([distance, bolt], i) =>
-      ({ kind: "thunder", distance, ears: EAR_HEIGHT, bolt, seed: i + 1 }) as const,
+      ({ kind: "thunder", distance, ears: EAR_HEIGHT, bolt, seed: i + 1, celsius: 15 }) as const,
   ),
 } satisfies Each<OneShot>
 

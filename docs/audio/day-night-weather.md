@@ -118,7 +118,7 @@ condition thinning it smoothly:
 On 15 July at 15:00, clear and 30 °C, an olive grove 2 km west of Monzone sings at 0.89 of the full
 chorus and a wood above Isolano at all of it, a meadow at the edge of a wood at 0.09; open ground
 with no tree near is silent, as a wood at 900 m and the bore of a road tunnel are. A full chorus
-raises the masking floor: in the grove an idling Panda 80 m off, heard at 22 °C, is lost in it at
+raises the masking floor: in the grove an idling Panda 22 m off, heard at 22 °C, is lost in it at
 30.
 
 ## Bells

@@ -46,9 +46,9 @@ with no swell back up, while the louder channel's sample peak holds at −2.9 to
 0.73 and 1.03 s later (a clunk, then a 5.9 m/s crash on the road, at its cap), a fleeing
 pedestrian cries out 2.65 s later; no console error, no non-finite placement.
 Trains (`?seed=1` and `?seed=2`, 100 s and 75 s from the spawn, the speaker's `hold` wrapped): the
-AI train idling at Monzone holds its two power packs; Via Riolo's bell rings for 19 s from about
-30–35 s in; the train pulls away with its packs under power and its wheels held from 7 s later,
-fading past 20 s after it went by; no console error ([Calibration and mix](calibration.md)
+AI train idling at Monzone is masked, its two power packs held only once it pulls away (56 s in
+at `?seed=1`); Via Riolo's bell rings for 19 s from about 35 s in; the wheels are held from 7 s
+after the packs, all released by 111 s; no console error ([Calibration and mix](calibration.md)
 has the gains).
 Crashes (a Panda driven by CDP keys into a house, a stone wall, a tree and a bank at 5–15 m/s and
 into parked cars at 9–15 m/s, `gta.audio.level()` and each channel's sample peak every 20 ms): the

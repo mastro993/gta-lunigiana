@@ -14,7 +14,8 @@ Sounds of the player's own car are heard from inside it:
 - the engine has its own fixed level (68 dB(A), centred, no Doppler), and its voice switches to
   the cabin tone behind the firewall (a 2.5 kHz lowpass and +4 dB at 120 Hz);
 - the horn (in the grille), the siren (on the roof) and the fire of a car destroyed around them
-  pass the whole cabin, like any outside sound;
+  pass the whole cabin, like any outside sound, the horn and the siren at most 2 dB over gain 1
+  (`MOST_DB`, [Calibration and mix](calibration.md#the-calibration-table));
 - its crashes, scrapes, doors, starter and the thud of a person it hits pass none, but their
   street reverb and their echoes come back from outside and pass the whole cabin (its blast is
   always heard on foot: the sim throws the driver out of the door in the step it blows up);
@@ -35,7 +36,8 @@ game, idling −53.9 dBFS and under power −37.4 to −37.8, its idling engines
 bed. Now, seed 1, the output's level over 3 s: the cab idling at Monzone −31.3 dBFS and under full
 power at 9.8 and 15.5 m/s −14.9 and −14.6, against the Carabinieri car's −28.6 idling and −13.5
 with W held and −42.4 on foot at the start; the idling pack plays 9 dB over the wind bed. The horn
-plays from the roof 2.6 m ahead through the cab (8.5 dB over gain 1; −12.1 dBFS held). A car the
+plays from the roof 2.6 m ahead through the cab, at most 2 dB over gain 1 (`MOST_DB.trainHorn`, about
+−18.6 dBFS held), no louder than an AI train's honk beside the train. A car the
 player's train strikes crashes as the player's own car's crash (open, at its cap) and grinds along
 it as their own scrape. Getting in and out of a train plays no door and no starter (its engines
 idle already).
@@ -148,11 +150,11 @@ At most this many continuous voices of each kind play, the loudest at the ears f
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 8 | 4 | 2 | 3 | 2 | 2 | 2 | 4 | 1 | 1 | 1 | 1 | 1 | 2 | 2 | 2 | 1 |
 
-An engine ranks, and is masked, at its gain law's level for its revs, load and damage
-(`engineQuiet`): an idling one 11 dB under one at the redline under full load (2 dB more at full
-damage), so a car revving 100 m away keeps its voice over idling ones 40–54 m away. A train's two
-power packs share the engines' 8; its wheels rank at 30 dB under per decade of speed under 130
-km/h (`railsQuiet`), its brakes by their squeal (`brakesQuiet`). A voice held in
+An engine ranks, and is masked, at the level its voice plays at its revs, load and damage
+(`engineQuiet`, A-weighted): an idling one 23–29 dB under one at the redline under full load (2 dB
+more at full damage), so a car revving 100 m away keeps its voice over idling ones 12–22.5 m
+away. A train's two power packs share the engines' 8; its wheels rank at 30 dB under per decade
+of speed under 130 km/h (`railsQuiet`), its brakes by their squeal (`brakesQuiet`). A voice held in
 the last frame ranks 3 dB louder (`KEEP_DB`), so two near-equal engines do not swap every frame
 (each swap would build a new voice). At the hour, only the 4 loudest bell towers in earshot ring
 (`TOWERS`).
@@ -186,9 +188,10 @@ sound), so it does not echo. Rock is in sight from about half of the map. Up to 
 strongest first and at least 45° apart:
 
 - delay 2d/c after the direct sound;
-- loss 20·log10(2d) + air absorption (0.0041 dB/m at 1 kHz) + 10 dB off the rock; always at least
-  10 dB under the direct sound (natural cliffs return 10–20 dB under it), which is what a distant
-  source's echo gets;
+- loss 20·log10(2d) + the air's absorption at 1 kHz at the ears' temperature (0.0041 dB/m at
+  15 °C, 0.0074 at 30 °C; added in `frame.ts`, so `echoesAt` keeps none) + 10 dB off the rock;
+  always at least 10 dB under the direct sound (natural cliffs return 10–20 dB under it), which is
+  what a distant source's echo gets;
 - times the open share around the ears, 1 − street: facades hide the faces, so a narrow street
   hears none;
 - panned toward the face, low-passed at the direct sound's cutoff or the echo path's air cutoff,
