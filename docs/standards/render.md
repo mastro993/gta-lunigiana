@@ -31,7 +31,9 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
     green, the towns blue-grey under slate buildings, water cyan, the sea deep blue and the roads
     cream; the minimap 16:9, as a game's radar ([The minimap](../architecture/hud.md#the-minimap));
     the places named as a game map names them, white condensed names with a dark outline centred
-    on the place with no dot, sized by importance ([Labels](../architecture/hud-map.md#labels)); and
+    on the place with no dot, sized by importance ([Labels](../architecture/hud-map.md#labels)),
+    zoomed out the towns alone and the villages, then the hamlets, with the zoom
+    ([Names and blips by zoom](../architecture/hud-map.md#names-and-blips-by-zoom)); and
     round blips of the project's own drawing on stations, fuel, food and drink, shops, banks, post
     offices and landmarks, on both maps, with a legend on the full map
     ([Blips](../architecture/hud-map.md#blips)).

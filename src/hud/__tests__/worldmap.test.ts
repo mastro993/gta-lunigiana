@@ -6,7 +6,7 @@ import { mapForSearch } from "../../maps.ts"
 import { districtAt, inPlay, MAP } from "../../sim/map/index.ts"
 import { nameWidth } from "../map-font.ts"
 import { fitMap, wholeMap } from "../map-view.ts"
-import { makeWorldMap, mapLabels, PLACES } from "../worldmap.ts"
+import { ASKED, makeWorldMap, mapLabels, outlined, PLACES } from "../worldmap.ts"
 
 test("places: the villages, hamlets and peaks the user asked for, one place each, each in play and in the HUD district of its name", () => {
   // worldmap.map-test.ts checks that the full map draws them, and that two places of one name far
@@ -66,7 +66,7 @@ test("zoomed in, the map names only the places on its frame, inside it, and name
   assert.ok(labels.some((l) => !whole.has(l.name)))
 })
 
-test("the whole map's names stay inside the room within the margins across, a hamlet's or a peak's inside the frame", () => {
+test("the whole map's names stay inside the room within the margins across", () => {
   for (const [width, height] of [
     [1920, 1080],
     [1280, 720],
@@ -79,6 +79,27 @@ test("the whole map's names stay inside the room within the margins across, a ha
       assert.ok(l.box.x0 >= within.x0 && l.box.x1 <= within.x1, `${l.name} at ${width}x${height}`)
     }
   }
+})
+
+test("as on a game's map, the names come with the zoom: the towns alone zoomed out, the villages and the asked-for places from 1 km 30 px, the hamlets and peaks from 1 km 80 px, the player's place at any zoom", () => {
+  const screen = { bounds: MAP.bounds, width: 1280, height: 720 }
+  const p = PLACES.find((q) => q.name === "Gragnola")!
+  /** The names' ranks drawn at `scale` px/m, zoomed on Gragnola, for a player in `here`. */
+  const at = (scale: number, here?: string) => {
+    const fit = fitMap(screen, { zoom: scale / fitMap(screen).scale, x: p.x, y: p.y })
+    return mapLabels(fit, here)
+  }
+  // Cities and towns are ranks 0 and 1, villages 2, hamlets 3 and peaks 4 (`RANKS`).
+  assert.ok(at(0.029).every((l) => l.place.rank <= 1))
+  const middle = at(0.031)
+  assert.ok(middle.some((l) => l.place.rank === 2))
+  assert.ok(middle.every((l) => l.place.rank <= 2 || ASKED.has(l.name)))
+  assert.ok(at(0.081).some((l) => l.place.rank === 3))
+  const hamlet = PLACES.find((q) => q.rank === 3 && !ASKED.has(q.name))!
+  assert.ok(
+    mapLabels(fitMap(screen), hamlet.name).some((l) => l.name === hamlet.name),
+    `${hamlet.name}, the player's place, named on the whole map`,
+  )
 })
 
 test("the full map's canvases take no letter-spacing from the HUD, so Chrome lays the names out as wide as the tests measure them", () => {
@@ -167,4 +188,19 @@ test("every place the full map names is spelled in characters the names' font's 
       .map((c) => `${p.name}: ${c}`),
   )
   assert.deepEqual(strays, [])
+})
+
+test("a name is drawn no wider than the names' font measures it, so in a fallback face it is squeezed into its room, not over another's", () => {
+  const drawn: Array<[string, number | undefined]> = []
+  const ctx = {
+    strokeStyle: "",
+    fillStyle: "",
+    strokeText: (text: string, _x: number, _y: number, most?: number) => drawn.push([text, most]),
+    fillText: (text: string, _x: number, _y: number, most?: number) => drawn.push([text, most]),
+  } as unknown as CanvasRenderingContext2D
+  outlined(ctx, "Gragnola", 0, 0, nameWidth("Gragnola", 15), 0xffffff)
+  assert.deepEqual(drawn, [
+    ["Gragnola", nameWidth("Gragnola", 15) + 0.5],
+    ["Gragnola", nameWidth("Gragnola", 15) + 0.5],
+  ])
 })

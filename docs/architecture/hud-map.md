@@ -118,10 +118,28 @@ and Pizzo d'Uccello) are placed with the majors, ranked between the towns and th
 (`VILLAGE − 0.5`), and a hamlet's or a peak's name among them may take the corners round its point
 as a village's does (the user's choice on issue #21): placed after the villages (`HAMLET − 0.5`,
 issue #22's rank), Colognola found no side free of the villages round it at 1920 × 1080 on a
-taller map. The majors among them keep their own ranks. A small screen names the rest of the
-places with the zoom, not with smaller labels (the user's choice): the whole map fitted names
-every town on every screen, and zoomed on a place it leaves out, the frame names it
-(`worldmap.map-test.ts` checks both, and that some are left out, so it checks something).
+taller map. The majors among them keep their own ranks.
+
+## Names and blips by zoom
+
+As on a game's map, the full map shows more with the zoom (the user's choice, 2026-12-31: zoomed
+out, the big places alone, so the map is not crowded). Each kind of place and blip shows from a
+zoom in px/m, not in times the fit, so every screen is as crowded at a zoom (`MIDDLE` and `CLOSE`
+in `worldmap.ts`):
+
+| From | Names | Blips |
+|---|---|---|
+| any zoom | cities and towns, and the player's place | stations |
+| 0.03 px/m (1 km 30 px) | villages and the places the user asked for | fuel, pharmacies, banks, post offices, landmarks, viewpoints |
+| 0.08 px/m (1 km 80 px) | hamlets and peaks | food and drink, shops |
+
+Fitted, the whole map is 0.019 px/m at 1920 × 1080, 0.012 at 1280 × 720 and 0.0054 on an 844 ×
+390 phone, so it names Lunigiana's 8 towns alone on every screen; the villages come from 1.6, 2.5
+and 5.6 times the fit, and the hamlets from 4.2, 6.7 and 15. Smaller labels were not the answer
+for a small screen (the user's choice on issue #22): there too the names come with the zoom.
+Zoomed on any village or asked-for place, the frame names it from three times the fit at 1920 ×
+1080, four at 1280 × 720 and 1280 × 800, and nine on a phone, where the towns and the villages
+round it can crowd it out before (`worldmap.map-test.ts`).
 
 ## Placing the labels
 
@@ -140,8 +158,12 @@ takes the one that takes the least room from the hamlets and peaks (`roomTaken`:
 sides it overlaps, and all of a place's when it covers its point), the earlier on a tie. When that
 leaves out a town or the player's place, the majors are placed again rank by rank, the player's
 place, the towns, then the villages, each name on its first free side clear of its rank's points
-still to place, and that stands if it names more of the firsts, the towns and the player's place,
-so a crowded map (a phone) names the place the player is in and the towns before the villages. A
+still to place, and that stands if it names the player's place where together did not, or, both
+naming it or neither, more of the towns, so a crowded map (a phone) names the place the player is
+in first, then the towns, before the villages. With the zoom tiers, a phone's whole map names the
+towns alone, and a player in Romito Magra, Trebiano, Ressora, Molino del Piano or
+Colombiera-Molicciara, among the plain's towns, found their place named only rank by rank, at the
+cost of a town's name (2026-12-31). A
 village left out alone, or a player's place no order names, keeps the majors named together:
 sending them all rank by rank then left out more villages. The hamlets, then the peaks, always go
 after, rank by rank in the same way. A place with no side free, or whose point lies under a name or
@@ -177,8 +199,8 @@ pharmacies and doctors, banks and ATMs, post offices, castles, ruins, manors, mu
 attractions, viewpoints, food and drink (restaurants, bars, cafés, fast food, pubs, ice cream), and
 any shop but a vacant one (the user's choice of the four groups, 2026-12-31). A blip is drawn
 only where it covers no name, the north arrow, the scale bar or a blip drawn before it (`placeBlips`,
-on a grid of its diameter), so the whole map shows a few in each town and zooming in shows more:
-of Lunigiana's 1,315, placing them all on the whole map took 1.2 ms in Node (median of 30,
+on a grid of its diameter), so zooming in shows more, as do the kinds that come with the zoom
+([Names and blips by zoom](#names-and-blips-by-zoom)): of Lunigiana's 1,315, placing them all on the whole map took 1.2 ms in Node (median of 30,
 2026-12-31). On the full map a blip is 16 px across (`BLIP_R` 8), drawn after the names; on the
 minimap, 18 CSS px across, upright as the map turns, on their own canvas over the map at three
 times its resolution, clear of the player's arrow. The full map's legend lists each kind's blip

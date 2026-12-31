@@ -184,16 +184,14 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
   `src/hud/__tests__/minimap.map-test.ts`: a tile's canvas, painted from only that tile's vectors,
   getting every fill and stroke the whole map would draw on it, in order and alike;
   `worldmap.map-test.ts`: the names the full map draws over the whole
-  map's places with the player at the start: every town on 1920 × 1080, 1280 × 720, 1280 × 800 and
-  844 × 390 screens, and every one of the 11 asked-for places and most of the towns and villages
-  (fewer than half left out for the zoom to name) at 1920 × 1080; zoomed on each village and
-  asked-for place the fitted map leaves out (4 times at 1280 × 720, 3 times at 1280 × 800, 8
-  times on the phone), the frame naming it, and some
-  being left out so the check checks something; two places of
+  map's places with the player at the start: the whole map fitted naming the towns and no other
+  place on 1920 × 1080, 1280 × 720, 1280 × 800 and 844 × 390 screens; zoomed on each village and
+  asked-for place (3 times at 1920 × 1080, 4 at 1280 × 720 and 1280 × 800, 9 on the phone), the
+  frame naming it; two places of
   one name far apart being two (Sarzana's village Castello and Bagnone's hamlet, Zeri's hamlet,
   Aulla's Groppo and Bagnone's, while OSM's two Argigliano nodes stay one); and a player in each
   village's or asked-for place's district finding it named at all three sizes, but Monzone, whose
-  dot lies in Monzone Alto, one of the start's districts that name no place (the first check finds
+  point lies in Monzone Alto, one of the start's districts that name no place (the zoomed check finds
   it named there); `worldmap-cesena.map-test.ts`: the Cesena city appears at 1920 × 1080, 1280 × 720 and
   844 × 390; `src/audio/__tests__/places.map-test.ts`: the ambience over the whole map and
   its dogs and owls; `src/audio/places/__tests__/track.map-test.ts`: the rails' joints and

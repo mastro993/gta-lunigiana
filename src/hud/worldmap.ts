@@ -12,7 +12,7 @@ import { type MapId, mapForSearch } from "../maps.ts"
 import { css, PALETTE } from "../render/palette.ts"
 import { districtAt, inPlay, MAP } from "../sim/map/index.ts"
 import { fetchFile } from "../stream.ts"
-import { BLIP_KINDS, BLIP_NAMES, blips, paintBlip, placeBlips } from "./blips.ts"
+import { BLIP_KINDS, BLIP_NAMES, type BlipKind, blips, paintBlip, placeBlips } from "./blips.ts"
 import { placeLabels } from "./labels.ts"
 import { makeMapDetail } from "./map-detail.ts"
 import { NAME_FONT, nameWidth } from "./map-font.ts"
@@ -43,17 +43,29 @@ export interface Place {
 }
 
 /**
+ * The zooms, px/m, from which the full map shows the middle tier (villages, the places the user
+ * asked for, and the services' and sights' blips: 1 km 30 px) and the close one (hamlets, peaks,
+ * food and drink, and shops: 1 km 80 px). As on a game's map, zoomed out it names the towns alone
+ * and the detail comes with the zoom (the user's choice, 2026-12-31). Set in px/m, not in times
+ * the fit, so every screen is as crowded at a zoom: fitted on 1280 × 720 (0.012 px/m), the middle
+ * tier shows from about 2.5 times the fit and the close one from about 6.7.
+ */
+const MIDDLE = 0.03,
+  CLOSE = 0.08
+
+/**
  * The kinds of place the full map names, in the order their labels are placed, each with its
- * label's look: the name's size, the room kept round its point, px, and its colour. As on a game's
- * map, a name stands on its place with no dot, white with a dark outline in a condensed bold face (`NAME_FONT`), larger as the place
- * matters more: cities and towns, then villages, then hamlets, and the peaks in pale stone.
+ * label's look: the name's size, the room kept round its point, px, and its colour, and the zoom it
+ * is named from (`from`, px/m). As on a game's map, a name stands on its place with no dot, white
+ * with a dark outline in a condensed bold face (`NAME_FONT`), larger as the place matters more:
+ * cities and towns, then villages, then hamlets, and the peaks in pale stone.
  */
 const RANKS = [
-  { kind: "place=city", size: 18, point: 6, hex: PALETTE.marbleWhite },
-  { kind: "place=town", size: 18, point: 6, hex: PALETTE.marbleWhite },
-  { kind: "place=village", size: 15, point: 6, hex: PALETTE.marbleWhite },
-  { kind: "place=hamlet", size: 12, point: 4, hex: PALETTE.marbleWhite },
-  { kind: "natural=peak", size: 12, point: 4, hex: PALETTE.limestone },
+  { kind: "place=city", size: 18, point: 6, hex: PALETTE.marbleWhite, from: 0 },
+  { kind: "place=town", size: 18, point: 6, hex: PALETTE.marbleWhite, from: 0 },
+  { kind: "place=village", size: 15, point: 6, hex: PALETTE.marbleWhite, from: MIDDLE },
+  { kind: "place=hamlet", size: 12, point: 4, hex: PALETTE.marbleWhite, from: CLOSE },
+  { kind: "natural=peak", size: 12, point: 4, hex: PALETTE.limestone, from: CLOSE },
 ] as const
 const rankOf = (kind: string) => RANKS.findIndex((r) => r.kind === kind)
 /** The village's rank (the first after cities and towns) and the hamlet's (the first not a major). */
@@ -132,10 +144,42 @@ const northOf = ({ frame }: Fit) => ({ x: frame.x1 - 20, y: frame.y0 + 12 })
 
 /** A blip's radius on the full map, px. */
 const BLIP_R = 8
+/** The zoom each kind's blips show from on the full map, px/m: the stations always. */
+const BLIP_FROM: Readonly<Record<BlipKind, number>> = {
+  train: 0,
+  fuel: MIDDLE,
+  health: MIDDLE,
+  bank: MIDDLE,
+  post: MIDDLE,
+  landmark: MIDDLE,
+  view: MIDDLE,
+  food: CLOSE,
+  shop: CLOSE,
+}
 /** The legend's rows: each kind's blip and its names, `LEGEND_ROW` px apart. */
 const LEGEND_ROW = 24
 /** How wide the legend is, px: drawn only where the left margin holds it. */
 const LEGEND_WIDTH = 150
+
+/**
+ * Draws `text` at (x, y) in the current font, outlined in the outline colour and filled in `hex`,
+ * no wider than `width`, as `nameWidth` measured it: drawn in a fallback face (the names' own not
+ * yet in, or failed), a name is squeezed into the room it was placed in rather than crossing
+ * another's. A hair over `width` keeps the names' own face from being squeezed by rounding.
+ */
+export const outlined = (
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  width: number,
+  hex: number,
+) => {
+  ctx.strokeStyle = css(PALETTE.outline)
+  ctx.strokeText(text, x, y, width + 0.5)
+  ctx.fillStyle = css(hex)
+  ctx.fillText(text, x, y, width + 0.5)
+}
 
 /**
  * The blips' legend, a game map's key: each kind's blip with its Italian name and its English one
@@ -147,21 +191,16 @@ const paintLegend = (ctx: CanvasRenderingContext2D, { frame }: Fit) => {
   const x = frame.x0 - LEGEND_WIDTH - 16
   ctx.textAlign = "left"
   ctx.textBaseline = "middle"
-  ctx.lineWidth = 4
-  ctx.strokeStyle = css(PALETTE.outline)
   BLIP_KINDS.forEach((kind, k) => {
     const y = frame.y0 + BLIP_R + k * LEGEND_ROW,
       [it, en] = BLIP_NAMES[kind]
     paintBlip(ctx, kind, x + BLIP_R, y, BLIP_R)
+    ctx.lineWidth = 4
     ctx.font = `700 15px ${NAME_FONT}`
-    ctx.strokeText(it, x + 2 * BLIP_R + 8, y)
-    ctx.fillStyle = css(PALETTE.marbleWhite)
-    ctx.fillText(it, x + 2 * BLIP_R + 8, y)
+    outlined(ctx, it, x + 2 * BLIP_R + 8, y, nameWidth(it, 15), PALETTE.marbleWhite)
     const after = x + 2 * BLIP_R + 8 + nameWidth(it, 15) + 5
     ctx.font = `700 12px ${NAME_FONT}`
-    ctx.strokeText(en, after, y + 1)
-    ctx.fillStyle = css(PALETTE.stoneLight)
-    ctx.fillText(en, after, y + 1)
+    outlined(ctx, en, after, y + 1, nameWidth(en, 12), PALETTE.stoneLight)
   })
 }
 
@@ -215,8 +254,9 @@ interface MapLabel {
 
 /**
  * The place names the full map paints over the map fitted as `fit`, measured in the names' font
- * (`nameWidth`): each place whose point is on the frame (the part of the map on screen) named
- * centred on it, else above it, below it, right or left of it, else (a city, town or village)
+ * (`nameWidth`): each place whose point is on the frame (the part of the map on screen), at its
+ * kind's zoom or closer (`from`; a place the user asked for from the middle tier's, the player's
+ * place at any zoom), named centred on it, else above it, below it, right or left of it, else (a city, town or village)
  * above or below it to the right or the left; one with no side free is left out (`placeLabels`).
  * No dot is drawn, but each place keeps the room round its point (`point`) as the dot took: a name
  * may stand on its own place, never on another's, which would read as that place's. The place named `first` (the player's district, as the header names it) is
@@ -235,6 +275,9 @@ export const mapLabels = (fit: Fit, first?: string): Array<MapLabel> => {
       const x = fit.ox + (p.x - bounds.minX) * fit.scale,
         y = fit.oy + (bounds.maxY - p.y) * fit.scale
       if (x < frame.x0 || x > frame.x1 || y < frame.y0 || y > frame.y1) return []
+      const from = RANKS[p.rank]!.from
+      if (p.name !== first && fit.scale < (ASKED.has(p.name) ? Math.min(from, MIDDLE) : from))
+        return []
       const look = RANKS[p.rank]!,
         major = p.major || p.name === first,
         { x0, x1 } = major ? across : frame
@@ -404,10 +447,7 @@ export const makeWorldMap = (
         y = (l.box.y0 + l.box.y1) / 2
       ctx.font = `700 ${l.look.size}px ${NAME_FONT}`
       ctx.lineWidth = 4
-      ctx.strokeStyle = css(PALETTE.outline)
-      ctx.strokeText(l.name, x, y)
-      ctx.fillStyle = css(l.look.hex)
-      ctx.fillText(l.name, x, y)
+      outlined(ctx, l.name, x, y, l.box.x1 - l.box.x0 - 2 * PAD, l.look.hex)
     }
 
     // The blips, round icons on the places a game map marks, where they crowd no name, the north
@@ -415,7 +455,11 @@ export const makeWorldMap = (
     const shown = blips().flatMap((b) => {
       const x = px(b.x),
         y = py(b.y)
-      return x >= frame.x0 && x <= frame.x1 && y >= frame.y0 && y <= frame.y1
+      return fit.scale >= BLIP_FROM[b.kind] &&
+        x >= frame.x0 &&
+        x <= frame.x1 &&
+        y >= frame.y0 &&
+        y <= frame.y1
         ? [{ ...b, x, y }]
         : []
     })
@@ -443,7 +487,7 @@ export const makeWorldMap = (
     ctx.fillRect(bx, by - 4, 2, 11)
     ctx.fillRect(bx + bar - 2, by - 4, 2, 11)
     ctx.textAlign = "left"
-    ctx.fillText(barText, bx + bar + 8, by - 5)
+    ctx.fillText(barText, bx + bar + 8, by - 5, nameWidth(barText, 16) + 0.5)
 
     // The player, on the blinking canvas above everything, in red: no label is red, so it never
     // melts into a village name. Zoomed away from them, it is not drawn.

@@ -153,11 +153,12 @@ const placeGroup = (
  * its dot. The majors (the player's place, cities, towns and villages) go first, together
  * (`placeGroup`): each name clear of the `fixed` boxes (the north arrow, the scale bar), of the
  * majors' names and dots, and on the free side that takes the least room from the hamlets and
- * peaks. When that leaves out a city, town or the player's place and placing the majors rank by
- * rank (the player's place, cities and towns, then villages, each name on its first free side)
- * names more of those, rank by rank stands, so a crowded map names the player's place, cities and
- * towns before the villages; a village left out, or a city, town or the player's place no order
- * names, keeps the majors named together. The hamlets, then the peaks, go after, rank by rank.
+ * peaks. When that leaves out a city, town or the player's place, the majors are placed again rank
+ * by rank (the player's place, cities and towns, then villages, each name on its first free side),
+ * and that stands if it names the player's place where together did not, or, both naming it or
+ * neither, more of the cities and towns: a crowded map names the player's place first, then the
+ * cities and towns, before the villages. A village left out, or a city, town or the player's place
+ * no order names, keeps the majors named together. The hamlets, then the peaks, go after, rank by rank.
  */
 export const placeLabels = (
   labels: ReadonlyArray<Label>,
@@ -180,10 +181,19 @@ export const placeLabels = (
   /** How many of the cities, towns and the player's place `placed` names. */
   const firsts = (placed: ReadonlyArray<number | undefined>) =>
     majors.filter((i) => labels[i]!.first && placed[i] !== undefined).length
+  /** Whether `placed` names the player's place (rank -1), if there is one. */
+  const here = (placed: ReadonlyArray<number | undefined>) =>
+    majors.some((i) => labels[i]!.rank < 0 && placed[i] !== undefined)
   let { placed, taken } = placeMajors(true)
   if (firsts(placed) < majors.filter((i) => labels[i]!.first).length) {
     const ranked = placeMajors(false)
-    if (firsts(ranked.placed) > firsts(placed)) ({ placed, taken } = ranked)
+    // The player's place first, then the more of the firsts.
+    if (
+      here(ranked.placed) === here(placed)
+        ? firsts(ranked.placed) > firsts(placed)
+        : here(ranked.placed)
+    )
+      ({ placed, taken } = ranked)
   }
   for (const group of byRank(minors)) placeGroup(labels, group, taken, placed)
   return placed

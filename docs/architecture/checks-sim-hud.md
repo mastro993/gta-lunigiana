@@ -279,14 +279,17 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   bridge of the built maps in `location.map-test.ts`); `src/hud/__tests__/worldmap.test.ts`: the places the user asked
   for, one place each, each in play and in the HUD district of its name; zoomed in, only the
   places on the frame named, inside it, some the whole map leaves out among them; the whole map's
-  names inside the room within the margins and a hamlet's or a peak's inside the frame; and the
+  names inside the room within the margins; the names coming with the zoom (the towns alone, the
+  villages and asked-for places from 0.03 px/m, the hamlets from 0.08, the player's place at any
+  zoom); and the
   full map's canvases free of the HUD's letter-spacing, a name centred on its place as wide as
   the names' font measures it, every place spelled in characters the font's table holds, and the
   player marker's blinking, which ends with the map's closing; `labels.test.ts`: the labels (ranks in
   order, the fewest free sides first, each name on its first free side and never over a dot but
   its own on its `onDot` side, a dot under a name going with its label; the majors named together, a town's name taking its
   second side to leave a village its only one, on the side that leaves the hamlets the most room,
-  rank by rank, the town first, when together they leave out a town, and together still when a
+  rank by rank, the town first, when together they leave out a town, the player's place named
+  rather than a town that wants the same room, and together still when a
   village or the player's place no order names is left out; crowded, where the same rule tested on
   every pair of boxes puts them, and twice as many for about twice the tests);
   `map-view.test.ts`: the fit inside the margins, centred, north up and its aspect kept, and the
