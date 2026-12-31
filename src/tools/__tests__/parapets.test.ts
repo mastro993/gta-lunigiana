@@ -9,14 +9,14 @@ import { parapets } from "../parapets.ts"
 import type { Grid } from "../terrain.ts"
 import { parapetFaults, type ShippedRoad } from "./parapets.ts"
 
-/** A road as the build carries it (`f`) and as the map ships it, its profile `z` per vertex. */
+/** A road as the build carries it (`f`) and as the map ships it, its profile `z` per vertex, a bridge or in a tunnel `as` says. */
 const road = (
   id: number,
   cls: RoadClass,
   w: number,
   pts: ReadonlyArray<readonly [number, number]>,
   z: ReadonlyArray<number>,
-  bridge?: true,
+  as?: "bridge" | "tunnel",
 ) => {
   const f: RoadF = {
     id,
@@ -24,7 +24,7 @@ const road = (
     w,
     surface: "asphalt",
     private: false,
-    ...(bridge ? { bridge } : {}),
+    ...(as === undefined ? {} : { [as]: true }),
     pts: pts.map(([x, y]) => ({ x, y })),
   }
   const shipped: ShippedRoad = { ...f, pts: pts.flat(), z }
@@ -44,7 +44,7 @@ const DECK = road(
     [60, 0],
   ],
   [150, 150, 150, 150],
-  true,
+  "bridge",
 )
 const UNDER = road(
   2,
@@ -225,7 +225,10 @@ test("parapetFaults reads a road at grade where the parapet stands: one ending w
   const roads = [DECK, SIDE],
     climb = grid((x) => Math.min(158, Math.max(140, 140 + 1.5 * (x - 10)))),
     level = levelOf(roads, climb)
-  const walls = (p: ReturnType<typeof build>) => ({ walls: p.walls, levels: p.levels })
+  const walls = (p: ReturnType<typeof build>) => ({
+    walls: p.walls,
+    levels: p.levels,
+  })
   assert.deepEqual(
     parapetFaults(
       roads.map((r) => r.shipped),
@@ -261,7 +264,7 @@ test("parapets: each piece within 0.1 m of its deck's top all along it, and a de
         [100, 0],
       ],
       [130, 136],
-      true,
+      "bridge",
     ),
     upper = road(
       2,
@@ -272,7 +275,7 @@ test("parapets: each piece within 0.1 m of its deck's top all along it, and a de
         [100, 9],
       ],
       [132.15, 138.15],
-      true,
+      "bridge",
     ),
     roads = [lower, upper],
     level = levelOf(roads),
@@ -298,4 +301,78 @@ test("parapets: each piece within 0.1 m of its deck's top all along it, and a de
     ),
     [],
   )
+})
+
+// Regression: at Gragnola, Via Borgo Lucido runs off its 3.4 m bridge into a passage under a house
+// through 2.2 m at grade, and nothing walled that piece: a car drove off it into the river.
+test("parapets run on along a mouth link to its tunnel's mouth, joined to its deck's, and along no piece a vehicle stands on whole", () => {
+  // A 3.4 m deck along y 0 to x 20 over the valley, a 5 m road at grade on the bank from there into
+  // a 5 m tunnel at x 22.2 (or x 23, past the shortest vehicle's length).
+  const linked = (mouth: number) => [
+    road(
+      5,
+      "unclassified",
+      3.4,
+      [
+        [0, 0],
+        [20, 0],
+      ],
+      [150, 150],
+      "bridge",
+    ),
+    road(
+      6,
+      "unclassified",
+      5,
+      [
+        [20, 0],
+        [mouth, 0],
+      ],
+      [150, 150],
+    ),
+    road(
+      7,
+      "unclassified",
+      5,
+      [
+        [mouth, 0],
+        [30, 0],
+      ],
+      [150, 150],
+      "tunnel",
+    ),
+  ]
+  const bank = grid((x) => (x < 20 ? 130 : 150)),
+    roads = linked(22.2),
+    { walls, levels } = build(roads, bank)
+  // Along both sides of the link, 2.75 m off its line, and from each of the deck's parapets, 1.95 m
+  // off, 2.5 m back from its end, to them: at the link's top, 150.14 m, to 0.1 m.
+  for (const [x, y] of [
+    [21.1, 2.75],
+    [21.1, -2.75],
+    [18.75, 2.35],
+    [18.75, -2.35],
+  ] as const)
+    assert.deepEqual(levelsAt(walls, levels, x, y), [150.1], `at (${x}, ${y})`)
+  const level = levelOf(roads, bank),
+    shipped = roads.map((r) => r.shipped)
+  assert.deepEqual(parapetFaults(shipped, { walls, levels }, level), [])
+  // Without the link's walls: open along it.
+  const kept = levels.flatMap((_, w) =>
+    Math.abs(Math.abs(walls[4 * w + 1]!) - 2.75) < 0.1 ? [] : [w],
+  )
+  assert.match(
+    parapetFaults(
+      shipped,
+      {
+        walls: kept.flatMap((w) => walls.slice(4 * w, 4 * w + 4)),
+        levels: kept.map((w) => levels[w]!),
+      },
+      level,
+    )[0]!,
+    /^unclassified mouth link 6: open where no road on its level reaches it/,
+  )
+  // A piece 3 m long is a road at grade: nothing walls it.
+  const longer = build(linked(23), bank)
+  assert.deepEqual(levelsAt(longer.walls, longer.levels, 21.5, 2.75), [])
 })
