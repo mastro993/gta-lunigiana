@@ -157,7 +157,8 @@ downmix (L + R) / 2, which reads a centred voice at its per-channel level, 3 dB 
 before the pan, and a panned one lower):
 
 - on foot in Monzone's street the valley sits near −40 dBFS (the wind bed at the 35 dB(A)
-  background, the Lucido behind the houses), a meadow near −36, a windy ridge near −31;
+  background, the Lucido behind the houses), a meadow near −43 by day and −37 on a warm August
+  night, its crickets singing, a windy ridge near −31;
 - the player's own walking steps peak near −22 dBFS (−20 at the loudest);
 - the Lucido 15 m away in the clear reads −25; behind the houses it plays 15 dB lower through a
   2.8 kHz lowpass;

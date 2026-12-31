@@ -36,10 +36,12 @@ rail).
 Few 1969 and Hill 1968 (thunder's string of pearls and its channel), Wischmeier and Smith (rain's
 kinetic energy), Sato et al. 2020 (rain's level outdoors), Medwin and Nystuen 1992 (rain on water),
 Albert, CRREL (sound over snow), Thomas et al. 2002 (the dawn chorus), the BTO on the tawny owl's
-calls, and for the ash cicada Pinto-Juma et al. 2005 (its song), Patterson and Cavallini 1996 and
-Patterson et al. 1997 (its chorus's level and density), ten years of first and last songs in the
-Maremma (Ecologia Balkanica 2014) and Cano-Barbacil and Cano Sánchez 2025 (the air and wind it sings
-in, Madrid).
+calls; for the Italian tree cricket Pfeifer 2001 and Sander 1995 (it sings by the light, from about
+sunset to dawn), Köhler and Krech 2021 and the species sheets of orthoptera.ch and France's
+Observatoire de la faune (its adults' months); and for the ash cicada Pinto-Juma et al. 2005 (its
+song), Patterson and Cavallini 1996 and Patterson et al. 1997 (its chorus's level and density), ten
+years of first and last songs in the Maremma (Ecologia Balkanica 2014) and Cano-Barbacil and Cano
+Sánchez 2025 (the air and wind it sings in, Madrid).
 
 ## Crashes
 
