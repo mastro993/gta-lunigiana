@@ -543,7 +543,7 @@ html.gamepad #settings :focus,
 /* !important: the mode outranks each element's own display (#title .keys is a grid). */
 html:not(.touch) .for-touch,
 html.touch .for-keys,
-/* The hints of the device used last (html.gamepad, set in hud.ts): a gamepad's in place of the keys' or the touch screen's. */
+/* The hints of the device used last (html.gamepad, set in main.ts): a gamepad's in place of the keys' or the touch screen's. */
 html:not(.gamepad) .for-gamepad,
 html.gamepad .not-gamepad {
   display: none !important;

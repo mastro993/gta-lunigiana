@@ -320,8 +320,10 @@ const routes = {
 }
 /** Hides the title card, set once the card can go. */
 let dismissTitle = (): void => {}
-const menus = makePadMenus(Gamepad.actions(pads, menuBindings), {
+const menus = makePadMenus(Gamepad.pads(pads, menuBindings, 4), {
   ...routes,
+  // hud.css shows the gamepad's hints in place of the keys'.
+  hints: (gamepad) => document.documentElement.classList.toggle("gamepad", gamepad),
   pressed: speaker.unlock,
   play: () => dismissTitle(),
   settings,

@@ -7,19 +7,25 @@ import { ACTIONS, mergeControls, padBindings } from "../../sim/controls.ts"
 import { makePadMenus, menuBindings, padHost, padInPlay } from "../gamepad.ts"
 import type { Overlays } from "../hud.ts"
 
+/** A window with the pads that `reads` give. */
+const hostOf = (...reads: ReadonlyArray<() => Gamepad.PadReading | null>) =>
+  padHost({
+    navigator: { getGamepads: () => reads.map((read) => read()) },
+  } as unknown as Window)
+
 /** A pad a test holds in its hands: buttons by name, the triggers' pull, the left stick; unplugged while `connected` is false. */
-const fakePad = () => {
+const fakePad = (index = 0) => {
   const pad = {
     connected: true,
     down: new Set<Gamepad.Button>(),
     pulls: { leftTrigger: 0, rightTrigger: 0 } as Partial<Record<Gamepad.Button, number>>,
     stick: [0, 0] as [number, number],
   }
-  const getGamepads = () => [
+  const read = () =>
     pad.connected
       ? {
           id: "test pad",
-          index: 0,
+          index,
           connected: true,
           mapping: "standard",
           buttons: Gamepad.buttonNames.map((name) => {
@@ -28,17 +34,20 @@ const fakePad = () => {
           }),
           axes: [...pad.stick, 0, 0],
         }
-      : null,
-  ]
-  return { pad, host: padHost({ navigator: { getGamepads } } as unknown as Window) }
+      : null
+  return { pad, read, host: hostOf(read) }
 }
 
 /** The pad's menus over a title card, a map and settings that only note what they are told. */
 const menusOf = (host: Gamepad.GamepadHost) => {
   const open = { title: true, map: false, settings: false },
+    shown = { gamepad: false },
     calls: Array<string> = []
-  const menus = makePadMenus(Gamepad.actions(host, menuBindings), {
+  const menus = makePadMenus(Gamepad.pads(host, menuBindings, 4), {
     open: (): Overlays => open,
+    hints: (gamepad) => {
+      shown.gamepad = gamepad
+    },
     pressed: () => {},
     play: () => {
       open.title = false
@@ -71,7 +80,7 @@ const menusOf = (host: Gamepad.GamepadHost) => {
     for (let k = 0; k < frames; k++) menus.update(1 / 60, playing)
     return [...calls]
   }
-  return { menus, open, run }
+  return { menus, open, shown, run }
 }
 
 test("a gamepad dismisses the title card, works the settings and the map, and pauses the game when it is unplugged", () => {
@@ -170,4 +179,72 @@ test("a button held through a menu does nothing in the street until it is presse
   held()
   pad.down.add("east")
   assert.deepEqual(held(), ["grab"])
+})
+
+test("a pad that drops out while played with pauses the game though another is plugged in; the other one dropping out does not", () => {
+  for (const [name, dropped, told] of [
+    ["the one in play", 1, ["settings"]],
+    ["the other", 0, []],
+  ] as const) {
+    const both = [fakePad(0), fakePad(1)] as const
+    const { open, run } = menusOf(hostOf(both[0].read, both[1].read))
+    open.title = false
+    run()
+    both[1].pad.stick = [0, -1]
+    run()
+    both[1].pad.stick = [0, 0]
+    run()
+    both[dropped].pad.connected = false
+    assert.deepEqual(run(3), told, name)
+  }
+})
+
+test("a stick or a trigger held as the map opens moves it only once let go", () => {
+  const { pad, host } = fakePad()
+  const { open, run } = menusOf(host)
+  open.title = false
+  pad.pulls.rightTrigger = 1
+  pad.stick = [1, 0]
+  run()
+  open.map = true
+  assert.deepEqual(run(5), [])
+  pad.pulls.rightTrigger = 0
+  assert.deepEqual(run(5), [], "the stick is still held")
+  pad.pulls.rightTrigger = 1
+  assert.deepEqual(run(), ["zoom in"])
+  pad.stick = [0, 0]
+  run()
+  pad.stick = [1, 0]
+  assert.deepEqual(run(), ["pan -15 0", "zoom in"])
+})
+
+test("the hints name the pad's buttons from the press that opens the settings, and the keys once it is unplugged", () => {
+  const { pad, host } = fakePad()
+  const { open, shown, run } = menusOf(host)
+  open.title = false
+  run(1, false)
+  assert.equal(shown.gamepad, false, "the keys play")
+  pad.down.add("start")
+  assert.deepEqual(run(1, false), ["settings"])
+  pad.down.clear()
+  run(5, false)
+  assert.equal(shown.gamepad, true)
+  pad.connected = false
+  run()
+  assert.equal(shown.gamepad, false)
+})
+
+test("the stick walks nobody off behind the title card", () => {
+  const { pad, host } = fakePad()
+  let card = true
+  const controls = mergeControls({
+    gamepad: Gamepad.actions(
+      padInPlay(host, () => card),
+      padBindings,
+    ),
+  })
+  pad.stick = [0, -1]
+  assert.deepEqual(controls.snapshot().vectors.move, { x: 0, y: 0 })
+  card = false
+  assert.deepEqual(controls.snapshot().vectors.move, { x: 0, y: -1 })
 })

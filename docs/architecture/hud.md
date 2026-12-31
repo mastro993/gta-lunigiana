@@ -45,7 +45,7 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   ↺ and ↻, as on a keyboard only Q and E still act on the game; the full map (M, Select, or a tap on the
   minimap) and the settings (Esc or Start) still open.
 - While the player's last input came from a gamepad (`PlayerView`'s `gamepad`) the prompt names its
-  buttons (`PROMPT_KEYS` in `src/hud/hud.ts`: Y, B, D-pad ↑ for F, G, I), and the class `gamepad` on
+  buttons (`PROMPT_KEYS` in `src/hud/hud.ts`: Y, B, D-pad ↑ for F, G, I). The class `gamepad` on
   the page has hud.css show its hints on the full map and on Resume, and a ring round the control in
   focus in the settings.
 - Waiting for a tile ([Host loop](host-loop.md#host-loop)), after 300 ms `hud.loadingMap` shows "Loading map…"

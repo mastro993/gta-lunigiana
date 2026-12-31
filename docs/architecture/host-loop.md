@@ -28,8 +28,11 @@ the keys M and Esc and the pointer do: the title card, the map and the settings 
 buttons are in [Controls](../controls.md#gamepad)). Select and Start go through `overlayFor`, the
 rule `overlayKey` applies to M and Esc. The game's own pad reads through `padInPlay`: a button that
 is down while the card, the map or the settings are up reads as up until it is let go and pressed
-again, so the B that closes the settings grabs nobody. A pad that disconnects opens the settings if
-the player's last input came from it and neither they nor the map are open.
+again, so the B that closes the settings grabs nobody. Its sticks read as at rest there too, since the
+sim steps on behind the card. The menus follow the pad used last, each pad read on its own
+(`Gamepad.pads`): when it disconnects, another still plugged in or not, the settings open if the
+player's last input came from a gamepad and neither they nor the map are open. A stick or a trigger
+held as the map opens moves it only once let go, as a stick held as the settings open steps only then.
 
 A gamepad's buttons send the page no event, so only reading it hears one: `speaker.unlock` and the
 title card's `dismiss` are called from there, and the loop does not [rest](#resting-the-loop) while

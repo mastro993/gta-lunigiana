@@ -263,7 +263,9 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   an outing recorded on the keyboard and a gamepad replaying to an equal save.
 - `src/hud/__tests__/gamepad.test.ts`: a scripted pad dismissing the title card, working the settings
   and the map and pausing the game as it is unplugged (not while the keys play), the steps a held
-  stick takes, and a button held through a menu doing nothing until pressed again.
+  stick takes, the one in play of two dropping out, a stick or a trigger held as the map opens, whose
+  buttons the hints name, and a stick behind the title card or a button held through a menu doing
+  nothing in the game.
 
 ## The HUD
 

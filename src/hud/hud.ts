@@ -151,8 +151,6 @@ export const makeHud = (document: Document) => {
         set(speed, String(kmh(view.vehicle.speed)))
         set(vehicle, view.vehicle.label)
       }
-      // hud.css shows the gamepad's hints in place of the keys'.
-      document.documentElement.classList.toggle("gamepad", view.gamepad === true)
       const text = promptText(view)
       show(prompt, text !== "")
       set(prompt, text)
