@@ -164,7 +164,10 @@ const placement = (
  */
 const SHADOW = new MeshDepthMaterial()
 SHADOW.onBeforeCompile = (shader) => {
-  Object.assign(shader.uniforms, SEASON_UNIFORMS, { uSnowLineY: SKY_UNIFORMS.uSnowLineY })
+  Object.assign(shader.uniforms, SEASON_UNIFORMS, {
+    uSnowLineY: SKY_UNIFORMS.uSnowLineY,
+    uSnowAspect: SKY_UNIFORMS.uSnowAspect,
+  })
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", `#include <common>\n${TREE_SEASON_PARS}`)
     .replace(

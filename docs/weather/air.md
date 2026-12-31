@@ -93,8 +93,8 @@ storms.
 
 ## How it sounds
 
-The audio director reads the clock, the weather at the ears and the lightning; the sounds and their
-levels are in [audio.md](../audio.md).
+The audio director reads the clock, the weather at the ears, the lightning and what the rivers
+carry; the sounds and their levels are in [audio.md](../audio.md).
 
 - **Rain** is a bed outside from 0.1 mm/h, louder as it falls harder; inside a car it is the bed
   through the cabin plus the drumming on the roof.
@@ -103,11 +103,14 @@ levels are in [audio.md](../audio.md).
 - **Wind** blows as much harder as the weather's low-ground wind (tuned on 3 m/s, a cloudy
   day's), in its gusts, and rises with the ears' height above the sea, from 18 m.
 - **Birds** sing by the sun, a dawn chorus before sunrise and a last round at dusk, and fall quiet
-  in rain; the tawny owl calls once it is dark. **Crickets** sing where the air at the ears is 10 °C
-  or warmer and dry. **Cicadas** sing in the woods and olive groves from June to mid-September,
-  in air of 23 °C or more in the sun, dry and still, thinning from 500 m up to none at 700 m
+  in rain; the tawny owl calls once it is dark. **Crickets** sing from dusk to dawn, July to early
+  November, where the air at the ears is 10 °C or warmer and dry. **Cicadas** sing in the woods and
+  olive groves from June to mid-September, in air of 23 °C or more in the sun, dry and still,
+  thinning from 500 m up to none at 700 m
   ([Cicadas](../audio/day-night-weather.md#cicadas)).
 - **Bells** strike the game clock's hours, hours only, from 07:00 to 21:00: silent from 22:00 to
   07:00, as Tuscany's parishes keep the night.
+- **Rivers** roar after heavy rain and quieten in a dry summer, as what they carry rises and falls
+  ([A spate's loudness](../audio/propagation.md#a-spates-loudness)).
 - **Snow** hushes the valley, and steps crunch on it.
 - **The night** is quieter: the stillest background falls from 35 dB(A) by day to 28 at night.

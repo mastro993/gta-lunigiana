@@ -1,17 +1,15 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Keyboard } from "@typeonce/ritmo-browser"
 import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
 import { midpointOf } from "../edges.ts"
 import {
   Animal,
-  bindings,
   DEFAULT_START,
   Follows,
   Game,
-  KeyboardInput,
+  PlayerInput,
   makeRuntime,
   Pedestrian,
   Pose,
@@ -43,6 +41,7 @@ import { REGIME_SPECS } from "../sky/regimes.ts"
 import { pedestrian, trafficCar } from "../spawning.ts"
 import { ANIMALS } from "../systems/populate-animals.ts"
 import { PEDESTRIANS, peopleOut, TRAFFIC } from "../systems/populate.ts"
+import { scripted } from "../testing-controls.ts"
 import { start } from "../testing.ts"
 import { VIEW_REACH } from "../view.ts"
 import { BUSIEST, FINE, FIVIZZANO, GRAGNOLA, ISOLATED, rome, RURAL, share, VINCA } from "./spots.ts"
@@ -144,11 +143,11 @@ test("looks: sexes, heights, hair and clothes by age, as the people of the Lunig
 
 test("parties: kids only ever go out with a grown-up; the people out are about Fivizzano's ages", () => {
   const random = Random.make(3)
-  const parties = Array.from({ length: 20000 }, () => randomParty(random))
+  const parties = Array.from({ length: 20000 }, () => randomParty(random, false))
   const people: Array<Look> = parties.flatMap((p) => [
     p.leader,
     ...p.people.map((f) => f.look),
-    ...(p.neighbour === undefined ? [] : [p.neighbour.look]),
+    ...(p.talk?.looks ?? []),
   ])
   assert.ok(
     parties.every((p) => p.leader.age !== "kid"),
@@ -196,7 +195,7 @@ test("parties: kids only ever go out with a grown-up; the people out are about F
 
 test("parties: a family shares its origin, and a parent's natural hair runs in its kids", () => {
   const random = Random.make(3)
-  const parties = Array.from({ length: 200000 }, () => randomParty(random))
+  const parties = Array.from({ length: 200000 }, () => randomParty(random, false))
   const darker = (l: Look) => DARKER_SKIN.has(l.skin)
   const families = parties.filter((p) => p.people[0]?.look.age === "kid"),
     pairs = parties.filter(
@@ -345,9 +344,7 @@ test("first fill: at the start the village is already peopled, in view as well a
   for (const seed of seeds) {
     const made = makeRuntime({
       seed,
-      services: Game.Runtime.services(
-        Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
-      ),
+      services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted())),
     })
     assert.ok(made.ok && made.value.tick(setup).ok)
     const { people: all, animals } = made.value.inspect(Startup)
@@ -377,9 +374,7 @@ test("first fill at night: at 03:00 on a working day nobody is out at the start,
   const made = makeRuntime({
     seed: 1,
     start: rome(2026, 10, 22, 3),
-    services: Game.Runtime.services(
-      Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
-    ),
+    services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted())),
   })
   assert.ok(made.ok && made.value.tick(setup).ok)
   const { people, animals } = made.value.inspect(Startup)

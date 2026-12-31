@@ -53,6 +53,11 @@ and the duration curve within 25 %. Its highest hourly flow in the 30 years is 3
 median year's highest 232 m³/s; the gauge's highest daily mean over its years is 242 m³/s and its
 record flood 688 m³/s (16 November 1968).
 
+The audio reads two of the model's flows (`DISCHARGE`, which the test holds within 2 %): the
+flow its rivers run above half the time, 4.55 m³/s at Soliera, the usual flow the water's
+loudness is calibrated at, and the median year's highest, past which a spate grows no louder
+([A spate's loudness](../audio/propagation.md#a-spates-loudness)).
+
 Six game hours of settled rain on a new game (seed 3, 22 October) raise the flow at Soliera from
 6.4 m³/s to 54.5; a clear day brings it back to 16.1 in 12 game hours and 8.5 in 24.
 

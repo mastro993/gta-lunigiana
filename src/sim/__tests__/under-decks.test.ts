@@ -8,8 +8,8 @@ import { segDist2 } from "../collide.ts"
 import { atGrade, groundZ, ON_DECK, ROAD_LIFT } from "../map/ground.ts"
 import { DECK_SLAB, isDrivable, MAP, roadClassOf } from "../map/index.ts"
 import { placeAt } from "../map/tiles.ts"
-import { liveKeys } from "../rail/testing.ts"
 import { Footing, Game, Player, Pose } from "../schema.ts"
+import { liveKeys } from "../testing-controls.ts"
 import { rolling, start } from "../testing.ts"
 import { PERSON_HEIGHT, PERSON_RADIUS } from "../tuning.ts"
 import { VEHICLES } from "../vehicles.ts"
@@ -155,7 +155,7 @@ const walk = (
   each: (footing: number, at: Vec2.Vec2) => void,
 ) => {
   const keys = liveKeys()
-  const game = start([], [{ ...from, angle: 0 }, {}], { alone: true, keys })
+  const game = start([], [{ ...from, angle: 0 }, {}], { alone: true, input: keys })
   let footing = level,
     at: Vec2.Vec2 = from
   const player = Game.Query({

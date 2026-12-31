@@ -13,10 +13,11 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
     turn when the player gets out (a train is followed as a car is).
   - **Sun**: the sun on its real arc for the game date and time, fixed in the sky whichever way
     the view looks, so turning the view never moves a shadow.
-  - **Keys**: F or Enter as the action key.
-  - **Touch screens**: every control on the screen (a stick to walk; in a vehicle ◀ ▶ buttons on
-    the left, hidden in a train, and Gas and Brake on the right, pressing the keys as the keyboard
-    does) and the game landscape only, turned a quarter when the phone is held upright.
+  - **Keys**: F or Enter as the action key. The whole game, its menus included, plays on a gamepad too
+    (2026-12-31): the left stick walks and steers, RT and LT are the gas and the brake.
+  - **Touch screens**: every control on the screen (a stick to walk in any
+    direction, slowly when pushed lightly (2026-12-31); in a vehicle ◀ ▶ buttons on the left, hidden
+    in a train, and Gas and Brake on the right) and the game landscape only, turned a quarter when the phone is held upright.
   - **See-through cut**: while the world hides the player, a see-through circle opens round them
     with a crisp outlined edge (no dither), and shuts once they are in sight again; in a road
     tunnel and heading into one (2026-12-21), the circle opens over the bore whether or not the

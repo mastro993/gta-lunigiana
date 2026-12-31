@@ -18,9 +18,19 @@ export const median = (values: ReadonlyArray<number>): number =>
 /** Ear height over level ground, m. */
 export const EARS = 1.6
 
-/** Every seed's render of a thunder `distance` m away, a `bolt` or an in-cloud flash, heard from `ears` m over the ground under it. */
-export const renders = (distance: number, bolt = true, rate = RATE, seeds = SEEDS, ears = EARS) =>
-  seeds.map((seed) => renderThunder({ kind: "thunder", distance, ears, bolt, seed }, rate))
+/** The air's temperature the tests' thunders cross, °C: the one the synth was tuned in. */
+export const MILD = 15
+
+/** Every seed's render of a thunder `distance` m away, a `bolt` or an in-cloud flash, heard from `ears` m over the ground under it through air at `celsius`. */
+export const renders = (
+  distance: number,
+  bolt = true,
+  rate = RATE,
+  seeds = SEEDS,
+  ears = EARS,
+  celsius = MILD,
+) =>
+  seeds.map((seed) => renderThunder({ kind: "thunder", distance, ears, bolt, seed, celsius }, rate))
 
 /** How loud the first 50 ms are against the loudest moment, dB (10 ms RMS): a crack starts at its loudest, a rumble far under it. */
 export const onset = (x: Float32Array): number => {

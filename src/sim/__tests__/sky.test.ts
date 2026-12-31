@@ -2,15 +2,13 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import type { Descriptor } from "@typeonce/ritmo"
-import { Keyboard } from "@typeonce/ritmo-browser"
 import { Ops } from "@typeonce/ritmo-math"
 
 import {
-  bindings,
   DEFAULT_START,
   Game,
   type GameClockValue,
-  KeyboardInput,
+  PlayerInput,
   makeRuntime,
   type PlanValue,
   SetClock,
@@ -24,6 +22,7 @@ import {
 import { inPlay } from "../map/index.ts"
 import { noTrains } from "../rail/testing.ts"
 import { REGIME_SPECS } from "../sky/regimes.ts"
+import { scripted } from "../testing-controls.ts"
 import { jsonSave, ON_BATTISTI, rolling, start } from "../testing.ts"
 import { FAR_AWAY } from "./spots.ts"
 
@@ -94,9 +93,7 @@ test("the weather seed: a new game keeps WeatherRng's first state as the weather
   const game = (seed: number) => {
     const made = makeRuntime({
       seed,
-      services: Game.Runtime.services(
-        Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
-      ),
+      services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted())),
     })
     assert.ok(made.ok)
     const runtime = made.value

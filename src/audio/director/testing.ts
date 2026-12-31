@@ -3,8 +3,8 @@
  * the game), real map spots, a director on a recording speaker with a seeded random source, and
  * `Heard` frames built from a few vehicles, people, animals, trains (on the map's own line, as the
  * audio schedule projects them) and happenings, at a calm mid-morning (10:10 on 22 October, the sun
- * 22° up, dry, the usual wind) under which every law of the day and the weather is the identity,
- * unless a test sets its own sky or weather.
+ * 22° up, dry, the usual wind) under which every law of the day and the weather but the insects' is
+ * the identity, unless a test sets its own sky or weather.
  *
  * @module audio/director/testing
  */
@@ -14,9 +14,11 @@ import { LINES, pointAt } from "../../sim/rail/lines.ts"
 import type { TrainMotionValue, WeatherValue } from "../../sim/schema.ts"
 import { DAY, daysFromCivil, utcFromRome } from "../../sim/sky/calendar.ts"
 import { NO_SNOW } from "../../sim/sky/climate.ts"
+import { conditionsAt } from "../../sim/sky/local.ts"
 import { initialWeather } from "../../sim/sky/weather.ts"
 import { VEHICLES, type VehicleModel } from "../../sim/vehicles.ts"
 import { screenAxes } from "../../sim/view.ts"
+import { DISCHARGE } from "../../sim/water/flow.ts"
 import type { Zone } from "../../sim/zones.ts"
 import { skyAt } from "../index.ts"
 import { ambienceAt, wallAt } from "../places.ts"
@@ -158,6 +160,9 @@ export const PANDA = VEHICLES.panda.mass / 1000
 /** Game time `hour`:`minute` on 22 October 2026, Rome time, `days` later. */
 export const at = (hour: number, minute = 0, days = 0): number =>
   utcFromRome((daysFromCivil(2026, 10, 22) + days) * DAY + hour * 3600 + minute * 60)
+/** Game time `hour`:`minute` on `day` `month` 2026, Rome time. */
+export const on = (month: number, day: number, hour: number, minute = 0): number =>
+  utcFromRome(daysFromCivil(2026, month, day) * DAY + hour * 3600 + minute * 60)
 /** The tests' sky: 10:10 on 22 October, the sun 22° up, past the dawn chorus. */
 export const MORNING = skyAt(at(10, 10))
 /** The tests' weather: clear and dry, no snow on the map, the wind the law was tuned for with the valley's usual gusts. */
@@ -167,6 +172,22 @@ export const CALM: WeatherValue = {
   gust: 1.5,
   snowLine: NO_SNOW,
 }
+
+/** `CALM` under a clear sky. */
+export const CLEAR: WeatherValue = { ...CALM, cloud: 0 }
+
+/** `weather` with the air mass that brings `spot` to `celsius` at game time `t`. */
+export const warmed = (
+  spot: { readonly x: number; readonly y: number },
+  t: number,
+  celsius: number,
+  weather: WeatherValue = CLEAR,
+): WeatherValue => ({
+  ...weather,
+  anomaly:
+    celsius -
+    conditionsAt(t, { ...weather, anomaly: 0 }, spot.x, spot.y, groundZ(spot.x, spot.y)).celsius,
+})
 
 /** `CALM` raining `precip` mm/h at sea level (more uphill). */
 export const raining = (precip: number): WeatherValue => ({ ...CALM, cloud: 1, precip })
@@ -326,7 +347,7 @@ export const beside = (s: number, metres: number) => {
   return { x: at.x + Math.sin(at.angle) * metres, y: at.y - Math.cos(at.angle) * metres }
 }
 
-/** The listener at `at` (in `car` when given, else on the highest ground there), with `more` of the world, at the tests' sky and weather unless it sets them. */
+/** The listener at `at` (in `car` when given, else on the highest ground there), with `more` of the world, at the tests' sky and weather and the rivers' usual flow unless it sets them. */
 export const world = (
   at: { readonly x: number; readonly y: number },
   more: Partial<Heard> = {},
@@ -342,6 +363,7 @@ export const world = (
   horn: false,
   sky: MORNING,
   weather: CALM,
+  discharge: DISCHARGE.usual,
   ...more,
 })
 /** `metres` from `from` toward `dir` (screen-right by default). */

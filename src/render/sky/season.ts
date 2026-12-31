@@ -24,7 +24,6 @@ import {
   type Seasonal,
   seasonal,
 } from "../../sim/sky/leaves.ts"
-import { SNOW_ASPECT } from "../../sim/sky/local.ts"
 import { PALETTE } from "../palette.ts"
 import { glslFloat as num } from "./uniforms.ts"
 
@@ -96,7 +95,10 @@ const EXPOSURE_STEPS = 15
 const HEAVY = { bow: 0.1, deep: 300 } as const
 
 /** Where the season stands until the first frame writes it: every crown in its summer leaves. */
-const SUMMER = { up: new Vector2(1e4, 1e-3), down: new Vector2(1e4, -1e-3) } as const
+const SUMMER = {
+  up: new Vector2(1e4, 1e-3),
+  down: new Vector2(1e4, -1e-3),
+} as const
 
 /** The season's uniform cells, each front its (height m a.s.l., m a day): write `.value`, never replace the objects. */
 export const SEASON_UNIFORMS = {
@@ -184,14 +186,15 @@ float seasonSince(vec2 front, float z, float draw) { return (front.x - z) / fron
 `
 
 /**
- * GLSL a tree's vertex stage declares, drawn or in its shadow: its weights, the woods' dryness and the snow line, its
- * values (`treeValues`: its phase height, its face, its season code and exposure), how many days after the autumn's
- * fronts its kind meets them (`autumnLag`), and whether its leaves are off.
+ * GLSL a tree's vertex stage declares, drawn or in its shadow: its weights, the woods' dryness, the snow line and its
+ * aspect, its values (`treeValues`: its phase height, its face, its season code and exposure), how many days after the
+ * autumn's fronts its kind meets them (`autumnLag`), and whether its leaves are off.
  */
 export const TREE_SEASON_PARS = /* glsl */ `
 ${PARS}
 uniform float uDryness;
 uniform float uSnowLineY;
+uniform float uSnowAspect;
 attribute float canopy;
 attribute float leaf;
 #ifdef USE_INSTANCING_COLOR
@@ -218,7 +221,7 @@ bool seasonInLeaf() {
 export const TREE_SEASON_SHAPE = /* glsl */ `
 #ifdef USE_INSTANCING_COLOR
   if (leaf > 0.5 && !seasonInLeaf() && !seasonMarcescent()) transformed = vec3(0.0);
-  if (seasonKind() == 0) transformed.y -= canopy * ${num(HEAVY.bow)} * dot(transformed.xz, transformed.xz) * clamp((instanceMatrix[3].y + ${num(SNOW_ASPECT)} * treeNorth() - uSnowLineY) / ${num(HEAVY.deep)}, 0.0, 1.0);
+  if (seasonKind() == 0) transformed.y -= canopy * ${num(HEAVY.bow)} * dot(transformed.xz, transformed.xz) * clamp((instanceMatrix[3].y + uSnowAspect * treeNorth() - uSnowLineY) / ${num(HEAVY.deep)}, 0.0, 1.0);
 #endif
 `
 
@@ -264,7 +267,10 @@ ${FLOWERING_KINDS.map(
 `
 
 /** The wood floor's colours out of leaf: its leaf litter, and the evergreen undergrowth showing through. */
-export const FLOOR = { litter: PALETTE.litter, undergrowth: PALETTE.forestDark } as const
+export const FLOOR = {
+  litter: PALETTE.litter,
+  undergrowth: PALETTE.forestDark,
+} as const
 /** How far up a cell's `litter` is shifted for the undergrowth's colour, m: past any phase height. */
 const UNDERGROWTH = 1e4
 

@@ -198,8 +198,8 @@ On this part of the map:
   Passo del Cerreto, with its hotels and houses, the Passo dell'Ospedalaccio, the Passo del Giogo
   and the Foce di Torsana
 - **The ridge**: Monte Alto, 1,900.1 m, Monte La Nuda and Punta Buffanaro, with the most reliable
-  winter snow in Lunigiana: on a game that starts in the snow season Monte Alto's north face is
-  white from about 26 October to 30 April
+  winter snow in Lunigiana: on a game that starts in the snow season over half of Monte Alto's north
+  face is white from 1 November to 22 April, and some of it from 24 October to 29 April
 - **The lakes**: Lago Paduli, a reservoir at 1,149.7 m, Lago Padule, Lago Lungo and Lago Squincio,
   which the border cuts
 - **The torrents**: the Taverone from its heads, and the Rosaro's

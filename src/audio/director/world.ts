@@ -1,6 +1,6 @@
 /**
  * The valley around the listener: the wind and rain beds (the rain drumming on the roof inside a
- * car), the crickets in warm, dry air, the cicadas in the trees on hot summer days, running water,
+ * car), the crickets on warm, dry nights, the cicadas in the trees on hot summer days, running water,
  * songbirds in the trees by daylight and owls in the woods at night, farm dogs, and the church bells
  * striking the game clock's hours from the village towers within earshot. Rivers, the wind, the
  * rain and the cicadas raise the masking floor every other sound is heard against, from the rural
@@ -55,6 +55,7 @@ import {
   LEVELS,
   OWL,
   rainDb,
+  ROAR_DB,
   SHELTER,
   TOWERS,
   WATER_R_MIN,
@@ -64,6 +65,7 @@ import { RUN } from "./people.ts"
 import {
   birdActivity,
   cicadaActivity,
+  cricketActivity,
   floorDb,
   gustsOf,
   owlActivity,
@@ -102,7 +104,8 @@ const SNOW_LEAVES = 0.7
 /** Birds call this often (per s) in full forest, plus `HOUSES` near houses (a built share over `GARDENS`), in the day's song. */
 const BIRDS = { forest: 0.3, houses: 0.05 } as const,
   GARDENS = 0.05
-const SPECIES = [
+/** The songbirds, each with the share of their calls it makes. */
+export const SPECIES = [
   ["robin", 0.35],
   ["tit", 0.3],
   ["blackbird", 0.2],
@@ -131,10 +134,12 @@ interface Water extends WaterHeard {
   readonly r: number
 }
 
-/** What the listener's surroundings are this frame, before the rest of it: the sky, the weather there, the cabin around them and whether it stands in a tunnel (the player's train). */
+/** What the listener's surroundings are this frame, before the rest of it: the sky, the weather there, what the rivers carry, the cabin around them and whether it stands in a tunnel (the player's train). */
 export interface Around {
   readonly sky: HeardSky
   readonly weather: WeatherValue
+  /** m³/s per km² of catchment, as `Heard.discharge`. */
+  readonly discharge: number
   readonly air: Conditions
   readonly inside: CabinModel | undefined
   readonly underground: boolean
@@ -239,7 +244,7 @@ export const makeWorld = () => {
   /** The beds round the listener as far as the shelter over them lets in: the wind, the rain (and its drumming on the roof inside), the crickets in the meadows and the cicadas in the trees. */
   const beds = (frame: Frame) => {
     const { ears, air } = frame,
-      { weather } = frame.heard,
+      { sky, weather } = frame.heard,
       out = -gainToDb(shelter.open)
     // A gale's voice blows at full strength, its bed louder: the voice plays as far under its nominal as its own strength takes.
     const voice = Math.min(1, strength)
@@ -265,8 +270,8 @@ export const makeWorld = () => {
       if (frame.inside !== undefined && shelter.cover < 1)
         frame.hold("roof", { kind: "roof", rate: air.rain }, roofHearing(air.rain, shelter))
     }
-    // Tree crickets sing in the meadows, not in the villages, in air warm enough and dry: a bed, with no reverb send.
-    const density = Math.max(0, open - built)
+    // Tree crickets sing in the meadows, not in the villages, by night in air warm enough and dry: a bed, with no reverb send.
+    const density = Math.max(0, open - built) * cricketActivity(sky.day, sky.sun)
     if (density > 0 && echemeRate(air.celsius) > 0 && air.rain < RAINING) {
       const crickets = frame.path(
         undefined,
@@ -305,7 +310,7 @@ export const makeWorld = () => {
         now - near.at >= NEAR_EVERY ||
         Math.hypot(ears.x - near.x, ears.y - near.y) >= NEAR_MOVED
       ) {
-        const water = waterNear(ears.x, ears.y, WATER_REACH).map((w) => ({
+        const water = waterNear(ears.x, ears.y, WATER_REACH, around.discharge).map((w) => ({
           ...w,
           r: Math.hypot(w.x - ears.x, w.y - ears.y, w.z + HEIGHT.water - ears.z),
         }))
@@ -387,6 +392,7 @@ export const makeWorld = () => {
       if (shelter.open > 0) beds(frame)
       // The level looked up holds the distance cue: it passes as the source level back to 1 m, the spreading as the loss
       // (obstacles, lowpass, masking). Like a bed's, that level here is what the mix compresses: far water is no louder a source.
+      // It plays and masks no louder than `ROAR_DB`.
       loudest = -Infinity
       for (const w of near?.water ?? []) {
         const at = frame.path(
@@ -394,13 +400,16 @@ export const makeWorld = () => {
           { x: w.x, y: w.y, z: w.z + HEIGHT.water },
           { db: w.level + spreading(w.r, WATER_R_MIN), rMin: WATER_R_MIN },
         )
-        const gain = mixGain(w.level, w.level - at.level) * audibility(at.level, frame.ambient)
+        const level = Math.min(at.level, ROAR_DB),
+          gain =
+            Math.min(mixGain(w.level, w.level - at.level), mixGain(ROAR_DB, 0)) *
+            audibility(level, frame.ambient)
         frame.hold(
           w.key,
           { kind: "water", body: w.body, flow: w.flow },
           { ...at, placement: { ...at.placement, gain } },
         )
-        if (at.audible) loudest = Math.max(loudest, at.level)
+        if (at.audible) loudest = Math.max(loudest, level)
       }
 
       // The draws keep their order (birds, dogs, then owls only at night), so a day's random stream is the one it always was.

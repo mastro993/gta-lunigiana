@@ -1,8 +1,9 @@
 import { Clock, Descriptor, Entity, Schema } from "@typeonce/ritmo"
-import { type InputCapture, Keyboard } from "@typeonce/ritmo-browser"
+import type { InputCapture } from "@typeonce/ritmo-browser"
 import { Random } from "@typeonce/ritmo-math"
 import * as v from "valibot"
 
+import type { PlayerControls } from "./controls.ts"
 import type { HandlingKey } from "./handling.ts"
 import { interactionState } from "./interaction-state.ts"
 import type { Surface } from "./map/surface.ts"
@@ -74,12 +75,13 @@ export const Person = Descriptor.ConstructedComponent(
 /** A Person value. */
 export type Look = Descriptor.Descriptor.Value<typeof Person>
 /** What a pedestrian is doing; see `Pedestrian`. */
-const MOODS = ["walk", "chat", "look", "shock", "gather", "flee"] as const
+const MOODS = ["walk", "errand", "chat", "look", "shock", "gather", "flee"] as const
 /** A pedestrian's mood. */
 export type Mood = (typeof MOODS)[number]
 /**
  * A non-player person and what it is doing until step `until`, about the point (fx, fy):
  * - `walk`: along its route; it stops to chat only from step `until` on;
+ * - `errand`: standing, facing (fx, fy): a shop's door, on an errand;
  * - `chat`: standing, talking with the person at (fx, fy);
  * - `look`: standing, watching (fx, fy) in alarm: a speeding car, a crash, a horn, someone running away;
  * - `shock`: frozen, hands to the head, at a death at (fx, fy);
@@ -657,32 +659,11 @@ export const MeleeSound = Descriptor.Event<{
   readonly z: number
 }>()("Lunigiana/MeleeSound")
 
-/** Player controls. Keys are host detail, but they live here so `Controls` has one home. */
-export const bindings = {
-  up: ["ArrowUp", Keyboard.code("KeyW")],
-  down: ["ArrowDown", Keyboard.code("KeyS")],
-  left: ["ArrowLeft", Keyboard.code("KeyA")],
-  right: ["ArrowRight", Keyboard.code("KeyD")],
-  sprint: ["Shift"],
-  handbrake: [Keyboard.code("Space")],
-  action: [Keyboard.code("KeyF"), "Enter"],
-  punch: [Keyboard.code("KeyJ")],
-  heavyPunch: [Keyboard.code("KeyK")],
-  guard: [Keyboard.code("KeyL")],
-  grab: [Keyboard.code("KeyG")],
-  insult: [Keyboard.code("KeyI")],
-  turnLeft: [Keyboard.code("KeyQ")],
-  turnRight: [Keyboard.code("KeyE")],
-  // Only the audio host hears it: no gameplay effect.
-  horn: [Keyboard.code("KeyH")],
-} as const
-type Controls = Keyboard.Snapshot<typeof bindings>
-
-/** This step's controls, copied from the KeyboardInput service by InputCapture. Not saved. */
-export const Input = Descriptor.TransientResource<Controls>()("Lunigiana/Input")
-/** Any snapshot() source of Controls: live keyboard, scripted timeline, replay playback. */
-export const KeyboardInput =
-  Descriptor.Service<InputCapture.Source<Controls>>()("Lunigiana/Keyboard")
+/** This step's controls, copied from the PlayerInput service by InputCapture. Not saved. */
+export const Input = Descriptor.TransientResource<PlayerControls>()("Lunigiana/Input")
+/** Any snapshot() source of the player's controls: the live devices merged (`mergeControls`, controls.ts), a scripted timeline, a replay. */
+export const PlayerInput =
+  Descriptor.Service<InputCapture.Source<PlayerControls>>()("Lunigiana/PlayerInput")
 
 export const Game = Schema.bind(
   Schema.fragment({

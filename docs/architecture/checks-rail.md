@@ -57,7 +57,7 @@ tests](checks-sim-hud.md):
   none) and
   `trains-driving.test.ts` and `trains-driving.long-test.ts` (the player's train, driven with
   `liveKeys`, keys a test plays as it
-  goes, through `start`'s `keys`, or seated aboard with `aboard`: a train stolen at Monzone, its
+  goes, through `start`'s `input`, or seated aboard with `aboard`: a train stolen at Monzone, its
   driver running from the cab's other door; the lever forward ringing Via Riolo's bell before the
   train moves; an AI train boarded at its far cab with its active cab on a bridge, its driver out
   of the far one; driven to the next station and stopped on its platforms, backed up no faster

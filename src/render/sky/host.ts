@@ -17,7 +17,7 @@ import { Color, DirectionalLight, HemisphereLight, type Object3D, Vector2, Vecto
 
 import { type LightningValue, STEP, type WeatherValue } from "../../sim/index.ts"
 import { moonAt, moonPhase } from "../../sim/sky/astro.ts"
-import { airAt } from "../../sim/sky/climate.ts"
+import { airAt, snowAspect } from "../../sim/sky/climate.ts"
 import { sunOver } from "../../sim/sky/day.ts"
 import { type Season, seasonOn } from "../../sim/sky/leaves.ts"
 import { conditionsAt, type FogLayers, fogLayers, windAt } from "../../sim/sky/local.ts"
@@ -377,6 +377,7 @@ export class SkyHost {
     applyFlowers(seconds)
     applySurface({
       snowLine: weather.snowLine,
+      snowAspect: snowAspect(seconds),
       wet: weather.wet,
       air: airAt(seconds, weather, sun),
       cloudCover: weather.cloud,

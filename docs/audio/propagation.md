@@ -38,8 +38,8 @@ Each class of sound behaves differently:
 | Thunder | a point aloft, its channel kilometres above every ridge and roof: no ground or snow loss | no | yes, in the director, from its first sound; at once within 40 m | yes | no (through the cabin only) |
 | Wind, rain, crickets, cicadas | a bed at the ears, centred | no | no | no | no (through the cabin only) |
 | Rain on the roof | at the seat, centred | no | no | no | no, nor the cabin: the roof drums inside |
-| Train voices: engine (a power pack under each end car), rails, brakes, the player's horn | point; the wheels a line along the cars in the open; in a tunnel at its portal | yes | no (continuous) | no | yes, except the player's own train: each power pack by its car, the wheels and the brakes by one path each |
-| A train's honk (`trainHonk`) | point at its nose; in a tunnel at its portal | no | past 40 m | yes | yes |
+| Train voices: engine (a power pack under each end car), rails, brakes, the player's horn | point; the wheels a line along the cars in the open; in a tunnel out of its mouth | yes | no (continuous) | no | yes, except the player's own train: each power pack by its car, the wheels and the brakes by one path in the open and one a car in a tunnel |
+| A train's honk (`trainHonk`) | point at its nose; in a tunnel out of its mouth | no | past 40 m | yes | yes |
 | A level crossing's bell (`plBell`) | point at the box's centre | yes (the listener's motion) | no (continuous) | no | yes |
 
 ### Point and line sources
@@ -60,7 +60,7 @@ Pieces of one named river are one body, heard from its nearest point.
 #### A train's wheels are a line source
 
 **A train's wheels are a line source** too: each car in the open is a segment from its rear end
-to its front, of Lw′ = 99.9 dB(A) per metre at 130 km/h (`ROLLING`), and the level at the ears
+to its front, of Lw′ = 102.3 dB(A) per metre at 130 km/h (`ROLLING`), and the level at the ears
 is the same exact sum, d counting the ears' height over or under the train (on a deck over the
 listener, a hill over a cutting), heard from its nearest point. So 10 m abreast the rear car of
 a passing ATR 220 it rolls 0.4 dB under abreast its middle, where a point at its middle would be
@@ -70,16 +70,49 @@ louder.
 
 #### Water loudness
 
-**Water loudness** (`places/water.ts`): each reach's sound power Lw′ comes from the water's
-width (a stand-in for discharge) and its grade smoothed over ±40 m (rapids against calm
-reaches), calibrated at 2 m from the bank: the Torrente Lucido ≈ 70 dB(A) in rapids and ≈ 62 on
-calm reaches, the 8 m torrents ≈ 64, the 4 m named streams ≈ 55, the unnamed 2 m gullies ≈ 40.
-Drinking fountains, taps and the Fontana di Aiola lavoir are point sources of 65 dB(A) at 1 m,
-and the Cascata di Equi (hard-coded at (1835, 530): only the raw OSM has it) one of 80. Bodies
-within 400 m are looked up; those under 13 dB(A) at the ears, even in the clear, are left out:
-the cull at the still night's floor (`NIGHT_DB` − 15), so a stream does not vanish at night.
-The loudness does not follow what the rivers carry ([water.md](../water.md)): a spate sounds as the
-river does at its usual flow, and the water's voice stands at the built surface `Water.z`.
+**Water loudness** (`places/water.ts`): each reach's sound power Lw′ at the rivers' usual flow
+comes from the water's width (the wider rivers carry more) and its grade smoothed over ±40 m
+(rapids against calm reaches), calibrated at 2 m from the bank: the Torrente Lucido ≈ 70 dB(A) in
+rapids and ≈ 62 on calm reaches, the 8 m torrents ≈ 64, the 4 m named streams ≈ 55, the unnamed
+2 m gullies ≈ 40. Drinking fountains, taps and the Fontana di Aiola lavoir are point sources of
+65 dB(A) at 1 m, and the Cascata di Equi (hard-coded at (1835, 530): only the raw OSM has it) one
+of 80 at the usual flow. What the rivers carry moves all but the fountains
+([A spate's loudness](#a-spates-loudness)). Bodies within 400 m are looked up, and over its last
+50 m each fades out (`EDGE`: its power times a smoothstep to 0 at 400 m), so a river in spate,
+still loud there in the open, does not stop at the edge; those under 13 dB(A) at the ears, even in
+the clear, are left out: the cull at the still night's floor (`NIGHT_DB` − 15), so a stream does
+not vanish at night. The water's voice stands at the built surface `Water.z`.
+
+#### A spate's loudness
+
+**A spate's loudness** (`spateDb` in `places/water.ts`): the rivers, the streams and the Cascata
+play 10 dB louder for each tenfold of what they carry over their usual flow, up to the median
+year's highest flow; the fountains run from springs and mains, as loud whatever the weather. One
+catchment model runs every reach ([The rivers' flow](../water/flow.md)), so each carries the same
+share of its usual flow: the discharge per km² of catchment `Hear` reads from the sim's `Rivers`
+(`Heard.discharge`) over `DISCHARGE.usual`, the flow the model's rivers run above half the time
+(4.55 m³/s at Soliera).
+
+The law is the sound power growing as the water does: Osborne et al. (2021) heard every reach of
+the River Washburn about 20 dB louder (18–21 dB SPL in the 0.05–1 kHz band, by the size of its
+rocks) near bankfull, 8.55 m³/s, than at 0.08 the same day, 10 dB a decade. It holds to
+`DISCHARGE.yearly`, the median year's highest flow (232 m³/s at Soliera): the measurements reach
+no higher, and past the banks the rocks that break the water drown (Osborne et al. 2022 found the
+sound–stage curve kinks once the flow tops its obstacles). Against the usual flow the rivers play
+7 dB under in a dry summer's lowest weeks (0.91 m³/s, exceeded 355 days a year), 10.2 dB under
+at the 30 years' lowest (0.43), 10 dB over at ten times the usual flow (45 m³/s, exceeded 8 days
+a year) and 17.1 dB over from the yearly flood on (exceeded a few hours a year). The mix plays
+0.6 dB for each dB (`mixGain`): on a bank 15 m from the Lucido its voice's gain is −1.2 dB at the
+usual flow, −5.4 in the dry summer, +4.8 at ten times it and +9.0 in the yearly flood. Nearer, the
+water plays and masks at most `ROAR_DB` (79 dB(A), gain +10.2), past which the master limiter
+would hold the whole mix down ([Calibration and mix](calibration.md)): 2 m from the Lucido's
+rapids the yearly flood is 87 dB(A), and the Cascata's foot is 80 at the usual flow.
+
+A spate keeps the usual flow's colour (`flow`, from the width and the grade): the measurements
+give no one law for it (the band that follows the stage best differs from site to site, Osborne
+et al. 2021), and the synth's `flow` brightens the river as it rises (its A-weighted centroid from
+1.5 kHz at 0.1 to 2.4 kHz at 1, the kit's noises through the voice's filters), so a spate plays
+the usual flow's voice, louder.
 
 #### The reaches come from the tiles
 
@@ -104,24 +137,39 @@ reach at most 432 m out. A fountain stands on the ground `terrainAt` gives
 ### Air absorption
 
 Air absorbs high frequencies first, so distance is a lowpass, not a level loss. The cutoff is where
-absorption reaches 3 dB (ISO 9613-1, 15 °C, 70 % relative humidity), log-log between the rows:
+the air's absorption reaches 3 dB (`airCutoff`), from ISO 9613-1's pure-tone absorption at the
+temperature the weather has at the listener (`absorptionAt`, worked out each frame from the sim's
+`conditionsAt`), at 70 % relative humidity and sea-level pressure. It holds past 2 km and opens to
+20 kHz within 6–10 m:
 
-| Distance | 6 m | 10 m | 25 m | 50 m | 100 m | 200 m | 500 m | 1 km | 2 km |
-|---|---|---|---|---|---|---|---|---|---|
-| Cutoff | 20 kHz | 15.1 kHz | 9.1 kHz | 6.3 kHz | 4.3 kHz | 2.9 kHz | 1.5 kHz | 680 Hz | 315 Hz |
+| Air | 10 m | 25 m | 50 m | 100 m | 200 m | 500 m | 1 km | 2 km |
+|---|---|---|---|---|---|---|---|---|
+| 0 °C | 16.6 kHz | 6.6 kHz | 4.2 kHz | 2.8 kHz | 1.9 kHz | 1.2 kHz | 769 Hz | 475 Hz |
+| 15 °C | 15.1 kHz | 9.1 kHz | 6.3 kHz | 4.3 kHz | 2.9 kHz | 1.5 kHz | 679 Hz | 315 Hz |
+| 30 °C | 19.7 kHz | 12.0 kHz | 8.0 kHz | 5.0 kHz | 2.5 kHz | 817 Hz | 487 Hz | 321 Hz |
+
+Cold air dulls a sound within a few hundred metres more than mild air does, and hot air one farther
+off. The simulation keeps no humidity, so the air is taken at 70 %. Against ISO 9613-1 at the
+air's true humidity, the cutoff 50 m–1 km off strays at most 0.36 octave in air of 60–100 % at −10
+to 40 °C, where the fixed 15 °C air strayed up to 1.23 octave. Drier air strays further: 0.64
+octave in air of 30 % at 20–40 °C, and up to 1.94 in cold, dry air (−9 °C, 30 %, 50 m off), more
+than the fixed air's 1.69 there. Pressure is left at sea level: 1000 m up moves a cutoff 0.5 %. The rock's echoes take
+the same air at 1 kHz on their way out and back ([Echoes](hearing.md#echoes)), and a thunder's
+render crosses it too ([Thunder](weather-voices.md#thunder)).
 
 ### Ground and foliage
 
 - **Ground effect** over soft ground (ISO 9613-2 §7.3.2): max(0, 4.8 − (2h/r)(17 + 300/r)) dB,
-  h the mean height of the path above the terrain at both ends (above the bore's floor along the
-  listener's own road tunnel: [Tunnels](#tunnels)). Up to 4.8 dB at a distance.
+  h the mean height of the path above the terrain at both ends (an end in a
+  tunnel's bore, above its floor: [Tunnels](#tunnels)). Up to 4.8 dB at a distance.
 - **Foliage** (ISO 9613-2 Annex A, at 1 kHz): the metres of woods (broadleaf, conifer or mixed) on
   the straight path (sampled every 8 m on the land cover, the coarse grid's past the tiles in
   memory: [Reading the map far off](#reading-the-map-far-off)) cost nothing under 10 m, 1 dB for
   10–20 m, then 0.06 dB per metre, at most 12 dB.
 - **Snow** (`snowLoss` in `acoustics.ts`): fresh snow is soft, porous ground, over which a pulse
   falls as r^−1.6 against r^−1.2 over summer ground (Albert, CRREL), so a snow cover adds
-  cover · min(12, 8·log10 r) dB. The cover at the ears stands for the whole path. A source aloft
+  cover · min(12, 8·log10 r) dB. The cover at the ears stands for the whole path but the share of it
+  in a tunnel ([Tunnels](#tunnels)). A source aloft
   (thunder) takes neither the ground effect nor this.
 
 ### Buildings and terrain
@@ -149,8 +197,9 @@ value, and a cutoff matching the tilt):
   for it since, and eases to each new measure over the 150 ms after it, its loss in dB and its
   cutoff in octaves. So a source passing behind a house or a hill fades into its shadow: a Panda at
   full revs driving behind a 10.7 m house 42 m off at 50 km/h fades 11.6 dB and back, at most
-  1.5 dB and 0.11 octave a frame at 60 Hz. A train's wheels and brakes keep a path of their own,
-  from the point they are heard from as it runs along the train; each power pack keeps its car's.
+  1.5 dB and 0.11 octave a frame at 60 Hz. A train's wheels and brakes in the open keep
+  a path of their own, from the point they are heard from as it runs along the train; each power pack
+  keeps its car's, and the horn its own.
   A source too faint to hear even in the clear is never measured.
 - A way is measured only as far as it can matter: the ground is walked every 16th sample first
   (`STRIDE`) and no further once an edge is over 1 m deep (`DEEPEST`), and the woods are counted up
@@ -176,8 +225,8 @@ only the tiles hold (buildings, rivers), and never reads a tile that is not in m
   tiles in memory a path meets only the coarse terrain), the buildings `dogsNear` finds its dogs at
   (the same reader, sorted by index into the whole map's order) and the rivers and streams
   `waterNear` hears (`reachesIn`: none while a tile under its 32 m cells is missing), and the
-  bores a sound along the listener's own tunnel lies in (`boreFloor` in `overhead.ts`: off the
-  tiles in memory a source is in no bore, so a bell or a strike km off keeps the hill's way, and
+  road tunnels a sound goes through (`buriedAt` in `places/bores.ts`: off the
+  tiles in memory a source is in no bore, so a bell or a strike km off is taken for one outdoors, and
   with only the tiles within 1.5 km of the SR445's tunnel in memory and no tile source, the 09:00
   bells and a strike 3 km off play from inside it). Round the player all of them are in memory, so
   there the answers are the exact map's.
@@ -200,37 +249,70 @@ only the tiles hold (buildings, rivers), and never reads a tile that is not in m
 
 ### Tunnels
 
-The hill over a tunnel would take only 15 dB off a train in it (one edge, capped), so a train
-1.6 km into the 3.2 km tunnel would rumble through 440 m of rock. Instead a car standing in a
-tunnel (its middle on a tunnel segment) is heard from a portal (`places/track.ts`, from the line's
-`tunnels`): of the two, the one losing least on its way to the ears, its depth along the track
-× 0.1 dB a metre (`TUNNEL_DB`, TUNED: a bore's walls take little) plus its spreading. A source
-deeper than 400 m (`DEEP`) is not heard at all. A power pack and a horn in a tunnel are placed so.
-The wheels are one voice summed from two parts (`rollingOf`): the cars in the open as a line,
-heard from its nearest point, and each car in a tunnel at its own best portal as a point of its
-own length's sound power (Lw′ + 10·log10 of the car's length, 11 dB under at 1 m), its tunnel's
-loss taken. Their energy at the ears adds up, heard from the louder part's place, so the level runs
-on as the cars pass a portal: 20, 40 and 60 m off the line beside each portal of the three short
-tunnels, at 80 km/h and 60 frames a second, the summed level at the ears (before the obstacles on
-the way) steps under 1 dB from frame to frame. Before, the cars
-inside added nothing while one was in the open, and a train wholly inside carried its whole length
-from one portal: its wheels jumped 2.9 dB as its last car went into the 271 m tunnel and fell up to
-15.9 dB as its cab car came out of the 67 m one. The player's own train is heard from its cab
-([Inside a vehicle](hearing.md#inside-a-vehicle)), in a tunnel too.
+A sound in a tunnel is heard along the bore or out of its mouths, never through the hill
+(`director/ways.ts`, over the bores `places/bores.ts` finds). Of the ways there are to the ears, it
+takes the one losing least:
+
+- **straight**, when both ends are in the open, over what stands between;
+- **along the bore**, when both are in the same one, round its bends too: nothing in the way and no
+  snow;
+- **out of a mouth**, when one end is in a bore and the other is not;
+- **through a tunnel**, when both are in the open and one of its mouths lies within 300 m of the
+  ears (`TUNNELS_REACH`): a car that has driven out of the far end is still heard back through it.
+
+The laws are the same for road and rail:
+
+- **The length** is what the sound travels, along the bore and then on from the mouth: it spreads
+  over all of it, waits its travel time and crosses its air. A metre of bore takes 0.05 dB more
+  (`BORE_DB`, TUNED).
+- **The turn at the mouth** takes 0.115 dB for each degree off the bore's axis, 10 dB at 90° and
+  past it (`TURN_DB`): ray tracing's figure for a tunnel with bare walls (Probst 2008, DataKustik).
+  A source at the mouth goes every way alike and one deeper in by 1 − e^(−x/10 m) of that, as in
+  Sakamoto's 1/40 scale model (2018); the ears' way out counts the same.
+- **Outdoors**, from the mouth on, what stands in the way is measured from the mouth, at the
+  source's height over the floor (the ears' where the ears are in the bore), and snow counts for the
+  outdoor share of the way.
+- **Its place** is the mouth, up to 10 m on toward the source (`PAST`), so the pan and the Doppler
+  shift run on as well.
+
+At the mouth itself every way is the same, so a level runs on as the ears or the source pass it. At
+the SR445's tunnel by Groppoli, a horn 20 m in plays at 4.0 dB of gain half a metre before the mouth
+and 4.8 half a metre in; while only ears in the bore heard along it, it went from −14.9 to 5.8. Off
+the axis it falls away: heard from 10 m before the mouth and 15 m to the side, a horn 20 m in is
+4 dB under the same horn heard from 20 m straight before it.
+
+The obstacles of the ways before and after a mouth are kept under keys of their own, measured at
+different times ([Buildings and terrain](#buildings-and-terrain)): a pack going in at 80 km/h is
+still easing toward what stood in its way 3 m back, when the way out of the mouth is measured new.
+So a source heard in the frame before runs on from what it was heard to lose there, and eases to
+what its way takes now over the same 150 ms (`director/passing.ts`), going in or coming out, and so
+when the ears pass. Nothing is measured for it, and a source not heard in the frame before is heard
+as it is at once.
+
+A road tunnel's bore is its roads in line, joined where their ends meet (OSM splits a tunnel where
+its name or limit changes). A sound is in it when `boreAt` says so 1 m under it, so a horn's 0.5 m
+and a mouth's 1.6 m over the floor count. A horn 10 and 30 m off along the SR445's bore plays within
+3 dB of the same horn as far off in an open meadow, its ground effect worked out over the floor.
+
+A train's power packs and horn lie in a tunnel or not by their own place on the line. Its wheels are
+one voice summed from parts (`rollingOf`): the train's length in the open as a line, heard from its
+nearest point at the rail's height there, and each car's length in a tunnel as a point of that
+length's sound power (Lw′ + 10·log10 of it, 11 dB under at 1 m); a car across a portal is cut there.
+Each part takes its own way, and their energy adds up, heard from the loudest's place; the brakes
+and the air they vent share theirs by length. Round every portal of the Lucca–Aulla (720 places of
+the ears and the train), a pack, the wheels or the horn, each level settled, steps 2.2 dB at most as
+its car passes; before, a pack stepped up to 27.7 dB, the wheels 26.3, and a horn whose nose was out
+while its car's middle was in was not heard at all. Of a train riding past at 80 km/h, heard frame
+by frame from six places round each portal, a pack steps 2.2 dB a frame at most (12.1 before) and
+the wheels 4.1 (6.0), the most where they fade into the beds: the first and last half metre of a
+train out of a portal doubles its length in the open in a frame, 3 dB. Heard from 15 m before a
+portal of the 3.2 km tunnel, a train at full power fades out about 220 m in by day and 480 m in on a
+still night. The player's own train is heard from its cab ([Inside a
+vehicle](hearing.md#inside-a-vehicle)), in a tunnel too.
 
 A listener in a tunnel, in a road tunnel's bore or in their train in one, hears the bore's reverb
 round them and none of the weather outside once deep in it ([Tunnel
-reverb](hearing.md#tunnel-reverb), [Tunnels and decks](day-night-weather.md#tunnels-and-decks)); how a
-sound in a bore leaves its portal for a listener outside is still the hill's edge.
-
-A sound in the listener's own road tunnel comes to them along its bore (`alongBore` in
-`overhead.ts`): when the ears and the source both lie in a bore (`boreAt`, 1 m under each, so a
-horn's 0.5 m and a mouth's 1.6 m over the floor count) and the straight line between them stays in
-one, read every 5 m, it takes no edge from the hill over them, its ground effect is worked out over
-the bores' floors under both ends, and it takes no snow loss, a bore's floor having none. A horn 10
-and 30 m off in the SR445's tunnel by Groppoli plays within 1 dB of the same horn as far off in an
-open meadow, snow outside or not; before, the hill took 19 dB off it at 10 m. A line that leaves
-the bore, round a bend, keeps the hill's edge.
+reverb](hearing.md#tunnel-reverb), [Tunnels and decks](day-night-weather.md#tunnels-and-decks)).
 
 A bore that a line's run-out carries on past its terminal ([The
 service](../gameplay/trains.md#the-service)) pairs its mouth in play with its end along the run-out: where
@@ -239,12 +321,8 @@ the west edge's terminals (issue #20), or the run-out's far end, where the track
 inside the hill: the Galleria del Lupacino runs 1,324.6 m from its west
 mouth at (5392, 3627) to Pieve San Lorenzo's terminal at (6700, 3423), then 2,298.6 m on in the
 bore along the run-out trains enter by, to (8970, 3058), 842 m south of the play area's nearest
-edge (y 3900). A train within 400 m of that far end is heard from it, though not at that edge, by
-day or on a still night, at full power (the director's rig); in the bore in play it is heard from
-the west mouth alone, within 400 m of it, so it is silent over the 924.6 m next to the terminal.
-While the run-out ran straight on at grade from the terminal, the line's tunnel ended there, and a
-train within 400 m of the terminal was heard from it, inside the hill at the play area's edge, as
-from a mouth (`portalsOf`, 2026-11-07).
+edge (y 3900). A train near that far end is heard from it, though not at that edge; in the bore in
+play it is heard from the west mouth alone, so it is silent next to the terminal.
 
 ### Doppler
 

@@ -21,7 +21,7 @@ Every change follows these principles and steps; step 2 routes it to the checks 
    |---|---|
    | `src/sim`: new saved state or events | [docs/standards/sim.md](docs/standards/sim.md) |
    | the map: `src/tools`, `src/sim/map`, `data/raw` and its lock, a data source, a new map part or biome | [docs/standards/map.md](docs/standards/map.md) |
-   | `src/render`, the camera, the view, or the keys (`bindings` in `src/sim/schema.ts`) | [docs/standards/render.md](docs/standards/render.md) |
+   | `src/render`, the camera, the view, or the controls (`src/sim/controls.ts`) | [docs/standards/render.md](docs/standards/render.md) |
    | `src/audio` | [docs/standards/audio.md](docs/standards/audio.md) |
    | `src/hud` | [docs/standards/hud.md](docs/standards/hud.md) |
    | anything the player sees or hears | [docs/standards/playtest.md](docs/standards/playtest.md) |

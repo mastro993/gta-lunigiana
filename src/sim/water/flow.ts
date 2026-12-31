@@ -103,6 +103,13 @@ export const FLOW: FlowParams = {
   melt: 3 / DAY,
 }
 
+/**
+ * Two of the model's flows under 30 years of its own weather (flow.test.ts), as discharge per km² of catchment (m³/s):
+ * `usual`, the flow its rivers run above half the time (4.55 m³/s at Soliera, 208 km²), and `yearly`, the median year's
+ * highest (232 m³/s). The water's sound grows from the one and stops growing at the other (audio/places/water).
+ */
+export const DISCHARGE = { usual: 4.55 / 208, yearly: 232 / 208 } as const
+
 /** The catchments' mean height, m a.s.l.: the Soliera gauge's (ARPAL), which the model is fitted to. */
 const CATCHMENT_HEIGHT = 667
 

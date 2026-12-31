@@ -7,12 +7,12 @@ Where each part of the weather is set:
 | Where | What |
 |---|---|
 | `src/sim/sky/place.ts` | `REFERENCE_PLACE`, the place without a map; how the floor and the slope are worked out (`placeFrom`) |
-| `src/sim/sky/climate.ts` | the temperature normals (`SEA_LEVEL`, `LAPSE`, `RANGE`, `RANGE_MIN`), the sky tables shared with the odds (`RAIN_DAYS`, `CLEAR_SHARE`, `CLEAR_OF_CLEARISH`, `OVERCAST_DRY`), the air mass (`AIR_MASS`, `WET_OFFSET`), the cooling under rain (`COOLING`), the day's cycle (`WARMEST`, `NIGHT_DECAY`, `rangeShare`, `usualShare`), `snowShare`, `NO_SNOW`, `orographic`, the season's snow line (`SNOW_SEASON`, `SNOW_SEASON_LAT`) |
+| `src/sim/sky/climate.ts` | the temperature normals (`SEA_LEVEL`, `LAPSE`, `RANGE`, `RANGE_MIN`), the sky tables shared with the odds (`RAIN_DAYS`, `CLEAR_SHARE`, `CLEAR_OF_CLEARISH`, `OVERCAST_DRY`), the air mass (`AIR_MASS`, `WET_OFFSET`), the cooling under rain (`COOLING`), the day's cycle (`WARMEST`, `NIGHT_DECAY`, `rangeShare`, `usualShare`), `snowShare`, `NO_SNOW`, `orographic`, the season's snow line and its aspect (`SNOW_SEASON`, `SNOW_SEASON_LAT`, `SNOW_ASPECT`) |
 | `src/sim/sky/odds.ts` | `HEAVY_SHARE`, `RAINSTORM_SHARE`, `THUNDER_YEAR`, `THUNDER_SHAPE`, `FOG_DAYS`, `STRONG_WIND`, `WINDY_DAY`, `WET_PERSISTENCE`, `COLD_OUTBREAK`, `RAIN_SWING`, and how a day takes a monthly table or season (`midMonths`, `inSeason`) |
 | `src/sim/sky/plan.ts` | the day plan: `CALM_START`, `LEAD`, `CONVECTIVE`, `AMOUNT`, `HOURS`, `HEAVIEST`, `RUNS_ON`, `WINDY_HOURS`, `FOG_FORMS`, `STRATUS` |
 | `src/sim/sky/regimes.ts` | `REGIME_SPECS`: each regime's targets; `RAINS_FROM` |
 | `src/sim/sky/weather.ts` | `EASE`, `TOWARD`, `BREEZE_TURNS`; wetting and drying (`WETTING`, `PRECIP_FULL`, `DRYING`, `DRIZZLE`); the snow line (`SNOWING`, `MELTING`); the storm (`UPWIND`, `DRIFT`, `FLASHES`, `BOLTS`, `SCATTER`, `OVERHEAD`, `IN_VIEW`, `STRIP`, `REDRAWS`) |
-| `src/sim/sky/local.ts` | the snow edge (`EDGE`, `FEATHER`), its aspect and slope (`SNOW_ASPECT`, `ROCK_NORMAL_Y`, `SNOW_SETTLES`, `SNOW_REACH`), the meltwater band (`MELT_BAND`, `MELT_FULL`), the fog (`FOG_TOP`, `BASE`, `CLOUD_FOG`), the wind's growth with height above the sea (`WIND_UP`) |
+| `src/sim/sky/local.ts` | the snow edge (`EDGE`, `FEATHER`), its slope and reach (`ROCK_NORMAL_Y`, `SNOW_SETTLES`, `snowReach`), the meltwater band (`MELT_BAND`, `MELT_FULL`), the fog (`FOG_TOP`, `BASE`, `CLOUD_FOG`), the wind's growth with height above the sea (`WIND_UP`) |
 | `src/sim/sky/readout.ts` | the readout's thresholds |
 | `src/sim/tyres.ts`, `src/sim/handling.ts` | wet and snow grip (`WET`, `SNOW`), the `weatherGrip` knob and its presets |
 | `src/render/sky/` | the look: `light.ts` (dimming, lamps, night), `post.ts` (fog, grades), `surface.ts` (snow, `CANOPY_SNOW`, wet, clouds, the wind in the crowns: `SWAY`, `LEAN`, `GUST_TURNS`, `GUST_FRONT`, `BENDS`), `precipitation.ts`, `lightning.ts`, `lamps.ts`, `night-lights.ts` |
@@ -37,8 +37,9 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   against JPL Horizons and USNO at the reference site.
 - `climate.test.ts`: the normals give the national tables back, the day's cycle (coldest at
   sunrise, warmest at 14:30, a clear calm day wider than an overcast one, no jump at night), the
-  phase rule, the freezing level, `orographic`, the cooling under rain, and the season's snow line
-  (MODIS's at mid-month, moved with the 0 °C line elsewhere, none in summer).
+  phase rule, the freezing level, `orographic`, the cooling under rain, the season's snow line
+  (MODIS's at mid-month, moved with the 0 °C line elsewhere, none in summer) and its aspect
+  (MODIS's at mid-month, the snowless months holding the nearest month's).
 - `odds.test.ts`: each month's days at 42 N at the table, thunder at 40 a year under the rain days
   with the north's summer peak and the south's autumn one, snowfall growing with height and
   northward and never at sea level in summer, a day's odds its Rome day's, and no step on the 1st
@@ -51,10 +52,18 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   ([Calibration](calibration.md#calibration)).
 - `weather.test.ts`: the regimes' words and targets, the requests (Settle laying the season's snow
   line), easing, the stopped clock's new day, wetting and drying, drizzle, the snow line and
-  meltwater, snow lower on north faces and none on steep ones (which take the rain), the season's
-  snow lasting within `SNOW_REACH` over the top, fog, the cloud bases, wind, the storm cell and
-  lightning, and the readout; `underfoot.test.ts`: a wheel on a north face near
-  Monzone takes the snow it holds where level ground lies bare.
+  meltwater, snow lower on north faces, more so in January than in March, and none on steep ones
+  (which take the rain), the season's snow lasting within the day's `snowReach` over the top, fog,
+  the cloud bases, wind, the storm cell and lightning, and the readout; `underfoot.test.ts`: a
+  wheel on a north face near Monzone takes the snow it holds where level ground lies bare, and the
+  SR445's tunnel by Groppoli
+  (every 2 m of its first 120 m from its east mouth), three building passages (Via Casola's, the
+  A15 junction's 14 m wide one at Aulla and a path that curls round a courtyard off Largo Alfiero
+  Spinelli, every metre of each), the outside of the corner where one passage turns into another
+  in Pontremoli and the road under the SR445's viaduct by Gragnola lie dry and bare in rain and in
+  snow, while the road 3 m out of the tunnel's mouth, the street 0.5 m and 2 m past each
+  passage's ends, the hill over the tunnel, the road 12 m along from under the deck and the deck
+  itself are wet and white.
 - `mapfree.test.ts`: the modules the schema and the HUD import decode no map, and the place once
   the map is decoded; `bake.map-test.ts` (`pnpm test:map`): the place fitted again over every node
   of the map's listed tiles; `place.test.ts`: the fit over the listed nodes alone, a notch holding 0
@@ -127,16 +136,19 @@ station's](climate.md#plausible-weather-not-a-stations)).
 
 ### The snow and the ground
 
-- **One wetness and one snow line** for the whole map: tunnels and bridges get wet and white too.
+- **One wetness and one snow line** for the whole map, kept off all at once by a road tunnel's
+  hill, a building passage's house or a bridge's deck: none blows in at a mouth or under a deck's
+  edge, a deck shelters the ground under it at any height, a rail bridge shelters none, and the
+  renderer still draws the sheltered roads wet and white ([Shelter](ground.md#shelter)).
 - **The season's snow line** counts snow seen at least once in a half-month, so it sits lower than
   the snow lying on a given day, and how low hangs on how many looks a half-month gets (Terra's
   alone put December's line 406 m higher). It is the one place-fitted table, moved to other
   latitudes by the 0 °C line alone; May's and October's lines are design values, as no band reaches
   half in May and no image covers October.
-- **One aspect all winter**: MODIS measures about −900 m a unit of north in December and early
-  January and about −200 in March, the game −440 all year, and a fresh snowfall lies 440 m lower
-  on north faces at once. A road takes the level line across a slope that holds snow lower or
-  higher.
+- **The snow's aspect** is the season's, by month: a fresh snowfall lies as much lower on north
+  faces at once (in December 450 m lower on a 30° one), and the same aspect holds at another
+  latitude, where the sun stands otherwise. A road takes the level line across a slope that holds
+  snow lower or higher.
 
 ### The woods
 
@@ -193,4 +205,3 @@ station's](climate.md#plausible-weather-not-a-stations)).
 - **Lightning needs a player**; without one the cell does not move and nothing flashes.
 - **The readout's temperature** is at the ground under the player: on a bridge that is the ground
   below, a few metres off.
-- **The readout's words are English**, beside the HUD's Italian score labels.
