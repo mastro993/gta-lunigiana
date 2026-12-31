@@ -74,7 +74,7 @@
   clear weather. An open ridge in the usual wind stays at its wind's level.
 - **Owls are rare near villages**, masked there: none was heard at the spawn in 93 s, the two
   within 600 m being 388 and 491 m off behind the village with the Lucido raising the floor. They
-  call in the woods (the director's tests); `OWL`, 90 dB(A), is an estimate.
+  call in the woods (the director's tests).
 - **Thunder through a cabin** loses its 15 dB and 1.4 kHz like any outside sound, though a car body
   passes its lows better.
 - **A flash not heard when it strikes is never thundered**, even if the listener then closes in.
@@ -93,10 +93,9 @@
 ## Estimated levels and the world's sounds
 
 - **Estimated levels:** the rain bed's 64 dB(A) (noise charts: gentle rain under 40, heavy 60–70),
-  the roof's 66 (no in-car measurement found), thunder's 154 (anchored only on 88 dB(A) at 1 km)
-  and the owl's 90. The roof has no model, so the Ape's open cab drums like the Panda's (its 6 dB
-  cab lets the bed outside in louder anyway), and rain on water was tuned by measurement, not by
-  ear.
+  the roof's 66 (no in-car measurement found) and thunder's 154 (anchored only on 88 dB(A) at
+  1 km). The roof has no model, so the Ape's open cab drums like the Panda's (its 6 dB cab lets the
+  bed outside in louder anyway), and rain on water was tuned by measurement, not by ear.
 - **Water** loudness comes from width and grade, not discharge; the Cascata di Equi is hard-coded.
 - **Stereo** is a pan along the screen's right axis, with no front or back. On foot it follows the
   view's quarter turns, not the camera's eased swing between them; driving it follows the car's
@@ -163,7 +162,8 @@
   are Ferrero 1972's as commonly quoted, not checked against the original table. A voiced
   fricative's noise does not pulse with the glottis, and a line's loudness does not fall along it.
 - **Some animal levels are estimates:** no measurement at 1 m was found for a moo, a yelp, a yowl,
-  a meow or a hiss.
+  a meow or a hiss. The songbirds play their autumn calls at their spring songs' level (83 dB(A)),
+  the only one measured, and the female owl's "kewick" plays at the male's hoot (92).
 - **An animal's thud plays at a person's height** (1 m), whatever its size.
 - **A conversation's lines are not counted** in the 3 lines and 2 calls that start in a frame.
 
@@ -267,6 +267,7 @@ Cooper 1955 (consonant transitions), Stevens and Blumstein 1978 (bursts), Jongma
 Benedetto 1999, Bertinetto 1981 and D'Imperio and Rosenthall 1999 (Italian durations), Krämer 2009
 (Italian phonotactics), Pellegrino, Coupé and Marsico 2011 (speech rate), Titze 1994 (F0), Xue and
 Deliyski 2001 (elders' voices), Schulman 1989 (shouting), Bachorowski, Smoski and Owren 2001
-(laughter) and Stivers et al. 2009 (turn-taking). For animals: Padilla de la Torre et al. 2015
+(laughter) and Stivers et al. 2009 (turn-taking). For animals: Brumm et al. 2025 (songbirds'
+levels), Lengagne and Slater 2002 (the tawny owl's hoot), Padilla de la Torre et al. 2015
 (cattle calls), Riede and Fitch 1999 (dogs' vocal tracts), Schötz 2013 (meows), Engenharia Agrícola
 2018 (piglets' squeals) and Rosenberg's glottal pulse.

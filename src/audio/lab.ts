@@ -35,6 +35,7 @@ import {
   type Level,
   LEVELS,
   MOST_DB,
+  OWL,
   OWN_ENGINE_DB,
   rainDb,
   ROLLING,
@@ -151,7 +152,9 @@ const sourceOf = (sound: Sound, r: number): Calibration =>
                             ? { db: rollingAt(r), rMin: ROLLING.rMin, quiet: railsQuiet(sound.v) }
                             : sound.kind === "brakes"
                               ? { ...LEVELS.brakes, quiet: brakesQuiet(sound) }
-                              : LEVELS[sound.kind]
+                              : sound.kind === "bird" && sound.species === "owl"
+                                ? OWL
+                                : LEVELS[sound.kind]
 
 /** The listener's side of the page's controls: the source `r` m away towards `side` (−1 screen-left … 1 screen-right), their cabin and street. */
 interface Where {

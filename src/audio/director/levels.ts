@@ -92,7 +92,9 @@ export const LEVELS = {
   yell: { db: 89, rMin: 1 },
   scream: { db: 100, rMin: 1 },
   groan: { db: 72, rMin: 1 },
-  bird: { db: 85, rMin: 1 },
+  // A songbird: its song's LAFmax at 1 m from the side, the means of 31–36 birds each in spring (Brumm et al. 2025, Proc. R. Soc. B
+  // 292:20251088): the robin 83.0, the great tit 82.6, the blackbird 85.1, the chaffinch 82.9; 83.3 by the shares they call in.
+  bird: { db: 83, rMin: 1 },
   bark: { db: 96, rMin: 1 },
   // Estimate: no level at 1 m found. A loud call, between a man's shout (89) and a farm dog's bark (96); Korean native cows' calls
   // averaged 71 dB at the recorder, distance unstated (cited in Frontiers in Veterinary Science 2025, doi 10.3389/fvets.2025.1549100).
@@ -158,10 +160,10 @@ export const MOST_DB = {
 } as const satisfies Partial<Record<OneShot["kind"], number>>
 
 /**
- * The tawny owl's hoot, a bird's call of its own: estimated (no measurement found) 5 dB over a songbird's, low (800 Hz) and carrying,
- * so on a still night (the floor at `NIGHT_DB`) one is heard about a kilometre across open ground, as listeners report.
+ * The tawny owl's hoot, a bird's call of its own: 93.1 dB at 1 m, the mean maximum of 36 male hoots in an aviary, linear and slow
+ * (Lengagne and Slater 2002, Proc. R. Soc. B 269:2121); A-weighted 0.8 dB less round the hoot's 720–850 Hz.
  */
-export const OWL: Level = { db: 90, rMin: 1 }
+export const OWL: Level = { db: 92, rMin: 1 }
 
 /** Water's level comes from places (the line source at the listener); its size is the 1 m that level is clamped at. */
 export const WATER_R_MIN = 1

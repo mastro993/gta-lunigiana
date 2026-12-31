@@ -14,10 +14,11 @@ import { CABIN, dbToGain, gainToDb, mixGain, NIGHT_DB, SPEED_OF_SOUND } from "..
 import { smoothstep } from "../../buffers.ts"
 import { skyAt } from "../../index.ts"
 import { ambienceAt, bells, owlsNear, streetAt } from "../../places.ts"
+import { aWeight } from "../../synth/__tests__/a-weighting.ts"
 import { thunderTiming } from "../../synth/thunder.ts"
 import { residentAround } from "../../testing.ts"
 import type { Happening, Heard, OneShot } from "../../types.ts"
-import { BEDS, GALE_DB, MOST_DB, windDb } from "../levels.ts"
+import { BEDS, GALE_DB, LEVELS, MOST_DB, OWL, windDb } from "../levels.ts"
 import { birdActivity, floorDb, USUAL_WIND } from "../sky.ts"
 import {
   ACROSS_MEADOW,
@@ -43,6 +44,7 @@ import {
   WEST_FLANK,
   world,
 } from "../testing.ts"
+import { SPECIES } from "../world.ts"
 
 /** The night: 02:00, the sun 55° under. */
 const NIGHT = skyAt(at(2))
@@ -575,6 +577,21 @@ test("at night a tawny owl calls from its wood, no owl more than once in 30 s; n
     )
   }
   assert.equal(calls(MORNING).length, 0)
+})
+
+test("birds call at their measured levels: a songbird at its species' songs by the shares they call in, the owl at its hoot", () => {
+  // Song LAFmax at 1 m, side-on, each species' mean (Brumm et al. 2025, Table 1).
+  const SONG = { robin: 83.0, tit: 82.6, blackbird: 85.1, chaffinch: 82.9 } as const
+  assert.equal(
+    LEVELS.bird.db,
+    Math.round(SPECIES.reduce((db, [bird, share]) => db + share * SONG[bird], 0)),
+  )
+  // The male's hoot, 93.1 dB at 1 m linear (Lengagne and Slater 2002), A-weighted over its fundamental's 720–850 Hz.
+  const hoot = Array.from({ length: 131 }, (_, k) => aWeight(720 + k))
+  assert.equal(
+    OWL.db,
+    Math.round(93.1 + 10 * Math.log10(hoot.reduce((a, b) => a + b) / hoot.length)),
+  )
 })
 
 // Regression: with no audio context nothing was heard, yet the ring was marked rung, so the 08:00 a new game holds behind its title

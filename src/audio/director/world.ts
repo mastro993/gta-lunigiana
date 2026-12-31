@@ -99,7 +99,8 @@ const SNOW_LEAVES = 0.7
 /** Birds call this often (per s) in full forest, plus `HOUSES` near houses (a built share over `GARDENS`), in the day's song. */
 const BIRDS = { forest: 0.3, houses: 0.05 } as const,
   GARDENS = 0.05
-const SPECIES = [
+/** The songbirds, each with the share of their calls it makes. */
+export const SPECIES = [
   ["robin", 0.35],
   ["tit", 0.3],
   ["blackbird", 0.2],
