@@ -111,16 +111,20 @@ A train is heard as the sim moves it, car by car (`director/rail.ts`):
   pairs give the "ta-tak" of a passing train, 72 ms apart at 130 km/h.
 - **Brakes** squeal from the wheels' place while the train brakes harder than a tenth of its
   emergency rate below 6 m/s, loudest just before it stands.
-- **Curves** squeal from the same place while a bogie rounds a curve tighter than 300 m
-  (`curveSqueal`), loudest at 260 m and under: 100 of the bogie's 2.6 m wheelbases, where a bogie's
-  angle of attack passes 10 mrad and squeal becomes likely (Vincent et al. 2006). The radius is the
-  circle's through the line's points 40 m either side (`radiusAt` in `places/track.ts`), as the
-  map's curvature check measures it: over 20 m the CTR's vertices, every 12–21 m, read as bends of
-  157 m by Monzone. Wet rail silences it, as rain does a real curve's (Thompson et al. 2018), dry
-  in a tunnel. On the built map a train squeals past Gragnola (253.5 m), on the Lucca–Aulla's
-  approach to Aulla (212–225 m) and on the Pontremolese from Filattiera north past Pontremoli (22–28
-  curves of 210–260 m on each line that runs it); the player's own train squeals through its cab,
-  as its horn is heard.
+- **Curves** squeal while a bogie rounds a curve tighter than 300 m (`curveSqueal`), loudest at
+  260 m and under: 100 of the bogie's 2.6 m wheelbases, where a bogie's angle of attack passes
+  10 mrad and squeal becomes likely (Vincent et al. 2006). It comes from the bogie on the curve
+  nearest the ears. A curve is a stretch at least 40 m long where the circle through the line's
+  points 60 m either side stays under 300 m, gaps under 20 m bridged (`curveAt` in
+  `places/track.ts`), read as one radius, its tightest, so a train squeals through it unbroken:
+  over 20 m the CTR's vertices, every 12–21 m, read as bends of 157 m by Monzone, and over 40 m a
+  single vertex turning 6.3° by Pontremoli read 272 m and each bogie squealed past it in a burst of
+  its own. Wet or snowy rail silences it, as rain does a real curve's (Thompson et al. 2018), dry in
+  a tunnel. On the built map a train squeals on two curves of 269 m past Monzone toward Gragnola
+  (one in a tunnel), at Gragnola (280 m), on the Lucca–Aulla's approach to Aulla (226–259 m) and on
+  the Pontremolese from Filattiera north past Pontremoli (15–16 curves of 215–289 m on each line
+  that runs it, 7–8 of them under 260 m), and faintly on bends of 286–296 m by Minucciano, Monzone
+  and Gragnola; the player's own train squeals through its cab, as its horn is heard.
 - **Horns.** The player's H in the cab holds the high tone from the roof at the nose, through the
   cab; an AI train's `Whistle` plays its honk there, echoing off rock faces.
 - **Tunnels** and **the cab** as above ([Tunnels](propagation.md#tunnels), [Inside a vehicle](hearing.md#inside-a-vehicle)).

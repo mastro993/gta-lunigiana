@@ -203,7 +203,7 @@
   and a steel or masonry bridge rings no differently.
 - **A curve squeals by rule, not by chance.** Every train squeals through every curve tighter than
   300 m on dry rail, the same way each pass, where a real one squeals on some passes and not others
-  (friction, wear and the weather move it); it stops on wet rail, but the louder squeal as a wet
+  (friction, wear and the weather move it); it stops on wet or snowy rail, but the louder squeal as a wet
   rail dries is not played. Its tones are other trains' (suburban stock on 180 m and 200 m curves),
   its level the lower end of urban stock's on tighter curves: the ATR 220's own were not measured.
 - **A train's crash is the truck's body on steel** (`TRAIN_BODY`, `STEEL` in `src/audio/rail.ts`)
@@ -222,7 +222,7 @@ Where to tune:
 | `src/audio/index.ts` | when a still vehicle is heard (`STILL`), when its wheels are off the ground (`AIRBORNE`), the zone of each face that strikes the ground |
 | `src/audio/rail.ts` | a train's revs from its power (`trainRevs`), what a train struck sounds like (`STEEL`) and its own body in a crash (`TRAIN_BODY`) |
 | `src/audio/director/rail.ts` | a train's source heights over its rail head (`OVER_RAIL`), the crossing bell's (`BELL_HEIGHT`), the tunnel's loss a metre (`TUNNEL_DB`) and the depth past which nothing is heard (`DEEP`) |
-| `src/audio/places/track.ts`, `src/audio/synth/rail.ts` | how near a piece's end must lie to a line to be a switch (`ON`); the joints' spacing (`JOINT`), a bogie's wheelbase (`WHEELBASE`), the wheels' nominal speed (`RAILS_TOP`), the roughness the roar follows (`ROUGHNESS`), the clacks' lookahead and speed, the layers' gains (`ROAR`, `RUMBLE`, `CRACK`, `THUMP`), the brakes' squeal's bands and gain; the chord a curve's radius is measured over (`CHORD`), the radii a curve squeals from and at its loudest (`CURVE`), its tones (`CURVE_TONES`) and gain |
+| `src/audio/places/track.ts`, `src/audio/synth/rail.ts` | how near a piece's end must lie to a line to be a switch (`ON`); the joints' spacing (`JOINT`), a bogie's wheelbase (`WHEELBASE`), the wheels' nominal speed (`RAILS_TOP`), the roughness the roar follows (`ROUGHNESS`), the clacks' lookahead and speed, the layers' gains (`ROAR`, `RUMBLE`, `CRACK`, `THUMP`), the brakes' squeal's bands and gain; the chord a curve's radius is measured over (`CHORD`), how short a tight stretch is no curve and the gaps bridged in one (`LEAST`, `GAP`), the radii a curve squeals from and at its loudest (`CURVE`), its tones (`CURVE_TONES`) and gain |
 | `src/audio/synth/crossing.ts`, `src/audio/synth/horns.ts` | the bell's measured partials (`PARTIALS`), its stroke (`STROKE`) and click; the train horn's tones (`TRAIN_TONES`), voicing and attack (`TRAIN_HORN`), an AI train's blasts (`LONG_BLAST`, `ALARM`) |
 | `src/audio/director/vehicles.ts` | when tyres roll and how long a skid holds, the beeper sounds, a hit crashes, clunks or scrapes, hits merge; the ground's materials; the groan and door timings; how much of the cabin the own horn and siren pass |
 | `src/audio/director/people.ts` | jumps, running, the robbed driver's radius (`THIEF_NEAR`), the cue gap (`CUE_GAP`), who screams (`SCREAMERS`), how often gatherers speak (`HELP_RATE`), how near a victim lies (`BODY_NEAR`), the lines a frame (`LINES_PER_FRAME`, `STALE`) |

@@ -112,7 +112,7 @@ export const LEVELS = {
   brakes: { db: 95, rMin: 3 },
   // A train's wheels squealing round a curve: 100–110 dB at 7.5 m from the track's centre, 15–20 dB over the rolling (Vincent et
   // al. 2006, J. Sound Vib. 293; Kim, Yun and Noh 2019): the lower end, 100, from the squealing wheel, 117.5 at 1 m. Its tones
-  // lie at 1.2–4.1 kHz, where the A-weighting takes off at most 0.8 dB.
+  // lie at 1.2–4.1 kHz, where the A-weighting adds 0.5–1.3 dB: read as dB(A), the measured dB err at most 1.3 dB low.
   curveSqueal: { db: 117.5, rMin: 1 },
   // A level crossing's bell: at least 90 dB at 1 m (the Wegh eLCSP's data sheet), heard from at least 100 m by law (DPR 495/1992
   // art. 186); a small bell on the post.

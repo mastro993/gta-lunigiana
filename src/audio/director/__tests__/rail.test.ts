@@ -10,7 +10,7 @@ import { railBridge, RIOLO } from "../../../sim/rail/testing.ts"
 import { axesAt, followYaw } from "../../../sim/view.ts"
 import { dbToGain, gainToDb, panOf, spreading } from "../../acoustics.ts"
 import { skyAt } from "../../index.ts"
-import { radiusAt } from "../../places/track.ts"
+import { curveAt } from "../../places/track.ts"
 import { heardCrossings, trainRevs } from "../../rail.ts"
 import { engineQuiet } from "../../synth/engine.ts"
 import { axleOffsets, bogieOffsets } from "../../synth/rail.ts"
@@ -44,14 +44,14 @@ const OPEN = (() => {
   return Math.round(LONGEST.to < equi.s0 ? equi.s0 - 100 : equi.s1 + 100)
 })()
 const FAST = 80 / 3.6
-/** The line's tightest curve by Monzone station, past Gragnola (253.5 m over 40 m chords on the built map): the s of its tightest point. */
+/** Where the tightest curve in the open on line 0 within 4 km of Monzone station starts (`curveAt`: 269 m, past Monzone toward Gragnola). */
 const CURVE = (() => {
   let best = { s: 0, r: Infinity }
   for (let s = 0; s <= LINE.length; s += 2) {
-    const at = pointAt(LINE, s)
-    if (Math.hypot(at.x - STATION.x, at.y - STATION.y) > 4000) continue
-    const r = radiusAt(LINE.index, s)
-    if (r < best.r) best = { s, r }
+    const at = pointAt(LINE, s),
+      r = curveAt(LINE.index, s)
+    if (Math.hypot(at.x - STATION.x, at.y - STATION.y) <= 4000 && !at.tunnel && r < best.r)
+      best = { s, r }
   }
   return best.s
 })()
@@ -109,28 +109,35 @@ test("a train's brakes squeal braking to a stand, not at speed", () => {
   assert.equal(director.held().has("brakes:1"), false)
 })
 
-test("a train's wheels squeal round a tight curve on dry rail: not on a straight, standing, or on wet rail", () => {
-  // Its leading bogie on the curve.
-  const round = (motion: Parameters<typeof train>[2], weather = CALM) => {
+test("a train's wheels squeal round a tight curve on dry rail, from the bogie on it: not on a straight, standing, or on wet or snowy rail", () => {
+  // Only its leading bogie on the curve, just in.
+  const nose = CURVE + 1 + bogieOffsets("atr220")[0]!
+  const round = (motion: Parameters<typeof train>[2], weather = CALM, s = CURVE + 1) => {
     const director = rig()
-    director.hear(
-      world(beside(CURVE, 15), {
-        trains: [train(1, CURVE + bogieOffsets("atr220")[0]!, motion)],
-        weather,
-      }),
-    )
+    director.hear(world(beside(s, 15), { trains: [train(1, nose, motion)], weather }))
     return director.held().get("curveSqueal:1")
   }
-  const squeal = round({ v: 15 })?.sound
-  assert.ok(squeal?.kind === "curveSqueal" && squeal.radius < 260, JSON.stringify(squeal))
+  const squeal = round({ v: 15 })
+  assert.ok(squeal?.sound.kind === "curveSqueal", JSON.stringify(squeal))
+  assert.equal(squeal.sound.radius, curveAt(LINE.index, CURVE + 1))
+  assert.ok(squeal.sound.radius < 300)
   assert.equal(round({ v: 0 }), undefined)
   assert.equal(round({ v: 15 }, { ...CALM, wet: 1 }), undefined)
+  assert.equal(round({ v: 15 }, { ...CALM, snowLine: 0 }), undefined, "under snow")
+  // From that bogie: heard 15 m beside the train's rear, it pans toward the bogie 42 m ahead. Regression: it came from the train's
+  // nearest point, straight beside the listener.
+  const rear = round({ v: 15 }, CALM, nose - 45)!,
+    ears = beside(nose - 45, 15),
+    bogie = pointAt(LINE, nose - bogieOffsets("atr220")[0]!)
+  assert.ok(
+    Math.abs(rear.at.pan - panOf(bogie.x - ears.x, bogie.y - ears.y, axesAt(0).right)) < 1e-9,
+    `${rear.at.pan}`,
+  )
   const director = rig()
   director.hear(world(beside(OPEN, 15), { trains: [train(1, OPEN, { v: 15 })] }))
   assert.equal(director.held().has("curveSqueal:1"), false)
   // The player's own, from under the cab, through it.
-  const mine = rig(),
-    nose = CURVE + bogieOffsets("atr220")[0]!
+  const mine = rig()
   mine.hear(world(beside(nose - 2.5, 0), { trains: [train(1, nose, { v: 15 }, true)] }, 1))
   assert.ok(mine.held().get("curveSqueal:1")!.at.cutoff <= 1200)
   // At its loudest, 100 dB(A) 7.5 m from the track: the lower end of the 100–110 measured round tight curves.

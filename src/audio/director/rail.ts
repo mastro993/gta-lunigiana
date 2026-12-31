@@ -21,7 +21,7 @@ import { airAt } from "../../sim/sky/climate.ts"
 import { underfoot } from "../../sim/sky/underfoot.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { CABIN, type LineSegment, lineLevel, mixGain, panOf, spreading } from "../acoustics.ts"
-import { jointsBetween, portalsOf, radiusAt } from "../places/track.ts"
+import { curveAt, jointsBetween, portalsOf } from "../places/track.ts"
 import type { HeardCar, HeardTrain } from "../rail-types.ts"
 import { engineQuiet } from "../synth/engine.ts"
 import {
@@ -92,16 +92,25 @@ const endOf = (car: HeardCar, sign: 1 | -1) => ({
 const axlesOf = (train: HeardTrain): ReadonlyArray<number> =>
   axleOffsets(train.model).map((at) => train.s - train.facing * at)
 
-/** The tightest curve under `train`'s bogies: its radius (`radiusAt`, m) and the s of the bogie on it. */
-const tightestCurve = (train: HeardTrain): { readonly radius: number; readonly s: number } => {
-  let radius = Infinity,
-    at = train.s
+/**
+ * The bogie of `train` that squeals loudest at `ears`: of those on its tightest curve (`curveAt`), the nearest; that curve's
+ * radius (m, Infinity off one) and the bogie's s.
+ */
+const squealingBogie = (
+  ears: Ears,
+  train: HeardTrain,
+): { readonly radius: number; readonly s: number } => {
+  const track = LINES[train.line]!
+  let best = { radius: Infinity, s: train.s, far: Infinity }
   for (const offset of bogieOffsets(train.model)) {
     const s = train.s - train.facing * offset,
-      r = radiusAt(train.line, s)
-    if (r < radius) [radius, at] = [r, s]
+      radius = curveAt(train.line, s)
+    if (radius > best.radius) continue
+    const at = pointAt(track, s),
+      far = Math.hypot(at.x - ears.x, at.y - ears.y)
+    if (radius < best.radius || far < best.far) best = { radius, s, far }
   }
-  return { radius, s: at }
+  return best
 }
 
 /** Where `source`, at s on its train's line in a car standing in a tunnel, is heard from: the portal losing least on its way to the ears, with the tunnel's loss; none past `DEEP`. */
@@ -292,36 +301,47 @@ export const makeRail = () => ({
                   loss: rolling.loss,
                 }),
           )
-        // Round a tight curve its wheels squeal, unless the rail is wet there (dry in a tunnel); the player's from under the cab,
-        // through it as their horn is.
-        const curve = tightestCurve(train),
+        // Round a tight curve its wheels squeal, from the bogie on it nearest the ears, unless the rail is wet or under snow there
+        // (dry in a tunnel); the player's under the cab, through it as their horn is.
+        const bogie = squealingBogie(frame.ears, train),
           dry = {
             kind: "curveSqueal",
-            radius: curve.radius,
+            radius: bogie.radius,
             speed: Math.abs(train.v),
             wet: 0,
             variant: hash01(train.id, 9),
           } as const
         if (curveSquealTargets(dry) > 0) {
-          const rail = pointAt(LINES[train.line]!, curve.s),
-            squeal = {
-              ...dry,
-              wet: rail.tunnel
-                ? 0
-                : underfoot(heard.weather, airAt(heard.sky.seconds, heard.weather))(
-                    rail.x,
-                    rail.y,
-                    rail.z,
-                  ).wet,
-            }
-          if (curveSquealTargets(squeal) > 0)
+          const rail = pointAt(LINES[train.line]!, bogie.s),
+            ground = rail.tunnel
+              ? undefined
+              : underfoot(heard.weather, airAt(heard.sky.seconds, heard.weather))(
+                  rail.x,
+                  rail.y,
+                  rail.z,
+                ),
+            squeal = { ...dry, wet: ground === undefined ? 0 : Math.max(ground.wet, ground.snow) },
+            k = cars.reduce(
+              (a, c, i) => (Math.abs(c.s - bogie.s) < Math.abs(cars[a]!.s - bogie.s) ? i : a),
+              0,
+            ),
+            car = cars[k]!,
+            place = placeOf(
+              frame.ears,
+              train,
+              car,
+              { x: rail.x, y: rail.y, z: rail.z + OVER_RAIL.wheels, ...velocityOf(train, car) },
+              bogie.s,
+              OVER_RAIL.wheels,
+            )
+          if (curveSquealTargets(squeal) > 0 && place !== undefined)
             frame.hold(
               `curveSqueal:${train.id}`,
               squeal,
-              frame.path(keyOf(train, rolling.car), rolling.source, LEVELS.curveSqueal, {
+              frame.path(keyOf(train, k), place.source, LEVELS.curveSqueal, {
                 doppler: true,
                 quiet: curveSquealQuiet(squeal),
-                loss: rolling.loss,
+                loss: place.loss,
               }),
             )
         }

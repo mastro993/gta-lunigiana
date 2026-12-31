@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { LINES, pointAt } from "../../../sim/rail/lines.ts"
-import { portalsOf, radiusAt } from "../track.ts"
+import { curveAt, portalsOf } from "../track.ts"
 import { checkJoints } from "./track-checks.ts"
 
 /** Monzone station. */
@@ -34,14 +34,28 @@ test("a train in a tunnel reaches the open by its two portals, each as deep as t
   assert.deepEqual(portalsOf(line.index, tunnel.from - 50), [])
 })
 
-test("a line's curves are measured over points 40 m either side, as the map's check does: by Monzone station none tighter than its 200 m, the tightest under 300 m", () => {
-  const line = LINES[0]!
-  let tightest = Infinity
+test("a line's tight curves are read whole, over points 60 m either side: by Monzone station each reads one radius all through it, between the map's 200 m and the squeal's 300", () => {
+  const line = LINES[0]!,
+    curves: Array<{ from: number; to: number; radii: Set<number> }> = []
   for (let s = 0; s <= line.length; s += 2) {
-    const at = pointAt(line, s)
-    if (holds(at.x, at.y)) tightest = Math.min(tightest, radiusAt(line.index, s))
+    const at = pointAt(line, s),
+      r = curveAt(line.index, s)
+    if (!holds(at.x, at.y) || r === Infinity) continue
+    const last = curves.at(-1)
+    if (last?.to === s - 2) {
+      last.to = s
+      last.radii.add(r)
+    } else curves.push({ from: s, to: s, radii: new Set([r]) })
   }
-  // Regression: over 20 m the CTR's own drawing, a vertex every 12–21 m, reads as bends of 157 m there.
-  assert.ok(tightest >= 200 && tightest < 300, `${tightest}`)
-  assert.equal(radiusAt(LINES.length, 0), Infinity)
+  // Gragnola's, Monzone's two and the shallower ones round them.
+  assert.ok(curves.length >= 5, `${curves.length}`)
+  for (const { from, to, radii } of curves) {
+    const [r, ...more] = radii
+    assert.ok(
+      more.length === 0 && r! >= 200 && r! < 300,
+      `s ${from}–${to}: ${[...radii].join(", ")}`,
+    )
+    assert.ok(to - from >= 40, `s ${from}–${to}`)
+  }
+  assert.equal(curveAt(LINES.length, 0), Infinity)
 })

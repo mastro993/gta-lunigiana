@@ -188,7 +188,7 @@ export const brakes: VoiceFactory<BrakesSound> = (io) => {
  * rail is dry (`full`: 100 bogie wheelbases, where the bogie's angle of attack passes 10 mrad). Vincent et al. 2006, "Curve squeal
  * of urban rolling stock, part 1", J. Sound Vib. 293; Kim, Yun and Noh 2019, Int. J. Precis. Eng. Manuf. 20.
  */
-const CURVE = { onset: 300, full: 100 * WHEELBASE } as const
+export const CURVE = { onset: 300, full: 100 * WHEELBASE } as const
 /** The tones a wheel squeals at, Hz: suburban trains' axial modes on 180 m and 200 m curves (Thompson et al. 2018's review, table 4). */
 const CURVE_TONES = [1200, 2300, 4100] as const
 /** The squeal's gain at its loudest, MEASURED with "Render all" to peak near 0.5 (its tone and second harmonic, wavering). */
