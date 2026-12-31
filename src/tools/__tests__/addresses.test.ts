@@ -85,8 +85,9 @@ test("nameFromAddresses: a street that opens with its kind of street keeps it, i
 
 // Regression: each spelling voted as a street of its own, so Lunigiana's service way 124358089 took
 // "Via via Nazionale" by the one address that spells it so, while Via Nazionale's own addresses
-// named the way they stand by.
-test("nameFromAddresses: a street's spellings vote as one street", () => {
+// named the way they stand by; Cesena's 161037288 took "Via del lavoro" by one of Via del Lavoro's
+// 114 addresses, and Lunigiana's 136031461 read "VIA ENZO MONALI".
+test("nameFromAddresses: a street's spellings vote as one street, which reads as most of its addresses spell it", () => {
   const { osm, line, address } = extract()
   line("1", [
     [0, 0],
@@ -96,14 +97,23 @@ test("nameFromAddresses: a street's spellings vote as one street", () => {
     [0, 200],
     [50, 200],
   ])
+  line("3", [
+    [0, 400],
+    [50, 400],
+  ])
   address("a", 10, 5, "Via Nazionale")
   address("b", 30, 5, "Via Nazionale")
   address("c", 20, 205, "via Nazionale")
+  address("d", 40, 205, "Via del lavoro")
+  address("e", 10, 405, "VIA DEL LAVORO")
+  address("f", 20, 405, "Via del Lavoro")
+  address("g", 30, 405, "Via del Lavoro")
   const roads = extractRoads(osm, whole)
   nameFromAddresses(osm, roads)
   assert.deepEqual(names(roads), [
     [1, "Via Nazionale"],
     [2, undefined],
+    [3, "Via del Lavoro"],
   ])
 })
 

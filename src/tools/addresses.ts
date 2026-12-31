@@ -73,11 +73,17 @@ export const nameFromAddresses = (osm: Osm, roads: ReadonlyArray<RoadF>): void =
       ids[k++] = w.id
     }
   const near = staticGrid(count, (i) => [xs[i]!, ys[i]!, xs[i]!, ys[i]!], REACH)
-  const votes = new Map<string, Map<number, number>>()
+  // Each street by its name in lower case, so its spellings vote as one: its votes, and how many of
+  // its addresses spell it each way.
+  const votes = new Map<string, Map<number, number>>(),
+    spellings = new Map<string, Map<string, number>>()
   for (const n of osm.nodes.values()) {
     const spelt = n.tags["addr:street"]
     if (spelt === undefined) continue
-    const street = streetOf(spelt)
+    const name = streetOf(spelt),
+      street = name.toLowerCase(),
+      as = spellings.get(street) ?? new Map<string, number>()
+    spellings.set(street, as.set(name, (as.get(name) ?? 0) + 1))
     const [x, y] = toLocal(n.lat, n.lon)
     let id = 0,
       least = REACH * REACH
@@ -99,10 +105,12 @@ export const nameFromAddresses = (osm: Osm, roads: ReadonlyArray<RoadF>): void =
     )
     .sort((a, b) => b[2] - a[2])
   // A way's pieces share its class.
-  const walked = (id: number) => !isDrivable(pieces.get(id)![0]!.cls)
+  const walked = (id: number) => !isDrivable(pieces.get(id)![0]!.cls),
+    // A street reads as most of its addresses spell it; on a tie, as the first (a stable sort).
+    spelling = (street: string) => [...spellings.get(street)!].sort((a, b) => b[1] - a[1])[0]![0]
   for (const [street, id] of won) {
     if (walked(id)) continue
-    for (const r of pieces.get(id)!) r.name ??= street
+    for (const r of pieces.get(id)!) r.name ??= spelling(street)
   }
   // Each way's votes by street.
   const byWay = new Map<number, Map<string, number>>()
@@ -114,6 +122,7 @@ export const nameFromAddresses = (osm: Osm, roads: ReadonlyArray<RoadF>): void =
     if (walked(id) || of[0]!.name !== undefined) continue
     const total = [...v.values()].reduce((sum, n) => sum + n, 0)
     // At most one street holds more than half.
-    for (const [street, n] of v) if (n >= 2 && 2 * n > total) for (const r of of) r.name = street
+    for (const [street, n] of v)
+      if (n >= 2 && 2 * n > total) for (const r of of) r.name = spelling(street)
   }
 }

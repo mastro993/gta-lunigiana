@@ -219,8 +219,9 @@ area names its piece in play; a way two streets vote for goes to the one with mo
 vote fails three of the four); a footway takes no street, and the road by its street's other
 addresses takes it only with 2 votes, as any second way; a street drawn as several ways names each
 way more than half of whose votes, 2 or more, are its, but a path; steps take no street either; a
-street's spellings vote as one; and a street that opens with its kind ("Piazza Aguselli") keeps
-it, a capital first, while another is a via ("Cesare Battisti" reads Via Cesare Battisti).
+street's spellings, whatever their capitals, vote as one, which reads as most of its addresses
+spell it; and a street that opens with its kind ("Piazza Aguselli") keeps it, a capital first,
+while another is a via ("Cesare Battisti" reads Via Cesare Battisti).
 
 `src/tools/__tests__/seams.map-test.ts` is a map test: it reads every tile of both maps, so it grows
 with the map and runs in `pnpm test:map`, not `pnpm test`. Wherever two listed tiles meet it checks
