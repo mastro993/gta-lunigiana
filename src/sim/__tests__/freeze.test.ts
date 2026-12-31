@@ -80,7 +80,7 @@ test("reach: within FROZEN_BEYOND along both axes (Chebyshev), and everywhere wi
   assert.ok(inReach({ x: 1e6, y: 1e6 }, undefined))
 })
 
-test("freeze: cars past FROZEN_BEYOND keep their state bit for bit and read no tile, rolling and touching; within reach they move again", () => {
+test("freeze: cars past FROZEN_BEYOND keep their state bit for bit, tagged Frozen, and read no tile, rolling and touching; within reach they move again, the tag off", () => {
   assert.ok(off(AWAY) > 2 * STEP_REACH, `the far spot ${off(AWAY)} m out`)
   assert.ok(inPlay(WITHIN.x, WITHIN.y), "the player comes within reach in play")
   // Rolling on at 5 m/s with its throttle on, its tail in a parked car's nose: awake, it would drive off and the two be shoved apart.
@@ -92,6 +92,8 @@ test("freeze: cars past FROZEN_BEYOND keep their state bit for bit and read no t
     ],
   )
   const cars = () => game.world().vehicles.filter((v) => off(v) > FROZEN_BEYOND)
+  // Their state but the tag, which their first step beyond reach sets.
+  const state = () => cars().map((car) => ({ ...car, frozen: false }))
   const before = cars()
   assert.equal(before.length, 2)
   // The host's residency: the start's square in memory, the far cars' tiles gone, and no source to fetch them from.
@@ -110,7 +112,11 @@ test("freeze: cars past FROZEN_BEYOND keep their state bit for bit and read no t
     setTileSource(undefined)
     for (const key of gone) dropTile(key)
     game.run(120)
-    assert.deepEqual(cars(), before)
+    assert.deepEqual(state(), before)
+    assert.ok(
+      cars().every((v) => v.frozen),
+      "tagged Frozen",
+    )
   } finally {
     setTileSource(tileFromDisk)
   }
@@ -128,6 +134,7 @@ test("freeze: cars past FROZEN_BEYOND keep their state bit for bit and read no t
     Ops.hypot(shoved.x - ahead(AWAY, -3).x, shoved.y - ahead(AWAY, -3).y) > 0.1,
     "and shoved the parked one",
   )
+  assert.ok(!rolled.frozen && !shoved.frozen, "their tags off")
 })
 
 // Review of #64: CrashDamage abandoned every destroyed traffic car, and its fleeing driver read the walls there, frozen or not.
