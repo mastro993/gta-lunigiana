@@ -256,11 +256,12 @@ along its lane. `src/sim/__tests__/levels.test.ts` stages the level rule on and 
 viaduct, forward and backing up, through its dip, down the sags onto its deck and onto OSM way
 237828927's, and over its deck over the railway; `traffic.test.ts` reads `onPathLevel` over made-up
 ground (a deck, a train's car under it, a dip, a sag onto a rising deck, a bend).
-`src/sim/__tests__/turning.long-test.ts` turns a Panda and an Ape round on two roads beside a drop
-and one between walls, 4.8–5.6 m wide: within 25 s, no wheel off the carriageway, no hit, rolling
-under 40% of what tips it over. Standing askew behind a parked car, to either side, they must get
-away; at three dead ends they turn round on the road. The last of a queue must turn first, and a
-truck, or a Panda by a track, never.
+`src/sim/__tests__/turning.long-test.ts` turns a Panda and an Ape round on three roads beside a
+drop and one between walls, 4.8–5.6 m wide: within 25 s, no wheel off the carriageway, no hit,
+rolling under 40% of what tips it over. Standing askew behind a parked car, to either side, they must
+get away; at three dead ends they turn round on the road. Behind a parked car, a van 5 cm from a wall
+and a Panda with its wheels by a level road's edge must back away, and a Punto must back out of a
+ditch. The last of a queue must turn first, and a truck, or a Panda by a track, never.
 
 ## How it flows
 
