@@ -8,6 +8,7 @@ import { readOsm } from "../../../tools/osm.ts"
 import { PISTE_LEGS, PISTE_WIDTHS } from "../../../tools/pistes.ts"
 import { pointInRing, segDist2 } from "../../collide.ts"
 import { DEFAULT_START } from "../../index.ts"
+import { snowAspect } from "../../sky/climate.ts"
 import { snowCoverAt } from "../../sky/local.ts"
 import { initialWeather } from "../../sky/weather.ts"
 import { coverAt } from "../cover.ts"
@@ -21,8 +22,8 @@ import { isResident, provideTile, tilesOver, tileTrees, tileVectors } from "../t
 // (the middle of the pistes, 2026-12-10). The thresholds are the numbers of the build of 2026-12-11
 // (Lunigiana 87ddc96296e05acf: the zeri part, the lifts' corridors, 49049390's three stretches),
 // kept a little under them: 24 polygons from the 13 downhill ways, 5339 cells 3 m inside them (all
-// `piste` cover, no wood, no tree of 138,749 in the two tiles), 99.6 % of them white on 15 January
-// (snow line 952 m, the cells at 1354.5 to 1587.0 m).
+// `piste` cover, no wood, no tree of 138,749 in the two tiles), 99.5 % of them white on 15 January
+// (snow line 880 m in the build 3d7d0e1fb148e480, the cells at 1354.5 to 1587.0 m).
 const SPOT = { x: -30600, y: 25000 },
   REACH = 700
 const keys = tilesOver(SPOT.x - REACH, SPOT.y - REACH, SPOT.x + REACH, SPOT.y + REACH)
@@ -179,14 +180,15 @@ test("Zum Zeri: no tree grows and no wood covers the corridor under any lift", (
 })
 
 // Issue #26: "winter snow"; a new game in the snow season whitens the pistes (the snow line of its
-// start day), a summer one does not, and the default start (22 October, snow line 2222 m over the
+// start day), a summer one does not, and the default start (22 October, snow line 2226 m over the
 // pistes' 1586 m) leaves them bare as it always did (Comano's rule, season-snow.map-test.ts).
 test("Zum Zeri: a new game in the snow season whitens the pistes, a summer one leaves them bare", () => {
   const inside = cells(pistes()).map(([x, y]) => [x, y, heightAt(x, y)] as const)
   const share = (t: number) => {
-    const { snowLine } = initialWeather(t, 1)
+    const { snowLine } = initialWeather(t, 1),
+      slopes = { facingAt, aspect: snowAspect(t) }
     return (
-      inside.filter(([x, y, z]) => snowCoverAt(snowLine, x, y, z, facingAt) > 0.5).length /
+      inside.filter(([x, y, z]) => snowCoverAt(snowLine, x, y, z, slopes) > 0.5).length /
       inside.length
     )
   }

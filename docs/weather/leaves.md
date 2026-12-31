@@ -80,9 +80,10 @@ out of leaf hides nothing from the see-through cut's sight line; an oak's dead l
 Snow clings to every crown's sides at half the share it settles on flat ground (`CANOPY_SNOW`), on
 the leaves and a bare tree's twigs (the `canopy` weight), not on the trunk and branches, so a snowy
 wood is flecked white, conifers included. Each crown takes the snow line as the ground under it does
-([Aspect and slope](ground.md#the-ground-wetness-snow-and-meltwater)): at its own height, 440 m lower for
-each unit of its ground's normal that points north (`SNOW_ASPECT`; the north part of its 20 m
-square's normal, `TreeSite.north`, which rides in its instance colour), so on a south face under the
+([Aspect and slope](ground.md#the-ground-wetness-snow-and-meltwater)): at its own height, lower by the
+season's snow aspect for each unit of its ground's normal that points north (`snowAspect`, the
+`uSnowAspect` uniform; the north part of its 20 m square's normal, `TreeSite.north`, which rides in
+its instance colour), so on a south face under the
 line a crown stays green while one at the same height on a north face is white, as the floors under
 them are. An olive takes the level line.
 
@@ -97,11 +98,11 @@ values), its shadow too. A deciduous crown, in leaf or bare, stands as it is.
 
 **A summer drought** browns the crowns in leaf. The woods are dry by the lowest the catchments'
 soil store has run this season ([water.md](../water/flow.md#the-rivers-flow-1)): not at all while that low
-holds 6.15% of its 78 mm capacity or more, all the way at 4.3% and under (`DROUGHT` and
+holds 5.88% of its 78 mm capacity or more, all the way at 3.93% and under (`DROUGHT` and
 `drynessOf` in `src/sim/water/flow.ts`). Under 30 years of the game's own weather the store's
-June–September low dips under 6.15% in two summers, the driest to 4.3%; its June–September median
+June–September low dips under 5.88% in two summers, the driest to 3.93%; its June–September median
 is 40%, so a usual summer browns nothing. Scorched leaves do not green again, so the browning
-holds through a shower (a 1.5 mm one on the driest store leaves it where it was): the low is
+holds through a shower (a 2 mm one on the driest store leaves it where it was): the low is
 kept in `Rivers.low`, following the soil down and never up, and starts again from the soil from
 1 December to 1 May. The browning eases in over the three weeks from 1 May, holds to 10 November
 and eases out over the three weeks after (`DRY_WINDOW`, design values), so no midnight steps it

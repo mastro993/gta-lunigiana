@@ -12,8 +12,8 @@ night, roaring in a downpour, hushed under snow.
 
 Audio is host code beside render and the HUD (`src/audio`). The simulation never imports it; the
 audio reads nine of its events (`Impact`, `Skid`, `Honk`, `AirBrake`, `Cry`, `Lightning`,
-`Explosion`, `MeleeSound`, `Whistle`), its components, the level crossings' cycle, the game clock
-and the weather. No sound has a gameplay effect.
+`Explosion`, `MeleeSound`, `Whistle`), its components, the level crossings' cycle, the game clock,
+the weather and what the rivers carry. No sound has a gameplay effect.
 
 ## Topics
 
@@ -33,6 +33,8 @@ lines.
 | [Sounds: rain, thunder, cicadas, speech, animals](audio/weather-voices.md) | rain, thunder, cicadas, the Italian talk, cries, insults and fight lines, animal calls |
 | [Calibration and mix](audio/calibration.md) | levels to gains, engine trims, caps, measured levels |
 | [Controls, start and pause, sound worker, audition page](audio/host.md) | when audio starts and stops, the worker, `lab.html` |
-| [Audio tests](audio/tests.md) | what the tests of `Hear`, the director, the laws and the speaker guard, and measuring in a browser |
+| [Audio tests](audio/tests.md) | what the tests of `Hear`, the director, the laws and the speaker guard |
 | [Audio tests: synths and speech](audio/tests-synth.md) | what each synth's and the speech's tests guard |
-| [Known limits and tuning](audio/limits.md) | what the audio leaves out or estimates, where to tune, sources |
+| [Audio tests: in a browser](audio/tests-browser.md) | how to measure the running game's sound, and the levels it measured |
+| [Known limits and tuning](audio/limits.md) | what the audio leaves out or estimates, where to tune |
+| [Audio sources](audio/sources.md) | the papers and measurements behind the numbers |

@@ -4,18 +4,21 @@ import { test } from "node:test"
 import { groundZ } from "../../../sim/map/ground.ts"
 import { MAP } from "../../../sim/map/index.ts"
 import { CROSSINGS } from "../../../sim/rail/crossings.ts"
+import { serviceShare } from "../../../sim/rail/dynamics.ts"
 import { LINES, pointAt } from "../../../sim/rail/lines.ts"
-import { TRAINS } from "../../../sim/rail/models.ts"
+import { trainLength, TRAINS } from "../../../sim/rail/models.ts"
 import { railBridge, RIOLO } from "../../../sim/rail/testing.ts"
+import type { TrainMotionValue } from "../../../sim/schema.ts"
 import { axesAt, followYaw } from "../../../sim/view.ts"
-import { dbToGain, gainToDb, panOf, spreading } from "../../acoustics.ts"
+import { absorptionAt, dbToGain, gainToDb, panOf, spreading, sumDb } from "../../acoustics.ts"
 import { skyAt } from "../../index.ts"
+import { switchesBetween } from "../../places/track.ts"
 import { heardCrossings, trainRevs } from "../../rail.ts"
-import { engineQuiet } from "../../synth/engine.ts"
-import { axleOffsets } from "../../synth/rail.ts"
+import { engineTargets, timbre } from "../../synth/engine.ts"
+import { axleOffsets, brakesQuiet, railsQuiet } from "../../synth/rail.ts"
 import { residentAround } from "../../testing.ts"
 import { seatOf } from "../index.ts"
-import { CAPS, echoes, MOST_DB } from "../levels.ts"
+import { CAPS, echoes, ENGINE, type Level, LEVELS, MOST_DB } from "../levels.ts"
 import { rollingOf } from "../rail.ts"
 import {
   at,
@@ -81,12 +84,64 @@ test("a train's wheels are a line source: abreast its rear car it rolls about as
   const under = passing(beside(railBridge(), 0), railBridge())
   assert.ok(Math.abs(under - passing(beside(OPEN, 22), OPEN)) < 6, `${under}`)
   assert.ok(passing(beside(OPEN, 1.5), OPEN) - under > 10, `${under}`)
-  // The voice is given every axle and the joints around them.
-  const director = rig()
-  director.hear(world(beside(middle, 10), { trains: [t] }))
-  const rails = director.held().get("rails:1")!.sound
-  assert.ok(rails.kind === "rails" && rails.axles.length === axleOffsets("atr220").length)
-  assert.ok(rails.joints.some((s) => s % 36 === 0) && rails.v === FAST)
+  // The voice is given every axle and the switches round them: on open track none, as the rails are long welded, and over
+  // Gragnola's loop its switch.
+  const joints = (s: number) => {
+    const director = rig()
+    director.hear(world(beside(s, 10), { trains: [train(1, s, { v: FAST })] }))
+    const rails = director.held().get("rails:1")!.sound
+    assert.ok(rails.kind === "rails" && rails.axles.length === axleOffsets("atr220").length)
+    assert.equal(rails.v, FAST)
+    return rails.joints
+  }
+  assert.deepEqual(joints(OPEN), [])
+  const loop = switchesBetween(0, OPEN, LINE.length)[0]!
+  assert.deepEqual(joints(loop), [loop])
+})
+
+// The ATR 220's type test (ERATV 13-041-0001-7-001, TSI Noise 2011/229/EU by EN ISO 3095), 7.5 m from the track's centre and
+// 1.2 m over the rail: starting at full power, LpAFmax 82 dB(A), the microphone 10 m ahead of the unit as it pulls away past it,
+// so one pack is abreast and the other 36 m along; passing at 80 km/h, LpAeq 80 from its front passing to its rear, its packs
+// near idle holding that speed (857 rpm, 21 % load: 15.4 dB(A) under full power, rendered), the wheels most of it. An ICE3's
+// disc brakes squealing measured 91 dB(A) at 7.5 m (DISSQ, Becker-Lindhorst 2003).
+test("a train plays the ATR 220's type test, starting and passing, and its brakes squeal as loud as an ICE3's", () => {
+  const atRange = (level: Level, r: number) => level.db - spreading(r, level.rMin)
+  const standing = train(1, OPEN)
+  const apart = Math.abs(standing.cars[0]!.s - standing.cars.at(-1)!.s)
+  const starting = sumDb([
+    atRange(ENGINE.atr220, 7.5),
+    atRange(ENGINE.atr220, Math.hypot(7.5, apart)),
+  ])
+  assert.ok(Math.abs(starting - 82) < 0.5, `starting: ${starting} dB(A)`)
+  const v = 80 / 3.6,
+    cruise = { ...ENGINE.atr220, db: ENGINE.atr220.db - 15.4 }
+  const mic = {
+    ...beside(OPEN, 7.5),
+    z: pointAt(LINES[0]!, OPEN).z + 1.2,
+    vx: 0,
+    vy: 0,
+    right: { x: 1, y: 0 },
+    absorption: absorptionAt(15),
+  }
+  const frames: Array<number> = []
+  for (let nose = OPEN; nose <= OPEN + trainLength("atr220"); nose += 0.25) {
+    const t = train(1, nose, { v })
+    const wheels = rollingOf(mic, t)!
+    const r = Math.hypot(wheels.source.x - mic.x, wheels.source.y - mic.y, wheels.source.z - mic.z)
+    const packs = [t.cars[0]!, t.cars.at(-1)!].map((car) =>
+      atRange(cruise, Math.hypot(car.x - mic.x, car.y - mic.y, car.z + 0.8 - mic.z)),
+    )
+    frames.push(
+      sumDb([
+        wheels.level.db - spreading(r, wheels.level.rMin) - wheels.loss - railsQuiet(v),
+        ...packs,
+      ]),
+    )
+  }
+  const passing = sumDb(frames) - 10 * Math.log10(frames.length)
+  assert.ok(Math.abs(passing - 80) < 0.3, `passing: ${passing} dB(A)`)
+  const squeal = atRange(LEVELS.brakes, 7.5)
+  assert.ok(Math.abs(squeal - 91) <= 0.5, `the brakes: ${squeal} dB(A)`)
 })
 
 test("a train's brakes squeal braking to a stand, not at speed", () => {
@@ -95,6 +150,68 @@ test("a train's brakes squeal braking to a stand, not at speed", () => {
   assert.ok(director.held().has("brakes:1"))
   director.hear(world(beside(OPEN, 15), { trains: [train(1, OPEN, { v: 12, brake: 0.6 })] }))
   assert.equal(director.held().has("brakes:1"), false)
+})
+
+// Regression: an AI train's emergency stop 3.5 m off squealed 16.5 dB over gain 1 at its full 108.5, and the limiter took up to
+// 10.7 dB of the whole mix for 2 s.
+test("an emergency stop beside the train squeals at its cap; 30 m off, or braking gently 15 m off, it plays its level", () => {
+  const plays = (metres: number, brake: number) => {
+    const director = rig()
+    director.hear(world(beside(OPEN, metres), { trains: [train(1, OPEN, { v: 2, brake })] }))
+    // What the voice puts out: its gain and its own level under its nominal.
+    return (
+      gainToDb(director.held().get("brakes:1")!.at.gain) -
+      brakesQuiet({ kind: "brakes", speed: 2, brake })
+    )
+  }
+  assert.ok(Math.abs(plays(3.5, 1) - MOST_DB.brakes) < 1e-9, `${plays(3.5, 1)}`)
+  assert.ok(plays(30, 1) < MOST_DB.brakes - 1, `${plays(30, 1)}`)
+  assert.ok(plays(15, 0.25) < MOST_DB.brakes - 1, `${plays(15, 0.25)}`)
+})
+
+test("a train's brakes hiss once as they release from holding it, from its wheels: not while they hold, nor easing off a light brake", () => {
+  const hold = serviceShare(TRAINS.atr220),
+    director = rig(),
+    near = beside(OPEN, 15)
+  const hear = (motion: Partial<TrainMotionValue>, id = 1) =>
+    director.hear(world(near, { trains: [train(id, OPEN, motion)] }))
+  hear({ brake: hold })
+  hear({ brake: hold })
+  assert.equal(director.take("airBrake").length, 0, "held at a stand")
+  hear({ brake: hold - 0.01, power: 0.01 })
+  const [hiss, ...more] = director.take("airBrake")
+  assert.ok(hiss !== undefined && more.length === 0 && hiss.at.gain > 0)
+  // From where its wheels roll.
+  const ears = {
+      ...near,
+      z: groundZ(near.x, near.y) + 1.6,
+      vx: 0,
+      vy: 0,
+      right: axesAt(0).right,
+      absorption: absorptionAt(15),
+    },
+    wheels = rollingOf(ears, train(1, OPEN))!.source
+  assert.ok(Math.abs(hiss.at.pan - panOf(wheels.x - ears.x, wheels.y - ears.y, ears.right)) < 1e-9)
+  hear({ brake: hold / 2, power: 0.3 })
+  hear({ brake: 0, power: 0.6 })
+  assert.equal(director.take("airBrake").length, 0, "once per release")
+  // The AI driver easing off a tenth of the emergency rate at speed vents nothing; nor does a train first heard releasing.
+  hear({ v: FAST, brake: 0.1 })
+  hear({ v: FAST, brake: 0.05 })
+  hear({ brake: hold / 2 }, 2)
+  assert.equal(director.take("airBrake").length, 0)
+  // The emergency brake easing back to the hold still holds it: no vent until it falls under the hold, then one. Regression:
+  // every frame it fell above the hold vented, 23 times at 60 fps from an emergency stop.
+  for (const brake of [1, 0.95, 0.9, 0.85, 0.8, hold, hold]) hear({ brake })
+  assert.equal(director.take("airBrake").length, 0, "easing back to the hold")
+  for (const brake of [1, 0.9, 0.8, hold - 0.02, hold - 0.1, 0.4]) hear({ brake, power: 0.2 })
+  assert.equal(director.take("airBrake").length, 1, "released from the emergency brake")
+  // The player's own train vents through its cab.
+  const cab = rig()
+  for (const brake of [hold, 0])
+    cab.hear(world(beside(OPEN - 2.5, 0), { trains: [train(1, OPEN, { brake }, true)] }, 1))
+  const [own] = cab.take("airBrake")
+  assert.ok(own !== undefined && own.at.cutoff <= 1200, JSON.stringify(own?.at))
 })
 
 test("in a train's cab the ears ride over its rails, on a rail bridge 20 m over the valley too, behind the cab", () => {
@@ -118,15 +235,62 @@ test("the player hears their own train through its cab: its engines from under t
   assert.ok(director.held().get("rails:1")!.at.cutoff <= 1200)
 })
 
+test("getting into a train's cab and out of it, its steel crew door opens and closes as a car's does, heard bare", () => {
+  const director = rig(),
+    door = beside(OPEN - 2.5, 2),
+    cab = beside(OPEN - 2.5, 0)
+  const onFoot = () =>
+    world(door, { trains: [train(1, OPEN)], people: [person(1, door, { player: true })] })
+  const riding = () => world(cab, { trains: [train(1, OPEN, {}, true)] }, 1)
+  const slams = () =>
+    director
+      .take("door")
+      .flatMap((p) =>
+        p.sound.kind === "door"
+          ? [{ ...p.sound, delay: p.delay, bare: p.at.cutoff > 1200, db: gainToDb(p.at.gain) }]
+          : [],
+      )
+  director.hear(onFoot())
+  assert.deepEqual(slams(), [])
+  director.hear(riding())
+  const getIn = slams()
+  assert.deepEqual(
+    getIn.map(({ kind, model, open, delay, bare }) => ({ kind, model, open, delay, bare })),
+    [
+      { kind: "door", model: "truck", open: true, delay: 0, bare: true },
+      { kind: "door", model: "truck", open: false, delay: 0.7, bare: true },
+    ],
+  )
+  director.hear(riding(), 30)
+  assert.deepEqual(slams(), [], "riding on")
+  director.hear(onFoot())
+  const getOut = slams()
+  assert.deepEqual(
+    getOut.map((s) => [s.model, s.open]),
+    [
+      ["truck", true],
+      ["truck", false],
+    ],
+  )
+  // Beside the ears either way, as a car's door is. Regression: from the cab it played from a person's height over the
+  // listener's footing, 1.8 m from the ears, 5 dB under the door getting out.
+  assert.ok(Math.abs(getIn[0]!.db - getOut[0]!.db) < 0.5, `${getIn[0]!.db} ${getOut[0]!.db}`)
+  // Its power packs idle whoever drives: no starter.
+  assert.equal(director.take("ignition").length, 0)
+})
+
 // Regression: heard through the cab's 24 dB as the 97 dB sources they are outside, compressed by the mix,
 // the train's own engines idled 13.8 dB under the wind bed and the cab played 24–25 dB under a car's seat.
 test("from its cab the player's own train idles about as loud as a car's own engine idles, over the wind, and runs louder", () => {
+  // Each voice's gain less what its own gain law takes off (`engineTargets`), as the cab was tuned on the meter.
   const plays = (held: ReturnType<ReturnType<typeof rig>["held"]>, key: string, quiet: number) =>
     gainToDb(held.get(key)!.at.gain) - quiet
+  const gainLaw = (model: "panda" | "atr220", rpm: number, load: number) =>
+    gainToDb((0.5 * timbre(model).trim) / engineTargets(timbre(model), rpm, load, false, 0.5).gain)
   const seat = rig(),
     panda = car(1, "panda", MEADOW, { mine: true })
   seat.hear(world(MEADOW, { vehicles: [panda] }, 1), 240)
-  const carIdle = plays(seat.held(), "engine:1", engineQuiet("panda", panda.rpm, panda.load))
+  const carIdle = plays(seat.held(), "engine:1", gainLaw("panda", panda.rpm, panda.load))
   const cab = (power: number, v: number) => {
     const director = rig()
     director.hear(world(beside(OPEN - 2.5, 0), { trains: [train(1, OPEN, { v, power }, true)] }, 1))
@@ -134,7 +298,7 @@ test("from its cab the player's own train idles about as loud as a car's own eng
   }
   const idle = trainRevs(TRAINS.atr220.engine, 0),
     idling = cab(0, 0)
-  const packIdle = plays(idling, "engine:1:0", engineQuiet("atr220", idle.rpm, idle.load))
+  const packIdle = plays(idling, "engine:1:0", gainLaw("atr220", idle.rpm, idle.load))
   assert.ok(packIdle > carIdle - 3, `the cab idles at ${packIdle} dB, a car's seat at ${carIdle}`)
   assert.ok(packIdle > plays(idling, "wind", 0) + 3, "the engines over the wind")
   // Under full power the pack plays its nominal: as loud as a car's engine at its redline, dulled by the cab.
@@ -169,6 +333,8 @@ test("H in a train's cab holds its horn, through the cab; an AI train's whistle 
   // Regression: 130 dB at 1 m, it played 14 dB over gain 1 from here.
   assert.ok(Math.abs(direct.at.gain - dbToGain(MOST_DB.trainHonk)) < 1e-9, `${direct.at.gain}`)
   assert.ok(echoes(direct.sound))
+  // Regression: the cab's horn played 8.3 dB over gain 1, louder from the sealed cab than an AI train's beside the train.
+  assert.ok(horn.at.gain <= direct.at.gain, `the cab ${horn.at.gain}, beside ${direct.at.gain}`)
 })
 
 // Regression: played at the box's centre, Via Riolo's bell came 15.6 dB over its level at the posts there and ducked the whole
@@ -251,7 +417,13 @@ test("a train's wheels roll on with no jump as its cars pass into and out of a t
   for (const tunnel of LINE.tunnels.filter((t) => t.to - t.from < 300))
     for (const portal of [tunnel.from, tunnel.to])
       for (const off of [20, 40, 60]) {
-        const ears = { ...beside(portal - 15, off), vx: 0, vy: 0, right: { x: 1, y: 0 } }
+        const ears = {
+          ...beside(portal - 15, off),
+          vx: 0,
+          vy: 0,
+          right: { x: 1, y: 0 },
+          absorption: absorptionAt(15),
+        }
         const z = groundZ(ears.x, ears.y) + 1.6
         let last: number | undefined
         for (let s = portal - 20; s <= portal + 80; s += FAST / 60) {

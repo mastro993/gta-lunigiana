@@ -242,8 +242,12 @@ _Avoid_: Front alone (a building's), season line, phenology date (a station's, w
 The height at which a tree or a terrain cell meets the season fronts: its ground's height, `ASPECT` higher on a face turned full north, so a north face turns later in spring and earlier in autumn. A tree carries it in whole metres in its instance colour's first value (`treeValues`), a cell in its `litter` (`litterOf`).
 _Avoid_: Aspect height, effective elevation
 
+**Snow aspect**:
+How much lower the snow line stands on a face than on level ground, m for each unit of the face's normal's north part, higher on a south face (`snowAspect` in `src/sim/sky/climate.ts`, `uSnowAspect` in the shaders): MODIS's over Lunigiana by month, from 197 in mid-March to 901 in mid-December.
+_Avoid_: Aspect alone (a face's compass direction)
+
 **Ground face**:
-The north part of a tree's ground's unit normal, −1 to 1 (`TreeSite.north`, from the 20 m square under it; an olive's 0): its crown holds snow `SNOW_ASPECT` lower for each unit of it, as the ground does, and a wood's tree on a south face stands exposed to a drought. A tree carries it as the share in its instance colour's first value.
+The north part of a tree's ground's unit normal, −1 to 1 (`TreeSite.north`, from the 20 m square under it; an olive's 0): its crown holds snow the snow aspect lower for each unit of it, as the ground does, and a wood's tree on a south face stands exposed to a drought. A tree carries it as the share in its instance colour's first value.
 _Avoid_: Face alone (a crown's mesh faces, which colour face by face), aspect (the ground's, by triangle), northness (the slope's share falling north, which sets the kind and the phase height)
 
 **Exposure**:
@@ -413,7 +417,7 @@ Where a car has the way round a road on its level, which a bore wall never close
 _Avoid_: Space, clearance (that is a portal's, `clearance` in src/render/mouths/clear.ts)
 
 **Shelter**:
-What keeps the weather off the listener, as the audio hears it: how open they are to the sky, which a road tunnel's bore takes to nothing over its first 50 m from a mouth (the wind, rain, cricket and cicada beds and a car roof's drumming falling silent), and how covered they are by a bridge deck over them wider than 6 m, which takes 6 dB off the rain (`Shelter` and `SHELTER` in src/audio/director).
+What keeps the weather off. The ground on a road tunnel's floor, a building passage's road and under a bridge's deck lies dry and bare (`sheltered` in src/sim/sky/underfoot.ts). For the listener, as the audio hears it: how open they are to the sky, which a road tunnel's bore takes to nothing over its first 50 m from a mouth (the wind, rain, cricket and cicada beds and a car roof's drumming falling silent), and how covered they are by a bridge deck over them wider than 6 m, which takes 6 dB off the rain (`Shelter` and `SHELTER` in src/audio/director).
 _Avoid_: Cover alone (that is the deck's share of it), roof (that is the car's drumming), indoors
 
 **Stand back**:
@@ -535,6 +539,14 @@ _Avoid_: Salinity, estuary blend, sea flag
 **Flow width**:
 The width a waterway's water spreads over at a vertex (`Water.span`, `flowWidths`): the line's `w`, or where the vertex lies in a river polygon the polygon's width there (the widest circle inside its outer ring that holds the vertex, less its islands' share, `polygonWidth`) when that is wider. The depth and the current read it; the carve and the reach read `w`.
 _Avoid_: Channel width (the line's `w`), span (the field's name), polygon width alone (a number for a point of the polygon, not for a vertex of a line)
+
+**Usual flow**:
+The discharge per km² of catchment the flow model's rivers run above half the time under 30 years of its own weather (`DISCHARGE.usual` in `src/sim/water/flow.ts`, 4.55 m³/s at Soliera): the flow the water's loudness is calibrated at.
+_Avoid_: Mean flow (the model's 7.86 m³/s at Soliera, which its floods pull up), base flow
+
+**Yearly flood**:
+The median year's highest flow of the model's 30 years (`DISCHARGE.yearly`, 232 m³/s at Soliera), past which a spate grows no louder.
+_Avoid_: Bankfull (no channel in the game overflows), the design flood (`FLOOD` in `src/sim/water/channel.ts`, 357 m³/s)
 
 ## Railway
 

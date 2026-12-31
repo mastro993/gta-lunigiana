@@ -7,7 +7,7 @@
  * all" renders every voice and shot offline at a few representative params (lab-rows.ts: the
  * crashes over a matrix of bodies, targets and speeds, the scrape along every material, each engine
  * at its redline under full load, where its trim is calibrated, and worn by damage, one misfiring,
- * a train rolling over its joints, speech in every register, each animal's calls) and tabulates
+ * a train rolling over switches, speech in every register, each animal's calls) and tabulates
  * peak, RMS, spectral centroid and NaNs; `window.lab.renderAll()` returns the same rows, for CDP
  * checks. Thunder is heard from its own `distance` and `ears` height (its render holds the air),
  * aloft (over no ground, as the director hears it), from its first sound, under its cap; a train's
@@ -19,6 +19,7 @@ import { TRAIN_MODELS, trainLength } from "../sim/rail/models.ts"
 import { VEHICLE_MODELS } from "../sim/vehicles.ts"
 import { screenAxes } from "../sim/view.ts"
 import {
+  absorptionAt,
   AMBIENT_DB,
   CABIN,
   type Cabin,
@@ -35,6 +36,7 @@ import {
   type Level,
   LEVELS,
   MOST_DB,
+  OWL,
   OWN_ENGINE_DB,
   rainDb,
   ROLLING,
@@ -164,7 +166,9 @@ const sourceOf = (sound: Sound, r: number): Calibration =>
                               ? { db: rollingAt(r), rMin: ROLLING.rMin, quiet: railsQuiet(sound.v) }
                               : sound.kind === "brakes"
                                 ? { ...LEVELS.brakes, quiet: brakesQuiet(sound) }
-                                : LEVELS[sound.kind]
+                                : sound.kind === "bird" && sound.species === "owl"
+                                  ? OWL
+                                  : LEVELS[sound.kind]
 
 /** The listener's side of the page's controls: the source `r` m away towards `side` (−1 screen-left … 1 screen-right), their cabin and street. */
 interface Where {
@@ -174,8 +178,16 @@ interface Where {
   readonly street: number
 }
 
-/** Still ears over open, flat ground; sources stand at the same height, so `r` is the distance. */
-const EARS = { x: 0, y: 0, z: EAR_HEIGHT, vx: 0, vy: 0, right: SCREEN_RIGHT } as const
+/** Still ears over open, flat ground in air at 15 °C; sources stand at the same height, so `r` is the distance. */
+const EARS = {
+  x: 0,
+  y: 0,
+  z: EAR_HEIGHT,
+  vx: 0,
+  vy: 0,
+  right: SCREEN_RIGHT,
+  absorption: absorptionAt(15),
+} as const
 
 /** How `sound` reaches the listener at `where`, and its calibration. */
 const heard = (
@@ -206,11 +218,11 @@ const heard = (
     street: where.street,
     cabin: own ? undefined : where.cabin,
   })
-  // A one-shot's direct sound under its cap, as the director plays it; thunder's air is in its render, so only the cabin closes it.
-  const most = isShot(sound) ? MOST[sound.kind] : undefined
+  // A one-shot's direct sound or a held voice under its cap, as the director plays it; thunder's air is in its render, so only
+  // the cabin closes it.
   const gain = Math.min(
     hearing.placement.gain * dbToGain(source.under ?? 0),
-    dbToGain(most ?? Infinity),
+    dbToGain(MOST[sound.kind] ?? Infinity),
   )
   const placement = {
     ...hearing.placement,
@@ -224,10 +236,8 @@ const heard = (
   }
 }
 
-/** Whether `sound` is a one-shot (`PLAYED` has a panel for every one-shot kind). */
-const isShot = (sound: Sound): sound is OneShot => sound.kind in PLAYED
-/** Each one-shot kind's cap, if it has one. */
-const MOST: Partial<Record<OneShot["kind"], number>> = MOST_DB
+/** Each kind's cap, if it has one. */
+const MOST: Partial<Record<Sound["kind"], number>> = MOST_DB
 
 const element = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
