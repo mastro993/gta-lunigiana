@@ -50,6 +50,33 @@ test("the Savio uses its mapped riverbanks rather than the mountain-stream defau
   assert.ok(savio.every((water) => water.w > 8 && water.w <= 120))
 })
 
+// Regression: the map's rivers came in across its edges with no catchment, so the Savio drained 99 km² where it meets the
+// Borello, and ran a few centimetres deep between the banks it is drawn with.
+test("Cesena: the Savio and the Marecchia bring the basins they have beyond the map", () => {
+  /** The most the samples of `name` within 50 m of (x, y) drain, km². */
+  const drains = (name: string, x: number, y: number) =>
+    Math.max(
+      ...map.water
+        .filter((w) => w.name === name)
+        .flatMap(({ pts, area }) =>
+          area.filter((_, k) => Math.hypot(pts[2 * k]! - x, pts[2 * k + 1]! - y) < 50),
+        ),
+    )
+  // Arpae's sub-basins (off-map.ts): 427.3 km² of the Savio's own and 128.7 of the Borello's where they meet; 461.9 of the
+  // Marecchia's below the San Marino's mouth.
+  for (const [name, x, y, km2] of [
+    ["Fiume Savio", -4686, -9671, 556],
+    ["Torrente Borello", -4686, -9671, 128.7],
+    ["Marecchia", 13049, -17584, 461.9],
+  ] as const) {
+    const read = drains(name, x, y)
+    assert.ok(
+      Math.abs(read - km2) < 1,
+      `the ${name} drains ${read} km² at (${x}, ${y}), not ${km2}`,
+    )
+  }
+})
+
 test("Cesena: every road under a road bridge keeps its clearance", () => {
   assert.ok(
     map.roads.some((r) => r.bridge === true),

@@ -852,13 +852,13 @@ test("water: Lago degli Aracci, the Villaggio's pond, Lago Peloso and Lago Grand
 // name (the Fosso Carpineto, the Vara and the Durasca). The Zeri part (#26) grew the grid over the
 // Gordana's, the Teglia's, the Orsara's, the Betigna's and the Verde's entries, which add nothing
 // there and are gone (off-map.test.ts checks every entry lies on an edge of the grid).
-test("water: every stream OFF_MAP brings in is in play, and reads its area", () => {
-  for (const { name, at, km2 } of OFF_MAP) {
+test("water: every stream OFF_MAP brings into Lunigiana is in play, and reads its area", () => {
+  for (const { name, at, km2 } of OFF_MAP.lunigiana) {
     const pieces = named(name),
       starting = pieces.filter((w) => Ops.hypot(w.pts[0]! - at[0], w.pts[1]! - at[1]) <= 10)
     if (starting.length === 0)
       assert.equal(
-        OFF_MAP.filter((entry) => entry.name === name).length,
+        OFF_MAP.lunigiana.filter((entry) => entry.name === name).length,
         1,
         `${name} at (${at}) starts no piece, so it must be the only entry under its name`,
       )

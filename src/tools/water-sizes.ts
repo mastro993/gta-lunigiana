@@ -328,6 +328,12 @@ const WOODED_TORRENT = { w: 6, bed: 4, depth: 1.5 } as const
  * bed below: the open bed's class, 7/7/2.5, as its lower course in Pontremoli's part. Its heads
  * above 1,003 m show one 8 m gap, a
  * fall's rock, at 8 sections (1,056-1,398 m), the others under canopy: a named stream's.
+ * Two of Cesena's torrents bring 129 and 47 km² to its rivers with no banks in OSM, and are read on
+ * the 5 m DTM, in sections 60 m apart. The Borello's floor is 10 m wide within 0.5 m of its lowest
+ * point and 18 m within 1 m (medians of 177 sections), under steep banks: a channel 12 m between
+ * them with no gravel beside it. At 4 m a yearly spate would run over its road bridges, and the
+ * lower Lucido's 22 m bed cut 9 m away under a house 11 m off its line by its mouth. The Mazzocco's
+ * is 28 and 70 m (78 sections): the lower Lucido's class.
  */
 export const waterSize = (
   name: string | undefined,
@@ -346,7 +352,9 @@ export const waterSize = (
   if ((name === "Fiume Magra" && z < MAGRA_WOODED_ABOVE) || name === "Fiume Vara")
     return { w: 25, bed: 13.5, depth: 2.5 }
   if (name === "Fiume Magra") return WOODED_TORRENT
-  if (name === "Torrente Lucido" && kind === "river") return { w: 14, bed: 11, depth: 2.5 }
+  if ((name === "Torrente Lucido" && kind === "river") || name === "Torrente Mazzocco")
+    return { w: 14, bed: 11, depth: 2.5 }
+  if (name === "Torrente Borello") return { w: 12, bed: 6, depth: 2.5 }
   if (name === "Torrente Verde" && z >= VERDE_WIDE_ABOVE && z < VERDE_OPEN_ABOVE)
     return { w: 7, bed: 10, depth: 2.5 }
   if (
