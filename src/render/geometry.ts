@@ -38,6 +38,12 @@ export const waterMaterial = weatherMaterial(decal(), "water")
 export const treeMaterial = weatherMaterial(flat(), "tree")
 /** People, animals, trains and wrecks: cloud shadows only (no snow on a passer-by's head or a car's roof), matte. */
 export const actorMaterial = weatherMaterial(flat(), "actor")
+/**
+ * A crash's glass: the actors' program, pulled towards the camera like the roads it lies on. Under
+ * the 30° view a decal's offset is about a decimetre of depth, more than a shard lying a few
+ * centimetres over the road rises: drawn as an actor, every one on the asphalt hid under it.
+ */
+export const glassMaterial = weatherMaterial(decal(), "actor")
 /** The road vehicles' bodies: the actors' program, but the sun and the lamps glint on their paint and glass (`render/sky/shine`). */
 export const vehicleMaterial = weatherMaterial(flat(), "actor", VEHICLE_GLOSS)
 

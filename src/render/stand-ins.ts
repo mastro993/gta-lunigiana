@@ -64,7 +64,7 @@ export const standIns = (): { readonly group: Group; readonly dispose: () => voi
       waterMaterial,
       actorMaterial,
       glowMaterial,
-      vehicleLampMaterials.on,
+      vehicleLampMaterials.lit({ brake: false }),
       signalLampMaterials.on,
       signalLampMaterials.off,
       cabinLightMaterial,

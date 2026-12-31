@@ -56,9 +56,11 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   train, which only slower than 1.5 m/s lets the player out. The touch controls' action button
   shows the prompt's verb (`actionFor` in `src/hud/hud.ts`).
 - Location (`src/hud/location.ts`): the name of the road the player is on or nearest, within 15 m,
-  if it has one (tracks and paths skipped, and a class the build does not emit read as a path, so an
-  unnamed road never borrows a side street's name), and the district disc from `districtAt`. The
-  road is searched among the roads of the player's place (`placeAt`: the tile's vectors, every road
+  if it has one, and the district disc from `districtAt`. Tracks are skipped. A path (footways and
+  pedestrian lanes are paths: Via Buca in Equi Terme) is named by its name alone, never by its ref,
+  which on a CAI path is its trail number; one with no name, or with only a code for one ("291",
+  "37B"), is skipped, so the road beside it is named (`nameable`). A class the build does not emit
+  is never named. The road is searched among the roads of the player's place (`placeAt`: the tile's vectors, every road
   within 32 m of it), with their names from `MAP.roads`, in the whole map's order, so a tie goes to
   the lowest road index, then its first segment; where that place is not in memory, which never
   happens under the player, it names none. It is told the player's `Footing` (`PlayerViewModel.z`,

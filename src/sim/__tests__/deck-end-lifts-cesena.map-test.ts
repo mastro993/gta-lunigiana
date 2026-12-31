@@ -10,3 +10,9 @@ test("deck ends: on Cesena a walker under a road deck heading out past its end i
   const lifts = deckEndLifts(wholeMap("cesena"))
   assert.deepEqual(lifts, [], `${lifts.length} deck ends lift a walker:\n${lifts.join("\n")}`)
 })
+
+// 53601607 under a sidewalk OSM leaves without a `bridge` tag, 1121048854 across its verge at a slant and 69810798 along its verge
+// (issue #300).
+test("deck ends: on Cesena nobody is lifted on any of many more walks out from under the bridges that did", () => {
+  assert.deepEqual(deckEndLifts(wholeMap("cesena"), [53601607, 1121048854, 69810798]), [])
+})

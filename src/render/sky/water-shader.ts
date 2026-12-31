@@ -2,10 +2,11 @@
  * The water variant's part of the surface weather (`render/sky/surface`, `WEATHER_WATER`): the
  * rivers lifted to the level they run at, never under the sea's; the colour of shallow running
  * water, of a lake by its depth and of the sea by its depth with foam at its shore, which river
- * water the sea holds up takes by its share of it (`sea`); the current's streaks; rain rings; and
- * how much it mirrors, which the scene target's alpha carries to the post pass's water reflections
- * (`render/reflections`). Its attributes are `WaterTriangles`' (`render/geometry`), its uniforms the
- * shared `SKY_UNIFORMS` cells, written once a frame by `applyWater`.
+ * water the sea holds up takes by its share of it (`sea`); the current's streaks, none on the sea's
+ * own water; rain rings; and how much it mirrors, which the scene target's alpha carries to the post
+ * pass's water reflections (`render/reflections`). Its attributes are `WaterTriangles`'
+ * (`render/geometry`), its uniforms the shared `SKY_UNIFORMS` cells, written once a frame by
+ * `applyWater`.
  *
  * @module render/sky/water-shader
  */
@@ -20,7 +21,7 @@ import { glslFloat, SKY_UNIFORMS } from "./uniforms.ts"
 const RIPPLES = { share: 0.02, at: 3, power: 0.6, most: 0.06 } as const
 /**
  * The current's streaks: `length` × `width` m cells carried downstream at the water's speed, two phases `period` s apart
- * dissolving into each other so none stretches; a share of them shows, from `calm` on still water to `most` at `fast` m/s and over (TUNED by eye: slack water
+ * dissolving into each other so none stretches; a share of them shows, from `calm` on a still lake to `most` at `fast` m/s and over (TUNED by eye: slack water
  * is all but clear, a spate's rapids white with them).
  */
 const STREAKS = { length: 1.6, width: 0.3, period: 2, calm: 0.02, most: 0.3, fast: 3 } as const
@@ -133,8 +134,10 @@ if (vSea > 0.0) {
   diffuseColor.rgb = mix(diffuseColor.rgb, sea, vSea);
   if (vLift <= 0.0) waterMirror *= 1.0 - vSea * (1.0 - step(${glslFloat(SEA.foam.below)}, vRiverDepth));
 }
-{
-  // The current: streaks carried downstream at the water's mean speed there, two phases crossfaded.
+// The current, on rivers and lakes and on river water the sea holds up, never on the sea's own water (no river lifts it):
+// it does not run, and its streaks read as rain on it.
+if (vSea <= 0.0 || vLift > 0.0) {
+  // Streaks carried downstream at the water's mean speed there, two phases crossfaded.
   vec2 down = normalize(vRiverFlow.xy + vec2(1e-6, 0.0));
   vec2 across = vec2(-down.y, down.x);
   float speed = vRiverFlow.z * uRiverSpeed;
