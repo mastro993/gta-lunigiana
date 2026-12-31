@@ -61,7 +61,7 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
 - `season-snow.map-test.ts` (`pnpm test:map`): a new game started in the snow season whitens Monte
   Alto's north face (15 January and 1 March, over 80% of the 4 m nodes within 500 m north of its
   summit) and a summer one (15 July) leaves it bare: issue #23's acceptance, which the user chose to
-  check over the season rather than on `DEFAULT_START`'s 22 October, when the line stands at 2222 m
+  check over the season rather than on `DEFAULT_START`'s 22 October, when the line stands at 2226 m
   and Monte Alto is bare.
 - `zum-zeri.map-test.ts` (`pnpm test:map`): issue #26's snow criterion, as Comano's: a new game
   started on 15 January 2027 whitens over 98 % of the Zum Zeri pistes' cells, 15 July none, and
@@ -148,11 +148,12 @@ What the model leaves out, or matches only roughly:
 
 - **One wetness and one snow line** for the whole map: tunnels and bridges get wet and white too.
 - **The season's snow line** counts snow seen at least once in a half-month, so it sits lower than
-  the snow lying on a given day, and 2015–2025 was a poor decade (a long-term mean puts the lines
-  100–200 m lower). It is the one place-fitted table, moved to other latitudes by the 0 °C line
-  alone; late April's line, May's and October's are extrapolated.
-- **One aspect all winter**: MODIS measures −850 m a unit of north in December and January and
-  about 0 in March, the game −440 all year, and a fresh snowfall lies 440 m lower on north faces at
+  the snow lying on a given day, and how low hangs on how many looks a half-month gets (Terra's
+  alone put December's line 406 m higher). It is the one place-fitted table, moved to other
+  latitudes by the 0 °C line alone; May's and October's lines are design values, as no band reaches
+  half in May and no image covers October.
+- **One aspect all winter**: MODIS measures about −900 m a unit of north in December and early
+  January and about −200 in March, the game −440 all year, and a fresh snowfall lies 440 m lower on north faces at
   once. A road takes the level line across a slope that holds snow lower or higher.
 ### The woods
 
