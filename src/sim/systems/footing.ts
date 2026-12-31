@@ -68,7 +68,7 @@ export const FindFooting = Game.System(
     for (const { data } of queries.standing.each()) {
       const { x, y } = data.pose.get(),
         was = data.footing.get().z
-      const water = data.wet.value()?.swimming === true ? waterUnder(x, y, true, q) : undefined,
+      const water = data.wet.value()?.swimming === true ? waterUnder(x, y, q) : undefined,
         animal = data.animal.value(),
         height =
           data.person.value()?.height ??

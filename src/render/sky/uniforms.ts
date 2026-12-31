@@ -64,7 +64,7 @@ export const SKY_UNIFORMS = {
   uSwayAxis: { value: new Vector3(1, 0, 0) },
   /** The way the wind blows, a unit vector in three space (0 in still air): the gusts roll along it. */
   uDownwind: { value: new Vector3() },
-  /** The gust front's shift, rad of the first gust (`rollGusts`): it holds the gust where the player is as the wind turns. */
+  /** The gust front's phase, rad of the first gust (`rollGusts`): the wind carries it on, and it holds the gust where the player is as the wind turns. */
   uGustShift: { value: 0 },
   /** The view's zoom, texels per metre. */
   uTexelsPerMetre: { value: 8 },

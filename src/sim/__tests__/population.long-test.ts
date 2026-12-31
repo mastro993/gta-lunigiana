@@ -24,7 +24,7 @@ import { noTrains } from "../rail/testing.ts"
 import { romeDay } from "../sky/calendar.ts"
 import { PEDESTRIANS, peopleOut } from "../systems/populate.ts"
 import { start, teleport } from "../testing.ts"
-import { BUSIEST, GRAGNOLA, ISOLATED, RURAL, share, VINCA } from "./spots.ts"
+import { BUSIEST, FINE, GRAGNOLA, ISOLATED, RURAL, share, VINCA } from "./spots.ts"
 
 /** The people and the living dogs on a lead, with what the population tests read: look, party and whether they are alive. */
 const People = Game.Inspector(
@@ -92,16 +92,14 @@ const standAt = (at: Vec2.Vec2, seed = 1) => {
 // Not seed 1: since the four cars joined traffic, its Gragnola walker crosses Via Borgo Lucido's
 // bridge and flees off the end of the raised road past it, which no wall edges, onto the stream's
 // bank 5 m down, the dog first, and the two stay there apart (docs/gameplay.md, Known limits).
-// Not seed 2: since drivers aim nearer, an Ape on the SP59 sends its Vinca kid fleeing to the far
-// side of a fence from its parent, which keeps it there as the parent walks on (the same limits).
 test("populate: Gragnola's and Vinca's centres fill to their targets in parties; kids and dogs keep beside their grown-up", () => {
   let dogs = 0
   // How far each kid walking with its walking parent is from it, every half second.
   const gaps: Array<number> = []
-  for (const seed of [3, 5])
+  for (const seed of [2, 5])
     for (const centre of [GRAGNOLA, VINCA]) {
       const { run, people } = standAt(centre, seed)
-      const target = peopleOut(centre.x, centre.y, romeDay(BUSIEST))
+      const target = peopleOut(centre.x, centre.y, romeDay(BUSIEST), FINE)
       let most = 0
       run(2400, (frame) => {
         if (frame % 30 !== 29) return
@@ -188,11 +186,11 @@ const Talkers = Game.Inspector(
 test("parties: neighbours stop in the street to talk face to face, then go their ways", () => {
   let pairs = 0,
     natural = 0
-  // Many chats at the start are broken off by the traffic, a horn or a crash: of the 9 pairs over seeds 1-24, at the busiest
-  // hour with the clock held, 5 ran their course. Seed 19 has two pairs, one of which does; seed 20 one, which does. The first
+  // Many chats at the start are broken off by the traffic, a horn or a crash: of the 10 pairs over seeds 1-24, at the busiest
+  // hour with the clock held, 5 ran their course. Seeds 18 and 23 have one pair each, and both do. The first
   // fill's draws pick among the edges round the start in the order the lookups hand them, counted from the region's anchor, so a
   // part far off moves none.
-  for (const seed of [19, 20]) {
+  for (const seed of [18, 23]) {
     const made = makeRuntime({
       seed,
       start: BUSIEST,

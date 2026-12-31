@@ -29,6 +29,8 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   - **Tunnel mouths** (2026-12-20): open; the road or the track is seen running in under the
     throat's dark lining, and a car or a train going in, as far as the dark at the throat's far
     end.
+  - **Vehicle lamps** (2026-12-31): tail lamps brighten while the driver brakes, by day too, and a
+    traffic vehicle's indicators blink before it turns.
   - **Night** (2026-12-28): the towns glow; every street lamp in view lights its street and the
     house fronts in amber, under dark roofs, the pedestrian streets of the historic centres too,
     its light ending at the houses with a hard edge, and people, animals, cars and trains cast
@@ -94,9 +96,9 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   only by colour and intensity, never added, removed or hidden, nor its `castShadow` toggled: the
   light counts are part of every lit program's key, so a change recompiles every program at once.
 - **Draw order**: a transparent object takes its `renderOrder` from `DRAW_ORDER` in
-  `src/render/order.ts` (blob shadows 0, tyre marks 1, smoke, the falling leaves and the x-ray 2,
-  a wreck's flames and a blast's flash 3, a blast's fireball and embers 4, bolts 5, rain and snow
-  6, the lamp beams and the fireflies 7;
+  `src/render/order.ts` (blob shadows 0, tyre marks 1, smoke and dust, the falling leaves and the
+  x-ray 2, a wreck's flames and a blast's flash 3, a blast's fireball and embers and a crash's
+  sparks 4, bolts 5, rain and snow 6, the lamp beams and the fireflies 7;
   [Shader warm-up and draw order](../architecture/render-surface.md#shader-warm-up-and-draw-order)): three otherwise sorts
   transparents by distance, and their order flips as the camera moves.
 - **Performance**: measure in the browser ([playtest.md](playtest.md)) and update

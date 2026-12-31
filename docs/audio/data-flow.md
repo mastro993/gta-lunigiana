@@ -14,7 +14,7 @@ AdvanceWeather ────────Lightning───┤
 Explode ───────────────Explosion───┤
 TrainAI ─────────────────Whistle───┤
 components, Time, GameClock,       │
-LevelCrossings, Weather,           │
+LevelCrossings, Weather, Rivers,   │
 Input (horn) ──────────────────────┴─► audio schedule (Lunigiana/Hear) ──Heard──► director
                                                                                      │
                                  hold / play / stop / flush, each with a Placement   │
@@ -165,7 +165,10 @@ Input (horn) ──────────────────────�
      (days since 1 January 1970 there), the hour and minute there, and the sun's elevation over the
      map in degrees;
    - `weather`: a copy of the `Weather` resource, which the director turns into the weather at the
-     ears.
+     ears;
+   - `discharge`: what the rivers carry, m³/s per km² of catchment (`specificDischarge` of the
+     `Rivers` resource), which the water's loudness follows
+     ([A spate's loudness](propagation.md#a-spates-loudness)).
 
    It hands that to the `Audio` service and writes nothing (`src/render/__tests__/index.test.ts` checks it).
    It does no acoustics. Once a system has run, it receives every event of the update steps
@@ -184,9 +187,9 @@ Input (horn) ──────────────────────�
      too, `seatOf`), and notes the cabin around them;
    - works out the weather at the ears with the sim's own `conditionsAt` (at the ground under
      them): the air's temperature, the rain and snow falling (mm/h), the ground's wetness and snow
-     cover, the fog ([Day, night and weather](hearing.md#day-night-and-weather));
+     cover, the fog ([Day, night and weather](day-night-weather.md));
    - asks the world part for the masking floor, how enclosed the street or the tunnel is and how
-     far into a bore the ears are (`world.ts`, [Tunnels and decks](hearing.md#tunnels-and-decks)),
+     far into a bore the ears are (`world.ts`, [Tunnels and decks](day-night-weather.md#tunnels-and-decks)),
      and every 1 s or 10 m looks up the rock faces that echo;
    - lets its vehicle (`vehicles.ts`), train and crossing (`rail.ts`), people (`people.ts`: steps,
      cries, punches and the player's insults), combat (`combat.ts`: the words of a fight), talk

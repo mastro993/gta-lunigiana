@@ -63,33 +63,13 @@ import { underfoot } from "../sky/underfoot.ts"
 import { PERSON_RADIUS } from "../tuning.ts"
 import { weatherFactor } from "../tyres.ts"
 import { LANE_CLASS_SPECS, perLaneClass, VEHICLES, type VehicleModel } from "../vehicles.ts"
+import { aimAlong, NEAREST } from "./aim.ts"
 import { steerLimit } from "./physics.ts"
 import { inReach, playerPose } from "./reach.ts"
 
-/**
- * Look-ahead along the route: base metres plus seconds of speed. Aiming L m ahead, a driver cuts a bend of θ by about (L/2)·sin(θ/2)
- * toward its inside, on a right-hand bend the kerb and the houses. TUNED: at 6 m + 0.6 s, traffic round Monzone station hit walls
- * 17.1 times a minute, nearly all on the inside of right-hand bends, 1–1.6 m right of its lane, and at this one 2.3; shorter ones
- * tried (down to 1 m + 0.2 s) hit about as often, and turn more sharply where a lane bends at a joint.
- */
-const LOOK = { base: 2, time: 0.4 }
-/**
- * A vehicle with its axles farther apart than LONG_WHEELBASE (m: the truck, the bus) aims as far as every driver once did. TUNED:
- * aiming as near as a car, it steered harder where its lane bends at a joint and swung wide, a truck cruising the SR445 at 16 m/s
- * putting its right wheels off the road's raised edge in the bend at (1950, 3557) and overturning; alone for 20 s at their cruise
- * from 480 starts spread over the map, buses overturned in 16 and hit a wall at 1.5 m/s or more in 83, against 11 and 66 aiming far,
- * and trucks hit one in 99 against 87, overturning about as often (39 against 44). The van, 3.45 m, is better aiming near: 1 and 33
- * against 6 and 60. Scaling the look-ahead by the wheelbase instead did no better for the truck or the bus.
- */
-const FAR_LOOK = { base: 6, time: 0.6 }
-const LONG_WHEELBASE = 4
-/** How far past its own place on the lane a `model` driving at `speed` (m/s) aims, m. */
-const lookAhead = (model: VehicleModel, speed: number): number => {
-  const look = RIGS[model].wheelbase > LONG_WHEELBASE ? FAR_LOOK : LOOK
-  return look.base + Math.max(0, speed) * look.time
-}
-/** Backing up, the tail aims this far behind along the lane, m. */
-const BACK_LOOK = 6
+/** Look-ahead along the route: base metres plus seconds of speed. */
+const LOOK_BASE = 6
+const LOOK_TIME = 0.6
 /**
  * Braking cone: base metres plus seconds of speed ahead, bent along the arc the front wheels steer, as wide as the car plus this
  * clearance to either side. Anything whose footprint reaches into it (a car's sideways body as well as its centre) holds the
@@ -331,8 +311,10 @@ const arrived = (
 
 /**
  * AI drivers on graph.trafficEdges: keep right (Route.side), steer at a point
- * ahead along this edge and the next, pick the next edge at random at each
- * node, slow for sharp turns and for anything in a cone ahead on their level
+ * ahead along this edge and the next, as far as they can go straight there
+ * clear of the walls (aim.ts), slower where that is short, pick the next
+ * edge at random at each node, slow for sharp turns and for anything in a cone
+ * ahead on their level
  * (people and animals, living or dead, other vehicles and the cars of a
  * train: not what is on a deck over them or a road under them), and back up
  * along the lane after standing still for 3 s (sometimes turning
@@ -547,15 +529,16 @@ export const TrafficAI = Game.System(
         along = alongLane(lane, pose.x, pose.y)
       }
       const next = laneOf(pilot.next, pilot.nextForward)
-      const ahead = Math.max(0, along) + lookAhead(model, speed)
-      const target =
-        ahead <= lane.length
-          ? lanePoint(lane, ahead, route.side)
-          : lanePoint(
-              next,
-              Math.min(next.length, ahead - lane.length),
-              laneSide({ edge: pilot.next, forward: pilot.nextForward }, model),
-            )
+      const ahead = Math.max(0, along) + LOOK_BASE + Math.max(0, speed) * LOOK_TIME
+      const nextSide = laneSide({ edge: pilot.next, forward: pilot.nextForward }, model),
+        onLane = (at: number) =>
+          at <= lane.length
+            ? lanePoint(lane, at, route.side)
+            : lanePoint(next, Math.min(next.length, at - lane.length), nextSide)
+      // As far ahead as it can go straight there: short of a bend with a wall on its inside.
+      const from = Math.max(0, along),
+        aim = aimAlong(pose, ground, spec.width / 2, from, ahead, onLane),
+        target = onLane(aim)
       const error = wrapAngle(Ops.atan2(target.y - pose.y, target.x - pose.x) - pose.angle)
       const steer = Math.max(-1, Math.min(1, error * 2.5))
       const fx = Ops.cos(pose.angle),
@@ -576,7 +559,7 @@ export const TrafficAI = Game.System(
         // Backing up, the tail aims at a point behind on the lane (steering works mirrored in reverse). With anything close behind the
         // tail (the car queued there, a person) it stops instead of backing into it; with anything alongside it backs straight, so the
         // swinging nose does not sweep into it.
-        const behind = lanePoint(lane, along - BACK_LOOK, route.side)
+        const behind = lanePoint(lane, along - LOOK_BASE, route.side)
         const tail = wrapAngle(
           Ops.atan2(behind.y - pose.y, behind.x - pose.x) - pose.angle - Math.PI,
         )
@@ -636,6 +619,9 @@ export const TrafficAI = Game.System(
       )
       // Pointing away from the target (turning round, a corner gone wide): corner speed, for the tightest circle.
       want = Math.min(want, CORNER_MIN + (cruise - CORNER_MIN) * Math.max(0, Ops.cos(error)))
+      // Aiming short of a wall: no faster than the way it sees, or it slides wide of its aim into the wall.
+      if (aim < ahead)
+        want = Math.min(want, Math.max(CORNER_MIN, (aim - from - NEAREST) / LOOK_TIME))
       // Wet or snowy road: slower by the square root of the grip left, as the speed a curve allows goes.
       want = Math.min(want * Math.sqrt(grip), comfortSpeed(model, steer, speed, handling, grip))
       const range = coneRange(speed, grip, spec.brakes.decel)

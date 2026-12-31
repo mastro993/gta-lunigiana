@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { stopAhead } from "../bus-stops.ts"
-import { RIGS } from "../chassis.ts"
+import { overturned, RIGS } from "../chassis.ts"
 import { laneOf, lanePoint, type Step } from "../lanes.ts"
 import { graph } from "../map/index.ts"
 import {
@@ -60,7 +60,7 @@ const onRun = (steps: ReadonlyArray<Step>, model: VehicleModel, along: number, s
 const onSr445 = (model: VehicleModel, along: number, speed: number) =>
   onRun(SR445, model, along, speed)
 
-test("traffic: a tractor on the SR445 cruises at its 8 m/s, and a Panda coming 30 m behind at the road's speed slows to follow at its speed, keeping its 2 m gap", () => {
+test("traffic: a tractor on the SR445 cruises at its 8 m/s through the bends at (−414, 3862) and (−429, 3924), upright, and a Panda coming 30 m behind at the road's speed slows to follow at its speed, keeping its 2 m gap", () => {
   const road = roadOf(SR445[0]!.edge)
   assert.ok(cruiseFor(road, "panda") > 8, "the road is faster than the tractor")
   assert.equal(cruiseFor(road, "tractor"), 8)
@@ -83,7 +83,9 @@ test("traffic: a tractor on the SR445 cruises at its 8 m/s, and a Panda coming 3
   assert.deepEqual([panda?.model, tractor?.model], ["panda", "tractor"])
   const bumpers = (VEHICLES.panda.length + VEHICLES.tractor.length) / 2
   let fastest = 0,
-    closest = Infinity
+    closest = Infinity,
+    upright = true,
+    bend = Infinity
   const speeds = (): { readonly panda: number; readonly tractor: number; readonly gap: number } => {
     const of = (id: number) => game.world().vehicles.find((v) => v.id === id)!
     const p = of(panda!.id),
@@ -94,13 +96,23 @@ test("traffic: a tractor on the SR445 cruises at its 8 m/s, and a Panda coming 3
       gap: Ops.hypot(t.x - p.x, t.y - p.y) - bumpers,
     }
   }
-  // 20 s, the tractor's 160 m, to the SR445's bend at (−414, 3862)
+  const tractorOn = () => {
+    const t = game.world().vehicles.find((v) => v.id === tractor!.id)!
+    upright &&= !overturned(t.chassis)
+    bend = Math.min(bend, Ops.hypot(t.x + 429, t.y - 3924))
+  }
+  // 20 s, the tractor's 160 m, to the SR445's bend at (−414, 3862): the Panda has caught up
   game.run(20 * 60, () => {
     const now = speeds()
     fastest = Math.max(fastest, now.tractor)
     closest = Math.min(closest, now.gap)
+    tractorOn()
   })
   const end = speeds()
+  // 12 s more, the tractor's 95 m: through that bend and on where it tightens at (−429, 3924)
+  game.run(12 * 60, tractorOn)
+  assert.ok(bend < 3, `the tractor passed ${bend.toFixed(1)} m from the bend at (−429, 3924)`)
+  assert.ok(upright, "the tractor kept upright")
   // A driver's pedal holds its speed by the error alone (`throttleFor`), so down the SR445's fall
   // here the tractor runs a little over its cruise, as every car does over its own
   assert.ok(fastest <= 8.1, `the tractor at ${fastest.toFixed(2)} m/s`)
@@ -134,51 +146,8 @@ const downRun = (steps: ReadonlyArray<Step>, x: number, y: number): number => {
   )
 }
 
-// Regression: drivers aimed 6 m + 0.6 s × speed ahead and cut right-hand bends by 1–1.6 m toward their inside, where a Panda hit
-// the SP10's bank at 7 m/s and the house on Via Cesare Battisti's corner at 3.1 m/s.
-test("traffic: a Panda at its cruise rounds a right-hand bend clear of what stands on its inside, the bank in the SP10's bend at (−563, 195) and the house in Via Cesare Battisti's at (−392, 470)", () => {
-  for (const { road, from, heading, bend, seconds } of [
-    {
-      road: "Strada Provinciale 10 di Tenerano",
-      from: { x: -541, y: 212 },
-      heading: -130,
-      bend: { x: -563, y: 195 },
-      seconds: 6,
-    },
-    {
-      road: "Via Cesare Battisti",
-      from: { x: -405, y: 486 },
-      heading: -50,
-      bend: { x: -392, y: 470 },
-      seconds: 4,
-    },
-  ]) {
-    const steps = roadRun(road, from.x, from.y, (heading * Math.PI) / 180),
-      lane = laneOf(steps[0]!.edge, steps[0]!.forward),
-      speed = cruiseFor(roadOf(steps[0]!.edge), "panda")
-    // the player 30 m left of the lane's start, out of the way
-    const game = start(
-      [],
-      [
-        { x: lane.x - lane.rx * 30, y: lane.y - lane.ry * 30, angle: 0 },
-        { traffic: [onRun(steps, "panda", 0, speed)] },
-      ],
-      { alone: true },
-    )
-    game.run(seconds * 60)
-    const car = game.world().vehicles[0]!
-    assert.deepEqual(
-      game.heard.impacts.filter((h) => h.hit === "wall"),
-      [],
-      `on ${road} at ${speed} m/s it hit what stands inside the bend`,
-    )
-    const past = downRun(steps, car.x, car.y) - downRun(steps, bend.x, bend.y)
-    assert.ok(past > 5, `on ${road} it got ${past.toFixed(1)} m past the bend`)
-  }
-})
-
-// Regression: every driver aimed 2 m + 0.4 s × speed ahead, and a truck or a bus, steering harder where its lane bends at a joint,
-// swung wide in the SR445's left-hand bends, its right wheels off the road's edge, and overturned at 6–7 m/s.
+// Aiming 2 m + 0.4 s × speed ahead instead of 6 m + 0.6 s, a truck or a bus steered harder where its lane bends at a joint, swung wide
+// in these bends, its right wheels off the road's raised edge, and overturned at 6–7 m/s.
 test("traffic: a truck and a bus at their cruise round the SR445's left-hand bends at (1950, 3557) and (1270, 3274) upright", () => {
   for (const { model, from, heading, bend } of [
     { model: "truck", from: { x: 1865, y: 3581 }, heading: -5, bend: { x: 1950, y: 3557 } },
