@@ -28,5 +28,5 @@ Grand Theft Auto: Lunigiana is a Ritmo ECS simulation (`src/sim`), the browser h
 | adding a part, the runbook's tools | [docs/map/adding-a-part.md](docs/map/adding-a-part.md), [docs/map/tools.md](docs/map/tools.md) |
 | sounds, acoustics, calibration, audio tests | [docs/audio.md](docs/audio.md) |
 | the towns, castles, passes and roads each part holds | [docs/places.md](docs/places.md) |
-| every key and touch control, the HUD | [docs/controls.md](docs/controls.md) |
+| every key, gamepad and touch control, the HUD | [docs/controls.md](docs/controls.md) |
 | every `pnpm` script, the repository layout, seeds, dev tools | [docs/development.md](docs/development.md) |

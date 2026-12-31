@@ -1,8 +1,9 @@
 import { Clock, type HostClock } from "@typeonce/ritmo"
-import { InputCapture, Keyboard } from "@typeonce/ritmo-browser"
+import { InputCapture } from "@typeonce/ritmo-browser"
 import { InputAxis, Random } from "@typeonce/ritmo-math"
 import type { RuntimeServices } from "@typeonce/ritmo/Runtime"
 
+import { idleControls } from "./controls.ts"
 import { clampKnob, DEFAULT_HANDLING } from "./handling.ts"
 import { OPEN } from "./rail/barriers.ts"
 import { CROSSINGS } from "./rail/crossings.ts"
@@ -12,14 +13,13 @@ import { TrainAI } from "./rail/service.ts"
 import { TrainContacts } from "./rail/strikes.ts"
 import { Crossings, TrainPhysics } from "./rail/systems.ts"
 import {
-  bindings,
   Driving,
   Game,
   GameClock,
   Handling,
   Input,
-  KeyboardInput,
   Player,
+  PlayerInput,
   Pose,
   PrevPose,
   Rivers,
@@ -75,7 +75,7 @@ export {
 const AdvanceTime = Clock.system(Game, { name: "Lunigiana/AdvanceTime", resource: Time })
 const CaptureInput = InputCapture.system(Game, {
   name: "Lunigiana/CaptureInput",
-  source: KeyboardInput,
+  source: PlayerInput,
   resource: Input,
 })
 
@@ -271,7 +271,7 @@ const RAIL_SEED = 0x7f4a7c15
 
 /**
  * A new game from `seed`, starting at `start` (Unix UTC seconds, a whole number: the host's today at 08:00 in Rome;
- * `DEFAULT_START` when omitted). The host passes every service: KeyboardInput plus its own (render registries, clocks).
+ * `DEFAULT_START` when omitted). The host passes every service: PlayerInput plus its own (render registries, clocks).
  */
 export const makeRuntime = <const Services extends RuntimeServices>(options: {
   readonly seed: number
@@ -298,7 +298,7 @@ export const makeRuntime = <const Services extends RuntimeServices>(options: {
       Rivers: initialRivers(start, weatherSeed),
       Railway: LINES.map(() => ({ due: 0, from: 0 }) as const),
       LevelCrossings: CROSSINGS.map(() => OPEN),
-      Input: Keyboard.idle(bindings),
+      Input: idleControls,
     },
     debug: options.debug,
   })

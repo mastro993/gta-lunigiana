@@ -1,14 +1,11 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Keyboard } from "@typeonce/ritmo-browser"
-
 import {
-  bindings,
   CarInput,
   Game,
   GameClock,
-  KeyboardInput,
+  PlayerInput,
   makeRuntime,
   SetTrains,
   Train,
@@ -33,6 +30,7 @@ import {
   TrainWorld,
 } from "../rail/testing.ts"
 import type { TrainMotionValue } from "../schema.ts"
+import { scripted } from "../testing-controls.ts"
 import { jsonSave, start } from "../testing.ts"
 import { atMonzone, LENGTH, line, railway, riolo, S, toRiolo } from "./railway.ts"
 
@@ -57,9 +55,7 @@ test("trains: a new game starts with each line's train dwelling at its station n
   for (let seed = 1; seed <= 8; seed++) {
     const made = makeRuntime({
       seed,
-      services: Game.Runtime.services(
-        Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
-      ),
+      services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted())),
     })
     assert.ok(made.ok)
     const runtime = made.value
