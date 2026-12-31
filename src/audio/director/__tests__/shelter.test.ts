@@ -10,7 +10,6 @@ import { setTileSource, tileFromDisk } from "../../../sim/map/source.ts"
 import { dropTile, tilesOver } from "../../../sim/map/tiles.ts"
 import { alongLane, laneOf, lanePoint } from "../../../sim/route.ts"
 import type { WeatherValue } from "../../../sim/schema.ts"
-import { DAY, daysFromCivil, utcFromRome } from "../../../sim/sky/calendar.ts"
 import { VEHICLES } from "../../../sim/vehicles.ts"
 import { dbToGain, gainToDb, mixGain } from "../../acoustics.ts"
 import { skyAt } from "../../index.ts"
@@ -18,7 +17,20 @@ import { rainQuiet } from "../../synth/rain.ts"
 import { HELD, residentAround } from "../../testing.ts"
 import type { Heard } from "../../types.ts"
 import { rainDb, SHELTER } from "../levels.ts"
-import { at, CALM, car, FRAME, GRAGNOLA, MEADOW, person, raining, rig, world } from "../testing.ts"
+import {
+  at,
+  CALM,
+  car,
+  CLEAR,
+  FRAME,
+  GRAGNOLA,
+  MEADOW,
+  on,
+  person,
+  raining,
+  rig,
+  world,
+} from "../testing.ts"
 
 // The SR445's 172 m tunnel by Groppoli (src/render/mouths/__tests__/tunnels.ts), its middle 86 m from either mouth under 28 m of
 // hill, and its viaduct west of Gragnola over the road under it (src/sim/__tests__/viaduct.ts), its slab 7.8 m across.
@@ -91,23 +103,24 @@ const weatherAt = (
 
 test("50 m and more into a road tunnel, on foot or driving, no wind, rain or crickets play and no roof drums; out on its approach they all do", () => {
   for (const driving of [false, true]) {
-    const wet = { weather: raining(10) }
+    const wet = { weather: raining(10) },
+      night = { sky: skyAt(on(8, 15, 23)) }
     assert.deepEqual(weatherAt(bore(-20), wet, driving), [
       "wind",
       "rain",
       ...(driving ? ["roof"] : []),
     ])
-    assert.deepEqual(weatherAt(bore(-20), {}, driving), ["wind", "crickets"])
+    assert.deepEqual(weatherAt(bore(-20), night, driving), ["wind", "crickets"])
     for (const d of [SHELTER.deep, MIDDLE])
-      for (const more of [wet, {}])
+      for (const more of [wet, night])
         assert.deepEqual(weatherAt(bore(d), more, driving), [], `${d} m in, driving ${driving}`)
   }
 })
 
 test("on a hot July afternoon the cicadas sing in the wood on a road tunnel's approach, not 50 m and more into it", () => {
   // 15:00 on 15 July under a clear sky, in the month's normal air: 31 °C at the mouth.
-  const sky = skyAt(utcFromRome(daysFromCivil(2026, 7, 15) * DAY + 15 * 3600)),
-    weather = { ...CALM, cloud: 0, anomaly: 0 }
+  const sky = skyAt(on(7, 15, 15)),
+    weather = { ...CLEAR, anomaly: 0 }
   const cicadas = (d: number) => {
     const director = rig()
     director.hear(there(bore(d), { sky, weather }))
