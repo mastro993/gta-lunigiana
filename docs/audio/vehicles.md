@@ -87,8 +87,28 @@ while the knock and the backfires it adds are sized so a worn engine still peaks
   windows, so the cough heard is the lurch felt): the voice falls toward 0.15 with a 5 ms time
   constant (settled in about 25 ms) and each misfire pops a backfire, a thump at about 180 Hz and a
   crack at about 1.5 kHz.
-- **Dead** once destroyed: the vehicle no longer runs, so the engine fades out (0.3 s), and with it
-  the horn and the siren; the fire takes over until the blast.
+- **Dead** once destroyed: the horn and the siren stop with it, the fire takes over until the blast,
+  and the engine coughs out over 2.4 s (`dyingEngine` in `director/stricken.ts`). Its revs run down
+  from what they were (at most 60 % of the redline) to 40 % of its idle, its ignition cut but for
+  five ever shorter, ever weaker catches, each cut popping a misfire's backfire. One switched off
+  whole just stops (0.3 s), and a wreck met already burning has no engine left to hear.
+
+### What a crash leaves sounding
+
+Two horns may go on by themselves after a crash (`director/stricken.ts`). They play the car's own
+horn voice under the horns' cap (the three loudest, at most 2 dB over gain 1), so a crash renders
+nothing more for them, and both end by themselves or when the car burns:
+
+- **A parked car's alarm.** Half the cars of the models sold with one (Panda, 500, Grande Punto,
+  Duster, Tipo SW, Ducato), drawn by entity id, sound it when a crash hits them where they stand:
+  0.4 s on, 0.4 s off for 27 s, inside UN R116's 25–30 s, as long on as off, 1–3 times a second. A
+  hit while it sounds adds nothing; one after it sets it off again. Getting in and starting the car
+  cuts it, and a car that someone has driven has its alarm off from then on.
+- **A stuck horn.** The first crush of a car's nose at 10 m/s or more (barrier-equivalent) jams 30 %
+  of the horns on, for 3–8 s, both drawn by entity id; it can happen once to each car.
+
+The traffic sets off neither by itself: near Monzone station, in four seeds of 3
+minutes, it hit no parked car and crushed no nose at over 5 m/s.
 
 ## Trains and level crossings
 
@@ -112,11 +132,14 @@ A train is heard as the sim moves it, car by car (`director/rail.ts`):
   a stall starts afresh. Under 0.5 m/s nothing clacks. So the bogie pairs give the "ta-tak" of a
   train running through a station's switches, 72 ms apart at 130 km/h.
 - **Brakes** squeal from the wheels' place while the train brakes harder than a tenth of its
-  emergency rate below 6 m/s, loudest just before it stands.
+  emergency rate below 6 m/s, loudest just before it stands. Released from holding it (from the
+  full service step, `serviceShare`, or more: standing, the lever's full brake, the emergency
+  brake), their air vents once from the same place, the bus's sigh (`airBrake`): a standing train
+  hisses as it pulls away. Easing off a lighter brake vents nothing.
 - **Curves** squeal while a bogie rounds a curve tighter than 300 m (`curveSqueal`), loudest at
   260 m and under: 100 of the bogie's 2.6 m wheelbases, where a bogie's angle of attack passes
   10 mrad and squeal becomes likely (Vincent et al. 2006). It comes from the bogie on the curve
-  nearest the ears, heard through a portal only while that bogie is in the tunnel. A curve is a
+  nearest the ears, heard out of a tunnel's mouth (`director/ways.ts`) only while that bogie is in the tunnel. A curve is a
   stretch where the circle through the line's points 60 m either side stays under 300 m, gaps under
   20 m bridged, longer than a train's bogies stand apart (17 m), so a train squeals through it
   unbroken from one bogie to the next (`curveAt` in `places/track.ts`); it reads as one radius, its
@@ -139,6 +162,11 @@ A train is heard as the sim moves it, car by car (`director/rail.ts`):
   (6.0 dB over gain 1 in the 225 m tunnel past Monzone, as just before it), where the wind bed had
   blown as loud as them and the ground effect, both ends of the path under the terrain, had taken
   4.5 dB of them.
+- **The crew door.** Getting into a train's cab plays its door opening and closing 0.7 s later where
+  the player now sits, heard through no cab, as a car's door is; getting out plays it where they
+  stand. It is the truck's steel cab door (`CREW_DOOR` in `director/vehicles.ts`), the nearest
+  analogue, at a car door's 82 dB(A) at 1 m: no train's crew door is measured. No starter plays:
+  the power packs idle whoever drives.
 - **Hits** with trains crash as steel ([Data flow](data-flow.md#data-flow)): a car into a train, two trains, a
   buffer stop; a person or an animal a train strikes thuds, groans or cries out as from a car.
 

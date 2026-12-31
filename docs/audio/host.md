@@ -49,7 +49,7 @@ the settings are open).
 
 ### Loops made ahead
 
-The scrape's nine surfaces, the running water's three bubble textures, the rain's drops and bubbles
+The scrape's ten surfaces, the running water's three bubble textures, the rain's drops and bubbles
 and its drumming on a car are rendered in plain TypeScript, 3–6 s each (`loopsOf`,
 `synth/loops.ts`), 9 MB in all at 44.1 or 48 kHz. Once every one-shot has pre-rendered its buffers,
 the speaker calls the voices' own `prepare`, one voice after another: it makes the loops one at a
@@ -60,11 +60,11 @@ first frame after the key, and the rain if it is raining. The rain and its drumm
 rain the drumming is wanted as soon as the player gets into a car, and no stream or fountain is
 heard at the spawn. A `prepare` that fails mutes nothing: the voice makes the loop itself when it is
 heard. In Chrome on a 4-core container without a GPU (medians of 5 or 6 sessions, range in brackets)
-all fifteen take some 100 tasks of 2 ms, 4.4 at worst, and are ready 1.5 s (1.4–1.8) after the key.
-A wall's first scrape then takes 1.2 ms (0.7–2.6) of its frame instead of 27.5 (0.7–62.7); the first
-rain takes 1.2 ms (1.1–1.3) instead of 14.9 (14–16.6), its first drumming 0.9 (0.8–1.2) instead of
-15.8 (15–20.9). With the CPU slowed 4x the rain's are ready some 13 s after the key, all of them
-only some 28–44 s after it.
+the fifteen there were then took some 100 tasks of 2 ms, 4.4 at worst, and were ready 1.5 s
+(1.4–1.8) after the key. A wall's first scrape then takes 1.2 ms (0.7–2.6) of its frame instead of
+27.5 (0.7–62.7); the first rain takes 1.2 ms (1.1–1.3) instead of 14.9 (14–16.6), its first drumming
+0.9 (0.8–1.2) instead of 15.8 (15–20.9). With the CPU slowed 4x the rain's are ready some 13 s after
+the key, all of them only some 28–44 s after it.
 
 ### Failures
 

@@ -1,9 +1,9 @@
 /**
  * The railway as it sounds: where the rails clack (at the switches, wherever a piece of track the
  * line does not run on, a loop or a siding, meets it: the running track is long welded rail, with
- * no joints between), its tight curves (where the wheels squeal), and how a train in a tunnel
- * reaches the open air (by its portals). Any line of `MAP.railway` the same way; the switches and
- * the curves are found on the first query.
+ * no joints between), and its tight curves (where the wheels squeal). Any line of `MAP.railway` the
+ * same way; the switches and the curves are found on the first query. How a train in a tunnel
+ * reaches the open air is ./bores.ts's.
  *
  * @module audio/places/track
  */
@@ -128,23 +128,4 @@ export const curveAt = (line: number, s: number): number => {
   let found = curves.get(line)
   if (found === undefined) curves.set(line, (found = findCurves(track)))
   return found.find((c) => s >= c.from && s <= c.to)?.radius ?? Infinity
-}
-
-/** A tunnel's mouth as a source deep inside it reaches it: where (x, y, the rail head's z), and how far in along the track the source is, m. */
-export interface Portal {
-  readonly x: number
-  readonly y: number
-  readonly z: number
-  readonly depth: number
-}
-
-/** The portals of the tunnel s on `line` lies in (none out of one), each with the source's depth from it. */
-export const portalsOf = (line: number, s: number): ReadonlyArray<Portal> => {
-  const track = LINES[line],
-    tunnel = track?.tunnels.find((t) => s >= t.from && s <= t.to)
-  if (track === undefined || tunnel === undefined) return []
-  return [tunnel.from, tunnel.to].map((at) => {
-    const { x, y, z } = pointAt(track, at)
-    return { x, y, z, depth: Math.abs(s - at) }
-  })
 }

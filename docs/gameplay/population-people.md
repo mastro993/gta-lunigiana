@@ -224,9 +224,6 @@ there are 32 % of those within 140 m), 1 cat and 3 free dogs.
 - After the first fill people come out only out of view, and neighbours chatting stand where they
   came out, so a player standing still hears a chat only when one starts near; one walking about
   meets them.
-- In Vinca's narrow alleys about half the walkers stall in place, blocked by the walk walls
-  whatever way they choose: of 8 walkers staged at its centre, 4 never move in 2 minutes, with a
-  random walk choice as with this one. Vinca's centre stays nearly empty.
 - The weather changes only how many people are out: those out walk and chat in a thunderstorm as on
   a fine morning, and nobody shelters under a porch or opens an umbrella. The cats, the free dogs
   and the farm animals are out in any weather.
