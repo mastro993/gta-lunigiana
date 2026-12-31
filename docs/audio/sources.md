@@ -27,9 +27,9 @@ art. 5 and 7 (when a driver whistles, the alarm), DPR 495/1992 art. 186 (the bel
 the Wegh eLCSP data sheet (the bell's 90 dB at 1 m), a Commons recording of an Italian crossing's
 bell (CC BY-SA 4.0, measured for its partials and stroke, not shipped), MAN (the D2876's 1800 rpm),
 pesa.pl (the ATR 220's length and layout), RFI's track design manual (RFI DTC SI M AR 01 001, as
-Italferr's 2022 designs for the Pontremolese quote it: running track is long welded rail) and Il
+Italferr's 2022 designs for the Pontremolese quote it: running track is long welded rail), Il
 Tirreno of 10 August 2015 (the Lucca–Aulla's rails from Fornaci di Barga to Aulla welded into long
-rail).
+rail) and Schall 03 (a bridge's correction to the rolling).
 
 ## Weather and wildlife round the clock
 

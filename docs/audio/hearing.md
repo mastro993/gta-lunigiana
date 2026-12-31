@@ -41,8 +41,8 @@ with W held and −42.4 on foot at the start; the idling pack plays 9 dB over th
 plays from the roof 2.6 m ahead through the cab, at most 2 dB over gain 1 (`MOST_DB.trainHorn`, about
 −18.6 dBFS held), no louder than an AI train's honk beside the train. A car the
 player's train strikes crashes as the player's own car's crash (open, at its cap) and grinds along
-it as their own scrape. Getting in and out of a train plays no door and no starter (its engines
-idle already).
+it as their own scrape. Getting in and out of a train plays its crew door as a car's door plays,
+and no starter (its engines idle already).
 
 ### Masking and proximity
 
