@@ -251,8 +251,8 @@ The events are transient, and the audio host never writes the world.
 ### The director's memory
 
 **The director's memory**, all of it per entity and pruned:
-- vehicles: the listener's car and the running vehicles of the last frame (to hear getting in,
-  getting out and the starter), the horn key's last state (the siren toggles on a press), engines
+- vehicles: the listener's car or train and the running vehicles of the last frame (to hear
+  getting in, getting out and the starter), the horn key's last state (the siren toggles on a press), engines
   still cranking, sirens on (off once the car is destroyed), each car's last crash or clunk (to
   merge one hit's steps), the cars scraping, with what they scrape along (and a new wall met but
   not yet switched to), and each car's last skid, held 0.05 s (a frame with no sim step in it, as

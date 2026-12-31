@@ -168,7 +168,8 @@ before the pan, and a panned one lower):
   clutch's launch through the gears, load 1) reads a median of −14.4 (Panda, peaks −13.2) and
   −13.4 to −13.7 (Giulia, peaks −10.2 to −10.6);
 - the loudest near sounds go past gain 1 and the master limiter holds them near −2 dBFS: a honk
-  10 m away, and the door slam and starter heard from the seat;
+  10 m away, and the door slam and starter heard from the seat (a train's crew door 12 dB over,
+  getting into the cab at Monzone, `?seed=1`, and out);
 - the player's own horn and siren, which through the cabin's 22 dB would play 4.4 and 3.0 dB over
   gain 1, play at their 2 dB cap (above). In the Carabinieri car at the start of `?seed=3` the
   siren reads a median of −16.7 dBFS on the meter (−28.7 before it) and the limiter takes nothing;
