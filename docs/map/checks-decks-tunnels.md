@@ -118,10 +118,22 @@
   `under-decks.ts`): no step lifts them 1 m or more onto the deck, nor onto a road meeting the end.
   At the bridges that did, each for a cause of its own, many more walks (`WALKS.named`)
   start from nine places across the deck and head out past its verges too.
+- `src/sim/__tests__/rail-decks.map-test.ts`, `rail-decks-cesena.map-test.ts` and
+  `rail-decks-l.map-test.ts` (the L's skipped without its build, failing in CI), and
+  `rail-decks.test.ts` on the rail bridges within 2.2 km of the player's start: from 3 m short of
+  each outer end of every rail deck, on the track's line and 1.2 m either side of it, where the
+  ground stands within `ON_DECK` of the end's top, a walker heads 12 m in along the end's first
+  segment, 5 cm a step, sliding along the walls as in the game (`railDeckFalls` in `rail-decks.ts`):
+  over the deck, its footing never sinks more than `ON_DECK` under the deck's top. A walk that
+  steps down off the track's level short of the deck, where the ground falls before its end, stops
+  there. The ends a road or a platform opens ([Collision walls](walls.md)) are listed
+  ([Nobody on a rail deck](../gameplay/trains-player.md#nobody-on-a-rail-deck)). Built without the
+  walls across the rail decks' ends, it fails on every region.
 ## Unit tests of the walls round the decks
 
 - `src/tools/__tests__/deck-space.test.ts`, `deck-sidewalks.test.ts`, `end-steps.test.ts`,
-  `lift-ends.test.ts` and `exit-caps.test.ts` hold the walls' rules on made-up scenes. `deck-space`
+  `lift-ends.test.ts`, `rail-deck-ends.test.ts` and `exit-caps.test.ts` hold the walls' rules on
+  made-up scenes. `deck-space`
   the fields of the low space (`fieldsOf` holds a value at every lattice node within reach of a long
   diagonal deck and at no other, `valueAt` none past the rows or columns or where it holds NaN);
   `deck-sidewalks` the sidewalks beside a bridge (one on its layer a bridge as far as the deck runs,
@@ -138,7 +150,11 @@
   end is pushed back up onto it); `lift-ends` the walls round a footbridge that ends at a lift in
   the air (across it and back along its sides, at its deck's level; none where the end is on the
   ground, goes on in the open or is a bore's or a road's, nor at a lift another bridge goes on
-  from); `exit-caps` the road-exit caps (4 m inside the cut end, a metre past the carriageway's
+  from); `rail-deck-ends` the walls across a rail deck's ends (across both outer ends of a deck
+  over a gully at its top's level, a body's radius past its slab either side; none on a deck lying
+  on the ground all over, nor between the pieces of one deck; walled where the ground falls beside
+  a short deck's line alone; open where a path or a platform meets an end on its level, closed
+  where they lie a level down); `exit-caps` the road-exit caps (4 m inside the cut end, a metre past the carriageway's
   edges, on no other drivable road's carriageway, whole through a joint with the continuation, a
   piece narrower than a car dropped, not split where another carriageway crosses it narrower than a
   car, and not trimmed by the piece joined on past a joint it stands just short of).

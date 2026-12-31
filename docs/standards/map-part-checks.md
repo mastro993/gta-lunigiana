@@ -74,6 +74,14 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   under the decks](../map/walls-under-decks.md)).
   The build (`end-steps.ts`) walls every sheer step round a deck's end from the shipped roads and
   the ground alone.
+- Nobody walking the track onto a rail bridge steps off its deck onto the ground under it:
+  `rail-decks.map-test.ts` and its Cesena and L twins ([Checks: decks and
+  tunnels](../map/checks-decks-tunnels.md#under-the-decks-and-at-their-ends)). The build
+  (`rail-deck-ends.ts`) walls every rail deck's outer ends from the shipped rail, roads and
+  platforms and the ground alone, so a new failure is the data's (a road or a platform meeting a
+  deck's end on its level, which opens the wall) or the rule's: fix that for every deck alike, or
+  list the end as a known limit ([Nobody on a rail
+  deck](../gameplay/trains-player.md#nobody-on-a-rail-deck)).
 - What stands on a bridge stays apart from what runs under it:
   `src/sim/map/__tests__/levels.map-test.ts` reads every crossing of two ways on two levels with no
   node in common on Lunigiana, Cesena and the L (a road, path or rail bridge over a road,
