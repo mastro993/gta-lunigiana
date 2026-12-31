@@ -144,9 +144,14 @@ value, and a cutoff matching the tilt):
 - A building an endpoint stands in hides nothing from it: a bell at the top of its tower rings
   out over its own walls.
 - Trees, water banks and the sim's collision walls are not edges (trees count as foliage).
-- Paths are cached per source (`occluder.ts`): a new source is measured at once; a known one keeps
-  its value until a refresh, at most every 150 ms, at most 12 a frame (oldest first), and only if
-  someone asked for it since. A source too faint to hear even in the clear is never measured.
+- Paths are cached per source (`occluder.ts`): a new source is measured at once; a known one is
+  re-measured at most every 150 ms, at most 12 a frame (oldest first), and only if someone asked
+  for it since, and eases to each new measure over the 150 ms after it, its loss in dB and its
+  cutoff in octaves. So a source passing behind a house or a hill fades into its shadow: a Panda at
+  full revs driving behind a 10.7 m house 42 m off at 50 km/h fades 11.6 dB and back, at most
+  1.5 dB and 0.11 octave a frame at 60 Hz. A train's wheels and brakes keep a path of their own,
+  from the point they are heard from as it runs along the train; each power pack keeps its car's.
+  A source too faint to hear even in the clear is never measured.
 - A way is measured only as far as it can matter: the ground is walked every 16th sample first
   (`STRIDE`) and no further once an edge is over 1 m deep (`DEEPEST`), and the woods are counted up
   to 200 m (`THICKEST`), past which `diffraction` and `foliageLoss` take no more.

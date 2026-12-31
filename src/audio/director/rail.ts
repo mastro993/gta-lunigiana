@@ -9,8 +9,9 @@
  * the cars pass a portal. So is a power pack or a horn in a tunnel heard at its portal. The
  * player's own train is heard from its cab as a car's own engine is from its seat (`OWN_TRAIN_DB`):
  * from where each source is, through the cab's lowpass, with nothing in the way. A level crossing
- * whose bell rings is one voice at its centre. Occlusion is keyed per car (`train:id:k`), so a
- * train's voices share their measured paths.
+ * whose bell rings is one voice at its centre. What stands in the way is cached for each end car's
+ * power pack, the cab's horn sharing the cab's (`train:id:k`), and for the place the wheels and
+ * brakes are heard from (`train:id:wheels`), so it eases on as that place runs along the train.
  *
  * @module audio/director/rail
  */
@@ -191,8 +192,6 @@ export const rollingOf = (
 export const makeRail = () => ({
   hear: (frame: Frame): void => {
     const { heard } = frame
-    const keyOf = (train: HeardTrain, k: number) =>
-      train.mine ? undefined : `train:${train.id}:${k}`
     for (const train of heard.trains) {
       const { cars } = train,
         spec = TRAINS[train.model]
@@ -223,7 +222,7 @@ export const makeRail = () => ({
           },
           train.mine
             ? fromCab(frame, train, place.source, OWN_TRAIN_DB.pack)
-            : frame.path(keyOf(train, k), place.source, ENGINE[train.model], {
+            : frame.path(`train:${train.id}:${k}`, place.source, ENGINE[train.model], {
                 doppler: true,
                 quiet: engineQuiet(train.model, train.rpm, train.load),
                 loss: place.loss,
@@ -248,7 +247,7 @@ export const makeRail = () => ({
           },
           train.mine
             ? fromCab(frame, train, rolling.source, OWN_TRAIN_DB.rails)
-            : frame.path(keyOf(train, rolling.car), rolling.source, rolling.level, {
+            : frame.path(`train:${train.id}:wheels`, rolling.source, rolling.level, {
                 doppler: true,
                 quiet: railsQuiet(train.v),
                 loss: rolling.loss,
@@ -261,7 +260,7 @@ export const makeRail = () => ({
             brakes,
             train.mine
               ? fromCab(frame, train, rolling.source, OWN_TRAIN_DB.brakes)
-              : frame.path(keyOf(train, rolling.car), rolling.source, LEVELS.brakes, {
+              : frame.path(`train:${train.id}:wheels`, rolling.source, LEVELS.brakes, {
                   doppler: true,
                   quiet: brakesQuiet(brakes),
                   loss: rolling.loss,
