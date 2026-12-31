@@ -46,7 +46,7 @@ verge or a paved strip off the street), at the contact point between two cars or
 struck the ground. The ground a car lands or rolls on is no drive wall, so `wallAt` (which would
 find the nearest house, trunk or rail within 3 m) is not asked: the road and paving (`asphalt`,
 `stone`) crash against `road` (a heavy thump under the car's weight, the body grating on it) and
-scrape like `masonry`, loose ground (`gravel`, `dirt`, `grass`, `leaves`, `sand`) like `earth` (the
+scrape as `road` ([The scrape](catalogue.md#the-scrape)), loose ground (`gravel`, `dirt`, `grass`, `leaves`, `sand`) like `earth` (the
 soft, slow contact, the thud, dirt sprayed up). The material of a drive wall (`wallAt` in
 `places.ts`) is that of the nearest wall source within 3 m of the contact point, if it is the wall
 the car met (within 0.6 m of the nearest drive wall of any kind): a tree trunk (`tree`); a

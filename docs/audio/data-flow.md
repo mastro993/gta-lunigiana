@@ -197,7 +197,8 @@ Input (horn) ──────────────────────�
    - lets its vehicle (`vehicles.ts`), train and crossing (`rail.ts`), people (`people.ts`: steps,
      cries, punches and the player's insults), combat (`combat.ts`: the words of a fight), talk
      (`talk.ts`: conversations), animal (`animals.ts`), world (`world.ts`) and thunder
-     (`thunder.ts`) parts place their sounds through the acoustic chain (`hearing.ts`). Combat
+     (`thunder.ts`) parts place their sounds through the acoustic chain (`hearing.ts`), by the way
+     each takes to the ears (`ways.ts`, [Tunnels](propagation.md#tunnels)). Combat
      and insult lines share one speaking turn (`captioned-speech.ts`, [Conversations and
      cries](weather-voices.md#conversations-and-cries));
    - plays one-shots at once (with their echoes; the direct sound of a crash at most 8 dB over
@@ -277,6 +278,8 @@ The events are transient, and the audio host never writes the world.
   the flash, its level, and its timing once asked to render) until its sound arrives, and those
   still rolling, until they end;
 - the occluder: the obstacles of each source's path, forgotten 2 s after nobody asks for them;
+- what each source was heard to lose in the last frame, for one that passes a tunnel's mouth to run
+  on from (`passing.ts`);
 - the echoes around the ears, looked up again every 1 s or 10 m.
 
 ### The speaker

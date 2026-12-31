@@ -9,7 +9,8 @@
  *   scrape over 150–3000 Hz, rung by the surface; a soft earth bank rings none.
  * - The wall's own layer: the guard rail's 12 high-Q bands (Q 300–500, half near its 176 / 428 /
  *   771 Hz bands) and a stick-slip squeal below about 3 m/s; a sheet's wobbling ring; a trunk's
- *   short wood bank; a greenhouse's rare shard screech; plain grit and chips on masonry, stone and rock.
+ *   short wood bank; a greenhouse's rare shard screech; plain grit and chips on masonry, stone and rock;
+ *   on the road, steel over asphalt's stones, its seams catching.
  *
  * The squeal and the screech open with the stick-slip judder (the gust signal sped up 40×), which
  * also shakes the whole grind. Loudness follows roughness noise, +4.5 dB per doubling of speed
@@ -224,21 +225,35 @@ const chips = (every: number, hz: readonly [number, number] = [500, 2500]): Knoc
   level: 2,
 })
 
-/** Rendered plaster: fine dense grit, a few chips. */
-const PLASTER = {
-  texture: { bumps: 120, gamma: 1.7, width: [0.0001, 0.0005], grit: 3, knocks: [chips(4)] },
-  band: [100, 2500],
-  direct: 1,
-  panels: 0.5,
-  gain: 0.33,
-} as const satisfies Layer
-
 /** Every material's grind. TUNED in Chrome against the scrape references (centroid, band flatness, octaves) and to peak near 0.5 at 12 m/s. */
 export const LAYERS = {
-  // A body sliding on the road or paving grinds like a rendered wall. The first of them, as the loops are made ahead in this order and
-  // the traffic grinds along it by itself.
-  road: PLASTER,
-  masonry: PLASTER,
+  // Bare steel over asphalt's stones, 1 cm apart (a 1 kHz patter at 10 m/s): short, heavy-tailed hits, brighter than any wall; the body
+  // hops as it goes, its seams catching. The first of them, as the loops are made ahead in this order and the traffic grinds along it by itself.
+  road: {
+    texture: {
+      bumps: 100,
+      gamma: 1.25,
+      width: [0.00006, 0.0004],
+      grit: 5,
+      joints: { every: 0.9, jitter: 0.6, depth: 0.5 },
+      knocks: [
+        { every: 0.7, regular: false, hz: [400, 3500], modes: 6, eta: 0.02, level: 5 },
+        { every: 2.5, regular: false, hz: [90, 350], modes: 3, eta: 0.06, level: 4 },
+      ],
+    },
+    band: [150, 7000],
+    direct: 1,
+    panels: 0.6,
+    gain: 0.2,
+  },
+  // Rendered plaster: fine dense grit, a few chips.
+  masonry: {
+    texture: { bumps: 120, gamma: 1.7, width: [0.0001, 0.0005], grit: 3, knocks: [chips(4)] },
+    band: [100, 2500],
+    direct: 1,
+    panels: 0.5,
+    gain: 0.33,
+  },
   // Rubble stone: the level swings 10 dB at every 0.3 m stone (a 33 Hz buzz at 10 m/s), chips.
   stone: {
     texture: {
