@@ -26,7 +26,7 @@ import {
 } from "../../sim/rail/testing.ts"
 import { scripted } from "../../sim/testing-controls.ts"
 import { stage } from "../../sim/testing.ts"
-import { Audio, audio } from "../index.ts"
+import { Audio, audio, DrawnView } from "../index.ts"
 import { heardCrossings, heardTrain, railImpact, trainRevs } from "../rail.ts"
 import type { Body, Heard } from "../types.ts"
 
@@ -139,6 +139,7 @@ const listen = (at: PoseValue, trains: ReadonlyArray<ReturnType<typeof aiTrain>>
     services: Game.Runtime.services(
       Game.Runtime.service(PlayerInput, scripted()),
       Game.Runtime.service(Audio, { hear: (heard: Heard) => frames.push(heard) }),
+      Game.Runtime.service(DrawnView, { yaw: 0 }),
     ),
   })
   assert.ok(made.ok)

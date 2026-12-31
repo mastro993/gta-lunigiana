@@ -167,7 +167,8 @@ which cars stand in a tunnel), the `LevelCrossings` (whose bells ring, by
 `crossingAt`), the `Impact`, `Skid`, `Honk`, `Cry`, `Lightning`, `Explosion`, `Whistle` and
 `MeleeSound` events (a
 hit with a train in it rewritten as bodies the director knows, `railImpact`), the horn control, the
-view's turns (the stereo image turns with the screen), the game clock (the Rome day, the time of day
+view's yaw as drawn (the `DrawnView` service, the camera's swing a frame behind: the stereo image
+turns with the screen), the game clock (the Rome day, the time of day
 and the sun's elevation, `skyAt`), a copy of the `Weather` and what the `Rivers` carry
 (`specificDischarge`), and hands them as plain `Heard` data to the `Audio` service. `main.ts`
 provides the director (`src/audio/director`, plain TypeScript), which works out the weather at the

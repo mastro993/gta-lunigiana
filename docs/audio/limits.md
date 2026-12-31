@@ -123,11 +123,9 @@
 - **Water is looked for within 400 m:** a river in spate, still loud there in the open, fades out
   over the lookup's last 50 m, faster than the open would take it: the Lucido in its yearly flood,
   on the meadow north of Monzone, from −14 dB of gain at 360 m to −45 at 391 m, gone at 394.
-- **Stereo** is a pan along the screen's right axis, with no front or back. On foot it follows the
-  view's quarter turns, not the camera's eased swing between them; driving it follows the car's
-  heading, half a second ahead of the view in a steady turn; getting out, it jumps to the seat
-  while the view settles there within 1.7 s. A one-shot or echo already on its way (a far bell
-  stroke, a bark 200 m off) keeps the pan it was sent with.
+- **Stereo** is a pan along the screen's right axis, with no front or back. It follows the view
+  as drawn a frame late, and a held voice glides to its new pan over 50 ms. A one-shot or echo
+  already on its way (a far bell stroke, a bark 200 m off) keeps the pan it was sent with.
 - **What stands in the way lags a moving source** by 150–180 ms, 3–4 m at 80 km/h (driving behind
   a house, a car's eased loss matches the one measured every frame best 167 ms late): each path is
   re-measured at most every 150 ms and eased to the new measure over the next 150 ms, and later in
