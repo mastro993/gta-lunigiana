@@ -224,8 +224,7 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
 - `src/sim/map/__tests__/tile-index.test.ts`: a box over listed tiles names them in key order, one
   over the notch the listed tiles round it, and one past the listed range the tile at the side;
   `source.test.ts` and `source-decoded.test.ts`: a map handed over once the map is decoded throws,
-  naming the import order, and a map the host decoded itself is taken once; `edit-map.test.ts`:
-  `notchRoot` gives two checkouts of the same map a directory each, the same on every run.
+  naming the import order, and a map the host decoded itself is taken once.
   `src/sim/population/__tests__/worked-out-cesena.test.ts` runs the worked-out checks round
   Cesena's start, in a process that loads Cesena.
 
