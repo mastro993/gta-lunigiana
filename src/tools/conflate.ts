@@ -24,12 +24,11 @@ import {
   matchSamples,
   MIN_SEG,
   pruneShort,
-  simplifyLine,
   type Foot,
   type Line,
   type Sample,
 } from "./rail-match.ts"
-import { easeBends, roundCorners, smoothGap } from "./rail-smooth.ts"
+import { easeBends, roundCorners, smoothGap, smoothTrack } from "./rail-smooth.ts"
 import {
   clearOfTrack,
   cutAtBridges,
@@ -203,7 +202,7 @@ export const conflateRail = (
   layout: Layout = LAYOUT,
   gone: ReadonlyArray<ReadonlyArray<V>> = [],
 ): Conflated => {
-  const lines: Array<Line> = ctr.tracks.map((t) => lineOf(simplifyLine(t.pts, KEEP)))
+  const lines: Array<Line> = ctr.tracks.map((t) => lineOf(smoothTrack(t.pts, KEEP)))
   const surveyed = ctr.tracks.map((t) => lineOf(t.pts))
   const reserved = ctr.tracks.map((t) => t.src.some((src) => layout.reserved.has(src)))
   // OSM's position of every node id on the rail, before any swap.

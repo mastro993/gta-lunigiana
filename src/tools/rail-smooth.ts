@@ -112,6 +112,17 @@ export const smoothRun = (
 }
 
 /**
+ * How closely a surveyed track's curve keeps to its vertices (`smoothRun`'s fit): at 0.03 the curve lies 0.13 m off them at
+ * p90 and 0.47 m at most, inside the CTR's 1:2000 accuracy, and takes the digitising's wobble out with the corners. A looser
+ * fit (0.01) strays 0.67 m for no smaller a turn, as the map's 0.1 m grid turns a vertex up to about 2.5° on its own.
+ */
+const TRACK_FIT = 0.03
+
+/** A surveyed track `pts` as the curve it samples, simplified to `keep` m: its ends stay, and no vertex is a corner. */
+export const smoothTrack = (pts: ReadonlyArray<P>, keep: number): Array<P> =>
+  simplifyLine(smoothRun(simplifyLine(pts, keep), [], [], 1, TRACK_FIT), keep)
+
+/**
  * Replaces the sorted `items` strictly between chain keys `lo` and `hi` by a smoothing spline from
  * the item at `lo` to the one at `hi`, simplified to `keep` m like the CTR's vertices; the items
  * with an id move onto it (and their `moves` with them).
@@ -163,17 +174,19 @@ export const smoothGap = (
 }
 
 /**
- * A vertex of OSM's line where no survey guides it turning more than this is a corner to round, degrees: over the CTR's own
- * vertices' 2–5.5° (a 7° kink at the Via Castel dell'Aquila crossing apart, on a surveyed run), under OSM's coarse corners
- * (11.4° in the Lucca–Aulla line's tunnel 140772193, 8–10.2° on the Pontremolese's 842172341).
+ * A vertex of OSM's line where no survey guides it turning more than this is a corner to round, degrees: about what a vertex
+ * of a smooth curve turns once the map holds it (2.3° between `keep` = 0.05 m chords of a 250 m bend, and the 0.1 m grid's
+ * noise on that). OSM draws the Pontremolese's bends with a vertex turning 3–6° every 15–30 m, and the track showed each.
  */
-const ROUND_TURN = 6
+const ROUND_TURN = 3
 /**
  * How far a rounded segment may bow off OSM's, m: within OSM's own accuracy (it lies 0.68 m from the CTR at the median, 3.11 m
  * at p90). Farther, OSM's vertices lie too far apart to say where the track bends, and it takes an arc inside the corner,
  * which passes it within ROUND_OFF (`roundThrough`).
  */
 const ROUND_OFF = 1.5
+/** The widest arc a corner takes, m: a train feels none wider, and at ROUND_OFF alone a 4° corner moved 1.5 m for an arc of 2.4 km. */
+const ROUND_RADIUS = 500
 /**
  * A vertex nearer a sharper corner beside it than this, m, sets the curve no heading: OSM's nodes lie 0.68 m off the track at
  * the median, so a chord this short gives its heading to about ±5.5° (√2 × 0.68 m over 10 m), under ROUND_TURN. It slides
@@ -253,8 +266,8 @@ export const roundCorners = (
  * `roundCorners`'s line through the vertices of `pts` but those `slides` holds, and where each of those lands on it (`slid`,
  * by its index in `pts`). A corner whose curve through its neighbours would bow more than ROUND_OFF off a segment of it is
  * no point on the track OSM traced but where two of its straights meet, too long to say where the track bends between them:
- * the track follows an arc inside it from one straight to the other, the widest that passes the corner within ROUND_OFF and
- * takes at most half of either straight, and the corner goes to its foot on it (`slid` too). The Pontremolese's tunnels north
+ * the track follows an arc inside it from one straight to the other, the widest up to ROUND_RADIUS that passes the corner
+ * within ROUND_OFF and takes at most half of either straight, and the corner goes to its foot on it (`slid` too). The Pontremolese's tunnels north
  * of Aulla turn 9° at 946219202 and 3810624666 between straights of 143–257 m, which no curve through their far vertices
  * rounds within ROUND_OFF: left at a point, the turn was a bend of 127.6 m over 20 m chords.
  */
@@ -283,8 +296,9 @@ const roundThrough = (
       u1 = { x: (b.x - v.x) / l1, y: (b.y - v.y) / l1 }
     const turn = Ops.atan2(u0.x * u1.y - u0.y * u1.x, u0.x * u1.x + u0.y * u1.y)
     const half = Math.abs(turn) / 2
-    // The arc's tangent length: its middle ROUND_OFF from the corner, or half the shorter straight.
-    const t = Math.min((ROUND_OFF / (1 / Ops.cos(half) - 1)) * Ops.tan(half), l0 / 2, l1 / 2)
+    // The arc's tangent length: its middle ROUND_OFF from the corner, its radius ROUND_RADIUS, or half the shorter straight.
+    const widest = Math.min(ROUND_OFF / (1 / Ops.cos(half) - 1), ROUND_RADIUS)
+    const t = Math.min(widest * Ops.tan(half), l0 / 2, l1 / 2)
     const r = t / Ops.tan(half),
       side = Math.sign(turn)
     const from = { x: v.x - u0.x * t, y: v.y - u0.y * t },
