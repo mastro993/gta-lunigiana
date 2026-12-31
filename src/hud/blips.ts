@@ -60,9 +60,21 @@ const KIND_OF_TAG = new Map(
   Object.entries(TAGS).flatMap(([kind, tags]) => tags.map((tag) => [tag, kind as BlipKind])),
 )
 
-/** The blip a point of interest of OSM kind `tag` makes, if any. */
-export const blipKindOf = (tag: string): BlipKind | undefined =>
-  KIND_OF_TAG.get(tag) ?? (tag.startsWith("shop=") && tag !== "shop=vacant" ? "shop" : undefined)
+/**
+ * The blip a point of interest of OSM kind `tag` makes, if any. A place OSM maps as an area comes
+ * as `area:<kind>` (`extractPois`): an amenity keeps its value, so it makes its node's blip, and
+ * ruins or an archaeological site come as `area:ruins`. Castles, museums and shops mapped as areas
+ * keep no tag the build passes on (`area:named`, `area:yes`), so they make none.
+ */
+export const blipKindOf = (tag: string): BlipKind | undefined => {
+  if (tag.startsWith("area:")) {
+    const kind = tag.slice("area:".length)
+    return kind === "ruins" ? "landmark" : KIND_OF_TAG.get(`amenity=${kind}`)
+  }
+  return (
+    KIND_OF_TAG.get(tag) ?? (tag.startsWith("shop=") && tag !== "shop=vacant" ? "shop" : undefined)
+  )
+}
 
 /** The blips of `pois`, the most important kinds first (`BLIP_KINDS`), each kind in the pois' order. */
 export const blipsOf = (

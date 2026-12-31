@@ -24,6 +24,18 @@ test("a point of interest makes the blip of what it is: a station, fuel, a pharm
   assert.equal(blipKindOf("natural=tree"), undefined)
 })
 
+test("a place OSM maps as an area makes the blip its node would: a fuel station, a hospital, a restaurant, ruins", () => {
+  assert.equal(blipKindOf("area:fuel"), "fuel")
+  assert.equal(blipKindOf("area:hospital"), "health")
+  assert.equal(blipKindOf("area:bank"), "bank")
+  assert.equal(blipKindOf("area:post_office"), "post")
+  assert.equal(blipKindOf("area:restaurant"), "food")
+  assert.equal(blipKindOf("area:ruins"), "landmark")
+  assert.equal(blipKindOf("area:school"), undefined)
+  assert.equal(blipKindOf("area:named"), undefined)
+  assert.equal(blipKindOf("area:train_station"), undefined, "the station's node makes its blip")
+})
+
 test("the blips come the most important kinds first, each kind in the map's order", () => {
   const at = (kind: string, x: number) => ({ kind, x, y: 0 })
   assert.deepEqual(
