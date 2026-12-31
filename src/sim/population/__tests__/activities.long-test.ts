@@ -1,18 +1,16 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Keyboard } from "@typeonce/ritmo-browser"
 import { Random, Vec2 } from "@typeonce/ritmo-math"
 
 import { GRAGNOLA, rome } from "../../__tests__/spots.ts"
 import {
-  bindings,
   Follows,
   Game,
-  KeyboardInput,
   makeRuntime,
   Pedestrian,
   Person,
+  PlayerInput,
   Pose,
   SetClock,
   SetWeather,
@@ -25,6 +23,7 @@ import { romeDay } from "../../sky/calendar.ts"
 import { REGIME_SPECS } from "../../sky/regimes.ts"
 import { pedestrian } from "../../spawning.ts"
 import { FillPeople, peopleOut } from "../../systems/populate.ts"
+import { scripted } from "../../testing-controls.ts"
 import { stage, start } from "../../testing.ts"
 import { VIEW_REACH } from "../../view.ts"
 import { lookOf } from "../looks.ts"
@@ -75,9 +74,7 @@ const fillGragnola = (seconds: number, seed: number) => {
   const made = makeRuntime({
     seed,
     start: seconds,
-    services: Game.Runtime.services(
-      Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
-    ),
+    services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted())),
   })
   assert.ok(made.ok && made.value.tick(noTrains, setup).ok)
   const runtime = made.value

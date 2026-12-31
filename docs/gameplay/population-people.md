@@ -285,9 +285,6 @@ them within 45 m (the residents there are 32 % of those within 140 m), 1 cat and
   hears a chat only when one starts near, and sees a shop's or a bar's door in view left empty once
   those there walk on; one walking about meets them. Nobody walks to a shop or a bar, goes in, or
   comes out of a door: the morning fills a village 3 parties a half second, out of view.
-- In Vinca's narrow alleys about half the walkers stall in place, blocked by the walk walls
-  whatever way they choose: of 8 walkers staged at its centre, 4 never move in 2 minutes, with a
-  random walk choice as with this one. Vinca's centre stays nearly empty.
 - The weather changes only how many people are out, not what they do: those out walk, chat, wait at
   a shop's door and stand in a group at a bar's door in a thunderstorm as on a fine evening, and
   nobody shelters under a porch or opens an umbrella. The cats, the free dogs and the farm animals

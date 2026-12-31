@@ -3,6 +3,7 @@ import { test } from "node:test"
 
 import { Ops } from "@typeonce/ritmo-math"
 
+import { RIGS } from "../chassis.ts"
 import { groundZ } from "../map/ground.ts"
 import {
   cruiseFor,
@@ -25,18 +26,18 @@ const stepAt = (x: number, y: number, angle: number): Step => {
   return { edge, forward: facesForward(edge, angle) }
 }
 
-/** The step a car drives 40 m or more before `step`, straight on. */
-const wellBefore = (step: Step): Step => {
+/** The step a car drives `by` m or more before `step`, straight on. */
+const wellBefore = (step: Step, by = 40): Step => {
   let from = step
-  for (let back = 0; back < 40; back += laneOf(from.edge, from.forward).length) {
+  for (let back = 0; back < by; back += laneOf(from.edge, from.forward).length) {
     const { edge, forward } = straightOn({ edge: from.edge, forward: !from.forward })
     from = { edge, forward: !forward }
   }
   return from
 }
 
-/** The hardest `model` meets a wall in 5 s of its lane from the start of `step`, coming in at `speed` m/s, how far it goes, m, and its slowest, m/s. */
-const drive = (step: Step, model: VehicleModel, speed: number) => {
+/** The hardest `model` meets a wall in `seconds` of its lane from the start of `step`, coming in at `speed` m/s, how far it goes, m, its slowest, m/s, and the most it rolls as a share of what tips it over. */
+const drive = (step: Step, model: VehicleModel, speed: number, seconds = 5) => {
   const lane = laneOf(step.edge, step.forward),
     side = laneSide(step, model),
     pose = { ...lanePoint(lane, 0, side), angle: Ops.atan2(lane.dy, lane.dx) }
@@ -50,16 +51,18 @@ const drive = (step: Step, model: VehicleModel, speed: number) => {
     { alone: true },
   )
   let gone = 0,
-    slowest = Infinity
-  for (let t = 0; t < 5 * 60; t++) {
-    const { vx, vy } = game.world().vehicles[0]!
+    slowest = Infinity,
+    roll = 0
+  for (let t = 0; t < seconds * 60; t++) {
+    const { vx, vy, chassis } = game.world().vehicles[0]!
     const speed = Ops.hypot(vx, vy)
     gone += speed / 60
     slowest = Math.min(slowest, speed)
+    roll = Math.max(roll, Math.abs(chassis.roll) / Ops.atan(RIGS[model].tipping))
     game.run(1)
   }
   const walls = game.heard.impacts.filter(({ hit }) => hit === "wall")
-  return { hardest: Math.max(0, ...walls.map((hit) => hit.speed)), gone, slowest }
+  return { hardest: Math.max(0, ...walls.map((hit) => hit.speed)), gone, slowest, roll }
 }
 
 /** Where a Panda `along` m down `step`'s lane aims, wanting `ahead` m on, m past where it is. */
@@ -73,14 +76,8 @@ const aimOn = (step: Step, along: number, ahead: number): number => {
         : lanePoint(on, at - lane.length, laneSide(next, "panda")),
     from = onLane(along)
   return (
-    aimAlong(
-      from,
-      groundZ(from.x, from.y),
-      VEHICLES.panda.width / 2,
-      along,
-      along + ahead,
-      onLane,
-    ) - along
+    aimAlong(from, groundZ(from.x, from.y), VEHICLES.panda.width / 2, along, along + ahead, onLane)
+      .at - along
   )
 }
 
@@ -125,3 +122,34 @@ test("traffic: a van still moving over after a sidestep keeps off the house besi
   const { hardest } = drive(step, "van", cruiseFor(roadOf(step.edge), "van"))
   assert.ok(hardest < 3, `it met the house at ${hardest.toFixed(1)} m/s`)
 })
+
+/** Via Cesare Battisti's right-hand bend, travelled north: past the road's right edge the ground falls 0.5–1.2 m, and no wall stands there. */
+const BANK = stepAt(-551, 610, 2.1)
+
+test("traffic: a driver aims short of a bend with a drop on its inside, never nearer than NEAREST", () => {
+  const before = wellBefore(BANK, 1),
+    aims = [0, 2, 4, 6].map((along) => aimOn(before, along, 11))
+  assert.ok(Math.min(...aims) < 10, `it aims ${aims.join(", ")} m ahead`)
+  assert.ok(Math.min(...aims) >= NEAREST, `it aims ${aims.join(", ")} m ahead`)
+})
+
+// Regression: aiming past these bends, a car's right wheels dropped off the road's edge: at the first it rolled over, at the second it
+// leaned past half its tipping angle, and creeping round that one at 3 m/s it stalled.
+for (const [name, bend, slowest, seconds] of [
+  ["Via Cesare Battisti's bend at (-552, 613)", BANK, 1.5, 5],
+  ["the bend up its ramp at (-575, 752)", stepAt(-575, 752, 1.6), 0.5, 8],
+] as const)
+  test(`traffic: round ${name}, the ground falling away on its inside, a driver keeps its wheels on the road`, () => {
+    const step = wellBefore(bend, 20)
+    for (const model of ["panda", "tipo", "duster", "van", "ape"] as const) {
+      const { roll, gone, ...run } = drive(
+        step,
+        model,
+        cruiseFor(roadOf(step.edge), model),
+        seconds,
+      )
+      assert.ok(roll < 0.5, `the ${model} rolled ${(roll * 100).toFixed(0)}% of what tips it over`)
+      assert.ok(run.slowest > slowest, `the ${model} slowed to ${run.slowest.toFixed(1)} m/s`)
+      assert.ok(gone > 20, `the ${model} went ${gone.toFixed(1)} m`)
+    }
+  })

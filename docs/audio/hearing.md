@@ -14,7 +14,8 @@ of 1972–74 measured with the windows up (BBN for the US DOT, 1977): A-weighted
 Sounds of the player's own car are heard from inside it:
 
 - the engine has its own fixed level (68 dB(A), centred, no Doppler), and its voice switches to
-  the cabin tone behind the firewall (a 2.5 kHz lowpass and +4 dB at 120 Hz);
+  the cabin tone behind the firewall (a 2.5 kHz lowpass and +4 dB at 120 Hz); in a road tunnel it
+  and the tyres ring ([Tunnel reverb](#tunnel-reverb));
 - the horn (in the grille), the siren (on the roof) and the fire of a car destroyed around them
   pass the whole cabin, like any outside sound, the horn and the siren at most 2 dB over gain 1
   (`MOST_DB`, [Calibration and mix](calibration.md#the-calibration-table));
@@ -257,8 +258,17 @@ inputs, so the one not ringing idles), and the ears count as fully enclosed: eve
 the street formula's at street 1, so a horn 10 m off in the bore returns 4 dB under its dry sound,
 as in the narrowest street, and the rock faces outside echo no more. In the player's
 train the cab's car being in a bore (`seatOf`) puts the bore's reverb round them at once.
-The cabin rule holds: a sound through the cab sends a quarter, and the own engine and wheels,
-heard from the seat, none.
+The cabin rule holds: a sound through the cab sends a quarter, and the own train's wheels, packs
+and brakes, heard from the seat, none.
+
+The player's own car rings too: the walls throw its engine and tyres back at it, and they are most
+of what its driver hears. At 60 km/h a cabin measured 3.4 dB(A) louder in a 120 m tunnel than on the
+same road outside, and 6.6 in a 5 km one (Ren et al. 2024). Both voices send `REVERB.seat` (4) by
+the bore's share, so they swell over the first 10 m in and their direct sound stays as it is in the
+open. Rendered through the mixer in headless Edge, a Panda from 2,000 to 4,000 rpm at 60 km/h comes
+out 3.1 dB(A) louder, and at full load up to 6,000 rpm 2.2, the master limiter taking 0.9 dB (0.3 at
+a send of 3, which gives 2.0 dB(A) cruising). In a street the engine stays dry and the tyres' tail,
+through the cabin, comes back 22 dB and more under them.
 
 ### Stereo
 
