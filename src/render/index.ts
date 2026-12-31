@@ -164,7 +164,7 @@ const afloat = (
   rivers: RiversValue,
 ): [boolean, number | undefined, boolean] => {
   if (wet === undefined || !(wet.swimming || lying)) return [wet !== undefined, undefined, false]
-  const water = waterUnder(pose.x, pose.y, true, specificDischarge(rivers, FLOW))
+  const water = waterUnder(pose.x, pose.y, specificDischarge(rivers, FLOW))
   return [true, water === undefined ? undefined : yOf(water.level), wet.swimming]
 }
 

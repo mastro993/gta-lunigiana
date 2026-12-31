@@ -15,7 +15,7 @@
 | `src/sim/water/__tests__/rivers-shared.test.ts` | the Tassonaro's polygon worked out once for the two tiles it lies in, the same whichever came first, and again once every tile that held it is dropped (red with each tile working out its own) |
 | `src/sim/water/__tests__/rivers-shared.map-test.ts` (`pnpm test:map`) | in every tile, the river polygons it takes from the others to the bit those it works out alone |
 | `src/sim/water/__tests__/swim.test.ts` | the hold (an adult's 1.2 m²/s, a child's 0.4), off the feet and back on, a swimmer's feet 0.7 of its height under the surface and never under the bed, wading's slowing, a sprint slowed to a wade by knee depth |
-| `src/sim/__tests__/water.test.ts` | the Lucido's depth and current at the mean and in a spate; the player wading across, swept, swimming and out, and dry once he gets into a car in the water; people and animals swimming out and the dead drifting; a calm dog stopping at a spate's edge; a Panda holding in the Lucido and floating off in a spate; buoyancy at 0.3 and 0.7 m; a Panda ploughing to a third slower in a second of ankle-deep water, the truck hardly; stalling; a bridge keeping a walker dry, on every verge over the water of the bridges within 2 km of Monzone; the rivers rising under rain and falling back; determinism and a save mid-swim (determinism in `water.long-test.ts`) |
+| `src/sim/__tests__/water.test.ts` | the Lucido's depth and current at the mean and in a spate; the player wading across, swept, swimming and out, and dry once he gets into a car in the water; people and animals swimming out and the dead drifting; a calm dog stopping at a spate's edge; a Panda holding in the Lucido and floating off in a spate; buoyancy at 0.3 and 0.7 m; a Panda ploughing to a third slower in a second of ankle-deep water, the truck hardly; stalling; a bridge keeping a walker dry, on every verge over the water of the bridges within 2 km of Monzone; under Via delle Cave's deck, 8 m over the Lucido, a walker standing in the river wading and one on the deck over it dry, and a calm dog on the bank stopping at a spate's edge (red with the deck taken for the ground of anyone under it); the rivers rising under rain and falling back; determinism and a save mid-swim (determinism in `water.long-test.ts`) |
 
 ### Catchments, river polygons and lakes
 
@@ -76,8 +76,6 @@
   not modelled.
 - **Silent floods.** The rivers sound as they do at their usual flow ([audio.md](../audio.md)),
   whatever they carry.
-- **Under a bridge.** A body that walks under a bridge on the bank (not yet in the water) is taken
-  to be on its deck there.
 - **Two boardwalks in a spate.** The estuary's boardwalks 203887802 (at (−13398, −8745)) and
   203887804 (at (−13406, −8710)), their decks at about 1.0 m, stand millimetres under a spate over
   the marsh: the Zeri's part's basin brought the Magra's area at y −8500 nearer the D8's (depth goes
