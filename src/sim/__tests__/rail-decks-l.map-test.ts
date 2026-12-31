@@ -14,7 +14,7 @@ if (skip === false) useDiskMap(URL_L)
 const checks = skip === false ? await import("./rail-decks.ts") : undefined
 
 test(
-  "rail decks: on the L someone walking the track onto a rail bridge is stopped at its end, never stepping down under its deck",
+  "rail decks: on the L someone walking the track onto a rail bridge, straight, at an angle or round its end, is stopped, never stepping down under its deck",
   { skip },
   () => {
     const falls = checks!.railDeckFalls(readWholeMap(URL_L).rail)

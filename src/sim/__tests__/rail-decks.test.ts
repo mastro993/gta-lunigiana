@@ -12,7 +12,7 @@ const NEAR = 2200
 // Regression: the track over a rail bridge is no ground, so someone walking it onto a bridge stepped off its end onto the ground
 // under the deck: onto the Lucido's bridge by Monzone the footing fell from the rail bed's 210.4 m to 201.2 m within 7 m, and into
 // the road's cut under the underpass east of the station 5.5 m. rail-decks.map-test.ts walks every rail bridge of the map.
-test("rail decks: near Monzone someone walking the track onto a rail bridge is stopped at its end, never stepping down under its deck", () => {
+test("rail decks: near Monzone someone walking the track onto a rail bridge, straight, at an angle or round its end, is stopped, never stepping down under its deck", () => {
   const start = MAP.spawns.player,
     falls = railDeckFalls(
       MAP.rail,

@@ -278,16 +278,18 @@ Nobody waits on the platforms or boards.
 
 ### Nobody on a rail deck
 
-The track over a rail bridge is no ground to stand on, so a walk wall across the rail bed at each
-end of a bridge's deck, on the deck's level, stops whoever walks the track onto it ([Collision
-walls](../map/walls.md)): onto the bridge over the underpass east of Monzone's station the player
-stops at its end on the rail bed, where the footing fell 5.5 m into the road's cut under the deck
-within 7 m before.
-Whoever is under the deck, a level or more down, never meets the wall. Two ways onto a deck stay:
+The track over a rail bridge is no ground to stand on, so walk walls round a bridge's deck, on the
+deck's level, stop whoever walks the track onto it or steps onto it from beside it ([Collision
+walls](../map/walls.md)): one across the rail bed at each end, and one along each side wherever the
+ground beside it stands on the deck's level, so walking in at an angle or round an end's tip ends
+at a wall too. Onto the bridge over the underpass east of Monzone's station the player stops at its
+end on the rail bed, where the footing fell 5.5 m into the road's cut under the deck within 7 m
+before. Someone walking beside the track goes on past the deck outside its wall.
+Whoever is under the deck, a level or more down, never meets the walls. Two ways onto a deck stay:
 
-- Where a road or a platform meets a deck's end on its level, the wall opens for its walkers, and
-  someone walking the track on through the opening still steps off onto the ground under the deck,
-  at the ends the map checks list ([Checks: decks and
+- Where a road or a platform meets a deck on its level, at an end or beside it, the wall opens for
+  its walkers, and someone walking on through the opening still steps off onto the ground under the
+  deck, at the ends the map checks list ([Checks: decks and
   tunnels](../map/checks-decks-tunnels.md#under-the-decks-and-at-their-ends)).
 - The walls stop walkers alone: a vehicle driven along the track meets none at a bridge's end.
 

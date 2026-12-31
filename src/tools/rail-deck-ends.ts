@@ -1,14 +1,17 @@
-// The walls across the rail bridges' ends. No rail deck is ground anyone stands on (the game's ground
-// holds no rail deck, src/sim/map/ground-model.ts), so someone walking the track onto a bridge
-// stepped off its end onto the ground under it, the figure sinking through the drawn deck. A walk wall
-// across each outer end of a rail deck (its pieces joined on one level, `jointsOf` in deck-ground.ts),
-// at its top's level, stops them there wherever the ground under the deck's slab falls more than
-// ON_DECK under its top: a deck lying on the ground all over walks like the track at grade. Whoever
-// is under the deck, ONE_LEVEL or more down, never meets one. It opens where a road's walkers or a
-// platform reach it on its level, as a parapet does (parapets.ts): their ground goes on there.
+// The walls round the rail bridges' decks. No rail deck is ground anyone stands on (the game's
+// ground holds no rail deck, src/sim/map/ground-model.ts), so someone walking the track onto a
+// bridge stepped off its end onto the ground under it, the figure sinking through the drawn deck,
+// and someone beside the track, or coming round an end's tip, stepped onto it from its side. Walk
+// walls on the slab's outline of each rail deck (its pieces joined on one level, `jointsOf` in
+// deck-ground.ts) whose slab stands more than ON_DECK over the ground somewhere (a deck lying on the
+// ground all over walks like the track at grade) stop them: across each outer end, at its top's
+// level there, and along both sides, at the top beside them, wherever the ground where someone
+// beside them stands lies on that level (whoever stands lower meets no wall there). Whoever is under
+// the deck, ONE_LEVEL or more down, never meets one. They open where a road's walkers or a platform
+// reach them on their level, as a parapet does (parapets.ts): their ground goes on there.
 import { footReach, ON_DECK, ONE_LEVEL } from "../sim/map/kinds.ts"
 import { PERSON_RADIUS } from "../sim/tuning.ts"
-import { jointsOf, type Slab } from "./deck-ground.ts"
+import { jointsOf, leaving, type Slab } from "./deck-ground.ts"
 import type { RoadF } from "./features.ts"
 import { grownBox, nearBoxes, r1 } from "./geometry.ts"
 import { segIndex } from "./spatial-index.ts"
@@ -23,6 +26,13 @@ export interface EndGround {
   readonly terrainZ: (x: number, y: number) => number
   readonly platformTop: (x: number, y: number) => number | undefined
   readonly roadLevel: (road: number, x: number, y: number) => number | undefined
+}
+
+/** A wall's line round a deck: its points, the deck's top along it, and on a side, the unit normal out of the deck, along which the ground beside it is read. */
+interface Line {
+  readonly pts: ReadonlyArray<number>
+  readonly top: (x: number, y: number) => number
+  readonly out?: readonly [number, number]
 }
 
 /** The most the ground under `slab` stands under its top, read every STEP m along it and across it out to its edges, m. */
@@ -55,26 +65,70 @@ const sinkOf = (
   return most
 }
 
-/** The unit direction `slab` runs in from its end vertex `k` (its first or its last), past any vertex repeated there. */
-const inward = ({ pts }: Slab, k: number): readonly [number, number] => {
-  const n = pts.length / 2,
-    step = k === 0 ? 1 : -1
-  for (let m = k + step; m >= 0 && m < n; m += step) {
-    const dx = pts[2 * m]! - pts[2 * k]!,
-      dy = pts[2 * m + 1]! - pts[2 * k + 1]!,
-      d = Math.hypot(dx, dy)
-    if (d > 0) return [dx / d, dy / d]
-  }
-  return [0, 0]
+/** The walls across `slab`'s outer ends (`outer`, first and last), out to its slab's edges, at its top there. */
+const endsOf = (slab: Slab, outer: readonly [boolean, boolean]): Array<Line> =>
+  [0, slab.z.length - 1].flatMap((k, end) => {
+    if (!outer[end]!) return []
+    const x = slab.pts[2 * k]!,
+      y = slab.pts[2 * k + 1]!,
+      [ux, uy] = leaving(slab, k),
+      { half } = slab,
+      top = slab.z[k]! + slab.lift
+    return [
+      {
+        pts: [r1(x - uy * half), r1(y + ux * half), r1(x + uy * half), r1(y - ux * half)],
+        top: () => top,
+      },
+    ]
+  })
+
+/**
+ * The walls along both sides of `slab`'s deck, on its slab's edges: per segment and side, its edge on
+ * to where the next segment's begins, closing a bend's outside, at the segment's top beside it.
+ * Where two pieces join, each piece's sides end at the joint, square: their bends there are a few
+ * degrees, and the gap on the outside far narrower than a body.
+ */
+const sidesOf = (slab: Slab): Array<Line> => {
+  const { pts, z, half, lift } = slab
+  const segments = Array.from({ length: z.length - 1 }, (_, k) => {
+    const ax = pts[2 * k]!,
+      ay = pts[2 * k + 1]!,
+      bx = pts[2 * k + 2]!,
+      by = pts[2 * k + 3]!,
+      len = Math.hypot(bx - ax, by - ay)
+    return { ax, ay, bx, by, ux: (bx - ax) / len, uy: (by - ay) / len, len, k }
+  }).filter(({ len }) => len > 0)
+  return segments.flatMap((seg, m) => {
+    const { ax, ay, ux, uy, len, k } = seg,
+      next = segments[m + 1],
+      ta = z[k]! + lift,
+      tb = z[k + 1]! + lift
+    const top = (x: number, y: number) =>
+      ta + (tb - ta) * Math.min(1, Math.max(0, ((x - ax) * ux + (y - ay) * uy) / len))
+    return [1, -1].map((sign) => ({
+      pts: [
+        ax - uy * half * sign,
+        ay + ux * half * sign,
+        seg.bx - uy * half * sign,
+        seg.by + ux * half * sign,
+        ...(next === undefined
+          ? []
+          : [next.ax - next.uy * half * sign, next.ay + next.ux * half * sign]),
+      ],
+      top,
+      out: [-uy * sign, ux * sign] as const,
+    }))
+  })
 }
 
 /**
- * The walls across the outer ends of the rail decks `slabs` (each bridge piece's, `railSlab` in
- * deck-ground.ts) whose deck's slab stands more than ON_DECK over the ground somewhere: each across
- * its end, as wide as its slab and a body's radius more either side, so whoever passes its tip clears
- * the slab, at the deck's top there; opened wherever a walker of one of `roads` (`footReach`, and a
- * body's radius) or a platform reaches it with its surface within ONE_LEVEL + LEVEL_STEP of that top
- * (`ground.roadLevel`, `ground.platformTop`).
+ * The walls round the rail decks `slabs` (each bridge piece's, `railSlab` in deck-ground.ts) whose
+ * deck's slab stands more than ON_DECK over the ground somewhere, on the slab's outline, so a body
+ * outside never stands over it: across each outer end (one no other piece goes on from, `jointsOf`)
+ * and along both sides, at the deck's top there; a side only where the ground beside it, a body's
+ * radius out where someone beside it stands (`ground.terrainZ`), lies within ONE_LEVEL + LEVEL_STEP
+ * of that top. Each opens wherever a walker of one of `roads` (`footReach`, and a body's radius) or
+ * a platform reaches it with its surface on that level (`ground.roadLevel`, `ground.platformTop`).
  */
 export const railDeckEnds = (
   slabs: ReadonlyArray<Slab>,
@@ -92,36 +146,18 @@ export const railDeckEnds = (
   slabs.forEach((slab, i) =>
     sinks.set(root(i), Math.max(sinks.get(root(i)) ?? -Infinity, sinkOf(slab, ground.terrainZ))),
   )
-  const ends = slabs.flatMap((slab, i) =>
-    sinks.get(root(i))! > ON_DECK
-      ? [0, slab.z.length - 1].flatMap((k, end) => {
-          if (joints[i]![end]!.length > 0) return []
-          const x = slab.pts[2 * k]!,
-            y = slab.pts[2 * k + 1]!,
-            [ux, uy] = inward(slab, k),
-            side = slab.half + PERSON_RADIUS
-          return [
-            {
-              top: slab.z[k]! + slab.lift,
-              pts: [r1(x - uy * side), r1(y + ux * side), r1(x + uy * side), r1(y - ux * side)],
-            },
-          ]
-        })
-      : [],
-  )
+  const lines = slabs.flatMap((slab, i) => {
+    if (sinks.get(root(i))! <= ON_DECK) return []
+    const [first, last] = joints[i]!
+    return [...endsOf(slab, [first.length === 0, last.length === 0]), ...sidesOf(slab)]
+  })
   // The roads' segments whose walkers can reach a wall.
   const reaches = nearBoxes(
-      ends.map(({ pts }) =>
-        grownBox(
-          [
-            Math.min(pts[0]!, pts[2]!),
-            Math.min(pts[1]!, pts[3]!),
-            Math.max(pts[0]!, pts[2]!),
-            Math.max(pts[1]!, pts[3]!),
-          ],
-          1,
-        ),
-      ),
+      lines.map(({ pts }) => {
+        const xs = pts.filter((_, m) => m % 2 === 0),
+          ys = pts.filter((_, m) => m % 2 === 1)
+        return grownBox([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], 1)
+      }),
     ),
     ways = segIndex<number>()
   roads.forEach((r, i) => {
@@ -142,10 +178,16 @@ export const railDeckEnds = (
   })
   const walls: Array<number> = [],
     levels: Array<number> = []
-  for (const { top, pts } of ends) {
-    const onLevel = (z: number | undefined) =>
-      z !== undefined && Math.abs(z - top) < ONE_LEVEL + LEVEL_STEP
+  for (const { pts, top, out } of lines) {
     const open = (x: number, y: number) => {
+      const at = top(x, y),
+        onLevel = (z: number | undefined) =>
+          z !== undefined && Math.abs(z - at) < ONE_LEVEL + LEVEL_STEP
+      if (
+        out !== undefined &&
+        !onLevel(ground.terrainZ(x + out[0] * PERSON_RADIUS, y + out[1] * PERSON_RADIUS))
+      )
+        return true
       let reached = onLevel(ground.platformTop(x, y))
       ways.within(x, y, (s) => {
         reached ||= onLevel(ground.roadLevel(s.data, x, y))
@@ -156,7 +198,7 @@ export const railDeckEnds = (
       walls,
       levels,
       runs(pts, (x, y) => (open(x, y) ? -1 : 0)),
-      () => top,
+      top,
     )
   }
   return { walls, levels }
