@@ -248,8 +248,8 @@
   `chunk-tile-spots.test.ts` (every spot of the chunk-tile map checks belongs to one slice's
   file), `src/render/sky/__tests__/` `light`, `post`, `lamps`, `lamp-field`, `night-lights`,
   `beams`, `precipitation` and `lightning` tests, `src/render/ambient-life/__tests__/` (the
-  fireflies' season, hours, weather and cells; the leaves' rates and fall; the switch) and
-  `src/render/ground-cover/__tests__/` (the lay, the shapes and the material).
+  fireflies' season, hours, weather and cells; the leaves' rates, their gusts' pace and fall; the
+  switch) and `src/render/ground-cover/__tests__/` (the lay, the shapes and the material).
 
 ## Audio and the Markdown links
 

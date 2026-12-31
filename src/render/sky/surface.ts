@@ -240,7 +240,6 @@ ${WATER_VERTEX_PARS}
 #ifdef WEATHER_TREE
 varying float vCanopy;
 varying float vTreeNorth;
-uniform float uTime;
 uniform float uSway;
 uniform float uSwayLean;
 uniform float uTexelsPerMetre;
