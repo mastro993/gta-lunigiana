@@ -89,3 +89,85 @@ test("frontsOn: of the walls along the nearest road, a step of a metre apart or 
   ])
   assert.equal(frontsOn([south])(stepped, [])?.edge, 2)
 })
+
+// Regression: once a path kept OSM's name alone (#376), the homes facing Sarzana's sidewalks along
+// Viale della Pace and Cesena's cycleway along Viale Giovanni Bovio stood on no named street, and 23
+// lost their shop fronts; Cesena's 185181630 faces its sidewalk's corner by Via Niccolò Machiavelli.
+test("frontsOn: a front on a path with no name stands on the street the path runs beside, round its corners too; not on one across it or out of reach", () => {
+  const house = box(0, 0, 10, 8),
+    path = (pts: ReadonlyArray<readonly [number, number]>, id = 2) =>
+      road(pts, { id, cls: "path", w: 2 }),
+    sidewalk = path([
+      [-50, -3],
+      [50, -3],
+    ]),
+    // A street along y, Via Roma unless `over` says otherwise.
+    along = (y: number, over?: Partial<RoadF>) =>
+      road(
+        [
+          [-50, y],
+          [50, y],
+        ],
+        over ?? { name: "Via Roma" },
+      ),
+    streetOf = (roads: ReadonlyArray<RoadF>) => frontsOn(roads)(house, [])?.street
+  const front = frontsOn([sidewalk, along(-9)])(house, [])
+  assert.deepEqual([front?.edge, front?.road, front?.street?.name], [0, sidewalk, "Via Roma"])
+  // A sidewalk turning the street's corner where the front faces it, its leg across the street drawn
+  // first: as one way, as a ring that closes there, and as two ways that meet there.
+  const corners = [
+    [
+      path([
+        [5, -50],
+        [5, -3],
+        [-50, -3],
+      ]),
+    ],
+    [
+      path([
+        [5, -3],
+        [5, -50],
+        [-50, -50],
+        [-50, -3],
+        [5, -3],
+      ]),
+    ],
+    [
+      path([
+        [5, -50],
+        [5, -3],
+      ]),
+      path(
+        [
+          [5, -3],
+          [-50, -3],
+        ],
+        3,
+      ),
+    ],
+  ]
+  for (const corner of corners) assert.equal(streetOf([...corner, along(-9)])?.name, "Via Roma")
+  // A street with no name is the sidewalk's street too, a home behind one on a main road on it; but a
+  // named street within reach outranks it, as beyond a lane or a car park's aisle along the sidewalk.
+  assert.equal(streetOf([sidewalk, along(-9, { cls: "tertiary" })])?.cls, "tertiary")
+  assert.equal(streetOf([sidewalk, along(-5, { cls: "service" }), along(-11)])?.name, "Via Roma")
+  assert.equal(streetOf([sidewalk]), undefined)
+  assert.equal(streetOf([sidewalk, along(-16)]), undefined)
+  // A street across the path's end, as at a crossing.
+  const across = road(
+    [
+      [16, -50],
+      [16, 50],
+    ],
+    { name: "Via Roma" },
+  )
+  assert.equal(streetOf([sidewalk, across]), undefined)
+  // A named path is its own street, but a trail number given as its name is no name.
+  assert.equal(streetOf([{ ...sidewalk, name: "Via Buca" }, along(-9)])?.name, "Via Buca")
+  for (const code of ["291", "37B", "V1"])
+    assert.equal(streetOf([{ ...sidewalk, name: code }, along(-9)])?.name, "Via Roma")
+  // A road that is not a path is its own street, named or not.
+  assert.equal(streetOf([along(-3)])?.name, "Via Roma")
+  const lane: RoadF = { ...sidewalk, cls: "service" }
+  assert.equal(streetOf([lane, along(-9)]), lane)
+})
