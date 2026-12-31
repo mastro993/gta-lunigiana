@@ -3,6 +3,7 @@ import { test } from "node:test"
 
 import { STAGE_FROM } from "../../../sim/damage.ts"
 import { type EngineSpec, VEHICLE_MODELS, VEHICLES } from "../../../sim/vehicles.ts"
+import type { EngineModel } from "../../types.ts"
 import { CABIN, engineQuiet, engineTargets, timbre, timbreOf, variation } from "../engine.ts"
 
 const db = (a: number, b: number) => 20 * Math.log10(a / b)
@@ -119,10 +120,50 @@ test("idle is 11 dB under full load at the redline in gain, overrun in between, 
   assert.ok(Math.abs(db(still.gain, full.gain) + 11) < 1e-9)
   assert.ok(overrun.gain > still.gain && overrun.gain < full.gain)
   assert.ok(still.lowpass < overrun.lowpass && overrun.lowpass < full.lowpass)
-  assert.ok(
-    Math.abs(engineQuiet("panda", idle, 0) - 11) < 1e-9 && engineQuiet("panda", redline, 1) === 0,
-  )
   assert.equal(at("panda", 0, 0).gain, still.gain, "revs under idle read as idle")
+})
+
+/**
+ * How far under its render at the redline under full load each model's voice played (A-weighted, dB) at {revs, load}: idle
+ * with no load, idle under full load, a quarter of the revs at 0.1 load, half the revs at 0.3 load, the redline with no load.
+ * Rendered offline in headless Edge (outside tone, as new, variant 0.5), 2 s after 0.6 s settling.
+ */
+const PLAYED = {
+  panda: [25.4, 17.6, 16.1, 9.8, 8.8],
+  ape: [26.4, 12.8, 17.4, 10.6, 11.3],
+  truck: [25.2, 15.5, 17.1, 9.9, 10.3],
+  carabinieri: [28.5, 20.6, 17.8, 11.7, 10.1],
+  cinquecento: [25.1, 17.3, 16.0, 9.7, 8.5],
+  punto: [25.8, 18.0, 16.3, 10.1, 9.0],
+  duster: [25.9, 16.1, 16.7, 10.6, 10.0],
+  tipo: [25.7, 15.9, 16.7, 10.6, 10.0],
+  van: [25.7, 15.9, 16.8, 10.6, 10.1],
+  tractor: [22.8, 13.1, 15.4, 9.9, 10.4],
+  bus: [25.6, 15.8, 17.0, 9.8, 10.1],
+  atr220: [24.1, 14.3, 16.7, 10.4, 10.5],
+} as const satisfies Record<EngineModel, ReadonlyArray<number>>
+
+// Regression: masking counted an idling engine 11 dB under full load at the redline, the gain law alone, while the voice
+// played it 23–29 dB under (A-weighted), so an idling car was culled later than it should be.
+test("masking counts the level an engine plays: idle with no load 23–29 dB under its nominal, as rendered, none at the redline under full load", () => {
+  const points = [
+    [0, 0],
+    [0, 1],
+    [0.25, 0.1],
+    [0.5, 0.3],
+    [1, 0],
+  ] as const
+  for (const model of Object.keys(PLAYED) as ReadonlyArray<EngineModel>) {
+    const { idle, redline } = timbre(model)
+    assert.equal(engineQuiet(model, redline, 1), 0, model)
+    for (const [k, [revs, load]] of points.entries()) {
+      const quiet = engineQuiet(model, idle + revs * (redline - idle), load)
+      assert.ok(
+        Math.abs(quiet - PLAYED[model][k]!) < 1.4,
+        `${model} at ${revs} revs, ${load} load: counted ${quiet.toFixed(1)} dB, played ${PLAYED[model][k]}`,
+      )
+    }
+  }
 })
 
 test("the driver's seat dulls the own engine behind the firewall and leaves its level to the director", () => {
@@ -211,7 +252,7 @@ test("a misfire closes the engine's gate, whatever its damage; nothing else of t
   assert.deepEqual({ ...misfiring, gate: 1 }, firing)
 })
 
-test("damage never lifts an engine's output gain over its nominal, and engineQuiet counts the level it plays", () => {
+test("damage never lifts an engine's output gain over its nominal, and engineQuiet counts what it takes off the gain", () => {
   for (const model of VEHICLE_MODELS) {
     const { idle, redline } = VEHICLES[model].engine,
       nominal = 0.5 * timbre(model).trim
@@ -223,8 +264,9 @@ test("damage never lifts an engine's output gain over its nominal, and engineQui
             t.gain <= nominal && t.gate <= 1 && t.rough >= 0,
             `${model} ${rpm} ${load} ${damage}`,
           )
+          const filtered = engineQuiet(model, rpm, load) - db(nominal, at(model, rpm, load).gain)
           assert.ok(
-            Math.abs(db(nominal, t.gain) - engineQuiet(model, rpm, load, damage)) < 1e-9,
+            Math.abs(db(nominal, t.gain) + filtered - engineQuiet(model, rpm, load, damage)) < 1e-9,
             `${model} ${rpm} ${load} ${damage}`,
           )
         }

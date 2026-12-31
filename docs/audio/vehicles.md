@@ -101,16 +101,21 @@ A train is heard as the sim moves it, car by car (`director/rail.ts`):
 - **Wheels and clacks.** One `rails` voice per train, at the nearest point of its cars in the open
   ([A train's wheels are a line source](propagation.md#a-trains-wheels-are-a-line-source)). Its params carry each axle's s (8 on the ATR 220's B′2′2′B′: two per bogie, 2.6 m
   apart, `WHEELBASE`, the outer bogies 2.5 m in from the noses, the Jacobs bogies at the joints)
-  and the joints and switches near them on the line (`jointsBetween`): a joint every 36 m
-  (`JOINT`, the longest FS bar; TUNED, the line's track is unverified) and a switch wherever an end
-  of a piece of track the line does not run on lies on it (the Gragnola loop's two, found from the
-  map's geometry, so any line's switches are found alike). The voice schedules each axle's clack
-  0.3 s ahead (`LOOKAHEAD`, as the fire's crackle) when it will reach a joint, keeping per axle the
-  s up to which it has scheduled (`clacksAhead`): each joint clacks once per axle per pass, at any
-  frame rate, and a reversal or a stall starts afresh. Under 0.5 m/s nothing clacks. So the bogie
-  pairs give the "ta-tak" of a passing train, 72 ms apart at 130 km/h.
+  and the switches near them on the line (`switchesBetween`): wherever an end of a piece of track
+  the line does not run on lies on it (the Gragnola loop's two, found from the map's geometry, so
+  any line's switches are found alike). Between them nothing clacks: RFI lays running track as
+  long welded rail (its design manual, as Italferr's 2022 designs for the Pontremolese quote it),
+  and the Lucca–Aulla's rails from Fornaci di Barga to Aulla were welded in 2015 (Il Tirreno, 10
+  August 2015). The voice schedules each axle's clack 0.3 s ahead (`LOOKAHEAD`, as the fire's
+  crackle) when it will reach a switch, keeping per axle the s up to which it has scheduled
+  (`clacksAhead`): each switch clacks once per axle per pass, at any frame rate, and a reversal or
+  a stall starts afresh. Under 0.5 m/s nothing clacks. So the bogie pairs give the "ta-tak" of a
+  train running through a station's switches, 72 ms apart at 130 km/h.
 - **Brakes** squeal from the wheels' place while the train brakes harder than a tenth of its
-  emergency rate below 6 m/s, loudest just before it stands.
+  emergency rate below 6 m/s, loudest just before it stands. Released from holding it (from the
+  full service step, `serviceShare`, or more: standing, the lever's full brake, the emergency
+  brake), their air vents once from the same place, the bus's sigh (`airBrake`): a standing train
+  hisses as it pulls away. Easing off a lighter brake vents nothing.
 - **Horns.** The player's H in the cab holds the high tone from the roof at the nose, through the
   cab; an AI train's `Whistle` plays its honk there, echoing off rock faces.
 - **Tunnels** and **the cab** as above ([Tunnels](propagation.md#tunnels), [Inside a vehicle](hearing.md#inside-a-vehicle)).
@@ -120,6 +125,11 @@ A train is heard as the sim moves it, car by car (`director/rail.ts`):
   (6.0 dB over gain 1 in the 225 m tunnel past Monzone, as just before it), where the wind bed had
   blown as loud as them and the ground effect, both ends of the path under the terrain, had taken
   4.5 dB of them.
+- **The crew door.** Getting into a train's cab plays its door opening and closing 0.7 s later where
+  the player now sits, heard through no cab, as a car's door is; getting out plays it where they
+  stand. It is the truck's steel cab door (`CREW_DOOR` in `director/vehicles.ts`), the nearest
+  analogue, at a car door's 82 dB(A) at 1 m: no train's crew door is measured. No starter plays:
+  the power packs idle whoever drives.
 - **Hits** with trains crash as steel ([Data flow](data-flow.md#data-flow)): a car into a train, two trains, a
   buffer stop; a person or an animal a train strikes thuds, groans or cries out as from a car.
 

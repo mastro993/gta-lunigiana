@@ -16,7 +16,14 @@ import {
 } from "three"
 
 import { DAY, daysFromCivil, utcFromRome } from "../../../sim/sky/calendar.ts"
-import { airAt, type Air, celsiusAt, NO_SNOW, normalsAt } from "../../../sim/sky/climate.ts"
+import {
+  airAt,
+  type Air,
+  celsiusAt,
+  NO_SNOW,
+  normalsAt,
+  snowAspect,
+} from "../../../sim/sky/climate.ts"
 import {
   EDGE,
   groundAt,
@@ -319,7 +326,6 @@ const mirror = (() => {
   const feather = Number(/#define WEATHER_FEATHER ([\d.]+)/.exec(f.fragmentShader)?.[1])
   const melt = Number(/#define WEATHER_MELT ([\d.]+)/.exec(f.fragmentShader)?.[1])
   const meltFull = Number(/#define WEATHER_MELT_FULL ([\d.]+)/.exec(f.fragmentShader)?.[1])
-  const aspect = Number(/([\d.]+) \* north - uSnowLineY/.exec(f.fragmentShader)?.[1])
   const [, bare, full] = /rock = smoothstep\(([\d.]+), ([\d.]+), weatherNormal\.y\)/
     .exec(f.fragmentShader)!
     .map(Number)
@@ -347,20 +353,19 @@ const mirror = (() => {
     edge,
     feather,
     melt,
-    aspect,
     edgeAt: (mx: number, my: number) =>
       edge.reduce((sum, { height, cell }) => sum + height * noise(mx, my, cell), 0),
     /**
      * The cover, the share of it that settles and the wetness at three point (x, y, z) on a face whose world normal is
-     * `n`, the snow line lowered for `north` (the terrain's face's own, a crown's its tree's ground's), from the cells
-     * `applySurface` wrote.
+     * `n`, the snow line lowered the snow aspect for each unit of `north` (the terrain's face's own, a crown's its tree's
+     * ground's), from the cells `applySurface` wrote.
      */
     ground: (x: number, y: number, z: number, n: Vector3 = new Vector3(0, 1, 0), north = -n.z) => {
-      const { uSnowLineY, uWet, uMelt } = SKY_UNIFORMS
+      const { uSnowLineY, uSnowAspect, uWet, uMelt } = SKY_UNIFORMS
       const above =
         y +
         edge.reduce((sum, { height, cell }) => sum + height * noise(x, -z, cell), 0) +
-        aspect * north -
+        uSnowAspect.value * north -
         uSnowLineY.value
       const cover = smoothstep(-feather, feather, above)
       const thaw = Math.max(
@@ -408,7 +413,8 @@ test("the GLSL holds verbatim the hash, noise, snow and wet lines `mirror` copie
     "vec2 weatherMap = vec2(vWeatherWorld.x, -vWeatherWorld.z);",
     "#ifdef WEATHER_ASPECT\n    float north = -weatherNormal.z;\n  #elif defined( WEATHER_TREE )\n    float north = vTreeNorth;\n  #else\n    float north = 0.0;\n  #endif",
     "varying float vTreeNorth;",
-    `float above = vWeatherWorld.y + weatherSnowEdge(weatherMap) + ${mirror.aspect.toFixed(1)} * north - uSnowLineY;`,
+    "uniform float uSnowAspect;",
+    "float above = vWeatherWorld.y + weatherSnowEdge(weatherMap) + uSnowAspect * north - uSnowLineY;",
     "float cover = smoothstep(-WEATHER_FEATHER, WEATHER_FEATHER, above);",
     "float thaw = clamp((uMelt.x + uMelt.y * (vWeatherWorld.y - uSnowLineY)) / WEATHER_MELT_FULL, 0.0, 1.0);",
     "float wet = max(uWet, thaw * clamp(1.0 + above / WEATHER_MELT, 0.0, 1.0)) * (1.0 - cover * rock);",
@@ -439,18 +445,21 @@ test("the white edge on screen is where the tyres lose grip: the shader's snow c
     assert.ok(Math.abs(mirror.edgeAt(x, y) - snowEdge(x, y)) < 1e-9, `edge at (${x}, ${y})`)
   }
   // Points around a snow line on Monte Sagro's flanks, in three space (x, render y, −north), in a thaw and in a frost, and around a
-  // low line in a thaw.
-  const wet = 0.3
+  // low line in a thaw, under December's deepest snow aspect, January's and March's shallowest.
+  const wet = 0.3,
+    [december, march] = [12, 3].map((month) =>
+      snowAspect(utcFromRome(daysFromCivil(2026, month, 16) * DAY + 12 * 3600)),
+    )
   let edges = 0,
     melting = 0,
     worst = 0
-  for (const [snowLine, air] of [
-    [1500, january(14, 6)],
-    [1500, january(7, -4)],
-    [600, january(14, 0)],
+  for (const [snowLine, air, perNorth] of [
+    [1500, january(14, 6), december!],
+    [1500, january(7, -4), calm.snowAspect],
+    [600, january(14, 0), march!],
   ] as const) {
-    applySurface({ ...calm, snowLine, wet, air })
-    for (let k = 0; k < 2000; k++) {
+    applySurface({ ...calm, snowLine, snowAspect: perNorth, wet, air })
+    for (let k = 0; k < 3000; k++) {
       const x = 2000 + ((k * 7919) % 900),
         north = -5400 + ((k * 104729) % 700),
         z = snowLine - 420 + ((k * 31) % 720)
@@ -462,11 +471,11 @@ test("the white edge on screen is where the tyres lose grip: the shader's snow c
           Math.cos(slope),
           -Math.sin(slope) * Math.cos(aspect),
         ),
-        facing = () => ({ north: -n.z, up: n.y })
+        slopes = { facingAt: () => ({ north: -n.z, up: n.y }), aspect: perNorth }
       const shader = mirror.ground(x, yOf(z), -north, n)
-      const sim = groundAt({ wet, snowLine }, x, north, z, air, facing)
+      const sim = groundAt({ wet, snowLine }, x, north, z, air, slopes)
       assert.ok(
-        Math.abs(shader.cover * shader.settles - snowCoverAt(snowLine, x, north, z, facing)) < 1e-9,
+        Math.abs(shader.cover * shader.settles - snowCoverAt(snowLine, x, north, z, slopes)) < 1e-9,
         `cover at (${x}, ${north}, ${z} m)`,
       )
       assert.ok(Math.abs(shader.cover * shader.settles - sim.snow) < 1e-9)
@@ -514,7 +523,10 @@ test("a crown holds the snow its tree's ground does: on a south face under the s
     mirror.ground(x, yOf(z), -north, top, treeNorth(face, Math.round(z))).cover
   /** The ground's cover there, on a face whose normal's north part is `face`. */
   const ground = (x: number, north: number, z: number, face: number) =>
-    snowCoverAt(snowLine, x, north, z, () => ({ north: face, up: Math.sqrt(1 - face * face) }))
+    snowCoverAt(snowLine, x, north, z, {
+      facingAt: () => ({ north: face, up: Math.sqrt(1 - face * face) }),
+      aspect: calm.snowAspect,
+    })
   // 100 m under the line, past the edge's wander and feather either way on a 30° face.
   for (const [x, north] of [
     [2364, -5129],
@@ -546,7 +558,8 @@ test("a crown holds the snow its tree's ground does: on a south face under the s
 
 test("the meltwater band's air is the sim's: a straight line in height wherever snow can lie in Italy, in every month, hour and weather", () => {
   // `celsiusAt` bends only where the daily range reaches its floor: above 5.2 km in every month from 35.5 to 47.1 N (7.6 km north
-  // of 44 N), over Italy's highest ground (4808 m); a snow line above a map's top is the sim's `NO_SNOW`, over no ground at all.
+  // of 44 N), over Italy's highest ground (4808 m), the highest the band can wet; a snow line above a map's top is the sim's
+  // `NO_SNOW`, over no ground at all.
   let worst = 0
   for (const lat of [35.5, 38, 42, 44.16, 45.5, 47.1]) {
     for (let day = 0; day < 365; day += 5) {
@@ -557,7 +570,11 @@ test("the meltwater band's air is the sim's: a straight line in height wherever 
         for (let snowLine = 0; snowLine <= 4810; snowLine += 370) {
           applySurface({ ...calm, snowLine, air })
           const { x: atLine, y: perMetre } = SKY_UNIFORMS.uMelt.value
-          for (let z = snowLine - HIGHEST_SNOW - MELT_BAND; z <= snowLine + HIGHEST_SNOW; z += 10)
+          for (
+            let z = snowLine - HIGHEST_SNOW - MELT_BAND;
+            z <= Math.min(snowLine + HIGHEST_SNOW, 4808);
+            z += 10
+          )
             worst = Math.max(
               worst,
               Math.abs(atLine + perMetre * (z - snowLine) - celsiusAt(air, z)),
@@ -612,6 +629,7 @@ const clouds = (() => {
 
 const calm: Surface = {
   snowLine: NO_SNOW,
+  snowAspect: snowAspect(utcFromRome(daysFromCivil(2027, 1, 16) * DAY + 12 * 3600)),
   wet: 0,
   flow: 0.04,
   air: january(12, 0),

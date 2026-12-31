@@ -1,24 +1,27 @@
 /**
  * Every train and level-crossing sound. A train's power packs, one under each end car, at the revs
  * and load its power gives; its wheels on the rails as a line source along its cars in the open,
- * with the clacks of its axles over the joints and switches (places/track.ts), and its brakes
- * squealing to a stand from the same place; the player's horn from the cab (H) and the AI drivers'
- * (the sim's `Whistle`). Each car in a tunnel carries its own length's rolling out of the portal
- * losing least on the way to the ears, the tunnel's length lost on the way, and none past `DEEP`;
+ * with the clacks of its axles over the switches (places/track.ts), its brakes squealing to a
+ * stand and their air venting as they release from holding it, from the same place; the player's
+ * horn from the cab (H) and the AI drivers' (the sim's `Whistle`). Each car in a tunnel carries
+ * its own length's rolling out of the portal losing least on the way to the ears, the tunnel's
+ * length lost on the way, and none past `DEEP`;
  * the cars in the open and those portals are one voice, their sound summed, so the level runs on as
  * the cars pass a portal. So is a power pack or a horn in a tunnel heard at its portal. The
  * player's own train is heard from its cab as a car's own engine is from its seat (`OWN_TRAIN_DB`):
  * from where each source is, through the cab's lowpass, with nothing in the way. A level crossing
  * whose bell rings is one voice at its centre. What stands in the way is cached for each end car's
  * power pack, the cab's horn sharing the cab's (`train:id:k`), and for the place the wheels and
- * brakes are heard from (`train:id:wheels`), so it eases on as that place runs along the train.
+ * brakes, and their air, are heard from (`train:id:wheels`), so it eases on as that place runs
+ * along the train.
  *
  * @module audio/director/rail
  */
+import { serviceShare } from "../../sim/rail/dynamics.ts"
 import { TRAINS } from "../../sim/rail/models.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { CABIN, type LineSegment, lineLevel, mixGain, panOf, spreading } from "../acoustics.ts"
-import { jointsBetween, portalsOf } from "../places/track.ts"
+import { portalsOf, switchesBetween } from "../places/track.ts"
 import type { HeardCar, HeardTrain } from "../rail-types.ts"
 import { engineQuiet } from "../synth/engine.ts"
 import { axleOffsets, brakesQuiet, brakesTargets, LOOKAHEAD, railsQuiet } from "../synth/rail.ts"
@@ -177,137 +180,157 @@ export const rollingOf = (
   }
 }
 
-/** The train and crossing part of the director. */
-export const makeRail = () => ({
-  hear: (frame: Frame): void => {
-    const { heard } = frame
-    for (const train of heard.trains) {
-      const { cars } = train,
-        spec = TRAINS[train.model]
-      // One power pack under each end car.
-      for (let i = 0; i < Math.min(spec.engines, cars.length); i++) {
-        const k = i === 0 ? 0 : cars.length - 1,
-          car = cars[k]!
-        const place = placeOf(
-          frame.ears,
-          train,
-          car,
-          { x: car.x, y: car.y, z: car.z + OVER_RAIL.pack, ...velocityOf(train, car) },
-          car.s,
-          OVER_RAIL.pack,
-        )
-        if (place === undefined) continue
-        frame.hold(
-          `engine:${train.id}:${i}`,
-          {
-            kind: "engine",
-            model: train.model,
-            rpm: train.rpm,
-            load: train.load,
-            inside: false,
-            variant: hash01(train.id, i),
-            damage: 0,
-            misfire: false,
-          },
-          train.mine
-            ? fromCab(frame, train, place.source, OWN_TRAIN_DB.pack)
-            : frame.path(`train:${train.id}:${k}`, place.source, ENGINE[train.model], {
-                doppler: true,
-                quiet: engineQuiet(train.model, train.rpm, train.load),
-                loss: place.loss,
-              }),
-        )
-      }
-      const rolling = rollingOf(frame.ears, train)
-      if (rolling !== undefined) {
-        const axles = axlesOf(train),
-          reach = Math.abs(train.v) * LOOKAHEAD + 1
-        frame.hold(
-          `rails:${train.id}`,
-          {
-            kind: "rails",
-            v: train.v,
-            axles,
-            joints: jointsBetween(
-              train.line,
-              Math.min(...axles) - reach,
-              Math.max(...axles) + reach,
-            ),
-          },
-          train.mine
-            ? fromCab(frame, train, rolling.source, OWN_TRAIN_DB.rails)
-            : frame.path(`train:${train.id}:wheels`, rolling.source, rolling.level, {
-                doppler: true,
-                quiet: railsQuiet(train.v),
-                loss: rolling.loss,
-              }),
-        )
-        const brakes = { kind: "brakes", speed: Math.abs(train.v), brake: train.brake } as const
-        if (brakesTargets(brakes) > 0)
+/** The train and crossing part of the director, with what it remembers between frames. */
+export const makeRail = () => {
+  /** Train → its brakes last frame (0…1 of the emergency rate): to hear them release. */
+  const braking = new Map<number, number>()
+  return {
+    hear: (frame: Frame): void => {
+      const { heard } = frame
+      for (const train of heard.trains) {
+        const { cars } = train,
+          spec = TRAINS[train.model],
+          was = braking.get(train.id)
+        braking.set(train.id, train.brake)
+        // One power pack under each end car.
+        for (let i = 0; i < Math.min(spec.engines, cars.length); i++) {
+          const k = i === 0 ? 0 : cars.length - 1,
+            car = cars[k]!
+          const place = placeOf(
+            frame.ears,
+            train,
+            car,
+            { x: car.x, y: car.y, z: car.z + OVER_RAIL.pack, ...velocityOf(train, car) },
+            car.s,
+            OVER_RAIL.pack,
+          )
+          if (place === undefined) continue
           frame.hold(
-            `brakes:${train.id}`,
-            brakes,
+            `engine:${train.id}:${i}`,
+            {
+              kind: "engine",
+              model: train.model,
+              rpm: train.rpm,
+              load: train.load,
+              inside: false,
+              variant: hash01(train.id, i),
+              damage: 0,
+              misfire: false,
+            },
             train.mine
-              ? fromCab(frame, train, rolling.source, OWN_TRAIN_DB.brakes)
-              : frame.path(`train:${train.id}:wheels`, rolling.source, LEVELS.brakes, {
+              ? fromCab(frame, train, place.source, OWN_TRAIN_DB.pack)
+              : frame.path(`train:${train.id}:${k}`, place.source, ENGINE[train.model], {
                   doppler: true,
-                  quiet: brakesQuiet(brakes),
+                  quiet: engineQuiet(train.model, train.rpm, train.load),
+                  loss: place.loss,
+                }),
+          )
+        }
+        const rolling = rollingOf(frame.ears, train)
+        if (rolling !== undefined) {
+          const axles = axlesOf(train),
+            reach = Math.abs(train.v) * LOOKAHEAD + 1
+          frame.hold(
+            `rails:${train.id}`,
+            {
+              kind: "rails",
+              v: train.v,
+              axles,
+              joints: switchesBetween(
+                train.line,
+                Math.min(...axles) - reach,
+                Math.max(...axles) + reach,
+              ),
+            },
+            train.mine
+              ? fromCab(frame, train, rolling.source, OWN_TRAIN_DB.rails)
+              : frame.path(`train:${train.id}:wheels`, rolling.source, rolling.level, {
+                  doppler: true,
+                  quiet: railsQuiet(train.v),
                   loss: rolling.loss,
                 }),
           )
+          const brakes = { kind: "brakes", speed: Math.abs(train.v), brake: train.brake } as const
+          if (brakesTargets(brakes) > 0)
+            frame.hold(
+              `brakes:${train.id}`,
+              brakes,
+              train.mine
+                ? fromCab(frame, train, rolling.source, OWN_TRAIN_DB.brakes)
+                : frame.path(`train:${train.id}:wheels`, rolling.source, LEVELS.brakes, {
+                    doppler: true,
+                    quiet: brakesQuiet(brakes),
+                    loss: rolling.loss,
+                  }),
+            )
+          // Brakes released from holding it (the full service step or more): their cylinders' air venting, as a bus's
+          // does, once as they fall under the hold (the emergency brake easing back to it still holds the train).
+          const hold = serviceShare(spec) - 1e-9
+          if (was !== undefined && was >= hold && train.brake < hold)
+            frame.play(
+              { kind: "airBrake" },
+              frame.path(
+                train.mine ? undefined : `train:${train.id}:wheels`,
+                rolling.source,
+                LEVELS.airBrake,
+                { loss: rolling.loss },
+              ),
+            )
+        }
+        // The player's horn, on the active cab's roof: through the cab, as a car's horn is heard from its seat.
+        const cab = cars[0]
+        if (train.mine && heard.horn && cab !== undefined)
+          frame.hold(
+            `trainHorn:${train.id}`,
+            { kind: "trainHorn" },
+            frame.path(
+              undefined,
+              { ...endOf(cab, 1), z: cab.z + OVER_RAIL.horn, ...velocityOf(train, cab) },
+              LEVELS.trainHorn,
+              { doppler: true },
+            ),
+          )
       }
-      // The player's horn, on the active cab's roof: through the cab, as a car's horn is heard from its seat.
-      const cab = cars[0]
-      if (train.mine && heard.horn && cab !== undefined)
+      const trains = new Map(heard.trains.map((t) => [t.id, t]))
+      for (const h of heard.happenings) {
+        if (h.kind !== "whistle") continue
+        const train = trains.get(h.train),
+          cab = train?.cars[0]
+        const at = { x: h.x, y: h.y, z: h.z + OVER_RAIL.horn }
+        const place =
+          train === undefined || cab === undefined
+            ? { source: at, loss: 0 }
+            : placeOf(
+                frame.ears,
+                train,
+                cab,
+                { ...at, ...velocityOf(train, cab) },
+                train.s,
+                OVER_RAIL.horn,
+              )
+        if (place !== undefined)
+          frame.play(
+            { kind: "trainHonk", urgent: h.urgent },
+            frame.path(`train:${h.train}:0`, place.source, LEVELS.trainHonk, { loss: place.loss }),
+          )
+      }
+      // One bell per box, at its centre: two posts' bells started apart would flam. It gets no louder inside its posts, where
+      // its bells stand: at the centre it would play 15 dB over its level there and duck the whole mix on every stroke.
+      for (const crossing of heard.crossings) {
+        if (!crossing.ringing) continue
+        const key = `plBell:${crossing.id}`
         frame.hold(
-          `trainHorn:${train.id}`,
-          { kind: "trainHorn" },
+          key,
+          { kind: "plBell", variant: hash01(crossing.id, 7) },
           frame.path(
-            undefined,
-            { ...endOf(cab, 1), z: cab.z + OVER_RAIL.horn, ...velocityOf(train, cab) },
-            LEVELS.trainHorn,
+            key,
+            { x: crossing.x, y: crossing.y, z: groundAt(crossing.x, crossing.y) + BELL_HEIGHT },
+            { ...LEVELS.plBell, rMin: Math.max(LEVELS.plBell.rMin, crossing.posts) },
             { doppler: true },
           ),
         )
-    }
-    const trains = new Map(heard.trains.map((t) => [t.id, t]))
-    for (const h of heard.happenings) {
-      if (h.kind !== "whistle") continue
-      const train = trains.get(h.train),
-        cab = train?.cars[0]
-      const at = { x: h.x, y: h.y, z: h.z + OVER_RAIL.horn }
-      const place =
-        train === undefined || cab === undefined
-          ? { source: at, loss: 0 }
-          : placeOf(
-              frame.ears,
-              train,
-              cab,
-              { ...at, ...velocityOf(train, cab) },
-              train.s,
-              OVER_RAIL.horn,
-            )
-      if (place !== undefined)
-        frame.play(
-          { kind: "trainHonk", urgent: h.urgent },
-          frame.path(`train:${h.train}:0`, place.source, LEVELS.trainHonk, { loss: place.loss }),
-        )
-    }
-    // One bell per box, at its centre: two posts' bells started apart would flam. It gets no louder inside its posts, where
-    // its bells stand: at the centre it would play 15 dB over its level there and duck the whole mix on every stroke.
-    for (const crossing of heard.crossings) {
-      if (!crossing.ringing) continue
-      const key = `plBell:${crossing.id}`
-      frame.hold(
-        key,
-        { kind: "plBell", variant: hash01(crossing.id, 7) },
-        frame.path(
-          key,
-          { x: crossing.x, y: crossing.y, z: groundAt(crossing.x, crossing.y) + BELL_HEIGHT },
-          { ...LEVELS.plBell, rMin: Math.max(LEVELS.plBell.rMin, crossing.posts) },
-          { doppler: true },
-        ),
-      )
-    }
-  },
-})
+      }
+      for (const id of braking.keys()) if (!trains.has(id)) braking.delete(id)
+    },
+  }
+}

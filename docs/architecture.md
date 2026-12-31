@@ -11,11 +11,11 @@ The host also decides which of the map's 2 km tiles are in memory, keeping those
 ([Tile streaming](architecture/tile-streaming.md)); the simulation's answers never depend on it.
 
 ```
-keys, touch ──► KeyboardInput service ──► CaptureInput ──► Input resource ──► systems
-                                                                                │
-             HUD ◄── PlayerView, SkyView ◄───────────── world (components, resources, events)
-             three.js nodes, sky host ◄── render schedule ◄─────┤
-             speakers ◄── director ◄── audio schedule (Hear) ◄──┘
+keys, gamepad, touch ──► PlayerInput service ──► CaptureInput ──► Input resource ──► systems
+                                                                                       │
+                    HUD ◄── PlayerView, SkyView ◄───────────── world (components, resources, events)
+                    three.js nodes, sky host ◄── render schedule ◄─────┤
+                    speakers ◄── director ◄── audio schedule (Hear) ◄──┘
 ```
 
 ## Topics
