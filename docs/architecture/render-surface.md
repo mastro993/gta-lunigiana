@@ -58,7 +58,7 @@ never recompiles a shader.
   deepest), the rest 0. The shader draws a lake's and a river's shallows and depth under it and
   over them the sea's colour, from its shallows' (`PALETTE.seaShallow`) to the deep sea's over
   0–6 m, and on the sea's own water, which no river lifts, its foam wherever it is under 0.3 m
-  deep, a crisp edge ([water.md](../water/look.md)). The two attributes cost nothing
+  deep, a crisp edge, and none of the current's streaks ([water.md](../water/look.md)). The two attributes cost nothing
   measurable: on Lunigiana at the start (seed 7, dev server) the JS heap after GC is 191 MB with
   them and without, the chunks within 640 m of Monzone station build in 174 ms (177 without, Node,
   the third pass); on the retired coast test region 110 m off Marinella's beach, where the chunks within 640
