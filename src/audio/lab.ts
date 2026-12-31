@@ -7,7 +7,7 @@
  * all" renders every voice and shot offline at a few representative params (lab-rows.ts: the
  * crashes over a matrix of bodies, targets and speeds, the scrape along every material, each engine
  * at its redline under full load, where its trim is calibrated, and worn by damage, one misfiring,
- * a train rolling over its joints, speech in every register, each animal's calls) and tabulates
+ * a train rolling over switches, speech in every register, each animal's calls) and tabulates
  * peak, RMS, spectral centroid and NaNs; `window.lab.renderAll()` returns the same rows, for CDP
  * checks. Thunder is heard from its own `distance` and `ears` height (its render holds the air),
  * aloft (over no ground, as the director hears it), from its first sound, under its cap; a train's
