@@ -119,6 +119,12 @@ train's horn, and a hit with a train in it crashes as steel), and the render sch
 in the components (`Damage`, and the moods and `Witness`es it sets). An in-cloud flash may lie off
 the map; a bolt never does.
 
+`Jump` (the player was put somewhere else at once, from `x`, `y`, where they stood) is the
+simulation's own: `ApplyPlayer` emits it for each `SetPlayer` it applies and `Respawn` when the
+player comes back at the start, and `PopulateParked` reads it later in the same step to park the
+spots out of the view the player jumped from
+([Parked cars](../gameplay/population-traffic.md#after-a-jump)). No host reads it.
+
 ## Host requests
 
 Five events are host intents, which no system emits and the host sends
@@ -143,5 +149,6 @@ with `runtime.send`:
 ## Snapshots and events
 
 Snapshots hold no events: `CrashDamage`, `Perceive` and `Startle` read each `Impact`, `Perceive`
-each `Honk`, and `Perceive` and `Animals` each `Whistle`, in the step it is emitted (`thisTick`), so
-a snapshot between steps loses none and a restored save plays on alike.
+each `Honk`, `Perceive` and `Animals` each `Whistle`, and `PopulateParked` each `Jump`, in the step
+it is emitted (`thisTick`), so a snapshot between steps loses none and a restored save plays on
+alike.

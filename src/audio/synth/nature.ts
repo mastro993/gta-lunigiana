@@ -108,16 +108,20 @@ const SINGERS = 6
 /** How far ahead echemes are scheduled, s. */
 const LOOKAHEAD = 0.3
 
-/** The chorus gain at `density`: fuller as more sing. */
-const chorusAt = (density: number): number => 0.6 + 0.4 * density
+/** An insect chorus's gain at `density`: fuller as more sing. */
+export const chorusAt = (density: number): number => 0.6 + 0.4 * unit(density)
 
-/** How far (dB) the voice plays under full density at `density`: fewer singers (adding incoherently) in a quieter chorus. */
-export const cricketsQuiet = (density: number): number => {
-  const d = unit(density)
-  return (
-    10 * Math.log10(SINGERS / Math.max(1, Math.ceil(d * SINGERS))) - 20 * Math.log10(chorusAt(d))
-  )
-}
+/** How many of a chorus's `singers` sing at `density`. */
+export const singing = (density: number, singers: number): number =>
+  Math.ceil(unit(density) * singers)
+
+/** How far (dB) a chorus of `singers` plays under its full density at `density`: fewer singers (adding incoherently) in a quieter chorus. */
+export const chorusQuiet = (density: number, singers: number): number =>
+  10 * Math.log10(singers / Math.max(1, singing(density, singers))) -
+  20 * Math.log10(chorusAt(density))
+
+/** How far (dB) the crickets play under full density at `density`. */
+export const cricketsQuiet = (density: number): number => chorusQuiet(density, SINGERS)
 
 /** Tree crickets around the listener: `density` 0…1 sets how many sing and how loud, `celsius` how fast they chirp. */
 export const crickets: VoiceFactory<Extract<Continuous, { readonly kind: "crickets" }>> = ({
@@ -148,7 +152,7 @@ export const crickets: VoiceFactory<Extract<Continuous, { readonly kind: "cricke
       const density = unit(sound.density),
         rate = chirpRate(sound.celsius)
       chorus.gain.setTargetAtTime(chorusAt(density), now, 0.5)
-      for (const singer of singers.slice(0, Math.ceil(density * SINGERS))) {
+      for (const singer of singers.slice(0, singing(density, SINGERS))) {
         // A cricket that was quiet (or fell behind) starts again somewhere in its next cycle.
         if (singer.next < now) singer.next = now + Math.random() / rate
         while (singer.next < now + LOOKAHEAD) {
