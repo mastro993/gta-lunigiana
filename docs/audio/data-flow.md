@@ -278,6 +278,8 @@ The events are transient, and the audio host never writes the world.
   the flash, its level, and its timing once asked to render) until its sound arrives, and those
   still rolling, until they end;
 - the occluder: the obstacles of each source's path, forgotten 2 s after nobody asks for them;
+- what each source was heard to lose in the last frame, for one that passes a tunnel's mouth to run
+  on from (`passing.ts`);
 - the echoes around the ears, looked up again every 1 s or 10 m.
 
 ### The speaker

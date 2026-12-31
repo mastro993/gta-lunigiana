@@ -8,12 +8,14 @@ import { LINES, pointAt } from "../../../sim/rail/lines.ts"
 import { VEHICLES } from "../../../sim/vehicles.ts"
 import { gainToDb } from "../../acoustics.ts"
 import { HELD, residentAround } from "../../testing.ts"
-import { beside, CALM, car, FULL, rig, train, world } from "../testing.ts"
+import { beside, CALM, car, FRAME, FULL, rig, train, world } from "../testing.ts"
 
 // The SR445's 172 m tunnel by Groppoli (src/render/mouths/__tests__/tunnels.ts), and the Lucca–Aulla's shortest, 67 m.
 const LINE = LINES[0]!,
-  SHORT = LINE.tunnels.reduce((a, b) => (b.to - b.from < a.to - a.from ? b : a))
-residentAround([SR445, beside(SHORT.from, 0)], HELD)
+  SHORT = LINE.tunnels.reduce((a, b) => (b.to - b.from < a.to - a.from ? b : a)),
+  // The first ends at its one mouth: it starts off the line.
+  FIRST = LINE.tunnels[0]!
+residentAround([SR445, beside(SHORT.from, 0), beside(FIRST.to, 0)], HELD)
 
 const [road, id] = tunnelAt(SR445)
 const east = MAP.derived.mouths.filter((m) => m.road === id).reduce((a, b) => (b.x > a.x ? b : a))
@@ -172,4 +174,97 @@ test("a train's power packs, wheels, brakes, their air and horn run on as they p
             }
           }
         }
+})
+
+/** 80 km/h, m/s. */
+const RIDE = 80 / 3.6
+/** The most any of `levels`' voices steps in one 60th of a second of a ride `from` … `to` m along, after a second at its start, dB. */
+const worstOf = (
+  [from, to]: readonly [number, number],
+  hear: (at: number, director: ReturnType<typeof rig>) => ReadonlyArray<number>,
+): number => {
+  const director = rig()
+  for (let k = 0; k < 60; k++) hear(from, director)
+  const frames = Array.from({ length: Math.ceil((to - from) / (RIDE * FRAME)) }, (_, k) =>
+    hear(from + k * RIDE * FRAME, director),
+  )
+  return Math.max(
+    ...frames[0]!.map((_, voice) => worstStep(frames.map((levels) => levels[voice]!))),
+  )
+}
+
+// Regression: the way through the mouth was measured at once while the straight one still eased toward an older measure, so a
+// pack going in dropped up to 8.9 dB in a frame: only one director over a ride's frames hears it.
+test("a train's power packs at 80 km/h run on from frame to frame into a tunnel and out, for ears beside, behind and before its portal", () => {
+  const { cars } = train(1, SHORT.from),
+    whole = cars.reduce((sum, { length }) => sum + length, 0)
+  for (const [portal, out] of [
+    [SHORT.from, -1],
+    [SHORT.to, 1],
+    [FIRST.to, 1],
+  ] as const)
+    for (const facing of [1, -1] as const)
+      for (const [name, [along, off]] of Object.entries({
+        beside: [0, 20],
+        behind: [-10, 12],
+        "farther behind": [-30, 25],
+        before: [15, 8],
+      } as const)) {
+        const ears = beside(portal + along * out, off),
+          step = worstOf([-30, whole + 30], (at, director) => {
+            director.hear(
+              world(ears, {
+                trains: [train(1, portal + facing * at, { v: RIDE, power: 1, facing })],
+              }),
+            )
+            return [0, 1].map((k) => audible(director.held().get(`engine:1:${k}`)?.at.gain ?? 0))
+          })
+        assert.ok(
+          step <= 2.5,
+          `${step.toFixed(1)} dB a frame ${name} portal ${portal.toFixed(0)}, facing ${facing}`,
+        )
+      }
+})
+
+/** A Panda's horn at `source` heard from `ears` in one more frame of `director`, dB. */
+const honk = (ears: Spot, source: Spot, director: ReturnType<typeof rig>) => {
+  const heard = world(ears, {
+    happenings: [{ kind: "honk", car: 1, model: "panda", x: source.x, y: source.y }],
+    vehicles: [car(1, "panda", source, { z: source.z + VEHICLES.panda.cg })],
+  })
+  director.hear({ ...heard, listener: { ...heard.listener, z: ears.z } })
+  return [audible(director.take("honk")[0]?.at.gain ?? 0)]
+}
+
+test("a car's horn at 80 km/h runs on from frame to frame into a road tunnel and out, as do the ears that drive in or out past one", () => {
+  for (const way of [1, -1])
+    for (const [name, still] of Object.entries({
+      beside: bore(0, 20),
+      behind: bore(10, 14),
+      before: bore(-25),
+      inside: bore(20),
+    })) {
+      const source = worstOf([-30, 30], (at, director) => honk(still, bore(way * at), director)),
+        ears = worstOf([-30, 30], (at, director) => honk(bore(way * at), still, director))
+      assert.ok(source <= 2.5, `${source.toFixed(1)} dB a frame, heard from ${name}, ${way}`)
+      assert.ok(ears <= 2.5, `${ears.toFixed(1)} dB a frame, the horn ${name}, ${way}`)
+    }
+})
+
+test("a horn that comes back out of a road tunnel runs on, soon after it went in or once its way over the hill is forgotten", () => {
+  const ears = bore(10, 14)
+  for (const seconds of [0.2, 3]) {
+    const director = rig(),
+      turn = 15 / RIDE,
+      levels: Array<number> = []
+    // In from 15 m before the mouth to 15 m past it, a stop there, and back.
+    for (let t = -1; t < 4 * turn + seconds; t += FRAME) {
+      const along = Math.max(0, t) * RIDE,
+        back = Math.max(0, t - 2 * turn - seconds) * RIDE,
+        [level] = honk(ears, bore(-15 + Math.min(30, along) - back), director)
+      if (t >= 0) levels.push(level!)
+    }
+    const step = worstStep(levels)
+    assert.ok(step <= 2.5, `${step.toFixed(1)} dB a frame, back after ${seconds} s`)
+  }
 })

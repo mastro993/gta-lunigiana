@@ -281,6 +281,14 @@ and 4.8 half a metre in; while only ears in the bore heard along it, it went fro
 the axis it falls away: heard from 10 m before the mouth and 15 m to the side, a horn 20 m in is
 4 dB under the same horn heard from 20 m straight before it.
 
+The obstacles of the ways before and after a mouth are kept under keys of their own, measured at
+different times ([Buildings and terrain](#buildings-and-terrain)): a pack going in at 80 km/h is
+still easing toward what stood in its way 3 m back, when the way out of the mouth is measured new.
+So a source heard in the frame before runs on from what it was heard to lose there, and eases to
+what its way takes now over the same 150 ms (`director/passing.ts`), going in or coming out, and so
+when the ears pass. Nothing is measured for it, and a source not heard in the frame before is heard
+as it is at once.
+
 A road tunnel's bore is its roads in line, joined where their ends meet (OSM splits a tunnel where
 its name or limit changes). A sound is in it when `boreAt` says so 1 m under it, so a horn's 0.5 m
 and a mouth's 1.6 m over the floor count. A horn 10 and 30 m off along the SR445's bore plays within
@@ -292,11 +300,15 @@ nearest point at the rail's height there, and each car's length in a tunnel as a
 length's sound power (Lw′ + 10·log10 of it, 11 dB under at 1 m); a car across a portal is cut there.
 Each part takes its own way, and their energy adds up, heard from the loudest's place; the brakes
 and the air they vent share theirs by length. Round every portal of the Lucca–Aulla (720 places of
-the ears and the train), a pack, the wheels or the horn steps 2.2 dB at most as its car passes;
-before, a pack stepped up to 27.7 dB, the wheels 26.3, and a horn whose nose was out while its car's
-middle was in was not heard at all. Heard from 15 m before a portal of the 3.2 km tunnel, a train at
-full power fades out about 220 m in by day and 480 m in on a still night. The player's own train is
-heard from its cab ([Inside a vehicle](hearing.md#inside-a-vehicle)), in a tunnel too.
+the ears and the train), a pack, the wheels or the horn, each level settled, steps 2.2 dB at most as
+its car passes; before, a pack stepped up to 27.7 dB, the wheels 26.3, and a horn whose nose was out
+while its car's middle was in was not heard at all. Of a train riding past at 80 km/h, heard frame
+by frame from six places round each portal, a pack steps 2.2 dB a frame at most (12.1 before) and
+the wheels 4.1 (6.0), the most where they fade into the beds: the first and last half metre of a
+train out of a portal doubles its length in the open in a frame, 3 dB. Heard from 15 m before a
+portal of the 3.2 km tunnel, a train at full power fades out about 220 m in by day and 480 m in on a
+still night. The player's own train is heard from its cab ([Inside a
+vehicle](hearing.md#inside-a-vehicle)), in a tunnel too.
 
 A listener in a tunnel, in a road tunnel's bore or in their train in one, hears the bore's reverb
 round them and none of the weather outside once deep in it ([Tunnel

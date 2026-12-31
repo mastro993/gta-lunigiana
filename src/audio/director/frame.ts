@@ -28,6 +28,7 @@ import type { CabinModel, Continuous, Heard, OneShot, Placement, Speaker } from 
 import { type Ears, hear, type Hearing, SILENT, type Source } from "./hearing.ts"
 import { CAPS, ECHO_MIN_DB, echoes, KEEP_DB, LEVELS, type Level, MOST_DB } from "./levels.ts"
 import type { Occluder } from "./occluder.ts"
+import type { Passing } from "./passing.ts"
 import { makeWays } from "./ways.ts"
 
 export { groundAt } from "../ground.ts"
@@ -99,6 +100,7 @@ export interface Setup {
   readonly bore: number
   readonly random: () => number
   readonly occluder: Occluder
+  readonly passing: Passing
   readonly echoes: ReadonlyArray<Echo>
   readonly speaker: Speaker
   /** Filled by `hold`, for `commit`. */
@@ -127,11 +129,11 @@ const finite = (p: Placement): boolean =>
 
 /** This frame's view and requests. */
 export const makeFrame = (setup: Setup): Frame => {
-  const { ears, air, inside, ambient, street, speaker, occluder, now } = setup
+  const { ears, air, inside, ambient, street, speaker, occluder, passing, now } = setup
   const cabin = inside === undefined ? undefined : CABIN[inside],
     // The bore the ears are in.
     within = setup.buried ?? buriedAt(ears),
-    ways = makeWays(ears, within, occluder, now)
+    ways = makeWays(ears, within, occluder, passing, now)
   const play = (sound: OneShot, at: Hearing, after = 0) => {
     const delay = at.delay + after
     if (!at.audible || !finite(at.placement) || !Number.isFinite(delay)) return false

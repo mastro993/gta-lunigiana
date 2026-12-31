@@ -28,6 +28,7 @@ import { makeCaptionedSpeech } from "./captioned-speech.ts"
 import { makeCombatVoices } from "./combat.ts"
 import { commit, makeFrame, type Offer } from "./frame.ts"
 import { makeOccluder } from "./occluder.ts"
+import { makePassing } from "./passing.ts"
 import { makePeople } from "./people.ts"
 import { makeRail } from "./rail.ts"
 import { makeTalk } from "./talk.ts"
@@ -86,6 +87,7 @@ export const makeDirector = (
 ): { readonly hear: (heard: Heard) => void } => {
   const random = options.random ?? Math.random
   const occluder = makeOccluder(),
+    passing = makePassing(),
     speech = makeCaptionedSpeech(options.combatCaption),
     vehicles = makeVehicles(),
     rail = makeRail(),
@@ -155,6 +157,7 @@ export const makeDirector = (
         bore,
         random,
         occluder,
+        passing,
         echoes: faces?.echoes ?? [],
         speaker,
         offers,
@@ -168,6 +171,7 @@ export const makeDirector = (
       world.hear(frame)
       thunder.hear(frame)
       if (live) occluder.refresh(now)
+      passing.next()
       held = commit(offers, speaker, held)
       speaker.bore(bore)
       speaker.flush()

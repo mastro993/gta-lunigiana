@@ -15,6 +15,7 @@ import { type Frame, makeFrame } from "../frame.ts"
 import { betweenOf } from "../hearing.ts"
 import { LEVELS, TOWERS } from "../levels.ts"
 import { makeOccluder, type Occluder } from "../occluder.ts"
+import { makePassing } from "../passing.ts"
 import { CALM, MORNING, world } from "../testing.ts"
 import { loudestTowers } from "../world.ts"
 
@@ -91,6 +92,7 @@ export const ringsAt = (
           bore: 0,
           random: () => 0,
           occluder,
+          passing: makePassing(),
           echoes: [],
           speaker: {
             now: () => 1,
