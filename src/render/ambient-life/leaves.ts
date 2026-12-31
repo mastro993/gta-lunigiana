@@ -48,10 +48,10 @@ const LEAVES = 128
 const RATE = { peak: 0.1, first: 0.15, dead: 0.1 } as const
 /**
  * The wind's part (TUNED): each m/s at the player's ground adds `perMs` to the rate at a gust's
- * peak, the gusts rolling downwind `wave` m long at `omega` rad/s: the length and pace of the
+ * peak, the gusts rolling downwind `wave` m long at the wind's speed: the length and pace of the
  * crowns' first gust (render/sky/surface), not in step with it.
  */
-const GUST = { perMs: 0.25, wave: 40, omega: 1.7 } as const
+const GUST = { perMs: 0.25, wave: 40 } as const
 /**
  * How a leaf falls (TUNED): at about `fall` m/s, drifting `drift` of the wind's speed, swinging `swing` m
  * either way at `beat` rad/s and tumbling at `spin` rad/s; it lies `rest` s on the ground, `lift` m
@@ -268,6 +268,8 @@ export class Leaves {
   private readonly random: () => number
   private readonly pool: Pool
   private last: number | undefined
+  /** How far the wind has carried the gusts, rad of their wave, in [0, 2π). */
+  private gust = 0
 
   /** `max` leaves at most; `oldest`: when every one is out, the oldest gives way to a new one (else the new one waits). */
   constructor(random: () => number = Math.random, max = LEAVES, oldest = false) {
@@ -308,10 +310,12 @@ export class Leaves {
     if (dt === 0) return
     const speed = Math.hypot(wind.x, wind.y),
       ex = speed > 0 ? wind.x / speed : 0,
-      ey = speed > 0 ? wind.y / speed : 0
+      ey = speed > 0 ? wind.y / speed : 0,
+      perMetre = (2 * Math.PI) / GUST.wave
+    this.gust = (this.gust + perMetre * speed * dt) % (2 * Math.PI)
     for (const tree of trees) {
       const along = tree.x * ex + tree.y * ey,
-        wave = 0.5 + 0.5 * Math.sin(GUST.omega * now - (2 * Math.PI * along) / GUST.wave),
+        wave = 0.5 + 0.5 * Math.sin(this.gust - perMetre * along),
         owed = tree.rate * (1 + GUST.perMs * speed * wave) * dt
       for (let n = Math.floor(owed + this.random()); n > 0; n--) this.leaf(tree, wind, now, player)
     }

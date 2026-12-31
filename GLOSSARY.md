@@ -255,7 +255,7 @@ How dry the woods are, 0 to 1 (`drynessOf` in `src/sim/water/flow.ts`): how far 
 _Avoid_: Drought (the season it shows), wetness (the ground's, from the rain)
 
 **Gust front**:
-The crowns' gust as it rolls downwind across the woods (`GUST_FRONT` in `src/render/sky/surface.ts`): a tree meets it later the further downwind it stands, 40 m a wavelength, up to about 4 m early or late by its place; as the wind turns, the front swings round the player (`rollGusts`), not round the map's origin.
+The crowns' gust as it rolls downwind across the woods at the wind's speed (`GUST_FRONT` and `rollGusts` in `src/render/sky/surface.ts`): a tree meets it later the further downwind it stands, 40 m a wavelength, up to about 4 m early or late by its place; as the wind turns, the front swings round the player (`rollGusts`), not round the map's origin.
 _Avoid_: Wind wave, gust alone (a tree's two sines)
 
 **At grade**:
