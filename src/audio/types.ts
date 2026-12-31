@@ -300,6 +300,8 @@ export interface Heard {
   readonly sky: HeardSky
   /** The weather over the map (a copy of the sim's `Weather`): the director works out what it is at the ears. */
   readonly weather: WeatherValue
+  /** What the rivers carry, m³/s per km² of catchment (`specificDischarge` of the sim's `Rivers`): the water's loudness follows it. */
+  readonly discharge: number
 }
 
 /** Where a sound reaches the listener from, after everything between them. */
@@ -357,7 +359,7 @@ export type Continuous =
   | { readonly kind: "beeper" }
   /** A destroyed vehicle burning, until it blows up. */
   | { readonly kind: "fire" }
-  /** Running water: `flow` 0 (trickle) … 1 (the Lucido in spate); `body` sets the texture. */
+  /** Running water: `flow` 0 (trickle) … 1 (the Lucido in rapids), its colour, from the water's width and grade; `body` sets the texture. */
   | {
       readonly kind: "water"
       readonly body: "fountain" | "stream" | "river"

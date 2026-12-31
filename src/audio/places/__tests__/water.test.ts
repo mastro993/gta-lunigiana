@@ -6,6 +6,8 @@ import { tileKey, WATER_VERTICES } from "../../../sim/map/kinds.ts"
 import { cellBox } from "../../../sim/map/lattice.ts"
 import { setTileSource, tileFromDisk } from "../../../sim/map/source.ts"
 import { dropTile, provideTile, tilesOver, tileVectors } from "../../../sim/map/tiles.ts"
+import { DISCHARGE } from "../../../sim/water/flow.ts"
+import { spreading } from "../../acoustics.ts"
 import { HELD, residentAround } from "../../testing.ts"
 import { reachesIn, waterNear } from "../water.ts"
 
@@ -16,9 +18,11 @@ const STATION = { x: -493.8, y: 436.9 },
   /** By the Torrente Lucido where it crosses the x = 0 seam, 4 tiles within 400 m. */
   SEAM = { x: 16, y: 343 }
 residentAround([STATION, AIOLA, SEAM], HELD)
+/** The rivers at their usual flow: the levels the width and the grade are calibrated at. */
+const USUAL = DISCHARGE.usual
 
 test("from Monzone station the Torrente Lucido is heard 67 m away, a calm river under the village noise", () => {
-  const heard = waterNear(STATION.x, STATION.y, 400)
+  const heard = waterNear(STATION.x, STATION.y, 400, USUAL)
   const lucido = heard.find((w) => w.key === "water:Torrente Lucido")
   assert.ok(lucido !== undefined)
   assert.equal(lucido.body, "river")
@@ -34,9 +38,78 @@ test("from Monzone station the Torrente Lucido is heard 67 m away, a calm river 
 })
 
 test("the Fontana di Aiola is a point source: 65 dB(A) at 1 m, 6 dB less per doubling, gone past the radius", () => {
-  const near = waterNear(AIOLA.x, AIOLA.y, 100).find((w) => w.body === "fountain" && w.x === 765.1)
+  const near = waterNear(AIOLA.x, AIOLA.y, 100, USUAL).find(
+    (w) => w.body === "fountain" && w.x === 765.1,
+  )
   assert.ok(near !== undefined && Math.abs(near.level - 45) < 1e-9 && near.flow > 0.2)
-  assert.ok(!waterNear(AIOLA.x, AIOLA.y, 5).some((w) => w.body === "fountain"))
+  assert.ok(!waterNear(AIOLA.x, AIOLA.y, 5, USUAL).some((w) => w.body === "fountain"))
+})
+
+test("in a spate the rivers and streams grow 10 dB a decade of discharge, up to the yearly flood's 16.8 dB over their usual flow; at low water they fall as much; the fountains run as ever", () => {
+  /** The water heard from Monzone station and by the Fontana di Aiola with the rivers at `q`, by key. */
+  const heard = (q: number) =>
+    new Map(
+      [...waterNear(STATION.x, STATION.y, 400, q), ...waterNear(AIOLA.x, AIOLA.y, 100, q)].map(
+        (w) => [w.key, w],
+      ),
+    )
+  const usual = heard(USUAL),
+    running = [...usual.values()].filter((w) => w.body !== "fountain")
+  assert.ok(running.some((w) => w.key === "water:Torrente Lucido") && running.length > 1)
+  assert.ok([...usual.values()].some((w) => w.body === "fountain"))
+  /** Each body's level at `q` over its usual one, dB, with nothing else of it changed. */
+  const rise = (q: number) => {
+    const at = heard(q)
+    return [...usual.values()].flatMap((w) => {
+      const now = at.get(w.key)
+      if (now === undefined) return []
+      assert.deepEqual({ ...now, level: w.level }, w, w.key)
+      return [{ body: w.body, db: now.level - w.level }]
+    })
+  }
+  const yearly = 10 * Math.log10(DISCHARGE.yearly / USUAL)
+  assert.ok(Math.abs(yearly - 16.8) < 0.05, `${yearly} dB`)
+  for (const [q, db] of [
+    [10 * USUAL, 10],
+    [DISCHARGE.yearly, yearly],
+    [3 * DISCHARGE.yearly, yearly],
+    [USUAL / 4, -10 * Math.log10(4)],
+  ] as const) {
+    const rises = rise(q)
+    // Louder water loses no body; at low water the faintest fall under the floor.
+    if (q > USUAL) assert.equal(rises.length, usual.size, `${q} m³/s per km²`)
+    for (const r of rises)
+      assert.ok(
+        Math.abs(r.db - (r.body === "fountain" ? 0 : db)) < 1e-9,
+        `${q} m³/s per km²: a ${r.body} ${r.db} dB`,
+      )
+  }
+})
+
+test("a body fades out over the lookup's last 50 m, so a river in spate leaves it near the floor, not at its full level: the Fontana di Aiola 10 m off at its 45 dB(A) looked for within 60 m, 3 dB under within 35; the Lucido 68 m from Monzone station over 20 dB under within 1 m of the edge, and gone at it", () => {
+  const fountain = (radius: number) =>
+    waterNear(AIOLA.x, AIOLA.y, radius, USUAL).find((w) => w.body === "fountain" && w.x === 765.1)
+  assert.ok(Math.abs(fountain(60)!.level - 45) < 1e-9)
+  assert.ok(Math.abs(fountain(35)!.level - 45 + 10 * Math.log10(2)) < 1e-9)
+  const lucido = (radius: number) =>
+    waterNear(STATION.x, STATION.y, radius, DISCHARGE.yearly).find(
+      (w) => w.key === "water:Torrente Lucido",
+    )
+  const full = lucido(400)!,
+    d = Math.hypot(full.x - STATION.x, full.y - STATION.y),
+    inside = lucido(d + 50)!.level
+  assert.ok(lucido(d + 1)!.level < inside - 20, `${lucido(d + 1)!.level} dB after ${inside}`)
+  assert.equal(lucido(d + 0.01), undefined, `${full.level} dB at full`)
+})
+
+test("the Cascata di Equi falls with its stream's flow: 80 dB(A) at 1 m at the usual flow, 10 dB more at ten times it", () => {
+  // Its tiles are not in memory here: the waterfall and the fountains are heard without them.
+  const cascata = (q: number) => waterNear(1835, 540, 100, q).find((w) => w.key.includes("Cascata"))
+  const usual = cascata(USUAL),
+    spate = cascata(10 * USUAL)
+  assert.ok(usual !== undefined && spate !== undefined)
+  assert.ok(Math.abs(usual.level - (80 - spreading(10, 1))) < 1e-9, `${usual.level} dB`)
+  assert.ok(Math.abs(spate.level - usual.level - 10) < 1e-9, `${spate.level} dB`)
 })
 
 /** The tiles a reach query over the box reads: those under its 32 m cells on the rivers' lattice. */
@@ -93,7 +166,7 @@ test("the reaches round Monzone station come in the whole map's order, each once
 
 test("the water heard across a seam is the same whichever tiles are in memory and in whichever order they came; with a tile round it out of memory none is read and only the fountains are heard", () => {
   const { x, y } = SEAM,
-    want = waterNear(x, y, 400),
+    want = waterNear(x, y, 400, USUAL),
     under = tilesUnder(x - 400, y - 400, x + 400, y + 400),
     keys = MAP.tiles.map(({ i, j }) => tileKey(i, j))
   assert.equal(under.length, 4)
@@ -103,13 +176,13 @@ test("the water heard across a seam is the same whichever tiles are in memory an
     for (const order of [under, [...under].reverse()]) {
       for (const key of keys) dropTile(key)
       for (const key of order) provideTile(tileFromDisk(key))
-      assert.deepEqual(waterNear(x, y, 400), want)
+      assert.deepEqual(waterNear(x, y, 400, USUAL), want)
     }
     // With no tile source, reading a missing tile would throw "map tile i_j not loaded".
     dropTile(under[3]!)
     assert.ok(!reachesIn(x - 400, y - 400, x + 400, y + 400, () => {}))
     assert.deepEqual(
-      waterNear(x, y, 400).map((w) => w.key),
+      waterNear(x, y, 400, USUAL).map((w) => w.key),
       want.filter((w) => w.body === "fountain").map((w) => w.key),
     )
   } finally {

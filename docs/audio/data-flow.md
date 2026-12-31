@@ -14,7 +14,7 @@ AdvanceWeather ────────Lightning───┤
 Explode ───────────────Explosion───┤
 TrainAI ─────────────────Whistle───┤
 components, Time, GameClock,       │
-LevelCrossings, Weather,           │
+LevelCrossings, Weather, Rivers,   │
 Input (horn) ──────────────────────┴─► audio schedule (Lunigiana/Hear) ──Heard──► director
                                                                                      │
                                  hold / play / stop / flush, each with a Placement   │
@@ -165,7 +165,10 @@ Input (horn) ──────────────────────�
      (days since 1 January 1970 there), the hour and minute there, and the sun's elevation over the
      map in degrees;
    - `weather`: a copy of the `Weather` resource, which the director turns into the weather at the
-     ears.
+     ears;
+   - `discharge`: what the rivers carry, m³/s per km² of catchment (`specificDischarge` of the
+     `Rivers` resource), which the water's loudness follows
+     ([A spate's loudness](propagation.md#a-spates-loudness)).
 
    It hands that to the `Audio` service and writes nothing (`src/render/__tests__/index.test.ts` checks it).
    It does no acoustics. Once a system has run, it receives every event of the update steps

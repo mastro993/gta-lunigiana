@@ -536,6 +536,14 @@ _Avoid_: Salinity, estuary blend, sea flag
 The width a waterway's water spreads over at a vertex (`Water.span`, `flowWidths`): the line's `w`, or where the vertex lies in a river polygon the polygon's width there (the widest circle inside its outer ring that holds the vertex, less its islands' share, `polygonWidth`) when that is wider. The depth and the current read it; the carve and the reach read `w`.
 _Avoid_: Channel width (the line's `w`), span (the field's name), polygon width alone (a number for a point of the polygon, not for a vertex of a line)
 
+**Usual flow**:
+The discharge per km² of catchment the flow model's rivers run above half the time under 30 years of its own weather (`DISCHARGE.usual` in `src/sim/water/flow.ts`, 4.51 m³/s at Soliera): the flow the water's loudness is calibrated at.
+_Avoid_: Mean flow (the model's 7.80 m³/s at Soliera, which its floods pull up), base flow
+
+**Yearly flood**:
+The median year's highest flow of the model's 30 years (`DISCHARGE.yearly`, 217 m³/s at Soliera), past which a spate grows no louder.
+_Avoid_: Bankfull (no channel in the game overflows), the 30 years' flood (`FLOOD` in `src/sim/water/channel.ts`, 357 m³/s)
+
 ## Railway
 
 **Terminal**:

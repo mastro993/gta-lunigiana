@@ -128,10 +128,12 @@ interface Water extends WaterHeard {
   readonly r: number
 }
 
-/** What the listener's surroundings are this frame, before the rest of it: the sky, the weather there, the cabin around them and whether it stands in a tunnel (the player's train). */
+/** What the listener's surroundings are this frame, before the rest of it: the sky, the weather there, what the rivers carry, the cabin around them and whether it stands in a tunnel (the player's train). */
 export interface Around {
   readonly sky: HeardSky
   readonly weather: WeatherValue
+  /** m³/s per km² of catchment, as `Heard.discharge`. */
+  readonly discharge: number
   readonly air: Conditions
   readonly inside: CabinModel | undefined
   readonly underground: boolean
@@ -295,7 +297,7 @@ export const makeWorld = () => {
         now - near.at >= NEAR_EVERY ||
         Math.hypot(ears.x - near.x, ears.y - near.y) >= NEAR_MOVED
       ) {
-        const water = waterNear(ears.x, ears.y, WATER_REACH).map((w) => ({
+        const water = waterNear(ears.x, ears.y, WATER_REACH, around.discharge).map((w) => ({
           ...w,
           r: Math.hypot(w.x - ears.x, w.y - ears.y, w.z + HEIGHT.water - ears.z),
         }))

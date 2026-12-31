@@ -70,16 +70,46 @@ louder.
 
 #### Water loudness
 
-**Water loudness** (`places/water.ts`): each reach's sound power Lw′ comes from the water's
-width (a stand-in for discharge) and its grade smoothed over ±40 m (rapids against calm
-reaches), calibrated at 2 m from the bank: the Torrente Lucido ≈ 70 dB(A) in rapids and ≈ 62 on
-calm reaches, the 8 m torrents ≈ 64, the 4 m named streams ≈ 55, the unnamed 2 m gullies ≈ 40.
-Drinking fountains, taps and the Fontana di Aiola lavoir are point sources of 65 dB(A) at 1 m,
-and the Cascata di Equi (hard-coded at (1835, 530): only the raw OSM has it) one of 80. Bodies
-within 400 m are looked up; those under 13 dB(A) at the ears, even in the clear, are left out:
-the cull at the still night's floor (`NIGHT_DB` − 15), so a stream does not vanish at night.
-The loudness does not follow what the rivers carry ([water.md](../water.md)): a spate sounds as the
-river does at its usual flow, and the water's voice stands at the built surface `Water.z`.
+**Water loudness** (`places/water.ts`): each reach's sound power Lw′ at the rivers' usual flow
+comes from the water's width (the wider rivers carry more) and its grade smoothed over ±40 m
+(rapids against calm reaches), calibrated at 2 m from the bank: the Torrente Lucido ≈ 70 dB(A) in
+rapids and ≈ 62 on calm reaches, the 8 m torrents ≈ 64, the 4 m named streams ≈ 55, the unnamed
+2 m gullies ≈ 40. Drinking fountains, taps and the Fontana di Aiola lavoir are point sources of
+65 dB(A) at 1 m, and the Cascata di Equi (hard-coded at (1835, 530): only the raw OSM has it) one
+of 80 at the usual flow. What the rivers carry moves all but the fountains
+([A spate's loudness](#a-spates-loudness)). Bodies within 400 m are looked up, and over its last
+50 m each fades out (`EDGE`: its power times a smoothstep to 0 at 400 m), so a river in spate,
+still loud there in the open, does not stop at the edge; those under 13 dB(A) at the ears, even in
+the clear, are left out: the cull at the still night's floor (`NIGHT_DB` − 15), so a stream does
+not vanish at night. The water's voice stands at the built surface `Water.z`.
+
+#### A spate's loudness
+
+**A spate's loudness** (`spateDb` in `places/water.ts`): the rivers, the streams and the Cascata
+play 10 dB louder for each tenfold of what they carry over their usual flow, up to the median
+year's highest flow; the fountains run from springs and mains, as loud whatever the weather. One
+catchment model runs every reach ([The rivers' flow](../water/flow.md)), so each carries the same
+share of its usual flow: the discharge per km² of catchment `Hear` reads from the sim's `Rivers`
+(`Heard.discharge`) over `DISCHARGE.usual`, the flow the model's rivers run above half the time
+(4.51 m³/s at Soliera).
+
+The law is the sound power growing as the water does: Osborne et al. (2021) heard every reach of
+the River Washburn about 20 dB louder (18–21 dB SPL in the 0.05–1 kHz band, by the size of its
+rocks) near bankfull, 8.55 m³/s, than at 0.08 the same day, 10 dB a decade. It holds to
+`DISCHARGE.yearly`, the median year's highest flow (217 m³/s at Soliera): the measurements reach
+no higher, and past the banks the rocks that break the water drown (Osborne et al. 2022 found the
+sound–stage curve kinks once the flow tops its obstacles). Against the usual flow the rivers play
+6.9 dB under in a dry summer's lowest weeks (0.93 m³/s, exceeded 355 days a year), 10.3 dB under
+at the 30 years' lowest (0.42), 10 dB over at ten times the usual flow (45 m³/s, exceeded 8 days
+a year) and 16.8 dB over from the yearly flood on (exceeded a few hours a year). The mix plays
+0.6 dB for each dB (`mixGain`): on a bank 15 m from the Lucido its voice's gain is −1.2 dB at the
+usual flow, −5.3 in the dry summer, +4.8 at ten times it and +8.9 in the yearly flood.
+
+A spate keeps the usual flow's colour (`flow`, from the width and the grade): the measurements
+give no one law for it (the band that follows the stage best differs from site to site, Osborne
+et al. 2021), and the synth's `flow` brightens the river as it rises (its A-weighted centroid from
+1.5 kHz at 0.1 to 2.4 kHz at 1, the kit's noises through the voice's filters), so a spate plays
+the usual flow's voice, louder.
 
 #### The reaches come from the tiles
 

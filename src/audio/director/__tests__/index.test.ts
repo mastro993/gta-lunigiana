@@ -6,8 +6,9 @@ import { treesIn } from "../../../sim/map/index.ts"
 import { surfaceAt } from "../../../sim/map/surface.ts"
 import { VEHICLES, type VehicleModel } from "../../../sim/vehicles.ts"
 import { followYaw, QUARTER, screenAxes } from "../../../sim/view.ts"
+import { DISCHARGE } from "../../../sim/water/flow.ts"
 import { hash01 } from "../../../tools/geometry.ts"
-import { AMBIENT_DB, CABIN, dbToGain, gainToDb, SPEED_OF_SOUND } from "../../acoustics.ts"
+import { AMBIENT_DB, CABIN, dbToGain, gainToDb, mixGain, SPEED_OF_SOUND } from "../../acoustics.ts"
 import { skyAt } from "../../index.ts"
 import { bells, streetAt, wallAt } from "../../places.ts"
 import { breakQuiet } from "../../synth/breaks.ts"
@@ -887,6 +888,24 @@ test("the valley is never silent: in Monzone's sheltered street the wind blows a
     `${near.gain} vs ${behind.gain}`,
   )
   assert.ok(near.cutoff > 2 * behind.cutoff, `${near.cutoff} vs ${behind.cutoff} Hz`)
+})
+
+test("in a spate the Lucido 15 m away plays as much louder as the mix lets a source grow by its rise, and as much softer at low water, its voice otherwise the same", () => {
+  const lucido = (discharge: number) => {
+    const bank = rig()
+    bank.hear(world(BANK, { discharge }), 2)
+    return bank.held().get("water:Torrente Lucido")!
+  }
+  const usual = lucido(DISCHARGE.usual)
+  for (const discharge of [DISCHARGE.yearly, DISCHARGE.usual / 4]) {
+    const now = lucido(discharge),
+      db = 10 * Math.log10(discharge / DISCHARGE.usual)
+    assert.deepEqual(now.sound, usual.sound)
+    assert.ok(
+      Math.abs(now.at.gain / usual.at.gain / (mixGain(db, 0) / mixGain(0, 0)) - 1) < 1e-9,
+      `${discharge}: ${gainToDb(now.at.gain / usual.at.gain)} dB`,
+    )
+  }
 })
 
 test("twenty running cars around: only the eight loudest, nearest engines play, and near-equals do not swap", () => {

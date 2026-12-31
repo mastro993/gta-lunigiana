@@ -50,8 +50,13 @@ The test holds the year's mean within 10 %, each month within 1.5 times above an
 (December and January run 21 % and 42 % low: the gauge's winters carry the autumn's water over,
 January's runoff 1.45 times its rain), November to February above three times July and August,
 and the duration curve within 25 %. Its highest hourly flow in the 30 years is 357 m³/s, its
-median year's highest 219 m³/s; the gauge's highest daily mean over its years is 242 m³/s and its
+median year's highest 217 m³/s; the gauge's highest daily mean over its years is 242 m³/s and its
 record flood 688 m³/s (16 November 1968).
+
+The audio reads two of the model's flows (`DISCHARGE`, which the test holds within 2 %): the
+flow its rivers run above half the time, 4.51 m³/s at Soliera, the usual flow the water's
+loudness is calibrated at, and the median year's highest, past which a spate grows no louder
+([A spate's loudness](../audio/propagation.md#a-spates-loudness)).
 
 Six game hours of settled rain on a new game (seed 3, 22 October) raise the flow at Soliera from
 6.3 m³/s to 55.7; a clear day brings it back to 16.3 in 12 game hours and 8.5 in 24.

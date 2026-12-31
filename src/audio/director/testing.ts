@@ -17,6 +17,7 @@ import { NO_SNOW } from "../../sim/sky/climate.ts"
 import { initialWeather } from "../../sim/sky/weather.ts"
 import { VEHICLES, type VehicleModel } from "../../sim/vehicles.ts"
 import { screenAxes } from "../../sim/view.ts"
+import { DISCHARGE } from "../../sim/water/flow.ts"
 import { skyAt } from "../index.ts"
 import { wallAt } from "../places.ts"
 import type { HeardTrain } from "../rail-types.ts"
@@ -310,7 +311,7 @@ export const beside = (s: number, metres: number) => {
   return { x: at.x + Math.sin(at.angle) * metres, y: at.y - Math.cos(at.angle) * metres }
 }
 
-/** The listener at `at` (in `car` when given, else on the highest ground there), with `more` of the world, at the tests' sky and weather unless it sets them. */
+/** The listener at `at` (in `car` when given, else on the highest ground there), with `more` of the world, at the tests' sky and weather and the rivers' usual flow unless it sets them. */
 export const world = (
   at: { readonly x: number; readonly y: number },
   more: Partial<Heard> = {},
@@ -326,6 +327,7 @@ export const world = (
   horn: false,
   sky: MORNING,
   weather: CALM,
+  discharge: DISCHARGE.usual,
   ...more,
 })
 /** `metres` from `from` toward `dir` (screen-right by default). */

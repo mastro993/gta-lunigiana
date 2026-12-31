@@ -97,7 +97,12 @@
   and the owl's 90. The roof has no model, so the Ape's open cab drums like the Panda's (its 6 dB
   cab lets the bed outside in louder anyway), and rain on water was tuned by measurement, not by
   ear.
-- **Water** loudness comes from width and grade, not discharge; the Cascata di Equi is hard-coded.
+- **Water** loudness at the usual flow comes from width and grade, not from each reach's own
+  catchment; a spate moves it by what the rivers carry but keeps the usual flow's colour
+  ([A spate's loudness](propagation.md#a-spates-loudness)); the Cascata di Equi is hard-coded.
+- **Water is looked for within 400 m:** a river in spate, still loud there in the open, fades out
+  over the lookup's last 50 m, faster than the open would take it: the Lucido in its yearly flood,
+  on the meadow north of Monzone, from −14 dB of gain at 360 m to −45 at 391 m, gone at 394.
 - **Stereo** is a pan along the screen's right axis, with no front or back. On foot it follows the
   view's quarter turns, not the camera's eased swing between them; driving it follows the car's
   heading, half a second ahead of the view in a steady turn; getting out, it jumps to the seat
@@ -249,7 +254,8 @@ Maekawa's barrier chart (diffraction), Thomas et al. 2013 (reverb in streets and
 Picaut et al. 2005 (a street's reverb time), Huisman and Attenborough 1991 (forest reverb), Pieren
 and Wunderli 2011 (cliff echoes), Wunderli and Salomons 2009 (forest edges), ITU-R BT.1359 (audio
 lag), D.M. 20/03/1979 (the siren), CNOSSOS-EU (tyre rolling noise), Harmonoise D09 and Freitas et
-al. 2009 (tyres on a wet road), van den Doel 2005 (bubbles), Farnell, *Designing Sound* (footsteps,
+al. 2009 (tyres on a wet road), Osborne et al. 2021 and 2022 (a river's sound and its flow), van
+den Doel 2005 (bubbles), Farnell, *Designing Sound* (footsteps,
 wind, rain), Peterson and Barney 1952 (vowel formants), Arnal et al. 2015 (the roughness of
 screams), Dolbear's law (cricket rate) and Friedlander's form of a blast wave (the explosion's
 crack). For the weather: Few 1969 and Hill 1968 (thunder's string of pearls and its channel),
