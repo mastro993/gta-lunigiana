@@ -94,9 +94,12 @@
   included (without the straight side, a 0.48 m crack); a painted line over a fold of its ribbon
   cut along it 2 cm over both sides, and whole over one plane; and round the west mouths of
   Fivizzano's underpass
-  under the SS63 and of Sarzana's service tunnel 376037643, the roads at grade over the terrain
+  under the SS63 and of Sarzana's service tunnel 376037643 and the mouth of Via Tavolara's tunnel
+  205903868, the roads at grade over the terrain
   and their lines over their ribbons (`checkLaid`; read at their corners alone, the SS63's centre
-  line sank 0.13 m under its ribbon and the mesh stood 0.56 m through the footway 1462688623).
+  line sank 0.13 m under its ribbon and the mesh stood 0.56 m through the footway 1462688623; with
+  the section before its approach's 87° bend kept, the folded quad stood 9.6 cm over the centre
+  line past it).
 - `src/render/__tests__/stations.test.ts`, over the stations within 4 km of Monzone station
   (Monzone's, Gragnola's and Equi Terme's): the platforms' tops following the rail profile, their
   yellow lines, nothing standing in a train's way, one name board per platform people wait on,
