@@ -39,8 +39,7 @@ adds its quarries, rock (`rock`), sparse vegetation (`sparse`), pastures (`grass
 `mixed`: `WOODS` in `kinds.ts`), its olive groves (`olive`) and its vineyards (`vineyard`). The land
 cover's raster fills the woods first, broadleaf then conifer and mixed over it, and every other area
 over them by kind (`FILL` in `src/sim/map/raster.ts`; the minimap, the full map and `preview-map`
-paint in that order too, `fillRank`, grassland and residential land in the play area's grass, so a
-park over residential land shows as on the ground), so a UCS conifer wood inside OSM's forest makes
+paint in that order too, `fillRank`, so a park over residential land shows as on the ground), so a UCS conifer wood inside OSM's forest makes
 it conifer, and a UCS wood holds only ground no OSM area claims. The vineyards and the olive groves
 come after the open covers (scrub, sparse ground, scree, rock, quarries), grassland, farmland and
 residential land, and a farmyard after them (a farm's yard, smaller than the land cover's half

@@ -56,8 +56,8 @@ The map itself is
 the build's overview, a picture of the whole play area (`overview.png` beside the map's tiles,
 [map.md](../map/files.md#the-overview)): drawing it from the vectors would need every tile's at once, and
 the game holds only those round the player. The overview is painted in the minimap's layers and
-order (`paintLayers` in `src/render/map-style.ts`, on grass over the play area and clipped to it,
-transparent outside it), but roads light (motorways and trunk roads yellow) and at least 1.5–3 px
+order (`paintLayers` in `src/render/map-style.ts`, on open land over the play area and clipped to it,
+transparent outside it), but roads opaque and at least 1.5–3 px
 wide by class (`OVERVIEW_MIN`: 3 motorway and trunk, 2.5 primary and secondary, 2 tertiary) so the
 network reads; both paint the roads narrowest class first, so the main roads lie on top at
 junctions and overpasses. Its look is that of a map about 820 CSS px on its long side, painted at

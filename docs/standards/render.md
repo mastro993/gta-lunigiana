@@ -26,6 +26,10 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   - **The coast** (2026-11-17): sand wet only under 0.2 m, the sea's foam a crisp band where it is
     under 0.3 m deep, river water the sea holds up in the sea's colours, and the clear colour and
     the maps' background past the play area left forest green.
+  - **The HUD maps** (2026-12-31): a stylised game atlas, not a satellite picture: the minimap
+    and the full map paint in their own colours (`PALETTE.map*`), open land sage, woods deeper
+    green, the towns blue-grey under slate buildings, water cyan, the sea deep blue and the roads
+    cream ([The minimap](../architecture/hud.md#the-minimap)).
   - **Tunnel mouths** (2026-12-20): open; the road or the track is seen running in under the
     throat's dark lining, and a car or a train going in, as far as the dark at the throat's far
     end.

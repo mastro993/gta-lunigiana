@@ -228,6 +228,30 @@ export const PALETTE = {
   kerb: 0xc4bfb2,
   rfiBlue: 0x0e518d,
   canopyGrey: 0x7c827f,
+  // The HUD maps' look (render/map-style), a stylised game atlas the user chose on 2026-12-31 in place of the land cover's
+  // own colours, which read as a satellite picture: design values, not measured. Open land sage, the fields olive, parks
+  // and scrub lighter and the woods deeper green; the towns' ground blue-grey under slate buildings, the works a shade
+  // darker, rock and gravel pale grey, a quarry paler; beaches tan; rivers and lakes cyan, a stream thinner than a pixel
+  // a muted blue-green near the land (in cyan, the mountains' thousands of streams drowned the map), the sea deep blue; the rail
+  // slate; the roads cream, the motorways and trunk roads white, the tracks grey-green.
+  mapLand: 0x6c9c8c,
+  mapFields: 0x7f9a74,
+  mapPark: 0x76a68c,
+  mapWood: 0x5f9078,
+  mapWoodDark: 0x568770,
+  mapTown: 0xa4acb4,
+  mapWorks: 0x9aa1ab,
+  mapRock: 0xb9bfbf,
+  mapQuarry: 0xd3d6d4,
+  mapSand: 0xcdb98e,
+  mapWater: 0x44a4cc,
+  mapStream: 0x62a2a8,
+  mapSea: 0x2c84ac,
+  mapBuilding: 0x7b87a3,
+  mapRail: 0x5d6679,
+  mapRoad: 0xece8dc,
+  mapMotorway: 0xffffff,
+  mapTrack: 0xbcc4b8,
 } as const satisfies Record<string, number>
 
 /** `#rrggbb` CSS string of a palette (or any sRGB hex) colour. */

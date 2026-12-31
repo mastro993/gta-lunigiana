@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { AREA_KINDS, ROAD_CLASSES } from "../../sim/map/kinds.ts"
 import { type MapPen, overviewRoad, paintLayers } from "../map-style.ts"
 import { PALETTE } from "../palette.ts"
 
@@ -30,18 +31,18 @@ test("paintLayers fills the areas in the land cover's order, whatever their orde
     1,
     overviewRoad,
   )
-  // The play area's grass, the wood, the pasture, the scrub over it, the residential land, the park over that.
+  // The play area's open land, the wood, the pasture, the scrub over it, the residential land, the park over that.
   assert.deepEqual(fills, [
-    PALETTE.grass,
-    PALETTE.forest,
-    PALETTE.grass,
-    PALETTE.forestLight,
-    PALETTE.grass,
-    PALETTE.forestLight,
+    PALETTE.mapLand,
+    PALETTE.mapWood,
+    PALETTE.mapLand,
+    PALETTE.mapPark,
+    PALETTE.mapTown,
+    PALETTE.mapPark,
   ])
 })
 
-test("paintLayers strokes every stream and river in one opaque water colour, at least 1 px wide, so crossings never darken", () => {
+test("paintLayers strokes every stream and river opaque and at least 1 px wide, so crossings never darken, a stream under a pixel in the muted stream colour", () => {
   const strokes: Array<{ readonly width: number; readonly hex: number; readonly alpha: number }> =
     []
   const pen: MapPen = {
@@ -67,9 +68,9 @@ test("paintLayers strokes every stream and river in one opaque water colour, at 
     overviewRoad,
   )
   assert.deepEqual(strokes, [
-    { width: 1, hex: PALETTE.waterShallow, alpha: 1 },
-    { width: 1, hex: PALETTE.waterShallow, alpha: 1 },
-    { width: 3, hex: PALETTE.waterShallow, alpha: 1 },
+    { width: 1, hex: PALETTE.mapStream, alpha: 1 },
+    { width: 1, hex: PALETTE.mapStream, alpha: 1 },
+    { width: 3, hex: PALETTE.mapWater, alpha: 1 },
   ])
 })
 
@@ -124,4 +125,35 @@ test("paintLayers strokes a road in a tunnel dashed in its own look along its wh
     strokes.every(({ pts }) => pts.every((v, k) => k % 2 === 1 || v <= 172.001)),
     "along the line",
   )
+})
+
+test("the maps paint every area, line and building in their own stylised colours (`PALETTE.map*`), none of the land cover's, so they read as a game atlas and not a satellite picture", () => {
+  const mapHexes = new Set<number>(
+    Object.entries(PALETTE)
+      .filter(([name]) => name.startsWith("map"))
+      .map(([, hex]) => hex),
+  )
+  const used: Array<number> = []
+  const pen: MapPen = {
+    clip: () => {},
+    fill: (_rings, hex) => used.push(hex),
+    stroke: (_pts, _width, hex) => used.push(hex),
+  }
+  const ring = [square(0, 0, 10, 10)]
+  paintLayers(
+    pen,
+    {
+      outline: ring,
+      areas: AREA_KINDS.map((kind) => ({ kind, rings: ring })),
+      water: [{ w: 2, pts: [0, 5, 10, 5] }],
+      rail: [{ pts: [0, 2, 10, 2] }],
+      roads: ROAD_CLASSES.map((cls) => ({ cls, w: 5, pts: [0, 8, 10, 8] })),
+      buildings: [{ outer: square(2, 2, 4, 4) }],
+    },
+    1,
+    overviewRoad,
+  )
+  assert.ok(used.length > AREA_KINDS.length)
+  const strays = used.filter((hex) => !mapHexes.has(hex)).map((hex) => hex.toString(16))
+  assert.deepEqual(strays, [])
 })

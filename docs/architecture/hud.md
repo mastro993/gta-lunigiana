@@ -80,18 +80,23 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   blit instead of leaving a seam (0.36 MP, 1.45 MB). One canvas of the whole region would pass
   Safari's 16.7 MP limit as the map grows (Lunigiana's was already 2340 × 3000 px, 7 MP). A tile
   is painted from that tile's own vectors (`tileLayers`: its areas (the lakes and river polygons
-  over the land, the gravel bars over those and the sea, in `seaDeep`, last, its pieces as one
-  fill, as they meet edge to edge on the tile lines; a beach in `sand`),
+  over the land, the gravel bars over those and the sea, in `mapSea`, last, its pieces as one
+  fill, as they meet edge to edge on the tile lines; a beach in `mapSand`),
   water, roads and buildings, every
   one within the tiles' 32 m halo of its square, in the whole map's order, the roads' attributes
   from `MAP.roads`) and the global rail whose boxes reach it (± 1 px and 20 m, the widest stroke's
   half, inside the halo, so the tile holds every feature its canvas can show), in the minimap's
-  look (`src/render/map-style.ts`, which the full map's overview and detail share: water in one
-  opaque colour at least 1 px wide, since a faded stream showed darker wherever two strokes
-  overlapped; a road in a tunnel dashed in its own look along its whole line, its dashes and the
+  look (`src/render/map-style.ts`, which the full map's overview and detail share: a stylised
+  game atlas in the maps' own colours, `PALETTE.map*`, which the user chose over the land cover's
+  colours, as those read as a satellite picture: open land sage, fields olive, parks and scrub
+  lighter and woods deeper green, the towns' ground blue-grey under slate buildings, rivers and
+  lakes cyan, the sea deep blue, and roads by class, `mapRoadHex`, cream with motorways and trunk
+  roads white and tracks grey-green; water opaque and at least 1 px wide, since a faded stream
+  showed darker wherever two strokes overlapped, and a stream under a pixel wide in a muted
+  blue-green, `mapStream`, since in cyan the mountains' thousands of streams drowned the map; a road in a tunnel dashed in its own look along its whole line, its dashes and the
   gaps between them each twice its width and 2 px long from its first vertex, `dashesOf`, so the
   SR445 reads unbroken through its tunnel by Groppoli; a path in a tunnel, as every path, left
-  out), on grass over the play area and clipped to it (`MAP.outline`: an area reaches the built
+  out), on open land over the play area and clipped to it (`MAP.outline`: an area reaches the built
   terrain's box, an L's notch included). It is painted once the player comes within 1 km of it
   along either axis and the tile is
   in memory (`residentTile`): one a frame, nearest first. The minimap never asks for a tile; the

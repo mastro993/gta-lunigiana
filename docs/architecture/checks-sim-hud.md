@@ -242,7 +242,7 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   render plans every chunk once; in `src/sim/__tests__` a teleport into the notch is dropped,
   herds keep to the L, and so do pigs where every pen in their reach lies in the notch; in
   `src/sim/sky/__tests__` bolts strike only the L; in `src/hud/__tests__` the minimap paints only
-  listed tiles and lays its grass on the L and clips to it (the overview's transparency outside
+  listed tiles and lays its open land on the L and clips to it (the overview's transparency outside
   the L is in `src/tools/__tests__/overview.test.ts`); in `src/audio/places/__tests__` no owl
   perches on an unlisted tile. In `src/sim/map/__tests__` a vector lookup in the notch reads the
   vectors of the listed tiles round it, merged.
@@ -296,12 +296,13 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   palette and clear ground, and the plugin that emits and serves it (`vite-overview.long-test.ts`:
   a build with the project's config holds both maps' under hashed names, listed in `sw.js`);
   `src/tools/__tests__/overview.test.ts` and `paint-raster.test.ts`: the overview's size under
-  Safari's 16.7 MP, the full map's look in it (grass on the play area only, roads by class
+  Safari's 16.7 MP, the full map's look in it (open land on the play area only, roads by class
   narrowest first, a tunnel dashed, buildings on top, the sea's pieces with no seam on the tile
   lines between them), the same bytes every run, and the raster
   painter's fills, strokes and clips; `src/render/__tests__/map-style.test.ts`: the areas in the
   land cover's order, the water opaque, and a road in a tunnel dashed in its own look from its
-  start, half its line drawn, a path in a tunnel left out;
+  start, half its line drawn, a path in a tunnel left out, and every fill and stroke in the maps'
+  own colours (`PALETTE.map*`), none of the land cover's;
   `src/hud/__tests__/touch.test.ts`: the stick and buttons as keys, a hidden control letting go
   of its key, and in a train only ◀ ▶ hidden (read from hud.css and
   index.html, and marked by `draw` on the controls, `data-vehicle="train"`).

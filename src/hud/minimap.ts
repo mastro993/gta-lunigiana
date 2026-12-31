@@ -9,8 +9,13 @@
  *
  * @module hud/minimap
  */
-import { roadHex } from "../render/lines.ts"
-import { faded, type MapLayers, paintLayers, type RoadLook } from "../render/map-style.ts"
+import {
+  faded,
+  type MapLayers,
+  mapRoadHex,
+  paintLayers,
+  type RoadLook,
+} from "../render/map-style.ts"
 import { css, PALETTE } from "../render/palette.ts"
 import type { TileVectors } from "../sim/map/format/tile-file.ts"
 import { MAP, type Road, wholeRoad, TILE } from "../sim/map/index.ts"
@@ -64,12 +69,13 @@ const boxOf = (flat: ArrayLike<number>): Box => {
 /** The rail's boxes, in `MAP.rail` order (the rail is global: a tile paints the pieces reaching it); made on first use. */
 let railBoxes: ReadonlyArray<Box> | undefined
 
-/** The minimap's roads: in their surface's colour, at least 1 px wide and fading where thinner (`faded`). */
-const minimapRoad: RoadLook<Road> = (road, _, scale) => faded(road.w * 1.6, scale, roadHex(road))
+/** The minimap's roads: in their class's colour (`mapRoadHex`), at least 1 px wide and fading where thinner (`faded`). */
+const minimapRoad: RoadLook<Road> = (road, cls, scale) =>
+  faded(road.w * 1.6, scale, mapRoadHex(cls))
 
 /**
  * Paints `layers` (a tile's features, `tileLayers`) in the minimap's look north-up at `scale` px/m,
- * with the map point `corner` (its west edge and north edge, m) at canvas pixel (ox, oy), on grass
+ * with the map point `corner` (its west edge and north edge, m) at canvas pixel (ox, oy), on open land
  * over the play area and clipped to it (`paintLayers`: the areas reach the built terrain's box,
  * which an L's notch lies in). Lines stay at least 1 px wide; those thinner than that at this scale
  * fade instead. Roads are painted narrowest class first, as `road` says (the minimap's look; the

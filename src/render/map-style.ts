@@ -1,7 +1,7 @@
 /**
  * How the HUD's maps look, shared by the minimap (src/hud/minimap.ts, painting a tile's canvas) and
  * the full map's overview, which the build bakes into a raster (src/tools/overview.ts): the layers
- * in order (the play area's grass, then areas, water, rail, roads narrowest class first so the main
+ * in order (the play area's open land, then areas, water, rail, roads narrowest class first so the main
  * roads lie on top at junctions and overpasses, a road in a tunnel dashed, buildings), their colours
  * and their widths, drawn through a pen (a canvas, or the build's raster). It imports no module
  * that decodes the map, so the build can paint before the map exists.
@@ -19,39 +19,40 @@ import { fillRank } from "../sim/map/raster.ts"
 import { PALETTE } from "./palette.ts"
 
 /**
- * Area fills. Grassland and residential land take the play area's grass, so they paint over a wood
- * under them (a UCS wood under OSM's grassland) as the land cover's raster does.
+ * Area fills, in the maps' own stylised colours (`PALETTE.map*`), not the land cover's: open land
+ * sage, fields olive, woods deeper, towns blue-grey. Grassland takes the play area's land, so it
+ * paints over a wood under it (a UCS wood under OSM's grassland) as the land cover's raster does.
  */
 const AREA_HEX = {
-  grassland: PALETTE.grass,
-  piste: PALETTE.grass,
-  residential: PALETTE.grass,
-  forest: PALETTE.forest,
-  conifer: PALETTE.conifer,
-  mixed: PALETTE.forestDark,
-  cemetery: PALETTE.plasterGrey,
-  pitch: PALETTE.forestLight,
-  park: PALETTE.forestLight,
-  parking: PALETTE.asphaltWorn,
-  vineyard: PALETTE.grassDry,
-  farmland: PALETTE.grassDry,
-  farmyard: PALETTE.dirtTrack,
-  industrial: PALETTE.stoneMid,
-  platform: PALETTE.asphaltWorn,
-  school: PALETTE.grass,
-  ruins: PALETTE.stoneMid,
-  paved: PALETTE.asphaltWorn,
-  quarry: PALETTE.marbleWhite,
-  rock: PALETTE.limestone,
-  scree: PALETTE.stoneLight,
-  sparse: PALETTE.grassDry,
-  scrub: PALETTE.forestLight,
-  pebble: PALETTE.limestone,
-  river: PALETTE.waterShallow,
-  lake: PALETTE.waterShallow,
-  olive: PALETTE.olive,
-  sea: PALETTE.seaDeep,
-  sand: PALETTE.sand,
+  grassland: PALETTE.mapLand,
+  piste: PALETTE.mapLand,
+  residential: PALETTE.mapTown,
+  forest: PALETTE.mapWood,
+  conifer: PALETTE.mapWoodDark,
+  mixed: PALETTE.mapWoodDark,
+  cemetery: PALETTE.mapTown,
+  pitch: PALETTE.mapPark,
+  park: PALETTE.mapPark,
+  parking: PALETTE.mapWorks,
+  vineyard: PALETTE.mapFields,
+  farmland: PALETTE.mapFields,
+  farmyard: PALETTE.mapFields,
+  industrial: PALETTE.mapWorks,
+  platform: PALETTE.mapWorks,
+  school: PALETTE.mapTown,
+  ruins: PALETTE.mapRock,
+  paved: PALETTE.mapWorks,
+  quarry: PALETTE.mapQuarry,
+  rock: PALETTE.mapRock,
+  scree: PALETTE.mapRock,
+  sparse: PALETTE.mapLand,
+  scrub: PALETTE.mapPark,
+  pebble: PALETTE.mapRock,
+  river: PALETTE.mapWater,
+  lake: PALETTE.mapWater,
+  olive: PALETTE.mapFields,
+  sea: PALETTE.mapSea,
+  sand: PALETTE.mapSand,
 } as const satisfies Record<AreaKind, number>
 
 /** The full map's least road width by class, px (the rest: 1.5), so the main roads stand out at a few pixels per hundred metres. */
@@ -86,7 +87,7 @@ interface PaintRoad {
 
 /** The features a paint draws, each layer in the whole map's order (a tile's paint: the tile's, still in that order). */
 export interface MapLayers<R extends PaintRoad = PaintRoad> {
-  /** The play area (`MAP.outline`): the paint lays grass over it and clips to it. */
+  /** The play area (`MAP.outline`): the paint lays open land over it and clips to it. */
   readonly outline: Rings
   readonly areas: ReadonlyArray<{ readonly kind: string; readonly rings: Rings }>
   readonly water: ReadonlyArray<{ readonly w: number; readonly pts: ReadonlyArray<number> }>
@@ -118,14 +119,17 @@ export const faded = (width: number, scale: number, hex: number, min = 1): Strok
   alpha: Math.min(1, Math.max(0.3, (width * scale) / min)),
 })
 
-/** The full map's roads: light (tracks paler, motorways and trunk roads yellow), opaque and at least `OVERVIEW_MIN` px wide. */
+/** A road's colour on both maps by its class: cream, motorways and trunk roads white, tracks grey-green. */
+export const mapRoadHex = (cls: RoadClass): number =>
+  cls === "track"
+    ? PALETTE.mapTrack
+    : cls === "motorway" || cls === "trunk"
+      ? PALETTE.mapMotorway
+      : PALETTE.mapRoad
+
+/** The full map's roads: in their class's colour (`mapRoadHex`), opaque and at least `OVERVIEW_MIN` px wide. */
 export const overviewRoad: RoadLook<PaintRoad> = (road, cls, scale) => ({
-  hex:
-    cls === "track"
-      ? PALETTE.stoneLight
-      : cls === "motorway" || cls === "trunk"
-        ? PALETTE.signYellow
-        : PALETTE.limestone,
+  hex: mapRoadHex(cls),
   width: Math.max(OVERVIEW_MIN[cls] ?? 1.5, road.w * 1.6 * scale),
   alpha: 1,
 })
@@ -177,11 +181,12 @@ const roadOrder = (roads: ReadonlyArray<{ readonly cls: string }>): Array<number
     .map(([, k]) => k)
 
 /**
- * Paints `map` at `scale` px/m with `pen`: grass over the play area, clipped to it, then the areas
+ * Paints `map` at `scale` px/m with `pen`: open land over the play area, clipped to it, then the areas
  * (even-odd, in the order the land cover's raster fills them, `fillRank`: the woods first, the
  * rest of the land by kind, a beach's sand over the open ground but under the rock and all after
  * it, the lakes and river polygons over the land, a river's gravel bars over them, and the sea
- * last, its pieces as one fill), the water (opaque, at least 1 px wide), the rail out of tunnels (`faded`), the roads,
+ * last, its pieces as one fill), the water (opaque, at least 1 px wide, a stream thinner than that in
+ * `mapStream`), the rail out of tunnels (`faded`), the roads,
  * paths left out (`roadOrder`, each as `road` says, a road in a tunnel dashed in its own look: `dashesOf`), and the buildings' outer rings (non-zero).
  */
 export const paintLayers = <R extends PaintRoad>(
@@ -191,7 +196,7 @@ export const paintLayers = <R extends PaintRoad>(
   road: RoadLook<R>,
 ): void => {
   pen.clip(map.outline)
-  pen.fill(map.outline, PALETTE.grass, "evenodd")
+  pen.fill(map.outline, PALETTE.mapLand, "evenodd")
   // each pass in the layer's order (a stable sort)
   const areas = [...map.areas].sort((a, b) => fillRank(a.kind) - fillRank(b.kind))
   let sea = false
@@ -214,10 +219,15 @@ export const paintLayers = <R extends PaintRoad>(
   }
   const line = (pts: ReadonlyArray<number>, { hex, width, alpha }: Stroke) =>
     pen.stroke(pts, width, hex, alpha)
-  // Water in one colour, opaque: faded streams darkened where they crossed or met a river.
+  // Water opaque, as faded streams darkened where they crossed or met a river; a stream under a pixel
+  // wide in a muted colour, as in cyan the mountains' thousands of streams drowned the map.
   for (const w of map.water)
-    line(w.pts, { hex: PALETTE.waterShallow, width: Math.max(1, w.w * scale), alpha: 1 })
-  for (const r of map.rail) if (r.tunnel !== true) line(r.pts, faded(2, scale, PALETTE.stoneDark))
+    line(w.pts, {
+      hex: w.w * scale < 1 ? PALETTE.mapStream : PALETTE.mapWater,
+      width: Math.max(1, w.w * scale),
+      alpha: 1,
+    })
+  for (const r of map.rail) if (r.tunnel !== true) line(r.pts, faded(2, scale, PALETTE.mapRail))
   for (const k of roadOrder(map.roads)) {
     const r = map.roads[k]!,
       cls = classOf(r.cls)
@@ -227,5 +237,5 @@ export const paintLayers = <R extends PaintRoad>(
       for (const dash of dashesOf(r.pts, (2 * look.width + DASH_PAD) / scale)) line(dash, look)
     else line(r.pts, look)
   }
-  for (const b of map.buildings) pen.fill([b.outer], PALETTE.roofTile, "nonzero")
+  for (const b of map.buildings) pen.fill([b.outer], PALETTE.mapBuilding, "nonzero")
 }
