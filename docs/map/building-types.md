@@ -87,7 +87,7 @@ no bore, motorway or trunk road), the longest of those a metre apart; a building
 door on its longest unshared wall. The front stands on its road's street, or where that road is an
 unnamed path, a sidewalk or a cycleway along a street, on the nearest named street whose line runs
 within 12 m of the path's where the front faces it, at less than 40° to it, or to either leg where
-the path turns a corner there (`BESIDE`, `ALONG`): a path keeps OSM's name alone ([Roads](features-roads.md)), and the homes on the sidewalks of
-Sarzana's Viale della Pace and on Cesena's cycleways would stand on no street. A crossing runs
-across its street, and a path through a block of flats has none within reach, so their homes stand
-on none.
+the path turns a corner there (`BESIDE`, `ALONG`): a path keeps OSM's name alone
+([Roads](features-roads.md)), and the homes on the sidewalks of Sarzana's Viale della Pace and on
+Cesena's cycleways would stand on no street. A crossing runs across its street, and a path through
+a block of flats has none within reach, so their homes stand on none.
