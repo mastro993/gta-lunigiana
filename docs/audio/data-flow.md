@@ -260,7 +260,7 @@ The events are transient, and the audio host never writes the world.
   pair no longer talks;
 - animals: each animal's last call, and the calls waiting for their frame;
 - trains: nothing of their own. Each train's rolling voice keeps, per axle, the s up to which its
-  clacks are scheduled (in the voice, `synth/rail.ts`), so each joint clacks once per pass;
+  clacks are scheduled (in the voice, `synth/rail.ts`), so each switch clacks once per pass;
 - the valley: the water, farm dogs and owls near the ears (looked up again every 0.25 s or 2 m),
   the eased street, the loudest water heard last frame, each owl's last call, the last bell ring
   (the game's day and hour) and its strokes to come;

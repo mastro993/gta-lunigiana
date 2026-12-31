@@ -175,9 +175,10 @@
   train's levels from its cab tuned to a car's seat (TSI lets a cab reach 78 dB(A)), the tunnel's
   0.1 dB a metre and its 400 m silence guesses. No ATR 220 recording was measured; only the bell
   was.
-- **The track's joints are a guess.** A joint every 36 m along every line (`JOINT`): the
-  Lucca–Aulla line's own rail (jointed or long welded) is unverified; a welded line would clack
-  only at its switches and insulated joints.
+- **A welded line's insulated joints are left out.** The rails clack only at a line's switches,
+  as on long welded rail ([Trains and level crossings](vehicles.md#trains-and-level-crossings));
+  the glued insulated joints that end a signalling block, a small gap in the welded rail, are not
+  in the map, so they never clack.
 - **A train does not raise the masking floor.** A passing train masks no birds or steps, as no
   vehicle does.
 - **A train's power packs and horn change places at a portal**: each is heard where it is until
@@ -217,7 +218,7 @@ Where to tune:
 | `src/audio/index.ts` | when a still vehicle is heard (`STILL`), when its wheels are off the ground (`AIRBORNE`), the zone of each face that strikes the ground |
 | `src/audio/rail.ts` | a train's revs from its power (`trainRevs`), what a train struck sounds like (`STEEL`) and its own body in a crash (`TRAIN_BODY`) |
 | `src/audio/director/rail.ts` | a train's source heights over its rail head (`OVER_RAIL`), the crossing bell's (`BELL_HEIGHT`), the tunnel's loss a metre (`TUNNEL_DB`) and the depth past which nothing is heard (`DEEP`) |
-| `src/audio/places/track.ts`, `src/audio/synth/rail.ts` | how near a piece's end must lie to a line to be a switch (`ON`); the joints' spacing (`JOINT`), a bogie's wheelbase (`WHEELBASE`), the wheels' nominal speed (`RAILS_TOP`), the roughness the roar follows (`ROUGHNESS`), the clacks' lookahead and speed, the layers' gains (`ROAR`, `RUMBLE`, `CRACK`, `THUMP`), the squeal's bands and gain |
+| `src/audio/places/track.ts`, `src/audio/synth/rail.ts` | how near a piece's end must lie to a line to be a switch (`ON`); a bogie's wheelbase (`WHEELBASE`), the wheels' nominal speed (`RAILS_TOP`), the roughness the roar follows (`ROUGHNESS`), the clacks' lookahead and speed, the layers' gains (`ROAR`, `RUMBLE`, `CRACK`, `THUMP`), the squeal's bands and gain |
 | `src/audio/synth/crossing.ts`, `src/audio/synth/horns.ts` | the bell's measured partials (`PARTIALS`), its stroke (`STROKE`) and click; the train horn's tones (`TRAIN_TONES`), voicing and attack (`TRAIN_HORN`), an AI train's blasts (`LONG_BLAST`, `ALARM`) |
 | `src/audio/director/vehicles.ts` | when tyres roll and how long a skid holds, the beeper sounds, a hit crashes, clunks or scrapes, hits merge; the ground's materials; the groan and door timings; how much of the cabin the own horn and siren pass |
 | `src/audio/director/people.ts` | jumps, running, the robbed driver's radius (`THIEF_NEAR`), the cue gap (`CUE_GAP`), who screams (`SCREAMERS`), how often gatherers speak (`HELP_RATE`), how near a victim lies (`BODY_NEAR`), the lines a frame (`LINES_PER_FRAME`, `STALE`) |
@@ -242,7 +243,10 @@ limits), TSI HS RST 2008/232 and EN 15153-2 (the horn's tones and level), UIC 64
 Regolamento Segnali art. 5 and 7 (when a driver whistles, the alarm), DPR 495/1992 art. 186 (the
 bell heard from 100 m), the Wegh eLCSP data sheet (the bell's 90 dB at 1 m), a Commons recording
 of an Italian crossing's bell (CC BY-SA 4.0, measured for its partials and stroke, not shipped),
-MAN (the D2876's 1800 rpm) and pesa.pl (the ATR 220's length and layout).
+MAN (the D2876's 1800 rpm), pesa.pl (the ATR 220's length and layout), RFI's track design manual
+(RFI DTC SI M AR 01 001, as Italferr's 2022 designs for the Pontremolese quote it: running track is
+long welded rail) and Il Tirreno of 10 August 2015 (the Lucca–Aulla's rails from Fornaci di Barga to
+Aulla welded into long rail).
 
 Sources for the numbers: ISO 9613-1 (air absorption) and ISO 9613-2 (ground effect, foliage),
 Maekawa's barrier chart (diffraction), Thomas et al. 2013 (reverb in streets and in the open),

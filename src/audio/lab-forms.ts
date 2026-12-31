@@ -1,8 +1,8 @@
 /**
  * The audition page's controls (lab.ts): the menus and slider ranges of the params, and each kind's
  * params as first shown, a held voice's and a one-shot's. The crash and speech panels edit flat
- * forms (lab-rows.ts), and the rolling voice's only its speed: the train rolls on along a track of
- * joints as the page plays it.
+ * forms (lab-rows.ts), and the rolling voice's only its speed: the train rolls on over a switch
+ * every 36 m as the page plays it.
  *
  * @module audio/lab-forms
  */
@@ -100,7 +100,7 @@ export const RANGES: Readonly<Record<string, readonly [number, number, number] |
 /** A param's slider when nothing else is given: 0…1. */
 export const UNIT_RANGE = [0, 1, 0.01] as const
 
-/** The rolling voice's controls: its speed; the train rolls on along a track of joints (`railsAt`). */
+/** The rolling voice's controls: its speed; the train rolls on over a switch every 36 m (`railsAt`). */
 interface RailsForm {
   readonly kind: "rails"
   readonly v: number

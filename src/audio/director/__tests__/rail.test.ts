@@ -10,6 +10,7 @@ import { railBridge, RIOLO } from "../../../sim/rail/testing.ts"
 import { axesAt, followYaw } from "../../../sim/view.ts"
 import { dbToGain, gainToDb, panOf, spreading } from "../../acoustics.ts"
 import { skyAt } from "../../index.ts"
+import { switchesBetween } from "../../places/track.ts"
 import { heardCrossings, trainRevs } from "../../rail.ts"
 import { engineQuiet } from "../../synth/engine.ts"
 import { axleOffsets } from "../../synth/rail.ts"
@@ -80,12 +81,19 @@ test("a train's wheels are a line source: abreast its rear car it rolls about as
   const under = passing(beside(railBridge(), 0), railBridge())
   assert.ok(Math.abs(under - passing(beside(OPEN, 22), OPEN)) < 6, `${under}`)
   assert.ok(passing(beside(OPEN, 1.5), OPEN) - under > 10, `${under}`)
-  // The voice is given every axle and the joints around them.
-  const director = rig()
-  director.hear(world(beside(middle, 10), { trains: [t] }))
-  const rails = director.held().get("rails:1")!.sound
-  assert.ok(rails.kind === "rails" && rails.axles.length === axleOffsets("atr220").length)
-  assert.ok(rails.joints.some((s) => s % 36 === 0) && rails.v === FAST)
+  // The voice is given every axle and the switches round them: on open track none, as the rails are long welded, and over
+  // Gragnola's loop its switch.
+  const joints = (s: number) => {
+    const director = rig()
+    director.hear(world(beside(s, 10), { trains: [train(1, s, { v: FAST })] }))
+    const rails = director.held().get("rails:1")!.sound
+    assert.ok(rails.kind === "rails" && rails.axles.length === axleOffsets("atr220").length)
+    assert.equal(rails.v, FAST)
+    return rails.joints
+  }
+  assert.deepEqual(joints(OPEN), [])
+  const loop = switchesBetween(0, OPEN, LINE.length)[0]!
+  assert.deepEqual(joints(loop), [loop])
 })
 
 test("a train's brakes squeal braking to a stand, not at speed", () => {
