@@ -56,7 +56,7 @@ import {
   isShining,
   shineDefines,
 } from "./shine.ts"
-import { glslFloat as num, phaseLocked, SKY_UNIFORMS, TIME_WRAP } from "./uniforms.ts"
+import { glslFloat as num, SKY_UNIFORMS } from "./uniforms.ts"
 import {
   applyWater,
   WATER_ALPHA,
@@ -154,18 +154,22 @@ const CLOUD_SHADE = { thin: 0.65, thick: 1 } as const
 const SWAY = { from: 2, perMs: 0.03, most: 0.6 } as const
 /** How far the canopies lean downwind on screen, in sway amplitudes, at full crosswind. */
 const LEAN = 0.5
-/** The canopies' gust, rad/s: two sines locked to whole turns in TIME_WRAP. */
-const GUSTS = [phaseLocked(1.7), phaseLocked(3.1)] as const
 /**
- * A gust front rolling downwind: the first gust's wavelength along the wind, m (the second's in
- * the same time, so the front keeps its shape, crossing the woods at about 11 m/s), and each tree's
- * jitter on it, rad of the first gust, about ±4 m of the front (design values).
+ * The canopies' two gusts, whole turns of each as the front's phase runs once through FRONT_WRAP:
+ * the second turns 296 times for the first's 162, so the front keeps its shape and runs on across
+ * the wrap (in a wind of 10.8 m/s, 1.7 and 3.1 rad/s; design values).
+ */
+const GUST_TURNS = [162, 296] as const
+/**
+ * A gust front the wind carries downwind at its own speed: the first gust's wavelength along the
+ * wind, m (the second's 162/296 of it), and each tree's jitter on it, rad of the first gust, about
+ * ±4 m of the front (design values).
  */
 const GUST_FRONT = { wavelength: 40, jitter: 0.6 } as const
 /** The gust front's phase along the wind, rad of the first gust a metre downwind. */
 const FRONT_PER_M = (2 * Math.PI) / GUST_FRONT.wavelength
-/** `rollGusts` wraps the front's shift on this, rad of the first gust: both gusts turn whole times in it, as in TIME_WRAP. */
-const FRONT_WRAP = GUSTS[0] * TIME_WRAP
+/** `rollGusts` wraps the front's phase on this, rad of the first gust: both gusts turn whole times in it. */
+const FRONT_WRAP = 2 * Math.PI * GUST_TURNS[0]
 /** How far a tree bends against a broadleaf in leaf: an evergreen (a conifer, pine or olive) half as far, a bare deciduous tree's branches half as far again (design values). */
 const BENDS = { evergreen: 0.5, bare: 1.5 } as const
 
@@ -261,8 +265,9 @@ ${FLOOR_SEASON_PARS}
  * never shimmers) and the trunk under its base stays. The move is converted back into the model's
  * frame through its turned, leaned and scaled axes (the instance matrix is R·S: each axis i takes
  * mᵢ·w / |mᵢ|², so a leaning crown taller than it is wide moves level). The gust's phase runs
- * with the tree's place downwind (`GUST_FRONT`), so a gust rolls across the woods, and as the wind
- * turns the front swings round the player (`rollGusts`). The shadow pass draws the rest pose.
+ * with the tree's place downwind (`GUST_FRONT`) and the front's phase the wind carries on at its
+ * speed (`rollGusts`), so a gust rolls across the woods as fast as the wind blows, and as the wind
+ * turns the front swings round the player. The shadow pass draws the rest pose.
  */
 const VERTEX_SWAY = /* glsl */ `
 #ifdef WEATHER_WATER
@@ -289,7 +294,7 @@ vec3 weatherRest = transformed;
 {
   vec3 root = instanceMatrix[3].xyz;
   float lag = ${num(GUST_FRONT.jitter)} * weatherLattice(floor(root.xz)) - ${num(FRONT_PER_M)} * dot(root, uDownwind) + uGustShift;
-  float gust = uSwayLean + sin(uTime * ${GUSTS[0]} + lag) + 0.5 * sin(uTime * ${GUSTS[1]} + ${num(GUSTS[1] / GUSTS[0])} * lag);
+  float gust = uSwayLean + sin(lag) + 0.5 * sin(${num(GUST_TURNS[1] / GUST_TURNS[0])} * lag);
   float bends = 1.0;
   #ifdef USE_INSTANCING_COLOR
     bends = seasonKind() == 0 ? ${num(BENDS.evergreen)} : seasonInLeaf() || seasonMarcescent() ? 1.0 : ${num(BENDS.bare)};
@@ -554,7 +559,7 @@ export interface Surface {
   readonly cloudOffset: { readonly x: number; readonly y: number }
   /** Wind at the focus, m/s, sim frame (`SkyFrame.wind`): how far the trees bend, and the way their gusts roll. */
   readonly wind: { readonly x: number; readonly y: number }
-  /** The gust front's shift, rad of the first gust, from `rollGusts`: it holds the gust where the player is as the wind turns. */
+  /** The gust front's phase, rad of the first gust, from `rollGusts`: the wind carries it on, and it holds the gust where the player is as the wind turns. */
   readonly gustShift: number
   /** Rain falling at the focus, mm/h (`SkyFrame.rain`): rings on the water. */
   readonly rain: number
@@ -641,26 +646,30 @@ const downwindOf = (wind: { readonly x: number; readonly y: number }, out: Vecto
   return out.set(wind.x * toward, 0, -wind.y * toward)
 }
 
-/** The gust front as `rollGusts` left it: the way the wind blew (three space) and the front's shift, rad of the first gust. */
+/** The gust front as `rollGusts` left it: the way the wind blew (three space) and the front's phase, rad of the first gust. */
 export interface GustFront {
   readonly downwind: Vector3
   shift: number
 }
 
 /**
- * Turns the gust front to the wind at the focus (m/s, sim frame) and shifts it so a tree at `focus`
- * (three space) keeps its gust, in float64, wrapped into [0, FRONT_WRAP); returns the shift. Turned
- * round the map's origin, a turning wind would sweep the gusts of the trees kilometres from it
- * through many turns a second; round the player, those on screen move at most about 2.5 rad/s per
- * 100 m from the focus as a breeze turns about at sunrise.
+ * Carries the gust front `dt` sim seconds on downwind at the speed of the wind at the focus (m/s,
+ * sim frame), turns it to that wind and shifts it so a tree at `focus` (three space) keeps its
+ * gust, in float64, wrapped into [0, FRONT_WRAP); returns the front's phase. Turned round the map's
+ * origin, a turning wind would sweep the gusts of the trees kilometres from it through many turns a
+ * second; round the player, those on screen move at most about 2.5 rad/s per 100 m from the focus
+ * as a breeze turns about at sunrise.
  */
 export const rollGusts = (
   front: GustFront,
   wind: { readonly x: number; readonly y: number },
   focus: { readonly x: number; readonly y: number; readonly z: number },
+  dt: number,
 ): number => {
-  const was = front.downwind.dot(focus)
-  const shift = front.shift + FRONT_PER_M * (downwindOf(wind, front.downwind).dot(focus) - was)
+  const was = front.downwind.dot(focus),
+    carried = Math.hypot(wind.x, wind.y) * dt
+  const shift =
+    front.shift + FRONT_PER_M * (carried + downwindOf(wind, front.downwind).dot(focus) - was)
   front.shift = ((shift % FRONT_WRAP) + FRONT_WRAP) % FRONT_WRAP
   return front.shift
 }

@@ -117,8 +117,8 @@
       its fall), rising straight to 0.1 on its fall day, and a marcescent oak in its dead leaves
       (`Crown` "dead") a tenth of their mean from its fall to its leaf-out (`leafRate`); a gust
       rolling downwind adds a quarter of that per m/s of wind at its peak, of the crowns' first
-      gust's length and pace (40 m, 1.7 rad/s) but not in step with it, and a frame stands for at
-      most 0.25 s of them. A leaf is a quad 0.4 × 0.25 m, twice a
+      gust's length and pace (40 m, at the wind's speed) but not in step with it, and a frame
+      stands for at most 0.25 s of them. A leaf is a quad 0.4 × 0.25 m, twice a
       chestnut leaf so it read as 2–3 texels at 5–8 texels a metre (270 texels tall; 4–6 at 540),
       drawn on both faces in its
       tree's autumn colour (the crowns', `oakDead` for the dead leaves) × 0.85–1.15. It is born in
