@@ -183,10 +183,12 @@
   times a minute, in Fivizzano's walled centre 7.4 and in Gragnola's 11.5, most of those backing
   up, turning round or just after, in the narrow streets. Each hit is a crash: distant bumps, now
   and then a loud one in a nearby street, its mirror and glass gone after the first.
-- **What a crash leaves out:** a parked car's alarm, a stuck horn, the engine stalling (only a
-  destroyed engine dies, fading out over 0.3 s, with no sputter of its own), tyre scrub after the
-  hit, a hanging part swinging; the zone is front, side, rear or under (no corners: an oblique hit
-  on a front corner is the front; the roof is a side, sharing its wear).
+- **What a crash leaves out:** a hanging part swinging (no model has one on screen to show for it);
+  the zone is front, side, rear or under (no corners: an oblique hit on a front corner is the front;
+  the roof is a side, sharing its wear). The shares of cars with an alarm and of horns that jam, how
+  long those sound and a dying engine's coughs ([What a crash leaves
+  sounding](vehicles.md#what-a-crash-leaves-sounding)) are estimates: no recording of them was
+  measured, and an alarm flashes no lights.
   The ground is the road or earth by its surface; a body sliding on the road grinds like a rendered
   wall (the scrape has no asphalt of its own). A part's threshold is drawn per render, so a harder
   later hit can break a part again when its draw lands between the two speeds; the Giulia's light
@@ -266,6 +268,7 @@ Where to tune:
 | `src/audio/places/track.ts`, `src/audio/synth/rail.ts` | how near a piece's end must lie to a line to be a switch (`ON`); a bogie's wheelbase (`WHEELBASE`), the wheels' nominal speed (`RAILS_TOP`), the roughness the roar follows (`ROUGHNESS`), the clacks' lookahead and speed, the layers' gains (`ROAR`, `RUMBLE`, `CRACK`, `THUMP`), the squeal's bands and gain |
 | `src/audio/synth/crossing.ts`, `src/audio/synth/horns.ts` | the bell's measured partials (`PARTIALS`), its stroke (`STROKE`) and click; the train horn's tones (`TRAIN_TONES`), voicing and attack (`TRAIN_HORN`), an AI train's blasts (`LONG_BLAST`, `ALARM`) |
 | `src/audio/director/vehicles.ts` | when tyres roll and how long a skid holds, the beeper sounds, a hit crashes, clunks or scrapes, hits merge; the ground's materials; the groan and door timings, the train's crew door (`CREW_DOOR`); how much of the cabin the own horn and siren pass |
+| `src/audio/director/stricken.ts` | which parked cars have an alarm, its length and beat (`ALARM`, `ALARMED`), how hard a crush jams a horn, how often and for how long (`STUCK`), how a destroyed engine coughs out (`DYING`) |
 | `src/audio/director/people.ts` | jumps, running, the robbed driver's radius (`THIEF_NEAR`), the cue gap (`CUE_GAP`), who screams (`SCREAMERS`), how often gatherers speak (`HELP_RATE`), how near a victim lies (`BODY_NEAR`), the lines a frame (`LINES_PER_FRAME`, `STALE`) |
 | `src/audio/director/talk.ts` | when two chat (`PAIRED`), the pause between turns (`GAP`), the turns' shares (`TURNS`), the conversations voiced (`VOICED`), a party's bursts and lulls (`BURST`, `LULL`) |
 | `src/audio/director/animals.ts` | how often each species calls on its own, what each cries, the gap between calls (`CALL_GAP`), the calls a frame (`CALLS_PER_FRAME`, `STALE`), a big dog's size (`BIG_DOG`) |

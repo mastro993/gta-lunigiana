@@ -194,7 +194,7 @@ Input (horn) ──────────────────────�
    - asks the world part for the masking floor, how enclosed the street or the tunnel is and how
      far into a bore the ears are (`world.ts`, [Tunnels and decks](day-night-weather.md#tunnels-and-decks)),
      and every 1 s or 10 m looks up the rock faces that echo;
-   - lets its vehicle (`vehicles.ts`), train and crossing (`rail.ts`), people (`people.ts`: steps,
+   - lets its vehicle (`vehicles.ts`, with what a crash leaves sounding, `stricken.ts`), train and crossing (`rail.ts`), people (`people.ts`: steps,
      cries, punches and the player's insults), combat (`combat.ts`: the words of a fight), talk
      (`talk.ts`: conversations), animal (`animals.ts`), world (`world.ts`) and thunder
      (`thunder.ts`) parts place their sounds through the acoustic chain (`hearing.ts`). Combat

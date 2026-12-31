@@ -9,7 +9,8 @@ ISO 9613-1 (air absorption) and ISO 9613-2 (ground effect, foliage), Maekawa's b
 (diffraction), Thomas et al. 2013 (reverb in streets and in the open), Picaut et al. 2005 (a
 street's reverb time), Huisman and Attenborough 1991 (forest reverb), Pieren and Wunderli 2011
 (cliff echoes), Wunderli and Salomons 2009 (forest edges), ITU-R BT.1359 (audio lag), D.M.
-20/03/1979 (the siren), BBN's insertion loss of cars for the US DOT (1977, a cabin's loss), Land
+20/03/1979 (the siren), UN R116 6.3.2 (a
+car alarm's length and beat), BBN's insertion loss of cars for the US DOT (1977, a cabin's loss), Land
 Steiermark 2023 (a car door's slam), CNOSSOS-EU (tyre rolling noise), Harmonoise D09 and Freitas et
 al. 2009 (tyres on a wet road), Danilevičius et al. 2023 (tyres on snow), Osborne et al. 2021 and
 2022 (a river's sound and its flow), van den Doel 2005 (bubbles), Farnell, *Designing Sound*

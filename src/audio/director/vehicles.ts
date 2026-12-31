@@ -1,16 +1,17 @@
 /**
  * Every vehicle sound: engines (the listener's own from the driver's seat) at the sim's revs and load,
  * worn by its damage and cut by its misfires, a destroyed vehicle's fire until it blows up and the
- * blast, tyres rolling and skidding on the ground under them, as wet and as snowy as it is there, horns
- * and the Carabinieri siren (both dead with the engine), the truck's reversing beeper, crashes into
- * walls, vehicles and the ground, the suspension bottoming out, scrapes along walls and the ground,
- * people and animals hit (a person who lives groans), AI honks, a bus's brakes sighing at its stops,
- * and the doors and starter of the listener getting in and out (a train's cab: its crew door). A
- * crash knows both bodies and how worn each is where it was hit, the wall's or the ground's material
- * and the ground under the car; a scrape, the material; a blast, the ground its debris rains on.
- * Sounds of the listener's own car are heard from inside it: its crash, clunk, scrape and doors
- * through no cabin, its horn and siren (out by the grille, up on the roof) through all of it; so are
- * a car's crash into the player's own train and its scrape along it.
+ * blast, tyres rolling and skidding on the ground under them, as wet and as snowy as it is there,
+ * horns and the Carabinieri siren (both dead with the engine), what a crash leaves sounding
+ * (stricken.ts), the truck's reversing beeper, crashes into walls, vehicles and the ground, the
+ * suspension bottoming out, scrapes along walls and the ground, people and animals hit (a person who
+ * lives groans), AI honks, a bus's brakes sighing at its stops, and the doors and starter of the
+ * listener getting in and out (a train's cab: its crew door). A crash knows both bodies and how worn
+ * each is where it was hit, the wall's or the ground's material and the ground under the car; a
+ * scrape, the material; a blast, the ground its debris rains on. Sounds of the listener's own car are
+ * heard from inside it: its crash, clunk, scrape and doors through no cabin, its horn and siren (out
+ * by the grille, up on the roof) through all of it; so are a car's crash into the player's own train
+ * and its scrape along it.
  *
  * @module audio/director/vehicles
  */
@@ -43,6 +44,7 @@ import { type Frame, groundAt } from "./frame.ts"
 import type { Hearing, Source } from "./hearing.ts"
 import { ENGINE, HEIGHT, LEVELS, OWN_ENGINE_DB } from "./levels.ts"
 import { cueVoice } from "./people.ts"
+import { makeStricken } from "./stricken.ts"
 
 /** Tyres roll audibly above this speed, m/s; the beeper sounds below this forward speed. */
 const ROLLING = 1,
@@ -125,6 +127,7 @@ export const makeVehicles = () => {
   let car: number | undefined, model: VehicleModel | undefined
   let running: ReadonlySet<number> = new Set()
   let horn = false
+  const stricken = makeStricken()
   /** Vehicle → when its engine catches, after the starter. */
   const cranking = new Map<number, number>()
   const sirens = new Set<number>()
@@ -286,9 +289,16 @@ export const makeVehicles = () => {
           surface: surfaceAt(ground.x, ground.y, level),
         }
         // How hard each was crushed where it was hit, for the next crash.
-        crushSpeeds(sound).forEach((speed, i) =>
-          wear(i === 0 ? hit.car : hit.other, (i === 0 ? hit.body : hit.otherBody!).zone, speed),
-        )
+        crushSpeeds(sound).forEach((speed, i) => {
+          const id = i === 0 ? hit.car : hit.other,
+            { zone } = i === 0 ? hit.body : hit.otherBody!,
+            crushed = id === undefined ? undefined : byId.get(id)
+          if (crushed !== undefined) {
+            stricken.bump(crushed, now)
+            if (zone === "front") stricken.crush(crushed, speed, worn.get(id!)?.front ?? 0, now)
+          }
+          wear(id, zone, speed)
+        })
         frame.play(
           sound,
           frame.path(own ? undefined : `car:${hit.car}`, point, LEVELS.crash, {
@@ -370,19 +380,21 @@ export const makeVehicles = () => {
           forward = forwardSpeed(v, v.angle),
           speed = Math.hypot(v.vx, v.vy),
           level = wheelsAt(VEHICLES[v.model], v)
-        const catches = cranking.get(v.id)
-        if (v.running && (catches === undefined || catches <= now)) {
+        const catches = cranking.get(v.id),
+          dying = stricken.engine(v, now)
+        if ((v.running && (catches === undefined || catches <= now)) || dying !== undefined) {
+          const { rpm, load, misfire } = dying ?? v
           const engine = {
             kind: "engine",
             model: v.model,
-            rpm: v.rpm,
-            load: v.load,
+            rpm,
+            load,
             inside: v.id === mine,
             variant: hash01(v.id),
             damage: v.damage,
-            misfire: v.misfire,
+            misfire,
           } as const
-          const way = { doppler: true, quiet: engineQuiet(v.model, v.rpm, v.load, v.damage) }
+          const way = { doppler: true, quiet: engineQuiet(v.model, rpm, load, v.damage) }
           frame.hold(
             `engine:${v.id}`,
             engine,
@@ -444,6 +456,7 @@ export const makeVehicles = () => {
             frame.path(own ? undefined : key, at, LEVELS.scrape, { doppler: true, cabin: !own }),
           )
       }
+      stricken.hear(frame, byId)
 
       car = mine
       model =
