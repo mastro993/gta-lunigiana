@@ -61,6 +61,7 @@ const ROAD_SURFACE: Partial<Record<string, Surface>> = {
   pebblestone: "stone",
   unhewn_cobblestone: "stone",
   stone: "stone",
+  rock: "stone",
   gravel: "gravel",
   fine_gravel: "gravel",
   compacted: "gravel",
@@ -70,6 +71,9 @@ const ROAD_SURFACE: Partial<Record<string, Surface>> = {
   unpaved: "dirt",
   mud: "dirt",
   grass: "dirt",
+  sterrato: "dirt", // Italian for a dirt road
+  bosco: "dirt", // a wood's floor
+  undergrowth: "dirt",
   sand: "sand",
 }
 

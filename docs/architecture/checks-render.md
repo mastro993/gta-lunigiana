@@ -6,7 +6,10 @@
   `audio`) declares no writes; a detached node frees its frames, pool and proxies, not a
   vehicle's or a train's shared bodies; people, animals, vehicles, trains and the crossings' arms
   draw with the actor material; traffic and the player's car shine and get the headlight beams,
-  parked cars stay dark; the player's and an AI train shine, the player's beam
+  parked cars stay dark; a traffic car braking lights its brake lamps, and one whose engine is dead
+  none; one driving on down Via Cesare Battisti holds them through its pedal's dabs, changing them
+  at most 3 times a second; one nearing the junction past `BATTISTI` to turn left blinks its left indicators, adding no
+  light; the player's and an AI train shine, the player's beam
   in the driven slot from its leading nose, its x-ray shown and the cut at its cab, a train left
   alone dark; a crossing drawn as `LevelCrossings` has it at the drawn moment, step plus alpha;
   under the decks over roads within 1.5 km of the SR445 viaduct west of Gragnola (found by
@@ -132,7 +135,15 @@
   view's 50.2 m on foot, growing at once with a tenth to spare, dropping at once from two steps
   above the fit, shrinking a second after the view asks for less, no step within a tenth of the
   300 m cap, and a zoom change on the flat moving it once); `actors.test.ts`: the vehicle
-  lamps and the x-ray's yellow.
+  lamps' material switch and the x-ray's yellow; `vehicle-lamps.test.ts`: every model's head, tail
+  and indicator lamps on its ends, every indicator met first by a ray from outside its end, a
+  traffic car's signal at the junction past `BATTISTI` (left, right, none going on about straight
+  or beyond 30 m or at a bend) kept until it has turned, a signalled turn held while the route hops
+  past a short exit edge to a junction turning the other way and ended once the car, cut across it,
+  is past the junction lined up with the next lane, the brake lamps (lit the frame the
+  pedal goes down, dark through a cruising driver's dither, steady through a corner's dabs, at most
+  3 changes a second under a random pedal, free again when sim time goes back), and the blink's rate (60 to 120 a minute, at most 3
+  changes a second, steady under reduced motion).
 
 ## Buildings
 
