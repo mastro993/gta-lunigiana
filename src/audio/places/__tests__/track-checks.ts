@@ -4,28 +4,21 @@ import assert from "node:assert/strict"
 
 import { MAP } from "../../../sim/map/index.ts"
 import { LINES, pointAt } from "../../../sim/rail/lines.ts"
-import { JOINT } from "../../synth/rail.ts"
-import { jointsBetween } from "../track.ts"
+import { switchesBetween } from "../track.ts"
 
 /**
- * Along line `index` from s `lo` to `hi`: a joint every `JOINT` m, and a switch wherever an end of a
- * piece of track the line does not run on lies on it, and nowhere else; of the switches and piece
- * ends, those at a point `holds` takes (all of them with none).
+ * Along line `index` from s `lo` to `hi`, the rails clack only at a switch: wherever an end of a
+ * piece of track the line does not run on lies on it, and nowhere else, as on long welded rail; of
+ * the switches and piece ends, those at a point `holds` takes (all of them with none).
  */
-export const checkJoints = (
+export const checkSwitches = (
   index: number,
   lo: number,
   hi: number,
   holds: (x: number, y: number) => boolean = () => true,
 ): void => {
   const line = LINES[index]!,
-    joints = jointsBetween(index, lo, hi)
-  const switches = joints.filter((s) => s % JOINT !== 0)
-  assert.equal(
-    joints.length - switches.length,
-    Math.floor(hi / JOINT) - Math.ceil(lo / JOINT) + 1,
-    "a joint every 36 m",
-  )
+    switches = switchesBetween(index, lo, hi)
   // Every piece of track off the line ends on it at a switch, and nowhere else.
   const runs = new Set(line.runs.map((run) => run.key))
   const ends = MAP.rail
@@ -36,6 +29,7 @@ export const checkJoints = (
     )
     .filter(({ x, y }) => holds(x, y))
   for (const s of switches) {
+    assert.ok(s >= lo && s <= hi, `${s}`)
     const at = pointAt(line, s)
     if (!holds(at.x, at.y)) continue
     assert.ok(

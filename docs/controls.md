@@ -49,10 +49,11 @@ The controls press the same keys as the keyboard:
 
 ## The HUD
 
-The HUD shows the street and district you're in, the time in Rome with the weather and the
-temperature where you stand (for example “Pioggia · 9 °C”, with the English “rain” in small type),
-the action the key would take, a speedometer while driving, a minimap, and “Sei morto” when you are
-killed. On screens 600 px wide or narrower the clock moves to the top-right corner.
+The HUD shows the street (a footpath or a pedestrian lane too, by its name) and district you're
+in, the time in Rome with the weather and the temperature where you stand (for example
+“Pioggia · 9 °C”, with the English “rain” in small type), the action the key would take, a
+speedometer while driving, a minimap, and “Sei morto” when you are killed. On screens 600 px wide
+or narrower the clock moves to the top-right corner.
 
 M, or a click on the minimap, opens the full map: the whole area north-up, with the villages,
 hamlets and main peaks named, the roads through tunnels dashed (on the minimap too) and your

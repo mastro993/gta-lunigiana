@@ -34,23 +34,38 @@ const CHIMNEY = { stack: 0.35, cap: 0.5, over: 0.7, lid: 0.25, off: 0.8 } as con
 /** Ridge kept from a gable to a chimney's middle, m. */
 const GABLE = 0.9
 
-/** The chimneys of `b`, `count` of them, beside the ridge of its deepest wing, at places its id draws. */
+/** A ridge chimneys stand beside: from `from` m along (ux, uy) from (cx, cy), `run` m long, `rise` m over the eaves between slopes `pitch` m a metre, which stand `w` m in from their walls. */
+interface Ridge {
+  readonly cx: number
+  readonly cy: number
+  readonly ux: number
+  readonly uy: number
+  readonly from: number
+  readonly run: number
+  readonly pitch: number
+  readonly w: number
+}
+
+/** The ridge of `wing`, kept from its ends: by its depth from a hip, by GABLE from a gable. */
+const wingRidge = ({ cx, cy, ux, uy, l, w, pitch, ends }: Wing): Ridge => {
+  const kept = ends.map((end) => (end === "hip" ? w : GABLE)) as [number, number],
+    run = 2 * l - kept[0] - kept[1]
+  return { cx, cy, ux, uy, from: run > 0 ? -l + kept[0] : (kept[0] - kept[1]) / 2, run, pitch, w }
+}
+
+/** The chimneys of `b`, `count` of them, beside its `ridge`, at places its id draws. */
 const drawChimneys = (
   tris: Triangles,
   b: Building,
-  wing: Wing,
+  { cx, cy, ux, uy, from, run, pitch, w }: Ridge,
   { eave, wallHex }: Look,
   count: number,
 ): void => {
-  const { cx, cy, ux, uy, l, w, pitch, ends } = wing,
-    kept = ends.map((end) => (end === "hip" ? w : GABLE)) as [number, number],
-    from = -l + kept[0],
-    run = 2 * l - kept[0] - kept[1],
-    off = Math.min(CHIMNEY.off, w / 3),
+  const off = Math.min(CHIMNEY.off, w / 3),
     ridge = eave + pitch * w
   for (let k = 0; k < count; k++) {
     const at = (k + 0.15 + 0.7 * hash01(b.id, k, DRAW.place)) / count,
-      u = run > 0 ? from + run * at : (kept[0] - kept[1]) / 2,
+      u = run > 0 ? from + run * at : from,
       v = hash01(b.id, k, DRAW.side) < 0.5 ? off : -off,
       // A line along the ridge through the chimney's middle.
       line: Wall = { ax: cx + ux * u - uy * v, ay: cy + uy * u + ux * v, dx: ux, dy: uy, len: 1 },
@@ -129,7 +144,17 @@ export const drawDetails = (
   if (club !== undefined) drawClub(tris, b, look, club)
   if (look.terrace) drawTerrace(tris, b, look)
   if (main && chimneys > 0 && (roof.form === "hip" || roof.form === "gable"))
-    drawChimneys(tris, b, roof.wings[0]!, look, chimneys)
+    drawChimneys(tris, b, wingRidge(roof.wings[0]!), look, chimneys)
+  else if (main && chimneys > 0 && roof.form === "skeleton") {
+    const { ax, ay, ux, uy, len } = roof.peak
+    drawChimneys(
+      tris,
+      b,
+      { cx: ax, cy: ay, ux, uy, from: 0, run: len, pitch: roof.pitch, w: roof.rise / roof.pitch },
+      look,
+      chimneys,
+    )
+  }
   if (stairs !== undefined) drawStairs(tris, stairs, wallsOf(b.outer)[stairs.edge]!, look)
   if (main && details.rose !== undefined) drawChurchFront(tris, b, look, details.rose)
   if (look.belfry) drawBelfry(tris, b, look)
