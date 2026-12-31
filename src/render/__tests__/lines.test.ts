@@ -6,6 +6,7 @@ import { laneOffset } from "../../sim/map/kinds.ts"
 import { chunkOf, chunkRect } from "../chunks.ts"
 import { emptySink, linear, type Piece, type Triangles } from "../geometry.ts"
 import { roadHex, roadLines, roadPieces, waterPiece } from "../lines.ts"
+import { PALETTE } from "../palette.ts"
 import { residentAround } from "../testing.ts"
 import { thrownSink } from "../thrown.ts"
 
@@ -38,6 +39,31 @@ test("roadLines: a two-way main road's dashed centre line; a oneway carriageway'
   const single = road("motorway", 6.5, true)
   assert.deepEqual(roadLines(single), [{ right: 1.75, dashed: false }])
   assert.ok(laneOffset(single) + 2.45 / 2 < 1.75)
+})
+
+test("roadHex: a road is drawn as the surface the sim reads it as (`roadSurface`), each OSM tag of it alike", () => {
+  const hex = (cls: string, surface: string) => roadHex({ ...road(cls, 5), surface })
+  // Today's colours for the four surfaces the drawing knew.
+  assert.equal(hex("primary", "asphalt"), PALETTE.asphalt)
+  assert.equal(hex("path", "asphalt"), PALETTE.asphaltWorn)
+  assert.equal(hex("residential", "cobblestone"), PALETTE.cobbleDark)
+  assert.equal(hex("path", "pebblestone"), PALETTE.cobbleDark)
+  assert.equal(hex("track", "gravel"), PALETTE.stoneLight)
+  // The hard surfaces it drew as dirt (Sarzana's paving_stones), and the loose ones it did.
+  assert.equal(hex("path", "paving_stones"), PALETTE.cobbleDark)
+  assert.equal(hex("footway", "sett"), PALETTE.cobbleDark)
+  assert.equal(hex("service", "concrete"), PALETTE.asphaltWorn)
+  assert.equal(hex("residential", "paved"), PALETTE.asphalt)
+  assert.equal(hex("path", "wood"), PALETTE.asphaltWorn) // a pier grips as asphalt
+  assert.equal(hex("track", "compacted"), PALETTE.stoneLight)
+  assert.equal(hex("path", "sand"), PALETTE.sand)
+  assert.equal(hex("path", "rock"), PALETTE.cobbleDark)
+  for (const surface of ["dirt", "ground", "grass", "unpaved", "sterrato", "bosco", "undergrowth"])
+    assert.equal(hex("track", surface), PALETTE.dirtTrack, surface)
+  // A flight of steps is stone, as an untagged one (`unpaved`) is drawn, unless its tag reads soft ground.
+  for (const surface of ["unpaved", "asphalt", "cobblestone", "paving_stones", "gravel"])
+    assert.equal(hex("steps", surface), PALETTE.stoneLight, surface)
+  assert.equal(hex("steps", "ground"), PALETTE.dirtTrack)
 })
 
 // A straight line by Monzone station through the seam between two chunks, 100 m into each and 0.7 m

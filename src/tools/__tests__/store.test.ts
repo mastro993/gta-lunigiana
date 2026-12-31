@@ -169,8 +169,10 @@ cloning(
     const home = tempDir("raw-"),
       entries = join(store, "raw")
     write(home, { "real/dtm.bin": "dtm", "other/lucido.osm.gz": "osm" })
-    symlinkSync(join(home, "real"), join(home, "raw"))
-    symlinkSync(join(home, "other"), join(home, "real/osm"))
+    // Junctions, the folder links any Windows account may make (a symlink needs a privilege there);
+    // elsewhere the type is ignored.
+    symlinkSync(join(home, "real"), join(home, "raw"), "junction")
+    symlinkSync(join(home, "other"), join(home, "real/osm"), "junction")
     const names = new Map([
       ["dtm.bin", "h1"],
       ["osm/lucido.osm.gz", "h2"],
