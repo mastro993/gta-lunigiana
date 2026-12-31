@@ -32,6 +32,8 @@ const NEEDS = 1.4
 const ROOM = 0.15
 /** The most the ground under a wheel may stand over or under the ground under the body's middle, m. */
 const STEP = 0.4
+/** Backing up onto a verge, a wheel keeps this far from where the ground falls away or rises, m. TUNED: at the drop at (−2225, 3625) a Panda let to the brink itself slid over it. */
+const BRINK = 0.4
 /** How finely a move is followed, m, over its first metre and after it. */
 const FINE = 0.1
 const COARSE = 0.25
@@ -57,7 +59,7 @@ const BRAKE = 1.5
 /** A driver stops a move this far short of its room's end, m, and starts the next one below this speed, m/s. */
 const SHORT = 0.15
 const STILL = 0.3
-/** The slowest it goes on a move with room left, m/s, and its pedal per m/s off the speed wanted: at 0.4, as on the road, a Panda stalled across a street 12% steep. TUNED. */
+/** The slowest it goes on a move with room left, m/s, and its pedal per m/s off the speed wanted: at 0.4, as on the road, a Panda stalled across a street 12% steep, and a van backing up a slope at CRAWL. TUNED. */
 const CRAWL = 0.7
 const PEDAL = 1.5
 /** Its pedal while the wheels swing over, the handbrake on: with none, a standing vehicle is held as it is, its wheels too. */
@@ -87,20 +89,63 @@ export interface Spot {
   readonly bend: number
 }
 
+/** Where the wheels of a vehicle on `rig` stand at `at`, or the ground `past` m beyond each one's corner. */
+const wheelsOf = (rig: Rig, at: PoseValue, past = 0) => {
+  const c = Ops.cos(at.angle),
+    s = Ops.sin(at.angle)
+  return rig.wheels.map(({ at: { f: front, l: left } }) => {
+    const f = front + Math.sign(front) * past,
+      l = left + Math.sign(left) * past
+    return { x: at.x + f * c - l * s, y: at.y + f * s + l * c }
+  })
+}
+
 /**
- * Whether a `model` standing at a pose near `from` is where it may be: its wheels on the carriageway and on level ground, its body off
- * the walls and the bodies round it. Whatever is out of bounds at `from` may stay as far out. It holds for poses up to `look` m on.
+ * Whether the wheels of a `model` standing at a pose near `from` are where they may be: on level ground, on the carriageway of
+ * `edge` or of a road by it, KEEP inside its edge, or, on the `verge` too, where the ground is level BRINK past the wheel as well.
+ * A wheel off the carriageway or on a slope at `from` may stay as far out.
  */
-const boundsAt = (
+const wheelsFit = (
   model: VehicleModel,
   from: PoseValue,
-  { edge, ground, others }: Omit<Spot, "bend">,
-  look = Infinity,
+  { edge, ground }: Pick<Spot, "edge" | "ground">,
+  verge: boolean,
 ): ((at: PoseValue) => boolean) => {
   const rig = RIGS[model],
-    r = carRadius(model),
     limit = Math.max(-KEEP, (rig.wheelbase + NEEDS - roadOf(edge).w) / 2),
     roads = [edge, ...trafficIndex.around(from.x, from.y, [0, NEAR])]
+  type Wheel = ReturnType<typeof wheelsOf>[number]
+  /** How far a wheel stands outside the carriageway of `road`, m (negative: inside), and how far the ground there is from `level`. */
+  const off = (road: number, { x, y }: Wheel) => distanceToEdge(road, x, y) - roadOf(road).w / 2
+  const step = ({ x, y }: Wheel, level: number) => Math.abs(groundZ(x, y, level) - level)
+  const level = groundZ(from.x, from.y, ground),
+    most = wheelsOf(rig, from).map((wheel) => ({
+      off: Math.max(limit, Math.min(...roads.map((road) => off(road, wheel)))) + 1e-3,
+      step: Math.max(STEP, step(wheel, level)) + 1e-3,
+    }))
+  return (at) => {
+    const under = groundZ(at.x, at.y, ground),
+      beyond = verge ? wheelsOf(rig, at, BRINK) : []
+    return wheelsOf(rig, at).every(
+      (wheel, i) =>
+        step(wheel, under) <= most[i]!.step &&
+        (roads.some((road) => off(road, wheel) <= most[i]!.off) ||
+          (verge && step(beyond[i]!, under) <= STEP)),
+    )
+  }
+}
+
+/**
+ * Whether the body of a `model` standing at a pose near `from` keeps ROOM to the walls and the bodies round it, or, nearer to one
+ * at `from`, comes no nearer. It holds for poses up to `look` m on.
+ */
+const bodyFits = (
+  model: VehicleModel,
+  from: PoseValue,
+  { ground, others }: Pick<Spot, "ground" | "others">,
+  look: number,
+): ((at: PoseValue) => boolean) => {
+  const r = carRadius(model)
   // Each as the capsule its circles sweep: its axis, and how far its side lies from it.
   const near = [
     ...wallsAlong("traffic", from.x, from.y, 0, 0, TURN_REACH, ground).map((w) => ({
@@ -113,18 +158,6 @@ const boundsAt = (
       return { ax: x - dx, ay: y - dy, bx: x + dx, by: y + dy, wide }
     }),
   ]
-  const wheels = (at: PoseValue) => {
-    const c = Ops.cos(at.angle),
-      s = Ops.sin(at.angle)
-    return rig.wheels.map(({ at: { f, l } }) => ({
-      x: at.x + f * c - l * s,
-      y: at.y + f * s + l * c,
-    }))
-  }
-  type Wheel = ReturnType<typeof wheels>[number]
-  /** How far a wheel stands outside the carriageway of `road`, m (negative: inside), and how far off the ground at `level`. */
-  const off = (road: number, { x, y }: Wheel) => distanceToEdge(road, x, y) - roadOf(road).w / 2
-  const step = ({ x, y }: Wheel, level: number) => Math.abs(groundZ(x, y, level) - level)
   const gaps = (at: PoseValue, solids: typeof near) => {
     const circles = carCircles(model, at.angle)
     return solids.map(({ ax, ay, bx, by, wide }) =>
@@ -133,24 +166,22 @@ const boundsAt = (
       ),
     )
   }
-  const level = groundZ(from.x, from.y, ground),
-    most = wheels(from).map((wheel) => ({
-      off: Math.max(limit, Math.min(...roads.map((road) => off(road, wheel)))) + 1e-3,
-      step: Math.max(STEP, step(wheel, level)) + 1e-3,
-    })),
-    apart = gaps(from, near),
+  const apart = gaps(from, near),
     solids = near.filter((_, i) => apart[i]! <= ROOM + SWING * look),
     least = gaps(from, solids).map((gap) => Math.min(ROOM, gap) - 1e-3)
-  return (at) => {
-    const under = groundZ(at.x, at.y, ground)
-    return (
-      wheels(at).every(
-        (wheel, i) =>
-          roads.some((road) => off(road, wheel) <= most[i]!.off) &&
-          step(wheel, under) <= most[i]!.step,
-      ) && gaps(at, solids).every((gap, i) => gap >= least[i]!)
-    )
-  }
+  return (at) => gaps(at, solids).every((gap, i) => gap >= least[i]!)
+}
+
+/** Whether a `model` standing at a pose near `from`, up to `look` m on, is where it may be turning round: its wheels and its body. */
+const boundsAt = (
+  model: VehicleModel,
+  from: PoseValue,
+  spot: Omit<Spot, "bend">,
+  look = Infinity,
+): ((at: PoseValue) => boolean) => {
+  const wheels = wheelsFit(model, from, spot, false),
+    body = bodyFits(model, from, spot, look)
+  return (at) => wheels(at) && body(at)
 }
 
 /** Where a vehicle on `rig` at `at` is `way` m on (negative: back), its rear axle following a curve of `bend` (1/m, + left). */
@@ -247,18 +278,22 @@ export const turnFrom = (
 export const swapped = (move: Move): Move =>
   gearOf(move) === -1 ? sideOf(move) : ((2 * move) as Move)
 
+/** The pedal of a driver on a move or backing up toward a wanted speed, m/s (negative: back). */
+export const movePedal = (want: number, speed: number): number =>
+  Math.max(-1, Math.min(1, (want - speed) * PEDAL))
+
 /** The fastest a driver goes with `room` m left on its move, m/s. */
 const roomSpeed = (room: number): number =>
   room <= SHORT ? 0 : Math.max(CRAWL, Math.min(TURN_SPEED, Math.sqrt(2 * BRAKE * (room - SHORT))))
 
-/** The fastest a `model` at `at` backs up, its rear axle following a curve of `bend` (1/m, + left), m/s: any speed with BEHIND m clear, slowing to a stop short of where a wheel would leave the road or its body meet a wall. */
+/** The fastest a `model` at `at` backs up, its rear axle following a curve of `bend` (1/m, + left), m/s: any speed with BEHIND m clear, slowing to a stop short of where a wheel would leave the road. A wall does not stop it: a car grazing one could not back away from what holds it up. */
 export const speedBack = (
   model: VehicleModel,
   at: PoseValue,
-  spot: Omit<Spot, "bend">,
+  spot: Pick<Spot, "edge" | "ground">,
   bend: number,
 ): number => {
-  const { room } = follow(model, at, boundsAt(model, at, spot, BEHIND), -BEHIND, bend)
+  const { room } = follow(model, at, wheelsFit(model, at, spot, true), -BEHIND, bend)
   return room < BEHIND ? roomSpeed(room) : Infinity
 }
 
@@ -291,11 +326,7 @@ export const turnStep = (
     over,
     shut: over && roomSpeed(onMove(model, at, fits, swapped(move), spot.bend, to, LOOK).room) === 0,
     input: {
-      throttle: held
-        ? 0
-        : swings
-          ? gear * SWING_PEDAL
-          : Math.max(-1, Math.min(1, (want - speed) * PEDAL)),
+      throttle: held ? 0 : swings ? gear * SWING_PEDAL : movePedal(want, speed),
       steer,
       handbrake: held || swings,
     },

@@ -37,12 +37,19 @@ const offRoad = (at: PoseValue, model: VehicleModel, edge: number): number => {
 }
 
 /**
- * `model`, turned `askew` off its lane (rad, + left), held up half-way along `step` by a car parked across its way, for `seconds`:
+ * `model`, turned `askew` off its lane (rad, + left) and `across` m left of the road's middle (its lane's place unless given), held
+ * up half-way along `step` by a car parked across its way, for `seconds`:
  * how far a wheel gets off the carriageway, m (negative inside it), the most it rolls as a share of what tips it over, its hits,
  * whether it ever turned toward the way back, when it was 12 m back up the road, s, how far it got from where it stood, m, and how
  * often it was out of a turn, facing its lane, only to back up at once.
  */
-const heldUp = (step: Step, model: VehicleModel, seconds: number, askew = 0) => {
+const heldUp = (
+  step: Step,
+  model: VehicleModel,
+  seconds: number,
+  askew = 0,
+  across = laneSide(step, model),
+) => {
   const lane = laneOf(step.edge, step.forward),
     side = laneSide(step, model),
     angle = Ops.atan2(lane.dy, lane.dx),
@@ -63,7 +70,7 @@ const heldUp = (step: Step, model: VehicleModel, seconds: number, askew = 0) => 
           trafficCar(
             model,
             0xffffff,
-            { ...lanePoint(lane, at, side), angle: angle + askew },
+            { ...lanePoint(lane, at, across), angle: angle + askew },
             0,
             { ...step, side },
             straightOn(step),
@@ -82,7 +89,7 @@ const heldUp = (step: Step, model: VehicleModel, seconds: number, askew = 0) => 
     far = 0,
     undone = 0,
     turning = 0
-  const from = lanePoint(lane, at, side)
+  const from = lanePoint(lane, at, across)
   run(seconds * 60, (frame) => {
     if (back !== undefined) return
     const v = world().vehicles.find((o) => o.id === id)!,
@@ -111,8 +118,11 @@ const heldUp = (step: Step, model: VehicleModel, seconds: number, askew = 0) => 
   return { off, roll, back, turned, tries, hits, far, undone }
 }
 
-/** The traffic edge nearest (x, y), driven a → b. */
-const stepAt = (x: number, y: number): Step => ({ edge: trafficIndex.nearest(x, y), forward: true })
+/** The traffic edge nearest (x, y), driven a → b unless `forward` is false. */
+const stepAt = (x: number, y: number, forward = true): Step => ({
+  edge: trafficIndex.nearest(x, y),
+  forward,
+})
 
 // Regression: a stuck car turned round on one circle at full lock, 0.6–10 m over the road's edge: into the walls beside it, or down
 // the bank, where the Ape overturned.
@@ -120,6 +130,7 @@ for (const [name, x, y] of [
   ["Via Cesare Battisti's 5 m at (-529, 591), the ground falling away beside it", -529, 591],
   ["the 5.6 m road at (46, 163), a drop beside it", 46, 163],
   ["the 4.8 m street at (-276, 306), walls beside it", -276, 306],
+  ["the 5 m bend at (-2225, 3625), a drop of 1.6 m at its edge", -2225, 3625],
 ] as const)
   test(`traffic: held up on ${name}, a driver turns round in moves, its wheels on the road and its body off the walls`, () => {
     for (const model of ["panda", "ape"] as const) {
@@ -145,6 +156,20 @@ for (const side of ["left", "right"] as const)
         assert.ok(far > 4, `the ${model} by (${x}, ${y}) got ${far.toFixed(1)} m away in 25 s`)
       }
   })
+
+// Regression: backing up, a driver took a wall within 0.15 m of its side, or the edge of a level road, for the end of its room, so it
+// stood with its handbrake on through every try and jammed the street: 64 of 133 cars staged so by Gragnola's walls.
+test("traffic: held up a few centimetres from a wall, or a wheel by the edge of a level road, a driver backs away", () => {
+  for (const [step, model, askew, across] of [
+    // 5 cm from the wall on its right
+    [stepAt(-1746, 3329, false), "van", 0.06, 1.58],
+    // its right wheels 15 cm inside the road's edge
+    [stepAt(-1681, 3544, false), "panda", -0.1, 1.38],
+  ] as const) {
+    const { far } = heldUp(step, model, 12, askew, across)
+    assert.ok(far > 2, `the ${model} got ${far.toFixed(1)} m away in 12 s`)
+  }
+})
 
 // Regression: a turn that ended on a backing move was taken for shut in, so the driver backed up again and counted it as failed.
 test("traffic: a driver that comes round to its lane backing up drives on", () => {

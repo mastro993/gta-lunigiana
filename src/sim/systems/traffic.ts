@@ -65,6 +65,7 @@ import { comfortSpeed, leans } from "./comfort.ts"
 import { steerLimit } from "./physics.ts"
 import { inReach, playerPose } from "./reach.ts"
 import {
+  movePedal,
   roomToTurn,
   speedBack,
   swapped,
@@ -644,16 +645,13 @@ export const TrafficAI = Game.System(
         back = Math.max(back, -Math.max(0, room * 0.8 * grip))
         // Nor off the road's edge, which may bend away behind it.
         const curve = Ops.tan(chassis.steer) / RIGS[model].wheelbase
-        back = Math.max(
-          back,
-          -speedBack(model, pose, { edge: route.edge, ground, others: [] }, curve),
-        )
+        back = Math.max(back, -speedBack(model, pose, { edge: route.edge, ground }, curve))
         const held = back > -0.5 && Math.abs(speed) < 0.5
         data.input.set(
           held
             ? { throttle: 0, steer: 0, handbrake: true }
             : {
-                throttle: throttleFor(back, speed),
+                throttle: movePedal(back, speed),
                 steer: beside ? 0 : Math.max(-1, Math.min(1, -tail * 2.5)),
                 handbrake: false,
               },
