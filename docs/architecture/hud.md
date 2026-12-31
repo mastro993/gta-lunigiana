@@ -72,7 +72,9 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   plan: by the nearest line alone a car by the kerb of the A15's Galleria Albiano read "Via Serra",
   the road over the hill (issue #269). Where two decks or bores overlap (a twin's edge, a fork), it
   is the one they lie deepest in as a share of half its carriageway. Looked up again only after
-  moving 2 m, up or down too. ## The minimap
+  moving 2 m, up or down too.
+
+## The minimap
 
 - The minimap (`src/hud/minimap.ts`) is blitted around the player, 300 m across, turned with the
   view so that screen-up is up, from offscreen canvases of one 2 km tile each. At 0.3 px/m, the

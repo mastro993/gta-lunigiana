@@ -39,7 +39,6 @@ interface NamedRoad {
 }
 
 /**
-/**
  * Whether the HUD can name `road`: not a track, a way people only walk (a path or steps) only by a
  * name that holds a word (a CAI path's ref is its trail number, and some carry it as their name:
  * "291", "37B"; `holdsWord`), and never a class the build does not emit.
