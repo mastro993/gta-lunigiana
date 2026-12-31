@@ -210,7 +210,7 @@ synthesised cloth sweeps, dull body impacts and sharper guarded contacts, with h
 punches pitched lower (`synth/melee.ts`: three 0.14 s buffers, rendered once per context). They
 are positional one-shots at 74 dB(A) at 1 m for a heavy hit, a block 4 dB and a swing 11 dB under
 it, a light punch 3 dB under a heavy one, and their direct sound plays at most 4 dB over gain 1
-(`LEVELS.melee`, `MOST_DB.melee`: [Sound catalogue](catalogue.md#one-shots)); `people.ts` places
+(`LEVELS.melee`, `MOST_DB.melee`: [Sound catalogue: one-shots](catalogue-one-shots.md)); `people.ts` places
 each at the punch's point through the acoustic chain, with no echoes. They are separate from
 vehicle impacts. The director's voice tests check that swing, block and impact play in increasing
 loudness. The words of a fight are in [Conversations and
