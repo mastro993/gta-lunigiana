@@ -17,6 +17,7 @@ import { NO_SNOW } from "../../sim/sky/climate.ts"
 import { initialWeather } from "../../sim/sky/weather.ts"
 import { VEHICLES, type VehicleModel } from "../../sim/vehicles.ts"
 import { screenAxes } from "../../sim/view.ts"
+import type { Zone } from "../../sim/zones.ts"
 import { skyAt } from "../index.ts"
 import { ambienceAt, wallAt } from "../places.ts"
 import type { HeardTrain } from "../rail-types.ts"
@@ -33,7 +34,6 @@ import type {
   OneShot,
   Placement,
   Speaker,
-  Zone,
 } from "../types.ts"
 import { makeDirector } from "./index.ts"
 import { USUAL_WIND } from "./sky.ts"

@@ -1,7 +1,9 @@
 /**
  * The scaffolding that tyre smoke, engine flames and blasts share: live pieces packed at the front
  * of one InstancedMesh, each with its floats in one array, tinted per instance. A piece that goes
- * leaves its slot to the last one, and an empty pool uploads nothing. Host state for the page's life.
+ * leaves its slot to the last one, and an empty pool uploads nothing. A full pool takes no new
+ * piece, or, told where each piece's birth sits in its floats, lets the oldest give way to it.
+ * Host state for the page's life.
  *
  * @module render/pool
  */
@@ -20,12 +22,22 @@ export class Pool {
   readonly data: Float32Array
   private readonly stride: number
   private readonly max: number
+  /** Where each piece's birth (sim s) sits in its floats, when the oldest gives way to a new piece in a full pool. */
+  private readonly born: number | undefined
   /** Whether any piece was drawn last frame (an empty pool uploads nothing). */
   private drawn = false
 
-  constructor(shape: BufferGeometry, material: Material, max: number, stride: number, order = 0) {
+  constructor(
+    shape: BufferGeometry,
+    material: Material,
+    max: number,
+    stride: number,
+    order = 0,
+    born?: number,
+  ) {
     this.stride = stride
     this.max = max
+    this.born = born
     this.data = new Float32Array(max * stride)
     this.mesh = new InstancedMesh(shape, material, max)
     this.mesh.count = 0
@@ -42,9 +54,20 @@ export class Pool {
     return this.mesh.count === 0 && !this.drawn
   }
 
-  /** The slot of a new piece, or -1 when every slot is live. */
+  /** Whether a new piece would find no slot: every slot is live and none gives way. */
+  get full(): boolean {
+    return this.born === undefined && this.mesh.count >= this.max
+  }
+
+  /** The slot of a new piece: a free one, else the oldest piece's when it gives way, else -1. */
   take(): number {
-    return this.mesh.count < this.max ? this.mesh.count++ : -1
+    if (this.mesh.count < this.max) return this.mesh.count++
+    const at = this.born
+    if (at === undefined) return -1
+    let oldest = 0
+    for (let i = 1; i < this.max; i++)
+      if (this.data[i * this.stride + at]! < this.data[oldest * this.stride + at]!) oldest = i
+    return oldest
   }
 
   /** Lets piece `i` go, moving the last piece's floats and colour into its slot; returns the last piece's old slot. */

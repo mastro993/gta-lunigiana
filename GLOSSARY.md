@@ -799,6 +799,10 @@ _Avoid_: rain rings (the water's own), droplets, ripples
 What a vehicle's wheels leave in the weather as it rolls: a track in the snow, and spray off a wet road or dust off a dry unpaved one (`src/render/trails.ts`). A skid's tyre marks and smoke are not trails.
 _Avoid_: wake, tracks alone for spray and dust, skid marks
 
+**Crash debris**:
+The sparks, glass and dust a hard impact throws, by what was struck and how hard (the sim's `Impact` events).
+_Avoid_: blast debris (an explosion's pieces), particles, tyre smoke
+
 **Mirror share**:
 How much a water texel mirrors, which the water variant writes into the scene target's alpha as 1 less it: 0.4, none on foam, the current's streaks and rain rings. Anything blended over the water raises the alpha, so less mirrors under it.
 _Avoid_: reflectivity, Fresnel, alpha alone

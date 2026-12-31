@@ -29,6 +29,7 @@ import type {
   WeatherValue,
 } from "../sim/schema.ts"
 import type { VehicleModel } from "../sim/vehicles.ts"
+import type { Zone } from "../sim/zones.ts"
 import type { HeardCrossing, HeardTrain } from "./rail-types.ts"
 import type { Speech } from "./speech/types.ts"
 
@@ -54,8 +55,6 @@ export type Material =
   | "tree"
   | "hedge"
   | "road"
-/** Where a hit lands on a vehicle's body: its front, a side (the roof too), its rear, or under it (bottoming out after a jump). */
-export type Zone = "front" | "side" | "rear" | "under"
 /** One vehicle in a crash; `worn`: the barrier-equivalent speed (m/s) of the hardest earlier hit on this zone, so what broke then stays broken (none: intact). */
 export interface Body {
   readonly model: VehicleModel
