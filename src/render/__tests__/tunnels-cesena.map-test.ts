@@ -35,11 +35,14 @@ test("Cesena: every road in a tunnel drawn at its floor, its bore under the hill
   // With the end nearer a crossing making up what the ends' shares leave (issue #297), the service bore
   // 1564619332 at (17685, -7929) and the garage's 775633116 lie 1.2 and 1.0 m lower, clear of the roads
   // over them, more of their walls under the hill (walls 38617 -> 38631).
+  // With a road tunnel mouth's grid claim holding its core's round end at its approach's levels
+  // (`mouthClaim`), the ground over the service bore 775625126's mouth at (13202, -21866) rises up to
+  // 0.5 m onto its approach 775625125, more of its walls under the hill (walls 38631 -> 38639).
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 336,
     passages: 125,
     metres: 13298,
-    walls: 38631,
+    walls: 38639,
     mouths: 374,
     portals: 32,
     heads: 65,
