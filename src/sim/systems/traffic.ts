@@ -58,7 +58,7 @@ import {
   Vehicle,
   Weather,
 } from "../schema.ts"
-import { airAt } from "../sky/climate.ts"
+import { airAt, snowAspect } from "../sky/climate.ts"
 import { underfoot } from "../sky/underfoot.ts"
 import { PERSON_RADIUS } from "../tuning.ts"
 import { weatherFactor } from "../tyres.ts"
@@ -106,6 +106,12 @@ const GAP = 2
 /** Corner approach: slowest corner speed and the speed allowed per metre before the corner. */
 const CORNER_MIN = 3
 const CORNER_RAMP = 0.5
+/**
+ * Slowest a driver aiming short of a drop alone goes for it, m/s. TUNED: at CORNER_MIN cars rounding the ramp at (−575, 752) lost
+ * their way on it, stalled, and turning round went over its edge; walls keep CORNER_MIN, as at 5 an Ape met the parapet at
+ * (−563, 199) and overturned.
+ */
+const DROP_MIN = 5
 /** Below STUCK_SPEED (m/s) a car counts as stuck until it is faster than MOVING_SPEED again. */
 const STUCK_SPEED = 1
 const MOVING_SPEED = 2.5
@@ -312,7 +318,7 @@ const arrived = (
 /**
  * AI drivers on graph.trafficEdges: keep right (Route.side), steer at a point
  * ahead along this edge and the next, as far as they can go straight there
- * clear of the walls (aim.ts), slower where that is short, pick the next
+ * clear of the walls and drops (aim.ts), slower where that is short, pick the next
  * edge at random at each node, slow for sharp turns and for anything in a cone
  * ahead on their level
  * (people and animals, living or dead, other vehicles and the cars of a
@@ -397,7 +403,8 @@ export const TrafficAI = Game.System(
     const { step } = resources.time.get(),
       handling = resources.handling.get(),
       weather = resources.weather.get(),
-      under = underfoot(weather, airAt(resources.clock.get().seconds, weather))
+      { seconds } = resources.clock.get(),
+      under = underfoot(weather, airAt(seconds, weather), snowAspect(seconds))
     const random = Random.draw(resources.rng)
     const states = resources.crossings.get()
     const trains = queries.trains.each().map(({ entity, data }) => ({
@@ -535,9 +542,9 @@ export const TrafficAI = Game.System(
           at <= lane.length
             ? lanePoint(lane, at, route.side)
             : lanePoint(next, Math.min(next.length, at - lane.length), nextSide)
-      // As far ahead as it can go straight there: short of a bend with a wall on its inside.
+      // As far ahead as it can go straight there: short of a bend with a wall or a drop on its inside.
       const from = Math.max(0, along),
-        aim = aimAlong(pose, ground, spec.width / 2, from, ahead, onLane),
+        { at: aim, walled } = aimAlong(pose, ground, spec.width / 2, along, ahead, onLane),
         target = onLane(aim)
       const error = wrapAngle(Ops.atan2(target.y - pose.y, target.x - pose.x) - pose.angle)
       const steer = Math.max(-1, Math.min(1, error * 2.5))
@@ -619,9 +626,12 @@ export const TrafficAI = Game.System(
       )
       // Pointing away from the target (turning round, a corner gone wide): corner speed, for the tightest circle.
       want = Math.min(want, CORNER_MIN + (cruise - CORNER_MIN) * Math.max(0, Ops.cos(error)))
-      // Aiming short of a wall: no faster than the way it sees, or it slides wide of its aim into the wall.
+      // Aiming short of a wall or a drop: no faster than the way it sees, or it slides wide of its aim into the wall or over the drop.
       if (aim < ahead)
-        want = Math.min(want, Math.max(CORNER_MIN, (aim - from - NEAREST) / LOOK_TIME))
+        want = Math.min(
+          want,
+          Math.max(walled ? CORNER_MIN : DROP_MIN, (aim - from - NEAREST) / LOOK_TIME),
+        )
       // Wet or snowy road: slower by the square root of the grip left, as the speed a curve allows goes.
       want = Math.min(want * Math.sqrt(grip), comfortSpeed(model, steer, speed, handling, grip))
       const range = coneRange(speed, grip, spec.brakes.decel)

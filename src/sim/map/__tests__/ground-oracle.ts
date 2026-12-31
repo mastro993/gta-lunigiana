@@ -11,7 +11,7 @@ import { groundBuckets } from "../ground-buckets.ts"
 import { wholeGround } from "../ground-model.ts"
 import { terrainNodeZ } from "../ground.ts"
 import type { Road } from "../index.ts"
-import { anchorOf } from "../kinds.ts"
+import { anchorOf, ONE_LEVEL } from "../kinds.ts"
 import type { Surface } from "../surface.ts"
 import { mainWater } from "./water-oracle.ts"
 
@@ -171,13 +171,15 @@ export const oracle = (map: JoinedMap) => {
   const ON_BRIDGE = 1,
     water = mainWater(map.water, map.areas)
   const waterAt = water.at
-  const waterUnder = (x: number, y: number, inWater: boolean, q: number) =>
-    water.under(
-      x,
-      y,
-      () => (inWater ? atGrade(x, y) : (deckNear(x, y, ON_BRIDGE) ?? groundZ(x, y))),
-      q,
-    )
+  const floorOf = (x: number, y: number, feet: number | undefined) => {
+    const grade = atGrade(x, y)
+    if (feet === undefined) return grade
+    const deck = deckNear(x, y, ON_BRIDGE)
+    if (deck !== undefined && Math.abs(deck - feet) < ONE_LEVEL) return deck
+    return Math.abs(grade - feet) < ONE_LEVEL ? grade : undefined
+  }
+  const waterUnder = (x: number, y: number, q: number, feet?: number) =>
+    water.under(x, y, () => floorOf(x, y, feet), q)
 
   return {
     buckets,

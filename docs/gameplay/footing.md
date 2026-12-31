@@ -87,7 +87,10 @@ what people and animals run from ([Reactions](people.md#reactions), [Animals](an
 - **Onto a deck at the verge (a limit).** A body comes onto a deck only where its footing at the
   deck's end stands within 0.5 m of it (`ON_DECK`, `src/sim/map/ground-model.ts`). Where a road comes
   onto its bridge on an embankment, the walkers' verge beside it lies on the terrain, lower, so a
-  pedestrian there walks on under the deck, and the render draws them there. Walking every
+  pedestrian there walks on under the deck, and the render draws them there. Where a river runs
+  under the deck, a calm one stops at its water's edge there, tries the other verge and turns back
+  (**Blocked** in [People and their reactions](people.md#walking)), as under Via Cariggio's bridge
+  (OSM way 140780463). Walking every
   drivable bridge at the walkers' verge (`walkSide`), both sides, both ways, from 12 m before it
   (594 walks), 49 walks stray 0.5 m or more from the deck, on 37 of the 150 bridges; in 47 of them,
   each by more than 2 m, the footing just before the deck's end stands more than 0.5 m under it.

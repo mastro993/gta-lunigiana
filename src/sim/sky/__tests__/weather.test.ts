@@ -14,6 +14,7 @@ import {
   NO_SNOW,
   rainCooling,
   seasonSnowLine,
+  snowAspect,
 } from "../climate.ts"
 import { MAX_RATE, SECONDS_RANGE, setClock } from "../clock.ts"
 import {
@@ -22,8 +23,8 @@ import {
   fogAt,
   fogLayers,
   groundAt,
-  SNOW_REACH,
   snowCoverAt,
+  snowReach,
   windAt,
 } from "../local.ts"
 import { place, providePlace } from "../place.ts"
@@ -99,21 +100,21 @@ test("a new game: clear and calm at the clear regime's targets with its weather 
     [0x1a2b3c4d, "clear", false, REGIME_SPECS.clear.cloud, 0, 0, 0, 0],
   )
   assert.deepEqual(october.plan, calmPlan(OCTOBER))
-  // The season's line, none where it stands SNOW_REACH or more over the map's top: no face of the map holds snow there. On
-  // 1 October it stands far over any; on 22 October (2222 m) it stands within reach of the top since Fivizzano's crest (1856 m)
+  // The season's line, none where it stands `snowReach` or more over the map's top: no face of the map holds snow there. On
+  // 1 October it stands far over any; on 22 October (2226 m) it stands within reach of the top since Fivizzano's crest (1856 m)
   // joined lucido's (1799 m), and the top is now the Alpe di Succiso's 2018.3 m, beyond the play area in Emilia (Comano's
   // part, issue #23), whose steepest north faces hold some.
   const top = Math.max(...MAP.tiles.map((t) => t.zmax)) / 10,
-    season = (t: number) => (seasonSnowLine(t) >= top + SNOW_REACH ? NO_SNOW : seasonSnowLine(t))
+    season = (t: number) => (seasonSnowLine(t) >= top + snowReach(t) ? NO_SNOW : seasonSnowLine(t))
   const first = utc(2026, 10, 1, 6)
-  assert.ok(seasonSnowLine(first) > top + SNOW_REACH, `${seasonSnowLine(first)} m`)
+  assert.ok(seasonSnowLine(first) > top + snowReach(first), `${seasonSnowLine(first)} m`)
   assert.equal(initialWeather(first, 1).snowLine, NO_SNOW)
   assert.equal(october.snowLine, season(OCTOBER))
-  // Mid-January: snow on level ground from MODIS's 926 m over Lunigiana, 28 m higher at the map's latitude (9 km south of its
+  // Mid-January: snow on level ground from MODIS's 854 m over Lunigiana, 28 m higher at the map's latitude (9 km south of its
   // window's middle); mid-July none.
   const line = initialWeather(JANUARY, 1).snowLine
   assert.ok(
-    line === seasonSnowLine(JANUARY) && line > 900 && line < 1000,
+    line === seasonSnowLine(JANUARY) && line > 850 && line < 950,
     `January starts with snow on the high ground from ${line} m`,
   )
   assert.equal(initialWeather(utc(2027, 7, 15, 12), 1).snowLine, NO_SNOW)
@@ -197,7 +198,7 @@ test("setWeather: settling lays the season's snow line for the clock's date, or 
     march = utc(2027, 3, 1, 11)
   const clear = setWeather(deep, { regime: "clear", settle: true }, march)!
   assert.ok(
-    clear.snowLine === seasonSnowLine(march) && clear.snowLine > 1300 && clear.snowLine < 1450,
+    clear.snowLine === seasonSnowLine(march) && clear.snowLine > 1150 && clear.snowLine < 1250,
     `March's season: ${clear.snowLine} m`,
   )
   assert.equal(
@@ -334,7 +335,7 @@ test("ground: overcast drizzle damps a dry road slowly, over hours, and never so
 // Regression: snowmelt on the ridges wet the whole map in the share of its ground under the snow, sunny valley roads 1000 m below
 // it too.
 test("ground: snow melting on a mild day wets only the band under its edge, the low ground below stays dry; in a frost nothing gets wet", () => {
-  // A new game on 15 January (the season's snow line, about 1490 m), clear all day: it thaws from 08:00 to 14:00.
+  // A new game on 15 January (the season's snow line, about 880 m), clear all day: it thaws from 08:00 to 14:00.
   const morning = utc(2027, 1, 15, 7),
     afternoon = morning + 6 * 3600,
     start = fresh(morning).snowLine
@@ -351,7 +352,7 @@ test("ground: snow melting on a mild day wets only the band under its edge, the 
     celsiusAt(air, january.snowLine) > 1 && band.some((g) => g.wet > 0.5),
     "meltwater just under the snow",
   )
-  assert.deepEqual(groundAt(january, 0, 0, FLOOR + 100, air), DRY, "the low ground 1000 m below")
+  assert.deepEqual(groundAt(january, 0, 0, FLOOR + 100, air), DRY, "the low ground 790 m below")
   // Snow down to 400 m: the band runs just above the low ground, which stays dry.
   const low = run(
     { ...settledAt(fresh(morning), "clear", morning), snowLine: 400 },
@@ -440,35 +441,43 @@ test("local: snow lies above the snow line's ragged edge only, and wet ground un
   assert.deepEqual(groundAt({ wet: 0, snowLine: 1000 }, 0, 0, 700, mild), DRY)
 })
 
-test("local: snow lies lower on north faces and higher on south ones, and none on faces steep toward bare rock", () => {
-  // 30° faces, their normal half north or half south, and a 55° one: bare rock, as the terrain paints it.
-  const north = () => ({ north: 0.5, up: Math.sqrt(0.75) }),
-    south = () => ({ north: -0.5, up: Math.sqrt(0.75) }),
-    steep = () => ({ north: 0.82, up: 0.57 })
+test("local: snow lies lower on north faces and higher on south ones, the more so in midwinter, and none on faces steep toward bare rock", () => {
+  // 30° faces, their normal half north or half south, and a 55° one: bare rock, as the terrain paints it. In mid-January a face
+  // holds the snow 800 m lower for each unit of north (`snowAspect`), so a 30° north face 400 m lower than level ground.
+  const aspect = snowAspect(JANUARY),
+    north = { facingAt: () => ({ north: 0.5, up: Math.sqrt(0.75) }), aspect },
+    south = { facingAt: () => ({ north: -0.5, up: Math.sqrt(0.75) }), aspect },
+    steep = { facingAt: () => ({ north: 0.82, up: 0.57 }), aspect }
+  assert.ok(aspect > 790 && aspect < 810, `${aspect} m a unit of north`)
   const mild = airAt(JANUARY, { cloud: 0, wind: 2, anomaly: 4 })
-  // 150 m under a 1000 m line: past the ragged edge's 60 m reach, but within the 220 m a 30° north face holds snow lower.
+  // 200 m under a 1000 m line: past the ragged edge's 60 m reach, but within the 400 m a 30° north face holds snow lower.
   for (let k = 0; k < 200; k++) {
-    assert.equal(snowCoverAt(1000, k * 7, 0, 850, north), 1, "snowy above the north face's line")
+    assert.equal(snowCoverAt(1000, k * 7, 0, 800, north), 1, "snowy above the north face's line")
     assert.equal(
-      snowCoverAt(1000, k * 7, 0, 850, south),
+      snowCoverAt(1000, k * 7, 0, 800, south),
       0,
       "bare on a south face at the same height",
     )
-    assert.equal(snowCoverAt(1000, k * 7, 0, 850), 0, "bare on level ground there")
+    assert.equal(snowCoverAt(1000, k * 7, 0, 800), 0, "bare on level ground there")
     assert.equal(
-      snowCoverAt(1000, k * 7, 0, 1300, steep),
+      snowCoverAt(1000, k * 7, 0, 1500, steep),
       0,
-      "bare when steep, 300 m over the line",
+      "bare when steep, 500 m over the line",
     )
-    assert.deepEqual(groundAt({ wet: 0, snowLine: 1000 }, k * 7, 0, 850, mild, north), {
+    assert.deepEqual(groundAt({ wet: 0, snowLine: 1000 }, k * 7, 0, 800, mild, north), {
       wet: 0,
       snow: 1,
     })
-    assert.equal(groundAt({ wet: 0, snowLine: 1000 }, k * 7, 0, 1300, mild, steep).snow, 0)
+    assert.equal(groundAt({ wet: 0, snowLine: 1000 }, k * 7, 0, 1500, mild, steep).snow, 0)
   }
-  // A south face's line stands 220 m higher: 1150 m on it is bare, and wet with meltwater from the snow above in a thaw.
+  // In mid-March a face holds it only 200 m lower for each unit of north: the same face is bare there, 100 m under its line.
+  const march = { ...north, aspect: snowAspect(utc(2027, 3, 16, 12)) }
+  assert.ok(march.aspect > 190 && march.aspect < 200, `${march.aspect} m a unit of north`)
+  for (let k = 0; k < 200; k++)
+    assert.equal(snowCoverAt(1000, k * 7, 0, 800, march), 0, "bare on the north face in March")
+  // A south face's line stands 400 m higher: 70 m under it is bare, and wet with meltwater from the snow above in a thaw.
   const slush = Array.from({ length: 200 }, (_, k) =>
-    groundAt({ wet: 0, snowLine: 1000 }, k * 7, 0, 1150, mild, south),
+    groundAt({ wet: 0, snowLine: 1000 }, k * 7, 0, 1000 + aspect / 2 - 70, mild, south),
   )
   assert.ok(
     slush.every((g) => g.snow === 0) && slush.some((g) => g.wet > 0.5),
@@ -476,26 +485,26 @@ test("local: snow lies lower on north faces and higher on south ones, and none o
   )
   // A face too steep to hold snow takes the rain where it shows bare, above the snow line as below it.
   for (let k = 0; k < 200; k++)
-    assert.deepEqual(groundAt({ wet: 1, snowLine: 1000 }, k * 7, 0, 1300, mild, steep), {
+    assert.deepEqual(groundAt({ wet: 1, snowLine: 1000 }, k * 7, 0, 1500, mild, steep), {
       wet: 1,
       snow: 0,
     })
 })
 
-test("ground: the season's snow on the map's highest north faces lasts while its line stands within SNOW_REACH over the top, and goes past it", () => {
+test("ground: the season's snow on the map's highest north faces lasts while its line stands within the day's `snowReach` over the top, and goes past it", () => {
   // The last morning of the autumn the season's line stands over the map's top, and so still within reach of its steepest snowy
   // north faces: 1 November over 1856 m until Bagnone's part, whose strip beyond the border gave the top Monte La Nuda's 1894.9 m
   // (at (8588, 13284), in tile 4_6) and put that morning on 31 October; Comano's part's tiles beyond the border give it the Alpe
-  // di Succiso's 2018.3 m (at (5244, 19000)) and put it on 28 October (2019.6 m that morning). The line falls 34 m a day then.
+  // di Succiso's 2018.3 m (at (5244, 19000)) and put it on 28 October (2027.6 m that morning). The line falls 33 m a day then.
   const top = Math.max(...MAP.tiles.map((t) => t.zmax)) / 10
   let t = utc(2026, 10, 1, 7)
   while (fresh(t + DAY).snowLine > top) t += DAY
   const start = fresh(t).snowLine
-  assert.ok(start > top && start < top + SNOW_REACH, `${start} m`)
+  assert.ok(start > top && start < top + snowReach(t), `${start} m`)
   // A clear day's thaw lifts it, and the snow lasts.
   const day = run(fresh(t), t, 6 * 3600, 60)
   assert.ok(
-    day.snowLine > start && day.snowLine < top + SNOW_REACH,
+    day.snowLine > start && day.snowLine < top + snowReach(t + 6 * 3600),
     `six hours on: ${day.snowLine} m`,
   )
   // A snowfall brings such a line down from where it stands, not from the map's top in one step.
@@ -508,7 +517,7 @@ test("ground: the season's snow on the map's highest north faces lasts while its
   )
   // Past the reach no face holds any: the line is gone.
   assert.equal(
-    advanceWeather({ ...fresh(t), snowLine: top + SNOW_REACH - 0.001 }, t + 5 * 3600, 3600)
+    advanceWeather({ ...fresh(t), snowLine: top + snowReach(t) - 0.001 }, t + 5 * 3600, 3600)
       .snowLine,
     NO_SNOW,
   )

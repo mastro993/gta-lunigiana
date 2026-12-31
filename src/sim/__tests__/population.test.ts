@@ -1,21 +1,20 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Keyboard } from "@typeonce/ritmo-browser"
 import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
 import { midpointOf } from "../edges.ts"
 import {
   Animal,
-  bindings,
   DEFAULT_START,
   Follows,
   Game,
-  KeyboardInput,
+  PlayerInput,
   makeRuntime,
   Pedestrian,
   Pose,
   SetClock,
+  SetWeather,
   setup,
 } from "../index.ts"
 import { edgeAt, nodeAt } from "../map/__tests__/graph-at.ts"
@@ -38,12 +37,14 @@ import {
 } from "../route.ts"
 import type { Age, Look } from "../schema.ts"
 import { romeDay } from "../sky/calendar.ts"
+import { REGIME_SPECS } from "../sky/regimes.ts"
 import { pedestrian, trafficCar } from "../spawning.ts"
 import { ANIMALS } from "../systems/populate-animals.ts"
 import { PEDESTRIANS, peopleOut, TRAFFIC } from "../systems/populate.ts"
+import { scripted } from "../testing-controls.ts"
 import { start } from "../testing.ts"
 import { VIEW_REACH } from "../view.ts"
-import { BUSIEST, FIVIZZANO, GRAGNOLA, ISOLATED, rome, RURAL, share, VINCA } from "./spots.ts"
+import { BUSIEST, FINE, FIVIZZANO, GRAGNOLA, ISOLATED, rome, RURAL, share, VINCA } from "./spots.ts"
 
 /** The darker skin tones `lookOf` draws for a few people (looks.ts `DARKER_SKIN`). */
 const DARKER_SKIN: ReadonlySet<number> = new Set([0xa8704f, 0x8a5a3c, 0x6b4630, 0x4a2f20])
@@ -241,7 +242,7 @@ test("density: at the busiest hour as many people are out as live nearby, and no
   ] as const
   // Gragnola, Vinca, Monzone Alto, Monzone's start, Equi Terme, the SR445.
   assert.deepEqual(
-    spots.map(([x, y]) => peopleOut(x, y, romeDay(BUSIEST))),
+    spots.map(([x, y]) => peopleOut(x, y, romeDay(BUSIEST), FINE)),
     [17, 15, 10, 6, 8, 0],
   )
   assert.ok(residentsNear(ISOLATED.x, ISOLATED.y, 140) > 5, "people live by the isolated lane")
@@ -254,9 +255,9 @@ test("density: at the busiest hour as many people are out as live nearby, and no
 
 test("people by the hour: Fivizzano's centre has next to nobody out at 03:00 on a working day, and its most at 11:00 on a Saturday", () => {
   const { x, y } = FIVIZZANO
-  assert.ok(peopleOut(x, y, romeDay(rome(2026, 10, 22, 3))) <= 2, "03:00 on a Thursday")
+  assert.ok(peopleOut(x, y, romeDay(rome(2026, 10, 22, 3)), FINE) <= 2, "03:00 on a Thursday")
   assert.equal(
-    peopleOut(x, y, romeDay(rome(2026, 10, 24, 11))),
+    peopleOut(x, y, romeDay(rome(2026, 10, 24, 11)), FINE),
     PEDESTRIANS.max,
     "11:00 on a Saturday",
   )
@@ -264,7 +265,7 @@ test("people by the hour: Fivizzano's centre has next to nobody out at 03:00 on 
 
 test("people by the kind of day: at 09:00 Gragnola has more out on a Saturday than on a working day, and fewest on a holiday, a Saturday one too", () => {
   const at9 = (m: number, d: number) =>
-    peopleOut(GRAGNOLA.x, GRAGNOLA.y, romeDay(rome(2026, m, d, 9)))
+    peopleOut(GRAGNOLA.x, GRAGNOLA.y, romeDay(rome(2026, m, d, 9)), FINE)
   const thursday = at9(10, 22),
     saturday = at9(10, 24),
     sunday = at9(10, 25),
@@ -325,7 +326,7 @@ test("walk choice: a walker turns back only at a dead end", () => {
 
 test("first fill: at the start the village is already peopled, in view as well as out of it, and its cats are out", () => {
   const at = MAP.spawns.player
-  const target = peopleOut(at.x, at.y, romeDay(DEFAULT_START))
+  const target = peopleOut(at.x, at.y, romeDay(DEFAULT_START), FINE)
   const cats = Math.min(
     ANIMALS.cat.max,
     Math.round(residentsNear(at.x, at.y, ANIMALS.cat.reach) * ANIMALS.cat.perResident),
@@ -343,9 +344,7 @@ test("first fill: at the start the village is already peopled, in view as well a
   for (const seed of seeds) {
     const made = makeRuntime({
       seed,
-      services: Game.Runtime.services(
-        Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
-      ),
+      services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted())),
     })
     assert.ok(made.ok && made.value.tick(setup).ok)
     const { people: all, animals } = made.value.inspect(Startup)
@@ -375,9 +374,7 @@ test("first fill at night: at 03:00 on a working day nobody is out at the start,
   const made = makeRuntime({
     seed: 1,
     start: rome(2026, 10, 22, 3),
-    services: Game.Runtime.services(
-      Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
-    ),
+    services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted())),
   })
   assert.ok(made.ok && made.value.tick(setup).ok)
   const { people, animals } = made.value.inspect(Startup)
@@ -457,7 +454,7 @@ test("too many traffic: when the target falls, no car goes in view, and those ou
   }
 })
 
-test("too many people: when the hour's count falls, nobody in view goes home, and the parties out of view go, the farthest first, their followers with them", () => {
+test("too many people: when the hour's count falls, or a thunderstorm comes, nobody in view goes home, and the parties out of view go, the farthest first, their followers with them", () => {
   const at = { ...GRAGNOLA, angle: 0 }
   const random = Random.make(1)
   const walking = { mood: "walk", until: 1_000_000, fx: 0, fy: 0 } as const
@@ -487,15 +484,18 @@ test("too many people: when the hour's count falls, nobody in view goes home, an
     }
   }
   const parties = [...edgesIn([20, 70], 2), ...edgesIn([100, 130], 4)].map(partyOn)
-  for (const [seconds, count, kept] of [
-    [rome(2026, 10, 22, 3), 0, 0],
-    [rome(2026, 10, 22, 7), 7, 1],
+  // The busiest hour puts out 17, more than are staged; a thunderstorm keeps 0.6 of them in.
+  for (const [seconds, regime, count, kept] of [
+    [rome(2026, 10, 22, 3), "clear", 0, 0],
+    [rome(2026, 10, 22, 7), "clear", 7, 1],
+    [BUSIEST, "storm", 7, 1],
   ] as const) {
-    assert.equal(peopleOut(at.x, at.y, romeDay(seconds)), count)
+    assert.equal(peopleOut(at.x, at.y, romeDay(seconds), REGIME_SPECS[regime]), count)
     const game = start([], [at, { parties }], { alone: true })
     const staged = game.world().peds
     assert.equal(staged.length, 12)
     game.runtime.send(SetClock, { seconds, rate: 0 })
+    game.runtime.send(SetWeather, { regime, settle: true })
     game.run(30)
     const left = new Set(game.world().peds.map((p) => p.id))
     const unseen = staged.filter((p) => Vec2.distance(p, at) >= VIEW_REACH)

@@ -28,7 +28,6 @@ import {
   MELT_BAND,
   MELT_FULL,
   ROCK_NORMAL_Y,
-  SNOW_ASPECT,
   SNOW_SETTLES,
 } from "../../sim/sky/local.ts"
 import { yOf } from "../ground.ts"
@@ -56,7 +55,7 @@ import {
   isShining,
   shineDefines,
 } from "./shine.ts"
-import { glslFloat as num, phaseLocked, SKY_UNIFORMS, TIME_WRAP } from "./uniforms.ts"
+import { glslFloat as num, SKY_UNIFORMS } from "./uniforms.ts"
 import {
   applyWater,
   WATER_ALPHA,
@@ -122,8 +121,8 @@ const CANOPY_SNOW = 0.5
 const ROAD_SNOW = 0.6
 /** Fully wet level ground loses this share of its albedo (Lagarde: porous surfaces darken by up to half), walls about a third as much. */
 const WET_DARK = 0.4
-/** The heights around the snow line the meltwater band spans, m: a south face's edge up to HIGHEST_SNOW over it, and a north face's edge as far under it, with the band (MELT_BAND) under that. */
-const MELT_SPAN = { above: HIGHEST_SNOW, below: HIGHEST_SNOW + MELT_BAND } as const
+/** How far under the snow line the meltwater band reaches in any month, m: a north face's edge up to HIGHEST_SNOW under it, with the band (MELT_BAND) under that. */
+const MELT_FOOT = HIGHEST_SNOW + MELT_BAND
 /** Snow's albedo, linear: off-white below 1, so a sunlit slope keeps its facets instead of clipping. */
 const SNOW = new Color(PALETTE.snow)
 
@@ -154,18 +153,22 @@ const CLOUD_SHADE = { thin: 0.65, thick: 1 } as const
 const SWAY = { from: 2, perMs: 0.03, most: 0.6 } as const
 /** How far the canopies lean downwind on screen, in sway amplitudes, at full crosswind. */
 const LEAN = 0.5
-/** The canopies' gust, rad/s: two sines locked to whole turns in TIME_WRAP. */
-const GUSTS = [phaseLocked(1.7), phaseLocked(3.1)] as const
 /**
- * A gust front rolling downwind: the first gust's wavelength along the wind, m (the second's in
- * the same time, so the front keeps its shape, crossing the woods at about 11 m/s), and each tree's
- * jitter on it, rad of the first gust, about ±4 m of the front (design values).
+ * The canopies' two gusts, whole turns of each as the front's phase runs once through FRONT_WRAP:
+ * the second turns 296 times for the first's 162, so the front keeps its shape and runs on across
+ * the wrap (in a wind of 10.8 m/s, 1.7 and 3.1 rad/s; design values).
+ */
+const GUST_TURNS = [162, 296] as const
+/**
+ * A gust front the wind carries downwind at its own speed: the first gust's wavelength along the
+ * wind, m (the second's 162/296 of it), and each tree's jitter on it, rad of the first gust, about
+ * ±4 m of the front (design values).
  */
 const GUST_FRONT = { wavelength: 40, jitter: 0.6 } as const
 /** The gust front's phase along the wind, rad of the first gust a metre downwind. */
 const FRONT_PER_M = (2 * Math.PI) / GUST_FRONT.wavelength
-/** `rollGusts` wraps the front's shift on this, rad of the first gust: both gusts turn whole times in it, as in TIME_WRAP. */
-const FRONT_WRAP = GUSTS[0] * TIME_WRAP
+/** `rollGusts` wraps the front's phase on this, rad of the first gust: both gusts turn whole times in it. */
+const FRONT_WRAP = 2 * Math.PI * GUST_TURNS[0]
 /** How far a tree bends against a broadleaf in leaf: an evergreen (a conifer, pine or olive) half as far, a bare deciduous tree's branches half as far again (design values). */
 const BENDS = { evergreen: 0.5, bare: 1.5 } as const
 
@@ -236,7 +239,6 @@ ${WATER_VERTEX_PARS}
 #ifdef WEATHER_TREE
 varying float vCanopy;
 varying float vTreeNorth;
-uniform float uTime;
 uniform float uSway;
 uniform float uSwayLean;
 uniform float uTexelsPerMetre;
@@ -261,8 +263,9 @@ ${FLOOR_SEASON_PARS}
  * never shimmers) and the trunk under its base stays. The move is converted back into the model's
  * frame through its turned, leaned and scaled axes (the instance matrix is R·S: each axis i takes
  * mᵢ·w / |mᵢ|², so a leaning crown taller than it is wide moves level). The gust's phase runs
- * with the tree's place downwind (`GUST_FRONT`), so a gust rolls across the woods, and as the wind
- * turns the front swings round the player (`rollGusts`). The shadow pass draws the rest pose.
+ * with the tree's place downwind (`GUST_FRONT`) and the front's phase the wind carries on at its
+ * speed (`rollGusts`), so a gust rolls across the woods as fast as the wind blows, and as the wind
+ * turns the front swings round the player. The shadow pass draws the rest pose.
  */
 const VERTEX_SWAY = /* glsl */ `
 #ifdef WEATHER_WATER
@@ -289,7 +292,7 @@ vec3 weatherRest = transformed;
 {
   vec3 root = instanceMatrix[3].xyz;
   float lag = ${num(GUST_FRONT.jitter)} * weatherLattice(floor(root.xz)) - ${num(FRONT_PER_M)} * dot(root, uDownwind) + uGustShift;
-  float gust = uSwayLean + sin(uTime * ${GUSTS[0]} + lag) + 0.5 * sin(uTime * ${GUSTS[1]} + ${num(GUSTS[1] / GUSTS[0])} * lag);
+  float gust = uSwayLean + sin(lag) + 0.5 * sin(${num(GUST_TURNS[1] / GUST_TURNS[0])} * lag);
   float bends = 1.0;
   #ifdef USE_INSTANCING_COLOR
     bends = seasonKind() == 0 ? ${num(BENDS.evergreen)} : seasonInLeaf() || seasonMarcescent() ? 1.0 : ${num(BENDS.bare)};
@@ -315,6 +318,7 @@ const VERTEX_WORLD = /* glsl */ `
 
 const FRAGMENT_PARS = /* glsl */ `
 uniform float uSnowLineY;
+uniform float uSnowAspect;
 uniform float uWet;
 uniform vec2 uMelt;
 uniform float uCloudCut;
@@ -355,8 +359,8 @@ ${SHINE_PARS}
 
 /**
  * Before `lights_lambert_fragment` reads the albedo: snow and wetness as the sim's `groundAt` has
- * them at this point (cover over ±FEATHER m of the ragged edge, which stands SNOW_ASPECT m lower
- * for each unit of the face's normal toward the north, a crown's its tree's ground's, except on roads; meltwater wetting a MELT m
+ * them at this point (cover over ±FEATHER m of the ragged edge, which stands the day's snow aspect
+ * lower for each unit of the face's normal toward the north, a crown's its tree's ground's, except on roads; meltwater wetting a MELT m
  * band below it where the air thaws, fully from MELT_FULL °C), snow only on faces flatter than the
  * cliffs, drawn as a world-locked stipple of 0.25 m grains clumped by 1.5 m patches (a crisp
  * pixel-art edge); puddles on flat paving that mirror the sky (≈ 11 % of it, fully wet); the current's
@@ -381,7 +385,7 @@ float pavingMirror = 0.0;
   #else
     float north = 0.0;
   #endif
-  float above = vWeatherWorld.y + weatherSnowEdge(weatherMap) + ${num(SNOW_ASPECT)} * north - uSnowLineY;
+  float above = vWeatherWorld.y + weatherSnowEdge(weatherMap) + uSnowAspect * north - uSnowLineY;
   float cover = smoothstep(-WEATHER_FEATHER, WEATHER_FEATHER, above);
   float thaw = clamp((uMelt.x + uMelt.y * (vWeatherWorld.y - uSnowLineY)) / WEATHER_MELT_FULL, 0.0, 1.0);
   // A face too steep for the snow to settle on takes the wet where it shows bare, as the sim's groundAt has it.
@@ -544,6 +548,8 @@ export const weatherMaterial = <M extends Material>(
 export interface Surface {
   /** The snow line, m a.s.l. (`Weather.snowLine`; the sim's `NO_SNOW` lays none). */
   readonly snowLine: number
+  /** How much lower the snow line stands on a face, m for each unit of its normal's north part (`snowAspect(seconds)`). */
+  readonly snowAspect: number
   /** Ground wetness where no snow lies, 0..1 (`Weather.wet`). */
   readonly wet: number
   /** The air now (`airAt(seconds, weather)`): where it is above freezing, meltwater wets the ground below the snow. */
@@ -554,7 +560,7 @@ export interface Surface {
   readonly cloudOffset: { readonly x: number; readonly y: number }
   /** Wind at the focus, m/s, sim frame (`SkyFrame.wind`): how far the trees bend, and the way their gusts roll. */
   readonly wind: { readonly x: number; readonly y: number }
-  /** The gust front's shift, rad of the first gust, from `rollGusts`: it holds the gust where the player is as the wind turns. */
+  /** The gust front's phase, rad of the first gust, from `rollGusts`: the wind carries it on, and it holds the gust where the player is as the wind turns. */
   readonly gustShift: number
   /** Rain falling at the focus, mm/h (`SkyFrame.rain`): rings on the water. */
   readonly rain: number
@@ -563,7 +569,11 @@ export interface Surface {
   /** The view's zoom, texels per metre (`PixelView.texelsPerMetre`): the sway's whole texels. */
   readonly texelsPerMetre: number
   /** The camera's right axis, three space (`viewAxes(view.yaw).right`): the sway's direction. */
-  readonly viewRight: { readonly x: number; readonly y: number; readonly z: number }
+  readonly viewRight: {
+    readonly x: number
+    readonly y: number
+    readonly z: number
+  }
   /** What a puddle mirrors: the sky's linear radiance (the hemisphere's sky colour × its intensity). */
   readonly skyColour: Color
   /** The sparkle's phase on the water, ticks (`advanceSparkle` in render/sky/shine): held still under reduced motion. */
@@ -593,16 +603,13 @@ export const throughClouds = (cover: number): number =>
 export const applySurface = (s: Surface): void => {
   const u = SKY_UNIFORMS
   u.uSnowLineY.value = yOf(s.snowLine)
+  u.uSnowAspect.value = s.snowAspect
   u.uWet.value = clamp01(s.wet)
-  // The air's temperature across the meltwater band (510 m above the line down to 610 m below it) as a straight line: the sim's own, as
-  // `celsiusAt` falls straight with height up to where the daily range reaches its floor, above 5.2 km in every month at Italy's
-  // latitudes (surface.test.ts).
-  const below = celsiusAt(s.air, s.snowLine - MELT_SPAN.below),
-    over = celsiusAt(s.air, s.snowLine + MELT_SPAN.above)
-  u.uMelt.value.set(
-    celsiusAt(s.air, s.snowLine),
-    (over - below) / (MELT_SPAN.above + MELT_SPAN.below),
-  )
+  // The air's temperature across the meltwater band as the straight line through the air at the snow line and at the band's foot
+  // (1071 m under it): the sim's own, as `celsiusAt` falls straight with height up to where the daily range reaches its floor,
+  // above 5.2 km in every month at Italy's latitudes, over its highest ground (surface.test.ts).
+  const atLine = celsiusAt(s.air, s.snowLine)
+  u.uMelt.value.set(atLine, (atLine - celsiusAt(s.air, s.snowLine - MELT_FOOT)) / MELT_FOOT)
   const cover = clamp01(s.cloudCover)
   u.uCloudCut.value = cloudCut(cover)
   u.uCloudShade.value = cloudShade(cover)
@@ -641,26 +648,30 @@ const downwindOf = (wind: { readonly x: number; readonly y: number }, out: Vecto
   return out.set(wind.x * toward, 0, -wind.y * toward)
 }
 
-/** The gust front as `rollGusts` left it: the way the wind blew (three space) and the front's shift, rad of the first gust. */
+/** The gust front as `rollGusts` left it: the way the wind blew (three space) and the front's phase, rad of the first gust. */
 export interface GustFront {
   readonly downwind: Vector3
   shift: number
 }
 
 /**
- * Turns the gust front to the wind at the focus (m/s, sim frame) and shifts it so a tree at `focus`
- * (three space) keeps its gust, in float64, wrapped into [0, FRONT_WRAP); returns the shift. Turned
- * round the map's origin, a turning wind would sweep the gusts of the trees kilometres from it
- * through many turns a second; round the player, those on screen move at most about 2.5 rad/s per
- * 100 m from the focus as a breeze turns about at sunrise.
+ * Carries the gust front `dt` sim seconds on downwind at the speed of the wind at the focus (m/s,
+ * sim frame), turns it to that wind and shifts it so a tree at `focus` (three space) keeps its
+ * gust, in float64, wrapped into [0, FRONT_WRAP); returns the front's phase. Turned round the map's
+ * origin, a turning wind would sweep the gusts of the trees kilometres from it through many turns a
+ * second; round the player, those on screen move at most about 2.5 rad/s per 100 m from the focus
+ * as a breeze turns about at sunrise.
  */
 export const rollGusts = (
   front: GustFront,
   wind: { readonly x: number; readonly y: number },
   focus: { readonly x: number; readonly y: number; readonly z: number },
+  dt: number,
 ): number => {
-  const was = front.downwind.dot(focus)
-  const shift = front.shift + FRONT_PER_M * (downwindOf(wind, front.downwind).dot(focus) - was)
+  const was = front.downwind.dot(focus),
+    carried = Math.hypot(wind.x, wind.y) * dt
+  const shift =
+    front.shift + FRONT_PER_M * (carried + downwindOf(wind, front.downwind).dot(focus) - was)
   front.shift = ((shift % FRONT_WRAP) + FRONT_WRAP) % FRONT_WRAP
   return front.shift
 }

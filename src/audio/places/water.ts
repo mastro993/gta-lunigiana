@@ -1,12 +1,13 @@
 /**
  * Running water as heard from a point: rivers and streams as incoherent line sources (`lineLevel`),
- * fountains and the Cascata di Equi as point sources. Loudness per reach comes from the water's
- * width (a stand-in for discharge) and its grade smoothed over ±40 m (rapids against calm reaches),
- * calibrated at 2 m from the bank: the Torrente Lucido ≈ 70 dB(A) in rapids and ≈ 62 on calm
- * reaches, the 8 m torrents ≈ 64, the 4 m named streams ≈ 55, the unnamed 2 m gullies ≈ 40. The
- * reaches come from the water pieces of the tiles in memory, each whole in every tile round it,
- * and are heard in the whole map's order, so the levels sum as one broad phase over every reach
- * of the map summed them.
+ * fountains and the Cascata di Equi as point sources. Loudness per reach at the rivers' usual flow
+ * comes from the water's width (the bigger rivers carry more) and its grade smoothed over ±40 m
+ * (rapids against calm reaches), calibrated at 2 m from the bank: the Torrente Lucido ≈ 70 dB(A) in
+ * rapids and ≈ 62 on calm reaches, the 8 m torrents ≈ 64, the 4 m named streams ≈ 55, the unnamed
+ * 2 m gullies ≈ 40. What the rivers carry moves every reach and the Cascata alike, 10 dB a decade
+ * (`spateDb`); the fountains run from springs and mains, not the rivers. The reaches come from the
+ * water pieces of the tiles in memory, each whole in every tile round it, and are heard in the whole
+ * map's order, so the levels sum as one broad phase over every reach of the map summed them.
  *
  * @module audio/places/water
  */
@@ -15,6 +16,7 @@ import { WATER_VERTICES } from "../../sim/map/kinds.ts"
 import { cellBox, type CellGrid, cellGrid, queryCells } from "../../sim/map/lattice.ts"
 import { derived, residentTile, type Tile, tileRegion, tilesOver } from "../../sim/map/tiles.ts"
 import { channelOf } from "../../sim/water/channel.ts"
+import { DISCHARGE } from "../../sim/water/flow.ts"
 import { segDist2 } from "../../tools/geometry.ts"
 import { lineLevel, NIGHT_DB, spreading, type LineSegment } from "../acoustics.ts"
 import { smoothstep } from "../buffers.ts"
@@ -58,12 +60,27 @@ const WIDEST = 14,
   CALM_FLOW = 0.4
 /** Fountains, taps and the lavoir, dB(A) at 1 m. */
 const FOUNTAIN_DB = 65
-/** The Cascata di Equi on the Torrente Fagli, dB(A) at 1 m: hard-coded, only the raw OSM has it. */
+/** The Cascata di Equi on the Torrente Fagli, dB(A) at 1 m at the usual flow: hard-coded, only the raw OSM has it. */
 const CASCATA = { key: "water:Cascata di Equi", x: 1835, y: 530, z: 259, level: 80 } as const
 /** Bodies fainter than this at the listener are left out: the hard cull of the masking rule at its stillest, a still night's floor. */
 const FLOOR = NIGHT_DB - 15
 /** The farthest a body is looked for, m. */
 const FARTHEST = 400
+/**
+ * Over the lookup's last metres a body fades out (its power × a smoothstep to 0 at the edge), so one still loud there, a river
+ * in spate in the open, leaves at the floor rather than at its full level.
+ */
+const EDGE = 50
+
+/**
+ * How much louder than at their usual flow the rivers and streams run while they carry `discharge` m³/s per km² of catchment,
+ * dB: 10 a decade, their sound power growing as the water they carry (Osborne et al. 2021 heard every reach of the River
+ * Washburn about 20 dB louder near bankfull, 8.55 m³/s, than at 0.08 the same day), up to the median year's highest flow:
+ * the measurements reach no higher, and past the banks the rocks that break the water drown. One catchment model runs every
+ * reach (`specificDischarge`), so each carries the same share of its usual flow and the reaches and the Cascata move alike.
+ */
+const spateDb = (discharge: number): number =>
+  10 * Math.log10(Math.min(discharge, DISCHARGE.yearly) / DISCHARGE.usual)
 
 /** `POWER` at width `w`, linear between the rows. */
 const powerOf = (w: number): number => {
@@ -202,14 +219,21 @@ const fountains = MAP.pois.filter(
 )
 
 /**
- * The bodies of water heard at (x, y) within `radius` m (at most 400), loudest first: rivers and
- * streams (pieces merged by name) at their nearest point, fountains and the waterfall as points.
- * Bodies under 20 dB(A) at (x, y) are left out. The rivers and streams are heard only while every
- * tile under the disc is in memory (always, within 400 m of the player); a fountain off them stands
- * on the coarse terrain (`terrainAt`).
+ * The bodies of water heard at (x, y) within `radius` m (at most 400) while the rivers carry
+ * `discharge` m³/s per km² of catchment, loudest first: rivers and streams (pieces merged by name)
+ * at their nearest point, fountains and the waterfall as points. Bodies under `FLOOR` at (x, y) are
+ * left out. The rivers and streams are heard only while every tile under the disc is in memory
+ * (always, within 400 m of the player); a fountain off them stands on the coarse terrain
+ * (`terrainAt`).
  */
-export const waterNear = (x: number, y: number, radius: number): ReadonlyArray<WaterHeard> => {
+export const waterNear = (
+  x: number,
+  y: number,
+  radius: number,
+  discharge: number,
+): ReadonlyArray<WaterHeard> => {
   const r = Math.min(radius, FARTHEST),
+    spate = spateDb(discharge),
     out: Array<WaterHeard> = []
   const bodies = new Map<
     string,
@@ -225,12 +249,14 @@ export const waterNear = (x: number, y: number, radius: number): ReadonlyArray<W
       if (d2 < body.d2) [body.nearest, body.d2, body.t] = [reach, d2, t]
     }
   })
-  for (const [key, { reaches: line, nearest: n, t }] of bodies) {
+  /** dB of the fade over the lookup's last `EDGE` m at `d` m from (x, y): 0 short of them, −∞ at its edge. */
+  const edge = (d: number) => 10 * Math.log10(smoothstep(r, r - EDGE, d))
+  for (const [key, { reaches: line, nearest: n, d2, t }] of bodies) {
     out.push({
       key,
       body: n.river ? "river" : "stream",
       flow: n.flow,
-      level: lineLevel(line, x, y).level,
+      level: lineLevel(line, x, y) + spate + edge(Math.sqrt(d2)),
       x: n.ax + (n.bx - n.ax) * t,
       y: n.ay + (n.by - n.ay) * t,
       z: n.az + (n.bz - n.az) * t,
@@ -243,7 +269,7 @@ export const waterNear = (x: number, y: number, radius: number): ReadonlyArray<W
       key: `fountain:${f.id}`,
       body: "fountain",
       flow: f.kind === "area:lavoir" ? 0.5 : 0.2,
-      level: FOUNTAIN_DB - spreading(d, 1),
+      level: FOUNTAIN_DB - spreading(d, 1) + edge(d),
       x: f.x,
       y: f.y,
       z: terrainAt(f.x, f.y) + 0.8,
@@ -255,7 +281,7 @@ export const waterNear = (x: number, y: number, radius: number): ReadonlyArray<W
       key: CASCATA.key,
       body: "river",
       flow: 1,
-      level: CASCATA.level - spreading(d, 1),
+      level: CASCATA.level + spate - spreading(d, 1) + edge(d),
       x: CASCATA.x,
       y: CASCATA.y,
       z: CASCATA.z,

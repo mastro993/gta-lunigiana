@@ -9,8 +9,8 @@
  * - `door`: per model open (two latch clicks, the seal) and close (thump, latch, panel ring).
  * - `ignition`: the starter whirring with a dip at every compression, then the engine catching:
  *   the real engine synth flaring and settling, fading as the running engine voice takes over.
- * - `airBrake`: a bus's brakes venting as it stands: the valve's thump, then a hiss of air dying in
- *   under a second.
+ * - `airBrake`: brakes venting, a bus's as it stands and a train's as they release: the valve's
+ *   thump, then a hiss of air dying in under a second.
  *
  * @module audio/synth/impacts
  */
@@ -418,7 +418,7 @@ const airBrakes = perContext((ctx, kit) =>
   ),
 )
 
-/** A bus's brakes venting as it stands at a stop. */
+/** Brakes venting: a bus's as it stands at a stop, a train's as they release from holding it. */
 export const airBrake: Shot<Extract<OneShot, { readonly kind: "airBrake" }>> = {
   prepare: airBrakes.prepare,
   play: (io, _sound, when) => {

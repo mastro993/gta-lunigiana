@@ -151,20 +151,28 @@
   rectangle recovered whichever way it faces, and the wings of an L, a T, a U and a Z, the surveys'
   noise dropped; `roofs.test.ts`: every form over them covering its walls, no wall over its roof
   between the corners or at them, no roof past its eaves or over a neighbour, no slope past its
-  pitch; `facades.test.ts`: the columns clear of the corners and one another on every type's walls;
-  `piece.test.ts`: half the windows lit of every type people use and of no other, no window in the
-  ground or over the door, a flat roof's parapet round its courtyard too, and what a building's
-  walls and roof are drawn up to against `topOf`; `details.test.ts`: a church's front on the end
-  its street, its neighbours or the west choose, its back down to the ground, a belfry's arches
-  clear of the windows, merlons
-  round a courtyard and a round tower, no corbel on a shared wall, no chimney on an annex, and the
-  outside stairs near the spawn clear of every building; `frontage.test.ts`: each sign's colours by
+  pitch, and an outline neither a rectangle nor wings fit hipped all round, its eaves out from
+  every free wall and in on a shared one, in a notch, past a short wall and beside a shared one
+  with no eave over another or reaching in past a wall; `skeleton.test.ts`: the straight
+  skeleton's faces each starting on its wall and in its plane, their areas adding up to the
+  footprint's, whichever way the ring runs, a rectangle's ridge, a square's and an octagon's peak,
+  a point surveyed twice, and the outlines it refuses; `facades.test.ts`: the columns clear of the
+  corners and one another on every type's walls; `piece.test.ts`: half the windows lit of every
+  type people use and of no other, no window in the ground or over the door, a flat roof's parapet
+  round its courtyard too, and what a building's walls and roof are drawn up to against `topOf`;
+  `details.test.ts`: a church's front on the end its street, its neighbours or the west choose, its
+  back down to the ground, under a roof hipped all round rising from the eaves no higher over the
+  ridge than a gable's front, a belfry's arches clear of the windows, merlons round a courtyard and a
+  round tower, no corbel on a shared wall, a chimney by the ridge of three borgo houses in four,
+  hipped all round too, none on an annex, and the outside stairs near the spawn clear of every
+  building; `frontage.test.ts`: each sign's colours by
   day and in the glow layer, none lit out of use, the windows a shop takes and those it leaves,
   on a slope too, a board and a pharmacy's cross under low eaves, a town hall's portico, balcony and
   flag, a barracks', a school's and a hospital's fronts, no canopy or awning over a road and no
   awning on a walker's head; `homes.test.ts`: the balconies storey over storey before their windows,
   none on a shared wall, an annex or over a walker's head, a garage's door clear of the house's own
-  and of the windows, a terrace's railing, the coast's look, and a beach club's veranda on the side to
+  and of the windows, a terrace's railing, a villetta no rectangle or wings fit flat under its
+  terrace, else hipped all round, the coast's look, and a beach club's veranda on the side to
   the sea with no window among its cabins; `rural.test.ts`: a tall barn open on its piers with no
   opening, all of it inside its walls, a low one shut under its canopy, a works' skylights on its
   slopes and a canopy over each door, high over a road, a greenhouse's bars, a silo's hoops and a
@@ -262,8 +270,8 @@
   `chunk-tile-spots.test.ts` (every spot of the chunk-tile map checks belongs to one slice's
   file), `src/render/sky/__tests__/` `light`, `post`, `lamps`, `lamp-field`, `night-lights`,
   `beams`, `precipitation` and `lightning` tests, `src/render/ambient-life/__tests__/` (the
-  fireflies' season, hours, weather and cells; the leaves' rates and fall; the switch) and
-  `src/render/ground-cover/__tests__/` (the lay, the shapes and the material).
+  fireflies' season, hours, weather and cells; the leaves' rates, their gusts' pace and fall; the
+  switch) and `src/render/ground-cover/__tests__/` (the lay, the shapes and the material).
 
 ## Audio and the Markdown links
 
@@ -292,7 +300,7 @@ feature of a layer: those checks are the map checks below.
   `src/sim/__tests__/index.long-test.ts` the `determinism` and `saves` replays and the 30 s traffic
   runs; `animals`, `population`, `people`, `parked` and `reactions` the minute-long village, farm and
   rural-road stands, the chats, the fill round a moving player, the drive across the map and the
-  quiet Gragnola; `aftermath`, `explosions`, `sky` and `water` the small-talk watch, the player dying
+  jump back to the start, and the quiet Gragnola; `aftermath`, `explosions`, `sky` and `water` the small-talk watch, the player dying
   in a wreck, the weather seed after a storm and the spate replay; `seams` and `parked-far`, whole;
   the `trains`, `trains-driving`, `trains-strikes`, `trains-traffic` and `trains-world` ones the
   railway's `Determinism.check`s and saves, its own stream, the whole line on dry and wet rail, the

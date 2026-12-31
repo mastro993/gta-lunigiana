@@ -12,7 +12,7 @@ import { skidding } from "./skidding.ts"
 const along = (across: number, wet: boolean) =>
   Array.from({ length: 30 }, (_, k) => {
     const { x, y } = atLucido(across, 0.1 * k),
-      water = waterUnder(x, y, false, MEAN)
+      water = waterUnder(x, y, MEAN, groundZ(x, y))
     assert.equal(water !== undefined, wet, `${across} m across, ${0.1 * k} m down`)
     return { x, y, z: water === undefined ? groundZ(x, y) : water.level - water.depth }
   })

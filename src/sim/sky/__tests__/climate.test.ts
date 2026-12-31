@@ -13,6 +13,7 @@ import {
   orographic,
   rainCooling,
   seasonSnowLine,
+  snowAspect,
   snowShare,
 } from "../climate.ts"
 import { place, REFERENCE_PLACE } from "../place.ts"
@@ -212,14 +213,15 @@ test("precipitation: rain above 1.5 °C, snow below 0.5 °C, half and half at 1.
 
 test("the season's snow line: MODIS's over Lunigiana at mid-month where it was measured, straight between, moved with the 0 °C line elsewhere; none in summer", () => {
   // Level ground, m a.s.l., January to December (the source's half-months averaged; NO_SNOW from June to September).
-  const MODIS = [926, 1333, 1407, 1870, 2600, NO_SNOW, NO_SNOW, NO_SNOW, NO_SNOW, 2400, 1357, 859]
+  const MODIS = [854, 1109, 1237, 1640, 2600, NO_SNOW, NO_SNOW, NO_SNOW, NO_SNOW, 2400, 1378, 792]
   MODIS.forEach((line, k) =>
     assert.ok(Math.abs(seasonSnowLine(middle(k + 1), 44.24) - line) < 1e-9, `month ${k + 1}`),
   )
-  // Early November's 1601 m on the 8th, late November's 1113 m on the 23rd, early April's 1762 m on the 8th: within the halves.
-  assert.ok(Math.abs(seasonSnowLine(utc(2026, 11, 8, 12), 44.24) - 1601) < 40)
-  assert.ok(Math.abs(seasonSnowLine(utc(2026, 11, 23, 12), 44.24) - 1113) < 150)
-  assert.ok(Math.abs(seasonSnowLine(utc(2026, 4, 8, 12), 44.24) - 1762) < 20)
+  // Early November's 1542 m on the 8th (October's 2400 m, a design value, holds the line 93 m over it there), late November's
+  // 1214 m on the 23rd and early April's 1560 m on the 8th: near the halves.
+  assert.ok(Math.abs(seasonSnowLine(utc(2026, 11, 8, 12), 44.24) - 1542) < 100)
+  assert.ok(Math.abs(seasonSnowLine(utc(2026, 11, 23, 12), 44.24) - 1214) < 30)
+  assert.ok(Math.abs(seasonSnowLine(utc(2026, 4, 8, 12), 44.24) - 1560) < 30)
   // Another latitude moves it as far as the 0 °C line: Sicily's (38 N) stands about 1.3 km higher in January.
   const zero = (t: number, lat: number) =>
     (1000 * dailyMean(normalsAt(t, lat), 0)) / normalsAt(t, lat).lapse
@@ -235,4 +237,16 @@ test("the season's snow line: MODIS's over Lunigiana at mid-month where it was m
   // The map's own latitude defaults; the summer lays none on any Italian summit (4808 m).
   assert.equal(seasonSnowLine(middle(2)), seasonSnowLine(middle(2), place().lat))
   for (const month of [6, 7, 8, 9]) assert.ok(seasonSnowLine(middle(month), 38) > 4808)
+})
+
+test("the season's snow aspect: MODIS's over Lunigiana's slopes at mid-month, straight between, deepest in midwinter's low sun; the months it saw no snow in hold the nearest month's", () => {
+  // How much lower the snow lies on a face, m for each unit of its normal's north part, January to December: the slope of each
+  // half-month's fit across the slopes, the halves averaged (April's early half alone). May to July hold April's, August to October
+  // November's.
+  const MODIS = [799, 357, 197, 321, 321, 321, 321, 502, 502, 502, 502, 901]
+  MODIS.forEach((aspect, k) =>
+    assert.ok(Math.abs(snowAspect(middle(k + 1)) - aspect) < 1e-9, `month ${k + 1}`),
+  )
+  // Halfway from December's to January's at the turn of the year.
+  assert.ok(Math.abs(snowAspect(utc(2027, 1, 1)) - 850) < 1e-9)
 })

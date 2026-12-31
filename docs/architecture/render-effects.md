@@ -36,9 +36,9 @@
     silhouettes included, and after the marks (render order 1), and it writes no depth.
   - Trails (`src/render/trails.ts`, Weather detail; [weather.md](../weather/look.md#what-it-looks-like)):
     each frame `DrawEffects` hands it every vehicle within the view's reach of the player that
-    moves and stands on its wheels, with the ground under each wheel (`underfoot` over `airAt`,
-    the grip's `groundAt`, `surfaceAt` and `waterAt`, and `groundZ`). A vehicle whose wheels'
-    level (`wheelsAt`) stands over the ground under its middle by more than its springs' sag,
+    moves and stands on its wheels, with the ground under each wheel (`underfoot` over `airAt` and
+    `snowAspect`, the grip's `groundAt`, `surfaceAt` and `waterAt`, and `groundZ`). A vehicle whose
+    wheels' level (`wheelsAt`) stands over the ground under its middle by more than its springs' sag,
     where a wheel there would carry no load, is in the air: it leaves nothing, and its tracks end
     there. From Low, a wheel on ground with at least
     0.1 of snow lays a point every 0.3 m or more into a second ring of 4,096 quads in the tyre
@@ -162,8 +162,8 @@
       its fall), rising straight to 0.1 on its fall day, and a marcescent oak in its dead leaves
       (`Crown` "dead") a tenth of their mean from its fall to its leaf-out (`leafRate`); a gust
       rolling downwind adds a quarter of that per m/s of wind at its peak, of the crowns' first
-      gust's length and pace (40 m, 1.7 rad/s) but not in step with it, and a frame stands for at
-      most 0.25 s of them. A leaf is a quad 0.4 × 0.25 m, twice a
+      gust's length and pace (40 m, at the wind's speed) but not in step with it, and a frame
+      stands for at most 0.25 s of them. A leaf is a quad 0.4 × 0.25 m, twice a
       chestnut leaf so it read as 2–3 texels at 5–8 texels a metre (270 texels tall; 4–6 at 540),
       drawn on both faces in its
       tree's autumn colour (the crowns', `oakDead` for the dead leaves) × 0.85–1.15. It is born in
