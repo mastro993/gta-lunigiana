@@ -61,8 +61,9 @@ by `pnpm test:long`, both files are named):
   door, and comes back on foot at the start 4 s later; `people.long-test.ts`: `Populate` fills
   traffic and pedestrians in out of view round a moving player within the limits, and far ones go;
   `src/sim/population/__tests__/outings.test.ts`: no hour of any kind of day puts out more than the
-  most (a Saturday's 11:00), the cows and pigs are out from 07:00 to 19:00, and over the count only
-  parties wholly out of view go home, the farthest first.
+  most (a Saturday's 11:00), rain keeps 0.45 of them in and a thunderstorm 0.6 while drizzle keeps
+  nobody in, the cows and pigs are out from 07:00 to 19:00, and over the count only parties wholly
+  out of view go home, the farthest first.
 
 The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway tests](checks-rail.md).
 

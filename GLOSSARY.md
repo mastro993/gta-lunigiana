@@ -688,7 +688,7 @@ How many living people `Populate` keeps round the player: 0.09 of the residents 
 _Code_: `peopleOut` in `src/sim/systems/populate.ts` · _Avoid_: crowd, density (the residents' sum)
 
 **Outing share**:
-The share of the most people out at a Rome hour on a kind of day, never above 1 (a Saturday's 11:00); with it, the farm hours the cows and pigs are out (07:00–19:00).
+The share of the most people out at a Rome hour on a kind of day, less those the rain and a thunderstorm keep in, never above 1 (a Saturday's 11:00 in fine weather); with it, the farm hours the cows and pigs are out (07:00–19:00).
 _Code_: `outShare`, `farmAnimalsOut` in `src/sim/population/outings.ts` · _Avoid_: schedule (a Ritmo system's order), activity
 
 ## Performance
