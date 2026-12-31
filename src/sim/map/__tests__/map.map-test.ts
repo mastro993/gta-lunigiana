@@ -738,7 +738,7 @@ const levelAt = (i: number, s: Segment, x: number, y: number) => {
 
 /**
  * Whether walk wall `s`, with a level, stands at the edge of another road's surface that covers part of a road
- * at `z` there: the ground at grade steps 0.8 m or more up over it within 0.3 m of the wall, at a bridge's end
+ * at `z` there: the ground at grade steps 0.8 m or more up over it 0.15 or 0.3 m off the wall (the sliver of a road's end may be narrower than 0.3 m), at a bridge's end
  * (src/tools/end-steps.ts, issue #300). Whoever walked in under it was lifted onto the road over it.
  */
 const underEdge = (s: Segment & { readonly level?: number }, z: number) => {
@@ -747,7 +747,7 @@ const underEdge = (s: Segment & { readonly level?: number }, z: number) => {
     len = Ops.hypot(ex, ey)
   if (s.level === undefined || len === 0) return false
   return [0.1, 0.5, 0.9].some((t) =>
-    [-0.3, 0.3].some(
+    [-0.3, -0.15, 0.15, 0.3].some(
       (off) =>
         atGrade(s.ax + ex * t - (ey / len) * off, s.ay + ey * t + (ex / len) * off) - z >= 0.8,
     ),
