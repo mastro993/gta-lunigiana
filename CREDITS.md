@@ -13,3 +13,7 @@ The map and the climate model use open data under these licences and terms:
 - **Aeronautica Militare**: the cumulonimbus, fog, cloud-cover and strong-wind normals of its lowland airports from its *Atlante Climatico d’Italia* 1971–2000, used under its [terms](https://www.meteoam.it/it/condizioni-utilizzo), which ask for this credit: “Informazioni elaborate utilizzando, tra l'altro, dati e prodotti del Servizio Meteorologico dell'Aeronautica Militare pubblicati sul sito www.meteoam.it”.
 
 The game shows these credits on the title card, in the settings (Esc) and over the full map (M), and keeps them off the screen during play. The papers and the sources left out of the climate model are recorded in [docs/weather.md](docs/weather/calibration.md#the-climate-sources-record).
+
+## Fonts
+
+- **Barlow Condensed Bold**, the full map's place names and legend, © 2017 The Barlow Project Authors, under the [SIL Open Font License 1.1](https://openfontlicense.org/), bundled unmodified with its licence in `src/hud/fonts/`.

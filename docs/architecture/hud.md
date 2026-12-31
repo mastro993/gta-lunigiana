@@ -110,6 +110,9 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   took 18.8 ms; from its own vectors it paints the same fills and strokes in the same order
   (`minimap.map-test.ts`), not timed again in the browser. hud.css shows its 160 × 90 px at 320 × 180 CSS
   px (213 × 120 in mobile mode, where the top row starts right of it), and a click or tap on it opens the full map.
+- Over it, on a canvas of its own at three times its resolution (`SHARP`), the minimap draws the
+  [blips](hud-map.md#blips) within its view, upright as the map turns, each 18 CSS px across and
+  clear of the player's arrow and of each other.
 
 ## Settings and their stores
 

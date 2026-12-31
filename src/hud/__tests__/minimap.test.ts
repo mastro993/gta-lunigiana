@@ -86,15 +86,19 @@ test("the minimap paints a tile once it is in memory, nearest first, and never a
     const minimap = makeMinimap(document)
     const { x, y } = STATION
     minimap.draw(x, y, 0, 0)
-    assert.deepEqual([canvases, blits], [1, 0], "no tile in memory: only the minimap's own canvas")
+    assert.deepEqual(
+      [canvases, blits],
+      [2, 0],
+      "no tile in memory: only the minimap's own canvases, the map's and the blips'",
+    )
     provideTile(tileFromDisk("0_0"))
     provideTile(tileFromDisk("-1_0"))
     minimap.draw(x, y, 0, 0)
-    assert.deepEqual([canvases, blits], [2, 1], "the station's tile first, the one in view")
+    assert.deepEqual([canvases, blits], [3, 1], "the station's tile first, the one in view")
     minimap.draw(x, y, 0, 0)
-    assert.equal(canvases, 3, "then the next in memory")
+    assert.equal(canvases, 4, "then the next in memory")
     minimap.draw(x, y, 0, 0)
-    assert.equal(canvases, 3, "the tiles round them are not in memory")
+    assert.equal(canvases, 4, "the tiles round them are not in memory")
   } finally {
     setTileSource(tileFromDisk)
   }

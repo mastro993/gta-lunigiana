@@ -267,7 +267,10 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   tiles its turned square can reach, nearest first and none off the map, Monzone's tile canvas,
   painted from only its own vectors, getting every fill and stroke (points, colour, width,
   opacity) the 3 × 3 tiles round it would draw on it, in order (`tile-paint.ts`), and a tile
-  painted only once it is in memory, nearest first, the minimap never asking for one;
+  painted only once it is in memory, nearest first, the minimap never asking for one, and the
+  minimap 16:9, 160 × 90 canvas px; `blips.test.ts`: each point of interest's blip, the most
+  important kinds first, a blip over a name or an earlier blip left out, each kind's own look, and
+  Lunigiana holding a blip of every kind;
   `src/hud/__tests__/location.test.ts`: the road named in a tunnel under a road, beside another
   bore and by its mouth, on a deck and under it, and a path named by its name, never its ref, on
   hand-built roads; Via Buca, a pedestrian lane in Equi Terme, named; on a grid round Monzone and
@@ -277,10 +280,11 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   for, one place each, each in play and in the HUD district of its name; zoomed in, only the
   places on the frame named, inside it, some the whole map leaves out among them; the whole map's
   names inside the room within the margins and a hamlet's or a peak's inside the frame; and the
-  full map's canvases free of the HUD's letter-spacing, and the player marker's blinking, which
-  ends with the map's closing; `labels.test.ts`: the labels (ranks in
-  order, the fewest free sides first, each name on its first free side and never over a dot, a
-  dot under a name going with its label; the majors named together, a town's name taking its
+  full map's canvases free of the HUD's letter-spacing, a name centred on its place as wide as
+  the names' font measures it, every place spelled in characters the font's table holds, and the
+  player marker's blinking, which ends with the map's closing; `labels.test.ts`: the labels (ranks in
+  order, the fewest free sides first, each name on its first free side and never over a dot but
+  its own on its `onDot` side, a dot under a name going with its label; the majors named together, a town's name taking its
   second side to leave a village its only one, on the side that leaves the hamlets the most room,
   rank by rank, the town first, when together they leave out a town, and together still when a
   village or the player's place no order names is left out; crowded, where the same rule tested on

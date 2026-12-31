@@ -12,8 +12,10 @@ import { type MapId, mapForSearch } from "../maps.ts"
 import { css, PALETTE } from "../render/palette.ts"
 import { districtAt, inPlay, MAP } from "../sim/map/index.ts"
 import { fetchFile } from "../stream.ts"
+import { BLIP_KINDS, BLIP_NAMES, blips, paintBlip, placeBlips } from "./blips.ts"
 import { placeLabels } from "./labels.ts"
 import { makeMapDetail } from "./map-detail.ts"
+import { NAME_FONT, nameWidth } from "./map-font.ts"
 import {
   type Box,
   type Fit,
@@ -42,15 +44,16 @@ export interface Place {
 
 /**
  * The kinds of place the full map names, in the order their labels are placed, each with its
- * label's look: the name's size and the dot's, px, and their colour. Cities, towns and villages are
- * yellow capitals, hamlets and peaks smaller and white.
+ * label's look: the name's size, the room kept round its point, px, and its colour. As on a game's
+ * map, a name stands on its place with no dot, white with a dark outline in a condensed bold face (`NAME_FONT`), larger as the place
+ * matters more: cities and towns, then villages, then hamlets, and the peaks in pale stone.
  */
 const RANKS = [
-  { kind: "place=city", size: 16, dot: 6, hex: PALETTE.signYellow },
-  { kind: "place=town", size: 16, dot: 6, hex: PALETTE.signYellow },
-  { kind: "place=village", size: 14, dot: 6, hex: PALETTE.signYellow },
-  { kind: "place=hamlet", size: 11, dot: 4, hex: PALETTE.marbleWhite },
-  { kind: "natural=peak", size: 11, dot: 4, hex: PALETTE.marbleWhite },
+  { kind: "place=city", size: 18, point: 6, hex: PALETTE.marbleWhite },
+  { kind: "place=town", size: 18, point: 6, hex: PALETTE.marbleWhite },
+  { kind: "place=village", size: 15, point: 6, hex: PALETTE.marbleWhite },
+  { kind: "place=hamlet", size: 12, point: 4, hex: PALETTE.marbleWhite },
+  { kind: "natural=peak", size: 12, point: 4, hex: PALETTE.limestone },
 ] as const
 const rankOf = (kind: string) => RANKS.findIndex((r) => r.kind === kind)
 /** The village's rank (the first after cities and towns) and the hamlet's (the first not a major). */
@@ -115,7 +118,6 @@ export const PLACES: ReadonlyArray<Place> = [
   all.every((q, k) => k >= i || q.name !== p.name || Math.hypot(q.x - p.x, q.y - p.y) > SAME_PLACE),
 )
 
-const FONT = '"Courier New", ui-monospace, Menlo, Consolas, monospace'
 const PAD = 2 // px around a label's box
 
 /** The most zoom, px/m (1 km 2000 px): a street and its houses across a good part of the screen. */
@@ -127,6 +129,41 @@ const SETTLE = 120
 
 /** Where the north arrow stands over a map fitted as `fit`: by its frame's top-right corner. */
 const northOf = ({ frame }: Fit) => ({ x: frame.x1 - 20, y: frame.y0 + 12 })
+
+/** A blip's radius on the full map, px. */
+const BLIP_R = 8
+/** The legend's rows: each kind's blip and its names, `LEGEND_ROW` px apart. */
+const LEGEND_ROW = 24
+/** How wide the legend is, px: drawn only where the left margin holds it. */
+const LEGEND_WIDTH = 150
+
+/**
+ * The blips' legend, a game map's key: each kind's blip with its Italian name and its English one
+ * smaller, from the top of the frame down the left margin, if the margin is `LEGEND_WIDTH` wide (a
+ * phone's is not).
+ */
+const paintLegend = (ctx: CanvasRenderingContext2D, { frame }: Fit) => {
+  if (frame.x0 < LEGEND_WIDTH + 24) return
+  const x = frame.x0 - LEGEND_WIDTH - 16
+  ctx.textAlign = "left"
+  ctx.textBaseline = "middle"
+  ctx.lineWidth = 4
+  ctx.strokeStyle = css(PALETTE.outline)
+  BLIP_KINDS.forEach((kind, k) => {
+    const y = frame.y0 + BLIP_R + k * LEGEND_ROW,
+      [it, en] = BLIP_NAMES[kind]
+    paintBlip(ctx, kind, x + BLIP_R, y, BLIP_R)
+    ctx.font = `700 15px ${NAME_FONT}`
+    ctx.strokeText(it, x + 2 * BLIP_R + 8, y)
+    ctx.fillStyle = css(PALETTE.marbleWhite)
+    ctx.fillText(it, x + 2 * BLIP_R + 8, y)
+    const after = x + 2 * BLIP_R + 8 + nameWidth(it, 15) + 5
+    ctx.font = `700 12px ${NAME_FONT}`
+    ctx.strokeText(en, after, y + 1)
+    ctx.fillStyle = css(PALETTE.stoneLight)
+    ctx.fillText(en, after, y + 1)
+  })
+}
 
 /** The scale bar's lengths, m, longest first: the first no longer than BAR_MOST px is drawn. */
 const BAR_METRES = [1000, 500, 200, 100, 50] as const
@@ -147,85 +184,99 @@ const barOf = (fit: Fit) => {
   }
 }
 
-/** A place's name as the full map paints it: its dot's centre, and the name in `box`. */
+/**
+ * What no name or blip may cover over a map fitted as `fit`: the north arrow, and the scale bar with
+ * its end ticks and its length after it (a name below a place near the bottom edge can reach down
+ * into the bar's margin).
+ */
+const fixedOf = (fit: Fit): Array<Box> => {
+  const n = northOf(fit),
+    bar = barOf(fit)
+  return [
+    { x0: n.x - 6, x1: n.x + 6, y0: n.y - 9, y1: n.y + 14 },
+    {
+      x0: bar.x,
+      x1: bar.x + bar.length + 8 + nameWidth(bar.text, 16),
+      y0: bar.y - 5,
+      y1: bar.y + 9,
+    },
+  ]
+}
+
+/** A place's name as the full map paints it: the place's point on screen, and the name in `box`. */
 interface MapLabel {
   readonly place: Place
   readonly name: string
-  readonly text: string
   readonly look: (typeof RANKS)[number]
-  readonly dotX: number
-  readonly dotY: number
+  readonly x: number
+  readonly y: number
   readonly box: Box
 }
 
 /**
- * The place names the full map paints over the map fitted as `fit`, `measure` giving a text's
- * width in px at a font size: each place whose dot is on the frame (the part of the map on screen)
- * named centred above its dot, else below it, right or left of it, else (a city, town or village)
- * above or below it to the right or the left; one with no side free is left out with its dot
- * (`placeLabels`). The place named `first` (the player's district, as the header names it) is
+ * The place names the full map paints over the map fitted as `fit`, measured in the names' font
+ * (`nameWidth`): each place whose point is on the frame (the part of the map on screen) named
+ * centred on it, else above it, below it, right or left of it, else (a city, town or village)
+ * above or below it to the right or the left; one with no side free is left out (`placeLabels`).
+ * No dot is drawn, but each place keeps the room round its point (`point`) as the dot took: a name
+ * may stand on its own place, never on another's, which would read as that place's. The place named `first` (the player's district, as the header names it) is
  * named with the cities, towns and villages and before them when not all fit, so a crowded map still
  * names the place the player is in. Every name slides across to stay inside the frame; when that
  * leaves out a city, town, village or the player's place and the whole map is narrower than the room
  * within the margins, those names may slide out to the room's sides instead, if that leaves out
  * fewer of them, as on Sarzana's plain by the frame's west edge at 1280 × 720.
  */
-export const mapLabels = (
-  fit: Fit,
-  measure: (text: string, size: number) => number,
-  first?: string,
-): Array<MapLabel> => {
+export const mapLabels = (fit: Fit, first?: string): Array<MapLabel> => {
   const { bounds } = MAP,
     { frame, room } = fit
   /** The labels of the places on the frame, the majors' names slid across inside `across`. */
   const labelsWithin = (across: Box) =>
     PLACES.flatMap((p) => {
-      const dotX = fit.ox + (p.x - bounds.minX) * fit.scale,
-        dotY = fit.oy + (bounds.maxY - p.y) * fit.scale
-      if (dotX < frame.x0 || dotX > frame.x1 || dotY < frame.y0 || dotY > frame.y1) return []
+      const x = fit.ox + (p.x - bounds.minX) * fit.scale,
+        y = fit.oy + (bounds.maxY - p.y) * fit.scale
+      if (x < frame.x0 || x > frame.x1 || y < frame.y0 || y > frame.y1) return []
       const look = RANKS[p.rank]!,
-        text = p.major ? p.name.toUpperCase() : p.name,
         major = p.major || p.name === first,
         { x0, x1 } = major ? across : frame
-      const w = measure(text, look.size),
+      const w = nameWidth(p.name, look.size),
         h = look.size,
-        d = look.dot
+        d = look.point
       // The name's box centred at (x, y), slid across to stay between x0 and x1: a slid box takes
       // the edge itself, as a centre taken back off it can land a hair outside (Ara del Cerro's,
       // by the frame's west edge, 5.7e-14 px at 1920 × 1080).
-      const box = (x: number, y: number): Box => {
+      const box = (cx: number, cy: number): Box => {
         const across = w + 2 * PAD,
-          left = Math.max(x0, x - across / 2),
+          left = Math.max(x0, cx - across / 2),
           [bx0, bx1] = left + across > x1 ? [x1 - across, x1] : [left, left + across]
-        return { x0: bx0, x1: bx1, y0: y - h / 2 - PAD, y1: y + h / 2 + PAD }
+        return { x0: bx0, x1: bx1, y0: cy - h / 2 - PAD, y1: cy + h / 2 + PAD }
       }
-      const above = dotY - d - h / 2,
-        below = dotY + d + h / 2,
-        right = dotX + d + w / 2,
-        left = dotX - d - w / 2
+      const above = y - d - h / 2,
+        below = y + d + h / 2,
+        right = x + d + w / 2,
+        left = x - d - w / 2
       return [
         {
           place: p,
           name: p.name,
-          text,
           look,
-          dotX,
-          dotY,
+          x,
+          y,
           rank: p.name === first ? -1 : !p.major && ASKED.has(p.name) ? VILLAGE - 0.5 : p.rank,
           major: major || ASKED.has(p.name),
           first: p.name === first || p.rank < VILLAGE,
-          // The dot's box leaves out its 1 px outline: the names' 2 px padding keeps them clear.
-          dot: { x0: dotX - d / 2, x1: dotX + d / 2, y0: dotY - d / 2, y1: dotY + d / 2 },
+          dot: { x0: x - d / 2, x1: x + d / 2, y0: y - d / 2, y1: y + d / 2 },
+          onDot: 0,
           // A town's or a village's name, and an asked place's, may also take the corners round its
-          // dot, which the dense villages of the plains need to be named together. Another hamlet's
+          // point, which the dense villages of the plains need to be named together. Another hamlet's
           // or peak's keeps the four sides: with the corners too, more hamlets are named, but round
           // Monzone they take each other's room, and Campiglione, which the user asked for, was left
           // out at 1920 × 1080.
           sides: [
-            box(dotX, above),
-            box(dotX, below),
-            box(right, dotY),
-            box(left, dotY),
+            box(x, y),
+            box(x, above),
+            box(x, below),
+            box(right, y),
+            box(left, y),
             ...(p.major || ASKED.has(p.name)
               ? [box(right, above), box(left, above), box(right, below), box(left, below)]
               : []),
@@ -233,19 +284,7 @@ export const mapLabels = (
         },
       ]
     })
-  // The north arrow, and the scale bar with its end ticks and its length after it: a name below a dot
-  // near the bottom edge can reach down into the bar's margin.
-  const n = northOf(fit),
-    bar = barOf(fit)
-  const fixed = [
-    { x0: n.x - 6, x1: n.x + 6, y0: n.y - 9, y1: n.y + 14 },
-    {
-      x0: bar.x,
-      x1: bar.x + bar.length + 8 + measure(bar.text, 14),
-      y0: bar.y - 5,
-      y1: bar.y + 9,
-    },
-  ]
+  const fixed = fixedOf(fit)
   const named = (across: Box) => {
     const labels = labelsWithin(across)
     return { labels, placed: placeLabels(labels, fixed) }
@@ -257,9 +296,9 @@ export const mapLabels = (
     const wide = named(room)
     if (majorsLeft(wide) < majorsLeft({ labels, placed })) ({ labels, placed } = wide)
   }
-  return labels.flatMap(({ place, name, text, look, dotX, dotY, sides }, i) => {
+  return labels.flatMap(({ place, name, look, x, y, sides }, i) => {
     const side = placed[i]
-    return side === undefined ? [] : [{ place, name, text, look, dotX, dotY, box: sides[side]! }]
+    return side === undefined ? [] : [{ place, name, look, x, y, box: sides[side]! }]
   })
 }
 
@@ -303,22 +342,6 @@ export const makeWorldMap = (
   const screen = () => ({ bounds: MAP.bounds, width: root.clientWidth, height: root.clientHeight })
   /** The most zoom: MAX_SCALE, as a zoom of the whole map. */
   const most = (): number => MAX_SCALE / fitMap(screen()).scale
-
-  /**
-   * Each text's width, px, by its size and itself, measured once: a zoom or a pan places the names
-   * every frame. No pixel ratio or zoom moves it, and FONT holds no web font that could arrive late.
-   */
-  const widths = new Map<string, number>()
-  const widthOf = (text: string, size: number): number => {
-    const key = `${size} ${text}`
-    let width = widths.get(key)
-    if (width === undefined) {
-      ctx!.font = `700 ${size}px ${FONT}`
-      width = ctx!.measureText(text).width
-      widths.set(key, width)
-    }
-    return width
-  }
 
   const paint = () => {
     if (ctx === null || mark === null) return
@@ -369,35 +392,40 @@ export const makeWorldMap = (
     ctx.strokeStyle = css(PALETTE.marbleWhite)
     ctx.strokeRect(frame.x0 - 1, frame.y0 - 1, frame.x1 - frame.x0 + 2, frame.y1 - frame.y0 + 2)
 
-    // Place names: a dot on the place, the name beside it; names that would collide are left out.
+    // Place names, on their places; names that would collide are left out. Kerning off, so a name
+    // is as wide as `nameWidth` measures it.
     ctx.textAlign = "center"
-    ctx.textBaseline = "bottom"
-    const labels = mapLabels(fit, widthOf, district)
-    // A place without its name is just a dot that reads as someone else's: dots go with their labels.
+    ctx.textBaseline = "middle"
+    ctx.fontKerning = "none"
+    const labels = mapLabels(fit, district)
     for (const l of labels) {
-      ctx.fillStyle = css(PALETTE.outline)
-      ctx.fillRect(
-        l.dotX - l.look.dot / 2 - 1,
-        l.dotY - l.look.dot / 2 - 1,
-        l.look.dot + 2,
-        l.look.dot + 2,
-      )
-      ctx.fillStyle = css(l.look.hex)
-      ctx.fillRect(l.dotX - l.look.dot / 2, l.dotY - l.look.dot / 2, l.look.dot, l.look.dot)
-      // The name is centred across its box, on the box's bottom less its padding.
+      // The name is centred in its box.
       const x = (l.box.x0 + l.box.x1) / 2,
-        y = l.box.y1 - PAD
-      ctx.font = `700 ${l.look.size}px ${FONT}`
-      ctx.lineWidth = 3
+        y = (l.box.y0 + l.box.y1) / 2
+      ctx.font = `700 ${l.look.size}px ${NAME_FONT}`
+      ctx.lineWidth = 4
       ctx.strokeStyle = css(PALETTE.outline)
-      ctx.strokeText(l.text, x, y)
+      ctx.strokeText(l.name, x, y)
       ctx.fillStyle = css(l.look.hex)
-      ctx.fillText(l.text, x, y)
+      ctx.fillText(l.name, x, y)
     }
+
+    // The blips, round icons on the places a game map marks, where they crowd no name, the north
+    // arrow, the scale bar or each other, the most important kinds first; then their legend, in the left margin where it fits.
+    const shown = blips().flatMap((b) => {
+      const x = px(b.x),
+        y = py(b.y)
+      return x >= frame.x0 && x <= frame.x1 && y >= frame.y0 && y <= frame.y1
+        ? [{ ...b, x, y }]
+        : []
+    })
+    for (const k of placeBlips(shown, BLIP_R, [...labels.map((l) => l.box), ...fixedOf(fit)]))
+      paintBlip(ctx, shown[k]!.kind, shown[k]!.x, shown[k]!.y, BLIP_R)
+    paintLegend(ctx, fit)
 
     // North arrow (top right of the map) and a 1 km scale bar (bottom left).
     const { x: nx, y: ny } = northOf(fit)
-    ctx.font = `700 14px ${FONT}`
+    ctx.font = `700 16px ${NAME_FONT}`
     ctx.textBaseline = "top"
     ctx.lineWidth = 3
     ctx.strokeText("N", nx, ny)
@@ -494,6 +522,9 @@ export const makeWorldMap = (
       root.focus({ preventScroll: true }) // the dialog takes focus, so screen readers announce it
       settle()
       overviewMap.want()
+      // The names' face (hud.css) downloads at its first use: painted before it came, the names
+      // showed in the fallback face, so the map is painted again once it is in.
+      document.fonts?.load(`700 16px ${NAME_FONT}`).then(schedule, () => {})
       window.addEventListener("resize", onResize)
     },
     /**

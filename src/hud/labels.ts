@@ -43,7 +43,9 @@ const filed = <T extends { readonly box: Box }>(
  * A place's label to place: its rank (the order labels are placed in; -1 for the player's place,
  * `mapLabels`), whether it is a major (the player's place, a city, town or village: named together,
  * `placeLabels`) and whether it is a first among them (the player's place, city or town: named before
- * the villages when not all fit), its dot's box and the boxes its name may take, best first.
+ * the villages when not all fit), its dot's box and the boxes its name may take, best first, and the
+ * one of them that may stand on its own dot (`onDot`: a name centred on its place, as a game's map
+ * names it), if any.
  */
 export interface Label {
   readonly rank: number
@@ -51,6 +53,7 @@ export interface Label {
   readonly first: boolean
   readonly dot: Box
   readonly sides: ReadonlyArray<Box>
+  readonly onDot?: number
 }
 
 /**
@@ -70,8 +73,8 @@ const roomTaken = (labels: ReadonlyArray<Label>): ((box: Box) => number) => {
  * `taken`. The label with the fewest free sides goes next (the earlier on a tie), so a name with
  * room to spare does not take another's last side, and it takes the free side that takes the least
  * room from the labels of `spare` (`roomTaken`), the earlier on a tie: with none to spare, its first
- * free side. A side is free when it overlaps nothing taken, its own dot or the dot of a label of
- * `group` still to place: a name over a dot reads as that place's. A dot under something taken
+ * free side. A side is free when it overlaps nothing taken, its own dot (but its `onDot` side) or
+ * the dot of another label of `group` still to place: a name over a dot reads as that place's. A dot under something taken
  * leaves its label out, and the dot of a label left out frees the sides it covered.
  */
 const placeGroup = (
@@ -99,16 +102,20 @@ const placeGroup = (
             s,
             blocked: false,
             under: 0,
-          })).filter(({ box }) => apart(box, dot.box) && before(box).length === 0),
+          })).filter(
+            ({ box, s }) =>
+              (s === labels[group[a]!]!.onDot || apart(box, dot.box)) && before(box).length === 0,
+          ),
     ),
     over = group.map((): Array<(typeof sides)[number][number]> => [])
   const dotsUnder = filed(dots),
     sidesUnder = filed(sides.flat())
   for (const side of sides.flat())
-    for (const dot of dotsUnder(side.box)) {
-      side.under++
-      over[dot.a]!.push(side)
-    }
+    for (const dot of dotsUnder(side.box))
+      if (dot.a !== side.a) {
+        side.under++
+        over[dot.a]!.push(side)
+      }
   const free = sides.map((own) => own.filter((side) => side.under === 0).length),
     open = group.map(() => true)
   const sidesLeft = (a: number) => (out[a] ? 0 : free[a]!)

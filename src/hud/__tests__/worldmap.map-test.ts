@@ -8,9 +8,6 @@ import { ASKED, mapLabels, PLACES } from "../worldmap.ts"
 // Map check (pnpm test:map): the names the full map draws over the whole map's places, which crowd
 // as the map grows; worldmap.test.ts checks how labels are placed on made-up ones.
 
-/** Courier New, the labels' font, advances 1229/2048 em a character: Chrome measures the names so. */
-const measure = (text: string, size: number) => (text.length * 1229 * size) / 2048
-
 /**
  * The names drawn on a `width` × `height` px screen for a player in the district `here`, the whole
  * map fitted, or zoomed `zoom` times on (x, y) as the wheel zooms it.
@@ -20,10 +17,7 @@ const named = (
   height: number,
   here: string,
   at?: { readonly zoom: number; readonly x: number; readonly y: number },
-) =>
-  new Set(
-    mapLabels(fitMap({ bounds: MAP.bounds, width, height }, at), measure, here).map((l) => l.name),
-  )
+) => new Set(mapLabels(fitMap({ bounds: MAP.bounds, width, height }, at), here).map((l) => l.name))
 
 const majors = PLACES.filter((p) => p.major).map((p) => p.name)
 /** The player at the start, in a district (Monzone's station) that names no place, so no name goes first. */
@@ -50,7 +44,7 @@ test("the whole map fitted names every town on every screen, and every asked-for
   for (const name of ASKED) assert.ok(drawn.has(name), `${name} at 1920x1080`)
 })
 
-test("zoomed in on it, the full map names every village and asked-for place the fitted map leaves out: four times the fit at 1280 × 720, three at 1280 × 800, eight times on a phone", () => {
+test("zoomed in on it, the full map names every village and asked-for place the fitted map leaves out: four times the fit at 1280 × 720, three at 1280 × 800, nine times on a phone", () => {
   // Measured with the coast's part (issue #21): two times the fit left San Lazzaro, Molicciara and
   // Palvotrisia (1280 × 720) or the first two (1280 × 800) unnamed, six times on a phone left
   // Bastremoli, Borghetto-Melara and Casano, villages of the plain the part's own villages crowd.
@@ -58,11 +52,13 @@ test("zoomed in on it, the full map names every village and asked-for place the 
   // phone left Ponte di Arcola unnamed (2026-12-10). With the Cisa's part too (issue #25, the map
   // 50 km tall and 39.4 km wide), three times at 1280 × 720 leaves Molicciara unnamed, and seven on
   // a phone Ponte di Arcola, Valeriano, Piano di Valeriano and Molicciara (the merged build,
-  // 2026-12-10).
+  // 2026-12-10). With the names in a condensed face, centred on their places (2026-12-31), three
+  // times names every one at 1280 × 720 and 1280 × 800, and eight on a phone leaves Ponte di Arcola
+  // unnamed, which seven and nine name.
   for (const [width, height, zoom] of [
     [1280, 720, 4],
     [1280, 800, 3],
-    [844, 390, 8],
+    [844, 390, 9],
   ] as const) {
     const fitted = named(width, height, START)
     const out = PLACES.filter((p) => (p.major || ASKED.has(p.name)) && !fitted.has(p.name))
