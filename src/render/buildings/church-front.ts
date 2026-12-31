@@ -136,7 +136,7 @@ export const churchFrontOf = (
     const pitch = roof.wings[0]!.pitch
     rises = (s) => pitch * (end.w - Math.abs(s))
   } else {
-    // A flat roof's front is a screen on the wall its door is on.
+    // A roof with no gable has its front as a screen on the wall its door is on.
     const edge = doorEdge(b),
       door = wallsOf(b.outer)[edge]
     if (door === undefined || b.shared?.includes(edge) === true || door.len < NARROWEST)

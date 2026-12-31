@@ -580,8 +580,12 @@ A unit touching a bigger one of the same family along a shared wall and lower th
 _Avoid_: Extension, outbuilding (a `shed` or `barn` of its own)
 
 **Shared wall**:
-An edge of a building's outline that another building's touches: no window, door or overhang on it, and a gable's ends stand on it.
+An edge of a building's outline that another building's touches: no window, door or overhang on it, and a gable's ends stand on it unless the roof is hipped all round.
 _Avoid_: Party wall (the legal term), blind wall
+
+**Straight skeleton**:
+The lines inside a footprint where slopes rising at one pitch from all its walls meet (`skeleton.ts`): the ridges and hips of a roof hipped all round, over an outline that neither a rectangle nor right-angled wings fit.
+_Avoid_: Medial axis (the lines equally far from the walls, curved at a reflex corner), roof graph
 
 **Front**:
 The edge of a building's outline facing the nearest road within 30 m, which holds its door and any shop front.

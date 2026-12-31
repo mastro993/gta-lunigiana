@@ -32,15 +32,31 @@ cut](render-cut.md)'s sight line passes over, all read it.
   as deep runs its ridge into that one's slope at the same eaves; the 24 m is each wing's. The
   wings stand a little off the outline's walls, so they close their own gables, and the walls stop
   at the eaves.
-- Any other footprint, and every one with a courtyard, is flat behind a parapet, 0.9 m tall or 15%
-  of the walls. An industrial one never is: it takes a metal roof of 7° at most over any depth, or
-  over an outline that is no rectangle one low slope. A greenhouse's glass roof covers any depth too,
-  climbing 2.5 m at most. A ruin has no roof: its floor shows 1.5 m under its walls' top.
+- Any other footprint is hipped all round (`hippedOver` in `skeleton-roof.ts`), whatever form its
+  recipe draws (one slope too, as wings take gables): a slope at the recipe's pitch rises from
+  every wall, and the slopes meet in ridges and hips along the outline's straight skeleton
+  (`skeleton.ts`). The skeleton walks the walls in at one speed, settling every corner that meets
+  a wall or another corner at the same moment, and checks what it found: every corner of a slope
+  in its wall's plane, the slopes' areas adding up to the footprint's. Where it cannot settle a
+  moment, or what it found fails the checks, the roof is flat: 3 outlines of the map, two of them
+  crossing themselves. The eaves stand the recipe's overhang out from each free wall, two meeting
+  on the line between their walls; past an outer corner sharper than a right angle each ends
+  square, and so does one in a notch beside a shared wall that runs on ahead of it. The 24 m depth
+  is the skeleton's: one whose slopes meet 12 m or more in is flat, and so is one its recipe lays a
+  terrace on (`lookOf` in `recipes.ts`), as the recipes' terrace shares count these outlines among
+  their flat roofs. 8,344 roofs are hipped so, 3,395 of them borgo houses', 14% of all the borgo
+  houses.
+- Every footprint with a courtyard is flat behind a parapet, 0.9 m tall or 15% of the walls. An
+  industrial one never is: it takes a metal roof of 7° at most over any depth, and over a courtyard
+  or an outline neither a rectangle nor wings fit one low slope. A greenhouse's glass roof covers
+  any depth too, climbing 2.5 m at most. A ruin has no roof: its floor shows 1.5 m under its walls'
+  top.
 - A shared wall carries no overhang. A ridge ends on it in a gable, so where neighbours stand
   against a house's long sides its ridge turns to run along the street, and a hip is kept for the
-  open end of a row. Where a neighbour's wall is set in from the rectangle, so a roof over the whole
-  of it would lie over the neighbour, the footprint splits if it can, and a metal roof follows the
-  outline.
+  open end of a row. An outline hipped all round has a slope on it too, at the eaves, as no survey
+  says where its gables are. Where a neighbour's wall is set in from the rectangle, so a roof over
+  the whole of it would lie over the neighbour, the footprint splits if it can, and a metal roof
+  follows the outline.
 
 ## Slabs
 
@@ -72,8 +88,9 @@ cabins) are worked out once, before the openings are drawn. The farms' and the w
 of their own](#farms-and-works).
 - Chimneys stand by the ridge of three borgo houses in four, of every tower house, of two villette
   in three, of every other row house and, one or two, of a palazzo, a villa and three farmhouses in
-  four; a flat roof and an annex have none. The doors of 40% of the borgo houses and of every tower
-  house, palazzo, church, tower and castle have round heads.
+  four, on an outline hipped all round by its longest ridge, else by its peak; a flat roof and an
+  annex have none. The doors of 40% of the borgo houses and of every tower house, palazzo, church,
+  tower and castle have round heads.
 - Stone stairs (`stairs.ts`) climb to a first-floor door on one borgo house in eight: 30% ask for
   them, and four in nine of those have a wall for them. Half the farmhouses ask for them, and one in
   five has them. The door takes a window's place, on a wall that is not the front, where no building
@@ -82,9 +99,10 @@ of their own](#farms-and-works).
   the flight are left out.
 - A church or a chapel has a front (`church-front.ts`): a gabled wall 0.6 m over the roof behind it,
   with a rose window over an arched portal. It stands on the free gable its street runs by, else on
-  the widest nave's, the western of its two ends, as churches face; under a flat roof it is a
-  screen on the front. 435 of the 509 churches and 397 of the 559 chapels that are no annex have
-  one; the others' ends are round apses or stand against other buildings.
+  the widest nave's, the western of its two ends, as churches face; under a roof with no gable,
+  flat or hipped all round, it is a screen on the front. 435 of the 509 churches and 397 of the 559
+  chapels that are no annex have one; the others' ends are round apses or stand against other
+  buildings.
   The build hangs the wall lanterns on the surveyed wall, reading no recipe, so one on a front is
   drawn hanging from the front's face (`front-lamps.ts`), its light with it: nine stood inside it.
 - A bell tower, and a tower under tiles, has a belfry (`towers.ts`): dark arches on every wall
@@ -119,8 +137,9 @@ has none of it but its house's shutters and terrace.
   1,700 palazzine have one. A shop's windows take the front instead. The `garage` type keeps its own
   recipe in `rural.ts`.
 - **Terraces** (`terrace.ts`): a share of the flat roofs, 3,000 of them, is paved in pale stone behind
-  an iron railing on the parapet. 1,400 have an awning on four posts: an annex has none, nor a roof
-  too narrow for one or with another unit standing in its place.
+  an iron railing on the parapet, an outline that would be hipped all round counted among them and
+  flat for one. 1,400 have an awning on four posts: an annex has none, nor a roof too narrow for
+  one or with another unit standing in its place.
 
 ## The coast
 
@@ -298,3 +317,30 @@ MB (135–136) and the first frame 0.61–0.63 s (0.62–0.64); the details add 
 `pnpm playtest drive` holds 16.8 ms in 2 runs of 2 (main: 2 of 2), and so does a drive through Santo
 Stefano's works (`--route=-15900,-2900,-14900,-1900,-15600,-1400,-14800,-2800`) in 3 runs of 3 (main:
 3 of 3).
+
+The roofs hipped all round cost most in the old towns, where they stand thickest (2026-12-31, against
+main at 0d1df81a, a Ryzen 7 9800X3D with a Radeon RX 9070 XT, the machine busy with other work, so
+each run went in turn with main's). Drawing the buildings alone, chunk by chunk, within 500 m of five
+centres takes, in Node (best of 10, three rounds):
+
+| Round | Mean a chunk | 90th percentile | Slowest | Triangles |
+|---|---|---|---|---|
+| Pontremoli | 1.09–1.12 ms (main 0.87–0.92) | 2.3–2.6 ms (1.9–2.0) | 7.5–8.1 ms (4.6–4.9) | 156,100 (153,200) |
+| Bagnone | 0.44 ms (0.36–0.37) | 1.0 ms (0.9–1.0) | 4.8–4.9 ms (3.4–3.5) | 45,700 (44,700) |
+| Filetto | 0.36 ms (0.29–0.30) | 0.8 ms (0.6–0.7) | 1.8 ms (1.4) | 44,200 (43,800) |
+| Vinca | 0.72–0.74 ms (0.59–0.60) | 2.0 ms (1.6) | 4.2–4.4 ms (3.3–3.4) | 27,200 (26,500) |
+| Sarzana | 1.36–1.37 ms (1.15–1.19) | 2.9 ms (2.4–2.5) | 4.6–5.0 ms (3.3–3.6) | 236,500 (233,200) |
+
+The skeleton is most of it: the map's 77,988 outlines of five corners or more take 1.6 s together,
+the largest palazzi's 0.6 ms each. A reflex corner works out once when it reaches each wall's line,
+which took the whole map from 5.4 s. The time grows with the square of an outline's corners or
+faster, so an arc of 402 corners takes 17–19 ms (one of 202, 3.4–3.7 ms), but only 2 outlines
+hipped all round have more than 128. A chunk works its skeletons out each time it is built, on the
+way back to it too.
+
+On the production build, three runs each in turn with main (headless Edge 159), the first frame is
+0.77–0.79 s (0.78–0.81, and one cold run of 1.68 s), the heap 139–140 MB (139–141) and the 95th
+percentile frame 16.8 ms (16.8); the skeleton adds 3 KB to the download, 5.005 MB (5.002). A drive
+through Pontremoli's old town on the dev build
+(`--route=-19200,23400,-19750,23950,-20300,24500,-19750,23950,-19200,23400`) holds 17.0–17.1 ms at
+its slowest in 3 runs of 3, as main does.

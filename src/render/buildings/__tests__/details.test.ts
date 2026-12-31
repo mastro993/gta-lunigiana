@@ -12,7 +12,7 @@ import { columnsOf, doorEdge, storeysOf } from "../facades.ts"
 import { lookOf, topOf } from "../recipes.ts"
 import { hides, stairsOf } from "../stairs.ts"
 import { pointOn, type Wall, wallsOf } from "../walls.ts"
-import { detailsOf, drawn, facesOf, house, L, oblong, placed } from "./shapes.ts"
+import { CURVED, detailsOf, drawn, facesOf, house, L, oblong, placed, RHOMBOID } from "./shapes.ts"
 
 const { x: X, y: Y } = MAP.spawns.player
 
@@ -186,11 +186,11 @@ test("a palazzo's cornice runs under its eaves, along a wall another building st
   assert.ok(between(6) > 0, "over the lower house")
 })
 
-test("most borgo houses have one chimney, over the ridge and inside the walls; an annex and a flat roof have none", () => {
+test("most borgo houses have one chimney, over the ridge and inside the walls, under a hipped roof over any outline too; an annex and a flat roof have none", () => {
   const caps = (b: Building) => middles(facesOf(detailsOf(b), PALETTE.stoneDark))
   let smoking = 0
   for (let id = 1; id <= 100; id++)
-    for (const outer of [oblong(12, 7), oblong(6, 6), L]) {
+    for (const outer of [oblong(12, 7), oblong(6, 6), L, RHOMBOID, CURVED]) {
       const b = house({ id, type: "borgo", h: 7, outer: placed(outer, 0, X, Y) }),
         tops = caps(b)
       if (tops.length > 0) smoking++
@@ -198,7 +198,7 @@ test("most borgo houses have one chimney, over the ridge and inside the walls; a
         assert.ok(pointInRing(x, y, b.outer) && h > topOf(b) + 0.6 && h < topOf(b) + 1)
       assert.equal(caps({ ...b, annexOf: 1000 }).length, 0)
     }
-  assert.ok(smoking > 200 && smoking < 260, `${smoking} of 300`)
+  assert.ok(smoking > 335 && smoking < 435, `${smoking} of 500`)
   assert.equal(caps(house({ type: "school", h: 9 })).length, 0)
 })
 
