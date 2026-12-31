@@ -768,6 +768,8 @@ test("getting into a parked car: doors and the starter, the engine after it cran
 })
 
 // Regression: the ears stayed 1.6 m over the ground while the car they sat in flew, so its own siren faded with the height.
+// It reaches its cap (`MOST_DB`) about 8 dB over, so only a lift whose fade beats that can show it: 20 m up the
+// ears left on the ground hear it 9.5 dB under the cap, while 5 m up its fade hides under the cap.
 test("the listener's own siren sounds the same in the air as on the ground: the ears ride in the car", () => {
   const gain = (lift: number) => {
     const director = rig(),
@@ -781,11 +783,10 @@ test("the listener's own siren sounds the same in the air as on the ground: the 
     )
     return gainToDb(director.held().get("siren:7")!.at.gain)
   }
-  for (const lift of [5, 20])
-    assert.ok(
-      Math.abs(gain(lift) - gain(0)) < 0.5,
-      `${lift} m up: ${gain(lift)} dB against ${gain(0)} on the ground`,
-    )
+  assert.ok(
+    Math.abs(gain(20) - gain(0)) < 0.5,
+    `20 m up: ${gain(20)} dB against ${gain(0)} on the ground`,
+  )
 })
 
 test("in the Carabinieri car a horn press toggles the siren; in the Panda the horn sounds while the key is held", () => {
