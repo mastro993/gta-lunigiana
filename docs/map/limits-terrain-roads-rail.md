@@ -205,8 +205,7 @@ into a tunnel through a stub of at-grade road over a river bank (the 3.4 m bridg
 tunnel ([Profiles: paths and steps](profiles-paths.md)),
 and approaches are seeded from the paths' decks alone: a path leading onto a road's bridge keeps
 the terrain's level up to it. They can be very steep (the summary prints the worst grade per
-class). Footways and pedestrian lanes are paths, so the HUD does not name them (Via Buca in Equi
-Terme). The steps an approach fits at a steps' 70% stay steep: the station's steps at Aulla climb
+class). The steps an approach fits at a steps' 70% stay steep: the station's steps at Aulla climb
 69–73%.
 
 ## The A15's Parma approach at Calcinara runs under its twin
