@@ -143,11 +143,11 @@ test("looks: sexes, heights, hair and clothes by age, as the people of the Lunig
 
 test("parties: kids only ever go out with a grown-up; the people out are about Fivizzano's ages", () => {
   const random = Random.make(3)
-  const parties = Array.from({ length: 20000 }, () => randomParty(random))
+  const parties = Array.from({ length: 20000 }, () => randomParty(random, false))
   const people: Array<Look> = parties.flatMap((p) => [
     p.leader,
     ...p.people.map((f) => f.look),
-    ...(p.neighbour === undefined ? [] : [p.neighbour.look]),
+    ...(p.talk?.looks ?? []),
   ])
   assert.ok(
     parties.every((p) => p.leader.age !== "kid"),
@@ -195,7 +195,7 @@ test("parties: kids only ever go out with a grown-up; the people out are about F
 
 test("parties: a family shares its origin, and a parent's natural hair runs in its kids", () => {
   const random = Random.make(3)
-  const parties = Array.from({ length: 200000 }, () => randomParty(random))
+  const parties = Array.from({ length: 200000 }, () => randomParty(random, false))
   const darker = (l: Look) => DARKER_SKIN.has(l.skin)
   const families = parties.filter((p) => p.people[0]?.look.age === "kid"),
     pairs = parties.filter(

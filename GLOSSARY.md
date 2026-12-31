@@ -600,7 +600,7 @@ The lines inside a footprint where slopes rising at one pitch from all its walls
 _Avoid_: Medial axis (the lines equally far from the walls, curved at a reflex corner), roof graph
 
 **Front**:
-The edge of a building's outline facing the nearest road within 30 m, which holds its door and any shop front.
+The edge of a building's outline facing the nearest road within 30 m, which holds its door and any shop front. It stands on that road, or where the road is a path with no name along a street (a sidewalk, a cycleway), on that street.
 _Avoid_: Facade (any wall), entrance
 
 **Sign**:
@@ -698,6 +698,14 @@ _Code_: `Grudge` in `src/sim/schema.ts`
 **People out**:
 How many living people `Populate` keeps round the player: 0.09 of the residents within 140 m × the outing share, at most 22.
 _Code_: `peopleOut` in `src/sim/systems/populate.ts` · _Avoid_: crowd, density (the residents' sum)
+
+**Activity**:
+What a party comes out for, drawn by the Rome hour and the kind of day: a walk, an errand at a shop's door in the shops' hours, or an evening out with friends at a bar or in a square from 18:00 to 24:00.
+_Code_: `Activity`, `drawActivity` in `src/sim/population/activities.ts` · _Avoid_: task, job, schedule (a Ritmo system's order)
+
+**Venue**:
+Where a party out on an errand or for an evening stands: a spot in front of a shop's or a bar's door (the middle of its front), or the verge of a square, a walk edge of a road named Piazza, Piazzale, Piazzetta or Largo.
+_Code_: `Venue`, `shopsAround`, `barsAround`, `squareIndex` in `src/sim/population/venues.ts` · _Avoid_: POI (where a sign comes from), destination (nobody walks to one)
 
 **Outing share**:
 The share of the most people out at a Rome hour on a kind of day, less those the rain and a thunderstorm keep in, never above 1 (a Saturday's 11:00 in fine weather); with it, the farm hours the cows and pigs are out (07:00–19:00).

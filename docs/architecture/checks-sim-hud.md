@@ -64,7 +64,13 @@ by `pnpm test:long`, both files are named):
   `src/sim/population/__tests__/outings.test.ts`: no hour of any kind of day puts out more than the
   most (a Saturday's 11:00), rain keeps 0.45 of them in and a thunderstorm 0.6 while drizzle keeps
   nobody in, the cows and pigs are out from 07:00 to 19:00, and over the count only parties wholly
-  out of view go home, the farthest first.
+  out of view go home, the farthest first; `activities.test.ts` beside it: 0.3 of the parties run
+  errands in the shops' hours and 0.5 go out for the evening from 18:00 to 24:00, no draw is made at
+  an hour when everyone walks, and from 22:00 to 06:00 only adults come out; and
+  `activities.long-test.ts`: Gragnola's first fill on eight seeds has people waiting at its shops'
+  doors at noon and none in a group, and at 22:00 groups at its bars and squares, nobody at a shop
+  and only adults, and as a thunderstorm comes on an evening those waiting at a shop's door or
+  talking in a group go home only out of view, the farthest first.
 
 The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway tests](checks-rail.md).
 
