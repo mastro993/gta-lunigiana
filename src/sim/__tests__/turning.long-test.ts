@@ -9,6 +9,7 @@ import { nearTrack } from "../rail/roads.ts"
 import {
   allowsClass,
   distanceToEdge,
+  endNode,
   laneOf,
   lanePoint,
   laneSide,
@@ -16,12 +17,32 @@ import {
   type Step,
   trafficIndex,
 } from "../route.ts"
+import type { PoseValue } from "../schema.ts"
 import { parkedCar, trafficCar } from "../spawning.ts"
 import { start, straightOn } from "../testing.ts"
 import { type VehicleModel, VEHICLES } from "../vehicles.ts"
 
-/** `model` held up half-way along `step` by a car parked across its way, for `seconds`: how far a wheel gets off the carriageway, m (negative inside it), the most it rolls as a share of what tips it over, its hits, whether it ever turned toward the way back, and when it was 12 m back up the road, s. */
-const heldUp = (step: Step, model: VehicleModel, seconds: number) => {
+/** How far the wheel farthest out of a `model` at `at` near `edge` stands off the carriageway, m (negative: inside). */
+const offRoad = (at: PoseValue, model: VehicleModel, edge: number): number => {
+  const c = Ops.cos(at.angle),
+    s = Ops.sin(at.angle),
+    roads = [edge, ...trafficIndex.around(at.x, at.y, [0, 20])]
+  return Math.max(
+    ...RIGS[model].wheels.map(({ at: { f, l } }) => {
+      const x = at.x + f * c - l * s,
+        y = at.y + f * s + l * c
+      return Math.min(...roads.map((e) => distanceToEdge(e, x, y) - roadOf(e).w / 2))
+    }),
+  )
+}
+
+/**
+ * `model`, turned `askew` off its lane (rad, + left), held up half-way along `step` by a car parked across its way, for `seconds`:
+ * how far a wheel gets off the carriageway, m (negative inside it), the most it rolls as a share of what tips it over, its hits,
+ * whether it ever turned toward the way back, when it was 12 m back up the road, s, how far it got from where it stood, m, and how
+ * often it was out of a turn, facing its lane, only to back up at once.
+ */
+const heldUp = (step: Step, model: VehicleModel, seconds: number, askew = 0) => {
   const lane = laneOf(step.edge, step.forward),
     side = laneSide(step, model),
     angle = Ops.atan2(lane.dy, lane.dx),
@@ -42,7 +63,7 @@ const heldUp = (step: Step, model: VehicleModel, seconds: number) => {
           trafficCar(
             model,
             0xffffff,
-            { ...lanePoint(lane, at, side), angle },
+            { ...lanePoint(lane, at, side), angle: angle + askew },
             0,
             { ...step, side },
             straightOn(step),
@@ -57,27 +78,37 @@ const heldUp = (step: Step, model: VehicleModel, seconds: number) => {
     roll = 0,
     back: number | undefined,
     turned = false,
-    tries = 0
+    tries = 0,
+    far = 0,
+    undone = 0,
+    turning = 0
+  const from = lanePoint(lane, at, side)
   run(seconds * 60, (frame) => {
     if (back !== undefined) return
     const v = world().vehicles.find((o) => o.id === id)!,
       c = Ops.cos(v.angle),
-      s = Ops.sin(v.angle),
-      roads = [step.edge, ...trafficIndex.around(v.x, v.y, [0, 20])]
-    for (const { at: w } of RIGS[model].wheels) {
-      const x = v.x + w.f * c - w.l * s,
-        y = v.y + w.f * s + w.l * c
-      off = Math.max(off, Math.min(...roads.map((e) => distanceToEdge(e, x, y) - roadOf(e).w / 2)))
-    }
+      s = Ops.sin(v.angle)
+    off = Math.max(off, offRoad(v, model, step.edge))
     roll = Math.max(roll, Math.abs(v.chassis.roll) / Ops.atan(RIGS[model].tipping))
     const facing = c * lane.dx + s * lane.dy
     turned ||= facing < 0
     tries = v.pilot!.tries
+    far = Math.max(far, Ops.hypot(v.x - from.x, v.y - from.y))
+    // The lane it turns to: the way it drives from the turn's start on.
+    const to = laneOf(v.route!.edge, v.route!.forward)
+    if (
+      turning !== 0 &&
+      v.pilot!.turning === 0 &&
+      v.pilot!.reverseUntil > frame + 1 &&
+      c * to.dx + s * to.dy > 0.95
+    )
+      undone++
+    turning = v.pilot!.turning
     if (facing < -0.9 && (v.x - lane.x) * lane.dx + (v.y - lane.y) * lane.dy < at - 12)
       back = frame / 60
   })
   const hits = heard.impacts.filter((hit) => hit.car === id || hit.other === id).length
-  return { off, roll, back, turned, tries, hits }
+  return { off, roll, back, turned, tries, hits, far, undone }
 }
 
 /** The traffic edge nearest (x, y), driven a → b. */
@@ -99,6 +130,78 @@ for (const [name, x, y] of [
       assert.equal(hits, 0, `the ${model} hit something ${hits} times`)
     }
   })
+
+// Regression: a driver took its turn for done once the way round was clear ahead, held for the car ahead and started it again, for
+// ever: askew to the left, 59 of 72 Pandas and 38 of 72 Apes never moved in 25 s.
+for (const side of ["left", "right"] as const)
+  test(`traffic: held up standing askew to the ${side}, a driver gets away`, () => {
+    for (const [x, y] of [
+      [-547, 512],
+      [18, 775],
+      [-212, 703],
+    ] as const)
+      for (const model of ["panda", "ape"] as const) {
+        const { far } = heldUp(stepAt(x, y), model, 25, side === "left" ? 1.1 : -1.1)
+        assert.ok(far > 4, `the ${model} by (${x}, ${y}) got ${far.toFixed(1)} m away in 25 s`)
+      }
+  })
+
+// Regression: a turn that ended on a backing move was taken for shut in, so the driver backed up again and counted it as failed.
+test("traffic: a driver that comes round to its lane backing up drives on", () => {
+  const { undone, back } = heldUp(stepAt(-529, 591), "ape", 25)
+  assert.ok(back !== undefined)
+  assert.equal(undone, 0)
+})
+
+// Regression: a driver nearing a dead end aimed on along its way back, swung out before it got there and circled 4–7 m off the road.
+test("traffic: at a dead end, a driver turns round on the road", () => {
+  for (const [x, y] of [
+    [161, 1134],
+    [39, -212],
+    [322, 1107],
+  ] as const)
+    for (const model of ["panda", "ape"] as const) {
+      const edge = trafficIndex.nearest(x, y),
+        step = { edge, forward: graph.edgesAt(endNode(edge, true)).length === 1 },
+        lane = laneOf(edge, step.forward),
+        side = laneSide(step, model),
+        angle = Ops.atan2(lane.dy, lane.dx)
+      const { run, world } = start(
+        [],
+        [
+          { ...lanePoint(lane, 0, 5), angle },
+          {
+            traffic: [
+              trafficCar(
+                model,
+                0xffffff,
+                { ...lanePoint(lane, 1, side), angle },
+                0,
+                { ...step, side },
+                { edge, forward: !step.forward },
+              ),
+            ],
+          },
+        ],
+        { alone: true },
+      )
+      let off = -Infinity,
+        back = false
+      run(25 * 60, () => {
+        const v = world().vehicles.find((o) => o.traffic)
+        if (v === undefined || back) return
+        off = Math.max(off, offRoad(v, model, edge))
+        back =
+          Ops.cos(v.angle) * lane.dx + Ops.sin(v.angle) * lane.dy < -0.9 &&
+          (v.x - lane.x) * lane.dx + (v.y - lane.y) * lane.dy < lane.length - 9
+      })
+      assert.ok(back, `the ${model} has not turned back at (${x}, ${y})`)
+      assert.ok(
+        off < 0.3,
+        `a wheel of the ${model} went ${off.toFixed(2)} m off the road at (${x}, ${y})`,
+      )
+    }
+})
 
 test("traffic: held up, a truck never turns round, nor a Panda on a road within 12 m of a railway's track", () => {
   const long = (e: number) => laneOf(e, true).length > 20 && roadOf(e).oneway !== true

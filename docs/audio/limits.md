@@ -176,11 +176,11 @@
   sim's blast is the same for every model) and whatever fuel was left. Within about 20 m in the
   open its direct sound plays at its 10 dB cap, so nearer no longer sounds louder.
 - **Traffic brushes walls.** With the player standing near Monzone station, AI cars hit walls at 1.5
-  m/s or more 3.1 times a minute (seeds 1–6, 2 min each, a car's hits merged as a crash plays them),
+  m/s or more 2.9 times a minute (seeds 1–6, 2 min each, a car's hits merged as a crash plays them),
   none over 3 m/s, half of them on the parapet inside the SP10's bend at (−563, 199), where the
   driver aims short of the wall ([Steering](../gameplay/traffic.md#steering)) and still grazes it.
-  At Equi Terme they hit them 2.2 times a minute, in Fivizzano's walled centre 5.3 and in Gragnola's
-  3.9 (5.9 and 3.7 over 34 seeds). Each hit is a crash: distant bumps, now and then a loud one in a
+  At Equi Terme they hit them 1.5 times a minute, in Fivizzano's walled centre 4.2 and in Gragnola's
+  3.8 (4.4 and 3.7 over 34 seeds). Each hit is a crash: distant bumps, now and then a loud one in a
   nearby street, its mirror and glass gone after the first.
 - **What a crash leaves out:** a parked car's alarm, a stuck horn, the engine stalling (only a
   destroyed engine dies, fading out over 0.3 s, with no sputter of its own), tyre scrub after the

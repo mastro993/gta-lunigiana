@@ -258,8 +258,9 @@ viaduct, forward and backing up, through its dip, down the sags onto its deck an
 ground (a deck, a train's car under it, a dip, a sag onto a rising deck, a bend).
 `src/sim/__tests__/turning.long-test.ts` turns a Panda and an Ape round on two roads beside a drop
 and one between walls, 4.8–5.6 m wide: within 25 s, no wheel off the carriageway, no hit, rolling
-under 40% of what tips it over. The last of a queue must turn first, and a truck, or a Panda by a
-track, never.
+under 40% of what tips it over. Standing askew behind a parked car, to either side, they must get
+away; at three dead ends they turn round on the road. The last of a queue must turn first, and a
+truck, or a Panda by a track, never.
 
 ## How it flows
 
@@ -269,29 +270,29 @@ snow line on 4 and 5 stands above the three places), on average:
 
 | Weather | Place | Time under 1 m/s | Mean speed, km/h | Honks |
 |---|---|---|---|---|
-| clear | Monzone's start | 0.07 | 26.1 | 26 |
-| clear | Equi Terme | 0.12 | 23.0 | 43 |
-| clear | Gragnola's walled centre | 0.33 | 16.1 | 177 |
-| settled rain | the same three | 0.11, 0.20, 0.32 | 22.3, 17.9, 16.4 | 42, 74, 167 |
-| snow | the same three | 0.11, 0.21, 0.39 | 18.7, 14.7, 11.8 | 49, 106, 258 |
+| clear | Monzone's start | 0.08 | 25.3 | 29 |
+| clear | Equi Terme | 0.13 | 21.6 | 40 |
+| clear | Gragnola's walled centre | 0.35 | 15.8 | 185 |
+| settled rain | the same three | 0.09, 0.24, 0.30 | 23.4, 16.4, 16.0 | 30, 91, 152 |
+| snow | the same three | 0.08, 0.26, 0.37 | 18.9, 14.3, 12.0 | 35, 121, 233 |
 
-Traffic is chaotic, and a run is one sample: the clear ones ranged from 0.03 to 0.43. Cars wait
-rather than shove through each other: the 18 clear runs gave 4 car-to-car hits of 1.5 m/s or more,
+Traffic is chaotic, and a run is one sample: the clear ones ranged from 0.03 to 0.42. Cars wait
+rather than shove through each other: the 18 clear runs gave 3 car-to-car hits of 1.5 m/s or more,
 the speed the audio plays a crash from. No driver gives way at a junction, so now and then two meet
-in one, at up to 7.7 m/s in these runs, and a few junctions and streets too narrow for two deadlock
+in one, at up to 4.9 m/s in these runs, and a few junctions and streets too narrow for two deadlock
 head-on until one backs up or turns back. Walls they mostly brush ([how
-often](../audio/limits.md#crashes-and-scrapes)), the hardest at 5.5 m/s in Gragnola.
+often](../audio/limits.md#crashes-and-scrapes)), the hardest at 6.7 m/s in Gragnola.
 
 A turn in moves blocks a narrow street for longer than sweeping round through its walls and verges
-did: over 122 runs of 2 min at five places it took 3.9 ± 0.5 wall hits a minute off (standard error)
-and put 0.023 ± 0.006 on the share of time under 1 m/s, most in Gragnola (0.23 to 0.28).
+did: over 122 runs of 2 min at five places it took 4.4 ± 0.5 wall hits a minute off (standard error)
+and put 0.021 ± 0.005 on the share of time under 1 m/s, most in Gragnola (0.23 to 0.29).
 
-Now and then a car still overturns: none in the clear runs or in rain and 2 on snow, and 6 in those
-122 runs, where turning round in one sweep gave 22. All six rolled at under 4 m/s, five of them Apes
-on the banks by (1725, 900) and (1667, 667) at Equi Terme and by (−581, 736) at Monzone. A tractor
-overturns more often: staged alone for 30 s on each of 480 farm edges, 7 overturned and no Panda (10
-and 7 aiming clear only of walls), each with a wheel more than 0.5 m off its lane before it tipped
-and six of the seven at 2 m/s or less. At full lock it tips at 8.5 m/s on the flat and sooner on a
-cross slope (a known limit, issue #211). It keeps upright through the SR445's bends at (−414, 3862)
-and (−429, 3924) at its 8 m/s cruise, rolling 3.4° at most (`traffic.long-test.ts`), as do a truck
-and a bus through the SR445's left-hand bends at (1950, 3557) and (1270, 3274).
+Now and then a car still overturns: 2 in the clear runs, 3 in rain and 1 on snow, and 6 in those 122
+runs, where turning round in one sweep gave 22. All but one of the 12 were Apes, all at under 4 m/s,
+half of them on the banks round (1725, 900) and (1790, 805) at Equi Terme. A tractor overturns more
+often: staged alone for 30 s on each of 480 farm edges, 5 overturned and no Panda (10 and 7 aiming
+clear only of walls), each with a wheel more than 0.5 m off its lane before it tipped and four of
+the five at 2 m/s or less. At full lock it tips at 8.5 m/s on the flat and sooner on a cross slope
+(a known limit, issue #211). It keeps upright through the SR445's bends at (−414, 3862) and (−429,
+3924) at its 8 m/s cruise, rolling 3.4° at most (`traffic.long-test.ts`), as do a truck and a bus
+through the SR445's left-hand bends at (1950, 3557) and (1270, 3274).

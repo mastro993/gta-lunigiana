@@ -3,15 +3,13 @@ import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
 import { forwardSpeed, wrapAngle } from "../body.ts"
 import { OVERSHOOT, stopAhead, stopFor } from "../bus-stops.ts"
-import { GRAVITY, rigFor, RIGS, wheelsAt } from "../chassis.ts"
+import { rigFor, RIGS, wheelsAt } from "../chassis.ts"
 import { FAUNA } from "../fauna.ts"
-import { type HandlingValue, REAL_HANDLING } from "../handling.ts"
 import { groundZ, rolledTo } from "../map/ground.ts"
-import { graph } from "../map/index.ts"
 import { FROZEN_BEYOND, STEP_REACH } from "../map/tiles.ts"
 import { type Level, onOneLevel, pitched } from "../one-level.ts"
 import { trainCars } from "../rail/bodies.ts"
-import { atCrossings, backRoom, busyBoxes, nearTrack, type Occupant } from "../rail/roads.ts"
+import { atCrossings, backRoom, busyBoxes, type Occupant } from "../rail/roads.ts"
 import {
   allowsClass,
   alongLane,
@@ -35,7 +33,6 @@ import {
   Autopilot,
   CarInput,
   Chassis,
-  type ChassisValue,
   Dead,
   Driving,
   Footing,
@@ -62,11 +59,20 @@ import { airAt, snowAspect } from "../sky/climate.ts"
 import { underfoot } from "../sky/underfoot.ts"
 import { PERSON_RADIUS } from "../tuning.ts"
 import { weatherFactor } from "../tyres.ts"
-import { LANE_CLASS_SPECS, perLaneClass, VEHICLES, type VehicleModel } from "../vehicles.ts"
+import { LANE_CLASS_SPECS, perLaneClass, VEHICLES } from "../vehicles.ts"
 import { aimAlong, NEAREST } from "./aim.ts"
+import { comfortSpeed, leans } from "./comfort.ts"
 import { steerLimit } from "./physics.ts"
 import { inReach, playerPose } from "./reach.ts"
-import { speedBack, swapped, TURN_REACH, TURN_SPEED, turnFrom, turnStep } from "./turning.ts"
+import {
+  roomToTurn,
+  speedBack,
+  swapped,
+  TURN_REACH,
+  TURN_SPEED,
+  turnFrom,
+  turnStep,
+} from "./turning.ts"
 
 /** Look-ahead along the route: base metres plus seconds of speed. */
 const LOOK_BASE = 6
@@ -128,18 +134,6 @@ const LINED_UP = 0.7
 /** Unstick attempts after which a car always turns round (dead end or not), and after which Populate gives up on it. */
 const TURN_TRIES = 2
 export const GIVE_UP_TRIES = 4
-/**
- * AI drivers keep their sideways acceleration under this (m/s²), or under this share of what would
- * tip their vehicle over (the Ape, the laden truck): they slow for the curve they are steering.
- */
-const COMFORT = 3.5
-const COMFORT_TIP = 0.45
-/**
- * Rolled sideways more than this share of its tipping angle (the Ape ≈ 14°, the laden truck ≈ 16°, a
- * Panda ≈ 26°), a wheel up a bank or the road falling away to one side, a driver brakes, and once
- * stopped holds the handbrake with the wheel straight, rather than tip over; stuck there, it backs off.
- */
-const LEANING = 0.5
 /** Speed backing up to get unstuck, m/s (negative: reverse). */
 const REVERSE_SPEED = -3
 /** Within this distance of its edge's end node a car moves on to the next edge, m. */
@@ -175,32 +169,6 @@ const queuedBehind = (front: PoseValue, car: PoseValue, reach: number): boolean 
 
 /** Per lane class, the traffic edges its models may drive, for finding the road again. */
 const usableByClass = perLaneClass((cls) => trafficIndex.where((e) => allowsClass(e, cls)))
-
-/**
- * The fastest an AI driver takes the curve it steers with `steer` at `speed` (m/s): its sideways acceleration within comfort. The
- * wheels turn as far as the physics turns them under `handling` on ground leaving `weather` of the dry grip; the comfort is the
- * vehicle's real one, scaled by that share too.
- */
-export const comfortSpeed = (
-  model: VehicleModel,
-  steer: number,
-  speed: number,
-  handling: HandlingValue = REAL_HANDLING,
-  weather = 1,
-): number => {
-  const rig = RIGS[model],
-    wheel = Math.abs(steer) * steerLimit(rigFor(model, handling), Math.abs(speed), weather)
-  return wheel < 1e-3
-    ? Number.MAX_VALUE
-    : Math.sqrt(
-        (Math.min(COMFORT, COMFORT_TIP * rig.tipping * GRAVITY) * weather * rig.wheelbase) /
-          Ops.tan(wheel),
-      )
-}
-
-/** Whether a vehicle rolls far enough over to fear tipping (a wheel up a bank, down a stream's edge). */
-export const leans = (model: VehicleModel, chassis: Pick<ChassisValue, "roll">): boolean =>
-  Math.abs(chassis.roll) > LEANING * Ops.atan(RIGS[model].tipping)
 
 /**
  * How far from a driver's middle its path's level is read, m: a car steps within FROZEN_BEYOND of the player, and the host keeps
@@ -287,16 +255,6 @@ export const onPathLevel = (
   )
   return beyond || same
 }
-
-/** Lifted roads: a bridge deck or a tunnel. */
-const lifted = (edge: number): boolean =>
-  roadOf(edge).bridge === true || roadOf(edge).tunnel === true
-
-/** Whether a car may turn round on `edge`: never on a bridge or in a tunnel, nor on an edge next to one (a circle there leaves the deck), nor beside a railway's track at grade (it would sweep over it). */
-export const roomToTurn = (edge: number): boolean =>
-  !lifted(edge) &&
-  !nearTrack(edge) &&
-  [graph.edgeA(edge), graph.edgeB(edge)].every((node) => !graph.edgesAt(node).some(lifted))
 
 /** Throttle (or brake) toward a wanted speed. */
 const throttleFor = (want: number, speed: number): number =>
@@ -568,6 +526,20 @@ export const TrafficAI = Game.System(
       const turnTo = (to: Lane, back: boolean) =>
         canTurn ? turnFrom(model, pose, spot(), headingOf(to), back) : 0
       if (deadEnd) pilot = { ...pilot, turning: turnTo(lane, false) }
+      // Backed out of a turn and still askew, it goes on turning, or backs up again to wait for room: driving on along its lane from
+      // there, it swung over the road's edge and overturned. After so many tries it does drive on, rather than stand there for good.
+      if (
+        step === pilot.reverseUntil &&
+        canTurn &&
+        pilot.tries < GIVE_UP_TRIES &&
+        Ops.cos(pose.angle - headingOf(lane)) < LINED_UP
+      ) {
+        const move = turnTo(lane, false)
+        pilot =
+          move === 0
+            ? { ...pilot, tries: pilot.tries + 1, reverseUntil: step + REVERSE_STEPS }
+            : { ...pilot, turning: move }
+      }
       if (pilot.turning !== 0) {
         const move = canTurn
           ? turnStep(model, pose, spot(), headingOf(lane), pilot.turning, speed, chassis)
@@ -606,9 +578,10 @@ export const TrafficAI = Game.System(
       }
       const next = laneOf(pilot.next, pilot.nextForward)
       const ahead = Math.max(0, along) + LOOK_BASE + Math.max(0, speed) * LOOK_TIME
+      // Straight on to the end of a road it turns round at: aiming on along its way back, it swung out over the edge before it got there.
       const nextSide = laneSide({ edge: pilot.next, forward: pilot.nextForward }, model),
         onLane = (at: number) =>
-          at <= lane.length
+          at <= lane.length || (canTurn && pilot.next === route.edge)
             ? lanePoint(lane, at, route.side)
             : lanePoint(next, Math.min(next.length, at - lane.length), nextSide)
       // As far ahead as it can go straight there: short of a bend with a wall or a drop on its inside.

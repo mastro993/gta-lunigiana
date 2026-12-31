@@ -28,16 +28,22 @@ where a wheel would leave the carriageway or its body meet a wall: backing strai
 ## Turning round
 
 A car turns round in moves (`systems/turning.ts`): forward at full lock to the road's edge, back at
-the opposite lock, and forward again, until its lane's own aim can bring it in (within 0.6 rad of
-its heading). Where the road is as wide as its turning circle, or at a dead end with room, that is
-one move. On each it follows its rear axle's arc ahead of it, and stops where a wheel
-would come within 0.2 m of the carriageway's edge (`KEEP`) or onto ground over 0.4 m above or below
-that under its middle (`STEP`), or its body within 0.15 m of a wall or another body (`ROOM`). A road
-narrower than its wheelbase plus 1.4 m (`NEEDS`) has no room for that, so there its wheels may take
-a level verge, half the difference to each side. It goes at up to 2 m/s and swings its wheels over
-before each move. It turns the way that takes fewer moves, and not at all where it would take more
-than 9 (`MOVES`). One that a car or a person shuts in on the way, or that stands still for 3 s,
-backs up and tries again.
+the opposite lock, and forward again, until it stands within 0.6 rad of its lane's heading
+(`NEARLY`), from where its lane's own aim brings it in. Where the road is as wide as its turning
+circle, or at a dead end with room, that is one move. On each it follows its rear axle's arc 1.6 m
+ahead of it (`LOOK`), and stops where a wheel would come within 0.2 m of the carriageway's edge
+(`KEEP`) or onto ground over 0.4 m above or below that under its middle (`STEP`), or its body within
+0.15 m of a wall or another body (`ROOM`). A road narrower than its wheelbase plus 1.4 m (`NEEDS`)
+has no room for that, so there its wheels may take a level verge, half the difference to each side.
+It goes at up to 2 m/s and swings its wheels over before each move. It turns the way that takes
+fewer moves, and not at all where it would take more than 9 (`MOVES`). One that a car or a person
+shuts in on the way, or that stands still for 3 s, backs up and goes on turning; with no room yet it
+backs up again, up to its fourth try in all (`GIVE_UP_TRIES`), after which it drives on along its
+lane from wherever it stands.
+
+It nears a dead end straight on, not aiming along its way back before it is there: aiming on, it
+swung out over the edge and circled there. Of 43 dead ends round Monzone a Panda now turns back at
+every one, a wheel at most 0.4 m off the road, where it went over 1 m off at 40.
 
 No car turns round on a bridge or in a tunnel, on an edge touching one, or within 12 m of a railway's
 track at grade (`roomToTurn`). A truck or a bus never turns round: it only backs up.

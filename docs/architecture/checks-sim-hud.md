@@ -80,7 +80,9 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   wet road, each on the first seed from 1 on which its car backs up rather than turns round.
 - `src/sim/__tests__/turning.long-test.ts` (traffic): held up on two narrow roads beside a drop and
   one between walls, a Panda and an Ape turn round in moves on the carriageway, hitting nothing; the
-  last of a queue turns first; a truck never does, nor a Panda beside a railway's track.
+  last of a queue turns first; a truck never does, nor a Panda beside a railway's track. Askew to
+  either side behind a parked car they get away, one that comes round backing up drives on at once,
+  and at three dead ends they turn round on the road.
 - `src/sim/__tests__/breaches.test.ts`: the speed from which a vehicle breaks a fence or a hedge, what
   the break costs it, the width a breach opens and what it leaves of a segment. `enclosures.test.ts`, on
   enclosures of the built map: a Panda stopped by a fence at 18 km/h, a hedge at 8 and a garden wall at

@@ -11,6 +11,8 @@ import { carCircles, carRadius, wallsAlong } from "../body.ts"
 import { type Rig, RIGS } from "../chassis.ts"
 import { distanceToSegment } from "../collide.ts"
 import { groundZ } from "../map/ground.ts"
+import { graph } from "../map/index.ts"
+import { nearTrack } from "../rail/roads.ts"
 import { distanceToEdge, roadOf, trafficIndex } from "../route.ts"
 import type { AutopilotValue, ChassisValue, PoseValue } from "../schema.ts"
 import type { VehicleModel } from "../vehicles.ts"
@@ -35,11 +37,14 @@ const FINE = 0.1
 const COARSE = 0.25
 /** Within this of its lane's heading a driver has come round, rad: its lane's own aim brings it in from there. */
 const NEARLY = 0.6
-/** How far back a move goes at most, m, and how far behind it a driver backing up along its lane looks. */
+/** How far back a planned move goes at most, m, and how far a driver looks along the move it is on, and behind it backing up along its lane: past where it can stop from TURN_SPEED. */
 const BACK = 3
+const LOOK = 1.6
 const BEHIND = 2
 /** The most moves a driver takes to turn round: where it would take more, it does not turn there. */
 const MOVES = 9
+/** The most any point of a body moves for each metre its rear axle rolls at full lock: what stands farther off is not in a move's way. */
+const SWING = 3
 /** A move shorter than this gets nowhere, m. */
 const SHORTEST = 0.3
 /** Walls and bodies within this of a vehicle's middle, and roads whose middles lie within NEAR of it, may bound its moves, m. */
@@ -58,6 +63,16 @@ const PEDAL = 1.5
 /** Its pedal while the wheels swing over, the handbrake on: with none, a standing vehicle is held as it is, its wheels too. */
 const SWING_PEDAL = 0.01
 
+/** Lifted roads: a bridge deck or a tunnel. */
+const lifted = (edge: number): boolean =>
+  roadOf(edge).bridge === true || roadOf(edge).tunnel === true
+
+/** Whether a car may turn round on `edge`: never on a bridge or in a tunnel, nor on an edge next to one (a circle there leaves the deck), nor beside a railway's track at grade (it would sweep over it). */
+export const roomToTurn = (edge: number): boolean =>
+  !lifted(edge) &&
+  !nearTrack(edge) &&
+  [graph.edgeA(edge), graph.edgeB(edge)].every((node) => !graph.edgesAt(node).some(lifted))
+
 /** What a move keeps clear of: a body `long` m to either end and `wide` m to either side of its middle. */
 interface Body extends PoseValue {
   readonly long: number
@@ -74,19 +89,20 @@ export interface Spot {
 
 /**
  * Whether a `model` standing at a pose near `from` is where it may be: its wheels on the carriageway and on level ground, its body off
- * the walls and the bodies round it. Whatever is out of bounds at `from` may stay as far out.
+ * the walls and the bodies round it. Whatever is out of bounds at `from` may stay as far out. It holds for poses up to `look` m on.
  */
 const boundsAt = (
   model: VehicleModel,
   from: PoseValue,
   { edge, ground, others }: Omit<Spot, "bend">,
+  look = Infinity,
 ): ((at: PoseValue) => boolean) => {
   const rig = RIGS[model],
     r = carRadius(model),
     limit = Math.max(-KEEP, (rig.wheelbase + NEEDS - roadOf(edge).w) / 2),
     roads = [edge, ...trafficIndex.around(from.x, from.y, [0, NEAR])]
   // Each as the capsule its circles sweep: its axis, and how far its side lies from it.
-  const solids = [
+  const near = [
     ...wallsAlong("traffic", from.x, from.y, 0, 0, TURN_REACH, ground).map((w) => ({
       ...w,
       wide: 0,
@@ -99,18 +115,17 @@ const boundsAt = (
   ]
   const wheels = (at: PoseValue) => {
     const c = Ops.cos(at.angle),
-      s = Ops.sin(at.angle),
-      level = groundZ(at.x, at.y, ground)
-    return rig.wheels.map(({ at: { f, l } }) => {
-      const x = at.x + f * c - l * s,
-        y = at.y + f * s + l * c
-      return {
-        off: Math.min(...roads.map((e) => distanceToEdge(e, x, y) - roadOf(e).w / 2)),
-        step: Math.abs(groundZ(x, y, level) - level),
-      }
-    })
+      s = Ops.sin(at.angle)
+    return rig.wheels.map(({ at: { f, l } }) => ({
+      x: at.x + f * c - l * s,
+      y: at.y + f * s + l * c,
+    }))
   }
-  const gaps = (at: PoseValue) => {
+  type Wheel = ReturnType<typeof wheels>[number]
+  /** How far a wheel stands outside the carriageway of `road`, m (negative: inside), and how far off the ground at `level`. */
+  const off = (road: number, { x, y }: Wheel) => distanceToEdge(road, x, y) - roadOf(road).w / 2
+  const step = ({ x, y }: Wheel, level: number) => Math.abs(groundZ(x, y, level) - level)
+  const gaps = (at: PoseValue, solids: typeof near) => {
     const circles = carCircles(model, at.angle)
     return solids.map(({ ax, ay, bx, by, wide }) =>
       Math.min(
@@ -118,14 +133,24 @@ const boundsAt = (
       ),
     )
   }
-  const first = wheels(from),
-    near = gaps(from)
-  return (at) =>
-    wheels(at).every(
-      ({ off, step }, i) =>
-        off <= Math.max(limit, first[i]!.off) + 1e-3 &&
-        step <= Math.max(STEP, first[i]!.step) + 1e-3,
-    ) && gaps(at).every((gap, i) => gap >= Math.min(ROOM, near[i]!) - 1e-3)
+  const level = groundZ(from.x, from.y, ground),
+    most = wheels(from).map((wheel) => ({
+      off: Math.max(limit, Math.min(...roads.map((road) => off(road, wheel)))) + 1e-3,
+      step: Math.max(STEP, step(wheel, level)) + 1e-3,
+    })),
+    apart = gaps(from, near),
+    solids = near.filter((_, i) => apart[i]! <= ROOM + SWING * look),
+    least = gaps(from, solids).map((gap) => Math.min(ROOM, gap) - 1e-3)
+  return (at) => {
+    const under = groundZ(at.x, at.y, ground)
+    return (
+      wheels(at).every(
+        (wheel, i) =>
+          roads.some((road) => off(road, wheel) <= most[i]!.off) &&
+          step(wheel, under) <= most[i]!.step,
+      ) && gaps(at, solids).every((gap, i) => gap >= least[i]!)
+    )
+  }
 }
 
 /** Where a vehicle on `rig` at `at` is `way` m on (negative: back), its rear axle following a curve of `bend` (1/m, + left). */
@@ -166,7 +191,7 @@ const leftToTurn = (angle: number, to: number, side: 1 | -1): number => {
   return left > 1.3 * Math.PI ? 0 : left
 }
 
-/** How far a `model` at `at` gets on `move` toward heading `to` within `fits`, m, where it is then, and whether it has come `round`. */
+/** How far a `model` at `at` gets on `move` toward heading `to` within `fits`, m, up to `look`, where it is then, and whether the way is `clear` to there or to that heading. */
 const onMove = (
   model: VehicleModel,
   at: PoseValue,
@@ -174,13 +199,13 @@ const onMove = (
   move: Move,
   bend: number,
   to: number,
+  look: number,
 ) => {
   const side = sideOf(move),
     gear = gearOf(move),
-    arc = leftToTurn(at.angle, to, side) / bend,
-    far = gear === 1 ? arc : Math.min(BACK, arc),
+    far = Math.min(look, leftToTurn(at.angle, to, side) / bend),
     way = follow(model, at, fits, gear * far, gear * side * bend)
-  return { ...way, round: gear === 1 && way.room >= far - NEARLY / bend }
+  return { ...way, clear: way.room >= far }
 }
 
 /**
@@ -201,8 +226,9 @@ export const turnFrom = (
       pose = at,
       short = 0
     for (let n = 1; n <= MOVES; n++) {
-      const way = onMove(model, pose, fits, move, spot.bend, to)
-      if (way.round) return n
+      const forward = gearOf(move) === 1,
+        way = onMove(model, pose, fits, move, spot.bend, to, forward ? Infinity : BACK)
+      if (forward && leftToTurn(way.at.angle, to, sideOf(move)) <= NEARLY) return n
       short = way.room < SHORTEST ? short + 1 : 0
       if (short === 2) break
       pose = way.at
@@ -232,14 +258,14 @@ export const speedBack = (
   spot: Omit<Spot, "bend">,
   bend: number,
 ): number => {
-  const { room } = follow(model, at, boundsAt(model, at, spot), -BEHIND, bend)
+  const { room } = follow(model, at, boundsAt(model, at, spot, BEHIND), -BEHIND, bend)
   return room < BEHIND ? roomSpeed(room) : Infinity
 }
 
 /**
  * A `model`'s step on `move`, turning round to heading `to`: its controls, whether the move is `over` (it stands at its room's
- * end) and the way `shut` (with no room for the next one either); undefined once the road lets it come round on this move, from
- * where it drives on to its lane. The wheels swing over before it moves off.
+ * end) and the way `shut` (with no room for the next one either); undefined once it has come round, within NEARLY going forward or
+ * at the end of a move back, from where it drives on to its lane. The wheels swing over before it moves off.
  */
 export const turnStep = (
   model: VehicleModel,
@@ -250,18 +276,20 @@ export const turnStep = (
   speed: number,
   { steer: wheel }: Pick<ChassisValue, "steer">,
 ) => {
-  const fits = boundsAt(model, at, spot),
-    way = onMove(model, at, fits, move, spot.bend, to)
-  if (way.round) return undefined
   const gear = gearOf(move),
-    steer = gear * sideOf(move),
-    want = gear * roomSpeed(way.room),
-    held = want === 0 && Math.abs(speed) < 0.5,
-    swings = wheel * steer < 0.1,
+    round = leftToTurn(at.angle, to, sideOf(move)) <= NEARLY
+  if (round && gear === 1) return undefined
+  const fits = boundsAt(model, at, spot, LOOK),
+    way = onMove(model, at, fits, move, spot.bend, to, LOOK),
+    want = gear * (gear === 1 && way.clear ? TURN_SPEED : roomSpeed(way.room)),
     over = want === 0 && Math.abs(speed) < STILL
+  if (round && over) return undefined
+  const steer = gear * sideOf(move),
+    held = want === 0 && Math.abs(speed) < 0.5,
+    swings = wheel * steer < 0.1
   return {
     over,
-    shut: over && roomSpeed(onMove(model, at, fits, swapped(move), spot.bend, to).room) === 0,
+    shut: over && roomSpeed(onMove(model, at, fits, swapped(move), spot.bend, to, LOOK).room) === 0,
     input: {
       throttle: held
         ? 0
