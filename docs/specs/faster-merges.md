@@ -78,9 +78,11 @@ All reversible; none breaks anything outside the repository.
 
 Rejected:
 
-- **A merge queue.** It adds a CI run to every pull request, and its caches are scoped to its own
-  temporary branches, so `main` still could not restore them. Revisit when pull requests collide on
-  `main` most days.
+- **A merge queue.** GitHub offers one only on repositories an organization owns
+  ([its docs](https://github.com/github/docs/blob/main/data/reusables/gated-features/merge-queue.md)),
+  and a personal account owns this one, so it would have to move to an organization first. A queue
+  also adds a CI run to every pull request, and its caches are scoped to its own temporary branches,
+  so `main` still could not restore them. Revisit when pull requests collide on `main` most days.
 - **Sampling the map checks on pull requests.** It weakens the gate this plan keeps whole.
 - **Larger runners.** They cost money; standard runners are free for a public repository, so
   parallel jobs cost nothing.

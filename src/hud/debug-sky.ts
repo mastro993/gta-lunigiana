@@ -2,7 +2,7 @@
  * The debug menu's Time and Weather areas, through the sky store (`hud/sky.ts`) that `gta.sky` shares:
  * the clock's rate, the time of day, the date, sunrise and sunset; a regime held or left to the day's
  * plan (Auto) and "Settle now"; and live readouts of the sun, the moon, the weather at the player, the
- * weather seed and this month's odds (the sim's `oddsAt`, which each day's plan is drawn from),
+ * weather seed and today's odds (the sim's `oddsAt`, which each day's plan is drawn from),
  * refreshed each frame while the menu is open and never announced (no live region). Every regime's
  * name and description comes from `REGIME_SPECS` (src/sim/sky/regimes.ts).
  *
@@ -10,12 +10,12 @@
  */
 import type { SkyViewModel } from "../sim/index.ts"
 import { moonAt, moonPhase } from "../sim/sky/astro.ts"
-import { civilFromDays, DAY, romeTime } from "../sim/sky/calendar.ts"
+import { civilFromDays, DAY, romeDay, romeTime } from "../sim/sky/calendar.ts"
 import { NO_SNOW } from "../sim/sky/climate.ts"
 import { SECONDS_RANGE } from "../sim/sky/clock.ts"
 import { sunOver, sunTimes } from "../sim/sky/day.ts"
 import { conditionsAt, windAt } from "../sim/sky/local.ts"
-import { type DayOdds, oddsAt, romeMonth } from "../sim/sky/odds.ts"
+import { type DayOdds, oddsAt } from "../sim/sky/odds.ts"
 import { place } from "../sim/sky/place.ts"
 import { untilChange } from "../sim/sky/plan.ts"
 import { describeWeather } from "../sim/sky/readout.ts"
@@ -158,14 +158,15 @@ const MONTHS = [
 ] as const
 
 /**
- * The odds as the menu shows them at UTC second `t` with the player at `z` m a.s.l.: headed by Rome's month (the one a day's plan
- * belongs to), what they are, and each event's chance from the sim's `oddsAt` at the map's latitude, snowfall at `z`.
+ * The odds as the menu shows them at UTC second `t` with the player at `z` m a.s.l.: headed by Rome's date (the day a plan belongs
+ * to), what they are, and each event's chance from the sim's `oddsAt` at the map's latitude, snowfall at `z`.
  */
 export const oddsReadout = (t: number, z: number) => {
-  const { lat } = place()
+  const { lat } = place(),
+    date = civilFromDays(romeDay(t).day)
   return {
-    title: `Odds (${MONTHS[romeMonth(t)]})`,
-    about: `A day's chances this month at the map's latitude, ${lat.toFixed(2)}° N, snowfall at the player's height. Auto draws each day from them.`,
+    title: `Odds (${date.day} ${MONTHS[date.month - 1]})`,
+    about: `Today's chances at the map's latitude, ${lat.toFixed(2)}° N, snowfall at the player's height. Auto draws each day from its own, which move day by day through the months.`,
     rows: oddsText(oddsAt(t, lat, z), z),
   }
 }
@@ -313,11 +314,11 @@ export const regimeText = (
 
 /** What "Auto" does. */
 const AUTO =
-  "The weather left to chance: each day is drawn from the month's odds with the weather seed, and its plan sets the regime hour by hour."
+  "The weather left to chance: each day is drawn from its odds with the weather seed, and its plan sets the regime hour by hour."
 
 /**
  * The Weather area: the regime held (or Auto), "Settle now", the weather now at the player (where `here` stands, z m a.s.l., when there
- * is a player), the weather seed, and this month's odds, snowfall at the player's height (the map's low ground before there is one).
+ * is a player), the weather seed, and today's odds, snowfall at the player's height (the map's low ground before there is one).
  */
 export const weatherArea = (
   make: Make,
