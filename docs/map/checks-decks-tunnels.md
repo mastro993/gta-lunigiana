@@ -116,25 +116,29 @@
   where the open ground stands 2.75 to 8 m under its top, a walker heads for three points 1 m past
   the end, 0.1 m a step, sliding along the walls as in the game (`deckEndLifts` in
   `under-decks.ts`): no step lifts them 1 m or more onto the deck, nor onto a road meeting the end.
-  At the Lunigiana bridges that did, each for a cause of its own, many more walks (`WALKS.named`)
+  At the bridges that did, each for a cause of its own, many more walks (`WALKS.named`)
   start from nine places across the deck and head out past its verges too.
 ## Unit tests of the walls round the decks
 
-- `src/tools/__tests__/deck-space.test.ts`, `end-steps.test.ts`, `lift-ends.test.ts` and
-  `exit-caps.test.ts` hold the walls' rules on made-up scenes. `deck-space` the fields of the low
-  space (`fieldsOf` holds a value at every lattice node within reach of a long diagonal deck and at
-  no other, `valueAt` none past the rows or columns or where it holds NaN); `end-steps` the steps
-  round a deck's end (a wall wherever the road there would lift someone on the ground 5 m under the
-  end and none on the road; none where the road's edge stands under 0.8 m over the ground, nor
-  along a raised road out of the ends' reach, nor in a tunnel's bore under the edge of the road
-  beside the end; a path meeting the end over the road's edge stays open, and the verge of a road
-  turning onto a deck stays open round its corner, but where it lifts its walkers 1 m; nobody coming
-  out from under the deck is lifted where a wide road reaches far in under the end, nor where the
-  edge of a road crosses under the end's); `lift-ends` the walls round a footbridge that
-  ends at a lift in the air (across it and back along its sides, at its deck's level; none where
-  the end is on the ground, goes on in the open or is a bore's or a road's, nor at a lift another
-  bridge goes on from); `exit-caps` the road-exit caps (4 m inside the cut end, a metre past the
-  carriageway's edges, on no other drivable road's carriageway, whole through a joint with the
-  continuation, a piece narrower than a car dropped, not split where another carriageway crosses it
-  narrower than a car, and not trimmed by the piece joined on past a joint it stands just short
-  of).
+- `src/tools/__tests__/deck-space.test.ts`, `deck-sidewalks.test.ts`, `end-steps.test.ts`,
+  `lift-ends.test.ts` and `exit-caps.test.ts` hold the walls' rules on made-up scenes. `deck-space`
+  the fields of the low space (`fieldsOf` holds a value at every lattice node within reach of a long
+  diagonal deck and at no other, `valueAt` none past the rows or columns or where it holds NaN);
+  `deck-sidewalks` the sidewalks beside a bridge (one on its layer a bridge as far as the deck runs,
+  its pieces sharing the cuts, a cut near a vertex taking it; one on another layer, out of the
+  walkers' reach, across the deck or in a tunnel left as it is); `end-steps` the steps round a
+  deck's end (a wall wherever the road there would lift someone on the ground 5 m under the end and
+  none on the road; none where the road's edge stands under 0.8 m over the ground, nor along a
+  raised road out of the ends' reach, nor in a tunnel's bore under the edge of the road beside the
+  end; a path meeting the end over the road's edge stays open, and the verge of a road turning onto
+  a deck stays open round its corner, but where it lifts its walkers 1 m; nobody coming out from
+  under the deck is lifted where a wide road reaches far in under the end, nor where the edge of a
+  road crosses under the end's; the tip of a path's end past its deck is walled, and a verge that
+  lifts whoever crosses its road's edge at a slant; nobody who steps down off a path past its deck's
+  end is pushed back up onto it); `lift-ends` the walls round a footbridge that ends at a lift in
+  the air (across it and back along its sides, at its deck's level; none where the end is on the
+  ground, goes on in the open or is a bore's or a road's, nor at a lift another bridge goes on
+  from); `exit-caps` the road-exit caps (4 m inside the cut end, a metre past the carriageway's
+  edges, on no other drivable road's carriageway, whole through a joint with the continuation, a
+  piece narrower than a car dropped, not split where another carriageway crosses it narrower than a
+  car, and not trimmed by the piece joined on past a joint it stands just short of).

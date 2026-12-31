@@ -10,7 +10,7 @@ import {
   gainToDb,
   groundLoss,
 } from "../../acoustics.ts"
-import { hear } from "../hearing.ts"
+import { betweenOf, CLEAR, hear } from "../hearing.ts"
 
 /** Ears over open, flat ground. */
 const ears = {
@@ -31,8 +31,7 @@ const wet = (metres: number, street: number, cabin?: Cabin) =>
     db: 90,
     rMin: 2,
     height: 1.2,
-    delta: 0,
-    forest: 0,
+    between: CLEAR,
     ambient: 35,
     street,
     cabin,
@@ -56,8 +55,7 @@ test("a sound that skips the cabin (the own car's crash) plays open, but its tai
       db: 90,
       rMin: 2,
       height: 1.2,
-      delta: 0,
-      forest: 0,
+      between: CLEAR,
       ambient: 35,
       street: 1,
       cabin: CABIN.panda,
@@ -87,8 +85,7 @@ test("a source aloft (thunder's channel) takes no ground effect; snow on the gro
       db: 90,
       rMin: 2,
       height: 1.2,
-      delta: 0,
-      forest: 0,
+      between: CLEAR,
       ambient: 35,
       street: 1,
       ...more,
@@ -129,8 +126,7 @@ test("what stands in the way only takes away: no edge and no woods make a source
                 height,
                 snow,
                 loss,
-                delta,
-                forest,
+                between: betweenOf(delta, forest),
                 ambient: 35,
                 street: 0,
                 cabin,

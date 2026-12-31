@@ -11,21 +11,12 @@
  *
  * @module audio/places
  */
-import { segDist2 } from "../sim/collide.ts"
 import { type BuildingFamily, type BuildingType, familyOf } from "../sim/map/building-types.ts"
-import { type Cover, coverAt, coverIndexAt, coverName } from "../sim/map/cover.ts"
-import {
-  type BellEntry,
-  type Building,
-  heightAt,
-  isWood,
-  MAP,
-  treesIn,
-  TRUNK,
-  wallsNear,
-} from "../sim/map/index.ts"
+import { type Cover, coverIndexAt, coverName } from "../sim/map/cover.ts"
+import { type BellEntry, type Building, heightAt, isWood, MAP } from "../sim/map/index.ts"
 import { anchorOf, MIXED } from "../sim/map/kinds.ts"
-import { derived, isResident, type Place, placeAt, tilesOver } from "../sim/map/tiles.ts"
+import { type StrikingKind, struckAt } from "../sim/map/struck.ts"
+import { isResident, tilesOver } from "../sim/map/tiles.ts"
 import { buildingsIn } from "../sim/map/vectors.ts"
 import { hash01 } from "../tools/geometry.ts"
 import { delayOf, EAR_HEIGHT } from "./acoustics.ts"
@@ -62,8 +53,8 @@ const TYPE_MATERIAL: Partial<Record<BuildingType, Material>> = {
 const buildingMaterial = ({ type }: Building): Material =>
   TYPE_MATERIAL[type] ?? FAMILY_MATERIAL[familyOf(type)]
 
-/** The map's barriers (`Barrier.kind`) by how they sound. */
-const BARRIER_MATERIAL: Partial<Record<string, Material>> = {
+/** The barriers a car can strike (`Barrier.kind`) by how they sound. */
+const BARRIER_MATERIAL = {
   guard_rail: "rail",
   wall: "stone",
   fence: "sheet",
@@ -71,32 +62,7 @@ const BARRIER_MATERIAL: Partial<Record<string, Material>> = {
   city_wall: "stone",
   cliff: "rock",
   breakwater: "rock",
-}
-
-/** The distance from (x, y) to the polyline `pts`, m; `closed` adds the edge back to its start (a ring). */
-const distanceTo = (pts: ReadonlyArray<number>, closed: boolean, x: number, y: number): number => {
-  let d2 = Number.MAX_VALUE
-  for (let i = closed ? 0 : 2, n = pts.length, j = closed ? n - 2 : 0; i < n; j = i, i += 2)
-    d2 = Math.min(d2, segDist2(x, y, pts[j]!, pts[j + 1]!, pts[i]!, pts[i + 1]!).d2)
-  return Math.sqrt(d2)
-}
-
-/** The box of each barrier of a tile, flat (x0, y0, x1, y1): a tile holds up to 6,000 of them, and a scraping car asks at every contact. */
-const barrierBoxes = derived(({ vectors }: Place): Float64Array => {
-  const { items } = vectors.barriers,
-    boxes = new Float64Array(4 * items.length)
-  items.forEach(({ pts }, k) => {
-    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
-    for (let i = 0; i < pts.length; i += 2) {
-      x0 = Math.min(x0, pts[i]!)
-      y0 = Math.min(y0, pts[i + 1]!)
-      x1 = Math.max(x1, pts[i]!)
-      y1 = Math.max(y1, pts[i + 1]!)
-    }
-    boxes.set([x0, y0, x1, y1], 4 * k)
-  })
-  return boxes
-})
+} as const satisfies Record<StrikingKind, Material>
 
 /** A drive wall in the bare-stone covers is the rock itself: a cut quarry face, a crag, a bank of scree. */
 const BANK_MATERIAL: Partial<Record<Cover, Material>> = {
@@ -105,59 +71,37 @@ const BANK_MATERIAL: Partial<Record<Cover, Material>> = {
   scree: "rock",
 }
 
-/** A trunk, building or barrier this much farther than the nearest drive wall is not the wall that was hit, m (a trunk's square wall against its circle, a contact a few cm off). */
-const SAME_WALL = 0.6
-/** A trunk, building or barrier is looked for this near the contact point, m: well within the vectors' `HALO`, so the point's tile holds every barrier that near. */
-const REACH = 3
-
 /**
- * What a vehicle hitting a drive wall at the contact point (x, y) hit, by how it sounds: the
- * nearest tree trunk, building wall or barrier within 3 m, if it is the nearest drive wall; else
- * the bank itself, rock in the bare-stone covers and earth elsewhere (a steep bank, the end of the
- * map). On a tie the first offered wins: trunks, buildings in the broad phase's order, then
- * barriers in the whole map's.
+ * What a vehicle hitting a drive wall at the contact point (x, y) hit, by how it sounds: what it
+ * struck there (`struckAt`), a bank rock in the bare-stone covers and earth elsewhere (a steep
+ * bank, the end of the map).
  */
 export const wallAt = (x: number, y: number): Material => {
-  const x0 = x - REACH,
-    y0 = y - REACH,
-    x1 = x + REACH,
-    y1 = y + REACH
-  let wall = Infinity
-  for (const s of wallsNear("drive", x0, y0, x1, y1))
-    wall = Math.min(wall, segDist2(x, y, s.ax, s.ay, s.bx, s.by).d2)
-  let nearest = Math.min(REACH, Math.sqrt(wall) + SAME_WALL),
-    material: Material = BANK_MATERIAL[coverAt(x, y)] ?? "earth"
-  const offer = (d: number, what: Material) => {
-    if (d < nearest) [nearest, material] = [d, what]
+  const struck = struckAt(x, y)
+  switch (struck.kind) {
+    case "tree":
+      return "tree"
+    case "building":
+      return buildingMaterial(struck.building)
+    case "barrier":
+      return BARRIER_MATERIAL[struck.barrier.kind]
+    case "bank":
+      return BANK_MATERIAL[struck.cover] ?? "earth"
   }
-  treesIn(x0, y0, x1, y1, (tx, ty) => offer(Math.hypot(tx - x, ty - y) - TRUNK / 2, "tree"))
-  buildingsIn(x0, y0, x1, y1, (_, building) => {
-    const what = buildingMaterial(building)
-    for (const ring of [building.outer, ...(building.holes ?? [])])
-      offer(distanceTo(ring, true, x, y), what)
-  })
-  // Those of the point's tile that come near it, in the whole map's order.
-  const place = placeAt(x, y),
-    boxes = barrierBoxes(place)
-  place.vectors.barriers.items.forEach(({ kind, pts }, k) => {
-    if (boxes[4 * k]! > x1 || boxes[4 * k + 1]! > y1) return
-    if (boxes[4 * k + 2]! < x0 || boxes[4 * k + 3]! < y0) return
-    const what = BARRIER_MATERIAL[kind]
-    if (what !== undefined) offer(distanceTo(pts, false, x, y), what)
-  })
-  return material
 }
 
 /**
  * Shares 0…1 of the ground around a point: woods, open grass, scrub and fields, village (river beds
  * and bare stone count as none), and of the woods the evergreen crowns (`needles`: a conifer wood's,
- * a mixed wood's conifers), which keep their rustle through the winter.
+ * a mixed wood's conifers), which keep their rustle through the winter; and the ground under trees
+ * (`trees`: the woods and the olive groves, whose olives count as open ground in the other shares).
  */
 interface Ambience {
   readonly forest: number
   readonly needles: number
   readonly open: number
   readonly built: number
+  readonly trees: number
 }
 
 const AMBIENCE = {
@@ -195,15 +139,18 @@ const AMBIENCE = {
 
 /** Each wood's evergreen share: a conifer wood is all conifers, a mixed one `MIXED`. */
 const NEEDLES: Partial<Record<Cover, number>> = { conifer: 1, mixed: MIXED }
+/** The covers under trees. */
+const TREED = new Set<Cover>(["forest", "conifer", "mixed", "olive"])
 
 /** Where each share of `Ambience` is kept in a block. */
-const SHARE = { forest: 0, open: 1, built: 2, needles: 3 } as const satisfies Record<
+const SHARE = { forest: 0, open: 1, built: 2, needles: 3, trees: 4 } as const satisfies Record<
   keyof Ambience,
   number
 >
-/** Each land-cover index's share, and its evergreen share. */
+/** Each land-cover index's share, its evergreen share, and whether it is under trees. */
 const KINDS = Array.from({ length: 256 }, (_, v) => AMBIENCE[coverName(v)]),
-  EVERGREEN = Array.from({ length: 256 }, (_, v) => NEEDLES[coverName(v)] ?? 0)
+  EVERGREEN = Array.from({ length: 256 }, (_, v) => NEEDLES[coverName(v)] ?? 0),
+  UNDER_TREES = Array.from({ length: 256 }, (_, v) => (TREED.has(coverName(v)) ? 1 : 0))
 
 /**
  * An ambience block is this many cover cells a side (32 m), on the cover's lattice; at most `BLOCKS`
@@ -216,7 +163,7 @@ const BLOCK = 8,
 /** The blocks that meet the box along x and along y: the first's index (negative west or south of the anchor) and the last's. */
 const blockCols = { first: Math.floor(-AI / BLOCK), last: Math.ceil((COLS - AI) / BLOCK) - 1 },
   blockRows = { first: Math.floor(-AJ / BLOCK), last: Math.ceil((ROWS - AJ) / BLOCK) - 1 }
-/** The blocks worked out, by `slot`: their forest, open, built and evergreen shares. */
+/** The blocks worked out, by `slot`: their forest, open, built, evergreen and tree shares. */
 const blocks = new Map<number, Float32Array>()
 /** Block (i, j)'s place in `blocks`. */
 const slot = (i: number, j: number) =>
@@ -235,7 +182,7 @@ const blockAt = (i: number, j: number): Float32Array => {
     cj0 = Math.max(0, AJ + j * BLOCK),
     ci1 = Math.min(COLS, AI + (i + 1) * BLOCK),
     cj1 = Math.min(ROWS, AJ + (j + 1) * BLOCK)
-  const shares = new Float32Array(4)
+  const shares = new Float32Array(5)
   const sw = { x: AX + (ci0 - AI + 0.5) * cell, y: AY + (cj0 - AJ + 0.5) * cell },
     ne = { x: AX + (ci1 - AI - 0.5) * cell, y: AY + (cj1 - AJ - 0.5) * cell }
   if (!tilesOver(sw.x, sw.y, ne.x, ne.y).every(isResident)) {
@@ -243,6 +190,7 @@ const blockAt = (i: number, j: number): Float32Array => {
       kind = AMBIENCE[land]
     if (kind !== "none") shares[SHARE[kind]] = 1
     shares[SHARE.needles] = NEEDLES[land] ?? 0
+    shares[SHARE.trees] = TREED.has(land) ? 1 : 0
     return shares
   }
   for (let cj = cj0; cj < cj1; cj++)
@@ -251,6 +199,7 @@ const blockAt = (i: number, j: number): Float32Array => {
         kind = KINDS[v]!
       if (kind !== "none") shares[SHARE[kind]]! += 1
       shares[SHARE.needles]! += EVERGREEN[v]!
+      shares[SHARE.trees]! += UNDER_TREES[v]!
     }
   for (let s = 0; s < shares.length; s++) shares[s]! /= (ci1 - ci0) * (cj1 - cj0)
   if (blocks.size >= BLOCKS) blocks.delete(blocks.keys().next().value!)
@@ -281,6 +230,7 @@ export const ambienceAt = (x: number, y: number): Ambience => {
     needles: at(SHARE.needles),
     open: at(SHARE.open),
     built: at(SHARE.built),
+    trees: at(SHARE.trees),
   }
 }
 

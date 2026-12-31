@@ -479,12 +479,12 @@ test("the usual wind the law was tuned for is a cloudy day's, a little over the 
 // regime's 8 m/s a car 20 m off was culled, though on foot it was heard 12 dB under its full gain.
 test("in a car the wind masks as it plays there, through the cabin: a car across the meadow is heard as on foot less the cabin's loss, in any wind", () => {
   for (const wind of [USUAL_WIND, 6, 8]) {
-    // Within 30 m: the meadow blows hard enough at 8 m/s that this car is culled from 35 m on foot as in the car (40 m was
-    // heard when the law counted from Fosdinovo's floor of 162.3 m), and two culled gains, 0/0, compare as NaN.
+    // Within 30 m: the meadow blows hard enough at 8 m/s that this car is culled from 40 m on foot as in the car, and two
+    // culled gains, 0/0, compare as NaN.
     for (const metres of [10, 20, 30]) {
       const engine = (inside: boolean) => {
         const director = rig(),
-          other = car(2, "panda", away(MEADOW, metres, SOUTH), { rpm: 3000, load: 0.5 }),
+          other = car(2, "panda", away(MEADOW, metres, SOUTH), { rpm: 4000, load: 1 }),
           mine = car(5, "panda", MEADOW, { mine: true })
         director.hear(
           world(

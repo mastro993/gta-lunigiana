@@ -36,9 +36,9 @@ Each class of sound behaves differently:
 | Water | line (rivers, streams), point (fountains, the Cascata di Equi) | no | no (continuous) | no | yes |
 | Birds, owls, farm dogs, bells | point | no | past 40 m | barks, bells | yes |
 | Thunder | a point aloft, its channel kilometres above every ridge and roof: no ground or snow loss | no | yes, in the director, from its first sound; at once within 40 m | yes | no (through the cabin only) |
-| Wind, rain, crickets | a bed at the ears, centred | no | no | no | no (through the cabin only) |
+| Wind, rain, crickets, cicadas | a bed at the ears, centred | no | no | no | no (through the cabin only) |
 | Rain on the roof | at the seat, centred | no | no | no | no, nor the cabin: the roof drums inside |
-| Train voices: engine (a power pack under each end car), rails, brakes, the player's horn | point; the wheels a line along the cars in the open; in a tunnel at its portal | yes | no (continuous) | no | yes, per car, except the player's own train |
+| Train voices: engine (a power pack under each end car), rails, brakes, the player's horn | point; the wheels a line along the cars in the open; in a tunnel at its portal | yes | no (continuous) | no | yes, except the player's own train: each power pack by its car, the wheels and the brakes by one path each |
 | A train's honk (`trainHonk`) | point at its nose; in a tunnel at its portal | no | past 40 m | yes | yes |
 | A level crossing's bell (`plBell`) | point at the box's centre | yes (the listener's motion) | no (continuous) | no | yes |
 
@@ -70,16 +70,49 @@ louder.
 
 #### Water loudness
 
-**Water loudness** (`places/water.ts`): each reach's sound power Lw′ comes from the water's
-width (a stand-in for discharge) and its grade smoothed over ±40 m (rapids against calm
-reaches), calibrated at 2 m from the bank: the Torrente Lucido ≈ 70 dB(A) in rapids and ≈ 62 on
-calm reaches, the 8 m torrents ≈ 64, the 4 m named streams ≈ 55, the unnamed 2 m gullies ≈ 40.
-Drinking fountains, taps and the Fontana di Aiola lavoir are point sources of 65 dB(A) at 1 m,
-and the Cascata di Equi (hard-coded at (1835, 530): only the raw OSM has it) one of 80. Bodies
-within 400 m are looked up; those under 13 dB(A) at the ears, even in the clear, are left out:
-the cull at the still night's floor (`NIGHT_DB` − 15), so a stream does not vanish at night.
-The loudness does not follow what the rivers carry ([water.md](../water.md)): a spate sounds as the
-river does at its usual flow, and the water's voice stands at the built surface `Water.z`.
+**Water loudness** (`places/water.ts`): each reach's sound power Lw′ at the rivers' usual flow
+comes from the water's width (the wider rivers carry more) and its grade smoothed over ±40 m
+(rapids against calm reaches), calibrated at 2 m from the bank: the Torrente Lucido ≈ 70 dB(A) in
+rapids and ≈ 62 on calm reaches, the 8 m torrents ≈ 64, the 4 m named streams ≈ 55, the unnamed
+2 m gullies ≈ 40. Drinking fountains, taps and the Fontana di Aiola lavoir are point sources of
+65 dB(A) at 1 m, and the Cascata di Equi (hard-coded at (1835, 530): only the raw OSM has it) one
+of 80 at the usual flow. What the rivers carry moves all but the fountains
+([A spate's loudness](#a-spates-loudness)). Bodies within 400 m are looked up, and over its last
+50 m each fades out (`EDGE`: its power times a smoothstep to 0 at 400 m), so a river in spate,
+still loud there in the open, does not stop at the edge; those under 13 dB(A) at the ears, even in
+the clear, are left out: the cull at the still night's floor (`NIGHT_DB` − 15), so a stream does
+not vanish at night. The water's voice stands at the built surface `Water.z`.
+
+#### A spate's loudness
+
+**A spate's loudness** (`spateDb` in `places/water.ts`): the rivers, the streams and the Cascata
+play 10 dB louder for each tenfold of what they carry over their usual flow, up to the median
+year's highest flow; the fountains run from springs and mains, as loud whatever the weather. One
+catchment model runs every reach ([The rivers' flow](../water/flow.md)), so each carries the same
+share of its usual flow: the discharge per km² of catchment `Hear` reads from the sim's `Rivers`
+(`Heard.discharge`) over `DISCHARGE.usual`, the flow the model's rivers run above half the time
+(4.55 m³/s at Soliera).
+
+The law is the sound power growing as the water does: Osborne et al. (2021) heard every reach of
+the River Washburn about 20 dB louder (18–21 dB SPL in the 0.05–1 kHz band, by the size of its
+rocks) near bankfull, 8.55 m³/s, than at 0.08 the same day, 10 dB a decade. It holds to
+`DISCHARGE.yearly`, the median year's highest flow (232 m³/s at Soliera): the measurements reach
+no higher, and past the banks the rocks that break the water drown (Osborne et al. 2022 found the
+sound–stage curve kinks once the flow tops its obstacles). Against the usual flow the rivers play
+7 dB under in a dry summer's lowest weeks (0.91 m³/s, exceeded 355 days a year), 10.2 dB under
+at the 30 years' lowest (0.43), 10 dB over at ten times the usual flow (45 m³/s, exceeded 8 days
+a year) and 17.1 dB over from the yearly flood on (exceeded a few hours a year). The mix plays
+0.6 dB for each dB (`mixGain`): on a bank 15 m from the Lucido its voice's gain is −1.2 dB at the
+usual flow, −5.4 in the dry summer, +4.8 at ten times it and +9.0 in the yearly flood. Nearer, the
+water plays and masks at most `ROAR_DB` (79 dB(A), gain +10.2), past which the master limiter
+would hold the whole mix down ([Calibration and mix](calibration.md)): 2 m from the Lucido's
+rapids the yearly flood is 87 dB(A), and the Cascata's foot is 80 at the usual flow.
+
+A spate keeps the usual flow's colour (`flow`, from the width and the grade): the measurements
+give no one law for it (the band that follows the stage best differs from site to site, Osborne
+et al. 2021), and the synth's `flow` brightens the river as it rises (its A-weighted centroid from
+1.5 kHz at 0.1 to 2.4 kHz at 1, the kit's noises through the voice's filters), so a spate plays
+the usual flow's voice, louder.
 
 #### The reaches come from the tiles
 
@@ -158,9 +191,14 @@ value, and a cutoff matching the tilt):
 - A building an endpoint stands in hides nothing from it: a bell at the top of its tower rings
   out over its own walls.
 - Trees, water banks and the sim's collision walls are not edges (trees count as foliage).
-- Paths are cached per source (`occluder.ts`): a new source is measured at once; a known one keeps
-  its value until a refresh, at most every 150 ms, at most 12 a frame (oldest first), and only if
-  someone asked for it since. A source too faint to hear even in the clear is never measured.
+- Paths are cached per source (`occluder.ts`): a new source is measured at once; a known one is
+  re-measured at most every 150 ms, at most 12 a frame (oldest first), and only if someone asked
+  for it since, and eases to each new measure over the 150 ms after it, its loss in dB and its
+  cutoff in octaves. So a source passing behind a house or a hill fades into its shadow: a Panda at
+  full revs driving behind a 10.7 m house 42 m off at 50 km/h fades 11.6 dB and back, at most
+  1.5 dB and 0.11 octave a frame at 60 Hz. A train's wheels and brakes keep a path of their own,
+  from the point they are heard from as it runs along the train; each power pack keeps its car's.
+  A source too faint to hear even in the clear is never measured.
 - A way is measured only as far as it can matter: the ground is walked every 16th sample first
   (`STRIDE`) and no further once an edge is over 1 m deep (`DEEPEST`), and the woods are counted up
   to 200 m (`THICKEST`), past which `diffraction` and `foliageLoss` take no more.
@@ -229,7 +267,7 @@ from one portal: its wheels jumped 2.9 dB as its last car went into the 271 m tu
 
 A listener in a tunnel, in a road tunnel's bore or in their train in one, hears the bore's reverb
 round them and none of the weather outside once deep in it ([Tunnel
-reverb](hearing.md#tunnel-reverb), [Tunnels and decks](hearing.md#tunnels-and-decks)); how a
+reverb](hearing.md#tunnel-reverb), [Tunnels and decks](day-night-weather.md#tunnels-and-decks)); how a
 sound in a bore leaves its portal for a listener outside is still the hill's edge.
 
 A sound in the listener's own road tunnel comes to them along its bore (`alongBore` in

@@ -6,16 +6,16 @@
 
 | File | Covers |
 |---|---|
-| `src/sim/water/__tests__/flow.test.ts` | the calibration against Soliera (mean, months, seasons, duration curve), Thornthwaite's 685 mm, a new game's rivers alike for a start and seed and spread across seeds, the woods' drought threshold on the 30 summers' soil lows, its hold through a shower, its eased edges and the 30 years' browning |
-| `src/sim/water/__tests__/channel.test.ts` | a river's depth and speed read its flow width where a polygon draws it wider than `w`, the same flow through it, the bed unchanged; the rail bed within 4 km of Monzone station dry where a stream crosses it, at the mean, in a spate and in the 30 years' highest flood; streams within 1 km of it set 2 m under the ground (a road's fill over the channel) running in a culvert under it, the ground dry in a spate (red with the bed read on the fill) |
-| `src/sim/water/__tests__/channel.long-test.ts` (`pnpm test:long`) | a ditch of 4.4 km² in 2 m crossing the track within 4 km of Monzone station running under it in a culvert as deep as its record flood, the rail bed dry at 1.72 m³/s per km² |
+| `src/sim/water/__tests__/flow.test.ts` | the calibration against Soliera (mean, months, seasons, duration curve), Thornthwaite's 685 mm, the usual flow and the yearly flood the audio reads (`DISCHARGE`: the median hour's flow and the median year's highest), a new game's rivers alike for a start and seed and spread across seeds, the woods' drought threshold on the 30 summers' soil lows, its hold through a shower, its eased edges and the 30 years' browning |
+| `src/sim/water/__tests__/channel.test.ts` | a river's depth and speed read its flow width where a polygon draws it wider than `w`, the same flow through it, the bed unchanged; the rail bed within 4 km of Monzone station dry where a stream crosses it, at the mean, in a spate and in the design flood; streams within 1 km of it set 2 m under the ground (a road's fill over the channel) running in a culvert under it, the ground dry in a spate (red with the bed read on the fill) |
+| `src/sim/water/__tests__/channel.long-test.ts` (`pnpm test:long`) | a ditch of 4.4 km² in 2 m crossing the track within 4 km of Monzone station running under it in a culvert as deep as its design flood, the rail bed dry at 1.72 m³/s per km² |
 | `src/sim/water/__tests__/channel.map-test.ts` (`pnpm test:map`) | the whole rail bed of the map dry where a stream crosses it, at the same three flows |
 | `src/sim/water/__tests__/spans.test.ts` | `bandedSpans` giving `insideSpans`' parts to the bit, for segments on a polygon's edges and vertices, across them, by them and clear of them |
 | `src/sim/water/__tests__/spans.map-test.ts` (`pnpm test:map`) | the same for every waterway of every river polygon |
 | `src/sim/water/__tests__/rivers-shared.test.ts` | the Tassonaro's polygon worked out once for the two tiles it lies in, the same whichever came first, and again once every tile that held it is dropped (red with each tile working out its own) |
 | `src/sim/water/__tests__/rivers-shared.map-test.ts` (`pnpm test:map`) | in every tile, the river polygons it takes from the others to the bit those it works out alone |
 | `src/sim/water/__tests__/swim.test.ts` | the hold (an adult's 1.2 m²/s, a child's 0.4), off the feet and back on, a swimmer's feet 0.7 of its height under the surface and never under the bed, wading's slowing, a sprint slowed to a wade by knee depth |
-| `src/sim/__tests__/water.test.ts` | the Lucido's depth and current at the mean and in a spate; the player wading across, swept, swimming and out, and dry once he gets into a car in the water; people and animals swimming out and the dead drifting; a calm dog stopping at a spate's edge; a Panda holding in the Lucido and floating off in a spate; buoyancy at 0.3 and 0.7 m; a Panda ploughing to a third slower in a second of ankle-deep water, the truck hardly; stalling; a bridge keeping a walker dry, on every verge over the water of the bridges within 2 km of Monzone; the rivers rising under rain and falling back; determinism and a save mid-swim (determinism in `water.long-test.ts`) |
+| `src/sim/__tests__/water.test.ts` | the Lucido's depth and current at the mean and in a spate; the player wading across, swept, swimming and out, and dry once he gets into a car in the water; people and animals swimming out and the dead drifting; a calm dog stopping at a spate's edge; a Panda holding in the Lucido and floating off in a spate; buoyancy at 0.3 and 0.7 m; a Panda ploughing to a third slower in a second of ankle-deep water, the truck hardly; stalling; a bridge keeping a walker dry, on every verge over the water of the bridges within 2 km of Monzone; under Via delle Cave's deck, 8 m over the Lucido, a walker standing in the river wading and one on the deck over it dry, and a calm dog on the bank stopping at a spate's edge (red with the deck taken for the ground of anyone under it); the rivers rising under rain and falling back; determinism and a save mid-swim (determinism in `water.long-test.ts`) |
 
 ### Catchments, river polygons and lakes
 
@@ -34,7 +34,7 @@
 | `src/render/__tests__/water.test.ts`, `water-cesena.test.ts` | the Bozzetti pond one quad a cell at its level with its `still` depth; the Aulella's water and a chunk of the Magra's drawn, to the bit, as a search of every reach of the polygon gives it at each node, and that chunk reading the reaches near its nodes, not every one at each (red with the whole polygon's searched); neighbouring chunks sharing their nodes (over Lago Curadi, taller than a chunk at 169 m, so across chunks wherever a part puts the box's corner, and the Aulella's polygon); on Cesena, whose Savio's polygon reaches its map's east edge, the polygon carried on over the apron east of the map; `inPool` by cell; a ribbon's quad left out only under the water on all four corners, the Aulella's ribbons stopping over its polygon; a river's ribbon over a bed falling from 0.5 m over the sea to 1.5 m under it, each vertex carrying `heldBySea` of its bed and `seaShare` of that, never drawn under 0 m at the mean flow (red with the two left off the ribbon, or `held` taken from the drawn height rather than the bed) |
 | `src/render/__tests__/water-searched.map-test.ts`, `water-searched-cesena.map-test.ts` (`pnpm test:map`) | on both maps, every chunk a river polygon's water is drawn in, the apron's too, drawing at each node, to the bit, what a search of every reach of the polygon gives there, where two reaches lie as near too (Lunigiana's 1,732 chunks and 792,029 nodes, 33,795 of them ties; Cesena's 823 and 159,659) |
 | `src/render/__tests__/water-coast.map-test.ts` (`pnpm test:map`, on the shipped map's coast) | off Marinella, the sea one quad a cell 0.05 m over 0 m in its shallows' colour, the sea's whole, as deep as it stands over each node; the sea carried on over the apron south of the map at the edge nodes' depth; the Magra's polygon at its mouth drawn where `waterAt` has its level at the mean flow and in a spate, the sea holding it up; the polygon meeting the sea flush at every node they share, wholly the sea's look there (red on the sea drawn at 0 m); the polygon's share of the sea's look at least 0.75, never stepping 0.2 between two neighbouring nodes (red with the share taken from the nearest reach: 0 where the Fosso Acque Medie's comes nearest); the ribbons of the 27 pieces whose bed dips under 0 m, 41,160 vertices, 24,975 of them on 26 pieces held up by the sea, none drawn under 0 m at the mean flow or in a spate, each in `seaShare` of its hold (red with the hold left off the ribbons); a cat swimming under the pier off Bocca di Magra, 1.66 m deep, floating in the water under its deck (red with the node floated over the ground on its footing's level: on the deck, 0.91 m) |
-| `src/render/sky/__tests__/water-shader.test.ts` | `seaShare` none to 0.5 m, whole from 1.2 m, growing with no step between |
+| `src/render/sky/__tests__/water-shader.test.ts` | `seaShare` none to 0.5 m, whole from 1.2 m, growing with no step between; the current's streaks on rivers, lakes and held river water but not on the sea's own water, the gate holding only the streaks' code, the mirror share, foam and rain rings outside it |
 | `src/render/__tests__/reflections.test.ts` | level water in front of a house mirroring what its reflected ray meets first, the wall within 2 texels of the height the ray climbs to and nothing where the ray clears the roof; a bridge's deck mirrored in the water under it and the wall past it; the mirror share 0.4, fading at the target's top edge and not at its sides, none on dry ground or with the switch off |
 
 ### Water in the built map
@@ -52,8 +52,14 @@
 - **One catchment model.** Every reach runs at the same discharge per km², so a 1 km² stream
   rises and falls as slowly as the 208 km² Aulella, and the Lucido's higher, wetter catchment
   runs as the Aulella's mean one does.
-- **The weather's floods are small.** The weather's heaviest day drops 109 mm at 667 m (138 with
-  the gain), so the model's floods peak near 360 m³/s at Soliera, half its record.
+- **The weather's floods are small.** The weather's heaviest day drops 127 mm at 667 m (158 with
+  the gain), so the model's floods peak near 390 m³/s at Soliera, half its record.
+- **The weather's highest flood tops the track's culverts.** The culverts under the track carry
+  the design flood (`FLOOD`, 1.72 m³/s per km², 357 m³/s at Soliera), the highest hourly flow of
+  30 years of the model's weather when they were sized; since the odds move day by day that run
+  peaks at 386 m³/s (1.86 per km²) for an hour, when the ditch by Luni station (503040141, 4.4 km²)
+  stands up to 5 cm on the rail bed's edge at (−6870, −11335), at 5 of the bed's 25 cm samples.
+  `FLOOD` is a map input: raising it rebuilds every map.
 - **Wide channels.** The depth comes from a rectangular channel as wide as the water; a spate
   spreading over the gravel would run lower than that.
 - **No pools.** The rivers have no deeper pools or weirs: in a dry summer the water is nowhere
@@ -74,10 +80,6 @@
   reads a few centimetres over its polygons.
 - **Snow at one height.** The snowpack lies at 667 m; the high Apuan snow and its spring melt are
   not modelled.
-- **Silent floods.** The rivers sound as they do at their usual flow ([audio.md](../audio.md)),
-  whatever they carry.
-- **Under a bridge.** A body that walks under a bridge on the bank (not yet in the water) is taken
-  to be on its deck there.
 - **Two boardwalks in a spate.** The estuary's boardwalks 203887802 (at (−13398, −8745)) and
   203887804 (at (−13406, −8710)), their decks at about 1.0 m, stand millimetres under a spate over
   the marsh: the Zeri's part's basin brought the Magra's area at y −8500 nearer the D8's (depth goes

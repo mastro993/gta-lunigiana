@@ -147,7 +147,7 @@ const OVER_RIVER = (() => {
   const deepest: Array<{ s: number; x: number; y: number; depth: number }> = []
   for (let s = 0, on = false; s < line.length; s += 1) {
     const at = pointAt(line, s),
-      water = at.bridge ? waterUnder(at.x, at.y, true, SPATE) : undefined
+      water = at.bridge ? waterUnder(at.x, at.y, SPATE) : undefined
     const last = deepest.at(-1)
     if (water !== undefined && on && water.depth > last!.depth)
       deepest[deepest.length - 1] = { s, x: at.x, y: at.y, depth: water.depth }

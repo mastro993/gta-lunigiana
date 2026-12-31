@@ -1,4 +1,4 @@
-# Sounds: rain, thunder, speech, animals
+# Sounds: rain, thunder, cicadas, speech, animals
 
 ## Rain
 
@@ -8,7 +8,7 @@ the listener outside (`rain`), and the drumming on the roof of the car the liste
 
 - **Sheltered**: deep in a road tunnel neither plays, and under a bridge's deck wider than 6 m
   the bed is 6 dB lower and no roof drums ([Tunnels and
-  decks](hearing.md#tunnels-and-decks)).
+  decks](day-night-weather.md#tunnels-and-decks)).
 - **The level law** (`rainQuiet`): both voices play under their nominal peak, a 60 mm/h downpour
   (`DOWNPOUR`), by the drops' kinetic energy against a downpour's, KE = R·(11.9 + 8.7·log10 R)
   J/m²/h with R held to 0.1–76 mm/h (Wischmeier and Smith; it saturates past 76): 21.4 dB under at
@@ -31,6 +31,24 @@ the listener outside (`rain`), and the drumming on the roof of the car the liste
 - Measured offline (Node with `node-web-audio-api`, four renders each): the outside voice keeps
   within 1.5 dB of its law on every ground at every rate, and the roof within 0.7 dB; a downpour
   peaks 0.46–0.60 outside and 0.45 on the roof; a shower's crest is 22.5 dB.
+
+## Cicadas
+
+The cicadas are one voice in `synth/cicadas.ts`, a chorus of eight ash cicadas (*Cicada orni*)
+all around the listener. Each singer's song is a loop rendered in plain TypeScript once per
+context, [ahead](host.md#start-pause-and-hidden-tabs), 3 s long and silent between its echemes, so
+it repeats without a seam.
+
+- **A song**: 4–5.4 echemes a second (the measured 4.69 ± 1.30), each 0.05–0.11 s (0.08 ± 0.03) and
+  a little early or late, of tymbal clicks 220 times a second ringing a two-pole resonance (Q 5) at
+  4.5–5.1 kHz, the body's (the measured peak 4,825 ± 486 Hz; Pinto-Juma et al. 2005). Rendered alone
+  each song peaks at 4.3–5.3 kHz with 3.4–6 echemes a second.
+- **The chorus**: each singer starts at its own place in its loop, 2 % faster or slower and panned
+  across ±0.8. `density` sets how many of the eight sing and the chorus's gain (0.6 + 0.4 ×
+  density), as the crickets' does; a singer joins or falls silent over half a second, so the
+  chorus thins out rather than stopping. `cicadasQuiet` is how far that plays under the full
+  chorus, which peaks near 0.5 in a channel from wherever the singers start (0.4–0.7 summed in
+  Node, 0.47 on the audition page).
 
 ## Thunder
 

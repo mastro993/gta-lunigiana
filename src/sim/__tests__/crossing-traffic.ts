@@ -7,6 +7,7 @@ import { Ops, type Vec2 } from "@typeonce/ritmo-math"
 
 import { carCircles, carRadius } from "../body.ts"
 import { nodeAt } from "../map/__tests__/graph-at.ts"
+import { atGrade } from "../map/ground.ts"
 import { graph } from "../map/index.ts"
 import { CLEARANCE } from "../rail/bodies.ts"
 import { linesNear } from "../rail/lines.ts"
@@ -47,7 +48,7 @@ export const AWAY = (
   ] as const
 )
   .map(([sx, sy]) => ({ x: box.x + 60 * sx, y: box.y + 60 * sy, angle: 0 }))
-  .find(({ x, y }) => waterUnder(x, y, false, SPATE) === undefined)!
+  .find(({ x, y }) => waterUnder(x, y, SPATE, atGrade(x, y)) === undefined)!
 
 /** A traffic car of `model` (a Panda by default) on `step`, `along` m down its lane, heading on to `next`, at `speed` m/s. */
 export const panda = (

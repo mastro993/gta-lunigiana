@@ -28,6 +28,21 @@ import {
 import type { Placement } from "../types.ts"
 import { DELAY_FROM, REVERB } from "./levels.ts"
 
+/** What stands in the way of a path: the loss, dB, of its worst edge and its woods, and the lowpass the edge leaves, Hz. */
+export interface Between {
+  readonly loss: number
+  readonly cutoff: number
+}
+
+/** What an edge `delta` m of path difference deep (`diffraction`) and `forest` m of woods (`foliageLoss`) take. */
+export const betweenOf = (delta: number, forest: number): Between => {
+  const edge = diffraction(delta)
+  return { loss: edge.loss + foliageLoss(forest), cutoff: edge.cutoff }
+}
+
+/** Nothing in the way. */
+export const CLEAR: Between = betweenOf(0, 0)
+
 /** The listener's ears (z a.s.l., m) and velocity, m/s. */
 export interface Ears {
   readonly x: number
@@ -66,9 +81,8 @@ export interface Path {
   readonly quiet?: number
   /** Any more loss on the way, dB (a tunnel's length between a source and its portal): counts for both. */
   readonly loss?: number | undefined
-  /** Maekawa path difference over the worst edge in the way, m, and metres of forest on the way. */
-  readonly delta: number
-  readonly forest: number
+  /** What stands in the way: the worst edge and the woods on the way (`betweenOf`). */
+  readonly between: Between
   /** The masking floor at the ears, dB(A), and how enclosed they are, 0 (open) … 1 (a narrow street). */
   readonly ambient: number
   readonly street: number
@@ -109,16 +123,10 @@ export const hear = (path: Path): Hearing => {
   const dx = source.x - ears.x,
     dy = source.y - ears.y,
     r = Math.hypot(dx, dy, source.z - ears.z)
-  const edge = diffraction(path.delta),
-    snow = path.snow ?? 0
+  const snow = path.snow ?? 0
   const ground = path.aloft === true ? 0 : groundLoss(r, path.height) + snowLoss(r, snow)
   const loss =
-    spreading(r, path.rMin) +
-    ground +
-    foliageLoss(path.forest) +
-    edge.loss +
-    (through?.loss ?? 0) +
-    (path.loss ?? 0)
+    spreading(r, path.rMin) + ground + path.between.loss + (through?.loss ?? 0) + (path.loss ?? 0)
   const level = path.db - (path.quiet ?? 0) - loss
   const fade = audibility(level, path.ambient)
   const reach = Math.min(REVERB.far, Math.max(REVERB.near, r)) / REVERB.ref
@@ -131,7 +139,11 @@ export const hear = (path: Path): Hearing => {
     placement: {
       gain: mixGain(path.db, loss) * fade,
       pan: panOf(dx, dy, ears.right),
-      cutoff: Math.min(airCutoff(r, ears.absorption), edge.cutoff, through?.cutoff ?? 20000),
+      cutoff: Math.min(
+        airCutoff(r, ears.absorption),
+        path.between.cutoff,
+        through?.cutoff ?? 20000,
+      ),
       cents:
         path.doppler === true
           ? doppler(
