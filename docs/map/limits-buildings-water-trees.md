@@ -143,8 +143,9 @@ segment), and each other way more than half of whose votes, 2 or more, are its. 
 drawn as several ways stays unnamed where only one of its addresses stands by it, or where no
 street holds more than half of its votes, and the driveways that reach a street's houses take its
 name, since the vote reads the nearest vertex. A way two streets vote for goes to the one with more
-votes, an address over 100 m from its road names nothing, and no address names a path (a sidewalk,
-a lane OSM leaves unnamed) ([Features: roads, rail, barriers, POIs](features-roads.md)).
+votes, an address over 100 m from its road names nothing, and no address names a path or steps (a
+sidewalk, a lane OSM leaves unnamed, a stair)
+([Features: roads, rail, barriers, POIs](features-roads.md)).
 Culverted waterways are dropped, but under a CTR rail bridge; at-grade crossings imply a culvert
 instead.
 

@@ -184,3 +184,23 @@ test("nameFromAddresses: a street drawn as several ways names each way more than
     [6, undefined],
   ])
 })
+
+// Regression: steps took their street from addresses, as footways did before #376: Lunigiana's steps
+// 375205230 read "Via Aurelia" and 1030113626 "Via Piazza Aeronautica".
+test("nameFromAddresses: steps take no name from addresses, as a path does", () => {
+  const { osm, line, address } = extract()
+  line(
+    "1",
+    [
+      [0, 0],
+      [50, 0],
+      [100, 0],
+    ],
+    { highway: "steps" },
+  )
+  address("a", 45, 5, "Via Aurelia")
+  address("b", 55, 5, "Via Aurelia")
+  const roads = extractRoads(osm, whole)
+  nameFromAddresses(osm, roads)
+  assert.deepEqual(names(roads), [[1, undefined]])
+})

@@ -217,8 +217,8 @@ and no train platform, no stop position and no stop out of play (issue #174).
 the play area, and one 150 m from any road, names none; one by a cut way's piece beyond the play
 area names its piece in play; a way two streets vote for goes to the one with more votes (the old
 vote fails three of the four); a footway takes no street, nor does the road its street's fewer
-addresses stand by; and a street drawn as several ways names each way more than half of whose
-votes, 2 or more, are its, but a path.
+addresses stand by; a street drawn as several ways names each way more than half of whose votes, 2
+or more, are its, but a path; and steps take no street either.
 
 `src/tools/__tests__/seams.map-test.ts` is a map test: it reads every tile of both maps, so it grows
 with the map and runs in `pnpm test:map`, not `pnpm test`. Wherever two listed tiles meet it checks

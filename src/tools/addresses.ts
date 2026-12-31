@@ -3,6 +3,7 @@
 // road way, whole and over every part's extract: an address by a road beyond the play area, or
 // kilometres from any road in it, names none of them.
 import { staticGrid } from "../sim/collide.ts"
+import { isDrivable } from "../sim/map/kinds.ts"
 import { extractRoads, type RoadF } from "./features.ts"
 import { toLocal } from "./geometry.ts"
 import type { Osm } from "./osm.ts"
@@ -18,13 +19,14 @@ const REACH = 100
  * Names `roads` (the play area's pieces) take from addresses: each address votes for the OSM road
  * way of `osm` with the vertex nearest it within REACH (the lower id on a tie), counted only where
  * that way has a piece in `roads` and none of them named. Each street name goes to the way most of
- * its addresses vote for (the lower id on a tie), whose pieces take it, but a path's: a path keeps
- * OSM's name alone, so a street whose addresses stand by a sidewalk or a footpath names no way. The
- * streets with more votes for their way name first, so a way two streets vote for takes the one
- * with more: Cesena's 23562742, Via Fiorenzuola by 19 of its 50 addresses, not Via Emilia Levante
- * by its 4. Then each way still unnamed, but a path, takes the street more than half of its votes
- * name, where those are 2 or more: a street drawn as several ways names each of them, as Cesena's
- * Via Fenili names 1125634708 by 8 of its 9 votes besides 212164639.
+ * its addresses vote for (the lower id on a tie), whose pieces take it, but a footway's or steps':
+ * a way people only walk keeps OSM's name alone, as the HUD names a path by it, so a street whose
+ * addresses stand by a sidewalk or a stair names no way by them. The streets with more votes for
+ * their way name first, so a way two streets vote for takes the one with more: Cesena's 23562742,
+ * Via Fiorenzuola by 19 of its 50 addresses, not Via Emilia Levante by its 4. Then each way still
+ * unnamed, but a walked one, takes the street more than half of its votes name, where those are 2
+ * or more: a street drawn as several ways names each of them, as Cesena's Via Fenili names
+ * 1125634708 by 8 of its 9 votes besides 212164639.
  */
 export const nameFromAddresses = (osm: Osm, roads: ReadonlyArray<RoadF>): void => {
   const pieces = new Map<number, Array<RoadF>>()
@@ -74,12 +76,12 @@ export const nameFromAddresses = (osm: Osm, roads: ReadonlyArray<RoadF>): void =
       ([street, v]) => [street, ...[...v].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]!] as const,
     )
     .sort((a, b) => b[2] - a[2])
-  const named = (street: string) => (street.startsWith("Via") ? street : `Via ${street}`)
-  for (const [street, id] of won) {
-    const of = pieces.get(id)!
+  const named = (street: string) => (street.startsWith("Via") ? street : `Via ${street}`),
     // A way's pieces share its class.
-    if (of[0]!.cls === "path") continue
-    for (const r of of) r.name ??= named(street)
+    walked = (id: number) => !isDrivable(pieces.get(id)![0]!.cls)
+  for (const [street, id] of won) {
+    if (walked(id)) continue
+    for (const r of pieces.get(id)!) r.name ??= named(street)
   }
   // Each way's votes by street.
   const byWay = new Map<number, Map<string, number>>()
@@ -88,7 +90,7 @@ export const nameFromAddresses = (osm: Osm, roads: ReadonlyArray<RoadF>): void =
       byWay.set(id, (byWay.get(id) ?? new Map<string, number>()).set(street, n))
   for (const [id, v] of byWay) {
     const of = pieces.get(id)!
-    if (of[0]!.cls === "path" || of[0]!.name !== undefined) continue
+    if (walked(id) || of[0]!.name !== undefined) continue
     const total = [...v.values()].reduce((sum, n) => sum + n, 0)
     // At most one street holds more than half.
     for (const [street, n] of v)

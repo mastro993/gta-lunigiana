@@ -80,10 +80,11 @@ where nobody walks or parks and no Ape drives.
   them: Cesena's Via Fenili, two tertiary ways that meet at a node, names 212164639 by the first
   rule and 1125634708 by this one, 8 of whose 9 votes are its. A way with one vote, or where no
   street holds more than half, stays unnamed. The houses' votes reach their driveways and a car
-  park's aisles too, which take their street. A path keeps OSM's name alone, since the HUD names a
-  path by it: no street names a path. Sidewalks, crossings and dirt paths by the houses took their
-  streets before, the dirt path 45317108 "Via SS63 Passo del Cerreto", and Cesena's cycleways the
-  streets they run beside.
+  park's aisles too, which take their street. A path or a flight of steps keeps OSM's name alone,
+  since the HUD names a path by it: no street names a way people only walk. Sidewalks, crossings,
+  dirt paths and steps by the houses took their streets before, the dirt path 45317108 "Via SS63
+  Passo del Cerreto", the steps 375205230 "Via Aurelia", and Cesena's cycleways the streets
+  they run beside.
 
 - **Rail**: `railway=rail` (the Lucca–Aulla line), with bridges and tunnels, moved onto the
   CTR's tracks next ([The rail on the CTR](rail-on-ctr.md)).
