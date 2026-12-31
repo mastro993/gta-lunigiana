@@ -116,10 +116,11 @@ temperature the weather has at the listener (`absorptionAt`, worked out each fra
 | 30 °C | 19.7 kHz | 12.0 kHz | 8.0 kHz | 5.0 kHz | 2.5 kHz | 817 Hz | 487 Hz | 321 Hz |
 
 Cold air dulls a sound within a few hundred metres more than mild air does, and hot air one farther
-off. The simulation keeps no humidity, so the air is taken at 70 %. Against
-ISO 9613-1 at a humidity that fits the weather (hot and dry at 30 %, a saturated winter night or
-fog), the cutoff strays at most 0.43 octave at 50 m–1 km, where the fixed 15 °C air strayed up to
-1.08 octave. Pressure is left at sea level: 1000 m up moves a cutoff 0.5 %. The rock's echoes take
+off. The simulation keeps no humidity, so the air is taken at 70 %. Against ISO 9613-1 at the
+air's true humidity, the cutoff 50 m–1 km off strays at most 0.36 octave in air of 60–100 % at −10
+to 40 °C, where the fixed 15 °C air strayed up to 1.23 octave. Drier air strays further: 0.64
+octave in air of 30 % at 20–40 °C, and up to 1.94 in cold, dry air (−9 °C, 30 %, 50 m off), more
+than the fixed air's 1.69 there. Pressure is left at sea level: 1000 m up moves a cutoff 0.5 %. The rock's echoes take
 the same air at 1 kHz on their way out and back ([Echoes](hearing.md#echoes)), and a thunder's
 render crosses it too ([Thunder](weather-voices.md#thunder)).
 

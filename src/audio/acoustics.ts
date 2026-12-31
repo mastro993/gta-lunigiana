@@ -78,7 +78,8 @@ export const lineLevel = (
 
 /**
  * The relative humidity sound's air is taken at, %: the simulation keeps none. At 70 % the cutoff
- * strays at most 0.43 octave from the true one's over Italian air, hot and dry or saturated (§2).
+ * 50 m–1 km off strays at most 0.36 octave from ISO 9613-1's in air of 60–100 % at −10 to 40 °C,
+ * 0.64 in air of 30 % at 20–40 °C, and up to 1.94 in cold, dry air (−9 °C, 30 %) (§2).
  */
 const HUMIDITY = 70
 

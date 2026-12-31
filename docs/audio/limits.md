@@ -63,8 +63,9 @@
 ## Weather and nature
 
 - **The air's humidity is fixed for sound:** its absorption follows the weather's temperature at
-  the listener but takes the air at 70 % humidity, as the simulation keeps none, so its cutoff
-  strays up to 0.43 octave from ISO 9613-1's in hot, dry air or saturated air
+  the listener but takes the air at 70 % humidity, as the simulation keeps none. Its cutoff strays
+  at most 0.36 octave from ISO 9613-1's in air of 60–100 % humidity, 0.64 in hot air of 30 %, and up
+  to 1.94 in cold, dry air (−9 °C, 30 %), where the fixed 15 °C air strayed 1.69
   ([Air absorption](propagation.md#air-absorption)). `thunderQuiet` stays as measured at 15 °C,
   while the air from −10 to 35 °C moves a thunder's A-weighted level by −1.2 to +2.0 dB (medians of
   24 renders from 300 m to 8 km).
