@@ -18,7 +18,8 @@ driving, a train too.
 Browsers allow audio only after a user gesture, so the AudioContext is made on the first trusted
 `keydown`, `pointerdown` or `touchend` with user activation once the speaker exists (made during the
 last loading steps): normally the key or tap that dismisses the title card (Esc does not count).
-Until then nothing plays and no sound time passes. The gesture's own task builds only the context,
+A gamepad's buttons send no event, so the menus' pad (`src/hud/gamepad.ts`) calls `speaker.unlock` while
+one is down, which starts the sound only where the browser counts it as an activation. Until then nothing plays and no sound time passes. The gesture's own task builds only the context,
 the noise kit (`makeKit`, `src/audio/buffers.ts`) and the mixer. The kit's samples take ≈ 17 ms in Node; ≈ 7 of them are the gust
 signal, which turns each sine by a rotation per sample instead of calling `Math.sin` (three times
 slower). Each one-shot then pre-renders its buffers in tasks of its own: the crash and the explosion

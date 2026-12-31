@@ -29,16 +29,8 @@ import {
 import { Chassis, Time } from "../schema.ts"
 import { parkedCar, pedestrian, rollingChassis, trafficCar } from "../spawning.ts"
 import { inReach, PEOPLE_BEYOND } from "../systems/reach.ts"
-import {
-  battistiTraffic,
-  door,
-  LOOK,
-  ON_BATTISTI,
-  press,
-  rolling,
-  start,
-  wear,
-} from "../testing.ts"
+import { press } from "../testing-controls.ts"
+import { battistiTraffic, door, LOOK, ON_BATTISTI, rolling, start, wear } from "../testing.ts"
 
 const START = MAP.spawns.player
 /** How far from `a` along either axis `b` lies, m. */

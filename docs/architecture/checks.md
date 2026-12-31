@@ -83,8 +83,8 @@ the hook itself fed a call's JSON on stdin, as Claude Code runs it, and `pnpm ty
 ## The headless test kit
 
 `src/sim/testing.ts` is the headless test kit:
-`start(timeline, staging, { alone, trains, keys, seed })` makes a runtime of the game's `seed` (1 by
-default) with scripted keys (or `keys`, a source the test plays as it goes) and collects every
+`start(timeline, staging, { alone, trains, input, seed })` makes a runtime of the game's `seed` (1 by
+default) with scripted keys (or `input`, any other source of the controls) and collects every
 `Impact`, `Honk`, `AirBrake`, `Cry`, `Lightning`, `Explosion` and `Whistle` emitted (`heard`); it has no train
 unless `trains` (it ticks `noTrains`, from `src/sim/rail/testing.ts`, before setup: every line's
 service off, so setup stands no train and no test meets one it did not ask for; the direct
@@ -102,12 +102,15 @@ Cesare Battisti, and `drive` steps one vehicle with `advance` alone (test ground
 given handling, its engine worn as given, on ground as wet and snowy as its `weather` (dry when
 omitted); after `stage` a game started with `trains` runs only the cast's trains until a
 `SetTrains`, since setup's first trains are gone and no line has another due.
+`src/sim/testing-controls.ts` plays the controls: a `Timeline` of keys (an arrow both walks and works
+a pedal or the wheel, as on the keyboard), `press`, `scripted(keys, { gamepad, touch })` (every
+device's timeline merged) and `liveKeys()` (keys held, let go and tapped as a test goes), the last two
+for `start`'s `input`.
 `src/sim/rail/testing.ts` adds `placeTrains` (replace every train), `railStep` (the railway's
 systems alone, in `update`'s order), `groundTo` (wet or snowy ground everywhere), `setCrossing(box,
 state)` (a box's cycle), `aiTrain(s, dir, v?, until?)` (an AI train on Monzone's line, running or
 dwelling), `crossedBy(box, line)` (where a box crosses a line), `wayInto(box, approach)` (the tabled
-traffic step farthest back into a box and the one leading into it), `liveKeys()` (keys held, let go
-and tapped as a test goes, for `start`'s `keys`), `aboard` (the player seated in the first train's
+traffic step farthest back into a box and the one leading into it), `aboard` (the player seated in the first train's
 active cab), `atDoor(s, facing, end, side)` (where someone stands to board at a cab door) and the
 fixtures `MONZONE` (the station nearest the start) and `RIOLO` (its level crossing), and the spots
 `atGrade()` (the first stretch past the platforms level with the rail, clear of bridges and tunnels), `railBridge()` (the line's highest bridge), `lowBridge()` (its longest over a stream, the ground

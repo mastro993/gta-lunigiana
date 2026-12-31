@@ -20,6 +20,7 @@ import {
   Game,
   GameClock,
   Handling,
+  Input,
   Motion,
   Pedestrian,
   Player,
@@ -86,6 +87,8 @@ export interface PlayerViewModel {
   readonly dragging: boolean
   /** Net quarter turns of the view to the left of its home seat (the `View` resource). */
   readonly turns: number
+  /** The controls the player used last were a gamepad's: the HUD names its buttons, not the keys. */
+  readonly gamepad?: true
 }
 
 /** The one projection the host reads for the camera and HUD. */
@@ -144,6 +147,7 @@ export const PlayerView = Game.Inspector(
       view: Game.System.readResource(View),
       time: Game.System.readResource(Time),
       breaches: Game.System.readResource(Breaches),
+      input: Game.System.readResource(Input),
     },
   },
   ({ queries, resources }): PlayerViewModel | undefined => {
@@ -284,6 +288,7 @@ export const PlayerView = Game.Inspector(
             },
       dragging: data.drag.present,
       turns: resources.view.get().turns,
+      ...(resources.input.get().lastUsed === "gamepad" ? { gamepad: true } : {}),
     }
   },
 )

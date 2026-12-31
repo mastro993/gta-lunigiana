@@ -2,10 +2,10 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { HostClock } from "@typeonce/ritmo"
-import { Keyboard } from "@typeonce/ritmo-browser"
 import { Determinism } from "@typeonce/ritmo-devtools"
 
-import { bindings, Game, KeyboardInput, makeRuntime, SetClock, setup, update } from "../index.ts"
+import { Game, PlayerInput, makeRuntime, SetClock, setup, update } from "../index.ts"
+import { scripted } from "../testing-controls.ts"
 import { flood, stage } from "../testing.ts"
 import { SPATE } from "./flows.ts"
 import { SWIM, swimCast } from "./lucido.ts"
@@ -15,9 +15,7 @@ test("determinism: swimming, wading and a car afloat in a spate replay bit for b
     ({ hostClock }) => {
       const made = makeRuntime({
         seed: 5,
-        services: Game.Runtime.services(
-          Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, SWIM)),
-        ),
+        services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted(SWIM))),
         debug: { hostClock },
       })
       if (!made.ok) throw new Error(JSON.stringify(made.error))

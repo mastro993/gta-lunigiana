@@ -2,16 +2,14 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { HostClock } from "@typeonce/ritmo"
-import { Keyboard } from "@typeonce/ritmo-browser"
 import { Determinism } from "@typeonce/ritmo-devtools"
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import { carClear } from "../body.ts"
 import { STAGE_FROM } from "../damage.ts"
 import {
-  bindings,
   Game,
-  KeyboardInput,
+  PlayerInput,
   makeRuntime,
   type PoseValue,
   SetClock,
@@ -107,9 +105,7 @@ test("determinism: the same scripted joyride replays bit for bit", () => {
     ({ hostClock }) => {
       const made = makeRuntime({
         seed: 7,
-        services: Game.Runtime.services(
-          Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, joyride)),
-        ),
+        services: Game.Runtime.services(Game.Runtime.service(PlayerInput, joyride())),
         debug: { hostClock },
       })
       if (!made.ok) throw new Error(JSON.stringify(made.error))
@@ -128,7 +124,7 @@ test("determinism: the same scripted joyride replays bit for bit", () => {
 })
 
 test("saves: a snapshot taken mid-joyride, in a thunderstorm, restores through JSON and plays on identically", () => {
-  const a = start(joyride, joyrideCast)
+  const a = start([], joyrideCast, { input: joyride() })
   a.runtime.send(SetHandling, { key: "power", value: 1.5 })
   // The clock fast and a storm over the map: the weather, its random stream and the storm cell are saved state too.
   a.runtime.send(SetClock, { rate: 600 })
@@ -185,7 +181,9 @@ test("saves: a snapshot taken mid-joyride, in a thunderstorm, restores through J
   // Another seed's game: the restore brings back the save's random streams and its parking seed.
   const b = start([], undefined, { seed: 2 })
   assert.ok(b.runtime.restore(jsonSave(a.runtime)).ok)
-  assert.deepEqual(b.view(), a.view())
+  const { gamepad, ...seen } = a.view()!
+  assert.equal(gamepad, true, "last played with the gamepad, which is input, not saved")
+  assert.deepEqual(b.view(), seen)
   assert.deepEqual(b.world(), a.world())
   const from = a.heard.lightning.length
   a.run(1200)

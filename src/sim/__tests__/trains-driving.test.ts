@@ -17,7 +17,6 @@ import {
   aboard,
   aiTrain,
   atDoor,
-  liveKeys,
   lowBridge,
   MONZONE,
   overRoad,
@@ -29,7 +28,8 @@ import {
 } from "../rail/testing.ts"
 import { walkIndex } from "../route.ts"
 import { pedestrian } from "../spawning.ts"
-import { jsonSave, LOOK, press, start, teleport } from "../testing.ts"
+import { liveKeys, press } from "../testing-controls.ts"
+import { jsonSave, LOOK, start, teleport } from "../testing.ts"
 import { VIEW_REACH } from "../view.ts"
 import {
   AT_CAB,
@@ -136,7 +136,7 @@ const seated = (s: number, facing: 1 | -1, v = 0) => {
   const game = start(
     [],
     [AT_CAB, { trains: [trainDraft("atr220", { line: line.index, s, facing, v })] }],
-    { trains: true, alone: true, keys },
+    { trains: true, alone: true, input: keys },
   )
   assert.ok(game.runtime.tick(aboard).ok)
   game.run(1)
@@ -253,7 +253,7 @@ test("driving trains: a train driven into an AI train is a train Impact; the AI 
     const game = start([], [AT_CAB, { trains: [mine, aiTrain(nose, WAY, v, dwell)] }], {
       trains: true,
       alone: true,
-      keys,
+      input: keys,
     })
     assert.ok(game.runtime.tick(aboard).ok)
     keys.hold("up")
@@ -342,7 +342,7 @@ test("driving trains: someone knocked down by the player's train counts on the H
   const game = start([], [AT_CAB, { trains: [train], peds: [man] }], {
     trains: true,
     alone: true,
-    keys,
+    input: keys,
   })
   assert.ok(game.runtime.tick(aboard).ok)
   game.run(3 * S)
