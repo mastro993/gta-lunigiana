@@ -17,8 +17,10 @@ import { NO_SNOW } from "../../sim/sky/climate.ts"
 import { initialWeather } from "../../sim/sky/weather.ts"
 import { VEHICLES, type VehicleModel } from "../../sim/vehicles.ts"
 import { screenAxes } from "../../sim/view.ts"
+import { DISCHARGE } from "../../sim/water/flow.ts"
+import type { Zone } from "../../sim/zones.ts"
 import { skyAt } from "../index.ts"
-import { wallAt } from "../places.ts"
+import { ambienceAt, wallAt } from "../places.ts"
 import type { HeardTrain } from "../rail-types.ts"
 import { heardTrain } from "../rail.ts"
 import { seeded } from "../speech/testing.ts"
@@ -33,7 +35,6 @@ import type {
   OneShot,
   Placement,
   Speaker,
-  Zone,
 } from "../types.ts"
 import { makeDirector } from "./index.ts"
 import { USUAL_WIND } from "./sky.ts"
@@ -128,6 +129,22 @@ export const MEADOW_BANK = (() => {
           return { x, y }
       }
   throw new Error(`no earth bank within 30 m of ${from.x}, ${from.y}`)
+})()
+
+/**
+ * Open ground near `MEADOW` with no tree in its ambience: the point on a 20 m grid nearest `MEADOW` whose woods and groves share
+ * is none, found by geometry.
+ */
+export const FIELD = (() => {
+  for (let r = 0; r <= 15; r++)
+    for (let dx = -r; dx <= r; dx++)
+      for (let dy = -r; dy <= r; dy++) {
+        const x = MEADOW.x + 20 * dx,
+          y = MEADOW.y + 20 * dy
+        if (Math.max(Math.abs(dx), Math.abs(dy)) === r && ambienceAt(x, y).trees === 0)
+          return { x, y }
+      }
+  throw new Error(`no treeless ground within 300 m of ${MEADOW.x}, ${MEADOW.y}`)
 })()
 
 /** One frame at 60 Hz, s. */
@@ -310,7 +327,7 @@ export const beside = (s: number, metres: number) => {
   return { x: at.x + Math.sin(at.angle) * metres, y: at.y - Math.cos(at.angle) * metres }
 }
 
-/** The listener at `at` (in `car` when given, else on the highest ground there), with `more` of the world, at the tests' sky and weather unless it sets them. */
+/** The listener at `at` (in `car` when given, else on the highest ground there), with `more` of the world, at the tests' sky and weather and the rivers' usual flow unless it sets them. */
 export const world = (
   at: { readonly x: number; readonly y: number },
   more: Partial<Heard> = {},
@@ -326,6 +343,7 @@ export const world = (
   horn: false,
   sky: MORNING,
   weather: CALM,
+  discharge: DISCHARGE.usual,
   ...more,
 })
 /** `metres` from `from` toward `dir` (screen-right by default). */

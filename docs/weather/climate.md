@@ -96,7 +96,7 @@ the weather's anomaly; `celsiusAt` then takes it to a height.
   days (the rain days and `OVERCAST_DRY` more) and the rest cloudy, each under its regime's cloud
   and wind. A clear, calm day then swings 1.2–1.6 times the normal range (1.5 in winter, least in
   the clear southern summers), a full cover about half of it. Over 30 simulated years the mean of
-  each day's maximum less its minimum on the low ground is 0.96–1.04 of SCIA's range, month by
+  each day's maximum less its minimum on the low ground is 0.97–1.03 of SCIA's range, month by
   month, at 38, 42 and 45.5 N and on the shipped map (asserted within 0.1).
 
 On a clear 22 October at the Monzone spawn (209 m, wind 2 m/s, no anomaly; the normals there a
@@ -115,9 +115,10 @@ runs warmer or colder than the normal as real weather does:
    [record](calibration.md#the-climate-sources-record)).
 2. **The day's warmth** (`dayWarmth`): a wet day runs `WET_OFFSET` warmer than the normal, +0.5 °C
    in January, November and December (rain off the sea), 0 in February, −0.5 in March and October,
-   −1 in April and September, −1.5 in May and August and −2 in June and July (storm outflow); a dry
-   day runs f·offset/(1 − f) the other way, f the month's rain-day chance, so the month's mean stays
-   on the normal. Design values, rounded from ERA5.
+   −1 in April and September, −1.5 in May and August and −2 in June and July (storm outflow), each
+   month's mean, taken between the months' middles as the odds are; a dry day runs
+   f·offset/(1 − f) the other way, f the day's rain-day chance, so each day's mean stays on the
+   normal. Design values, rounded from ERA5.
 3. **The regime's own departure**: −2 °C in a strong wind, −2.5 °C in a cold front (the snow
    regime), 0 otherwise.
 4. **Cooling under what falls** (`rainCooling`): falling precipitation cools the air toward its
@@ -145,16 +146,16 @@ gradient was fitted, and the earlier Lunigiana fit, +0.95 per km from 250 m thro
 in Lunigiana, the Serchio valley and the Apuan Alps, comes from one of Italy's wettest slopes.
 
 The day plan sets how much a wet day brings at sea level ([The day plan](day-plan.md#the-day-plan)). Over 30
-simulated years a wet day brings 10.6–10.8 mm on average at sea level, inside SCIA's band normals
-of about 8–16 mm a wet day, and a year 795 mm at 38 N, 876 at 42 N and 951 at 45.5 N.
+simulated years a wet day brings 10.6–10.9 mm on average at sea level, inside SCIA's band normals
+of about 8–16 mm a wet day, and a year 798 mm at 38 N, 874 at 42 N and 959 at 45.5 N.
 
 ## The national odds
 
-`src/sim/sky/odds.ts` holds Italy's weather as odds: for each calendar month, the chance that a day
-brings each event. `oddsAt(t, lat, z)` gives them for Rome's calendar month at `t` (`romeMonth`) at
-latitude `lat`, snowfall at `z`; the day plan draws from the same rows and the dev menu shows them,
-so each number has one home. The rows that vary with latitude are tables at a few anchor latitudes,
-taken straight between them and held beyond the outermost (`atLatitude`).
+`src/sim/sky/odds.ts` holds Italy's weather as odds: the chance that a day brings each event, from
+tables by calendar month. `oddsAt(t, lat, z)` gives them for the Rome day at `t` at latitude `lat`,
+snowfall at `z`; the day plan draws from the same rows and the dev menu shows them, so each number
+has one home. The rows that vary with latitude are tables at a few anchor latitudes, taken straight
+between them and held beyond the outermost (`atLatitude`).
 
 | Row (`DayOdds`) | What a day counts | From |
 |---|---|---|
@@ -164,15 +165,16 @@ taken straight between them and held beyond the outermost (`atLatitude`).
 | `snow` | at least 1 mm of water as snow at `z` | worked out from the temperature model, not a table (below) |
 | `fog` | fog on the low ground (mostly a morning's) | the Aeronautica Militare's fog days (visibility under 1 km), lowland airports, four bands, anchors 38.3, 40.9, 43.3 and 45.4 N (`FOG_DAYS`) |
 | `clear` | clear-ish: at most 4/8 of cloud at 06 and 18 UTC | the Aeronautica Militare's share of such days, the same airports and bands (`CLEAR_SHARE`, climate.ts) |
-| `overcast` | at least 7/8 at 06 and 18 UTC, the sky seen (a fog is its own row) | the rain days plus `OVERCAST_DRY`, 0.08 from October to March and 0.02 from April to September (`overcastChance`): a design value, as no licensed national count exists |
+| `overcast` | at least 7/8 at 06 and 18 UTC, the sky seen (a fog is its own row) | the rain days plus `OVERCAST_DRY`, 0.08 from October to March and 0.02 from April to September (`OVERCAST_DRY`, climate.ts): a design value, as no licensed national count exists |
 | `windy` | a wind over 20 knots on the low ground | 2 (`WINDY_DAY`, a design value: a one-day gale blows over 20 knots at about 2 of the 4 synoptic hours) × the Aeronautica Militare's share of observations over 20 knots, the mean of its four lowland groups (`STRONG_WIND`): one national row, as exposure sets it more than latitude |
 
 - **Thunder.** No licensed source counts Italy's thunder days, so the total is a design value: most
   of Europe's lowlands have 20–40 a year and northern Italy's mountains over 60 (Morgenstern et al.
   2023). The shape moves with latitude: the north's storms peak in July over land, the south's from
-  October to January off the sea, as lightning shows (Anderson and Klugmann 2014). Where a month's
-  share would outnumber its rain days it is capped (June to August at 38–40 N, July and August at
-  42–44 N, July at 45.5 N), so a year gets 38.3 at 38 N, 38.4 at 42 N and 39.2 at 45.5 N.
+  October to January off the sea, as lightning shows (Anderson and Klugmann 2014). Where a day's
+  share would outnumber its rain days it is capped (from mid-June to the end of August at 38–40 N,
+  from late June to mid- or late August at 42–44 N, through July at 45.5 N), so a year gets 38.2 at
+  38 N, 38.3 at 42 N and 39.3 at 45.5 N.
 - **Snowfall** is a rain day whose air while it falls is under the phase rule's half point: the
   day's mean normal at `z`, the wet day's offset, the air mass as a Gaussian of 2.5 °C widened by
   the hour's swing under a full cover (`RAIN_SWING`, 0.17 of the range; 0.14–0.18 measured), and
@@ -181,22 +183,41 @@ taken straight between them and held beyond the outermost (`atLatitude`).
   of a day's water is snow, so it reads the weather's own snowfall days within about a third
   (`calibration.long-test.ts` holds ×0.7–1.4).
 
-At 42 N (the year in days; snowfall at sea level and 1000 m):
+At 42 N, each month's mean of its days' odds (the year in days; snowfall at sea level and 1000 m):
 
 | Per day | Jan | Feb | Mar | Apr | May | Jun | Jul | Aug | Sep | Oct | Nov | Dec | Days a year |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Rain | 0.254 | 0.260 | 0.246 | 0.253 | 0.211 | 0.141 | 0.095 | 0.105 | 0.213 | 0.231 | 0.299 | 0.291 | 79 |
 | Heavy rain | 0.071 | 0.070 | 0.076 | 0.073 | 0.063 | 0.045 | 0.029 | 0.035 | 0.081 | 0.086 | 0.117 | 0.096 | 26 |
 | Rainstorm | 0.028 | 0.026 | 0.027 | 0.025 | 0.023 | 0.017 | 0.010 | 0.016 | 0.036 | 0.039 | 0.054 | 0.035 | 10 |
-| Thunder | 0.064 | 0.080 | 0.085 | 0.099 | 0.105 | 0.116 | 0.095 | 0.105 | 0.145 | 0.150 | 0.124 | 0.092 | 38 |
+| Thunder | 0.064 | 0.080 | 0.085 | 0.099 | 0.105 | 0.116 | 0.095 | 0.103 | 0.145 | 0.150 | 0.124 | 0.092 | 38 |
 | Fog | 0.149 | 0.108 | 0.090 | 0.068 | 0.059 | 0.033 | 0.021 | 0.034 | 0.051 | 0.107 | 0.126 | 0.138 | 30 |
 | Clear-ish | 0.476 | 0.485 | 0.475 | 0.442 | 0.527 | 0.644 | 0.783 | 0.764 | 0.648 | 0.541 | 0.482 | 0.482 | 206 |
 | Overcast | 0.334 | 0.340 | 0.326 | 0.273 | 0.231 | 0.161 | 0.115 | 0.125 | 0.233 | 0.311 | 0.379 | 0.371 | 97 |
 | Windy | 0.061 | 0.057 | 0.059 | 0.048 | 0.023 | 0.019 | 0.015 | 0.012 | 0.017 | 0.028 | 0.044 | 0.061 | 13 |
-| Snowfall, 0 m | 0.019 | 0.020 | 0.005 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.009 | 1.6 |
-| Snowfall, 1000 m | 0.077 | 0.089 | 0.069 | 0.015 | 0.001 | 0 | 0 | 0 | 0 | 0 | 0.006 | 0.078 | 10.1 |
+| Snowfall, 0 m | 0.017 | 0.017 | 0.005 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.008 | 1.5 |
+| Snowfall, 1000 m | 0.077 | 0.085 | 0.064 | 0.018 | 0.001 | 0 | 0 | 0 | 0 | 0 | 0.010 | 0.070 | 9.8 |
 
 Latitude moves the year round. In January 38 N has 9.2 rain days, 3.5 thunder days and 0.9 fog
-days, 45.5 N 5.4, 0.1 and 14.4; in July 38 N has 1.2 rain days and a 0.90 clear-ish share, 45.5 N
-6.7 and 0.63. The shipped map (44.16 N) gets 88 rain days, 39 thunder days, 43 fog days, 13
-strong-wind days and 6.1 snowfall days at sea level a year from the table.
+days, 45.5 N 5.4, 0.2 and 14.4; in July 38 N has 1.2 rain days and a 0.90 clear-ish share, 45.5 N
+6.7 and 0.63. The shipped map (44.16 N) gets 88 rain days, 38 thunder days, 43 fog days, 13
+strong-wind days and 5.7 snowfall days at sea level a year from the table.
+
+### Day by day
+
+A day takes each monthly table straight between the months' middles, as the temperature does
+([Temperature](#temperature-with-latitude-height-and-month)), so no chance steps on the 1st: the
+largest change from one day to the next is 0.007 (fog at 45.5 N at the start of February).
+
+- **Each month keeps its count.** The tables hold a month's mean, and a straight line through the
+  means would flatten each month that stands above or below its neighbours (January's fog at
+  45.5 N by a day). So the values at the middles are solved to keep the means (`midMonths`,
+  odds.ts): a month's mean is an eighth of the middle before it, three quarters of its own and
+  an eighth of the one after. A peak month peaks higher at its middle, and each month's days still
+  come out at the table: the plan's 300 years and the calibration count them against each month's
+  mean of the days' odds (`monthOdds` in the tests).
+- **Held at 0.** A middle solved under 0 is held there: only January's thunder at 45.5 N, which
+  then comes to 0.2 days rather than 0.13.
+- **The plan's seasons**, the cold fronts that make snowfall more likely from December to March
+  among them, come and go between the months' middles too
+  ([The day plan](day-plan.md#the-day-plan)), so the snowfall row moves day by day as well.

@@ -22,9 +22,9 @@ import type { Breach } from "../breaches.ts"
 import { segD2, segDist2 } from "../collide.ts"
 import { addToBuckets, bucketItems, emptyBuckets } from "../map/buckets.ts"
 import type { Layer } from "../map/format/tile-file.ts"
-import { atGrade, deckNear, groundZ } from "../map/ground.ts"
+import { atGrade, deckNear } from "../map/ground.ts"
 import { type Area, isWaterArea, type Water } from "../map/index.ts"
-import { IN_POLYGON, reachOf } from "../map/kinds.ts"
+import { IN_POLYGON, ONE_LEVEL, reachOf } from "../map/kinds.ts"
 import type { Rings } from "../map/outline.ts"
 import {
   eachTile,
@@ -437,10 +437,17 @@ export const waterIndex = (
       const hit = hitAt(x, y)
       return hit === undefined ? undefined : waterOf(x, y, hit, floor, q)
     },
-    /** As `at`, with the floor read only where there is water: `floor()` reads the tiles. */
-    under: (x: number, y: number, floor: () => number, q: number): WaterHere | undefined => {
+    /** As `at`, with the floor read only where there is water (`floor()` reads the tiles), none where it has none. */
+    under: (
+      x: number,
+      y: number,
+      floor: () => number | undefined,
+      q: number,
+    ): WaterHere | undefined => {
       const hit = hitAt(x, y)
-      return hit === undefined ? undefined : waterOf(x, y, hit, floor(), q)
+      if (hit === undefined) return undefined
+      const z = floor()
+      return z === undefined ? undefined : waterOf(x, y, hit, z, q)
     },
   }
 }
@@ -508,22 +515,27 @@ export const poolsIn = (
 const ON_BRIDGE = 1
 
 /**
- * The water a body at (x, y) stands in at `q` m³/s per km²: one already in the water stands on the
- * ground at the terrain's level, under any bridge; one not in it yet on the highest ground there, a
- * bridge's deck when it is within ON_BRIDGE of it, so a bridge keeps it dry.
+ * What a body at (x, y) stands on, m a.s.l., in the water or not (`waterUnder`): the ground at the
+ * terrain's level for one in it (no `feet`); for one with its feet at `feet`, a bridge's deck within
+ * ON_BRIDGE of it on its level (within ONE_LEVEL), else that ground on its level, else nothing the
+ * water reaches (undefined: a road tunnel's floor under a river, the lower of two decks).
  */
-export const waterUnder = (
-  x: number,
-  y: number,
-  inWater: boolean,
-  q: number,
-): WaterHere | undefined =>
-  placeWater(placeAt(x, y)).under(
-    x,
-    y,
-    () => (inWater ? atGrade(x, y) : (deckNear(x, y, ON_BRIDGE) ?? groundZ(x, y))),
-    q,
-  )
+const floorOf = (x: number, y: number, feet: number | undefined): number | undefined => {
+  const grade = atGrade(x, y)
+  if (feet === undefined) return grade
+  const deck = deckNear(x, y, ON_BRIDGE)
+  if (deck !== undefined && Math.abs(deck - feet) < ONE_LEVEL) return deck
+  return Math.abs(grade - feet) < ONE_LEVEL ? grade : undefined
+}
+
+/**
+ * The water a body at (x, y) stands in at `q` m³/s per km². One already in the water (no `feet`)
+ * stands on the ground at the terrain's level, under any bridge. One not in it yet, its feet at
+ * `feet` m a.s.l. (its `Footing`), stands on the level it is on: on a bridge's deck there, within
+ * ON_BRIDGE of it, the bridge keeps it dry; on the bank under the deck it walks into the river.
+ */
+export const waterUnder = (x: number, y: number, q: number, feet?: number): WaterHere | undefined =>
+  placeWater(placeAt(x, y)).under(x, y, () => floorOf(x, y, feet), q)
 
 /**
  * Moves a person or animal of radius `r` at `at`, whose ground stands at `z` (m a.s.l.), by `step`
@@ -543,6 +555,6 @@ export const walkDry = (
   z: number,
   breaches?: ReadonlyArray<Breach>,
 ) =>
-  careful && !wet && waterUnder(at.x + step.x, at.y + step.y, false, q) !== undefined
+  careful && !wet && waterUnder(at.x + step.x, at.y + step.y, q, z) !== undefined
     ? walkBy(at, { x: 0, y: 0 }, r, z, breaches)
     : walkBy(at, step, r, z, breaches)

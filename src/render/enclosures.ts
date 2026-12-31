@@ -47,6 +47,10 @@ const HEDGES = [
 const pick = <T>(of: ReadonlyArray<T>, x: number, y: number): T =>
   of[Math.floor(hash01(Math.round(x * 10), Math.round(y * 10)) * of.length)]!
 
+/** The colour of the faces of a garden wall or the sides of a hedge (`kind`) on the line `pts`, as its start picks it (`LOOKS`). */
+export const enclosureHex = (kind: "wall" | "hedge", pts: ReadonlyArray<number>): number =>
+  kind === "wall" ? pick(WALLS, pts[0]!, pts[1]!) : pick(HEDGES, pts[0]!, pts[1]!).side
+
 /** A post `height` m over the terrain at map (x, y), its four sides. */
 const post =
   (height: number) =>

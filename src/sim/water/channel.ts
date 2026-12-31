@@ -32,7 +32,10 @@ const GRADES = { min: 0.002, max: 0.052 } as const
 const ON_ROAD = 0.03
 /** Half-width of the grade window along the water, m: bridge caps and culvert dips are local. */
 const GRADE_WINDOW = 40
-/** The 30 years' highest flow of the model's weather, m³/s per km² (357 m³/s at the Soliera gauge, 208 km²): the track's culverts carry it. */
+/**
+ * The design flood the track's culverts carry, m³/s per km²: 357 m³/s at the Soliera gauge (208 km²), the highest hourly flow of
+ * 30 years of the model's weather when they were sized (the weather's own now peaks at 386: water/tests-limits.md).
+ */
 const FLOOD = 1.72
 /** How far under the rail's centreline its bed's edge, 2 m off it, stands at most, m (the 99th percentile of the track on the ground: 0.31 m). */
 const SHOULDER = 0.3
@@ -120,7 +123,7 @@ const zAlong = (s: Float64Array, z: ArrayLike<number>, at: number): number => {
  * the water's surface (the carve's own gravel stands at most `depth`/4 over it: a road's fill over
  * the channel, or the bank the 4 m grid reads under a narrow stream's line, 9 of Lunigiana's 1,164
  * such vertices lying 13–506 m from any road or track), and under the track no higher than that
- * nor the deeper of `depth` and the record flood's (`FLOOD`, and the 0.3 m the bed's edge stands
+ * nor the deeper of `depth` and the design flood's (`FLOOD`, and the 0.3 m the bed's edge stands
  * under its centreline) under the rail bed. It reads the terrain along the whole water, so the
  * build bakes it into the map (`Water.floor`), which `channelOf` reads; `bake.map-test.ts` checks
  * it is current. A stream beside a road on the plain below Arcola (373093516) ran under the road's

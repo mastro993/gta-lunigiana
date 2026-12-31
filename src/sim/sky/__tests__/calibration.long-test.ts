@@ -4,12 +4,13 @@ import { test } from "node:test"
 import { civilFromDays, DAY, daysFromCivil, romeDay, utcFromRome } from "../calendar.ts"
 import { airAt, celsiusAt, normalsAt, orographic, snowShare } from "../climate.ts"
 import { fogAt, fogLayers } from "../local.ts"
-import { oddsAt, WET_PERSISTENCE } from "../odds.ts"
+import { WET_PERSISTENCE } from "../odds.ts"
 import { type Place, place, providePlace } from "../place.ts"
 import { advanceWeather, initialWeather } from "../weather.ts"
+import { monthOdds } from "./plans.ts"
 
 // Calibration: the weather as it falls, run for 30 simulated years at each of three latitudes in steps of half a game hour (seeded),
-// against the national table it draws from (oddsAt, odds.ts) with the design's tolerances, the daily range against ISPRA SCIA's, and
+// against the national table it draws from (each month's mean of the day's odds, oddsAt in odds.ts) with the design's tolerances, the daily range against ISPRA SCIA's, and
 // snow against its targets:
 // - days with snowfall (at least 1 mm of water as snow, about 1 cm of fresh snow) from November to April near 42 N: 11.2 ± 1.9 at
 //   650–1375 m (median 879 m) and 20.0 ± 5.4 at 1000–1430 m (median 1220 m), and days with snow cover 12.9, 22.0, 33.4 and 59.4 at 648,
@@ -168,9 +169,8 @@ const between = (
   low: number,
   high: number,
 ) => measured.mean >= low - 2 * measured.error && measured.mean <= high + 2 * measured.error
-/** The table's chances in month `m` at `lat`, snowfall at `z`. */
-const tableAt = (m: number, lat: number, z = 0) =>
-  oddsAt(utcFromRome(daysFromCivil(2001, m + 1, 15) * DAY + 12 * 3600), lat, z)
+/** The table's chances in month `m` (0–11) at `lat`, snowfall at `z`: the month's mean of the day's odds. */
+const tableAt = (m: number, lat: number, z = 0) => monthOdds(2001, m + 1, lat, z)
 
 /** Every check against the table at one latitude, from seed 1; returns the days and the snowfall days a winter at each of `HEIGHTS` with the odds' own. */
 const calibrate = (where: Place, covers: ReadonlyArray<number> = []) => {
@@ -306,7 +306,7 @@ test("calibration at 42 N: the weather as it falls matches the table, and snows 
   })
 })
 
-// The design asks 2–5 a year below 300 m here, and the weather gives about 5.6 at sea level and 7.8 at 250 m (the odds 5.9 and 7.7, 8
+// The design asks 2–5 a year below 300 m here, and the weather gives about 5.5 at sea level and 7.8 at 250 m (the odds 5.7 and 7.7, 8
 // seeds of 30 years): the cooling under falling precipitation that brings the Apennines' snowfall to half of Capozzi et al.'s also
 // snows on the plain, and a latitude and height model cannot be both as cold as the inland Apennines and as mild as the plain. Accepted
 // band: under 6 at sea level and 9 at 250 m, inside the plain's 5–8 a year of 1961–1990 though above today's, held so it gets no worse.
