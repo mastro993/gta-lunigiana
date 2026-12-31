@@ -203,7 +203,8 @@ Input (horn) ──────────────────────�
    - plays one-shots at once (with their echoes; the direct sound of a crash at most 8 dB over
      gain 1, of an explosion 10, of a thunder or a train's honk 2, `MOST_DB`), and keeps the
      loudest offered continuous voices of each kind up to its cap (`frame.ts`), the own horn,
-     the siren and a train cab's horn at most 2 dB over gain 1 (`MOST_DB` too);
+     the siren, a train cab's horn and a train's squeal at most 2 dB over gain 1, the squeal's
+     own fade counted (`MOST_DB` too);
    - re-measures a few stale obstacle paths (`occluder.ts`), tells the speaker which reverb rings
      (`bore`: the street's, the bore's or a mix) and flushes it.
 
@@ -266,8 +267,9 @@ The events are transient, and the audio host never writes the world.
   may start, the lines said, a party's burst and whether the last line asked; dropped once the
   pair no longer talks;
 - animals: each animal's last call, and the calls waiting for their frame;
-- trains: nothing of their own. Each train's rolling voice keeps, per axle, the s up to which its
-  clacks are scheduled (in the voice, `synth/rail.ts`), so each switch clacks once per pass;
+- trains: each train's brakes last frame (to hear them release), dropped once the train is no
+  longer heard. Each train's rolling voice keeps, per axle, the s up to which its clacks are
+  scheduled (in the voice, `synth/rail.ts`), so each switch clacks once per pass;
 - the valley: the water, farm dogs and owls near the ears (looked up again every 0.25 s or 2 m),
   the eased street, the loudest water heard last frame, each owl's last call, the last bell ring
   (the game's day and hour) and its strokes to come;

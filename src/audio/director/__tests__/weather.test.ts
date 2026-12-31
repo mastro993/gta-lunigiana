@@ -25,10 +25,11 @@ import {
 import { smoothstep } from "../../buffers.ts"
 import { skyAt } from "../../index.ts"
 import { ambienceAt, bells, owlsNear, streetAt } from "../../places.ts"
+import { aWeight } from "../../synth/__tests__/a-weighting.ts"
 import { thunderTiming } from "../../synth/thunder.ts"
 import { residentAround } from "../../testing.ts"
 import type { Happening, Heard, OneShot } from "../../types.ts"
-import { BEDS, GALE_DB, MOST_DB, windDb } from "../levels.ts"
+import { BEDS, GALE_DB, LEVELS, MOST_DB, OWL, rainDb, windDb } from "../levels.ts"
 import { birdActivity, floorDb, USUAL_WIND } from "../sky.ts"
 import {
   ACROSS_MEADOW,
@@ -55,6 +56,7 @@ import {
   WEST_FLANK,
   world,
 } from "../testing.ts"
+import { SPECIES } from "../world.ts"
 
 /** The night: 02:00, the sun 55° under. */
 const NIGHT = skyAt(at(2))
@@ -98,6 +100,36 @@ test("rain plays a bed at the ears while it falls, at the rate falling there; dr
   )
   // 15 °C colder than the normal: about −2 °C in the grove, where everything falls as snow.
   assert.equal(rain({ ...raining(20), anomaly: -15 }), undefined)
+})
+
+/**
+ * Rain measured outdoors at four sites in Hyogo over two autumn months, LAeq of the first 30 s of each minute, 01:00–05:00 when
+ * little traffic runs: the medians that Sato et al. 2020 (Appl. Acoust. 172:107616, Table 5) fit to them, dB(A), dry and at 40 and
+ * 160 mm/h. A rooftop among trees, a rooftop by a major road, 1.5 m over a gravel lot, a wall among wooden houses.
+ */
+const SITES = [
+  [44.3, 59.0, 63.9],
+  [53.1, 60.3, 64.9],
+  [40.8, 53.4, 60.9],
+  [45.9, 64.4, 70.5],
+] as const
+
+test("the rain bed plays within 3 dB of the median of rain measured at four sites, from 1 to 40 mm/h", () => {
+  // Each site's rain alone, the dry median taken off, grows as a power of the rate (their model): read it between 40 and 160.
+  const without = (db: number, dry: number) => 10 * Math.log10(10 ** (db / 10) - 10 ** (dry / 10))
+  const measured = (rate: number) => {
+    const sites = SITES.map(([dry, at40, at160]) => {
+      const low = without(at40, dry),
+        high = without(at160, dry)
+      return low + ((high - low) * Math.log10(rate / 40)) / Math.log10(4)
+    }).sort((a, b) => a - b)
+    return (sites[1]! + sites[2]!) / 2
+  }
+  for (const rate of [1, 2, 4, 10, 20, 40])
+    assert.ok(
+      Math.abs(rainDb(rate) - measured(rate)) <= 3,
+      `${rate} mm/h: ${rainDb(rate).toFixed(1)} against ${measured(rate).toFixed(1)}`,
+    )
 })
 
 test("heavy rain raises the masking floor: a car at full load 230 m across the meadow, heard in the dry, is lost in a downpour", () => {
@@ -475,7 +507,7 @@ test("the usual wind the law was tuned for is a cloudy day's, a little over the 
   )
 })
 
-// Regression: the floor counted the wind outside, 15 dB over the wind the cabin lets through, so from a car in the windy
+// Regression: the floor counted the wind outside, the cabin's loss over the wind it lets through, so from a car in the windy
 // regime's 8 m/s a car 20 m off was culled, though on foot it was heard 12 dB under its full gain.
 test("in a car the wind masks as it plays there, through the cabin: a car across the meadow is heard as on foot less the cabin's loss, in any wind", () => {
   for (const wind of [USUAL_WIND, 6, 8]) {
@@ -587,6 +619,21 @@ test("at night a tawny owl calls from its wood, no owl more than once in 30 s; n
     )
   }
   assert.equal(calls(MORNING).length, 0)
+})
+
+test("birds call at their measured levels: a songbird at its species' songs by the shares they call in, the owl at its hoot", () => {
+  // Song LAFmax at 1 m, side-on, each species' mean (Brumm et al. 2025, Table 1).
+  const SONG = { robin: 83.0, tit: 82.6, blackbird: 85.1, chaffinch: 82.9 } as const
+  assert.equal(
+    LEVELS.bird.db,
+    Math.round(SPECIES.reduce((db, [bird, share]) => db + share * SONG[bird], 0)),
+  )
+  // The male's hoot, 93.1 dB at 1 m linear (Lengagne and Slater 2002), A-weighted over its fundamental's 720–850 Hz.
+  const hoot = Array.from({ length: 131 }, (_, k) => aWeight(720 + k))
+  assert.equal(
+    OWL.db,
+    Math.round(93.1 + 10 * Math.log10(hoot.reduce((a, b) => a + b) / hoot.length)),
+  )
 })
 
 // Regression: with no audio context nothing was heard, yet the ring was marked rung, so the 08:00 a new game holds behind its title

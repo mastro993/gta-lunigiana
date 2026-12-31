@@ -4,11 +4,13 @@
 
 ### Inside a vehicle
 
-From the driver's seat, outside sounds pass the body's insertion loss: 15 dB and a 1.4 kHz lowpass
+From the driver's seat, outside sounds pass the body's insertion loss: 22 dB and a 2 kHz lowpass
 in the closed cabins (every car and the truck), 6 dB and 3.5 kHz in the Ape's cab, open at the back,
 24 dB and 1.2 kHz in a train's cab (`CABIN.atr220`, TUNED: a sealed cab, quieter than a car's, so
 its own 130 dB horn 2.6 m away on the roof reaches the driver at 97.6 dB(A), near TSI Noise's
-95 dB(A) limit in the cab while the horn sounds).
+95 dB(A) limit in the cab while the horn sounds). The closed cabins' loss is fitted to three cars
+of 1972–74 measured with the windows up (BBN for the US DOT, 1977): A-weighted, it takes within
+2 dB of theirs for a rumble, a car passing, speech, a horn, birdsong and rain (`acoustics.test.ts`).
 Sounds of the player's own car are heard from inside it:
 
 - the engine has its own fixed level (68 dB(A), centred, no Doppler), and its voice switches to
@@ -30,8 +32,8 @@ dB(A) at its rated revs under full power, its wheels 72 at 130 km/h, its brakes 
 mix's compression with no loss within half the cab's car of the ears, falling off with distance down
 the train past that (the far pack 43 m back 13 dB under), panned from where it is, Doppler-free, with
 nothing in the way and no ground effect, and dulled by the cab's 1.2 kHz lowpass (the engine voices
-play outside's tone, `inside` false). Heard instead through the cab's 24 dB as the 97 dB sources
-they are outside, compressed by the mix as such, the cab played 24–25 dB under a car's seat: in the
+play outside's tone, `inside` false). Heard instead through the cab's 24 dB as the sources they
+are outside, compressed by the mix as such, the cab played 24–25 dB under a car's seat: in the
 game, idling −53.9 dBFS and under power −37.4 to −37.8, its idling engines 13.8 dB under the wind
 bed. Now, seed 1, the output's level over 3 s: the cab idling at Monzone −31.3 dBFS and under full
 power at 9.8 and 15.5 m/s −14.9 and −14.6, against the Carabinieri car's −28.6 idling and −13.5
@@ -132,7 +134,7 @@ radius is about 2.2 times longer: 7 dB more of spreading):
 | Panda engine at the redline under full load (90) | 580 m | 1.8 km |
 | yelp (90) | 581 m | 1.8 km |
 | moo, a level crossing's bell (92) | 730 m | 2.3 km |
-| an ATR 220's power pack at full power (97) | 1.3 km | 4.1 km |
+| an ATR 220's power pack at full power (99) | 1.6 km | 5.1 km |
 | scream (100) | 1.8 km | 5.8 km |
 | squeal (105) | 3.2 km | 10 km |
 | crash, horn, bell, explosion (115–124), a train's horn (130) | over 10 km | |
@@ -227,7 +229,7 @@ wet = street² · 10^(8/20) · √(r / 10), with r clamped to 2.5–40 m
   as good as dry.
 - **Cabin and beds.** Inside a vehicle the send is a quarter (the cabin's own noise masks the
   tail). The tail comes back from outside, so a sound of the player's own car that skips the
-  cabin sends that much less again (15 dB in the closed cabins, 6 dB in the Ape). The wind, rain,
+  cabin sends that much less again (22 dB in the closed cabins, 6 dB in the Ape). The wind, rain,
   cricket and cicada beds are diffuse already and send nothing, nor do the roof's drumming and thunder,
   whose render holds the valley's roll.
 - **Snow.** Under a full snow cover the send is halved (`REVERB.snow`, 0.5 × the cover): the

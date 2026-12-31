@@ -112,7 +112,10 @@ A train is heard as the sim moves it, car by car (`director/rail.ts`):
   a stall starts afresh. Under 0.5 m/s nothing clacks. So the bogie pairs give the "ta-tak" of a
   train running through a station's switches, 72 ms apart at 130 km/h.
 - **Brakes** squeal from the wheels' place while the train brakes harder than a tenth of its
-  emergency rate below 6 m/s, loudest just before it stands.
+  emergency rate below 6 m/s, loudest just before it stands. Released from holding it (from the
+  full service step, `serviceShare`, or more: standing, the lever's full brake, the emergency
+  brake), their air vents once from the same place, the bus's sigh (`airBrake`): a standing train
+  hisses as it pulls away. Easing off a lighter brake vents nothing.
 - **Horns.** The player's H in the cab holds the high tone from the roof at the nose, through the
   cab; an AI train's `Whistle` plays its honk there, echoing off rock faces.
 - **Tunnels** and **the cab** as above ([Tunnels](propagation.md#tunnels), [Inside a vehicle](hearing.md#inside-a-vehicle)).
