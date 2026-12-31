@@ -600,7 +600,7 @@ The lines inside a footprint where slopes rising at one pitch from all its walls
 _Avoid_: Medial axis (the lines equally far from the walls, curved at a reflex corner), roof graph
 
 **Front**:
-The edge of a building's outline facing the nearest road within 30 m, which holds its door and any shop front.
+The edge of a building's outline facing the nearest road within 30 m, which holds its door and any shop front. It stands on that road, or where the road is a path with no name along a street (a sidewalk, a cycleway), on that street.
 _Avoid_: Facade (any wall), entrance
 
 **Sign**:
