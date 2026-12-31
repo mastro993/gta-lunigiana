@@ -10,15 +10,7 @@ lines lie 2 cm over that ribbon as it is drawn (`roadPieces` in `src/render/line
 ### The ribbon
 
 A mitred section every 2 m and at each vertex, each quad two triangles through its corners, which
-alone read the surface. A section whose corner lies past the corner of the mitre at either end of
-its segment, on the inner side of a sharp bend, is left out: kept, the quad between them folded
-back over itself, and its triangle reached across the mitre over the next segment's ribbon and
-over that segment's painted lines, which read their own segment's ribbon alone (`under`). 7.3 m
-out of the mouth of Via Tavolara's tunnel 205903868, where its approach 205903866 turns 87° on a
-10% fall, the quad before the bend stood 9.6 cm over the centre line past it. Over Lunigiana,
-134 of the lines' 1,415,126 triangles had no piece of their line over their own ribbon at their
-centroid, on 13 roads, and now 74, on 8: two of them at hairpins of 154° and 157°, where the
-mitre is clamped and the carriageways overlap. Where the mesh folds up between them (a ridge along a cell's diagonal, a
+alone read the surface. Where the mesh folds up between them (a ridge along a cell's diagonal, a
 node far off its neighbours), a triangle the terrain would stand more than 2 cm over (`DRAPE_POKE`)
 is cut along the mesh's cell sides and south-west to north-east diagonals and where the profile
 meets the terrain, each piece on the surface (`drape`). `drape` reads the mesh at its nodes inside
@@ -43,6 +35,16 @@ ground under a way's vertex is far off its neighbours the ribbon follows it: the
 whose vertex 38 lies 51 m down a pit in the terrain between vertices at 1,003 and 1,017 m, now
 runs down the pit's face, as the sim walks it, where the face hid it (6.41 m through it; the
 data's: OSM maps the path across the pit).
+
+A section whose corner lies past the corner of the mitre at either end of its segment, on the inner
+side of a sharp bend, is left out: kept, the quad between them folded back over itself, and its
+triangle reached across the mitre over the next segment's ribbon and over that segment's painted
+lines, which read their own segment's ribbon alone (`under`). 7.3 m out of the mouth of Via
+Tavolara's tunnel 205903868, where its approach 205903866 turns 87° on a 10% fall, the quad before
+the bend stood 9.6 cm over the centre line past it. Over Lunigiana, 134 of the lines' 1,415,126
+triangles had no piece of their line over their own ribbon at their centroid, on 13 roads, and now
+74, on 8: two of them at hairpins of 154° and 157°, where the mitre is clamped and the carriageways
+overlap.
 
 ### The painted lines
 

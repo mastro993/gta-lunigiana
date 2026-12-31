@@ -95,9 +95,10 @@ tunnel to its portals along its slope, writes two roads' claims into two windows
 just as into the whole grid, lays a road's bridge of two pieces as one deck (the rail a deck a
 piece), opens a road tunnel's mouths at its approaches' level against a road over it and one beside
 it and holds the grid along an approach's first 5.7 m and its core's round end past them, no other
-node, at the approach's levels (without `end`, the node 4.3 m past them stood 0.87 m off its
-profile), keeps a junction it sets within reach of the short link to a junction set before, and
-holds each
+node, at the approach's levels, on a straight approach and on one turning 87° or 120° 7.3 m out at
+every offset on the grid (held at their end's level, the node 4.3 m past them stood 0.87 m off its
+profile; run on round the bend, its core took nodes beside them), keeps a junction it sets within
+reach of the short link to a junction set before, and holds each
 bound on its own piece where a chain crosses itself (a loop clears its own bridge), cores each piece
 at its own width (a wider piece joined on along its chain leaves the grid beside it as it was: with
 every piece cored at its chain's widest, as before, it fails at node (0, −12)) and holds a tunnel's

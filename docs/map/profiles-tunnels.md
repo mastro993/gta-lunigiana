@@ -21,7 +21,9 @@
   a joint read a car past it off its level (`joints.map-test.ts`).
 - The core's round end past those 5.7 m, out to the core's half-width (5.8 m for a 7 m road), takes
   the approach's levels at each node's foot, as a road's mouth runs its line on along its approach
-  at grade (`end` on its claim), and the hold keeps no other node. Held at the level of the 5.7 m's
+  at grade. The hold keeps no other node: it writes only those within its core of the 5.7 m and of
+  the bore (`holds` on its claim), as the line run on round a sharp bend just past them reached
+  nodes beside them. Held at the level of the 5.7 m's
   end, those nodes stood a flat shelf over a road climbing into its mouth: at the SR445's east mouth
   by Groppoli (552592651), climbing 14.8%, the nodes 8–11 m out stood 0.28–0.78 m over the profile,
   and a bus stopped at the shelf's foot did not move off (`lane-climbs.map-test.ts`). Left to the

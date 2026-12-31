@@ -125,8 +125,8 @@ test("pathApproaches leaves a path at grade whose levels are the ground's or a r
   assert.ok(mouths[0]!.p.z.every((z) => z === 100))
   assert.deepEqual(mouths[0]!.ahead, [0, 0, mouths[0]!.p.x[1]!, 0])
   // Its core's round end at their end's level: the path follows the ground past it (a road's line
-  // runs on, `end`).
-  assert.equal(mouths[0]!.end, undefined)
+  // runs on, its hold kept to the core of its first 5.7 m, `holds`).
+  assert.equal(mouths[0]!.holds, undefined)
 })
 
 // Regression: an approach climbing at its grade toward a slope steeper than it never caught the

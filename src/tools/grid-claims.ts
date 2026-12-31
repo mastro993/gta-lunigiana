@@ -38,11 +38,10 @@ export interface Claim {
    */
   readonly ahead?: readonly [number, number, number, number]
   /**
-   * Where its hold ends and its line runs on (x, y, dx, dy, r): past the line across the point that
-   * way it writes only the nodes within r m of the point, its core's round end, at the levels of the
-   * line run on (a road's mouth: `mouthClaim`).
+   * The only nodes it writes where its line runs on past the stretch it holds (a road's mouth:
+   * `mouthClaim`): those within its core of that stretch, at the levels of the line run on.
    */
-  readonly end?: readonly [number, number, number, number, number]
+  readonly holds?: (x: number, y: number) => boolean
   /** It writes only the nodes where this holds (a run-out's claim, beyond the play area; a mouth's behind it, with `ahead`). */
   readonly writes?: (x: number, y: number) => boolean
   readonly rank: number
@@ -83,7 +82,7 @@ export const replayClaims = (
     // The nodes a core holds past its carriageway's edge: a way sinking under it takes them.
     shoulder = new Uint8Array(owner.length)
   for (const claim of claims) {
-    const { p, core, half, blend, ahead, end, writes, rank, skip, deckEnds, sinks, past, box } =
+    const { p, core, half, blend, ahead, holds, writes, rank, skip, deckEnds, sinks, past, box } =
       claim
     const where =
       ahead === undefined
@@ -100,12 +99,7 @@ export const replayClaims = (
         owner,
         protect,
         (k) => skip[k] === 1,
-        end === undefined
-          ? where
-          : (x, y) =>
-              ((x - end[0]) * end[2] + (y - end[1]) * end[3] <= 0 ||
-                (x - end[0]) ** 2 + (y - end[1]) ** 2 <= end[4] ** 2) &&
-              (where?.(x, y) ?? true),
+        holds === undefined ? where : (x, y) => holds(x, y) && (where?.(x, y) ?? true),
         deckEnds === undefined ? undefined : (k) => deckEnds[k] === 1,
         capped,
         (k) => half[k]!,
@@ -113,6 +107,27 @@ export const replayClaims = (
         shoulder,
         past,
       )
+  }
+}
+
+/**
+ * Whether a node lies within `core` m of the line through the first `behind` points of (`xs`, `ys`)
+ * and the points of `out`, as `flatten` measures a node's distance to a claim's segment.
+ */
+const within = (
+  xs: ReadonlyArray<number>,
+  ys: ReadonlyArray<number>,
+  behind: number,
+  out: { readonly x: ReadonlyArray<number>; readonly y: ReadonlyArray<number> },
+  core: number,
+): ((px: number, py: number) => boolean) => {
+  const lx = [...xs.slice(0, behind), ...out.x],
+    ly = [...ys.slice(0, behind), ...out.y]
+  return (px, py) => {
+    for (let i = 0; i + 1 < lx.length; i++)
+      if (Math.sqrt(segDist2(px, py, lx[i]!, ly[i]!, lx[i + 1]!, ly[i + 1]!).d2) <= core)
+        return true
+    return false
   }
 }
 
@@ -266,11 +281,12 @@ const carriagewayCells = (
  * road in the bore. One beside the bore keeps nothing: the footway 1462688623, 3.7 m off the axis of
  * that tunnel, 1.9 m behind its west mouth, kept its cell and lifted the road out of it 1.4 m.
  * A road's line (with `floor`) runs on along its approach at grade, its core's half-width past those
- * MOUTH m, and past them it writes only its core's round end (`end`), whose nodes take the
- * approach's levels at their foot. Held at the end's level, they stood a shelf up to 0.8 m over the
- * SR445 climbing 14.8% into its tunnel 552592651, where a bus stopped on it did not move off. Left
- * to the claims after it, a path's mouth 5.6 m from the mouth of Cesena's Via San Vito (160396648)
- * took two of them, in its carriageway, 0.9–1.2 m over its profile. A path's hold (`fitApproach`,
+ * MOUTH m, but it writes only the nodes within its core of them and of the bore (`holds`), which
+ * take the approach's levels at their foot: run on round a sharp bend, its core reached beside them.
+ * Held at the end's level, the nodes of its core's round end stood a shelf up to 0.8 m over the SR445
+ * climbing 14.8% into its tunnel 552592651, where a bus stopped on it did not move off. Left to the
+ * claims after it, a path's mouth 5.6 m from the mouth of Cesena's Via San Vito (160396648) took two
+ * of them, in its carriageway, 0.9–1.2 m over its profile. A path's hold (`fitApproach`,
  * no `floor`) keeps the end's level: its path follows the ground past it.
  */
 export const mouthClaim = (
@@ -289,8 +305,7 @@ export const mouthClaim = (
     l = Math.hypot(dx, dy)
   // A road's line runs on along its approach at grade, so its core's round end takes the levels there.
   const core = coreHalf(w, GRID_CELL),
-    on = floor === undefined ? out : stretch(p, k, step, MOUTH + core, atGrade),
-    n = out.x.length - 1
+    on = floor === undefined ? out : stretch(p, k, step, MOUTH + core, atGrade)
   const x = [...on.x],
     y = [...on.y],
     z = [...on.z]
@@ -341,11 +356,7 @@ export const mouthClaim = (
       writes,
     ),
     ahead: [out.x[0]!, out.y[0]!, dx, dy],
-    ...(floor === undefined
-      ? {}
-      : {
-          end: [out.x[n]!, out.y[n]!, out.x[n]! - out.x[n - 1]!, out.y[n]! - out.y[n - 1]!, core],
-        }),
+    ...(floor === undefined ? {} : { holds: within(x, y, x.length - on.x.length, out, core) }),
   }
 }
 
