@@ -25,11 +25,13 @@
 - **The tyres hear a car's skid, not each wheel's.** The sim reports every sliding wheel; the
   audio plays one voice per car, at the most any wheel went past grip, the fastest any slid, on
   the surface of the one furthest past, from the car's centre of mass.
-- **The truck's and the bus's wet hiss is an estimate.** Measurements set no wet-road correction
-  for heavy vehicles, for want of data (Harmonoise D09 §5.5 and §6.10.6), so they take the cars'
-  law: over their darker roll it plays 6.3 dB(A) over dry at 30 km/h, 4.6 at 50 and 3.1 at
-  110, more than a car's 4.3, 3.4 and 2.6. The snow's dull roll and crunch are tuned by rendering,
-  with no recording measured, as sand's are.
+- **Heavy tyres on wet and snowy roads rest on few measurements.** A truck's or a bus's tyres
+  hiss as loud as a car's over their louder roll, so a wet road adds 40–60 % of a car's gain:
+  Freitas et al. 2009 measured one two-axle and one multi-axle truck gaining 7–67 % of what cars
+  did, whole vehicles with their engines. On snow the tyres are tuned by rendering to cars passing
+  (4.1 dB(A) under dry asphalt at 50 km/h and 2.3 at 90, the tyres alone, against Danilevičius et
+  al. 2023's 4.5 and 1.7, whole cars), and heavy tyres take the cars' law, unmeasured. Rutted snow,
+  measured nearly as loud as dry asphalt, sounds as fresh snow does.
 
 ## Propagation and reverb
 
@@ -87,7 +89,7 @@
   clear weather. An open ridge in the usual wind stays at its wind's level.
 - **Owls are rare near villages**, masked there: none was heard at the spawn in 93 s, the two
   within 600 m being 388 and 491 m off behind the village with the Lucido raising the floor. They
-  call in the woods (the director's tests); `OWL`, 90 dB(A), is an estimate.
+  call in the woods (the director's tests).
 - **Thunder through a cabin** loses its 15 dB and 1.4 kHz like any outside sound, though a car body
   passes its lows better.
 - **A flash not heard when it strikes is never thundered**, even if the listener then closes in.
@@ -111,12 +113,15 @@
 - **Estimated levels:** the cicadas' full chorus, 48 dB(A) at the ears in any wood or olive grove:
   the loudest of the Maremma's pinewood sites in late July (47.8 dB at the ground, 1–10 kHz;
   Patterson and Cavallini 1996), where the pinewoods averaged 42.2 and the olive groves 39.0, so
-  the game's groves sing about 9 dB louder than those measured. The rain bed's 64 dB(A) (noise
-  charts: gentle rain under 40, heavy 60–70),
-  the roof's 66 (no in-car measurement found), thunder's 154 (anchored only on 88 dB(A) at 1 km)
-  and the owl's 90. The roof has no model, so the Ape's open cab drums like the Panda's (its 6 dB
-  cab lets the bed outside in louder anyway), and rain on water was tuned by measurement, not by
-  ear.
+  the game's groves sing about 9 dB louder than those measured. The roof's 66 dB(A) (no in-car
+  measurement found) and thunder's 154 (anchored only on 88 dB(A) at 1 km) are
+  estimates too. The roof has no model, so the Ape's open cab drums like the Panda's (its 6 dB cab
+  lets the bed outside in louder anyway), and rain on water was tuned by measurement, not by ear.
+- **The rain bed rises faster than measured rain.** Its law climbs 12 dB a decade of rate where
+  three of four sites measured 8–10, so it plays up to 3 dB under their median in a drizzle and
+  3 dB over at 40 mm/h ([Against measured rain](weather-voices.md#rain)). The sites, two rooftops,
+  a wall among wooden houses and a gravel lot in Japanese towns, differ by 11 dB among themselves
+  at 40 mm/h, and none is a valley's open fields or woods.
 - **Water** loudness at the usual flow comes from width and grade, not from each reach's own
   catchment; a spate moves it by what the rivers carry but keeps the usual flow's colour
   ([A spate's loudness](propagation.md#a-spates-loudness)); the Cascata di Equi is hard-coded.
@@ -188,7 +193,8 @@
   are Ferrero 1972's as commonly quoted, not checked against the original table. A voiced
   fricative's noise does not pulse with the glottis, and a line's loudness does not fall along it.
 - **Some animal levels are estimates:** no measurement at 1 m was found for a moo, a yelp, a yowl,
-  a meow or a hiss.
+  a meow or a hiss. The songbirds play their autumn calls at their spring songs' level (83 dB(A)),
+  the only one measured, and the female owl's "kewick" plays at the male's hoot (92).
 - **An animal's thud plays at a person's height** (1 m), whatever its size.
 - **A conversation's lines are not counted** in the 3 lines and 2 calls that start in a frame.
 
@@ -263,29 +269,32 @@ Sources for the numbers: ISO 9613-1 (air absorption) and ISO 9613-2 (ground effe
 Maekawa's barrier chart (diffraction), Thomas et al. 2013 (reverb in streets and in the open),
 Picaut et al. 2005 (a street's reverb time), Huisman and Attenborough 1991 (forest reverb), Pieren
 and Wunderli 2011 (cliff echoes), Wunderli and Salomons 2009 (forest edges), ITU-R BT.1359 (audio
-lag), D.M. 20/03/1979 (the siren), CNOSSOS-EU (tyre rolling noise), Harmonoise D09 and Freitas et
-al. 2009 (tyres on a wet road), Osborne et al. 2021 and 2022 (a river's sound and its flow), van
-den Doel 2005 (bubbles), Farnell, *Designing Sound* (footsteps,
-wind, rain), Peterson and Barney 1952 (vowel formants), Arnal et al. 2015 (the roughness of
-screams), Dolbear's law (cricket rate) and Friedlander's form of a blast wave (the explosion's
+lag), D.M. 20/03/1979 (the siren), Land Steiermark 2023 (a car door's slam), CNOSSOS-EU (tyre
+rolling noise), Harmonoise D09 and Freitas et
+al. 2009 (tyres on a wet road), Danilevičius et al. 2023 (tyres on snow), Osborne et al. 2021 and
+2022 (a river's sound and its flow), van den Doel 2005 (bubbles), Farnell, *Designing Sound*
+(footsteps, wind, rain), Peterson and Barney 1952 (vowel formants), Arnal et al. 2015 (the roughness
+of screams), Dolbear's law (cricket rate) and Friedlander's form of a blast wave (the explosion's
 crack). For the weather: Few 1969 and Hill 1968 (thunder's string of pearls and its channel),
-Wischmeier and Smith (rain's kinetic energy), Medwin and Nystuen 1992 (rain on water), Albert, CRREL
-(sound over snow), Thomas et al. 2002 (the dawn chorus), the BTO on the tawny owl's calls, and for
-the ash cicada Pinto-Juma et al. 2005 (its song), Patterson and Cavallini 1996 and Patterson et al.
-1997 (its chorus's level and density), ten years of first and last songs in the Maremma (Ecologia
-Balkanica 2014) and Cano-Barbacil and Cano Sánchez 2025 (the air and wind it sings in, Madrid). For
-crashes: crash-pulse durations (Locey et al. 2012, NHTSA fleet data), restitution (Cipriani 2002),
-crumpling's power law (Houle and Sethna 1996), modal synthesis and contact spectra (van den Doel and
-Pai; Chadwick, Zheng and James 2012), PhISEM grain streams (Cook, STK), tempered glass (UN R43 Annex
-5; Nielsen et al. 2009), the W-beam's bands (a highway guard rail's contact-mic recording) and 16
-crash recordings measured for the critique (Freesound CC0/CC BY, BBC Sound Effects for analysis
-only). For speech: Pearsons, Bennett and Fidell 1977 (speech levels), Klatt 1980 and Klatt and Klatt
-1990 (the synthesiser and voice quality), Ferrero 1972 (Italian vowels), Delattre, Liberman and
-Cooper 1955 (consonant transitions), Stevens and Blumstein 1978 (bursts), Jongman, Wayland and Wong
-2000 (fricatives), Fujimura 1962 (nasals), Ladefoged and Maddieson 1996 (the trill), Esposito and Di
-Benedetto 1999, Bertinetto 1981 and D'Imperio and Rosenthall 1999 (Italian durations), Krämer 2009
-(Italian phonotactics), Pellegrino, Coupé and Marsico 2011 (speech rate), Titze 1994 (F0), Xue and
-Deliyski 2001 (elders' voices), Schulman 1989 (shouting), Bachorowski, Smoski and Owren 2001
-(laughter) and Stivers et al. 2009 (turn-taking). For animals: Padilla de la Torre et al. 2015
-(cattle calls), Riede and Fitch 1999 (dogs' vocal tracts), Schötz 2013 (meows), Engenharia Agrícola
-2018 (piglets' squeals) and Rosenberg's glottal pulse.
+Wischmeier and Smith (rain's kinetic energy), Sato et al. 2020 (rain's level outdoors), Medwin and
+Nystuen 1992 (rain on water), Albert, CRREL (sound over snow), Thomas et al. 2002 (the dawn chorus),
+the BTO on the tawny owl's calls, and for the ash cicada Pinto-Juma et al. 2005 (its song),
+Patterson and Cavallini 1996 and Patterson et al. 1997 (its chorus's level and density), ten years
+of first and last songs in the Maremma (Ecologia Balkanica 2014) and Cano-Barbacil and Cano Sánchez
+2025 (the air and wind it sings in, Madrid). For crashes: crash-pulse durations (Locey et al. 2012,
+NHTSA fleet data), restitution (Cipriani 2002), crumpling's power law (Houle and Sethna 1996), modal
+synthesis and contact spectra (van den Doel and Pai; Chadwick, Zheng and James 2012), PhISEM grain
+streams (Cook, STK), tempered glass (UN R43 Annex 5; Nielsen et al. 2009), the W-beam's bands (a
+highway guard rail's contact-mic recording) and 16 crash recordings measured for the critique
+(Freesound CC0/CC BY, BBC Sound Effects for analysis only). For speech: Pearsons, Bennett and Fidell
+1977 (speech levels), Klatt 1980 and Klatt and Klatt 1990 (the synthesiser and voice quality),
+Ferrero 1972 (Italian vowels), Delattre, Liberman and Cooper 1955 (consonant transitions), Stevens
+and Blumstein 1978 (bursts), Jongman, Wayland and Wong 2000 (fricatives), Fujimura 1962 (nasals),
+Ladefoged and Maddieson 1996 (the trill), Esposito and Di Benedetto 1999, Bertinetto 1981 and
+D'Imperio and Rosenthall 1999 (Italian durations), Krämer 2009 (Italian phonotactics), Pellegrino,
+Coupé and Marsico 2011 (speech rate), Titze 1994 (F0), Xue and Deliyski 2001 (elders' voices),
+Schulman 1989 (shouting), Bachorowski, Smoski and Owren 2001 (laughter) and Stivers et al. 2009
+(turn-taking). For animals: Brumm et al. 2025 (songbirds' levels), Lengagne and Slater 2002 (the
+tawny owl's hoot), Padilla de la Torre et al. 2015 (cattle calls), Riede and Fitch 1999 (dogs' vocal
+tracts), Schötz 2013 (meows), Engenharia Agrícola 2018 (piglets' squeals) and Rosenberg's glottal
+pulse.
