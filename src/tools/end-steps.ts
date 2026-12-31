@@ -7,7 +7,7 @@
 // (`atGrade`) steps STEP or more, at a level that everyone on the ground at its foot meets and
 // nobody on the road over it does; but none across the way of someone who walks onto the deck along
 // a road meeting its end, on its centreline or either verge (`waysOnto`), nor on a road at the
-// step's foot, more than a metre in from its carriageway's edge.
+// step's foot, but where the ground over the step covers it clear of its middle.
 import { Ops } from "@typeonce/ritmo-math"
 
 import { segmentDistance } from "../sim/collide.ts"
@@ -29,8 +29,12 @@ import { grownBox, nearBoxes, r1, ringBox } from "./geometry.ts"
 import { segIndex } from "./spatial-index.ts"
 import type { Levelled } from "./walls.ts"
 
+type Point = readonly [number, number]
+
 /** The least step the walls stop, m: under the metre no one is to be lifted (the issue's measure), as a walker crosses an edge at a slant. */
 const STEP = 0.8
+/** A step that lifts someone, m (the issue's measure): a walk along a road's verge that takes one is no way onto its deck. */
+const LIFT = 1
 /**
  * How far past where a deck's walkers go, round its end, the steps are walled, m: the deck's last few metres and the road's
  * first. 1352409596 lifts a walker 6.4 m from its end.
@@ -40,15 +44,16 @@ const ROUND = 6
 const ALONG = 0.25
 /**
  * Where the ground is read across an edge, m off it: where two edges nearly meet, the ground between
- * them is a sliver a few centimetres wide, which still holds whoever steps on it.
+ * them is a sliver a few centimetres wide, which still holds whoever steps on it. Where the edges
+ * of two roads on two levels cross, their surfaces blend into a ramp 0.8 m wide with a flat foot
+ * along each: 0.1 m off the edge of the SS1's (86257908 by Sarzana), 5 m high, it rose under STEP.
  */
-const ACROSS = [-0.1, -0.05, -0.02, 0.02, 0.05, 0.1] as const
+const ACROSS = [-0.15, -0.1, -0.05, -0.02, 0.02, 0.05, 0.1, 0.15] as const
 /**
- * How far in from its carriageway's edge a road at a step's foot may have a wall, m, but no nearer
- * its middle than MIDDLE: that strip lies under the edge of the road over it, whose surface lifted
- * whoever stepped there. Farther in no wall stands on a road.
+ * How near its middle a road at a step's foot may have a wall, m, where it lies under the edge of
+ * the road over it, COVER to one side of the wall, whose surface lifted whoever stepped there: the
+ * motorway 520616095 reaches 5 m in under the end of 100468174. No other wall stands on a road.
  */
-const OVERHUNG = 1
 const MIDDLE = 0.7
 const COVER = 0.25
 /** How far off a wall the walls' check stands someone on a road's middle (map.map-test.ts), m. */
@@ -59,17 +64,26 @@ const UNDER_TOP = ONE_LEVEL + ON_DECK
 const MEETS = ONE_LEVEL - 0.25
 /** How far a piece may stray from the edge it stands along, m. */
 const BENT = 0.05
+/**
+ * How far in from the edge, on the side of the ground over the step, a wall stands, m: as far as the
+ * rounding of its ends to 0.1 m may move them. Rounded outside the edge, a wall pushed whoever
+ * stepped off the path past the end of 314323375 back up onto it.
+ */
+const INSIDE = 0.07
 /** The longest wall piece, m. */
 const PIECE = 4
 /** How far along a road meeting a deck's end the walk onto the deck is tried, and how far onto the deck, m; and its step. */
 const RUN_UP = 6
 const PACE = 0.1
+/** A pace each of eight ways, m. */
+const HEADINGS = Array.from({ length: 8 }, (_, k): Point => [
+  PACE * Ops.cos((k * Math.PI) / 4),
+  PACE * Ops.sin((k * Math.PI) / 4),
+])
 /** How far clear of a walker's body on a way onto a deck the walls stand, m. */
 const SPARE = 0.1
 /** A footing this near a deck's top is on it, m. */
 const ON = 0.05
-
-type Point = readonly [number, number]
 
 /** An end of a deck: where, the deck, and the way along its line there (a unit vector). */
 interface End {
@@ -130,9 +144,9 @@ const beside = (
  * The ways onto the decks from their `ends`, each a point every PACE m within a body's radius of it,
  * with the footing of someone there: along each of `roads` meeting an end, from RUN_UP m back along
  * it to RUN_UP m onto the deck, on its centreline and on either verge, round a bend's corner or
- * straight past it, where the walk (`footZ`)
- * takes no step of a level or more and ends on the deck's top: a
- * road's verge leads onto its deck from as far under it (`ONTO` in deck-walls.ts, issue #246).
+ * straight past it, where the walk (`footZ`) takes no step of LIFT or more, nor would a pace off it
+ * any way (who crosses an edge at a slant takes more of a step than who walks square to it), and
+ * ends on the deck's top.
  */
 const waysOnto = (
   { footZ, roadLevel }: Pick<Ground, "footZ" | "roadLevel">,
@@ -150,8 +164,9 @@ const waysOnto = (
     const way: Array<readonly [number, number, number]> = []
     for (const [x, y] of points) {
       const next = footZ(x, y, z)
-      if (next - z >= ONE_LEVEL) return
+      if (next - z >= LIFT) return
       z = next
+      if (HEADINGS.some(([dx, dy]) => footZ(x + dx, y + dy, z) - z >= LIFT)) return
       way.push([x, y, z])
     }
     const [x, y] = points.at(-1)!
@@ -241,23 +256,21 @@ export const endSteps = (
   const walls: Array<number> = [],
     levels: Array<number> = []
   /**
-   * Whether (x, y) lies on a road, or in a tunnel's bore, whose surface meets a wall of `level`, but in the strip of its edge
-   * that the ground over the step covers (OVERHUNG): there that ground stands STEP or more over it
-   * COVER to one side of the wall along (nx, ny). Never in a tunnel: the hill over it covers all of it, and lifts nobody
-   * off its floor.
+   * Whether (x, y) lies on a road, or in a tunnel's bore, whose surface meets a wall of `level`, but where the ground over the
+   * step covers it, MIDDLE or more off its middle: there that ground, `top` at the step (a sliver narrower than COVER) or COVER
+   * to one side of the wall along (nx, ny), stands STEP or more over it. Never in a tunnel: the hill over it covers all of it,
+   * and lifts nobody off its floor.
    */
-  const driven = (x: number, y: number, level: number, nx: number, ny: number) => {
+  const driven = (x: number, y: number, level: number, nx: number, ny: number, top: number) => {
     const over = Math.max(
+      top,
       atGrade(x + nx * COVER, y + ny * COVER),
       atGrade(x - nx * COVER, y - ny * COVER),
     )
     let on = false
-    rooms.within(x, y, ({ data: road, r }, d2) => {
+    rooms.within(x, y, ({ data: road }, d2) => {
       const z = ground.roadLevel(road, x, y) ?? NaN,
-        strip =
-          roads[road]!.tunnel !== true &&
-          Math.sqrt(d2) >= Math.max(MIDDLE, r - OVERHUNG) &&
-          over - z >= STEP
+        strip = roads[road]!.tunnel !== true && Math.sqrt(d2) >= MIDDLE && over - z >= STEP
       if (strip) return
       // Read a body's reach round the point too, as whoever touches the wall stands off it on a road
       // that climbs.
@@ -272,14 +285,22 @@ export const endSteps = (
     })
     return on
   }
-  /** The walls along `edge`, its points ALONG m apart, where the ground steps across it. */
+  /** The walls along `edge`, its points ALONG m apart, where the ground steps across it: half that long where it does at one point alone. */
   const wall = (edge: ReadonlyArray<Point>) => {
     let run: Array<Point> = [],
+      way: Point = [0, 0],
       level = Infinity,
       highest = -Infinity
     const close = () => {
-      if (run.length > 1) {
-        walls.push(...[...run[0]!, ...run.at(-1)!].map(r1))
+      if (run.length > 0) {
+        const [ax, ay] = run[0]!,
+          [bx, by] = run.at(-1)!,
+          past = run.length > 1 ? 0 : ALONG / 2
+        walls.push(
+          ...[ax - way[0] * past, ay - way[1] * past, bx + way[0] * past, by + way[1] * past].map(
+            r1,
+          ),
+        )
         levels.push(Math.floor(level * 10) / 10)
       }
       run = []
@@ -302,11 +323,14 @@ export const endSteps = (
       ways.within(x, y, ({ data: z }) => {
         open ||= Math.abs(z - under) < ONE_LEVEL
       })
-      // Nor on a road at the step's foot, but where the ground over the step covers its edge.
-      if (open || driven(x, y, under, nx, ny)) return close()
+      // Nor on a road at the step's foot, but where the ground over the step covers it.
+      if (open || driven(x, y, under, nx, ny, top)) return close()
+      const inside = across.indexOf(top) < ACROSS.length / 2 ? -INSIDE : INSIDE,
+        at: Point = [x + nx * inside, y + ny * inside]
       // One level a piece, which all the ground at its foot meets, and along the edge, no chord across
       // its bend, where a body touching the wall would be over the step: else the next starts where it ends.
-      const chord = { ax: run[0]?.[0] ?? x, ay: run[0]?.[1] ?? y, bx: x, by: y }
+      const [fx, fy] = run[0] ?? at,
+        chord = { ax: fx, ay: fy, bx: at[0], by: at[1] }
       if (
         run.length > PIECE / ALONG ||
         (run.length > 0 && Math.max(highest, low) - Math.min(level, under) > MEETS) ||
@@ -316,7 +340,8 @@ export const endSteps = (
         close()
         run = [last]
       }
-      run.push([x, y])
+      run.push(at)
+      way = [(qx - px) / len, (qy - py) / len]
       level = Math.min(level, under)
       highest = Math.max(highest, low)
     })

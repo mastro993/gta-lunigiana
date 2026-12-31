@@ -61,9 +61,7 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   truck, and walk every road meeting its ends onto it, on its centreline and its verges,
   and drive it, each setting out on that road's level and a car leaving out a road that turns 30° or
   more onto the deck (no car turns in place onto a deck), and fail where the walker or the car comes
-  up onto the deck or where a wall with a level shuts an end that led onto it, but at the one end
-  the Lunigiana test lists, which must still fail: the steps bridge 717897184's last end, in a
-  micro-mapped knot of Aulla's part at (−16438, 5072) ([Walls under the
+  up onto the deck or where a wall with a level shuts an end that led onto it ([Walls under the
   decks](../map/walls-under-decks.md)). The build (`deck-walls.ts`) walls every road deck from
   the shipped roads, the platforms and the ground as lowered under the
   decks alone, read through the game's ground model (`build-ground.ts`), so a failure on a new part
@@ -72,8 +70,8 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   pass's: fix that for every deck alike, never with an exception for one bridge or one part but a
   known limit (above).
 - Nobody walking out from under a bridge past its end is lifted a metre or more onto its deck in one
-  step, nor onto the road there: `deck-end-lifts.map-test.ts` and its Cesena and L twins, but at the
-  ends they list, which must still fail ([Walls under the decks](../map/walls-under-decks.md)).
+  step, nor onto the road there: `deck-end-lifts.map-test.ts` and its Cesena and L twins ([Walls
+  under the decks](../map/walls-under-decks.md)).
   The build (`end-steps.ts`) walls every sheer step round a deck's end from the shipped roads and
   the ground alone.
 - What stands on a bridge stays apart from what runs under it:

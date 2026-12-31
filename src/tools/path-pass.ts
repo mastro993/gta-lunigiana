@@ -13,6 +13,7 @@ import {
 } from "../sim/map/kinds.ts"
 import { chainsOf, lifted, type Linear } from "./chains.ts"
 import { CORRIDOR } from "./deck-space.ts"
+import { endFalls } from "./end-falls.ts"
 import type { RoadF, WaterF } from "./features.ts"
 import { lineBox, segDist2, type V } from "./geometry.ts"
 import { coreHalf } from "./grid-claims.ts"
@@ -129,7 +130,8 @@ export const clearancesAtGrade = (
 
 /**
  * Profiles the paths' and steps' bridges and tunnels and fits their approaches, their claims on the
- * grid recorded in the profiler's; returns each pier's deck z by vertex and the approaches.
+ * grid recorded in the profiler's; returns each pier's deck z by vertex, the approaches, and how far
+ * the paths on the ground may fall off a bridge's end (`endFalls`).
  */
 export const pathPass = ({
   roads,
@@ -247,5 +249,6 @@ export const pathPass = ({
   )
   claims.push(...approaches.claims)
   for (const m of approaches.mouths) mouth(m)
-  return { pierZ, approaches }
+  const falls = endFalls(leads, bridgeEnds, nodeZ, ground, (piece) => clears.has(piece))
+  return { pierZ, approaches, falls }
 }

@@ -296,9 +296,21 @@ export const deckClimbs = (map: JoinedMap): Array<string> => {
 const LIFT = 1
 /** The room a walk out past a deck's end starts with, m under the deck's top: over a person's height under its slab, and less than the walls under the decks are there for. */
 const ROOM = [2.75, 8] as const
-/** How far in from the deck's end those walks start, m, and how far apart; where across the deck, as shares of its half width; and their steps, m. */
-const FROM = { near: 1.5, far: 14, every: 0.5, across: [-1, -0.5, 0, 0.5, 1] } as const
+/** How far in from the deck's end those walks start, m, and how far apart; and their steps, m. */
+const FROM = { near: 1.5, far: 14, every: 0.5 } as const
 const PACE = 0.1
+/** A pace each of eight ways, m: who crosses an edge at a slant takes more of a step than who walks square to it. */
+const HEADINGS = Array.from({ length: 8 }, (_, k) =>
+  Vec2.scale({ x: Ops.cos((k * Math.PI) / 4), y: Ops.sin((k * Math.PI) / 4) }, PACE),
+)
+/** Where across the deck those walks start, and where across it 1 m past its end they head, as shares of its half width: at every bridge, and, closer together and out past its verges, at the bridges a test names. */
+const WALKS = {
+  every: { across: [-1, -0.5, 0, 0.5, 1], toward: [-1, 0, 1] },
+  named: {
+    across: [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1],
+    toward: Array.from({ length: 17 }, (_, k) => (k - 8) / 4),
+  },
+} as const
 /** A footing this near a surface is on it, m: where several meet, a body stands on their blend, or on the ground under one it steps up to. */
 const ONTO = 0.5
 /** The most steps one takes: past the far start's distance, sliding along the walls. */
@@ -309,8 +321,10 @@ const PACES = 250
  * onto a road meeting its end: from every start under the deck by either end (FROM) clear of the walls, with ROOM over it, toward
  * three points 1 m past the end, one straight on and one off either edge of the carriageway, sliding along the walls it meets as in
  * the game (`walkBy`). A walker in a bore under the deck is left out: its walls are its own (bore-walls.ts). One line per deck end, its highest lift.
+ * With `ids`, only at those bridges, on many more walks (WALKS).
  */
-export const deckEndLifts = (map: JoinedMap): Array<string> => {
+export const deckEndLifts = (map: JoinedMap, ids?: ReadonlyArray<number>): Array<string> => {
+  const walks = ids === undefined ? WALKS.every : WALKS.named
   const vertices = new Map<string, Array<number>>()
   map.roads.forEach((r, i) => {
     if (r.bridge === true) return
@@ -319,7 +333,10 @@ export const deckEndLifts = (map: JoinedMap): Array<string> => {
       vertices.set(key, [...(vertices.get(key) ?? []), i])
     }
   })
-  return decksOf(map).flatMap((deck) =>
+  const decks = decksOf(map).filter(
+    ({ index }) => ids === undefined || ids.includes(map.roads[index]!.id),
+  )
+  return decks.flatMap((deck) =>
     ([0, deck.z.length - 1] as const).flatMap((end) => {
       const inward = alongFrom(deck.pts, end, end === 0 ? 1 : -1, FROM.far),
         origin = inward[0]!,
@@ -341,11 +358,11 @@ export const deckEndLifts = (map: JoinedMap): Array<string> => {
         return origin
       }
       const length = inward.slice(1).reduce((sum, p, k) => sum + Vec2.distance(inward[k]!, p), 0),
-        goals = [-1, 0, 1].map((side) => under(-1, side * deck.half))
+        goals = walks.toward.map((side) => under(-1, side * deck.half))
       let highest = 0,
         line: string | undefined
       for (let s = FROM.near; s <= length; s += FROM.every)
-        for (const across of FROM.across) {
+        for (const across of walks.across) {
           const start = under(s, across * deck.half),
             from = atGrade(start.x, start.y),
             room = surfaceOf(deck, start.x, start.y).level - from
@@ -519,10 +536,17 @@ export const deckEndsShut = (map: JoinedMap): Array<string> => {
             let free = footZ(from.x, from.y, start),
               onto0 = false,
               off0 = 0,
+              lifted = 0,
               lowest = free,
               beside = -Infinity
             steps.forEach((p, q) => {
+              const was = free
               free = settleFooting(p.x, p.y, free)
+              lifted = Math.max(
+                lifted,
+                free - was,
+                ...HEADINGS.map(({ x, y }) => settleFooting(p.x + x, p.y + y, free) - free),
+              )
               if (q === across) {
                 onto0 = onDeck(p, free)
                 off0 = Math.abs(surfaceOf(deck, p.x, p.y).level - free)
@@ -542,10 +566,12 @@ export const deckEndsShut = (map: JoinedMap): Array<string> => {
                 ]
               continue
             }
-            // A verge dipping ONE_LEVEL under the deck's end on its way (a ditch), or running beside the deck more than BESIDE m
-            // past its end (a road turning back along it), is no way onto it at its end: the walls under the deck meet its walkers
-            // as they meet anyone under or beside the deck.
-            if (verge !== 0 && (top - lowest >= ONE_LEVEL || beside > BESIDE)) continue
+            // A verge dipping ONE_LEVEL under the deck's end on its way (a ditch), running beside the deck more than BESIDE m
+            // past its end (a road turning back along it), or lifting its walker LIFT in a pace any way off it (issue #300), is
+            // no way onto it at its end: the walls under the deck and round its end meet its walkers as they meet anyone under or
+            // beside the deck.
+            if (verge !== 0 && (top - lowest >= ONE_LEVEL || beside > BESIDE || lifted >= LIFT))
+              continue
             let p: Vec2.Vec2 = from,
               footing = footZ(from.x, from.y, start)
             for (const q of steps) {

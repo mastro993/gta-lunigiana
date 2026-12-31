@@ -85,8 +85,7 @@ more than 1 m between two higher points of it: the coast's cycle footbridge 5221
 Fitted at the terrain's level, Aulla Lunigiana station's steps stood 4.1–5.8 m over its underpass at
 their joints, the sidewalk and the footway off two footbridges stood on the SS62's deck 7.7 and 9.9
 m under them, and paths off footbridges over streams 2.5–3.6 m under them, in the bank's carve;
-`deckEndsShut` in the deck checks holds a path approach's deck end shut to the ground beside it, but
-for the steps' bridge 717897184/1065384887 at (−16438, 5072).
+`deckEndsShut` in the deck checks holds a path approach's deck end shut to the ground beside it.
 
 ## Water areas
 
