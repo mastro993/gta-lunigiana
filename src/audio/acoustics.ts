@@ -234,7 +234,7 @@ const L_REF = 120,
 /**
  * The compressed level, dB, that plays at gain 1, a voice's nominal peak (0.5, about −6 dBFS): a running step on stone
  * heard from 1 m (62 dB(A), levels.ts). So the listener's own steps peak near −22 dBFS over a valley near −40 and traffic
- * passing 10 m away near −20; the loudest near sounds (a horn or siren from the seat, a crash a few metres away) go past
+ * passing 10 m away near −20; the loudest near sounds (a horn beside them, a crash a few metres away) go past
  * gain 1 and the master limiter holds them under −1.5 dBFS.
  */
 const FULL_SCALE = L_REF + K * (62 - L_REF)
