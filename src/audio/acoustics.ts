@@ -45,18 +45,15 @@ export interface LineSegment {
  * Level at (x, y) of a polyline of incoherent line sources (§1, exact for any listener position):
  * Lp = 10·log10 Σ 10^(lwᵢ/10)·θᵢ/(4π·dᵢ), dᵢ the distance to segment i's line (clamped to 1 m), with
  * the listener `height` m over or under the polyline, and θᵢ the angle it subtends there; −Infinity
- * for no segments. Also the nearest point on the polyline.
+ * for no segments.
  */
 export const lineLevel = (
   segments: ReadonlyArray<LineSegment>,
   x: number,
   y: number,
   height = 0,
-): { readonly level: number; readonly x: number; readonly y: number } => {
-  let energy = 0,
-    nearest = Number.MAX_VALUE,
-    nx = x,
-    ny = y
+): number => {
+  let energy = 0
   for (const s of segments) {
     const length = Math.hypot(s.bx - s.ax, s.by - s.ay)
     if (length === 0) continue
@@ -67,13 +64,8 @@ export const lineLevel = (
       d = Math.max(1, Math.hypot((x - s.ax) * uy - (y - s.ay) * ux, height))
     energy +=
       (10 ** (s.lw / 10) * (Math.atan2(ta + length, d) - Math.atan2(ta, d))) / (4 * Math.PI * d)
-    const t = Math.min(length, Math.max(0, -ta)),
-      px = s.ax + ux * t,
-      py = s.ay + uy * t
-    const d2 = (px - x) ** 2 + (py - y) ** 2
-    if (d2 < nearest) [nearest, nx, ny] = [d2, px, py]
   }
-  return { level: 10 * Math.log10(energy), x: nx, y: ny }
+  return 10 * Math.log10(energy)
 }
 
 /**

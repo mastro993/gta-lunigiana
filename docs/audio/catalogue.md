@@ -34,7 +34,7 @@ Held every frame they play:
 | `brakes` | `synth/rail.ts`: white noise in three bands of Q 50 at 2.85, 4.1 and 5.6 kHz (squealing discs), juddering with the gust signal ×40 | a train braking over a tenth of its emergency rate, opening up from 6 m/s to a stand (`brakesTargets`), at its wheels | 108.5 (3 m), an ICE3's; at most 2 dB over gain 1 (`MOST_DB.brakes`) |
 | `plBell` | `synth/crossing.ts`: an Italian crossing's bell, measured: one stroke every 1.287 s of twelve partials (1.2–10.3 kHz, two beating doublets), a loop of its steady ring ([Trains and level crossings](vehicles.md#trains-and-level-crossings)) | a road's level crossing from its warning until its arms are down (`crossingAt`), one voice per box at its centre | 92 (0.3 m, raised to the box's posts' distance): at least 90 dB at 1 m (the Wegh eLCSP's data sheet), heard from at least 100 m by law |
 | `trainHorn` | `synth/horns.ts`: EN 15153-2's high tone, 660 Hz, a sawtooth climbing out of a 5 % droop over a 0.12 s attack, voiced at 1.2 kHz | the player holds H in a train's cab | 130 (2 m): TSI's 115–123 dB 5 m ahead, its lower end at 1 m; through the cab 97.6 dB(A) at the ears |
-| `crickets` | `synth/nature.ts`: six Italian tree crickets (*Oecanthus pellucens*) on a 2.6 kHz carrier, chirping at the rate Dolbear's law gives for `celsius`, the air at the ears (once a second at 22 °C; `chirpRate` never slower than the 10 °C rate, so a voice held in the cold still chirps) | open ground outweighs buildings around the ears (`open − built` > 0; a beach's sand and the sea count as no open ground, as a river's gravel and a lake do: `none` in `AMBIENCE`, `places.ts`), in air of 10 °C or more (`echemeRate` > 0) and dry (under 0.1 mm/h) | 42 at the ears at density 1 |
+| `crickets` | `synth/nature.ts`: six Italian tree crickets (*Oecanthus pellucens*) on a 2.6 kHz carrier, chirping at the rate Dolbear's law gives for `celsius`, the air at the ears (once a second at 22 °C; `chirpRate` never slower than the 10 °C rate, so a voice held in the cold still chirps) | open ground outweighs buildings around the ears (`open − built` > 0; a beach's sand and the sea count as no open ground, as a river's gravel and a lake do: `none` in `AMBIENCE`, `places.ts`), from dusk to dawn, July to early November (`cricketActivity`, [Crickets](day-night-weather.md#crickets)), in air of 10 °C or more (`echemeRate` > 0) and dry (under 0.1 mm/h) | 42 at the ears at density 1 |
 | `cicadas` | `synth/cicadas.ts`: eight ash cicadas (*Cicada orni*), each singing its own song, a loop rendered once per context ([Cicadas](weather-voices.md#cicadas)); `density` sets how many sing and how loud | trees stand round the ears (the woods' and the olive groves' share, `trees` in `ambienceAt`) on a hot, sunny, still and dry summer day on low ground (`cicadaActivity`, [Cicadas](day-night-weather.md#cicadas)) | 48 at the ears in the full chorus (`BEDS.cicadas`, estimated) |
 
 ### The scrape
@@ -53,6 +53,11 @@ and the wall's own modes:
 - sheet cladding: a wobbling ring;
 - a tree: a short wood bank.
 
+The road under a car sliding on its roof, a side or its belly is steel over asphalt's stones: a
+hard, bright hit at each stone, 1 cm apart (a 1 kHz patter at 10 m/s, 150–7000 Hz heard directly),
+seams and trim catching every 0.7 m or so, a low bump every 2.5 m, and a level that swings 6 dB as
+the body hops.
+
 Masonry, stone and rock add grit and chips only; masonry is finer and brighter, stone swings
 10 dB at every stone, rock is the harshest. Earth rings nothing: a dirt hiss at 0.8–3 kHz. Glass
 adds a rare shard screech. The judder (the gust signal ×40) shakes the grind and opens the squeal
@@ -69,3 +74,20 @@ crash: centroid 1.5–1.8 kHz, band flatness 0.33–0.51, octaves within 5 dB fr
   0.36–0.45, octaves within 6 dB from 125 Hz to 2 kHz;
 - the rail is the tonal one (band flatness 0.18–0.31);
 - a tree is the darkest (1.5 kHz), earth sits at 2.4 kHz and glass at 3.8 kHz.
+
+The road is set against recordings of its own, analysed and not shipped. Centroids are
+magnitude-weighted over 100 Hz–10 kHz, kurtosis is of the samples (3 for Gaussian noise), and 4 and
+8 kHz are octave levels re the loudest octave (measured 2026-12-31, the game's in Edge, two seeds):
+
+| Sound | Centroid | 4 kHz | 8 kHz | Kurtosis |
+|---|---|---|---|---|
+| a car skidding on its belly on cement (Freesound 675481, CC0, seconds 3–8) | 3.9 kHz | 0 dB | −1 dB | 4.2 |
+| an oil drum dragged on concrete (Freesound 452647, CC0, seconds 1–3.5) | 2.5 kHz | −10 dB | −11 dB | 6.2 |
+| the road at 12 m/s | 3.2 kHz | −2 dB | −7 dB | 6.2–6.5 |
+| the road at 6 m/s | 2.8 kHz | −6 dB | −10 dB | 5.1–5.8 |
+| a rendered wall at 12 m/s | 1.9–2.0 kHz | −7 dB | −23 dB | 3.6–3.7 |
+
+No recording of a car's body on asphalt itself was found under a licence that allows its use: the
+patter's spacing is asphalt's macrotexture (0.5–50 mm wavelengths, ISO 13473; one aggregate about
+10 mm in Huang and Mei 2011), and a tool's tip on a street (Freesound 555373, CC BY, 4.5 kHz)
+is as bright.

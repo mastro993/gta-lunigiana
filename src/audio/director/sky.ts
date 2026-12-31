@@ -3,11 +3,12 @@
  * world part applies: the masking floor falls from the rural day's to the night's as dusk ends;
  * songbirds sing by the sun (a dawn chorus before sunrise, a last round at dusk, nothing at night)
  * and fall quiet in rain; the tawny owl calls once it is dark; the ash cicadas sing on hot, sunny,
- * still summer days on low ground; the wind blows as much harder as the
- * weather's does, in its gusts; and rain is heard as a bed outside and as the roof's drumming inside
- * a car, both kept out deep in a road tunnel and the bed fainter under a wide deck. Under the
- * defaults the director's tests use (a 10:10 sun 22° up, dry, the usual wind) each
- * law is the identity, so the day sounds as it did before the weather.
+ * still summer days on low ground, and the tree crickets take over from them at dusk, until dawn,
+ * from July into autumn; the wind blows as much harder as the weather's does, in its gusts; and rain
+ * is heard as a bed outside and as the roof's drumming inside a car, both kept out deep in a road
+ * tunnel and the bed fainter under a wide deck. Under the defaults the director's tests use (a 10:10
+ * sun 22° up, dry, the usual wind) each law but the insects' is the identity, so the day sounds as it
+ * did before the weather.
  *
  * @module audio/director/sky
  */
@@ -46,11 +47,53 @@ export const birdActivity = (sun: number, morning: boolean, rain: number): numbe
 export const owlActivity = (sun: number, rain: number): number =>
   (1 - smoothstep(-6, -2, sun)) * (1 - smoothstep(0.5, 4, rain))
 
+/** A season's course, each a month and day: singing starts after `first`, is at its fullest from `full` to `fading`, and is over by `last`. */
+interface Season {
+  readonly first: readonly [number, number]
+  readonly full: readonly [number, number]
+  readonly fading: readonly [number, number]
+  readonly last: readonly [number, number]
+}
+
+/** How far into `season` the Rome calendar day `day` (days since 1 January 1970) is, 0…1: 0 out of it, 1 at its fullest. */
+const inSeason = (season: Season, day: number): number => {
+  const { year } = civilFromDays(day),
+    on = ([month, date]: readonly [number, number]) => daysFromCivil(year, month, date)
+  return (
+    smoothstep(on(season.first), on(season.full), day) *
+    (1 - smoothstep(on(season.fading), on(season.last), day))
+  )
+}
+
+/**
+ * When the tree crickets (*Oecanthus pellucens*) sing: adults from late June, most of them in August and September, the last to
+ * the end of October and a few later (France's and Switzerland's records; Thuringia's to mid-October, one in late November).
+ */
+const CRICKET_SEASON = {
+  first: [6, 25],
+  full: [8, 1],
+  fading: [10, 1],
+  last: [11, 10],
+} as const satisfies Season
+
+/**
+ * How full the tree crickets' chorus is, 0…1, on the Rome calendar day `day` with the sun `sun`° up: in their season, by the
+ * light alone (Pfeifer 2001), so none by day, the first as the sun nears the horizon (2° up; first songs were noted from 7° up to
+ * 2° under), all of them once it is 5° under and all night, and at dawn the same way back.
+ */
+export const cricketActivity = (day: number, sun: number): number =>
+  inSeason(CRICKET_SEASON, day) * (1 - smoothstep(-5, 2, sun))
+
 /**
  * When the ash cicadas sing in Tuscany: from the first songs (5 June) to a full chorus (1 July), and from 20 August thinning to
  * the last (15 September), month and day (the Maremma's first and last song over ten years, 5–10 June and 8–15 September).
  */
-const CICADA_SEASON = { first: [6, 5], full: [7, 1], fading: [8, 20], last: [9, 15] } as const
+const CICADA_SEASON = {
+  first: [6, 5],
+  full: [7, 1],
+  fading: [8, 20],
+  last: [9, 15],
+} as const satisfies Season
 /**
  * The air they start singing in, °C: by day from `day`, with the sun down from `dusk` (Madrid, 2018–2024: 24.8 on average,
  * 20.2–27.2), the chorus full `full` °C warmer; the sun under `night`° stills them. A wind from `calm` to `gale` m/s quiets them (none
@@ -88,15 +131,10 @@ export interface CicadaWeather {
  * Each condition thins it smoothly, so a cloud or a cooling evening thins the chorus rather than stopping it at once.
  */
 export const cicadaActivity = (at: CicadaWeather): number => {
-  const { year } = civilFromDays(at.day),
-    on = ([month, day]: readonly [number, number]) => daysFromCivil(year, month, day)
-  const season =
-    smoothstep(on(CICADA_SEASON.first), on(CICADA_SEASON.full), at.day) *
-    (1 - smoothstep(on(CICADA_SEASON.fading), on(CICADA_SEASON.last), at.day))
   const { day, dusk, full, night, calm, gale, low, high, overcast } = CICADA_AIR,
     onset = dusk - (dusk - day) * smoothstep(0, 10, at.sun)
   return (
-    season *
+    inSeason(CICADA_SEASON, at.day) *
     smoothstep(onset, onset + full, at.celsius) *
     smoothstep(night, 0, at.sun) *
     (1 - (1 - overcast) * smoothstep(0.3, 1, at.cloud)) *
