@@ -215,10 +215,9 @@ export const cutAtBridges = (
 }
 
 /**
- * Where track crosses over a road tunnel near one of the tunnel's mouths, a square about the crossing reaching `half` m across
- * the road's centreline either way (and twice that along it, past the track's way through at down to 27° off square), for
- * `cutAtBridges` to make the track a bridge over it: at grade, the track's own cells and its bed would bury that mouth. Main's
- * OSM track lay over the middle of the residential underpass at s 6324.6 and buried both its mouths; on the CTR's, 1.8 m
+ * Where track crosses over a road tunnel near one of the tunnel's mouths, a rectangle about the crossing reaching `half` m
+ * across the road's centreline either way (and past the track's way through along it: `squaresWhere`), for `cutAtBridges` to
+ * make the track a bridge over it: at grade, the track's own cells and its bed would bury that mouth. Main's OSM track lay over the middle of the residential underpass at s 6324.6 and buried both its mouths; on the CTR's, 1.8 m
  * further south, a car drove in at the north mouth, met the bank over the south one and was thrown 80 m up. A crossing counts
  * within `reach` m (`half` unless given) of an end along the tunnel, and only of an end that is a mouth (`mouths`, both
  * unless given).
@@ -252,7 +251,12 @@ export const spanned = (
   bridged: (x: number, y: number) => boolean,
 ): Array<Polygon> => squaresWhere(lines, crossed, (c) => bridged(c.x, c.y))
 
-/** A square about each crossing of `lines` with each of `crossed` that `keep` says, reaching `half` across it (twice that along it). */
+/**
+ * A rectangle about each crossing of `lines` with each of `crossed` that `keep` says, reaching `half` m across it either way,
+ * and along it `half` m past where that line leaves those `half` m (twice `half` at most: a line down to 45° off square). At
+ * twice `half` for every line, the one about a siding over Sarzana's subway by its mouth cut the main track 17 m on into a
+ * bridge, and with no bed there the ground fell from under the platform beside it.
+ */
 const squaresWhere = (
   lines: ReadonlyArray<ReadonlyArray<V>>,
   crossed: ReadonlyArray<{ readonly pts: ReadonlyArray<V>; readonly half: number }>,
@@ -267,15 +271,18 @@ const squaresWhere = (
     return lines.flatMap((line) =>
       crossings(line, pts).flatMap((c) => {
         if (!keep(c, s, half)) return []
-        const { tx, ty } = pointAt(pts, s, c.sb)
+        const { tx, ty } = pointAt(pts, s, c.sb),
+          sin = sinAt(line, pts, c.sa, c.sb)
+        const along =
+          half * Math.min(2, 1 + Math.sqrt(1 - Math.min(1, sin) ** 2) / Math.max(sin, 1e-9))
         const corner = (a: number, b: number) => [c.x + tx * a - ty * b, c.y + ty * a + tx * b]
         return [
           [
             [
-              ...corner(-2 * half, -half),
-              ...corner(2 * half, -half),
-              ...corner(2 * half, half),
-              ...corner(-2 * half, half),
+              ...corner(-along, -half),
+              ...corner(along, -half),
+              ...corner(along, half),
+              ...corner(-along, half),
             ],
           ],
         ]

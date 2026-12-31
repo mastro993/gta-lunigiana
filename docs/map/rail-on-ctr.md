@@ -38,7 +38,8 @@ platform.
 spline fitted to the track's vertices, its ends held, simplified to 0.05 m. The CTR draws a bend
 with a vertex every 12–21 m turning 2–5.5°, and on those vertices the track, the rails drawn on it
 and a train's cars turned at each. The curve lies at most 0.5 m off them, inside the survey's 1:2000
-accuracy, and turns under 3° at a vertex, about what the map's 0.1 m grid leaves. Every OSM vertex
+accuracy, and turns about 3° at most at a vertex, what the map's 0.1 m grid leaves, but at a switch
+([the corners left](limits-terrain-roads-rail.md#the-rail-is-the-ctrs-where-the-ctr-maps-it-and-osm-disagrees-at-gragnola)). Every OSM vertex
 with an id gets one position, which the roads, the water and the stops sharing that id take too: its
 foot on the CTR track, or for a level-crossing node the point where the rail crosses its road, slid
 along the road by less than half the road segment (the build throws otherwise). A road that only
@@ -126,7 +127,8 @@ still cross at-grade track, each sharing a culvert vertex with it (797865758 kee
 a CTR bridge). A level crossing inside such a polygon stops the build (none is). A bridge reaches
 past what it spans as OSM's do (`spanned` in `rail-spans.ts`): where the track crosses a wide stream
 or a main road under a CTR bridge, a rectangle about the crossing joins the polygons, reaching the
-line's half width and its margin across it either way and twice that along it (`squaresWhere`): the CTR's 6.7 m bridge over the Canale di
+line's half width and its margin across it either way, and as much along it past where the track
+leaves that width, twice it at most (`squaresWhere`): the CTR's 6.7 m bridge over the Canale di
 Campiglia by Gassano, its stream crossing 1.3 m from the east end, left the track past that end 1.2
 m over the stream's protected bed.
 
@@ -135,9 +137,12 @@ m over the stream's protected bed.
 **Over an underpass's mouth** (`underpasses` in `rail-spans.ts`): where the track crosses a
 drivable road's tunnel within reach of one of its mouths, a rectangle about the crossing joins the
 CTR's bridge polygons, reaching the road's core half width plus a cell's diagonal (w/2 + 2.3 m +
-5.7 m) across its centreline either way and twice that along it, so the track is a bridge there: at grade, the track's own
+5.7 m) across its centreline either way, so the track is a bridge there: at grade, the track's own
 cells (rank 2 beats a residential road's 3) and its bed held the mouth's grid nodes at the rail's
-level. Over the residential underpass 698940836 at s 6324.6 the CTR's track runs 1.8 m south of
+level. Along the tunnel it reaches as much past where the track leaves that width, so a track farther
+from the mouth stays at grade: reaching twice the width along it for every track, the rectangle about
+a siding over Sarzana's subway (309041252) cut the main track 17 m on into a bridge, the ground
+beside it fell into the subway's stairs and the island platform lost 24 m of its length. Over the residential underpass 698940836 at s 6324.6 the CTR's track runs 1.8 m south of
 OSM's: OSM's had buried both its mouths 5.1–5.5 m under the bank, the CTR's only the south one,
 5.4 m, so a car drove in at the open north mouth, met the bank and was thrown about 80 m up. Both
 that tunnel and the track underpass 696231810 now open at both mouths at their floors' level

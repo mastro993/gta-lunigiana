@@ -1,7 +1,7 @@
 // OSM's rail moved onto the CTR's surveyed track centrelines: each OSM track is matched to CTR
-// tracks (rail-match.ts); matched runs take the CTR's own vertices; an unmatched run between two
-// matched ones (a tunnel) moves OSM's by a displacement interpolated between their ends and is
-// smoothed onto the CTR's headings there (rail-smooth.ts), one towards a chain end keeps OSM's
+// tracks (rail-match.ts); matched runs take the curve the CTR's vertices sample (`smoothTrack`); an
+// unmatched run between two matched ones (a tunnel) moves OSM's by a displacement interpolated
+// between their ends and is smoothed onto the CTR's headings there (rail-smooth.ts), one towards a chain end keeps OSM's
 // shape, moved as its last matched sample; every OSM vertex with an id gets one position, which the
 // roads (level crossings, rail-crossings.ts), the water (culverts) and the stops sharing that id
 // take too; bridges keep what they span and at-grade track becomes a bridge where the CTR maps one

@@ -48,7 +48,7 @@ edge as the Parma–La Spezia's does: one line between them. Seven lines here:
   3423.2), in the Galleria del Lupacino, to Aulla Lunigiana's track 4, its stop 13949044083 at
   (−12215.7, 6354.9) on OSM way 426008617, a terminus. Its speed limits are OSM's `maxspeed`,
   pieces with one limit merged: 140 km/h through the Lupacino to s 873.7, 85 to Equi Terme's stop
-  (s 5979.9), 80 to Gragnola's track-2 stop (s 12016.8), 85 to s 22904.5 and 75 to s 25861.4;
+  (s 5979.9), 80 to Gragnola's track-2 stop (s 12016.1), 85 to s 22904.1 and 75 to s 25860.7;
   the last 18.7 m (1571417875) carries no limit.
 - **1, Milano–Livorno**: from the Borgallo tunnel's end at the Emilia border (−25612.5,
   32107.8), down the Pontremolese's down track through Aulla Lunigiana and Santo Stefano di Magra,
@@ -57,7 +57,7 @@ edge as the Parma–La Spezia's does: one line between them. Seven lines here:
 - **2, Parma–La Spezia**: from the same point (−25612.5, 32107.8) on the down track
   through Pontremoli, Filattiera, Villafranca-Bagnone, Aulla
   Lunigiana, Santo Stefano di Magra and Vezzano Ligure, over the crossovers at Vezzano's west
-  throat (106.6 m OSM tags no limit on, s 21085.6–21192.2) to the west edge's westbound track
+  throat (106.6 m OSM tags no limit on, s 47318.9–47425.5) to the west edge's westbound track
   (−19751.5, −4562.6).
 - **3, La Spezia–Pietrasanta**: the Genova–Pisa's eastbound track from the
   west edge (−19743.3, −4490.3) through Vezzano Ligure and Sarzana to the south-east terminal
@@ -122,9 +122,8 @@ same `deadEnds` the lines' walk keeps out of), else a `loop`: Gragnola's track 1
 Pieve San Lorenzo's loop (13), Aulla's track 5 and the Lucca branch north of the terminus to the
 north throat are loops; Gragnola's stub, Monzone's siding (two), Equi Terme's five pieces and
 Pieve San Lorenzo's yard (11, its track only the CTR has among them) are sidings. Lunigiana holds
-497 running, 169 loop and 79 siding pieces (432, 167 and 77 before the coast's part; with
-Sarzana's part's lines along OSM's train routes; 34 loop and 28 siding pieces before that part). OSM's `service` tags play no part, so an
-OSM passing loop or siding gets its kind the same way.
+653 running, 200 loop and 122 siding pieces. OSM's `service` tags play no part, so an OSM passing
+loop or siding gets its kind the same way.
 
 ## Platforms
 

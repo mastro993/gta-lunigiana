@@ -86,7 +86,9 @@ OSM's vertices at most, and the Galleria del Lupacino, at the line's end, is OSM
 1.6–1.7 m. Pieve San Lorenzo's yard siding 621942965 ends at the loop's switch, 0.9 m off its CTR
 track, and the CTR draws two of the yard's tracks 2 m apart up to its east switch (5875295216), so
 the line jogs 2 m sideways there, and short pieces between two switches in a yard keep their
-corners. The CTR is from 2019: Monzone's and Equi Terme's old sidings may since have been lifted.
+corners. So does a line where it changes track at a switch: 9.1° at Vezzano Ligure's west throat
+(−19650, −4234) and 7.1° at Villafranca-Bagnone's south one (−14537, 14478). Elsewhere no vertex
+turns more than 5.4°, and most of the 6–36 a line has over 3° turn less than 4°. The CTR is from 2019: Monzone's and Equi Terme's old sidings may since have been lifted.
 The Via Castel dell'Aquila track-2 crossing slides 1.60 m of a 3.26 m road segment, 0.03 m inside
 the half-segment guard, so an OSM edit there can stop the build. Where a road runs beside the line
 above it (Via Riolo), the rail bed leaves the road's ribbon up to 0.8 m over the terrain at its

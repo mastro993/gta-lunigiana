@@ -1,4 +1,5 @@
-// Smoothing of the rail where no CTR track guides it between two stretches it does (tunnels):
+// Smoothing of the rail. The CTR's tracks are fitted as the curves their vertices sample
+// (`smoothTrack`). Where no CTR track guides the rail between two stretches it does (tunnels),
 // OSM draws those curves with few vertices (a 16° bend at the Terma tunnel's north portal), so the
 // displaced OSM line is replaced by a smoothing spline that keeps its ends and, through two anchor
 // points beyond each end, the CTR track's heading there. Elsewhere OSM's own corners are rounded
@@ -189,9 +190,10 @@ const ROUND_OFF = 1.5
 const ROUND_RADIUS = 500
 /**
  * A vertex nearer a sharper corner beside it than this, m, sets the curve no heading: OSM's nodes lie 0.68 m off the track at
- * the median, so a chord this short gives its heading to about ±5.5° (√2 × 0.68 m over 10 m), under ROUND_TURN. It slides
- * onto the curve through the others instead: held there, the Pontremolese's bridge 842172344, 4.3 m on from an 11.4° corner
- * and in line with the straight after it, took the whole turn in its 4.3 m, a bend of 107.4 m over 20 m chords.
+ * the median, so a chord this short gives its heading to about ±5.5° (√2 × 0.68 m over 10 m), as much as a
+ * whole corner of the bends OSM draws. Those bends' own vertices, 15–30 m apart, are out of its reach and stay. It slides onto
+ * the curve through the others instead: held there, the Pontremolese's bridge 842172344, 4.3 m on from an 11.4° corner and in
+ * line with the straight after it, took the whole turn in its 4.3 m, a bend of 107.4 m over 20 m chords.
  */
 const ROUND_NEAR = 10
 /** The spline is sampled every this many m or less before it is simplified. */
@@ -267,9 +269,9 @@ export const roundCorners = (
  * by its index in `pts`). A corner whose curve through its neighbours would bow more than ROUND_OFF off a segment of it is
  * no point on the track OSM traced but where two of its straights meet, too long to say where the track bends between them:
  * the track follows an arc inside it from one straight to the other, the widest up to ROUND_RADIUS that passes the corner
- * within ROUND_OFF and takes at most half of either straight, and the corner goes to its foot on it (`slid` too). The Pontremolese's tunnels north
- * of Aulla turn 9° at 946219202 and 3810624666 between straights of 143–257 m, which no curve through their far vertices
- * rounds within ROUND_OFF: left at a point, the turn was a bend of 127.6 m over 20 m chords.
+ * within ROUND_OFF and takes at most half of either straight, and the corner goes to its foot on it (`slid` too). The
+ * Pontremolese's tunnels north of Aulla turn 9° at 946219202 and 3810624666 between straights of 143–257 m, which no curve
+ * through their far vertices rounds within ROUND_OFF: left at a point, the turn was a bend of 127.6 m over 20 m chords.
  */
 const roundThrough = (
   pts: ReadonlyArray<V>,
