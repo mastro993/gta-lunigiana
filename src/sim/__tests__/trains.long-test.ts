@@ -2,16 +2,16 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { HostClock } from "@typeonce/ritmo"
-import { Keyboard } from "@typeonce/ritmo-browser"
 import { Determinism } from "@typeonce/ritmo-devtools"
 import { Ops } from "@typeonce/ritmo-math"
 
-import { bindings, Game, KeyboardInput, makeRuntime, setup, update } from "../index.ts"
+import { Game, PlayerInput, makeRuntime, setup, update } from "../index.ts"
 import { MAP } from "../map/index.ts"
 import { LAYOVER } from "../rail/dispatch.ts"
 import { DRAWN_RUN, pointAt, speedAt } from "../rail/lines.ts"
 import { DWELL, LONG_TUNNEL, WHISTLE_LEAD } from "../rail/service.ts"
 import { aiTrain, groundTo, placeTrains, RIOLO, stopOf } from "../rail/testing.ts"
+import { scripted } from "../testing-controls.ts"
 import { jsonSave, stage, start } from "../testing.ts"
 import { atMonzone, entering, LENGTH, line, railway, S, service, toRiolo, TRIP } from "./railway.ts"
 
@@ -69,9 +69,7 @@ test("trains: determinism: a train leaving Monzone over Via Riolo, one arriving 
     ({ hostClock }) => {
       const made = makeRuntime({
         seed: 7,
-        services: Game.Runtime.services(
-          Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
-        ),
+        services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted())),
         debug: { hostClock },
       })
       if (!made.ok) throw new Error(JSON.stringify(made.error))

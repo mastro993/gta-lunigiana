@@ -1,13 +1,10 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Keyboard } from "@typeonce/ritmo-browser"
-
 import {
-  bindings,
   Game,
   Impact,
-  KeyboardInput,
+  PlayerInput,
   makeRuntime,
   type PoseValue,
   setup,
@@ -27,6 +24,7 @@ import {
   RIOLO,
   setCrossing,
 } from "../../sim/rail/testing.ts"
+import { scripted } from "../../sim/testing-controls.ts"
 import { stage } from "../../sim/testing.ts"
 import { Audio, audio, DrawnView } from "../index.ts"
 import { heardCrossings, heardTrain, railImpact, trainRevs } from "../rail.ts"
@@ -139,7 +137,7 @@ const listen = (at: PoseValue, trains: ReadonlyArray<ReturnType<typeof aiTrain>>
   const made = makeRuntime({
     seed: 1,
     services: Game.Runtime.services(
-      Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
+      Game.Runtime.service(PlayerInput, scripted()),
       Game.Runtime.service(Audio, { hear: (heard: Heard) => frames.push(heard) }),
       Game.Runtime.service(DrawnView, { yaw: 0 }),
     ),

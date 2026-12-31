@@ -5,14 +5,12 @@ import { test } from "node:test"
 import {
   ahead,
   behind,
-  bindings,
   CROSSINGS,
   entryClear,
   FillTrains,
   Game,
   KEEP_BEHIND,
-  Keyboard,
-  KeyboardInput,
+  PlayerInput,
   L,
   LENGTH,
   listener,
@@ -22,6 +20,7 @@ import {
   railStep,
   railway,
   S,
+  scripted,
   SetTrains,
   SHARED,
   sharedPart,
@@ -150,9 +149,7 @@ test("service, two lines on one track: a new game stands their first trains on p
   for (let seed = 1; seed <= 3; seed++) {
     const made = makeRuntime({
       seed,
-      services: Game.Runtime.services(
-        Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
-      ),
+      services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted())),
     })
     assert.ok(made.ok)
     const runtime = made.value

@@ -2,7 +2,6 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { HostClock } from "@typeonce/ritmo"
-import { Keyboard } from "@typeonce/ritmo-browser"
 import { Determinism } from "@typeonce/ritmo-devtools"
 import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
@@ -10,14 +9,13 @@ import { clearOf } from "../body.ts"
 import { randomAnimal } from "../fauna.ts"
 import {
   Animal,
-  bindings,
   Dead,
   Down,
   Follows,
   Footing,
   Game,
   Honk,
-  KeyboardInput,
+  PlayerInput,
   makeRuntime,
   Motion,
   Pedestrian,
@@ -31,7 +29,8 @@ import { wallsNear } from "../map/index.ts"
 import { noTrains } from "../rail/testing.ts"
 import { laneOf, lanePoint, laneSide, roadOf, walkIndex, walkSide } from "../route.ts"
 import { animal, pedestrian } from "../spawning.ts"
-import { BATTISTI, jsonSave, LOOK, rolling, stage, start, type Timeline } from "../testing.ts"
+import { scripted, type Timeline } from "../testing-controls.ts"
+import { BATTISTI, jsonSave, LOOK, rolling, stage, start } from "../testing.ts"
 import { beast, FARM, listening, MEADOW } from "./farms.ts"
 
 test("a cat runs from the player walking by, and a free dog barks at him, at most every few seconds", () => {
@@ -192,9 +191,7 @@ test("determinism: a walk about the farm with its animals replays bit for bit", 
     ({ hostClock }) => {
       const made = makeRuntime({
         seed: 11,
-        services: Game.Runtime.services(
-          Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, walkabout)),
-        ),
+        services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted(walkabout))),
         debug: { hostClock },
       })
       if (!made.ok) throw new Error(JSON.stringify(made.error))
