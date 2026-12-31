@@ -139,7 +139,11 @@ its 39, 26, 18, 23 and 10%. The rest of the broadleaf takes the inventory's shar
 (`REST`): the robinia 43% of it below 200 m and 16% at 200–400 m, the hop-hornbeam 15–29% from
 200 m up, the alder 9% below 200 m and a fifth over 1000 m, the hazel, ash and the like up to 14%,
 and the chestnut the rest; on the built map they stand within 5 points of the inventory's shares of
-all the woods' trees in each band (`trees.map-test.ts`). The 19 holm-oak points the inventory
+all the woods' trees in each band from 200 m up (`trees.map-test.ts`). Below 200 m the robinia and
+the chestnut stand at 22 and 21% of the woods' trees against the inventory's 15.6 and 14.8%: its
+poplars and willows away from the banks (10% of its points there, 0.5% of the map's trees) and part
+of its oaks (41% against the map's 33.5%) are drawn as the rest of the broadleaf, which the two
+share as the inventory's points do. The 19 holm-oak points the inventory
 holds in the 14 Lunigiana comuni (Aulla, Fosdinovo, Podenzana, Mulazzo and Casola, 100–600 m) are
 left out, so no holm oak stands in Tuscany's woods. A tree out of the woods is a chestnut 7 times
 in 10 and else the rest of the broadleaf (`OPEN_CHESTNUT`, a design value: no source names those

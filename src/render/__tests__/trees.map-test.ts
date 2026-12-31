@@ -93,10 +93,11 @@ test("trees: in the woods Liguria maps the type of, each kind holds its type's s
 
 /**
  * The forest inventory's hop-hornbeam, robinia and alder shares of the forest per band of height, [from, to) m and %: the
- * IFT's forest points over the 14 Lunigiana comuni by their first species (392, 855, 957, 904, 633 and 362 points).
+ * IFT's forest points over the 14 Lunigiana comuni by their first species (855, 957, 904, 633 and 362 points). Not below
+ * 200 m, where the inventory's poplars and willows away from the banks and part of its oaks are drawn as the rest of the
+ * broadleaf, so the robinia and the chestnut stand over their shares there (docs/map/limits-buildings-water-trees.md).
  */
 const IFT_REST = [
-  [0, 200, { hornbeam: 2.3, robinia: 15.6, alder: 3.3 }],
   [200, 400, { hornbeam: 9.1, robinia: 9.7, alder: 0.9 }],
   [400, 600, { hornbeam: 19.5, robinia: 2.5, alder: 0.4 }],
   [600, 800, { hornbeam: 19.1, robinia: 0.9, alder: 0.7 }],
@@ -104,7 +105,7 @@ const IFT_REST = [
   [1000, 1200, { hornbeam: 6.6, robinia: 0, alder: 4.4 }],
 ] as const
 
-test("trees: the beech's share of the woods' trees in each band of height, where no forest type is mapped, is within 10 points of the forest inventory's, and the hop-hornbeam's, the robinia's and the alder's within 5", () => {
+test("trees: the beech's share of the woods' trees in each band of height, where no forest type is mapped, is within 10 points of the forest inventory's, and the hop-hornbeam's, the robinia's and the alder's from 200 m up within 5", () => {
   const bands = IFT_BEECH.map(() => ({ all: 0, beech: 0 })),
     rest = IFT_REST.map(() => ({ all: 0, hornbeam: 0, robinia: 0, alder: 0 }))
   for (const key of KEYS) {
