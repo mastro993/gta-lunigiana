@@ -8,8 +8,15 @@
   1.55 dB (1.19 dB on the same pass before the weather, revving less), a laden truck 3 m away
   3.75 dB (3.67 before), and a truck's and a Panda's honks 12–15 m away up to 5.8 dB. The
   weather's own sounds took none; the player's own horn and siren, held at their 2 dB cap, take
-  none alone and at most 0.5 dB over their engine at full load, 1.1 on the tractor
+  none alone and at most 0.7 dB over their engine at full load, 1.1 on the tractor
   ([Calibration and mix](calibration.md#the-calibration-table)).
+- **A cabin's balance is a car's only on the whole.** Its flat 22 dB under a 2 kHz lowpass takes,
+  A-weighted, within 2 dB of what cars measured with the windows up for any kind of sound
+  ([Inside a vehicle](hearing.md#inside-a-vehicle)), but band by band it is off: the cars let the
+  bass under 250 Hz through 3–8 dB louder (14 dB of loss at 63 Hz against 22), 1 kHz 5 dB softer
+  (27.5 against 22.3) and 8 kHz 14 dB louder (32 against 46). So thunder's and an engine's rumble
+  through a cabin is thinner than in a car, and a horn's middle louder. The cars measured were
+  three from 1972–74; a newer car's body may keep out more.
 - **Beds against traffic.** Compressing the beds at their level lifts a quiet valley more than a
   car 10 m away (whose 20 dB of spreading stays physical): a car cruising past 10 m away stands
   some 10 dB over a village street's bed on the meter and 6 dB over a meadow's, not the physical
@@ -25,11 +32,13 @@
 - **The tyres hear a car's skid, not each wheel's.** The sim reports every sliding wheel; the
   audio plays one voice per car, at the most any wheel went past grip, the fastest any slid, on
   the surface of the one furthest past, from the car's centre of mass.
-- **The truck's and the bus's wet hiss is an estimate.** Measurements set no wet-road correction
-  for heavy vehicles, for want of data (Harmonoise D09 §5.5 and §6.10.6), so they take the cars'
-  law: over their darker roll it plays 6.3 dB(A) over dry at 30 km/h, 4.6 at 50 and 3.1 at
-  110, more than a car's 4.3, 3.4 and 2.6. The snow's dull roll and crunch are tuned by rendering,
-  with no recording measured, as sand's are.
+- **Heavy tyres on wet and snowy roads rest on few measurements.** A truck's or a bus's tyres
+  hiss as loud as a car's over their louder roll, so a wet road adds 40–60 % of a car's gain:
+  Freitas et al. 2009 measured one two-axle and one multi-axle truck gaining 7–67 % of what cars
+  did, whole vehicles with their engines. On snow the tyres are tuned by rendering to cars passing
+  (4.1 dB(A) under dry asphalt at 50 km/h and 2.3 at 90, the tyres alone, against Danilevičius et
+  al. 2023's 4.5 and 1.7, whole cars), and heavy tyres take the cars' law, unmeasured. Rutted snow,
+  measured nearly as loud as dry asphalt, sounds as fresh snow does.
 
 ## Propagation and reverb
 
@@ -87,9 +96,7 @@
   clear weather. An open ridge in the usual wind stays at its wind's level.
 - **Owls are rare near villages**, masked there: none was heard at the spawn in 93 s, the two
   within 600 m being 388 and 491 m off behind the village with the Lucido raising the floor. They
-  call in the woods (the director's tests); `OWL`, 90 dB(A), is an estimate.
-- **Thunder through a cabin** loses its 15 dB and 1.4 kHz like any outside sound, though a car body
-  passes its lows better.
+  call in the woods (the director's tests).
 - **A flash not heard when it strikes is never thundered**, even if the listener then closes in.
 - **The snow cover at the ears stands for the whole path**: its loss and the halved reverb send
   (thunder, aloft, is spared both).
@@ -111,12 +118,15 @@
 - **Estimated levels:** the cicadas' full chorus, 48 dB(A) at the ears in any wood or olive grove:
   the loudest of the Maremma's pinewood sites in late July (47.8 dB at the ground, 1–10 kHz;
   Patterson and Cavallini 1996), where the pinewoods averaged 42.2 and the olive groves 39.0, so
-  the game's groves sing about 9 dB louder than those measured. The rain bed's 64 dB(A) (noise
-  charts: gentle rain under 40, heavy 60–70),
-  the roof's 66 (no in-car measurement found), thunder's 154 (anchored only on 88 dB(A) at 1 km)
-  and the owl's 90. The roof has no model, so the Ape's open cab drums like the Panda's (its 6 dB
-  cab lets the bed outside in louder anyway), and rain on water was tuned by measurement, not by
-  ear.
+  the game's groves sing about 9 dB louder than those measured. The roof's 66 dB(A) (no in-car
+  measurement found) and thunder's 154 (anchored only on 88 dB(A) at 1 km) are
+  estimates too. The roof has no model, so the Ape's open cab drums like the Panda's (its 6 dB cab
+  lets the bed outside in louder anyway), and rain on water was tuned by measurement, not by ear.
+- **The rain bed rises faster than measured rain.** Its law climbs 12 dB a decade of rate where
+  three of four sites measured 8–10, so it plays up to 3 dB under their median in a drizzle and
+  3 dB over at 40 mm/h ([Against measured rain](weather-voices.md#rain)). The sites, two rooftops,
+  a wall among wooden houses and a gravel lot in Japanese towns, differ by 11 dB among themselves
+  at 40 mm/h, and none is a valley's open fields or woods.
 - **Water** loudness at the usual flow comes from width and grade, not from each reach's own
   catchment; a spate moves it by what the rivers carry but keeps the usual flow's colour
   ([A spate's loudness](propagation.md#a-spates-loudness)); the Cascata di Equi is hard-coded.
@@ -188,7 +198,8 @@
   are Ferrero 1972's as commonly quoted, not checked against the original table. A voiced
   fricative's noise does not pulse with the glottis, and a line's loudness does not fall along it.
 - **Some animal levels are estimates:** no measurement at 1 m was found for a moo, a yelp, a yowl,
-  a meow or a hiss.
+  a meow or a hiss. The songbirds play their autumn calls at their spring songs' level (83 dB(A)),
+  the only one measured, and the female owl's "kewick" plays at the male's hoot (92).
 - **An animal's thud plays at a person's height** (1 m), whatever its size.
 - **A conversation's lines are not counted** in the 3 lines and 2 calls that start in a frame.
 

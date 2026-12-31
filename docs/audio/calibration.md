@@ -168,8 +168,10 @@ before the pan, and a panned one lower):
   clutch's launch through the gears, load 1) reads a median of −14.4 (Panda, peaks −13.2) and
   −13.4 to −13.7 (Giulia, peaks −10.2 to −10.6);
 - the loudest near sounds go past gain 1 and the master limiter holds them near −2 dBFS: a honk
-  10 m away, and the door slam and starter heard from the seat (the player's own horn and siren
-  play at their 2 dB cap, above);
+  10 m away, and the door slam and starter heard from the seat;
+- the player's own horn and siren, which through the cabin's 22 dB would play 4.4 and 3.0 dB over
+  gain 1, play at their 2 dB cap (above). In the Carabinieri car at the start of `?seed=3` the
+  siren reads a median of −16.7 dBFS on the meter (−28.7 before it) and the limiter takes nothing;
 - crashes, as the sample peak of either channel. Within about 15 m in the open a crash's way
   would play it more than 8 dB over gain 1 (the player's own comes 21–26 dB over, no cabin, 2–3 m
   from the contact point), so its direct sound plays at that cap: in Chrome (single renders, the
@@ -223,7 +225,7 @@ through the real voices, emitters, mixer and limiter:
 | under the west flank's rock (782 m): 40 mm/h, a 12 m/s gale with gusts of 2.3, a bolt 150–390 m off every 5 s and in-cloud flashes | replayed | −3.5 / −5.4 dBFS | 0.67 dB (0.33 % of blocks over 0.5 dB, none over 1) |
 | the same without thunder echoes | replayed | −5.3 / −6.2 dBFS | 0.06 dB |
 | the same with a bolt every 2 s | replayed | | 0.54 dB |
-| inside the Panda, 60 mm/h | replayed | | 0.35 dB |
+| inside the Panda, 60 mm/h, through a 15 dB cabin (today's 22 dB lets less in) | replayed | | 0.35 dB |
 | the weather and the valley alone (rain, roof, wind, thunder, crickets, water, birds, bells), 60 s of storm, seeds 2 and 3 | replayed | −7.0 and −8.7 dBFS | 0.00 dB |
 
 The knee starts at −9 dBFS and the threshold is −6, so the rain's loudest ticks reach the knee and
