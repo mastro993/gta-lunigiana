@@ -74,12 +74,13 @@ export const Person = Descriptor.ConstructedComponent(
 /** A Person value. */
 export type Look = Descriptor.Descriptor.Value<typeof Person>
 /** What a pedestrian is doing; see `Pedestrian`. */
-const MOODS = ["walk", "chat", "look", "shock", "gather", "flee"] as const
+const MOODS = ["walk", "wait", "chat", "look", "shock", "gather", "flee"] as const
 /** A pedestrian's mood. */
 export type Mood = (typeof MOODS)[number]
 /**
  * A non-player person and what it is doing until step `until`, about the point (fx, fy):
  * - `walk`: along its route; it stops to chat only from step `until` on;
+ * - `wait`: standing, facing (fx, fy): a shop's door, on an errand;
  * - `chat`: standing, talking with the person at (fx, fy);
  * - `look`: standing, watching (fx, fy) in alarm: a speeding car, a crash, a horn, someone running away;
  * - `shock`: frozen, hands to the head, at a death at (fx, fy);

@@ -1,19 +1,16 @@
 import { Clock, type Descriptor } from "@typeonce/ritmo"
 import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
-import { carClear, clearOf, wallsAlong } from "../body.ts"
+import { carClear } from "../body.ts"
 import { destroyed } from "../damage.ts"
-import { FAUNA } from "../fauna.ts"
-import { firstFooting, settleFooting } from "../footing.ts"
+import { firstFooting } from "../footing.ts"
 import { atGrade, roadLevel } from "../map/ground.ts"
 import { graph } from "../map/index.ts"
-import { peopledIndex, residentsAlong, residentsNear } from "../population/density.ts"
-import { indoors } from "../population/farms.ts"
+import { residentsNear } from "../population/density.ts"
 import { type Member, outShare, partiesHome } from "../population/outings.ts"
 import { PARKED } from "../population/parked.ts"
-import { type Follower, randomParty } from "../population/parties.ts"
+import { type Placed, placeParties, TRIES, WALKING } from "../population/placing.ts"
 import { pickModel, trafficTarget, type When } from "../population/traffic-demand.ts"
-import { offTrack } from "../rail/bodies.ts"
 import { nearCrossing } from "../rail/roads.ts"
 import {
   cruiseFor,
@@ -26,11 +23,9 @@ import {
   nextTrafficEdge,
   roadOf,
   trafficIndex,
-  walkSide,
 } from "../route.ts"
 import {
   Animal,
-  type AnimalValue,
   Autopilot,
   CarInput,
   Damage,
@@ -40,7 +35,6 @@ import {
   Footing,
   Game,
   GameClock,
-  type Look,
   Motion,
   Parked,
   Pedestrian,
@@ -52,7 +46,6 @@ import {
   Rng,
   Roam,
   Route,
-  type RouteValue,
   STEP,
   Time,
   Traffic,
@@ -60,7 +53,6 @@ import {
 } from "../schema.ts"
 import { romeDay } from "../sky/calendar.ts"
 import { animal, pedestrian, randomColor, trafficCar } from "../spawning.ts"
-import { PERSON_RADIUS } from "../tuning.ts"
 import type { VehicleModel } from "../vehicles.ts"
 import { VIEW_REACH } from "../view.ts"
 import { GIVE_UP_STEPS } from "./pedestrians.ts"
@@ -82,7 +74,7 @@ export const TRAFFIC = {
   perTick: 2,
 } as const
 /**
- * Pedestrians, in parties: at most `max` living people, spawned out of view (`spawn` m away) on the streets people live on, despawned
+ * Pedestrians, in parties: at most `max` living people, spawned out of view (`spawn` m away) where the hour sends them (`placeParties`), despawned
  * beyond `despawn` m (the dead too), or beyond `unseen` m (out of view) when blocked for good or over the hour's count; a party's
  * followers out of view go with their leader. `max` is the first prototype's ceiling. Fivizzano's walled centre at (−526, 8474)
  * would put 37 out at the busiest hour (`peopleOut`) and the cap holds it at 22; everywhere else the most is 19, in Gragnola's
@@ -111,184 +103,32 @@ export const peopleOut = (x: number, y: number, when: When): number =>
     PEDESTRIANS.max,
     Math.round(residentsNear(x, y, PEDESTRIANS.despawn) * RESIDENTS_OUT * outShare(when)),
   )
-/** Spots tried for a party before giving up on its slot (until the next period, or in the first fill, for good). */
-const TRIES = 4
-/** Everyone spawns calm: walking, or talking with the neighbour at `other.pose` for `other.seconds` from step `step`. */
-const talking = (
-  other: { readonly pose: Vec2.Vec2; readonly seconds: number } | undefined,
-  step: number,
-) =>
-  other === undefined
-    ? ({ mood: "walk", until: 0, fx: 0, fy: 0 } as const)
-    : ({
-        mood: "chat",
-        until: step + Math.round(other.seconds * STEP.hz),
-        fx: other.pose.x,
-        fy: other.pose.y,
-      } as const)
-
-/** One who walks with a party's leader, placed: its look, its spot and its place beside the leader (see `Follows`). */
-interface Beside<L> {
-  readonly look: L
-  readonly pose: PoseValue
-  readonly side: number
-  readonly back: number
-}
-/** A neighbour placed face to face with a party's leader, talking for `seconds`: its look, spot and own way home. */
-interface Facing {
-  readonly look: Look
-  readonly pose: PoseValue
-  readonly route: RouteValue
-  readonly seconds: number
-}
-/** A party placed on a street: its leader's look, spot and route, the followers that found room beside it, and a neighbour talking. */
-interface Placed {
-  readonly leader: Look
-  readonly pose: PoseValue
-  readonly route: RouteValue
-  readonly people: ReadonlyArray<Beside<Look>>
-  readonly dog?: Beside<AnimalValue>
-  readonly neighbour?: Facing
-}
 /**
- * A placed party's company once its leader is out as `leader`, each kind of draft in its own list: the neighbour talking with the
- * leader, the followers beside it and the dog on a lead, on the leader's route's level.
+ * A placed party's drafts once its leader is out as `leader`, each kind in its own list: those talking with the leader, the
+ * followers beside it and the dog on a lead, on the leader's route's level.
  */
-const company = (
-  party: Placed,
-  leader: Descriptor.Descriptor.Value<typeof Follows>["leader"],
-  step: number,
-) => {
-  const { neighbour, dog } = party
-  return {
-    neighbours:
-      neighbour === undefined
-        ? []
-        : [
-            pedestrian(
-              neighbour.look,
-              neighbour.pose,
-              neighbour.route,
-              talking({ ...neighbour, pose: party.pose }, step),
+const company = (party: Placed, leader: Descriptor.Descriptor.Value<typeof Follows>["leader"]) => ({
+  talkers: party.talkers.map((t) => pedestrian(t.look, t.pose, t.route, t.start)),
+  followers: party.people.map((f) =>
+    Game.Command.extend(pedestrian(f.look, f.pose, party.leader.route, WALKING), [
+      Follows,
+      { leader, side: f.side, back: f.back },
+    ]),
+  ),
+  dogs:
+    party.dog === undefined
+      ? []
+      : [
+          Game.Command.extend(
+            animal(
+              party.dog.look,
+              party.dog.pose,
+              firstFooting(party.dog.pose.x, party.dog.pose.y, party.leader.route),
             ),
-          ],
-    followers: party.people.map((f) =>
-      Game.Command.extend(pedestrian(f.look, f.pose, party.route, talking(undefined, step)), [
-        Follows,
-        { leader, side: f.side, back: f.back },
-      ]),
-    ),
-    dogs:
-      dog === undefined
-        ? []
-        : [
-            Game.Command.extend(
-              animal(dog.look, dog.pose, firstFooting(dog.pose.x, dog.pose.y, party.route)),
-              [Follows, { leader, side: dog.side, back: dog.back }],
-            ),
-          ],
-  }
-}
-/** Two neighbours talking stand this far apart along the verge, m (about a conversation's distance). */
-const FACE_TO_FACE = 1.1
-/**
- * A follower comes out only where its footing is within this of its leader's, m: on the leader's level, never past the edge of
- * a bridge's deck or a raised road onto the ground under it, where it would stay as the leader walked on.
- */
-const SAME_LEVEL = 0.5
-
-/**
- * Up to `slots` parties to bring out `band` m from the player at `at` while fewer than `target` are out (`out` now), each on a
- * spot out of the houses, clear of walls and off the railway's track at grade (`TRIES` spots a party), on a street drawn by the
- * residents along it. A party whose leader is the last the target lets out leaves home the followers and neighbour that do not
- * fit, so the count never goes over it.
- */
-const placeParties = (
-  random: Random.Random,
-  at: Vec2.Vec2,
-  band: readonly [number, number],
-  out: number,
-  target: number,
-  slots: number,
-): Array<Placed> => {
-  const far = (p: Vec2.Vec2, range: number) => Vec2.distanceSquared(p, at) > range * range
-  const free = (p: Vec2.Vec2, r: number) =>
-    far(p, band[0]) &&
-    !indoors(p.x, p.y) &&
-    clearOf(wallsAlong("land", p.x, p.y, 0, 0, 1), p.x, p.y, r) &&
-    offTrack(p.x, p.y)
-  const streets = peopledIndex.around(at.x, at.y, band)
-  const placed: Array<Placed> = []
-  let people = out
-  for (let slot = 0; slot < slots && people < target; slot++)
-    for (let k = 0; k < TRIES; k++) {
-      // The streets more people live on fill first; one by a lone house or two is not in `peopledIndex`, so it stays empty.
-      const edge = random.weighted(streets, residentsAlong)
-      if (edge === undefined) break
-      const forward = random.next() < 0.5
-      const lane = laneOf(edge, forward)
-      const side = walkSide(roadOf(edge)) * (random.next() < 0.5 ? 1 : -1)
-      const along = random.range(0, lane.length)
-      const spot = lanePoint(lane, along, side)
-      // The edge's midpoint is in the band, but the spot may not be.
-      if (far(spot, band[1]) || !free(spot, PERSON_RADIUS)) continue
-      const party = randomParty(random)
-      const angle = Ops.atan2(lane.dy, lane.dx),
-        level = firstFooting(spot.x, spot.y, { edge, forward, side })
-      people++
-      // A follower stands at its place beside the leader, or the mirror of it where that is taken or off the leader's level; with
-      // room for neither it stays home.
-      const beside = <L>(f: Follower<L>, r: number): Beside<L> | undefined =>
-        [f.side, -f.side]
-          .map((s) => ({
-            look: f.look,
-            pose: { ...lanePoint(lane, along - f.back, side + s), angle },
-            side: s,
-            back: f.back,
-          }))
-          .find(
-            (p) =>
-              free(p.pose, r) &&
-              Math.abs(settleFooting(p.pose.x, p.pose.y, level) - level) < SAME_LEVEL,
-          )
-      const followers: Array<Beside<Look>> = []
-      for (const f of party.people) {
-        const place = beside(f, PERSON_RADIUS)
-        if (place === undefined || people >= target) continue
-        followers.push(place)
-        people++
-      }
-      const dog = party.dog && beside(party.dog, FAUNA.dog.radius * party.dog.look.size)
-      // A neighbour stands a step up the verge, facing the leader; when they part, each walks on away from the other: the neighbour
-      // up the lane, the leader back down it (the same verge, travelled the other way).
-      const facing =
-        party.neighbour && people < target
-          ? { ...lanePoint(lane, along + FACE_TO_FACE, side), angle: angle + Math.PI }
-          : undefined
-      const neighbour =
-        party.neighbour !== undefined && facing !== undefined && free(facing, PERSON_RADIUS)
-          ? {
-              look: party.neighbour.look,
-              pose: facing,
-              route: { edge, forward, side },
-              seconds: party.neighbour.seconds,
-            }
-          : undefined
-      if (neighbour !== undefined) people++
-      const route =
-        neighbour === undefined ? { edge, forward, side } : { edge, forward: !forward, side: -side }
-      placed.push({
-        leader: party.leader,
-        pose: { ...spot, angle },
-        route,
-        people: followers,
-        dog,
-        neighbour,
-      })
-      break
-    }
-  return placed
-}
+            [Follows, { leader, side: party.dog.side, back: party.dog.back }],
+          ),
+        ],
+})
 
 /**
  * Whether a traffic car of `model` may be brought out at `pose`, its wheels at `z` (m a.s.l.), the vehicles `taken` standing about:
@@ -309,7 +149,8 @@ export const roomFor = (
  * Every half second, keeps the world around the player alive: as much traffic as the place, the hour
  * and the kind of day call for (`trafficTarget`) on random traffic edges, in the kinds their setting
  * draws (`pickModel`), and as many people as live nearby and the hour puts out (`peopleOut`) in
- * parties on the streets they live on, spawning out of view; both despawn once far behind, or out of
+ * parties, each out for what the hour draws (`placeParties`): a walk on the streets they live on, an
+ * errand at a shop's door, an evening at a bar or in a square; spawning out of view, both despawn once far behind, or out of
  * sight when stuck for good (never the player's own car), and traffic or parties over the target go
  * out of sight, the farthest first; no traffic comes while `PARKED` + `TRAFFIC.max` vehicles stand. Destroyed vehicles go once
  * out of sight (a parked car's in `PopulateParked`); the dead count for nobody and go once far behind.
@@ -500,22 +341,27 @@ export const Populate = Game.System(
     for (const { entity, data } of queries.leashed.each())
       if (left(Game.Entity.id(data.follows.get().leader), data.pose.get())) commands.despawn(entity)
 
+    // Those still out, whom a venue's spot must be clear of.
+    const staying = new Set(members.filter((m) => m.person && !home.has(m.leader)).map((m) => m.id))
+    const stood = peds
+      .filter(({ entity }) => staying.has(entity.id))
+      .map(({ data }) => data.pose.get())
     for (const party of placeParties(
       random,
       at,
       PEDESTRIANS.spawn,
-      people,
-      crowd,
-      PEDESTRIANS.perTick,
+      when,
+      { out: people, target: crowd, slots: PEDESTRIANS.perTick },
+      step,
+      stood,
     )) {
+      const { leader: first } = party
       const leader = Game.Entity.handle(
-        commands.spawn(
-          pedestrian(party.leader, party.pose, party.route, talking(party.neighbour, step)),
-        ),
+        commands.spawn(pedestrian(first.look, first.pose, first.route, first.start)),
         Pedestrian,
       )
-      const { neighbours, followers, dogs } = company(party, leader, step)
-      for (const draft of neighbours) commands.spawn(draft)
+      const { talkers, followers, dogs } = company(party, leader)
+      for (const draft of talkers) commands.spawn(draft)
       for (const draft of followers) commands.spawn(draft)
       for (const draft of dogs) commands.spawn(draft)
     }
@@ -526,7 +372,7 @@ export const Populate = Game.System(
 export const FILL_NEAR = 4
 
 /**
- * Setup: as many people as live around the player's start are out at the hour (`peopleOut`), in parties on the streets they live on, from
+ * Setup: as many people as live around the player's start are out at the hour (`peopleOut`), in parties where the hour sends them (`placeParties`), from
  * `FILL_NEAR` m of the player to the edge of `Populate`'s spawn band, so the player sees the village peopled from the first
  * frame; the title card hides them coming. `Populate` then keeps it so.
  */
@@ -560,23 +406,24 @@ export const FillPeople = Game.System(
     const at = found.value.data.pose.get()
     const { step } = resources.time.get()
     const random = Random.draw(resources.rng)
-    const target = peopleOut(at.x, at.y, romeDay(resources.clock.get().seconds))
+    const when = romeDay(resources.clock.get().seconds)
+    const target = peopleOut(at.x, at.y, when)
     for (const party of placeParties(
       random,
       at,
       [FILL_NEAR, PEDESTRIANS.spawn[1]],
-      0,
-      target,
-      PEDESTRIANS.max,
+      when,
+      { out: 0, target, slots: PEDESTRIANS.max },
+      step,
+      [],
     )) {
+      const { leader: first } = party
       const leader = Game.Entity.handle(
-        commands.spawn(
-          pedestrian(party.leader, party.pose, party.route, talking(party.neighbour, step)),
-        ),
+        commands.spawn(pedestrian(first.look, first.pose, first.route, first.start)),
         Pedestrian,
       )
-      const { neighbours, followers, dogs } = company(party, leader, step)
-      for (const draft of neighbours) commands.spawn(draft)
+      const { talkers, followers, dogs } = company(party, leader)
+      for (const draft of talkers) commands.spawn(draft)
       for (const draft of followers) commands.spawn(draft)
       for (const draft of dogs) commands.spawn(draft)
     }

@@ -51,12 +51,19 @@ import {
 } from "./senses.ts"
 
 /** How strong each mood is: a stimulus takes over only a mood it ranks at least as high as, unless that mood has run out. */
-const RANK = { walk: 0, chat: 1, look: 2, gather: 3, shock: 4, flee: 5 } as const satisfies Record<
-  Mood,
-  number
->
+const RANK = {
+  walk: 0,
+  wait: 1,
+  chat: 1,
+  look: 2,
+  gather: 3,
+  shock: 4,
+  flee: 5,
+} as const satisfies Record<Mood, number>
+/** The calm moods: walking, waiting at a shop's door, chatting. */
+const CALM: ReadonlySet<Mood> = new Set(["walk", "wait", "chat"])
 /** The moods a stimulus or a follow-up sets, which followers copy from their leader. */
-const reacting = (mood: Mood): boolean => mood !== "walk" && mood !== "chat"
+const reacting = (mood: Mood): boolean => !CALM.has(mood)
 
 /** Whole steps in `seconds` of data (a random duration). */
 const stepsOf = (seconds: number): number => Math.max(1, Math.round(seconds * STEP.hz))
