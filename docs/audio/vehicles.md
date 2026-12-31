@@ -120,6 +120,11 @@ A train is heard as the sim moves it, car by car (`director/rail.ts`):
   (6.0 dB over gain 1 in the 225 m tunnel past Monzone, as just before it), where the wind bed had
   blown as loud as them and the ground effect, both ends of the path under the terrain, had taken
   4.5 dB of them.
+- **The crew door.** Getting into a train's cab plays its door opening and closing 0.7 s later where
+  the player now sits, heard through no cab, as a car's door is; getting out plays it where they
+  stand. It is the truck's steel cab door (`CREW_DOOR` in `director/vehicles.ts`), the nearest
+  analogue, at a car door's 82 dB(A) at 1 m: no train's crew door is measured. No starter plays:
+  the power packs idle whoever drives.
 - **Hits** with trains crash as steel ([Data flow](data-flow.md#data-flow)): a car into a train, two trains, a
   buffer stop; a person or an animal a train strikes thuds, groans or cries out as from a car.
 

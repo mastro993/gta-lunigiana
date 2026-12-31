@@ -37,8 +37,8 @@ power at 9.8 and 15.5 m/s −14.9 and −14.6, against the Carabinieri car's −
 with W held and −42.4 on foot at the start; the idling pack plays 9 dB over the wind bed. The horn
 plays from the roof 2.6 m ahead through the cab (8.5 dB over gain 1; −12.1 dBFS held). A car the
 player's train strikes crashes as the player's own car's crash (open, at its cap) and grinds along
-it as their own scrape. Getting in and out of a train plays no door and no starter (its engines
-idle already).
+it as their own scrape. Getting in and out of a train plays its crew door as a car's door plays,
+and no starter (its engines idle already).
 
 ### Masking and proximity
 

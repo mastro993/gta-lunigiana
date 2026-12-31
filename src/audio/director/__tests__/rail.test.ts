@@ -117,6 +117,50 @@ test("the player hears their own train through its cab: its engines from under t
   assert.ok(director.held().get("rails:1")!.at.cutoff <= 1200)
 })
 
+test("getting into a train's cab and out of it, its steel crew door opens and closes as a car's does, heard bare", () => {
+  const director = rig(),
+    door = beside(OPEN - 2.5, 2),
+    cab = beside(OPEN - 2.5, 0)
+  const onFoot = () =>
+    world(door, { trains: [train(1, OPEN)], people: [person(1, door, { player: true })] })
+  const riding = () => world(cab, { trains: [train(1, OPEN, {}, true)] }, 1)
+  const slams = () =>
+    director
+      .take("door")
+      .flatMap((p) =>
+        p.sound.kind === "door"
+          ? [{ ...p.sound, delay: p.delay, bare: p.at.cutoff > 1200, db: gainToDb(p.at.gain) }]
+          : [],
+      )
+  director.hear(onFoot())
+  assert.deepEqual(slams(), [])
+  director.hear(riding())
+  const getIn = slams()
+  assert.deepEqual(
+    getIn.map(({ kind, model, open, delay, bare }) => ({ kind, model, open, delay, bare })),
+    [
+      { kind: "door", model: "truck", open: true, delay: 0, bare: true },
+      { kind: "door", model: "truck", open: false, delay: 0.7, bare: true },
+    ],
+  )
+  director.hear(riding(), 30)
+  assert.deepEqual(slams(), [], "riding on")
+  director.hear(onFoot())
+  const getOut = slams()
+  assert.deepEqual(
+    getOut.map((s) => [s.model, s.open]),
+    [
+      ["truck", true],
+      ["truck", false],
+    ],
+  )
+  // Beside the ears either way, as a car's door is. Regression: from the cab it played from a person's height over the
+  // listener's footing, 1.8 m from the ears, 5 dB under the door getting out.
+  assert.ok(Math.abs(getIn[0]!.db - getOut[0]!.db) < 0.5, `${getIn[0]!.db} ${getOut[0]!.db}`)
+  // Its power packs idle whoever drives: no starter.
+  assert.equal(director.take("ignition").length, 0)
+})
+
 // Regression: heard through the cab's 24 dB as the 97 dB sources they are outside, compressed by the mix,
 // the train's own engines idled 13.8 dB under the wind bed and the cab played 24–25 dB under a car's seat.
 test("from its cab the player's own train idles about as loud as a car's own engine idles, over the wind, and runs louder", () => {

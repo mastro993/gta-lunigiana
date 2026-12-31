@@ -145,7 +145,7 @@ before the pan, and a panned one lower):
 - the loudest near sounds go past gain 1 and the master limiter holds them near −2 dBFS: the
   player's own horn and siren (about 19 and 17.5 dB over, so the limiter takes up to 11 dB and the
   rest of the mix dips while they sound), a honk 10 m away, and the door slam and starter heard
-  from the seat;
+  from the seat (a train's crew door 12 dB over, getting into the cab at Monzone, `?seed=1`, and out);
 - crashes, as the sample peak of either channel. Within about 15 m in the open a crash's way
   would play it more than 8 dB over gain 1 (the player's own comes 21–26 dB over, no cabin, 2–3 m
   from the contact point), so its direct sound plays at that cap: in Chrome (single renders, the
