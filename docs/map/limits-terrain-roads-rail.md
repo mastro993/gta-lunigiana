@@ -146,7 +146,7 @@ the build lowers the ground under them ([Profiles: terrain under carriageways an
 Where a deck lies on the ground near its ends (an OSM bridge drawn over the bank, the SP59's by
 Vinca for its first 13 m) the ground stays in its slab, the slab's sides buried, and in the
 triangles of the drawn mesh at a deck's very ends its approach's ground holds: there a footbridge's
-end, which takes the elevation model's point, can sit under the ground beside it (0.9 m at
+end, which takes the elevation model's point, can sit under the ground beside it (0.2–0.3 m at
 307484962's north end, (5336, 3542)).
 
 ## A stream's flat surface leaves a trench beside a road
@@ -205,8 +205,7 @@ into a tunnel through a stub of at-grade road over a river bank (the 3.4 m bridg
 tunnel ([Profiles: paths and steps](profiles-paths.md)),
 and approaches are seeded from the paths' decks alone: a path leading onto a road's bridge keeps
 the terrain's level up to it. They can be very steep (the summary prints the worst grade per
-class). Footways and pedestrian lanes are paths, so the HUD does not name them (Via Buca in Equi
-Terme). The steps an approach fits at a steps' 70% stay steep: the station's steps at Aulla climb
+class). The steps an approach fits at a steps' 70% stay steep: the station's steps at Aulla climb
 69–73%.
 
 ## The A15's Parma approach at Calcinara runs under its twin

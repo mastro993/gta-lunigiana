@@ -200,6 +200,10 @@ export interface Cabin {
   readonly cutoff: number
 }
 
+/** How many dB the emitter's lowpass at `cutoff` Hz (a second-order Butterworth) takes off a tone of `hz`. */
+export const lowpassLoss = (hz: number, cutoff: number): number =>
+  10 * Math.log10(1 + (hz / cutoff) ** 4)
+
 const CLOSED: Cabin = { loss: 15, cutoff: 1400 }
 /**
  * Heard from the driver's seat (§10): closed cabins with the windows up; the Ape's cab is open at the back, and the tractor's

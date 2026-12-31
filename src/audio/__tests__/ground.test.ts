@@ -143,10 +143,12 @@ test("far sources (bells km off, a crossing, a strike) read no tile out of memor
     // A building on a tile out of memory is passed over: across the tower, only the coarse ground, under the way.
     assert.equal(pathDifference(...across(open)), 0)
     // Off the tiles in memory an ambience block is the coarse cover's at its centre: all one kind, or none; its evergreens
-    // a part of its woods: a conifer wood all of it, a mixed one its conifers (0.45).
+    // a part of its woods: a conifer wood all of it, a mixed one its conifers (0.45); all of it under trees or none.
     const stand = ambienceAt(far.x, far.y)
     assert.ok(
-      [stand.forest, stand.open, stand.built].every((share) => share === 0 || share === 1) &&
+      [stand.forest, stand.open, stand.built, stand.trees].every(
+        (share) => share === 0 || share === 1,
+      ) &&
         stand.needles >= 0 &&
         stand.needles <= stand.forest,
       JSON.stringify(stand),
@@ -157,7 +159,7 @@ test("far sources (bells km off, a crossing, a strike) read no tile out of memor
       ["mixed", Math.fround(0.45)],
     ] as const) {
       const { x, y } = coarseBlock(cover)
-      assert.deepEqual(ambienceAt(x, y), { forest: 1, needles, open: 0, built: 0 }, cover)
+      assert.deepEqual(ambienceAt(x, y), { forest: 1, needles, open: 0, built: 0, trees: 1 }, cover)
     }
     // The director's far reads: the ground under a strike and a ringing crossing, the ways to every tower at the hour.
     const storm = rig()
