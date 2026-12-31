@@ -292,6 +292,9 @@ Whoever is under the deck, a level or more down, never meets the walls. Two ways
   deck, at the ends the map checks list ([Checks: decks and
   tunnels](../map/checks-decks-tunnels.md#under-the-decks-and-at-their-ends)).
 - The walls stop walkers alone: a vehicle driven along the track meets none at a bridge's end.
+  Someone who gets out of it on a deck less than a level over the ground under it can be walled
+  in, and then leaves only in the vehicle: from the middle of 34 of Lunigiana's 287 rail-bridge
+  pieces no walk gets off the deck, from 6 of the L's 34 and from none of Cesena's 45.
 
 A deck walkers stand on (where a train would strike them) would close both.
 

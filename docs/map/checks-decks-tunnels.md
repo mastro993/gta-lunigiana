@@ -156,9 +156,11 @@
   from); `rail-deck-ends` the walls round a rail deck (across both outer ends of a deck over a
   gully, and along both its sides where the gully's banks stand on its level, on its slab's
   outline, at its top's level; along the whole of a shallow gully's, or of a cut no wider than the
-  slab, where whoever stands beside it is on the bank, and at its top where it climbs; none on a deck lying on the ground all over, nor between the pieces of one deck; walled
-  where the ground falls beside a short deck's line alone; open where a path or a platform meets an
-  end or a side on its level, closed where they lie a level down); `exit-caps` the road-exit caps (4 m inside the cut end, a metre past the carriageway's
-  edges, on no other drivable road's carriageway, whole through a joint with the continuation, a
-  piece narrower than a car dropped, not split where another carriageway crosses it narrower than a
-  car, and not trimmed by the piece joined on past a joint it stands just short of).
+  slab, where whoever stands beside it is on the bank, and at its top where it climbs; none on a
+  deck lying on the ground all over, nor between the pieces of one deck; walled where the ground
+  falls beside a short deck's line alone; open where a path or a platform meets an end or a side on
+  its level, closed where they lie a level down); `exit-caps` the road-exit caps (4 m inside the cut
+  end, a metre past the carriageway's edges, on no other drivable road's carriageway, whole through
+  a joint with the continuation, a piece narrower than a car dropped, not split where another
+  carriageway crosses it narrower than a car, and not trimmed by the piece joined on past a joint it
+  stands just short of).

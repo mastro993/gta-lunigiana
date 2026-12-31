@@ -147,7 +147,7 @@ export const buildWorld = async (src: Sources, terrain: Terrain, lap: (label: st
         levels: lists.flatMap(({ levels }) => levels),
       })
       // The lifts' ends stop walkers and vehicles alike, the steps round the decks' ends and the walls
-      // across the rail decks' ends walkers alone.
+      // round the rail decks walkers alone.
       const decked = {
         walk: joined(under.walk, lifts, steps, rails),
         drive: joined(under.drive, lifts),
