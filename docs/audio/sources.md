@@ -6,16 +6,17 @@ Where the numbers in the audio come from. What they are used for stands in the t
 ## Acoustics, engines and roads
 
 ISO 9613-1 (air absorption) and ISO 9613-2 (ground effect, foliage), Maekawa's barrier chart
-(diffraction), Thomas et al. 2013 (reverb in streets and in the open), Picaut et al. 2005 (a
-street's reverb time), Ren et al. 2024 and Choi et al. 2004 (a car's and a train's cabin in a
-tunnel), Huisman and Attenborough 1991 (forest reverb), Pieren and Wunderli 2011 (cliff echoes),
-Wunderli and Salomons 2009 (forest edges), ITU-R BT.1359 (audio lag), D.M. 20/03/1979 (the siren),
-BBN's insertion loss of cars for the US DOT (1977, a cabin's loss), Land Steiermark 2023 (a car
-door's slam), CNOSSOS-EU (tyre rolling noise), Harmonoise D09 and Freitas et al. 2009 (tyres on a
-wet road), Danilevičius et al. 2023 (tyres on snow), Osborne et al. 2021 and 2022 (a river's sound
-and its flow), van den Doel 2005 (bubbles), Farnell, *Designing Sound* (footsteps, wind, rain),
-Peterson and Barney 1952 (vowel formants), Arnal et al. 2015 (the roughness of screams), Dolbear's
-law (cricket rate) and Friedlander's form of a blast wave (the explosion's crack).
+(diffraction), Probst 2008 and Sakamoto 2018 (how sound leaves a tunnel's mouth), Thomas et al. 2013
+(reverb in streets and in the open), Picaut et al. 2005 (a street's reverb time), Ren et al. 2024
+and Choi et al. 2004 (a car's and a train's cabin in a tunnel), Huisman and Attenborough 1991
+(forest reverb), Pieren and Wunderli 2011 (cliff echoes), Wunderli and Salomons 2009 (forest edges),
+ITU-R BT.1359 (audio lag), D.M. 20/03/1979 (the siren), BBN's insertion loss of cars for the US DOT
+(1977, a cabin's loss), Land Steiermark 2023 (a car door's slam), CNOSSOS-EU (tyre rolling noise),
+Harmonoise D09 and Freitas et al. 2009 (tyres on a wet road), Danilevičius et al. 2023 (tyres on
+snow), Osborne et al. 2021 and 2022 (a river's sound and its flow), van den Doel 2005 (bubbles),
+Farnell, *Designing Sound* (footsteps, wind, rain), Peterson and Barney 1952 (vowel formants), Arnal
+et al. 2015 (the roughness of screams), Dolbear's law (cricket rate) and Friedlander's form of a
+blast wave (the explosion's crack).
 
 ## Trains and crossings
 
@@ -36,10 +37,12 @@ rail) and Schall 03 (a bridge's correction to the rolling).
 Few 1969 and Hill 1968 (thunder's string of pearls and its channel), Wischmeier and Smith (rain's
 kinetic energy), Sato et al. 2020 (rain's level outdoors), Medwin and Nystuen 1992 (rain on water),
 Albert, CRREL (sound over snow), Thomas et al. 2002 (the dawn chorus), the BTO on the tawny owl's
-calls, and for the ash cicada Pinto-Juma et al. 2005 (its song), Patterson and Cavallini 1996 and
-Patterson et al. 1997 (its chorus's level and density), ten years of first and last songs in the
-Maremma (Ecologia Balkanica 2014) and Cano-Barbacil and Cano Sánchez 2025 (the air and wind it sings
-in, Madrid).
+calls; for the Italian tree cricket Pfeifer 2001 and Sander 1995 (it sings by the light, from about
+sunset to dawn), Köhler and Krech 2021 and the species sheets of orthoptera.ch and France's
+Observatoire de la faune (its adults' months); and for the ash cicada Pinto-Juma et al. 2005 (its
+song), Patterson and Cavallini 1996 and Patterson et al. 1997 (its chorus's level and density), ten
+years of first and last songs in the Maremma (Ecologia Balkanica 2014) and Cano-Barbacil and Cano
+Sánchez 2025 (the air and wind it sings in, Madrid).
 
 ## Crashes
 

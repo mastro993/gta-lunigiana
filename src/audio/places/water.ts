@@ -256,7 +256,7 @@ export const waterNear = (
       key,
       body: n.river ? "river" : "stream",
       flow: n.flow,
-      level: lineLevel(line, x, y).level + spate + edge(Math.sqrt(d2)),
+      level: lineLevel(line, x, y) + spate + edge(Math.sqrt(d2)),
       x: n.ax + (n.bx - n.ax) * t,
       y: n.ay + (n.by - n.ay) * t,
       z: n.az + (n.bz - n.az) * t,
