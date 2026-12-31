@@ -25,11 +25,13 @@
 - **The tyres hear a car's skid, not each wheel's.** The sim reports every sliding wheel; the
   audio plays one voice per car, at the most any wheel went past grip, the fastest any slid, on
   the surface of the one furthest past, from the car's centre of mass.
-- **The truck's and the bus's wet hiss is an estimate.** Measurements set no wet-road correction
-  for heavy vehicles, for want of data (Harmonoise D09 §5.5 and §6.10.6), so they take the cars'
-  law: over their darker roll it plays 6.3 dB(A) over dry at 30 km/h, 4.6 at 50 and 3.1 at
-  110, more than a car's 4.3, 3.4 and 2.6. The snow's dull roll and crunch are tuned by rendering,
-  with no recording measured, as sand's are.
+- **Heavy tyres on wet and snowy roads rest on few measurements.** A truck's or a bus's tyres
+  hiss as loud as a car's over their louder roll, so a wet road adds 40–60 % of a car's gain:
+  Freitas et al. 2009 measured one two-axle and one multi-axle truck gaining 7–67 % of what cars
+  did, whole vehicles with their engines. On snow the tyres are tuned by rendering to cars passing
+  (4.1 dB(A) under dry asphalt at 50 km/h and 2.3 at 90, the tyres alone, against Danilevičius et
+  al. 2023's 4.5 and 1.7, whole cars), and heavy tyres take the cars' law, unmeasured. Rutted snow,
+  measured nearly as loud as dry asphalt, sounds as fresh snow does.
 
 ## Propagation and reverb
 
@@ -268,30 +270,30 @@ Maekawa's barrier chart (diffraction), Thomas et al. 2013 (reverb in streets and
 Picaut et al. 2005 (a street's reverb time), Huisman and Attenborough 1991 (forest reverb), Pieren
 and Wunderli 2011 (cliff echoes), Wunderli and Salomons 2009 (forest edges), ITU-R BT.1359 (audio
 lag), D.M. 20/03/1979 (the siren), CNOSSOS-EU (tyre rolling noise), Harmonoise D09 and Freitas et
-al. 2009 (tyres on a wet road), Osborne et al. 2021 and 2022 (a river's sound and its flow), van
-den Doel 2005 (bubbles), Farnell, *Designing Sound* (footsteps,
-wind, rain), Peterson and Barney 1952 (vowel formants), Arnal et al. 2015 (the roughness of
-screams), Dolbear's law (cricket rate) and Friedlander's form of a blast wave (the explosion's
+al. 2009 (tyres on a wet road), Danilevičius et al. 2023 (tyres on snow), Osborne et al. 2021 and
+2022 (a river's sound and its flow), van den Doel 2005 (bubbles), Farnell, *Designing Sound*
+(footsteps, wind, rain), Peterson and Barney 1952 (vowel formants), Arnal et al. 2015 (the roughness
+of screams), Dolbear's law (cricket rate) and Friedlander's form of a blast wave (the explosion's
 crack). For the weather: Few 1969 and Hill 1968 (thunder's string of pearls and its channel),
 Wischmeier and Smith (rain's kinetic energy), Sato et al. 2020 (rain's level outdoors), Medwin and
-Nystuen 1992 (rain on water), Albert, CRREL
-(sound over snow), Thomas et al. 2002 (the dawn chorus), the BTO on the tawny owl's calls, and for
-the ash cicada Pinto-Juma et al. 2005 (its song), Patterson and Cavallini 1996 and Patterson et al.
-1997 (its chorus's level and density), ten years of first and last songs in the Maremma (Ecologia
-Balkanica 2014) and Cano-Barbacil and Cano Sánchez 2025 (the air and wind it sings in, Madrid). For
-crashes: crash-pulse durations (Locey et al. 2012, NHTSA fleet data), restitution (Cipriani 2002),
-crumpling's power law (Houle and Sethna 1996), modal synthesis and contact spectra (van den Doel and
-Pai; Chadwick, Zheng and James 2012), PhISEM grain streams (Cook, STK), tempered glass (UN R43 Annex
-5; Nielsen et al. 2009), the W-beam's bands (a highway guard rail's contact-mic recording) and 16
-crash recordings measured for the critique (Freesound CC0/CC BY, BBC Sound Effects for analysis
-only). For speech: Pearsons, Bennett and Fidell 1977 (speech levels), Klatt 1980 and Klatt and Klatt
-1990 (the synthesiser and voice quality), Ferrero 1972 (Italian vowels), Delattre, Liberman and
-Cooper 1955 (consonant transitions), Stevens and Blumstein 1978 (bursts), Jongman, Wayland and Wong
-2000 (fricatives), Fujimura 1962 (nasals), Ladefoged and Maddieson 1996 (the trill), Esposito and Di
-Benedetto 1999, Bertinetto 1981 and D'Imperio and Rosenthall 1999 (Italian durations), Krämer 2009
-(Italian phonotactics), Pellegrino, Coupé and Marsico 2011 (speech rate), Titze 1994 (F0), Xue and
-Deliyski 2001 (elders' voices), Schulman 1989 (shouting), Bachorowski, Smoski and Owren 2001
-(laughter) and Stivers et al. 2009 (turn-taking). For animals: Brumm et al. 2025 (songbirds'
-levels), Lengagne and Slater 2002 (the tawny owl's hoot), Padilla de la Torre et al. 2015
-(cattle calls), Riede and Fitch 1999 (dogs' vocal tracts), Schötz 2013 (meows), Engenharia Agrícola
-2018 (piglets' squeals) and Rosenberg's glottal pulse.
+Nystuen 1992 (rain on water), Albert, CRREL (sound over snow), Thomas et al. 2002 (the dawn chorus),
+the BTO on the tawny owl's calls, and for the ash cicada Pinto-Juma et al. 2005 (its song),
+Patterson and Cavallini 1996 and Patterson et al. 1997 (its chorus's level and density), ten years
+of first and last songs in the Maremma (Ecologia Balkanica 2014) and Cano-Barbacil and Cano Sánchez
+2025 (the air and wind it sings in, Madrid). For crashes: crash-pulse durations (Locey et al. 2012,
+NHTSA fleet data), restitution (Cipriani 2002), crumpling's power law (Houle and Sethna 1996), modal
+synthesis and contact spectra (van den Doel and Pai; Chadwick, Zheng and James 2012), PhISEM grain
+streams (Cook, STK), tempered glass (UN R43 Annex 5; Nielsen et al. 2009), the W-beam's bands (a
+highway guard rail's contact-mic recording) and 16 crash recordings measured for the critique
+(Freesound CC0/CC BY, BBC Sound Effects for analysis only). For speech: Pearsons, Bennett and Fidell
+1977 (speech levels), Klatt 1980 and Klatt and Klatt 1990 (the synthesiser and voice quality),
+Ferrero 1972 (Italian vowels), Delattre, Liberman and Cooper 1955 (consonant transitions), Stevens
+and Blumstein 1978 (bursts), Jongman, Wayland and Wong 2000 (fricatives), Fujimura 1962 (nasals),
+Ladefoged and Maddieson 1996 (the trill), Esposito and Di Benedetto 1999, Bertinetto 1981 and
+D'Imperio and Rosenthall 1999 (Italian durations), Krämer 2009 (Italian phonotactics), Pellegrino,
+Coupé and Marsico 2011 (speech rate), Titze 1994 (F0), Xue and Deliyski 2001 (elders' voices),
+Schulman 1989 (shouting), Bachorowski, Smoski and Owren 2001 (laughter) and Stivers et al. 2009
+(turn-taking). For animals: Brumm et al. 2025 (songbirds' levels), Lengagne and Slater 2002 (the
+tawny owl's hoot), Padilla de la Torre et al. 2015 (cattle calls), Riede and Fitch 1999 (dogs' vocal
+tracts), Schötz 2013 (meows), Engenharia Agrícola 2018 (piglets' squeals) and Rosenberg's glottal
+pulse.
