@@ -117,6 +117,7 @@ export const makeDirector = (
       const { ambient, street, bore } = world.listen(ears, now, dt, {
         sky: heard.sky,
         weather: heard.weather,
+        discharge: heard.discharge,
         air,
         inside,
         underground,

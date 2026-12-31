@@ -8,8 +8,8 @@
  * road, not the deck); the animals, on theirs too; every
  * train, car by car, and the level crossings' bells (./rail.ts); the Impact, Honk, AirBrake, Cry,
  * Explosion, Lightning and Whistle events since the last frame, each impact with the bodies it struck, those
- * with trains rewritten as steel; the horn key; the game clock's day, time and sun, and a copy of
- * the weather) and hands it to the `Audio` service.
+ * with trains rewritten as steel; the horn key; the game clock's day, time and sun, a copy of the
+ * weather, and what the rivers carry) and hands it to the `Audio` service.
  * No acoustics here: the director behind the service decides what is loud enough and where it sits,
  * and works out the weather at the ears.
  * Read-only towards the world, like render (render/__tests__/index.test.ts checks every described schedule).
@@ -52,6 +52,7 @@ import {
   Person,
   Player,
   Pose,
+  Rivers,
   Roam,
   Skid,
   Time,
@@ -68,6 +69,7 @@ import { daysFromCivil, romeTime } from "../sim/sky/calendar.ts"
 import { sunOver } from "../sim/sky/day.ts"
 import { VEHICLES, type VehicleModel } from "../sim/vehicles.ts"
 import { followYaw, QUARTER } from "../sim/view.ts"
+import { FLOW, specificDischarge } from "../sim/water/flow.ts"
 import { type Face, zoneOf } from "../sim/zones.ts"
 import { exactAt, groundAt } from "./ground.ts"
 import type { HeardTrain } from "./rail-types.ts"
@@ -168,6 +170,7 @@ const Hear = Game.System(
       time: Game.System.readResource(Time),
       clock: Game.System.readResource(GameClock),
       weather: Game.System.readResource(Weather),
+      rivers: Game.System.readResource(Rivers),
       crossings: Game.System.readResource(LevelCrossings),
     },
     events: {
@@ -416,6 +419,7 @@ const Hear = Game.System(
       horn: resources.input.get().actions.horn.held,
       sky: skyAt(resources.clock.get().seconds),
       weather: { ...resources.weather.get() },
+      discharge: specificDischarge(resources.rivers.get(), FLOW),
     })
   },
 )
