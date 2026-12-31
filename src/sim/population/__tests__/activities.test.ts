@@ -59,7 +59,7 @@ test("activities: late at night, from 22:00 to 06:00, only adults are out, alone
     )
     for (const g of groups) {
       assert.ok(g.people.length === 0 && g.dog === undefined, "friends follow nobody")
-      assert.ok(g.talk!.seconds >= 300 && g.talk!.seconds <= 1200)
+      assert.ok(g.talk!.seconds >= 60 && g.talk!.seconds <= 180)
     }
     const elders = groups
       .flatMap((g) => [g.leader, ...g.talk!.looks])

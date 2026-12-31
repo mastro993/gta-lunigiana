@@ -44,7 +44,8 @@ and `Input` (idle keys).
    [gameplay.md](../gameplay/population-traffic.md#parked-cars)).
 2. `applyDeferred`
 3. `FillPeople` (`systems/populate.ts`): the first fill, as many people out around the player's
-   start as `Populate` keeps at the clock's hour, each party out for what the hour draws, from 4 m to 120 m ([gameplay.md](../gameplay/population-people.md#the-first-fill)).
+   start as `Populate` keeps at the clock's hour, each party out for what the hour draws, from 4 m
+   to 120 m ([gameplay.md](../gameplay/population-people.md#the-first-fill)).
 4. `FillAnimals` (`systems/populate-animals.ts`): the animals `PopulateAnimals` keeps there at the clock's hour. The
    farm lists of the tiles round the start are worked out by its first count of the farms there.
 5. `FillTrains` (`rail/dispatch.ts`): each line's first train, dwelling at its station nearest the

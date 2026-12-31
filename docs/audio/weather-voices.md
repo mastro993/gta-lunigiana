@@ -237,11 +237,13 @@ The director decides who says what, and when: `director/talk.ts` voices conversa
   always answered with a reply (TUNED). A turn starts `lineSeconds` after the last one and a pause
   of 0.2–0.9 s (TUNED: real turn-taking is 0–0.3 s, Stivers et al. 2009, but gibberish never
   overlaps). A chat that ends with both walking on ends with a goodbye each; one broken off by
-  something else has none. People out together (a couple, a parent and child: each the other's
-  `with`) talk as they walk, in bursts of 1–4 lines 6–20 s apart (TUNED). Only the 3 nearest
-  conversations talking or due to talk are voiced (`VOICED`); the rest keep their turns silently,
-  and a couple in a lull holds no voice. No conversation starts or moves on before the sound starts
-  (`Frame.live`), so a chat under way behind the title card opens with both greetings.
+  something else has none. An evening's group of three or four stands facing in pairs ([What people
+  do by the hour](../gameplay/population-people.md#what-people-do-by-the-hour)), so it is heard as
+  one conversation (three) or two (four). People out together (a couple, a parent and child: each
+  the other's `with`) talk as they walk, in bursts of 1–4 lines 6–20 s apart (TUNED). Only the 3
+  nearest conversations talking or due to talk are voiced (`VOICED`); the rest keep their turns
+  silently, and a couple in a lull holds no voice. No conversation starts or moves on before the
+  sound starts (`Frame.live`), so a chat under way behind the title card opens with both greetings.
 - **Cries.** Every person's `Cry` is voiced in their own voice: a fright is a scream from every
   child and from 35 % of grown-ups (by id, `SCREAMERS`, TUNED), a yelled fright line from the rest;
   shock, anger and surprise yell a line for the feeling. Shock at a killed animal is `pity`, so

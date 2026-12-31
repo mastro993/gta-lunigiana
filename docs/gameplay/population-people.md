@@ -35,9 +35,9 @@ It binds in towns' centres, such as Fivizzano's, Pontremoli's and Sarzana's.
 
 A party's followers and company (a neighbour, an evening's friends) count against the target too
 (`placeParties`): a party whose leader is the last the hour's count lets out leaves home the
-followers and company that do not fit, so the people out never go over the count. Before, a family brought out into the last place
-went over it by two, and the cull below then sent another party home out of view, a chat's pair
-among them, at an hour that had not changed.
+followers and company that do not fit, so the people out never go over the count. Before, a family
+brought out into the last place went over it by two, and the cull below then sent another party home
+out of view, a chat's pair among them, at an hour that had not changed.
 
 ### By the hour and the kind of day
 
@@ -127,11 +127,11 @@ within the count; nobody in view goes, nor a party with anyone in view, as with 
 
 ## Parties
 
-Who goes out together (`src/sim/population/parties.ts`), by day: late at night only adults come
-out, and of an evening friends gather ([What people do by the hour](#what-people-do-by-the-hour)).
-The weights are TUNED so that the people out are Fivizzano's residents by age (ISTAT, 1 January 2025: 7.7 % under 15, 53.8 % aged 15–64,
-38.5 % over 65); kids come out only in families, so families are rarer than the kids' share
-suggests.
+Who goes out together (`src/sim/population/parties.ts`), by day: late at night only adults come out,
+and of an evening friends gather ([What people do by the hour](#what-people-do-by-the-hour)). The
+weights are TUNED so that the people out are Fivizzano's residents by age (ISTAT, 1 January 2025:
+7.7 % under 15, 53.8 % aged 15–64, 38.5 % over 65); kids come out only in families, so families are
+rarer than the kids' share suggests.
 
 | Party | Weight | Who |
 |---|---|---|
@@ -166,7 +166,7 @@ measured; the hours, the evening's share, the waits and the talks are estimates.
 |---|---|---|---|
 | A walk | any | the rest | on a street people live on ([Where they come out](#where-they-come-out)), walking or, two neighbours, chatting |
 | An errand | the shops' hours, 08:30–12:30 and 16:00–19:30 on working days and Saturdays (`SHOP_HOURS`) | 0.3 (`ERRAND`) | at a shop's door, facing it for 30–120 s (`ERRAND_WAIT`, mood `wait`: at its window, or waiting its turn), with its kids, partner or dog beside it, then walking on; two neighbours chat there instead |
-| An evening out | 18:00–24:00, every day (`EVENING_HOURS`) | 0.5 (`EVENING`) | a group of 2 to 4 friends (0.45, 0.35 and 0.2 of the groups, `GROUP_SIZES`) talking for 5–20 min (`EVENING_TALK`) at a bar's door or in a square, then each walking its own way |
+| An evening out | 18:00–24:00, every day (`EVENING_HOURS`) | 0.5 (`EVENING`) | a group of 2 to 4 friends (0.45, 0.35 and 0.2 of the groups, `GROUP_SIZES`) talking for 1–3 min of play (`EVENING_TALK`: 1–3 hours on the game clock, which runs a game minute a second) at a bar's door or in a square, then each walking its own way |
 
 - **The errands' share**: ISFORT's *Audimob* (22nd report on Italians' mobility, December 2025)
   counts 31.4 % of the trips of 2024 as made for the household (*gestione familiare*: shopping,
@@ -186,9 +186,13 @@ measured; the hours, the evening's share, the waits and the talks are estimates.
 - A venue someone stands within 3 m of is taken (`VENUE_CLEAR`): one errand-goer to a shop's door,
   one group to a bar's or a spot in a square. A party out on an errand or for an evening with no
   free venue in the band it comes out in walks instead, so Vinca's evening is all walks.
-- An evening's friends, like two neighbours, stand 1.1 m apart round their middle (`FACE_TO_FACE`):
-  0.55 m from it for two, 0.64 m for three and 0.78 m for four, each facing the next. When the talk
-  ends each walks off along the verge away from the middle.
+- An evening's friends, like two neighbours, stand 1.1 m apart round their middle (`FACE_TO_FACE` in
+  `src/sim/population/rings.ts`): 0.55 m from it for two, 0.64 m for three and 0.78 m for four. They
+  talk in pairs, each facing the other (`facedIn`), as the audio director voices a chat only between
+  two who face each other ([Conversations](../audio/weather-voices.md#conversations-and-cries)): two
+  and four face across the ring, so four face their middle as two pairs; of three, the first two
+  face each other and the third faces the first. When the talk ends each walks off along the verge
+  away from the middle.
 
 | Spot | Shops | Bars | Square edges |
 |---|---|---|---|
@@ -232,11 +236,11 @@ all are adults.
 
 `setup` peoples the start before the first frame: `FillPeople` puts out the `peopleOut` people of
 the game's start hour (08:00 on a working day by default; a start at 03:00 puts out nobody) in
-parties, each out for what the hour draws, from 4 m (`FILL_NEAR`: round the player, none on them) to 120 m, and `FillAnimals` the
-animals `PopulateAnimals` keeps, the cats out to 120 m and the farm animals to 140 m. The title card
-hides them coming; after it, people and animals spawn only out of view. Over 40 seeds at the start
-(08:00 on a working day): 4 people out (the target is 4), 1.3 of them within 45 m (the residents
-there are 32 % of those within 140 m), 1 cat and 3 free dogs.
+parties, each out for what the hour draws, from 4 m (`FILL_NEAR`: round the player, none on them) to
+120 m, and `FillAnimals` the animals `PopulateAnimals` keeps, the cats out to 120 m and the farm
+animals to 140 m. The title card hides them coming; after it, people and animals spawn only out of
+view. Over 40 seeds at the start (08:00 on a working day): 4 people out (the target is 4), 1.3 of
+them within 45 m (the residents there are 32 % of those within 140 m), 1 cat and 3 free dogs.
 
 ## Limits
 
@@ -252,6 +256,17 @@ there are 32 % of those within 140 m), 1 cat and 3 free dogs.
   fine morning, and nobody takes shelter from the rain.
 - The hours are the same every day of the year: a summer evening's square empties at 24:00 as a
   winter one's does, and the shops keep no early closing day.
+- An evening's group seldom talks its 1–3 minutes. A look ends it for good: when a car speeding
+  past, a horn or a crash draws a look from one of a pair, the pair stops talking and nobody picks
+  the talk up once the look is over. And each friend is a party of its own to the hour's count,
+  which falls through the evening, so the farthest party out of view, often one of a group at the
+  edge of the band, goes home first and those facing it stop talking. In Gragnola's centre on
+  Thursday 22 October 2026, with the clock running, over seeds 1–8 and 5 minutes of play: from
+  19:00, of 19 evening groups 10 were broken off by a look, 6 lost a member to the count and 3 ran
+  their course, and the median group talked 39 s; from 21:00, of 7 groups 1 was broken off by a
+  look and 6 lost a member to the count (median 37 s). A talk taken up again after a look would need
+  the talk kept through it, a partner check that waits for the others' looks to end, and an audio
+  director that does not greet again.
 - No walk wall edges the raised road past the end of Via Borgo Lucido's bridge in Gragnola, so a
   walker fleeing along it can step off its side onto the stream's bank 5 m down, and a follower
   with it; on seed 1's fill a dog walker and its dog end up there apart, each on its own level.

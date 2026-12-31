@@ -29,13 +29,12 @@ import { type Activity, drawActivity, ERRAND_WAIT, lateAt } from "./activities.t
 import { peopledIndex, residentsAlong } from "./density.ts"
 import { indoors } from "./farms.ts"
 import { type Follower, type Party, randomGroup, randomParty } from "./parties.ts"
+import { facedIn, radiusOf, ring } from "./rings.ts"
 import type { When } from "./traffic-demand.ts"
 import { barsAround, shopsAround, squareIndex, type Venue } from "./venues.ts"
 
 /** Spots tried for a party before giving up on its slot (until the next period, or in the first fill, for good). */
 export const TRIES = 4
-/** Two who talk stand this far apart, m (about a conversation's distance): neighbours face to face, an evening's friends in a ring. */
-const FACE_TO_FACE = 1.1
 /**
  * A follower comes out only where its footing is within this of its leader's, m: on the leader's level, never past the edge of
  * a bridge's deck or a raised road onto the ground under it, where it would stay as the leader walked on.
@@ -110,20 +109,6 @@ const atVenue = (random: Random.Random, venue: Venue, errand: boolean): Site => 
     door: errand ? venue.door : undefined,
   }
 }
-
-/** The radius of a ring of `n` who stand `FACE_TO_FACE` apart, m: two face to face, three or four round a middle. */
-const radiusOf = (n: number): number => FACE_TO_FACE / (2 * Ops.sin(Math.PI / n))
-
-/** The spots of a ring of `n` of radius `r` round `centre`, the first behind it along `heading`, each facing the middle. */
-const ring = (centre: Vec2.Vec2, heading: number, n: number, r: number): Array<PoseValue> =>
-  Array.from({ length: n }, (_, k) => {
-    const angle = heading + Math.PI + (2 * Math.PI * k) / n
-    return {
-      x: centre.x + r * Ops.cos(angle),
-      y: centre.y + r * Ops.sin(angle),
-      angle: angle + Math.PI,
-    }
-  })
 
 /**
  * Up to `slots` parties to bring out `band` m from the player at `at` `when`, while fewer than `target` are out (`out` now), with
@@ -254,7 +239,7 @@ export const placeParties = (
     const talking = [{ look: party.leader, pose }, ...company]
     const until = step + Math.round((party.talk?.seconds ?? 0) * STEP.hz)
     const talk = (k: number): Start => {
-      const other = talking[(k + 1) % talking.length]!.pose
+      const other = talking[facedIn(k, talking.length)]!.pose
       return { mood: "chat", until, fx: other.x, fy: other.y }
     }
     const start: Start =

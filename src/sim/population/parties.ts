@@ -53,8 +53,11 @@ const GROUP_SIZES = [
   [3, 0.35],
   [4, 0.2],
 ] as const
-/** How long an evening's group talks at a bar or in a square before each goes its way, s (an estimate: an aperitivo, a drink after dinner). */
-const EVENING_TALK = [300, 1200] as const
+/**
+ * How long an evening's group talks at a bar or in a square before each goes its way, s of play: one to three hours on the game
+ * clock, which runs a game minute a second (an estimate: an aperitivo, a drink after dinner).
+ */
+const EVENING_TALK = [60, 180] as const
 
 /** Where each follower walks beside its leader, m: `side` to its right (mirrored at random), `back` behind it (see `Follows`). */
 export const PLACES = {
