@@ -17,11 +17,12 @@ What the world does about the trains (`rail/roads.ts`, `rail/senses.ts`, `rail/s
   stopped at its end ([Nobody on a rail deck](trains-player.md#nobody-on-a-rail-deck)).
 - **Under the rail bridges, in the water.** No deck of a rail bridge is ground anyone stands on, so
   whoever is at one is under it, wading on the river's bed or swimming in it (someone walking the
-  track onto a bridge is stopped at its end, [Nobody on a rail deck](trains-player.md#nobody-on-a-rail-deck)): a swimmer swept under the
-  Aulella's bridge at Gragnola in a spate (its deck 9 m over the bed) is passed over exactly as with
-  no train. The three streams that cross the track run through its culverts or under its deck
-  ([Depth and current](../water/depth-current.md)), so its whole rail bed stays dry there at every flow up
-  to the design flood.
+  track onto a bridge is stopped at its end, [Nobody on a rail
+  deck](trains-player.md#nobody-on-a-rail-deck)): a swimmer swept under the Aulella's bridge at
+  Gragnola in a spate (its deck 9 m over the bed) is passed over exactly as with no train. The three
+  streams that cross the track run through its culverts or under its deck ([Depth and
+  current](../water/depth-current.md)), so its whole rail bed stays dry there at every flow up to the
+  design flood.
 - **A train's bodies** (`trainCars`): each car is a capsule along its axis, round at the train's two
   noses (a radius of half its width, 1.44 m) and square at the joints, moving along the track at the
   train's speed, its line's speed its street's pace. Each car stands on two pivots on the track

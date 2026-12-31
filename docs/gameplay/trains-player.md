@@ -283,8 +283,8 @@ deck's level, stop whoever walks the track onto it or steps onto it from beside 
 walls](../map/walls.md)): one across the rail bed at each end, and one along each side wherever the
 ground beside it stands on the deck's level, so walking in at an angle or round an end's tip ends
 at a wall too. Onto the bridge over the underpass east of Monzone's station the player stops at its
-end on the rail bed, where the footing fell 5.5 m into the road's cut under the deck within 7 m
-before. Someone walking beside the track goes on past the deck outside its wall.
+end on the rail bed, 5.5 m over the road's cut under the deck. Someone walking beside the track goes
+on past the deck outside its wall.
 Whoever is under the deck, a level or more down, never meets the walls. Two ways onto a deck stay:
 
 - Where a road or a platform meets a deck on its level, at an end or beside it, the wall opens for
@@ -292,9 +292,10 @@ Whoever is under the deck, a level or more down, never meets the walls. Two ways
   deck, at the ends the map checks list ([Checks: decks and
   tunnels](../map/checks-decks-tunnels.md#under-the-decks-and-at-their-ends)).
 - The walls stop walkers alone: a vehicle driven along the track meets none at a bridge's end.
-  Someone who gets out of it on a deck less than a level over the ground under it can be walled
-  in, and then leaves only in the vehicle: from the middle of 34 of Lunigiana's 287 rail-bridge
-  pieces no walk gets off the deck, from 6 of the L's 34 and from none of Cesena's 45.
+  Someone who gets out of it on a deck less than a level over the ground under it stands on the
+  walls' level, and where no road or platform opens them can leave only in the vehicle. If it is
+  destroyed there and its blast ([Explosions](damage.md#explosions)) spares them, they stay penned
+  until a train kills them, which brings them back at the start, or the page is reloaded.
 
 A deck walkers stand on (where a train would strike them) would close both.
 
