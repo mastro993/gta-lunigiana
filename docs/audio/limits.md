@@ -184,8 +184,7 @@
   destroyed engine dies, fading out over 0.3 s, with no sputter of its own), tyre scrub after the
   hit, a hanging part swinging; the zone is front, side, rear or under (no corners: an oblique hit
   on a front corner is the front; the roof is a side, sharing its wear).
-  The ground is the road or earth by its surface; a body sliding on the road grinds like a rendered
-  wall (the scrape has no asphalt of its own). A part's threshold is drawn per render, so a harder
+  The ground is the road or earth by its surface, and setts scrape as asphalt does. A part's threshold is drawn per render, so a harder
   later hit can break a part again when its draw lands between the two speeds; the Giulia's light
   bar and the Panda's, the 500's, the Grande Punto's and the Ducato's hubcaps are not remembered at all.
 - **A scrape's level follows speed only.** The sim reports no contact force, so a car pressed hard
