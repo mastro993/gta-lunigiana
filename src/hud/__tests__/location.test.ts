@@ -79,12 +79,16 @@ const road = (
   ...more,
 })
 
-test("a path is named by its name, never by its ref: on one without a name, the road beside it", () => {
+// Regression: steps took no name from addresses any more ("Via Aurelia" on 375205230), and on a
+// flight with no name the HUD named no street, where beside an unnamed path it names the road.
+test("a path or a flight of steps is named by its name, never by its ref: on one without a name, the road beside it", () => {
   const path = { cls: "path", w: 1.5 }
   const scene = [
     road("Via Alta", [0, 0, 100, 0], 100),
     road("Via Buca", [0, 10, 100, 10], 100, path),
     road(undefined, [0, -10, 100, -10], 100, { ...path, ref: "172" }),
+    road(undefined, [200, -5, 300, -5], 100, { cls: "steps", w: 2 }),
+    road("Via Alta", [200, 0, 300, 0], 100),
   ]
   const at = (x: number, y: number) => roadOn(scene, x, y, 100, 100)
   assert.equal(at(50, 9), "Via Buca")
@@ -95,6 +99,7 @@ test("a path is named by its name, never by its ref: on one without a name, the 
       "Via Alta",
       `nor is a code as its name, ${code}`,
     )
+  assert.equal(at(250, -5), "Via Alta", "steps with no name")
 })
 
 // Regression (issue #269): the nearest line in plan won, whatever its level, so in a tunnel the HUD

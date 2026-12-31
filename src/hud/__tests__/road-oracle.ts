@@ -1,7 +1,7 @@
 // What location.ts answered when the global file held every road's line, for location.test.ts
 // (the roads of the tiles round Monzone) to compare `locationAt` with: every road the HUD can
 // name, in the whole map's order, every segment, the first nearest within 15 m.
-import { isRoadClass } from "../../sim/map/kinds.ts"
+import { isDrivable, isRoadClass } from "../../sim/map/kinds.ts"
 import { segDist2 } from "../../tools/geometry.ts"
 
 /** A road as the oracle reads it: its attributes and line. */
@@ -17,8 +17,8 @@ interface OracleRoad {
 /**
  * The old `roadNear` over `roads` (any subset holding every road within 15 m of the points it is
  * asked about, in the whole map's order): the name or ref of the first nearest road within 15 m
- * that is neither a track nor a path with no name, by `<` over the roads, then their segments; a
- * road whose box lies farther than that is passed over, which never changes the answer.
+ * that is neither a track nor a path or steps with no name, by `<` over the roads, then their
+ * segments; a road whose box lies farther than that is passed over, which never changes the answer.
  */
 export const roadOracle = (roads: ReadonlyArray<OracleRoad>) => {
   const kept = roads
@@ -26,7 +26,7 @@ export const roadOracle = (roads: ReadonlyArray<OracleRoad>) => {
       (road) =>
         isRoadClass(road.cls) &&
         road.cls !== "track" &&
-        (road.cls !== "path" || road.name !== undefined),
+        (isDrivable(road.cls) || road.name !== undefined),
     )
     .map((road) => {
       let x0 = Infinity,
