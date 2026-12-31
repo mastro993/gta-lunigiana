@@ -539,12 +539,12 @@ test("hydrolock: a Panda left frozen beyond reach while the Lucido rises over 20
   assert.ok(rose > 0.3, `afloat: its wheels' ground ${rose.toFixed(2)} m over where it stood`)
 })
 
-test("a Panda lying on its roof, frozen beyond reach while the Lucido rises to a spate, is still on it when the player returns", () => {
+test("a Panda lying on its side, frozen beyond reach while the Lucido rises to a spate, is still on it when the player returns", () => {
   const on = atLucido(0, 0, 0),
-    car = parkedCar("panda", 0xb8312b, on, { ...settle("panda", on), roll: Math.PI })
+    car = parkedCar("panda", 0xb8312b, on, { ...settle("panda", on), roll: Math.PI / 2 })
   const game = start([], [atLucido(-30), { cars: [car] }], { alone: true })
   assert.ok(game.runtime.tick(flood(MEAN)).ok)
-  game.run(60)
+  game.run(300)
   game.runtime.send(SetPlayer, { x: LUCIDO.x + 900, y: LUCIDO.y, angle: 0 })
   game.run(1)
   assert.ok(game.runtime.tick(flood(SPATE)).ok)
