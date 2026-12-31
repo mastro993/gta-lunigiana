@@ -16,6 +16,7 @@ import {
   fitPlane,
   GRAVITY,
   type Offset,
+  overturned,
   type Rig,
   tiltOf,
   turn,
@@ -76,7 +77,8 @@ const floatDepth = (
 
 /**
  * `chassis` of a vehicle of `spec` lifted onto `water`, upright, level and still, where it stands deeper over the wheels' ground
- * than the vehicle floats (`floatDepth`): where a river rising slowly round it would have floated it; else as it is.
+ * than the vehicle floats (`floatDepth`): where a river rising slowly round it would have floated it; else as it is, as one on
+ * its side or roof stays.
  */
 export const afloat = <
   C extends Pick<BodyState, "z" | "vz" | "pitch" | "pitchRate" | "roll" | "rollRate">,
@@ -86,7 +88,12 @@ export const afloat = <
   water: Controls["water"],
 ): C => {
   const depth = floatDepth(spec)
-  if (water === undefined || depth === undefined || water.level - depth <= wheelsAt(spec, chassis))
+  if (
+    water === undefined ||
+    depth === undefined ||
+    overturned(chassis) ||
+    water.level - depth <= wheelsAt(spec, chassis)
+  )
     return chassis
   return {
     ...chassis,

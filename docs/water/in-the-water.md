@@ -115,7 +115,7 @@ quarter of its underbody by the water over that quarter:
   (`afloat`, `floatDepth`: the water holding up its mass by the sealed half of its box under the
   surface, 0.53 m over a Panda's wheels' ground), before reading its intake: a Panda left in the
   Lucido while it rose to a spate comes back afloat, 0.53 m deep where its intake is at 0.6. The
-  truck, too heavy to float, stays on the bed.
+  truck, too heavy to float, stays on the bed, and a vehicle on its side or roof as it lies.
 - **No sleeping**: a vehicle at rest in a river within 500 m of the player along both axes is never
   put to sleep, so a rising flood floats a parked car off. In the Lucido below Monzone a parked
   Panda holds at the mean flow and is carried off downstream in a spate. Farther off a vehicle

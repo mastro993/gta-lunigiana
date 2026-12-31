@@ -270,6 +270,7 @@ const Hear = Game.System(
           damage,
           misfire: revs.misfire,
           burning: fire,
+          drowned: wear.drowned,
         },
       ]
     })

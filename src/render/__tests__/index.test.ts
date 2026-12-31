@@ -62,6 +62,7 @@ import {
   battistiTraffic,
   burning,
   door,
+  drown,
   LOOK,
   ON_BATTISTI,
   stage,
@@ -666,6 +667,18 @@ test("brake lamps: a traffic car braking lights them, noon or night (the materia
       vehicleLampMaterials.off,
       "its engine dead, no lamp lit",
     )
+})
+
+test("brake lamps: a traffic car braking lights them no more once its engine is drowned", () => {
+  const { runtime, vehicles } = drawing(42),
+    cast = { traffic: [battistiTraffic(0x1d2b4f, ON_BATTISTI, 25)] }
+  assert.ok(runtime.tick(setup).ok && runtime.tick(stage(door(along(-40)), cast)).ok)
+  assert.ok(runtime.tick(update).ok && runtime.tick(render).ok)
+  const id = runtime.inspect(World).vehicles.find((v) => v.color === 0x1d2b4f)!.id,
+    lamps = () => vehicles.get(id)!.lamps.material
+  assert.equal(lamps(), vehicleLampMaterials.lit({ brake: true }))
+  assert.ok(runtime.tick(drown).ok && runtime.tick(render).ok)
+  assert.equal(lamps(), vehicleLampMaterials.off)
 })
 
 test("brake lamps: a traffic car driving on down Via Cesare Battisti holds them through its pedal's brief dabs, changing them at most 3 times a second", () => {

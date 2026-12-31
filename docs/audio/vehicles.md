@@ -92,13 +92,15 @@ while the knock and the backfires it adds are sized so a worn engine still peaks
   engine coughs out over 2.4 s (`dyingEngine` in `director/stricken.ts`). Its revs run down
   from what they were (at most 60 % of the redline) to 40 % of its idle, its ignition cut but for
   five ever shorter, ever weaker catches, each cut popping a misfire's backfire. One switched off
-  whole just stops (0.3 s), and a wreck met already burning has no engine left to hear.
+  whole just stops (0.3 s), as a drowned one does even in a burning car: the water in its
+  cylinders locks it at once. A wreck met already burning has no engine left to hear.
 
 ### What a crash leaves sounding
 
 Two horns may go on by themselves after a crash (`director/stricken.ts`). They play the car's own
 horn voice under the horns' cap (the three loudest, at most 2 dB over gain 1), so a crash renders
-nothing more for them, and both end by themselves or when the car burns:
+nothing more for them, and both end by themselves, or when the car burns
+or drowns. A wreck, destroyed or drowned, sets off neither:
 
 - **A parked car's alarm.** Half the cars of the models sold with one (Panda, 500, Grande Punto,
   Duster, Tipo SW, Ducato), drawn by entity id, sound it when a crash hits them where they stand:

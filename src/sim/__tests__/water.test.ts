@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
-import { rigFor, settle, wheelsAt } from "../chassis.ts"
+import { overturned, rigFor, settle, wheelsAt } from "../chassis.ts"
 import { pointInRing } from "../collide.ts"
 import { integrate } from "../dynamics.ts"
 import { REAL_HANDLING } from "../handling.ts"
@@ -537,6 +537,21 @@ test("hydrolock: a Panda left frozen beyond reach while the Lucido rises over 20
   assert.ok(panda !== undefined && !panda.damage.drowned, "and not on his return")
   const rose = wheelsAt(VEHICLES.panda, panda.chassis) - bed
   assert.ok(rose > 0.3, `afloat: its wheels' ground ${rose.toFixed(2)} m over where it stood`)
+})
+
+test("a Panda lying on its roof, frozen beyond reach while the Lucido rises to a spate, is still on it when the player returns", () => {
+  const on = atLucido(0, 0, 0),
+    car = parkedCar("panda", 0xb8312b, on, { ...settle("panda", on), roll: Math.PI })
+  const game = start([], [atLucido(-30), { cars: [car] }], { alone: true })
+  assert.ok(game.runtime.tick(flood(MEAN)).ok)
+  game.run(60)
+  game.runtime.send(SetPlayer, { x: LUCIDO.x + 900, y: LUCIDO.y, angle: 0 })
+  game.run(1)
+  assert.ok(game.runtime.tick(flood(SPATE)).ok)
+  game.run(1)
+  game.runtime.send(SetPlayer, atLucido(-30))
+  game.run(30)
+  assert.ok(overturned(game.world().vehicles[0]!.chassis), "still overturned")
 })
 
 // Regression: the deck lookup skipped a bridge by its first vertex's height and read one 16 m bucket, putting verge walkers
