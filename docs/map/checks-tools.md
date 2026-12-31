@@ -274,8 +274,8 @@ old rule left over the road under it, a parapet across the joining road and the 
 level over the road under it, and passing a parapet that ends where a road at grade climbing with
 the terrain leaves the deck's level while failing one closed along all of it, and a 2.2 m mouth
 link from a 3.4 m deck into a 5 m tunnel walled 2.75 m off its line on both sides and joined to the
-deck's parapets, `parapetFaults` failing it with those walls dropped, while a 3 m piece stays open;
-`deck-walls.test.ts`
+deck's parapets, `parapetFaults` failing it with those walls dropped, while a piece 0.1 m longer
+than the shortest vehicle stays open; `deck-walls.test.ts`
 `traceContours` ringing a disc anticlockwise on its circle, and over a valley under a deck the walk
 walls crossing its line where the ground stands 2.7 and 0.5 m under its top and running along it at
 its walkers' reach, every wall 2.5 m or more under its top and within 2 m of the ground under it,
