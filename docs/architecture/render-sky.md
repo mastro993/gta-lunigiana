@@ -184,12 +184,17 @@ wall lanterns are placed from the map's roads and buildings: along primary, seco
 unclassified, residential and service roads, paths and steps (`LIT`; no motorway or trunk road
 runs between houses), about every 28 m, on a house wall that fronts the road within 6 m, with at
 least four buildings within 40 m, ten by a path or steps (a centre's pedestrian streets, which the
-map folds into `path`, and not a footpath by a hamlet), the bracket 4.5 m up between two columns of its openings (`columnsOf`). After them come the platforms'
-pole lamps (`platformLamps` in `src/render/stations.ts`, [Track and
+map folds into `path`, and not a footpath by a hamlet), the bracket 4.5 m up between two columns of its openings (`columnsOf`).
+Then, by the same rule, round the edge of the pedestrian squares OSM names (`squaresOf`), on the
+walls within 10 m of it: the fronts of a square stand back from the footways over it (6.6–7.5 m at
+Sarzana's Piazza Matteotti), so the streets' lamps leave most of them dark. A lamp of a square moves
+none of a street's. A pedestrian square with no name in OSM gets none: the map holds it as it does
+the surveys' asphalt (yards, lay-bys), a `paved` area. Only walls hold lanterns, so the middle of a
+square more than about 40 m wide stays dark. After them come the platforms' pole lamps (`platformLamps` in `src/render/stations.ts`, [Track and
 stations](render-rail.md#track-and-stations)), each `StreetLamp` saying which (`kind`: `wall` or `pole`).
 Placing them reads the terrain and the buildings by every house that fronts a lit road, all over
-the map, so the build places them (`bakeLamps(roads)`, handed the whole map's roads joined from
-the tiles, in its order; it reads the buildings through `buildingsIn`, in the whole map's order,
+the map, so the build places them (`bakeLamps(roads, areas)`, handed the whole map's roads and
+areas joined from the tiles, in its order; it reads the buildings through `buildingsIn`, in the whole map's order,
 so ties resolve as before) and each tile file keeps the lamps that stand in it, each with its
 index in the whole map's list (`TileData.lamps`, the heights in m a.s.l.). A lamp's piece is made
 when its tile comes in (`Pieces.provide`) and keeps its place in the draw order, after the global

@@ -1,11 +1,11 @@
 /**
  * Street lamps: wall-mounted lanterns on the houses along village streets. OSM has no lamp data
  * (two `street_lamp` nodes in the raw OSM), so they are placed here, deterministically from the
- * map's roads and buildings (the build runs `bakeLamps` over the whole map's roads and each tile file
+ * map's roads, squares and buildings (the build runs `bakeLamps` over the whole map's and each tile file
  * keeps the lamps that stand in it, with their indices in the whole list: `TileData.lamps`): along primary,
- * secondary, tertiary, unclassified, residential and service roads, paths and steps (`LIT`), every ≈ 28 m where a
- * house wall fronts the road within 6 m of the carriageway (the road point lies square in front of it) and at
- * least four buildings stand within 40 m (a village, not a lone farmhouse), ten by a path or steps (a historic
+ * secondary, tertiary, unclassified, residential and service roads, paths and steps (`LIT`), then round the
+ * pedestrian squares OSM names (`squaresOf`), every ≈ 28 m where a house wall fronts the road within 6 m of the
+ * carriageway (the road point lies square in front of it), or a square within 10 m of its edge, and at least four buildings stand within 40 m (a village, not a lone farmhouse), ten by a path or steps (a historic
  * centre's pedestrian streets, which the map holds as paths, not a footpath by a hamlet). Each lantern hangs
  * 0.6 m out from the wall, its bracket 4.5 m up, between two columns of openings, in the open (not inside a
  * neighbour's house). A lamp is drawn into its chunk like any static piece: bracket, cap, body and
@@ -17,6 +17,7 @@
 import { pointInRing } from "../../sim/collide.ts"
 import {
   ANCHOR,
+  type Area,
   type Building,
   byTile,
   type Lamp,
@@ -73,6 +74,11 @@ const SPACING = 28
 const GAP = 18
 /** Farthest a holding wall stands from the carriageway's edge, m; nearest is 0.3 m inside it (a house on the kerb). */
 const REACH = { out: 6, in: 0.3 } as const
+/**
+ * Farthest a holding wall stands from a square's edge, m: OSM draws a square's paving up to the
+ * footways round it, and the fronts of Sarzana's Piazza Matteotti stand 6.6–7.5 m past it.
+ */
+export const SQUARE_REACH = 10
 /** A village: at least this many buildings within this radius (m) of the lamp, and a borgo, where walked streets are lit. */
 const VILLAGE = { radius: 40, buildings: 4, borgo: 10 } as const
 /** Bracket height over the ground outside the wall, m; a lower house takes it 0.4 m under its eaves, down to 3 m. */
@@ -136,9 +142,10 @@ const mounts = (
   px: number,
   py: number,
   half: number,
+  out: number,
 ): Array<{ readonly lamp: StreetLamp; readonly d: number }> => {
   const found: Array<{ readonly lamp: StreetLamp; readonly d: number }> = []
-  const r = half + REACH.out
+  const r = half + out
   buildingsIn(px - r, py - r, px + r, py + r, (_i, b) => {
     if (b.type === "ruin") return
     const ring = b.outer,
@@ -181,8 +188,8 @@ const mounts = (
  * The lamp of the nearest wall fronting road point (px, py) whose lantern hangs in the open: the
  * lantern and the ground 1 m out from the wall lie in no house (a party wall has a neighbour there).
  */
-const mountNear = (px: number, py: number, half: number): StreetLamp | undefined =>
-  mounts(px, py, half)
+const mountNear = (px: number, py: number, half: number, out: number): StreetLamp | undefined =>
+  mounts(px, py, half, out)
     .sort((a, b) => a.d - b.d)
     .find(
       ({ lamp }) =>
@@ -190,9 +197,50 @@ const mountNear = (px: number, py: number, half: number): StreetLamp | undefined
         !indoors(lamp.x + lamp.nx * (1 - ARM), lamp.y + lamp.ny * (1 - ARM)),
     )?.lamp
 
-/** Calls `visit` with each point tried along `road`, every STEP m from its start (the step carries over its vertices). */
-const eachStep = (road: Road, visit: (x: number, y: number) => void): void => {
-  const pts = road.pts
+/** A line lamps are placed along: a lit road, or a square's edge. */
+interface LitLine {
+  readonly pts: ReadonlyArray<number>
+  /** Half the carriageway's width, m: none on a square's edge. */
+  readonly half: number
+  /** Farthest a holding wall stands past it, m. */
+  readonly out: number
+  /** The buildings round a lamp that light it. */
+  readonly houses: number
+}
+
+/**
+ * The squares lit round their edge: the pedestrian ones OSM names. The map holds an unnamed one as it
+ * does the surveys' asphalt (yards, lay-bys, carriageways), a `paved` area with no name, so it stays unlit.
+ */
+export const squaresOf = (areas: ReadonlyArray<Area>): Array<Area> =>
+  areas.filter((a) => a.kind === "paved" && a.name !== undefined)
+
+/** The lines lamps are placed along, in the order they are placed: the lit roads, widest class first, then the squares' edges. */
+const litLines = (roads: ReadonlyArray<Road>, areas: ReadonlyArray<Area>): Array<LitLine> => [
+  ...roads
+    .filter((r) => r.tunnel !== true && LIT[roadClassOf(r)] !== undefined)
+    .sort((a, b) => LIT[roadClassOf(a)]! - LIT[roadClassOf(b)]!)
+    .map((r) => ({
+      pts: r.pts,
+      half: r.w / 2,
+      out: REACH.out,
+      houses: WALKED.has(r.cls) ? VILLAGE.borgo : VILLAGE.buildings,
+    })),
+  ...squaresOf(areas).flatMap(({ rings }) =>
+    rings.map((ring) => ({
+      pts: [...ring, ring[0]!, ring[1]!],
+      half: 0,
+      out: SQUARE_REACH,
+      houses: VILLAGE.buildings,
+    })),
+  ),
+]
+
+/** Calls `visit` with each point tried along `pts`, every STEP m from its start (the step carries over its vertices). */
+export const eachStep = (
+  pts: ReadonlyArray<number>,
+  visit: (x: number, y: number) => void,
+): void => {
   // `s`: where the next point falls along the current segment.
   let s = 0
   for (let k = 0; k + 3 < pts.length; k += 2) {
@@ -206,32 +254,31 @@ const eachStep = (road: Road, visit: (x: number, y: number) => void): void => {
 }
 
 /**
- * Every street lamp along `roads` (the whole map's, in its order), placed road by road (widest
- * class first, then map order), so the same map always gives the same lamps: at each point tried
- * SPACING m or more past the road's last lamp, the lamp of the nearest wall fronting it
- * (`mountNear`), in a village (by a walked street, a borgo) and GAP m or more from every lamp placed. What a point's lamp would
- * be reads the buildings round it alone, so it is worked out first for every point, tile by tile
- * (`byTile`): road by road, the build, which keeps a few tiles decoded, decoded a tile again for
- * most points.
+ * Every street lamp along `roads` and round the squares among `areas` (the whole map's, in its order),
+ * placed line by line (`litLines`: a square's lamps come last, so none moves a street's), so the same
+ * map always gives the same lamps: at each point tried SPACING m or more past the line's last lamp,
+ * the lamp of the nearest wall fronting it (`mountNear`), in a village (by a walked street, a borgo)
+ * and GAP m or more from every lamp placed. What a point's lamp would be reads the buildings round it
+ * alone, so it is worked out first for every point, tile by tile (`byTile`): line by line, the build,
+ * which keeps a few tiles decoded, decoded a tile again for most points.
  */
-export const placeLamps = (roads: ReadonlyArray<Road>): Array<StreetLamp> => {
-  const lit = roads.filter((r) => r.tunnel !== true && LIT[roadClassOf(r)] !== undefined)
-  lit.sort((a, b) => LIT[roadClassOf(a)]! - LIT[roadClassOf(b)]!)
+export const placeLamps = (
+  roads: ReadonlyArray<Road>,
+  areas: ReadonlyArray<Area>,
+): Array<StreetLamp> => {
+  const lines = litLines(roads, areas)
   const xy: Array<number> = [],
-    half: Array<number> = [],
-    houses: Array<number> = []
-  for (const road of lit) {
-    const least = WALKED.has(road.cls) ? VILLAGE.borgo : VILLAGE.buildings
-    eachStep(road, (x, y) => {
+    of: Array<LitLine> = []
+  for (const line of lines)
+    eachStep(line.pts, (x, y) => {
       xy.push(x, y)
-      half.push(road.w / 2)
-      houses.push(least)
+      of.push(line)
     })
-  }
   const mounted = new Map<number, StreetLamp>()
-  for (const p of byTile(half.length, (p) => ({ x: xy[2 * p]!, y: xy[2 * p + 1]! }))) {
-    const lamp = mountNear(xy[2 * p]!, xy[2 * p + 1]!, half[p]!)
-    if (lamp !== undefined && amongHouses(lamp.x, lamp.y, houses[p]!)) mounted.set(p, lamp)
+  for (const p of byTile(of.length, (p) => ({ x: xy[2 * p]!, y: xy[2 * p + 1]! }))) {
+    const { half, out, houses } = of[p]!,
+      lamp = mountNear(xy[2 * p]!, xy[2 * p + 1]!, half, out)
+    if (lamp !== undefined && amongHouses(lamp.x, lamp.y, houses)) mounted.set(p, lamp)
   }
   const lamps: Array<StreetLamp> = []
   const cells = new Map<number, Array<StreetLamp>>()
@@ -247,9 +294,9 @@ export const placeLamps = (roads: ReadonlyArray<Road>): Array<StreetLamp> => {
     return false
   }
   let p = 0
-  for (const road of lit) {
+  for (const { pts } of lines) {
     let since = SPACING
-    eachStep(road, () => {
+    eachStep(pts, () => {
       const lamp = mounted.get(p++)
       if (since < SPACING || lamp === undefined || crowded(lamp.x, lamp.y)) {
         since += STEP
@@ -265,13 +312,13 @@ export const placeLamps = (roads: ReadonlyArray<Road>): Array<StreetLamp> => {
 }
 
 /**
- * Every lamp of the map for the tiles that hold them (`TileData.lamps`): the wall lanterns along `roads` (the whole map's, `placeLamps`)
+ * Every lamp of the map for the tiles that hold them (`TileData.lamps`): the wall lanterns along `roads` and round the squares among `areas` (the whole map's, `placeLamps`)
  * then the platforms' pole lamps (`platformLamps()`), their heights in m a.s.l. Placing them reads the terrain and the
  * buildings by every house that fronts a lit road, so the build bakes them; `bake.map-test.ts` checks they are current.
  */
-export const bakeLamps = (roads: ReadonlyArray<Road>): Array<Lamp> =>
+export const bakeLamps = (roads: ReadonlyArray<Road>, areas: ReadonlyArray<Area>): Array<Lamp> =>
   [
-    ...placeLamps(roads),
+    ...placeLamps(roads, areas),
     ...platformLamps().map(({ x, y, h, nx, ny }) => ({
       x: x + nx * ARM,
       y: y + ny * ARM,

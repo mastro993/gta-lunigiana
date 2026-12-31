@@ -1,10 +1,11 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { pointInRing } from "../../../sim/collide.ts"
 import { MAP } from "../../../sim/map/index.ts"
 import { groundY } from "../../ground.ts"
 import { residentAround, vectorsAround } from "../../testing.ts"
-import { lampsIn, streetLampOf } from "../lamps.ts"
+import { lampsIn, placeLamps, SQUARE_REACH, squaresOf, streetLampOf } from "../lamps.ts"
 import {
   assertLanternsWhole,
   assertOnLitStreets,
@@ -12,6 +13,7 @@ import {
   boxesOf,
   drawnLamp,
   litOf,
+  toRing,
 } from "./lamp-checks.ts"
 
 // lamps.map-test.ts (pnpm test:map) checks every lamp of the map; these, the lamps of the tiles within 700 m of the start,
@@ -44,7 +46,30 @@ test("street lamps by Monzone: on lit streets in villages, never two within 18 m
   const roads = around.roads.items.filter((r) =>
     r.pts.some((v, k) => k % 2 === 0 && Math.hypot(v - SX, r.pts[k + 1]! - SY) < REACH + 50 + r.w),
   )
-  assertOnLitStreets(walls.filter(near), litOf(roads))
+  assertOnLitStreets(walls.filter(near), litOf(roads), around.areas.items)
+})
+
+// Regression: no lit street passes within 6 m of the houses round Filetto's round square, so they hung no lantern and it lay dark.
+test("street lamps: on the houses round Filetto's square, facing it, and none of the streets' moves for them", () => {
+  const filetto = MAP.districts.find((d) => d.name === "Filetto")!,
+    { roads, areas } = vectorsAround([filetto], 200),
+    square = squaresOf(areas.items).filter((a) => a.name === "Piazza Immacolata")
+  assert.equal(square.length, 1)
+  const ring = square[0]!.rings[0]!,
+    streets = placeLamps(roads.items, []),
+    all = placeLamps(roads.items, square),
+    added = all.slice(streets.length)
+  assert.deepEqual(all.slice(0, streets.length), streets)
+  assert.ok(added.length >= 2, `${added.length} lanterns`)
+  assertOnWalls(added)
+  for (const { x, y, nx, ny } of added) {
+    assert.ok(toRing(x, y, ring) < SQUARE_REACH + 0.6, "by the square")
+    const facing = Array.from({ length: 2 * SQUARE_REACH }, (_, d) => d + 1)
+    assert.ok(
+      facing.some((d) => pointInRing(x + nx * d, y + ny * d, ring)),
+      "facing it",
+    )
+  }
 })
 
 test("lampsIn: finds every lamp in a box (a superset the caller tests exactly)", () => {
