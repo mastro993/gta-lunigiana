@@ -191,26 +191,26 @@ export const dailyMean = (normals: Normals, z: number): number =>
 /**
  * The snow line each season leaves on level ground at mid-month, m a.s.l., January first, where it was measured
  * (`SNOW_SEASON_LAT`): the one place-fitted table here. NASA's MODIS snow cover (NDSI ≥ 10, Terra and Aqua through GIBS, every
- * second day of the ten seasons 2015/16–2024/25) over Lunigiana (43.98–44.50 N, 9.62–10.32 E), crossed with a 100 m DEM: the height
- * where snow was seen at least once in a half-month in half the seasons, on level ground (the fit across the slopes' north part,
- * `SNOW_ASPECT` in local.ts), the mean of each month's halves. November 1357 m (1601 early, 1113 late), December 859, January 926,
- * February 1333, March 1407, April 1870 (1762 early; late April's 1980 extrapolated from its bands, none of which reaches half). May's
- * 2600 and October's 2400 carry the line off the map's tops: October's meets early November's 1601 m on the 8th. June to September
- * lay none. A poor decade: a long-term mean puts the lines 100–200 m lower.
+ * second day of the 23 seasons 2002/03–2024/25) over Lunigiana (43.98–44.50 N, 9.62–10.32 E), crossed with a 100 m DEM: the height
+ * where snow was seen at least once in a half-month in half the seasons, on level ground (the fit across the slopes' north part),
+ * the mean of each month's halves. November 1378 m (1542 early, 1214 late), December 792, January 854, February 1109, March 1237,
+ * April 1640 (1560 early; late April's 1719 on every slope at once, too few of whose faces reach half to fit). May's 2600 and
+ * October's 2400 are design values that carry the line off the map's tops: October's meets early November's 1542 m on the 11th.
+ * June to September lay none.
  */
 const SNOW_SEASON: Months = [
-  926,
-  1333,
-  1407,
-  1870,
+  854,
+  1109,
+  1237,
+  1640,
   2600,
   NO_SNOW,
   NO_SNOW,
   NO_SNOW,
   NO_SNOW,
   2400,
-  1357,
-  859,
+  1378,
+  792,
 ]
 /** Where `SNOW_SEASON` was measured, degrees north: the middle of its window. */
 const SNOW_SEASON_LAT = 44.24

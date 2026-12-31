@@ -130,9 +130,9 @@ than snapping, and the dev menu can force a regime over the plan.
   new hour.
 - **A new game** starts clear and calm, at the clear regime's targets with no anomaly, on dry ground
   under the season's snow line ([The season's snow line](ground.md#the-seasons-snow-line): at 08:00 on the
-  shipped map 1401 m on 15 November, 907 m on 15 December, 952 m on 15 January, 1351 m on 15
-  February, 1413 m on 15 March and 1861 m on 15 April; from 9 May to 15 October it stands too
-  high for any face of the map to hold snow, and on `DEFAULT_START`'s 22 October at 2222 m it
+  shipped map 1421 m on 15 November, 844 m on 15 December, 880 m on 15 January, 1128 m on 15
+  February, 1241 m on 15 March and 1632 m on 15 April; from 11 May to 15 October it stands too
+  high for any face of the map to hold snow, and on `DEFAULT_START`'s 22 October at 2226 m it
   reaches only the steepest north faces near the map's top, the Alpe di Succiso's 2018.3 m on the
   Apennine crest in Emilia-Romagna, beyond Comano's part, where some north faces within 600 m of
   its summit stand white, and none within 600 m of Monte Alto, Monte La Nuda or Punta Buffanaro),
