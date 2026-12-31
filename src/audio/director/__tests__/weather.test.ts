@@ -90,7 +90,7 @@ test("rain plays a bed at the ears while it falls, at the rate falling there; dr
 
 /**
  * Rain measured outdoors at four sites in Hyogo over two autumn months, LAeq of the first 30 s of each minute, 01:00–05:00 when
- * little traffic runs: the medians that Sato et al. 2020 (Appl. Acoust. 170:107616, Table 5) fit to them, dB(A), dry and at 40 and
+ * little traffic runs: the medians that Sato et al. 2020 (Appl. Acoust. 172:107616, Table 5) fit to them, dB(A), dry and at 40 and
  * 160 mm/h. A rooftop among trees, a rooftop by a major road, 1.5 m over a gravel lot, a wall among wooden houses.
  */
 const SITES = [
