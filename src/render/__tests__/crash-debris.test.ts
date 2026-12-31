@@ -37,13 +37,14 @@ type Hit = Descriptor.Descriptor.Value<typeof Impact>
 
 /** The ground under every crash of the made-up scenes, three y. */
 const GROUND = 100
-/** A Panda at map (x, y) facing `angle`, its centre of mass half a metre over the ground. */
-const panda = (x: number, y = 0, angle = 0): CrashBody => ({
+/** A Panda at map (x, y) facing `angle`, its centre of mass half a metre over the ground, its glass whole unless burnt out. */
+const panda = (x: number, y = 0, angle = 0, glass = true): CrashBody => ({
   model: "panda",
   x,
   y,
   angle,
   centre: GROUND + 0.5,
+  glass,
 })
 /** Half a Panda's length: a hit this far ahead of its centre is on its front. */
 const NOSE = VEHICLES.panda.length / 2
@@ -188,6 +189,27 @@ test("a crash bursts both vehicles' glass, a rollover the side's, a landing on t
   one.update(0.01)
   assert.equal(both, 2 * one.glass.mesh.count, "two fronts, twice one front's shards")
   assert.equal(counts(debris)[0], 0, "no dust off a vehicle")
+})
+
+test("a fence broken through crushes the glass by the speed it cost alone, and a burnt-out shell has none to burst", () => {
+  const debris = new CrashDebris(seeded()),
+    at = scene({ 1: panda(0) }),
+    glass = debris.glass.mesh
+  // Through a fence at 14 m/s, losing 1.2 m/s: sparks, and the front's glass holds.
+  debris.impact(hit("wall", 14, NOSE, 0, { broke: { kind: "fence", lost: 1.2 } }), at, 0)
+  debris.update(0.01)
+  assert.equal(glass.count, 0, "the fence cost too little to burst it")
+  assert.ok(debris.sparks.mesh.count > 0, "the fence still sparks")
+  // A real crash on the same face afterwards still bursts it.
+  debris.impact(hit("wall", 15), at, 0.5)
+  debris.update(0.51)
+  assert.ok(glass.count > 0, "the front still had its glass")
+  // A wreck that blew up has no glass left, however hard it is struck.
+  const shell = new CrashDebris(seeded())
+  shell.impact(hit("wall", 20), scene({ 1: panda(0, 0, 0, false) }), 0)
+  shell.update(0.01)
+  assert.equal(shell.glass.mesh.count, 0, "no glass from a burnt-out shell")
+  assert.ok(shell.sparks.mesh.count > 0, "its metal still sparks")
 })
 
 test("a person or an animal struck throws no spark and no glass, however hard", () => {

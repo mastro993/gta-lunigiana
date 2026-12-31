@@ -199,7 +199,12 @@ export const DrawEffects = Game.System(
     }
     const impacts = events.impacts.all()
     if (at !== undefined && impacts.length > 0) {
-      const bodies = new Map<number, CrashBody>()
+      const bodies = new Map<number, CrashBody>(),
+        burnt = new Set(
+          queries.vehicles
+            .each()
+            .flatMap(({ entity, data }) => (data.damage.get().exploded ? [entity.id] : [])),
+        )
       for (const { entity, data } of queries.rolling.each()) {
         const node = services.nodes.get(entity.id)
         if (node === undefined) continue
@@ -210,6 +215,7 @@ export const DrawEffects = Game.System(
           y,
           angle,
           centre: node.position.y,
+          glass: !burnt.has(entity.id),
         })
       }
       const weather = resources.weather.get(),

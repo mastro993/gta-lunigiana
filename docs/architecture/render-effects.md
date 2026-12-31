@@ -126,18 +126,20 @@
       centre of mass's height at 2.5–7 m/s within 70° of straight back off the wall (every way off
       another vehicle), falling under gravity and gone when they land or after 0.25–0.55 s. They
       draw with the blasts' fireball (render order 4).
-    - Glass: a hit of 10 m/s or more (`CRASH.glass`) bursts the glass of each face struck, the
-      front, a side or the rear by the face of the car's box the point is nearest in proportion
+    - Glass: a hit of 10 m/s or more (`CRASH.glass`; through a fence or a hedge, the speed breaking
+      it cost the car, `broke.lost`, as the damage reads it) bursts the glass of each face struck,
+      the front, a side or the rear by the face of the car's box the point is nearest in proportion
       (`zoneOf`, `src/sim/zones.ts`, the audio's zone; a ground hit's by the face that struck, a
       roof's a side's, none from under), once a face (each vehicle's burst faces are kept until it
-      despawns), both vehicles' in a crash between two: 12–24 pale chips 0.16–0.26 m long (under
-      the 30° view a smaller chip lying down is less than a texel deep), lit like the cars and
-      pulled toward the camera like the roads they lie on (`glassMaterial`: a road's offset hid
-      every chip on the asphalt), thrown from 0.45 m over the centre of mass at 2–5 m/s, within 86°
-      either way out of the face (back off a wall, so they land on the car's side of it and past
-      its body, which hides the ground by its nose from the following camera), tumbling down to the
-      ground on the level nearest the car's where each comes down (`drawnY`, a road ribbon's over the ground), found in three
-      passes, where they lie flat 4 cm over it for 6–10 s, then shrink away over 0.5 s.
+      despawns; a burnt-out shell has none), both vehicles' in a crash between two: 12–24 pale chips
+      0.16–0.26 m long (under the 30° view a smaller chip lying down is less than a texel deep), lit
+      like the cars and pulled toward the camera like the roads they lie on (`glassMaterial`: a
+      road's offset hid every chip on the asphalt), thrown from 0.45 m over the centre of mass at
+      2–5 m/s, within 86° either way out of the face (back off a wall, so they land on the car's
+      side of it and past its body, which hides the ground by its nose from the following camera),
+      tumbling down to the ground on the level nearest the car's where each comes down (`drawnY`, a
+      road ribbon's over the ground), found in three passes, where they lie flat 4 cm over it for
+      6–10 s, then shrink away over 0.5 s.
     - The pools hold 256 sparks, 192 shards, 96 puffs and 96 leaves; in a pile-up the oldest give
       way to the newest. Nothing reads a light, so no program recompiles, and every mesh is in the
       scene from the first frame.

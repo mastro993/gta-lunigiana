@@ -19,7 +19,16 @@ test("two minutes of traffic round Monzone station (seed 3) brush the walls hund
     const scene = {
       body: (id: number) => {
         const v = vehicles.find((found) => found.id === id)
-        return v && { model: v.model, x: v.x, y: v.y, angle: v.angle, centre: yOf(v.chassis.z) }
+        return (
+          v && {
+            model: v.model,
+            x: v.x,
+            y: v.y,
+            angle: v.angle,
+            centre: yOf(v.chassis.z),
+            glass: true,
+          }
+        )
       },
       struck: struckAt,
       season,

@@ -353,13 +353,14 @@ export const thrownBy = (struck: Struck, x: number, y: number, season: Season): 
   }
 }
 
-/** A vehicle as a crash reads it: its model, where it stands (map x, y and heading) and its centre of mass's three y. */
+/** A vehicle as a crash reads it: its model, where it stands (map x, y and heading), its centre of mass's three y, and whether it has glass (a burnt-out shell has none). */
 export interface CrashBody {
   readonly model: VehicleModel
   readonly x: number
   readonly y: number
   readonly angle: number
   readonly centre: number
+  readonly glass: boolean
 }
 
 /** What a crash reads besides the hit: the vehicles by id, what a wall hit struck, the season, the wind (m/s), the player (map x, y) and the ground. */
@@ -408,7 +409,8 @@ export class CrashDebris {
    * Throws what `hit` throws at sim time `now`, in `scene`: nothing from a person or an animal
    * struck, nor from a hit softer than `CRASH.hard`, nor from one whose vehicle is not drawn; else
    * sparks off another vehicle (or a train), what the wall struck throws (`thrownBy`), and, over
-   * `CRASH.glass`, the glass of each face struck that still has it. A ground hit throws only glass.
+   * `CRASH.glass`, the glass of each face struck that still has it. A ground hit throws only glass;
+   * a fence or a hedge the car broke through crushes its glass by the speed it cost it alone.
    */
   impact(hit: ImpactValue, scene: CrashScene, now: number): void {
     if (hit.hit === "person" || hit.hit === "animal" || hit.speed < CRASH.hard) return
@@ -422,11 +424,13 @@ export class CrashDebris {
       count = ([low, high]: Range, u = past) => Math.round(low + (high - low) * u)
     // Back off the wall struck, toward the car; off another vehicle every way round.
     const back = hit.hit === "wall" ? Math.atan2(car.y - hit.y, car.x - hit.x) : undefined
-    if (hit.speed >= CRASH.glass) {
-      const u = Math.min(1, (hit.speed - CRASH.glass) / FULL)
+    // What broke and let the car through crushes it by the speed it cost it, as the damage reads it.
+    const crush = hit.broke?.lost ?? hit.speed
+    if (crush >= CRASH.glass) {
+      const u = Math.min(1, (crush - CRASH.glass) / FULL)
       for (const id of hit.other === undefined ? [hit.car] : [hit.car, hit.other]) {
         const body = id === hit.car ? car : scene.body(id)
-        if (body === undefined) continue
+        if (body === undefined || !body.glass) continue
         const zone = zoneOf(body.model, body, hit.x, hit.y, hit.face),
           gone = this.burst.get(id) ?? new Set<Zone>()
         if (zone === "under" || gone.has(zone)) continue
