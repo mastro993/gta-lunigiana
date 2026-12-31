@@ -9,7 +9,7 @@ import { atGrade, roadLevel } from "../map/ground.ts"
 import { graph } from "../map/index.ts"
 import { peopledIndex, residentsAlong, residentsNear } from "../population/density.ts"
 import { indoors } from "../population/farms.ts"
-import { type Member, outShare, partiesHome } from "../population/outings.ts"
+import { type Member, outShare, partiesHome, type Sky } from "../population/outings.ts"
 import { PARKED } from "../population/parked.ts"
 import { type Follower, randomParty } from "../population/parties.ts"
 import { pickModel, trafficTarget, type When } from "../population/traffic-demand.ts"
@@ -57,6 +57,7 @@ import {
   Time,
   Traffic,
   Vehicle,
+  Weather,
 } from "../schema.ts"
 import { romeDay } from "../sky/calendar.ts"
 import { animal, pedestrian, randomColor, trafficCar } from "../spawning.ts"
@@ -103,13 +104,13 @@ export const PEDESTRIANS = {
  */
 const RESIDENTS_OUT = 0.09
 /**
- * How many people are out around (x, y) `when`: `RESIDENTS_OUT` of the residents within `PEDESTRIANS.despawn` m, times the share the
- * hour and the kind of day put out (`outShare`), at most `PEDESTRIANS.max`.
+ * How many people are out around (x, y) `when` under `sky`: `RESIDENTS_OUT` of the residents within `PEDESTRIANS.despawn` m, times the
+ * share the hour, the kind of day and the rain and storm put out (`outShare`), at most `PEDESTRIANS.max`.
  */
-export const peopleOut = (x: number, y: number, when: When): number =>
+export const peopleOut = (x: number, y: number, when: When, sky: Sky): number =>
   Math.min(
     PEDESTRIANS.max,
-    Math.round(residentsNear(x, y, PEDESTRIANS.despawn) * RESIDENTS_OUT * outShare(when)),
+    Math.round(residentsNear(x, y, PEDESTRIANS.despawn) * RESIDENTS_OUT * outShare(when, sky)),
   )
 /** Spots tried for a party before giving up on its slot (until the next period, or in the first fill, for good). */
 const TRIES = 4
@@ -308,8 +309,8 @@ export const roomFor = (
 /**
  * Every half second, keeps the world around the player alive: as much traffic as the place, the hour
  * and the kind of day call for (`trafficTarget`) on random traffic edges, in the kinds their setting
- * draws (`pickModel`), and as many people as live nearby and the hour puts out (`peopleOut`) in
- * parties on the streets they live on, spawning out of view; both despawn once far behind, or out of
+ * draws (`pickModel`), and as many people as live nearby and the hour and the weather put out
+ * (`peopleOut`) in parties on the streets they live on, spawning out of view; both despawn once far behind, or out of
  * sight when stuck for good (never the player's own car), and traffic or parties over the target go
  * out of sight, the farthest first; no traffic comes while `PARKED` + `TRAFFIC.max` vehicles stand. Destroyed vehicles go once
  * out of sight (a parked car's in `PopulateParked`); the dead count for nobody and go once far behind.
@@ -354,6 +355,7 @@ export const Populate = Game.System(
       rng: Game.System.writeResource(Rng),
       time: Game.System.thisTick(Game.System.readResource(Time)),
       clock: Game.System.thisTick(Game.System.readResource(GameClock)),
+      weather: Game.System.thisTick(Game.System.readResource(Weather)),
     },
     commands: Game.System.commands(
       Game.System.spawns(
@@ -481,7 +483,7 @@ export const Populate = Game.System(
       const leader = Game.Entity.id(data.follows.get().leader)
       members.push({ id: entity.id, leader, away: away(data.pose.get()), person: false })
     }
-    const crowd = peopleOut(at.x, at.y, when)
+    const crowd = peopleOut(at.x, at.y, when, resources.weather.get())
     const { home, out: people } = partiesHome(members, crowd, PEDESTRIANS.unseen)
     for (const { entity } of peds)
       if (home.has(entity.id)) {
@@ -526,9 +528,9 @@ export const Populate = Game.System(
 export const FILL_NEAR = 4
 
 /**
- * Setup: as many people as live around the player's start are out at the hour (`peopleOut`), in parties on the streets they live on, from
- * `FILL_NEAR` m of the player to the edge of `Populate`'s spawn band, so the player sees the village peopled from the first
- * frame; the title card hides them coming. `Populate` then keeps it so.
+ * Setup: as many people as live around the player's start are out at the hour and in the weather (`peopleOut`), in parties on the
+ * streets they live on, from `FILL_NEAR` m of the player to the edge of `Populate`'s spawn band, so the player sees the village peopled
+ * from the first frame; the title card hides them coming. `Populate` then keeps it so.
  */
 export const FillPeople = Game.System(
   "Lunigiana/FillPeople",
@@ -538,6 +540,7 @@ export const FillPeople = Game.System(
       rng: Game.System.writeResource(Rng),
       time: Game.System.readResource(Time),
       clock: Game.System.readResource(GameClock),
+      weather: Game.System.readResource(Weather),
     },
     commands: Game.System.commands(
       Game.System.spawns(
@@ -560,7 +563,8 @@ export const FillPeople = Game.System(
     const at = found.value.data.pose.get()
     const { step } = resources.time.get()
     const random = Random.draw(resources.rng)
-    const target = peopleOut(at.x, at.y, romeDay(resources.clock.get().seconds))
+    const when = romeDay(resources.clock.get().seconds)
+    const target = peopleOut(at.x, at.y, when, resources.weather.get())
     for (const party of placeParties(
       random,
       at,
