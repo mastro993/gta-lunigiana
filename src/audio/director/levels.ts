@@ -196,6 +196,14 @@ const ROOF_DB = 66
 /** The roof's drumming at the ears, dB(A), at `rate` mm/h: as the rain's law (45 at 1 mm/h, 52 at 4, 57 at 10, 64 at 40). */
 export const roofDb = (rate: number): number => ROOF_DB - rainQuiet(rate)
 
+/**
+ * What keeps the weather off the listener (TUNED, starting values, issue #342). In a road tunnel the wind, rain and cricket beds
+ * and the roof's drumming fade in from the mouth to silence `deep` m in along the bore, and the bore's reverb takes over from the
+ * street's in its first `mouth` m. Under a bridge's deck more than `wide` m across (its slab, as drawn) the rain bed is `rain` dB
+ * lower and the roof is still, both reached `edge` m in from the deck's nearer edge: the ground round the ears is dry.
+ */
+export const SHELTER = { deep: 50, mouth: 10, wide: 6, edge: 2, rain: 6 } as const
+
 /** Source heights above their ground, m: a vehicle's body, a person (feet to mouth), and water lifted out of its carved bed. */
 export const HEIGHT = { vehicle: 0.8, person: 1, water: 2 } as const
 

@@ -113,7 +113,8 @@ absorption reaches 3 dB (ISO 9613-1, 15 °C, 70 % relative humidity), log-log be
 ### Ground and foliage
 
 - **Ground effect** over soft ground (ISO 9613-2 §7.3.2): max(0, 4.8 − (2h/r)(17 + 300/r)) dB,
-  h the mean height of the path above the terrain at both ends. Up to 4.8 dB at a distance.
+  h the mean height of the path above the terrain at both ends (above the bore's floor along the
+  listener's own road tunnel: [Tunnels](#tunnels)). Up to 4.8 dB at a distance.
 - **Foliage** (ISO 9613-2 Annex A, at 1 kHz): the metres of woods (broadleaf, conifer or mixed) on
   the straight path (sampled every 8 m on the land cover, the coarse grid's past the tiles in
   memory: [Reading the map far off](#reading-the-map-far-off)) cost nothing under 10 m, 1 dB for
@@ -169,8 +170,12 @@ only the tiles hold (buildings, rivers), and never reads a tile that is not in m
 - **What only the tiles in memory give**: occlusion's buildings (`buildingsInMemory`: past the
   tiles in memory a path meets only the coarse terrain), the buildings `dogsNear` finds its dogs at
   (the same reader, sorted by index into the whole map's order) and the rivers and streams
-  `waterNear` hears (`reachesIn`: none while a tile under its 32 m cells is missing). Round the
-  player all of them are in memory, so there the answers are the exact map's.
+  `waterNear` hears (`reachesIn`: none while a tile under its 32 m cells is missing), and the
+  bores a sound along the listener's own tunnel lies in (`boreFloor` in `overhead.ts`: off the
+  tiles in memory a source is in no bore, so a bell or a strike km off keeps the hill's way, and
+  with only the tiles within 1.5 km of the SR445's tunnel in memory and no tile source, the 09:00
+  bells and a strike 3 km off play from inside it). Round the player all of them are in memory, so
+  there the answers are the exact map's.
 - **What stays exact**: the reads within 600 m of the player (`STEP_REACH`, whose tiles are always
   in memory) read the map directly: `echoesAt` (up to 400 m), `streetAt` (15 m) and `wallAt` (3 m),
   whose buildings come through the tiled `buildingsIn` (`src/sim/map/vectors.ts`, the tiles of the
@@ -207,6 +212,20 @@ inside added nothing while one was in the open, and a train wholly inside carrie
 from one portal: its wheels jumped 2.9 dB as its last car went into the 271 m tunnel and fell up to
 15.9 dB as its cab car came out of the 67 m one. The player's own train is heard from its cab
 ([Inside a vehicle](hearing.md#inside-a-vehicle)), in a tunnel too.
+
+A listener in a tunnel, in a road tunnel's bore or in their train in one, hears the bore's reverb
+round them and none of the weather outside once deep in it ([Tunnel
+reverb](hearing.md#tunnel-reverb), [Tunnels and decks](hearing.md#tunnels-and-decks)); how a
+sound in a bore leaves its portal for a listener outside is still the hill's edge.
+
+A sound in the listener's own road tunnel comes to them along its bore (`alongBore` in
+`overhead.ts`): when the ears and the source both lie in a bore (`boreAt`, 1 m under each, so a
+horn's 0.5 m and a mouth's 1.6 m over the floor count) and the straight line between them stays in
+one, read every 5 m, it takes no edge from the hill over them, its ground effect is worked out over
+the bores' floors under both ends, and it takes no snow loss, a bore's floor having none. A horn 10
+and 30 m off in the SR445's tunnel by Groppoli plays within 1 dB of the same horn as far off in an
+open meadow, snow outside or not; before, the hill took 19 dB off it at 10 m. A line that leaves
+the bore, round a bend, keeps the hill's edge.
 
 A bore that a line's run-out carries on past its terminal ([The
 service](../gameplay/trains.md#the-service)) pairs its mouth in play with its end along the run-out: where

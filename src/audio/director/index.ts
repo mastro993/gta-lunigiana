@@ -3,7 +3,7 @@ import { wheelsAt } from "../../sim/chassis.ts"
  * The director: the brain of proximity and physical behaviour between the `Heard` frames of the
  * audio schedule and a `Speaker`. Each frame it finds the listener's ears (and the cabin around
  * them), the weather there (the sim's own laws, at the ears' height), the masking floor, how
- * enclosed the street is and the rock faces that echo, lets its parts place every sound through
+ * enclosed the street or the tunnel is (and which reverb rings there) and the rock faces that echo, lets its parts place every sound through
  * the acoustic chain (hearing.ts), keeps the loudest voices of each kind up to their caps, and
  * flushes the speaker. Its parts: vehicles, trains and level crossings, people (steps and cries),
  * talk (conversations), animals, the world around and thunder. Pure TypeScript: Node tests drive it with a recording
@@ -114,7 +114,7 @@ export const makeDirector = (
         right: axesAt(listener.yaw).right,
       }
       const air = conditionsAt(heard.sky.seconds, heard.weather, ears.x, ears.y, ground)
-      const { ambient, street } = world.listen(ears, now, dt, {
+      const { ambient, street, bore } = world.listen(ears, now, dt, {
         sky: heard.sky,
         weather: heard.weather,
         air,
@@ -156,6 +156,7 @@ export const makeDirector = (
       thunder.hear(frame)
       if (live) occluder.refresh(now)
       held = commit(offers, speaker, held)
+      speaker.bore(bore)
       speaker.flush()
     },
   }

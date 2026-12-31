@@ -25,6 +25,7 @@ import {
   HOUSE_WALL,
   MEADOW,
   person,
+  raining,
   rig,
   train,
   world,
@@ -215,23 +216,32 @@ test("a level crossing's bell rings from its box while it says so, one voice per
 
 // Regression: the wind bed blew in the bore as loud as the own wheels, and they lost 4.5 dB to the ground
 // effect, the path's ends both under the terrain.
-test("riding through a tunnel no wind, rain or crickets play, and the own wheels roll as loud as in the open", () => {
+test("riding through a tunnel no wind, rain or crickets play, the cab's horn rings with the bore's reverb, and the own wheels roll as loud as in the open", () => {
   const ride = (s: number) => {
     const director = rig()
-    director.hear(
-      world(beside(s - 2.5, 0), { trains: [train(1, s, { v: FAST, power: 1 }, true)] }, 1),
-    )
-    return director.held()
+    director.hear({
+      ...world(
+        beside(s - 2.5, 0),
+        { trains: [train(1, s, { v: FAST, power: 1 }, true)], weather: raining(10) },
+        1,
+      ),
+      horn: true,
+    })
+    return { held: director.held(), bore: director.bore() }
   }
   const bore = ride(DEEP),
     open = ride(OPEN)
-  assert.ok(open.has("wind"))
+  assert.ok(open.held.has("wind") && open.held.has("rain"))
   assert.deepEqual(
-    ["wind", "rain", "roof", "crickets"].filter((k) => bore.has(k)),
+    ["wind", "rain", "roof", "crickets"].filter((k) => bore.held.has(k)),
     [],
   )
-  const wheels = (held: typeof bore) => gainToDb(held.get("rails:1")!.at.gain)
+  const wheels = (ridden: typeof bore) => gainToDb(ridden.held.get("rails:1")!.at.gain)
   assert.ok(Math.abs(wheels(bore) - wheels(open)) < 0.5, `${wheels(bore)} ${wheels(open)}`)
+  // The bore's tail comes back through the cab, as a street's would; none in the open.
+  const horn = (ridden: typeof bore) => ridden.held.get("trainHorn:1")!.at.wet
+  assert.ok(bore.bore === 1 && horn(bore) > 0.25, `${horn(bore)}`)
+  assert.ok(open.bore === 0 && horn(open) === 0, `${horn(open)}`)
 })
 
 // Regression: a train wholly in a tunnel radiated its whole length from one portal, and none of it while a
