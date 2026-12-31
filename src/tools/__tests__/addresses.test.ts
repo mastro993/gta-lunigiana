@@ -148,3 +148,39 @@ test("nameFromAddresses: a path takes no name from addresses, and a street whose
     [2, undefined],
   ])
 })
+
+// Regression: Cesena's Via Fenili is drawn as two tertiary ways that meet at a node; its addresses
+// named 212164639 and left 1125634708 unnamed, though 8 of the 9 addresses by it are Via Fenili's.
+test("nameFromAddresses: a street drawn as several ways names each way more than half of whose votes, 2 or more, are its", () => {
+  const { osm, line, address } = extract()
+  // Six ways 200 m apart, so each address votes for the one it stands by, at its middle vertex.
+  const way = (id: number, votes: ReadonlyArray<string>, tags: Tags = {}) => {
+    const y = 200 * id
+    line(
+      `${id}`,
+      [
+        [0, y],
+        [50, y],
+        [100, y],
+      ],
+      tags,
+    )
+    votes.forEach((street, k) => address(`${id}:${k}`, 45 + 5 * k, y + 5, street))
+  }
+  way(1, ["Via Fenili", "Via Fenili", "Via Fenili"]) // the street's way
+  way(2, ["Via Fenili", "Via Fenili"])
+  way(3, ["Via Fenili"]) // one vote
+  way(4, ["Via Fenili", "Via Fenili", "Via Verdi", "Via Verdi"]) // no street has more than half
+  way(5, ["Via Verdi", "Via Verdi", "Via Verdi"]) // Via Verdi's way
+  way(6, ["Via Fenili", "Via Fenili"], { highway: "footway" }) // a path keeps OSM's name alone
+  const roads = extractRoads(osm, whole)
+  nameFromAddresses(osm, roads)
+  assert.deepEqual(names(roads), [
+    [1, "Via Fenili"],
+    [2, "Via Fenili"],
+    [3, undefined],
+    [4, undefined],
+    [5, "Via Verdi"],
+    [6, undefined],
+  ])
+})

@@ -22,7 +22,9 @@ const REACH = 100
  * OSM's name alone, so a street whose addresses stand by a sidewalk or a footpath names no way. The
  * streets with more votes for their way name first, so a way two streets vote for takes the one
  * with more: Cesena's 23562742, Via Fiorenzuola by 19 of its 50 addresses, not Via Emilia Levante
- * by its 4.
+ * by its 4. Then each way still unnamed, but a path, takes the street more than half of its votes
+ * name, where those are 2 or more: a street drawn as several ways names each of them, as Cesena's
+ * Via Fenili names 1125634708 by 8 of its 9 votes besides 212164639.
  */
 export const nameFromAddresses = (osm: Osm, roads: ReadonlyArray<RoadF>): void => {
   const pieces = new Map<number, Array<RoadF>>()
@@ -72,11 +74,24 @@ export const nameFromAddresses = (osm: Osm, roads: ReadonlyArray<RoadF>): void =
       ([street, v]) => [street, ...[...v].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]!] as const,
     )
     .sort((a, b) => b[2] - a[2])
+  const named = (street: string) => (street.startsWith("Via") ? street : `Via ${street}`)
   for (const [street, id] of won) {
     const of = pieces.get(id)!
     // A way's pieces share its class.
     if (of[0]!.cls === "path") continue
-    const name = street.startsWith("Via") ? street : `Via ${street}`
-    for (const r of of) r.name ??= name
+    for (const r of of) r.name ??= named(street)
+  }
+  // Each way's votes by street.
+  const byWay = new Map<number, Map<string, number>>()
+  for (const [street, v] of votes)
+    for (const [id, n] of v)
+      byWay.set(id, (byWay.get(id) ?? new Map<string, number>()).set(street, n))
+  for (const [id, v] of byWay) {
+    const of = pieces.get(id)!
+    if (of[0]!.cls === "path" || of[0]!.name !== undefined) continue
+    const total = [...v.values()].reduce((sum, n) => sum + n, 0)
+    // At most one street holds more than half.
+    for (const [street, n] of v)
+      if (n >= 2 && 2 * n > total) for (const r of of) r.name = named(street)
   }
 }
