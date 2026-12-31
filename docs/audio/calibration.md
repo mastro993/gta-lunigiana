@@ -211,6 +211,10 @@ before the pan, and a panned one lower):
   at the median and 89.7 at most (its gain +16.5 dB), and the limiter took up to 3.5 dB, over 1 dB
   for about 4 s; at its cap (`MOST_DB.brakes`) it plays as 82.5 dB(A) at the median and 83 at
   most, and the limiter took 0.25 dB at most.
+- a train's brakes venting, on Monzone's platform 3.5 m from the track (`?seed=1` at noon): the
+  train dwelling there released its brakes after 51 s, one sigh at 4.6 dB over gain 1 from its
+  wheels' place. The meter's median rose from −25.0 dBFS over the 3 s before to −19.8 for the
+  0.6 s it lasted, then to −12.7 over the next 2.4 s as the power packs spooled up.
 
 ## The weather and the limiter
 

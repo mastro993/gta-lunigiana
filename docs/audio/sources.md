@@ -17,6 +17,20 @@ al. 2009 (tyres on a wet road), Danilevičius et al. 2023 (tyres on snow), Osbor
 of screams), Dolbear's law (cricket rate) and Friedlander's form of a blast wave (the explosion's
 crack).
 
+## Trains and crossings
+
+The ATR 220's type test in ERATV (13-041-0001-7-001: stationary, starting and pass-by levels), EN
+ISO 3095:2013 (how they are measured), DISSQ (Becker-Lindhorst 2003, an ICE3's brake squeal), Ronk
+and Staiano 1981 (WMATA's), TSI Noise, Reg. 1304/2014 (the cab's limits, the air dryer's exhaust),
+TSI HS RST 2008/232 and EN 15153-2 (the horn's tones and level), UIC 644, RFI's Regolamento Segnali
+art. 5 and 7 (when a driver whistles, the alarm), DPR 495/1992 art. 186 (the bell heard from 100 m),
+the Wegh eLCSP data sheet (the bell's 90 dB at 1 m), a Commons recording of an Italian crossing's
+bell (CC BY-SA 4.0, measured for its partials and stroke, not shipped), MAN (the D2876's 1800 rpm),
+pesa.pl (the ATR 220's length and layout), RFI's track design manual (RFI DTC SI M AR 01 001, as
+Italferr's 2022 designs for the Pontremolese quote it: running track is long welded rail) and Il
+Tirreno of 10 August 2015 (the Lucca–Aulla's rails from Fornaci di Barga to Aulla welded into long
+rail).
+
 ## Weather and wildlife round the clock
 
 Few 1969 and Hill 1968 (thunder's string of pearls and its channel), Wischmeier and Smith (rain's
