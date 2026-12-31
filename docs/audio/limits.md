@@ -2,13 +2,18 @@
 
 ## The mix and the levels
 
-- **The loudest near sounds touch the limiter.** The player's own horn and siren pass the whole
-  cabin, yet still play over gain 1, so the limiter takes a few dB while they sound (peaks near
-  −3.5 dBFS) and the rest of the mix dips that much with them. So do traffic passing close and
-  honks, with or without the weather: by the spawn in a storm an Ape at full throttle 2.5 m away
+- **The loudest near sounds touch the limiter.** Traffic passing close and honks do, with or
+  without the weather: by the spawn in a storm an Ape at full throttle 2.5 m away
   took 1.55 dB (1.19 dB on the same pass before the weather, revving less), a laden truck 3 m away
   3.75 dB (3.67 before), and a truck's and a Panda's honks 12–15 m away up to 5.8 dB. The
   weather's own sounds took none.
+- **A cabin's balance is a car's only on the whole.** Its flat 22 dB under a 2 kHz lowpass takes,
+  A-weighted, within 2 dB of what cars measured with the windows up for any kind of sound
+  ([Inside a vehicle](hearing.md#inside-a-vehicle)), but band by band it is off: the cars let the
+  bass under 250 Hz through 3–8 dB louder (14 dB of loss at 63 Hz against 22), 1 kHz 5 dB softer
+  (27.5 against 22.3) and 8 kHz 14 dB louder (32 against 46). So thunder's and an engine's rumble
+  through a cabin is thinner than in a car, and a horn's middle louder. The cars measured were
+  three from 1972–74; a newer car's body may keep out more.
 - **Beds against traffic.** Compressing the beds at their level lifts a quiet valley more than a
   car 10 m away (whose 20 dB of spreading stays physical): a car cruising past 10 m away stands
   some 10 dB over a village street's bed on the meter and 6 dB over a meadow's, not the physical
@@ -75,8 +80,6 @@
 - **Owls are rare near villages**, masked there: none was heard at the spawn in 93 s, the two
   within 600 m being 388 and 491 m off behind the village with the Lucido raising the floor. They
   call in the woods (the director's tests); `OWL`, 90 dB(A), is an estimate.
-- **Thunder through a cabin** loses its 15 dB and 1.4 kHz like any outside sound, though a car body
-  passes its lows better.
 - **A flash not heard when it strikes is never thundered**, even if the listener then closes in.
 - **The snow cover at the ears stands for the whole path**: its loss and the halved reverb send
   (thunder, aloft, is spared both).
@@ -195,7 +198,7 @@
   refresh, or a slower glide for a change of occlusion alone, would smooth it.
 - **The cab's horn plays louder than an AI train's beside it.** H plays from the roof through the
   cab at 8.3 dB over gain 1 in the game, uncapped, as a car's own horn from its seat is (held, it
-  ducks the mix 2.0 dB on average, the car's 2.9 dB), while an AI train's horn is held to
+  ducks the mix 2.0 dB on average; a Panda's own horn plays 4.4 dB over through its cabin), while an AI train's horn is held to
   `MOST_DB.trainHonk`, 2 dB, at any distance under about 60 m: inside the sealed cab it is louder
   than beside the train. Holding it to that cap too would put the cab under the outside, as a
   real sealed cab is.
@@ -248,7 +251,8 @@ Sources for the numbers: ISO 9613-1 (air absorption) and ISO 9613-2 (ground effe
 Maekawa's barrier chart (diffraction), Thomas et al. 2013 (reverb in streets and in the open),
 Picaut et al. 2005 (a street's reverb time), Huisman and Attenborough 1991 (forest reverb), Pieren
 and Wunderli 2011 (cliff echoes), Wunderli and Salomons 2009 (forest edges), ITU-R BT.1359 (audio
-lag), D.M. 20/03/1979 (the siren), CNOSSOS-EU (tyre rolling noise), Harmonoise D09 and Freitas et
+lag), D.M. 20/03/1979 (the siren), BBN's insertion loss of cars for the US DOT (1977, a cabin's
+loss), CNOSSOS-EU (tyre rolling noise), Harmonoise D09 and Freitas et
 al. 2009 (tyres on a wet road), van den Doel 2005 (bubbles), Farnell, *Designing Sound* (footsteps,
 wind, rain), Peterson and Barney 1952 (vowel formants), Arnal et al. 2015 (the roughness of
 screams), Dolbear's law (cricket rate) and Friedlander's form of a blast wave (the explosion's

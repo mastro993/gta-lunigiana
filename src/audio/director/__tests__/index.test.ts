@@ -731,7 +731,7 @@ test("inside a closed car an outside engine is cut to the cabin's lowpass; the o
   }
   const panda = outside("panda"),
     ape = outside("ape")
-  assert.ok(panda.cutoff <= 1400)
+  assert.ok(panda.cutoff <= CABIN.panda.cutoff)
   assert.ok(ape.gain > panda.gain)
 })
 

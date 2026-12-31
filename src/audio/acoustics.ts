@@ -200,7 +200,13 @@ export interface Cabin {
   readonly cutoff: number
 }
 
-const CLOSED: Cabin = { loss: 15, cutoff: 1400 }
+/**
+ * A closed cabin with the windows up, fitted to cars' insertion loss measured at the driver's head (US DOT, BBN 1977, Fig. 16: 14
+ * dB at 63 Hz, 21 at 500, 27.5 at 1 and 2 kHz, 32 at 8 kHz): A-weighted it takes within 2 dB of the measurement for a rumble, a
+ * car passing, speech, a horn, birdsong and rain's hiss (acoustics.test.ts). A flat loss under a lowpass cannot follow it band
+ * by band: the cars let the bass under 250 Hz through 3–8 dB louder, 1 kHz 5 dB softer and 8 kHz 14 dB louder.
+ */
+const CLOSED: Cabin = { loss: 22, cutoff: 2000 }
 /**
  * Heard from the driver's seat (§10): closed cabins with the windows up; the Ape's cab is open at the back, and the tractor's
  * glass cab on rubber mounts keeps out less than a car's body (an estimate). A train's cab is

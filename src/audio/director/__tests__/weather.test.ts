@@ -463,7 +463,7 @@ test("the usual wind the law was tuned for is a cloudy day's, a little over the 
   )
 })
 
-// Regression: the floor counted the wind outside, 15 dB over the wind the cabin lets through, so from a car in the windy
+// Regression: the floor counted the wind outside, the cabin's loss over the wind it lets through, so from a car in the windy
 // regime's 8 m/s a car 20 m off was culled, though on foot it was heard 12 dB under its full gain.
 test("in a car the wind masks as it plays there, through the cabin: a car across the meadow is heard as on foot less the cabin's loss, in any wind", () => {
   for (const wind of [USUAL_WIND, 6, 8]) {
