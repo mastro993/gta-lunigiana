@@ -80,7 +80,8 @@ railway east of it, and on a 30% lane) stage exact situations with `src/sim/test
 `src/sim/__tests__/reactions.test.ts` and `src/sim/__tests__/aftermath.test.ts` stage reactions on Via Cesare Battisti with
 `src/sim/scene.ts`, over several seeds where a rule rolls dice;
 `src/sim/__tests__/population.test.ts` checks the looks, parties, density, walk choice, first
-fill and the parties sent home as the hour's count falls or a thunderstorm comes, `population.long-test.ts` the centres filling, the empty rural road and the chats, and
+fill and the parties sent home as the hour's count falls or a thunderstorm comes,
+`population.long-test.ts` the centres filling, the empty rural road and the chats, and
 `src/sim/__tests__/animals.long-test.ts` the animals in a village, at a farm and on a rural road; `src/sim/population/__tests__/density.test.ts` and `farms.test.ts` read the buildings round
 Monzone station (625 points every 50 m and 2,401 every 25 m, out to 600 m and over the x = 0 and
 y = 0 seams) with every tile dropped and then with only the tiles that run read handed back, in

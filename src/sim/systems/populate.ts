@@ -86,7 +86,7 @@ export const TRAFFIC = {
  * Pedestrians, in parties: at most `max` living people, spawned out of view (`spawn` m away) on the streets people live on, despawned
  * beyond `despawn` m (the dead too), or beyond `unseen` m (out of view) when blocked for good or over the hour's count; a party's
  * followers out of view go with their leader. `max` is the first prototype's ceiling. Fivizzano's walled centre at (−526, 8474)
- * would put 37 out at the busiest hour (`peopleOut`) and the cap holds it at 22; everywhere else the most is 19, in Gragnola's
+ * would put 31 out at the busiest hour (`peopleOut`) and the cap holds it at 22; everywhere else the most is 19, in Gragnola's
  * centre at (−1700, 3367).
  */
 export const PEDESTRIANS = {
@@ -99,7 +99,7 @@ export const PEDESTRIANS = {
 /**
  * Share of the residents around the player who are out on the street at the busiest hour (`outShare` 1, a Saturday's late
  * morning): an estimate for a village. With the residents within `PEDESTRIANS.despawn` m (`residentsNear`) it gives 17 people out
- * in Gragnola's centre, 15 in Vinca, 10 in Monzone Alto, 9 at Monzone's start and in Equi Terme, and nobody on a country road or
+ * in Gragnola's centre, 15 in Vinca, 10 in Monzone Alto, 8 in Equi Terme, 6 at Monzone's start, and nobody on a country road or
  * by a lone house or two.
  */
 const RESIDENTS_OUT = 0.09
