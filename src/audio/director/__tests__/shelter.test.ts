@@ -9,6 +9,7 @@ import { tileKey } from "../../../sim/map/kinds.ts"
 import { setTileSource, tileFromDisk } from "../../../sim/map/source.ts"
 import { dropTile, tilesOver } from "../../../sim/map/tiles.ts"
 import { alongLane, laneOf, lanePoint } from "../../../sim/route.ts"
+import type { WeatherValue } from "../../../sim/schema.ts"
 import { VEHICLES } from "../../../sim/vehicles.ts"
 import { dbToGain, gainToDb, mixGain } from "../../acoustics.ts"
 import { skyAt } from "../../index.ts"
@@ -16,7 +17,7 @@ import { rainQuiet } from "../../synth/rain.ts"
 import { HELD, residentAround } from "../../testing.ts"
 import type { Heard } from "../../types.ts"
 import { rainDb, SHELTER } from "../levels.ts"
-import { at, CALM, car, FRAME, GRAGNOLA, MEADOW, raining, rig, world } from "../testing.ts"
+import { at, CALM, car, FRAME, GRAGNOLA, MEADOW, person, raining, rig, world } from "../testing.ts"
 
 // The SR445's 172 m tunnel by Groppoli (src/render/mouths/__tests__/tunnels.ts), its middle 86 m from either mouth under 28 m of
 // hill, and its viaduct west of Gragnola over the road under it (src/sim/__tests__/viaduct.ts), its slab 7.8 m across.
@@ -182,17 +183,20 @@ test("on the hill over a road tunnel nothing changes: the wind and the rain play
   assert.equal(director.bore(), 0)
 })
 
+const lane = laneOf(BELOW, true),
+  start = alongLane(lane, BENEATH.x, BENEATH.y)
+/** The road under the viaduct `metres` past BENEATH northward, on its own level under the deck. */
+const road = (metres: number) => {
+  const at = lanePoint(lane, start + metres, 0)
+  return { ...at, z: atGrade(at.x, at.y) }
+}
+// The deck spans the road below from about 5 m south of BENEATH to 1 m north of it.
+const UNDER = road(-2),
+  BESIDE = road(-12)
+
 test("under a bridge's deck wider than 6 m the rain bed plays at least 6 dB under the rain beside it, and the roof of a car there does not drum", () => {
-  const lane = laneOf(BELOW, true),
-    start = alongLane(lane, BENEATH.x, BENEATH.y)
-  /** The road below `metres` past BENEATH northward, on its own level under the deck. */
-  const road = (metres: number) => {
-    const at = lanePoint(lane, start + metres, 0)
-    return { ...at, z: atGrade(at.x, at.y) }
-  }
-  // The deck spans the road below from about 5 m south of BENEATH to 1 m north of it.
-  const under = road(-2),
-    beside = road(-12)
+  const under = UNDER,
+    beside = BESIDE
   const heard = (spot: Parameters<typeof there>[0], driving: boolean) => {
     const director = rig()
     director.hear(there(spot, { weather: raining(10) }, driving), 30, FRAME)
@@ -207,4 +211,48 @@ test("under a bridge's deck wider than 6 m the rain bed plays at least 6 dB unde
   assert.ok(heard(beside, true).has("roof"))
   assert.equal(heard(under, true).has("roof"), false)
   assert.ok(heard(under, true).has("rain"))
+})
+
+test("in a road tunnel's bore and under a bridge's deck the tyres roll on a dry road after rain and a step does not crunch in snow; on the tunnel's approach and beside the deck they meet the weather", () => {
+  const wet: WeatherValue = { ...CALM, wet: 1 },
+    snowy: WeatherValue = { ...CALM, snowLine: 0 }
+  /** What the tyres of a Panda at 14 m/s at `spot` roll on in `weather`, heard from there. */
+  const tyres = (spot: Parameters<typeof there>[0], weather: WeatherValue) => {
+    const director = rig(),
+      panda = car(1, "panda", spot, { z: spot.z + VEHICLES.panda.cg, vx: 14 })
+    director.hear(there(spot, { vehicles: [panda], weather }))
+    const sound = director.held().get("tyres:1")?.sound
+    return sound?.kind === "tyres" ? { wet: sound.wet, snow: sound.snow } : undefined
+  }
+  /** Whether the steps of someone walking a second at 2.2 m/s along `way` (a spot `m` m along it) crunch in `weather`: all, none, or some (undefined). */
+  const crunch = (way: (m: number) => Parameters<typeof there>[0], weather: WeatherValue) => {
+    const director = rig()
+    for (let i = 0; i <= 60; i++) {
+      const spot = way(2.2 * i * FRAME)
+      director.hear(there(spot, { people: [person(9, spot, { vx: 2.2, z: spot.z })], weather }))
+    }
+    const steps = director.take("step").map((p) => p.sound.kind === "step" && p.sound.snow)
+    assert.ok(steps.length > 0, "steps")
+    return steps.every(Boolean) ? true : steps.some(Boolean) ? undefined : false
+  }
+  const ways = {
+    sheltered: {
+      "in the bore": (m: number) => bore(MIDDLE + m),
+      "under the deck": (m: number) => road(-2 - m),
+    },
+    open: {
+      "on the approach": (m: number) => bore(-20 - m),
+      "beside the deck": (m: number) => road(-12 - m),
+    },
+  }
+  for (const [name, way] of Object.entries(ways.sheltered)) {
+    assert.deepEqual(tyres(way(0), wet), { wet: 0, snow: 0 }, `dry ${name}`)
+    assert.deepEqual(tyres(way(0), snowy), { wet: 0, snow: 0 }, `bare ${name}`)
+    assert.equal(crunch(way, snowy), false, `no crunch ${name}`)
+  }
+  for (const [name, way] of Object.entries(ways.open)) {
+    assert.deepEqual(tyres(way(0), wet), { wet: 1, snow: 0 }, `wet ${name}`)
+    assert.equal(tyres(way(0), snowy)?.snow, 1, `white ${name}`)
+    assert.equal(crunch(way, snowy), true, `a crunch ${name}`)
+  }
 })

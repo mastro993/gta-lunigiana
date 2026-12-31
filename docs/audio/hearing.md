@@ -322,11 +322,14 @@ What stands over the ears keeps the weather off (`SHELTER` in `levels.ts`, TUNED
 **Snow** on the ground hushes the valley: up to 12 dB more loss on the way, the street's reverb
 halved, the leaves stiller; a step crunches where the snow covers half the ground or more, and a
 tyre rolls dull and crunches in it, and never squeals ([the tyres](catalogue.md#continuous-voices)).
+In a road tunnel's bore, a building passage and under a bridge's deck the ground lies bare, so
+neither crunches there ([Shelter](../weather/ground.md#shelter)).
 
 ### Wet roads
 
 **Wet roads** hiss under the tyres, more the wetter the ground under the wheels is, and a damp
-one hardly ([the tyres](catalogue.md#continuous-voices)).
+one hardly ([the tyres](catalogue.md#continuous-voices)); a tunnel's, a building passage's and the
+road under a deck lie dry and do not ([Shelter](../weather/ground.md#shelter)).
 
 ### Songbirds
 

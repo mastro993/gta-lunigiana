@@ -55,11 +55,11 @@ Faces steeper than about 50° (the normal's up part under 0.64, `ROCK_NORMAL_Y`,
 paints as bare rock) hold none, and it thins out from about 37° (0.8, `SNOW_SETTLES`). Which way the
 ground faces is the terrain mesh's own triangle (`facingAt`, `src/sim/map/ground.ts`, the cell split
 as the renderer draws it); a road, a bridge deck, a platform or a tunnel's floor counts as level.
-The wheels (`VehiclePhysics`, the traffic's caution and the tyres' sound, through `underfoot`,
-`src/sim/sky/underfoot.ts`: `groundAt` with `facingAt` bound, reading the map's tiles at the point, so
-only where they are in memory) and the footsteps' crunch (`snowCoverAt`) read it; the rail, the HUD's
-readout and the sounds' ambience take level ground. A face too
-steep for the snow takes the weather's wet where it shows bare.
+The wheels (`VehiclePhysics`, the traffic's caution and the tyres' trails and sound, through
+`underfoot`, `src/sim/sky/underfoot.ts`: `groundAt` with `facingAt` bound, reading the map's tiles
+at the point, so only where they are in memory) and the footsteps' crunch (`snowCoverAt`) read it,
+both out of [shelter](#shelter); the rail, the HUD's readout and the sounds' ambience take level
+ground. A face too steep for the snow takes the weather's wet where it shows bare.
 
 ### The ragged edge
 
@@ -79,10 +79,29 @@ snow line, the map's `wet` stays 0 all day; by 11:00 (the line at 3.5 °C) the b
 roads within 100 m under the line, while the line climbs through the afternoon. In a frost the band
 stays dry.
 
+### Shelter
+
+Where something stands over the ground no rain or snow reaches it: `underfoot` gives dry, bare
+ground (`sheltered`, `src/sim/sky/underfoot.ts`) on a road tunnel's floor from mouth to mouth
+(`boreAt`), on a building passage's road under its house, and under a bridge's deck, its slab as
+drawn (the carriageway and 0.4 m either side, `DECK_SLAB`), more than 2 m (`ONE_LEVEL`) over the
+ground. The hill over a bore and the deck a wheel stands on get the weather. So the grip, the
+traffic's caution, the tyres' trails and sound and the footsteps' crunch find dry ground in the
+SR445's tunnel by Groppoli, in Via Casola's passage and under the SR445's viaduct by Gragnola, whose
+deck stands 6 m over the road below, as a train finds dry rail in its tunnels
+([Train physics](../gameplay/trains.md#train-physics)). Only wet or snowy ground looks for a
+shelter over it: a look costs about 160 ns in Node against 11 ns for the open ground's (24,112
+wheel points round Monzone station and Gragnola on a wet day, 2026-12-31).
+
 ### Where it falls short
 
-One wetness and one snow line serve the whole map, so tunnels and bridges get wet and white too, and
-a road takes the level line where the slope it cuts across holds snow lower or higher.
+One wetness and one snow line serve the whole map, and a shelter keeps off all of them or none: the
+rain and the snow fall straight down, so none blows in at a tunnel's mouth or under a deck's edge,
+and a deck keeps the ground under it dry however high it stands, a viaduct over a valley as an
+underpass does. A rail bridge shelters no road under it. The renderer still draws a bore's road, a
+building passage's and the ground under a deck wet and white
+([Rendering: road tunnels](../architecture/render-tunnels.md#limits)). A road takes the level line
+where the slope it cuts across holds snow lower or higher.
 
 ### The rivers
 

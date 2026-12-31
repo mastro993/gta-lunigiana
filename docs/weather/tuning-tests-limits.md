@@ -53,7 +53,11 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   meltwater, snow lower on north faces and none on steep ones (which take the rain), the season's
   snow lasting within `SNOW_REACH` over the top, fog, the cloud bases, wind, the storm cell and
   lightning, and the readout; `underfoot.test.ts`: a wheel on a north face near
-  Monzone takes the snow it holds where level ground lies bare.
+  Monzone takes the snow it holds where level ground lies bare, and the SR445's tunnel by Groppoli
+  (every 2 m of its first 120 m from its east mouth), Via Casola's building passage and the road
+  under the SR445's viaduct by Gragnola lie dry and bare in rain and in snow, while the road 3 m
+  out of the tunnel's mouth and of the passage's ends, the hill over the tunnel, the road 12 m
+  along from under the deck and the deck itself are wet and white.
 - `mapfree.test.ts`: the modules the schema and the HUD import decode no map, and the place once
   the map is decoded; `bake.map-test.ts` (`pnpm test:map`): the place fitted again over every node
   of the map's listed tiles; `place.test.ts`: the fit over the listed nodes alone, a notch holding 0
@@ -146,7 +150,10 @@ What the model leaves out, or matches only roughly:
   classes.
 ### The snow and the ground
 
-- **One wetness and one snow line** for the whole map: tunnels and bridges get wet and white too.
+- **One wetness and one snow line** for the whole map, kept off all at once by a road tunnel's
+  hill, a building passage's house or a bridge's deck: none blows in at a mouth or under a deck's
+  edge, a deck shelters the ground under it at any height, a rail bridge shelters none, and the
+  renderer still draws the sheltered roads wet and white ([Shelter](ground.md#shelter)).
 - **The season's snow line** counts snow seen at least once in a half-month, so it sits lower than
   the snow lying on a given day, and 2015–2025 was a poor decade (a long-term mean puts the lines
   100–200 m lower). It is the one place-fitted table, moved to other latitudes by the 0 °C line
