@@ -419,15 +419,15 @@ export const classify = (
       const { evidence } = u,
         claim = settled(evidence.claims),
         [x, y] = centroid(pieces[u.pieces[0]!]!.outer),
-        road = fronts.get(u.pieces[0]!)?.road
+        faced = fronts.get(u.pieces[0]!)
       const shops =
         type !== "commercial" &&
         (claim === "shops" ||
           claim === "mixed" ||
           (m === 0 &&
             SHOP_HOUSES.has(type) &&
-            road !== undefined &&
-            (HIGH_STREETS.has(road.cls) || road.name !== undefined) &&
+            faced !== undefined &&
+            (HIGH_STREETS.has(faced.road.cls) || faced.street !== undefined) &&
             hash01(u.id, 11) < SHOPFRONTS &&
             places.inTown(x, y)))
       const sign = evidence.sign ?? (shops ? "shopfront" : undefined)

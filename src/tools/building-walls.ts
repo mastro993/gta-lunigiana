@@ -2,7 +2,7 @@
 // another building (GLOSSARY: Shared wall), the length each pair shares, and its front (GLOSSARY:
 // Front), the edge its door and any shop front stand on.
 import { segT, staticGrid } from "../sim/collide.ts"
-import { isBored, isMotorRoad } from "../sim/map/kinds.ts"
+import { isBored, isMotorRoad, isTraffic } from "../sim/map/kinds.ts"
 import type { BuildingF, RoadF } from "./features.ts"
 import { grownBox, ringBox } from "./geometry.ts"
 
@@ -117,17 +117,29 @@ const DOORWAY = 2.5
 const FACING = 0.5
 /** Of the edges facing the nearest road, those this much farther than the nearest, m, are one frontage: the longest is the front. */
 const ONE_FRONTAGE = 1
+/**
+ * Farthest a sidewalk's line stands from its street's, m: half a wide carriageway, a row of parked
+ * cars and a verge. Cesena's footway 895917556 runs 11.1 m from Via Sirio's line.
+ */
+const BESIDE = 12
+/** A path runs beside a street that turns less than 40° from it there, as a cosine: a crossing runs across. */
+const ALONG = Math.cos((40 * Math.PI) / 180)
 
-/** A building's front: the edge of its outer ring, and the road it faces. */
+/** A building's front: the edge of its outer ring, the road it faces, and the street it stands on. */
 export interface Front {
   readonly edge: number
   readonly road: RoadF
+  /** The name of its street: its road's, or where that is an unnamed path, a sidewalk's, the named street it runs beside. */
+  readonly street?: string
 }
 
 /**
  * The front of an outline among `roads`: of its edges not in `shared`, the one facing the nearest
  * road within FRONTAGE; undefined where none does. The lanes and steps of a borgo are streets as
  * much as the roads; a tunnel's bore and a motorway or trunk road, which no house opens onto, are none.
+ * A path keeps OSM's name alone (addresses.ts), so the house on a sidewalk or a cycleway along a
+ * street stands on the nearest street, not a path, with a name, whose line runs within BESIDE of the
+ * path's where the front faces it and turns less than ALONG from it.
  */
 export const frontsOn = (
   roads: ReadonlyArray<RoadF>,
@@ -145,8 +157,34 @@ export const frontsOn = (
     },
     32,
   )
+  /** The name of the street segment `k`'s path runs beside at (x, y) on it: see `frontsOn`. */
+  const besideOf = (k: number, x: number, y: number): string | undefined => {
+    const { a, b } = segments[k]!,
+      ux = b.x - a.x,
+      uy = b.y - a.y
+    let best = BESIDE,
+      street: string | undefined
+    grid(x - BESIDE, y - BESIDE, x + BESIDE, y + BESIDE, (j) => {
+      const s = segments[j]!,
+        vx = s.b.x - s.a.x,
+        vy = s.b.y - s.a.y
+      if (s.road.name === undefined || !isTraffic(s.road.cls)) return
+      const t = segT(x, y, s.a.x, s.a.y, s.b.x, s.b.y),
+        d = Math.hypot(s.a.x + vx * t - x, s.a.y + vy * t - y)
+      if (d < best && Math.abs(ux * vx + uy * vy) > ALONG * Math.hypot(ux, uy) * Math.hypot(vx, vy))
+        [best, street] = [d, s.road.name]
+    })
+    return street
+  }
   return (outer, shared) => {
-    const facing: Array<Front & { readonly d: number; readonly len: number }> = []
+    const facing: Array<{
+      readonly edge: number
+      readonly k: number
+      readonly x: number
+      readonly y: number
+      readonly d: number
+      readonly len: number
+    }> = []
     for (let edge = 0; edge < outer.length / 2; edge++) {
       const [ax, ay, bx, by] = edgeOf(outer, edge),
         len = Math.hypot(bx - ax, by - ay)
@@ -157,23 +195,32 @@ export const frontsOn = (
         nx = (by - ay) / len,
         ny = (ax - bx) / len
       let best = FRONTAGE,
-        road: RoadF | undefined
+        near = -1
       grid(x - FRONTAGE, y - FRONTAGE, x + FRONTAGE, y + FRONTAGE, (k) => {
         const s = segments[k]!,
           t = segT(x, y, s.a.x, s.a.y, s.b.x, s.b.y),
           dx = s.a.x + (s.b.x - s.a.x) * t - x,
           dy = s.a.y + (s.b.y - s.a.y) * t - y,
           d = Math.hypot(dx, dy)
-        if (d < best && dx * nx + dy * ny >= FACING * d) [best, road] = [d, s.road]
+        if (d < best && dx * nx + dy * ny >= FACING * d) [best, near] = [d, k]
       })
-      if (road !== undefined) facing.push({ edge, road, d: best, len })
+      if (near >= 0) facing.push({ edge, k: near, x, y, d: best, len })
     }
     const nearest = Math.min(...facing.map((f) => f.d))
-    return facing
+    const front = facing
       .filter((f) => f.d <= nearest + ONE_FRONTAGE)
       .reduce<(typeof facing)[number] | undefined>(
         (best, f) => (best === undefined || f.len > best.len ? f : best),
         undefined,
       )
+    if (front === undefined) return undefined
+    const { road, a, b } = segments[front.k]!,
+      t = segT(front.x, front.y, a.x, a.y, b.x, b.y),
+      street =
+        road.name ??
+        (road.cls === "path"
+          ? besideOf(front.k, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+          : undefined)
+    return { edge: front.edge, road, ...(street === undefined ? {} : { street }) }
   }
 }

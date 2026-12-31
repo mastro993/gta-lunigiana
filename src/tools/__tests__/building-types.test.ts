@@ -292,19 +292,29 @@ test("classify: about a third of a town's blocks on a named street have a shop f
         { x: 3000, y: -6 },
       ],
     },
-    named = { ...street, name: "Via Roma" }
-  const shops = (road: RoadF, place: string) =>
+    named = { ...street, name: "Via Roma" },
+    // The blocks' sidewalk, between them and the street.
+    sidewalk: RoadF = {
+      ...street,
+      id: 2,
+      cls: "path",
+      w: 2,
+      pts: street.pts.map(({ x }) => ({ x, y: -2 })),
+    }
+  const shops = (roads: ReadonlyArray<RoadF>, place: string) =>
     types(
       blocks,
       placesOf({
         areas: [],
-        roads: [road],
+        roads,
         districts: [{ name: "Town", x: 0, y: 0, r: 3000, place }],
       }),
-      [road],
+      roads,
     ).filter((b) => b.sign === "shopfront").length
-  const inTown = shops(named, "town")
+  const inTown = shops([named], "town")
   assert.ok(inTown > 40 && inTown < 80, `${inTown} of 200`)
-  assert.equal(shops(named, "village"), 0)
-  assert.equal(shops(street, "town"), 0)
+  assert.equal(shops([named], "village"), 0)
+  assert.equal(shops([street], "town"), 0)
+  assert.equal(shops([sidewalk, named], "town"), inTown)
+  assert.equal(shops([sidewalk, street], "town"), 0)
 })

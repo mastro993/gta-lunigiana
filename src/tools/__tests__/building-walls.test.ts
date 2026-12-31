@@ -89,3 +89,45 @@ test("frontsOn: of the walls along the nearest road, a step of a metre apart or 
   ])
   assert.equal(frontsOn([south])(stepped, [])?.edge, 2)
 })
+
+// Regression: once a path kept OSM's name alone (#376), the homes facing Sarzana's sidewalks along
+// Viale della Pace and Cesena's cycleway along Viale Giovanni Bovio stood on no named street, and 23
+// lost their shop fronts.
+test("frontsOn: a front on an unnamed path stands on the named street the path runs beside; not on one across it or out of reach", () => {
+  const house = box(0, 0, 10, 8),
+    sidewalk = road(
+      [
+        [-50, -3],
+        [50, -3],
+      ],
+      { id: 2, cls: "path", w: 2 },
+    ),
+    along = (y: number) =>
+      road(
+        [
+          [-50, y],
+          [50, y],
+        ],
+        { name: "Via Roma" },
+      )
+  const front = frontsOn([sidewalk, along(-9)])(house, [])
+  assert.deepEqual([front?.edge, front?.road, front?.street], [0, sidewalk, "Via Roma"])
+  assert.equal(frontsOn([sidewalk])(house, [])?.street, undefined)
+  assert.equal(frontsOn([sidewalk, along(-16)])(house, [])?.street, undefined)
+  // A street across the path's end, as at a crossing.
+  const across = road(
+    [
+      [16, -50],
+      [16, 50],
+    ],
+    { name: "Via Roma" },
+  )
+  assert.equal(frontsOn([sidewalk, across])(house, [])?.street, undefined)
+  // A named path and a named road are their own streets; an unnamed road beside one is not a path.
+  assert.equal(
+    frontsOn([{ ...sidewalk, name: "Via Buca" }, along(-9)])(house, [])?.street,
+    "Via Buca",
+  )
+  assert.equal(frontsOn([along(-3)])(house, [])?.street, "Via Roma")
+  assert.equal(frontsOn([{ ...sidewalk, cls: "service" }, along(-9)])(house, [])?.street, undefined)
+})
