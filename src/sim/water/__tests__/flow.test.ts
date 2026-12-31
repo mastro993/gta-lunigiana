@@ -5,6 +5,7 @@ import { civilFromDays, DAY, daysFromCivil, romeDay, utcFromRome } from "../../s
 import { orographic } from "../../sky/climate.ts"
 import { advanceWeather, initialWeather } from "../../sky/weather.ts"
 import {
+  DISCHARGE,
   DROUGHT,
   drynessOf,
   FLOW,
@@ -39,8 +40,9 @@ const YEARS = 30,
   STEP = 3600
 
 /**
- * Hourly flows at Soliera over YEARS years from 2001 (after a year's run-in), with each hour's month, the year's
- * evapotranspiration, and the soil store's share of its capacity each June–September hour and its low each summer.
+ * Hourly flows at Soliera over YEARS years from 2001 (after a year's run-in), with each hour's month, each whole year's
+ * highest, the year's evapotranspiration, and the soil store's share of its capacity each June–September hour and its low
+ * each summer.
  */
 const run = (() => {
   const from = utcFromRome(daysFromCivil(2000, 1, 1) * DAY),
@@ -51,7 +53,8 @@ const run = (() => {
     months: Array<number> = [],
     summer: Array<number> = [],
     lows = new Map<number, number>(),
-    dryest = new Map<number, number>()
+    dryest = new Map<number, number>(),
+    peaks = new Map<number, number>()
   let pet = 0
   for (let t = from + STEP; t < start + YEARS * 365.25 * DAY; t += STEP) {
     const before = weather.precip
@@ -67,6 +70,8 @@ const run = (() => {
       share = rivers.soil / FLOW.capacity
     flows.push(specificDischarge(rivers, FLOW) * SOLIERA.area)
     months.push(month - 1)
+    // The run starts on 31 December 2000: only whole years have a highest.
+    if (year > 2000) peaks.set(year, Math.max(peaks.get(year) ?? 0, flows.at(-1)!))
     pet += petAt(t)
     dryest.set(year, Math.max(dryest.get(year) ?? 0, drynessOf(rivers, t)))
     if (month < 6 || month > 9) continue
@@ -78,6 +83,7 @@ const run = (() => {
     months,
     pet: pet / YEARS,
     summer,
+    peaks: [...peaks.values()].sort((a, b) => a - b),
     lows: [...lows.values()].sort((a, b) => a - b),
     dryest: [...dryest.values()].sort((a, b) => a - b),
   }
@@ -123,6 +129,23 @@ test("the rivers' flow-duration curve: each flow exceeded on so many days a year
   }
 })
 
+test("the usual flow and the yearly flood: DISCHARGE holds the median hour's flow and the median year's highest within 2 %", () => {
+  const sorted = [...run.flows].sort((a, b) => a - b),
+    median = (values: ReadonlyArray<number>) =>
+      (values[(values.length - 1) >> 1]! + values[values.length >> 1]!) / 2
+  assert.equal(run.peaks.length, YEARS)
+  for (const [name, flow] of [
+    ["usual", median(sorted)],
+    ["yearly", median(run.peaks)],
+  ] as const) {
+    const q = DISCHARGE[name] * SOLIERA.area
+    assert.ok(
+      Math.abs(q / flow - 1) < 0.02,
+      `${name}: ${q.toFixed(2)} m³/s against ${flow.toFixed(2)}`,
+    )
+  }
+})
+
 test("evapotranspiration: Thornthwaite's from the climate's normals at the catchments' mean height is 685 mm a year", () => {
   assert.ok(Math.abs(run.pet - 685) < 5, `${run.pet.toFixed(0)} mm`)
 })
@@ -163,12 +186,12 @@ test("the woods' drought over the 30 years: a usual summer browns nothing, the d
   assert.equal(dryest[dryest.length >> 1], 0, "the median year's")
 })
 
-test("a drought holds through a shower: 1.5 mm of rain on the driest store leaves the browning where it was, where the store as it stands would green it", () => {
+test("a drought holds through a shower: 2 mm of rain on the driest store leaves the browning where it was, where the store as it stands would green it", () => {
   const july = at(2027, 7, 15),
     dry = store(DROUGHT.full)
   const wet = riversAfter(
     dry,
-    { precip: 1.5 / (orographic(667) * FLOW.gain), anomaly: 0 },
+    { precip: 2 / (orographic(667) * FLOW.gain), anomaly: 0 },
     july,
     3600,
   )
@@ -225,7 +248,12 @@ test("a new game's rivers: the year before its start under the same weather, the
   const spread = [1, 2, 3, 4, 5, 6].map(
     (seed) => specificDischarge(initialRivers(start, seed), FLOW) * SOLIERA.area,
   )
-  // Late October: from a dry autumn's trickle to a spate after a wet week, around the month's 7 m³/s.
-  assert.ok(Math.min(...spread) > 0.5 && Math.max(...spread) < 60, spread.join(", "))
+  // Late October: from a dry autumn's trickle to a spate after a wet week, around the month's 7 m³/s, under the flow the 30
+  // years pass on two days a year.
+  const spate = [...run.flows].sort((a, b) => b - a)[Math.floor((2 / 365) * run.flows.length)]!
+  assert.ok(
+    Math.min(...spread) > 0.5 && Math.max(...spread) < spate,
+    `${spread.join(", ")} against ${spate}`,
+  )
   assert.ok(new Set(spread).size > 1, "the weather before differs by seed")
 })

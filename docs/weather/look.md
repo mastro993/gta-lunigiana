@@ -26,22 +26,23 @@ and shows the odds behind them. The layout and the store are in
 - **The debug menu** (P, dev builds) has a Time and a Weather area above the handling.
   - Time: the rate (Stopped, Normal at 1 min/s, ×10, ×60 game seconds a step), the time of day, the
     date, sunrise and sunset buttons from `sunTimes`, and the sun and the moon over `place()`.
-  - Weather: Auto (left to the day's plan: "each day is drawn from the month's odds with the
-    weather seed, and its plan sets the regime hour by hour") and one button per regime; "Settle
+  - Weather: Auto (left to the day's plan: "each day is drawn from its odds with the weather
+    seed, and its plan sets the regime hour by hour") and one button per regime; "Settle
     now", which in Auto sends one request, `{ regime: null, settle: true }`, handing the weather
     back to the day's plan and settling on its regime; and readouts of the regime ("Cloudy, next
     change in 4 h 14 min": until the plan takes over, then until its next change that day, else
     midnight; "Rain, held" when forced), the air, the ground, the snow line, the wind, the sky and
     the weather seed, the 32-bit state in hex (`?seed=1` reads 0x9e3779b8).
-  - Odds (*month*): Rome's calendar month, the one a day's plan belongs to, with a line naming the
-    map's latitude, then one row per `DayOdds` field from `oddsAt` at the map's latitude, snowfall
+  - Odds (*day month*): Rome's date, the day a plan belongs to, with a line naming the map's
+    latitude, then one row per `DayOdds` field from `oddsAt` at the map's latitude, snowfall
     at the player's ground height (the map's floor before there is a player): Rain "…, 1 mm or
     more", Heavy rain "…, 10 mm or more", Rainstorm "…, 20 mm or more", Thunder, Snowfall "… at
     209 m", Fog "…, on the low ground", Clear-ish "…, 4/8 cloud or less", Overcast "…, rain days
     included", Windy "…, over 20 knots". A chance reads whole from 10 %, to a tenth under it,
     "< 0.1 %" when above 0 but too small to show, "0 %" only at 0. On 23 October 2026 at the spawn
-    (209 m) the rows read 27 %, 10 %, 4.6 %, 11 %, < 0.1 %, 15 %, 52 %, 35 % and 2.8 %; on
-    15 January 23 %, 6.4 %, 2.5 %, 3.0 %, 6.8 %, 29 %, 45 %, 31 % and 6.1 %.
+    (209 m) the rows read 28 %, 11 %, 4.9 %, 10 %, < 0.1 %, 17 %, 50 %, 37 % and 3.1 %; on
+    15 January 22 %, 6.0 %, 2.4 %, 2.2 %, 6.4 %, 31 %, 44 %, 30 % and 6.2 %. They move day by day
+    ([The national odds](climate.md#the-national-odds)).
 
   The time and the weather set there are not kept across loads (the handling knobs are). In dev,
   `gta.sky` is the same store, for scripts.
@@ -138,8 +139,9 @@ about 57 mm/h at 16:9 and 38 at 21:9, snow to about 54 and 33.
 roofs (not on people, animals, vehicles or trains, nor on a blood pool, a crossing's arm or a
 blast's debris, which share their material) as pale single texels, more as it rains harder (2% of 0.25 m cells a tick at
 10 mm/h at the focus, at most 5%), changing 3 times a second and held still under reduced motion;
-and every wheel rolling where snow lies on the road (`groundAt`, as the grip reads it) leaves a
-track a tyre wide in the slush rut's colour, darker as the snow is deeper, that fades over 60 s.
+and every wheel rolling where snow lies on the road (`underfoot`, as the grip reads it, so none in
+a tunnel or under a deck: [Shelter](ground.md#shelter)) leaves a track a tyre wide in the slush
+rut's colour, darker as the snow is deeper, that fades over 60 s.
 At High a vehicle faster than 4 m/s also throws pale spray from its rear wheels on a wet road and
 dust in the ground's colour on a dry gravel, dirt or sand one, more the faster it goes; none from
 a wheel under water or from a vehicle in the air, whose tracks end where it leaves the ground.

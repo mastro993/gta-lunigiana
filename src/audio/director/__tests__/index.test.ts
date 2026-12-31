@@ -6,21 +6,24 @@ import { treesIn } from "../../../sim/map/index.ts"
 import { surfaceAt } from "../../../sim/map/surface.ts"
 import { VEHICLES, type VehicleModel } from "../../../sim/vehicles.ts"
 import { followYaw, QUARTER, screenAxes } from "../../../sim/view.ts"
+import { DISCHARGE } from "../../../sim/water/flow.ts"
+import type { Zone } from "../../../sim/zones.ts"
 import { hash01 } from "../../../tools/geometry.ts"
 import {
   AMBIENT_DB,
   CABIN,
   dbToGain,
   gainToDb,
+  mixGain,
   SPEED_OF_SOUND,
   spreading,
 } from "../../acoustics.ts"
 import { skyAt } from "../../index.ts"
-import { bells, streetAt, wallAt } from "../../places.ts"
+import { bells, streetAt, wallAt, waterNear } from "../../places.ts"
 import { breakQuiet } from "../../synth/breaks.ts"
 import { stepRate } from "../../synth/steps.ts"
-import type { Happening, Zone } from "../../types.ts"
-import { LEVELS, MOST_DB, TOWERS, windDb } from "../levels.ts"
+import type { Happening } from "../../types.ts"
+import { LEVELS, MOST_DB, ROAR_DB, TOWERS, windDb } from "../levels.ts"
 import {
   ACROSS_MEADOW,
   at as clock,
@@ -53,20 +56,20 @@ import {
   world,
 } from "../testing.ts"
 
-test("a running car 30 m away on screen-right is heard there; 2 km away it is not (proximity)", () => {
+test("a car revving 30 m away on screen-right is heard there; 2 km away it is not (proximity)", () => {
   const near = rig()
-  near.hear(world(MEADOW, { vehicles: [car(1, "panda", away(MEADOW, 30))] }))
+  near.hear(world(MEADOW, { vehicles: [car(1, "panda", away(MEADOW, 30), FULL)] }))
   const engine = near.held().get("engine:1")
   assert.ok(engine !== undefined && engine.at.gain > 0 && engine.at.pan > 0)
   const far = rig()
-  far.hear(world(MEADOW, { vehicles: [car(1, "panda", away(MEADOW, 2000))] }))
+  far.hear(world(MEADOW, { vehicles: [car(1, "panda", away(MEADOW, 2000), FULL)] }))
   assert.equal(far.held().has("engine:1"), false)
 })
 
 test("the stereo image turns with the view: a car ahead of the home seat's screen is heard on the right after a quarter turn left, and dead ahead of the driving view in the middle", () => {
   const pan = (yaw: number, ahead = screenAxes(0).up) => {
     const director = rig(),
-      heard = world(MEADOW, { vehicles: [car(1, "panda", away(MEADOW, 30, ahead))] })
+      heard = world(MEADOW, { vehicles: [car(1, "panda", away(MEADOW, 30, ahead), FULL)] })
     director.hear({ ...heard, listener: { ...heard.listener, yaw } })
     return director.held().get("engine:1")!.at.pan
   }
@@ -112,10 +115,10 @@ test("an engine plays the sim's revs, load, damage and misfires, with a variant 
 })
 
 // Regression: masking and the caps counted every engine at full load, so an idling car 50 m away outranked one revving 100 m away.
-test("engines rank by their load: one revving 100 m away keeps its voice over eight idling 40–54 m away", () => {
+test("engines rank by their load: one revving 100 m away keeps its voice over eight idling 12–22.5 m away", () => {
   const director = rig()
   const idling = Array.from({ length: 8 }, (_, i) =>
-    car(i + 1, "panda", away(MEADOW, 40 + 2 * i, SOUTH)),
+    car(i + 1, "panda", away(MEADOW, 12 + 1.5 * i, SOUTH)),
   )
   director.hear(
     world(MEADOW, { vehicles: [...idling, car(9, "panda", away(MEADOW, 100, SOUTH), FULL)] }),
@@ -352,7 +355,9 @@ test("a fence a car breaks sounds of its own, louder the faster it is hit, the c
 
 test("a building between the listener and a car 30 m away muffles it: lower gain and cutoff", () => {
   const director = rig()
-  director.hear(world(STREET, { vehicles: [car(1, "panda", BEHIND), car(2, "panda", OPEN)] }))
+  director.hear(
+    world(STREET, { vehicles: [car(1, "panda", BEHIND, FULL), car(2, "panda", OPEN, FULL)] }),
+  )
   const behind = director.held().get("engine:1")!.at,
     open = director.held().get("engine:2")!.at
   // Being a metre farther (uphill) is worth under a decibel; the roof takes 15 dB and leaves the diffraction lowpass.
@@ -360,6 +365,29 @@ test("a building between the listener and a car 30 m away muffles it: lower gain
     behind.gain < open.gain * dbToGain(-10) && behind.cutoff <= 2800,
     `${behind.gain} < ${open.gain}, ${behind.cutoff} Hz`,
   )
+})
+
+// Regression: each re-measure of a path, every 150 ms, played at once, so the car stepped 7 to 12 dB and an octave or more as
+// it passed the building's corners.
+test("a car driving behind a building fades into its shadow and out again, at most 3 dB and half an octave a frame", () => {
+  // 41.6 m east of the lane, the building's roof stands in the way from 1675 to 1740 m north.
+  const x = BEHIND.x + 11.6,
+    speed = 50 / 3.6
+  const director = rig(),
+    gains: Array<number> = [],
+    cutoffs: Array<number> = []
+  for (let y = 1650; y <= 1770; y += speed * FRAME) {
+    director.hear(world(STREET, { vehicles: [car(1, "panda", { x, y }, { ...FULL, vy: speed })] }))
+    const { at } = director.held().get("engine:1")!
+    gains.push(gainToDb(at.gain))
+    cutoffs.push(at.cutoff)
+  }
+  assert.ok(Math.max(...gains) - Math.min(...gains) > 10, "the roof takes over 10 dB")
+  for (let i = 1; i < gains.length; i++) {
+    const step = Math.abs(gains[i]! - gains[i - 1]!),
+      octaves = Math.abs(Math.log2(cutoffs[i]! / cutoffs[i - 1]!))
+    assert.ok(step <= 3 && octaves <= 0.5, `frame ${i}: ${step} dB, ${octaves} octaves`)
+  }
 })
 
 test("an approaching car is shifted up, a receding one down", () => {
@@ -370,6 +398,7 @@ test("an approaching car is shifted up, a receding one down", () => {
       world(MEADOW, {
         vehicles: [
           car(1, "panda", away(MEADOW, 50), {
+            ...FULL,
             vx: -speed * SCREEN_RIGHT.x,
             vy: -speed * SCREEN_RIGHT.y,
           }),
@@ -782,6 +811,8 @@ test("the calibration's car door slams as loud as ten cars' measured, 72.4 dB(A)
 })
 
 // Regression: the ears stayed 1.6 m over the ground while the car they sat in flew, so its own siren faded with the height.
+// It reaches its cap (`MOST_DB`) about 8 dB over, so only a lift whose fade beats that can show it: 20 m up the
+// ears left on the ground hear it 9.5 dB under the cap, while 5 m up its fade hides under the cap.
 test("the listener's own siren sounds the same in the air as on the ground: the ears ride in the car", () => {
   const gain = (lift: number) => {
     const director = rig(),
@@ -795,11 +826,10 @@ test("the listener's own siren sounds the same in the air as on the ground: the 
     )
     return gainToDb(director.held().get("siren:7")!.at.gain)
   }
-  for (const lift of [5, 20])
-    assert.ok(
-      Math.abs(gain(lift) - gain(0)) < 0.5,
-      `${lift} m up: ${gain(lift)} dB against ${gain(0)} on the ground`,
-    )
+  assert.ok(
+    Math.abs(gain(20) - gain(0)) < 0.5,
+    `20 m up: ${gain(20)} dB against ${gain(0)} on the ground`,
+  )
 })
 
 test("in the Carabinieri car a horn press toggles the siren; in the Panda the horn sounds while the key is held", () => {
@@ -826,6 +856,20 @@ test("in the Carabinieri car a horn press toggles the siren; in the Panda the ho
   )
   // The horn sits in the grille, outside the cabin: the driver hears it through the whole body.
   assert.equal(horns[1]!.cutoff, CABIN.panda.cutoff)
+})
+
+// Regression: through the cabin the own horn still played 11.4 dB over gain 1 (20.4 in the Ape's open cab) and the siren 10, so
+// the limiter held them down and the rest of the mix dipped with them as long as the key was held.
+test("the listener's own horn and siren play at most their caps over gain 1, in the Ape's open cab and on the tractor too", () => {
+  const held = (model: VehicleModel, key: string) => {
+    const director = rig()
+    for (const horn of [false, true])
+      director.hear(world(MEADOW, { vehicles: [car(7, model, MEADOW, { mine: true })], horn }, 7))
+    return director.held().get(`${key}:7`)!.at.gain
+  }
+  for (const model of ["panda", "truck", "ape", "tractor"] as const)
+    assert.equal(held(model, "horn"), dbToGain(MOST_DB.horn), model)
+  assert.equal(held("carabinieri", "siren"), dbToGain(MOST_DB.siren))
 })
 
 test("bells strike the game clock's hours by day: at 15:00 the nearby tower three times 2.5 s apart, once a day; not on the half hour, nor 22:00–06:00", () => {
@@ -903,12 +947,68 @@ test("the valley is never silent: in Monzone's sheltered street the wind blows a
   assert.ok(near.cutoff > 2 * behind.cutoff, `${near.cutoff} vs ${behind.cutoff} Hz`)
 })
 
-test("twenty running cars around: only the eight loudest, nearest engines play, and near-equals do not swap", () => {
+test("in a spate the Lucido 15 m away plays as much louder as the mix lets a source grow by its rise, and as much softer at low water, its voice otherwise the same", () => {
+  const lucido = (discharge: number) => {
+    const bank = rig()
+    bank.hear(world(BANK, { discharge }), 2)
+    return bank.held().get("water:Torrente Lucido")!
+  }
+  const usual = lucido(DISCHARGE.usual)
+  for (const discharge of [DISCHARGE.yearly, DISCHARGE.usual / 4]) {
+    const now = lucido(discharge),
+      db = 10 * Math.log10(discharge / DISCHARGE.usual)
+    assert.deepEqual(now.sound, usual.sound)
+    assert.ok(
+      Math.abs(now.at.gain / usual.at.gain / (mixGain(db, 0) / mixGain(0, 0)) - 1) < 1e-9,
+      `${discharge}: ${gainToDb(now.at.gain / usual.at.gain)} dB`,
+    )
+  }
+})
+
+test("at the Lucido's edge in the yearly flood its voice plays and masks no louder than ROAR_DB, as a gale's wind no louder than GALE_DB: a river held over the limiter would hold the whole mix down; at the usual flow it plays as ever", () => {
+  // 2 m from the Lucido's nearest point, on the way to `BANK`, and a Panda at full load 12 m further on.
+  const lucido = (at: { readonly x: number; readonly y: number }, discharge: number) =>
+      waterNear(at.x, at.y, 400, discharge).find((w) => w.key === "water:Torrente Lucido")!,
+    nearest = lucido(BANK, DISCHARGE.usual),
+    r = Math.hypot(BANK.x - nearest.x, BANK.y - nearest.y),
+    toward = { x: (BANK.x - nearest.x) / r, y: (BANK.y - nearest.y) / r },
+    edge = away(nearest, 2, toward),
+    panda = car(1, "panda", away(edge, 12, toward), FULL)
+  const gains = (discharge: number) => {
+    const director = rig()
+    director.hear(world(edge, { discharge, vehicles: [panda] }), 2)
+    const held = director.held()
+    return {
+      water: held.get("water:Torrente Lucido")!.at.gain,
+      car: held.get("engine:1")?.at.gain ?? 0,
+    }
+  }
+  const usual = lucido(edge, DISCHARGE.usual).level,
+    flood = lucido(edge, DISCHARGE.yearly).level
+  assert.ok(usual < ROAR_DB && flood > ROAR_DB + 5, `${usual} and ${flood} dB(A) at the edge`)
+  const before = gains(DISCHARGE.usual),
+    after = gains(DISCHARGE.yearly),
+    // The flow that brings the Lucido 1 dB over `ROAR_DB` at the edge.
+    over = gains(DISCHARGE.usual * 10 ** ((ROAR_DB + 1 - usual) / 10))
+  assert.ok(before.water < mixGain(ROAR_DB, 0), `${gainToDb(before.water)} dB at the usual flow`)
+  assert.ok(
+    Math.abs(after.water / mixGain(ROAR_DB, 0) - 1) < 1e-9,
+    `${gainToDb(after.water)} dB in the flood`,
+  )
+  // The flood partly masks the car, and no more than a river 1 dB over the cap does.
+  assert.ok(
+    after.car > 0 && after.car < before.car * dbToGain(-3),
+    `${after.car} against ${before.car}`,
+  )
+  assert.equal(after.car, over.car)
+})
+
+test("twenty cars revving around: only the eight loudest, nearest engines play, and near-equals do not swap", () => {
   const director = rig()
   // Every 10 m to the south; the ninth at `ninth` m.
   const cars = (ninth: number) =>
     Array.from({ length: 20 }, (_, i) =>
-      car(i + 1, "panda", away(MEADOW, i === 8 ? ninth : 10 * (i + 1), SOUTH)),
+      car(i + 1, "panda", away(MEADOW, i === 8 ? ninth : 10 * (i + 1), SOUTH), FULL),
     )
   const engines = () =>
     [...director.held().keys()].filter((key) => key.startsWith("engine:")).sort()

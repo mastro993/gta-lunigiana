@@ -7,11 +7,12 @@ import assert from "node:assert/strict"
 import { groundZ } from "../../../sim/map/ground.ts"
 import { conditionsAt } from "../../../sim/sky/local.ts"
 import { screenAxes } from "../../../sim/view.ts"
-import { EAR_HEIGHT } from "../../acoustics.ts"
+import { absorptionAt, EAR_HEIGHT } from "../../acoustics.ts"
 import { pathDifference } from "../../occlusion.ts"
 import { type Bell, bells, forestAlong } from "../../places.ts"
 import type { CabinModel } from "../../types.ts"
 import { type Frame, makeFrame } from "../frame.ts"
+import { betweenOf } from "../hearing.ts"
 import { LEVELS, TOWERS } from "../levels.ts"
 import { makeOccluder, type Occluder } from "../occluder.ts"
 import { CALM, MORNING, world } from "../testing.ts"
@@ -31,10 +32,8 @@ export const sortedTowers = (
 
 /** What stands in the way, walked to the end every time: every sample and every wall, however much the first ones took. */
 const WALKED: Occluder = {
-  between: (_, from, to) => ({
-    delta: pathDifference(from, to),
-    forest: forestAlong(from.x, from.y, to.x, to.y),
-  }),
+  between: (_, from, to) =>
+    betweenOf(pathDifference(from, to), forestAlong(from.x, from.y, to.x, to.y)),
   refresh: () => {},
 }
 
@@ -57,6 +56,7 @@ export const ringsAt = (
   let rang = 0
   for (const { x, y } of spots) {
     const z = groundZ(x, y),
+      air = conditionsAt(MORNING.seconds, CALM, x, y, z),
       // The plain rule's walks, the same however they are heard, made once a spot.
       walks = new Map<string, ReturnType<Occluder["between"]>>()
     const walked: Occluder = {
@@ -68,7 +68,15 @@ export const ringsAt = (
       },
     }
     for (const { ambient, snowCover, inside } of HEARD) {
-      const ears = { x, y, z: z + EAR_HEIGHT, vx: 0, vy: 0, right: screenAxes(0).right }
+      const ears = {
+        x,
+        y,
+        z: z + EAR_HEIGHT,
+        vx: 0,
+        vy: 0,
+        right: screenAxes(0).right,
+        absorption: absorptionAt(air.celsius),
+      }
       const frameOver = (occluder: Occluder) =>
         makeFrame({
           heard: world({ x, y }),
@@ -76,7 +84,7 @@ export const ringsAt = (
           dt: 0,
           live: true,
           ears,
-          air: { ...conditionsAt(MORNING.seconds, CALM, x, y, z), snowCover },
+          air: { ...air, snowCover },
           inside,
           ambient,
           street: 0,

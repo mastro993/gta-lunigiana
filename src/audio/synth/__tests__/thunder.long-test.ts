@@ -6,7 +6,7 @@ import { fft } from "../crash/dsp.ts"
 import { bandEnergy } from "../crash/testing.ts"
 import { IN_CLOUD, LONGEST, renderThunder, thunderQuiet } from "../thunder.ts"
 import { aWeight } from "./a-weighting.ts"
-import { EARS, median, onset, RATE, renders } from "./thunders.ts"
+import { EARS, median, MILD, onset, RATE, renders } from "./thunders.ts"
 
 /** The share of `x`'s energy between `lo` and `hi` Hz, over its first `seconds` (all of it when undefined). */
 const share = (x: Float32Array, lo: number, hi: number, seconds = x.length / RATE): number =>
@@ -56,7 +56,14 @@ test("a thunder render is finite, held to the nominal 0.5, at most LONGEST s and
       assert.ok(lead >= 0 && lead < LONGEST, `lead ${lead}`)
     }
   }
-  const flash = { kind: "thunder", distance: 1000, ears: EARS, bolt: true, seed: 3 } as const
+  const flash = {
+    kind: "thunder",
+    distance: 1000,
+    ears: EARS,
+    bolt: true,
+    seed: 3,
+    celsius: MILD,
+  } as const
   assert.deepEqual(renderThunder(flash, RATE), renderThunder({ ...flash }, RATE))
   assert.notDeepEqual(renderThunder(flash, RATE), renderThunder({ ...flash, seed: 4 }, RATE))
 })

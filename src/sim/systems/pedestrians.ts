@@ -302,7 +302,7 @@ export const Pedestrians = Game.System(
       const pose = data.pose.get()
       const motion = data.motion.get()
       const wet = data.wet.value(),
-        water = wet === undefined ? undefined : waterUnder(pose.x, pose.y, true, q)
+        water = wet === undefined ? undefined : waterUnder(pose.x, pose.y, q)
       const lying = data.down.present || data.dead.present,
         build = personBuild(data.look.get().height),
         ground = data.footing.get().z
