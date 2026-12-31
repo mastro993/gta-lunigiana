@@ -139,7 +139,8 @@
   and indicator lamps on its ends, every indicator met first by a ray from outside its end, a
   traffic car's signal at the junction past `BATTISTI` (left, right, none going on about straight
   or beyond 30 m or at a bend) kept until it has turned, a signalled turn held while the route hops
-  past a short exit edge to a junction turning the other way, the brake lamps (lit the frame the
+  past a short exit edge to a junction turning the other way and ended once the car, cut across it,
+  is past the junction lined up with the next lane, the brake lamps (lit the frame the
   pedal goes down, dark through a cruising driver's dither, steady through a corner's dabs, at most
   3 changes a second under a random pedal), and the blink's rate (60 to 120 a minute, at most 3
   changes a second, steady under reduced motion).

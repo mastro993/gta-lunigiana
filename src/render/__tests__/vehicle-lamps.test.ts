@@ -222,6 +222,11 @@ const stepsFrom = (node: number, by: number): Array<Step> =>
 /** The turn from `from`'s lane onto `to`'s (rad, CCW positive). */
 const turnOf = (from: Step, to: Step) => wrapAngle(headingOf(to) - headingOf(from))
 const isJunction = (node: number) => stepsFrom(node, -1).length >= 3
+/** The side `to` lies off the heading `from`, beyond `SIGNAL.straight` (rad). */
+const sideOf = (from: number, to: number) => {
+  const turn = wrapAngle(to - from)
+  return Math.abs(turn) <= SIGNAL.straight ? undefined : turn > 0 ? "left" : "right"
+}
 
 // Found by geometry: a turn at a junction out by an edge under 4 m long, whose far end is a junction where the route turns
 // the other way. The traffic AI moves its route on within 4 m of a node, so it can hop past such an edge mid-turn.
@@ -267,10 +272,22 @@ test("a signalled turn holds until it is made, though the route hops past a shor
       was,
       onward,
       { edge: 0, forward: true },
-      { ...lanePoint(after, -2, 1.5), angle: heading },
+      { ...lanePoint(lane, lane.length - 1, 1.5), angle: heading },
     ),
     was,
-    "two hops on, the turn still not made",
+    "two hops on a metre short of the junction, the turn still not made",
+  )
+  // It cuts across the short edge and settles on the one after, never taking the short edge's heading.
+  const across = { ...lanePoint(after, 2, 1.5), angle: headingOf(onward) }
+  assert.equal(
+    sideOf(across.angle, was.exit),
+    was.side,
+    "the short edge's heading still lies off to the signalled side",
+  )
+  assert.notEqual(
+    signalOf(was, onward, { edge: 0, forward: true }, across)?.node,
+    was.node,
+    "past the junction, lined up with its lane: the turn is made",
   )
   const made = { ...lanePoint(short, short.length / 2, 1.5), angle: headingOf(exit) }
   assert.deepEqual(

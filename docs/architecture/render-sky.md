@@ -222,7 +222,9 @@ by more than 30°, toward that side. It keeps that signal (`VehicleNode.signal`,
 the lane it leaves by) while it is within 30 m of the junction and its heading is still more than
 0.2 rad off that lane, on the signalled side, whatever edges its route moves on to: the route moves
 on within 4 m of a node and can hop past a short exit edge mid-turn, so the next junction's turn
-signals only once this one is made. Only the next edge is chosen, so it signals from its last edge
+signals only once this one is made. A car that cuts across a short exit edge never takes its
+heading, so the turn is made too once it is past the junction and within 0.2 rad of the lane its
+route is on. Only the next edge is chosen, so it signals from its last edge
 before the junction, at most about 25 m off. The indicators blink every 0.75 s (80 a minute), lit
 half of it, so a texel changes 2.7 times a second, under the 3 of WCAG 2.3.1; each car's blink is
 staggered by its id, and under reduced motion they glow steadily. The player's car has no indicator

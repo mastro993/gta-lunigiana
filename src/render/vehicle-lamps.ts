@@ -13,7 +13,7 @@ import { wrapAngle } from "../sim/body.ts"
 import { brakePedal } from "../sim/drivetrain.ts"
 import { isTrafficEdge } from "../sim/edges.ts"
 import { graph } from "../sim/map/index.ts"
-import { alongLane, endNode, laneOf, type Step } from "../sim/route.ts"
+import { alongLane, endNode, type Lane, laneOf, type Step } from "../sim/route.ts"
 import { VEHICLES, type VehicleModel } from "../sim/vehicles.ts"
 import { merge, paint } from "./geometry.ts"
 import { PALETTE } from "./palette.ts"
@@ -265,11 +265,30 @@ export interface Signal {
 }
 
 /**
+ * Whether the turn `was` signalled is still to make, the car at `at` on `lane` (its route's current one): it is within
+ * `SIGNAL.reach` m of the junction, its heading still more than `SIGNAL.straight` rad off the exit on the signalled side, and
+ * it is not yet past the junction lined up with `lane` (a car that cut across a short exit edge settles on a later one).
+ */
+const turning = (
+  was: Signal,
+  lane: Lane,
+  at: { readonly x: number; readonly y: number; readonly angle: number },
+) => {
+  const dx = at.x - graph.nodeX(was.node),
+    dy = at.y - graph.nodeY(was.node),
+    past = dx * Math.cos(was.exit) + dy * Math.sin(was.exit) > 0
+  return (
+    Math.hypot(dx, dy) <= SIGNAL.reach &&
+    sideOf(at.angle, was.exit, SIGNAL.straight) === was.side &&
+    !(past && sideOf(at.angle, Math.atan2(lane.dy, lane.dx), SIGNAL.straight) === undefined)
+  )
+}
+
+/**
  * What a traffic car on `route` at `at`, its `next` edge chosen, signals now, having signalled `was` the frame before. A turn
- * it signalled holds until it is made: while the car is within `SIGNAL.reach` m of that junction and its heading is still more
- * than `SIGNAL.straight` rad off the exit, on the signalled side, whatever edges its route has moved on to. Otherwise, within
- * `SIGNAL.reach` m of the junction its edge ends at, a turn onto its next edge by more than `SIGNAL.turn`. None at a bend that
- * is no junction, nor going on about straight.
+ * it signalled holds until it is made (`turning`), whatever edges its route has moved on to. Otherwise, within `SIGNAL.reach`
+ * m of the junction its edge ends at, a turn onto its next edge by more than `SIGNAL.turn`. None at a bend that is no
+ * junction, nor going on about straight.
  */
 export const signalOf = (
   was: Signal | undefined,
@@ -277,14 +296,9 @@ export const signalOf = (
   next: Step,
   at: { readonly x: number; readonly y: number; readonly angle: number },
 ): Signal | undefined => {
-  if (
-    was !== undefined &&
-    Math.hypot(at.x - graph.nodeX(was.node), at.y - graph.nodeY(was.node)) <= SIGNAL.reach &&
-    sideOf(at.angle, was.exit, SIGNAL.straight) === was.side
-  )
-    return was
-  const lane = laneOf(route.edge, route.forward),
-    node = endNode(route.edge, route.forward)
+  const lane = laneOf(route.edge, route.forward)
+  if (was !== undefined && turning(was, lane, at)) return was
+  const node = endNode(route.edge, route.forward)
   if (lane.length - alongLane(lane, at.x, at.y) > SIGNAL.reach || !junction(node)) return undefined
   const after = laneOf(next.edge, next.forward),
     exit = Math.atan2(after.dy, after.dx),
