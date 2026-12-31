@@ -89,6 +89,12 @@ test("a path is named by its name, never by its ref: on one without a name, the 
   const at = (x: number, y: number) => roadOn(scene, x, y, 100, 100)
   assert.equal(at(50, 9), "Via Buca")
   assert.equal(at(50, -9), "Via Alta", "a CAI path's trail number is no name")
+  for (const code of ["291", "37B", "V1"])
+    assert.equal(
+      roadOn([scene[0]!, road(code, [0, 10, 100, 10], 100, path)], 50, 9, 100, 100),
+      "Via Alta",
+      `nor is a code as its name, ${code}`,
+    )
 })
 
 // Regression (issue #269): the nearest line in plan won, whatever its level, so in a tunnel the HUD
