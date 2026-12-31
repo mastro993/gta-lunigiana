@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { INSULTS, REPLIES } from "../../../sim/npc-dialogue.ts"
+import { facedIn, radiusOf, ring } from "../../../sim/population/rings.ts"
 import { hash01 } from "../../../tools/geometry.ts"
 import { COMBAT_LINES } from "../../speech/combat.ts"
 import { lineFor, lineSeconds } from "../../speech/index.ts"
@@ -310,6 +311,43 @@ test("two people stopped to chat take turns: a greeting each, then alternating l
     parting.map((l) => l.sound.line.text).join(" / "),
   )
   assert.notEqual(parting[0]!.sound.speaker.voice, parting[1]!.sound.speaker.voice)
+})
+
+// Regression: in a ring of three or four each faced the next, nobody faced back, and the group stood silent.
+test("friends talking in a ring of three or four are heard as two are: a greeting each, turns, and a goodbye each as they walk on", () => {
+  for (const n of [3, 4]) {
+    const director = rig()
+    // Stood as the sim stands them (population/rings.ts), each facing whom it talks to.
+    const spots = ring(away(MEADOW, 5, SOUTH), 0, n, radiusOf(n))
+    const group = (mood: HeardPerson["mood"]) =>
+      spots.map((spot, k) => {
+        const faced = spots[facedIn(k, n)]!
+        return person(k + 1, spot, { mood, fx: faced.x, fy: faced.y, female: k % 2 === 1 })
+      })
+    director.hear(world(MEADOW, { people: group("chat") }), 30 * 60)
+    const chat = lines(director.plays)
+    assert.ok(chat.length >= 6, `a ring of ${n}: ${chat.length} lines in 30 s`)
+    const said = new Map<number, Array<string>>()
+    for (const l of chat)
+      said.set(l.sound.speaker.voice, [
+        ...(said.get(l.sound.speaker.voice) ?? []),
+        l.sound.line.text,
+      ])
+    const greetings = textsOf("greet")
+    assert.ok(said.size >= 2, `a ring of ${n}: ${said.size} voices`)
+    for (const texts of said.values())
+      assert.ok(greetings.has(texts[0]!), `a ring of ${n} opens with ${texts[0]}`)
+    director.plays.length = 0
+    director.hear(world(MEADOW, { people: group("walk") }), 10 * 60)
+    const farewells = textsOf("farewell"),
+      parting = lines(director.plays)
+    assert.deepEqual(
+      parting.map((l) => l.sound.speaker.voice).sort((a, b) => a - b),
+      [...said.keys()].sort((a, b) => a - b),
+      `a ring of ${n}: a goodbye each from those who talked`,
+    )
+    assert.ok(parting.every((l) => farewells.has(l.sound.line.text)))
+  }
 })
 
 // Regression: behind the title card, before the sound starts, a chat greeted silently on one side and opened with one greeting.

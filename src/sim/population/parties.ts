@@ -1,8 +1,9 @@
 /**
  * Who goes out together: a lone grown-up, two walking side by side, a parent or grandparent with one
- * or two kids, someone walking a dog on a lead, or two neighbours stopped in the street for a chat. The leader walks a route and the rest follow at a
- * place beside it (`Follows`), so kids are never out alone. Pure: it draws only from the random
- * stream it is given.
+ * or two kids, someone walking a dog on a lead, or two neighbours stopped in the street for a chat;
+ * late at night only adults, alone, in pairs or with a dog; and of an evening, a group of friends
+ * talking at a bar or in a square. The leader walks a route and the rest follow at a place beside it
+ * (`Follows`), so kids are never out alone. Pure: it draws only from the random stream it is given.
  *
  * @module population/parties
  */
@@ -44,6 +45,19 @@ const SAME_ORIGIN = 0.9
 const TWO_KIDS = 0.4
 /** How long two neighbours who stopped in the street talk before going their ways, s (estimate: a chat on the doorstep). */
 const DOORSTEP = [30, 120] as const
+/** The parties out late at night (`late`): the kids and the elders are in, and nobody stops on a doorstep (an estimate). */
+const LATE_PARTIES: ReadonlySet<PartyKind> = new Set(["adult", "pair", "dog"])
+/** How many friends talk together of an evening, 2 to 4, and how often each (an estimate). */
+const GROUP_SIZES = [
+  [2, 0.45],
+  [3, 0.35],
+  [4, 0.2],
+] as const
+/**
+ * How long an evening's group talks at a bar or in a square before each goes its way, s of play: one to three hours on the game
+ * clock, which runs a game minute a second (an estimate: an aperitivo, a drink after dinner).
+ */
+const EVENING_TALK = [60, 180] as const
 
 /** Where each follower walks beside its leader, m: `side` to its right (mirrored at random), `back` behind it (see `Follows`). */
 export const PLACES = {
@@ -59,20 +73,28 @@ export interface Follower<L> {
   readonly back: number
 }
 /**
- * A party: the leader's look, the people who follow it (a partner or kids), a dog on a lead, and a neighbour the leader stands
- * talking with for `seconds` (who follows nobody: when the chat ends each goes its own way).
+ * A party: the leader's look, the people who follow it (a partner or kids), a dog on a lead, and those the leader stands talking
+ * with for `seconds` (a neighbour, or an evening's friends), who follow nobody: when the talk ends each goes its own way.
  */
 export interface Party {
   readonly leader: Look
   readonly people: ReadonlyArray<Follower<Look>>
   readonly dog?: Follower<AnimalValue>
-  readonly neighbour?: { readonly look: Look; readonly seconds: number }
+  readonly talk?: { readonly looks: ReadonlyArray<Look>; readonly seconds: number }
 }
 
-/** A random party of the kind drawn by `PARTY_WEIGHTS`. */
-export const randomParty = (random: Random.Random): Party => {
-  const kind = random.weighted(PARTIES, (k) => PARTY_WEIGHTS[k]) ?? "adult"
-  const grownUp = (elders: number): Age => (random.next() < elders ? "elder" : "adult")
+/** A grown-up's age: an elder `elders` of the time, but always an adult `late` at night, when the elders are in. */
+const grownUpOf =
+  (random: Random.Random, late: boolean) =>
+  (elders: number): Age =>
+    late || random.next() >= elders ? "adult" : "elder"
+
+/** A random party of the kind drawn by `PARTY_WEIGHTS`; `late` at night, only of the `LATE_PARTIES`. */
+export const randomParty = (random: Random.Random, late: boolean): Party => {
+  const kind =
+    random.weighted(PARTIES, (k) => (late && !LATE_PARTIES.has(k) ? 0 : PARTY_WEIGHTS[k])) ??
+    "adult"
+  const grownUp = grownUpOf(random, late)
   const mirror = () => (random.next() < 0.5 ? 1 : -1)
   switch (kind) {
     case "adult":
@@ -122,10 +144,22 @@ export const randomParty = (random: Random.Random): Party => {
       return {
         leader: lookOf(random, grownUp(ELDERS)),
         people: [],
-        neighbour: {
-          look: lookOf(random, grownUp(ELDERS)),
+        talk: {
+          looks: [lookOf(random, grownUp(ELDERS))],
           seconds: random.range(DOORSTEP[0], DOORSTEP[1]),
         },
       }
+  }
+}
+
+/** A group of 2 to 4 friends out for the evening (`GROUP_SIZES`), each an elder as often as anyone out but `late` at night, talking for `EVENING_TALK`. */
+export const randomGroup = (random: Random.Random, late: boolean): Party => {
+  const size = (random.weighted(GROUP_SIZES, ([, share]) => share) ?? GROUP_SIZES[0])[0]
+  const grownUp = grownUpOf(random, late)
+  const looks = Array.from({ length: size }, () => lookOf(random, grownUp(ELDERS)))
+  return {
+    leader: looks[0]!,
+    people: [],
+    talk: { looks: looks.slice(1), seconds: random.range(EVENING_TALK[0], EVENING_TALK[1]) },
   }
 }
