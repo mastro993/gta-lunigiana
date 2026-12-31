@@ -69,11 +69,25 @@ import { inReach, playerPose } from "./reach.ts"
 /**
  * Look-ahead along the route: base metres plus seconds of speed. Aiming L m ahead, a driver cuts a bend of θ by about (L/2)·sin(θ/2)
  * toward its inside, on a right-hand bend the kerb and the houses. TUNED: at 6 m + 0.6 s, traffic round Monzone station hit walls
- * 17.1 times a minute, nearly all on the inside of right-hand bends, 1–1.6 m right of its lane, and at this one 2.5; shorter ones
+ * 17.1 times a minute, nearly all on the inside of right-hand bends, 1–1.6 m right of its lane, and at this one 2.3; shorter ones
  * tried (down to 1 m + 0.2 s) hit about as often, and turn more sharply where a lane bends at a joint.
  */
-const LOOK_BASE = 2
-const LOOK_TIME = 0.4
+const LOOK = { base: 2, time: 0.4 }
+/**
+ * A vehicle with its axles farther apart than LONG_WHEELBASE (m: the truck, the bus) aims as far as every driver once did. TUNED:
+ * aiming as near as a car, it steered harder where its lane bends at a joint and swung wide, a truck cruising the SR445 at 16 m/s
+ * putting its right wheels off the road's raised edge in the bend at (1950, 3557) and overturning; alone for 20 s at their cruise
+ * from 480 starts spread over the map, buses overturned in 16 and hit a wall at 1.5 m/s or more in 83, against 11 and 66 aiming far,
+ * and trucks hit one in 99 against 87, overturning about as often (39 against 44). The van, 3.45 m, is better aiming near: 1 and 33
+ * against 6 and 60. Scaling the look-ahead by the wheelbase instead did no better for the truck or the bus.
+ */
+const FAR_LOOK = { base: 6, time: 0.6 }
+const LONG_WHEELBASE = 4
+/** How far past its own place on the lane a `model` driving at `speed` (m/s) aims, m. */
+const lookAhead = (model: VehicleModel, speed: number): number => {
+  const look = RIGS[model].wheelbase > LONG_WHEELBASE ? FAR_LOOK : LOOK
+  return look.base + Math.max(0, speed) * look.time
+}
 /** Backing up, the tail aims this far behind along the lane, m. */
 const BACK_LOOK = 6
 /**
@@ -533,7 +547,7 @@ export const TrafficAI = Game.System(
         along = alongLane(lane, pose.x, pose.y)
       }
       const next = laneOf(pilot.next, pilot.nextForward)
-      const ahead = Math.max(0, along) + LOOK_BASE + Math.max(0, speed) * LOOK_TIME
+      const ahead = Math.max(0, along) + lookAhead(model, speed)
       const target =
         ahead <= lane.length
           ? lanePoint(lane, ahead, route.side)
