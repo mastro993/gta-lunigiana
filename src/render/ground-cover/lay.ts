@@ -84,8 +84,8 @@ const BARE_VARIANT: ReadonlySet<Cover> = new Set(["school", "vineyard", "olive"]
  * flower's own days), size and tint, and its ground's face: the north and east parts of the
  * triangle's unit normal over ±`span` (`faceSteps`), from which the shader works out its up part,
  * the light it takes and the snow that settles on it, each in `bits` from `at`. The north part
- * moves the snow's edge 440 m a unit (`SNOW_ASPECT`), so it takes the most bits, 1.4 m of edge a
- * step at most, and the east part enough that the up part, and with it the snow that settles,
+ * moves the snow's edge up to 901 m a unit (`snowAspect`, December's), so it takes the most bits,
+ * 2.8 m of edge at most, and the east part enough that the up part, and with it the snow that settles,
  * reads within a few hundredths of the terrain's; 16 turns are enough for a tuft. A face past the
  * span is steeper than bare rock's (its up part under 0.6), and read at the span it still holds
  * no snow.

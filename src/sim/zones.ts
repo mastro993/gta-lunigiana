@@ -11,7 +11,9 @@ import type { Impact } from "./schema.ts"
 import { VEHICLES, type VehicleModel } from "./vehicles.ts"
 
 /** Where a hit lands on a vehicle's body: its front, a side (the roof too), its rear, or under it (bottoming out after a jump). */
-export type Zone = "front" | "side" | "rear" | "under"
+export const ZONES = ["front", "side", "rear", "under"] as const
+/** One of `ZONES`. */
+export type Zone = (typeof ZONES)[number]
 
 /** The face of a body that struck the ground (`Impact.face`). */
 export type Face = NonNullable<Descriptor.Descriptor.Value<typeof Impact>["face"]>

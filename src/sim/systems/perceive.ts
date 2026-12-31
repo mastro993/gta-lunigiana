@@ -53,6 +53,7 @@ import {
 /** How strong each mood is: a stimulus takes over only a mood it ranks at least as high as, unless that mood has run out. */
 const RANK = {
   walk: 0,
+  errand: 1,
   wait: 0,
   board: 0,
   alight: 0,
@@ -62,13 +63,15 @@ const RANK = {
   shock: 4,
   flee: 5,
 } as const satisfies Record<Mood, number>
+/** The calm moods: walking, waiting at a shop's door, chatting, and a passenger's waiting, boarding and getting off. */
+const CALM: ReadonlySet<Mood> = new Set(["walk", "errand", "chat", "wait", "board", "alight"])
 /**
  * The calm moods that last until something changes them, not until a step: walking, and a passenger's waiting, boarding and
  * getting off.
  */
 const LASTING: ReadonlySet<Mood> = new Set<Mood>(["walk", "wait", "board", "alight"])
 /** The moods a stimulus or a follow-up sets, which followers copy from their leader. */
-const reacting = (mood: Mood): boolean => RANK[mood] > RANK.chat
+const reacting = (mood: Mood): boolean => !CALM.has(mood)
 
 /** Whole steps in `seconds` of data (a random duration). */
 const stepsOf = (seconds: number): number => Math.max(1, Math.round(seconds * STEP.hz))

@@ -100,8 +100,11 @@ const NOWHERE = placesOf({
   roads: [STREET],
   districts: [{ name: "Village", x: 0, y: 0, r: 1000, place: "village" }],
 })
-const types = (pieces: ReadonlyArray<Piece>, places = NOWHERE, roads = [STREET]) =>
-  classify(pieces, roads, places)
+const types = (
+  pieces: ReadonlyArray<Piece>,
+  places = NOWHERE,
+  roads: ReadonlyArray<RoadF> = [STREET],
+) => classify(pieces, roads, places)
 
 test("classify: a lower unit joined to a house three times its size is its annex and takes its type; units alike in size are houses of their own", () => {
   const house = piece(box(0, 0, 12, 12), 9),
@@ -292,19 +295,33 @@ test("classify: about a third of a town's blocks on a named street have a shop f
         { x: 3000, y: -6 },
       ],
     },
-    named = { ...street, name: "Via Roma" }
-  const shops = (road: RoadF, place: string) =>
+    named = { ...street, name: "Via Roma" },
+    // The blocks' sidewalk, between them and the street.
+    sidewalk: RoadF = {
+      ...street,
+      id: 2,
+      cls: "path",
+      w: 2,
+      pts: street.pts.map(({ x }) => ({ x, y: -2 })),
+    }
+  const shops = (roads: ReadonlyArray<RoadF>, place: string) =>
     types(
       blocks,
       placesOf({
         areas: [],
-        roads: [road],
+        roads,
         districts: [{ name: "Town", x: 0, y: 0, r: 3000, place }],
       }),
-      [road],
+      roads,
     ).filter((b) => b.sign === "shopfront").length
-  const inTown = shops(named, "town")
+  const inTown = shops([named], "town")
   assert.ok(inTown > 40 && inTown < 80, `${inTown} of 200`)
-  assert.equal(shops(named, "village"), 0)
-  assert.equal(shops(street, "town"), 0)
+  assert.equal(shops([named], "village"), 0)
+  assert.equal(shops([street], "town"), 0)
+  assert.equal(shops([sidewalk, named], "town"), inTown)
+  assert.equal(shops([sidewalk, street], "town"), 0)
+  // Behind a sidewalk, a main road's blocks keep their shop fronts with no name, and a trail number is none.
+  const main: RoadF = { ...street, cls: "tertiary" }
+  assert.equal(shops([sidewalk, main], "town"), shops([main], "town"))
+  assert.equal(shops([{ ...sidewalk, name: "291" }], "town"), 0)
 })

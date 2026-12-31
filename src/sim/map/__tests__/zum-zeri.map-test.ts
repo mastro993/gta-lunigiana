@@ -8,6 +8,7 @@ import { readOsm } from "../../../tools/osm.ts"
 import { PISTE_LEGS, PISTE_WIDTHS } from "../../../tools/pistes.ts"
 import { pointInRing, segDist2 } from "../../collide.ts"
 import { DEFAULT_START } from "../../index.ts"
+import { snowAspect } from "../../sky/climate.ts"
 import { snowCoverAt } from "../../sky/local.ts"
 import { initialWeather } from "../../sky/weather.ts"
 import { coverAt } from "../cover.ts"
@@ -184,9 +185,10 @@ test("Zum Zeri: no tree grows and no wood covers the corridor under any lift", (
 test("Zum Zeri: a new game in the snow season whitens the pistes, a summer one leaves them bare", () => {
   const inside = cells(pistes()).map(([x, y]) => [x, y, heightAt(x, y)] as const)
   const share = (t: number) => {
-    const { snowLine } = initialWeather(t, 1)
+    const { snowLine } = initialWeather(t, 1),
+      slopes = { facingAt, aspect: snowAspect(t) }
     return (
-      inside.filter(([x, y, z]) => snowCoverAt(snowLine, x, y, z, facingAt) > 0.5).length /
+      inside.filter(([x, y, z]) => snowCoverAt(snowLine, x, y, z, slopes) > 0.5).length /
       inside.length
     )
   }

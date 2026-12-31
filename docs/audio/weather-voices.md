@@ -14,6 +14,15 @@ the listener outside (`rain`), and the drumming on the roof of the car the liste
   J/m²/h with R held to 0.1–76 mm/h (Wischmeier and Smith; it saturates past 76): 21.4 dB under at
   1 mm/h, 13.8 at 4, 9.0 at 10 and 2.0 at 40, 12 dB a decade. `rainDb` and `roofDb` put that at
   the ears (the catalogue's levels).
+- **Against measured rain**: Sato et al. 2020 measured rain outdoors at four sites in Hyogo over
+  two autumn months (LAeq of each minute's first 30 s, 01:00–05:00 when little traffic runs) and
+  fit each site's level as a power of the rate. Their rain alone, the dry level taken off, grows
+  8–10 dB a decade on two rooftops and among wooden houses and 13 over a gravel lot, and at
+  40 mm/h reads 53 (the gravel lot) to 64 dB(A) (the houses), a median of 59. The bed
+  (`BEDS.rain`, 64 in a downpour) plays within 3 dB of their median from 1 to 40 mm/h, its law
+  being steeper: 2.9 dB under at 1 mm/h, 0.4 under at 4 and 2.9 over at 40. Their nights hold
+  113–433 minutes of rain under 6 mm/h at each site and at most 4 over 30 mm/h, so a bed 3 dB
+  lower, which would fit a downpour, would put the usual light rain 3–6 dB under them.
 - **Outside**: a bright pink hiss; the drops near the ears (a sparse layer, and the kit's dense
   grains shuffled so they never repeat) as ticks coloured by what they land on
   (leaves ring near 4 kHz, roofs and paving tock at 1.8 kHz and 600 Hz, open ground ticks above
@@ -259,11 +268,13 @@ The director decides who says what, and when: `director/talk.ts` voices conversa
   always answered with a reply (TUNED). A turn starts `lineSeconds` after the last one and a pause
   of 0.2–0.9 s (TUNED: real turn-taking is 0–0.3 s, Stivers et al. 2009, but gibberish never
   overlaps). A chat that ends with both walking on ends with a goodbye each; one broken off by
-  something else has none. People out together (a couple, a parent and child: each the other's
-  `with`) talk as they walk, in bursts of 1–4 lines 6–20 s apart (TUNED). Only the 3 nearest
-  conversations talking or due to talk are voiced (`VOICED`); the rest keep their turns silently,
-  and a couple in a lull holds no voice. No conversation starts or moves on before the sound starts
-  (`Frame.live`), so a chat under way behind the title card opens with both greetings.
+  something else has none. An evening's group of three or four stands facing in pairs ([What people
+  do by the hour](../gameplay/population-people.md#what-people-do-by-the-hour)), so it is heard as
+  one conversation (three) or two (four). People out together (a couple, a parent and child: each
+  the other's `with`) talk as they walk, in bursts of 1–4 lines 6–20 s apart (TUNED). Only the 3
+  nearest conversations talking or due to talk are voiced (`VOICED`); the rest keep their turns
+  silently, and a couple in a lull holds no voice. No conversation starts or moves on before the
+  sound starts (`Frame.live`), so a chat under way behind the title card opens with both greetings.
 - **Cries.** Every person's `Cry` is voiced in their own voice: a fright is a scream from every
   child and from 35 % of grown-ups (by id, `SCREAMERS`, TUNED), a yelled fright line from the rest;
   shock, anger and surprise yell a line for the feeling. Shock at a killed animal is `pity`, so

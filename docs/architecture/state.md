@@ -16,7 +16,7 @@ Saved world state (in snapshots), declared in `src/sim/schema.ts` (`BodyDrag` an
 | `Grudge` | engaged pedestrians | the player's handle and the reaction and expiry steps; removed when the fight ends |
 | `BodyDrag` | the player while grabbing a body | the victim's pedestrian handle, the grab step and the living victim's escape step; one relation owns the whole interaction |
 | `Insulted` | pedestrians who have been provoked | personality, offence count, previous insult and reply, the simulation step `spokenAt` audio consumes once, and the end of the reaction gesture |
-| `Pedestrian` | pedestrians | mood (`walk`, `chat`, `look`, `shock`, `gather`, `flee`, and a passenger's `wait`, `board` and `alight`), the step it ends (for a walk, the end of its cooldown; 0 for a passenger's), the point (fx, fy) it is about (the track it faces, the door it walks to, the way off), steps blocked |
+| `Pedestrian` | pedestrians | mood (`walk`, `errand`, `chat`, `look`, `shock`, `gather`, `flee`, and a passenger's `wait`, `board` and `alight`), the step it ends (for a walk, the end of its cooldown; 0 for a passenger's), the point (fx, fy) it is about (the track it faces, the door it walks to, the way off), steps blocked |
 | `Passenger` | pedestrians waiting for a train or walking to its door | the station whose train it waits for (an index into `MAP.railway.stations`, immutable); removed when it gives up, and despawned as it gets in |
 | `Follows` | a party's kids, partner, dog on a lead | handle of the leader (a pedestrian), and the place beside it: `side` m to its right, `back` m behind |
 | `Witness` | pedestrians | tag: saw a person killed or came on a body; its shock ends in the choice to gather or run |

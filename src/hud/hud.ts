@@ -9,7 +9,7 @@ import { FixedLoop } from "@typeonce/ritmo"
 import type { PlayerViewModel, SkyViewModel } from "../sim/index.ts"
 import { heightAt } from "../sim/map/index.ts"
 import { boardable } from "../sim/rail/boarding.ts"
-import { clockText, weatherText } from "./clock.ts"
+import { clockText, weatherReadout } from "./clock.ts"
 import { locationAt } from "./location.ts"
 import { makeMinimap } from "./minimap.ts"
 import { element, set } from "./title.ts"
@@ -65,7 +65,9 @@ export const makeHud = (document: Document) => {
   const road = element(document, "hud-road"),
     district = element(document, "hud-district")
   const clock = element(document, "hud-clock"),
-    weather = element(document, "hud-weather")
+    weatherWord = element(document, "hud-weather-word"),
+    weatherEnglish = element(document, "hud-weather-english"),
+    temperature = element(document, "hud-weather-temperature")
   const speedo = element(document, "hud-speedo"),
     speed = element(document, "hud-speed"),
     vehicle = element(document, "hud-vehicle")
@@ -145,7 +147,10 @@ export const makeHud = (document: Document) => {
         clock.textContent = time
         clock.setAttribute("datetime", time)
       }
-      set(weather, weatherText(sky, located.x, located.y, located.terrain))
+      const readout = weatherReadout(sky, located.x, located.y, located.terrain)
+      set(weatherWord, readout.word)
+      set(weatherEnglish, readout.english)
+      set(temperature, readout.temperature)
       show(speedo, view.vehicle !== undefined)
       if (view.vehicle !== undefined) {
         set(speed, String(kmh(view.vehicle.speed)))

@@ -45,18 +45,15 @@ export interface LineSegment {
  * Level at (x, y) of a polyline of incoherent line sources (§1, exact for any listener position):
  * Lp = 10·log10 Σ 10^(lwᵢ/10)·θᵢ/(4π·dᵢ), dᵢ the distance to segment i's line (clamped to 1 m), with
  * the listener `height` m over or under the polyline, and θᵢ the angle it subtends there; −Infinity
- * for no segments. Also the nearest point on the polyline.
+ * for no segments.
  */
 export const lineLevel = (
   segments: ReadonlyArray<LineSegment>,
   x: number,
   y: number,
   height = 0,
-): { readonly level: number; readonly x: number; readonly y: number } => {
-  let energy = 0,
-    nearest = Number.MAX_VALUE,
-    nx = x,
-    ny = y
+): number => {
+  let energy = 0
   for (const s of segments) {
     const length = Math.hypot(s.bx - s.ax, s.by - s.ay)
     if (length === 0) continue
@@ -67,13 +64,8 @@ export const lineLevel = (
       d = Math.max(1, Math.hypot((x - s.ax) * uy - (y - s.ay) * ux, height))
     energy +=
       (10 ** (s.lw / 10) * (Math.atan2(ta + length, d) - Math.atan2(ta, d))) / (4 * Math.PI * d)
-    const t = Math.min(length, Math.max(0, -ta)),
-      px = s.ax + ux * t,
-      py = s.ay + uy * t
-    const d2 = (px - x) ** 2 + (py - y) ** 2
-    if (d2 < nearest) [nearest, nx, ny] = [d2, px, py]
   }
-  return { level: 10 * Math.log10(energy), x: nx, y: ny }
+  return 10 * Math.log10(energy)
 }
 
 /**
@@ -240,7 +232,13 @@ export interface Cabin {
 export const lowpassLoss = (hz: number, cutoff: number): number =>
   10 * Math.log10(1 + (hz / cutoff) ** 4)
 
-const CLOSED: Cabin = { loss: 15, cutoff: 1400 }
+/**
+ * A closed cabin with the windows up, fitted to cars' insertion loss measured at the driver's head (US DOT, BBN 1977, Fig. 16: 14
+ * dB at 63 Hz, 21 at 500, 27.5 at 1 and 2 kHz, 32 at 8 kHz): A-weighted it takes within 2 dB of the measurement for a rumble, a
+ * car passing, speech, a horn, birdsong and rain's hiss (acoustics.test.ts). A flat loss under a lowpass cannot follow it band
+ * by band: the cars let the bass under 250 Hz through 3–8 dB louder, 1 kHz 5 dB softer and 8 kHz 14 dB louder.
+ */
+const CLOSED: Cabin = { loss: 22, cutoff: 2000 }
 /**
  * Heard from the driver's seat (§10): closed cabins with the windows up; the Ape's cab is open at the back, and the tractor's
  * glass cab on rubber mounts keeps out less than a car's body (an estimate). A train's cab is
@@ -268,7 +266,7 @@ const L_REF = 120,
 /**
  * The compressed level, dB, that plays at gain 1, a voice's nominal peak (0.5, about −6 dBFS): a running step on stone
  * heard from 1 m (62 dB(A), levels.ts). So the listener's own steps peak near −22 dBFS over a valley near −40 and traffic
- * passing 10 m away near −20; the loudest near sounds (a horn or siren from the seat, a crash a few metres away) go past
+ * passing 10 m away near −20; the loudest near sounds (a horn beside them, a crash a few metres away) go past
  * gain 1 and the master limiter holds them under −1.5 dBFS.
  */
 const FULL_SCALE = L_REF + K * (62 - L_REF)
