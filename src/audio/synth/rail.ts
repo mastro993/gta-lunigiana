@@ -283,6 +283,7 @@ export function* squealSteps(
       envelope += ((j < on ? level : 0.05) - envelope) / (sampleRate * (j < on ? 0.01 : 0.03))
       bursts[i] = envelope
     }
+    yield
   }
   // The catches: a sawtooth at one of the wheel's modes, each cycle's length drawn.
   let phase = 0,
@@ -329,12 +330,17 @@ export function* squealSteps(
   const out = looped(raw, n)
   let mean = 0
   for (const v of out) mean += v / n
+  yield
   for (let i = 0; i < n; i++) out[i]! -= mean
   scale(out, gainTo(SQUEAL_LOOP.rms, out))
+  yield
   // The tips of its loudest clicks rounded off from 2.5 times its RMS (2 % of it, its spectrum as it was), so it peaks near 0.75,
   // not 2.5.
   const knee = 2.5 * SQUEAL_LOOP.rms
-  for (let i = 0; i < n; i++) out[i] = knee * Math.tanh(out[i]! / knee)
+  for (let i = 0; i < n; i++) {
+    out[i] = knee * Math.tanh(out[i]! / knee)
+    if (i % STEP === STEP - 1) yield
+  }
   scale(out, gainTo(SQUEAL_LOOP.rms, out))
   return out
 }
