@@ -38,7 +38,6 @@ const SURFACES = Object.keys({
   leaves: 0,
   sand: 0,
 } satisfies Record<Surface, 0>)
-/** Every zone of a body. */
 /** Menus for the string params, or for `kind.param` where kinds differ. */
 export const OPTIONS: Readonly<Record<string, ReadonlyArray<string>>> = {
   model: VEHICLE_MODELS,
