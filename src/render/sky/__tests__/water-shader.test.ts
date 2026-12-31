@@ -46,12 +46,14 @@ test("the sea's own water shows no current streak in any wind, while rivers, lak
   assert.equal(streaked(0, 0.4), true, "a river")
   assert.equal(streaked(0, 0), true, "a still lake")
   assert.equal(streaked(1, 3.2), true, "the held Magra")
-  // Held river water takes any sea share only from 0.5 m held, so it never has a share with no lift: within a quad of a held
-  // polygon, its lift interpolated between its corners' (each 0.5 m or more) stays over 0, to the sea's edge.
-  for (let mm = 0; mm <= 4000; mm += 10) {
-    const hold = mm / 1000
-    if (seaShare(hold) > 0) assert.equal(streaked(seaShare(hold), hold), true, `${hold} m held`)
-  }
+  // A river polygon's node takes its sea share from the polygon's own course but its lift from its nearest reach, which where a
+  // stream joins the Magra may be held under 0.5 m or not at all: the reach's own stage (over 0 on every reach) still lifts it
+  // whenever the rivers carry any water, and they always do (the slow reservoir drains over 49.5 days, never to 0).
+  assert.equal(
+    streaked(1, 0.02),
+    true,
+    "a node of the held Magra by a stream joining it, lifted by the stream's stage alone",
+  )
 })
 
 test("the sea without streaks keeps its mirror share, foam and rain rings: the gate holds only the streaks' own code", () => {
