@@ -699,6 +699,14 @@ _Code_: `Grudge` in `src/sim/schema.ts`
 How many living people `Populate` keeps round the player: 0.09 of the residents within 140 m × the outing share, at most 22.
 _Code_: `peopleOut` in `src/sim/systems/populate.ts` · _Avoid_: crowd, density (the residents' sum)
 
+**Activity**:
+What a party comes out for, drawn by the Rome hour and the kind of day: a walk, an errand at a shop's door in the shops' hours, or an evening out with friends at a bar or in a square from 18:00 to 24:00.
+_Code_: `Activity`, `drawActivity` in `src/sim/population/activities.ts` · _Avoid_: task, job, schedule (a Ritmo system's order)
+
+**Venue**:
+Where a party out on an errand or for an evening stands: a spot in front of a shop's or a bar's door (the middle of its front), or the verge of a square, a walk edge of a road named Piazza, Piazzale, Piazzetta or Largo.
+_Code_: `Venue`, `shopsAround`, `barsAround`, `squareIndex` in `src/sim/population/venues.ts` · _Avoid_: POI (where a sign comes from), destination (nobody walks to one)
+
 **Outing share**:
 The share of the most people out at a Rome hour on a kind of day, less those the rain and a thunderstorm keep in, never above 1 (a Saturday's 11:00 in fine weather); with it, the farm hours the cows and pigs are out (07:00–19:00).
 _Code_: `outShare`, `farmAnimalsOut` in `src/sim/population/outings.ts` · _Avoid_: schedule (a Ritmo system's order), activity
