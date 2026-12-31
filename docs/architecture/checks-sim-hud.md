@@ -268,7 +268,8 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   opacity) the 3 × 3 tiles round it would draw on it, in order (`tile-paint.ts`), and a tile
   painted only once it is in memory, nearest first, the minimap never asking for one;
   `src/hud/__tests__/location.test.ts`: the road named in a tunnel under a road, beside another
-  bore and by its mouth, on a deck and under it, on hand-built roads; on a grid round Monzone and
+  bore and by its mouth, on a deck and under it, and a path named by its name, never its ref, on
+  hand-built roads; Via Buca, a pedestrian lane in Equi Terme, named; on a grid round Monzone and
   at every road vertex in it, away from bridges and tunnels, the old answer over every road near
   them, in two residency orders, and none where the tile is not in memory (every named tunnel and
   bridge of the built maps in `location.map-test.ts`); `src/hud/__tests__/worldmap.test.ts`: the places the user asked
