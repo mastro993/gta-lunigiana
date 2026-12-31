@@ -121,20 +121,22 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // at Vezzano (-19248, -3828), low before, and 1442181029's and 1442181030's at Pontremoli
   // (-19393, 23430) and (-19366, 23433), crowded before, are buried now. Five bores by such ends draw
   // 2 to 5 wall triangles more or fewer (walls 69901 -> 69892).
-  // With the railway's bends laid as curves, the track over the underpass 1442181059 by Pontremoli's station lies a little
-  // off where it did, its bank lower over the south-east mouth (-19421.7, 23188.4), which takes a head wall where it took a
-  // portal, and the ground moves over a few bores under the track (portals 97 -> 96, heads 67 -> 68, walls 69892 -> 69885).
+  // With a rail bridge over an underpass reaching only as far along it as its own track needs, 11 pieces of track beside one
+  // lie at grade again and the bank stands over the underpasses' mouths: 8 low mouths at Sarzana (-13556.6, -5898.2), Santo
+  // Stefano (-17319.5, -4547.1), (-17339.6, -4555.3), (-17629.7, -2267.4), (-17673.8, -2242.6) and Vezzano (-19091, -3767.2),
+  // (-19100.7, -3774.9), (-19110.9, -3745.1) are 5 head walls and 3 crowded (heads 67 -> 72, low 282 -> 274, crowded 29 ->
+  // 32, and, with the railway's bends laid as curves, walls 69892 -> 69897).
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 578,
     passages: 235,
     metres: 22239,
-    walls: 69885,
+    walls: 69897,
     mouths: 629,
-    portals: 96,
-    heads: 68,
+    portals: 97,
+    heads: 72,
     buried: 6,
     housed: 148,
-    low: 282,
-    crowded: 29,
+    low: 274,
+    crowded: 32,
   })
 })
