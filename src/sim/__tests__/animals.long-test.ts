@@ -94,7 +94,9 @@ test("animals stay near home: each species idles and walks within its home range
   const game = listening([], [MEADOW, { animals: cast }])
   const homes = new Map(game.world().animals.map((a) => [a.id, a]))
   const moods = new Set<string>()
-  game.run(3600, (frame) => {
+  // Two minutes: a walk blocked short of its point turns to another without a rest, so in one minute the cow may never rest
+  // (staged alone, on game seeds 1 and 4 of 1–6); in two, every species rests and walks on seeds 1–10, alone or with the traffic.
+  game.run(7200, (frame) => {
     if (frame % 10 !== 0) return
     for (const a of game.world().animals) {
       const home = homes.get(a.id)

@@ -194,7 +194,10 @@ there are 32 % of those within 140 m), 1 cat and 3 free dogs.
   meets them.
 - In Vinca's narrow alleys about half the walkers stall in place, blocked by the walk walls
   whatever way they choose: of 8 walkers staged at its centre, 4 never move in 2 minutes, with a
-  random walk choice as with this one. Vinca's centre stays nearly empty.
+  random walk choice as with this one. Vinca's centre stays nearly empty. A follower that a flight
+  takes behind a wall from its leader can stay there: on seed 2's fill of Vinca, a kid that fled an
+  Ape on the SP59 at (2284, −2737) ended up behind a fence from its parent and fell 16 m behind as
+  the parent walked on (`population.long-test.ts` watches seeds 3 and 5).
 - The weather changes nothing here: as many people and animals are out in a thunderstorm as on a
   fine morning, and nobody takes shelter from the rain.
 - The hour changes how many are out, not who or what they do: the few out at 03:00 walk and chat
