@@ -344,6 +344,18 @@ export const wear = (amount: number) =>
     ),
   )
 
+/** Drowns every vehicle's engine, as water over its air intake does (`runtime.tick` it). */
+export const drown = Game.Schedule(
+  Game.System(
+    "Test/Drown",
+    { queries: { vehicles: Game.Query({ selection: { damage: Game.Query.write(Damage) } }) } },
+    ({ queries }) => {
+      for (const { data } of queries.vehicles.each())
+        data.damage.update((damage) => ({ ...damage, drowned: true }))
+    },
+  ),
+)
+
 /** Test setup: no other vehicles, trains or pedestrians, the player at `at` on their first footing there, plus the `cast`; from the next half second `PopulateParked` parks cars 90–300 m round the player, as `Populate` brings traffic and people, unless `start` runs `alone`. The railway's service is left as setup made it: with `start`'s `trains`, setup's first trains are gone and no line has another due, so only the cast's trains run until a `SetTrains`. */
 export const stage = (at: PoseValue, cast: Cast = {}) =>
   Game.Schedule(

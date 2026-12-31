@@ -653,6 +653,10 @@ _Code_: `worksFarm` in `src/sim/farm-edges.ts`, `isFarmEdge` in `src/sim/route.t
 An OSM bus stop, stored as its point and snapped where it is read to the bus's lane that has it on the right (both ways from the carriageway's middle) and an offset along it, where a bus stands 15–20 s.
 _Code_: `MAP.busStops`, `stopAhead` in `src/sim/bus-stops.ts` · _Avoid_: Stop (a level crossing's stop line, a train's station stop)
 
+**Wreck**:
+A vehicle whose engine is dead for good: destroyed by its crashes (its `Damage` at 1, and then it burns), or drowned, water having stood over its air intake (hydrolock). Nobody gets in, it does not right itself, its AI driver abandons it, and it goes once out of view.
+_Code_: `wrecked` and `Damage.drowned` in `src/sim/damage.ts` and `src/sim/schema.ts` · _Avoid_: dead car, write-off, stalled (an engine that would run again)
+
 ## People
 
 **Body drag**:

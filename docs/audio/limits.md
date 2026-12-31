@@ -146,7 +146,7 @@
   each hit is a crash: distant bumps, now and then a loud one in a nearby street, its mirror and
   glass gone after the first.
 - **What a crash leaves out:** a parked car's alarm, a stuck horn, the engine stalling (only a
-  destroyed engine dies, fading out over 0.3 s, with no sputter of its own), tyre scrub after the
+  destroyed or drowned engine dies, fading out over 0.3 s, with no sputter of its own), tyre scrub after the
   hit, a hanging part swinging; the zone is front, side, rear or under (no corners: an oblique hit
   on a front corner is the front; the roof is a side, sharing its wear).
   The ground is the road or earth by its surface; a body sliding on the road grinds like a rendered

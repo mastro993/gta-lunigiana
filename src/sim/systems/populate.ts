@@ -2,7 +2,7 @@ import { Clock, type Descriptor } from "@typeonce/ritmo"
 import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
 import { carClear, clearOf, wallsAlong } from "../body.ts"
-import { destroyed } from "../damage.ts"
+import { wrecked } from "../damage.ts"
 import { FAUNA } from "../fauna.ts"
 import { firstFooting, settleFooting } from "../footing.ts"
 import { atGrade, roadLevel } from "../map/ground.ts"
@@ -409,9 +409,9 @@ export const Populate = Game.System(
       commands.despawn(entity)
       cars--
     }
-    // A wreck, burning or a charred shell, stays where it stopped until nobody can see it go.
+    // A wreck, burning, a charred shell or drowned, stays where it stopped until nobody can see it go.
     for (const { entity, data } of queries.wrecks.each()) {
-      if (destroyed(data.damage.get().amount) && far(data.pose.get(), TRAFFIC.unseen))
+      if (wrecked(data.damage.get()) && far(data.pose.get(), TRAFFIC.unseen))
         commands.despawn(entity)
     }
     const taken = queries.vehicles.each().map(({ data }) => data.pose.get())

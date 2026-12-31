@@ -29,8 +29,10 @@ import {
 import { parkedCar, pedestrian, trafficCar } from "../spawning.ts"
 import {
   BATTISTI,
+  battistiTraffic,
   door,
   drive,
+  drown,
   facing,
   FAR,
   forward,
@@ -304,25 +306,45 @@ test("destroyed traffic: rammed to destruction, the AI car is abandoned: its dri
   )
 })
 
-test("enter: a destroyed car cannot be entered, and the HUD offers none; the player in a car as it is destroyed still gets out", () => {
-  const { runtime, run, view } = start(press(0, "action"), [
-    door(ON_BATTISTI),
-    { cars: [parkedCar("panda", 0x3d6155, ON_BATTISTI)] },
-  ])
-  assert.ok(runtime.tick(wear(1)).ok)
-  assert.equal(view()?.nearby, undefined)
-  run(2)
-  assert.equal(view()?.mode, "foot")
+test("enter: a wreck, destroyed or its engine drowned, cannot be entered, and the HUD offers none; the player in a car as it is wrecked still gets out", () => {
+  for (const wreck of [wear(1), drown]) {
+    const { runtime, run, view } = start(press(0, "action"), [
+      door(ON_BATTISTI),
+      { cars: [parkedCar("panda", 0x3d6155, ON_BATTISTI)] },
+    ])
+    assert.ok(runtime.tick(wreck).ok)
+    assert.equal(view()?.nearby, undefined)
+    run(2)
+    assert.equal(view()?.mode, "foot")
 
-  const inside = start(
-    [...press(0, "action"), ...press(80, "action")],
-    [door(ON_BATTISTI), { cars: [parkedCar("panda", 0x3d6155, ON_BATTISTI)] }],
+    const inside = start(
+      [...press(0, "action"), ...press(80, "action")],
+      [door(ON_BATTISTI), { cars: [parkedCar("panda", 0x3d6155, ON_BATTISTI)] }],
+    )
+    inside.run(10)
+    assert.equal(inside.view()?.mode, "driving")
+    assert.ok(inside.runtime.tick(wreck).ok)
+    inside.run(80)
+    assert.equal(inside.view()?.mode, "foot")
+  }
+})
+
+test("drowned traffic: an AI car whose engine drowns is abandoned as a destroyed one is, its driver fleeing, and it does not burn", () => {
+  const { runtime, run, world } = start(
+    [],
+    [door(ON_BATTISTI), { traffic: [battistiTraffic(0xd4a85e)] }],
   )
-  inside.run(10)
-  assert.equal(inside.view()?.mode, "driving")
-  assert.ok(inside.runtime.tick(wear(1)).ok)
-  inside.run(80)
-  assert.equal(inside.view()?.mode, "foot")
+  assert.ok(runtime.tick(drown).ok)
+  run(2)
+  const wreck = world().vehicles.find((v) => v.damage.drowned)!
+  assert.equal(wreck.traffic, false, "no longer traffic")
+  assert.deepEqual(wreck.input, { throttle: 0, steer: 0, handbrake: true })
+  assert.equal(
+    world().peds.filter((p) => p.mood === "flee" && Vec2.distance(p, wreck) < 15).length,
+    1,
+    "its driver got out and runs",
+  )
+  assert.deepEqual([wreck.damage.amount, wreck.damage.fuse], [0, 0], "unburnt")
 })
 
 test("self-righting does not right a wreck: it burns where it lies", () => {

@@ -87,8 +87,9 @@ while the knock and the backfires it adds are sized so a worn engine still peaks
   windows, so the cough heard is the lurch felt): the voice falls toward 0.15 with a 5 ms time
   constant (settled in about 25 ms) and each misfire pops a backfire, a thump at about 180 Hz and a
   crack at about 1.5 kHz.
-- **Dead** once destroyed: the vehicle no longer runs, so the engine fades out (0.3 s), and with it
-  the horn and the siren; the fire takes over until the blast.
+- **Dead** once destroyed or drowned ([Damage](../gameplay/damage.md#what-a-crash-costs-and-what-it-shows)):
+  the vehicle no longer runs, so the engine fades out (0.3 s), and with it the horn and the siren;
+  a destroyed one's fire takes over until the blast, and a drowned one still where it lies is silent.
 
 ## Trains and level crossings
 

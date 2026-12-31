@@ -52,6 +52,13 @@ its durability its crashes have used up, from 0 (as new) to 1 (destroyed). Nothi
   `Populate` removes a wreck once it is out of view (farther than `VIEW_REACH`, 90 m), whoever it
   belonged to, so wrecks never pile up; a parked car's wreck goes the same way, in `PopulateParked`,
   which keeps its spot empty ([Parked cars](population-traffic.md#parked-cars)).
+- **Drowned.** Water over the air intake drowns the engine for good (`Damage.drowned`, set by
+  `VehiclePhysics`; [Vehicles in the water](../water/in-the-water.md#vehicles-in-the-water)), a
+  user decision: a hydrolocked engine is wrecked. The vehicle is a wreck as a destroyed one is
+  (`wrecked`), all of the above but the fire: the engine dead in the water and out of it (the
+  drivetrain takes it as destroyed, `engineWear`), the horn and the siren with it, no
+  self-righting, nobody getting in, a traffic car abandoned, the wreck removed out of view. It
+  neither burns nor blows up, and its crash damage goes on as before.
 
 ### Damage by crash speed
 

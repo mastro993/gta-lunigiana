@@ -191,7 +191,7 @@ export const PlayerView = Game.Inspector(
               model: v.vehicle.get().model,
               pose: v.pose.get(),
               chassis: v.chassis.get(),
-              damage: v.damage.get().amount,
+              damage: v.damage.get(),
             }),
             queries.trains.each(),
             ({ data: t }) => ({ motion: t.motion.get(), model: t.train.get().model }),

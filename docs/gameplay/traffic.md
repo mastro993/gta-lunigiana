@@ -235,8 +235,8 @@ A car more than 12 m from its edge joins the nearest usable road.
 
 ## Wrecked
 
-A damaged car drives on, as slowly as its worn engine goes; a destroyed one is abandoned, its driver
-fleeing ([Damage](damage.md#damage)). Other traffic treats the wreck like a parked car in its lane until it
+A damaged car drives on, as slowly as its worn engine goes; a wreck, destroyed or its engine
+drowned, is abandoned, its driver fleeing ([Damage](damage.md#damage)). Other traffic treats the wreck like a parked car in its lane until it
 is removed out of view.
 
 ## Wet and snowy roads

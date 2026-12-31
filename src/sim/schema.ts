@@ -254,8 +254,9 @@ export type ChassisValue = Descriptor.Descriptor.Value<typeof Chassis>
  * How wrecked a vehicle is: the share of its durability its crashes have used up (`amount`, from 0 as new to 1 destroyed: the
  * engine is dead and it burns); its latest crash: the barrier-equivalent speed of its hardest hit (m/s; 0 before any), the step of
  * its first and what it struck (another vehicle's or an animal's entity id, −1 a wall or the ground), so the further contacts of one crash cost
- * only what a harder hit adds; and its fire: the step it blows up (`fuse`, 0 until it burns) and whether it has (`exploded`: a
- * charred shell). Stages, durability and what damage costs the engine are in damage.ts.
+ * only what a harder hit adds; its fire: the step it blows up (`fuse`, 0 until it burns) and whether it has (`exploded`: a
+ * charred shell); and whether water over its air intake has drowned its engine (`drowned`: hydrolocked, as dead as a destroyed
+ * one's, though it does not burn). Stages, durability and what damage costs the engine are in damage.ts.
  */
 export const Damage = Descriptor.ConstructedComponent(
   v.object({
@@ -265,6 +266,7 @@ export const Damage = Descriptor.ConstructedComponent(
     struck: integer,
     fuse: integer,
     exploded: v.boolean(),
+    drowned: v.boolean(),
   }),
 )("Lunigiana/Damage")
 /** A Damage value. */

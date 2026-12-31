@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { Keyboard } from "@typeonce/ritmo-browser"
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
-import { rigFor } from "../chassis.ts"
+import { rigFor, settle } from "../chassis.ts"
 import { pointInRing } from "../collide.ts"
 import { integrate } from "../dynamics.ts"
 import { REAL_HANDLING } from "../handling.ts"
@@ -263,9 +263,11 @@ const FARIO = (() => {
 test("deep water: a swimmer's feet hang 0.7 of his height under the surface, so in Lago Fario's 3 m he gets into a Panda afloat beside him", () => {
   const middle = { x: FARIO.x, y: FARIO.y, angle: 0 }
   assert.ok(FARIO.depth > 2.8, `${FARIO.depth.toFixed(2)} m deep`)
+  // Afloat as one driven in slowly floats, 0.54 m deep over its wheels' ground, its air intake dry: set down on the bed, it drowns.
+  const afloat = { ...settle("panda", middle), z: FARIO.level - 0.54 + VEHICLES.panda.cg }
   const game = start(
     press(240, "action"),
-    [door(middle), { cars: [parkedCar("panda", 0x8b8170, middle)] }],
+    [door(middle), { cars: [parkedCar("panda", 0x8b8170, middle, afloat)] }],
     {
       alone: true,
     },
@@ -384,6 +386,40 @@ test("stalling: water over a car's air intake stalls its engine; the truck breat
   assert.ok(!stalled(VEHICLES.panda, at("panda"), undefined))
 })
 
+test("hydrolock: a spate rising over the intake of the Panda the player sits in wrecks its engine for good: with the river down it drives no more, and once out he cannot get back in", () => {
+  // In at the mean flow by frame 60; the spate from frame 60 to 90; the pedal held from 260 to 380; out at 400, and the action
+  // key again at 460.
+  const timeline: Timeline = [
+    ...press(30, "action"),
+    { frame: 260, press: ["up"] },
+    { frame: 380, release: ["up"] },
+    ...press(400, "action"),
+    ...press(460, "action"),
+  ]
+  const game = start(
+    timeline,
+    [atLucido(-2.2), { cars: [parkedCar("panda", 0xb8312b, atLucido(0, 0, 0))] }],
+    { alone: true },
+  )
+  assert.ok(game.runtime.tick(flood(MEAN)).ok)
+  game.run(60)
+  assert.equal(game.view()!.mode, "driving")
+  assert.ok(game.runtime.tick(flood(SPATE)).ok)
+  game.run(30)
+  assert.ok(game.runtime.tick(flood(MEAN)).ok)
+  game.run(170)
+  const car = () => game.world().vehicles[0]!,
+    before = car()
+  game.run(120)
+  const moved = Vec2.distance(car(), before)
+  assert.ok(moved < 0.5, `it moved ${moved.toFixed(2)} m with the pedal down`)
+  game.run(60)
+  assert.equal(game.view()!.mode, "foot", "out")
+  game.run(60)
+  assert.equal(game.view()!.mode, "foot", "and not back in")
+  assert.ok(car().damage.drowned, "drowned")
+})
+
 // Regression: the deck lookup skipped a bridge by its first vertex's height and read one 16 m bucket, putting verge walkers
 // in the river (water.map-test.ts checks every bridge of the map).
 test("bridges: every walker's verge over the water in a spate is on the deck, on the bridges within 2 km of Monzone", () => {
@@ -461,6 +497,10 @@ test("saves: a snapshot taken mid-swim restores through JSON and plays on identi
   assert.ok(
     a.world().peds.some((p) => p.wet !== undefined),
     "a walker in the water",
+  )
+  assert.ok(
+    a.world().vehicles.some((v) => v.damage.drowned),
+    "and the Panda floating off, its engine drowned",
   )
   // The restored game plays on the keys `SWIM` holds from frame 300 (a scripted keyboard counts its own frames).
   const b = start([
