@@ -19,6 +19,9 @@ const ENGINE_BRAKE = 0.15
 const STILL = 0.3
 /** Throttle against the motion faster than this (m/s) is the brake pedal; slower, it drives the other way. */
 export const BRAKING = 0.5
+/** Whether a driver's `throttle` is the brake pedal: against the motion (`speed` along the heading, m/s) faster than BRAKING. */
+export const brakePedal = (throttle: number, speed: number): boolean =>
+  (throttle < 0 && speed > BRAKING) || (throttle > 0 && speed < -BRAKING)
 /** Shift points as shares of the redline, pedal up to full pedal. */
 const UP = [0.5, 0.92] as const
 const DOWN = [0.24, 0.42] as const

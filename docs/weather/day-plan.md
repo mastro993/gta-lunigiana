@@ -9,23 +9,32 @@ moment is then a pure function of the plan and the time (`regimeAt`).
 - **When.** A day is drawn when the clock reaches a new Rome day, in play at midnight or by a clock
   jump, and then the whole of it: a day entered at 09:00, 16:00 or 20:00 is the day entered at
   midnight. A new game's first step draws its first day, after its calm start.
-- **From what.** A day's 17 numbers come from the weather seed and the day alone: a SplitMix32
+- **From what.** A day's 18 numbers come from the weather seed and the day alone: a SplitMix32
   sequence (the golden-ratio step and murmur3's finaliser) from the seed and the day hashed
   together. The seed is `WeatherRng`'s first state, `(seed ^ 0x9e3779b9) >>> 0`, kept in
   `Weather.seed`; the plan never draws from `WeatherRng` itself, so the same seed plans the same
   days whatever the storms drew, and another seed plans others.
 - **Wet or dry.** A two-state Markov chain keeps both the month's rain days and how they follow each
   other: after a wet day the next is wet with p11 (`WET_PERSISTENCE`, a national design value: 0.5
-  from October to March, 0.45 in April, May and September, 0.4 in June and August, 0.3 in July),
-  after a dry day with p01 = f(1 − p11)/(1 − f), f the month's rain-day chance, so the long run
-  holds f. A jump of n days uses the exact n-step chain, P(wet | wet) = f + (1 − f)·λⁿ and
-  P(wet | dry) = f·(1 − λⁿ) with λ = p11 − p01, and the air mass's 0.8ⁿ, so a long jump forgets
-  yesterday. A day with none known before it (a new game's first, or a jump back) takes the
-  chain's long run: wet at f, the air mass at its full spread.
+  from October to March, 0.45 in April, May and September, 0.4 in June and August, 0.3 in July,
+  each month's mean, taken between the months' middles as the odds are), after a dry day with
+  p01 = f(1 − p11)/(1 − f), f the day's rain-day chance, so the long run holds f. A jump of n days
+  uses the exact n-step chain, P(wet | wet) = f + (1 − f)·λⁿ and P(wet | dry) = f·(1 − λⁿ) with
+  λ = p11 − p01, and the air mass's 0.8ⁿ, so a long jump forgets yesterday. A day with
+  none known before it (a new game's first, or a jump back) takes the chain's long run: wet at f,
+  the air mass at its full spread.
 - **A wet day's event.** A thunderstorm with the odds' thunder over rain days, capped at 1;
   otherwise, from December to March with the day's air mass at −1.5 °C or colder
   (`COLD_OUTBREAK`), a cold front (the snow regime); else frontal rain. Snow is not drawn: what
   falls is snow where the air at that height is cold enough.
+- **The seasons** of the plan's rules (the cold fronts from December to March, the afternoon
+  thunderstorms from March to September, the all-day stratus from November to February) come and
+  go between the months' middles as the odds do (`inSeason`): a rule holds fully from the middle
+  of its first month to the middle of its last, on half the days it could on the 1st of its first
+  month and of the month after its last, and on none from the middle of that month on, so it keeps
+  its length and nothing switches on the 1st. One of a day's numbers draws whether a cold air mass
+  comes as a cold front at the season's edges; a thunderstorm grows over land there with the
+  chance the season stands at.
 - **How much.** The intensity takes ISPRA's national shares: a rainstorm (20 mm or more), heavy
   rain (10 mm or more) or ordinary. The day's total at sea level (`AMOUNT`, design values) is
   1.5–9 mm for ordinary rain, two thirds of them under 5 mm (of ISPRA's median rain days under

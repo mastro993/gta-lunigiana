@@ -81,8 +81,9 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
   (`seconds + alpha · rate`), the clock's rate, the `Weather`, the sim time
   (`(Time.step + alpha) · STEP.dt`), the rivers' specific discharge (`specificDischarge`), every `Lightning` since the last frame, and how dry the woods
   are (`drynessOf` of the `Rivers`' season low, `src/sim/water/flow.ts`). Then it switches
-  every car's lamps, on in traffic and in the player's car, off when parked (a destroyed traffic
-  car is abandoned, so its lamps go out; `SyncVehicles` hides a charred shell's), and every train's,
+  every car's lamps, on in traffic and in the player's car, off when parked or its engine is dead
+  (`SyncVehicles` hides a charred shell's), with its brake lamps and a traffic car's indicators
+  ([Vehicle lamps](render-sky.md#vehicle-lamps)), and every train's,
   on with an AI driver or the player at the controls, off when left; and it hands the sky the cars
   and trains whose lamps are on, for the headlight beams. A train's beam starts at its leading nose
   (handed `HEAD.ahead`, 2 m, behind it, and `HEAD.rise` under its head lamps) with the train's
