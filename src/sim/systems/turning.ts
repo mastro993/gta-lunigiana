@@ -288,7 +288,7 @@ export const movePedal = (want: number, speed: number): number =>
 const roomSpeed = (room: number): number =>
   room <= SHORT ? 0 : Math.max(CRAWL, Math.min(TURN_SPEED, Math.sqrt(2 * BRAKE * (room - SHORT))))
 
-/** The fastest a `model` at `at` backs up, its rear axle following a curve of `bend` (1/m, + left), m/s: any speed with BEHIND m clear, slowing to a stop short of where a wheel would leave the road. A wall does not stop it: a car grazing one could not back away from what holds it up. */
+/** The fastest a `model` at `at` backs up, its rear axle following a curve of `bend` (1/m, + left), m/s: any speed with BEHIND m clear, slowing to a stop short of where a wheel would come to a drop. Neither a level verge nor a wall stops it: a car grazing one could not back away from what holds it up. */
 export const speedBack = (
   model: VehicleModel,
   at: PoseValue,

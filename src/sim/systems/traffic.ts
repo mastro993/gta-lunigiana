@@ -643,7 +643,7 @@ export const TrafficAI = Game.System(
           states,
         )
         back = Math.max(back, -Math.max(0, room * 0.8 * grip))
-        // Nor off the road's edge, which may bend away behind it.
+        // Nor over a drop beside the road, which may bend away behind it.
         const curve = Ops.tan(chassis.steer) / RIGS[model].wheelbase
         back = Math.max(back, -speedBack(model, pose, { edge: route.edge, ground }, curve))
         const held = back > -0.5 && Math.abs(speed) < 0.5
