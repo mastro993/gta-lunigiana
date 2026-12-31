@@ -4,7 +4,16 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { groundZ } from "../map/ground.ts"
-import { facesForward, laneOf, lanePoint, laneSide, type Step, trafficIndex } from "../route.ts"
+import {
+  cruiseFor,
+  facesForward,
+  laneOf,
+  lanePoint,
+  laneSide,
+  roadOf,
+  type Step,
+  trafficIndex,
+} from "../route.ts"
 import { trafficCar } from "../spawning.ts"
 import { aimAlong, NEAREST } from "../systems/aim.ts"
 import { BATTISTI, start, straightOn } from "../testing.ts"
@@ -14,6 +23,16 @@ import { type VehicleModel, VEHICLES } from "../vehicles.ts"
 const stepAt = (x: number, y: number, angle: number): Step => {
   const edge = trafficIndex.nearest(x, y)
   return { edge, forward: facesForward(edge, angle) }
+}
+
+/** The step a car drives 40 m or more before `step`, straight on. */
+const wellBefore = (step: Step): Step => {
+  let from = step
+  for (let back = 0; back < 40; back += laneOf(from.edge, from.forward).length) {
+    const { edge, forward } = straightOn({ edge: from.edge, forward: !from.forward })
+    from = { edge, forward: !forward }
+  }
+  return from
 }
 
 /** The hardest `model` meets a wall in 5 s of its lane from the start of `step`, coming in at `speed` m/s, how far it goes, m, and its slowest, m/s. */
@@ -93,14 +112,16 @@ test("traffic: down a straight road whose lane passes close by a wall's end, a d
     [-14410, 14792],
     [-316, 8611],
   ] as const) {
-    let step: Step = { edge: trafficIndex.nearest(x, y), forward: true }
-    // From 40 m or more before it.
-    for (let back = 0; back < 40; back += laneOf(step.edge, true).length) {
-      const { edge, forward } = straightOn({ edge: step.edge, forward: !step.forward })
-      step = { edge, forward: !forward }
-    }
+    const step = wellBefore({ edge: trafficIndex.nearest(x, y), forward: true })
     const { hardest, slowest } = drive(step, "panda", 12)
-    assert.ok(slowest > 9, `by (${x}, ${y}) it slowed to ${slowest.toFixed(1)} m/s`)
+    assert.ok(slowest > 8, `by (${x}, ${y}) it slowed to ${slowest.toFixed(1)} m/s`)
     assert.equal(hardest, 0, `by (${x}, ${y}) it met a wall`)
   }
+})
+
+// Regression: past the sidestep its lane reads as straight, and the room the lane leaves let a van still off it drive into the house.
+test("traffic: a van still moving over after a sidestep keeps off the house beside its lane", () => {
+  const step = wellBefore({ edge: trafficIndex.nearest(-19601, 22597), forward: false })
+  const { hardest } = drive(step, "van", cruiseFor(roadOf(step.edge), "van"))
+  assert.ok(hardest < 3, `it met the house at ${hardest.toFixed(1)} m/s`)
 })

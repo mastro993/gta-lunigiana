@@ -73,18 +73,20 @@ the SR445's tunnel (552592649), and an Ape's or a tractor's lane is not moved.
 
 The car aims at a point 6 m + 0.6 s × speed ahead along this edge and the next, or nearer, down to 3
 m (`NEAREST`), where its body going straight there would come within 0.3 m (`ROOM`) of a wall it
-meets on its level (`aimAlong` in `src/sim/systems/aim.ts`). Where its lane bows by 0.3 m at most
-(`BOW`) and its body fits on it, the room the lane itself leaves is enough, less 0.1 m (`SWAY`):
-held to 0.3 m, a car crawled at 3 m/s on straight roads whose lane passes close by a wall's end, one
-place in every 1.5 km. Aiming past a bend, it cut the corner: the lanes clear every wall, but a car
-left its own for the point beyond, 0.5–1.2 m toward the bend's inside, and hit the house corner or
-the bridge's parapet there, at up to 11.5 m/s. Where it aims short it also slows, to (how far it
-aims − 3 m) ÷ 0.6 s but no less than 3 m/s (`CORNER_MIN`), as a car at speed slides wide of its aim:
-an Ape at 9 m/s could not move over in time for the house at (−10666, 17067) in Bagnone, which takes
-the lane in from 2.3 to 0.3 m off the centre line. It sees no farther than the edge after its own,
-so a sidestep past a short edge can still take it by surprise: by (−1734, 3438) near Gragnola an Ape
-meets the wall at 6 m/s (10 m/s before). `aim.test.ts` drives that corner and three of Monzone's,
-and two such straight roads.
+meets on its level (`aimAlong` in `src/sim/systems/aim.ts`). Where its lane keeps within 0.2 m of
+that straight way (`BOW`) and its body fits on it, the room the lane itself leaves is enough, less
+0.1 m (`SWAY`): held to 0.3 m, a car crawled at 3 m/s on straight roads whose lane passes close by a
+wall's end, one place in every 1.5 km. Aiming past a bend, it cut the corner: the lanes clear every
+wall, but a car left its own for the point beyond, 0.5–1.2 m toward the bend's inside, and hit the
+house corner or the bridge's parapet there, at up to 11.5 m/s. Where it aims short it also slows, to
+(how far it aims − 3 m) ÷ 0.6 s but no less than 3 m/s (`CORNER_MIN`), as a car at speed slides wide
+of its aim: an Ape at 9 m/s could not move over in time for the house at (−10666, 17067) in Bagnone,
+which takes the lane in from 2.3 to 0.3 m off the centre line. It sees no farther than the edge
+after its own, so a sidestep past a short edge can still take it by surprise: by (−1734, 3438) near
+Gragnola an Ape meets the wall at 5 m/s (10 m/s before). `aim.test.ts` drives that corner and three
+of Monzone's, two such straight roads, and a van past a sidestep at (−19601, 22597): it needs the
+0.3 m until it is back on its lane, or it meets the house there, as a Panda and an Ape still do at 6
+m/s (8 and 14 before).
 
 ## Route choice
 
@@ -279,22 +281,22 @@ ground (a deck, a train's car under it, a dip, a sag onto a rising deck, a bend)
 
 With the player standing 3 real minutes while traffic fills the roads, on a new game (seed 1, 22
 October 2026 from 08:00, Balanced handling) with the weather held clear, the share of the traffic's
-time under 1 m/s and the honks were 0.09 and 37 at Monzone's start, 0.10 and 50 at Equi Terme, and
-0.19–0.34 and 121–204 at four spots 15 m apart in Gragnola's walled centre; the mean speed was 16–25
-km/h. Cars wait rather than shove through each other: the six runs gave 4 car-to-car hits of 1.5 m/s
+time under 1 m/s and the honks were 0.05 and 20 at Monzone's start, 0.19 and 87 at Equi Terme, and
+0.13–0.33 and 80–202 at four spots 15 m apart in Gragnola's walled centre; the mean speed was 16–28
+km/h. Cars wait rather than shove through each other: the six runs gave 1 car-to-car hit of 1.5 m/s
 or more, the speed the audio plays a crash from. No driver gives way at a junction, so now and then
-two meet in one at up to 8.7 m/s. Walls they only brush: over 24 more runs of 3 minutes, 12 at
+two meet in one at up to 9.7 m/s. Walls they only brush: over 24 more runs of 3 minutes, 12 at
 Monzone's start and 12 in Bagnone, no car met a wall over 4.5 m/s; before drivers aimed short of the
 walls ([Steering](#steering)), every one of the runs had a hit over 5 m/s, up to 11.5, and the share
 under 1 m/s was 0.16 against 0.11. Traffic is chaotic, and a run is one sample: a few junctions and
 narrow streets still deadlock head-on until the drivers back up and retry. In settled rain the first
-six runs gave 0.08, 0.08 and 0.20–0.32 at 14.4–22.5 km/h; on snow, the clock stopped, 0.10, 0.12 and
-0.28–0.37 at 13.6–21.5 km/h. Now and then a car overturns, nearly always slowly on a steep bank: in
-the six clear runs two at 1.4–1.6 m/s round (−552, 613) in Monzone, where some do in every weather,
-and an Ape at 1.3 m/s at (−1622, 3329) in Gragnola. A tractor overturns more often: staged alone for
-30 s on each of 120 farm edges, 7 overturned against a Panda's 3, and 11 without its `inset`. Two
-are where the Panda overturns too, at (−4550, 8249) and (−5666, 5751); the other five took a bend of
-an unclassified, residential or service road at 2.5–8.4 m/s, two with the wheel at full lock, from
-which it tips at 8.5 m/s on the flat and sooner on a cross slope (a known limit, issue #211). Past
-the SR445's bend at (−414, 3862), where the terrain no longer rises into the road, it still
-overturns at its cruise where the bend tightens at (−429, 3924).
+six runs gave 0.09, 0.09 and 0.16–0.30 at 15.7–23.3 km/h; on snow, the clock stopped, 0.07, 0.12 and
+0.23–0.37 at 13.6–21.9 km/h. Now and then a car overturns, nearly always slowly on a steep bank: in
+the six clear runs three at 1.2–1.4 m/s round (−552, 613) in Monzone, where some do in every
+weather. A tractor overturns more often: staged alone for 30 s on each of 120 farm edges, 7
+overturned against a Panda's 3, and 11 without its `inset`. Two are where the Panda overturns too,
+at (−4550, 8249) and (−5666, 5751); the other five took a bend of an unclassified, residential or
+service road at 2.5–8.4 m/s, two with the wheel at full lock, from which it tips at 8.5 m/s on the
+flat and sooner on a cross slope (a known limit, issue #211). Past the SR445's bend at (−414, 3862),
+where the terrain no longer rises into the road, it still overturns at its cruise where the bend
+tightens at (−429, 3924).

@@ -107,7 +107,7 @@
     drawn, each thrown at the drawn moment's sim time. A hit under 7.5 m/s (`CRASH.hard`) throws
     nothing, nor does a person or an animal struck. The threshold lies past what traffic does to
     walls on its own: in two minutes round Monzone station (`?seed=3`) AI cars brush the walls
-    213 times, none over 3 m/s ([Steering](../gameplay/traffic.md#steering)). Past the
+    129 times, none over 3 m/s ([Steering](../gameplay/traffic.md#steering)). Past the
     threshold:
     - What a wall hit struck is the sim's `struckAt` (`src/sim/map/struck.ts`, the audio's
       `wallAt` reads it too): the nearest trunk, building wall or barrier within 3 m of the contact
