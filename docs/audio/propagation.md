@@ -104,11 +104,24 @@ reach at most 432 m out. A fountain stands on the ground `terrainAt` gives
 ### Air absorption
 
 Air absorbs high frequencies first, so distance is a lowpass, not a level loss. The cutoff is where
-absorption reaches 3 dB (ISO 9613-1, 15 °C, 70 % relative humidity), log-log between the rows:
+the air's absorption reaches 3 dB (`airCutoff`), from ISO 9613-1's pure-tone absorption at the
+temperature the weather has at the listener (`absorptionAt`, worked out each frame from the sim's
+`conditionsAt`), at 70 % relative humidity and sea-level pressure. It holds past 2 km and opens to
+20 kHz within 6–10 m:
 
-| Distance | 6 m | 10 m | 25 m | 50 m | 100 m | 200 m | 500 m | 1 km | 2 km |
-|---|---|---|---|---|---|---|---|---|---|
-| Cutoff | 20 kHz | 15.1 kHz | 9.1 kHz | 6.3 kHz | 4.3 kHz | 2.9 kHz | 1.5 kHz | 680 Hz | 315 Hz |
+| Air | 10 m | 25 m | 50 m | 100 m | 200 m | 500 m | 1 km | 2 km |
+|---|---|---|---|---|---|---|---|---|
+| 0 °C | 16.6 kHz | 6.6 kHz | 4.2 kHz | 2.8 kHz | 1.9 kHz | 1.2 kHz | 769 Hz | 475 Hz |
+| 15 °C | 15.1 kHz | 9.1 kHz | 6.3 kHz | 4.3 kHz | 2.9 kHz | 1.5 kHz | 679 Hz | 315 Hz |
+| 30 °C | 19.7 kHz | 12.0 kHz | 8.0 kHz | 5.0 kHz | 2.5 kHz | 817 Hz | 487 Hz | 321 Hz |
+
+Cold air dulls a sound within a few hundred metres more than mild air does, and hot air one farther
+off. The simulation keeps no humidity, so the air is taken at 70 %. Against
+ISO 9613-1 at a humidity that fits the weather (hot and dry at 30 %, a saturated winter night or
+fog), the cutoff strays at most 0.43 octave at 50 m–1 km, where the fixed 15 °C air strayed up to
+1.08 octave. Pressure is left at sea level: 1000 m up moves a cutoff 0.5 %. The rock's echoes take
+the same air at 1 kHz on their way out and back ([Echoes](hearing.md#echoes)), and a thunder's
+render crosses it too ([Thunder](weather-voices.md#thunder)).
 
 ### Ground and foliage
 

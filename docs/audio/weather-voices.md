@@ -42,17 +42,21 @@ and held in the director until its sound reaches the listener (`director/thunder
   travel time, 1/r fainter. Segments across the line of sight add up into claps and the rest smears
   into rumble, so a near bolt cracks (its foot, a run of short N-waves) and booms, a far one only
   rumbles, low and slow to swell, and an in-cloud flash has no foot to crack. One lowpass for the
-  air closes as the render goes on, and a Schroeder reverb rolls it round the valley. The loudest
+  air, at the ears' temperature ([Air absorption](propagation.md#air-absorption), past 2 km on down
+  as ISO 9613-1 at 125–250 Hz), closes as the render goes on, and a Schroeder reverb rolls it round
+  the valley: a bolt 1 km off is duller at 30 °C than at 15 °C and brighter at 0 °C. The loudest
   clap peaks at the nominal 0.5 before the air; `thunderQuiet`, 11.5·log10(range / 300 m) past
-  300 m (3.5 dB per doubling), is how much quieter the air leaves it, within 2 dB of A-weighted
-  renders past 2 km. A render lasts at most 20 s (`LONGEST`).
+  300 m (3.5 dB per doubling), is how much quieter the air at 15 °C leaves it, within 2 dB of
+  A-weighted renders past 2 km. A render lasts at most 20 s (`LONGEST`).
 - **What it is rendered from**: `distance`, horizontal, to the strike point or to the point under
   an in-cloud flash; `ears`, the ears' height over the ground under the flash (1.6 m on level
   ground, hundreds on a ridge over a valley strike, where the trunk passing at the ears' height is
-  heard first); `bolt`; and `seed`, the flash's, which draws the channel.
+  heard first); `bolt`; `seed`, the flash's, which draws the channel; and `celsius`, the air's
+  temperature at the ears when it flashed.
 - **Rate and cost**: one render per params object (an echo replays it), at 16 kHz for a bolt within
-  1 km, and at 8 kHz past it and for every in-cloud flash, whose channel starts 3 km up (the air
-  leaves nothing above 700 Hz at the ground, 900 Hz on a summit 1.8 km over it). It is rendered in
+  1 km, and at 8 kHz past it and for every in-cloud flash, whose channel starts 3 km up (at 15 °C
+  the air leaves nothing above 700 Hz at the ground, 900 Hz on a summit 1.8 km over it; in any air,
+  nothing past 1 km above 2.6 kHz, under the 8 kHz render's 4 kHz). It is rendered in
   the [sound worker](host.md#the-sound-worker), whose table says what that saves.
 - **Its timing** (`thunderTiming`: `lead`, `height` and how long it lasts) comes from the channel
   alone, with no samples: 1.6 ms on the main thread in headless Chrome (median; 20 at most, the first

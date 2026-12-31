@@ -62,9 +62,16 @@
 
 ## Weather and nature
 
-- **The air is fixed for sound:** its absorption and the speed of sound (340.4 m/s) stay at 15 °C
-  and 70 % humidity whatever the weather's temperature, and the wind does not bend sound, so a
-  sound carries as far upwind as downwind.
+- **The air's humidity is fixed for sound:** its absorption follows the weather's temperature at
+  the listener but takes the air at 70 % humidity, as the simulation keeps none, so its cutoff
+  strays up to 0.43 octave from ISO 9613-1's in hot, dry air or saturated air
+  ([Air absorption](propagation.md#air-absorption)). `thunderQuiet` stays as measured at 15 °C,
+  while the air from −10 to 35 °C moves a thunder's A-weighted level by −1.2 to +2.0 dB (medians of
+  24 renders from 300 m to 8 km).
+- **The speed of sound is fixed** at 340.4 m/s (15 °C), by choice: from −15 to 40 °C it would move
+  by −5 % to +4 %, a car's Doppler shift at 30 m/s by 10 cents at most and an echo off rock 400 m
+  away by about 0.1 s, under what anyone hears.
+- **The wind does not bend sound**, so a sound carries as far upwind as downwind.
 - **Crickets follow the temperature and the rain only**, not the night: *Oecanthus* is nocturnal,
   so in a warm valley they also sing by day above 10 °C.
 - **The wind's weather factor** is the low-ground wind over 3 m/s; the sim's altitude factor
@@ -213,7 +220,7 @@ Where to tune:
 | Where | What |
 |---|---|
 | `src/audio/director/levels.ts` | every source level and size (the owl's `OWL`, thunder's, a train's power pack's in `ENGINE` and its wheels' `ROLLING`, the player's own train from its cab, `OWN_TRAIN_DB`), the beds (`BEDS`, `GALE_DB`, the roof's `ROOF_DB`), heights and the animals' `MOUTH`, how much softer a woman's or a child's speech is (`SOFTER`), caps and hysteresis, the one-shots' gain caps (`MOST_DB`: the crash's, the explosion's, thunder's and a train's honk's), the bell towers, delay, the reverb send (and the snow's share of it), what keeps the weather off in a tunnel and under a deck (`SHELTER`), the echo floor and which one-shots echo |
-| `src/audio/acoustics.ts` | `AMBIENT_DB`, `NIGHT_DB`, `CABIN` (a train's cab too), the snow's loss (`snowLoss`), the mix rule (`L_REF`, `K`, `FULL_SCALE`), the air and diffraction tables |
+| `src/audio/acoustics.ts` | `AMBIENT_DB`, `NIGHT_DB`, `CABIN` (a train's cab too), the snow's loss (`snowLoss`), the mix rule (`L_REF`, `K`, `FULL_SCALE`), the air's humidity (`HUMIDITY`) and the diffraction table |
 | `src/audio/index.ts` | when a still vehicle is heard (`STILL`), when its wheels are off the ground (`AIRBORNE`), the zone of each face that strikes the ground |
 | `src/audio/rail.ts` | a train's revs from its power (`trainRevs`), what a train struck sounds like (`STEEL`) and its own body in a crash (`TRAIN_BODY`) |
 | `src/audio/director/rail.ts` | a train's source heights over its rail head (`OVER_RAIL`), the crossing bell's (`BELL_HEIGHT`), the tunnel's loss a metre (`TUNNEL_DB`) and the depth past which nothing is heard (`DEEP`) |

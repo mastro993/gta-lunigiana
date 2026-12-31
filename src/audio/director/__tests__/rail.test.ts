@@ -8,7 +8,7 @@ import { LINES, pointAt } from "../../../sim/rail/lines.ts"
 import { TRAINS } from "../../../sim/rail/models.ts"
 import { railBridge, RIOLO } from "../../../sim/rail/testing.ts"
 import { axesAt, followYaw } from "../../../sim/view.ts"
-import { dbToGain, gainToDb, panOf, spreading } from "../../acoustics.ts"
+import { absorptionAt, dbToGain, gainToDb, panOf, spreading } from "../../acoustics.ts"
 import { skyAt } from "../../index.ts"
 import { heardCrossings, trainRevs } from "../../rail.ts"
 import { engineQuiet } from "../../synth/engine.ts"
@@ -250,7 +250,13 @@ test("a train's wheels roll on with no jump as its cars pass into and out of a t
   for (const tunnel of LINE.tunnels.filter((t) => t.to - t.from < 300))
     for (const portal of [tunnel.from, tunnel.to])
       for (const off of [20, 40, 60]) {
-        const ears = { ...beside(portal - 15, off), vx: 0, vy: 0, right: { x: 1, y: 0 } }
+        const ears = {
+          ...beside(portal - 15, off),
+          vx: 0,
+          vy: 0,
+          right: { x: 1, y: 0 },
+          absorption: absorptionAt(15),
+        }
         const z = groundZ(ears.x, ears.y) + 1.6
         let last: number | undefined
         for (let s = portal - 20; s <= portal + 80; s += FAST / 60) {

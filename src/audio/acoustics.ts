@@ -77,32 +77,67 @@ export const lineLevel = (
 }
 
 /**
- * Where air absorption reaches 3 dB at distance r, Hz (ISO 9613-1 at 15 °C / 70 % RH, §2), and
- * the 10–25 m slope extended up to 20 kHz (about 6 m). Log-log between the rows; 315 Hz past 2 km.
+ * The relative humidity sound's air is taken at, %: the simulation keeps none. At 70 % the cutoff
+ * strays at most 0.43 octave from the true one's over Italian air, hot and dry or saturated (§2).
  */
-const AIR: ReadonlyArray<readonly [number, number]> = [
-  [6, 20000],
-  [10, 15100],
-  [25, 9100],
-  [50, 6300],
-  [100, 4300],
-  [200, 2900],
-  [300, 2200],
-  [500, 1500],
-  [1000, 680],
-  [2000, 315],
-]
+const HUMIDITY = 70
 
-/** The air-absorption lowpass cutoff for a source r m away, Hz. */
-export const airCutoff = (r: number): number => {
-  if (r <= AIR[0]![0]) return AIR[0]![1]
-  for (let i = 1; i < AIR.length; i++) {
-    const [r1, f1] = AIR[i]!
-    if (r > r1) continue
-    const [r0, f0] = AIR[i - 1]!
-    return f0 * (f1 / f0) ** (Math.log(r / r0) / Math.log(r1 / r0))
+/**
+ * The air as sound crosses it (ISO 9613-1 at `HUMIDITY` % and sea-level pressure, §2): its classical
+ * loss a hertz squared, and its oxygen's and nitrogen's relaxation, each a strength and a frequency, Hz.
+ */
+export interface Absorption {
+  readonly classical: number
+  readonly oxygen: number
+  readonly frO: number
+  readonly nitrogen: number
+  readonly frN: number
+}
+
+/** ISO 9613-1's air at `celsius`, `HUMIDITY` % relative humidity, 101.325 kPa (1000 m up moves a cutoff 0.5 %). */
+export const absorptionAt = (celsius: number): Absorption => {
+  const kelvin = celsius + 273.15,
+    t = kelvin / 293.15
+  // Water vapour's molar concentration, %, from the humidity and the saturation pressure (its Annex B).
+  const h = HUMIDITY * 10 ** (-6.8346 * (273.16 / kelvin) ** 1.261 + 4.6151)
+  return {
+    classical: 1.84e-11 * Math.sqrt(t),
+    oxygen: t ** -2.5 * 0.01275 * Math.exp(-2239.1 / kelvin),
+    frO: 24 + (4.04e4 * h * (0.02 + h)) / (0.391 + h),
+    nitrogen: t ** -2.5 * 0.1068 * Math.exp(-3352 / kelvin),
+    frN: t ** -0.5 * (9 + 280 * h * Math.exp(-4.17 * (t ** (-1 / 3) - 1))),
   }
-  return AIR.at(-1)![1]
+}
+
+/** How many dB `air` absorbs a metre at `f` Hz: rising with `f` at every temperature. */
+export const airLoss = (air: Absorption, f: number): number =>
+  8.686 *
+  f *
+  f *
+  (air.classical +
+    air.oxygen / (air.frO + (f * f) / air.frO) +
+    air.nitrogen / (air.frN + (f * f) / air.frN))
+
+/** The open lowpass, Hz, and the farthest the air's cutoff falls to, m: past 2 km it holds. */
+const OPEN = 20000,
+  AIR_FAR = 2000
+
+/**
+ * The air-absorption lowpass cutoff for a source r m away through `air`, Hz: where its loss reaches
+ * 3 dB (§2), bisected in log frequency to 0.01 %. At 15 °C 15.1 kHz at 10 m, 4.3 kHz at 100 m,
+ * 1.48 kHz at 500 m and 315 Hz at 2 km; open within about 6 m.
+ */
+export const airCutoff = (r: number, air: Absorption): number => {
+  const way = Math.min(r, AIR_FAR)
+  if (airLoss(air, OPEN) * way <= 3) return OPEN
+  let lo = Math.log(20),
+    hi = Math.log(OPEN)
+  for (let i = 0; i < 16; i++) {
+    const mid = (lo + hi) / 2
+    if (airLoss(air, Math.exp(mid)) * way > 3) hi = mid
+    else lo = mid
+  }
+  return Math.exp((lo + hi) / 2)
 }
 
 /** Ground effect over soft ground, dB (ISO 9613-2 §7.3.2, §3): max(0, 4.8 − (2h/r)(17 + 300/r)), h the mean path height. */

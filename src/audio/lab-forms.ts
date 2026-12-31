@@ -192,5 +192,5 @@ export const PLAYED = {
   yelp: { kind: "yelp", size: 1 },
   meow: { kind: "meow", size: 1, yowl: false },
   hiss: { kind: "hiss", size: 1 },
-  thunder: { kind: "thunder", distance: 1500, ears: EAR_HEIGHT, bolt: true, seed: 1 },
+  thunder: { kind: "thunder", distance: 1500, ears: EAR_HEIGHT, bolt: true, seed: 1, celsius: 15 },
 } as const satisfies { readonly [K in OneShot["kind"]]: Extract<Form, { readonly kind: K }> }

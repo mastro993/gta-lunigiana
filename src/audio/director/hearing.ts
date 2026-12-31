@@ -2,14 +2,15 @@
  * One source's way to the listener (physics.md §0): every loss in dB, summed and converted once.
  * Spreading, the ground effect (more over snow), foliage, the worst edge in the way and the
  * listener's cabin set the level at the ears; the masking rule fades and culls it against the
- * ambient floor; air, the edge and the cabin set the lowpass; the motion of both ends sets the
- * Doppler shift; the street around the listener and the distance set the reverb send (none in the
- * open, half under snow). No map lookups here (the caller measures the ground and the obstacles),
+ * ambient floor; the air at the ears' temperature, the edge and the cabin set the lowpass; the
+ * motion of both ends sets the Doppler shift; the street around the listener and the distance set
+ * the reverb send (none in the open, half under snow). No map lookups here (the caller measures the ground and the obstacles),
  * so the audition page hears through the same chain.
  *
  * @module audio/director/hearing
  */
 import {
+  type Absorption,
   airCutoff,
   audibility,
   type Cabin,
@@ -36,6 +37,8 @@ export interface Ears {
   readonly vy: number
   /** The screen's right axis on the ground, as the view is turned: what pans right. */
   readonly right: { readonly x: number; readonly y: number }
+  /** The air around them, at its temperature (`absorptionAt`): every way to them crosses it. */
+  readonly absorption: Absorption
 }
 
 /** Where a sound comes from (z a.s.l., m), moving at (vx, vy) m/s. */
@@ -128,7 +131,7 @@ export const hear = (path: Path): Hearing => {
     placement: {
       gain: mixGain(path.db, loss) * fade,
       pan: panOf(dx, dy, ears.right),
-      cutoff: Math.min(airCutoff(r), edge.cutoff, through?.cutoff ?? 20000),
+      cutoff: Math.min(airCutoff(r, ears.absorption), edge.cutoff, through?.cutoff ?? 20000),
       cents:
         path.doppler === true
           ? doppler(
