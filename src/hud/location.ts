@@ -1,7 +1,7 @@
 /**
  * Where the player is, in words: the name of the road they are on or the nearest one, if it has one
- * (tracks skipped, and a path named by its name alone, its ref being a trail number), and the
- * district from the map.
+ * (tracks skipped, and a path or steps named by its name alone, a path's ref being a trail number),
+ * and the district from the map.
  *
  * @module hud/location
  */
@@ -10,7 +10,9 @@ import { districtAt, MAP } from "../sim/map/index.ts"
 import {
   BORE_KERB,
   footReach,
+  holdsWord,
   isBored,
+  isDrivable,
   isRoadClass,
   ONE_LEVEL,
   ROAD_LIFT,
@@ -37,13 +39,12 @@ interface NamedRoad {
 }
 
 /**
- * Whether the HUD can name `road`: not a track, a path only by a name that holds a word (a CAI path's
- * ref is its trail number, and some carry it as their name: "291", "37B"), and never a class the build does not emit.
+ * Whether the HUD can name `road`: not a track, a way people only walk (a path or steps) only by a
+ * name that holds a word (a CAI path's ref is its trail number, and some carry it as their name:
+ * "291", "37B"; `holdsWord`), and never a class the build does not emit.
  */
 export const nameable = (road: Pick<NamedRoad, "cls" | "name">): boolean =>
-  isRoadClass(road.cls) &&
-  road.cls !== "track" &&
-  (road.cls !== "path" || /\p{L}{2}/u.test(road.name ?? ""))
+  isRoadClass(road.cls) && road.cls !== "track" && (isDrivable(road.cls) || holdsWord(road.name))
 
 /** How far either side of its line someone is on bridge or tunnel `road`, m: out to its bore's walls, else to its walkers' verges. */
 const sideOf = (road: NamedRoad): number =>

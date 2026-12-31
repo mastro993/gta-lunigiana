@@ -73,9 +73,10 @@ export interface Crushed {
   readonly zone: Zone
   /** Its part of the crunch: all of it against a wall, k_other / (k + k_other) of two cars' (the softer crushes more). */
   readonly part: number
-  /** The barrier speed that would crush it as much, m/s: what its damage thresholds read; `worn`, the hardest earlier hit's on this zone (what broke then stays broken). */
+  /** The barrier speed that would crush it as much, m/s: what its damage thresholds read; `worn`, the hardest earlier hit's on each zone (what broke then stays broken), and `car`, which one it is. */
   readonly speed: number
-  readonly worn: number
+  readonly worn: NonNullable<Body["worn"]>
+  readonly car: number | undefined
   /** Its velocity change, m/s: what shakes its load loose. */
   readonly dv: number
   /** How long its side of the first contact lasts, s: a PP cover over foam 3–8 ms, bare steel under 1 ms. */
@@ -168,7 +169,8 @@ export const hitOf = (sound: Crash, random: () => number): Hit => {
       zone: body.zone,
       part,
       speed,
-      worn: body.worn ?? 0,
+      worn: body.worn ?? {},
+      car: body.car,
       dv: (1 + e) * v * Math.min(1, mu / pandas(body.model)),
       contact: contactOf(spec, body.zone, random),
     }

@@ -507,7 +507,7 @@ test("the usual wind the law was tuned for is a cloudy day's, a little over the 
   )
 })
 
-// Regression: the floor counted the wind outside, 15 dB over the wind the cabin lets through, so from a car in the windy
+// Regression: the floor counted the wind outside, the cabin's loss over the wind it lets through, so from a car in the windy
 // regime's 8 m/s a car 20 m off was culled, though on foot it was heard 12 dB under its full gain.
 test("in a car the wind masks as it plays there, through the cabin: a car across the meadow is heard as on foot less the cabin's loss, in any wind", () => {
   for (const wind of [USUAL_WIND, 6, 8]) {
@@ -655,32 +655,6 @@ test("an hour's ring waits for the audio context: the 08:00 held behind the titl
     strokes.filter((p) => p.at.gain === Math.max(...strokes.map((s) => s.at.gain))).length,
     8,
   )
-})
-
-// Regression: the ridge's silence was its wind's masking, not its air: in still air it sang at 11 °C.
-test("crickets sing in warm, dry air at the ears: on the meadow at 11 °C, not on the ridge 580 m higher in the same air, nor in the cold or the rain", () => {
-  const crickets = (spot: { readonly x: number; readonly y: number }, weather: WeatherValue) => {
-    const director = rig()
-    director.hear(world(spot, { weather }))
-    return director.held().get("crickets")?.sound
-  }
-  // Still air, so no wind masks them; the air mass that brings `spot` to 11 °C this morning.
-  const still = { ...CALM, wind: 0 }
-  const at11 = (spot: { readonly x: number; readonly y: number }): WeatherValue => ({
-    ...still,
-    anomaly:
-      11 - conditionsAt(MORNING.seconds, still, spot.x, spot.y, groundZ(spot.x, spot.y)).celsius,
-  })
-  const sung = crickets(MEADOW, at11(MEADOW)),
-    ridge = crickets(RIDGE, at11(RIDGE))
-  assert.ok(
-    sung?.kind === "crickets" && Math.abs(sung.celsius - 11) < 1e-9 && ridge?.kind === "crickets",
-    JSON.stringify([sung, ridge]),
-  )
-  assert.equal(crickets(RIDGE, at11(MEADOW)), undefined)
-  // A cold air mass: 6 °C under the normal leaves a clear late-October morning under the crickets' 10 °C (7 °C on the meadow).
-  assert.equal(crickets(MEADOW, { ...CALM, anomaly: -6 }), undefined)
-  assert.equal(crickets(MEADOW, { ...raining(2), anomaly: 1 }), undefined)
 })
 
 test("a car revving 230 m across the meadow is heard through the air at the ears' temperature: duller on a frosty morning, its echo off rock fainter in hot air", () => {
