@@ -153,8 +153,9 @@ What the model leaves out, or matches only roughly:
   latitudes by the 0 °C line alone; May's and October's lines are design values, as no band reaches
   half in May and no image covers October.
 - **One aspect all winter**: MODIS measures about −900 m a unit of north in December and early
-  January and about −200 in March, the game −440 all year, and a fresh snowfall lies 440 m lower on north faces at
-  once. A road takes the level line across a slope that holds snow lower or higher.
+  January and about −200 in March, the game −440 all year, and a fresh snowfall lies 440 m lower
+  on north faces at once. A road takes the level line across a slope that holds snow lower or
+  higher.
 ### The woods
 
 - **The woods' leaves**: the broadleaf greens on the chestnut's date though its hop-hornbeam greens

@@ -144,7 +144,9 @@ aspect fit `groundAt` and the renderer apply.
   to March, gave −436 m for each unit of north over the ten seasons (`SNOW_ASPECT`, 440); over the
   23 it gives −551. It runs from −890 and −912 in December and −903 and −695 in January, when the
   low sun leaves north faces in shade all day, to −215 and −178 in March and −321 in early April; in
-  late April too few classes reach half to fit.
+  late April too few classes reach half to fit. The game keeps 440: one number refitted to −551
+  would still miss the months' own fits by 190–350 m a unit in five of the six months with snow, so
+  the aspect waits for a fit by month ([Known limits](tuning-tests-limits.md#known-limits)).
 - **The pistes** (issue #26). `groundAt` reads the height, the aspect and the slope and no land
   cover, so the Zum Zeri pistes ([Pistes and lifts](../map/features-ski.md#pistes-and-lifts): grass cleared of its
   woods, inside the window the snow was measured over) whiten with the line as the ground round
