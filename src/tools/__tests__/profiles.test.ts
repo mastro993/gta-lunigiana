@@ -1086,6 +1086,50 @@ test("profile: behind a road tunnel's mouth at the foot of its approach the corn
   }
 })
 
+// Regression: the SR445 climbs 14.8% into its tunnel 552592651 south-east of Gragnola, and the mouth's
+// claim held the nodes of its core's round end, past its approach's first 5.7 m, at those metres' end
+// level: a flat shelf up to 0.8 m over the profile, which a bus stopped at its foot did not move off.
+test("profile: a road tunnel's mouth holds the grid along its approach's first 5.7 m and its core's round end past them, at the approach's levels", () => {
+  // Flat ground at 100 m; a 7 m road (its core 5.8 m) into a tunnel from x 102 to 202 kept 6 m under
+  // it, its approach falling 15% into the west mouth.
+  const tunnel = { id: 2, tunnel: true as const, pts: [v(102, 0, "m0"), v(202, 0, "m1")] }
+  const approach = { id: 1, pts: [v(0, 0), v(102, 0, "m0")] }
+  const chain = [approach, tunnel, { id: 3, pts: [v(202, 0, "m1"), v(400, 0)] }].map((item) => ({
+    item,
+    rev: false,
+  }))
+  const { profile, claims, denseOf } = makeProfiler(() => 100)
+  profile(chain, { w: 7, rank: 3, grade: 0.15, half: 20, mouths: true }, [
+    { x: 150, y: 0, z: 94, kind: "max", tilt: true },
+  ])
+  const g = grid(),
+    owner = new Uint8Array(g.z.length).fill(255)
+  replayClaims(g, claims, owner, new Uint8Array(g.z.length))
+  const { pts, z } = denseOf.get(approach)!
+  /** The approach's profile at x. */
+  const level = (x: number) => {
+    const k = pts.findIndex((p) => p.x >= x)
+    return z[k - 1]! + ((z[k]! - z[k - 1]!) * (x - pts[k - 1]!.x)) / (pts[k]!.x - pts[k - 1]!.x)
+  }
+  assert.ok(
+    level(84) - level(100) > 2,
+    `the approach falls ${(level(84) - level(100)).toFixed(2)} m to the mouth`,
+  )
+  // Each node along its line from 18 m out to the mouth on its profile, to the grid's 0.1 m; the
+  // mouth's (rank 0) out to 4.3 m past its first 5.7 m, within its core of their end, the approach's
+  // own (rank 3) past that, as before.
+  const node = (x: number) => (20 / 4) * 161 + (x + 20) / 4
+  for (let x = 84; x <= 100; x += 4)
+    assert.ok(
+      Math.abs(g.z[node(x)]! - level(x)) <= 0.05 + 1e-9,
+      `the node at x ${x} at ${g.z[node(x)]!.toFixed(2)}, the road at ${level(x).toFixed(2)}`,
+    )
+  assert.deepEqual(
+    [84, 88, 92, 96, 100].map((x) => owner[node(x)]),
+    [3, 3, 0, 0, 0],
+  )
+})
+
 // Regression (#20): the footway 1484690678 at Sarzana crosses over the service tunnel 376037643 5.5 m
 // behind its east mouth, on the bank 4.4 m over its floor; held at the floor, the mouth's cell under
 // its vertex dropped it 2.6 m, 1.7 m over the road in the bore.
