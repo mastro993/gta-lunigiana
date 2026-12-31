@@ -1,73 +1,21 @@
 /**
  * Mobile mode's controls (markup in index.html, layout in hud.css). On foot, a stick appears under
- * a thumb on the left half of the screen and holds the arrow keys it leans toward, eight ways like
- * the keys. Driving, buttons take its place: ◀ ▶ on the left steer, Gas and Brake on the right; in
- * a train, which has no steering, ◀ ▶ hide. Every key has a button, shown in the mode it works in.
- * They feed the keyboard's own snapshot (`withTouch`), so the simulation, its tests and replays
- * cannot tell a tap from a key. Ritmo's `Touch` tracks the fingers; its zones are read from the
- * drawn controls, so they always match.
+ * a thumb on the left half of the screen and walks the way it leans, any direction, slowly when
+ * pushed lightly. Driving, buttons take its place: ◀ ▶ on the left steer, Gas and Brake on the
+ * right; in a train, which has no steering, ◀ ▶ hide. Every action has a button, shown in the mode
+ * it works in. They are one of the devices `mergeControls` (`src/sim/controls.ts`) merges. Ritmo's
+ * `Touch` tracks the fingers; its zones are read from the drawn controls, so they always match, and
+ * a control the mode or the vehicle hides is `null`, so Touch lets go of it under a thumb that
+ * stays down (the stick on getting in, ◀ on getting out, ◀ ▶ on boarding a train).
  *
  * @module hud/touch
  */
-import { type Controls, type InputCapture, type Keyboard, Touch } from "@typeonce/ritmo-browser"
+import { Touch } from "@typeonce/ritmo-browser"
 
-import { bindings, type PlayerViewModel } from "../sim/index.ts"
+import { type Action, ACTIONS } from "../sim/controls.ts"
+import { type PlayerViewModel } from "../sim/index.ts"
 import { actionFor } from "./hud.ts"
 import { element } from "./title.ts"
-
-type Key = keyof typeof bindings
-type Keys = Keyboard.Snapshot<typeof bindings>
-
-/** The keys the buttons press, every key; index.html draws each as `#hud-touch-<key>`. */
-export const BUTTONS = Object.keys(bindings) as ReadonlyArray<Key>
-
-/** sin 22.5°: the stick holds a direction key once it leans more than this toward it, so it has eight directions. */
-const LEAN = Math.sin(Math.PI / 8)
-
-/** The direction keys a stick tilt holds (screen y grows downwards). */
-const directions = ({ x, y }: Controls.Vector): Partial<Record<Key, boolean>> => {
-  const lean = LEAN * Math.hypot(x, y)
-  return { up: y < -lean, down: y > lean, left: x < -lean, right: x > lean }
-}
-
-/**
- * The keyboard's controls with the touch screen's added: the stick holds the direction keys, each
- * button its own key. A key is held while any of them holds it, and a press on any is a press. A
- * control the mode or the vehicle hides is `null` in Touch's layout, so Touch lets go of it under a
- * thumb that stays down (the stick on getting in, ◀ on getting out, ◀ ▶ on boarding a train), and
- * its keys release once.
- */
-export const withTouch = (
-  keyboard: InputCapture.Source<Keys>,
-  touch: InputCapture.Source<Touch.Snapshot<Key, "move">>,
-): InputCapture.Source<Keys> => {
-  let was = directions({ x: 0, y: 0 })
-  return {
-    snapshot: () => {
-      const typed = keyboard.snapshot(),
-        tapped = touch.snapshot(),
-        now = directions(tapped.vectors.move)
-      const merged = {} as Record<Key, Controls.ActionState>
-      for (const key of BUTTONS) {
-        const leans = now[key] === true,
-          leant = was[key] === true
-        const all = [
-            typed.actions[key],
-            tapped.actions[key],
-            { held: leans, pressed: leans && !leant, released: leant && !leans },
-          ],
-          down = all.some((state) => state.held)
-        merged[key] = {
-          held: down,
-          pressed: all.some((state) => state.pressed),
-          released: all.some((state) => state.released) && !down,
-        }
-      }
-      was = now
-      return { actions: merged, vectors: {}, used: typed.used || tapped.used }
-    },
-  }
-}
 
 /** A CSS transform's matrix(a, b, c, d, e, f), as DOMMatrix holds it. */
 interface Affine {
@@ -152,14 +100,14 @@ const zone = (node: HTMLElement): Touch.ButtonZone | null =>
         radius: node.offsetWidth / 2,
       }
 
-/** Binds the touch controls to their markup over `canvas`: `touch` feeds `withTouch`, `draw` runs once per frame. */
+/** Binds the touch controls to their markup over `canvas`: `touch` is the device to merge, `draw` runs once per frame. */
 export const makeTouchControls = (document: Document, canvas: HTMLCanvasElement) => {
   const root = element(document, "hud-touch"),
     stick = element(document, "hud-stick"),
     knob = stick.firstElementChild as HTMLElement
   const pads = Object.fromEntries(
-    BUTTONS.map((key) => [key, element(document, `hud-touch-${key}`)]),
-  ) as Record<Key, HTMLElement>
+    ACTIONS.map((key) => [key, element(document, `hud-touch-${key}`)]),
+  ) as Record<Action, HTMLElement>
   // Read again on every snapshot and every new touch, so the zones follow the controls hud.css shows
   // in the current mode: a hidden one is null, and Touch lets go of it under a thumb that stays down.
   const touch = Touch.actions(surface(canvas), document.defaultView!, ({ width, height }) => ({
@@ -168,8 +116,8 @@ export const makeTouchControls = (document: Document, canvas: HTMLCanvasElement)
         ? null
         : { region: { left: 0, top: 0, width: width / 2, height }, radius: stick.offsetWidth / 2 },
     },
-    buttons: Object.fromEntries(BUTTONS.map((key) => [key, zone(pads[key])])) as Record<
-      Key,
+    buttons: Object.fromEntries(ACTIONS.map((key) => [key, zone(pads[key])])) as Record<
+      Action,
       Touch.ButtonZone | null
     >,
   }))
@@ -193,7 +141,7 @@ export const makeTouchControls = (document: Document, canvas: HTMLCanvasElement)
           : "Insult"
       if (pads.insult.textContent !== insult) pads.insult.textContent = insult
       const live = touch.view()
-      for (const key of BUTTONS) pads[key].classList.toggle("held", live.buttons[key].held)
+      for (const key of ACTIONS) pads[key].classList.toggle("held", live.buttons[key].held)
       const at = live.sticks.move
       stick.classList.toggle("held", at !== null)
       // At rest the stick sits where hud.css puts it; held, it is centred where the thumb landed.
