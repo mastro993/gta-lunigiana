@@ -20,8 +20,9 @@ moment is then a pure function of the plan and the time (`regimeAt`).
   each month's mean, taken between the months' middles as the odds are), after a dry day with
   p01 = f(1 − p11)/(1 − f), f the day's rain-day chance, so the long run holds f. A jump of n days
   uses the exact n-step chain, P(wet | wet) = f + (1 − f)·λⁿ and P(wet | dry) = f·(1 − λⁿ) with
-  λ = p11 − p01, and the air mass's 0.8ⁿ, so a long jump forgets yesterday. A day with none known before it (a new game's first, or a jump back) takes the
-  chain's long run: wet at f, the air mass at its full spread.
+  λ = p11 − p01, and the air mass's 0.8ⁿ, so a long jump forgets yesterday. A day with
+  none known before it (a new game's first, or a jump back) takes the chain's long run: wet at f,
+  the air mass at its full spread.
 - **A wet day's event.** A thunderstorm with the odds' thunder over rain days, capped at 1;
   otherwise, from December to March with the day's air mass at −1.5 °C or colder
   (`COLD_OUTBREAK`), a cold front (the snow regime); else frontal rain. Snow is not drawn: what

@@ -174,7 +174,7 @@ export interface DayOdds {
   readonly fog: number
   /**
    * A clear-ish sky (at most 4/8 of cloud) and an overcast one (at least 7/8, the sky seen: a fog is its own row), at 06 and 18 UTC as
-   * the Aeronautica Militare counts them; as many overcast days as rain days and some more (`overcastChance`, climate.ts).
+   * the Aeronautica Militare counts them; as many overcast days as rain days and some more (`OVERCAST_DRY`).
    */
   readonly clear: number
   readonly overcast: number
