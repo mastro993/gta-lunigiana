@@ -18,10 +18,14 @@ import { Descriptor } from "@typeonce/ritmo"
 import { RenderSync } from "@typeonce/ritmo-render"
 import type { Object3D } from "three"
 
-import { wrapAngle } from "../sim/body.ts"
+import { forwardSpeed, wrapAngle } from "../sim/body.ts"
+import { destroyed } from "../sim/damage.ts"
+import { brakePedal } from "../sim/drivetrain.ts"
 import {
   Animal,
+  Autopilot,
   BodyDrag,
+  CarInput,
   Chassis,
   type ChassisValue,
   Damage,
@@ -45,6 +49,7 @@ import {
   PrevPose,
   Rivers,
   type RiversValue,
+  Route,
   STEP,
   Time,
   Traffic,
@@ -69,6 +74,7 @@ import { Animals, People, Vehicles } from "./registries.ts"
 import type { SeeThrough } from "./sightline.ts"
 import type { SkyHost } from "./sky/host.ts"
 import { beamOf, PlaceTrains, SyncTrains, Trains } from "./train.ts"
+import { blinkLit, signalOf } from "./vehicle-lamps.ts"
 
 export { RenderClock } from "./clock.ts"
 export { Crossings } from "./crossings.ts"
@@ -395,8 +401,10 @@ const SpreadPools = Game.System(
  * Hands the sky host this frame's game time (blended at alpha), the weather, sim time, what the
  * rivers carry and how dry the woods are, the steps' lightning, and the cars and trains with their lamps on, switching every
  * car's and train's lamps: on in traffic, in an AI train and in the player's car or train, off when
- * parked or left. After `sky.sky()`, which empties the sky's list of lit cars, and after the placing
- * systems, so the cars and trains stand where they are drawn; a train's beam leaves its leading nose.
+ * parked or left or its engine is dead. A running car's brake lamps shine while its throttle is against its motion
+ * (`brakePedal`), and a traffic car's indicators blink toward its turn (render/vehicle-lamps). After `sky.sky()`, which empties
+ * the sky's list of lit cars, and after the placing systems, so the cars and trains stand where they are drawn; a train's beam
+ * leaves its leading nose.
  */
 const DrawSky = Game.System(
   "Lunigiana/DrawSky",
@@ -404,7 +412,16 @@ const DrawSky = Game.System(
     queries: {
       player: Game.Query({ selection: { driving: Game.Query.optional(Driving) }, with: [Player] }),
       vehicles: Game.Query({
-        selection: { vehicle: Game.Query.read(Vehicle), traffic: Game.Query.optional(Traffic) },
+        selection: {
+          vehicle: Game.Query.read(Vehicle),
+          pose: Game.Query.read(Pose),
+          motion: Game.Query.read(Motion),
+          input: Game.Query.read(CarInput),
+          damage: Game.Query.read(Damage),
+          traffic: Game.Query.optional(Traffic),
+          route: Game.Query.optional(Route),
+          pilot: Game.Query.optional(Autopilot),
+        },
       }),
       trains: Game.Query({
         selection: { train: Game.Query.read(Train), run: Game.Query.optional(TrainRun) },
@@ -427,12 +444,13 @@ const DrawSky = Game.System(
   ({ queries, resources, events, services }) => {
     const { sky, nodes } = services,
       alpha = services.clock.alpha,
-      { seconds, rate } = resources.clock.get()
+      { seconds, rate } = resources.clock.get(),
+      now = (resources.time.get().step + alpha) * STEP.dt
     sky.sky(
       seconds + alpha * rate,
       rate,
       resources.weather.get(),
-      (resources.time.get().step + alpha) * STEP.dt,
+      now,
       specificDischarge(resources.rivers.get(), FLOW),
       drynessOf(resources.rivers.get(), seconds),
     )
@@ -443,8 +461,29 @@ const DrawSky = Game.System(
     for (const { entity, data } of queries.vehicles.each()) {
       const node = nodes.get(entity.id)
       if (node === undefined) continue
-      const on = data.traffic.present || entity.id === driven
-      node.setLamps(on)
+      const on =
+        (data.traffic.present || entity.id === driven) && !destroyed(data.damage.get().amount)
+      const route = data.route.value(),
+        pilot = data.pilot.value(),
+        pose = data.pose.get()
+      node.signal =
+        on && route !== undefined && pilot !== undefined
+          ? signalOf(node.signal, route, { edge: pilot.next, forward: pilot.nextForward }, pose)
+          : undefined
+      node.setLamps(
+        on
+          ? {
+              brake: brakePedal(
+                data.input.get().throttle,
+                forwardSpeed(data.motion.get(), pose.angle),
+              ),
+              blink:
+                node.signal !== undefined && blinkLit(now, entity.id, sky.reduced())
+                  ? node.signal.side
+                  : undefined,
+            }
+          : undefined,
+      )
       if (on)
         sky.car({
           id: entity.id,

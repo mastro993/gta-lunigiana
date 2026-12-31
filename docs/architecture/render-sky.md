@@ -194,10 +194,26 @@ body and foot are solid, a pole lamp's grey pole and bracket too; the glass glow
 
 #### Vehicle lamps
 
-**Vehicle lamps** (`actors.ts`): head and tail lamps are a per-model shared child mesh of the
-body (the Ape and the truck have them too), never disposed with a node;
-`vehicleLampMaterials.on` and `.off` share one program, and `DrawSky` picks one per car each
-frame.
+**Vehicle lamps** (`vehicle-lamps.ts`): each model's head lamps, tail lamps and four amber
+indicators (under the outer half of each head and tail lamp, or either side of a single middle one)
+are one shared child mesh of the body (the Ape and the truck have them too), never disposed with a
+node, each vertex marked with its lamp (`lamp`: head, tail, left or right, `LAMP_ROLE`). `DrawSky`
+gives each car one of `vehicleLampMaterials` each frame: `off` when it is parked or left or its
+engine is dead (`destroyed`), else `lit({ brake, blink })`, one of six, all one program. A lit car's
+head lamps shine at night and its tail lamps at 0.35 of a lit lamp; while its throttle is against
+its motion past `BRAKING` (0.5 m/s, `brakePedal`, the physics' brake pedal) its tail lamps shine
+full, by day too, nearly three times as bright at night. The handbrake alone and the pedal up light
+none.
+
+A traffic car signals (`signalOf`) within 30 m of the junction its edge ends at (a node where three
+traffic edges or more meet, not a bend in one road) when its next edge (`Autopilot.next`) turns off
+by more than 30°, toward that side. Its route moves on a few metres short of the node, so it keeps
+that signal (`VehicleNode.signal`) until its heading is within 0.2 rad of its new edge or it is 20 m
+down it. Only the next edge is chosen, so it signals from its last edge before the junction, at most
+about 25 m off. The indicators blink every 0.75 s (80 a minute), lit half of it, so a texel changes
+2.7 times a second, under the 3 of WCAG 2.3.1; each car's blink is staggered by its id, and under
+reduced motion they glow steadily. The player's car has no indicator key. No light is added: the
+bloom gives the glow.
 
 #### A train's windows
 
@@ -213,10 +229,11 @@ draw per car at night.
 
 **Signal lamps** (`glow.ts`): a train's head and tail lamps and a level crossing's arm lamps
 and road lights shine by day too, so they take `signalLampMaterials`. A lamp shines with
-`uOn · max(uLamps, uDay)` over its day look, its colour × ambient × `uPaint`. `uDay` and `uPaint`
-are uniforms of each material (`uDay` 0 on the vehicle lamps, 1 on the signal lamps), not
-`#define`s, so all five lamp materials (the train's windows too) are one program
-(`uniforms.test.ts`). By day a lit signal
+`max(uLamps · uNight, uDay)` of its role over its day look, its colour × ambient × `uPaint`.
+`uNight` and `uDay` (a gain for each role: head, tail, left, right; a mesh with no `lamp` attribute
+is all head) and `uPaint` are uniforms of each material (all 1 on a lit signal lamp, a vehicle's by
+what it shows), not `#define`s, so all ten lamp materials (the train's windows too) are one program
+and a lamp lit for the first time compiles nothing (`uniforms.test.ts`). By day a lit signal
 lamp is its colour × (0.7 × ambient + 3), past full brightness, so the present pass dims it whole and
 keeps its hue: a lit red lamp shows (255, 72, 63) on screen at noon and at night alike. An unlit
 one is dark glass, × 0.25 × ambient (a car's unlit lamp keeps the 0.7 of its paint): a

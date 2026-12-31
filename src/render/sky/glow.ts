@@ -10,7 +10,7 @@
  *
  * @module render/sky/glow
  */
-import { Color, ShaderMaterial } from "three"
+import { Color, ShaderMaterial, Vector4 } from "three"
 
 import { PALETTE } from "../palette.ts"
 import { CUT_GLSL, CUT_UNIFORMS } from "../see-through.ts"
@@ -27,11 +27,27 @@ const GLOW_FROM = 0.02
 const LAMP_DAY = 0.7
 const LAMP_DARK = 0.25
 const LAMP_GAIN = 3
+/** A vehicle's tail lamps at night while it does not brake, a share of a lit lamp: braking, they shine full, by day too. */
+const TAIL = 0.35
 
-const VERTEX = /* glsl */ `
+/** Which of a vehicle's lamps a vertex is (its `lamp` attribute); a mesh without one (a signal lamp, a train's windows) is all `head`. */
+export const LAMP_ROLE = { head: 0, tail: 1, left: 2, right: 3 } as const
+/** How much each role shines: (head, tail, left, right). */
+type Gains = readonly [number, number, number, number]
+
+// Each role shines with the night's lamps (`uLamps` × its `uNight`) or by day (its `uDay`), whichever is more. Worked out per
+// vertex: every box of the lamps is one role.
+const LAMP_VERTEX = /* glsl */ `
+  attribute float lamp;
+  uniform float uLamps;
+  uniform vec4 uNight;
+  uniform vec4 uDay;
   varying vec3 vLit;
+  varying float vShine;
   void main() {
     vLit = color;
+    vec4 role = vec4(equal(vec4(lamp), vec4(0.0, 1.0, 2.0, 3.0)));
+    vShine = max(uLamps * dot(uNight, role), dot(uDay, role));
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `
@@ -80,72 +96,86 @@ export const glowMaterial = new ShaderMaterial({
   `,
 })
 
-// A lamp shines with the night's lamps (`uLamps`), or always where its own `uDay` is 1, over its day look (`uPaint` of the vertex
-// colour × ambient); where `uPane` is 1 it is a window pane, not drawn by day at all. Uniforms, not defines, so every lamp
-// material is one program.
+// A lamp shines (`vShine`) over its day look (`uPaint` of the vertex colour × ambient); where `uPane` is 1 it is a window pane,
+// not drawn by day at all. Uniforms, not defines, so every lamp material is one program.
 const LAMP_FRAGMENT = /* glsl */ `
   uniform float uLamps;
   uniform float uAmbient;
   uniform float uExposure;
-  uniform float uOn;
-  uniform float uDay;
   uniform float uPaint;
   uniform float uPane;
   varying vec3 vLit;
+  varying float vShine;
   void main() {
     if (uPane > 0.5 && uLamps < ${GLOW_FROM.toFixed(2)}) discard;
-    gl_FragColor = vec4(vLit * (uAmbient * uPaint + uOn * max(uLamps, uDay) * ${LAMP_GAIN.toFixed(2)} / uExposure), 1.0);
+    gl_FragColor = vec4(vLit * (uAmbient * uPaint + vShine * ${LAMP_GAIN.toFixed(2)} / uExposure), 1.0);
   }
 `
-/**
- * A lamp material: `on` shines (HDR) at night, or by day too when `day`; off keeps the day look (vertex colour × ambient), a
- * signal lamp's darkened to unlit glass. One program for all of them.
- */
-const lampMaterial = (on: boolean, day: boolean): ShaderMaterial =>
-  new ShaderMaterial({
+/** A lamp material: each role shines by `night` × the night's lamps or by `day`, over its day look × `paint`. One program for all. */
+const lampMaterial = (night: Gains, day: Gains, paint: number, pane = 0): ShaderMaterial => {
+  const material = new ShaderMaterial({
     uniforms: {
       uLamps: SKY_UNIFORMS.uLamps,
       uAmbient: SKY_UNIFORMS.uAmbient,
       uExposure: SKY_UNIFORMS.uExposure,
-      uOn: { value: on ? 1 : 0 },
-      uDay: { value: day ? 1 : 0 },
-      uPaint: { value: day && !on ? LAMP_DARK : LAMP_DAY },
-      uPane: { value: 0 },
+      uNight: { value: new Vector4(...night) },
+      uDay: { value: new Vector4(...day) },
+      uPaint: { value: paint },
+      uPane: { value: pane },
     },
     vertexColors: true,
-    vertexShader: VERTEX,
+    vertexShader: LAMP_VERTEX,
     fragmentShader: LAMP_FRAGMENT,
   })
+  // A mesh without a `lamp` attribute reads 0, its head: a generic value another program left there would pick another role.
+  Object.assign(material.defaultAttributeValues, { lamp: [0] })
+  return material
+}
 
-/** The vehicle lamp materials (shared by every vehicle): lamps on (moving traffic, the player's car: they shine at night) and off (parked). */
+const ALL: Gains = [1, 1, 1, 1],
+  NONE: Gains = [0, 0, 0, 0]
+
+/** What a running vehicle's lamps show besides its head and tail lamps: its brake lamps, and the indicators lit on one side. */
+export interface LampsLit {
+  readonly brake: boolean
+  readonly blink?: "left" | "right" | undefined
+}
+/** A running vehicle's lamps showing `lit`: head lamps and tail lamps at night, the brake lamps and the indicators by day too. */
+const vehicleLit = ({ brake, blink }: LampsLit): ShaderMaterial => {
+  const left = blink === "left" ? 1 : 0,
+    right = blink === "right" ? 1 : 0
+  return lampMaterial([1, brake ? 1 : TAIL, left, right], [0, brake ? 1 : 0, left, right], LAMP_DAY)
+}
+const LIT = [false, true].map((brake) => ({
+  none: vehicleLit({ brake }),
+  left: vehicleLit({ brake, blink: "left" }),
+  right: vehicleLit({ brake, blink: "right" }),
+}))
+
+/**
+ * The vehicle lamp materials (shared by every vehicle): `off` keeps the day look (parked, left, its engine dead); `lit(…)` is a
+ * running one's (traffic, the player's car), one material for each brake and blink, all one program.
+ */
 export const vehicleLampMaterials = {
-  on: lampMaterial(true, false),
-  off: lampMaterial(false, false),
+  off: lampMaterial(NONE, NONE, LAMP_DAY),
+  lit: ({ brake, blink }: LampsLit): ShaderMaterial => LIT[brake ? 1 : 0]![blink ?? "none"],
 } as const
 /**
  * The signal lamp materials (shared by the trains and the level crossings): on, they shine by day and night, as a train's head
  * and tail lamps and a crossing's red lights do; off, dark glass.
  */
 export const signalLampMaterials = {
-  on: lampMaterial(true, true),
-  off: lampMaterial(false, true),
+  on: lampMaterial(ALL, ALL, LAMP_DAY),
+  off: lampMaterial(NONE, NONE, LAMP_DARK),
 } as const
 
 /**
  * A train's lit windows (render/train): its saloon light, on the lamp program but drawn only at night, as a house's window panes
  * are, so by day the body's own dark window band shows; at night its vertex colour × `uLamps` at a pane's gain (`GLOW_GAIN`).
  */
-export const cabinLightMaterial = new ShaderMaterial({
-  uniforms: {
-    uLamps: SKY_UNIFORMS.uLamps,
-    uAmbient: SKY_UNIFORMS.uAmbient,
-    uExposure: SKY_UNIFORMS.uExposure,
-    uOn: { value: GLOW_GAIN / LAMP_GAIN },
-    uDay: { value: 0 },
-    uPaint: { value: 0 },
-    uPane: { value: 1 },
-  },
-  vertexColors: true,
-  vertexShader: VERTEX,
-  fragmentShader: LAMP_FRAGMENT,
-})
+export const cabinLightMaterial = lampMaterial(
+  [GLOW_GAIN / LAMP_GAIN, GLOW_GAIN / LAMP_GAIN, GLOW_GAIN / LAMP_GAIN, GLOW_GAIN / LAMP_GAIN],
+  NONE,
+  0,
+  1,
+)
