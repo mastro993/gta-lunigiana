@@ -74,6 +74,10 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   under the decks](../map/walls-under-decks.md)).
   The build (`end-steps.ts`) walls every sheer step round a deck's end from the shipped roads and
   the ground alone.
+- Nobody walking off a building passage's floor falls a level: `passage-floors.map-test.ts` and its
+  Cesena and L twins ([Checks: decks and tunnels](../map/checks-decks-tunnels.md#road-tunnels)).
+  The build (`passage-edges.ts`) walls every such edge from the shipped roads and the ground alone,
+  so a new failure is the rule's: fix that for every passage alike.
 - What stands on a bridge stays apart from what runs under it:
   `src/sim/map/__tests__/levels.map-test.ts` reads every crossing of two ways on two levels with no
   node in common on Lunigiana, Cesena and the L (a road, path or rail bridge over a road,

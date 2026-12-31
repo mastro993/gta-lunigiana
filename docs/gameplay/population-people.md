@@ -199,6 +199,3 @@ there are 32 % of those within 140 m), 1 cat and 3 free dogs.
   fine morning, and nobody takes shelter from the rain.
 - The hour changes how many are out, not who or what they do: the few out at 03:00 walk and chat
   as by day, and the morning fills a village 3 parties a half second, out of view.
-- No walk wall edges the raised road past the end of Via Borgo Lucido's bridge in Gragnola, so a
-  walker fleeing along it can step off its side onto the stream's bank 5 m down, and a follower
-  with it; on seed 1's fill a dog walker and its dog end up there apart, each on its own level.
