@@ -67,7 +67,8 @@ old types at least (an old home out on open land is a farmhouse), and to 5% of t
 
 **Shop fronts** where no point of interest names a trade (sign `shopfront`): on `shops` and `mixed`
 claims, and in a town's disc (OSM `place=town` or `city`) on 30% (`SHOPFRONTS`, by the id's hash)
-of the old and block homes whose front is on a tertiary or bigger road or a named street.
+of the old and block homes whose front is on a tertiary or bigger road or a named street, a
+sidewalk's street included ([Shared walls and the front](#shared-walls-and-the-front)).
 
 ## Annexes
 
@@ -83,4 +84,10 @@ of Pontremoli's old town (33 houses, 6 to 24 m tall).
 along within 0.3 m for half its length or more is `shared`, and the renderer gives it no window and
 no door. The front is the unshared edge facing the nearest road within 30 m (steps and lanes too;
 no bore, motorway or trunk road), the longest of those a metre apart; a building with none has its
-door on its longest unshared wall.
+door on its longest unshared wall. The front stands on its road's street, or where that road is an
+unnamed path, a sidewalk or a cycleway along a street, on the nearest named street whose line runs
+within 12 m of the path's where the front faces it, at less than 40° to it (`BESIDE`, `ALONG`): a
+path keeps OSM's name alone ([Roads](features-roads.md)), and the homes on the sidewalks of
+Sarzana's Viale della Pace and on Cesena's cycleways would stand on no street. A crossing runs
+across its street, and a path through a block of flats has none within reach, so their homes stand
+on none.
