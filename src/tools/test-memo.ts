@@ -29,7 +29,7 @@ import {
   writeFileSync,
 } from "node:fs"
 import { availableParallelism, tmpdir } from "node:os"
-import { join, relative, resolve, sep } from "node:path"
+import { isAbsolute, join, relative, resolve, sep } from "node:path"
 import { run } from "node:test"
 import { spec } from "node:test/reporters"
 import { pathToFileURL } from "node:url"
@@ -127,7 +127,8 @@ export const readsOf = (
     if (at === "src/tools/test-reads.ts") continue
     // A test's own temporary files, but not a checkout's that lies among them, and node's own (its
     // compile cache).
-    const outside = at.startsWith("..")
+    // On Windows a path on another drive has no relative one.
+    const outside = at.startsWith("..") || isAbsolute(at)
     if (outside && temp.some((dir) => path.startsWith(dir))) continue
     if (path.includes(`${sep}node_modules${sep}.cache${sep}`)) continue
     const key = (outside ? path : at) + (under ? UNDER : "")
