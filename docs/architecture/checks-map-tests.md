@@ -191,13 +191,13 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
   one name far apart being two (Sarzana's village Castello and Bagnone's hamlet, Zeri's hamlet,
   Aulla's Groppo and Bagnone's, while OSM's two Argigliano nodes stay one); and a player in each
   village's or asked-for place's district finding it named at all three sizes, but Monzone, whose
-  point lies in Monzone Alto, one of the start's districts that name no place (the zoomed check finds
-  it named there); `worldmap-cesena.map-test.ts`: the Cesena city appears at 1920 × 1080, 1280 × 720 and
-  844 × 390; `src/audio/__tests__/places.map-test.ts`: the ambience over the whole map and
-  its dogs and owls; `src/audio/places/__tests__/track.map-test.ts`: the rails' joints and
-  switches along every line, end to end; `water.map-test.ts`: the rivers' sound's reaches, over
-  1,500 boxes (half of them within 80 m of a seam), as one 32 m broad phase over every reach of
-  the whole map's water gives them, in the same order, each once.
+  point lies in Monzone Alto, one of the start's districts that name no place (the zoomed check
+  finds it named there); `worldmap-cesena.map-test.ts`: the Cesena city appears at 1920 × 1080, 1280
+  × 720 and 844 × 390; `src/audio/__tests__/places.map-test.ts`: the ambience over the whole map and
+  its dogs and owls; `src/audio/places/__tests__/track.map-test.ts`: the rails' joints and switches
+  along every line, end to end; `water.map-test.ts`: the rivers' sound's reaches, over 1,500 boxes
+  (half of them within 80 m of a seam), as one 32 m broad phase over every reach of the whole map's
+  water gives them, in the same order, each once.
 ## Bakes, overviews and the files
 
 - `src/tools/__tests__/bake.map-test.ts` and `cesena-bake.map-test.ts`: each map's baked tables

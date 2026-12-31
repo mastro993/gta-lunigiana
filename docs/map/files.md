@@ -103,8 +103,9 @@ with its frame, labels, north arrow, scale bar and the player's marker still pai
 ([The full map](../architecture/hud-map.md)). `src/tools/overview.ts` paints it after the files
 ([Pipeline](pipeline.md)) from the built map's areas, water, rail, roads and buildings, in the full
 map's look (`paintLayers` in `src/render/map-style.ts`, which the minimap's canvases paint through
-too: open land over the play area, clipped to it, then the areas, the water opaque (a stream under a pixel muted), the
-rail, the roads by class, narrowest first and at least `OVERVIEW_MIN` px wide, and the buildings).
+too: open land over the play area, clipped to it, then the areas, the water opaque (a stream under a
+pixel muted), the rail, the roads by class, narrowest first and at least `OVERVIEW_MIN` px wide, and
+the buildings).
 
 - **Size**: 4096 px on its long side (`OVERVIEW_SIDE`), or fewer where that would pass 16 MP,
   under Safari's 16.7 MP canvas limit; whole pixels across and down, so the bounds span it exactly.

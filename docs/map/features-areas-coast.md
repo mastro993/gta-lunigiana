@@ -39,19 +39,20 @@ adds its quarries, rock (`rock`), sparse vegetation (`sparse`), pastures (`grass
 `mixed`: `WOODS` in `kinds.ts`), its olive groves (`olive`) and its vineyards (`vineyard`). The land
 cover's raster fills the woods first, broadleaf then conifer and mixed over it, and every other area
 over them by kind (`FILL` in `src/sim/map/raster.ts`; the minimap, the full map and `preview-map`
-paint in that order too, `fillRank`, so a park over residential land shows as on the ground), so a UCS conifer wood inside OSM's forest makes
-it conifer, and a UCS wood holds only ground no OSM area claims. The vineyards and the olive groves
-come after the open covers (scrub, sparse ground, scree, rock, quarries), grassland, farmland and
-residential land, and a farmyard after them (a farm's yard, smaller than the land cover's half
-hectare), so both draw over the woods and those and under a farmyard, a park, a school, a cemetery,
-a pitch, a car park, industrial land, a square, a platform or a ruin ([Sources: land cover and trees](sources-land-cover.md#land-cover) has what the
-orthophoto shows where they overlap); they turn mostly meadow, and some forest and farmland, into olive groves and
-vineyards. The paving between a house and a road keeps to meadow and residential grass, as on the
-fields. The woods come cut on a 500 m grid on the local origin, each piece 4 m past its square so
-the maps paint no seam (`piecesOf` in `ucs.ts`): an area lies whole in every tile its outer ring's
-box comes within the halo of, so a wood across the valley, uncut, would lie whole in many tiles and
-swell each one. The surveys' asphalt road surfaces are added as `paved` areas: squares, lay-bys and
-station forecourts (most of the map's `paved` areas).
+paint in that order too, `fillRank`, so a park over residential land shows as on the ground), so a
+UCS conifer wood inside OSM's forest makes it conifer, and a UCS wood holds only ground no OSM area
+claims. The vineyards and the olive groves come after the open covers (scrub, sparse ground, scree,
+rock, quarries), grassland, farmland and residential land, and a farmyard after them (a farm's yard,
+smaller than the land cover's half hectare), so both draw over the woods and those and under a
+farmyard, a park, a school, a cemetery, a pitch, a car park, industrial land, a square, a platform
+or a ruin ([Sources: land cover and trees](sources-land-cover.md#land-cover) has what the orthophoto
+shows where they overlap); they turn mostly meadow, and some forest and farmland, into olive groves
+and vineyards. The paving between a house and a road keeps to meadow and residential grass, as on
+the fields. The woods come cut on a 500 m grid on the local origin, each piece 4 m past its square
+so the maps paint no seam (`piecesOf` in `ucs.ts`): an area lies whole in every tile its outer
+ring's box comes within the halo of, so a wood across the valley, uncut, would lie whole in many
+tiles and swell each one. The surveys' asphalt road surfaces are added as `paved` areas: squares,
+lay-bys and station forecourts (most of the map's `paved` areas).
 
 ## The sea and the shore
 

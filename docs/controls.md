@@ -80,10 +80,10 @@ would take (it names the device used last), a speedometer while driving, a minim
 when you are killed. On screens 600 px wide or narrower the clock moves to the top-right corner.
 
 M, or a click on the minimap, opens the full map: the whole area north-up, with the towns
-named, and the villages, hamlets and main peaks as you zoom in, the roads through tunnels dashed (on the minimap too) and your
-position marked. Round icons, on the full map and the minimap, mark stations, fuel, pharmacies,
-banks, post offices, landmarks, viewpoints, places to eat and drink, and shops; a legend beside
-the full map names them. Zoom in to see the streets and to name the places it has no room for. The picture
-is painted by the map build and downloaded the first time you open it.
+named, and the villages, hamlets and main peaks as you zoom in, the roads through tunnels dashed (on
+the minimap too) and your position marked. Round icons, on the full map and the minimap, mark
+stations, fuel, pharmacies, banks, post offices, landmarks, viewpoints, places to eat and drink, and
+shops; a legend beside the full map names them. Zoom in to see the streets and to name the places it
+has no room for. The picture is painted by the map build and downloaded the first time you open it.
 
 To read fight and insult dialogue, turn on **Italian combat subtitles** in **Settings → Gameplay**.

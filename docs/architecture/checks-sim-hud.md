@@ -297,35 +297,34 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   zoom); and the
   full map's canvases free of the HUD's letter-spacing, a name centred on its place as wide as
   the names' font measures it, every place spelled in characters the font's table holds, and the
-  player marker's blinking, which ends with the map's closing; `labels.test.ts`: the labels (ranks in
-  order, the fewest free sides first, each name on its first free side and never over a dot but
-  its own on its `onDot` side, a dot under a name going with its label; the majors named together, a town's name taking its
-  second side to leave a village its only one, on the side that leaves the hamlets the most room,
-  rank by rank, the town first, when together they leave out a town, the player's place named
-  rather than a town that wants the same room, and together still when a
+  player marker's blinking, which ends with the map's closing; `labels.test.ts`: the labels (ranks
+  in order, the fewest free sides first, each name on its first free side and never over a dot but
+  its own on its `onDot` side, a dot under a name going with its label; the majors named together, a
+  town's name taking its second side to leave a village its only one, on the side that leaves the
+  hamlets the most room, rank by rank, the town first, when together they leave out a town, the
+  player's place named rather than a town that wants the same room, and together still when a
   village or the player's place no order names is left out; crowded, where the same rule tested on
-  every pair of boxes puts them, and twice as many for about twice the tests);
-  `map-view.test.ts`: the fit inside the margins, centred, north up and its aspect kept, and the
-  room within the margins, a point on its screen the map point painted there, the zoom about the
-  cursor, the pan never past the map's edges, and the gestures; `overview-bitmap.test.ts`: the overview's download (once, and again
-  after one that failed while the map was shut), decode (at each opening) and release (at each
-  closing, a late one included), and the small overview shown before it, kept where it is as
-  sharp, and shown alone when the overview's download drops, the overview alone when the small one
-  is missing, drops or does not decode, one decode however often the map is zoomed, and nothing
-  held once it closes; `src/tools/__tests__/vite-overview.test.ts`: the small overview's size,
-  palette and clear ground, and the plugin that emits and serves it (`vite-overview.long-test.ts`:
-  a build with the project's config holds both maps' under hashed names, listed in `sw.js`);
-  `src/tools/__tests__/overview.test.ts` and `paint-raster.test.ts`: the overview's size under
-  Safari's 16.7 MP, the full map's look in it (open land on the play area only, roads by class
-  narrowest first, a tunnel dashed, buildings on top, the sea's pieces with no seam on the tile
-  lines between them), the same bytes every run, and the raster
-  painter's fills, strokes and clips; `src/render/__tests__/map-style.test.ts`: the areas in the
-  land cover's order, the water opaque, and a road in a tunnel dashed in its own look from its
-  start, half its line drawn, a path in a tunnel left out, and every fill and stroke in the maps'
-  own colours (`PALETTE.map*`), none of the land cover's;
-  `src/hud/__tests__/touch.test.ts`: a hidden stick or button letting go,
-  and in a train only ◀ ▶ hidden (read from hud.css and
-  index.html, and marked by `draw` on the controls, `data-vehicle="train"`).
+  every pair of boxes puts them, and twice as many for about twice the tests); `map-view.test.ts`:
+  the fit inside the margins, centred, north up and its aspect kept, and the room within the
+  margins, a point on its screen the map point painted there, the zoom about the cursor, the pan
+  never past the map's edges, and the gestures; `overview-bitmap.test.ts`: the overview's download
+  (once, and again after one that failed while the map was shut), decode (at each opening) and
+  release (at each closing, a late one included), and the small overview shown before it, kept where
+  it is as sharp, and shown alone when the overview's download drops, the overview alone when the
+  small one is missing, drops or does not decode, one decode however often the map is zoomed, and
+  nothing held once it closes; `src/tools/__tests__/vite-overview.test.ts`: the small overview's
+  size, palette and clear ground, and the plugin that emits and serves it
+  (`vite-overview.long-test.ts`: a build with the project's config holds both maps' under hashed
+  names, listed in `sw.js`); `src/tools/__tests__/overview.test.ts` and `paint-raster.test.ts`: the
+  overview's size under Safari's 16.7 MP, the full map's look in it (open land on the play area
+  only, roads by class narrowest first, a tunnel dashed, buildings on top, the sea's pieces with no
+  seam on the tile lines between them), the same bytes every run, and the raster painter's fills,
+  strokes and clips; `src/render/__tests__/map-style.test.ts`: the areas in the land cover's order,
+  the water opaque, and a road in a tunnel dashed in its own look from its start, half its line
+  drawn, a path in a tunnel left out, and every fill and stroke in the maps' own colours
+  (`PALETTE.map*`), none of the land cover's; `src/hud/__tests__/touch.test.ts`: a hidden stick or
+  button letting go, and in a train only ◀ ▶ hidden (read from hud.css and index.html, and marked by
+  `draw` on the controls, `data-vehicle="train"`).
 - `src/hud/__tests__/combat-captions.test.ts`: the subtitle choice surviving reloads both ways,
   blocked storage, and captions following the audio time across a pause;
   `src/hud/__tests__/debug.test.ts`: each kind of knob read its own way (a scale as ×, a share as a
