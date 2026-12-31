@@ -73,10 +73,7 @@ station forebay and a pond on a slope the LiDAR reads no hollow either, and its 
 Pieve San Lorenzo and, on Aulla's part, two pools on the Torrente Arcinasso have no such node, so
 they hold none ([Lakes, river polygons and the sea floor](water-areas.md#water-areas)). The
 river polygon OSM draws by the Tassonaro's mouth, the edge of the Aulella's bed, follows the
-Tassonaro and its tributaries, as no piece of the Aulella, 122 m west of it, runs through it. A
-river polygon's water is its river's depth, so on Cesena's Savio, whose catchment the map holds only
-4.7 km² of, it is a few centimetres deep, and dry over much of its polygons even in a spate
-(`waterUnder`).
+Tassonaro and its tributaries, as no piece of the Aulella, 122 m west of it, runs through it.
 
 ## Land cover is 1:10 000
 

@@ -74,10 +74,7 @@
   (`Water.span`, [a river polygon's flow width](depth-current.md)), but the water across a polygon
   is its nearest reach's: where a tributary runs into the Aulella's polygon by Argigliano its own
   water, 0.86 km² (the Fosso di Tufo) or 17.7
-  (the Tassonaro), stands lower than the river's across the width its polygon draws. Cesena's Savio,
-  whose catchment the map holds only 4.7 km² of (2.95 until the Cesuola stopped draining out of the
-  box's south edge, [The water beyond the play area](../map/water-carving.md#the-water-beyond-the-play-area)),
-  reads a few centimetres over its polygons.
+  (the Tassonaro), stands lower than the river's across the width its polygon draws.
 - **Snow at one height.** The snowpack lies at 667 m; the high Apuan snow and its spring melt are
   not modelled.
 - **Two boardwalks in a spate.** The estuary's boardwalks 203887802 (at (−13398, −8745)) and
