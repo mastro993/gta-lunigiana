@@ -89,7 +89,8 @@ the farms' buildings and the spots off their walls come out the same, and their 
 (6,000 and 20,000 points all over the map, half within 40 m of a seam, and every farm) match one
 64 m grid over the whole map's buildings; `src/sim/__tests__/parked.long-test.ts` drives across
 the map into ten villages for their parked cars and traffic, frees a stolen car's spot, leaves touched
-cars and the Carabinieri behind, holds the caps and brings the same cars back on one seed;
+cars and the Carabinieri behind, holds the caps, brings the same cars back on one seed and parks
+the start's the step the player jumps back there;
 `src/sim/__tests__/trains.test.ts` runs the train service with `src/sim/rail/testing.ts` (the
 railway stepped alone), `trains-traffic.test.ts`, `trains-strikes.test.ts` and
 `trains-world.test.ts` beside it stage the world around the trains (queues and walkers at Via
