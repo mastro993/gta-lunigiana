@@ -25,7 +25,8 @@ lines.
 | [Data flow and state](audio/data-flow.md) | events to `Hear` to director to speaker, and where audio state lives |
 | [How sound travels](audio/propagation.md) | distance laws, air, ground, obstacles, tunnels, Doppler, delay |
 | [What the listener hears](audio/hearing.md) | cabin, masking, voice caps, echoes, reverb, stereo, day, night and weather |
-| [Sound catalogue](audio/catalogue.md) | every voice and one-shot: made of, plays when, level |
+| [Sound catalogue](audio/catalogue.md) | every continuous voice: made of, plays when, level |
+| [Sound catalogue: one-shots](audio/catalogue-one-shots.md) | every one-shot: made of, plays when, level; what a crash's params say |
 | [Sounds: engines, trains and bells](audio/vehicles.md) | engine synth per model, trains, level crossings |
 | [Sounds: crashes, melee, explosions](audio/crashes.md) | the crash renderer, materials, punches, blasts |
 | [Sounds: rain, thunder, speech, animals](audio/weather-voices.md) | rain, thunder, the Italian talk, cries, insults and fight lines, animal calls |
