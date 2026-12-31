@@ -29,6 +29,8 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   - **Tunnel mouths** (2026-12-20): open; the road or the track is seen running in under the
     throat's dark lining, and a car or a train going in, as far as the dark at the throat's far
     end.
+  - **Vehicle lamps** (2026-12-31): tail lamps brighten while the driver brakes, by day too, and a
+    traffic vehicle's indicators blink before it turns.
   - **Night** (2026-12-28): the towns glow; every street lamp in view lights its street and the
     house fronts in amber, under dark roofs, the pedestrian streets of the historic centres too,
     its light ending at the houses with a hard edge, and people, animals, cars and trains cast
