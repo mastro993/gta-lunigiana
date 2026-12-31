@@ -2,7 +2,7 @@
 
 ## Driving a train
 
-The player steals and drives a train as a car, with the same keys (`EnterExit`, `PlayerDrive`,
+The player steals and drives a train as a car, with the same controls (`EnterExit`, `PlayerDrive`,
 `RideAlong`; `rail/boarding.ts`, `rail/collisions.ts`):
 
 ### Boarding

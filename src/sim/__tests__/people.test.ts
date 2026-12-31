@@ -22,17 +22,8 @@ import { animal, parkedCar, pedestrian } from "../spawning.ts"
 import { deathChance, halfOf } from "../systems/contacts.ts"
 import { followVelocity, paceOf, placeBeside } from "../systems/pedestrians.ts"
 import { PEDESTRIANS } from "../systems/populate.ts"
-import {
-  BATTISTI,
-  door,
-  LOOK,
-  ON_BATTISTI,
-  press,
-  rolling,
-  start,
-  straightOn,
-  type Timeline,
-} from "../testing.ts"
+import { press, type Timeline } from "../testing-controls.ts"
+import { BATTISTI, door, LOOK, ON_BATTISTI, rolling, start, straightOn } from "../testing.ts"
 import { KNOCK_SPEED } from "../tuning.ts"
 import { VEHICLES } from "../vehicles.ts"
 

@@ -1,17 +1,15 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Keyboard } from "@typeonce/ritmo-browser"
 import { Vec2 } from "@typeonce/ritmo-math"
 
 import {
   Animal,
-  bindings,
   Dead,
   Follows,
   Footing,
   Game,
-  KeyboardInput,
+  PlayerInput,
   makeRuntime,
   Pedestrian,
   Person,
@@ -23,6 +21,7 @@ import {
 import { noTrains } from "../rail/testing.ts"
 import { romeDay } from "../sky/calendar.ts"
 import { PEDESTRIANS, peopleOut } from "../systems/populate.ts"
+import { scripted } from "../testing-controls.ts"
 import { start, teleport } from "../testing.ts"
 import { BUSIEST, FINE, GRAGNOLA, ISOLATED, RURAL, share, VINCA } from "./spots.ts"
 
@@ -194,9 +193,7 @@ test("parties: neighbours stop in the street to talk face to face, then go their
     const made = makeRuntime({
       seed,
       start: BUSIEST,
-      services: Game.Runtime.services(
-        Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
-      ),
+      services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted())),
     })
     // By Monzone station: no train, as in every test that does not ask for one.
     assert.ok(made.ok && made.value.tick(noTrains, setup).ok)

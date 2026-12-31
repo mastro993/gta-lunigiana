@@ -1,7 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Keyboard } from "@typeonce/ritmo-browser"
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import { segDist2 } from "../../tools/geometry.ts"
@@ -9,12 +8,11 @@ import { carClear, wrapAngle } from "../body.ts"
 import { settle, uprightness } from "../chassis.ts"
 import { UNDAMAGED } from "../damage.ts"
 import {
-  bindings,
   CarInput,
   Chassis,
   Damage,
   Game,
-  KeyboardInput,
+  PlayerInput,
   makeRuntime,
   Motion,
   Pose,
@@ -31,16 +29,15 @@ import { placeAt } from "../map/tiles.ts"
 import { carOn, PARKING, spotsWithin, standing } from "../population/parked.ts"
 import { laneOf, lanePoint, laneSide, roadOf } from "../route.ts"
 import { parkedCar, trafficCar } from "../spawning.ts"
+import { press, scripted, type Timeline } from "../testing-controls.ts"
 import {
   BATTISTI,
   battistiTraffic,
   door,
-  teleport,
   ON_BATTISTI,
-  press,
   rolling,
   start,
-  type Timeline,
+  teleport,
   walkClear,
   World,
 } from "../testing.ts"
@@ -86,9 +83,7 @@ test("setup: the player at the map spawn, the cars the spots' hash parks within 
   for (let seed = 2; seed <= 12; seed++) {
     const made = makeRuntime({
       seed,
-      services: Game.Runtime.services(
-        Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
-      ),
+      services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted())),
     })
     assert.ok(made.ok && made.value.tick(setup).ok)
     const tilted = made.value
