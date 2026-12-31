@@ -356,6 +356,29 @@ test("a building between the listener and a car 30 m away muffles it: lower gain
   )
 })
 
+// Regression: each re-measure of a path, every 150 ms, played at once, so the car stepped 7 to 12 dB and an octave or more as
+// it passed the building's corners.
+test("a car driving behind a building fades into its shadow and out again, at most 3 dB and half an octave a frame", () => {
+  // 41.6 m east of the lane, the building's roof stands in the way from 1675 to 1740 m north.
+  const x = BEHIND.x + 11.6,
+    speed = 50 / 3.6
+  const director = rig(),
+    gains: Array<number> = [],
+    cutoffs: Array<number> = []
+  for (let y = 1650; y <= 1770; y += speed * FRAME) {
+    director.hear(world(STREET, { vehicles: [car(1, "panda", { x, y }, { ...FULL, vy: speed })] }))
+    const { at } = director.held().get("engine:1")!
+    gains.push(gainToDb(at.gain))
+    cutoffs.push(at.cutoff)
+  }
+  assert.ok(Math.max(...gains) - Math.min(...gains) > 10, "the roof takes over 10 dB")
+  for (let i = 1; i < gains.length; i++) {
+    const step = Math.abs(gains[i]! - gains[i - 1]!),
+      octaves = Math.abs(Math.log2(cutoffs[i]! / cutoffs[i - 1]!))
+    assert.ok(step <= 3 && octaves <= 0.5, `frame ${i}: ${step} dB, ${octaves} octaves`)
+  }
+})
+
 test("an approaching car is shifted up, a receding one down", () => {
   const cents = (speed: number) => {
     const director = rig()
