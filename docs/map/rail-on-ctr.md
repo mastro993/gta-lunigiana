@@ -202,7 +202,8 @@ move too, 81523377, 85857553 and 169450417 ([The railway in the map](railway.md)
 ## No short segments
 
 A vertex no other line or piece shares (OSM's other vertices only carried its drawing) is dropped
-where it lies under 2 m from a kept neighbour, unless that moves the line more than 0.25 m. On the
+where it lies under 2 m from a kept neighbour, unless that moves the line more than 0.25 m: then the
+vertex the line strays farthest from stays, and the others where it still strays. On the
 0.1 m grid a short segment's heading is noise: a 9.4° turn on a 0.54 m segment at (−1055.4, 917.8),
 ±6–7° zig-zags on 1.1 m segments at the Ugliancaldo tunnel's west portal. A rail segment under 2 m
 is left only between two shared vertices.
@@ -210,9 +211,10 @@ is left only between two shared vertices.
 ## A way's end at another's switch
 
 A way that leaves another at a switch node, which the other way's chain placed on its own CTR track
-first, ends at that node, not at the foot of its end on its own CTR track, where the two lie under 1
-m apart (the residual the build allows): the CTR draws Pieve San Lorenzo's yard siding 621942965
-from 0.9 m beside the loop's switch, and the foot hung a 0.9 m stub past it. Farther apart (2.0 m at
+first, ends at that node, not at the foot of its end on its own CTR track, where the node lies under
+1 m off that track as surveyed (the residual the build allows), and the track's vertices under 2 m
+from the node go: the CTR draws Pieve San Lorenzo's yard siding 621942965 from 0.9 m beside the
+loop's switch, and the foot hung a 0.9 m stub past it. Farther apart (2.0 m at
 the yard's east end, where the CTR draws the tracks parallel to the switch) the line keeps to its
 CTR track and joins the node.
 

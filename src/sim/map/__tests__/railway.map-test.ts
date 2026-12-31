@@ -518,8 +518,10 @@ test("railway: platforms stand 1.55 m clear of every track and 0.5 m off the car
   // middle one cut in two until the footway at its lift's door kept off the subway's floor, issue #247), and the coast's part's
   // Luni: OSM's platform 25.1 (164 m², 5.90 m wide, 1.66 m from a track) and 26.1 (244 m², 3.39 m wide, 3.17 m from the nearest
   // track, past `PLATFORM_EDGE`, so no train's step reaches it: a walkway),
-  // then the bands about the platforms OSM draws as lines (`platformLines`), last: Sarzana's (its platform 4's, by a siding
-  // and a loop 3 m off at a corner, a walkway, and the rest of it a platform) and Arcola's platform 1.
+  // then the bands about the platforms OSM draws as lines (`platformLines`), last: Sarzana's (its platform 4's two pieces, by a
+  // siding and loops 2.21 m off or more where the railway's bends are curves, walkways, and the rest platforms) and Arcola's
+  // platform 1. On those curves Filattiera's loop 288919995 passes 1.78 m from its platform there (2.31 m on the corners OSM
+  // draws), so that is no walkway.
   assert.deepEqual(
     railway.platforms.map((p) => [p.name, p.walkway === true]),
     [
@@ -541,7 +543,7 @@ test("railway: platforms stand 1.55 m clear of every track and 0.5 m off the car
       ["Aulla Lunigiana", false],
       [undefined, false],
       ["Filattiera", false],
-      ["Filattiera", true],
+      ["Filattiera", false],
       ["Filattiera", true],
       ["Filattiera", false],
       ["Filattiera", false],
@@ -562,7 +564,7 @@ test("railway: platforms stand 1.55 m clear of every track and 0.5 m off the car
       ["Luni", false],
       ["Luni", true],
       ["Sarzana", true],
-      ["Sarzana", false],
+      ["Sarzana", true],
       ["Sarzana", false],
       ["Sarzana", false],
       ["Arcola", false],

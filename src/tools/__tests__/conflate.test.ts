@@ -399,11 +399,12 @@ test("conflateRail throws when a level crossing misses the CTR's crossing polygo
 
 // Regression: Pieve San Lorenzo's yard siding 621942965 leaves the loop at a switch the loop's way
 // placed on the loop's CTR track; the CTR draws the siding from 0.9 m beside it, and the siding's
-// first sample, matched there, hung a 0.9 m stub past the switch.
+// first sample, matched there, hung a 0.9 m stub past the switch. The siding's curve lies over 1 m off it, past a corner it
+// has there, and its vertex by the switch left a jog of under 2 m.
 test("conflateRail starts a way that leaves another at a switch at the switch, where the CTR draws it from beside the track", () => {
   const tracks = [
     track("23D01 VLI#0.0", [0, 0], [600, 0]),
-    track("23D01 VLI#1.0", [300, -0.9], [340, -4.9], [500, -12.9]),
+    track("23D01 VLI#1.0", [280, -4.9], [300, -0.9], [340, -4.9], [500, -12.9]),
   ]
   const rail: ReadonlyArray<RailF> = [
     { id: 1, pts: [v(0, 0.3, "a"), v(300, 0.3, "sw"), v(600, 0.3, "b")] },
@@ -412,6 +413,8 @@ test("conflateRail starts a way that leaves another at a switch at the switch, w
   const c = conflateRail(rail, [], [], ctr(tracks), NONE)
   const siding = c.rail.find((r) => r.id === 2)!
   assert.deepEqual(siding.pts[0], { x: 300, y: 0, id: "sw" })
+  const [sw, next] = siding.pts
+  assert.ok(Math.hypot(next!.x - sw.x, next!.y - sw.y) >= 2, `on to (${next!.x}, ${next!.y})`)
   assert.ok(
     c.rail.filter((r) => r.id === 1).some((r) => r.pts.some((p) => p.id === "sw" && p.y === 0)),
     "the switch on the line",

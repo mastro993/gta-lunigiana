@@ -148,8 +148,8 @@ between tracks 1 and 2 (4.3–5.0 m apart; 1.74 m wide once clipped). Equi Terme
 lies between tracks 7.1–7.6 m apart and stays one. So is a piece with under 10 m of its edge
 (`SERVED`) within `PLATFORM_EDGE` (2.2 m, `src/sim/map/kinds.ts`, the reach of the render's yellow
 line) of a line's track or a loop: no train's step reaches it, and nobody waits there (OSM's line
-for Sarzana's platform 4 runs along a siding no line takes, its band reaching a loop 3 m off at a
-corner). A piece under 100 m² (`MIN_AREA`) is dropped: room for neither a name board nor two lamps
+for Sarzana's platform 4 runs along a siding no line takes, the two pieces of its band 2.21 m or
+more off the loops beside it). A piece under 100 m² (`MIN_AREA`) is dropped: room for neither a name board nor two lamps
 18 m apart (the tip of Vezzano Ligure's island, 33 m², cut off past the neck its converging tracks
 leave it, and the pieces of the band about OSM's 44 m line 377807381 for Arcola's platform 2 that
 the 1 m drop leaves where the ramp 377807539 down to the footway subway 373345638's east mouth runs

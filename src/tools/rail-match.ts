@@ -169,13 +169,21 @@ export const pruneShort = (
     if (!fixed[i] && !far(pts[i]!, pts[next]!)) keep[i] = false
     else next = i
   }
-  const kept = keep.flatMap((k, i) => (k ? [i] : []))
-  for (let j = 0; j + 1 < kept.length; j++) {
-    const a = pts[kept[j]!]!,
-      b = pts[kept[j + 1]!]!
-    for (let i = kept[j]! + 1; i < kept[j + 1]!; i++)
-      if (segDist2(pts[i]!.x, pts[i]!.y, a.x, a.y, b.x, b.y).d2 > PRUNE_TOL ** 2) keep[i] = true
+  // Where the line left strays too far, the vertex farthest off it comes back, until none lies too far.
+  const restore = (a: number, b: number): void => {
+    let far = -1,
+      most = PRUNE_TOL ** 2
+    for (let i = a + 1; i < b; i++) {
+      const { d2 } = segDist2(pts[i]!.x, pts[i]!.y, pts[a]!.x, pts[a]!.y, pts[b]!.x, pts[b]!.y)
+      if (d2 > most) [far, most] = [i, d2]
+    }
+    if (far < 0) return
+    keep[far] = true
+    restore(a, far)
+    restore(far, b)
   }
+  const kept = keep.flatMap((k, i) => (k ? [i] : []))
+  for (let j = 0; j + 1 < kept.length; j++) restore(kept[j]!, kept[j + 1]!)
   return pts.filter((_, i) => keep[i])
 }
 
