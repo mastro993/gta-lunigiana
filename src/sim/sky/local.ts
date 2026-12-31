@@ -10,7 +10,16 @@ import { Ops } from "@typeonce/ritmo-math"
 
 import type { WeatherValue } from "../schema.ts"
 import { romeDay } from "./calendar.ts"
-import { type Air, airAt, celsiusAt, NO_SNOW, orographic, snowShare } from "./climate.ts"
+import {
+  type Air,
+  airAt,
+  celsiusAt,
+  MOST_SNOW_ASPECT,
+  NO_SNOW,
+  orographic,
+  snowAspect,
+  snowShare,
+} from "./climate.ts"
 import { place } from "./place.ts"
 
 /** The ground under a wheel or a foot: how wet (0…1, where no snow lies) and how snow-covered (0…1). */
@@ -58,26 +67,20 @@ export const MELT_FULL = 1
 /** How far the snow's edge reaches either side of the snow line, m: its wander (the EDGE heights) and its fade (FEATHER). */
 const REACH = EDGE.reduce((sum, { height }) => sum + height, 0) + FEATHER
 /**
- * How much lower the snow line stands on a face, m for each unit of its normal's north part (higher on a south face): the fit
- * across slopes of NASA's MODIS snow cover over Lunigiana (as climate.ts's `SNOW_SEASON`) of the ten seasons 2015/16–2024/25, one
- * slope with an intercept per half-month, over November to March: −436. It runs from about −850 in December and January, when the
- * low sun leaves north faces in shade all day, to about 0 in March. A 30° north face (its normal 0.5 north) holds snow 220 m lower
- * than level ground.
+ * How far the snow line can stand over ground its edge still reaches in any month, m: on a face looking due north (bare rock
+ * included) under December's snow aspect (`MOST_SNOW_ASPECT`), at the edge's highest reach; a face looking due south has its edge
+ * as far over the line. It bounds the meltwater band the renderer draws.
  */
-export const SNOW_ASPECT = 440
-/**
- * How far the snow line can stand over ground its edge still reaches, m: on a face looking due north (bare rock included), at the
- * edge's highest reach; a face looking due south has its edge as far over the line. It bounds the meltwater band and the ground
- * the snow line can touch at all.
- */
-export const HIGHEST_SNOW = SNOW_ASPECT + REACH
+export const HIGHEST_SNOW = MOST_SNOW_ASPECT + REACH
 /** Faces steeper than this (their normal's up part below it, about 50°) are bare rock: the terrain paints them so and no snow lies on them. */
 export const ROCK_NORMAL_Y = 0.64
 /**
- * How far the snow line can stand over ground that still holds snow, m: the steepest face that holds any (its normal's up part at
- * `ROCK_NORMAL_Y`, 0.77 north), at the edge's highest reach. A line this far over the map's top leaves none on it.
+ * How far the snow line can stand over ground that still holds snow at UTC second `t`, m: the steepest face that holds any (its
+ * normal's up part at `ROCK_NORMAL_Y`, 0.77 north) under the day's snow aspect (`snowAspect`), at the edge's highest reach. A line
+ * this far over the map's top leaves none on it.
  */
-export const SNOW_REACH = SNOW_ASPECT * Math.sqrt(1 - ROCK_NORMAL_Y * ROCK_NORMAL_Y) + REACH
+export const snowReach = (t: number): number =>
+  snowAspect(t) * Math.sqrt(1 - ROCK_NORMAL_Y * ROCK_NORMAL_Y) + REACH
 /** Snow settles fully on faces whose normal's up part is above this; it thins out down to the bare rock (`ROCK_NORMAL_Y`). */
 export const SNOW_SETTLES = 0.8
 
@@ -103,38 +106,52 @@ export interface Facing {
 export const FLAT_GROUND: Facing = { north: 0, up: 1 }
 /** Which way the ground at a point faces (`facingAt` in src/sim/map/ground-model.ts gives the map's; it reads the tiles there). */
 export type FacingAt = (x: number, y: number, near: number) => Facing
-/** Flat ground everywhere: for points off the map's tiles in memory, or where the slope does not matter. */
-const flatGround: FacingAt = () => FLAT_GROUND
+/**
+ * The ground's slopes as the snow takes them at one moment: which way the ground faces (`facingAt`), and how much lower the snow
+ * line stands on a face, m for each unit of its normal's north part (`snowAspect` then; higher on a south face).
+ */
+export interface Slopes {
+  readonly facingAt: FacingAt
+  readonly aspect: number
+}
+/** Level ground everywhere: for points off the map's tiles in memory, or where the slope does not matter. */
+const levelGround: Slopes = { facingAt: () => FLAT_GROUND, aspect: 0 }
 
-/** How many metres ground at (x, y, z) facing `face` stands over the snow line's edge under a snow line at `snowLine` m a.s.l. */
-const overEdge = (snowLine: number, x: number, y: number, z: number, face: Facing): number =>
-  z + snowEdge(x, y) + SNOW_ASPECT * face.north - snowLine
+/** How many metres ground at (x, y, z) facing `face` stands over the snow line's edge under a snow line at `snowLine` m a.s.l. and the snow aspect `aspect`. */
+const overEdge = (
+  snowLine: number,
+  x: number,
+  y: number,
+  z: number,
+  face: Facing,
+  aspect: number,
+): number => z + snowEdge(x, y) + aspect * face.north - snowLine
 
 /** How much of a face's cover settles on it, by its normal's up part: all of it on gentle ground, none on bare rock. */
 const settles = (face: Facing): number => smooth(ROCK_NORMAL_Y, SNOW_SETTLES, face.up)
 
 /**
- * How much snow covers ground at (x, y, z) under a snow line at `snowLine` m a.s.l., the ground facing as `facing` says (flat by
- * default): 0 below its ragged edge, which stands lower on north faces, 1 above it, thinning out on faces steep toward bare rock.
+ * How much snow covers ground at (x, y, z) under a snow line at `snowLine` m a.s.l., on `slopes` (level by default): 0 below its
+ * ragged edge, which stands lower on north faces, 1 above it, thinning out on faces steep toward bare rock.
  */
 export const snowCoverAt = (
   snowLine: number,
   x: number,
   y: number,
   z: number,
-  facing: FacingAt = flatGround,
+  slopes: Slopes = levelGround,
 ): number => {
-  if (snowLine >= NO_SNOW || z < snowLine - HIGHEST_SNOW) return 0
-  const face = facing(x, y, z)
-  return coverAbove(overEdge(snowLine, x, y, z, face)) * settles(face)
+  if (snowLine >= NO_SNOW || z < snowLine - slopes.aspect - REACH) return 0
+  const face = slopes.facingAt(x, y, z)
+  return coverAbove(overEdge(snowLine, x, y, z, face, slopes.aspect)) * settles(face)
 }
 
 /**
- * The ground at (x, y, z) under `weather`, the air `air` (`airAt`), facing as `facing` says (flat by default): snow above the snow
- * line's ragged edge, which stands `SNOW_ASPECT` lower on north faces and thins out on faces steep toward bare rock (what the renderer
- * draws, src/render/sky/surface.ts); where none lies, the weather's wetness, and, where the air at z is above freezing, wetter toward
- * the edge from `MELT_BAND` m below it, where meltwater runs (only there: the snowmelt wets no other ground). In a frost the ground
- * below the snow stays as dry as the weather left it.
+ * The ground at (x, y, z) under `weather`, the air `air` (`airAt`), on `slopes` (level by default): snow above the snow line's
+ * ragged edge, which stands the slopes' aspect lower on north faces and thins out on faces steep toward bare rock (what the
+ * renderer draws, src/render/sky/surface.ts); where none lies, the weather's wetness, and, where the air at z is above freezing,
+ * wetter toward the edge from `MELT_BAND` m below it, where meltwater runs (only there: the snowmelt wets no other ground). In a
+ * frost the ground below the snow stays as dry as the weather left it.
  */
 export const groundAt = (
   weather: Pick<WeatherValue, "wet" | "snowLine">,
@@ -142,13 +159,13 @@ export const groundAt = (
   y: number,
   z: number,
   air: Air,
-  facing: FacingAt = flatGround,
+  slopes: Slopes = levelGround,
 ): GroundWeather => {
   const { snowLine, wet } = weather
-  if (snowLine >= NO_SNOW || z < snowLine - HIGHEST_SNOW - MELT_BAND)
+  if (snowLine >= NO_SNOW || z < snowLine - slopes.aspect - REACH - MELT_BAND)
     return wet === 0 ? DRY : { wet, snow: 0 }
-  const face = facing(x, y, z),
-    above = overEdge(snowLine, x, y, z, face),
+  const face = slopes.facingAt(x, y, z),
+    above = overEdge(snowLine, x, y, z, face, slopes.aspect),
     cover = coverAbove(above)
   const thaw = Math.max(0, Math.min(1, celsiusAt(air, z) / MELT_FULL)),
     lies = cover * settles(face)
@@ -274,5 +291,8 @@ export const windAt = (
       1,
       Math.min(WIND_UP.most, 1 + ((WIND_UP.most - 1) * (z - WIND_UP.from)) / WIND_UP.over),
     )
-  return { x: Ops.cos(weather.windAngle) * speed, y: Ops.sin(weather.windAngle) * speed }
+  return {
+    x: Ops.cos(weather.windAngle) * speed,
+    y: Ops.sin(weather.windAngle) * speed,
+  }
 }

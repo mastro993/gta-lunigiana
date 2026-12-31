@@ -4,13 +4,15 @@
  * Front and rear: the PP cover's thock, cracks and clip pops from 3 m/s, the lamps from 4–6 m/s, the
  * airbag from 5–7 m/s (front), the laminated windscreen from 10–15 m/s (front), the side glass from
  * 15–20 m/s. A side: the door skin, the mirror snapping off, the side glass from 5–10 m/s. Under
- * (bottoming out): nothing. A part breaks once: not when an earlier hit on the zone already passed
- * its threshold (`worn`). Then the
+ * (bottoming out): nothing. Each car has its own thresholds within these ranges (`PARTS`), so a part
+ * breaks once: not when an earlier hit already passed its threshold (`worn`). Then the
  * aftermath: debris landing, rattles, creaks (Omori, t^−0.9), coolant hiss, and each model's own.
  * Levels are power re the crunch's main block.
  *
  * @module audio/synth/crash/parts
  */
+import { hash01 } from "../../../sim/hash.ts"
+import { type Zone, ZONES } from "../../../sim/zones.ts"
 import { smoothstep } from "../../buffers.ts"
 import { between, halfSine, type Mix, power, puff, rayleigh, strike, tint } from "./dsp.ts"
 import type { Crushed, Hit } from "./hit.ts"
@@ -106,7 +108,39 @@ const breaking = (
     )
 }
 
-/** The parts of `body` that break in this hit: those whose threshold it passes and no earlier hit on the zone did. */
+/** The crush each part breaks from, barrier-equivalent m/s: every car's own value in the range. */
+const PARTS = {
+  mirror: [3, 3],
+  sideGlass: [5, 10],
+  lamps: [4, 6],
+  windscreen: [10, 15],
+  farGlass: [15, 20],
+  airbag: [5, 7.2],
+  hubcap: [9, 9],
+  lightBar: [6, 6],
+} as const satisfies Record<string, readonly [number, number]>
+/** The share of the hubcaps loose enough to come off. */
+const LOOSE = 0.4
+
+/** Where in 0…1 the car of `body` stands for its `part` on this zone, the same in every crash of a known car (`salt` for a second trait). */
+const own = (random: () => number, body: Crushed, part: keyof typeof PARTS, salt = 0): number =>
+  body.car === undefined
+    ? random()
+    : hash01(body.car, Object.keys(PARTS).indexOf(part), ZONES.indexOf(body.zone), salt)
+
+/** Whether `body` loses its `part` in this hit: it passes the car's threshold, and no earlier hit did on this zone (or on any of `zones` for a part they share). */
+const breaks = (
+  random: () => number,
+  body: Crushed,
+  part: keyof typeof PARTS,
+  zones: ReadonlyArray<Zone> = [body.zone],
+): boolean => {
+  const [from, to] = PARTS[part],
+    threshold = from === to ? from : from + (to - from) * own(random, body, part)
+  return body.speed > threshold && zones.every((zone) => (body.worn[zone] ?? 0) <= threshold)
+}
+
+/** The parts of `body` that break in this hit. */
 export const breakage = (mix: Mix, hit: Hit, body: Crushed): void => {
   // Bottoming out: no bumper, lamp, pane or airbag faces the ground.
   if (body.zone === "under") return
@@ -114,12 +148,12 @@ export const breakage = (mix: Mix, hit: Hit, body: Crushed): void => {
     v = body.speed,
     spec = body.spec,
     frontal = body.zone === "front"
-  // ponytail: each threshold is drawn per render, so a harder later hit can break a part again when its draw lands between the two speeds; per-vehicle thresholds would make it exact.
-  const breaks = (threshold: number) => v > threshold && body.worn <= threshold
   if (body.zone === "side") {
     // The door skin takes it (no crash box: more crunch per joule, in the crunch itself); the mirror snaps off; the side glass goes from 5–10 m/s.
-    if (breaks(3)) breaking(mix, between(random, 0.02, 0.06), 3, 0.01, 0.1, 2, [1000, 3000], 0.05)
-    if (breaks(between(random, 5, 10))) tempered(mix, hit, between(random, 0.02, 0.06), spec.sill)
+    if (breaks(random, body, "mirror"))
+      breaking(mix, between(random, 0.02, 0.06), 3, 0.01, 0.1, 2, [1000, 3000], 0.05)
+    if (breaks(random, body, "sideGlass"))
+      tempered(mix, hit, between(random, 0.02, 0.06), spec.sill)
   } else {
     if (spec.bumper === "plastic") {
       // The cover over its foam: a dull thock, its modes struck through the soft contact's spectrum; cracks and clip pops from 3 m/s.
@@ -152,7 +186,7 @@ export const breakage = (mix: Mix, hit: Hit, body: Crushed): void => {
         )
     }
     // The lamps (polycarbonate: a snap and short 0.8–2.5 kHz ticks), from 4–6 m/s.
-    if (breaks(between(random, 4, 6)))
+    if (breaks(random, body, "lamps"))
       breaking(
         mix,
         hit.rise * 0.6 + between(random, 0, 0.015),
@@ -163,11 +197,11 @@ export const breakage = (mix: Mix, hit: Hit, body: Crushed): void => {
         [800, 2500],
         0.015,
       )
-    if (frontal && breaks(between(random, 10, 15))) windscreen(mix, between(random, 0.02, 0.08))
-    if (breaks(between(random, 15, 20))) tempered(mix, hit, between(random, 0.02, 0.1), spec.sill)
+    if (frontal && breaks(random, body, "windscreen")) windscreen(mix, between(random, 0.02, 0.08))
+    if (breaks(random, body, "farGlass")) tempered(mix, hit, between(random, 0.02, 0.1), spec.sill)
   }
   // The airbag fires 15–30 ms in from 5–7.2 m/s barrier-equivalent: a muffled whump.
-  if (frontal && spec.airbag && breaks(between(random, 5, 7.2)))
+  if (frontal && spec.airbag && breaks(random, body, "airbag"))
     puff(
       mix,
       between(random, 0.015, 0.03),
@@ -282,7 +316,7 @@ export const aftermath = (mix: Mix, hit: Hit, body: Crushed): void => {
 /** A hubcap knocked off in a hard hit wobbling down, Euler's disk: strikes ever closer together, from 0.15 s apart to 20 ms. */
 const hubcap = (mix: Mix, _hit: Hit, body: Crushed) => {
   const { random } = mix
-  if (body.speed < 9 || random() > 0.4) return
+  if (!breaks(random, body, "hubcap") || own(random, body, "hubcap", 1) > LOOSE) return
   const hz = between(random, 1200, 2000)
   for (let t = between(random, 0.3, 0.8), gap = 0.15; gap > 0.02; t += gap, gap *= 0.85) {
     for (const ratio of [1, 2.3, 3.9]) strike(mix, t, hz * ratio, 0.004, 0.006 * rayleigh(random))
@@ -338,8 +372,9 @@ const QUIRKS: Record<Crushed["model"], (mix: Mix, hit: Hit, body: Crushed) => vo
   },
   carabinieri: (mix, _hit, body) => {
     const { random } = mix
-    // The light bar: its polycarbonate cracks and its electronics rattle, in a crash (a landing breaks nothing).
-    if (body.speed < 6 || body.zone === "under") return
+    // The light bar, one on the roof whichever zone is hit: its polycarbonate cracks and its electronics rattle, in a crash (a landing breaks nothing).
+    if (body.zone === "under" || !breaks(random, body, "lightBar", ["front", "side", "rear"]))
+      return
     breaking(mix, between(random, 0.01, 0.05), 3, 0.02, 0.2, 2, [1000, 2500], 0.015)
     train(
       mix,
