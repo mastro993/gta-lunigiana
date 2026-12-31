@@ -97,11 +97,11 @@ values), its shadow too. A deciduous crown, in leaf or bare, stands as it is.
 
 **A summer drought** browns the crowns in leaf. The woods are dry by the lowest the catchments'
 soil store has run this season ([water.md](../water/flow.md#the-rivers-flow-1)): not at all while that low
-holds 6.15% of its 78 mm capacity or more, all the way at 4.3% and under (`DROUGHT` and
+holds 5.88% of its 78 mm capacity or more, all the way at 3.93% and under (`DROUGHT` and
 `drynessOf` in `src/sim/water/flow.ts`). Under 30 years of the game's own weather the store's
-June–September low dips under 6.15% in two summers, the driest to 4.3%; its June–September median
+June–September low dips under 5.88% in two summers, the driest to 3.93%; its June–September median
 is 40%, so a usual summer browns nothing. Scorched leaves do not green again, so the browning
-holds through a shower (a 1.5 mm one on the driest store leaves it where it was): the low is
+holds through a shower (a 2 mm one on the driest store leaves it where it was): the low is
 kept in `Rivers.low`, following the soil down and never up, and starts again from the soil from
 1 December to 1 May. The browning eases in over the three weeks from 1 May, holds to 10 November
 and eases out over the three weeks after (`DRY_WINDOW`, design values), so no midnight steps it

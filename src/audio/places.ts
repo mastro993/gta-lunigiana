@@ -297,7 +297,7 @@ export const forestAlong = (
   return (forest * length) / n
 }
 
-/** A discrete echo of a loud sound off a rock face: seconds after the direct sound, dB below its 1 m level, and where the face is from the listener, m. */
+/** A discrete echo of a loud sound off a rock face: seconds after the direct sound, dB below its 1 m level before the air's loss, and where the face is from the listener, m. */
 export interface Echo {
   readonly delay: number
   readonly loss: number
@@ -313,14 +313,13 @@ const AZIMUTHS = 16,
 /** A face is bare rock, as painted: it climbs at least this steeply (50°; a gentler slope sends sound to the sky) and stands this many metres above the ears. */
 const FACE_SLOPE = 1.2,
   FACE_RISE = 10
-/** Reflection loss of a rock face, dB (a cliff scatters more than it mirrors: Pieren and Wunderli 2011), and air absorption at 1 kHz, dB/m (ISO 9613-1, 15 °C / 70 %). */
-const ROCK_DB = 10,
-  AIR_DB = 0.0041
+/** Reflection loss of a rock face, dB (a cliff scatters more than it mirrors: Pieren and Wunderli 2011). */
+const ROCK_DB = 10
 
 /**
  * Up to two echoes at (x, y), strongest first, from rock faces 40–400 m away that the listener can
- * see, at least 45° apart: delay 2d/c, loss 20·log10(2d) + air absorption + reflection loss. Empty
- * where no rock is in sight (buildings are not searched).
+ * see, at least 45° apart: delay 2d/c, loss 20·log10(2d) + reflection loss (the director adds the
+ * air's, at its temperature). Empty where no rock is in sight (buildings are not searched).
  */
 export const echoesAt = (x: number, y: number): ReadonlyArray<Echo> => {
   const ear = heightAt(x, y) + EAR_HEIGHT,
@@ -348,7 +347,7 @@ export const echoesAt = (x: number, y: number): ReadonlyArray<Echo> => {
           d,
           dx: ux * d,
           dy: uy * d,
-          loss: 20 * Math.log10(2 * d) + AIR_DB * 2 * d + ROCK_DB,
+          loss: 20 * Math.log10(2 * d) + ROCK_DB,
         })
         break
       }
