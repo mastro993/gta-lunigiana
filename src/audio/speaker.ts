@@ -81,6 +81,8 @@ export const makeSpeaker = (
   shots: Shots,
   makeWorker = soundWorker,
 ): Speaker & {
+  /** Starts the sound, where the browser counts what the player just did as a gesture: for a gamepad's buttons, which send no event. */
+  readonly unlock: () => void
   /** Suspends the context while `paused` (idempotent; call every frame). */
   readonly pause: (paused: boolean) => void
   /** The output's RMS level, dBFS. */
@@ -141,22 +143,25 @@ export const makeSpeaker = (
       throw error
     }
   }
-  const unlock = (event: Event) => {
+  const unlock = () => {
     // Creating or resuming without user activation fails and makes Chrome warn; older browsers lack the flag.
     // oxlint-disable-next-line typescript/no-unnecessary-boolean-literal-compare -- userActivation is undefined there, despite the DOM types
-    if (!event.isTrusted || host.navigator.userActivation?.isActive === false) return
+    if (host.navigator.userActivation?.isActive === false) return
     if (live === undefined) {
       try {
         live = start()
       } catch (error) {
-        for (const type of GESTURES) host.removeEventListener(type, unlock)
+        for (const type of GESTURES) host.removeEventListener(type, onGesture)
         console.error("audio: cannot start", error)
         return
       }
       apply()
     } else if (wanted() && live.ctx.state !== "running") void live.ctx.resume() // Safari's "interrupted", Firefox's blocked start
   }
-  for (const type of GESTURES) host.addEventListener(type, unlock)
+  const onGesture = (event: Event) => {
+    if (event.isTrusted) unlock()
+  }
+  for (const type of GESTURES) host.addEventListener(type, onGesture)
   host.document.addEventListener("visibilitychange", apply)
 
   const voice = (
@@ -294,6 +299,7 @@ export const makeSpeaker = (
         }
       }
     },
+    unlock,
     pause: (next) => {
       if (next === paused) return
       paused = next

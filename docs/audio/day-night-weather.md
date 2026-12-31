@@ -130,7 +130,7 @@ left of the last. A ring waits for the audio context: a new game's 08:00, held b
 card, strikes eight times once the card is dismissed. Frames that skip minute 0 (the dev menu's
 fast rates) miss the ring.
 
-Measured in the game (headless Chrome, the spawn, a clear settled sky): the wind bed sat at
-35.0 dB(A) at 10:00 and 28.0 at 02:00; songbirds called 7 times in 63 s at 10:00 and never in 93 s
+Measured in the game (headless Chromium, the spawn, a clear settled sky): the wind bed sat at
+35.0 dB(A) at 10:00 and 28.0 at 02:00; songbirds called 8 times in 126 s at 10:00 and never in 93 s
 at 02:00; 21:00 rang 9 strokes from each tower in earshot, 22:00 none; a new game's first 40 s
 after the card rang 32 strokes from 3 pitches.

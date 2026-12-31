@@ -242,8 +242,12 @@ _Avoid_: Front alone (a building's), season line, phenology date (a station's, w
 The height at which a tree or a terrain cell meets the season fronts: its ground's height, `ASPECT` higher on a face turned full north, so a north face turns later in spring and earlier in autumn. A tree carries it in whole metres in its instance colour's first value (`treeValues`), a cell in its `litter` (`litterOf`).
 _Avoid_: Aspect height, effective elevation
 
+**Snow aspect**:
+How much lower the snow line stands on a face than on level ground, m for each unit of the face's normal's north part, higher on a south face (`snowAspect` in `src/sim/sky/climate.ts`, `uSnowAspect` in the shaders): MODIS's over Lunigiana by month, from 197 in mid-March to 901 in mid-December.
+_Avoid_: Aspect alone (a face's compass direction)
+
 **Ground face**:
-The north part of a tree's ground's unit normal, −1 to 1 (`TreeSite.north`, from the 20 m square under it; an olive's 0): its crown holds snow `SNOW_ASPECT` lower for each unit of it, as the ground does, and a wood's tree on a south face stands exposed to a drought. A tree carries it as the share in its instance colour's first value.
+The north part of a tree's ground's unit normal, −1 to 1 (`TreeSite.north`, from the 20 m square under it; an olive's 0): its crown holds snow the snow aspect lower for each unit of it, as the ground does, and a wood's tree on a south face stands exposed to a drought. A tree carries it as the share in its instance colour's first value.
 _Avoid_: Face alone (a crown's mesh faces, which colour face by face), aspect (the ground's, by triangle), northness (the slope's share falling north, which sets the kind and the phase height)
 
 **Exposure**:

@@ -3,17 +3,16 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import {
-  bindings,
   FillTrains,
   Game,
   KEEP_BEHIND,
-  Keyboard,
-  KeyboardInput,
+  PlayerInput,
   L,
   listener,
   makeRuntime,
   railStep,
   S,
+  scripted,
   TrainWorld,
 } from "./two-lines.ts"
 
@@ -21,9 +20,7 @@ test("service, two lines on one track: from a new game their trains run the same
   for (let seed = 1; seed <= 3; seed++) {
     const made = makeRuntime({
       seed,
-      services: Game.Runtime.services(
-        Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
-      ),
+      services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted())),
     })
     assert.ok(made.ok)
     const runtime = made.value

@@ -79,6 +79,8 @@ export const LEVELS = {
   // A fence's posts and rails or a hedge's stems giving way, from 50 km/h: well under the crash of the car against a wall.
   break: { db: 100, rMin: 2 },
   clunk: { db: 85, rMin: 1.5 },
+  // A front door slammed: ten cars (2005–2018) measured 72.4 dB(A) LAFmax at 3 m, the energy mean of the cars'
+  // means over 123 slams (Land Steiermark, ABT15 2023; each car's 66.5–77.3), 81.9 at 1 m. Its opening peaks 4.4 dB under (`synth/impacts.ts`).
   door: { db: 82, rMin: 1 },
   ignition: { db: 85, rMin: 1 },
   honk: { db: 116, rMin: 2 },
@@ -92,7 +94,9 @@ export const LEVELS = {
   yell: { db: 89, rMin: 1 },
   scream: { db: 100, rMin: 1 },
   groan: { db: 72, rMin: 1 },
-  bird: { db: 85, rMin: 1 },
+  // A songbird: its song's LAFmax at 1 m from the side, the means of 31–36 birds each in spring (Brumm et al. 2025, Proc. R. Soc. B
+  // 292:20251088): the robin 83.0, the great tit 82.6, the blackbird 85.1, the chaffinch 82.9; 83.3 by the shares they call in.
+  bird: { db: 83, rMin: 1 },
   bark: { db: 96, rMin: 1 },
   // Estimate: no level at 1 m found. A loud call, between a man's shout (89) and a farm dog's bark (96); Korean native cows' calls
   // averaged 71 dB at the recorder, distance unstated (cited in Frontiers in Veterinary Science 2025, doi 10.3389/fvets.2025.1549100).
@@ -167,17 +171,18 @@ export const MOST_DB = {
 } as const satisfies Partial<Record<OneShot["kind"] | Continuous["kind"], number>>
 
 /**
- * The tawny owl's hoot, a bird's call of its own: estimated (no measurement found) 5 dB over a songbird's, low (800 Hz) and carrying,
- * so on a still night (the floor at `NIGHT_DB`) one is heard about a kilometre across open ground, as listeners report.
+ * The tawny owl's hoot, a bird's call of its own: 93.1 dB at 1 m, the mean maximum of 36 male hoots in an aviary, linear and slow
+ * (Lengagne and Slater 2002, Proc. R. Soc. B 269:2121); A-weighted 0.9 dB less round the hoot's 720–850 Hz.
  */
-export const OWL: Level = { db: 90, rMin: 1 }
+export const OWL: Level = { db: 92, rMin: 1 }
 
 /** Water's level comes from places (the line source at the listener); its size is the 1 m that level is clamped at. */
 export const WATER_R_MIN = 1
 
 /**
- * The beds, dB(A) at the listener at full strength / density, and the rain in a 60 mm/h downpour (estimated from noise charts: gentle
- * rain under 40, heavy 60–70). The voices scale themselves below that; a gale's wind bed plays over its full strength, up to
+ * The beds, dB(A) at the listener at full strength / density, and the rain in a 60 mm/h downpour: by `rainDb` within 3 dB of the
+ * median of rain measured outdoors at four sites (Sato et al. 2020) from 1 to 40 mm/h, under it in a drizzle and over it in a
+ * downpour (weather.test.ts). The voices scale themselves below that; a gale's wind bed plays over its full strength, up to
  * `GALE_DB`. The cicadas' full chorus is estimated from the ash cicada's song measured under the trees of the Maremma in late
  * July (Patterson and Cavallini 1996, 1–10 kHz): 47.8 dB at the loudest pinewood site, 42.2 in the pinewoods and 39.0 in the
  * olive groves on average; the game sings as loud in any wood or grove as at that loudest site.
