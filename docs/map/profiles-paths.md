@@ -46,6 +46,18 @@ where they meet, and Fosdinovo's 1326730177 0.9 m over 1335936638). A road's lev
 approach but never starts one: approaches are seeded from path decks alone, and from a pier deck's
 end where its way runs on at grade.
 
+### Sidewalks beside a bridge
+
+OSM draws some of a bridge's sidewalks as footways of their own beside it and leaves `bridge` off
+them. One on the same OSM `layer` as a road's bridge, over the ground's, that runs within the reach
+of the deck's walkers (`footReach` and its own half-width) for half the deck's length or more is a
+bridge as far as the deck runs (`deckSidewalks` in `deck-sidewalks.ts`): cut at the deck's ends, or
+at a vertex within 1 m of one, its ends take the road's deck's level (`deckUnder`). Read as paths at
+grade, the two along Cesena's Via Ponte Uso (53601607) were laid as ground over the street under it,
+one 10 m up, which lifted whoever walked in under its edge 7.2 m (issue #300), and one down into the
+valley and up again onto the deck. A footway beside a bridge with no `layer` of its own stays at
+grade: nothing in OSM says it is on the deck.
+
 ### A path's fall off a bridge's end
 
 A path or steps at grade that meets a bridge's end on the natural ground takes the finished grid
