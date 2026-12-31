@@ -1,5 +1,5 @@
 /**
- * Falling leaves (the graphics settings' Ambient life): the broadleaf trees round the player give
+ * Falling leaves (the graphics settings' Ambient life): the deciduous trees round the player give
  * off their autumn leaves from each tree's colouring day to its leaf fall, more as the fall nears
  * and in a gust, and a marcescent oak a tenth as many of its dead ones from its fall to its
  * leaf-out (`leafRate`, the days as `leavesOf` meets them in sim/sky/leaves). A leaf is one small

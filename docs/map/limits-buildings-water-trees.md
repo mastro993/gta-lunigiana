@@ -153,7 +153,9 @@ or of a river polygon (`RIPARIAN`, `siteAt`), the most the tiles' 32 m halo allo
 bed: half the inventory's poplar and willow points stand further out (24 m their median, 130 m their
 90th percentile), as do Regione Liguria's mapped riparian woods (34 m in its 2025 forest types).
 Those shares are the inventory's over all the trees by a bank, so they replace the species of a
-broadleaf or mixed wood's tree, or of one out of the woods, but not of a conifer wood's. A wood's
+broadleaf or mixed wood's tree, or of one out of the woods, but not of a conifer wood's. The alder,
+as common by the banks as the poplar, is drawn by height alone (`REST`), never by a bank: a bank's
+trees are poplars and willows, so Tuscany's banks stand short of alders. A wood's
 snags, 7.2% of its trees, are drawn where the seed falls, not where the dead stand.
 
 ## Some names only exist on addresses

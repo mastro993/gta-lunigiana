@@ -40,7 +40,7 @@ const LEAF_OUT = { at: 13.5, perKm: 2.8, from: 80 } as const
  * taken to green with the beech; the oaks 16, between the downy oak's 9 (9 days after the hop-hornbeam on the Slovenian karst,
  * Gričar et al. 2020) and the Turkey oak's 23 (two weeks after the other oaks), taken as half each; the robinia 9 (MeteoSwiss,
  * the median of 1,297 station-years, 1991–2020).
- * The riparian kinds green before it: the alder 6 days (DWD's annual reporters, the median of 33,523 station-years, 1991–2020,
+ * The alder and the riparian kinds green before it: the alder 6 days (DWD's annual reporters, the median of 33,523 station-years, 1991–2020,
  * CC BY 4.0), the poplar 5 (the Lombardy poplar, the median of 297 site-years at 29 sites, France's forest phenology network of
  * 1880–1946 on TEMPO's portal, Etalab 2.0), the willow about 15 (10 days before the poplar at three sites in the Oise, 23
  * site-years: a weak figure). The order is the tree shader's (`render/sky/season`).

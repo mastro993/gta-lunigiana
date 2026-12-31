@@ -15,8 +15,8 @@ year, a floor that never binds at Lunigiana's latitude) when the daily-mean norm
 height reaches 13.5 °C on the coast, 2.8 °C less for each km up (`LEAF_OUT`), and then each kind's
 lag (`LAG`): the beech and the hop-hornbeam none, the chestnut and the rest of the broadleaf (ash,
 cherry, maple, hazel) 6 days, the robinia 9, the oaks 16 (between the downy oak's 9, after the
-hop-hornbeam, and the Turkey oak's 23, two weeks after the other oaks; half each); the riparian
-kinds green first, the alder 6 days before the beech, the poplar 5 and the willow 15. At the
+hop-hornbeam, and the Turkey oak's 23, two weeks after the other oaks; half each); the alder and
+the riparian kinds green first, the alder 6 days before the beech, the poplar 5 and the willow 15. At the
 shipped map's latitude the beech is in leaf from
 day 102 of the year (12 April) at sea level, 113 at 500 m, 123 at 1000 m and 135 at 1500 m: about
 2.2 days later per 100 m. For 21 days after (`FRESH`) its new leaves are lighter and yellower

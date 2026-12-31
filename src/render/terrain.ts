@@ -155,7 +155,7 @@ export const cellSlope = (
 /**
  * Builds the terrain chunk `key` (see `chunkOf`) coloured by the land cover; its tiles must be in memory. Each vertex carries
  * its floor out of leaf at its cell's phase height (`litter`, `litterOf`): what the terrain shader shows while the
- * broadleaf there is out of leaf (render/sky/season), a broadleaf or mixed wood's litter or undergrowth, elsewhere its own colour.
+ * chestnut there is out of leaf (render/sky/season), a broadleaf or mixed wood's litter or undergrowth, elsewhere its own colour.
  */
 export const terrainChunk = (key: number): BufferGeometry => {
   const { i0, j0, i1, j1 } = chunkCells(key)
