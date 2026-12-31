@@ -470,6 +470,7 @@ export const makeWorldMap = (
     // North arrow (top right of the map) and a 1 km scale bar (bottom left).
     const { x: nx, y: ny } = northOf(fit)
     ctx.font = `700 16px ${NAME_FONT}`
+    ctx.textAlign = "center" // the legend, painted just before, leaves it left
     ctx.textBaseline = "top"
     ctx.lineWidth = 3
     ctx.strokeText("N", nx, ny)
