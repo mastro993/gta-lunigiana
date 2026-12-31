@@ -715,6 +715,10 @@ _Code_: `src/audio/sound-worker.ts`, `src/audio/sound-renderer.ts` · _Avoid_: w
 One pixel of the low-resolution target the scene renders into (about 540 texels tall), which the present pass upscales by a whole number of device pixels, at least 2; every effect is computed per texel.
 _Avoid_: pixel (a device's), game pixel
 
+**Tuned picture**:
+The picture 270 texels tall that the effects sized in texels were tuned on (`TUNED_HEIGHT`): the bloom's spread and the water mirror's reach take `PixelView.tuned` (the picture's height over 270, 2 at 540 texels tall) times their tuned texels, so they keep their size in metres.
+_Code_: `src/render/pipeline.ts` · _Avoid_: base resolution, reference height
+
 **Graphics preset**:
 One of Low, Medium, High and Ultra in Settings' Graphics section: a value for every graphics switch (`src/render/graphics.ts`).
 _Avoid_: quality level, profile (a `pnpm perf` device), preset alone (the vehicle physics' too)
