@@ -3,11 +3,13 @@ import { test } from "node:test"
 
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
+import { standClear } from "../body.ts"
 import { pointInRing } from "../collide.ts"
 import { type Look } from "../index.ts"
 import { allNodes } from "../map/__tests__/graph-at.ts"
 import { buildingsIn } from "../map/vectors.ts"
 import { EDGE_REACH } from "../population/density.ts"
+import { indoors } from "../population/farms.ts"
 import {
   alongLane,
   facesForward,
@@ -105,6 +107,48 @@ test("knockdown: a pedestrian hit too slowly to die lies down 2.5 s, then gets u
   const [ped] = world().peds
   assert.equal(ped!.dead, undefined)
   assert.equal(ped!.mood, "flee")
+})
+
+/**
+ * Three alleys at Vinca where a house juts across the verge a walker comes along, found by geometry: the walk edge nearest each
+ * point, walked the way `angle` heads on its right verge.
+ */
+const JUTTING = [
+  { x: 2314.9, y: -2598.8, angle: -0.5 },
+  { x: 2299.2, y: -2586.9, angle: -0.79 },
+  { x: 2279.8, y: -2628.6, angle: 0.9 },
+]
+
+// Regression: a walker made straight for its verge ahead, caught on the corner of the house across it, slid aside for half a
+// second, too short to clear it, and turned back: it shuttled between two corners of an alley for good.
+test("walking: a walker steps round a house that juts across its verge and walks on to the alley's end", () => {
+  for (const { x, y, angle } of JUTTING) {
+    const edge = walkIndex.nearest(x, y),
+      forward = facesForward(edge, angle),
+      lane = laneOf(edge, forward),
+      side = walkSide(roadOf(edge))
+    const from = lanePoint(lane, 0.5, side)
+    assert.ok(standClear(from) && !indoors(from.x, from.y), `a walker stands at ${x}, ${y}`)
+    const walker = pedestrian(
+      LOOK,
+      { ...from, angle },
+      { edge, forward, side },
+      { mood: "walk", until: 1_000_000, fx: 0, fy: 0 },
+    )
+    const { run, world } = start([], [{ x: x + 60, y, angle: 0 }, { peds: [walker] }], {
+      alone: true,
+    })
+    let most = 0
+    // Half as long again as the walk takes at 1.35 m/s.
+    run(Math.ceil((lane.length / 1.35) * 1.5 * 60), () => {
+      const [ped] = world().peds
+      if (ped !== undefined) most = Math.max(most, alongLane(lane, ped.x, ped.y))
+    })
+    assert.ok(
+      most > lane.length - 0.5,
+      `${most.toFixed(1)} m of the ${lane.length.toFixed(1)} m alley at ${x}, ${y}`,
+    )
+  }
 })
 
 /**

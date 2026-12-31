@@ -50,9 +50,14 @@ happens around them. `Perceive` (`systems/perceive.ts`, with the vehicle checks 
   attend to (TUNED). Gathering, they walk to a spot near the victim on the side they came from,
   each at its own distance from 2 to 2.8 m so a crowd forms a loose ring (a kid 1 m), and stand
   facing it.
-- **Blocked** (making less than half the wanted progress along the lane), a walker tries the other
-  verge after 0.5 s, then turns back, alternating. Stepping across to the other verge is progress;
-  sliding sideways along a wall that blocks the way is not. Someone fleeing is never counted as
+- **Round the houses.** A road's verge runs through the houses along a narrow alley, so a walker
+  looks 1.5 m ahead (`LOOK`) for a way its body fits between the walls (`clearAhead`): to its verge,
+  else to half as far off the middle, else to the middle. With a house corner right beside it and no
+  such way ahead, it first steps aside to where one starts.
+- **Blocked** (making less than half the wanted progress along the way it found clear, or along the
+  lane where it found none), a walker tries the other verge after 0.5 s, then turns back,
+  alternating. Stepping across to the other verge or round a corner is progress; sliding sideways
+  along a wall that blocks the way is not. Someone fleeing is never counted as
   blocked: turning and speeding up would read as a wall, so they keep to the way they chose.
 - Knocked down or dead, they slide to a stop.
 - Rain, snow and the night do not change how they walk.
