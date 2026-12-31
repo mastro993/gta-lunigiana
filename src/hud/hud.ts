@@ -28,25 +28,32 @@ export const actionFor = (
   return { verb: occupied ? "carjack" : stolen ? "enter" : "steal", vehicle: label }
 }
 
+/** What the prompt calls the action, grab and insult controls: by key, and by button while the player's last input came from a gamepad. */
+const PROMPT_KEYS = {
+  keyboard: { action: "F", grab: "G", insult: "I" },
+  gamepad: { action: "Y", grab: "B", insult: "D-pad ↑" },
+} as const
+
 /** The action prompt for the current view, or "" when there is nothing to do. */
 export const promptText = (view: PlayerViewModel): string => {
+  const keys = PROMPT_KEYS[view.gamepad === true ? "gamepad" : "keyboard"]
   const action = actionFor(view)
   const vehicle =
     action === undefined
       ? undefined
       : action.vehicle === undefined
-        ? `F — ${action.verb}`
-        : `F — ${action.verb} ${action.vehicle}`
+        ? `${keys.action} — ${action.verb}`
+        : `${keys.action} — ${action.verb} ${action.vehicle}`
   if (view.mode !== "foot") return vehicle ?? ""
-  if (view.dragging) return "G — release body"
+  if (view.dragging) return `${keys.grab} — release body`
   const person =
     view.nearbyPerson === undefined
       ? undefined
       : view.nearbyPerson.grab
         ? view.nearbyPerson.down || view.nearbyPerson.dead
-          ? "G — grab person"
-          : "G — grab person · I — insult"
-        : "I — insult"
+          ? `${keys.grab} — grab person`
+          : `${keys.grab} — grab person · ${keys.insult} — insult`
+        : `${keys.insult} — insult`
   return [vehicle, person].filter((part) => part !== undefined).join(" · ")
 }
 
@@ -99,6 +106,9 @@ export const makeHud = (document: Document) => {
     /** Opens the full map at the last drawn player position, or closes it. */
     toggleMap,
     closeMap: (): void => worldMap.hide(),
+    /** Slides the open map (dx, dy) px, and zooms it about its middle: a gamepad's stick and triggers. */
+    panMap: worldMap.pan,
+    zoomMap: worldMap.zoom,
     /**
      * Dev builds: a click or tap on the play area of the full map calls `heard` with the map point
      * there (x east, y north), then closes the map; the header says so. Elsewhere it only closes.
@@ -171,22 +181,32 @@ export interface Overlays {
 export type OverlayAction = "toggleMap" | "closeMap" | "toggleSettings"
 
 /**
- * What a keydown does to the overlays: M toggles the full map, unless the settings are open; Esc
- * closes the map when it is open, else opens or closes the settings. Nothing while the title card
- * is up, so the key that dismisses it opens nothing behind it; held-down repeats and modified keys
- * (Cmd+M...) do nothing. M is matched by the character it types, so it is the key labelled M on any
- * Latin layout (AZERTY too); layouts whose keys type no ASCII character (Cyrillic, Greek) fall back
- * to its position.
+ * What the map control (M, Select) and the menu control (Esc, Start) do to the overlays: the map's
+ * toggles the full map, unless the settings are open; the menu's closes the map when it is open,
+ * else opens or closes the settings. Nothing while the title card is up, so the press that dismisses
+ * it opens nothing behind it.
+ */
+export const overlayFor = (control: "map" | "menu", open: Overlays): OverlayAction | undefined => {
+  if (open.title) return undefined
+  if (control === "menu") return open.map ? "closeMap" : "toggleSettings"
+  return open.settings ? undefined : "toggleMap"
+}
+
+/**
+ * What a keydown does to the overlays (`overlayFor`): M is the map control and Esc the menu one;
+ * held-down repeats and modified keys (Cmd+M...) do nothing. M is matched by the character it types,
+ * so it is the key labelled M on any Latin layout (AZERTY too); layouts whose keys type no ASCII
+ * character (Cyrillic, Greek) fall back to its position.
  */
 export const overlayKey = (
   event: Pick<KeyboardEvent, "key" | "code" | "repeat" | "ctrlKey" | "metaKey" | "altKey">,
   open: Overlays,
 ): OverlayAction | undefined => {
-  if (open.title || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return undefined
-  if (event.key === "Escape") return open.map ? "closeMap" : "toggleSettings"
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return undefined
+  if (event.key === "Escape") return overlayFor("menu", open)
   const key = event.key.toLowerCase()
-  return !open.settings && (key === "m" || (event.code === "KeyM" && !/^[ -~]$/.test(key)))
-    ? "toggleMap"
+  return key === "m" || (event.code === "KeyM" && !/^[ -~]$/.test(key))
+    ? overlayFor("map", open)
     : undefined
 }
 
@@ -210,8 +230,8 @@ export const routeOverlayKeys = (
 
 /**
  * The fixed-loop update with the full map or the settings able to pause the game: `tick` while
- * `paused` is false; while it is true, `skip`, after draining the controls' press edges (keys and
- * touch) so presses made over the pause do not act when play resumes (held keys stay held).
+ * `paused` is false; while it is true, `skip`, after draining the controls' press edges so presses
+ * made over the pause do not act when play resumes (held keys stay held).
  */
 export const pausable =
   <R>(

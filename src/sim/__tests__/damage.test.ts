@@ -27,6 +27,7 @@ import {
   Vehicle,
 } from "../schema.ts"
 import { parkedCar, pedestrian, trafficCar } from "../spawning.ts"
+import { press } from "../testing-controls.ts"
 import {
   BATTISTI,
   door,
@@ -36,7 +37,6 @@ import {
   forward,
   LOOK,
   ON_BATTISTI,
-  press,
   rolling,
   start,
   straightOn,

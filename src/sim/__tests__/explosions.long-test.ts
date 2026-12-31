@@ -7,7 +7,8 @@ import { Vec2 } from "@typeonce/ritmo-math"
 import { MAP } from "../map/index.ts"
 import { parkedCar } from "../spawning.ts"
 import { WASTED } from "../systems/explosions.ts"
-import { door, press, start, wear } from "../testing.ts"
+import { press } from "../testing-controls.ts"
+import { door, start, wear } from "../testing.ts"
 import { on } from "./battisti-lane.ts"
 
 test("explosions: the player sitting in the wreck dies with it, out of its door; 4 s later they come back on foot at the start", () => {

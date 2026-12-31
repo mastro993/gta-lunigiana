@@ -27,9 +27,9 @@ import {
   stopOf,
   TrainWorld,
   wayInto,
-  liveKeys,
 } from "../rail/testing.ts"
-import { press, start, type Timeline } from "../testing.ts"
+import { liveKeys, press, type Timeline } from "../testing-controls.ts"
+import { start } from "../testing.ts"
 
 /** Steps a second. */
 export const S = 60
@@ -199,7 +199,7 @@ export const service = (
 /** A game where the player stands at the cab of a train dwelling at Monzone, with the trains' world and the player's keys live. */
 export const atCab = (alone = true) => {
   const keys = liveKeys()
-  const game = start([], [AT_CAB, { trains: [dwelling()] }], { trains: true, alone, keys })
+  const game = start([], [AT_CAB, { trains: [dwelling()] }], { trains: true, alone, input: keys })
   return { ...game, keys, train: () => game.world().trains[0]! }
 }
 
