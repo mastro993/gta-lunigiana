@@ -149,15 +149,14 @@ triangles of the drawn mesh at a deck's very ends its approach's ground holds: t
 end, which takes the elevation model's point, can sit under the ground beside it (0.2–0.3 m at
 307484962's north end, (5336, 3542)).
 
-## A stream's flat surface leaves a trench beside a road
+## A stream drawn off its valley runs in a trench
 
-The unnamed stream 788260386 beside the SP52 holds a surface of 765.7 m while the ground under it
-climbs to 800 m, so its bed is a trench along it, and the carve after the claims lowers every node
-no road's core owns: with each road piece cored at its own width, the SP52's shoulder on the gorge's
-lip at (9628, 5660) falls 34.8 m into it, to 765.3 m, where the core of a wider piece on its chain
-had reached it, 6.8 m off the centreline, and held it at the road's level. Nodes between a road and
-a water can lie more than 5 m farther from the LiDAR since the cores narrowed; the stream's surface
-is a follow-up.
+A stream's surface never climbs downstream ([The water
+surface](water-carving.md#the-water-surface)), so where OSM's line leaves its valley and crosses a
+spur the bed is a trench through it: the stream 214322148 lies 81 m under the ground at (2664, 680),
+and some fifteen more lie over 20 m under it somewhere. A stream drawn uphill that carries another's
+water keeps its trench too, as turning it would leave that water no way down. Beside a stream's
+trench a road's shoulder past its core falls into it.
 
 ## A run-out with no track past it goes straight on
 
