@@ -123,10 +123,11 @@ test("a car's horn 30 m before a railway tunnel runs on in the player's own cab 
 /** A gain in dB, all under −45 dB alike: fainter than the beds, a voice fades out steeply into them. */
 const audible = (gain: number): number => Math.max(-45, gainToDb(gain))
 
-/** Train 1 with its nose at `s` and full power on, whistling, heard from `ears`: its near pack's, its wheels', its brakes' and its horn's gain, dB. */
+/** Train 1 with its nose at `s` and full power on, whistling as its brakes ease off the hold, heard from `ears`: its near pack's, its wheels', its brakes', their air's and its horn's gain, dB. */
 const trainAt = (ears: { readonly x: number; readonly y: number }, s: number, facing: 1 | -1) => {
   const director = rig(),
     nose = pointAt(LINE, s)
+  director.hear(world(ears, { trains: [train(1, s, { v: 4, brake: 1, facing })] }))
   director.hear(
     world(ears, {
       trains: [train(1, s, { v: 4, power: 1, brake: 0.6, facing })],
@@ -134,18 +135,20 @@ const trainAt = (ears: { readonly x: number; readonly y: number }, s: number, fa
     }),
   )
   const gain = (key: string) => audible(director.held().get(key)?.at.gain ?? 0),
-    [horn] = director.take("trainHonk")
+    [horn] = director.take("trainHonk"),
+    [air] = director.take("airBrake")
   return {
     pack: gain("engine:1:0"),
     wheels: gain("rails:1"),
     brakes: gain("brakes:1"),
+    air: audible(air?.at.gain ?? 0),
     horn: audible(horn?.at.gain ?? 0),
   }
 }
 
 // Regression: a pack stepped up to 27.7 dB as its car crossed a portal of the 67 m tunnel, the wheels up to 26.3, and a horn out
 // of a portal while its car's middle was still in was not heard at all.
-test("a train's power packs, wheels, brakes and horn run on as they pass a portal, no step over 3 dB in 10 cm", () => {
+test("a train's power packs, wheels, brakes, their air and horn run on as they pass a portal, no step over 3 dB in 10 cm", () => {
   const half = train(1, SHORT.from).cars[0]!.length / 2
   for (const [portal, out] of [
     [SHORT.from, -1],
@@ -160,7 +163,7 @@ test("a train's power packs, wheels, brakes and horn run on as they pass a porta
             const s = portal + facing * at,
               before = trainAt(ears, s - 0.05, facing),
               after = trainAt(ears, s + 0.05, facing)
-            for (const part of ["pack", "wheels", "brakes", "horn"] as const) {
+            for (const part of ["pack", "wheels", "brakes", "air", "horn"] as const) {
               const step = Math.abs(after[part] - before[part])
               assert.ok(
                 step <= 3,

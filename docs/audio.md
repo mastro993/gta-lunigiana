@@ -36,4 +36,5 @@ lines.
 | [Audio tests](audio/tests.md) | what the tests of `Hear`, the director, the laws and the speaker guard |
 | [Audio tests: synths and speech](audio/tests-synth.md) | what each synth's and the speech's tests guard |
 | [Audio tests: in a browser](audio/tests-browser.md) | how to measure the running game's sound, and the levels it measured |
-| [Known limits and tuning](audio/limits.md) | what the audio leaves out or estimates, where to tune, sources |
+| [Known limits and tuning](audio/limits.md) | what the audio leaves out or estimates, where to tune |
+| [Audio sources](audio/sources.md) | the papers and measurements behind the numbers |

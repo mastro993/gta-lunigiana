@@ -80,7 +80,10 @@ export interface Path {
   readonly outdoors?: number | undefined
   /** How much fresh snow covers the ground around the ears, 0…1: it absorbs (`snowLoss`) and hushes the street's reverb. */
   readonly snow?: number | undefined
-  /** How many dB the synth itself plays under its nominal peak with these params: counts for masking, not for the gain. */
+  /**
+   * How many dB the synth itself plays under its nominal peak with these params: counts for masking and a held voice's cap, not
+   * for the gain.
+   */
   readonly quiet?: number
   /** Any more loss on the way, dB (a tunnel's bore and the turn at its mouth): counts for both. */
   readonly loss?: number | undefined
@@ -108,6 +111,8 @@ export interface Hearing {
   readonly delay: number
   /** The cabin a `bare` sound skipped: its echoes come back from outside, through it. */
   readonly shell?: Cabin | undefined
+  /** How many dB the voice plays under its nominal (the path's `quiet`), which a held voice's cap counts. */
+  readonly quiet?: number
 }
 
 /** Nothing reaches the listener. */
@@ -167,5 +172,6 @@ export const hear = (path: Path): Hearing => {
     r,
     delay: r > DELAY_FROM ? delayOf(r) : 0,
     shell: through === undefined ? cabin : undefined,
+    quiet: path.quiet ?? 0,
   }
 }

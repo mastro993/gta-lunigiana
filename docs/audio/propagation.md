@@ -60,7 +60,7 @@ Pieces of one named river are one body, heard from its nearest point.
 #### A train's wheels are a line source
 
 **A train's wheels are a line source** too: each car in the open is a segment from its rear end
-to its front, of Lw′ = 99.9 dB(A) per metre at 130 km/h (`ROLLING`), and the level at the ears
+to its front, of Lw′ = 102.3 dB(A) per metre at 130 km/h (`ROLLING`), and the level at the ears
 is the same exact sum, d counting the ears' height over or under the train (on a deck over the
 listener, a hill over a cutting), heard from its nearest point. So 10 m abreast the rear car of
 a passing ATR 220 it rolls 0.4 dB under abreast its middle, where a point at its middle would be
@@ -288,15 +288,15 @@ and a mouth's 1.6 m over the floor count. A horn 10 and 30 m off along the SR445
 
 A train's power packs and horn lie in a tunnel or not by their own place on the line. Its wheels are
 one voice summed from parts (`rollingOf`): the train's length in the open as a line, heard from its
-nearest point, and each car's length in a tunnel as a point of that length's sound power
-(Lw′ + 10·log10 of it, 11 dB under at 1 m); a car across a portal is cut there. Each part takes its
-own way, and their energy adds up, heard from the loudest's place; the brakes share theirs by length.
-Round every portal of the Lucca–Aulla (720 places of the ears and the train), a pack, the wheels or
-the horn steps 2.2 dB at most as its car passes; before, a pack stepped up to 27.7 dB, the wheels
-26.3, and a horn whose nose was out while its car's middle was in was not heard at all. Heard from
-15 m before a portal of the 3.2 km tunnel, a train at full power fades out about 200 m in by day and
-450 m in on a still night. The player's own train is heard from its cab
-([Inside a vehicle](hearing.md#inside-a-vehicle)), in a tunnel too.
+nearest point at the rail's height there, and each car's length in a tunnel as a point of that
+length's sound power (Lw′ + 10·log10 of it, 11 dB under at 1 m); a car across a portal is cut there.
+Each part takes its own way, and their energy adds up, heard from the loudest's place; the brakes
+and the air they vent share theirs by length. Round every portal of the Lucca–Aulla (720 places of
+the ears and the train), a pack, the wheels or the horn steps 2.2 dB at most as its car passes;
+before, a pack stepped up to 27.7 dB, the wheels 26.3, and a horn whose nose was out while its car's
+middle was in was not heard at all. Heard from 15 m before a portal of the 3.2 km tunnel, a train at
+full power fades out about 220 m in by day and 480 m in on a still night. The player's own train is
+heard from its cab ([Inside a vehicle](hearing.md#inside-a-vehicle)), in a tunnel too.
 
 A listener in a tunnel, in a road tunnel's bore or in their train in one, hears the bore's reverb
 round them and none of the weather outside once deep in it ([Tunnel
