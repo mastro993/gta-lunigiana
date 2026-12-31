@@ -1,19 +1,19 @@
 /**
  * The valley around the listener: the wind and rain beds (the rain drumming on the roof inside a
- * car), the crickets in warm, dry air, running water, songbirds in the trees by daylight and owls in
- * the woods at night, farm dogs, and the church bells striking the game clock's hours from the
- * village towers within earshot. Rivers, the wind and the rain raise the masking floor every other
- * sound is heard against, from the rural night's stillness to a downpour's roar; the streets around
- * the listener set the reverb send, and snow on the ground stills the leaves. Deep in a tunnel (a
- * road tunnel's bore 50 m from its mouths, or the player's train in a bore) no wind blows, no rain
- * falls and no crickets sing, and the bore's reverb rings round the listener; under a wide bridge
- * deck the rain is fainter and no roof drums.
+ * car), the crickets in warm, dry air, the cicadas in the trees on hot summer days, running water,
+ * songbirds in the trees by daylight and owls in the woods at night, farm dogs, and the church bells
+ * striking the game clock's hours from the village towers within earshot. Rivers, the wind, the
+ * rain and the cicadas raise the masking floor every other sound is heard against, from the rural
+ * night's stillness to a downpour's roar; the streets around the listener set the reverb send, and
+ * snow on the ground stills the leaves. Deep in a tunnel (a road tunnel's bore 50 m from its mouths,
+ * or the player's train in a bore) no wind blows, no rain falls and no insects sing, and the bore's
+ * reverb rings round the listener; under a wide bridge deck the rain is fainter and no roof drums.
  *
  * @module audio/director/world
  */
 import type { WeatherValue } from "../../sim/schema.ts"
 import { leafShare, seasonOn } from "../../sim/sky/leaves.ts"
-import type { Conditions } from "../../sim/sky/local.ts"
+import { type Conditions, windAt } from "../../sim/sky/local.ts"
 import {
   audibility,
   CABIN,
@@ -41,6 +41,7 @@ import {
   waterNear,
   type WaterHeard,
 } from "../places.ts"
+import { cicadasQuiet } from "../synth/cicadas.ts"
 import { cricketsQuiet, echemeRate } from "../synth/nature.ts"
 import { rainQuiet } from "../synth/rain.ts"
 import type { CabinModel, HeardSky, OneShot } from "../types.ts"
@@ -61,6 +62,7 @@ import {
 import { RUN } from "./people.ts"
 import {
   birdActivity,
+  cicadaActivity,
   floorDb,
   gustsOf,
   owlActivity,
@@ -201,6 +203,7 @@ export const makeWorld = () => {
     leaves = 0,
     open = 0,
     built = 0,
+    cicadas = 0,
     shelter: Shelter = { open: 1, cover: 0 }
   /** The loudest water as heard last frame (occlusion and cabin included), dB(A): an occluded river masks only as loud as it sounds. */
   let loudest = -Infinity
@@ -232,7 +235,7 @@ export const makeWorld = () => {
     }
   }
 
-  /** The beds round the listener as far as the shelter over them lets in: the wind, the rain (and its drumming on the roof inside), and the crickets in the meadows. */
+  /** The beds round the listener as far as the shelter over them lets in: the wind, the rain (and its drumming on the roof inside), the crickets in the meadows and the cicadas in the trees. */
   const beds = (frame: Frame) => {
     const { ears, air } = frame,
       { weather } = frame.heard,
@@ -276,13 +279,19 @@ export const makeWorld = () => {
         { ...crickets, placement: { ...crickets.placement, wet: 0 } },
       )
     }
+    if (cicadas > 0)
+      frame.hold(
+        "cicadas",
+        { kind: "cicadas", density: cicadas },
+        bed(frame, BEDS.cicadas - cicadasQuiet(cicadas), cicadasQuiet(cicadas), out),
+      )
   }
 
   return {
     /**
      * Before the rest of the frame: what is near, the street, and the masking floor: the wind bed as heard (blowing as the weather
-     * does, never stiller than the rural day, or night, at its stillest, and through the cabin inside), the rain as heard, and the
-     * loudest water last heard.
+     * does, never stiller than the rural day, or night, at its stillest, and through the cabin inside), the rain and the cicadas as
+     * heard, and the loudest water last heard.
      */
     listen: (
       ears: Ears,
@@ -316,15 +325,14 @@ export const makeWorld = () => {
         street === undefined
           ? enclosed
           : street + (enclosed - street) * (1 - Math.exp(-dt / STREET_TAU))
-      const shares = ambienceAt(ears.x, ears.y)
+      const shares = ambienceAt(ears.x, ears.y),
+        ground = ears.z - EAR_HEIGHT
       ;({ forest, open, built } = shares)
       // The wind and the rain sound in the crowns in leaf: a bare wood's only in its evergreens (sim/sky/leaves, the broadleaf's day).
       leaves =
         shares.needles +
-        (forest - shares.needles) *
-          leafShare(seasonOn(around.sky.seconds), "broadleaf", ears.z - EAR_HEIGHT)
-      const height =
-        CALM + (GALE - CALM) * smoothstep(ALTITUDE[0], ALTITUDE[1], ears.z - EAR_HEIGHT)
+        (forest - shares.needles) * leafShare(seasonOn(around.sky.seconds), "broadleaf", ground)
+      const height = CALM + (GALE - CALM) * smoothstep(ALTITUDE[0], ALTITUDE[1], ground)
       // The stillest the wind gets (`windDb` at the floor): the rural background itself, leaves and the far valley, even in a sheltered street.
       const still = 10 ** ((floorDb(around.sky.sun) - BEDS.wind) / 40)
       strength = Math.min(
@@ -344,9 +352,29 @@ export const makeWorld = () => {
         Math.max(windDb(still), windDb(strength) + gainToDb(shelter.open)) -
         (around.inside === undefined ? 0 : CABIN[around.inside].loss)
       const rain = rainHeard(around.air.rain, around.inside, shelter)
+      // The cicadas sing where trees stand, as full a chorus as the season and the weather there let them.
+      const blowing = windAt(around.weather, ground)
+      cicadas =
+        shares.trees *
+        cicadaActivity({
+          day: around.sky.day,
+          sun: around.sky.sun,
+          celsius: around.air.celsius,
+          cloud: around.weather.cloud,
+          rain: around.air.rain,
+          wind: Math.hypot(blowing.x, blowing.y),
+          altitude: ground,
+        })
+      const chorus =
+        cicadas > 0 && shelter.open > 0
+          ? BEDS.cicadas -
+            cicadasQuiet(cicadas) +
+            gainToDb(shelter.open) -
+            (around.inside === undefined ? 0 : CABIN[around.inside].loss)
+          : -Infinity
       // In a bore its own reverb rings round the ears, wholly so past its first metres from the mouth.
       const bore = around.underground ? 1 : smoothstep(0, SHELTER.mouth, depth)
-      return { ambient: sumDb([wind, rain, loudest]), street: Math.max(street, bore), bore }
+      return { ambient: sumDb([wind, rain, chorus, loudest]), street: Math.max(street, bore), bore }
     },
 
     hear: (frame: Frame): void => {

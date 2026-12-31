@@ -67,6 +67,11 @@
   sound carries as far upwind as downwind.
 - **Crickets follow the temperature and the rain only**, not the night: *Oecanthus* is nocturnal,
   so in a warm valley they also sing by day above 10 °C.
+- **Cicadas are one species in every tree:** every wood and olive grove under 500 m holds the same
+  chorus of ash cicadas, whether its trees are pines, olives, oaks or chestnuts, where the Maremma's
+  pinewoods held six times the singers of its olive groves (Patterson et al. 1997). A park's or a
+  garden's trees hold none, nor does a lone tree in a field; their song keeps its rate in any air,
+  and nothing sings in the hours of a hot night.
 - **The wind's weather factor** is the low-ground wind over 3 m/s; the sim's altitude factor
   (`windAt`) is left out, since the director's own altitude law already raises the wind on high
   ground.
@@ -92,7 +97,11 @@
 
 ## Estimated levels and the world's sounds
 
-- **Estimated levels:** the rain bed's 64 dB(A) (noise charts: gentle rain under 40, heavy 60–70),
+- **Estimated levels:** the cicadas' full chorus, 48 dB(A) at the ears in any wood or olive grove:
+  the loudest of the Maremma's pinewood sites in late July (47.8 dB at the ground, 1–10 kHz;
+  Patterson and Cavallini 1996), where the pinewoods averaged 42.2 and the olive groves 39.0, so
+  the game's groves sing about 9 dB louder than those measured. The rain bed's 64 dB(A) (noise
+  charts: gentle rain under 40, heavy 60–70),
   the roof's 66 (no in-car measurement found), thunder's 154 (anchored only on 88 dB(A) at 1 km)
   and the owl's 90. The roof has no model, so the Ape's open cab drums like the Panda's (its 6 dB
   cab lets the bed outside in louder anyway), and rain on water was tuned by measurement, not by
@@ -223,18 +232,18 @@ Where to tune:
 | `src/audio/director/people.ts` | jumps, running, the robbed driver's radius (`THIEF_NEAR`), the cue gap (`CUE_GAP`), who screams (`SCREAMERS`), how often gatherers speak (`HELP_RATE`), how near a victim lies (`BODY_NEAR`), the lines a frame (`LINES_PER_FRAME`, `STALE`) |
 | `src/audio/director/talk.ts` | when two chat (`PAIRED`), the pause between turns (`GAP`), the turns' shares (`TURNS`), the conversations voiced (`VOICED`), a party's bursts and lulls (`BURST`, `LULL`) |
 | `src/audio/director/animals.ts` | how often each species calls on its own, what each cries, the gap between calls (`CALL_GAP`), the calls a frame (`CALLS_PER_FRAME`, `STALE`), a big dog's size (`BIG_DOG`) |
-| `src/audio/director/world.ts` | the wind law (`ALTITUDE`, m above the sea, `CALM`, `GALE`, `OPEN`, `STREETS`) and the snow's stilling of its leaves (`SNOW_LEAVES`), the beds and water compressed at their level, the rain's reach to water (`WATER_RAIN`), birds, owls (`OWL_MEAN`, `OWL_REST`), farm dogs, the bell hours (`BELL_HOURS`) and strokes, how often water, farm dogs and owls are looked up |
-| `src/audio/director/sky.ts` | the day's and the weather's laws: the floor by the sun (`floorDb`), the songbirds' and the owls' activity, the usual wind (`USUAL_WIND`) and gusts, the faintest rain heard (`RAINING`) |
+| `src/audio/director/world.ts` | the wind law (`ALTITUDE`, m above the sea, `CALM`, `GALE`, `OPEN`, `STREETS`) and the snow's stilling of its leaves (`SNOW_LEAVES`), the beds (the cicadas where trees stand) and water compressed at their level, the rain's reach to water (`WATER_RAIN`), birds, owls (`OWL_MEAN`, `OWL_REST`), farm dogs, the bell hours (`BELL_HOURS`) and strokes, how often water, farm dogs and owls are looked up |
+| `src/audio/director/sky.ts` | the day's and the weather's laws: the floor by the sun (`floorDb`), the songbirds' and the owls' activity, the cicadas' season and air (`CICADA_SEASON`, `CICADA_AIR`), the usual wind (`USUAL_WIND`) and gusts, the faintest rain heard (`RAINING`) |
 | `src/audio/director/thunder.ts` | how wide thunder pans (`WIDTH`), how soon one must be heard to be rendered on the main thread (`SOON`), how many roll at once and how much quieter over another (`AT_ONCE`, `OVERLAP`), the power's law (`POWER_DB`, `WEAKEST`) |
 | `src/audio/director/occluder.ts` | the obstacle refresh rate, per-frame budget and forgetting |
 | `src/sim/map/surface.ts` | surfaces: the road surface names, the cover each surface is, the verge (shared with the tyres' grip) |
-| `src/audio/places.ts`, `src/audio/places/animals.ts`, `src/audio/places/water.ts` | wall materials and their reach, ambience and its block cache, street probes, the echo search and the rock's reflection loss, bells; farm dogs, bird trees and owl territories (`places/animals.ts`, which `places.ts` re-exports); water power, fountains and the Cascata |
+| `src/audio/places.ts`, `src/audio/places/animals.ts`, `src/audio/places/water.ts` | wall materials and their reach, ambience (its trees: `TREED`) and its block cache, street probes, the echo search and the rock's reflection loss, bells; farm dogs, bird trees and owl territories (`places/animals.ts`, which `places.ts` re-exports); water power, fountains and the Cascata |
 | `src/audio/synth/engine.ts` | how an engine's build sets its sound (`CYCLES`, the formant's size law, `timbreOf`), each model's measured `TRIM`, `KNOCK` and `EXHAUST` voicing, the variants' spread, the engine law, what damage does to it (`WORN`) |
 | `src/audio/synth/fire.ts` | a burning wreck's roar and its flicker (`ROAR`), its crackle (`CRACKLE`: pops a second, bands, decays, peaks) |
 | `src/audio/synth/explosion.ts` | the blast: each layer's top (`TOP`), the soft clip (`SATURATE`), the thump's saturation (`DRIVE`), the roar's swell, spread and billowing (`ROAR`), the crack, the boom, the thump's glide and the debris in their functions |
 | `src/audio/synth/crash/` | the crash: its level law, the mass's 1/√ and timing (`hit.ts`), the crunch, partials, contact and the shells' clank (`render.ts`, with `SCALE`, the reference crash's output scale, and `SHELL`), each model (`bodies.ts`), each material and the road (`targets.ts`, with `ROAD`), what breaks and falls (`parts.ts`), grit, trains and landings by surface (`textures.ts`) |
 | `src/audio/mixer.ts`, `src/audio/speaker.ts` | master gain, limiter, the street's and the bore's reverb (`REVERBS`) and their return; the one-shot cap |
-| `src/audio/synth/*.ts` | each synth's own table: horns, tyre grounds (the snow's `SNOW` and the wet road's `HISS` too) and the skid's fade-in, the clunk (`BOTTOMED`), the scrape's materials, treads (the snow's `SNOW` too), the scream and groan, calls (the owl's too), bubbles, the rain's layers and surfaces (`RAIN_LAYERS`, `SURFACES`, `WATER`), the thunder's channel and roll (`CHANNEL`, `PEARL`, `ROLL`); the animal calls' contours, tracts and `MEOW_QUIET` (`synth/animals.ts`) |
+| `src/audio/synth/*.ts` | each synth's own table: horns, tyre grounds (the snow's `SNOW` and the wet road's `HISS` too) and the skid's fade-in, the clunk (`BOTTOMED`), the scrape's materials, treads (the snow's `SNOW` too), the scream and groan, calls (the owl's too), bubbles, the rain's layers and surfaces (`RAIN_LAYERS`, `SURFACES`, `WATER`), the thunder's channel and roll (`CHANNEL`, `PEARL`, `ROLL`), the cicadas' song (`ECHEMES`, `PEAK`, `CLICKS`) and chorus (`SINGERS`, `AMP`); the animal calls' contours, tracts and `MEOW_QUIET` (`synth/animals.ts`) |
 | `src/audio/speech/` | the lexicon, fillers, gibberish weights and `PROFANE` (`lines.ts`); timing, tempo, F0, tract and voice quality, the yell (`plan.ts`); the synth's bandwidths, glides and noise levels (`render.ts`) |
 
 For trains and crossings: TSI Noise, Reg. 1304/2014 (a diesel unit's starting and pass-by
@@ -254,7 +263,10 @@ wind, rain), Peterson and Barney 1952 (vowel formants), Arnal et al. 2015 (the r
 screams), Dolbear's law (cricket rate) and Friedlander's form of a blast wave (the explosion's
 crack). For the weather: Few 1969 and Hill 1968 (thunder's string of pearls and its channel),
 Wischmeier and Smith (rain's kinetic energy), Medwin and Nystuen 1992 (rain on water), Albert, CRREL
-(sound over snow), Thomas et al. 2002 (the dawn chorus), and the BTO on the tawny owl's calls. For
+(sound over snow), Thomas et al. 2002 (the dawn chorus), the BTO on the tawny owl's calls, and for
+the ash cicada Pinto-Juma et al. 2005 (its song), Patterson and Cavallini 1996 and Patterson et al.
+1997 (its chorus's level and density), ten years of first and last songs in the Maremma (Ecologia
+Balkanica 2014) and Cano-Barbacil and Cano Sánchez 2025 (the air and wind it sings in, Madrid). For
 crashes: crash-pulse durations (Locey et al. 2012, NHTSA fleet data), restitution (Cipriani 2002),
 crumpling's power law (Houle and Sethna 1996), modal synthesis and contact spectra (van den Doel and
 Pai; Chadwick, Zheng and James 2012), PhISEM grain streams (Cook, STK), tempered glass (UN R43 Annex

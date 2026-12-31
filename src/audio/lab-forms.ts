@@ -141,6 +141,7 @@ export const HELD = {
   water: { kind: "water", body: "stream", flow: 0.6 },
   wind: { kind: "wind", strength: 0.6, forest: 0.3, gusts: VALLEY_GUSTS },
   crickets: { kind: "crickets", density: 0.7, celsius: 15 },
+  cicadas: { kind: "cicadas", density: 1 },
   rain: { kind: "rain", rate: 4, forest: 0.3, built: 0.2, water: 0 },
   roof: { kind: "roof", rate: 4 },
   rails: { kind: "rails", v: 22 },

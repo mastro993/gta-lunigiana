@@ -162,7 +162,7 @@ played under its `MOST_DB` cap, as the game plays it. The first press starts the
 ### Render all
 
 **Render all** (also `window.lab.renderAll()`, which returns the rows) renders every voice and
-shot offline at 48 kHz at a few representative params (195 renders: 107 voices and 88 shots, each
+shot offline at 48 kHz at a few representative params (197 renders: 109 voices and 88 shots, each
 shot given 22 s, room for a 20 s thunder) and tabulates peak, RMS (dBFS), spectral centroid
 (`measure.ts`), NaNs and length. It flags silence (peak under 1e-4), clipping (over 0.95), an
 engine as new at the redline under full load peaking outside 0.42–0.6 ("off nominal": its trim
@@ -188,8 +188,8 @@ guard rail at 2.5, where it squeals. Speech is said by a man chatting, a woman r
 greeting and a girl laughing, and yelled in fright, anger, shock and surprise by a man, a woman, an
 elder woman and a boy, a fresh line each run; the animals give a moo at 0.85 and at 1.15 of a cow's
 size, a grunt, a squeal, a yelp, a meow and a yowl, and a hiss. The weather's rows: the wind's
-squalls (strength 1, gusts 1); the crickets at 5 °C, their slowest chirp; the rain at 1 mm/h on open
-ground, 10 in the woods, 6 on a river (its plinks at their loudest), 60 on a village by the river
+squalls (strength 1, gusts 1); the crickets at 5 °C, their slowest chirp; the cicadas, a few
+(density 0.2) and the full chorus, which peaks near 0.5; the rain at 1 mm/h on open ground, 10 in the woods, 6 on a river (its plinks at their loudest), 60 on a village by the river
 and 60 on open ground; the roof at 1, 10 and 60 mm/h; the owl; a step in snow; and thunder from
 bolts 300 m, 2 km and 8 km away and an in-cloud flash overhead. The trains' rows: the ATR 220's
 power pack at its rated 1800 rpm under full power and idling; an ATR 220 rolling on over the joints

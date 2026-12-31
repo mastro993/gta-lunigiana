@@ -372,6 +372,8 @@ export type Continuous =
     }
   /** Tree crickets in the grass around the listener: `density` 0…1; they chirp faster in warmer air (`celsius`). */
   | { readonly kind: "crickets"; readonly density: number; readonly celsius: number }
+  /** Ash cicadas singing in the trees around the listener on a hot summer day: `density` 0…1, how many sing and how loud. */
+  | { readonly kind: "cicadas"; readonly density: number }
   /** Rain falling around the listener: `rate` mm/h, on the shares of the ground that are `forest` (leaves), `built` (roofs, paving) and `water` (a river, puddles), 0…1 each. */
   | {
       readonly kind: "rain"

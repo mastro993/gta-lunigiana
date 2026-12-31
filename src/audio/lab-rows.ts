@@ -232,6 +232,11 @@ const VOICE_RENDERS = {
     { kind: "crickets", density: 1, celsius: 22 },
     { kind: "crickets", density: 1, celsius: 5 },
   ],
+  // A few singing in a cooling evening, and the full chorus, which peaks near 0.5.
+  cicadas: [
+    { kind: "cicadas", density: 0.2 },
+    { kind: "cicadas", density: 1 },
+  ],
   // A shower on open ground, rain in the woods, a steady rain on a river (its plinks at their loudest), a downpour on a village by the
   // river; a downpour on open ground peaks near 0.5.
   rain: (
