@@ -80,9 +80,10 @@ rows peak near 0.5: a train rolling on at 130 km/h at 0.49–0.69 over fifteen r
 −19.9 dBFS; the clacks' bursts are drawn at random, and "Render all" flagged none of its rows),
 over six runs at 80 km/h 0.30–0.33 (−25.5 to −25.9) and crawling at 20 km/h 0.043–0.058 (−44.2 to
 −44.5); over four runs the brakes braking hard at 2 m/s 0.46–0.57 (−19.2
-to −19.9; the judder is random); over three runs the wheels squealing round a 220 m curve in each
-of their three tones 0.39–0.49 (−11.0 to −13.0: a tone's crest is low, as a horn's; its swell is
-random), round a 280 m one 0.24–0.25 (−17.0 to −17.1); the bell 0.50 (−28.8, its centroid 4.5 kHz); the player's horn
+to −19.9; the judder is random); over three runs the wheels squealing round a 220 m curve, three rows each from its own place in
+the loop, 0.70–0.74 (−11.3 to −11.9: set to the A-weighted level of the single tone it replaced,
+which peaked at 0.39–0.49, so its rougher crest peaks higher), round a 280 m one 0.36–0.39 (−16.7
+to −18.0); the bell 0.50 (−28.8, its centroid 4.5 kHz); the player's horn
 0.466 (−13.8) and an AI train's long blast 0.466, its alarm 0.569 (the low blast's attack over the
 high one's release). The car horns peak at 0.498–0.503: the Panda 0.499, the Giulia 0.502, the
 Grande Punto 0.500 and the Tipo SW 0.503 on the Giulia's gain, the 500 0.499 and the Duster 0.498
@@ -185,10 +186,12 @@ before the pan, and a panned one lower):
 - a train squealing round a curve, 15 m beside the 269 m curve past Monzone toward Gragnola
   (`?seed=3` at noon, line 0's train pulling out of Monzone, the director's gains recorded in the
   game, 2026-12-31): its wheels squealed unbroken for 8.1 s, the voice at a median 7.3 dB and at
-  most 8.7 dB over gain 1, its wheels at +0.8 dB at their loudest. The meter read a median of
-  −14.6 dBFS through the squeal (loudest −12.5), against −32.1 (−28.9) in the 5 s before it and
-  −32.0 (−23.1) in the 5 s after. The 291 m bend beyond it then squealed for 4.8 s at −46.5 dB,
-  under the meter.
+  most 8.7 dB over gain 1, its wheels at +0.8 dB at their loudest. Replaying the pass's frames
+  through the game's emitters and mixer offline (it read the single tone the squeal replaced at
+  −14.5 dBFS, the game −14.6), the meter read a median of −16.0 dBFS through the squeal (loudest
+  −13.8), against −30.4 (−25.6) over the same 8.7 s with the squeal muted; in the game it had read
+  −32.1 (−28.9) in the 5 s before the squeal and −32.0 (−23.1) in the 5 s after. The 291 m bend
+  beyond it then squealed for 4.8 s at −46.5 dB, under the meter.
 
 ## The weather and the limiter
 

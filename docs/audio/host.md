@@ -195,8 +195,8 @@ and 60 on open ground; the roof at 1, 10 and 60 mm/h; the owl; a step in snow; a
 bolts 300 m, 2 km and 8 km away and an in-cloud flash overhead. The trains' rows: the ATR 220's
 power pack at its rated 1800 rpm under full power and idling; an ATR 220 rolling on over the joints
 at 130, 80 and 20 km/h (its params changed frame by frame, `railsAt`); its brakes at 2 m/s braking
-at 0.6 and at 4 m/s at 0.3; its wheels squealing round a 220 m curve at 15 m/s in each of their
-three tones, and round a 280 m one; the crossing's bell; the player's horn; an AI train's long blast and its
+at 0.6 and at 4 m/s at 0.3; its wheels squealing round a 220 m curve at 15 m/s three times, each
+from its own place in the loop, and round a 280 m one; the crossing's bell; the player's horn; an AI train's long blast and its
 alarm. An engine with `inside` ticked plays through no cabin, as the game plays the listener's own
 car's (the synth makes its cabin). Adding a kind fails to compile until the page has a panel and
 render rows for it. Three low peaks are by design: the wind swells with gusts over seconds, so at

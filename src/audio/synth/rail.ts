@@ -7,15 +7,17 @@
  * pairs. The axles and the joints (`axleOffsets`, `JOINT`) are here too, so the audition page
  * rolls a train with no map. Its disc brakes squeal in the last metres to a stand: three narrow
  * bands of noise at 2.8–5.6 kHz, juddering. Its wheels squeal round a curve tighter than 300 m on
- * dry rail: a tone of one of a wheel's axial modes, wavering. How loud a train rolls is the
+ * dry rail: two wheels, each pulled by falling friction at one of its axial modes for a stretch and then another, rough with the
+ * rail's roughness, over the flange's hiss (a loop rendered once). How loud a train rolls is the
  * director's (`ROLLING`, a line source); the voice peaks near 0.5 at `RAILS_TOP`.
  *
  * @module audio/synth/rail
  */
 import { TRAINS, trainLength, type TrainModel } from "../../sim/rail/models.ts"
-import { loop, smoothstep } from "../buffers.ts"
+import { gainTo, loop, looped, overshoot, scale, smoothstep, type Steps } from "../buffers.ts"
 import type { Continuous, VoiceFactory } from "../types.ts"
-import { builtOnFirst, burst, fadeOut, glide, jitter, ping, unit } from "./graph.ts"
+import { burst, fadeOut, glide, jitter, ping, unit } from "./graph.ts"
+import { loopsOf } from "./loops.ts"
 
 type RailsSound = Extract<Continuous, { readonly kind: "rails" }>
 type BrakesSound = Extract<Continuous, { readonly kind: "brakes" }>
@@ -189,10 +191,48 @@ export const brakes: VoiceFactory<BrakesSound> = (io) => {
  * of urban rolling stock, part 1", J. Sound Vib. 293; Kim, Yun and Noh 2019, Int. J. Precis. Eng. Manuf. 20.
  */
 export const CURVE = { onset: 300, full: 100 * WHEELBASE } as const
-/** The tones a wheel squeals at, Hz: suburban trains' axial modes on 180 m and 200 m curves (Thompson et al. 2018's review, table 4). */
-const CURVE_TONES = [1200, 2300, 4100] as const
-/** The squeal's gain at its loudest, MEASURED with "Render all" to peak near 0.5 (its tone and second harmonic, wavering). */
-const CURVE_GAIN = 0.35
+/**
+ * The (n,0) axial modes a wheel squeals at, Hz, n = 2 to 6, as suburban trains' measured (Thompson et al. 2018's review: 450–463 Hz
+ * for n = 2, 1.1–1.2 kHz for n = 3, 2.3 kHz for n = 4 round a 180 m curve, 4.0–4.1 kHz for n = 6 round 180 m and 200 m ones), and
+ * n = 5 between n = 4 and 6 where a tram wheel's lies (Castellini et al. 2024: 2479, 3736 and 5112 Hz).
+ */
+const CURVE_MODES = [460, 1150, 2300, 3100, 4050] as const
+/** How often a wheel locks onto each of `CURVE_MODES`, as shares: n = 2 seldom (Vincent et al. 2006 heard it round 75 m), the rest about alike. TUNED. */
+const MODE_SHARES = [0.2, 1, 1, 0.7, 0.8] as const
+/**
+ * A wheel squealing on the rail, as Liu and Meehan's single-mode model has it (Thompson et al. 2018's review): its mode at the
+ * contact (damping ratio `zeta`) is pulled by friction against the lateral creep, which slides at 1 and wanders `creep` × a
+ * noise with time constant `tau` s, as the load does (`load`): the rail's roughness. The friction, `grip` strong, falls `fall`
+ * per unit of sliding speed to `floor`, so the mode grows until the fall flattens out, and flutters with the roughness. Its other
+ * modes ring under it (`ring`, quality `q`), and its flange hisses at 3–10 kHz as hard as it slides (`hiss`: flanging is
+ * broadband at 5–10 kHz, the review says). A wheel holds a mode for `hold` s, faded in and out over `fade` s, and `free` of the
+ * stretches slips free for 0.1–0.4 s; the second wheel's modes lie up to `spread` off the first's. TUNED against squeals recorded
+ * round curves (trains' and trams', Freesound): 3–7 partials within 12 dB, their harmonics about 30 dB under (−5 to −43 recorded),
+ * the level fluttering about 0.2 at 20–200 Hz (0.11–0.32 recorded).
+ */
+const STICK = {
+  zeta: 0.003,
+  grip: 4000,
+  fall: 0.4,
+  floor: 0.3,
+  creep: 0.3,
+  load: 0.3,
+  tau: 0.003,
+  ring: 0.5,
+  q: 400,
+  hiss: 0.5,
+  hold: [0.5, 2.5],
+  fade: 0.08,
+  free: 0.15,
+  spread: 0.015,
+} as const
+/** The squeal's loop: `seconds` at `rate` Hz (the rate `STICK` was tuned at), at RMS `rms`. */
+export const SQUEAL_LOOP = { rate: 48000, seconds: 10, rms: 0.25 } as const
+/**
+ * The squeal's gain at its loudest, MEASURED: the A-weighted level of the tone it replaced, which peaked near the nominal 0.5
+ * (−10.9 dB(A) on its own, its three tones' mean; the loop −11.4 at its RMS over eight seeds), so it peaks near 0.75.
+ */
+const CURVE_GAIN = 1.05
 
 /**
  * How loud a train's wheels squeal round a curve (0…1): from none at `CURVE.onset` to all at `CURVE.full`, once they roll past
@@ -207,28 +247,136 @@ export const curveSquealTargets = (sound: CurveSquealSound): number =>
 export const curveSquealQuiet = (sound: CurveSquealSound): number =>
   -20 * Math.log10(Math.max(1e-3, curveSquealTargets(sound)))
 
-/** A train's wheels squealing round a curve: one of `CURVE_TONES` by its `variant` with a weaker second harmonic, its pitch and level wavering with the gust signal sped up. */
-export const curveSqueal: VoiceFactory<CurveSquealSound> = builtOnFirst((io, first) => {
-  const { ctx, kit } = io,
-    output = new GainNode(ctx, { gain: 0 }),
-    level = new GainNode(ctx, { gain: 1 })
-  level.connect(output).connect(io.out)
-  const sway = loop(ctx, kit.gust, 6),
-    swell = new GainNode(ctx, { gain: 0.35 }),
-    wander = new GainNode(ctx, { gain: 15 })
-  sway.connect(swell).connect(level.gain)
-  sway.connect(wander)
-  const frequency = CURVE_TONES[Math.min(2, Math.floor(first.variant * CURVE_TONES.length))]!
-  const tones = [1, 2].map((harmonic) => {
-    const tone = new OscillatorNode(ctx, { frequency: frequency * harmonic })
-    io.cents.connect(tone.detune)
-    wander.connect(tone.detune)
-    tone.connect(new GainNode(ctx, { gain: harmonic === 1 ? 1 : 0.2 })).connect(level)
-    tone.start()
-    return tone
-  })
+/** White noise through a one-pole lowpass with time constant `tau` s, at unit RMS: the rail's roughness under the contact. */
+const roughness = (sampleRate: number, tau: number, random: () => number) => {
+  const a = 1 - Math.exp(-1 / (sampleRate * tau)),
+    gain = Math.sqrt((3 * (2 - a)) / a)
+  let y = 0
+  return () => (y += a * ((random() * 2 - 1) * gain - y))
+}
+
+/** A two-pole resonator at `hz` with quality `q`. */
+const resonator = (hz: number, q: number, sampleRate: number) => {
+  const r = Math.exp((-Math.PI * hz) / (q * sampleRate)),
+    c = 2 * r * Math.cos((2 * Math.PI * hz) / sampleRate)
+  let y1 = 0,
+    y2 = 0
+  return (x: number) => {
+    const y = c * y1 - r * r * y2 + (1 - r) * x
+    y2 = y1
+    y1 = y
+    return y
+  }
+}
+
+/**
+ * `seconds` of two wheels squealing round a curve at `sampleRate`, in short steps (`STICK`): each locks onto one of its modes for a
+ * stretch, then another (different modes squeal at different stages of a curve: Vincent et al. 2006), so the two sound inharmonic
+ * partials together, rough with the rail's roughness, over the flange's hiss; looping seamlessly at `SQUEAL_LOOP.rms`, its rare
+ * peaks rounded off.
+ */
+export function* squealSteps(
+  sampleRate: number,
+  seconds: number,
+  random: () => number = Math.random,
+): Steps {
+  const n = Math.floor(sampleRate * seconds),
+    raw = new Float32Array(n + overshoot(n, sampleRate)),
+    dt = 1 / sampleRate,
+    shares = MODE_SHARES.reduce((a: number, b) => a + b, 0),
+    // The flange's hiss in its band, 3–10 kHz: a one-pole highpass and lowpass.
+    hp = Math.exp((-2 * Math.PI * 3000) / sampleRate),
+    lp = 1 - Math.exp((-2 * Math.PI * 10000) / sampleRate),
+    // The friction's stiff stick, wide enough for one explicit step a sample.
+    stick = Math.max(0.02, (dt * STICK.grip * (1 + 3 * STICK.load)) / 1.5)
+  for (let wheel = 0; wheel < 2; wheel++) {
+    const spread = wheel === 0 ? 1 : 1 + (random() * 2 - 1) * STICK.spread,
+      modes = CURVE_MODES.map((hz) => hz * spread * (1 + (random() * 2 - 1) * 0.004)),
+      rings = modes.map((hz) => resonator(hz, STICK.q, sampleRate)),
+      load = roughness(sampleRate, STICK.tau, random),
+      creep = roughness(sampleRate, STICK.tau, random)
+    let x = 0,
+      v = 0,
+      was = 2 * Math.PI * CURVE_MODES[0],
+      hiss = 0,
+      white = 0,
+      band = 0,
+      i = Math.floor(random() * sampleRate * 0.2)
+    while (i < raw.length) {
+      const free = random() < STICK.free,
+        [lo, hi] = STICK.hold,
+        from = i,
+        to = Math.min(
+          raw.length,
+          i + Math.floor(sampleRate * (free ? 0.1 + 0.3 * random() : lo + random() * (hi - lo))),
+        )
+      let pick = random() * shares,
+        m = 0
+      while (m < MODE_SHARES.length - 1 && (pick -= MODE_SHARES[m]!) >= 0) m++
+      const omega = 2 * Math.PI * modes[m]!,
+        // Pre-warped, so the step rings at exactly `omega`.
+        warped = ((2 / dt) * Math.sin((omega * dt) / 2)) ** 2,
+        grip = free ? 0 : 0.6 + 0.4 * random()
+      // What still rings of the last mode keeps its energy in the new one: no burst at the switch.
+      x *= was / omega
+      was = omega
+      for (; i < to; i++) {
+        const edge = Math.min(
+            1,
+            (i - from) / (sampleRate * STICK.fade),
+            (to - i) / (sampleRate * STICK.fade),
+          ),
+          pressed = grip * edge * Math.max(0, 1 + STICK.load * load()),
+          sliding = 1 + STICK.creep * creep() + v,
+          friction =
+            -STICK.grip *
+            pressed *
+            Math.tanh(sliding / stick) *
+            Math.max(STICK.floor, 1 - STICK.fall * Math.abs(sliding))
+        v += dt * (friction - warped * x - 2 * STICK.zeta * omega * v)
+        x += dt * v
+        let y = v
+        for (const [j, ring] of rings.entries())
+          if (j !== m) y += STICK.ring * ring(friction / STICK.grip)
+        const w = random() * 2 - 1
+        hiss = hp * (hiss + w - white)
+        white = w
+        band += lp * (hiss - band)
+        raw[i]! += y + STICK.hiss * band * pressed * Math.abs(v)
+      }
+      yield
+    }
+  }
+  const out = looped(raw, n)
+  let mean = 0
+  for (const v of out) mean += v / n
+  for (let i = 0; i < n; i++) out[i]! -= mean
+  // Its rare peaks rounded off from three times its RMS, so it peaks near 0.7.
+  scale(out, gainTo(SQUEAL_LOOP.rms, out))
+  const knee = 3 * SQUEAL_LOOP.rms
+  for (let i = 0; i < n; i++) out[i] = knee * Math.tanh(out[i]! / knee)
+  scale(out, gainTo(SQUEAL_LOOP.rms, out))
+  return out
+}
+
+/** The squeal's loop, made once per context. */
+const squeals = loopsOf(
+  ["wheels"],
+  (_, sampleRate) => squealSteps(sampleRate, SQUEAL_LOOP.seconds),
+  SQUEAL_LOOP.rate,
+)
+
+/** A train's wheels squealing round a curve: the squeal's loop from a random place, Doppler-shifted. */
+export const curveSqueal: VoiceFactory<CurveSquealSound> = (io) => {
+  const { ctx } = io,
+    output = new GainNode(ctx, { gain: 0 })
+  output.connect(io.out)
+  const wheels = loop(ctx, squeals.get(ctx, "wheels"))
+  io.cents.connect(wheels.detune)
+  wheels.connect(output)
   return {
     update: (sound, now) => glide(output.gain, CURVE_GAIN * curveSquealTargets(sound), now, false),
-    stop: (now) => fadeOut(output, [sway, ...tones], now),
+    stop: (now) => fadeOut(output, [wheels], now),
   }
-})
+}
+curveSqueal.prepare = squeals.prepare

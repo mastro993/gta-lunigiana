@@ -395,16 +395,12 @@ export type Continuous =
     }
   /** A train's disc brakes squealing as it comes to a stand: `speed` m/s, `brake` 0…1 of the emergency rate. */
   | { readonly kind: "brakes"; readonly speed: number; readonly brake: number }
-  /**
-   * A train's wheels squealing round a curve: the `radius` of the tightest curve under its bogies (m), its `speed` (m/s), how
-   * `wet` the rail is there (0…1), and `variant` 0…1: which of a wheel's tones it squeals at.
-   */
+  /** A train's wheels squealing round a curve: the `radius` of the tightest curve under its bogies (m), its `speed` (m/s) and how `wet` the rail is there (0…1). */
   | {
       readonly kind: "curveSqueal"
       readonly radius: number
       readonly speed: number
       readonly wet: number
-      readonly variant: number
     }
   /** A level crossing's bell (*campana*): one stroke every 1.287 s while it rings; `variant` 0…1: which box's unit (0.5 the measured one). */
   | { readonly kind: "plBell"; readonly variant: number }

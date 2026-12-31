@@ -255,12 +255,13 @@ const VOICE_RENDERS = {
     { kind: "brakes", speed: 2, brake: 0.6 },
     { kind: "brakes", speed: 4, brake: 0.3 },
   ],
-  // Each of the wheel's tones squealing at its loudest, round a 220 m curve at 15 m/s, and one half as tight a squeal.
+  // The wheels squealing at their loudest round a 220 m curve at 15 m/s, three times (each from its own place in the loop), and half as loud a squeal.
   curveSqueal: [
-    ...[0, 0.5, 0.9].map(
-      (variant) => ({ kind: "curveSqueal", radius: 220, speed: 15, wet: 0, variant }) as const,
+    ...Array.from(
+      { length: 3 },
+      () => ({ kind: "curveSqueal", radius: 220, speed: 15, wet: 0 }) as const,
     ),
-    { kind: "curveSqueal", radius: 280, speed: 15, wet: 0, variant: 0.5 },
+    { kind: "curveSqueal", radius: 280, speed: 15, wet: 0 },
   ],
   plBell: [{ kind: "plBell", variant: 0.5 }],
   trainHorn: [{ kind: "trainHorn" }],

@@ -309,7 +309,6 @@ export const makeRail = () => ({
             radius: bogie.radius,
             speed: Math.abs(train.v),
             wet: 0,
-            variant: hash01(train.id, 9),
           } as const
         if (curveSquealTargets(dry) > 0) {
           const rail = pointAt(LINES[train.line]!, bogie.s),

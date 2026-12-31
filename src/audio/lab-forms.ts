@@ -147,7 +147,7 @@ export const HELD = {
   roof: { kind: "roof", rate: 4 },
   rails: { kind: "rails", v: 22 },
   brakes: { kind: "brakes", speed: 2, brake: 0.6 },
-  curveSqueal: { kind: "curveSqueal", radius: 220, speed: 15, wet: 0, variant: 0.5 },
+  curveSqueal: { kind: "curveSqueal", radius: 220, speed: 15, wet: 0 },
   plBell: { kind: "plBell", variant: 0.5 },
   trainHorn: { kind: "trainHorn" },
 } as const satisfies {
