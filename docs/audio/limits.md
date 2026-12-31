@@ -169,12 +169,20 @@
 
 ## Trains
 
-- **Trains are estimated by numbers, not recordings.** A power pack's 97 dB(A) is TSI Noise's
-  limit shared by two, the wheels' 99.9 dB per metre its pass-by limit less the engines, the
-  brakes' 95 a guess, the cab's 24 dB a guess sized to TSI's 95 dB(A) under the horn, the own
-  train's levels from its cab tuned to a car's seat (TSI lets a cab reach 78 dB(A)), the tunnel's
-  0.1 dB a metre and its 400 m silence guesses. No ATR 220 recording was measured; only the bell
-  was.
+- **Trains rest on one type test and another train's brakes.** A power pack's 99 dB(A) and the
+  wheels' 102.3 dB per metre play the ATR 220's type test at 7.5 m (starting 82 dB(A), passing at 80
+  km/h 80), but how the 80 splits between its wheels and its engines is unmeasured: the game's
+  packs, near idle at that speed, play 64 of it and the wheels the rest. Standing, it plays 54.5
+  dB(A) on EN ISO 3095's mesh at 7.5 m where it measured 69: its packs idle 24 dB(A) under full
+  power, as other engines' voices do, and no fans, compressor or air conditioning play. The brakes'
+  loudest squeal, 108.5, is an ICE3's (91 dB(A) at 7.5 m, a high-speed train's high-performance
+  discs; the ATR 220's brakes are unmeasured), and how a squeal grows with the brakes' force is a
+  guess: an AI train, stopping at a tenth to a third of its emergency rate, squeals at least 7 dB
+  under it, on a platform 3.5 m from the track 86 dB(A) at the median and 90 at most, where WMATA's
+  trains squealed 87–95 in a subway station. The cab's 24 dB is a guess sized to TSI's 95 dB(A)
+  under the horn, the own train's levels from its cab tuned to a car's seat (TSI lets a cab reach 78
+  dB(A)), the tunnel's 0.1 dB a metre and its 400 m silence guesses. No ATR 220 recording was
+  measured; only the bell was.
 - **The track's joints are a guess.** A joint every 36 m along every line (`JOINT`): the
   Lucca–Aulla line's own rail (jointed or long welded) is unverified; a welded line would clack
   only at its switches and insulated joints.
@@ -237,8 +245,10 @@ Where to tune:
 | `src/audio/synth/*.ts` | each synth's own table: horns, tyre grounds (the snow's `SNOW` and the wet road's `HISS` too) and the skid's fade-in, the clunk (`BOTTOMED`), the scrape's materials, treads (the snow's `SNOW` too), the scream and groan, calls (the owl's too), bubbles, the rain's layers and surfaces (`RAIN_LAYERS`, `SURFACES`, `WATER`), the thunder's channel and roll (`CHANNEL`, `PEARL`, `ROLL`); the animal calls' contours, tracts and `MEOW_QUIET` (`synth/animals.ts`) |
 | `src/audio/speech/` | the lexicon, fillers, gibberish weights and `PROFANE` (`lines.ts`); timing, tempo, F0, tract and voice quality, the yell (`plan.ts`); the synth's bandwidths, glides and noise levels (`render.ts`) |
 
-For trains and crossings: TSI Noise, Reg. 1304/2014 (a diesel unit's starting and pass-by
-limits), TSI HS RST 2008/232 and EN 15153-2 (the horn's tones and level), UIC 644, RFI's
+For trains and crossings: the ATR 220's type test in ERATV (13-041-0001-7-001: stationary,
+starting and pass-by levels), EN ISO 3095:2013 (how they are measured), DISSQ (Becker-Lindhorst
+2003, an ICE3's brake squeal), Ronk and Staiano 1981 (WMATA's), TSI Noise, Reg. 1304/2014 (the
+cab's limits), TSI HS RST 2008/232 and EN 15153-2 (the horn's tones and level), UIC 644, RFI's
 Regolamento Segnali art. 5 and 7 (when a driver whistles, the alarm), DPR 495/1992 art. 186 (the
 bell heard from 100 m), the Wegh eLCSP data sheet (the bell's 90 dB at 1 m), a Commons recording
 of an Italian crossing's bell (CC BY-SA 4.0, measured for its partials and stroke, not shipped),

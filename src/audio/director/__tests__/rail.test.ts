@@ -5,16 +5,16 @@ import { groundZ } from "../../../sim/map/ground.ts"
 import { MAP } from "../../../sim/map/index.ts"
 import { CROSSINGS } from "../../../sim/rail/crossings.ts"
 import { LINES, pointAt } from "../../../sim/rail/lines.ts"
-import { TRAINS } from "../../../sim/rail/models.ts"
+import { trainLength, TRAINS } from "../../../sim/rail/models.ts"
 import { railBridge, RIOLO } from "../../../sim/rail/testing.ts"
 import { axesAt, followYaw } from "../../../sim/view.ts"
 import { dbToGain, gainToDb, panOf, spreading } from "../../acoustics.ts"
 import { skyAt } from "../../index.ts"
 import { heardCrossings, trainRevs } from "../../rail.ts"
 import { engineQuiet } from "../../synth/engine.ts"
-import { axleOffsets } from "../../synth/rail.ts"
+import { axleOffsets, railsQuiet } from "../../synth/rail.ts"
 import { seatOf } from "../index.ts"
-import { CAPS, echoes, MOST_DB } from "../levels.ts"
+import { CAPS, echoes, ENGINE, type Level, LEVELS, MOST_DB } from "../levels.ts"
 import { rollingOf } from "../rail.ts"
 import {
   at,
@@ -86,6 +86,52 @@ test("a train's wheels are a line source: abreast its rear car it rolls about as
   const rails = director.held().get("rails:1")!.sound
   assert.ok(rails.kind === "rails" && rails.axles.length === axleOffsets("atr220").length)
   assert.ok(rails.joints.some((s) => s % 36 === 0) && rails.v === FAST)
+})
+
+// The ATR 220's type test (ERATV 13-041-0001-7-001, TSI Noise 2011/229/EU by EN ISO 3095), 7.5 m from the track's centre and
+// 1.2 m over the rail: starting at full power, LpAFmax 82 dB(A), the microphone 10 m ahead of the unit as it pulls away past it,
+// so one pack is abreast and the other 36 m along; passing at 80 km/h, LpAeq 80 from its front passing to its rear, its packs
+// near idle holding that speed (857 rpm, 21 % load: 15.4 dB(A) under full power, rendered), the wheels most of it. An ICE3's
+// disc brakes squealing measured 91 dB(A) at 7.5 m (DISSQ, Becker-Lindhorst 2003).
+test("a train plays the ATR 220's type test, starting and passing, and its brakes squeal as loud as an ICE3's", () => {
+  const sum = (dbs: ReadonlyArray<number>) =>
+    10 * Math.log10(dbs.reduce((e, db) => e + 10 ** (db / 10), 0))
+  const atRange = (level: Level, r: number) => level.db - spreading(r, level.rMin)
+  const standing = train(1, OPEN)
+  const apart = Math.abs(standing.cars[0]!.s - standing.cars.at(-1)!.s)
+  const starting = sum([
+    atRange(ENGINE.atr220, 7.5),
+    atRange(ENGINE.atr220, Math.hypot(7.5, apart)),
+  ])
+  assert.ok(Math.abs(starting - 82) < 0.5, `starting: ${starting} dB(A)`)
+  const v = 80 / 3.6,
+    cruise = { ...ENGINE.atr220, db: ENGINE.atr220.db - 15.4 }
+  const mic = {
+    ...beside(OPEN, 7.5),
+    z: pointAt(LINES[0]!, OPEN).z + 1.2,
+    vx: 0,
+    vy: 0,
+    right: { x: 1, y: 0 },
+  }
+  const frames: Array<number> = []
+  for (let nose = OPEN; nose <= OPEN + trainLength("atr220"); nose += 0.25) {
+    const t = train(1, nose, { v })
+    const wheels = rollingOf(mic, t)!
+    const r = Math.hypot(wheels.source.x - mic.x, wheels.source.y - mic.y, wheels.source.z - mic.z)
+    const packs = [t.cars[0]!, t.cars.at(-1)!].map((car) =>
+      atRange(cruise, Math.hypot(car.x - mic.x, car.y - mic.y, car.z + 0.8 - mic.z)),
+    )
+    frames.push(
+      sum([
+        wheels.level.db - spreading(r, wheels.level.rMin) - wheels.loss - railsQuiet(v),
+        ...packs,
+      ]),
+    )
+  }
+  const passing = sum(frames) - 10 * Math.log10(frames.length)
+  assert.ok(Math.abs(passing - 80) < 0.3, `passing: ${passing} dB(A)`)
+  const squeal = atRange(LEVELS.brakes, 7.5)
+  assert.ok(Math.abs(squeal - 91) <= 0.5, `the brakes: ${squeal} dB(A)`)
 })
 
 test("a train's brakes squeal braking to a stand, not at speed", () => {

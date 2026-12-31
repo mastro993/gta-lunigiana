@@ -27,8 +27,9 @@ export interface Level {
 /**
  * Engines at the redline under full load (pass-by levels, physics.md §8): every engine voice peaks alike, so the model's loudness
  * lives here. The 500 and the Punto share the Panda's 1.2 FIRE; the Duster's and the Tipo's small turbodiesels clatter 2 dB over
- * the petrol fours (an estimate: no pass-by measurement of either found), and the Ducato's 2.3 turbodiesel a dB more, a bigger four under a van's thin floor. The tractor's 3.2 l turbodiesel, under a thin bonnet and out of a short stack, plays 2 dB over the Ducato (an estimate: Directive 2009/63/EC allows a tractor 89 dB(A) at 7.5 m, about 106 at 1 m, a limit, not a measurement). The bus's 6.7 l six, boxed in at the back of a long body, plays 2 dB under the truck's 12.9 l and as far off (an estimate: Regulation (EU) 540/2014 allows a bus of its power 78 dB(A) at 7.5 m, a limit, not a measurement). A train's is one power pack's: TSI Noise (Reg. 1304/2014) lets a diesel unit start at 82–83 dB(A) at 7.5 m with
- * both packs at full power, so one pack is about 80 there, 97 at 1 m (estimated: the limit, not a measurement of the ATR 220).
+ * the petrol fours (an estimate: no pass-by measurement of either found), and the Ducato's 2.3 turbodiesel a dB more, a bigger four under a van's thin floor. The tractor's 3.2 l turbodiesel, under a thin bonnet and out of a short stack, plays 2 dB over the Ducato (an estimate: Directive 2009/63/EC allows a tractor 89 dB(A) at 7.5 m, about 106 at 1 m, a limit, not a measurement). The bus's 6.7 l six, boxed in at the back of a long body, plays 2 dB under the truck's 12.9 l and as far off (an estimate: Regulation (EU) 540/2014 allows a bus of its power 78 dB(A) at 7.5 m, a limit, not a measurement). A train's is one power pack's: the ATR 220's type test
+ * measured it starting at 82 dB(A) at 7.5 m (ERATV, under TSI Noise 2011/229/EU), the microphone 10 m ahead of the unit as it pulls
+ * away at full power (EN ISO 3095 §7.5), so one pack passes abreast while the other is 36 m along: one pack is 81.8 there, 99 at 1 m.
  */
 export const ENGINE = {
   panda: { db: 90, rMin: 2 },
@@ -42,7 +43,7 @@ export const ENGINE = {
   van: { db: 93, rMin: 3 },
   tractor: { db: 95, rMin: 2.5 },
   bus: { db: 96, rMin: 4 },
-  atr220: { db: 97, rMin: 3 },
+  atr220: { db: 99, rMin: 3 },
 } as const satisfies Record<EngineModel, Level>
 
 /**
@@ -108,8 +109,10 @@ export const LEVELS = {
   meow: { db: 75, rMin: 0.5 },
   hiss: { db: 65, rMin: 0.5 },
   bell: { db: 118, rMin: 5 },
-  // TUNED (estimated, no recording measured): a train's disc brakes squealing in the last metres to a stand.
-  brakes: { db: 95, rMin: 3 },
+  // A train's disc brakes squealing in the last metres to a stand, at their loudest (`brakesTargets` 1): an ICE3's measured 91 dB(A)
+  // at 7.5 m (DISSQ, Becker-Lindhorst 2003). An AI train's stop, at a tenth to a third of the emergency rate, squeals 7 dB under it
+  // at most.
+  brakes: { db: 108.5, rMin: 3 },
   // A level crossing's bell: at least 90 dB at 1 m (the Wegh eLCSP's data sheet), heard from at least 100 m by law (DPR 495/1992
   // art. 186); a small bell on the post.
   plBell: { db: 92, rMin: 0.3 },
@@ -131,11 +134,11 @@ export const LEVELS = {
 
 /**
  * A train's wheels on its rails, a line source along its length: dB(A) per metre at the rolling voice's nominal, its top speed
- * (`RAILS_TOP`, 130 km/h), 30 dB softer per decade of speed (`railsQuiet`). From TSI Noise's pass-by limit for a diesel unit, 81
- * dB(A) at 7.5 m at 80 km/h with its engines: the wheels 3 dB under it, a 55.6 m train's 78 there, 93.6 dB per metre at 80 km/h
- * (estimated: the limit, not a measurement of the ATR 220).
+ * (`RAILS_TOP`, 130 km/h), 30 dB softer per decade of speed (`railsQuiet`). From the ATR 220's type test, 80 dB(A) at 7.5 m
+ * passing at 80 km/h (ERATV, LpAeq from its front passing to its rear): its power packs, near idle holding that speed, play 64 of
+ * it, so the wheels carry 79.9 (rail.test.ts). How the real train's 80 splits between its wheels and its engines is unmeasured.
  */
-export const ROLLING = { lw: 99.9, rMin: 1 } as const
+export const ROLLING = { lw: 102.3, rMin: 1 } as const
 
 /**
  * At most this many dB over gain 1 a one-shot's direct sound plays (its echoes, at least `ECHO_MIN_DB` under it, keep the way's
