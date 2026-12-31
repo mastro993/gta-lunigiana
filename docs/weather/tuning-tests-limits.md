@@ -145,8 +145,8 @@ station's](climate.md#plausible-weather-not-a-stations)).
   at a time, at its own cell's facing: on a broken slope most cells within a day and a half of the trees
   over it. The sound reads the broadleaf's day at the ears' height, not each kind's (a beech wood's
   rustle goes and comes with the chestnut's), and counts as evergreen only the conifers of the
-  conifer and mixed woods: a broadleaf wood's few conifers and pines (3–10%) and its oaks' dead
-  leaves fall quiet with it.
+  conifer and mixed woods: a broadleaf wood's few conifers and pines (3–10%), a holm-oak wood's holm
+  oaks and its oaks' dead leaves fall quiet with it.
 - **Snow on the crowns** takes the face of the tree's 20 m square, the ground under it the face of
   its own triangle, so on a broken slope a crown's edge can stand a few metres off its floor's; an
   olive takes the level line. The bow reads the line at the tree's base without the edge's ragged
