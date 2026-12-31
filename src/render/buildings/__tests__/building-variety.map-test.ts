@@ -114,7 +114,9 @@ test("no flat roof is drawn as tiles, every courtyard and deep block is flat, or
         deep =
           roof.form === "hip" || roof.form === "gable"
             ? Math.max(...roof.wings.map((w) => Math.min(w.l, w.w)))
-            : Math.min(a, half)
+            : roof.form === "skeleton"
+              ? roof.rise / roof.pitch
+              : Math.min(a, half)
       assert.equal(b.holes, undefined, `${what}: a courtyard under a ${roof.form} roof`)
       assert.ok(deep < 12, `${what}: a wing ${2 * deep} m deep`)
     }

@@ -61,10 +61,10 @@ The tree shader alone, not its shadow, bends each
 crown in the wind: every vertex by its model's `bend` weight (0 up to the crown's base, 1 at its
 top, 0 all over a snag; the stem and an old tree's forks are broken at the base, so the trunk under
 the crown stands), by its kind and leaves, in whole texels of its own along the camera's
-right, its gust's phase running with the tree's place along the wind (`uDownwind`), so a gust
-rolls across the woods, and shifted (`uGustShift`) so the front swings round the player as the
-wind turns, the sky host keeping its turn (`rollGusts`, as it keeps the clouds' drift with
-`driftClouds`; `VERTEX_SWAY` in `src/render/sky/surface.ts`). The terrain
+right, its gust's phase running with the tree's place along the wind (`uDownwind`) and with the
+front's phase (`uGustShift`), so a gust rolls across the woods at the wind's speed and the front
+swings round the player as the wind turns, the sky host carrying it on (`rollGusts`, as it keeps
+the clouds' drift with `driftClouds`; `VERTEX_SWAY` in `src/render/sky/surface.ts`). The terrain
 carries one float a vertex for its floor (`litter`, written by `litterOf`): its cell's phase height
 where the floor turns to leaf litter out of leaf, that height plus 10 000 where it turns to the
 undergrowth's dark, −10 000 where it stays and −20 000 where it stays and is paved; the floor turns while the broadleaf there is out of

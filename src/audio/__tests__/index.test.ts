@@ -602,7 +602,7 @@ test("hear: a Panda rolling 50° off square into a house wall hits it with its f
   )
 })
 
-test("hear: the game clock's day, time and sun, a copy of the weather, and each lightning flash since the last frame, once", () => {
+test("hear: the game clock's day, time and sun, a copy of the weather, what the rivers carry, and each lightning flash since the last frame, once", () => {
   const { runtime, hear, run, frames } = listen([], door(ON_BATTISTI))
   hear()
   // 22 October 2026, 08:00 in Rome: the sun 2° up.
@@ -610,6 +610,8 @@ test("hear: the game clock's day, time and sun, a copy of the weather, and each 
   assert.deepEqual([frames[0]!.sky.hour, frames[0]!.sky.minute], [8, 0])
   assert.ok(frames[0]!.sky.sun > 0 && frames[0]!.sky.sun < 5, `${frames[0]!.sky.sun}°`)
   assert.deepEqual(frames[0]!.weather, runtime.inspect(SkyView).weather)
+  assert.equal(frames[0]!.discharge, runtime.inspect(SkyView).flow)
+  assert.ok(frames[0]!.discharge > 0)
   runtime.send(SetClock, { seconds: DEFAULT_START + 15 * 3600 })
   const flash = { x: 100, y: 200, bolt: true, power: 0.8, seed: 42, step: 0 }
   runtime.send(Lightning, flash)

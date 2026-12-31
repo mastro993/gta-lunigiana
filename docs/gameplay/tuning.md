@@ -23,10 +23,11 @@
 | `src/sim/npc-dialogue.ts` | the insult and reply banks and `personalityOf`'s shares by age |
 | `src/sim/view.ts` | `screenAxes` (screen axes of the home view), `LOOK_AHEAD`, `VIEW_REACH` |
 | `src/sim/lanes.ts` | lane offsets (the nominal one: `laneOffset` in `src/sim/map/kinds.ts`), passing room (`PASS_MARGIN`), the roads a truck keeps to (`WIDE_ROADS`; each lane class's road policy is in `LANE_CLASS_SPECS`, `src/sim/vehicles.ts`); baked into the map, so run `pnpm map` after a change (`bake.map-test.ts`, in `pnpm test:map`, fails until then) |
+| `src/sim/systems/aim.ts` | how near a driver aims at least (`NEAREST`), the room it leaves to a wall (`ROOM`), where its lane's own room is enough (`BOW`, `SWAY`) |
 | `src/sim/route.ts` | pedestrian verge, cruising speeds (`CRUISE`, a model's cap in `cruiseFor`), hairpin limit, the walk choice (`WALK_AHEAD`, `WALK_FLOOR`) |
 | `src/sim/systems/populate.ts` | `TRAFFIC` and `PEDESTRIANS` population limits and bands, `RESIDENTS_OUT` (the residents out at the busiest hour), `FACE_TO_FACE` (neighbours), `FILL_NEAR` (the first fill), spawn model mix |
 | `src/sim/population/traffic-demand.ts` | the mix (`MIX`) and its hours (`KEEP`), `CAR_SHARES` (the car each car draws, parked ones included, and a van or truck whose own model has no room) |
-| `src/sim/population/outings.ts` | `OUT_BY_HOUR` (the share of the most people out, by the hour and the kind of day), `FARM_HOURS` (cows and pigs out) |
+| `src/sim/population/outings.ts` | `OUT_BY_HOUR` (the share of the most people out, by the hour and the kind of day), `RAIN` and `STORM_IN` (those the weather keeps in), `FARM_HOURS` (cows and pigs out) |
 | `src/sim/population/density.ts` | residents per home (`HOMES`, `STOREY`, `GROSS_PER_RESIDENT`, `LIVED_IN`), the streets people come out on and walk (`EDGE_REACH`, `PEOPLED`) |
 | `src/sim/population/looks.ts` | `FEMALE`, `ELDERS`, `DARKER`, skins, hair and `FAIRER`, hairdos, outfits, clothes, `HEIGHT` |
 | `src/sim/population/parties.ts` | `PARTY_WEIGHTS`, `GRANDPARENT`, `SAME_ORIGIN`, `TWO_KIDS`, `DOORSTEP`, the followers' `PLACES` |
@@ -79,8 +80,9 @@ onto its deck and onto OSM way 237828927's, through the SR445's dip and over its
 railway east of it, and on a 30% lane) stage exact situations with `src/sim/testing.ts`;
 `src/sim/__tests__/reactions.test.ts` and `src/sim/__tests__/aftermath.test.ts` stage reactions on Via Cesare Battisti with
 `src/sim/scene.ts`, over several seeds where a rule rolls dice;
-`src/sim/__tests__/population.test.ts` checks the looks, parties, density, walk choice and first
-fill, `population.long-test.ts` the centres filling, the empty rural road and the chats, and
+`src/sim/__tests__/population.test.ts` checks the looks, parties, density, walk choice, first
+fill and the parties sent home as the hour's count falls or a thunderstorm comes,
+`population.long-test.ts` the centres filling, the empty rural road and the chats, and
 `src/sim/__tests__/animals.long-test.ts` the animals in a village, at a farm and on a rural road; `src/sim/population/__tests__/density.test.ts` and `farms.test.ts` read the buildings round
 Monzone station (625 points every 50 m and 2,401 every 25 m, out to 600 m and over the x = 0 and
 y = 0 seams) with every tile dropped and then with only the tiles that run read handed back, in
@@ -89,7 +91,8 @@ the farms' buildings and the spots off their walls come out the same, and their 
 (6,000 and 20,000 points all over the map, half within 40 m of a seam, and every farm) match one
 64 m grid over the whole map's buildings; `src/sim/__tests__/parked.long-test.ts` drives across
 the map into ten villages for their parked cars and traffic, frees a stolen car's spot, leaves touched
-cars and the Carabinieri behind, holds the caps and brings the same cars back on one seed;
+cars and the Carabinieri behind, holds the caps, brings the same cars back on one seed and parks
+the start's the step the player jumps back there;
 `src/sim/__tests__/trains.test.ts` runs the train service with `src/sim/rail/testing.ts` (the
 railway stepped alone), `trains-traffic.test.ts`, `trains-strikes.test.ts` and
 `trains-world.test.ts` beside it stage the world around the trains (queues and walkers at Via

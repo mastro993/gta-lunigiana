@@ -2,10 +2,10 @@
  * A train on its rails: the wheels' roar, pink noise in a band that follows the speed over the
  * rails' roughness (2.5 cm: 890 Hz at 80 km/h) with a low rumble under it, both rising 30 dB per
  * decade of speed as rolling noise does (CNOSSOS-EU's rail model), and a clack as each axle runs
- * over a rail joint or a switch, scheduled a little ahead from where the axles and the joints are
- * (as the fire's crackle is): a train's eight axles give the joints' "ta-tak, ta-tak" in bogie
- * pairs. The axles and the joints (`axleOffsets`, `JOINT`) are here too, so the audition page
- * rolls a train with no map. Its disc brakes squeal in the last metres to a stand: three narrow
+ * over a gap in the rails (a switch), scheduled a little ahead from where the axles and the gaps
+ * are (as the fire's crackle is): a train's eight axles give the "ta-tak, ta-tak" in bogie pairs.
+ * The axles (`axleOffsets`) are here too, so the audition page rolls a train with no map. Its
+ * disc brakes squeal in the last metres to a stand: three narrow
  * bands of noise at 2.8–5.6 kHz, juddering. How loud a train rolls is the director's (`ROLLING`, a
  * line source); the voice peaks near 0.5 at `RAILS_TOP`.
  *
@@ -23,12 +23,12 @@ type BrakesSound = Extract<Continuous, { readonly kind: "brakes" }>
 export const RAILS_TOP = 130 / 3.6
 /** The rails' roughness wavelength the roar's band follows, m (TUNED: rolling noise peaks where v / λ meets the wheel's and rail's resonances, λ 1–5 cm). */
 const ROUGHNESS = 0.025
-/** Below this speed, m/s, the axles run over the joints unheard. */
+/** Below this speed, m/s, the axles run over the gaps unheard. */
 const CLACK_FROM = 0.5
 /** Clacks are scheduled this far ahead, s. */
 export const LOOKAHEAD = 0.3
 /**
- * Layer gains at `RAILS_TOP`, MEASURED with "Render all" so the loudest row (at the top speed, a joint under it) peaks near 0.5:
+ * Layer gains at `RAILS_TOP`, MEASURED with "Render all" so the loudest row (at the top speed, a gap under it) peaks near 0.5:
  * the roar's band, the rumble under it, and each clack's crack and thump (a clack rises 20 dB per decade of speed, slower than
  * the roar, so a slow train's clacks stand out of it).
  */
@@ -37,11 +37,6 @@ const ROAR = 0.425,
   CRACK = 1.1,
   THUMP = 0.21
 
-/**
- * The rails' joints are this far apart, m: 36 m bars, the longest of the FS standard rail lengths (12, 18, 36 m). TUNED: the
- * line's own track is unverified, and long welded rail would clack only at its insulated joints and its switches.
- */
-export const JOINT = 36
 /** Each bogie's two axles stand this far apart, m (TUNED: a regional unit's bogie wheelbase, 2.5–2.7 m). */
 const WHEELBASE = 2.6
 
@@ -72,10 +67,10 @@ export const railsTargets = (v: number) => {
 }
 
 /**
- * Each axle's clacks over the next `lookahead` s: for axles at s `axles` moving `v` m/s toward +s, the joints and switches at
- * `joints` each one runs over past `from` (its own s up to which clacks were scheduled, none the first time) and up to where it
+ * Each axle's clacks over the next `lookahead` s: for axles at s `axles` moving `v` m/s toward +s, the gaps in the rails at
+ * `joints` (switches) each one runs over past `from` (its own s up to which clacks were scheduled, none the first time) and up to where it
  * will be, as seconds from now (0 for one just passed). Also each axle's new `from`. An axle that `from` lies behind (a stall, a
- * reversal) carries on from where it is, so each joint clacks once per pass; a train too slow to clack carries none.
+ * reversal) carries on from where it is, so each gap clacks once per pass; a train too slow to clack carries none.
  */
 export const clacksAhead = (
   from: ReadonlyArray<number> | undefined,

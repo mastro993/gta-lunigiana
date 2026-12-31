@@ -7,7 +7,8 @@
 import assert from "node:assert/strict"
 
 import { VEHICLE_MODELS, VEHICLES, type VehicleModel } from "../../../../sim/vehicles.ts"
-import type { Material, Surface, Zone } from "../../../types.ts"
+import type { Zone } from "../../../../sim/zones.ts"
+import type { Material, Surface } from "../../../types.ts"
 import type { Crash } from "../hit.ts"
 
 /** The rate every render is made at, Hz. */

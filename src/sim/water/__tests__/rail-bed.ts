@@ -8,7 +8,7 @@ import { atGrade } from "../../map/ground.ts"
 import type { Rail } from "../../map/index.ts"
 import { waterAt } from "../rivers.ts"
 
-/** The rivers about their mean, in a spate, and at the 30 years' highest flood (357 m³/s at Soliera), m³/s per km². */
+/** The rivers about their mean, in a spate, and in the design flood (`FLOOD` in channel.ts, 357 m³/s at Soliera), m³/s per km². */
 const FLOWS = [0.041, 0.6, 1.72]
 /** Half the rail bed's width, m (the map build profiles the track 4 m wide). */
 const BED = 2
