@@ -15,9 +15,10 @@ const { fetchZip } = await import("../rt-cache.ts")
  * comes with no `zip` program to make one.
  */
 const zipOf = (files: Record<string, string>): Buffer => {
-  const records: Array<Buffer> = [],
+  const entries = Object.entries(files),
+    records: Array<Buffer> = [],
     directory: Array<Buffer> = []
-  for (const [name, text] of Object.entries(files)) {
+  for (const [name, text] of entries) {
     const data = Buffer.from(text),
       path = Buffer.from(name),
       at = records.reduce((n, b) => n + b.length, 0),
@@ -45,8 +46,8 @@ const zipOf = (files: Record<string, string>): Buffer => {
     size = directory.reduce((n, b) => n + b.length, 0),
     end = Buffer.alloc(22)
   end.writeUInt32LE(0x06054b50, 0)
-  end.writeUInt16LE(directory.length / 2, 8)
-  end.writeUInt16LE(directory.length / 2, 10)
+  end.writeUInt16LE(entries.length, 8)
+  end.writeUInt16LE(entries.length, 10)
   end.writeUInt32LE(size, 12)
   end.writeUInt32LE(start, 16)
   return Buffer.concat([...records, ...directory, end])
