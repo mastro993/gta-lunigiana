@@ -9,6 +9,7 @@ import {
   decodeTile,
   intersect,
   tileGrid,
+  tilePath,
 } from "../dtm-tiles.ts"
 import { tileCrop, writeTiles } from "../fetch-dtm.ts"
 import { NONE, OUT, fillStep } from "../fill-chain.ts"
@@ -94,7 +95,7 @@ test("writeTiles keeps the cells a file holds and adds the means of those it nee
     (path, bytes) => out.set(path, bytes),
     () => undefined,
   )
-  const t = decodeTile(out.get("dtm/0_0.bin")!, "0_0")
+  const t = decodeTile(out.get(tilePath("dtm", 0, 0))!, "0_0")
   assert.deepEqual([t.dm[0], t.codes[0]], [777, 0])
   // The mean of 100, 101, 100, 101 rounds to 101 (Math.round of 100.5).
   assert.deepEqual([t.dm[1], t.codes[1]], [101, 2])
@@ -137,7 +138,7 @@ test("writeTiles records a file it completes with the source of the cells it hel
     () => "A",
   )
   assert.deepEqual(Object.fromEntries(sources), {
-    "dtm/0_0.bin": "A; then, for the 3 cells it lacked: B",
-    "dtm/1_0.bin": "B",
+    [tilePath("dtm", 0, 0)]: "A; then, for the 3 cells it lacked: B",
+    [tilePath("dtm", 1, 0)]: "B",
   })
 })

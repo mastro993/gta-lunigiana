@@ -302,10 +302,18 @@ meets the sea at (−5128, −12379), 2.2 km outside the play area, and the othe
 ## Micro-mapped knots break the level rule
 
 Where OSM maps a path's bridge or tunnel too short to clear what it crosses from its ends at grade,
-the two ways stay within 2 m (`levels.map-test.ts` leaves out those no fit of the path pass could
-clear). Lunigiana's [1311831119, 1311831121], which `KNOWN` listed,
-clears 4.0 m since the path over the bore is fitted from its clearance before the approach out of it
-(issue #20).
+the two ways stay within 2 m. `levels.map-test.ts` leaves out such a crossing where no fit of the
+path pass could clear it. It lets the bridge or tunnel climb or dip 30% (`RELAX` ×
+`PATH_PASS.grade`) from each end the pass pins (at a road's level, or at the ground's where no path
+or steps at grade leads on), a path or steps at grade it crosses climb its class's
+`APPROACH_GRADE` from each vertex it shares with another way, and any other way keep its level, and
+compares the two at the crossing and 5.03 m (`REACH` − `STEP`) back toward the pinned end. It
+leaves out three crossings. At Sarzana the footbridges 1392737825 and 1392737826, 3.2 and 2.4 m
+long, climb 4.2 m from low ends on the ground at 24.9 m, 1.5 and 1.3 m past where they cross Via
+Torrione San Francesco (48560613): within the check's 5.53 m of the crossings they stand 0.10 m
+under and 0.17 m over the street. On Cesena the path tunnel 1564622924 passes under the service
+road 1564622920 at (17684, −7877), 5.8 m from its west mouth at the road's level: within 5.53 m of
+the crossing the road stands 0.49 m over it. The L has none.
 
 ## No licensed photo shows most of the coast
 

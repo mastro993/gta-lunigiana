@@ -144,9 +144,10 @@ snags, 7.2% of its trees, are drawn where the seed falls, not where the dead sta
 
 A street names one OSM way, the one most of its addresses stand by within 100 m (by the nearest
 vertex, not segment), so a street drawn as several ways names one of them, and a way two streets
-vote for goes to the one with more votes; an address over 100 m from its road names nothing
-([Features: roads, rail, barriers, POIs](features-roads.md)). Culverted waterways are dropped, but under a CTR rail bridge;
-at-grade crossings imply a culvert instead.
+vote for goes to the one with more votes; an address over 100 m from its road names nothing, and
+a street most of whose addresses stand by a path (a sidewalk, a lane OSM leaves unnamed) names no
+way ([Features: roads, rail, barriers, POIs](features-roads.md)). Culverted waterways are dropped,
+but under a CTR rail bridge; at-grade crossings imply a culvert instead.
 
 ## The named streams' width is a guess
 

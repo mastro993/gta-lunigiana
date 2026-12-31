@@ -6,7 +6,10 @@
   `audio`) declares no writes; a detached node frees its frames, pool and proxies, not a
   vehicle's or a train's shared bodies; people, animals, vehicles, trains and the crossings' arms
   draw with the actor material; traffic and the player's car shine and get the headlight beams,
-  parked cars stay dark; the player's and an AI train shine, the player's beam
+  parked cars stay dark; a traffic car braking lights its brake lamps, and one whose engine is dead
+  none; one driving on down Via Cesare Battisti holds them through its pedal's dabs, changing them
+  at most 3 times a second; one nearing the junction past `BATTISTI` to turn left blinks its left indicators, adding no
+  light; the player's and an AI train shine, the player's beam
   in the driven slot from its leading nose, its x-ray shown and the cut at its cab, a train left
   alone dark; a crossing drawn as `LevelCrossings` has it at the drawn moment, step plus alpha;
   under the decks over roads within 1.5 km of the SR445 viaduct west of Gragnola (found by
@@ -132,7 +135,15 @@
   view's 50.2 m on foot, growing at once with a tenth to spare, dropping at once from two steps
   above the fit, shrinking a second after the view asks for less, no step within a tenth of the
   300 m cap, and a zoom change on the flat moving it once); `actors.test.ts`: the vehicle
-  lamps and the x-ray's yellow.
+  lamps' material switch and the x-ray's yellow; `vehicle-lamps.test.ts`: every model's head, tail
+  and indicator lamps on its ends, every indicator met first by a ray from outside its end, a
+  traffic car's signal at the junction past `BATTISTI` (left, right, none going on about straight
+  or beyond 30 m or at a bend) kept until it has turned, a signalled turn held while the route hops
+  past a short exit edge to a junction turning the other way and ended once the car, cut across it,
+  is past the junction lined up with the next lane, the brake lamps (lit the frame the
+  pedal goes down, dark through a cruising driver's dither, steady through a corner's dabs, at most
+  3 changes a second under a random pedal, free again when sim time goes back), and the blink's rate (60 to 120 a minute, at most 3
+  changes a second, steady under reduced motion).
 
 ## Buildings
 
@@ -140,20 +151,28 @@
   rectangle recovered whichever way it faces, and the wings of an L, a T, a U and a Z, the surveys'
   noise dropped; `roofs.test.ts`: every form over them covering its walls, no wall over its roof
   between the corners or at them, no roof past its eaves or over a neighbour, no slope past its
-  pitch; `facades.test.ts`: the columns clear of the corners and one another on every type's walls;
-  `piece.test.ts`: half the windows lit of every type people use and of no other, no window in the
-  ground or over the door, a flat roof's parapet round its courtyard too, and what a building's
-  walls and roof are drawn up to against `topOf`; `details.test.ts`: a church's front on the end
-  its street, its neighbours or the west choose, its back down to the ground, a belfry's arches
-  clear of the windows, merlons
-  round a courtyard and a round tower, no corbel on a shared wall, no chimney on an annex, and the
-  outside stairs near the spawn clear of every building; `frontage.test.ts`: each sign's colours by
+  pitch, and an outline neither a rectangle nor wings fit hipped all round, its eaves out from
+  every free wall and in on a shared one, in a notch, past a short wall and beside a shared one
+  with no eave over another or reaching in past a wall; `skeleton.test.ts`: the straight
+  skeleton's faces each starting on its wall and in its plane, their areas adding up to the
+  footprint's, whichever way the ring runs, a rectangle's ridge, a square's and an octagon's peak,
+  a point surveyed twice, and the outlines it refuses; `facades.test.ts`: the columns clear of the
+  corners and one another on every type's walls; `piece.test.ts`: half the windows lit of every
+  type people use and of no other, no window in the ground or over the door, a flat roof's parapet
+  round its courtyard too, and what a building's walls and roof are drawn up to against `topOf`;
+  `details.test.ts`: a church's front on the end its street, its neighbours or the west choose, its
+  back down to the ground, under a roof hipped all round rising from the eaves no higher over the
+  ridge than a gable's front, a belfry's arches clear of the windows, merlons round a courtyard and a
+  round tower, no corbel on a shared wall, a chimney by the ridge of three borgo houses in four,
+  hipped all round too, none on an annex, and the outside stairs near the spawn clear of every
+  building; `frontage.test.ts`: each sign's colours by
   day and in the glow layer, none lit out of use, the windows a shop takes and those it leaves,
   on a slope too, a board and a pharmacy's cross under low eaves, a town hall's portico, balcony and
   flag, a barracks', a school's and a hospital's fronts, no canopy or awning over a road and no
   awning on a walker's head; `homes.test.ts`: the balconies storey over storey before their windows,
   none on a shared wall, an annex or over a walker's head, a garage's door clear of the house's own
-  and of the windows, a terrace's railing, the coast's look, and a beach club's veranda on the side to
+  and of the windows, a terrace's railing, a villetta no rectangle or wings fit flat under its
+  terrace, else hipped all round, the coast's look, and a beach club's veranda on the side to
   the sea with no window among its cabins; `rural.test.ts`: a tall barn open on its piers with no
   opening, all of it inside its walls, a low one shut under its canopy, a works' skylights on its
   slopes and a canopy over each door, high over a road, a greenhouse's bars, a silo's hoops and a
@@ -245,13 +264,16 @@
   bloom's reach), `blobs.test.ts` (the blob shadows only with Shadows Off), `actor-shadows.test.ts`
   (a body's boxes, a car shading the road behind it, no shadow by day), `marks.test.ts`,
   `smoke.test.ts`, `trails.test.ts`, `wrecks.test.ts`, `blasts.test.ts` and `splashes.test.ts`
-  (each effect's counts, colours, ages and caps), `palette.test.ts` (the measured canopy and roof
+  (each effect's counts, colours, ages and caps), `crash-debris.test.ts` (sparks from 7.5 m/s off
+  a wall or a vehicle, glass from 10 m/s once a face lying on the ground, nothing off a person or
+  an animal, the oldest giving way in a pile-up, standing still while paused, what each thing
+  struck throws, and `DrawEffects` throwing it), `palette.test.ts` (the measured canopy and roof
   colours), `plan-handover.test.ts` (a plan a host made is taken by the one `World` that asks),
   `chunk-tile-spots.test.ts` (every spot of the chunk-tile map checks belongs to one slice's
   file), `src/render/sky/__tests__/` `light`, `post`, `lamps`, `lamp-field`, `night-lights`,
   `beams`, `precipitation` and `lightning` tests, `src/render/ambient-life/__tests__/` (the
-  fireflies' season, hours, weather and cells; the leaves' rates and fall; the switch) and
-  `src/render/ground-cover/__tests__/` (the lay, the shapes and the material).
+  fireflies' season, hours, weather and cells; the leaves' rates, their gusts' pace and fall; the
+  switch) and `src/render/ground-cover/__tests__/` (the lay, the shapes and the material).
 
 ## Audio and the Markdown links
 
@@ -280,7 +302,7 @@ feature of a layer: those checks are the map checks below.
   `src/sim/__tests__/index.long-test.ts` the `determinism` and `saves` replays and the 30 s traffic
   runs; `animals`, `population`, `people`, `parked` and `reactions` the minute-long village, farm and
   rural-road stands, the chats, the fill round a moving player, the drive across the map and the
-  quiet Gragnola; `aftermath`, `explosions`, `sky` and `water` the small-talk watch, the player dying
+  jump back to the start, and the quiet Gragnola; `aftermath`, `explosions`, `sky` and `water` the small-talk watch, the player dying
   in a wreck, the weather seed after a storm and the spate replay; `seams` and `parked-far`, whole;
   the `trains`, `trains-driving`, `trains-strikes`, `trains-traffic` and `trains-world` ones the
   railway's `Determinism.check`s and saves, its own stream, the whole line on dry and wet rail, the
@@ -291,7 +313,8 @@ feature of a layer: those checks are the map checks below.
   300-year statistics; `src/render/__tests__/world.long-test.ts` and `chunk-tiles.long-test.ts` the
   streaming and partial-tile builds, `shadow-box.long-test.ts` the shadow box through whole turns,
   Q and E, the follow spring's half turn and a zoom change on a slope at Cortila, Monzone and the
-  SR445 viaduct; `src/audio/synth/crash/__tests__/crash.long-test.ts`
+  SR445 viaduct; `crash-debris.long-test.ts` two minutes of traffic round Monzone station
+  (seed 3) throwing no debris; `src/audio/synth/crash/__tests__/crash.long-test.ts`
   every check over the twenty-seed matrix, `thunder.long-test.ts` and `explosion.long-test.ts`
   theirs;
   `src/audio/speech/__tests__/render.long-test.ts` and `lines.long-test.ts` every line rendered and

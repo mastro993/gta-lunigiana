@@ -12,6 +12,7 @@ import { pathDifference } from "../../occlusion.ts"
 import { type Bell, bells, forestAlong } from "../../places.ts"
 import type { CabinModel } from "../../types.ts"
 import { type Frame, makeFrame } from "../frame.ts"
+import { betweenOf } from "../hearing.ts"
 import { LEVELS, TOWERS } from "../levels.ts"
 import { makeOccluder, type Occluder } from "../occluder.ts"
 import { CALM, MORNING, world } from "../testing.ts"
@@ -31,10 +32,8 @@ export const sortedTowers = (
 
 /** What stands in the way, walked to the end every time: every sample and every wall, however much the first ones took. */
 const WALKED: Occluder = {
-  between: (_, from, to) => ({
-    delta: pathDifference(from, to),
-    forest: forestAlong(from.x, from.y, to.x, to.y),
-  }),
+  between: (_, from, to) =>
+    betweenOf(pathDifference(from, to), forestAlong(from.x, from.y, to.x, to.y)),
   refresh: () => {},
 }
 

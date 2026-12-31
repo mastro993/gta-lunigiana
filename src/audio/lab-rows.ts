@@ -11,6 +11,7 @@
 import { TRAIN_MODELS } from "../sim/rail/models.ts"
 import type { Age } from "../sim/schema.ts"
 import { VEHICLE_MODELS, VEHICLES, type VehicleModel } from "../sim/vehicles.ts"
+import type { Zone } from "../sim/zones.ts"
 import { EAR_HEIGHT } from "./acoustics.ts"
 import { makeKit } from "./buffers.ts"
 import { paramsOf, RATE, renderShot, renderVoice, type Row, type Sound } from "./lab-render.ts"
@@ -19,7 +20,7 @@ import type { Situation } from "./speech/types.ts"
 import { engineSpec } from "./synth/engine.ts"
 import { VALLEY_GUSTS } from "./synth/nature.ts"
 import { axleOffsets, JOINT, RAILS_TOP } from "./synth/rail.ts"
-import type { Continuous, EngineModel, Material, OneShot, Surface, Zone } from "./types.ts"
+import type { Continuous, EngineModel, Material, OneShot, Surface } from "./types.ts"
 
 type Crash = Extract<OneShot, { readonly kind: "crash" }>
 /** A line said or yelled. */
@@ -231,6 +232,11 @@ const VOICE_RENDERS = {
     { kind: "crickets", density: 0.3, celsius: 15 },
     { kind: "crickets", density: 1, celsius: 22 },
     { kind: "crickets", density: 1, celsius: 5 },
+  ],
+  // A few singing in a cooling evening, and the full chorus, which peaks near 0.5.
+  cicadas: [
+    { kind: "cicadas", density: 0.2 },
+    { kind: "cicadas", density: 1 },
   ],
   // A shower on open ground, rain in the woods, a steady rain on a river (its plinks at their loudest), a downpour on a village by the
   // river; a downpour on open ground peaks near 0.5.

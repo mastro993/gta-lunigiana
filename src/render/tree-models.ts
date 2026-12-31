@@ -454,6 +454,8 @@ const COLOUR = {
   poplar: PALETTE.poplar,
   willow: PALETTE.willow,
 } as const satisfies Record<keyof typeof GROWN, number>
+/** The colour of a crown of `kind` in leaf: the oak's is the broadleaf's model's (the tree shader darkens it, render/sky/season). */
+export const crownHex = (kind: TreeKind): number => COLOUR[kind === "oak" ? "broadleaf" : kind]
 
 /**
  * A snag's model, tree space (its base at y 0, its broken top at y 1, reaching its crown's radius

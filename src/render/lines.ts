@@ -19,6 +19,7 @@ import {
   type Water,
 } from "../sim/map/index.ts"
 import { isBored, reachOf } from "../sim/map/kinds.ts"
+import { type RoadSurface, roadSurface } from "../sim/map/surface.ts"
 import { channelOf } from "../sim/water/channel.ts"
 import { borePiece } from "./bores.ts"
 import type { Flowing, Piece, SinkAt } from "./geometry.ts"
@@ -54,23 +55,28 @@ const bridge = (
   }
 }
 
-/** The surface colour of a road. */
-export const roadHex = (road: Road): number => {
-  const cls = roadClassOf(road)
-  if (cls === "steps") return PALETTE.stoneLight
-  switch (road.surface) {
-    case "asphalt":
-      return cls === "service" || cls === "track" || cls === "path"
-        ? PALETTE.asphaltWorn
-        : PALETTE.asphalt
-    case "cobblestone":
-    case "pebblestone":
-      return PALETTE.cobbleDark
-    case "gravel":
-      return PALETTE.stoneLight
-    default:
-      return PALETTE.dirtTrack
-  }
+/** A road's colour by what its tyres and feet are on (`roadSurface`); asphalt by its class. */
+const SURFACE_HEX: Record<Exclude<RoadSurface, "asphalt">, number> = {
+  stone: PALETTE.cobbleDark,
+  gravel: PALETTE.stoneLight,
+  dirt: PALETTE.dirtTrack,
+  sand: PALETTE.sand,
+}
+
+/**
+ * The colour of a road, as the surface the sim reads it as (`roadSurface`), so what a player sees is
+ * what the tyres and the steps feel. A flight of steps is stone, as an untagged one (the build's
+ * `unpaved`) is drawn, unless OSM tags its treads soft ground.
+ */
+export const roadHex = (road: RoadInfo): number => {
+  const cls = roadClassOf(road),
+    surface = roadSurface(road)
+  const soft = surface === "dirt" || surface === "sand"
+  if (cls === "steps" && (!soft || road.surface === "unpaved")) return PALETTE.stoneLight
+  if (surface !== "asphalt") return SURFACE_HEX[surface]
+  return cls === "service" || cls === "track" || cls === "path"
+    ? PALETTE.asphaltWorn
+    : PALETTE.asphalt
 }
 
 /** The classes with painted lines and concrete bridges: the main and provincial roads. */
