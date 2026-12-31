@@ -121,11 +121,14 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // at Vezzano (-19248, -3828), low before, and 1442181029's and 1442181030's at Pontremoli
   // (-19393, 23430) and (-19366, 23433), crowded before, are buried now. Five bores by such ends draw
   // 2 to 5 wall triangles more or fewer (walls 69901 -> 69892).
+  // With a road tunnel mouth's grid claim holding its core's round end at its approach's levels
+  // (`mouthClaim`), the ground over Via Penten's 11 m service bore 374689574 at (-16432, -5568)
+  // rises up to 0.2 m, and it draws 41 wall triangles, not 30 (walls 69892 -> 69903).
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 578,
     passages: 235,
     metres: 22239,
-    walls: 69892,
+    walls: 69903,
     mouths: 629,
     portals: 97,
     heads: 67,
