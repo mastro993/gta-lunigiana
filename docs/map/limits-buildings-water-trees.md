@@ -115,10 +115,14 @@ manual charts the riparian woods as one, most of it alder, so a poplar wood's 60
 and 15% broadleaf and a willow scrub's 80% willow are design values that keep its main tree over
 half. `trees.map-test.ts` holds each type of 5,000 trees or more to its shares within 2 points. The
 type outranks the riparian rule and the land cover: a tree on a bank in a mapped oak wood is an oak
-or what else its type holds. The holm oak draws as the deciduous oak, bare in winter where the real
-one is green, and the hop-hornbeam, the alder, the robinia and the hazel as chestnut, since the game
-has no kind for them; the Scots pine draws as pine. A tree in Liguria off the mapped woods (a
-town's, a hedgerow's, a shrubland's) follows the rule below.
+or what else its type holds. The holm oak, evergreen, is a kind of its own where the survey names
+it: half the trees of a holm-oak wood, and the second tree of a pine wood "var con leccio" (PC10A,
+PC30A). Two variants share a type with woods of another second tree, so they draw as those do: a
+hop-hornbeam wood with holm oak (OS20A, 58 ha of the Ligurian parts' polygons) draws its oaks
+deciduous, as the hop-hornbeam woods with downy or mixed oaks, and a holm-oak wood with downy oak
+(LE20C, 52 ha) holds the holm-oak woods' 2% of it. The hop-hornbeam, the alder, the robinia and the
+hazel draw as chestnut, since the game has no kind for them; the Scots pine draws as pine. A tree in
+Liguria off the mapped woods (a town's, a hedgerow's, a shrubland's) follows the rule below.
 
 ### Everywhere else
 
@@ -138,12 +142,16 @@ snags, 7.2% of its trees, are drawn where the seed falls, not where the dead sta
 
 ## Some names only exist on addresses
 
-A street names one OSM way, the one most of its addresses stand by within 100 m (by the nearest
-vertex, not segment), so a street drawn as several ways names one of them, and a way two streets
-vote for goes to the one with more votes; an address over 100 m from its road names nothing, and
-a street most of whose addresses stand by a path (a sidewalk, a lane OSM leaves unnamed) names no
-way ([Features: roads, rail, barriers, POIs](features-roads.md)). Culverted waterways are dropped,
-but under a CTR rail bridge; at-grade crossings imply a culvert instead.
+A street names the OSM way most of its addresses stand by within 100 m (by the nearest vertex, not
+segment), and each other way more than half of whose votes, 2 or more, are its. A way of a street
+drawn as several ways stays unnamed where only one of its addresses stands by it, or where no
+street holds more than half of its votes, and the driveways that reach a street's houses take its
+name, since the vote reads the nearest vertex. A way two streets vote for goes to the one with more
+votes, an address over 100 m from its road names nothing, and no address names a path or steps (a
+sidewalk, a lane OSM leaves unnamed, a stair)
+([Features: roads, rail, barriers, POIs](features-roads.md)).
+Culverted waterways are dropped, but under a CTR rail bridge; at-grade crossings imply a culvert
+instead.
 
 ## The named streams' width is a guess
 

@@ -58,14 +58,14 @@ test("the woods' leaves: beech greens up the slopes about 2 days per 100 m from 
   assert.ok(south < 102 - 7, `day ${south} at 38 N`)
 })
 
-test("the woods' leaves: in winter a beech, a broadleaf, a poplar or a willow is bare and a marcescent oak holds its dead leaves, at every height; conifers, pines and olives keep theirs all year", () => {
+test("the woods' leaves: in winter a beech, a broadleaf, a poplar or a willow is bare and a marcescent oak holds its dead leaves, at every height; conifers, pines, olives and holm oaks keep theirs all year", () => {
   const january = seasonOn(on(15))
   for (const z of [0, 300, 800, 1200, 1700]) {
     for (const kind of ["beech", "broadleaf", "poplar", "willow", "oak"])
       assert.equal(leavesOf(january, kind, z, 0, false), "bare", `${kind} at ${z} m`)
     assert.equal(leavesOf(january, "oak", z, 0, true), "dead")
     for (const day of [15, 180, 350])
-      for (const kind of ["conifer", "pine", "olive"])
+      for (const kind of ["conifer", "pine", "olive", "holm"])
         assert.equal(leavesOf(seasonOn(on(day)), kind, z, 0, false), "leafy")
   }
   // Midsummer: every crown in leaf, up to the map's highest ground, however late its draw.

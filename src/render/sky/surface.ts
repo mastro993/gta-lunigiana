@@ -169,7 +169,7 @@ const GUST_FRONT = { wavelength: 40, jitter: 0.6 } as const
 const FRONT_PER_M = (2 * Math.PI) / GUST_FRONT.wavelength
 /** `rollGusts` wraps the front's phase on this, rad of the first gust: both gusts turn whole times in it. */
 const FRONT_WRAP = 2 * Math.PI * GUST_TURNS[0]
-/** How far a tree bends against a broadleaf in leaf: an evergreen (a conifer, pine or olive) half as far, a bare deciduous tree's branches half as far again (design values). */
+/** How far a tree bends against a broadleaf in leaf: an evergreen (a conifer, pine, olive or holm oak) half as far, a bare deciduous tree's branches half as far again (design values). */
 const BENDS = { evergreen: 0.5, bare: 1.5 } as const
 
 /** GLSL both stages share: the sim's lattice hash and value noise, the snow edge, the cloud field. */
