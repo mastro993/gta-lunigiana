@@ -30,9 +30,11 @@ sky store `SkyView`, and the dev trains store `TrainView`:
 ## Clock, death and loading screens
 
 - The clock and weather readout (`src/hud/clock.ts`, `.when` in `index.html`): `#hud-clock`, a
-  `<time>`, shows Rome's time as a 24-hour "HH:MM" (`clockText`), and `#hud-weather` (`lang="en"`)
-  the sim's word for the weather where the player stands and the air's temperature at the ground
-  under them, to the whole degree ("Rain · 9 °C", `weatherText`). The ground's height is looked up
+  `<time>`, shows Rome's time as a 24-hour "HH:MM" (`clockText`), and `#hud-weather` the Italian
+  word for the sim's weather where the player stands, the sim's English word in small type beside
+  it (`lang="en"`), and the air's temperature at the ground under them, to the whole degree
+  ("Pioggia rain · 9 °C", `weatherReadout`); a window too narrow for it on one line wraps it, the
+  temperature whole, rather than squeeze the place beside it. The ground's height is looked up
   with the place names, after 2 m of movement; the DOM is touched only when a text changes; neither
   is a live region, so screen readers are not told every minute. The top row is a three-column
   grid (`.top`: place, clock, and an empty right column), so the clock stays at the screen's
@@ -42,8 +44,12 @@ sky store `SkyView`, and the dev trains store `TrainView`:
 - Killed (mode `dead`), the HUD darkens the screen, the minimap included, and shows "Sei morto"
   (`#hud-wasted`, an alert, so screen readers announce it), fading in over 1 s (at once under
   `prefers-reduced-motion`), until the player is back at the start; the touch controls hide all but
-  ↺ and ↻, as on a keyboard only Q and E still act on the game; the full map (M, or a tap on the
-  minimap) and the settings (Esc) still open.
+  ↺ and ↻, as on a keyboard only Q and E still act on the game; the full map (M, Select, or a tap on the
+  minimap) and the settings (Esc or Start) still open.
+- While the player's last input came from a gamepad (`PlayerView`'s `gamepad`) the prompt names its
+  buttons (`PROMPT_KEYS` in `src/hud/hud.ts`: Y, B, D-pad ↑ for F, G, I). The class `gamepad` on
+  the page has hud.css show its hints on the full map and on Resume, and a ring round the control in
+  focus in the settings.
 - Waiting for a tile ([Host loop](host-loop.md#host-loop)), after 300 ms `hud.loadingMap` shows "Loading map…"
   (`#hud-loading`, `role="status"`, so screen readers hear it politely), in the prompt's panel above
   the prompt; the frame is not drawn meanwhile, so the HUD keeps its last text.
@@ -113,7 +119,9 @@ sky store `SkyView`, and the dev trains store `TrainView`:
 - The settings (`src/hud/settings.ts`), in every build: Esc opens and closes them, except that
   Esc closes the full map first while it is open, and does nothing on the title card. In mobile
   mode the pause button (`#hud-pause`, II, top right) opens them, and Resume
-  closes them; the button gives up focus before the dialog opens, so closing it does not leave
+  closes them. A gamepad's Start opens and closes them too, its D-pad or stick steps the focus
+  through their controls, passing a disabled one over (`step`), and A clicks the one in focus
+  (`pick`, [The gamepad's menus](host-loop.md#the-gamepads-menus)). The pause button gives up focus before the dialog opens, so closing it does not leave
   focus on the button for Space (the handbrake) to click again. The title stays at the top and
   Resume at the foot, and the body between them (the sections and the data credits) scrolls when
   the screen is short, so Resume is always one tap away (a touch screen has no Esc): on an
@@ -163,9 +171,10 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   (`src/hud/hud.ts`) skips the sim update and `main.ts` skips the frame
   (no world render, so actors do not jitter between `PrevPose` and `Pose`, and no audio tick) and
   suspends the AudioContext (`speaker.pause`). With no update the game clock stops too. Each
-  skipped update drains the controls' press edges, keys and touch, and so does waking the loop, which
+  skipped update drains the controls' press edges, every device's, and so does waking the loop, which
   rests while a paused frame has nothing to do, so a key tapped on the map (F,
-  Enter) does nothing on resume, while a key held through the pause is still held.
+  Enter) does nothing on resume, while a key held through the pause is still held
+  (a gamepad's button must be pressed again).
 ## Dev builds: the debug menu and its stores
 
 - The debug menu exists in dev builds only: `main.ts` loads it inside its `import.meta.env.DEV`
@@ -230,15 +239,15 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   prompt: the action
   button shows its verb, without the vehicle. The card trades its key list for three touch hints and
   "Tap to play", and hides on the tap's click, not its press, so the click cannot land on the
-  minimap under it. The keyboard keeps working. In headless Chrome emulating an 844 × 390 phone at 3× on an
+  minimap under it. The keyboard and a gamepad keep working. In headless Chrome emulating an 844 × 390 phone at 3× on an
   M4 Pro, the view was 633 × 293 texels (270 texels tall) and ran at 60 fps with no frame over 30
   ms while the stick was held. Since [ADR 0016](../adr/0016-a-picture-540-texels-tall.md) that phone
   draws 1266 × 585 texels, four times as many, which no phone has been timed at; no real phone has
   been measured.
 - Touch controls (`src/hud/touch.ts`, `#hud-touch`): Ritmo's `Touch` tracks the fingers on the
   canvas. On foot, a thumb on the left half brings the stick under it (full tilt at 56 px), and
-  Run shows on the right. In a car the stick goes, and buttons hold the arrow keys like the
-  keyboard: ◀ and ▶ on the left steer, Gas and Brake take the bottom right, and Hand brake, the
+  Run shows on the right. In a car the stick goes, and buttons take
+  its place: ◀ and ▶ on the left steer, Gas and Brake take the bottom right, and Hand brake, the
   action button and Horn a row above them. In a train, which has no steering, ◀ and ▶ hide
   (`draw` sets `data-vehicle` to the view's vehicle `kind`, and hud.css hides `.steer` under
   `train`); the rest stay. The action button shows only when it would act; ↺ and ↻ only out of a
@@ -246,8 +255,9 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   the turn and pause buttons, including when the page is rotated. The zones are read from the drawn
   buttons on every snapshot and every new touch, so they follow hud.css, the mode and the vehicle:
   a control they hide is
-  `null`, and `Touch` lets go of it under a thumb that stays down, so its key releases once.
-  `withTouch` turns them into keys ([Input](host-loop.md#input)).
+  `null`, and `Touch` lets go of it under a thumb that stays down, so its button releases once
+  and the stick reads 0. They are one of the devices merged into the player's input
+  ([Input](host-loop.md#input)).
 - Landscape only: a phone held upright lays the page out sideways (`width: 100dvh`, the height
   Safari's toolbars leave) and turns it a quarter clockwise, to be held sideways (hud.css). The
   renderer and the full map size to the page's box, not the window, and each touch is turned back

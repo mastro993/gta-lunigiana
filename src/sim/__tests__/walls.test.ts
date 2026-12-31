@@ -37,6 +37,7 @@ import {
 import type { Regime } from "../sky/regimes.ts"
 import { parkedCar, pedestrian } from "../spawning.ts"
 import { BACK_GAP, HONK_STEPS } from "../systems/traffic.ts"
+import { press } from "../testing-controls.ts"
 import {
   BATTISTI,
   battistiTraffic,
@@ -50,7 +51,6 @@ import {
   LOOK,
   MID,
   ON_BATTISTI,
-  press,
   rolling,
   start,
   TOWARD,

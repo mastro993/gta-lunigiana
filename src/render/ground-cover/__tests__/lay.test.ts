@@ -9,7 +9,8 @@ import { anchorOf, reachOf } from "../../../sim/map/kinds.ts"
 import { type Surface, surfaceAt } from "../../../sim/map/surface.ts"
 import { tilesOver, tileVectors } from "../../../sim/map/tiles.ts"
 import { daysFromCivil, DAY, utcFromRome } from "../../../sim/sky/calendar.ts"
-import { ROCK_NORMAL_Y, snowCoverAt } from "../../../sim/sky/local.ts"
+import { MOST_SNOW_ASPECT } from "../../../sim/sky/climate.ts"
+import { FEATHER, ROCK_NORMAL_Y, snowCoverAt } from "../../../sim/sky/local.ts"
 import { CHUNKS, chunkCells, chunkOf } from "../../chunks.ts"
 import { terrainNodeY, terrainY, yOf, zOf } from "../../ground.ts"
 import { BED } from "../../rail.ts"
@@ -17,7 +18,7 @@ import { COVER_LOOK, cellSlope, shade } from "../../terrain.ts"
 import { vectorsAround } from "../../testing.ts"
 import { trackNear } from "../../track-index.ts"
 import { Blockers, type Cells } from "../blockers.ts"
-import { freeScratch, KINDS, type Kind, type Laid, layCover } from "../lay.ts"
+import { CODE, faceSteps, freeScratch, KINDS, type Kind, type Laid, layCover } from "../lay.ts"
 import { flowerFront } from "../material.ts"
 import { decode, flowerOpen, sinkOf } from "./mirror.ts"
 
@@ -349,20 +350,27 @@ test("a flower is open from 10 April at sea level, 5 days later per 100 m up, fo
   assert.ok(!flowerOpen(flowerFront(june24 - DAY), yOf(1500), 7))
 })
 
-test("ground cover by Monzone station: a tuft on a north face sinks under snow as far as the terrain shows snow there", () => {
+test("ground cover by Monzone station: a tuft on a north face sinks under snow as far as the terrain shows snow there, under December's deepest snow aspect", () => {
   const north = SPOTS.filter((s) => s.kind === "tuft" && decode(s.code).north > 0.3).slice(0, 200)
   assert.ok(north.length > 20, `${north.length} tufts on north faces`)
+  // The code holds the face's north part to half a step (`CODE.north`), which moves the snow's edge by that times the snow aspect
+  // (2.8 m under December's) and the cover by up to 1.5 / (2 FEATHER) of it a metre, where it fades fastest: 0.21.
+  const off =
+    ((1.5 / (2 * FEATHER)) * CODE.north.span * MOST_SNOW_ASPECT) / faceSteps(CODE.north.bits) + 0.01
   for (const s of north) {
     const z = zOf(s.h),
       face = facingAt(s.x, s.y, z)
     assert.ok(face.north > 0.25)
-    for (let line = z - 600; line <= z + 400; line += 5) {
-      const terrain = snowCoverAt(line, s.x, s.y, z, () => face),
-        sink = sinkOf(s.code, s.x, s.y, s.h, line)
-      assert.ok(Math.abs(sink - terrain) < 0.12, `${sink} against ${terrain} at ${line} m`)
+    for (let line = z - 600; line <= z + 1000; line += 5) {
+      const terrain = snowCoverAt(line, s.x, s.y, z, {
+          facingAt: () => face,
+          aspect: MOST_SNOW_ASPECT,
+        }),
+        sink = sinkOf(s.code, s.x, s.y, s.h, line, MOST_SNOW_ASPECT)
+      assert.ok(Math.abs(sink - terrain) < off, `${sink} against ${terrain} at ${line} m`)
     }
     // Wholly under the snow where it lies fully, untouched below its edge.
-    assert.equal(sinkOf(s.code, s.x, s.y, s.h, z - 1000), decode(s.code).settles)
-    assert.equal(sinkOf(s.code, s.x, s.y, s.h, z + 1000), 0)
+    assert.equal(sinkOf(s.code, s.x, s.y, s.h, z - 1000, MOST_SNOW_ASPECT), decode(s.code).settles)
+    assert.equal(sinkOf(s.code, s.x, s.y, s.h, z + 1000, MOST_SNOW_ASPECT), 0)
   }
 })

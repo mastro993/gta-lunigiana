@@ -1,8 +1,10 @@
 # Driving: physics and vehicle models
 
-Every vehicle is driven by its physics, whoever is at the wheel. `PlayerDrive` maps the keys to
-the car's `CarInput`: throttle = up − down, steer = left − right (left turns counter-clockwise),
-and Space for the handbrake. `VehiclePhysics` (`systems/physics.ts`) moves every vehicle, player or
+Every vehicle is driven by its physics, whoever is at the wheel. `PlayerDrive` maps the controls
+to the car's `CarInput` through `driveOf` (`src/sim/controls.ts`): throttle = gas − brake, steer =
+left − right (left turns counter-clockwise), and the handbrake. A key or a touch button works in
+full; with none held, a gamepad's triggers and stick work as far as they are pushed, the triggers
+from a tenth of their travel on (`TRIGGER_REST`: a worn one never quite reads 0). `VehiclePhysics` (`systems/physics.ts`) moves every vehicle, player or
 AI, from its `CarInput` and its model's data in `src/sim/vehicles.ts`. Nothing about the handling
 is tuned per model: top speed, acceleration, braking, grip and tipping follow from the masses,
 dimensions, engines, gears and tyres. The handling knobs ([Handling](handling.md#handling)) scale that data
