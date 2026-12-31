@@ -75,7 +75,7 @@ export const paceOf = (look: Look): { readonly walk: number; readonly run: numbe
 export const FLEE_TIME = Clock.duration(STEP, 4)
 /** Walkers aim this far ahead along their lane, m. */
 const LOOK = 1.5
-/** Making less than this share of the wanted speed along the lane counts as blocked. */
+/** Making less than this share of the wanted speed along its way counts as blocked. */
 const PROGRESS = 0.5
 /** Every this long blocked, a walker tries the other verge, then turns back. */
 const BLOCKED_STEPS = Clock.steps(Clock.duration(STEP, 0.5))
