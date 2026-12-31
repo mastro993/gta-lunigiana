@@ -4,9 +4,11 @@ import { test } from "node:test"
 import { groundZ } from "../../../sim/map/ground.ts"
 import { MAP } from "../../../sim/map/index.ts"
 import { CROSSINGS } from "../../../sim/rail/crossings.ts"
+import { serviceShare } from "../../../sim/rail/dynamics.ts"
 import { LINES, pointAt } from "../../../sim/rail/lines.ts"
 import { TRAINS } from "../../../sim/rail/models.ts"
 import { railBridge, RIOLO } from "../../../sim/rail/testing.ts"
+import type { TrainMotionValue } from "../../../sim/schema.ts"
 import { axesAt, followYaw } from "../../../sim/view.ts"
 import { dbToGain, gainToDb, panOf, spreading } from "../../acoustics.ts"
 import { skyAt } from "../../index.ts"
@@ -94,6 +96,38 @@ test("a train's brakes squeal braking to a stand, not at speed", () => {
   assert.ok(director.held().has("brakes:1"))
   director.hear(world(beside(OPEN, 15), { trains: [train(1, OPEN, { v: 12, brake: 0.6 })] }))
   assert.equal(director.held().has("brakes:1"), false)
+})
+
+test("a train's brakes hiss once as they release from holding it, from its wheels: not while they hold, nor easing off a light brake", () => {
+  const hold = serviceShare(TRAINS.atr220),
+    director = rig(),
+    near = beside(OPEN, 15)
+  const hear = (motion: Partial<TrainMotionValue>, id = 1) =>
+    director.hear(world(near, { trains: [train(id, OPEN, motion)] }))
+  hear({ brake: hold })
+  hear({ brake: hold })
+  assert.equal(director.take("airBrake").length, 0, "held at a stand")
+  hear({ brake: hold - 0.01, power: 0.01 })
+  const [hiss, ...more] = director.take("airBrake")
+  assert.ok(hiss !== undefined && more.length === 0 && hiss.at.gain > 0)
+  // From where its wheels roll.
+  const ears = { ...near, z: groundZ(near.x, near.y) + 1.6, vx: 0, vy: 0, right: axesAt(0).right },
+    wheels = rollingOf(ears, train(1, OPEN))!.source
+  assert.ok(Math.abs(hiss.at.pan - panOf(wheels.x - ears.x, wheels.y - ears.y, ears.right)) < 1e-9)
+  hear({ brake: hold / 2, power: 0.3 })
+  hear({ brake: 0, power: 0.6 })
+  assert.equal(director.take("airBrake").length, 0, "once per release")
+  // The AI driver easing off a tenth of the emergency rate at speed vents nothing; nor does a train first heard releasing.
+  hear({ v: FAST, brake: 0.1 })
+  hear({ v: FAST, brake: 0.05 })
+  hear({ brake: hold / 2 }, 2)
+  assert.equal(director.take("airBrake").length, 0)
+  // The player's own train vents through its cab.
+  const cab = rig()
+  for (const brake of [hold, 0])
+    cab.hear(world(beside(OPEN - 2.5, 0), { trains: [train(1, OPEN, { brake }, true)] }, 1))
+  const [own] = cab.take("airBrake")
+  assert.ok(own !== undefined && own.at.cutoff <= 1200, JSON.stringify(own?.at))
 })
 
 test("in a train's cab the ears ride over its rails, on a rail bridge 20 m over the valley too, behind the cab", () => {

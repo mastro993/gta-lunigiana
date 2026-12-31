@@ -199,8 +199,14 @@
   `MOST_DB.trainHonk`, 2 dB, at any distance under about 60 m: inside the sealed cab it is louder
   than beside the train. Holding it to that cap too would put the cab under the outside, as a
   real sealed cab is.
-- **No train doors, no bridge boom, no flange squeal on curves, no air-brake hiss:** getting into a
-  train's cab plays nothing, a steel or masonry bridge rings no differently, and curves are silent.
+- **No train doors, no bridge boom, no flange squeal on curves:** getting into a train's cab plays
+  nothing, a steel or masonry bridge rings no differently, and curves are silent.
+- **A train's brakes vent as a bus's do.** Released from holding it, they play the bus's sigh at
+  the bus's level (`LEVELS.airBrake`, Reg. (EU) 540/2014's limit): no train's brake vent is
+  measured or limited, and TSI Noise limits only the air dryer's exhaust (85 dB(A) LpAFmax at
+  7.5 m). Only a release from the full service step or more vents: easing off a lighter brake,
+  which on a real train vents a little too, plays nothing, nor does the air dryer purging as the
+  train stands.
 - **A train's crash is the truck's body on steel** (`TRAIN_BODY`, `STEEL` in `src/audio/rail.ts`)
   until a train's own is judged by ear; a crash's mass is held to 30 Panda masses, so 108 t plays
   as a laden truck.
@@ -238,7 +244,7 @@ Where to tune:
 | `src/audio/speech/` | the lexicon, fillers, gibberish weights and `PROFANE` (`lines.ts`); timing, tempo, F0, tract and voice quality, the yell (`plan.ts`); the synth's bandwidths, glides and noise levels (`render.ts`) |
 
 For trains and crossings: TSI Noise, Reg. 1304/2014 (a diesel unit's starting and pass-by
-limits), TSI HS RST 2008/232 and EN 15153-2 (the horn's tones and level), UIC 644, RFI's
+limits, the air dryer's exhaust), TSI HS RST 2008/232 and EN 15153-2 (the horn's tones and level), UIC 644, RFI's
 Regolamento Segnali art. 5 and 7 (when a driver whistles, the alarm), DPR 495/1992 art. 186 (the
 bell heard from 100 m), the Wegh eLCSP data sheet (the bell's 90 dB at 1 m), a Commons recording
 of an Italian crossing's bell (CC BY-SA 4.0, measured for its partials and stroke, not shipped),

@@ -179,6 +179,10 @@ before the pan, and a panned one lower):
   then the train pulling away, its power packs rising to −26.5 dB and its wheels to −22.9 as it
   passed, under −60 dB 20 s later. The meter read −35 to −41 dBFS meanwhile, the street's traffic
   and the Lucido as loud.
+- a train's brakes venting, on Monzone's platform 3.5 m from the track (`?seed=1` at noon): the
+  train dwelling there released its brakes after 50 s, one sigh at 4.6 dB over gain 1 from its
+  wheels' place. The meter's median rose from −25.7 dBFS over the 3 s before to −19.8 for the
+  0.6 s it lasted, then to −13.0 as the power packs spooled up.
 
 ## The weather and the limiter
 

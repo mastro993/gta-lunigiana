@@ -83,7 +83,9 @@ export const LEVELS = {
   ignition: { db: 85, rMin: 1 },
   honk: { db: 116, rMin: 2 },
   // A bus's brakes venting as it stands: Reg. (EU) 540/2014 Annex V allows the vent after the service and parking brakes 72 dB(A)
-  // at 7 m from the body, 89 at 1 m (a limit, not a measurement), from valves along its underside.
+  // at 7 m from the body, 89 at 1 m (a limit, not a measurement), from valves along its underside. A train's brakes releasing
+  // vent the same way and borrow it, the nearest analogue: no train's brake vent is measured or limited (TSI Noise,
+  // 1304/2014, limits only its air dryer's exhaust, 85 dB(A) LpAFmax at 7.5 m standing).
   airBrake: { db: 89, rMin: 1.5 },
   step: { db: 62, rMin: 0.5 },
   melee: { db: 74, rMin: 0.65 },
