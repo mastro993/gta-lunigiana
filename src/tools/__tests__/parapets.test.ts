@@ -5,6 +5,7 @@ import type { RoadClass } from "../../sim/map/kinds.ts"
 import { gridGround, levelOn } from "../build-ground.ts"
 import type { RoadF } from "../features.ts"
 import { segDist2 } from "../geometry.ts"
+import { LINK } from "../mouth-links.ts"
 import { parapets } from "../parapets.ts"
 import type { Grid } from "../terrain.ts"
 import { parapetFaults, type ShippedRoad } from "./parapets.ts"
@@ -307,7 +308,7 @@ test("parapets: each piece within 0.1 m of its deck's top all along it, and a de
 // through 2.2 m at grade, and nothing walled that piece: a car drove off it into the river.
 test("parapets run on along a mouth link to its tunnel's mouth, joined to its deck's, and along no piece a vehicle stands on whole", () => {
   // A 3.4 m deck along y 0 to x 20 over the valley, a 5 m road at grade on the bank from there into
-  // a 5 m tunnel at x 22.2 (or x 23, past the shortest vehicle's length).
+  // a 5 m tunnel at x 22.2 (or 0.1 m past the shortest vehicle's length, LINK).
   const linked = (mouth: number) => [
     road(
       5,
@@ -372,7 +373,7 @@ test("parapets run on along a mouth link to its tunnel's mouth, joined to its de
     )[0]!,
     /^unclassified mouth link 6: open where no road on its level reaches it/,
   )
-  // A piece 3 m long is a road at grade: nothing walls it.
-  const longer = build(linked(23), bank)
+  // A piece longer than LINK is a road at grade: nothing walls it.
+  const longer = build(linked(20 + LINK + 0.1), bank)
   assert.deepEqual(levelsAt(longer.walls, longer.levels, 21.5, 2.75), [])
 })

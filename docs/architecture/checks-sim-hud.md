@@ -89,6 +89,10 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   residential road under it, either way, stays on the deck (before, it dropped 8 m onto that
   road), and a traffic car on that road passes under it (with the parapets meeting every level,
   it stops 9.1 m off the deck's centreline).
+- `src/sim/__tests__/mouth-link.long-test.ts` (the mouth link at Gragnola, found by geometry, the
+  road at grade nearest (−1813.3, 3315.4)): a Panda and an Ape driven off its sides square on and
+  back toward its deck at 45°, either side, stay on its level (before, they dropped up to 5.5 m into
+  the Lucido, [Mouth links](../map/walls.md#mouth-links)).
 - `src/sim/__tests__/tunnels.test.ts` (bore walls, issue #265, in the SR445's straight tunnel
   south-east of Gragnola, 552592651): a Panda and a bus with their sides 0.5 m into the kerbs,
   either side, from just inside its east mouth, drive on along the floor with no impact (before,

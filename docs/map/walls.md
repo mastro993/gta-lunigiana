@@ -1,6 +1,6 @@
 # Collision walls
 
-Modules: `walls.ts`, `parapets.ts`, `bore-walls.ts`, `deck-walls.ts`.
+Modules: `walls.ts`, `parapets.ts`, `mouth-links.ts`, `bore-walls.ts`, `deck-walls.ts`.
 
 Walls are segments of at most 16 m. Blocked 4 m cells are traced with marching squares and
 simplified (Douglas–Peucker, 1.5 m tolerance); a cell whose centre lies outside the play area is
@@ -17,7 +17,7 @@ majority-filtered (3 × 3) so the walls follow slopes, not single-cell bumps.
 | `guard_rail` barriers, and `breakwater` ones (a breakwater's or a groyne's outline) | no | no | yes |
 | The play area's outline (each ring's edges in ring order, 64 m pieces) | yes | no | yes |
 | Road-exit caps (4 m in along the road, where drivable roads leave the area: across its carriageway and 1 m past, but on no other drivable road's carriageway, `exit-caps.ts`) | no | no | yes |
-| Bridge parapets (w/2 + 0.25 m each side of a drivable bridge's deck, where `lines.ts` draws them, each at its deck's level; open where a road on the deck's own level reaches them: a junction on the deck, the next piece of the same bridge, a road or tunnel carrying on from it, and the inside of the deck's own bends, where one segment's piece runs on across the next one's carriageway) | no | no | yes, on the deck's level |
+| Bridge parapets (w/2 + 0.25 m each side of a drivable bridge's deck, where `lines.ts` draws them, each at its deck's level; open where a road on the deck's own level reaches them: a junction on the deck, the next piece of the same bridge, a road or tunnel carrying on from it, and the inside of the deck's own bends, where one segment's piece runs on across the next one's carriageway; and on along a mouth link to its tunnel's mouth, [Mouth links](#mouth-links)) | no | no | yes, on the deck's level |
 | Bore walls (w/2 + 1 m each side of a road tunnel's carriageway, `BORE_KERB`, where `bores.ts` draws its walls, each at its floor's level; round the outside of each bend and round each joint or fork of bores, out to the narrowest one's walls, and across each end of a bore at a joint or on a bore running on through; open where a road on the floor's level reaches them, a bore's room out to its walls, a joint's disc or another road's carriageway: the inside of a bend, a junction in the tunnel, the next bore at a joint, a ramp beside it; and where the hill over them stands 0.25 m or less over the floor, where none is drawn; ending at each mouth) | yes, up to 1.75 m under the highest floor by each (`WALK_SINK`), on its level over a road 2 to 3.85 m under it | no | yes, on the floor's level |
 | A path's or steps' bridge's indoor end 2 m or more over the ground (`lift-ends.ts`, issue #247), unless another such bridge goes on from it: at a lift whose shaft the map does not draw, across it 0.35 m past its last point and 2 m back along both sides, at the deck's level (the goods lifts' bridges 838329916 and 838329918 by Pontremoli end about 23 and 17 m up, and a walker went on off them) | yes, on the deck's level | no | yes, on the deck's level |
 | The low space under a road bridge's deck ([Walls under the decks](walls-under-decks.md)), on the ground's level | where the deck's underside stands under 1.8 m over the ground | no | under 2.65 m |
@@ -182,6 +182,23 @@ edge in traffic, where that parapet took its turning room before; and on Cesena 
 parapets along 137735208's 200 m deck split into 15.4 m walls where gaps cut them into 9.5–14.8 m
 ones, so their ends lie up to 0.05 m nearer or farther from the centreline, and the truck's lane
 there is 1.45 m off it both ways, not 1.2 m one way.
+
+### Mouth links
+
+A deck's parapets run on along a mouth link to its tunnel's mouth (`mouth-links.ts`, `parapets.ts`):
+a drivable road at grade, no longer than the shortest vehicle (`LINK`, the Ape's 2.9 m), from a
+drivable bridge's end to a drivable tunnel's mouth (a building passage's too), that no other road
+meets at its ends or along it. Any vehicle on one stands on the deck or in the tunnel too, so the
+piece is the joint of the two, where OSM ends the bridge at its abutment and starts the tunnel at
+its portal or its house's wall; a longer piece is a road at grade, with its own ground beside it.
+The link's parapets stand w/2 + 0.25 m off its line on both sides, each joined to the deck's on its
+side from the point of it the link's half-width back from the deck's end, as far as a link wider
+than its deck reaches back over the deck and opens its parapet. The link, its deck and its tunnel
+open none of them, as the three are one way through; any other road on the link's level that
+reaches them does. Each takes the link's surface at its middle, to 0.1 m. Before, nothing walled
+the 2.2 m at grade between Via Borgo Lucido's bridge over the Lucido at Gragnola (140780476) and the
+passage under a house it runs into: the bridge's parapets opened where the road carried on, the
+house stood beyond, and a car driven off the piece's side dropped up to 5.5 m into the river.
 
 ## Bore walls
 
