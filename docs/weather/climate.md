@@ -1,5 +1,32 @@
 # The climate model and national odds
 
+## Plausible weather, not a station's
+
+The weather is drawn at random to look and play plausibly for the map's latitude, heights and
+season, not to match the map's own stations: in the user's words, "we are making a game, not a
+simulation". A gap to a station, a region or a given year is not a fault to fix, so the climate
+stays national:
+
+- **Same latitude, same climate.** The place enters only through its latitude and heights, so two
+  maps at one latitude share a climate apart from height: Lunigiana (44.16 N) and Cesena (44.14 N)
+  get the same odds. A region's own weather is left out: the Po plain's and the Adriatic's colder,
+  drier and foggier winters and the Bora, a Tyrrhenian valley's milder winter, an inland Apennine
+  basin's colder one. A station's January mean can sit 1–2 °C off the national fit (Bologna Borgo
+  Panigale, 49 m: 3.3 °C against the model's 5.3; Pontremoli depuratore, 290 m: 5.5 against 4.5),
+  and the Ligurian Riviera's up to 5 °C over it.
+- **One day for the whole map.** One plan serves every height, so a summit gets the valley's wet
+  days, with more falling on them ([More precipitation higher up](#more-precipitation-higher-up)).
+- **National rows.** Fog is counted at lowland airports and taken by latitude, so a northern coast
+  gets the plain's fog and a southern basin little; strong wind is one lowland row for every
+  latitude, as exposure sets it more than latitude ([The national odds](#the-national-odds)).
+- **Design values where no licensed source counts.** The thunder days, the overcast days beyond the
+  rain days and a wet day's total by its class are design values ([The national
+  odds](#the-national-odds), [The day plan](day-plan.md#the-day-plan)). A wet day's total is the
+  same at every latitude and month, so a month's rain follows its rain days and classes.
+- **Snow held to bands.** The snowfall and the snow cover are held within a band of their targets
+  rather than fitted to stations ([Snow](calibration.md#snow)): the Apennines' at about two thirds of
+  Capozzi et al.'s, the Po plain's a little over today's.
+
 ## The climate model
 
 `src/sim/sky/climate.ts` holds Italy's climate as a small national model: the temperature normals
