@@ -292,7 +292,7 @@ feature of a layer: those checks are the map checks below.
   `src/sim/__tests__/index.long-test.ts` the `determinism` and `saves` replays and the 30 s traffic
   runs; `animals`, `population`, `people`, `parked` and `reactions` the minute-long village, farm and
   rural-road stands, the chats, the fill round a moving player, the drive across the map and the
-  quiet Gragnola; `aftermath`, `explosions`, `sky` and `water` the small-talk watch, the player dying
+  jump back to the start, and the quiet Gragnola; `aftermath`, `explosions`, `sky` and `water` the small-talk watch, the player dying
   in a wreck, the weather seed after a storm and the spate replay; `seams` and `parked-far`, whole;
   the `trains`, `trains-driving`, `trains-strikes`, `trains-traffic` and `trains-world` ones the
   railway's `Determinism.check`s and saves, its own stream, the whole line on dry and wet rail, the

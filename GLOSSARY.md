@@ -671,6 +671,10 @@ _Code_: `makeCaptionedSpeech` in `src/audio/director/captioned-speech.ts` · _Av
 The player falls at zero melee health and returns at the map start. At zero melee health, a pedestrian dies instead.
 _Code_: `Melee` and `Respawn` · _Avoid_: traffic knockdown (a vehicle's hit).
 
+**Jump**:
+The player put somewhere else in one step rather than moved there: back at the start after a death (`Respawn`), or by a dev teleport (`SetPlayer`).
+_Code_: `Jump` in `src/sim/schema.ts` · _Avoid_: teleport (the dev request alone), a vehicle's jump (leaving the ground)
+
 **Grudge**:
 A pedestrian's memory of the player who attacked, with the reaction delay and expiry. A pedestrian may retaliate or flee.
 _Code_: `Grudge` in `src/sim/schema.ts`
