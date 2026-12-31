@@ -147,6 +147,35 @@ test("a horn sounded in a road tunnel rings with the bore's reverb; in the open 
   assert.ok(walled.bore === 0 && walled.wet > 2.4, JSON.stringify(walled))
 })
 
+test("driving into a road tunnel, the own engine and tyres ring in its bore: up over its first 10 m to about the 3.4 dB measured in a car, their direct sound as in the open", () => {
+  const [open, ...inside] = [-20, 2, 5, 10, MIDDLE].map((d) => {
+    const director = rig(),
+      heard = there(bore(d), {}, true)
+    // Two frames, 2 s apart: the engine catches after its starter.
+    director.hear(
+      {
+        ...heard,
+        vehicles: heard.vehicles.map((v) => ({ ...v, vx: -ox * 16.7, vy: -oy * 16.7, rpm: 3000 })),
+      },
+      2,
+      2,
+    )
+    return ["engine:5", "tyres:5"].map((key) => {
+      const { gain, wet } = director.held().get(key)!.at
+      // The bore's return joins the direct sound, a fully wet send 12 dB under it, by the bore's share of the reverb.
+      return { gain, rise: 10 * Math.log10(1 + (wet * dbToGain(-12)) ** 2 * director.bore()) }
+    })
+  })
+  open!.forEach(({ gain, rise }, k) => {
+    assert.equal(rise, 0)
+    const rises = [rise, ...inside.map((heard) => heard[k]!.rise)]
+    rises.slice(1).forEach((r, i) => assert.ok(r >= rises[i]!, `${rises}`))
+    // The 172 m tunnel against the 120 m one of Ren et al. 2024.
+    assert.ok(Math.abs(rises.at(-1)! - 3.4) < 0.6, `${rises}`)
+    for (const heard of inside) assert.ok(Math.abs(gainToDb(heard[k]!.gain / gain)) < 0.5)
+  })
+})
+
 test("a horn in the listener's own bore comes along it, not over the hill: as loud as the same horn as far off in the open meadow, snow outside or not", () => {
   for (const d of [10, 30]) {
     const inBore = honk(bore(MIDDLE), bore(MIDDLE - d)),

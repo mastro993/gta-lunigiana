@@ -283,9 +283,19 @@ export const DELAY_FROM = 40
  * leaks out of every gap in the facades), 3 dB wetter per doubling of distance from `near` to `far` m:
  * along a street the reverberant field falls like a line source's, the direct sound like a point's
  * (Thomas et al. 2013). `cabin`× inside a vehicle, whose own noise masks the tail; `snow` of it gone under a full snow cover,
- * the street floor no longer reflecting (fresh snow's NRC is near 0.9).
+ * the street floor no longer reflecting (fresh snow's NRC is near 0.9). `seat` is the send of the own car's engine and tyres in a
+ * road tunnel, which the walls throw back at the car that drives them: the cabin 3.2 dB(A) louder, near the 3.4 measured in a car
+ * at 60 km/h in a 120 m tunnel (Ren et al. 2024, doi 10.3390/coatings14091213).
  */
-export const REVERB = { db: 8, ref: 10, near: 2.5, far: 40, cabin: 0.25, snow: 0.5 } as const
+export const REVERB = {
+  db: 8,
+  ref: 10,
+  near: 2.5,
+  far: 40,
+  cabin: 0.25,
+  snow: 0.5,
+  seat: 4,
+} as const
 
 /** An echo plays at least this many dB under the direct sound: a rock face's own reflection loss (places.ts). */
 export const ECHO_MIN_DB = 10

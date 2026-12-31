@@ -42,11 +42,13 @@
 - **The reverb is the listener's street or bore.** A source in a street or a tunnel heard from
   outside it plays dry: its tail, escaping through the street's or the portal's mouth, is left
   out. Every street shares one reverb time and every bore another (2.5 s, a starting value under
-  the 5.5–6.4 s of long road tunnels); only the send scales.
+  the 5.5–6.4 s of long road tunnels); only the send scales. The own car's engine and tyres ring as
+  loud in every road tunnel, where a cabin measured 3.4 dB(A) louder in one of 120 m and 6.6 in one of
+  5 km (Ren et al. 2024), and the player's own train's wheels, packs and brakes stay dry in a bore,
+  where trains' cabins measure 5–6 dB(A) louder (Choi et al. 2004).
 - **A wide deck keeps the rain off a road's deck only.** Rail bridges are not looked for (a
   track's deck is drawn 3.2 m across), nor a building's arcade or a loggia; a road
   tunnel's rain fades over a fixed 50 m and a deck's over 2 m in from its edge, whatever the wind.
-  The own engine and wheels stay dry in a bore as in a street, heard from the seat.
 - **A sound in a tunnel jumps as the listener crosses its mouth.** Only ears inside a bore hear a
   source in it along the bore; from just outside, the hill over the bore is its edge in the way. A
   horn 20 m into the SR445's tunnel goes from −14.7 dB at the mouth to +5.4 dB a metre in, so a car
@@ -265,7 +267,8 @@ Aulla welded into long rail).
 
 Sources for the numbers: ISO 9613-1 (air absorption) and ISO 9613-2 (ground effect, foliage),
 Maekawa's barrier chart (diffraction), Thomas et al. 2013 (reverb in streets and in the open),
-Picaut et al. 2005 (a street's reverb time), Huisman and Attenborough 1991 (forest reverb), Pieren
+Picaut et al. 2005 (a street's reverb time), Ren et al. 2024 and Choi et al. 2004 (a car's and a
+train's cabin in a tunnel), Huisman and Attenborough 1991 (forest reverb), Pieren
 and Wunderli 2011 (cliff echoes), Wunderli and Salomons 2009 (forest edges), ITU-R BT.1359 (audio
 lag), D.M. 20/03/1979 (the siren), CNOSSOS-EU (tyre rolling noise), Harmonoise D09 and Freitas et
 al. 2009 (tyres on a wet road), Osborne et al. 2021 and 2022 (a river's sound and its flow), van
