@@ -10,7 +10,18 @@ import { conditionsAt } from "../../../sim/sky/local.ts"
 import { place, providePlace } from "../../../sim/sky/place.ts"
 import { REGIME_SPECS } from "../../../sim/sky/regimes.ts"
 import { advanceWeather, initialWeather } from "../../../sim/sky/weather.ts"
-import { CABIN, dbToGain, gainToDb, mixGain, NIGHT_DB, SPEED_OF_SOUND } from "../../acoustics.ts"
+import {
+  absorptionAt,
+  airCutoff,
+  airLoss,
+  CABIN,
+  dbToGain,
+  EAR_HEIGHT,
+  gainToDb,
+  mixGain,
+  NIGHT_DB,
+  SPEED_OF_SOUND,
+} from "../../acoustics.ts"
 import { smoothstep } from "../../buffers.ts"
 import { skyAt } from "../../index.ts"
 import { ambienceAt, bells, owlsNear, streetAt } from "../../places.ts"
@@ -40,6 +51,7 @@ import {
   SOUTH,
   SPAWN,
   STREET,
+  wallHit,
   WEST_FLANK,
   world,
 } from "../testing.ts"
@@ -497,12 +509,12 @@ test("the usual wind the law was tuned for is a cloudy day's, a little over the 
 // regime's 8 m/s a car 20 m off was culled, though on foot it was heard 12 dB under its full gain.
 test("in a car the wind masks as it plays there, through the cabin: a car across the meadow is heard as on foot less the cabin's loss, in any wind", () => {
   for (const wind of [USUAL_WIND, 6, 8]) {
-    // Within 30 m: the meadow blows hard enough at 8 m/s that this car is culled from 35 m on foot as in the car (40 m was
-    // heard when the law counted from Fosdinovo's floor of 162.3 m), and two culled gains, 0/0, compare as NaN.
+    // Within 30 m: the meadow blows hard enough at 8 m/s that this car is culled from 40 m on foot as in the car, and two
+    // culled gains, 0/0, compare as NaN.
     for (const metres of [10, 20, 30]) {
       const engine = (inside: boolean) => {
         const director = rig(),
-          other = car(2, "panda", away(MEADOW, metres, SOUTH), { rpm: 3000, load: 0.5 }),
+          other = car(2, "panda", away(MEADOW, metres, SOUTH), { rpm: 4000, load: 1 }),
           mine = car(5, "panda", MEADOW, { mine: true })
         director.hear(
           world(
@@ -652,6 +664,53 @@ test("crickets sing in warm, dry air at the ears: on the meadow at 11 °C, not o
   // A cold air mass: 6 °C under the normal leaves a clear late-October morning under the crickets' 10 °C (7 °C on the meadow).
   assert.equal(crickets(MEADOW, { ...CALM, anomaly: -6 }), undefined)
   assert.equal(crickets(MEADOW, { ...raining(2), anomaly: 1 }), undefined)
+})
+
+test("a car revving 230 m across the meadow is heard through the air at the ears' temperature: duller on a frosty morning, its echo off rock fainter in hot air", () => {
+  const ground = groundZ(MEADOW.x, MEADOW.y),
+    usual = conditionsAt(MORNING.seconds, CALM, MEADOW.x, MEADOW.y, ground).celsius,
+    revving = car(1, "panda", away(MEADOW, ACROSS_MEADOW, SOUTH), FULL)
+  const cutoff = (celsius: number) => {
+    const director = rig()
+    director.hear(
+      world(MEADOW, { vehicles: [revving], weather: { ...CALM, anomaly: celsius - usual } }),
+    )
+    return director.held().get("engine:1")?.at.cutoff
+  }
+  // ISO 9613-1 at 70 % humidity over the 233 m down to the car: 2.6 kHz at 15 °C, 1.8 kHz at 0 °C, 2.0 kHz at 30 °C.
+  const r = Math.hypot(ACROSS_MEADOW, ground + EAR_HEIGHT - revving.z)
+  for (const celsius of [0, 15, 30])
+    assert.ok(
+      Math.abs(cutoff(celsius)! / airCutoff(r, absorptionAt(celsius)) - 1) < 0.001,
+      `${celsius} °C: ${cutoff(celsius)} Hz`,
+    )
+  assert.ok(cutoff(0)! < 0.75 * cutoff(15)!)
+  // A crash under the west flank's rock: its echoes' 1 kHz loss in the air grows from 0.0041 dB/m at 15 °C to 0.0074 at 30 °C.
+  const echoes = (celsius: number) => {
+    const director = rig(),
+      spot = WEST_FLANK,
+      at = away(spot, 10, SOUTH),
+      air = conditionsAt(MORNING.seconds, CALM, spot.x, spot.y, groundZ(spot.x, spot.y)).celsius
+    director.hear(
+      world(spot, {
+        vehicles: [car(1, "panda", at)],
+        happenings: [wallHit(at, 10)],
+        weather: { ...CALM, anomaly: celsius - air },
+      }),
+    )
+    const [direct, ...rest] = director.take("crash")
+    return rest.map((e) => ({
+      db: gainToDb(e.at.gain / direct!.at.gain),
+      way: (e.delay - direct!.delay) * SPEED_OF_SOUND,
+    }))
+  }
+  const mild = echoes(15),
+    hot = echoes(30)
+  assert.ok(mild.length > 0 && mild.length === hot.length)
+  mild.forEach(({ db, way }, i) => {
+    const extra = (airLoss(absorptionAt(30), 1000) - airLoss(absorptionAt(15), 1000)) * way
+    assert.ok(Math.abs(db - hot[i]!.db - extra) < 0.01, `${db - hot[i]!.db} dB against ${extra}`)
+  })
 })
 
 test("a bare wood stops rustling: out of leaf the wind and the rain sound only in its evergreens' crowns", () => {

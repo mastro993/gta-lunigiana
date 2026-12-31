@@ -2,12 +2,12 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import type { PlanValue } from "../../schema.ts"
-import { civilFromDays, DAY, daysFromCivil, utcFromRome } from "../calendar.ts"
-import { oddsAt, WET_PERSISTENCE } from "../odds.ts"
+import { civilFromDays, DAY } from "../calendar.ts"
+import { WET_PERSISTENCE } from "../odds.ts"
 import { providePlace, REFERENCE_PLACE } from "../place.ts"
 import { regimeAt } from "../plan.ts"
 import { type Regime, REGIME_SPECS } from "../regimes.ts"
-import { HOUR, PLACES, plans } from "./plans.ts"
+import { HOUR, monthOdds, PLACES, plans } from "./plans.ts"
 
 const DAYS_IN = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
@@ -21,7 +21,8 @@ const sky = (plan: PlanValue, counts: (regime: Regime) => boolean) =>
 const clearish = (regime: Regime) => REGIME_SPECS[regime].cloud <= 4 / 8
 const overcast = (regime: Regime) => regime !== "fog" && REGIME_SPECS[regime].cloud >= 7 / 8
 
-// Statistics of the plans alone, 300 years at each latitude: every event's days a month come out as the national table (oddsAt), the
+// Statistics of the plans alone, 300 years at each latitude: every event's days a month come out as the national table (the month's
+// mean of the day's odds, monthOdds), the
 // skies counted at 06 and 18 UTC, and the chain's persistence as the design's p11, each within its slack or four standard errors of
 // what 300 years can resolve, whichever is wider: some 300 checks would see one past three by chance.
 test("plan: over 300 years at 38, 42 and 45.5 N the days a month of rain, heavy rain, rainstorms, thunder, fog, strong wind and overcast, the clear-ish share and p11 are the table's", () => {
@@ -62,10 +63,7 @@ test("plan: over 300 years at 38, 42 and 45.5 N the days a month of rain, heavy 
       })
       let thunderYear = 0
       months.forEach((m, i) => {
-        const odds = oddsAt(
-            utcFromRome(daysFromCivil(2001, i + 1, 15) * DAY + 12 * HOUR),
-            where.lat,
-          ),
+        const odds = monthOdds(2001, i + 1, where.lat),
           per = DAYS_IN[i]! / m.days,
           label = `${where.lat} N, month ${i + 1}`
         // A month's days come in spells, which widens a binomial count's standard error by about half.

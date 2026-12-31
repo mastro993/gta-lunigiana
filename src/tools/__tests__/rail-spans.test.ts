@@ -157,7 +157,7 @@ test("keepSpans gives a stream at grade a culvert vertex both lines share, and r
 
 // Regression: OSM ends the Canale Manarola 4.5 m either side of the Pontremolese at (−14178, 11509), where its culvert under
 // the line (dropped, features.ts) begins, and its protected bed held the ground 4.54 m under the line; the Canale del
-// Piccardo, ended 0.45 m off the line at (−13423, 9190), stood 0.22 m deep on the rail bed in the 30 years' highest flood.
+// Piccardo, ended 0.45 m off the line at (−13423, 9190), stood 0.22 m deep on the rail bed in the design flood.
 test("clearOfTrack cuts a stream's dead end back off at-grade track: a wide one's bed and a cell's diagonal, a narrow one's water off the bed", () => {
   // A wide stream's margin is its protected bed's 1 m and a 4 m cell's diagonal (conflate.ts).
   const corner = 4 * Math.SQRT2,

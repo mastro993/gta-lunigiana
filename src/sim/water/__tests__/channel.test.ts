@@ -13,7 +13,7 @@ import { HERE, STATION } from "./station.ts"
 
 // Regression: the bed under the track was the rail bed the map build lays across a stream and the bank it raises beside it,
 // so the water stood on the track, and on the bed's edge beside two of its culverts even at the mean flow.
-test("channel: a stream crossing the track by Monzone station runs under it, through its culvert or under its deck: the rail bed stays dry at the mean, in a spate and in the 30 years' highest flood", () => {
+test("channel: a stream crossing the track by Monzone station runs under it, through its culvert or under its deck: the rail bed stays dry at the mean, in a spate and in the design flood", () => {
   checkBedDry(HERE, 3)
 })
 
