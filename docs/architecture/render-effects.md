@@ -37,8 +37,8 @@
   - Trails (`src/render/trails.ts`, Weather detail; [weather.md](../weather/look.md#what-it-looks-like)):
     each frame `DrawEffects` hands it every vehicle within the view's reach of the player that
     moves and stands on its wheels, with the ground under each wheel (`underfoot` over `airAt` and
-    `snowAspect`, the grip's `groundAt`, `surfaceAt` and `waterAt`, and `groundZ`). A vehicle whose wheels'
-    level (`wheelsAt`) stands over the ground under its middle by more than its springs' sag,
+    `snowAspect`, the grip's `groundAt`, `surfaceAt` and `waterAt`, and `groundZ`). A vehicle whose
+    wheels' level (`wheelsAt`) stands over the ground under its middle by more than its springs' sag,
     where a wheel there would carry no load, is in the air: it leaves nothing, and its tracks end
     there. From Low, a wheel on ground with at least
     0.1 of snow lays a point every 0.3 m or more into a second ring of 4,096 quads in the tyre
