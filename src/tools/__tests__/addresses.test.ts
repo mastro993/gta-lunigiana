@@ -120,3 +120,31 @@ test("nameFromAddresses: a way two streets vote for takes the one with more vote
   nameFromAddresses(osm, roads)
   assert.deepEqual(names(roads), [[1, "Via Fiorenzuola"]])
 })
+
+// Regression: a sidewalk, a crossing or a mountain path by the houses took their street, so the HUD,
+// which names paths by OSM's name alone, would have read "Via SS63 Passo del Cerreto" on a dirt path
+// (way 45317108) and "Via Strada Statale Aurelia" on another (711077942).
+test("nameFromAddresses: a path takes no name from addresses, and a street whose addresses stand by one names no road", () => {
+  const { osm, line, address } = extract()
+  line(
+    "1",
+    [
+      [0, 0],
+      [100, 0],
+    ],
+    { highway: "footway" },
+  )
+  line("2", [
+    [0, 30],
+    [100, 30],
+  ])
+  address("a", 30, 5, "Via Roma") // by the footway
+  address("b", 60, 5, "Via Roma") // by the footway
+  address("c", 50, 25, "Via Roma") // by the road, fewer
+  const roads = extractRoads(osm, whole)
+  nameFromAddresses(osm, roads)
+  assert.deepEqual(names(roads), [
+    [1, undefined],
+    [2, undefined],
+  ])
+})
