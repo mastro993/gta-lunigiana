@@ -9,6 +9,7 @@
 import { TRAIN_MODELS } from "../sim/rail/models.ts"
 import { AGES, type MeleeContact } from "../sim/schema.ts"
 import { VEHICLE_MODELS } from "../sim/vehicles.ts"
+import type { Zone } from "../sim/zones.ts"
 import { EAR_HEIGHT } from "./acoustics.ts"
 import {
   CRASH,
@@ -22,7 +23,7 @@ import {
 } from "./lab-rows.ts"
 import type { Situation } from "./speech/types.ts"
 import { VALLEY_GUSTS } from "./synth/nature.ts"
-import type { Continuous, OneShot, Surface, Zone } from "./types.ts"
+import type { Continuous, OneShot, Surface } from "./types.ts"
 
 type Crash = Extract<OneShot, { readonly kind: "crash" }>
 type WaterBody = Extract<Continuous, { readonly kind: "water" }>["body"]

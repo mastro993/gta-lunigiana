@@ -254,7 +254,10 @@
   bloom's reach), `blobs.test.ts` (the blob shadows only with Shadows Off), `actor-shadows.test.ts`
   (a body's boxes, a car shading the road behind it, no shadow by day), `marks.test.ts`,
   `smoke.test.ts`, `trails.test.ts`, `wrecks.test.ts`, `blasts.test.ts` and `splashes.test.ts`
-  (each effect's counts, colours, ages and caps), `palette.test.ts` (the measured canopy and roof
+  (each effect's counts, colours, ages and caps), `crash-debris.test.ts` (sparks from 7.5 m/s off
+  a wall or a vehicle, glass from 10 m/s once a face lying on the ground, nothing off a person or
+  an animal, the oldest giving way in a pile-up, standing still while paused, what each thing
+  struck throws, and `DrawEffects` throwing it), `palette.test.ts` (the measured canopy and roof
   colours), `plan-handover.test.ts` (a plan a host made is taken by the one `World` that asks),
   `chunk-tile-spots.test.ts` (every spot of the chunk-tile map checks belongs to one slice's
   file), `src/render/sky/__tests__/` `light`, `post`, `lamps`, `lamp-field`, `night-lights`,
@@ -300,7 +303,8 @@ feature of a layer: those checks are the map checks below.
   300-year statistics; `src/render/__tests__/world.long-test.ts` and `chunk-tiles.long-test.ts` the
   streaming and partial-tile builds, `shadow-box.long-test.ts` the shadow box through whole turns,
   Q and E, the follow spring's half turn and a zoom change on a slope at Cortila, Monzone and the
-  SR445 viaduct; `src/audio/synth/crash/__tests__/crash.long-test.ts`
+  SR445 viaduct; `crash-debris.long-test.ts` two minutes of traffic round Monzone station
+  (seed 3) throwing no debris; `src/audio/synth/crash/__tests__/crash.long-test.ts`
   every check over the twenty-seed matrix, `thunder.long-test.ts` and `explosion.long-test.ts`
   theirs;
   `src/audio/speech/__tests__/render.long-test.ts` and `lines.long-test.ts` every line rendered and
