@@ -4,7 +4,8 @@ import { test } from "node:test"
 import { Clock, type FixedLoop, Result } from "@typeonce/ritmo"
 import { BrowserTickSource, Keyboard } from "@typeonce/ritmo-browser"
 
-import { bindings, type PlayerViewModel } from "../../sim/index.ts"
+import { keyBindings } from "../../sim/controls.ts"
+import type { PlayerViewModel } from "../../sim/index.ts"
 import { BOARD_SPEED } from "../../sim/rail/boarding.ts"
 import { TRAINS } from "../../sim/rail/models.ts"
 import {
@@ -76,6 +77,18 @@ test("the prompt names the action the key would take", () => {
     "I — insult",
   )
   assert.equal(promptText(view({ dragging: true })), "G — release body")
+})
+
+test("the prompt names the gamepad's buttons while the player plays with one", () => {
+  const pad = (patch: Partial<PlayerViewModel>) => promptText(view({ gamepad: true, ...patch }))
+  assert.equal(
+    pad({
+      nearby: { label: "Fiat Panda", occupied: false, stolen: false },
+      nearbyPerson: { grab: true, down: false, dead: false },
+    }),
+    "Y — steal Fiat Panda · B — grab person · D-pad ↑ — insult",
+  )
+  assert.equal(pad({ dragging: true }), "B — release body")
 })
 
 test("speed reads in whole km/h, reversing included", () => {
@@ -184,7 +197,7 @@ test("the overlay keys reach the window's listener: each keydown runs its action
 // Regression: keys tapped while the map was open queued up and acted on resume (F stole a car).
 test("pausing for the map or the settings drops taps made on it, keeps held keys held, and skips the sim", () => {
   const host = new EventTarget()
-  const keyboard = Keyboard.actions(host as unknown as Window, bindings)
+  const keyboard = Keyboard.actions(host as unknown as Window, keyBindings)
   let open = false,
     ticks = 0
   const update = pausable(
@@ -207,7 +220,7 @@ test("pausing for the map or the settings drops taps made on it, keeps held keys
     false,
     "the F tapped on the map does not steal a car on resume",
   )
-  assert.equal(now.actions.up.held, true, "W held through the pause is still held")
+  assert.equal(now.actions.gas.held, true, "W held through the pause is still held")
 })
 
 /** A tick source the test drives: `tick` sends a frame, as an animation frame would, until the loop stops it. */
@@ -283,7 +296,7 @@ test("a frame that throws or fails stops the loop for good and halts once with w
  */
 const pausedGame = () => {
   const host = new EventTarget(),
-    keyboard = Keyboard.actions(host as unknown as Window, bindings)
+    keyboard = Keyboard.actions(host as unknown as Window, keyBindings)
   const asked = new Map<number, (now: number) => void>()
   let handle = 0,
     now = 0

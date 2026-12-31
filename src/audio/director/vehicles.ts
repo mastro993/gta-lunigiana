@@ -4,20 +4,20 @@
  * blast, tyres rolling and skidding on the ground under them, as wet and as snowy as it is there, horns
  * and the Carabinieri siren (both dead with the engine), the truck's reversing beeper, crashes into
  * walls, vehicles and the ground, the suspension bottoming out, scrapes along walls and the ground,
- * people and animals hit (a person who lives groans), AI honks,
- * a bus's brakes sighing at its stops, and the doors and starter of the listener getting in and out. A crash knows both bodies and how
- * worn each is where it was hit, the wall's or the ground's material and the ground under the car; a
- * scrape, the material; a blast, the ground its debris rains on. Sounds of the listener's own car are
- * heard from inside it: its crash, clunk, scrape and doors through no cabin, its horn and siren (out
- * by the grille, up on the roof) through all of it; so are a car's crash into the player's own train
- * and its scrape along it.
+ * people and animals hit (a person who lives groans), AI honks, a bus's brakes sighing at its stops,
+ * and the doors and starter of the listener getting in and out (a train's cab: its crew door). A
+ * crash knows both bodies and how worn each is where it was hit, the wall's or the ground's material
+ * and the ground under the car; a scrape, the material; a blast, the ground its debris rains on.
+ * Sounds of the listener's own car are heard from inside it: its crash, clunk, scrape and doors
+ * through no cabin, its horn and siren (out by the grille, up on the roof) through all of it; so are
+ * a car's crash into the player's own train and its scrape along it.
  *
  * @module audio/director/vehicles
  */
 import { forwardSpeed } from "../../sim/body.ts"
 import { wheelsAt } from "../../sim/chassis.ts"
 import { surfaceAt } from "../../sim/map/surface.ts"
-import { airAt } from "../../sim/sky/climate.ts"
+import { airAt, snowAspect } from "../../sim/sky/climate.ts"
 import { underfoot } from "../../sim/sky/underfoot.ts"
 import { VEHICLES, type VehicleModel } from "../../sim/vehicles.ts"
 import type { Zone } from "../../sim/zones.ts"
@@ -66,6 +66,8 @@ const WORN = 256
 /** A person hit (and alive) groans this long after the thud, s; a door closes this long after it opened, s. */
 const GROAN_AFTER = 0.25,
   DOOR_CLOSES = 0.7
+/** A train's crew door: the truck's steel cab door, the nearest analogue (no train's crew door is measured), at a car door's level. */
+const CREW_DOOR: VehicleModel = "truck"
 
 /** The own engine, from the driver's seat: centred, open, no Doppler; the voice makes the cabin tone. */
 const OWN_ENGINE: Hearing = {
@@ -176,15 +178,20 @@ export const makeVehicles = () => {
       const byId = new Map(heard.vehicles.map((v) => [v.id, v]))
       // Own sounds come from the car the ears sit in: no occlusion key.
       const keyOf = (id: number) => (id === mine ? undefined : `car:${id}`)
+      /** `model`'s door opening, then closing `DOOR_CLOSES` s later, heard as `door` says. */
+      const slam = (model: VehicleModel, door: Hearing) => {
+        frame.play({ kind: "door", model, open: true }, door)
+        frame.play({ kind: "door", model, open: false }, door, DOOR_CLOSES)
+      }
+      const aboard = (id: number) => heard.trains.some((t) => t.id === id)
 
-      // Getting in: the door, and the starter if the engine was off; getting out (not thrown out by its blast): the door where the listener now stands.
+      // Getting in: the door, and the starter if the engine was off; into a train's cab, its crew door beside the ears (its
+      // power packs idle whoever drives). Getting out (not thrown out by its blast): the door where they now stand.
       if (car === undefined && mine !== undefined) {
         const v = byId.get(mine)
         if (v !== undefined) {
-          const at = sourceOf(v),
-            door = frame.path(undefined, at, LEVELS.door, { cabin: false })
-          frame.play({ kind: "door", model: v.model, open: true }, door)
-          frame.play({ kind: "door", model: v.model, open: false }, door, DOOR_CLOSES)
+          const at = sourceOf(v)
+          slam(v.model, frame.path(undefined, at, LEVELS.door, { cabin: false }))
           if (!running.has(mine)) {
             frame.play(
               { kind: "ignition", model: v.model },
@@ -192,6 +199,9 @@ export const makeVehicles = () => {
             )
             cranking.set(mine, now + CRANK[v.model].seconds)
           }
+        } else if (aboard(mine)) {
+          const { x, y, z } = frame.ears
+          slam(CREW_DOOR, frame.path(undefined, { x, y, z }, LEVELS.door, { cabin: false }))
         }
       } else if (
         car !== undefined &&
@@ -199,10 +209,8 @@ export const makeVehicles = () => {
         model !== undefined &&
         !heard.happenings.some((h) => h.kind === "explosion" && h.car === car)
       ) {
-        const { x, y, z } = heard.listener,
-          door = frame.path(undefined, { x, y, z: z + HEIGHT.person }, LEVELS.door)
-        frame.play({ kind: "door", model, open: true }, door)
-        frame.play({ kind: "door", model, open: false }, door, DOOR_CLOSES)
+        const { x, y, z } = heard.listener
+        slam(model, frame.path(undefined, { x, y, z: z + HEIGHT.person }, LEVELS.door))
       }
 
       for (const [id, until] of cranking) if (until <= now) cranking.delete(id)
@@ -354,7 +362,8 @@ export const makeVehicles = () => {
 
       for (const [id, { until }] of skids) if (until <= now) skids.delete(id)
       // The weather on the ground under the wheels, as the physics reads it for their grip.
-      const weatherUnder = underfoot(heard.weather, airAt(heard.sky.seconds, heard.weather))
+      const { seconds } = heard.sky,
+        weatherUnder = underfoot(heard.weather, airAt(seconds, heard.weather), snowAspect(seconds))
       for (const v of heard.vehicles) {
         const at = sourceOf(v),
           key = keyOf(v.id),
@@ -437,7 +446,10 @@ export const makeVehicles = () => {
       }
 
       car = mine
-      model = mine === undefined ? undefined : byId.get(mine)?.model
+      model =
+        mine === undefined
+          ? undefined
+          : (byId.get(mine)?.model ?? (aboard(mine) ? CREW_DOOR : undefined))
       running = new Set(heard.vehicles.flatMap((v) => (v.running ? [v.id] : [])))
       horn = heard.horn
     },

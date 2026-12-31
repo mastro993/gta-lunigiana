@@ -13,6 +13,7 @@ import {
   orographic,
   rainCooling,
   seasonSnowLine,
+  snowAspect,
   snowShare,
 } from "../climate.ts"
 import { place, REFERENCE_PLACE } from "../place.ts"
@@ -236,4 +237,16 @@ test("the season's snow line: MODIS's over Lunigiana at mid-month where it was m
   // The map's own latitude defaults; the summer lays none on any Italian summit (4808 m).
   assert.equal(seasonSnowLine(middle(2)), seasonSnowLine(middle(2), place().lat))
   for (const month of [6, 7, 8, 9]) assert.ok(seasonSnowLine(middle(month), 38) > 4808)
+})
+
+test("the season's snow aspect: MODIS's over Lunigiana's slopes at mid-month, straight between, deepest in midwinter's low sun; the months it saw no snow in hold the nearest month's", () => {
+  // How much lower the snow lies on a face, m for each unit of its normal's north part, January to December: the slope of each
+  // half-month's fit across the slopes, the halves averaged (April's early half alone). May to July hold April's, August to October
+  // November's.
+  const MODIS = [799, 357, 197, 321, 321, 321, 321, 502, 502, 502, 502, 901]
+  MODIS.forEach((aspect, k) =>
+    assert.ok(Math.abs(snowAspect(middle(k + 1)) - aspect) < 1e-9, `month ${k + 1}`),
+  )
+  // Halfway from December's to January's at the turn of the year.
+  assert.ok(Math.abs(snowAspect(utc(2027, 1, 1)) - 850) < 1e-9)
 })

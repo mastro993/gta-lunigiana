@@ -21,7 +21,8 @@ import {
 import { personalityOf } from "../npc-dialogue.ts"
 import { laneOf, lanePoint, walkSide, roadOf } from "../route.ts"
 import { pedestrian } from "../spawning.ts"
-import { BATTISTI, jsonSave, LOOK, press, start, walkClear, type Timeline } from "../testing.ts"
+import { press, type Timeline } from "../testing-controls.ts"
+import { BATTISTI, jsonSave, LOOK, start, walkClear } from "../testing.ts"
 
 const lane = laneOf(BATTISTI.edge, BATTISTI.forward)
 const route = { ...BATTISTI, side: walkSide(roadOf(BATTISTI.edge)) }

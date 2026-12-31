@@ -22,7 +22,11 @@
         </div>
         <div class="when">
           <time id="hud-clock"></time>
-          <div id="hud-weather" lang="en"></div>
+          <div id="hud-weather">
+            <span id="hud-weather-word"></span>
+            <small id="hud-weather-english" lang="en"></small>&nbsp;·
+            <span id="hud-weather-temperature"></span>
+          </div>
         </div>
       </div>
       <button id="hud-pause" class="for-touch" type="button" aria-label="Pause">II</button>
@@ -54,22 +58,25 @@
             Qui <small>you are here</small> <span id="hud-map-here"></span>
           </div>
           <div class="map-keys">
-            <span class="for-keys"
+            <span class="for-keys not-gamepad"
               >Rotella — zoom <small>wheel</small> · Trascina — sposta <small>drag</small> · M · Esc
               — chiudi <small>close</small></span
-            ><span class="for-touch"
+            ><span class="for-touch not-gamepad"
               >Pizzica — zoom <small>pinch</small> · Trascina — sposta <small>drag</small> · Tocca —
               chiudi <small>tap to close</small></span
+            ><span class="for-gamepad"
+              >Grilletti — zoom <small>triggers</small> · Levetta — sposta <small>stick</small> · B
+              — chiudi <small>close</small></span
             >
           </div>
         </div>
       </div>
       <div id="hud-touch" class="for-touch" aria-hidden="true">
         <div class="on-foot" id="hud-stick"><div class="knob"></div></div>
-        <div class="pad driving steer" id="hud-touch-left">&#x25C0;&#xFE0E;</div>
-        <div class="pad driving steer" id="hud-touch-right">&#x25B6;&#xFE0E;</div>
-        <div class="pad driving pedal" id="hud-touch-up">Gas</div>
-        <div class="pad driving pedal" id="hud-touch-down">Brake</div>
+        <div class="pad driving steer" id="hud-touch-steerLeft">&#x25C0;&#xFE0E;</div>
+        <div class="pad driving steer" id="hud-touch-steerRight">&#x25B6;&#xFE0E;</div>
+        <div class="pad driving pedal" id="hud-touch-gas">Gas</div>
+        <div class="pad driving pedal" id="hud-touch-brake">Brake</div>
         <div class="pad" id="hud-touch-action"></div>
         <div class="pad on-foot" id="hud-touch-sprint">Run</div>
         <div class="pad melee" id="hud-touch-punch">Strike</div>
@@ -142,7 +149,7 @@
         </p>
       </div>
       <button id="settings-resume" type="button" aria-keyshortcuts="Escape">
-        Resume<span class="for-keys"> (Esc)</span>
+        Resume<span class="for-keys not-gamepad"> (Esc)</span><span class="for-gamepad"> (B)</span>
       </button>
     </dialog>
     <div id="title">

@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { SPEED_OF_SOUND } from "../../acoustics.ts"
 import { measure } from "../../measure.ts"
 import { renderThunder, THUNDER_RATE, thunderRender, thunderTiming } from "../thunder.ts"
-import { EARS, median, onset, RATE, renders, SEEDS } from "./thunders.ts"
+import { EARS, median, MILD, onset, RATE, renders, SEEDS } from "./thunders.ts"
 
 test("an in-cloud flash has no foot to crack: it starts under its loudest and dark, even overhead", () => {
   const bolt = renders(300),
@@ -37,11 +37,32 @@ test("from a ridge 435 m over a valley bolt 500 m off, the trunk at the ears' he
 })
 
 test("a flash's render is made once per params object, at 16 kHz for a bolt within 1 km and 8 kHz past it or in the cloud, from where its reference sound comes", () => {
-  const near = { kind: "thunder", distance: 600, ears: EARS, bolt: true, seed: 5 } as const,
-    far = { kind: "thunder", distance: 4000, ears: EARS, bolt: false, seed: 5 } as const
+  const near = {
+      kind: "thunder",
+      distance: 600,
+      ears: EARS,
+      bolt: true,
+      seed: 5,
+      celsius: MILD,
+    } as const,
+    far = {
+      kind: "thunder",
+      distance: 4000,
+      ears: EARS,
+      bolt: false,
+      seed: 5,
+      celsius: MILD,
+    } as const
   assert.equal(thunderRender(near), thunderRender(near))
   // An in-cloud flash overhead is 2.4 km off at its nearest: the air leaves nothing a 16 kHz render would add.
-  const overhead = { kind: "thunder", distance: 0, ears: EARS, bolt: false, seed: 5 } as const
+  const overhead = {
+    kind: "thunder",
+    distance: 0,
+    ears: EARS,
+    bolt: false,
+    seed: 5,
+    celsius: MILD,
+  } as const
   assert.deepEqual(
     [thunderRender(near).rate, thunderRender(overhead).rate, thunderRender(far).rate],
     [THUNDER_RATE, THUNDER_RATE / 2, THUNDER_RATE / 2],
@@ -57,11 +78,24 @@ test("a flash's render is made once per params object, at 16 kHz for a bolt with
   assert.equal(thunderRender(sent, new Float32Array(8)).samples, made)
 })
 
+test("a thunder crosses the air at the ears' temperature: a bolt 1 km off renders duller at 30 °C than at 15 °C, brighter at 0 °C", () => {
+  const centroid = (celsius: number) =>
+    median(
+      renders(1000, true, RATE, SEEDS.slice(0, 6), EARS, celsius).map(
+        ({ samples }) => measure([samples], RATE).centroid,
+      ),
+    )
+  const cold = centroid(0),
+    mild = centroid(MILD),
+    hot = centroid(30)
+  assert.ok(hot < mild && mild < cold, `${cold}, ${mild}, ${hot} Hz`)
+})
+
 test("a thunder's timing, made without its samples, is its render's own", () => {
   for (const distance of [0, 900, 4000, Number.NaN])
     for (const bolt of [true, false])
       for (const ears of [EARS, 800]) {
-        const sound = { kind: "thunder", distance, ears, bolt, seed: 7 } as const,
+        const sound = { kind: "thunder", distance, ears, bolt, seed: 7, celsius: MILD } as const,
           { samples, rate } = thunderRender(sound),
           { lead, height } = renderThunder(sound, rate)
         assert.deepEqual(thunderTiming(sound), { lead, height, seconds: samples.length / rate })
@@ -71,7 +105,7 @@ test("a thunder's timing, made without its samples, is its render's own", () => 
 test("a flash at no finite distance thunders as one overhead rather than rendering nothing (which would mute thunder for the session)", () => {
   for (const distance of [Infinity, -Infinity, Number.NaN]) {
     const { samples, lead } = renderThunder(
-      { kind: "thunder", distance, ears: distance, bolt: true, seed: 2 },
+      { kind: "thunder", distance, ears: distance, bolt: true, seed: 2, celsius: MILD },
       RATE / 2,
     )
     assert.ok(

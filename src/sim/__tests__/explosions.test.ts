@@ -7,13 +7,13 @@ import { stageOf } from "../damage.ts"
 import { walkIndex } from "../route.ts"
 import { Game } from "../schema.ts"
 import { parkedCar, pedestrian } from "../spawning.ts"
+import { press } from "../testing-controls.ts"
 import {
   battistiTraffic,
   burning,
   door,
   LOOK,
   ON_BATTISTI,
-  press,
   start,
   teleport,
   wear,
