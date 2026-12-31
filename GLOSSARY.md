@@ -203,7 +203,7 @@ What a tree's place makes it, worked out at the chunk's build (`siteAt` in `src/
 _Avoid_: Tree kind (one part of it)
 
 **Tree kind**:
-What a tree is drawn as, one of `KINDS` (`src/render/tree-species.ts`): chestnut, broadleaf, oak, hop-hornbeam (`hornbeam`), alder, robinia, holm oak (`holm`), beech, conifer, pine, olive, poplar or willow. A kind may stand for several species (the oak for the downy, sessile and Turkey oak), and the broadleaf is the rest no other kind names (ash, cherry, maple, hazel). The broadleaf, oak, hop-hornbeam, alder, robinia and holm oak stand on the chestnut's models, each with its own colours and days.
+What a tree is drawn as, one of `KINDS` (`src/render/tree-species.ts`): chestnut, broadleaf, oak, hop-hornbeam (`hornbeam`), alder, robinia, holm oak (`holm`), beech, conifer, pine, olive, poplar or willow. A kind may stand for several species (the oak for the downy, sessile and Turkey oak), and the broadleaf is the rest no other kind names (ash, cherry, maple, hazel). The broadleaf, oak, hop-hornbeam, alder and robinia stand on the chestnut's models, each with its own colours and days; the holm oak has the chestnut's crowns in models of its own, with no bare tree inside.
 _Avoid_: Species (the inventory's and the survey's, which a kind groups), broadleaf for every broad-leaved tree (the land cover's broadleaf wood holds every kind but the conifers)
 
 **Site shape**:
