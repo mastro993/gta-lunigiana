@@ -55,11 +55,12 @@ export type Material =
   | "tree"
   | "hedge"
   | "road"
-/** One vehicle in a crash; `worn`: the barrier-equivalent speed (m/s) of the hardest earlier hit on this zone, so what broke then stays broken (none: intact). */
+/** One vehicle in a crash; `car`: which one, whose parts each break at a speed of their own (none: drawn anew each crash); `worn`: the barrier-equivalent speed (m/s) of the hardest earlier hit on each zone, so what broke then stays broken (none: intact). */
 export interface Body {
   readonly model: VehicleModel
   readonly zone: Zone
-  readonly worn?: number
+  readonly car?: number
+  readonly worn?: Partial<Record<Zone, number>>
 }
 
 /** A vehicle's tyres sliding this frame: the most any wheel went past its grip (0…1), the fastest one slid (m/s), and the surface under the one furthest past. */

@@ -36,16 +36,17 @@ The continuous voices are in [Sound catalogue](catalogue.md).
 
 A crash's params say what met: `body` is the Impact's `car` (query order, not necessarily the one
 that struck; model and zone), `against` either the wall's or the ground's `material` or the other
-vehicle's body (the contact sounds the same from either car). Each body carries its `worn`: the
-director's record of the hardest crush (the barrier-equivalent speed, `crushSpeeds` in
-`synth/crash/hit.ts`) that zone of that vehicle took before, so a mirror, a window, a lamp, a
-windscreen or an airbag that went then does not go again. `surface` is what debris lands on: read
+vehicle's body (the contact sounds the same from either car). Each body carries its
+`car`, the vehicle's id, by which each of its parts breaks at a speed of its own, and its `worn`:
+the director's record of the hardest crush (the barrier-equivalent speed, `crushSpeeds` in
+`synth/crash/hit.ts`) each zone of that vehicle took before, so a part that went then does not go
+again ([What breaks](crashes.md#what-breaks)). `surface` is what debris lands on: read
 like a tyre's under the car for a wall hit (its contact point lies on the house front, often on a
 verge or a paved strip off the street), at the contact point between two cars or under a car that
 struck the ground. The ground a car lands or rolls on is no drive wall, so `wallAt` (which would
 find the nearest house, trunk or rail within 3 m) is not asked: the road and paving (`asphalt`,
 `stone`) crash against `road` (a heavy thump under the car's weight, the body grating on it) and
-scrape like `masonry`, loose ground (`gravel`, `dirt`, `grass`, `leaves`, `sand`) like `earth` (the
+scrape as `road` ([The scrape](catalogue.md#the-scrape)), loose ground (`gravel`, `dirt`, `grass`, `leaves`, `sand`) like `earth` (the
 soft, slow contact, the thud, dirt sprayed up). The material of a drive wall (`wallAt` in
 `places.ts`) is that of the nearest wall source within 3 m of the contact point, if it is the wall
 the car met (within 0.6 m of the nearest drive wall of any kind): a tree trunk (`tree`); a
