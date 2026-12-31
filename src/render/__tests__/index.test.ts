@@ -1,7 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Keyboard } from "@typeonce/ritmo-browser"
 import {
   BufferGeometry,
   Color,
@@ -21,12 +20,11 @@ import { UNDAMAGED } from "../../sim/damage.ts"
 import { brakePedal } from "../../sim/drivetrain.ts"
 import { isTrafficEdge } from "../../sim/edges.ts"
 import {
-  bindings,
   CarInput,
   Chassis,
   Damage,
   Game,
-  KeyboardInput,
+  PlayerInput,
   makeRuntime,
   Motion,
   PlayerView,
@@ -58,6 +56,7 @@ import {
   walkSide,
 } from "../../sim/route.ts"
 import { animal, parkedCar, pedestrian, rollingChassis, trafficCar } from "../../sim/spawning.ts"
+import { press, scripted, type Timeline } from "../../sim/testing-controls.ts"
 import {
   BATTISTI,
   battistiTraffic,
@@ -65,10 +64,8 @@ import {
   door,
   LOOK,
   ON_BATTISTI,
-  press,
   stage,
   straightOn,
-  type Timeline,
   wear,
   World,
 } from "../../sim/testing.ts"
@@ -120,7 +117,7 @@ const drawing = (seed: number, keys: Timeline = []) => {
   const made = makeRuntime({
     seed,
     services: Game.Runtime.services(
-      Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, keys)),
+      Game.Runtime.service(PlayerInput, scripted(keys)),
       Game.Runtime.service(People, registries.people),
       Game.Runtime.service(Animals, registries.animals),
       Game.Runtime.service(Vehicles, registries.vehicles),

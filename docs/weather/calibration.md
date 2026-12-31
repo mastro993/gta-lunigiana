@@ -2,7 +2,8 @@
 
 ## Calibration
 
-The weather as it falls is checked against the table it draws from. `calibration.long-test.ts`
+The weather as it falls is checked against the table it draws from, each month's mean of its days'
+odds ([Day by day](climate.md#day-by-day)). `calibration.long-test.ts`
 (`pnpm test:long`) runs
 `advanceWeather` for 30 simulated years in half-hour steps (seed 1) at sea level at 38, 42 and
 45.5 N (and on the shipped map's place for its snow cover), recording each Rome day as the
@@ -31,27 +32,27 @@ At 42 N, measured / table, days a month:
 
 | | Jan | Feb | Mar | Apr | May | Jun | Jul | Aug | Sep | Oct | Nov | Dec | Year |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Rain | 8.0 / 7.9 | 6.7 / 7.3 | 7.1 / 7.6 | 7.4 / 7.6 | 5.6 / 6.5 | 5.1 / 4.2 | 3.0 / 2.9 | 3.3 / 3.3 | 6.9 / 6.4 | 7.1 / 7.2 | 8.8 / 9.0 | 9.6 / 9.0 | 78.5 / 78.9 |
-| Heavy rain | 2.6 / 2.2 | 2.0 / 2.0 | 2.1 / 2.4 | 2.2 / 2.2 | 1.7 / 2.0 | 1.6 / 1.4 | 0.8 / 0.9 | 1.0 / 1.1 | 2.8 / 2.4 | 2.6 / 2.7 | 3.2 / 3.5 | 3.7 / 3.0 | 26.2 / 25.6 |
-| Rainstorm | 1.0 / 0.9 | 0.8 / 0.7 | 1.0 / 0.8 | 0.9 / 0.8 | 0.7 / 0.7 | 0.6 / 0.5 | 0.4 / 0.3 | 0.5 / 0.5 | 1.2 / 1.1 | 1.3 / 1.2 | 1.6 / 1.6 | 1.6 / 1.1 | 11.7 / 10.2 |
-| Thunder | 2.1 / 2.0 | 1.9 / 2.3 | 2.1 / 2.6 | 3.2 / 3.0 | 3.0 / 3.3 | 4.1 / 3.5 | 3.0 / 2.9 | 3.3 / 3.3 | 4.6 / 4.4 | 4.3 / 4.6 | 3.5 / 3.7 | 3.5 / 2.9 | 38.4 / 38.4 |
-| Fog morning | 4.8 / 4.6 | 2.9 / 3.1 | 3.0 / 2.8 | 2.0 / 2.0 | 1.6 / 1.8 | 0.8 / 1.0 | 0.6 / 0.7 | 1.3 / 1.1 | 1.5 / 1.5 | 3.1 / 3.3 | 3.6 / 3.8 | 4.3 / 4.3 | 29.5 / 29.9 |
-| Strong wind | 1.6 / 1.9 | 1.6 / 1.6 | 2.2 / 1.8 | 1.6 / 1.5 | 0.8 / 0.7 | 0.5 / 0.6 | 0.5 / 0.5 | 0.3 / 0.4 | 0.4 / 0.5 | 1.0 / 0.9 | 1.1 / 1.3 | 1.7 / 1.9 | 13.3 / 13.4 |
-| Clear-ish share | 0.48 / 0.48 | 0.50 / 0.48 | 0.47 / 0.47 | 0.47 / 0.44 | 0.53 / 0.53 | 0.62 / 0.64 | 0.77 / 0.78 | 0.77 / 0.76 | 0.63 / 0.65 | 0.54 / 0.54 | 0.47 / 0.48 | 0.48 / 0.48 | |
-| Overcast share | 0.35 / 0.33 | 0.32 / 0.34 | 0.34 / 0.33 | 0.26 / 0.27 | 0.21 / 0.23 | 0.18 / 0.16 | 0.11 / 0.11 | 0.14 / 0.13 | 0.25 / 0.23 | 0.31 / 0.31 | 0.38 / 0.38 | 0.38 / 0.37 | |
-| p11 | 0.55 / 0.50 | 0.51 / 0.50 | 0.50 / 0.50 | 0.47 / 0.45 | 0.44 / 0.45 | 0.45 / 0.40 | 0.30 / 0.30 | 0.39 / 0.40 | 0.48 / 0.45 | 0.47 / 0.50 | 0.51 / 0.50 | 0.52 / 0.50 | |
+| Rain | 8.0 / 7.9 | 6.8 / 7.3 | 6.7 / 7.6 | 7.5 / 7.6 | 5.6 / 6.5 | 5.3 / 4.2 | 3.1 / 2.9 | 3.5 / 3.3 | 6.9 / 6.4 | 6.9 / 7.2 | 8.7 / 9.0 | 9.7 / 9.0 | 78.8 / 78.9 |
+| Heavy rain | 2.4 / 2.2 | 2.0 / 2.0 | 1.9 / 2.4 | 2.3 / 2.2 | 1.6 / 2.0 | 1.8 / 1.4 | 0.9 / 0.9 | 1.1 / 1.1 | 2.8 / 2.4 | 2.4 / 2.7 | 3.2 / 3.5 | 3.6 / 3.0 | 26.0 / 25.6 |
+| Rainstorm | 1.0 / 0.9 | 0.8 / 0.7 | 1.0 / 0.8 | 0.8 / 0.8 | 0.7 / 0.7 | 0.6 / 0.5 | 0.4 / 0.3 | 0.6 / 0.5 | 1.4 / 1.1 | 1.3 / 1.2 | 1.7 / 1.6 | 1.7 / 1.1 | 11.8 / 10.2 |
+| Thunder | 2.0 / 2.0 | 1.9 / 2.3 | 2.0 / 2.6 | 3.3 / 3.0 | 2.9 / 3.3 | 4.2 / 3.5 | 3.1 / 2.9 | 3.5 / 3.2 | 4.7 / 4.4 | 4.3 / 4.6 | 3.4 / 3.7 | 3.4 / 2.9 | 38.6 / 38.3 |
+| Fog morning | 5.0 / 4.6 | 2.9 / 3.1 | 3.0 / 2.8 | 2.3 / 2.0 | 2.0 / 1.8 | 1.0 / 1.0 | 0.6 / 0.7 | 1.2 / 1.1 | 1.5 / 1.5 | 3.2 / 3.3 | 3.7 / 3.8 | 3.9 / 4.3 | 30.4 / 29.9 |
+| Strong wind | 1.7 / 1.9 | 1.4 / 1.6 | 1.9 / 1.8 | 2.0 / 1.5 | 0.6 / 0.7 | 0.4 / 0.6 | 0.4 / 0.5 | 0.2 / 0.4 | 0.7 / 0.5 | 0.7 / 0.9 | 1.2 / 1.3 | 2.1 / 1.9 | 13.3 / 13.4 |
+| Clear-ish share | 0.46 / 0.48 | 0.48 / 0.48 | 0.48 / 0.47 | 0.46 / 0.44 | 0.52 / 0.53 | 0.63 / 0.64 | 0.78 / 0.78 | 0.77 / 0.76 | 0.65 / 0.65 | 0.53 / 0.54 | 0.49 / 0.48 | 0.46 / 0.48 | |
+| Overcast share | 0.34 / 0.33 | 0.35 / 0.34 | 0.34 / 0.33 | 0.25 / 0.27 | 0.22 / 0.23 | 0.18 / 0.16 | 0.13 / 0.11 | 0.12 / 0.13 | 0.22 / 0.23 | 0.31 / 0.31 | 0.36 / 0.38 | 0.39 / 0.37 | |
+| p11 | 0.54 / 0.50 | 0.52 / 0.50 | 0.47 / 0.50 | 0.47 / 0.45 | 0.42 / 0.45 | 0.46 / 0.40 | 0.34 / 0.30 | 0.39 / 0.40 | 0.45 / 0.45 | 0.47 / 0.50 | 0.50 / 0.50 | 0.51 / 0.50 | |
 
 The year, measured / table, counted the same way (seed 1; the shipped map's place is a probe run,
 not asserted):
 
 | Days a year | 38 N | 42 N | 45.5 N | Shipped map (44.16 N) |
 |---|---|---|---|---|
-| Rain | 71.6 / 72.1 | 78.5 / 78.9 | 86.5 / 86.2 | 86.9 / 88.1 |
-| Heavy rain | 23.6 / 23.4 | 26.2 / 25.6 | 28.7 / 28.1 | 29.0 / 28.7 |
-| Rainstorm | 10.7 / 9.4 | 11.7 / 10.2 | 12.1 / 11.3 | 12.3 / 11.5 |
-| Thunder | 37.6 / 38.3 | 38.4 / 38.4 | 39.2 / 39.2 | 39.0 / 38.7 |
-| Fog morning | 7.7 / 7.7 | 29.5 / 29.9 | 61.2 / 63.2 | 42.4 / 43.0 |
-| Strong wind | 13.9 / 13.4 | 13.3 / 13.4 | 13.1 / 13.4 | 13.4 / 13.4 |
+| Rain | 70.9 / 72.1 | 78.8 / 78.9 | 87.0 / 86.2 | 87.2 / 88.1 |
+| Heavy rain | 23.7 / 23.4 | 26.0 / 25.6 | 28.8 / 28.1 | 28.8 / 28.7 |
+| Rainstorm | 11.1 / 9.4 | 11.8 / 10.2 | 12.8 / 11.3 | 12.6 / 11.5 |
+| Thunder | 36.9 / 38.2 | 38.6 / 38.3 | 39.1 / 39.3 | 38.8 / 38.4 |
+| Fog morning | 7.7 / 7.7 | 30.4 / 29.9 | 63.0 / 63.2 | 44.3 / 43.0 |
+| Strong wind | 12.8 / 13.4 | 13.3 / 13.4 | 13.3 / 13.4 | 13.3 / 13.4 |
 
 ### Snow
 
@@ -60,31 +61,31 @@ snow line at or under the height at 08:00), November to April, the mean of seeds
 
 | Place and height | Snowfall days | Target | Snow-cover days | Target (Capozzi et al.) |
 |---|---|---|---|---|
-| 38 N, 0 m | 0.19 | about none (0.3 at most) | | |
+| 38 N, 0 m | 0.17 | about none (0.3 at most) | | |
 | 42 N, 0 m | 1.5 | | | |
-| 42 N, 648 m | | | 10.5 (0.82×) | 12.9 ± 3.8 |
-| 42 N, 815 m | | | 15.3 (0.69×) | 22.0 ± 3.0 |
-| 42 N, 879 m | 7.5 (0.67×) | 11.2 ± 1.9 (Capozzi et al.) | | |
-| 42 N, 1000 m | | | 22.1 (0.66×) | 33.4 ± 4.6 |
-| 42 N, 1220 m | 12.6 (0.63×) | 20.0 ± 5.4 (Capozzi et al.) | | |
-| 42 N, 1290 m | | | 38.5 (0.65×) | 59.4 ± 12.1 |
-| 45.5 N, 0 m | 5.8 | 2–5 (the design's) | | |
-| 45.5 N, 250 m | 8.0 | 2–5 below 300 m (the design's) | | |
+| 42 N, 648 m | | | 10.9 (0.84×) | 12.9 ± 3.8 |
+| 42 N, 815 m | | | 15.4 (0.70×) | 22.0 ± 3.0 |
+| 42 N, 879 m | 7.6 (0.68×) | 11.2 ± 1.9 (Capozzi et al.) | | |
+| 42 N, 1000 m | | | 22.3 (0.67×) | 33.4 ± 4.6 |
+| 42 N, 1220 m | 12.5 (0.63×) | 20.0 ± 5.4 (Capozzi et al.) | | |
+| 42 N, 1290 m | | | 38.0 (0.64×) | 59.4 ± 12.1 |
+| 45.5 N, 0 m | 5.5 | 2–5 (the design's) | | |
+| 45.5 N, 250 m | 7.8 | 2–5 below 300 m (the design's) | | |
 
 - **The Apennines** (Capozzi et al.'s central and southern stations, about 40.5–42.8 N, 1971–2000)
   are held within half either way: their inland basins run 1–2 °C colder than a latitude and
   height model, and 1991–2020 runs 0.7–1 °C warmer than 1971–2000. The snow line's melt rate
   (`MELTING`, 1 m a game hour for each °C) was set for the cover days; at the earlier local fit's
   2.5 they were 0.4× Capozzi's.
-- **The Po plain** runs a little snowy: 5.8 snowfall days a year at sea level (5.1–7.0 over the
-  eight seeds; the odds 5.9) and 8.0 at 250 m (7.5–9.3), against the design's 2–5 below 300 m for
+- **The Po plain** runs a little snowy: 5.5 snowfall days a year at sea level (5.0–7.0 over the
+  eight seeds; the odds 5.7) and 7.8 at 250 m (6.7–9.0), against the design's 2–5 below 300 m for
   today (5–8 in 1961–1990, 36 % less fresh snow since 1990). The cooling under falling
   precipitation that brings the Apennines to about 0.65× also snows on the plain, and a model of
   latitude and height cannot be both as cold as the inland basins and as mild as the plain. The
   accepted band is under 6 at sea level and 9 at 250 m, inside the plain's 1961–1990 range, and the
   test holds it there so it gets no worse
   ([Plausible weather](climate.md#plausible-weather-not-a-stations)).
-- **The far south's coasts** (38 N, sea level) see 0.19 a year, and no place sees snow at sea level
+- **The far south's coasts** (38 N, sea level) see 0.17 a year, and no place sees snow at sea level
   from June to September.
 - **The shipped map** (seed 1): snow lies on level ground 25–70 days a year at 1100 m and 90–170 at
   1750 m (`calibration.long-test.ts`).
@@ -105,7 +106,7 @@ papers are cited here.
 | Aeronautica Militare, *Atlante Climatico d'Italia* 1971–2000, 41 station sheets (terms: <https://www.meteoam.it/it/condizioni-utilizzo>) | from 31 lowland airports in four bands: the share of observations with cumulonimbus 1973–2000 (the thunder's months), fog days, clear-ish days (at most 4/8 at 06 and 18 UTC), observations with wind over 20 knots; the exposed capes, islands and hill stations for the wind's growth with height | free use with a mandatory credit line: "Informazioni elaborate utilizzando, tra l'altro, dati e prodotti del Servizio Meteorologico dell'Aeronautica Militare pubblicati sul sito www.meteoam.it" | accepted by the user, credited verbatim. The sheets were read from web-archive copies of `clima.meteoam.it`, which is offline; the cumulonimbus tables were read by OCR. Only band means are used: reporting cumulonimbus depends on the observer (Firenze 0.7–3.8 % against Pisa 3.3–9.4 %) |
 | Jennings, Winchell, Livneh & Molotch (2018), *Nat. Commun.* 9:1148 (<https://doi.org/10.1038/s41467-018-03629-7>) | the rain–snow threshold of 1.0 °C | CC BY 4.0 | accepted, cited (a method) |
 | Capozzi et al. (2025), *The Cryosphere* 19:565 (<https://tc.copernicus.org/articles/19/565/2025/>) | snowfall days and snow-cover days with height in the central and southern Apennines | CC BY 4.0 | accepted, cited (calibration targets) |
-| NASA MODIS snow cover, MOD10A1 and MYD10A1 version 6.1 (Hall & Riggs, NSIDC DAAC, <https://doi.org/10.5067/MODIS/MOD10A1.061>, <https://doi.org/10.5067/MODIS/MYD10A1.061>), as the `MODIS_Terra_NDSI_Snow_Cover` and `MODIS_Aqua_NDSI_Snow_Cover` images of NASA's GIBS (<https://gibs.earthdata.nasa.gov/>) | the season's snow line on level ground by half-month and its aspect ([The season's snow line](ground.md#the-seasons-snow-line)); 2,016 images were fetched once with the project's User-Agent, none ship | NASA's Earth science data carry no restriction on use (CC0 unless marked; <https://www.earthdata.nasa.gov/learn/use-data/data-use-policy>); NSIDC asks the data to be cited | accepted, cited, credited |
+| NASA MODIS snow cover, MOD10A1 and MYD10A1 version 6.1 (Hall & Riggs, NSIDC DAAC, <https://doi.org/10.5067/MODIS/MOD10A1.061>, <https://doi.org/10.5067/MODIS/MYD10A1.061>), as the `MODIS_Terra_NDSI_Snow_Cover` and `MODIS_Aqua_NDSI_Snow_Cover` images of NASA's GIBS (<https://gibs.earthdata.nasa.gov/>) | the season's snow line on level ground by half-month and its aspect ([The season's snow line](ground.md#the-seasons-snow-line)); 4,971 images of 2000/01–2024/25 were fetched once with the project's User-Agent, of which the fit uses the 4,763 of the seasons both satellites saw, 2002/03–2024/25; none ship | NASA's Earth science data carry no restriction on use (CC0 unless marked; <https://www.earthdata.nasa.gov/learn/use-data/data-use-policy>); NSIDC asks the data to be cited | accepted, cited, credited |
 | Terrain Tiles (Mapzen/Tilezen on AWS Open Data, terrarium tiles at zoom 11) | the 100 m elevation model the MODIS pixels were binned by | its sources' terms (SRTM public domain; EU-DEM free with the Copernicus credit) | an intermediate step: none of its heights ship |
 | Copernicus HR-WSI snow phenology (60 m) | considered for the season's snow line | free reuse with attribution ("Generated using European Union's Copernicus Land Monitoring Service information") | not used yet: the issue's later calibration |
 | MeteoSwiss phenological observations (<https://opendatadocs.meteoswiss.ch/a-data-groundbased/a9-phenological-observations>) and climate normals 1991–2020 | the woods' leaf-out and leaf fall ([The woods' leaves](leaves.md)): fits over 138 stations' beech (at least 10 years each) and 10 stations' chestnut south of the Alps, and the normal on each station's mean date | CC BY 4.0, credit "Source: MeteoSwiss" | accepted, cited, credited |

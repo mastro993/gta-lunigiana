@@ -7,8 +7,9 @@
  * @module audio/synth/crash/hit
  */
 import { VEHICLES, type VehicleModel } from "../../../sim/vehicles.ts"
+import type { Zone } from "../../../sim/zones.ts"
 import { smoothstep } from "../../buffers.ts"
-import type { Body, Material, OneShot, Surface, Zone } from "../../types.ts"
+import type { Body, Material, OneShot, Surface } from "../../types.ts"
 import { BODIES, type BodySpec } from "./bodies.ts"
 import { between } from "./dsp.ts"
 import { TARGETS } from "./targets.ts"

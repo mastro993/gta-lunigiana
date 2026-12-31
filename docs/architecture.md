@@ -11,11 +11,11 @@ The host also decides which of the map's 2 km tiles are in memory, keeping those
 ([Tile streaming](architecture/tile-streaming.md)); the simulation's answers never depend on it.
 
 ```
-keys, touch ──► KeyboardInput service ──► CaptureInput ──► Input resource ──► systems
-                                                                                │
-             HUD ◄── PlayerView, SkyView ◄───────────── world (components, resources, events)
-             three.js nodes, sky host ◄── render schedule ◄─────┤
-             speakers ◄── director ◄── audio schedule (Hear) ◄──┘
+keys, gamepad, touch ──► PlayerInput service ──► CaptureInput ──► Input resource ──► systems
+                                                                                       │
+                    HUD ◄── PlayerView, SkyView ◄───────────── world (components, resources, events)
+                    three.js nodes, sky host ◄── render schedule ◄─────┤
+                    speakers ◄── director ◄── audio schedule (Hear) ◄──┘
 ```
 
 ## Topics
@@ -48,7 +48,7 @@ lines.
 | Read | For |
 |---|---|
 | [Rendering: schedule, people and animals](architecture/render-schedule.md) | the render systems in order, how actors are placed and posed |
-| [Rendering: marks, smoke, blasts, ambient life](architecture/render-effects.md) | `DrawEffects`: tyre marks, trails, wrecks, blasts, leaves and fireflies |
+| [Rendering: marks, smoke, blasts, crash debris, ambient life](architecture/render-effects.md) | `DrawEffects`: tyre marks, trails, wrecks, blasts, crash debris, leaves and fireflies |
 | [Rendering: the static world](architecture/render-world.md) | 128 m chunks, their pieces, what a chunk reads and when it builds |
 | [Rendering: camera and sun shadows](architecture/render-camera.md) | the pixel pipeline's camera, zoom, look-ahead and the shadow box |
 | [Rendering: buildings](architecture/render-buildings.md) | recipes by type, roofs, openings, details, fronts and their cost |
