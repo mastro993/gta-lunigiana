@@ -40,15 +40,14 @@ test("a finite line source matches the exact table for a 200 m reach, opposite i
     [200, -34.3],
     [1000, -48.0],
   ] as const
-  for (const [d, level] of table) near(lineLevel(reach, 0, d).level, level, 0.1, `d = ${d} m:`)
-  // Incoherent pieces add up to the whole, and the nearest point is on the line.
+  for (const [d, level] of table) near(lineLevel(reach, 0, d), level, 0.1, `d = ${d} m:`)
+  // Incoherent pieces add up to the whole.
   const pieces = [
     { ax: -100, ay: 0, bx: 30, by: 0, lw: 0 },
     { ax: 30, ay: 0, bx: 100, by: 0, lw: 0 },
   ]
-  near(lineLevel(pieces, 10, 20).level, lineLevel(reach, 10, 20).level, 1e-9)
-  assert.deepEqual(lineLevel(pieces, 10, 20), { ...lineLevel(pieces, 10, 20), x: 10, y: 0 })
-  assert.equal(lineLevel([], 0, 0).level, -Infinity)
+  near(lineLevel(pieces, 10, 20), lineLevel(reach, 10, 20), 1e-9)
+  assert.equal(lineLevel([], 0, 0), -Infinity)
 })
 
 test("air absorbs as ISO 9613-1 has it at 70 % humidity: 4.98 dB/km at 1 kHz at 20 °C, more at 4 kHz in colder air", () => {

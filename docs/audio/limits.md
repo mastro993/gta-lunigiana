@@ -51,15 +51,21 @@
 - **The reverb is the listener's street or bore.** A source in a street or a tunnel heard from
   outside it plays dry: its tail, escaping through the street's or the portal's mouth, is left
   out. Every street shares one reverb time and every bore another (2.5 s, a starting value under
-  the 5.5–6.4 s of long road tunnels); only the send scales.
+  the 5.5–6.4 s of long road tunnels); only the send scales. The own car's engine and tyres ring as
+  loud in every road tunnel, where a cabin measured 3.4 dB(A) louder in one of 120 m and 6.6 in one of
+  5 km (Ren et al. 2024), and the player's own train's wheels, packs and brakes stay dry in a bore,
+  where trains' cabins measure 5–6 dB(A) louder (Choi et al. 2004).
 - **A wide deck keeps the rain off a road's deck only.** Rail bridges are not looked for (a
   track's deck is drawn 3.2 m across), nor a building's arcade or a loggia; a road
   tunnel's rain fades over a fixed 50 m and a deck's over 2 m in from its edge, whatever the wind.
-  The own engine and wheels stay dry in a bore as in a street, heard from the seat.
-- **A sound in a tunnel jumps as the listener crosses its mouth.** Only ears inside a bore hear a
-  source in it along the bore; from just outside, the hill over the bore is its edge in the way. A
-  horn 20 m into the SR445's tunnel goes from −14.7 dB at the mouth to +5.4 dB a metre in, so a car
-  followed into a tunnel drops out and comes back. How sound leaves a portal was left out of #342.
+- **A tunnel's mouth is a point.** A sound leaves a bore from the middle of its mouth, and in a
+  short tunnel, where the ways out of its two mouths lose as much, it moves from one to the other at
+  once, its pan and its pitch with it (a train's pack by up to 92 cents, in 2 of 720 places round
+  the Lucca–Aulla's portals). The voice glides over 50 ms.
+- **The pitch follows the source, not its way out.** The Doppler shift takes a source in a bore at
+  its own velocity past its mouth, so it runs on as the source comes out, but ears behind the portal
+  hear a train still coming up to it as one already leaving: 76 cents low at 80 km/h, from 40 m
+  behind it and 30 m aside.
 - **A bore's depth jumps round a sharp bend.** It is how far the nearer mouth lies along the bore's
   line where the ears stand, so past a bend it jumps: walking every road tunnel of Lunigiana's map
   metre by metre (2026-12-31), the weather's share moves more than 6 % of full in a metre in 11 of
@@ -82,8 +88,7 @@
   by −5 % to +4 %, a car's Doppler shift at 30 m/s by 10 cents at most and an echo off rock 400 m
   away by about 0.1 s, under what anyone hears.
 - **The wind does not bend sound**, so a sound carries as far upwind as downwind.
-- **Crickets follow the temperature and the rain only**, not the night: *Oecanthus* is nocturnal,
-  so in a warm valley they also sing by day above 10 °C.
+- **Crickets sing by the sun's height alone:** none by day under thick cloud or in autumn.
 - **Cicadas are one species in every tree:** every wood and olive grove under 500 m holds the same
   chorus of ash cicadas, whether its trees are pines, olives, oaks or chestnuts, where the Maremma's
   pinewoods held six times the singers of its olive groves (Patterson et al. 1997). A park's or a
@@ -99,7 +104,7 @@
   call in the woods (the director's tests).
 - **A flash not heard when it strikes is never thundered**, even if the listener then closes in.
 - **The snow cover at the ears stands for the whole path**: its loss and the halved reverb send
-  (thunder, aloft, is spared both).
+  (thunder, aloft, is spared both, and the way inside a tunnel its loss).
 - **Snow falls silent**: no voice plays the snow falling, only sleet's rain.
 - **Under a narrow deck** (6 m across or less) the tyres roll on its dry road and a step on it
   makes no crunch, while the rain bed plays as beside it and a car's roof drums on: the ground is
@@ -175,11 +180,14 @@
   set so a blast stands clear of the loudest crash; every blast sounds alike whatever blew up (the
   sim's blast is the same for every model) and whatever fuel was left. Within about 20 m in the
   open its direct sound plays at its 10 dB cap, so nearer no longer sounds louder.
-- **Traffic brushes houses.** Near Monzone station (`?seed=3`) AI cars hit house walls 10–17
-  times a minute (front corners and sides at 1.5–9 m/s where a lane passes close to a facade, the
-  same cars again and again: in one 90 s run 16 of 26 crashes landed on a zone already worn), and
-  each hit is a crash: distant bumps, now and then a loud one in a nearby street, its mirror and
-  glass gone after the first.
+- **Traffic brushes walls.** With the player standing near Monzone station, AI cars hit walls at 1.5
+  m/s or more 3.9 times a minute (seeds 1–6, 2 min each, a car's hits merged as a crash plays them),
+  none over 3 m/s, half of them on the parapet inside the SP10's bend at (−563, 199), where the
+  driver aims short of the wall ([Steering](../gameplay/traffic.md#steering)) and still grazes it.
+  At Equi Terme they hit them 4.3 times a minute, in Fivizzano's walled centre 5.5 and in Gragnola's
+  13.4 (8.2 and 13.9 over 34 seeds), most of those backing up, turning round or just after, in the
+  narrow streets. Each hit is a crash: distant bumps, now and then a loud one in a nearby street,
+  its mirror and glass gone after the first.
 - **What a crash leaves out:** a parked car's alarm, a stuck horn, the engine stalling (only a
   destroyed engine dies, fading out over 0.3 s, with no sputter of its own), tyre scrub after the
   hit, a hanging part swinging; the zone is front, side, rear or under (no corners: an oblique hit
@@ -218,19 +226,27 @@
   median and 83 at most, and an emergency stop, 97 at its full level, as 83 too (the limiter still
   takes up to 3.1 dB), where WMATA's trains squealed 87–95 in a subway station. The cab's 24 dB is a guess sized to TSI's 95 dB(A)
   under the horn, the own train's levels from its cab tuned to a car's seat (TSI lets a cab reach 78
-  dB(A)), the tunnel's 0.1 dB a metre and its 400 m silence guesses. No ATR 220 recording was
-  measured; only the bell was.
+  dB(A)), the tunnel's 0.05 dB a metre a guess. No ATR 220 recording was measured; only the bell
+  was.
 - **A welded line's insulated joints are left out.** The rails clack only at a line's switches,
   as on long welded rail ([Trains and level crossings](vehicles.md#trains-and-level-crossings));
   the glued insulated joints that end a signalling block, a small gap in the welded rail, are not
   in the map, so they never clack.
 - **A train does not raise the masking floor.** A passing train masks no birds or steps, as no
   vehicle does.
-- **A train's power packs and horn change places at a portal**: each is heard where it is until
-  its car's middle passes into a tunnel, then from that tunnel's best portal, so a pack can step
-  several dB as its car crosses a portal (only the wheels are summed across it).
-- **No train doors, no bridge boom, no flange squeal on curves, no air-brake hiss:** getting into a
-  train's cab plays nothing, a steel or masonry bridge rings no differently, and curves are silent.
+- **No bridge boom, no flange squeal on curves:** curves are silent, and a train rolls over a bridge
+  as on grade. Schall 03 (16. BImSchV, Anlage 2) adds 3 dB to the rolling on a masonry or concrete
+  deck with ballast, as render draws every rail bridge, and 6–12 dB on a steel one, but no source
+  the map reads says what a rail bridge is made of (OSM tags none's material), so no bridge here is
+  known to boom.
+- **A train's brakes vent as a bus's do.** Released from holding it, they play the bus's sigh at
+  the bus's level (`LEVELS.airBrake`, Reg. (EU) 540/2014's limit): no train's brake vent is
+  measured or limited, and TSI Noise limits only the air dryer's exhaust (85 dB(A) LpAFmax at
+  7.5 m). Only a release from the full service step or more vents: easing off a lighter brake,
+  which on a real train vents a little too, plays nothing, nor does the air dryer purging as the
+  train stands.
+- **A train's crew door is the truck's.** Getting into a cab and out of it plays the truck's steel
+  cab door (`CREW_DOOR`) at a car door's level: no train's crew door is measured.
 - **A train's crash is the truck's body on steel** (`TRAIN_BODY`, `STEEL` in `src/audio/rail.ts`)
   until a train's own is judged by ear; a crash's mass is held to 30 Panda masses, so 108 t plays
   as a laden truck.
@@ -247,15 +263,16 @@ Where to tune:
 | `src/audio/index.ts` | when a still vehicle is heard (`STILL`), when its wheels are off the ground (`AIRBORNE`) |
 | `src/sim/zones.ts` | the zone a hit lands on, and of each face that strikes the ground (shared with the crash debris' glass) |
 | `src/audio/rail.ts` | a train's revs from its power (`trainRevs`), what a train struck sounds like (`STEEL`) and its own body in a crash (`TRAIN_BODY`) |
-| `src/audio/director/rail.ts` | a train's source heights over its rail head (`OVER_RAIL`), the crossing bell's (`BELL_HEIGHT`), the tunnel's loss a metre (`TUNNEL_DB`) and the depth past which nothing is heard (`DEEP`) |
+| `src/audio/director/rail.ts` | a train's source heights over its rail head (`OVER_RAIL`), the crossing bell's (`BELL_HEIGHT`) |
+| `src/audio/director/ways.ts` | a tunnel's loss a metre (`BORE_DB`), the turn at its mouth (`TURN_DB`, `TURN_M`), how near a mouth the ears hear through its tunnel (`TUNNELS_REACH`) |
 | `src/audio/places/track.ts`, `src/audio/synth/rail.ts` | how near a piece's end must lie to a line to be a switch (`ON`); a bogie's wheelbase (`WHEELBASE`), the wheels' nominal speed (`RAILS_TOP`), the roughness the roar follows (`ROUGHNESS`), the clacks' lookahead and speed, the layers' gains (`ROAR`, `RUMBLE`, `CRACK`, `THUMP`), the squeal's bands and gain |
 | `src/audio/synth/crossing.ts`, `src/audio/synth/horns.ts` | the bell's measured partials (`PARTIALS`), its stroke (`STROKE`) and click; the train horn's tones (`TRAIN_TONES`), voicing and attack (`TRAIN_HORN`), an AI train's blasts (`LONG_BLAST`, `ALARM`) |
-| `src/audio/director/vehicles.ts` | when tyres roll and how long a skid holds, the beeper sounds, a hit crashes, clunks or scrapes, hits merge; the ground's materials; the groan and door timings; how much of the cabin the own horn and siren pass |
+| `src/audio/director/vehicles.ts` | when tyres roll and how long a skid holds, the beeper sounds, a hit crashes, clunks or scrapes, hits merge; the ground's materials; the groan and door timings, the train's crew door (`CREW_DOOR`); how much of the cabin the own horn and siren pass |
 | `src/audio/director/people.ts` | jumps, running, the robbed driver's radius (`THIEF_NEAR`), the cue gap (`CUE_GAP`), who screams (`SCREAMERS`), how often gatherers speak (`HELP_RATE`), how near a victim lies (`BODY_NEAR`), the lines a frame (`LINES_PER_FRAME`, `STALE`) |
 | `src/audio/director/talk.ts` | when two chat (`PAIRED`), the pause between turns (`GAP`), the turns' shares (`TURNS`), the conversations voiced (`VOICED`), a party's bursts and lulls (`BURST`, `LULL`) |
 | `src/audio/director/animals.ts` | how often each species calls on its own, what each cries, the gap between calls (`CALL_GAP`), the calls a frame (`CALLS_PER_FRAME`, `STALE`), a big dog's size (`BIG_DOG`) |
 | `src/audio/director/world.ts` | the wind law (`ALTITUDE`, m above the sea, `CALM`, `GALE`, `OPEN`, `STREETS`) and the snow's stilling of its leaves (`SNOW_LEAVES`), the beds (the cicadas where trees stand) and water compressed at their level, the rain's reach to water (`WATER_RAIN`), birds, owls (`OWL_MEAN`, `OWL_REST`), farm dogs, the bell hours (`BELL_HOURS`) and strokes, how often water, farm dogs and owls are looked up |
-| `src/audio/director/sky.ts` | the day's and the weather's laws: the floor by the sun (`floorDb`), the songbirds' and the owls' activity, the cicadas' season and air (`CICADA_SEASON`, `CICADA_AIR`), the usual wind (`USUAL_WIND`) and gusts, the faintest rain heard (`RAINING`) |
+| `src/audio/director/sky.ts` | the day's and the weather's laws: the floor by the sun (`floorDb`), the songbirds' and the owls' activity, the crickets' (`CRICKET_SEASON`), the cicadas' season and air (`CICADA_SEASON`, `CICADA_AIR`), the usual wind (`USUAL_WIND`) and gusts, the faintest rain heard (`RAINING`) |
 | `src/audio/director/thunder.ts` | how wide thunder pans (`WIDTH`), how soon one must be heard to be rendered on the main thread (`SOON`), how many roll at once and how much quieter over another (`AT_ONCE`, `OVERLAP`), the power's law (`POWER_DB`, `WEAKEST`) |
 | `src/audio/director/occluder.ts` | the obstacle refresh rate and ease, per-frame budget and forgetting |
 | `src/sim/map/struck.ts` | what a wall hit struck: the barriers that count and the reach and slack of the search (shared with the crash debris) |
@@ -268,17 +285,5 @@ Where to tune:
 | `src/audio/mixer.ts`, `src/audio/speaker.ts` | master gain, limiter, the street's and the bore's reverb (`REVERBS`) and their return; the one-shot cap |
 | `src/audio/synth/*.ts` | each synth's own table: horns, tyre grounds (the snow's `SNOW` and the wet road's `HISS` too) and the skid's fade-in, the clunk (`BOTTOMED`), the scrape's materials, treads (the snow's `SNOW` too), the scream and groan, calls (the owl's too), bubbles, the rain's layers and surfaces (`RAIN_LAYERS`, `SURFACES`, `WATER`), the thunder's channel and roll (`CHANNEL`, `PEARL`, `ROLL`), the cicadas' song (`ECHEMES`, `PEAK`, `CLICKS`) and chorus (`SINGERS`, `AMP`); the animal calls' contours, tracts and `MEOW_QUIET` (`synth/animals.ts`) |
 | `src/audio/speech/` | the lexicon, fillers, gibberish weights and `PROFANE` (`lines.ts`); timing, tempo, F0, tract and voice quality, the yell (`plan.ts`); the synth's bandwidths, glides and noise levels (`render.ts`) |
-
-For trains and crossings: the ATR 220's type test in ERATV (13-041-0001-7-001: stationary,
-starting and pass-by levels), EN ISO 3095:2013 (how they are measured), DISSQ (Becker-Lindhorst
-2003, an ICE3's brake squeal), Ronk and Staiano 1981 (WMATA's), TSI Noise, Reg. 1304/2014 (the
-cab's limits), TSI HS RST 2008/232 and EN 15153-2 (the horn's tones and level), UIC 644, RFI's
-Regolamento Segnali art. 5 and 7 (when a driver whistles, the alarm), DPR 495/1992 art. 186 (the
-bell heard from 100 m), the Wegh eLCSP data sheet (the bell's 90 dB at 1 m), a Commons recording
-of an Italian crossing's bell (CC BY-SA 4.0, measured for its partials and stroke, not shipped),
-MAN (the D2876's 1800 rpm), pesa.pl (the ATR 220's length and layout), RFI's track design manual
-(RFI DTC SI M AR 01 001, as Italferr's 2022 designs for the Pontremolese quote it: running track is
-long welded rail) and Il Tirreno of 10 August 2015 (the Lucca–Aulla's rails from Fornaci di Barga to
-Aulla welded into long rail).
 
 The papers and measurements behind the numbers are in [Audio sources](sources.md).

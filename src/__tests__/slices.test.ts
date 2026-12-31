@@ -3,11 +3,6 @@ import { test } from "node:test"
 
 import { drive, SLICE_MS, yielded } from "../slices.ts"
 
-/** Holds the thread for `ms`. */
-const spin = (ms: number): void => {
-  for (const end = performance.now() + ms; performance.now() < end;);
-}
-
 /** Runs `task` in a task of its own, ahead of the ones queued after it. */
 const queue = (task: () => void): void => {
   const channel = new MessageChannel()
@@ -26,17 +21,20 @@ test("yielded resolves in a later task: what is queued before it runs first", as
   assert.deepEqual(order, ["queued", "yielded"])
 })
 
-test("drive runs the steps to their end and gives what they return, pausing only once a slice has passed", async () => {
+test("drive runs the steps to their end and gives what they return, pausing only once a slice has passed", async (t) => {
+  // the test's own clock: on a busy machine a step meant to be short could outlast a slice
+  let now = 0
+  t.mock.method(performance, "now", () => now)
   const seen: Array<boolean> = []
   let queued = false
   queue(() => (queued = true))
   function* steps(): Generator<void, string> {
     // a first step shorter than a slice: no pause yet
-    spin(1)
+    now += 1
     yield
     seen.push(queued)
-    // a step past it: the pause comes before the next
-    spin(SLICE_MS + 5)
+    // a step that fills it: the pause comes before the next
+    now += SLICE_MS - 1
     yield
     seen.push(queued)
     return "done"

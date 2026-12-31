@@ -157,7 +157,8 @@ downmix (L + R) / 2, which reads a centred voice at its per-channel level, 3 dB 
 before the pan, and a panned one lower):
 
 - on foot in Monzone's street the valley sits near −40 dBFS (the wind bed at the 35 dB(A)
-  background, the Lucido behind the houses), a meadow near −36, a windy ridge near −31;
+  background, the Lucido behind the houses), a meadow near −43 by day and −37 on a warm August
+  night, its crickets singing, a windy ridge near −31;
 - the player's own walking steps peak near −22 dBFS (−20 at the loudest);
 - the Lucido 15 m away in the clear reads −25; behind the houses it plays 15 dB lower through a
   2.8 kHz lowpass;
@@ -168,7 +169,8 @@ before the pan, and a panned one lower):
   clutch's launch through the gears, load 1) reads a median of −14.4 (Panda, peaks −13.2) and
   −13.4 to −13.7 (Giulia, peaks −10.2 to −10.6);
 - the loudest near sounds go past gain 1 and the master limiter holds them near −2 dBFS: a honk
-  10 m away, and the door slam and starter heard from the seat;
+  10 m away, and the door slam and starter heard from the seat (a train's crew door 12 dB over,
+  getting into the cab at Monzone, `?seed=1`, and out);
 - the player's own horn and siren, which through the cabin's 22 dB would play 4.4 and 3.0 dB over
   gain 1, play at their 2 dB cap (above). In the Carabinieri car at the start of `?seed=3` the
   siren reads a median of −16.7 dBFS on the meter (−28.7 before it) and the limiter takes nothing;
@@ -211,6 +213,10 @@ before the pan, and a panned one lower):
   at the median and 89.7 at most (its gain +16.5 dB), and the limiter took up to 3.5 dB, over 1 dB
   for about 4 s; at its cap (`MOST_DB.brakes`) it plays as 82.5 dB(A) at the median and 83 at
   most, and the limiter took 0.25 dB at most.
+- a train's brakes venting, on Monzone's platform 3.5 m from the track (`?seed=1` at noon): the
+  train dwelling there released its brakes after 51 s, one sigh at 4.6 dB over gain 1 from its
+  wheels' place. The meter's median rose from −25.0 dBFS over the 3 s before to −19.8 for the
+  0.6 s it lasted, then to −12.7 over the next 2.4 s as the power packs spooled up.
 
 ## The weather and the limiter
 
