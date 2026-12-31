@@ -413,7 +413,7 @@ Where a car has the way round a road on its level, which a bore wall never close
 _Avoid_: Space, clearance (that is a portal's, `clearance` in src/render/mouths/clear.ts)
 
 **Shelter**:
-What keeps the weather off the listener, as the audio hears it: how open they are to the sky, which a road tunnel's bore takes to nothing over its first 50 m from a mouth (the wind, rain and cricket beds and a car roof's drumming falling silent), and how covered they are by a bridge deck over them wider than 6 m, which takes 6 dB off the rain (`Shelter` and `SHELTER` in src/audio/director).
+What keeps the weather off the listener, as the audio hears it: how open they are to the sky, which a road tunnel's bore takes to nothing over its first 50 m from a mouth (the wind, rain, cricket and cicada beds and a car roof's drumming falling silent), and how covered they are by a bridge deck over them wider than 6 m, which takes 6 dB off the rain (`Shelter` and `SHELTER` in src/audio/director).
 _Avoid_: Cover alone (that is the deck's share of it), roof (that is the car's drumming), indoors
 
 **Stand back**:
