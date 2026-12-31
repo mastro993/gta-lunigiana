@@ -486,10 +486,27 @@ const POI_KEYS = [
   "highway",
 ]
 
+/** The `historic` and `tourism` values a named way keeps over its land use, amenity or building. */
+const LANDMARKS = new Set(["castle", "manor", "museum", "attraction", "viewpoint"])
+
+/**
+ * What a named way is, for its point of interest: first a landmark (`LANDMARKS`) or a shop, which
+ * the maps mark with a blip (src/hud/blips.ts), since OSM maps most castles as buildings (21 of
+ * Lunigiana's 28 castles are areas, most of them tagged `building=yes` or no building at all);
+ * else its area's kind, its amenity, its building or "named".
+ */
+const wayKind = (t: Tags): string =>
+  [t.historic, t.tourism].find((v) => v !== undefined && LANDMARKS.has(v)) ??
+  (t.shop !== undefined && t.shop !== "vacant" ? "shop" : undefined) ??
+  areaKind(t) ??
+  t.amenity ??
+  t.building ??
+  "named"
+
 /**
  * The map's points of interest: each node by the first of `POI_KEYS` its tags carry, but a peak is a
  * peak whatever else it carries (Monte Marmagna's summit cross, Il Poggio's viewpoint: issue #25),
- * then each named closed way at its centroid.
+ * then each named closed way at its centroid, as `area:` and what it is (`wayKind`).
  */
 export const extractPois = (osm: Osm): Array<Poi> => {
   const pois: Array<Poi> = []
@@ -521,9 +538,14 @@ export const extractPois = (osm: Osm): Array<Poi> => {
     const ring = ringOf(osm, w.nds)
     const x = ring.reduce((s, p) => s + p[0], 0) / ring.length,
       y = ring.reduce((s, p) => s + p[1], 0) / ring.length
-    const kind = areaKind(w.tags) ?? w.tags.amenity ?? w.tags.building ?? "named"
     if (inPlay(x, y))
-      pois.push({ id: +w.id, kind: `area:${kind}`, name: w.tags.name, x: r1(x), y: r1(y) })
+      pois.push({
+        id: +w.id,
+        kind: `area:${wayKind(w.tags)}`,
+        name: w.tags.name,
+        x: r1(x),
+        y: r1(y),
+      })
   }
   return pois
 }

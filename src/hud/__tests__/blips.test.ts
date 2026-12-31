@@ -24,13 +24,18 @@ test("a point of interest makes the blip of what it is: a station, fuel, a pharm
   assert.equal(blipKindOf("natural=tree"), undefined)
 })
 
-test("a place OSM maps as an area makes the blip its node would: a fuel station, a hospital, a restaurant, ruins", () => {
+test("a place OSM maps as an area makes the blip its node would: a fuel station, a hospital, a restaurant, ruins, a castle, a museum, a viewpoint, a shop", () => {
   assert.equal(blipKindOf("area:fuel"), "fuel")
   assert.equal(blipKindOf("area:hospital"), "health")
   assert.equal(blipKindOf("area:bank"), "bank")
   assert.equal(blipKindOf("area:post_office"), "post")
   assert.equal(blipKindOf("area:restaurant"), "food")
   assert.equal(blipKindOf("area:ruins"), "landmark")
+  assert.equal(blipKindOf("area:castle"), "landmark")
+  assert.equal(blipKindOf("area:manor"), "landmark")
+  assert.equal(blipKindOf("area:museum"), "landmark")
+  assert.equal(blipKindOf("area:viewpoint"), "view")
+  assert.equal(blipKindOf("area:shop"), "shop")
   assert.equal(blipKindOf("area:school"), undefined)
   assert.equal(blipKindOf("area:named"), undefined)
   assert.equal(blipKindOf("area:train_station"), undefined, "the station's node makes its blip")

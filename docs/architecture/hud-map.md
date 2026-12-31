@@ -191,17 +191,16 @@ the fallback face.
 
 The full map and the minimap mark the places a game map marks with blips (`src/hud/blips.ts`): round
 coloured icons, each kind with its own hand-drawn glyph, from the map's OSM points of interest
-(`MAP.pois`), a place mapped as an area included where the build keeps what it is: an amenity
-(`area:fuel`, `area:hospital`, `area:restaurant`...) or ruins (`area:ruins`). The castles, museums
-and shops mapped as areas come as `area:named`, `area:yes` or the like and get none (20 of the 28
-castles in Lunigiana's data, Fortezza della Verrucola among them). Most important first, where blips
+(`MAP.pois`), a place mapped as an area included, as the build keeps what it is: a landmark, a
+viewpoint or a shop (`area:castle`, `area:museum`, `area:shop`...), an amenity (`area:fuel`,
+`area:hospital`, `area:restaurant`...) or ruins (`area:ruins`). Most important first, where blips
 would crowd: stations and halts, fuel, pharmacies and doctors, banks and ATMs, post offices,
 castles, ruins, manors, museums and attractions, viewpoints, food and drink (restaurants, bars,
 cafés, fast food, pubs, ice cream), and any shop but a vacant one (the user's choice of the four
 groups, 2026-12-31). A blip is drawn only where it covers no name, the north arrow, the scale bar or
 a blip drawn before it (`placeBlips`, on a grid of its diameter), so zooming in shows more, as do
 the kinds that come with the zoom ([Names and blips by zoom](#names-and-blips-by-zoom)): placing all
-of Lunigiana's 1,404 at the whole map's scale at 1920 × 1080 took 0.5 ms in Node (median of 30,
+of Lunigiana's 1,513 at the whole map's scale at 1920 × 1080 took 0.8 ms in Node (median of 30,
 2026-12-31). On the full map a blip is 16 px across (`BLIP_R` 8), drawn after the names; on the
 minimap, 12 CSS px across (8 in mobile mode), upright as the map turns, on their own canvas over the
 map at three times its resolution, clear of the player's arrow. The full map's legend lists each

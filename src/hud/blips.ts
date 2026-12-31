@@ -62,14 +62,20 @@ const KIND_OF_TAG = new Map(
 
 /**
  * The blip a point of interest of OSM kind `tag` makes, if any. A place OSM maps as an area comes
- * as `area:<kind>` (`extractPois`): an amenity keeps its value, so it makes its node's blip, and
- * ruins or an archaeological site come as `area:ruins`. Castles, museums and shops mapped as areas
- * keep no tag the build passes on (`area:named`, `area:yes`), so they make none.
+ * as `area:<kind>` (`extractPois`), so it makes its node's blip: a castle, manor, museum, attraction
+ * or viewpoint keeps its `historic` or `tourism` value, an amenity its value, any shop but a vacant
+ * one comes as `area:shop`, and ruins or an archaeological site as `area:ruins`.
  */
 export const blipKindOf = (tag: string): BlipKind | undefined => {
   if (tag.startsWith("area:")) {
     const kind = tag.slice("area:".length)
-    return kind === "ruins" ? "landmark" : KIND_OF_TAG.get(`amenity=${kind}`)
+    if (kind === "ruins") return "landmark"
+    if (kind === "shop") return "shop"
+    return (
+      KIND_OF_TAG.get(`historic=${kind}`) ??
+      KIND_OF_TAG.get(`tourism=${kind}`) ??
+      KIND_OF_TAG.get(`amenity=${kind}`)
+    )
   }
   return (
     KIND_OF_TAG.get(tag) ?? (tag.startsWith("shop=") && tag !== "shop=vacant" ? "shop" : undefined)
