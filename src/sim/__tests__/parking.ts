@@ -31,12 +31,12 @@ export const FIRST = spotsWithin(START, PARKING.fill[1])
     Vec2.distanceSquared(spotPose(b), START) < Vec2.distanceSquared(spotPose(a), START) ? b : a,
   )
 
-/** The parked cars `game` holds within `reach` m of `at`: each spot's model and paint. */
-export const looks = (game: Run, at: Vec2.Vec2, reach: number = PARKING.fill[1]) =>
+/** The parked cars `game` holds within `PARKING.fill[1]` m of `at`: each spot's model and paint. */
+export const looks = (game: Run, at: Vec2.Vec2) =>
   new Map(
     game
       .world()
-      .vehicles.filter((v) => v.parked !== undefined && Vec2.distance(v, at) <= reach)
+      .vehicles.filter((v) => v.parked !== undefined && Vec2.distance(v, at) <= PARKING.fill[1])
       .map((v) => [v.parked!, `${v.model} ${v.color.toString(16)}`] as const)
       .sort(([a], [b]) => a - b),
   )
