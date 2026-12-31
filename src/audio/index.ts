@@ -8,8 +8,8 @@
  * road, not the deck); the animals, on theirs too; every
  * train, car by car, and the level crossings' bells (./rail.ts); the Impact, Honk, AirBrake, Cry,
  * Explosion, Lightning and Whistle events since the last frame, each impact with the bodies it struck, those
- * with trains rewritten as steel; the horn key; the game clock's day, time and sun, and a copy of
- * the weather) and hands it to the `Audio` service.
+ * with trains rewritten as steel; the horn key; the game clock's day, time and sun, a copy of the
+ * weather, and what the rivers carry) and hands it to the `Audio` service.
  * No acoustics here: the director behind the service decides what is loud enough and where it sits,
  * and works out the weather at the ears.
  * Read-only towards the world, like render (render/__tests__/index.test.ts checks every described schedule).
@@ -52,6 +52,7 @@ import {
   Person,
   Player,
   Pose,
+  Rivers,
   Roam,
   Skid,
   Time,
@@ -59,7 +60,6 @@ import {
   Train,
   TrainMotion,
   Vehicle,
-  View,
   Weather,
   Whistle,
 } from "../sim/index.ts"
@@ -67,7 +67,7 @@ import { groundZ } from "../sim/map/ground.ts"
 import { daysFromCivil, romeTime } from "../sim/sky/calendar.ts"
 import { sunOver } from "../sim/sky/day.ts"
 import { VEHICLES, type VehicleModel } from "../sim/vehicles.ts"
-import { followYaw, QUARTER } from "../sim/view.ts"
+import { FLOW, specificDischarge } from "../sim/water/flow.ts"
 import { type Face, zoneOf } from "../sim/zones.ts"
 import { exactAt, groundAt } from "./ground.ts"
 import type { HeardTrain } from "./rail-types.ts"
@@ -87,6 +87,12 @@ import type {
 export const Audio = Descriptor.Service<{ readonly hear: (heard: Heard) => void }>()(
   "Lunigiana/Audio",
 )
+
+/**
+ * The view as the host last drew it: its yaw, rad to the left of the home seat, eased through the quarter turns and after the
+ * car (`render/swing.ts`). The listener turns with it, so a sound stays where it is on the screen while the camera swings.
+ */
+export const DrawnView = Descriptor.Service<{ readonly yaw: number }>()("Lunigiana/DrawnView")
 
 /** Below this speed (m/s) and rate (rad/s), planar or of the body on its springs, a vehicle nobody drives is silent. */
 const STILL = 0.01
@@ -164,10 +170,10 @@ const Hear = Game.System(
     },
     resources: {
       input: Game.System.readResource(Input),
-      view: Game.System.readResource(View),
       time: Game.System.readResource(Time),
       clock: Game.System.readResource(GameClock),
       weather: Game.System.readResource(Weather),
+      rivers: Game.System.readResource(Rivers),
       crossings: Game.System.readResource(LevelCrossings),
     },
     events: {
@@ -181,7 +187,7 @@ const Hear = Game.System(
       melee: Game.System.readEvent(MeleeSound),
       whistles: Game.System.readEvent(Whistle),
     },
-    services: { audio: Game.System.service(Audio) },
+    services: { audio: Game.System.service(Audio), drawn: Game.System.service(DrawnView) },
   },
   ({ queries, resources, events, services }) => {
     const found = queries.player.singleOptional()
@@ -406,7 +412,7 @@ const Hear = Game.System(
         vx: motion.vx,
         vy: motion.vy,
         car,
-        yaw: car === undefined ? resources.view.get().turns * QUARTER : followYaw(pose.angle),
+        yaw: services.drawn.yaw,
       },
       vehicles,
       people,
@@ -417,6 +423,7 @@ const Hear = Game.System(
       horn: resources.input.get().actions.horn.held,
       sky: skyAt(resources.clock.get().seconds),
       weather: { ...resources.weather.get() },
+      discharge: specificDischarge(resources.rivers.get(), FLOW),
     })
   },
 )

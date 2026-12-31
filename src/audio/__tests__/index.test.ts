@@ -65,18 +65,19 @@ import {
   wear,
 } from "../../sim/testing.ts"
 import { VEHICLES, type VehicleModel } from "../../sim/vehicles.ts"
-import { followYaw, QUARTER } from "../../sim/view.ts"
-import { Audio, audio, skyAt } from "../index.ts"
+import { Audio, audio, DrawnView, skyAt } from "../index.ts"
 import type { Heard } from "../types.ts"
 
-/** A runtime on `timeline` whose Audio service records every Heard, the audio schedule ticked after each update. */
+/** A runtime on `timeline` whose Audio service records every Heard, the audio schedule ticked after each update, the view drawn at `drawn`'s yaw. */
 const listen = (timeline: Timeline, ...staging: Parameters<typeof stage>) => {
-  const frames: Array<Heard> = []
+  const frames: Array<Heard> = [],
+    drawn = { yaw: 0 }
   const made = makeRuntime({
     seed: 1,
     services: Game.Runtime.services(
       Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, timeline)),
       Game.Runtime.service(Audio, { hear: (heard: Heard) => frames.push(heard) }),
+      Game.Runtime.service(DrawnView, drawn),
     ),
   })
   assert.ok(made.ok)
@@ -88,7 +89,7 @@ const listen = (timeline: Timeline, ...staging: Parameters<typeof stage>) => {
   }
   /** One audio frame with no sim step in between: the staged world as it is. */
   const hear = () => assert.ok(runtime.tick(audio).ok)
-  return { runtime, run, hear, frames }
+  return { runtime, run, hear, frames, drawn }
 }
 
 /** An unmanned `model` at `pose` rolling at `speed` along its heading with the pedal at `throttle`, its chassis changed by `chassis`, as worn as `damage`. */
@@ -219,8 +220,8 @@ test("hear: who each person is and what they do, who walks with whom, the animal
   )
 })
 
-test("hear: the listener carries the view's yaw, which the stereo image turns with: the quarter turns on foot, the car's heading driving", () => {
-  const { run, frames } = listen(
+test("hear: the listener carries the view's yaw as drawn, the camera's eased swing, not the sim's quarter seats on foot nor the car's heading driving", () => {
+  const { run, frames, drawn } = listen(
     [
       ...press(1, "turnLeft"),
       ...press(3, "turnLeft"),
@@ -230,14 +231,17 @@ test("hear: the listener carries the view's yaw, which the stereo image turns wi
     door(ON_BATTISTI),
     { cars: [parkedCar("panda", 0xb8312b, ON_BATTISTI)] },
   )
-  run(9)
+  // The renderer's swing, a frame at a time: easing through the quarter turns, then after the car.
+  const swing = [0, 0.6, 1.3, 1.57, 2.4, 2.9, 2.2, 1.6, 1.1]
+  for (const yaw of swing) {
+    drawn.yaw = yaw
+    run(1)
+  }
   assert.deepEqual(
-    frames.slice(0, 7).map((f) => f.listener.yaw),
-    [0, 1, 1, 2, 2, 1, 1].map((turns) => turns * QUARTER),
+    frames.map((f) => f.listener.yaw),
+    swing,
   )
-  const driving = frames.at(-1)!
-  assert.ok(driving.listener.car !== undefined)
-  assert.equal(driving.listener.yaw, followYaw(driving.vehicles[0]!.angle))
+  assert.ok(frames.at(-1)!.listener.car !== undefined)
 })
 
 test("hear: AI traffic runs even standing; a car nobody drives is heard only while it moves", () => {
@@ -615,7 +619,7 @@ test("hear: a Panda rolling 50° off square into a house wall hits it with its f
   )
 })
 
-test("hear: the game clock's day, time and sun, a copy of the weather, and each lightning flash since the last frame, once", () => {
+test("hear: the game clock's day, time and sun, a copy of the weather, what the rivers carry, and each lightning flash since the last frame, once", () => {
   const { runtime, hear, run, frames } = listen([], door(ON_BATTISTI))
   hear()
   // 22 October 2026, 08:00 in Rome: the sun 2° up.
@@ -623,6 +627,8 @@ test("hear: the game clock's day, time and sun, a copy of the weather, and each 
   assert.deepEqual([frames[0]!.sky.hour, frames[0]!.sky.minute], [8, 0])
   assert.ok(frames[0]!.sky.sun > 0 && frames[0]!.sky.sun < 5, `${frames[0]!.sky.sun}°`)
   assert.deepEqual(frames[0]!.weather, runtime.inspect(SkyView).weather)
+  assert.equal(frames[0]!.discharge, runtime.inspect(SkyView).flow)
+  assert.ok(frames[0]!.discharge > 0)
   runtime.send(SetClock, { seconds: DEFAULT_START + 15 * 3600 })
   const flash = { x: 100, y: 200, bolt: true, power: 0.8, seed: 42, step: 0 }
   runtime.send(Lightning, flash)

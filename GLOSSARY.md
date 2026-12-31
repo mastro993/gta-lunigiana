@@ -259,7 +259,7 @@ How dry the woods are, 0 to 1 (`drynessOf` in `src/sim/water/flow.ts`): how far 
 _Avoid_: Drought (the season it shows), wetness (the ground's, from the rain)
 
 **Gust front**:
-The crowns' gust as it rolls downwind across the woods (`GUST_FRONT` in `src/render/sky/surface.ts`): a tree meets it later the further downwind it stands, 40 m a wavelength, up to about 4 m early or late by its place; as the wind turns, the front swings round the player (`rollGusts`), not round the map's origin.
+The crowns' gust as it rolls downwind across the woods at the wind's speed (`GUST_FRONT` and `rollGusts` in `src/render/sky/surface.ts`): a tree meets it later the further downwind it stands, 40 m a wavelength, up to about 4 m early or late by its place; as the wind turns, the front swings round the player (`rollGusts`), not round the map's origin.
 _Avoid_: Wind wave, gust alone (a tree's two sines)
 
 **At grade**:
@@ -417,7 +417,7 @@ Where a car has the way round a road on its level, which a bore wall never close
 _Avoid_: Space, clearance (that is a portal's, `clearance` in src/render/mouths/clear.ts)
 
 **Shelter**:
-What keeps the weather off the listener, as the audio hears it: how open they are to the sky, which a road tunnel's bore takes to nothing over its first 50 m from a mouth (the wind, rain, cricket and cicada beds and a car roof's drumming falling silent), and how covered they are by a bridge deck over them wider than 6 m, which takes 6 dB off the rain (`Shelter` and `SHELTER` in src/audio/director).
+What keeps the weather off. The ground on a road tunnel's floor, a building passage's road and under a bridge's deck lies dry and bare (`sheltered` in src/sim/sky/underfoot.ts). For the listener, as the audio hears it: how open they are to the sky, which a road tunnel's bore takes to nothing over its first 50 m from a mouth (the wind, rain, cricket and cicada beds and a car roof's drumming falling silent), and how covered they are by a bridge deck over them wider than 6 m, which takes 6 dB off the rain (`Shelter` and `SHELTER` in src/audio/director).
 _Avoid_: Cover alone (that is the deck's share of it), roof (that is the car's drumming), indoors
 
 **Stand back**:
@@ -540,6 +540,14 @@ _Avoid_: Salinity, estuary blend, sea flag
 The width a waterway's water spreads over at a vertex (`Water.span`, `flowWidths`): the line's `w`, or where the vertex lies in a river polygon the polygon's width there (the widest circle inside its outer ring that holds the vertex, less its islands' share, `polygonWidth`) when that is wider. The depth and the current read it; the carve and the reach read `w`.
 _Avoid_: Channel width (the line's `w`), span (the field's name), polygon width alone (a number for a point of the polygon, not for a vertex of a line)
 
+**Usual flow**:
+The discharge per km² of catchment the flow model's rivers run above half the time under 30 years of its own weather (`DISCHARGE.usual` in `src/sim/water/flow.ts`, 4.55 m³/s at Soliera): the flow the water's loudness is calibrated at.
+_Avoid_: Mean flow (the model's 7.86 m³/s at Soliera, which its floods pull up), base flow
+
+**Yearly flood**:
+The median year's highest flow of the model's 30 years (`DISCHARGE.yearly`, 232 m³/s at Soliera), past which a spate grows no louder.
+_Avoid_: Bankfull (no channel in the game overflows), the design flood (`FLOOD` in `src/sim/water/channel.ts`, 357 m³/s)
+
 ## Railway
 
 **Terminal**:
@@ -584,8 +592,12 @@ A unit touching a bigger one of the same family along a shared wall and lower th
 _Avoid_: Extension, outbuilding (a `shed` or `barn` of its own)
 
 **Shared wall**:
-An edge of a building's outline that another building's touches: no window, door or overhang on it, and a gable's ends stand on it.
+An edge of a building's outline that another building's touches: no window, door or overhang on it, and a gable's ends stand on it unless the roof is hipped all round.
 _Avoid_: Party wall (the legal term), blind wall
+
+**Straight skeleton**:
+The lines inside a footprint where slopes rising at one pitch from all its walls meet (`skeleton.ts`): the ridges and hips of a roof hipped all round, over an outline that neither a rectangle nor right-angled wings fit.
+_Avoid_: Medial axis (the lines equally far from the walls, curved at a reflex corner), roof graph
 
 **Front**:
 The edge of a building's outline facing the nearest road within 30 m, which holds its door and any shop front.
@@ -692,7 +704,7 @@ How many living people `Populate` keeps round the player: 0.09 of the residents 
 _Code_: `peopleOut` in `src/sim/systems/populate.ts` · _Avoid_: crowd, density (the residents' sum)
 
 **Outing share**:
-The share of the most people out at a Rome hour on a kind of day, never above 1 (a Saturday's 11:00); with it, the farm hours the cows and pigs are out (07:00–19:00).
+The share of the most people out at a Rome hour on a kind of day, less those the rain and a thunderstorm keep in, never above 1 (a Saturday's 11:00 in fine weather); with it, the farm hours the cows and pigs are out (07:00–19:00).
 _Code_: `outShare`, `farmAnimalsOut` in `src/sim/population/outings.ts` · _Avoid_: schedule (a Ritmo system's order), activity
 
 ## Performance

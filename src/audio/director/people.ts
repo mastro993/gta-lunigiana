@@ -21,6 +21,7 @@ import { facingAt } from "../../sim/map/ground.ts"
 import { surfaceAt } from "../../sim/map/surface.ts"
 import { INSULTS, REPLIES, type Personality } from "../../sim/npc-dialogue.ts"
 import { snowCoverAt } from "../../sim/sky/local.ts"
+import { sheltered } from "../../sim/sky/underfoot.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { lineFor } from "../speech/index.ts"
 import { tokenize } from "../speech/phonemes.ts"
@@ -270,7 +271,9 @@ export const makePeople = (speech: ReturnType<typeof makeCaptionedSpeech>) => {
           kind: "step",
           surface: surfaceAt(p.x, p.y, z),
           run,
-          snow: snowCoverAt(heard.weather.snowLine, p.x, p.y, z, facingAt) >= SNOWY,
+          snow:
+            snowCoverAt(heard.weather.snowLine, p.x, p.y, z, facingAt) >= SNOWY &&
+            !sheltered(p.x, p.y, z),
         } as const
         frame.play(
           sound,

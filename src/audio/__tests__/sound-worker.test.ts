@@ -20,7 +20,7 @@ test("the sound worker answers a sound whose render throws with no samples, and 
         },
         { kind: "yelp", size: 1 },
         { kind: "hiss", size: 1 },
-        { kind: "thunder", distance: 6000, ears: 1.6, bolt: false, seed: 4 },
+        { kind: "thunder", distance: 6000, ears: 1.6, bolt: false, seed: 4, celsius: 15 },
       ],
       8000,
     )
