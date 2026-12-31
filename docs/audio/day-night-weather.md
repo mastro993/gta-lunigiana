@@ -4,8 +4,8 @@ The valley sounds as the game clock and the weather at the ears say: `Heard` car
 Rome day and time, the sun's elevation) and a copy of the `Weather`, and each frame the director
 works out the weather at the ears with the sim's `conditionsAt`. The laws are plain functions in
 `director/sky.ts`; under the defaults the director's tests use (a 10:10 sun 22° up, dry, the
-usual wind) each is the identity, so a dry morning in the usual wind sounds as it did before the
-weather.
+usual wind) each but the insects' is the identity, so a dry morning in the usual wind sounds as it
+did before the weather, less the crickets, which sing by night.
 
 ## The floor
 
@@ -94,8 +94,28 @@ the Bolano strip Aulla's mask gained and 81 south of y −6100 east of it, outsi
 ## Crickets
 
 **Crickets** sing where open ground outweighs buildings, in air of 10 °C or more at the ears
-(chirping faster as it warms) and dry. They follow the temperature and the rain, not the hour,
-so an October evening's cooling slows them and its night silences them.
+(chirping faster as it warms) and dry, as full a chorus as the sun and the season let them
+(`cricketActivity`, `CRICKET_SEASON`):
+
+- **The night**: none by day; they start as the sun nears the horizon, 2° up, all sing once it is 5°
+  under and all night, and at dawn they fall silent the same way back. *Oecanthus pellucens* sings
+  by the light alone, not by a clock of its own (Pfeifer 2001); its first songs were noted from 7° up
+  to 2° under.
+- **The season**: from 25 June to a full chorus on 1 August, thinning from 1 October to none on 10
+  November (its adults live from late June to the end of October, a few later, most of them in
+  August and September). On 22 October just under half of it sings, 5 dB under the full chorus,
+  until the night's cooling slows and then silences it.
+
+**At dusk they take over from the cicadas.** Through a hot 25 July evening (30 °C at 15:00) in the
+olive grove the cicadas thin from 20:05, the first crickets are heard over the usual wind at 20:55,
+the last cicada stops by 21:10 and all the crickets sing at 21:20. In a 35 °C heat the two cross at
+half their density or so with the sun 3° under. On a normal 1 September the cooling evening stills
+the cicadas by 19:40 and the usual wind hides the first crickets until 20:00: 20 game minutes, 20 s
+of play, of wind and the birds' last round.
+
+Measured in the game (headless Edge, a clear settled sky, `gta.audio.level()` and the crickets'
+2.35–2.85 kHz band of the output, medians of 20–30 readings): the grove on 25 July reads −64 dBFS in
+the band at 15:00, where it read −42 while they sang by day, and −43 at 23:00, as before.
 
 ## Cicadas
 
@@ -118,7 +138,7 @@ condition thinning it smoothly:
 On 15 July at 15:00, clear and 30 °C, an olive grove 2 km west of Monzone sings at 0.89 of the full
 chorus and a wood above Isolano at all of it, a meadow at the edge of a wood at 0.09; open ground
 with no tree near is silent, as a wood at 900 m and the bore of a road tunnel are. A full chorus
-raises the masking floor: in the grove an idling Panda 80 m off, heard at 22 °C, is lost in it at
+raises the masking floor: in the grove an idling Panda 22 m off, heard at 22 °C, is lost in it at
 30.
 
 ## Bells
@@ -130,7 +150,7 @@ left of the last. A ring waits for the audio context: a new game's 08:00, held b
 card, strikes eight times once the card is dismissed. Frames that skip minute 0 (the dev menu's
 fast rates) miss the ring.
 
-Measured in the game (headless Chrome, the spawn, a clear settled sky): the wind bed sat at
-35.0 dB(A) at 10:00 and 28.0 at 02:00; songbirds called 7 times in 63 s at 10:00 and never in 93 s
+Measured in the game (headless Chromium, the spawn, a clear settled sky): the wind bed sat at
+35.0 dB(A) at 10:00 and 28.0 at 02:00; songbirds called 8 times in 126 s at 10:00 and never in 93 s
 at 02:00; 21:00 rang 9 strokes from each tower in earshot, 22:00 none; a new game's first 40 s
 after the card rang 32 strokes from 3 pitches.

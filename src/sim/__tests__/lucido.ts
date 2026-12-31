@@ -11,7 +11,8 @@ import { waterNear } from "../map/__tests__/vectors-near.ts"
 import { deckNear } from "../map/ground.ts"
 import { walkIndex } from "../route.ts"
 import { animal, parkedCar, pedestrian } from "../spawning.ts"
-import { LOOK, type Timeline } from "../testing.ts"
+import { type Timeline } from "../testing-controls.ts"
+import { LOOK } from "../testing.ts"
 import { screenAxes } from "../view.ts"
 
 /**

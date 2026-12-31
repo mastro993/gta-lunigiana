@@ -55,11 +55,12 @@ export type Material =
   | "tree"
   | "hedge"
   | "road"
-/** One vehicle in a crash; `worn`: the barrier-equivalent speed (m/s) of the hardest earlier hit on this zone, so what broke then stays broken (none: intact). */
+/** One vehicle in a crash; `car`: which one, whose parts each break at a speed of their own (none: drawn anew each crash); `worn`: the barrier-equivalent speed (m/s) of the hardest earlier hit on each zone, so what broke then stays broken (none: intact). */
 export interface Body {
   readonly model: VehicleModel
   readonly zone: Zone
-  readonly worn?: number
+  readonly car?: number
+  readonly worn?: Partial<Record<Zone, number>>
 }
 
 /** A vehicle's tyres sliding this frame: the most any wheel went past its grip (0…1), the fastest one slid (m/s), and the surface under the one furthest past. */
@@ -267,8 +268,8 @@ interface HeardListener {
   /** The vehicle or train the player sits in. */
   readonly car: number | undefined
   /**
-   * The view's yaw, rad to the left of its home seat: the sim's `View` quarter turns on foot, the
-   * car's heading (`followYaw`) driving. The screen, and the stereo image, turn with it.
+   * The view's yaw as the host last drew it (`DrawnView`), rad to the left of its home seat: eased
+   * through the quarter turns and after the car. The screen, and the stereo image, turn with it.
    */
   readonly yaw: number
 }
@@ -432,7 +433,7 @@ export type OneShot =
   | { readonly kind: "ignition"; readonly model: VehicleModel }
   /** A short AI honk. */
   | { readonly kind: "honk"; readonly model: VehicleModel }
-  /** A bus's brakes venting their air as it stands at a stop: the sigh. */
+  /** Brakes venting their air: a bus's as it stands at a stop (the sigh), a train's as they release from holding it. */
   | { readonly kind: "airBrake" }
   /** An AI train's horn: one moderately long high tone, or the alarm (`urgent`): short blasts, high and low in turn. */
   | { readonly kind: "trainHonk"; readonly urgent: boolean }
@@ -467,7 +468,7 @@ export type OneShot =
    * The thunder of a lightning flash `distance` m away horizontally (to the strike point of a `bolt`, to the point under an
    * in-cloud flash; not the slant range), heard with the ears `ears` m above the ground under the flash (1.6 on level ground,
    * hundreds on a ridge over a valley's strike, under 0 below one): a crack and a boom near, a low rumble far; `seed` (the
-   * flash's) draws its channel.
+   * flash's) draws its channel; the air it crosses is at `celsius` (the ears').
    */
   | {
       readonly kind: "thunder"
@@ -475,6 +476,7 @@ export type OneShot =
       readonly ears: number
       readonly bolt: boolean
       readonly seed: number
+      readonly celsius: number
     }
 
 /** Noise and control buffers made once per context and shared by every voice. */

@@ -2,15 +2,15 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { HostClock } from "@typeonce/ritmo"
-import { Keyboard } from "@typeonce/ritmo-browser"
 import { Determinism } from "@typeonce/ritmo-devtools"
 import { Ops } from "@typeonce/ritmo-math"
 
-import { bindings, Game, KeyboardInput, makeRuntime, setup, update } from "../index.ts"
+import { Game, PlayerInput, makeRuntime, setup, update } from "../index.ts"
 import { MAP } from "../map/index.ts"
 import { cabOf } from "../rail/boarding.ts"
 import { REVERSE_MAX } from "../rail/dynamics.ts"
 import { atDoor, stopOf } from "../rail/testing.ts"
+import { scripted } from "../testing-controls.ts"
 import { stage, start, teleport } from "../testing.ts"
 import {
   AT_CAB,
@@ -32,9 +32,7 @@ test("driving trains: determinism: stealing a train at Monzone and driving it of
     ({ hostClock }) => {
       const made = makeRuntime({
         seed: 7,
-        services: Game.Runtime.services(
-          Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, JOYRIDE)),
-        ),
+        services: Game.Runtime.services(Game.Runtime.service(PlayerInput, scripted(JOYRIDE))),
         debug: { hostClock },
       })
       if (!made.ok) throw new Error(JSON.stringify(made.error))

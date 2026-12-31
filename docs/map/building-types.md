@@ -67,7 +67,8 @@ old types at least (an old home out on open land is a farmhouse), and to 5% of t
 
 **Shop fronts** where no point of interest names a trade (sign `shopfront`): on `shops` and `mixed`
 claims, and in a town's disc (OSM `place=town` or `city`) on 30% (`SHOPFRONTS`, by the id's hash)
-of the old and block homes whose front is on a tertiary or bigger road or a named street.
+of the old and block homes whose front stands on a tertiary or bigger road or a named street, the
+street beside a sidewalk included ([Shared walls and the front](#shared-walls-and-the-front)).
 
 ## Annexes
 
@@ -83,4 +84,14 @@ of Pontremoli's old town (33 houses, 6 to 24 m tall).
 along within 0.3 m for half its length or more is `shared`, and the renderer gives it no window and
 no door. The front is the unshared edge facing the nearest road within 30 m (steps and lanes too;
 no bore, motorway or trunk road), the longest of those a metre apart; a building with none has its
-door on its longest unshared wall.
+door on its longest unshared wall. The front stands on its road, or where that road is a path with
+no name, a sidewalk or a cycleway along a street, on the nearest street whose line runs within 12 m
+of the path's where the front faces it, at less than 40° to it (`BESIDE`, `ALONG`). A named street
+in reach comes before an unnamed one, which a lane or a car park's aisle along the sidewalk may be.
+Where the path turns a corner there, closes a ring or meets another way of it, every leg that ends
+there counts. A path keeps OSM's name alone ([Roads](features-roads.md)), so without this the
+homes on the sidewalks of Sarzana's Viale della Pace and on Cesena's cycleways would stand on no
+street, and those behind the sidewalk of an unnamed main road would lose its shop fronts. A trail
+number given as a path's name ("291", "37B", "V1") is no name (`holdsWord`). A crossing runs
+across its street, and a path through a block of flats has none within reach, so their homes stand
+on none.

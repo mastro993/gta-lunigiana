@@ -3,8 +3,11 @@ import { test } from "node:test"
 
 import { screenAxes } from "../../sim/view.ts"
 import {
+  absorptionAt,
   airCutoff,
+  airLoss,
   audibility,
+  CABIN,
   DEEPEST,
   deltaTaking,
   diffraction,
@@ -18,6 +21,7 @@ import {
   THICKEST,
 } from "../acoustics.ts"
 import { LEVELS } from "../director/levels.ts"
+import { aWeight } from "../synth/__tests__/a-weighting.ts"
 
 const near = (actual: number, expected: number, tolerance: number, what = "") =>
   assert.ok(
@@ -36,28 +40,53 @@ test("a finite line source matches the exact table for a 200 m reach, opposite i
     [200, -34.3],
     [1000, -48.0],
   ] as const
-  for (const [d, level] of table) near(lineLevel(reach, 0, d).level, level, 0.1, `d = ${d} m:`)
-  // Incoherent pieces add up to the whole, and the nearest point is on the line.
+  for (const [d, level] of table) near(lineLevel(reach, 0, d), level, 0.1, `d = ${d} m:`)
+  // Incoherent pieces add up to the whole.
   const pieces = [
     { ax: -100, ay: 0, bx: 30, by: 0, lw: 0 },
     { ax: 30, ay: 0, bx: 100, by: 0, lw: 0 },
   ]
-  near(lineLevel(pieces, 10, 20).level, lineLevel(reach, 10, 20).level, 1e-9)
-  assert.deepEqual(lineLevel(pieces, 10, 20), { ...lineLevel(pieces, 10, 20), x: 10, y: 0 })
-  assert.equal(lineLevel([], 0, 0).level, -Infinity)
+  near(lineLevel(pieces, 10, 20), lineLevel(reach, 10, 20), 1e-9)
+  assert.equal(lineLevel([], 0, 0), -Infinity)
 })
 
-test("air absorption: the table's cutoffs, falling monotonically with distance, open within a few metres", () => {
+test("air absorbs as ISO 9613-1 has it at 70 % humidity: 4.98 dB/km at 1 kHz at 20 °C, more at 4 kHz in colder air", () => {
+  // ISO 9613-1 Table 1 at 20 °C, 70 %, 101.325 kPa (its exact midband frequencies): 4.98, 9.0 and 77 dB/km.
+  const mild = absorptionAt(20)
+  near(airLoss(mild, 1000) * 1000, 4.98, 0.01, "1 kHz:")
+  near(airLoss(mild, 2000) * 1000, 9.04, 0.05, "2 kHz:")
+  near(airLoss(mild, 8000) * 1000, 77.6, 0.5, "8 kHz:")
+  assert.ok(airLoss(absorptionAt(0), 4000) > 1.5 * airLoss(mild, 4000))
+  for (const celsius of [-15, 0, 15, 35])
+    for (let f = 20; f < 20000; f *= 1.2)
+      assert.ok(airLoss(absorptionAt(celsius), f * 1.2) > airLoss(absorptionAt(celsius), f))
+})
+
+test("air's lowpass: at 15 °C the 3 dB point of the old table's rows, falling with distance, open within a few metres, held past 2 km", () => {
+  const air = absorptionAt(15)
   for (const [r, f] of [
     [10, 15100],
     [25, 9100],
     [100, 4300],
     [500, 1500],
+    [1000, 680],
     [2000, 315],
   ] as const)
-    near(airCutoff(r), f, 1, `${r} m:`)
-  assert.equal(airCutoff(2), 20000)
-  for (let r = 1; r < 3000; r *= 1.1) assert.ok(airCutoff(r * 1.1) <= airCutoff(r), `${r} m`)
+    near(airCutoff(r, air) / f, 1, 0.016, `${r} m:`)
+  assert.equal(airCutoff(2, air), 20000)
+  assert.equal(airCutoff(5000, air), airCutoff(2000, air))
+  for (const celsius of [-15, 0, 15, 35])
+    for (let r = 1; r < 3000; r *= 1.1) {
+      const at = absorptionAt(celsius)
+      assert.ok(airCutoff(r * 1.1, at) <= airCutoff(r, at), `${celsius} °C, ${r} m`)
+    }
+})
+
+test("cold air dulls a sound 100 m away, 4.3 kHz at 15 °C to 2.8 at 0 °C; hot air one 500 m away, 1.48 kHz to 0.82 at 30 °C", () => {
+  near(airCutoff(100, absorptionAt(15)), 4279, 5)
+  near(airCutoff(100, absorptionAt(0)), 2801, 5)
+  near(airCutoff(500, absorptionAt(15)), 1478, 5)
+  near(airCutoff(500, absorptionAt(30)), 817, 5)
 })
 
 test("Doppler at 42 m/s: +228 cents approaching, −201 receding, none at the source", () => {
@@ -117,4 +146,69 @@ test("mix calibration: a running step on stone from 1 m plays at gain 1, levels 
   near(20 * Math.log10(mixGain(106, 0) / mixGain(116, 0)), -6, 1e-9)
   near(20 * Math.log10(mixGain(116, 10) / mixGain(116, 0)), -10, 1e-9)
   near(sumDb([60, 60]), 63.01, 0.01)
+})
+
+/**
+ * Cars' insertion loss with the windows closed, dB by third-octave band (Hz): the mean of three cars at eight angles of
+ * incidence, read off Fig. 16 of the US DOT's "Effectiveness of audible warning devices on emergency vehicles" (BBN for the
+ * TSC, 1977, DOT-TSC-OST-77-38), measured with white noise from a loudspeaker array at the driver's head.
+ */
+const WINDOWS_UP = [
+  [63, 14],
+  [125, 17],
+  [250, 19],
+  [500, 21],
+  [700, 27],
+  [1000, 27.5],
+  [1600, 28],
+  [1800, 27],
+  [2000, 27.5],
+  [4000, 30],
+  [8000, 32],
+] as const
+
+test("a closed cabin takes, A-weighted, within 2 dB of what cars measured with their windows up, for every kind of sound", () => {
+  const bands = Array.from({ length: 24 }, (_, k) => 50 * 2 ** (k / 3))
+  const measured = (hz: number) => {
+    const i = WINDOWS_UP.findIndex(([f]) => f >= hz)
+    if (i <= 0) return WINDOWS_UP[i === 0 ? 0 : WINDOWS_UP.length - 1]![1]
+    const [a, la] = WINDOWS_UP[i - 1]!,
+      [b, lb] = WINDOWS_UP[i]!
+    return la + ((lb - la) * Math.log(hz / a)) / Math.log(b / a)
+  }
+  // The flat loss and the emitter's lowpass, a Butterworth biquad.
+  const model = (hz: number) =>
+    CABIN.panda.loss + 10 * Math.log10(1 + (hz / CABIN.panda.cutoff) ** 4)
+  // Band levels, dB, of the sounds a driver hears from outside: a rumble, a car passing, speech, a horn, birdsong, rain's hiss.
+  const sounds: Record<string, (hz: number) => number> = {
+    engine: (hz) => -6 * Math.log2(Math.max(1, hz / 200)),
+    traffic: (hz) => -6 * Math.log2(Math.max(1, hz / 1000)),
+    speech: (hz) => (hz < 500 ? -3 * Math.log2(500 / hz) : -6 * Math.log2(hz / 500)),
+    horn: (hz) => (hz >= 400 && hz <= 4000 ? -3 * Math.log2(hz / 400) : -40),
+    birds: (hz) => (hz >= 2000 && hz <= 8000 ? 0 : -40),
+    rain: (hz) => 10 * Math.log10(hz / 1000),
+  }
+  const lossA = (sound: (hz: number) => number, loss: (hz: number) => number) => {
+    let outside = 0,
+      inside = 0
+    for (const hz of bands) {
+      const power = 10 ** (sound(hz) / 10) * aWeight(hz)
+      outside += power
+      inside += power * 10 ** (-loss(hz) / 10)
+    }
+    return 10 * Math.log10(outside / inside)
+  }
+  for (const [name, sound] of Object.entries(sounds))
+    near(lossA(sound, model), lossA(sound, measured), 2, name)
+  for (const car of [
+    "truck",
+    "carabinieri",
+    "cinquecento",
+    "punto",
+    "duster",
+    "tipo",
+    "van",
+    "bus",
+  ] as const)
+    assert.deepEqual(CABIN[car], CABIN.panda, car)
 })

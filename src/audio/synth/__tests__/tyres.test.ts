@@ -236,7 +236,22 @@ test("a car's wet road adds the most at low speed, up to about 4 dB(A) where the
   assert.ok(at(30) < 5 && at(110) > 1, `${at(30)} dB(A) at 30 km/h, ${at(110)} at 110`)
 })
 
-test("on snow the roll is duller than on dry asphalt and crunches, and a slide does not squeal", () => {
+// Freitas et al. 2009 (Road Mater. Pavement Des. 10:587, Table 4): on dense asphalt wetted by a tanker, controlled pass-bys at
+// 7.5 m, a two-axle and a multi-axle truck gained 0.5 and 1.0 dB(A) at 70 km/h, 4.9 and 2.2 at 85, where cars gained 7.6 at 80
+// and 7.3 at 110: from 7 to 67 % of the cars' gain, whole vehicles with their engines.
+test("a truck's tyres gain less on a wet road than a car's, from a quarter to two thirds of it at 30–110 km/h", () => {
+  const gain = (kmh: number, heavy: boolean) =>
+    wetGain(
+      tyre(kmh / 3.6, 0, 0, "asphalt", heavy, { wet: 1 }),
+      tyre(kmh / 3.6, 0, 0, "asphalt", heavy),
+    )
+  for (const kmh of [30, 50, 70, 85, 110]) {
+    const share = gain(kmh, true) / gain(kmh, false)
+    assert.ok(share > 0.25 && share < 0.67, `${kmh} km/h: ${share.toFixed(2)} of a car's`)
+  }
+})
+
+test("on snow the roll is duller than on dry asphalt and crunches, more as it speeds up, and a slide does not squeal", () => {
   const asphalt = tyre(KMH_50, 0, 0, "asphalt"),
     snowy = tyre(KMH_50, 0, 0, "asphalt", false, { snow: 1 })
   assert.ok(snowy.roll < asphalt.roll && snowy.rollHz < asphalt.rollHz, "a dull roll")
@@ -245,6 +260,12 @@ test("on snow the roll is duller than on dry asphalt and crunches, and a slide d
   assert.equal(snowy.setts + tyre(KMH_50, 0, 0, "stone", false, { snow: 1 }).setts, 0)
   for (const surface of ["asphalt", "stone"] as const)
     assert.equal(tyre(15, 1, 8, surface, false, { snow: 1 }).squeal, 0, surface)
+  // The snow it throws up grows faster than the roll, so a fast car nears dry asphalt as measured (Danilevičius et al. 2023).
+  const spray = (kmh: number) => {
+    const t = tyre(kmh / 3.6, 0, 0, "asphalt", false, { snow: 1 })
+    return t.crunch / t.roll
+  }
+  assert.ok(spray(90) > spray(70) && spray(70) > spray(50), "the spray outgrows the roll")
   // A thin cover lies between the two.
   const half = tyre(KMH_50, 0, 0, "asphalt", false, { snow: 0.5 })
   assert.ok(half.roll < asphalt.roll && half.roll > snowy.roll)

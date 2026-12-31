@@ -18,7 +18,8 @@ driving, a train too.
 Browsers allow audio only after a user gesture, so the AudioContext is made on the first trusted
 `keydown`, `pointerdown` or `touchend` with user activation once the speaker exists (made during the
 last loading steps): normally the key or tap that dismisses the title card (Esc does not count).
-Until then nothing plays and no sound time passes. The gesture's own task builds only the context,
+A gamepad's buttons send no event, so the menus' pad (`src/hud/gamepad.ts`) calls `speaker.unlock` while
+one is down, which starts the sound only where the browser counts it as an activation. Until then nothing plays and no sound time passes. The gesture's own task builds only the context,
 the noise kit (`makeKit`, `src/audio/buffers.ts`) and the mixer. The kit's samples take ≈ 17 ms in Node; ≈ 7 of them are the gust
 signal, which turns each sine by a rotation per sample instead of calling `Math.sin` (three times
 slower). Each one-shot then pre-renders its buffers in tasks of its own: the crash and the explosion
@@ -48,7 +49,7 @@ the settings are open).
 
 ### Loops made ahead
 
-The scrape's nine surfaces, the running water's three bubble textures, the rain's drops and bubbles
+The scrape's ten surfaces, the running water's three bubble textures, the rain's drops and bubbles
 and its drumming on a car are rendered in plain TypeScript, 3–6 s each (`loopsOf`,
 `synth/loops.ts`), 9 MB in all at 44.1 or 48 kHz. Once every one-shot has pre-rendered its buffers,
 the speaker calls the voices' own `prepare`, one voice after another: it makes the loops one at a
@@ -59,11 +60,11 @@ first frame after the key, and the rain if it is raining. The rain and its drumm
 rain the drumming is wanted as soon as the player gets into a car, and no stream or fountain is
 heard at the spawn. A `prepare` that fails mutes nothing: the voice makes the loop itself when it is
 heard. In Chrome on a 4-core container without a GPU (medians of 5 or 6 sessions, range in brackets)
-all fifteen take some 100 tasks of 2 ms, 4.4 at worst, and are ready 1.5 s (1.4–1.8) after the key.
-A wall's first scrape then takes 1.2 ms (0.7–2.6) of its frame instead of 27.5 (0.7–62.7); the first
-rain takes 1.2 ms (1.1–1.3) instead of 14.9 (14–16.6), its first drumming 0.9 (0.8–1.2) instead of
-15.8 (15–20.9). With the CPU slowed 4x the rain's are ready some 13 s after the key, all of them
-only some 28–44 s after it.
+the fifteen there were then took some 100 tasks of 2 ms, 4.4 at worst, and were ready 1.5 s
+(1.4–1.8) after the key. A wall's first scrape then takes 1.2 ms (0.7–2.6) of its frame instead of
+27.5 (0.7–62.7); the first rain takes 1.2 ms (1.1–1.3) instead of 14.9 (14–16.6), its first drumming
+0.9 (0.8–1.2) instead of 15.8 (15–20.9). With the CPU slowed 4x the rain's are ready some 13 s after
+the key, all of them only some 28–44 s after it.
 
 ### Failures
 
@@ -156,8 +157,8 @@ rain's and the roof's `rate` (0–60 mm/h) and the rain's ground shares, the win
 crickets' `celsius` (−5 to 30 °C), the owl among the birds, the step's `snow`, and the thunder's
 `distance` (30 m to 15 km), `ears` (−400 to 1,000 m), `bolt` and `seed` (1–1,000). Thunder is heard
 from its own distance (the slant range to its channel for an in-cloud flash), at once, aloft, with
-only the cabin's lowpass (its air is in its render). Every one-shot's direct gain is shown and
-played under its `MOST_DB` cap, as the game plays it. The first press starts the audio.
+only the cabin's lowpass (its air is in its render). Every one-shot's direct gain and every held
+voice's is shown and played under its `MOST_DB` cap, as the game plays it. The first press starts the audio.
 
 ### Render all
 
@@ -204,9 +205,10 @@ blackbird's thin "seee" (30 % of its calls) peaks at 0.25 yet is 6 dB louder ove
 "chink" series at 0.5; and a plain meow peaks at 0.126, `MEOW_QUIET` (12 dB) under its yowl.
 
 The page places every sound with the director's own facts: the levels from `levels.ts` through
-`hear` in `hearing.ts`, the source at ear height over open, flat ground with nothing in the way, no
-Doppler, masked against the day's 35 dB(A), and the wind and rain beds and the roof compressed at
-their levels at the ears as `world.ts` does. A train's wheels are heard as its whole 55.6 m length
+`hear` in `hearing.ts`, the source at ear height over open, flat ground with nothing in the way, in
+air at 15 °C (a thunder's render takes its own `celsius`), no Doppler, masked against the day's
+35 dB(A), and the wind and rain beds and the roof compressed at their levels at the ears as
+`world.ts` does. A train's wheels are heard as its whole 55.6 m length
 broadside at that distance, the line source's level there. Its controls' tables (the menus, the
 sliders' ranges, each panel's first params) are in `lab-forms.ts`; the page loads no map.
 Only water is a stand-in: a point source, the river (the Lucido) and the stream (a 4 m one) at their

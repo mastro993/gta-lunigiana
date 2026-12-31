@@ -2,20 +2,18 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { HostClock } from "@typeonce/ritmo"
-import { Keyboard } from "@typeonce/ritmo-browser"
 import { Determinism } from "@typeonce/ritmo-devtools"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { wallsAlong } from "../body.ts"
 import {
-  bindings,
   CombatMove,
   Fighter,
   Footing,
   FULL_HEALTH,
   Game,
   Grudge,
-  KeyboardInput,
+  PlayerInput,
   type Look,
   makeRuntime,
   Motion,
@@ -32,7 +30,8 @@ import { MAP } from "../map/index.ts"
 import { canReach } from "../melee.ts"
 import { noTrains } from "../rail/testing.ts"
 import { animal, pedestrian } from "../spawning.ts"
-import { BATTISTI, jsonSave, LOOK, ON_BATTISTI, press, stage, start, teleport } from "../testing.ts"
+import { press, scripted } from "../testing-controls.ts"
+import { BATTISTI, jsonSave, LOOK, ON_BATTISTI, stage, start, teleport } from "../testing.ts"
 
 const Inspect = Game.Inspector(
   "Test/Melee",
@@ -281,7 +280,7 @@ test("a scripted melee exchange replays deterministically", () => {
       const made = makeRuntime({
         seed: 1,
         services: Game.Runtime.services(
-          Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, press(0, "heavyPunch"))),
+          Game.Runtime.service(PlayerInput, scripted(press(0, "heavyPunch"))),
         ),
         debug: { hostClock },
       })

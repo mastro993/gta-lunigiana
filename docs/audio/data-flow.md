@@ -99,8 +99,9 @@ Input (horn) ──────────────────────�
    and crossings in `src/audio/rail-types.ts`):
    - `listener`: the player's pose and velocity, their footing (`z`, m a.s.l.: their
      `Footing`, so under a bridge the road, not the deck), the vehicle they sit
-     in, and the view's yaw, which the stereo image turns with: the `View` resource's quarter turns
-     on foot, the yaw that puts the car's heading up the screen (`followYaw`) driving;
+     in, and the view's yaw as the host last drew it (the `DrawnView` service, which `main.ts`
+     provides: the camera's swing through the quarter turns and after the car), which the stereo
+     image turns with;
    - `vehicles`: every vehicle that runs (AI traffic, or the player's car, unless destroyed), moves
      (faster than 0.01 m/s, spinning, or its body rising, falling, pitching or rolling faster than
      0.01 m/s or rad/s, so a car rolling over on the spot is heard) or burns (destroyed, its
@@ -186,20 +187,25 @@ Input (horn) ──────────────────────�
      its floor, 1.2 m over the rail head at the driver's place (on a rail deck 20 m over a valley
      too, `seatOf`), and notes the cabin around them;
    - works out the weather at the ears with the sim's own `conditionsAt` (at the ground under
-     them): the air's temperature, the rain and snow falling (mm/h), the ground's wetness and snow
-     cover, the fog ([Day, night and weather](day-night-weather.md));
+     them): the air's temperature, which sets how the air absorbs on every way to the ears
+     ([Air absorption](propagation.md#air-absorption)), the rain and snow falling (mm/h), the
+     ground's wetness and snow cover, the fog
+     ([Day, night and weather](day-night-weather.md));
    - asks the world part for the masking floor, how enclosed the street or the tunnel is and how
      far into a bore the ears are (`world.ts`, [Tunnels and decks](day-night-weather.md#tunnels-and-decks)),
      and every 1 s or 10 m looks up the rock faces that echo;
-   - lets its vehicle (`vehicles.ts`), train and crossing (`rail.ts`), people (`people.ts`: steps,
-     cries, punches and the player's insults), combat (`combat.ts`: the words of a fight), talk
-     (`talk.ts`: conversations), animal (`animals.ts`), world (`world.ts`) and thunder
-     (`thunder.ts`) parts place their sounds through the acoustic chain (`hearing.ts`). Combat
-     and insult lines share one speaking turn (`captioned-speech.ts`, [Conversations and
-     cries](weather-voices.md#conversations-and-cries));
+   - lets its vehicle (`vehicles.ts`, with what a crash leaves sounding, `stricken.ts`), train and
+     crossing (`rail.ts`), people (`people.ts`: steps, cries, punches and the player's insults),
+     combat (`combat.ts`: the words of a fight), talk (`talk.ts`: conversations), animal
+     (`animals.ts`), world (`world.ts`) and thunder (`thunder.ts`) parts place their sounds through
+     the acoustic chain (`hearing.ts`), by the way each takes to the ears (`ways.ts`,
+     [Tunnels](propagation.md#tunnels)). Combat and insult lines share one speaking turn
+     (`captioned-speech.ts`, [Conversations and cries](weather-voices.md#conversations-and-cries));
    - plays one-shots at once (with their echoes; the direct sound of a crash at most 8 dB over
      gain 1, of an explosion 10, of a thunder or a train's honk 2, `MOST_DB`), and keeps the
-     loudest offered continuous voices of each kind up to its cap (`frame.ts`);
+     loudest offered continuous voices of each kind up to its cap (`frame.ts`), the own horn,
+     the siren, a train cab's horn and a train's squeal at most 2 dB over gain 1, the squeal's
+     own fade counted (`MOST_DB` too);
    - re-measures a few stale obstacle paths (`occluder.ts`), tells the speaker which reverb rings
      (`bore`: the street's, the bore's or a mix) and flushes it.
 
@@ -233,8 +239,8 @@ Input (horn) ──────────────────────�
    `bore` with a 50 ms time constant, [Tunnel reverb](hearing.md#tunnel-reverb)) into a master
    gain (0.8), then a limiter (threshold −6 dBFS, knee 6 dB, ratio 12, attack 1 ms, release
    250 ms, its built-in makeup gain of 2.14 dB trimmed off), an analyser for the
-   level meter, and the output. The 1 ms attack holds the near sounds that still go past gain 1 (the
-   own horn and siren, a clunk, a door): before their cap, crashes got through a 3 ms attack to
+   level meter, and the output. The 1 ms attack holds the near sounds that still go past gain 1 (a
+   honk close by, a clunk, a door): before their cap, crashes got through a 3 ms attack to
    +0.1…+2.4 dBFS (see [Calibration and mix](calibration.md)).
 
 ## Where state lives
@@ -246,8 +252,8 @@ The events are transient, and the audio host never writes the world.
 ### The director's memory
 
 **The director's memory**, all of it per entity and pruned:
-- vehicles: the listener's car and the running vehicles of the last frame (to hear getting in,
-  getting out and the starter), the horn key's last state (the siren toggles on a press), engines
+- vehicles: the listener's car or train and the running vehicles of the last frame (to hear
+  getting in, getting out and the starter), the horn key's last state (the siren toggles on a press), engines
   still cranking, sirens on (off once the car is destroyed), each car's last crash or clunk (to
   merge one hit's steps), the cars scraping, with what they scrape along (and a new wall met but
   not yet switched to), and each car's last skid, held 0.05 s (a frame with no sim step in it, as
@@ -262,8 +268,9 @@ The events are transient, and the audio host never writes the world.
   may start, the lines said, a party's burst and whether the last line asked; dropped once the
   pair no longer talks;
 - animals: each animal's last call, and the calls waiting for their frame;
-- trains: nothing of their own. Each train's rolling voice keeps, per axle, the s up to which its
-  clacks are scheduled (in the voice, `synth/rail.ts`), so each switch clacks once per pass;
+- trains: each train's brakes last frame (to hear them release), dropped once the train is no
+  longer heard. Each train's rolling voice keeps, per axle, the s up to which its clacks are
+  scheduled (in the voice, `synth/rail.ts`), so each switch clacks once per pass;
 - the valley: the water, farm dogs and owls near the ears (looked up again every 0.25 s or 2 m),
   the eased street, the loudest water heard last frame, each owl's last call, the last bell ring
   (the game's day and hour) and its strokes to come;
@@ -271,6 +278,8 @@ The events are transient, and the audio host never writes the world.
   the flash, its level, and its timing once asked to render) until its sound arrives, and those
   still rolling, until they end;
 - the occluder: the obstacles of each source's path, forgotten 2 s after nobody asks for them;
+- what each source was heard to lose in the last frame, for one that passes a tunnel's mouth to run
+  on from (`passing.ts`);
 - the echoes around the ears, looked up again every 1 s or 10 m.
 
 ### The speaker

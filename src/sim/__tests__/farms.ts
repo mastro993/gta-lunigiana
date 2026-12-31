@@ -17,7 +17,8 @@ import { residentsNear } from "../population/density.ts"
 import { farmsNear, openGround, pasture, RURAL, RURAL_REACH } from "../population/farms.ts"
 import { roadOf } from "../route.ts"
 import { animal } from "../spawning.ts"
-import { start, type Timeline } from "../testing.ts"
+import { type Timeline } from "../testing-controls.ts"
+import { start } from "../testing.ts"
 
 /** Gragnola's centre, Fivizzano's busiest village street (the density calibration's spot). */
 export const GRAGNOLA = { x: -1751, y: 3360, angle: 0 }

@@ -8,8 +8,9 @@
   in the catalogue (`LEVELS.thunder` also stands `aloft`: 154 dB(A), `rMin` 300 m, no ground
   effect; `ROLLING` is a train's wheels per metre of train, at 130 km/h).
   Every synth peaks near 0.5 (−6 dBFS) at the loudest params it is meant for and scales itself
-  with its physical params: an engine idles 17–26 dB (RMS) under full load at the redline, tyres
-  follow the rolling law, a crash its speed. The level in the table is the one at that peak.
+  with its physical params: an engine idles 17–26 dB (RMS, 23–29 A-weighted) under full load at
+  the redline, tyres follow the rolling law, a crash its speed. The level in the table is the one
+  at that peak.
   `talk` and `yell` are a man's: `speechLevel` puts a woman's or a child's 3 dB under talking and
   7 dB under yelling (`SOFTER`; Pearsons, Bennett and Fidell 1977 measured women and children at
   55 and 82 dB(A) against men's 58 and 89).
@@ -19,8 +20,10 @@
   in a downpour. `windDb`, `rainDb` and
   `roofDb` (here), `cricketsQuiet` (`synth/nature.ts`), `cicadasQuiet` (`synth/cicadas.ts`),
   `rainQuiet` (`synth/rain.ts`, the drops' kinetic energy), `thunderQuiet` (`synth/thunder.ts`, the
-  air on its way), `WALK_DB` (`synth/steps.ts`), `engineQuiet` (`synth/engine.ts`, the engine's gain
-  law: 11 dB under at idle, none at the redline under full load, 2 dB more at full damage),
+  air on its way), `WALK_DB` (`synth/steps.ts`), `engineQuiet` (`synth/engine.ts`, A-weighted:
+  the engine's gain law, 11 dB under at idle, and what its filters and its light drive take,
+  measured per model (`FILTERED`), so 23–29 dB under idling with no load, none at the redline under
+  full load, 2 dB more at full damage),
   `clunkQuiet` (`synth/impacts.ts`), `crashQuiet` (`synth/crash/index.ts`, the crash's level law: 18
   dB under at a 2 m/s bump, none at the 15 m/s reference, 6 dB over from about 30 m/s, 2 dB more for
   a ringing guard rail or sheet wall), `breakQuiet` (`synth/breaks.ts`, a fence or a hedge giving
@@ -31,8 +34,8 @@
   crash, break, meow, wheel and brake synths play under (or over) that, so masking counts the sound
   actually played. All but `windDb`, `rainDb` and `roofDb` live beside the synths they describe,
   derived from the same numbers.
-- `MOST_DB`: the most a one-shot's direct sound plays over gain 1, its echoes keeping the way's
-  own level. A crash at 8 dB, where the limiter takes a few dB of a 15 m/s crash's peak (nearer, at
+- `MOST_DB`: the most a one-shot's direct sound or a held voice plays over gain 1, a one-shot's
+  echoes keeping the way's own level and a held voice's own fade (its `quiet`) counted. A crash at 8 dB, where the limiter takes a few dB of a 15 m/s crash's peak (nearer, at
   about 25 dB over, it took 20 dB off the hit and gave the sub-hits back as loud as the hit: an
   echo); an explosion at 10 dB, 2 dB over a crash, as its crest is 6–7 dB where a crash's is 13
   (below); thunder at 2 dB, because its loud part lasts seconds, so its crack stays under the
@@ -41,7 +44,23 @@
   while a train is held. Rendered through the mixer with a 40 Hz pilot to read the limiter's gain:
   at 8 dB a long blast was ducked 2.1 dB centred and 3.1 dB at the widest pan, the alarm 3.3 and
   4.4 dB, for 1.3–1.6 s; at 2 dB, 0.6 and 0.1 dB, the alarm 0.8 and 0.3 dB, the output peaking at
-  −8.8 to −4.7 dBFS.
+  −8.8 to −4.7 dBFS. The player's own horn and siren and a train cab's horn at 2 dB, as thunder,
+  since they last as long as H is held: through the cabin a closed car's horn would play 4.4 dB
+  over gain 1, the Ape's 20.4, the tractor's 16.4, the siren 3.0 and the cab's horn 8.3, louder
+  than an AI train's honk beside the train. Held through the mixer in headless Edge (the
+  limiter's `reduction` read every 128 samples, its mean over 3 s), the limiter took nothing of a
+  closed car's horn or the siren alone, 11.3 dB of the Ape's and 8.1 of the tractor's, and 0.3–1.0
+  dB of a closed car's horn or the siren with the own engine at 90 % of its redline under full
+  load; at 2 dB, nothing alone (every horn's peak going in −9.1 to −12.6 dBFS, the cabin's lowpass
+  taking the voicing) and at most 0.7 dB with the engine (the siren over the Giulia's), the
+  tractor's 1.1. A-weighted, a closed car's horn at its cap plays 1.3–3.4 dB under that engine and
+  7.8–8.2 dB over it cruising (half the redline, a third of the load). A train's squeal at 2 dB,
+  its own fade (`brakesQuiet`) counted so a gentle stop keeps its level, as thunder, since it too
+  lasts seconds. Measured in the game beside an AI train's emergency stop, 3.5 m from the track: at
+  the full 108.5 the squeal played 16.5 dB over gain 1 and the limiter took up to 10.7 dB of the
+  whole mix, over 6 dB for 2 s; at 6 dB, up to 4.6, over 1 dB for 3–4 s; at 2 dB, up to 3.1, over
+  1 dB for 2.1 s and over 2 dB for 0.5 s (at the widest pan its render's 0.5 peak reaches the
+  limiter's −6 dBFS, the wheels on top).
 
 ## Engine trims
 
@@ -138,7 +157,8 @@ downmix (L + R) / 2, which reads a centred voice at its per-channel level, 3 dB 
 before the pan, and a panned one lower):
 
 - on foot in Monzone's street the valley sits near −40 dBFS (the wind bed at the 35 dB(A)
-  background, the Lucido behind the houses), a meadow near −36, a windy ridge near −31;
+  background, the Lucido behind the houses), a meadow near −43 by day and −37 on a warm August
+  night, its crickets singing, a windy ridge near −31;
 - the player's own walking steps peak near −22 dBFS (−20 at the loudest);
 - the Lucido 15 m away in the clear reads −25; behind the houses it plays 15 dB lower through a
   2.8 kHz lowpass;
@@ -148,10 +168,12 @@ before the pan, and a panned one lower):
   standstill at full throttle for 4 s (the revs the sim's drivetrain reports climbing from the
   clutch's launch through the gears, load 1) reads a median of −14.4 (Panda, peaks −13.2) and
   −13.4 to −13.7 (Giulia, peaks −10.2 to −10.6);
-- the loudest near sounds go past gain 1 and the master limiter holds them near −2 dBFS: the
-  player's own horn and siren (about 19 and 17.5 dB over, so the limiter takes up to 11 dB and the
-  rest of the mix dips while they sound), a honk 10 m away, and the door slam and starter heard
-  from the seat;
+- the loudest near sounds go past gain 1 and the master limiter holds them near −2 dBFS: a honk
+  10 m away, and the door slam and starter heard from the seat (a train's crew door 12 dB over,
+  getting into the cab at Monzone, `?seed=1`, and out);
+- the player's own horn and siren, which through the cabin's 22 dB would play 4.4 and 3.0 dB over
+  gain 1, play at their 2 dB cap (above). In the Carabinieri car at the start of `?seed=3` the
+  siren reads a median of −16.7 dBFS on the meter (−28.7 before it) and the limiter takes nothing;
 - crashes, as the sample peak of either channel. Within about 15 m in the open a crash's way
   would play it more than 8 dB over gain 1 (the player's own comes 21–26 dB over, no cabin, 2–3 m
   from the contact point), so its direct sound plays at that cap: in Chrome (single renders, the
@@ -179,12 +201,22 @@ before the pan, and a panned one lower):
   0.5–0.8 s), against the wreck's −14.2 to −14.6 (7.1–7.3 dB) and a 12 m/s Panda's −15.5 to −17.3.
 - a settled storm at the spawn (5 mm/h) reads a median of −29.5 dBFS (loudest −23.9), about
   10 dB over a dry day, as `rainDb` says it should.
-- a train, from the spawn in Monzone (`?seed=1`, the director's gains recorded in the game): the
-  ATR 220 idling at the station, its near power pack at −39 dB and the far one at −50.6; Via
-  Riolo's bell, 81 m off, at −38.9 dB for the 19 s it rang (the warning and the arms coming down);
-  then the train pulling away, its power packs rising to −26.5 dB and its wheels to −22.9 as it
-  passed, under −60 dB 20 s later. The meter read −35 to −41 dBFS meanwhile, the street's traffic
-  and the Lucido as loud.
+- a train, from the spawn in Monzone (`?seed=1`, the director's gains recorded in the game for
+  130 s): the ATR 220 idling at the station is masked, its power packs 24 dB under their nominal
+  (`engineQuiet`); Via Riolo's bell, 81 m off, at −38.9 dB for the 19 s it rang (the warning and
+  the arms coming down); then the train pulling away from 53 s, its power packs held from 50 s in
+  as they rev up and rising to −24.8 dB, its wheels from 55 s to −20.6 dB as it passed, all
+  released by 107 s. The meter's median read −38.9 dBFS, the street's traffic and the Lucido as
+  loud.
+- the same train stopping at Equi Terme, heard from its platform 3.5 m from the track: its brakes at
+  0.1–0.36 of the emergency rate under 6 m/s. Uncapped, the squeal reached the ears at 85.8 dB(A)
+  at the median and 89.7 at most (its gain +16.5 dB), and the limiter took up to 3.5 dB, over 1 dB
+  for about 4 s; at its cap (`MOST_DB.brakes`) it plays as 82.5 dB(A) at the median and 83 at
+  most, and the limiter took 0.25 dB at most.
+- a train's brakes venting, on Monzone's platform 3.5 m from the track (`?seed=1` at noon): the
+  train dwelling there released its brakes after 51 s, one sigh at 4.6 dB over gain 1 from its
+  wheels' place. The meter's median rose from −25.0 dBFS over the 3 s before to −19.8 for the
+  0.6 s it lasted, then to −12.7 over the next 2.4 s as the power packs spooled up.
 
 ## The weather and the limiter
 
@@ -199,7 +231,7 @@ through the real voices, emitters, mixer and limiter:
 | under the west flank's rock (782 m): 40 mm/h, a 12 m/s gale with gusts of 2.3, a bolt 150–390 m off every 5 s and in-cloud flashes | replayed | −3.5 / −5.4 dBFS | 0.67 dB (0.33 % of blocks over 0.5 dB, none over 1) |
 | the same without thunder echoes | replayed | −5.3 / −6.2 dBFS | 0.06 dB |
 | the same with a bolt every 2 s | replayed | | 0.54 dB |
-| inside the Panda, 60 mm/h | replayed | | 0.35 dB |
+| inside the Panda, 60 mm/h, through a 15 dB cabin (today's 22 dB lets less in) | replayed | | 0.35 dB |
 | the weather and the valley alone (rain, roof, wind, thunder, crickets, water, birds, bells), 60 s of storm, seeds 2 and 3 | replayed | −7.0 and −8.7 dBFS | 0.00 dB |
 
 The knee starts at −9 dBFS and the threshold is −6, so the rain's loudest ticks reach the knee and
