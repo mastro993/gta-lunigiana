@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { allOf } from "../../buffers.ts"
+import { measure } from "../../measure.ts"
 import { LAYERS, LOOP_RMS, scrapeGain, surfaceSteps, type Texture } from "../scrape.ts"
 
 /** A surface's loop, made in one go. */
@@ -85,6 +86,50 @@ test("a stone wall's level swings at every 0.3 m stone, a guard rail thumps at e
       envelopeCorrelation(rail, ms(2)) > envelopeCorrelation(rail, ms(1)) + 0.1,
       `rail ${seed}`,
     )
+  }
+})
+
+/** `x` at 48 kHz through the voice's band filters: Web Audio's own highpass and lowpass, both at 0.7 dB of resonance. */
+const throughBand = (x: Float32Array, [low, high]: readonly [number, number]): Float32Array => {
+  const out = Float32Array.from(x)
+  for (const [hz, highpass] of [
+    [low, true],
+    [high, false],
+  ] as const) {
+    const w = (2 * Math.PI * hz) / 48000,
+      c = Math.cos(w),
+      alpha = Math.sin(w) / (2 * 10 ** (0.7 / 20)),
+      b0 = (highpass ? 1 + c : 1 - c) / 2,
+      b1 = highpass ? -2 * b0 : 2 * b0
+    let x1 = 0,
+      x2 = 0,
+      y1 = 0,
+      y2 = 0
+    for (let i = 0; i < out.length; i++) {
+      const x0 = out[i]!,
+        y = (b0 * x0 + b1 * x1 + b0 * x2 + 2 * c * y1 - (1 - alpha) * y2) / (1 + alpha)
+      ;[x2, x1, y2, y1] = [x1, x0, y1, y]
+      out[i] = y
+    }
+  }
+  return out
+}
+
+test("the road grinds as bright and as rough as recorded slides of a car's belly and an oil drum, a rendered wall duller and smoother", () => {
+  /** The contact noise's magnitude-weighted centroid, Hz, and its kurtosis: 3 for Gaussian noise, more for stones struck one by one. */
+  const heard = (material: "road" | "masonry", seed: number) => {
+    const { texture, band } = LAYERS[material],
+      s = throughBand(surfaceLoop(texture, 48000, seeded(seed)), band),
+      mean = (power: number) => s.reduce((sum, v) => sum + v ** power, 0) / s.length
+    return { centroid: measure([s], 48000).centroid, kurtosis: mean(4) / mean(2) ** 2 }
+  }
+  for (const seed of [1, 2, 3]) {
+    const road = heard("road", seed),
+      wall = heard("masonry", seed)
+    // The recordings: 2.5 and 3.9 kHz, 6.2 and 4.2 (docs/audio/catalogue.md, The scrape).
+    assert.ok(road.centroid > 2500 && road.centroid < 4500, `road ${road.centroid}`)
+    assert.ok(road.kurtosis > 4.2 && road.kurtosis < 11, `road ${road.kurtosis}`)
+    assert.ok(wall.centroid < 2500 && wall.kurtosis < 4, `wall ${wall.centroid} ${wall.kurtosis}`)
   }
 })
 

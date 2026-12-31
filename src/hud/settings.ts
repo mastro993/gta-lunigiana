@@ -1,6 +1,7 @@
 /**
  * The game settings (markup in index.html), in every build: a modal dialog, opened and closed by
- * Esc (`routeOverlayKeys` in hud.ts), opened in mobile mode by the pause button (#hud-pause), and
+ * Esc (`routeOverlayKeys` in hud.ts) or a gamepad's Start (`hud/gamepad.ts`, which also steps
+ * through its controls and picks them), opened in mobile mode by the pause button (#hud-pause), and
  * closed by its Resume button. Two sections: Gameplay's vehicle physics preset, chosen through the
  * store the debug menu shares (`hud/handling.ts`), and Graphics' preset, Shadows level, effect
  * checkboxes and Weather detail level, through the graphics store (`hud/graphics.ts`); an effect
@@ -166,5 +167,19 @@ export const makeSettings = (document: Document, store: HandlingStore, graphics:
     open: (): boolean => dialog.open,
     /** Opens the settings, focus on the checked preset (the first when none is), or closes them; the browser puts focus back. */
     toggle: (): void => (dialog.open ? dialog.close() : showDialog()),
+    /** Moves the focus `by` controls on, from the last to the first and back; a disabled one is passed over. */
+    step: (by: 1 | -1): void => {
+      const controls = [
+        ...dialog.querySelectorAll<HTMLElement>("input:not(:disabled), button:not(:disabled)"),
+      ]
+      const at = controls.indexOf(document.activeElement as HTMLElement)
+      // From nowhere, the first control on or the last back.
+      controls.at((at < 0 && by < 0 ? by : at + by) % controls.length)?.focus()
+    },
+    /** Works the control in focus, as a click on it does. */
+    pick: (): void => {
+      const focus = document.activeElement
+      if (dialog.contains(focus)) (focus as HTMLElement).click()
+    },
   }
 }

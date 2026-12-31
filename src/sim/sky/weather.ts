@@ -25,7 +25,7 @@ import {
   seasonSnowLine,
 } from "./climate.ts"
 import { sunOver } from "./day.ts"
-import { SNOW_REACH } from "./local.ts"
+import { snowReach } from "./local.ts"
 import { place } from "./place.ts"
 import { calmPlan, dayWarmth, planFor, rainingAt, regimeAt } from "./plan.ts"
 import { isRegime, RAINS_FROM, type Regime, REGIME_SPECS } from "./regimes.ts"
@@ -93,7 +93,7 @@ const FAR = 100000
 /** The snow line the season leaves on the map at UTC second `t` (`seasonSnowLine`), none while it reaches no ground: a new game starts with it, and Settle brings it back. */
 const seasonOnMap = (t: number): number => {
   const line = seasonSnowLine(t)
-  return line >= TOP + SNOW_REACH ? NO_SNOW : Math.max(LOWEST_SNOW, line)
+  return line >= TOP + snowReach(t) ? NO_SNOW : Math.max(LOWEST_SNOW, line)
 }
 
 /**
@@ -250,7 +250,7 @@ const groundAfter = (
   } else if (snowLine < NO_SNOW) {
     const thaw = celsiusAt(air, snowLine)
     if (thaw > 0) snowLine += MELTING * thaw * (weather.precip > DRIZZLE ? 2 : 1) * rate
-    if (snowLine > TOP + SNOW_REACH) snowLine = NO_SNOW
+    if (snowLine > TOP + snowReach(t)) snowLine = NO_SNOW
   }
   return {
     wet: wetAfter(weather.wet, weather.precip, dryingTime(weather, sun, low), rate),

@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import type { VehicleModel } from "../../../../sim/vehicles.ts"
 import type { Zone } from "../../../../sim/zones.ts"
-import type { Surface } from "../../../types.ts"
+import type { Body, Surface } from "../../../types.ts"
 import { between } from "../dsp.ts"
 import { crushSpeeds, hitOf } from "../hit.ts"
 import { crashQuiet } from "../index.ts"
@@ -111,17 +111,46 @@ test("past the level cap a crash grows in time: a longer tail and block, at most
   assert.ok(diff / sum > 0.01, `42 vs 60 m/s differ by ${10 * Math.log10(diff / sum)} dB`)
 })
 
-test("what broke stays broken: a side already hit at 12 m/s loses no mirror and no glass again", () => {
-  const side = (worn: number) =>
-    layer(RATE, 2.5, seeded(2), (mix) => {
-      const hit = hitOf(
-        { ...crash({ speed: 12, zone: "side" }), body: { model: "panda", zone: "side", worn } },
-        seeded(4),
-      )
-      breakage(mix, hit, hit.bodies[0]!)
-    })
-  const energy = (x: Float32Array) => x.reduce((p, v) => p + v * v, 0)
-  assert.ok(energy(side(0)) > 0 && energy(side(12)) === 0)
+/** The energy of one phase of a crash into a house for `body` at `speed`, every draw but the car's own from `seed` (at 16 kHz, for speed). */
+const energyOf = (draw: typeof breakage, speed: number, body: Body, seed = 2): number =>
+  layer(16000, 3, seeded(seed), (mix) => {
+    const hit = hitOf({ ...crash({ speed }), body }, seeded(4))
+    draw(mix, hit, hit.bodies[0]!)
+  }).reduce((sum, v) => sum + v * v, 0)
+
+test("what broke stays broken: a car hit ever harder on one side loses its mirror once and its glass once, whatever the draws", () => {
+  for (let car = 1; car <= 12; car++) {
+    let broke = 0,
+      side = 0
+    for (const speed of [4, 5.5, 6.5, 7.5, 8.5, 9.5, 12]) {
+      const body = { model: "panda", zone: "side", car, worn: { side } } as const
+      broke += Number(energyOf(breakage, speed, body, speed) > 0)
+      side = speed
+    }
+    assert.equal(broke, 2, `car ${car}`)
+  }
+})
+
+test("the Giulia's light bar breaks once a car, whichever side is hit next", () => {
+  const side = (worn: Body["worn"]) =>
+    energyOf(aftermath, 12, { model: "carabinieri", zone: "side", car: 1, worn })
+  const without = side({ side: 12 })
+  assert.notEqual(side({}), without)
+  assert.equal(side({ front: 12 }), without)
+  assert.notEqual(side({ front: 4 }), without, "a bump leaves it whole")
+  assert.notEqual(side({ under: 12 }), without, "so does a hard landing")
+})
+
+test("a hubcap comes off some cars' wheels, and each end's only once", () => {
+  for (const model of ["panda", "cinquecento", "punto", "van"] as const) {
+    const front = (car: number, worn: Body["worn"]) =>
+      energyOf(aftermath, 14, { model, zone: "front", car, worn })
+    const without = front(1, { front: 12 })
+    const losing = SEEDS.filter((car) => front(car, {}) !== without)
+    within(losing.length, 4, 12, `${model}s of 20 losing one`)
+    for (const car of losing) assert.equal(front(car, { front: 12 }), without, `${model} ${car}`)
+    assert.notEqual(front(losing[0]!, { rear: 12 }), without, "the rear's is another")
+  }
 })
 
 test("a tempered pane's shower is centred on the 8 kHz octave, and grass and sand swallow it 14 dB and more", () => {

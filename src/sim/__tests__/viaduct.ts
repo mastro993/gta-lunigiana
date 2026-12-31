@@ -25,7 +25,8 @@ import { ONE_LEVEL } from "../map/kinds.ts"
 import { roadLineAt } from "../map/vectors.ts"
 import { alongLane, edgeIndex, laneOf, lanePoint, laneSide, type Step } from "../route.ts"
 import { rollingChassis, trafficCar } from "../spawning.ts"
-import { press, rolling, type stage, start, type Timeline } from "../testing.ts"
+import { press, type Timeline } from "../testing-controls.ts"
+import { rolling, type stage, start } from "../testing.ts"
 import type { VehicleModel } from "../vehicles.ts"
 
 /** The index into `MAP.roads` of the road whose OSM way is `id`. */

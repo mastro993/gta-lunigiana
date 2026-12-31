@@ -2,24 +2,22 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { groundZ } from "../../../sim/map/ground.ts"
-import type { WeatherValue } from "../../../sim/schema.ts"
-import { DAY, daysFromCivil, utcFromRome } from "../../../sim/sky/calendar.ts"
-import { conditionsAt } from "../../../sim/sky/local.ts"
 import { mixGain } from "../../acoustics.ts"
 import { skyAt } from "../../index.ts"
 import { ambienceAt } from "../../places.ts"
 import { GALE_DB } from "../levels.ts"
 import {
-  CALM,
+  away,
   car,
   FIELD,
   GROVE,
   HILLSIDE,
   MEADOW,
+  on,
   RIDGE,
   rig,
   SOUTH,
-  away,
+  warmed,
   world,
 } from "../testing.ts"
 
@@ -28,21 +26,8 @@ interface Spot {
   readonly y: number
 }
 
-/** Game time `hour`:`minute` on `day` `month` 2026, Rome time. */
-const on = (month: number, day: number, hour: number, minute = 0): number =>
-  utcFromRome(daysFromCivil(2026, month, day) * DAY + hour * 3600 + minute * 60)
 /** The issue's hot July afternoon: 15:00 on 15 July. */
 const AFTERNOON = on(7, 15, 15)
-/** A clear sky in the usual wind. */
-const CLEAR: WeatherValue = { ...CALM, cloud: 0 }
-
-/** `weather` with the air mass that brings `spot` to `celsius` at `t`. */
-const warmed = (spot: Spot, t: number, celsius: number, weather: WeatherValue = CLEAR) => ({
-  ...weather,
-  anomaly:
-    celsius -
-    conditionsAt(t, { ...weather, anomaly: 0 }, spot.x, spot.y, groundZ(spot.x, spot.y)).celsius,
-})
 
 /** The cicadas held at `spot` at `t` in `weather` (by default clear and 30 °C there), with the director's other offers. */
 const heard = (spot: Spot, t = AFTERNOON, weather = warmed(spot, t, 30), more = {}) => {
@@ -120,8 +105,8 @@ test("a cloud coming over or a cooling evening thins the chorus out rather than 
   assert.ok(evening.filter((d) => d > 0 && d < 0.8).length >= 2, JSON.stringify(evening))
 })
 
-test("a full chorus raises the masking floor, as the other beds do: a Panda idling 80 m off, heard on a 22 °C afternoon, is lost in it", () => {
-  const panda = { vehicles: [car(1, "panda", away(GROVE, 80, SOUTH))] }
+test("a full chorus raises the masking floor, as the other beds do: a Panda idling 22 m off, heard on a 22 °C afternoon, is lost in it", () => {
+  const panda = { vehicles: [car(1, "panda", away(GROVE, 22, SOUTH))] }
   const engine = (celsius: number) =>
     heard(GROVE, AFTERNOON, warmed(GROVE, AFTERNOON, celsius), panda).held.has("engine:1")
   assert.deepEqual([engine(22), engine(30)], [true, false])

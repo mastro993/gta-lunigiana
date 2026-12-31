@@ -4,6 +4,7 @@ import { test } from "node:test"
 import { ShaderLib, type Vector2 } from "three"
 
 import { DAY, daysFromCivil, utcFromRome } from "../../../sim/sky/calendar.ts"
+import { MOST_SNOW_ASPECT, snowAspect } from "../../../sim/sky/climate.ts"
 import {
   DRAW,
   type Front,
@@ -13,7 +14,6 @@ import {
   seasonal,
   seasonOn,
 } from "../../../sim/sky/leaves.ts"
-import { SNOW_ASPECT } from "../../../sim/sky/local.ts"
 import { drynessOf, FLOW } from "../../../sim/water/flow.ts"
 import { linear } from "../../geometry.ts"
 import { PALETTE } from "../../palette.ts"
@@ -78,6 +78,7 @@ const LINES = {
     ...PARS,
     "uniform float uDryness;",
     "uniform float uSnowLineY;",
+    "uniform float uSnowAspect;",
     "attribute float canopy;",
     "attribute float leaf;",
     "#ifdef USE_INSTANCING_COLOR",
@@ -96,7 +97,7 @@ const LINES = {
   treeShape: [
     "#ifdef USE_INSTANCING_COLOR",
     "if (leaf > 0.5 && !seasonInLeaf() && !seasonMarcescent()) transformed = vec3(0.0);",
-    "if (seasonKind() == 0) transformed.y -= canopy * @ * dot(transformed.xz, transformed.xz) * clamp((instanceMatrix[3].y + @ * treeNorth() - uSnowLineY) / @, 0.0, 1.0);",
+    "if (seasonKind() == 0) transformed.y -= canopy * @ * dot(transformed.xz, transformed.xz) * clamp((instanceMatrix[3].y + uSnowAspect * treeNorth() - uSnowLineY) / @, 0.0, 1.0);",
     "#endif",
   ],
   treeColour: [
@@ -164,7 +165,7 @@ const buildMirror = () => {
     TREE_SEASON_PARS,
     LINES.treePars,
   )
-  const [bow, aspect, deep] = numbersOf(TREE_SEASON_SHAPE, LINES.treeShape)
+  const [bow, deep] = numbersOf(TREE_SEASON_SHAPE, LINES.treeShape)
   numbersOf(FLOOR_SEASON_PARS, LINES.floorPars)
   const read = (glsl: string, lines: ReadonlyArray<string>) => {
     const numbers = numbersOf(glsl, lines)
@@ -244,7 +245,8 @@ const buildMirror = () => {
     },
     /**
      * How far the shape lowers a tree's vertex at crown space (x, z) of weight `canopy`, crown heights, its crown's base
-     * at render y `base` (`instanceMatrix[3].y`) under a snow line at render y `line` (`uSnowLineY`).
+     * at render y `base` (`instanceMatrix[3].y`) under a snow line at render y `line` (`uSnowLineY`) and the snow aspect
+     * `aspect` (`uSnowAspect`).
      */
     drop: (
       values: ArrayLike<number>,
@@ -253,10 +255,11 @@ const buildMirror = () => {
       z: number,
       base: number,
       line: number,
+      aspect: number,
     ) => {
       const { kind, north } = decode(values)
       return kind === 0
-        ? canopy * bow! * (x * x + z * z) * clamp01((base + aspect! * north - line) / deep!)
+        ? canopy * bow! * (x * x + z * z) * clamp01((base + aspect * north - line) / deep!)
         : 0
     },
     /** Whether a terrain vertex whose `litter` (`litterOf`) is `value` is paved. */
@@ -621,13 +624,19 @@ test("the tree shader's colour: with the soil store empty in July a low crown in
   }
 })
 
-test("the tree shader's shape: under heavy snow an evergreen's crown bows its tips a tenth of its height at its reach, by the square of the distance from its axis, all of it once its base stands 300 m over the snow line at its face, which stands SNOW_ASPECT m lower for each unit of its ground's normal toward the north; a deciduous crown and a trunk never move, nor any crown with its base under the line", () => {
-  // The snow line at render y 900; a crown space vertex (x, z) at its reach, or at half of it.
+test("the tree shader's shape: under heavy snow an evergreen's crown bows its tips a tenth of its height at its reach, by the square of the distance from its axis, all of it once its base stands 300 m over the snow line at its face, which stands the day's snow aspect lower for each unit of its ground's normal toward the north; a deciduous crown and a trunk never move, nor any crown with its base under the line", () => {
+  // The snow line at render y 900; a crown space vertex (x, z) at its reach, or at half of it; December's snow aspect, and
+  // March's.
   const line = 900,
     reach = [0.6, 0.8] as const,
-    half = [0.3, -0.4] as const
-  const drop = (values: Float32Array, over: number, [x, z]: readonly [number, number] = reach) =>
-    mirror().drop(values, 1, x, z, line + over, line)
+    half = [0.3, -0.4] as const,
+    march = snowAspect(utcFromRome(daysFromCivil(2027, 3, 16) * DAY + 12 * 3600))
+  const drop = (
+    values: Float32Array,
+    over: number,
+    [x, z]: readonly [number, number] = reach,
+    aspect = MOST_SNOW_ASPECT,
+  ) => mirror().drop(values, 1, x, z, line + over, line, aspect)
   for (const kind of ["conifer", "pine", "olive", "holm"]) {
     const level = tree(kind, { exposure: 1 })
     for (const [over, most] of [
@@ -649,19 +658,21 @@ test("the tree shader's shape: under heavy snow an evergreen's crown bows its ti
       )
     }
     // The trunk and the twigs' weight: only the canopy bows.
-    assert.equal(mirror().drop(level, 0, ...reach, line + 900, line), 0, kind)
-    // A face turned north holds the snow as level ground SNOW_ASPECT m higher for each unit of its normal's north part.
-    for (const north of [-1, -0.5, 0.25, 0.5, 1])
-      for (const over of [-400, -100, 0, 50, 150, 280, 500]) {
-        const facing = drop(tree(kind, { north }), over)
-        assert.ok(
-          Math.abs(facing - drop(level, over + SNOW_ASPECT * north)) < 1e-5,
-          `${kind} facing ${north}, ${over} m over`,
-        )
-        if (over + SNOW_ASPECT * north <= 0)
-          assert.equal(facing, 0, `${kind} under the line at its face`)
-      }
-    // At 100 m over the line a 30° north face bows fully, a 30° south face not at all.
+    assert.equal(mirror().drop(level, 0, ...reach, line + 900, line, MOST_SNOW_ASPECT), 0, kind)
+    // A face turned north holds the snow as level ground the snow aspect higher for each unit of its normal's north part, to the
+    // 5e-5 of north the instance colour's float holds the face to: 1.5e-5 of the bow under December's aspect.
+    for (const aspect of [MOST_SNOW_ASPECT, march])
+      for (const north of [-1, -0.5, 0.25, 0.5, 1])
+        for (const over of [-400, -100, 0, 50, 150, 280, 500]) {
+          const facing = drop(tree(kind, { north }), over, reach, aspect)
+          assert.ok(
+            Math.abs(facing - drop(level, over + aspect * north)) < 2e-5,
+            `${kind} facing ${north}, ${over} m over, ${aspect} m a unit of north`,
+          )
+          if (over + aspect * north <= 0)
+            assert.equal(facing, 0, `${kind} under the line at its face`)
+        }
+    // At 100 m over the line in December a 30° north face bows fully, a 30° south face not at all.
     assert.ok(Math.abs(drop(tree(kind, { north: 0.5 }), 100) - 0.1) < 1e-5, kind)
     assert.equal(drop(tree(kind, { north: -0.5 }), 100), 0, kind)
   }

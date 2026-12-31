@@ -4,9 +4,9 @@
  * boulder rumble, the bed and rumble surging slowly. The fountain is a spout splashing into a stone
  * basin, the stream a trickle over pebbles, the river the Lucido's rapids.
  *
- * Loudness is the director's: a body's level at the listener (width, grade, distance) is in its
- * placement, so at every `flow` the voice peaks near 0.5 and `flow` moves only its colour: the
- * bed brightens, the rumble and surge grow, the separate drops sink into the roar.
+ * Loudness is the director's: a body's level at the listener (width, grade, what the rivers carry,
+ * distance) is in its placement, so at every `flow` the voice peaks near 0.5 and `flow` moves only
+ * its colour: the bed brightens, the rumble and surge grow, the separate drops sink into the roar.
  *
  * @module audio/synth/water
  */

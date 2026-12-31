@@ -2,7 +2,7 @@
  * The audition page's "Render all" (lab.ts): every voice and shot at a few representative params
  * (the crashes over a matrix of bodies, targets and speeds, the scrape along every material, each
  * engine at its redline under full load, where its trim is calibrated, and worn by damage, one
- * misfiring, a train rolling over its joints, speech in every register, each animal's calls),
+ * misfiring, a train rolling over switches, speech in every register, each animal's calls),
  * rendered offline and measured one at a time (lab-render.ts). Also the flat forms the page's
  * controls edit for the crash and for speech, and a train rolling on for the rolling voice.
  *
@@ -19,7 +19,7 @@ import { lineFor } from "./speech/index.ts"
 import type { Situation } from "./speech/types.ts"
 import { engineSpec } from "./synth/engine.ts"
 import { VALLEY_GUSTS } from "./synth/nature.ts"
-import { axleOffsets, JOINT, RAILS_TOP } from "./synth/rail.ts"
+import { axleOffsets, RAILS_TOP } from "./synth/rail.ts"
 import type { Continuous, EngineModel, Material, OneShot, Surface } from "./types.ts"
 
 type Crash = Extract<OneShot, { readonly kind: "crash" }>
@@ -123,19 +123,22 @@ const sputtering = (t: number): Engine => ({
   misfire: Math.floor(t / 0.25) % 2 === 1,
 })
 
+/** The audition page's train runs over a switch this often, m, so its axles clack in every render. */
+const GAP = 36
+
 /**
- * An ATR 220 rolling at `v` m/s with its active cab's nose at s 0 at time 0, `t` s on: its axles there, and the rail joints
- * around them (`JOINT` apart), as the director holds the rolling voice frame by frame.
+ * An ATR 220 rolling at `v` m/s with its active cab's nose at s 0 at time 0, `t` s on: its axles there, and the gaps in its
+ * rails around them (`GAP` apart), as the director holds the rolling voice frame by frame.
  */
 export const railsAt = (v: number, t: number): Rails => {
   const axles = axleOffsets(TRAIN_MODELS[0]).map((at) => v * t - Math.sign(v || 1) * at)
-  const lo = Math.floor((Math.min(...axles) - 10) / JOINT),
-    hi = Math.ceil((Math.max(...axles) + 10) / JOINT)
+  const lo = Math.floor((Math.min(...axles) - 10) / GAP),
+    hi = Math.ceil((Math.max(...axles) + 10) / GAP)
   return {
     kind: "rails",
     v,
     axles,
-    joints: Array.from({ length: hi - lo + 1 }, (_, k) => (lo + k) * JOINT),
+    joints: Array.from({ length: hi - lo + 1 }, (_, k) => (lo + k) * GAP),
   }
 }
 /** The rolling voice's renders: at its top speed, where it peaks near 0.5, at the line's 80 km/h, and crawling at 20 km/h. */
@@ -254,7 +257,7 @@ const VOICE_RENDERS = {
     { kind: "roof", rate: 10 },
     { kind: "roof", rate: 60 },
   ],
-  // Rendered rolling on (`railsAt`, in `renderRows`), so their axles clack over the joints.
+  // Rendered rolling on (`railsAt`, in `renderRows`), so their axles clack over the gaps.
   rails: RAILS_SPEEDS.map((v) => railsAt(v, 0)),
   // The loudest squeal, braking hard at 2 m/s, and a gentler stop.
   brakes: [
@@ -399,7 +402,7 @@ const SHOT_RENDERS = {
     ] as const
   ).map(
     ([distance, bolt], i) =>
-      ({ kind: "thunder", distance, ears: EAR_HEIGHT, bolt, seed: i + 1 }) as const,
+      ({ kind: "thunder", distance, ears: EAR_HEIGHT, bolt, seed: i + 1, celsius: 15 }) as const,
   ),
 } satisfies Each<OneShot>
 

@@ -262,7 +262,7 @@ test("treeMeshes: each tree carries its phase through the year in its instance c
   )
 })
 
-test("treeMeshes: a tree's shadow drops its leaves out of leaf and bows under heavy snow as its crown does, on the day's season fronts and snow line, and cuts its trunk where the crown's shader does", () => {
+test("treeMeshes: a tree's shadow drops its leaves out of leaf and bows under heavy snow as its crown does, on the day's season fronts, snow line and snow aspect, and cuts its trunk where the crown's shader does", () => {
   const [mesh] = treeMeshes([0, 0, SIZE, 0], new MeshBasicMaterial(), () => 0, [
     siteOf("broadleaf", true, 400),
   ])
@@ -281,6 +281,7 @@ test("treeMeshes: a tree's shadow drops its leaves out of leaf and bows under he
   for (const [name, cell] of Object.entries({
     ...SEASON_UNIFORMS,
     uSnowLineY: SKY_UNIFORMS.uSnowLineY,
+    uSnowAspect: SKY_UNIFORMS.uSnowAspect,
   }))
     assert.equal(shader.uniforms[name], cell, name)
 })

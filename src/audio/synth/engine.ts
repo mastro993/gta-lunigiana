@@ -280,7 +280,7 @@ const CLIP = Float32Array.of(-1, 1),
 
 /**
  * The output gain at idle against the redline under full load, dB. The lowpass closing and the light
- * drive take about 9 dB more, so idle sits near 20 dB (RMS) below full.
+ * drive take about 9 dB more, so idle sits near 20 dB (RMS) below full (`FILTERED` counts their share).
  */
 const IDLE_DB = -11
 
@@ -288,16 +288,54 @@ const IDLE_DB = -11
 const revsOf = (timbre: Timbre, rpm: number): number =>
   Math.min(1, Math.max(0, (rpm - timbre.idle) / (timbre.redline - timbre.idle)))
 
-/** The gain law's dB under the nominal peak (0 at the redline under full load as new, 11 at idle, `WORN.weak` more at full damage): masking and the voice caps count it. */
+/** The gain law's dB under the nominal peak (0 at the redline under full load as new, 11 at idle, `WORN.weak` more at full damage). */
 const quietOf = (timbre: Timbre, rpm: number, load: number, damage: number): number =>
   -IDLE_DB * (1 - 0.6 * revsOf(timbre, rpm) - 0.4 * load) + WORN.weak * unit(damage)
 
 /**
- * How many dB `model`'s engine plays under its nominal peak at `rpm` and `load`, worn by `damage`, by its gain law (the
- * filters' share at idle, ~9 dB, and a worn engine's duller tone are not counted).
+ * MEASURED: how many dB (A-weighted) each model's voice as new plays under its nominal past its gain law: the lowpass closing
+ * and the pitch falling down the A-weighting take `low` at idle, less with the log of the revs to none at the redline; the
+ * waveshaper's light drive off the throttle takes `light` more with no load, fading with the load (`LIGHT`). Fitted to the
+ * voice rendered offline in headless Edge at 6 revs × 9 loads (outside tone, variant 0.5): within 0.3–0.6 dB RMS per model,
+ * at worst 1 dB over and 1.3 under. Re-measure after any change to `timbreOf` or the graph.
  */
-export const engineQuiet = (model: EngineModel, rpm: number, load: number, damage = 0): number =>
-  quietOf(timbre(model), rpm, load, damage)
+const FILTERED = {
+  panda: { low: 10.4, light: 3.6 },
+  ape: { low: 7.1, light: 7.2 },
+  truck: { low: 8.5, light: 5.2 },
+  carabinieri: { low: 13.1, light: 4.7 },
+  cinquecento: { low: 10.2, light: 3.5 },
+  punto: { low: 10.8, light: 3.7 },
+  duster: { low: 9.2, light: 5.1 },
+  tipo: { low: 9.1, light: 5.3 },
+  van: { low: 9.1, light: 5.2 },
+  tractor: { low: 6, light: 5.4 },
+  bus: { low: 8.8, light: 5 },
+  atr220: { low: 7.4, light: 5.4 },
+} as const satisfies Record<EngineModel, { readonly low: number; readonly light: number }>
+/** The light drive's share falls as e^(−load / `LIGHT`), scaled to none at full load: gone past about a third of the load. */
+const LIGHT = 0.2
+
+/** What the filters and the light drive take past the gain law at `rpm` and `load`, dB (`FILTERED`). */
+const filteredOf = (model: EngineModel, timbre: Timbre, rpm: number, load: number): number => {
+  const { low, light } = FILTERED[model],
+    { idle, redline } = timbre
+  const turning = Math.min(redline, Math.max(idle, rpm)),
+    fade = (x: number) => Math.exp(-x / LIGHT)
+  return (
+    (low * Math.log10(redline / turning)) / Math.log10(redline / idle) +
+    (light * (fade(unit(load)) - fade(1))) / (1 - fade(1))
+  )
+}
+
+/**
+ * How many dB `model`'s engine plays under its nominal peak at `rpm` and `load`, worn by `damage` (A-weighted): its gain
+ * law and what its filters take (`FILTERED`); masking and the voice caps count it. A worn engine's duller tone is not counted.
+ */
+export const engineQuiet = (model: EngineModel, rpm: number, load: number, damage = 0): number => {
+  const t = timbre(model)
+  return quietOf(t, rpm, load, damage) + filteredOf(model, t, rpm, load)
+}
 
 /**
  * The engine law: revs set pitch and brightness, load sets drive and level (revs weigh 60 % of the level range, load 40 %);

@@ -8,8 +8,8 @@ and shows the odds behind them. The layout and the store are in
 
 - **The clock**: Rome's wall-clock time as a 24-hour "HH:MM", the minutes cut as a clock cuts them
   (`clockText`, `src/hud/clock.ts`), top centre, or under the score on screens 600 px wide or less.
-- **The readout**: a word and the air's temperature where the player stands, "Rain · 9 °C"
-  (`weatherText`): `conditionsAt` at the player's ground height, rounded to the whole degree, and
+- **The readout**: a word and the air's temperature where the player stands, "Pioggia rain · 9 °C"
+  (`weatherReadout`): `conditionsAt` at the player's ground height, rounded to the whole degree, and
   the word from `describeWeather` (`src/sim/sky/readout.ts`), what a person standing there sees
   rather than the regime the weather moves toward. It takes the first that applies:
   1. Storm: storm activity 0.3 or more and 0.5 mm/h or more falling.
@@ -20,9 +20,13 @@ and shows the odds behind them. The layout and the store are in
   5. Windy: a low-ground wind of 7 m/s or more.
   6. The cover: Clear under 0.2, Fair under 0.5, Cloudy under 0.85, else Overcast.
 
-  On `DEFAULT_START`'s 22 October a new game at the spawn reads "08:00" and "Clear · 8 °C"
-  (8.3 °C), before the anomaly eases toward the day's air mass. The words are English
-  (`lang="en"`), and the readout is no live region, so screen readers are not told every minute.
+  The word reads as the HUD's other labels do, Italian with the English in small type beside it
+  (`lang="en"`), each kind as the Aeronautica Militare's and the regional ARPA services' symbol
+  legends name it: Sereno (Clear), Poco nuvoloso (Fair), Nuvoloso (Cloudy), Coperto (Overcast),
+  Nebbia (Fog), Pioviggine (Drizzle), Pioggia (Rain), Pioggia e neve (Sleet), Neve (Snow),
+  Temporale (Storm) and Ventoso (Windy). On `DEFAULT_START`'s 22 October a new game at the spawn
+  reads "08:00" and "Sereno clear · 8 °C" (8.3 °C), before the anomaly eases toward the day's air
+  mass. The readout is no live region, so screen readers are not told every minute.
 - **The debug menu** (P, dev builds) has a Time and a Weather area above the handling.
   - Time: the rate (Stopped, Normal at 1 min/s, ×10, ×60 game seconds a step), the time of day, the
     date, sunrise and sunset buttons from `sunTimes`, and the sun and the moon over `place()`.
@@ -139,8 +143,9 @@ about 57 mm/h at 16:9 and 38 at 21:9, snow to about 54 and 33.
 roofs (not on people, animals, vehicles or trains, nor on a blood pool, a crossing's arm or a
 blast's debris, which share their material) as pale single texels, more as it rains harder (2% of 0.25 m cells a tick at
 10 mm/h at the focus, at most 5%), changing 3 times a second and held still under reduced motion;
-and every wheel rolling where snow lies on the road (`groundAt`, as the grip reads it) leaves a
-track a tyre wide in the slush rut's colour, darker as the snow is deeper, that fades over 60 s.
+and every wheel rolling where snow lies on the road (`underfoot`, as the grip reads it, so none in
+a tunnel or under a deck: [Shelter](ground.md#shelter)) leaves a track a tyre wide in the slush
+rut's colour, darker as the snow is deeper, that fades over 60 s.
 At High a vehicle faster than 4 m/s also throws pale spray from its rear wheels on a wet road and
 dust in the ground's colour on a dry gravel, dirt or sand one, more the faster it goes; none from
 a wheel under water or from a vehicle in the air, whose tracks end where it leaves the ground.
