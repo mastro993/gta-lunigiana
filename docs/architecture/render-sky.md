@@ -85,7 +85,11 @@ hemisphere 0xdbe8f5 / 0x9a8a68 × 1.8, exposure 1).
   `throughClouds(cover)`, is the mean share through the clouds: it sets the irradiance, the
   exposure, the lamps, the fog's light and the shadow skip.
 - **The exposure** is a partial adaptation, (settled noon / clear sky now)^0.6 × (clear sky /
-  weather-dimmed sky)^0.15, clamped to 1…4; a flash never moves it. The lamps come on as the light,
+  weather-dimmed sky)^w, clamped to 1…4; a flash never moves it. By day w is 0.35, as the eye
+  adapts to a dull day: at noon on 20 April an overcast frame's mean linear luminance is 0.64 of the
+  clear noon's at Equi Terme and 0.61 at Sarzana (0.52 and 0.49 at the night's 0.15, which read as
+  dusk). It eases to 0.15 as the sun sinks from 3° to −3°, so the night's look is unchanged, and a
+  clear sky's exposure is the same at any w. The lamps come on as the light,
   relative to the settled noon, falls from 0.125 to 0.08 (about 10 minutes after sunset), in a
   thunderstorm and in thick fog.
 
