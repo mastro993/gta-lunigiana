@@ -99,10 +99,11 @@ of their own](#farms-and-works).
   the flight are left out.
 - A church or a chapel has a front (`church-front.ts`): a gabled wall 0.6 m over the roof behind it,
   with a rose window over an arched portal. It stands on the free gable its street runs by, else on
-  the widest nave's, the western of its two ends, as churches face; under a roof with no gable,
-  flat or hipped all round, it is a screen on the front. 435 of the 509 churches and 397 of the 559
-  chapels that are no annex have one; the others' ends are round apses or stand against other
-  buildings.
+  the widest nave's, the western of its two ends, as churches face; under a roof with no gable it
+  is a screen on the front, its gable rising 3 m at most from a flat roof's parapet, or from the
+  eaves of one hipped all round to no higher than its ridge, so it stands over that roof as a
+  gable's front does. 435 of the 509 churches and 397 of the 559 chapels that are no annex have
+  one; the others' ends are round apses or stand against other buildings.
   The build hangs the wall lanterns on the surveyed wall, reading no recipe, so one on a front is
   drawn hanging from the front's face (`front-lamps.ts`), its light with it: nine stood inside it.
 - A bell tower, and a tower under tiles, has a belfry (`towers.ts`): dark arches on every wall

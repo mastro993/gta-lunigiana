@@ -150,7 +150,8 @@
   type people use and of no other, no window in the ground or over the door, a flat roof's parapet
   round its courtyard too, and what a building's walls and roof are drawn up to against `topOf`;
   `details.test.ts`: a church's front on the end its street, its neighbours or the west choose, its
-  back down to the ground, a belfry's arches clear of the windows, merlons round a courtyard and a
+  back down to the ground, under a roof hipped all round rising from the eaves no higher over the
+  ridge than a gable's front, a belfry's arches clear of the windows, merlons round a courtyard and a
   round tower, no corbel on a shared wall, a chimney by the ridge of three borgo houses in four,
   hipped all round too, none on an annex, and the outside stairs near the spawn clear of every
   building; `frontage.test.ts`: each sign's colours by
