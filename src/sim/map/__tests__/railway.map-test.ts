@@ -36,6 +36,16 @@ const chained = (line: RailLine) => {
   return { pts, z, s }
 }
 const lines = railway.lines.map(chained)
+/** The area of a polygon's rings (the outer first, then its holes), m². */
+const areaOf = (rings: ReadonlyArray<ReadonlyArray<number>>) =>
+  rings.reduce((sum, ring, i) => {
+    let twice = 0
+    for (let k = 0; k < ring.length; k += 2) {
+      const j = (k + 2) % ring.length
+      twice += ring[k]! * ring[j + 1]! - ring[j]! * ring[k + 1]!
+    }
+    return sum + (i === 0 ? 1 : -1) * (Math.abs(twice) / 2)
+  }, 0)
 /** The bed's z at arc length `at` along a chained line. */
 const zAt = ({ z, s }: ReturnType<typeof chained>, at: number) => {
   let k = 1
@@ -522,54 +532,66 @@ test("railway: platforms stand 1.55 m clear of every track and 0.5 m off the car
   // siding and loops 2.21 m off or more where the railway's bends are curves, walkways, and the rest platforms) and Arcola's
   // platform 1. On those curves Filattiera's loop 288919995 passes 1.78 m from its platform there (2.31 m on the corners OSM
   // draws), so that is no walkway.
+  // Each with its area, m², to a tenth: a hole of 24 m in Sarzana's roofed platform took it from 253 to 149 m² and no check saw it,
+  // where the rectangle about a siding over the station's subway made the main track beside the platform a bridge.
+  const built: ReadonlyArray<readonly [name: string | undefined, walkway: boolean, area: number]> =
+    [
+      [undefined, false, 233],
+      ["Fivizzano-Rometta-Soliera", false, 819],
+      ["Fivizzano-Gassano", false, 604],
+      ["Gragnola", true, 186],
+      ["Gragnola", false, 595],
+      ["Minucciano-Pieve-Casola", false, 461],
+      ["Minucciano-Pieve-Casola", false, 362],
+      ["Minucciano-Pieve-Casola", true, 341],
+      ["Equi Terme", false, 929],
+      ["Monzone-Monte dei Bianchi-Isolano", false, 615],
+      ["Monzone-Monte dei Bianchi-Isolano", false, 200],
+      ["Villafranca-Bagnone", false, 326],
+      ["Villafranca-Bagnone", false, 865],
+      ["Aulla Lunigiana", false, 564],
+      ["Aulla Lunigiana", false, 440],
+      ["Aulla Lunigiana", false, 240],
+      [undefined, false, 666],
+      ["Filattiera", false, 125],
+      ["Filattiera", false, 298],
+      ["Filattiera", true, 175],
+      ["Filattiera", false, 421],
+      ["Filattiera", false, 282],
+      ["Sarzana", false, 269],
+      ["Vezzano Ligure", false, 719],
+      ["Vezzano Ligure", false, 1313],
+      ["Vezzano Ligure", false, 1323],
+      ["Santo Stefano di Magra", false, 1779],
+      ["Santo Stefano di Magra", false, 2634],
+      ["Santo Stefano di Magra", false, 2560],
+      ["Santo Stefano di Magra", false, 1203],
+      ["Pontremoli", false, 1150],
+      ["Pontremoli", false, 1235],
+      ["Pontremoli", false, 1899],
+      ["Aulla Lunigiana", false, 1750],
+      ["Aulla Lunigiana", false, 2008],
+      ["Aulla Lunigiana", false, 2373],
+      ["Luni", false, 164],
+      ["Luni", true, 243],
+      ["Sarzana", true, 468],
+      ["Sarzana", true, 977],
+      ["Sarzana", false, 534],
+      ["Sarzana", false, 330],
+      ["Arcola", false, 400],
+    ]
   assert.deepEqual(
     railway.platforms.map((p) => [p.name, p.walkway === true]),
-    [
-      [undefined, false],
-      ["Fivizzano-Rometta-Soliera", false],
-      ["Fivizzano-Gassano", false],
-      ["Gragnola", true],
-      ["Gragnola", false],
-      ["Minucciano-Pieve-Casola", false],
-      ["Minucciano-Pieve-Casola", false],
-      ["Minucciano-Pieve-Casola", true],
-      ["Equi Terme", false],
-      ["Monzone-Monte dei Bianchi-Isolano", false],
-      ["Monzone-Monte dei Bianchi-Isolano", false],
-      ["Villafranca-Bagnone", false],
-      ["Villafranca-Bagnone", false],
-      ["Aulla Lunigiana", false],
-      ["Aulla Lunigiana", false],
-      ["Aulla Lunigiana", false],
-      [undefined, false],
-      ["Filattiera", false],
-      ["Filattiera", false],
-      ["Filattiera", true],
-      ["Filattiera", false],
-      ["Filattiera", false],
-      ["Sarzana", false],
-      ["Vezzano Ligure", false],
-      ["Vezzano Ligure", false],
-      ["Vezzano Ligure", false],
-      ["Santo Stefano di Magra", false],
-      ["Santo Stefano di Magra", false],
-      ["Santo Stefano di Magra", false],
-      ["Santo Stefano di Magra", false],
-      ["Pontremoli", false],
-      ["Pontremoli", false],
-      ["Pontremoli", false],
-      ["Aulla Lunigiana", false],
-      ["Aulla Lunigiana", false],
-      ["Aulla Lunigiana", false],
-      ["Luni", false],
-      ["Luni", true],
-      ["Sarzana", true],
-      ["Sarzana", true],
-      ["Sarzana", false],
-      ["Sarzana", false],
-      ["Arcola", false],
-    ],
+    built.map(([name, walkway]) => [name, walkway]),
   )
+  railway.platforms.forEach((p, i) => {
+    const [name, , recorded] = built[i]!,
+      area = areaOf(WHOLE.areas[p.area]!.rings)
+    assert.ok(
+      Math.abs(area - recorded) < 0.1 * recorded,
+      `platform ${i}, ${name}: ${area.toFixed(0)} m²`,
+    )
+  })
 })
 
 // Regression: the rail was pinned to each crossing road's natural level, a V of

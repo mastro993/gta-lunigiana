@@ -39,15 +39,17 @@ spline fitted to the track's vertices, its ends held, simplified to 0.05 m. The 
 with a vertex every 12–21 m turning 2–5.5°, and on those vertices the track, the rails drawn on it
 and a train's cars turned at each. The curve lies at most 0.5 m off them, inside the survey's 1:2000
 accuracy, and turns about 3° at most at a vertex, what the map's 0.1 m grid leaves, but at a switch
-([the corners left](limits-terrain-roads-rail.md#the-rail-is-the-ctrs-where-the-ctr-maps-it-and-osm-disagrees-at-gragnola)). Every OSM vertex
-with an id gets one position, which the roads, the water and the stops sharing that id take too: its
-foot on the CTR track, or for a level-crossing node the point where the rail crosses its road, slid
-along the road by less than half the road segment (the build throws otherwise). A road that only
-ends on the rail (the node every road holding it has first or last) keeps ending on it, at the moved
-rail's point nearest its end, within the same half-segment bound (`slideCrossing` in
-`rail-crossings.ts`, issue #20): the driveway 1455968336 at Santo Stefano di Magra ends on the
-Pontremolese, which the CTR moves short of its last segment, and the build stopped there, where the
-rail no longer crossed it; a road through the rail that no longer crosses it still throws.
+([the corners
+left](limits-terrain-roads-rail.md#the-rail-is-the-ctrs-where-the-ctr-maps-it-and-osm-disagrees-at-gragnola)).
+Every OSM vertex with an id gets one position, which the roads, the water and the stops sharing that
+id take too: its foot on the CTR track, or for a level-crossing node the point where the rail
+crosses its road, slid along the road by less than half the road segment (the build throws
+otherwise). A road that only ends on the rail (the node every road holding it has first or last)
+keeps ending on it, at the moved rail's point nearest its end, within the same half-segment bound
+(`slideCrossing` in `rail-crossings.ts`, issue #20): the driveway 1455968336 at Santo Stefano di
+Magra ends on the Pontremolese, which the CTR moves short of its last segment, and the build stopped
+there, where the rail no longer crossed it; a road through the rail that no longer crosses it still
+throws.
 
 The build prints each level crossing's slide along its road.
 

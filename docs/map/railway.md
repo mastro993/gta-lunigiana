@@ -122,7 +122,7 @@ same `deadEnds` the lines' walk keeps out of), else a `loop`: Gragnola's track 1
 Pieve San Lorenzo's loop (13), Aulla's track 5 and the Lucca branch north of the terminus to the
 north throat are loops; Gragnola's stub, Monzone's siding (two), Equi Terme's five pieces and
 Pieve San Lorenzo's yard (11, its track only the CTR has among them) are sidings. Lunigiana holds
-653 running, 200 loop and 122 siding pieces. OSM's `service` tags play no part, so an OSM passing
+648 running, 192 loop and 122 siding pieces. OSM's `service` tags play no part, so an OSM passing
 loop or siding gets its kind the same way.
 
 ## Platforms
@@ -172,31 +172,31 @@ them (Equi Terme's top falls 1.96 m over its 136 m). Platforms are `platform` ar
 
 | Platform | Area | Width | Track side |
 |---|---|---|---|
-| Gragnola, between tracks 1 and 2 (`23D11 AGE#101`) | 184 m² | 1.74 m | walkway, between track 2 and the loop |
-| Gragnola, by the building (`23D11 AGE#102`) | 596 m² (627 before the forecourt cut) | 6.80 m | beside the loop, track 1 |
+| Gragnola, between tracks 1 and 2 (`23D11 AGE#101`) | 186 m² | 1.74 m | walkway, between track 2 and the loop |
+| Gragnola, by the building (`23D11 AGE#102`) | 595 m² (627 before the forecourt cut) | 6.80 m | beside the loop, track 1 |
 | Equi Terme, the island (`23D29 AGE#166`) | 929 m² | 12.10 m (across the walkway to the building) | south of the line |
 | Monzone, by the building (`23D36 AGE#248`) | 615 m² | 8.66 m | north |
-| Monzone, across the line (`23D36 AGE#249`) | 201 m² | 4.91 m | south |
+| Monzone, across the line (`23D36 AGE#249`) | 200 m² | 4.91 m | south |
 | Minucciano-Pieve-Casola, by the building (`23D15 AGE#237`) | 461 m² | 7.60 m | south of the loop |
-| Minucciano-Pieve-Casola, the island (`23D15 AGE#238`) | 355 m² | 3.50 m | between the loop and the line |
-| Minucciano-Pieve-Casola, north of the line (`23D15 AGE#252`) | 381 m² | 6.50 m | walkway, 2.45 m off the line |
-| Fivizzano-Gassano (`23D02 AGE#111`) | 601 m² | 9.68 m | north |
-| Fivizzano-Rometta-Soliera (`23C08 AGE#27`), under a canopy | 817 m² | 9.32 m | 1.63 m off the line |
+| Minucciano-Pieve-Casola, the island (`23D15 AGE#238`) | 362 m² | 3.50 m | between the loop and the line |
+| Minucciano-Pieve-Casola, north of the line (`23D15 AGE#252`) | 341 m² | 6.50 m | walkway, 2.44 m off the line |
+| Fivizzano-Gassano (`23D02 AGE#111`) | 604 m² | 9.68 m | north |
+| Fivizzano-Rometta-Soliera (`23C08 AGE#27`), under a canopy | 819 m² | 9.32 m | 1.63 m off the line |
 | at Serricciolo, no station or stop node within 300 m, so no name (`23C07 AGE#98`) | 233 m² | 5.20 m | 1.69 m off the line |
-| Aulla Lunigiana (`24C60 AGE#173`, `#174`, `#175`) | 558, 434 and 240 m² | 6.10, 6.54 and 6.88 m | 1.68, 1.63 and 1.81 m off their tracks |
-| Aulla Lunigiana, OSM's platforms 5, 6 and 7, which no 2019 sheet maps | 1,740, 2,006 and 2,373 m² | 6.74, 8.34 and 8.98 m | 1.63, 1.64 and 1.63 m off their tracks |
+| Aulla Lunigiana (`24C60 AGE#173`, `#174`, `#175`) | 564, 440 and 240 m² | 6.10, 6.54 and 6.88 m | 1.68, 1.63 and 1.81 m off their tracks |
+| Aulla Lunigiana, OSM's platforms 5, 6 and 7, which no 2019 sheet maps | 1,750, 2,008 and 2,373 m² | 6.74, 8.34 and 8.98 m | 1.63, 1.64 and 1.63 m off their tracks |
 | Sarzana, the island's shelter roof (OSM's area 309025357) | 269 m² | 4.80 m | 1.63 m off its track |
-| Sarzana, the island on either side of it (OSM's lines 146980826 and 309041251) | 512 and 338 m² | 4.60 and 5.00 m | 1.64 and 1.65 m off their tracks |
-| Sarzana, platform 4 (OSM's line 146980824) | 974 m², and a 467 m² walkway | 6.10 m | 1.79 m off a loop; the walkway by a siding |
-| Arcola, platform 1 (OSM's line 377807380; platform 2's 44 m line is cut apart by its subway's ramp, dropped) | 402 m² | 5.76 m | 1.65 m off the westbound track |
-| Vezzano Ligure, OSM's three areas (a 33 m² tip of one dropped; the one over the subway was cut in two, 377 and 303 m², where its stairs' approaches lowered the ground across it, until the paths over the subway's stubs took their clearance, issue #20) | 718, 1,308 and 1,293 m² | 4.63–6.08 m | 1.65–1.67 m off their tracks |
-| Santo Stefano di Magra, OSM's four areas | 1,771, 2,638, 2,546 and 1,251 m² | 5.44–8.80 m | 1.63–1.68 m off their tracks |
+| Sarzana, the island on either side of it (OSM's lines 146980826 and 309041251) | 534 and 330 m² | 4.60 and 5.00 m | 1.64 and 1.65 m off their tracks |
+| Sarzana, platform 4 (OSM's line 146980824), two walkways | 977 and 468 m² | 6.10 m | by a siding |
+| Arcola, platform 1 (OSM's line 377807380; platform 2's 44 m line is cut apart by its subway's ramp, dropped) | 400 m² | 5.76 m | 1.65 m off the westbound track |
+| Vezzano Ligure, OSM's three areas (a 33 m² tip of one dropped; the one over the subway was cut in two, 377 and 303 m², where its stairs' approaches lowered the ground across it, until the paths over the subway's stubs took their clearance, issue #20) | 719, 1,313 and 1,323 m² | 4.63–6.08 m | 1.65–1.67 m off their tracks |
+| Santo Stefano di Magra, OSM's four areas | 1,779, 2,634, 2,560 and 1,203 m² | 5.44–8.80 m | 1.63–1.68 m off their tracks |
 | Luni, OSM's platform 25.1 (way 1426257733; 88 m long in OSM, the steps of its footway subway lower the ground across its south-east half) | 164 m² | 5.90 m | 1.66 m off the westbound track |
-| Luni, OSM's platform 26.1 (way 1426257737), a walkway: no train's step reaches it | 244 m² | 3.39 m | 3.17 m off the nearest track |
-| Villafranca-Bagnone, the west strip and the building's side | 329 and 872 m² | 1.15 m on average (a 1.4 m strip, 3 m at its north end), and more | beside the line |
-| Filattiera, three platforms and two walkways | 125, 421 and 282 m², and 298 and 175 m² | — | by the line and its loop |
-| Pontremoli, three platforms (the longest 307 m, 5.9 m wide, on the outside of a bend that bows 20 m; the middle one was cut in two, 698 and 503 m², where the footway at its lift's door lowered the ground across it, until it kept off the subway's floor, issue #247) | 1,149, 1,226 and 1,869 m² | — | beside the yard's tracks |
-| at Scorcetoli, a disused halt (`disused:railway=halt`), so no station node and no name | 687 m² | — | beside the line |
+| Luni, OSM's platform 26.1 (way 1426257737), a walkway: no train's step reaches it | 243 m² | 3.39 m | 3.17 m off the nearest track |
+| Villafranca-Bagnone, the west strip and the building's side | 326 and 865 m² | 1.15 m on average (a 1.4 m strip, 3 m at its north end), and more | beside the line |
+| Filattiera, four platforms and a walkway | 125, 298, 421 and 282 m², and 175 m² | — | by the line and its loop |
+| Pontremoli, three platforms (the longest 307 m, 5.9 m wide, on the outside of a bend that bows 20 m; the middle one was cut in two, 698 and 503 m², where the footway at its lift's door lowered the ground across it, until it kept off the subway's floor, issue #247) | 1,150, 1,235 and 1,899 m² | — | beside the yard's tracks |
+| at Scorcetoli, a disused halt (`disused:railway=halt`), so no station node and no name | 666 m² | — | beside the line |
 
 ## Stations
 
