@@ -199,7 +199,7 @@ On this part of the map:
   and the Foce di Torsana
 - **The ridge**: Monte Alto, 1,900.1 m, Monte La Nuda and Punta Buffanaro, with the most reliable
   winter snow in Lunigiana: on a game that starts in the snow season Monte Alto's north face is
-  white from about 26 October to 28 April
+  white from about 26 October to 30 April
 - **The lakes**: Lago Paduli, a reservoir at 1,149.7 m, Lago Padule, Lago Lungo and Lago Squincio,
   which the border cuts
 - **The torrents**: the Taverone from its heads, and the Rosaro's

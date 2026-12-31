@@ -2,9 +2,9 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import type { PlanValue } from "../../schema.ts"
-import { civilFromDays, DAY, daysFromCivil, romeDay } from "../calendar.ts"
+import { DAY, daysFromCivil, romeDay } from "../calendar.ts"
 import { AIR_MASS } from "../climate.ts"
-import { oddsAt, WET_PERSISTENCE } from "../odds.ts"
+import { COLD_OUTBREAK, inSeason, oddsAt, persistenceOn } from "../odds.ts"
 import { providePlace, REFERENCE_PLACE } from "../place.ts"
 import { calmPlan, planFor, rainingAt, regimeAt, untilChange } from "../plan.ts"
 import { HOUR, midnight, PLACES, plans } from "./plans.ts"
@@ -59,9 +59,13 @@ test("plan: the same weather seed draws the same days, another seed others; a da
 })
 
 test("plan: a wet day rains in one window inside its day under an overcast sky, a summer thunderstorm in the afternoon out of a fair one; a dry day keeps its sky, its stratus till it lifts and its wind", () => {
+  // The seasons: afternoon thunderstorms from March to September, cold fronts and all-day stratus in winter, each coming and going over
+  // the months' middles around it.
+  const summer = (day: number) => inSeason([2, 3, 4, 5, 6, 7, 8], day),
+    cold = (day: number) => inSeason(COLD_OUTBREAK.months, day),
+    winter = (day: number) => inSeason([10, 11, 0, 1], day)
   for (const plan of plans(3000, 11)) {
-    const month = civilFromDays(plan.day).month - 1,
-      length = lengthOf(plan.day),
+    const length = lengthOf(plan.day),
       at = (second: number) => regimeAt(plan, midnight(plan.day) + second)
     if (plan.wet) {
       assert.ok(
@@ -76,8 +80,14 @@ test("plan: a wet day rains in one window inside its day under an overcast sky, 
         total >= low - 1e-9 && total <= high + 1e-9 && plan.precip <= 15 + 1e-9,
         `${plan.intensity}: ${total} mm at ${plan.precip} mm/h`,
       )
-      if (plan.event === "snow") assert.ok(month === 11 || month <= 2)
-      if (plan.event === "storm" && month >= 2 && month <= 8) {
+      if (plan.event === "snow") assert.ok(cold(plan.day) > 0)
+      const convective = plan.event === "storm" && plan.sky === "fair"
+      if (plan.event === "storm")
+        assert.ok(
+          convective ? summer(plan.day) > 0 : summer(plan.day) < 1,
+          `a thunderstorm on day ${plan.day}, ${summer(plan.day)} into the summer`,
+        )
+      if (convective) {
         assert.ok(
           plan.start >= 13 * HOUR && plan.start <= 18 * HOUR && plan.sky === "fair",
           JSON.stringify(plan),
@@ -121,7 +131,7 @@ test("plan: a wet day rains in one window inside its day under an overcast sky, 
             (plan.lift === length || (plan.lift >= 10 * HOUR && plan.lift <= 14 * HOUR)),
           JSON.stringify(plan),
         )
-      if (plan.fog === "stratus" && plan.lift === length) assert.ok(month >= 10 || month <= 1)
+      if (plan.fog === "stratus" && plan.lift === length) assert.ok(winter(plan.day) > 0)
       assert.equal(
         at(15 * HOUR),
         plan.windyTo > 15 * HOUR && plan.windyFrom <= 15 * HOUR
@@ -161,7 +171,7 @@ test("plan: rain falls at any hour, and on days of steady rain in a row about ha
   )
 })
 
-test("plan: across a clock jump the chain runs on as many days, so a long jump forgets yesterday: wet at the month's odds, the air mass at its full spread", () => {
+test("plan: across a clock jump the chain runs on as many days, so a long jump forgets yesterday: wet at the day's odds, the air mass at its full spread", () => {
   providePlace(PLACES[1]!)
   try {
     const wet = { ...plans(1, 1)[0]!, drawn: true, wet: true, airMass: 6 }
@@ -183,7 +193,7 @@ test("plan: across a clock jump the chain runs on as many days, so a long jump f
       Math.abs(sum / n) < 0.06 && Math.abs(spread - AIR_MASS.spread) < 0.06,
       `air mass ${sum / n} ± ${spread}`,
     )
-    // The next day instead: wet again at the month's persistence, the air mass 0.8 of yesterday's.
+    // The next day instead: wet again at the day's persistence, the air mass 0.8 of yesterday's.
     let again = 0,
       mass = 0
     for (let seed = 0; seed < n; seed++) {
@@ -192,7 +202,7 @@ test("plan: across a clock jump the chain runs on as many days, so a long jump f
       mass += plan.airMass
     }
     assert.ok(
-      Math.abs(again / n - WET_PERSISTENCE[0]) < 0.015 && Math.abs(mass / n - 0.8 * 6) < 0.05,
+      Math.abs(again / n - persistenceOn(day)) < 0.015 && Math.abs(mass / n - 0.8 * 6) < 0.05,
       `${again / n} wet, air mass ${mass / n}`,
     )
   } finally {
@@ -202,7 +212,7 @@ test("plan: across a clock jump the chain runs on as many days, so a long jump f
 
 // Regression: a new game's first plan took its calm start for a dry yesterday with no air mass, so the first day was wet 0.19 of the
 // time against October's 0.27, its air mass spread 1.5 °C against 2.5.
-test("plan: a new game's first day, with no day known before it, is wet at the month's odds and its air mass at its full spread", () => {
+test("plan: a new game's first day, with no day known before it, is wet at the day's odds and its air mass at its full spread", () => {
   const start = 1792648800,
     n = 20000
   let wets = 0,
@@ -223,7 +233,7 @@ test("plan: a new game's first day, with no day known before it, is wet at the m
 
 // Regression: a jump into another day planned it only from the jump's hour: the hours before it read Clear whatever the day's sky, and
 // a jump late in the day was almost never wet (Jan at 42 N: 0.17 wet from 16:00, 0.01 from 20:00, against 0.25).
-test("plan: a clock jump into another day draws the whole day, the same at whatever hour it lands, wet at the month's odds", () => {
+test("plan: a clock jump into another day draws the whole day, the same at whatever hour it lands, wet at the day's odds", () => {
   providePlace(PLACES[1]!)
   try {
     const day = daysFromCivil(2027, 1, 15),
@@ -241,7 +251,7 @@ test("plan: a clock jump into another day draws the whole day, the same at whate
       wets += whole.wet ? 1 : 0
     }
     const f = oddsAt(midnight(day), 42).rain,
-      p01 = (f * (1 - WET_PERSISTENCE[0])) / (1 - f),
+      p01 = (f * (1 - persistenceOn(day))) / (1 - f),
       error = Math.sqrt((p01 * (1 - p01)) / n)
     assert.ok(
       Math.abs(wets / n - p01) < 4 * error,

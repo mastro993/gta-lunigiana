@@ -87,6 +87,7 @@ export const makeThunder = () => {
           ears: ears.z - ground,
           bolt: h.bolt,
           seed: h.seed,
+          celsius: frame.air.celsius,
         }
         const level = {
           ...LEVELS.thunder,

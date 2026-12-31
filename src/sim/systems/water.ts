@@ -1,5 +1,5 @@
 import { FAUNA } from "../fauna.ts"
-import { Animal, Driving, Game, InWater, Motion, Person, Pose, Rivers } from "../schema.ts"
+import { Animal, Driving, Footing, Game, InWater, Motion, Person, Pose, Rivers } from "../schema.ts"
 import { FLOW, specificDischarge } from "../water/flow.ts"
 import { waterUnder } from "../water/rivers.ts"
 import { type Build, holdOf, personMass, swept } from "../water/swim.ts"
@@ -23,21 +23,26 @@ export const animalBuild = (animal: {
   }
 }
 
-/** Whether a body of `build` at `pose`, in the water or not (`wet`), is in it now at `q` m³/s per km², and swimming. */
+/**
+ * Whether a body of `build` at `pose`, its feet at `feet` m a.s.l., in the water or not (`wet`), is in it now at `q` m³/s per
+ * km², and swimming.
+ */
 const wading = (
   pose: { readonly x: number; readonly y: number },
+  feet: number,
   wet: { readonly swimming: boolean } | undefined,
   build: Build,
   q: number,
 ): { readonly swimming: boolean } | undefined => {
-  const water = waterUnder(pose.x, pose.y, wet !== undefined, q)
+  const water = waterUnder(pose.x, pose.y, q, wet === undefined ? feet : undefined)
   return water === undefined ? undefined : { swimming: swept(water, build, wet?.swimming ?? false) }
 }
 
 /**
  * Who is in the water: every person on foot and every animal standing in a river or stream gets
  * InWater, swimming once it is off its feet (`swept`), and loses it on dry ground or in a vehicle. One in the water
- * stays at the terrain's level under a bridge; one on a deck stays dry.
+ * stays at the terrain's level under a bridge; one on a deck stays dry, and one on the bank under it, its footing on
+ * the bank's level, walks into the water there.
  */
 export const Wade = Game.System(
   "Lunigiana/Wade",
@@ -47,6 +52,7 @@ export const Wade = Game.System(
         selection: {
           pose: Game.Query.read(Pose),
           person: Game.Query.read(Person),
+          footing: Game.Query.read(Footing),
           wet: Game.Query.optional(InWater),
           driving: Game.Query.optional(Driving),
         },
@@ -56,6 +62,7 @@ export const Wade = Game.System(
         selection: {
           pose: Game.Query.read(Pose),
           animal: Game.Query.read(Animal),
+          footing: Game.Query.read(Footing),
           wet: Game.Query.optional(InWater),
         },
         with: [Motion],
@@ -70,14 +77,20 @@ export const Wade = Game.System(
       const wet = data.wet.value(),
         next = data.driving.present
           ? undefined
-          : wading(data.pose.get(), wet, personBuild(data.person.get().height), q)
+          : wading(
+              data.pose.get(),
+              data.footing.get().z,
+              wet,
+              personBuild(data.person.get().height),
+              q,
+            )
       if (next === undefined) {
         if (wet !== undefined) commands.remove(entity, InWater)
       } else if (wet?.swimming !== next.swimming) commands.insert(entity, [InWater, next])
     }
     for (const { entity, data } of queries.animals.each()) {
       const wet = data.wet.value(),
-        next = wading(data.pose.get(), wet, animalBuild(data.animal.get()), q)
+        next = wading(data.pose.get(), data.footing.get().z, wet, animalBuild(data.animal.get()), q)
       if (next === undefined) {
         if (wet !== undefined) commands.remove(entity, InWater)
       } else if (wet?.swimming !== next.swimming) commands.insert(entity, [InWater, next])
