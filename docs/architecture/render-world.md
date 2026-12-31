@@ -32,8 +32,8 @@ and tree meshes exist only where the chunk has some.
 A tree's site (`siteAt` in `src/render/tree-species.ts`) gives its kind and whether it is a snag: an
 olive grove's tree by its id, a tree where Liguria maps its wood's forest type (`forestTypeAt`) by
 that type's shares (`kindIn` in `src/render/forest-kinds.ts`), and any other by its land cover,
-height and aspect at the forest inventory's shares (`speciesAt`, of broadleaf, oak, beech, conifer
-and pine: [Tree species are drawn at
+height and aspect at the forest inventory's shares (`speciesAt`, of chestnut, broadleaf, oak,
+hop-hornbeam, robinia, alder, beech, conifer and pine: [Tree species are drawn at
 shares](../map/limits-buildings-water-trees.md#tree-species-are-drawn-at-shares-not-mapped-tree-by-tree));
 such a tree of a broadleaf or mixed wood, or out of the woods, within `RIPARIAN.reach` of the bank
 of a stream 4 m wide or more, or of a river polygon, is a poplar or a willow at `RIPARIAN`'s share
@@ -45,8 +45,8 @@ crown flatter and wider near the treeline or on a crest and leaning downwind the
 living tree with open ground on half its round leaning out to it
 ([weather.md](../weather/leaves.md)). Each chunk's tree mesh carries every tree's phase in its
 instance colour, which holds no colour (`treeValues`: its phase height in whole metres plus its face
-as a share, its draw of days early or late, and its season code, its kind, a marcescent oak, a
-chestnut and its exposure to a drought, plus its tint's share; a geometry of its own per chunk to
+as a share, its draw of days early or late, and its season code, its kind, a marcescent oak and
+its exposure to a drought, plus its tint's share; a geometry of its own per chunk to
 carry them as an attribute held about 900 bytes of heap per tree mesh more, and had to be freed
 apart from the shared models); the tree shader and its shadow's read it against the day's fronts in
 their uniforms, which the sky host writes each frame (`applySeason`, `src/render/sky/season.ts`):
@@ -67,7 +67,7 @@ wind turns, the sky host keeping its turn (`rollGusts`, as it keeps the clouds' 
 `driftClouds`; `VERTEX_SWAY` in `src/render/sky/surface.ts`). The terrain
 carries one float a vertex for its floor (`litter`, written by `litterOf`): its cell's phase height
 where the floor turns to leaf litter out of leaf, that height plus 10 000 where it turns to the
-undergrowth's dark, −10 000 where it stays and −20 000 where it stays and is paved; the floor turns while the broadleaf there is out of
+undergrowth's dark, −10 000 where it stays and −20 000 where it stays and is paved; the floor turns while the chestnut there is out of
 leaf. Moving the clock rebuilds no chunk.
 
 ### Tree models

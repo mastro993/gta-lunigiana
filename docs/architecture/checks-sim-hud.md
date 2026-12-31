@@ -41,8 +41,9 @@ by `pnpm test:long`, both files are named):
   against the table and the snow targets (30 years, `calibration.long-test.ts`), the weather's
   steps,
   ground, fog, wind, storm cell and lightning, the woods' season (`leaves.test.ts`: the fronts'
-  days by height against MeteoSwiss's fits, every front a number and every crown bare over the
-  turn of the year, the leap year 2028 between), and the readout's words; `mapfree.test.ts`: the
+  days by height against MeteoSwiss's fits, each kind's lag, the robinia's flowering in May before
+  the chestnut's, every front a number and every crown bare over the turn of the year, the leap
+  year 2028 between), and the readout's words; `mapfree.test.ts`: the
   schema, the train models and the map-free sky modules decode no map, and once the map is decoded
   `place()` is its origin and the floor and slope the build baked.
 - `src/sim/__tests__/melee.test.ts`: a punch commits once after its wind-up and a restored wind-up

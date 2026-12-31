@@ -91,8 +91,22 @@ test("trees: in the woods Liguria maps the type of, each kind holds its type's s
   assert.ok(drawn.has("poplar"), "the lower Magra's poplar woods")
 })
 
-test("trees: the beech's share of the woods' trees in each band of height, where no forest type is mapped, is within 10 points of the forest inventory's", () => {
-  const bands = IFT_BEECH.map(() => ({ all: 0, beech: 0 }))
+/**
+ * The forest inventory's hop-hornbeam, robinia and alder shares of the forest per band of height, [from, to) m and %: the
+ * IFT's forest points over the 14 Lunigiana comuni by their first species (392, 855, 957, 904, 633 and 362 points).
+ */
+const IFT_REST = [
+  [0, 200, { hornbeam: 2.3, robinia: 15.6, alder: 3.3 }],
+  [200, 400, { hornbeam: 9.1, robinia: 9.7, alder: 0.9 }],
+  [400, 600, { hornbeam: 19.5, robinia: 2.5, alder: 0.4 }],
+  [600, 800, { hornbeam: 19.1, robinia: 0.9, alder: 0.7 }],
+  [800, 1000, { hornbeam: 10.6, robinia: 0, alder: 2.8 }],
+  [1000, 1200, { hornbeam: 6.6, robinia: 0, alder: 4.4 }],
+] as const
+
+test("trees: the beech's share of the woods' trees in each band of height, where no forest type is mapped, is within 10 points of the forest inventory's, and the hop-hornbeam's, the robinia's and the alder's within 5", () => {
+  const bands = IFT_BEECH.map(() => ({ all: 0, beech: 0 })),
+    rest = IFT_REST.map(() => ({ all: 0, hornbeam: 0, robinia: 0, alder: 0 }))
   for (const key of KEYS) {
     const { trees, ids } = tileTrees(key)
     for (let k = 0; k < ids.length; k++) {
@@ -101,11 +115,19 @@ test("trees: the beech's share of the woods' trees in each band of height, where
       // A tree out of the woods (a hedgerow's, a garden's) counts in no band, nor one of a mapped type.
       if (!isWood(coverAt(x, y)) || forestTypeAt(x, y) !== undefined) continue
       const z = heightAt(x, y),
-        band = bands[IFT_BEECH.findIndex(([from, to]) => z >= from && z < to)]
-      if (band === undefined) continue
-      band.all++
+        band = bands[IFT_BEECH.findIndex(([from, to]) => z >= from && z < to)],
+        others = rest[IFT_REST.findIndex(([from, to]) => z >= from && z < to)]
+      if (band === undefined && others === undefined) continue
       // The kind alone: no edge read (the shape is not counted), which would cost a stand per tree.
-      if (siteAt(x, y, 3 * ids[k]!, cornerHeight, () => Number.NaN).kind === "beech") band.beech++
+      const { kind } = siteAt(x, y, 3 * ids[k]!, cornerHeight, () => Number.NaN)
+      if (band !== undefined) {
+        band.all++
+        if (kind === "beech") band.beech++
+      }
+      if (others !== undefined) {
+        others.all++
+        if (kind === "hornbeam" || kind === "robinia" || kind === "alder") others[kind]++
+      }
     }
   }
   IFT_BEECH.forEach(([from, to, share], b) => {
@@ -116,6 +138,16 @@ test("trees: the beech's share of the woods' trees in each band of height, where
       Math.abs(got - share) <= 10,
       `${from}–${to} m: ${got.toFixed(1)}% beech, the IFT ${share}%`,
     )
+  })
+  IFT_REST.forEach(([from, to, shares], b) => {
+    const counted = rest[b]!
+    for (const [kind, share] of Object.entries(shares) as Array<[keyof typeof shares, number]>) {
+      const got = (100 * counted[kind]) / counted.all
+      assert.ok(
+        Math.abs(got - share) <= 5,
+        `${from}–${to} m: ${got.toFixed(1)}% ${kind}, the IFT ${share}%`,
+      )
+    }
   })
 })
 

@@ -202,6 +202,10 @@ _Avoid_: Scale (the random 0.8–1.3 it replaced)
 What a tree's place makes it, worked out at the chunk's build (`siteAt` in `src/render/tree-species.ts`): its kind, whether it stands in a wood, whether it is a snag, its phase height, its ground face and its site shapes.
 _Avoid_: Tree kind (one part of it)
 
+**Tree kind**:
+What a tree is drawn as, one of `KINDS` (`src/render/tree-species.ts`): chestnut, broadleaf, oak, hop-hornbeam (`hornbeam`), alder, robinia, holm oak (`holm`), beech, conifer, pine, olive, poplar or willow. A kind may stand for several species (the oak for the downy, sessile and Turkey oak), and the broadleaf is the rest no other kind names (ash, cherry, maple, hazel). The broadleaf, oak, hop-hornbeam, alder, robinia and holm oak stand on the chestnut's models, each with its own colours and days.
+_Avoid_: Species (the inventory's and the survey's, which a kind groups), broadleaf for every broad-leaved tree (the land cover's broadleaf wood holds every kind but the conifers)
+
 **Site shape**:
 How a tree's ground and the trees round it shape its crown (`src/render/tree-shape.ts`, held in its tree site as a lean and a flatness): a lean downhill on a slope steeper than 30%; near the treeline or on a crest a crown flatter and wider, its tree's height kept, leaning downwind; at a wood edge a lean out to the open. Its leans add to the seed's, within 4°; a mirror's are its tree's, mirrored. An olive takes none.
 _Avoid_: Site (the whole tree site), wind lean (the shader's bend, `LEAN` in `surface.ts`), tilt
@@ -235,7 +239,7 @@ A dead standing tree in the woods, 7.2% of their trees: a trunk and broken branc
 _Avoid_: Dead tree (an oak holding its dead leaves is alive)
 
 **Season front**:
-A season's front on a day (`Front`): the height (m a.s.l.) a deciduous kind's leaf-out, the leaves' colouring, their fall or the chestnut's flowering has reached, and how far it moves a day, up the slopes in spring and down them in autumn (`seasonOn` in `src/sim/sky/leaves.ts`). A tree meets it when it passes the tree's phase height, up to `DRAW` days early or late by its seed.
+A season's front on a day (`Front`): the height (m a.s.l.) a deciduous kind's leaf-out, the leaves' colouring, their fall or a flowering kind's flowering (the chestnut's or the robinia's) has reached, and how far it moves a day, up the slopes in spring and down them in autumn (`seasonOn` in `src/sim/sky/leaves.ts`). A tree meets it when it passes the tree's phase height, up to `DRAW` days early or late by its seed.
 _Avoid_: Front alone (a building's), season line, phenology date (a station's, which the fronts are fitted to)
 
 **Phase height**:
@@ -808,7 +812,7 @@ The height whose ground cover flowers open on a given day, climbing from sea lev
 _Avoid_: bloom (the graphics switch's spill of light), flowering season alone
 
 **Ambient life**:
-The graphics switch's small life round the player: leaves falling from the broadleaf trees as they drop them, and fireflies over the meadows and wood edges on early-summer nights. The people and the animals are the sim's, on every preset.
+The graphics switch's small life round the player: leaves falling from the deciduous trees as they drop them, and fireflies over the meadows and wood edges on early-summer nights. The people and the animals are the sim's, on every preset.
 _Avoid_: particles, wildlife (the sim's animals), critters
 
 **Firefly cell**:

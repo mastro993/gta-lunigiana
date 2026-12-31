@@ -200,9 +200,13 @@ test("treeMeshes: a tree's variant and variations are drawn from its seed, which
   assert.ok(apart > 250, `${apart} of 300 mirrors drawn apart from their trees`)
 })
 
-test("treeMeshes: each tree carries its phase through the year in its instance colour: its site's phase height and face, a draw within DRAW days, and its kind's season code with its exposure at its ground, half the oaks marcescent and most of the broadleaf chestnuts; a snag none", () => {
+test("treeMeshes: each tree carries its phase through the year in its instance colour: its site's phase height and face, a draw within DRAW days, and its kind's season code with its exposure at its ground, half the oaks marcescent; a snag none", () => {
   const kinds = [
+    "chestnut",
     "broadleaf",
+    "hornbeam",
+    "alder",
+    "robinia",
     "beech",
     "oak",
     "poplar",
@@ -223,7 +227,7 @@ test("treeMeshes: each tree carries its phase through the year in its instance c
         : siteOf("broadleaf", true, 100 + n, faceOf(n), true),
     )
   }
-  const counts = { marcescent: 0, chestnut: 0 },
+  const counts = { marcescent: 0, oaks: 0 },
     draws: Array<number> = []
   // Their trunk bases at render y −100, their ground 100 m a.s.l.: as low as a drought reaches most.
   for (const mesh of treeMeshes(trees, new MeshBasicMaterial(), () => -100, sites)) {
@@ -237,28 +241,22 @@ test("treeMeshes: each tree carries its phase through the year in its instance c
       assert.ok(Math.abs(values.getX(i) - n - 100 - ((faceOf(n) + 1) / 2) * 0.999) < 1e-4, `${n}`)
       assert.ok(Math.abs(draw) <= DRAW, `${n}: ${draw}`)
       draws.push(draw)
-      const code0 = (kind: string, marcescent = false, chestnut = false) =>
-        seasonCode(kind, marcescent, chestnut, exposureOf(100, site.north, site.kind, site.wood))
+      const code0 = (kind: string, marcescent = false) =>
+        seasonCode(kind, marcescent, exposureOf(100, site.north, site.kind, site.wood))
       if (site.snag) assert.equal(code, 0, "a snag has no season")
       else if (site.kind === "oak") {
+        counts.oaks++
         assert.ok([true, false].some((m) => code === code0("oak", m)))
         if (code === code0("oak", true)) counts.marcescent++
-      } else if (site.kind === "broadleaf") {
-        assert.ok([true, false].some((c) => code === code0("broadleaf", false, c)))
-        if (code === code0("broadleaf", false, true)) counts.chestnut++
       } else assert.equal(code, code0(site.kind), site.kind)
     }
   }
   assert.equal(draws.length, 1400)
   assert.ok(Math.min(...draws) < -0.9 * DRAW && Math.max(...draws) > 0.9 * DRAW)
-  // 173 broadleaf and 173 oaks.
+  assert.equal(counts.oaks, 115)
   assert.ok(
-    counts.marcescent > 75 && counts.marcescent < 125,
+    counts.marcescent > 40 && counts.marcescent < 75,
     `${counts.marcescent} oaks marcescent`,
-  )
-  assert.ok(
-    counts.chestnut > 115 && counts.chestnut < 160,
-    `${counts.chestnut} broadleaf chestnuts`,
   )
 })
 

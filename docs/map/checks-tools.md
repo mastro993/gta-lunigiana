@@ -141,7 +141,8 @@ multipolygon's every polygon, a file in another CRS refused, a wood cut on the 5
 piece 4 m past its square, filling the whole wood's pixels but within 6 cm of its edges, an open
 cover kept whole, and a clearing wider than a piece kept clear whichever vertex its ring starts at;
 `forest-types.test.ts` the types' cells: the 2025 edition's type, the 2010 one's in a river bed
-alone, a block's cells the whole raster's, and a code with no type refused; `fetch-lig.test.ts` the
+alone, a block's cells the whole raster's, a code with no type refused, and the robinia, the
+hazel and the chestnut-and-hop-hornbeam woods' codes; `fetch-lig.test.ts` the
 tool's refusals of two parts and an unknown one before any request; `crs.test.ts` inverts
 `utm32ToLatLon` within 1 mm, on Liguria's side too;
 

@@ -41,7 +41,8 @@ atmosphere and the weather on screen every frame; the parts it drives live besid
   600 (`TIME_WRAP`), and every sine on it turns a whole number of times in 600 s (`phaseLocked`),
   so nothing jumps at the wrap (`uniforms.test.ts` and `surface.test.ts` check every shader).
 - **Season uniforms** (`season.ts`, `SEASON_UNIFORMS`): the day's season fronts, the leaf-out per
-  seasonal kind, the colouring, the leaf fall and the chestnut's flowering, each a height and its
+  seasonal kind, the colouring, the leaf fall and each flowering kind's flowering (the chestnut's
+  and the robinia's), each a height and its
   pace (`seasonOn` in `src/sim/sky/leaves.ts`), and how dry the woods are (`uDryness`, DrawSky's
   `drynessOf`). The tree materials and the surface patches hold them by reference like the shared
   uniforms, and the sky host writes them each frame (`applySeason`). The trees' shadow material

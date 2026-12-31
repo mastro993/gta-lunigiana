@@ -287,7 +287,7 @@ never stiller than the floor, up to a gale's 65 dB(A) on a ridge. Its gustiness 
 gust factor − 1 (`gustsOf`): 1.5, open ground's usual, gives the voice's usual 0.5, and 2 and over
 squalls. Its leaves rustle in the crowns in leaf: round the ears the woods' evergreen share (a
 conifer wood all of it, a mixed one its conifers', `needles` in `ambienceAt`) and their broadleaf
-share as far in leaf as the broadleaf at the ears' height is that day (`leafShare`,
+share as far in leaf as the chestnut at the ears' height is that day (`leafShare`,
 [weather.md](../weather/leaves.md)), so a bare wood stops rustling. Snow on the ground
 stills 0.7 of them (`SNOW_LEAVES`).
 
