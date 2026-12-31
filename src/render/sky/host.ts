@@ -143,7 +143,8 @@ export class SkyHost {
   private read: SkyRead | undefined
   private readonly strikes: Array<LightningValue> = []
   private readonly cars: Array<LitCar> = []
-  private readonly reduced: () => boolean
+  /** Whether the player asks for less motion, asked each frame (a traffic car's indicators glow steadily, DrawSky). */
+  readonly reduced: () => boolean
   private aim: Aim | undefined
   private exposure = 1
   private lamps = 0

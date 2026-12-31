@@ -123,8 +123,9 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   the x = 0 and y = 0 seams on Via Borgo Monzone by the station, every frame's world and the final
   save the same with the tiles read in lazily and dropped every 20 steps as with the nine tiles
   round (0, 0) in memory.
-- `src/sim/__tests__/drivetrain.test.ts`: the torque curves, the automatic gearbox climbing every
-  gear and holding a steady speed, launch and reverse; `vehicles.test.ts`: no model longer or wider
+- `src/sim/__tests__/drivetrain.test.ts`: the brake pedal (the throttle against a motion past
+  `BRAKING`), the torque curves, the automatic gearbox climbing every gear and holding a steady
+  speed, launch and reverse; `vehicles.test.ts`: no model longer or wider
   than the class model its lane class's lanes and level bits were fitted to, and each lane class's
   model reading that class's lanes; `drivable.long-test.ts`: every car, the van, the tractor and
   the bus can be entered at its door, driven 50 m down a straight road, stopped and left;
@@ -224,8 +225,7 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
 - `src/sim/map/__tests__/tile-index.test.ts`: a box over listed tiles names them in key order, one
   over the notch the listed tiles round it, and one past the listed range the tile at the side;
   `source.test.ts` and `source-decoded.test.ts`: a map handed over once the map is decoded throws,
-  naming the import order, and a map the host decoded itself is taken once; `edit-map.test.ts`:
-  `notchRoot` gives two checkouts of the same map a directory each, the same on every run.
+  naming the import order, and a map the host decoded itself is taken once.
   `src/sim/population/__tests__/worked-out-cesena.test.ts` runs the worked-out checks round
   Cesena's start, in a process that loads Cesena.
 
@@ -251,7 +251,8 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   round Monzone station (40 of them a hair short of a line of the 4 m lattice) the same to the bit
   as on Lunigiana itself, read in a process of its own (`lookups.ts`); `kinds.test.ts`:
   `anchorOf`, `laneOffset` (a oneway 11 m motorway's lane inside its right lane) and `laneWidth`;
-  `src/render/__tests__/lines.test.ts`: `roadLines`, the white lines along the main roads.
+  `src/render/__tests__/lines.test.ts`: `roadLines`, the white lines along the main roads, and
+  `roadHex`, a road drawn as the surface the sim reads it as.
 
 ## The HUD
 

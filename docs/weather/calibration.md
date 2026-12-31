@@ -82,7 +82,8 @@ snow line at or under the height at 08:00), November to April, the mean of seeds
   precipitation that brings the Apennines to about 0.65× also snows on the plain, and a model of
   latitude and height cannot be both as cold as the inland basins and as mild as the plain. The
   accepted band is under 6 at sea level and 9 at 250 m, inside the plain's 1961–1990 range, and the
-  test holds it there so it gets no worse ([Known limits](tuning-tests-limits.md#known-limits)).
+  test holds it there so it gets no worse
+  ([Plausible weather](climate.md#plausible-weather-not-a-stations)).
 - **The far south's coasts** (38 N, sea level) see 0.19 a year, and no place sees snow at sea level
   from June to September.
 - **The shipped map** (seed 1): snow lies on level ground 25–70 days a year at 1100 m and 90–170 at
