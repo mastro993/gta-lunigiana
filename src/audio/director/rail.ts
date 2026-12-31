@@ -1,7 +1,7 @@
 /**
  * Every train and level-crossing sound. A train's power packs, one under each end car, at the revs
  * and load its power gives; its wheels on the rails as a line source along its cars in the open,
- * with the clacks of its axles over the joints and switches (places/track.ts), and its brakes
+ * with the clacks of its axles over the switches (places/track.ts), and its brakes
  * squealing to a stand from the same place; the player's horn from the cab (H) and the AI drivers'
  * (the sim's `Whistle`). Each car in a tunnel carries its own length's rolling out of the portal
  * losing least on the way to the ears, the tunnel's length lost on the way, and none past `DEEP`;
@@ -18,7 +18,7 @@
 import { TRAINS } from "../../sim/rail/models.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { CABIN, type LineSegment, lineLevel, mixGain, panOf, spreading } from "../acoustics.ts"
-import { jointsBetween, portalsOf } from "../places/track.ts"
+import { portalsOf, switchesBetween } from "../places/track.ts"
 import type { HeardCar, HeardTrain } from "../rail-types.ts"
 import { engineQuiet } from "../synth/engine.ts"
 import { axleOffsets, brakesQuiet, brakesTargets, LOOKAHEAD, railsQuiet } from "../synth/rail.ts"
@@ -228,7 +228,7 @@ export const makeRail = () => ({
             kind: "rails",
             v: train.v,
             axles,
-            joints: jointsBetween(
+            joints: switchesBetween(
               train.line,
               Math.min(...axles) - reach,
               Math.max(...axles) + reach,

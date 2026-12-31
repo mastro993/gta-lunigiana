@@ -10,7 +10,8 @@ import { Ops, Vec2 } from "@typeonce/ritmo-math"
 import { type PoseValue, SetPlayer } from "../index.ts"
 import { MAP } from "../map/index.ts"
 import { carOn, PARKING, spotsWithin } from "../population/parked.ts"
-import { door, press, start } from "../testing.ts"
+import { press } from "../testing-controls.ts"
+import { door, start } from "../testing.ts"
 
 /** A game as `start` makes it. */
 export type Run = ReturnType<typeof start>
@@ -29,6 +30,16 @@ export const FIRST = spotsWithin(START, PARKING.fill[1])
   .filter((i) => carOn(1, i)?.model === "panda")
   .reduce((a, b) =>
     Vec2.distanceSquared(spotPose(b), START) < Vec2.distanceSquared(spotPose(a), START) ? b : a,
+  )
+
+/** The parked cars `game` holds within `PARKING.fill[1]` m of `at`: each spot's model and paint. */
+export const looks = (game: Run, at: Vec2.Vec2) =>
+  new Map(
+    game
+      .world()
+      .vehicles.filter((v) => v.parked !== undefined && Vec2.distance(v, at) <= PARKING.fill[1])
+      .map((v) => [v.parked!, `${v.model} ${v.color.toString(16)}`] as const)
+      .sort(([a], [b]) => a - b),
   )
 
 /** The point `m` m from `to` toward `from`, facing `to`. */

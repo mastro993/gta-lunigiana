@@ -205,8 +205,7 @@ into a tunnel through a stub of at-grade road over a river bank (the 3.4 m bridg
 tunnel ([Profiles: paths and steps](profiles-paths.md)),
 and approaches are seeded from the paths' decks alone: a path leading onto a road's bridge keeps
 the terrain's level up to it. They can be very steep (the summary prints the worst grade per
-class). Footways and pedestrian lanes are paths, so the HUD does not name them (Via Buca in Equi
-Terme). The steps an approach fits at a steps' 70% stay steep: the station's steps at Aulla climb
+class). The steps an approach fits at a steps' 70% stay steep: the station's steps at Aulla climb
 69–73%.
 
 ## The A15's Parma approach at Calcinara runs under its twin
@@ -222,5 +221,10 @@ overlap in plan. Cesena's Secante, trunk, climbs 8.94% over 100 m at Via Ugo La 
 **Roofs are procedural** ([architecture.md](../architecture/render-buildings.md): by the building's type and
 its footprint): the CTR gives eave heights, not roof shapes. Small units (stairwells, extensions)
 are separate buildings, so roofs step where the real ones do, but every unit gets its own roof. A
-footprint that is neither a rectangle nor right-angled wings is flat behind a parapet, 18% of the
-borgo houses among them, where the real ones are pitched: the Zerasco's curved rows show it most.
+footprint that is neither a rectangle nor right-angled wings is hipped all round, 14% of the borgo
+houses among them: no source says where its gables are, so a slope rises from a shared wall too,
+and two neighbours' roofs meet in a valley along it where the real ones may run one ridge over
+both. 1,811 such outlines are flat under the terrace their recipe lays. One with a courtyard (171
+buildings, 17 of them borgo houses), one whose slopes would meet 12 m or more in from its walls (7)
+and 3 outlines the skeleton cannot settle, two of them crossing themselves, are flat behind a
+parapet, where the real ones are pitched.

@@ -2,7 +2,7 @@
 /**
  * Browser host (imported by `boot.ts` once the global map and the tiles round the start are in):
  * makes the streamed world and the pixel view, the tile stream (`stream.ts`), the runtime with the
- * live keyboard, the render registries (trains included), the effects (the tyre marks and smoke,
+ * player's controls, the render registries (trains included), the effects (the tyre marks and smoke,
  * the level crossings' arms and lights) and the audio director, and drives everything from one
  * FixedLoop: fixed sim steps, then once per animation frame the tile stream, the render and audio
  * schedules, the camera, world streaming, the frame and the HUD. While the full map (M) or the
@@ -11,31 +11,33 @@
  * the loop rests until something changes (`idle`). A frame that throws, or a loop failure, stops the
  * loop for good and puts the title card back with the error and a reload (`startGuardedLoop`,
  * `crashed`). The build runs in steps the title card names; the card says "Press any key" once the
- * first frame is drawn, and the game clock stands still until it goes. In mobile mode (index.html)
- * the touch controls add to the keys.
+ * first frame is drawn, and the game clock stands still until it goes. The keyboard, the gamepad and,
+ * in mobile mode (index.html), the touch controls are merged into one input; the gamepad also works
+ * the card, the map and the settings.
  *
  * @module main
  */
 import { type FixedLoop, Result } from "@typeonce/ritmo"
-import { BrowserHostClock, BrowserTickSource, Keyboard } from "@typeonce/ritmo-browser"
+import { BrowserHostClock, BrowserTickSource, Gamepad, Keyboard } from "@typeonce/ritmo-browser"
 import { Vec2 } from "@typeonce/ritmo-math"
 import { BasicShadowMap, Scene, Vector3, WebGLRenderer } from "three"
 
 import { makeDirector } from "./audio/director/index.ts"
-import { Audio, audio } from "./audio/index.ts"
+import { Audio, audio, DrawnView } from "./audio/index.ts"
 import { makeSpeaker } from "./audio/speaker.ts"
 import { VEHICLE_SHOTS, VEHICLE_VOICES } from "./audio/synth/vehicles.ts"
 import { WORLD_SHOTS, WORLD_VOICES } from "./audio/synth/world.ts"
 import type { Shots, Voices } from "./audio/types.ts"
 import { handedOver } from "./handover.ts"
 import { makeCombatCaptions } from "./hud/combat-captions.ts"
+import { makePadMenus, menuBindings, padHost, padInPlay } from "./hud/gamepad.ts"
 import { makeGraphicsStore } from "./hud/graphics.ts"
 import { makeHandlingStore } from "./hud/handling.ts"
 import { makeHud, pausable, restingSource, routeOverlayKeys, startGuardedLoop } from "./hud/hud.ts"
 import { makeSettings } from "./hud/settings.ts"
 import { makeSkyStore } from "./hud/sky.ts"
 import { crashed, element, holdClock, step, stopped, titleReady } from "./hud/title.ts"
-import { holdLandscape, makeTouchControls, withTouch } from "./hud/touch.ts"
+import { holdLandscape, makeTouchControls } from "./hud/touch.ts"
 import { makeTrainStore } from "./hud/trains.ts"
 import { mapForSearch } from "./maps.ts"
 import { ActorShadows } from "./render/actor-shadows.ts"
@@ -66,13 +68,13 @@ import { type Swing, swingView } from "./render/swing.ts"
 import { restoreTreeModels } from "./render/tree-models.ts"
 import { World } from "./render/world.ts"
 import { clearSpot } from "./sim/body.ts"
+import { keyBindings, mergeControls, padBindings } from "./sim/controls.ts"
 import {
-  bindings,
   Game,
   BreachesView,
   HandlingView,
-  KeyboardInput,
   makeRuntime,
+  PlayerInput,
   PlayerView,
   type PlayerViewModel,
   SetClock,
@@ -204,11 +206,20 @@ dpr.addEventListener("change", onDpr, { once: true })
 
 // Each piece of the start below is a task of its own: the runtime's making and setup are over 100 ms apiece on a phone.
 await yielded()
-const keyboard = Keyboard.actions(window, bindings)
-const pad = document.documentElement.classList.contains("touch")
+const touch = document.documentElement.classList.contains("touch")
   ? makeTouchControls(document, canvas)
   : undefined
-const controls = pad === undefined ? keyboard : withTouch(keyboard, pad.touch)
+const title = element(document, "title")
+const overlays = () => ({ title: !title.hidden, map: hud.mapOpen(), settings: settings.open() })
+const pads = padHost(window)
+const controls = mergeControls({
+  keyboard: Keyboard.actions(window, keyBindings),
+  gamepad: Gamepad.actions(
+    padInPlay(pads, () => Object.values(overlays()).some(Boolean)),
+    padBindings,
+  ),
+  ...(touch === undefined ? {} : { touch: touch.touch }),
+})
 const renderClock = { alpha: 0 }
 const { people, animals, vehicles, trains } = makeRegistries(scene)
 // The ambient life's fireflies glow steadily for a player who asks for less motion.
@@ -246,7 +257,7 @@ const made = makeRuntime({
     ) >>> 0,
   start,
   services: Game.Runtime.services(
-    Game.Runtime.service(KeyboardInput, controls),
+    Game.Runtime.service(PlayerInput, controls),
     Game.Runtime.service(People, people),
     Game.Runtime.service(Animals, animals),
     Game.Runtime.service(Vehicles, vehicles),
@@ -257,6 +268,8 @@ const made = makeRuntime({
     Game.Runtime.service(Sky, skyHost),
     Game.Runtime.service(Cut, cut),
     Game.Runtime.service(Audio, director),
+    // The view as drawn last frame: the listener turns with the camera's swing, a frame behind.
+    Game.Runtime.service(DrawnView, view),
   ),
   ...(import.meta.env.DEV ? { debug: { hostClock: BrowserHostClock.make(window) } } : {}),
 })
@@ -280,7 +293,7 @@ const handling = makeHandlingStore({
 // change, which the frame behind the open settings shows at once (`redrawPaused`). A first launch starts at Medium in
 // mobile mode (a coarse pointer), else High.
 const graphics = makeGraphicsStore({
-  device: pad === undefined ? "high" : "medium",
+  device: touch === undefined ? "high" : "medium",
   storage,
   apply: (switches) => {
     applyGraphics(switches, {
@@ -300,6 +313,24 @@ const graphics = makeGraphicsStore({
   },
 })
 const settings = makeSettings(document, handling, graphics)
+/** What M, Esc and the gamepad's Select and Start do. */
+const routes = {
+  open: overlays,
+  toggleMap: hud.toggleMap,
+  closeMap: hud.closeMap,
+  toggleSettings: settings.toggle,
+}
+/** Hides the title card, set once the card can go. */
+let dismissTitle = (): void => {}
+const menus = makePadMenus(Gamepad.pads(pads, menuBindings, 4), {
+  ...routes,
+  // hud.css shows the gamepad's hints in place of the keys'.
+  hints: (gamepad) => document.documentElement.classList.toggle("gamepad", gamepad),
+  pressed: speaker.unlock,
+  play: () => dismissTitle(),
+  settings,
+  map: { pan: hud.panMap, zoom: hud.zoomMap },
+})
 /**
  * Whether a tile the next step reads is not in memory yet, set each animation frame after the
  * stream's update. Not at the start: boot.ts handed over every tile within `NEAR` of it, more than
@@ -313,17 +344,22 @@ const paused = () => hud.mapOpen() || settings.open() || waiting
 /**
  * Whether the next frame would do nothing: the map or the settings are open, every tile the player
  * and the view need is in memory, and no dev teleport waits to be sent. The loop then rests until
- * `frames.wake`, called when either opens or closes, when the view behind them changes and at each
- * teleport.
+ * `frames.wake`, called when either opens or closes, when the view behind them changes, at each
+ * teleport and when a gamepad is plugged in: its buttons send no event, so while there is one the
+ * frames go on, to read it.
  */
 const idle = (): boolean =>
-  (hud.mapOpen() || settings.open()) && stream.settled() && (jump === undefined || jump.sent)
+  (hud.mapOpen() || settings.open()) &&
+  !menus.connected() &&
+  stream.settled() &&
+  (jump === undefined || jump.sent)
 // The keys and touches of the time at rest are dropped on waking, as `pausable` drops a paused step's.
 const frames = restingSource(BrowserTickSource.make(window), idle, () => controls.snapshot())
 // The attributes `mapOpen` and `open` read: whatever opens or closes the map or the settings wakes the loop.
-const overlays = new MutationObserver(frames.wake)
-overlays.observe(element(document, "hud-map"), { attributeFilter: ["hidden"] })
-overlays.observe(element(document, "settings"), { attributeFilter: ["open"] })
+const opened = new MutationObserver(frames.wake)
+opened.observe(element(document, "hud-map"), { attributeFilter: ["hidden"] })
+opened.observe(element(document, "settings"), { attributeFilter: ["open"] })
+window.addEventListener("gamepadconnected", frames.wake)
 // The sky host's draw again too (with the sim paused it repeats the last frame's light), so a graphics change shows, and
 // first the view's missing chunks, which no frame streams in while the game is paused.
 redrawPaused = () => {
@@ -418,7 +454,7 @@ const draw = (
   blobs.update(view)
   view.render(scene)
   hud.update(player, x, y, angle, view.yaw, runtime.inspect(SkyView))
-  pad?.draw(player)
+  touch?.draw(player)
 }
 
 // The first frame here, shader compiles included: one that throws fails start-up on the card
@@ -513,6 +549,7 @@ const loop = startGuardedLoop(
     render: (frame) => {
       const player = runtime.inspect(PlayerView)
       if (player !== undefined) follow(player)
+      menus.update(frame.elapsedSeconds, player?.gamepad === true)
       speaker.pause(paused())
       if (!paused()) draw(frame, player)
     },
@@ -528,15 +565,9 @@ const loop = startGuardedLoop(
 )
 if (!loop.ok) throw new Error(`loop: ${JSON.stringify(loop.error)}`)
 // Before titleReady: the key that dismisses the card finds it still up, so it opens nothing.
-const title = element(document, "title")
-routeOverlayKeys(window, {
-  open: () => ({ title: !title.hidden, map: hud.mapOpen(), settings: settings.open() }),
-  toggleMap: hud.toggleMap,
-  closeMap: hud.closeMap,
-  toggleSettings: settings.toggle,
-})
-if (pad !== undefined) holdLandscape(window)
-titleReady(window, play)
+routeOverlayKeys(window, routes)
+if (touch !== undefined) holdLandscape(window)
+dismissTitle = titleReady(window, play)
 
 // Dev only: the Ritmo monitor (backslash toggles it), the debug menu (P: time, weather, handling, trains), a click on the full map
 // to teleport there, and a handle for measuring from the console. No HMR hooks: nothing accepts updates, so Vite reloads the page on every edit.

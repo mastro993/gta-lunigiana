@@ -6,7 +6,7 @@
  *
  * Flags, by kind: vehicle voices Doppler-shift (water and the beds are static); every one-shot
  * waits its travel time past `DELAY_FROM`; `echoes` says which one-shots answer off rock faces;
- * `MOST_DB` caps the loudest ones' direct sound; every positional source is occluded (the
+ * `MOST_DB` caps the loudest ones' direct sound and the loudest held voices; every positional source is occluded (the
  * listener's own car, the beds and thunder are not); a source `aloft` (thunder) takes no ground
  * effect.
  *
@@ -79,6 +79,8 @@ export const LEVELS = {
   // A fence's posts and rails or a hedge's stems giving way, from 50 km/h: well under the crash of the car against a wall.
   break: { db: 100, rMin: 2 },
   clunk: { db: 85, rMin: 1.5 },
+  // A front door slammed: ten cars (2005–2018) measured 72.4 dB(A) LAFmax at 3 m, the energy mean of the cars'
+  // means over 123 slams (Land Steiermark, ABT15 2023; each car's 66.5–77.3), 81.9 at 1 m. Its opening peaks 4.4 dB under (`synth/impacts.ts`).
   door: { db: 82, rMin: 1 },
   ignition: { db: 85, rMin: 1 },
   honk: { db: 116, rMin: 2 },
@@ -92,7 +94,9 @@ export const LEVELS = {
   yell: { db: 89, rMin: 1 },
   scream: { db: 100, rMin: 1 },
   groan: { db: 72, rMin: 1 },
-  bird: { db: 85, rMin: 1 },
+  // A songbird: its song's LAFmax at 1 m from the side, the means of 31–36 birds each in spring (Brumm et al. 2025, Proc. R. Soc. B
+  // 292:20251088): the robin 83.0, the great tit 82.6, the blackbird 85.1, the chaffinch 82.9; 83.3 by the shares they call in.
+  bird: { db: 83, rMin: 1 },
   bark: { db: 96, rMin: 1 },
   // Estimate: no level at 1 m found. A loud call, between a man's shout (89) and a farm dog's bark (96); Korean native cows' calls
   // averaged 71 dB at the recorder, distance unstated (cited in Frontiers in Veterinary Science 2025, doi 10.3389/fvets.2025.1549100).
@@ -138,8 +142,8 @@ export const LEVELS = {
 export const ROLLING = { lw: 99.9, rMin: 1 } as const
 
 /**
- * At most this many dB over gain 1 a one-shot's direct sound plays (its echoes, at least `ECHO_MIN_DB` under it, keep the way's
- * own level). TUNED: a crash at 8, where the master limiter takes a few dB of a 15 m/s crash's peak; nearer (the listener's own
+ * At most this many dB over gain 1 a one-shot's direct sound (its echoes, at least `ECHO_MIN_DB` under it, keep the way's own
+ * level) or a held voice plays. TUNED: a crash at 8, where the master limiter takes a few dB of a 15 m/s crash's peak; nearer (the listener's own
  * crash comes about 25 dB over), it took 20 dB off the hit and, released 0.25 s later, gave the crunch's sub-hits back nearly as
  * loud as the hit: an echo. An explosion at 10: centred, it (crest 6–7 dB, a crash's 13) meters 4–5.5 dB over a 40 m/s wreck at
  * 8 while the limiter takes 2.5 dB of it (5.3 of the wreck); at 12 it took 4.3 dB, held into the roar for up to 0.8 s. Thunder at
@@ -147,7 +151,12 @@ export const ROLLING = { lw: 99.9, rMin: 1 } as const
  * −9 dBFS centred, −6.0 at the widest pan (±0.85); its rumble 10 dB and more under that. A train's honk at 2, as thunder: 130 dB
  * at 1 m, it would play 15 dB over gain 1 from 20 m and slam the limiter, and its loud part lasts 1.2–2 s (the alarm again every 2
  * s while a train is held). At 8 the limiter took 3.1 dB of a long blast and 4.4 of the alarm at the widest pan, 2.1 and 3.3
- * centred, for 1.3–1.6 s; at 2, at most 0.3 and 0.8 dB.
+ * centred, for 1.3–1.6 s; at 2, at most 0.3 and 0.8 dB. The listener's own horn and siren and a train cab's horn at 2, as thunder:
+ * they last as long as the key is held. Through the cabin the horns played 11.4 dB over gain 1 (20.4 in the Ape's open cab, 16.4
+ * on the tractor) and the siren 10, and the limiter took 0.1–2.7 dB of a closed car's horn, 11.3 of the Ape's, 8.1 of the
+ * tractor's and 0.5 of the siren, 2.7–3.8 dB with the own engine at full load; at 2 none alone, at most 0.5 dB with the engine
+ * (the tractor's 1.1). At 2 a closed car's horn plays (A-weighted) 2.6–3.9 dB under its engine at 90 % of the redline under full
+ * load, 6.6–7.7 dB over it cruising. The cab's horn played 8.3 dB over: at 2 it is no louder than an AI train's honk beside it.
  */
 export const MOST_DB = {
   crash: 8,
@@ -155,20 +164,24 @@ export const MOST_DB = {
   melee: 4,
   thunder: 2,
   trainHonk: 2,
-} as const satisfies Partial<Record<OneShot["kind"], number>>
+  horn: 2,
+  siren: 2,
+  trainHorn: 2,
+} as const satisfies Partial<Record<OneShot["kind"] | Continuous["kind"], number>>
 
 /**
- * The tawny owl's hoot, a bird's call of its own: estimated (no measurement found) 5 dB over a songbird's, low (800 Hz) and carrying,
- * so on a still night (the floor at `NIGHT_DB`) one is heard about a kilometre across open ground, as listeners report.
+ * The tawny owl's hoot, a bird's call of its own: 93.1 dB at 1 m, the mean maximum of 36 male hoots in an aviary, linear and slow
+ * (Lengagne and Slater 2002, Proc. R. Soc. B 269:2121); A-weighted 0.9 dB less round the hoot's 720–850 Hz.
  */
-export const OWL: Level = { db: 90, rMin: 1 }
+export const OWL: Level = { db: 92, rMin: 1 }
 
 /** Water's level comes from places (the line source at the listener); its size is the 1 m that level is clamped at. */
 export const WATER_R_MIN = 1
 
 /**
- * The beds, dB(A) at the listener at full strength / density, and the rain in a 60 mm/h downpour (estimated from noise charts: gentle
- * rain under 40, heavy 60–70). The voices scale themselves below that; a gale's wind bed plays over its full strength, up to
+ * The beds, dB(A) at the listener at full strength / density, and the rain in a 60 mm/h downpour: by `rainDb` within 3 dB of the
+ * median of rain measured outdoors at four sites (Sato et al. 2020) from 1 to 40 mm/h, under it in a drizzle and over it in a
+ * downpour (weather.test.ts). The voices scale themselves below that; a gale's wind bed plays over its full strength, up to
  * `GALE_DB`. The cicadas' full chorus is estimated from the ash cicada's song measured under the trees of the Maremma in late
  * July (Patterson and Cavallini 1996, 1–10 kHz): 47.8 dB at the loudest pinewood site, 42.2 in the pinewoods and 39.0 in the
  * olive groves on average; the game sings as loud in any wood or grove as at that loudest site.
@@ -180,6 +193,14 @@ export const BEDS = { wind: 60, crickets: 42, cicadas: 48, rain: 64 } as const
  * Past the voice's full strength (`BEDS.wind`) only the bed's gain rises, so the usual wind keeps the voice it was tuned with.
  */
 export const GALE_DB = 65
+
+/**
+ * The loudest running water plays and masks, dB(A) at the ears: gain +10.2 dB. Rendered centred through the real emitter and
+ * mixer, a river's voice had next to nothing taken by the master limiter at +8.9 dB of gain, 1 dB or less at +10.8, and about 3
+ * dB at +14.9 (the Lucido's rapids 2 m off in the yearly flood), held for as long as the player stands there, so the whole mix
+ * dips. Past it, at a river's edge in spate or at the Cascata's foot, only the level looked up grows, as the wind's past `GALE_DB`.
+ */
+export const ROAR_DB = 79
 
 /** The wind (body and leaves) at `strength` follows strength², so its level falls 40 dB per decade of strength; past 1, the bed's gain carries it to `GALE_DB`. */
 export const windDb = (strength: number): number =>

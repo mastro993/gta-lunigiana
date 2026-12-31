@@ -8,7 +8,7 @@ description: Use when you need to know how a part of the game or its map build b
 `docs/` holds over 300,000 words, more than a context can: find the section, then read its lines.
 
 - Six hubs, `docs/<area>.md` (architecture, audio, gameplay, map, water, weather), each list the topic files in `docs/<area>/` and what each is for.
-- Three pages stand outside the hubs: `docs/places.md` (what stands on each part of the map), `docs/controls.md` (every key and touch control, the HUD) and `docs/development.md` (the `pnpm` scripts, the repository layout, seeds, dev tools).
+- Three pages stand outside the hubs: `docs/places.md` (what stands on each part of the map), `docs/controls.md` (every key, gamepad and touch control, the HUD) and `docs/development.md` (the `pnpm` scripts, the repository layout, seeds, dev tools).
 - `docs/standards/` holds the rules a change meets, `docs/adr/` the decisions and why, and `docs/specs/` designs as they were decided. For what the game does now, a topic file wins over a spec or an ADR.
 
 ## Find
