@@ -96,7 +96,8 @@ export const makeStricken = () => {
     /** The nose of vehicle `v` was crushed at `speed` (barrier-equivalent, m/s), at `worn` at most before: the first hit hard enough may jam its horn on. */
     crush: (v: HeardVehicle, speed: number, worn: number, now: number): void => {
       const { id, model } = v
-      if (speed < STUCK.from || worn >= STUCK.from || hash01(id, 12) >= STUCK.share) return
+      if (destroyed(v.damage) || speed < STUCK.from || worn >= STUCK.from) return
+      if (hash01(id, 12) >= STUCK.share) return
       const [from, to] = STUCK.seconds
       horns.set(id, {
         at: now,
@@ -115,6 +116,8 @@ export const makeStricken = () => {
       else engines.set(v.id, { rpm, died })
       return coughing
     },
+    /** Whether the horn of vehicle `id` goes on by itself. */
+    sounding: (id: number): boolean => horns.has(id),
     /** Holds the horns that still sound this frame, and forgets the engines out of earshot. */
     hear: (frame: Frame, byId: ReadonlyMap<number, HeardVehicle>): void => {
       const { heard, now } = frame,

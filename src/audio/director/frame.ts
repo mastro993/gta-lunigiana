@@ -57,6 +57,8 @@ export interface Frame {
   readonly inside: CabinModel | undefined
   /** The masking floor at the ears, dB(A). */
   readonly ambient: number
+  /** How far the ears are into a tunnel's bore, by its reverb: 0 (outside) … 1. */
+  readonly bore: number
   readonly random: () => number
   /** How `source` reaches the ears; `key` caches its obstacles (none for sounds of the listener's own car or body). */
   readonly path: (key: string | undefined, source: Source, level: Level, way?: Way) => Hearing
@@ -89,6 +91,7 @@ export interface Setup {
   readonly inside: CabinModel | undefined
   readonly ambient: number
   readonly street: number
+  readonly bore: number
   readonly random: () => number
   readonly occluder: Occluder
   readonly echoes: ReadonlyArray<Echo>
@@ -170,6 +173,7 @@ export const makeFrame = (setup: Setup): Frame => {
     air,
     inside,
     ambient,
+    bore: setup.bore,
     random: setup.random,
     path: (key, source, level, way = {}) => {
       if (!setup.live) return SILENT

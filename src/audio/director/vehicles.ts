@@ -11,7 +11,7 @@
  * scrape, the material; a blast, the ground its debris rains on. Sounds of the listener's own car are
  * heard from inside it: its crash, clunk, scrape and doors through no cabin, its horn and siren (out
  * by the grille, up on the roof) through all of it; so are a car's crash into the player's own train
- * and its scrape along it.
+ * and its scrape along it. In a road tunnel its engine and tyres ring in the bore.
  *
  * @module audio/director/vehicles
  */
@@ -42,7 +42,7 @@ import type {
 } from "../types.ts"
 import { type Frame, groundAt } from "./frame.ts"
 import type { Hearing, Source } from "./hearing.ts"
-import { ENGINE, HEIGHT, LEVELS, OWN_ENGINE_DB } from "./levels.ts"
+import { ENGINE, HEIGHT, LEVELS, OWN_ENGINE_DB, REVERB } from "./levels.ts"
 import { cueVoice } from "./people.ts"
 import { makeStricken } from "./stricken.ts"
 
@@ -79,6 +79,12 @@ const OWN_ENGINE: Hearing = {
   r: 0,
   delay: 0,
 }
+
+/** The own car's engine or tyres, `at` the seat, ringing in the `bore` round it (0 outside … 1). */
+const ringing = (at: Hearing, bore: number): Hearing => ({
+  ...at,
+  placement: { ...at.placement, wet: Math.max(at.placement.wet, REVERB.seat * bore) },
+})
 
 /** Whether `model` rolls on a heavy vehicle's tyres and bump stops, which sound lower: the truck's and the bus's. */
 const heavy = (model: VehicleModel): boolean => ["truck", "bus"].includes(VEHICLES[model].kind)
@@ -374,6 +380,7 @@ export const makeVehicles = () => {
       // The weather on the ground under the wheels, as the physics reads it for their grip.
       const { seconds } = heard.sky,
         weatherUnder = underfoot(heard.weather, airAt(seconds, heard.weather), snowAspect(seconds))
+      stricken.hear(frame, byId)
       for (const v of heard.vehicles) {
         const at = sourceOf(v),
           key = keyOf(v.id),
@@ -398,7 +405,9 @@ export const makeVehicles = () => {
           frame.hold(
             `engine:${v.id}`,
             engine,
-            v.id === mine ? OWN_ENGINE : frame.path(key, at, ENGINE[v.model], way),
+            v.id === mine
+              ? ringing(OWN_ENGINE, frame.bore)
+              : frame.path(key, at, ENGINE[v.model], way),
           )
         }
         if (v.skid !== undefined) skids.set(v.id, { ...v.skid, until: now + SKID_HOLD })
@@ -416,7 +425,8 @@ export const makeVehicles = () => {
             snow: ground.snow,
             heavy: heavy(v.model),
           } as const
-          frame.hold(`tyres:${v.id}`, tyres, frame.path(key, at, LEVELS.tyres, { doppler: true }))
+          const rolling = frame.path(key, at, LEVELS.tyres, { doppler: true })
+          frame.hold(`tyres:${v.id}`, tyres, v.id === mine ? ringing(rolling, frame.bore) : rolling)
         }
         // A wreck burns, however still it lies, until it blows up; its engine is dead, and with it the horn and the siren.
         if (v.burning)
@@ -425,7 +435,14 @@ export const makeVehicles = () => {
             { kind: "fire" },
             frame.path(key, at, LEVELS.fire, { doppler: true }),
           )
-        if (v.mine && v.running && heard.horn && v.model !== "carabinieri") {
+        // A jammed horn sounds already.
+        if (
+          v.mine &&
+          v.running &&
+          heard.horn &&
+          v.model !== "carabinieri" &&
+          !stricken.sounding(v.id)
+        ) {
           frame.hold(
             `horn:${v.id}`,
             { kind: "horn", model: v.model },
@@ -456,7 +473,6 @@ export const makeVehicles = () => {
             frame.path(own ? undefined : key, at, LEVELS.scrape, { doppler: true, cabin: !own }),
           )
       }
-      stricken.hear(frame, byId)
 
       car = mine
       model =

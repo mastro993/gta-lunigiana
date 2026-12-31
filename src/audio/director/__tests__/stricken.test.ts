@@ -118,7 +118,31 @@ test("a nose crushed at 14 m/s jams some cars' horns on for 3–8 s, once a car;
     assert.equal(on(crash(id, 16, "front", director)), 0, "again")
     assert.equal(on(crash(id, 8)), 0, "softer")
     assert.equal(on(crash(id, 14, "side")), 0, "a side")
+    const shell = horns(
+      rig(),
+      id,
+      0.1,
+      [car(id, "panda", at, { damage: 1, running: false })],
+      [{ ...wallHit(at, 14, id), material: "masonry" }],
+    )
+    assert.equal(on(shell), 0, "a shell")
   }
+})
+
+test("pressing the horn of a car whose horn is jammed takes one of the horn's three places, not two", () => {
+  const director = rig(),
+    id = Array.from({ length: 40 }, (_, i) => i + 1).find((i) => {
+      const own = car(i, "panda", at, { mine: true })
+      return on(horns(rig(), i, 0.1, [own], [{ ...wallHit(at, 14, i), material: "masonry" }])) > 0
+    })!,
+    others = alarmed.filter((other) => other !== id).slice(0, 2),
+    vehicles = [car(id, "panda", at, { mine: true }), ...others.map((other) => parked(other))],
+    happenings = [
+      { ...wallHit(at, 14, id), material: "masonry" as const },
+      ...others.map((other, k) => ({ ...into(other, "panda"), car: 200 + k })),
+    ]
+  director.hear(world(at, { vehicles, happenings, horn: true }, id))
+  for (const key of [id, ...others]) assert.ok(director.held().has(`horn:${key}`), `${key}`)
 })
 
 test("a destroyed engine coughs out: its revs fall under idle, it misfires and catches, and it is silent within 3 s", () => {
