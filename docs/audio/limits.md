@@ -98,11 +98,9 @@
   cab lets the bed outside in louder anyway), and rain on water was tuned by measurement, not by
   ear.
 - **Water** loudness comes from width and grade, not discharge; the Cascata di Equi is hard-coded.
-- **Stereo** is a pan along the screen's right axis, with no front or back. On foot it follows the
-  view's quarter turns, not the camera's eased swing between them; driving it follows the car's
-  heading, half a second ahead of the view in a steady turn; getting out, it jumps to the seat
-  while the view settles there within 1.7 s. A one-shot or echo already on its way (a far bell
-  stroke, a bark 200 m off) keeps the pan it was sent with.
+- **Stereo** is a pan along the screen's right axis, with no front or back. It follows the view
+  as drawn a frame late, and a held voice glides to its new pan over 50 ms. A one-shot or echo
+  already on its way (a far bell stroke, a bark 200 m off) keeps the pan it was sent with.
 - **The occluder is bounded:** at most 12 paths a frame are re-measured, each at most every
   150 ms, so a source moving fast behind houses can lag a few frames.
 

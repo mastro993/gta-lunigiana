@@ -257,12 +257,12 @@ heard from the seat, none.
 
 The pan is the source's direction along the screen's right axis, scaled to ±0.85 so nothing sits
 in one ear only, and fading to the centre within 2 m. The axis is `axesAt(yaw).right` for the
-listener's yaw, so a car on the right of the screen is heard on the right whichever way the
-camera looks; an echo pans toward its face the same way. A turn moves the pan at once: held voices
-glide to it with a 50 ms time constant, about as fast as the camera eases through the turn (83 ms).
-Driving, the pan turns with the car's heading at once, while the view follows it on its spring,
-half a second behind a steady turn.
-There is no front and back.
+view's yaw as the host last drew it (`DrawnView`), so a car on the right of the screen is heard on
+the right whichever way the camera looks, and stays where it is on the screen while the camera
+eases through a quarter turn, follows the car on its spring or settles on a seat after the player
+gets out; an echo pans toward its face the same way. The yaw is a frame behind the picture (the
+audio schedule runs before the frame's swing), and held voices glide to a new pan with a 50 ms time
+constant. There is no front and back.
 
 ## Day, night and weather
 

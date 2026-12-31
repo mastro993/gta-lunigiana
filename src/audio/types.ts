@@ -268,8 +268,8 @@ interface HeardListener {
   /** The vehicle or train the player sits in. */
   readonly car: number | undefined
   /**
-   * The view's yaw, rad to the left of its home seat: the sim's `View` quarter turns on foot, the
-   * car's heading (`followYaw`) driving. The screen, and the stereo image, turn with it.
+   * The view's yaw as the host last drew it (`DrawnView`), rad to the left of its home seat: eased
+   * through the quarter turns and after the car. The screen, and the stereo image, turn with it.
    */
   readonly yaw: number
 }
