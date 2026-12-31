@@ -128,7 +128,7 @@ radius is about 2.2 times longer: 7 dB more of spreading):
 | Panda engine at the redline under full load (90) | 580 m | 1.8 km |
 | yelp (90) | 581 m | 1.8 km |
 | moo, a level crossing's bell (92) | 730 m | 2.3 km |
-| an ATR 220's power pack at full power (97) | 1.3 km | 4.1 km |
+| an ATR 220's power pack at full power (99) | 1.6 km | 5.1 km |
 | scream (100) | 1.8 km | 5.8 km |
 | squeal (105) | 3.2 km | 10 km |
 | crash, horn, bell, explosion (115–124), a train's horn (130) | over 10 km | |

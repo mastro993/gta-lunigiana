@@ -178,8 +178,10 @@
   loudest squeal, 108.5, is an ICE3's (91 dB(A) at 7.5 m, a high-speed train's high-performance
   discs; the ATR 220's brakes are unmeasured), and how a squeal grows with the brakes' force is a
   guess: an AI train, stopping at a tenth to a third of its emergency rate, squeals at least 7 dB
-  under it, on a platform 3.5 m from the track 86 dB(A) at the median and 90 at most, where WMATA's
-  trains squealed 87–95 in a subway station. The cab's 24 dB is a guess sized to TSI's 95 dB(A)
+  under it. Near the track the squeal plays at most 2 dB over gain 1 (`SQUEAL_MOST_DB`), so it
+  does not duck the mix for seconds: on a platform 3.5 m off a stop plays as 82.5 dB(A) at the
+  median and 83 at most, and an emergency stop, 97 at its full level, as 83 too (the limiter still
+  takes up to 3.1 dB), where WMATA's trains squealed 87–95 in a subway station. The cab's 24 dB is a guess sized to TSI's 95 dB(A)
   under the horn, the own train's levels from its cab tuned to a car's seat (TSI lets a cab reach 78
   dB(A)), the tunnel's 0.1 dB a metre and its 400 m silence guesses. No ATR 220 recording was
   measured; only the bell was.
@@ -220,7 +222,7 @@ Where to tune:
 
 | Where | What |
 |---|---|
-| `src/audio/director/levels.ts` | every source level and size (the owl's `OWL`, thunder's, a train's power pack's in `ENGINE` and its wheels' `ROLLING`, the player's own train from its cab, `OWN_TRAIN_DB`), the beds (`BEDS`, `GALE_DB`, the roof's `ROOF_DB`), heights and the animals' `MOUTH`, how much softer a woman's or a child's speech is (`SOFTER`), caps and hysteresis, the one-shots' gain caps (`MOST_DB`: the crash's, the explosion's, thunder's and a train's honk's), the bell towers, delay, the reverb send (and the snow's share of it), what keeps the weather off in a tunnel and under a deck (`SHELTER`), the echo floor and which one-shots echo |
+| `src/audio/director/levels.ts` | every source level and size (the owl's `OWL`, thunder's, a train's power pack's in `ENGINE` and its wheels' `ROLLING`, the player's own train from its cab, `OWN_TRAIN_DB`), the beds (`BEDS`, `GALE_DB`, the roof's `ROOF_DB`), heights and the animals' `MOUTH`, how much softer a woman's or a child's speech is (`SOFTER`), caps and hysteresis, the one-shots' gain caps (`MOST_DB`: the crash's, the explosion's, thunder's and a train's honk's) and a train's squeal's (`SQUEAL_MOST_DB`), the bell towers, delay, the reverb send (and the snow's share of it), what keeps the weather off in a tunnel and under a deck (`SHELTER`), the echo floor and which one-shots echo |
 | `src/audio/acoustics.ts` | `AMBIENT_DB`, `NIGHT_DB`, `CABIN` (a train's cab too), the snow's loss (`snowLoss`), the mix rule (`L_REF`, `K`, `FULL_SCALE`), the air and diffraction tables |
 | `src/audio/index.ts` | when a still vehicle is heard (`STILL`), when its wheels are off the ground (`AIRBORNE`), the zone of each face that strikes the ground |
 | `src/audio/rail.ts` | a train's revs from its power (`trainRevs`), what a train struck sounds like (`STEEL`) and its own body in a crash (`TRAIN_BODY`) |

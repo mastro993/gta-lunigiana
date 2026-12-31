@@ -8,13 +8,13 @@ import { LINES, pointAt } from "../../../sim/rail/lines.ts"
 import { trainLength, TRAINS } from "../../../sim/rail/models.ts"
 import { railBridge, RIOLO } from "../../../sim/rail/testing.ts"
 import { axesAt, followYaw } from "../../../sim/view.ts"
-import { dbToGain, gainToDb, panOf, spreading } from "../../acoustics.ts"
+import { dbToGain, gainToDb, panOf, spreading, sumDb } from "../../acoustics.ts"
 import { skyAt } from "../../index.ts"
 import { heardCrossings, trainRevs } from "../../rail.ts"
 import { engineQuiet } from "../../synth/engine.ts"
-import { axleOffsets, railsQuiet } from "../../synth/rail.ts"
+import { axleOffsets, brakesQuiet, railsQuiet } from "../../synth/rail.ts"
 import { seatOf } from "../index.ts"
-import { CAPS, echoes, ENGINE, type Level, LEVELS, MOST_DB } from "../levels.ts"
+import { CAPS, echoes, ENGINE, type Level, LEVELS, MOST_DB, SQUEAL_MOST_DB } from "../levels.ts"
 import { rollingOf } from "../rail.ts"
 import {
   at,
@@ -94,12 +94,10 @@ test("a train's wheels are a line source: abreast its rear car it rolls about as
 // near idle holding that speed (857 rpm, 21 % load: 15.4 dB(A) under full power, rendered), the wheels most of it. An ICE3's
 // disc brakes squealing measured 91 dB(A) at 7.5 m (DISSQ, Becker-Lindhorst 2003).
 test("a train plays the ATR 220's type test, starting and passing, and its brakes squeal as loud as an ICE3's", () => {
-  const sum = (dbs: ReadonlyArray<number>) =>
-    10 * Math.log10(dbs.reduce((e, db) => e + 10 ** (db / 10), 0))
   const atRange = (level: Level, r: number) => level.db - spreading(r, level.rMin)
   const standing = train(1, OPEN)
   const apart = Math.abs(standing.cars[0]!.s - standing.cars.at(-1)!.s)
-  const starting = sum([
+  const starting = sumDb([
     atRange(ENGINE.atr220, 7.5),
     atRange(ENGINE.atr220, Math.hypot(7.5, apart)),
   ])
@@ -122,13 +120,13 @@ test("a train plays the ATR 220's type test, starting and passing, and its brake
       atRange(cruise, Math.hypot(car.x - mic.x, car.y - mic.y, car.z + 0.8 - mic.z)),
     )
     frames.push(
-      sum([
+      sumDb([
         wheels.level.db - spreading(r, wheels.level.rMin) - wheels.loss - railsQuiet(v),
         ...packs,
       ]),
     )
   }
-  const passing = sum(frames) - 10 * Math.log10(frames.length)
+  const passing = sumDb(frames) - 10 * Math.log10(frames.length)
   assert.ok(Math.abs(passing - 80) < 0.3, `passing: ${passing} dB(A)`)
   const squeal = atRange(LEVELS.brakes, 7.5)
   assert.ok(Math.abs(squeal - 91) <= 0.5, `the brakes: ${squeal} dB(A)`)
@@ -140,6 +138,23 @@ test("a train's brakes squeal braking to a stand, not at speed", () => {
   assert.ok(director.held().has("brakes:1"))
   director.hear(world(beside(OPEN, 15), { trains: [train(1, OPEN, { v: 12, brake: 0.6 })] }))
   assert.equal(director.held().has("brakes:1"), false)
+})
+
+// Regression: an AI train's emergency stop 3.5 m off squealed 16.5 dB over gain 1 at its full 108.5, and the limiter took up to
+// 10.7 dB of the whole mix for 2 s.
+test("an emergency stop beside the train squeals at its cap; 30 m off, or braking gently 15 m off, it plays its level", () => {
+  const plays = (metres: number, brake: number) => {
+    const director = rig()
+    director.hear(world(beside(OPEN, metres), { trains: [train(1, OPEN, { v: 2, brake })] }))
+    // What the voice puts out: its gain and its own level under its nominal.
+    return (
+      gainToDb(director.held().get("brakes:1")!.at.gain) -
+      brakesQuiet({ kind: "brakes", speed: 2, brake })
+    )
+  }
+  assert.ok(Math.abs(plays(3.5, 1) - SQUEAL_MOST_DB) < 1e-9, `${plays(3.5, 1)}`)
+  assert.ok(plays(30, 1) < SQUEAL_MOST_DB - 1, `${plays(30, 1)}`)
+  assert.ok(plays(15, 0.25) < SQUEAL_MOST_DB - 1, `${plays(15, 0.25)}`)
 })
 
 test("in a train's cab the ears ride over its rails, on a rail bridge 20 m over the valley too, behind the cab", () => {

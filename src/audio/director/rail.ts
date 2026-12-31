@@ -16,14 +16,22 @@
  */
 import { TRAINS } from "../../sim/rail/models.ts"
 import { hash01 } from "../../tools/geometry.ts"
-import { CABIN, type LineSegment, lineLevel, mixGain, panOf, spreading } from "../acoustics.ts"
+import {
+  CABIN,
+  dbToGain,
+  type LineSegment,
+  lineLevel,
+  mixGain,
+  panOf,
+  spreading,
+} from "../acoustics.ts"
 import { jointsBetween, portalsOf } from "../places/track.ts"
 import type { HeardCar, HeardTrain } from "../rail-types.ts"
 import { engineQuiet } from "../synth/engine.ts"
 import { axleOffsets, brakesQuiet, brakesTargets, LOOKAHEAD, railsQuiet } from "../synth/rail.ts"
 import { type Frame, groundAt } from "./frame.ts"
 import type { Ears, Hearing, Source } from "./hearing.ts"
-import { ENGINE, type Level, LEVELS, OWN_TRAIN_DB, ROLLING } from "./levels.ts"
+import { ENGINE, type Level, LEVELS, OWN_TRAIN_DB, ROLLING, SQUEAL_MOST_DB } from "./levels.ts"
 
 /** Source heights over the rail head, m: the wheels, the power packs under the floor, the horn on the cab's roof. */
 const OVER_RAIL = { wheels: 0.4, pack: 0.8, horn: 3.6 } as const
@@ -255,18 +263,18 @@ export const makeRail = () => ({
               }),
         )
         const brakes = { kind: "brakes", speed: Math.abs(train.v), brake: train.brake } as const
-        if (brakesTargets(brakes) > 0)
-          frame.hold(
-            `brakes:${train.id}`,
-            brakes,
-            train.mine
-              ? fromCab(frame, train, rolling.source, OWN_TRAIN_DB.brakes)
-              : frame.path(keyOf(train, rolling.car), rolling.source, LEVELS.brakes, {
-                  doppler: true,
-                  quiet: brakesQuiet(brakes),
-                  loss: rolling.loss,
-                }),
-          )
+        if (brakesTargets(brakes) > 0) {
+          const quiet = brakesQuiet(brakes)
+          const at = train.mine
+            ? fromCab(frame, train, rolling.source, OWN_TRAIN_DB.brakes)
+            : frame.path(keyOf(train, rolling.car), rolling.source, LEVELS.brakes, {
+                doppler: true,
+                quiet,
+                loss: rolling.loss,
+              })
+          const gain = Math.min(at.placement.gain, dbToGain(SQUEAL_MOST_DB + quiet))
+          frame.hold(`brakes:${train.id}`, brakes, { ...at, placement: { ...at.placement, gain } })
+        }
       }
       // The player's horn, on the active cab's roof: through the cab, as a car's horn is heard from its seat.
       const cab = cars[0]

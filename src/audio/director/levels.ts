@@ -110,8 +110,8 @@ export const LEVELS = {
   hiss: { db: 65, rMin: 0.5 },
   bell: { db: 118, rMin: 5 },
   // A train's disc brakes squealing in the last metres to a stand, at their loudest (`brakesTargets` 1): an ICE3's measured 91 dB(A)
-  // at 7.5 m (DISSQ, Becker-Lindhorst 2003). An AI train's stop, at a tenth to a third of the emergency rate, squeals 7 dB under it
-  // at most.
+  // at 7.5 m (DISSQ, Becker-Lindhorst 2003). An AI train's stop, at a tenth to a third of the emergency rate, squeals at least 7 dB
+  // under it; an emergency stop close by plays at most `SQUEAL_MOST_DB`.
   brakes: { db: 108.5, rMin: 3 },
   // A level crossing's bell: at least 90 dB at 1 m (the Wegh eLCSP's data sheet), heard from at least 100 m by law (DPR 495/1992
   // art. 186); a small bell on the post.
@@ -159,6 +159,15 @@ export const MOST_DB = {
   thunder: 2,
   trainHonk: 2,
 } as const satisfies Partial<Record<OneShot["kind"], number>>
+
+/**
+ * At most this many dB over gain 1 a train's held squeal plays, its own target (`brakesTargets`) counted, so a gentle stop keeps its
+ * level. TUNED at 2, as thunder and a train's honk (`MOST_DB`), since it too lasts seconds: beside an AI train's emergency stop, 3.5
+ * m off, the full `LEVELS.brakes` played 16.5 dB over gain 1, and the limiter took up to 10.7 dB of the whole mix, over 6 dB for 2
+ * s. At 6 it took up to 4.6 dB, over 1 dB for 3–4 s; at 2 up to 3.1, over 1 dB for 2.1 s (at the widest pan the squeal's 0.5 peak
+ * reaches the limiter's −6 dBFS, the wheels on top), and 0.25 at most on Equi Terme's platform as a train stops there.
+ */
+export const SQUEAL_MOST_DB = 2
 
 /**
  * The tawny owl's hoot, a bird's call of its own: estimated (no measurement found) 5 dB over a songbird's, low (800 Hz) and carrying,

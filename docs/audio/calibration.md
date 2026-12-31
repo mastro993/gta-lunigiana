@@ -41,6 +41,13 @@
   at 8 dB a long blast was ducked 2.1 dB centred and 3.1 dB at the widest pan, the alarm 3.3 and
   4.4 dB, for 1.3–1.6 s; at 2 dB, 0.6 and 0.1 dB, the alarm 0.8 and 0.3 dB, the output peaking at
   −8.8 to −4.7 dBFS.
+- `SQUEAL_MOST_DB`: the most a train's held squeal plays over gain 1, its own fade (`brakesQuiet`)
+  counted, so a gentle stop keeps its level: 2 dB, as thunder and the honk, since it too lasts
+  seconds. Measured in the game beside an AI train's emergency stop, 3.5 m from the track: at the
+  full 108.5 the squeal played 16.5 dB over gain 1 and the limiter took up to 10.7 dB of the whole
+  mix, over 6 dB for 2 s; at 6 dB, up to 4.6, over 1 dB for 3–4 s; at 2 dB, up to 3.1, over 1 dB
+  for 2.1 s and over 2 dB for 0.5 s (at the widest pan its render's 0.5 peak reaches the limiter's
+  −6 dBFS, the wheels on top).
 
 ## Engine trims
 
@@ -180,9 +187,10 @@ before the pan, and a panned one lower):
   −50 dB 20 s later. The meter read −36 to −41 dBFS while it stood, the street's traffic and the
   Lucido as loud.
 - the same train stopping at Equi Terme, heard from its platform 3.5 m from the track: its brakes at
-  0.1–0.36 of the emergency rate under 6 m/s, so the squeal reached the ears at 85.8 dB(A) at the
-  median and 89.7 at most (its gain +16.5 dB), and the limiter took up to 3.5 dB, over 1 dB for
-  about 4 s.
+  0.1–0.36 of the emergency rate under 6 m/s. Uncapped, the squeal reached the ears at 85.8 dB(A)
+  at the median and 89.7 at most (its gain +16.5 dB), and the limiter took up to 3.5 dB, over 1 dB
+  for about 4 s; under `SQUEAL_MOST_DB` it plays as 82.5 dB(A) at the median and 83 at most, and
+  the limiter took 0.25 dB at most.
 
 ## The weather and the limiter
 
