@@ -131,9 +131,10 @@
       (`zoneOf`, `src/sim/zones.ts`, the audio's zone; a ground hit's by the face that struck, a
       roof's a side's, none from under), once a face (each vehicle's burst faces are kept until it
       despawns), both vehicles' in a crash between two: 12–24 pale chips 0.1–0.18 m long, lit
-      like the cars, thrown out of the face from 0.45 m over the centre of mass at 1–3.5 m/s,
-      tumbling down to the ground on the level nearest the car's, where they lie flat for 6–10 s,
-      then shrink away over 0.5 s.
+      like the cars, thrown from 0.45 m over the centre of mass at 2–5 m/s, out of the face (back
+      off a wall, so they land on the car's side of it and past its body, which hides the ground
+      by its nose from the following camera), tumbling down to the ground on the level nearest the
+      car's, where they lie flat for 6–10 s, then shrink away over 0.5 s.
     - The pools hold 256 sparks, 192 shards, 96 puffs and 96 leaves; in a pile-up the oldest give
       way to the newest. Nothing reads a light, so no program recompiles, and every mesh is in the
       scene from the first frame.

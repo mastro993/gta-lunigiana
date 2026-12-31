@@ -115,7 +115,7 @@ test("a vehicle hitting a wall or another at 8 m/s throws sparks from the point 
   assert.deepEqual(counts(debris), [0, 0, 0, 0])
 })
 
-test("a hit over 10 m/s on a face with glass bursts it: the shards fall to the ground and lie there for seconds, and a face bursts once", () => {
+test("a hit over 10 m/s on a face with glass bursts it: the shards fall to the ground on the car's side of the wall and lie there for seconds, and a face bursts once", () => {
   const debris = new CrashDebris(seeded()),
     at = scene({ 1: panda(0) }),
     glass = debris.glass.mesh
@@ -133,6 +133,8 @@ test("a hit over 10 m/s on a face with glass bursts it: the shards fall to the g
     for (let i = 0; i < glass.count; i++)
       assert.ok(Math.abs(where(glass, i).y - GROUND) < 0.05, `on the ground at ${t} s`)
   }
+  // Thrown back off the wall at x = NOSE, toward the car: none lies inside or behind it.
+  for (let i = 0; i < glass.count; i++) assert.ok(where(glass, i).x < NOSE, "off the wall")
   // The front's glass is gone: hit there again, none; a side still has its glass.
   const later = 1 + GLASS.lie[0] - 0.1
   debris.impact(hit("wall", 20), at, later)

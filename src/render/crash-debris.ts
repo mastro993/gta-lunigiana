@@ -87,7 +87,7 @@ const SPARKS = {
 } as const satisfies Flight
 /** Glass: pale shards bursting out of the face, falling to the ground and lying there for 6–10 s. */
 export const GLASS = {
-  speed: [1, 3.5],
+  speed: [2, 5],
   climb: [0.2, 1],
   spread: 1.3,
   lie: [6, 10],
@@ -401,6 +401,8 @@ export class CrashDebris {
       z = -hit.y,
       past = Math.min(1, (hit.speed - CRASH.hard) / FULL),
       count = ([low, high]: Range, u = past) => Math.round(low + (high - low) * u)
+    // Back off the wall struck, toward the car; off another vehicle every way round.
+    const back = hit.hit === "wall" ? Math.atan2(car.y - hit.y, car.x - hit.x) : undefined
     if (hit.speed >= CRASH.glass) {
       const u = Math.min(1, (hit.speed - CRASH.glass) / FULL)
       for (const id of hit.other === undefined ? [hit.car] : [hit.car, hit.other]) {
@@ -410,8 +412,8 @@ export class CrashDebris {
           gone = this.burst.get(id) ?? new Set<Zone>()
         if (zone === "under" || gone.has(zone)) continue
         this.burst.set(id, gone.add(zone))
-        // Out of the face struck: away from the vehicle's centre.
-        const out = Math.atan2(hit.y - body.y, hit.x - body.x)
+        // Out of the face struck, away from the vehicle's centre; a wall throws it back.
+        const out = back ?? Math.atan2(hit.y - body.y, hit.x - body.x)
         this.glass.add(
           count(COUNT.glass, u),
           x,
@@ -425,8 +427,6 @@ export class CrashDebris {
       }
     }
     if (hit.hit === "ground") return
-    // Back off the wall struck, toward the car; off another vehicle every way round.
-    const back = hit.hit === "wall" ? Math.atan2(car.y - hit.y, car.x - hit.x) : undefined
     const thrown: Thrown =
       hit.hit === "wall"
         ? thrownBy(scene.struck(hit.x, hit.y), hit.x, hit.y, scene.season)
