@@ -88,6 +88,8 @@ export interface Setup {
   /** The audio context exists: before, nothing is measured or played (state is still tracked). */
   readonly live: boolean
   readonly ears: Ears
+  /** The railway tunnel the ears are in, in a train's cab. */
+  readonly buried?: Buried | undefined
   readonly air: Conditions
   readonly inside: CabinModel | undefined
   readonly ambient: number
@@ -117,7 +119,9 @@ const finite = (p: Placement): boolean =>
 export const makeFrame = (setup: Setup): Frame => {
   const { ears, air, inside, ambient, street, speaker, occluder, now } = setup
   const cabin = inside === undefined ? undefined : CABIN[inside],
-    ways = makeWays(ears, occluder, now)
+    // The bore the ears are in.
+    within = setup.buried ?? buriedAt(ears),
+    ways = makeWays(ears, within, occluder, now)
   const play = (sound: OneShot, at: Hearing, after = 0) => {
     const delay = at.delay + after
     if (!at.audible || !finite(at.placement) || !Number.isFinite(delay)) return false
@@ -189,7 +193,7 @@ export const makeFrame = (setup: Setup): Frame => {
       const height = Math.max(
         0,
         (ears.z -
-          (ways.buried?.floor ?? terrainAt(ears.x, ears.y)) +
+          (within?.floor ?? terrainAt(ears.x, ears.y)) +
           source.z -
           (buried?.floor ?? terrainAt(source.x, source.y))) /
           2,

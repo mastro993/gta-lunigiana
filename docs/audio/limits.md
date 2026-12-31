@@ -51,6 +51,10 @@
   short tunnel, where the ways out of its two mouths lose as much, it moves from one to the other at
   once, its pan and its pitch with it (a train's pack by up to 92 cents, in 2 of 720 places round
   the Lucca–Aulla's portals). The voice glides over 50 ms.
+- **The pitch follows the source, not its way out.** The Doppler shift takes a source in a bore at
+  its own velocity past its mouth, so it runs on as the source comes out, but ears behind the portal
+  hear a train still coming up to it as one already leaving: 76 cents low at 80 km/h, from 40 m
+  behind it and 30 m aside.
 - **A bore's depth jumps round a sharp bend.** It is how far the nearer mouth lies along the bore's
   line where the ears stand, so past a bend it jumps: walking every road tunnel of Lunigiana's map
   metre by metre (2026-12-31), the weather's share moves more than 6 % of full in a metre in 11 of

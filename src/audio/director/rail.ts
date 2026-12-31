@@ -10,8 +10,9 @@
  * player's own train is heard from its cab as a car's own engine is from its seat (`OWN_TRAIN_DB`):
  * from where each source is, through the cab's lowpass, with nothing in the way. A level crossing
  * whose bell rings is one voice at its centre. What stands in the way is cached for each end car's
- * power pack, the cab's horn sharing the cab's (`train:id:k`), and for the place the wheels and
- * brakes in the open are heard from (`train:id:wheels`), so it eases on as that place runs along the train.
+ * power pack (`train:id:k`), the horn (`train:id:horn`), the place the wheels and brakes in the open
+ * are heard from (`train:id:wheels`, so it eases on as that place runs along the train) and each car
+ * in a tunnel (`train:id:wheels:k`).
  *
  * @module audio/director/rail
  */

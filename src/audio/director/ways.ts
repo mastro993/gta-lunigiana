@@ -10,7 +10,7 @@
  */
 import { EAR_HEIGHT, spreading } from "../acoustics.ts"
 import type { Point3 } from "../occlusion.ts"
-import { type Buried, buriedAt, type Mouth, mouthsNear } from "../places/bores.ts"
+import { type Buried, type Mouth, mouthsNear } from "../places/bores.ts"
 import { type Between, CLEAR, type Ears, type Source } from "./hearing.ts"
 import type { Occluder } from "./occluder.ts"
 
@@ -107,9 +107,13 @@ const alongBore = (a: Buried, b: Buried): number | undefined => {
   return along
 }
 
-/** The ways to the ears this frame: `buried` tells the bore they are in, `take` the way a source's sound takes. */
-export const makeWays = (ears: Ears, occluder: Occluder, now: number) => {
-  const buried = buriedAt(ears)
+/** The ways to the ears this frame, in the bore they are `buried` in (none outdoors): `take` tells the way a source's sound takes. */
+export const makeWays = (
+  ears: Ears,
+  buried: Buried | undefined,
+  occluder: Occluder,
+  now: number,
+) => {
   let doors: ReadonlyArray<Door> | undefined
   /** The ways out of the bore the ears are in, or through the tunnels that open near them. */
   const doorsOf = (): ReadonlyArray<Door> =>
@@ -154,7 +158,6 @@ export const makeWays = (ears: Ears, occluder: Occluder, now: number) => {
   }
 
   return {
-    buried,
     /**
      * The way `source`'s sound takes, lying in `within` (a train's tunnel, or the road tunnel it is found in), its obstacles kept
      * under `key`; without one, straight, or along the ears' bore, with nothing in the way.

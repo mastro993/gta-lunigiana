@@ -88,6 +88,38 @@ test("a car in a road tunnel is heard out of its mouth: fainter off to the side 
   assert.ok(before - over > 15, `${before} before, ${over} over it`)
 })
 
+// Regression: only a road tunnel's bore was looked for round the ears, so a horn behind the train stepped up to 11 dB at the portal.
+test("a car's horn 30 m before a railway tunnel runs on in the player's own cab as it rides in and out, no step over 3 dB in 40 cm", () => {
+  for (const [portal, way] of [
+    [SHORT.from, 1],
+    [SHORT.to, -1],
+  ] as const) {
+    const at = beside(portal - way * 30, 6),
+      horn = { ...at, z: groundZ(at.x, at.y) }
+    for (const facing of [1, -1] as const) {
+      const levels = Array.from({ length: 60 }, (_, k) => {
+        const s = portal + way * (0.4 * k - 8),
+          cab = train(1, s + 2.5 * facing, { v: 10, facing }, true),
+          director = rig()
+        director.hear(
+          world(
+            beside(s, 0),
+            {
+              trains: [cab],
+              vehicles: [car(2, "panda", horn)],
+              happenings: [{ kind: "honk", car: 2, model: "panda", x: horn.x, y: horn.y }],
+            },
+            1,
+          ),
+        )
+        return gainToDb(director.take("honk")[0]?.at.gain ?? 0)
+      })
+      const step = worstStep(levels)
+      assert.ok(step <= 3, `${step.toFixed(1)} dB at portal ${portal.toFixed(0)}, facing ${facing}`)
+    }
+  }
+})
+
 /** A gain in dB, all under −45 dB alike: fainter than the beds, a voice fades out steeply into them. */
 const audible = (gain: number): number => Math.max(-45, gainToDb(gain))
 
