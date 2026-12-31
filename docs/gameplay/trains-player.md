@@ -280,8 +280,9 @@ Nobody waits on the platforms or boards.
 
 The track over a rail bridge is no ground to stand on, so a walk wall across the rail bed at each
 end of a bridge's deck, on the deck's level, stops whoever walks the track onto it ([Collision
-walls](../map/walls.md)): onto the Torrente Lucido's bridge by Monzone the player stops at its end
-on the rail bed's 210.4 m, where the footing fell to the ground's 201.2 m within 7 m before.
+walls](../map/walls.md)): onto the bridge over the underpass east of Monzone's station the player
+stops at its end on the rail bed, where the footing fell 5.5 m into the road's cut under the deck
+within 7 m before.
 Whoever is under the deck, a level or more down, never meets the wall. Two ways onto a deck stay:
 
 - Where a road or a platform meets a deck's end on its level, the wall opens for its walkers, and
