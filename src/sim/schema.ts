@@ -284,7 +284,9 @@ export type RouteValue = Descriptor.Descriptor.Value<typeof Route>
 /**
  * An AI driver's plan beyond its Route: the edge it takes after the current
  * one (a -> b when `nextForward`), the steps it has been stuck, the step
- * until which it reverses to get unstuck, and how many times it has had to;
+ * until which it reverses to get unstuck, how many times it has had to, and its
+ * move while it turns round in the road (0 for none, ±1 forward, ±2 backing up,
+ * + turning left: systems/turning.ts);
  * a bus's, the bus stop it stood at last until it is past it (its index in
  * `MAP.busStops`, −1 for none: `stopFor` in bus-stops.ts) and the step it
  * pulls away from there.
@@ -296,10 +298,13 @@ export const Autopilot = Descriptor.ConstructedComponent(
     stuck: integer,
     reverseUntil: integer,
     tries: integer,
+    turning: v.picklist([0, 1, -1, 2, -2]),
     stop: integer,
     leaves: integer,
   }),
 )("Lunigiana/Autopilot")
+/** An Autopilot value. */
+export type AutopilotValue = Descriptor.Descriptor.Value<typeof Autopilot>
 /** A vehicle the player has already entered once (it scored a theft). */
 export const Stolen = Descriptor.Tag("Lunigiana/Stolen")
 /**

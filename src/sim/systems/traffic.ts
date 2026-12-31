@@ -66,6 +66,7 @@ import { LANE_CLASS_SPECS, perLaneClass, VEHICLES, type VehicleModel } from "../
 import { aimAlong, NEAREST } from "./aim.ts"
 import { steerLimit } from "./physics.ts"
 import { inReach, playerPose } from "./reach.ts"
+import { speedBack, swapped, TURN_REACH, TURN_SPEED, turnFrom, turnStep } from "./turning.ts"
 
 /** Look-ahead along the route: base metres plus seconds of speed. */
 const LOOK_BASE = 6
@@ -152,18 +153,23 @@ const DWELL = [
 ] as const
 /** A car within this of a bus standing at a stop, heading its way and toward it, is queued behind it, m (a level crossing's reach). */
 const QUEUE_REACH = 60
+/**
+ * With another driver queued within this behind it a stuck car does not turn round, m: it would meet the queue head-on. The last
+ * one turns first, so a jam comes undone from its tail. TUNED: without it traffic stood still for longer in Gragnola's streets.
+ */
+const TAIL_REACH = 12
 /** Headings within this cosine of each other, or of the way to a bus, count as alike. */
 const TOWARD = 0.5
 
-/** Whether `car` is queued behind the bus standing at `bus`: within QUEUE_REACH, heading its way and toward it. */
-const queuedBehind = (bus: PoseValue, car: PoseValue): boolean => {
-  const dx = bus.x - car.x,
-    dy = bus.y - car.y,
+/** Whether `car` is queued behind the vehicle at `front`: within `reach` m, heading its way and toward it. */
+const queuedBehind = (front: PoseValue, car: PoseValue, reach: number): boolean => {
+  const dx = front.x - car.x,
+    dy = front.y - car.y,
     d = Ops.hypot(dx, dy)
   return (
-    d < QUEUE_REACH &&
+    d < reach &&
     dx * Ops.cos(car.angle) + dy * Ops.sin(car.angle) > TOWARD * d &&
-    Ops.cos(bus.angle - car.angle) > TOWARD
+    Ops.cos(front.angle - car.angle) > TOWARD
   )
 }
 
@@ -323,8 +329,9 @@ const arrived = (
  * ahead on their level
  * (people and animals, living or dead, other vehicles and the cars of a
  * train: not what is on a deck over them or a road under them), and back up
- * along the lane after standing still for 3 s (sometimes turning
- * round, and always from its second time on, dead end or not); waiting for a
+ * along the lane after standing still for 3 s, or turn round in as many moves
+ * as the road is narrow (turning.ts; sometimes the first time, always from the
+ * second on, dead end or not, but the last of a queue first); waiting for a
  * living person or animal, or a train, ahead on the carriageway counts four
  * times slower. Half-way to backing up it honks, once (a Honk event). The cone
  * follows the arc its wheels steer and sees the whole footprint of what stands
@@ -429,6 +436,9 @@ export const TrafficAI = Game.System(
           level: pitched(model, pose, data.chassis.get()),
         }
       })
+    const drivers = queries.cars
+      .each()
+      .map(({ entity, data }) => ({ id: entity.id, pose: data.pose.get() }))
     // Each obstacle's footprint, half its length and half its width (a person or an animal a circle), whether it moves on (the
     // living do, and a train; a body lying dead is waited for no longer than a parked car, not queued behind until it is gone), its
     // level (a vehicle's pitched one, a train's rail head, a person's or an animal's Footing) and whether it is a
@@ -514,8 +524,10 @@ export const TrafficAI = Game.System(
         const forward = roadOf(edge).oneway === true || facesForward(edge, pose.angle)
         const after = nextTrafficEdge(endNode(edge, forward), edge, model, random)
         route = { edge, forward, side: laneSide({ edge, forward }, model) }
-        pilot = { ...pilot, next: after.edge, nextForward: after.forward }
+        pilot = { ...pilot, turning: 0, next: after.edge, nextForward: after.forward }
       }
+      // Whether it has come to a dead end, its way on the way back.
+      let deadEnd = false
       let lane = laneOf(route.edge, route.forward)
       let along = alongLane(lane, pose.x, pose.y)
       for (let hop = 0; hop < 2 && arrived(lane, along, pose, route.edge, pilot.next); hop++) {
@@ -525,6 +537,7 @@ export const TrafficAI = Game.System(
           model,
           random,
         )
+        deadEnd = pilot.next === route.edge
         route = {
           edge: pilot.next,
           forward: pilot.nextForward,
@@ -533,6 +546,62 @@ export const TrafficAI = Game.System(
         pilot = { ...pilot, next: after.edge, nextForward: after.forward }
         lane = laneOf(route.edge, route.forward)
         along = alongLane(lane, pose.x, pose.y)
+      }
+      // The share of its dry grip the road leaves (wet or snowy): it drives, follows and backs up that much more carefully.
+      const grip = weatherFactor(under(pose.x, pose.y, ground), handling.weatherGrip)
+      const canTurn = !LANE_CLASS_SPECS[spec.laneClass].loopsOnly && roomToTurn(route.edge)
+      const spot = () => ({
+        edge: route.edge,
+        ground,
+        others: obstacles.filter(
+          (o) =>
+            o.id !== entity.id &&
+            Vec2.distance(o, pose) < TURN_REACH + o.long &&
+            onOneLevel(ground, o.level, pose),
+        ),
+        bend:
+          Ops.tan(steerLimit(rigFor(model, handling), TURN_SPEED, grip)) / RIGS[model].wheelbase,
+      })
+      const headingOf = (to: Lane) => Ops.atan2(to.dy, to.dx)
+      /** The move it starts turning round to the way of `to` with: 0 where the road has no room for it. */
+      const turnTo = (to: Lane, back: boolean) =>
+        canTurn ? turnFrom(model, pose, spot(), headingOf(to), back) : 0
+      if (deadEnd) pilot = { ...pilot, turning: turnTo(lane, false) }
+      if (pilot.turning !== 0) {
+        const move = canTurn
+          ? turnStep(model, pose, spot(), headingOf(lane), pilot.turning, speed, chassis)
+          : undefined
+        if (move === undefined) pilot = { ...pilot, turning: 0, stuck: 0 }
+        else {
+          const stuck =
+            Math.abs(speed) < STUCK_SPEED / 2
+              ? pilot.stuck + 1
+              : Math.abs(speed) > STUCK_SPEED
+                ? 0
+                : pilot.stuck
+          if (stuck === HONK_STEPS && pilot.stuck < HONK_STEPS)
+            events.honk.emit({ car: entity.id, model, x: pose.x, y: pose.y })
+          data.input.set(move.input)
+          data.route.set(route)
+          // On to the next move at this one's end, or where it gets nowhere; with no way on, or held up for long, it backs out of it.
+          data.pilot.set(
+            move.shut || stuck >= STUCK_STEPS
+              ? {
+                  ...pilot,
+                  stuck: 0,
+                  tries: pilot.tries + 1,
+                  turning: 0,
+                  reverseUntil: step + REVERSE_STEPS,
+                }
+              : {
+                  ...pilot,
+                  stuck,
+                  turning:
+                    move.over || stuck === HONK_STEPS ? swapped(pilot.turning) : pilot.turning,
+                },
+          )
+          continue
+        }
       }
       const next = laneOf(pilot.next, pilot.nextForward)
       const ahead = Math.max(0, along) + LOOK_BASE + Math.max(0, speed) * LOOK_TIME
@@ -558,8 +627,6 @@ export const TrafficAI = Game.System(
           wide: number,
           circle = 0,
         ) => onPathLevel(driver, { front, across, off, wide, circle }, other)
-      // The share of its dry grip the road leaves (wet or snowy): it drives, follows and backs up that much more carefully.
-      const grip = weatherFactor(under(pose.x, pose.y, ground), handling.weatherGrip)
 
       if (step < pilot.reverseUntil) {
         // Backing up, the tail aims at a point behind on the lane (steering works mirrored in reverse). With anything close behind the
@@ -601,6 +668,12 @@ export const TrafficAI = Game.System(
           states,
         )
         back = Math.max(back, -Math.max(0, room * 0.8 * grip))
+        // Nor off the road's edge, which may bend away behind it.
+        const curve = Ops.tan(chassis.steer) / RIGS[model].wheelbase
+        back = Math.max(
+          back,
+          -speedBack(model, pose, { edge: route.edge, ground, others: [] }, curve),
+        )
         const held = back > -0.5 && Math.abs(speed) < 0.5
         data.input.set(
           held
@@ -721,7 +794,7 @@ export const TrafficAI = Game.System(
         want = Math.min(want, followSpeed(stop.gap, grip, spec.brakes.decel))
       if (dwells) want = 0
       const queued = busesAtStops.some(
-        (bus) => bus.id !== entity.id && queuedBehind(bus.pose, pose),
+        (bus) => bus.id !== entity.id && queuedBehind(bus.pose, pose, QUEUE_REACH),
       )
 
       const holding = want < 0.5 && Math.abs(speed) < 0.5,
@@ -749,16 +822,27 @@ export const TrafficAI = Game.System(
         events.honk.emit({ car: entity.id, model, x: pose.x, y: pose.y })
       if (stuck < STUCK_STEPS) pilot = { ...pilot, stuck }
       else {
-        pilot = { ...pilot, stuck: 0, reverseUntil: step + REVERSE_STEPS, tries: pilot.tries + 1 }
-        const back = { edge: route.edge, forward: !route.forward }
-        // Turn round only when lined up with the route (mid-turn, backing up helps it round instead), and where there is room.
-        const linedUp = lane.dx * fx + lane.dy * fy > LINED_UP
-        const turn =
-          linedUp &&
-          !LANE_CLASS_SPECS[spec.laneClass].loopsOnly &&
-          roomToTurn(route.edge) &&
+        pilot = { ...pilot, stuck: 0, tries: pilot.tries + 1 }
+        const back = { edge: route.edge, forward: !route.forward },
+          facing = lane.dx * fx + lane.dy * fy
+        // Lined up with its lane, and the last of its queue, it may turn back, never on a oneway road; askew, or half-way round, it
+        // comes round to its lane.
+        const turns =
+          roadOf(route.edge).oneway !== true &&
+          facing > LINED_UP &&
+          !drivers.some((o) => o.id !== entity.id && queuedBehind(pose, o.pose, TAIL_REACH)) &&
           (pilot.tries >= TURN_TRIES || (!leadsToDeadEnd(back, model) && random.next() < 0.5))
-        if (roadOf(route.edge).oneway !== true && turn) {
+        const move =
+          facing < LINED_UP
+            ? turnTo(lane, true)
+            : turns
+              ? turnTo(laneOf(back.edge, back.forward), true)
+              : 0
+        pilot =
+          move === 0
+            ? { ...pilot, reverseUntil: step + REVERSE_STEPS }
+            : { ...pilot, turning: move }
+        if (move !== 0 && turns) {
           route = { ...route, forward: back.forward, side: laneSide(back, model) }
           const after = nextTrafficEdge(
             endNode(route.edge, route.forward),

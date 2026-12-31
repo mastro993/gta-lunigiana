@@ -174,6 +174,7 @@ export const trafficCar = (
         stuck: 0,
         reverseUntil: 0,
         tries: 0,
+        turning: 0,
         stop: -1,
         leaves: 0,
       },

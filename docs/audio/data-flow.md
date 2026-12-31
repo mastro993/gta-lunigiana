@@ -63,7 +63,7 @@ Input (horn) ──────────────────────�
      spinning), on `surface`, `snow` 0…1 how snow-covered the ground is there. The audio ignores
      `snow`; the render lays tyre marks and smoke from it too (slush ruts and white spray on snow).
    - `Honk` (`car`, `model`, `x`, `y`): `TrafficAI` emits it once per stuck episode, when a driver
-     has been held up for `HONK_STEPS` (1.5 s; see [gameplay.md](../gameplay/traffic.md)).
+     has been held up for `HONK_STEPS` (1.5 s; see [Honking](../gameplay/traffic-stuck.md#honking)).
    - `AirBrake` (`car`, `x`, `y`): `TrafficAI` emits it when a bus comes to stand at a bus stop and
      its brakes vent their air ([gameplay.md](../gameplay/traffic.md)).
    - `MeleeSound` (`kind`, `heavy`, `x`, `y`, `z`): `Melee` (`src/sim/systems/melee.ts`) emits it on
