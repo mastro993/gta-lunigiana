@@ -112,18 +112,23 @@ and nowhere farther off (a road's sides and round its vertices, and where it sto
 slant; `ACROSS`: where the edges of two roads on two levels cross, their surfaces blend into a ramp
 with a flat foot along each, and read 0.1 m off, the 5 m one at the SS1's fork by Sarzana, 86257908,
 was no step). Its level is the ground's at its foot, or 2.5 m under the ground over the step where
-that is lower, so whoever stands at its foot meets it and nobody on the road does. The build first
-walks each road meeting the end onto the deck, on its centreline and both verges, from 6 m back to 6
-m on (`waysOnto`): where that walk reaches the deck's top with no step of 1 m or more (`LIFT`), no
-wall stands within a body of it. A verge that takes such a step is walled, though its own walkers
-came onto the deck by it: on the inside of a bend onto the deck it ran 1.1–1.7 m under the road, and
-whoever came out from under the deck was lifted there too, so the user chose the wall over the verge
-(issue #300), at 262912001 too, whose verge issue #246 had opened. The road and its other verge
-still lead on. Nor does one stand on a road at the step's foot, on its level, but where the ground
-over the step covers it 0.7 m or more off its middle (`MIDDLE`), as whoever walks in under that
-ground is lifted onto it: the motorway 520616095 reaches 5 m in under the end of the service bridge
-100468174 (`map.map-test.ts` lets a wall there only with the ground stepping up behind it). And
-never in a tunnel, whose hill covers all of it, out to its bore's walls. Opened wherever a verge
+that is lower, so whoever stands at its foot meets it and nobody on the road does. It stands 0.07 m
+in from the edge (`INSIDE`), as far as rounding its ends to 0.1 m may move them: a few centimetres
+outside it, it pushed whoever stepped down off the path past the end of 314323375 back up onto it.
+An edge that steps at one point alone, such as the tip of a path's round end past its deck
+(1311443757), has a wall half the reading's 0.25 m either side. The build first walks each road
+meeting the end onto the deck, on its centreline and both verges, from 6 m back to 6 m on
+(`waysOnto`): where that walk reaches the deck's top with no step of 1 m or more (`LIFT`), nor one a
+pace off it any way (who crosses an edge at a slant takes more of a step than who walks square to
+it), no wall stands within a body of it. A verge that takes such a step is walled, though its own
+walkers came onto the deck by it: on the inside of a bend onto the deck it ran 1.1–1.7 m under the
+road, and whoever came out from under the deck was lifted there too, so the user chose the wall over
+the verge (issue #300), at 262912001 too, whose verge issue #246 had opened. The road and its other
+verge still lead on. Nor does one stand on a road at the step's foot, on its level, but where the
+ground over the step covers it 0.7 m or more off its middle (`MIDDLE`), as whoever walks in under
+that ground is lifted onto it: the motorway 520616095 reaches 5 m in under the end of the service
+bridge 100468174 (`map.map-test.ts` lets a wall there only with the ground stepping up behind it).
+And never in a tunnel, whose hill covers all of it, out to its bore's walls. Opened wherever a verge
 stood within 2 m of the end instead, the walls let walkers from under the decks up onto them.
 
 The walls under the decks are worked out on the game's ground, as a deck's ends meet it: on the
