@@ -101,7 +101,7 @@ test("a build emits the small overview the page names, and the dev server makes 
     const unbuilt = code.replace("monzone", "cesena")
     assert.equal(plugin("build").transform.call(host, unbuilt, id)?.code, unbuilt, "no maps built")
     assert.equal(warned.length, 1)
-    assert.match(warned[0]!, /cesena\/overview\.png is missing/)
+    assert.match(warned[0]!, /cesena[/\\]overview\.png is missing/)
     assert.equal(plugin("build").transform.call(host, "const a = 1", id), undefined)
     assert.equal(plugin("serve").transform.call(host, code, id), undefined)
 

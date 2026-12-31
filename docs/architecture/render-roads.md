@@ -46,6 +46,20 @@ triangles had no piece of their line over their own ribbon at their centroid, on
 74, on 8: two of them at hairpins of 154° and 157°, where the mitre is clamped and the carriageways
 overlap.
 
+### The ribbon's colour
+
+A ribbon takes the colour of the surface the sim reads its road as (`roadHex` in
+`src/render/lines.ts` over `roadSurface` in `src/sim/map/surface.ts`), so what a player sees is
+what the tyres grip and the steps sound: asphalt dark on the main and residential roads and worn
+on service roads, tracks and paths (`asphalt`, `asphaltWorn`), stone dark (`cobbleDark`), gravel
+light (`stoneLight`), dirt brown (`dirtTrack`) and sand as the beach (`sand`). A flight of steps
+is light stone, as an untagged one (the build's `unpaved`) is drawn, unless OSM tags its treads
+dirt or sand. The minimap draws the roads in the same colours; the full map draws them by class.
+On the build of 2026-12-31 (Lunigiana 22a4ded88494c588), drawn by the drawing's own list of four
+OSM surfaces, 1,145 of the 25,540 roads the sim reads as stone or asphalt were drawn as dirt,
+among them 351 `paving_stones` (the brown bands across Sarzana's paved square), 414 `concrete`,
+124 `paved`, 115 `sett` and 43 `wood` (the piers), and now none are (`road-colours.map-test.ts`).
+
 ### The painted lines
 
 **The painted lines** lie on the ribbon as drawn, or on the road's surface where that stands

@@ -25,7 +25,7 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   that time (`local`), the `Weather` value, its seed and day plan included, and what the rivers
   carry (`flow`, m³/s per km² of catchment). Host code calls the
   sim's pure sky functions on it itself (`conditionsAt`, `sunOver`, `describeWeather`, `regimeAt`,
-  `untilChange`), so the HUD reads the weather as the physics and the sound do; the month's odds
+  `untilChange`), so the HUD reads the weather as the physics and the sound do; the day's odds
   are module content, which the menu reads with `oddsAt` at `place()`'s latitude.
 ## Clock, death and loading screens
 
@@ -56,9 +56,11 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   train, which only slower than 1.5 m/s lets the player out. The touch controls' action button
   shows the prompt's verb (`actionFor` in `src/hud/hud.ts`).
 - Location (`src/hud/location.ts`): the name of the road the player is on or nearest, within 15 m,
-  if it has one (tracks and paths skipped, and a class the build does not emit read as a path, so an
-  unnamed road never borrows a side street's name), and the district disc from `districtAt`. The
-  road is searched among the roads of the player's place (`placeAt`: the tile's vectors, every road
+  if it has one, and the district disc from `districtAt`. Tracks are skipped. A path (footways and
+  pedestrian lanes are paths: Via Buca in Equi Terme) is named by its name alone, never by its ref,
+  which on a CAI path is its trail number; one with no name, or with only a code for one ("291",
+  "37B"), is skipped, so the road beside it is named (`nameable`). A class the build does not emit
+  is never named. The road is searched among the roads of the player's place (`placeAt`: the tile's vectors, every road
   within 32 m of it), with their names from `MAP.roads`, in the whole map's order, so a tie goes to
   the lowest road index, then its first segment; where that place is not in memory, which never
   happens under the player, it names none. It is told the player's `Footing` (`PlayerViewModel.z`,
@@ -177,7 +179,7 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   - Weather (`debug-sky.ts`): Auto and a button for each regime (`REGIME_SPECS`), "Settle now",
     readouts of the regime (and when the day's plan next changes it, `untilChange`), the air, the
     ground, the snow line, the wind and the sky where the player stands, and the weather seed in
-    hex (`seedText`); then an Odds group, an h4 headed with Rome's month ("Odds (October)"), a line
+    hex (`seedText`); then an Odds group, an h4 headed with Rome's date ("Odds (22 October)"), a line
     naming the map's latitude, and one row per `DayOdds` field from `oddsAt` through `oddsReadout`,
     snowfall at the player's ground height ([weather.md](../weather/look.md#the-hud-and-the-dev-menu)).
     Over the paused map a regime sent but not yet taken reads "(on resume)".

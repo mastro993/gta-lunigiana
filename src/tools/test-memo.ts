@@ -29,7 +29,7 @@ import {
   writeFileSync,
 } from "node:fs"
 import { availableParallelism, tmpdir } from "node:os"
-import { join, relative, resolve, sep } from "node:path"
+import { isAbsolute, join, relative, resolve, sep } from "node:path"
 import { run } from "node:test"
 import { spec } from "node:test/reporters"
 import { pathToFileURL } from "node:url"
@@ -54,14 +54,20 @@ const PASSES = 8
 /** Versions of a test file's code whose passes are kept, those that passed last. */
 const VERSIONS = 8
 
-/** What ends the path of a folder read with all that is under it (test-reads.ts). */
+/** What ends the path of a folder read with all that is under it (test-reads.ts), on every system. */
 const UNDER = "/**"
 
-/** What is at `path`: a file's SHA-256, a directory's names (with `UNDER`, of all under it), or that nothing is. */
-const stateOf = (path: string): string => {
+/** The path a read names, from `root`, and whether it is a folder's with all under it: `UNDER` comes off first, as resolving the path would turn it into `\**` on Windows. */
+const located = (read: string, root = ""): readonly [path: string, under: boolean] => {
+  const under = read.endsWith(UNDER)
+  return [resolve(root, under ? read.slice(0, -UNDER.length) : read), under]
+}
+
+/** What is at `path`: a file's SHA-256, a directory's names (`under`, of all under it), or that nothing is. */
+const stateOf = (path: string, under: boolean): string => {
   try {
-    if (path.endsWith(UNDER))
-      return `under ${digest(readdirSync(path.slice(0, -UNDER.length), { recursive: true, encoding: "utf8" }).sort())}`
+    if (under)
+      return `under ${digest(readdirSync(path, { recursive: true, encoding: "utf8" }).sort())}`
     if (statSync(path).isDirectory()) return `dir ${digest(readdirSync(path).sort())}`
     return createHash("sha256").update(readFileSync(path)).digest("hex")
   } catch {
@@ -69,13 +75,12 @@ const stateOf = (path: string): string => {
   }
 }
 
-/** When what is at `path` last changed, ms: with `UNDER`, the newest change of a folder under it. */
-const changedAt = (path: string): number => {
-  if (!path.endsWith(UNDER)) return statSync(path).ctimeMs
-  const top = path.slice(0, -UNDER.length)
+/** When what is at `path` last changed, ms: `under`, the newest change of a folder under it. */
+const changedAt = (path: string, under: boolean): number => {
+  if (!under) return statSync(path).ctimeMs
   return Math.max(
-    statSync(top).ctimeMs,
-    ...readdirSync(top, { recursive: true, withFileTypes: true })
+    statSync(path).ctimeMs,
+    ...readdirSync(path, { recursive: true, withFileTypes: true })
       .filter((at) => at.isDirectory())
       .map((at) => statSync(join(at.parentPath, at.name)).ctimeMs),
   )
@@ -88,7 +93,7 @@ export const states = (root: string) => {
     digest(
       paths.map((path) => {
         let state = known.get(path)
-        if (state === undefined) known.set(path, (state = stateOf(resolve(root, path))))
+        if (state === undefined) known.set(path, (state = stateOf(...located(path, root))))
         return state
       }),
     )
@@ -115,18 +120,20 @@ export const readsOf = (
   for (const line of new Set(lines)) {
     if (line === ">" || line === "<") continue
     const own = line.startsWith("@"),
-      path = resolve(own || line.startsWith("&") ? line.slice(1) : line),
-      at = relative(root, path).split(sep).join("/")
+      [path, under] = located(own || line.startsWith("&") ? line.slice(1) : line),
+      // the root itself is ".", so that it can take `UNDER`
+      at = relative(root, path).split(sep).join("/") || "."
     // The recorder is no part of the test.
     if (at === "src/tools/test-reads.ts") continue
     // A test's own temporary files, but not a checkout's that lies among them, and node's own (its
     // compile cache).
-    const outside = at.startsWith("..")
+    // On Windows a path on another drive has no relative one.
+    const outside = at.startsWith("..") || isAbsolute(at)
     if (outside && temp.some((dir) => path.startsWith(dir))) continue
-    if (path.includes("/node_modules/.cache/")) continue
-    const key = outside ? path : at
+    if (path.includes(`${sep}node_modules${sep}.cache${sep}`)) continue
+    const key = (outside ? path : at) + (under ? UNDER : "")
     try {
-      if (changedAt(path) > since) return { why: `${key} changed as it ran` }
+      if (changedAt(path, under) > since) return { why: `${key} changed as it ran` }
     } catch {
       // Nothing there: its absence is what the test read.
     }
@@ -239,7 +246,10 @@ if (import.meta.main) {
   }
   // Before any code is read: an edit between a test's hash and its run is one made as it ran.
   const since = Date.now()
-  const files = globSync(positionals, { cwd: ROOT }).sort(),
+  // `/`-separated, as `keep` names a file and the passes hold it: the glob gives `\` on Windows.
+  const files = globSync(positionals, { cwd: ROOT })
+      .map((file) => file.split(sep).join("/"))
+      .sort(),
     [shard, of] = (values.shard ?? "1/1").split("/").map(Number),
     store = storeDir(),
     kept = store === undefined ? undefined : passStore(join(store, "tests"))

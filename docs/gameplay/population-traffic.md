@@ -163,8 +163,8 @@ road (the map has no town boundary). The decree's summer Fridays and Saturdays a
 ### Parked cars
 
 The parked cars stand round the player, on the map's parked spots: `PopulateParked`
-(`systems/populate-parked.ts`) keeps them every 0.5 s, and `SpawnWorld` parks those round the start
-(`src/sim/population/parked.ts` decides which).
+(`systems/populate-parked.ts`) keeps them every 0.5 s and the step the player jumps, and
+`SpawnWorld` parks those round the start (`src/sim/population/parked.ts` decides which).
 
 #### Which spots and which cars
 
@@ -223,6 +223,17 @@ gets it, unless a vehicle's body, or a person or an animal within 1 m (`ROOM`), 
 car that parks there, a Panda in another model's place measured as the Panda (`asParked`): it is
 tried again every 0.5 s.
 
+#### After a jump
+
+The step the player jumps (comes back at the start after a death, or a dev teleport puts them
+elsewhere: a `Jump`), the spots fill at once, and out of view means out of the view from where
+they stood before it: the spots within 90 m of where they land fill too, unless they lay within
+90 m of where they stood, as setup fills those round the start. Back at the start after a death
+900 m away, the step the player stands there again its spots hold the cars setup parked there (seed
+2: 12 within 300 m, an Ape 50 m off among them); a teleport 40 m down the street leaves a spot the
+player saw empty, empty. Only 3 spots lie within 90 m of the start, and seeds 1 to 12 park one car
+on them in 5 of the 12.
+
 #### Going
 
 A car still as it was parked goes once the player is more than 400 m away (`PARKING.despawn`), and
@@ -249,7 +260,5 @@ the start's 08:00 on a working day, 2026-12-12; 24 and 10 when the traffic was 1
 
 #### Limits
 
-After a jump (`Respawn` at the start, a dev teleport) the spots within 90 m of the player stay empty
-until it is 90 m away from them; back at the start after a death, Monzone's street holds only the
-cars that stayed. A car a flood floats off its spot, or a blast shoves, stays for good like any
-touched car, and its spot holds nothing while it stands.
+A car a flood floats off its spot, or a blast shoves, stays for good like any touched car, and its
+spot holds nothing while it stands.
