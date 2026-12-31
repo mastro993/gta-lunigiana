@@ -20,7 +20,6 @@ import type { Object3D } from "three"
 
 import { forwardSpeed, wrapAngle } from "../sim/body.ts"
 import { destroyed } from "../sim/damage.ts"
-import { brakePedal } from "../sim/drivetrain.ts"
 import {
   Animal,
   Autopilot,
@@ -74,7 +73,7 @@ import { Animals, People, Vehicles } from "./registries.ts"
 import type { SeeThrough } from "./sightline.ts"
 import type { SkyHost } from "./sky/host.ts"
 import { beamOf, PlaceTrains, SyncTrains, Trains } from "./train.ts"
-import { blinkLit, signalOf } from "./vehicle-lamps.ts"
+import { blinkLit, brakeLampOf, signalOf } from "./vehicle-lamps.ts"
 
 export { RenderClock } from "./clock.ts"
 export { Crossings } from "./crossings.ts"
@@ -402,7 +401,7 @@ const SpreadPools = Game.System(
  * rivers carry and how dry the woods are, the steps' lightning, and the cars and trains with their lamps on, switching every
  * car's and train's lamps: on in traffic, in an AI train and in the player's car or train, off when
  * parked or left or its engine is dead. A running car's brake lamps shine while its throttle is against its motion
- * (`brakePedal`), and a traffic car's indicators blink toward its turn (render/vehicle-lamps). After `sky.sky()`, which empties
+ * (`brakeLampOf`), and a traffic car's indicators blink toward its turn (render/vehicle-lamps). After `sky.sky()`, which empties
  * the sky's list of lit cars, and after the placing systems, so the cars and trains stand where they are drawn; a train's beam
  * leaves its leading nose.
  */
@@ -470,19 +469,20 @@ const DrawSky = Game.System(
         on && route !== undefined && pilot !== undefined
           ? signalOf(node.signal, route, { edge: pilot.next, forward: pilot.nextForward }, pose)
           : undefined
+      const speed = forwardSpeed(data.motion.get(), pose.angle),
+        brake = (node.brake = on
+          ? brakeLampOf(node.brake, data.input.get().throttle, speed, now)
+          : undefined)
       node.setLamps(
-        on
-          ? {
-              brake: brakePedal(
-                data.input.get().throttle,
-                forwardSpeed(data.motion.get(), pose.angle),
-              ),
+        brake === undefined
+          ? undefined
+          : {
+              brake: brake.lit,
               blink:
                 node.signal !== undefined && blinkLit(now, entity.id, sky.reduced())
                   ? node.signal.side
                   : undefined,
-            }
-          : undefined,
+            },
       )
       if (on)
         sky.car({

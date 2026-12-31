@@ -671,6 +671,44 @@ test("brake lamps: a traffic car braking lights them, noon or night (the materia
     )
 })
 
+test("brake lamps: a traffic car driving on down Via Cesare Battisti holds them through its pedal's brief dabs, changing them at most 3 times a second", () => {
+  const { runtime, vehicles } = drawing(42)
+  assert.ok(
+    runtime.tick(setup).ok &&
+      runtime.tick(
+        stage(door(along(-40)), { traffic: [battistiTraffic(0x1d2b4f, ON_BATTISTI, 8)] }),
+      ).ok,
+  )
+  let pedals = 0,
+    pedal = false,
+    lit = false,
+    shownChanges = 0,
+    worst = 0
+  const changes: Array<number> = []
+  for (let frame = 0; frame < 600; frame++) {
+    assert.ok(runtime.tick(update).ok && runtime.tick(render).ok)
+    const seen = runtime.inspect(World).vehicles[0]!,
+      now = frame / 60,
+      pressed = brakePedal(seen.input.throttle, forwardSpeed(seen, seen.angle))
+    if (pressed !== pedal) pedals++
+    pedal = pressed
+    const shown = vehicles.get(seen.id)!.brake?.lit ?? false
+    if (shown !== lit) {
+      shownChanges++
+      changes.push(now)
+      while (changes[0]! <= now - 1) changes.shift()
+      worst = Math.max(worst, changes.length)
+    }
+    lit = shown
+  }
+  assert.ok(shownChanges > 0, "it brakes on the way: they light")
+  assert.ok(
+    shownChanges < pedals,
+    `${shownChanges} brake lamp changes for the pedal's ${pedals}: held through the dabs`,
+  )
+  assert.ok(worst <= 3, `${worst} brake lamp changes within a second`)
+})
+
 test("indicators: a traffic car nearing a junction it turns left at blinks its left indicators; no shader or light is added", () => {
   const { runtime, vehicles, scene, sky } = drawing(42)
   const approach = straightOn(BATTISTI),
@@ -702,7 +740,11 @@ test("indicators: a traffic car nearing a junction it turns left at blinks its l
   for (let frame = 0; frame < 60; frame++) {
     assert.ok(runtime.tick(update).ok && runtime.tick(render).ok)
     const node = vehicles.get(runtime.inspect(World).vehicles[0]!.id)!
-    assert.deepEqual(node.signal, { node: junction, side: "left" }, `frame ${frame}`)
+    assert.deepEqual(
+      { node: node.signal?.node, side: node.signal?.side },
+      { node: junction, side: "left" },
+      `frame ${frame}`,
+    )
     shown.add(node.lamps.material as Material)
   }
   const lit = new Set<Material>(

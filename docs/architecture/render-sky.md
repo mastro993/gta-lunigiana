@@ -195,27 +195,38 @@ body and foot are solid, a pole lamp's grey pole and bracket too; the glass glow
 #### Vehicle lamps
 
 **Vehicle lamps** (`vehicle-lamps.ts`): each model's head lamps, tail lamps and four amber
-indicators (under the outer half of each head and tail lamp, or either side of a single middle one)
-are one shared child mesh of the body (the Ape and the truck have them too), never disposed with a
-node, each vertex marked with its lamp (`lamp`: head, tail, left or right, `LAMP_ROLE`). `DrawSky`
-gives each car one of `vehicleLampMaterials` each frame: `off` when it is parked or left or its
-engine is dead (`destroyed`), else `lit({ brake, blink })`, one of six, all one program. A lit car's
-head lamps shine at night and its tail lamps at 0.25 of a lit lamp; while its throttle is against
-its motion past `BRAKING` (0.5 m/s, `brakePedal`, the physics' brake pedal) its tail lamps shine
-full, by day too, four times as bright at night. The handbrake alone and the pedal up light none.
-Unlit, its indicators are dark glass (× 0.25, as an unlit signal lamp is): at the 0.7 of its other
-lamps an unlit amber one showed (203, 125, 36) at noon beside a lit one's (255, 159, 48), and the
-blink barely read by day.
+indicators (under the outer half of each head and tail lamp, or either side of a single middle one;
+the van's front ones outboard of its head lamps, which sit on its bumper) are one shared child mesh
+of the body (the Ape and the truck have them too), never disposed with a node, each vertex marked
+with its lamp (`lamp`: head, tail, left or right, `LAMP_ROLE`). `DrawSky` gives each car one of
+`vehicleLampMaterials` each frame: `off` when it is parked or left or its engine is dead
+(`destroyed`), else `lit({ brake, blink })`, one of six, all one program. A lit car's head lamps
+shine at night and its tail lamps at 0.25 of a lit lamp; while its brake lamps show they shine
+full, by day too, four times as bright at night.
+
+The brake lamps (`brakeLampOf`, kept on `VehicleNode.brake`) show the brake pedal: the throttle
+against the motion past `BRAKING` (0.5 m/s, `brakePedal`, the physics' own), by more than 0.05. A
+traffic driver's pedal is proportional to the speed it wants, so it dithers about naught as it holds
+its speed, and dabs on and off through a corner: the lamps stay dark through the dither, stay lit
+0.5 s after the pedal's last press, and show no change within 0.35 s of their last, so they change
+at most 3 times in any second (WCAG 2.3.1). From dark they light the frame the pedal goes down. The
+handbrake alone and the pedal up light none.
+
+Unlit, a car's indicators are dark glass (× 0.25, as an unlit signal lamp is): at the 0.7 of its
+other lamps an unlit amber one showed (203, 125, 36) at noon beside a lit one's (255, 159, 48), and
+the blink barely read by day.
 
 A traffic car signals (`signalOf`) within 30 m of the junction its edge ends at (a node where three
 traffic edges or more meet, not a bend in one road) when its next edge (`Autopilot.next`) turns off
-by more than 30°, toward that side. Its route moves on a few metres short of the node, so it keeps
-that signal (`VehicleNode.signal`) until its heading is within 0.2 rad of its new edge or it is 20 m
-down it. Only the next edge is chosen, so it signals from its last edge before the junction, at most
-about 25 m off. The indicators blink every 0.75 s (80 a minute), lit half of it, so a texel changes
-2.7 times a second, under the 3 of WCAG 2.3.1; each car's blink is staggered by its id, and under
-reduced motion they glow steadily. The player's car has no indicator key. No light is added: the
-bloom gives the glow.
+by more than 30°, toward that side. It keeps that signal (`VehicleNode.signal`, with the heading of
+the lane it leaves by) while it is within 30 m of the junction and its heading is still more than
+0.2 rad off that lane, on the signalled side, whatever edges its route moves on to: the route moves
+on within 4 m of a node and can hop past a short exit edge mid-turn, so the next junction's turn
+signals only once this one is made. Only the next edge is chosen, so it signals from its last edge
+before the junction, at most about 25 m off. The indicators blink every 0.75 s (80 a minute), lit
+half of it, so a texel changes 2.7 times a second, under the 3 of WCAG 2.3.1; each car's blink is
+staggered by its id, and under reduced motion they glow steadily. The player's car has no indicator
+key. No light is added: the bloom gives the glow.
 
 #### A train's windows
 
@@ -238,7 +249,7 @@ vehicle's by what it shows), not `#define`s, so all ten lamp materials (the trai
 and a lamp lit for the first time compiles nothing (`uniforms.test.ts`). By day a lit signal
 lamp is its colour × (0.7 × ambient + 3), past full brightness, so the present pass dims it whole and
 keeps its hue: a lit red lamp shows (255, 72, 63) on screen at noon and at night alike. An unlit
-one is dark glass, × 0.25 × ambient (a car's unlit lamp keeps the 0.7 of its paint): a
+one is dark glass, × 0.25 × ambient (a car's unlit head and tail lamps keep the 0.7 of its paint, its indicators are dark glass too): a
 trailing cab's unlit head lamps show (134, 132, 127) at noon, where at 0.7 they showed (199,
 197, 189), a white dot as bright as a lit one (255, 252, 242). No light is added: a train's beam
 borrows the headlight pool, and the crossings' lights are emissive only.

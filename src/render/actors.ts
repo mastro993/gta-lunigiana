@@ -29,7 +29,7 @@ import { DRAW_ORDER } from "./order.ts"
 import { PALETTE } from "./palette.ts"
 import { type LampsLit, vehicleLampMaterials } from "./sky/glow.ts"
 import { SKY_UNIFORMS } from "./sky/uniforms.ts"
-import { lampsOf, type Signal } from "./vehicle-lamps.ts"
+import { type BrakeLamp, lampsOf, type Signal } from "./vehicle-lamps.ts"
 
 const box = (
   w: number,
@@ -383,6 +383,8 @@ export class VehicleNode extends ActorNode {
   readonly lamps: Mesh
   /** The turn its indicators signalled last frame (render/vehicle-lamps `signalOf`), kept until it has turned. */
   signal: Signal | undefined
+  /** What its brake lamps showed last frame (render/vehicle-lamps `brakeLampOf`), held so they never flicker. */
+  brake: BrakeLamp | undefined
   constructor(model: VehicleModel, paint: number, geometry: BufferGeometry, material: Material) {
     super(geometry, material)
     this.model = model

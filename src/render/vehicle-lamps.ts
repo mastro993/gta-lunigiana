@@ -1,7 +1,7 @@
 /**
  * A vehicle's lamps: each model's head, tail and indicator lamps, one shared geometry whose vertices say which lamp they are
  * (`LAMP_ROLE`), and what they show each frame. A running vehicle (traffic, the player's car, its engine alive) lights its head
- * and tail lamps at night, its brake lamps while the throttle is against its motion (`brakePedal`), and a traffic car blinks
+ * and tail lamps at night, its brake lamps while the throttle is against its motion (`brakeLampOf`), and a traffic car blinks
  * its indicators toward the turn it takes at the junction ahead until it has turned (`signalOf`). The materials are in
  * `sky/glow.ts`, all one program.
  *
@@ -10,6 +10,7 @@
 import { BoxGeometry, type BufferGeometry, Float32BufferAttribute } from "three"
 
 import { wrapAngle } from "../sim/body.ts"
+import { brakePedal } from "../sim/drivetrain.ts"
 import { isTrafficEdge } from "../sim/edges.ts"
 import { graph } from "../sim/map/index.ts"
 import { alongLane, endNode, laneOf, type Step } from "../sim/route.ts"
@@ -23,7 +24,7 @@ const AMBER = 0xe8902a
 
 /**
  * When a traffic car signals: from `reach` m before the junction its edge ends at, when its next edge turns off by more than
- * `turn` rad, and on past it while its heading is still more than `straight` rad off its new edge, within `past` m of the
+ * `turn` rad, and on while its heading is still more than `straight` rad off the lane it leaves by, within `reach` m of the
  * junction. The indicators blink once every `period` s, lit half of it: 80 a minute, so a texel changes 2.7 times a second,
  * under the 3 of WCAG 2.3.1.
  */
@@ -31,9 +32,42 @@ export const SIGNAL = {
   reach: 30,
   turn: Math.PI / 6,
   straight: 0.2,
-  past: 20,
   period: 0.75,
 } as const
+
+/**
+ * When the brake lamps show. The pedal counts past `press` (a traffic driver's pedal dithers about naught as it holds its
+ * speed); the lamps stay lit `hold` s after its last press (through a corner's brief dabs), and show no change within `dwell`
+ * s of their last, so they change at most 3 times in any second (WCAG 2.3.1).
+ */
+const BRAKE_LAMP = { press: 0.05, hold: 0.5, dwell: 0.35 } as const
+
+/** What a vehicle's brake lamps show: lit or not, since when, and when the brake pedal was last pressed (sim s). */
+export interface BrakeLamp {
+  readonly lit: boolean
+  readonly since: number
+  readonly pressed: number
+}
+const DARK: BrakeLamp = { lit: false, since: -Infinity, pressed: -Infinity }
+
+/**
+ * What a vehicle's brake lamps show at `now` (sim s), its pedal `throttle` and its forward `speed` (m/s), having shown `was`:
+ * the brake pedal (`brakePedal`) past `BRAKE_LAMP.press` lights them, held and kept from flickering as `BRAKE_LAMP` says.
+ */
+export const brakeLampOf = (
+  was: BrakeLamp | undefined,
+  throttle: number,
+  speed: number,
+  now: number,
+): BrakeLamp => {
+  const shown = was ?? DARK,
+    pressed =
+      brakePedal(throttle, speed) && Math.abs(throttle) >= BRAKE_LAMP.press ? now : shown.pressed,
+    lit = now - pressed < BRAKE_LAMP.hold
+  if (lit === shown.lit || now - shown.since < BRAKE_LAMP.dwell)
+    return pressed === shown.pressed ? shown : { ...shown, pressed }
+  return { lit, since: now, pressed }
+}
 
 /** A lamp box on a front or back face: centre x, bottom y, z (its centre's offset to the right, m), width and height. */
 interface Lamp {
@@ -43,12 +77,19 @@ interface Lamp {
   readonly w: number
   readonly h: number
 }
-/** A model's head lamps (on its front face) and tail lamps (on its back face): a pair at ±z, or one in the middle at z 0. */
+/**
+ * A model's head lamps (on its front face) and tail lamps (on its back face): a pair at ±z, or one in the middle at z 0. Its
+ * right front indicator, where the one under its head lamp would be hidden (`indicatorsBy` places the rest).
+ */
 interface Lamps {
   readonly head: Lamp
   readonly tail: Lamp
+  readonly frontIndicator?: Lamp
 }
 const lamp = (x: number, y: number, z: number, w: number, h: number): Lamp => ({ x, y, z, w, h })
+
+/** An indicator's size (m): at least this wide, and this tall, a texel or more at every zoom; it stands this far under its lamp. */
+const INDICATOR = { w: 0.1, h: 0.1, gap: 0.02 } as const
 
 /** Head and tail lamps per model, standing 3 cm proud of the body. */
 const VEHICLE_LAMPS = {
@@ -104,12 +145,20 @@ const VEHICLE_LAMPS = {
       tail: lamp(-l / 2, 0.78, w * 0.34, 0.36, 0.12),
     }
   },
-  // Low head lamps; tall, narrow tail lamps up the rear corners.
+  // Low head lamps, on the bumper, so the front indicators stand outboard of them; tall, narrow tail lamps up the rear corners.
   van: () => {
-    const { length: l, width: w } = VEHICLES.van
+    const { length: l, width: w } = VEHICLES.van,
+      head = lamp(l / 2, 0.72, w * 0.34, 0.34, 0.16)
     return {
-      head: lamp(l / 2, 0.72, w * 0.34, 0.34, 0.16),
+      head,
       tail: lamp(-l / 2, 0.85, w * 0.45, 0.14, 0.6),
+      frontIndicator: lamp(
+        l / 2,
+        0.75,
+        head.z + head.w / 2 + INDICATOR.gap + INDICATOR.w / 2,
+        INDICATOR.w,
+        INDICATOR.h,
+      ),
     }
   },
   // Head lamps in the bonnet's nose, over the front weight; tail lamps under the back of the rear wings, clear of the wheels.
@@ -138,15 +187,12 @@ const VEHICLE_LAMPS = {
   },
 } as const satisfies Record<VehicleModel, () => Lamps>
 
-/** An indicator's size (m): at least this wide, and this tall, a texel or more at every zoom; it stands this far under its lamp. */
-const INDICATOR = { w: 0.1, h: 0.1, gap: 0.02 } as const
-
 /**
  * The indicators beside `lamp` on a `width` m wide model: under the outer half of each lamp of a pair, or either side of a
  * middle one, in its face's plane. Right first.
  */
-const indicatorsBy = (at: Lamp, width: number): readonly [Lamp, Lamp] => {
-  const right =
+const indicatorsBy = (at: Lamp, width: number): readonly [Lamp, Lamp] =>
+  pair(
     at.z === 0
       ? lamp(at.x, at.y, width * 0.45 - INDICATOR.w, INDICATOR.w, INDICATOR.h)
       : lamp(
@@ -155,9 +201,10 @@ const indicatorsBy = (at: Lamp, width: number): readonly [Lamp, Lamp] => {
           at.z + at.w / 2 - Math.max(at.w / 2, INDICATOR.w) / 2,
           Math.max(at.w / 2, INDICATOR.w),
           INDICATOR.h,
-        )
-  return [right, { ...right, z: -right.z }]
-}
+        ),
+  )
+/** The right indicator `right` and its mirror on the left. Right first. */
+const pair = (right: Lamp): readonly [Lamp, Lamp] => [right, { ...right, z: -right.z }]
 
 /** `at`'s boxes (a pair, or one at z 0) painted `hex`, each vertex marked `role`; `mirror` false keeps only the one at `at.z`. */
 const boxes = (at: Lamp, hex: number, role: number, mirror = true): Array<BufferGeometry> =>
@@ -175,18 +222,19 @@ const boxes = (at: Lamp, hex: number, role: number, mirror = true): Array<Buffer
 
 /** A model's lamps, each vertex marked with its role: white head lamps, red tail lamps, amber indicators front and back. */
 const lampPieces = (model: VehicleModel): Array<BufferGeometry> => {
-  const { head, tail } = VEHICLE_LAMPS[model](),
+  const lamps: Lamps = VEHICLE_LAMPS[model](),
+    { head, tail } = lamps,
     { width } = VEHICLES[model]
   return [
     ...boxes(head, PALETTE.marbleWhite, LAMP_ROLE.head),
     ...boxes(tail, PALETTE.signalRed, LAMP_ROLE.tail),
-    ...[head, tail].flatMap((at) => {
-      const [right, left] = indicatorsBy(at, width)
-      return [
-        ...boxes(right, AMBER, LAMP_ROLE.right, false),
-        ...boxes(left, AMBER, LAMP_ROLE.left, false),
-      ]
-    }),
+    ...[
+      lamps.frontIndicator === undefined ? indicatorsBy(head, width) : pair(lamps.frontIndicator),
+      indicatorsBy(tail, width),
+    ].flatMap(([right, left]) => [
+      ...boxes(right, AMBER, LAMP_ROLE.right, false),
+      ...boxes(left, AMBER, LAMP_ROLE.left, false),
+    ]),
   ]
 }
 
@@ -208,17 +256,20 @@ const sideOf = (from: number, to: number, within: number): "left" | "right" | un
   return Math.abs(turn) <= within ? undefined : turn > 0 ? "left" : "right"
 }
 
-/** A traffic car's indicators: the junction (graph node) it signals a turn at, and toward which side. */
+/** A traffic car's indicators: the junction (graph node) it signals a turn at, toward which side, and the heading it leaves by. */
 export interface Signal {
   readonly node: number
   readonly side: "left" | "right"
+  /** The heading of the lane the turn leaves the junction by (rad, CCW from east). */
+  readonly exit: number
 }
 
 /**
- * What a traffic car on `route` at `at`, its `next` edge chosen, signals now, having signalled `was` the frame before: within
- * `SIGNAL.reach` m of the junction its edge ends at, a turn onto its next edge by more than `SIGNAL.turn`; once its route has moved
- * on past that junction (a few metres short of the node), the same turn, until its heading is within `SIGNAL.straight` of its new
- * edge or it is `SIGNAL.past` m down it. None at a bend that is no junction, nor going on about straight.
+ * What a traffic car on `route` at `at`, its `next` edge chosen, signals now, having signalled `was` the frame before. A turn
+ * it signalled holds until it is made: while the car is within `SIGNAL.reach` m of that junction and its heading is still more
+ * than `SIGNAL.straight` rad off the exit, on the signalled side, whatever edges its route has moved on to. Otherwise, within
+ * `SIGNAL.reach` m of the junction its edge ends at, a turn onto its next edge by more than `SIGNAL.turn`. None at a bend that
+ * is no junction, nor going on about straight.
  */
 export const signalOf = (
   was: Signal | undefined,
@@ -226,21 +277,19 @@ export const signalOf = (
   next: Step,
   at: { readonly x: number; readonly y: number; readonly angle: number },
 ): Signal | undefined => {
-  const lane = laneOf(route.edge, route.forward),
-    along = alongLane(lane, at.x, at.y),
-    heading = Math.atan2(lane.dy, lane.dx),
-    node = endNode(route.edge, route.forward)
-  if (lane.length - along <= SIGNAL.reach && junction(node)) {
-    const after = laneOf(next.edge, next.forward),
-      side = sideOf(heading, Math.atan2(after.dy, after.dx), SIGNAL.turn)
-    if (side !== undefined) return { node, side }
-  }
-  const turning =
+  if (
     was !== undefined &&
-    was.node === endNode(route.edge, !route.forward) &&
-    along <= SIGNAL.past &&
-    sideOf(at.angle, heading, SIGNAL.straight) === was.side
-  return turning ? was : undefined
+    Math.hypot(at.x - graph.nodeX(was.node), at.y - graph.nodeY(was.node)) <= SIGNAL.reach &&
+    sideOf(at.angle, was.exit, SIGNAL.straight) === was.side
+  )
+    return was
+  const lane = laneOf(route.edge, route.forward),
+    node = endNode(route.edge, route.forward)
+  if (lane.length - alongLane(lane, at.x, at.y) > SIGNAL.reach || !junction(node)) return undefined
+  const after = laneOf(next.edge, next.forward),
+    exit = Math.atan2(after.dy, after.dx),
+    side = sideOf(Math.atan2(lane.dy, lane.dx), exit, SIGNAL.turn)
+  return side === undefined ? undefined : { node, side, exit }
 }
 
 /**
