@@ -30,12 +30,15 @@ the raster SHA-256. `loadGeoDtm` rejects incorrect CRS, incomplete coverage and 
 heights instead of inventing terrain.
 
 Arpae Emilia-Romagna's [sub-basins of the surface water
-bodies](https://dati.arpae.it/dataset/sottobacini-dei-corpi-idrici-superficiali-di-cui-al-p-di-g-2021)
+bodies](https://servizi-gis.arpae.it/server/rest/services/Geoportal/ACQUESuperficiali/MapServer/24)
 (Sottobacini dei corpi idrici superficiali, Piano di gestione 2021) are accepted under their CC BY
 4.0 licence for the catchments the rivers bring from beyond the map ([Rivers from beyond the
-map](#rivers-from-beyond-the-map)). `OFF_MAP` lists the figures drawn from them, so no input file
-holds them. The Autorità di bacino distrettuale del Po's 2025 monograph on the Savio (CC BY 4.0) is
-left out: its 639.6 km² at San Carlo stand over the Annali idrologici's 585.8.
+map](#rivers-from-beyond-the-map)). The map service states no licence: the dataset's page in Arpae's
+open data catalogue did ([its copy of April
+2026](https://web.archive.org/web/20260412055245/https://dati.arpae.it/dataset/arpa_acq_superficiali_bacini_dq60_pdg_21)),
+and the catalogue no longer lists it. `OFF_MAP` lists the figures drawn from the sub-basins' areas,
+so no input file holds them. The Autorità di bacino distrettuale del Po's 2025 monograph on the
+Savio (CC BY 4.0) is left out: its 639.6 km² at San Carlo stand over the Annali idrologici's 585.8.
 
 ## Excluded sources
 
