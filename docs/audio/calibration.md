@@ -8,8 +8,9 @@
   in the catalogue (`LEVELS.thunder` also stands `aloft`: 154 dB(A), `rMin` 300 m, no ground
   effect; `ROLLING` is a train's wheels per metre of train, at 130 km/h).
   Every synth peaks near 0.5 (−6 dBFS) at the loudest params it is meant for and scales itself
-  with its physical params: an engine idles 17–26 dB (RMS) under full load at the redline, tyres
-  follow the rolling law, a crash its speed. The level in the table is the one at that peak.
+  with its physical params: an engine idles 17–26 dB (RMS, 23–29 A-weighted) under full load at
+  the redline, tyres follow the rolling law, a crash its speed. The level in the table is the one
+  at that peak.
   `talk` and `yell` are a man's: `speechLevel` puts a woman's or a child's 3 dB under talking and
   7 dB under yelling (`SOFTER`; Pearsons, Bennett and Fidell 1977 measured women and children at
   55 and 82 dB(A) against men's 58 and 89).
@@ -19,8 +20,10 @@
   in a downpour. `windDb`, `rainDb` and
   `roofDb` (here), `cricketsQuiet` (`synth/nature.ts`), `cicadasQuiet` (`synth/cicadas.ts`),
   `rainQuiet` (`synth/rain.ts`, the drops' kinetic energy), `thunderQuiet` (`synth/thunder.ts`, the
-  air on its way), `WALK_DB` (`synth/steps.ts`), `engineQuiet` (`synth/engine.ts`, the engine's gain
-  law: 11 dB under at idle, none at the redline under full load, 2 dB more at full damage),
+  air on its way), `WALK_DB` (`synth/steps.ts`), `engineQuiet` (`synth/engine.ts`, A-weighted:
+  the engine's gain law, 11 dB under at idle, and what its filters and its light drive take,
+  measured per model (`FILTERED`), so 23–29 dB under idling with no load, none at the redline under
+  full load, 2 dB more at full damage),
   `clunkQuiet` (`synth/impacts.ts`), `crashQuiet` (`synth/crash/index.ts`, the crash's level law: 18
   dB under at a 2 m/s bump, none at the 15 m/s reference, 6 dB over from about 30 m/s, 2 dB more for
   a ringing guard rail or sheet wall), `breakQuiet` (`synth/breaks.ts`, a fence or a hedge giving
@@ -187,12 +190,12 @@ before the pan, and a panned one lower):
   0.5–0.8 s), against the wreck's −14.2 to −14.6 (7.1–7.3 dB) and a 12 m/s Panda's −15.5 to −17.3.
 - a settled storm at the spawn (5 mm/h) reads a median of −29.5 dBFS (loudest −23.9), about
   10 dB over a dry day, as `rainDb` says it should.
-- a train, from the spawn in Monzone (`?seed=1`, the director's gains recorded in the game): the
-  ATR 220 idling at the station, its near power pack at −39 dB and the far one at −50.6; Via
-  Riolo's bell, 81 m off, at −38.9 dB for the 19 s it rang (the warning and the arms coming down);
-  then the train pulling away, its power packs rising to −26.5 dB and its wheels to −22.9 as it
-  passed, under −60 dB 20 s later. The meter read −35 to −41 dBFS meanwhile, the street's traffic
-  and the Lucido as loud.
+- a train, from the spawn in Monzone (`?seed=1`, the director's gains recorded in the game for
+  130 s): the ATR 220 idling at the station is masked, its power packs 24 dB under their nominal
+  (`engineQuiet`); Via Riolo's bell, 81 m off, at −38.9 dB for the 19 s it rang (the warning and
+  the arms coming down); then the train pulling away, its power packs held from 56 s in and rising
+  to −26 dB, its wheels from 7 s later to −22 dB as it passed, all released by 111 s. The meter's
+  median read −40.2 dBFS, the street's traffic and the Lucido as loud.
 
 ## The weather and the limiter
 

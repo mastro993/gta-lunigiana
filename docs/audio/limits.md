@@ -16,10 +16,9 @@
   20–30.
 - **The own engine's range** is the voice's: idle to the redline under full load spans 17–26 dB
   (RMS), so with the cabin idling near −29 to −31 dBFS the Giulia peaks near −10.6 pulling away.
-- **Engines mask and rank by their gain law only.** Masking and the voice caps count an idling
-  engine 11 dB under full load at the redline (`engineQuiet`), but the synth plays it 17–26 dB
-  quieter (the filters closing take the rest), so an idling car is culled a little later than
-  it should be.
+- **A worn engine masks as new.** Masking and the voice caps count what damage takes off an
+  engine's gain (`engineQuiet`), not its duller tone (`WORN.dull`), so a battered car is culled a
+  little later than it should be.
 - **A clunk's level is estimated.** The suspension bottoming out plays at 85 dB(A) at 1 m at
   5 m/s, a guess with no recording measured; nor does it depend on the model beyond the truck's
   lower bump stops.
@@ -236,7 +235,7 @@ Where to tune:
 | `src/sim/map/struck.ts` | what a wall hit struck: the barriers that count and the reach and slack of the search (shared with the crash debris) |
 | `src/sim/map/surface.ts` | surfaces: the road surface names, the cover each surface is, the verge (shared with the tyres' grip) |
 | `src/audio/places.ts`, `src/audio/places/animals.ts`, `src/audio/places/water.ts` | wall materials, ambience (its trees: `TREED`) and its block cache, street probes, the echo search and the rock's reflection loss, bells; farm dogs, bird trees and owl territories (`places/animals.ts`, which `places.ts` re-exports); water power, fountains and the Cascata |
-| `src/audio/synth/engine.ts` | how an engine's build sets its sound (`CYCLES`, the formant's size law, `timbreOf`), each model's measured `TRIM`, `KNOCK` and `EXHAUST` voicing, the variants' spread, the engine law, what damage does to it (`WORN`) |
+| `src/audio/synth/engine.ts` | how an engine's build sets its sound (`CYCLES`, the formant's size law, `timbreOf`), each model's measured `TRIM`, `KNOCK` and `EXHAUST` voicing and how far under its nominal it plays (`FILTERED`), the variants' spread, the engine law, what damage does to it (`WORN`) |
 | `src/audio/synth/fire.ts` | a burning wreck's roar and its flicker (`ROAR`), its crackle (`CRACKLE`: pops a second, bands, decays, peaks) |
 | `src/audio/synth/explosion.ts` | the blast: each layer's top (`TOP`), the soft clip (`SATURATE`), the thump's saturation (`DRIVE`), the roar's swell, spread and billowing (`ROAR`), the crack, the boom, the thump's glide and the debris in their functions |
 | `src/audio/synth/crash/` | the crash: its level law, the mass's 1/√ and timing (`hit.ts`), the crunch, partials, contact and the shells' clank (`render.ts`, with `SCALE`, the reference crash's output scale, and `SHELL`), each model (`bodies.ts`), each material and the road (`targets.ts`, with `ROAD`), what breaks and falls (`parts.ts`), grit, trains and landings by surface (`textures.ts`) |

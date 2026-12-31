@@ -12,7 +12,7 @@ import { dbToGain, gainToDb, panOf, spreading } from "../../acoustics.ts"
 import { skyAt } from "../../index.ts"
 import { switchesBetween } from "../../places/track.ts"
 import { heardCrossings, trainRevs } from "../../rail.ts"
-import { engineQuiet } from "../../synth/engine.ts"
+import { engineTargets, timbre } from "../../synth/engine.ts"
 import { axleOffsets } from "../../synth/rail.ts"
 import { residentAround } from "../../testing.ts"
 import { seatOf } from "../index.ts"
@@ -129,12 +129,15 @@ test("the player hears their own train through its cab: its engines from under t
 // Regression: heard through the cab's 24 dB as the 97 dB sources they are outside, compressed by the mix,
 // the train's own engines idled 13.8 dB under the wind bed and the cab played 24–25 dB under a car's seat.
 test("from its cab the player's own train idles about as loud as a car's own engine idles, over the wind, and runs louder", () => {
+  // Each voice's gain less what its own gain law takes off (`engineTargets`), as the cab was tuned on the meter.
   const plays = (held: ReturnType<ReturnType<typeof rig>["held"]>, key: string, quiet: number) =>
     gainToDb(held.get(key)!.at.gain) - quiet
+  const gainLaw = (model: "panda" | "atr220", rpm: number, load: number) =>
+    gainToDb((0.5 * timbre(model).trim) / engineTargets(timbre(model), rpm, load, false, 0.5).gain)
   const seat = rig(),
     panda = car(1, "panda", MEADOW, { mine: true })
   seat.hear(world(MEADOW, { vehicles: [panda] }, 1), 240)
-  const carIdle = plays(seat.held(), "engine:1", engineQuiet("panda", panda.rpm, panda.load))
+  const carIdle = plays(seat.held(), "engine:1", gainLaw("panda", panda.rpm, panda.load))
   const cab = (power: number, v: number) => {
     const director = rig()
     director.hear(world(beside(OPEN - 2.5, 0), { trains: [train(1, OPEN, { v, power }, true)] }, 1))
@@ -142,7 +145,7 @@ test("from its cab the player's own train idles about as loud as a car's own eng
   }
   const idle = trainRevs(TRAINS.atr220.engine, 0),
     idling = cab(0, 0)
-  const packIdle = plays(idling, "engine:1:0", engineQuiet("atr220", idle.rpm, idle.load))
+  const packIdle = plays(idling, "engine:1:0", gainLaw("atr220", idle.rpm, idle.load))
   assert.ok(packIdle > carIdle - 3, `the cab idles at ${packIdle} dB, a car's seat at ${carIdle}`)
   assert.ok(packIdle > plays(idling, "wind", 0) + 3, "the engines over the wind")
   // Under full power the pack plays its nominal: as loud as a car's engine at its redline, dulled by the cab.
