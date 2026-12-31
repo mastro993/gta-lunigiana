@@ -386,9 +386,9 @@ export type Continuous =
   /** Rain drumming on the roof and windscreen of the car the listener sits in: `rate` mm/h. */
   | { readonly kind: "roof"; readonly rate: number }
   /**
-   * A train rolling on its rails at `v` m/s toward +s of its line: the wheels' roar, and a clack as each axle runs over a rail
-   * joint or a switch. `axles`: each axle's s now, and `joints`: the s of the joints and switches near them (m, on that line); the
-   * voice schedules each axle's clacks a little ahead from them.
+   * A train rolling on its rails at `v` m/s toward +s of its line: the wheels' roar, and a clack as each axle runs over a gap in
+   * the rails. `axles`: each axle's s now, and `joints`: the s of the gaps near them (m, on that line: its switches, the welded
+   * rail having no other); the voice schedules each axle's clacks a little ahead from them.
    */
   | {
       readonly kind: "rails"
