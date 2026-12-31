@@ -161,7 +161,7 @@ export const MOST_DB = {
 
 /**
  * The tawny owl's hoot, a bird's call of its own: 93.1 dB at 1 m, the mean maximum of 36 male hoots in an aviary, linear and slow
- * (Lengagne and Slater 2002, Proc. R. Soc. B 269:2121); A-weighted 0.8 dB less round the hoot's 720–850 Hz.
+ * (Lengagne and Slater 2002, Proc. R. Soc. B 269:2121); A-weighted 0.9 dB less round the hoot's 720–850 Hz.
  */
 export const OWL: Level = { db: 92, rMin: 1 }
 
