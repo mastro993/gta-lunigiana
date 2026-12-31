@@ -30,6 +30,7 @@ import {
   Dead,
   Down,
   Explosion,
+  Frozen,
   Follows,
   Footing,
   Game,
@@ -144,6 +145,7 @@ export const World = Game.Inspector(
           damage: Game.Query.read(Damage),
           traffic: Game.Query.optional(Traffic),
           stolen: Game.Query.optional(Stolen),
+          frozen: Game.Query.optional(Frozen),
           parked: Game.Query.optional(Parked),
           route: Game.Query.optional(Route),
           pilot: Game.Query.optional(Autopilot),
@@ -201,6 +203,8 @@ export const World = Game.Inspector(
       damage: data.damage.get(),
       traffic: data.traffic.present,
       stolen: data.stolen.present,
+      /** Stood frozen beyond the player's reach since it last stepped (`Frozen`). */
+      frozen: data.frozen.present,
       /** The parked spot it holds (`Parked`), undefined once entered or for any other vehicle. */
       parked: data.parked.value()?.spot,
       route: data.route.value(),

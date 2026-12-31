@@ -173,8 +173,8 @@ export interface VehicleSpec {
    */
   readonly inset?: number
   /**
-   * Height of the engine's air intake above the ground at rest, m (estimates from each model's layout): water over it stalls the
-   * engine. The Panda and the Giulia breathe behind the grille, the Ape under its seat, the truck through a stack behind the cab.
+   * Height of the engine's air intake above the ground at rest, m (estimates from each model's layout): water over it drowns the
+   * engine for good. The Panda and the Giulia breathe behind the grille, the Ape under its seat, the truck through a stack behind the cab.
    */
   readonly intake: number
   /**

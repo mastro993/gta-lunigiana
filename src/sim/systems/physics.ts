@@ -5,7 +5,7 @@ import { breakThrough, passing } from "../breaches.ts"
 import { overturned, type Rig, rigFor, RIGS, wheelsAt } from "../chassis.ts"
 import { destroyed, engineWear, NEW_ENGINE, type Wear } from "../damage.ts"
 import { BRAKING, driveForce, shiftGear } from "../drivetrain.ts"
-import { type BodyState, type Controls, type Ground, integrate } from "../dynamics.ts"
+import { afloat, type BodyState, type Controls, type Ground, integrate } from "../dynamics.ts"
 import { type HandlingValue, REAL_HANDLING } from "../handling.ts"
 import { groundZ } from "../map/ground.ts"
 import { type Surface, surfaceAt } from "../map/surface.ts"
@@ -14,6 +14,7 @@ import {
   Chassis,
   type ChassisValue,
   Damage,
+  Frozen,
   Game,
   GameClock,
   Handling,
@@ -288,7 +289,7 @@ export const advance = (
 }
 
 /** Whether `water` stands over the engine's air intake of a vehicle of `spec` riding at `chassis`: it drowns the engine for good. */
-export const stalled = (
+export const drowns = (
   spec: VehicleSpec,
   chassis: Pick<ChassisValue, "z">,
   water: Controls["water"],
@@ -330,6 +331,7 @@ export const VehiclePhysics = Game.System(
           vehicle: Game.Query.read(Vehicle),
           input: Game.Query.read(CarInput),
           damage: Game.Query.write(Damage),
+          frozen: Game.Query.optional(Frozen),
         },
       }),
       player: playerPose(),
@@ -343,8 +345,9 @@ export const VehiclePhysics = Game.System(
       breaches: Game.System.writeResource(Breaches),
     },
     events: { impact: Game.System.writeEvent(Impact), skid: Game.System.writeEvent(Skid) },
+    commands: Game.System.commands(Game.System.inserts(Frozen), Game.System.removes(Frozen)),
   },
-  ({ queries, resources, events }) => {
+  ({ queries, resources, events, commands }) => {
     const { dt, step } = resources.time.get(),
       handling = resources.handling.get(),
       weather = resources.weather.get()
@@ -356,16 +359,26 @@ export const VehiclePhysics = Game.System(
     for (const { entity, data } of queries.vehicles.each()) {
       const pose = data.pose.get()
       // Frozen beyond the player's reach, where the host keeps no map: it costs nothing and reads nothing.
-      if (!inReach(pose, player)) continue
+      if (!inReach(pose, player)) {
+        if (!data.frozen.present) commands.insert(entity, [Frozen, {}])
+        continue
+      }
       const { model } = data.vehicle.get()
       const spec = RIGS[model].spec
       const input = data.input.get()
       const motion = data.motion.get()
+      // Back in reach after standing frozen, while a river may have risen round it unseen: it floats where a slow rise would have
+      // floated it before its air intake is read.
+      if (data.frozen.present) {
+        commands.remove(entity, Frozen)
+        const was = data.chassis.get()
+        data.chassis.set(afloat(spec, was, waterAround(spec, pose.x, pose.y, was, q)))
+      }
       const chassis = data.chassis.get()
       // In a river nothing sleeps: the current and the water's rise move it. Water over the air intake drowns the engine for good.
       const water = waterAround(spec, pose.x, pose.y, chassis, q),
         damage = data.damage.get()
-      if (!damage.drowned && stalled(spec, chassis, water))
+      if (!damage.drowned && drowns(spec, chassis, water))
         data.damage.set({ ...damage, drowned: true })
       // Asleep: a vehicle its brakes hold at rest, that nobody drives off or touched, costs nothing; one lying overturned wakes to
       // right itself when the handling's self-righting is on, unless it is a wreck.

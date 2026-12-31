@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { Keyboard } from "@typeonce/ritmo-browser"
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
-import { rigFor, settle } from "../chassis.ts"
+import { rigFor, settle, wheelsAt } from "../chassis.ts"
 import { pointInRing } from "../collide.ts"
 import { integrate } from "../dynamics.ts"
 import { REAL_HANDLING } from "../handling.ts"
@@ -15,6 +15,7 @@ import {
   makeRuntime,
   Roam,
   SetClock,
+  SetPlayer,
   SetWeather,
   setup,
   SkyView,
@@ -26,7 +27,7 @@ import { walkIndex } from "../route.ts"
 import { Rivers } from "../schema.ts"
 import { utcFromRome, daysFromCivil, DAY } from "../sky/calendar.ts"
 import { animal, parkedCar, pedestrian } from "../spawning.ts"
-import { stalled } from "../systems/physics.ts"
+import { drowns } from "../systems/physics.ts"
 import { door, flood, jsonSave, LOOK, press, start, type Timeline, World } from "../testing.ts"
 import { WALK_SPEED } from "../tuning.ts"
 import { VEHICLES } from "../vehicles.ts"
@@ -377,13 +378,13 @@ test("ploughing: a Panda coasting into ankle-deep still water at 10 m/s loses a 
   assert.ok(coast("truck", 0.15) > 9.3, "the truck ploughs on")
 })
 
-test("stalling: water over a car's air intake stalls its engine; the truck breathes high", () => {
+test("drowning: water over a car's air intake drowns its engine; the truck breathes high", () => {
   const at = (model: keyof typeof VEHICLES) => ({ z: 100 + VEHICLES[model].cg })
   const water = (depth: number) => ({ level: 100 + depth, vx: 0, vy: 0 })
-  assert.ok(!stalled(VEHICLES.panda, at("panda"), water(0.4)))
-  assert.ok(stalled(VEHICLES.panda, at("panda"), water(0.7)))
-  assert.ok(!stalled(VEHICLES.truck, at("truck"), water(1.5)))
-  assert.ok(!stalled(VEHICLES.panda, at("panda"), undefined))
+  assert.ok(!drowns(VEHICLES.panda, at("panda"), water(0.4)))
+  assert.ok(drowns(VEHICLES.panda, at("panda"), water(0.7)))
+  assert.ok(!drowns(VEHICLES.truck, at("truck"), water(1.5)))
+  assert.ok(!drowns(VEHICLES.panda, at("panda"), undefined))
 })
 
 test("hydrolock: a spate rising over the intake of the Panda the player sits in wrecks its engine for good: with the river down it drives no more, and once out he cannot get back in", () => {
@@ -418,6 +419,29 @@ test("hydrolock: a spate rising over the intake of the Panda the player sits in 
   game.run(60)
   assert.equal(game.view()!.mode, "foot", "and not back in")
   assert.ok(car().damage.drowned, "drowned")
+})
+
+// Regression: a car frozen beyond the player's reach cannot float up, so on his return it stood on the bed under the risen river
+// and drowned at once, however slowly the water had risen.
+test("hydrolock: a Panda left frozen beyond reach while the Lucido rises over 20 s to a spate floats on the player's return, its engine dry, as it would have with him there", () => {
+  const car = parkedCar("panda", 0xb8312b, atLucido(0, 0, 0)),
+    away = { x: LUCIDO.x + 900, y: LUCIDO.y, angle: 0 }
+  const game = start([], [atLucido(-30), { cars: [car] }], { alone: true })
+  assert.ok(game.runtime.tick(flood(MEAN)).ok)
+  game.run(60)
+  const bed = wheelsAt(VEHICLES.panda, game.world().vehicles[0]!.chassis)
+  game.runtime.send(SetPlayer, away)
+  for (let s = 1; s <= 20; s++) {
+    assert.ok(game.runtime.tick(flood(MEAN + ((SPATE - MEAN) * s) / 20)).ok)
+    game.run(60)
+  }
+  assert.ok(!game.world().vehicles[0]!.damage.drowned, "not while frozen")
+  game.runtime.send(SetPlayer, atLucido(-30))
+  game.run(120)
+  const panda = game.world().vehicles[0]
+  assert.ok(panda !== undefined && !panda.damage.drowned, "and not on his return")
+  const rose = wheelsAt(VEHICLES.panda, panda.chassis) - bed
+  assert.ok(rose > 0.3, `afloat: its wheels' ground ${rose.toFixed(2)} m over where it stood`)
 })
 
 // Regression: the deck lookup skipped a bridge by its first vertex's height and read one 16 m bucket, putting verge walkers

@@ -278,7 +278,10 @@ game reads the map only round the player, where the browser keeps its tiles
   creeps through), blasts, its fuse and its AI driver. A traffic car wrecked out there is
   abandoned only once the player is back within reach: its driver's way out reads the walls there.
 - **What it keeps**: its pose, velocity, chassis, damage and controls, exactly. Once the player is
-  back within 500 m it moves on with them, the velocity it had included.
+  back within 500 m it moves on with them, the velocity it had included, but for a river that rose
+  round it meanwhile: on its first step back it floats where a slow rise would have floated it,
+  before its air intake is read (`Frozen`, `afloat`;
+  [Vehicles in the water](../water/in-the-water.md#vehicles-in-the-water)).
 - **What freezes in play**: traffic goes beyond 320 m, a wreck once out of view and a
   parked car still as it was parked beyond 400 m ([Parked cars](population-traffic.md#parked-cars)), so the frozen ones
   are the cars the player has entered, moved or damaged, and the Carabinieri's once the player is

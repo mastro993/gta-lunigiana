@@ -33,6 +33,7 @@ Saved world state (in snapshots), declared in `src/sim/schema.ts` (`BodyDrag` an
 | `Route` | traffic, pedestrians | current graph edge, direction, lateral offset (a follower's is its leader's) |
 | `Autopilot` | traffic | next edge, stuck counter, reverse end step, unstick tries; a bus's last stop and the step it pulls away |
 | `Stolen` | vehicles, trains | tag: already entered once by the player |
+| `Frozen` | vehicles | tag: stood frozen beyond the player's reach since it last stepped; `VehiclePhysics` sets it, and back in reach floats the vehicle on the water risen meanwhile and takes it off |
 | `Parked` | parked cars never entered | the spot it holds (`spot`, an index into `MAP.spawns.parked`; immutable): the spot counts as taken while it stands, and while it is still as it was parked it goes beyond 400 m; wrecked (destroyed or drowned), it goes out of view and the spot stays taken (`Parking.wrecked`). `EnterExit` removes it, so the spot fills again; the Carabinieri's cars have none |
 | `Driving` | the player | handle of the vehicle or train being driven, with the intent `CarInput` (both carry it): a system resolves it through a query that selects `CarInput` (`PlayerDrive` one for both; `EnterExit`, `RideAlong` and `PlayerView` one for vehicles, one for trains), and the hosts compare `Game.Entity.id` |
 | `Train` | trains | model (`atr220`, immutable) |
@@ -65,8 +66,8 @@ Getting into a vehicle (`vehicleInReach`), what `TrafficAI` brakes for, what `Co
 ground (`settle` in `src/sim/chassis.ts`), in the gear for its speed, undamaged. No save is ever
 persisted, so the new and reshaped state (`Chassis`, `Damage`, `Dead`, the wider `Person` and
 `Pedestrian`, `Handling` with its `weatherGrip` knob, `GameClock`, `WeatherRng`, `Weather`,
-`Rivers` and `InWater`, the trains, `RailRng`, `Railway`, `LevelCrossings`, `Footing`, `Parked`
-and `Parking`) needs no snapshot migration, and every person and animal of a save has a `Footing`.
+`Rivers` and `InWater`, the trains, `RailRng`, `Railway`, `LevelCrossings`, `Footing`, `Parked`,
+`Frozen` and `Parking`) needs no snapshot migration, and every person and animal of a save has a `Footing`.
 
 ## Resources
 

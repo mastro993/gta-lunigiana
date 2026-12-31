@@ -178,6 +178,10 @@ test("saves: a snapshot taken mid-joyride, in a thunderstorm, restores through J
     "with cars parked round the player since",
   )
   assert.deepEqual(a.world().parking.wrecked, [WRECKED], "and the wreck out of view gone for good")
+  assert.ok(
+    a.world().vehicles.some((v) => v.frozen),
+    "while a car beyond the player's reach stands frozen",
+  )
   // Another seed's game: the restore brings back the save's random streams and its parking seed.
   const b = start([], undefined, { seed: 2 })
   assert.ok(b.runtime.restore(jsonSave(a.runtime)).ok)

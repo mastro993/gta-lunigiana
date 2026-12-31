@@ -117,7 +117,7 @@ export const fleeingDriver = (
 
 /**
  * The action key (once per press): on foot, get into what is in reach (`boardingAt`): a vehicle within ENTER_GAP of its body (no
- * wall in between, not overturned or destroyed), carjacking a traffic driver, who flees out of the first free door; or a train
+ * wall in between, not overturned nor a wreck, destroyed or drowned), carjacking a traffic driver, who flees out of the first free door; or a train
  * slower than BOARD_SPEED (`boardable`) at one of its crew doors, its AI driver fleeing out of the active cab (or the far one,
  * where the active one has no door to step down from), the cab boarded at becoming the active one. The first entry of a vehicle
  * or a train scores a theft. Driving, get out at the first free door (none: stay in) and leave it on its handbrake: a train's

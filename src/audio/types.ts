@@ -93,7 +93,7 @@ export interface HeardVehicle {
   readonly hullDown: boolean
   /** Its tyres sliding, from the `Skid` events since the last frame; none when no wheel slid. */
   readonly skid?: Skidding
-  /** Someone is at the wheel (AI traffic or the player) of an engine that is not destroyed, so it runs. */
+  /** Someone is at the wheel (AI traffic or the player) of an engine that is no wreck's, neither destroyed nor drowned, so it runs. */
   readonly running: boolean
   /** The player is at the wheel. */
   readonly mine: boolean

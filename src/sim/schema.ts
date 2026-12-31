@@ -305,6 +305,11 @@ export const Autopilot = Descriptor.ConstructedComponent(
 /** A vehicle the player has already entered once (it scored a theft). */
 export const Stolen = Descriptor.Tag("Lunigiana/Stolen")
 /**
+ * A vehicle that has stood frozen beyond the player's reach (`inReach`) since it last stepped: back in reach, `VehiclePhysics`
+ * floats it on whatever water rose round it meanwhile before reading its air intake, and takes this off. Saved.
+ */
+export const Frozen = Descriptor.Tag("Lunigiana/Frozen")
+/**
  * A car the spots' hash parked on `spot` (an index into `MAP.spawns.parked`; population/parked.ts), never entered since: the
  * spot counts as taken while it stands, and while it is as it was parked it goes once the player is far. Entering it takes this
  * off, so the spot can fill again. Immutable.
@@ -709,6 +714,7 @@ export const Game = Schema.bind(
       Driving,
       Autopilot,
       Stolen,
+      Frozen,
       Parked,
       InWater,
       Train,
@@ -757,6 +763,7 @@ export const Game = Schema.bind(
       Schema.requires(Vehicle, Pose, PrevPose, Motion, CarInput, Chassis, Damage),
       Schema.requires(Traffic, Vehicle, Route, Autopilot),
       Schema.requires(Parked, Vehicle),
+      Schema.requires(Frozen, Vehicle),
       Schema.requires(Dead, Down),
       Schema.requires(Fighter, Pose, Motion, Footing),
       Schema.requires(CombatMove, Pose, Motion, Footing),
