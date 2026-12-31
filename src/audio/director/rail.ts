@@ -1,42 +1,47 @@
 /**
  * Every train and level-crossing sound. A train's power packs, one under each end car, at the revs
  * and load its power gives; its wheels on the rails as a line source along its cars in the open,
- * with the clacks of its axles over the switches (places/track.ts), its brakes squealing to a
- * stand and their air venting as they release from holding it, from the same place; the player's
- * horn from the cab (H) and the AI drivers' (the sim's `Whistle`). Each car in a tunnel carries
- * its own length's rolling out of the portal losing least on the way to the ears, the tunnel's
- * length lost on the way, and none past `DEEP`;
- * the cars in the open and those portals are one voice, their sound summed, so the level runs on as
- * the cars pass a portal. So is a power pack or a horn in a tunnel heard at its portal. The
- * player's own train is heard from its cab as a car's own engine is from its seat (`OWN_TRAIN_DB`):
- * from where each source is, through the cab's lowpass, with nothing in the way. A level crossing
- * whose bell rings is one voice at its centre. What stands in the way is cached for each end car's
- * power pack, the cab's horn sharing the cab's (`train:id:k`), and for the place the wheels and
- * brakes, and their air, are heard from (`train:id:wheels`), so it eases on as that place runs
- * along the train.
+ * with the clacks of its axles over the switches (places/track.ts), its brakes squealing to a stand
+ * and their air venting as they release from holding it, from the same place; the player's horn
+ * from the cab (H) and the AI drivers' (the sim's `Whistle`). What sounds in a tunnel is heard out
+ * of the mouth losing least on the way to the ears (./ways.ts): a power pack, a horn, and each
+ * car's own length of the rolling, which with the cars in the open is one voice, their sound summed
+ * at the ears, so the level runs on as the cars pass a mouth. The player's own train is heard from
+ * its cab as a car's own engine is from its seat (`OWN_TRAIN_DB`): from where each source is,
+ * through the cab's lowpass, with nothing in the way. A level crossing whose bell rings is one
+ * voice at its centre. What stands in the way is cached for each end car's power pack
+ * (`train:id:k`), the horn (`train:id:horn`), the place the wheels and brakes, and their air, in
+ * the open are heard from (`train:id:wheels`, so it eases on as that place runs along the train)
+ * and each car in a tunnel (`train:id:wheels:k`).
  *
  * @module audio/director/rail
  */
 import { serviceShare } from "../../sim/rail/dynamics.ts"
+import { LINES, pointAt } from "../../sim/rail/lines.ts"
 import { TRAINS } from "../../sim/rail/models.ts"
 import { hash01 } from "../../tools/geometry.ts"
-import { CABIN, type LineSegment, lineLevel, mixGain, panOf, spreading } from "../acoustics.ts"
-import { portalsOf, switchesBetween } from "../places/track.ts"
+import {
+  CABIN,
+  type LineSegment,
+  lineLevel,
+  mixGain,
+  panOf,
+  spreading,
+  sumDb,
+} from "../acoustics.ts"
+import { type Buried, buriedOnLine, cutAtMouths } from "../places/bores.ts"
+import { switchesBetween } from "../places/track.ts"
 import type { HeardCar, HeardTrain } from "../rail-types.ts"
 import { engineQuiet } from "../synth/engine.ts"
 import { axleOffsets, brakesQuiet, brakesTargets, LOOKAHEAD, railsQuiet } from "../synth/rail.ts"
 import { type Frame, groundAt } from "./frame.ts"
-import type { Ears, Hearing, Source } from "./hearing.ts"
+import { type Ears, type Hearing, SILENT, type Source } from "./hearing.ts"
 import { ENGINE, type Level, LEVELS, OWN_TRAIN_DB, ROLLING } from "./levels.ts"
 
 /** Source heights over the rail head, m: the wheels, the power packs under the floor, the horn on the cab's roof. */
 const OVER_RAIL = { wheels: 0.4, pack: 0.8, horn: 3.6 } as const
 /** A crossing's bell on its post, m over the road. */
 const BELL_HEIGHT = 2.5
-/** Sound dies away this much per metre along a tunnel to its portal, dB (TUNED, estimated: a bore's walls take little of it). */
-const TUNNEL_DB = 0.1
-/** A source deeper in a tunnel than this, m, is not heard out of it. */
-const DEEP = 400
 /** A point source's level at 1 m under its sound power, dB: 10·log10(4π). */
 const FREE_FIELD = 10 * Math.log10(4 * Math.PI)
 
@@ -83,100 +88,115 @@ const endOf = (car: HeardCar, sign: 1 | -1) => ({
 const axlesOf = (train: HeardTrain): ReadonlyArray<number> =>
   axleOffsets(train.model).map((at) => train.s - train.facing * at)
 
-/** Where `source`, at s on its train's line in a car standing in a tunnel, is heard from: the portal losing least on its way to the ears, with the tunnel's loss; none past `DEEP`. */
-const throughPortal = (
-  ears: Ears,
-  train: HeardTrain,
-  s: number,
-  over: number,
-): { readonly source: Source; readonly loss: number } | undefined => {
-  const portals = portalsOf(train.line, s)
-  if (portals.length === 0) return undefined
-  const cost = (p: (typeof portals)[number]) =>
-    p.depth * TUNNEL_DB + spreading(Math.hypot(p.x - ears.x, p.y - ears.y), 1)
-  const best = portals.reduce((a, b) => (cost(b) < cost(a) ? b : a))
-  return best.depth > DEEP
-    ? undefined
-    : { source: { x: best.x, y: best.y, z: best.z + over }, loss: best.depth * TUNNEL_DB }
-}
-
-/** Where a source in `car` of `train` at s is heard from, and what more it loses on the way: in the open where it is, in a tunnel at a portal (the player's own train from where it is); none when buried too deep. */
-const placeOf = (
-  ears: Ears,
-  train: HeardTrain,
-  car: HeardCar,
-  at: Source,
-  s: number,
-  over: number,
-): { readonly source: Source; readonly loss: number } | undefined =>
-  !car.tunnel || train.mine ? { source: at, loss: 0 } : throughPortal(ears, train, s, over)
-
-/** A part of a train's rolling as heard: its place, its level at the ears and how much of that its tunnel took. */
+/** A part of a train's rolling: what of it runs in the open together, or a car's length in a tunnel. */
 interface Part {
+  /** The key its obstacles are kept under. */
+  readonly key: string
   readonly source: Source
-  readonly at: number
-  readonly lost: number
+  readonly level: Level
+  /** The tunnel it lies in. */
+  readonly buried: Buried | undefined
+  /** Its share of the train's length. */
+  readonly share: number
 }
 
 /**
- * The rolling's source and its level there re 1 m with what more it loses on the way: the cars in the open
- * as a line source, heard from its nearest point (the player's own train, all of it), and each car in a tunnel from its best
- * portal with its own length's sound power, the tunnel's length lost; their sound summed at the ears and heard from the louder
- * part's place, so it runs on as the cars pass a portal. None when nothing is heard out of the hill.
+ * The parts of `train`'s rolling: its length in the open as a line source, heard from its nearest point (the player's own train,
+ * all of it), and each car's length in a tunnel a point of that length's sound power. A car across a portal is cut there.
  */
-export const rollingOf = (
-  ears: Ears,
-  train: HeardTrain,
-): { readonly source: Source; readonly level: Level; readonly loss: number } | undefined => {
-  const open = train.cars.filter((car) => !car.tunnel || train.mine)
-  // The cars in the tunnels, each at its portal: the loudest at the ears, and their energy there.
-  let deep: Part | undefined,
-    buried = 0
-  for (const car of train.cars) {
-    if (!car.tunnel || train.mine) continue
-    const place = throughPortal(ears, train, car.s, OVER_RAIL.wheels)
-    if (place === undefined) continue
-    const { source } = place
-    const at =
-      ROLLING.lw +
-      10 * Math.log10(car.length) -
-      FREE_FIELD -
-      place.loss -
-      spreading(Math.hypot(source.x - ears.x, source.y - ears.y, source.z - ears.z), ROLLING.rMin)
-    buried += 10 ** (at / 10)
-    if (deep === undefined || at > deep.at) deep = { source, at, lost: place.loss }
-  }
-  let line: Part | undefined
-  if (open.length > 0) {
-    const segments: Array<LineSegment> = open.map((car) => {
-      const front = endOf(car, 1),
-        rear = endOf(car, -1)
-      return { ax: rear.x, ay: rear.y, bx: front.x, by: front.y, lw: ROLLING.lw }
+export const rollingOf = (ears: Ears, train: HeardTrain): ReadonlyArray<Part> => {
+  const { cars } = train,
+    whole = cars.reduce((sum, car) => sum + car.length, 0),
+    parts: Array<Part> = [],
+    open: Array<{
+      readonly car: HeardCar
+      readonly line: LineSegment
+      readonly from: number
+      readonly length: number
+    }> = []
+  cars.forEach((car, k) => {
+    const [ux, uy] = [Math.cos(car.angle), Math.sin(car.angle)]
+    for (const { from, to, tunnel } of train.mine
+      ? [{ from: -car.length / 2, to: car.length / 2, tunnel: false }]
+      : cutAtMouths(train.line, car.s, car.length, train.facing)) {
+      const length = to - from,
+        middle = (from + to) / 2
+      if (!tunnel) {
+        open.push({
+          car,
+          line: {
+            ax: car.x + ux * from,
+            ay: car.y + uy * from,
+            bx: car.x + ux * to,
+            by: car.y + uy * to,
+            lw: ROLLING.lw,
+          },
+          from,
+          length,
+        })
+        continue
+      }
+      parts.push({
+        key: `train:${train.id}:wheels:${k}`,
+        source: {
+          x: car.x + ux * middle,
+          y: car.y + uy * middle,
+          z: car.z + OVER_RAIL.wheels,
+          ...velocityOf(train, car),
+        },
+        level: { db: ROLLING.lw + 10 * Math.log10(length) - FREE_FIELD, rMin: ROLLING.rMin },
+        buried: buriedOnLine(train.line, car.s + train.facing * middle),
+        share: length / whole,
+      })
+    }
+  })
+  if (open.length === 0) return parts
+  // The point of it nearest the ears, at the rail's own height there: it runs on as another car comes out.
+  const near = open
+    .map(({ car, line, from, length }) => {
+      const [ux, uy] = [Math.cos(car.angle), Math.sin(car.angle)],
+        along = Math.min(length, Math.max(0, (ears.x - line.ax) * ux + (ears.y - line.ay) * uy)),
+        [x, y] = [line.ax + ux * along, line.ay + uy * along]
+      return { car, x, y, s: car.s + train.facing * (from + along) }
     })
-    // Over or under the train (a deck, a hill over a cutting), the ears are as far from it as their height.
-    const near = open.reduce((a, b) =>
+    .reduce((a, b) =>
       Math.hypot(b.x - ears.x, b.y - ears.y) < Math.hypot(a.x - ears.x, a.y - ears.y) ? b : a,
     )
-    const heard = lineLevel(segments, ears.x, ears.y, ears.z - near.z - OVER_RAIL.wheels)
-    const car = open.reduce((a, b) =>
-      Math.hypot(b.x - heard.x, b.y - heard.y) < Math.hypot(a.x - heard.x, a.y - heard.y) ? b : a,
-    )
-    line = {
-      source: { x: heard.x, y: heard.y, z: car.z + OVER_RAIL.wheels, ...velocityOf(train, car) },
-      at: heard.level,
-      lost: 0,
-    }
-  }
-  const from = line === undefined || (deep !== undefined && deep.at > line.at) ? deep : line
-  if (from === undefined) return undefined
-  // From the louder part's place at its own level re 1 m, its tunnel's loss still a loss; what the rest adds is taken off it.
-  const { source } = from,
-    r = Math.hypot(source.x - ears.x, source.y - ears.y, source.z - ears.z),
-    sum = 10 * Math.log10(buried + (line === undefined ? 0 : 10 ** (line.at / 10)))
+  const z = pointAt(LINES[train.line]!, near.s).z + OVER_RAIL.wheels,
+    source = { x: near.x, y: near.y, z, ...velocityOf(train, near.car) },
+    r = Math.hypot(near.x - ears.x, near.y - ears.y, z - ears.z)
+  // Over or under the train (a deck, a hill over a cutting), the ears are as far from it as their height.
+  const level = lineLevel(
+    open.map(({ line }) => line),
+    ears.x,
+    ears.y,
+    ears.z - z,
+  )
+  return [
+    {
+      key: `train:${train.id}:wheels`,
+      source,
+      // Its level there re 1 m.
+      level: { db: level + spreading(r, ROLLING.rMin), rMin: ROLLING.rMin },
+      buried: undefined,
+      share: open.reduce((sum, { length }) => sum + length, 0) / whole,
+    },
+    ...parts,
+  ]
+}
+
+/** One voice's `parts` as heard, their energy summed, from where the loudest is heard. */
+const together = (parts: ReadonlyArray<Hearing>): Hearing => {
+  const heard = parts.filter((part) => part.audible)
+  if (heard.length < 2) return heard[0] ?? SILENT
+  const loudest = heard.reduce((a, b) => (b.placement.gain > a.placement.gain ? b : a))
   return {
-    source,
-    level: { db: from.at + from.lost + spreading(r, ROLLING.rMin), rMin: ROLLING.rMin },
-    loss: from.lost - (sum - from.at),
+    ...loudest,
+    level: sumDb(heard.map((part) => part.level)),
+    placement: {
+      ...loudest.placement,
+      gain: Math.hypot(...heard.map((part) => part.placement.gain)),
+    },
   }
 }
 
@@ -196,15 +216,12 @@ export const makeRail = () => {
         for (let i = 0; i < Math.min(spec.engines, cars.length); i++) {
           const k = i === 0 ? 0 : cars.length - 1,
             car = cars[k]!
-          const place = placeOf(
-            frame.ears,
-            train,
-            car,
-            { x: car.x, y: car.y, z: car.z + OVER_RAIL.pack, ...velocityOf(train, car) },
-            car.s,
-            OVER_RAIL.pack,
-          )
-          if (place === undefined) continue
+          const source = {
+            x: car.x,
+            y: car.y,
+            z: car.z + OVER_RAIL.pack,
+            ...velocityOf(train, car),
+          }
           frame.hold(
             `engine:${train.id}:${i}`,
             {
@@ -218,16 +235,29 @@ export const makeRail = () => {
               misfire: false,
             },
             train.mine
-              ? fromCab(frame, train, place.source, OWN_TRAIN_DB.pack)
-              : frame.path(`train:${train.id}:${k}`, place.source, ENGINE[train.model], {
+              ? fromCab(frame, train, source, OWN_TRAIN_DB.pack)
+              : frame.path(`train:${train.id}:${k}`, source, ENGINE[train.model], {
                   doppler: true,
                   quiet: engineQuiet(train.model, train.rpm, train.load),
-                  loss: place.loss,
+                  buried: buriedOnLine(train.line, car.s),
                 }),
           )
         }
-        const rolling = rollingOf(frame.ears, train)
-        if (rolling !== undefined) {
+        const rolling = rollingOf(frame.ears, train),
+          [first] = rolling
+        if (first !== undefined) {
+          /** Another train's rolling as heard, `quiet` dB under its nominal: each part at its own level, or its share of `level`. */
+          const outside = (level: Level | undefined, quiet: number, doppler = true) =>
+            together(
+              rolling.map(({ key, source, level: own, buried, share }) =>
+                frame.path(
+                  key,
+                  source,
+                  level === undefined ? own : { ...level, db: level.db + 10 * Math.log10(share) },
+                  { doppler, quiet, buried },
+                ),
+              ),
+            )
           const axles = axlesOf(train),
             reach = Math.abs(train.v) * LOOKAHEAD + 1
           frame.hold(
@@ -243,12 +273,8 @@ export const makeRail = () => {
               ),
             },
             train.mine
-              ? fromCab(frame, train, rolling.source, OWN_TRAIN_DB.rails)
-              : frame.path(`train:${train.id}:wheels`, rolling.source, rolling.level, {
-                  doppler: true,
-                  quiet: railsQuiet(train.v),
-                  loss: rolling.loss,
-                }),
+              ? fromCab(frame, train, first.source, OWN_TRAIN_DB.rails)
+              : outside(undefined, railsQuiet(train.v)),
           )
           const brakes = { kind: "brakes", speed: Math.abs(train.v), brake: train.brake } as const
           if (brakesTargets(brakes) > 0)
@@ -256,12 +282,8 @@ export const makeRail = () => {
               `brakes:${train.id}`,
               brakes,
               train.mine
-                ? fromCab(frame, train, rolling.source, OWN_TRAIN_DB.brakes)
-                : frame.path(`train:${train.id}:wheels`, rolling.source, LEVELS.brakes, {
-                    doppler: true,
-                    quiet: brakesQuiet(brakes),
-                    loss: rolling.loss,
-                  }),
+                ? fromCab(frame, train, first.source, OWN_TRAIN_DB.brakes)
+                : outside(LEVELS.brakes, brakesQuiet(brakes)),
             )
           // Brakes released from holding it (the full service step or more): their cylinders' air venting, as a bus's
           // does, once as they fall under the hold (the emergency brake easing back to it still holds the train).
@@ -269,12 +291,9 @@ export const makeRail = () => {
           if (was !== undefined && was >= hold && train.brake < hold)
             frame.play(
               { kind: "airBrake" },
-              frame.path(
-                train.mine ? undefined : `train:${train.id}:wheels`,
-                rolling.source,
-                LEVELS.airBrake,
-                { loss: rolling.loss },
-              ),
+              train.mine
+                ? frame.path(undefined, first.source, LEVELS.airBrake)
+                : outside(LEVELS.airBrake, 0, false),
             )
         }
         // The player's horn, on the active cab's roof: through the cab, as a car's horn is heard from its seat.
@@ -297,22 +316,16 @@ export const makeRail = () => {
         const train = trains.get(h.train),
           cab = train?.cars[0]
         const at = { x: h.x, y: h.y, z: h.z + OVER_RAIL.horn }
-        const place =
-          train === undefined || cab === undefined
-            ? { source: at, loss: 0 }
-            : placeOf(
-                frame.ears,
-                train,
-                cab,
-                { ...at, ...velocityOf(train, cab) },
-                train.s,
-                OVER_RAIL.horn,
-              )
-        if (place !== undefined)
-          frame.play(
-            { kind: "trainHonk", urgent: h.urgent },
-            frame.path(`train:${h.train}:0`, place.source, LEVELS.trainHonk, { loss: place.loss }),
-          )
+        const onTrain = train !== undefined && cab !== undefined
+        frame.play(
+          { kind: "trainHonk", urgent: h.urgent },
+          frame.path(
+            `train:${h.train}:horn`,
+            onTrain ? { ...at, ...velocityOf(train, cab) } : at,
+            LEVELS.trainHonk,
+            { buried: onTrain ? buriedOnLine(train.line, train.s) : undefined },
+          ),
+        )
       }
       // One bell per box, at its centre: two posts' bells started apart would flam. It gets no louder inside its posts, where
       // its bells stand: at the centre it would play 15 dB over its level there and duck the whole mix on every stroke.
