@@ -25,10 +25,11 @@ export const MAPS = ["lunigiana", "cesena", "lunigiana-l"] as const
 const SPECIFIER = /\b(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g
 const UNFOLLOWED = /\brequire\s*\(|\bimport\s*\(\s*(?!["'])/
 
-/** Every source file `entries` (under `root`) import, themselves included, `/`-separated from `root`, sorted. */
+/** Every source file `entries` (under `root`) import, themselves included, `/`-separated from `root`, sorted; an error names a file the same way. */
 export const importClosure = (entries: ReadonlyArray<string>, root = ROOT): Array<string> => {
   const seen = new Set<string>(),
-    stack = entries.map((entry) => resolve(root, entry))
+    stack = entries.map((entry) => resolve(root, entry)),
+    named = (file: string) => relative(root, file).split(sep).join("/")
   for (let file = stack.pop(); file !== undefined; file = stack.pop()) {
     if (seen.has(file)) continue
     seen.add(file)
@@ -36,16 +37,16 @@ export const importClosure = (entries: ReadonlyArray<string>, root = ROOT): Arra
     const unfollowed = UNFOLLOWED.exec(text)
     if (unfollowed !== null)
       throw new Error(
-        `${relative(root, file)}: cannot follow ${text.slice(unfollowed.index, unfollowed.index + 40)}…`,
+        `${named(file)}: cannot follow ${text.slice(unfollowed.index, unfollowed.index + 40)}…`,
       )
     for (const [, specifier] of text.matchAll(SPECIFIER)) {
       const target = resolve(dirname(file), specifier!)
       if (!existsSync(target))
-        throw new Error(`${relative(root, file)} imports ${specifier}, which is not a file`)
+        throw new Error(`${named(file)} imports ${specifier}, which is not a file`)
       stack.push(target)
     }
   }
-  return [...seen].map((file) => relative(root, file).split(sep).join("/")).sort()
+  return [...seen].map(named).sort()
 }
 
 const manifests = (root: string): Array<string> => {
