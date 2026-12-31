@@ -11,6 +11,7 @@
 import { TRAIN_MODELS } from "../sim/rail/models.ts"
 import type { Age } from "../sim/schema.ts"
 import { VEHICLE_MODELS, VEHICLES, type VehicleModel } from "../sim/vehicles.ts"
+import type { Zone } from "../sim/zones.ts"
 import { EAR_HEIGHT } from "./acoustics.ts"
 import { makeKit } from "./buffers.ts"
 import { paramsOf, RATE, renderShot, renderVoice, type Row, type Sound } from "./lab-render.ts"
@@ -19,7 +20,7 @@ import type { Situation } from "./speech/types.ts"
 import { engineSpec } from "./synth/engine.ts"
 import { VALLEY_GUSTS } from "./synth/nature.ts"
 import { axleOffsets, JOINT, RAILS_TOP } from "./synth/rail.ts"
-import type { Continuous, EngineModel, Material, OneShot, Surface, Zone } from "./types.ts"
+import type { Continuous, EngineModel, Material, OneShot, Surface } from "./types.ts"
 
 type Crash = Extract<OneShot, { readonly kind: "crash" }>
 /** A line said or yelled. */
