@@ -15,8 +15,8 @@ ribbon on a graded main road (about the grade times its half width at its edges)
 and steps, which follow the terrain.
 
 Amended (2026-12-31, PR #381): the tractor's overturns in the last consequence below were counted
-on 120 farm edges with the drivers of the time. The drivers now aim nearer and the count is taken
-on 480 farm edges: [How it flows](../gameplay/traffic.md#how-it-flows) holds it and what tips
+on 120 farm edges with the drivers of the time. The drivers now aim nearer, all but the truck's and
+the bus's, and the count is taken on 480 farm edges: [How it flows](../gameplay/traffic.md#how-it-flows) holds it and what tips
 them. The tractor keeps upright through the SR445's bend at (−429, 3924) at its 8 m/s cruise
 (`traffic.long-test.ts`). The 11 overturns without its inset lane were not counted again, so the
 inset stays.
