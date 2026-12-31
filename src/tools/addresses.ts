@@ -16,6 +16,27 @@ import type { Osm } from "./osm.ts"
 const REACH = 100
 
 /**
+ * The words, lower-case, a street's name opens with when it says what kind of street it is: the
+ * addresses on both maps spell their piazzas, strade, località and vicoli so ("Piazza Aguselli",
+ * "Strada Provinciale Cervese", "Loc. La Peschiera").
+ */
+const KINDS: ReadonlySet<string> = new Set(
+  [
+    "via viale vialetto vicolo piazza piazzale piazzetta largo corso strada località localita loc",
+    "luogo frazione borgo sobborgo subborgo quartiere contrada salita scala scalinata chiasso ruga",
+    "traversa traverse ramo galleria corte passeggiata lungomare circonvallazione vicinale consorziale",
+  ]
+    .join(" ")
+    .split(" "),
+)
+
+/** A street as its addresses spell it, its first letter a capital; where it names no kind (`KINDS`), a via: "Roma" is Via Roma. */
+const streetOf = (name: string): string =>
+  KINDS.has(name.split(/[\s.']/u, 1)[0]!.toLowerCase())
+    ? name.charAt(0).toUpperCase() + name.slice(1)
+    : `Via ${name}`
+
+/**
  * Names `roads` (the play area's pieces) take from addresses: each address votes for the OSM road
  * way of `osm` with the vertex nearest it within REACH (the lower id on a tie), counted only where
  * that way has a piece in `roads` and none of them named. Each street name goes to the way most of
@@ -54,8 +75,9 @@ export const nameFromAddresses = (osm: Osm, roads: ReadonlyArray<RoadF>): void =
   const near = staticGrid(count, (i) => [xs[i]!, ys[i]!, xs[i]!, ys[i]!], REACH)
   const votes = new Map<string, Map<number, number>>()
   for (const n of osm.nodes.values()) {
-    const street = n.tags["addr:street"]
-    if (street === undefined) continue
+    const spelt = n.tags["addr:street"]
+    if (spelt === undefined) continue
+    const street = streetOf(spelt)
     const [x, y] = toLocal(n.lat, n.lon)
     let id = 0,
       least = REACH * REACH
@@ -76,12 +98,11 @@ export const nameFromAddresses = (osm: Osm, roads: ReadonlyArray<RoadF>): void =
       ([street, v]) => [street, ...[...v].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]!] as const,
     )
     .sort((a, b) => b[2] - a[2])
-  const named = (street: string) => (street.startsWith("Via") ? street : `Via ${street}`),
-    // A way's pieces share its class.
-    walked = (id: number) => !isDrivable(pieces.get(id)![0]!.cls)
+  // A way's pieces share its class.
+  const walked = (id: number) => !isDrivable(pieces.get(id)![0]!.cls)
   for (const [street, id] of won) {
     if (walked(id)) continue
-    for (const r of pieces.get(id)!) r.name ??= named(street)
+    for (const r of pieces.get(id)!) r.name ??= street
   }
   // Each way's votes by street.
   const byWay = new Map<number, Map<string, number>>()
@@ -93,7 +114,6 @@ export const nameFromAddresses = (osm: Osm, roads: ReadonlyArray<RoadF>): void =
     if (walked(id) || of[0]!.name !== undefined) continue
     const total = [...v.values()].reduce((sum, n) => sum + n, 0)
     // At most one street holds more than half.
-    for (const [street, n] of v)
-      if (n >= 2 && 2 * n > total) for (const r of of) r.name = named(street)
+    for (const [street, n] of v) if (n >= 2 && 2 * n > total) for (const r of of) r.name = street
   }
 }

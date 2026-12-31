@@ -62,19 +62,23 @@ where nobody walks or parks and no Ape drives.
   road surfaces give roads their width, and some their surface, but none a name (the "Strada
   comunale per Campo Cecina" 6.5 → 5.6 m),
   and where a road widens its profile's bench moves the terrain ([Writing profiles into the grid](profiles-grades.md#writing-profiles-into-the-grid)).
-- Roads still unnamed take a street name from addresses (`nameFromAddresses` in `addresses.ts`).
-  An address stands by its own road: each `addr:street` votes for the OSM road way whose vertex
-  is nearest it within 100 m (`REACH`), over every part's extract with the ways whole, and the
-  vote counts only where that way has a piece in play and none of its pieces is named, so an
-  address by a road beyond the play area names nothing in it. The farthest right vote on
-  Lunigiana is 32 m off; given to the nearest play-area road however far, a farm shop with
-  `addr:street=SS63` (node 7013677166) in the north-west notch, 48 m from the SS63, named the
-  tertiary 693993316 "Via SS63" 604 m off, and a Via Canepari address 14 m from a road beyond
-  Fosdinovo's west edge named the service road 698929404, while OSM names the real Via Canepari
-  90 m north. Each street goes to the way most of its addresses vote for, whose unnamed pieces
-  take it, and the streets with more votes for their way name first, so a way two streets
-  contest goes to the one with more: Cesena's 23562742 to Via Fiorenzuola's 19 votes, not to the
-  4 of Via Emilia Levante's addresses past the east edge, and its 22950290 to Viale Guglielmo
+- Roads still unnamed take a street name from addresses (`nameFromAddresses` in `addresses.ts`). An
+  address stands by its own road: each `addr:street` votes for the OSM road way whose vertex is
+  nearest it within 100 m (`REACH`), over every part's extract with the ways whole, and the vote
+  counts only where that way has a piece in play and none of its pieces is named, so an address by a
+  road beyond the play area names nothing in it. The farthest right vote on Lunigiana is 32 m off;
+  given to the nearest play-area road however far, a farm shop with `addr:street=SS63` (node
+  7013677166) in the north-west notch, 48 m from the SS63, named the tertiary 693993316 "Via SS63"
+  604 m off, and a Via Canepari address 14 m from a road beyond Fosdinovo's west edge named the
+  service road 698929404, while OSM names the real Via Canepari 90 m north. A street is named as its
+  addresses spell it, a capital first, and one whose name says no kind of street is a via ("Roma"
+  reads Via Roma), but not one that does, a Piazza, a Strada, a Località or a Vicolo (`KINDS`); its
+  spellings vote as one street. "Via " went before every name until then: Cesena's 70727028 read
+  "Via Strada Provinciale Cervese", and Lunigiana's 124358089 took "Via via Nazionale" from the one
+  address that spells it so. Each street goes to the way most of its addresses vote for, whose
+  unnamed pieces take it, and the streets with more votes for their way name first, so a way two
+  streets contest goes to the one with more: Cesena's 23562742 to Via Fiorenzuola's 19 votes, not to
+  the 4 of Via Emilia Levante's addresses past the east edge, and its 22950290 to Viale Guglielmo
   Marconi's 25, not Via Galileo Galilei's 4. Each way still unnamed then takes the street more than
   half of its votes name, where those are 2 or more, so a street drawn as several ways names each of
   them: Cesena's Via Fenili, two tertiary ways that meet at a node, names 212164639 by the first
@@ -83,8 +87,8 @@ where nobody walks or parks and no Ape drives.
   park's aisles too, which take their street. A path or a flight of steps keeps OSM's name alone,
   since the HUD names a path by it: no street names a way people only walk. Sidewalks, crossings,
   dirt paths and steps by the houses took their streets before, the dirt path 45317108 "Via SS63
-  Passo del Cerreto", the steps 375205230 "Via Aurelia", and Cesena's cycleways the streets
-  they run beside.
+  Passo del Cerreto", the steps 375205230 "Via Aurelia", and Cesena's cycleways the streets they run
+  beside.
 
 - **Rail**: `railway=rail` (the Lucca–Aulla line), with bridges and tunnels, moved onto the
   CTR's tracks next ([The rail on the CTR](rail-on-ctr.md)).

@@ -44,6 +44,69 @@ test("nameFromAddresses: an address names the unnamed play-area road it stands b
   assert.deepEqual(names(roads), [[1, "Via Roma"]])
 })
 
+// Regression: "Via " went before every street that did not open with it, so Cesena's 70727028 read
+// "Via Strada Provinciale Cervese" and 68666518 "Via Piazza Aguselli", and Lunigiana's 124358089
+// "Via via Nazionale".
+test("nameFromAddresses: a street that opens with its kind of street keeps it, its first letter a capital", () => {
+  const { osm, line, address } = extract()
+  const streets = [
+    "Piazza Aguselli",
+    "Strada Provinciale Cervese",
+    "via XXV Aprile",
+    "Località Bini",
+    "Loc. La Peschiera",
+    "Vicolo Venezia",
+    "Cesare Battisti",
+    "Ca' Galassi",
+  ]
+  streets.forEach((street, k) => {
+    line(`${k + 1}`, [
+      [0, 200 * k],
+      [50, 200 * k],
+    ])
+    address(`a${k}`, 20, 200 * k + 5, street)
+  })
+  const roads = extractRoads(osm, whole)
+  nameFromAddresses(osm, roads)
+  assert.deepEqual(
+    roads.map((r) => r.name),
+    [
+      "Piazza Aguselli",
+      "Strada Provinciale Cervese",
+      "Via XXV Aprile",
+      "Località Bini",
+      "Loc. La Peschiera",
+      "Vicolo Venezia",
+      "Via Cesare Battisti",
+      "Via Ca' Galassi",
+    ],
+  )
+})
+
+// Regression: each spelling voted as a street of its own, so Lunigiana's service way 124358089 took
+// "Via via Nazionale" by the one address that spells it so, while Via Nazionale's own addresses
+// named the way they stand by.
+test("nameFromAddresses: a street's spellings vote as one street", () => {
+  const { osm, line, address } = extract()
+  line("1", [
+    [0, 0],
+    [50, 0],
+  ])
+  line("2", [
+    [0, 200],
+    [50, 200],
+  ])
+  address("a", 10, 5, "Via Nazionale")
+  address("b", 30, 5, "Via Nazionale")
+  address("c", 20, 205, "via Nazionale")
+  const roads = extractRoads(osm, whole)
+  nameFromAddresses(osm, roads)
+  assert.deepEqual(names(roads), [
+    [1, "Via Nazionale"],
+    [2, undefined],
+  ])
+})
+
 // Regression: Fosdinovo's extract holds a farm shop with addr:street=SS63 (node 7013677166) in the
 // notch, 48 m from the SS63 (way 140771655) and 11 m from a driveway beyond the play area: it named
 // the play area's nearest road, tertiary 693993316, 604 m off, "Via SS63". By fosdinovo's west edge
@@ -124,7 +187,7 @@ test("nameFromAddresses: a way two streets vote for takes the one with more vote
 // Regression: a sidewalk, a crossing or a mountain path by the houses took their street, so the HUD,
 // which names paths by OSM's name alone, would have read "Via SS63 Passo del Cerreto" on a dirt path
 // (way 45317108) and "Via Strada Statale Aurelia" on another (711077942).
-test("nameFromAddresses: a path takes no name from addresses, and a street whose addresses stand by one names no road", () => {
+test("nameFromAddresses: a path takes no name from addresses; the road by its street's other addresses takes it as any second way", () => {
   const { osm, line, address } = extract()
   line(
     "1",
@@ -140,12 +203,20 @@ test("nameFromAddresses: a path takes no name from addresses, and a street whose
   ])
   address("a", 30, 5, "Via Roma") // by the footway
   address("b", 60, 5, "Via Roma") // by the footway
-  address("c", 50, 25, "Via Roma") // by the road, fewer
+  address("c", 50, 25, "Via Roma") // by the road, one vote: too few
   const roads = extractRoads(osm, whole)
   nameFromAddresses(osm, roads)
   assert.deepEqual(names(roads), [
     [1, undefined],
     [2, undefined],
+  ])
+  // Two by the road, all its votes: the street's other way, as a street drawn as several ways.
+  address("d", 70, 25, "Via Roma")
+  const again = extractRoads(osm, whole)
+  nameFromAddresses(osm, again)
+  assert.deepEqual(names(again), [
+    [1, undefined],
+    [2, "Via Roma"],
   ])
 })
 
