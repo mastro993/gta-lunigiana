@@ -206,11 +206,11 @@ const heard = (
     street: where.street,
     cabin: own ? undefined : where.cabin,
   })
-  // A one-shot's direct sound under its cap, as the director plays it; thunder's air is in its render, so only the cabin closes it.
-  const most = isShot(sound) ? MOST[sound.kind] : undefined
+  // A one-shot's direct sound or a held voice under its cap, as the director plays it; thunder's air is in its render, so only
+  // the cabin closes it.
   const gain = Math.min(
     hearing.placement.gain * dbToGain(source.under ?? 0),
-    dbToGain(most ?? Infinity),
+    dbToGain(MOST[sound.kind] ?? Infinity),
   )
   const placement = {
     ...hearing.placement,
@@ -224,10 +224,8 @@ const heard = (
   }
 }
 
-/** Whether `sound` is a one-shot (`PLAYED` has a panel for every one-shot kind). */
-const isShot = (sound: Sound): sound is OneShot => sound.kind in PLAYED
-/** Each one-shot kind's cap, if it has one. */
-const MOST: Partial<Record<OneShot["kind"], number>> = MOST_DB
+/** Each kind's cap, if it has one. */
+const MOST: Partial<Record<Sound["kind"], number>> = MOST_DB
 
 const element = <K extends keyof HTMLElementTagNameMap>(
   tag: K,

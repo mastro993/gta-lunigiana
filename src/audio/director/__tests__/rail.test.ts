@@ -177,6 +177,8 @@ test("H in a train's cab holds its horn, through the cab; an AI train's whistle 
   // Regression: 130 dB at 1 m, it played 14 dB over gain 1 from here.
   assert.ok(Math.abs(direct.at.gain - dbToGain(MOST_DB.trainHonk)) < 1e-9, `${direct.at.gain}`)
   assert.ok(echoes(direct.sound))
+  // Regression: the cab's horn played 8.3 dB over gain 1, louder from the sealed cab than an AI train's beside the train.
+  assert.ok(horn.at.gain <= direct.at.gain, `the cab ${horn.at.gain}, beside ${direct.at.gain}`)
 })
 
 // Regression: played at the box's centre, Via Riolo's bell came 15.6 dB over its level at the posts there and ducked the whole

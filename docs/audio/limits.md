@@ -2,13 +2,14 @@
 
 ## The mix and the levels
 
-- **The loudest near sounds touch the limiter.** The player's own horn and siren pass the whole
-  cabin, yet still play over gain 1, so the limiter takes a few dB while they sound (peaks near
-  −3.5 dBFS) and the rest of the mix dips that much with them. So do traffic passing close and
-  honks, with or without the weather: by the spawn in a storm an Ape at full throttle 2.5 m away
-  took 1.55 dB (1.19 dB on the same pass before the weather, revving less), a laden truck 3 m away
+- **Traffic close by touches the limiter.** Traffic passing close and honks play over gain 1, so
+  the limiter takes a few dB while they sound and the rest of the mix dips that much with them,
+  with or without the weather: by the spawn in a storm an Ape at full throttle 2.5 m away took
+  1.55 dB (1.19 dB on the same pass before the weather, revving less), a laden truck 3 m away
   3.75 dB (3.67 before), and a truck's and a Panda's honks 12–15 m away up to 5.8 dB. The
-  weather's own sounds took none.
+  weather's own sounds took none; the player's own horn and siren, held at their 2 dB cap, take
+  none alone and at most 0.5 dB over their engine at full load, 1.1 on the tractor
+  ([Calibration and mix](calibration.md#the-calibration-table)).
 - **Beds against traffic.** Compressing the beds at their level lifts a quiet valley more than a
   car 10 m away (whose 20 dB of spreading stays physical): a car cruising past 10 m away stands
   some 10 dB over a village street's bed on the meter and 6 dB over a meadow's, not the physical
@@ -203,12 +204,6 @@
 - **A train's power packs and horn change places at a portal**: each is heard where it is until
   its car's middle passes into a tunnel, then from that tunnel's best portal, so a pack can step
   several dB as its car crosses a portal (only the wheels are summed across it).
-- **The cab's horn plays louder than an AI train's beside it.** H plays from the roof through the
-  cab at 8.3 dB over gain 1 in the game, uncapped, as a car's own horn from its seat is (held, it
-  ducks the mix 2.0 dB on average, the car's 2.9 dB), while an AI train's horn is held to
-  `MOST_DB.trainHonk`, 2 dB, at any distance under about 60 m: inside the sealed cab it is louder
-  than beside the train. Holding it to that cap too would put the cab under the outside, as a
-  real sealed cab is.
 - **No train doors, no bridge boom, no flange squeal on curves, no air-brake hiss:** getting into a
   train's cab plays nothing, a steel or masonry bridge rings no differently, and curves are silent.
 - **A train's crash is the truck's body on steel** (`TRAIN_BODY`, `STEEL` in `src/audio/rail.ts`)
@@ -222,7 +217,7 @@ Where to tune:
 
 | Where | What |
 |---|---|
-| `src/audio/director/levels.ts` | every source level and size (the owl's `OWL`, thunder's, a train's power pack's in `ENGINE` and its wheels' `ROLLING`, the player's own train from its cab, `OWN_TRAIN_DB`), the beds (`BEDS`, `GALE_DB`, the roof's `ROOF_DB`), the loudest water (`ROAR_DB`), heights and the animals' `MOUTH`, how much softer a woman's or a child's speech is (`SOFTER`), caps and hysteresis, the one-shots' gain caps (`MOST_DB`: the crash's, the explosion's, thunder's and a train's honk's), the bell towers, delay, the reverb send (and the snow's share of it), what keeps the weather off in a tunnel and under a deck (`SHELTER`), the echo floor and which one-shots echo |
+| `src/audio/director/levels.ts` | every source level and size (the owl's `OWL`, thunder's, a train's power pack's in `ENGINE` and its wheels' `ROLLING`, the player's own train from its cab, `OWN_TRAIN_DB`), the beds (`BEDS`, `GALE_DB`, the roof's `ROOF_DB`), the loudest water (`ROAR_DB`), heights and the animals' `MOUTH`, how much softer a woman's or a child's speech is (`SOFTER`), caps and hysteresis, the gain caps (`MOST_DB`: the crash's, the explosion's, thunder's and a train's honk's, and the held horn's, siren's and train cab's horn's), the bell towers, delay, the reverb send (and the snow's share of it), what keeps the weather off in a tunnel and under a deck (`SHELTER`), the echo floor and which one-shots echo |
 | `src/audio/acoustics.ts` | `AMBIENT_DB`, `NIGHT_DB`, `CABIN` (a train's cab too), the snow's loss (`snowLoss`), the mix rule (`L_REF`, `K`, `FULL_SCALE`), the air and diffraction tables |
 | `src/audio/index.ts` | when a still vehicle is heard (`STILL`), when its wheels are off the ground (`AIRBORNE`) |
 | `src/sim/zones.ts` | the zone a hit lands on, and of each face that strikes the ground (shared with the crash debris' glass) |

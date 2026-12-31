@@ -31,8 +31,8 @@
   crash, break, meow, wheel and brake synths play under (or over) that, so masking counts the sound
   actually played. All but `windDb`, `rainDb` and `roofDb` live beside the synths they describe,
   derived from the same numbers.
-- `MOST_DB`: the most a one-shot's direct sound plays over gain 1, its echoes keeping the way's
-  own level. A crash at 8 dB, where the limiter takes a few dB of a 15 m/s crash's peak (nearer, at
+- `MOST_DB`: the most a one-shot's direct sound or a held voice plays over gain 1, a one-shot's
+  echoes keeping the way's own level. A crash at 8 dB, where the limiter takes a few dB of a 15 m/s crash's peak (nearer, at
   about 25 dB over, it took 20 dB off the hit and gave the sub-hits back as loud as the hit: an
   echo); an explosion at 10 dB, 2 dB over a crash, as its crest is 6–7 dB where a crash's is 13
   (below); thunder at 2 dB, because its loud part lasts seconds, so its crack stays under the
@@ -41,7 +41,16 @@
   while a train is held. Rendered through the mixer with a 40 Hz pilot to read the limiter's gain:
   at 8 dB a long blast was ducked 2.1 dB centred and 3.1 dB at the widest pan, the alarm 3.3 and
   4.4 dB, for 1.3–1.6 s; at 2 dB, 0.6 and 0.1 dB, the alarm 0.8 and 0.3 dB, the output peaking at
-  −8.8 to −4.7 dBFS.
+  −8.8 to −4.7 dBFS. The player's own horn and siren and a train cab's horn at 2 dB, as thunder,
+  since they last as long as H is held: through the cabin a closed car's horn played 11.4 dB over
+  gain 1, the Ape's 20.4, the tractor's 16.4, the siren 10 and the cab's horn 8.3, louder than
+  an AI train's honk beside the train. Held through the mixer in headless Edge (the
+  limiter's `reduction` read every 128 samples, its mean over 3 s), the limiter took 0.1–2.7 dB
+  of a closed car's horn, 11.3 of the Ape's, 8.1 of the tractor's and 0.5 of the siren, and 2.7–3.8
+  dB with the own engine at 90 % of its redline under full load; at 2 dB, nothing alone (every
+  horn's peak going in −9.3 to −14.7 dBFS, the cabin's lowpass taking the voicing) and at most 0.5
+  dB with the engine, the tractor's 1.1. A-weighted, a closed car's horn at its cap plays 2.6–3.9
+  dB under that engine and 6.6–7.7 dB over it cruising (half the redline, a third of the load).
 
 ## Engine trims
 
@@ -148,10 +157,9 @@ before the pan, and a panned one lower):
   standstill at full throttle for 4 s (the revs the sim's drivetrain reports climbing from the
   clutch's launch through the gears, load 1) reads a median of −14.4 (Panda, peaks −13.2) and
   −13.4 to −13.7 (Giulia, peaks −10.2 to −10.6);
-- the loudest near sounds go past gain 1 and the master limiter holds them near −2 dBFS: the
-  player's own horn and siren (about 19 and 17.5 dB over, so the limiter takes up to 11 dB and the
-  rest of the mix dips while they sound), a honk 10 m away, and the door slam and starter heard
-  from the seat;
+- the loudest near sounds go past gain 1 and the master limiter holds them near −2 dBFS: a honk
+  10 m away, and the door slam and starter heard from the seat (the player's own horn and siren
+  play at their 2 dB cap, above);
 - crashes, as the sample peak of either channel. Within about 15 m in the open a crash's way
   would play it more than 8 dB over gain 1 (the player's own comes 21–26 dB over, no cabin, 2–3 m
   from the contact point), so its direct sound plays at that cap: in Chrome (single renders, the
