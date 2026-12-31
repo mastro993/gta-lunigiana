@@ -46,10 +46,10 @@ happens around them. `Perceive` (`systems/perceive.ts`, with the vehicle checks 
 
 - **Moving.** A person changes velocity at most 3.5 m/s² (estimate: an untrained adult reaches a
   4.5 m/s run in about 1.3 s), so someone startled by a car needs time to get clear. Stopping to
-  chat, look or in shock, they slow at 3 m/s² and turn on the spot at 6 rad/s to face what they
-  attend to (TUNED). Gathering, they walk to a spot near the victim on the side they came from,
-  each at its own distance from 2 to 2.8 m so a crowd forms a loose ring (a kid 1 m), and stand
-  facing it.
+  wait at a shop's door, chat, look or in shock, they slow at 3 m/s² and turn on the spot at
+  6 rad/s to face what they attend to (TUNED). Gathering, they walk to a spot near the victim on
+  the side they came from, each at its own distance from 2 to 2.8 m so a crowd forms a loose ring
+  (a kid 1 m), and stand facing it.
 - **Round the houses.** A road's verge runs through the houses along a narrow alley, so a walker
   looks 1.5 m ahead (`LOOK`) for a way its body fits between the walls (`clearAhead`): to its verge,
   else to half as far off the middle, else to the middle. With a house corner right beside it and no
@@ -87,11 +87,12 @@ A party's followers (a kid, a partner, a dog on a lead: `Follows`) keep a place 
 ### Reactions
 
 Each step, after the contacts, every pedestrian on its feet who follows nobody takes in what is
-around it and keeps the strongest stimulus. Moods rank `walk` < `chat` < `look` < `gather` <
-`shock` < `flee`. A stimulus takes over a mood it ranks at least as high as, or one that has run
-out; on a tie a death seen wins over a car to dodge, which comes again the next step. A mood
-changing into a reaction may draw a cry (`Cry`, which the audio voices; a kid cries in surprise
-where a grown-up would in anger). All values are TUNED unless a source is given.
+around it and keeps the strongest stimulus. Moods rank `walk` < `errand` (standing at a shop's
+door: [What people do by the hour](population-people.md#what-people-do-by-the-hour)) = `chat` <
+`look` < `gather` < `shock` < `flee`. A stimulus takes over a mood it ranks at least as high as, or
+one that has run out; on a tie a death seen wins over a car to dodge, which comes again the next
+step. A mood changing into a reaction may draw a cry (`Cry`, which the audio voices; a kid cries in
+surprise where a grown-up would in anger). All values are TUNED unless a source is given.
 
 | Stimulus | When | Mood | Cry |
 |---|---|---|---|

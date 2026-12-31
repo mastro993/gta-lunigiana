@@ -223,6 +223,9 @@ export const isDrivable = (cls: string): boolean => isRoadClass(cls) && ROADS[cl
 /** Whether AI traffic may use a road of this class (drivable minus tracks). */
 export const isTraffic = (cls: string): boolean => isRoadClass(cls) && ROADS[cls].use === "traffic"
 
+/** Whether a path's `name` names it: it holds a word, where a CAI path's trail number given as its name ("291", "37B") does not. */
+export const holdsWord = (name: string | undefined): boolean => /\p{L}{2}/u.test(name ?? "")
+
 /**
  * Whether a road is a motorway or a trunk road (an Italian "strada extraurbana principale"), or one of their slip roads
  * (`ramp`, primary by class): the Codice della Strada keeps people on foot and mopeds such as the Ape 50 off them (art. 175)

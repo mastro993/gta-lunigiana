@@ -63,20 +63,23 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   shows the prompt's verb (`actionFor` in `src/hud/hud.ts`).
 - Location (`src/hud/location.ts`): the name of the road the player is on or nearest, within 15 m,
   if it has one, and the district disc from `districtAt`. Tracks are skipped. A path (footways and
-  pedestrian lanes are paths: Via Buca in Equi Terme) is named by its name alone, never by its ref,
-  which on a CAI path is its trail number; one with no name, or with only a code for one ("291",
-  "37B"), is skipped, so the road beside it is named (`nameable`). A class the build does not emit
-  is never named. The road is searched among the roads of the player's place (`placeAt`: the tile's vectors, every road
-  within 32 m of it), with their names from `MAP.roads`, in the whole map's order, so a tie goes to
-  the lowest road index, then its first segment; where that place is not in memory, which never
-  happens under the player, it names none. It is told the player's `Footing` (`PlayerViewModel.z`,
-  `roadOn`): a bridge or a tunnel `ONE_LEVEL` (2 m) or more over or under it is passed over, and for
-  a player that far off the ground at grade (on a deck, in a bore, on a train's bridge) so is a road
-  at grade. Someone on a deck or in a bore, out to its verges or its bore's walls and not past its
-  road's ends, is on that road, whatever other line lies nearer in plan: by the nearest line alone a
-  car by the kerb of the A15's Galleria Albiano read "Via Serra", the road over the hill (issue
-  #269). Where two decks or bores overlap (a twin's edge, a fork), it is the one they lie deepest in
-  as a share of half its carriageway. Looked up again only after moving 2 m, up or down too.
+  pedestrian lanes are paths: Via Buca in Equi Terme) or a flight of steps is named by its name
+  alone, never by its ref, which on a CAI path is its trail number; one with no name, or with only a
+  code for one ("291", "37B"), is skipped, so the road beside it is named (`nameable`): on the steps
+  375205230, which no address names, Via Aurelia Sud, 14 m off. A class the build does not emit is
+  never named. The road is searched among the roads of the player's place (`placeAt`: the tile's
+  vectors, every road within 32 m of it), with their names from `MAP.roads`, in the whole map's
+  order, so a tie goes to the lowest road index, then its first segment; where that place is not in
+  memory, which never happens under the player, it names none. It is told the player's `Footing`
+  (`PlayerViewModel.z`, `roadOn`): a bridge or a tunnel `ONE_LEVEL` (2 m) or more over or under it
+  is passed over, and for a player that far off the ground at grade (on a deck, in a bore, on a
+  train's bridge) so is a road at grade. Someone on a deck or in a bore, out to its verges or its
+  bore's walls and not past its road's ends, is on that road, whatever other line lies nearer in
+  plan: by the nearest line alone a car by the kerb of the A15's Galleria Albiano read "Via Serra",
+  the road over the hill (issue #269). Where two decks or bores overlap (a twin's edge, a fork), it
+  is the one they lie deepest in as a share of half its carriageway. Looked up again only after
+  moving 2 m, up or down too.
+
 ## The minimap
 
 - The minimap (`src/hud/minimap.ts`) is blitted around the player, 16:9 like a game's radar, 533
