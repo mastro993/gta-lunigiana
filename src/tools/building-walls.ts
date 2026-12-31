@@ -122,8 +122,8 @@ const ONE_FRONTAGE = 1
  * cars and a verge. Cesena's footway 895917556 runs 11.1 m from Via Sirio's line.
  */
 const BESIDE = 12
-/** A path runs beside a street that turns less than 40° from it there, as a cosine: a crossing runs across. */
-const ALONG = Math.cos((40 * Math.PI) / 180)
+/** A path runs beside a street that turns less than 40° from it there, as a cosine (a literal: V8 rounds `Math.cos` differently on arm64): a crossing runs across. */
+const ALONG = 0.766
 
 /** A building's front: the edge of its outer ring, the road it faces, and the street it stands on. */
 export interface Front {
