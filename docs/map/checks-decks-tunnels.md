@@ -97,7 +97,8 @@
   `src/tools/__tests__/passage-edges.test.ts` holds the walls' rule on a made-up passage: along its
   edge and round its end over a bank a level down, at the floor's level, and nowhere else; none
   where the bank lies within a level, nor round an end a street goes on from on its level; none
-  for a street at grade, a bored tunnel or a bridge.
+  for a street at grade, a bored tunnel or a bridge; and, on the game's own ground, a wall on the
+  way out of an open end in the air, straight on or up to square, before its floor ends.
 
 ## Under the decks and at their ends
 
