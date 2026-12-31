@@ -5,8 +5,7 @@
  * and their car's show an x-ray proxy: a flat silhouette drawn only where the world hides the
  * actor. A vehicle's mesh stands on y = 0 at rest, centred on its centre of mass, with its wheels
  * where `VEHICLES` puts them; its node sits at the centre of mass, so body and proxy hang `cg`
- * below it. Its head and tail lamps are a child of the body, one unlit mesh per model that shines
- * at night when on.
+ * below it. Its lamps are a child of the body, one unlit mesh per model (render/vehicle-lamps).
  *
  * @module render/actors
  */
@@ -28,8 +27,9 @@ import { VEHICLES, type VehicleModel } from "../sim/vehicles.ts"
 import { linear, merge, paint } from "./geometry.ts"
 import { DRAW_ORDER } from "./order.ts"
 import { PALETTE } from "./palette.ts"
-import { vehicleLampMaterials } from "./sky/glow.ts"
+import { type LampsLit, vehicleLampMaterials } from "./sky/glow.ts"
 import { SKY_UNIFORMS } from "./sky/uniforms.ts"
+import { type BrakeLamp, lampsOf, type Signal } from "./vehicle-lamps.ts"
 
 const box = (
   w: number,
@@ -255,115 +255,6 @@ const VEHICLE_BODIES = {
   },
 } as const satisfies Record<VehicleModel, (paint: number) => Array<BufferGeometry>>
 
-/** A pair of lamps (or one, at `z` 0) on a front or back face: centre x, bottom y, half the spacing z, box size. */
-const lampPair = (
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  h: number,
-  hex: number,
-): Array<BufferGeometry> =>
-  z === 0
-    ? [box(0.06, h, w, x, y, 0, hex)]
-    : [box(0.06, h, w, x, y, z, hex), box(0.06, h, w, x, y, -z, hex)]
-
-/** Head lamps (white, on the front face) and tail lamps (red, on the back face) per model, standing 3 cm proud of the body. */
-const VEHICLE_LAMPS = {
-  panda: () => {
-    const { length: l, width: w } = VEHICLES.panda
-    return [
-      ...lampPair(l / 2, 0.75, w * 0.32, 0.3, 0.16, PALETTE.marbleWhite),
-      ...lampPair(-l / 2, 0.8, w * 0.36, 0.24, 0.14, PALETTE.signalRed),
-    ]
-  },
-  ape: () => {
-    const { length: l, width: w } = VEHICLES.ape
-    return [
-      ...lampPair(l * 0.49, 0.62, 0, 0.22, 0.16, PALETTE.marbleWhite),
-      ...lampPair(-l * 0.48, 0.72, w / 2 - 0.06, 0.12, 0.12, PALETTE.signalRed),
-    ]
-  },
-  truck: () => {
-    const { length: l, width: w } = VEHICLES.truck
-    return [
-      ...lampPair(l / 2, 0.8, w * 0.36, 0.3, 0.16, PALETTE.marbleWhite),
-      ...lampPair(-l / 2, 0.92, w * 0.4, 0.26, 0.14, PALETTE.signalRed),
-    ]
-  },
-  // Round head lamps; tall tail lamps.
-  cinquecento: () => {
-    const { length: l, width: w } = VEHICLES.cinquecento
-    return [
-      ...lampPair(l / 2, 0.7, w * 0.3, 0.2, 0.2, PALETTE.marbleWhite),
-      ...lampPair(-l / 2, 0.7, w * 0.36, 0.16, 0.22, PALETTE.signalRed),
-    ]
-  },
-  // Long swept head lamps; tall tail lamps up the hatch's sides.
-  punto: () => {
-    const { length: l, width: w } = VEHICLES.punto
-    return [
-      ...lampPair(l / 2, 0.72, w * 0.33, 0.36, 0.13, PALETTE.marbleWhite),
-      ...lampPair(-l / 2, 0.72, w * 0.4, 0.14, 0.3, PALETTE.signalRed),
-    ]
-  },
-  duster: () => {
-    const { length: l, width: w } = VEHICLES.duster
-    return [
-      ...lampPair(l / 2, 0.88, w * 0.34, 0.32, 0.14, PALETTE.marbleWhite),
-      ...lampPair(-l / 2, 0.92, w * 0.4, 0.22, 0.16, PALETTE.signalRed),
-    ]
-  },
-  // Wide, low tail lamps across the estate's tailgate.
-  tipo: () => {
-    const { length: l, width: w } = VEHICLES.tipo
-    return [
-      ...lampPair(l / 2, 0.72, w * 0.33, 0.36, 0.12, PALETTE.marbleWhite),
-      ...lampPair(-l / 2, 0.78, w * 0.34, 0.36, 0.12, PALETTE.signalRed),
-    ]
-  },
-  // Low head lamps; tall, narrow tail lamps up the rear corners.
-  van: () => {
-    const { length: l, width: w } = VEHICLES.van
-    return [
-      ...lampPair(l / 2, 0.72, w * 0.34, 0.34, 0.16, PALETTE.marbleWhite),
-      ...lampPair(-l / 2, 0.85, w * 0.45, 0.14, 0.6, PALETTE.signalRed),
-    ]
-  },
-  // Head lamps in the bonnet's nose, over the front weight; tail lamps under the back of the rear wings, clear of the wheels.
-  tractor: () => {
-    const { length: l } = VEHICLES.tractor,
-      rear = VEHICLES.tractor.wheels.find((wheel) => !wheel.steered)!
-    return [
-      ...lampPair(l / 2 - 0.16, 1.1, 0.24, 0.16, 0.12, PALETTE.marbleWhite),
-      ...lampPair(rear.x - 0.68, 1.3, rear.y + 0.1, 0.14, 0.12, PALETTE.signalRed),
-    ]
-  },
-  // Head lamps low in the front's corners; tall tail lamps up the back's.
-  bus: () => {
-    const { length: l, width: w } = VEHICLES.bus
-    return [
-      ...lampPair(l / 2, 0.6, w * 0.38, 0.4, 0.18, PALETTE.marbleWhite),
-      ...lampPair(-l / 2, 0.9, w * 0.44, 0.18, 0.7, PALETTE.signalRed),
-    ]
-  },
-  carabinieri: () => {
-    const { length: l, width: w } = VEHICLES.carabinieri
-    return [
-      ...lampPair(l / 2, 0.7, w * 0.32, 0.34, 0.16, PALETTE.marbleWhite),
-      ...lampPair(-l / 2, 0.78, w * 0.35, 0.3, 0.14, PALETTE.signalRed),
-    ]
-  },
-} as const satisfies Record<VehicleModel, () => Array<BufferGeometry>>
-
-const lampGeometry = new Map<VehicleModel, BufferGeometry>()
-/** A model's lamps, built once and shared by every vehicle of the model (never disposed). */
-const lampsOf = (model: VehicleModel): BufferGeometry => {
-  let geometry = lampGeometry.get(model)
-  if (geometry === undefined) lampGeometry.set(model, (geometry = merge(VEHICLE_LAMPS[model]())))
-  return geometry
-}
-
 /**
  * Where smoke and fire leave each model's engine, in its mesh's frame (forward, up from the ground, right; m), just outside the
  * body so they show: over each car's and the tractor's bonnet, in front of the truck's grille (its engine sits under the cab-over
@@ -488,8 +379,12 @@ export class VehicleNode extends ActorNode {
   /** Where its engine was when it last gave off smoke, and when (sim s): the next frame's smoke trails out from there. */
   readonly smoked = new Vector3()
   smokedAt = -1
-  /** Head and tail lamps, a child of the body: the model's shared geometry, unlit, dark (off) until `setLamps(true)`. */
+  /** Head, tail and indicator lamps, a child of the body: the model's shared geometry, dark (off) until `setLamps` lights them. */
   readonly lamps: Mesh
+  /** The turn its indicators signalled last frame (render/vehicle-lamps `signalOf`), kept until it has turned. */
+  signal: Signal | undefined
+  /** What its brake lamps showed last frame (render/vehicle-lamps `brakeLampOf`), held so they never flicker. */
+  brake: BrakeLamp | undefined
   constructor(model: VehicleModel, paint: number, geometry: BufferGeometry, material: Material) {
     super(geometry, material)
     this.model = model
@@ -503,9 +398,10 @@ export class VehicleNode extends ActorNode {
     this.lamps = new Mesh(lampsOf(model), vehicleLampMaterials.off)
     this.body.add(this.lamps)
   }
-  /** Lamps on (they shine at night: moving traffic, the player's car) or off (parked cars keep the day look). */
-  setLamps(on: boolean): void {
-    this.lamps.material = on ? vehicleLampMaterials.on : vehicleLampMaterials.off
+  /** Lamps showing `lit` (a running vehicle: traffic, the player's car) or off (`undefined`: parked, left, its engine dead). */
+  setLamps(lit: LampsLit | undefined): void {
+    this.lamps.material =
+      lit === undefined ? vehicleLampMaterials.off : vehicleLampMaterials.lit(lit)
   }
 }
 

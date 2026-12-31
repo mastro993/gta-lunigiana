@@ -103,8 +103,10 @@
   heading, half a second ahead of the view in a steady turn; getting out, it jumps to the seat
   while the view settles there within 1.7 s. A one-shot or echo already on its way (a far bell
   stroke, a bark 200 m off) keeps the pan it was sent with.
-- **The occluder is bounded:** at most 12 paths a frame are re-measured, each at most every
-  150 ms, so a source moving fast behind houses can lag a few frames.
+- **What stands in the way lags a moving source** by 150–180 ms, 3–4 m at 80 km/h (driving behind
+  a house, a car's eased loss matches the one measured every frame best 167 ms late): each path is
+  re-measured at most every 150 ms and eased to the new measure over the next 150 ms, and later in
+  a crowd, as at most 12 paths are re-measured a frame.
 
 ## Crashes and scrapes
 
@@ -183,16 +185,6 @@
 - **A train's power packs and horn change places at a portal**: each is heard where it is until
   its car's middle passes into a tunnel, then from that tunnel's best portal, so a pack can step
   several dB as its car crosses a portal (only the wheels are summed across it).
-- **A moving source's occlusion steps** as its path is measured again, at most every 150 ms with
-  no glide between measures (`occluder.ts`), and when a train's wheels are heard from another car
-  (each car keys its own path), wherever a hill's or a building's edge crosses the path, as for
-  any vehicle. Through the director at 80 km/h, 20–60 m off the track: past the 8 portals (96
-  passes) a train's voices stepped over 6 dB from frame to frame in 71 passes, over 10 dB in 43
-  and over 15 dB in 20 (at worst a 24.3 dB drop for one re-measure, then 38.9 dB back); on open
-  track with no portal within 300 m (78 passes) a pass's largest step had a median of 6.7 dB, a
-  90th percentile of 18.1 dB and a maximum of 46.2 dB; a Panda past the same portals, a 90th
-  percentile of 27 dB and a maximum of 39.1 dB. Easing each path toward its new measure over the
-  refresh, or a slower glide for a change of occlusion alone, would smooth it.
 - **The cab's horn plays louder than an AI train's beside it.** H plays from the roof through the
   cab at 8.3 dB over gain 1 in the game, uncapped, as a car's own horn from its seat is (held, it
   ducks the mix 2.0 dB on average, the car's 2.9 dB), while an AI train's horn is held to
@@ -226,7 +218,7 @@ Where to tune:
 | `src/audio/director/world.ts` | the wind law (`ALTITUDE`, m above the sea, `CALM`, `GALE`, `OPEN`, `STREETS`) and the snow's stilling of its leaves (`SNOW_LEAVES`), the beds and water compressed at their level, the rain's reach to water (`WATER_RAIN`), birds, owls (`OWL_MEAN`, `OWL_REST`), farm dogs, the bell hours (`BELL_HOURS`) and strokes, how often water, farm dogs and owls are looked up |
 | `src/audio/director/sky.ts` | the day's and the weather's laws: the floor by the sun (`floorDb`), the songbirds' and the owls' activity, the usual wind (`USUAL_WIND`) and gusts, the faintest rain heard (`RAINING`) |
 | `src/audio/director/thunder.ts` | how wide thunder pans (`WIDTH`), how soon one must be heard to be rendered on the main thread (`SOON`), how many roll at once and how much quieter over another (`AT_ONCE`, `OVERLAP`), the power's law (`POWER_DB`, `WEAKEST`) |
-| `src/audio/director/occluder.ts` | the obstacle refresh rate, per-frame budget and forgetting |
+| `src/audio/director/occluder.ts` | the obstacle refresh rate and ease, per-frame budget and forgetting |
 | `src/sim/map/surface.ts` | surfaces: the road surface names, the cover each surface is, the verge (shared with the tyres' grip) |
 | `src/audio/places.ts`, `src/audio/places/animals.ts`, `src/audio/places/water.ts` | wall materials and their reach, ambience and its block cache, street probes, the echo search and the rock's reflection loss, bells; farm dogs, bird trees and owl territories (`places/animals.ts`, which `places.ts` re-exports); water power, fountains and the Cascata |
 | `src/audio/synth/engine.ts` | how an engine's build sets its sound (`CYCLES`, the formant's size law, `timbreOf`), each model's measured `TRIM`, `KNOCK` and `EXHAUST` voicing, the variants' spread, the engine law, what damage does to it (`WORN`) |

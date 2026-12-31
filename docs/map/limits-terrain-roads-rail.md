@@ -146,7 +146,7 @@ the build lowers the ground under them ([Profiles: terrain under carriageways an
 Where a deck lies on the ground near its ends (an OSM bridge drawn over the bank, the SP59's by
 Vinca for its first 13 m) the ground stays in its slab, the slab's sides buried, and in the
 triangles of the drawn mesh at a deck's very ends its approach's ground holds: there a footbridge's
-end, which takes the elevation model's point, can sit under the ground beside it (0.9 m at
+end, which takes the elevation model's point, can sit under the ground beside it (0.2–0.3 m at
 307484962's north end, (5336, 3542)).
 
 ## A stream's flat surface leaves a trench beside a road
