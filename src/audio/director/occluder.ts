@@ -2,9 +2,9 @@
  * What stands between the listener and each source, cached per source key: what the worst edge over
  * buildings and ridges (`pathDifference`) and the forest on the way (`forestAlong`) take. A new key
  * is measured at once; a known one is re-measured by `refresh` (at most every 150 ms, at most 12 a
- * frame, oldest first, and only if it was asked for since) and eases to each new measure over the
- * 150 ms after it, its loss in dB and its cutoff in octaves, so a source passing behind a house or
- * a hill fades rather than steps, and a crowd of sources costs a bounded slice of each frame. Keys
+ * frame, oldest first, and only if it was asked for since), so a crowd of sources costs a bounded
+ * slice of each frame, and eases to each new measure over the 150 ms after it, its loss in dB and
+ * its cutoff in octaves, so a source passing behind a house or a hill fades rather than steps. Keys
  * nobody asked for in 2 s are forgotten.
  *
  * @module audio/director/occluder
