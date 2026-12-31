@@ -186,8 +186,10 @@ Input (horn) ──────────────────────�
      its floor, 1.2 m over the rail head at the driver's place (on a rail deck 20 m over a valley
      too, `seatOf`), and notes the cabin around them;
    - works out the weather at the ears with the sim's own `conditionsAt` (at the ground under
-     them): the air's temperature, the rain and snow falling (mm/h), the ground's wetness and snow
-     cover, the fog ([Day, night and weather](day-night-weather.md));
+     them): the air's temperature, which sets how the air absorbs on every way to the ears
+     ([Air absorption](propagation.md#air-absorption)), the rain and snow falling (mm/h), the
+     ground's wetness and snow cover, the fog
+     ([Day, night and weather](day-night-weather.md));
    - asks the world part for the masking floor, how enclosed the street or the tunnel is and how
      far into a bore the ears are (`world.ts`, [Tunnels and decks](day-night-weather.md#tunnels-and-decks)),
      and every 1 s or 10 m looks up the rock faces that echo;

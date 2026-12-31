@@ -13,6 +13,7 @@ const thunder = (seed: number): OneShot => ({
   ears: 1.6,
   bolt: true,
   seed,
+  celsius: 15,
 })
 
 /** A renderer on a worker that does nothing on its own: what the page asked of it, and how to answer or fail it. */

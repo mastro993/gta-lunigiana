@@ -66,7 +66,8 @@ for (const rate of RATES) {
         [30, 300, 990, 1010, 4000, 12000].flatMap((distance, i) =>
           [1.6, 900].flatMap((ears) =>
             [true, false].map(
-              (bolt) => ({ kind: "thunder", distance, ears, bolt, seed: 100 + i }) as const,
+              (bolt) =>
+                ({ kind: "thunder", distance, ears, bolt, seed: 100 + i, celsius: 15 }) as const,
             ),
           ),
         ),

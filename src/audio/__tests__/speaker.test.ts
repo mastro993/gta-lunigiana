@@ -264,6 +264,7 @@ const flash = (seed: number): OneShot => ({
   ears: 1.6,
   bolt: false,
   seed,
+  celsius: 15,
 })
 /** Whether a thunder played from its whole render, not from the few samples the tests answer with. */
 const whole = ({ buffer }: { readonly buffer: AudioBuffer }) => buffer.length > 8000

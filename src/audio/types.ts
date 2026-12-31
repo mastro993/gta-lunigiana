@@ -467,7 +467,7 @@ export type OneShot =
    * The thunder of a lightning flash `distance` m away horizontally (to the strike point of a `bolt`, to the point under an
    * in-cloud flash; not the slant range), heard with the ears `ears` m above the ground under the flash (1.6 on level ground,
    * hundreds on a ridge over a valley's strike, under 0 below one): a crack and a boom near, a low rumble far; `seed` (the
-   * flash's) draws its channel.
+   * flash's) draws its channel; the air it crosses is at `celsius` (the ears').
    */
   | {
       readonly kind: "thunder"
@@ -475,6 +475,7 @@ export type OneShot =
       readonly ears: number
       readonly bolt: boolean
       readonly seed: number
+      readonly celsius: number
     }
 
 /** Noise and control buffers made once per context and shared by every voice. */

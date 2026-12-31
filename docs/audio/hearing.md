@@ -188,9 +188,10 @@ sound), so it does not echo. Rock is in sight from about half of the map. Up to 
 strongest first and at least 45° apart:
 
 - delay 2d/c after the direct sound;
-- loss 20·log10(2d) + air absorption (0.0041 dB/m at 1 kHz) + 10 dB off the rock; always at least
-  10 dB under the direct sound (natural cliffs return 10–20 dB under it), which is what a distant
-  source's echo gets;
+- loss 20·log10(2d) + the air's absorption at 1 kHz at the ears' temperature (0.0041 dB/m at
+  15 °C, 0.0074 at 30 °C; added in `frame.ts`, so `echoesAt` keeps none) + 10 dB off the rock;
+  always at least 10 dB under the direct sound (natural cliffs return 10–20 dB under it), which is
+  what a distant source's echo gets;
 - times the open share around the ears, 1 − street: facades hide the faces, so a narrow street
   hears none;
 - panned toward the face, low-passed at the direct sound's cutoff or the echo path's air cutoff,

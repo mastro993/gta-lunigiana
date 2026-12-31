@@ -12,6 +12,7 @@
 import type { Conditions } from "../../sim/sky/local.ts"
 import {
   airCutoff,
+  airLoss,
   audibility,
   CABIN,
   dbToGain,
@@ -122,11 +123,18 @@ export const makeFrame = (setup: Setup): Frame => {
     speaker.play(sound, capped(sound.kind, at.placement), delay)
     if (!echoes(sound)) return true
     for (const echo of setup.echoes) {
-      // The echo's extra way past the direct sound, never closer than `ECHO_MIN_DB` under it; in a street the facades
-      // hide all but the open share of the faces. It comes back from outside, through the cabin a sound of the own car skipped.
-      const shell = at.shell?.loss ?? 0
+      // The echo's extra way past the direct sound, the air taking its 1 kHz share on the way out and back, never closer
+      // than `ECHO_MIN_DB` under it; in a street the facades hide all but the open share of the faces. It comes back from
+      // outside, through the cabin a sound of the own car skipped.
+      const shell = at.shell?.loss ?? 0,
+        way = echo.delay * SPEED_OF_SOUND
       const extra =
-        Math.max(ECHO_MIN_DB, echo.loss - spreading(at.r, LEVELS[sound.kind].rMin)) -
+        Math.max(
+          ECHO_MIN_DB,
+          echo.loss +
+            airLoss(ears.absorption, 1000) * way -
+            spreading(at.r, LEVELS[sound.kind].rMin),
+        ) -
         gainToDb(1 - street) +
         shell
       if (audibility(at.level - extra, ambient) === 0) continue
@@ -135,7 +143,7 @@ export const makeFrame = (setup: Setup): Frame => {
         pan: panOf(echo.dx, echo.dy, ears.right),
         cutoff: Math.min(
           at.placement.cutoff,
-          airCutoff(echo.delay * SPEED_OF_SOUND),
+          airCutoff(way, ears.absorption),
           at.shell?.cutoff ?? 20000,
         ),
         cents: 0,

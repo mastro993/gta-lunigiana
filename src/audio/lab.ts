@@ -19,6 +19,7 @@ import { TRAIN_MODELS, trainLength } from "../sim/rail/models.ts"
 import { VEHICLE_MODELS } from "../sim/vehicles.ts"
 import { screenAxes } from "../sim/view.ts"
 import {
+  absorptionAt,
   AMBIENT_DB,
   CABIN,
   type Cabin,
@@ -174,8 +175,16 @@ interface Where {
   readonly street: number
 }
 
-/** Still ears over open, flat ground; sources stand at the same height, so `r` is the distance. */
-const EARS = { x: 0, y: 0, z: EAR_HEIGHT, vx: 0, vy: 0, right: SCREEN_RIGHT } as const
+/** Still ears over open, flat ground in air at 15 °C; sources stand at the same height, so `r` is the distance. */
+const EARS = {
+  x: 0,
+  y: 0,
+  z: EAR_HEIGHT,
+  vx: 0,
+  vy: 0,
+  right: SCREEN_RIGHT,
+  absorption: absorptionAt(15),
+} as const
 
 /** How `sound` reaches the listener at `where`, and its calibration. */
 const heard = (
