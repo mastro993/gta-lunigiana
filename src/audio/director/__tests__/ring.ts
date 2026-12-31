@@ -88,6 +88,7 @@ export const ringsAt = (
           inside,
           ambient,
           street: 0,
+          bore: 0,
           random: () => 0,
           occluder,
           echoes: [],
