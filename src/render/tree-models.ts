@@ -301,34 +301,39 @@ const grow = (grown: Grown, hex: number, deciduous: boolean) => {
   return { hull: leafy.map(planesOf), aspect: (high - low) / reach, model }
 }
 
+/** The broadleaf's variants as grown (`GROWN`), which the holm oak's share. */
+const BROADLEAF: ReadonlyArray<Grown> = [
+  { age: "young", lobes: [[0, 0, 0, 1.8, 2.2, 1.8]], girth: 0.06 },
+  { age: "grown", lobes: [[0, 0, 0, 3, 2.5, 3]], girth: 0.09 },
+  {
+    age: "grown",
+    lobes: [
+      [-0.8, 0, 0.2, 2.3, 2.1, 2.3],
+      [1.1, 0.7, -0.3, 2, 1.9, 2],
+    ],
+    girth: 0.09,
+  },
+  {
+    age: "old",
+    lobes: [
+      [-1.3, 0, -0.5, 2.2, 1.9, 2.2],
+      [1.3, 0.3, -0.4, 2.1, 1.8, 2.1],
+      [0, 1.1, 1.1, 2, 1.9, 2],
+    ],
+    girth: 0.13,
+  },
+]
+
 /**
  * Each kind's variants as grown, m: young, grown and old, their lobes or tiers and girth. Design
- * values, drawn from photographs of the kinds (facts only): the chestnut's round crown, two or three
- * lobes when grown and old; the beech's taller ovoid; the black pine's and fir's cone, in tiers when
- * grown; the maritime and stone pine's umbrella; the olive's low, wide crown on a thick trunk.
+ * values, drawn from photographs of the kinds (facts only): the chestnut's round crown, two or
+ * three lobes when grown and old, which the holm oak's dense dome shares; the beech's taller
+ * ovoid; the black pine's and fir's cone, in tiers when grown; the maritime and stone pine's
+ * umbrella; the olive's low, wide crown on a thick trunk.
  */
 const GROWN = {
-  broadleaf: [
-    { age: "young", lobes: [[0, 0, 0, 1.8, 2.2, 1.8]], girth: 0.06 },
-    { age: "grown", lobes: [[0, 0, 0, 3, 2.5, 3]], girth: 0.09 },
-    {
-      age: "grown",
-      lobes: [
-        [-0.8, 0, 0.2, 2.3, 2.1, 2.3],
-        [1.1, 0.7, -0.3, 2, 1.9, 2],
-      ],
-      girth: 0.09,
-    },
-    {
-      age: "old",
-      lobes: [
-        [-1.3, 0, -0.5, 2.2, 1.9, 2.2],
-        [1.3, 0.3, -0.4, 2.1, 1.8, 2.1],
-        [0, 1.1, 1.1, 2, 1.9, 2],
-      ],
-      girth: 0.13,
-    },
-  ],
+  broadleaf: BROADLEAF,
+  holm: BROADLEAF,
   beech: [
     { age: "young", lobes: [[0, 0, 0, 1.5, 2.6, 1.5]], girth: 0.06 },
     { age: "grown", lobes: [[0, 0, 0, 2.4, 3.6, 2.4]], girth: 0.08 },
@@ -441,6 +446,7 @@ const GROWN = {
 
 const COLOUR = {
   broadleaf: PALETTE.forest,
+  holm: PALETTE.holmOak,
   beech: PALETTE.beech,
   conifer: PALETTE.conifer,
   pine: PALETTE.pine,

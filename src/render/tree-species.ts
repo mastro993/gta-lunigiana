@@ -18,14 +18,16 @@ import { kindIn } from "./forest-kinds.ts"
 import { edgeAround, flatOf, groundLean } from "./tree-shape.ts"
 
 /**
- * The tree kinds: broadleaf (chestnut, hop-hornbeam and alder), oak (the broadleaf's crown, darker
- * in red and green), beech, conifer (the black pine, fir and spruce of the plantations, a cone), pine
+ * The tree kinds: broadleaf (chestnut, hop-hornbeam and alder), oak (the deciduous oaks: the
+ * broadleaf's crown, darker in red and green), holm (the holm oak: the broadleaf's crown, evergreen
+ * and dark), beech, conifer (the black pine, fir and spruce of the plantations, a cone), pine
  * (maritime and stone pine), olive (the groves', evergreen), and the riparian kinds: poplar (black
  * and white poplar, tall) and willow (white willow, low and wide).
  */
 export const KINDS = [
   "broadleaf",
   "oak",
+  "holm",
   "beech",
   "conifer",
   "pine",
@@ -48,14 +50,14 @@ const SHELTERED = 1 / 3
 /**
  * How much of a drought the tree of `kind` shows, 0 to 1, its ground at `z` m a.s.l. facing `north`
  * (`TreeSite.north`), standing in a wood or alone: the lower the more (`LOW`), and out of a wood or
- * on a south face all of it, in a wood elsewhere `SHELTERED`. An olive, made for dry summers, shows
- * `SHELTERED` wherever it stands; a poplar or a willow stands on a bank and drinks from the stream:
- * none.
+ * on a south face all of it, in a wood elsewhere `SHELTERED`. An olive or a holm oak, made for dry
+ * summers, shows `SHELTERED` wherever it stands; a poplar or a willow stands on a bank and drinks
+ * from the stream: none.
  */
 export const exposureOf = (z: number, north: number, kind: TreeKind, wood: boolean): number => {
   if (kind === "poplar" || kind === "willow") return 0
   const low = Math.min(1, Math.max(0, (LOW.none - z) / (LOW.none - LOW.full)))
-  if (kind === "olive") return low * SHELTERED
+  if (kind === "olive" || kind === "holm") return low * SHELTERED
   return low * (wood ? Math.max(SHELTERED, Math.min(1, north / SOUTH)) : 1)
 }
 
