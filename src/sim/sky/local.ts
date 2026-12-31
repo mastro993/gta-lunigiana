@@ -59,9 +59,10 @@ export const MELT_FULL = 1
 const REACH = EDGE.reduce((sum, { height }) => sum + height, 0) + FEATHER
 /**
  * How much lower the snow line stands on a face, m for each unit of its normal's north part (higher on a south face): the fit
- * across slopes of NASA's MODIS snow cover over Lunigiana (climate.ts, `SNOW_SEASON`), one slope with an intercept per half-month,
- * over November to March: −436. It runs from about −850 in December and January, when the low sun leaves north faces in shade all
- * day, to about 0 in March. A 30° north face (its normal 0.5 north) holds snow 220 m lower than level ground.
+ * across slopes of NASA's MODIS snow cover over Lunigiana (as climate.ts's `SNOW_SEASON`) of the ten seasons 2015/16–2024/25, one
+ * slope with an intercept per half-month, over November to March: −436. It runs from about −850 in December and January, when the
+ * low sun leaves north faces in shade all day, to about 0 in March. A 30° north face (its normal 0.5 north) holds snow 220 m lower
+ * than level ground.
  */
 export const SNOW_ASPECT = 440
 /**

@@ -1,7 +1,7 @@
 /**
  * The weather's day plan. At each Rome midnight (and when the clock jumps into another day) the weather
  * draws the day ahead from Italy's odds at the map's latitude (odds.ts): whether it is wet, by a two-state
- * Markov chain that keeps both the month's rain days and how rain days follow each other; a wet day's
+ * Markov chain that keeps both the odds of a rain day and how rain days follow each other; a wet day's
  * event (a thunderstorm, frontal rain or, in a winter cold outbreak, a cold front), how much it brings and
  * when, under an overcast sky (a summer thunderstorm grows out of a fair one), now and then running on
  * through midnight into a wet tomorrow; a dry day's sky, its strong wind and its fog; and the day's air
@@ -16,9 +16,9 @@ import { Ops } from "@typeonce/ritmo-math"
 
 import { mix } from "../hash.ts"
 import type { PlanValue } from "../schema.ts"
-import { civilFromDays, DAY, romeDay, utcFromRome } from "./calendar.ts"
-import { AIR_MASS, CLEAR_OF_CLEARISH, rainChance, WET_OFFSET } from "./climate.ts"
-import { COLD_OUTBREAK, HEAVY_SHARE, oddsAt, RAINSTORM_SHARE, WET_PERSISTENCE } from "./odds.ts"
+import { DAY, romeDay, utcFromRome } from "./calendar.ts"
+import { AIR_MASS, CLEAR_OF_CLEARISH } from "./climate.ts"
+import { COLD_OUTBREAK, inSeason, oddsAt, persistenceOn, rainOn, wetOffsetOn } from "./odds.ts"
 import { place } from "./place.ts"
 import { RAINS_FROM, type Regime, REGIME_SPECS } from "./regimes.ts"
 
@@ -27,7 +27,10 @@ const HOUR = 3600
 const CALM_START = 90 * 60
 /** A wet day's sky thickens this long before its rain (s) unless it is thick already at midnight; towering cloud before a summer thunderstorm. */
 const LEAD = 1.5 * HOUR
-/** From March to September thunderstorms grow over land in the afternoon, starting between 13:00 and 18:00; the rest come off the sea at any hour. */
+/**
+ * From March to September thunderstorms grow over land in the afternoon, starting between 13:00 and 18:00; the rest come off the sea at
+ * any hour. The season comes and goes over the months' middles around it (`inSeason`): on 1 March and 1 October half of them do.
+ */
 const CONVECTIVE = { months: [2, 3, 4, 5, 6, 7, 8], from: 13 * HOUR, to: 18 * HOUR } as const
 /**
  * A rain day's total at sea level, mm, from a draw `u` (0…1) within its intensity: ordinary 1.5–9 mm, two thirds of them under 5 (of
@@ -52,15 +55,14 @@ const RUNS_ON = 0.5
 const WINDY_HOURS = [6, 14] as const
 /** Radiation fog forms from 01:00: a plan that takes over later (a new game's) brings no fog morning. */
 const FOG_FORMS = HOUR
-/** A low stratus lifts between 10:00 and 14:00; from November to February this share of them holds all day. Design values. */
+/**
+ * A low stratus lifts between 10:00 and 14:00; from November to February this share of them holds all day, the season coming and going
+ * over the months' middles around it (`inSeason`). Design values.
+ */
 const STRATUS = { lifts: [10 * HOUR, 14 * HOUR], allDay: 0.3, winter: [10, 11, 0, 1] } as const
 /** How many numbers a day's draws take. */
-const NUMBERS = 17
+const NUMBERS = 18
 
-/** The calendar month (0–11) of Rome day `day`. */
-const monthOfDay = (day: number): number => civilFromDays(day).month - 1
-/** Whether `month` (0–11) is one of `months`. */
-const among = (months: ReadonlyArray<number>, month: number): boolean => months.includes(month)
 /** The UTC second of the midnight that starts Rome day `day`. */
 const midnight = (day: number): number => utcFromRome(day * DAY)
 /** How long Rome day `day` lasts, s: 23 hours the day summer time starts, 25 the day it ends, else 24. */
@@ -74,7 +76,7 @@ const clockOf = (t: number): { readonly day: number; readonly second: number } =
   return { day, second: t - midnight(day) }
 }
 
-/** What a day's draws need, at one latitude in one month: each event's chance given what was drawn before it. */
+/** What a day's draws need, on one day at one latitude: each event's chance given what was drawn before it. */
 interface Chances {
   /** A rain day, and one after a rain day (the chain's persistence). */
   readonly wet: number
@@ -103,22 +105,21 @@ interface Chances {
  */
 const chancesOn = (day: number, lat: number): Chances => {
   const odds = oddsAt(midnight(day), lat),
-    month = monthOfDay(day),
     wet = odds.rain,
     dry = 1 - wet
   const share = (part: number, of: number) => (of > 0 ? Math.max(0, Math.min(1, part / of)) : 0)
   const thunder = share(odds.thunder, wet),
-    summer = among(CONVECTIVE.months, month) ? thunder : 0
+    summer = thunder * inSeason(CONVECTIVE.months, day)
   const clear = share(odds.clear - (wet * summer) / 2, dry),
     cloudy = dry * (1 - clear),
     fog = share(odds.fog, dry - odds.windy)
-  const stratus = (fog * (1 + (among(STRATUS.winter, month) ? STRATUS.allDay : 0))) / 2
+  const stratus = (fog * (1 + STRATUS.allDay * inSeason(STRATUS.winter, day))) / 2
   return {
     wet,
-    persistence: WET_PERSISTENCE[month]!,
+    persistence: persistenceOn(day),
     thunder,
-    heavy: HEAVY_SHARE[month]!,
-    rainstorm: RAINSTORM_SHARE[month]!,
+    heavy: share(odds.heavy, wet),
+    rainstorm: share(odds.rainstorm, wet),
     clear,
     windy: share(odds.windy, dry * clear),
     fog,
@@ -155,7 +156,7 @@ interface Kind {
 /**
  * Rome day `day` under the weather seed `seed` at latitude `lat`, `days` days after a day `wet` with `airMass` (0: no day known before
  * it): wet with the chain's odds that many days on (an exact n-step chain, so a clock jump keeps the statistics; with no day known, the
- * month's own odds), the air mass an AR(1) as many days on (with none known, at its full spread). A pure function of its arguments, so
+ * day's own odds), the air mass an AR(1) as many days on (with none known, at its full spread). A pure function of its arguments, so
  * tomorrow drawn ahead is the day it turns out to be.
  */
 const kindOf = (
@@ -167,10 +168,10 @@ const kindOf = (
   days: number,
 ): Kind => {
   const numbers = dayNumbers(seed, day),
-    chances = chancesOn(day, lat),
-    month = monthOfDay(day)
-  const [uWet = 0, uGauss = 0, uTurn = 0, uThunder = 0, uClass = 0, uAmount = 0] = numbers
-  // Wet or dry: a two-state chain whose long-run share of wet days is the month's, p01 = f(1 − p11)/(1 − f).
+    chances = chancesOn(day, lat)
+  const [uWet = 0, uGauss = 0, uTurn = 0, uThunder = 0, uClass = 0, uAmount = 0, uCold = 0] =
+    numbers
+  // Wet or dry: a two-state chain whose long-run share of wet days is the day's odds, p01 = f(1 − p11)/(1 − f).
   const f = chances.wet,
     p11 = chances.persistence,
     fade = days > 0 ? Ops.pow(p11 - (f * (1 - p11)) / (1 - f), days) : 0
@@ -187,7 +188,7 @@ const kindOf = (
       uClass < chances.rainstorm ? "rainstorm" : uClass < chances.heavy ? "heavy" : "ordinary"
   const event = thunder
     ? "storm"
-    : among(COLD_OUTBREAK.months, month) && mass <= COLD_OUTBREAK.below
+    : mass <= COLD_OUTBREAK.below && uCold < inSeason(COLD_OUTBREAK.months, day)
       ? "snow"
       : "rain"
   return {
@@ -197,7 +198,8 @@ const kindOf = (
     airMass: mass,
     event,
     intensity,
-    convective: thunder && among(CONVECTIVE.months, month),
+    // In the season's edges the share of thunderstorms growing over land in the afternoon is how far the day lies inside it.
+    convective: uThunder < chances.thunder * inSeason(CONVECTIVE.months, day),
     amount: AMOUNT[intensity](uAmount),
   }
 }
@@ -226,7 +228,7 @@ const drawPlan = (previous: PlanValue, day: number, from: number, seed: number):
     uFog = 0,
     uAllDay = 0,
     uLift = 0,
-  ] = today.numbers.slice(6)
+  ] = today.numbers.slice(7)
   // A wet day's window: steady rain (or a cold front's snow) going on from midnight where yesterday's ran on to it, else any rain once
   // the sky has thickened.
   const yesterday = previous.drawn && previous.day === day - 1 ? previous : undefined,
@@ -297,7 +299,7 @@ const drawPlan = (previous: PlanValue, day: number, from: number, seed: number):
   const foggy = !windy && uFog < chances.fog
   const fog =
     foggy && clearish ? (from <= FOG_FORMS ? "morning" : "none") : foggy ? "stratus" : "none"
-  const allDay = among(STRATUS.winter, monthOfDay(day)) && uAllDay < STRATUS.allDay
+  const allDay = uAllDay < STRATUS.allDay * inSeason(STRATUS.winter, day)
   const lift =
     fog === "stratus"
       ? allDay
@@ -399,13 +401,12 @@ export const untilChange = (plan: PlanValue, t: number): number => {
 }
 
 /**
- * How much warmer than its air mass `plan`'s day runs at latitude `lat`, °C: a wet day by its month's `WET_OFFSET`, a dry day by as
- * much the other way as keeps the month's mean on the normal (f × offset / (1 − f) colder, f the month's rain-day chance).
+ * How much warmer than its air mass `plan`'s day runs at latitude `lat`, °C: a wet day by its day's `WET_OFFSET`, a dry day by as much
+ * the other way as keeps the day's mean on the normal (f × offset / (1 − f) colder, f the day's rain-day chance).
  */
 export const dayWarmth = (plan: PlanValue, lat: number = place().lat): number => {
-  const month = monthOfDay(plan.day),
-    offset = WET_OFFSET[month]!
+  const offset = wetOffsetOn(plan.day)
   if (plan.wet) return offset
-  const f = rainChance(month, lat)
+  const f = rainOn(plan.day, lat)
   return (-f * offset) / (1 - f)
 }

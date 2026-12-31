@@ -17,12 +17,17 @@ interface OracleRoad {
 /**
  * The old `roadNear` over `roads` (any subset holding every road within 15 m of the points it is
  * asked about, in the whole map's order): the name or ref of the first nearest road within 15 m
- * that is neither a track nor a path, by `<` over the roads, then their segments; a road whose box
- * lies farther than that is passed over, which never changes the answer.
+ * that is neither a track nor a path with no name, by `<` over the roads, then their segments; a
+ * road whose box lies farther than that is passed over, which never changes the answer.
  */
 export const roadOracle = (roads: ReadonlyArray<OracleRoad>) => {
   const kept = roads
-    .filter((road) => isRoadClass(road.cls) && road.cls !== "track" && road.cls !== "path")
+    .filter(
+      (road) =>
+        isRoadClass(road.cls) &&
+        road.cls !== "track" &&
+        (road.cls !== "path" || road.name !== undefined),
+    )
     .map((road) => {
       let x0 = Infinity,
         y0 = Infinity,
