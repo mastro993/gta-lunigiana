@@ -25,11 +25,13 @@
 - **The tyres hear a car's skid, not each wheel's.** The sim reports every sliding wheel; the
   audio plays one voice per car, at the most any wheel went past grip, the fastest any slid, on
   the surface of the one furthest past, from the car's centre of mass.
-- **The truck's and the bus's wet hiss is an estimate.** Measurements set no wet-road correction
-  for heavy vehicles, for want of data (Harmonoise D09 §5.5 and §6.10.6), so they take the cars'
-  law: over their darker roll it plays 6.3 dB(A) over dry at 30 km/h, 4.6 at 50 and 3.1 at
-  110, more than a car's 4.3, 3.4 and 2.6. The snow's dull roll and crunch are tuned by rendering,
-  with no recording measured, as sand's are.
+- **Heavy tyres on wet and snowy roads rest on few measurements.** A truck's or a bus's tyres
+  hiss as loud as a car's over their louder roll, so a wet road adds 40–60 % of a car's gain:
+  Freitas et al. 2009 measured one two-axle and one multi-axle truck gaining 7–67 % of what cars
+  did, whole vehicles with their engines. On snow the tyres are tuned by rendering to cars passing
+  (4.1 dB(A) under dry asphalt at 50 km/h and 2.3 at 90, the tyres alone, against Danilevičius et
+  al. 2023's 4.5 and 1.7, whole cars), and heavy tyres take the cars' law, unmeasured. Rutted snow,
+  measured nearly as loud as dry asphalt, sounds as fresh snow does.
 
 ## Propagation and reverb
 
@@ -249,7 +251,7 @@ Maekawa's barrier chart (diffraction), Thomas et al. 2013 (reverb in streets and
 Picaut et al. 2005 (a street's reverb time), Huisman and Attenborough 1991 (forest reverb), Pieren
 and Wunderli 2011 (cliff echoes), Wunderli and Salomons 2009 (forest edges), ITU-R BT.1359 (audio
 lag), D.M. 20/03/1979 (the siren), CNOSSOS-EU (tyre rolling noise), Harmonoise D09 and Freitas et
-al. 2009 (tyres on a wet road), van den Doel 2005 (bubbles), Farnell, *Designing Sound* (footsteps,
+al. 2009 (tyres on a wet road), Danilevičius et al. 2023 (tyres on snow), van den Doel 2005 (bubbles), Farnell, *Designing Sound* (footsteps,
 wind, rain), Peterson and Barney 1952 (vowel formants), Arnal et al. 2015 (the roughness of
 screams), Dolbear's law (cricket rate) and Friedlander's form of a blast wave (the explosion's
 crack). For the weather: Few 1969 and Hill 1968 (thunder's string of pearls and its channel),
