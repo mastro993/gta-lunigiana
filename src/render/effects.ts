@@ -1,11 +1,11 @@
 /**
  * The effects host and the render system that feeds it: the map's tyre marks and smoke, what the
  * wheels leave in the weather (snow tracks, spray and dust), the damaged engines' smoke and flames,
- * the blasts, the level crossings' arms and lights and the ambient life (falling leaves and
- * fireflies), made once for the page's life (`makeEffects`), and `DrawEffects`, which lays the
- * steps' skids, feeds the trails of the vehicles in view, sets off the blasts near the player,
- * gives off the damaged engines' smoke and fire and feeds the ambient life round the player each
- * frame.
+ * the blasts, the crashes' debris, the level crossings' arms and lights and the ambient life
+ * (falling leaves and fireflies), made once for the page's life (`makeEffects`), and `DrawEffects`,
+ * which lays the steps' skids, feeds the trails of the vehicles in view, sets off the blasts and
+ * throws the crash debris near the player, gives off the damaged engines' smoke and fire and feeds
+ * the ambient life round the player each frame.
  *
  * @module render/effects
  */
@@ -20,6 +20,7 @@ import {
   Explosion,
   Game,
   GameClock,
+  Impact,
   Motion,
   Player,
   Pose,
@@ -31,8 +32,11 @@ import {
   Weather,
 } from "../sim/index.ts"
 import { groundZ } from "../sim/map/ground.ts"
+import { struckAt } from "../sim/map/struck.ts"
 import { surfaceAt } from "../sim/map/surface.ts"
 import { airAt } from "../sim/sky/climate.ts"
+import { seasonOn } from "../sim/sky/leaves.ts"
+import { windAt } from "../sim/sky/local.ts"
 import { underfoot } from "../sim/sky/underfoot.ts"
 import { VIEW_REACH } from "../sim/view.ts"
 import { FLOW, specificDischarge } from "../sim/water/flow.ts"
@@ -40,6 +44,7 @@ import { waterAt } from "../sim/water/rivers.ts"
 import { AmbientLife } from "./ambient-life/index.ts"
 import { Blasts } from "./blasts.ts"
 import { RenderClock } from "./clock.ts"
+import { type CrashBody, CrashDebris } from "./crash-debris.ts"
 import { makeCrossings } from "./crossings.ts"
 import { groundY, yOf } from "./ground.ts"
 import { Marks, TREAD } from "./marks.ts"
@@ -49,8 +54,8 @@ import { Trails } from "./trails.ts"
 import { PLUMES_AT_ONCE, type WreckState, Wrecks } from "./wrecks.ts"
 
 /**
- * The map's tyre marks and smoke, the wheels' trails, the damaged engines' smoke and flames, the blasts, the level crossings'
- * arms and lights and the ambient life, under `parent` for the page's life: in the scene from the first frame, so their programs
+ * The map's tyre marks and smoke, the wheels' trails, the damaged engines' smoke and flames, the blasts, the crash debris, the
+ * level crossings' arms and lights and the ambient life, under `parent` for the page's life: in the scene from the first frame, so their programs
  * compile before play. `reduced` says, each frame, whether the player asks for less motion.
  */
 export const makeEffects = (parent: Object3D, { reduced }: { readonly reduced: () => boolean }) => {
@@ -63,6 +68,7 @@ export const makeEffects = (parent: Object3D, { reduced }: { readonly reduced: (
     trails,
     wrecks: new Wrecks(),
     blasts: new Blasts(),
+    crashes: new CrashDebris(),
     crossings: makeCrossings(parent),
     life: new AmbientLife(reduced),
   }
@@ -74,12 +80,13 @@ export const makeEffects = (parent: Object3D, { reduced }: { readonly reduced: (
     effects.wrecks.smoke.mesh,
     effects.wrecks.flames.mesh,
     ...effects.blasts.meshes,
+    ...effects.crashes.meshes,
     effects.life.leaves.mesh,
     effects.life.fireflies.points,
   )
   return effects
 }
-/** The host's tyre marks and smoke, the trails, the wrecks' smoke and fire, the blasts and the ambient life (`makeEffects`), fed by the render schedule; its `crossings` go in as the `Crossings` service. */
+/** The host's tyre marks and smoke, the trails, the wrecks' smoke and fire, the blasts, the crash debris and the ambient life (`makeEffects`), fed by the render schedule; its `crossings` go in as the `Crossings` service. */
 export const Effects = Descriptor.Service<ReturnType<typeof makeEffects>>()("Lunigiana/Effects")
 
 /** Damaged engines and blasts farther than this from the player (m) are not drawn: past the view's reach, with room for a tall plume. */
@@ -96,7 +103,8 @@ const PRIORITY = { destroyed: 0, severe: 1, medium: 1, burnt: 2 } as const satis
 /**
  * Lays the steps' Skid events as tyre marks and smoke (no smoke from a wheel under water), feeds
  * the trails of every vehicle rolling on its wheels within the view's reach of the player, sets off
- * a blast for each Explosion near the player at the drawn moment, gives off the smoke and fire of
+ * a blast for each Explosion near the player at the drawn moment, throws the debris of each hard
+ * Impact near the player (`CrashDebris`), gives off the smoke and fire of
  * the damaged engines near the player since the last frame, the burning ones first (by their stage
  * of damage, or the thin smoke of a shell that blew up, from their nodes as placed this frame),
  * feeds the ambient life round the player (while its switch is on), then moves them all to the
@@ -123,7 +131,11 @@ export const DrawEffects = Game.System(
       weather: Game.System.readResource(Weather),
       rivers: Game.System.readResource(Rivers),
     },
-    events: { skids: Game.System.readEvent(Skid), explosions: Game.System.readEvent(Explosion) },
+    events: {
+      skids: Game.System.readEvent(Skid),
+      explosions: Game.System.readEvent(Explosion),
+      impacts: Game.System.readEvent(Impact),
+    },
     services: {
       effects: Game.System.service(Effects),
       nodes: Game.System.service(Vehicles),
@@ -131,7 +143,7 @@ export const DrawEffects = Game.System(
     },
   },
   ({ queries, resources, events, services }) => {
-    const { marks, smoke, trails, wrecks, blasts, life } = services.effects
+    const { marks, smoke, trails, wrecks, blasts, crashes, life } = services.effects
     const q = specificDischarge(resources.rivers.get(), FLOW)
     for (const skid of events.skids.all()) {
       // A vehicle despawned since leaves no more marks.
@@ -185,6 +197,35 @@ export const DrawEffects = Game.System(
         deck = groundY(blast.x, blast.y, y)
       blasts.start(blast.x, y, -blast.y, (x, z) => groundY(x, -z, deck), now, node.paint)
     }
+    const impacts = events.impacts.all()
+    if (at !== undefined && impacts.length > 0) {
+      const bodies = new Map<number, CrashBody>()
+      for (const { entity, data } of queries.rolling.each()) {
+        const node = services.nodes.get(entity.id)
+        if (node === undefined) continue
+        const { x, y, angle } = data.pose.get()
+        bodies.set(entity.id, {
+          model: data.vehicle.get().model,
+          x,
+          y,
+          angle,
+          centre: node.position.y,
+        })
+      }
+      const weather = resources.weather.get(),
+        scene = {
+          body: (id: number) => bodies.get(id),
+          struck: struckAt,
+          season: seasonOn(resources.clock.get().seconds),
+          wind: windAt(weather, groundZ(at.x, at.y)),
+          player: at,
+          ground: groundY,
+        }
+      // Out of view: none is drawn (and the tiles under it may not be in memory).
+      for (const hit of impacts)
+        if (Math.hypot(hit.x - at.x, hit.y - at.y) <= VIEW_REACH) crashes.impact(hit, scene, now)
+    }
+    if (impacts.length > 0) crashes.keep((id) => services.nodes.get(id) !== undefined)
     const plumes =
       at === undefined
         ? []
@@ -206,6 +247,7 @@ export const DrawEffects = Game.System(
     trails.update(now)
     wrecks.update(now)
     blasts.update(now)
+    crashes.update(now)
     life.update(now)
   },
 )

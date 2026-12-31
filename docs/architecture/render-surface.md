@@ -117,9 +117,9 @@ order.
   is missing from the stand-ins.
 - Transparent objects draw in an explicit `renderOrder` (`DRAW_ORDER` in `src/render/order.ts`),
   so their order never depends on three's sort by distance: blob shadows 0, tyre marks 1, smoke
-  (tyres, engines, blasts), the falling leaves and the x-ray proxies 2, a wreck's flames and a
-  blast's flash 3, a blast's fireball and embers 4, bolts 5, rain and snow 6, the lamp beams and the
-  fireflies 7. The x-ray proxies and
+  (tyres, engines, blasts) and a crash's dust, the falling leaves (a crash's too) and the x-ray
+  proxies 2, a wreck's flames and a blast's flash 3, a blast's fireball and embers and a crash's
+  sparks 4, bolts 5, rain and snow 6, the lamp beams and the fireflies 7. The x-ray proxies and
   the ground cover are opaque, and three draws the opaque list by the same order before the
   transparent one: the proxies after the opaque world, the cover (3) after them, so a tuft never
   lights a proxy. The blob shadows draw
@@ -162,9 +162,9 @@ order.
   16 after a tour of the map's corners, Monte Sagro and Viano at every hour and regime, bolts and a
   night drive): `weather-solid`, `-terrain`, `-cover` (the ground cover's, since 2026-12-19), `-road`, `-water` and `-tree`; `weather-actor` four
   times (people, animals, cars in `vehicleMaterial`, trains, the crossings' arms and blood pools;
-  marks with vertex alpha; instanced smoke and the falling leaves; a blast's instanced debris); the
+  marks with vertex alpha; instanced smoke and the falling leaves; a blast's instanced debris and a crash's glass); the
   glow and lamp materials (the vehicle and signal lamps share one); rain and snow; the lamp beams;
   the fireflies' points; the bolts' line material;
-  the fire (a wreck's flames, a blast's flash, fireball and embers); the x-ray; two depth programs;
+  the fire (a wreck's flames, a blast's flash, fireball and embers, a crash's sparks); the x-ray; two depth programs;
   the post pass, the bloom's bright pass and blur, and the present pass. All but the present pass
   write linear colour into a target.
