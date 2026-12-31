@@ -21,6 +21,7 @@ import {
   deltaTaking,
   EAR_HEIGHT,
   gainToDb,
+  lowpassLoss,
   mixGain,
   spreading,
   sumDb,
@@ -41,7 +42,7 @@ import {
   waterNear,
   type WaterHeard,
 } from "../places.ts"
-import { cicadasQuiet } from "../synth/cicadas.ts"
+import { cicadasQuiet, PEAK } from "../synth/cicadas.ts"
 import { cricketsQuiet, echemeRate } from "../synth/nature.ts"
 import { rainQuiet } from "../synth/rain.ts"
 import type { CabinModel, HeardSky, OneShot } from "../types.ts"
@@ -365,12 +366,14 @@ export const makeWorld = () => {
           wind: Math.hypot(blowing.x, blowing.y),
           altitude: ground,
         })
+      // Inside, the cabin's lowpass takes more off a song near 4.8 kHz than its body does (21 dB in a closed car).
+      const cabin = around.inside === undefined ? undefined : CABIN[around.inside]
       const chorus =
         cicadas > 0 && shelter.open > 0
           ? BEDS.cicadas -
             cicadasQuiet(cicadas) +
             gainToDb(shelter.open) -
-            (around.inside === undefined ? 0 : CABIN[around.inside].loss)
+            (cabin === undefined ? 0 : cabin.loss + lowpassLoss(PEAK, cabin.cutoff))
           : -Infinity
       // In a bore its own reverb rings round the ears, wholly so past its first metres from the mouth.
       const bore = around.underground ? 1 : smoothstep(0, SHELTER.mouth, depth)

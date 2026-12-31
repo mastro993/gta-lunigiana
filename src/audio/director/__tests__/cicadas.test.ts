@@ -127,6 +127,27 @@ test("a full chorus raises the masking floor, as the other beds do: a Panda idli
   assert.deepEqual([engine(22), engine(30)], [true, false])
 })
 
+test("in a closed car the chorus masks only as much as comes through its body: a Panda idling outside is heard as far at 30 °C as at 22", () => {
+  /** The farthest (m, every 5 from 10 to 150) a Panda idling south of the listener's own Panda at `HILLSIDE` is heard, in air of `celsius`. */
+  const reach = (celsius: number) => {
+    let farthest = 0
+    for (let r = 10; r <= 150; r += 5) {
+      const vehicles = [
+        car(1, "panda", HILLSIDE, { mine: true }),
+        car(2, "panda", away(HILLSIDE, r, SOUTH)),
+      ]
+      const { held } = heard(HILLSIDE, AFTERNOON, warmed(HILLSIDE, AFTERNOON, celsius), {
+        vehicles,
+        listener: { ...world(HILLSIDE).listener, car: 1 },
+      })
+      if (held.has("engine:2")) farthest = r
+    }
+    return farthest
+  }
+  assert.equal(heard(HILLSIDE, AFTERNOON, warmed(HILLSIDE, AFTERNOON, 22)).density, 0)
+  assert.equal(reach(30), reach(22))
+})
+
 test("a full chorus never takes the limiter: its voice's 0.7 peak at most plays under a bed's loudest, the gale's", () => {
   const { density, gain } = heard(HILLSIDE)
   assert.equal(density, 1)

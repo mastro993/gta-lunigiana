@@ -26,8 +26,8 @@ const ECHEMES = [4, 5.4] as const
 /** An echeme's length, s, drawn evenly over the measured 0.08 ± 0.03. */
 const ECHEME_SECONDS = [0.05, 0.11] as const
 /** The body's resonance: a song's own drawn evenly within `PEAK_SPREAD` of the measured mean, Hz; its Q. */
-const PEAK = 4825,
-  PEAK_SPREAD = 0.06,
+export const PEAK = 4825
+const PEAK_SPREAD = 0.06,
   RESONANCE_Q = 5
 /** Tymbal clicks a second within an echeme, and how fast each click's ring fades, s. */
 const CLICKS = 220,

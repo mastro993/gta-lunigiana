@@ -45,7 +45,8 @@ idle already).
 Every sound is heard against a floor: the energy sum of the wind bed, the rain, the cicadas' chorus
 and the loudest water heard in the last frame, each as it plays at the ears (occlusion included, so
 a river behind houses masks only as loud as it sounds; inside a car, the wind, the rain and the
-cicadas through the cabin, and the roof's drumming). The wind bed is never stiller than the rural
+cicadas through the cabin, the cicadas' song near 4.8 kHz also through its lowpass, 21 dB more
+in a closed car, and the roof's drumming). The wind bed is never stiller than the rural
 background: 35 dB(A) by day (`AMBIENT_DB`), falling to 28 at night (`NIGHT_DB`) as the sun sinks
 from 0° to 10° under the horizon (`floorDb` in `director/sky.ts`). What masks is what plays: the
 background is the wind bed, not a silent number, so from a closed car in a calm street the floor is
@@ -223,8 +224,8 @@ wet = street² · 10^(8/20) · √(r / 10), with r clamped to 2.5–40 m
   as good as dry.
 - **Cabin and beds.** Inside a vehicle the send is a quarter (the cabin's own noise masks the
   tail). The tail comes back from outside, so a sound of the player's own car that skips the
-  cabin sends that much less again (15 dB in the closed cabins, 6 dB in the Ape). The wind, rain
-  and cricket beds are diffuse already and send nothing, nor do the roof's drumming and thunder,
+  cabin sends that much less again (15 dB in the closed cabins, 6 dB in the Ape). The wind, rain,
+  cricket and cicada beds are diffuse already and send nothing, nor do the roof's drumming and thunder,
   whose render holds the valley's roll.
 - **Snow.** Under a full snow cover the send is halved (`REVERB.snow`, 0.5 × the cover): the
   street's floor no longer reflects (fresh snow's noise reduction coefficient is near 0.9).
