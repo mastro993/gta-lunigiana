@@ -14,7 +14,8 @@ Sounds of the player's own car are heard from inside it:
 - the engine has its own fixed level (68 dB(A), centred, no Doppler), and its voice switches to
   the cabin tone behind the firewall (a 2.5 kHz lowpass and +4 dB at 120 Hz);
 - the horn (in the grille), the siren (on the roof) and the fire of a car destroyed around them
-  pass the whole cabin, like any outside sound;
+  pass the whole cabin, like any outside sound, the horn and the siren at most 2 dB over gain 1
+  (`MOST_DB`, [Calibration and mix](calibration.md#the-calibration-table));
 - its crashes, scrapes, doors, starter and the thud of a person it hits pass none, but their
   street reverb and their echoes come back from outside and pass the whole cabin (its blast is
   always heard on foot: the sim throws the driver out of the door in the step it blows up);
@@ -35,7 +36,8 @@ game, idling −53.9 dBFS and under power −37.4 to −37.8, its idling engines
 bed. Now, seed 1, the output's level over 3 s: the cab idling at Monzone −31.3 dBFS and under full
 power at 9.8 and 15.5 m/s −14.9 and −14.6, against the Carabinieri car's −28.6 idling and −13.5
 with W held and −42.4 on foot at the start; the idling pack plays 9 dB over the wind bed. The horn
-plays from the roof 2.6 m ahead through the cab (8.5 dB over gain 1; −12.1 dBFS held). A car the
+plays from the roof 2.6 m ahead through the cab, at most 2 dB over gain 1 (`MOST_DB.trainHorn`, about
+−18.6 dBFS held), no louder than an AI train's honk beside the train. A car the
 player's train strikes crashes as the player's own car's crash (open, at its cap) and grinds along
 it as their own scrape. Getting in and out of a train plays no door and no starter (its engines
 idle already).

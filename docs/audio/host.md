@@ -156,8 +156,8 @@ rain's and the roof's `rate` (0–60 mm/h) and the rain's ground shares, the win
 crickets' `celsius` (−5 to 30 °C), the owl among the birds, the step's `snow`, and the thunder's
 `distance` (30 m to 15 km), `ears` (−400 to 1,000 m), `bolt` and `seed` (1–1,000). Thunder is heard
 from its own distance (the slant range to its channel for an in-cloud flash), at once, aloft, with
-only the cabin's lowpass (its air is in its render). Every one-shot's direct gain is shown and
-played under its `MOST_DB` cap, as the game plays it. The first press starts the audio.
+only the cabin's lowpass (its air is in its render). Every one-shot's direct gain and every held
+voice's is shown and played under its `MOST_DB` cap, as the game plays it. The first press starts the audio.
 
 ### Render all
 

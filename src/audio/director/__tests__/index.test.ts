@@ -814,6 +814,20 @@ test("in the Carabinieri car a horn press toggles the siren; in the Panda the ho
   assert.equal(horns[1]!.cutoff, CABIN.panda.cutoff)
 })
 
+// Regression: through the cabin the own horn still played 11.4 dB over gain 1 (20.4 in the Ape's open cab) and the siren 10, so
+// the limiter held them down and the rest of the mix dipped with them as long as the key was held.
+test("the listener's own horn and siren play at most their caps over gain 1, in the Ape's open cab and on the tractor too", () => {
+  const held = (model: VehicleModel, key: string) => {
+    const director = rig()
+    for (const horn of [false, true])
+      director.hear(world(MEADOW, { vehicles: [car(7, model, MEADOW, { mine: true })], horn }, 7))
+    return director.held().get(`${key}:7`)!.at.gain
+  }
+  for (const model of ["panda", "truck", "ape", "tractor"] as const)
+    assert.equal(held(model, "horn"), dbToGain(MOST_DB.horn), model)
+  assert.equal(held("carabinieri", "siren"), dbToGain(MOST_DB.siren))
+})
+
 test("bells strike the game clock's hours by day: at 15:00 the nearby tower three times 2.5 s apart, once a day; not on the half hour, nor 22:00–06:00", () => {
   /** `seconds` at `spot` at `hour`:`minute` on day `days`: when each pitch's loudest strokes reach the ears (echoes are fainter). */
   const ring = (

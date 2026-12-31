@@ -196,7 +196,8 @@ Input (horn) ──────────────────────�
      cries](weather-voices.md#conversations-and-cries));
    - plays one-shots at once (with their echoes; the direct sound of a crash at most 8 dB over
      gain 1, of an explosion 10, of a thunder or a train's honk 2, `MOST_DB`), and keeps the
-     loudest offered continuous voices of each kind up to its cap (`frame.ts`);
+     loudest offered continuous voices of each kind up to its cap (`frame.ts`), the own horn,
+     the siren and a train cab's horn at most 2 dB over gain 1 (`MOST_DB` too);
    - re-measures a few stale obstacle paths (`occluder.ts`), tells the speaker which reverb rings
      (`bore`: the street's, the bore's or a mix) and flushes it.
 
@@ -230,8 +231,8 @@ Input (horn) ──────────────────────�
    `bore` with a 50 ms time constant, [Tunnel reverb](hearing.md#tunnel-reverb)) into a master
    gain (0.8), then a limiter (threshold −6 dBFS, knee 6 dB, ratio 12, attack 1 ms, release
    250 ms, its built-in makeup gain of 2.14 dB trimmed off), an analyser for the
-   level meter, and the output. The 1 ms attack holds the near sounds that still go past gain 1 (the
-   own horn and siren, a clunk, a door): before their cap, crashes got through a 3 ms attack to
+   level meter, and the output. The 1 ms attack holds the near sounds that still go past gain 1 (a
+   honk close by, a clunk, a door): before their cap, crashes got through a 3 ms attack to
    +0.1…+2.4 dBFS (see [Calibration and mix](calibration.md)).
 
 ## Where state lives
