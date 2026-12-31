@@ -96,7 +96,7 @@ sea.
 - **The piers**: a `man_made=pier` open way with no `highway` tag (with one it is that road) is a
   `path` on a deck (a bridge), as wide as its `width` tag says or a path, so the deck drawing and
   the walk graph come free; one with no `surface` tag is `wood`, which grips as asphalt does and
-  draws in the dirt track's colour. It is cut where it crosses a water area's edge
+  is drawn as a path's asphalt ([The ribbon's colour](../architecture/render-roads.md#the-ribbons-colour)). It is cut where it crosses a water area's edge
   (`splitPiers`): over the water a deck, its z (`pierDeck`) `PIER_DECK`, 1 m, over the water's
   level under it (the sea's 0 m, a lake's level, a river polygon's surface), whatever the DTM
   reads there (Liguria's reads the Magra's estuary 1.4–1.8 m up, as high as its quays), or the
