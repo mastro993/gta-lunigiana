@@ -14,28 +14,24 @@ import { deckEndLifts } from "./under-decks.ts"
 // deck-end-lifts-l.map-test.ts load the other regions.
 test("deck ends: on Lunigiana a walker under a road deck heading out past its end is never lifted a metre or more onto it, nor onto the road there", () => {
   const lifts = deckEndLifts(wholeMap())
-  // Known limits. At the SS1's fork by Sarzana (86257908) the surfaces of two roads at grade blend into a ramp 5 m high over
-  // less than a metre. By 100468174 the motorway's carriageway reaches 4 m in under the road's edge, too far in for a wall on
-  // it. By 653819480 the walker crosses the road's edge where its own verge's walkers do, which the build keeps open
-  // (`waysOnto` in src/tools/end-steps.ts). 717897184 and 717897185 lie in the micro-mapped knot by Aulla
-  // under-decks.map-test.ts lists.
-  const known = [
-    "primary bridge 86257908: its last end",
-    "service bridge 100468174: its first end",
-    "service bridge 653819480: its last end",
-    "steps bridge 717897184: its last end",
-    "path bridge 717897185: its last end",
-  ]
+  assert.deepEqual(lifts, [], `${lifts.length} deck ends lift a walker:\n${lifts.join("\n")}`)
+})
+
+// Each stood open in a way of its own (issue #300): 427139263 beside its deck, onto the service road 401908190 at its end;
+// 86257908 where the edges of two roads cross; 100468174 over a motorway 5 m in from its edge; 262912001, 849844664, 1486806462
+// and 653819480 where the verge on the inside of a bend is lifted onto the road; 717897184 and 717897185 where the path off
+// their ends fell into the cut under them; 314323375 where a wall stood outside the path's edge, and 1311443757 at the tip of one.
+test("deck ends: on Lunigiana nobody is lifted on any of many more walks out from under the bridges that did", () => {
   assert.deepEqual(
-    lifts.filter((l) => !known.some((k) => l.startsWith(k))),
+    deckEndLifts(
+      wholeMap(),
+      [
+        427139263, 86257908, 100468174, 262912001, 849844664, 1486806462, 653819480, 717897184,
+        717897185, 314323375, 1311443757,
+      ],
+    ),
     [],
-    `${lifts.length} deck ends lift a walker:\n${lifts.join("\n")}`,
   )
-  for (const k of known)
-    assert.ok(
-      lifts.some((l) => l.startsWith(k)),
-      `${k} lifts nobody now: drop it from the known ends`,
-    )
 })
 
 // Regression: a wall drawn as one chord of a bend left the step open on this heading, which `deckEndLifts` does not try.

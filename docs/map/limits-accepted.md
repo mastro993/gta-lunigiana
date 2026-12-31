@@ -197,17 +197,8 @@ id from the check's list, while any other failure fails the check.
   bridges 24777299 and 164195764 and the primary bridge 28971586.
 - **Decks climbed from under, and deck ends shut** (`under-decks-cesena.map-test.ts`, [Checks:
   decks and tunnels](checks-decks-tunnels.md)): a footpath or a road climbs from under each of the
-  trunk bridge 24777298, the tertiary bridge 53601607 and the trunk bridge 188445047 up onto its
-  deck (39.8 m or more along it), and the end of the primary bridge 28174657 stands against a wall of
-  the data.
-- **Deck ends that lift a walker** (`deck-end-lifts.map-test.ts` and
-  `deck-end-lifts-cesena.map-test.ts`): on Lunigiana, at the SS1's fork by Sarzana (the primary
-  bridge 86257908) the surfaces of two roads at grade blend into a ramp 5 m high over less than a
-  metre; by the service bridge 100468174 the motorway's carriageway reaches 4 m in under the road's
-  edge, too far in for a wall on it; by the service bridge 653819480 the walker crosses the road's
-  edge where its own verge's walkers do, which the build keeps open (`waysOnto` in `end-steps.ts`);
-  and the steps bridge 717897184 and the path bridge 717897185 lie in the micro-mapped knot by
-  Aulla. On Cesena, the residential bridge 69810798's last end is the same case as 653819480's.
+  trunk bridges 24777298 and 188445047 up onto its deck (39.8 m or more along it), and the end of the
+  primary bridge 28174657 stands against a wall of the data.
 - **Cesena's primary bridge 29714176** is cut by the map's southern bound, so its parapets
   (`parapets.map-test.ts`) are excused there.
 - **A bus at the SR445's tunnel mouth** (`lane-climbs.map-test.ts`): the road 552592649 steps up

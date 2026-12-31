@@ -188,7 +188,7 @@ export const profileTerrain = (
   // The paths' and steps' bridges and tunnels and the piers, after every road, and the paths and
   // steps at grade leading from them (path-pass.ts).
   const levelAt = waterLevel(wet.carved, water, wp0)
-  const { pierZ, approaches } = pathPass({
+  const { pierZ, approaches, falls } = pathPass({
     roads,
     ground,
     bridgeEnds,
@@ -345,6 +345,8 @@ export const profileTerrain = (
     approaches: approaches.lines,
     /** The least level over a bore of each node the approaches left on the ground there (`shippedLevel`). */
     leastAt: approaches.leastAt,
+    /** The least level of each node near a bridge's end a path at grade leads off it by (`endFalls`). */
+    falls,
     /** The level crossings: the road and rail piece sharing a vertex (with its index in the piece's output polyline). */
     levels: levels.map(({ rl, rd, v }) => ({
       road: roadOf.get(rd)!,
@@ -457,8 +459,10 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
     railLines: profiled.railLines,
     runOuts: profiled.runOuts,
     roadLines: profiled.roadLines.map((line, i) => {
-      // At the point as shipped (`flatLine`), where the game reads the mesh under it.
-      const onGrid = (v: V) => r1(onMesh(r1(v.x), r1(v.y)))
+      // At the point as shipped (`flatLine`), where the game reads the mesh under it, but no farther
+      // under the ground than a path off a bridge's end falls.
+      const onGrid = (v: V) =>
+        r1(Math.max(onMesh(r1(v.x), r1(v.y)), profiled.falls.get(v.id ?? "") ?? -Infinity))
       const a = profiled.approaches.get(roads[i]!)
       if (a !== undefined)
         return {
