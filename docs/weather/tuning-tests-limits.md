@@ -8,7 +8,7 @@ Where each part of the weather is set:
 |---|---|
 | `src/sim/sky/place.ts` | `REFERENCE_PLACE`, the place without a map; how the floor and the slope are worked out (`placeFrom`) |
 | `src/sim/sky/climate.ts` | the temperature normals (`SEA_LEVEL`, `LAPSE`, `RANGE`, `RANGE_MIN`), the sky tables shared with the odds (`RAIN_DAYS`, `CLEAR_SHARE`, `CLEAR_OF_CLEARISH`, `OVERCAST_DRY`), the air mass (`AIR_MASS`, `WET_OFFSET`), the cooling under rain (`COOLING`), the day's cycle (`WARMEST`, `NIGHT_DECAY`, `rangeShare`, `usualShare`), `snowShare`, `NO_SNOW`, `orographic`, the season's snow line (`SNOW_SEASON`, `SNOW_SEASON_LAT`) |
-| `src/sim/sky/odds.ts` | `HEAVY_SHARE`, `RAINSTORM_SHARE`, `THUNDER_YEAR`, `THUNDER_SHAPE`, `FOG_DAYS`, `STRONG_WIND`, `WINDY_DAY`, `WET_PERSISTENCE`, `COLD_OUTBREAK`, `RAIN_SWING` |
+| `src/sim/sky/odds.ts` | `HEAVY_SHARE`, `RAINSTORM_SHARE`, `THUNDER_YEAR`, `THUNDER_SHAPE`, `FOG_DAYS`, `STRONG_WIND`, `WINDY_DAY`, `WET_PERSISTENCE`, `COLD_OUTBREAK`, `RAIN_SWING`, and how a day takes a monthly table or season (`midMonths`, `inSeason`) |
 | `src/sim/sky/plan.ts` | the day plan: `CALM_START`, `LEAD`, `CONVECTIVE`, `AMOUNT`, `HOURS`, `HEAVIEST`, `RUNS_ON`, `WINDY_HOURS`, `FOG_FORMS`, `STRATUS` |
 | `src/sim/sky/regimes.ts` | `REGIME_SPECS`: each regime's targets; `RAINS_FROM` |
 | `src/sim/sky/weather.ts` | `EASE`, `TOWARD`, `BREEZE_TURNS`; wetting and drying (`WETTING`, `PRECIP_FULL`, `DRYING`, `DRIZZLE`); the snow line (`SNOWING`, `MELTING`); the storm (`UPWIND`, `DRIFT`, `FLASHES`, `BOLTS`, `SCATTER`, `OVERHEAD`, `IN_VIEW`, `STRIP`, `REDRAWS`) |
@@ -24,7 +24,7 @@ Where each part of the weather is set:
 
 ## Tests
 
-The simulation's quick weather tests, 56 of them, run in about 1.5 s; its 6 long ones
+The simulation's quick weather tests, 70 of them, run in about 1.5 s; its 6 long ones
 (`pnpm test:long`: the 30-year calibration, the 300 years of plans and the seed after a storm) in about
 5.3 s, most of it the calibration:
 
@@ -39,9 +39,10 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   sunrise, warmest at 14:30, a clear calm day wider than an overcast one, no jump at night), the
   phase rule, the freezing level, `orographic`, the cooling under rain, and the season's snow line
   (MODIS's at mid-month, moved with the 0 °C line elsewhere, none in summer).
-- `odds.test.ts`: the table at 42 N, thunder at 40 a year under the rain days with the north's
-  summer peak and the south's autumn one, snowfall growing with height and northward and never at
-  sea level in summer, and Rome's calendar month.
+- `odds.test.ts`: each month's days at 42 N at the table, thunder at 40 a year under the rain days
+  with the north's summer peak and the south's autumn one, snowfall growing with height and
+  northward and never at sea level in summer, a day's odds its Rome day's, and no step on the 1st
+  (every row, snowfall at 1000 m included, at 38, 42 and 45.5 N).
 - `plan.test.ts`: the calm start, the same seed giving the same days, a wet and a dry day's shape,
   rain at any hour and through midnight, clock jumps, the first day and the summer-time days;
   `plan.long-test.ts`: 300 years at three latitudes against the table.
@@ -126,9 +127,9 @@ What the model leaves out, or matches only roughly:
   plain's fog and a southern basin too little. The counts are 1971–2000, and fog has fallen since.
 - **Strong wind** is one national lowland row: exposed coasts, capes and the Bora's gulf blow more
   often than the game's 13 days a year.
-- **Snow.** Mountain snowfall is about 0.65 of Capozzi et al.'s at 42 N and snow cover 0.65–0.82;
+- **Snow.** Mountain snowfall is about 0.65 of Capozzi et al.'s at 42 N and snow cover 0.64–0.84;
   wet days do not rise with height, as one plan serves the whole map. The Po plain's lowland
-  snowfall (5.8 a year at sea level, 8.0 at 250 m) is above the design's 2–5 and awaits the user's
+  snowfall (5.5 a year at sea level, 7.8 at 250 m) is above the design's 2–5 and awaits the user's
   call; a lever that meets both is a lapse rate steepening toward the moist-adiabatic 6 K/km while
   it rains, which would break the one-rate-a-month fit.
 - **The day runs a little cold**: nothing makes up the cooling under rain, so the air on the low
@@ -136,8 +137,6 @@ What the model leaves out, or matches only roughly:
 - **One event a day.** A wet day's rain falls in one window inside its day (steady rain may run on
   through midnight; thunderstorms never do), and a frontal day stays overcast and drizzly after its
   rain until the next day's plan.
-- **The tables step by calendar month**: the odds change on the 1st, while the temperature is
-  interpolated between mid-months.
 - **Thunder days** are a design value (40 a year): no licensed source counts them. Where they would
   outnumber the rain days they are capped, so a year gets 38–39. The Aeronautica Militare's
   cumulonimbus shares depend on the observer, so only band means are used.

@@ -1,15 +1,16 @@
 /**
- * Italy's weather as odds: for each calendar month, the chance that a day brings rain, heavy rain, a
- * rainstorm, a thunderstorm, fog, a clear-ish or an overcast sky or a strong wind, from national
- * statistics, the ones that vary with latitude interpolated at the map's; and the chance of snowfall at a
- * height, from the temperature model. The weather's daily plan (plan.ts) draws from these same rows and
- * the dev menu shows them (`oddsAt`). Pure and map-free.
+ * Italy's weather as odds: the chance that a day brings rain, heavy rain, a rainstorm, a thunderstorm,
+ * fog, a clear-ish or an overcast sky or a strong wind, from national statistics by calendar month, taken
+ * straight between the months' middles so that each month keeps its count and nothing steps on the 1st,
+ * the ones that vary with latitude interpolated at the map's; and the chance of snowfall at a height,
+ * from the temperature model. The weather's daily plan (plan.ts) draws from these same rows and the dev
+ * menu shows them (`oddsAt`). Pure and map-free.
  *
  * @module odds
  */
 import { Ops } from "@typeonce/ritmo-math"
 
-import { civilFromDays, romeDay } from "./calendar.ts"
+import { DAY, romeDay, utcFromRome } from "./calendar.ts"
 import {
   AIR_MASS,
   type Anchors,
@@ -18,11 +19,12 @@ import {
   dailyMean,
   DAYS_IN,
   HALF_SNOW,
+  inTime,
   type Months,
   normalsAt,
-  overcastChance,
+  OVERCAST_DRY,
+  RAIN_DAYS,
   rainCooling,
-  rainChance,
   rangeAt,
   WET_OFFSET,
 } from "./climate.ts"
@@ -30,14 +32,60 @@ import { place } from "./place.ts"
 import { REGIME_SPECS } from "./regimes.ts"
 
 /**
+ * The values at the months' middles whose straight line between them keeps each month's mean `means`. A day takes the line between
+ * the two middles around it, as the temperature does (`inTime`, climate.ts), so a month's mean is an eighth of the month before's
+ * middle, three quarters of its own and an eighth of the next's; solved here for the middles (Jacobi sweeps, each leaving a third of
+ * the error). A month below both its neighbours solves lower still, under 0 where it holds almost none.
+ */
+const midMonths = (means: ReadonlyArray<number>): ReadonlyArray<number> => {
+  let middles = means
+  for (let sweep = 0; sweep < 40; sweep++) {
+    const last = middles
+    middles = means.map((mean, m) => (8 * mean - last[(m + 11) % 12]! - last[(m + 1) % 12]!) / 6)
+  }
+  return middles
+}
+
+/** `rows` with each anchor's row divided month by month by `per` (by 1 without it) and solved into its months' middles (`midMonths`). */
+const midAnchors = (rows: Anchors, per?: Months) =>
+  rows.map(
+    ([lat, row]) => [lat, midMonths(row.map((value, m) => value / (per?.[m] ?? 1)))] as const,
+  )
+
+/** A monthly value (`at(month)`, 0–11) on Rome day `day` (days since 1970-01-01), at the day's middle: straight between the months' middles. */
+const onDay = (at: (month: number) => number, day: number): number =>
+  inTime(at, day * DAY + DAY / 2)
+
+/**
+ * How far Rome day `day` lies inside a season of whole months `months` (0–11): 1 from the middle of its first month to the middle of
+ * its last, 0 from the middle of the month after it on, straight between, so a season comes and goes over a month, not on the 1st, and
+ * keeps its length.
+ */
+export const inSeason = (months: ReadonlyArray<number>, day: number): number =>
+  onDay((m) => (months.includes(m) ? 1 : 0), day)
+
+/** A chance kept between 0 and 1: a month's middle solved for its mean may fall under 0 beside higher neighbours. */
+const chance = (value: number): number => Math.max(0, Math.min(1, value))
+
+/** `RAIN_DAYS`, `CLEAR_SHARE`, `OVERCAST_DRY` and `WET_OFFSET` (climate.ts) at the months' middles, as a day's chance or offset. */
+const RAIN_MID = midAnchors(RAIN_DAYS, DAYS_IN),
+  CLEAR_MID = midAnchors(CLEAR_SHARE),
+  OVERCAST_DRY_MID = midMonths(OVERCAST_DRY),
+  WET_OFFSET_MID = midMonths(WET_OFFSET)
+
+/** The chance of a rain day on Rome day `day` at latitude `lat`: straight between the months' middles, each month keeping its rain days. */
+export const rainOn = (day: number, lat: number): number =>
+  chance(onDay((m) => atLatitude(RAIN_MID, lat, m), day))
+/** How much warmer a wet day runs than the normal on Rome day `day`, °C: `WET_OFFSET` between the months' middles. */
+export const wetOffsetOn = (day: number): number => onDay((m) => WET_OFFSET_MID[m]!, day)
+
+/**
  * The share of rain days bringing at least 10 mm (heavy rain) and at least 20 mm (a rainstorm): ISPRA's national medians over 577
  * stations, 1991–2020 (*I normali climatici 1991-2020*, Table 4), national constants (the latitudes differ by less than the sites).
  */
-export const HEAVY_SHARE: Months = [
-  0.28, 0.27, 0.31, 0.29, 0.3, 0.32, 0.31, 0.33, 0.38, 0.37, 0.39, 0.33,
-]
+const HEAVY_SHARE: Months = [0.28, 0.27, 0.31, 0.29, 0.3, 0.32, 0.31, 0.33, 0.38, 0.37, 0.39, 0.33]
 /** See `HEAVY_SHARE`. */
-export const RAINSTORM_SHARE: Months = [
+const RAINSTORM_SHARE: Months = [
   0.11, 0.1, 0.11, 0.1, 0.11, 0.12, 0.11, 0.15, 0.17, 0.17, 0.18, 0.12,
 ]
 /** Thunderstorm days a year: 40, a design value (the user's choice; Europe's lowlands have 20–40, Morgenstern et al. 2023, CC BY 4.0). */
@@ -77,17 +125,26 @@ export const WET_PERSISTENCE: Months = [
 ]
 /**
  * A cold outbreak: from December to March a wet day without thunder whose air mass runs this much below the normal (°C) or colder
- * comes as a cold front, the snow regime (design values).
+ * comes as a cold front, the snow regime (design values). The season comes and goes over the months' middles around it (`inSeason`):
+ * on 1 December and 1 April half of such days come as one.
  */
 export const COLD_OUTBREAK = { months: [11, 0, 1, 2], below: -1.5 } as const
+/** The monthly rows at the months' middles (`midMonths`), as a day's chance: each month keeps its count, and nothing steps on the 1st. */
+const HEAVY_MID = midMonths(HEAVY_SHARE),
+  RAINSTORM_MID = midMonths(RAINSTORM_SHARE),
+  THUNDER_MID = midAnchors(THUNDER_SHAPE, DAYS_IN),
+  FOG_MID = midAnchors(FOG_DAYS, DAYS_IN),
+  WINDY_MID = midMonths(STRONG_WIND.map((share) => (WINDY_DAY * share) / 100)),
+  PERSISTENCE_MID = midMonths(WET_PERSISTENCE)
+
+/** The chance that Rome day `day` is wet given that the day before was (p11): `WET_PERSISTENCE` between the months' middles. */
+export const persistenceOn = (day: number): number => chance(onDay((m) => PERSISTENCE_MID[m]!, day))
+
 /**
  * How far the air under a full cover swings about its daily mean over the hours rain may fall: its standard deviation, as a share of
  * the day's range (the daily cycle under the full cover's share of it, 0.14–0.18 by month and latitude).
  */
 const RAIN_SWING = 0.17
-
-/** Rome's calendar month (0 January … 11 December) at UTC second `t`: the month a day's plan and its odds belong to. */
-export const romeMonth = (t: number): number => civilFromDays(romeDay(t).day).month - 1
 
 /** The standard normal distribution function: Abramowitz and Stegun's 7.1.26 for erf, within 1.5e-7. */
 const normal = (x: number): number => {
@@ -102,7 +159,7 @@ const normal = (x: number): number => {
   return x >= 0 ? (1 + erf) / 2 : (1 - erf) / 2
 }
 
-/** A day's chances in one month at one latitude, each 0…1. */
+/** A day's chances at one latitude, each 0…1. */
 export interface DayOdds {
   /** At least 1 mm of rain (a rain day). */
   readonly rain: number
@@ -126,46 +183,48 @@ export interface DayOdds {
 }
 
 /**
- * The chances of a day at UTC second `t` (its Rome calendar month) at latitude `lat`, snowfall at `z` m a.s.l.: the tables
- * interpolated at the latitude; thunder spread over the months by the latitude's shape, 40 a year, never more than the rain days;
- * snowfall as a rain day whose air while it falls is under the phase rule's half point (`HALF_SNOW`): the day's mean normal at z, the
- * wet day's offset, the day's air mass (a Gaussian of `AIR_MASS.spread`) and the hour's swing (`RAIN_SWING`), and its event's own air
- * and cooling at its typical rate (a cold outbreak's cold front, frontal rain or a thunderstorm). How much of it is snow is left out,
- * so it reads the weather's own snowfall days within about a third (calibration.long-test.ts).
+ * The chances of the Rome day at UTC second `t` at latitude `lat`, snowfall at `z` m a.s.l.: the monthly tables straight between the
+ * months' middles at the day's (each month keeping its count) and interpolated at the latitude; thunder spread over the months by the
+ * latitude's shape, 40 a year, never more than the rain days; snowfall as a rain day whose air while it falls is under the phase rule's
+ * half point (`HALF_SNOW`): the day's mean normal at z at noon, the wet day's offset, the day's air mass (a Gaussian of
+ * `AIR_MASS.spread`) and the hour's swing (`RAIN_SWING`), and its event's own air and cooling at its typical rate (a cold outbreak's
+ * cold front, frontal rain or a thunderstorm). How much of it is snow is left out, so it reads the weather's own snowfall days within
+ * about a third (calibration.long-test.ts).
  */
 export const oddsAt = (t: number, lat: number = place().lat, z = 0): DayOdds => {
-  const month = romeMonth(t),
-    days = DAYS_IN[month]!,
-    rain = rainChance(month, lat)
+  const { day } = romeDay(t),
+    rain = rainOn(day, lat),
+    on = (row: ReadonlyArray<number>) => chance(onDay((m) => row[m]!, day))
   let shape = 0
   for (let m = 0; m < 12; m++) shape += atLatitude(THUNDER_SHAPE, lat, m)
   const thunder = Math.min(
     rain,
-    (THUNDER_YEAR * atLatitude(THUNDER_SHAPE, lat, month)) / shape / days,
+    chance((THUNDER_YEAR * onDay((m) => atLatitude(THUNDER_MID, lat, m), day)) / shape),
   )
   // How far the air mass may run above the normal and still snow, in each event's air, the hour's swing spreading it; a cold outbreak
   // takes the colder part.
-  const normals = normalsAt(t, lat),
-    room = HALF_SNOW - dailyMean(normals, z) - WET_OFFSET[month]!
+  const normals = normalsAt(utcFromRome(day * DAY + DAY / 2), lat),
+    room = HALF_SNOW - dailyMean(normals, z) - wetOffsetOn(day)
   const spread = Math.sqrt(AIR_MASS.spread ** 2 + (RAIN_SWING * rangeAt(normals, z)) ** 2),
     below = (x: number) => normal(x / spread)
   const air = (event: "rain" | "storm" | "snow") =>
     room - REGIME_SPECS[event].anomaly + rainCooling(REGIME_SPECS[event].precip)
-  const cold = (COLD_OUTBREAK.months as ReadonlyArray<number>).includes(month)
-  const front = cold
-    ? below(Math.min(COLD_OUTBREAK.below, air("snow"))) +
-      Math.max(0, below(air("rain")) - below(COLD_OUTBREAK.below))
-    : below(air("rain"))
+  const cold = inSeason(COLD_OUTBREAK.months, day)
+  const front =
+    cold *
+      (below(Math.min(COLD_OUTBREAK.below, air("snow"))) +
+        Math.max(0, below(air("rain")) - below(COLD_OUTBREAK.below))) +
+    (1 - cold) * below(air("rain"))
   const storms = rain === 0 ? 0 : thunder / rain
   return {
     rain,
-    heavy: rain * HEAVY_SHARE[month]!,
-    rainstorm: rain * RAINSTORM_SHARE[month]!,
+    heavy: rain * on(HEAVY_MID),
+    rainstorm: rain * on(RAINSTORM_MID),
     thunder,
     snow: rain * (storms * below(air("storm")) + (1 - storms) * front),
-    fog: atLatitude(FOG_DAYS, lat, month) / days,
-    clear: atLatitude(CLEAR_SHARE, lat, month),
-    overcast: overcastChance(month, lat),
-    windy: (WINDY_DAY * STRONG_WIND[month]!) / 100,
+    fog: chance(onDay((m) => atLatitude(FOG_MID, lat, m), day)),
+    clear: chance(onDay((m) => atLatitude(CLEAR_MID, lat, m), day)),
+    overcast: chance(rain + on(OVERCAST_DRY_MID)),
+    windy: on(WINDY_MID),
   }
 }

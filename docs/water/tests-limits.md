@@ -7,7 +7,7 @@
 | File | Covers |
 |---|---|
 | `src/sim/water/__tests__/flow.test.ts` | the calibration against Soliera (mean, months, seasons, duration curve), Thornthwaite's 685 mm, a new game's rivers alike for a start and seed and spread across seeds, the woods' drought threshold on the 30 summers' soil lows, its hold through a shower, its eased edges and the 30 years' browning |
-| `src/sim/water/__tests__/channel.test.ts` | a river's depth and speed read its flow width where a polygon draws it wider than `w`, the same flow through it, the bed unchanged; the rail bed within 4 km of Monzone station dry where a stream crosses it, at the mean, in a spate and in the 30 years' highest flood; streams within 1 km of it set 2 m under the ground (a road's fill over the channel) running in a culvert under it, the ground dry in a spate (red with the bed read on the fill) |
+| `src/sim/water/__tests__/channel.test.ts` | a river's depth and speed read its flow width where a polygon draws it wider than `w`, the same flow through it, the bed unchanged; the rail bed within 4 km of Monzone station dry where a stream crosses it, at the mean, in a spate and in the design flood; streams within 1 km of it set 2 m under the ground (a road's fill over the channel) running in a culvert under it, the ground dry in a spate (red with the bed read on the fill) |
 | `src/sim/water/__tests__/channel.long-test.ts` (`pnpm test:long`) | a ditch of 4.4 km² in 2 m crossing the track within 4 km of Monzone station running under it in a culvert as deep as its record flood, the rail bed dry at 1.72 m³/s per km² |
 | `src/sim/water/__tests__/channel.map-test.ts` (`pnpm test:map`) | the whole rail bed of the map dry where a stream crosses it, at the same three flows |
 | `src/sim/water/__tests__/spans.test.ts` | `bandedSpans` giving `insideSpans`' parts to the bit, for segments on a polygon's edges and vertices, across them, by them and clear of them |
@@ -52,8 +52,14 @@
 - **One catchment model.** Every reach runs at the same discharge per km², so a 1 km² stream
   rises and falls as slowly as the 208 km² Aulella, and the Lucido's higher, wetter catchment
   runs as the Aulella's mean one does.
-- **The weather's floods are small.** The weather's heaviest day drops 109 mm at 667 m (138 with
-  the gain), so the model's floods peak near 360 m³/s at Soliera, half its record.
+- **The weather's floods are small.** The weather's heaviest day drops 127 mm at 667 m (158 with
+  the gain), so the model's floods peak near 390 m³/s at Soliera, half its record.
+- **The weather's highest flood tops the track's culverts.** The culverts under the track carry
+  the design flood (`FLOOD`, 1.72 m³/s per km², 357 m³/s at Soliera), the highest hourly flow of
+  30 years of the model's weather when they were sized; since the odds move day by day that run
+  peaks at 386 m³/s (1.86 per km²) for an hour, when the ditch by Luni station (503040141, 4.4 km²)
+  stands up to 5 cm on the rail bed's edge at (−6870, −11335), at 5 of the bed's 25 cm samples.
+  `FLOOD` is a map input: raising it rebuilds every map.
 - **Wide channels.** The depth comes from a rectangular channel as wide as the water; a spate
   spreading over the gravel would run lower than that.
 - **No pools.** The rivers have no deeper pools or weirs: in a dry summer the water is nowhere

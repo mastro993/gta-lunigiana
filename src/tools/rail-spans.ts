@@ -307,7 +307,7 @@ const ALONG = 2
  * which the build drops (`extractWater`): the Canale Manarola, ended 4.5 m either side of the
  * Pontremolese at (−14178, 11509), held the ground under the line 4.54 m down in its bed, and the
  * Canale del Piccardo, ended 0.45 m off it at (−13423, 9190), stood 0.22 m deep on the rail bed in
- * the 30 years' highest flood. The end's id goes with it: no other line joins there. Throws where
+ * the design flood. The end's id goes with it: no other line joins there. Throws where
  * the cut runs on past ALONG times the reach: that stream runs along the track, a data error. A stub within reach all along
  * is dropped (its points emptied), and the line it joined is cut back in its turn: OSM ends the Canale del Pratello at
  * Filattiera with a 0.6 m way 4.5 m off the track, joined to the stream, which stood 1.2 m under the rail head.
