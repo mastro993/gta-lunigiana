@@ -203,7 +203,8 @@ Input (horn) ──────────────────────�
    - plays one-shots at once (with their echoes; the direct sound of a crash at most 8 dB over
      gain 1, of an explosion 10, of a thunder or a train's honk 2, `MOST_DB`), and keeps the
      loudest offered continuous voices of each kind up to its cap (`frame.ts`), the own horn,
-     the siren and a train cab's horn at most 2 dB over gain 1 (`MOST_DB` too);
+     the siren, a train cab's horn and a train's squeal at most 2 dB over gain 1, the squeal's
+     own fade counted (`MOST_DB` too);
    - re-measures a few stale obstacle paths (`occluder.ts`), tells the speaker which reverb rings
      (`bore`: the street's, the bore's or a mix) and flushes it.
 

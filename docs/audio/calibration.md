@@ -35,7 +35,7 @@
   actually played. All but `windDb`, `rainDb` and `roofDb` live beside the synths they describe,
   derived from the same numbers.
 - `MOST_DB`: the most a one-shot's direct sound or a held voice plays over gain 1, a one-shot's
-  echoes keeping the way's own level. A crash at 8 dB, where the limiter takes a few dB of a 15 m/s crash's peak (nearer, at
+  echoes keeping the way's own level and a held voice's own fade (its `quiet`) counted. A crash at 8 dB, where the limiter takes a few dB of a 15 m/s crash's peak (nearer, at
   about 25 dB over, it took 20 dB off the hit and gave the sub-hits back as loud as the hit: an
   echo); an explosion at 10 dB, 2 dB over a crash, as its crest is 6–7 dB where a crash's is 13
   (below); thunder at 2 dB, because its loud part lasts seconds, so its crack stays under the
@@ -54,7 +54,13 @@
   load; at 2 dB, nothing alone (every horn's peak going in −9.1 to −12.6 dBFS, the cabin's lowpass
   taking the voicing) and at most 0.7 dB with the engine (the siren over the Giulia's), the
   tractor's 1.1. A-weighted, a closed car's horn at its cap plays 1.3–3.4 dB under that engine and
-  7.8–8.2 dB over it cruising (half the redline, a third of the load).
+  7.8–8.2 dB over it cruising (half the redline, a third of the load). A train's squeal at 2 dB,
+  its own fade (`brakesQuiet`) counted so a gentle stop keeps its level, as thunder, since it too
+  lasts seconds. Measured in the game beside an AI train's emergency stop, 3.5 m from the track: at
+  the full 108.5 the squeal played 16.5 dB over gain 1 and the limiter took up to 10.7 dB of the
+  whole mix, over 6 dB for 2 s; at 6 dB, up to 4.6, over 1 dB for 3–4 s; at 2 dB, up to 3.1, over
+  1 dB for 2.1 s and over 2 dB for 0.5 s (at the widest pan its render's 0.5 peak reaches the
+  limiter's −6 dBFS, the wheels on top).
 
 ## Engine trims
 
@@ -196,9 +202,15 @@ before the pan, and a panned one lower):
 - a train, from the spawn in Monzone (`?seed=1`, the director's gains recorded in the game for
   130 s): the ATR 220 idling at the station is masked, its power packs 24 dB under their nominal
   (`engineQuiet`); Via Riolo's bell, 81 m off, at −38.9 dB for the 19 s it rang (the warning and
-  the arms coming down); then the train pulling away, its power packs held from 56 s in and rising
-  to −26 dB, its wheels from 7 s later to −22 dB as it passed, all released by 111 s. The meter's
-  median read −40.2 dBFS, the street's traffic and the Lucido as loud.
+  the arms coming down); then the train pulling away from 53 s, its power packs held from 50 s in
+  as they rev up and rising to −24.8 dB, its wheels from 55 s to −20.6 dB as it passed, all
+  released by 107 s. The meter's median read −38.9 dBFS, the street's traffic and the Lucido as
+  loud.
+- the same train stopping at Equi Terme, heard from its platform 3.5 m from the track: its brakes at
+  0.1–0.36 of the emergency rate under 6 m/s. Uncapped, the squeal reached the ears at 85.8 dB(A)
+  at the median and 89.7 at most (its gain +16.5 dB), and the limiter took up to 3.5 dB, over 1 dB
+  for about 4 s; at its cap (`MOST_DB.brakes`) it plays as 82.5 dB(A) at the median and 83 at
+  most, and the limiter took 0.25 dB at most.
 
 ## The weather and the limiter
 

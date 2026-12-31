@@ -205,12 +205,22 @@
 
 ## Trains
 
-- **Trains are estimated by numbers, not recordings.** A power pack's 97 dB(A) is TSI Noise's
-  limit shared by two, the wheels' 99.9 dB per metre its pass-by limit less the engines, the
-  brakes' 95 a guess, the cab's 24 dB a guess sized to TSI's 95 dB(A) under the horn, the own
-  train's levels from its cab tuned to a car's seat (TSI lets a cab reach 78 dB(A)), the tunnel's
-  0.1 dB a metre and its 400 m silence guesses. No ATR 220 recording was measured; only the bell
-  was.
+- **Trains rest on one type test and another train's brakes.** A power pack's 99 dB(A) and the
+  wheels' 102.3 dB per metre play the ATR 220's type test at 7.5 m (starting 82 dB(A), passing at 80
+  km/h 80), but how the 80 splits between its wheels and its engines is unmeasured: the game's
+  packs, near idle at that speed, play 64 of it and the wheels the rest. Standing, it plays 54.5
+  dB(A) on EN ISO 3095's mesh at 7.5 m where it measured 69: its packs idle 24 dB(A) under full
+  power, as other engines' voices do, and no fans, compressor or air conditioning play. The brakes'
+  loudest squeal, 108.5, is an ICE3's (91 dB(A) at 7.5 m, a high-speed train's high-performance
+  discs; the ATR 220's brakes are unmeasured), and how a squeal grows with the brakes' force is a
+  guess: an AI train, stopping at a tenth to a third of its emergency rate, squeals at least 7 dB
+  under it. Near the track the squeal plays at most 2 dB over gain 1 (`MOST_DB.brakes`), so it
+  does not duck the mix for seconds: on a platform 3.5 m off a stop plays as 82.5 dB(A) at the
+  median and 83 at most, and an emergency stop, 97 at its full level, as 83 too (the limiter still
+  takes up to 3.1 dB), where WMATA's trains squealed 87–95 in a subway station. The cab's 24 dB is a guess sized to TSI's 95 dB(A)
+  under the horn, the own train's levels from its cab tuned to a car's seat (TSI lets a cab reach 78
+  dB(A)), the tunnel's 0.1 dB a metre and its 400 m silence guesses. No ATR 220 recording was
+  measured; only the bell was.
 - **A welded line's insulated joints are left out.** The rails clack only at a line's switches,
   as on long welded rail ([Trains and level crossings](vehicles.md#trains-and-level-crossings));
   the glued insulated joints that end a signalling block, a small gap in the welded rail, are not
@@ -233,7 +243,7 @@ Where to tune:
 
 | Where | What |
 |---|---|
-| `src/audio/director/levels.ts` | every source level and size (the owl's `OWL`, thunder's, a train's power pack's in `ENGINE` and its wheels' `ROLLING`, the player's own train from its cab, `OWN_TRAIN_DB`), the beds (`BEDS`, `GALE_DB`, the roof's `ROOF_DB`), the loudest water (`ROAR_DB`), heights and the animals' `MOUTH`, how much softer a woman's or a child's speech is (`SOFTER`), caps and hysteresis, the gain caps (`MOST_DB`: the crash's, the explosion's, thunder's and a train's honk's, and the held horn's, siren's and train cab's horn's), the bell towers, delay, the reverb send (and the snow's share of it), what keeps the weather off in a tunnel and under a deck (`SHELTER`), the echo floor and which one-shots echo |
+| `src/audio/director/levels.ts` | every source level and size (the owl's `OWL`, thunder's, a train's power pack's in `ENGINE` and its wheels' `ROLLING`, the player's own train from its cab, `OWN_TRAIN_DB`), the beds (`BEDS`, `GALE_DB`, the roof's `ROOF_DB`), the loudest water (`ROAR_DB`), heights and the animals' `MOUTH`, how much softer a woman's or a child's speech is (`SOFTER`), caps and hysteresis, the gain caps (`MOST_DB`: the crash's, the explosion's, thunder's and a train's honk's, and the held horn's, siren's, train cab's horn's and a train's squeal's), the bell towers, delay, the reverb send (and the snow's share of it), what keeps the weather off in a tunnel and under a deck (`SHELTER`), the echo floor and which one-shots echo |
 | `src/audio/acoustics.ts` | `AMBIENT_DB`, `NIGHT_DB`, `CABIN` (a train's cab too), the snow's loss (`snowLoss`), the mix rule (`L_REF`, `K`, `FULL_SCALE`), the air's humidity (`HUMIDITY`) and the diffraction table |
 | `src/audio/index.ts` | when a still vehicle is heard (`STILL`), when its wheels are off the ground (`AIRBORNE`) |
 | `src/sim/zones.ts` | the zone a hit lands on, and of each face that strikes the ground (shared with the crash debris' glass) |
@@ -260,8 +270,10 @@ Where to tune:
 | `src/audio/synth/*.ts` | each synth's own table: horns, tyre grounds (the snow's `SNOW` and the wet road's `HISS` too) and the skid's fade-in, the clunk (`BOTTOMED`), the scrape's materials, treads (the snow's `SNOW` too), the scream and groan, calls (the owl's too), bubbles, the rain's layers and surfaces (`RAIN_LAYERS`, `SURFACES`, `WATER`), the thunder's channel and roll (`CHANNEL`, `PEARL`, `ROLL`), the cicadas' song (`ECHEMES`, `PEAK`, `CLICKS`) and chorus (`SINGERS`, `AMP`); the animal calls' contours, tracts and `MEOW_QUIET` (`synth/animals.ts`) |
 | `src/audio/speech/` | the lexicon, fillers, gibberish weights and `PROFANE` (`lines.ts`); timing, tempo, F0, tract and voice quality, the yell (`plan.ts`); the synth's bandwidths, glides and noise levels (`render.ts`) |
 
-For trains and crossings: TSI Noise, Reg. 1304/2014 (a diesel unit's starting and pass-by
-limits), TSI HS RST 2008/232 and EN 15153-2 (the horn's tones and level), UIC 644, RFI's
+For trains and crossings: the ATR 220's type test in ERATV (13-041-0001-7-001: stationary,
+starting and pass-by levels), EN ISO 3095:2013 (how they are measured), DISSQ (Becker-Lindhorst
+2003, an ICE3's brake squeal), Ronk and Staiano 1981 (WMATA's), TSI Noise, Reg. 1304/2014 (the
+cab's limits), TSI HS RST 2008/232 and EN 15153-2 (the horn's tones and level), UIC 644, RFI's
 Regolamento Segnali art. 5 and 7 (when a driver whistles, the alarm), DPR 495/1992 art. 186 (the
 bell heard from 100 m), the Wegh eLCSP data sheet (the bell's 90 dB at 1 m), a Commons recording
 of an Italian crossing's bell (CC BY-SA 4.0, measured for its partials and stroke, not shipped),
@@ -270,36 +282,4 @@ MAN (the D2876's 1800 rpm), pesa.pl (the ATR 220's length and layout), RFI's tra
 long welded rail) and Il Tirreno of 10 August 2015 (the Lucca–Aulla's rails from Fornaci di Barga to
 Aulla welded into long rail).
 
-Sources for the numbers: ISO 9613-1 (air absorption) and ISO 9613-2 (ground effect, foliage),
-Maekawa's barrier chart (diffraction), Thomas et al. 2013 (reverb in streets and in the open),
-Picaut et al. 2005 (a street's reverb time), Huisman and Attenborough 1991 (forest reverb), Pieren
-and Wunderli 2011 (cliff echoes), Wunderli and Salomons 2009 (forest edges), ITU-R BT.1359 (audio
-lag), D.M. 20/03/1979 (the siren), BBN's insertion loss of cars for the US DOT (1977, a cabin's
-loss), Land Steiermark 2023 (a car door's slam), CNOSSOS-EU (tyre rolling noise), Harmonoise D09 and
-Freitas et al. 2009 (tyres on a wet road), Danilevičius et al. 2023 (tyres on snow), Osborne et al.
-2021 and 2022 (a river's sound and its flow), van den Doel 2005 (bubbles), Farnell, *Designing
-Sound* (footsteps, wind, rain), Peterson and Barney 1952 (vowel formants), Arnal et al. 2015 (the
-roughness of screams), Dolbear's law (cricket rate) and Friedlander's form of a blast wave (the
-explosion's crack). For the weather: Few 1969 and Hill 1968 (thunder's string of pearls and its
-channel), Wischmeier and Smith (rain's kinetic energy), Sato et al. 2020 (rain's level outdoors),
-Medwin and Nystuen 1992 (rain on water), Albert, CRREL (sound over snow), Thomas et al. 2002 (the
-dawn chorus), the BTO on the tawny owl's calls, and for the ash cicada Pinto-Juma et al. 2005 (its
-song), Patterson and Cavallini 1996 and Patterson et al. 1997 (its chorus's level and density), ten
-years of first and last songs in the Maremma (Ecologia Balkanica 2014) and Cano-Barbacil and Cano
-Sánchez 2025 (the air and wind it sings in, Madrid). For crashes: crash-pulse durations (Locey et
-al. 2012, NHTSA fleet data), restitution (Cipriani 2002), crumpling's power law (Houle and Sethna
-1996), modal synthesis and contact spectra (van den Doel and Pai; Chadwick, Zheng and James 2012),
-PhISEM grain streams (Cook, STK), tempered glass (UN R43 Annex 5; Nielsen et al. 2009), the W-beam's
-bands (a highway guard rail's contact-mic recording) and 16 crash recordings measured for the
-critique (Freesound CC0/CC BY, BBC Sound Effects for analysis only). For speech: Pearsons, Bennett
-and Fidell 1977 (speech levels), Klatt 1980 and Klatt and Klatt 1990 (the synthesiser and voice
-quality), Ferrero 1972 (Italian vowels), Delattre, Liberman and Cooper 1955 (consonant transitions),
-Stevens and Blumstein 1978 (bursts), Jongman, Wayland and Wong 2000 (fricatives), Fujimura 1962
-(nasals), Ladefoged and Maddieson 1996 (the trill), Esposito and Di Benedetto 1999, Bertinetto 1981
-and D'Imperio and Rosenthall 1999 (Italian durations), Krämer 2009 (Italian phonotactics),
-Pellegrino, Coupé and Marsico 2011 (speech rate), Titze 1994 (F0), Xue and Deliyski 2001 (elders'
-voices), Schulman 1989 (shouting), Bachorowski, Smoski and Owren 2001 (laughter) and Stivers et al.
-2009 (turn-taking). For animals: Brumm et al. 2025 (songbirds' levels), Lengagne and Slater 2002
-(the tawny owl's hoot), Padilla de la Torre et al. 2015 (cattle calls), Riede and Fitch 1999 (dogs'
-vocal tracts), Schötz 2013 (meows), Engenharia Agrícola 2018 (piglets' squeals) and Rosenberg's
-glottal pulse.
+The papers and measurements behind the numbers are in [Audio sources](sources.md).

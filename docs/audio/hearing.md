@@ -32,8 +32,8 @@ dB(A) at its rated revs under full power, its wheels 72 at 130 km/h, its brakes 
 mix's compression with no loss within half the cab's car of the ears, falling off with distance down
 the train past that (the far pack 43 m back 13 dB under), panned from where it is, Doppler-free, with
 nothing in the way and no ground effect, and dulled by the cab's 1.2 kHz lowpass (the engine voices
-play outside's tone, `inside` false). Heard instead through the cab's 24 dB as the 97 dB sources
-they are outside, compressed by the mix as such, the cab played 24–25 dB under a car's seat: in the
+play outside's tone, `inside` false). Heard instead through the cab's 24 dB as the sources they
+are outside, compressed by the mix as such, the cab played 24–25 dB under a car's seat: in the
 game, idling −53.9 dBFS and under power −37.4 to −37.8, its idling engines 13.8 dB under the wind
 bed. Now, seed 1, the output's level over 3 s: the cab idling at Monzone −31.3 dBFS and under full
 power at 9.8 and 15.5 m/s −14.9 and −14.6, against the Carabinieri car's −28.6 idling and −13.5
@@ -134,7 +134,7 @@ radius is about 2.2 times longer: 7 dB more of spreading):
 | Panda engine at the redline under full load (90) | 580 m | 1.8 km |
 | yelp (90) | 581 m | 1.8 km |
 | moo, a level crossing's bell (92) | 730 m | 2.3 km |
-| an ATR 220's power pack at full power (97) | 1.3 km | 4.1 km |
+| an ATR 220's power pack at full power (99) | 1.6 km | 5.1 km |
 | scream (100) | 1.8 km | 5.8 km |
 | squeal (105) | 3.2 km | 10 km |
 | crash, horn, bell, explosion (115–124), a train's horn (130) | over 10 km | |
