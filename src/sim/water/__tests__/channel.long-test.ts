@@ -10,9 +10,9 @@ import { waterIndex } from "../rivers.ts"
 import { HERE, STATION } from "./station.ts"
 
 // Regression (issue #21): the culvert under the track was `depth` under the rail bed, but a ditch by
-// Luni station (503040141) drains 4.4 km² in 2 m: its record flood stood 1.87 m deep, 0.5 m over a
+// Luni station (503040141) drains 4.4 km² in 2 m: its design flood stood 1.87 m deep, 0.5 m over a
 // culvert 1 m under the rail bed, and the water stood on the track at 1.72 m³/s per km².
-test("channel: a stream of 4.4 km² in 2 m crossing the track by Monzone station runs under it in a culvert as deep as its record flood: the rail bed stays dry at 1.72 m³/s per km²", () => {
+test("channel: a stream of 4.4 km² in 2 m crossing the track by Monzone station runs under it in a culvert as deep as its design flood: the rail bed stays dry at 1.72 m³/s per km²", () => {
   const streams: Array<Water> = []
   eachTile(STATION.x - 2000, STATION.y - 2000, STATION.x + 2000, STATION.y + 2000, ({ vectors }) =>
     vectors.water.items.forEach((w) => {

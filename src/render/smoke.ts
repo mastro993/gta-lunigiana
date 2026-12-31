@@ -83,9 +83,10 @@ export class Smoke {
   /** Puffs owed but not yet spawned (a slide under one puff a step still smokes, every few steps). */
   private debt = 0
 
-  constructor(random: () => number = Math.random, max = 256) {
+  /** `oldest`: when every puff is in the air, the oldest gives way to a new one (else the new one is dropped). */
+  constructor(random: () => number = Math.random, max = 256, oldest = false) {
     this.random = random
-    this.puffs = new Pool(shape, material, max, STRIDE, DRAW_ORDER.smoke)
+    this.puffs = new Pool(shape, material, max, STRIDE, DRAW_ORDER.smoke, oldest ? 6 : undefined)
   }
 
   /** The puffs' mesh, for the scene. */
@@ -128,7 +129,7 @@ export class Smoke {
 
   /**
    * One puff within 0.2 m of (x, y, z) in three space, born at sim time `born` (s), tinted `hex`, moving and lasting as `look` says;
-   * none when every puff is in the air.
+   * none when every puff is in the air and none gives way.
    */
   puff(x: number, y: number, z: number, born: number, hex: number, look: PuffLook): void {
     const i = this.puffs.take()

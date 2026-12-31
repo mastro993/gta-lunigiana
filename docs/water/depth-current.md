@@ -82,15 +82,17 @@ had the road's fill for its bed, 1.2–2.5 m over its surface, and a spate stood
 6 m bridge 373320292 over it. Such vertices' floors lie `depth`/2 under the surface; and near the
 track, on the ground, on a bridge or in either culvert (a culvert takes the track's rule too since
 issue #20, which moved no vertex of the four maps), where it is no higher than `depth`/2 under its
-surface nor the deeper of `depth` and its flood's depth (`FLOOD`, 1.72 m³/s per km², the 30 years'
-highest flow) under the rail bed: the map build lays the rail bed across a stream at grade, banks
+surface nor the deeper of `depth` and its flood's depth (`FLOOD`, 1.72 m³/s per km², the design
+flood) under the rail bed: the map build lays the rail bed across a stream at grade, banks
 it up beside it and leaves the ground under a low CTR bridge at the track's level, and the stream
 runs through the culvert or under the deck. Near is within the water's own reach (`reachOf`, its
 gravel bed's half-width: 3 m on a narrow stream) of the rail bed's 4 m, since a vertex holds water
 that far across it: the vertices within 2 m of the centreline alone left 0.06 m on the bed's edge
 beside two of the culverts at the mean flow and 0.24–0.31 m in a 0.6 m³/s per km² spate. The whole
-rail bed stays dry where the streams cross it at every flow up to the 30 years' highest (357 m³/s
-at Soliera, 1.72 m³/s per km²), whatever their catchment: a ditch by Luni station (503040141)
+rail bed stays dry where the streams cross it at every flow up to the design flood (357 m³/s at
+Soliera, 1.72 m³/s per km², the highest hourly flow of 30 years of the model's weather when the
+culverts were sized; [the weather's own now runs over it](tests-limits.md#known-limits)), whatever
+their catchment: a ditch by Luni station (503040141)
 drains 4.4 km² in 2 m, so its flood stands 1.87 m deep, 0.5 m over a culvert `depth` (1 m) under
 the rail bed, and stood 0.54 m on the track (0.17 m with the lowered vertex 5.0 m from the rail
 and the next 5.6 m, which the line now keeps every 2 m within reach of the track, `trackNear`);

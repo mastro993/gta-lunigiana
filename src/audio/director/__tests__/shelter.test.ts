@@ -10,6 +10,7 @@ import { setTileSource, tileFromDisk } from "../../../sim/map/source.ts"
 import { dropTile, tilesOver } from "../../../sim/map/tiles.ts"
 import { alongLane, laneOf, lanePoint } from "../../../sim/route.ts"
 import type { WeatherValue } from "../../../sim/schema.ts"
+import { DAY, daysFromCivil, utcFromRome } from "../../../sim/sky/calendar.ts"
 import { VEHICLES } from "../../../sim/vehicles.ts"
 import { dbToGain, gainToDb, mixGain } from "../../acoustics.ts"
 import { skyAt } from "../../index.ts"
@@ -101,6 +102,18 @@ test("50 m and more into a road tunnel, on foot or driving, no wind, rain or cri
       for (const more of [wet, {}])
         assert.deepEqual(weatherAt(bore(d), more, driving), [], `${d} m in, driving ${driving}`)
   }
+})
+
+test("on a hot July afternoon the cicadas sing in the wood on a road tunnel's approach, not 50 m and more into it", () => {
+  // 15:00 on 15 July under a clear sky, in the month's normal air: 31 °C at the mouth.
+  const sky = skyAt(utcFromRome(daysFromCivil(2026, 7, 15) * DAY + 15 * 3600)),
+    weather = { ...CALM, cloud: 0, anomaly: 0 }
+  const cicadas = (d: number) => {
+    const director = rig()
+    director.hear(there(bore(d), { sky, weather }))
+    return director.held().has("cicadas")
+  }
+  assert.deepEqual([-20, SHELTER.deep, MIDDLE].map(cicadas), [true, false, false])
 })
 
 test("walking into a road tunnel in the rain and back out, the rain fades out and comes back smoothly, by no more than 4% of its gain a metre", () => {

@@ -2,7 +2,8 @@
  * How the time of day and the weather at the ears move the valley's sounds, as plain laws the
  * world part applies: the masking floor falls from the rural day's to the night's as dusk ends;
  * songbirds sing by the sun (a dawn chorus before sunrise, a last round at dusk, nothing at night)
- * and fall quiet in rain; the tawny owl calls once it is dark; the wind blows as much harder as the
+ * and fall quiet in rain; the tawny owl calls once it is dark; the ash cicadas sing on hot, sunny,
+ * still summer days on low ground; the wind blows as much harder as the
  * weather's does, in its gusts; and rain is heard as a bed outside and as the roof's drumming inside
  * a car, both kept out deep in a road tunnel and the bed fainter under a wide deck. Under the
  * defaults the director's tests use (a 10:10 sun 22° up, dry, the usual wind) each
@@ -11,6 +12,7 @@
  * @module audio/director/sky
  */
 import type { WeatherValue } from "../../sim/schema.ts"
+import { civilFromDays, daysFromCivil } from "../../sim/sky/calendar.ts"
 import { AMBIENT_DB, CABIN, dbToGain, gainToDb, mixGain, NIGHT_DB, sumDb } from "../acoustics.ts"
 import { smoothstep } from "../buffers.ts"
 import { unit } from "../synth/graph.ts"
@@ -43,6 +45,66 @@ export const birdActivity = (sun: number, morning: boolean, rain: number): numbe
 /** How busy the tawny owls are, 0…1: from 10–20 minutes after sunset (the sun 2–6° under) until as long before sunrise, silent in heavy rain. */
 export const owlActivity = (sun: number, rain: number): number =>
   (1 - smoothstep(-6, -2, sun)) * (1 - smoothstep(0.5, 4, rain))
+
+/**
+ * When the ash cicadas sing in Tuscany: from the first songs (5 June) to a full chorus (1 July), and from 20 August thinning to
+ * the last (15 September), month and day (the Maremma's first and last song over ten years, 5–10 June and 8–15 September).
+ */
+const CICADA_SEASON = { first: [6, 5], full: [7, 1], fading: [8, 20], last: [9, 15] } as const
+/**
+ * The air they start singing in, °C: by day from `day`, with the sun down from `dusk` (Madrid, 2018–2024: 24.8 on average,
+ * 20.2–27.2), the chorus full `full` °C warmer; the sun under `night`° stills them. A wind from `calm` to `gale` m/s quiets them (none
+ * sang in a wind over 30 km/h), as the ground from `low` to `high` m a.s.l. (a lowland species, in Lunigiana's olives and oaks), as
+ * rain does past a drizzle, and a full cloud cover thins them to `overcast` of the clear sky's chorus.
+ */
+const CICADA_AIR = {
+  day: 23,
+  dusk: 25,
+  full: 4,
+  night: -6,
+  calm: 5,
+  gale: 8,
+  low: 500,
+  high: 700,
+  overcast: 0.25,
+} as const
+
+/** What the cicadas' chorus answers to at the ears. */
+export interface CicadaWeather {
+  /** The Rome calendar day (days since 1 January 1970 there) and the sun's elevation, degrees. */
+  readonly day: number
+  readonly sun: number
+  readonly celsius: number
+  /** The sky's cloud cover 0…1, the rain falling, mm/h, and the wind, m/s. */
+  readonly cloud: number
+  readonly rain: number
+  readonly wind: number
+  /** The ground's height, m a.s.l. */
+  readonly altitude: number
+}
+
+/**
+ * How full the ash cicadas' chorus is, 0…1, where trees stand: in their season, in hot sunny air, still and dry, on low ground.
+ * Each condition thins it smoothly, so a cloud or a cooling evening thins the chorus rather than stopping it at once.
+ */
+export const cicadaActivity = (at: CicadaWeather): number => {
+  const { year } = civilFromDays(at.day),
+    on = ([month, day]: readonly [number, number]) => daysFromCivil(year, month, day)
+  const season =
+    smoothstep(on(CICADA_SEASON.first), on(CICADA_SEASON.full), at.day) *
+    (1 - smoothstep(on(CICADA_SEASON.fading), on(CICADA_SEASON.last), at.day))
+  const { day, dusk, full, night, calm, gale, low, high, overcast } = CICADA_AIR,
+    onset = dusk - (dusk - day) * smoothstep(0, 10, at.sun)
+  return (
+    season *
+    smoothstep(onset, onset + full, at.celsius) *
+    smoothstep(night, 0, at.sun) *
+    (1 - (1 - overcast) * smoothstep(0.3, 1, at.cloud)) *
+    (1 - smoothstep(0, RAINING, at.rain)) *
+    (1 - smoothstep(calm, gale, at.wind)) *
+    (1 - smoothstep(low, high, at.altitude))
+  )
+}
 
 /** The low-ground wind the wind's law was tuned for, m/s at 10 m: a cloudy day's, a little over the weather's mean (2.5 m/s in October on the shipped map, 2.4–2.8 by month). */
 export const USUAL_WIND = 3
