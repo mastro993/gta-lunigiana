@@ -217,7 +217,8 @@ measured; the hours, the evening's share, the waits and the talks are estimates.
   building's door out the first time it is asked and keeps it, as it does a walk edge's residents
   ([ADR 0009](../adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
 - A venue someone stands within 3 m of is taken (`VENUE_CLEAR`): one errand-goer to a shop's door,
-  one group to a bar's or a spot in a square. A party out on an errand or for an evening with no
+  one group to a bar's or a spot in a square. A passenger waiting for a train takes the spot it
+  stands on too ([Passengers](trains-passengers.md#who-waits-and-where)). A party out on an errand or for an evening with no
   free venue in the band it comes out in walks instead, so Vinca's evening is all walks.
 - **In the rain** the shares stay the same, and an errand-goer and an evening's friends are parties
   like any other, each friend one of its own: when rain or a thunderstorm takes the count down

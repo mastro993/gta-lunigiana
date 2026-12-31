@@ -348,10 +348,10 @@ export const Populate = Game.System(
     for (const { entity, data } of queries.leashed.each())
       if (left(Game.Entity.id(data.follows.get().leader), data.pose.get())) commands.despawn(entity)
 
-    // Those still out, whom a venue's spot must be clear of.
+    // Those still out, and the passengers waiting for a train, whom a venue's spot must be clear of.
     const staying = new Set(members.filter((m) => m.person && !home.has(m.leader)).map((m) => m.id))
     const stood = peds
-      .filter(({ entity }) => staying.has(entity.id))
+      .filter(({ entity, data }) => staying.has(entity.id) || data.passenger.present)
       .map(({ data }) => data.pose.get())
     for (const party of placeParties(
       random,

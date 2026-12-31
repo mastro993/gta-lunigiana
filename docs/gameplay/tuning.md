@@ -33,7 +33,7 @@
 | `src/sim/population/parties.ts` | `PARTY_WEIGHTS`, `GRANDPARENT`, `SAME_ORIGIN`, `TWO_KIDS`, `DOORSTEP`, the followers' `PLACES`, `LATE_PARTIES` (who is out late at night), an evening's friends (`GROUP_SIZES`, `EVENING_TALK`) |
 | `src/sim/population/activities.ts` | what a party is out for by the hour: `SHOP_HOURS`, `ERRAND`, `ERRAND_WAIT`, `EVENING_HOURS`, `EVENING`, `LATE` |
 | `src/sim/population/venues.ts` | where an errand-goer and an evening's group stand by a door (`STAND_OFF`, `WALK_REACH`), the roads named as squares (`SQUARE`) |
-| `src/sim/population/placing.ts` | `TRIES` (spots a party), `SAME_LEVEL` (a follower's footing), `VENUE_CLEAR` (a venue taken) |
+| `src/sim/population/placing.ts` | `TRIES` (spots a party), `SAME_LEVEL` (a follower's footing), `VENUE_CLEAR` (a venue or a passenger's spot taken) |
 | `src/sim/population/rings.ts` | `FACE_TO_FACE` (neighbours and an evening's ring) |
 | `src/sim/population/farms.ts` | what a farm and a pen are, `RURAL`, `RURAL_REACH` (all baked into the map: run `pnpm map` after a change), `PASTURE_ROOM`, `STEEPEST` |
 | `src/sim/fauna.ts` | `FAUNA` (each species' body, gait, home range and lethal speed), coats, `SIZE` |

@@ -101,16 +101,20 @@ export const spotAt = (index: number, s: number, off: number): Spot | undefined 
 }
 
 /**
- * A spot for a passenger of station `index` to wait at, drawn about its middle (`WAIT_SPREAD`), `TRIES` tries; undefined when
- * none fits.
+ * A spot for a passenger of station `index` to wait at, drawn about its middle (`WAIT_SPREAD`) where `free` lets it, `TRIES`
+ * tries; undefined when none fits.
  */
-export const waitSpot = (random: Random.Random, index: number): Spot | undefined => {
+export const waitSpot = (
+  random: Random.Random,
+  index: number,
+  free: (spot: Spot) => boolean,
+): Spot | undefined => {
   const { s0, s1 } = MAP.railway.stations[index]!,
     mid = (s0 + s1) / 2
   for (let k = 0; k < TRIES; k++) {
     const s = Math.max(s0, Math.min(s1, mid + random.range(-WAIT_SPREAD, WAIT_SPREAD)))
     const spot = spotAt(index, s, random.range(...WAIT_OFF))
-    if (spot !== undefined) return spot
+    if (spot !== undefined && free(spot)) return spot
   }
   return undefined
 }

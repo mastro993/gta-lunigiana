@@ -4,8 +4,9 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { AT_MONZONE, LENGTH, line, NEXT, S, WAY } from "../../__tests__/railway.ts"
+import { BUSIEST } from "../../__tests__/spots.ts"
 import { distanceToEdge } from "../../edges.ts"
-import { DEFAULT_START, Game, Passenger } from "../../index.ts"
+import { DEFAULT_START, Game, Passenger, SetClock, SetWeather } from "../../index.ts"
 import { MAP } from "../../map/index.ts"
 import { tileKey } from "../../map/kinds.ts"
 import { setTileSource, tileFromDisk } from "../../map/source.ts"
@@ -14,6 +15,7 @@ import { laneOf, lanePoint } from "../../route.ts"
 import { romeDay } from "../../sky/calendar.ts"
 import { pedestrian } from "../../spawning.ts"
 import { LOOK, start } from "../../testing.ts"
+import { VIEW_REACH } from "../../view.ts"
 import { linesNear, pointAt } from "../lines.ts"
 import { TRAINS } from "../models.ts"
 import { exitOf, onPlatform, spotAt, trackBeside, WAIT_OFF, waitingAt } from "../platforms.ts"
@@ -183,6 +185,34 @@ test("passengers: one whose reaction runs out on the platform waits on, one carr
   assert.ok(offLine(waits.fx, waits.fy) < 0.01)
   assert.equal(walks.mood, "walk")
   assert.equal(walks.passenger, undefined)
+})
+
+test("passengers: when a thunderstorm brings the count down, those waiting out of view go home, the farthest first; in view they wait on", () => {
+  // Three wait about Monzone's middle, as many as the busiest hour wants in fine weather; a thunderstorm wants 1.
+  const staged = [mid - 8, mid, mid + 8].map((s) => passengerAt(LOOK, s, 3.5))
+  // The player on the line 110 m on from the middle, out of view of all three, or on the platform among them.
+  const away = { ...pointAt(line, mid + 110), angle: 0 }
+  for (const [player, kept] of [
+    [away, 1],
+    [spotAt(station, mid, 4.8)!.pose, 3],
+  ] as const) {
+    const game = start([], [player, { peds: staged }], { alone: true })
+    const before = game.world().peds
+    assert.equal(before.length, 3)
+    const seen = before.filter((p) => Ops.hypot(p.x - player.x, p.y - player.y) < VIEW_REACH)
+    assert.equal(seen.length, kept === 1 ? 0 : 3)
+    game.runtime.send(SetClock, { seconds: BUSIEST, rate: 0 })
+    game.runtime.send(SetWeather, { regime: "storm", settle: true })
+    game.run(2 * S)
+    const left = game.world().peds
+    assert.equal(left.length, kept)
+    // Out of view, the nearest stays.
+    const nearest = before.reduce((a, b) =>
+      Ops.hypot(b.x - player.x, b.y - player.y) < Ops.hypot(a.x - player.x, a.y - player.y) ? b : a,
+    )
+    assert.ok(left.some((p) => p.id === nearest.id))
+    for (const p of left) assert.equal(p.mood, "wait")
+  }
 })
 
 // Regression: the passengers' system worked out the doors of every AI train dwelling on the map, and the way off the platform

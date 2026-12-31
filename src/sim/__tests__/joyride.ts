@@ -102,8 +102,9 @@ export const joyrideCast = (() => {
           { edge: walkIndex.nearest(BYSTANDER.x, BYSTANDER.y), forward: true, side: 0 },
           { mood: "walk", until: 0, fx: 0, fy: 0 },
         ),
-        // Waiting on Monzone's platform for a train, which never comes.
-        passengerAt(LOOK, (MONZONE.s0 + MONZONE.s1) / 2, 3.5),
+        // Waiting on Monzone's platform for a train, which never comes: at the end nearest the joyride, which keeps it in view
+        // (within 70 m) as the storm and the night bring the count down, when one out of view would go home.
+        passengerAt(LOOK, MONZONE.s0 + 20, 3.5),
       ],
       bodies: [
         pedestrian(LOOK, { ...lanePoint(lane, 36, verge), angle }, back, {

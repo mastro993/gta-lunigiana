@@ -10,8 +10,12 @@ import { Clock } from "@typeonce/ritmo"
 import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
 import { MAP } from "../map/index.ts"
+import { lateAt } from "../population/activities.ts"
 import { ELDERS, lookOf } from "../population/looks.ts"
-import type { Sky } from "../population/outings.ts"
+import { type Member, partiesHome, type Sky } from "../population/outings.ts"
+import { grownUpOf } from "../population/parties.ts"
+import { VENUE_CLEAR } from "../population/placing.ts"
+import type { When } from "../population/traffic-demand.ts"
 import {
   Dead,
   DoorsOpen,
@@ -74,9 +78,12 @@ const ARRIVED = 0.5
 /** People getting off at one door stand this far apart, m: one behind the other out from it, a little to either side. */
 const QUEUE = 0.8
 
-/** A grown-up's look: an elder as often as among those out alone or in pairs (`ELDERS`). */
-const grownUp = (random: Random.Random) =>
-  lookOf(random, random.next() < ELDERS ? "elder" : "adult")
+/**
+ * A passenger's look `when`: a grown-up, an elder as often as among those out alone or in pairs (`ELDERS`), but an adult late at
+ * night (`lateAt`), when the elders are in.
+ */
+export const passengerLook = (random: Random.Random, when: When) =>
+  lookOf(random, grownUpOf(random, lateAt(when))(ELDERS))
 
 /** The route of someone leaving by `exit`, its edge taken either way. */
 const leaving = (random: Random.Random, exit: Exit): RouteValue => {
@@ -90,11 +97,11 @@ const waitBy = (station: number, at: Vec2.Vec2) => {
   return { mood: "wait", until: 0, fx: track.x, fy: track.y } as const
 }
 
-/** A passenger of station `station` waiting at `spot`, who leaves the platform by `exit` when it gives up. */
-const waiter = (random: Random.Random, station: number, spot: Spot, exit: Exit) =>
+/** A passenger of station `station` waiting at `spot` `when`, who leaves the platform by `exit` when it gives up. */
+const waiter = (random: Random.Random, when: When, station: number, spot: Spot, exit: Exit) =>
   Game.Command.extend(
     pedestrian(
-      grownUp(random),
+      passengerLook(random, when),
       spot.pose,
       leaving(random, exit),
       waitBy(station, spot.pose),
@@ -268,7 +275,7 @@ export const Passengers = Game.System(
         const { pose, z } = offAt(doors, k)
         commands.spawn(
           pedestrian(
-            grownUp(random),
+            passengerLook(random, when),
             pose,
             leaving(random, exit),
             { mood: "alight", until: 0, fx: exit.via.x, fy: exit.via.y },
@@ -280,21 +287,30 @@ export const Passengers = Game.System(
   },
 )
 
+/** What `placePassengers` brings passengers out for: the Rome day and the sky, which set how many wait (`waitingAt`). */
+interface Hour {
+  readonly when: When
+  readonly sky: Sky
+}
+
 /**
  * Up to `slots` passengers to bring out `band` m from the player at `at`, at the stations whose waiting falls short of what their
- * length, the hour `when` and the weather `sky` call for (`waitingAt`), `out` already waiting there by station, and no more than
- * `MOST` in all.
+ * length, the hour and the weather call for (`waitingAt`), `out` already waiting there by station, and no more than `MOST` in
+ * all; each spot `VENUE_CLEAR` m clear of anyone standing at `stood` and of each other.
  */
 const placePassengers = (
   random: Random.Random,
   at: Vec2.Vec2,
   band: readonly [number, number],
-  when: ReturnType<typeof romeDay>,
-  sky: Sky,
-  out: Map<number, number>,
+  { when, sky }: Hour,
+  out: ReadonlyMap<number, number>,
   slots: number,
+  stood: ReadonlyArray<Vec2.Vec2>,
 ) => {
-  const placed: Array<ReturnType<typeof waiter>> = []
+  const placed: Array<ReturnType<typeof waiter>> = [],
+    taken = [...stood]
+  const clear = ({ pose }: Spot) =>
+    taken.every((q) => Vec2.distanceSquared(q, pose) >= VENUE_CLEAR * VENUE_CLEAR)
   let all = [...out.values()].reduce((a, b) => a + b, 0)
   MIDDLES.forEach((middle, station) => {
     if (Vec2.distance(middle, at) > band[1] + WAIT_REACH) return
@@ -302,39 +318,44 @@ const placePassengers = (
     if (exit === undefined) return
     for (let n = out.get(station) ?? 0; n < waitingAt(station, when, sky); n++) {
       if (placed.length >= slots || all >= MOST) return
-      const spot = waitSpot(random, station),
+      const spot = waitSpot(random, station, clear),
         away = spot === undefined ? 0 : Vec2.distance(spot.pose, at)
       if (spot === undefined || away < band[0] || away > band[1]) continue
-      placed.push(waiter(random, station, spot, exit))
+      placed.push(waiter(random, when, station, spot, exit))
+      taken.push(spot.pose)
       all++
     }
   })
   return placed
 }
 
-/** How many of `stations` (each passenger's) are each station. */
-const countBy = (stations: ReadonlyArray<number>) => {
-  const out = new Map<number, number>()
-  for (const station of stations) out.set(station, (out.get(station) ?? 0) + 1)
-  return out
-}
-
-const spawnsPassengers = Game.System.commands(
-  Game.System.spawns(Pedestrian, Person, Pose, PrevPose, Motion, Route, Footing, Passenger),
+const spawnsPassengers = Game.System.spawns(
+  Pedestrian,
+  Person,
+  Pose,
+  PrevPose,
+  Motion,
+  Route,
+  Footing,
+  Passenger,
 )
 
 /**
- * Every half second, the stations round the player keep as many passengers waiting as their length and the hour call for
- * (`waitingAt`), at most `MOST` in all: brought out `PER_TICK` a half second, out of view (`VIEW_REACH`) and within
- * `PEDESTRIANS.despawn`, beyond which `Populate` takes them away as it does everyone. They count for no residents out
- * (`peopleOut`), and none goes home as the hour's crowd falls: a train takes them.
+ * Every half second, the stations round the player keep as many passengers waiting as their length, the hour and the weather
+ * call for (`waitingAt`), at most `MOST` in all: brought out `PER_TICK` a half second, out of view (`VIEW_REACH`) and within
+ * `PEDESTRIANS.despawn`, beyond which `Populate` takes them away as it does everyone, each `VENUE_CLEAR` m clear of anyone
+ * standing. When the count falls, as the hour passes or the rain comes, those out of view go home, the farthest first, as parties
+ * do (`partiesHome`); in view they wait on. They count for no residents out (`peopleOut`).
  */
 export const PopulatePlatforms = Game.System(
   "Lunigiana/PopulatePlatforms",
   {
     queries: {
       player: Game.Query({ selection: { pose: Game.Query.read(Pose) }, with: [Player] }),
-      passengers: Game.Query({ selection: { passenger: Game.Query.read(Passenger) } }),
+      peds: Game.Query({
+        selection: { pose: Game.Query.read(Pose), passenger: Game.Query.optional(Passenger) },
+        with: [Pedestrian],
+      }),
     },
     resources: {
       rng: Game.System.writeResource(Rng),
@@ -342,24 +363,48 @@ export const PopulatePlatforms = Game.System(
       clock: Game.System.thisTick(Game.System.readResource(GameClock)),
       weather: Game.System.thisTick(Game.System.readResource(Weather)),
     },
-    commands: spawnsPassengers,
+    commands: Game.System.commands(spawnsPassengers, Game.System.despawns(Pedestrian)),
   },
   ({ queries, resources, commands }) => {
     if (!Clock.every(resources.time.get(), PERIOD)) return
     const found = queries.player.singleOptional()
     if (!found.ok || found.value === undefined) return
     const at = found.value.data.pose.get(),
-      when = romeDay(resources.clock.get().seconds),
-      random = Random.draw(resources.rng)
+      hour = { when: romeDay(resources.clock.get().seconds), sky: resources.weather.get() }
+    const peds = queries.peds.each(),
+      byStation = new Map<number, Array<Member>>()
+    for (const { entity, data } of peds) {
+      const passenger = data.passenger.value()
+      if (passenger === undefined) continue
+      const members = byStation.get(passenger.station) ?? []
+      byStation.set(passenger.station, members)
+      const away = Vec2.distanceSquared(data.pose.get(), at)
+      members.push({ id: entity.id, leader: entity.id, away, person: true })
+    }
+    const out = new Map<number, number>(),
+      home = new Set<number>()
+    for (const [station, members] of byStation) {
+      const going = partiesHome(
+        members,
+        waitingAt(station, hour.when, hour.sky),
+        PEDESTRIANS.unseen,
+      )
+      out.set(station, going.out)
+      for (const id of going.home) home.add(id)
+    }
+    const stood: Array<Vec2.Vec2> = []
+    for (const { entity, data } of peds)
+      if (home.has(entity.id)) commands.despawn(entity)
+      else stood.push(data.pose.get())
     const band = [VIEW_REACH, PEDESTRIANS.despawn] as const
     for (const draft of placePassengers(
-      random,
+      Random.draw(resources.rng),
       at,
       band,
-      when,
-      resources.weather.get(),
-      countBy(queries.passengers.each().map(({ data }) => data.passenger.get().station)),
+      hour,
+      out,
       PER_TICK,
+      stood,
     ))
       commands.spawn(draft)
   },
@@ -378,7 +423,7 @@ export const FillPlatforms = Game.System(
       clock: Game.System.readResource(GameClock),
       weather: Game.System.readResource(Weather),
     },
-    commands: spawnsPassengers,
+    commands: Game.System.commands(spawnsPassengers),
   },
   ({ queries, resources, commands }) => {
     const found = queries.player.singleOptional()
@@ -389,10 +434,10 @@ export const FillPlatforms = Game.System(
       random,
       at,
       [FILL_NEAR, PEDESTRIANS.despawn],
-      romeDay(resources.clock.get().seconds),
-      resources.weather.get(),
+      { when: romeDay(resources.clock.get().seconds), sky: resources.weather.get() },
       new Map(),
       MOST,
+      [],
     ))
       commands.spawn(draft)
   },
