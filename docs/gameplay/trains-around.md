@@ -61,7 +61,7 @@ wheel. One coming the other way, queued in its own lane, never takes the room: i
 toward the car, and the two holding for each other would wait for good. Too near its line to stop
 there at 6 m/s², it stops short of the envelope instead. That hold counts as stuck as usual, so a
 deadlock beyond the box still unsticks; but no car turns round on a road within 12 m of a line's
-track at grade (`nearTrack`: its turning circle would sweep over it), it backs up instead. Measured
+track at grade (`nearTrack`: it would sweep over it), it backs up instead. Measured
 with a Panda standing on the road's axis 3.5 m past the far side of each box, the box open, and a
 Panda, an Ape and a truck at its road's cruise speed (7–12 m/s) on every way in each may drive: none
 stands in the envelope (on Via Volturno from Viale 20 Settembre a Panda did for 5.3 s at a time with
