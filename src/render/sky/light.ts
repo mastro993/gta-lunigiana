@@ -108,8 +108,17 @@ const DIM = {
 } as const
 /** Snow cover throws this share of the sky's light back up to the walls (the hemisphere's ground colour). */
 const SNOW_BOUNCE = 0.6
-/** Partial adaptation: the exposure follows (reference / clear-sky light)^DAY and (clear-sky / weather-dimmed light)^WEATHER, clamped. */
-const ADAPT = { day: 0.6, weather: 0.15, most: 4 } as const
+/**
+ * Partial adaptation: the exposure follows (reference / clear-sky light)^`day` and (clear-sky /
+ * weather-dimmed light)^weather, clamped to 1..`most`. By day the eye adapts to a dull sky
+ * (`weather.day`), so an overcast noon reads as a grey day and not as dusk; it eases to the night's
+ * `weather.night` as the sun sinks over `weather.dusk` (degrees), so the night's look is unchanged.
+ */
+const ADAPT = {
+  day: 0.6,
+  weather: { day: 0.35, night: 0.15, dusk: [3, -3] as const },
+  most: 4,
+} as const
 /** Lamps: on as the light (relative to the settled noon) falls through `dusk`, in a storm (`storm` activity) and in thick fog. */
 const LAMPS = {
   dusk: [0.125, 0.08] as const,
@@ -286,9 +295,13 @@ const NOON_LIGHT = lightsFor(
 export const skyLight = (input: SkyInput): Lighting => {
   const lit = lightsFor(input, input),
     clear = lightsFor(input, CLEAR).irradiance
+  const adapt = ADAPT.weather,
+    weather =
+      adapt.night +
+      (adapt.day - adapt.night) * smooth(adapt.dusk[1], adapt.dusk[0], input.sun.elevation)
   const exposure = Math.min(
     ADAPT.most,
-    Math.max(1, (NOON_LIGHT / clear) ** ADAPT.day * (clear / lit.irradiance) ** ADAPT.weather),
+    Math.max(1, (NOON_LIGHT / clear) ** ADAPT.day * (clear / lit.irradiance) ** weather),
   )
   const relative = lit.irradiance / NOON_LIGHT
   const night = Math.max(

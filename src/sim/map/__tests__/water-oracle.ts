@@ -384,10 +384,17 @@ export const mainWater = (water: ReadonlyArray<Water>, areas: ReadonlyArray<Area
       const hit = hitAt(x, y)
       return hit === undefined ? undefined : waterOf(x, y, hit, floor, q)
     },
-    /** As `at`, with the floor read only where there is water: `floor()` reads the tiles. */
-    under: (x: number, y: number, floor: () => number, q: number): WaterHere | undefined => {
+    /** As `at`, with the floor read only where there is water (`floor()` reads the tiles), none where it has none. */
+    under: (
+      x: number,
+      y: number,
+      floor: () => number | undefined,
+      q: number,
+    ): WaterHere | undefined => {
       const hit = hitAt(x, y)
-      return hit === undefined ? undefined : waterOf(x, y, hit, floor(), q)
+      if (hit === undefined) return undefined
+      const z = floor()
+      return z === undefined ? undefined : waterOf(x, y, hit, z, q)
     },
     /** `pool`'s surface at (x, y) whatever the flow: its level, or its nearest waterway's bed, stage and flow there. */
     surface: (pool: Pool, x: number, y: number): PoolSurface => {

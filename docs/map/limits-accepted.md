@@ -1,43 +1,5 @@
 # Known data limitations: failures accepted by the user
 
-## Cesena's footbridges and two of its tunnels stood too near the ways they cross for the level check
-
-Measured before the paths' and steps' bridges and tunnels were fitted (issue #19), when a footbridge
-ran straight between its ends at the terrain's level ([Paths and steps](profiles-paths.md#paths-and-steps)):
-within 4 m of where they cross, 57046028 stands 2.17–2.34 m over Viale Europa and Via Arturo Carlo
-Jemolo at (−296, 563) and 2.18 m over the path beside them, 137735218 and 137735231 1.90 and 1.68 m
-over Via Riccione at (−684, 470) and (−687, 485) and 1.09–1.64 m over the Ciclovia del Savio and Via
-Riccione's footway at (−680, 471), (−663, 477) and (−665, 492), and the Passerella dell'Ippodromo
-23775268 2.27 m over the path under it at (−683, 1001); the path bridge 683510421 even lies 0.72 m
-under the Sottopasso Cervese, the path it crosses at (763, 629). The pedestrian underpass 69488617
-runs 0.68 m under Via Giuseppe Di Vittorio at (−1243, 440), and the car park ramp 68296970 stayed at
-its square's level, 0.24 m over Via Piazzale Sanguinetti at (586, 579), until a tunnel took its
-bound from a road at grade of its own pass over it (issue #20). Within 2 m the level rule takes the
-two ways for one level: from the footbridges over Via Riccione, or the underpass under Via Giuseppe
-Di Vittorio, a person can get into a car on the road under or over them, and a car on the road
-brakes for someone on the footbridge over it or in the underpass under it, can hit them, and they
-run from it; on the footbridges and the paths under them people step apart as if they met
-(`levels.map-test.ts` lists each crossing by its two ways' OSM ids). The path pass now fits them
-over and under what they cross, and Cesena's 683510421 stands 4.5 m over the Sottopasso Cervese
-(22776463), which lay 0.72 m under it; `levels.map-test.ts` leaves out a crossing on a path's or
-steps' bridge or tunnel that no fit of the pass could clear: from each of its ends that meets a way
-at grade, at 30% (`RELAX` × `PATH_PASS.grade`), measured from the crossing and from 3.49 m (`REACH`
-− `STEP`) back toward that end; the way at grade it crosses, a path or steps the pass fits from its
-clearance there (issue #20), from each vertex it shares with another way at its class's
-`APPROACH_GRADE`, as far as a vertex pins it, and any other way at its level. Read rigid, the paths
-at grade let the check leave out crossings the pass fits, and two of its bugs behind them (the
-looser of two clearances on one sample held, and a bound past a deck's end). On Lunigiana two are
-left out so: the footbridges 1392737825 and 1392737826 over Via Torrione San Francesco (48560613,
-−0.10 and 0.42 m apart), whose low ends, pinned at the ground, and the street's node 2.6 m off,
-shared with the path tunnel 850576029, hold within 2 m of one another; none on Cesena, the L or the
-coast. The knot 1311831120/1311862950 by Via Cospedo, which it left out at 2.40 m on its profile,
-stands 2.79 m apart on the ground; the steps 717897184 and 717897185 clear the path 717897178 by 4.0
-and 3.9 m. `KNOWN` listed the coast's 463589363/326011444 (1.93 m on the test region), whose bank
-path the canal beside it kept from dipping under the deck, which clears on the shipped map (4.09 m),
-and listed Lunigiana's micro-mapped knot 1311831119/1311831121 (0.40 m), whose approach leads from
-the bore's end 0.7 m away: since a path or steps at grade crossing a deck or a bore is fitted from
-its clearance there before the approaches (issue #20), it clears 4.0 m.
-
 ## Cesena's car park ramp drops into a garage mapped at grade
 
 The ramp 68296970, a straight 36 m bore (`tunnel`, `layer` −1), runs from the access road 68296965
@@ -79,10 +41,6 @@ check ([Checks: rail and profiles](checks-rail-profiles.md#levelsmap-testts)).
   over the SP25dir (883152665). The other is the track 140773011 at grade 2.35 m over the railway's shallow
   bore 140772193 at (−11811, 5263), its profile fitted under the terrain that stood over it there
   and held it 2.5 m up.
-
-Pieve San Lorenzo's underpass (756577583), whose joint with the road out of one mouth
-(1191727402), 0.9 m over its floor, `joints.map-test.ts` listed before, reads on its level since
-that round.
 
 ## Pontremoli's part keeps the failures three rounds of fixes left, listed
 
@@ -151,13 +109,15 @@ the outline junction of 159555354 and 596454748 (the traffic graph's clearance) 
   and cleared the Colombiera 162856704, but a reach of 85 m is past the tile's halo (32 m) and
   `w` is one number a way; round 3, the flow width of every river polygon's waterways
   (`Water.span`, [The flow width of a river polygon's waterways](water-areas.md#the-flow-width-of-a-river-polygons-waterways)),
-  cleared the Colombiera, the 19 boardwalks and paths over the estuary marsh (decks 1.0–2.2 m, x
-  −13407…−12130; with a width that kept the circle out of the polygon's islands, the spate stood
-  1.09 m a.s.l., 0.09–0.11 m over four decks of 1.0 m; with the islands' share taken off the
-  circle, none) and Sarzana's closed footbridge 93746068 (0.11 m under the spate
-  at (−17922.5, −2696.9) before), and gives the canal's two vertices in the polygon 247 and 280 m,
-  120 m below the bridge, which it does not reach. No rule of the OSM data or the polygons does,
-  and the NC5's channels are not among the raw inputs.
+  cleared the Colombiera, 17 of the 19 boardwalks and paths over the estuary marsh (decks
+  1.0–2.2 m, x −13407…−12130; with a width that kept the circle out of the polygon's islands, the
+  spate stood 1.09 m a.s.l., 0.09–0.11 m over four decks of 1.0 m; the other two have flooded by
+  millimetres since Zeri's part, [Two boardwalks of the Magra's estuary flood in a
+  spate](limits-edges-villages.md#two-boardwalks-of-the-magras-estuary-flood-in-a-spate)) and
+  Sarzana's closed footbridge 93746068 (0.11 m under the spate at (−17922.5, −2696.9) before), and
+  gives the canal's two vertices in the polygon 247 and 280 m, 120 m below the bridge, which it
+  does not reach. No rule of the OSM data or the polygons does, and the NC5's channels are not
+  among the raw inputs.
 - **Luni's station is 45.7 m long**, shorter than a train, the ATR 220's 55.6 m
   (`railway.map-test.ts`'s `SHORT`), and its
   eastbound platform is a walkway ([The railway in the map](railway.md)), so only the westbound lines call there. OSM draws the
@@ -197,9 +157,8 @@ id from the check's list, while any other failure fails the check.
   bridges 24777299 and 164195764 and the primary bridge 28971586.
 - **Decks climbed from under, and deck ends shut** (`under-decks-cesena.map-test.ts`, [Checks:
   decks and tunnels](checks-decks-tunnels.md)): a footpath or a road climbs from under each of the
-  trunk bridge 24777298, the tertiary bridge 53601607 and the trunk bridge 188445047 up onto its
-  deck (39.8 m or more along it), and the end of the primary bridge 28174657 stands against a wall of
-  the data.
+  trunk bridges 24777298 and 188445047 up onto its deck (39.8 m or more along it), and the end of the
+  primary bridge 28174657 stands against a wall of the data.
 - **Cesena's primary bridge 29714176** is cut by the map's southern bound, so its parapets
   (`parapets.map-test.ts`) are excused there.
 - **A bus at the SR445's tunnel mouth** (`lane-climbs.map-test.ts`): the road 552592649 steps up

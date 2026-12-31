@@ -44,20 +44,22 @@ test("the state of what a test read moves with a file, a folder's names and a fi
 })
 
 test("a test's reads are the files of its repository and beyond it, a worker's code among them, but not its own modules nor its temporary files", () => {
-  const root = resolve(import.meta.dirname, "../../..")
+  const root = resolve(import.meta.dirname, "../../.."),
+    // A file beyond the repository: C:\etc\hosts on Windows.
+    hosts = resolve("/etc/hosts")
   const lines = [
     `@${root}/src/a.ts`,
     `&${root}/src/tools/bake-worker.ts`,
     `${root}/README.md`,
     `${root}/data/../README.md`,
-    "/etc/hosts",
+    hosts,
     join(tempDir("own-"), "scratch.bin"),
     `${root}/node_modules/.cache/node-compile/x`,
   ]
   // A thread's code is a file read though the bundle names its module, which may have dropped it as unread.
   const modules = new Set(["src/a.ts", "src/tools/bake-worker.ts"])
   assert.deepEqual(readsOf(lines, root, modules, Date.now()), {
-    reads: ["/etc/hosts", "README.md", "src/tools/bake-worker.ts"],
+    reads: [hosts, "README.md", "src/tools/bake-worker.ts"],
   })
   const under = tempDir("checkout-")
   assert.deepEqual(
@@ -131,24 +133,26 @@ const recorded = (program: string) => {
 
 test("the recorder writes down what a test and the node processes and threads it starts read, and the code of those it starts", () => {
   // A module's own URL names the folder macOS's temporary one is a link to.
-  const dir = realpathSync(tempDir("recorder-"))
+  const dir = realpathSync(tempDir("recorder-")),
+    // A path in the programs' code, whose backslashes on Windows a string literal would take for escapes.
+    at = (name: string) => JSON.stringify(join(dir, name))
   write(dir, {
     "test.mjs": `import { readFileSync, existsSync } from "node:fs"
 import { fork } from "node:child_process"
 import { Worker } from "node:worker_threads"
 import "./module.mjs"
 readFileSync(new URL("./own.bin", import.meta.url))
-existsSync("${dir}/missing.bin")
-process.getBuiltinModule("node:fs").readFileSync("${dir}/builtin.bin")
-fork("${dir}/child.mjs", { execArgv: [] })
-new Worker("${dir}/thread.mjs")`,
+existsSync(${at("missing.bin")})
+process.getBuiltinModule("node:fs").readFileSync(${at("builtin.bin")})
+fork(${at("child.mjs")}, { execArgv: [] })
+new Worker(${at("thread.mjs")})`,
     "module.mjs": "",
     "child.mjs": `import { readFile } from "node:fs/promises"
-await readFile("${dir}/childs.bin")
+await readFile(${at("childs.bin")})
 process.kill(process.pid)`,
     "thread.mjs": `import { readdirSync } from "node:fs"
-readdirSync("${dir}/listed")
-readdirSync("${dir}/listed", { recursive: true })`,
+readdirSync(${at("listed")})
+readdirSync(${at("listed")}, { recursive: true })`,
     "own.bin": "",
     "builtin.bin": "",
     "childs.bin": "",
