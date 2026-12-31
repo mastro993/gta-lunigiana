@@ -43,12 +43,14 @@
 | `src/sim/parking.ts` | `TILT_LIMIT`, the steepest tilt a parked car stands at; baked into the map for the level bits and the Carabinieri's rests, so run `pnpm map` after a change |
 | `src/sim/systems/reach.ts` | `PEOPLE_BEYOND` (how far from the player a jump leaves people: 250 m) |
 | `src/sim/map/tiles.ts` | `FROZEN_BEYOND` (how far from the player a vehicle still steps), `STEP_REACH` (the square of tiles the host keeps for a step) |
-| `src/sim/rail/models.ts` | `TRAINS`: the ATR 220's cars, bogies, mass, power, resistance, brakes and engines; `MOVING`, the speed over which a train counts as moving |
+| `src/sim/rail/models.ts` | `TRAINS`: the ATR 220's cars, bogies, mass, power, resistance, brakes and engines, and its passenger doors (`passengerDoor`); `MOVING`, the speed over which a train counts as moving |
 | `src/sim/rail/lines.ts` | `DRAWN_RUN`, `runOut`, `CHORD`, `STOP_REACH` |
 | `src/sim/rail/speeds.ts` | `DEFAULT_SPEED`, the line speed on a stretch OSM gives no limit |
 | `src/sim/rail/service.ts` | `DWELL`, `KEEP_BEHIND`, `FALL_BACK` (dropping back to it), `LONG_TUNNEL`, `WHISTLE_LEAD`, `AGAINST` (another train against an AI train) |
 | `src/sim/rail/dispatch.ts` | `LAYOVER`, `entryClear`; a stolen train left goes beyond `VIEW_REACH` (`src/sim/view.ts`) |
 | `src/sim/rail/boarding.ts` | `BOARD_SPEED`; the crew doors are `TRAINS`' `door` |
+| `src/sim/rail/platforms.ts` | where passengers wait (`WAIT_OFF`, `WAIT_SPREAD`), how many (`WAIT_SPACING`, `WAIT_MOST`), the way off's search (`EXIT_STEP`, `EXIT_REACH`, `EXIT_OFF`) |
+| `src/sim/rail/passengers.ts` | the most passengers round the player (`MOST`), how fast they come out (`PER_TICK`), when the doors close (`CLOSING`), `ARRIVED`, the queue at a door (`QUEUE`) |
 | `src/sim/rail/collisions.ts` | SCMT's `OVER`, `TOUCH_SPEED` (trains and buffers only touched), the buffers at `DRAWN_RUN` |
 | `src/sim/rail/driver.ts` | the plan's deceleration (`PLAN_DECEL`, and `brakingDistance` from it), its share of the adhesion, `GAIN`, `SLACK` |
 | `src/sim/rail/dynamics.ts` | `POWER_EASE`, `BRAKE_EASE`, `HOLD_SPEED`, `REVERSE_MAX`, the brakes' share of the adhesion |

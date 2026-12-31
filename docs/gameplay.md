@@ -24,5 +24,6 @@ lines.
 | [Trains: service, AI driver, physics](gameplay/trains.md) | timetable, dispatch, the AI driver, train dynamics |
 | [Trains: driving one, crossings, limits](gameplay/trains-player.md) | the player in the cab, level crossings' cycle, known limits |
 | [Trains: what happens around them](gameplay/trains-around.md) | traffic at crossings, people and animals near trains, what a train strikes |
+| [Trains: passengers](gameplay/trains-passengers.md) | who waits on the platforms, how many, getting in and off, where they go |
 | [Footing: which level a body stands on](gameplay/footing.md) | how feet and wheels keep to a deck, tunnel floor, platform or the ground |
 | [Tuning](gameplay/tuning.md) | which file holds each gameplay constant |

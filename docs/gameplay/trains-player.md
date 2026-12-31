@@ -272,10 +272,6 @@ train in the frame's top-right corner for 6.0–6.4 s in seeds 1–16, under the
 1280×720 one, which then showed ±26.7 × ±30 m, never; now both show what the 1920×1080 one did.
 Showing it longer would take a start nearer the line or a wider view there.
 
-### No platform passengers
-
-Nobody waits on the platforms or boards.
-
 ### Nobody on a rail deck
 
 The track over a rail bridge is no ground to stand on, so someone walking along it onto a bridge

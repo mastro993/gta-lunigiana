@@ -225,8 +225,10 @@ export const sameRoute = (a: RouteValue, b: RouteValue) =>
  * Pedestrians move as their mood (set by Perceive) says, each at its own pace (`paceOf`): walking their lane along
  * graph.walkEdges (turning at nodes toward where people live), and running along it away from a threat when fleeing; getting
  * nowhere (walls, parked cars, other people) they try the other verge, then turn back. Chatting, watching or in shock they slow
- * to a stop facing what they attend to; gathering, they walk to a spot near the victim and stand facing them. A follower keeps
- * its place beside its leader and takes the leader's route, or stays by a leader on the ground. Knocked down or dead, they slide.
+ * to a stop facing what they attend to, as a passenger waiting does; gathering, they walk to a spot near the victim and stand
+ * facing them; boarding or getting off a train, they walk straight to its door or along the platform to its way off. A follower
+ * keeps its place beside its leader and takes the leader's route, or stays by a leader on the ground. Knocked down or dead, they
+ * slide.
  * They keep out of the water unless fleeing; in it they wade on as they were, slower, or once off their feet swim for the nearer
  * bank, and the current takes the down and the dead.
  */
@@ -360,6 +362,13 @@ export const Pedestrians = Game.System(
           : undefined
       // The heading to turn to when (all but) still; undefined: keep facing the way it moves.
       let face: number | undefined
+      // Walking straight to a spot, standing once there.
+      const walkTo = (spot: Vec2.Vec2) => {
+        const gap = Vec2.distance(spot, pose)
+        return gap < ARRIVED
+          ? Vec2.zero
+          : Vec2.scale(Vec2.subtract(spot, pose), Math.min(pace.walk, gap / dt) / gap)
+      }
       let velocity: Vec2.Vec2
       const combat = data.combat.value(),
         grudge = data.grudge.value(),
@@ -429,19 +438,19 @@ export const Pedestrians = Game.System(
         mood = { ...mood, blocked: fleeing ? 0 : step.blocked }
       } else if (mood.mood === "gather") {
         const victim = { x: mood.fx, y: mood.fy }
-        const spot = Vec2.add(
-          victim,
-          Vec2.scale(
-            Vec2.normalizeOr(Vec2.subtract(pose, victim), { x: 1, y: 0 }),
-            gatherDistance(entity.id, look),
+        velocity = walkTo(
+          Vec2.add(
+            victim,
+            Vec2.scale(
+              Vec2.normalizeOr(Vec2.subtract(pose, victim), { x: 1, y: 0 }),
+              gatherDistance(entity.id, look),
+            ),
           ),
         )
-        const gap = Vec2.distance(spot, pose)
-        velocity =
-          gap < ARRIVED
-            ? Vec2.zero
-            : Vec2.scale(Vec2.subtract(spot, pose), Math.min(pace.walk, gap / dt) / gap)
         face = toward
+        mood = { ...mood, blocked: 0 }
+      } else if (mood.mood === "board" || mood.mood === "alight") {
+        velocity = walkTo({ x: mood.fx, y: mood.fy })
         mood = { ...mood, blocked: 0 }
       } else {
         velocity = Vec2.moveToward({ x: motion.vx, y: motion.vy }, Vec2.zero, STOP * dt)

@@ -54,6 +54,8 @@ export interface TrainSpec {
   readonly engines: number
   /** The crew doors, m behind each nose. */
   readonly door: number
+  /** The middle of the passenger door on each side of each end car, m behind its nose. */
+  readonly passengerDoor: number
 }
 
 /** Every train model's data. */
@@ -91,6 +93,8 @@ export const TRAINS = {
     },
     engines: 2,
     door: 2.5,
+    // The poster's side drawing puts it about 60 % of the end car back from the nose.
+    passengerDoor: 11.75,
   },
 } as const satisfies Record<TrainModel, TrainSpec>
 

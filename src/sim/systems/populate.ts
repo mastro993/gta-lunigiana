@@ -43,6 +43,7 @@ import {
   type Look,
   Motion,
   Parked,
+  Passenger,
   Pedestrian,
   Person,
   Player,
@@ -343,6 +344,7 @@ export const Populate = Game.System(
           ped: Game.Query.read(Pedestrian),
           follows: Game.Query.optional(Follows),
           dead: Game.Query.optional(Dead),
+          passenger: Game.Query.optional(Passenger),
         },
       }),
       leashed: Game.Query({
@@ -471,6 +473,8 @@ export const Populate = Game.System(
     const peds = queries.peds.each(),
       members: Array<Member> = []
     for (const { entity, data } of peds) {
+      // A passenger waiting for a train is none of the residents out: `PopulatePlatforms` keeps their count.
+      if (data.passenger.present) continue
       const follows = data.follows.value(),
         pose = data.pose.get()
       const leader = follows === undefined ? entity.id : Game.Entity.id(follows.leader)

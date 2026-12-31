@@ -8,6 +8,7 @@ import { OPEN } from "./rail/barriers.ts"
 import { CROSSINGS } from "./rail/crossings.ts"
 import { ApplyTrains, Dispatch, FillTrains } from "./rail/dispatch.ts"
 import { LINES } from "./rail/lines.ts"
+import { FillPlatforms, Passengers, PopulatePlatforms } from "./rail/passengers.ts"
 import { TrainAI } from "./rail/service.ts"
 import { TrainContacts } from "./rail/strikes.ts"
 import { Crossings, TrainPhysics } from "./rail/systems.ts"
@@ -195,6 +196,7 @@ export const setup = Game.Schedule(
   FillAnimals,
   // Last: the people and animals take the same entity ids as in a game with no trains (some of their ways hash it).
   FillTrains,
+  FillPlatforms,
   Game.Schedule.applyDeferred(),
 )
 /** One fixed step of the game. */
@@ -240,6 +242,8 @@ export const update = Game.Schedule(
   Recover,
   // After the contacts: this step's hits and crashes are events, which a save drops, so they are taken in the step they happen.
   Perceive,
+  // After the reactions, which take a passenger's mood before its train does; it reads this step's `DoorsOpen`.
+  Passengers,
   InsultNearby,
   Startle,
   DragReaction,
@@ -249,6 +253,7 @@ export const update = Game.Schedule(
   Mend,
   Dispatch,
   Populate,
+  PopulatePlatforms,
   PopulateAnimals,
   // The people, animals and traffic brought out this step stand before a car is parked clear of them.
   Game.Schedule.applyDeferred(),

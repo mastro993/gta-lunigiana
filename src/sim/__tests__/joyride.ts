@@ -8,6 +8,7 @@ import { Ops, Vec2 } from "@typeonce/ritmo-math"
 import { type Look } from "../index.ts"
 import { MAP } from "../map/index.ts"
 import { carOn, PARKING, spotsWithin } from "../population/parked.ts"
+import { MONZONE, passengerAt } from "../rail/testing.ts"
 import { laneOf, lanePoint, roadOf, walkIndex, walkSide } from "../route.ts"
 import { animal, parkedCar, pedestrian } from "../spawning.ts"
 import {
@@ -50,8 +51,8 @@ export const joyride: Timeline = [
 /**
  * Up the street, a mother with her son and their dog on a lead walk toward a man lying dead on their verge: they come on him in
  * about 2 s, stand shocked and run from him; a cat sits across the street. Followers, bodies, animals and reactions all replay.
- * A man walks by the burning wreck. Out of view, a parked car stands burnt out on `WRECKED`: it goes in the first half second,
- * and its spot stays empty (`Parking.wrecked`).
+ * A man walks by the burning wreck, and another waits on Monzone's platform. Out of view, a parked car stands burnt out on
+ * `WRECKED`: it goes in the first half second, and its spot stays empty (`Parking.wrecked`).
  */
 const BYSTANDER = { x: FAR.x, y: FAR.y + 2.5, angle: 0 }
 
@@ -92,6 +93,8 @@ export const joyrideCast = (() => {
           { edge: walkIndex.nearest(BYSTANDER.x, BYSTANDER.y), forward: true, side: 0 },
           { mood: "walk", until: 0, fx: 0, fy: 0 },
         ),
+        // Waiting on Monzone's platform for a train, which never comes.
+        passengerAt(LOOK, (MONZONE.s0 + MONZONE.s1) / 2, 3.5),
       ],
       bodies: [
         pedestrian(LOOK, { ...lanePoint(lane, 36, verge), angle }, back, {

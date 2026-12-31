@@ -73,8 +73,10 @@ export const Person = Descriptor.ConstructedComponent(
 )("Lunigiana/Person", { immutable: true })
 /** A Person value. */
 export type Look = Descriptor.Descriptor.Value<typeof Person>
+/** What a `Passenger` is doing; see `Pedestrian`. */
+const PASSENGER_MOODS = ["wait", "board", "alight"] as const
 /** What a pedestrian is doing; see `Pedestrian`. */
-const MOODS = ["walk", "chat", "look", "shock", "gather", "flee"] as const
+const MOODS = ["walk", "chat", "look", "shock", "gather", "flee", ...PASSENGER_MOODS] as const
 /** A pedestrian's mood. */
 export type Mood = (typeof MOODS)[number]
 /**
@@ -84,8 +86,12 @@ export type Mood = (typeof MOODS)[number]
  * - `look`: standing, watching (fx, fy) in alarm: a speeding car, a crash, a horn, someone running away;
  * - `shock`: frozen, hands to the head, at a death at (fx, fy);
  * - `gather`: going to stand by a victim at (fx, fy);
- * - `flee`: running along its route away from (fx, fy).
+ * - `flee`: running along its route away from (fx, fy);
+ * - `wait`: a `Passenger` standing on its platform, facing the track at (fx, fy);
+ * - `board`: a `Passenger` walking to the door at (fx, fy) of the train standing at its platform;
+ * - `alight`: off a train, walking to (fx, fy), where the platform's way out to its route leaves it.
  *
+ * Waiting, boarding and alighting last until something changes them, as walking does: `until` is 0.
  * `blocked` counts the steps it has been getting nowhere.
  */
 export const Pedestrian = Descriptor.ConstructedComponent(
@@ -110,6 +116,14 @@ export const Follows = Descriptor.ConstructedComponent(
     back: finite,
   }),
 )("Lunigiana/Follows")
+/**
+ * A pedestrian on its way by train from `station` (an index into `MAP.railway.stations`): waiting on its platform for the line's
+ * AI train, or walking to its door (rail/passengers.ts). Taken off once it has left the platform, or lies knocked down.
+ */
+export const Passenger = Descriptor.ConstructedComponent(v.object({ station: integer }))(
+  "Lunigiana/Passenger",
+  { immutable: true },
+)
 /**
  * A pedestrian who saw a person killed by a vehicle, or came on one lying dead: when its flight from the car ends it is shocked,
  * and when its shock ends it decides whether to stand by the body (`gather`, only in sight) or run (`flee`). Saved, so the
@@ -574,6 +588,13 @@ export const Whistle = Descriptor.Event<{
   readonly y: number
   readonly urgent: boolean
 }>()("Lunigiana/Whistle")
+/**
+ * An AI train came to a stand at its station `station` (an index into `MAP.railway.stations`) this step and opens its doors:
+ * its passengers for there get off (rail/passengers.ts). Not saved.
+ */
+export const DoorsOpen = Descriptor.Event<{ readonly train: number; readonly station: number }>()(
+  "Lunigiana/DoorsOpen",
+)
 /** A request from the dev debug menu to call a train onto every line with no AI train on it, now (`ApplyTrains`). Not saved. */
 export const SetTrains = Descriptor.Event<{ readonly call: true }>()("Lunigiana/SetTrains")
 /**
@@ -689,6 +710,7 @@ export const Game = Schema.bind(
       Person,
       Pedestrian,
       Follows,
+      Passenger,
       Witness,
       Down,
       Dead,
@@ -740,6 +762,7 @@ export const Game = Schema.bind(
       Explosion,
       MeleeSound,
       Whistle,
+      DoorsOpen,
       SetHandling,
       SetClock,
       SetWeather,
@@ -751,6 +774,7 @@ export const Game = Schema.bind(
       Schema.requires(Pedestrian, Pose, PrevPose, Motion, Person, Route, Footing),
       Schema.requires(Animal, Pose, PrevPose, Motion, Roam, Footing),
       Schema.requires(Follows, Pose, PrevPose, Motion),
+      Schema.requires(Passenger, Pedestrian),
       Schema.requires(Witness, Pedestrian),
       Schema.requires(Vehicle, Pose, PrevPose, Motion, CarInput, Chassis, Damage),
       Schema.requires(Traffic, Vehicle, Route, Autopilot),

@@ -82,8 +82,9 @@ A party's followers (a kid, a partner, a dog on a lead: `Follows`) keep a place 
 ### Reactions
 
 Each step, after the contacts, every pedestrian on its feet who follows nobody takes in what is
-around it and keeps the strongest stimulus. Moods rank `walk` < `chat` < `look` < `gather` <
-`shock` < `flee`. A stimulus takes over a mood it ranks at least as high as, or one that has run
+around it and keeps the strongest stimulus. Moods rank `walk` (with a passenger's `wait`, `board`
+and `alight`, [Passengers](trains-passengers.md#reactions)) < `chat` < `look` < `gather` < `shock` <
+`flee`. A stimulus takes over a mood it ranks at least as high as, or one that has run
 out; on a tie a death seen wins over a car to dodge, which comes again the next step. A mood
 changing into a reaction may draw a cry (`Cry`, which the audio voices; a kid cries in surprise
 where a grown-up would in anger). All values are TUNED unless a source is given.

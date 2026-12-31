@@ -16,7 +16,8 @@ Saved world state (in snapshots), declared in `src/sim/schema.ts` (`BodyDrag` an
 | `Grudge` | engaged pedestrians | the player's handle and the reaction and expiry steps; removed when the fight ends |
 | `BodyDrag` | the player while grabbing a body | the victim's pedestrian handle, the grab step and the living victim's escape step; one relation owns the whole interaction |
 | `Insulted` | pedestrians who have been provoked | personality, offence count, previous insult and reply, the simulation step `spokenAt` audio consumes once, and the end of the reaction gesture |
-| `Pedestrian` | pedestrians | mood (`walk`, `chat`, `look`, `shock`, `gather`, `flee`), the step it ends (for a walk, the end of its cooldown), the point (fx, fy) it is about, steps blocked |
+| `Pedestrian` | pedestrians | mood (`walk`, `chat`, `look`, `shock`, `gather`, `flee`, and a passenger's `wait`, `board` and `alight`), the step it ends (for a walk, the end of its cooldown; 0 for a passenger's), the point (fx, fy) it is about (the track it faces, the door it walks to, the way off), steps blocked |
+| `Passenger` | pedestrians waiting for a train or walking to its door | the station whose train it waits for (an index into `MAP.railway.stations`, immutable); removed when it gives up, and despawned as it gets in |
 | `Follows` | a party's kids, partner, dog on a lead | handle of the leader (a pedestrian), and the place beside it: `side` m to its right, `back` m behind |
 | `Witness` | pedestrians | tag: saw a person killed or came on a body; its shock ends in the choice to gather or run |
 | `Down` | knocked-down and dead people and animals | step at which they get up; for the `Dead`, the step they died, and `Recover` never lifts them |
@@ -44,7 +45,7 @@ Saved world state (in snapshots), declared in `src/sim/schema.ts` (`BodyDrag` an
 `Schema.requires` enforces the bundles: a `Player` has a pose, previous pose, motion, look and
 `Footing`; a `Pedestrian` the same and a `Route`; an `Animal` a pose, previous pose, motion, `Roam`
 and `Footing`; a `Fighter` and a `CombatMove` a pose, motion and `Footing`; a `Grudge` is on a
-`Pedestrian`, a `BodyDrag` on the `Player`, an `Insulted` on a `Pedestrian`; a
+`Pedestrian`, a `BodyDrag` on the `Player`, an `Insulted` and a `Passenger` on a `Pedestrian`; a
 follower a pose, previous pose and motion; a `Witness` is a `Pedestrian`; a `Vehicle` has a pose,
 previous pose, motion, `CarInput`, `Chassis` and `Damage`; `Traffic` also needs `Route` and
 `Autopilot`; `Parked` is on a `Vehicle`; the `Dead` are always `Down`; `InWater` needs a pose and
@@ -65,8 +66,8 @@ Getting into a vehicle (`vehicleInReach`), what `TrafficAI` brakes for, what `Co
 ground (`settle` in `src/sim/chassis.ts`), in the gear for its speed, undamaged. No save is ever
 persisted, so the new and reshaped state (`Chassis`, `Damage`, `Dead`, the wider `Person` and
 `Pedestrian`, `Handling` with its `weatherGrip` knob, `GameClock`, `WeatherRng`, `Weather`,
-`Rivers` and `InWater`, the trains, `RailRng`, `Railway`, `LevelCrossings`, `Footing`, `Parked`
-and `Parking`) needs no snapshot migration, and every person and animal of a save has a `Footing`.
+`Rivers` and `InWater`, the trains, `RailRng`, `Railway`, `LevelCrossings`, `Footing`, `Parked`,
+`Parking` and `Passenger`) needs no snapshot migration, and every person and animal of a save has a `Footing`.
 
 ## Resources
 
@@ -106,8 +107,9 @@ bus stop: which, where), `Cry` (a person or an animal cried out: who, where, and
 `fright`, `shock`, `anger` or `surprise`), `Lightning` (a thunderstorm's flash this step: a ground
 strike or a flash in the cloud at x, y, its power 0…1, the seed of its bolt and its thunder, its
 step), `Explosion` (a burning wreck blew up: which, of what model, where), `MeleeSound` (a punch
-swung, landed or met a guard: `kind`, `heavy`, where, at torso height) and `Whistle` (an AI train
-sounded its horn at its nose: entering a long tunnel, or `urgent`) carry moments. `VehiclePhysics`,
+swung, landed or met a guard: `kind`, `heavy`, where, at torso height), `Whistle` (an AI train
+sounded its horn at its nose: entering a long tunnel, or `urgent`) and `DoorsOpen` (an AI train came
+to a stand at its station: which train, which station) carry moments. `VehiclePhysics`,
 `TrainPhysics`, `Contacts`, `TrainContacts`, `TrafficAI`, `AdvanceWeather`, `Explode`, `Melee` and
 `TrainAI` emit the hits, skids, horns, air brakes, flashes, blasts, melee cues and whistles; `Perceive`, `Animals` and
 `Startle` emit `Cry`. The audio schedule reads all nine ([audio.md](../audio/data-flow.md#data-flow): a whistle plays the AI
@@ -115,7 +117,8 @@ train's horn, and a hit with a train in it crashes as steel), and the render sch
 (tyre marks and smoke), `Lightning` (the bolt and the flash) and `Explosion` (the blast). In
 `update`, `CrashDamage` reads `Impact` later in the same step, `Perceive` this step's `Impact`,
 `Honk` and `Whistle` events, `Startle` this step's `Impact` events and `Animals` this step's
-`Whistle` events and the `Honk` events since its last run: these are the only traces an event leaves
+`Whistle` events and the `Honk` events since its last run, and `Passengers` this step's `DoorsOpen`,
+which `TrainAI` emits and nothing outside the sim reads: these are the only traces an event leaves
 in the components (`Damage`, and the moods and `Witness`es it sets). An in-cloud flash may lie off
 the map; a bolt never does.
 
@@ -143,5 +146,6 @@ with `runtime.send`:
 ## Snapshots and events
 
 Snapshots hold no events: `CrashDamage`, `Perceive` and `Startle` read each `Impact`, `Perceive`
-each `Honk`, and `Perceive` and `Animals` each `Whistle`, in the step it is emitted (`thisTick`), so
+each `Honk`, `Perceive` and `Animals` each `Whistle`, and `Passengers` each `DoorsOpen`, in the step
+it is emitted (`thisTick`), so
 a snapshot between steps loses none and a restored save plays on alike.

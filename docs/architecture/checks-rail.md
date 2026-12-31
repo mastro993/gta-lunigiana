@@ -92,7 +92,11 @@ tests](checks-sim-hud.md):
   holding a train back from the other line's running at its end, a new game standing their first
   trains on platforms apart and the same way, with no hit and nobody face to face in its first 15
   min, and two trains overlapping over a piece joint pushed apart just to touch; boarding and
-  getting out (`boarding.test.ts`), SCMT, the end stops and trains meeting (`collisions.test.ts`);
+  getting out (`boarding.test.ts`), how many passengers wait at a station and where, a train's
+  doors on the platform and the way off it (`platforms.test.ts`, and in `passengers.long-test.ts`
+  those waiting at the start getting in before the train leaves, as many getting off one that
+  stops and walking off to the street, none getting into a train standing driverless, and a
+  passenger after a reaction waiting again or, off the platform, giving up), SCMT, the end stops and trains meeting (`collisions.test.ts`);
   the trains as bodies, fouling the track and the animals' side, kept 3 m off the nearer of two
   lines side by side at Aulla and short of a bridge it crosses at grade (`bodies.test.ts`), the
   look-out's reach, its held states and its alarms at least 2 s apart, held again and again for
