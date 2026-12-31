@@ -17,7 +17,7 @@
 import { forwardSpeed } from "../../sim/body.ts"
 import { wheelsAt } from "../../sim/chassis.ts"
 import { surfaceAt } from "../../sim/map/surface.ts"
-import { airAt } from "../../sim/sky/climate.ts"
+import { airAt, snowAspect } from "../../sim/sky/climate.ts"
 import { underfoot } from "../../sim/sky/underfoot.ts"
 import { VEHICLES, type VehicleModel } from "../../sim/vehicles.ts"
 import { hash01 } from "../../tools/geometry.ts"
@@ -354,7 +354,8 @@ export const makeVehicles = () => {
 
       for (const [id, { until }] of skids) if (until <= now) skids.delete(id)
       // The weather on the ground under the wheels, as the physics reads it for their grip.
-      const weatherUnder = underfoot(heard.weather, airAt(heard.sky.seconds, heard.weather))
+      const { seconds } = heard.sky,
+        weatherUnder = underfoot(heard.weather, airAt(seconds, heard.weather), snowAspect(seconds))
       for (const v of heard.vehicles) {
         const at = sourceOf(v),
           key = keyOf(v.id),

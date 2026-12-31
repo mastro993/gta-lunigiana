@@ -39,6 +39,8 @@ export const SKY_UNIFORMS = {
   // Surface weather (render/sky/surface: `applySurface` writes these).
   /** Render y of the snow line, `yOf(Weather.snowLine)`: far above the map, no snow. */
   uSnowLineY: { value: 1e4 },
+  /** How much lower the snow line stands on a face, m for each unit of its normal's north part (`snowAspect`, the day's). */
+  uSnowAspect: { value: 0 },
   /** Ground wetness where no snow lies, 0..1. */
   uWet: { value: 0 },
   /** The air at the snow line, °C, and how it changes with height, °C per m: where it thaws, meltwater wets the ground below the snow. */

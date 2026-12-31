@@ -154,7 +154,11 @@ const between = (
     daysFromCivil(year, month, 1)
   const position = month - 1 + (day - 1 + (t - days * DAY) / DAY) / length - 0.5
   const from = Math.floor(position)
-  return { from: (from + 12) % 12, to: (from + 13) % 12, share: position - from }
+  return {
+    from: (from + 12) % 12,
+    to: (from + 13) % 12,
+    share: position - from,
+  }
 }
 
 /** A monthly value (`at(month)`, 0–11) at UTC second `t`: straight between the middles of the months. */
@@ -189,7 +193,7 @@ export const dailyMean = (normals: Normals, z: number): number =>
  * (`SNOW_SEASON_LAT`): the one place-fitted table here. NASA's MODIS snow cover (NDSI ≥ 10, Terra and Aqua through GIBS, every
  * second day of the ten seasons 2015/16–2024/25) over Lunigiana (43.98–44.50 N, 9.62–10.32 E), crossed with a 100 m DEM: the height
  * where snow was seen at least once in a half-month in half the seasons, on level ground (the fit across the slopes' north part,
- * `SNOW_ASPECT` in local.ts), the mean of each month's halves. November 1357 m (1601 early, 1113 late), December 859, January 926,
+ * as `SNOW_ASPECT`'s), the mean of each month's halves. November 1357 m (1601 early, 1113 late), December 859, January 926,
  * February 1333, March 1407, April 1870 (1762 early; late April's 1980 extrapolated from its bands, none of which reaches half). May's
  * 2600 and October's 2400 carry the line off the map's tops: October's meets early November's 1601 m on the 8th. June to September
  * lay none. A poor decade: a long-term mean puts the lines 100–200 m lower.
@@ -224,6 +228,21 @@ const zeroLine = (t: number, lat: number): number => {
  */
 export const seasonSnowLine = (t: number, lat: number = place().lat): number =>
   inTime((month) => SNOW_SEASON[month]!, t) + zeroLine(t, lat) - zeroLine(t, SNOW_SEASON_LAT)
+
+/**
+ * How much lower the season's snow lies on a face than on level ground at mid-month, m for each unit of its normal's north part
+ * (higher on a south face), January first: MODIS's as `SNOW_SEASON`'s, over the 23 seasons both satellites saw (2002/03–2024/25),
+ * the slope of each half-month's fit across the slopes' north part (whose intercept is the level line), the mean of each month's
+ * halves. Deepest in December (901: 890 early, 912 late) and January (799), when the low sun leaves north faces in shade all day;
+ * November 502 (240 early, 764 late), February 357, March 197, April 321 (early April alone: too few slopes reach half in late
+ * April to fit). The months it saw no snow in hold the nearest month's: May to July April's, August to October November's.
+ */
+const SNOW_ASPECT: Months = [799, 357, 197, 321, 321, 321, 321, 502, 502, 502, 502, 901]
+/** The deepest `SNOW_ASPECT`, December's: how much lower the snow lies on a face in any month, m for each unit of north. */
+export const MOST_SNOW_ASPECT = Math.max(...SNOW_ASPECT)
+
+/** How much lower the season's snow lies on a face at UTC second `t`, m for each unit of its normal's north part: `SNOW_ASPECT` straight between the months' middles. */
+export const snowAspect = (t: number): number => inTime((month) => SNOW_ASPECT[month]!, t)
 
 /** The hour of local solar time when the day is warmest; the coldest is at sunrise. */
 const WARMEST = 14.5

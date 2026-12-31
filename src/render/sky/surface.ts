@@ -28,7 +28,6 @@ import {
   MELT_BAND,
   MELT_FULL,
   ROCK_NORMAL_Y,
-  SNOW_ASPECT,
   SNOW_SETTLES,
 } from "../../sim/sky/local.ts"
 import { yOf } from "../ground.ts"
@@ -122,8 +121,8 @@ const CANOPY_SNOW = 0.5
 const ROAD_SNOW = 0.6
 /** Fully wet level ground loses this share of its albedo (Lagarde: porous surfaces darken by up to half), walls about a third as much. */
 const WET_DARK = 0.4
-/** The heights around the snow line the meltwater band spans, m: a south face's edge up to HIGHEST_SNOW over it, and a north face's edge as far under it, with the band (MELT_BAND) under that. */
-const MELT_SPAN = { above: HIGHEST_SNOW, below: HIGHEST_SNOW + MELT_BAND } as const
+/** How far under the snow line the meltwater band reaches in any month, m: a north face's edge up to HIGHEST_SNOW under it, with the band (MELT_BAND) under that. */
+const MELT_FOOT = HIGHEST_SNOW + MELT_BAND
 /** Snow's albedo, linear: off-white below 1, so a sunlit slope keeps its facets instead of clipping. */
 const SNOW = new Color(PALETTE.snow)
 
@@ -315,6 +314,7 @@ const VERTEX_WORLD = /* glsl */ `
 
 const FRAGMENT_PARS = /* glsl */ `
 uniform float uSnowLineY;
+uniform float uSnowAspect;
 uniform float uWet;
 uniform vec2 uMelt;
 uniform float uCloudCut;
@@ -355,8 +355,8 @@ ${SHINE_PARS}
 
 /**
  * Before `lights_lambert_fragment` reads the albedo: snow and wetness as the sim's `groundAt` has
- * them at this point (cover over ±FEATHER m of the ragged edge, which stands SNOW_ASPECT m lower
- * for each unit of the face's normal toward the north, a crown's its tree's ground's, except on roads; meltwater wetting a MELT m
+ * them at this point (cover over ±FEATHER m of the ragged edge, which stands the day's snow aspect
+ * lower for each unit of the face's normal toward the north, a crown's its tree's ground's, except on roads; meltwater wetting a MELT m
  * band below it where the air thaws, fully from MELT_FULL °C), snow only on faces flatter than the
  * cliffs, drawn as a world-locked stipple of 0.25 m grains clumped by 1.5 m patches (a crisp
  * pixel-art edge); puddles on flat paving that mirror the sky (≈ 11 % of it, fully wet); the current's
@@ -381,7 +381,7 @@ float pavingMirror = 0.0;
   #else
     float north = 0.0;
   #endif
-  float above = vWeatherWorld.y + weatherSnowEdge(weatherMap) + ${num(SNOW_ASPECT)} * north - uSnowLineY;
+  float above = vWeatherWorld.y + weatherSnowEdge(weatherMap) + uSnowAspect * north - uSnowLineY;
   float cover = smoothstep(-WEATHER_FEATHER, WEATHER_FEATHER, above);
   float thaw = clamp((uMelt.x + uMelt.y * (vWeatherWorld.y - uSnowLineY)) / WEATHER_MELT_FULL, 0.0, 1.0);
   // A face too steep for the snow to settle on takes the wet where it shows bare, as the sim's groundAt has it.
@@ -544,6 +544,8 @@ export const weatherMaterial = <M extends Material>(
 export interface Surface {
   /** The snow line, m a.s.l. (`Weather.snowLine`; the sim's `NO_SNOW` lays none). */
   readonly snowLine: number
+  /** How much lower the snow line stands on a face, m for each unit of its normal's north part (`snowAspect(seconds)`). */
+  readonly snowAspect: number
   /** Ground wetness where no snow lies, 0..1 (`Weather.wet`). */
   readonly wet: number
   /** The air now (`airAt(seconds, weather)`): where it is above freezing, meltwater wets the ground below the snow. */
@@ -563,7 +565,11 @@ export interface Surface {
   /** The view's zoom, texels per metre (`PixelView.texelsPerMetre`): the sway's whole texels. */
   readonly texelsPerMetre: number
   /** The camera's right axis, three space (`viewAxes(view.yaw).right`): the sway's direction. */
-  readonly viewRight: { readonly x: number; readonly y: number; readonly z: number }
+  readonly viewRight: {
+    readonly x: number
+    readonly y: number
+    readonly z: number
+  }
   /** What a puddle mirrors: the sky's linear radiance (the hemisphere's sky colour × its intensity). */
   readonly skyColour: Color
   /** The sparkle's phase on the water, ticks (`advanceSparkle` in render/sky/shine): held still under reduced motion. */
@@ -593,16 +599,13 @@ export const throughClouds = (cover: number): number =>
 export const applySurface = (s: Surface): void => {
   const u = SKY_UNIFORMS
   u.uSnowLineY.value = yOf(s.snowLine)
+  u.uSnowAspect.value = s.snowAspect
   u.uWet.value = clamp01(s.wet)
-  // The air's temperature across the meltwater band (510 m above the line down to 610 m below it) as a straight line: the sim's own, as
-  // `celsiusAt` falls straight with height up to where the daily range reaches its floor, above 5.2 km in every month at Italy's
-  // latitudes (surface.test.ts).
-  const below = celsiusAt(s.air, s.snowLine - MELT_SPAN.below),
-    over = celsiusAt(s.air, s.snowLine + MELT_SPAN.above)
-  u.uMelt.value.set(
-    celsiusAt(s.air, s.snowLine),
-    (over - below) / (MELT_SPAN.above + MELT_SPAN.below),
-  )
+  // The air's temperature across the meltwater band as the straight line through the air at the snow line and at the band's foot
+  // (1071 m under it): the sim's own, as `celsiusAt` falls straight with height up to where the daily range reaches its floor,
+  // above 5.2 km in every month at Italy's latitudes, over its highest ground (surface.test.ts).
+  const atLine = celsiusAt(s.air, s.snowLine)
+  u.uMelt.value.set(atLine, (atLine - celsiusAt(s.air, s.snowLine - MELT_FOOT)) / MELT_FOOT)
   const cover = clamp01(s.cloudCover)
   u.uCloudCut.value = cloudCut(cover)
   u.uCloudShade.value = cloudShade(cover)

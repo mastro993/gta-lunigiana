@@ -80,9 +80,10 @@ out of leaf hides nothing from the see-through cut's sight line; an oak's dead l
 Snow clings to every crown's sides at half the share it settles on flat ground (`CANOPY_SNOW`), on
 the leaves and a bare tree's twigs (the `canopy` weight), not on the trunk and branches, so a snowy
 wood is flecked white, conifers included. Each crown takes the snow line as the ground under it does
-([Aspect and slope](ground.md#the-ground-wetness-snow-and-meltwater)): at its own height, 440 m lower for
-each unit of its ground's normal that points north (`SNOW_ASPECT`; the north part of its 20 m
-square's normal, `TreeSite.north`, which rides in its instance colour), so on a south face under the
+([Aspect and slope](ground.md#the-ground-wetness-snow-and-meltwater)): at its own height, lower by the
+season's snow aspect for each unit of its ground's normal that points north (`snowAspect`, the
+`uSnowAspect` uniform; the north part of its 20 m square's normal, `TreeSite.north`, which rides in
+its instance colour), so on a south face under the
 line a crown stays green while one at the same height on a north face is white, as the floors under
 them are. An olive takes the level line.
 

@@ -32,7 +32,7 @@ import {
 } from "../sim/index.ts"
 import { groundZ } from "../sim/map/ground.ts"
 import { surfaceAt } from "../sim/map/surface.ts"
-import { airAt } from "../sim/sky/climate.ts"
+import { airAt, snowAspect } from "../sim/sky/climate.ts"
 import { underfoot } from "../sim/sky/underfoot.ts"
 import { VIEW_REACH } from "../sim/view.ts"
 import { FLOW, specificDischarge } from "../sim/water/flow.ts"
@@ -153,7 +153,7 @@ export const DrawEffects = Game.System(
         air = airAt(seconds, weather),
         under = {
           ground: groundZ,
-          weather: underfoot(weather, air),
+          weather: underfoot(weather, air, snowAspect(seconds)),
           surface: surfaceAt,
           flooded: (x: number, y: number, level: number) => waterAt(x, y, level, q) !== undefined,
         }

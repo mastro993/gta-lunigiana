@@ -38,8 +38,9 @@ one lies (over the map's top it can still whiten north faces), else from the map
 highest node, `MAP.tiles`: 2018.3 m on the shipped map), down toward the freezing level at 150 m
 per game hour for each mm/h, × `orographic` at the line (`SNOWING`). Otherwise it rises by a
 degree-day melt of 1 m per game hour for each °C above 0 at the line, twice that under rain
-(`MELTING`), and once 408 m over the map's top (`SNOW_REACH`: the steepest face that holds snow,
-at the edge's highest reach) no snow is left. It never falls below the map's lowest ground less 50
+(`MELTING`), and once over the map's top by the day's reach (`snowReach`: the steepest face that
+holds snow, under the day's aspect, at the edge's highest reach; 221 m in mid-March, 762 m in
+mid-December) no snow is left. It never falls below the map's lowest ground less 50
 m (−66 m on the shipped map, whose lowest node is −16.0 m, the sea's floor off Lerici in the
 coast's tiles, −11.0 m in the Gulf of La Spezia in tile −12_−5 before them), so all the map can lie
 white. The rates are design values fitted to
@@ -47,17 +48,20 @@ Capozzi et al.'s snow-cover days ([Snow](calibration.md#snow)).
 
 ### Aspect and slope
 
-The line stands 440 m lower (`SNOW_ASPECT`) for each unit of the ground's normal that points north,
-higher on a south face: a 30° north face (its normal 0.5 north) holds snow 220 m under level
-ground's line, a 30° south face only 220 m over it. North faces see less sun, and the snow lasts
-there: MODIS over Lunigiana measures the fit ([The season's snow line](#the-seasons-snow-line)).
+The line stands lower by the season's snow aspect (`snowAspect`, `climate.ts`) for each unit of
+the ground's normal that points north, higher on a south face: 901 m a unit in mid-December, 197 m
+in mid-March, so a 30° north face (its normal 0.5 north) holds snow 450 m under level ground's line
+in December and 99 m under it in March, a 30° south face as far over it. North faces see less sun,
+the less the lower it stands, and the snow lasts there: MODIS over Lunigiana measures it month by
+month ([The season's snow line](#the-seasons-snow-line)).
 Faces steeper than about 50° (the normal's up part under 0.64, `ROCK_NORMAL_Y`, which the terrain
 paints as bare rock) hold none, and it thins out from about 37° (0.8, `SNOW_SETTLES`). Which way the
 ground faces is the terrain mesh's own triangle (`facingAt`, `src/sim/map/ground.ts`, the cell split
 as the renderer draws it); a road, a bridge deck, a platform or a tunnel's floor counts as level.
 The wheels (`VehiclePhysics`, the traffic's caution and the tyres' sound, through `underfoot`,
-`src/sim/sky/underfoot.ts`: `groundAt` with `facingAt` bound, reading the map's tiles at the point, so
-only where they are in memory) and the footsteps' crunch (`snowCoverAt`) read it; the rail, the HUD's
+`src/sim/sky/underfoot.ts`: `groundAt` with `facingAt` and the day's aspect bound, reading the map's
+tiles at the point, so only where they are in memory) and the footsteps' crunch (`snowCoverAt`) read
+it; the rail, the HUD's
 readout and the sounds' ambience take level ground. A face too
 steep for the snow takes the weather's wet where it shows bare.
 
@@ -124,13 +128,26 @@ aspect fit `groundAt` and the renderer apply.
   100 m), so its 1980 m is extrapolated. May's 2600 m and October's 2400 m carry the line off the
   map's tops (October's meets early November's 1601 m late on the 8th; 1618 m at noon), and June to
   September lay none (`NO_SNOW`). On the shipped map the season's snow can lie on some face from 16
-  October to 9 May (on lucido alone, under its 1799 m top, from 23 October to 29 April).
-- **The aspect.** One slope with an intercept per half-month, over the ten half-months from November
-  to March, gives −436 m for each unit of north (`SNOW_ASPECT`, 440). It runs from −832 and −888 in
-  December and −816 and −669 in January, when the low sun leaves north faces in shade all day, to
-  −112 and +18 in March; in April only the north classes still hold snow, too few to fit. The same
-  images give issue #16's table (the lowest 100 m band on the line by region and aspect class) to
-  the band.
+  October to 5 May (on lucido alone, under its 1799 m top, from 21 October to 26 April).
+- **The aspect.** The same fit over the 23 seasons both satellites saw, 2002/03–2024/25 (4,763
+  images of the same window, every second day from 1 November to 31 May, classes from −0.32 to
+  +0.29), gives each half-month's slope; `SNOW_ASPECT` holds the mean of the month's two halves, m
+  lower for each unit of north, and `snowAspect` runs straight between the months' middles:
+
+  | Month | First half | Second half | `SNOW_ASPECT` |
+  |---|---|---|---|
+  | November | −240 | −764 | 502 |
+  | December | −890 | −912 | 901 |
+  | January | −903 | −695 | 799 |
+  | February | −456 | −258 | 357 |
+  | March | −215 | −178 | 197 |
+  | April | −321 | too few classes | 321 |
+
+  It is deepest in December and January, when the low sun leaves north faces in shade all day. In
+  late April only the four north classes still hold snow, too few to fit, so April takes its first
+  half's; the months that lay no snow hold the nearest month's (May to July April's, August to
+  October November's). The ten seasons 2015/16–2024/25 give issue #16's table (the lowest 100 m band
+  on the line by region and aspect class) to the band.
 - **The pistes** (issue #26). `groundAt` reads the height, the aspect and the slope and no land
   cover, so the Zum Zeri pistes ([Pistes and lifts](../map/features-ski.md#pistes-and-lifts): grass cleared of its
   woods, inside the window the snow was measured over) whiten with the line as the ground round

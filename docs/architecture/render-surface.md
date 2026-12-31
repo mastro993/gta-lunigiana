@@ -27,10 +27,11 @@ never recompiles a shader.
   them ([See-through cut](render-cut.md)).
 - The snow cover and the wetness are the sim's (`groundAt`): the snow edge's lattice hash and value
   noise are ported to 32-bit unsigned GLSL, with the sim's `EDGE`, `FEATHER`, `MELT_BAND`,
-  `MELT_FULL`, `SNOW_ASPECT`, `ROCK_NORMAL_Y` and `SNOW_SETTLES` written into the shader text, so the
-  white edge on screen is where the tyres lose grip. The season's snow line and its aspect are in
+  `MELT_FULL`, `ROCK_NORMAL_Y` and `SNOW_SETTLES` written into the shader text and the day's snow
+  aspect in a uniform (`uSnowAspect`, `snowAspect` in `applySurface`), so the white edge on screen is
+  where the tyres lose grip. The season's snow line and its aspect are in
   [weather.md](../weather/ground.md#the-seasons-snow-line): on the terrain (`WEATHER_ASPECT`, the terrain
-  variant's alone) the line stands `SNOW_ASPECT` m lower for each unit of the face's normal toward
+  variant's alone) the line stands `uSnowAspect` m lower for each unit of the face's normal toward
   the north, as the sim's `facingAt` gives the same triangle (`terrain.test.ts` compares every face
   of a chunk); a crown (`WEATHER_TREE`) takes its tree's ground face (`treeNorth()`, an olive's
   level) at its own height; and roads, decks and roofs take the level line, as `facingAt` gives

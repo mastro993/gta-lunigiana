@@ -15,7 +15,7 @@
 import { Color, MeshLambertMaterial, Vector2 } from "three"
 
 import { civilFromDays, daysFromCivil, romeDay } from "../../sim/sky/calendar.ts"
-import { FEATHER, ROCK_NORMAL_Y, SNOW_ASPECT, SNOW_SETTLES } from "../../sim/sky/local.ts"
+import { FEATHER, ROCK_NORMAL_Y, SNOW_SETTLES } from "../../sim/sky/local.ts"
 import { yOf } from "../ground.ts"
 import { COVER_ALPHA } from "../pipeline.ts"
 import { patchShader } from "../sky/surface.ts"
@@ -94,6 +94,7 @@ varying float vCoverSettles;
 attribute float part;
 uniform vec2 uFlowers;
 uniform float uSnowLineY;
+uniform float uSnowAspect;
 uniform float uDryness;
 uniform float uTime;
 uniform float uSway;
@@ -164,7 +165,7 @@ const VERTEX_PLACE = /* glsl */ `
     if (since < 0.0 || since >= ${num(FLOWERS.lasts)}) p = vec3(0.0);
   }
   p.xz = coverSpin * p.xz;
-  float above = spot.y + weatherSnowEdge(vec2(spot.x, -spot.z)) + ${num(SNOW_ASPECT)} * coverNorth - uSnowLineY;
+  float above = spot.y + weatherSnowEdge(vec2(spot.x, -spot.z)) + uSnowAspect * coverNorth - uSnowLineY;
   float sink = smoothstep(${num(-FEATHER)}, ${num(FEATHER)}, above) * coverSettles;
   transformed = spot.xyz + p - vec3(0.0, sink * (${num(TOP)} * coverScale + ${num(BURY)}), 0.0);
 }

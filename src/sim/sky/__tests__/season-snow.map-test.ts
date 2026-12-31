@@ -5,6 +5,7 @@ import { facingAt } from "../../map/ground.ts"
 import { heightAt, MAP } from "../../map/index.ts"
 import { tileFromDisk } from "../../map/source.ts"
 import { isResident, provideTile, tilesOver } from "../../map/tiles.ts"
+import { snowAspect } from "../climate.ts"
 import { snowCoverAt } from "../local.ts"
 import { initialWeather } from "../weather.ts"
 
@@ -37,7 +38,8 @@ test("season snow: a new game in the snow season whitens Monte Alto's north face
         face.push([peak.x + dx, peak.y + dy, heightAt(peak.x + dx, peak.y + dy)])
   const snowy = (t: number) => {
     const { snowLine } = initialWeather(t, 1)
-    return face.filter(([x, y, z]) => snowCoverAt(snowLine, x, y, z, facingAt) > 0.5).length
+    const slopes = { facingAt, aspect: snowAspect(t) }
+    return face.filter(([x, y, z]) => snowCoverAt(snowLine, x, y, z, slopes) > 0.5).length
   }
   for (const [day, t] of [
     ["15 January", at8(1, 15, 7)],

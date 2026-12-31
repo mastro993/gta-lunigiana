@@ -58,7 +58,7 @@ import {
   Vehicle,
   Weather,
 } from "../schema.ts"
-import { airAt } from "../sky/climate.ts"
+import { airAt, snowAspect } from "../sky/climate.ts"
 import { underfoot } from "../sky/underfoot.ts"
 import { PERSON_RADIUS } from "../tuning.ts"
 import { weatherFactor } from "../tyres.ts"
@@ -394,7 +394,8 @@ export const TrafficAI = Game.System(
     const { step } = resources.time.get(),
       handling = resources.handling.get(),
       weather = resources.weather.get(),
-      under = underfoot(weather, airAt(resources.clock.get().seconds, weather))
+      { seconds } = resources.clock.get(),
+      under = underfoot(weather, airAt(seconds, weather), snowAspect(seconds))
     const random = Random.draw(resources.rng)
     const states = resources.crossings.get()
     const trains = queries.trains.each().map(({ entity, data }) => ({

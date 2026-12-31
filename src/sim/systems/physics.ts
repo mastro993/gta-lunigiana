@@ -28,7 +28,7 @@ import {
   Weather,
   Breaches,
 } from "../schema.ts"
-import { airAt } from "../sky/climate.ts"
+import { airAt, snowAspect } from "../sky/climate.ts"
 import { DRY, type GroundWeather } from "../sky/local.ts"
 import { underfoot } from "../sky/underfoot.ts"
 import { weathered } from "../tyres.ts"
@@ -350,8 +350,8 @@ export const VehiclePhysics = Game.System(
       handling = resources.handling.get(),
       weather = resources.weather.get()
     if (dt <= 0) return
-    const air = airAt(resources.clock.get().seconds, weather),
-      under = underfoot(weather, air),
+    const { seconds } = resources.clock.get(),
+      under = underfoot(weather, airAt(seconds, weather), snowAspect(seconds)),
       q = specificDischarge(resources.rivers.get(), FLOW),
       player = queries.player.each()[0]?.data.pose.get()
     for (const { entity, data } of queries.vehicles.each()) {

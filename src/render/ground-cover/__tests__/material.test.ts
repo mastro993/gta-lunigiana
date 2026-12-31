@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import { type IUniform, ShaderLib, Vector3 } from "three"
 
-import { FEATHER, ROCK_NORMAL_Y, SNOW_ASPECT, SNOW_SETTLES } from "../../../sim/sky/local.ts"
+import { FEATHER, ROCK_NORMAL_Y, SNOW_SETTLES } from "../../../sim/sky/local.ts"
 import { terrainMaterial } from "../../geometry.ts"
 import { COVER_ALPHA, WIDEST_VIEW } from "../../pipeline.ts"
 import { SEASON_UNIFORMS } from "../../sky/season.ts"
@@ -37,6 +37,7 @@ test("the ground cover's material is the terrain's weather variant without the w
   assert.ok(v.indexOf("transformed = spot.xyz") < v.indexOf("vec3 weatherRest = transformed;"))
   assert.ok(v.indexOf("vec3 weatherRest = transformed;") < v.indexOf("float flutter"))
   assert.equal(uniforms.uSnowLineY, SKY_UNIFORMS.uSnowLineY as unknown as IUniform)
+  assert.equal(uniforms.uSnowAspect, SKY_UNIFORMS.uSnowAspect as unknown as IUniform)
   assert.equal(uniforms.uDryness, SEASON_UNIFORMS.uDryness as unknown as IUniform)
   assert.ok(uniforms.uFlowers !== undefined)
   assert.notEqual(coverMaterial.customProgramCacheKey(), terrainMaterial.customProgramCacheKey())
@@ -60,7 +61,7 @@ test("the cover's shader holds the rules the tests' mirrors check: the code's fi
     `float coverSettles = smoothstep(${num(ROCK_NORMAL_Y)}, ${num(SNOW_SETTLES)}, coverUp);`,
     `float since = (uFlowers.x - spot.y) / uFlowers.y - (mod(coverSeed, ${num(FLOWER_DAYS.cycle)}) - ${num(FLOWER_DAYS.draw)});`,
     `if (since < 0.0 || since >= ${num(FLOWER_DAYS.lasts)}) p = vec3(0.0);`,
-    `float above = spot.y + weatherSnowEdge(vec2(spot.x, -spot.z)) + ${num(SNOW_ASPECT)} * coverNorth - uSnowLineY;`,
+    "float above = spot.y + weatherSnowEdge(vec2(spot.x, -spot.z)) + uSnowAspect * coverNorth - uSnowLineY;",
     `float sink = smoothstep(${num(-FEATHER)}, ${num(FEATHER)}, above) * coverSettles;`,
   ])
     assert.equal(count(v, line), 1, line)
