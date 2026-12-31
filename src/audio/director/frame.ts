@@ -23,9 +23,9 @@ import { terrainAt } from "../ground.ts"
 import { alongBore, boreFloor } from "../overhead.ts"
 import type { Echo } from "../places.ts"
 import type { CabinModel, Continuous, Heard, OneShot, Placement, Speaker } from "../types.ts"
-import { type Ears, hear, type Hearing, SILENT, type Source } from "./hearing.ts"
+import { CLEAR, type Ears, hear, type Hearing, SILENT, type Source } from "./hearing.ts"
 import { CAPS, ECHO_MIN_DB, echoes, KEEP_DB, LEVELS, type Level, MOST_DB } from "./levels.ts"
-import type { Between, Occluder } from "./occluder.ts"
+import type { Occluder } from "./occluder.ts"
 
 export { groundAt } from "../ground.ts"
 
@@ -94,9 +94,6 @@ export interface Setup {
   /** Filled by `hold`, for `commit`. */
   readonly offers: Array<Offer>
 }
-
-/** Nothing in the way (sounds of the listener's own car or body). */
-const CLEAR: Between = { delta: 0, forest: 0 }
 
 /** Each capped one-shot's most over gain 1, dB, by kind. */
 const MOST: Partial<Record<OneShot["kind"], number>> = MOST_DB
@@ -197,8 +194,7 @@ export const makeFrame = (setup: Setup): Frame => {
         snow: bored === undefined ? air.snowCover : 0,
         quiet: way.quiet,
         loss: way.loss,
-        delta: between.delta,
-        forest: between.forest,
+        between,
         ambient,
         street,
         cabin,

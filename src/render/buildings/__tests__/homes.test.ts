@@ -18,7 +18,7 @@ import { frontageOf } from "../frontage.ts"
 import type { Look } from "../materials.ts"
 import { lookOf, topOf } from "../recipes.ts"
 import { pointOn, wallsOf } from "../walls.ts"
-import { detailsOf, drawn, facesOf, house, oblong, openSpot, placed } from "./shapes.ts"
+import { CURVED, detailsOf, drawn, facesOf, house, oblong, openSpot, placed } from "./shapes.ts"
 
 const [X, Y] = openSpot(16, 10, true)
 /** Ids enough for each choice of a recipe to come up. */
@@ -215,6 +215,16 @@ test("a flat roof's terrace is paved, railed off but on a shared wall, and shade
     const { terrace, roof } = lookOf(house({ id }))
     assert.ok(!terrace || roof.form === "flat")
   }
+})
+
+test("a villetta no rectangle or wings fit keeps the terrace its flat roof would have, else it is hipped all round", () => {
+  const looks = IDS.map((id) =>
+    lookOf(house({ id, outer: placed(CURVED, 0, X, Y), z0: heightAt(X, Y) })),
+  )
+  const terraced = looks.filter(({ terrace }) => terrace).length
+  // A villetta's recipe lays a terrace on 60% of its flat roofs.
+  assert.ok(terraced > 0.4 * IDS.length && terraced < 0.8 * IDS.length, `${terraced} terraces`)
+  for (const { roof, terrace } of looks) assert.equal(roof.form, terrace ? "flat" : "skeleton")
 })
 
 /** The seafront of Marina di Carrara, its clubs and the villette behind it. */

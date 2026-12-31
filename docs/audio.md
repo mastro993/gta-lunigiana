@@ -3,11 +3,11 @@
 Every sound in the game is synthesised at run time with Web Audio; there are no sample files.
 Vehicles, trains and the level crossings' bells, people (their steps, their punches, and their
 chatter, cries and fight talk in Italian-sounding speech), animals, the wind, the rain, thunder,
-crickets, songbirds and owls, farm dogs, church bells and running water all make sound, and each
-one reaches the player's ears through a model of outdoor acoustics. A sound gets quieter and duller
-with distance, is muffled by houses, hills, woods and snow, shifts in pitch when it moves, arrives
-late from far away, and fades out under the background noise. That last step is what lets the
-player hear only what is near. The valley sounds as the game's clock and weather say: still at
+crickets, cicadas, songbirds and owls, farm dogs, church bells and running water all make sound, and
+each one reaches the player's ears through a model of outdoor acoustics. A sound gets quieter and
+duller with distance, is muffled by houses, hills, woods and snow, shifts in pitch when it moves,
+arrives late from far away, and fades out under the background noise. That last step is what lets
+the player hear only what is near. The valley sounds as the game's clock and weather say: still at
 night, roaring in a downpour, hushed under snow.
 
 Audio is host code beside render and the HUD (`src/audio`). The simulation never imports it; the
@@ -24,12 +24,13 @@ lines.
 |---|---|
 | [Data flow and state](audio/data-flow.md) | events to `Hear` to director to speaker, and where audio state lives |
 | [How sound travels](audio/propagation.md) | distance laws, air, ground, obstacles, tunnels, Doppler, delay |
-| [What the listener hears](audio/hearing.md) | cabin, masking, voice caps, echoes, reverb, stereo, day, night and weather |
+| [What the listener hears](audio/hearing.md) | cabin, masking, voice caps, echoes, reverb, stereo |
+| [Day, night and weather](audio/day-night-weather.md) | the floor, the wind, rain, tunnels and decks, snow, wet roads, songbirds, owls, crickets, cicadas and bells by the clock and the weather |
 | [Sound catalogue](audio/catalogue.md) | every continuous voice: made of, plays when, level |
 | [Sound catalogue: one-shots](audio/catalogue-one-shots.md) | every one-shot: made of, plays when, level; what a crash's params say |
 | [Sounds: engines, trains and bells](audio/vehicles.md) | engine synth per model, trains, level crossings |
 | [Sounds: crashes, melee, explosions](audio/crashes.md) | the crash renderer, materials, punches, blasts |
-| [Sounds: rain, thunder, speech, animals](audio/weather-voices.md) | rain, thunder, the Italian talk, cries, insults and fight lines, animal calls |
+| [Sounds: rain, thunder, cicadas, speech, animals](audio/weather-voices.md) | rain, thunder, cicadas, the Italian talk, cries, insults and fight lines, animal calls |
 | [Calibration and mix](audio/calibration.md) | levels to gains, engine trims, caps, measured levels |
 | [Controls, start and pause, sound worker, audition page](audio/host.md) | when audio starts and stops, the worker, `lab.html` |
 | [Audio tests](audio/tests.md) | what the tests of `Hear`, the director, the laws and the speaker guard, and measuring in a browser |
