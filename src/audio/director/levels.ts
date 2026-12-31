@@ -79,8 +79,8 @@ export const LEVELS = {
   // A fence's posts and rails or a hedge's stems giving way, from 50 km/h: well under the crash of the car against a wall.
   break: { db: 100, rMin: 2 },
   clunk: { db: 85, rMin: 1.5 },
-  // A driver's door slammed: ten cars (2005–2018) measured 72.4 dB(A) LAFmax at 3 m, the energy mean of 123 slams (Land Steiermark,
-  // ABT15 2023; each car's 66.5–77.3), 81.9 at 1 m. Its opening peaks 4.4 dB under (`synth/impacts.ts`).
+  // A front door slammed: ten cars (2005–2018) measured 72.4 dB(A) LAFmax at 3 m, the energy mean of the cars'
+  // means over 123 slams (Land Steiermark, ABT15 2023; each car's 66.5–77.3), 81.9 at 1 m. Its opening peaks 4.4 dB under (`synth/impacts.ts`).
   door: { db: 82, rMin: 1 },
   ignition: { db: 85, rMin: 1 },
   honk: { db: 116, rMin: 2 },

@@ -774,9 +774,9 @@ test("getting into a parked car: doors and the starter, the engine after it cran
   assert.equal(carjack.held().has("engine:6"), false)
 })
 
-// Land Steiermark, ABT15 2023: ten cars' driver's doors (2005–2018), slammed 123 times, measured 72.4 dB(A) LAFmax at 3 m and 1.5 m
-// high over hard ground, the energy mean of each car's 66.5–77.3.
-test("a car's door slams as loud as ten cars' measured, 72.4 dB(A) at 3 m", () => {
+// Land Steiermark, ABT15 2023: ten cars' front doors (2005–2018, nine drivers' and a passenger's), slammed 123 times, measured
+// 72.4 dB(A) LAFmax at 3 m and 1.5 m high over hard ground, the energy mean of each car's 66.5–77.3.
+test("the calibration's car door slams as loud as ten cars' measured, 72.4 dB(A) at 3 m", () => {
   const at3 = LEVELS.door.db - spreading(3, LEVELS.door.rMin)
   assert.ok(Math.abs(at3 - 72.4) < 0.5, `${at3} dB(A) at 3 m`)
 })
