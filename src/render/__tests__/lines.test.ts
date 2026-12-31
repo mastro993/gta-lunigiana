@@ -57,7 +57,8 @@ test("roadHex: a road is drawn as the surface the sim reads it as (`roadSurface`
   assert.equal(hex("path", "wood"), PALETTE.asphaltWorn) // a pier grips as asphalt
   assert.equal(hex("track", "compacted"), PALETTE.stoneLight)
   assert.equal(hex("path", "sand"), PALETTE.sand)
-  for (const surface of ["dirt", "ground", "grass", "unpaved"])
+  assert.equal(hex("path", "rock"), PALETTE.cobbleDark)
+  for (const surface of ["dirt", "ground", "grass", "unpaved", "sterrato", "bosco", "undergrowth"])
     assert.equal(hex("track", surface), PALETTE.dirtTrack, surface)
   // A flight of steps is stone, as an untagged one (`unpaved`) is drawn, unless its tag reads soft ground.
   for (const surface of ["unpaved", "asphalt", "cobblestone", "paving_stones", "gravel"])
