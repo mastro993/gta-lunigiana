@@ -5,11 +5,10 @@
  * `./use-notch.ts` on its first line.
  */
 
-import { createHash } from "node:crypto"
-import { existsSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { pathToFileURL } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import { gzipSync } from "node:zlib"
 
 import { placement } from "../../../tools/placement.ts"
@@ -54,27 +53,19 @@ export const L: ReadonlyArray<number> = [
 export const AROUND: ReadonlyArray<string> = ["0_-1", "1_-1", "2_-1", "0_0", "0_1"]
 
 /** The version of the directory `rehomed` makes: a directory of another version is not reused. */
-const REHOME = 2
+const REHOME = 3
 
 /**
- * Where the notch map's tiles go for the map of `hash` whose tiles are in `tiles`: a directory of
- * the temp folder for each checkout, as it links to that checkout's tiles, and another checkout with
- * the same map would find the links dead once this one is deleted.
- */
-export const notchRoot = (hash: string, tiles: URL): string => {
-  const checkout = createHash("sha256").update(tiles.pathname).digest("hex").slice(0, 16)
-  return join(tmpdir(), `gta-notch-${REHOME}-${hash}-${checkout}`)
-}
-
-/**
- * The directory of the notch map's tiles: links to Lunigiana's own for every listed tile
- * that gains nothing, and for each that does, a copy with the farms of the notch's tiles whose centre
- * is nearest it, each with its building in the tile's vectors, as the cut (`cutMap`) places them. A
- * directory is made once per build and checkout (`notchRoot`), beside the others in the temp folder.
+ * The directory of the notch map's tiles: a copy of Lunigiana's own for every listed tile that
+ * gains nothing, and for each that does, one with the farms of the notch's tiles whose centre is
+ * nearest it, each with its building in the tile's vectors, as the cut (`cutMap`) places them. A
+ * directory is made once per build, beside the others in the temp folder, and every checkout with
+ * that build reads it: it holds copies (26 tiles, 9.9 MB), not links, which would die with the
+ * checkout that made them and which a Windows account may not make.
  */
 const rehomed = (map: MonzoneMap, listed: MonzoneMap["tiles"], notch: MonzoneMap["tiles"]): URL => {
-  const at = pathToFileURL(MAP_URL.pathname.replace(/monzone\.bin$/, "monzone/")),
-    root = notchRoot(map.hash, at),
+  const at = new URL("monzone/", MAP_URL),
+    root = join(tmpdir(), `gta-notch-${REHOME}-${map.hash}`),
     home = join(root, "monzone.bin")
   if (existsSync(join(root, "done"))) return pathToFileURL(home)
   const make = `${root}.${process.pid}`
@@ -117,7 +108,7 @@ const rehomed = (map: MonzoneMap, listed: MonzoneMap["tiles"], notch: MonzoneMap
       file = new URL(`${key}.bin`, at),
       out = join(make, "monzone", `${key}.bin`),
       mine = gained.get(key)
-    if (mine === undefined) symlinkSync(file.pathname, out)
+    if (mine === undefined) copyFileSync(fileURLToPath(file), out)
     else {
       const tile = decodeTile(readMapFile(file)),
         byId = new Map(

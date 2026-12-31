@@ -299,6 +299,10 @@ const ROOM = [2.75, 8] as const
 /** How far in from the deck's end those walks start, m, and how far apart; and their steps, m. */
 const FROM = { near: 1.5, far: 14, every: 0.5 } as const
 const PACE = 0.1
+/** A pace each of eight ways, m: who crosses an edge at a slant takes more of a step than who walks square to it. */
+const HEADINGS = Array.from({ length: 8 }, (_, k) =>
+  Vec2.scale({ x: Ops.cos((k * Math.PI) / 4), y: Ops.sin((k * Math.PI) / 4) }, PACE),
+)
 /** Where across the deck those walks start, and where across it 1 m past its end they head, as shares of its half width: at every bridge, and, closer together and out past its verges, at the bridges a test names. */
 const WALKS = {
   every: { across: [-1, -0.5, 0, 0.5, 1], toward: [-1, 0, 1] },
@@ -538,7 +542,11 @@ export const deckEndsShut = (map: JoinedMap): Array<string> => {
             steps.forEach((p, q) => {
               const was = free
               free = settleFooting(p.x, p.y, free)
-              lifted = Math.max(lifted, free - was)
+              lifted = Math.max(
+                lifted,
+                free - was,
+                ...HEADINGS.map(({ x, y }) => settleFooting(p.x + x, p.y + y, free) - free),
+              )
               if (q === across) {
                 onto0 = onDeck(p, free)
                 off0 = Math.abs(surfaceOf(deck, p.x, p.y).level - free)
@@ -559,7 +567,7 @@ export const deckEndsShut = (map: JoinedMap): Array<string> => {
               continue
             }
             // A verge dipping ONE_LEVEL under the deck's end on its way (a ditch), running beside the deck more than BESIDE m
-            // past its end (a road turning back along it), or lifting its walker LIFT in one step onto the road (issue #300), is
+            // past its end (a road turning back along it), or lifting its walker LIFT in a pace any way off it (issue #300), is
             // no way onto it at its end: the walls under the deck and round its end meet its walkers as they meet anyone under or
             // beside the deck.
             if (verge !== 0 && (top - lowest >= ONE_LEVEL || beside > BESIDE || lifted >= LIFT))

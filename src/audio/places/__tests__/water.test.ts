@@ -45,7 +45,7 @@ test("the Fontana di Aiola is a point source: 65 dB(A) at 1 m, 6 dB less per dou
   assert.ok(!waterNear(AIOLA.x, AIOLA.y, 5, USUAL).some((w) => w.body === "fountain"))
 })
 
-test("in a spate the rivers and streams grow 10 dB a decade of discharge, up to the yearly flood's 16.8 dB over their usual flow; at low water they fall as much; the fountains run as ever", () => {
+test("in a spate the rivers and streams grow 10 dB a decade of discharge, up to the yearly flood's 17.1 dB over their usual flow; at low water they fall as much; the fountains run as ever", () => {
   /** The water heard from Monzone station and by the Fontana di Aiola with the rivers at `q`, by key. */
   const heard = (q: number) =>
     new Map(
@@ -68,7 +68,7 @@ test("in a spate the rivers and streams grow 10 dB a decade of discharge, up to 
     })
   }
   const yearly = 10 * Math.log10(DISCHARGE.yearly / USUAL)
-  assert.ok(Math.abs(yearly - 16.8) < 0.05, `${yearly} dB`)
+  assert.ok(Math.abs(yearly - 17.1) < 0.05, `${yearly} dB`)
   for (const [q, db] of [
     [10 * USUAL, 10],
     [DISCHARGE.yearly, yearly],

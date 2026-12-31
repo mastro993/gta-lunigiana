@@ -586,6 +586,11 @@ export const SetPlayer = Descriptor.Event<{
   readonly y: number
   readonly angle: number
 }>()("Lunigiana/SetPlayer")
+/**
+ * The player jumped this step: put somewhere else at once, coming back at the start (`Respawn`) or by a `SetPlayer` request
+ * (`ApplyPlayer`), from (x, y), where they stood before. Not saved: `PopulateParked` reads it in the same step.
+ */
+export const Jump = Descriptor.Event<{ readonly x: number; readonly y: number }>()("Lunigiana/Jump")
 /** An AI driver held up for a while sounds the horn, once per stuck episode. Not saved; the audio schedule plays it. */
 export const Honk = Descriptor.Event<{
   readonly car: number
@@ -745,6 +750,7 @@ export const Game = Schema.bind(
       SetWeather,
       SetTrains,
       SetPlayer,
+      Jump,
     },
     requires: [
       Schema.requires(Player, Pose, PrevPose, Motion, Person, Footing),

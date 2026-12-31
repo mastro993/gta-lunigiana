@@ -29,6 +29,7 @@ import type {
   WeatherValue,
 } from "../sim/schema.ts"
 import type { VehicleModel } from "../sim/vehicles.ts"
+import type { Zone } from "../sim/zones.ts"
 import type { HeardCrossing, HeardTrain } from "./rail-types.ts"
 import type { Speech } from "./speech/types.ts"
 
@@ -54,8 +55,6 @@ export type Material =
   | "tree"
   | "hedge"
   | "road"
-/** Where a hit lands on a vehicle's body: its front, a side (the roof too), its rear, or under it (bottoming out after a jump). */
-export type Zone = "front" | "side" | "rear" | "under"
 /** One vehicle in a crash; `worn`: the barrier-equivalent speed (m/s) of the hardest earlier hit on this zone, so what broke then stays broken (none: intact). */
 export interface Body {
   readonly model: VehicleModel
@@ -374,6 +373,8 @@ export type Continuous =
     }
   /** Tree crickets in the grass around the listener: `density` 0…1; they chirp faster in warmer air (`celsius`). */
   | { readonly kind: "crickets"; readonly density: number; readonly celsius: number }
+  /** Ash cicadas singing in the trees around the listener on a hot summer day: `density` 0…1, how many sing and how loud. */
+  | { readonly kind: "cicadas"; readonly density: number }
   /** Rain falling around the listener: `rate` mm/h, on the shares of the ground that are `forest` (leaves), `built` (roofs, paving) and `water` (a river, puddles), 0…1 each. */
   | {
       readonly kind: "rain"

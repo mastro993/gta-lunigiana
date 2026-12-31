@@ -20,14 +20,14 @@ test("deck ends: on Lunigiana a walker under a road deck heading out past its en
 // Each stood open in a way of its own (issue #300): 427139263 beside its deck, onto the service road 401908190 at its end;
 // 86257908 where the edges of two roads cross; 100468174 over a motorway 5 m in from its edge; 262912001, 849844664, 1486806462
 // and 653819480 where the verge on the inside of a bend is lifted onto the road; 717897184 and 717897185 where the path off
-// their ends fell into the cut under them.
+// their ends fell into the cut under them; 314323375 where a wall stood outside the path's edge, and 1311443757 at the tip of one.
 test("deck ends: on Lunigiana nobody is lifted on any of many more walks out from under the bridges that did", () => {
   assert.deepEqual(
     deckEndLifts(
       wholeMap(),
       [
         427139263, 86257908, 100468174, 262912001, 849844664, 1486806462, 653819480, 717897184,
-        717897185,
+        717897185, 314323375, 1311443757,
       ],
     ),
     [],

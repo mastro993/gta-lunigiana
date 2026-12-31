@@ -186,12 +186,12 @@ test("the woods' drought over the 30 years: a usual summer browns nothing, the d
   assert.equal(dryest[dryest.length >> 1], 0, "the median year's")
 })
 
-test("a drought holds through a shower: 1.5 mm of rain on the driest store leaves the browning where it was, where the store as it stands would green it", () => {
+test("a drought holds through a shower: 2 mm of rain on the driest store leaves the browning where it was, where the store as it stands would green it", () => {
   const july = at(2027, 7, 15),
     dry = store(DROUGHT.full)
   const wet = riversAfter(
     dry,
-    { precip: 1.5 / (orographic(667) * FLOW.gain), anomaly: 0 },
+    { precip: 2 / (orographic(667) * FLOW.gain), anomaly: 0 },
     july,
     3600,
   )
@@ -248,7 +248,12 @@ test("a new game's rivers: the year before its start under the same weather, the
   const spread = [1, 2, 3, 4, 5, 6].map(
     (seed) => specificDischarge(initialRivers(start, seed), FLOW) * SOLIERA.area,
   )
-  // Late October: from a dry autumn's trickle to a spate after a wet week, around the month's 7 m³/s.
-  assert.ok(Math.min(...spread) > 0.5 && Math.max(...spread) < 60, spread.join(", "))
+  // Late October: from a dry autumn's trickle to a spate after a wet week, around the month's 7 m³/s, under the flow the 30
+  // years pass on two days a year.
+  const spate = [...run.flows].sort((a, b) => b - a)[Math.floor((2 / 365) * run.flows.length)]!
+  assert.ok(
+    Math.min(...spread) > 0.5 && Math.max(...spread) < spate,
+    `${spread.join(", ")} against ${spate}`,
+  )
   assert.ok(new Set(spread).size > 1, "the weather before differs by seed")
 })

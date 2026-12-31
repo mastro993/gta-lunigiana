@@ -20,7 +20,7 @@ import { TRAFFIC } from "../systems/populate.ts"
 import { door, start } from "../testing.ts"
 import { VIEW_REACH } from "../view.ts"
 import { byMonzone, drawsByClass, vanDraws } from "./parked-class-checks.ts"
-import { type Run, FIRST, go, inFirst, outFrom, spotPose, START, VILLAGES } from "./parking.ts"
+import { FIRST, go, inFirst, looks, outFrom, spotPose, START, VILLAGES } from "./parking.ts"
 
 /** No car is parked within this of a person or an animal, m (`ROOM` in systems/populate-parked.ts). */
 const ROOM = 1
@@ -30,15 +30,6 @@ const along = (pose: PoseValue, m: number): PoseValue => ({
   x: pose.x + Ops.cos(pose.angle) * m,
   y: pose.y + Ops.sin(pose.angle) * m,
 })
-/** The parked cars `game` holds within 300 m of `at`: each spot's model and paint. */
-const looks = (game: Run, at: Vec2.Vec2) =>
-  new Map(
-    game
-      .world()
-      .vehicles.filter((v) => v.parked !== undefined && Vec2.distance(v, at) <= PARKING.fill[1])
-      .map((v) => [v.parked!, `${v.model} ${v.color.toString(16)}`] as const)
-      .sort(([a], [b]) => a - b),
-  )
 /** Sets vehicle `id`'s `damage` or moves it to `pose` (`runtime.tick` it). */
 const touch = (
   id: number,

@@ -75,8 +75,10 @@ where nobody walks or parks and no Ape drives.
   take it, and the streets with more votes for their way name first, so a way two streets
   contest goes to the one with more: Cesena's 23562742 to Via Fiorenzuola's 19 votes, not to the
   4 of Via Emilia Levante's addresses past the east edge, and its 22950290 to Viale Guglielmo
-  Marconi's 25, not Via Galileo Galilei's 4. Addresses named 24 ways on Lunigiana with Fosdinovo's
-  part (26 before the rule) and 244 on Cesena (248); the later parts' count is not measured.
+  Marconi's 25, not Via Galileo Galilei's 4. A path keeps OSM's name alone, since the HUD names a
+  path by it: a street whose way is a path names nothing. Sidewalks, crossings and dirt paths by the
+  houses took their streets before, the dirt path 45317108 "Via SS63 Passo del Cerreto", and
+  Cesena's cycleways the streets they run beside.
 
 - **Rail**: `railway=rail` (the Lucca–Aulla line), with bridges and tunnels, moved onto the
   CTR's tracks next ([The rail on the CTR](rail-on-ctr.md)).

@@ -88,12 +88,12 @@ const catchmentAfter = (
 
 /**
  * The fit (flow.test.ts checks it): the gain is the Soliera catchment's 1668 mm of rain a year
- * (the Annali's mean "afflusso") over the 1312 mm the game's weather drops at its mean height, and
+ * (the Annali's mean "afflusso") over the 1339 mm the game's weather drops at its mean height, and
  * the melt a common degree-day factor, 3 mm per °C a day; the rest were fitted to the gauge's
  * monthly means and flow-duration curve.
  */
 export const FLOW: FlowParams = {
-  gain: 1.27,
+  gain: 1.25,
   capacity: 78,
   beta: 1.9,
   lp: 0.71,
@@ -105,10 +105,10 @@ export const FLOW: FlowParams = {
 
 /**
  * Two of the model's flows under 30 years of its own weather (flow.test.ts), as discharge per km² of catchment (m³/s):
- * `usual`, the flow its rivers run above half the time (4.51 m³/s at Soliera, 208 km²), and `yearly`, the median year's
- * highest (217 m³/s). The water's sound grows from the one and stops growing at the other (audio/places/water).
+ * `usual`, the flow its rivers run above half the time (4.55 m³/s at Soliera, 208 km²), and `yearly`, the median year's
+ * highest (232 m³/s). The water's sound grows from the one and stops growing at the other (audio/places/water).
  */
-export const DISCHARGE = { usual: 4.51 / 208, yearly: 217 / 208 } as const
+export const DISCHARGE = { usual: 4.55 / 208, yearly: 232 / 208 } as const
 
 /** The catchments' mean height, m a.s.l.: the Soliera gauge's (ARPAL), which the model is fitted to. */
 const CATCHMENT_HEIGHT = 667
@@ -116,10 +116,10 @@ const CATCHMENT_HEIGHT = 667
 /**
  * The woods' drought, as shares of the soil store's capacity: under 30 years of the game's own
  * weather (flow.test.ts) the store's June–September low stays above `from` nine years in ten (the
- * third lowest of the 30 summers' lows, 0.0615), and `full` is the lowest of them all (0.043), where
+ * third lowest of the 30 summers' lows, 0.0588), and `full` is the lowest of them all (0.0393), where
  * an exposed crown has faded all the way (a design value: the driest summer of the 30 browns it).
  */
-export const DROUGHT = { from: 0.0615, full: 0.043 } as const
+export const DROUGHT = { from: 0.0588, full: 0.0393 } as const
 /**
  * When a crown shows a drought (design values): it eases in over the three weeks from 1 May, the woods just in leaf, holds to
  * 10 November, and eases out over the three weeks after, so no midnight steps it. The broadleaves colour from 24 October on the
