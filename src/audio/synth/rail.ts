@@ -6,18 +6,20 @@
  * (as the fire's crackle is): a train's eight axles give the joints' "ta-tak, ta-tak" in bogie
  * pairs. The axles and the joints (`axleOffsets`, `JOINT`) are here too, so the audition page
  * rolls a train with no map. Its disc brakes squeal in the last metres to a stand: three narrow
- * bands of noise at 2.8–5.6 kHz, juddering. How loud a train rolls is the director's (`ROLLING`, a
- * line source); the voice peaks near 0.5 at `RAILS_TOP`.
+ * bands of noise at 2.8–5.6 kHz, juddering. Its wheels squeal round a curve tighter than 300 m on
+ * dry rail: a tone of one of a wheel's axial modes, wavering. How loud a train rolls is the
+ * director's (`ROLLING`, a line source); the voice peaks near 0.5 at `RAILS_TOP`.
  *
  * @module audio/synth/rail
  */
 import { TRAINS, trainLength, type TrainModel } from "../../sim/rail/models.ts"
 import { loop, smoothstep } from "../buffers.ts"
 import type { Continuous, VoiceFactory } from "../types.ts"
-import { burst, fadeOut, glide, jitter, ping, unit } from "./graph.ts"
+import { builtOnFirst, burst, fadeOut, glide, jitter, ping, unit } from "./graph.ts"
 
 type RailsSound = Extract<Continuous, { readonly kind: "rails" }>
 type BrakesSound = Extract<Continuous, { readonly kind: "brakes" }>
+type CurveSquealSound = Extract<Continuous, { readonly kind: "curveSqueal" }>
 
 /** The rolling voice's nominal speed, m/s: 130 km/h, the fastest a train runs (the ATR 220 Tr's top speed). */
 export const RAILS_TOP = 130 / 3.6
@@ -45,16 +47,17 @@ export const JOINT = 36
 /** Each bogie's two axles stand this far apart, m (TUNED: a regional unit's bogie wheelbase, 2.5–2.7 m). */
 const WHEELBASE = 2.6
 
-/** A `model` train's axles, m back from its active cab's nose: two per bogie, the outer bogies `bogie` m in from the noses and the Jacobs bogies at the joints. */
-export const axleOffsets = (model: TrainModel): ReadonlyArray<number> => {
+/** A `model` train's bogies, m back from its active cab's nose: the outer ones `bogie` m in from the noses and the Jacobs bogies at the joints. */
+export const bogieOffsets = (model: TrainModel): ReadonlyArray<number> => {
   const { cars, bogie } = TRAINS[model]
   let joint = 0
   const joints = cars.slice(0, -1).map((car) => (joint += car))
-  return [bogie, ...joints, trainLength(model) - bogie].flatMap((at) => [
-    at - WHEELBASE / 2,
-    at + WHEELBASE / 2,
-  ])
+  return [bogie, ...joints, trainLength(model) - bogie]
 }
+
+/** A `model` train's axles, m back from its active cab's nose: two per bogie (`bogieOffsets`). */
+export const axleOffsets = (model: TrainModel): ReadonlyArray<number> =>
+  bogieOffsets(model).flatMap((at) => [at - WHEELBASE / 2, at + WHEELBASE / 2])
 
 /** How many dB the rolling voice plays under its nominal at `v` m/s: 30 per decade under `RAILS_TOP` (masking and the caps count it). */
 export const railsQuiet = (v: number): number =>
@@ -179,3 +182,53 @@ export const brakes: VoiceFactory<BrakesSound> = (io) => {
     stop: (now) => fadeOut(output, [white, judder], now),
   }
 }
+
+/**
+ * A curve's radius, m, under which the wheels squeal (`onset`: the risk grows under 300 m) and at which they squeal whenever the
+ * rail is dry (`full`: 100 bogie wheelbases, where the bogie's angle of attack passes 10 mrad). Vincent et al. 2006, "Curve squeal
+ * of urban rolling stock, part 1", J. Sound Vib. 293; Kim, Yun and Noh 2019, Int. J. Precis. Eng. Manuf. 20.
+ */
+const CURVE = { onset: 300, full: 100 * WHEELBASE } as const
+/** The tones a wheel squeals at, Hz: suburban trains' axial modes on 180 m and 200 m curves (Thompson et al. 2018's review, table 4). */
+const CURVE_TONES = [1200, 2300, 4100] as const
+/** The squeal's gain at its loudest, MEASURED with "Render all" to peak near 0.5 (its tone and second harmonic, wavering). */
+const CURVE_GAIN = 0.35
+
+/**
+ * How loud a train's wheels squeal round a curve (0…1): from none at `CURVE.onset` to all at `CURVE.full`, once they roll past
+ * 0.5 m/s, and none on wet rail ("squeal often disappears during rain", Thompson et al. 2018).
+ */
+export const curveSquealTargets = (sound: CurveSquealSound): number =>
+  unit((CURVE.onset - sound.radius) / (CURVE.onset - CURVE.full)) *
+  smoothstep(0.5, 2, sound.speed) *
+  unit(1 - sound.wet)
+
+/** How many dB the squeal's voice plays under its nominal (masking counts it): 0 at its loudest; 60 when it is silent. */
+export const curveSquealQuiet = (sound: CurveSquealSound): number =>
+  -20 * Math.log10(Math.max(1e-3, curveSquealTargets(sound)))
+
+/** A train's wheels squealing round a curve: one of `CURVE_TONES` by its `variant` with a weaker second harmonic, its pitch and level wavering with the gust signal sped up. */
+export const curveSqueal: VoiceFactory<CurveSquealSound> = builtOnFirst((io, first) => {
+  const { ctx, kit } = io,
+    output = new GainNode(ctx, { gain: 0 }),
+    level = new GainNode(ctx, { gain: 1 })
+  level.connect(output).connect(io.out)
+  const sway = loop(ctx, kit.gust, 6),
+    swell = new GainNode(ctx, { gain: 0.35 }),
+    wander = new GainNode(ctx, { gain: 15 })
+  sway.connect(swell).connect(level.gain)
+  sway.connect(wander)
+  const frequency = CURVE_TONES[Math.min(2, Math.floor(first.variant * CURVE_TONES.length))]!
+  const tones = [1, 2].map((harmonic) => {
+    const tone = new OscillatorNode(ctx, { frequency: frequency * harmonic })
+    io.cents.connect(tone.detune)
+    wander.connect(tone.detune)
+    tone.connect(new GainNode(ctx, { gain: harmonic === 1 ? 1 : 0.2 })).connect(level)
+    tone.start()
+    return tone
+  })
+  return {
+    update: (sound, now) => glide(output.gain, CURVE_GAIN * curveSquealTargets(sound), now, false),
+    stop: (now) => fadeOut(output, [sway, ...tones], now),
+  }
+})

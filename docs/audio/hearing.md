@@ -142,15 +142,16 @@ the sim's ranges: traffic despawns beyond 320 m, pedestrians and animals beyond 
 
 At most this many continuous voices of each kind play, the loudest at the ears first:
 
-| `engine` | `tyres` | `scrape` | `horn` | `siren` | `beeper` | `fire` | `water` | `wind` | `crickets` | `rain` | `roof` | `rails` | `brakes` | `plBell` | `trainHorn` |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 8 | 4 | 2 | 3 | 2 | 2 | 2 | 4 | 1 | 1 | 1 | 1 | 2 | 2 | 2 | 1 |
+| `engine` | `tyres` | `scrape` | `horn` | `siren` | `beeper` | `fire` | `water` | `wind` | `crickets` | `rain` | `roof` | `rails` | `brakes` | `curveSqueal` | `plBell` | `trainHorn` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 8 | 4 | 2 | 3 | 2 | 2 | 2 | 4 | 1 | 1 | 1 | 1 | 2 | 2 | 2 | 2 | 1 |
 
 An engine ranks, and is masked, at its gain law's level for its revs, load and damage
 (`engineQuiet`): an idling one 11 dB under one at the redline under full load (2 dB more at full
 damage), so a car revving 100 m away keeps its voice over idling ones 40–54 m away. A train's two
 power packs share the engines' 8; its wheels rank at 30 dB under per decade of speed under 130
-km/h (`railsQuiet`), its brakes by their squeal (`brakesQuiet`). A voice held in
+km/h (`railsQuiet`), its brakes and its curves by their squeal (`brakesQuiet`,
+`curveSquealQuiet`). A voice held in
 the last frame ranks 3 dB louder (`KEEP_DB`), so two near-equal engines do not swap every frame
 (each swap would build a new voice). At the hour, only the 4 loudest bell towers in earshot ring
 (`TOWERS`).

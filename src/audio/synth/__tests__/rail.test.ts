@@ -6,6 +6,8 @@ import {
   brakesQuiet,
   brakesTargets,
   clacksAhead,
+  curveSquealQuiet,
+  curveSquealTargets,
   LOOKAHEAD,
   RAILS_TOP,
   railsQuiet,
@@ -79,6 +81,27 @@ test("a train's brakes squeal on every stop, braking harder than a tenth of the 
   assert.ok(squeal(4, 0.3) < squeal(2, 0.6))
   assert.ok(brakesQuiet({ kind: "brakes", speed: 2, brake: 0.6 }) < 1)
   assert.ok(Number.isFinite(brakesQuiet({ kind: "brakes", speed: 10, brake: 1 })))
+})
+
+test("a train's wheels squeal round a curve tighter than 300 m, at their loudest from 100 wheelbases in, rolling on dry rail only", () => {
+  const squeal = (radius: number, speed = 15, wet = 0) =>
+    curveSquealTargets({ kind: "curveSqueal", radius, speed, wet, variant: 0.5 })
+  assert.equal(squeal(255), 1)
+  assert.equal(squeal(200), 1)
+  assert.equal(squeal(300), 0)
+  assert.equal(squeal(Infinity), 0)
+  assert.ok(squeal(280) > 0 && squeal(280) < 1, `${squeal(280)}`)
+  assert.equal(squeal(220, 0), 0)
+  assert.equal(squeal(220, 15, 1), 0)
+  assert.ok(
+    Math.abs(
+      curveSquealQuiet({ kind: "curveSqueal", radius: 220, speed: 15, wet: 0, variant: 0 }),
+    ) < 1e-9,
+  )
+  assert.equal(
+    curveSquealQuiet({ kind: "curveSqueal", radius: 400, speed: 15, wet: 0, variant: 0 }),
+    60,
+  )
 })
 
 test("a train's horn sounds EN 15153-2's tones one at a time: a moderately long high blast, or the alarm, high and low in turn", () => {

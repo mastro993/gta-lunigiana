@@ -24,9 +24,10 @@
   at a 2 m/s bump, none at the 15 m/s reference, 6 dB over from about 30 m/s, 2 dB more for a
   ringing guard rail or sheet wall), `breakQuiet` (`synth/breaks.ts`, a fence or a hedge giving way: 6 dB
   under per halving of the speed under 14 m/s, 12 at most), `animalQuiet` (`synth/animals.ts`: a plain meow 12 dB
-  under a yowl), `railsQuiet` and `brakesQuiet` (`synth/rail.ts`: a train's wheels 30 dB under per
-  decade of speed under 130 km/h, its brakes by their squeal): how far the wind, rain, crickets,
-  thunder, walking-step, engine, clunk, crash, break, meow, wheel and brake synths play under (or over)
+  under a yowl), `railsQuiet`, `brakesQuiet` and `curveSquealQuiet` (`synth/rail.ts`: a train's
+  wheels 30 dB under per decade of speed under 130 km/h, its brakes and its curves by their squeal):
+  how far the wind, rain, crickets, thunder, walking-step, engine, clunk, crash, break, meow, wheel,
+  brake and curve synths play under (or over)
   that, so masking counts the sound actually played. All but
   `windDb`, `rainDb` and `roofDb` live beside the synths they describe, derived from the same
   numbers.
@@ -79,7 +80,9 @@ rows peak near 0.5: a train rolling on at 130 km/h at 0.49–0.69 over fifteen r
 −19.9 dBFS; the clacks' bursts are drawn at random, and "Render all" flagged none of its rows),
 over six runs at 80 km/h 0.30–0.33 (−25.5 to −25.9) and crawling at 20 km/h 0.043–0.058 (−44.2 to
 −44.5); over four runs the brakes braking hard at 2 m/s 0.46–0.57 (−19.2
-to −19.9; the judder is random); the bell 0.50 (−28.8, its centroid 4.5 kHz); the player's horn
+to −19.9; the judder is random); over three runs the wheels squealing round a 220 m curve in each
+of their three tones 0.39–0.49 (−11.0 to −13.0: a tone's crest is low, as a horn's; its swell is
+random), round a 280 m one 0.24–0.25 (−17.0 to −17.1); the bell 0.50 (−28.8, its centroid 4.5 kHz); the player's horn
 0.466 (−13.8) and an AI train's long blast 0.466, its alarm 0.569 (the low blast's attack over the
 high one's release). The car horns peak at 0.498–0.503: the Panda 0.499, the Giulia 0.502, the
 Grande Punto 0.500 and the Tipo SW 0.503 on the Giulia's gain, the 500 0.499 and the Duster 0.498
@@ -179,6 +182,12 @@ before the pan, and a panned one lower):
   then the train pulling away, its power packs rising to −26.5 dB and its wheels to −22.9 as it
   passed, under −60 dB 20 s later. The meter read −35 to −41 dBFS meanwhile, the street's traffic
   and the Lucido as loud.
+- a train squealing round a curve, 15 m beside the 269 m curve between Monzone and Equi Terme
+  (`?seed=3` at noon, the start train leaving for Equi Terme, the director's gains recorded in the
+  game, 2026-12-31): its wheels squealed for 8.7 s as its bogies passed radii of 267–300 m, the
+  voice at a median 4.2 dB and at most 5.5 dB over gain 1, its wheels at −2.6 dB at their loudest.
+  The meter read a median of −22.9 dBFS through the squeal (loudest −13.5), against −29.7 (−24.5)
+  in the 5 s before it and −30.5 (−25.7) in the 5 s after.
 
 ## The weather and the limiter
 

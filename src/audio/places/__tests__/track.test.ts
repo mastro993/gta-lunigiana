@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { LINES, pointAt } from "../../../sim/rail/lines.ts"
-import { portalsOf } from "../track.ts"
+import { portalsOf, radiusAt } from "../track.ts"
 import { checkJoints } from "./track-checks.ts"
 
 /** Monzone station. */
@@ -32,4 +32,16 @@ test("a train in a tunnel reaches the open by its two portals, each as deep as t
   const mouth = pointAt(line, tunnel.from)
   assert.ok(Math.hypot(portals[0]!.x - mouth.x, portals[0]!.y - mouth.y) < 1e-9)
   assert.deepEqual(portalsOf(line.index, tunnel.from - 50), [])
+})
+
+test("a line's curves are measured over points 40 m either side, as the map's check does: by Monzone station none tighter than its 200 m, the tightest under 300 m", () => {
+  const line = LINES[0]!
+  let tightest = Infinity
+  for (let s = 0; s <= line.length; s += 2) {
+    const at = pointAt(line, s)
+    if (holds(at.x, at.y)) tightest = Math.min(tightest, radiusAt(line.index, s))
+  }
+  // Regression: over 20 m the CTR's own drawing, a vertex every 12–21 m, reads as bends of 157 m there.
+  assert.ok(tightest >= 200 && tightest < 300, `${tightest}`)
+  assert.equal(radiusAt(LINES.length, 0), Infinity)
 })

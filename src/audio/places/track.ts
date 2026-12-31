@@ -1,8 +1,8 @@
 /**
  * The railway as it sounds: where the rails clack (a joint every `JOINT` m along each line, and the
- * switches, wherever a piece of track the line does not run on, a loop or a siding, meets it) and
- * how a train in a tunnel reaches the open air (by its portals). Any line of `MAP.railway` the same
- * way; the switches are found on the first query.
+ * switches, wherever a piece of track the line does not run on, a loop or a siding, meets it), how
+ * tight it curves (where the wheels squeal), and how a train in a tunnel reaches the open air (by
+ * its portals). Any line of `MAP.railway` the same way; the switches are found on the first query.
  *
  * @module audio/places/track
  */
@@ -40,6 +40,28 @@ export const jointsBetween = (line: number, lo: number, hi: number): Array<numbe
   for (let k = Math.ceil(lo / JOINT); k * JOINT <= hi; k++) joints.push(k * JOINT)
   for (const s of switchesOf(line)) if (s >= lo && s <= hi) joints.push(s)
   return joints
+}
+
+/**
+ * A curve's radius is measured over points this far either side, m: the lines' curvature check's 40 m (`rail.map-test.ts`), since
+ * the CTR draws a curve with a vertex every 12–21 m turning 2–5.5°, and shorter chords see its drawing.
+ */
+const CHORD = 40
+
+/** How tight `line` curves at s: the radius of the circle through its points at s and `CHORD` m either side, m (Infinity on a straight or off the line). */
+export const radiusAt = (line: number, s: number): number => {
+  const track = LINES[line]
+  if (track === undefined) return Infinity
+  const a = pointAt(track, s - CHORD),
+    b = pointAt(track, s),
+    c = pointAt(track, s + CHORD)
+  const area2 = Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))
+  return area2 < 1e-9
+    ? Infinity
+    : (Math.hypot(b.x - a.x, b.y - a.y) *
+        Math.hypot(c.x - b.x, c.y - b.y) *
+        Math.hypot(c.x - a.x, c.y - a.y)) /
+        (2 * area2)
 }
 
 /** A tunnel's mouth as a source deep inside it reaches it: where (x, y, the rail head's z), and how far in along the track the source is, m. */

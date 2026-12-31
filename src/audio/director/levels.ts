@@ -110,6 +110,10 @@ export const LEVELS = {
   bell: { db: 118, rMin: 5 },
   // TUNED (estimated, no recording measured): a train's disc brakes squealing in the last metres to a stand.
   brakes: { db: 95, rMin: 3 },
+  // A train's wheels squealing round a curve: 100–110 dB at 7.5 m from the track's centre, 15–20 dB over the rolling (Vincent et
+  // al. 2006, J. Sound Vib. 293; Kim, Yun and Noh 2019): the lower end, 100, from the squealing wheel, 117.5 at 1 m. Its tones
+  // lie at 1.2–4.1 kHz, where the A-weighting takes off at most 0.8 dB.
+  curveSqueal: { db: 117.5, rMin: 1 },
   // A level crossing's bell: at least 90 dB at 1 m (the Wegh eLCSP's data sheet), heard from at least 100 m by law (DPR 495/1992
   // art. 186); a small bell on the post.
   plBell: { db: 92, rMin: 0.3 },
@@ -241,6 +245,7 @@ export const CAPS = {
   roof: 1,
   rails: 2,
   brakes: 2,
+  curveSqueal: 2,
   plBell: 2,
   trainHorn: 1,
 } as const satisfies Record<Continuous["kind"], number>

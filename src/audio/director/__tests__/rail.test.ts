@@ -10,11 +10,12 @@ import { railBridge, RIOLO } from "../../../sim/rail/testing.ts"
 import { axesAt, followYaw } from "../../../sim/view.ts"
 import { dbToGain, gainToDb, panOf, spreading } from "../../acoustics.ts"
 import { skyAt } from "../../index.ts"
+import { radiusAt } from "../../places/track.ts"
 import { heardCrossings, trainRevs } from "../../rail.ts"
 import { engineQuiet } from "../../synth/engine.ts"
-import { axleOffsets } from "../../synth/rail.ts"
+import { axleOffsets, bogieOffsets } from "../../synth/rail.ts"
 import { seatOf } from "../index.ts"
-import { CAPS, echoes, MOST_DB } from "../levels.ts"
+import { CAPS, echoes, LEVELS, MOST_DB } from "../levels.ts"
 import { rollingOf } from "../rail.ts"
 import {
   at,
@@ -27,6 +28,7 @@ import {
   person,
   raining,
   rig,
+  STATION,
   train,
   world,
 } from "../testing.ts"
@@ -42,6 +44,17 @@ const OPEN = (() => {
   return Math.round(LONGEST.to < equi.s0 ? equi.s0 - 100 : equi.s1 + 100)
 })()
 const FAST = 80 / 3.6
+/** The line's tightest curve by Monzone station, past Gragnola (253.5 m over 40 m chords on the built map): the s of its tightest point. */
+const CURVE = (() => {
+  let best = { s: 0, r: Infinity }
+  for (let s = 0; s <= LINE.length; s += 2) {
+    const at = pointAt(LINE, s)
+    if (Math.hypot(at.x - STATION.x, at.y - STATION.y) > 4000) continue
+    const r = radiusAt(LINE.index, s)
+    if (r < best.r) best = { s, r }
+  }
+  return best.s
+})()
 
 test("a train's two power packs are heard from its end cars, the nearer one louder", () => {
   // The rear end car's middle is 9.8 m from the far nose: stand 15 m out beside it.
@@ -94,6 +107,35 @@ test("a train's brakes squeal braking to a stand, not at speed", () => {
   assert.ok(director.held().has("brakes:1"))
   director.hear(world(beside(OPEN, 15), { trains: [train(1, OPEN, { v: 12, brake: 0.6 })] }))
   assert.equal(director.held().has("brakes:1"), false)
+})
+
+test("a train's wheels squeal round a tight curve on dry rail: not on a straight, standing, or on wet rail", () => {
+  // Its leading bogie on the curve.
+  const round = (motion: Parameters<typeof train>[2], weather = CALM) => {
+    const director = rig()
+    director.hear(
+      world(beside(CURVE, 15), {
+        trains: [train(1, CURVE + bogieOffsets("atr220")[0]!, motion)],
+        weather,
+      }),
+    )
+    return director.held().get("curveSqueal:1")
+  }
+  const squeal = round({ v: 15 })?.sound
+  assert.ok(squeal?.kind === "curveSqueal" && squeal.radius < 260, JSON.stringify(squeal))
+  assert.equal(round({ v: 0 }), undefined)
+  assert.equal(round({ v: 15 }, { ...CALM, wet: 1 }), undefined)
+  const director = rig()
+  director.hear(world(beside(OPEN, 15), { trains: [train(1, OPEN, { v: 15 })] }))
+  assert.equal(director.held().has("curveSqueal:1"), false)
+  // The player's own, from under the cab, through it.
+  const mine = rig(),
+    nose = CURVE + bogieOffsets("atr220")[0]!
+  mine.hear(world(beside(nose - 2.5, 0), { trains: [train(1, nose, { v: 15 }, true)] }, 1))
+  assert.ok(mine.held().get("curveSqueal:1")!.at.cutoff <= 1200)
+  // At its loudest, 100 dB(A) 7.5 m from the track: the lower end of the 100–110 measured round tight curves.
+  const at7 = LEVELS.curveSqueal.db - spreading(7.5, LEVELS.curveSqueal.rMin)
+  assert.ok(Math.abs(at7 - 100) <= 0.5, `${at7}`)
 })
 
 test("in a train's cab the ears ride over its rails, on a rail bridge 20 m over the valley too, behind the cab", () => {

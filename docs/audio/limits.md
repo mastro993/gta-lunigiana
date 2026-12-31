@@ -199,8 +199,13 @@
   `MOST_DB.trainHonk`, 2 dB, at any distance under about 60 m: inside the sealed cab it is louder
   than beside the train. Holding it to that cap too would put the cab under the outside, as a
   real sealed cab is.
-- **No train doors, no bridge boom, no flange squeal on curves, no air-brake hiss:** getting into a
-  train's cab plays nothing, a steel or masonry bridge rings no differently, and curves are silent.
+- **No train doors, no bridge boom, no air-brake hiss:** getting into a train's cab plays nothing,
+  and a steel or masonry bridge rings no differently.
+- **A curve squeals by rule, not by chance.** Every train squeals through every curve tighter than
+  300 m on dry rail, the same way each pass, where a real one squeals on some passes and not others
+  (friction, wear and the weather move it); it stops on wet rail, but the louder squeal as a wet
+  rail dries is not played. Its tones are other trains' (suburban stock on 180 m and 200 m curves),
+  its level the lower end of urban stock's on tighter curves: the ATR 220's own were not measured.
 - **A train's crash is the truck's body on steel** (`TRAIN_BODY`, `STEEL` in `src/audio/rail.ts`)
   until a train's own is judged by ear; a crash's mass is held to 30 Panda masses, so 108 t plays
   as a laden truck.
@@ -217,7 +222,7 @@ Where to tune:
 | `src/audio/index.ts` | when a still vehicle is heard (`STILL`), when its wheels are off the ground (`AIRBORNE`), the zone of each face that strikes the ground |
 | `src/audio/rail.ts` | a train's revs from its power (`trainRevs`), what a train struck sounds like (`STEEL`) and its own body in a crash (`TRAIN_BODY`) |
 | `src/audio/director/rail.ts` | a train's source heights over its rail head (`OVER_RAIL`), the crossing bell's (`BELL_HEIGHT`), the tunnel's loss a metre (`TUNNEL_DB`) and the depth past which nothing is heard (`DEEP`) |
-| `src/audio/places/track.ts`, `src/audio/synth/rail.ts` | how near a piece's end must lie to a line to be a switch (`ON`); the joints' spacing (`JOINT`), a bogie's wheelbase (`WHEELBASE`), the wheels' nominal speed (`RAILS_TOP`), the roughness the roar follows (`ROUGHNESS`), the clacks' lookahead and speed, the layers' gains (`ROAR`, `RUMBLE`, `CRACK`, `THUMP`), the squeal's bands and gain |
+| `src/audio/places/track.ts`, `src/audio/synth/rail.ts` | how near a piece's end must lie to a line to be a switch (`ON`); the joints' spacing (`JOINT`), a bogie's wheelbase (`WHEELBASE`), the wheels' nominal speed (`RAILS_TOP`), the roughness the roar follows (`ROUGHNESS`), the clacks' lookahead and speed, the layers' gains (`ROAR`, `RUMBLE`, `CRACK`, `THUMP`), the brakes' squeal's bands and gain; the chord a curve's radius is measured over (`CHORD`), the radii a curve squeals from and at its loudest (`CURVE`), its tones (`CURVE_TONES`) and gain |
 | `src/audio/synth/crossing.ts`, `src/audio/synth/horns.ts` | the bell's measured partials (`PARTIALS`), its stroke (`STROKE`) and click; the train horn's tones (`TRAIN_TONES`), voicing and attack (`TRAIN_HORN`), an AI train's blasts (`LONG_BLAST`, `ALARM`) |
 | `src/audio/director/vehicles.ts` | when tyres roll and how long a skid holds, the beeper sounds, a hit crashes, clunks or scrapes, hits merge; the ground's materials; the groan and door timings; how much of the cabin the own horn and siren pass |
 | `src/audio/director/people.ts` | jumps, running, the robbed driver's radius (`THIEF_NEAR`), the cue gap (`CUE_GAP`), who screams (`SCREAMERS`), how often gatherers speak (`HELP_RATE`), how near a victim lies (`BODY_NEAR`), the lines a frame (`LINES_PER_FRAME`, `STALE`) |
@@ -242,7 +247,10 @@ limits), TSI HS RST 2008/232 and EN 15153-2 (the horn's tones and level), UIC 64
 Regolamento Segnali art. 5 and 7 (when a driver whistles, the alarm), DPR 495/1992 art. 186 (the
 bell heard from 100 m), the Wegh eLCSP data sheet (the bell's 90 dB at 1 m), a Commons recording
 of an Italian crossing's bell (CC BY-SA 4.0, measured for its partials and stroke, not shipped),
-MAN (the D2876's 1800 rpm) and pesa.pl (the ATR 220's length and layout).
+MAN (the D2876's 1800 rpm) and pesa.pl (the ATR 220's length and layout); for curve squeal, Vincent et
+al. 2006 (J. Sound Vib. 293) and Kim, Yun and Noh 2019 (Int. J. Precis. Eng. Manuf. 20: its level
+at 7.5 m and the radii it starts at) and Thompson, Squicciarini, Ding and Baeza 2018 (the review in
+Notes on Numerical Fluid Mechanics 139: its tones, and rain silencing it).
 
 Sources for the numbers: ISO 9613-1 (air absorption) and ISO 9613-2 (ground effect, foliage),
 Maekawa's barrier chart (diffraction), Thomas et al. 2013 (reverb in streets and in the open),

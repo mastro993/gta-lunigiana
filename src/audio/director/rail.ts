@@ -1,8 +1,9 @@
 /**
  * Every train and level-crossing sound. A train's power packs, one under each end car, at the revs
  * and load its power gives; its wheels on the rails as a line source along its cars in the open,
- * with the clacks of its axles over the joints and switches (places/track.ts), and its brakes
- * squealing to a stand from the same place; the player's horn from the cab (H) and the AI drivers'
+ * with the clacks of its axles over the joints and switches (places/track.ts), its brakes
+ * squealing to a stand and its wheels squealing round a tight curve on dry rail from the same
+ * place; the player's horn from the cab (H) and the AI drivers'
  * (the sim's `Whistle`). Each car in a tunnel carries its own length's rolling out of the portal
  * losing least on the way to the ears, the tunnel's length lost on the way, and none past `DEEP`;
  * the cars in the open and those portals are one voice, their sound summed, so the level runs on as
@@ -14,13 +15,25 @@
  *
  * @module audio/director/rail
  */
+import { LINES, pointAt } from "../../sim/rail/lines.ts"
 import { TRAINS } from "../../sim/rail/models.ts"
+import { airAt } from "../../sim/sky/climate.ts"
+import { underfoot } from "../../sim/sky/underfoot.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { CABIN, type LineSegment, lineLevel, mixGain, panOf, spreading } from "../acoustics.ts"
-import { jointsBetween, portalsOf } from "../places/track.ts"
+import { jointsBetween, portalsOf, radiusAt } from "../places/track.ts"
 import type { HeardCar, HeardTrain } from "../rail-types.ts"
 import { engineQuiet } from "../synth/engine.ts"
-import { axleOffsets, brakesQuiet, brakesTargets, LOOKAHEAD, railsQuiet } from "../synth/rail.ts"
+import {
+  axleOffsets,
+  bogieOffsets,
+  brakesQuiet,
+  brakesTargets,
+  curveSquealQuiet,
+  curveSquealTargets,
+  LOOKAHEAD,
+  railsQuiet,
+} from "../synth/rail.ts"
 import { type Frame, groundAt } from "./frame.ts"
 import type { Ears, Hearing, Source } from "./hearing.ts"
 import { ENGINE, type Level, LEVELS, OWN_TRAIN_DB, ROLLING } from "./levels.ts"
@@ -78,6 +91,18 @@ const endOf = (car: HeardCar, sign: 1 | -1) => ({
 /** Each of `train`'s axles' s along its line. */
 const axlesOf = (train: HeardTrain): ReadonlyArray<number> =>
   axleOffsets(train.model).map((at) => train.s - train.facing * at)
+
+/** The tightest curve under `train`'s bogies: its radius (`radiusAt`, m) and the s of the bogie on it. */
+const tightestCurve = (train: HeardTrain): { readonly radius: number; readonly s: number } => {
+  let radius = Infinity,
+    at = train.s
+  for (const offset of bogieOffsets(train.model)) {
+    const s = train.s - train.facing * offset,
+      r = radiusAt(train.line, s)
+    if (r < radius) [radius, at] = [r, s]
+  }
+  return { radius, s: at }
+}
 
 /** Where `source`, at s on its train's line in a car standing in a tunnel, is heard from: the portal losing least on its way to the ears, with the tunnel's loss; none past `DEEP`. */
 const throughPortal = (
@@ -267,6 +292,39 @@ export const makeRail = () => ({
                   loss: rolling.loss,
                 }),
           )
+        // Round a tight curve its wheels squeal, unless the rail is wet there (dry in a tunnel); the player's from under the cab,
+        // through it as their horn is.
+        const curve = tightestCurve(train),
+          dry = {
+            kind: "curveSqueal",
+            radius: curve.radius,
+            speed: Math.abs(train.v),
+            wet: 0,
+            variant: hash01(train.id, 9),
+          } as const
+        if (curveSquealTargets(dry) > 0) {
+          const rail = pointAt(LINES[train.line]!, curve.s),
+            squeal = {
+              ...dry,
+              wet: rail.tunnel
+                ? 0
+                : underfoot(heard.weather, airAt(heard.sky.seconds, heard.weather))(
+                    rail.x,
+                    rail.y,
+                    rail.z,
+                  ).wet,
+            }
+          if (curveSquealTargets(squeal) > 0)
+            frame.hold(
+              `curveSqueal:${train.id}`,
+              squeal,
+              frame.path(keyOf(train, rolling.car), rolling.source, LEVELS.curveSqueal, {
+                doppler: true,
+                quiet: curveSquealQuiet(squeal),
+                loss: rolling.loss,
+              }),
+            )
+        }
       }
       // The player's horn, on the active cab's roof: through the cab, as a car's horn is heard from its seat.
       const cab = cars[0]
