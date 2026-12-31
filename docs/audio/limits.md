@@ -85,8 +85,11 @@
 - **A flash not heard when it strikes is never thundered**, even if the listener then closes in.
 - **The snow cover at the ears stands for the whole path**: its loss and the halved reverb send
   (thunder, aloft, is spared both).
-- **The tyres hiss on a tunnel's road and under a deck as on the wet road outside**, whose
-  wetness the ground's weather sets for the whole map. Snow falls silent.
+- **Snow falls silent**: no voice plays the snow falling, only sleet's rain.
+- **Under a narrow deck** (6 m across or less) the tyres roll on its dry road and a step on it
+  makes no crunch, while the rain bed plays as beside it and a car's roof drums on: the ground is
+  dry under every deck ([Shelter](../weather/ground.md#shelter)), the rain bed and the roof keep
+  still only under a wide one ([Tunnels and decks](day-night-weather.md#tunnels-and-decks)).
 - **Far thunder on phones:** in-cloud flashes keep 2.3–2.8 % of their energy above 180 Hz, an 8 km
   bolt 0.9 %, as the air leaves them, so a phone's speaker plays them faint or not at all; bolts
   within 2 km keep a third or more at 100–400 Hz. More upper partials would change the timbre on

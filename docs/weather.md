@@ -27,7 +27,7 @@ lines.
 | [The climate model and national odds](weather/climate.md) | plausible weather rather than a station's, temperature, rain or snow, height and latitude, monthly odds |
 | [Day plan and regimes](weather/day-plan.md) | how a day's weather is drawn, regimes, easing and forcing |
 | [Calibration and climate sources](weather/calibration.md) | the fit against stations, snow days, every source with its licence |
-| [Wet ground, snow and grip](weather/ground.md) | wetness, lying snow, meltwater, the season's snow line, grip |
+| [Wet ground, snow and grip](weather/ground.md) | wetness, lying snow, meltwater, shelter in tunnels and under decks, the season's snow line, grip |
 | [Fog, wind, lightning and their sound](weather/air.md) | fog, wind, the storm cell, how weather sounds |
 | [What the weather looks like](weather/look.md) | the HUD readout, dev menu, drawn rain, snow, wetness, clouds |
 | [The woods' leaves](weather/leaves.md) | leaf-out, colouring, fall, drought, wind in the crowns |

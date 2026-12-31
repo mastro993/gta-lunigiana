@@ -99,11 +99,11 @@ rocks) near bankfull, 8.55 m³/s, than at 0.08 the same day, 10 dB a decade. It 
 `DISCHARGE.yearly`, the median year's highest flow (232 m³/s at Soliera): the measurements reach
 no higher, and past the banks the rocks that break the water drown (Osborne et al. 2022 found the
 sound–stage curve kinks once the flow tops its obstacles). Against the usual flow the rivers play
-6.9 dB under in a dry summer's lowest weeks (0.93 m³/s, exceeded 355 days a year), 10.3 dB under
-at the 30 years' lowest (0.42), 10 dB over at ten times the usual flow (45 m³/s, exceeded 8 days
+7 dB under in a dry summer's lowest weeks (0.91 m³/s, exceeded 355 days a year), 10.2 dB under
+at the 30 years' lowest (0.43), 10 dB over at ten times the usual flow (45 m³/s, exceeded 8 days
 a year) and 17.1 dB over from the yearly flood on (exceeded a few hours a year). The mix plays
 0.6 dB for each dB (`mixGain`): on a bank 15 m from the Lucido its voice's gain is −1.2 dB at the
-usual flow, −5.3 in the dry summer, +4.8 at ten times it and +9.1 in the yearly flood. Nearer, the
+usual flow, −5.4 in the dry summer, +4.8 at ten times it and +9.0 in the yearly flood. Nearer, the
 water plays and masks at most `ROAR_DB` (79 dB(A), gain +10.2), past which the master limiter
 would hold the whole mix down ([Calibration and mix](calibration.md)): 2 m from the Lucido's
 rapids the yearly flood is 87 dB(A), and the Cascata's foot is 80 at the usual flow.
