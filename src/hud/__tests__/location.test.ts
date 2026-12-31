@@ -2,9 +2,17 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { atGrade } from "../../sim/map/ground.ts"
+import { MAP } from "../../sim/map/index.ts"
 import { BORE_KERB } from "../../sim/map/kinds.ts"
 import { setTileSource, tileFromDisk } from "../../sim/map/source.ts"
-import { dropTile, isResident, provideTile, residentTiles, tilesOver } from "../../sim/map/tiles.ts"
+import {
+  dropTile,
+  isResident,
+  placeAt,
+  provideTile,
+  residentTiles,
+  tilesOver,
+} from "../../sim/map/tiles.ts"
 import { locationAt, roadOn } from "../location.ts"
 import { liftedNear, roadOracle } from "./road-oracle.ts"
 import { layersAround } from "./tile-paint.ts"
@@ -34,12 +42,34 @@ test("on an unnamed road, the side street beside it is not named", () => {
   assert.equal(locationAt(-689, 852, atGrade(-689, 852)).road, undefined)
 })
 
+// Regression: every path was passed over, so in Equi Terme's lanes the HUD named the road nearby or nothing.
+test("on Via Buca, the pedestrian lane OSM names in Equi Terme, the HUD names it", () => {
+  const equi = MAP.districts.find((d) => d.name === "Equi Terme")!
+  residentAt([equi.x, equi.y])
+  // Via Buca's line in the place round the district's centre, by its name and class, and the middle of its longest segment.
+  const { ids, items } = placeAt(equi.x, equi.y).vectors.roads
+  const k = ids.findIndex(
+    (id) => MAP.roads[id]!.name === "Via Buca" && MAP.roads[id]!.cls === "path",
+  )
+  const { pts } = items[k]!
+  let x = 0,
+    y = 0,
+    longest = 0
+  for (let s = 0; s + 3 < pts.length; s += 2) {
+    const length = Math.hypot(pts[s + 2]! - pts[s]!, pts[s + 3]! - pts[s + 1]!)
+    if (length > longest)
+      [longest, x, y] = [length, (pts[s]! + pts[s + 2]!) / 2, (pts[s + 1]! + pts[s + 3]!) / 2]
+  }
+  residentAt([x, y])
+  assert.equal(locationAt(x, y, atGrade(x, y)).road, "Via Buca")
+})
+
 /** A straight road of the hand-built scenes: its class's name, its line, level from end to end, and what else it is. */
 const road = (
   name: string | undefined,
   pts: ReadonlyArray<number>,
   z: number,
-  more: { w?: number; cls?: string; bridge?: boolean; tunnel?: boolean } = {},
+  more: { w?: number; cls?: string; ref?: string; bridge?: boolean; tunnel?: boolean } = {},
 ) => ({
   cls: "secondary",
   w: 7,
@@ -47,6 +77,24 @@ const road = (
   pts,
   z: Array.from(pts.slice(0, pts.length / 2), () => z),
   ...more,
+})
+
+test("a path is named by its name, never by its ref: on one without a name, the road beside it", () => {
+  const path = { cls: "path", w: 1.5 }
+  const scene = [
+    road("Via Alta", [0, 0, 100, 0], 100),
+    road("Via Buca", [0, 10, 100, 10], 100, path),
+    road(undefined, [0, -10, 100, -10], 100, { ...path, ref: "172" }),
+  ]
+  const at = (x: number, y: number) => roadOn(scene, x, y, 100, 100)
+  assert.equal(at(50, 9), "Via Buca")
+  assert.equal(at(50, -9), "Via Alta", "a CAI path's trail number is no name")
+  for (const code of ["291", "37B", "V1"])
+    assert.equal(
+      roadOn([scene[0]!, road(code, [0, 10, 100, 10], 100, path)], 50, 9, 100, 100),
+      "Via Alta",
+      `nor is a code as its name, ${code}`,
+    )
 })
 
 // Regression (issue #269): the nearest line in plan won, whatever its level, so in a tunnel the HUD

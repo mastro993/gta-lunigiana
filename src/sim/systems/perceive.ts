@@ -53,7 +53,7 @@ import {
 /** How strong each mood is: a stimulus takes over only a mood it ranks at least as high as, unless that mood has run out. */
 const RANK = {
   walk: 0,
-  wait: 1,
+  errand: 1,
   chat: 1,
   look: 2,
   gather: 3,
@@ -61,7 +61,7 @@ const RANK = {
   flee: 5,
 } as const satisfies Record<Mood, number>
 /** The calm moods: walking, waiting at a shop's door, chatting. */
-const CALM: ReadonlySet<Mood> = new Set(["walk", "wait", "chat"])
+const CALM: ReadonlySet<Mood> = new Set(["walk", "errand", "chat"])
 /** The moods a stimulus or a follow-up sets, which followers copy from their leader. */
 const reacting = (mood: Mood): boolean => !CALM.has(mood)
 

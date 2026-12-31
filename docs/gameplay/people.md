@@ -82,8 +82,8 @@ A party's followers (a kid, a partner, a dog on a lead: `Follows`) keep a place 
 ### Reactions
 
 Each step, after the contacts, every pedestrian on its feet who follows nobody takes in what is
-around it and keeps the strongest stimulus. Moods rank `walk` < `wait` (at a shop's door, on an
-errand: [What people do by the hour](population-people.md#what-people-do-by-the-hour)) = `chat` <
+around it and keeps the strongest stimulus. Moods rank `walk` < `errand` (standing at a shop's
+door: [What people do by the hour](population-people.md#what-people-do-by-the-hour)) = `chat` <
 `look` < `gather` < `shock` < `flee`. A stimulus takes over a mood it ranks at least as high as, or
 one that has run out; on a tie a death seen wins over a car to dodge, which comes again the next
 step. A mood changing into a reaction may draw a cry (`Cry`, which the audio voices; a kid cries in

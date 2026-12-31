@@ -13,6 +13,7 @@ import { skyAt } from "../../index.ts"
 import { heardCrossings, trainRevs } from "../../rail.ts"
 import { engineQuiet } from "../../synth/engine.ts"
 import { axleOffsets } from "../../synth/rail.ts"
+import { residentAround } from "../../testing.ts"
 import { seatOf } from "../index.ts"
 import { CAPS, echoes, MOST_DB } from "../levels.ts"
 import { rollingOf } from "../rail.ts"
@@ -266,6 +267,24 @@ test("a train's wheels roll on with no jump as its cars pass into and out of a t
           last = level
         }
       }
+})
+
+// Regression: the wheels borrowed the path of the car they were heard from, so they stepped 16 dB as that point passed from car
+// to car into a tunnel.
+test("a train's wheels fade into a tunnel 44 m off its portal at most 3 dB a frame", () => {
+  // The tunnel past Minucciano-Pieve-Casola's platforms toward Equi Terme, entered at its near portal.
+  const minucciano = MAP.railway.stations.find((st) => st.name === "Minucciano-Pieve-Casola")!
+  const portal = LINE.tunnels.find((t) => t.from > minucciano.s1)!.from,
+    ears = beside(portal, 44)
+  residentAround([ears], 400)
+  const director = rig(),
+    gains: Array<number> = []
+  for (let s = portal - 60; s <= portal + 120; s += FAST / 60) {
+    director.hear(world(ears, { trains: [train(1, s, { v: FAST })] }))
+    gains.push(gainToDb(director.held().get("rails:1")!.at.gain))
+  }
+  for (let i = 1; i < gains.length; i++)
+    assert.ok(Math.abs(gains[i]! - gains[i - 1]!) <= 3, `frame ${i}: ${gains[i - 1]} → ${gains[i]}`)
 })
 
 test("a train deep in the long tunnel is not heard through 440 m of hill; one in a short tunnel is heard from its portal, not through the hill over it", () => {

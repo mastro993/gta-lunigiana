@@ -15,7 +15,7 @@ Where each part of the weather is set:
 | `src/sim/sky/local.ts` | the snow edge (`EDGE`, `FEATHER`), its aspect and slope (`SNOW_ASPECT`, `ROCK_NORMAL_Y`, `SNOW_SETTLES`, `SNOW_REACH`), the meltwater band (`MELT_BAND`, `MELT_FULL`), the fog (`FOG_TOP`, `BASE`, `CLOUD_FOG`), the wind's growth with height above the sea (`WIND_UP`) |
 | `src/sim/sky/readout.ts` | the readout's thresholds |
 | `src/sim/tyres.ts`, `src/sim/handling.ts` | wet and snow grip (`WET`, `SNOW`), the `weatherGrip` knob and its presets |
-| `src/render/sky/` | the look: `light.ts` (dimming, lamps, night), `post.ts` (fog, grades), `surface.ts` (snow, `CANOPY_SNOW`, wet, clouds, the wind in the crowns: `SWAY`, `LEAN`, `GUSTS`, `GUST_FRONT`, `BENDS`), `precipitation.ts`, `lightning.ts`, `lamps.ts`, `night-lights.ts` |
+| `src/render/sky/` | the look: `light.ts` (dimming, lamps, night), `post.ts` (fog, grades), `surface.ts` (snow, `CANOPY_SNOW`, wet, clouds, the wind in the crowns: `SWAY`, `LEAN`, `GUST_TURNS`, `GUST_FRONT`, `BENDS`), `precipitation.ts`, `lightning.ts`, `lamps.ts`, `night-lights.ts` |
 | `src/sim/sky/leaves.ts`, `src/render/sky/season.ts`, `src/render/trees.ts`, `src/render/tree-models.ts`, `src/render/palette.ts` | the woods' leaves: `LEAF_OUT`, `LAG`, `FALL`, `COLOURING`, `FLOWERING`, `DRAW`, `ASPECT`; `FRESH`, `TURNING`, `BLOSSOM`; `MARCESCENT`, `CHESTNUT`; each model's bare tree; `bareCrown`, `oakDead`, `litter`, the autumn colours, `blossom` |
 | `src/sim/water/flow.ts`, `src/render/tree-species.ts`, `src/render/sky/season.ts`, `src/render/palette.ts` | the drought and the snow's weight: `DROUGHT` and its window (`DRY_WINDOW`); `LOW`, `SOUTH`, `SHELTERED`; `HEAVY`; `drought` |
 | `src/render/ambient-life/` | the ambient life: the falling leaves (`leaves.ts`: how many a tree gives off, `RATE`; the gusts' share, `GUST`; how a leaf falls and lies, `FALL`; its size, `SIZE`; how its landing is found, `MARCH`) and the fireflies (`fireflies.ts`: their season, `SEASON`; their hours, `HOURS`; their weather, `NIGHT`; their flash, `FLASH`; their flight, `FLIGHT`; their light, `LIGHT`) |
@@ -77,7 +77,8 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   the shader's snow against `groundAt` on faces of every slope and aspect, the melt band's line
   against `celsiusAt`, the buffers at 30 mm/h, the crowns' bend in the wind against a mirror of its
   GLSL: by each vertex's height in whole texels, by kind and leaves, the storm's cap, the gust front
-  running downwind and swinging round the player as the wind turns),
+  running downwind at the wind's speed in a breeze and a gale, on across its phase's wrap, and
+  swinging round the player as the wind turns),
   `src/sim/map/__tests__/ground-model.test.ts` and
   `src/render/__tests__/terrain.test.ts` (`facingAt` the terrain mesh's own faces, level on roads;
   the litter out of leaf at each cell's phase height), `src/sim/sky/__tests__/leaves.test.ts` (each
@@ -153,8 +154,8 @@ station's](climate.md#plausible-weather-not-a-stations)).
   wander (±60 m), so by the edge a crown can hold a little snow unbowed or bow a little (at most a
   fiftieth of its height) with little on it. The sight lines' crowns (`inCrown`) stand unbowed, the
   drawn tips at most a tenth of the crown's height lower.
-- **The wind in the crowns** is the focus's, one wind for every tree on screen, and its gust front
-  crosses the woods at 10.8 m/s whatever the wind's speed. The shadows and the sight lines
+- **The wind in the crowns** is the focus's, one wind for every tree on screen, and so is the speed
+  its gust front crosses the woods at. The shadows and the sight lines
   (`inCrown`) keep each crown's rest pose: in a storm a broadleaf's drawn top swings up to 1.2 m
   off them at a gust's peak, an evergreen's 0.6 m, and a bare tree's branches, which hide nothing,
   1.8 m.

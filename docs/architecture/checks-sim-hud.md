@@ -61,13 +61,15 @@ by `pnpm test:long`, both files are named):
   door, and comes back on foot at the start 4 s later; `people.long-test.ts`: `Populate` fills
   traffic and pedestrians in out of view round a moving player within the limits, and far ones go;
   `src/sim/population/__tests__/outings.test.ts`: no hour of any kind of day puts out more than the
-  most (a Saturday's 11:00), the cows and pigs are out from 07:00 to 19:00, and over the count only
-  parties wholly out of view go home, the farthest first; `activities.test.ts` beside it: 0.3 of
-  the parties run errands in the shops' hours and 0.5 go out for the evening from 18:00 to 24:00,
-  no draw is made at an hour when everyone walks, and from 22:00 to 06:00 only adults come out; and
+  most (a Saturday's 11:00), rain keeps 0.45 of them in and a thunderstorm 0.6 while drizzle keeps
+  nobody in, the cows and pigs are out from 07:00 to 19:00, and over the count only parties wholly
+  out of view go home, the farthest first; `activities.test.ts` beside it: 0.3 of the parties run
+  errands in the shops' hours and 0.5 go out for the evening from 18:00 to 24:00, no draw is made at
+  an hour when everyone walks, and from 22:00 to 06:00 only adults come out; and
   `activities.long-test.ts`: Gragnola's first fill on eight seeds has people waiting at its shops'
   doors at noon and none in a group, and at 22:00 groups at its bars and squares, nobody at a shop
-  and only adults.
+  and only adults, and as a thunderstorm comes on an evening those waiting at a shop's door or
+  talking in a group go home only out of view, the farthest first.
 
 The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway tests](checks-rail.md).
 
@@ -128,8 +130,9 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   the x = 0 and y = 0 seams on Via Borgo Monzone by the station, every frame's world and the final
   save the same with the tiles read in lazily and dropped every 20 steps as with the nine tiles
   round (0, 0) in memory.
-- `src/sim/__tests__/drivetrain.test.ts`: the torque curves, the automatic gearbox climbing every
-  gear and holding a steady speed, launch and reverse; `vehicles.test.ts`: no model longer or wider
+- `src/sim/__tests__/drivetrain.test.ts`: the brake pedal (the throttle against a motion past
+  `BRAKING`), the torque curves, the automatic gearbox climbing every gear and holding a steady
+  speed, launch and reverse; `vehicles.test.ts`: no model longer or wider
   than the class model its lane class's lanes and level bits were fitted to, and each lane class's
   model reading that class's lanes; `drivable.long-test.ts`: every car, the van, the tractor and
   the bus can be entered at its door, driven 50 m down a straight road, stopped and left;
@@ -229,8 +232,7 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
 - `src/sim/map/__tests__/tile-index.test.ts`: a box over listed tiles names them in key order, one
   over the notch the listed tiles round it, and one past the listed range the tile at the side;
   `source.test.ts` and `source-decoded.test.ts`: a map handed over once the map is decoded throws,
-  naming the import order, and a map the host decoded itself is taken once; `edit-map.test.ts`:
-  `notchRoot` gives two checkouts of the same map a directory each, the same on every run.
+  naming the import order, and a map the host decoded itself is taken once.
   `src/sim/population/__tests__/worked-out-cesena.test.ts` runs the worked-out checks round
   Cesena's start, in a process that loads Cesena.
 
@@ -256,7 +258,8 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   round Monzone station (40 of them a hair short of a line of the 4 m lattice) the same to the bit
   as on Lunigiana itself, read in a process of its own (`lookups.ts`); `kinds.test.ts`:
   `anchorOf`, `laneOffset` (a oneway 11 m motorway's lane inside its right lane) and `laneWidth`;
-  `src/render/__tests__/lines.test.ts`: `roadLines`, the white lines along the main roads.
+  `src/render/__tests__/lines.test.ts`: `roadLines`, the white lines along the main roads, and
+  `roadHex`, a road drawn as the surface the sim reads it as.
 
 ## The HUD
 
@@ -272,7 +275,8 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   opacity) the 3 × 3 tiles round it would draw on it, in order (`tile-paint.ts`), and a tile
   painted only once it is in memory, nearest first, the minimap never asking for one;
   `src/hud/__tests__/location.test.ts`: the road named in a tunnel under a road, beside another
-  bore and by its mouth, on a deck and under it, on hand-built roads; on a grid round Monzone and
+  bore and by its mouth, on a deck and under it, and a path named by its name, never its ref, on
+  hand-built roads; Via Buca, a pedestrian lane in Equi Terme, named; on a grid round Monzone and
   at every road vertex in it, away from bridges and tunnels, the old answer over every road near
   them, in two residency orders, and none where the tile is not in memory (every named tunnel and
   bridge of the built maps in `location.map-test.ts`); `src/hud/__tests__/worldmap.test.ts`: the places the user asked

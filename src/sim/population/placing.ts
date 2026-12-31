@@ -248,7 +248,7 @@ export const placeParties = (
         : site.door === undefined
           ? WALKING
           : {
-              mood: "wait",
+              mood: "errand",
               until: step + Math.round(random.range(ERRAND_WAIT[0], ERRAND_WAIT[1]) * STEP.hz),
               fx: site.door.x,
               fy: site.door.y,

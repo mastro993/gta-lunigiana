@@ -74,13 +74,13 @@ export const Person = Descriptor.ConstructedComponent(
 /** A Person value. */
 export type Look = Descriptor.Descriptor.Value<typeof Person>
 /** What a pedestrian is doing; see `Pedestrian`. */
-const MOODS = ["walk", "wait", "chat", "look", "shock", "gather", "flee"] as const
+const MOODS = ["walk", "errand", "chat", "look", "shock", "gather", "flee"] as const
 /** A pedestrian's mood. */
 export type Mood = (typeof MOODS)[number]
 /**
  * A non-player person and what it is doing until step `until`, about the point (fx, fy):
  * - `walk`: along its route; it stops to chat only from step `until` on;
- * - `wait`: standing, facing (fx, fy): a shop's door, on an errand;
+ * - `errand`: standing, facing (fx, fy): a shop's door, on an errand;
  * - `chat`: standing, talking with the person at (fx, fy);
  * - `look`: standing, watching (fx, fy) in alarm: a speeding car, a crash, a horn, someone running away;
  * - `shock`: frozen, hands to the head, at a death at (fx, fy);
@@ -587,6 +587,11 @@ export const SetPlayer = Descriptor.Event<{
   readonly y: number
   readonly angle: number
 }>()("Lunigiana/SetPlayer")
+/**
+ * The player jumped this step: put somewhere else at once, coming back at the start (`Respawn`) or by a `SetPlayer` request
+ * (`ApplyPlayer`), from (x, y), where they stood before. Not saved: `PopulateParked` reads it in the same step.
+ */
+export const Jump = Descriptor.Event<{ readonly x: number; readonly y: number }>()("Lunigiana/Jump")
 /** An AI driver held up for a while sounds the horn, once per stuck episode. Not saved; the audio schedule plays it. */
 export const Honk = Descriptor.Event<{
   readonly car: number
@@ -746,6 +751,7 @@ export const Game = Schema.bind(
       SetWeather,
       SetTrains,
       SetPlayer,
+      Jump,
     },
     requires: [
       Schema.requires(Player, Pose, PrevPose, Motion, Person, Footing),
