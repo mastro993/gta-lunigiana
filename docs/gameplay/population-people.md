@@ -14,7 +14,7 @@ station or a shopping centre houses nobody.
 the busiest hour) × the residents within 140 m of the player × the hour's share of that most
 ([By the hour and the kind of day](#by-the-hour-and-the-kind-of-day)), less those the weather
 keeps in ([In the rain](#in-the-rain)), rounded, at most 22. Only the living count, and no passenger
-waiting for a train ([Passengers](trains-passengers.md#how-many)). The sum
+on a platform ([Passengers](trains-passengers.md#how-many)). The sum
 (`residentsNear`) works each home's residents out from its building in the tiles round the point
 (`buildingsIn` in `src/sim/map/vectors.ts`) and adds them in the whole map's order, so it is the
 same whichever tiles are in memory.

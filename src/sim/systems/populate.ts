@@ -317,7 +317,7 @@ export const Populate = Game.System(
     const peds = queries.peds.each(),
       members: Array<Member> = []
     for (const { entity, data } of peds) {
-      // A passenger waiting for a train is none of the residents out: `PopulatePlatforms` keeps their count.
+      // A passenger, until it has left the platform, is none of the residents out: `PopulatePlatforms` keeps their count.
       if (data.passenger.present) continue
       const follows = data.follows.value(),
         pose = data.pose.get()

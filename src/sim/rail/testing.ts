@@ -198,6 +198,7 @@ export const passengerAt = (
   off: number,
   mood: "wait" | "look" = "wait",
   until = 0,
+  leaving = false,
 ) => {
   const spot = spotAt(MONZONE.station, s, off)!,
     exit = exitOf(MONZONE.station)!,
@@ -210,7 +211,7 @@ export const passengerAt = (
       { mood, until, fx: track.x, fy: track.y },
       spot.z,
     ),
-    [Passenger, { station: MONZONE.station }],
+    [Passenger, { station: MONZONE.station, leaving }],
   )
 }
 

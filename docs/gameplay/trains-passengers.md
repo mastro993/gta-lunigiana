@@ -23,15 +23,21 @@ and evening groups keep as clear of them ([What people do by the
 hour](population-people.md#what-people-do-by-the-hour)): the verge of Monzone's Piazza della
 Liberazione passes within 2 m of its platform.
 
-A station gets passengers only if its platform has a way off to the street (`exitOf`): along the
-platform, 3.9 m off the centreline, to a way point, and from there in a straight line clear of walk
-walls and of the track to the verge of a walk edge whose middle lies within 80 m (`EXIT_REACH`),
-the shortest such way. It is worked out the first time a station is asked, within about 25 ms, and
-kept. Monzone's leads onto Piazza della Liberazione. Of the 39 stations (a station counts once for
-each line calling at it), 26 have one; the 13 without are Gragnola (its walkway), Santo Stefano di
-Magra on its four lines, Aulla Lunigiana on all but the Lucca–Aulla, Vezzano Ligure on three of its
-four (island platforms reached by a subway) and Villafranca-Bagnone on one, where no spot on the
-platform is clear.
+A station gets passengers only if a train's doors open there and its platform has a way off to the
+street (`exitOf`): along the platform, 3.9 m off the centreline, to a way point, and from there in a
+straight line to the verge of a walk edge whose middle lies within 80 m (`EXIT_REACH`), the shortest
+such way. Both legs are walks (`walks`), the first from every door of a train stopped there running
+either way: a person's width clear of walk walls, with no step over 1 m (`CLIMB`; the platforms'
+edges on the ways off are 0.72 m at most) and 1.8 m or more off every track on their level
+(`TRACK_CLEAR`), one on a bridge beside the platform too. A waiting spot has such a walk to its
+nearest door as well. The way off is worked out the first time a station is asked, within about 31
+ms, and kept. Monzone's leads onto Piazza della Liberazione.
+
+Of the 39 stations (a station counts once for each line calling at it), 20 have a way off. The 19
+without are Gragnola (its walkway), Santo Stefano di Magra on its four lines, Aulla Lunigiana on all
+but the Lucca–Aulla, Vezzano Ligure on three of its four (island platforms reached by a subway),
+Sarzana on its four (the straight way leads over the next track and off a bridge), Arcola on both
+(1.9 m drops off its platform) and Pontremoli on line 2 (a wall along its platform).
 
 ## How many
 
@@ -57,7 +63,8 @@ does everyone. In `setup`, after the trains, `FillPlatforms` brings them out fro
 (`FILL_NEAR`), behind the title card: at the default start 2 wait at Monzone, where the line's first
 train dwells. They count for none of the residents out (`peopleOut`). When the count falls, as the
 hour passes or the rain comes, those waiting out of view go home, the farthest first, as parties do
-(`partiesHome`); those in view wait on for their train.
+(`partiesHome`); those in view wait on for their train. While a train stands
+with its doors open nobody new comes: they would get straight in, and others after them.
 
 ## Boarding
 
@@ -66,22 +73,26 @@ it leaves (`CLOSING`: the closing warning and the closing, after Rail Engineer's
 doors are open. Each passenger waiting there walks straight to the nearest passenger door on the
 platform's side (`board`), at its walking pace, and gets in within 0.5 m of it (`ARRIVED`): it
 goes. Each end car of the ATR 220 has a door each side 11.75 m behind its nose (`passengerDoor`),
-so a train has two on the platform's side, 32 m apart; a door past a short platform's end opens
-over the rail bed and stays shut (one of Monzone's). Whoever is still on its way when the doors
-close (at Monzone, where one door opens, someone waiting 38 m from it needs 27–33 s at a
-grown-up's pace, and a dwell leaves the doors open 27–57 s) walks straight back out
-from the track until it stands 2.8 m or more off it, behind the yellow line, and waits there for the
-next train. At the default start the 2 waiting at Monzone are on the train before it leaves.
+so a train has two on the platform's side, 32 m apart. The passenger's spot at a door is 0.6 m out
+from it (`DOOR_GAP`), or at the platform's edge where that lies farther out, short of 2.8 m off the
+line (Pontremoli's edge is up to 2.6 m off). A door past a platform's end opens over the rail bed
+and stays shut (one of Filattiera's), as does one with a wall before it (one of Luni's). Whoever is
+still on its way when the doors close (at Filattiera, where one door opens, someone waiting 38 m
+from it needs 27–33 s at a grown-up's pace, and a dwell leaves the doors open 27–57 s) walks
+straight back out from the track until it stands 2.8 m or more off it, behind the yellow line, and
+waits there for the next train; one held up on the way back for 5 s (`GIVE_UP_STEPS`) waits where it
+is. At the default start the 2 waiting at Monzone are on the train before it leaves.
 
 ## Getting off
 
 When an AI train comes to a stand at a station (`DoorsOpen`, emitted by `TrainAI` as its dwell
 begins) whose middle lies within 140 m of the player, as many as would wait there at the hour
 step out at its doors (`alight`), taking turns, one behind the other 0.8 m apart (`QUEUE`), a little
-to either side. They walk along the platform to the way off's way point, then on as walkers, no
-longer passengers, along its walk edge either way: at Monzone, within a minute each walks the verge
-of Piazza della Liberazione. A train dwelling at a new game's start opens no doors, so nobody gets
-off it.
+to either side. They are passengers `leaving` the station: they walk along the platform to the way
+off's way point, from there to the street's verge, then on as walkers, no longer passengers, along
+its walk edge either way (`onWayOff`). At Monzone, within a minute each walks the verge of Piazza
+della Liberazione. One stopped for 5 s, by someone standing in its way, goes on from where it is. A
+train dwelling at a new game's start opens no doors, so nobody gets off it.
 
 ## No train, and the player's train
 
@@ -95,14 +106,17 @@ off it.
 
 Waiting, boarding and getting off rank with walking (`RANK`), so any stimulus takes them over, and
 like walking they last until something changes them, never until a step (`LASTING`). A passenger
-whose reaction runs out waits again if it still stands on its platform; carried off it (a flight
-runs along its route), it gives up and walks on as a walker, as does one knocked down.
+whose reaction runs out waits again if it still stands on its platform, or, getting off, makes for
+the way off's way point again; carried off the platform (a flight runs along its route), it gives up
+and walks on as a walker. One knocked down waits no more: once up and calm it leaves as those
+getting off do.
 
 ## Limits
 
 - After the first fill a platform fills only while out of view, as the streets do: a player
   waiting on it sees nobody come, and those who board are replaced only once the player has gone.
-- Nobody waits for, or gets off, a train at the 13 stations without a way off.
+- Nobody waits for, or gets off, a train at the 19 stations without a way off: a way off is two
+  straight walks, so one round a corner, by stairs or through a subway is not found.
 - In `setup` a passenger's spot keeps clear only of the other passengers: the people `FillPeople`
   brings out are not in the world yet. Any two who overlap step apart (`Contacts`).
 - Passengers never change lines or walk to the platform from the street: they come out on it and

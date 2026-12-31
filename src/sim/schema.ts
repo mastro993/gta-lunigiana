@@ -100,7 +100,7 @@ export type Mood = (typeof MOODS)[number]
  * - `flee`: running along its route away from (fx, fy);
  * - `wait`: a `Passenger` standing on its platform, facing the track at (fx, fy);
  * - `board`: a `Passenger` walking to the door at (fx, fy) of the train standing at its platform;
- * - `alight`: off a train, walking to (fx, fy), where the platform's way out to its route leaves it.
+ * - `alight`: a `Passenger` off a train, or leaving its platform, walking to (fx, fy) on the way off to its route.
  *
  * Waiting, boarding and alighting last until something changes them, as walking does: `until` is 0.
  * `blocked` counts the steps it has been getting nowhere.
@@ -128,13 +128,13 @@ export const Follows = Descriptor.ConstructedComponent(
   }),
 )("Lunigiana/Follows")
 /**
- * A pedestrian on its way by train from `station` (an index into `MAP.railway.stations`): waiting on its platform for the line's
- * AI train, or walking to its door (rail/passengers.ts). Taken off once it has left the platform, or lies knocked down.
+ * A pedestrian on the platform of `station` (an index into `MAP.railway.stations`): waiting for the line's AI train or walking to
+ * its door, or, `leaving`, off a train or knocked down there and walking the platform's way off (rail/passengers.ts). Taken off
+ * once it has left the platform, or lies dead.
  */
-export const Passenger = Descriptor.ConstructedComponent(v.object({ station: integer }))(
-  "Lunigiana/Passenger",
-  { immutable: true },
-)
+export const Passenger = Descriptor.ConstructedComponent(
+  v.object({ station: integer, leaving: v.boolean() }),
+)("Lunigiana/Passenger", { immutable: true })
 /**
  * A pedestrian who saw a person killed by a vehicle, or came on one lying dead: when its flight from the car ends it is shocked,
  * and when its shock ends it decides whether to stand by the body (`gather`, only in sight) or run (`flee`). Saved, so the

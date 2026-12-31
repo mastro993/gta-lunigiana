@@ -69,7 +69,7 @@ const CALM: ReadonlySet<Mood> = new Set(["walk", "errand", "chat", "wait", "boar
  * The calm moods that last until something changes them, not until a step: walking, and a passenger's waiting, boarding and
  * getting off.
  */
-const LASTING: ReadonlySet<Mood> = new Set<Mood>(["walk", "wait", "board", "alight"])
+export const LASTING: ReadonlySet<Mood> = new Set<Mood>(["walk", "wait", "board", "alight"])
 /** The moods a stimulus or a follow-up sets, which followers copy from their leader. */
 const reacting = (mood: Mood): boolean => !CALM.has(mood)
 

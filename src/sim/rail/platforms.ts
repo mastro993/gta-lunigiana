@@ -7,7 +7,7 @@
  */
 import { Ops, type Random, type Vec2 } from "@typeonce/ritmo-math"
 
-import { crossesAny, standClear, wallsAlong } from "../body.ts"
+import { standClear, wayClear } from "../body.ts"
 import { inRings } from "../collide.ts"
 import { walkIndex } from "../edges.ts"
 import { footZ } from "../map/ground.ts"
@@ -18,10 +18,10 @@ import { outShare, type Sky } from "../population/outings.ts"
 import type { When } from "../population/traffic-demand.ts"
 import { alongLane, laneOf, lanePoint, roadOf, walkSide } from "../route.ts"
 import type { PoseValue, TrainMotionValue } from "../schema.ts"
-import { DOOR_GAP, PERSON_RADIUS } from "../tuning.ts"
+import { DOOR_GAP } from "../tuning.ts"
 import { ownSide } from "./bodies.ts"
-import { LINES, linesNear, pointAt } from "./lines.ts"
-import { TRAINS, trainLength, type TrainModel } from "./models.ts"
+import { LINES, linesNear, pointAt, stopPoint } from "./lines.ts"
+import { TRAIN_MODELS, TRAINS, trainLength, type TrainModel } from "./models.ts"
 
 /**
  * Passengers wait this far off their line's centreline, m: behind the yellow line (0.45–0.65 m in from an edge 1.63–1.81 m off
@@ -100,9 +100,43 @@ export const spotAt = (index: number, s: number, off: number): Spot | undefined 
   return { pose: { x, y, angle: Ops.atan2(-ny, -nx) }, z: ground }
 }
 
+/** A walk is tried every this far for what stops it, m. */
+const WALK_STEP = 0.5
 /**
- * A spot for a passenger of station `index` to wait at, drawn about its middle (`WAIT_SPREAD`) where `free` lets it, `TRIES`
- * tries; undefined when none fits.
+ * The highest step up or down on a walk, m: a platform's edge over the ground beside it (0.72 m at most at a way off), never the
+ * drop off Arcola's platform (1.9 m) or off Sarzana's onto the road under the railway's bridge (6 m).
+ */
+const CLIMB = 1
+/** A walk keeps this far off every line's centreline on its level, m: clear of a train's side, where it stands at a door 2.04 m off. */
+const TRACK_CLEAR = 1.8
+
+/**
+ * Whether someone standing at `from` walks straight to `to`: clear of the walk walls, no step over `CLIMB`, and no track on their
+ * level, one on a bridge beside the platform too.
+ */
+const walks = ({ pose, z }: Spot, to: Vec2.Vec2): boolean => {
+  const steps = Math.max(1, Math.ceil(Ops.hypot(to.x - pose.x, to.y - pose.y) / WALK_STEP))
+  let at: Vec2.Vec2 = pose,
+    ground = z
+  for (let k = 1; k <= steps; k++) {
+    const next = {
+      x: pose.x + ((to.x - pose.x) * k) / steps,
+      y: pose.y + ((to.y - pose.y) * k) / steps,
+    }
+    if (!wayClear(at, next, ground)) return false
+    const under = footZ(next.x, next.y, ground)
+    if (Math.abs(under - ground) > CLIMB || !standClear(next, under)) return false
+    const tracks = linesNear(next.x, next.y, TRACK_CLEAR)
+    if (tracks.some(({ line, s }) => onOneLevel(pointAt(LINES[line]!, s).z, under))) return false
+    at = next
+    ground = under
+  }
+  return true
+}
+
+/**
+ * A spot for a passenger of station `index` to wait at, drawn about its middle (`WAIT_SPREAD`) where `free` lets it and from which
+ * it walks straight to the nearest door of a train stopped there, `TRIES` tries; undefined when none fits.
  */
 export const waitSpot = (
   random: Random.Random,
@@ -114,7 +148,8 @@ export const waitSpot = (
   for (let k = 0; k < TRIES; k++) {
     const s = Math.max(s0, Math.min(s1, mid + random.range(-WAIT_SPREAD, WAIT_SPREAD)))
     const spot = spotAt(index, s, random.range(...WAIT_OFF))
-    if (spot !== undefined && free(spot)) return spot
+    if (spot === undefined || !free(spot)) continue
+    if (stopDoors(index).every((doors) => walks(spot, nearestDoor(doors, spot.pose)))) return spot
   }
   return undefined
 }
@@ -136,10 +171,14 @@ export const behindLine = (index: number, x: number, y: number, off: number): Ve
   return { x: track.x + ((x - track.x) * off) / out, y: track.y + ((y - track.y) * off) / out }
 }
 
+/** A door's step out to the platform is tried every this far, m. */
+const DOOR_STEP = 0.1
+
 /**
  * Where someone steps out of a passenger door of a train of `model` (`motion`) standing at station `index`, or comes to get in:
- * `DOOR_GAP` m out from each door on the station's side that opens onto a platform people wait on there (a door past a narrow
- * platform's end opens over the rail bed, and stays shut), facing out, on the platform's top.
+ * on the platform's top, facing out, `DOOR_GAP` m out from each door on the station's side, or as little farther as the platform's
+ * edge lies, short of where people wait (`WAIT_OFF`; Pontremoli's edge is up to 2.6 m off the line). A door with no platform
+ * people wait on before it (one past a platform's end opens over the rail bed), or with a wall there, stays shut.
  */
 export const platformDoors = (
   index: number,
@@ -148,26 +187,52 @@ export const platformDoors = (
 ): ReadonlyArray<Spot> => {
   const { line, side } = MAP.railway.stations[index]!,
     { passengerDoor, width } = TRAINS[model],
-    out = width / 2 + DOOR_GAP
+    gap = width / 2 + DOOR_GAP
   return [passengerDoor, trainLength(model) - passengerDoor].flatMap((back) => {
     const at = pointAt(LINES[line]!, motion.s - motion.facing * back),
       nx = Ops.sin(at.angle) * side,
       ny = -Ops.cos(at.angle) * side
-    const x = at.x + nx * out,
-      y = at.y + ny * out
-    return onPlatform(index, x, y)
-      ? [{ pose: { x, y, angle: Ops.atan2(ny, nx) }, z: footZ(x, y, at.z) }]
-      : []
+    for (let out = gap; out < WAIT_OFF[0]; out += DOOR_STEP) {
+      const x = at.x + nx * out,
+        y = at.y + ny * out
+      if (!onPlatform(index, x, y)) continue
+      const z = footZ(x, y, at.z)
+      return standClear({ x, y }, z) ? [{ pose: { x, y, angle: Ops.atan2(ny, nx) }, z }] : []
+    }
+    return []
   })
+}
+
+/** The one of `doors` (one at least) nearest (x, y). */
+export const nearestDoor = (doors: ReadonlyArray<Spot>, { x, y }: Vec2.Vec2): Vec2.Vec2 =>
+  doors.reduce((a, b) =>
+    Ops.hypot(b.pose.x - x, b.pose.y - y) < Ops.hypot(a.pose.x - x, a.pose.y - y) ? b : a,
+  ).pose
+
+/** Per station, the doors that open on its platform for each train model stopped there running either way, filled in on first use. */
+const stops: Array<ReadonlyArray<ReadonlyArray<Spot>>> = []
+const stopDoors = (index: number): ReadonlyArray<ReadonlyArray<Spot>> => {
+  const station = MAP.railway.stations[index]!
+  return (stops[index] ??= TRAIN_MODELS.flatMap((model) =>
+    ([1, -1] as const).map((facing) => {
+      const s = stopPoint(station, facing, trainLength(model))
+      return platformDoors(
+        index,
+        { line: station.line, s, prev: s, v: 0, facing, power: 0, brake: 0 },
+        model,
+      )
+    }),
+  ))
 }
 
 /**
  * The way off a station's platform: along it to `via` (between the waiting spots and the track's far side, so it keeps to the
- * platform), and from there in a straight line clear of walk walls and of the track to the verge `side` (to the right of `edge`
- * a → b) of walk edge `edge`, which a walker then takes.
+ * platform), and from there in a straight line to `verge`, on the verge `side` (to the right of `edge` a → b) of walk edge `edge`,
+ * which a walker then takes. Both are walks clear of walls, tracks and drops (`walks`), the first from every door of a train there.
  */
 export interface Exit {
   readonly via: Vec2.Vec2
+  readonly verge: Vec2.Vec2
   readonly edge: number
   readonly side: number
 }
@@ -182,9 +247,9 @@ const EXIT_OFF = (WAIT_OFF[0] + WAIT_OFF[1]) / 2
 const exits: Array<Exit | null> = []
 
 /**
- * The shortest way off station `index`'s platform to a walk edge: from its middle along the platform to a way point and straight
- * on from there, clear of walls and track, to the nearest verge of the edge; undefined when no way point sees one (a station that
- * has no platform people wait on, as Gragnola's trains call along a walkway).
+ * The shortest way off station `index`'s platform to a walk edge: from its middle along the platform to a way point that a train's
+ * doors there reach, and straight on from there to the nearest verge of the edge; undefined when no way point has one, or no door
+ * opens there (a station that has no platform people wait on, as Gragnola's trains call along a walkway).
  */
 export const exitOf = (index: number): Exit | undefined => {
   if (exits[index] === undefined) exits[index] = findExit(index) ?? null
@@ -193,17 +258,21 @@ export const exitOf = (index: number): Exit | undefined => {
 
 const findExit = (index: number): Exit | undefined => {
   const { s0, s1 } = MAP.railway.stations[index]!,
-    middle = outFrom(index, (s0 + s1) / 2, EXIT_OFF)
-  const points: Array<{ readonly x: number; readonly y: number; readonly z: number }> = []
-  for (let s = s0; s <= s1; s += EXIT_STEP) {
-    const spot = spotAt(index, s, EXIT_OFF)
-    if (spot !== undefined) points.push({ ...spot.pose, z: spot.z })
-  }
+    mid = (s0 + s1) / 2,
+    middle = outFrom(index, mid, EXIT_OFF)
+  const stopped = stopDoors(index)
+  if (stopped.some((doors) => doors.length === 0)) return undefined
   let best: Exit | undefined,
     cost = Number.MAX_VALUE
-  for (const w of points) {
-    const along = Ops.hypot(w.x - middle.x, w.y - middle.y)
+  // From the middle out, so that the first ways found rule out most of the rest.
+  for (let k = 0; k * EXIT_STEP <= s1 - s0; k++) {
+    const point = spotAt(index, mid + (k % 2 === 0 ? k : -k - 1) * (EXIT_STEP / 2), EXIT_OFF)
+    if (point === undefined) continue
+    const w = point.pose,
+      along = Ops.hypot(w.x - middle.x, w.y - middle.y)
     if (along >= cost) continue
+    // Asked only for a way point that sees a verge.
+    let reached: boolean | undefined
     for (const edge of walkIndex.around(w.x, w.y, [0, EXIT_REACH])) {
       const lane = laneOf(edge, true),
         at = Math.max(0, Math.min(lane.length, alongLane(lane, w.x, w.y))),
@@ -214,10 +283,10 @@ const findExit = (index: number): Exit | undefined => {
         ((w.x - centre.x) * lane.rx + (w.y - centre.y) * lane.ry < 0 ? -1 : 1)
       const verge = lanePoint(lane, at, side),
         far = along + Ops.hypot(verge.x - w.x, verge.y - w.y)
-      if (far >= cost || ownSide(w, verge) !== verge) continue
-      const walls = wallsAlong("walk", w.x, w.y, verge.x - w.x, verge.y - w.y, PERSON_RADIUS, w.z)
-      if (crossesAny(walls, w, verge)) continue
-      best = { via: { x: w.x, y: w.y }, edge, side }
+      if (far >= cost || ownSide(w, verge) !== verge || !walks(point, verge)) continue
+      reached ??= stopped.flat().every((door) => walks(door, w))
+      if (!reached) break
+      best = { via: { x: w.x, y: w.y }, verge, edge, side }
       cost = far
     }
   }

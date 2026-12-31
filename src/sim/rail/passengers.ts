@@ -2,7 +2,8 @@
  * Passengers (`Passenger`; ./platforms.ts says where they stand and go): as many wait on a station's platform for its line's train
  * as the station's length and the hour call for, brought out of view round the player as people are; when an AI train dwells at
  * their station they walk to its nearest passenger door and get in, and when one comes to a stand there as many get off, who walk
- * off the platform to the street and on as walkers. Only AI trains open their doors: a train the player drives takes nobody on.
+ * off the platform to the street (`leaving`) and on as walkers. Only AI trains open their doors: a train the player drives takes
+ * nobody on.
  *
  * @module rail/passengers
  */
@@ -40,10 +41,13 @@ import {
   TrainMotion,
   type TrainMotionValue,
   TrainRun,
+  type TrainRunValue,
   Weather,
 } from "../schema.ts"
 import { romeDay } from "../sky/calendar.ts"
 import { pedestrian } from "../spawning.ts"
+import { GIVE_UP_STEPS } from "../systems/pedestrians.ts"
+import { LASTING } from "../systems/perceive.ts"
 import { FILL_NEAR, PEDESTRIANS } from "../systems/populate.ts"
 import { VIEW_REACH } from "../view.ts"
 import { HOLD_SPEED } from "./dynamics.ts"
@@ -53,6 +57,7 @@ import {
   type Exit,
   exitOf,
   middleOf,
+  nearestDoor,
   onPlatform,
   platformDoors,
   type Spot,
@@ -97,6 +102,9 @@ const waitBy = (station: number, at: Vec2.Vec2) => {
   return { mood: "wait", until: 0, fx: track.x, fy: track.y } as const
 }
 
+/** Walking straight to `at` on the way off a platform. */
+const leaveBy = (at: Vec2.Vec2) => ({ mood: "alight", until: 0, fx: at.x, fy: at.y }) as const
+
 /** A passenger of station `station` waiting at `spot` `when`, who leaves the platform by `exit` when it gives up. */
 const waiter = (random: Random.Random, when: When, station: number, spot: Spot, exit: Exit) =>
   Game.Command.extend(
@@ -107,7 +115,7 @@ const waiter = (random: Random.Random, when: When, station: number, spot: Spot, 
       waitBy(station, spot.pose),
       spot.z,
     ),
-    [Passenger, { station }],
+    [Passenger, { station, leaving: false }],
   )
 
 /** The `k`th of those getting off at `doors`, taking turns at them, one behind the other: where they stand, facing out. */
@@ -130,8 +138,48 @@ const offAt = (doors: ReadonlyArray<Spot>, k: number): Spot => {
 const same = (a: PedestrianValue, b: Omit<PedestrianValue, "blocked">) =>
   a.mood === b.mood && a.fx === b.fx && a.fy === b.fy
 
+/**
+ * Where someone leaving station `station`'s platform, now at `at` in the mood `was`, walks next: along it to the way off's way
+ * point, from there to the street's verge, and from the way point again after a reaction; `stuck` (behind someone standing in its
+ * way), it goes on from where it is. Undefined once at the verge, or carried off the platform by a reaction: it walks on as any
+ * walker.
+ */
+const onWayOff = (
+  station: number,
+  at: Vec2.Vec2,
+  was: PedestrianValue,
+  stuck: boolean,
+): Vec2.Vec2 | undefined => {
+  const exit = exitOf(station)
+  if (exit === undefined) return undefined
+  if (was.mood !== "alight") return onPlatform(station, at.x, at.y) ? exit.via : undefined
+  const to = { x: was.fx, y: was.fy }
+  if (Vec2.distance(at, to) >= ARRIVED && !stuck) return to
+  return to.x === exit.via.x && to.y === exit.via.y ? exit.verge : undefined
+}
+
 /** The stations' middles, where their passengers wait about. */
 const MIDDLES = MAP.railway.stations.map((_, index) => middleOf(index))
+
+const spawnsPassengers = Game.System.spawns(
+  Pedestrian,
+  Person,
+  Pose,
+  PrevPose,
+  Motion,
+  Route,
+  Footing,
+  Passenger,
+)
+
+/** The station an AI train stands at with its doors open at `step`: dwelling there, its doors not yet closing (`CLOSING`). */
+const openAt = (run: TrainRunValue, motion: TrainMotionValue, step: number): number | undefined =>
+  run.state === "dwell" &&
+  run.until - step > CLOSING &&
+  Math.abs(motion.v) < HOLD_SPEED &&
+  MAP.railway.stations[run.stop]?.line === motion.line
+    ? run.stop
+    : undefined
 
 /** A train calling at a station: where it stands and its model, which place its doors. */
 interface Calling {
@@ -143,10 +191,11 @@ interface Calling {
  * Each step, after `Perceive` (whose reactions take a passenger's mood first), passengers act on their station's train: while an
  * AI train dwells standing at their station with its doors open (`CLOSING`), those waiting walk to its nearest passenger door on
  * the platform's side and get in there (despawned); with the doors shut or the train gone, those on their way step back behind
- * the yellow line (`WAIT_OFF`) and wait there. A passenger whose reaction has run out waits again on its platform, or, carried
- * off it, leaves as a walker (no longer a `Passenger`), as does one knocked down. When an AI train comes to a stand at a station
- * whose middle lies within `PEDESTRIANS.despawn` of the player (`DoorsOpen`), as many as would wait there (`waitingAt`) step
- * out at its doors and walk along the platform to its way off, then on as walkers; at a station with no way off nobody waits or
+ * the yellow line (`WAIT_OFF`) and wait there. When an AI train comes to a stand at a station whose middle lies within
+ * `PEDESTRIANS.despawn` of the player (`DoorsOpen`), as many as would wait there (`waitingAt`) step out at its doors, `leaving`:
+ * they walk the way off to the street (`onWayOff`), then on as walkers, no longer a `Passenger`; so does one knocked down there,
+ * once up. A passenger whose reaction has run out does again on its platform what it did, or, carried off it, walks on as a walker;
+ * one a wall stops for `GIVE_UP_STEPS` waits where it is, or, leaving, walks on. At a station with no way off nobody waits or
  * gets off. A train's doors and a station's way off are worked out only there and at the stations of passengers, near the
  * player, so the ground they read lies within the tiles in memory (`STEP_REACH`).
  */
@@ -180,8 +229,9 @@ export const Passengers = Game.System(
     },
     events: { doors: Game.System.thisTick(Game.System.readEvent(DoorsOpen)) },
     commands: Game.System.commands(
-      Game.System.spawns(Pedestrian, Person, Pose, PrevPose, Motion, Route, Footing),
+      spawnsPassengers,
       Game.System.despawns(Pedestrian),
+      Game.System.inserts(Passenger),
       Game.System.removes(Passenger),
     ),
   },
@@ -194,16 +244,9 @@ export const Passengers = Game.System(
       const run = data.run.get(),
         motion = data.motion.get(),
         { model } = data.train.get(),
-        station = MAP.railway.stations[run.stop]
+        station = openAt(run, motion, step)
       trains.set(entity.id, { motion, model })
-      if (
-        run.state !== "dwell" ||
-        run.until - step <= CLOSING ||
-        Math.abs(motion.v) >= HOLD_SPEED ||
-        station?.line !== motion.line
-      )
-        continue
-      standing.set(run.stop, { motion, model })
+      if (station !== undefined) standing.set(station, { motion, model })
     }
     // The open doors at a passenger's station, each station's worked out once.
     const open = new Map<number, ReadonlyArray<Spot>>()
@@ -214,10 +257,6 @@ export const Passengers = Game.System(
       open.set(station, doors)
       return doors.length > 0 ? doors : undefined
     }
-    const nearest = (doors: ReadonlyArray<Spot>, at: Vec2.Vec2) =>
-      doors.reduce((a, b) =>
-        Vec2.distanceSquared(b.pose, at) < Vec2.distanceSquared(a.pose, at) ? b : a,
-      ).pose
     for (const { entity, data } of queries.peds.each()) {
       const at = data.pose.get(),
         was = data.ped.get(),
@@ -225,31 +264,38 @@ export const Passengers = Game.System(
       const set = (next: Omit<PedestrianValue, "blocked">) => {
         if (!same(was, next)) data.ped.set({ ...next, blocked: 0 })
       }
-      if (passenger === undefined) {
-        if (was.mood === "alight" && Vec2.distance(at, { x: was.fx, y: was.fy }) < ARRIVED)
-          set({ mood: "walk", until: 0, fx: at.x, fy: at.y })
-        continue
-      }
-      const { station } = passenger
-      if (data.down.present || data.dead.present) {
+      if (passenger === undefined) continue
+      const { station, leaving } = passenger
+      if (data.dead.present) {
         commands.remove(entity, Passenger)
         continue
       }
-      const doors = was.mood === "wait" || was.mood === "board" ? doorsOf(station) : undefined
+      if (data.down.present) {
+        if (!leaving) commands.insert(entity, [Passenger, { station, leaving: true }])
+        continue
+      }
+      if (!LASTING.has(was.mood)) continue
+      const stuck = was.blocked > GIVE_UP_STEPS
+      if (leaving) {
+        const next = onWayOff(station, at, was, stuck)
+        if (next === undefined) {
+          commands.remove(entity, Passenger)
+          set({ mood: "walk", until: 0, fx: at.x, fy: at.y })
+        } else set(leaveBy(next))
+        continue
+      }
+      const doors = was.mood === "walk" ? undefined : doorsOf(station)
       if (was.mood === "walk") {
         // A reaction has run out: on its platform it waits again, carried off it it gives up and walks on.
         if (onPlatform(station, at.x, at.y)) set(waitBy(station, at))
         else commands.remove(entity, Passenger)
-      } else if (was.mood === "wait" && doors !== undefined) {
-        const door = nearest(doors, at)
-        set({ mood: "board", until: 0, fx: door.x, fy: door.y })
-      } else if (was.mood === "board") {
+      } else if (was.mood === "board" || doors !== undefined) {
         // To its door, or, with the doors shut, back behind the yellow line to wait for the next train.
         const goal =
           doors === undefined
             ? behindLine(station, at.x, at.y, WAIT_OFF[0] + ARRIVED)
-            : nearest(doors, at)
-        if (Vec2.distance(at, goal) >= ARRIVED)
+            : nearestDoor(doors, at)
+        if (Vec2.distance(at, goal) >= ARRIVED && !(stuck && doors === undefined))
           set({ mood: "board", until: 0, fx: goal.x, fy: goal.y })
         else if (doors === undefined) set(waitBy(station, at))
         else commands.despawn(entity)
@@ -274,12 +320,15 @@ export const Passengers = Game.System(
       for (let k = 0; k < waitingAt(station, when, sky); k++) {
         const { pose, z } = offAt(doors, k)
         commands.spawn(
-          pedestrian(
-            passengerLook(random, when),
-            pose,
-            leaving(random, exit),
-            { mood: "alight", until: 0, fx: exit.via.x, fy: exit.via.y },
-            z,
+          Game.Command.extend(
+            pedestrian(
+              passengerLook(random, when),
+              pose,
+              leaving(random, exit),
+              leaveBy(exit.via),
+              z,
+            ),
+            [Passenger, { station, leaving: true }],
           ),
         )
       }
@@ -295,32 +344,38 @@ interface Hour {
 
 /**
  * Up to `slots` passengers to bring out `band` m from the player at `at`, at the stations whose waiting falls short of what their
- * length, the hour and the weather call for (`waitingAt`), `out` already waiting there by station, and no more than `MOST` in
- * all; each spot `VENUE_CLEAR` m clear of anyone standing at `stood` and of each other.
+ * length, the hour and the weather call for (`waitingAt`) and no train stands with its doors `open` (they would get straight in,
+ * and others after them), `out` already waiting there by station, and no more than `MOST` in all; each spot `VENUE_CLEAR` m clear of anyone standing at `stood` and of each other.
  */
 const placePassengers = (
   random: Random.Random,
   at: Vec2.Vec2,
   band: readonly [number, number],
   { when, sky }: Hour,
+  open: ReadonlySet<number>,
   out: ReadonlyMap<number, number>,
   slots: number,
   stood: ReadonlyArray<Vec2.Vec2>,
 ) => {
   const placed: Array<ReturnType<typeof waiter>> = [],
     taken = [...stood]
-  const clear = ({ pose }: Spot) =>
-    taken.every((q) => Vec2.distanceSquared(q, pose) >= VENUE_CLEAR * VENUE_CLEAR)
+  const clear = ({ pose }: Spot) => {
+    const away = Vec2.distance(pose, at)
+    return (
+      away >= band[0] &&
+      away <= band[1] &&
+      taken.every((q) => Vec2.distanceSquared(q, pose) >= VENUE_CLEAR * VENUE_CLEAR)
+    )
+  }
   let all = [...out.values()].reduce((a, b) => a + b, 0)
   MIDDLES.forEach((middle, station) => {
-    if (Vec2.distance(middle, at) > band[1] + WAIT_REACH) return
+    if (open.has(station) || Vec2.distance(middle, at) > band[1] + WAIT_REACH) return
     const exit = exitOf(station)
     if (exit === undefined) return
     for (let n = out.get(station) ?? 0; n < waitingAt(station, when, sky); n++) {
       if (placed.length >= slots || all >= MOST) return
-      const spot = waitSpot(random, station, clear),
-        away = spot === undefined ? 0 : Vec2.distance(spot.pose, at)
-      if (spot === undefined || away < band[0] || away > band[1]) continue
+      const spot = waitSpot(random, station, clear)
+      if (spot === undefined) continue
       placed.push(waiter(random, when, station, spot, exit))
       taken.push(spot.pose)
       all++
@@ -329,22 +384,11 @@ const placePassengers = (
   return placed
 }
 
-const spawnsPassengers = Game.System.spawns(
-  Pedestrian,
-  Person,
-  Pose,
-  PrevPose,
-  Motion,
-  Route,
-  Footing,
-  Passenger,
-)
-
 /**
  * Every half second, the stations round the player keep as many passengers waiting as their length, the hour and the weather
  * call for (`waitingAt`), at most `MOST` in all: brought out `PER_TICK` a half second, out of view (`VIEW_REACH`) and within
  * `PEDESTRIANS.despawn`, beyond which `Populate` takes them away as it does everyone, each `VENUE_CLEAR` m clear of anyone
- * standing. When the count falls, as the hour passes or the rain comes, those out of view go home, the farthest first, as parties
+ * standing, and none while a train stands there with its doors open. Those leaving a platform count for none waiting. When the count falls, as the hour passes or the rain comes, those out of view go home, the farthest first, as parties
  * do (`partiesHome`); in view they wait on. They count for no residents out (`peopleOut`).
  */
 export const PopulatePlatforms = Game.System(
@@ -355,6 +399,9 @@ export const PopulatePlatforms = Game.System(
       peds: Game.Query({
         selection: { pose: Game.Query.read(Pose), passenger: Game.Query.optional(Passenger) },
         with: [Pedestrian],
+      }),
+      trains: Game.Query({
+        selection: { run: Game.Query.read(TrainRun), motion: Game.Query.read(TrainMotion) },
       }),
     },
     resources: {
@@ -375,7 +422,7 @@ export const PopulatePlatforms = Game.System(
       byStation = new Map<number, Array<Member>>()
     for (const { entity, data } of peds) {
       const passenger = data.passenger.value()
-      if (passenger === undefined) continue
+      if (passenger === undefined || passenger.leaving) continue
       const members = byStation.get(passenger.station) ?? []
       byStation.set(passenger.station, members)
       const away = Vec2.distanceSquared(data.pose.get(), at)
@@ -396,12 +443,19 @@ export const PopulatePlatforms = Game.System(
     for (const { entity, data } of peds)
       if (home.has(entity.id)) commands.despawn(entity)
       else stood.push(data.pose.get())
+    const { step } = resources.time.get(),
+      open = new Set<number>()
+    for (const { data } of queries.trains.each()) {
+      const station = openAt(data.run.get(), data.motion.get(), step)
+      if (station !== undefined) open.add(station)
+    }
     const band = [VIEW_REACH, PEDESTRIANS.despawn] as const
     for (const draft of placePassengers(
       Random.draw(resources.rng),
       at,
       band,
       hour,
+      open,
       out,
       PER_TICK,
       stood,
@@ -435,6 +489,7 @@ export const FillPlatforms = Game.System(
       at,
       [FILL_NEAR, PEDESTRIANS.despawn],
       { when: romeDay(resources.clock.get().seconds), sky: resources.weather.get() },
+      new Set(),
       new Map(),
       MOST,
       [],

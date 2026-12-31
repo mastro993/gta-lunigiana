@@ -506,7 +506,8 @@ export const Pedestrians = Game.System(
         mood = { ...mood, blocked: 0 }
       } else if (mood.mood === "board" || mood.mood === "alight") {
         velocity = walkTo({ x: mood.fx, y: mood.fy })
-        mood = { ...mood, blocked: 0 }
+        const stuck = Ops.hypot(motion.vx, motion.vy) < PROGRESS * Vec2.length(velocity)
+        mood = { ...mood, blocked: stuck ? mood.blocked + 1 : 0 }
       } else {
         velocity = Vec2.moveToward({ x: motion.vx, y: motion.vy }, Vec2.zero, STOP * dt)
         face = toward

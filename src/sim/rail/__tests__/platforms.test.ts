@@ -87,30 +87,57 @@ test("platforms: a passenger waits behind the yellow line on the station's platf
   }
 })
 
-test("platforms: a train standing at Monzone opens the passenger door 11.75 m behind a nose that reaches its platform, not the one past its end", () => {
+/** The doors a train running `facing` opens at station `index`, stopped there. */
+const doorsAt = (index: number, facing: 1 | -1) => {
+  const s = stopOf(index, facing)
+  return platformDoors(
+    index,
+    { line: MAP.railway.stations[index]!.line, s, prev: s, v: 0, facing, power: 0, brake: 0 },
+    "atr220",
+  )
+}
+/** The station of `name` on line `on` (an index into `MAP.railway.stations`). */
+const stationOn = (name: string, on: number) =>
+  MAP.railway.stations.findIndex((st) => st.name === name && st.line === on)
+
+test("platforms: a train standing at Monzone opens its two passenger doors, 11.75 m behind each nose, onto the platform", () => {
   const { width, passengerDoor } = TRAINS.atr220
   for (const facing of [1, -1] as const) {
-    const s = stopOf(station, facing)
-    const doors = platformDoors(
-      station,
-      { line: line.index, s, prev: s, v: 0, facing, power: 0, brake: 0 },
-      "atr220",
-    )
-    // Monzone's platform on the station's side is shorter than the 32 m between the doors about its middle.
-    assert.equal(doors.length, 1)
-    const door = doors[0]!,
-      backs = [passengerDoor, trainLength("atr220") - passengerDoor].map((back) =>
-        pointAt(line, s - facing * back),
-      )
-    assert.ok(
-      backs.some(
-        (at) =>
-          Math.abs(Ops.hypot(door.pose.x - at.x, door.pose.y - at.y) - (width / 2 + 0.6)) < 1e-9,
-      ),
-    )
-    assert.ok(
-      offLine(door.pose.x, door.pose.y) > 0 && onPlatform(station, door.pose.x, door.pose.y),
-    )
+    const s = stopOf(station, facing),
+      doors = doorsAt(station, facing)
+    assert.equal(doors.length, 2)
+    for (const [k, back] of [passengerDoor, trainLength("atr220") - passengerDoor].entries()) {
+      const { x, y } = doors[k]!.pose,
+        at = pointAt(line, s - facing * back),
+        out = Ops.hypot(x - at.x, y - at.y)
+      // 0.6 m off its side, or at the platform's edge where that lies farther out.
+      assert.ok(out >= width / 2 + 0.6 - 1e-9 && out < WAIT_OFF[0], `${out} m off the line`)
+      assert.ok(offLine(x, y) > 0 && onPlatform(station, x, y))
+    }
+  }
+})
+
+// Regression: Pontremoli's edge lies 2.1–2.6 m off its lines, so no door ever opened there and its passengers waited for good.
+test("platforms: doors open across the gap to Pontremoli's platform; one past the end of Filattiera's, over the rail bed, stays shut", () => {
+  for (const on of [1, 4, 6])
+    for (const facing of [1, -1] as const) {
+      assert.equal(doorsAt(stationOn("Pontremoli", on), facing).length, 2)
+      assert.equal(doorsAt(stationOn("Filattiera", on), facing).length, 1)
+    }
+})
+
+// Regression: the ways off led over Sarzana's next track and through its bridge, down a 1.9 m drop at Arcola and through a wall
+// along Pontremoli's platform on line 2.
+test("platforms: no way off leads across a track on a bridge, down a drop or through a wall, and nobody waits there", () => {
+  for (const [name, on] of [
+    ["Sarzana", 1],
+    ["Sarzana", 4],
+    ["Arcola", 4],
+    ["Pontremoli", 2],
+  ] as const) {
+    const index = stationOn(name, on)
+    assert.equal(exitOf(index), undefined, `${name} on line ${on}`)
+    assert.equal(waitingAt(index, romeDay(BUSIEST), FINE), 0)
   }
 })
 

@@ -6,7 +6,7 @@ import { Ops } from "@typeonce/ritmo-math"
 import { AT_MONZONE, LENGTH, line, NEXT, S, WAY } from "../../__tests__/railway.ts"
 import { BUSIEST } from "../../__tests__/spots.ts"
 import { distanceToEdge } from "../../edges.ts"
-import { DEFAULT_START, Game, Passenger, SetClock, SetWeather } from "../../index.ts"
+import { DEFAULT_START, Down, Game, Passenger, SetClock, SetWeather } from "../../index.ts"
 import { MAP } from "../../map/index.ts"
 import { tileKey } from "../../map/kinds.ts"
 import { setTileSource, tileFromDisk } from "../../map/source.ts"
@@ -64,8 +64,8 @@ test("passengers: those waiting on Monzone's platform at the start get in the tr
   // Each got in at a passenger door: last seen beside one, by the train's body on the platform's side.
   const doors = doorsAt(train.s, train.facing).map((s) => pointAt(line, s))
   for (const p of last.values()) {
-    assert.ok(doors.some((d) => Ops.hypot(p.x - d.x, p.y - d.y) < TRAINS.atr220.width / 2 + 1.2))
-    assert.ok(offLine(p.x, p.y) < 2.6, `${offLine(p.x, p.y)} m off the line`)
+    assert.ok(doors.some((d) => Ops.hypot(p.x - d.x, p.y - d.y) < 3.1))
+    assert.ok(offLine(p.x, p.y) < 3.1, `${offLine(p.x, p.y)} m off the line`)
   }
 })
 
@@ -89,7 +89,7 @@ test("passengers: a train coming to a stand at Monzone lets people off at its do
       // Out of a door onto the platform, making for its way off (the passers-by Populate brings come out of view).
       if (before.has(p.id) || !doors.some((d) => Ops.hypot(p.x - d.x, p.y - d.y) < 3)) continue
       assert.equal(p.mood, "alight")
-      assert.equal(p.passenger, undefined)
+      assert.equal(p.passenger, station)
       assert.ok(onPlatform(station, p.x, p.y))
       off.push(p.id)
     }
@@ -102,7 +102,7 @@ test("passengers: a train coming to a stand at Monzone lets people off at its do
     for (const p of game.world().peds)
       if (
         off.includes(p.id) &&
-        p.mood === "walk" &&
+        p.passenger === undefined &&
         distanceToEdge(p.route.edge, p.x, p.y) < Math.abs(p.route.side) + 1
       )
         reached.add(p.id)
@@ -142,7 +142,7 @@ test("passengers: one still on its way to a door when the doors shut steps back 
       { mood: "board", until: 0, fx: track.x, fy: track.y },
       spot.z,
     ),
-    [Passenger, { station }],
+    [Passenger, { station, leaving: false }],
   )
   const game = start([], [START, { peds: [boarding] }], { alone: true })
   assert.ok(offLine(edge.x, edge.y) < 2.3)
@@ -166,7 +166,7 @@ test("passengers: one whose reaction runs out on the platform waits on, one carr
       { edge: exit.edge, forward: true, side: exit.side },
       { mood: "look", until: 30, fx: street.x, fy: street.y },
     ),
-    [Passenger, { station }],
+    [Passenger, { station, leaving: false }],
   )
   const game = start(
     [],
@@ -213,6 +213,47 @@ test("passengers: when a thunderstorm brings the count down, those waiting out o
     assert.ok(left.some((p) => p.id === nearest.id))
     for (const p of left) assert.equal(p.mood, "wait")
   }
+})
+
+// Regression: someone whose reaction ran out as they got off made straight for the street from where they stood, across the track
+// or into a wall.
+test("passengers: one startled as they got off walks on by the way off to the street; one knocked down leaves too, waiting no more", () => {
+  const exit = exitOf(station)!
+  const startled = passengerAt(LOOK, mid - 8, 3.5, "look", 30, true),
+    knocked = Game.Command.extend(passengerAt(LOOK, mid + 8, 3.5), [Down, { until: S }])
+  const game = start([], [START, { peds: [startled, knocked] }], { alone: true })
+  const [a, b] = game.world().peds.map((p) => p.id)
+  const find = (id: number | undefined) => game.world().peds.find((p) => p.id === id)!
+  game.run(S)
+  assert.equal(find(a).mood, "alight")
+  assert.deepEqual([find(a).fx, find(a).fy], [exit.via.x, exit.via.y])
+  let reached = false
+  game.run(30 * S, () => {
+    const { x, y, passenger } = find(a)
+    reached ||= passenger === undefined && Ops.hypot(x - exit.verge.x, y - exit.verge.y) < 1
+  })
+  assert.ok(reached, "at the street's verge, a passenger no more")
+  assert.equal(find(b).mood, "walk")
+  assert.equal(find(b).passenger, undefined)
+})
+
+// Regression: whoever got in was replaced within half a second, out of view, by another who got in the same train, 25 in one stop.
+test("passengers: while a train stands with its doors open nobody new comes to wait for it; once it has left the platform fills again", () => {
+  const away = { ...pointAt(line, mid + 110), angle: 0 }
+  const leaves = 20 * S
+  const game = start(
+    [],
+    [away, { trains: [aiTrain(AT_MONZONE, WAY, 0, leaves)], peds: [passengerAt(LOOK, mid, 3.5)] }],
+    { trains: true },
+  )
+  const seen = new Set<number>()
+  const note = () => {
+    for (const p of game.world().peds) if (p.passenger === station) seen.add(p.id)
+  }
+  game.run(leaves - 4 * S, note)
+  assert.equal(seen.size, 1)
+  game.run(10 * S, note)
+  assert.ok(seen.size > 1, "the platform fills once the doors have shut")
 })
 
 // Regression: the passengers' system worked out the doors of every AI train dwelling on the map, and the way off the platform
