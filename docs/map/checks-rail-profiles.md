@@ -226,7 +226,7 @@ of paths (1442543982 over 1442544012 and over 1442547826) and, within the bus's 
 Fossa Maestra's bank (326011444) clears, as the canal beside it keeps the path from dipping under
 the deck (issue #20, [Profiles: paths and steps](profiles-paths.md#approaches-to-decks-and-bores)),
 and `levels.map-test.ts` lists no crossing of the coast. The knot by Aulla it listed, the footway
-1311831119 over the tunnel 1311831121, clears ([Micro-mapped knots break the level rule](limits-edges-villages.md#micro-mapped-knots-break-the-level-rule)). Issue
+1311831119 over the tunnel 1311831121, clears ([The order of the fits](profiles-paths.md#the-order-of-the-fits)). Issue
 #20's build left more short on Lunigiana, listed by the user's choice after three rounds of fixes;
 each clears since (issues #244 and #247), so `KNOWN.lunigiana` lists none of them. The bus's reach
 (issue #174) adds one, still over the 2 m rule but within the 0.5 m margin where the bus's end

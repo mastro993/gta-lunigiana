@@ -19,12 +19,12 @@ const at8 = (month: number, day: number, utcHour: number) =>
   Date.UTC(2027, month - 1, day, utcHour) / 1000
 
 // Map check (pnpm test:map), issue #23's acceptance: Monte Alto's north face shows snow in the snow
-// season. A new game takes the season's snow line for its start day (`initialWeather`), which
-// whitens Monte Alto's north face from about 26 October to 28 April; on `DEFAULT_START`'s 22 October
-// it stands at 2222 m, over Monte Alto's 1899 m, so the user chose to check the season rather than
-// the default start (2026-12-08). The face is every 4 m node within 500 m north of the summit's
-// OSM node, a share of it holding more than half a cover: 22,107 of 24,664 on 15 January and 22,083
-// on 1 March, none on 15 July (the build of 2026-12-09).
+// season. A new game takes the season's snow line for its start day (`initialWeather`), which with
+// the day's snow aspect whitens over half of Monte Alto's north face from 1 November to 22 April (some
+// of it from 24 October to 29 April); on `DEFAULT_START`'s 22 October it stands at 2226 m, over Monte
+// Alto's 1899 m, so the user chose to check the season rather than the default start (2026-12-08). The face is every 4 m node within 500 m north of the summit's
+// OSM node, a share of it holding more than half a cover: 22,107 of 24,664 on 15 January and on 1
+// March, none on 15 July (the build 3d7d0e1fb148e480).
 test("season snow: a new game in the snow season whitens Monte Alto's north face, a summer one leaves it bare", () => {
   const peak = MAP.pois.find((p) => p.kind === "natural=peak" && p.name === "Monte Alto")
   assert.ok(peak !== undefined, "Monte Alto's OSM node")

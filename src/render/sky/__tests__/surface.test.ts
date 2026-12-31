@@ -61,7 +61,7 @@ import {
   type Variant,
   weatherMaterial,
 } from "../surface.ts"
-import { SKY_UNIFORMS, TIME_WRAP } from "../uniforms.ts"
+import { SKY_UNIFORMS } from "../uniforms.ts"
 
 /** A fresh copy of three's Lambert program source, as `onBeforeCompile` receives it. */
 const lambert = () => ({
@@ -732,10 +732,7 @@ const wind = (() => {
     v,
     "float lag = @ * weatherLattice(floor(root.xz)) - @ * dot(root, uDownwind) + uGustShift;",
   )
-  const [first, second, ratio] = held(
-    v,
-    "float gust = uSwayLean + sin(uTime * @ + lag) + 0.5 * sin(uTime * @ + @ * lag);",
-  )
+  const [ratio] = held(v, "float gust = uSwayLean + sin(lag) + 0.5 * sin(@ * lag);")
   const [evergreen, bare] = held(
     v,
     "bends = seasonKind() == 0 ? @ : seasonInLeaf() || seasonMarcescent() ? 1.0 : @;",
@@ -760,22 +757,20 @@ const wind = (() => {
       u.uGustShift.value
     )
   }
-  /** The gust at a tree rooted at `root` at sim time `t`, in sway amplitudes. */
-  const gust = (root: Root, t: number): number => {
+  /** The gust at a tree rooted at `root`, in sway amplitudes. */
+  const gust = (root: Root): number => {
     const l = lag(root)
-    return u.uSwayLean.value + Math.sin(t * first! + l) + 0.5 * Math.sin(t * second! + ratio! * l)
+    return u.uSwayLean.value + Math.sin(l) + 0.5 * Math.sin(ratio! * l)
   }
   return {
-    /** The first gust's angular frequency, rad/s. */
-    first: first!,
+    /** The second gust's turns for each of the first's. */
+    ratio: ratio!,
     lag,
     gust,
-    /** The whole texels a vertex of weight `bend` of the tree at `root` moves along the camera's right at sim time `t`. */
-    texels: (root: Root, wears: Wears, bend: number, t: number): number => {
+    /** The whole texels a vertex of weight `bend` of the tree at `root` moves along the camera's right. */
+    texels: (root: Root, wears: Wears, bend: number): number => {
       const bends = wears.evergreen ? evergreen! : wears.inLeaf || wears.marcescent ? 1 : bare!
-      return Math.floor(
-        u.uSway.value * bends * bend * gust(root, t) * u.uTexelsPerMetre.value + 0.5,
-      )
+      return Math.floor(u.uSway.value * bends * bend * gust(root) * u.uTexelsPerMetre.value + 0.5)
     },
     /** How the model's vertex moves for a move `w` (three space) of its tree of instance matrix `matrix`. */
     inModel: (matrix: Matrix4, w: Vector3): Vector3 => {
@@ -792,7 +787,7 @@ const wind = (() => {
 test("a crown bends with its height in the tree, each vertex by whole texels along the camera's right: none up to the crown's base, most at its top", () => {
   const right = viewAxes(0).right,
     tpm = 8
-  applySurface({ ...calm, wind: { x: 3, y: -24 }, viewRight: right, texelsPerMetre: tpm })
+  const gale = { ...calm, wind: { x: 3, y: -24 }, viewRight: right, texelsPerMetre: tpm }
   // A turned crown leaning 4°, taller than it is wide, its trunk cut 1.4 crown heights down (`TRUNK_CODE`).
   const root = { x: 812.4, y: 230, z: -5120.7 },
     matrix = new Matrix4().compose(
@@ -803,16 +798,18 @@ test("a crown bends with its height in the tree, each vertex by whole texels alo
     linear = new Matrix3().setFromMatrix4(matrix)
   let sheared = 0,
     reach = 0
-  for (let t = 0; t < 60; t += 0.25) {
+  // 240 moments of the front, a quarter of a second apart in a wind of 10.8 m/s.
+  for (let shift = 0; shift < 102; shift += 0.425) {
+    applySurface({ ...gale, gustShift: shift })
     let below = 0
     for (let k = 0; k <= 10; k++) {
       const bend = k / 10,
-        texels = wind.texels(root, IN_LEAF, bend, t)
+        texels = wind.texels(root, IN_LEAF, bend)
       assert.ok(Number.isInteger(texels), `${texels}`)
       if (k === 0) assert.equal(texels, 0, "the trunk under the crown's base stays put")
       assert.ok(
         Math.abs(texels) >= Math.abs(below) && texels * below >= 0,
-        `t ${t}: bend ${bend} moves ${texels} texels, ${below} below it`,
+        `front at ${shift} rad: bend ${bend} moves ${texels} texels, ${below} below it`,
       )
       // Moved in the model's frame through the leaning, stretched axes, the vertex moves in the world along the right alone.
       const along = right.clone().multiplyScalar(texels / tpm)
@@ -820,21 +817,23 @@ test("a crown bends with its height in the tree, each vertex by whole texels alo
       assert.ok(moved.distanceTo(along) < 1e-9, `${moved.toArray()} vs ${along.toArray()}`)
       below = texels
     }
-    if (wind.texels(root, IN_LEAF, 0.5, t) !== wind.texels(root, IN_LEAF, 1, t)) sheared++
-    reach = Math.max(reach, Math.abs(wind.texels(root, IN_LEAF, 1, t)))
+    if (wind.texels(root, IN_LEAF, 0.5) !== wind.texels(root, IN_LEAF, 1)) sheared++
+    reach = Math.max(reach, Math.abs(wind.texels(root, IN_LEAF, 1)))
   }
   assert.ok(sheared > 60, `the crown shears, not moves whole: ${sheared} of 240 moments`)
   assert.ok(reach >= 6, `the top moves up to ${reach} texels in a gale`)
 })
 
 test("an evergreen bends half as far as a broadleaf in leaf, a bare deciduous tree's branches half as far again, a marcescent oak in its dead leaves as in leaf", () => {
-  applySurface({ ...calm, wind: { x: -16, y: -16 }, texelsPerMetre: 12 })
+  const storm = { ...calm, wind: { x: -16, y: -16 }, texelsPerMetre: 12 }
   const root = { x: -412.9, y: 95, z: -438.1 }
-  /** The most texels the top of a tree wearing `wears` moves over the time wrap. */
+  /** The most texels the top of a tree wearing `wears` moves as the front's phase runs through 6000 steps of 0.17 rad. */
   const most = (wears: Wears) => {
     let out = 0
-    for (let t = 0; t < TIME_WRAP; t += 0.1)
-      out = Math.max(out, Math.abs(wind.texels(root, wears, 1, t)))
+    for (let k = 0; k < 6000; k++) {
+      applySurface({ ...storm, gustShift: k * 0.17 })
+      out = Math.max(out, Math.abs(wind.texels(root, wears, 1)))
+    }
     return out
   }
   const broadleaf = most(IN_LEAF)
@@ -842,11 +841,15 @@ test("an evergreen bends half as far as a broadleaf in leaf, a bare deciduous tr
   assert.ok(Math.abs(most(EVERGREEN) - broadleaf / 2) <= 1, `${most(EVERGREEN)} vs ${broadleaf}`)
   assert.ok(Math.abs(most(BARE) - 1.5 * broadleaf) <= 1, `${most(BARE)} vs ${broadleaf}`)
   assert.equal(most(DEAD_LEAVES), broadleaf)
-  for (let t = 0; t < 60; t += 0.1) {
+  for (let k = 0; k < 600; k++) {
+    applySurface({ ...storm, gustShift: k * 0.17 })
     const [evergreen, inLeaf, bare] = [EVERGREEN, IN_LEAF, BARE].map((w) =>
-      Math.abs(wind.texels(root, w, 1, t)),
+      Math.abs(wind.texels(root, w, 1)),
     )
-    assert.ok(evergreen! <= inLeaf! && inLeaf! <= bare!, `t ${t}: ${evergreen} ${inLeaf} ${bare}`)
+    assert.ok(
+      evergreen! <= inLeaf! && inLeaf! <= bare!,
+      `step ${k}: ${evergreen} ${inLeaf} ${bare}`,
+    )
   }
 })
 
@@ -866,56 +869,81 @@ test("trees bend only in wind, a storm harder than the old 0.12 m that moved a w
   }
 })
 
-test("a gust rolls downwind across the woods: a tree further downwind meets it later, as a front 40 m long, and a tree across the wind about with it", () => {
-  const STEP = 0.05,
-    N = Math.round(TIME_WRAP / STEP)
-  const series = (root: Root) =>
-    Float64Array.from({ length: N }, (_, i) => wind.gust(root, i * STEP))
-  /** How long after the tree at `a` the tree at `b` meets the same gusts, s: the lag within ±4 s that matches them best over the wrap. */
-  const lagOf = (a: Root, b: Root): number => {
-    const [sa, sb] = [series(a), series(b)]
-    let best = -Infinity,
-      at = 0
-    for (let l = -80; l <= 80; l++) {
-      let sum = 0
-      for (let i = 0; i < N; i++) sum += sa[i]! * sb[(i + l + N) % N]!
-      if (sum > best) [best, at] = [sum, l]
-    }
-    return at * STEP
-  }
-  // Half the jitter's turn either way on the first gust, s, at most.
-  const JITTER = 0.75
-  const period = (2 * Math.PI) / wind.first
-  for (const [wx, wy] of [
-    [0, -12],
-    [9, 9],
+test("a gust rolls downwind across the woods at the wind's speed: a tree further downwind meets it later by its distance over the wind's speed, in a breeze and in a gale, and a tree across the wind about with it", () => {
+  // Each tree meets the front up to the jitter's turn early or late: 0.6 rad of the first gust either way, 2 × 3.8 m of its 40 m.
+  const JITTER = 7.7
+  for (const [speed, angle] of [
+    [4, 1.9],
+    [12, -Math.PI / 2],
+    [24, Math.PI / 4],
   ] as const) {
-    applySurface({ ...calm, wind: { x: wx, y: wy } })
+    const w = { x: speed * Math.cos(angle), y: speed * Math.sin(angle) }
     // Downwind in three space: x east, z south.
-    const speed = Math.hypot(wx, wy),
-      dx = wx / speed,
-      dz = -wy / speed
-    const at = (down: number, across: number) => ({
-      x: 2364.3 + down * dx - across * dz,
-      y: 412,
-      z: -5129.6 + down * dz + across * dx,
-    })
-    const lags = [10, 20, 30].map((m) => lagOf(at(0, 0), at(m, 0)))
+    const dx = Math.cos(angle),
+      dz = -Math.sin(angle)
+    const at = (down: number, across: number) =>
+      new Vector3(2364.3 + down * dx - across * dz, 412, -5129.6 + down * dz + across * dx)
+    const trees = [at(0, 0), at(10, 0), at(20, 0), at(30, 0), at(-20, 0), at(0, 20)]
+    // 30 turns of the first gust at this wind (its 40 m over the wind's speed), 100 steps a turn.
+    const front: GustFront = { downwind: new Vector3(), shift: 0 },
+      STEP = 40 / speed / 100,
+      N = 3000
+    const series = trees.map(() => new Float64Array(N))
+    for (let i = 0; i < N; i++) {
+      applySurface({ ...calm, wind: w, gustShift: rollGusts(front, w, trees[0]!, STEP) })
+      trees.forEach((root, k) => (series[k]![i] = wind.gust(root)))
+    }
+    /** How long after the first tree tree `k` meets the same gusts, s: the lag within 45 m of the front that matches them best. */
+    const lagOf = (k: number): number => {
+      const [a, b] = [series[0]!, series[k]!],
+        most = Math.round(45 / speed / STEP)
+      let best = -Infinity,
+        found = 0
+      for (let l = -most; l <= most; l++) {
+        let sum = 0
+        for (let i = most; i < N - most; i++) sum += a[i]! * b[i + l]!
+        if (sum > best) [best, found] = [sum, l]
+      }
+      return found * STEP
+    }
+    const lags = [1, 2, 3].map(lagOf)
     lags.forEach((lag, k) => {
-      const expected = ((10 * (k + 1)) / 40) * period
+      const metres = 10 * (k + 1)
       assert.ok(
-        Math.abs(lag - expected) <= JITTER,
-        `${10 * (k + 1)} m downwind: ${lag} s, not ${expected}`,
+        Math.abs(lag * speed - metres) <= JITTER,
+        `${speed} m/s, ${metres} m downwind: ${lag} s, not ${metres / speed}`,
       )
     })
     assert.ok(lags[0]! < lags[1]! && lags[1]! < lags[2]!, `the front runs on downwind: ${lags}`)
-    const upwind = lagOf(at(0, 0), at(-20, 0))
-    assert.ok(Math.abs(upwind + period / 2) <= JITTER, `20 m upwind: ${upwind} s`)
-    assert.ok(Math.abs(lagOf(at(0, 0), at(0, 20))) <= JITTER, "20 m across the wind")
+    const upwind = lagOf(4)
+    assert.ok(Math.abs(upwind * speed + 20) <= JITTER, `${speed} m/s, 20 m upwind: ${upwind} s`)
+    assert.ok(Math.abs(lagOf(5) * speed) <= JITTER, `${speed} m/s, 20 m across the wind`)
   }
 })
 
-test("as the wind turns, the gust front swings round the player, not round the map's origin: the tree where the player stands keeps its gust, one 100 m off drifts by a few rad/s", () => {
+test("in a steady gale the gusts run on with no jump as the front's phase wraps", () => {
+  const front: GustFront = { downwind: new Vector3(), shift: 0 },
+    gale = { x: 0, y: 27.5 },
+    focus = new Vector3(1200, 300, -800),
+    DT = 1 / 60
+  // The most a gust moves in a second: the first's pace in this wind, and the second's at half its height and its own pace.
+  const steepest = ((2 * Math.PI) / 40) * 27.5 * (1 + 0.5 * wind.ratio)
+  let wraps = 0,
+    last = 0,
+    was = Number.NaN
+  for (let i = 0; i < 300 * 60; i++) {
+    applySurface({ ...calm, wind: gale, gustShift: rollGusts(front, gale, focus, DT) })
+    if (front.shift < last) wraps++
+    last = front.shift
+    const now = wind.gust(focus)
+    if (i > 0)
+      assert.ok(Math.abs(now - was) <= steepest * DT * 1.001, `step ${i}: ${was} to ${now}`)
+    was = now
+  }
+  assert.ok(wraps > 0, "the front's phase wrapped")
+})
+
+test("as the wind turns, the gust front swings round the player, not round the map's origin: the tree where the player stands keeps the wind's pace, one 100 m off drifts from it by a few rad/s", () => {
   // A breeze turning about at sunrise as the sim eases it (a time constant of 1200 game s, 20 s of
   // play), at 60 frames a second, round a player 11 km from the origin.
   const focus = new Vector3(6000, 300, -9000),
@@ -925,15 +953,17 @@ test("as the wind turns, the gust front swings round the player, not round the m
     TAU = 20,
     from = 0.3
   const windOf = (angle: number) => ({ x: 4 * Math.cos(angle), y: 4 * Math.sin(angle) })
-  // Both gusts turn whole times in this, rad of the first gust: the shift wraps on it.
-  const wrap = wind.first * TIME_WRAP
+  // The front's phase wraps on 162 turns of the first gust (GUST_TURNS in surface.ts), whole turns of both.
+  const wrap = 2 * Math.PI * 162
   /** How far a lag moved from `before` to `after`, rad, the short way round the wrap. */
   const moved = (before: number, after: number) =>
     ((((after - before) % wrap) + 1.5 * wrap) % wrap) - wrap / 2
+  // A 4 m/s wind carries the front 4 m a second, rad/s of the first gust.
+  const pace = ((2 * Math.PI) / 40) * 4
   let angle = from
   const roll = () => {
     const w = windOf(angle)
-    applySurface({ ...calm, wind: w, gustShift: rollGusts(front, w, focus) })
+    applySurface({ ...calm, wind: w, gustShift: rollGusts(front, w, focus, DT) })
     assert.ok(front.shift >= 0 && front.shift < wrap, `${front.shift}`)
     return [wind.lag(focus), wind.lag(off)] as const
   }
@@ -943,20 +973,20 @@ test("as the wind turns, the gust front swings round the player, not round the m
     angle += (from + Math.PI - angle) * (1 - Math.exp(-DT / TAU))
     const now = roll()
     now.forEach(
-      (lag, k) => (fastest[k] = Math.max(fastest[k]!, Math.abs(moved(was[k]!, lag)) / DT)),
+      (lag, k) => (fastest[k] = Math.max(fastest[k]!, Math.abs(moved(was[k]!, lag) / DT - pace))),
     )
     was = now
   }
   assert.ok(Math.abs(angle - from - Math.PI) < 0.01, "the breeze has turned about")
-  assert.ok(fastest[0]! < 1e-6, `the player's tree: ${fastest[0]} rad/s`)
-  assert.ok(fastest[1]! > 1 && fastest[1]! < 3, `99 m off: ${fastest[1]} rad/s`)
-  // A player running about in a steady wind leaves the front where it is.
+  assert.ok(fastest[0]! < 1e-6, `the player's tree: ${fastest[0]} rad/s off the wind's pace`)
+  assert.ok(fastest[1]! > 1 && fastest[1]! < 3, `99 m off: ${fastest[1]} rad/s off it`)
+  // A player running about in a steady wind, with no time passing, leaves the front where it is.
   const shift = front.shift
-  rollGusts(front, windOf(angle), new Vector3(-3000, 120, 4000))
+  rollGusts(front, windOf(angle), new Vector3(-3000, 120, 4000), 0)
   assert.equal(front.shift, shift)
 })
 
-test("the canopies lean downwind on the screen and sway along the camera's right, on frequencies that keep their phase across the time wrap", () => {
+test("the canopies lean downwind on the screen and sway along the camera's right", () => {
   // Home view: screen right points south-west on the ground, so a wind toward the south-west leans the canopies right.
   const right = viewAxes(0).right
   applySurface({ ...calm, wind: { x: -6, y: -6 }, viewRight: right })
@@ -966,19 +996,6 @@ test("the canopies lean downwind on the screen and sway along the camera's right
   assert.ok(
     SKY_UNIFORMS.uDownwind.value.distanceTo(new Vector3(-Math.SQRT1_2, 0, Math.SQRT1_2)) < 1e-12,
   )
-  const shader = lambert()
-  patchShader(shader, "tree")
-  const rates = [shader.vertexShader, shader.fragmentShader].flatMap((source) =>
-    [...source.matchAll(/uTime\s*\*\s*([0-9.]+)/g)].map((m) => Number(m[1])),
-  )
-  assert.equal(rates.length, 2, "the two gusts")
-  for (const w of rates) {
-    const cycles = (w * TIME_WRAP) / (2 * Math.PI)
-    assert.ok(
-      Math.abs(cycles - Math.round(cycles)) < 1e-4,
-      `${w} rad/s runs ${cycles} cycles per wrap`,
-    )
-  }
 })
 
 test("applySurface writes the snow line in render y, the wetness, the sky a puddle shows, the rain rings and the sparkle's phase, into the same cells", () => {

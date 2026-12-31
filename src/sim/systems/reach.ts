@@ -24,6 +24,7 @@ import {
   Driving,
   Footing,
   Game,
+  Jump,
   Motion,
   Pedestrian,
   Player,
@@ -91,7 +92,8 @@ const STILL = { vx: 0, vy: 0, spin: 0 }
 /**
  * Each `SetPlayer` request puts the player at its pose, standing still: on foot on the ground there at the terrain's level
  * (`Footing`), or in the vehicle they drive, settled on its springs there (`settle`), their footing under it; in a train, which keeps to its line, or
- * outside the play area (`inPlay`), it is dropped. The pose and the previous pose both jump, so nothing is drawn sliding from the old place.
+ * outside the play area (`inPlay`), it is dropped. The pose and the previous pose both jump, so nothing is drawn sliding from the old place, and a
+ * `Jump` says where it was.
  */
 export const ApplyPlayer = Game.System(
   "Lunigiana/ApplyPlayer",
@@ -119,7 +121,7 @@ export const ApplyPlayer = Game.System(
         with: [CarInput],
       }),
     },
-    events: { requests: Game.System.readEvent(SetPlayer) },
+    events: { requests: Game.System.readEvent(SetPlayer), jumps: Game.System.writeEvent(Jump) },
     commands: Game.System.commands(Game.System.removes(CombatMove)),
   },
   ({ queries, events, commands }) => {
@@ -140,6 +142,8 @@ export const ApplyPlayer = Game.System(
           car.value.data.chassis.set(chassis)
           data.footing.set({ z: carFooting(at, model, chassis) })
         }
+        const { x, y } = data.pose.get()
+        events.jumps.emit({ x, y })
         data.pose.set(at)
         data.prev.set(at)
         data.motion.set(STILL)

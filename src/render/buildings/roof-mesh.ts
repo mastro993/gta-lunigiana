@@ -9,6 +9,7 @@ import { ShapeUtils, Vector2 } from "three"
 import type { Building } from "../../sim/map/index.ts"
 import type { Triangles } from "../geometry.ts"
 import { type Roof, riseAt, TUCK, type Wing } from "./roofs.ts"
+import type { Corner3 } from "./skeleton-roof.ts"
 
 const UP = [0, 1, 0] as const
 type Point = readonly [number, number, number]
@@ -36,6 +37,16 @@ const overFootprint = (
     [outer, ...holes] = rings as [Array<Vector2>, ...Array<Array<Vector2>>],
     corners = rings.flat().map(({ x, y }): Point => [x, h(x, y), -y])
   for (const [i, j, k] of ShapeUtils.triangulateShape(outer, holes))
+    upward(tris, corners[i!]!, corners[j!]!, corners[k!]!, hex)
+}
+
+/** The flat polygon `facet` as triangles looking up, its eaves at render y `eave`. */
+const drawFacet = (tris: Triangles, facet: ReadonlyArray<Corner3>, eave: number, hex: number) => {
+  const corners = facet.map(([x, y, h]): Point => [x, eave + h, -y])
+  for (const [i, j, k] of ShapeUtils.triangulateShape(
+    facet.map(([x, y]) => new Vector2(x, y)),
+    [],
+  ))
     upward(tris, corners[i!]!, corners[j!]!, corners[k!]!, hex)
 }
 
@@ -126,7 +137,9 @@ export const drawRoof = (
         hex,
       )
     }
-  } else {
+  } else if (roof.form === "skeleton")
+    for (const facet of roof.facets) drawFacet(tris, facet, eave, hex)
+  else {
     // Wings squared off leave a strip along a skewed wall bare: the wall's own top closes it, under the eaves or level with a gable's foot.
     if (roof.split) overFootprint(tris, b, () => eave - TUCK, wall)
     for (const wing of roof.wings) drawWing(tris, wing, eave, hex, roof.split ? wall : undefined)

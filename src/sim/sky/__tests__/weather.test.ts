@@ -101,7 +101,7 @@ test("a new game: clear and calm at the clear regime's targets with its weather 
   )
   assert.deepEqual(october.plan, calmPlan(OCTOBER))
   // The season's line, none where it stands `snowReach` or more over the map's top: no face of the map holds snow there. On
-  // 1 October it stands far over any; on 22 October (2222 m) it stands within reach of the top since Fivizzano's crest (1856 m)
+  // 1 October it stands far over any; on 22 October (2226 m) it stands within reach of the top since Fivizzano's crest (1856 m)
   // joined lucido's (1799 m), and the top is now the Alpe di Succiso's 2018.3 m, beyond the play area in Emilia (Comano's
   // part, issue #23), whose steepest north faces hold some.
   const top = Math.max(...MAP.tiles.map((t) => t.zmax)) / 10,
@@ -110,11 +110,11 @@ test("a new game: clear and calm at the clear regime's targets with its weather 
   assert.ok(seasonSnowLine(first) > top + snowReach(first), `${seasonSnowLine(first)} m`)
   assert.equal(initialWeather(first, 1).snowLine, NO_SNOW)
   assert.equal(october.snowLine, season(OCTOBER))
-  // Mid-January: snow on level ground from MODIS's 926 m over Lunigiana, 28 m higher at the map's latitude (9 km south of its
+  // Mid-January: snow on level ground from MODIS's 854 m over Lunigiana, 28 m higher at the map's latitude (9 km south of its
   // window's middle); mid-July none.
   const line = initialWeather(JANUARY, 1).snowLine
   assert.ok(
-    line === seasonSnowLine(JANUARY) && line > 900 && line < 1000,
+    line === seasonSnowLine(JANUARY) && line > 850 && line < 950,
     `January starts with snow on the high ground from ${line} m`,
   )
   assert.equal(initialWeather(utc(2027, 7, 15, 12), 1).snowLine, NO_SNOW)
@@ -198,7 +198,7 @@ test("setWeather: settling lays the season's snow line for the clock's date, or 
     march = utc(2027, 3, 1, 11)
   const clear = setWeather(deep, { regime: "clear", settle: true }, march)!
   assert.ok(
-    clear.snowLine === seasonSnowLine(march) && clear.snowLine > 1300 && clear.snowLine < 1450,
+    clear.snowLine === seasonSnowLine(march) && clear.snowLine > 1150 && clear.snowLine < 1250,
     `March's season: ${clear.snowLine} m`,
   )
   assert.equal(
@@ -335,7 +335,7 @@ test("ground: overcast drizzle damps a dry road slowly, over hours, and never so
 // Regression: snowmelt on the ridges wet the whole map in the share of its ground under the snow, sunny valley roads 1000 m below
 // it too.
 test("ground: snow melting on a mild day wets only the band under its edge, the low ground below stays dry; in a frost nothing gets wet", () => {
-  // A new game on 15 January (the season's snow line, about 1490 m), clear all day: it thaws from 08:00 to 14:00.
+  // A new game on 15 January (the season's snow line, about 880 m), clear all day: it thaws from 08:00 to 14:00.
   const morning = utc(2027, 1, 15, 7),
     afternoon = morning + 6 * 3600,
     start = fresh(morning).snowLine
@@ -352,7 +352,7 @@ test("ground: snow melting on a mild day wets only the band under its edge, the 
     celsiusAt(air, january.snowLine) > 1 && band.some((g) => g.wet > 0.5),
     "meltwater just under the snow",
   )
-  assert.deepEqual(groundAt(january, 0, 0, FLOOR + 100, air), DRY, "the low ground 1000 m below")
+  assert.deepEqual(groundAt(january, 0, 0, FLOOR + 100, air), DRY, "the low ground 790 m below")
   // Snow down to 400 m: the band runs just above the low ground, which stays dry.
   const low = run(
     { ...settledAt(fresh(morning), "clear", morning), snowLine: 400 },
@@ -495,7 +495,7 @@ test("ground: the season's snow on the map's highest north faces lasts while its
   // The last morning of the autumn the season's line stands over the map's top, and so still within reach of its steepest snowy
   // north faces: 1 November over 1856 m until Bagnone's part, whose strip beyond the border gave the top Monte La Nuda's 1894.9 m
   // (at (8588, 13284), in tile 4_6) and put that morning on 31 October; Comano's part's tiles beyond the border give it the Alpe
-  // di Succiso's 2018.3 m (at (5244, 19000)) and put it on 28 October (2019.6 m that morning). The line falls 34 m a day then.
+  // di Succiso's 2018.3 m (at (5244, 19000)) and put it on 28 October (2027.6 m that morning). The line falls 33 m a day then.
   const top = Math.max(...MAP.tiles.map((t) => t.zmax)) / 10
   let t = utc(2026, 10, 1, 7)
   while (fresh(t + DAY).snowLine > top) t += DAY

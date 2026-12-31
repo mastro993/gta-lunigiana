@@ -20,6 +20,7 @@ import { surfaceAt } from "../../sim/map/surface.ts"
 import { airAt, snowAspect } from "../../sim/sky/climate.ts"
 import { underfoot } from "../../sim/sky/underfoot.ts"
 import { VEHICLES, type VehicleModel } from "../../sim/vehicles.ts"
+import type { Zone } from "../../sim/zones.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { mixGain } from "../acoustics.ts"
 import { wallAt } from "../places.ts"
@@ -37,7 +38,6 @@ import type {
   OneShot,
   Skidding,
   Surface,
-  Zone,
 } from "../types.ts"
 import { type Frame, groundAt } from "./frame.ts"
 import type { Hearing, Source } from "./hearing.ts"

@@ -63,6 +63,7 @@ import { underfoot } from "../sky/underfoot.ts"
 import { PERSON_RADIUS } from "../tuning.ts"
 import { weatherFactor } from "../tyres.ts"
 import { LANE_CLASS_SPECS, perLaneClass, VEHICLES, type VehicleModel } from "../vehicles.ts"
+import { aimAlong, NEAREST } from "./aim.ts"
 import { steerLimit } from "./physics.ts"
 import { inReach, playerPose } from "./reach.ts"
 
@@ -310,8 +311,10 @@ const arrived = (
 
 /**
  * AI drivers on graph.trafficEdges: keep right (Route.side), steer at a point
- * ahead along this edge and the next, pick the next edge at random at each
- * node, slow for sharp turns and for anything in a cone ahead on their level
+ * ahead along this edge and the next, as far as they can go straight there
+ * clear of the walls (aim.ts), slower where that is short, pick the next
+ * edge at random at each node, slow for sharp turns and for anything in a cone
+ * ahead on their level
  * (people and animals, living or dead, other vehicles and the cars of a
  * train: not what is on a deck over them or a road under them), and back up
  * along the lane after standing still for 3 s (sometimes turning
@@ -528,14 +531,15 @@ export const TrafficAI = Game.System(
       }
       const next = laneOf(pilot.next, pilot.nextForward)
       const ahead = Math.max(0, along) + LOOK_BASE + Math.max(0, speed) * LOOK_TIME
-      const target =
-        ahead <= lane.length
-          ? lanePoint(lane, ahead, route.side)
-          : lanePoint(
-              next,
-              Math.min(next.length, ahead - lane.length),
-              laneSide({ edge: pilot.next, forward: pilot.nextForward }, model),
-            )
+      const nextSide = laneSide({ edge: pilot.next, forward: pilot.nextForward }, model),
+        onLane = (at: number) =>
+          at <= lane.length
+            ? lanePoint(lane, at, route.side)
+            : lanePoint(next, Math.min(next.length, at - lane.length), nextSide)
+      // As far ahead as it can go straight there: short of a bend with a wall on its inside.
+      const from = Math.max(0, along),
+        aim = aimAlong(pose, ground, spec.width / 2, from, ahead, onLane),
+        target = onLane(aim)
       const error = wrapAngle(Ops.atan2(target.y - pose.y, target.x - pose.x) - pose.angle)
       const steer = Math.max(-1, Math.min(1, error * 2.5))
       const fx = Ops.cos(pose.angle),
@@ -616,6 +620,9 @@ export const TrafficAI = Game.System(
       )
       // Pointing away from the target (turning round, a corner gone wide): corner speed, for the tightest circle.
       want = Math.min(want, CORNER_MIN + (cruise - CORNER_MIN) * Math.max(0, Ops.cos(error)))
+      // Aiming short of a wall: no faster than the way it sees, or it slides wide of its aim into the wall.
+      if (aim < ahead)
+        want = Math.min(want, Math.max(CORNER_MIN, (aim - from - NEAREST) / LOOK_TIME))
       // Wet or snowy road: slower by the square root of the grip left, as the speed a curve allows goes.
       want = Math.min(want * Math.sqrt(grip), comfortSpeed(model, steer, speed, handling, grip))
       const range = coneRange(speed, grip, spec.brakes.decel)

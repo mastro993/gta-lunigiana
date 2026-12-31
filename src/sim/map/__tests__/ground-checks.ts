@@ -126,11 +126,11 @@ export const assertGroundAsBefore = (
       openSea(old.waterAt(x, y, floor, q)),
       () => `waterAt ${at()} over ${floor} q ${q}`,
     )
-    for (const inWater of [true, false])
+    for (const feet of [undefined, ground, terrain])
       same(
-        openSea(waterUnder(x, y, inWater, q)),
-        openSea(old.waterUnder(x, y, inWater, q)),
-        () => `waterUnder ${at()} ${inWater} q ${q}`,
+        openSea(waterUnder(x, y, q, feet)),
+        openSea(old.waterUnder(x, y, q, feet)),
+        () => `waterUnder ${at()} feet ${feet} q ${q}`,
       )
     if (road !== undefined && roadU !== undefined) {
       levelOf(road, x, y)

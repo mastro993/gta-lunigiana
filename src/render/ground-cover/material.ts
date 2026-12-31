@@ -19,7 +19,7 @@ import { FEATHER, ROCK_NORMAL_Y, SNOW_SETTLES } from "../../sim/sky/local.ts"
 import { yOf } from "../ground.ts"
 import { COVER_ALPHA } from "../pipeline.ts"
 import { patchShader } from "../sky/surface.ts"
-import { glslFloat as num, phaseLocked } from "../sky/uniforms.ts"
+import { glslFloat as num } from "../sky/uniforms.ts"
 import { CODE, faceSteps } from "./lay.ts"
 import { PARTS } from "./shapes.ts"
 
@@ -64,13 +64,14 @@ const BLADE = 0.3
 /** How far a blade's tip sways, in the crowns' sway amplitudes (TUNED on the previews). */
 const SWAY = 0.25
 /**
- * The grass's flutter, rad/s (locked to the shaders' clock wrap), and the wave it rolls downwind
- * in, m: half the trees' gust front's 40 m (render/sky/surface), so the front's shift as the wind
- * turns (`uGustShift`, rad of the first gust, `rollGusts`) is `shift` times its own, and still
- * wraps on whole turns. Measured from the map's origin alone, a wind turning at 0.16 rad/s would
- * run the flutter's phase 10 km away at some 560 rad/s; shifted, the blades by the player keep it.
+ * The grass's flutter: the wave it rolls downwind in, m, half the trees' gust front's 40 m
+ * (render/sky/surface), so the front's phase (`uGustShift`, rad of the first gust, `rollGusts`),
+ * which the wind carries on at its own speed, is `shift` times its own: the flutter rolls as fast
+ * as the wind blows, and still wraps on whole turns. Measured from the map's origin alone, a wind
+ * turning at 0.16 rad/s would run the flutter's phase 10 km away at some 560 rad/s; shifted, the
+ * blades by the player keep it.
  */
-const FLUTTER = { omega: phaseLocked(2.6), wave: 20, shift: 2 } as const
+const FLUTTER = { wave: 20, shift: 2 } as const
 /** The share of the summer drought's dryness the grass takes toward straw. */
 const DRY = 0.7
 
@@ -96,7 +97,6 @@ uniform vec2 uFlowers;
 uniform float uSnowLineY;
 uniform float uSnowAspect;
 uniform float uDryness;
-uniform float uTime;
 uniform float uSway;
 uniform float uSwayLean;
 uniform float uTexelsPerMetre;
@@ -175,7 +175,7 @@ const VERTEX_PLACE = /* glsl */ `
 const VERTEX_SWAY = /* glsl */ `
 if (part < ${num(PARTS.head + 0.5)}) {
   float lag = 0.6 * weatherLattice(floor(spot.xz) + vec2(coverSeed, 0.0)) - ${num((2 * Math.PI) / FLUTTER.wave)} * dot(spot.xyz, uDownwind) + ${num(FLUTTER.shift)} * uGustShift;
-  float flutter = uSwayLean + sin(uTime * ${num(FLUTTER.omega)} + lag);
+  float flutter = uSwayLean + sin(lag);
   float bend = position.y / ${num(BLADE)};
   float texels = floor(uSway * ${num(SWAY)} * bend * flutter * uTexelsPerMetre + 0.5);
   transformed += uSwayAxis * (texels / uTexelsPerMetre);
