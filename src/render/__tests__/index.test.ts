@@ -2,11 +2,24 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { Keyboard } from "@typeonce/ritmo-browser"
-import { BufferGeometry, Color, Group, Matrix4, Vector3 } from "three"
+import {
+  BufferGeometry,
+  Color,
+  Group,
+  Light,
+  type Material,
+  Matrix4,
+  type Object3D,
+  Vector3,
+  type Vector4,
+} from "three"
 
 import { lintTarget } from "../../lint.ts"
+import { forwardSpeed } from "../../sim/body.ts"
 import { tiltOf, turn } from "../../sim/chassis.ts"
 import { UNDAMAGED } from "../../sim/damage.ts"
+import { brakePedal } from "../../sim/drivetrain.ts"
+import { isTrafficEdge } from "../../sim/edges.ts"
 import {
   bindings,
   CarInput,
@@ -35,8 +48,16 @@ import { LINES, pointAt } from "../../sim/rail/lines.ts"
 import { TRAINS } from "../../sim/rail/models.ts"
 import { trainDraft } from "../../sim/rail/service.ts"
 import { aboard, aiTrain, MONZONE, RIOLO, setCrossing, TrainWorld } from "../../sim/rail/testing.ts"
-import { alongLane, lanePoint, laneOf, laneSide, roadOf, walkSide } from "../../sim/route.ts"
-import { animal, parkedCar, pedestrian, rollingChassis } from "../../sim/spawning.ts"
+import {
+  alongLane,
+  endNode,
+  lanePoint,
+  laneOf,
+  laneSide,
+  roadOf,
+  walkSide,
+} from "../../sim/route.ts"
+import { animal, parkedCar, pedestrian, rollingChassis, trafficCar } from "../../sim/spawning.ts"
 import {
   BATTISTI,
   battistiTraffic,
@@ -46,7 +67,9 @@ import {
   ON_BATTISTI,
   press,
   stage,
+  straightOn,
   type Timeline,
+  wear,
   World,
 } from "../../sim/testing.ts"
 import { VEHICLE_MODELS, VEHICLES } from "../../sim/vehicles.ts"
@@ -345,8 +368,12 @@ test("lamps: the player's car and traffic shine and get the sky's headlight beam
   const driven = id(paint.driven),
     parked = id(paint.parked),
     traffic = id(paint.traffic)
-  assert.equal(vehicles.get(driven)?.lamps.material, vehicleLampMaterials.on, "the player's car")
-  assert.equal(vehicles.get(traffic)?.lamps.material, vehicleLampMaterials.on, "traffic")
+  assert.equal(
+    vehicles.get(driven)?.lamps.material,
+    vehicleLampMaterials.lit({ brake: false }),
+    "the player's car, standing with the pedal up",
+  )
+  assert.notEqual(vehicles.get(traffic)?.lamps.material, vehicleLampMaterials.off, "traffic")
   assert.equal(vehicles.get(parked)?.lamps.material, vehicleLampMaterials.off, "a parked car")
   assert.deepEqual(
     beams.map((lit) => [lit.id, lit.driven] as const).sort(([a], [b]) => a - b),
@@ -593,6 +620,153 @@ const drawn = (cars: ReadonlyArray<ReturnType<typeof burning>>) => {
   assert.ok(runtime.tick(render).ok)
   return { vehicles, effects, frame: () => assert.ok(runtime.tick(update, render).ok) }
 }
+/** A pose `m` metres along ON_BATTISTI's heading from it. */
+const along = (m: number) => ({
+  ...ON_BATTISTI,
+  x: ON_BATTISTI.x + Math.cos(ON_BATTISTI.angle) * m,
+  y: ON_BATTISTI.y + Math.sin(ON_BATTISTI.angle) * m,
+})
+
+/** Every light under `root`. */
+const lightsIn = (root: Object3D) => {
+  let count = 0
+  root.traverse((o) => {
+    if (o instanceof Light) count++
+  })
+  return count
+}
+
+test("brake lamps: a traffic car braking lights them, noon or night (the material's day term), and a dead one shows none", () => {
+  const { runtime, vehicles } = drawing(42)
+  const paint = { braking: 0x1d2b4f, dead: 0x3d6155 }
+  // Far over its town road's cruise, so its driver brakes; the dead one 30 m on, its engine wrecked.
+  const cast = {
+    traffic: [
+      battistiTraffic(paint.braking, ON_BATTISTI, 25),
+      battistiTraffic(paint.dead, along(30)),
+    ],
+  }
+  assert.ok(runtime.tick(setup).ok && runtime.tick(stage(door(along(-40)), cast)).ok)
+  assert.ok(runtime.tick(update).ok && runtime.tick(render).ok)
+  const of = (color: number) => {
+    const id = runtime.inspect(World).vehicles.find((v) => v.color === color)!.id
+    return { id, node: vehicles.get(id)! }
+  }
+  const braking = of(paint.braking)
+  const seen = runtime.inspect(World).vehicles.find((v) => v.id === braking.id)!
+  assert.ok(
+    brakePedal(seen.input.throttle, forwardSpeed(seen, seen.angle)),
+    `throttle ${seen.input.throttle} at ${forwardSpeed(seen, seen.angle)} m/s: on the brakes`,
+  )
+  assert.equal(braking.node.signal, undefined, "BATTISTI ends at a bend, no junction")
+  assert.equal(braking.node.lamps.material, vehicleLampMaterials.lit({ brake: true }))
+  const day = vehicleLampMaterials.lit({ brake: true }).uniforms["uDay"]!.value as Vector4
+  assert.equal(day.y, 1, "its tail lamps shine by day, as they do by night")
+  assert.ok(runtime.tick(wear(1)).ok && runtime.tick(render).ok)
+  for (const color of [paint.braking, paint.dead])
+    assert.equal(
+      of(color).node.lamps.material,
+      vehicleLampMaterials.off,
+      "its engine dead, no lamp lit",
+    )
+})
+
+test("brake lamps: a traffic car driving on down Via Cesare Battisti holds them through its pedal's brief dabs, changing them at most 3 times a second", () => {
+  const { runtime, vehicles } = drawing(42)
+  assert.ok(
+    runtime.tick(setup).ok &&
+      runtime.tick(
+        stage(door(along(-40)), { traffic: [battistiTraffic(0x1d2b4f, ON_BATTISTI, 8)] }),
+      ).ok,
+  )
+  let pedals = 0,
+    pedal = false,
+    lit = false,
+    shownChanges = 0,
+    worst = 0
+  const changes: Array<number> = []
+  for (let frame = 0; frame < 600; frame++) {
+    assert.ok(runtime.tick(update).ok && runtime.tick(render).ok)
+    const seen = runtime.inspect(World).vehicles[0]!,
+      now = frame / 60,
+      pressed = brakePedal(seen.input.throttle, forwardSpeed(seen, seen.angle))
+    if (pressed !== pedal) pedals++
+    pedal = pressed
+    const shown = vehicles.get(seen.id)!.brake?.lit ?? false
+    if (shown !== lit) {
+      shownChanges++
+      changes.push(now)
+      while (changes[0]! <= now - 1) changes.shift()
+      worst = Math.max(worst, changes.length)
+    }
+    lit = shown
+  }
+  assert.ok(shownChanges > 0, "it brakes on the way: they light")
+  assert.ok(
+    shownChanges < pedals,
+    `${shownChanges} brake lamp changes for the pedal's ${pedals}: held through the dabs`,
+  )
+  assert.ok(worst <= 3, `${worst} brake lamp changes within a second`)
+})
+
+test("indicators: a traffic car nearing a junction it turns left at blinks its left indicators; no shader or light is added", () => {
+  const { runtime, vehicles, scene, sky } = drawing(42)
+  const approach = straightOn(BATTISTI),
+    junction = endNode(approach.edge, approach.forward),
+    lane = laneOf(approach.edge, approach.forward)
+  const left = graph
+    .edgesAt(junction)
+    .filter((edge) => edge !== approach.edge && isTrafficEdge(edge))
+    .map((edge) => ({ edge, forward: graph.edgeA(edge) === junction }))
+    .find((step) => {
+      const out = laneOf(step.edge, step.forward)
+      return lane.dx * out.dy - lane.dy * out.dx > 0.5
+    })!
+  const at = {
+    ...lanePoint(lane, lane.length - 12, laneSide(approach, "panda")),
+    angle: Math.atan2(lane.dy, lane.dx),
+  }
+  const car = trafficCar(
+    "panda",
+    0x1d2b4f,
+    at,
+    0,
+    { ...approach, side: laneSide(approach, "panda") },
+    left,
+  )
+  assert.ok(runtime.tick(setup).ok && runtime.tick(stage(door(along(-40)), { traffic: [car] })).ok)
+  const lights = lightsIn(scene)
+  const shown = new Set<Material>()
+  for (let frame = 0; frame < 60; frame++) {
+    assert.ok(runtime.tick(update).ok && runtime.tick(render).ok)
+    const node = vehicles.get(runtime.inspect(World).vehicles[0]!.id)!
+    assert.deepEqual(
+      { node: node.signal?.node, side: node.signal?.side },
+      { node: junction, side: "left" },
+      `frame ${frame}`,
+    )
+    shown.add(node.lamps.material as Material)
+  }
+  const lit = new Set<Material>(
+      [false, true].map((brake) => vehicleLampMaterials.lit({ brake, blink: "left" })),
+    ),
+    dark = new Set<Material>([false, true].map((brake) => vehicleLampMaterials.lit({ brake })))
+  assert.ok(
+    [...shown].some((m) => lit.has(m)),
+    "lit half the blink",
+  )
+  assert.ok(
+    [...shown].some((m) => dark.has(m)),
+    "dark the other half",
+  )
+  assert.ok(
+    [...shown].every((m) => lit.has(m) || dark.has(m)),
+    "only its left indicators",
+  )
+  assert.equal(lightsIn(scene), lights, "the bloom gives the glow: no light added")
+  assert.equal(sky.reduced(), false)
+})
+
 /** The colours of the engine smoke in the air. */
 const smokeColors = ({ smoke }: ReturnType<typeof makeEffects>["wrecks"]) =>
   Array.from({ length: smoke.mesh.count }, (_, i) =>

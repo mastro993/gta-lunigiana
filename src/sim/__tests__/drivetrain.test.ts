@@ -2,8 +2,27 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { NEW_ENGINE } from "../damage.ts"
-import { driveForce, engineRevs, fullTorque, gearFor, shiftGear } from "../drivetrain.ts"
+import {
+  BRAKING,
+  brakePedal,
+  driveForce,
+  engineRevs,
+  fullTorque,
+  gearFor,
+  shiftGear,
+} from "../drivetrain.ts"
 import { VEHICLE_MODELS, VEHICLES } from "../vehicles.ts"
+
+test("the throttle against a motion past BRAKING is the brake pedal; the pedal up (engine braking, the handbrake alone) is not", () => {
+  const past = BRAKING + 0.01,
+    under = BRAKING - 0.01
+  assert.equal(brakePedal(-1, past), true, "braking forwards")
+  assert.equal(brakePedal(0.3, -past), true, "braking while backing up")
+  assert.equal(brakePedal(-1, under), false, "slower, it drives the other way")
+  assert.equal(brakePedal(1, past), false, "driving on")
+  assert.equal(brakePedal(-1, -past), false, "reversing")
+  assert.equal(brakePedal(0, 10), false, "engine braking")
+})
 
 test("torque curves: peak torque from its rpm, the rated power at its rpm, nothing past the redline", () => {
   for (const model of VEHICLE_MODELS) {
