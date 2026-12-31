@@ -150,3 +150,68 @@ test("deckSidewalks: a path on another layer or none, past the walkers' reach, a
     assert.deepEqual(deckSidewalks([deck, path]), [deck, path])
   }
 })
+
+// OSM splits a long bridge into a way for each span, and a path may run along two bridges.
+test("deckSidewalks: a path beside several decks is a bridge along each, whatever their order", () => {
+  const span = (id: number, from: number, to: number) =>
+      way(
+        id,
+        "tertiary",
+        [
+          [from, 0],
+          [to, 0],
+        ],
+        { bridge: true, layer: 1 },
+      ),
+    path = way(
+      2,
+      "path",
+      [
+        [-20, 4],
+        [150, 4],
+      ],
+      { layer: 1 },
+    ),
+    decks = [span(1, 0, 40), span(3, 40, 70), span(4, 100, 130)]
+  for (const order of [decks, decks.toReversed()]) {
+    const out = deckSidewalks([...order, path]).slice(3)
+    assert.deepEqual(
+      out.map((r) => [
+        r.bridge === true,
+        ...[r.pts[0]!, r.pts.at(-1)!].map((p) => Math.round(p.x)),
+      ]),
+      [
+        [false, -20, 0],
+        [true, 0, 40],
+        [true, 40, 70],
+        [false, 70, 100],
+        [true, 100, 130],
+        [false, 130, 150],
+      ],
+    )
+    out.slice(1).forEach((r, k) => assert.equal(r.pts[0]!.id, out[k]!.pts.at(-1)!.id))
+  }
+})
+
+test("deckSidewalks: a path stays whole beside a deck so short that both its cuts take one vertex", () => {
+  const short = way(
+      1,
+      "tertiary",
+      [
+        [0, 0],
+        [1.6, 0],
+      ],
+      { bridge: true, layer: 1 },
+    ),
+    path = way(
+      2,
+      "path",
+      [
+        [-20, 4],
+        [0.8, 4],
+        [20, 4],
+      ],
+      { layer: 1 },
+    )
+  assert.deepEqual(deckSidewalks([short, path]), [short, path])
+})

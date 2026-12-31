@@ -47,7 +47,7 @@ const besideOf = (path: RoadF, deck: RoadF): readonly [number, number] | undefin
   return undefined
 }
 
-/** `path` with its stretch from arc length `from` to `to` a bridge, cut there but at a vertex within SNAP of a cut; each cut is a vertex both pieces share. */
+/** `path` with its stretch from arc length `from` to `to` a bridge, cut there but at a vertex within SNAP of a cut; each cut is a vertex both pieces share. Whole where both cuts take one vertex. */
 const bridged = (path: RoadF, from: number, to: number): Array<RoadF> => {
   const arc = arcLengths(path.pts),
     pts: Array<V> = [...path.pts]
@@ -63,6 +63,7 @@ const bridged = (path: RoadF, from: number, to: number): Array<RoadF> => {
   }
   const a = cut(from),
     b = cut(to)
+  if (a === b) return [path]
   return [
     ...(a > 0 ? [{ ...path, pts: pts.slice(0, a + 1) }] : []),
     { ...path, bridge: true as const, pts: pts.slice(a, b + 1) },
@@ -73,12 +74,14 @@ const bridged = (path: RoadF, from: number, to: number): Array<RoadF> => {
 /** `roads`, each path or steps at grade that runs beside a road's bridge on the bridge's own OSM layer over the ground's a bridge there. */
 export const deckSidewalks = (roads: ReadonlyArray<RoadF>): Array<RoadF> => {
   const decks = roads.filter((r) => r.bridge === true && isDrivable(r.cls))
-  return roads.flatMap((r) => {
-    if ((r.cls !== "path" && r.cls !== "steps") || lifted(r) || (r.layer ?? 0) <= 0) return [r]
-    for (const deck of decks) {
-      const beside = deck.layer === r.layer ? besideOf(r, deck) : undefined
-      if (beside !== undefined) return bridged(r, ...beside)
-    }
-    return [r]
-  })
+  /** `path` cut along `deck` where it runs beside it. */
+  const along = (path: RoadF, deck: RoadF): Array<RoadF> => {
+    const beside = lifted(path) || deck.layer !== path.layer ? undefined : besideOf(path, deck)
+    return beside === undefined ? [path] : bridged(path, ...beside)
+  }
+  return roads.flatMap((r) =>
+    (r.cls !== "path" && r.cls !== "steps") || (r.layer ?? 0) <= 0
+      ? [r]
+      : decks.reduce((pieces, deck) => pieces.flatMap((p) => along(p, deck)), [r]),
+  )
 }
