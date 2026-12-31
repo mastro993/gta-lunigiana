@@ -8,7 +8,7 @@ Where each part of the weather is set:
 |---|---|
 | `src/sim/sky/place.ts` | `REFERENCE_PLACE`, the place without a map; how the floor and the slope are worked out (`placeFrom`) |
 | `src/sim/sky/climate.ts` | the temperature normals (`SEA_LEVEL`, `LAPSE`, `RANGE`, `RANGE_MIN`), the sky tables shared with the odds (`RAIN_DAYS`, `CLEAR_SHARE`, `CLEAR_OF_CLEARISH`, `OVERCAST_DRY`), the air mass (`AIR_MASS`, `WET_OFFSET`), the cooling under rain (`COOLING`), the day's cycle (`WARMEST`, `NIGHT_DECAY`, `rangeShare`, `usualShare`), `snowShare`, `NO_SNOW`, `orographic`, the season's snow line (`SNOW_SEASON`, `SNOW_SEASON_LAT`) |
-| `src/sim/sky/odds.ts` | `HEAVY_SHARE`, `RAINSTORM_SHARE`, `THUNDER_YEAR`, `THUNDER_SHAPE`, `FOG_DAYS`, `STRONG_WIND`, `WINDY_DAY`, `WET_PERSISTENCE`, `COLD_OUTBREAK`, `RAIN_SWING` |
+| `src/sim/sky/odds.ts` | `HEAVY_SHARE`, `RAINSTORM_SHARE`, `THUNDER_YEAR`, `THUNDER_SHAPE`, `FOG_DAYS`, `STRONG_WIND`, `WINDY_DAY`, `WET_PERSISTENCE`, `COLD_OUTBREAK`, `RAIN_SWING`, and how a day takes a monthly table or season (`midMonths`, `inSeason`) |
 | `src/sim/sky/plan.ts` | the day plan: `CALM_START`, `LEAD`, `CONVECTIVE`, `AMOUNT`, `HOURS`, `HEAVIEST`, `RUNS_ON`, `WINDY_HOURS`, `FOG_FORMS`, `STRATUS` |
 | `src/sim/sky/regimes.ts` | `REGIME_SPECS`: each regime's targets; `RAINS_FROM` |
 | `src/sim/sky/weather.ts` | `EASE`, `TOWARD`, `BREEZE_TURNS`; wetting and drying (`WETTING`, `PRECIP_FULL`, `DRYING`, `DRIZZLE`); the snow line (`SNOWING`, `MELTING`); the storm (`UPWIND`, `DRIFT`, `FLASHES`, `BOLTS`, `SCATTER`, `OVERHEAD`, `IN_VIEW`, `STRIP`, `REDRAWS`) |
@@ -24,7 +24,7 @@ Where each part of the weather is set:
 
 ## Tests
 
-The simulation's quick weather tests, 56 of them, run in about 1.5 s; its 6 long ones
+The simulation's quick weather tests, 70 of them, run in about 1.5 s; its 6 long ones
 (`pnpm test:long`: the 30-year calibration, the 300 years of plans and the seed after a storm) in about
 5.3 s, most of it the calibration:
 
@@ -39,9 +39,10 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   sunrise, warmest at 14:30, a clear calm day wider than an overcast one, no jump at night), the
   phase rule, the freezing level, `orographic`, the cooling under rain, and the season's snow line
   (MODIS's at mid-month, moved with the 0 °C line elsewhere, none in summer).
-- `odds.test.ts`: the table at 42 N, thunder at 40 a year under the rain days with the north's
-  summer peak and the south's autumn one, snowfall growing with height and northward and never at
-  sea level in summer, and Rome's calendar month.
+- `odds.test.ts`: each month's days at 42 N at the table, thunder at 40 a year under the rain days
+  with the north's summer peak and the south's autumn one, snowfall growing with height and
+  northward and never at sea level in summer, a day's odds its Rome day's, and no step on the 1st
+  (every row, snowfall at 1000 m included, at 38, 42 and 45.5 N).
 - `plan.test.ts`: the calm start, the same seed giving the same days, a wet and a dry day's shape,
   rain at any hour and through midnight, clock jumps, the first day and the summer-time days;
   `plan.long-test.ts`: 300 years at three latitudes against the table.
@@ -121,8 +122,7 @@ station's](climate.md#plausible-weather-not-a-stations)).
 - **One event a day.** A wet day's rain falls in one window inside its day (steady rain may run on
   through midnight; thunderstorms never do), and a frontal day stays overcast and drizzly after its
   rain until the next day's plan.
-- **The tables step by calendar month**: the odds change on the 1st, while the temperature is
-  interpolated between mid-months.
+
 ### The snow and the ground
 
 - **One wetness and one snow line** for the whole map: tunnels and bridges get wet and white too.
@@ -133,6 +133,7 @@ station's](climate.md#plausible-weather-not-a-stations)).
 - **One aspect all winter**: MODIS measures −850 m a unit of north in December and January and
   about 0 in March, the game −440 all year, and a fresh snowfall lies 440 m lower on north faces at
   once. A road takes the level line across a slope that holds snow lower or higher.
+
 ### The woods
 
 - **The woods' leaves**: the broadleaf greens on the chestnut's date though its hop-hornbeam greens
@@ -178,6 +179,7 @@ station's](climate.md#plausible-weather-not-a-stations)).
   June–September one the threshold is set on, so one summer in thirty shows a hair of browning
   (under 0.01) beside the two that dip under it. An evergreen's browning, which no autumn colour
   covers, fades out over the three weeks from 10 November.
+
 ### The storm cell and the readout
 
 - **Storms on smaller maps.** The storm cell is placed by the player, so a smaller map drops more bolts
