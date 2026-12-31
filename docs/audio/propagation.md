@@ -36,9 +36,9 @@ Each class of sound behaves differently:
 | Water | line (rivers, streams), point (fountains, the Cascata di Equi) | no | no (continuous) | no | yes |
 | Birds, owls, farm dogs, bells | point | no | past 40 m | barks, bells | yes |
 | Thunder | a point aloft, its channel kilometres above every ridge and roof: no ground or snow loss | no | yes, in the director, from its first sound; at once within 40 m | yes | no (through the cabin only) |
-| Wind, rain, crickets | a bed at the ears, centred | no | no | no | no (through the cabin only) |
+| Wind, rain, crickets, cicadas | a bed at the ears, centred | no | no | no | no (through the cabin only) |
 | Rain on the roof | at the seat, centred | no | no | no | no, nor the cabin: the roof drums inside |
-| Train voices: engine (a power pack under each end car), rails, brakes, the player's horn | point; the wheels a line along the cars in the open; in a tunnel at its portal | yes | no (continuous) | no | yes, per car, except the player's own train |
+| Train voices: engine (a power pack under each end car), rails, brakes, the player's horn | point; the wheels a line along the cars in the open; in a tunnel at its portal | yes | no (continuous) | no | yes, except the player's own train: each power pack by its car, the wheels and the brakes by one path each |
 | A train's honk (`trainHonk`) | point at its nose; in a tunnel at its portal | no | past 40 m | yes | yes |
 | A level crossing's bell (`plBell`) | point at the box's centre | yes (the listener's motion) | no (continuous) | no | yes |
 
@@ -144,9 +144,14 @@ value, and a cutoff matching the tilt):
 - A building an endpoint stands in hides nothing from it: a bell at the top of its tower rings
   out over its own walls.
 - Trees, water banks and the sim's collision walls are not edges (trees count as foliage).
-- Paths are cached per source (`occluder.ts`): a new source is measured at once; a known one keeps
-  its value until a refresh, at most every 150 ms, at most 12 a frame (oldest first), and only if
-  someone asked for it since. A source too faint to hear even in the clear is never measured.
+- Paths are cached per source (`occluder.ts`): a new source is measured at once; a known one is
+  re-measured at most every 150 ms, at most 12 a frame (oldest first), and only if someone asked
+  for it since, and eases to each new measure over the 150 ms after it, its loss in dB and its
+  cutoff in octaves. So a source passing behind a house or a hill fades into its shadow: a Panda at
+  full revs driving behind a 10.7 m house 42 m off at 50 km/h fades 11.6 dB and back, at most
+  1.5 dB and 0.11 octave a frame at 60 Hz. A train's wheels and brakes keep a path of their own,
+  from the point they are heard from as it runs along the train; each power pack keeps its car's.
+  A source too faint to hear even in the clear is never measured.
 - A way is measured only as far as it can matter: the ground is walked every 16th sample first
   (`STRIDE`) and no further once an edge is over 1 m deep (`DEEPEST`), and the woods are counted up
   to 200 m (`THICKEST`), past which `diffraction` and `foliageLoss` take no more.
@@ -215,7 +220,7 @@ from one portal: its wheels jumped 2.9 dB as its last car went into the 271 m tu
 
 A listener in a tunnel, in a road tunnel's bore or in their train in one, hears the bore's reverb
 round them and none of the weather outside once deep in it ([Tunnel
-reverb](hearing.md#tunnel-reverb), [Tunnels and decks](hearing.md#tunnels-and-decks)); how a
+reverb](hearing.md#tunnel-reverb), [Tunnels and decks](day-night-weather.md#tunnels-and-decks)); how a
 sound in a bore leaves its portal for a listener outside is still the hill's edge.
 
 A sound in the listener's own road tunnel comes to them along its bore (`alongBore` in

@@ -143,7 +143,8 @@ export class SkyHost {
   private read: SkyRead | undefined
   private readonly strikes: Array<LightningValue> = []
   private readonly cars: Array<LitCar> = []
-  private readonly reduced: () => boolean
+  /** Whether the player asks for less motion, asked each frame (a traffic car's indicators glow steadily, DrawSky). */
+  readonly reduced: () => boolean
   private aim: Aim | undefined
   private exposure = 1
   private lamps = 0
@@ -162,7 +163,7 @@ export class SkyHost {
   private readonly skyRadiance = new Color()
   /** How far the cloud shadows have drifted with the wind, map metres. */
   private readonly clouds = new Vector2()
-  /** The trees' gust front, turned with the wind round the player. */
+  /** The trees' gust front, carried on by the wind and turned with it round the player. */
   private readonly gusts: GustFront = { downwind: new Vector3(), shift: 0 }
   /** The water's sparkle phase, ticks (`advanceSparkle`), which the rain splashes tick on too. */
   private sparkle = 0
@@ -381,7 +382,7 @@ export class SkyHost {
       cloudCover: weather.cloud,
       cloudOffset: driftClouds(this.clouds, frame.wind, dt),
       wind: frame.wind,
-      gustShift: rollGusts(this.gusts, frame.wind, focus),
+      gustShift: rollGusts(this.gusts, frame.wind, focus, dt),
       rain: here.rain,
       flow: read.flow,
       texelsPerMetre: view.texelsPerMetre,

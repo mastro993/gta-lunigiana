@@ -21,6 +21,8 @@ import {
   update,
 } from "../index.ts"
 import { roadsNear } from "../map/__tests__/vectors-near.ts"
+import { atGrade, deckNear } from "../map/ground.ts"
+import { ONE_LEVEL } from "../map/kinds.ts"
 import { placeAt } from "../map/tiles.ts"
 import { walkIndex } from "../route.ts"
 import { Rivers } from "../schema.ts"
@@ -39,8 +41,8 @@ const acrossOf = (p: Vec2.Vec2) => (p.x - LUCIDO.x) * LUCIDO.ax + (p.y - LUCIDO.
 const downOf = (p: Vec2.Vec2) => (p.x - LUCIDO.x) * LUCIDO.ux + (p.y - LUCIDO.y) * LUCIDO.uy
 
 test("the Lucido below Monzone at its mean flow is a third of a metre deep and slow; in a spate a metre, too fast to stand in", () => {
-  const mean = waterUnder(LUCIDO.x, LUCIDO.y, true, MEAN)!,
-    spate = waterUnder(LUCIDO.x, LUCIDO.y, true, SPATE)!
+  const mean = waterUnder(LUCIDO.x, LUCIDO.y, MEAN)!,
+    spate = waterUnder(LUCIDO.x, LUCIDO.y, SPATE)!
   assert.ok(mean.depth > 0.1 && mean.depth < 0.4, `${mean.depth.toFixed(2)} m at the mean`)
   assert.ok(Vec2.length({ x: mean.vx, y: mean.vy }) < 0.7)
   assert.ok(spate.depth > 0.8 && spate.depth < 1.5, `${spate.depth.toFixed(2)} m in the spate`)
@@ -48,7 +50,7 @@ test("the Lucido below Monzone at its mean flow is a third of a metre deep and s
   assert.ok(spate.depth * Vec2.length({ x: spate.vx, y: spate.vy }) > 1.2)
   // Downstream, and slower toward the banks.
   assert.ok(mean.vx * LUCIDO.ux + mean.vy * LUCIDO.uy > 0)
-  const edge = waterUnder(atLucido(5).x, atLucido(5).y, true, SPATE)!
+  const edge = waterUnder(atLucido(5).x, atLucido(5).y, SPATE)!
   assert.ok(Vec2.length({ x: edge.vx, y: edge.vy }) < Vec2.length({ x: spate.vx, y: spate.vy }))
 })
 
@@ -106,8 +108,8 @@ test("getting into a car in the water leaves the player dry while he drives", ()
 /** The first dry point on the Lucido's far bank in a spate, `across` m (negative) from its middle. */
 const farBank = (() => {
   let across = -20
-  while (waterUnder(atLucido(across + 0.5).x, atLucido(across + 0.5).y, false, SPATE) === undefined)
-    across += 0.5
+  const dry = (p: Vec2.Vec2) => waterUnder(p.x, p.y, SPATE, atGrade(p.x, p.y)) === undefined
+  while (dry(atLucido(across + 0.5))) across += 0.5
   return across
 })()
 
@@ -174,6 +176,98 @@ test("a calm dog walking for the river in a spate stops at the water's edge and 
   )
 })
 
+/**
+ * A bridge over the Lucido by Monzone station, found by geometry: of the bridges within 300 m of it whose deck stands more than
+ * ONE_LEVEL over the Lucido's water at its mean flow, the one whose first end lies nearest it (Via delle Cave's, its deck 8 m
+ * over the river); `on(s)` the point `s` m along its centreline from that end, `middle` how far along the water under it stands
+ * deepest, and `edge` the first point past that toward its other end dry in a spate, on the bank under the deck.
+ */
+const BRIDGE = (() => {
+  const station = { x: -493.8, y: 436.9 }
+  let best:
+    | { d: number; ax: number; ay: number; ux: number; uy: number; middle: number }
+    | undefined
+  for (const road of roadsNear(station.x, station.y, 300).filter((r) => r.bridge === true)) {
+    const n = road.pts.length / 2,
+      ax = road.pts[0]!,
+      ay = road.pts[1]!,
+      l = Ops.hypot(road.pts[2 * n - 2]! - ax, road.pts[2 * n - 1]! - ay),
+      ux = (road.pts[2 * n - 2]! - ax) / l,
+      uy = (road.pts[2 * n - 1]! - ay) / l,
+      d = Ops.hypot(ax - station.x, ay - station.y)
+    let deepest = 0,
+      middle = -1
+    for (let s = 0; s <= l; s += 0.5) {
+      const x = ax + ux * s,
+        y = ay + uy * s,
+        depth = waterUnder(x, y, MEAN)?.depth ?? 0,
+        deck = deckNear(x, y, 0)
+      if (deck !== undefined && deck - atGrade(x, y) > ONE_LEVEL && depth > deepest)
+        [deepest, middle] = [depth, s]
+    }
+    if (middle >= 0 && (best === undefined || d < best.d)) best = { d, ax, ay, ux, uy, middle }
+  }
+  assert.ok(best !== undefined)
+  const { ax, ay, ux, uy, middle } = best,
+    on = (s: number) => ({ x: ax + ux * s, y: ay + uy * s, angle: 0 })
+  let edge = middle
+  while (waterUnder(on(edge).x, on(edge).y, SPATE) !== undefined) edge += 0.25
+  const bank = on(edge)
+  assert.ok(deckNear(bank.x, bank.y, 0)! - atGrade(bank.x, bank.y) > ONE_LEVEL, "under the deck")
+  return { on, middle, edge, along: (p: Vec2.Vec2) => (p.x - ax) * ux + (p.y - ay) * uy }
+})()
+
+// Regression: one not yet in the water was taken to stand on any deck over it, so a walker under a bridge waded the river dry.
+test("under a bridge: a walker standing in the Lucido under a deck is in the water; one on the deck over it stays dry", () => {
+  const { x, y } = BRIDGE.on(BRIDGE.middle),
+    route = { edge: walkIndex.nearest(x, y), forward: true, side: 1 },
+    walking = { mood: "walk", until: 0, fx: 0, fy: 0 } as const
+  const game = start(
+    [],
+    [
+      atLucido(-30),
+      {
+        peds: [
+          pedestrian(LOOK, BRIDGE.on(BRIDGE.middle), route, walking, atGrade(x, y)),
+          pedestrian(LOOK, BRIDGE.on(BRIDGE.middle), route, walking, deckNear(x, y, 0)),
+        ],
+      },
+    ],
+    { alone: true },
+  )
+  assert.ok(game.runtime.tick(flood(MEAN)).ok)
+  game.run(2)
+  const [under, over] = game.world().peds
+  assert.deepEqual(under!.wet, { swimming: false }, "wading under the deck")
+  assert.equal(over!.wet, undefined, "dry on the deck")
+})
+
+// Regression: a calm walker under a bridge took the deck over it for its ground, so it walked into a spate on the bank there.
+test("under a bridge: a calm dog on the bank under the deck walking for the river in a spate stops at the water's edge", () => {
+  const home = BRIDGE.on(BRIDGE.edge + 1.5),
+    to = BRIDGE.on(BRIDGE.middle)
+  const dog = Game.Command.extend(
+    animal({ species: "dog", coat: 0xc49a6c, patch: 0xc49a6c, size: 1 }, home),
+    [Roam, { mood: "walk", until: 600, hx: to.x, hy: to.y, tx: to.x, ty: to.y }],
+  )
+  const game = start([], [atLucido(-30), { animals: [dog] }], { alone: true })
+  assert.ok(game.runtime.tick(flood(SPATE)).ok)
+  let nearest = Infinity
+  game.run(300, () => {
+    const at = game.world().animals[0]!
+    assert.equal(
+      waterUnder(at.x, at.y, SPATE),
+      undefined,
+      `in the water ${BRIDGE.along(at).toFixed(2)} m along`,
+    )
+    nearest = Math.min(nearest, BRIDGE.along(at))
+  })
+  assert.ok(
+    nearest < BRIDGE.edge + 0.5,
+    `it went as far as the edge: ${nearest.toFixed(2)} against ${BRIDGE.edge}`,
+  )
+})
+
 test("cars in the river: a Panda stands in the Lucido at its mean flow; in a spate it floats off downstream", () => {
   const panda = (q: number) => {
     const game = start([], [atLucido(-14), { cars: [parkedCar("panda", 0xb8312b, atLucido(0))] }], {
@@ -205,7 +299,7 @@ const EQUI_LAKE = (() => {
   let deepest = { x: 0, y: 0, depth: 0 }
   for (let x = Math.min(...ring.filter((_, k) => k % 2 === 0)); x <= 2450; x += 2)
     for (let y = 920; y <= 970; y += 2) {
-      const depth = waterUnder(x, y, true, MEAN)?.depth ?? 0
+      const depth = waterUnder(x, y, MEAN)?.depth ?? 0
       if (depth > deepest.depth) deepest = { x, y, depth }
     }
   return { ...deepest, level: lake.level }
@@ -215,7 +309,7 @@ test("a lake: the player swims in the middle of the one by the Solco di Equi and
   const middle = { x: EQUI_LAKE.x, y: EQUI_LAKE.y, angle: 0 }
   assert.ok(EQUI_LAKE.depth > 1.3, `${EQUI_LAKE.depth.toFixed(2)} m deep`)
   assert.equal(
-    waterUnder(middle.x, middle.y, true, SPATE)?.level,
+    waterUnder(middle.x, middle.y, SPATE)?.level,
     EQUI_LAKE.level,
     "whatever the rivers carry",
   )
@@ -252,7 +346,7 @@ const FARIO = (() => {
   let deepest = { x: 0, y: 0, depth: 0 }
   for (let x = -4325; x <= -4265; x += 2)
     for (let y = 5016; y <= 5076; y += 2) {
-      const depth = waterUnder(x, y, true, MEAN)?.depth ?? 0
+      const depth = waterUnder(x, y, MEAN)?.depth ?? 0
       if (depth > deepest.depth) deepest = { x, y, depth }
     }
   return { ...deepest, level: lake.level }
@@ -274,7 +368,7 @@ test("deep water: a swimmer's feet hang 0.7 of his height under the surface, so 
   game.run(200)
   assert.equal(game.world().water, "swimming")
   const view = game.view()!,
-    bed = FARIO.level - waterUnder(view.pose.x, view.pose.y, true, MEAN)!.depth,
+    bed = FARIO.level - waterUnder(view.pose.x, view.pose.y, MEAN)!.depth,
     under = FARIO.level - view.z
   // 0.7 of a man's 1.7–1.9 m.
   assert.ok(
@@ -376,7 +470,9 @@ test("ploughing: a Panda coasting into ankle-deep still water at 10 m/s loses a 
 })
 
 test("stalling: water over a car's air intake stalls its engine; the truck breathes high", () => {
-  const at = (model: keyof typeof VEHICLES) => ({ z: 100 + VEHICLES[model].cg })
+  const at = (model: keyof typeof VEHICLES) => ({
+    z: 100 + VEHICLES[model].cg,
+  })
   const water = (depth: number) => ({ level: 100 + depth, vx: 0, vy: 0 })
   assert.ok(!stalled(VEHICLES.panda, at("panda"), water(0.4)))
   assert.ok(stalled(VEHICLES.panda, at("panda"), water(0.7)))

@@ -12,7 +12,18 @@ import { columnsOf, doorEdge, storeysOf } from "../facades.ts"
 import { lookOf, topOf } from "../recipes.ts"
 import { hides, stairsOf } from "../stairs.ts"
 import { pointOn, type Wall, wallsOf } from "../walls.ts"
-import { detailsOf, drawn, facesOf, house, L, oblong, placed } from "./shapes.ts"
+import {
+  CHEVRON,
+  CURVED,
+  detailsOf,
+  drawn,
+  facesOf,
+  house,
+  L,
+  oblong,
+  placed,
+  RHOMBOID,
+} from "./shapes.ts"
 
 const { x: X, y: Y } = MAP.spawns.player
 
@@ -63,6 +74,31 @@ test("a church's front has a back down to the ground, past the walls' corners to
   assert.ok(Math.max(...xs) - Math.min(...xs) > 12.6)
   assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - (span[1] - span[0])) < 1e-6)
   assert.ok(Math.min(...low) < terrainY(X + 6, Y - 1))
+})
+
+// Regression: the screen's gable started at the roof's rise, a parapet's on a flat roof but the
+// ridge's on one hipped all round, so the front stood up to 3.6 m over the ridge, bare.
+test("a church's front under a roof hipped all round rises from its eaves, no higher over the ridge than a gable's front", () => {
+  for (const [name, shape, front] of [
+    ["curved", CURVED, 1],
+    ["rhomboid", RHOMBOID, 0],
+    ["chevron", CHEVRON, 2],
+  ] as const) {
+    const b = house({ type: "church", h: 12, outer: placed(shape, 0, X, Y), front }),
+      look = lookOf(b),
+      { tops } = churchFrontOf(b, look, 1)!,
+      tip = Math.max(...tops.map(([, h]) => h))
+    assert.equal(look.roof.form, "skeleton", name)
+    for (const [, h] of [tops[0]!, tops.at(-1)!])
+      assert.ok(
+        h > look.eave && h < look.eave + 1,
+        `${name}: a corner ${h - look.eave} m over the eaves`,
+      )
+    assert.ok(
+      tip > look.eave + 0.6 && tip <= look.eave + look.roof.rise + 0.6 + 1e-9,
+      `${name}: its tip ${tip - look.eave - look.roof.rise} m over the ridge`,
+    )
+  }
 })
 
 test("a church's front stands on a free end of its nave: not on one another building stands against, nor on a side its street runs by", () => {
@@ -186,11 +222,11 @@ test("a palazzo's cornice runs under its eaves, along a wall another building st
   assert.ok(between(6) > 0, "over the lower house")
 })
 
-test("most borgo houses have one chimney, over the ridge and inside the walls; an annex and a flat roof have none", () => {
+test("most borgo houses have one chimney, over the ridge and inside the walls, under a hipped roof over any outline too; an annex and a flat roof have none", () => {
   const caps = (b: Building) => middles(facesOf(detailsOf(b), PALETTE.stoneDark))
   let smoking = 0
   for (let id = 1; id <= 100; id++)
-    for (const outer of [oblong(12, 7), oblong(6, 6), L]) {
+    for (const outer of [oblong(12, 7), oblong(6, 6), L, RHOMBOID, CURVED]) {
       const b = house({ id, type: "borgo", h: 7, outer: placed(outer, 0, X, Y) }),
         tops = caps(b)
       if (tops.length > 0) smoking++
@@ -198,7 +234,7 @@ test("most borgo houses have one chimney, over the ridge and inside the walls; a
         assert.ok(pointInRing(x, y, b.outer) && h > topOf(b) + 0.6 && h < topOf(b) + 1)
       assert.equal(caps({ ...b, annexOf: 1000 }).length, 0)
     }
-  assert.ok(smoking > 200 && smoking < 260, `${smoking} of 300`)
+  assert.ok(smoking > 335 && smoking < 435, `${smoking} of 500`)
   assert.equal(caps(house({ type: "school", h: 9 })).length, 0)
 })
 

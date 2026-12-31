@@ -186,11 +186,11 @@ const Talkers = Game.Inspector(
 test("parties: neighbours stop in the street to talk face to face, then go their ways", () => {
   let pairs = 0,
     natural = 0
-  // Many chats at the start are broken off by the traffic, a horn or a crash: of the 9 pairs over seeds 1-24, at the busiest
-  // hour with the clock held, 5 ran their course. Seed 19 has two pairs, one of which does; seed 20 one, which does. The first
+  // Many chats at the start are broken off by the traffic, a horn or a crash: of the 10 pairs over seeds 1-24, at the busiest
+  // hour with the clock held, 5 ran their course. Seeds 18 and 23 have one pair each, and both do. The first
   // fill's draws pick among the edges round the start in the order the lookups hand them, counted from the region's anchor, so a
   // part far off moves none.
-  for (const seed of [19, 20]) {
+  for (const seed of [18, 23]) {
     const made = makeRuntime({
       seed,
       start: BUSIEST,

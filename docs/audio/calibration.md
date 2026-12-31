@@ -13,23 +13,23 @@
   `talk` and `yell` are a man's: `speechLevel` puts a woman's or a child's 3 dB under talking and
   7 dB under yelling (`SOFTER`; Pearsons, Bennett and Fidell 1977 measured women and children at
   55 and 82 dB(A) against men's 58 and 89).
-- `BEDS`: the wind and cricket beds at the ears at full strength and density (60 and 42 dB(A)),
-  and the rain's in a 60 mm/h downpour (64); `GALE_DB` (65), the loudest the wind bed plays;
+- `BEDS`: the wind, cricket and cicada beds at the ears at full strength and density (60, 42 and 48
+  dB(A)), and the rain's in a 60 mm/h downpour (64); `GALE_DB` (65), the loudest the wind bed plays;
   `ROOF_DB` (66, behind `roofDb`), the roof's drumming in a downpour. `windDb`, `rainDb` and
-  `roofDb` (here), `cricketsQuiet` (`synth/nature.ts`), `rainQuiet` (`synth/rain.ts`, the drops'
-  kinetic energy), `thunderQuiet` (`synth/thunder.ts`, the air on its way), `WALK_DB`
-  (`synth/steps.ts`), `engineQuiet` (`synth/engine.ts`, the engine's gain law: 11 dB under at
-  idle, none at the redline under full load, 2 dB more at full damage), `clunkQuiet`
-  (`synth/impacts.ts`), `crashQuiet` (`synth/crash/index.ts`, the crash's level law: 18 dB under
-  at a 2 m/s bump, none at the 15 m/s reference, 6 dB over from about 30 m/s, 2 dB more for a
-  ringing guard rail or sheet wall), `breakQuiet` (`synth/breaks.ts`, a fence or a hedge giving way: 6 dB
-  under per halving of the speed under 14 m/s, 12 at most), `animalQuiet` (`synth/animals.ts`: a plain meow 12 dB
-  under a yowl), `railsQuiet` and `brakesQuiet` (`synth/rail.ts`: a train's wheels 30 dB under per
-  decade of speed under 130 km/h, its brakes by their squeal): how far the wind, rain, crickets,
-  thunder, walking-step, engine, clunk, crash, break, meow, wheel and brake synths play under (or over)
-  that, so masking counts the sound actually played. All but
-  `windDb`, `rainDb` and `roofDb` live beside the synths they describe, derived from the same
-  numbers.
+  `roofDb` (here), `cricketsQuiet` (`synth/nature.ts`), `cicadasQuiet` (`synth/cicadas.ts`),
+  `rainQuiet` (`synth/rain.ts`, the drops' kinetic energy), `thunderQuiet` (`synth/thunder.ts`, the
+  air on its way), `WALK_DB` (`synth/steps.ts`), `engineQuiet` (`synth/engine.ts`, the engine's gain
+  law: 11 dB under at idle, none at the redline under full load, 2 dB more at full damage),
+  `clunkQuiet` (`synth/impacts.ts`), `crashQuiet` (`synth/crash/index.ts`, the crash's level law: 18
+  dB under at a 2 m/s bump, none at the 15 m/s reference, 6 dB over from about 30 m/s, 2 dB more for
+  a ringing guard rail or sheet wall), `breakQuiet` (`synth/breaks.ts`, a fence or a hedge giving
+  way: 6 dB under per halving of the speed under 14 m/s, 12 at most), `animalQuiet`
+  (`synth/animals.ts`: a plain meow 12 dB under a yowl), `railsQuiet` and `brakesQuiet`
+  (`synth/rail.ts`: a train's wheels 30 dB under per decade of speed under 130 km/h, its brakes by
+  their squeal): how far the wind, rain, crickets, cicadas, thunder, walking-step, engine, clunk,
+  crash, break, meow, wheel and brake synths play under (or over) that, so masking counts the sound
+  actually played. All but `windDb`, `rainDb` and `roofDb` live beside the synths they describe,
+  derived from the same numbers.
 - `MOST_DB`: the most a one-shot's direct sound plays over gain 1, its echoes keeping the way's
   own level. A crash at 8 dB, where the limiter takes a few dB of a 15 m/s crash's peak (nearer, at
   about 25 dB over, it took 20 dB off the hit and gave the sub-hits back as loud as the hit: an
@@ -118,7 +118,8 @@ The beds and water are known by their level at the ears, so that level is what i
   the compression leaves of it; past strength 1 the voice stays at full and the bed's gain carries
   a gale up to `GALE_DB`;
 - the rain at `rainDb`, its voice already `rainQuiet` under its nominal, likewise; the roof at
-  `roofDb`, at the seat through no cabin;
+  `roofDb`, at the seat through no cabin; the cicadas at `BEDS.cicadas` less `cicadasQuiet`, their
+  voice already that far under, likewise;
 - water at the line-source level `places` finds at the ears, with only the obstacles and the cabin
   as losses, so a river 200 m away is not compressed as if it were a louder source 1 m away.
 

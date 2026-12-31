@@ -53,8 +53,11 @@ const COVER_SURFACE = {
   sand: "sand",
 } as const satisfies Record<Cover, Surface>
 
+/** What a road's carriageway can be. */
+export type RoadSurface = Extract<Surface, "asphalt" | "stone" | "gravel" | "dirt" | "sand">
+
 /** The roads' OSM `surface` values; anything else is asphalt. */
-const ROAD_SURFACE: Partial<Record<string, Surface>> = {
+const ROAD_SURFACE: Partial<Record<string, RoadSurface>> = {
   asphalt: "asphalt",
   paved: "asphalt",
   concrete: "asphalt",
@@ -65,6 +68,7 @@ const ROAD_SURFACE: Partial<Record<string, Surface>> = {
   pebblestone: "stone",
   unhewn_cobblestone: "stone",
   stone: "stone",
+  rock: "stone",
   gravel: "gravel",
   fine_gravel: "gravel",
   compacted: "gravel",
@@ -74,11 +78,14 @@ const ROAD_SURFACE: Partial<Record<string, Surface>> = {
   unpaved: "dirt",
   mud: "dirt",
   grass: "dirt",
+  sterrato: "dirt", // Italian for a dirt road
+  bosco: "dirt", // a wood's floor
+  undergrowth: "dirt",
   sand: "sand", // the paths across a beach
 }
 
 /** What `road`'s carriageway is, by its OSM surface. */
-export const roadSurface = (road: Pick<RoadInfo, "surface">): Surface =>
+export const roadSurface = (road: Pick<RoadInfo, "surface">): RoadSurface =>
   ROAD_SURFACE[road.surface] ?? "asphalt"
 
 /** A foot or a wheel this far past a carriageway's edge is still on the road, m. */

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { segmentDistance } from "../../sim/collide.ts"
+import { moveCircles, segmentDistance } from "../../sim/collide.ts"
 import { BORE_KERB, ONE_LEVEL, ROAD_LIFT } from "../../sim/map/kinds.ts"
 import { PERSON_RADIUS } from "../../sim/tuning.ts"
 import { gridGround } from "../build-ground.ts"
@@ -36,8 +36,11 @@ const BRIDGE = [
 ]
 const TOP = 10 + ROAD_LIFT.service
 
-/** The step walls round the ends of `ways`' bridges over ground at `terrain(x)` m, and that ground. */
-const scene = (ways: ReadonlyArray<ReturnType<typeof road>>, terrain: (x: number) => number) => {
+/** The step walls round the ends of `ways`' bridges over ground at `terrain(x, y)` m, and that ground. */
+const scene = (
+  ways: ReadonlyArray<ReturnType<typeof road>>,
+  terrain: (x: number, y: number) => number,
+) => {
   const cols = 31,
     rows = 21,
     roads = ways.map(([r]) => r),
@@ -51,7 +54,9 @@ const scene = (ways: ReadonlyArray<ReturnType<typeof road>>, terrain: (x: number
         y0: -40,
         ax: -60,
         ay: -40,
-        z: Float64Array.from({ length: cols * rows }, (_, n) => terrain(-60 + (n % cols) * 4)),
+        z: Float64Array.from({ length: cols * rows }, (_, n) =>
+          terrain(-60 + (n % cols) * 4, -40 + Math.floor(n / cols) * 4),
+        ),
       },
       roads,
       lines,
@@ -274,4 +279,87 @@ test("endSteps: nobody on the ground is lifted where the edge of a road crosses 
     ),
     undefined,
   )
+})
+
+/** The first place in the box (x0, y0, x1, y1), every 0.05 m, where a pace one of 16 ways lifts someone on the ground a metre or more, clear of every wall. */
+const hop = (
+  { ground, walls }: ReturnType<typeof scene>,
+  [x0, y0, x1, y1]: readonly [number, number, number, number],
+) => {
+  for (let x = x0; x <= x1; x += 0.05)
+    for (let y = y0; y <= y1; y += 0.05) {
+      const z = ground.atGrade(x, y)
+      if (touches(walls, z, x, y)) continue
+      for (let way = 0; way < 16; way++) {
+        const next = ground.footZ(
+          x + 0.1 * Math.cos((way * Math.PI) / 8),
+          y + 0.1 * Math.sin((way * Math.PI) / 8),
+          z,
+        )
+        if (next - z >= 1)
+          return `${(next - z).toFixed(2)} m from (${x.toFixed(2)}, ${y.toFixed(2)}), heading ${way}/16`
+      }
+    }
+  return undefined
+}
+
+// Regression (issue #300): the round end of the path past the deck of 1311443757 shows as a tip less than half a metre wide, whose
+// edge was read at one point alone, which gave no wall.
+test("endSteps: the tip of a path's end showing past its deck is walled, though its edge steps at one point alone", () => {
+  const ways = [
+    road(1, "path", 1.5, [0, 0, 26.6, -21.4], [10, 10], "bridge"),
+    road(2, "path", 1.5, [5.5, 29.4, 0, 0], [10, 10]),
+  ]
+  assert.equal(
+    hop(
+      scene(ways, (_, y) => Math.max(3, Math.min(10, 10 + 1.1 * y))),
+      [-1, -1.2, 0, -0.4],
+    ),
+    undefined,
+  )
+})
+
+// Regression (issue #300): the verge at the end of 1121048854 takes a step of 0.98 m square to the road's edge, on ground falling
+// away from it, and lifted whoever crossed it at a slant 1.01 m.
+test("endSteps: a verge that lifts whoever crosses its road's edge at a slant a metre is walled", () => {
+  const ways = [
+    road(1, "service", 3.5, [0, 0, 0.8, 15.5], [10, 10], "bridge"),
+    road(2, "service", 3.5, [30, 3.3, 0, 0], [10, 10]),
+  ]
+  assert.equal(
+    hop(
+      scene(ways, (_, y) => Math.max(4, Math.min(9.9, 12.6 - y))),
+      [2.8, 2.2, 3.8, 2.8],
+    ),
+    undefined,
+  )
+})
+
+// Regression (issue #300): a wall rounded to a few centimetres outside the edge pushed whoever stepped off the path past the end of
+// the path bridge 314323375 back up onto it.
+test("endSteps: nobody who steps down off a path past its deck's end is pushed back up onto it", () => {
+  const ways = [
+      road(1, "path", 1.5, [0, 0, -4.8, 7.7], [10, 10], "bridge"),
+      road(2, "path", 1.5, [0, 0, 3.3, -5.2], [10, 10]),
+    ],
+    { ground, walls } = scene(ways, () => 8.4)
+  for (let from = 0.5; from <= 5; from += 0.25)
+    for (let way = 0; way < 32; way++) {
+      let at = { x: 0.535 * from, y: -0.843 * from },
+        z = ground.footZ(at.x, at.y, 10)
+      const step = {
+        x: 0.05 * Math.cos((way * Math.PI) / 16),
+        y: 0.05 * Math.sin((way * Math.PI) / 16),
+      }
+      for (let q = 0; q < 80; q++) {
+        const met = walls.filter((w) => Math.abs(w.level - z) < ONE_LEVEL)
+        at = moveCircles(at, [{ x: 0, y: 0 }], step, PERSON_RADIUS, met).position
+        const next = ground.footZ(at.x, at.y, z)
+        assert.ok(
+          next - z < 1,
+          `lifted ${(next - z).toFixed(2)} m at (${at.x.toFixed(2)}, ${at.y.toFixed(2)})`,
+        )
+        z = next
+      }
+    }
 })
