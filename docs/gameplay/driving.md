@@ -260,7 +260,8 @@ it stops from 100 km/h in 56.1 m and on packed snow in 128 m. The Ape climbs 15%
 Adding a model to
 `VEHICLE_MODELS` fails to compile until it has data here, a rig (`RIGS` in `src/sim/chassis.ts`), a
 durability ([Damage](damage.md#damage)), a mesh and an engine for its smoke and fire in
-`src/render/actors.ts`, its tread (`src/render/marks.ts`), and in the audio its trim, knock and
+`src/render/actors.ts`, its lamps (`VEHICLE_LAMPS` in `src/render/vehicle-lamps.ts`), its tread
+(`src/render/marks.ts`), and in the audio its trim, knock and
 exhaust voicing, its level, horn, doors, starter and crash body.
 
 The camera zooms out with speed: the view shows 45 m of height in a car and 54 m above 16 m/s,

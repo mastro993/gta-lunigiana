@@ -29,6 +29,8 @@ import { grownBox, nearBoxes, r1, ringBox } from "./geometry.ts"
 import { segIndex } from "./spatial-index.ts"
 import type { Levelled } from "./walls.ts"
 
+type Point = readonly [number, number]
+
 /** The least step the walls stop, m: under the metre no one is to be lifted (the issue's measure), as a walker crosses an edge at a slant. */
 const STEP = 0.8
 /** A step that lifts someone, m (the issue's measure): a walk along a road's verge that takes one is no way onto its deck. */
@@ -62,17 +64,26 @@ const UNDER_TOP = ONE_LEVEL + ON_DECK
 const MEETS = ONE_LEVEL - 0.25
 /** How far a piece may stray from the edge it stands along, m. */
 const BENT = 0.05
+/**
+ * How far in from the edge, on the side of the ground over the step, a wall stands, m: as far as the
+ * rounding of its ends to 0.1 m may move them. Rounded outside the edge, a wall pushed whoever
+ * stepped off the path past the end of 314323375 back up onto it.
+ */
+const INSIDE = 0.07
 /** The longest wall piece, m. */
 const PIECE = 4
 /** How far along a road meeting a deck's end the walk onto the deck is tried, and how far onto the deck, m; and its step. */
 const RUN_UP = 6
 const PACE = 0.1
+/** A pace each of eight ways, m. */
+const HEADINGS = Array.from({ length: 8 }, (_, k): Point => [
+  PACE * Ops.cos((k * Math.PI) / 4),
+  PACE * Ops.sin((k * Math.PI) / 4),
+])
 /** How far clear of a walker's body on a way onto a deck the walls stand, m. */
 const SPARE = 0.1
 /** A footing this near a deck's top is on it, m. */
 const ON = 0.05
-
-type Point = readonly [number, number]
 
 /** An end of a deck: where, the deck, and the way along its line there (a unit vector). */
 interface End {
@@ -133,8 +144,9 @@ const beside = (
  * The ways onto the decks from their `ends`, each a point every PACE m within a body's radius of it,
  * with the footing of someone there: along each of `roads` meeting an end, from RUN_UP m back along
  * it to RUN_UP m onto the deck, on its centreline and on either verge, round a bend's corner or
- * straight past it, where the walk (`footZ`) takes no step of LIFT or more and ends on the deck's
- * top.
+ * straight past it, where the walk (`footZ`) takes no step of LIFT or more, nor would a pace off it
+ * any way (who crosses an edge at a slant takes more of a step than who walks square to it), and
+ * ends on the deck's top.
  */
 const waysOnto = (
   { footZ, roadLevel }: Pick<Ground, "footZ" | "roadLevel">,
@@ -154,6 +166,7 @@ const waysOnto = (
       const next = footZ(x, y, z)
       if (next - z >= LIFT) return
       z = next
+      if (HEADINGS.some(([dx, dy]) => footZ(x + dx, y + dy, z) - z >= LIFT)) return
       way.push([x, y, z])
     }
     const [x, y] = points.at(-1)!
@@ -272,14 +285,22 @@ export const endSteps = (
     })
     return on
   }
-  /** The walls along `edge`, its points ALONG m apart, where the ground steps across it. */
+  /** The walls along `edge`, its points ALONG m apart, where the ground steps across it: half that long where it does at one point alone. */
   const wall = (edge: ReadonlyArray<Point>) => {
     let run: Array<Point> = [],
+      way: Point = [0, 0],
       level = Infinity,
       highest = -Infinity
     const close = () => {
-      if (run.length > 1) {
-        walls.push(...[...run[0]!, ...run.at(-1)!].map(r1))
+      if (run.length > 0) {
+        const [ax, ay] = run[0]!,
+          [bx, by] = run.at(-1)!,
+          past = run.length > 1 ? 0 : ALONG / 2
+        walls.push(
+          ...[ax - way[0] * past, ay - way[1] * past, bx + way[0] * past, by + way[1] * past].map(
+            r1,
+          ),
+        )
         levels.push(Math.floor(level * 10) / 10)
       }
       run = []
@@ -304,9 +325,12 @@ export const endSteps = (
       })
       // Nor on a road at the step's foot, but where the ground over the step covers it.
       if (open || driven(x, y, under, nx, ny, top)) return close()
+      const inside = across.indexOf(top) < ACROSS.length / 2 ? -INSIDE : INSIDE,
+        at: Point = [x + nx * inside, y + ny * inside]
       // One level a piece, which all the ground at its foot meets, and along the edge, no chord across
       // its bend, where a body touching the wall would be over the step: else the next starts where it ends.
-      const chord = { ax: run[0]?.[0] ?? x, ay: run[0]?.[1] ?? y, bx: x, by: y }
+      const [fx, fy] = run[0] ?? at,
+        chord = { ax: fx, ay: fy, bx: at[0], by: at[1] }
       if (
         run.length > PIECE / ALONG ||
         (run.length > 0 && Math.max(highest, low) - Math.min(level, under) > MEETS) ||
@@ -316,7 +340,8 @@ export const endSteps = (
         close()
         run = [last]
       }
-      run.push([x, y])
+      run.push(at)
+      way = [(qx - px) / len, (qy - py) / len]
       level = Math.min(level, under)
       highest = Math.max(highest, low)
     })

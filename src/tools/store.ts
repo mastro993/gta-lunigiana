@@ -58,7 +58,12 @@ const tempBeside = (path: string): string => {
   return mkdtempSync(join(dirname(path), ".tmp-"))
 }
 
-const drop = (dir: string) => rmSync(dir, { recursive: true, force: true })
+/**
+ * Deletes `dir`, tried again a few times when it is busy: on Windows a folder another process is
+ * deleting at that moment, as two pruning at once both do, refuses its deletion (EPERM) until that
+ * one is done.
+ */
+const drop = (dir: string) => rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
 
 /** How old a temporary folder is when what made it can only have been killed, ms. */
 const LEFT_OVER = 24 * 60 * 60 * 1000

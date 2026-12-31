@@ -124,7 +124,7 @@ export const LEVELS = {
 } as const satisfies Record<
   Exclude<
     Continuous["kind"] | OneShot["kind"],
-    "engine" | "water" | "wind" | "crickets" | "rain" | "roof" | "rails"
+    "engine" | "water" | "wind" | "crickets" | "cicadas" | "rain" | "roof" | "rails"
   >,
   Level
 >
@@ -169,9 +169,11 @@ export const WATER_R_MIN = 1
 /**
  * The beds, dB(A) at the listener at full strength / density, and the rain in a 60 mm/h downpour (estimated from noise charts: gentle
  * rain under 40, heavy 60–70). The voices scale themselves below that; a gale's wind bed plays over its full strength, up to
- * `GALE_DB`.
+ * `GALE_DB`. The cicadas' full chorus is estimated from the ash cicada's song measured under the trees of the Maremma in late
+ * July (Patterson and Cavallini 1996, 1–10 kHz): 47.8 dB at the loudest pinewood site, 42.2 in the pinewoods and 39.0 in the
+ * olive groves on average; the game sings as loud in any wood or grove as at that loudest site.
  */
-export const BEDS = { wind: 60, crickets: 42, rain: 64 } as const
+export const BEDS = { wind: 60, crickets: 42, cicadas: 48, rain: 64 } as const
 
 /**
  * The loudest the wind bed plays, dB(A): a gale on a crest, the loudest a bed's 0.5 peak plays under the master limiter (gain 1.25).
@@ -237,6 +239,7 @@ export const CAPS = {
   water: 4,
   wind: 1,
   crickets: 1,
+  cicadas: 1,
   rain: 1,
   roof: 1,
   rails: 2,

@@ -8,10 +8,13 @@ feet, and takes it away on dry ground.
 
 ### On a bridge or under it
 
-A body not yet in the water stands on the highest ground at its point, a bridge's deck when it is
-within 1 m of the deck's edge (a walker keeps to the verge, half a metre past the carriageway), so a
-bridge keeps it dry; one already in the water stands on the terrain under any bridge and swims under
-it.
+A body not yet in the water stands on its own level, its `Footing` (`waterUnder`): on a bridge's
+deck when it is within 1 m of the deck's edge (a walker keeps to the verge, half a metre past the
+carriageway) and its feet stand within `ONE_LEVEL` (2 m) of the deck, so a bridge keeps it dry; on
+the bank under the deck, the ground at the terrain's level, so it wades into the river there and one
+keeping out of the water stops at its edge. One whose feet stand 2 m or more off both, on another
+level (the lower of two decks, a motorway tunnel under a stream), is not in the water. One already
+in the water stands on the terrain under any bridge and swims under it.
 
 ### Off its feet
 

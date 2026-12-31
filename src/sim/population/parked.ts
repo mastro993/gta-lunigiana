@@ -3,7 +3,7 @@
  * game's seed (`Parking`) decides both, so within one game a street looks the same each time the
  * player comes back to it, `?seed=N` parks another set, and a spot keeps its car when a build adds or
  * drops others (its index, which they move, plays no part). Only the spots round the player hold
- * their cars: `SpawnWorld` parks those round the start, `PopulateParked` those the player nears.
+ * their cars: `SpawnWorld` parks those round the start, `PopulateParked` those the player nears or jumps to.
  *
  * @module population/parked
  */
@@ -29,8 +29,9 @@ import { drawCar, settingOf } from "./traffic-demand.ts"
  */
 export const PARKED = 200
 /**
- * Parked cars round the player: spots `fill` m away fill out of view (at setup, every spot within `fill[1]` m of the start), and
- * a car still as it was parked goes beyond `despawn` m, so its spot fills again when the player comes back.
+ * Parked cars round the player: spots `fill` m away fill out of view (at setup, every spot within `fill[1]` m of the start; the
+ * step the player jumps, every one out of the view they jumped from), and a car still as it was parked goes beyond `despawn` m,
+ * so its spot fills again when the player comes back.
  */
 export const PARKING = { fill: [VIEW_REACH, 300], despawn: 400 } as const
 /**

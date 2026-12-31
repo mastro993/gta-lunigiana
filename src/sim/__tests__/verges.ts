@@ -33,12 +33,12 @@ export const assertVergesDry = (
         )) {
           const x = ax + dx * t - (dy / l) * off,
             y = ay + dy * t + (dx / l) * off,
-            under = waterUnder(x, y, true, discharge),
+            under = waterUnder(x, y, discharge),
             deck = road.z[k]! + (road.z[k + 1]! - road.z[k]!) * t
           // Where the deck stands clear of the ground: at a bridge's foot the flood may reach the path.
           if (under === undefined || deck < terrainZ(x, y) + 0.5) continue
           checked++
-          const wet = waterUnder(x, y, false, discharge)
+          const wet = waterUnder(x, y, discharge, deck)
           if (known.includes(road.id)) {
             if (wet !== undefined) flooded.add(road.id)
           } else assert.equal(wet, undefined, `bridge ${road.id} verge at ${x}, ${y}`)

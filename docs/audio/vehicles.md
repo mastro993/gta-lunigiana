@@ -115,8 +115,8 @@ A train is heard as the sim moves it, car by car (`director/rail.ts`):
 - **Horns.** The player's H in the cab holds the high tone from the roof at the nose, through the
   cab; an AI train's `Whistle` plays its honk there, echoing off rock faces.
 - **Tunnels** and **the cab** as above ([Tunnels](propagation.md#tunnels), [Inside a vehicle](hearing.md#inside-a-vehicle)).
-  Riding through a tunnel (the cab's car in a bore, `seatOf`), no wind, rain, roof drumming or
-  crickets play, the masking floor is the stillest air's, and the bore's reverb rings round the
+  Riding through a tunnel (the cab's car in a bore, `seatOf`), no wind, rain, roof drumming,
+  crickets or cicadas play, the masking floor is the stillest air's, and the bore's reverb rings round the
   cab ([Tunnel reverb](hearing.md#tunnel-reverb)); the own wheels play as in the open
   (6.0 dB over gain 1 in the 225 m tunnel past Monzone, as just before it), where the wind bed had
   blown as loud as them and the ground effect, both ends of the path under the terrain, had taken

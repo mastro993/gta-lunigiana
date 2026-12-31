@@ -4,7 +4,7 @@ import { forwardSpeed, moveCar, wallsAlong, carCircles, carRadius } from "../bod
 import { breakThrough, passing } from "../breaches.ts"
 import { overturned, type Rig, rigFor, RIGS, wheelsAt } from "../chassis.ts"
 import { destroyed, engineWear, NEW_ENGINE, type Wear } from "../damage.ts"
-import { BRAKING, driveForce, shiftGear } from "../drivetrain.ts"
+import { BRAKING, brakePedal, driveForce, shiftGear } from "../drivetrain.ts"
 import { afloat, type BodyState, type Controls, type Ground, integrate } from "../dynamics.ts"
 import { type HandlingValue, REAL_HANDLING } from "../handling.ts"
 import { groundZ } from "../map/ground.ts"
@@ -245,9 +245,7 @@ export const advance = (
   const gearbox = shiftGear(spec, chassis, speed, input.throttle, step)
   // The throttle against the motion is the brake pedal; standing with no pedal, the driver keeps a foot on the brake.
   const braking =
-    (input.throttle < 0 && speed > BRAKING) ||
-    (input.throttle > 0 && speed < -BRAKING) ||
-    (input.throttle === 0 && Math.abs(speed) < BRAKING)
+    brakePedal(input.throttle, speed) || (input.throttle === 0 && Math.abs(speed) < BRAKING)
   const c = Ops.cos(pose.angle),
     s = Ops.sin(pose.angle)
   const level = wheelsAt(spec, chassis)

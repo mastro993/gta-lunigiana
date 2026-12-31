@@ -184,9 +184,9 @@ Input (horn) ──────────────────────�
      too, `seatOf`), and notes the cabin around them;
    - works out the weather at the ears with the sim's own `conditionsAt` (at the ground under
      them): the air's temperature, the rain and snow falling (mm/h), the ground's wetness and snow
-     cover, the fog ([Day, night and weather](hearing.md#day-night-and-weather));
+     cover, the fog ([Day, night and weather](day-night-weather.md));
    - asks the world part for the masking floor, how enclosed the street or the tunnel is and how
-     far into a bore the ears are (`world.ts`, [Tunnels and decks](hearing.md#tunnels-and-decks)),
+     far into a bore the ears are (`world.ts`, [Tunnels and decks](day-night-weather.md#tunnels-and-decks)),
      and every 1 s or 10 m looks up the rock faces that echo;
    - lets its vehicle (`vehicles.ts`), train and crossing (`rail.ts`), people (`people.ts`: steps,
      cries, punches and the player's insults), combat (`combat.ts`: the words of a fight), talk

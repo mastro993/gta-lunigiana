@@ -17,6 +17,7 @@ import {
   CarInput,
   Damage,
   Game,
+  Jump,
   Motion,
   Parked,
   Parking,
@@ -61,7 +62,8 @@ const roomOn = (
  * car and no car holds gets it, unless a vehicle, a person or an animal stands there; a car still as it was parked goes beyond
  * `PARKING.despawn` m. A stolen, moved or damaged car stays where it is, as the Carabinieri's do; a wreck goes once out of view,
  * as `Populate` takes every other, and its spot gets no car again (`Parking.wrecked`). No more spawn while `PARKED` vehicles that
- * are not traffic stand.
+ * are not traffic stand. The step the player jumps (`Jump`) it runs too, and out of view is out of the view they jumped from:
+ * the spots near where they land fill at once, unless they were in view before it, as setup fills those round the start.
  */
 export const PopulateParked = Game.System(
   "Lunigiana/PopulateParked",
@@ -88,17 +90,21 @@ export const PopulateParked = Game.System(
       parking: Game.System.writeResource(Parking),
       time: Game.System.thisTick(Game.System.readResource(Time)),
     },
+    events: { jumps: Game.System.thisTick(Game.System.readEvent(Jump)) },
     commands: Game.System.commands(
       Game.System.spawns(Vehicle, Pose, PrevPose, Motion, CarInput, Parked),
       Game.System.despawns(Parked),
     ),
   },
-  ({ queries, resources, commands }) => {
-    if (!Clock.every(resources.time.get(), PERIOD)) return
+  ({ queries, resources, events, commands }) => {
+    // A jump this step: where the player stood before the first, the last place they were seen.
+    const jumped = events.jumps.all()[0]
+    if (jumped === undefined && !Clock.every(resources.time.get(), PERIOD)) return
     const found = queries.player.singleOptional()
     if (!found.ok || found.value === undefined) return
     const at = found.value.data.pose.get()
-    const far = (p: Vec2.Vec2, range: number) => Vec2.distanceSquared(p, at) > range * range
+    const far = (p: Vec2.Vec2, range: number, from: Vec2.Vec2 = at) =>
+      Vec2.distanceSquared(p, from) > range * range
 
     const { seed, wrecked: lost } = resources.parking.get()
     // The spots a car holds, and those whose wreck has gone: neither gets a car.
@@ -132,7 +138,8 @@ export const PopulateParked = Game.System(
     for (const index of spotsWithin(at, PARKING.fill[1])) {
       if (standing >= PARKED) break
       const spot = MAP.spawns.parked[index]!
-      if (held.has(index) || !far(spot, PARKING.fill[0])) continue
+      // Out of view of where the player stands, or after a jump, of where they stood before it.
+      if (held.has(index) || !far(spot, PARKING.fill[0], jumped ?? at)) continue
       const drawn = carOn(seed, index)
       if (drawn === undefined) continue
       // The room is the car's that parks: a Panda in a 500's place is 0.15 m longer.

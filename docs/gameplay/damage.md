@@ -130,7 +130,8 @@ the 44 traffic vehicles on the map in that time (24 at once) took any damage, at
 - **Dying and coming back.** Killed, the player lies still for 4 s (`WASTED`) under the HUD's "Sei
   morto", unable to act, then `Respawn` brings them back on foot at the start, where a new game
   begins (in front of the Carabinieri station). The score, the world and its wrecks stay as they
-  are.
+  are, and the start's empty spots out of the view from where they died get their parked cars
+  back that step ([After a jump](population-traffic.md#after-a-jump)).
 
 ## Knockdowns, deaths and score
 

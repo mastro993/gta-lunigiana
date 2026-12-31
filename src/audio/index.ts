@@ -68,6 +68,7 @@ import { daysFromCivil, romeTime } from "../sim/sky/calendar.ts"
 import { sunOver } from "../sim/sky/day.ts"
 import { VEHICLES, type VehicleModel } from "../sim/vehicles.ts"
 import { followYaw, QUARTER } from "../sim/view.ts"
+import { type Face, zoneOf } from "../sim/zones.ts"
 import { exactAt, groundAt } from "./ground.ts"
 import type { HeardTrain } from "./rail-types.ts"
 import { heardCrossings, heardTrain, railImpact } from "./rail.ts"
@@ -80,7 +81,6 @@ import type {
   HeardSky,
   HeardVehicle,
   Skidding,
-  Zone,
 } from "./types.ts"
 
 /** The host's ears: gets one `Heard` per frame while there is a player. */
@@ -92,34 +92,6 @@ export const Audio = Descriptor.Service<{ readonly hear: (heard: Heard) => void 
 const STILL = 0.01
 /** A centre of mass this far (m) above where it sits at rest has lifted the wheels off the ground (TUNED: past the suspension's droop). */
 const AIRBORNE = 0.3
-
-/** The face of a body that struck the ground. */
-type Face = NonNullable<Descriptor.Descriptor.Value<typeof Impact>["face"]>
-/** The zone of the body a ground hit lands on, by the face that struck: the roof is heard as a side (no bumper, no airbag; the glass goes). */
-const FACE_ZONE = {
-  under: "under",
-  roof: "side",
-  side: "side",
-  front: "front",
-  rear: "rear",
-} as const satisfies Record<Face, Zone>
-
-/** Where (x, y) lies on a vehicle of `model` at `pose`: by the face of its L × W box it is nearest in proportion, the front, the rear or a side. */
-const zoneOf = (
-  model: VehicleModel,
-  pose: { readonly x: number; readonly y: number; readonly angle: number },
-  x: number,
-  y: number,
-): Zone => {
-  const { length, width } = VEHICLES[model],
-    dx = x - pose.x,
-    dy = y - pose.y,
-    fx = Math.cos(pose.angle),
-    fy = Math.sin(pose.angle)
-  const along = (dx * fx + dy * fy) / length,
-    across = Math.abs(dy * fx - dx * fy) / width
-  return along > across ? "front" : -along > across ? "rear" : "side"
-}
 
 /** The sky at game time `seconds` (Unix UTC): the Rome day and time of day, and the sun's elevation over the map. */
 export const skyAt = (seconds: number): HeardSky => {
@@ -302,7 +274,7 @@ const Hear = Game.System(
         ? undefined
         : {
             model: found.model,
-            zone: face === undefined ? zoneOf(found.model, found, x, y) : FACE_ZONE[face],
+            zone: zoneOf(found.model, found, x, y, face),
           }
     }
     // Who walks with whom: each follower with its leader, and a leader with the first person following it (a dog on a lead is no partner).
