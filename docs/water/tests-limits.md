@@ -6,7 +6,7 @@
 
 | File | Covers |
 |---|---|
-| `src/sim/water/__tests__/flow.test.ts` | the calibration against Soliera (mean, months, seasons, duration curve), Thornthwaite's 685 mm, a new game's rivers alike for a start and seed and spread across seeds, the woods' drought threshold on the 30 summers' soil lows, its hold through a shower, its eased edges and the 30 years' browning |
+| `src/sim/water/__tests__/flow.test.ts` | the calibration against Soliera (mean, months, seasons, duration curve), Thornthwaite's 685 mm, the usual flow and the yearly flood the audio reads (`DISCHARGE`: the median hour's flow and the median year's highest), a new game's rivers alike for a start and seed and spread across seeds, the woods' drought threshold on the 30 summers' soil lows, its hold through a shower, its eased edges and the 30 years' browning |
 | `src/sim/water/__tests__/channel.test.ts` | a river's depth and speed read its flow width where a polygon draws it wider than `w`, the same flow through it, the bed unchanged; the rail bed within 4 km of Monzone station dry where a stream crosses it, at the mean, in a spate and in the design flood; streams within 1 km of it set 2 m under the ground (a road's fill over the channel) running in a culvert under it, the ground dry in a spate (red with the bed read on the fill) |
 | `src/sim/water/__tests__/channel.long-test.ts` (`pnpm test:long`) | a ditch of 4.4 km² in 2 m crossing the track within 4 km of Monzone station running under it in a culvert as deep as its design flood, the rail bed dry at 1.72 m³/s per km² |
 | `src/sim/water/__tests__/channel.map-test.ts` (`pnpm test:map`) | the whole rail bed of the map dry where a stream crosses it, at the same three flows |
@@ -80,8 +80,6 @@
   reads a few centimetres over its polygons.
 - **Snow at one height.** The snowpack lies at 667 m; the high Apuan snow and its spring melt are
   not modelled.
-- **Silent floods.** The rivers sound as they do at their usual flow ([audio.md](../audio.md)),
-  whatever they carry.
 - **Two boardwalks in a spate.** The estuary's boardwalks 203887802 (at (−13398, −8745)) and
   203887804 (at (−13406, −8710)), their decks at about 1.0 m, stand millimetres under a spate over
   the marsh: the Zeri's part's basin brought the Magra's area at y −8500 nearer the D8's (depth goes
