@@ -21,6 +21,7 @@ import { readCtrRail, splitIn } from "./ctr-rail.ts"
 import { fitRoads, pavedAreas } from "./ctr.ts"
 import { extractCulverts } from "./culverts.ts"
 import { readDatedFootprints, stoodIn1954 } from "./dated-footprints.ts"
+import { deckSidewalks } from "./deck-sidewalks.ts"
 import { fitDistricts } from "./districts.ts"
 import { type Dem, loadDtm, loadGeoDtm, sourceAreas } from "./dtm.ts"
 import { enclosures } from "./enclosures.ts"
@@ -143,12 +144,13 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   // OSM's rail on the CTR's surveyed tracks, plus the tracks only the CTR has but where OSM maps
   // the rails gone; level-crossing nodes slide along their roads with it, and what its bridges span
   // stays under them (water widths depend on the way's mean ground, so the terrain is loaded first).
-  // A road OSM lays under the track with no tunnel tag runs under it (`underRail`), and a path's
-  // bridge or bore ending at a lift or a door ends there on a level of its own (`indoorEnds`).
+  // A road OSM lays under the track with no tunnel tag runs under it (`underRail`), a path beside a
+  // bridge on its layer is a bridge too (`deckSidewalks`), and a path's bridge or bore ending at a
+  // lift or a door ends there on a level of its own (`indoorEnds`).
   const osmRail = extractRail(osm)
   const { rail, extra, roads, water, moves, report } = conflateRail(
     osmRail,
-    underRail(indoorEnds(osm, extractRoads(osm)), osmRail),
+    underRail(indoorEnds(osm, deckSidewalks(extractRoads(osm))), osmRail),
     extractWater(osm, dem.at, undefined, openCulvert),
     { ...ctrRail, crossings },
     lunigiana ? undefined : { drop: new Set(), reserved: new Set(), swap: new Map() },
