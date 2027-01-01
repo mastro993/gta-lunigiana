@@ -191,7 +191,7 @@ The canopy the map build fills where no source covers a cell: the woods at one h
 _Avoid_: Fallback canopy, default woods
 
 **Canopy chain**:
-The canopy sources the pinned canopy reads, in order, each only for the pixels the ones before it leave (`canopy-sources.ts`): in Lunigiana, Regione Toscana's 2021 surface model, then the LiDAR sheets a part's manifest lists under `canopyLidar`, then CHMv2.
+The canopy sources the pinned canopy reads, in order, each only for the pixels the ones before it leave (`canopy-sources.ts`): in Lunigiana, Regione Toscana's 2021 surface model, then the LiDAR sheets a part's manifest lists under `canopyLidar`, then CHMv2; on Cesena, CHMv2 alone.
 _Avoid_: Canopy fallback
 
 **Canopy gate**:
