@@ -40,6 +40,24 @@ test("turnDownhill: a stream drawn downhill, or up no more than 10 m, stays as d
   ])
 })
 
+// Regression: past the listed tiles the DTM's edge is drawn on, and the Canale di Suvero, which falls
+// 213 m to it, read a mountain there: turned, the catchments burned it flat at its foot's level.
+test("turnDownhill: a stream that climbs only on ground drawn on past the tiles stays as drawn", () => {
+  const falls = [stream(1, 0, 60, 120)],
+    ground = (x: number) => (x <= 60 ? -x / 2 : x)
+  const ends = (real?: (x: number) => boolean) =>
+    turnDownhill(falls, ground, real)[0]!.pts.map(({ x }) => x)
+  assert.deepEqual(ends(), [120, 60, 0], "its ends alone read uphill")
+  assert.deepEqual(
+    ends((x) => x <= 60),
+    [0, 60, 120],
+  )
+  assert.deepEqual(
+    ends((x) => x >= 60),
+    [0, 60, 120],
+  )
+})
+
 test("turnDownhill: a stream drawn uphill turns only where the water it touches keeps its way down", () => {
   // Off a stream that runs on past its foot: turned, it is that stream's tributary.
   assert.deepEqual(drawn([stream(1, 40, 80), stream(2, 90, 40, 0)])[0], [80, 40])

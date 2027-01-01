@@ -97,9 +97,12 @@
   included (without the straight side, a 0.48 m crack); a painted line over a fold of its ribbon
   cut along it 2 cm over both sides, and whole over one plane; and round the west mouths of
   Fivizzano's underpass
-  under the SS63 and of Sarzana's service tunnel 376037643, the roads at grade over the terrain
+  under the SS63 and of Sarzana's service tunnel 376037643 and the mouth of Via Tavolara's tunnel
+  205903868, the roads at grade over the terrain
   and their lines over their ribbons (`checkLaid`; read at their corners alone, the SS63's centre
-  line sank 0.13 m under its ribbon and the mesh stood 0.56 m through the footway 1462688623).
+  line sank 0.13 m under its ribbon and the mesh stood 0.56 m through the footway 1462688623; with
+  the section before its approach's 87° bend kept, the folded quad stood 9.6 cm over the centre
+  line past it).
 - `src/render/__tests__/stations.test.ts`, over the stations within 4 km of Monzone station
   (Monzone's, Gragnola's and Equi Terme's): the platforms' tops following the rail profile, their
   yellow lines, nothing standing in a train's way, one name board per platform people wait on,
@@ -121,7 +124,8 @@
   program with its own day term, a tree's values (`treeValues`) whole in its instance
   colour's floats, its season code never rounded up by its tint's share, the tree and floor
   shaders' season against a mirror of their GLSL (`season.test.ts`: in leaf as the sight lines
-  have it, the fresh green, the autumn colours, the blossom, the oak's dead leaves, the tint, the
+  have it, each kind's summer colour, the fresh green, the autumn colours and the hop-hornbeam's
+  later ones, the alder's green fall, the chestnut's and the robinia's blossom, the oak's dead leaves, the tint, the
   floor, the drought by exposure, the evergreens' bow), a crown's snow by its tree's face as the
   ground under it holds it (`surface.test.ts`), and the host holding the day's season and the
   woods' dryness from DrawSky on.
@@ -212,7 +216,7 @@
   mirrors and order included, over the six tiles by Monzone and on the west edge, each drawn as its
   site's kind and a mirror as its tree, a variant and its variations drawn from the seed, each
   tree's phase (its phase height and face, a draw within `DRAW`, its season code with its exposure
-  at its ground: half the oaks marcescent, most of the broadleaf chestnut, a snag none) and its
+  at its ground: half the oaks marcescent, a snag none) and its
   tint's share spread from shaded to sunlit, in its instance colour, its shadow dropping its leaves
   out of leaf and bowing under heavy snow on the day's fronts and snow line, a tree standing its
   crown as wide as its size's, its crown's height by its variant's proportions within the crown's
@@ -221,15 +225,17 @@
   tree bare in January or over the top, an oak's dead leaves for the half that keeps them);
   `tree-species.test.ts`: the species, phase height and face by cover, height and aspect
   (`speciesAt`: the beech's share rising with the height, under 5% below 700 m and over 85% above
-  1250 m; conifer and mixed woods, oaks, pines), the riparian kinds at `RIPARIAN`'s share and split
+  1250 m; conifer and mixed woods, oaks, pines, the hop-hornbeam's, robinia's and alder's shares
+  of the rest by band, seven chestnuts in ten out of the woods), the riparian kinds at `RIPARIAN`'s share and split
   on a bank (`riparianOf`), the bank index (`bankIndex`, `onBank`) against a brute-force distance to
   every stream and river polygon, bounded to a region or not, a tree in a mapped poplar wood at its
   type's shares on a bank and off it, a mapped holm-oak wood's half holm oaks, in leaf in January
   while its downy oaks and broadleaf are bare, an olive grove's tree an olive by its id, the snags'
   share; `forest-kinds.test.ts`: each forest type's shares summing to 1, its own tree the most of
   them and the second its name gives 25 to 50%, the holm oak only in the holm-oak and pine woods,
-  and the draw at those shares; `tree-models.test.ts`: each kind's 3–4 variants, the holm oak's the
-  broadleaf's crowns, evergreen and darker, a deciduous one's bare tree inside its leafy crown with
+  the categories' shares as the manual charts them, and the draw at those shares;
+  `tree-models.test.ts`: each kind's 3–4 variants, the broadleaf, oak, hop-hornbeam, alder and
+  robinia on the chestnut's very models, the holm oak's the chestnut's crowns, evergreen and darker, a deciduous one's bare tree inside its leafy crown with
   3–5 branches, the vertex weights (nothing of a snag bends), the unit crown space, the age shares,
   one model for every read, and a model dropping its arrays on upload and getting them back when a
   context is restored.

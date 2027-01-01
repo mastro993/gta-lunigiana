@@ -34,15 +34,22 @@ platform.
 
 ## Matched runs
 
-**Matched runs** take the CTR's own vertices, simplified to 0.05 m. Every OSM vertex with an id
-gets one position, which the roads, the water and the stops sharing that id take too: its foot
-on the CTR track, or for a level-crossing node the point where the rail crosses its road,
-slid along the road by less than half the road segment (the build throws otherwise). A road that
-only ends on the rail (the node every road holding it has first or last) keeps ending on it, at
-the moved rail's point nearest its end, within the same half-segment bound (`slideCrossing` in
-`rail-crossings.ts`, issue #20): the driveway 1455968336 at Santo Stefano di Magra ends on the
-Pontremolese, which the CTR moves short of its last segment, and the build stopped there, where
-the rail no longer crossed it; a road through the rail that no longer crosses it still throws.
+**Matched runs** follow the CTR's track as a curve (`smoothTrack` in `rail-smooth.ts`): a smoothing
+spline fitted to the track's vertices, its ends held, simplified to 0.05 m. The CTR draws a bend
+with a vertex every 12–21 m turning 2–5.5°, and on those vertices the track, the rails drawn on it
+and a train's cars turned at each. The curve lies at most 0.5 m off them, inside the survey's 1:2000
+accuracy, and turns about 3° at most at a vertex, what the map's 0.1 m grid leaves, but at a switch
+([the corners
+left](limits-terrain-roads-rail.md#the-rail-is-the-ctrs-where-the-ctr-maps-it-and-osm-disagrees-at-gragnola)).
+Every OSM vertex with an id gets one position, which the roads, the water and the stops sharing that
+id take too: its foot on the CTR track, or for a level-crossing node the point where the rail
+crosses its road, slid along the road by less than half the road segment (the build throws
+otherwise). A road that only ends on the rail (the node every road holding it has first or last)
+keeps ending on it, at the moved rail's point nearest its end, within the same half-segment bound
+(`slideCrossing` in `rail-crossings.ts`, issue #20): the driveway 1455968336 at Santo Stefano di
+Magra ends on the Pontremolese, which the CTR moves short of its last segment, and the build stopped
+there, where the rail no longer crossed it; a road through the rail that no longer crosses it still
+throws.
 
 The build prints each level crossing's slide along its road.
 
@@ -57,25 +64,25 @@ it keeps the run's ends and, through anchor points 5 and 10 m into the CTR track
 where it bends tighter than 320 m it is solved again with those bends weighted up (30 rounds at
 most). OSM draws the curved tunnels with few vertices: a 16° bend at the Terma tunnel's north
 portal, and the Aiola tunnel straight though the CTR enters it at 26° and leaves it at 51°.
-Smoothed, both tunnels lie mostly inside the CTR's tunnel bed (`AFE` `Sede` 054), where OSM's
-lines lie mostly outside it. Towards a chain end (the Galleria del Lupacino's 1,325 m
-from its west portal by Pieve San Lorenzo to the outline at x 6700, inside the bore) no survey
-says where the track bends, so OSM's line keeps its shape, moved as its last matched sample
-(1.6–1.7 m), its end on the outline: a spline there bent a 20° kink 6 m off OSM in a test with no
-CTR at all. But a corner of it that turns more than 6° (`ROUND_TURN` in `rail-smooth.ts`: over the
-CTR's own vertices' 2–5.5°, under OSM's coarse corners, 11.4° in the Lucca–Aulla line's tunnel
-140772193 and 8–10.2° on the Pontremolese's 842172341) is rounded through OSM's vertices where
-the curve bows at most 1.5 m (`ROUND_OFF`, within OSM's own accuracy) off its segments
-(`roundCorners`). A free vertex within 10 m (`ROUND_NEAR`) of a sharper corner beside it sets no
-heading: it slides onto the curve through the others, by at most 1.5 m, and its roads, water and
-stops follow it (the Pontremolese's bridge 842172344, 4.3 m on from an 11.4° corner at 687047721,
-took the whole turn in its 4.3 m, a bend of 107.4/108.1 m over 20 m). Where the curve through a
-corner's neighbours would bow more than 1.5 m off a segment, the corner takes an arc inside it
-instead, the widest whose middle passes the corner within 1.5 m and that uses at most half of
-either straight, and the corner node slides onto it (`roundThrough`): the twin tunnels north of
-Aulla turned 9° at 946219202 and 3810624666 between straights of 143–257 m, bends of under 130 m
-over 20 m left at a point. Plain OSM vertices on an arc may then fall to the
-short-segment pruning ([No short segments](#no-short-segments)), as they carried only the drawing.
+Smoothed, both tunnels lie mostly inside the CTR's tunnel bed (`AFE` `Sede` 054), where OSM's lines
+lie mostly outside it. Towards a chain end (the Galleria del Lupacino's 1,325 m from its west portal
+by Pieve San Lorenzo to the outline at x 6700, inside the bore) no survey says where the track
+bends, so OSM's line keeps its shape, moved as its last matched sample (1.6–1.7 m), its end on the
+outline: a spline there bent a 20° kink 6 m off OSM in a test with no CTR at all. But a corner of it
+that turns more than 3° (`ROUND_TURN` in `rail-smooth.ts`: about what a smooth curve's vertex turns
+on the map's grid; OSM draws the Pontremolese's bends in corners of 3–6° 15–30 m apart, and up to
+11.4° in the Lucca–Aulla line's tunnel 140772193) is rounded through OSM's vertices where the curve
+bows at most 1.5 m (`ROUND_OFF`, within OSM's own accuracy) off its segments (`roundCorners`). A
+free vertex within 10 m (`ROUND_NEAR`) of a sharper corner beside it sets no heading: it slides onto
+the curve through the others, by at most 1.5 m, and its roads, water and stops follow it (the
+Pontremolese's bridge 842172344, 4.3 m on from an 11.4° corner at 687047721, took the whole turn in
+its 4.3 m, a bend of 107.4/108.1 m over 20 m). Where the curve through a corner's neighbours would
+bow more than 1.5 m off a segment, the corner takes an arc inside it instead, the widest up to 500 m
+(`ROUND_RADIUS`) whose middle passes the corner within 1.5 m and that uses at most half of either
+straight, and the corner node slides onto it (`roundThrough`): the twin tunnels north of Aulla
+turned 9° at 946219202 and 3810624666 between straights of 143–257 m, bends of under 130 m over 20 m
+left at a point. Plain OSM vertices on an arc may then fall to the short-segment pruning ([No short
+segments](#no-short-segments)), as they carried only the drawing.
 
 ## Bends of OSM's own vertices under 205 m are eased
 
@@ -122,7 +129,8 @@ still cross at-grade track, each sharing a culvert vertex with it (797865758 kee
 a CTR bridge). A level crossing inside such a polygon stops the build (none is). A bridge reaches
 past what it spans as OSM's do (`spanned` in `rail-spans.ts`): where the track crosses a wide stream
 or a main road under a CTR bridge, a rectangle about the crossing joins the polygons, reaching the
-line's half width and its margin across it either way and twice that along it (`squaresWhere`): the CTR's 6.7 m bridge over the Canale di
+line's half width and its margin across it either way, and as much along it past where the track
+leaves that width, twice it at most (`squaresWhere`): the CTR's 6.7 m bridge over the Canale di
 Campiglia by Gassano, its stream crossing 1.3 m from the east end, left the track past that end 1.2
 m over the stream's protected bed.
 
@@ -131,9 +139,12 @@ m over the stream's protected bed.
 **Over an underpass's mouth** (`underpasses` in `rail-spans.ts`): where the track crosses a
 drivable road's tunnel within reach of one of its mouths, a rectangle about the crossing joins the
 CTR's bridge polygons, reaching the road's core half width plus a cell's diagonal (w/2 + 2.3 m +
-5.7 m) across its centreline either way and twice that along it, so the track is a bridge there: at grade, the track's own
+5.7 m) across its centreline either way, so the track is a bridge there: at grade, the track's own
 cells (rank 2 beats a residential road's 3) and its bed held the mouth's grid nodes at the rail's
-level. Over the residential underpass 698940836 at s 6324.6 the CTR's track runs 1.8 m south of
+level. Along the tunnel it reaches as much past where the track leaves that width, so a track farther
+from the mouth stays at grade: reaching twice the width along it for every track, the rectangle about
+a siding over Sarzana's subway (309041252) cut the main track 17 m on into a bridge, the ground
+beside it fell into the subway's stairs and the island platform lost 24 m of its length. Over the residential underpass 698940836 at s 6324.6 the CTR's track runs 1.8 m south of
 OSM's: OSM's had buried both its mouths 5.1–5.5 m under the bank, the CTR's only the south one,
 5.4 m, so a car drove in at the open north mouth, met the bank and was thrown about 80 m up. Both
 that tunnel and the track underpass 696231810 now open at both mouths at their floors' level
@@ -198,7 +209,8 @@ move too, 81523377, 85857553 and 169450417 ([The railway in the map](railway.md)
 ## No short segments
 
 A vertex no other line or piece shares (OSM's other vertices only carried its drawing) is dropped
-where it lies under 2 m from a kept neighbour, unless that moves the line more than 0.25 m. On the
+where it lies under 2 m from a kept neighbour, unless that moves the line more than 0.25 m: then the
+vertex the line strays farthest from stays, and the others where it still strays. On the
 0.1 m grid a short segment's heading is noise: a 9.4° turn on a 0.54 m segment at (−1055.4, 917.8),
 ±6–7° zig-zags on 1.1 m segments at the Ugliancaldo tunnel's west portal. A rail segment under 2 m
 is left only between two shared vertices.
@@ -206,9 +218,10 @@ is left only between two shared vertices.
 ## A way's end at another's switch
 
 A way that leaves another at a switch node, which the other way's chain placed on its own CTR track
-first, ends at that node, not at the foot of its end on its own CTR track, where the two lie under 1
-m apart (the residual the build allows): the CTR draws Pieve San Lorenzo's yard siding 621942965
-from 0.9 m beside the loop's switch, and the foot hung a 0.9 m stub past it. Farther apart (2.0 m at
+first, ends at that node, not at the foot of its end on its own CTR track, where the node lies under
+1 m off that track as surveyed (the residual the build allows), and the track's vertices under 2 m
+from the node go: the CTR draws Pieve San Lorenzo's yard siding 621942965 from 0.9 m beside the
+loop's switch, and the foot hung a 0.9 m stub past it. Farther apart (2.0 m at
 the yard's east end, where the CTR draws the tracks parallel to the switch) the line keeps to its
 CTR track and joins the node.
 

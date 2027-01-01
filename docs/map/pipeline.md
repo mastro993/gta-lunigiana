@@ -134,9 +134,9 @@ file's key order; a value written over a key keeps its place.
 The bakes run the game's own code on the cut (`src/tools/bakes/`, a module each, listed in
 `src/tools/bake.ts`), in worker processes that each load the provisional map as the game loads its
 map (`useDiskMap`) and keep 16 tiles decoded, dropping the first one read past that, as a host
-drops tiles. A worker reads the whole map's roads, buildings and water from the cut's folder, which the
-game holds only near the player, for the tables that read them all: the farms (`bakeFarms`, given the
-buildings as one layer with their indices), the lamps (`bakeLamps`, the roads), the water's floors
+drops tiles. A worker reads the whole map's roads, buildings, areas and water from the cut's folder,
+which the game holds only near the player, for the tables that read them all: the farms (`bakeFarms`, given the
+buildings as one layer with their indices), the lamps (`bakeLamps`, the roads and the areas), the water's floors
 (`bedOf`, each piece) and the bells (`bellsOf` in `src/tools/bells.ts`: the tallest church or tower
 of every district disc that has one, two discs of one name each ringing their own). The bakes whose
 items each read the tiles round them work through the items in the order of their tiles (`byTile` in
@@ -144,8 +144,8 @@ items each read the tiles round them work through the items in the order of thei
 them reads, where the items' own order read each tile many times over: the lanes (`bakeLanes`) by
 their traffic edges' midpoints, every model fitted to an edge in turn, the parked spots
 (`bakeParked`) by the spots, the farms by their buildings' centres, and the lamps (`placeLamps`) by
-the points tried along the lit roads, each point's lamp worked out first and then placed road by
-road. The lanes take longer than all the others together, and an edge is fitted on its own, so they
+the points tried along the lit roads and round the squares, each point's lamp worked out first and
+then placed line by line. The lanes take longer than all the others together, and an edge is fitted on its own, so they
 go out in runs of the edges (`fitRun`), and the network's parts and loops are worked out once all
 are in. The pool (`bake-pool.ts`) hands each worker the next piece as it ends one.
 

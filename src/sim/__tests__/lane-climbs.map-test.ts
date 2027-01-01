@@ -75,19 +75,10 @@ test("lanes: on Lunigiana no lane climbs steeper than its class starts on from r
   assertOnePiece()
 })
 
+// Regression: a bus stalled at the foot of a flat shelf 8–11 m out of the SR445's tunnel 552592651, up to 0.8 m over the road's climb,
+// which the mouth's grid claim held (`mouthClaim` in src/tools/grid-claims.ts).
 test("lanes: on Lunigiana a truck, a bus, a tractor and an Ape stopped on the steepest lanes left to them move off uphill", () => {
-  const stalled = (["truck", "bus", "tractor", "ape"] as const).flatMap(stalls)
-  // Known limit: the road steps up 0.5 m within a metre at the mouth of the SR445's tunnel (552592649), short of the 36% a bus starts
-  // on over its wheelbase but too sharp for its nose. Closed to buses for it, the SR445 would lose them.
-  const mouth = `bus on edge ${trafficIndex.nearest(-2240.6, 4372.6)} of road 552592649 `
-  assert.deepEqual(
-    stalled.filter((line) => !line.startsWith(mouth)),
-    [],
-  )
-  assert.ok(
-    stalled.some((line) => line.startsWith(mouth)),
-    "the bus moves off at the SR445's tunnel now: drop it from the known limits",
-  )
+  assert.deepEqual((["truck", "bus", "tractor", "ape"] as const).flatMap(stalls), [])
 })
 
 // Regression: a truck stalled on Via Montata di Sarzanello (22.2%) and an Ape on Strada Comunale di Baccana (23.6%).

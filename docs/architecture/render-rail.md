@@ -159,6 +159,15 @@ real canopy, a small green one over the door of a wall with grass between it and
 is not drawn: the CTR maps canopies (code 0208, 653 over the sheets, one 7.5 m
 from Monzone's building), but the map keeps no canopy yet (`ctr.ts`).
 
+### Stairheads
+
+**Stairheads** (`src/render/stairheads.ts`, where the sim has them:
+[Stairheads](../gameplay/trains-passengers.md#stairheads)): a flat grey roof 2.3 m up on a 0.9 m
+concrete parapet with dark glass over it, along both sides and the far end, open at the mouth, over
+treads that darken from the mouth in. The platform's top stays whole under them: at the camera's 30° a
+roof 4.5 m deep hides where the stairs would be down. Each is 94 triangles in the chunk's solid
+layer, so they add no draw call.
+
 ### Platform lamps
 
 **Platform lamps** (`platformLamps`): a grey pole every 18 m along each platform people wait on, 1

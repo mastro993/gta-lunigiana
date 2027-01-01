@@ -73,9 +73,9 @@ test("consist: on each line's sharpest curve each car stands on its two pivots, 
           const joint = endsOf(train[k - 1]!).rear
           assert.ok(Ops.hypot(joint.x - front.x, joint.y - front.y) < 0.01, "a shared Jacobs bogie")
         }
-        // The rail head under the car's middle, between its pivots' heights.
+        // The rail head under the car's middle, between its pivots' heights, within a step of the map's 0.1 m heights.
         const under = pointAt(line, on(car, 2).s).z
-        assert.ok(Math.abs(car.z - under) < 0.05)
+        assert.ok(Math.abs(car.z - under) < 0.1)
       }
     }
   }

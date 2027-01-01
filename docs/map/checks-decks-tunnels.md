@@ -24,20 +24,23 @@
   checks that an at-grade road of its class still holds each of the issue's places: Via Canossa
   (−15615, 14412) and the SR445 at (−311, 3772) and on its bend at (−414, 3862). Built without the
   pass, it names nine in ten of Lunigiana's at-grade roads.
-- `src/tools/__tests__/parapets.map-test.ts`: on Lunigiana, Cesena and the L, every
-  drivable bridge's parapets read every 0.25 m along both sides of each deck segment
-  (`parapetFaults` in `parapets.ts` beside it): a car on the deck meets a wall wherever no road on
-  the deck's level (its surface as the game reads it, `roadLevel`, within 2 m of the deck's top,
-  0.15 m to spare) reaches the parapet (its carriageway, 0.5 m to spare: the build reads it every
-  0.25 m, on 0.1 m); a car on a road well inside its carriageway there meets no parapet, its surface
-  read where the parapet stands, which a junction on the deck closed or a parapet with the wrong
-  level would (read on the profile alone, it missed the 4.7 m Cesena's trunk bridge 24557433 closed
-  over the primary road 23136540, and read beside the parapet's end it failed the parapet that now
-  ends there, where that road's surface climbs 0.4 m a metre with the terrain); and no wall with no
-  level stands there over a road passing under or over the deck. A car keeps to the drivable roads:
-  a levelled wall across a footpath (the walls under a deck across the path off the end of
-  140780504) stops none. It fails on bridges of Lunigiana and Cesena built with the walls' levels
-  dropped.
+- `src/tools/__tests__/parapets.map-test.ts`: on Lunigiana, Cesena and the L, every drivable
+  bridge's parapets and every mouth link's ([Mouth links](walls.md#mouth-links)) read every 0.25 m
+  along both sides of each deck or link segment (`parapetFaults` in `parapets.ts` beside it): a car
+  on the deck meets a wall wherever no road on the deck's level (its surface as the game reads it,
+  `roadLevel`, within 2 m of the deck's top, 0.15 m to spare; for a link, a road other than the
+  link, its deck and its tunnel) reaches the parapet (its carriageway, 0.5 m to spare: the build
+  reads it every 0.25 m, on 0.1 m); a car on a road well inside its carriageway there meets no
+  parapet (but a deck's mouth link or its tunnel, whose join to the deck's parapet is walled
+  whatever they reach), its surface read where the parapet stands, which a junction on the deck
+  closed or a parapet with the wrong level would (read on the profile alone, it missed the 4.7 m
+  Cesena's trunk bridge 24557433 closed over the primary road 23136540, and read beside the
+  parapet's end it failed the parapet that now ends there, where that road's surface climbs 0.4 m a
+  metre with the terrain); and no wall with no level stands there over a road passing under or over
+  the deck. A car keeps to the drivable roads: a levelled wall across a footpath (the walls under a
+  deck across the path off the end of 140780504) stops none. It fails on bridges of Lunigiana and
+  Cesena built with the walls' levels dropped, and on Lunigiana's and the L's mouth link at Gragnola
+  built without its parapets.
 ## Road tunnels
 
 - `src/tools/__tests__/bore-walls.map-test.ts` (issue #265): on Lunigiana, Cesena and the L, every
@@ -85,6 +88,20 @@
   mouth's line beside it, behind it and under it, a building passage going on from its end, at a
   joint, a bore running through and a loop's own ends, and an actor inside the walls under
   `ONE_LEVEL` over the floor, under a hill lower than that, standing on it.
+- `src/sim/__tests__/passage-floors.map-test.ts`, `passage-floors-cesena.map-test.ts` and
+  `passage-floors-l.map-test.ts` (the L's skipped without its build, failing in CI), and
+  `passage-floors.test.ts` on the passages in Gragnola: from the line of every building passage,
+  where someone stands clear on its floor, a walker heads square to each segment either side every
+  metre, and out of each end straight on and fanned 30° at a time to square either side, to 1.5 m
+  past its walkers' reach, 5 cm a step, sliding along the walls as in the game (`passageFalls` in
+  `passage-floors.ts`): no step from the floor falls more than 2.1 m (`ONE_LEVEL` and the levels'
+  rounding, the walls' own rule). Built without the walls
+  along the passages' floors ([Collision walls](walls.md)), it fails on every region.
+  `src/tools/__tests__/passage-edges.test.ts` holds the walls' rule on a made-up passage: along its
+  edge and round its end over a bank a level down, at the floor's level, and nowhere else; none
+  where the bank lies within a level, nor round an end a street goes on from on its level; none
+  for a street at grade, a bored tunnel or a bridge; and, on the game's own ground, a wall on the
+  way out of an open end in the air, straight on or up to square, before its floor ends.
 
 ## Under the decks and at their ends
 

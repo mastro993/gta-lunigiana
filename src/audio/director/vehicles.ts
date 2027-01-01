@@ -365,7 +365,7 @@ export const makeVehicles = () => {
         }
       }
 
-      // The Carabinieri's horn key toggles the siren; it falls silent once its engine no longer runs (nobody drives, or it is destroyed).
+      // The Carabinieri's horn key toggles the siren; it falls silent once its engine no longer runs (nobody drives, or it is a wreck, destroyed or drowned).
       const pressed = heard.horn && !horn
       for (const v of heard.vehicles) {
         if (!v.mine || v.model !== "carabinieri" || !pressed) continue

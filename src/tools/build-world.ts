@@ -18,6 +18,7 @@ import { flatLine, r1, toLocal } from "./geometry.ts"
 import { buildGraph } from "./graph.ts"
 import { liftEnds } from "./lift-ends.ts"
 import { parapets } from "./parapets.ts"
+import { passageEdges } from "./passage-edges.ts"
 import { onOutline } from "./play-area.ts"
 import { aside, share } from "./programs.ts"
 import { clearVerges, onTrack } from "./rail-clear.ts"
@@ -136,6 +137,7 @@ export const buildWorld = async (src: Sources, terrain: Terrain, lap: (label: st
         under = deckWalls(ground, roads, roadLines),
         lifts = liftEnds(roads, level, ground.terrainZ),
         steps = endSteps(ground, roads, roadLines),
+        passages = passageEdges(ground, roads, roadLines),
         rails = railDeckEnds(
           railLines.filter(({ r }) => r.bridge === true).map(railSlab),
           roads,
@@ -147,9 +149,9 @@ export const buildWorld = async (src: Sources, terrain: Terrain, lap: (label: st
         levels: lists.flatMap(({ levels }) => levels),
       })
       // The lifts' ends stop walkers and vehicles alike, the steps round the decks' ends and the walls
-      // round the rail decks walkers alone.
+      // along the passages' floors and round the rail decks walkers alone.
       const decked = {
-        walk: joined(under.walk, lifts, steps, rails),
+        walk: joined(under.walk, lifts, steps, passages, rails),
         drive: joined(under.drive, lifts),
       }
       return {

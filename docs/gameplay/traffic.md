@@ -66,8 +66,7 @@ nor stands one wheel of an axle more than 0.35 m over the other (`bankOn` and `T
 `src/sim/lanes.ts`), or to where it is best, as far as the widest vehicle coming the other way still
 passes it; where a bank stands over both edges, each lane moves half as far. A bank closes no road:
 tried that way, it took the trucks off the A15 and out of Monzone. Where one reaches farther in, as
-at that bridge, one stopped on it can still stall, as can a bus at the 0.5 m step in the mouth of
-the SR445's tunnel (552592649), and an Ape's or a tractor's lane is not moved.
+at that bridge, one stopped on it can still stall, and an Ape's or a tractor's lane is not moved.
 
 ## Steering
 
@@ -230,8 +229,8 @@ serves, and why the rest do not, is in its pull request (#174's).
 
 ## Wrecked
 
-A damaged car drives on, as slowly as its worn engine goes; a destroyed one is abandoned, its driver
-fleeing ([Damage](damage.md#damage)). Other traffic treats the wreck like a parked car in its lane until it
+A damaged car drives on, as slowly as its worn engine goes; a wreck, destroyed or its engine
+drowned, is abandoned, its driver fleeing ([Damage](damage.md#damage)). Other traffic treats the wreck like a parked car in its lane until it
 is removed out of view.
 
 ## Wet and snowy roads

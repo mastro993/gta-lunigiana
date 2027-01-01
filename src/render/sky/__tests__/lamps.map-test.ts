@@ -5,9 +5,15 @@ import { wholeMap } from "../../../tools/map-file.ts"
 import { inRects, PARTS } from "../../../tools/region.ts"
 import { platformLamps } from "../../stations.ts"
 import { lampsReaching, lightOf } from "../lamp-field.ts"
-import { CELL, CELLS, MOST_LAMPS, PER_CELL } from "../lamp-light.ts"
-import { placeLamps, streetLampOf } from "../lamps.ts"
-import { assertLanternsWhole, assertOnLitStreets, assertOnWalls, litOf } from "./lamp-checks.ts"
+import { CELL, CELLS, MOST_LAMPS, PER_CELL, STREET } from "../lamp-light.ts"
+import { eachStep, placeLamps, squaresOf, streetLampOf } from "../lamps.ts"
+import {
+  assertLanternsWhole,
+  assertOnLitStreets,
+  assertOnWalls,
+  litOf,
+  toRing,
+} from "./lamp-checks.ts"
 
 // Map checks (pnpm test:map): every lamp of the map; lamps.test.ts checks those by Monzone.
 const lamps = wholeMap().lamps.map(streetLampOf)
@@ -16,7 +22,7 @@ const walls = lamps.filter((lamp) => lamp.kind === "wall")
 
 test("street lamps: the same every time, hundreds over the valley", () => {
   // The map file keeps each lantern's height in m a.s.l. (`bakeLamps`): back in render y it is the placed one within rounding.
-  const placed = placeLamps(wholeMap().roads)
+  const placed = placeLamps(wholeMap().roads, wholeMap().areas)
   assert.equal(placed.length, walls.length)
   assert.equal(
     lamps.length - walls.length,
@@ -40,8 +46,25 @@ test("street lamps: each hangs 0.6 m out from a house wall between its windows, 
   assertOnWalls(walls)
 })
 
-test("street lamps: on lit streets in villages, never two within 18 m, all over the map", () => {
-  assertOnLitStreets(walls, litOf(wholeMap().roads))
+test("street lamps: on lit streets and squares in villages, never two within 18 m, all over the map", () => {
+  assertOnLitStreets(walls, litOf(wholeMap().roads), wholeMap().areas)
+})
+
+// Regression: the fronts of Sarzana's Piazza Matteotti stand over 6 m from the footways round it, and a quarter of its edge lay out of every lamp's light.
+test("street lamps: all round Sarzana's Piazza Matteotti, its edge lies in a lamp's light", () => {
+  const { x, y } = wholeMap().districts.find((d) => d.name === "Sarzana")!,
+    [square] = squaresOf(wholeMap().areas)
+      .filter((a) => a.name === "Piazza Giacomo Matteotti")
+      .sort((a, b) => toRing(x, y, a.rings[0]!) - toRing(x, y, b.rings[0]!)),
+    dark: Array<string> = []
+  let tried = 0
+  eachStep([...square!.rings[0]!, ...square!.rings[0]!.slice(0, 2)], (px, py) => {
+    tried++
+    if (!lamps.some((l) => Math.hypot(l.x - px, l.y - py) < STREET.range))
+      dark.push(`${px.toFixed(0)}, ${py.toFixed(0)}`)
+  })
+  assert.ok(tried > 50, `${tried} points round the square`)
+  assert.deepEqual(dark, [])
 })
 
 // Regression: the lantern's body was only its glass, which is not drawn by day: a cap, a 0.36 m gap and a floating foot.

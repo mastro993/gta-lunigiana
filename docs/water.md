@@ -22,6 +22,6 @@ lines.
 |---|---|
 | [The rivers' flow](water/flow.md) | flow from the weather, its calibration, a new game's rivers, sources |
 | [Depth and current](water/depth-current.md) | catchments, channels, river polygons, lakes, the sea, what a lookup reads |
-| [People, animals and vehicles in the water](water/in-the-water.md) | wading, swimming, floating, stalling, shore walls |
+| [People, animals and vehicles in the water](water/in-the-water.md) | wading, swimming, floating, drowned engines, shore walls |
 | [Water: how it looks](water/look.md) | the drawn surface, the sea, foam, sparkle |
 | [Water tests and known limits](water/tests-limits.md) | what each water test guards, what the model leaves out |

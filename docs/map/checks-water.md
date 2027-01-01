@@ -16,9 +16,9 @@ there, may be a D8 path crossing the last segment: the ditch 812989995 on the pl
 di Magra gathers 1.47 km² 86 m before its end, where the ditch 896202894 it joins reads 0); the
 catchments' areas within the tolerances [The checks on the catchments](water-carving.md#the-checks-on-the-catchments) lists, each a D8 on the 10 m
 DTM or the Autorità di bacino's basin; every stream `OFF_MAP` lists in play and reading its area, at
-least what it brings, on the piece that starts within 10 m of its point, or, where no piece starts
-there, on the piece whose first sample is nearest it (an entry beyond the outline has none, and
-stands alone under its name; the name's largest area let a lost entry pass, and an entry whose water
+least what it brings (`off-map-checks.ts`, which `cesena.map-test.ts` runs on Cesena's), on the
+piece that starts within 10 m of its point, or, where no piece starts there, on the piece whose first
+sample is nearest it (an entry beyond the outline has none, and stands alone under its name; the name's largest area let a lost entry pass, and an entry whose water
 runs outside the mask, the Torrente Dorgia's, failed it, as does every entry a part grows the grid
 past); and none of the three a fill lake's D8 ran a river down before the water beyond the play area
 was burned, the side stream 140780331 by Soliera under 1 km², Il Canalaccio under 6 and the Canale

@@ -16,18 +16,19 @@ running along it (within 30°, its core within one cell), or a road tunnel's bor
 (5.66 m) of its mouth, whose grid its approach holds (by Aulla station the Lucca–Aulla line runs 5.8
 m past the north mouth of Via Roberto Accorsi's underpass 92904277, the mouth's cells at 70.9–71.5
 m, the line at 77.9 m); no 40 m chord of any line curves tighter than 200 m (RFI gives 300 m for the
-Lucca–Aulla line, but the CTR surveys 212.2 m on the line's approach to Aulla, way 183923138 at
-(−11631, 4330), and the rounded tunnel 140772193 curves at 216.8 m; chords under 40 m see the CTR's
-own drawing, 191 m at 20 m); two tracks side by side within 6 m stand within 0.3 m of each other in
-level (the twin rule's 0.1 m, the 0.1 m rounding and `keepSamples`' 0.03 m on each track); and a
-parked car's box keeps 2.8 m from at-grade running track and 1.94 m from a loop or siding; and,
-since the Cisa's part (issue #25's acceptance), every line climbs or falls at most the rail pass's
-2.5% over any 100 m, plus the 0.1 m rounding, up to the Borgallo tunnel at the Emilia border, which
-the general check (4.25% over 8 m) did not cover. On the map before the rail moved onto the CTR the
-chain, crossing, terrain-over-track and parked-car checks fail; the curve check fails without the
-spline's reweighting (249 m at the Terma tunnel's south portal); on the map before the switches, the
-bridges and the parked cars were mended the repeated vertex (Gragnola's loop at the stub's switch),
-the ground (8.2 m under the track north of the Aulella bridge) and the parked car (2.02 m) fail.
+Lucca–Aulla line, but the CTR surveys about 212 m on the line's approach to Aulla, way 183923138 at
+(−11624, 4328), and the Pontremolese's tunnel 417863136 curves at about 210 m); two tracks side by
+side within 6 m stand within 0.3 m of each other in level (the twin rule's 0.1 m, the 0.1 m rounding
+and `keepSamples`' 0.03 m on each track); and a parked car's box keeps 2.8 m from at-grade running
+track and 1.94 m from a loop or siding; and, since the Cisa's part (issue #25's acceptance), every
+line climbs or falls at most the rail pass's 2.5% over any 100 m, plus the 0.1 m rounding, up to the
+Borgallo tunnel at the Emilia border, which the general check (4.25% over 8 m) did not cover. On the
+map before the rail moved onto the CTR the chain, crossing, terrain-over-track and parked-car checks
+fail; the curve check fails without the spline's reweighting (249 m at the Terma tunnel's south
+portal); on the map before the switches, the bridges and the parked cars were mended the repeated
+vertex (Gragnola's loop at the stub's switch), the ground (8.2 m under the track north of the
+Aulella bridge) and the parked car (2.02 m) fail.
+
 ## Run-outs and the rails drawn
 
 `src/sim/rail/__tests__/lines.map-test.ts` holds each line's run-out ([The railway in the
@@ -94,7 +95,11 @@ outline cuts, in two pieces, level from its one portal, carries a tilted bound i
 tunnel to its portals along its slope, writes two roads' claims into two windows that share a seam
 just as into the whole grid, lays a road's bridge of two pieces as one deck (the rail a deck a
 piece), opens a road tunnel's mouths at its approaches' level against a road over it and one beside
-it, keeps a junction it sets within reach of the short link to a junction set before, and holds each
+it and holds the grid along an approach's first 5.7 m and its core's round end past them, no other
+node, at the approach's levels, on a straight approach and on one turning 87° or 120° 7.3 m out at
+every offset on the grid (held at their end's level, the node 4.3 m past them stood 0.87 m off its
+profile; run on round the bend, its core took nodes beside them), keeps a junction it sets within
+reach of the short link to a junction set before, and holds each
 bound on its own piece where a chain crosses itself (a loop clears its own bridge), cores each piece
 at its own width (a wider piece joined on along its chain leaves the grid beside it as it was: with
 every piece cored at its chain's widest, as before, it fails at node (0, −12)) and holds a tunnel's
@@ -127,7 +132,8 @@ asks nothing; `path-pass.test.ts` fits the paths' and steps' decks (`waterTopOf`
 under the rail between, a bridge ending at a lift runs level to it, a footway leaving a lift over
 the bore that ends at it stays on the street, a bore ending at a door ends under the ground);
 `path-approaches.test.ts` climbs a path or steps at grade from its deck's level to the ground at its
-class's grade, holds the cell where it meets a deck at the deck's level, keeps the clearance over a
+class's grade, holds the cell where it meets a deck at the deck's level (its core's round end at
+its end's level), keeps the clearance over a
 tunnel and under a bridge it crosses, fits a path again when a later approach sets the level of a
 vertex it shares, and lets a path over a bore lie on the finished grid where that keeps its
 clearance; `end-falls.test.ts` lets a path or steps fall off a bridge's end at its class's grade

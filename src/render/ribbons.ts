@@ -208,14 +208,40 @@ const ribbon = (
       on.push([cx, spec.y(cx, cy, zs[i]!), -cy])
     }
   }
-  for (let i = 0; i + 1 < count; i++) {
-    if (spec.dash !== undefined && Math.floor((ss[i]! + ss[i + 1]!) / 2 / spec.dash) % 2 === 1)
-      continue
-    const mx = (xs[i]! + xs[i + 1]!) / 2,
-      my = (ys[i]! + ys[i + 1]!) / 2
+  // A road's ribbon at grade leaves out a section between a segment's ends whose corner lies past the
+  // corner of the mitre at either end, on the inner side of a sharp bend: kept, the quad between them
+  // would fold back over itself, and its triangles reach across the mitre over the next segment's
+  // ribbon, whose painted lines lie over their own segment's ribbon alone (`under`).
+  const kept: Array<number> = []
+  for (let i = 0, h = 0; i < count; i++) {
+    if (i > 0 && segs[i] !== segs[i - 1]) h = i
+    if (spec.drape === true && i > h && i + 1 < count) {
+      let j = i + 1
+      while (j + 1 < count && segs[j] === segs[i]) j++
+      const dx = xs[j]! - xs[h]!,
+        dy = ys[j]! - ys[h]!,
+        [lx, ly, , rx, ry] = edges[i]!,
+        [lxh, lyh, , rxh, ryh] = edges[h]!,
+        [lxj, lyj, , rxj, ryj] = edges[j]!
+      if (
+        (lxj - lx) * dx + (lyj - ly) * dy < 0 ||
+        (rxj - rx) * dx + (ryj - ry) * dy < 0 ||
+        (lx - lxh) * dx + (ly - lyh) * dy < 0 ||
+        (rx - rxh) * dx + (ry - ryh) * dy < 0
+      )
+        continue
+    }
+    kept.push(i)
+  }
+  for (let n = 0; n + 1 < kept.length; n++) {
+    const i = kept[n]!,
+      j = kept[n + 1]!
+    if (spec.dash !== undefined && Math.floor((ss[i]! + ss[j]!) / 2 / spec.dash) % 2 === 1) continue
+    const mx = (xs[i]! + xs[j]!) / 2,
+      my = (ys[i]! + ys[j]!) / 2
     if (spec.skip?.(mx, my) === true) continue
     const [lx0, ly0, lh0, rx0, ry0, rh0] = edges[i]!,
-      [lx1, ly1, lh1, rx1, ry1, rh1] = edges[i + 1]!
+      [lx1, ly1, lh1, rx1, ry1, rh1] = edges[j]!
     if (
       spec.cover !== undefined &&
       spec.cover(lx0, ly0) &&
@@ -228,15 +254,15 @@ const ribbon = (
     const sink = at(mx, my, segs[i]!),
       below = spec.over === undefined ? undefined : under?.(segs[i]!)
     if (flowing === undefined && spec.profile === true) {
-      sink.decal.quad([rx0, rh0, -ry0], [rx1, rh1, -ry1], on[i + 1]!, on[i]!, spec.hex)
-      sink.decal.quad(on[i]!, on[i + 1]!, [lx1, lh1, -ly1], [lx0, lh0, -ly0], spec.hex)
+      sink.decal.quad([rx0, rh0, -ry0], [rx1, rh1, -ry1], on[j]!, on[i]!, spec.hex)
+      sink.decal.quad(on[i]!, on[j]!, [lx1, lh1, -ly1], [lx0, lh0, -ly0], spec.hex)
     } else if (flowing === undefined && below !== undefined) {
       // Each corner `over` the ribbon drawn there or at its own height, the higher: at a junction,
       // where another road's ribbon may stand over this one's, the road's surface is what the line
       // read before it read the ribbon, and it showed there.
       const over = spec.over!,
         z0 = zs[i]!,
-        z1 = zs[i + 1]!
+        z1 = zs[j]!
       const laid = (x: number, y: number, z: number): Corner => [
         x,
         y,
@@ -248,7 +274,7 @@ const ribbon = (
       layOver(sink.decal, r0, l1, laid(lx0, ly0, z0), below, over, spec.hex)
     } else if (flowing === undefined && spec.drape === true) {
       const z0 = zs[i]!,
-        z1 = zs[i + 1]!
+        z1 = zs[j]!
       drape(sink.decal, [rx0, ry0, z0], [rx1, ry1, z1], [lx1, ly1, z1], spec.y, spec.hex)
       drape(sink.decal, [rx0, ry0, z0], [lx1, ly1, z1], [lx0, ly0, z0], spec.y, spec.hex)
     } else if (flowing === undefined)
@@ -263,7 +289,7 @@ const ribbon = (
       // Water lies on its bed, `zs`: the sea holds it up where that is under its level, and it takes
       // the sea's look as far as the sea holds it.
       const h0 = heldBySea(zs[i]!),
-        h1 = heldBySea(zs[i + 1]!),
+        h1 = heldBySea(zs[j]!),
         s0 = seaShare(h0),
         s1 = seaShare(h1)
       sink.water.waterQuad(
@@ -272,7 +298,7 @@ const ribbon = (
         [lx1, lh1, -ly1],
         [lx0, lh0, -ly0],
         spec.hex,
-        [fs[i]!, fs[i + 1]!, fs[i + 1]!, fs[i]!],
+        [fs[i]!, fs[j]!, fs[j]!, fs[i]!],
         { held: [h0, h1, h1, h0], sea: [s0, s1, s1, s0] },
       )
     }

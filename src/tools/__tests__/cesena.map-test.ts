@@ -5,11 +5,13 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { inflowsReachPlay } from "../../sim/map/__tests__/off-map-checks.ts"
 import { overpassShortfalls } from "../../sim/map/__tests__/overpass-checks.ts"
 import { isMotorRoad } from "../../sim/map/kinds.ts"
 import { offsetAt } from "../../sim/map/lane-table.ts"
 import { segDist2 } from "../geometry.ts"
 import { wholeMap } from "../map-file.ts"
+import { OFF_MAP } from "../off-map.ts"
 
 const map = wholeMap("cesena")
 const roadOf = (edge: number) => map.roads[map.graph.edges[3 * edge + 2]!]!
@@ -75,6 +77,10 @@ test("Cesena: the Savio and the Marecchia bring the basins they have beyond the 
       `the ${name} drains ${read} km² at (${x}, ${y}), not ${km2}`,
     )
   }
+})
+
+test("Cesena: every stream OFF_MAP brings in is in play, and reads its area", () => {
+  inflowsReachPlay(map.water, OFF_MAP.cesena)
 })
 
 test("Cesena: every road under a road bridge keeps its clearance", () => {
