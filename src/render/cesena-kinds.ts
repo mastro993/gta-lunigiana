@@ -61,7 +61,7 @@ export const CESENA_MIXES = {
     poplar: 0.03,
     oak: 0.02,
   },
-  open: { broadleaf: 0.67, pine: 0.14, poplar: 0.1, oak: 0.09 },
+  open: { pine: 0.14, poplar: 0.1, oak: 0.09, broadleaf: 0.67 },
 } as const satisfies Record<string, Mix>
 /** A ground whose trees hold shares of their own. */
 type Ground = keyof typeof CESENA_MIXES
