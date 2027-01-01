@@ -57,16 +57,16 @@ export const swiftShape = (): BufferGeometry => {
 /** A gull's span, m: a yellow-legged gull's own. At the 4–8 texels a swift draws at it read as litter on the sand. */
 const GULL_SPAN = 1.3
 
-/** A gull: white, its back and wings pale grey, black at the tips, the wings bent at the wrist. */
+/** A gull: white, its back and wings pale grey, black at the tips, the wings bent at the wrist; its corners are shares of its span. */
 export const gullShape = (): BufferGeometry => {
   const { white, grey, tip } = HEX
   return birdShape([
-    [[0.3, 0, 0], [0.05, 0.1, 0], [0.05, 0, 0.09], white],
-    [[0.05, 0.1, 0], [-0.3, 0, 0.07], [0.05, 0, 0.09], white],
-    [[0.05, 0.1, 0], [-0.3, 0, 0], [-0.3, 0, 0.07], white],
-    [[0.15, 0.05, 0.04], [0.2, 0.19, 0.3], [-0.13, 0.05, 0.04], grey],
-    [[0.2, 0.19, 0.3], [-0.06, 0.19, 0.32], [-0.13, 0.05, 0.04], grey],
-    [[0.2, 0.19, 0.3], [0.06, 0.2, 0.5], [-0.06, 0.19, 0.32], grey],
-    [[0.06, 0.2, 0.5], [-0.12, 0.17, 0.65], [-0.06, 0.19, 0.32], tip],
-  ]).scale(GULL_SPAN / 1.3, GULL_SPAN / 1.3, GULL_SPAN / 1.3)
+    [[0.23, 0, 0], [0.04, 0.08, 0], [0.04, 0, 0.07], white],
+    [[0.04, 0.08, 0], [-0.23, 0, 0.05], [0.04, 0, 0.07], white],
+    [[0.04, 0.08, 0], [-0.23, 0, 0], [-0.23, 0, 0.05], white],
+    [[0.12, 0.04, 0.03], [0.15, 0.15, 0.23], [-0.1, 0.04, 0.03], grey],
+    [[0.15, 0.15, 0.23], [-0.05, 0.15, 0.25], [-0.1, 0.04, 0.03], grey],
+    [[0.15, 0.15, 0.23], [0.05, 0.155, 0.38], [-0.05, 0.15, 0.25], grey],
+    [[0.05, 0.155, 0.38], [-0.09, 0.13, 0.5], [-0.05, 0.15, 0.25], tip],
+  ]).scale(GULL_SPAN, GULL_SPAN, GULL_SPAN)
 }

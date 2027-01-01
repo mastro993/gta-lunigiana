@@ -25,6 +25,7 @@ import {
 
 import { terrainZ } from "../../sim/map/ground.ts"
 import { buildingsIn } from "../../sim/map/vectors.ts"
+import { VIEW_REACH } from "../../sim/view.ts"
 import { yOf } from "../ground.ts"
 import { DRAW_ORDER } from "../order.ts"
 import { COVER_ALPHA } from "../pipeline.ts"
@@ -72,8 +73,10 @@ export interface Flight {
   }
 }
 
-/** How far off a band flying away is let go, m from the player: past the farthest spot over which a bird 50 m up still shows in the 30° view (`VIEW_REACH` and 1.73 of its height). */
-const GONE = 190
+/** How far from the player, m, and how much farther for each metre a bird flies over them, it still shows: `VIEW_REACH` and some, and 1.73 in the 30° view. */
+const SHOWS = { flat: VIEW_REACH + 15, rise: 1.73 } as const
+/** The sides a band may come from: of this many drawn, the one where it flies lowest, since one high over the player shows from farther off. */
+const SIDES = 4
 /** Farther than this from the player a band is left behind at once (a jump across the map), m: inside the tiles in memory (`STEP_REACH`). */
 const LEFT = 320
 /** The leader's tick, s, and the ticks its trail holds. */
@@ -81,12 +84,15 @@ const TICK = 1 / 30
 const TRAIL = 64
 /** The most sim time a frame flies, s: a stalled tab's birds go on from where they were. */
 const LONGEST = 0.25
-/** How the leader sees the roofs: every `every` ticks, within `wide` m of the points `ahead` s on, each building's roof `ridge` m over its eaves at most. */
-const SEES = { every: 6, wide: 14, ahead: [0, 0.6, 1.2], ridge: 3.5 } as const
-/** The fastest the leader climbs and sinks, m/s, and how soon it takes a new climb, s. */
-const CLIMB = { up: 10, down: 5, takes: 0.35 } as const
+/**
+ * How the leader sees what stands ahead along its turn: every `every` ticks, within `wide` m, each building's roof `ridge` m
+ * over its eaves at most. It flies over the highest it meets within `near` s, and climbs in time for what comes by `far` s.
+ */
+const SEES = { every: 6, wide: 14, near: [0, 0.6, 1.2], far: [1.8, 2.4, 3], ridge: 3.5 } as const
+/** The fastest the leader climbs and sinks, m/s, and how soon it takes a new climb, s; `steep` is how fast it climbs when a hillside ahead asks it. */
+const CLIMB = { up: 10, down: 5, steep: 20, takes: 0.35 } as const
 /** How far a bird leans into a turn and noses up or down its climb, of what they ask, and how soon it leans, s: at the whole of it a swift shows the view its edge, a texel or two. */
-const LEAN = { share: 0.5, takes: 0.3 } as const
+const LEAN = { share: 0.35, takes: 0.3 } as const
 const GRAVITY = 9.81
 
 /** Floats a tick of the trail: x, y (map), height (m a.s.l.), heading and bank (rad), climb (rad). */
@@ -113,6 +119,8 @@ interface Band {
   bank: number
   rise: number
   floor: number
+  /** The climb what comes ahead asks for, m/s. */
+  asks: number
   readonly speed: number
   readonly side: 1 | -1
   readonly radius: number
@@ -154,7 +162,14 @@ const clamp = (v: number, most: number): number => Math.max(-most, Math.min(most
 /** The top of what stands within `SEES.wide` m of (x, y), m a.s.l.: its roofs, its ground, or the sea's surface. */
 const topAt = (x: number, y: number): number => {
   const r = SEES.wide
-  let top = Math.max(0, terrainZ(x, y))
+  let top = Math.max(
+    0,
+    terrainZ(x, y),
+    terrainZ(x - r, y),
+    terrainZ(x + r, y),
+    terrainZ(x, y - r),
+    terrainZ(x, y + r),
+  )
   buildingsIn(x - r, y - r, x + r, y + r, (_, b, [x0, y0, x1, y1]) => {
     if (x0 <= x + r && x1 >= x - r && y0 <= y + r && y1 >= y - r)
       top = Math.max(top, b.z0 + b.h + SEES.ridge)
@@ -222,7 +237,11 @@ export class Flock {
     const from = this.last === undefined ? now : Math.max(this.last, now - LONGEST)
     this.last = now
     const away = (b: Band): number => Math.hypot(b.x - player.x, b.y - player.y)
-    this.bands = this.bands.filter((b) => away(b) < (b.leaving ? GONE : LEFT))
+    const ground = this.bands.length === 0 ? 0 : terrainZ(player.x, player.y),
+      shows = (b: Band): number => SHOWS.flat + SHOWS.rise * Math.max(0, b.z - ground)
+    this.bands = this.bands.filter(
+      (b) => away(b) < (b.leaving ? Math.min(LEFT, shows(b) + TRAIL * TICK * b.speed) : LEFT),
+    )
     let staying = 0
     for (const b of this.bands) if (!b.leaving) b.leaving = ++staying > bands
     for (
@@ -247,13 +266,15 @@ export class Flock {
   private band(player: Spot, spot: Spot, size: Range): Band {
     const r = this.random,
       f = this.flight,
-      round = r() * 2 * Math.PI,
       far = between(r, f.from),
-      x = player.x + Math.cos(round) * far,
-      y = player.y + Math.sin(round) * far,
+      { x, y, floor } = Array.from({ length: SIDES }, () => {
+        const round = r() * 2 * Math.PI,
+          sx = player.x + Math.cos(round) * far,
+          sy = player.y + Math.sin(round) * far
+        return { x: sx, y: sy, floor: topAt(sx, sy) }
+      }).reduce((low, side) => (side.floor < low.floor ? side : low)),
       stray = r() * 2 * Math.PI,
-      n = Math.min(f.birds, Math.round(between(r, size))),
-      floor = topAt(x, y)
+      n = Math.min(f.birds, Math.round(between(r, size)))
     const band: Band = {
       trail: new Float32Array(TRAIL * STRIDE),
       ticks: 0,
@@ -264,6 +285,7 @@ export class Flock {
       bank: 0,
       rise: 0,
       floor,
+      asks: 0,
       speed: between(r, f.speed),
       side: r() < 0.5 ? 1 : -1,
       radius: between(r, f.circle),
@@ -300,16 +322,25 @@ export class Flock {
     b.y += Math.sin(b.heading) * b.speed * TICK
     // Leaning into the turn: a turn to the left, the heading growing, lifts the right wing.
     b.bank += ((-LEAN.share * Math.atan((b.speed * rate) / GRAVITY) - b.bank) * TICK) / LEAN.takes
-    if (b.ticks % SEES.every === 0)
-      b.floor = Math.max(
-        ...SEES.ahead.map((s) =>
-          topAt(b.x + Math.cos(b.heading) * b.speed * s, b.y + Math.sin(b.heading) * b.speed * s),
-        ),
-      )
-    const [low, high] = f.over,
-      u = 0.5 + 0.5 * Math.sin((2 * Math.PI * t) / f.dips + 9 * b.phase),
+    const [low, high] = f.over
+    if (b.ticks % SEES.every === 0) {
+      // Where the turn it is in brings it `s` seconds on.
+      const ahead = (s: number): number => {
+        const way = b.heading + 0.5 * rate * s
+        return topAt(b.x + Math.cos(way) * b.speed * s, b.y + Math.sin(way) * b.speed * s)
+      }
+      b.floor = Math.max(...SEES.near.map(ahead))
+      b.asks = Math.max(...SEES.far.map((s) => (ahead(s) + low - b.z) / s))
+    }
+    const u = 0.5 + 0.5 * Math.sin((2 * Math.PI * t) / f.dips + 9 * b.phase),
       want = b.floor + (b.leaving ? high : low + (high - low) * u * u),
-      climb = Math.max(-CLIMB.down, Math.min(CLIMB.up, 1.5 * (want - b.z)))
+      // Short of its floor it climbs as steeply as it can.
+      most = b.z < b.floor ? CLIMB.steep : CLIMB.up,
+      climb = Math.max(
+        -CLIMB.down,
+        Math.min(most, 1.5 * (want - b.z)),
+        Math.min(CLIMB.steep, b.asks),
+      )
     b.rise += ((climb - b.rise) * TICK) / CLIMB.takes
     b.z += b.rise * TICK
     const o = (b.ticks % TRAIL) * STRIDE

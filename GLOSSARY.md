@@ -922,6 +922,10 @@ _Avoid_: bloom (the graphics switch's spill of light), flowering season alone
 The graphics switch's small life round the player: leaves falling from the deciduous trees as they drop them, fireflies over the meadows and wood edges on early-summer nights, smoke from the chimneys of lived-in houses in the cold, and swifts over the towns and gulls along the coast. The people and the animals are the sim's, on every preset.
 _Avoid_: particles, wildlife (the sim's animals), critters
 
+**Old centre**:
+Where the swifts fly: at least 20 old homes stand within 90 m of the player (`CENTRE` in `src/render/ambient-life/birds.ts`). The homes standing there decide it, not a stone core's disc.
+_Avoid_: stone core (the hand-traced disc), downtown
+
 **Firefly cell**:
 One 8 m square of the lattice keyed to the map's anchor that the fireflies fly over: it holds one when its hash falls under 0.4, the spot hashed in it draws them (open ground, or a wood within 8 m of it), the day is in their season at its height and no street lamp stands within 25 m (`fireflyCells` in `src/render/ambient-life/fireflies.ts`). Whether they fly tonight is the night's (`fireflyNight`), not the cell's.
 _Avoid_: firefly spot (the place hashed in the cell), swarm

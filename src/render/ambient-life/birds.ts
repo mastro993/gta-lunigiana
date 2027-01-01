@@ -36,7 +36,7 @@ const FAIR = { trace: 0.01, wind: 10 } as const
 const BANDS = { day: 1, evening: 3, hour: 3600 } as const
 /**
  * An old centre: at least `homes` old homes (`borgo`, `tower-house` or `palazzo`) within the view's reach of the
- * player. Nine in ten of the map's traced stone cores hold 14 or more that near, Sarzana's streets 42–83, a modern
+ * player. 234 of the map's 283 traced stone cores have that many at their middle, Sarzana's streets 42–83, a modern
  * centre (Aulla) 17; over `many` of them a band has its most birds.
  */
 export const CENTRE = { homes: 20, many: 80 } as const

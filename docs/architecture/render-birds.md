@@ -9,12 +9,13 @@ can be hit.
 ## Where and when they fly
 
 **Swifts** fly from 15 April to 25 July, from sunrise to sunset, wherever at least 20 old homes
-(`borgo`, `tower-house` or `palazzo`) stand within 90 m of the player (`CENTRE`). Nine in ten of the
-map's 283 traced stone cores hold 14 or more that near; Sarzana's streets hold 42–83, Pontremoli's
-57–121 and Aulla's modern centre 17. One band flies by day and three in the hour before sunset.
+(`borgo`, `tower-house` or `palazzo`) stand within 90 m of the player (`CENTRE`). At their
+middle 234 of the map's 283 traced stone cores have that many and the other 49, nearly all hamlets, have
+no swifts; Sarzana's streets hold 42–83, Pontremoli's 57–121 and Aulla's modern centre 17. One band flies by day and three in the hour before sunset.
 A band has 5–10 birds in the smallest centre and 15–20 from 80 old homes. None flies while 0.01 mm/h
 or more of rain or snow falls at the player's height, or in a wind over 10 m/s there: the bands in
-the air climb away out of view. The season is from two sources: screaming flights last from May to
+the air climb away out of view. The first day is issue #340's choice. Two sources
+back the rest of the season: screaming flights last from May to
 mid-July in the Tuscan towns, mostly at sunset
 ([Museo di Storia Naturale, Livorno](https://musmed.provincia.livorno.it/portal/documents/20118/57794/rondone1.pdf/cc416178-8d6b-8c34-6f30-8e02e06bd231?t=1700492639506)),
 and most swifts had left Fano between 19 and 25 July
@@ -33,19 +34,23 @@ Each band follows a leader nobody sees as such: it circles a spot within 15 m of
 homes (a gull's, of the player), 32–55 m out at 15–21 m/s for the swifts and 18–45 m out at 8–11 m/s
 for the gulls. Real screaming parties average 20.9 m/s, from 11.9 to 31.1
 ([Henningsson et al., 2010](https://doi.org/10.1111/j.1600-048X.2009.04850.x)). The leader sees the
-roofs within 14 m of where it is and of where it will be 0.6 and 1.2 s on, and flies 2–20 m over the
-highest (a gull 6–24 m), dipping to the lowest every 11 s.
+ground and the roofs within 14 m of where its turn takes it over the next 3 s (`SEES`). It flies 2–20 m
+over the highest of the first 1.2 s (a gull 6–24 m), dipping to the lowest every 11 s, and climbs in
+time for what comes after, at up to 20 m/s before a steep hillside: seeing only 1.2 s ahead and climbing
+at 10 m/s, bands flew into the slopes of the steepest villages.
 
 The leader moves in ticks of 1/30 s of sim time and keeps its last 64 in a trail. Every bird of the
 band flies that trail up to 0.6 s later, in its own lane 0.6 m from the next, so a band weaves as one
 and no bird ever jumps. They hang still while the game is paused. A band sets out 240–290 m from the
-player, its trail already flown, so its first bird shows from out of view; one no longer wanted flies
-off and is let go 190 m away. A jump across the map leaves every bird behind at once.
+player, its trail already flown, on the side of four drawn where the ground lies lowest, since a bird high over the
+player shows from farther off; so it is first drawn out of view. One no longer wanted climbs away and
+is let go once it is out of view at its height (`SHOWS`). A jump across the map leaves every bird behind at once.
 
 Measured over 100 s of flight an hour before sunset on 10 June (Node, 2027-01-01): over Sarzana the
-swifts fly 11.7 m over the highest roof within 14 m at the median and 31.7 m at the 99th percentile,
-over Pontremoli 12.7 and 31.8 m. Now and then one passes beside a tower taller than it; none flies
-into a building. Five or more are in view 42% of the time over Sarzana and 46% over Pontremoli.
+swifts fly 11.9 m over the highest roof within 14 m at the median and 33.8 m at the 99th percentile,
+over Pontremoli 13.2 and 27.5 m. Now and then one passes beside a tower taller than it. Five or more
+are in view 59% of the time over Sarzana and 51% over Pontremoli. Over 30 s at each of the 234 stone cores
+they fly over, none went under the ground or into a house and none was first drawn in view.
 
 ## How they look
 
@@ -53,7 +58,7 @@ A kind is one draw call, a pool of one low-poly shape:
 
 - a swift 0.5 m across, sooty all over, a little over its real 0.38 m and its wings twice as broad, so
   that it reads as a bird. On foot 99% of them draw 4–8 texels wide. A bird leans into a turn and noses
-  up a climb by half of what they ask (`LEAN`): at the whole of it one swift in ten showed the view
+  up a climb by a third of what they ask (`LEAN`): at the whole of it one swift in ten showed the view
   its edge, a texel or two;
 - a gull at its real 1.3 m (`GULL_SPAN`), up to 21 texels wide on foot, white with grey wings and black
   tips. At a swift's 4–8 texels it read as litter on the sand.
@@ -66,8 +71,8 @@ Like the smoke, a bird crosses the see-through circle whole.
 Swifts beat their wings in bursts, 1.5 beats a second where a real one beats 8–9
 ([Henningsson et al., 2008](https://doi.org/10.1242/jeb.012146)), and gulls 1.2: a texel that changed
 faster than 3 times a second would pass WCAG 2.3.1's flash limit. The lanes keep a band from crossing one
-texel again and again: in those 100 s no texel over Sarzana had a fourth bird within a second, and 10 of
-the 329,000 crossed over Pontremoli did. Under reduced motion the wings are held still and the birds
+texel again and again: in those 100 s a fourth bird within a second crossed 36 of the 410,000 texels
+crossed over Sarzana and 369 of the 306,000 over Pontremoli. Under reduced motion the wings are held still and the birds
 fly on, as the leaves still fall and the cars still drive.
 
 ## Cost
@@ -77,6 +82,7 @@ fly on, as the leaves still fall and the cars still drive.
   each frame timed alone): 15 swifts in view over Sarzana add 0.004 ms to a frame of 0.495 ms (the middle
   half of the rounds 0.002–0.013), two gulls at Marinella 0.004 ms to one of 0.614 (0.001–0.011). The
   limit set for them was 0.05 ms. The program count stays at 27.
-- **CPU** (Node, the same day): about 0.013 ms a frame for a band of swifts and 0.002 ms for the gulls. The
+- **CPU** (Node, the same day, 6,000 frames): an evening's three bands take 0.007 ms of a frame at the median
+  and 0.036 on average, the gulls 0.002 and 0.007. The
   old homes and the sea's distance are gathered with the rest of Ambient life, at most every 4 m.
   Off, the birds are neither gathered nor flown.

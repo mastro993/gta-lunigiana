@@ -6,6 +6,7 @@ import { CustomBlending, type Material, OneFactor, Vector3, ZeroFactor } from "t
 import { VIEW_REACH } from "../../../sim/view.ts"
 import { DRAW_ORDER } from "../../order.ts"
 import { COVER_ALPHA } from "../../pipeline.ts"
+import { residentAround } from "../../testing.ts"
 import {
   Birds,
   CENTRE,
@@ -17,12 +18,25 @@ import {
   swiftBands,
   swiftSeason,
 } from "../birds.ts"
-import { at, draws, drawn, EVENING, fly, MARINELLA, MOUTH, PONTREMOLI, SARZANA } from "./flying.ts"
+import {
+  at,
+  draws,
+  drawn,
+  EVENING,
+  fly,
+  MARINELLA,
+  MOUTH,
+  PONTREMOLI,
+  roofAt,
+  SARZANA,
+} from "./flying.ts"
 
 const CALM = { x: 1, y: 0 },
   DRY = { precip: 0 }
 /** Aulla's modern centre. */
 const AULLA = { x: -12700, y: 5100 }
+/** A hamlet of 22 old homes. */
+const HAMLET = { x: -10275, y: 535 }
 
 test("the swifts' season runs from 15 April to 25 July", () => {
   assert.deepEqual(
@@ -32,7 +46,7 @@ test("the swifts' season runs from 15 April to 25 July", () => {
   assert.deepEqual([at(1, 10, 12), at(8, 20, 12)].map(swiftSeason), [false, false])
 })
 
-test("one band of swifts by day and three in the hour before sunset (20:57 on 10 June), none by night, in rain or in a wind over 10 m/s", () => {
+test("one band of swifts by day and three in the hour before sunset (21:02 on 10 June), none by night, in rain or in a wind over 10 m/s", () => {
   const bands = (t: number, rain = 0, wind = 1) =>
     swiftBands(t, { precip: rain }, { x: 0, y: wind }, 20)
   assert.deepEqual(
@@ -45,6 +59,11 @@ test("one band of swifts by day and three in the hour before sunset (20:57 on 10
   )
   assert.deepEqual([bands(EVENING, 0.5), bands(EVENING, 0, 10.1)], [0, 0])
   assert.equal(bands(EVENING, 0, 10), 3)
+  // A drizzle too thin to count by the sea is rain at 1,500 m.
+  assert.deepEqual(
+    [0, 1500].map((z) => swiftBands(EVENING, { precip: 0.007 }, CALM, z)),
+    [3, 0],
+  )
   assert.deepEqual([swiftBands(at(1, 10, 12), DRY, CALM, 20), bands(at(8, 20, 20))], [0, 0])
 })
 
@@ -87,11 +106,33 @@ test("the birds come from out of view: none is first drawn where the view could 
   }
 })
 
+test("a band has 5 to 10 swifts over a small old centre and 15 to 20 over Sarzana", () => {
+  const sizes = (spot: typeof SARZANA) =>
+    Array.from({ length: 12 }, (_, seed) => {
+      const birds = new Birds(draws(seed + 1))
+      // By day there is one band.
+      fly(birds, spot, 0, { t: at(6, 10, 12) })
+      return birds.swifts.count
+    })
+  residentAround([HAMLET], 380)
+  const small = sizes(HAMLET),
+    large = sizes(SARZANA)
+  assert.ok(Math.min(...small) >= 5 && Math.max(...small) <= 10, small.join())
+  assert.ok(Math.min(...large) >= 15 && Math.max(...large) <= 20, large.join())
+})
+
 test("as the rain begins the swifts climb away out of view and none comes back", () => {
   const birds = new Birds(draws())
   const now = fly(birds, SARZANA, 20)
   assert.ok(birds.swifts.count >= 45)
-  const gone = fly(birds, SARZANA, 30, { from: now, rain: 2 })
+  const height = () => {
+    const all = drawn(birds.swifts)
+    return all.reduce((sum, b) => sum + b.z - roofAt(b.x, b.y, 14), 0) / all.length
+  }
+  const before = height(),
+    wet = fly(birds, SARZANA, 4, { from: now, rain: 2 })
+  assert.ok(height() > before + 3, `${before.toFixed(1)} m, then ${height().toFixed(1)}`)
+  const gone = fly(birds, SARZANA, 30, { from: wet, rain: 2 })
   assert.equal(birds.swifts.count, 0)
   fly(birds, SARZANA, 5, { from: gone, rain: 2 })
   assert.equal(birds.swifts.count, 0)

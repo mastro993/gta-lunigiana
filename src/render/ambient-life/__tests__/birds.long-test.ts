@@ -7,7 +7,7 @@ import { terrainZ } from "../../../sim/map/ground.ts"
 import { zOf } from "../../ground.ts"
 import { viewAxes } from "../../pipeline.ts"
 import { Birds } from "../birds.ts"
-import { draws, drawn, fly, MARINELLA, PONTREMOLI, roofAt, SARZANA } from "./flying.ts"
+import { draws, drawn, fly, MARINELLA, PONTREMOLI, roofAt, SARZANA, STEEP } from "./flying.ts"
 
 /** The view on foot at 1080p: texels a metre, and half its width and height in texels. */
 const TEXELS = 16,
@@ -120,6 +120,19 @@ for (const [name, spot] of [
     ).length
     assert.ok(busy / crossings.size < 0.01, `${busy} of ${crossings.size} texels`)
   })
+
+test("over villages on steep hillsides no swift flies into the ground or a house, near the player or far", () => {
+  for (const spot of STEEP) {
+    const birds = new Birds(draws(3))
+    let low = Number.POSITIVE_INFINITY,
+      frame = 0
+    fly(birds, spot, 30, {}, () => {
+      if (frame++ % 6 === 0)
+        for (const b of drawn(birds.swifts)) low = Math.min(low, b.z - roofAt(b.x, b.y, 0))
+    })
+    assert.ok(birds.swifts.count > 0 && low > 0, `${low.toFixed(1)} m at (${spot.x}, ${spot.y})`)
+  }
+})
 
 test("at noon a few gulls glide by over Marinella's beach, over the ground and the sea, without a jump", () => {
   const birds = new Birds(draws())

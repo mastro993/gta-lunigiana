@@ -13,15 +13,21 @@ import type { Flock } from "../flight.ts"
 /** UTC second of `hour` (Rome time) on `month`/`day` 2026. */
 export const at = (month: number, day: number, hour: number): number =>
   utcFromRome(daysFromCivil(2026, month, day) * DAY + hour * 3600)
-/** 10 June, within the hour before sunset (20:57). */
+/** 10 June, within the hour before sunset (21:02). */
 export const EVENING = at(6, 10, 20.25)
 /** Sarzana's and Pontremoli's old centres, Marinella's beach and the Magra's mouth. */
 export const SARZANA = { x: -13453, y: -5452 },
   PONTREMOLI = { x: -19795, y: 24090 },
   MARINELLA = { x: -9071, y: -12860 },
   MOUTH = { x: -11290, y: -12680 }
+/** Villages on steep hillsides: Marciaso, Monzone Alto and the one at (-2205, 1540). */
+export const STEEP = [
+  { x: -4185, y: -1635 },
+  { x: -20, y: -300 },
+  { x: -2205, y: 1540 },
+]
 // The birds come from up to 290 m off, and their leader sees the roofs ahead.
-residentAround([SARZANA, PONTREMOLI, MARINELLA, MOUTH], 360)
+residentAround([SARZANA, PONTREMOLI, MARINELLA, MOUTH, ...STEEP], 380)
 
 /** A repeatable stream of draws. */
 export const draws = (seed = 7): (() => number) => {
