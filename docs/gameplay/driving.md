@@ -163,14 +163,14 @@ on its roof on a slope steeper than its sliding friction) slides on instead: a P
 50% grass bank at 0.5–14 m/s never sleeps on it, one on its roof sleeps on a 50% slope and slides
 off a 62% one. With the handling's self-righting on ([Handling](handling.md#handling)), a vehicle lying on its
 side or roof does not sleep, and one already asleep there wakes to roll back onto its wheels; a
-destroyed one stays where it lies ([Damage](damage.md#damage)). A vehicle standing in a river never sleeps.
+wreck, destroyed or drowned, stays where it lies ([Damage](damage.md#damage)). A vehicle standing in a river never sleeps.
 
 #### Water
 
 A river buoys each quarter of the underbody by the water over it, so the springs and tyres unload as
 it rises (a Panda floats in 0.7 m of still water), drags the wheels ploughing through it (a Panda
 coasting in at 10 m/s loses a third of its speed in a second of ankle-deep water) and the body
-toward its current, and stalls the engine once over its air intake (a Panda's at 0.6 m). Drive walls
+toward its current, and drowns the engine for good once over its air intake (a Panda's at 0.6 m). Drive walls
 stop no vehicle at the water's edge ([water.md](../water/in-the-water.md#vehicles-in-the-water)).
 
 Events: a wall or ground hit is an `Impact` (a ground hit names the face that struck: `under`
@@ -278,11 +278,14 @@ game reads the map only round the player, where the browser keeps its tiles
 - **What stops**: its physics (it neither sleeps nor wakes, and a flood does not float it), its
   contacts with vehicles, people and animals, a train's shove (a train passes through it, though the
   train's look-out still sees it: on the track it holds an AI train at the horn, then the train
-  creeps through), blasts, its fuse and its AI driver. A traffic car destroyed out there is
+  creeps through), blasts, its fuse and its AI driver. A traffic car wrecked out there is
   abandoned only once the player is back within reach: its driver's way out reads the walls there.
 - **What it keeps**: its pose, velocity, chassis, damage and controls, exactly. Once the player is
-  back within 500 m it moves on with them, the velocity it had included.
-- **What freezes in play**: traffic goes beyond 320 m, a destroyed vehicle once out of view and a
+  back within 500 m it moves on with them, the velocity it had included, but for a river that rose
+  round it meanwhile: on its first step back it floats where a slow rise would have floated it,
+  before its air intake is read (`Frozen`, `afloat`;
+  [Vehicles in the water](../water/in-the-water.md#vehicles-in-the-water)).
+- **What freezes in play**: traffic goes beyond 320 m, a wreck once out of view and a
   parked car still as it was parked beyond 400 m ([Parked cars](population-traffic.md#parked-cars)), so the frozen ones
   are the cars the player has entered, moved or damaged, and the Carabinieri's once the player is
   far from Monzone. A car left in a flood, on its roof under self-righting or on a level crossing

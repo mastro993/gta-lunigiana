@@ -103,7 +103,7 @@ Body and suspension), with each preset's value. Multipliers and shares move in s
 | Air drag | `drag` | 0–2 × | 1 | 0.9 | 0.6 | air resistance: lower raises the top speed and coasts further, higher holds a vehicle back at speed |
 | ABS on every vehicle | `abs` | off, on | off (each vehicle's own) | on | on | on: no vehicle's brakes lock its wheels, so it still steers braking hard (the Ape and the tractor have no ABS of their own); the handbrake still locks the rear wheels |
 | Stability assist | `stability` | 0–1 | 0 (off) | 0 | 1 | an assist no real car has: it turns a sliding car's yaw back toward the line it steers (the steered yaw rate, v · tan(steer) / wheelbase, capped at what the tyres' grip can turn the path at) and damps the rear axle's sideways slide (not the centre of mass's, which a clean turn has too); at 1 a car holds the line it steers and does not spin (a Panda tapped to full lock at 160 km/h off the throttle, which spins round at 0; on Arcade, full lock held 5 s at 100–160 km/h slides a Giulia or a Panda at most 4°), except while the handbrake is held, so a handbrake turn swings it round exactly as without it; off in the air and under 2 m/s |
-| Self-righting | `selfRighting` | off, on | off | off | on | on: a vehicle lying on its side or roof, or rolling up onto some of its wheels, tilted more than 25° and nearly stopped (under 3 m/s), rolls back onto its wheels by itself, hopping off its roof: every model from its side in 0.3 s and from its roof in about 1.1 s on flat ground, and the laden truck across a 20% slope too, without falling back; an overturned vehicle asleep wakes for it; a destroyed one stays where it lies ([Damage](damage.md#damage)) |
+| Self-righting | `selfRighting` | off, on | off | off | on | on: a vehicle lying on its side or roof, or rolling up onto some of its wheels, tilted more than 25° and nearly stopped (under 3 m/s), rolls back onto its wheels by itself, hopping off its roof: every model from its side in 0.3 s and from its roof in about 1.1 s on flat ground, and the laden truck across a 20% slope too, without falling back; an overturned vehicle asleep wakes for it; a wreck, destroyed or drowned, stays where it lies ([Damage](damage.md#damage)) |
 | Traction control on every vehicle | `traction` | off, on | off (each vehicle's own) | on | on | on: no vehicle spins its driven wheels; the engine gives only what the tyres can take and leaves them grip to corner (only the truck, the Giulia, the Duster, the Tipo SW, the van and the bus have it of their own) |
 | Steering at speed | `steering` | 0.5–2.5 × | 1 | 1 | 2 | how far the wheels turn at speed, where the lock shrinks to what the grip (the weather's included) and the tipping point allow (full lock at walking pace stays): higher turns tighter but slides or tips sooner, lower is steadier |
 | Steering speed | `steeringRate` | 0.5–4 × | 1 | 1.4 | 3 | how fast the wheels turn toward the keys (2.5 rad/s) and back to straight (4 rad/s): higher reacts at once but is twitchy, lower is smoother but slower |
@@ -153,9 +153,9 @@ ground and asphalt unless named, no walls), the scenarios of `src/sim/__tests__/
 
 ## Horn and siren
 
-H sounds the car's horn while held, from the driver's seat only: on foot, or in a destroyed car
-([Damage](damage.md#damage)), it does nothing. In the Carabinieri Giulia each press of H turns the two-tone
-siren on or off instead; the siren stops when the player gets out or the car is destroyed. Neither
+H sounds the car's horn while held, from the driver's seat only: on foot, or in a wreck, destroyed
+or drowned ([Damage](damage.md#damage)), it does nothing. In the Carabinieri Giulia each press of H turns the two-tone
+siren on or off instead; the siren stops when the player gets out or the car is wrecked. Neither
 has a gameplay effect: nobody gets out of the way. The `horn` binding is read only by the audio
 host ([audio.md](../audio.md)); the people and cows that react to a horn react to the traffic AI's
 `Honk` events ([Reactions](people.md#reactions), [Animals](animals.md)).

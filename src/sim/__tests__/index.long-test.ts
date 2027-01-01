@@ -178,6 +178,10 @@ test("saves: a snapshot taken mid-joyride, in a thunderstorm, restores through J
     a.world().peds.some((p) => p.passenger !== undefined && p.mood === "wait"),
     "while a passenger waits on Monzone's platform",
   )
+  assert.ok(
+    a.world().vehicles.some((v) => v.frozen),
+    "while a car beyond the player's reach stands frozen",
+  )
   // Another seed's game: the restore brings back the save's random streams and its parking seed.
   const b = start([], undefined, { seed: 2 })
   assert.ok(b.runtime.restore(jsonSave(a.runtime)).ok)

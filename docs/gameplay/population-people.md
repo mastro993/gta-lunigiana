@@ -305,6 +305,3 @@ them within 45 m (the residents there are 32 % of those within 140 m), 1 cat and
   lost a member to the count and 1 ran its course (median 60 s). A talk taken up again after a
   look would need the talk kept through it, a partner check that waits for the others' looks to
   end, and an audio director that does not greet again.
-- No walk wall edges the raised road past the end of Via Borgo Lucido's bridge in Gragnola, so a
-  walker fleeing along it can step off its side onto the stream's bank 5 m down, and a follower
-  with it; on seed 1's fill a dog walker and its dog end up there apart, each on its own level.
