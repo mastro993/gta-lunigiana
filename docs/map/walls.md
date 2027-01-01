@@ -236,11 +236,12 @@ every built map (`floorFaults`).
 
 ### A road at grade inside a bore's walls
 
-A known limit: where a road at grade reaches inside a bore's
-walls by its mouth, the nearest surface wins, so a wheel thrown up off the floor there lands on
-that road: in the kerb of Cesena's trunk tunnel 58683568, 0.13 m in, a wheel thrown 1 m up lands
-on the road beside it, raised to the hill (a road at grade never dips under the terrain) 1.75 m
-over the floor, and on Cesena such points lie in 34 tunnels, within 2.8 m of a mouth.
+A known limit, left on purpose: where a road at grade reaches inside a bore's walls, the nearest
+surface wins (`groundZ`), so a wheel thrown up off the floor can land on that road, as in the kerb
+of Cesena's trunk tunnel 58683568. Of 7,320 passes aimed at the 40 drivable tunnels with such
+points, 43 had a wheel lifted over `ON_DECK` (0.5 m), and 10 ended elsewhere for it. Holding the
+floor by the wheel's height, the car's level or the ground its wheels last touched gave the floor
+to cars on the road beside in 94, 33 and 15 of 5,232 passes, and left 0, 19 and 28 of the lifts.
 
 ### The walls on the floor's level
 
