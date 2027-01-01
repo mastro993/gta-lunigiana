@@ -219,7 +219,7 @@ across the tiles, the last olive cell's id an int32 and a cell further throwing)
 the steps (half metres rounded down, 127 m at most), the reader joining a block from the tiles'
 files (none where a tile has no file and no part fetches it, an error naming the file where a part
 does), a pixel's height as the highest of its four 1 m cells over the terrain (a pit and anything
-under 1 m 0, no data 255), and a fetch that keeps the pixels a file holds and a second that adds
+under 1.5 m 0, no data 255), and a fetch that keeps the pixels a file holds and a second that adds
 none;
 
 ### Regions, the play area, the outline and the walls

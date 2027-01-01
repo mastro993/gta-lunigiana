@@ -136,7 +136,8 @@ project in their `User-Agent`.
 ### The canopy
 
 `fetch-rt <part>` also pins the part's canopy (`canopy.ts`, `fetch-canopy.ts`), which the tree
-scatter reads: one file a 2 km map tile of Lunigiana's frame, `data/raw/rt/canopy/<i>_<j>.bin`,
+scatter reads: one file a 2 km map tile of Lunigiana's frame, `data/raw/rt/canopy/<i>_<j>.bin`
+(Cesena's files, [`fetch-rer`'s](cesena.md#accepted-sources), have the same form),
 the deflate of 1000 × 1000 bytes, row 0 south, each row west to east, each byte a 2 m pixel at
 tile-local metres (2c, 2r). A tile's corners lie on even metres, so its pixels are those of any
 lattice anchored on even metres, and every region's anchor is one. A byte is the height in half
@@ -160,13 +161,14 @@ its steps that measures it:
    there checked to be Regione Toscana. It writes the picks first and keeps after them the sheets
    the manifest listed, so the list only grows; with no pixel lacking it leaves the manifest as it
    is.
-3. CHMv2's height itself (`chm.ts`), which holds every pixel of Lunigiana's frame, the sea's at 0.
+3. CHMv2's height itself (`chm.ts`), which holds every pixel of both maps' frames, the sea's at 0.
 
 ### What a pixel holds
 
 A pixel's height is the highest of the step's heights at its four points 0.5 m in from its corners;
-under 1 m, or a pit (the 2021 model's image matching leaves pits), is 0, since a pit and the grass
-are not canopy. A point with no surface or no terrain counts for nothing, and a pixel none of whose
+under 1.5 m, the lowest olive's crown, or a pit (the 2021 model's image matching leaves pits), is 0,
+since no tree stands on less and the zeros pack smaller (Lunigiana's pinned files, older than that
+bound, hold heights from 1 m). A point with no surface or no terrain counts for nothing, and a pixel none of whose
 points count is left to the next step, or stays 255 past the last. The places in each source's frame
 (the 2021 model's EPSG:7791, the LiDAR's EPSG:3003, CHMv2's Web Mercator) come from exact transforms
 of local metres on a lattice every 50 m, bilinear between, as the map's points are placed
@@ -188,9 +190,9 @@ file of 255s, so a file's presence says the fetch ran. The lock's source for a f
 step read and, for each later fill, those pixels' sources too. The canopy runs after the terrain,
 which its first step subtracts, also when the terrain had nothing to fetch, and alone as `pnpm
 fetch-rt <part> canopy`, which a part fetched before the canopy runs to gain it (a test region with
-terrain of its own has none). The build throws, naming the file, when a tile of any Lunigiana part
-has none, and `canopy.map-test.ts` checks that no tile of Lunigiana's parts lacks a pixel of its
-square; a tile no part lists reads none, and so the flat canopy, as Cesena's does (`canopyOf`).
+terrain of its own has none). The build throws, naming the file, when a tile of any part
+has none, and `canopy.map-test.ts` checks that no tile of Lunigiana's or Cesena's lacks a pixel of
+its square; a tile no part lists reads none, and so the flat canopy (`canopyOf`).
 
 ## `pnpm fetch-lig <part>`
 

@@ -5,9 +5,7 @@
 ### Trees
 
 - `src/tools/__tests__/trees.map-test.ts` (Lunigiana, Cesena and the L, through `tree-checks.ts`):
-  the trees against the canopy the map's frame reads (the pinned
-  canopy, from `data/raw`, on Lunigiana's frame, the flat one on the land cover the map draws
-  elsewhere), reading the built map and the rules' numbers and never the scatter. Every tree stands
+  the trees against the pinned canopy of the map's frame, from `data/raw`, reading the built map and the rules' numbers and never the scatter. Every tree stands
   on a canopy its kind may stand on (a wood's tree on 3 m or more, in a drawn grove 8 m or more;
   an olive in a drawn grove on 1.5 m to under 8 m) and clear of what the map holds (the box's metre, the roads,
   buildings, stream beds, rail, water areas, sand and pistes), and every treetop of the pinned

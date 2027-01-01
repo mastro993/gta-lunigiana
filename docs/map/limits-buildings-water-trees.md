@@ -92,11 +92,11 @@ holds, so a building no survey and no OSM way maps (one built since their flight
 on its roof, and a pylon or a mast reads as a lone crown and may get a tree, but for the lifts'
 pylons: the trees keep off the pistes, the corridors under the lifts among them. Where the model
 does not reach (Liguria's and Emilia-Romagna's ground in Lunigiana's tiles), Regione Toscana's LiDAR
-sheets of 2010–12 draw the trees as they stood then, without the woods grown since, and past them
-CHMv2 draws about half the trees outside the woods, a quarter of those where no tree stands (its
-gate figures in [Canopy height where no LiDAR flew](sources-land-cover.md#canopy-height-where-no-lidar-flew)).
-Cesena's canopy is the flat one: the woods and the olive groves the land cover draws have their
-trees, and no hedgerow, lone tree or garden tree stands there, nor does a wood's clearing show.
+sheets of 2010–12 draw the trees as they stood then, without the woods grown since. Past them, and
+over all of Cesena's map, CHMv2 draws about half the trees outside the woods, a quarter of those
+where no tree stands (its gate figures, measured in Toscana, in [Canopy height where no LiDAR
+flew](sources-land-cover.md#canopy-height-where-no-lidar-flew)). A tree under 3 m stands on neither
+map: the young trees of a new park, and Romagna's low orchards.
 
 ## Tree species are drawn at shares, not mapped tree by tree
 
@@ -146,9 +146,16 @@ poplars and willows away from the banks (10% of its points there, 0.5% of the ma
 of its oaks (41% against the map's 33.5%) are drawn as the rest of the broadleaf, which the two
 share as the inventory's points do. The 19 holm-oak points the inventory
 holds in the 14 Lunigiana comuni (Aulla, Fosdinovo, Podenzana, Mulazzo and Casola, 100–600 m) are
-left out, so no holm oak stands in Tuscany's woods. A tree out of the woods is a chestnut 7 times
-in 10 and else the rest of the broadleaf (`OPEN_CHESTNUT`, a design value: no source names those
-trees). The black pine and Douglas fir of the plantations draw as the conifers' cone. The
+left out, so no holm oak stands in Tuscany's woods. A tree out of the woods is a chestnut 7 times in
+10 and else the rest of the broadleaf on Lunigiana's map (`OPEN`, a design value: no source names
+those trees). On Cesena's it is a pine at 14%, a poplar at 10%, an oak at 9% and else the rest of
+the broadleaf, which stands for the limes, planes, maples and ashes: the means of the censuses of
+public trees of Ravenna ([Bilancio arboreo
+2021–25](https://www.ilrestodelcarlino.it/ravenna/cronaca/i-polmoni-della-citta-aumentato-aefb81be))
+and Rimini ([2010](https://www.newsrimini.it/ultima-ora/censiti-42-000-alberi-in-citta-soprattutto-tigli-e-platani-i-dati-online),
+which names no oaks), facts only, since Cesena publishes none. Drawn tree by tree, they mix within
+an avenue that is all one kind, and Cervia's and Cesenatico's pinewood avenues have too few pines.
+Its woods keep Lunigiana's shares by height. The black pine and Douglas fir of the plantations draw as the conifers' cone. The
 riparian kinds, poplar and willow, stand only within 18.5 m of the bank of a stream 4 m wide or more
 or of a river polygon (`RIPARIAN`, `siteAt`), the most the tiles' 32 m halo allows past the widest
 bed: half the inventory's poplar and willow points stand further out (24 m their median, 130 m their

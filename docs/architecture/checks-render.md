@@ -226,7 +226,7 @@
   `tree-species.test.ts`: the species, phase height and face by cover, height and aspect
   (`speciesAt`: the beech's share rising with the height, under 5% below 700 m and over 85% above
   1250 m; conifer and mixed woods, oaks, pines, the hop-hornbeam's, robinia's and alder's shares
-  of the rest by band, seven chestnuts in ten out of the woods), the riparian kinds at `RIPARIAN`'s share and split
+  of the rest by band, seven chestnuts in ten out of the woods; on Cesena's map, `open-trees-cesena.test.ts`, its towns' pines, poplars, oaks and broadleaf there, and no chestnut), the riparian kinds at `RIPARIAN`'s share and split
   on a bank (`riparianOf`), the bank index (`bankIndex`, `onBank`) against a brute-force distance to
   every stream and river polygon, bounded to a region or not, a tree in a mapped poplar wood at its
   type's shares on a bank and off it, a mapped holm-oak wood's half holm oaks, in leaf in January

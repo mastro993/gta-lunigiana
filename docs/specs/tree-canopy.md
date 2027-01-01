@@ -75,8 +75,8 @@ Decisions (the user's, 2026-12-13, issue #146):
    [docs/map.md](../map.md)), and the user chose them over the flat canopy: outside the woods they
    find two thirds and half of the trees, where the flat canopy finds none. The Ministry of the
    Environment's surveys (CC BY-SA 3.0 IT), chosen on 2026-12-13, were dropped on 2026-12-14: their
-   share-alike would bind the map, which the ODbL binds. Cesena keeps the flat canopy until a slice
-   of its own.
+   share-alike would bind the map, which the ODbL binds. Cesena kept the flat canopy until 2027-01-01, when
+   the user chose CHMv2 for it too.
 
 Rules that follow:
 

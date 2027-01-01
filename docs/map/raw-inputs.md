@@ -46,8 +46,8 @@ sources (each `dtm/<i>_<j>.bin`, or a test region's `dtm.bin`, `dtm.json` and `d
 manifests' archives, the land-cover request with the date when the surface model fills, the part's
 OSM extract when the sea fills, and Emilia-Romagna's WCS when it does), and the WFS request with the
 date for the land cover. `fetch-osm` gives every `/map` box, one a rectangle of its ground, and the
-date (and, for a test region's buildings, "buildings only"), `fetch-rer` the WCS request and the
-metadata URL, `fetch-istat` its two archives' URLs, and `fetch-lig` each layer's first page and each crop's request, each with the date;
+date (and, for a test region's buildings, "buildings only"), `fetch-rer` the WCS request, the
+metadata URL and, for the canopy, CHMv2's tiles, `fetch-istat` its two archives' URLs, and `fetch-lig` each layer's first page and each crop's request, each with the date;
 `fetch-rt` names Liguria's crops among a terrain's sources when its chain takes them. A tile's file
 that held cells keeps the source its entry recorded for them, and a fetch that adds cells to it
 writes its own after it (`…; then, for the 15675 cells it lacked: …`, `writeTiles`), so a file never
