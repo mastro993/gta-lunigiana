@@ -11,13 +11,15 @@
  *
  * @module audio/places
  */
+import { treeSeason } from "../render/tree-species.ts"
 import { type BuildingFamily, type BuildingType, familyOf } from "../sim/map/building-types.ts"
-import { type Cover, coverIndexAt, coverName } from "../sim/map/cover.ts"
-import { type BellEntry, type Building, heightAt, isWood, MAP } from "../sim/map/index.ts"
-import { anchorOf, MIXED } from "../sim/map/kinds.ts"
+import { type Cover, coverAt, coverIndexAt, coverName } from "../sim/map/cover.ts"
+import { type BellEntry, type Building, heightAt, isWood, MAP, treesIn } from "../sim/map/index.ts"
+import { anchorOf } from "../sim/map/kinds.ts"
 import { type StrikingKind, struckAt } from "../sim/map/struck.ts"
 import { isResident, tilesOver } from "../sim/map/tiles.ts"
 import { buildingsIn } from "../sim/map/vectors.ts"
+import { leavesOf, type Season } from "../sim/sky/leaves.ts"
 import { hash01 } from "../tools/geometry.ts"
 import { delayOf, EAR_HEIGHT } from "./acoustics.ts"
 import { landAt } from "./ground.ts"
@@ -92,13 +94,11 @@ export const wallAt = (x: number, y: number): Material => {
 
 /**
  * Shares 0…1 of the ground around a point: woods, open grass, scrub and fields, village (river beds
- * and bare stone count as none), and of the woods the evergreen crowns (`needles`: a conifer wood's,
- * a mixed wood's conifers), which keep their rustle through the winter; and the ground under trees
- * (`trees`: the woods and the olive groves, whose olives count as open ground in the other shares).
+ * and bare stone count as none), and the ground under trees (`trees`: the woods and the olive
+ * groves, whose olives count as open ground in the other shares).
  */
 interface Ambience {
   readonly forest: number
-  readonly needles: number
   readonly open: number
   readonly built: number
   readonly trees: number
@@ -137,19 +137,16 @@ const AMBIENCE = {
   sand: "none", // as a river's gravel: no grass for the crickets
 } as const satisfies Record<Cover, keyof Ambience | "none">
 
-/** Each wood's evergreen share: a conifer wood is all conifers, a mixed one `MIXED`. */
-const NEEDLES: Partial<Record<Cover, number>> = { conifer: 1, mixed: MIXED }
 /** The covers under trees. */
 const TREED = new Set<Cover>(["forest", "conifer", "mixed", "olive"])
 
 /** Where each share of `Ambience` is kept in a block. */
-const SHARE = { forest: 0, open: 1, built: 2, needles: 3, trees: 4 } as const satisfies Record<
+const SHARE = { forest: 0, open: 1, built: 2, trees: 3 } as const satisfies Record<
   keyof Ambience,
   number
 >
-/** Each land-cover index's share, its evergreen share, and whether it is under trees. */
+/** Each land-cover index's share, and whether it is under trees. */
 const KINDS = Array.from({ length: 256 }, (_, v) => AMBIENCE[coverName(v)]),
-  EVERGREEN = Array.from({ length: 256 }, (_, v) => NEEDLES[coverName(v)] ?? 0),
   UNDER_TREES = Array.from({ length: 256 }, (_, v) => (TREED.has(coverName(v)) ? 1 : 0))
 
 /**
@@ -163,11 +160,19 @@ const BLOCK = 8,
 /** The blocks that meet the box along x and along y: the first's index (negative west or south of the anchor) and the last's. */
 const blockCols = { first: Math.floor(-AI / BLOCK), last: Math.ceil((COLS - AI) / BLOCK) - 1 },
   blockRows = { first: Math.floor(-AJ / BLOCK), last: Math.ceil((ROWS - AJ) / BLOCK) - 1 }
-/** The blocks worked out, by `slot`: their forest, open, built, evergreen and tree shares. */
+/** The blocks worked out, by `slot`: their forest, open, built and tree shares. */
 const blocks = new Map<number, Float32Array>()
 /** Block (i, j)'s place in `blocks`. */
 const slot = (i: number, j: number) =>
   (j - blockRows.first) * (blockCols.last - blockCols.first + 1) + i - blockCols.first
+
+/** The cover cells of block (i, j), from (ci0, cj0) up to (ci1, cj1): cut short on the box's edges. */
+const cellsOf = (i: number, j: number) => ({
+  ci0: Math.max(0, AI + i * BLOCK),
+  cj0: Math.max(0, AJ + j * BLOCK),
+  ci1: Math.min(COLS, AI + (i + 1) * BLOCK),
+  cj1: Math.min(ROWS, AJ + (j + 1) * BLOCK),
+})
 
 /**
  * The shares of block (i, j), its cells counted once the tiles under it are in memory (and kept); until
@@ -177,19 +182,14 @@ const blockAt = (i: number, j: number): Float32Array => {
   const k = slot(i, j),
     known = blocks.get(k)
   if (known !== undefined) return known
-  // Blocks on the box's edges are cut short.
-  const ci0 = Math.max(0, AI + i * BLOCK),
-    cj0 = Math.max(0, AJ + j * BLOCK),
-    ci1 = Math.min(COLS, AI + (i + 1) * BLOCK),
-    cj1 = Math.min(ROWS, AJ + (j + 1) * BLOCK)
-  const shares = new Float32Array(5)
+  const { ci0, cj0, ci1, cj1 } = cellsOf(i, j)
+  const shares = new Float32Array(4)
   const sw = { x: AX + (ci0 - AI + 0.5) * cell, y: AY + (cj0 - AJ + 0.5) * cell },
     ne = { x: AX + (ci1 - AI - 0.5) * cell, y: AY + (cj1 - AJ - 0.5) * cell }
   if (!tilesOver(sw.x, sw.y, ne.x, ne.y).every(isResident)) {
     const land = landAt((sw.x + ne.x) / 2, (sw.y + ne.y) / 2),
       kind = AMBIENCE[land]
     if (kind !== "none") shares[SHARE[kind]] = 1
-    shares[SHARE.needles] = NEEDLES[land] ?? 0
     shares[SHARE.trees] = TREED.has(land) ? 1 : 0
     return shares
   }
@@ -198,7 +198,6 @@ const blockAt = (i: number, j: number): Float32Array => {
       const v = coverIndexAt(ci, cj),
         kind = KINDS[v]!
       if (kind !== "none") shares[SHARE[kind]]! += 1
-      shares[SHARE.needles]! += EVERGREEN[v]!
       shares[SHARE.trees]! += UNDER_TREES[v]!
     }
   for (let s = 0; s < shares.length; s++) shares[s]! /= (ci1 - ci0) * (cj1 - cj0)
@@ -207,31 +206,97 @@ const blockAt = (i: number, j: number): Float32Array => {
   return shares
 }
 
-/** The ambience around (x, y): the 32 m blocks' shares, bilinear between block centres. */
-export const ambienceAt = (x: number, y: number): Ambience => {
+/** The blocks of the day `leafyOn` worked out, by `slot`: the share of their woods' crowns in leaf. */
+const leafy = new Map<number, number>()
+let leafyOn: Season | undefined
+/** The trees of a block, (x, y, id) each (`leafyAt`). */
+const standing: Array<number> = []
+
+/**
+ * The share of the crowns of block (i, j)'s woods that wear leaves in `season`, each tree as it is drawn
+ * (`treeSeason`: its kind, its days, an oak's dead leaves), snags aside; 0 where no wood's tree stands.
+ */
+const leafyAt = (i: number, j: number, season: Season): number => {
+  if (season !== leafyOn) leafy.clear()
+  leafyOn = season
+  const k = slot(i, j),
+    known = leafy.get(k)
+  if (known !== undefined) return known
+  const { ci0, cj0, ci1, cj1 } = cellsOf(i, j)
+  const x0 = AX + (ci0 - AI) * cell,
+    y0 = AY + (cj0 - AJ) * cell,
+    x1 = AX + (ci1 - AI) * cell,
+    y1 = AY + (cj1 - AJ) * cell
+  standing.length = 0
+  treesIn(x0, y0, x1, y1, (x, y, _, id) => {
+    if (x >= x0 && x < x1 && y >= y0 && y < y1 && isWood(coverAt(x, y))) standing.push(x, y, id)
+  })
+  let crowns = 0,
+    inLeaf = 0
+  for (let n = 0; n < standing.length; n += 3) {
+    const tree = treeSeason(standing[n]!, standing[n + 1]!, standing[n + 2]!)
+    if (tree === undefined) continue
+    crowns++
+    if (leavesOf(season, tree.kind, tree.phase, tree.draw, tree.marcescent) !== "bare") inLeaf++
+  }
+  const share = crowns === 0 ? 0 : inLeaf / crowns
+  if (leafy.size >= BLOCKS) leafy.delete(leafy.keys().next().value!)
+  leafy.set(k, share)
+  return share
+}
+
+/** The four blocks whose centres stand round (x, y), (i, j) the south-west one, and how far across them it lies. */
+const blocksRound = (x: number, y: number) => {
   const size = cell * BLOCK
   const fx = Math.min(blockCols.last, Math.max(blockCols.first, (x - AX) / size - 0.5)),
     fy = Math.min(blockRows.last, Math.max(blockRows.first, (y - AY) / size - 0.5))
   const i = Math.min(blockCols.last - 1, Math.floor(fx)),
-    j = Math.min(blockRows.last - 1, Math.floor(fy)),
-    tx = fx - i,
-    ty = fy - j
+    j = Math.min(blockRows.last - 1, Math.floor(fy))
+  return { i, j, tx: fx - i, ty: fy - j }
+}
+
+/** Four blocks' values, bilinear at (tx, ty) across them. */
+const between = (
+  { tx, ty }: { readonly tx: number; readonly ty: number },
+  sw: number,
+  se: number,
+  nw: number,
+  ne: number,
+): number => {
+  const south = sw + (se - sw) * tx,
+    north = nw + (ne - nw) * tx
+  return south + (north - south) * ty
+}
+
+/** The ambience around (x, y): the 32 m blocks' shares, bilinear between block centres. */
+export const ambienceAt = (x: number, y: number): Ambience => {
+  const round = blocksRound(x, y),
+    { i, j } = round
   const sw = blockAt(i, j),
     se = blockAt(i + 1, j),
     nw = blockAt(i, j + 1),
     ne = blockAt(i + 1, j + 1)
-  const at = (s: number) => {
-    const south = sw[s]! + (se[s]! - sw[s]!) * tx,
-      north = nw[s]! + (ne[s]! - nw[s]!) * tx
-    return south + (north - south) * ty
-  }
+  const at = (s: number) => between(round, sw[s]!, se[s]!, nw[s]!, ne[s]!)
   return {
     forest: at(SHARE.forest),
-    needles: at(SHARE.needles),
     open: at(SHARE.open),
     built: at(SHARE.built),
     trees: at(SHARE.trees),
   }
+}
+
+/**
+ * The share of the ground around (x, y), its trees in memory, under woods' crowns in leaf in `season`:
+ * each block's woods (`forest`) as far in leaf as its trees are, bilinear as `ambienceAt`.
+ */
+export const leavesAt = (x: number, y: number, season: Season): number => {
+  const round = blocksRound(x, y),
+    { i, j } = round
+  const at = (i: number, j: number) => {
+    const forest = blockAt(i, j)[SHARE.forest]!
+    return forest === 0 ? 0 : forest * leafyAt(i, j, season)
+  }
+  return between(round, at(i, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1))
 }
 
 /** Facades are looked for in `PROBES` directions up to `PROBE_REACH` m; one `FULL_FACADE` m above the listener's ground counts fully. */
