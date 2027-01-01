@@ -187,8 +187,8 @@ runs between houses), about every 28 m, on a house wall that fronts the road wit
 least four buildings within 40 m, ten by a path or steps (a centre's pedestrian streets, which the
 map folds into `path`, and not a footpath by a hamlet), the bracket 4.5 m up between two columns of its openings (`columnsOf`).
 Then, by the same rule, round the edge of the pedestrian squares OSM names (`squaresOf`), on the
-walls within 10 m of it: the fronts of a square stand back from the footways over it (6.6–7.5 m at
-Sarzana's Piazza Matteotti), so the streets' lamps leave most of them dark. A square asks for no
+walls within 10 m of it: the fronts of a square stand back from the footways over it (6.6–7.5 m on
+the north and west of Sarzana's Piazza Matteotti), so the streets' lamps leave most of them dark. A square asks for no
 count of buildings: a town's great blocks may leave fewer than four within 40 m, as round most of
 Cesena's. A lamp of a square moves none of a street's. A pedestrian square with no name in OSM gets none: the map holds it as it does
 the surveys' asphalt (yards, lay-bys), a `paved` area. Only walls hold lanterns, so the middle of a

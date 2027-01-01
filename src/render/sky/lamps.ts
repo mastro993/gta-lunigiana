@@ -76,7 +76,7 @@ const GAP = 18
 const REACH = { out: 6, in: 0.3 } as const
 /**
  * Farthest a holding wall stands from a square's edge, m: OSM draws a square's paving up to the
- * footways round it, and the fronts of Sarzana's Piazza Matteotti stand 6.6–7.5 m past it.
+ * footways round it, and the fronts of Sarzana's Piazza Matteotti stand up to 6.7 m past it.
  */
 export const SQUARE_REACH = 10
 /** A village: at least this many buildings within this radius (m) of the lamp, and a borgo, where walked streets are lit. */
