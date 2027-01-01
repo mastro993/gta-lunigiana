@@ -131,14 +131,14 @@ const estuary = () =>
 // the water's depth and current read the flow width its vertices in the polygon carry (`Water.span`,
 // src/tools/water-span.ts): the widest circle of the polygon that holds the vertex, less its
 // islands.
-test("water: the Magra's estuary is 124-340 m across its polygon, its line the river's 25 m, its vertices' flow width the polygon's", () => {
+test("water: the Magra's estuary is 124-340 m across its polygon, its line 20-25 m, its vertices' flow width the polygon's", () => {
   const pieces = estuary()
   const indices = new Set(pieces.map((w) => WHOLE.water.indexOf(w)))
   const polygons = WHOLE.areas.filter(
     (a) => a.kind === "river" && a.waters?.some((i) => indices.has(i)),
   )
   assert.ok(polygons.length > 0, "the Magra runs in a river polygon")
-  for (const { w, bed } of pieces) assert.deepEqual([w, bed], [25, 13.5])
+  for (const { w, bed } of pieces) assert.ok(w >= 20 && w <= 25 && bed === 13.5, `${w}/${bed} m`)
   const inside = (x: number, y: number) => polygons.some((p) => inRings(p.rings, x, y))
   const widths: Array<number> = []
   for (const magra of pieces) {

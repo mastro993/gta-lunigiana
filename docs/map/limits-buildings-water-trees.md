@@ -57,9 +57,10 @@ what its catchment gives comes out nearer it. Against [the beds the orthophotos
 show](features-water.md#the-beds-the-orthophotos-show) 21 reaches average 0.96 of the width seen,
 two in three within a factor of 1.4: the widest gravel comes out narrow (the Torrente Osca's fan,
 8–47 m, is drawn 18 m wide, and the Aulella's 30 m at Gragnola 22), and a wooded gorge wide (the
-Aulella's 10 m at Codiponte is 16). Where the terrain shows no channel (Liguria's 5 m cells, the 10
-m DTM on the Apennine ridge, a way under 100 m long) the width is mostly the catchment's. A stream
-that drains under 2 km² keeps 4 m of water where OSM names it and 2 m where it does not.
+Aulella's 10 m at Codiponte is 16, and the Magra's 8–12 m over the 5 km below Previdè 16–20). Where
+the terrain shows no channel (Liguria's 5 m cells, the 10 m DTM on the Apennine ridge, a way under
+100 m long) the width is mostly the catchment's. A stream that drains under 2 km² keeps 4 m of water
+where OSM names it and 2 m where it does not.
 
 ## Water areas are where OSM and the UCS draw them
 

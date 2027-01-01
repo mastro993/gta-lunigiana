@@ -292,8 +292,8 @@ coastal plain, beds under 0 m too, stand at 0 m.
 
 | Where | at 1 m³/s (Soliera) | 9 m³/s, the mean | 21 m³/s | 125 m³/s, a spate |
 |---|---|---|---|---|
-| Torrente Lucido below Monzone station (34.8 km², 6 m, 1.9 %) | 0.11 m, 0.26 m/s | 0.36 m, 0.69 m/s | 0.58 m, 1.01 m/s | 1.53 m, 2.27 m/s |
-| Torrente Aulella above Gragnola (59.5 km², 8 m, 0.4 %) | 0.14 m, 0.26 m/s | 0.46 m, 0.70 m/s | 0.73 m, 1.02 m/s | 1.95 m, 2.29 m/s |
+| Torrente Lucido below Monzone station (34.8 km², 11 m, 1.9 %) | 0.08 m, 0.19 m/s | 0.26 m, 0.52 m/s | 0.41 m, 0.77 m/s | 1.10 m, 1.72 m/s |
+| Torrente Aulella above Gragnola (59.5 km², 9 m, 0.3 %) | 0.13 m, 0.24 m/s | 0.44 m, 0.65 m/s | 0.70 m, 0.95 m/s | 1.86 m, 2.13 m/s |
 | Torrente Caldanella at Equi (10.9 km², 6 m, 0.6 %) | 0.06 m, 0.14 m/s | 0.21 m, 0.38 m/s | 0.33 m, 0.56 m/s | 0.87 m, 1.25 m/s |
 
 At the mean flow nearly all of the 2 m and 4 m streams carry water (a catchment over 0 km²); the

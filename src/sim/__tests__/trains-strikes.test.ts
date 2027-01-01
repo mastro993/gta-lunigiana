@@ -54,7 +54,8 @@ test("trains: a car standing on Via Riolo's box, struck by a train at 80 km/h, i
   assert.equal(after.damage.amount, 1, "destroyed")
   assert.equal(after.damage.struck, train!.id)
   assert.ok(after.damage.fuse > 0, "and burning, its fuse lit")
-  assert.ok(offTrack(after) > 3, `thrown ${offTrack(after).toFixed(1)} m off the track`)
+  // Past the train's side, 1.44 m from the centreline, and half the Panda's width.
+  assert.ok(offTrack(after) > 2.5, `thrown ${offTrack(after).toFixed(1)} m off the track`)
   // The train is not shoved: it slows only as its brakes slow it.
   speeds = speeds.slice(0, 4 * S)
   for (let i = 1; i < speeds.length; i++)
