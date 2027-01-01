@@ -105,7 +105,7 @@ the second with the channel alone), and a ditch dropped into a hollow just befor
 size it continues into no lower than that way's start (red with only wider waters' levels held),
 that way dropped first where it stands perched itself (red with the ditch dropped first, in index
 order or the widest first: issue #20); that a ditch leaving a river keeps its surface out to the
-edge of the river's bed (red with the river's water alone); that a way held up by the water it joins backs up the way it
+edge of the river's bed, and a way that narrows does not (red with the river's water alone); that a way held up by the water it joins backs up the way it
 continues while a way's own ground holds nothing up; and that a held way capped under a deck falls
 on from the cap (each red before its fix, issue #20). `water-areas.test.ts` also checks that a
 pool all of whose nodes are its edge stands at its spill as the tile pass leaves it, the lines
