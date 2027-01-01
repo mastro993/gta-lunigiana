@@ -211,8 +211,9 @@ m/s, it lets go of the lever and the brakes hold the train.
 
 ### Calls
 
-Stopped (under 0.01 m/s) within 3 m of its stop point or past it, it dwells; when the dwell ends it
-runs on to the next station, or off the line past the last.
+Stopped (under 0.01 m/s) within 3 m of its stop point or past it, it dwells and opens its doors
+(`DoorsOpen`): passengers get off and on ([Passengers](trains-passengers.md)). When the dwell ends
+it runs on to the next station, or off the line past the last.
 
 ### Whistle
 

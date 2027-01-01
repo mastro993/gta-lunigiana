@@ -47,6 +47,7 @@ import {
   Motion,
   Parked,
   Parking,
+  Passenger,
   Pedestrian,
   Person,
   Player,
@@ -161,6 +162,7 @@ export const World = Game.Inspector(
           dead: Game.Query.optional(Dead),
           witness: Game.Query.optional(Witness),
           wet: Game.Query.optional(InWater),
+          passenger: Game.Query.optional(Passenger),
         },
       }),
       player: Game.Query({
@@ -222,6 +224,8 @@ export const World = Game.Inspector(
         dead: data.dead.value()?.since,
         witness: data.witness.present,
         wet: data.wet.value(),
+        /** The station it waits at for a train (`Passenger`), or undefined. */
+        passenger: data.passenger.value()?.station,
       }
     }),
     animals: queries.animals.each().map(({ entity, data }) => ({

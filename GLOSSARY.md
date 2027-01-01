@@ -727,6 +727,14 @@ _Code_: `Venue`, `shopsAround`, `barsAround`, `squareIndex` in `src/sim/populati
 The share of the most people out at a Rome hour on a kind of day, less those the rain and a thunderstorm keep in, never above 1 (a Saturday's 11:00 in fine weather); with it, the farm hours the cows and pigs are out (07:00–19:00).
 _Code_: `outShare`, `farmAnimalsOut` in `src/sim/population/outings.ts` · _Avoid_: schedule (a Ritmo system's order), activity
 
+**Passenger**:
+A pedestrian on a station's platform: waiting for its line's train or walking to its door, where it gets in and goes, or leaving, off a train, by the station's way off. At the street it is a walker, no passenger.
+_Code_: `Passenger` in `src/sim/schema.ts`, `rail/passengers.ts` · _Avoid_: commuter, traveller
+
+**Way off**:
+A station's walking way from its platform to the street: from a train's doors along the platform to a way point, then straight on to the verge of a walk edge, clear of walls, tracks and drops. A station without one gets no passengers.
+_Code_: `exitOf` and `Exit` in `src/sim/rail/platforms.ts` · _Avoid_: entrance, access
+
 ## Performance
 
 **Start-up budget**:

@@ -681,8 +681,9 @@ test("brake lamps: a traffic car braking lights them no more once its engine is 
   assert.equal(lamps(), vehicleLampMaterials.off)
 })
 
-test("brake lamps: a traffic car driving on down Via Cesare Battisti holds them through its pedal's brief dabs, changing them at most 3 times a second", () => {
-  const { runtime, vehicles } = drawing(42)
+/** A traffic car's 10 s on down Via Cesare Battisti in game `seed`: its pedal's changes, its brake lamps', and the most of those within a second. */
+const lampsDriving = (seed: number) => {
+  const { runtime, vehicles } = drawing(seed)
   assert.ok(
     runtime.tick(setup).ok &&
       runtime.tick(
@@ -711,12 +712,19 @@ test("brake lamps: a traffic car driving on down Via Cesare Battisti holds them 
     }
     lit = shown
   }
-  assert.ok(shownChanges > 0, "it brakes on the way: they light")
-  assert.ok(
-    shownChanges < pedals,
-    `${shownChanges} brake lamp changes for the pedal's ${pedals}: held through the dabs`,
-  )
-  assert.ok(worst <= 3, `${worst} brake lamp changes within a second`)
+  return { pedals, shownChanges, worst }
+}
+
+test("brake lamps: a traffic car driving on down Via Cesare Battisti holds them through its pedal's brief dabs, changing them at most 3 times a second", () => {
+  // What the street's traffic and walkers do is the seed's: in about half the games the driver brakes without a dab.
+  const dabbed = [41, 42, 43, 44, 45, 46, 47, 48].some((seed) => {
+    const { pedals, shownChanges, worst } = lampsDriving(seed)
+    assert.ok(shownChanges > 0, "it brakes on the way: they light")
+    assert.ok(shownChanges <= pedals, `${shownChanges} brake lamp changes for ${pedals}`)
+    assert.ok(worst <= 3, `${worst} brake lamp changes within a second`)
+    return shownChanges < pedals
+  })
+  assert.ok(dabbed, "held through the pedal's dabs")
 })
 
 test("indicators: a traffic car nearing a junction it turns left at blinks its left indicators; no shader or light is added", () => {
