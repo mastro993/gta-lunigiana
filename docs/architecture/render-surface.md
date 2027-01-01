@@ -124,15 +124,15 @@ order.
   sparks 4, bolts 5, rain and snow 6, the lamp beams and the fireflies 7. The x-ray proxies and
   the ground cover are opaque, and three draws the opaque list by the same order before the
   transparent one: the proxies after the opaque world, the cover (3) after them, so a tuft never
-  lights a proxy. The blob shadows draw
-  in the tyre marks' material and vertex layout, so their program is the marks' and needs no
-  stand-in of its own. The snow tracks share the tyre marks' order and program, and the spray and
-  dust the smoke's (`render/trails`), as the footprints do and the exhaust and breath (`render/cold`); three draws a tie in the order the meshes were made, and the
-  tracks are made first, so a skid mark shows over the track it crosses. The lamp beams need none either: their mesh waits hidden in the scene from
-  the sky host's construction, and three's `compile` builds hidden meshes too. Nor do the falling
-  leaves, the fireflies and the chimneys' smoke: all wait in the scene from `makeEffects`, the
-  leaves and the chimneys' puffs in the smoke's program and the fireflies' points with their own,
-  whether Ambient life is on or off.
+  lights a proxy. The blob shadows draw in the tyre marks' material and vertex layout, so their
+  program is the marks' and needs no stand-in of its own. The snow tracks share the tyre marks'
+  order and program, and the spray and dust the smoke's (`render/trails`), as the footprints do and
+  the exhaust and breath (`render/cold`); three draws a tie in the order the meshes were made, and
+  the tracks are made first, so a skid mark shows over the track it crosses. The lamp beams need
+  none either: their mesh waits hidden in the scene from the sky host's construction, and three's
+  `compile` builds hidden meshes too. Nor do the falling leaves, the fireflies and the chimneys'
+  smoke: all wait in the scene from `makeEffects`, the leaves and the chimneys' puffs in the smoke's
+  program and the fireflies' points with their own, whether Ambient life is on or off.
 - 27 programs at "Press any key" (seed 42, 2026-12-30): the water reflections' depth blocks added 1
   to the 26 before them, drawn once behind the title card whether the switch is on or off; 27 held
   after the switch went off and on in play and behind the settings. 26 before it (2026-12-20): the

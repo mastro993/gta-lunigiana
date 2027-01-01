@@ -193,8 +193,15 @@ export class Cold {
         py = y + ahead * s
       return { x: px, y: py, z: air.ground(px, py, level), colour: DENT, time: now }
     }
-    const heel = at(PRINT.ahead * h)
-    if (Math.abs(heel.z - level) > UNDERFOOT || !air.snowy(heel.x, heel.y, level)) return
-    this.prints.stamp(heel, at((PRINT.ahead + PRINT.long) * h), PRINT.wide * h)
+    const heel = at(PRINT.ahead * h),
+      toe = at((PRINT.ahead + PRINT.long) * h)
+    // Steeper than 45° between them is no slope: the toe hangs over an edge, as a bridge's.
+    if (
+      Math.abs(heel.z - level) > UNDERFOOT ||
+      Math.abs(toe.z - heel.z) > PRINT.long * h ||
+      !air.snowy(heel.x, heel.y, level)
+    )
+      return
+    this.prints.stamp(heel, toe, PRINT.wide * h)
   }
 }

@@ -46,7 +46,7 @@ const walker = (id = 1) => {
   return node
 }
 
-/** `node` walks east for `seconds` at `speed` m/s from sim time `from`, one frame every 1/60 s; the sim time it ends at. */
+/** `node` walks east over the ground for `seconds` at `speed` m/s from sim time `from`, one frame every 1/60 s; the sim time it ends at. */
 const walk = (c: Cold, node: PersonNode, air: ColdAir, seconds: number, speed = 1.4, from = 0) => {
   let now = from
   node.speed = speed
@@ -54,6 +54,7 @@ const walk = (c: Cold, node: PersonNode, air: ColdAir, seconds: number, speed = 
     now += DT
     node.walked += speed * DT
     node.position.x += speed * DT
+    node.position.y = yOf(air.ground(node.position.x, -node.position.z, 300))
     c.person(node, air, now, DT)
     c.update(now)
   }
@@ -289,4 +290,30 @@ test("a crowd's prints fill a ring of their own and its vapour a pool of its own
   }
   assert.equal(c.prints.count, 4096)
   assert.equal(c.vapour.mesh.count, 256)
+})
+
+// Regression: a step off a bridge with the heel on its slab and the toe past it left a print that hung to the ground below.
+test("a step over an edge leaves no print down its side, while one on a steep slope does", () => {
+  /** How far each print of someone walking east over ground of `height` (m over 300) falls from end to end, m. */
+  const falls = (height: (x: number) => number) => {
+    const c = cold("low")
+    walk(c, walker(), { ...SNOW, ground: (x) => 300 + height(x) }, 0.9)
+    const p = c.prints.mesh.geometry.getAttribute("position").array
+    return Array.from({ length: c.prints.count }, (_, i) => {
+      const ys = [0, 1, 2, 3].map((v) => p[(i * 4 + v) * 3 + 1]!)
+      return Math.max(...ys) - Math.min(...ys)
+    })
+  }
+  const level = falls(() => 0).length
+  let skipped = 0
+  for (let edge = 0; edge < 1.5; edge += 0.05) {
+    const over = falls((x) => (x < edge ? 0 : -7))
+    assert.ok(Math.max(0, ...over) < 0.1, `an edge at ${edge.toFixed(2)} m`)
+    skipped += over.length < level ? 1 : 0
+  }
+  assert.ok(level > 0 && skipped > 0)
+  // 35° down.
+  const slope = falls((x) => -0.7 * x)
+  assert.equal(slope.length, level)
+  assert.ok(Math.min(...slope) > 0.2)
 })
