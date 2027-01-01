@@ -1,14 +1,14 @@
-# Rendering: marks, smoke, blasts, crash debris, ambient life
+# Rendering: marks, smoke, wakes, blasts, crash debris, ambient life
 
 - `DrawEffects` reads the `Skid`, `Explosion` and `Impact` events since the last frame, every vehicle's
   `Damage`, and the `Vehicle`, `Pose`, `Motion` and `Chassis` of every vehicle with the `Weather`
   and `GameClock` for the trails, the cold and the ambient life round the player (below), and feeds the
   effects host (`makeEffects` in `src/render/effects.ts`, made in `main.ts`
   beside the registries, passed as the `Effects` service, and `gta.effects` in dev builds). The
-  marks, the smoke, the flames, the footprints, the exhaust and breath, the crash debris, the falling
-  leaves, the fireflies and the chimneys' smoke age by sim time (`Time.step` plus the render alpha),
-  so they stand still while the game is paused. They are host state for the page's life: nothing
-  loads a save in the browser.
+  marks, the smoke, the flames, the footprints, the exhaust and breath, the wakes, the crash debris,
+  the falling leaves, the fireflies, the chimneys' smoke and the birds age by sim time (`Time.step` plus the
+  render alpha), so they stand still while the game is paused. They are host state for the page's
+  life: nothing loads a save in the browser.
   - Tyre marks (`src/render/marks.ts`): one dynamic mesh for the whole map, a ring buffer of 4,096
     quads, the oldest overwritten first. Each (car, wheel) draws a strip joining its consecutive
     steps; a step without a skid breaks it. Width by model's tread (Panda, 500 and Grande Punto
@@ -29,7 +29,7 @@
     second: white-grey burnt rubber on asphalt and stone, tan dust on gravel and dirt, dark brown
     on leaves, a pale spray on sand (`sand`, the thickest: 3 puffs a second per m/s of slip, dirt
     2.5), hardly any on grass, turning to white spray with the snow (`Skid.snow`), and none from
-    a wheel under water (a river's, a lake's or the sea's: `waterAt` at its contact point, in
+    a wheel under water (a river's, a lake's or the sea's: `waterOver` at its contact point, in
     `DrawEffects`), which still leaves its mark, since a Panda bogged in the surf off Marinella,
     spinning its wheels on the sand under the sea, threw up a dry sand plume out of the water. A
     puff swells, rises, drifts and thins away over 1–2 s; when all 256 are in the air, the puffs owed
@@ -38,7 +38,7 @@
   - Trails (`src/render/trails.ts`, Weather detail; [weather.md](../weather/look.md#what-it-looks-like)):
     each frame `DrawEffects` hands it every vehicle within the view's reach of the player that
     moves and stands on its wheels, with the ground under each wheel (`underfoot` over `airAt` and
-    `snowAspect`, the grip's `groundAt`, `surfaceAt` and `waterAt`, and `groundZ`). A vehicle whose
+    `snowAspect`, the grip's `groundAt`, `surfaceAt` and `waterOver`, and `groundZ`). A vehicle whose
     wheels' level (`wheelsAt`) stands over the ground under its middle by more than its springs' sag,
     where a wheel there would carry no load, is in the air: it leaves nothing, and its tracks end
     there. From Low, a wheel on ground with at least
@@ -75,14 +75,25 @@
     other jobs): walking through Zeri in snow at 08:00 on 10 January, a frame takes 17.5 ms at the
     median and 18.0 ms at the 95th percentile with the effects on and off alike, none over 30 ms in
     3 rounds of 5 s each.
+  - Wakes (`src/render/wakes.ts`, no switch; [water.md](../water/look.md#wakes-and-splashes)): each
+    frame `DrawEffects` hands it every vehicle within the view's reach with the water over its wheels'
+    ground (`waterOver`, as the physics takes it) and everyone swimming there (`InWater`, `waterUnder`).
+    A body lays two flecks of its arms and one of churn for each 0.25 m plus a quarter of its width it
+    goes through the water, whatever the frame rate, in a pool of 640 flat squares in the smoke's
+    program, at the marks' order, pulled towards the camera in depth farther than the water's own
+    material is; a splash adds 40 flecks and 72–168 drops. The drops are `Shards`
+    (`src/render/shards.ts`), which the crash debris throws its sparks and glass with. The foam blends
+    as the smoke does, so its opacity covers the mirror share the water writes in the target's alpha,
+    and the water's shader knows nothing of it. It keeps whether each body was in the water by entity
+    id, forgotten 1 s after it was last fed, so one first seen afloat throws no splash.
   - Marks and smoke are lit like the people and cars (the `actor` weather variant: cloud shadows,
     no snow, no wet darkening), so they are not left sunlit under an overcast sky.
   - Pools (`src/render/pool.ts`): the smoke's puffs, the flames, the blasts' pieces, the crash
     debris and the falling leaves each live in a `Pool`, the scaffolding they share: live pieces
     packed at the front of one `InstancedMesh`, each with its floats in one array and a tint per
     instance. A piece that goes leaves its slot to the last one, and a pool with nothing live now
-    or last frame uploads nothing. A full pool takes no new piece, but the crash debris's, told
-    where each piece's birth sits in its floats, lets its oldest piece give way to the new one.
+    or last frame uploads nothing. A full pool takes no new piece, but one told where each piece's
+    birth sits in its floats (the crash debris's, the wakes') lets its oldest give way to the new.
   - Damaged engines (`src/render/wrecks.ts`), by the stage of damage
     ([gameplay.md](../gameplay/damage.md#damage)): white smoke from the medium stage (10 puffs a second,
     0.5–0.9 m in radius at their peak, a little bigger than a tyre's 0.4–0.8), black from the severe
@@ -171,7 +182,7 @@
       tab already through a dozen crash runs and after the crashes had stopped; `impact` and
       `update` together took at most 1.3 ms of a frame, and the program count stayed at 27.
   - Ambient life (`src/render/ambient-life/`, its graphics switch, on from Medium;
-    [the graphics spec](../specs/graphics-quality.md)): three pools round the player, in the scene
+    [the graphics spec](../specs/graphics-quality.md)): five pools round the player, in the scene
     from the first frame and fed by `DrawEffects` while the switch is on (`AmbientLife`, with the
     weather, the wind and the air at the player's ground, the air as `DrawEffects` has it). Turned
     off, the pools empty and hide and nothing is worked out for them; turned on, the fireflies and
@@ -179,7 +190,8 @@
     the paused settings (`redrawPaused`) shows them, while the leaves start falling with play. The
     trees within 40 m, the firefly cells within 50 m and the chimneys within 120 m are gathered
     again once the player has moved 4 m, the Rome day has changed or the fireflies' night has begun
-    or ended: nothing they hold changes within a day.
+    or ended: nothing they hold changes within a day. The swifts and the gulls are its other two
+    pools, in [Rendering: swifts and gulls](render-birds.md).
     - Falling leaves (`leaves.ts`): each tree of a kind that drops its leaves (`SEASONAL`) within
       40 m (`treesIn`; its season as its chunk draws it, `treeSeason`, kept by id while it is near)
       gives off 0.015 leaves a second on its colouring day (`since(season.colour)`, 23 days before

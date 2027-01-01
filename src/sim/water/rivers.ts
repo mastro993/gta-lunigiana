@@ -22,7 +22,7 @@ import type { Breach } from "../breaches.ts"
 import { segD2, segDist2 } from "../collide.ts"
 import { addToBuckets, bucketItems, emptyBuckets } from "../map/buckets.ts"
 import type { Layer } from "../map/format/tile-file.ts"
-import { atGrade, deckNear } from "../map/ground.ts"
+import { atGrade, boreAt, deckNear } from "../map/ground.ts"
 import { type Area, isWaterArea, type Water } from "../map/index.ts"
 import { IN_POLYGON, ONE_LEVEL, reachOf } from "../map/kinds.ts"
 import type { Rings } from "../map/outline.ts"
@@ -486,6 +486,24 @@ const placeWater = (place: Place): ReturnType<typeof waterIndex> => {
  */
 export const waterAt = (x: number, y: number, floor: number, q: number): WaterHere | undefined =>
   placeWater(placeAt(x, y)).at(x, y, floor, q)
+
+/**
+ * The water a vehicle at (x, y) stands in, its wheels' ground at `floor` m a.s.l., at `q` m³/s per km² (`waterAt`); undefined for
+ * one in a road tunnel, nearer its bore's floor than the ground over it: the stream there runs on the hill, not in the bore.
+ */
+export const waterOver = (
+  x: number,
+  y: number,
+  floor: number,
+  q: number,
+): WaterHere | undefined => {
+  const here = waterAt(x, y, floor, q)
+  if (here === undefined) return undefined
+  const bore = boreAt(x, y, floor)
+  return bore !== undefined && Math.abs(floor - bore.floor) < Math.abs(floor - atGrade(x, y))
+    ? undefined
+    : here
+}
 
 /** The water areas a lookup at (x, y) reads (the tile holding it holds every one over it), still water first. */
 export const poolsAt = (x: number, y: number): ReadonlyArray<Pool> =>

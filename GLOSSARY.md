@@ -898,6 +898,10 @@ _Avoid_: rain rings (the water's own), droplets, ripples
 What a vehicle's wheels leave in the weather as it rolls: a track in the snow, and spray off a wet road or dust off a dry unpaved one (`src/render/trails.ts`). A skid's tyre marks and smoke are not trails.
 _Avoid_: wake, tracks alone for spray and dust, skid marks
 
+**Wake**:
+The pale V and churned water behind a vehicle or a swimmer moving through water, and the splash where one enters it (`src/render/wakes.ts`). Not a trail, which wheels leave on the ground.
+_Avoid_: trail, spray (off a wet road), foam (the sea's shore band)
+
 **Crash debris**:
 The sparks, glass and dust a hard impact throws, by what was struck and how hard (the sim's `Impact` events).
 _Avoid_: blast debris (an explosion's pieces), particles, tyre smoke
@@ -919,8 +923,12 @@ The height whose ground cover flowers open on a given day, climbing from sea lev
 _Avoid_: bloom (the graphics switch's spill of light), flowering season alone
 
 **Ambient life**:
-The graphics switch's small life round the player: leaves falling from the deciduous trees as they drop them, fireflies over the meadows and wood edges on early-summer nights, and smoke from the chimneys of lived-in houses in the cold. The people and the animals are the sim's, on every preset.
+The graphics switch's small life round the player: leaves falling from the deciduous trees as they drop them, fireflies over the meadows and wood edges on early-summer nights, smoke from the chimneys of lived-in houses in the cold, and swifts over the towns and gulls along the coast. The people and the animals are the sim's, on every preset.
 _Avoid_: particles, wildlife (the sim's animals), critters
+
+**Old centre**:
+Where the swifts fly: at least 20 old homes stand within 90 m of the player (`CENTRE` in `src/render/ambient-life/birds.ts`). The homes standing there decide it, not a stone core's disc.
+_Avoid_: stone core (the hand-traced disc), downtown
 
 **Firefly cell**:
 One 8 m square of the lattice keyed to the map's anchor that the fireflies fly over: it holds one when its hash falls under 0.4, the spot hashed in it draws them (open ground, or a wood within 8 m of it), the day is in their season at its height and no street lamp stands within 25 m (`fireflyCells` in `src/render/ambient-life/fireflies.ts`). Whether they fly tonight is the night's (`fireflyNight`), not the cell's.

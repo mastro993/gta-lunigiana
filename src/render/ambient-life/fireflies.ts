@@ -35,11 +35,11 @@ import { MAP } from "../../sim/map/index.ts"
 import { anchorOf, isWood } from "../../sim/map/kinds.ts"
 import { civilFromDays, daysFromCivil, romeDay } from "../../sim/sky/calendar.ts"
 import { type Air, celsiusAt, orographic } from "../../sim/sky/climate.ts"
-import { sunTimes } from "../../sim/sky/day.ts"
 import { terrainY, zOf } from "../ground.ts"
 import { DRAW_ORDER } from "../order.ts"
 import { lampsIn, type StreetLamp } from "../sky/lamps.ts"
 import { glslFloat as num, SKY_UNIFORMS } from "../sky/uniforms.ts"
+import { sunOfDay } from "./daylight.ts"
 
 /**
  * The fireflies' season: from `from` (month, day) at sea level for `days` days (to 10 July),
@@ -80,14 +80,10 @@ const LAMP = 25
 
 const { x: AX, y: AY } = anchorOf(MAP.heightmap)
 
-/** Sunset on the Rome day last asked for. */
-let dusk: { readonly day: number; readonly sunset: number | undefined } | undefined
-
 /** Whether UTC second `t` falls in the fireflies' hours: an hour after sunset to 23:30, Rome time. */
 const inHours = (t: number): boolean => {
-  const { day, second } = romeDay(t)
-  if (dusk?.day !== day) dusk = { day, sunset: sunTimes(t)?.sunset }
-  return dusk.sunset !== undefined && t >= dusk.sunset + HOURS.afterSunset && second < HOURS.until
+  const sun = sunOfDay(t)
+  return sun !== undefined && t >= sun.sunset + HOURS.afterSunset && romeDay(t).second < HOURS.until
 }
 
 /** The night's weather the fireflies read at the player's ground: the regime's rain or snow (mm/h, before the height's share), the wind there (m/s, `windAt`) and the air (`airAt`). */
