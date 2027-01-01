@@ -19,7 +19,9 @@ gardens, schools, scrub and vineyards 30–35% tufts, sparse ground and ruins 25
 and 15% stones, scree, rock, quarries and gravel 15–25% stones; woods, fields, yards, paving,
 water and sand nothing); a triangle drawn as bare rock grows rock's
 stones, and a school's, a vineyard's or an olive grove's cell drawn in its bare variant grows
-nothing. A spot stands on the drawn triangle under it (the cell split south-west to north-east,
+nothing. A spot by a ragged border takes the shares of the side the terrain draws it from
+(`borderSide`, [Ragged borders](render-world.md#ragged-borders)), so no tuft stands on drawn
+paving. A spot stands on the drawn triangle under it (the cell split south-west to north-east,
 from `terrainNodeY`).
 
 ## Where none grows
@@ -122,6 +124,10 @@ go of the lays' scratch (`freeScratch`, a chunk's spots per kind, about 576 KiB)
 chunk dropped drops its cover; a lost WebGL context drops both, and they build again together.
 
 ## Cost
+
+Growing by the drawn side (2027-01-01, Node on an 8-core desktop, 45 chunks round five spots, in
+turns with the build before it) takes a lay from a median of 0.43–0.46 ms to 0.79 ms, and the
+slowest of them from 0.65 to 1.28 ms. The figures below come from before it.
 
 **Cost** (2026-12-19, headless Chrome 159 with ANGLE Metal on an M4 Pro). Laying a chunk's cover
 (`chunkCover`: its blockers, the lay and its meshes) over the 992 chunks the four tiles by

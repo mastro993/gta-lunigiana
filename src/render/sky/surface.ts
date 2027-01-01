@@ -36,6 +36,7 @@ import { PAVED_MARK } from "../reflections.ts"
 import { CUT_GLSL, CUT_UNIFORMS } from "../see-through.ts"
 import { THROAT_GLSL, THROAT_UNIFORMS } from "../throats.ts"
 import { SHADE_BEAM, SHADE_PARS, SHADE_UNIFORMS } from "./actor-shade.ts"
+import { BORDER } from "./border.ts"
 import {
   DETAIL_FRAGMENT,
   DETAIL_FRAGMENT_PARS,
@@ -263,6 +264,7 @@ ${TREE_SEASON_PARS}
 #endif
 #ifdef WEATHER_LITTER
 ${FLOOR_SEASON_PARS}
+${BORDER.vertexPars}
 #endif
 `
 
@@ -294,6 +296,7 @@ ${TREE_SEASON_COLOUR}
 #endif
 #ifdef WEATHER_LITTER
 ${FLOOR_SEASON}
+${BORDER.vertex}
 #endif
 vec3 weatherRest = transformed;
 #ifdef WEATHER_TREE
@@ -361,7 +364,8 @@ ${DETAIL_FRAGMENT_PARS}
 #define PAVED 1.0
 #elif defined( WEATHER_LITTER )
 varying float vPaved;
-#define PAVED vPaved
+#define PAVED groundPaved
+${BORDER.fragmentPars}
 #endif
 #if defined( CUT_ABOVE ) || defined( CUT_GROUND )
 ${CUT_GLSL}
@@ -396,6 +400,7 @@ float pavingMirror = 0.0;
 #endif
 ${TREE_BLOSSOM}
 #ifdef WEATHER_GROUND
+${BORDER.fragment}
 ${DETAIL_FRAGMENT}
 {
   // On the terrain the snow line stands lower on north faces (three z is south), as the sim's groundAt has it, and a crown

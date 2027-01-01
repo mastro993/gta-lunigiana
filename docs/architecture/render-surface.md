@@ -53,7 +53,8 @@ never recompiles a shader.
   plaster and concrete, asphalt, paving, gravel, earth, grass, rock or leaves; `plain` (0) takes no
   pattern, nor do the windows' four codes ([Windows by day](#windows-by-day)). A builder gives it with the colour, in the colour's top byte (`made(CODE.stone, hex)`),
   so what picks, dulls or hands on a colour takes the material with it and no change to the palette
-  moves a code. A mesh without the attribute (the ground cover, a stand-in) reads 0.
+  moves a code. A mesh without the attribute (the ground cover, a stand-in) reads 0. By a [ragged
+  border](render-world.md#ragged-borders) the terrain takes the code of the side it draws.
 - **The pattern.** `surfaceDetail` gives how much lighter or darker than its own colour a face is at
   a point of the world: tile rows down the slope, each tile a shade of its own; courses of stone
   blocks and flagstones in a running bond; worn and bleached patches on plaster; patches and a

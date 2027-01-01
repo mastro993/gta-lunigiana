@@ -67,8 +67,8 @@ swings round the player as the wind turns, the sky host carrying it on (`rollGus
 the clouds' drift with `driftClouds`; `VERTEX_SWAY` in `src/render/sky/surface.ts`). The terrain
 carries one float a vertex for its floor (`litter`, written by `litterOf`): its cell's phase height
 where the floor turns to leaf litter out of leaf, that height plus 10 000 where it turns to the
-undergrowth's dark, −10 000 where it stays and −20 000 where it stays and is paved; the floor turns while the chestnut there is out of
-leaf. Moving the clock rebuilds no chunk.
+undergrowth's dark, less 10 000 where it stays and less 20 000 where it stays and is paved; the
+floor turns while the chestnut there is out of leaf. Moving the clock rebuilds no chunk.
 
 ### Tree models
 
@@ -117,7 +117,7 @@ stations](render-rail.md#track-and-stations)).
 
 Terrain cells take their colours from the land cover, read from the
 tiles cell by cell (`coverIndexAt` in `src/sim/map/cover.ts`, painted by `COVER_LOOK` in
-`src/render/terrain.ts` in patches and stripes counted from the region's anchor, so a part that
+`src/render/cover-look.ts` in patches and stripes counted from the region's anchor, so a part that
 grows the box repaints none of the ground built before it, `terrain.test.ts`, and an olive grove's
 dry grass bare in a 2.5 m strip along each terrace's edge, every 3 m of rise (a cell whose middle
 lies within half a strip of one, by its height and slope), so the strips follow the contours; a
@@ -136,6 +136,33 @@ its water, a wood under every other area, a ski piste's cut over the woods and u
 cover (grass, `COVER_LOOK` as grassland), an olive grove over a wood, grassland, farmland and
 residential land, a beach's sand over the open ground and under rock and every cover after it, and
 the sea last, so the shore drawn is OSM's coastline, led round the beaches: [Features: areas, the sea and the shore](../map/features-areas-coast.md#areas)).
+
+### Ragged borders
+
+Where two land covers meet, the terrain draws a ragged border, not the 4 m cells' straight edges
+(`src/render/sky/border.ts`; `borderSide` there is the rule, `borderPaint` the same in the shader).
+
+- **The rule.** A point of the ground is moved by noise locked to the world, less than 1 m along
+  each axis (`STRAY`), and drawn as the cell it lands in. A point 1 m or more inside its cell so
+  always shows its own cover. The noise has two octaves, 1.5 m and 0.5 m, and leaves no straight run
+  over 2 m (`border.test.ts`).
+- **One side for everything.** The side found gives the ground's colour, its surface detail,
+  whether it is paved (puddles, the mirror, Shine) and what the ground cover grows there
+  ([Ground cover](render-ground-cover.md#where-and-what)). Snow and wet lie over it by place, whatever the cover. The land
+  cover and the sim's grip stay by cell.
+- **Which borders stray** (`strays`): those between two covers, and between a cover's own colour
+  patches (a meadow's green and dry grass). Not the stripes of fields, vineyards and pitches, a
+  grove's terraces, a beach's wet sand, nor sand against the sea. A triangle drawn as bare rock
+  keeps its facet's edge, on both sides of it.
+- **What a vertex carries.** Each of a cell's six vertices holds the paint (a colour, its material
+  code and its floor, by its place in `PAINTS`) of the four cells across its edges (`edges`) and the
+  four across its corners (`corners`), 0 where the border stays straight: 8 bytes a vertex. The
+  chunk reads a ring of one cell round itself for them, inside the tiles it waits for already, so
+  two chunks draw their shared border alike. The shader finds the cell's corner from
+  `gl_VertexID`, so the order of a cell's vertices matters.
+- **Cost.** A terrain chunk builds in 0.42–0.45 ms, 0.49 ms at worst, against 0.32–0.35 and 0.43
+  before (2027-01-01, Node on an 8-core desktop, the medians of 45 chunks round five spots, both
+  builds in turns).
 
 ## Building chunks as the view moves
 
