@@ -140,7 +140,7 @@ export const PALETTE = {
   // The beach and the sea (render/terrain, the water shader): limestone scaled in linear light by orthophoto medians over the
   // sunlit faces of the Parmignola jetties' Apuan limestone blocks beside the patches (the brighter half of 12 crest boxes), on
   // Regione Toscana's 2023 summer flight (rt_ofc.5k23, CC BY 4.0), which reaches only 300 m into Liguria at Marinella (no
-  // licensed photo covers Fiumaretta or Bocca di Magra): dry sand (0.75, 0.71, 0.68) over 9 patches; wet sand (0.41, 0.39,
+  // photo licensed when they were measured covers Fiumaretta or Bocca di Magra): dry sand (0.75, 0.71, 0.68) over 9 patches; wet sand (0.41, 0.39,
   // 0.42) within 6 m of the waterline and the sea 3–12 m out (0.15, 0.24, 0.30) on 30 transects; the deep sea (0.004, 0.10,
   // 0.22) 480–700 m off the beach by Carrara's port, about 7–8 m deep by the profile of Regione Liguria's survey off Marinella
   // (the survey stops at the Parmignola, short of the patches); foam (1.46, 1.51, 1.61) over the same jetties on the 2024/25

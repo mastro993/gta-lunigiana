@@ -40,6 +40,7 @@ import { HEADING_SPAN, MAX_TURN } from "./rail-graph.ts"
 import { railLevels } from "./rail-levels.ts"
 import { continuations } from "./rail-runouts.ts"
 import { railTwins, twinBounds } from "./rail-twins.ts"
+import { REGION } from "./region.ts"
 import { roadLevels } from "./road-levels.ts"
 import { roadLinks, roadPasses } from "./road-passes.ts"
 import { PIER_DECK } from "./shore.ts"
@@ -324,7 +325,7 @@ export const profileTerrain = (
     crossed,
     still: stillLevel(wet.carved),
     // Each stream OFF_MAP brings in comes in down its water, in play or beyond it.
-    inflows: OFF_MAP.map(({ name, at: [x, y], km2 }) => ({
+    inflows: OFF_MAP[REGION.id].map(({ name, at: [x, y], km2 }) => ({
       x,
       y,
       km2,
@@ -362,7 +363,7 @@ export interface Drainage {
   readonly lattice: ReturnType<typeof gridLattice>
   readonly written: Uint8Array
   readonly wp: Parameters<typeof catchments>[1]
-  readonly ids: Parameters<typeof catchments>[2]
+  readonly streams: Parameters<typeof catchments>[2]
   readonly land: Uint32Array
   readonly inflows: ReadonlyArray<Inflow>
   readonly beyond: Parameters<typeof catchments>[5]
@@ -437,7 +438,7 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
     lattice: gridLattice(),
     written: uncarved.written(),
     wp: wp0,
-    ids: water.map((w) => w.pts.map((v) => v.id)),
+    streams: water.map(({ pts, w, name }) => ({ ids: pts.map((v) => v.id), w, name })),
     // The sea's nodes are outlets, as a notch's are: the rivers and the canals drain into it.
     land: grid.land,
     inflows: profiled.inflows,

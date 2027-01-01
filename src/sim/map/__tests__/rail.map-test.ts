@@ -349,15 +349,47 @@ test("rail: at-grade track stands on the ground, but beside a lower road running
     assert.ok(over.has(o), `rail ${o.id} stands on the ground now: drop it from the known limits`)
 })
 
-// The CTR draws curves with a vertex every 12–21 m turning 2–5.5°, so chords shorter than 40 m see
-// its own drawing (191 m at 20 m chords). The bound was 250 m, from RFI's 300 m for the Lucca–Aulla
-// line ("nei tratti più difficili") and 252 m at the least between Pieve San Lorenzo and Rometta;
-// loosened to 200 m, one bound for every line, since the map took in Aulla's part: the CTR surveys
-// 212.2 m on the line's approach to Aulla (way 183923138, 562 m of it on the CTR, at (−11631,
-// 4330)), the tunnel 221235472 west of it, smoothed onto the CTR's headings at both its portals,
-// curves at 225.0 m (−11788, 4454), and the tunnel 140772193, whose OSM corner `roundCorners`
-// rounds, at 216.8 m (−11769, 5200). The Lucca–Aulla line east of x −5300 stays at 253.5 m or
-// more, the Pontremolese at 275.1 m or more (measured on the built map, 2026-11-17).
+/** Where a line changes track at a switch and keeps a corner, as the limits say: what it turns there at most, degrees. */
+const CORNERS = [
+  { x: -19650, y: -4234, most: 9.5 }, // Vezzano Ligure's west throat
+  { x: -14537, y: 14478, most: 7.5 }, // Villafranca-Bagnone's south one
+]
+
+// Regression: the lines turned at each vertex the survey draws a bend with, 6.1-6.4° at the worst of five of them (58 to 250
+// vertices a line over 3°), and no check saw it: the curve below measures 40 m chords.
+test("rail: no line turns more than 5.5° at a vertex, or has over 50 over 3°, but at the switches named", () => {
+  const met = new Set<(typeof CORNERS)[number]>()
+  for (const [line, pts] of chains().entries()) {
+    let over = 0
+    for (let i = 2; i + 3 < pts.length; i += 2) {
+      const ax = pts[i]! - pts[i - 2]!,
+        ay = pts[i + 1]! - pts[i - 1]!,
+        bx = pts[i + 2]! - pts[i]!,
+        by = pts[i + 3]! - pts[i + 1]!,
+        turn = (Math.abs(Ops.atan2(ax * by - ay * bx, ax * bx + ay * by)) * 180) / Math.PI
+      if (turn > 3) over++
+      if (turn <= 5.5) continue
+      const corner = CORNERS.find((c) => hypot(c.x - pts[i]!, c.y - pts[i + 1]!) < 2)
+      assert.ok(
+        corner !== undefined && turn <= corner.most,
+        `line ${line} turns ${turn.toFixed(1)}° at (${pts[i]}, ${pts[i + 1]})`,
+      )
+      met.add(corner)
+    }
+    assert.ok(over <= 50, `line ${line} turns over 3° at ${over} vertices`)
+  }
+  for (const corner of CORNERS)
+    assert.ok(met.has(corner), `no corner at (${corner.x}, ${corner.y}): drop it from the limits`)
+})
+
+// The bound was 250 m, from RFI's 300 m for the Lucca–Aulla line ("nei tratti più difficili") and
+// 252 m at the least between Pieve San Lorenzo and Rometta; loosened to 200 m, one bound for every
+// line, since the map took in Aulla's part: the CTR surveys about 212 m on the line's approach to
+// Aulla (way 183923138, 562 m of it on the CTR, at (−11624, 4328)), the tunnel 221235472 west of
+// it, smoothed onto the CTR's headings at both its portals, curves at about 221 m (−11796, 4469),
+// and the tunnel 140772193, whose OSM corner `roundCorners` rounds, at about 218 m (−11770, 5203).
+// The Pontremolese's north bends (since the Cisa's part) come nearest the bound, at about 210 m in
+// the tunnel 417863136 (−22090, 24408).
 test("rail: every line curves no tighter than 200 m over 40 m chords", () => {
   for (const pts of chains()) {
     const s = [0]

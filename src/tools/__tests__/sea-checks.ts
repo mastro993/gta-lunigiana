@@ -3,17 +3,22 @@
 // #20 and #21) share: every node of its areas under 0 m but where the shore
 // holds it, and its floor on Regione Liguria's survey of it.
 import assert from "node:assert/strict"
+import { existsSync } from "node:fs"
 import { join } from "node:path"
 
 import { TILE } from "../../sim/map/kinds.ts"
+import { aroundBeaches } from "../beach-coast.ts"
 import { coastLines } from "../coast.ts"
 import { fillPolygon, segDist2 } from "../geometry.ts"
+import { ligFolders } from "../liguria.ts"
 import type { JoinedMap } from "../map-file.ts"
 import { readOsms } from "../osm.ts"
 import { osmFiles, type Region } from "../region.ts"
 import { BREAKWATER_TOP, PIER_DECK } from "../shore.ts"
-import { readIsobaths } from "../ucs.ts"
+import { type LocalPolygon, readIsobaths, readPolygons } from "../ucs.ts"
 import { inAreas } from "../water-areas.ts"
+
+const ROOT = join(import.meta.dirname, "../../..")
 
 /** The edges of `areas`' rings, flat (ax, ay, bx, by) each. */
 const edgesOf = (
@@ -68,16 +73,24 @@ export const coastline = (whole: JoinedMap): Array<number> => {
   return out
 }
 
+/** Regione Liguria's beaches (Spiagge) over `region`, as its build reads them. */
+export const beachesOf = (region: Region): Array<LocalPolygon> =>
+  readPolygons(
+    ligFolders(ROOT, region.parts)
+      .map((dir) => join(dir, "spiagge.json.gz"))
+      .filter((file) => existsSync(file)),
+  )
+
 /**
- * OSM's coastline over `region`'s extracts (the ones its build merges) as edges (flat, as `edgesOf`
- * gives them), whole: the sea areas' rings are cut at every tile's side, so a node on the side of
+ * OSM's coastline over `region`'s extracts (the ones its build merges), led round the `beaches` as
+ * the build leads it (`aroundBeaches`), as edges (flat, as `edgesOf` gives them), whole: the sea areas' rings are cut at every tile's side, so a node on the side of
  * the last tile built, with no tile beyond it, lies nearer the coastline that goes on beyond the
  * side than the ring's edges say (Pontremoli's part gave Lunigiana's grid the side x −24000, where
  * the coastline crosses at y −6840.8, and the node (−24000, −6840) 0.8 m from that crossing along
  * the side stands 0.6 m from the line, as the build's shore reads it).
  */
-export const shoreEdges = (region: Region): Array<number> =>
-  coastLines(readOsms(osmFiles(region).map((file) => join(import.meta.dirname, "../../..", file))))
+export const shoreEdges = (region: Region, beaches: ReadonlyArray<LocalPolygon>): Array<number> =>
+  aroundBeaches(coastLines(readOsms(osmFiles(region).map((file) => join(ROOT, file)))), beaches)
     .flatMap(({ pts }) => pts.slice(1).map(([bx, by], k) => [pts[k]![0], pts[k]![1], bx, by]))
     .flat()
 

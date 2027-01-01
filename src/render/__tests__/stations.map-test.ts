@@ -5,6 +5,7 @@ import {
   checkCanopies,
   checkNoStationNamed,
   checkPlatformLamps,
+  checkStairheadsClear,
   checkTops,
   checkTrainsClear,
   checkYellowLines,
@@ -33,6 +34,10 @@ test("name boards: one RFI-blue board on every platform people wait on", () => {
 
 test("platform lamps: poles on every platform people wait on, every one lit, Equi Terme's too", () => {
   checkPlatformLamps(ALL)
+})
+
+test("stairheads: no lamp pole and no name board stands under one's roof", () => {
+  checkStairheadsClear()
 })
 
 test("canopies: one along a station building's track side wherever a platform runs along it (Pieve San Lorenzo's, Gragnola's, Gassano's, Rometta's and Vezzano Ligure's), none elsewhere on the map", () => {

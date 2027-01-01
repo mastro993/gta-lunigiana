@@ -202,17 +202,6 @@ and Serla (104 m) have spots and no traffic within the check's 80 m. All 14 are 
 out). Campoli and Popetto stand in the overlap at y 11900...13000 and are listed once, as Aulla's. The Castello del Piagnaro
 gets no landmark, inside Pontremoli's disc.
 
-## The Magra below Previdè is one 25 m stream
-
-The Fiume Magra is one way, 86161807, from Previdè to Aulla's Magra, 28 km in all, so one mean
-ground and one pair of widths: its 25 m of water stands as below the Cisa's part, and its bed is the
-OSM river polygon's, which ends at y 24709, 1.3 km short of Pontremoli's north edge. The 2010
-orthophoto's gravel is 8–15 m wide over its first 5 km in the Cisa's part (10, 12, 10 and 8 m at 4
-of 5 sections), 6–42 m wide above the polygon in Pontremoli's, 10–15 m at Pontremoli's old town and
-over 100 m from Groppoli to Villafranca (17 sections), so the one pair gives the same 25 m of water
-to reaches whose gravel spans 6 m to over 100 m. Above Previdè the Magra's 40 ways take the wooded
-torrent's class ([Width, bed half-width and depth](features-water-widths.md#width-bed-half-width-and-depth)).
-
 ## Traffic keeps off two of Sarzana's villages by more than the check's 80 m
 
 Vecchietto (OSM 1267021713) stands among paths alone, 103.0 m from the nearest road traffic takes,
@@ -315,13 +304,27 @@ under and 0.17 m over the street. On Cesena the path tunnel 1564622924 passes un
 road 1564622920 at (17684, −7877), 5.8 m from its west mouth at the road's level: within 5.53 m of
 the crossing the road stands 0.49 m over it. The L has none.
 
-## No licensed photo shows most of the coast
+## The shore keeps OSM's coastline to within 12 m of a beach's edge
 
-Regione Liguria's AGEA orthophotos name no licence and Regione Toscana's flights reach only 300 m
-into Liguria at Marinella, so the sand's, the sea's and the foam's colours are measured at
-Marinella's east end and the Tuscan beach beside it, and the beaches of Fiumaretta, Bocca di Magra
-and the coves under Montemarcello are drawn from Spiagge's and OSM's outlines alone, unchecked by
-eye.
+The sea's edge is OSM's coastline, led round each beach of Regione Liguria's that reaches 12 m or
+more past it ([The sea and the shore](features-areas-coast.md#the-sea-and-the-shore)), as
+Fiumaretta's, Bocca di Magra's northern beach and two coves under Montemarcello do. What the rule
+leaves, seen on AGEA's 2022 orthophoto
+([its licence](sources-fetching.md#published-figures-and-sources-used-only-to-verify)):
+
+- **Narrower strips** stay sea: Marinella's, up to 11.3 m wide, lie in the waves' wash on the photo.
+- **The cove at (−14,860, −12,330)** under Montemarcello: Regione Liguria's beach ends half-way
+  along it, so the shore steps about 20 m back to OSM's coastline there, near (−14,840, −12,305).
+  South of the step the coastline runs a few metres inland of the surf, and OSM's own beach outline
+  runs out over it, so the sea covers that part of the outline.
+
+With the map's outlines drawn over that photo and compared by eye, the rest lines up: the beaches,
+groynes and breakwater from Fiumaretta to x −9,250 at Marinella, Bocca di Magra's other beach and
+its rocks south to y −13,750, and the coves at (−14,430, −12,730), (−13,590, −13,520) and
+(−12,790, −13,730). The photo is one moment of the tide and the season. The cliffs between the
+coves are not checked, nor whether those beaches are pebble or dark sand, which it cannot settle,
+and the sand's, the sea's and the foam's colours are measured at Marinella's east end and the
+Tuscan beach beside it alone.
 
 ## Re-downloading changes the map
 

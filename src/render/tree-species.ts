@@ -9,10 +9,18 @@
  * @module render/tree-species
  */
 import { type Cover, coverAt, forestTypeAt } from "../sim/map/cover.ts"
-import { type Area, heightAt, isWood, OLIVE_TREES, TILE, type Water } from "../sim/map/index.ts"
+import {
+  type Area,
+  heightAt,
+  isWood,
+  MAP,
+  OLIVE_TREES,
+  TILE,
+  type Water,
+} from "../sim/map/index.ts"
 import { MIXED } from "../sim/map/kinds.ts"
 import { derived, type Place, placeAt, placeRegion, type Region } from "../sim/map/tiles.ts"
-import { ASPECT } from "../sim/sky/leaves.ts"
+import { ASPECT, DRAW } from "../sim/sky/leaves.ts"
 import { hash01 } from "../tools/geometry.ts"
 import { kindIn } from "./forest-kinds.ts"
 import { edgeAround, flatOf, groundLean } from "./tree-shape.ts"
@@ -130,8 +138,21 @@ const REST = [
   { below: 1000, hornbeam: 0.193, robinia: 0, alder: 0.052, broadleaf: 0.066 },
   { below: Infinity, hornbeam: 0.286, robinia: 0, alder: 0.209, broadleaf: 0.143 },
 ] as const
-/** The share of the trees out of the woods that are chestnuts, the rest broadleaf (a design value: no source names the trees out of the woods). */
-const OPEN_CHESTNUT = 0.7
+/**
+ * The trees out of the woods by kind, the rest broadleaf. Lunigiana's are mostly chestnuts (a design
+ * value: no source names them). Cesena's, in the towns and fields of Romagna's plain, where no
+ * chestnut grows, are what its towns plant: the means of the censuses of public trees of Ravenna
+ * (Bilancio arboreo 2021–25: 19.3% pines, 10.4% poplars, 9.4% oaks) and Rimini (2010: 9.3% pines,
+ * 10% poplars), facts only, whose limes, planes, maples and ashes are the game's broadleaf.
+ */
+const OPEN: ReadonlyArray<readonly [TreeKind, number]> =
+  MAP.name === "cesena"
+    ? [
+        ["pine", 0.14],
+        ["poplar", 0.1],
+        ["oak", 0.09],
+      ]
+    : [["chestnut", 0.7]]
 /**
  * The riparian kinds: a tree within `reach` m of the bank of a stream `wide` m wide or more (or in a
  * river's polygon), standing in a broadleaf or mixed wood or out of the woods, is a poplar or a
@@ -161,14 +182,21 @@ const SNAGS = 0.072
 
 /**
  * The species of a tree on land cover `cover` at height `z` (m a.s.l.), on ground facing
- * `northness` (−1 south … 1 north, 0 flat), drawn by `h` in [0, 1): out of the woods, a chestnut
- * as `OPEN_CHESTNUT` says, else a broadleaf; in a conifer wood, a conifer (a pine below
+ * `northness` (−1 south … 1 north, 0 flat), drawn by `h` in [0, 1): out of the woods, a kind
+ * as `OPEN` says; in a conifer wood, a conifer (a pine below
  * `PINES.planted`); in a mixed one, a conifer as `MIXED` says; else a beech as `BEECH` says, a
  * conifer as `CONIFERS` says, a pine low down as `PINES` says, an oak as `OAKS` says (most on low
  * south faces), a hop-hornbeam, a robinia, an alder or a broadleaf as `REST` says, and a chestnut.
  */
 export const speciesAt = (cover: Cover, z: number, northness: number, h: number): TreeKind => {
-  if (!isWood(cover)) return h < OPEN_CHESTNUT ? "chestnut" : "broadleaf"
+  if (!isWood(cover)) {
+    let v = h
+    for (const [kind, share] of OPEN) {
+      if (v < share) return kind
+      v -= share
+    }
+    return "broadleaf"
+  }
   const needles = z < PINES.planted ? "pine" : "conifer"
   if (cover === "conifer") return needles
   // Each test takes share `p` of what `u` still spans, else stretches the rest back over [0, 1).
@@ -517,4 +545,42 @@ export const siteAt = (
     lean,
     flat,
   }
+}
+
+/**
+ * Of the oaks out of leaf, the share that holds its dead leaves: the downy oak's marcescence (the Turkey oak's grown trees
+ * mostly shed theirs). A design value: the IFT lumps the two oaks, so each is taken as half.
+ */
+const MARCESCENT = 0.5
+
+/** How many days late the tree of seed `seed` meets the season's fronts (early when negative). */
+export const drawOf = (seed: number): number => DRAW * (2 * hash01(seed, 37) - 1)
+/** Whether the tree of `site`, seed `seed`, is an oak that holds its dead leaves out of leaf. */
+export const marcescentOf = (site: TreeSite, seed: number): boolean =>
+  site.kind === "oak" && hash01(seed, 17) < MARCESCENT
+
+/** How a tree wears the season (`treeSeason`): its kind, its phase height (m), its draw (days late) and whether it is an oak that holds its dead leaves. */
+export interface TreeSeason {
+  readonly kind: TreeKind
+  readonly phase: number
+  readonly draw: number
+  readonly marcescent: boolean
+}
+
+/**
+ * How the tree of id `id` at (x, y) wears the season, as a chunk draws it (its tile in memory), or
+ * undefined for a snag, which has no crown. Its site is read without the trees round it, which
+ * only lean it.
+ */
+export const treeSeason = (x: number, y: number, id: number): TreeSeason | undefined => {
+  const seed = 3 * id,
+    site = siteAt(x, y, seed, cornerHeight, () => Number.NaN)
+  return site.snag
+    ? undefined
+    : {
+        kind: site.kind,
+        phase: site.phase,
+        draw: drawOf(seed),
+        marcescent: marcescentOf(site, seed),
+      }
 }

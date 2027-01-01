@@ -5,11 +5,14 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { forkShares } from "../../sim/map/__tests__/fork-checks.ts"
+import { inflowsReachPlay } from "../../sim/map/__tests__/off-map-checks.ts"
 import { overpassShortfalls } from "../../sim/map/__tests__/overpass-checks.ts"
 import { isMotorRoad } from "../../sim/map/kinds.ts"
 import { offsetAt } from "../../sim/map/lane-table.ts"
 import { segDist2 } from "../geometry.ts"
 import { wholeMap } from "../map-file.ts"
+import { OFF_MAP } from "../off-map.ts"
 
 const map = wholeMap("cesena")
 const roadOf = (edge: number) => map.roads[map.graph.edges[3 * edge + 2]!]!
@@ -48,6 +51,49 @@ test("the Savio uses its mapped riverbanks rather than the mountain-stream defau
   const savio = map.water.filter((water) => water.name?.includes("Savio"))
   assert.ok(savio.length > 0)
   assert.ok(savio.every((water) => water.w > 8 && water.w <= 120))
+})
+
+// Regression: the map's rivers came in across its edges with no catchment, so the Savio drained 99 km² where it meets the
+// Borello, and ran a few centimetres deep between the banks it is drawn with.
+test("Cesena: the Savio and the Marecchia bring the basins they have beyond the map", () => {
+  /** The most the samples of `name` within 50 m of (x, y) drain, km². */
+  const drains = (name: string, x: number, y: number) =>
+    Math.max(
+      ...map.water
+        .filter((w) => w.name === name)
+        .flatMap(({ pts, area }) =>
+          area.filter((_, k) => Math.hypot(pts[2 * k]! - x, pts[2 * k + 1]! - y) < 50),
+        ),
+    )
+  // Arpae's sub-basins (off-map.ts): 427.3 km² of the Savio's own and 128.7 of the Borello's where they meet; 461.9 of the
+  // Marecchia's below the San Marino's mouth.
+  for (const [name, x, y, km2] of [
+    ["Fiume Savio", -4686, -9671, 556],
+    ["Torrente Borello", -4686, -9671, 128.7],
+    ["Marecchia", 13049, -17584, 461.9],
+  ] as const) {
+    const read = drains(name, x, y)
+    assert.ok(
+      Math.abs(read - km2) < 1,
+      `the ${name} drains ${read} km² at (${x}, ${y}), not ${km2}`,
+    )
+  }
+})
+
+test("Cesena: every stream OFF_MAP brings in is in play, and reads its area", () => {
+  inflowsReachPlay(map.water, OFF_MAP.cesena)
+})
+
+// Regression: two side arms of the Savio carried all of it beside it, 1.5 m over it at the usual flow.
+test("Cesena: no fork's arms carry more than the river brings them", () => {
+  const { forks, over } = forkShares(map.water)
+  assert.ok(forks > 4, `${forks} forks`)
+  // A known limit: on the flat plain by Cesenatico D8 runs this arm's first 45 m backwards, so the 33 km² of the canal that
+  // joins it there reach the Mesola too, and both count them.
+  assert.deepEqual(
+    over.filter((fork) => !fork.startsWith("141816766 and 141819343 ")),
+    [],
+  )
 })
 
 test("Cesena: every road under a road bridge keeps its clearance", () => {

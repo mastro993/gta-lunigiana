@@ -137,46 +137,33 @@ test("extractWater, extractRoads: two nodes in a row on one 0.1 m point are one 
   assert.deepEqual(ids(extractRoads(osm, whole)), [["r0", "r1"]])
 })
 
-// Regression (issue #23's review): the Taverone's river class went by a way's mean ground, under
-// 720 m, which gave it to the whole east branch above the Torrente Luscignano's mouth at Comano,
-// 3.9–6.3 km² under closed canopy, as the branches' ground parts nothing; it goes by the length of
-// the waterways OSM maps draining into the way, a braid's water above its two arms counted once.
-test("extractWater: a Torrente Taverone way runs in the river's bed from 32 km of watercourse draining into it", () => {
+// Regression: a stream OSM names was 4 m wide in a 6 m bed however much it drained, the Torrente
+// Mangiola's 38 km² too, whose channel is 25 m wide at its mouth.
+test("extractWater: a named stream widens downstream with its channel, a canal keeps its width", () => {
   const osm: Osm = { nodes: new Map(), ways: new Map(), relations: new Map() }
-  for (const [id, x, y] of [
-    ["a", 0, 0],
-    ["b", 100, 0],
-    ["c", 0, -16000],
-    ["d", 0, 16000],
-    ["e", 1000, 0],
-    ["f", 1100, 0],
-    ["g", 1000, -10000],
-    ["h", 1000, -21000],
-  ] as const) {
-    const [lat, lon] = fromLocal(x, y)
-    osm.nodes.set(id, { id, lat, lon, tags: {} })
-  }
-  const stream: Tags = { waterway: "stream" },
-    taverone: Tags = { waterway: "stream", name: "Torrente Taverone" }
-  const way = (id: string, nds: ReadonlyArray<string>, tags = stream) =>
+  const way = (id: string, y: number, from: number, to: number, tags: Tags) => {
+    const nds: Array<string> = []
+    for (let x = from; x <= to; x += 250) {
+      const [lat, lon] = fromLocal(x, y),
+        node = `${y}:${x}`
+      osm.nodes.set(node, { id: node, lat, lon, tags: {} })
+      nds.push(node)
+    }
     osm.ways.set(id, { id, nds, tags })
-  // 0.1 km, with 16 km from each side: 32.1 km.
-  way("1", ["a", "b"], taverone)
-  way("2", ["c", "a"])
-  way("3", ["d", "a"])
-  // 0.1 km, with a braid's two 10 km arms and the 11 km above them once: 31.1 km.
-  way("4", ["e", "f"], taverone)
-  way("5", ["g", "e"])
-  way("6", ["g", "e"])
-  way("7", ["h", "g"])
+  }
+  way("1", 0, 0, 60000, { waterway: "stream", name: "Torrente Mangiola" })
+  way("2", 2000, 0, 60000, { waterway: "canal", name: "Canale di prova" })
+  // Two valleys 100 m up, their floors 20 m wide.
+  const ground = (_x: number, y: number) =>
+      100 + Math.max(0, Math.min(Math.abs(y), Math.abs(y - 2000)) - 10),
+    water = extractWater(osm, ground, whole)
+  const stream = water.filter((w) => w.id === 1)
+  assert.deepEqual([stream[0]!.w, stream[0]!.bed], [4, 3])
+  assert.ok(stream.at(-1)!.w >= 6 && stream.at(-1)!.bed >= 6, `${stream.at(-1)!.bed}`)
+  for (let k = 1; k < stream.length; k++) assert.ok(stream[k]!.bed >= stream[k - 1]!.bed)
   assert.deepEqual(
-    extractWater(osm, () => 0, whole)
-      .filter((w) => w.name === "Torrente Taverone")
-      .map((w) => [w.id, w.w, w.bed, w.depth]),
-    [
-      [1, 7, 7, 2.5],
-      [4, 4, 3, 1],
-    ],
+    water.filter((w) => w.id === 2).map((w) => [w.w, w.bed]),
+    [[4, 3]],
   )
 })
 
@@ -202,6 +189,18 @@ test("extractWater: a culvert is dropped but where `open` says it runs in the op
       [3, 2],
     ],
   )
+})
+
+// Regression: with streams turned here too, the waters past the play area were turned before the
+// build's own pass asked whether the ground under them is the terrain's or its edge drawn on.
+test("extractWater: a stream that climbs only on ground that is not real stays as drawn", () => {
+  const osm = osmOf([{ waterway: "stream" }]),
+    climbs = (x: number, y: number) => 10 * (x + y),
+    first = (real?: () => boolean) =>
+      extractWater(osm, climbs, whole, undefined, real)[0]!.pts.map(({ x, y }) => x + y)
+  const drawn = first(() => false)
+  assert.ok(drawn.at(-1)! > drawn[0]! + 1, "drawn uphill")
+  assert.deepEqual(first(), drawn.toReversed(), "turned on real ground")
 })
 
 // Issue #21: the Luni plain's canals are 4 m between their banks on the NC5 (a mountain stream's

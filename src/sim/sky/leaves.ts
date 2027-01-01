@@ -5,7 +5,7 @@
  * the leaves' colouring and their fall, and the chestnut's and the robinia's flowering. A tree's look on a day is how
  * many days ago it met each front (`since`), from its height: the tree shader works it out for every
  * tree each frame from the fronts in its uniforms (`render/sky/season`), `leavesOf` here for the
- * sight lines and `leafShare` for the woods' sound. The game's day moves the fronts, and no chunk is
+ * sight lines and the woods' sound. The game's day moves the fronts, and no chunk is
  * built again.
  *
  * - Leaf-out (half the leaves unfolded): the first day from the spring equinox when the daily-mean
@@ -209,12 +209,4 @@ export const leavesOf = (
   if (since(season.out[kind], z, draw) >= 0 && since(season.fall, z, draw + autumnLag(kind)) < 0)
     return "leafy"
   return marcescent ? "dead" : "bare"
-}
-
-/** The share of the trees of deciduous `kind` at height `z` (m, on level ground) in leaf in `season`, over their draws. */
-export const leafShare = (season: Season, kind: Seasonal, z: number): number => {
-  // A tree is in leaf when its draw is at most the days since its kind's leaf-out and more than those since the leaf fall.
-  const from = Math.max(-DRAW, since(season.fall, z, autumnLag(kind))),
-    to = Math.min(DRAW, since(season.out[kind], z, 0))
-  return Math.max(0, Math.min(1, (to - from) / (2 * DRAW)))
 }

@@ -15,7 +15,7 @@ import { PALETTE } from "../../palette.ts"
 import { AUTUMN as CROWNS, summerHex } from "../../sky/season.ts"
 import { residentAround } from "../../testing.ts"
 import { crownHex } from "../../tree-models.ts"
-import { type TreeSeason, treeSeason } from "../../trees.ts"
+import { type TreeSeason, treeSeason } from "../../tree-species.ts"
 import { LEAF_REACH, leafHex, leafRate, type LeafTree, Leaves, leafTrees } from "../leaves.ts"
 
 /** Deep in a chestnut wood (423 m). */

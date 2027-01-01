@@ -20,35 +20,18 @@ const kb = (bytes: number) => `${(bytes / 1024).toFixed(0)} KB`
  * build hash, the bytes written and the largest tile, and the bytes of each part before gzip.
  */
 const writeMap = async (cut: MapCut, bakes: Bakes, out: string, dir: string) => {
-  const { files, sizes: vectorSizes, placed } = cut.tiles(bakes)
+  const { files, sizes: parts } = cut.tiles(bakes)
   const stamped = stampMap(cut.global(bakes), files.values())
   mkdirSync(dir, { recursive: true })
-  let json = 0,
-    all = 0
   const [global, ...tiles] = await writeGzipped(
     (function* () {
       yield [out, stamped.file] as const
-      for (const [key, file] of files) {
-        const tile = stamped.tile(file)
-        json += tile.indexOf(10) + 1
-        all += tile.length
-        yield [join(dir, `${key}.bin`), tile] as const
-      }
+      for (const [key, file] of files) yield [join(dir, `${key}.bin`), stamped.tile(file)] as const
     })(),
-  )
-  // the cut packed the dense layers with no vectors and no farms or lamps: the coordinates are what the files hold past them and the lines
-  const placedBytes = Object.values(placed).reduce((sum, n) => sum + n, 0)
-  const dense = Object.entries(cut.sizes).reduce(
-    (sum, [part, n]) => sum + (part === "json" ? 0 : n),
-    0,
   )
   const sizes: Record<string, number> = {}
   for (const [part, n] of Object.entries(stamped.sizes)) sizes[`global ${part}`] = n
-  for (const [part, n] of Object.entries(cut.sizes))
-    sizes[`tile ${part}`] =
-      part === "json" ? json : part === "coordinates" ? all - json - dense - placedBytes : n
-  for (const [layer, n] of Object.entries(vectorSizes)) sizes[`tile ${layer}`] = n
-  for (const [section, n] of Object.entries(placed)) sizes[`tile ${section}`] = n
+  for (const [part, n] of Object.entries(parts)) sizes[`tile ${part}`] = n
   return {
     global: stamped.global,
     tiles: files.size,

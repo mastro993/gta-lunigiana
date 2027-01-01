@@ -34,9 +34,8 @@
   Aulella and the line), so the line between them is no guess of its deck. In Cesena the line ran
   2.9 m under its ground below the Viadotto Pontescolle and 4.1 m below the Viadotto John
   Fitzgerald Kennedy, and now runs at grade under both. The rail stays at least 3 m above a river
-  it bridges (wider than 4 m); over the rest, under the CTR's short bridges, it keeps its level and
-  the water dips under the deck ([Water under decks](water-under-decks.md)). The named streams' 4 m
-  is the build's guess where it measured none ([Width, bed half-width and depth](features-water-widths.md#width-bed-half-width-and-depth)): under the
+  it bridges (wider than 6 m); over the rest, under the CTR's short bridges, it keeps its level and
+  the water dips under the deck ([Water under decks](water-under-decks.md)): under the
   CTR's 6.7 m bridge by Gassano the Canale di Campiglia runs 1.5 m under the line, and held 3 m
   under it the line rose 1.9 m, its grade changing 4.1% over 20 m. A rail tunnel
   passes under everything: the 3.2 km of the line's tunnel from Equi Terme to Argigliano run under

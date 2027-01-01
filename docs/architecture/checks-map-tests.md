@@ -116,7 +116,7 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
   `crossings.test.ts`'s checks over every line, its run-outs included, station and level crossing;
   `roads.map-test.ts`: the middle of every traffic step into a box inside its clearance, or the
   step long; `platforms.map-test.ts`: everyone off a train at any station with a way off reaching
-  the street, clear of every track.
+  the street or going down the stairs, clear of every track.
 
 ## Chunks, tunnels, the HUD and the audio
 
@@ -182,7 +182,8 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
   Cesena's); `sightline.map-test.ts` and `sightline-cesena.map-test.ts`: on every tile, by its
   seam and its first bridge and tunnel too, a sight line meeting what a look round each of its
   steps meets; `src/render/sky/__tests__/lamps.map-test.ts`: every lamp placed again as baked, on a
-  wall between its windows, by a lit street and whole by day;
+  wall between its windows, by a lit street or a named square and whole by day, and the whole edge of
+  Sarzana's Piazza Matteotti in their light;
   `src/hud/__tests__/minimap.map-test.ts`: a tile's canvas, painted from only that tile's vectors,
   getting every fill and stroke the whole map would draw on it, in order and alike;
   `worldmap.map-test.ts`: the names the full map draws over the whole
@@ -205,19 +206,20 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
 - `src/tools/__tests__/bake.map-test.ts` and `cesena-bake.map-test.ts`: each map's baked tables
   and its place are what the game's code makes of it now ([Overviews, bakes and overlaps](../map/checks-places-bakes.md#overviews-bakes-and-overlaps));
   `cesena.map-test.ts`, on Cesena read whole: every road with its line, every piece of the Savio
-  over 8 m and at most 120 m wide, the clearance under every road bridge, and its trunk road and
-  slip roads driven by traffic but no Ape, and nobody walking or parked by them;
-  `overview.map-test.ts`: each built overview the image its whole map paints now (a stale one,
-  after a change to the look, the palette or the vectors, wants `pnpm maps`);
-  `playtest-drive.map-test.ts`: the playtest bot's default drive, the SP59 from Monzone to Vinca
-  across the x = 0, y = 0, y = −2000 and x = 2000 seams, chained from the whole map's road lines;
-  `src/__tests__/maps.map-test.ts`: every tile of both maps and, built or in CI, of the test
-  region (the L) at its URL, at most 0.7 MB, and each map's global JSON line at
-  most 8,000,000 B (format versions 6 and 7 moved the graph, the lanes, the residents, the parked
-  spots, the farms, their centres and the lamps off it into packed sections to stay under it);
-  `src/tools/__tests__/seams.map-test.ts`: on both maps, one height for every node two tiles
-  share, and every wall stored once, those across a seam carrying on and found from either side
-  within `walls.reach`.
+  over 8 m and at most 120 m wide, every stream `OFF_MAP` brings in and what the Savio, the
+  Borello and the Marecchia drain, no fork's arms carrying more than its river, the clearance under
+  every road bridge, and its trunk road and slip roads driven by traffic but no Ape, and nobody
+  walking or parked by them; `overview.map-test.ts`: each built overview the image its whole map
+  paints now (a stale one, after a change to the look, the palette or the vectors, wants `pnpm
+  maps`); `playtest-drive.map-test.ts`: the playtest bot's default drive, the SP59 from Monzone to
+  Vinca across the x = 0, y = 0, y = −2000 and x = 2000 seams, chained from the whole map's road
+  lines; `src/__tests__/maps.map-test.ts`: every tile of both maps and, built or in CI, of the test
+  region (the L) at its URL, at most 0.7 MB, and each map's global JSON line at most 8,000,000 B
+  (format versions 6 and 7 moved the graph, the lanes, the residents, the parked spots, the farms,
+  their centres and the lamps off it into packed sections to stay under it);
+  `src/tools/__tests__/seams.map-test.ts`: on both maps, one height for every node two tiles share,
+  and every wall stored once, those across a seam carrying on and found from either side within
+  `walls.reach`.
 ## Test regions and the coast
 
 - `src/tools/__tests__/l-region.map-test.ts`: the L test region `lunigiana-l` as built in

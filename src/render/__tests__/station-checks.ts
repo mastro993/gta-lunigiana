@@ -10,12 +10,14 @@ import { groundZ, platformTop } from "../../sim/map/ground.ts"
 import { MAP, RAIL_LIFT } from "../../sim/map/index.ts"
 import { PLATFORM_EDGE } from "../../sim/map/kinds.ts"
 import { TRAINS } from "../../sim/rail/models.ts"
+import { offHead, stairheads } from "../../sim/rail/stairheads.ts"
 import { wholeMap } from "../../tools/map-file.ts"
 import { boxOver, emptySink, linear, type Sink, type Triangles } from "../geometry.ts"
 import { yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
 import { lampPiece, type StreetLamp, streetLampOf } from "../sky/lamps.ts"
-import { platformLamps, stationPieces } from "../stations.ts"
+import { stairheadPieces } from "../stairheads.ts"
+import { boardOf, platformLamps, stationPieces } from "../stations.ts"
 import { vectorsAround } from "../testing.ts"
 
 /** How much farther than its platforms a part of the stations draws its pieces and lamps, m (its track reaches twice as far): past every board, lamp and canopy of theirs. */
@@ -23,7 +25,7 @@ const MARGIN = 100
 
 /** A part of the map's stations, drawn: what the checks below visit. */
 export interface Stations {
-  /** The station pieces and pole lamps within `MARGIN` of it, drawn whole into one sink. */
+  /** The station pieces, stairheads and pole lamps within `MARGIN` of it, drawn whole into one sink. */
   readonly all: Sink
   /** Its platforms: indices into `MAP.railway.platforms`. */
   readonly platforms: ReadonlyArray<number>
@@ -60,7 +62,9 @@ export const stationsNear = (
     )
   }
   const all = emptySink()
-  for (const piece of stationPieces().filter((p) => within(MARGIN)(p.pts)))
+  for (const piece of [...stationPieces(), ...stairheadPieces()].filter((p) =>
+    within(MARGIN)(p.pts),
+  ))
     piece.draw(() => all, 0, Math.max(0, piece.pts.length / 2 - 2))
   const lamps =
     spot === undefined
@@ -218,6 +222,21 @@ export const checkBoards = (part: Stations): void => {
   }
   for (const i of waitedOf(part.platforms))
     assert.equal(boards.get(i), 1, `${MAP.railway.platforms[i]!.name}: one board`)
+}
+
+/** No lamp pole and no name board of the map stands under a stairhead's roof, 0.15 m out from its walls. */
+export const checkStairheadsClear = (): void => {
+  const off = (x: number, y: number) => Math.min(...stairheads().map((h) => offHead(h, x, y)))
+  for (const { x, y } of platformLamps()) assert.ok(off(x, y) > 0.15, `the lamp at (${x}, ${y})`)
+  for (const i of waitedOf()) {
+    const p = MAP.railway.platforms[i]!,
+      board = boardOf({ ...p, name: p.name!, rings: ringsOf(i) })!
+    for (const k of [-0.5, -0.25, 0, 0.25, 0.5])
+      assert.ok(
+        off(board.x + board.tx * board.length * k, board.y + board.ty * board.length * k) > 0.15,
+        `${p.name}'s board`,
+      )
+  }
 }
 
 /** Lamp poles on each of its platforms people wait on, every one lit, Equi Terme's too (no street lamp within 60 m of it). */

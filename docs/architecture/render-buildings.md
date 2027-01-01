@@ -14,7 +14,8 @@ churches, towers and castles), `homes.ts` (villas, villette, blocks of flats, be
 building sites). A recipe names its roof's forms and covers, its walls', shutters' and door's
 colours, each a list the id draws from, a value listed twice twice as often, and its details;
 `materials.ts` holds the lists they share. A villa and a villetta by the sea take a recipe of their
-own (`SEASIDE` in `homes.ts`, [The coast](#the-coast)). The roofs' colours are orthophoto medians, the rest
+own (`SEASIDE` in `homes.ts`, [The coast](#the-coast)), and on Cesena's map a borgo house and a tower
+house are plastered (`LOCAL` in `historic.ts`), as Romagna builds in brick, with no stone to show. The roofs' colours are orthophoto medians, the rest
 design values (`palette.ts`); bare stone takes one of three sandstones, each darker, as it is or
 lighter (`STONE`), so a borgo's walls differ.
 
@@ -62,7 +63,7 @@ cut](render-cut.md)'s sight line passes over, all read it.
 
 **Slabs** (piagne) cover a share of the old houses' roofs, the metati's, the churches' and the towers'
 by place (`slabShare` in `historic.ts`), as counted on the 2023 orthophoto: 8% up to 6 km north of
-Monzone, rising to 20% at 24 km (from Aulla to Pontremoli), and 68% in the Zerasco.
+Monzone, rising to 20% at 24 km (from Aulla to Pontremoli), and 68% in the Zerasco; none on Cesena's map.
 
 ## Openings
 
@@ -89,8 +90,9 @@ of their own](#farms-and-works).
 - Chimneys stand by the ridge of three borgo houses in four, of every tower house, of two villette
   in three, of every other row house and, one or two, of a palazzo, a villa and three farmhouses in
   four, on an outline hipped all round by its longest ridge, else by its peak; a flat roof and an
-  annex have none. The doors of 40% of the borgo houses and of every tower house, palazzo, church,
-  tower and castle have round heads.
+  annex have none. `chimneysOf` (`chimneys.ts`) works out where they stand and how high, and the
+  chimneys' smoke reads it too ([ambient life](render-effects.md)). The doors of 40% of the borgo
+  houses and of every tower house, palazzo, church, tower and castle have round heads.
 - Stone stairs (`stairs.ts`) climb to a first-floor door on one borgo house in eight: 30% ask for
   them, and four in nine of those have a wall for them. Half the farmhouses ask for them, and one in
   five has them. The door takes a window's place, on a wall that is not the front, where no building

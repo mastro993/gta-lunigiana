@@ -123,7 +123,7 @@ The JSON line that opens a map file: what is sparse in it, and how many values e
 _Avoid_: header, JSON header
 
 **Section**:
-One packed run of integers after a map file's line, holding one array of the map, one field of a baked table's entries (the parked spots' flags), or every xy array of a tile's vectors. A layer may span several sections (a tile's walls: their coordinates, ids and levels).
+One packed run of integers after a map file's line, holding one array of the map, one field of a baked table's entries (the parked spots' flags), or every xy array of a tile's vectors. A layer may span several sections (a tile's walls: their steps, coordinates, ids and levels).
 _Avoid_: part (a part is a piece of a region), chunk, layer, block
 
 **Layout**:
@@ -137,6 +137,10 @@ _Avoid_: map version, schema version
 **Guess**:
 A tree's place as its id alone gives it, as the scatter numbers and places trees: a lattice cell's or an olive cell's jittered point, the centre of a 4 m cell's south-west pixel; and a lattice tree's crown as a closed wood gives it, half the way to the nearest lattice point round its own. A tile file stores each tree's place and crown as their offsets from its guess (`tree-guess.ts`), so a tree on its guess costs almost nothing; its height has none.
 _Avoid_: prediction, expected position
+
+**Free wall**:
+A wall that is no whole edge of a building or a barrier its tile holds (a cliff's, the water's, a piece of an edge a road opens), so the tile file stores its coordinates; any other wall is stored as its step along those edges (`wall-edges.ts`).
+_Avoid_: loose wall, other wall
 
 **Upgrader**:
 What reads a map file one format version back as one of today's, so two builds either side of a format change can be compared.
@@ -187,7 +191,7 @@ The canopy the map build fills where no source covers a cell: the woods at one h
 _Avoid_: Fallback canopy, default woods
 
 **Canopy chain**:
-The canopy sources the pinned canopy reads, in order, each only for the pixels the ones before it leave (`canopy-sources.ts`): in Lunigiana, Regione Toscana's 2021 surface model, then the LiDAR sheets a part's manifest lists under `canopyLidar`, then CHMv2.
+The canopy sources the pinned canopy reads, in order, each only for the pixels the ones before it leave (`canopy-sources.ts`): in Lunigiana, Regione Toscana's 2021 surface model, then the LiDAR sheets a part's manifest lists under `canopyLidar`, then CHMv2; on Cesena, CHMv2 alone.
 _Avoid_: Canopy fallback
 
 **Canopy gate**:
@@ -473,7 +477,7 @@ _Avoid_: Terminal, railway station (a stop on the line)
 ## Water
 
 **Sea**:
-The still water at 0 m seaward of the coastline, an area kind of its own (`sea`): a water, as a lake is, cut into sea pieces, with no tide, waves or current.
+The still water at 0 m seaward of the coastline, an area kind of its own (`sea`): a water, as a lake is, cut into sea pieces, with no tide, waves or current (its **Swell** is drawn only).
 _Avoid_: Ocean, sea area (that is one of its pieces)
 
 **Sea piece**:
@@ -481,7 +485,7 @@ A connected piece of the sea within one tile's square cut to the map's bounds (a
 _Avoid_: Sea tile, sea polygon
 
 **Coastline**:
-OpenStreetMap's `natural=coastline` ways chained into lines, the land on their left: what the build closes the sea pieces from and the terrain's sea step fills from.
+OpenStreetMap's `natural=coastline` ways chained into lines, the land on their left: what the terrain's sea step fills from and, led round the beaches it cuts (`aroundBeaches`), what the build closes the sea pieces from.
 _Avoid_: Coast (a sea piece's shore edges), shoreline
 
 **Coast**:
@@ -548,6 +552,13 @@ _Avoid_: Backwater, tide
 How much of the sea's look a water vertex takes (`sea`, `seaShare`): the sea's whole; a river held by the sea by how far the sea holds its own waterway's bed, none to 0.5 m and whole from 1.2 m; a lake or an inland river none.
 _Avoid_: Salinity, estuary blend, sea flag
 
+**Fork** (of a river):
+Where a river splits round an island: two or more pieces start where one ends, or a piece leaves a river whose line runs on. Its arms share the river's catchment by their widths and bring it back whole where they meet again (`shareWater` in `src/tools/share-water.ts`).
+_Avoid_: Deck fork (a road bridge's)
+
+**Arm**:
+One of the pieces a river runs on in past a fork: each that starts where another ends, or one that leaves a river running on and meets it again, where it has the river's name or D8 sends the river down it. A mill's or a ditch's piece off a river running on is no arm, and takes none of its water.
+
 **Flow width**:
 The width a waterway's water spreads over at a vertex (`Water.span`, `flowWidths`): the line's `w`, or where the vertex lies in a river polygon the polygon's width there (the widest circle inside its outer ring that holds the vertex, less its islands' share, `polygonWidth`) when that is wider. The depth and the current read it; the carve and the reach read `w`.
 _Avoid_: Channel width (the line's `w`), span (the field's name), polygon width alone (a number for a point of the polygon, not for a vertex of a line)
@@ -595,8 +606,12 @@ A building footprint of Regione Toscana's "Sedime edificato periodizzato", marke
 A hand-traced disc round a village's historic centre (`STONE_CORES`): where no dated footprint reaches, a home in one, or in a hamlet or terrace block mostly in one, is old.
 _Avoid_: Old town, centro storico (a place's name for it), borgo (a building type)
 
+**Census section**:
+The smallest ground ISTAT's census counts homes over, a block or a few in a town, a hamlet or a stretch of country outside (`census.ts`). In Liguria and Cesena it says how many floors the homes no source measures have, and whether they are old.
+_Avoid_: Block, census tract
+
 **Old**:
-A building standing by 1954: where Regione Toscana's dated footprints reach, by them, elsewhere by standing in a stone core or in a hamlet or terrace block mostly in one. Old homes are `borgo`, `tower-house` or `palazzo`.
+A building standing by 1954: where Regione Toscana's dated footprints reach, by them, elsewhere by standing in a stone core or a census section with six homes in ten built before 1946, or in a hamlet or terrace block mostly in one. Old homes are `borgo`, `tower-house` or `palazzo`.
 _Avoid_: Historic, pre-war
 
 **Annex**:
@@ -727,13 +742,17 @@ _Code_: `Venue`, `shopsAround`, `barsAround`, `squareIndex` in `src/sim/populati
 The share of the most people out at a Rome hour on a kind of day, less those the rain and a thunderstorm keep in, never above 1 (a Saturday's 11:00 in fine weather); with it, the farm hours the cows and pigs are out (07:00–19:00).
 _Code_: `outShare`, `farmAnimalsOut` in `src/sim/population/outings.ts` · _Avoid_: schedule (a Ritmo system's order), activity
 
+**Stairhead**:
+The roofed shelter over the top of the stairs from a platform into its station's subway: passengers walk into it and are gone.
+_Code_: `stairheads` in `src/sim/rail/stairheads.ts`, `src/render/stairheads.ts` · _Avoid_: subway entrance, stairwell (the map has none)
+
 **Passenger**:
 A pedestrian on a station's platform: waiting for its line's train or walking to its door, where it gets in and goes, or leaving, off a train, by the station's way off. At the street it is a walker, no passenger.
 _Code_: `Passenger` in `src/sim/schema.ts`, `rail/passengers.ts` · _Avoid_: commuter, traveller
 
 **Way off**:
-A station's walking way from its platform to the street: from a train's doors along the platform to a way point, then straight on to the verge of a walk edge, clear of walls, tracks and drops. A station without one gets no passengers.
-_Code_: `exitOf` and `Exit` in `src/sim/rail/platforms.ts` · _Avoid_: entrance, access
+A station's walking way off its platform: from a train's doors along the platform to a way point, then straight on to the verge of a walk edge, clear of walls, tracks and drops, or into a stairhead. A station without one gets no passengers.
+_Code_: `exitsOf` and `Exit` in `src/sim/rail/platforms.ts` · _Avoid_: entrance, access
 
 ## Performance
 
@@ -863,6 +882,10 @@ _Avoid_: blast debris (an explosion's pieces), particles, tyre smoke
 How much a water texel mirrors, which the water variant writes into the scene target's alpha as 1 less it: 0.4, none on foam, the current's streaks and rain rings. Anything blended over the water raises the alpha, so less mirrors under it.
 _Avoid_: reflectivity, Fresnel, alpha alone
 
+**Swell**:
+The bands of lighter crests and darker troughs the water shader rolls over the sea's own water along the wind, stronger as it blows harder. Not the current's streaks (a river's) nor the foam (the sea's band under 0.3 m).
+_Avoid_: waves alone, breakers, ripples (the rain rings)
+
 **Ground cover**:
 The graphics switch's grass tufts, flowers and stones standing on the terrain, each 4 m cell growing what its land cover says, laid by each chunk while the switch is on ([ADR 0013](docs/adr/0013-ground-cover-is-laid-per-chunk-while-on.md)). Not the land cover itself, which colours the terrain on every preset.
 _Avoid_: grass alone (a surface's, `Surface`), vegetation, foliage, land cover (the map's cells)
@@ -872,7 +895,7 @@ The height whose ground cover flowers open on a given day, climbing from sea lev
 _Avoid_: bloom (the graphics switch's spill of light), flowering season alone
 
 **Ambient life**:
-The graphics switch's small life round the player: leaves falling from the deciduous trees as they drop them, and fireflies over the meadows and wood edges on early-summer nights. The people and the animals are the sim's, on every preset.
+The graphics switch's small life round the player: leaves falling from the deciduous trees as they drop them, fireflies over the meadows and wood edges on early-summer nights, and smoke from the chimneys of lived-in houses in the cold. The people and the animals are the sim's, on every preset.
 _Avoid_: particles, wildlife (the sim's animals), critters
 
 **Firefly cell**:

@@ -1,5 +1,13 @@
-// The catchments that come into the map's grid across its edges from beyond it, which a D8 on the
+// The catchments that come into each map's grid across its edges from beyond it, which a D8 on the
 // grid's own ground cannot gather (`inflows` in build-terrain.ts).
+import type { MapId } from "../maps.ts"
+
+/** A stream coming in: its OSM name, where it crosses the grid's edge and the catchment it brings. */
+interface Entry {
+  readonly name: string
+  readonly at: readonly [number, number]
+  readonly km2: number
+}
 
 /**
  * Catchments beyond the map's grid that drain into it, km², each at the point on the grid's edge
@@ -7,9 +15,9 @@
  * D8 brings across the edge down the stream and the streams that join it before the play area, the
  * grid's own ground that leaves it across an edge and comes back included, as the map's catchments
  * drain that ground out and add none of it back (catchment.ts). A stream over 1 km² is listed, and
- * reaches the play area.
+ * reaches the play area. A test region takes the entries of the map it is built from.
  *
- * Measured on a 10 m DEM in the local frame (2026-12-09): Regione Toscana's Massa-Carrara 10 m
+ * Lunigiana's, measured on a 10 m DEM in the local frame (2026-12-09): Regione Toscana's Massa-Carrara 10 m
  * DTM, and Regione Liguria's DTM ed. 2023 (5 m cells) where it has none, 6,500 × 4,900 cells over
  * x −66000…−1000, y −9000…40000, OSM's rivers and streams burned 10 m into it, by the build's own
  * priority flood and D8 (the steps of `catchments`): the Taverone's 33.76 at its crossing, the
@@ -92,13 +100,26 @@
  * at the tunnel and the sea): it enters no play, as the Torrente Dorgia's, and the 3 unnamed streams and the Fosso di Valenza
  * flow out (y −8967, −9052, −9317 and −8512); and 5 across the west edge, all flowing out
  * (y −10164, −10335 and the tunnels at −10987, −11161, −11485). None brings a km² into play.
+ *
+ * Cesena's are what Arpae Emilia-Romagna's sub-basins of the surface water bodies (Piano di gestione
+ * 2021, CC BY 4.0) hold more than the map's own ground gathers where each sub-basin ends: the Savio
+ * drains 427.3 km² above the Borello's mouth at (−4686, −9671), 99.4 of them the map's, the Borello
+ * 128.7 (28.3), the Mazzocco 46.8 (7.9) and the San Marino 34.7 (16.3) at their mouths, and the
+ * Marecchia 461.9 where it passes (13049, −17584), 56.9 of them the map's and 57.3 what the last two
+ * bring. The Uso's is its first sub-basin's ground south of the edge. The rest are ditches.
  */
-export const OFF_MAP: ReadonlyArray<{
-  readonly name: string
-  readonly at: readonly [number, number]
-  readonly km2: number
-}> = [
-  { name: "Fosso Carpineto", at: [6000, 1062], km2: 1.7 },
-  { name: "Fiume Vara", at: [-24000, 3995], km2: 552.6 },
-  { name: "Durasca", at: [-24000, -1331], km2: 7.2 },
-]
+export const OFF_MAP: Readonly<Record<MapId, ReadonlyArray<Entry>>> = {
+  lunigiana: [
+    { name: "Fosso Carpineto", at: [6000, 1062], km2: 1.7 },
+    { name: "Fiume Vara", at: [-24000, 3995], km2: 552.6 },
+    { name: "Durasca", at: [-24000, -1331], km2: 7.2 },
+  ],
+  cesena: [
+    { name: "Fiume Savio", at: [-6495, -24000], km2: 327.9 },
+    { name: "Torrente Borello", at: [-10000, -14972], km2: 100.4 },
+    { name: "Uso", at: [464, -24000], km2: 3.2 },
+    { name: "Marecchia", at: [6521, -24000], km2: 347.7 },
+    { name: "Torrente Mazzocco", at: [11107, -24000], km2: 38.9 },
+    { name: "Rio San Marino", at: [14703, -24000], km2: 18.4 },
+  ],
+}

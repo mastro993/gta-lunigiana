@@ -16,13 +16,16 @@ import { LINES, linesNear, pointAt } from "../lines.ts"
 import { TRAINS, trainLength } from "../models.ts"
 import { passengerLook } from "../passengers.ts"
 import {
-  exitOf,
+  exitFrom,
+  exitsOf,
   onPlatform,
   platformDoors,
+  towardStairs,
   spotAt,
   WAIT_OFF,
   waitingAt,
   waitSpot,
+  walks,
 } from "../platforms.ts"
 import { MONZONE, stopOf } from "../testing.ts"
 
@@ -126,23 +129,50 @@ test("platforms: doors open across the gap to Pontremoli's platform; one past th
     }
 })
 
-// Regression: the ways off led over Sarzana's next track and through its bridge, down a 1.9 m drop at Arcola and through a wall
-// along Pontremoli's platform on line 2.
-test("platforms: no way off leads across a track on a bridge, down a drop or through a wall, and nobody waits there", () => {
-  for (const [name, on] of [
-    ["Sarzana", 1],
-    ["Sarzana", 4],
-    ["Arcola", 4],
-    ["Pontremoli", 2],
-  ] as const) {
-    const index = stationOn(name, on)
-    assert.equal(exitOf(index), undefined, `${name} on line ${on}`)
-    assert.equal(waitingAt(index, romeDay(BUSIEST), FINE), 0)
+// Regression: a way off led through a wall along Pontremoli's platform on line 2.
+test("platforms: no way off leads through a wall, and nobody waits where there is none", () => {
+  const index = stationOn("Pontremoli", 2)
+  assert.deepEqual(exitsOf(index), [])
+  assert.equal(waitingAt(index, romeDay(BUSIEST), FINE), 0)
+})
+
+// Regression: the ways off led over Sarzana's next track and through its bridge; then it had none, and nobody waited there.
+test("platforms: Sarzana's, between its tracks, is left by the subway's stairs on it, and as many wait there as at any long station", () => {
+  for (const on of [1, 3, 4, 5]) {
+    const index = stationOn("Sarzana", on),
+      [exit, ...more] = exitsOf(index)
+    assert.ok(exit !== undefined && more.length === 0)
+    assert.ok(exit.stairs)
+    for (const { x, y } of [exit.via, exit.end]) assert.ok(onPlatform(index, x, y))
+    for (const facing of [1, -1] as const)
+      for (const door of doorsAt(index, facing)) assert.ok(walks(index, door, exit.via))
+    assert.equal(waitingAt(index, romeDay(BUSIEST), FINE), 4)
   }
 })
 
+// Regression: the way off led down a 1.9 m drop at Arcola, where the ramp of its subway cuts the platform between the doors.
+test("platforms: each door of a train at Arcola has a way off on its own side of the ramp that cuts the platform", () => {
+  const index = stationOn("Arcola", 4),
+    ways = exitsOf(index)
+  assert.equal(ways.length, 2)
+  for (const door of doorsAt(index, 1)) {
+    const exit = exitFrom(index, door)!
+    assert.ok(!exit.stairs && walks(index, door, exit.via))
+    assert.equal(ways.filter(({ via }) => walks(index, door, via)).length, 1)
+  }
+})
+
+test("platforms: someone leaving Sarzana's platform makes for the stairs, then in; Monzone is left by the street", () => {
+  const index = stationOn("Sarzana", 1),
+    { via, end } = exitsOf(index)[0]!,
+    door = doorsAt(index, 1)[0]!
+  assert.deepEqual(towardStairs(index, door), via)
+  assert.deepEqual(towardStairs(index, { ...door, pose: { ...via, angle: 0 } }), end)
+  assert.equal(towardStairs(station, doorsAt(station, 1)[0]!), undefined)
+})
+
 test("platforms: the way off Monzone's platform reaches the street clear of walls and the track, and none leads off Gragnola's walkway", () => {
-  const exit = exitOf(station)!
+  const exit = exitsOf(station)[0]!
   assert.ok(onPlatform(station, exit.via.x, exit.via.y))
   // From the way point straight to the verge of its walk edge: no walk wall and no track at grade in the way.
   const lane = laneOf(exit.edge, true),
@@ -162,5 +192,5 @@ test("platforms: the way off Monzone's platform reaches the street clear of wall
     z,
   )
   assert.ok(!crossesAny(walls, exit.via, verge))
-  assert.equal(exitOf(named("Gragnola")), undefined)
+  assert.deepEqual(exitsOf(named("Gragnola")), [])
 })

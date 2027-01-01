@@ -64,6 +64,9 @@ of the sea, most in the coves under Montemarcello and Punta Bianca. Reshaping th
 be no survey's ground, so `coast-sea.map-test.ts` holds the cells within 2 m of the coastline at
 0–3 m, as the sand, and pins the rest: at most 7 % of them over 3 m and none over 9 m.
 
+The ministry's 1 m LiDAR was tried on Liguria's ground and left out
+([its entry](sources-land-cover.md#the-ministry-of-the-environments-lidar-not-used)).
+
 ## Marina di Carrara's beach stands on the 10 m DTM, and its ground is held to the beach face
 
 East of the Parmignola the coast is Tuscany's, in Carrara, where no LiDAR flew: the terrain is
@@ -85,12 +88,14 @@ moved and smoothed: the tunnels' axes are estimates, the open line there lies 3.
 OSM's vertices at most, and the Galleria del Lupacino, at the line's end, is OSM's drawing moved
 1.6–1.7 m. Pieve San Lorenzo's yard siding 621942965 ends at the loop's switch, 0.9 m off its CTR
 track, and the CTR draws two of the yard's tracks 2 m apart up to its east switch (5875295216), so
-the line jogs 2 m sideways there. The CTR draws curves with a vertex every 12–21 m turning 2–5.5°,
-so the running line has kinks a train's cars feel (193 m over 20 m chords at (−1253, 2271)). The CTR
-is from 2019: Monzone's and Equi Terme's old sidings may since have been lifted. The Via Castel
-dell'Aquila track-2 crossing slides 1.60 m of a 3.26 m road segment, 0.03 m inside the half-segment
-guard, so an OSM edit there can stop the build. Where a road runs beside the line above it (Via
-Riolo), the rail bed leaves the road's ribbon up to 0.8 m over the terrain at its edge.
+the line jogs 2 m sideways there, and short pieces between two switches in a yard keep their
+corners. So does a line where it changes track at a switch: 9.1° at Vezzano Ligure's west throat
+(−19650, −4234) and 7.1° at Villafranca-Bagnone's south one (−14537, 14478). Elsewhere no vertex
+turns more than 5.5° (`rail.map-test.ts`). The CTR is from 2019: Monzone's and Equi Terme's old
+sidings may since have been lifted. The Via Castel dell'Aquila track-2 crossing slides 1.60 m of a
+3.26 m road segment, 0.03 m inside the half-segment guard, so an OSM edit there can stop the build.
+Where a road runs beside the line above it (Via Riolo), the rail bed leaves the road's ribbon up to
+0.8 m over the terrain at its edge.
 
 ## The 4 m grid holds one level where a road runs beside the line below it
 
@@ -124,10 +129,13 @@ within 0.24 m of it at p90. The 4 m terrain under a platform is not shaped to it
 there has to be the platform itself. Gragnola's trains call along the walkway between its tracks
 (RFI's step-free access reaches only track 1). A station has one side, its biggest platform's:
 Monzone's smaller one across the line counts towards its extent, not its side. The strip the CTR
-maps as a platform north of Pieve San Lorenzo's line (`23D15 AGE#252`, 381 m²) is a walkway on the
-map, as no edge of it comes within 2.2 m of a track (2.45 m off): bare ground on the 2010
-orthophoto, a path, three low structures and a cabinet on 2023's, so nobody waits there and no
-yellow line is drawn, though the CTR codes it a platform.
+maps as a platform north of Pieve San Lorenzo's line (`23D15 AGE#252`) is a walkway on the map, as
+no edge of it comes within 2.2 m of a track (2.44 m off): bare ground on the 2010 orthophoto, a
+path, three low structures and a cabinet on 2023's, so nobody waits there and no yellow line is
+drawn, though the CTR codes it a platform. An island platform's subway has no stairwell on the map: its
+stairs lie flat on the platform, and it holds none at Santo Stefano di Magra. The game stands
+a [stairhead](../gameplay/trains-passengers.md#stairheads) there, which passengers go into and are
+gone.
 
 ## A narrowed verge holds along its whole road
 
@@ -149,15 +157,14 @@ triangles of the drawn mesh at a deck's very ends its approach's ground holds: t
 end, which takes the elevation model's point, can sit under the ground beside it (0.2–0.3 m at
 307484962's north end, (5336, 3542)).
 
-## A stream's flat surface leaves a trench beside a road
+## A stream drawn off its valley runs in a trench
 
-The unnamed stream 788260386 beside the SP52 holds a surface of 765.7 m while the ground under it
-climbs to 800 m, so its bed is a trench along it, and the carve after the claims lowers every node
-no road's core owns: with each road piece cored at its own width, the SP52's shoulder on the gorge's
-lip at (9628, 5660) falls 34.8 m into it, to 765.3 m, where the core of a wider piece on its chain
-had reached it, 6.8 m off the centreline, and held it at the road's level. Nodes between a road and
-a water can lie more than 5 m farther from the LiDAR since the cores narrowed; the stream's surface
-is a follow-up.
+A stream's surface never climbs downstream ([The water
+surface](water-carving.md#the-water-surface)), so where OSM's line leaves its valley and crosses a
+spur the bed is a trench through it: the stream 214322148 lies 81 m under the ground at (2664, 680).
+A stretch whose ground climbs in the middle of a watercourse keeps its trench too, as turning it
+would leave the water above it no way down: the Torrente Teglia's (way 793968752), up to the mouth
+of its culvert. Beside a stream's trench a road's shoulder past its core falls into it.
 
 ## A run-out with no track past it goes straight on
 

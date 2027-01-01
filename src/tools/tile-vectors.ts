@@ -5,10 +5,10 @@
 
 import { buildingCentre } from "../sim/map/building-centre.ts"
 import {
-  placedSizes,
-  relineTile,
+  decodeTile,
+  encodeTile,
+  type TileData,
   type TileVectors,
-  VECTOR_LAYERS,
   type VectorLayer,
   vectorSizes,
 } from "../sim/map/format/tile-file.ts"
@@ -217,30 +217,23 @@ export const tilesOf = (
       }
     }
   }
-  const tile = (key: string, bakes: Partial<Bakes> = {}): Uint8Array =>
-    relineTile(dense(key), contents(bakes)(key))
+  /** Tile `key` packed with what the bakes make of it: its walls are steps along its vectors' edges, so it is packed again whole. */
+  const packed = (key: string, here: Pick<TileData, "vectors" | "farms" | "lamps">) =>
+    encodeTile({ ...decodeTile(dense(key)), ...here })
   return {
-    tile,
+    tile: (key, bakes = {}) => packed(key, contents(bakes)(key)).file,
     tiles: (bakes = {}) => {
-      const out = new Map<string, Uint8Array>(),
-        placed: Record<string, number> = {},
-        sizes: Record<VectorLayer, number> = {
-          roads: 0,
-          buildings: 0,
-          water: 0,
-          areas: 0,
-          barriers: 0,
-        }
+      const files = new Map<string, Uint8Array>(),
+        sizes: Record<string, number> = {}
       const of = contents(bakes)
       for (const key of keys) {
-        const here = of(key)
-        const bytes = vectorSizes(here.vectors)
-        for (const name of VECTOR_LAYERS) sizes[name] += bytes[name]
-        for (const [name, n] of Object.entries(placedSizes(here)))
-          placed[name] = (placed[name] ?? 0) + n
-        out.set(key, relineTile(dense(key), here))
+        const here = of(key),
+          tile = packed(key, here)
+        for (const [part, n] of Object.entries({ ...tile.sizes, ...vectorSizes(here.vectors) }))
+          sizes[part] = (sizes[part] ?? 0) + n
+        files.set(key, tile.file)
       }
-      return { files: out, sizes, placed }
+      return { files, sizes }
     },
   }
 }

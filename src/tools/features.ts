@@ -2,7 +2,14 @@
 // box; the buildings are building-features.ts's. Terrain-dependent fields are filled later: the
 // lines' z by build-terrain.ts, the buildings' z0 by `assembleMap` (assemble-map.ts).
 import type { Area, Barrier, BusStop, Poi } from "../sim/map/index.ts"
-import { type AreaKind, isRoadClass, laneWidth, type RoadClass, ROADS } from "../sim/map/kinds.ts"
+import {
+  type AreaKind,
+  isRoadClass,
+  laneWidth,
+  PLAIN,
+  type RoadClass,
+  ROADS,
+} from "../sim/map/kinds.ts"
 import type { Evidence } from "./building-evidence.ts"
 import {
   clipRing,
@@ -16,10 +23,13 @@ import {
   type P,
   type V,
 } from "./geometry.ts"
+import { OFF_MAP } from "./off-map.ts"
 import { assembleRings, type Osm, type OsmWay, type Tags } from "./osm.ts"
 import { clipToPlay, inPlay } from "./play-area.ts"
 import { REGION } from "./region.ts"
-import { upstreamKm, waterSize } from "./water-sizes.ts"
+import { turnDownhill } from "./uphill-water.ts"
+import { KM_PER_KM2, reaches } from "./water-reaches.ts"
+import { measuredSize, upstreamKm, waterSize } from "./water-sizes.ts"
 
 export interface RoadF {
   readonly id: number
@@ -252,16 +262,20 @@ export const WATERCOURSES: ReadonlySet<string> = new Set([
 ])
 
 /**
- * The waterways, cut by `clip`, sized by `ground` under each piece and the watercourse draining into
- * each way (`waterSize`, `upstreamKm`). A culvert is dropped, as a stream crossing a road at grade
- * dips under it (water.ts), but where `open` says it runs in the open: under a bridge the surveys map
- * (`openCulvert` in build-sources.ts).
+ * The waterways, cut by `clip`, one drawn up its valley turned round (`turnDownhill`). A stream or a
+ * river that drains enough takes its width by reach from its channel in `ground` (`reaches`), but one
+ * measured by hand (`measuredSize`), one between banks Cesena's extract draws, and a stream on the
+ * plain, where the terrain shows no channel; every other keeps its class (`waterSize`). A culvert is
+ * dropped, as a stream crossing a road at grade dips under it (water.ts), but where `open` says it
+ * runs in the open: under a bridge the surveys map (`openCulvert` in build-sources.ts). `real` tells
+ * where `ground` is the terrain's own, for `turnDownhill`.
  */
 export const extractWater = (
   osm: Osm,
   ground: (x: number, y: number) => number,
   clip: Clip = toPlay,
   open: (pts: ReadonlyArray<V>) => boolean = () => false,
+  real?: (x: number, y: number) => boolean,
 ): Array<WaterF> => {
   const banks =
     REGION.id === "cesena"
@@ -277,27 +291,47 @@ export const extractWater = (
         ]
       : []
   const watercourses = [...osm.ways.values()].filter((w) => WATERCOURSES.has(w.tags.waterway ?? ""))
-  const drained = upstreamKm(osm, watercourses)
-  return watercourses.flatMap((w) => {
+  const drained = upstreamKm(
+      osm,
+      watercourses,
+      OFF_MAP[REGION.id].map(({ name, at, km2 }) => ({ name, at, km: km2 * KM_PER_KM2 })),
+    ),
+    shared = sharedNodes(osm),
+    byReach = new Set<WaterF>()
+  const water = watercourses.flatMap((w) => {
     const t = w.tags
     const kind = t.waterway === "river" ? "river" : "stream"
     const line = lineVertices(osm, w.nds)
     if (t.tunnel === "culvert" && !open(line)) return []
-    const upstream = drained(w)
     return clip(line).map((pts): WaterF => {
       const z = pts.reduce((s, p) => s + ground(p.x, p.y), 0) / pts.length
-      const size = waterSize(t.name, kind, z, upstream, t.waterway)
-      const measured =
-        kind === "river" && REGION.id === "cesena" ? mappedRiverWidth(pts, banks) : undefined
-      return {
+      const mapped = kind === "river" && banks.length > 0 ? mappedRiverWidth(pts, banks) : undefined
+      const piece: WaterF = {
         id: +w.id,
         kind,
         ...(t.name ? { name: t.name } : {}),
-        ...size,
-        ...(measured === undefined ? {} : { w: measured, bed: measured / 2 + 1 }),
+        ...waterSize(t.name, kind, z, t.waterway),
+        ...(mapped === undefined ? {} : { w: mapped, bed: mapped / 2 + 1 }),
         pts,
       }
+      if (
+        (t.waterway === "river" || (t.waterway === "stream" && z >= PLAIN)) &&
+        mapped === undefined &&
+        measuredSize(t.name, kind) === undefined
+      )
+        byReach.add(piece)
+      return piece
     })
+  })
+  return turnDownhill(water, ground, real).flatMap((piece, k) => {
+    if (!byReach.has(water[k]!)) return [piece]
+    const way = osm.ways.get(String(piece.id))!
+    return reaches(
+      piece.pts,
+      (node) => drained(way, node),
+      ground,
+      (node) => shared.has(node),
+    ).map(({ pts, size }) => ({ ...piece, ...size, pts }))
   })
 }
 

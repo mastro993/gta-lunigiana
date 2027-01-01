@@ -4,6 +4,7 @@ import { test } from "node:test"
 
 import { burned, catchments, type Inflow, landBits } from "../catchment.ts"
 import type { Profile } from "../profile-fit.ts"
+import type { Stream } from "../share-water.ts"
 import type { Grid } from "../terrain.ts"
 
 /** A 4 m grid over 400 × 160 m falling 2 % to the east, and a polyline sampled every 2 m on its surface less 0.5 m. */
@@ -19,6 +20,9 @@ const grid: Grid = {
   ay: 0,
   z: Float64Array.from({ length: cols * rows }, (_, n) => 100 - 0.02 * 4 * (n % cols)),
 }
+/** Streams 4 m wide through these OSM vertices, with no name. */
+const streams = (...ids: ReadonlyArray<Stream["ids"]>): Array<Stream> =>
+  ids.map((through) => ({ ids: through, w: 4 }))
 /** A polyline sampled every 2 m, its surface `surface` there (the plane above less 0.5 m when not given). */
 const profile = (
   pts: ReadonlyArray<readonly [number, number]>,
@@ -44,7 +48,8 @@ const profile = (
   return { x, y, s, z: Float64Array.from(x, (xi, k) => surface(xi, y[k]!)), vertexSample }
 }
 
-// Regression: each arm of a braid carried the whole river's area from the fork, so the rejoin added them up, doubling it.
+// Regression: each arm of a braid carried the whole river's area from the fork, so the rejoin added them up, doubling it. Then
+// they shared it, but the arm D8 runs down read all of it there, so the rejoin had one and a half rivers.
 test("catchments: a river's arms share its area at a fork and add up to it again where they rejoin", () => {
   const wp = [
     profile([
@@ -66,20 +71,22 @@ test("catchments: a river's arms share its area at a fork and add up to it again
       [392, 80],
     ]),
   ]
-  const ids = [
+  const braid = streams(
     ["source", "fork"],
     ["fork", "north", "rejoin"],
     ["fork", "south", "rejoin"],
     ["rejoin", "mouth"],
-  ]
+  )
   const [above, north, south, below] = catchments(
     { ...grid, z: Float64Array.from(grid.z) },
     wp,
-    ids,
+    braid,
+    undefined,
+    [{ x: 0, y: 80, km2: 50, along: [wp[0]!] }],
   )
   const into = above!.at(-1)!,
     out = below![0]!
-  assert.ok(into > 0, "the river above drains its hillside")
+  assert.ok(into > 50, "the river above brings its 50 km²")
   assert.ok(Math.abs(north![0]! + south![0]! - into) < 1e-9, "the arms share what comes down")
   // Below the rejoin: what came down to the fork once, and what each arm gathered on its way.
   const gathered = north!.at(-1)! - north![0]! + (south!.at(-1)! - south![0]!)
@@ -87,6 +94,8 @@ test("catchments: a river's arms share its area at a fork and add up to it again
     Math.abs(out - (into + gathered)) < 1e-9,
     `${out} km² below the rejoin against ${into} + ${gathered}`,
   )
+  const hillside = (400 * 160) / 1e6
+  assert.ok(out < 50 + hillside, `${out} km² below the rejoin, of 50 and the grid's ${hillside}`)
 })
 
 test("catchments fills and routes a grid of flats and pits to the same areas as before", () => {
@@ -114,10 +123,7 @@ test("catchments fills and routes a grid of flats and pits to the same areas as 
       [120, 90],
     ]),
   ]
-  const areas = catchments(g, wp, [
-    ["a", "b", "c"],
-    ["d", "b"],
-  ])
+  const areas = catchments(g, wp, streams(["a", "b", "c"], ["d", "b"]))
   // The grid ends as each node's upstream area, which the fill decides through the routing: the
   // same areas as the grid of their own the build allocated before (1f425d940e4a6bd8 pinned the
   // fill and the samples' areas then).
@@ -158,7 +164,7 @@ test("catchments: an unlisted tile's nodes are outlets, as the box's edge is: th
         (x, y) => plane(x, y) - 0.5,
       ),
     ]
-    const [area] = catchments(g, wp, [["source", "mouth"]], mask && landBits(mask))
+    const [area] = catchments(g, wp, streams(["source", "mouth"]), mask && landBits(mask))
     return { area: area!, nodes: g.z.filter((_, n) => listed[n] === 1) }
   }
   const masked = run(undefined, listed)
@@ -198,15 +204,12 @@ test("catchments: a river cut short of the grid's edge drains on down the water 
     ],
     (x) => 100.5 - 0.02 * x,
   )
-  const ids = [
-    ["head", "a", "n1", "s1", "n2", "s2", "b", undefined],
-    ["a", "b"],
-  ]
+  const pieces = streams(["head", "a", "n1", "s1", "n2", "s2", "b", undefined], ["a", "b"])
   const run = (beyond: ReadonlyArray<Profile>) =>
     catchments(
       { ...grid, z: Float64Array.from(grid.z) },
       [river, side],
-      ids,
+      pieces,
       undefined,
       [{ x: 0, y: 80, km2: 50, along: [river] }],
       beyond,
@@ -246,11 +249,7 @@ test("catchments: water coming in at the grid's edge is no outlet for the water 
   const [a, t, b] = catchments(
     { ...grid, z: Float64Array.from(grid.z) },
     [above, tributary, below],
-    [
-      ["head", "c"],
-      [undefined, "c"],
-      ["c", undefined],
-    ],
+    streams(["head", "c"], [undefined, "c"], ["c", undefined]),
     undefined,
     [{ x: 0, y: 80, km2: 50, along: [above] }],
   )
@@ -278,7 +277,7 @@ test("catchments: an inflow comes in down its stream where it crosses a notch's 
     catchments(
       { ...grid, z: Float64Array.from(grid.z) },
       [stream],
-      [["head", "mouth"]],
+      streams(["head", "mouth"]),
       landBits(listed),
       inflows,
     )[0]!
@@ -326,7 +325,7 @@ test("catchments: the sea's nodes left out are outlets: its ground is never read
       ],
       (x, y) => plain(x, y) - 0.5,
     )
-    return catchments(g, [river], [["source", "mouth"]], mask && landBits(mask))[0]!
+    return catchments(g, [river], streams(["source", "mouth"]), mask && landBits(mask))[0]!
   }
   const outlets = Uint8Array.from({ length: cols * rows }, (_, n) => (atSea(n) ? 0 : 1))
   const sea = run(2.5, outlets)

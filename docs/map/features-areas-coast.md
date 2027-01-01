@@ -56,7 +56,7 @@ lay-bys and station forecourts (most of the map's `paved` areas).
 
 ## The sea and the shore
 
-**The sea and the shore** (issue #13; `coast.ts`, `shore.ts`): the sea from OSM's coastline, the
+**The sea and the shore** (issue #13; `coast.ts`, `beach-coast.ts`, `shore.ts`): the sea from OSM's coastline, the
 beaches by their material, the piers and the breakwaters. Lunigiana's coast part's extract holds
 the coastline, the beaches, the piers and the breakwaters; Cesena's holds none, so its map has no
 sea.
@@ -81,6 +81,16 @@ sea.
   of it as a hole (`holedSea`), dry rock with no sea painted, carved, drawn or swum over it: the
   reef at (−10106, −12503), 1,050 m². A water body of the land cover that overlaps the sea is
   dropped, as one OSM draws is.
+- **The coastline round the beaches** (`aroundBeaches`): OSM's coastline is older than the beaches of
+  Regione Liguria's Spiagge, drawn on AGEA's 2022 photo, and ran inland of the sand at Fiumaretta,
+  of Bocca di Magra's northern beach and of two coves under Montemarcello, so the sea covered them.
+  Where a Spiagge polygon of sand or pebbles reaches `BEACH_OUT`, 12 m, or more past the coastline
+  at its widest, the line follows that beach's seaward edge instead, from where the line enters the
+  beach to where it next leaves it, and joins a beach whose ends stand a few metres off it with no
+  inlet behind. All the build reads off the line moves with it: the sea's areas and floor, the
+  beach face and the shore walls. A narrower strip stays sea: along Marinella the two lines lie up
+  to 11.3 m apart, and the photo shows the waves' wash between them. OSM's own beach outlines move
+  nothing: the one under Montemarcello runs out over the surf.
 - **The beaches**: OSM's `natural=beach`, `sand` and `dune` closed ways and multipolygons (no
   building, no `area=no`) are `sand` (cover byte 28, and the surface `sand`:
   [gameplay.md](../gameplay/driving.md#the-body)), `pebble` or `rock` (`beachKind`): Spiagge's material where
@@ -125,5 +135,5 @@ sea.
   breakwater, a rocky shore, a promenade or a car park leaves them theirs: drawn over them, OSM's
   and Spiagge's beaches took groyne, breakwater, paved, car park and residential cells. The
   rivers, the lakes and a river's gravel bars come after it, and the sea last, over every beach
-  that reaches into it, so the shore drawn is OSM's coastline; a river line's gravel bank paints
+  that reaches into it, so the shore drawn is the coastline as led round the beaches; a river line's gravel bank paints
   over no water area, the sea's included.

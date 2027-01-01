@@ -3,6 +3,7 @@
 // of each water profile.
 import { collect } from "./collect.ts"
 import type { Profile } from "./profile-fit.ts"
+import { shareWater, type Stream } from "./share-water.ts"
 import { anchorNode, type Grid } from "./terrain.ts"
 
 /** How far (m) the water's samples are burned under the terrain, so D8 follows the mapped water, not the 4 m grid's guess. */
@@ -201,9 +202,7 @@ const INSET = 12
 /**
  * Upstream area (km²) at every sample of each profile in `wp`, from grid `g` before carving, whose
  * nodes it takes for its own (the water burned in, the pits filled, then each node's upstream area,
- * km²); `ids`
- * holds each profile's OSM vertex ids, where pieces meet. The
- * water is burned in BURN m under its own profile, the grid filled so every node drains (its edge
+ * km²), carried down `streams`, each profile's (share-water.ts). The water is burned in BURN m under its own profile, the grid filled so every node drains (its edge
  * the outlet), each node routed to its steepest lower neighbour (D8) and the 4 m cells accumulated
  * downstream. Area flowing in from beyond the grid counts only as `inflows` give it, carried down
  * from where each stream comes in like their own. A node `land` does not mark (one no listed
@@ -219,7 +218,7 @@ const INSET = 12
 export const catchments = (
   g: Grid,
   wp: ReadonlyArray<Profile>,
-  ids: ReadonlyArray<ReadonlyArray<string | undefined>>,
+  streams: ReadonlyArray<Stream>,
   land?: Uint32Array,
   inflows: ReadonlyArray<Inflow> = [],
   beyond: ReadonlyArray<Profile> = [],
@@ -396,52 +395,22 @@ export const catchments = (
       }
     return true
   }
-  // Each piece starts with what the pieces ending where it begins bring (a confluence adds them up, a
-  // fork shares them among its arms),
-  // then reads the most its own clear burned nodes around each sample gather (D8 may cut a bend's
-  // corner past a sample's node), never less than upstream; the last sample keeps what came down to
-  // it (a confluence is the receiving water's).
-  const out: Array<Float64Array | undefined> = wp.map(() => undefined)
-  // The pieces ending at each node (not a loop on it), in order, and how many start there.
-  const endAt = new Map<string, Array<number>>(),
-    starts = new Map<string, number>()
-  ids.forEach((v, u) => {
-    const a = v[0],
-      b = v.at(-1)
-    if (b !== undefined && a !== b) endAt.set(b, [...(endAt.get(b) ?? []), u])
-    if (a !== undefined) starts.set(a, (starts.get(a) ?? 0) + 1)
-  })
-  const solve = (w: number): Float64Array => {
-    const known = out[w]
-    if (known !== undefined) return known
-    const p = wp[w]!,
-      start = ids[w]![0]
-    const result = new Float64Array(p.x.length)
-    out[w] = result // a loop of pieces reads zeros rather than recursing for ever
-    // What comes down to its start, shared among the arms that leave it (a braid's rejoin adds them up again).
-    let carried = 0
-    if (start !== undefined) {
-      for (const u of endAt.get(start) ?? []) if (u !== w) carried += solve(u).at(-1)!
-      carried /= starts.get(start)!
-    }
-    for (let k = 0; k < p.x.length; k++) {
-      let most = k > 0 ? result[k - 1]! : carried
-      if (k === 0 || k < p.x.length - 1) {
-        const c = nodeOf(p.x[k]!, p.y[k]!),
-          ci = c % cols,
-          cj = (c - ci) / cols
-        for (let dj = -1; dj <= 1; dj++)
-          for (let di = -1; di <= 1; di++) {
-            const i = ci + di,
-              j = cj + dj
-            if (i < 0 || j < 0 || i >= cols || j >= rows) continue
-            const n = j * cols + i
-            if (owner.get(n) === w && clear(n, w)) most = Math.max(most, area[n]!)
-          }
+  // What D8 gathers at sample `k` of water `w`: the most of its clear burned nodes round it (D8 may
+  // cut a bend's corner past a sample's node).
+  const gathered = (w: number, k: number): number => {
+    const c = nodeOf(wp[w]!.x[k]!, wp[w]!.y[k]!),
+      ci = c % cols,
+      cj = (c - ci) / cols
+    let most = 0
+    for (let dj = -1; dj <= 1; dj++)
+      for (let di = -1; di <= 1; di++) {
+        const i = ci + di,
+          j = cj + dj
+        if (i < 0 || j < 0 || i >= cols || j >= rows) continue
+        const n = j * cols + i
+        if (owner.get(n) === w && clear(n, w)) most = Math.max(most, area[n]!)
       }
-      result[k] = most
-    }
-    return result
+    return most
   }
-  return wp.map((_, w) => solve(w))
+  return shareWater(streams, wp, gathered)
 }

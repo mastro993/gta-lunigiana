@@ -23,21 +23,45 @@ and evening groups keep as clear of them ([What people do by the
 hour](population-people.md#what-people-do-by-the-hour)): the verge of Monzone's Piazza della
 Liberazione passes within 2 m of its platform.
 
-A station gets passengers only if a train's doors open there and its platform has a way off to the
-street (`exitOf`): along the platform, 3.9 m off the centreline, to a way point, and from there in a
-straight line to the verge of a walk edge whose middle lies within 80 m (`EXIT_REACH`), the shortest
-such way. Both legs are walks (`walks`), the first from every door of a train stopped there running
-either way: a person's width clear of walk walls, with no step over 1 m (`CLIMB`; the platforms'
-edges on the ways off are 0.72 m at most) and 1.8 m or more off every track on their level
-(`TRACK_CLEAR`), one on a bridge beside the platform too. A waiting spot has such a walk to its
-nearest door as well. The way off is worked out the first time a station is asked, within about 31
-ms, and kept. Monzone's leads onto Piazza della Liberazione.
+A waiting spot has a walk (`walks`) to its nearest door: a person's width clear of walk walls and
+[stairheads](#stairheads), with no step over 1 m (`CLIMB`; the platforms' edges on the ways off are
+0.72 m at most) and 1.8 m or more off every track on its level (`TRACK_CLEAR`), one on a bridge
+beside the platform too.
 
-Of the 39 stations (a station counts once for each line calling at it), 20 have a way off. The 19
-without are Gragnola (its walkway), Santo Stefano di Magra on its four lines, Aulla Lunigiana on all
-but the Lucca–Aulla, Vezzano Ligure on three of its four (island platforms reached by a subway),
-Sarzana on its four (the straight way leads over the next track and off a bridge), Arcola on both
-(1.9 m drops off its platform) and Pontremoli on line 2 (a wall along its platform).
+## The way off the platform
+
+A station gets passengers only if a train's doors open there and each door has a way off the
+platform (`exitsOf`), which is two walks: along the platform to a way point, and from there
+
+- **to the street**, where one way serves every door: the way point 3.9 m off the centreline (one
+  every 5 m, or up to 2 m beside it where the platform is too narrow there, as
+  Villafranca-Bagnone's is but for 3 m: `EXIT_TRIES`), then a straight line to the verge of a walk
+  edge whose middle lies within 80 m (`EXIT_REACH`), the shortest such way. Monzone's leads onto
+  Piazza della Liberazione;
+- else **down the stairs** into the subway: 2 m before the mouth of the nearest stairhead the door
+  has a walk to, then 3 m in (`DOWN`), where its roof hides all but their legs, and they are gone;
+- else to the street by **a way of the door's own**: Arcola's platform is cut in two between a
+  train's doors by the ramp of its subway, 1.4–1.8 m down, and each half has a path.
+
+Of the 39 stations (a station counts once for each line calling at it), 37 have a way off: 22 to the
+street, and 15 down the stairs, those on platforms between two tracks or behind one: Sarzana, Aulla
+Lunigiana but for the Lucca–Aulla, and Santo Stefano di Magra on four lines each, and Vezzano Ligure
+on three of its four. The two without are Gragnola (its walkway) and Pontremoli on line 2 (a wall
+along its platform). The ways off are worked out the first time a station is asked, within about
+60 ms, and kept.
+
+### Stairheads
+
+A stairhead (`rail/stairheads.ts`) is a small roofed shelter over the top of a subway's stairs, 4.5 m
+long and 1.8 m wide, open at its mouth ([how it is
+drawn](../architecture/render-rail.md#stairheads)). The map lays a station's steps flat on its
+platform, with no stairwell in it and no subway anyone walks under it, so nobody is followed below the
+roof. One stands at each of the steps the map lays on a platform trains call at, from their top down to
+a tunnel for people, moved across to the middle of the platform: Sarzana's, two at Vezzano Ligure, two
+at Pontremoli and one at Aulla's platform by the building. A platform between two tracks trains call on
+with no such steps gets two back to back, their mouths 11 m either side of where the trains stop
+(`APART`), each before a door: Santo Stefano di Magra's, whose subway the map lacks, and Aulla's other
+platform, whose steps lie behind a pit the map's build cuts at their foot.
 
 ## How many
 
@@ -90,9 +114,10 @@ begins) whose middle lies within 140 m of the player, as many as would wait ther
 step out at its doors (`alight`), taking turns, one behind the other 0.8 m apart (`QUEUE`), a little
 to either side. They are passengers `leaving` the station: they walk along the platform to the way
 off's way point, from there to the street's verge, then on as walkers, no longer passengers, along
-its walk edge either way (`onWayOff`). At Monzone, within a minute each walks the verge of Piazza
-della Liberazione. One stopped for 5 s, by someone standing in its way, goes on from where it is. A
-train dwelling at a new game's start opens no doors, so nobody gets off it.
+its walk edge either way (`onWayOff`), or into the stairhead, where they are gone. At Monzone, within
+a minute each walks the verge of Piazza della Liberazione. One stopped for 5 s, by someone standing
+in its way, goes on from where it is. A train dwelling at a new game's start opens no doors, so
+nobody gets off it.
 
 ## No train, and the player's train
 
@@ -108,15 +133,21 @@ Waiting, boarding and getting off rank with walking (`RANK`), so any stimulus ta
 like walking they last until something changes them, never until a step (`LASTING`). A passenger
 whose reaction runs out waits again if it still stands on its platform, or, getting off, makes for
 the way off's way point again; carried off the platform (a flight runs along its route), it gives up
-and walks on as a walker. One knocked down waits no more: once up and calm it leaves as those
-getting off do.
+and walks on as a walker. At a station left by the stairs the streets lie across the tracks, so a
+passenger there never walks on: one in flight runs for the nearest stairs and down them, and one
+carried off the platform goes back to them. From between two stairheads, where no straight walk leads
+to a mouth, they go round one by its corners (`towardStairs`), and a runner brakes for each turn, so
+it never overruns the platform. One knocked down waits no more: once
+up and calm it leaves as those getting off do.
 
 ## Limits
 
 - After the first fill a platform fills only while out of view, as the streets do: a player
   waiting on it sees nobody come, and those who board are replaced only once the player has gone.
-- Nobody waits for, or gets off, a train at the 19 stations without a way off: a way off is two
-  straight walks, so one round a corner, by stairs or through a subway is not found.
+- Nobody waits for, or gets off, a train at Gragnola, whose trains call along a walkway, nor on
+  Pontremoli's line 2, where a wall along the platform cuts a train's doors off.
+- A stairhead stops nobody, as the canopies' posts and the lamps don't: the player walks through its
+  walls, and stands on its stairs as on the platform. Passengers walk round it.
 - In `setup` a passenger's spot keeps clear only of the other passengers: the people `FillPeople`
   brings out are not in the world yet. Any two who overlap step apart (`Contacts`).
 - Passengers never change lines or walk to the platform from the street: they come out on it and

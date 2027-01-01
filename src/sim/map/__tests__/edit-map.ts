@@ -15,7 +15,7 @@ import { placement } from "../../../tools/placement.ts"
 import { partOf } from "../../../tools/region.ts"
 import { buildingCentre } from "../building-centre.ts"
 import { decodeMap, encodeMap } from "../format/global-file.ts"
-import { decodeTile, relineTile, type TileVectors } from "../format/tile-file.ts"
+import { decodeTile, encodeTile, type TileVectors } from "../format/tile-file.ts"
 import type { FarmEntry, Lamp, MonzoneMap } from "../index.ts"
 import { tileKey, tileRange } from "../kinds.ts"
 import { MAP_URL, provideMap, readMapFile } from "../source.ts"
@@ -121,7 +121,8 @@ const rehomed = (map: MonzoneMap, listed: MonzoneMap["tiles"], notch: MonzoneMap
       writeFileSync(
         out,
         gzipSync(
-          relineTile(readMapFile(file), {
+          encodeTile({
+            ...tile,
             vectors: { ...tile.vectors, buildings: { ids, items: ids.map((id) => byId.get(id)!) } },
             farms: [...farms.values()].sort((a, b) => a.building - b.building),
             lamps: {
@@ -135,7 +136,7 @@ const rehomed = (map: MonzoneMap, listed: MonzoneMap["tiles"], notch: MonzoneMap
                 .sort(([a], [b]) => a - b)
                 .map(([, lamp]) => lamp),
             },
-          }),
+          }).file,
         ),
       )
     }

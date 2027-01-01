@@ -68,7 +68,7 @@ lines.
 
 | Read | For |
 |---|---|
-| [Sources: OSM and the surveys](map/sources-surveys.md) | OSM extracts, the CTR, DBT and NC5 adapters, the dated footprints |
+| [Sources: OSM and the surveys](map/sources-surveys.md) | OSM extracts, the CTR, DBT and NC5 adapters, the dated footprints, the census of 2011 |
 | [Sources: terrain, beaches and sea floor](map/sources-terrain.md) | LiDAR, the fallback chain past it, beaches, isobaths |
 | [Sources: land cover and trees](map/sources-land-cover.md) | the UCS land cover, the canopy's sources, the forest inventories |
 | [Sources: fetching them](map/sources-fetching.md) | what `fetch-rt` and `fetch-lig` download and how, the canopy's chain, hydrology figures, sources used only to verify |
@@ -82,8 +82,8 @@ lines.
 |---|---|
 | [Pipeline](map/pipeline.md) | the build's phases in order, what each lets go, and its memory |
 | [Features: roads, rail, barriers, POIs](map/features-roads.md) | which OSM ways and nodes become roads, rail, barriers, POIs and bus stops |
-| [Features: water widths](map/features-water-widths.md) | which watercourses are kept, and each river's width, bed and depth by hand table |
-| [Features: how the water is measured](map/features-water.md) | the measurements behind the coast's, plains' and rivers' widths, and river polygons |
+| [Features: water widths](map/features-water-widths.md) | which watercourses are kept, and each river's width, bed and depth, by reach or by class |
+| [Features: how the water is measured](map/features-water.md) | the widths and beds read on the orthophotos and the NC5, which the rivers' are judged against |
 | [Features: buildings](map/features-buildings.md) | which survey wins, building ids, heights, stone cores, looks |
 | [Features: areas, the sea and the shore](map/features-areas-coast.md) | landuse and other areas, the coastline, beaches, breakwaters |
 | [Features: pistes and lifts](map/features-ski.md) | the Zum Zeri ski area |
@@ -103,7 +103,7 @@ lines.
 | [Walls under the decks](map/walls-under-decks.md) | what stops walkers and cars coming up through a bridge's deck |
 | [Road graph, trees and spawns](map/graph-trees-spawns.md) | the graph's nodes and edges, how trees are scattered, the spawn and parked spots |
 | [Districts](map/districts.md) | the hand-placed and fitted district discs and their names |
-| [Building types](map/building-types.md) | how each building gets its type, sign and age |
+| [Building types](map/building-types.md) | how each building gets its type, sign, age and floors |
 
 ### The file format
 

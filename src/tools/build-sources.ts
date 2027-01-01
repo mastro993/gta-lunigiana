@@ -10,8 +10,10 @@ import { join } from "node:path"
 import type { Area, Barrier } from "../sim/map/index.ts"
 import { isWaterArea, TILE } from "../sim/map/kinds.ts"
 import { nameFromAddresses } from "./addresses.ts"
+import { aroundBeaches } from "./beach-coast.ts"
 import { uncarvedGrid } from "./build-grid.ts"
 import { extractBuildings } from "./building-features.ts"
+import { readCensus } from "./census.ts"
 import { lifted } from "./chains.ts"
 import { cityWalls } from "./city-walls.ts"
 import { coastIndex, coastLines, seaAreas, shoreLines } from "./coast.ts"
@@ -36,6 +38,7 @@ import {
   extractWater,
 } from "./features.ts"
 import { centroid, flatLine, pointInRing, r1, type V } from "./geometry.ts"
+import { inListed } from "./grid-tiles.ts"
 import { clipBuildings } from "./house-walls.ts"
 import { indoorEnds } from "./indoor-ends.ts"
 import { builtNear, extractLifts, liftCuts, liftLines } from "./lifts.ts"
@@ -51,6 +54,7 @@ import { onLine } from "./railway.ts"
 import { readReach } from "./reach.ts"
 import {
   REGION,
+  censusPath,
   dtmDir,
   inputParts,
   osmFiles,
@@ -119,13 +123,13 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   // Every part's extract, merged by id (fetch-osm writes one a part).
   const osm = readOsms(osmFiles(REGION).map((file) => join(root, file)))
   // Liguria's beaches (Spiagge), where a part's sources hold them; the shore; and the sea, closed
-  // from OSM's coastline over each listed tile (none where the extracts hold no coastline), the
-  // breakwaters off the beach cut out of it.
+  // from OSM's coastline, led round the beaches it cuts through, over each listed tile (none where
+  // the extracts hold no coastline), the breakwaters off the beach cut out of it.
   const ligFiles = (name: string) =>
     lig.map((dir) => join(dir, name)).filter((file) => existsSync(file))
   const beaches = readPolygons(ligFiles("spiagge.json.gz"))
   const shore = extractShore(osm, beaches)
-  const coast = coastLines(osm),
+  const coast = aroundBeaches(coastLines(osm), beaches),
     sea = holedSea(seaAreas(coast, tileBoxes()), shore.raised)
   const { survey, ctr2019 } = lunigiana
     ? readSurveys(join(root, "data/raw/rt"), lig, undefined, readReach())
@@ -285,7 +289,7 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   // the catchments burn its water, so a river the outline cuts drains on down it (catchment.ts).
   const beyond = {
     roads: extractRoads(osm, clipBeyond),
-    water: extractWater(osm, dem.at, clipBeyond, openCulvert),
+    water: extractWater(osm, dem.at, clipBeyond, openCulvert, inListed()),
     rail: extractRail(osm, clipBeyond),
     buildings: buildingsBeyond,
   }
@@ -308,6 +312,8 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
     /** The roads moved off the track beside them (`moveOffTrack`). */
     offTrack,
     buildings,
+    /** What the census of 2011 counted of each section's homes: Liguria's or Emilia-Romagna's (census.ts). */
+    census: readCensus(join(root, censusPath(REGION))),
     barriers,
     pois,
     busStops: extractBusStops(osm),

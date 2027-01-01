@@ -2,7 +2,7 @@
  * Running water as heard from a point: rivers and streams as incoherent line sources (`lineLevel`),
  * fountains and the Cascata di Equi as point sources. Loudness per reach at the rivers' usual flow
  * comes from the water's width (the bigger rivers carry more) and its grade smoothed over ±40 m
- * (rapids against calm reaches), calibrated at 2 m from the bank: the Torrente Lucido ≈ 70 dB(A) in
+ * (rapids against calm reaches), calibrated at 2 m from the bank: a 14 m river ≈ 70 dB(A) in
  * rapids and ≈ 62 on calm reaches, the 8 m torrents ≈ 64, the 4 m named streams ≈ 55, the unnamed
  * 2 m gullies ≈ 40. What the rivers carry moves every reach and the Cascata alike, 10 dB a decade
  * (`spateDb`); the fountains run from springs and mains, not the rivers. The reaches come from the
@@ -27,7 +27,7 @@ export interface WaterHeard {
   /** Stable per body: the river's name (its pieces merged), or the piece's or fountain's id. */
   readonly key: string
   readonly body: "fountain" | "stream" | "river"
-  /** 0 (trickle) … 1 (the Lucido in rapids). */
+  /** 0 (trickle) … 1 (a 14 m river in rapids). */
   readonly flow: number
   readonly level: number
   readonly x: number
@@ -55,7 +55,7 @@ const POWER: ReadonlyArray<readonly [number, number]> = [
 const CALM = 0.01,
   RAPIDS = 0.06,
   RAPIDS_DB = 8
-/** Flow is the width relative to the Lucido's, `CALM_FLOW` of it on calm reaches. */
+/** Flow is the width relative to a 14 m river's, `CALM_FLOW` of it on calm reaches. */
 const WIDEST = 14,
   CALM_FLOW = 0.4
 /** Fountains, taps and the lavoir, dB(A) at 1 m. */

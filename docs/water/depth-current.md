@@ -8,9 +8,9 @@ follow from the discharge per km², q.
 **Catchments** (`src/tools/catchment.ts`): the map build burns the water's profiles 100 m into the
 4 m terrain grid, fills it (priority-flood with an epsilon, Barnes et al. 2014), routes each node
 to its steepest lower neighbour (D8) and accumulates the 4 m cells downstream. Each piece starts
-with what the pieces ending where it begins bring (a confluence adds them up, a fork shares them
-among its arms, so a braid's rejoin adds back to the whole), and each vertex keeps the most its
-own burned nodes gather within a node of it, never less than upstream (`Water.area`, km²). Nodes
+with what the pieces ending where it begins bring, and each vertex keeps the most its own burned
+nodes gather within a node of it, never less than upstream but past a fork, whose arms share the
+river ([Forks](#forks); `Water.area`, km²). Nodes
 within two of another water's are left out, and a piece's last vertex keeps what came down to it:
 D8 may route the water it joins through a tail running beside it. The grid's edge is the outlet,
 and so is every node no listed map tile holds (an L-shaped region's notch, which the build reads
@@ -29,6 +29,23 @@ own area's share of the gauge's flow. The Bardine joins the Aulella below the ga
 nothing of the gauge's flow. `water.map-test.ts` holds the Aulella and its tributaries' areas to a
 D8 on the 10 m DTM, each within a tolerance (the list is in
 [The checks on the catchments](../map/water-carving.md#the-checks-on-the-catchments)).
+
+## Forks
+
+The arms of a fork share the river by their widths and bring it back whole where they meet
+(`shareWater` in `src/tools/share-water.ts`). D8 sends all of a river down one arm and none down the
+others, so what it gathers on an arm is corrected by what that arm has more or less than its share,
+and where the arms meet the corrections cancel. By width, as a flow's depth goes with the water per
+metre of width, the arms stand about as deep as each other and a 2 m side arm takes little of a 9 m
+river. The arm D8 ran down is the one that gathers the most along the first stretch of it that can
+be read, above the rejoin: an arm of a few metres lies too near the others to be read itself.
+
+Arms are the pieces that start where another ends, and a piece that leaves a river whose line runs
+on and meets it again, where it has the river's name or D8 sent the river down it (two unnamed side
+arms of the Savio). Where the two never meet the river keeps its water and the piece what it
+gathers: OSM stops the Uso's line at Bellaria 9 m short of its next piece, and a share left on it
+would be lost to the 3.5 km below. Any other piece that leaves a river running on is a mill's or a
+ditch's and brings none of its water, as in the widths by reach (`upstreamKm` in `water-sizes.ts`).
 
 ## The Magra's and the Taverone's heads
 
@@ -212,11 +229,11 @@ MB once every tile was dropped.
 
 **A river polygon's flow width** (`Water.span`, `src/tools/water-span.ts`, issue #21): the depth and
 the current of a waterway where it runs in a river polygon follow the polygon's width, not the
-line's `w`, which is one number a way. The Magra is one OSM way of 25 m from Aulla to the sea and
-carries close to 1,700 km² into an estuary 124–340 m across (OSM relation 21151807): a spate (0.6
-m³/s per km²) stood 5.46 m deep there over a bed of −1.3 m, flooded the Ponte della Colombiera 162856704
-(deck 1.5–2.6 m), the service bridge 205066208 and 19 boardwalks over the marsh, and left Sarzana's
-footbridge 93746068 0.11 m under the water. The build gives each vertex of a waterway inside a
+line's `w`, which is 25 m at most. The Magra carries close to 1,700 km² into an estuary 124–340 m
+across (OSM relation 21151807): a spate (0.6 m³/s per km²) stood 5.46 m deep there over a bed of
+−1.3 m, flooded the Ponte della Colombiera 162856704 (deck 1.5–2.6 m), the service bridge 205066208
+and 19 boardwalks over the marsh, and left Sarzana's footbridge 93746068 0.11 m under the water.
+The build gives each vertex of a waterway inside a
 river polygon the polygon's width there, `max(w, width)` to 0.1 m, in a table per vertex that
 `channelOf` reads for the depth (`w` in the stage's `(ROUGH·area/(w·S^GRADE))^STAGE` becomes the
 vertex's) and the speed (the discharge over the width and the depth), and `bedOf` for the flood
@@ -260,7 +277,7 @@ by the Solco di Equi is 1.5 m deep in its middle, the Bozzetti pond 0.5 m, Lago 
 over the sea floor the map build carves from Regione Liguria's survey of it, 9.60 m deep at the
 median of the retired coast test region's sea cells and 16.0 m at most
 ([The sea floor](../map/water-areas.md#the-sea-floor)), its edge
-OSM's coastline ([The sea and the shore](../map/features-areas-coast.md#the-sea-and-the-shore)). The build cuts it into a piece per
+OSM's coastline, led round the beaches it cuts ([The sea and the shore](../map/features-areas-coast.md#the-sea-and-the-shore)). The build cuts it into a piece per
 tile, each the tile's square cut to the map's bounds, so a piece's ring runs along tile lines and
 bounds where the sea goes on: those edges are cuts, not shore (an edge along x or y = k × 2000 m,
 or along the bounds; `isCut` in `banks.ts`, for any still water: the L test region's bounds cut
@@ -292,9 +309,9 @@ coastal plain, beds under 0 m too, stand at 0 m.
 
 | Where | at 1 m³/s (Soliera) | 9 m³/s, the mean | 21 m³/s | 125 m³/s, a spate |
 |---|---|---|---|---|
-| Torrente Lucido below Monzone station (34.8 km², 14 m, 1.9 %) | 0.07 m, 0.18 m/s | 0.22 m, 0.46 m/s | 0.36 m, 0.69 m/s | 0.96 m, 1.55 m/s |
-| Torrente Aulella at Gragnola, above the Lucido's mouth (59.6 km², 12 m, 1.1 %) | 0.10 m, 0.23 m/s | 0.35 m, 0.62 m/s | 0.55 m, 0.91 m/s | 1.46 m, 2.04 m/s |
-| Torrente Caldanella at Equi (10.9 km², 8 m, 2.3 %) | 0.05 m, 0.14 m/s | 0.16 m, 0.35 m/s | 0.26 m, 0.53 m/s | 0.69 m, 1.19 m/s |
+| Torrente Lucido below Monzone station (34.8 km², 11 m, 1.9 %) | 0.08 m, 0.19 m/s | 0.26 m, 0.52 m/s | 0.41 m, 0.77 m/s | 1.10 m, 1.72 m/s |
+| Torrente Aulella above Gragnola (59.5 km², 9 m, 0.3 %) | 0.13 m, 0.24 m/s | 0.44 m, 0.65 m/s | 0.70 m, 0.95 m/s | 1.86 m, 2.13 m/s |
+| Torrente Caldanella at Equi (10.9 km², 6 m, 0.6 %) | 0.06 m, 0.14 m/s | 0.21 m, 0.38 m/s | 0.33 m, 0.56 m/s | 0.87 m, 1.25 m/s |
 
 At the mean flow nearly all of the 2 m and 4 m streams carry water (a catchment over 0 km²); the
 rest are headwater gullies, dry as real ones are.

@@ -74,7 +74,7 @@
 - **The flow width of a river polygon's waterways** (`water-span.ts`, issue #21): the depth and the
   current of the game's water read, at each vertex of a waterway inside a river polygon, the
   polygon's width there where it exceeds `w` (`Water.span`, to 0.1 m, none for a piece with no
-  vertex widened), so the Magra, one OSM way of 25 m from Aulla to the sea, carries its estuary's
+  vertex widened), so the Magra, a line of 25 m at most, carries its estuary's
   water at the polygon's width and not the line's: at the line's, a spate (0.6 m³/s per km²) stood
   5.46 m deep over a bed of −1.3 m at the Ponte della Colombiera and flooded its deck
   (`water.map-test.ts` holds the estuary's spate 1.5–2.8 m deep, under 1.5 m a.s.l.). The carve and
@@ -110,7 +110,7 @@
   (`sea-checks.ts`, shared with `coast-sea.map-test.ts`): every node under 0 m but where the shore
   holds it: at the coastline, where the beach face rounds to 0 m, and where a breakwater's or a
   pier's area raises it (the harbour of La Spezia holds several). The check measures the distance
-  from the coastline on OSM's whole coastline (`shoreEdges`), not on the sea rings, which the tiles
+  from the coastline on the whole coastline the build reads (`shoreEdges`), not on the sea rings, which the tiles
   cut: the node (−24000, −6840) on the last tile's side stands 0.8 m from the crossing along the side
   and 0.6 m from the line that goes on beyond it, and rounds to 0 m. The coast of the strip is OSM's
   whole: `fetch-rt sarzana` read it from Sarzana's own extract, which holds the same
@@ -144,7 +144,8 @@
   inside a sea area (filled from the anchor, so a node comes out the same in every window that holds
   it) to the floor at its point (`seaFloor`), node by node with no halo, before the lines, whose
   channels then cut through it; the shore's nodes are left as the terrain has them. A point reads
-  two kinds of contour. One is the shore line: OSM's coastline, islets included, less each segment
+  two kinds of contour. One is the shore line: OSM's coastline, led round the beaches it cuts
+  ([The sea and the shore](features-areas-coast.md#the-sea-and-the-shore)), islets included, less each segment
   whose land side (0.5 m off its middle) lies in a river or a lake, at the shoreface profile's depth
   for the point's own distance from it (`shoreLines` in `coast.ts`). That drops the closure across
   the Magra's mouth (way 1379669802, in the estuary's relation 21151807), which as shore line left a

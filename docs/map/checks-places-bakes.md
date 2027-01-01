@@ -5,17 +5,16 @@
 ### Trees
 
 - `src/tools/__tests__/trees.map-test.ts` (Lunigiana, Cesena and the L, through `tree-checks.ts`):
-  the trees against the canopy the map's frame reads (the pinned
-  canopy, from `data/raw`, on Lunigiana's frame, the flat one on the land cover the map draws
-  elsewhere), reading the built map and the rules' numbers and never the scatter. Every tree stands
-  on a canopy its kind may stand on (a wood's tree on 3 m or more, in a drawn grove 8 m or more;
-  an olive in a drawn grove on 1.5 m to under 8 m) and clear of what the map holds (the box's metre, the roads,
-  buildings, stream beds, rail, water areas, sand and pistes), and every treetop of the pinned
-  canopy at least 32 m inside the play area (the trees keep off the roads, water and rail beyond it
-  too, which the map leaves out) has a tree within 4 m or a higher treetop within 6 m (as high: one
-  first in id order). The map writes its lines on a 0.1 m lattice, a few centimetres off those the
-  build kept the trees off, so a tree is inside a clearance only 0.1 m past its edge, a treetop
-  checked lies 0.1 m clear of every one, and a rival counts short of that.
+  the trees against the pinned canopy of the map's frame, from `data/raw`, reading the built map and
+  the rules' numbers and never the scatter. Every tree stands on a canopy its kind may stand on (a
+  wood's tree on 3 m or more, in a drawn grove 8 m or more; an olive in a drawn grove on 1.5 m to
+  under 8 m) and clear of what the map holds (the box's metre, the roads, buildings, stream beds,
+  rail, water areas, sand and pistes), and every treetop of the pinned canopy at least 32 m inside
+  the play area (the trees keep off the roads, water and rail beyond it too, which the map leaves
+  out) has a tree within 4 m or a higher treetop within 6 m (as high: one first in id order). The
+  map writes its lines on a 0.1 m lattice, a few centimetres off those the build kept the trees off,
+  so a tree is inside a clearance only 0.1 m past its edge, a treetop checked lies 0.1 m clear of
+  every one, and a rival counts short of that.
 
 ### Residents, farms and names
 
@@ -186,9 +185,9 @@ puts each vector whole, with its index and the water's baked floor, in every til
 the halo of, joins them back and writes the vectors' counts and lattice corners; gives a vector by
 an unlisted tile to the listed tiles round it; refuses a road whose verge reaches past the halo and
 a tile from another build; and stamps each tile as `encodeTile` packs it with the build hash.
-`map-upgrade.test.ts` reads a version-15 build, written by the test with no forest types on the
-tiles' lines, as the same build of today's with none (`decodeUpgraded`), and checks that a
-version-14 build is refused.
+`map-upgrade.test.ts` reads a version-17 build, written by the test with every wall's coordinates in
+its tiles, as the same build of today's (`decodeUpgraded`), and checks that a version-16 build is
+refused.
 `terrain.test.ts` checks that `decimetre`, which rounds each node of a tile's window into the
 `Int16Array` the later phases and the cut read, throws for a height that does not fit int16
 decimetres (4000 m, −4000 m, 3276.75 m, NaN, infinity) instead of wrapping it, and that `sampleGrid`

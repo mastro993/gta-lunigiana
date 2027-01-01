@@ -20,7 +20,7 @@ each map, `pnpm map-diff`, the checks and the PR's headroom line.
   `src/sim/map/format/sections.ts`) rewrites the reader of the version before
   (`src/tools/map-upgrade.ts`, which `readWholeMap` calls) for the version it replaces, so `pnpm
   map-diff` still compares the build before with the new one, and drops the reader of the version
-  before that: no build of it is left to compare. Today it reads version 16 as one of 17. A change
+  before that: no build of it is left to compare. Today it reads version 17 as one of 18. A change
   to the shape of a baked table's entry (a mouth's new kind, or a field added, renamed or removed)
   is such a change, since a build before it would be read wrong; a change to which entries the bake
   gives, in the same shape, is a rebuild (`pnpm maps`) alone (the user's answer to issue
@@ -34,14 +34,11 @@ each map, `pnpm map-diff`, the checks and the PR's headroom line.
   the box, the outline, the extracts, the kinds of terrain seam, the names a fitted map leaves out)
   from `PARTS` and the region's geometry, or asserts the rule it guards, never a literal a part must
   re-pin; a literal stays only where a part's change is to be looked at first (the tunnels' counts).
-- **Hand tables**: place hand-made tables (`STONE_CORES`, `LANDMARKS`, `VILLAGES`, stream widths,
-  district discs, piste widths) on orthophotos and OSM nodes, with a comment saying how. A width by
-  reach, a threshold on a way's mean ground (each `…_BELOW` and `…_ABOVE` in `water-sizes.ts`) or on
-  the km of watercourse draining into it (the Taverone's, where a mean ground parts no branch from
-  the other), takes the ways either side of its threshold, the nearest on each branch it cuts, into
-  a widths test of `src/sim/map/__tests__/water.map-test.ts`: nothing else shows a typo in it, or a
-  rebuild or a new extract that moves a way across it (the Bardinello's gorge pair sits 1.3 and 1.7
-  m from its 267 m).
+- **Hand tables**: place hand-made tables (`STONE_CORES`, `LANDMARKS`, `VILLAGES`, the measured
+  watercourses, district discs, piste widths) on orthophotos and OSM nodes, with a comment saying
+  how. A stream's width needs no entry: the build measures it by reach
+  ([Width, bed half-width and depth](../map/features-water-widths.md#width-bed-half-width-and-depth)).
+  One whose channel the terrain does not show goes in `MEASURED` (`water-sizes.ts`).
 - **Raw inputs**: `data/raw` is pinned by `data/raw.lock.json`; `pnpm fetch-raw` restores it.
   Fetch again (`pnpm fetch-osm <part>`, `pnpm fetch-rt <part>`, `pnpm fetch-lig <part>`) only to
   change the inputs on purpose: OSM returns current edits, so the map moves. `pnpm pin-raw`

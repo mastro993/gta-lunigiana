@@ -6,6 +6,7 @@ import type { Breach } from "../breaches.ts"
 import type { Segment } from "../map/index.ts"
 import { meleeVelocity } from "../melee.ts"
 import { MEAN_HEIGHT } from "../population/looks.ts"
+import { towardStairs } from "../rail/platforms.ts"
 import {
   alongLane,
   endNode,
@@ -28,6 +29,7 @@ import {
   InWater,
   type Look,
   Motion,
+  Passenger,
   Pedestrian,
   type PedestrianValue,
   Person,
@@ -276,8 +278,8 @@ export const sameRoute = (a: RouteValue, b: RouteValue) =>
 
 /**
  * Pedestrians move as their mood (set by Perceive) says, each at its own pace (`paceOf`): walking their lane along
- * graph.walkEdges (turning at nodes toward where people live), and running along it away from a threat when fleeing; getting
- * nowhere (walls, parked cars, other people) they try the other verge, then turn back. Chatting, watching or in shock they slow
+ * graph.walkEdges (turning at nodes toward where people live), and running along it away from a threat when fleeing (a passenger
+ * on a platform left by the stairs runs for them); getting nowhere (walls, parked cars, other people) they try the other verge, then turn back. Chatting, watching or in shock they slow
  * to a stop facing what they attend to, as a passenger waiting does; gathering, they walk to a spot near the victim and stand
  * facing them; boarding or getting off a train, they walk straight to its door or along the platform to its way off. A follower
  * keeps its place beside its leader and takes the leader's route, or stays by a leader on the ground. Knocked down or dead, they
@@ -303,6 +305,7 @@ export const Pedestrians = Game.System(
           footing: Game.Query.read(Footing),
           combat: Game.Query.optional(CombatMove),
           grudge: Game.Query.optional(Grudge),
+          passenger: Game.Query.optional(Passenger),
         },
       }),
       leaders: Game.Query({
@@ -415,16 +418,24 @@ export const Pedestrians = Game.System(
           : undefined
       // The heading to turn to when (all but) still; undefined: keep facing the way it moves.
       let face: number | undefined
-      // Walking straight to a spot, standing once there.
-      const walkTo = (spot: Vec2.Vec2) => {
+      // Going straight to a spot, no faster than it stops by there, standing once there.
+      const walkTo = (spot: Vec2.Vec2, speed = pace.walk) => {
         const gap = Vec2.distance(spot, pose)
         return gap < ARRIVED
           ? Vec2.zero
-          : Vec2.scale(Vec2.subtract(spot, pose), Math.min(pace.walk, gap / dt) / gap)
+          : Vec2.scale(
+              Vec2.subtract(spot, pose),
+              Math.min(speed, Math.sqrt(2 * ACCEL * gap), gap / dt) / gap,
+            )
       }
       let velocity: Vec2.Vec2
       const combat = data.combat.value(),
         grudge = data.grudge.value(),
+        passenger = mood.mood === "flee" ? data.passenger.value() : undefined,
+        refuge =
+          passenger === undefined
+            ? undefined
+            : towardStairs(passenger.station, { pose, z: data.footing.get().z }),
         opponent = grudge?.retaliates ? queries.opponents.getHandle(grudge.attacker) : undefined,
         forced = meleeVelocity(combat, { x: motion.vx, y: motion.vy }, dt)
       const fighting = opponent?.ok === true && mood.mood !== "flee"
@@ -472,6 +483,10 @@ export const Pedestrians = Game.System(
           breaches,
         )
         face = mood.mood === "walk" || mood.mood === "flee" ? at.angle : toward
+        mood = { ...mood, blocked: 0 }
+      } else if (refuge !== undefined) {
+        // Off a platform between tracks the way along its route crosses them: it runs for the stairs.
+        velocity = walkTo(refuge, pace.run)
         mood = { ...mood, blocked: 0 }
       } else if (mood.mood === "walk" || mood.mood === "flee") {
         const fleeing = mood.mood === "flee"

@@ -135,7 +135,7 @@ at the end), and the order the areas are filled in is its own (`FILL`: a river's
 its water, a wood under every other area, a ski piste's cut over the woods and under every other
 cover (grass, `COVER_LOOK` as grassland), an olive grove over a wood, grassland, farmland and
 residential land, a beach's sand over the open ground and under rock and every cover after it, and
-the sea last, so the shore drawn is OSM's coastline: [Features: areas, the sea and the shore](../map/features-areas-coast.md#areas)).
+the sea last, so the shore drawn is OSM's coastline, led round the beaches: [Features: areas, the sea and the shore](../map/features-areas-coast.md#areas)).
 
 ## Building chunks as the view moves
 

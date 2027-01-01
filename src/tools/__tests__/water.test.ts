@@ -62,6 +62,43 @@ test("dropPerched: water perched far over the carved ground drops to it, but in 
 // Regression: the Canale della Fola runs into a pond near Arlia at its ground, 1.7 m over the level
 // the pond's outlet caps it at; over the outlet's cascade, carved 4 m under it, it stood 3.4 m over
 // the ground.
+// Regression: the ditch 791685066 leaves the Magra, 13 m of water on 26 m of gravel, and dropped on
+// to the gravel past the water: 178.6 m between 180.2 in the river and 180.2 on its bank. Its rule held
+// the Torrente Bagnone 2.8 m over its bed below a fall where its way narrows, as if it left itself.
+test("dropPerched: a ditch leaving a river keeps its surface out to the edge of the river's bed, a way that narrows does not", () => {
+  /** The stream's surface below a river 13 m wide from (0, 50) to (0, `end`), at each of its samples. */
+  const below = (end: number) => {
+    const river: WaterF = {
+      ...STREAM,
+      id: 2,
+      w: 13,
+      bed: 13,
+      pts: [
+        { x: 0, y: 50 },
+        { x: 0, y: end },
+      ],
+    }
+    const waters = [STREAM, river]
+    const wp = waterProfiles(waters, () => 100)
+    dropPerched(
+      waters,
+      wp,
+      [],
+      wp.map((p) => new Float64Array(p.x.length).fill(CARVED)),
+    )
+    return wp[0]!
+  }
+  for (const [end, kept] of [
+    [-50, 13], // out to its gravel's edge
+    [0, 7.5], // over its water alone
+  ] as const) {
+    const p = below(end)
+    p.x.forEach((x, k) =>
+      assert.equal(p.z[k], x <= kept ? 99.75 : CARVED + STREAM.depth / 2, `to ${end}, x = ${x}`),
+    )
+  }
+})
+
 // Regression: a stream falling into the Magra's gravel at Aulla (way 1430400928) had a sample
 // dropped to its ground and the next, within PERCH of its own, left over it: its surface stepped
 // 0.1 m back up in the river polygon (49.0 m after 48.9 at (−13572.7, 4476.3)).

@@ -19,388 +19,74 @@ import { waterIndex } from "../../water/rivers.ts"
 import { terrainZ } from "../ground.ts"
 import { MAP, outlineDistance, wallsNear } from "../index.ts"
 import { isWaterArea } from "../kinds.ts"
+import { forkShares } from "./fork-checks.ts"
+import { inflowsReachPlay } from "./off-map-checks.ts"
 
 /** The dense layers and the vectors live in the tiles: these checks read them all, joined in the whole map's order. */
 const WHOLE = wholeMap()
 
-test("water: the Lucido is 8 m on the valley floor and 4 m above Vinca", () => {
-  const w = (id: number) => WHOLE.water.find((o) => o.id === id)?.w
-  assert.deepEqual([w(254825035), w(140780317), w(696231807), w(687230881)], [8, 4, 8, 14])
-})
-
-// Issue #17: the Aulella's valley row keeps lucido's ways; its gorge above the Tassonaro's mouth, the
-// Rosaro above Fivizzano and the Mommio below 775 m are wooded torrents; the Rosaro's river part has
-// its own bed; their heads are named streams. Issue #18: below the Lombardello's mouth the Bardine
-// runs in its valley bed; from the Bardinello's mouth, and the Bardinello below the Pesciola's, they
-// run in the Rosaro's bed; up to the Caldia's mouth the Bardinello is a wooded torrent, and so is the
-// Pesciola, all its course. Each pair is the two ways either side of a threshold of water-sizes.ts,
-// with its mean ground.
-test("water: the Aulella, Rosaro, Mommio, Bardine, Bardinello and Pesciola take their measured widths by reach", () => {
-  const w = (id: number) => WHOLE.water.find((o) => o.id === id)?.w
-  // Aulella: lucido's 788520105 (205 m), the gorge's 788514364 (294 m), the head's 788514391 (363 m).
-  assert.deepEqual([w(788520105), w(788514364), w(788514391)], [12, 6, 4])
-  // Rosaro: its river part 687230888, a stream above Fivizzano 790403608.
-  assert.deepEqual([w(687230888), w(790403608)], [7, 6])
-  // Mommio: 788514606 (303 m) and 788514696 (766 m) wooded, 788514702 (782 m) a named stream.
-  assert.deepEqual([w(788514606), w(788514696), w(788514702)], [6, 6, 4])
-  // Bardine: 790365291 (88 m) above the Lombardello's mouth, 790365292 (82 m) below it.
-  assert.deepEqual([w(790365291), w(790365292)], [7, 12])
-  // Bardine: 797861302 (141 m) below the Bardinello's mouth, its head 797861301 (150 m).
-  assert.deepEqual([w(797861302), w(797861301)], [7, 4])
-  // Bardinello: 797861257 (150 m) below the Pesciola's mouth, 797861254 (157 m) above it.
-  assert.deepEqual([w(797861257), w(797861254)], [7, 6])
-  // Bardinello: 797860930 (266 m) below the Caldia's mouth, 797860907 (269 m) above it.
-  assert.deepEqual([w(797860930), w(797860907)], [6, 4])
-  // Regression: the Pesciola, the larger branch where it joins the Bardinello (18 km² to its 15),
-  // was a named stream's 4 m: its head 797860953 (234 m, 8.9 km²) and its last way 797861233 (158 m).
-  assert.deepEqual([w(797860953), w(797861233)], [6, 6])
-})
-
-// Issue #19: the Taverone runs in the Rosaro's bed all its course on the map; the Osca and the
-// Penolo are named streams down to a tributary's mouth, wooded torrents down to their gravel fans,
-// and fans to the Magra; the Aulella keeps its valley bed down to Aulla; the Magra's line takes its
-// water's width. Each pair is the two ways either side of a threshold of water-sizes.ts, with its mean
-// ground; a fan is told from a named stream by its bed.
-test("water: the Taverone, the Osca, the Penolo, the lower Aulella and the Magra take their measured widths by reach", () => {
-  const size = (id: number) => {
-    const o = WHOLE.water.find((v) => v.id === id)
-    return [o?.w, o?.bed]
+// The width by reach (`reaches` in src/tools/water-reaches.ts) against the beds read on the 2010 and
+// 2023 orthophotos, at a point of each reach. Regression: the Magra had one pair of widths from
+// Previdè to the Aulella, 25 m of water where its bed is 8-15 m wide; the Lucido's valley was 22 m
+// wide all along; and a stream OSM names was 6 m wide however much it drained, the Mangiola's 38 km²
+// and the Civiglia's 35 too.
+test("water: the rivers' beds are as wide as the orthophotos show them, reach by reach", () => {
+  /** The bed's width, m, of the piece of `name` that runs nearest (x, y). */
+  const bedAt = (name: string, x: number, y: number) => {
+    let best = Infinity,
+      width = 0
+    for (const { pts, bed, name: own } of WHOLE.water)
+      if (own === name)
+        for (let k = 0; k + 3 < pts.length; k += 2) {
+          const { d2 } = segDist2(x, y, pts[k]!, pts[k + 1]!, pts[k + 2]!, pts[k + 3]!)
+          if (d2 < best) [best, width] = [d2, 2 * bed]
+        }
+    return width
   }
-  // Taverone: 700556145 (141 m) from the map's north edge, 1161664524 (65 m) to the Magra.
-  assert.deepEqual(
-    [size(700556145), size(1161664524)],
-    [
-      [7, 7],
-      [7, 7],
-    ],
-  )
-  // Osca: 789355154 (269.3 m) above the Canale di Borra Grande's mouth, 789355149 (253.5 m) below.
-  assert.deepEqual(
-    [size(789355154), size(789355149)],
-    [
-      [4, 3],
-      [6, 4],
-    ],
-  )
-  // Osca: 789355086 (110.9 m) its last in the woods, 789355090 (109.0 m) its first on the fan.
-  assert.deepEqual(
-    [size(789355086), size(789355090)],
-    [
-      [6, 4],
-      [4, 13],
-    ],
-  )
-  // Penolo: 789354800 (204.3 m) above an unnamed stream's mouth, 789354799 (199.3 m) below it.
-  assert.deepEqual(
-    [size(789354800), size(789354799)],
-    [
-      [4, 3],
-      [6, 4],
-    ],
-  )
-  // Penolo: 789355011 (95.8 m) its last rocky way, 789354987 (89.6 m) its first on the fan.
-  assert.deepEqual(
-    [size(789355011), size(789354987)],
-    [
-      [6, 4],
-      [4, 13],
-    ],
-  )
-  // The Aulella's last way 172808472 (79.7 m) and the Magra's 86161807.
-  assert.deepEqual(
-    [size(172808472), size(86161807)],
-    [
-      [12, 13],
-      [25, 13.5],
-    ],
-  )
+  for (const [name, x, y, least, most] of [
+    ["Fiume Magra", -17700, 28400, 8, 16], // below Previdè
+    ["Fiume Magra", -19490, 25500, 10, 22], // above Pontremoli
+    ["Fiume Magra", -15100, 17000, 26, 27], // at Villafranca, over 100 m of gravel
+    ["Torrente Aulella", -5100, 4750, 20, 27], // by Soliera
+    ["Torrente Aulella", 1200, 3150, 10, 18], // the wooded channel at Codiponte
+    ["Torrente Aulella", 5300, 6250, 6, 12], // the head above Casola
+    ["Torrente Lucido", -1700, 2900, 14, 22], // the bars at Pian del Molino
+    ["Torrente Lucido", 1900, -3050, 6, 12], // the gorge below Vinca
+    ["Torrente Bardine", -10250, 3300, 14, 27], // below Bardine
+    ["Torrente Rosaro", -3000, 6100, 12, 18],
+    ["Torrente Bagnone", -13240, 14800, 13, 26],
+    ["Torrente Taverone", -9900, 9000, 14, 22],
+    ["Torrente Verde", -22700, 28250, 13, 20],
+    ["Torrente Mangiola", -17000, 17380, 14, 26],
+    ["Torrente Civiglia", -13050, 7400, 10, 18],
+    ["Torrente Taponecco", -4300, 14800, 8, 14],
+  ] as const) {
+    const width = bedAt(name, x, y)
+    assert.ok(width >= least && width <= most, `${name} at (${x}, ${y}): ${width} m`)
+  }
 })
 
-// Issue #20: the Vara's line runs in its river polygons all its course on the map and takes the
-// Magra's water; the Amola is a named stream in its hills, a fan across the plain and a named stream
-// again in its banked channel to the Magra; the Durasca is a wooded torrent; the Canale Lunense is
-// 5 m all its course. Each pair is the two ways either side of a threshold of water-sizes.ts, with
-// its mean ground.
-test("water: the Vara, the Amola, the Durasca and the Canale Lunense take their measured widths by reach", () => {
-  const size = (id: number) => {
-    const o = WHOLE.water.find((v) => v.id === id)
-    return [o?.w, o?.bed]
+test("water: no bed doubles or halves along a way, nor halves into the next way of its name", () => {
+  const steps: Array<string> = [],
+    starts = new Map<string, Array<(typeof WHOLE.water)[number]>>()
+  for (const w of WHOLE.water) {
+    const at = `${w.pts[0]},${w.pts[1]}`
+    starts.set(at, [...(starts.get(at) ?? []), w])
   }
-  // Vara: 135716629, from the play area's north edge to Fornola.
-  assert.deepEqual(size(135716629), [25, 13.5])
-  // Amola: 206634001 (117.7 m) from its source to the foot of its hills, 917637857 (36.9 m) its
-  // first on the fan.
-  assert.deepEqual(
-    [size(206634001), size(917637857)],
-    [
-      [4, 3],
-      [4, 13],
-    ],
-  )
-  // Amola: 238383122 (29.3 m) its last on the fan, 238383121 (14.6 m) its channel to the Magra.
-  assert.deepEqual(
-    [size(238383122), size(238383121)],
-    [
-      [4, 13],
-      [4, 3],
-    ],
-  )
-  // Durasca: 157849907, its one way on the map, 11.0 km² across the west edge.
-  assert.deepEqual(size(157849907), [6, 4])
-  // Canale Lunense: 206635895 by Albiano, 843063273 above Sarzana.
-  assert.deepEqual(
-    [size(206635895), size(843063273)],
-    [
-      [5, 3.5],
-      [5, 3.5],
-    ],
-  )
-})
-
-// Issue #22: the Torrente Bagnone runs in its valley bed below the Redivalle's mouth and is a wooded
-// torrent up to the Canale di Paitino's; the Redivalle is an open gravel bed below the Fiumenta's
-// mouth and wooded to the end of the LiDAR; the Acquetta is wooded to the end of the LiDAR. Each pair
-// is the two ways either side of a threshold of water-sizes.ts, with its mean ground.
-test("water: the Bagnone, the Redivalle and the Acquetta take their measured widths by reach", () => {
-  const size = (id: number) => {
-    const o = WHOLE.water.find((v) => v.id === id)
-    return [o?.w, o?.bed, o?.depth]
-  }
-  // Bagnone: 791686499 (295.4 m) above the Redivalle's mouth, 791686470 (281.2 m) below it.
-  assert.deepEqual(
-    [size(791686499), size(791686470)],
-    [
-      [6, 4, 1.5],
-      [4, 9, 2.5],
-    ],
-  )
-  // Bagnone: 791686823 (901.8 m) above the Paitino's mouth, 791686819 (838.2 m) below it.
-  assert.deepEqual(
-    [size(791686823), size(791686819)],
-    [
-      [4, 3, 1],
-      [6, 4, 1.5],
-    ],
-  )
-  // Bagnone: its river ways down to the Magra, 1160716254 (254.0 m) and 722794662 (162.5 m).
-  assert.deepEqual(
-    [size(1160716254), size(722794662)],
-    [
-      [4, 9, 2.5],
-      [4, 9, 2.5],
-    ],
-  )
-  // Redivalle: 791686782 (444.1 m) above the Fiumenta's mouth, 791686760 (423.9 m) below it.
-  assert.deepEqual(
-    [size(791686782), size(791686760)],
-    [
-      [6, 4, 1.5],
-      [3, 5, 1.5],
-    ],
-  )
-  // Redivalle: 791686950 (720.1 m) with LiDAR ground, 791686986 (805.4 m) on the 10 m DTM.
-  assert.deepEqual(
-    [size(791686950), size(791686986)],
-    [
-      [6, 4, 1.5],
-      [4, 3, 1],
-    ],
-  )
-  // Acquetta: 791686856 (627.4 m) with LiDAR ground, 791686875 (668.5 m) on the 10 m DTM.
-  assert.deepEqual(
-    [size(791686856), size(791686875)],
-    [
-      [6, 4, 1.5],
-      [4, 3, 1],
-    ],
-  )
-})
-
-// Issue #24: the Gordana runs in its open gravel bed up to its loop west of Pontremoli; the Verde in
-// the Rosaro's all its course; the Caprio at its mouth, then a wooded torrent; the Teglia is a
-// wooded torrent to the Bacino della Rocchetta's tail; the Monia and the Magriola keep a named
-// stream's 4 m; the Magra's line takes its 25 m of water. Each pair is the two ways either side of a
-// threshold of water-sizes.ts, with its mean ground.
-test("water: the Gordana, the Verde, the Caprio, the Teglia, the Monia, the Magriola and the Magra take their measured widths by reach", () => {
-  const size = (id: number) => {
-    const o = WHOLE.water.find((v) => v.id === id)
-    return [o?.w, o?.bed, o?.depth]
-  }
-  // Gordana: 788274457 (275.3 m) its last way with a bed, 788274458 (277.9 m) its first under canopy.
-  assert.deepEqual(
-    [size(788274457), size(788274458)],
-    [
-      [7, 7, 2.5],
-      [4, 3, 1],
-    ],
-  )
-  // Gordana: its mouth way 788274362 (214.0 m) and the loop's 788274416 (261.7 m).
-  assert.deepEqual(
-    [size(788274362), size(788274416)],
-    [
-      [7, 7, 2.5],
-      [7, 7, 2.5],
-    ],
-  )
-  // Verde: 788545653 (232.0 m) from the Magra's side, 788545685 (296.2 m) to the part's north edge.
-  assert.deepEqual(
-    [size(788545653), size(788545685)],
-    [
-      [7, 7, 2.5],
-      [7, 7, 2.5],
-    ],
-  )
-  // Caprio: 791685039 (173.5 m) at its mouth in the river polygon, 791685031 (203.7 m) its first
-  // wooded way, 791685260 (368.9 m) its last.
-  assert.deepEqual(
-    [size(791685039), size(791685031), size(791685260)],
-    [
-      [7, 7, 2.5],
-      [6, 4, 1.5],
-      [6, 4, 1.5],
-    ],
-  )
-  // Teglia: 793968829 (180.4 m) at its mouth, 793968760 (331.9 m) the wooded last, 793968752
-  // (350.7 m) the first named stream, 793968742 (353.0 m) above it.
-  assert.deepEqual(
-    [size(793968829), size(793968760), size(793968752), size(793968742)],
-    [
-      [6, 4, 1.5],
-      [6, 4, 1.5],
-      [4, 3, 1],
-      [4, 3, 1],
-    ],
-  )
-  // Monia: 791684907 (143.2 m) and its head 791685064 (316.6 m); Magriola's 788545699 (266.0 m).
-  assert.deepEqual(
-    [size(791684907), size(791685064), size(788545699)],
-    [
-      [4, 3, 1],
-      [4, 3, 1],
-      [4, 3, 1],
-    ],
-  )
-  // The Magra's one way across the part, its bed the OSM river polygon's.
-  assert.deepEqual(size(86161807), [25, 13.5, 2.5])
-})
-
-// Issue #26: Zeri's part. The Gordana's gorge keeps a named stream's 4 m under closed canopy and its
-// valley bed below Zeri opens to the river's class; the Teglia's 4-13 km² show 4-6 m of rock in the
-// gaps: a named stream's. Each pair is the two ways either side of GORDANA_OPEN_ABOVE (498.6 m)
-// and the Teglia's reach ends, with the mean ground it reads.
-test("water: the Gordana above its gorge and the Teglia in Zeri's part take their measured widths by reach", () => {
-  const size = (id: number) => {
-    const o = WHOLE.water.find((v) => v.id === id)
-    return [o?.w, o?.bed, o?.depth]
-  }
-  // Gordana: 788274091 (488.6 m) its last way in the gorge, 788274102 (508.6 m) its first with a bed.
-  assert.deepEqual(
-    [size(788274091), size(788274102), size(788274114)],
-    [
-      [4, 3, 1],
-      [7, 7, 2.5],
-      [7, 7, 2.5],
-    ],
-  )
-  // Teglia: 788273636 (444.7 m) its lowest way in the part, 788273607 (575.4 m) its highest.
-  assert.deepEqual(
-    [size(788273636), size(788273607)],
-    [
-      [4, 3, 1],
-      [4, 3, 1],
-    ],
-  )
-})
-
-// Issue #25: each pair is the two ways either side of a threshold of water-sizes.ts, with the mean
-// ground it reads: the Verde's heads (1,003 m) and its wide boulder bed (308 m, over Pontremoli's
-// seam), the Magra's wooded headwaters (281 m), the Magriola's named heads (611 m), wooded reach
-// (385 m) and own gravel bed (274 m, above the Magra's).
-test("water: the Verde, the Magra and the Magriola above y 26000 take their measured widths by reach", () => {
-  const size = (id: number) => {
-    const o = WHOLE.water.find((v) => v.id === id)
-    return [o?.w, o?.bed, o?.depth]
-  }
-  // Verde: 788545899 (1,017.1 m) the last head under canopy, 788545908 (989.6 m) the first with a
-  // boulder bed, open since issue #26 (788546018, 807.4 m, the first of the open bed, 788546026,
-  // 792.6 m, the last of the wide one); 788545716 (303.7 m) over the seam, 788545732 (312.1 m) the
-  // first wholly above it.
-  assert.deepEqual(
-    [
-      size(788545899),
-      size(788545908),
-      size(788546018),
-      size(788546026),
-      size(788545716),
-      size(788545732),
-    ],
-    [
-      [4, 3, 1],
-      [7, 7, 2.5],
-      [7, 7, 2.5],
-      [7, 10, 2.5],
-      [7, 7, 2.5],
-      [7, 10, 2.5],
-    ],
-  )
-  // Magra: 789858145 (696.1 m) its source way, 789857904 (381.6 m) the last of its headwaters,
-  // 86161807 (180.0 m) the one way from Previdè on.
-  assert.deepEqual(
-    [size(789858145), size(789857904), size(86161807)],
-    [
-      [6, 4, 1.5],
-      [6, 4, 1.5],
-      [25, 13.5, 2.5],
-    ],
-  )
-  // Magriola: 788546523 (636.5 m) the last named way, 788546406 (585.8 m) the first wooded;
-  // 788546038 (391.1 m) the last wooded, 788546033 (379.4 m) the first in gravel; 788545725
-  // (276.5 m) the last in its own gravel, 788545700 (271.6 m) the first on the Magra's.
-  assert.deepEqual(
-    [
-      size(788546523),
-      size(788546406),
-      size(788546038),
-      size(788546033),
-      size(788545725),
-      size(788545700),
-    ],
-    [
-      [4, 3, 1],
-      [6, 4, 1.5],
-      [6, 4, 1.5],
-      [7, 7, 2.5],
-      [7, 7, 2.5],
-      [4, 3, 1],
-    ],
-  )
-})
-
-// Issue #23: the Taverone runs in the river's bed from 32 km of watercourse draining into it and is
-// a named stream's above; the Rosaro's streams are wooded torrents up to 1,026 m of mean ground and
-// named streams' above. Each pair is the two ways either side of a threshold of water-sizes.ts,
-// with what the threshold reads: the Taverone's km of watercourse, the Rosaro's mean ground.
-test("water: the Taverone and the Rosaro above Bagnone's seam and y 13000 take their measured widths by reach", () => {
-  const size = (id: number) => {
-    const o = WHOLE.water.find((v) => v.id === id)
-    return [o?.w, o?.bed, o?.depth]
-  }
-  const river = [7, 7, 2.5],
-    wooded = [6, 4, 1.5],
-    named = [4, 3, 1]
-  // Taverone: 790836628 (34.3 km, 7.0 km²) above the road's boulder bed, 790836648 (29.6 km, 6.3 km²)
-  // above the Canale Ferneda's mouth, the ways nearest the threshold either side.
-  assert.deepEqual([size(790836628), size(790836648)], [river, named])
-  // Taverone, its east branch at Comano: 790837413 (68.2 km, 15.7–16.4 km²) below the Torrente
-  // Luscignano's mouth, 790837435 (26.7 km, 6.2–6.3 km²) above it, under closed canopy.
-  assert.deepEqual([size(790837413), size(790837435)], [river, named])
-  // Taverone: its gravel reach 790837385 (88.6 km, 21.6 km²), the branch 790836434 (62.3 km, 16.7
-  // km² under canopy, a limit: it drains as much as 790837413's open bed), a head 790836854 (6.6 km).
-  assert.deepEqual([size(790837385), size(790836434), size(790836854)], [river, river, named])
-  // Rosaro: 790403970 (1,006.2 m, 5.4 km²) wooded, 790403977 (1,046.6 m, 1.7 km²) a named stream's.
-  assert.deepEqual([size(790403970), size(790403977)], [wooded, named])
-  // Rosaro: 790403888 (716.7 m, 12.8 km²) wooded, the head 790403967 (1,097.7 m).
-  assert.deepEqual([size(790403888), size(790403967)], [wooded, named])
+  let cuts = 0,
+    joins = 0
+  for (const w of WHOLE.water)
+    for (const next of starts.get(`${w.pts.at(-2)},${w.pts.at(-1)}`) ?? []) {
+      const along = next.id === w.id
+      if (next === w || (!along && (w.name === undefined || next.name !== w.name))) continue
+      if (along) cuts++
+      else joins++
+      // Where ways meet, a river may take in another as large.
+      if (w.bed > 2 * next.bed || (along && next.bed > 2 * w.bed))
+        steps.push(`${w.name ?? w.id} at ${next.pts[0]}, ${next.pts[1]}: ${w.bed} to ${next.bed}`)
+    }
+  assert.ok(cuts > 100 && joins > 1000, `${cuts} cuts, ${joins} joins`)
+  assert.deepEqual(steps, [])
 })
 
 // Issue #21: the Torrente Parmignola, the regional border, is a 5 m channel between its banks all its
@@ -435,46 +121,54 @@ test("water: the Torrente Parmignola and the Luni plain's canals take their meas
   ])
 })
 
+/** The pieces of the Magra's way through its estuary that reach it (y below −8183). */
+const estuary = () =>
+  WHOLE.water.filter((w) => w.id === 23497642 && w.pts.some((v, i) => i % 2 === 1 && v < -8183))
+
 // Issue #21: the Magra's estuary (OSM relation 21151807, water=river) is wide water across its
 // polygon: 24 sections 250 m apart along the Magra's line below y −8183, square to the line, read
-// 124-340 m (median 170 m) from the polygon's edges. The line keeps the Magra's 25 m for its carve
-// and its reach (`w` is one number a way, and the Magra is one way from Aulla to the sea), while
+// 124-340 m (median 170 m) from the polygon's edges. The line keeps 25 m at most for its carve
+// and its reach, while
 // the water's depth and current read the flow width its vertices in the polygon carry (`Water.span`,
 // src/tools/water-span.ts): the widest circle of the polygon that holds the vertex, less its
 // islands.
-test("water: the Magra's estuary is 124-340 m across its polygon, its line the river's 25 m, its vertices' flow width the polygon's", () => {
-  const magra = WHOLE.water.find((w) => w.id === 23497642)!
-  const index = WHOLE.water.indexOf(magra)
-  const polygons = WHOLE.areas.filter((a) => a.kind === "river" && a.waters?.includes(index))
+test("water: the Magra's estuary is 124-340 m across its polygon, its line 20-25 m, its vertices' flow width the polygon's", () => {
+  const pieces = estuary()
+  const indices = new Set(pieces.map((w) => WHOLE.water.indexOf(w)))
+  const polygons = WHOLE.areas.filter(
+    (a) => a.kind === "river" && a.waters?.some((i) => indices.has(i)),
+  )
   assert.ok(polygons.length > 0, "the Magra runs in a river polygon")
-  assert.deepEqual([magra.w, magra.bed], [25, 13.5])
+  for (const { w, bed } of pieces) assert.ok(w >= 20 && w <= 25 && bed === 13.5, `${w}/${bed} m`)
   const inside = (x: number, y: number) => polygons.some((p) => inRings(p.rings, x, y))
   const widths: Array<number> = []
-  let along = 0,
-    next = 0
-  for (let k = 0; k + 1 < magra.z.length; k++) {
-    const ax = magra.pts[2 * k]!,
-      ay = magra.pts[2 * k + 1]!,
-      length = Ops.hypot(magra.pts[2 * k + 2]! - ax, magra.pts[2 * k + 3]! - ay)
-    if (length < 1e-6) continue
-    const ux = (magra.pts[2 * k + 2]! - ax) / length,
-      uy = (magra.pts[2 * k + 3]! - ay) / length
-    for (; next <= along + length; next += 250) {
-      const x = ax + ux * (next - along),
-        y = ay + uy * (next - along)
-      if (y > -8183) continue
-      const at = (t: number) => inside(x - uy * t, y + ux * t)
-      let near: number | undefined
-      for (let d = 0; d <= 30 && near === undefined; d += 0.5)
-        near = at(d) ? d : at(-d) ? -d : undefined
-      if (near === undefined) continue
-      let lo = near,
-        hi = near
-      while (lo > -600 && at(lo - 0.5)) lo -= 0.5
-      while (hi < 600 && at(hi + 0.5)) hi += 0.5
-      widths.push(hi - lo + 0.5)
+  for (const magra of pieces) {
+    let along = 0,
+      next = 0
+    for (let k = 0; k + 1 < magra.z.length; k++) {
+      const ax = magra.pts[2 * k]!,
+        ay = magra.pts[2 * k + 1]!,
+        length = Ops.hypot(magra.pts[2 * k + 2]! - ax, magra.pts[2 * k + 3]! - ay)
+      if (length < 1e-6) continue
+      const ux = (magra.pts[2 * k + 2]! - ax) / length,
+        uy = (magra.pts[2 * k + 3]! - ay) / length
+      for (; next <= along + length; next += 250) {
+        const x = ax + ux * (next - along),
+          y = ay + uy * (next - along)
+        if (y > -8183) continue
+        const at = (t: number) => inside(x - uy * t, y + ux * t)
+        let near: number | undefined
+        for (let d = 0; d <= 30 && near === undefined; d += 0.5)
+          near = at(d) ? d : at(-d) ? -d : undefined
+        if (near === undefined) continue
+        let lo = near,
+          hi = near
+        while (lo > -600 && at(lo - 0.5)) lo -= 0.5
+        while (hi < 600 && at(hi + 0.5)) hi += 0.5
+        widths.push(hi - lo + 0.5)
+      }
+      along += length
     }
-    along += length
   }
   const median = [...widths].sort((p, q) => p - q)[Math.floor(widths.length / 2)]!
   assert.ok(widths.length >= 20, `${widths.length} sections`)
@@ -483,8 +177,10 @@ test("water: the Magra's estuary is 124-340 m across its polygon, its line the r
   // The flow width of the Magra's vertices where it drains 1,640 km² and over, the estuary's: 47
   // vertices, 131-343 m, 221 m at the median (the polygon's 170 m chord and its islands' share), never
   // under the line's 25 m.
-  const spans = magra.area.flatMap((area, k) =>
-    area >= 1640 && (magra.span?.[k] ?? magra.w) > magra.w ? [magra.span![k]!] : [],
+  const spans = pieces.flatMap((magra) =>
+    magra.area.flatMap((area, k) =>
+      area >= 1640 && (magra.span?.[k] ?? magra.w) > magra.w ? [magra.span![k]!] : [],
+    ),
   )
   const spanMedian = [...spans].sort((p, q) => p - q)[Math.floor(spans.length / 2)]!
   assert.ok(spans.length >= 40, `${spans.length} vertices in the estuary`)
@@ -498,16 +194,17 @@ test("water: the Magra's estuary is 124-340 m across its polygon, its line the r
 // deep (2.05 m at the median): 0.3-1.4 m a.s.l. (0.75 m at the median), under the decks of the
 // estuary's bridges.
 test("water: the Magra's spate in the estuary stands under 1.5 m a.s.l., 1.5-2.8 m deep, where it drains 1,640 km² and over", () => {
-  const magra = WHOLE.water.find((w) => w.id === 23497642)!
-  const ch = channelOf(magra)
   const levels: Array<number> = [],
     depths: Array<number> = []
-  magra.area.forEach((area, k) => {
-    if (area < 1640 || (magra.span?.[k] ?? magra.w) <= magra.w) return
-    const depth = ch.stage[k]! * Ops.pow(SPATE, STAGE)
-    depths.push(depth)
-    levels.push(Math.max(ch.bed[k]! + depth, SEA_LEVEL))
-  })
+  for (const magra of estuary()) {
+    const ch = channelOf(magra)
+    magra.area.forEach((area, k) => {
+      if (area < 1640 || (magra.span?.[k] ?? magra.w) <= magra.w) return
+      const depth = ch.stage[k]! * Ops.pow(SPATE, STAGE)
+      depths.push(depth)
+      levels.push(Math.max(ch.bed[k]! + depth, SEA_LEVEL))
+    })
+  }
   assert.ok(levels.length >= 20, `${levels.length} vertices`)
   assert.ok(Math.max(...levels) < 1.5, `the spate stands ${Math.max(...levels)} m a.s.l.`)
   assert.ok(
@@ -555,10 +252,15 @@ test("water: a vertex's flow width is its line's w, or its river polygon's width
   assert.ok(checked > 500, `${checked} vertices checked`)
 })
 
-test("water: catchments grow downstream; the Lucido drains 47 km² where it meets the Aulella, the Rosaro crosses y 13000 with 14.5, the Aulella drains 202 at Fivizzano's west edge and 318 at its mouth, the Bardine 65 at its", () => {
+test("water: catchments grow downstream but past a fork; the Lucido drains 47 km² where it meets the Aulella, the Rosaro crosses y 13000 with 14.5, the Aulella drains 202 at Fivizzano's west edge and 318 at its mouth, the Bardine 65 at its", () => {
+  // A river running on past a fork leaves its arm a share of its water, and shrinks nowhere else.
+  const starts = new Set(WHOLE.water.map(({ pts }) => `${pts[0]},${pts[1]}`))
   for (const w of WHOLE.water)
     w.area.forEach((a, k) =>
-      assert.ok(k === 0 || a >= w.area[k - 1]!, `water ${w.id} shrinks at ${k}`),
+      assert.ok(
+        k === 0 || a >= w.area[k - 1]! || starts.has(`${w.pts[2 * k]},${w.pts[2 * k + 1]}`),
+        `water ${w.id} shrinks at ${k}`,
+      ),
     )
   // Regression: a tributary's mouth read the receiving river's node, so a trickle's last vertex took
   // the river's 45 km². A jump over the last segment is that fault where the water it joins reads
@@ -695,10 +397,10 @@ test("water: the Magra and the Taverone bring their heads: the Magra crosses y 2
   // ground alone gathers there now.
   const magra = crossing("Fiume Magra", 26000)
   assert.ok(Math.abs(magra - 54.1) < 0.5, `the Magra crosses y 26000 with ${magra} km²`)
-  const main = WHOLE.water.find((w) => w.id === 700556145)!
+  const main = WHOLE.water.filter((w) => w.id === 700556145)
   const taverone = Math.max(
-    ...main.area.filter(
-      (_, k) => k > 0 && main.pts[2 * k - 2]! > -4500 && main.pts[2 * k]! <= -4500,
+    ...main.flatMap((w) =>
+      w.area.filter((_, k) => k > 0 && w.pts[2 * k - 2]! > -4500 && w.pts[2 * k]! <= -4500),
     ),
   )
   assert.ok(Math.abs(taverone - 67.9) < 0.5, `the Taverone crosses x -4500 with ${taverone} km²`)
@@ -711,7 +413,7 @@ test("water: the Magra and the Taverone bring their heads: the Magra crosses y 2
   // n. 3 of 29/06/2016, p. 27), the Civiglia, which joins it 84 m above its mouth, left out. It read
   // 82.5 while the map's 4 m grid drained 3.4 km² of the land by its entry out across the box's
   // edge, which OFF_MAP's entries left out before Bagnone's part.
-  const end = main.area.at(-1)!
+  const end = Math.max(...main.map((w) => w.area.at(-1)!))
   assert.ok(Math.abs(end - 86.7) < 2, `the Taverone drains ${end} km² 1.3 km above its mouth`)
   // A D8 on a 10 m DEM (the build's tiles over the grid, the MS 10 m DTM beyond it, 2026-12-10, the
   // Zeri part's grid) gives 937.55 km² at (−14430, 3900), where the Magra left the play area before
@@ -725,6 +427,22 @@ test("water: the Magra and the Taverone bring their heads: the Magra crosses y 2
   // part, whose grid holds the heads and takes the Magra in at y 26000.
   const seam = crossing("Fiume Magra", 3900)
   assert.ok(Math.abs(seam - 937.5) < 5, `the Magra crosses y 3900 with ${seam} km²`)
+})
+
+// Regression: the arm of a braid D8 runs down carried the whole river and the other half of it, and the rejoin added them: past
+// its braids the Verde met the Magra with 119.5 km² of its 68 and the Gordana with 53.9 of its 50.
+test("water: no fork's arms carry more than the river brings them, and the braided Verde and Gordana keep their basins", () => {
+  const { forks, over } = forkShares(WHOLE.water)
+  assert.ok(forks > 30, `${forks} forks`)
+  assert.deepEqual(over, [])
+  // The Autorità di bacino del Magra's basins (Piano stralcio "Assetto idrogeologico", Relazione generale, p. 27).
+  for (const [name, km2] of [
+    ["Torrente Verde", 68],
+    ["Torrente Gordana", 50],
+  ] as const) {
+    const most = Math.max(...named(name).flatMap((w) => w.area))
+    assert.ok(Math.abs(most - km2) < 2, `the ${name} drains ${most} km², not ${km2}`)
+  }
 })
 
 // Issue #24: the Torrente Bagnone no longer leaves the play area at x −13500: it runs on in
@@ -852,28 +570,8 @@ test("water: Lago degli Aracci, the Villaggio's pond, Lago Peloso and Lago Grand
 // name (the Fosso Carpineto, the Vara and the Durasca). The Zeri part (#26) grew the grid over the
 // Gordana's, the Teglia's, the Orsara's, the Betigna's and the Verde's entries, which add nothing
 // there and are gone (off-map.test.ts checks every entry lies on an edge of the grid).
-test("water: every stream OFF_MAP brings in is in play, and reads its area", () => {
-  for (const { name, at, km2 } of OFF_MAP) {
-    const pieces = named(name),
-      starting = pieces.filter((w) => Ops.hypot(w.pts[0]! - at[0], w.pts[1]! - at[1]) <= 10)
-    if (starting.length === 0)
-      assert.equal(
-        OFF_MAP.filter((entry) => entry.name === name).length,
-        1,
-        `${name} at (${at}) starts no piece, so it must be the only entry under its name`,
-      )
-    const nearest = pieces.reduce((a, b) =>
-      Ops.hypot(b.pts[0]! - at[0], b.pts[1]! - at[1]) <
-      Ops.hypot(a.pts[0]! - at[0], a.pts[1]! - at[1])
-        ? b
-        : a,
-    )
-    const most = Math.max(...(starting.length > 0 ? starting : [nearest]).flatMap((w) => w.area))
-    assert.ok(
-      most >= km2,
-      `${name} at (${at}) reads ${most} km² in play, under the ${km2} it brings`,
-    )
-  }
+test("water: every stream OFF_MAP brings into Lunigiana is in play, and reads its area", () => {
+  inflowsReachPlay(WHOLE.water, OFF_MAP.lunigiana)
 })
 
 /** Where the Vara meets the Magra at Fornola: its last piece, ending on vertex `k` of the Magra's `into`. */

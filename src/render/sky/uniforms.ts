@@ -58,6 +58,13 @@ export const SKY_UNIFORMS = {
   /** What the rivers carry, as their depth's and speed's factors: q^STAGE and q^SPEED (water/channel), q m³/s per km². */
   uRiverStage: { value: 0 },
   uRiverSpeed: { value: 0 },
+  // The sea's swell (render/sky/swell).
+  /** The way the swell rolls, a unit vector on the map (x east, y north). */
+  uSwellWay: { value: new Vector2(1, 0) },
+  /** What a map point's place along the swell adds to be its place on the crests and in the groups, and its place across it, m, wrapped. */
+  uSwellAt: { value: new Vector3() },
+  /** How strong the swell runs, 0 (no band) to 1. */
+  uSwell: { value: 0 },
   /** How far the wind bends a crown's top (its `bend` weight 1), m, before its kind and its gust (0 in still air: not a texel moves). */
   uSway: { value: 0 },
   /** How far the canopies lean downwind on screen, in sway amplitudes. */

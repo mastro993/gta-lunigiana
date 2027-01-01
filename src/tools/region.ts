@@ -635,6 +635,10 @@ export const sedimiFile = (part: Pick<Part, "key">): string => `data/raw/rt/sedi
 /** Where `fetch-lig` writes a part's Regione Liguria sources (NC5, the DTM's crops, the land use), from the repository root (issue #12). */
 export const ligDir = (part: Pick<Part, "key">): string => `data/raw/lig/${part.key}`
 
+/** Where `fetch-istat` writes the census sections of `region`'s map, from the repository root. */
+export const censusPath = (region: Pick<Region, "id">): string =>
+  `data/raw/istat/${region.id}.json.gz`
+
 /** Where `fetch-osm` writes a part's OpenStreetMap extract, from the repository root (issue #7). */
 export const osmFile = (part: Pick<Part, "key">): string => `data/raw/osm/${part.key}.osm.gz`
 

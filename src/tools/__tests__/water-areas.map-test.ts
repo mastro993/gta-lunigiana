@@ -9,13 +9,16 @@ import { test } from "node:test"
 import { fillPolygon, insideSpans } from "../../sim/collide.ts"
 import { type Area, heightAt, type Water } from "../../sim/map/index.ts"
 import { anchorOf, IN_POLYGON, isWaterArea, reachOf } from "../../sim/map/kinds.ts"
+import { BEACH_OUT } from "../beach-coast.ts"
 import { inRings, ringBox, segDist2 } from "../geometry.ts"
 import { BLEND, coreHalf } from "../grid-claims.ts"
 import { listedNodes } from "../grid-tiles.ts"
 import { type JoinedMap, wholeMap } from "../map-file.ts"
 import { inRects, PARTS, REGION } from "../region.ts"
+import { SPIAGGE } from "../shore.ts"
+import { inAreas } from "../water-areas.ts"
 import { LINE_TOL } from "../water.ts"
-import { checkSeaUnderZero, shoreEdges } from "./sea-checks.ts"
+import { beachesOf, checkSeaUnderZero, coastline, distanceTo, shoreEdges } from "./sea-checks.ts"
 
 /**
  * Each map, and the lakes in it the terrain reads no hollow under (a point inside each). A lake every
@@ -452,7 +455,10 @@ for (const [name, map, dry] of MAPS) {
 // by coast-sea.map-test.ts, which holds its floor on the isobaths.
 test("the sea, Lunigiana: every node of its areas stands under 0 m but where the shore holds it", () => {
   const lunigiana = MAPS[0]![1]
-  const { nodes, atCoast, tops } = checkSeaUnderZero(lunigiana, shoreEdges(REGION))
+  const { nodes, atCoast, tops } = checkSeaUnderZero(
+    lunigiana,
+    shoreEdges(REGION, beachesOf(REGION)),
+  )
   // 2,082,674 sea nodes, 1,939 at the coastline, 2,995 raised (measured 2026-12-10): the Gulf's
   // corner had 276,387, 683 and 45 (2026-11-21); Pontremoli's part grows the box 1.6 km west, over La
   // Spezia's harbour, whose breakwaters and piers raise 924 of them, each to its top inside its area
@@ -463,4 +469,21 @@ test("the sea, Lunigiana: every node of its areas stands under 0 m but where the
     nodes > 2_000_000 && atCoast <= 2100 && tops <= 3100,
     `${nodes} sea nodes, ${atCoast} at the coastline, ${tops} raised`,
   )
+})
+
+// OSM's coastline ran inland of the sand at Fiumaretta (by up to 46 m), Bocca di Magra's northern
+// beach and two coves under Montemarcello, and the sea covered it (`aroundBeaches`).
+test("the beaches, Lunigiana: the sea covers no beach of sand or pebbles of Regione Liguria's to BEACH_OUT or more in from the shore", () => {
+  const lunigiana = MAPS[0]![1],
+    shore = coastline(lunigiana),
+    inSea = inAreas(lunigiana.areas, (kind) => kind === "sea")
+  const ends = beachesOf(REGION)
+    .filter(({ code }) => SPIAGGE[code] === "sand" || SPIAGGE[code] === "pebble")
+    .flatMap(({ rings }) => rings[0]!)
+  assert.ok(ends.length > 500, `${ends.length} vertices`)
+  for (const [x, y] of ends) {
+    if (!inSea(x, y)) continue
+    const d = distanceTo(shore, x, y)
+    assert.ok(d < BEACH_OUT, `the sea covers the beach's edge at ${x}, ${y}, ${d.toFixed(1)} m out`)
+  }
 })

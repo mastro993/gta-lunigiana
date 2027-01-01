@@ -147,7 +147,7 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   haze: [Post pass](render-post.md#post-pass); Shine: [Surface weather](render-surface.md#surface-weather); Reflections,
   Golden hour: [Post pass](render-post.md#post-pass); Bloom: [Bloom](render-post.md#bloom); Sun shafts: [Post
   pass](render-post.md#post-pass); Lamp beams: [Night lights and glow](render-sky.md#night-lights-and-glow); Ground cover: [Ground
-  cover](render-ground-cover.md); Ambient life: the falling leaves and the fireflies, under `DrawEffects` in
+  cover](render-ground-cover.md); Ambient life: the falling leaves, the fireflies and the chimneys' smoke, under `DrawEffects` in
   [Rendering](render-schedule.md)), then Weather
   detail's radio buttons (Off, Low, High: the rain splashes in [Post pass](render-post.md#post-pass), the trails
   in [weather.md](../weather/look.md#what-it-looks-like)). With Shadows Off the Sun shafts checkbox is

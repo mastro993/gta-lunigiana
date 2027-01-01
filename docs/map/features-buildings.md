@@ -95,8 +95,9 @@ whose house's top it buried by 1.3 m; Cesena loses its 2 roofs (124108196, 18518
 - Height: the surveyed eave elevation (the 2019 CTR's `Qt_grmax`, the old schema's `Quota_gr`, the
   DBT's `un_vol_qe`, an artefact's top `mn_ind_qe`) minus the lowest ground under the footprint
   (see `z0` below), when that comes to 1.5–45 m. Otherwise the DBT's own height of the unit over
-  its foot (`un_vol_av`) where that is 1.5–45 m, else its type's typical height (`TYPICAL` in
-  `building-types.ts`), as for the 2019 CTR's garages and ruins, the old schema's ruins and
+  its foot (`un_vol_av`) where that is 1.5–45 m, else, for a generic home in Liguria, its census
+  section's floors ([The census](building-types.md#the-census)), else its type's typical height
+  (`TYPICAL` in `building-types.ts`), as for the 2019 CTR's garages and ruins, the old schema's ruins and
   the NC5's structures (3 m a greenhouse, 8 m a silo, 4 m a transformer cabin), which carry no
   elevations. The surveys' ground elevations are not used: the 2019 CTR's
   disagrees with the LiDAR on a quarter of the units, and the LiDAR decides where the walls start.
@@ -107,7 +108,8 @@ whose house's top it buried by 1.3 m; Cesena loses its 2 roofs (124108196, 18518
 - OSM buildings (outside the surveys' areas and off their buildings: 448 of lucido alone's
   6,388, mountain huts and quarry sheds among them; no `building=no` or `building=roof`): height
   is the `height` tag clamped to 2.5–22 m (a tag of 0 is none), else 3 m for each of
-  `building:levels`, else the type's typical height.
+  `building:levels`, else, for a generic home in Liguria or Cesena, its census section's floors
+  ([The census](building-types.md#the-census)), else the type's typical height.
 
 ### Stone cores
 
@@ -170,7 +172,7 @@ Sarzana's 39
   Superiore, Falcinello, Trebiano and Bolano only the 1978 one (`rt_ofc.10k78`, CC BY), which
   shows the old fabric but is misregistered on the hills, so the line is the buildings'; and no
   Regione Toscana photo reaches Vezzano or Arcola, traced on the NC5's footprints and OSM alone
-  (Regione Liguria's AGEA photos carry no licence and are not used). Sarzana's walled town in ten
+  (Regione Liguria's copies of AGEA's photos name no licence and were not used). Sarzana's walled town in ten
   discs, from Porta Parma to Porta Romana and the Fortezza Firmafede, inside the streets named
   after its bastions and the squares on its walls and moats; Santo Stefano di Magra's borgo in
   three; Ponzano Superiore's ring in two and Falcinello's borgo in three, each grown till it
@@ -217,7 +219,7 @@ The coast's 16 (issue #21), each core an outline traced on the NC5's footprints 
   (`rt_ofc.2k10`, CC BY), in Fontia on 2009's (`rt_ofc.2k09`) with 1978's (`rt_ofc.10k78`), in
   Ortonovo and Nicola on 1978's, in Ameglia on 1954's (`rt_ofc.10k54`, IGM-RT, CC BY), whose
   flight shows the ring of the castle hill, and in Montemarcello on the footprints alone,
-  since that flight stops 50 m north of its lanes; Regione Liguria's AGEA photos carry no
+  since that flight stops 50 m north of its lanes; Regione Liguria's copies of AGEA's photos name no
   licence and were not used. Each disc is the smallest, to 5 m, holding its slice of the
   outline's buildings cut along its long axis (a disc is tested on a building's centroid):
   Montemarcello's grid of lanes in two discs (97 buildings in the outline), Ameglia's ring
@@ -302,8 +304,8 @@ Zeri's 28 (issue #26), in 17 nuclei,
 
 ### Which homes are old
 
-- Where no dated footprint says, a home is **old** in a core, and the buildings within 25 m of
-  each other form a hamlet (`building-age.ts`; churches, towers, stations, ruins and plants count neither way): one of up
-  to 200 buildings mostly in a core is old whole, so it never splits at a core radius. Bigger
-  clusters (Gragnola, Codiponte, Mezzana, Equi Terme) keep the core split, but each terrace block
-  (buildings within 6 m) mostly in it is old whole.
+- Where no dated footprint says, a home is **old** in a core or in a mostly old census section
+  ([The census](building-types.md#the-census)), and the buildings within 25 m of each other form a hamlet (`building-age.ts`; churches, towers, stations, ruins and plants count neither way): one of up
+  to 200 buildings mostly in such places is old whole, so it never splits at a core radius. Bigger
+  clusters (Gragnola, Codiponte, Mezzana, Equi Terme) keep the split, but each terrace block
+  (buildings within 6 m) mostly in such places is old whole.

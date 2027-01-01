@@ -11,7 +11,7 @@ never recompiles a shader.
 | `solidMaterial` | `solid` | buildings, bridges, the ballast bed, platforms, canopies, name boards, crossing housings, tunnel portals, the road tunnels' walls, the lamps' iron and poles | snow, wet darkening, cloud shadows |
 | `terrainMaterial` | `terrain` | the terrain | snow (lower on north faces), wet darkening, cloud shadows; on its paving, puddles and Shine as a road's |
 | `decalMaterial` | `road` | roads, sleepers and rails, crossing panels and stop lines, platform lines | snow (0.6 of it), wet darkening, puddles, cloud shadows; Shine by its wetness |
-| `waterMaterial` | `water` | rivers, streams, lakes, the sea | the level and the current's streaks the rivers run at, the sea's colour by its depth (river water the sea holds up's too) and its foam, rain rings, cloud shadows, Shine's sparkle, its mirror share in the target's alpha ([Post pass](render-post.md#post-pass)); no snow, no darkening |
+| `waterMaterial` | `water` | rivers, streams, lakes, the sea | the level and the current's streaks the rivers run at, the sea's colour by its depth (river water the sea holds up's too), its swell and its foam, rain rings, cloud shadows, Shine's sparkle, its mirror share in the target's alpha ([Post pass](render-post.md#post-pass)); no snow, no darkening |
 | `treeMaterial` | `tree` | the instanced trees | snow on the canopy tops and half of it on their sides, wet darkening, cloud shadows, the bend in the wind |
 | `actorMaterial` | `actor` | people, animals, trains, burnt-out wrecks, tyre marks, smoke | cloud shadows only |
 | `vehicleMaterial` | `actor` | road vehicles, until one burns out | cloud shadows, Shine |
@@ -59,7 +59,8 @@ never recompiles a shader.
   1.2 m; a river polygon's by its own waterway's bed, the piece of its reaches whose bed lies
   deepest), the rest 0. The shader draws a lake's and a river's shallows and depth under it and
   over them the sea's colour, from its shallows' (`PALETTE.seaShallow`) to the deep sea's over
-  0–6 m, and on the sea's own water, which no river lifts, its foam wherever it is under 0.3 m
+  0–6 m, in the bands of its swell (`swellAt` in `swell.ts`, which the sky host rolls on each
+  frame), and on the sea's own water, which no river lifts, its foam wherever it is under 0.3 m
   deep, a crisp edge, and none of the current's streaks ([water.md](../water/look.md)). The two
   attributes cost nothing measurable: on Lunigiana at the start (seed 7, dev server) the JS heap
   after GC is 191 MB with them and without, the chunks within 640 m of Monzone station build in 174
@@ -119,8 +120,8 @@ order.
   is missing from the stand-ins.
 - Transparent objects draw in an explicit `renderOrder` (`DRAW_ORDER` in `src/render/order.ts`),
   so their order never depends on three's sort by distance: blob shadows 0, tyre marks 1, smoke
-  (tyres, engines, blasts) and a crash's dust, the falling leaves (a crash's too) and the x-ray
-  proxies 2, a wreck's flames and a blast's flash 3, a blast's fireball and embers and a crash's
+  (tyres, engines, blasts, chimneys) and a crash's dust, the falling leaves (a crash's
+  too) and the x-ray proxies 2, a wreck's flames and a blast's flash 3, a blast's fireball and embers and a crash's
   sparks 4, bolts 5, rain and snow 6, the lamp beams and the fireflies 7. The x-ray proxies and
   the ground cover are opaque, and three draws the opaque list by the same order before the
   transparent one: the proxies after the opaque world, the cover (3) after them, so a tuft never
@@ -130,8 +131,9 @@ order.
   dust the smoke's (`render/trails`); three draws a tie in the order the meshes were made, and the
   tracks are made first, so a skid mark shows over the track it crosses. The lamp beams need none either: their mesh waits hidden in the scene from
   the sky host's construction, and three's `compile` builds hidden meshes too. Nor do the falling
-  leaves and the fireflies: both wait in the scene from `makeEffects`, the leaves in the smoke's
-  program and the fireflies' points with their own, whether Ambient life is on or off.
+  leaves, the fireflies and the chimneys' smoke: all wait in the scene from `makeEffects`, the
+  leaves and the chimneys' puffs in the smoke's program and the fireflies' points with their own,
+  whether Ambient life is on or off.
 - 27 programs at "Press any key" (seed 42, 2026-12-30): the water reflections' depth blocks added 1
   to the 26 before them, drawn once behind the title card whether the switch is on or off; 27 held
   after the switch went off and on in play and behind the settings. 26 before it (2026-12-20): the

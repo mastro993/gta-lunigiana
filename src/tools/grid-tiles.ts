@@ -45,6 +45,14 @@ export const gridTiles = (g: Lattice, tiles: Region["tiles"] = REGION.tiles): Ar
   })
 }
 
+/** Whether a point lies in one of `tiles`: off them the DTM reads its edge drawn on, no ground. */
+export const inListed = (
+  tiles: Region["tiles"] = REGION.tiles,
+): ((x: number, y: number) => boolean) => {
+  const listed = new Set(tiles.map(({ i, j }) => tileKey(i, j)))
+  return (x, y) => listed.has(tileKey(Math.floor(x / TILE), Math.floor(y / TILE)))
+}
+
 /** Per node of the grid, row-major, 1 where one of `tiles`' windows holds it (`gridTiles`), else 0: an L's notch's nodes, but its sides'. */
 export const listedNodes = (g: Lattice, tiles: Region["tiles"]): Uint8Array => {
   const listed = new Uint8Array(g.cols * g.rows)

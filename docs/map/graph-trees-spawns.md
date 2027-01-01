@@ -29,15 +29,17 @@ Modules: `trees.ts`, `spawns.ts`, `districts.ts` ([Districts](districts.md)).
 ### Trees
 
 A tree stands where the canopy, the height of what grows over the terrain, is 3 m or more, and
-nowhere else but an olive grove ([ADR 0004](../adr/0004-trees-from-canopy-height.md)): under 3 m it is
-scrub, vines or crops. The canopy is the pinned one ([The trees' canopy](sources-land-cover.md#the-trees-canopy)) where a source measured the
-pixel, else the flat one: 12 m where the land cover draws a wood (`forest`, `conifer` or `mixed`:
-`WOODS`), 4 m where it draws an olive grove, 0 elsewhere. "Draws" is the area filled last over the
-pixel (`fillRank`, `FILL` in `raster.ts`), so an area drawn over a wood takes its trees and a wood
-drawn over a field gives them. The flat canopy is the design value of a region no source covers
-(Cesena, whose canopy is to come: [The trees' canopy](sources-land-cover.md#the-trees-canopy)): it keeps the woods' and the groves' trees and none
-elsewhere, and holds no treetops. Where the canopy is pinned, trees stand where the real ones do, in
-a field, a garden, a street and a hedgerow, and none stands in a wood's clearing. Three kinds stand:
+nowhere else but an olive grove ([ADR 0004](../adr/0004-trees-from-canopy-height.md)): under 3 m it
+is scrub, vines or crops. The canopy is the pinned one ([The trees'
+canopy](sources-land-cover.md#the-trees-canopy)) where a source measured the pixel, else the flat
+one: 12 m where the land cover draws a wood (`forest`, `conifer` or `mixed`: `WOODS`), 4 m where it
+draws an olive grove, 0 elsewhere. "Draws" is the area filled last over the pixel (`fillRank`,
+`FILL` in `raster.ts`), so an area drawn over a wood takes its trees and a wood drawn over a field
+gives them. The flat canopy is the design value of ground no source covers, which neither map holds
+today ([The trees' canopy](sources-land-cover.md#the-trees-canopy)): it keeps the woods' and the
+groves' trees and none elsewhere, and holds no treetops. Where the canopy is pinned, trees stand
+where the real ones do, in a field, a garden, a street and a hedgerow, and none stands in a wood's
+clearing. Three kinds stand:
 - the **lattice**: a jittered point in each 50 m² cell, a tree where the canopy at the point is 3
   m or more. In a drawn olive grove it takes only a canopy of 8 m or more, where the woods have taken
   the grove back, and the olives keep the rest;

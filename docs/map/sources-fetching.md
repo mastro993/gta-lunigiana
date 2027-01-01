@@ -14,12 +14,19 @@
   Bagnone 59 and the Gordana 50, and the whole basin 1,698.5: checks of the map's catchments against
   a published figure, never data ([The checks on the catchments](water-carving.md#the-checks-on-the-catchments)).
 
-- **Verification only, never data**: the AGEA 2022 orthophoto (Regione Toscana's OFC WMS, "©
-  AGEA, licenza d'uso concessa a Regione Toscana"; Regione Liguria's copy, Geoportale id 2555, WMS
-  `M2555` layer `L10401`, 0.20 m, names AGEA its owner and no licence, only "Nessuna condizione
-  applicabile", so it is looked at, never traced), read by eye to settle Gragnola's track layout
-  ([The rail on the CTR](rail-on-ctr.md)); Regione Liguria's 2019 one (id 2248) names no licence
-  either, and the coast's colours come from neither: the sand's, the sea's and the foam's are
+- **AGEA's 2022 orthophoto**, 0.20 m, was read by eye to settle Gragnola's track layout
+  ([The rail on the CTR](rail-on-ctr.md)) and to check the coast
+  ([the shore's limits](limits-edges-villages.md#the-shore-keeps-osms-coastline-to-within-12-m-of-a-beachs-edge)),
+  and no map data comes from it. It may be used, in
+  AGEA's own copy: the legal notes of its geoportal (geoportale.agea.gov.it/legal-notes, which holds
+  the flights of 2022–24) read "Le ortofoto RGB, in formato GeoTiff, scaricabili dal GeoPortale AgEA
+  sono messe a disposizione per il riutilizzo alle condizioni della licenza Creative Commons BY
+  4.0", and its RNDT record (`agea:OI:ORTOIMMAGINI:m004`, 2026-09-25) names CC BY 4.0 for the 2022
+  flight over Liguria and Tuscany (2027-01-01). The regions' copies say otherwise: Regione Toscana's
+  OFC WMS "© AGEA, licenza d'uso concessa a Regione Toscana", Regione Liguria's (Geoportale id 2555,
+  WMS `M2555` layer `L10401`) only "Nessuna condizione applicabile", and Regione Liguria's 2019
+  one (id 2248) names no licence, so these are looked at, never traced. The coast's colours come from
+  none of them: the sand's, the sea's and the foam's are
   measured on Regione Toscana's own 2023 and 2024/25 flights (`rt_ofc.5k23`, `rt_ofc.5k24`, CC BY
   4.0), which reach 300 m into Liguria at Marinella, as the woods' are on the 2021 and 2023 ones
   (`PALETTE` in `src/render/palette.ts`, the kinds' summer tints `SUMMER_COLOUR` in
@@ -129,7 +136,8 @@ project in their `User-Agent`.
 ### The canopy
 
 `fetch-rt <part>` also pins the part's canopy (`canopy.ts`, `fetch-canopy.ts`), which the tree
-scatter reads: one file a 2 km map tile of Lunigiana's frame, `data/raw/rt/canopy/<i>_<j>.bin`,
+scatter reads: one file a 2 km map tile of Lunigiana's frame, `data/raw/rt/canopy/<i>_<j>.bin`
+(Cesena's files, [`fetch-rer`'s](cesena.md#accepted-sources), have the same form),
 the deflate of 1000 × 1000 bytes, row 0 south, each row west to east, each byte a 2 m pixel at
 tile-local metres (2c, 2r). A tile's corners lie on even metres, so its pixels are those of any
 lattice anchored on even metres, and every region's anchor is one. A byte is the height in half
@@ -153,17 +161,18 @@ its steps that measures it:
    there checked to be Regione Toscana. It writes the picks first and keeps after them the sheets
    the manifest listed, so the list only grows; with no pixel lacking it leaves the manifest as it
    is.
-3. CHMv2's height itself (`chm.ts`), which holds every pixel of Lunigiana's frame, the sea's at 0.
+3. CHMv2's height itself (`chm.ts`), which holds every pixel of both maps' frames, the sea's at 0.
 
 ### What a pixel holds
 
 A pixel's height is the highest of the step's heights at its four points 0.5 m in from its corners;
-under 1 m, or a pit (the 2021 model's image matching leaves pits), is 0, since a pit and the grass
-are not canopy. A point with no surface or no terrain counts for nothing, and a pixel none of whose
-points count is left to the next step, or stays 255 past the last. The places in each source's frame
-(the 2021 model's EPSG:7791, the LiDAR's EPSG:3003, CHMv2's Web Mercator) come from exact transforms
-of local metres on a lattice every 50 m, bilinear between, as the map's points are placed
-(`dtm.ts`).
+under 1.5 m, the lowest olive's crown, or a pit (the 2021 model's image matching leaves pits), is 0,
+since no tree stands on less and the zeros pack smaller (Lunigiana's pinned files, older than that
+bound, hold heights from 1 m). A point with no surface or no terrain counts for nothing, and a pixel
+none of whose points count is left to the next step, or stays 255 past the last. The places in each
+source's frame (the 2021 model's EPSG:7791, the LiDAR's EPSG:3003, CHMv2's Web Mercator) come from
+exact transforms of local metres on a lattice every 50 m, bilinear between, as the map's points are
+placed (`dtm.ts`).
 
 ### Which pixels a run fills
 
@@ -181,9 +190,9 @@ file of 255s, so a file's presence says the fetch ran. The lock's source for a f
 step read and, for each later fill, those pixels' sources too. The canopy runs after the terrain,
 which its first step subtracts, also when the terrain had nothing to fetch, and alone as `pnpm
 fetch-rt <part> canopy`, which a part fetched before the canopy runs to gain it (a test region with
-terrain of its own has none). The build throws, naming the file, when a tile of any Lunigiana part
-has none, and `canopy.map-test.ts` checks that no tile of Lunigiana's parts lacks a pixel of its
-square; a tile no part lists reads none, and so the flat canopy, as Cesena's does (`canopyOf`).
+terrain of its own has none). The build throws, naming the file, when a tile of any part
+has none, and `canopy.map-test.ts` checks that no tile of Lunigiana's or Cesena's lacks a pixel of
+its square; a tile no part lists reads none, and so the flat canopy (`canopyOf`).
 
 ## `pnpm fetch-lig <part>`
 
