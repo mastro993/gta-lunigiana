@@ -27,17 +27,19 @@ paused.
   - 8–17 streams of earth, shot up at 14–21 m/s and falling back;
   - 3–11 burning bits that arc out with a trail of fire cooling into smoke;
   - the smoke: up to 58, born over the first 1.5 s, off on the wind for 4.5–9 s.
-- **The solid pieces** (`src/render/shards.ts`, shared with the crash debris and the wakes), whose whole flight is known as they are thrown: 44 sparks that
-  bounce twice and burn out in 0.9–2.2 s, 24 shards of the car (0.25–0.6 m, a third in the body's
-  paint, the rest charred) that bounce once, and 46 clods of earth. Shards and clods lie 5–9 s where
-  they stop, then shrink away. A piece's ground is where it comes down: where it would land on level
-  ground at the wreck's foot, then twice more where it would land on the ground found the pass
-  before, on the level nearest the wreck's (a bridge's deck, then the valley past its edge). From there its bounces follow the ground down to where they end: on a hillside falling
-  away at 50 % every shard comes to rest within 0.5 m of the ground.
+- **The solid pieces** (`src/render/shards.ts`, shared with the crash debris and the wakes), whose
+  whole flight is known as they are thrown: 44 sparks that bounce twice and burn out in 0.9–2.2 s,
+  24 shards of the car (0.25–0.6 m, a third in the body's paint, the rest charred) that bounce once,
+  and 46 clods of earth. Shards and clods lie 5–9 s where they stop, then shrink away. A piece comes
+  down where its arc meets the ground, uphill or down, on the level nearest the wreck's (a bridge's
+  deck, then the valley past its edge). From there its bounces follow the ground to where they end.
+  Over 20 blasts on a plane, every shard and clod came to rest within 0.15 m of the ground up to a
+  50 % slope, and 1.4 % of them more than 0.3 m off it at 80 %.
 - **What it leaves**: one to three small fires on the ground (`flames.ts`) that burn for 8–12 s, and
   a crater (`scorch.ts`), a flat star of burnt earth about 4.6 m in radius laid over the drawn ground
   in the tyre marks' material. It ends at a deck's edge or a wall's foot. The map keeps the latest
-  64. Under water a blast throws up spray in the foam's colour and leaves neither.
+  64. A fire that would burn off the deck's edge, up a wall or in the water is not lit. Under water a
+  blast throws up spray in the foam's colour and leaves neither.
 - **The camera's shake** (`shake.ts`), added to the view's focus each frame
   ([The view and its turns](render-camera.md#the-view-and-its-turns)): up to about 0.5 m beside a
   middling blast, gone in 0.55 s and not felt 70 m away. Under `prefers-reduced-motion` the view

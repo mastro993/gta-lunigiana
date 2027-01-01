@@ -35,14 +35,14 @@ const SITE: Site = {
   y: 100,
   z: -20,
   ground: () => GROUND,
-  surface: "asphalt",
+  surface: () => "asphalt",
   wind: [0, 0],
   paint: PALETTE.signalRed,
 }
 /** The home view: 30° down from the south-east. */
 const BACK = new Vector3(1, 0.816, 1).normalize()
-const blast = (site: Partial<Site> = {}) => {
-  const blasts = new Blasts(seeded())
+const blast = (site: Partial<Site> = {}, seed?: number) => {
+  const blasts = new Blasts(seeded(seed))
   blasts.start({ ...SITE, ...site }, 0)
   return blasts
 }
@@ -182,6 +182,25 @@ test("debris comes down to the ground where it lands, on a slope falling away fr
   assert.equal(blasts.debris.mesh.count, 0)
 })
 
+// Regression: a piece's floor was held under the wreck's height, so those thrown uphill lay buried in the slope.
+test("debris and clods thrown up a hillside lie on it, not in it", () => {
+  for (const grade of [0.2, 0.5])
+    for (const seed of [1, 2, 3, 4]) {
+      const ground = (x: number) => GROUND + grade * (x - SITE.x)
+      const blasts = blast({ ground }, seed)
+      blasts.update(5, BACK)
+      const lying = [...pieces(blasts.debris.mesh), ...pieces(blasts.clods.mesh)]
+      assert.ok(lying.some((p) => p.at.x > SITE.x + 3))
+      for (const { at } of lying) {
+        const over = at.y - ground(at.x)
+        assert.ok(
+          Math.abs(over) < 0.3,
+          `${grade}: ${(at.x - SITE.x).toFixed(1)} m up, ${over.toFixed(2)} m over`,
+        )
+      }
+    }
+})
+
 test("debris: a third in the body's paint, the rest charred", () => {
   const blasts = blast()
   blasts.update(0.1, BACK)
@@ -274,8 +293,22 @@ test("a crater on a bridge ends at the deck's edge", () => {
   for (const at of crater(blasts)) assert.ok(at.y > GROUND - 0.1, "none hangs into the valley")
 })
 
+test("the small fires stay on the wreck's level and out of the water", () => {
+  const lit = (site: Partial<Site>) =>
+    [1, 2, 3, 4, 5, 6, 7, 8].flatMap((seed) => {
+      const blasts = blast(site, seed)
+      blasts.update(6, BACK)
+      return pieces(blasts.flames.mesh).filter((p) => p.size > 0)
+    })
+  const deck = lit({ ground: (x) => (x > SITE.x + 1.5 ? GROUND - 12 : GROUND) }),
+    bank = lit({ surface: (x) => (x > SITE.x + 1.5 ? undefined : "grass") })
+  assert.ok(deck.length > 0 && bank.length > 0)
+  for (const p of deck) assert.ok(p.at.y > GROUND - 0.1, "none in the valley under the deck")
+  for (const p of bank) assert.ok(p.at.x < SITE.x + 3, "none on the river's bed")
+})
+
 test("under water a blast throws up spray and leaves no crater or fire", () => {
-  const blasts = blast({ surface: undefined })
+  const blasts = blast({ surface: () => undefined })
   blasts.update(0.3, BACK)
   assert.equal(blasts.scorch.count, 0)
   assert.equal(blasts.flames.mesh.count, 0)

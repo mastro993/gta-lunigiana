@@ -277,18 +277,17 @@ export const DrawEffects = Game.System(
       // Its pieces come down on the ground on the level nearest the wreck's: a bridge's deck, not the river under it.
       const y = yOf(blast.z),
         deck = groundY(blast.x, blast.y, y)
-      const wind = windAt(resources.weather.get(), blast.z),
-        foot = zOf(deck)
+      const wind = windAt(resources.weather.get(), blast.z)
       blasts.start(
         {
           x: blast.x,
           y,
           z: -blast.y,
           ground: (x, z) => drawnY(x, -z, deck),
-          surface:
-            waterOver(blast.x, blast.y, foot, q) === undefined
-              ? surfaceAt(blast.x, blast.y, foot)
-              : undefined,
+          surface: (x, z) => {
+            const foot = zOf(groundY(x, -z, deck))
+            return waterOver(x, -z, foot, q) === undefined ? surfaceAt(x, -z, foot) : undefined
+          },
           wind: [wind.x, -wind.y],
           paint: node.paint,
         },

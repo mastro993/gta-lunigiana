@@ -24,7 +24,7 @@ import { type Flight, type Ground, type Range, Shards } from "../shards.ts"
 import { between, PUFF } from "../smoke.ts"
 import { type Billow, Billows, carried } from "./billows.ts"
 import { Flames } from "./flames.ts"
-import { Scorch } from "./scorch.ts"
+import { Scorch, STEEPEST } from "./scorch.ts"
 import { SHAKE, shakeOf } from "./shake.ts"
 import { TEMPER, type Temper, temperOf } from "./temper.ts"
 
@@ -237,8 +237,8 @@ export interface Site {
   readonly z: number
   /** The ground round it, which its pieces come down on and its dust runs along. */
   readonly ground: Ground
-  /** What the ground is made of, or undefined under water, which throws up spray and keeps no crater or fire. */
-  readonly surface: Surface | undefined
+  /** What the ground at three-space (x, z) is made of, or undefined under water, which throws up spray and keeps no crater or fire. */
+  readonly surface: (x: number, z: number) => Surface | undefined
   /** The wind there, m/s, three space (x, z). */
   readonly wind: readonly [number, number]
   /** The body's paint, sRGB hex. */
@@ -316,7 +316,9 @@ export class Blasts {
 
   /** A blast at `site`, at sim time `born` (s). */
   start(site: Site, born: number): void {
-    const { x, y, z, ground, surface } = site,
+    const { x, y, z, ground } = site,
+      surface = site.surface(x, z),
+      foot = ground(x, z),
       dust = surface === undefined ? PALETTE.foam : DUSTS[surface],
       earth = surface === undefined ? PALETTE.foam : earthUnder(surface)
     const temper = temperOf(this.random),
@@ -338,7 +340,10 @@ export class Blasts {
           out = between(this.random, LEFT_BURNING) * size,
           fx = x + Math.cos(heading) * out,
           fz = z + Math.sin(heading) * out
-        this.flames.light(fx, ground(fx, fz), fz, born + 0.3)
+        // Off a deck's edge, up a wall or in the water nothing burns.
+        const on = ground(fx, fz)
+        if (Math.abs(on - foot) <= STEEPEST * out && site.surface(fx, fz) !== undefined)
+          this.flames.light(fx, on, fz, born + 0.3)
       }
     }
     this.felt = [...this.felt.filter((f) => born - f.born < SHAKE.lasts), { x, z, born, size }]

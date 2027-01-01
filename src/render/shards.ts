@@ -50,11 +50,16 @@ const GRAVITY = 9.81
 /** Share of its speed a shard keeps along the ground at each bounce, and of its fall it is thrown back up with. */
 const BOUNCE = { along: 0.55, up: 0.4 } as const
 /**
- * Times a shard's landing is found, each on the ground found where the time before came down: the
- * ground under a long throw is a slope's or a road ribbon's, not the contact's, and a shard lying on
- * the contact's ground sank into a rising road or floated over a falling one (14 of 42 under it).
+ * A shard's landing is looked for this many times at most, until it is within `NEAR` m of the ground it comes down on: the
+ * ground under a long throw is a slope's or a road ribbon's, not the contact's, and a shard lying on the contact's ground sank
+ * into a rising road or floated over a falling one (14 of 42 under it).
  */
-const LANDINGS = 3
+const LANDINGS = 8
+const NEAR = 0.005
+
+/** How fast a shard launched at `vy` m/s upward is thrown back up as it lands after `lands` s: not at all off a slope it runs into on its way up. */
+const bounceUp = (vy: number, lands: number): number =>
+  BOUNCE.up * Math.max(0, GRAVITY * lands - vy)
 
 /** The ground under three-space (x, z): its three y. */
 export type Ground = (x: number, z: number) => number
@@ -96,7 +101,7 @@ export class Shards {
 
   /**
    * `count` shards from (x, y, z) in three space at sim time `born` (s), each coming down on
-   * `ground` where it lands (never over its launch), aimed along map heading `aim` (rad; undefined:
+   * `ground` where it lands, aimed along map heading `aim` (rad; undefined:
    * every way round), shard i tinted `tints[i % tints.length]` (sRGB hex) when the flight has no ramp,
    * thrown `force` times as fast as the flight says.
    */
@@ -125,21 +130,36 @@ export class Shards {
         vx = Math.cos(heading) * flat,
         vy = Math.sin(climb) * speed,
         vz = -Math.sin(heading) * flat,
-        fly = (on: number) => (vy + Math.sqrt(vy * vy + 2 * GRAVITY * (y - on))) / GRAVITY,
+        fly = (on: number) =>
+          (vy + Math.sqrt(Math.max(0, vy * vy + 2 * GRAVITY * (y - on)))) / GRAVITY,
         lie = between(r, flight.lie),
         tilt = 2 * r() - 1,
         round = r() * 2 * Math.PI,
         across = Math.sqrt(1 - tilt * tilt)
-      let floor = foot
+      // Where its arc meets the ground: where it would come down on the ground found last, until it was once seen over the
+      // ground and once under it, then where the line between those two crosses it.
+      let lands = fly(foot),
+        floor = foot,
+        over = { at: 0, gap: y - foot },
+        under: typeof over | undefined
       for (let pass = 0; pass < LANDINGS; pass++) {
-        const t = fly(floor)
-        floor = Math.min(ground(x + vx * t, z + vz * t), y)
+        floor = ground(x + vx * lands, z + vz * lands)
+        const seen = {
+          at: lands,
+          gap: y + vy * lands - (GRAVITY * lands * lands) / 2 - floor,
+        }
+        if (Math.abs(seen.gap) < NEAR) break
+        if (seen.gap > 0) over = seen
+        else under = seen
+        lands =
+          under === undefined
+            ? fly(floor)
+            : over.at + ((under.at - over.at) * over.gap) / (over.gap - under.gap)
       }
-      const lands = fly(floor)
-      // The bounces follow the ground from where it lands to where it stops, as down a hillside.
+      // The bounces follow the ground from where it lands to where it stops, up or down a hillside.
       let stops = lands,
         run = 0,
-        rise = BOUNCE.up * (GRAVITY * lands - vy),
+        rise = bounceUp(vy, lands),
         kept = BOUNCE.along
       for (let b = 0; b < bounces; b++, rise *= BOUNCE.up, kept *= BOUNCE.along) {
         const hop = (2 * rise) / GRAVITY
@@ -147,10 +167,7 @@ export class Shards {
         run += kept * hop
       }
       const end = lands + run,
-        lean =
-          run * flat > 0
-            ? Math.min(0, ground(x + vx * end, z + vz * end) - floor) / (run * flat)
-            : 0
+        lean = run * flat > 0 ? (ground(x + vx * end, z + vz * end) - floor) / (run * flat) : 0
       this.pieces.data.set(
         [
           x,
@@ -233,7 +250,7 @@ export class Shards {
       vz = p[o + 5]!
     let left = t,
       run = 0,
-      rise = BOUNCE.up * (GRAVITY * p[o + 15]! - p[o + 4]!),
+      rise = bounceUp(p[o + 4]!, p[o + 15]!),
       kept = BOUNCE.along
     for (let b = this.flight.bounces ?? 0; b > 0; b--, rise *= BOUNCE.up, kept *= BOUNCE.along) {
       const hop = (2 * rise) / GRAVITY,

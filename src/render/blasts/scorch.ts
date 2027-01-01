@@ -36,7 +36,7 @@ const RINGS = [
   { out: 0.8, ragged: 0.8, earth: 0.75, alpha: 0.7 },
 ] as const
 /** The steepest ground a crater lies on, m up or down for each metre out: past it (a bridge's edge, a wall's foot) it stops. */
-const STEEPEST = 1.2
+export const STEEPEST = 1.2
 
 const VERTICES = 1 + RINGS.length * EDGES
 const TRIANGLES = EDGES + 2 * (RINGS.length - 1) * EDGES
