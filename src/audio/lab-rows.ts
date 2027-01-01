@@ -259,10 +259,10 @@ const VOICE_RENDERS = {
   ],
   // Rendered rolling on (`railsAt`, in `renderRows`), so their axles clack over the gaps.
   rails: RAILS_SPEEDS.map((v) => railsAt(v, 0)),
-  // The loudest squeal, braking hard at 2 m/s, and a gentler stop.
+  // The loudest squeal, braking hard at 1 m/s, and a gentler stop.
   brakes: [
-    { kind: "brakes", speed: 2, brake: 0.6 },
-    { kind: "brakes", speed: 4, brake: 0.3 },
+    { kind: "brakes", speed: 1, brake: 0.6 },
+    { kind: "brakes", speed: 2, brake: 0.3 },
   ],
   // The wheels squealing at their loudest round a 220 m curve at 15 m/s, three times (each from its own place in the loop), and half as loud a squeal.
   curveSqueal: [
