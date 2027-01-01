@@ -40,6 +40,7 @@ import { HEADING_SPAN, MAX_TURN } from "./rail-graph.ts"
 import { railLevels } from "./rail-levels.ts"
 import { continuations } from "./rail-runouts.ts"
 import { railTwins, twinBounds } from "./rail-twins.ts"
+import { REGION } from "./region.ts"
 import { roadLevels } from "./road-levels.ts"
 import { roadLinks, roadPasses } from "./road-passes.ts"
 import { PIER_DECK } from "./shore.ts"
@@ -324,7 +325,7 @@ export const profileTerrain = (
     crossed,
     still: stillLevel(wet.carved),
     // Each stream OFF_MAP brings in comes in down its water, in play or beyond it.
-    inflows: OFF_MAP.map(({ name, at: [x, y], km2 }) => ({
+    inflows: OFF_MAP[REGION.id].map(({ name, at: [x, y], km2 }) => ({
       x,
       y,
       km2,

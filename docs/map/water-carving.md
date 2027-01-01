@@ -98,6 +98,8 @@ Modules: `water.ts`, `uphill-water.ts`, `water-areas.ts`, `catchment.ts`.
   the Vara and the Durasca. A D8 burned with the extracts' water reads too little along the trenches where
   OSM's lines lie tens of metres off the 10 m valleys, so the entries of issue #25 come from the
   unburned DEM.
+- Those are Lunigiana's; `OFF_MAP` lists Cesena's rivers from Arpae's sub-basins instead ([Rivers
+  from beyond the map](cesena.md#rivers-from-beyond-the-map)).
 ### The checks on the catchments
 
 - **The checks on the catchments** (`water.map-test.ts`, [Checks: water and the coast](checks-water.md))
