@@ -210,11 +210,13 @@ export const WEATHER_DETAIL_ROW: GraphicsSwitchRow<WeatherDetail> = {
     },
     low: {
       label: "Low",
-      description: "Rain splashes on the ground, and wheels leave tracks in the snow.",
+      description:
+        "Rain splashes on the ground, and wheels leave tracks and people footprints in the snow.",
     },
     high: {
       label: "High",
-      description: "Also spray behind cars on wet roads, and dust behind them on unpaved ones.",
+      description:
+        "Also spray behind cars on wet roads, dust behind them on unpaved ones, and exhaust and breath in cold air.",
     },
   },
 }
@@ -310,8 +312,9 @@ export const presetOf = (switches: GraphicsSwitches): GraphicsPresetId | undefin
  * The parts a set of switches reaches: the sky host (its shadow decision, the sun shafts' march and
  * the lamp beams), the blob shadows, the post pass's effects, its water reflections and its rain
  * splashes, the lit materials' surface detail (`DETAIL_UNIFORMS`) and shine (`SKY_UNIFORMS`), the
- * bloom, the effects host's weather detail (the snow tracks, and the spray and dust) and ambient
- * life (the falling leaves, the fireflies and the chimneys' smoke), and the world's ground cover.
+ * bloom, the effects host's weather detail (the snow tracks, the spray and dust, and the cold's
+ * footprints, exhaust and breath) and ambient life (the falling leaves, the fireflies and the
+ * chimneys' smoke), and the world's ground cover.
  */
 interface GraphicsParts {
   readonly sky: { shadowLevel(level: ShadowLevel): void; sunShafts: boolean; lampBeams: boolean }
@@ -324,6 +327,7 @@ interface GraphicsParts {
   readonly shine: { value: boolean }
   readonly bloom: Pick<Bloom, "uBloom">
   readonly trails: { detail(level: WeatherDetail): void }
+  readonly cold: { detail(level: WeatherDetail): void }
   readonly world: { groundCover: boolean }
   readonly life: { show(on: boolean): void }
 }
@@ -342,6 +346,7 @@ export const applyGraphics = (
     shine,
     bloom,
     trails,
+    cold,
     world,
     life,
   }: GraphicsParts,
@@ -355,6 +360,7 @@ export const applyGraphics = (
   reflections.uWaterReflections.value = switches.waterReflections
   splashes.uSplashes.value = switches.weatherDetail !== "off"
   trails.detail(switches.weatherDetail)
+  cold.detail(switches.weatherDetail)
   post.uDistanceHaze.value = switches.distanceHaze
   post.uGoldenHour.value = switches.goldenHour
   surfaceDetail.value = switches.surfaceDetail

@@ -871,7 +871,7 @@ The nearest and the farthest depth of 2 × 4 (a low block) or 2 × 32 (a tall on
 _Avoid_: tile, cell, mip, pyramid
 
 **Weather detail**:
-The graphics switch's level (Off, Low, High) for what the weather leaves in the frame: from Low the rain splashes and the snow tracks, at High also the trails' spray and dust (`src/render/splashes.ts`, `src/render/trails.ts`).
+The graphics switch's level (Off, Low, High) for what the weather leaves in the frame: from Low the rain splashes, the snow tracks and the footprints in snow, at High also the trails' spray and dust, and exhaust and breath in cold air (`src/render/splashes.ts`, `src/render/trails.ts`, `src/render/cold.ts`).
 _Avoid_: weather effects (the rain, snow, fog and lightning every preset draws), particles
 
 **Rain splash**:

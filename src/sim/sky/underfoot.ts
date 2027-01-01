@@ -2,8 +2,8 @@
  * The weather under a wheel or a foot on the map: `groundAt` with the ground's own facing (`facingAt`) and the day's snow aspect,
  * so the grip drops where the renderer draws the snow, north faces lower and steep faces bare; and dry, bare ground where something
  * over it keeps the rain and the snow off (`sheltered`): the hill over a road tunnel's bore, a house over a building passage, or a
- * bridge's deck. The physics, the traffic and the tyres' trails and sound read it, and the footsteps' crunch `sheltered`; both read
- * the map's tiles at the point, so only where they are in memory.
+ * bridge's deck. The physics, the traffic and the tyres' trails and sound read it; the footsteps' crunch and prints read
+ * `snowyUnderfoot`. All read the map's tiles at the point, so only where they are in memory.
  *
  * @module sky/underfoot
  */
@@ -14,7 +14,7 @@ import { DECK_SLAB, ONE_LEVEL, ROAD_PAD } from "../map/kinds.ts"
 import { derived, type Place, placeAt } from "../map/tiles.ts"
 import type { WeatherValue } from "../schema.ts"
 import type { Air } from "./climate.ts"
-import { DRY, groundAt, type GroundWeather } from "./local.ts"
+import { DRY, groundAt, type GroundWeather, snowCoverAt } from "./local.ts"
 
 /**
  * A building passage's road: its line, its profile (m a.s.l. at each vertex), how far either side of it its surface reaches, m,
@@ -82,7 +82,7 @@ const inPassage = (x: number, y: number, level: number): boolean =>
  * its slab as drawn (the carriageway and `DECK_SLAB.margin` either side), more than ONE_LEVEL over it (`deckNear`), the deck it
  * stands on being no cover. They fall straight down: none blows in at a mouth or under a deck's edge.
  */
-export const sheltered = (x: number, y: number, level: number): boolean => {
+const sheltered = (x: number, y: number, level: number): boolean => {
   if (boreAt(x, y, level) !== undefined || inPassage(x, y, level)) return true
   const deck = deckNear(x, y, DECK_SLAB.margin - ROAD_PAD)
   return deck !== undefined && deck - level > ONE_LEVEL
@@ -103,4 +103,19 @@ export const underfoot = (
     // Dry ground costs no lookup of what stands over it.
     return (ground.wet === 0 && ground.snow === 0) || !sheltered(x, y, level) ? ground : DRY
   }
+}
+
+/** A foot sinks into the snow where it covers this much of the ground or more. */
+const SNOWY = 0.5
+/**
+ * Whether a foot at (x, y) on the level nearest `level` (m a.s.l.) sinks into snow under a snow line at `snowLine` and the snow
+ * aspect `aspect` (`snowAspect`): there a step crunches (audio/director/people) and leaves a print (render/cold).
+ */
+export const snowyUnderfoot = (
+  snowLine: number,
+  aspect: number,
+): ((x: number, y: number, level: number) => boolean) => {
+  const slopes = { facingAt, aspect }
+  return (x, y, level) =>
+    snowCoverAt(snowLine, x, y, level, slopes) >= SNOWY && !sheltered(x, y, level)
 }

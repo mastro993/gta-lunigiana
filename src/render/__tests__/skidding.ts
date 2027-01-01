@@ -12,7 +12,7 @@ import { vehicleNode } from "../actors.ts"
 import { RenderClock } from "../clock.ts"
 import { DrawEffects, Effects, makeEffects } from "../effects.ts"
 import { solidMaterial } from "../geometry.ts"
-import { makeRegistries, Vehicles } from "../registries.ts"
+import { makeRegistries, People, Vehicles } from "../registries.ts"
 
 /** A point a wheel touches: map x, y and its ground's height z, m a.s.l. */
 interface Spot {
@@ -29,12 +29,13 @@ interface Spot {
 export const skidding = () => {
   const scene = new Group(),
     effects = makeEffects(scene, { reduced: () => false }),
-    { vehicles } = makeRegistries(scene)
+    { people, vehicles } = makeRegistries(scene)
   const made = makeRuntime({
     seed: 1,
     services: Game.Runtime.services(
       Game.Runtime.service(Effects, effects),
       Game.Runtime.service(Vehicles, vehicles),
+      Game.Runtime.service(People, people),
       Game.Runtime.service(RenderClock, { alpha: 0 }),
     ),
   })

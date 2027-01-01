@@ -17,12 +17,10 @@
  *
  * @module audio/director/people
  */
-import { facingAt } from "../../sim/map/ground.ts"
 import { surfaceAt } from "../../sim/map/surface.ts"
 import { INSULTS, REPLIES, type Personality } from "../../sim/npc-dialogue.ts"
 import { snowAspect } from "../../sim/sky/climate.ts"
-import { snowCoverAt } from "../../sim/sky/local.ts"
-import { sheltered } from "../../sim/sky/underfoot.ts"
+import { snowyUnderfoot } from "../../sim/sky/underfoot.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { lineFor } from "../speech/index.ts"
 import { tokenize } from "../speech/phonemes.ts"
@@ -60,8 +58,6 @@ const LINES_PER_FRAME = 3,
 const INTERACTION_GAP = 0.12
 /** The body a gatherer or a shocked witness faces lies within this many metres of their point (m): the sim keeps it within 2 m of a body, and a cry's point is where the body was struck a frame before. */
 const BODY_NEAR = 4
-/** A step crunches in the snow where it covers this much of the ground or more. */
-const SNOWY = 0.5
 
 interface Walker {
   x: number
@@ -211,7 +207,7 @@ export const makePeople = (speech: ReturnType<typeof makeCaptionedSpeech>) => {
               : feeling
       }
       const byId = new Map<number, HeardPerson>(),
-        slopes = { facingAt, aspect: snowAspect(heard.sky.seconds) }
+        snowy = snowyUnderfoot(heard.weather.snowLine, snowAspect(heard.sky.seconds))
       for (const p of heard.people) {
         byId.set(p.id, p)
         const walker = walkers.get(p.id)
@@ -273,9 +269,7 @@ export const makePeople = (speech: ReturnType<typeof makeCaptionedSpeech>) => {
           kind: "step",
           surface: surfaceAt(p.x, p.y, z),
           run,
-          snow:
-            snowCoverAt(heard.weather.snowLine, p.x, p.y, z, slopes) >= SNOWY &&
-            !sheltered(p.x, p.y, z),
+          snow: snowy(p.x, p.y, z),
         } as const
         frame.play(
           sound,

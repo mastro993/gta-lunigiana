@@ -12,7 +12,7 @@ import { alongLane, laneOf, lanePoint } from "../../route.ts"
 import { DAY, daysFromCivil, utcFromRome } from "../calendar.ts"
 import { airAt, snowAspect } from "../climate.ts"
 import { DRY, groundAt } from "../local.ts"
-import { underfoot } from "../underfoot.ts"
+import { snowyUnderfoot, underfoot } from "../underfoot.ts"
 
 /** Monzone station. */
 const STATION = { x: -493.8, y: 436.9 }
@@ -209,4 +209,22 @@ test("underfoot: the road under a bridge's deck lies dry and bare in rain and sn
   const { at, deck } = CENTRELINE
   assert.deepEqual(rain(at.x, at.y, deck), { wet: 1, snow: 0 }, "the deck wet")
   assert.deepEqual(snow(at.x, at.y, deck), { wet: 0, snow: 1 }, "the deck white")
+})
+
+test("snowyUnderfoot: a foot sinks into the snow where it covers half the ground or more, never on a road tunnel's floor", () => {
+  const out = fromEast(-3),
+    inside = fromEast(60)
+  assert.notEqual(boreAt(inside.x, inside.y, inside.z), undefined)
+  for (const [line, sinks] of [
+    [EAST.z - 300, true],
+    [EAST.z + 1000, false],
+  ] as const) {
+    const snowy = snowyUnderfoot(line, ASPECT)
+    assert.equal(
+      snowy(out.x, out.y, out.z),
+      sinks,
+      `3 m out of the mouth, the snow line at ${line}`,
+    )
+    assert.equal(snowy(inside.x, inside.y, inside.z), false, "60 m in")
+  }
 })
