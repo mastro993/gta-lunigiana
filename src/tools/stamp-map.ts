@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto"
 
 import { encodeMap } from "../sim/map/format/global-file.ts"
-import { relineTile } from "../sim/map/format/tile-file.ts"
+import { relined } from "../sim/map/format/sections.ts"
 import type { MonzoneMap } from "../sim/map/index.ts"
 
 /**
@@ -26,5 +26,5 @@ export const stampMap = (
   const hash = sha.digest("hex").slice(0, 16)
   const stamped: MonzoneMap = { ...global, hash }
   const { file, sizes } = encodeMap(stamped)
-  return { global: stamped, file, sizes, tile: (tile) => relineTile(tile, { hash }) }
+  return { global: stamped, file, sizes, tile: (tile) => relined(tile, { hash }) }
 }

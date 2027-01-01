@@ -100,20 +100,17 @@ export interface MapCut {
   readonly tile: (key: string, bakes?: Partial<Bakes>) => Uint8Array
   /**
    * Each tile's gunzipped file with `bakes` (the water's floors, the farms and the lamps) and an empty hash, by key, south to
-   * north then west to east, and the bytes of each layer of vectors in them, summed.
+   * north then west to east, and the bytes of each of their parts (the line, `json`, and each section) and of each layer of vectors
+   * (its share of the line and of the coordinates), summed.
    */
   readonly tiles: (bakes?: Partial<Bakes>) => {
     readonly files: ReadonlyMap<string, Uint8Array>
-    readonly sizes: Readonly<Record<VectorLayer, number>>
-    /** The bytes of each of the farms' and lamps' sections in them, summed. */
-    readonly placed: Readonly<Record<string, number>>
+    readonly sizes: Readonly<Record<string, number>>
   }
   /** The global map with `bakes`, before its hash. */
   readonly global: (bakes?: Partial<Bakes>) => Omit<MonzoneMap, "hash">
   /** The whole map's vectors, for the bakes that read them all (the water before its floors). */
   readonly whole: Pick<BuiltMap, "roads" | "buildings" | "water">
-  /** The bytes of each part of the tiles' dense layers, summed (`json` with the hash and the vectors still empty, `coordinates` none). */
-  readonly sizes: Readonly<Record<string, number>>
   /** What `openCut` makes this cut again from, given the tiles' files. */
   readonly parts: CutParts
 }
@@ -129,7 +126,6 @@ export interface CutParts {
   /** The whole map's vectors, and by slot which of them each tile holds (`vectorMembers`). */
   readonly vectors: Pick<BuiltMap, VectorLayer>
   readonly members: ReturnType<typeof vectorMembers>
-  readonly sizes: Readonly<Record<string, number>>
 }
 
 /**
@@ -137,7 +133,7 @@ export interface CutParts {
  * layers are the tile's, whatever its vectors, farms and lamps.
  */
 export const openCut = (parts: CutParts, dense: (key: string) => Uint8Array): MapCut => {
-  const { keys, header, facts, copies, spawns, vectors, members, sizes } = parts
+  const { keys, header, facts, copies, spawns, vectors, members } = parts
   const { slotOf, slotAt } = placement(header.bounds, header.tiles, header.heightmap.cell)
   const slots = new Map(
     keys.map((key) => {
@@ -148,7 +144,6 @@ export const openCut = (parts: CutParts, dense: (key: string) => Uint8Array): Ma
   const { roads, buildings, water } = vectors
   return {
     ...tilesOf(keys, dense, slots, vectors, members, slotAt),
-    sizes,
     whole: { roads, buildings, water },
     global: globalOf(header, facts, copies, spawns),
     parts,
@@ -263,7 +258,6 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
   const coarseCells = Array.from({ length: gcols * grows }, (_, k) => coarsePoint(k, 1))
   const coarseOf = bySlot(gcols * grows, slots, (k) => coarseCells[k]![0])
   const files = new Map<string, Uint8Array>(),
-    sizes: Record<string, number> = {},
     list: Array<MonzoneMap["tiles"][number]> = []
   for (let j = range.j0; j <= range.j1; j++)
     for (let i = range.i0; i <= range.i1; i++) {
@@ -340,8 +334,6 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
         lamps: { ids: [], items: [] },
       })
       files.set(tileKey(i, j), deflateRawSync(tile.file, { level: 1 }))
-      for (const [part, bytes] of Object.entries(tile.sizes))
-        sizes[part] = (sizes[part] ?? 0) + bytes
       list.push({ i, j, zmin, zmax })
     }
   for (let k = 0; k < gcols * grows; k++) {
@@ -431,7 +423,6 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
       spawns,
       vectors: { roads, buildings, water, areas, barriers },
       members,
-      sizes,
     },
     (key) => inflateRawSync(files.get(key)!),
   )
