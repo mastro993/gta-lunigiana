@@ -52,7 +52,7 @@ never recompiles a shader.
 - **The code.** Each vertex of the chunks' meshes, the terrain and the tree models carries a byte,
   `code` (`CODE` in `src/render/material-code.ts`): clay tiles, stone slabs, sheet metal, stone,
   plaster and concrete, asphalt, paving, gravel, earth, grass, rock or leaves; `plain` (0) takes no
-  pattern. A builder gives it with the colour, in the colour's top byte (`made(CODE.stone, hex)`),
+  pattern, nor do the windows' four codes ([Windows by day](#windows-by-day)). A builder gives it with the colour, in the colour's top byte (`made(CODE.stone, hex)`),
   so what picks, dulls or hands on a colour takes the material with it and no change to the palette
   moves a code. A mesh without the attribute (the ground cover, a stand-in) reads 0.
 - **The pattern.** `surfaceDetail` gives how much lighter or darker than its own colour a face is at
@@ -74,6 +74,32 @@ never recompiles a shader.
 - **Cost** (2027-01-01, Radeon RX 9070 XT, Edge, the switch off and on in turn, the median of 24
   pairs): +0.03 to +0.05 ms of GPU time a frame at 1280 × 720 and +0.06 to +0.08 ms at 3840 × 2160 at
   the same three spots. The switch compiles nothing: 27 programs before and after it.
+
+### Windows by day
+
+**Windows by day** (`windows.ts`, in the solid variant alone) look like glass set in a wall, from the
+window codes their faces carry ([Openings](render-buildings.md#openings)). Every preset draws them;
+only the glint has a switch, [Shine](#shine)'s.
+
+- **The reveal.** The first texel under a window's head, and the one beside the jamb the sun stands
+  behind, take half the face's colour (`REVEAL`): the jamb's shadow falls on the side the sun comes
+  from, as in any recess. With the sun within 0.2 of square to the wall (`ASIDE`) no jamb throws one.
+  The lines are one texel wide at any zoom. Closed shutters take them too.
+- **Where a window ends.** No vertex carries it. A wall's quad ends each of its triangles on its head,
+  one at each jamb, and a flat varying is its triangle's last vertex, so `vFacePoint` is the corner the
+  shadow runs from (`windows.test.ts` checks the quads). Under a roller shutter the line starts where
+  the shutter's foot, 3 cm out (`LIP`), leaves the pane in sight.
+- **The sky in the glass.** Glass adds a share of the sky's radiance (`uSkyColour`, which the puddles
+  mirror too), 0.34 in streaks that slant down the panes and 0.15 between them (`SKY_HELD`), so it is
+  blue at a clear noon, grey under an overcast sky and warm at sunset: a streak on a school in Sarzana
+  reads (112, 120, 128), (103, 106, 109) and, at 20:40 on 20 June, (138, 109, 85). The thin streak of
+  each pair goes where it would be under 1.5 texels wide.
+- **Night.** Reveal, sky and glint fade by `uNight` and are gone at full night: at 23:30 in Sarzana,
+  Fivizzano and Monzone at most 4 texels of 921,600 moved, by 1/255 (2027-01-01).
+- **Cost** (2027-01-01, a busy Ryzen 7 9800X3D, each in turn with the build before): drawing the
+  buildings of Sarzana's 182 chunks takes 0.72 ms a chunk (0.74), the slowest 3.5 ms (3.3), with the
+  same triangles; a frame of the school above at sunset takes 0.47 ms of GPU time at 1280 × 720 on a
+  Radeon RX 9070 XT (0.45, the median of 24 rounds).
 
 ### Rivers, lakes and the sea
 
@@ -105,19 +131,24 @@ never recompiles a shader.
   0.24–0.26 ms unpatched, 640 × 317 target, about 92 draw calls).
 ### Shine
 
-- **Shine** (a graphics switch, Medium, High and Ultra; `shine.ts`). The water, road, terrain and
-  actor variants define `SHINE`, and their direct-light step (`RE_Direct`) wraps three's Lambert one.
+- **Shine** (a graphics switch, Medium, High and Ultra; `shine.ts`). The water, road, terrain, solid
+  and actor variants define `SHINE`, and their direct-light step (`RE_Direct`) wraps three's Lambert one.
   After the diffuse light, each light that reaches the face's front adds a glint in two steps:
   `SHINE_GAIN × SHINE_HALF` of the light's colour where the half vector lies within the outer cone
   of the shine normal, `SHINE_GAIN` within the inner one (0.175 and 0.5 on the water and the roads,
-  0.06 and 0.4 on the vehicles). The key light (sun or moon, clouded), the 4 headlight spots and
+  0.28 and 0.8 on the windows, 0.06 and 0.4 on the vehicles). The key light (sun or moon, clouded), the 4 headlight spots and
   the street lamps all take it, so the night lights glint with no light added; on the paving the key
   light does not (`SHINE_KEY`), as it would whiten every wet road at once.
   - **How much shines.** The water shines whole. A road shines by its wetness off the snow
     (`wet · (1 − snow)`), so a dry road stays matte, and the terrain does the same where it is paved. An actor shines by its material's own `uGloss`
     uniform, as the lamp materials' `uDay` is one: 1 on `vehicleMaterial`, 0 on `actorMaterial`, the
     blood, the tyre marks and the smoke. So cars glint while people, animals and trains stay matte,
-    and a burnt-out wreck goes back to `actorMaterial`.
+    and a burnt-out wreck goes back to `actorMaterial`. Of the solid variant only the streaks in the
+    windows' glass shine, by how far it is day; walls and roofs stay matte.
+  - **The windows.** A view from 30° up never sees the sun mirrored in an upright pane, so a window
+    glints by heading alone (`SHINE_PLAN`): where the sun's and the camera's, seen from above, mirror
+    each other about the front. Each streak is tilted its own way, so a front lights some of them and
+    others as the sun moves on, while its heading crosses some 50°.
   - **The streak.** On the road the cone is 8 times longer toward the camera than across
     (`SHINE_STRETCH`), so a lamp's glint draws out toward the viewer.
   - **The sparkle.** Each 0.25 m square of water tilts its shine normal by a lattice hash of its

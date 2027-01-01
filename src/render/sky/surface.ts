@@ -71,6 +71,7 @@ import {
   WATER_VERTEX,
   WATER_VERTEX_PARS,
 } from "./water-shader.ts"
+import { WINDOW_FRAGMENT, WINDOW_FRAGMENT_PARS } from "./windows.ts"
 
 /** The surface-weather variants: buildings, terrain, road decals, instanced trees, rivers, and the things that move (people, vehicles, tyre marks, smoke). */
 export const VARIANTS = ["solid", "terrain", "road", "tree", "water", "actor"] as const
@@ -93,7 +94,7 @@ export type Variant = (typeof VARIANTS)[number]
  * `ACTOR_ALPHA` (`ACTOR`), so the post pass's rain splashes leave the things that move.
  */
 const DEFINES = {
-  solid: ["WEATHER_GROUND", "CUT_ABOVE"],
+  solid: ["WEATHER_GROUND", "WEATHER_WINDOWS", "CUT_ABOVE"],
   terrain: ["WEATHER_GROUND", "WEATHER_ASPECT", "WEATHER_LITTER", "CUT_GROUND", "CLIP_THROATS"],
   road: ["WEATHER_GROUND", "WEATHER_ROAD", "CUT_GROUND"],
   tree: ["WEATHER_GROUND", "WEATHER_TREE", "CUT_ABOVE"],
@@ -386,6 +387,9 @@ ${SHINE_PARS}
 const fragmentSurface = (): string => /* glsl */ `
 vec3 weatherNormal = transformNormalByInverseViewMatrix(normal, viewMatrix);
 vec2 weatherMap = vec2(vWeatherWorld.x, -vWeatherWorld.z);
+#ifdef WEATHER_WINDOWS
+${WINDOW_FRAGMENT}
+#endif
 #ifdef PAVED
 float pavingMirror = 0.0;
 #endif
@@ -526,7 +530,7 @@ export const patchShader = (
   fragment = replaceOnce(
     fragment,
     "#include <lights_lambert_pars_fragment>",
-    `#include <lights_lambert_pars_fragment>\n${SHINE_DIRECT}`,
+    `#include <lights_lambert_pars_fragment>\n${SHINE_DIRECT}\n#ifdef WEATHER_WINDOWS\n${WINDOW_FRAGMENT_PARS}\n#endif`,
   )
   // The cloud takes only the sun's (or moon's) light: the sky, headlights and street lamps still reach the ground under it.
   let lights = replaceOnce(

@@ -125,7 +125,7 @@ float surfaceDetail(int code, vec3 p, vec3 n) {
 }
 `
 
-/** At the start of a lit ground variant's weather: the pattern, under the wet and the snow. Code 0 is plain, as is a mesh with no codes of its own. */
+/** At the start of a lit ground variant's weather: the pattern, under the wet and the snow. Code 0 is plain, as is a mesh with no codes of its own; the windows' codes have their own look (`render/sky/windows`). */
 export const DETAIL_FRAGMENT = /* glsl */ `
-if (uSurfaceDetail && vCode > 0.5) diffuseColor.rgb *= surfaceDetail(int(vCode + 0.5), detailPoint(), vFaceNormal);
+if (uSurfaceDetail && vCode > 0.5 && vCode < ${num(CODE.glass - 0.5)}) diffuseColor.rgb *= surfaceDetail(int(vCode + 0.5), detailPoint(), vFaceNormal);
 `

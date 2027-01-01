@@ -212,7 +212,7 @@ export const drawChurchFront = (tris: Triangles, b: Building, look: Look, rose: 
   if (front.rose !== undefined) {
     const { h, r } = front.rose
     shape(tris, wall, disc(0, h, r + RIM), rim, THICK + 0.03)
-    shape(tris, wall, disc(0, h, r), PALETTE.windowGlass, THICK + 0.06)
+    shape(tris, wall, disc(0, h, r), made(CODE.glass, PALETTE.windowGlass), THICK + 0.06)
     shape(tris, wall, disc(0, h, r * HUB), rim, THICK + 0.09)
   }
 }

@@ -6,9 +6,10 @@
  * world-locked hash tilts cell by cell and re-rolls as the sparkle's phase runs (`advanceSparkle`);
  * lamps and headlights streak on wet roads, the highlight stretched toward the camera over the
  * asphalt's grain, and the puddles mirror them whole; the sun glints on the vehicles' bodies,
- * through their own material on the actor program (`uGloss`). Only the water, road, terrain (its
- * paving, as the roads) and actor variants shine (`SHINE`); off (`uShine`, a uniform the whole frame shares, never a `#define`),
- * they light every fragment as before.
+ * through their own material on the actor program (`uGloss`), and by day on the windows' glass
+ * (`render/sky/windows`). Only the water, road, terrain (its paving, as the roads), solid (its glass)
+ * and actor variants shine (`SHINE`); off (`uShine`, a uniform the whole frame shares, never a
+ * `#define`), they light every fragment as before.
  *
  * @module render/sky/shine
  */
@@ -56,6 +57,17 @@ const SHINE = {
   road: WET_ROAD,
   terrain: WET_ROAD,
   actor: { outer: 0.25, inner: 0.1, half: 0.15, gain: 0.4, stretch: 1, tilt: 0, cell: 1, key: 1 },
+  // The windows' glass: old panes stand a little off square, each streak on them its own way.
+  solid: {
+    outer: 0.08,
+    inner: 0.035,
+    half: 0.35,
+    gain: 0.8,
+    stretch: 1,
+    tilt: 0.15,
+    cell: 0.25,
+    key: 1,
+  },
 } as const
 
 type Shining = keyof typeof SHINE
@@ -80,6 +92,7 @@ export const shineDefines = (variant: Shining): string => {
     `#define SHINE_CELL ${num(cell)}`,
     `#define SHINE_KEY ${num(key)}`,
     `#define SPARKLE_WRAP ${num(SPARKLE.wrap)}`,
+    ...(variant === "solid" ? ["#define SHINE_PLAN"] : []),
   ]
     .map((line) => `${line}\n`)
     .join("")
@@ -126,6 +139,10 @@ void RE_Direct_Shine( const in IncidentLight directLight, const in vec3 geometry
   float gloss = shineGloss * shineLight;
   if ( uShine && gloss > 0.0 && dot( geometryNormal, directLight.direction ) > 0.0 ) {
     vec3 h = normalize( directLight.direction + geometryViewDir );
+    #ifdef SHINE_PLAN
+      vec3 zenith = viewMatrix[1].xyz;
+      h = normalize( h - zenith * dot( h, zenith ) );
+    #endif
     float up = dot( h, shineNormal );
     vec3 toward = geometryViewDir - shineNormal * dot( geometryViewDir, shineNormal );
     float towardSquared = dot( toward, toward );
@@ -160,16 +177,25 @@ export const SHINE_FRAGMENT = /* glsl */ `
   #elif defined( WEATHER_ACTOR )
     shineGloss = uGloss;
   #endif
-  shineNormal = normal;
+  #ifdef WEATHER_WINDOWS
+    // The face's own: one from derivatives wobbles over it, and speckles a strip that stands at a step's edge.
+    shineNormal = normalize(mat3(viewMatrix) * vFaceNormal);
+  #else
+    shineNormal = normal;
+  #endif
   if (uShine && shineGloss > 0.0 && shineTilt > 0.0) {
-    vec2 shineCell = floor(weatherMap / SHINE_CELL);
+    #ifdef WEATHER_WINDOWS
+      vec2 shineCell = windowStreak;
+    #else
+      vec2 shineCell = floor(weatherMap / SHINE_CELL);
+    #endif
     #ifdef WEATHER_WATER
       float shineTick = mod(floor(uSparkle + 0.5 + 0.5 * weatherLattice(shineCell + vec2(3301.0, 1601.0))), SPARKLE_WRAP);
     #else
       float shineTick = 0.0;
     #endif
     vec2 shineSlope = shineTilt * vec2(weatherLattice(shineCell + vec2(61.0, 7.0) * shineTick + vec2(9001.0, 5003.0)), weatherLattice(shineCell + vec2(29.0, 83.0) * shineTick + vec2(7013.0, 2909.0)));
-    shineNormal = normalize(normal + mat3(viewMatrix) * vec3(shineSlope.x, 0.0, shineSlope.y));
+    shineNormal = normalize(shineNormal + mat3(viewMatrix) * vec3(shineSlope.x, 0.0, shineSlope.y));
   }
 #endif
 `

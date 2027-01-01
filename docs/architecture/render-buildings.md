@@ -78,6 +78,13 @@ so the map build reads this module, and **a change to where a column stands is a
 (`pnpm maps`; `bake.map-test.ts` fails until then). `facades.ts` imports no recipe, so a change to
 a roof's form, or to which of the palette's colours a type takes, is a reload.
 
+What fills a window says what it is by its material code (`drawWindow` in `piece.ts`), and the
+surface shader sets it in its wall and puts the sky in its glass
+([Windows by day](render-surface.md#windows-by-day)): `pane` for glass (a shop's bays and a glass
+door too), `shaded` for the glass a roller shutter leaves bare, `inset` for shutters, shut by day on
+most homes, and for a ruin's and a building site's openings, which hold no glass, and `glass` for a
+church's rose, which lies level with its front.
+
 ## Details
 
 **Details** (`Details` in `materials.ts`, drawn by `details.ts`) are shapes a recipe asks for by

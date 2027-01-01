@@ -12,6 +12,7 @@ import { PERSON_HEIGHT } from "../../sim/tuning.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import type { Sink, Triangles } from "../geometry.ts"
 import { terrainY } from "../ground.ts"
+import { CODE, made } from "../material-code.ts"
 import { PALETTE } from "../palette.ts"
 import { MARGIN, OUT, doorOf } from "./doors.ts"
 import { columnsOf, doorEdge, storeysOf } from "./facades.ts"
@@ -316,7 +317,7 @@ export const drawFrontage = (
       span,
       foot,
       heads,
-      lit ? PALETTE.windowGlass : PALETTE.rollerShutter,
+      lit ? made(CODE.pane, PALETTE.windowGlass) : made(CODE.inset, PALETTE.rollerShutter),
       OUT.wall,
     )
     if (lit) panel(sink.glow, wall, span, foot, heads, PALETTE.windowLit, OUT.over)
