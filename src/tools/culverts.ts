@@ -3,7 +3,7 @@ import { type Clip, lineVertices, toPlay, WATERCOURSES, type WaterF } from "./fe
 import type { V } from "./geometry.ts"
 import { type Osm } from "./osm.ts"
 import { clipBeyond } from "./play-area.ts"
-import { upstreamKm, waterSize } from "./water-sizes.ts"
+import { waterSize } from "./water-sizes.ts"
 
 /** How far the ground along `line` (every 2 m) stands over its first vertex, m. */
 const riseOf = (line: ReadonlyArray<V>, ground: (x: number, y: number) => number): number => {
@@ -43,7 +43,6 @@ export const extractCulverts = (
   clips: ReadonlyArray<Clip> = [toPlay, clipBeyond],
 ): Array<WaterF> => {
   const watercourses = [...osm.ways.values()].filter((w) => WATERCOURSES.has(w.tags.waterway ?? ""))
-  const drained = upstreamKm(osm, watercourses)
   return watercourses
     .filter((w) => w.tags.tunnel === "culvert")
     .flatMap((w) => {
@@ -59,7 +58,7 @@ export const extractCulverts = (
             id: +w.id,
             kind,
             ...(t.name ? { name: t.name } : {}),
-            ...waterSize(t.name, kind, z, drained(w)),
+            ...waterSize(t.name, kind, z),
             pts,
           }
         })

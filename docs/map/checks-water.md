@@ -3,16 +3,15 @@
 ## `water.map-test.ts`
 
 `src/sim/map/__tests__/water.map-test.ts` holds the water's checks over the whole map that
-`map.map-test.ts` held before issue #19: the rivers' widths by reach (the Lucido's, and the ways
-either side of each threshold of the Aulella's, the Rosaro's, the Mommio's, the Bardine's, the
-Bardinello's, whose gorge's pair lies within 2 m of its 267 m, the Osca's and the Penolo's, the
-Taverone's and the Magra's, the Parmignola's and the plain's canals' (issue #21: the unnamed canals
-135653576 at 4.57 m of ground and 135653584 at 5.13 m, either side of the 5 m that parts a canal's 4
-m from a ditch's 2), the Magra's estuary 124–340 m across its polygon, the Taverone's (32 km of
-watercourse) and the Rosaro's (1,026 m) above Comano's part's seam, and the Pesciola's head and last
-way at 6 m: with the gorge's threshold at 270 m the rebuilt map gave 797860907 6 m, and the check
-fails; the sizes come from `water-sizes.ts`), catchments growing downstream with no tributary's
-mouth taking the area of the water it joins (a jump that water could not have given, reading less
+`map.map-test.ts` held before issue #19: the rivers' beds against those read on the
+orthophotos at a point of 16 reaches ([The beds the orthophotos
+show](features-water.md#the-beds-the-orthophotos-show)), no bed doubling or halving where a way is
+cut, nor halving into the next way of its name (red at a braid's arm of the Vara, drawn as two
+ways, with the river's water on the first alone), the Parmignola's 5 m and the plain's canals'
+(issue #21: the unnamed canals 135653576 at 4.57 m of ground and 135653584 at 5.13 m, either side
+of the 5 m that parts a canal's 4 m from a ditch's 2), the Magra's estuary 124–340 m across its
+polygon, catchments growing downstream with no tributary's mouth taking the area of the water it
+joins (a jump that water could not have given, reading less
 there, may be a D8 path crossing the last segment: the ditch 812989995 on the plain by Santo Stefano
 di Magra gathers 1.47 km² 86 m before its end, where the ditch 896202894 it joins reads 0); the
 catchments' areas within the tolerances [The checks on the catchments](water-carving.md#the-checks-on-the-catchments) lists, each a D8 on the 10 m
@@ -107,11 +106,13 @@ water at in its channel and, past it, within its reach (red with the drop to its
 the second with the channel alone), and a ditch dropped into a hollow just before the way of its
 size it continues into no lower than that way's start (red with only wider waters' levels held),
 that way dropped first where it stands perched itself (red with the ditch dropped first, in index
-order or the widest first: issue #20); that a way held up by the water it joins backs up the way it
-continues while a way's own ground holds nothing up; and that a held way capped under a deck falls
-on from the cap (each red before its fix, issue #20). `water-areas.test.ts` also checks that a
-pool all of whose nodes are its edge stands at its spill as the tile pass leaves it, the lines
-carved twice (red with them carved once), that a ring holds a cell only where a cell's centre
+order or the widest first: issue #20); that a ditch leaving a river keeps its surface out to the
+edge of the river's bed, and a way that narrows does not (red with the river's water alone); that a
+way held up by the water it joins backs up the way it continues while a way's own ground holds
+nothing up; and that a held way capped under a deck falls on from the cap (each red before its fix,
+issue #20). `water-areas.test.ts` also checks that a pool all of whose nodes are its edge stands at
+its spill as the tile pass leaves it, the lines carved twice (red with them carved once), that a
+ring holds a cell only where a cell's centre
 lies in it, in a listed tile (`holdsCell`), and that a river polygon is carved to its waterways
 where they run in it,
 not to a ditch's course on the terrace beside it, and where two meet at a seam to the lower of their

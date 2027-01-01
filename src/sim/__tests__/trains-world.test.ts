@@ -137,10 +137,9 @@ test("trains: under the rail bridges by Monzone a car and a walker go on as if n
 })
 
 /**
- * The deepest point under the line's bridge nearest the player's start whose water there is 1.5 m deep or more in a spate, out
- * of a swimmer's depth, found by geometry: its s and where it is. The Aulella's bridge by Soliera, 15.6 m over its bed, 2.25 m
- * deep: at Gragnola the Aulella drains 41–60 km² of the map's own, no longer the 161 km² it brought in at the map's old edge,
- * and is 1.39 m deep at most, where a swimmer stands again within 5 s.
+ * The deepest point under the line's bridge nearest the player's start whose water there is 2 m deep or more in a spate, out of
+ * a swimmer's depth all the way they are swept, found by geometry: its s and where it is. The Aulella's bridge by Soliera,
+ * 2.56 m deep: at Gragnola the Aulella is 1.66 m deep at most, and a swimmer stands again within 5 s.
  */
 const OVER_RIVER = (() => {
   const start = MAP.spawns.player
@@ -155,7 +154,7 @@ const OVER_RIVER = (() => {
     on = water !== undefined
   }
   const far = (p: { x: number; y: number }) => Ops.hypot(p.x - start.x, p.y - start.y)
-  const best = deepest.filter((p) => p.depth >= 1.5).reduce((a, b) => (far(b) < far(a) ? b : a))
+  const best = deepest.filter((p) => p.depth >= 2).reduce((a, b) => (far(b) < far(a) ? b : a))
   return { ...best, far: far(best) }
 })()
 

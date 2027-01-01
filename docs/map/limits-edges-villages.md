@@ -202,17 +202,6 @@ and Serla (104 m) have spots and no traffic within the check's 80 m. All 14 are 
 out). Campoli and Popetto stand in the overlap at y 11900...13000 and are listed once, as Aulla's. The Castello del Piagnaro
 gets no landmark, inside Pontremoli's disc.
 
-## The Magra below Previdè is one 25 m stream
-
-The Fiume Magra is one way, 86161807, from Previdè to Aulla's Magra, 28 km in all, so one mean
-ground and one pair of widths: its 25 m of water stands as below the Cisa's part, and its bed is the
-OSM river polygon's, which ends at y 24709, 1.3 km short of Pontremoli's north edge. The 2010
-orthophoto's gravel is 8–15 m wide over its first 5 km in the Cisa's part (10, 12, 10 and 8 m at 4
-of 5 sections), 6–42 m wide above the polygon in Pontremoli's, 10–15 m at Pontremoli's old town and
-over 100 m from Groppoli to Villafranca (17 sections), so the one pair gives the same 25 m of water
-to reaches whose gravel spans 6 m to over 100 m. Above Previdè the Magra's 40 ways take the wooded
-torrent's class ([Width, bed half-width and depth](features-water-widths.md#width-bed-half-width-and-depth)).
-
 ## Traffic keeps off two of Sarzana's villages by more than the check's 80 m
 
 Vecchietto (OSM 1267021713) stands among paths alone, 103.0 m from the nearest road traffic takes,

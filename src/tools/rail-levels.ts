@@ -29,10 +29,9 @@ export const railLevels = ({ allRail, roads, water, wp, ground, zAt }: LevelsInp
   const UNDER_ROAD = 5.5
   const RAIL_OVER_WATER = 3 // minimum rail height over the river it bridges, m (more fights the station level crossing 25 m away)
   // Water wider than this (m) is a river the rail bridges high; under the CTR's short bridges over
-  // the rest the line keeps its level (the water dips under the deck, water.ts). The named streams'
-  // 4 m is the build's guess where it measured none (`waterSize` in features.ts): the Canale di
+  // the rest the line keeps its level (the water dips under the deck, water.ts): the Canale di
   // Campiglia's channel, open under a 6.7 m bridge by Gassano 1.5 m under the line, lifted it 1.9 m.
-  const RIVER = 4
+  const RIVER = 6
   /** A level crossing: rail and road share a vertex where they cross. */
   const level = (rl: RailF, rd: RoadF, c: V) =>
     rl.pts.some(
