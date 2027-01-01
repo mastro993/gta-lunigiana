@@ -124,7 +124,7 @@ glint into scattered texels, and a puddle mirrors it whole. With Reflections on 
 wet road or square also mirrors the people, the cars, the house fronts and the lit windows over it, the
 puddles by 0.45 and the wet asphalt between them by up to 0.16. Water sparkles under the sun and the
 moon ([water.md](../water/look.md)), and the sun glints on the vehicles' bodies, but not on
-the trains'.
+the trains', and by day in the windows' glass.
 
 ### Rain and snow
 

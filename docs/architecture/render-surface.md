@@ -8,7 +8,7 @@ never recompiles a shader.
 
 | Material | Variant | Draws | Weather on it |
 |---|---|---|---|
-| `solidMaterial` | `solid` | buildings, bridges, the ballast bed, platforms, canopies, name boards, crossing housings, tunnel portals, the road tunnels' walls, the lamps' iron and poles | snow, wet darkening, cloud shadows |
+| `solidMaterial` | `solid` | buildings, bridges, the ballast bed, platforms, canopies, name boards, crossing housings, tunnel portals, the road tunnels' walls, the lamps' iron and poles | snow, wet darkening, cloud shadows; on its windows, a reveal, the sky in the glass and Shine ([Windows by day](#windows-by-day)) |
 | `terrainMaterial` | `terrain` | the terrain | snow (lower on north faces), wet darkening, cloud shadows; on its paving, puddles and Shine as a road's |
 | `decalMaterial` | `road` | roads, sleepers and rails, crossing panels and stop lines, platform lines | snow (0.6 of it), wet darkening, puddles, cloud shadows; Shine by its wetness |
 | `waterMaterial` | `water` | rivers, streams, lakes, the sea | the level and the current's streaks the rivers run at, the sea's colour by its depth (river water the sea holds up's too), its swell and its foam, rain rings, cloud shadows, Shine's sparkle, its mirror share in the target's alpha ([Post pass](render-post.md#post-pass)); no snow, no darkening |
@@ -24,8 +24,7 @@ never recompiles a shader.
 - `onBeforeCompile` replaces each anchor chunk exactly once (it throws on a missing or repeated
   anchor) and `customProgramCacheKey` returns `weather-<variant>`, so each variant is one program.
   Only the key light is clouded (`directLight.color *= weatherSun`), never the hemisphere or the
-  night lights. The terrain and the solid variant differ only in how the see-through cut takes
-  them ([See-through cut](render-cut.md)).
+  night lights.
 - The snow cover and the wetness are the sim's (`groundAt`): the snow edge's lattice hash and value
   noise are ported to 32-bit unsigned GLSL, with the sim's `EDGE`, `FEATHER`, `MELT_BAND`,
   `MELT_FULL`, `ROCK_NORMAL_Y` and `SNOW_SETTLES` written into the shader text and the day's snow
@@ -90,16 +89,19 @@ only the glint has a switch, [Shine](#shine)'s.
   shadow runs from (`windows.test.ts` checks the quads). Under a roller shutter the line starts where
   the shutter's foot, 3 cm out (`LIP`), leaves the pane in sight.
 - **The sky in the glass.** Glass adds a share of the sky's radiance (`uSkyColour`, which the puddles
-  mirror too), 0.34 in streaks that slant down the panes and 0.15 between them (`SKY_HELD`), so it is
+  mirror too), 0.31 in streaks that slant down the panes and 0.18 between them (`SKY_HELD`), so it is
   blue at a clear noon, grey under an overcast sky and warm at sunset: a streak on a school in Sarzana
-  reads (112, 120, 128), (103, 106, 109) and, at 20:40 on 20 June, (138, 109, 85). The thin streak of
-  each pair goes where it would be under 1.5 texels wide.
+  reads (103, 110, 118), (99, 101, 105) and, at 20:40 on 20 June, (137, 108, 84). The thin streak of
+  each pair goes where it would be under 1.5 texels wide. A hash leaves 38% of the pairs out
+  (`PLAIN`), so the panes of a long front differ and about a third are plain. It goes by the pair's
+  place along the wall and the window's head, as nothing tells a pane's two triangles they are one
+  pane: a hash of their jambs would cut it along its diagonal.
 - **Night.** Reveal, sky and glint fade by `uNight` and are gone at full night: at 23:30 in Sarzana,
   Fivizzano and Monzone at most 4 texels of 921,600 moved, by 1/255 (2027-01-01).
 - **Cost** (2027-01-01, a busy Ryzen 7 9800X3D, each in turn with the build before): drawing the
   buildings of Sarzana's 182 chunks takes 0.72 ms a chunk (0.74), the slowest 3.5 ms (3.3), with the
-  same triangles; a frame of the school above at sunset takes 0.47 ms of GPU time at 1280 × 720 on a
-  Radeon RX 9070 XT (0.45, the median of 24 rounds).
+  same triangles; a frame of the school above at sunset takes 0.41 ms of GPU time at 1280 × 720 on a
+  Radeon RX 9070 XT (0.39, the median of 24 rounds).
 
 ### Rivers, lakes and the sea
 
@@ -146,8 +148,9 @@ only the glint has a switch, [Shine](#shine)'s.
     and a burnt-out wreck goes back to `actorMaterial`. Of the solid variant only the streaks in the
     windows' glass shine, by how far it is day; walls and roofs stay matte.
   - **The windows.** A view from 30° up never sees the sun mirrored in an upright pane, so a window
-    glints by heading alone (`SHINE_PLAN`): where the sun's and the camera's, seen from above, mirror
-    each other about the front. Each streak is tilted its own way, so a front lights some of them and
+    glints by heading alone (`SHINE_PLAN`): where the sum of the directions to the sun and to the camera, seen
+    from above, points straight out of the front. The higher the sun, the less its heading counts. No lamp
+    or headlight glints in it (`shineLight`), though lamps burn by day in fog. Each streak is tilted its own way, so a front lights some of them and
     others as the sun moves on, while its heading crosses some 50°.
   - **The streak.** On the road the cone is 8 times longer toward the camera than across
     (`SHINE_STRETCH`), so a lamp's glint draws out toward the viewer.

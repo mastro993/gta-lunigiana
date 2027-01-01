@@ -102,8 +102,8 @@ export const shineDefines = (variant: Shining): string => {
  * The fragment's declarations, after the weather helpers: the switch, the sparkle's phase and the
  * material's own gloss; then what the surface block sets for the lights: how much this fragment
  * shines (0: matte), how far the hash tilts its normal, and the normal its highlight takes (view
- * space); and how much the light being added glints (1 for the night lights, `SHINE_KEY` once the key
- * light's loop sets it, `SHINE_KEY_LIGHT`).
+ * space); and how much the light being added glints (1 for the night lights, but 0 in the windows'
+ * glass; `SHINE_KEY` once the key light's loop sets it, `SHINE_KEY_LIGHT`).
  */
 export const SHINE_PARS = /* glsl */ `
 #ifdef SHINE

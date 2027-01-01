@@ -153,6 +153,7 @@ test("patchShader rewrites three's Lambert program at each anchor exactly once, 
     )
     assert.equal(shader.uniforms.uThroats, THROAT_UNIFORMS.uThroats, "the shared cells")
     assert.equal(f.includes("#define WEATHER_ROAD"), variant === "road")
+    assert.equal(f.includes("#define WEATHER_WINDOWS"), variant === "solid", `${variant}: windows`)
     assert.equal(v.includes("#define WEATHER_TREE"), variant === "tree")
     assert.equal(f.includes("#define WEATHER_WATER"), variant === "water")
     // After three's opaque alpha of 1: the water's 1 less its mirror share, an opaque actor's 2 (the splashes leave it).

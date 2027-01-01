@@ -18,9 +18,11 @@ import { glslFloat as num } from "./uniforms.ts"
 
 /** TUNED by eye (2027-01-01): the share of a face's colour its reveal's shadow takes, and of the sky's radiance its glass shows, in the sky's streaks and between them. */
 const REVEAL = 0.5
-const SKY_HELD = { streak: 0.34, between: 0.15 } as const
+const SKY_HELD = { streak: 0.31, between: 0.18 } as const
 /** The streaks of sky slant down the panes, a broad one and a thin one beside it, each pair `every` m from the next along the wall or up it: where each starts and ends, a share of that. */
 const STREAK = { every: 2.3, broad: 0.34, thin: [0.42, 0.52] } as const
+/** TUNED by eye (2027-01-01): the share of the streak pairs that show no sky, so a long front's panes differ and about a third are plain. The sun still glints there. */
+const PLAIN = 0.38
 /** The thin streak's width along the wall, m. */
 const THIN = (STREAK.thin[1] - STREAK.thin[0]) * STREAK.every
 /** How far along the wall the sun stands, of a unit, before the jamb on its side throws a shadow: square to the wall it throws none. */
@@ -61,11 +63,17 @@ if (vCode > ${num(CODE.glass - 0.5)}) {
     bool thin = abs(dot(along, vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]))) * ${num(THIN / 1.5)} > uTexelCorner.z;
     bool broad = slant < ${num(STREAK.broad)};
     bool streak = broad || (thin && slant > ${num(STREAK.thin[0])} && slant < ${num(STREAK.thin[1])});
-    totalEmissiveRadiance += uSkyColour * ((streak ? ${num(SKY_HELD.streak)} : ${num(SKY_HELD.between)}) * day);
+    // A rose is a fan, whose triangles end at any height.
+    float row = vCode < ${num(CODE.pane - 0.5)} ? 0.0 : floor(vFacePoint.y * 4.0);
+    windowStreak = vec2(2.0 * floor(pair) + (broad ? 0.0 : 1.0), row);
+    // By the pair and the window's row, which both of a pane's triangles agree on: nothing tells the whole pane.
+    bool sky = streak && weatherLattice(vec2(floor(pair), row) + vec2(4001.0, 6007.0)) > ${num(2 * PLAIN - 1)};
+    totalEmissiveRadiance += uSkyColour * ((sky ? ${num(SKY_HELD.streak)} : ${num(SKY_HELD.between)}) * day);
     // The sun lights whole streaks, each where its own tilt mirrors it, and leaves the glass between them.
     shineGloss = streak ? day : 0.0;
+    // The sun alone: lamps and headlights, added before it, glint in no pane (the key light's loop sets this again).
+    shineLight = 0.0;
     shineTilt = SHINE_TILT;
-    windowStreak = vec2(2.0 * floor(pair) + (broad ? 0.0 : 1.0), floor(vFacePoint.y * 4.0));
   }
 }
 `

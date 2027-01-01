@@ -82,15 +82,16 @@ export type Variant = (typeof VARIANTS)[number]
  * What each variant draws, as the GLSL macros it defines: snow and wet ground (`GROUND`), the snow
  * line lower on the terrain's north faces (`ASPECT`), the wood floor's litter out of leaf and the paving,
  * which takes puddles as a road does (`LITTER`), roads half cleared of snow with puddles (`ROAD`), crowns that bend, hold snow on
- * their sides and wear the season (`TREE`), rain rings (`WATER`), and how
+ * their sides and wear the season (`TREE`), rain rings (`WATER`), the windows' reveals and glass
+ * (`WINDOWS`, `render/sky/windows`), and how
  * the see-through cut takes it (`render/see-through`): buildings and trees above the player's feet
  * (`CUT_ABOVE`), the ground above their feet on screen (`CUT_GROUND`); and the terrain not drawn
  * inside the tunnel portals' throats, so their open mouths show their floor (`CLIP_THROATS`,
  * `render/throats`; the ground cover, drawn as the terrain, too). Every variant takes cloud
  * shadows; actors (people, vehicles, tyre marks, smoke) take no other weather: a person crossing the
  * snow line stays dressed, the clouds shade everything the sun lights, and the cut never hides an
- * actor. The water, the roads, the terrain's paving and the actors shine (`SHINE`, `render/sky/shine`), the actors by
- * their material's gloss, which only the vehicles' bodies have. An opaque actor writes an alpha of
+ * actor. The water, the roads, the terrain's paving, the windows' glass and the actors shine (`SHINE`,
+ * `render/sky/shine`), the actors by their material's gloss, which only the vehicles' bodies have. An opaque actor writes an alpha of
  * `ACTOR_ALPHA` (`ACTOR`), so the post pass's rain splashes leave the things that move.
  */
 const DEFINES = {

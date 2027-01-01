@@ -8,6 +8,7 @@ import { drawn, house } from "../../buildings/__tests__/shapes.ts"
 import { OUT } from "../../buildings/doors.ts"
 import { CODE } from "../../material-code.ts"
 import { viewAxes } from "../../pipeline.ts"
+import { SHINE_FRAGMENT, SHINE_KEY_LIGHT } from "../shine.ts"
 import { LIP, WINDOW_FRAGMENT, WINDOW_FRAGMENT_PARS } from "../windows.ts"
 
 /** The codes `b`'s solid mesh holds from the windows' on. */
@@ -24,6 +25,7 @@ test("closed shutters and openings with no glass take the code without glass, pa
   for (const [more, codes] of [
     [{ type: "farmhouse" }, [inset]],
     [{ type: "borgo" }, [inset]],
+    [{ type: "borgo", sign: "shopfront" }, [pane, inset]],
     [{ type: "school" }, [pane]],
     [{ type: "palazzina" }, [shaded, inset]],
     [{ type: "palazzina", disused: true }, [inset]],
@@ -74,6 +76,7 @@ test("each triangle of a window set in its wall ends on the window's head, one a
 /** `windowReveal`'s GLSL, line for line, which `reveal` copies. */
 const REVEAL_GLSL = [
   "float texel = uTexelCorner.z;",
+  "float hidden = vCode > 14.5 && vCode < 15.5 ? 0.03 * viewMatrix[1][2] / dot(vFaceNormal, vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])) : 0.0;",
   "if ((vFacePoint.y - hidden - p.y) * viewMatrix[1][1] < texel) return true;",
   "vec3 wall = mat3(viewMatrix) * along;",
   "float aside = dot(directionalLights[0].direction, wall);",
@@ -136,8 +139,21 @@ test("the sky shows and the sun glints in glass alone, all of it gone at full ni
   assert.match(reveal, /diffuseColor\.rgb \*= 1\.0 - [\d.]+ \* day;/)
   assert.match(glass, /totalEmissiveRadiance \+= uSkyColour \* \(.* \* day\);/)
   assert.match(glass, /shineGloss = streak \? day : 0\.0;/)
+  // The lamps' and headlights' loops run first, and the key light's sets its own share.
+  assert.match(glass, /shineLight = 0\.0;/)
+  assert.match(SHINE_KEY_LIGHT, /shineLight = SHINE_KEY;/)
 })
 
 test("a pane's shadow under a roller shutter starts where the shutter's foot leaves it in sight", () => {
   assert.ok(Math.abs(LIP - (OUT.over - OUT.wall)) < 1e-9)
+})
+
+test("each streak shows the sky and tilts its glint by a hash of its place and its window's head, which a pane's two triangles share; a rose's fan shares none", () => {
+  for (const line of [
+    "float row = vCode < 13.5 ? 0.0 : floor(vFacePoint.y * 4.0);",
+    "windowStreak = vec2(2.0 * floor(pair) + (broad ? 0.0 : 1.0), row);",
+    "bool sky = streak && weatherLattice(vec2(floor(pair), row) + vec2(4001.0, 6007.0)) > -0.24;",
+  ])
+    assert.ok(WINDOW_FRAGMENT.includes(line), line)
+  assert.match(SHINE_FRAGMENT, /#ifdef WEATHER_WINDOWS\n\s*vec2 shineCell = windowStreak;/)
 })
