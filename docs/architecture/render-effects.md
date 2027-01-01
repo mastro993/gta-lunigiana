@@ -5,9 +5,9 @@
   and `GameClock` for the trails and the ambient life round the player (below), and feeds the
   effects host (`makeEffects` in `src/render/effects.ts`, made in `main.ts`
   beside the registries, passed as the `Effects` service, and `gta.effects` in dev builds). The
-  marks, the smoke, the flames, the crash debris, the falling leaves and the fireflies age by sim time (`Time.step`
-  plus the render alpha), so they stand still while the game is paused. They are host state for the
-  page's life: nothing loads a save in the browser.
+  marks, the smoke, the flames, the crash debris, the falling leaves, the fireflies and the chimneys'
+  smoke age by sim time (`Time.step` plus the render alpha), so they stand still while the game is
+  paused. They are host state for the page's life: nothing loads a save in the browser.
   - Tyre marks (`src/render/marks.ts`): one dynamic mesh for the whole map, a ring buffer of 4,096
     quads, the oldest overwritten first. Each (car, wheel) draws a strip joining its consecutive
     steps; a step without a skid breaks it. Width by model's tread (Panda, 500 and Grande Punto
@@ -147,15 +147,15 @@
       tab already through a dozen crash runs and after the crashes had stopped; `impact` and
       `update` together took at most 1.3 ms of a frame, and the program count stayed at 27.
   - Ambient life (`src/render/ambient-life/`, its graphics switch, on from Medium;
-    [the graphics spec](../specs/graphics-quality.md)): two pools round the player, in the scene
+    [the graphics spec](../specs/graphics-quality.md)): three pools round the player, in the scene
     from the first frame and fed by `DrawEffects` while the switch is on (`AmbientLife`, with the
     weather, the wind and the air at the player's ground, the air as `DrawEffects` has it). Turned
-    off, both pools empty and hide and nothing is worked out for them; turned on, the fireflies
-    show at once for the last frame's player and time, so the frame behind the paused settings
-    (`redrawPaused`) shows them, while the leaves start falling with play. The trees within 40 m
-    and the firefly cells within 50 m are gathered again once the player has moved 4 m, the Rome
-    day has changed or the fireflies' night has begun or ended: nothing they hold changes within a
-    day.
+    off, the pools empty and hide and nothing is worked out for them; turned on, the fireflies and
+    the chimneys' plumes show at once for the last frame's player and time, so the frame behind
+    the paused settings (`redrawPaused`) shows them, while the leaves start falling with play. The
+    trees within 40 m, the firefly cells within 50 m and the chimneys within 120 m are gathered
+    again once the player has moved 4 m, the Rome day has changed or the fireflies' night has begun
+    or ended: nothing they hold changes within a day.
     - Falling leaves (`leaves.ts`): each tree of a kind that drops its leaves (`SEASONAL`) within
       40 m (`treesIn`; its season as its chunk draws it, `treeSeason`, kept by id while it is near)
       gives off 0.015 leaves a second on its colouring day (`since(season.colour)`, 23 days before
@@ -204,8 +204,27 @@
       some 12 texels (0.75 m on foot) round a lit one; they draw last with the lamp beams (render
       order 7), added to the colour with the target's alpha left as it was, and write no depth, so
       the outline pass leaves them alone. Their points are the one program the slice adds.
-    - Cost (2026-12-20, headless Chrome 159 with ANGLE Metal on an M4 Pro). Gathering the trees
-      (`leafTrees`) takes 0.05 ms on average walking through the chestnut wood at (-1300, 8700),
+    - Chimney smoke (`chimney-smoke.ts`): which chimneys smoke and when is the weather's
+      ([Chimney smoke](../weather/look.md#chimney-smoke)). Each one's place and its cap's top come
+      from `chimneysOf`, which the building draws its chimneys from
+      ([Details](render-buildings.md#details)). The chimneys within 120 m are gathered
+      (`CHIMNEY_REACH`: `VIEW_REACH` and the 30 m farther a 17 m house's top still shows on level
+      ground; on a steep slope, as at Vinca, a cap at the frame's edge can stand past it), and the
+      nearest 48 whose fire burns (`CHIMNEYS`) give off 2.5 puffs a second each: under 3, so no
+      texel one plume crosses flickers faster than WCAG 2.3.1 allows. The pool holds 840, those 48
+      with every puff living its longest (7 s), and the oldest gives way. Over the whole map about 70
+      chimneys at most smoke within 120 m of a player, in Sarzana's centre. A chimney just come near
+      brings its whole plume, and one just lit starts from its cap. A puff leaves the cap at
+      1.5–1.9 m/s and slows over 5 s, is taken up by half the wind at the cap's height (`windAt`),
+      widens to a radius of 0.4–0.65 m and thins to nothing over the last 40% of its life. It is
+      drawn out along its way, so the puffs read as one wisp at the cap and part toward the end,
+      and each chimney's are up to 25% stronger or weaker, by its house's id. At 4 m/s of wind it
+      rises for half as long and at 6 m/s it lives half as long (`inWind`), so a storm's plume lies
+      flat and short. The puffs are `marbleWhite` at opacity 0.3 in the smoke's program
+      (`puffMaterial`). As the leaves, they stay in the see-through circle over the player, and in
+      heavy snowfall they are hard to see.
+    - Cost of the leaves and the fireflies (2026-12-20, headless Chrome 159 with ANGLE Metal on an
+      M4 Pro). Gathering the trees (`leafTrees`) takes 0.05 ms on average walking through the chestnut wood at (-1300, 8700),
       0.36 ms at the 99th percentile and 0.12 ms from cold, and the firefly cells about 0.02 ms
       (0.05 ms at the 99th; Node), at most once a Rome day, at the night's turns or every 4 m.
       Finding where a leaf comes down takes 8–11 µs a leaf (Node, the chestnut wood's 99 trees, a
@@ -228,6 +247,16 @@
       128–129 MB (129), first frame 0.69–0.71 s (0.69–1.36), p95 frame 16.7–16.8 ms (16.7–16.8).
       Every budget held, but for the merge-base's phone first frame in 1 run of 3 (6.07 s against
       6 s).
+    - Cost of the chimneys' smoke (2027-01-01, Windows, under a heavy load from other jobs).
+      Gathering the chimneys takes 0.03 ms at the median and 0.26 ms at the 99th percentile (Node,
+      3,000 steps of 4 m through Sarzana, Pontremoli, Vinca, Monzone and two more dense places, the
+      median of 9 runs a step), at most once every 4 m; it is the houses new to the reach that
+      cost, so the query's 64 m cells are cut to the reach first (0.58 ms before). The first
+      gathering after a jump takes 0.10 ms at the median and 3.8 at the 99th. In play at Sarzana with
+      570–582 puffs in the air (headless Edge, High, 1280×720, five turns each way of about
+      290 frames), a frame took 17.5 ms at the median and 18.0 at the 95th percentile with
+      Ambient life on and off alike, its own work 0.1 ms at the median and 0.2 at the 99th. The
+      program count stays at 27.
   - Measured in headless Chrome on an M4 Pro, 1280×720, dev server, seed 7: "Press any key" at
     ≈ 0.66–0.69 s (0.68–0.85 s before the change); JS heap after GC at the spawn 96.1–96.6 MB
     (96.0 MB before), 97.2 MB with a full ring of marks and the smoke at its cap; 60 fps and no

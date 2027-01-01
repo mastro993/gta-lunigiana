@@ -74,7 +74,8 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
       seconds where they land, and fireflies flash yellow-green about once a second over meadows
       and wood edges, away from street lamps, on dry, calm, mild nights of their early-summer
       season (later the higher) from an hour after sunset to 23:30, two texels wide each with the
-      bloom round it, glowing steadily under reduced motion.
+      bloom round it, glowing steadily under reduced motion; and smoke rises from lived-in houses'
+      chimneys on cold days, leaning and thinning with the wind.
     - **Weather detail**, a level of its own (Off at Low, Low at Medium, High at High and Ultra):
       from Low, rain splashes as pale texels on the ground and roofs that change 3 times a second
       and hold still under reduced motion, and wheels leave tracks in the snow; at High, cars also
@@ -102,9 +103,9 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   only by colour and intensity, never added, removed or hidden, nor its `castShadow` toggled: the
   light counts are part of every lit program's key, so a change recompiles every program at once.
 - **Draw order**: a transparent object takes its `renderOrder` from `DRAW_ORDER` in
-  `src/render/order.ts` (blob shadows 0, tyre marks 1, smoke and dust, the falling leaves and the
-  x-ray 2, a wreck's flames and a blast's flash 3, a blast's fireball and embers and a crash's
-  sparks 4, bolts 5, rain and snow 6, the lamp beams and the fireflies 7;
+  `src/render/order.ts` (blob shadows 0, tyre marks 1, smoke (the chimneys' too)
+  and dust, the falling leaves and the x-ray 2, a wreck's flames and a blast's flash 3, a blast's
+  fireball and embers and a crash's sparks 4, bolts 5, rain and snow 6, the lamp beams and the fireflies 7;
   [Shader warm-up and draw order](../architecture/render-surface.md#shader-warm-up-and-draw-order)): three otherwise sorts
   transparents by distance, and their order flips as the camera moves.
 - **Performance**: measure in the browser ([playtest.md](playtest.md)) and update
