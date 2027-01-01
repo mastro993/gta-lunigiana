@@ -6,6 +6,7 @@ import { Ops } from "@typeonce/ritmo-math"
 import { groundZ } from "../../../sim/map/ground.ts"
 import type { WeatherValue } from "../../../sim/schema.ts"
 import { DAY, daysFromCivil, utcFromRome } from "../../../sim/sky/calendar.ts"
+import { seasonOn } from "../../../sim/sky/leaves.ts"
 import { conditionsAt } from "../../../sim/sky/local.ts"
 import { place, providePlace } from "../../../sim/sky/place.ts"
 import { REGIME_SPECS } from "../../../sim/sky/regimes.ts"
@@ -24,7 +25,7 @@ import {
 } from "../../acoustics.ts"
 import { smoothstep } from "../../buffers.ts"
 import { skyAt } from "../../index.ts"
-import { ambienceAt, bells, owlsNear, streetAt } from "../../places.ts"
+import { ambienceAt, bells, leavesAt, owlsNear, streetAt } from "../../places.ts"
 import { aWeight } from "../../synth/__tests__/a-weighting.ts"
 import { thunderTiming } from "../../synth/thunder.ts"
 import { residentAround } from "../../testing.ts"
@@ -704,22 +705,20 @@ test("a car revving 230 m across the meadow is heard through the air at the ears
   })
 })
 
-test("a bare wood stops rustling: out of leaf the wind and the rain sound only in its evergreens' crowns", () => {
+test("a bare wood stops rustling: the wind and the rain sound in the crowns in leaf on the day", () => {
   const leaves = (days: number, kind: "wind" | "rain") => {
     const director = rig()
     director.hear(world(HILLSIDE, { sky: skyAt(at(10, 10, days)), weather: raining(1) }))
     const sound = director.held().get(kind)?.sound
     return sound?.kind === kind ? sound.forest : -1
   }
-  const { forest, needles } = ambienceAt(HILLSIDE.x, HILLSIDE.y)
-  assert.ok(forest - needles > 0.5, `${forest} wood, ${needles} of it evergreen`)
+  const { forest } = ambienceAt(HILLSIDE.x, HILLSIDE.y),
+    winter = leavesAt(HILLSIDE.x, HILLSIDE.y, seasonOn(at(10, 10, 85)))
+  assert.ok(forest - winter > 0.5, `${forest} wood, ${winter} of it in leaf in January`)
   for (const kind of ["wind", "rain"] as const) {
-    // 22 October: the broadleaf still in leaf; 15 January: bare.
+    // 22 October: every crown still in leaf; 15 January: most bare.
     assert.ok(Math.abs(leaves(0, kind) - forest) < 1e-6, `${kind} in October: ${leaves(0, kind)}`)
-    assert.ok(
-      Math.abs(leaves(85, kind) - needles) < 1e-6,
-      `${kind} in January: ${leaves(85, kind)}`,
-    )
+    assert.ok(Math.abs(leaves(85, kind) - winter) < 1e-6, `${kind} in January: ${leaves(85, kind)}`)
   }
 })
 

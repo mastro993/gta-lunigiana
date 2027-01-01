@@ -39,7 +39,7 @@ import { DRAW_ORDER } from "./order.ts"
 import { PALETTE } from "./palette.ts"
 import { Pool } from "./pool.ts"
 import { between, type PuffLook, Smoke } from "./smoke.ts"
-import { treeSeason } from "./trees.ts"
+import { treeSeason } from "./tree-species.ts"
 
 /**
  * How hard a hit must be to throw anything, and to burst a face's glass, m/s (the Impact's closing

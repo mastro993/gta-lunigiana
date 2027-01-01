@@ -35,7 +35,7 @@ import { Pool } from "../pool.ts"
 import { AUTUMN, summerHex } from "../sky/season.ts"
 import { weatherMaterial } from "../sky/surface.ts"
 import { crownHex } from "../tree-models.ts"
-import { type TreeSeason, treeSeason } from "../trees.ts"
+import { type TreeSeason, treeSeason } from "../tree-species.ts"
 
 /** How far from the player a tree's leaves fall, m. */
 export const LEAF_REACH = 40

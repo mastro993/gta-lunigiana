@@ -176,10 +176,13 @@ crown's rest pose.
 
 ## The sound
 
-The wind and the rain sound in the crowns in leaf: round the ears, a wood's evergreen share (a
-conifer wood all of it, a mixed one its conifers') and its broadleaf share as far in leaf as the
-chestnut at the ears' height is over its draws (`leafShare`), so a bare wood stops rustling
-([audio.md](../audio.md)).
+The wind and the rain sound in the crowns in leaf: round the ears, each 32 m block's share of woods
+times the share of its woods' trees that wear leaves that day (`leavesAt` in `src/audio/places.ts`),
+each tree of the kind, on the days and with the dead leaves it is drawn with (`treeSeason` in
+`src/render/tree-species.ts`), a snag left out. So a chestnut wood stops rustling in winter, a
+holm-oak or a pine wood does not, half an oak wood rustles on in its dead leaves, and a beech wood
+greens to the ear on its own days. A block's trees are counted once a day, where the ears first
+need it (about 0.1 ms).
 
 ## Falling leaves
 

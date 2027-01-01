@@ -3,13 +3,15 @@ import { test } from "node:test"
 
 import { pointInRing, segDist2 } from "../../sim/collide.ts"
 import { wallsOf } from "../../sim/map/__tests__/wall-kinds.ts"
-import { coverAt } from "../../sim/map/cover.ts"
+import { coverAt, forestTypeAt } from "../../sim/map/cover.ts"
+import type { ForestType } from "../../sim/map/forest-types.ts"
 import { decodeTile } from "../../sim/map/format/tile-file.ts"
-import { type Barrier, type Building, heightAt, MAP, treesIn } from "../../sim/map/index.ts"
+import { type Barrier, type Building, heightAt, isWood, MAP, treesIn } from "../../sim/map/index.ts"
 import { tileFromDisk } from "../../sim/map/source.ts"
 import { surfaceAt } from "../../sim/map/surface.ts"
 import { placeAt, tilesOver, tileVectors } from "../../sim/map/tiles.ts"
 import { buildingsIn } from "../../sim/map/vectors.ts"
+import { seasonOn } from "../../sim/sky/leaves.ts"
 import { SPEED_OF_SOUND } from "../acoustics.ts"
 import {
   ambienceAt,
@@ -19,6 +21,7 @@ import {
   dogsNear,
   echoesAt,
   forestAlong,
+  leavesAt,
   streetAt,
   owlsNear,
   wallAt,
@@ -259,23 +262,59 @@ const wildBank = (walls: ArrayLike<number>) => {
 }
 
 test("ambience shares stay within 1 round Monzone and tell the forest, the meadow and the village apart", () => {
-  // The four tiles meeting at (0, 0), in memory; the woods' evergreens are a part of their share.
-  let evergreen = 0
+  // The four tiles meeting at (0, 0), in memory.
   for (let x = -2000; x <= 2000; x += 97)
     for (let y = -2000; y <= 2000; y += 89) {
-      const { forest, needles, open, built } = ambienceAt(x, y)
+      const { forest, open, built } = ambienceAt(x, y)
       assert.ok(
-        Math.min(forest, needles, open, built) >= 0 &&
-          forest + open + built <= 1 + 1e-6 &&
-          needles <= forest + 1e-6,
+        Math.min(forest, open, built) >= 0 && forest + open + built <= 1 + 1e-6,
         `${x}, ${y}`,
       )
-      evergreen = Math.max(evergreen, needles)
     }
-  assert.ok(evergreen > 0.3, `the conifer and mixed woods' needles: ${evergreen}`)
   assert.ok(ambienceAt(FOREST.x, FOREST.y).forest > 0.9)
   assert.ok(ambienceAt(MEADOW.x, MEADOW.y).open > 0.9)
   assert.ok(ambienceAt(GRAGNOLA.x, GRAGNOLA.y).built > 0.9)
+})
+
+/** The point nearest (x, y), on a 20 m grid within `reach` m along either axis, in woods all surveyed as `type` for 40 m round. */
+const woodOf = (type: ForestType, x: number, y: number, reach: number) => {
+  const steps = Array.from({ length: (2 * reach) / 20 + 1 }, (_, k) => 20 * k - reach),
+    round = [-40, -20, 0, 20, 40]
+  const spot = steps
+    .flatMap((dx) => steps.map((dy) => ({ x: x + dx, y: y + dy })))
+    .toSorted((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))
+    .find((p) =>
+      round.every((dx) =>
+        round.every(
+          (dy) => forestTypeAt(p.x + dx, p.y + dy) === type && isWood(coverAt(p.x + dx, p.y + dy)),
+        ),
+      ),
+    )
+  assert.ok(spot !== undefined, `no ${type} wood within ${reach} m of (${x}, ${y})`)
+  return spot
+}
+
+test("the crowns in leaf are the drawn trees': a holm-oak wood's stay on in winter, a hop-hornbeam wood's fall after a chestnut wood's", () => {
+  // The nearest wood of each surveyed type on a hillside that holds all three.
+  const near = { x: -5300, y: -7200 },
+    reach = 600
+  residentAround([near], reach + 100)
+  const woods = {
+    holm: woodOf("holm-oak", near.x, near.y, reach),
+    chestnut: woodOf("chestnut", near.x, near.y, reach),
+    hornbeam: woodOf("hornbeam", near.x, near.y, reach),
+  }
+  const inLeaf = (wood: keyof typeof woods, month: number, day: number) => {
+    const { x, y } = woods[wood]
+    assert.ok(ambienceAt(x, y).forest > 0.99, `the ${wood} wood`)
+    return leavesAt(x, y, seasonOn(Date.UTC(2026, month - 1, day, 11) / 1000))
+  }
+  for (const wood of ["holm", "chestnut", "hornbeam"] as const)
+    assert.ok(inLeaf(wood, 7, 1) > 0.99, `${wood} in July: ${inLeaf(wood, 7, 1)}`)
+  const winter = { holm: inLeaf("holm", 1, 15), chestnut: inLeaf("chestnut", 1, 15) }
+  assert.ok(winter.holm > 0.6 && winter.chestnut < 0.15, JSON.stringify(winter))
+  const fall = { hornbeam: inLeaf("hornbeam", 11, 22), chestnut: inLeaf("chestnut", 11, 22) }
+  assert.ok(fall.hornbeam > fall.chestnut + 0.2, JSON.stringify(fall))
 })
 
 test("streets: Gragnola's centre is enclosed, a meadow is open; the forest lines a path through it", () => {

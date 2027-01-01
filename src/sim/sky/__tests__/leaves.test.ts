@@ -2,16 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { civilFromDays, DAY, daysFromCivil, utcFromRome } from "../calendar.ts"
-import {
-  DRAW,
-  type Front,
-  leafShare,
-  leavesOf,
-  type Season,
-  SEASONAL,
-  seasonOn,
-  since,
-} from "../leaves.ts"
+import { DRAW, type Front, leavesOf, type Season, SEASONAL, seasonOn, since } from "../leaves.ts"
 
 /** 08:00 in Rome on day `n` of 2027 (1 January is 1), as a new game starts. */
 const on = (n: number) => utcFromRome((daysFromCivil(2027, 1, 1) + n - 1) * DAY + 8 * 3600)
@@ -147,7 +138,7 @@ test("the woods' leaves: the robinia flowers in May, 21 days after its leaf-out 
   }
 })
 
-test("the woods' leaves: a tree drawn late meets each front about as many days late, and the share of a wood in leaf goes from none to all", () => {
+test("the woods' leaves: a tree drawn late meets each front about as many days late", () => {
   for (const front of [
     (s: Season) => s.out.beech,
     (s: Season) => s.colour,
@@ -160,12 +151,6 @@ test("the woods' leaves: a tree drawn late meets each front about as many days l
         late = metOn(front, z, DRAW)
       assert.ok(Math.abs(late - early - 2 * DRAW) <= 2, `${late - early} days between the draws`)
     }
-  // Out of leaf in winter, in leaf in summer, and in between as the leaf-out passes.
-  assert.equal(leafShare(seasonOn(on(15)), "broadleaf", 500), 0)
-  assert.equal(leafShare(seasonOn(on(196)), "broadleaf", 500), 1)
-  const out = metOn((s) => s.out.broadleaf, 500)
-  const half = leafShare(seasonOn(on(out)), "broadleaf", 500)
-  assert.ok(half > 0.2 && half < 0.8, `${half} in leaf on the day half the leaves are out`)
 })
 
 test("the woods' leaves: over the turn of each year, the leap year 2028 between, every season front stays a number and every crown bare; each year greens on its own dates, 12 April on the coast", () => {
