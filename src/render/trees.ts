@@ -34,6 +34,7 @@ import { leavesOf, type Season } from "../sim/sky/leaves.ts"
 import { hash01 } from "../tools/geometry.ts"
 import { APRON, chunkOf } from "./chunks.ts"
 import { terrainY, zOf } from "./ground.ts"
+import { flatFromFirst } from "./provoking.ts"
 import {
   SEASON_UNIFORMS,
   seasonCode,
@@ -424,6 +425,7 @@ export const treeMeshes = (
     mesh.customDepthMaterial = SHADOW
     mesh.receiveShadow = true
     mesh.matrixAutoUpdate = false
+    flatFromFirst(mesh)
     meshes.push(mesh)
   }
   return meshes
