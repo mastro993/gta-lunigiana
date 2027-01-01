@@ -13,6 +13,7 @@ import { barrierPiece } from "../pieces.ts"
 import type { Pieces } from "../pieces.ts"
 import { railPieces } from "../rail.ts"
 import { streetLampOf } from "../sky/lamps.ts"
+import { stairheadPieces } from "../stairheads.ts"
 import { stationPieces } from "../stations.ts"
 import { type Vectors, vectorsAround } from "../testing.ts"
 import { thrownSink } from "../thrown.ts"
@@ -49,6 +50,7 @@ export const wholeBuild = (vectors: Vectors): Array<Piece> => {
     ...vectors.barriers.items.flatMap((b) => barrierPiece(b)?.() ?? []),
     ...railPieces(() => lines),
     ...stationPieces(),
+    ...stairheadPieces(),
     ...liftPieces(),
     ...vectors.lamps.items.map((lamp) => streetLampPiece(streetLampOf(lamp))),
   ]

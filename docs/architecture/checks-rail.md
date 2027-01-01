@@ -98,7 +98,9 @@ tests](checks-sim-hud.md):
   and walking off to the street, none getting into a train standing driverless, nobody new coming
   while the doors are open, and a passenger after a reaction waiting again, leaving by the way off
   or, off the platform, giving up; `platforms.map-test.ts` has a train call at every station with a
-  way off, running either way, and everyone who gets off reach the street clear of every track),
+  way off, running either way, and everyone who gets off reach the street or go down the stairs, clear
+  of every track; the long tests have one who takes fright on Sarzana's platform run down them, off every
+  track too), where the stairheads stand (`stairheads.test.ts`),
   SCMT, the end stops and trains meeting (`collisions.test.ts`);
   the trains as bodies, fouling the track and the animals' side, kept 3 m off the nearer of two
   lines side by side at Aulla and short of a bridge it crosses at grade (`bodies.test.ts`), the

@@ -8,7 +8,7 @@
 import { Ops, type Random, type Vec2 } from "@typeonce/ritmo-math"
 
 import { standClear, wayClear } from "../body.ts"
-import { inRings } from "../collide.ts"
+import { distanceToSegment, inRings } from "../collide.ts"
 import { walkIndex } from "../edges.ts"
 import { footZ } from "../map/ground.ts"
 import { MAP } from "../map/index.ts"
@@ -18,10 +18,11 @@ import { outShare, type Sky } from "../population/outings.ts"
 import type { When } from "../population/traffic-demand.ts"
 import { alongLane, laneOf, lanePoint, roadOf, walkSide } from "../route.ts"
 import type { PoseValue, TrainMotionValue } from "../schema.ts"
-import { DOOR_GAP } from "../tuning.ts"
+import { DOOR_GAP, PERSON_RADIUS } from "../tuning.ts"
 import { ownSide } from "./bodies.ts"
-import { LINES, linesNear, pointAt, stopPoint } from "./lines.ts"
+import { besideLine, LINES, linesNear, pointAt, stopPoint } from "./lines.ts"
 import { TRAIN_MODELS, TRAINS, trainLength, type TrainModel } from "./models.ts"
+import { inHead, offHead, STAIRHEAD, type Stairhead, stairheads } from "./stairheads.ts"
 
 /**
  * Passengers wait this far off their line's centreline, m: behind the yellow line (0.45–0.65 m in from an edge 1.63–1.81 m off
@@ -48,7 +49,7 @@ const TRIES = 4
  */
 export const waitingAt = (index: number, when: When, sky: Sky): number => {
   const { s0, s1 } = MAP.railway.stations[index]!
-  return exitOf(index) === undefined
+  return exitsOf(index).length === 0
     ? 0
     : Math.round(Math.min(WAIT_MOST, (s1 - s0) / WAIT_SPACING) * outShare(when, sky))
 }
@@ -71,15 +72,14 @@ export const middleOf = (index: number): Vec2.Vec2 => {
   return { x: at.x, y: at.y }
 }
 
-/** The point of station `index`'s line at s, `off` m out on the station's side, with the line's heading and rail head there. */
-const outFrom = (index: number, s: number, off: number) => {
-  const station = MAP.railway.stations[index]!,
-    at = pointAt(LINES[station.line]!, s)
-  // The right of +s, as a station's side counts it.
-  const nx = Ops.sin(at.angle) * station.side,
-    ny = -Ops.cos(at.angle) * station.side
-  return { x: at.x + nx * off, y: at.y + ny * off, z: at.z, nx, ny }
-}
+/** Per station, the stairheads of its name, filled in on first use. */
+const headsOf: Array<ReadonlyArray<Stairhead>> = []
+const stairsAt = (index: number): ReadonlyArray<Stairhead> =>
+  (headsOf[index] ??= stairheads().filter((h) => h.name === MAP.railway.stations[index]!.name))
+
+/** Whether someone at (x, y) stands clear of the walls of station `index`'s stairheads. */
+const offStairs = (index: number, x: number, y: number): boolean =>
+  stairsAt(index).every((head) => offHead(head, x, y) >= PERSON_RADIUS)
 
 /** A place on a platform: where someone stands, facing the track, and the platform's top there (their footing), m a.s.l. */
 export interface Spot {
@@ -89,12 +89,13 @@ export interface Spot {
 
 /**
  * Where a passenger of station `index` may wait at s, `off` m out from its line, facing the track: on a platform of the station
- * people wait on, on the rail's level, out of the houses and clear of walk walls, and no nearer any line's track than
- * `WAIT_OFF`; undefined where none is.
+ * people wait on, on the rail's level, out of the houses and clear of walk walls and stairheads, and no nearer any line's track
+ * than `WAIT_OFF`; undefined where none is.
  */
 export const spotAt = (index: number, s: number, off: number): Spot | undefined => {
-  const { x, y, z, nx, ny } = outFrom(index, s, off)
+  const { x, y, z, nx, ny } = besideLine(MAP.railway.stations[index]!, s, off)
   if (!onPlatform(index, x, y) || linesNear(x, y, WAIT_OFF[0]).length > 0) return undefined
+  if (!offStairs(index, x, y)) return undefined
   const ground = footZ(x, y, z)
   if (!onOneLevel(ground, z) || indoors(x, y) || !standClear({ x, y }, ground)) return undefined
   return { pose: { x, y, angle: Ops.atan2(-ny, -nx) }, z: ground }
@@ -111,10 +112,10 @@ const CLIMB = 1
 const TRACK_CLEAR = 1.8
 
 /**
- * Whether someone standing at `from` walks straight to `to`: clear of the walk walls, no step over `CLIMB`, and no track on their
- * level, one on a bridge beside the platform too.
+ * Whether someone standing at `from` at station `index` walks straight to `to`: clear of the walk walls and the stairheads, no step
+ * over `CLIMB`, and no track on their level, one on a bridge beside the platform too.
  */
-const walks = ({ pose, z }: Spot, to: Vec2.Vec2): boolean => {
+export const walks = (index: number, { pose, z }: Spot, to: Vec2.Vec2): boolean => {
   const steps = Math.max(1, Math.ceil(Ops.hypot(to.x - pose.x, to.y - pose.y) / WALK_STEP))
   let at: Vec2.Vec2 = pose,
     ground = z
@@ -123,7 +124,7 @@ const walks = ({ pose, z }: Spot, to: Vec2.Vec2): boolean => {
       x: pose.x + ((to.x - pose.x) * k) / steps,
       y: pose.y + ((to.y - pose.y) * k) / steps,
     }
-    if (!wayClear(at, next, ground)) return false
+    if (!offStairs(index, next.x, next.y) || !wayClear(at, next, ground)) return false
     const under = footZ(next.x, next.y, ground)
     if (Math.abs(under - ground) > CLIMB || !standClear(next, under)) return false
     const tracks = linesNear(next.x, next.y, TRACK_CLEAR)
@@ -149,7 +150,8 @@ export const waitSpot = (
     const s = Math.max(s0, Math.min(s1, mid + random.range(-WAIT_SPREAD, WAIT_SPREAD)))
     const spot = spotAt(index, s, random.range(...WAIT_OFF))
     if (spot === undefined || !free(spot)) continue
-    if (stopDoors(index).every((doors) => walks(spot, nearestDoor(doors, spot.pose)))) return spot
+    if (stopDoors(index).every((doors) => walks(index, spot, nearestDoor(doors, spot.pose))))
+      return spot
   }
   return undefined
 }
@@ -185,13 +187,11 @@ export const platformDoors = (
   motion: TrainMotionValue,
   model: TrainModel,
 ): ReadonlyArray<Spot> => {
-  const { line, side } = MAP.railway.stations[index]!,
-    { passengerDoor, width } = TRAINS[model],
+  const { passengerDoor, width } = TRAINS[model],
     gap = width / 2 + DOOR_GAP
   return [passengerDoor, trainLength(model) - passengerDoor].flatMap((back) => {
-    const at = pointAt(LINES[line]!, motion.s - motion.facing * back),
-      nx = Ops.sin(at.angle) * side,
-      ny = -Ops.cos(at.angle) * side
+    const at = besideLine(MAP.railway.stations[index]!, motion.s - motion.facing * back, 0),
+      { nx, ny } = at
     for (let out = gap; out < WAIT_OFF[0]; out += DOOR_STEP) {
       const x = at.x + nx * out,
         y = at.y + ny * out
@@ -226,15 +226,17 @@ const stopDoors = (index: number): ReadonlyArray<ReadonlyArray<Spot>> => {
 }
 
 /**
- * The way off a station's platform: along it to `via` (between the waiting spots and the track's far side, so it keeps to the
- * platform), and from there in a straight line to `verge`, on the verge `side` (to the right of `edge` a → b) of walk edge `edge`,
- * which a walker then takes. Both are walks clear of walls, tracks and drops (`walks`), the first from every door of a train there.
+ * A way off a station's platform: along it to `via`, and from there straight to `end`. By the street, `end` lies on the verge `side`
+ * (to the right of `edge` a → b) of walk edge `edge`, which a walker then takes, and both legs are walks clear of walls, tracks and
+ * drops (`walks`). By the `stairs`, where no street way is, `end` lies under the roof of a stairhead and `via` before its mouth:
+ * whoever gets there is gone, and never takes `edge`, the walk edge nearest, which may lie across the tracks.
  */
 export interface Exit {
   readonly via: Vec2.Vec2
-  readonly verge: Vec2.Vec2
+  readonly end: Vec2.Vec2
   readonly edge: number
   readonly side: number
+  readonly stairs: boolean
 }
 /** The platform's way points lie this far apart along the line, m. */
 const EXIT_STEP = 5
@@ -247,18 +249,103 @@ const EXIT_TRIES = [0, -1, 1, -2, 2] as const
 const EXIT_REACH = 80
 /** The way points' offset from the line, m: the middle of where passengers wait. */
 const EXIT_OFF = (WAIT_OFF[0] + WAIT_OFF[1]) / 2
+/**
+ * The way down a stairhead: from `front` m before its mouth, straight to `deep` m in, where its roof hides all but their legs from
+ * the camera, 30° over the ground.
+ */
+const DOWN = { front: 2, deep: 3 } as const
 
-/** Per station, its way off the platform (null: none), filled in on first use. */
-const exits: Array<Exit | null> = []
+/** Per station, its ways off the platform, filled in on first use. */
+const exits: Array<ReadonlyArray<Exit>> = []
 
 /**
- * The shortest way off station `index`'s platform to a walk edge: from its middle along the platform to a way point that a train's
- * doors there reach, and straight on from there to the nearest verge of the edge; undefined when no way point has one, or no door
- * opens there (a station that has no platform people wait on, as Gragnola's trains call along a walkway).
+ * The ways off station `index`'s platform: the shortest to the street that every door of a train there reaches; else each door's
+ * own, by the nearest stairs it reaches, or to the street, where the platform is cut between them (Arcola's, by the ramp of its
+ * subway). None when a door has none, or no door opens there (a station that has no platform people wait on, as Gragnola's trains
+ * call along a walkway).
  */
-export const exitOf = (index: number): Exit | undefined => {
-  if (exits[index] === undefined) exits[index] = findExit(index) ?? null
-  return exits[index] ?? undefined
+export const exitsOf = (index: number): ReadonlyArray<Exit> => (exits[index] ??= findExits(index))
+
+/** The way off for someone at `spot` of station `index`: the nearest they walk straight to, or the nearest; undefined with none. */
+export const exitFrom = (index: number, spot: Spot): Exit | undefined => {
+  const ways = byDistance(exitsOf(index), ({ via }) => via, spot.pose)
+  return ways.length > 1 ? (ways.find((e) => walks(index, spot, e.via)) ?? ways[0]) : ways[0]
+}
+
+/** `items` from the one whose place is nearest (x, y) out. */
+const byDistance = <T>(
+  items: ReadonlyArray<T>,
+  placeOf: (item: T) => Vec2.Vec2,
+  { x, y }: Vec2.Vec2,
+): ReadonlyArray<T> => {
+  const far = (item: T) => {
+    const at = placeOf(item)
+    return Ops.hypot(at.x - x, at.y - y)
+  }
+  return [...items].sort((a, b) => far(a) - far(b))
+}
+
+/** Off the line from before a stairhead's mouth to under its roof by less than this, m, someone is on their way in. */
+const GOING_IN = 0.5
+/** Round a stairhead's corners people keep this far off its walls, m. */
+const ROUND = 2 * PERSON_RADIUS
+
+/** The points beside `head` by which people walk round it: before its mouth on either side, and past its far end. */
+const roundOf = (head: Stairhead) => {
+  const pair = (along: number) =>
+    [-1, 1].map((way) => inHead(head, along, way * (STAIRHEAD.half + ROUND)))
+  return { front: pair(-ROUND), back: pair(STAIRHEAD.long + ROUND) }
+}
+
+/**
+ * Where someone at `spot` of station `index` walks next to leave by the stairs: under the roof from before a mouth, else before the
+ * nearest mouth they walk straight to, else round the stairhead in the way, by its front corners or first its back ones. Undefined
+ * at a station left by the street.
+ */
+export const towardStairs = (index: number, spot: Spot): Vec2.Vec2 | undefined => {
+  const at = spot.pose,
+    ways = byDistance(exitsOf(index), ({ via }) => via, at).filter(({ stairs }) => stairs)
+  const [nearest] = ways
+  if (nearest === undefined) return undefined
+  const { via, end } = nearest
+  if (distanceToSegment(via.x, via.y, end.x, end.y, at.x, at.y) < GOING_IN) return end
+  const round = stairsAt(index).map(roundOf)
+  for (const points of [
+    ways.map((way) => way.via),
+    round.flatMap(({ front }) => front),
+    round.flatMap(({ back }) => back),
+  ]) {
+    const next = byDistance(points, (p) => p, at).find((p) => walks(index, spot, p))
+    if (next !== undefined) return next
+  }
+  return via
+}
+
+const findExits = (index: number): ReadonlyArray<Exit> => {
+  const stopped = stopDoors(index)
+  if (stopped.some((doors) => doors.length === 0)) return []
+  const doors = stopped.flat(),
+    shared = streetWay(index, doors)
+  if (shared !== undefined) return [shared]
+  const own: Array<Exit> = []
+  for (const door of doors) {
+    const way = stairsDown(index, door) ?? streetWay(index, [door])
+    if (way === undefined) return []
+    if (!own.some(({ via }) => via.x === way.via.x && via.y === way.via.y)) own.push(way)
+  }
+  return own
+}
+
+/** The way down the nearest stairhead of station `index` that someone at `door` walks to. */
+const stairsDown = (index: number, door: Spot): Exit | undefined => {
+  for (const head of byDistance(stairsAt(index), (h) => h, door.pose)) {
+    const via = inHead(head, -DOWN.front, 0)
+    if (!onPlatform(index, via.x, via.y) || !walks(index, door, via)) continue
+    const edge = walkIndex.nearest(via.x, via.y),
+      end = inHead(head, DOWN.deep, 0)
+    return { via, end, edge, side: walkSide(roadOf(edge)), stairs: true }
+  }
+  return undefined
 }
 
 /** Station `index`'s way point about s (`EXIT_TRIES`), if there is one. */
@@ -270,12 +357,12 @@ const wayPoint = (index: number, s: number): Spot | undefined => {
   return undefined
 }
 
-const findExit = (index: number): Exit | undefined => {
-  const { s0, s1 } = MAP.railway.stations[index]!,
+/** The shortest way from station `index`'s middle along its platform, to a way point each of `doors` walks to, and on to the street. */
+const streetWay = (index: number, doors: ReadonlyArray<Spot>): Exit | undefined => {
+  const station = MAP.railway.stations[index]!,
+    { s0, s1 } = station,
     mid = (s0 + s1) / 2,
-    middle = outFrom(index, mid, EXIT_OFF)
-  const stopped = stopDoors(index)
-  if (stopped.some((doors) => doors.length === 0)) return undefined
+    middle = besideLine(station, mid, EXIT_OFF)
   let best: Exit | undefined,
     cost = Number.MAX_VALUE
   // From the middle out, so that the first ways found rule out most of the rest.
@@ -297,10 +384,10 @@ const findExit = (index: number): Exit | undefined => {
         ((w.x - centre.x) * lane.rx + (w.y - centre.y) * lane.ry < 0 ? -1 : 1)
       const verge = lanePoint(lane, at, side),
         far = along + Ops.hypot(verge.x - w.x, verge.y - w.y)
-      if (far >= cost || ownSide(w, verge) !== verge || !walks(point, verge)) continue
-      reached ??= stopped.flat().every((door) => walks(door, w))
+      if (far >= cost || ownSide(w, verge) !== verge || !walks(index, point, verge)) continue
+      reached ??= doors.every((door) => walks(index, door, w))
       if (!reached) break
-      best = { via: { x: w.x, y: w.y }, verge, edge, side }
+      best = { via: { x: w.x, y: w.y }, end: verge, edge, side, stairs: false }
       cost = far
     }
   }
