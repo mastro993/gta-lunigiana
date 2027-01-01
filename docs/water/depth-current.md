@@ -277,7 +277,7 @@ by the Solco di Equi is 1.5 m deep in its middle, the Bozzetti pond 0.5 m, Lago 
 over the sea floor the map build carves from Regione Liguria's survey of it, 9.60 m deep at the
 median of the retired coast test region's sea cells and 16.0 m at most
 ([The sea floor](../map/water-areas.md#the-sea-floor)), its edge
-OSM's coastline ([The sea and the shore](../map/features-areas-coast.md#the-sea-and-the-shore)). The build cuts it into a piece per
+OSM's coastline, led round the beaches it cuts ([The sea and the shore](../map/features-areas-coast.md#the-sea-and-the-shore)). The build cuts it into a piece per
 tile, each the tile's square cut to the map's bounds, so a piece's ring runs along tile lines and
 bounds where the sea goes on: those edges are cuts, not shore (an edge along x or y = k × 2000 m,
 or along the bounds; `isCut` in `banks.ts`, for any still water: the L test region's bounds cut

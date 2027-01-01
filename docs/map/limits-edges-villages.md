@@ -304,16 +304,19 @@ under and 0.17 m over the street. On Cesena the path tunnel 1564622924 passes un
 road 1564622920 at (17684, −7877), 5.8 m from its west mouth at the road's level: within 5.53 m of
 the crossing the road stands 0.49 m over it. The L has none.
 
-## The sea covers a strip of three beaches
+## The shore keeps OSM's coastline to within 12 m of a beach's edge
 
-The sea's edge is OSM's coastline, which at three beaches runs inland of the waterline AGEA's 2022
-orthophoto shows ([its licence](sources-fetching.md#published-figures-and-sources-used-only-to-verify)),
-so the map draws sea where the photo has beach. Measured on the map's cover every 8 m (2027-01-01):
+The sea's edge is OSM's coastline, led round each beach of Regione Liguria's that reaches 12 m or
+more past it ([The sea and the shore](features-areas-coast.md#the-sea-and-the-shore)), as
+Fiumaretta's, Bocca di Magra's northern beach and two coves under Montemarcello do. What the rule
+leaves, seen on AGEA's 2022 orthophoto
+([its licence](sources-fetching.md#published-figures-and-sources-used-only-to-verify)):
 
-- **Fiumaretta**: 9,856 m², up to about 40 m wide, x −10,996 to −10,660, y −12,472 to −12,328.
-- **Bocca di Magra's northern beach**: 896 m², 8 to 15 m wide, near (−11,580, −13,000).
-- **The cove at (−14,860, −12,330)** under Montemarcello: 4,928 m² of its beach's 12,864, about 24 m
-  wide.
+- **Narrower strips** stay sea: Marinella's, up to 11.3 m wide, lie in the waves' wash on the photo.
+- **The cove at (−14,860, −12,330)** under Montemarcello: Regione Liguria's beach ends half-way
+  along it, so the shore steps about 20 m back to OSM's coastline there, near (−14,840, −12,305).
+  South of the step the coastline runs a few metres inland of the surf, and OSM's own beach outline
+  runs out over it, so the sea covers that part of the outline.
 
 With the map's outlines drawn over that photo and compared by eye, the rest lines up: the beaches,
 groynes and breakwater from Fiumaretta to x −9,250 at Marinella, Bocca di Magra's other beach and

@@ -79,7 +79,8 @@ const WATER_COVERS: ReadonlySet<number> = new Set(
  * drawn over a groyne, a breakwater, a rocky shore, a promenade or a car park leaves them theirs:
  * OSM's and Spiagge's beaches held 125 cells of the coast's groynes and breakwaters), then the
  * rivers and lakes and a river's gravel bars over them, and the sea last, over every beach that
- * reaches into it, so the shore drawn is OSM's coastline.
+ * reaches into it, so the shore drawn is OSM's coastline as the build leads it round the beaches
+ * (`aroundBeaches` in src/tools/beach-coast.ts).
  */
 const FILL: ReadonlyArray<Cover> = [
   "meadow",
