@@ -20,7 +20,7 @@ import {
   exitsOf,
   onPlatform,
   platformDoors,
-  refugeAt,
+  towardStairs,
   spotAt,
   WAIT_OFF,
   waitingAt,
@@ -162,12 +162,13 @@ test("platforms: each door of a train at Arcola has a way off on its own side of
   }
 })
 
-test("platforms: someone running from something on Sarzana's platform makes for the stairs, then in; on Monzone's, along their way", () => {
+test("platforms: someone leaving Sarzana's platform makes for the stairs, then in; Monzone is left by the street", () => {
   const index = stationOn("Sarzana", 1),
-    { via, end } = exitsOf(index)[0]!
-  assert.deepEqual(refugeAt(index, doorsAt(index, 1)[0]!.pose), via)
-  assert.deepEqual(refugeAt(index, via), end)
-  assert.equal(refugeAt(station, exitsOf(station)[0]!.via), undefined)
+    { via, end } = exitsOf(index)[0]!,
+    door = doorsAt(index, 1)[0]!
+  assert.deepEqual(towardStairs(index, door), via)
+  assert.deepEqual(towardStairs(index, { ...door, pose: { ...via, angle: 0 } }), end)
+  assert.equal(towardStairs(station, doorsAt(station, 1)[0]!), undefined)
 })
 
 test("platforms: the way off Monzone's platform reaches the street clear of walls and the track, and none leads off Gragnola's walkway", () => {

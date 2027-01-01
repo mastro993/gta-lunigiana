@@ -134,8 +134,10 @@ like walking they last until something changes them, never until a step (`LASTIN
 whose reaction runs out waits again if it still stands on its platform, or, getting off, makes for
 the way off's way point again; carried off the platform (a flight runs along its route), it gives up
 and walks on as a walker. At a station left by the stairs the streets lie across the tracks, so a
-passenger there never walks on: one in flight runs for the nearest stairs and down them
-(`refugeAt`), and one carried off the platform goes back to them. One knocked down waits no more: once
+passenger there never walks on: one in flight runs for the nearest stairs and down them, and one
+carried off the platform goes back to them. From between two stairheads, where no straight walk leads
+to a mouth, they go round one by its corners (`towardStairs`), and a runner brakes for each turn, so
+it never overruns the platform. One knocked down waits no more: once
 up and calm it leaves as those getting off do.
 
 ## Limits

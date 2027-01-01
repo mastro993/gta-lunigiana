@@ -6,7 +6,7 @@ import type { Breach } from "../breaches.ts"
 import type { Segment } from "../map/index.ts"
 import { meleeVelocity } from "../melee.ts"
 import { MEAN_HEIGHT } from "../population/looks.ts"
-import { refugeAt } from "../rail/platforms.ts"
+import { towardStairs } from "../rail/platforms.ts"
 import {
   alongLane,
   endNode,
@@ -418,18 +418,24 @@ export const Pedestrians = Game.System(
           : undefined
       // The heading to turn to when (all but) still; undefined: keep facing the way it moves.
       let face: number | undefined
-      // Going straight to a spot, standing once there.
+      // Going straight to a spot, no faster than it stops by there, standing once there.
       const walkTo = (spot: Vec2.Vec2, speed = pace.walk) => {
         const gap = Vec2.distance(spot, pose)
         return gap < ARRIVED
           ? Vec2.zero
-          : Vec2.scale(Vec2.subtract(spot, pose), Math.min(speed, gap / dt) / gap)
+          : Vec2.scale(
+              Vec2.subtract(spot, pose),
+              Math.min(speed, Math.sqrt(2 * ACCEL * gap), gap / dt) / gap,
+            )
       }
       let velocity: Vec2.Vec2
       const combat = data.combat.value(),
         grudge = data.grudge.value(),
         passenger = mood.mood === "flee" ? data.passenger.value() : undefined,
-        refuge = passenger === undefined ? undefined : refugeAt(passenger.station, pose),
+        refuge =
+          passenger === undefined
+            ? undefined
+            : towardStairs(passenger.station, { pose, z: data.footing.get().z }),
         opponent = grudge?.retaliates ? queries.opponents.getHandle(grudge.attacker) : undefined,
         forced = meleeVelocity(combat, { x: motion.vx, y: motion.vy }, dt)
       const fighting = opponent?.ok === true && mood.mood !== "flee"

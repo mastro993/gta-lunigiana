@@ -20,6 +20,7 @@ import { linesNear, pointAt } from "../lines.ts"
 import { TRAINS } from "../models.ts"
 import { exitsOf, onPlatform, spotAt, trackBeside, WAIT_OFF, waitingAt } from "../platforms.ts"
 import { trainDraft } from "../service.ts"
+import { offHead, stairheads } from "../stairheads.ts"
 import { aiTrain, MONZONE, passengerAt, stopOf } from "../testing.ts"
 
 const { station } = MONZONE,
@@ -311,4 +312,50 @@ test("passengers: on Sarzana's platform between the tracks one who takes fright 
   const waits = left.find((p) => p.id === stays)!
   assert.equal(waits.mood, "wait")
   assert.ok(onPlatform(sarzana, waits.x, waits.y))
+})
+
+/** Station `name`'s index on line `on`, and the middle of its platform along the line. */
+const stationOn = (name: string, on: number) => {
+  const index = MAP.railway.stations.findIndex((s) => s.name === name && s.line === on),
+    { s0, s1 } = MAP.railway.stations[index]!
+  return { index, middle: (s0 + s1) / 2 }
+}
+
+// Regression: between two stairheads back to back, one in flight, or walking on after a reaction, went in through the nearest's walls.
+test("passengers: from between Santo Stefano's two stairheads one in flight, and one leaving after a reaction, go round them and in by a mouth", () => {
+  const { index, middle } = stationOn("Santo Stefano di Magra", 2),
+    heads = stairheads().filter(({ name }) => name === "Santo Stefano di Magra")
+  for (const leaving of [false, true]) {
+    const at = spotAt(index, middle + 2, 3.9)!
+    const passenger = leaving
+      ? passengerAt(LOOK, middle + 2, 3.9, "look", 1, true, index)
+      : passengerAt(LOOK, middle + 2, 3.9, "flee", 20 * S, false, index)
+    const game = start([], [{ ...at.pose, y: at.pose.y + 60 }, { peds: [passenger] }], {
+      alone: true,
+    })
+    let under: number | undefined
+    game.run(25 * S, () => {
+      for (const p of game.world().peds)
+        for (const head of heads)
+          if (under === undefined && offHead(head, p.x, p.y) === 0)
+            under = (p.x - head.x) * head.dx + (p.y - head.y) * head.dy
+    })
+    assert.equal(game.world().peds.length, 0)
+    assert.ok(under !== undefined && under < 0.5, `came in ${under} m from the mouth`)
+  }
+})
+
+// Regression: one in flight reached the stairs at a full run and could not turn in: it overran Vezzano Ligure's platform.
+test("passengers: one in flight from 2 m off the stairs at Vezzano Ligure slows for them, and never overruns the platform onto the track", () => {
+  const { index, middle } = stationOn("Vezzano Ligure", 5)
+  for (const s of [middle - 22, middle - 21, middle - 20]) {
+    const at = spotAt(index, s, 4.9)!,
+      scared = passengerAt(LOOK, s, 4.9, "flee", 20 * S, false, index)
+    const game = start([], [{ ...at.pose, y: at.pose.y + 60 }, { peds: [scared] }], { alone: true })
+    game.run(15 * S, () => {
+      for (const p of game.world().peds)
+        assert.deepEqual(linesNear(p.x, p.y, 1.8), [], `from ${s}: at (${p.x}, ${p.y})`)
+    })
+    assert.equal(game.world().peds.length, 0, `from ${s}`)
+  }
 })

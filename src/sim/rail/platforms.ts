@@ -22,7 +22,7 @@ import { DOOR_GAP, PERSON_RADIUS } from "../tuning.ts"
 import { ownSide } from "./bodies.ts"
 import { besideLine, LINES, linesNear, pointAt, stopPoint } from "./lines.ts"
 import { TRAIN_MODELS, TRAINS, trainLength, type TrainModel } from "./models.ts"
-import { inHead, offHead, type Stairhead, stairheads } from "./stairheads.ts"
+import { inHead, offHead, STAIRHEAD, type Stairhead, stairheads } from "./stairheads.ts"
 
 /**
  * Passengers wait this far off their line's centreline, m: behind the yellow line (0.45–0.65 m in from an edge 1.63–1.81 m off
@@ -287,16 +287,38 @@ const byDistance = <T>(
 
 /** Off the line from before a stairhead's mouth to under its roof by less than this, m, someone is on their way in. */
 const GOING_IN = 0.5
+/** Round a stairhead's corners people keep this far off its walls, m. */
+const ROUND = 2 * PERSON_RADIUS
+
+/** The points beside `head` by which people walk round it: before its mouth on either side, and past its far end. */
+const roundOf = (head: Stairhead) => {
+  const pair = (along: number) =>
+    [-1, 1].map((way) => inHead(head, along, way * (STAIRHEAD.half + ROUND)))
+  return { front: pair(-ROUND), back: pair(STAIRHEAD.long + ROUND) }
+}
 
 /**
- * Where someone at `at` running from something on station `index`'s platform makes for when its ways off are by the stairs: before
- * the nearest's mouth, then in. Undefined at any other station: they run along their way.
+ * Where someone at `spot` of station `index` walks next to leave by the stairs: under the roof from before a mouth, else before the
+ * nearest mouth they walk straight to, else round the stairhead in the way, by its front corners or first its back ones. Undefined
+ * at a station left by the street.
  */
-export const refugeAt = (index: number, at: Vec2.Vec2): Vec2.Vec2 | undefined => {
-  const [exit] = byDistance(exitsOf(index), ({ via }) => via, at)
-  if (exit === undefined || !exit.stairs) return undefined
-  const { via, end } = exit
-  return distanceToSegment(via.x, via.y, end.x, end.y, at.x, at.y) < GOING_IN ? end : via
+export const towardStairs = (index: number, spot: Spot): Vec2.Vec2 | undefined => {
+  const at = spot.pose,
+    ways = byDistance(exitsOf(index), ({ via }) => via, at).filter(({ stairs }) => stairs)
+  const [nearest] = ways
+  if (nearest === undefined) return undefined
+  const { via, end } = nearest
+  if (distanceToSegment(via.x, via.y, end.x, end.y, at.x, at.y) < GOING_IN) return end
+  const round = stairsAt(index).map(roundOf)
+  for (const points of [
+    ways.map((way) => way.via),
+    round.flatMap(({ front }) => front),
+    round.flatMap(({ back }) => back),
+  ]) {
+    const next = byDistance(points, (p) => p, at).find((p) => walks(index, spot, p))
+    if (next !== undefined) return next
+  }
+  return via
 }
 
 const findExits = (index: number): ReadonlyArray<Exit> => {

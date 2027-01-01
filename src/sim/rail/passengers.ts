@@ -62,6 +62,7 @@ import {
   onPlatform,
   platformDoors,
   type Spot,
+  towardStairs,
   trackBeside,
   WAIT_OFF,
   WAIT_REACH,
@@ -151,16 +152,14 @@ const onWayOff = (
   was: PedestrianValue,
   stuck: boolean,
 ): Vec2.Vec2 | undefined => {
-  const at = spot.pose
-  if (was.mood !== "alight") {
-    const exit = exitFrom(station, spot)
-    return exit?.stairs === true || onPlatform(station, at.x, at.y) ? exit?.via : undefined
-  }
-  const to = { x: was.fx, y: was.fy }
-  if (Vec2.distance(at, to) >= ARRIVED && !stuck) return to
-  const exit = exitsOf(station).find(({ via }) => to.x === via.x && to.y === via.y)
-  if (exit !== undefined) return exit.end
-  return exitsOf(station).some(({ stairs }) => stairs) ? to : undefined
+  const at = spot.pose,
+    to = { x: was.fx, y: was.fy }
+  if (was.mood === "alight" && Vec2.distance(at, to) >= ARRIVED && !stuck) return to
+  const stairs = towardStairs(station, spot)
+  if (stairs !== undefined) return stairs
+  if (was.mood !== "alight")
+    return onPlatform(station, at.x, at.y) ? exitFrom(station, spot)?.via : undefined
+  return exitsOf(station).find(({ via }) => to.x === via.x && to.y === via.y)?.end
 }
 
 /** Whether someone at `at` of station `station` stands under the roof of the stairs they leave by. */
@@ -342,7 +341,7 @@ export const Passengers = Game.System(
               passengerLook(random, when),
               spot.pose,
               leaving(random, exit),
-              leaveBy(exit.via),
+              leaveBy(towardStairs(station, spot) ?? exit.via),
               spot.z,
             ),
             [Passenger, { station, leaving: true }],
