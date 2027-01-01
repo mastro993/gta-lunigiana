@@ -4,17 +4,22 @@ import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 import { clearOf, crossesAny, walkBy, wallsAlong, wrapAngle } from "../body.ts"
 import type { Breach } from "../breaches.ts"
 import type { Segment } from "../map/index.ts"
+import { WALL } from "../map/wall-list.ts"
 import { meleeVelocity } from "../melee.ts"
 import { MEAN_HEIGHT } from "../population/looks.ts"
 import { towardStairs } from "../rail/platforms.ts"
 import {
   alongLane,
+  byRailing,
   endNode,
+  inFile,
+  insideRailing,
   type Lane,
   laneOf,
   lanePoint,
   nextWalkEdge,
   roadOf,
+  walkPoint,
   walkSide,
 } from "../route.ts"
 import {
@@ -89,7 +94,7 @@ const STOP = 3
  * A person changes velocity at most this fast, m/s² (estimate: an untrained adult starts into a 4.5 m/s run in about 1.3 s), so
  * someone startled by a car needs time to get out of its way.
  */
-const ACCEL = 3.5
+export const ACCEL = 3.5
 /** Turning on the spot to face something, rad/s (TUNED: a half turn in about half a second). */
 const TURN = 6
 /** Moving slower than this (m/s), a person faces what it attends to rather than where it drifts. */
@@ -127,54 +132,91 @@ export const placeBeside = (leader: PoseValue, side: number, back: number): Vec2
   return { x: leader.x + side * fy - back * fx, y: leader.y - side * fx - back * fy }
 }
 
-/** The point LOOK m on from `along` down `lane`, on its verge `side`, kept within the lane and short of `most` m along it. */
-const vergeAhead = (lane: Lane, along: number, side: number, most = lane.length) =>
-  lanePoint(lane, Math.max(0, Math.min(lane.length, most, along + LOOK)), side)
+/** How far down `lane` someone `along` m down it aims: LOOK m on, kept within the lane and short of `most` m along it. */
+const aimFrom = (lane: Lane, along: number, most = lane.length): number =>
+  Math.max(0, Math.min(lane.length, most, along + LOOK))
 
 /** How much of its verge's distance off the middle a walker keeps, tried in turn: the most that leaves the way ahead clear. */
 const VERGE_SHARES = [1, 0.5, 0] as const
 /** A walker's way is tried every this far for the walls beside it, m: under its own radius, so no wall falls between two tries. */
 const WAY_STEP = 0.25
+/** How far short of a bridge someone goes back at most to get round its railing's end, m. */
+const ROUND = 2
 /** A walker sliding along a wall stands this much nearer it than its radius at most, m. */
 const TOUCHING = 0.05
 
-/** Whether a person walks straight from `from` toward `to` between `walls`, LOOK m on or to `to` when nearer. */
-const fits = (walls: ReadonlyArray<Segment>, from: Vec2.Vec2, to: Vec2.Vec2): boolean => {
+/** How near the line of a bridge's railing a walker's way goes, m: clear of the railing as drawn (0.35 m thick). */
+const RAIL_GAP = 0.2
+
+/**
+ * The railings within `reach` m of (x, y) on the level of someone standing at `z` (m a.s.l.), for a walker on `edge`: the parapets,
+ * which the map holds as walls for the cars alone, each at its deck's level, open where a road joins on the deck. They stop nobody
+ * on foot, who may climb one, but nobody walks through one by choice.
+ */
+const railingsNear = (
+  edge: number,
+  { x, y }: Vec2.Vec2,
+  reach: number,
+  z: number | undefined,
+): ReadonlyArray<Segment> =>
+  byRailing(edge)
+    ? wallsAlong("drive", x, y, 0, 0, reach, z).filter(
+        ({ level, flags }) => level !== undefined && (flags & WALL.walk) === 0,
+      )
+    : []
+
+/** Whether a person walks straight from `from` toward `to` between `walls`, `radius` m clear of them, LOOK m on or to `to` when nearer. */
+const fits = (
+  walls: ReadonlyArray<Segment>,
+  from: Vec2.Vec2,
+  to: Vec2.Vec2,
+  radius = PERSON_RADIUS,
+): boolean => {
   const way = Vec2.distance(from, to),
     steps = Math.ceil(Math.min(way, LOOK) / WAY_STEP)
   for (let k = 1; k <= steps; k++) {
     const p = Vec2.lerp(from, to, Math.min(1, (k * WAY_STEP) / way))
-    if (!clearOf(walls, p.x, p.y, PERSON_RADIUS, TOUCHING)) return false
+    if (!clearOf(walls, p.x, p.y, radius, TOUCHING)) return false
   }
   return true
 }
 
 /**
- * The point a walker at `at` makes for on verge `side` of `lane` from `along`, standing at `z` (m a.s.l.): `vergeAhead`; where a
- * house stands on the verge there (an alley's verge is the inside of its houses) or juts into the way to it, as near the verge as
- * the way is clear; and where no such way is, the spot beside the walker, nearer the middle, from which the way on is.
+ * The point a walker at `at` makes for along `route` (its lane `lane`) from `along`, standing at `z` (m a.s.l.): LOOK m on along
+ * its line (`walkPoint`); where a house stands on the verge there (an alley's verge is the inside of its houses) or juts into the
+ * way to it, as near the verge as the way is clear; where no such way is, the spot beside the walker, nearer the middle, from which
+ * the way on is; and beside a bridge's railing, whose other side its line runs on, the way back round the railing's end.
  * `undefined` where the walls leave none of them.
  */
 const clearAhead = (
+  route: RouteValue,
   lane: Lane,
   along: number,
-  side: number,
   at: Vec2.Vec2,
   z: number,
   breaches: ReadonlyArray<Breach>,
 ): Vec2.Vec2 | undefined => {
   // All the walls a try can meet: the spot beside the walker is a road's width off at most, the way on from it LOOK m.
-  const reach = 2 * Math.abs(side) + LOOK + PERSON_RADIUS
-  const walls = wallsAlong("walk", at.x, at.y, 0, 0, reach, z, breaches)
-  for (const share of VERGE_SHARES) {
-    const ahead = vergeAhead(lane, along, side * share)
-    if (fits(walls, at, ahead)) return ahead
+  const reach = 2 * Math.abs(route.side) + LOOK + PERSON_RADIUS
+  const walls = wallsAlong("walk", at.x, at.y, 0, 0, reach, z, breaches),
+    railings = railingsNear(route.edge, at, reach, z)
+  const clear = (from: Vec2.Vec2, to: Vec2.Vec2) =>
+    fits(walls, from, to) && fits(railings, from, to, RAIL_GAP)
+  const on = aimFrom(lane, along),
+    ways = VERGE_SHARES.map((share) => ({ ...route, side: route.side * share }))
+  for (const way of ways) {
+    const ahead = walkPoint(way, lane, on)
+    if (clear(at, ahead)) return ahead
   }
-  for (const share of VERGE_SHARES) {
-    const beside = lanePoint(lane, along, side * share)
-    if (fits(walls, at, beside) && fits(walls, beside, vergeAhead(lane, along, side * share)))
-      return beside
+  for (const way of ways) {
+    const beside = walkPoint(way, lane, along)
+    if (clear(at, beside) && clear(beside, walkPoint(way, lane, on))) return beside
   }
+  if (railings.length > 0)
+    for (let back = along - 1; back > -ROUND; back--) {
+      const end = walkPoint(route, lane, back)
+      if (clear(at, end) && !crossesAny(railings, at, end)) return end
+    }
   return undefined
 }
 
@@ -184,9 +226,8 @@ const clearAhead = (
  * a wall stands in the way of either (the leader has turned a corner, or skirts one on the follower's side), it heads LOOK m on
  * along the leader's lane (`route`, the leader's), on the line through the leader rather than the verge (which may run into the
  * wall the leader slides along), and no nearer the leader than its place is: in single file round the corner. So it does too
- * on a bridge or in a tunnel (the leader's way is one): a walker keeps to a deck's verge, outside its parapets, so a place beside
- * it lies past the deck's edge, off which a kid beside its parent on Via Borgo Lucido's bridge in Gragnola stepped onto the
- * stream's bank 5 m under it. The walls are those the follower meets on its ground at `z` (m a.s.l.; every one when left out).
+ * where there is no room abreast (`inFile`): on a bridge the leader walks close inside the railing, so a place beside it lies in
+ * the railing, or out among the cars. The walls are those the follower meets on its ground at `z` (m a.s.l.; every one when left out).
  */
 export const followVelocity = (
   at: Vec2.Vec2,
@@ -200,19 +241,18 @@ export const followVelocity = (
 ): Vec2.Vec2 => {
   const goal = Vec2.distanceSquared(at, place) > CATCH_UP ** 2 ? leader : place
   const way = Vec2.subtract(goal, at)
-  const { bridge, tunnel } = roadOf(route.edge)
+  const lane = laneOf(route.edge, route.forward),
+    led = alongLane(lane, leader.x, leader.y)
   if (
-    bridge === true ||
-    tunnel === true ||
-    crossesAny(wallsAlong("land", at.x, at.y, way.x, way.y, 0, z, breaches), at, goal)
+    inFile(route, led) ||
+    crossesAny(wallsAlong("land", at.x, at.y, way.x, way.y, 0, z, breaches), at, goal) ||
+    crossesAny(railingsNear(route.edge, at, Vec2.length(way), z), at, goal)
   ) {
-    const lane = laneOf(route.edge, route.forward),
-      side = (leader.x - lane.x) * lane.rx + (leader.y - lane.y) * lane.ry
-    const target = vergeAhead(
+    const side = (leader.x - lane.x) * lane.rx + (leader.y - lane.y) * lane.ry
+    const target = lanePoint(
       lane,
-      alongLane(lane, at.x, at.y),
+      aimFrom(lane, alongLane(lane, at.x, at.y), led - Vec2.distance(place, leader)),
       side,
-      alongLane(lane, leader.x, leader.y) - Vec2.distance(place, leader),
     )
     const speed = Math.min(
       run,
@@ -238,7 +278,7 @@ const gatherDistance = (id: number, look: Look): number =>
  * walls leave clear (`clearAhead`), the route (on to a random next edge at a junction, to the other verge or back when blocked),
  * and the steps it has been getting nowhere.
  */
-const alongRoute = (
+export const alongRoute = (
   pose: PoseValue,
   motion: Vec2.Vec2,
   start: RouteValue,
@@ -258,8 +298,8 @@ const alongRoute = (
     along = alongLane(lane, pose.x, pose.y)
   }
   const ahead = Math.max(0, along)
-  const clear = clearAhead(lane, ahead, route.side, pose, z, breaches)
-  const target = clear ?? vergeAhead(lane, ahead, route.side)
+  const clear = clearAhead(route, lane, ahead, pose, z, breaches)
+  const target = clear ?? walkPoint(route, lane, aimFrom(lane, ahead))
   const velocity = Vec2.scale(Vec2.normalizeOr(Vec2.subtract(target, pose), Vec2.zero), speed)
   // Motion is last step's real velocity (walls and Contacts' shoves included). Progress is measured along the way a walker has
   // clear of walls, a step aside round a corner included, else along the lane: sliding sideways along a wall that blocks the way
@@ -508,15 +548,14 @@ export const Pedestrians = Game.System(
         mood = { ...mood, blocked: fleeing ? 0 : step.blocked }
       } else if (mood.mood === "gather") {
         const victim = { x: mood.fx, y: mood.fy }
-        velocity = walkTo(
-          Vec2.add(
-            victim,
-            Vec2.scale(
-              Vec2.normalizeOr(Vec2.subtract(pose, victim), { x: 1, y: 0 }),
-              gatherDistance(entity.id, look),
-            ),
+        const spot = Vec2.add(
+          victim,
+          Vec2.scale(
+            Vec2.normalizeOr(Vec2.subtract(pose, victim), { x: 1, y: 0 }),
+            gatherDistance(entity.id, look),
           ),
         )
+        velocity = walkTo(insideRailing(route.edge, spot))
         face = toward
         mood = { ...mood, blocked: 0 }
       } else if (mood.mood === "board" || mood.mood === "alight") {

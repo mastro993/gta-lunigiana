@@ -12,10 +12,11 @@ import { Ops, type Random } from "@typeonce/ritmo-math"
 import { type Bits, hasBit } from "./bits.ts"
 import { isWalkEdge } from "./edges.ts"
 import { worksFarm } from "./farm-edges.ts"
-import { type Lane, laneOf, peel, roadOf, type Step, stepKey } from "./lanes.ts"
-import { graph, MAP, type RoadClass, type RoadInfo, roadClassOf, vergeOf } from "./map/index.ts"
+import { CENTRE_MARGIN, type Lane, laneOf, peel, roadOf, type Step, stepKey } from "./lanes.ts"
+import { graph, MAP, type RoadClass, type RoadInfo, roadClassOf } from "./map/index.ts"
 import { offsetAt } from "./map/lane-table.ts"
 import { residentsAlong } from "./population/density.ts"
+import { PERSON_RADIUS } from "./tuning.ts"
 import {
   LANE_CLASSES,
   type LaneClass,
@@ -23,9 +24,10 @@ import {
   type VehicleModel,
   type VehicleSpec,
 } from "./vehicles.ts"
+import { walkSide } from "./walk-line.ts"
 
 // The edge lookups live in ./edges.ts (density reads them without a cycle) and the lane geometry in
-// ./lanes.ts (the build bakes the lane tables with it); route stays their public home.
+// ./lanes.ts (the build bakes the lane tables with it), and where people walk in ./walk-line.ts; route stays their public home.
 export {
   distanceToEdge,
   edgeIndex,
@@ -35,6 +37,7 @@ export {
   walkIndex,
 } from "./edges.ts"
 export { type Lane, laneOf, lanePoint, roadOf, type Step, stepKey } from "./lanes.ts"
+export { byRailing, inFile, insideRailing, walkPoint, walkSide } from "./walk-line.ts"
 
 for (const cls of LANE_CLASSES)
   if (MAP.lanes.slots[cls].length !== 2 * graph.trafficEdges.length)
@@ -72,9 +75,6 @@ export const alongLane = (lane: Lane, x: number, y: number): number =>
 export const endNode = (edge: number, forward: boolean): number =>
   forward ? graph.edgeB(edge) : graph.edgeA(edge)
 
-/** Pedestrians keep to the verge of roads and to the middle of paths, steps and tracks, or where the road's `verge` says (off the railway). */
-export const walkSide = (road: RoadInfo): number => road.verge ?? vergeOf(roadClassOf(road), road.w)
-
 /** Cruising speed of AI traffic by road class, m/s (service roads and the rest: 5). */
 const CRUISE: Readonly<Partial<Record<RoadClass, number>>> = {
   motorway: 30,
@@ -106,9 +106,24 @@ const leaving = (node: number, edge: number): Step => ({
   forward: graph.edgeA(edge) === node,
 })
 
-/** Drive on the right: the lane offset of `model` on `step`, its lane class's baked side (`sideOf`), 0 where the class does not drive it. */
-export const laneSide = (step: Step, model: VehicleModel): number =>
-  Math.max(0, sideOf(VEHICLES[model].laneClass, stepKey(step)))
+/** The gap a car keeps to the people inside a bridge's railings, body to body, m: about what it leaves someone on the verge of a 9 m/s road, more than the 0.5 m that makes them jump aside (`DANGER`). */
+const WALKERS_GAP = 0.65
+
+/**
+ * Drive on the right: the lane offset of `model` on `step`, its lane class's baked side (`sideOf`), 0 where the class does not drive
+ * it. On a bridge people walk, it runs nearer the middle, to pass the people inside the railings `WALKERS_GAP` off, but no nearer
+ * than two oncoming cars pass each other where the road is wide enough for that.
+ */
+export const laneSide = (step: Step, model: VehicleModel): number => {
+  const { laneClass, width } = VEHICLES[model],
+    side = Math.max(0, sideOf(laneClass, stepKey(step))),
+    road = roadOf(step.edge)
+  if (road.bridge !== true || !isWalkEdge(step.edge)) return side
+  const passing = width / 2 + CENTRE_MARGIN,
+    least = road.oneway !== true && side >= passing ? passing : 0,
+    room = walkSide(road) - PERSON_RADIUS - WALKERS_GAP - width / 2
+  return Math.min(side, Math.max(least, room))
+}
 
 /** Whether AI traffic of lane class `cls` may drive `edge`: where the class model's body fits between the walls both ways, trucks only on the loops of the wide roads. */
 export const allowsClass = (edge: number, cls: LaneClass): boolean => {

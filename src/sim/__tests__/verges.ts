@@ -1,5 +1,5 @@
 // The check water.test.ts (the bridges by Monzone) and water.map-test.ts (every bridge of the map) share: a walker's
-// verge over the water in a spate is on the deck.
+// reach past a deck's edge over the water in a spate is on the deck.
 import assert from "node:assert/strict"
 
 import { Ops } from "@typeonce/ritmo-math"
@@ -9,7 +9,7 @@ import type { Road } from "../map/index.ts"
 import { waterUnder } from "../water/rivers.ts"
 
 /**
- * Asserts that every point of the bridges among `roads` about the verge pedestrians walk (w/2 + 0.8 m off the
+ * Asserts that every point of the bridges among `roads` about as far as the deck holds someone on foot (w/2 + 0.8 m off the
  * centreline) over the water at `discharge` is on the deck, not in the water, but on the `known` bridges, each of which
  * must still flood; returns how many such points it checked.
  */

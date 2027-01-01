@@ -233,10 +233,9 @@ test("parties: a kid and a dog on the right of a grown-up walking round a house 
   assert.ok(dog < 3, `the dog fell ${dog.toFixed(1)} m behind`)
 })
 
-// Regression: on a bridge a follower kept its place beside its leader, who walks the deck's verge, outside its parapets: on Via
-// Borgo Lucido's bridge in Gragnola that place lies past the deck's edge, and a kid beside its parent stepped off it onto the
-// stream's bank 5 m under it, and stood there while the parent walked on (since Sarzana's part seed 2's fill of Gragnola drew
-// that party: 16 m behind, population.long-test.ts).
+// Regression: on a bridge a follower kept its place beside its leader, past the deck's edge: on Via Borgo Lucido's bridge in
+// Gragnola a kid beside its parent stepped off it onto the stream's bank 5 m under it, and stood there while the parent walked on
+// (16 m behind, population.long-test.ts). Now that the leader walks inside the railing, that place lies in the railing.
 test("followVelocity: on a bridge a follower falls in behind its leader on the line through it; off it, it keeps its place beside", () => {
   // Via Borgo Lucido's bridge over the Lucido in Gragnola, its deck 5 m over the stream's bank, found by geometry: the walk edge
   // nearest (-1832, 3305), walked east; and the approach road it ends on, east of it.

@@ -32,8 +32,8 @@ const COLD = 7
 const PRINT = { long: 0.24, wide: 0.11, ahead: 0.1, aside: 0.075, alpha: 0.7 } as const
 const DENT = [...linear(PALETTE.snowRut), PRINT.alpha] as const
 /**
- * The ground drawn under a foot lies at most this far over or under it, m; farther, there is none to print: a bridge's walkers
- * keep to a verge past the edge of the slab drawn under them.
+ * The ground drawn under a foot lies at most this far over or under it, m; farther, there is none to print: someone knocked past
+ * a bridge's railing stands beside the slab as drawn.
  */
 const UNDERFOOT = 0.3
 

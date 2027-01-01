@@ -122,7 +122,10 @@ applies to its class model): the tractor drives 0.5 m in from the nominal line, 
 body over the centre line and 0.1 m clear of it (`CENTRE_MARGIN`), so 1.45 m from the SR445's centre
 line (a Panda 1.95) and 1.075 m on a 5 m road (a Panda 1.45): two tractors meeting on a 5 m road
 then clear each other's braking cone and pass, where at half their width each they stopped nose to
-nose. The bake keeps that side only where the tractor's body clears the walls there, as it does for
+nose. On a bridge people walk, where they keep inside the railings
+([On a bridge](people.md#on-a-bridge)), a car drives nearer the middle than its baked side, to pass them
+0.65 m off (`WALKERS_GAP`, body to body: about what it leaves someone on the verge of a 9 m/s road), but
+where two cars pass each other no nearer than half its width and `CENTRE_MARGIN`. The bake keeps its side only where the tractor's body clears the walls there, as it does for
 any side (else its nominal line, shrunk until it clears), so no step puts the body in a wall. Its
 outer wheels stay off the road's outer metre: on its nominal line a wheel that strays past the edge
 drops onto ground the map may lower there to keep the terrain under the carriageway

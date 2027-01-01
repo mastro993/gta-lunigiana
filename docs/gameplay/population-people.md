@@ -150,9 +150,9 @@ new count go home as the rain comes.
 - The leader stands on a verge at a random point along the edge, never inside a building (where a
   verge runs into houses that crowd the road) and clear of walk walls and the water's edge; 4
   spots are tried a party.
-- Each follower stands at its place beside the leader, or at the mirror place where that is taken
-  or off the leader's level (its footing more than 0.5 m from the leader's, `SAME_LEVEL`: past the
-  edge of a bridge's deck, over the ground under it); with room for neither it stays home, so a kid
+- Each follower stands at its place beside the leader, or at the mirror place where that is taken,
+  past a bridge's railing or off the leader's level (its footing more than 0.5 m from the leader's,
+  `SAME_LEVEL`); with room for neither it stays home, so a kid
   never comes out alone. A leader on a deck or in a tunnel stands on its floor (the level its way
   gives, `firstFooting`), and so does a dog on its lead: a dog once came out on the stream's bank
   under Via Borgo Lucido's bridge in Gragnola, beside its walker on the deck, and was left behind
