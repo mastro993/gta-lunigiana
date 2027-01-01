@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import type { VoiceIo } from "../../types.ts"
-import { segmentsUntil } from "../graph.ts"
+import { segmentsUntil, shuffled } from "../graph.ts"
 import { wind } from "../nature.ts"
 import { rain, roof } from "../rain.ts"
 import { tyres } from "../tyres.ts"
@@ -99,4 +99,57 @@ test("the wind's leaves, the rain's drops, the roof's patter and the tyres' crun
       `${name}: cents into a segment`,
     )
   }
+})
+
+test("a texture's segment fades in over 30 ms from its start and out over the next one's fade in, at equal power", () => {
+  const { io, kit, sources, fed } = stubs(),
+    texture = shuffled(io.ctx, kit.crackle, io.out)
+  for (let now = 0; now < 5; now += 1 / 60) texture.update(now)
+  const grains = sources.filter((s) => s.options.buffer === kit.crackle)
+  assert.ok(grains.length > 5, `${grains.length} segments`)
+  for (const [k, g] of grains.slice(0, -1).entries()) {
+    const rise = fed(g)[0]!,
+      fall = fed(rise)[0]!
+    assert.deepEqual(fed(fall), [io.out])
+    const fades = [...rise.gain.calls, ...fall.gain.calls]
+    assert.deepEqual(
+      fades.map(([method, , at, seconds]) => [method, at, seconds]),
+      [
+        ["setValueCurveAtTime", g.starts[0]![0], 0.03],
+        ["setValueCurveAtTime", grains[k + 1]!.starts[0]![0], 0.03],
+      ],
+    )
+    assert.equal(g.stops[0], (fades[1]![2] as number) + 0.03)
+    const [up, down] = fades.map(([, curve]) => curve as Float32Array)
+    for (const [i, gain] of up!.entries())
+      assert.ok(Math.abs(gain ** 2 + down![i]! ** 2 - 1) < 1e-6, `step ${i}`)
+  }
+})
+
+// Regression: a page that stalled between the speaker's reading of the clock and a segment's fades left both starting in
+// the past; the browser moved both to the present, where they overlapped, and the throw muted the wind until a reload.
+test("a texture goes on after the page stalls for a second at any point of an update", () => {
+  /** Plays 1 s, a 1 s stall coming just before the `stalled`th fade is set, then 2 s more; the fades set before the stall could come. */
+  const play = (stalled: number): number => {
+    let time = 0,
+      fades = 0
+    const { io, kit, sources } = stubs(() => {
+        if (fades++ === stalled) time += 1
+        return time
+      }),
+      texture = shuffled(io.ctx, kit.crackle, io.out, 1)
+    for (; time < 1; time += 1 / 60) texture.update(time)
+    const set = fades,
+      resumed = time
+    for (; time < resumed + 2; time += 1 / 60) texture.update(time)
+    const after = sources.filter(
+      (s) => s.options.buffer === kit.crackle && s.starts[0]![0] >= resumed,
+    )
+    assert.ok(after.length >= 2, `stalled at fade ${stalled}: ${after.length} segments after`)
+    return set
+  }
+  const fades = play(Infinity)
+  assert.ok(fades >= 4, `${fades} fades`)
+  for (let stalled = 0; stalled < fades; stalled++)
+    assert.doesNotThrow(() => play(stalled), `stalled at fade ${stalled}`)
 })

@@ -191,14 +191,17 @@ export const shuffled = (
       for (const { at, length, offset } of planned.segments) {
         // The rate is the control's alone: the segment's own is 0.
         const source = new AudioBufferSourceNode(ctx, { buffer, loop: true, playbackRate: 0 }),
-          amp = new GainNode(ctx, { gain: 0 })
+          // A gain per fade: the browser moves a curve whose start has passed to the present, so after a stall
+          // longer than the segment two curves on one param would overlap there, which throws.
+          rise = new GainNode(ctx, { gain: 0 }),
+          fall = new GainNode(ctx)
         control.connect(source.playbackRate)
         tap?.connect(source.detune)
-        source.connect(amp).connect(out)
-        amp.gain.setValueCurveAtTime(FADE_IN, at, TEXTURE.seam)
-        amp.gain.setValueCurveAtTime(FADE_OUT, at + length, TEXTURE.seam)
+        source.connect(rise).connect(fall).connect(out)
+        rise.gain.setValueCurveAtTime(FADE_IN, at, TEXTURE.seam)
+        fall.gain.setValueCurveAtTime(FADE_OUT, at + length, TEXTURE.seam)
         source.onended = () => {
-          amp.disconnect()
+          fall.disconnect()
           control.disconnect(source.playbackRate)
           tap?.disconnect(source.detune)
         }
