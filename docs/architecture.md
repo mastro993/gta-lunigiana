@@ -51,6 +51,7 @@ lines.
 | [Rendering: marks, smoke, wakes, blasts, crash debris, ambient life](architecture/render-effects.md) | `DrawEffects`: tyre marks, trails, wakes, wrecks, blasts, crash debris, leaves, fireflies and chimney smoke |
 | [Rendering: swifts and gulls](architecture/render-birds.md) | the swifts over the old centres and the gulls on the coast: where and when, how they fly and look, their cost |
 | [Rendering: the static world](architecture/render-world.md) | 128 m chunks, their pieces, what a chunk reads and when it builds |
+| [Rendering: trees](architecture/render-trees.md) | each tree's site and season, the wind, the tree models, the crowns' leaf clumps |
 | [Rendering: camera and sun shadows](architecture/render-camera.md) | the pixel pipeline's camera, zoom, look-ahead and the shadow box |
 | [Rendering: buildings](architecture/render-buildings.md) | recipes by type, roofs, openings, details, fronts and their cost |
 | [Rendering: roads at grade, city walls and lifts](architecture/render-roads.md) | ribbons, junctions, draping, the city walls, the ski lifts |

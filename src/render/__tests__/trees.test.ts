@@ -18,6 +18,7 @@ import { DRAW, type Season, seasonOn } from "../../sim/sky/leaves.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { APRON } from "../chunks.ts"
 import { terrainY } from "../ground.ts"
+import { formed } from "../sky/__tests__/crown-forms.ts"
 import { SEASON_UNIFORMS, seasonCode, TREE_SEASON_PARS, TREE_SEASON_SHAPE } from "../sky/season.ts"
 import { TRUNK_CODE, TRUNK_GLSL } from "../sky/surface.ts"
 import { SKY_UNIFORMS } from "../sky/uniforms.ts"
@@ -453,27 +454,35 @@ test("treeMeshes: a snag stands its height at most", () => {
 
 /**
  * The crown of the tree (x, y, size, seed) as a chunk draws it (its site `siteAt`'s, a mirror's
- * mirrored): each vertex, the middle of each leafy face a centimetre inside it (the instance matrix
- * rounds to float32), and its top, render y.
+ * mirrored, its `kind` its tree's): each vertex as its kind narrows it in leaf, the middle of each leafy face a centimetre inside it (the instance matrix
+ * rounds to float32), and a point 10 cm over its top on its own axis: its hull covers the gaps between
+ * the leaf clumps too, so on a leaning tree it can stand over the highest leaf.
  */
-const drawnCrown = (x: number, y: number, size: number, seed: number) => {
+const drawnCrown = (x: number, y: number, size: number, seed: number, kind: TreeKind) => {
   const [mesh] = treeMeshes(Float64Array.of(x, y, size, seed), new MeshBasicMaterial()),
     matrix = new Matrix4()
   mesh!.getMatrixAt(0, matrix)
   const position = mesh!.geometry.getAttribute("position"),
     leaf = mesh!.geometry.getAttribute("leaf"),
+    axis = mesh!.geometry.getAttribute("axis"),
+    shape = formed(kind),
     vertices: Array<Vector3> = [],
     middles: Array<Vector3> = []
   for (let v = 0; v < position.count; v += 3) {
-    const [a, b, c] = [v, v + 1, v + 2].map((u) =>
-      new Vector3().fromBufferAttribute(position, u).applyMatrix4(matrix),
-    ) as [Vector3, Vector3, Vector3]
+    const [a, b, c] = [v, v + 1, v + 2].map((u) => {
+      const at = new Vector3().fromBufferAttribute(position, u)
+      if (leaf?.getX(u) === 1)
+        at.set(...shape([at.x, at.y, at.z], [axis?.getX(u) ?? 0, axis?.getY(u) ?? 0]))
+      return at.applyMatrix4(matrix)
+    }) as [Vector3, Vector3, Vector3]
     vertices.push(a, b, c)
     if (leaf?.getX(v) !== 1) continue
     const inward = b.clone().sub(a).cross(c.clone().sub(a)).normalize().multiplyScalar(-0.01)
     middles.push(a.clone().add(b).add(c).divideScalar(3).add(inward))
   }
-  return { vertices, middles, top: Math.max(...vertices.map((p) => p.y)) }
+  const over = new Vector3(0, 1, 0).applyMatrix4(matrix)
+  over.y += 0.1
+  return { vertices, middles, over }
 }
 
 test("inCrown: holds every point of each tree's drawn crown, and no point of a snag or over a crown's top", () => {
@@ -485,15 +494,15 @@ test("inCrown: holds every point of each tree's drawn crown, and no point of a s
       y = trees[3 * k + 1]!,
       size = trees[3 * k + 2]!,
       seed = 3 * ids[k]!,
-      { snag } = siteAt(x, y, seed)
+      { snag, kind } = siteAt(x, y, seed)
     if (snag ? seen.snags >= 20 : seen.crowns >= 60) continue
-    const { vertices, middles, top } = drawnCrown(x, y, size, seed)
+    const { vertices, middles, over } = drawnCrown(x, y, size, seed, kind)
     if (snag)
       for (const p of vertices) assert.ok(!inCrown(x, y, size, seed)(p.x, -p.z, p.y), "a snag's")
     else
       for (const p of middles)
         assert.ok(inCrown(x, y, size, seed)(p.x, -p.z, p.y), `tree ${seed}: ${p.toArray()}`)
-    assert.ok(!inCrown(x, y, size, seed)(x, y, top + 0.1), `tree ${seed}: over its top`)
+    assert.ok(!inCrown(x, y, size, seed)(over.x, -over.z, over.y), `tree ${seed}: over its top`)
     seen[snag ? "snags" : "crowns"]++
   }
   assert.deepEqual(seen, { crowns: 60, snags: 20 })
@@ -502,8 +511,8 @@ test("inCrown: holds every point of each tree's drawn crown, and no point of a s
 test("inCrown: holds every point of a crown as its site shapes it, flattened on a crest, leaning out of a wood's edge or down a slope; and of a mirror, its leans mirrored", () => {
   // Kept across the trees, as the sight lines keep them.
   const sites = new Map<number, TreeSite>()
-  const holds = (x: number, y: number, size: number, seed: number) => {
-    const { middles, top } = drawnCrown(x, y, size, seed)
+  const holds = (x: number, y: number, size: number, seed: number, kind: TreeKind) => {
+    const { middles, over } = drawnCrown(x, y, size, seed, kind)
     assert.ok(middles.length > 0)
     for (const p of middles)
       assert.ok(
@@ -511,7 +520,7 @@ test("inCrown: holds every point of a crown as its site shapes it, flattened on 
         `tree ${seed} at (${x}, ${y}): ${p.toArray()}`,
       )
     assert.ok(
-      !inCrown(x, y, size, seed, undefined, sites)(x, y, top + 0.1),
+      !inCrown(x, y, size, seed, undefined, sites)(over.x, -over.z, over.y),
       `${seed}: over its top`,
     )
   }
@@ -537,7 +546,7 @@ test("inCrown: holds every point of a crown as its site shapes it, flattened on 
                 ? "steep"
                 : undefined
       if (which === undefined || seen[which] >= want[which]) continue
-      holds(x, y, trees[3 * k + 2]!, seed)
+      holds(x, y, trees[3 * k + 2]!, seed, site.kind)
       seen[which]++
     }
   }
@@ -553,10 +562,35 @@ test("inCrown: holds every point of a crown as its site shapes it, flattened on 
       seed = 3 * ids[k]!,
       site = siteAt(x, y, seed)
     if (x - minX >= REACH || site.snag || site.kind === "olive" || site.lean[0] === 0) continue
-    holds(2 * minX - x, y, trees[3 * k + 2]!, seed + 1)
+    holds(2 * minX - x, y, trees[3 * k + 2]!, seed + 1, site.kind)
     mirrors++
   }
   assert.equal(mirrors, 15)
+})
+
+test("inCrown: a kind that narrows the chestnut's crown hides less near its top, as it is drawn", () => {
+  const [x, y, size, id] = findTree("alder")
+  /** How many points of a level 9/10 up the crown it holds, drawn as `kind`. */
+  const held = (kind: TreeKind) => {
+    const sites = new Map([[3 * id, siteOf(kind)]])
+    const [mesh] = treeMeshes([x, y, size, 3 * id], new MeshBasicMaterial(), undefined, [
+      siteOf(kind),
+    ])
+    const matrix = new Matrix4(),
+      point = new Vector3()
+    mesh!.getMatrixAt(0, matrix)
+    const holds = inCrown(x, y, size, 3 * id, undefined, sites)
+    let n = 0
+    for (let i = -20; i <= 20; i++)
+      for (let j = -20; j <= 20; j++) {
+        point.set(i / 20, 0.9, j / 20).applyMatrix4(matrix)
+        if (holds(point.x, -point.z, point.y)) n++
+      }
+    return n
+  }
+  const alder = held("alder"),
+    chestnut = held("chestnut")
+  assert.ok(alder > 0 && alder < chestnut / 2, `${alder} points of the chestnut's ${chestnut}`)
 })
 
 /** The first living tree of the tiles by Monzone that `siteAt` makes `kind`, and whether its dead leaves hold (an oak's, out of leaf). */

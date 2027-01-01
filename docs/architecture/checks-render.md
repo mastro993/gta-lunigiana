@@ -125,8 +125,8 @@
   colour's floats, its season code never rounded up by its tint's share, the tree and floor
   shaders' season against a mirror of their GLSL (`season.test.ts`: in leaf as the sight lines
   have it, each kind's summer colour, the fresh green, the autumn colours and the hop-hornbeam's
-  later ones, the alder's green fall, the chestnut's and the robinia's blossom, no face of a crown
-  wholly in it, the oak's dead leaves, the tint, the floor, the drought by exposure, the
+  later ones, the alder's green fall, the chestnut's and the robinia's blossom, no face of a chestnut's
+  crown of 0.05 m² or more wholly in it, the oak's dead leaves, the tint, the floor, the drought by exposure, the
   evergreens' bow), a crown's snow by its tree's face as the ground under it holds it
   (`surface.test.ts`), and the host holding the day's season and the
   woods' dryness from DrawSky on.
@@ -239,8 +239,11 @@
   each kind's 3–4 variants, the broadleaf, oak, hop-hornbeam, alder and robinia on the chestnut's
   very models, the holm oak's the chestnut's crowns, evergreen and darker, a deciduous one's bare
   tree inside its leafy crown with 3–5 branches, the vertex weights (nothing of a snag bends), the
-  unit crown space, the age shares, one model for every read, and a model dropping its arrays on
-  upload and getting them back when a context is restored.
+  unit crown space, each round crown's leaves closed with every face outward, each kind's crown
+  inside its hull at its full reach as the shader narrows it, two kinds' outlines apart variant for
+  variant by more than a turned tree's own (the holm oak left out), the age shares, one model for every read, and a model
+  dropping its arrays on upload and getting them back when a context is restored;
+  `tree-outlines.long-test.ts`: the longest straight edge on a crown's outline at a 3 m radius.
 
 ## Ground, the ceiling and the cut
 

@@ -19,6 +19,7 @@ import {
 import { drynessOf, FLOW } from "../../../sim/water/flow.ts"
 import { linear } from "../../geometry.ts"
 import { PALETTE } from "../../palette.ts"
+import { VARIANTS as TREES } from "../../tree-models.ts"
 import { exposureOf, KINDS } from "../../tree-species.ts"
 import { treeMeshes } from "../../trees.ts"
 import { DETAIL_FRAGMENT } from "../detail.ts"
@@ -88,6 +89,7 @@ const LINES = {
     "uniform float uSnowAspect;",
     "attribute float canopy;",
     "attribute float leaf;",
+    "attribute vec2 axis;",
     "#ifdef USE_INSTANCING_COLOR",
     "float treePhase() { return floor(instanceColor.x); }",
     "float treeNorth() { return fract(instanceColor.x) * @ - 1.0; }",
@@ -104,7 +106,12 @@ const LINES = {
   ],
   treeShape: [
     "#ifdef USE_INSTANCING_COLOR",
-    "if (leaf > 0.5 && !seasonInLeaf() && !seasonMarcescent()) transformed = vec3(0.0);",
+    "if (canopy > 0.5 && (leaf > 0.5) != (seasonInLeaf() || seasonMarcescent())) transformed = vec3(0.0);",
+    "if (leaf > 0.5) {",
+    `const vec2 form[${SEASONAL.length + 1}] = vec2[${SEASONAL.length + 1}](vec2(0.0), ${SEASONAL.map(() => "vec2(@, @)").join(", ")});`,
+    "vec2 past = max(vec2(0.0), vec2(transformed.y - @, @ - transformed.y) / vec2(@, @));",
+    "transformed.xz = mix(transformed.xz, axis, dot(form[seasonKind()], past));",
+    "}",
     "if (seasonKind() == 0) transformed.y -= canopy * @ * dot(transformed.xz, transformed.xz) * clamp((instanceMatrix[3].y + uSnowAspect * treeNorth() - uSnowLineY) / @, 0.0, 1.0);",
     "#endif",
   ],
@@ -176,6 +183,8 @@ const LINES = {
 /** What a tree's vertex is drawn as today: whether it stays (else it shrinks away), its colour and its flowers'. */
 interface Drawn {
   readonly kept: boolean
+  /** Whether its bare tree's twigs are. */
+  readonly twigs: boolean
   readonly colour: RGB
   /** The colour of its face's flowers, black for none. */
   readonly blossom: RGB
@@ -198,7 +207,7 @@ const buildMirror = () => {
     TREE_SEASON_PARS,
     LINES.treePars,
   )
-  const [bow, deep] = numbersOf(TREE_SEASON_SHAPE, LINES.treeShape)
+  const [bow, deep] = numbersOf(TREE_SEASON_SHAPE, LINES.treeShape).slice(-2)
   numbersOf(FLOOR_SEASON_PARS, LINES.floorPars)
   const read = (glsl: string, lines: ReadonlyArray<string>) => {
     const numbers = numbersOf(glsl, lines)
@@ -286,6 +295,7 @@ const buildMirror = () => {
         tint < 0.5 ? mix(tints[0], tints[1], 2 * tint) : mix(tints[2], tints[3], 2 * tint - 1)
       return {
         kept: !(leaf > 0.5 && !inLeaf && !marcescent),
+        twigs: !inLeaf && !marcescent,
         colour: times(c, by),
         blossom: times(blossom, by),
       }
@@ -649,7 +659,7 @@ const flowerAt = (() => {
   }
 })()
 
-test("the tree shader's blossom: no face of a chestnut, from the smallest crown to the largest, is wholly in flower, and the flowers cover half of a crown's faces in flower, within 10 points, with surface detail on or off; they hang on the leaves' rest pose, so neither the view nor the wind moves them", () => {
+test("the tree shader's blossom: no face of a chestnut of 0.05 m² or more, from the smallest crown to the largest, is wholly in flower, and the flowers cover half of a crown's faces in flower, within 10 points, with surface detail on or off; they hang on the leaves' rest pose, so neither the view nor the wind moves them", () => {
   // What the flowers' places read: the face, the rest pose, and no uniform.
   assert.deepEqual([...new Set(TREE_BLOSSOM.match(/\b(?:[uv][A-Z]\w*|gl_\w+)/g))].toSorted(), [
     "vBlossom",
@@ -744,7 +754,9 @@ test("the tree shader's blossom: no face of a chestnut, from the smallest crown 
             if (flowerAt(p, face)) shown++
           }
         const share = shown / points
-        assert.ok(share > 0 && share < 0.9, `a face of ${size} m² is ${share} in flower`)
+        // A smaller face is a dozen texels at the walking zoom, less than one flower and the leaves round it.
+        if (size >= 0.05)
+          assert.ok(share > 0 && share < 0.9, `a face of ${size} m² is ${share} in flower`)
         area += size
         flowers += share * size
         smallest = Math.min(smallest, size)
@@ -822,6 +834,39 @@ test("exposureOf: a drought shows the more the lower a tree stands, none from 10
       assert.equal(exposureOf(z, -0.5, kind, true), alone)
       assert.ok(Math.abs(exposureOf(z, 0, kind, true) - alone / 3) < 1e-12, `${kind} at ${z} m`)
     }
+  }
+})
+
+test("a chestnut's crown through the year, on every model: in June all leaf and no twig, each face its summer green; on its colouring day some faces turned and some not, patch by patch; browned all over by a drought; after the fall its leaves gone and its bare tree's twigs in their place", () => {
+  const values = tree("chestnut", { exposure: 1 }),
+    autumn = mirror().tree(
+      values,
+      1,
+      (fronts({ out: 200, colour: 30, fall: -1, flowering: 150 }), GREEN),
+    )
+  for (const { age, model } of TREES.chestnut) {
+    const leaf = model.getAttribute("leaf")
+    /** What each of the crown's faces shows, its draws by its place in the model as the shader's `gl_VertexID` gives it. */
+    const faces = () =>
+      Array.from({ length: leaf.count / 3 }, (_, k) => k)
+        .filter((k) => leaf.getX(3 * k) === 1)
+        .map((k) =>
+          mirror().tree(values, 1, GREEN, {
+            turn: lattice(40 + 131 * k, -70),
+            open: lattice(40 + 131 * k, -70 + 977),
+          }),
+        )
+    fronts(SUMMER)
+    const june = faces()
+    for (const face of june)
+      assert.ok(face.kept && !face.twigs && near(face.colour, june[0]!.colour), age)
+    fronts(SUMMER, 1)
+    for (const face of faces()) assert.ok(!near(face.colour, june[0]!.colour, 0.01), age)
+    fronts({ out: 180, colour: 0, fall: -23, flowering: 130 })
+    const turned = faces().filter(({ colour }) => near(colour, autumn.colour)).length / june.length
+    assert.ok(turned > 0.35 && turned < 0.65, `${age}: ${turned} turned on the day`)
+    fronts({ out: 200, colour: 30, fall: 7, flowering: 150 })
+    for (const face of faces()) assert.ok(!face.kept && face.twigs, age)
   }
 })
 
