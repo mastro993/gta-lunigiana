@@ -28,10 +28,10 @@
   dB under at a 2 m/s bump, none at the 15 m/s reference, 6 dB over from about 30 m/s, 2 dB more for
   a ringing guard rail or sheet wall), `breakQuiet` (`synth/breaks.ts`, a fence or a hedge giving
   way: 6 dB under per halving of the speed under 14 m/s, 12 at most), `animalQuiet`
-  (`synth/animals.ts`: a plain meow 12 dB under a yowl), `railsQuiet` and `brakesQuiet`
-  (`synth/rail.ts`: a train's wheels 30 dB under per decade of speed under 130 km/h, its brakes by
-  their squeal): how far the wind, rain, crickets, cicadas, thunder, walking-step, engine, clunk,
-  crash, break, meow, wheel and brake synths play under (or over) that, so masking counts the sound
+  (`synth/animals.ts`: a plain meow 12 dB under a yowl), `railsQuiet`, `brakesQuiet` and
+  `curveSquealQuiet` (`synth/rail.ts`: a train's wheels 30 dB under per decade of speed under 130
+  km/h, its brakes and its curves by their squeal): how far the wind, rain, crickets, cicadas,
+  thunder, walking-step, engine, clunk, crash, break, meow, wheel, brake and curve synths play under (or over) that, so masking counts the sound
   actually played. All but `windDb`, `rainDb` and `roofDb` live beside the synths they describe,
   derived from the same numbers.
 - `MOST_DB`: the most a one-shot's direct sound or a held voice plays over gain 1, a one-shot's
@@ -54,13 +54,9 @@
   load; at 2 dB, nothing alone (every horn's peak going in −9.1 to −12.6 dBFS, the cabin's lowpass
   taking the voicing) and at most 0.7 dB with the engine (the siren over the Giulia's), the
   tractor's 1.1. A-weighted, a closed car's horn at its cap plays 1.3–3.4 dB under that engine and
-  7.8–8.2 dB over it cruising (half the redline, a third of the load). A train's squeal at 2 dB,
-  its own fade (`brakesQuiet`) counted so a gentle stop keeps its level, as thunder, since it too
-  lasts seconds. Measured in the game beside an AI train's emergency stop, 3.5 m from the track: at
-  the full 108.5 the squeal played 16.5 dB over gain 1 and the limiter took up to 10.7 dB of the
-  whole mix, over 6 dB for 2 s; at 6 dB, up to 4.6, over 1 dB for 3–4 s; at 2 dB, up to 3.1, over
-  1 dB for 2.1 s and over 2 dB for 0.5 s (at the widest pan its render's 0.5 peak reaches the
-  limiter's −6 dBFS, the wheels on top).
+  7.8–8.2 dB over it cruising (half the redline, a third of the load). A curve's squeal at 2 dB,
+  its own fade (`curveSquealQuiet`) counted so a gentle curve keeps its level, as thunder, since it
+  too lasts seconds.
 
 ## Engine trims
 
@@ -99,7 +95,11 @@ rows peak near 0.5: a train rolling on at 130 km/h at 0.49–0.69 over fifteen r
 −19.9 dBFS; the clacks' bursts are drawn at random, and "Render all" flagged none of its rows),
 over six runs at 80 km/h 0.30–0.33 (−25.5 to −25.9) and crawling at 20 km/h 0.043–0.058 (−44.2 to
 −44.5); over four runs the brakes braking hard at 2 m/s 0.46–0.57 (−19.2
-to −19.9; the judder is random); the bell 0.50 (−28.8, its centroid 4.5 kHz); the player's horn
+to −19.9; the judder is random); the wheels grinding round a 220 m curve over six rows, each from
+its own place in the loop and its gate, 0.78–0.84 (−10.3 to −18.7, as much of the row as the gate
+shuts), round a 280 m one 0.39–0.41 (−15.8 to −17.2): it is set to the A-weighted level of the
+single tone it replaced, which peaked at 0.39–0.49, its clicks rounded off at 2.5 times its RMS,
+and "Render all" flags none of its rows; the bell 0.50 (−28.8, its centroid 4.5 kHz); the player's horn
 0.466 (−13.8) and an AI train's long blast 0.466, its alarm 0.569 (the low blast's attack over the
 high one's release). The car horns peak at 0.498–0.503: the Panda 0.499, the Giulia 0.502, the
 Grande Punto 0.500 and the Tipo SW 0.503 on the Giulia's gain, the 500 0.499 and the Duster 0.498
@@ -208,11 +208,41 @@ before the pan, and a panned one lower):
   as they rev up and rising to −24.8 dB, its wheels from 55 s to −20.6 dB as it passed, all
   released by 107 s. The meter's median read −38.9 dBFS, the street's traffic and the Lucido as
   loud.
-- the same train stopping at Equi Terme, heard from its platform 3.5 m from the track: its brakes at
-  0.1–0.36 of the emergency rate under 6 m/s. Uncapped, the squeal reached the ears at 85.8 dB(A)
-  at the median and 89.7 at most (its gain +16.5 dB), and the limiter took up to 3.5 dB, over 1 dB
-  for about 4 s; at its cap (`MOST_DB.brakes`) it plays as 82.5 dB(A) at the median and 83 at
-  most, and the limiter took 0.25 dB at most.
+- a train squealing round a curve, 15 m beside the 269 m curve past Monzone toward Gragnola. In
+  the game (`?seed=3` at noon, line 0's train pulling out of Monzone, 2026-12-31) its wheels
+  squealed unbroken for 8.1 s at the measured level; replaying a director's frames through the
+  game's voices, emitters and mixer offline read the game's meter within 0.1 dB. So the pass was
+  replayed at 15 m/s with every voice the director holds there (the wheels, the power packs, the
+  Lucido, the wind) and a car passing 20 m behind the ears. At the measured 100 dB(A) at 7.5 m the
+  squeal played up to 8.8 dB over gain 1: the meter's median rose 7.7 dB through the curve (−20.5
+  dBFS against −28.2 muted), A-weighted 15.5 dB (19.9 while it squealed), the limiter took up to
+  5.6 dB of the whole mix, and the squeal stood 9 dB over the wheels' roar at 500 Hz. At 75
+  (`LEVELS.curveSqueal`) it plays 6.2 dB under gain 1 at its loudest: the meter's median rises
+  1.7 dB through the curve and 2.8 while it squeals (its gate open in about a third of the
+  curve), A-weighted 3.3 dB (9.2 while it squeals, its energy at 2–8 kHz, where the train has
+  little), and the limiter takes nothing. By octave bands the wheels stand 2–17 dB over it in
+  theirs (63–500 Hz), the packs 17–30 dB (63–250 Hz) and the river 6–18 dB up to 1 kHz, under it
+  only from 2 kHz. 60 m off across the open side it raises the meter 0.4 dB (0.7 while it
+  squeals; at 100 it rose 2.8 and 7.7), the passing car still heard over it, and 60 m off on the
+  near side, where the train is 26 dB fainter than at 15 m, it is culled under the Lucido. In the
+  player's own cab, at 64 dB(A) at the seat (`OWN_TRAIN_DB.squeal`), the meter rises 0.1 dB,
+  A-weighted 1.0 (1.9 while it squeals), the wheels and packs over it in all their bands. 3.5 m
+  from the curve it plays at its cap, 2 dB over gain 1, where the train alone makes the limiter
+  take up to 3 dB and the squeal adds up to 4.
+- a train stopping at a station, heard from its platform 3.5 m from the track (2027-01-01): the AI
+  driver's own stop, its brakes at 0.1–0.4 of the emergency rate, replayed offline as the curve's
+  squeal was, with every voice the director holds there. Before, at the 91 dB(A) an ICE3's brakes
+  measured 7.5 m off, held to 2 dB over gain 1 and opening from 6 m/s, the squeal lasted 19 s: at Equi
+  Terme the median rose 15.8 dB(A), the meter's 6.5 dB, and the limiter took 0.4 dB; at Aulla, a car
+  passing 20 m behind, 15.8 dB(A), 5.5 and 0.7. At 56 (`LEVELS.brakes`), opening from 3 m/s, it lasts
+  8 s and raises Equi Terme's mix 3.5 dB(A) and Aulla's 3.2 (4.4 and 4.1 while it is loudest), the
+  meter 0.4 and 0.2 dB, and the limiter takes nothing. By octave bands the wheels, the packs, the car,
+  the wind and people talking 2 m off stand over it in all of theirs; at Equi Terme it covers only the
+  faint brook's 2 and 4 kHz. 15 m off it adds 0.3–0.6 dB(A) (10.3–10.5 before), and 60 m off nothing
+  (0.5–1.2). An emergency stop 3.5 m off raises the mix 7.5 dB(A) for 2 s (16.5 for 5), the limiter
+  taking nothing. In the player's own cab, at 52 dB(A) at the seat (`OWN_TRAIN_DB.brakes`), a stop on
+  the full service brake squeals for its last 4.4 s, 4.0 dB(A) over the cab's mix (at 64, from 6 m/s,
+  7.8 for 8.7 s).
 - a train's brakes venting, on Monzone's platform 3.5 m from the track (`?seed=1` at noon): the
   train dwelling there released its brakes after 51 s, one sigh at 4.6 dB over gain 1 from its
   wheels' place. The meter's median rose from −25.0 dBFS over the 3 s before to −19.8 for the

@@ -31,8 +31,8 @@ spawns out of view, farther than `VIEW_REACH` (90 m, the farthest ground the cam
   where they are left, and so do parked cars once touched ([Parked cars](#parked-cars)). No traffic
   comes while 220 vehicles stand (`PARKED` + `TRAFFIC.max`), so the vehicles never outnumber what
   a game parked over the whole map before parking followed the player, plus the traffic. A
-  destroyed vehicle, traffic, parked or not, goes once it is beyond 90 m (`VIEW_REACH`), out of
-  view. A body lies where it fell until it is beyond 140 m, as the living do, so a player who drives
+  wreck, destroyed or drowned, traffic, parked or not, goes once it is beyond 90 m (`VIEW_REACH`),
+  out of view. A body lies where it fell until it is beyond 140 m, as the living do, so a player who drives
   off and turns back finds it still there with whoever stands by it.
 
 ### Traffic by the place and the hour
@@ -245,7 +245,7 @@ cars are no spot's: they stay by their station, or wherever the player leaves th
 
 #### Wrecked
 
-A parked car destroyed (never entered) goes once out of view, as every wreck does, and its spot
+A parked car wrecked, destroyed or its engine drowned (never entered), goes once out of view, as every wreck does, and its spot
 holds no car again in this game (`Parking.wrecked`, saved), as a spot stayed empty once its wreck
 had gone when every car was parked at setup: the player who turns back, or comes back later, finds
 the street without it.

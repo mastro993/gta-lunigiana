@@ -17,7 +17,7 @@ import type { Breach } from "../breaches.ts"
 import { footZ } from "../map/ground.ts"
 import { MAP } from "../map/index.ts"
 import { onOneLevel } from "../one-level.ts"
-import type { ChassisValue, PoseValue, TrainMotionValue } from "../schema.ts"
+import type { ChassisValue, DamageValue, PoseValue, TrainMotionValue } from "../schema.ts"
 import { DOOR_GAP, ENTER_GAP, PERSON_RADIUS } from "../tuning.ts"
 import type { VehicleModel } from "../vehicles.ts"
 import { type Line, LINES, pointAt } from "./lines.ts"
@@ -136,7 +136,7 @@ export const boardingAt = <V, T>(
     readonly model: VehicleModel
     readonly pose: PoseValue
     readonly chassis: ChassisValue
-    readonly damage: number
+    readonly damage: Pick<DamageValue, "amount" | "drowned">
   },
   trains: ReadonlyArray<T>,
   of: (train: T) => Boardable,

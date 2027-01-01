@@ -161,9 +161,6 @@ id from the check's list, while any other failure fails the check.
   primary bridge 28174657 stands against a wall of the data.
 - **Cesena's primary bridge 29714176** is cut by the map's southern bound, so its parapets
   (`parapets.map-test.ts`) are excused there.
-- **A bus at the SR445's tunnel mouth** (`lane-climbs.map-test.ts`): the road 552592649 steps up
-  0.5 m within a metre at the tunnel's mouth, short of the 36% a bus starts on over its wheelbase
-  but too sharp for its nose. Closed to buses for it, the SR445 would lose them.
 - **Cesena's salt pans and Savio** (`water-areas.map-test.ts`): the coastal salt pans by Cervia (a
   level under a metre) sit in ground the 4 m grid reads at or under the sea, and the Savio's
   polygon where it meets the sea has its bed under the sea's level, so the lake checks skip both.

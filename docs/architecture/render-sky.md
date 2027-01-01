@@ -206,7 +206,7 @@ the van's front ones outboard of its head lamps, which sit on its bumper) are on
 of the body (the Ape and the truck have them too), never disposed with a node, each vertex marked
 with its lamp (`lamp`: head, tail, left or right, `LAMP_ROLE`). `DrawSky` gives each car one of
 `vehicleLampMaterials` each frame: `off` when it is parked or left or its engine is dead
-(`destroyed`), else `lit({ brake, blink })`, one of six, all one program. A lit car's head lamps
+(`wrecked`), else `lit({ brake, blink })`, one of six, all one program. A lit car's head lamps
 shine at night and its tail lamps at 0.25 of a lit lamp; while its brake lamps show they shine
 full, by day too, four times as bright at night.
 

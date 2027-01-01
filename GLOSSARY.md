@@ -96,6 +96,10 @@ _Code_: `src/tile-worker.ts`, `src/tile-decoder.ts` · _Avoid_: worker (alone: t
 The square round the player, 600 m either way, whose listed tiles are resident before each step; nothing the sim steps reads the map beyond it.
 _Code_: `STEP_REACH` · _Avoid_: load radius, view distance (what is drawn), stream range (what the host fetches, farther out)
 
+**Frozen**:
+Said of a vehicle more than 500 m from the player along either axis: nothing steps it and its state stays exactly as it was, until the player comes back within reach. Back in reach, it first floats on any water that rose round it meanwhile.
+_Code_: `FROZEN_BEYOND`, `inReach`, the `Frozen` tag · _Avoid_: asleep (a vehicle in reach at rest, which costs nothing until touched), despawned
+
 **Read reach**:
 How far from the player the map an answer reads can lie: how far its reader stands from the player, plus how far round its point it reads (a walk edge's residents for a walker 250 m out: 549 m). An answer whose read reach is inside the step reach is worked out when it is read; one beyond it is a bake ([ADR 0009](docs/adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
 _Avoid_: range, radius, reach (alone: a wall's, an animal's and a query's are other distances)
@@ -281,6 +285,10 @@ _Avoid_: Bump, hill, arch (a tunnel's or a bridge's shape in the render)
 **Stub deck**:
 A bridge deck with an end that no drivable road reaches, at the road's own end or partway along it, so nothing drives on from there: `ground.map-test.ts` makes no pass from that end.
 _Avoid_: Dead-end bridge, spur
+
+**Mouth link**:
+A drivable road's piece at grade no longer than the shortest vehicle (2.9 m) that joins a drivable bridge's end to a drivable tunnel's mouth and meets no other drivable road: the joint of the two, along which the deck's parapets run on to the mouth (`mouth-links.ts`).
+_Avoid_: Stub (a stub deck is a deck no road reaches), approach (a way at grade that meets the ground)
 
 **Tunnel floor**:
 The level a tunnel carries, under the terrain.
@@ -672,6 +680,10 @@ _Code_: `worksFarm` in `src/sim/farm-edges.ts`, `isFarmEdge` in `src/sim/route.t
 **Bus stop**:
 An OSM bus stop, stored as its point and snapped where it is read to the bus's lane that has it on the right (both ways from the carriageway's middle) and an offset along it, where a bus stands 15–20 s.
 _Code_: `MAP.busStops`, `stopAhead` in `src/sim/bus-stops.ts` · _Avoid_: Stop (a level crossing's stop line, a train's station stop)
+
+**Wreck**:
+A vehicle whose engine is dead for good: destroyed by its crashes (its `Damage` at 1, and then it burns), or drowned, water having stood over its air intake (hydrolock). Nobody gets in, it does not right itself, its AI driver abandons it, and it goes once out of view.
+_Code_: `wrecked` and `Damage.drowned` in `src/sim/damage.ts` and `src/sim/schema.ts` · _Avoid_: dead car, write-off, stalled (an engine that would run again)
 
 ## People
 

@@ -94,7 +94,9 @@ export const RANGES: Readonly<Record<string, readonly [number, number, number] |
   "thunder.ears": [-400, 1000, 0.1],
   "thunder.seed": [1, 1000, 1],
   "rails.v": [-40, 40, 0.5],
-  "brakes.speed": [0, 8, 0.1],
+  "brakes.speed": [0, 4, 0.1],
+  radius: [150, 400, 1],
+  "curveSqueal.speed": [0, 30, 0.5],
 }
 /** A param's slider when nothing else is given: 0…1. */
 export const UNIT_RANGE = [0, 1, 0.01] as const
@@ -144,7 +146,8 @@ export const HELD = {
   rain: { kind: "rain", rate: 4, forest: 0.3, built: 0.2, water: 0 },
   roof: { kind: "roof", rate: 4 },
   rails: { kind: "rails", v: 22 },
-  brakes: { kind: "brakes", speed: 2, brake: 0.6 },
+  brakes: { kind: "brakes", speed: 1, brake: 0.6 },
+  curveSqueal: { kind: "curveSqueal", radius: 220, speed: 15, wet: 0 },
   plBell: { kind: "plBell", variant: 0.5 },
   trainHorn: { kind: "trainHorn" },
 } as const satisfies {

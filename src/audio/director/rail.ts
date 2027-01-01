@@ -2,7 +2,8 @@
  * Every train and level-crossing sound. A train's power packs, one under each end car, at the revs
  * and load its power gives; its wheels on the rails as a line source along its cars in the open,
  * with the clacks of its axles over the switches (places/track.ts), its brakes squealing to a stand
- * and their air venting as they release from holding it, from the same place; the player's horn
+ * and their air venting as they release from holding it, from the same place; its wheels squealing
+ * round a tight curve on dry rail, from the bogie on it nearest the ears; the player's horn
  * from the cab (H) and the AI drivers' (the sim's `Whistle`). What sounds in a tunnel is heard out
  * of the mouth losing least on the way to the ears (./ways.ts): a power pack, a horn, and each
  * car's own length of the rolling, which with the cars in the open is one voice, their sound summed
@@ -11,14 +12,16 @@
  * through the cab's lowpass, with nothing in the way. A level crossing whose bell rings is one
  * voice at its centre. What stands in the way is cached for each end car's power pack
  * (`train:id:k`), the horn (`train:id:horn`), the place the wheels and brakes, and their air, in
- * the open are heard from (`train:id:wheels`, so it eases on as that place runs along the train)
- * and each car in a tunnel (`train:id:wheels:k`).
+ * the open are heard from (`train:id:wheels`, so it eases on as that place runs along the train),
+ * each car in a tunnel (`train:id:wheels:k`) and the squealing bogie (`train:id:squeal`).
  *
  * @module audio/director/rail
  */
 import { serviceShare } from "../../sim/rail/dynamics.ts"
 import { LINES, pointAt } from "../../sim/rail/lines.ts"
 import { TRAINS } from "../../sim/rail/models.ts"
+import { airAt, snowAspect } from "../../sim/sky/climate.ts"
+import { underfoot } from "../../sim/sky/underfoot.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import {
   CABIN,
@@ -30,10 +33,19 @@ import {
   sumDb,
 } from "../acoustics.ts"
 import { type Buried, buriedOnLine, cutAtMouths } from "../places/bores.ts"
-import { switchesBetween } from "../places/track.ts"
+import { curveAt, switchesBetween } from "../places/track.ts"
 import type { HeardCar, HeardTrain } from "../rail-types.ts"
 import { engineQuiet } from "../synth/engine.ts"
-import { axleOffsets, brakesQuiet, brakesTargets, LOOKAHEAD, railsQuiet } from "../synth/rail.ts"
+import {
+  axleOffsets,
+  bogieOffsets,
+  brakesQuiet,
+  brakesTargets,
+  curveSquealQuiet,
+  curveSquealTargets,
+  LOOKAHEAD,
+  railsQuiet,
+} from "../synth/rail.ts"
 import { type Frame, groundAt } from "./frame.ts"
 import { type Ears, type Hearing, SILENT, type Source } from "./hearing.ts"
 import { ENGINE, type Level, LEVELS, OWN_TRAIN_DB, ROLLING } from "./levels.ts"
@@ -87,6 +99,27 @@ const endOf = (car: HeardCar, sign: 1 | -1) => ({
 /** Each of `train`'s axles' s along its line. */
 const axlesOf = (train: HeardTrain): ReadonlyArray<number> =>
   axleOffsets(train.model).map((at) => train.s - train.facing * at)
+
+/**
+ * The bogie of `train` that squeals loudest at `ears`: of those on its tightest curve (`curveAt`), the nearest; that curve's
+ * radius (m, Infinity off one) and the bogie's s.
+ */
+const squealingBogie = (
+  ears: Ears,
+  train: HeardTrain,
+): { readonly radius: number; readonly s: number } => {
+  const track = LINES[train.line]!
+  let best = { radius: Infinity, s: train.s, far: Infinity }
+  for (const offset of bogieOffsets(train.model)) {
+    const s = train.s - train.facing * offset,
+      radius = curveAt(train.line, s)
+    if (radius > best.radius) continue
+    const at = pointAt(track, s),
+      far = Math.hypot(at.x - ears.x, at.y - ears.y)
+    if (radius < best.radius || far < best.far) best = { radius, s, far }
+  }
+  return best
+}
 
 /** A part of a train's rolling: what of it runs in the open together, or a car's length in a tunnel. */
 interface Part {
@@ -294,6 +327,48 @@ export const makeRail = () => {
               train.mine
                 ? frame.path(undefined, first.source, LEVELS.airBrake)
                 : outside(LEVELS.airBrake, 0, false),
+            )
+        }
+        // Round a tight curve its wheels squeal, from the bogie on it nearest the ears, unless the rail is wet or under snow there
+        // (dry in a tunnel); the player's from its cab, as its brakes are.
+        const bogie = squealingBogie(frame.ears, train),
+          dry = {
+            kind: "curveSqueal",
+            radius: bogie.radius,
+            speed: Math.abs(train.v),
+            wet: 0,
+          } as const
+        if (curveSquealTargets(dry) > 0) {
+          const rail = pointAt(LINES[train.line]!, bogie.s),
+            seconds = heard.sky.seconds,
+            ground = rail.tunnel
+              ? undefined
+              : underfoot(heard.weather, airAt(seconds, heard.weather), snowAspect(seconds))(
+                  rail.x,
+                  rail.y,
+                  rail.z,
+                ),
+            squeal = { ...dry, wet: ground === undefined ? 0 : Math.max(ground.wet, ground.snow) },
+            car = cars.reduce((a, c) =>
+              Math.abs(c.s - bogie.s) < Math.abs(a.s - bogie.s) ? c : a,
+            ),
+            source = {
+              x: rail.x,
+              y: rail.y,
+              z: rail.z + OVER_RAIL.wheels,
+              ...velocityOf(train, car),
+            }
+          if (curveSquealTargets(squeal) > 0)
+            frame.hold(
+              `curveSqueal:${train.id}`,
+              squeal,
+              train.mine
+                ? fromCab(frame, train, source, OWN_TRAIN_DB.squeal)
+                : frame.path(`train:${train.id}:squeal`, source, LEVELS.curveSqueal, {
+                    doppler: true,
+                    quiet: curveSquealQuiet(squeal),
+                    buried: buriedOnLine(train.line, bogie.s),
+                  }),
             )
         }
         // The player's horn, on the active cab's roof: through the cab, as a car's horn is heard from its seat.

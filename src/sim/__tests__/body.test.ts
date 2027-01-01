@@ -13,6 +13,7 @@ import {
   wallsAlong,
 } from "../body.ts"
 import { settle } from "../chassis.ts"
+import { UNDAMAGED } from "../damage.ts"
 import { atGrade } from "../map/ground.ts"
 import { ONE_LEVEL } from "../map/kinds.ts"
 import { buildingsIn } from "../map/vectors.ts"
@@ -79,7 +80,7 @@ const onGrade = (model: VehicleModel, pose: PoseValue, grade = 0) => {
   const fx = Ops.cos(pose.angle),
     fy = Ops.sin(pose.angle)
   const ground = (x: number, y: number) => 100 + grade * ((x - pose.x) * fx + (y - pose.y) * fy)
-  return { model, pose, chassis: settle(model, pose, ground), damage: 0 }
+  return { model, pose, chassis: settle(model, pose, ground), damage: UNDAMAGED }
 }
 
 test("vehicleInReach: a car within ENTER_GAP is in reach only from ground on its wheels' level (within 2 m, ONE_LEVEL): not from a road under its deck, nor from a deck over it", () => {
@@ -113,7 +114,12 @@ test("vehicleInReach: a walk wall on another level between the person and a car 
     return {
       at: { x: mx - nx * 0.3, y: my - ny * 0.3 },
       axis: { x: pose.x, y: pose.y },
-      car: { model: "panda" as const, pose, chassis: settle("panda", pose, () => z), damage: 0 },
+      car: {
+        model: "panda" as const,
+        pose,
+        chassis: settle("panda", pose, () => z),
+        damage: UNDAMAGED,
+      },
     }
   }
   // The walls round the low space under the SR445's viaduct by Gragnola carry their ground's level; the first, found by geometry,

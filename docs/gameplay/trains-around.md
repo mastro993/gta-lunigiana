@@ -13,15 +13,16 @@ What the world does about the trains (`rail/roads.ts`, `rail/senses.ts`, `rail/s
   with no train overhead, a cow over the tunnel keeps grazing, and a walker on the deck over the
   track is passed by. Someone on the track itself under the road bridge, or over Equi Terme's
   pedestrian underpass (the track at grade over it), is on the train's level: struck, held for and
-  whistled at, as anywhere at grade; walking the track onto the bridge over the underpass, they step
-  down under its deck ([Train limits](trains-player.md#train-limits)).
+  whistled at, as anywhere at grade; walking the track onto the bridge over the underpass, they are
+  stopped at its end ([Nobody on a rail deck](trains-player.md#nobody-on-a-rail-deck)).
 - **Under the rail bridges, in the water.** No deck of a rail bridge is ground anyone stands on, so
   whoever is at one is under it, wading on the river's bed or swimming in it (someone walking the
-  track onto a bridge steps off its end, [Train limits](trains-player.md#train-limits)): a swimmer swept under the
-  Aulella's bridge at Gragnola in a spate (its deck 9 m over the bed) is passed over exactly as with
-  no train. The three streams that cross the track run through its culverts or under its deck
-  ([Depth and current](../water/depth-current.md)), so its whole rail bed stays dry there at every flow up
-  to the design flood.
+  track onto a bridge is stopped at its end, [Nobody on a rail
+  deck](trains-player.md#nobody-on-a-rail-deck)): a swimmer swept under the Aulella's bridge at
+  Gragnola in a spate (its deck 9 m over the bed) is passed over exactly as with no train. The three
+  streams that cross the track run through its culverts or under its deck ([Depth and
+  current](../water/depth-current.md)), so its whole rail bed stays dry there at every flow up to the
+  design flood.
 - **A train's bodies** (`trainCars`): each car is a capsule along its axis, round at the train's two
   noses (a radius of half its width, 1.44 m) and square at the joints, moving along the track at the
   train's speed, its line's speed its street's pace. Each car stands on two pivots on the track
@@ -60,7 +61,7 @@ wheel. One coming the other way, queued in its own lane, never takes the room: i
 toward the car, and the two holding for each other would wait for good. Too near its line to stop
 there at 6 m/s², it stops short of the envelope instead. That hold counts as stuck as usual, so a
 deadlock beyond the box still unsticks; but no car turns round on a road within 12 m of a line's
-track at grade (`nearTrack`: its turning circle would sweep over it), it backs up instead. Measured
+track at grade (`nearTrack`: it would sweep over it), it backs up instead. Measured
 with a Panda standing on the road's axis 3.5 m past the far side of each box, the box open, and a
 Panda, an Ape and a truck at its road's cruise speed (7–12 m/s) on every way in each may drive: none
 stands in the envelope (on Via Volturno from Viale 20 Settembre a Panda did for 5.3 s at a time with
