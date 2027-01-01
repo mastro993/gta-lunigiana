@@ -38,7 +38,7 @@ Each class of sound behaves differently:
 | Thunder | a point aloft, its channel kilometres above every ridge and roof: no ground or snow loss | no | yes, in the director, from its first sound; at once within 40 m | yes | no (through the cabin only) |
 | Wind, rain, crickets, cicadas | a bed at the ears, centred | no | no | no | no (through the cabin only) |
 | Rain on the roof | at the seat, centred | no | no | no | no, nor the cabin: the roof drums inside |
-| Train voices: engine (a power pack under each end car), rails, brakes, the player's horn | point; the wheels a line along the cars in the open; in a tunnel out of its mouth | yes | no (continuous) | no | yes, except the player's own train: each power pack by its car, the wheels and the brakes by one path in the open and one a car in a tunnel |
+| Train voices: engine (a power pack under each end car), rails, brakes, curve squeal, the player's horn | point; the wheels a line along the cars in the open; in a tunnel out of its mouth | yes | no (continuous) | no | yes, except the player's own train: each power pack by its car, the wheels and the brakes by one path in the open and one a car in a tunnel, the curve squeal by its own |
 | A train's honk (`trainHonk`) | point at its nose; in a tunnel out of its mouth | no | past 40 m | yes | yes |
 | A level crossing's bell (`plBell`) | point at the box's centre | yes (the listener's motion) | no (continuous) | no | yes |
 

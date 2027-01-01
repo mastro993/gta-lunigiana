@@ -30,7 +30,15 @@ bell (CC BY-SA 4.0, measured for its partials and stroke, not shipped), MAN (the
 pesa.pl (the ATR 220's length and layout), RFI's track design manual (RFI DTC SI M AR 01 001, as
 Italferr's 2022 designs for the Pontremolese quote it: running track is long welded rail), Il
 Tirreno of 10 August 2015 (the Lucca–Aulla's rails from Fornaci di Barga to Aulla welded into long
-rail) and Schall 03 (a bridge's correction to the rolling).
+rail) and Schall 03 (a bridge's correction to the rolling). For curve squeal, Vincent et al. 2006
+(J. Sound Vib. 293) and Kim, Yun and Noh 2019 (Int. J. Precis. Eng. Manuf. 20: its level at 7.5 m
+and the radii it starts at), Thompson, Squicciarini, Ding and Baeza 2018 (the review in Notes on
+Numerical Fluid Mechanics 139: the wheel modes it squeals at, flanging's peaks and broadband noise,
+and rain silencing it), Castellini et al. 2024 (Applied Acoustics: a wheel's n = 5 mode between its
+n = 4 and 6) and squeals recorded round curves on Freesound (eight trains' and trams', CC0, CC BY
+3.0 and 4.0, not shipped): the grinding the game plays sits by the two trains' that grind (its
+flatness 0.22 between their 0.13 and 0.42, 66 % of its energy over 3 kHz between their 60 and 77
+%, its centroid 4.9 kHz just under their 5.5–7.5).
 
 ## Weather and wildlife round the clock
 

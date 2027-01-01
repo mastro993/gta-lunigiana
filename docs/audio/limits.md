@@ -181,13 +181,12 @@
   sim's blast is the same for every model) and whatever fuel was left. Within about 20 m in the
   open its direct sound plays at its 10 dB cap, so nearer no longer sounds louder.
 - **Traffic brushes walls.** With the player standing near Monzone station, AI cars hit walls at 1.5
-  m/s or more 3.9 times a minute (seeds 1–6, 2 min each, a car's hits merged as a crash plays them),
+  m/s or more 4.3 times a minute (seeds 1–6, 2 min each, a car's hits merged as a crash plays them),
   none over 3 m/s, half of them on the parapet inside the SP10's bend at (−563, 199), where the
   driver aims short of the wall ([Steering](../gameplay/traffic.md#steering)) and still grazes it.
-  At Equi Terme they hit them 4.3 times a minute, in Fivizzano's walled centre 5.5 and in Gragnola's
-  13.4 (8.2 and 13.9 over 34 seeds), most of those backing up, turning round or just after, in the
-  narrow streets. Each hit is a crash: distant bumps, now and then a loud one in a nearby street,
-  its mirror and glass gone after the first.
+  At Equi Terme they hit them 2.3 times a minute, in Fivizzano's walled centre 5.1 and in Gragnola's
+  6.0 (6.3 and 5.9 over 34 seeds). Each hit is a crash: distant bumps, now and then a loud one in a
+  nearby street, its mirror and glass gone after the first.
 - **What a crash leaves out:** a hanging part swinging (no model has one on screen to show for it);
   the zone is front, side, rear or under (no corners: an oblique hit on a front corner is the front;
   the roof is a side, sharing its wear). The shares of cars with an alarm and of horns that jam, how
@@ -211,62 +210,20 @@
 - **An animal's thud plays at a person's height** (1 m), whatever its size.
 - **A conversation's lines are not counted** in the 3 lines and 2 calls that start in a frame.
 
-## Trains
-
-- **Trains rest on one type test and another train's brakes.** A power pack's 99 dB(A) and the
-  wheels' 102.3 dB per metre play the ATR 220's type test at 7.5 m (starting 82 dB(A), passing at 80
-  km/h 80), but how the 80 splits between its wheels and its engines is unmeasured: the game's
-  packs, near idle at that speed, play 64 of it and the wheels the rest. Standing, it plays 54.5
-  dB(A) on EN ISO 3095's mesh at 7.5 m where it measured 69: its packs idle 24 dB(A) under full
-  power, as other engines' voices do, and no fans, compressor or air conditioning play. The brakes'
-  loudest squeal, 108.5, is an ICE3's (91 dB(A) at 7.5 m, a high-speed train's high-performance
-  discs; the ATR 220's brakes are unmeasured), and how a squeal grows with the brakes' force is a
-  guess: an AI train, stopping at a tenth to a third of its emergency rate, squeals at least 7 dB
-  under it. Near the track the squeal plays at most 2 dB over gain 1 (`MOST_DB.brakes`), so it
-  does not duck the mix for seconds: on a platform 3.5 m off a stop plays as 82.5 dB(A) at the
-  median and 83 at most, and an emergency stop, 97 at its full level, as 83 too (the limiter still
-  takes up to 3.1 dB), where WMATA's trains squealed 87–95 in a subway station. The cab's 24 dB is a guess sized to TSI's 95 dB(A)
-  under the horn, the own train's levels from its cab tuned to a car's seat (TSI lets a cab reach 78
-  dB(A)), the tunnel's 0.05 dB a metre a guess. No ATR 220 recording was measured; only the bell
-  was.
-- **A welded line's insulated joints are left out.** The rails clack only at a line's switches,
-  as on long welded rail ([Trains and level crossings](vehicles.md#trains-and-level-crossings));
-  the glued insulated joints that end a signalling block, a small gap in the welded rail, are not
-  in the map, so they never clack.
-- **A train does not raise the masking floor.** A passing train masks no birds or steps, as no
-  vehicle does.
-- **No bridge boom, no flange squeal on curves:** curves are silent, and a train rolls over a bridge
-  as on grade. Schall 03 (16. BImSchV, Anlage 2) adds 3 dB to the rolling on a masonry or concrete
-  deck with ballast, as render draws every rail bridge, and 6–12 dB on a steel one, but no source
-  the map reads says what a rail bridge is made of (OSM tags none's material), so no bridge here is
-  known to boom.
-- **A train's brakes vent as a bus's do.** Released from holding it, they play the bus's sigh at
-  the bus's level (`LEVELS.airBrake`, Reg. (EU) 540/2014's limit): no train's brake vent is
-  measured or limited, and TSI Noise limits only the air dryer's exhaust (85 dB(A) LpAFmax at
-  7.5 m). Only a release from the full service step or more vents: easing off a lighter brake,
-  which on a real train vents a little too, plays nothing, nor does the air dryer purging as the
-  train stands.
-- **A train's crew door is the truck's.** Getting into a cab and out of it plays the truck's steel
-  cab door (`CREW_DOOR`) at a car door's level: no train's crew door is measured.
-- **A train's crash is the truck's body on steel** (`TRAIN_BODY`, `STEEL` in `src/audio/rail.ts`)
-  until a train's own is judged by ear; a crash's mass is held to 30 Panda masses, so 108 t plays
-  as a laden truck.
-- **H in a cab sounds only the high tone**; the low one plays only in an AI train's alarm.
-
 ## Where to tune
 
 Where to tune:
 
 | Where | What |
 |---|---|
-| `src/audio/director/levels.ts` | every source level and size (the owl's `OWL`, thunder's, a train's power pack's in `ENGINE` and its wheels' `ROLLING`, the player's own train from its cab, `OWN_TRAIN_DB`), the beds (`BEDS`, `GALE_DB`, the roof's `ROOF_DB`), the loudest water (`ROAR_DB`), heights and the animals' `MOUTH`, how much softer a woman's or a child's speech is (`SOFTER`), caps and hysteresis, the gain caps (`MOST_DB`: the crash's, the explosion's, thunder's and a train's honk's, and the held horn's, siren's, train cab's horn's and a train's squeal's), the bell towers, delay, the reverb send (and the snow's share of it), what keeps the weather off in a tunnel and under a deck (`SHELTER`), the echo floor and which one-shots echo |
+| `src/audio/director/levels.ts` | every source level and size (the owl's `OWL`, thunder's, a train's power pack's in `ENGINE` and its wheels' `ROLLING`, the player's own train from its cab, `OWN_TRAIN_DB`), the beds (`BEDS`, `GALE_DB`, the roof's `ROOF_DB`), the loudest water (`ROAR_DB`), heights and the animals' `MOUTH`, how much softer a woman's or a child's speech is (`SOFTER`), caps and hysteresis, the gain caps (`MOST_DB`: the crash's, the explosion's, thunder's and a train's honk's, and the held horn's, siren's, train cab's horn's and a train's brakes' and curves' squeal's), the bell towers, delay, the reverb send (and the snow's share of it), what keeps the weather off in a tunnel and under a deck (`SHELTER`), the echo floor and which one-shots echo |
 | `src/audio/acoustics.ts` | `AMBIENT_DB`, `NIGHT_DB`, `CABIN` (a train's cab too), the snow's loss (`snowLoss`), the mix rule (`L_REF`, `K`, `FULL_SCALE`), the air's humidity (`HUMIDITY`) and the diffraction table |
 | `src/audio/index.ts` | when a still vehicle is heard (`STILL`), when its wheels are off the ground (`AIRBORNE`) |
 | `src/sim/zones.ts` | the zone a hit lands on, and of each face that strikes the ground (shared with the crash debris' glass) |
 | `src/audio/rail.ts` | a train's revs from its power (`trainRevs`), what a train struck sounds like (`STEEL`) and its own body in a crash (`TRAIN_BODY`) |
 | `src/audio/director/rail.ts` | a train's source heights over its rail head (`OVER_RAIL`), the crossing bell's (`BELL_HEIGHT`) |
 | `src/audio/director/ways.ts` | a tunnel's loss a metre (`BORE_DB`), the turn at its mouth (`TURN_DB`, `TURN_M`), how near a mouth the ears hear through its tunnel (`TUNNELS_REACH`) |
-| `src/audio/places/track.ts`, `src/audio/synth/rail.ts` | how near a piece's end must lie to a line to be a switch (`ON`); a bogie's wheelbase (`WHEELBASE`), the wheels' nominal speed (`RAILS_TOP`), the roughness the roar follows (`ROUGHNESS`), the clacks' lookahead and speed, the layers' gains (`ROAR`, `RUMBLE`, `CRACK`, `THUMP`), the squeal's bands and gain |
+| `src/audio/places/track.ts`, `src/audio/synth/rail.ts` | how near a piece's end must lie to a line to be a switch (`ON`); a bogie's wheelbase (`WHEELBASE`), the wheels' nominal speed (`RAILS_TOP`), the roughness the roar follows (`ROUGHNESS`), the clacks' lookahead and speed, the layers' gains (`ROAR`, `RUMBLE`, `CRACK`, `THUMP`), the squeal's bands and gain; the chord a curve's radius is measured over (`CHORD`), the gaps bridged in a curve (`GAP`) and how short a tight stretch is no curve (`LEAST`, from the bogies' spacing), the radii a curve squeals from and at its loudest (`CURVE`), its grinding's slips, bursts, rings, hiss and catches (`FLANGE`), its loop and seed (`SQUEAL_LOOP`), how it comes and goes (`SQUEAL_GATE`) and its gain |
 | `src/audio/synth/crossing.ts`, `src/audio/synth/horns.ts` | the bell's measured partials (`PARTIALS`), its stroke (`STROKE`) and click; the train horn's tones (`TRAIN_TONES`), voicing and attack (`TRAIN_HORN`), an AI train's blasts (`LONG_BLAST`, `ALARM`) |
 | `src/audio/director/vehicles.ts` | when tyres roll and how long a skid holds, the beeper sounds, a hit crashes, clunks or scrapes, hits merge; the ground's materials; the groan and door timings, the train's crew door (`CREW_DOOR`); how much of the cabin the own horn and siren pass |
 | `src/audio/director/stricken.ts` | which parked cars have an alarm, its length and beat (`ALARM`, `ALARMED`), how hard a crush jams a horn, how often and for how long (`STUCK`), how a destroyed engine coughs out (`DYING`) |

@@ -278,14 +278,27 @@ Nobody waits on the platforms or boards.
 
 ### Nobody on a rail deck
 
-The track over a rail bridge is no ground to stand on, so someone walking along it onto a bridge
-steps off the end onto the ground under it: over the underpasses at s 6324.6 and s 4777.6, walking
-the track, the footing falls 5.5 and 5.8 m into the road's cut under the deck within 9 m and climbs
-back out on the far side; onto the Torrente Lucido's bridge by Monzone (from s 6599), the player's
-footing falls from the rail bed's 210.4 m to 201.2 m within 7 m, the figure sinking through the
-drawn deck, and at the mean flow he wades the Lucido under the bridge and climbs out on the far side
-at s 6625. Walls across the rail bed at each bridge's ends, or a deck walkers stand on (where a
-train would strike them), would mend it; neither is built.
+The track over a rail bridge is no ground to stand on, so walk walls round a bridge's deck, on the
+deck's level, stop whoever walks the track onto it or steps onto it from beside it ([Collision
+walls](../map/walls.md)): one across the rail bed at each end, and one along each side wherever the
+ground beside it stands on the deck's level, so walking in at an angle or round an end's tip ends
+at a wall too. Onto the bridge over the underpass east of Monzone's station the player stops at its
+end on the rail bed, 5.5 m over the road's cut under the deck. Someone walking beside the track goes
+on past the deck outside its wall.
+Whoever is under the deck, a level or more down, never meets the walls. Two ways onto a deck stay:
+
+- Where a road or a platform meets a deck on its level, at an end or beside it, the wall opens for
+  its walkers, and someone walking on through the opening still steps off onto the ground under the
+  deck, at the ends the map checks list ([Checks: decks and
+  tunnels](../map/checks-decks-tunnels.md#under-the-decks-and-at-their-ends)).
+- The walls stop walkers alone: a vehicle driven along the track meets none at a bridge's end.
+  Someone who gets out of it on a deck less than a level over the ground under it stands on the
+  walls' level, and where no road or platform opens them cannot walk off. They leave in the vehicle
+  or, should it be destroyed there, by boarding a train: one in service stops for them and creeps
+  past slowly enough to board ([The look-out](trains.md#the-look-out), [Boarding](#boarding)). On a
+  track no train runs on, only reloading the page gets them out then.
+
+A deck walkers stand on (where a train would strike them) would close both.
 
 ### No derailment
 
