@@ -1,14 +1,15 @@
 # Rendering: marks, smoke, wakes, blasts, crash debris, ambient life
 
-- `DrawEffects` reads the `Skid`, `Explosion` and `Impact` events since the last frame, every vehicle's
-  `Damage`, the `Breaches` and the `Wildfire` ([felled trees and wildfires](render-wildfire.md)), and the `Vehicle`, `Pose`, `Motion` and `Chassis` of every vehicle with the `Weather`
-  and `GameClock` for the trails, the cold and the ambient life round the player (below), and feeds the
-  effects host (`makeEffects` in `src/render/effects.ts`, made in `main.ts`
-  beside the registries, passed as the `Effects` service, and `gta.effects` in dev builds). The
-  marks, the smoke, the flames, the footprints, the exhaust and breath, the wakes, the crash debris,
-  the falling leaves, the fireflies, the chimneys' smoke and the birds age by sim time (`Time.step` plus the
-  render alpha), so they stand still while the game is paused. They are host state for the page's
-  life: nothing loads a save in the browser.
+- `DrawEffects` reads the `Skid`, `Explosion` and `Impact` events since the last frame, every
+  vehicle's `Damage`, the `Breaches` and the `Wildfire` ([felled trees and
+  wildfires](render-wildfire.md)), and the `Vehicle`, `Pose`, `Motion` and `Chassis` of every
+  vehicle with the `Weather` and `GameClock` for the trails, the cold and the ambient life round the
+  player (below), and feeds the effects host (`makeEffects` in `src/render/effects.ts`, made in
+  `main.ts` beside the registries, passed as the `Effects` service, and `gta.effects` in dev
+  builds). The marks, the smoke, the flames, the footprints, the exhaust and breath, the wakes, the
+  crash debris, the falling leaves, the fireflies, the chimneys' smoke and the birds age by sim time
+  (`Time.step` plus the render alpha), so they stand still while the game is paused. They are host
+  state for the page's life: nothing loads a save in the browser.
   - Tyre marks (`src/render/marks.ts`): one dynamic mesh for the whole map, a ring buffer of 4,096
     quads, the oldest overwritten first. Each (car, wheel) draws a strip joining its consecutive
     steps; a step without a skid breaks it. Width by model's tread (Panda, 500 and Grande Punto

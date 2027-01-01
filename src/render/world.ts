@@ -119,6 +119,11 @@ export class World {
     parent.add(this.felled.stumps)
   }
 
+  /** The trees lying felled, by id. */
+  get down(): ReadonlySet<number> {
+    return this.felled.down
+  }
+
   /** Whether the built chunks lay their ground cover (the Ground cover switch). */
   get groundCover(): boolean {
     return this.cover

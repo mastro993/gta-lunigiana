@@ -8,6 +8,7 @@ import { MENDS_BEYOND } from "../breaches.ts"
 import { blownDown, fellsWithin } from "../felling.ts"
 import { heightAt, heightOf, treesIn, WALL } from "../map/index.ts"
 import { Breaches, Game } from "../schema.ts"
+import { parkedCar } from "../spawning.ts"
 import { burning, jsonSave, start, teleport } from "../testing.ts"
 import { across, siteOf } from "./enclosures.ts"
 import { lone } from "./vegetation.ts"
@@ -69,6 +70,27 @@ test("a blast fells the trees close to the wreck and leaves those farther off: t
   // The wreck standing in it goes first.
   run(40)
   assert.deepEqual(breaches(), [])
+})
+
+test("a felled tree stays down while a vehicle stands where its trunk stood", () => {
+  const tree = lone(),
+    breach = { x: tree.x + 2.83, y: tree.y, r: 0, since: 0, trees: [tree] },
+    far = { x: tree.x + MENDS_BEYOND + 20, y: tree.y, angle: 0 }
+  const left = (cars: ReadonlyArray<ReturnType<typeof parkedCar>>) => {
+    const { runtime, run } = start([], [far, { cars }], { alone: true })
+    const felled = Game.Schedule(
+      Game.System(
+        "Test/Felled",
+        { resources: { breaches: Game.System.writeResource(Breaches) } },
+        ({ resources }) => resources.breaches.set([breach]),
+      ),
+    )
+    assert.ok(runtime.tick(felled).ok)
+    run(2)
+    return runtime.inspect(BreachList).length
+  }
+  assert.equal(left([]), 0)
+  assert.equal(left([parkedCar("panda", 0, { x: tree.x - 1, y: tree.y, angle: 0 })]), 1)
 })
 
 test("a blast blows a fence and a hedge down beside it, and no garden wall", () => {

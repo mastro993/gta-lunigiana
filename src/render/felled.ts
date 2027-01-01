@@ -18,11 +18,12 @@ import {
 } from "three"
 
 import type { Felled, Made } from "../sim/breaches.ts"
+import { downIn } from "../sim/felling.ts"
 import { STEP } from "../sim/index.ts"
 import { crownOf, heightOf } from "../sim/map/index.ts"
 import { chunkOf } from "./chunks.ts"
 import { actorMaterial, merge, paint } from "./geometry.ts"
-import { terrainY } from "./ground.ts"
+import { farTerrainY, terrainY } from "./ground.ts"
 import { PALETTE } from "./palette.ts"
 import { TRUNK_CODE } from "./sky/surface.ts"
 import { BURY, SINK, TreeMesh } from "./trees.ts"
@@ -125,6 +126,7 @@ export const topple = (
 
 /** A felled tree drawn in its chunk: its instance, its matrix as it stood, and whether it lies still. */
 interface Falling {
+  readonly tree: Felled
   readonly mesh: TreeMesh
   readonly index: number
   readonly rest: Matrix4
@@ -145,13 +147,17 @@ const indexOf = (seeds: Float64Array, seed: number): number => {
 
 const pose = new Matrix4()
 
-/** The felled trees of the built chunks, and every one's stump. */
+/** The felled trees of the built chunks, and their stumps: a chunk out of memory has neither, nor the ground to stand one on. */
 export class FelledTrees {
   readonly stumps: InstancedMesh
+  /** The trees down, in a built chunk or not, by id. */
+  down: ReadonlySet<number> = new Set()
   private readonly loaded: ReadonlyMap<number, ReadonlyArray<Mesh>>
   /** By tree id. */
   private readonly falling = new Map<number, Falling>()
   private breaches: ReadonlyArray<Made> = []
+  /** Whether a tree came into `falling` or left it since the stumps were placed. */
+  private moved = false
 
   /** `loaded`: the built chunks' meshes, by key, as the world keeps them. */
   constructor(loaded: ReadonlyMap<number, ReadonlyArray<Mesh>>) {
@@ -168,17 +174,19 @@ export class FelledTrees {
   update(breaches: ReadonlyArray<Made>, now: number): void {
     if (breaches !== this.breaches) {
       this.breaches = breaches
-      const down = new Set(breaches.flatMap(({ trees }) => trees?.map(({ id }) => id) ?? []))
+      this.down = downIn(breaches)
       for (const [id, { mesh, index, rest }] of this.falling) {
-        if (down.has(id)) continue
+        if (this.down.has(id)) continue
         mesh.setMatrixAt(index, rest)
         mesh.instanceMatrix.needsUpdate = true
         this.falling.delete(id)
+        this.moved = true
       }
-      this.standStumps()
     }
     for (const breach of breaches)
       for (const tree of breach.trees ?? []) this.lay(tree, breach, now - breach.since * STEP.dt)
+    if (this.moved) this.standStumps()
+    this.moved = false
   }
 
   private lay(tree: Felled, from: Made, age: number): void {
@@ -186,6 +194,7 @@ export class FelledTrees {
     let falling = this.falling.get(tree.id)
     if (falling !== undefined && meshes?.includes(falling.mesh) !== true) {
       this.falling.delete(tree.id)
+      this.moved = true
       falling = undefined
     }
     if (meshes === undefined || falling?.still === true) return
@@ -198,13 +207,14 @@ export class FelledTrees {
         if (index < 0) continue
         const rest = new Matrix4()
         mesh.getMatrixAt(index, rest)
-        falling = { mesh, index, rest, still: false }
+        falling = { tree, mesh, index, rest, still: false }
         // Lying, it reaches past the trees that stood round it.
         mesh.boundingSphere!.radius += height
         break
       }
       if (falling === undefined) return
       this.falling.set(tree.id, falling)
+      this.moved = true
     }
     const dx = tree.x - from.x,
       dz = from.y - tree.y,
@@ -216,7 +226,8 @@ export class FelledTrees {
       away > 0 ? dx / away : 1,
       away > 0 ? dz / away : 0,
       fallenBy(height, age),
-      (px, pz) => terrainY(px, -pz),
+      // Its crown may come down past the edge of the tiles in memory.
+      (px, pz) => farTerrainY(px, -pz),
       pose,
     )
     falling.mesh.setMatrixAt(falling.index, pose)
@@ -225,8 +236,8 @@ export class FelledTrees {
   }
 
   private standStumps(): void {
-    const trees = this.breaches.flatMap(({ trees }) => trees ?? []).slice(-STUMPS)
-    trees.forEach((tree, k) => {
+    const trees = [...this.falling.values()].slice(-STUMPS)
+    trees.forEach(({ tree }, k) => {
       const r = Math.min(STUMP.most, Math.max(STUMP.least, STUMP.girth * crownOf(tree.size)))
       turn.setFromAxisAngle(axis.set(0, 1, 0), tree.id % 6.28)
       this.stumps.setMatrixAt(

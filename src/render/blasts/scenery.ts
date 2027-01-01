@@ -49,6 +49,8 @@ interface Gust {
   readonly wind: { readonly x: number; readonly y: number }
   /** How far it takes the fences and hedges, m: 0 when it took none. */
   readonly takes: number
+  /** The trees already down before it, by id. */
+  readonly down: ReadonlySet<number>
   /** The drive walls round it that stood until it. */
   readonly walls: ReadonlyArray<Wall>
   readonly player: { readonly x: number; readonly y: number }
@@ -71,10 +73,11 @@ export class Scenery {
   }
 
   /** What the blast `gust` throws at sim time `now` (s). */
-  hit({ x, y, ground, season, wind, takes, walls, player }: Gust, now: number): void {
+  hit({ x, y, ground, season, wind, takes, down, walls, player }: Gust, now: number): void {
     shove(x, -y, now)
     const { within } = SHEDS
     treesIn(x - within, y - within, x + within, y + within, (tx, ty, size, id) => {
+      if (down.has(id)) return
       const near = 1 - Math.hypot(tx - x, ty - y) / within,
         { leaves } = thrownBy({ kind: "tree", x: tx, y: ty, size, id }, tx, ty, season)
       if (near > 0 && leaves !== undefined)

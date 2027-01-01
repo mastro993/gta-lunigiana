@@ -25,6 +25,10 @@ export const fellsWithin = (height: number): number => Math.min(FELLS.most, FELL
 export const onGround = (x: number, y: number, z: number): boolean =>
   Math.abs(z - heightAt(x, y)) < OVER
 
+/** The ids of the trees down in `breaches`. */
+export const downIn = (breaches: ReadonlyArray<Breach>): ReadonlySet<number> =>
+  new Set(breaches.flatMap(({ trees }) => trees?.map(({ id }) => id) ?? []))
+
 /** What the blast of a wreck of `model` at `at`, `z` m a.s.l., breaks that `breaches` have not taken yet; undefined when nothing near it breaks. */
 export const blownDown = (
   model: VehicleModel,
@@ -35,7 +39,7 @@ export const blownDown = (
   if (!onGround(at.x, at.y, z)) return undefined
   const half = VEHICLES[model].length / 2,
     reach = half + FELLS.most,
-    down = new Set(breaches.flatMap(({ trees }) => trees?.map(({ id }) => id) ?? [])),
+    down = downIn(breaches),
     trees: Array<Felled> = []
   treesIn(at.x - reach, at.y - reach, at.x + reach, at.y + reach, (x, y, size, id) => {
     if (!down.has(id) && offBody(model, at, x, y) < fellsWithin(heightOf(size)))

@@ -234,6 +234,7 @@ const cut = new SeeThrough(
   view,
   () => reduceMotion.matches,
   () => skyHost.season,
+  () => world.down,
 )
 // The speaker starts its AudioContext on the first key, click or tap from here on: pressed while loading, or the one that dismisses the title card.
 const speaker = makeSpeaker(

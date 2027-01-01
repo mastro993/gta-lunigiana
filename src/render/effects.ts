@@ -17,7 +17,7 @@ import type { Object3D } from "three"
 import { unbroken } from "../sim/breaches.ts"
 import { overturned, RIGS, wheelsAt } from "../sim/chassis.ts"
 import { stageOf, wrecked } from "../sim/damage.ts"
-import { onGround } from "../sim/felling.ts"
+import { downIn, onGround } from "../sim/felling.ts"
 import {
   Breaches,
   Chassis,
@@ -315,7 +315,8 @@ export const DrawEffects = Game.System(
       // On the ground or near it: one on a bridge leaves what stands under it alone.
       if (!onGround(blast.x, blast.y, blast.z)) continue
       const breaches = resources.breaches.get(),
-        takes = breaches.find((b) => b.x === blast.x && b.y === blast.y)?.r ?? 0
+        takes = breaches.find((b) => b.x === blast.x && b.y === blast.y)?.r ?? 0,
+        before = breaches.filter((b) => b.x !== blast.x || b.y !== blast.y)
       scenery.hit(
         {
           x: blast.x,
@@ -324,9 +325,10 @@ export const DrawEffects = Game.System(
           season: seasonOn(resources.clock.get().seconds),
           wind,
           takes,
+          down: downIn(before),
           walls: unbroken(
             wallsNear("drive", blast.x - takes, blast.y - takes, blast.x + takes, blast.y + takes),
-            breaches.filter((b) => b.x !== blast.x || b.y !== blast.y),
+            before,
           ),
           player: at,
         },
