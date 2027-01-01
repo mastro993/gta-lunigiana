@@ -8,7 +8,7 @@ import { atLucido } from "../../sim/__tests__/lucido.ts"
 import { PlayerView, setup, update } from "../../sim/index.ts"
 import { parkedCar } from "../../sim/spawning.ts"
 import { press } from "../../sim/testing-controls.ts"
-import { door, flood, stage } from "../../sim/testing.ts"
+import { door, flood, stage, World } from "../../sim/testing.ts"
 import { render } from "../index.ts"
 import { drawing } from "./drawing.ts"
 
@@ -32,6 +32,19 @@ test("DrawEffects trails a wake behind the player swimming across a river in spa
   assert.equal(foam.count, 0)
   assert.ok(Math.max(...after(120)) > 5, "swimming")
   assert.equal(after(300).at(-1), 0, "drifting again")
+})
+
+test("DrawEffects trails no wake behind the player wading across a river at its mean flow", () => {
+  const { runtime, effects } = drawing(1, [{ frame: 0, press: ["up"] }])
+  assert.ok(runtime.tick(setup).ok && runtime.tick(stage(atLucido(-4))).ok)
+  assert.ok(runtime.tick(flood(MEAN)).ok)
+  let waded = 0
+  for (let n = 0; n < 240; n++) {
+    assert.ok([update, render].every((schedule) => runtime.tick(schedule).ok))
+    waded += runtime.inspect(World).water === "wading" ? 1 : 0
+    assert.equal(effects.wakes.meshes[0].count, 0)
+  }
+  assert.ok(waded > 60, `${waded} steps in the water`)
 })
 
 // Lago Fario's west shore: a level run into still water, deep enough to float a car within a length of it.

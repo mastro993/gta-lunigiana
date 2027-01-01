@@ -92,8 +92,8 @@
     debris and the falling leaves each live in a `Pool`, the scaffolding they share: live pieces
     packed at the front of one `InstancedMesh`, each with its floats in one array and a tint per
     instance. A piece that goes leaves its slot to the last one, and a pool with nothing live now
-    or last frame uploads nothing. A full pool takes no new piece, but the crash debris's, told
-    where each piece's birth sits in its floats, lets its oldest piece give way to the new one.
+    or last frame uploads nothing. A full pool takes no new piece, but one told where each piece's
+    birth sits in its floats (the crash debris's, the wakes') lets its oldest give way to the new.
   - Damaged engines (`src/render/wrecks.ts`), by the stage of damage
     ([gameplay.md](../gameplay/damage.md#damage)): white smoke from the medium stage (10 puffs a second,
     0.5–0.9 m in radius at their peak, a little bigger than a tyre's 0.4–0.8), black from the severe

@@ -4,6 +4,7 @@ import { test } from "node:test"
 import { type InstancedMesh, type Material, Matrix4, NormalBlending, Vector3 } from "three"
 
 import type { WaterHere } from "../../sim/water/rivers.ts"
+import { waterMaterial } from "../geometry.ts"
 import { yOf } from "../ground.ts"
 import { DRAW_ORDER } from "../order.ts"
 import { Smoke } from "../smoke.ts"
@@ -46,7 +47,7 @@ const panda = (vx: number, x = 0, vz = 0): Mover => ({
   width: 1.65,
 })
 
-/** Each live piece's place (three space) and its breadth, its instance's scale across. */
+/** Each live piece's place (three space), its breadth, its instance's scale across, and its yaw. */
 const pieces = (mesh: InstancedMesh) =>
   Array.from({ length: mesh.count }, (_, i) => {
     const m = new Matrix4()
@@ -54,6 +55,7 @@ const pieces = (mesh: InstancedMesh) =>
     return {
       at: new Vector3().setFromMatrixPosition(m),
       wide: new Vector3().setFromMatrixScale(m).z,
+      yaw: Math.atan2(-m.elements[2], m.elements[0]),
     }
   })
 
@@ -76,7 +78,8 @@ test("a swimmer moving through the water leaves a V on its surface that widens b
   const { wakes, foam, x, now } = swum(swimmer(0.9), lake())
   const arm = foam.filter(({ at }) => at.z < -0.1).toSorted((a, b) => b.at.x - a.at.x)
   assert.ok(arm.length >= 4, `${arm.length} flecks on the left arm`)
-  for (const [k, { at, wide }] of arm.entries()) {
+  for (const [k, { at, wide, yaw }] of arm.entries()) {
+    assert.ok(Math.abs(Math.tan(yaw) + 0.34) < 0.01, "lying along the arm")
     assert.ok(at.x < x + 0.8 && Math.abs(at.y - yOf(100)) < 0.15, "behind, on the surface")
     if (k === 0) continue
     assert.ok(at.z < arm[k - 1]!.at.z, "farther out the farther behind")
@@ -106,18 +109,46 @@ test("nothing at 0.5 m/s or slower through the water or over the ground leaves a
   // Swimming across a river: its current carries the foam off.
   const { foam, x } = swum(swimmer(0, 0.9), lake(1))
   assert.ok(x === 0 && foam.some(({ at }) => at.x > 1), "downstream")
+  // North is -z.
+  const north = swum(swimmer(0.9), lake(0, 1)).foam.map(({ at }) => at.z)
+  assert.ok(Math.min(...north) < -1.5 && Math.max(...north) < 1, "down a river running north")
 })
 
-test("a wake does not depend on the frame rate", () => {
+test("a wake does not depend on the frame rate: as many flecks, each where and as thin as it would be", () => {
   const laid = (dt: number) => {
     const wakes = new Wakes(steady)
     for (let n = 1; n <= Math.round(2 / dt); n++) {
-      wakes.swimmer(swimmer(0.9), lake(), n * dt, dt)
+      wakes.swimmer({ ...swimmer(3.1), x: 3.1 * n * dt }, lake(), n * dt, dt)
       wakes.update(n * dt)
     }
-    return wakes.meshes[0].count
+    return pieces(wakes.meshes[0]).toSorted((a, b) => a.at.x - b.at.x || a.at.z - b.at.z)
   }
-  assert.ok(Math.abs(laid(1 / 60) - laid(1 / 15)) <= 3)
+  const smooth = laid(1 / 60),
+    rough = laid(1 / 4)
+  assert.equal(rough.length, smooth.length)
+  for (const [k, { at, wide }] of rough.entries()) {
+    assert.ok(at.distanceTo(smooth[k]!.at) < 0.05, `fleck ${k}`)
+    assert.ok(Math.abs(wide - smooth[k]!.wide) < 0.01, `fleck ${k}'s breadth`)
+  }
+})
+
+test("a car sliding sideways ploughs a wake as wide as it is long, from as far ahead as it is wide", () => {
+  const reach = (angle: number) => {
+    const wakes = new Wakes(steady)
+    wakes.vehicle({ ...panda(3), angle }, lake(), DT, DT)
+    wakes.vehicle({ ...panda(3), angle }, lake(), 0.3, 0.3)
+    wakes.update(0.3)
+    const foam = pieces(wakes.meshes[0])
+    return {
+      across: Math.max(...foam.map(({ at }) => Math.abs(at.z))),
+      behind: -Math.min(...foam.map(({ at }) => at.x)),
+    }
+  }
+  const straight = reach(0),
+    sideways = reach(Math.PI / 2)
+  assert.ok(Math.abs(straight.across - 1.65 / 2) < 0.35)
+  assert.ok(Math.abs(sideways.across - 3.7 / 2) < 0.35)
+  assert.ok(straight.behind - sideways.behind > 0.8, "the churn starts at its trailing side")
 })
 
 /** The times (s) a splash rises as a Panda goes `way`: each step its speed (m/s) and its water for so many seconds. */
@@ -165,6 +196,19 @@ test("a vehicle going into the water at 8 m/s throws up one splash where it ente
     "a wet ford",
   )
   assert.deepEqual(splashes([{ speed: 8, water: lake(), seconds: 1 }]), [], "already in it")
+  assert.equal(
+    splashes([land, { speed: 8, water: lake(0, 0, 0.5), seconds: 1 }]).length,
+    1,
+    "half a metre deep",
+  )
+  const swift = { seconds: 1, speed: 8 }
+  assert.deepEqual(splashes([land, { ...swift, water: lake(5) }]), [], "as fast as its current")
+  // Dry as it leaves the view and afloat as it comes back: nobody saw it go in.
+  const unseen = new Wakes(steady)
+  unseen.vehicle(panda(8), undefined, 1, DT)
+  unseen.update(2.5)
+  unseen.vehicle(panda(8), lake(), 2.5 + DT, DT)
+  assert.equal(unseen.meshes[1].count, 0, "gone in out of view")
   const wakes = new Wakes(steady)
   wakes.vehicle(panda(8, 9), undefined, 1, DT)
   wakes.vehicle(panda(8, 10), lake(), 1 + DT, DT)
@@ -175,6 +219,11 @@ test("a vehicle going into the water at 8 m/s throws up one splash where it ente
         Math.hypot(at.x - 10, at.z) < 3.5 && at.y >= yOf(100) - 1e-3,
         "round the point of entry",
       )
+  const breadth = () => Math.max(...pieces(wakes.meshes[0]).map(({ at }) => Math.abs(at.z)))
+  const [foam] = wakes.meshes,
+    early = breadth()
+  wakes.update(0.6 + 1)
+  assert.ok(foam.count > 0 && breadth() > early + 0.5, "the ring runs outward")
 })
 
 test("a vehicle rocking on the surface throws no second splash; one that comes out and goes in again does; one dropped into it does", () => {
@@ -223,6 +272,10 @@ test("the foam draws over the marks and under the smoke, in the smoke's program,
     // (`render/sky/water-shader`): the share left is the share there × (1 − opacity).
     assert.equal(drawn.blending, NormalBlending)
   }
+  // Pulled towards the camera in depth farther than the water is, which hid it.
+  assert.ok(material.polygonOffset)
+  assert.ok(material.polygonOffsetFactor < waterMaterial.polygonOffsetFactor)
+  assert.ok(material.polygonOffsetUnits < waterMaterial.polygonOffsetUnits)
   const left = 1 - (material.opacity + (1 - 0.4) * (1 - material.opacity))
   assert.ok(left < 0.4 / 3, `${left.toFixed(2)} of the water's 0.4 under the foam`)
 })
