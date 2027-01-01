@@ -128,7 +128,7 @@ test("a texture's segment fades in over 30 ms from its start and out over the ne
 
 // Regression: a page that stalled between the speaker's reading of the clock and a segment's fades left both starting in
 // the past; the browser moved both to the present, where they overlapped, and the throw muted the wind until a reload.
-test("a texture goes on after the page stalls for a second at any point of an update", () => {
+test("a texture goes on after the page stalls for a second before any of its fades is set", () => {
   /** Plays 1 s, a 1 s stall coming just before the `stalled`th fade is set, then 2 s more; the fades set before the stall could come. */
   const play = (stalled: number): number => {
     let time = 0,
