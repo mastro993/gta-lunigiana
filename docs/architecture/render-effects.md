@@ -6,9 +6,9 @@
   effects host (`makeEffects` in `src/render/effects.ts`, made in `main.ts`
   beside the registries, passed as the `Effects` service, and `gta.effects` in dev builds). The
   marks, the smoke, the flames, the footprints, the exhaust and breath, the wakes, the crash debris,
-  the falling leaves, the fireflies and the chimneys' smoke age by sim time (`Time.step` plus the render alpha),
-  so they stand still while the game is paused. They are host state for the page's life: nothing
-  loads a save in the browser.
+  the falling leaves, the fireflies and the chimneys' smoke age by sim time (`Time.step` plus the
+  render alpha), so they stand still while the game is paused. They are host state for the page's
+  life: nothing loads a save in the browser.
   - Tyre marks (`src/render/marks.ts`): one dynamic mesh for the whole map, a ring buffer of 4,096
     quads, the oldest overwritten first. Each (car, wheel) draws a strip joining its consecutive
     steps; a step without a skid breaks it. Width by model's tread (Panda, 500 and Grande Punto
