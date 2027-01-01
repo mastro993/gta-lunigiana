@@ -104,7 +104,7 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
   on foot, on their centreline and their verges, and by car ([Under the decks and at their ends](../map/checks-decks-tunnels.md#under-the-decks-and-at-their-ends));
   `water.map-test.ts`: every bridge's verges over the water on the deck in a spate;
   `bridge-walks.map-test.ts` and `bridge-walks-cesena.map-test.ts`: every walk over every road bridge, by
-  any way on and off and on either side, on the deck and through no railing ([On a
+  any way on and off and on either side, on the deck and through no railing but at the bridges they list ([On a
   bridge](../gameplay/people.md#on-a-bridge));
   `trains-world.map-test.ts`: animals brought out along the whole of Monzone's line, 250 m apart
   (92 games, 337 animals), none on its track at grade;

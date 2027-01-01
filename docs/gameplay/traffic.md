@@ -122,10 +122,7 @@ applies to its class model): the tractor drives 0.5 m in from the nominal line, 
 body over the centre line and 0.1 m clear of it (`CENTRE_MARGIN`), so 1.45 m from the SR445's centre
 line (a Panda 1.95) and 1.075 m on a 5 m road (a Panda 1.45): two tractors meeting on a 5 m road
 then clear each other's braking cone and pass, where at half their width each they stopped nose to
-nose. On a bridge people walk, where they keep inside the railings
-([On a bridge](people.md#on-a-bridge)), a car drives nearer the middle than its baked side, to pass them
-0.65 m off (`WALKERS_GAP`, body to body: about what it leaves someone on the verge of a 9 m/s road), but
-where two cars pass each other no nearer than half its width and `CENTRE_MARGIN`. The bake keeps its side only where the tractor's body clears the walls there, as it does for
+nose. The bake keeps that side only where the tractor's body clears the walls there, as it does for
 any side (else its nominal line, shrunk until it clears), so no step puts the body in a wall. Its
 outer wheels stay off the road's outer metre: on its nominal line a wheel that strays past the edge
 drops onto ground the map may lower there to keep the terrain under the carriageway
@@ -135,6 +132,22 @@ m/s) and when pointing away from its target, and never goes faster than the curv
 in comfort: a sideways acceleration under 3.5 m/s², or under 0.45 of what tips its vehicle over (the
 Ape ≈ 2.4 m/s², the laden truck ≈ 2.8). The physics decides how fast it actually goes: an Ape climbs
 the steep village streets at walking pace.
+
+## Round people on a bridge
+
+People cross a bridge inside its railings ([On a bridge](people.md#on-a-bridge)), which on one under
+about 7 m wide leaves a car's lane less than its braking cone's clearance. A driver on a bridge or
+within 30 m of one goes round them nearer the middle (`roomFor` in `src/sim/systems/giving-room.ts`): it
+leaves them 0.55 m, body to body (`ROOMY`), or less on a narrower bridge, down to 0.25 m (`TIGHT`), and
+passes at 2.7 m/s (`CREEP`) where it leaves them under 0.5 m, so they neither jump aside nor are knocked down. It
+never crosses the middle, and waits behind them on its own lane while something coming the other way
+within 50 m would pass under 0.25 m from it. Round people on an ordinary road it keeps its lane.
+
+Without it, one walker held the cars behind them for a bridge's length: 70 s on the 97 m of the 5 m wide
+way 85958233, and no wait now (four Pandas behind a walker). With every car's lane moved in on a bridge
+instead, cars meeting there braked for each other and more people were hit. Over 63 bridges of every
+width, four walkers and four Pandas on each for a minute, on three seeds, 15 people are hit and 52 run, for
+14 and 90 when people walked outside the railings; a bridge's longest wait is 14.3 s on average, for 12.2.
 
 ## Leaning
 

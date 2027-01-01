@@ -6,9 +6,9 @@ import { bridgeWalks, faultsOver } from "./bridge-walks.ts"
 // Map check (pnpm test:map) on every road bridge of Lunigiana people walk (issue #478); bridge-walks-cesena.map-test.ts loads
 // Cesena. Regression: people walked 0.8 m past the carriageway's edge, outside the railings and past the deck as drawn.
 /**
- * The bridges (OSM ways) where a walk still goes wrong (docs/gameplay/footing.md, Onto a deck at the verge): 39 of 3,788 walks. In 27
+ * The bridges (OSM ways) where a walk still goes wrong (docs/gameplay/footing.md, Onto a deck beside its end): 39 of 3,788 walks. In 27
  * the ground beside the bridge's end passes under its deck, in 9 they step off a wall or a bank beside the road before it. Nearly all
- * did before people kept inside the railings too, when 870 walks fell or went under a deck.
+ * did when people kept to the verge too, when 556 walks went under a deck and 316 fell.
  */
 const KNOWN = [
   87527666, 96833332, 285979342, 288112542, 301036802, 311360416, 373091392, 373093624, 373319164,

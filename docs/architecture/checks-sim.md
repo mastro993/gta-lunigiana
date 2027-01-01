@@ -108,8 +108,11 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
 - `src/sim/__tests__/walk-line.test.ts` (people on a bridge, issue #478): the walk line inside the
   railings of Via Borgo Lucido's bridge in Gragnola, drawn in before it with no jump; every walk over the
   road bridges within 1.5 km of Gragnola (`bridge-walks.ts`: by any way on and off, on either side)
-  on the deck and through no railing (before, all of them walked past it); and a Panda's lane on a
-  wide bridge over 0.5 m clear of them.
+  on the deck and through no railing (before, all of them walked past it).
+- `src/sim/__tests__/bridge-traffic.test.ts` (cars and people on a bridge, issue #478): a Panda behind a
+  walker on a 5.2 m wide bridge goes round them within 8 s (before, it followed them to its far end),
+  and someone on Via Borgo Lucido's 3.4 m bridge stands by the railing while a car at 5 m/s goes by
+  0.4 m off; nobody is hit or runs.
 - `src/sim/__tests__/mouth-link.long-test.ts` (the mouth link at Gragnola, found by geometry, the
   road at grade nearest (−1813.3, 3315.4)): a Panda and an Ape driven off its sides square on and
   back toward its deck at 45°, either side, stay on its level (before, they dropped up to 5.5 m into

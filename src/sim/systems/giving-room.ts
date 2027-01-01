@@ -48,7 +48,7 @@ export const roomFor = (
   reach: number,
   walkers: ReadonlyArray<Body>,
   oncoming: () => ReadonlyArray<Body>,
-): { readonly most: number; readonly speed?: number } | undefined => {
+): { readonly most?: number; readonly speed?: number } | undefined => {
   const lanes = [way, onward].map((step) => ({ step, lane: laneOf(step.edge, step.forward) }))
   const placed = (bodies: ReadonlyArray<Body>, far: number) =>
     bodies.flatMap((body) => {
@@ -81,5 +81,8 @@ export const roomFor = (
   const tight = near
     .filter(({ off, wide: half }) => Math.abs(off - room) - half - wide < DANGER.brush)
     .map(({ ahead }) => CREEP + SLOWING * Math.max(0, ahead - long - BESIDE))
-  return { most: room, ...(tight.length > 0 ? { speed: Math.min(...tight) } : {}) }
+  return {
+    ...(room < side ? { most: room } : {}),
+    ...(tight.length > 0 ? { speed: Math.min(...tight) } : {}),
+  }
 }

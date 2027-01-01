@@ -76,10 +76,19 @@ it (issue #478; before, they kept to the verge, 0.4 m past the edge of the deck 
 - **Round the railing's end.** Coming onto a bridge from the side or leaving it round a corner, a
   walker takes the parapets the map holds for the cars (`railingsNear`) as walls in its choice of a
   way ahead, and where its line runs on the other side of one it goes back to the bridge's end
-  (`ROUND`). They stop nobody: someone knocked down or shoved still goes through.
+  (`ROUND`). The map's walls under the decks, which stop the cars alone too but stand farther out, are
+  no railings (`railingsOf`). They stop nobody: someone knocked down or shoved still goes through.
+- **The drop beside its end.** Within 30 m of a bridge (`APPROACH`), where the verge ahead drops over
+  0.5 m (`DROP`) a walker keeps just inside the road's edge if that way is level, and so comes onto the
+  deck. A few ends still lose them ([Onto a deck beside its
+  end](footing.md#on-decks-and-in-tunnels)).
 - **Standing.** Whoever gathers round someone struck on a bridge stands inside its railings, and so
   do those brought out on one, a cat too (`insideRailing`).
-- **The cars** keep nearer the middle on a bridge people walk ([Lane](traffic.md#lane)).
+- **The cars** go round them nearer the middle, or wait behind them ([Round people on a
+  bridge](traffic.md#round-people-on-a-bridge)). Someone standing at a bridge, or where the line draws
+  in to one, stays where they are and watches a car that would pass them at least 0.1 m off
+  (`letsPass`, `STAND_CLEAR`), unless it alarms them: there is nowhere to step aside to, and running on along the
+  railing took them into the cars at its end.
 
 ### Walking together
 

@@ -26,10 +26,11 @@
 | `src/sim/view.ts` | `screenAxes` (screen axes of the home view), `LOOK_AHEAD`, `VIEW_REACH` |
 | `src/sim/lanes.ts` | lane offsets (the nominal one: `laneOffset` in `src/sim/map/kinds.ts`), passing room (`PASS_MARGIN`), the roads a truck keeps to (`WIDE_ROADS`; each lane class's road policy is in `LANE_CLASS_SPECS`, `src/sim/vehicles.ts`); baked into the map, so run `pnpm map` after a change (`bake.map-test.ts`, in `pnpm test:map`, fails until then) |
 | `src/sim/systems/aim.ts` | how near a driver aims at least (`NEAREST`), the room it leaves to a wall (`ROOM`), where its lane's own room is enough (`BOW`, `SWAY`), the step between its two sides it aims short of (`DROP`); the slowest it goes short of a drop (`DROP_MIN`) is in `src/sim/systems/traffic.ts` |
+| `src/sim/systems/giving-room.ts` | how a driver goes round people on a bridge: the gaps it leaves (`ROOMY`, `TIGHT`), its pace where they are tight (`CREEP`, `SLOWING`), how far it looks for oncoming traffic (`ONCOMING`) |
 | `src/sim/systems/turning.ts` | turning round in moves: the room kept to the road's edge (`KEEP`), to walls and bodies (`ROOM`) and to a step in the ground (`STEP`), the width past its wheelbase a vehicle needs (`NEEDS`), the most moves (`MOVES`), their speed, braking and pedal (`TURN_SPEED`, `BRAKE`, `CRAWL`, `PEDAL`), how far a driver looks along its move and backing up (`LOOK`, `BEHIND`), how far it keeps from a drop backing up (`BRINK`); how near a queue behind keeps a driver from turning (`TAIL_REACH`) is in `src/sim/systems/traffic.ts` |
-| `src/sim/way-ahead.ts` | how far ahead a walker looks (`LOOK`), how much of its verge it keeps round a wall (`VERGE_SHARES`), how near a bridge's railing it goes (`RAIL_GAP`) and how far back round its end (`ROUND`) |
-| `src/sim/walk-line.ts` | where people walk off a road's middle, and on a bridge: how far inside its edge (`RAILING`), how gently the line draws in before it (`EASE`) and how soon (`EVEN`) |
-| `src/sim/route.ts` | cruising speeds (`CRUISE`, a model's cap in `cruiseFor`), the gap the cars keep to people on a bridge (`WALKERS_GAP`), hairpin limit, the walk choice (`WALK_AHEAD`, `WALK_FLOOR`) |
+| `src/sim/way-ahead.ts` | how far ahead a walker looks (`LOOK`), how much of its verge it keeps round a wall (`VERGE_SHARES`), how near a bridge's railing it goes (`RAIL_GAP`) and how far back round its end (`ROUND`), the drop it keeps off by a bridge (`DROP`) |
+| `src/sim/walk-line.ts` | where people walk off a road's middle, and on a bridge: how far inside its edge (`RAILING`), how gently the line draws in before it (`EASE`) and how soon (`EVEN`), how far from a bridge people mind the drop beside the road (`APPROACH`) |
+| `src/sim/route.ts` | cruising speeds (`CRUISE`, a model's cap in `cruiseFor`), hairpin limit, the walk choice (`WALK_AHEAD`, `WALK_FLOOR`) |
 | `src/sim/systems/populate.ts` | `TRAFFIC` and `PEDESTRIANS` population limits and bands, `RESIDENTS_OUT` (the residents out at the busiest hour), `FILL_NEAR` (the first fill), spawn model mix |
 | `src/sim/population/traffic-demand.ts` | the mix (`MIX`) and its hours (`KEEP`), `CAR_SHARES` (the car each car draws, parked ones included, and a van or truck whose own model has no room) |
 | `src/sim/population/outings.ts` | `OUT_BY_HOUR` (the share of the most people out, by the hour and the kind of day), `RAIN` and `STORM_IN` (those the weather keeps in), `FARM_HOURS` (cows and pigs out) |
@@ -42,7 +43,7 @@
 | `src/sim/population/rings.ts` | `FACE_TO_FACE` (neighbours and an evening's ring) |
 | `src/sim/population/farms.ts` | what a farm and a pen are, `RURAL`, `RURAL_REACH` (all baked into the map: run `pnpm map` after a change), `PASTURE_ROOM`, `STEEPEST` |
 | `src/sim/fauna.ts` | `FAUNA` (each species' body, gait, home range and lethal speed), coats, `SIZE` |
-| `src/sim/systems/perceive.ts`, `src/sim/systems/senses.ts` | each reaction's trigger, length and cry chance (`WHISTLE_LOOK`, `HOLD_LOOK`, `TRAIN_SENSED` for the trains), `COOLDOWN`, `CHAT_COOLDOWN`, `SHAKEN`, `VIGIL`; `DANGER`, `USUAL`, `HORN_AIM` |
+| `src/sim/systems/perceive.ts`, `src/sim/systems/senses.ts` | each reaction's trigger, length and cry chance (`WHISTLE_LOOK`, `HOLD_LOOK`, `TRAIN_SENSED` for the trains), `COOLDOWN`, `CHAT_COOLDOWN`, `SHAKEN`, `VIGIL`; `DANGER`, `USUAL`, `HORN_AIM`; standing while a car passes at a bridge (`LET_PASS`, `STAND_CLEAR`) |
 | `src/sim/systems/pedestrians.ts` | `WALK_PACE`, `RUN_PACE`, `HEIGHT_SPREAD`, `ACCEL`, `STOP`, `TURN`, the gatherers' distances, `FOLLOW_GAIN`, `CATCH_UP` |
 | `src/sim/systems/contacts.ts` | `DOWN_TIME`, the death curve (`DEATH_HALF`, `DEATH_SPREAD`, `ELDER_FRAILTY`, `NO_DEATH`), `HEAVY`, `PERSON_MASS` |
 | `src/sim/systems/animals.ts` | `IDLE`, `BARK`, `MOURN` |

@@ -84,27 +84,23 @@ what people and animals run from ([Reactions](people.md#reactions), [Animals](an
   (−276, 545), a few centimetres apart: there the residential 23047267's last 12.7 m, from
   (−270.2, 531.3) to its dead end 7.2 m short of the deck's end, joins the traffic graph, a lane
   for each vehicle (`pnpm map-diff`, 2026-11-21).
-- **Onto a deck at the verge (a limit).** A body comes onto a deck only where its footing at the
+- **Onto a deck beside its end (a limit).** A body comes onto a deck only where its footing at the
   deck's end stands within 0.5 m of it (`ON_DECK`, `src/sim/map/ground-model.ts`). Where a road comes
-  onto its bridge on an embankment, the walkers' verge beside it lies on the terrain, lower, so a
-  pedestrian there walks on under the deck, and the render draws them there. Where a river runs
-  under the deck, a calm one stops at its water's edge there, tries the other verge and turns back
-  (**Blocked** in [People and their reactions](people.md#walking)), as under Via Cariggio's bridge
-  (OSM way 140780463). Walking every
-  drivable bridge at the walkers' verge (`walkSide`), both sides, both ways, from 12 m before it
-  (594 walks), 49 walks stray 0.5 m or more from the deck, on 37 of the 150 bridges; in 47 of them,
-  each by more than 2 m, the footing just before the deck's end stands more than 0.5 m under it.
-  Within 2 km of Monzone it is 8 of 60 walks, all by more than 2 m, on 5 of the 15 bridges: on OSM
-  way 140780485 the verges before one end lie 3.7 and 7.1 m under the deck, and a walker there
-  keeps to the ground, up to 10.0 m under it. The 17 path and steps bridges fare worse: walked the
-  same way on their centreline and both verges (102 walks), 71 stray, 54 by more than 2 m, on 15
-  of them, so over every bridge 120 of 993 walks do. The drivable bridges' centreline crossings
-  above stray nowhere, and `assertBridgesCarry` (`src/render/__tests__/bridges.ts`) walks only
-  those until the sim keeps the verge and path walkers on the deck. The walls under the decks
-  (issue #87) now stop such a walker where the deck's underside comes within 1.8 m of its head, and a
-  pedestrian turns back there; they open round a deck's end along the verges of the roads meeting
-  it, up to 2 m past the end, where the ground stands within 2 m of the end's top, so a verge rising
-  to the deck there still leads onto it ([map.md](../map/walls-under-decks.md)).
+  onto its bridge on an embankment, the verge beside it lies on the terrain, lower. So within 30 m of a
+  road bridge's end (`APPROACH`) a walker whose way ahead drops over 0.5 m keeps to the road
+  instead, just inside its edge ([On a bridge](people.md#on-a-bridge)). Walking every road bridge
+  (`bridge-walks.ts`: by every way on and off, on both sides, from 8 m before it), 27 of Lunigiana's
+  3,788 walks still pass under the deck, where they kept to the verge 556 did, and 9 fall over 1 m off a
+  wall or a bank beside the road before or past it, for 316. Cesena has 21 walks with a fault of its
+  2,250, 5 of them falls, for 82. `bridge-walks.map-test.ts` and `bridge-walks-cesena.map-test.ts`
+  hold the bridges where one is left. The 17 path and steps bridges, whose walkers keep to their
+  middle, are as they were: walked on their centreline and both verges (102 walks), 71 stray 0.5 m or
+  more from the deck, 54 by more than 2 m, on 15 of them. The walls under the decks (issue #87) stop
+  a walker on the ground below where the deck's underside comes within 1.8 m of its head, and a
+  pedestrian turns back there (**Blocked** in [People and their reactions](people.md#walking)); they
+  open round a deck's end along the verges of the roads meeting it, up to 2 m past the end, where the
+  ground stands within 2 m of the end's top, so a verge rising to the deck there still leads onto it
+  ([map.md](../map/walls-under-decks.md)).
 - **Into a road tunnel's mouth.** An at-grade road's surface never dips under the terrain, and the
   map build cuts the mouths of the underpasses (it once buried them 5.0–5.4 m deep,
   [map.md](../map.md)), so walking in along a road keeps to it and onto the tunnel's floor, with no
