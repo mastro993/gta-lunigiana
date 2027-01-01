@@ -98,7 +98,9 @@ cannot pass on nothing. `cesena.map-test.ts` (`pnpm test:map`) reads Cesena whol
 (`wholeMap("cesena")`, the vectors joined from the tiles) and checks that every road has its line (2
 vertices or more, a z per vertex), that the traffic graph reaches Cesena, Cesenatico and Mercato
 Saraceno, that every piece of the Savio is over 8 m and at most 120 m wide, every stream `OFF_MAP`
-brings in reading its area, what the Savio, the Borello and the Marecchia drain, the clearance
+brings in reading its area, what the Savio, the Borello and the Marecchia drain, no fork's arms
+carrying more than its river (but on the plain by Cesenatico, where D8 gathers 41 km² more land to
+the Mesola del Montaletto beside its arm), the clearance
 under every road bridge, and the Secante and its slip roads: trunk and ramps, in the traffic graph
 but no Ape's lanes, off the walk graph and with no parked car by them. Run `pnpm check` after a build. Preview the map with `node
 src/tools/preview-map.ts 0.04 -10000,-24000,19000,10000 .research/cesena-preview.png --region

@@ -26,7 +26,8 @@ to the sea floor ([The sea floor](water-areas.md#the-sea-floor)).
 
 ## River carving and catchments
 
-Modules: `water.ts`, `uphill-water.ts`, `water-areas.ts`, `catchment.ts`.
+Modules: `water.ts`, `uphill-water.ts`, `water-areas.ts`, `catchment.ts`,
+`share-water.ts`.
 
 ### The water surface
 
@@ -63,9 +64,9 @@ Modules: `water.ts`, `uphill-water.ts`, `water-areas.ts`, `catchment.ts`.
   changes nothing, and that it gives the fill and areas of a pit there the box's edge drains). So
   is every node of the sea, carved to its floor (`sea` of the tile pass, issue #13), so the rivers
   and the canals that reach the sea drain into it. Each piece starts with what the pieces ending
-  where it begins bring (shared among the arms of a fork), and a sample keeps the most its own
-  burned nodes gather within a node of it (D8 cuts a bend's corner past a node), never less than
-  upstream; nodes within two of another water's are left out, and a piece's last sample keeps what
+  where it begins bring, and a sample keeps the most its own burned nodes gather within a node of it
+  (D8 cuts a bend's corner past a node), never less than upstream but past a fork, whose arms share
+  the river by their widths (`share-water.ts`, [Forks](../water/depth-current.md#forks)); nodes within two of another water's are left out, and a piece's last sample keeps what
   came down to it (D8 may route the water a tail joins through it). The grid holds the Aulella's
   whole catchment down to the Soliera gauge, 4 km below Gragnola and below the Torrente Rosaro's
   mouth, the Rosaro's heads included (issue #23).
@@ -108,10 +109,11 @@ Modules: `water.ts`, `uphill-water.ts`, `water-areas.ts`, `catchment.ts`.
   drains 86.7 ± 2 1.3 km above its mouth; the Torrente Bagnone meets the Magra with 59.9 ± 2; the
   Rosaro crosses y 13000 with 14.5 ± 0.5 and meets the Aulella with 83 ± 3; the Aulella reads
   200.7 ± 3 at the Soliera gauge's sample (−5119, 4715), 202.5 ± 3 where it crosses x −5300 and
-  318.5 ± 3 at its mouth; the Bardine meets it with 65.3 ± 2 and the Lucido with 47 ± 2. The
+  318.5 ± 3 at its mouth; the Bardine meets it with 65.3 ± 2 and the Lucido with 47 ± 2; the Verde drains 68 ± 2 and
+  the Gordana 50 ± 2 at their mouths, both past braids. The
   Autorità di bacino del Magra's Piano stralcio "Assetto idrogeologico" (Relazione generale,
-  D.C.I. n. 3 of 29/06/2016, p. 27) gives the Taverone 87.2 km², the Bagnone 59 and the Aulella
-  317.6. ARPAL gives the Soliera gauge 208 km²: the gauge's own delineation is larger than the
+  D.C.I. n. 3 of 29/06/2016, p. 27) gives the Taverone 87.2 km², the Bagnone 59, the Verde 68, the
+  Gordana 50 and the Aulella 317.6. ARPAL gives the Soliera gauge 208 km²: the gauge's own delineation is larger than the
   DTMs', so the map reads under it, and the flows per km² still come from the gauge's flows over its
   208 ([water.md](../water.md)). Sized as the gauge's 208 less the map's own D8, the Rosaro's heads
   were near twice their ground. Each `OFF_MAP` entry is read at the piece that starts within 10 m

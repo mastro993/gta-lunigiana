@@ -13,7 +13,9 @@ of the 5 m that parts a canal's 4 m from a ditch's 2), the Magra's estuary 124�
 polygon, catchments growing downstream with no tributary's mouth taking the area of the water it
 joins (a jump that water could not have given, reading less
 there, may be a D8 path crossing the last segment: the ditch 812989995 on the plain by Santo Stefano
-di Magra gathers 1.47 km² 86 m before its end, where the ditch 896202894 it joins reads 0); the
+di Magra gathers 1.47 km² 86 m before its end, where the ditch 896202894 it joins reads 0); the arms
+of no fork that meet again carrying more than the river brings them but for the land beside them (`fork-checks.ts`,
+which `cesena.map-test.ts` runs on Cesena's); the
 catchments' areas within the tolerances [The checks on the catchments](water-carving.md#the-checks-on-the-catchments) lists, each a D8 on the 10 m
 DTM or the Autorità di bacino's basin; every stream `OFF_MAP` lists in play and reading its area, at
 least what it brings (`off-map-checks.ts`, which `cesena.map-test.ts` runs on Cesena's), on the

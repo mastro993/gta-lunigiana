@@ -19,6 +19,7 @@ import { waterIndex } from "../../water/rivers.ts"
 import { terrainZ } from "../ground.ts"
 import { MAP, outlineDistance, wallsNear } from "../index.ts"
 import { isWaterArea } from "../kinds.ts"
+import { forkShares } from "./fork-checks.ts"
 import { inflowsReachPlay } from "./off-map-checks.ts"
 
 /** The dense layers and the vectors live in the tiles: these checks read them all, joined in the whole map's order. */
@@ -421,6 +422,22 @@ test("water: the Magra and the Taverone bring their heads: the Magra crosses y 2
   // part, whose grid holds the heads and takes the Magra in at y 26000.
   const seam = crossing("Fiume Magra", 3900)
   assert.ok(Math.abs(seam - 937.5) < 5, `the Magra crosses y 3900 with ${seam} km²`)
+})
+
+// Regression: the arm of a braid D8 runs down carried the whole river and the other half of it, and the rejoin added them: past
+// its braids the Verde met the Magra with 119.5 km² of its 68 and the Gordana with 53.9 of its 50.
+test("water: no fork's arms carry more than the river brings them, and the braided Verde and Gordana keep their basins", () => {
+  const { forks, over } = forkShares(WHOLE.water)
+  assert.ok(forks > 30, `${forks} forks`)
+  assert.deepEqual(over, [])
+  // The Autorità di bacino del Magra's basins (Piano stralcio "Assetto idrogeologico", Relazione generale, p. 27).
+  for (const [name, km2] of [
+    ["Torrente Verde", 68],
+    ["Torrente Gordana", 50],
+  ] as const) {
+    const most = Math.max(...named(name).flatMap((w) => w.area))
+    assert.ok(Math.abs(most - km2) < 2, `the ${name} drains ${most} km², not ${km2}`)
+  }
 })
 
 // Issue #24: the Torrente Bagnone no longer leaves the play area at x −13500: it runs on in
