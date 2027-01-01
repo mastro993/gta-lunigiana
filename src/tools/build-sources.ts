@@ -10,6 +10,7 @@ import { join } from "node:path"
 import type { Area, Barrier } from "../sim/map/index.ts"
 import { isWaterArea, TILE } from "../sim/map/kinds.ts"
 import { nameFromAddresses } from "./addresses.ts"
+import { aroundBeaches } from "./beach-coast.ts"
 import { uncarvedGrid } from "./build-grid.ts"
 import { extractBuildings } from "./building-features.ts"
 import { readCensus } from "./census.ts"
@@ -122,13 +123,13 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   // Every part's extract, merged by id (fetch-osm writes one a part).
   const osm = readOsms(osmFiles(REGION).map((file) => join(root, file)))
   // Liguria's beaches (Spiagge), where a part's sources hold them; the shore; and the sea, closed
-  // from OSM's coastline over each listed tile (none where the extracts hold no coastline), the
-  // breakwaters off the beach cut out of it.
+  // from OSM's coastline, led round the beaches it cuts through, over each listed tile (none where
+  // the extracts hold no coastline), the breakwaters off the beach cut out of it.
   const ligFiles = (name: string) =>
     lig.map((dir) => join(dir, name)).filter((file) => existsSync(file))
   const beaches = readPolygons(ligFiles("spiagge.json.gz"))
   const shore = extractShore(osm, beaches)
-  const coast = coastLines(osm),
+  const coast = aroundBeaches(coastLines(osm), beaches),
     sea = holedSea(seaAreas(coast, tileBoxes()), shore.raised)
   const { survey, ctr2019 } = lunigiana
     ? readSurveys(join(root, "data/raw/rt"), lig, undefined, readReach())
