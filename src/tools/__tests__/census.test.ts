@@ -75,7 +75,7 @@ test("sectionsAt finds the section round a point, and none in its hole", () => {
   assert.equal(at(400, 50), undefined)
 })
 
-test("mostlyOld: more than half of a section's homes built before 1946", () => {
+test("mostlyOld: six in ten or more of a section's homes built before 1946", () => {
   assert.equal(mostlyOld(section({ pre1946: 6 })), true)
   assert.equal(mostlyOld(section({ pre1946: 5 })), false)
   assert.equal(mostlyOld(undefined), false)

@@ -604,7 +604,7 @@ The smallest ground ISTAT's census counts homes over, a block or a few in a town
 _Avoid_: Block, census tract
 
 **Old**:
-A building standing by 1954: where Regione Toscana's dated footprints reach, by them, elsewhere by standing in a stone core or a census section mostly built before 1946, or in a hamlet or terrace block mostly in one. Old homes are `borgo`, `tower-house` or `palazzo`.
+A building standing by 1954: where Regione Toscana's dated footprints reach, by them, elsewhere by standing in a stone core or a census section with six homes in ten built before 1946, or in a hamlet or terrace block mostly in one. Old homes are `borgo`, `tower-house` or `palazzo`.
 _Avoid_: Historic, pre-war
 
 **Annex**:

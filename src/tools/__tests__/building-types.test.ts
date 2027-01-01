@@ -386,7 +386,7 @@ test("classify: a house of one floor by the census is no beach club for the sand
   assert.deepEqual(at(0), [["beach-club", 3]])
 })
 
-test("classify: where most homes of a census section were built before 1946, its homes are old", () => {
+test("classify: where six homes in ten of a census section were built before 1946, its homes are old", () => {
   const home = piece(box(0, 0, 10, 10), undefined)
   assert.equal(types([home], counted({ pre1946: 3, floors: [0, 1, 0, 0] }))[0]!.type, "borgo")
   assert.equal(types([home], counted({ pre1946: 2, floors: [0, 1, 0, 0] }))[0]!.type, "villetta")

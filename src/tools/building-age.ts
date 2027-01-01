@@ -1,6 +1,6 @@
 // Which buildings are old (GLOSSARY: Old): those a dated footprint shows standing in 1954
 // (dated-footprints.ts), and where none says, those in a stone core (GLOSSARY: Stone core) or in a
-// census section mostly built before 1946 (census.ts), and those of a hamlet or a terrace block
+// census section the census finds old (census.ts), and those of a hamlet or a terrace block
 // mostly in one, so that neither splits at a core's radius.
 import { staticGrid } from "../sim/collide.ts"
 import { type Claim, settled } from "./building-evidence.ts"
@@ -73,7 +73,7 @@ const unified = (
 
 /**
  * Whether each of `buildings` is old: as its dated footprint says, else in a stone core or where
- * `oldPlace` says the census finds most homes old, or in a hamlet or a terrace block mostly in one,
+ * `oldPlace` says the census finds the homes old, or in a hamlet or a terrace block mostly in one,
  * whose vote adds to them and takes nothing from them.
  */
 export const oldBuildings = (

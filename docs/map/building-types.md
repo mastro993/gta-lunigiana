@@ -59,7 +59,7 @@ A building is old when it stood in 1954 by the dated footprints ([The dated foot
 its ground or more: it takes the age of those over the greater part of it (`stoodIn1954`, read off
 its whole outline before a road cuts it, `build-sources.ts`). Where they cover less, as all over
 Liguria and Cesena, on the small buildings the layer leaves out and on what was built since, it is
-old in a stone core, in a census section mostly built before 1946 ([The census](#the-census)), or in a hamlet or a terrace block mostly in one ([Which homes are old](features-buildings.md#which-homes-are-old)), a vote the dated ages take no part in (`oldBuildings` in
+old in a stone core, in a census section six in ten of whose homes were built before 1946 ([The census](#the-census)), or in a hamlet or a terrace block mostly in one ([Which homes are old](features-buildings.md#which-homes-are-old)), a vote the dated ages take no part in (`oldBuildings` in
 `building-age.ts`). `building-types.map-test.ts` holds each of the two to 85% of its old homes in
 old types at least (an old home out on open land is a farmhouse), and to 5% of the others at most.
 
@@ -67,8 +67,11 @@ old types at least (an old home out on open land is a farmhouse), and to 5% of t
 
 Where no source dates or measures a home, the census section it stands in does ([The census of
 2011](sources-surveys.md#the-census-of-2011)): Liguria's and Emilia-Romagna's, so all of Cesena.
-- **Age**: where most of a section's homes were built before 1946, all of them are old
+- **Age**: where six in ten or more of a section's homes were built before 1946, all of them are old
   (`mostlyOld` in `census.ts`), as in a stone core, and vote so in their hamlet and their terrace.
+  Tuscany's dated footprints set the bar: in its sections at 50 to 60% only about half the homes
+  stood in 1954, and the quarter of flats by Sarzana's walls is one of Liguria's; from 60% up two in
+  three did.
 - **Floors**: a generic home with no surveyed or tagged height takes its floors from its section's
   shares (`floorsOf`), the largest footprints the most, so a row of equal houses stands mostly
   level. It stands 3 m a floor; four, which the census counts with any more, are 12 m, or the 15 m

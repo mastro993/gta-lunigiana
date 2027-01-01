@@ -124,9 +124,16 @@ export const sectionsAt = (
   }
 }
 
-/** Whether most homes of `section` were built before 1946: a tie is new, as a hamlet's vote is. */
+/**
+ * The share of a section's homes built before 1946 that makes them all old. Checked on Tuscany's
+ * sections, by the dated footprints: where the census says 50 to 60% about half the homes stood in
+ * 1954, a toss of a coin, and from 60% up two in three.
+ */
+const OLD_SHARE = 0.6
+
+/** Whether the census says the homes of `section` are old (`OLD_SHARE`). */
 export const mostlyOld = (section: Section | undefined): boolean =>
-  section !== undefined && 2 * section.pre1946 > section.homes
+  section !== undefined && section.pre1946 >= OLD_SHARE * section.homes
 
 /** The most floors the census tells apart: it counts four or more as one. */
 export const TOP_FLOORS = 4
