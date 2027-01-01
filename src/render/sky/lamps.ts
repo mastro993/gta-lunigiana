@@ -5,8 +5,9 @@
  * keeps the lamps that stand in it, with their indices in the whole list: `TileData.lamps`): along primary,
  * secondary, tertiary, unclassified, residential and service roads, paths and steps (`LIT`), then round the
  * pedestrian squares OSM names (`squaresOf`), every ≈ 28 m where a house wall fronts the road within 6 m of the
- * carriageway (the road point lies square in front of it), or a square within 10 m of its edge, and at least four buildings stand within 40 m (a village, not a lone farmhouse), ten by a path or steps (a historic
- * centre's pedestrian streets, which the map holds as paths, not a footpath by a hamlet). Each lantern hangs
+ * carriageway (the road point lies square in front of it), or a square within 10 m of its edge. By a road at
+ * least four buildings stand within 40 m (a village, not a lone farmhouse), ten by a path or steps (a historic
+ * centre's pedestrian streets, which the map holds as paths, not a footpath by a hamlet); a square needs none. Each lantern hangs
  * 0.6 m out from the wall, its bracket 4.5 m up, between two columns of openings, in the open (not inside a
  * neighbour's house). A lamp is drawn into its chunk like any static piece: bracket, cap, body and
  * foot solid, the glass in the glow layer (lit at night, not drawn by day, when the dark body inside
@@ -184,22 +185,35 @@ const mounts = (
   return found
 }
 
+/** Whether a house stands between (px, py) and `lamp`'s lantern. */
+const hidden = (px: number, py: number, lamp: StreetLamp): boolean => {
+  const dx = px - lamp.x,
+    dy = py - lamp.y,
+    far = Math.hypot(dx, dy)
+  for (let s = 1; s < far; s++)
+    if (indoors(lamp.x + (dx * s) / far, lamp.y + (dy * s) / far)) return true
+  return false
+}
+
 /**
- * The lamp of the nearest wall fronting road point (px, py) whose lantern hangs in the open: the
- * lantern and the ground 1 m out from the wall lie in no house (a party wall has a neighbour there).
+ * The lamp of the nearest wall fronting point (px, py) of `line` whose lantern hangs in the open: the
+ * lantern and the ground 1 m out from the wall lie in no house (a party wall has a neighbour there),
+ * and by a square, whose walls are sought farther off, no house hides it from the point.
  */
-const mountNear = (px: number, py: number, half: number, out: number): StreetLamp | undefined =>
-  mounts(px, py, half, out)
+const mountNear = (px: number, py: number, line: LitLine): StreetLamp | undefined =>
+  mounts(px, py, line.half, line.out)
     .sort((a, b) => a.d - b.d)
     .find(
       ({ lamp }) =>
         !indoors(lamp.x, lamp.y) &&
-        !indoors(lamp.x + lamp.nx * (1 - ARM), lamp.y + lamp.ny * (1 - ARM)),
+        !indoors(lamp.x + lamp.nx * (1 - ARM), lamp.y + lamp.ny * (1 - ARM)) &&
+        !(line.square && hidden(px, py, lamp)),
     )?.lamp
 
 /** A line lamps are placed along: a lit road, or a square's edge. */
 interface LitLine {
   readonly pts: ReadonlyArray<number>
+  readonly square: boolean
   /** Half the carriageway's width, m: none on a square's edge. */
   readonly half: number
   /** Farthest a holding wall stands past it, m. */
@@ -222,6 +236,7 @@ const litLines = (roads: ReadonlyArray<Road>, areas: ReadonlyArray<Area>): Array
     .sort((a, b) => LIT[roadClassOf(a)]! - LIT[roadClassOf(b)]!)
     .map((r) => ({
       pts: r.pts,
+      square: false,
       half: r.w / 2,
       out: REACH.out,
       houses: WALKED.has(r.cls) ? VILLAGE.borgo : VILLAGE.buildings,
@@ -229,6 +244,7 @@ const litLines = (roads: ReadonlyArray<Road>, areas: ReadonlyArray<Area>): Array
   ...squaresOf(areas).flatMap(({ rings }) =>
     rings.map((ring) => ({
       pts: [...ring, ring[0]!, ring[1]!],
+      square: true,
       half: 0,
       out: SQUARE_REACH,
       houses: 0,
@@ -257,7 +273,7 @@ export const eachStep = (
  * Every street lamp along `roads` and round the squares among `areas` (the whole map's, in its order),
  * placed line by line (`litLines`: a square's lamps come last, so none moves a street's), so the same
  * map always gives the same lamps: at each point tried SPACING m or more past the line's last lamp,
- * the lamp of the nearest wall fronting it (`mountNear`), in a village (by a walked street, a borgo)
+ * the lamp of the nearest wall fronting it (`mountNear`), by a road in a village (by a walked street, a borgo)
  * and GAP m or more from every lamp placed. What a point's lamp would be reads the buildings round it
  * alone, so it is worked out first for every point, tile by tile (`byTile`): line by line, the build,
  * which keeps a few tiles decoded, decoded a tile again for most points.
@@ -276,9 +292,9 @@ export const placeLamps = (
     })
   const mounted = new Map<number, StreetLamp>()
   for (const p of byTile(of.length, (p) => ({ x: xy[2 * p]!, y: xy[2 * p + 1]! }))) {
-    const { half, out, houses } = of[p]!,
-      lamp = mountNear(xy[2 * p]!, xy[2 * p + 1]!, half, out)
-    if (lamp !== undefined && amongHouses(lamp.x, lamp.y, houses)) mounted.set(p, lamp)
+    const line = of[p]!,
+      lamp = mountNear(xy[2 * p]!, xy[2 * p + 1]!, line)
+    if (lamp !== undefined && amongHouses(lamp.x, lamp.y, line.houses)) mounted.set(p, lamp)
   }
   const lamps: Array<StreetLamp> = []
   const cells = new Map<number, Array<StreetLamp>>()

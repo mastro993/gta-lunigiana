@@ -5,7 +5,7 @@ import { pointInRing } from "../../../sim/collide.ts"
 import { MAP } from "../../../sim/map/index.ts"
 import { groundY } from "../../ground.ts"
 import { residentAround, vectorsAround } from "../../testing.ts"
-import { lampsIn, placeLamps, SQUARE_REACH, squaresOf, streetLampOf } from "../lamps.ts"
+import { eachStep, lampsIn, placeLamps, SQUARE_REACH, squaresOf, streetLampOf } from "../lamps.ts"
 import {
   assertLanternsWhole,
   assertOnLitStreets,
@@ -70,6 +70,41 @@ test("street lamps: on the houses round Filetto's square, facing it, and none of
       "facing it",
     )
   }
+})
+
+// Regression: where a house on the square had no room for a lantern, the next wall within reach took it, in the alley behind that house.
+test("street lamps: each by Arcola's square faces its edge, none behind a house on it", () => {
+  const arcola = MAP.districts.find((d) => d.name === "Arcola")!,
+    { roads, areas, buildings } = vectorsAround([arcola], 200),
+    square = squaresOf(areas.items).filter((a) => a.name === "Piazza Ugo Muccini")
+  assert.equal(square.length, 1)
+  const edge: Array<readonly [number, number]> = [],
+    ring = square[0]!.rings[0]!,
+    streets = placeLamps(roads.items, []),
+    lanterns = placeLamps(roads.items, square).slice(streets.length)
+  eachStep([...ring, ring[0]!, ring[1]!], (x, y) => edge.push([x, y]))
+  // The edge runs along the houses' walls and up to 0.3 m inside them, so the last metre before it is not asked for.
+  const clear = (ax: number, ay: number, bx: number, by: number) => {
+    const far = Math.hypot(bx - ax, by - ay)
+    for (let s = 0.25; s < far - 1; s += 0.25) {
+      const x = ax + ((bx - ax) * s) / far,
+        y = ay + ((by - ay) * s) / far
+      if (buildings.items.some((b) => pointInRing(x, y, b.outer))) return false
+    }
+    return true
+  }
+  assert.ok(lanterns.length >= 4, `${lanterns.length} lanterns`)
+  // The alley opens on the square at its end, so a lantern is asked for an edge point it faces, 3 m or less to its side.
+  for (const { x, y, nx, ny } of lanterns)
+    assert.ok(
+      edge.some(
+        ([ex, ey]) =>
+          Math.hypot(ex - x, ey - y) < SQUARE_REACH + 0.6 &&
+          Math.abs((ex - x) * ny - (ey - y) * nx) < 3 &&
+          clear(x, y, ex, ey),
+      ),
+      `lantern at ${x.toFixed(0)}, ${y.toFixed(0)} faces the square`,
+    )
 })
 
 test("lampsIn: finds every lamp in a box (a superset the caller tests exactly)", () => {
