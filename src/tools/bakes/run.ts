@@ -1,10 +1,11 @@
-import type { Building, Road, Water } from "../../sim/map/index.ts"
+import type { Area, Building, Road, Water } from "../../sim/map/index.ts"
 import type { Bakes } from "../bake-landings.ts"
 
 /** The whole map's vectors, in its order: what the bakes that read them all are given (the sim holds them only near the player). */
 export interface WholeVectors {
   readonly roads: ReadonlyArray<Road>
   readonly buildings: ReadonlyArray<Building>
+  readonly areas: ReadonlyArray<Area>
   readonly water: ReadonlyArray<Omit<Water, "floor">>
 }
 
