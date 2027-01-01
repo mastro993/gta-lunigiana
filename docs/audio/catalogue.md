@@ -6,15 +6,15 @@ A dense texture of the kit's grains (the wind's leaves, the rain's dense drops a
 patter, the tyres' gravel crunch) is never a plain loop of the kit's 3 s buffer: a loop repeats its
 pattern every 3 s, every 1.5 s at the wind's double speed, where the same crackle landed on the same
 footstep at a walk and read as a mechanical rustle in every wood. `shuffled` (`synth/graph.ts`)
-plays segments of 0.3–0.9 s from random places in the buffer, each cross-faded into the next over
-30 ms at equal power and scheduled 0.5 s ahead (the fire's crackle 0.3 s). The fade in and the fade
-out are curves on two gains in a row: the browser moves a curve whose start has passed to the
-present, and after the page stalls past a segment's end two on one gain would overlap there,
-which throws and would mute the sound for the session. Rendered offline in
-headless Chrome over 120 s, 3–6 kHz, the wind in a full wood at strength 0.84 matched itself 1.5 s
-later at r = 0.50–0.57 as a loop and 0.00 shuffled, the rain on leaves 3 s later at 0.36 and 0.00,
-and the roof's patter at 0.55 and 0.01; the leaves' share stayed within 0.4 dB (3.6–3.7 dB over the
-same wind with no woods as a loop, 3.7–4.1 shuffled), and "Render all" flags no row.
+plays segments of 0.3–0.9 s from random places in the buffer, each cross-faded into the next over 30
+ms at equal power and scheduled 0.5 s ahead (the fire's crackle 0.3 s). The fade in and the fade out
+are curves on two gains in a row: the browser moves a curve whose start has passed to the present,
+and after the page stalls past a segment's end two on one gain would overlap there, which throws and
+would mute the sound for the session. Rendered offline in headless Chrome over 120 s, 3–6 kHz, the
+wind in a full wood at strength 0.84 matched itself 1.5 s later at r = 0.50–0.57 as a loop and 0.00
+shuffled, the rain on leaves 3 s later at 0.36 and 0.00, and the roof's patter at 0.55 and 0.01; the
+leaves' share stayed within 0.4 dB (3.6–3.7 dB over the same wind with no woods as a loop, 3.7–4.1
+shuffled), and "Render all" flags no row.
 
 ## Continuous voices
 
