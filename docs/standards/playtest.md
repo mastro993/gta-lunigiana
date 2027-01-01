@@ -73,7 +73,7 @@ this WebGL page, so drive headless Chrome over CDP:
    adds up whole command buffers, and frames queued back to back overlap on the GPU, so each would
    take in its neighbour's work. A base from before every effect draws none, so compare it with the
    page's frame with them off: `--graphics
-   medium,edgeHighlights=false,distanceHaze=false,shine=false,goldenHour=false,bloom=false,weatherDetail=off,groundCover=false,ambientLife=false`
+   medium,edgeHighlights=false,distanceHaze=false,surfaceDetail=false,shine=false,goldenHour=false,bloom=false,weatherDetail=off,groundCover=false,ambientLife=false`
    (Shadows Normal, every effect off). Both views draw the page's own lit materials, so a change to
    a material's shader (`src/render/sky/surface.ts`) does not show in the comparison. The base links
    to the checkout's own files, so serve the checkout itself, not an rsync snapshot, and save

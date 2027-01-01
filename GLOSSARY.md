@@ -822,6 +822,14 @@ _Avoid_: sunset grade, colour grading in general; golden hour for the low sun's 
 The graphics switch's spill of light round the texels past full brightness (lamps, lit windows, headlights, signal lamps, fire, blasts and bolts): their light past full brightness, gathered on a grid of 2 × 2 texels, blurred on one of 4 × 4, both keyed to the world's texels, and added to the texels round them before the limit (`src/render/bloom.ts`).
 _Avoid_: glow alone (the glow layer's lit windows and lanterns), halo, light bleed
 
+**Surface detail**:
+The graphics switch's pattern on a lit face by what it is made of: tile rows on a clay roof, courses of blocks on bare stone, worn patches on plaster, grain on asphalt and earth, leaf clumps in a crown. The surface shader works it out at each texel from the face's material code and its place in the world, with no texture, and it only lightens or darkens the face's own colour (`src/render/sky/detail.ts`).
+_Avoid_: texture, normal map, noise, grain alone (a wet road's, in Shine)
+
+**Material code**:
+The number each vertex of a lit static mesh carries for what its face is made of (clay tile, rubble stone, plaster, asphalt, paving, grass, leaves), which surface detail reads (`src/render/material-code.ts`). The colour says how a face looks, the code what it is.
+_Avoid_: material alone (three's, one per weather variant), texture id, surface (the sim's: what a foot or a tyre is on)
+
 **Shine**:
 The graphics switch's glint of a light off a shining surface, in two hard steps (a half glint and a full one): the sun and moon sparkling on the water, street lamps and headlights streaking on wet roads and squares, the sun glinting on a vehicle's body (`src/render/sky/shine.ts`). Every light the lit materials take glints, but the sun and moon on roads and squares, and none is added. Dry paving, people, animals, trains and burnt-out wrecks stay matte.
 _Avoid_: specular in prose, gloss (a material's own amount, `uGloss`), reflection (the water's mirror)

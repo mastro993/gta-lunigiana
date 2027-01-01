@@ -56,7 +56,9 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
       the water, which sparkles, and on road vehicles' bodies, never on trains, while street lamps
       and headlights streak on wet roads and squares toward the camera (shine); and lamps, lit
       windows, headlights, signal lamps, fire and bolts spill their light past full brightness into
-      the texels round them, stepping texel by texel (bloom).
+      the texels round them, stepping texel by texel (bloom). Roofs show their tile rows, bare
+      stone its courses, plaster its worn patches, roads and ground their grain and crowns their
+      leaf clumps, in hard steps of the face's own colour (surface detail; 2027-01-01).
     - **At High and Ultra**: trunks, houses and ridges leave dark streaks in the sunlit valley fog
       and hill cloud (sun shafts, which need Shadows on); at night in rain, snow or fog a cone of
       light shows ahead of each headlight and under each street lamp (lamp beams); banks, bridges,

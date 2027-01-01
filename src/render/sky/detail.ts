@@ -91,7 +91,8 @@ float surfaceDetail(int code, vec3 p, vec3 n) {
   // What is a texel wide or less at this zoom is gone: it would crawl as the view turns.
   float fine = smoothstep(1.0, 2.0, ${num(FINEST)} / uTexelCorner.z);
   float speck = fine * weatherLattice(floor(q * ${num(1 / FINEST)}) + 101.0);
-  float grain = smoothstep(1.0, 2.0, 0.25 / uTexelCorner.z) * weatherLattice(floor(q * 4.0) + 211.0);
+  // The ground lies foreshortened by half in the 30° view.
+  float grain = smoothstep(1.0, 2.0, (stands ? 0.25 : 0.125) / uTexelCorner.z) * weatherLattice(floor(q * 4.0) + 211.0);
   if (code == ${CODE.clay} || code == ${CODE.sheet}) {
     // Down the slope and across it.
     vec2 s = vec2(dot(p.xz, along), dot(p.xz, down));
