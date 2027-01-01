@@ -229,14 +229,13 @@ export const TREE_SEASON_SHAPE = /* glsl */ `
 /**
  * The flowers on a face in flower, hanging down it: one to each `cell`, m across the face and down it, its `share` of the
  * cell's width and height, anywhere in it. So they never gather into a patch and cover 42.5% of the face, the product of the
- * shares (design values: about 2 by 4 texels each at the walking zoom).
+ * shares (design values: about 2 by 4 texels each on foot, in a picture 540 texels tall).
  */
 const TASSEL = { cell: [0.25, 0.3125], share: [0.5, 0.85] } as const
 
-/** GLSL both stages of the drawn tree declare: the colour of the flowers its face wears today, black for none, and the face's normal in the world. */
+/** GLSL both stages of the drawn tree declare: the colour of the flowers its face wears today, black for none. */
 export const TREE_BLOSSOM_PARS = /* glsl */ `
 flat varying vec3 vBlossom;
-flat varying vec3 vBlossomFace;
 `
 
 /**
@@ -245,7 +244,7 @@ flat varying vec3 vBlossomFace;
  * again from the model's colour: three's colour chunk took the tree's values for a colour.
  */
 export const TREE_SEASON_COLOUR = /* glsl */ `
-vBlossom = vBlossomFace = vec3(0.0);
+vBlossom = vec3(0.0);
 #if defined( USE_INSTANCING_COLOR ) && defined( USE_COLOR )
 {
   vec3 c = color, blossom = vec3(0.0);
@@ -280,8 +279,11 @@ ${FLOWERING_KINDS.map(
   vec3 tone = tint < 0.5 ? mix(${vec3(0xffffff, TINT[0])}, ${vec3(0xffffff, TINT[1])}, 2.0 * tint) : mix(${vec3(0xffffff, TINT[1])}, ${vec3(0xffffff, TINT[2])}, 2.0 * tint - 1.0);
   vColor.rgb = c * tone;
   vBlossom = blossom * tone;
-  mat3 m = mat3(instanceMatrix);
-  vBlossomFace = normalize(m * (normal / vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2]))));
+  // The flowers hang by their face's normal in the world, where surface detail takes the model's.
+  if (vBlossom.r > 0.0) {
+    mat3 m = mat3(instanceMatrix);
+    vFaceNormal = normalize(m * (normal / vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2]))));
+  }
 }
 #endif
 `
@@ -294,8 +296,8 @@ export const TREE_BLOSSOM = /* glsl */ `
 #ifdef WEATHER_TREE
 if (vBlossom.r > 0.0) {
   // Across the face and down it, in cells, every other column half a cell lower.
-  vec3 across = normalize(vec3(-vBlossomFace.z, 0.0, vBlossomFace.x + 1e-4));
-  vec2 q = vec2(dot(vWeatherWorld, across), dot(vWeatherWorld, cross(across, vBlossomFace))) / vec2(${num(TASSEL.cell[0])}, ${num(TASSEL.cell[1])});
+  vec3 across = normalize(vec3(-vFaceNormal.z, 0.0, vFaceNormal.x + 1e-4));
+  vec2 q = vec2(dot(vWeatherWorld, across), dot(vWeatherWorld, cross(across, vFaceNormal))) / vec2(${num(TASSEL.cell[0])}, ${num(TASSEL.cell[1])});
   q.y += 0.5 * mod(floor(q.x), 2.0);
   vec2 cell = floor(q);
   vec2 from = (0.5 + 0.5 * vec2(weatherLattice(cell), weatherLattice(cell + vec2(0.0, 977.0)))) * (1.0 - vec2(${num(TASSEL.share[0])}, ${num(TASSEL.share[1])}));

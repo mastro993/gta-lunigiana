@@ -97,8 +97,8 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   `src/render/sky/__tests__/season.test.ts` (the tree and floor shaders' season against a mirror of
   their GLSL: in leaf as the sight lines have it every day at every height, each kind's summer
   colour, the fresh green, the autumn colours face by face, the hop-hornbeam's 13 days later and
-  the alder's green, the chestnut's and the robinia's blossom and how much of a face it covers, the oak's dead
-  leaves, the tint, the floor, the drought by exposure and the evergreens' bow under heavy snow;
+  the alder's green, the chestnut's and the robinia's blossom and how much of a face it covers, the
+  oak's dead leaves, the tint, the floor, the drought by exposure and the evergreens' bow under heavy snow;
   `surface.test.ts` a crown's snow on a south face and a north one as the ground's),
   `tree-species.test.ts` (each tree's phase height and face from its 20 m square; the site shapes'
   slope lean, flattening and edge lean), `tree-shape.test.ts` (each wood's tree's edge against a

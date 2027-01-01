@@ -109,8 +109,8 @@ A crown's flowers are drawn in the tree variant's fragment stage (`TREE_BLOSSOM`
 `src/render/sky/season.ts`), before surface detail, so its clumps, the wet and the snow lie over them.
 
 - The vertex stage decides which faces are in flower ([Flowering](../weather/leaves.md#flowering)) and
-  hands each its flowers' colour (`vBlossom`, black for none) and its normal in the world
-  (`vBlossomFace`), flat over the face. The vertex colour stays the leaves'.
+  hands each its flowers' colour (`vBlossom`, black for none) and its normal in the world (in
+  `vFaceNormal`), flat over the face. The vertex colour stays the leaves'.
 - The fragment stage lays a grid across the face and down it and hangs one tassel in each cell
   (`TASSEL`). A threshold on the leaf clumps' noise, tried first, gathered the flowers into patches like
   camouflage.
@@ -118,6 +118,12 @@ A crown's flowers are drawn in the tree variant's fragment stage (`TREE_BLOSSOM`
   moved seven texels took 99% of its flowers' texels with it, and a scroll changed at most 2 of 7,000.
 - Out of flower the frame is the one without it, texel for texel (20 April, 25 July and 28 October at
   Mezzana and in the wood at (−1300, 8700), 2027-01-01).
+- The flowers do not fade as the view zooms out, as surface detail's marks do: faded to their mean they would
+  be the flat pale faces they replace. A tassel is 1.25 texels wide from a fast car at 1920 × 1080 and
+  0.83 at 1280 × 720.
+- Cost (2027-01-01, Radeon RX 9070 XT, Edge, 1920 × 1080, the median of 24 pairs or more against the
+  shader without them): +0.05 ms of GPU time a frame at Mezzana and +0.2 ms in the wood, whose millions of
+  tree vertices each work out their face's flowers, in flower or not.
 
 ### Rivers, lakes and the sea
 

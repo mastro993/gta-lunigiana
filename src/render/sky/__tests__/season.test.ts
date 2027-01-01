@@ -109,7 +109,7 @@ const LINES = {
     "#endif",
   ],
   treeColour: [
-    "vBlossom = vBlossomFace = vec3(0.0);",
+    "vBlossom = vec3(0.0);",
     "#if defined( USE_INSTANCING_COLOR ) && defined( USE_COLOR )",
     "{",
     "vec3 c = color, blossom = vec3(0.0);",
@@ -139,17 +139,19 @@ const LINES = {
     `vec3 tone = tint < 0.5 ? mix(${RGB_AT}, ${RGB_AT}, 2.0 * tint) : mix(${RGB_AT}, ${RGB_AT}, 2.0 * tint - 1.0);`,
     "vColor.rgb = c * tone;",
     "vBlossom = blossom * tone;",
+    "if (vBlossom.r > 0.0) {",
     "mat3 m = mat3(instanceMatrix);",
-    "vBlossomFace = normalize(m * (normal / vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2]))));",
+    "vFaceNormal = normalize(m * (normal / vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2]))));",
+    "}",
     "}",
     "#endif",
   ],
-  blossomPars: ["flat varying vec3 vBlossom;", "flat varying vec3 vBlossomFace;"],
+  blossomPars: ["flat varying vec3 vBlossom;"],
   blossom: [
     "#ifdef WEATHER_TREE",
     "if (vBlossom.r > 0.0) {",
-    "vec3 across = normalize(vec3(-vBlossomFace.z, 0.0, vBlossomFace.x + 1e-4));",
-    "vec2 q = vec2(dot(vWeatherWorld, across), dot(vWeatherWorld, cross(across, vBlossomFace))) / vec2(@, @);",
+    "vec3 across = normalize(vec3(-vFaceNormal.z, 0.0, vFaceNormal.x + 1e-4));",
+    "vec2 q = vec2(dot(vWeatherWorld, across), dot(vWeatherWorld, cross(across, vFaceNormal))) / vec2(@, @);",
     "q.y += 0.5 * mod(floor(q.x), 2.0);",
     "vec2 cell = floor(q);",
     "vec2 from = (0.5 + 0.5 * vec2(weatherLattice(cell), weatherLattice(cell + vec2(0.0, 977.0)))) * (1.0 - vec2(@, @));",
@@ -649,9 +651,33 @@ test("the tree shader's blossom: no face of a chestnut, from the smallest crown 
   // What the flowers' places read: the face, the rest pose, and no uniform.
   assert.deepEqual([...new Set(TREE_BLOSSOM.match(/\b(?:[uv][A-Z]\w*|gl_\w+)/g))].toSorted(), [
     "vBlossom",
-    "vBlossomFace",
+    "vFaceNormal",
     "vWeatherWorld",
   ])
+  // That point is the vertex as the season left it, taken before the wind moves it.
+  const shader = {
+    vertexShader: ShaderLib.lambert.vertexShader,
+    fragmentShader: ShaderLib.lambert.fragmentShader,
+    uniforms: {},
+  }
+  patchShader(shader, "tree")
+  const v = shader.vertexShader,
+    order = [
+      TREE_SEASON_SHAPE,
+      "vec3 weatherRest = transformed;",
+      "transformed += vec3(",
+      "vec4 weatherAt = vec4(weatherRest, 1.0);",
+      "vWeatherWorld = (modelMatrix * weatherAt).xyz;",
+    ].map((line) => {
+      assert.equal(v.split(line).length - 1, 1, line)
+      return v.indexOf(line)
+    })
+  assert.deepEqual(
+    order,
+    order.toSorted((a, b) => a - b),
+  )
+  // The face's own normal first, which a face in flower overrides with the world's.
+  assert.ok(v.indexOf("vFaceNormal = normal;") < v.indexOf(TREE_SEASON_COLOUR))
   const site = (flat: number) =>
     ({
       kind: "chestnut",
