@@ -12,7 +12,6 @@ test("trees: Lunigiana's stand where the canopy lets their kind, clear of every 
 })
 
 test("trees: Cesena's and the L's stand where the canopy lets their kind, clear of every feature, and every treetop in the play area has its tree", (t) => {
-  // Cesena's canopy is all flat: no treetop.
-  assertTrees("Cesena", wholeMap("cesena"), 5_000, 0)
+  assertTrees("Cesena", wholeMap("cesena"), 1_000_000, 500_000)
   for (const [name, url] of builtTestMaps(t)) assertTrees(name, readWholeMap(url), 100_000, 10_000)
 })

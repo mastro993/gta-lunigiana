@@ -22,7 +22,7 @@ import { join } from "node:path"
 import { parseArgs } from "node:util"
 
 import { type LidarSheet, pickSheets, pickedThenListed } from "./canopy-picks.ts"
-import { CANOPY_DIR, PIXEL, readCanopy } from "./canopy.ts"
+import { canopyDir, PIXEL, readCanopy } from "./canopy.ts"
 import { WFS_PAD, askInside, lidarLicence, parseGml, parseLidarGfi, wfsUrl } from "./cartoteca.ts"
 import { gaussBoagaToLatLon, latLonToGaussBoaga } from "./crs.ts"
 import { canopyTiles, lackingPixels } from "./fetch-canopy.ts"
@@ -46,7 +46,7 @@ const tiles = canopyTiles(part.rects, REGION.bounds).flatMap(({ i, j, rect }) =>
     i,
     j,
     rect,
-    readCanopy(join(import.meta.dirname, "../..", CANOPY_DIR), i, j),
+    readCanopy(join(import.meta.dirname, "../..", canopyDir(REGION)), i, j),
   )
   return gaps.includes(1) ? [{ i, j, rect, gaps }] : []
 })

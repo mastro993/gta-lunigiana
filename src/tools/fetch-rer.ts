@@ -1,9 +1,21 @@
+// Downloads Cesena's terrain and canopy into data/raw/cesena, recorded in the lock for `pnpm
+// pin-raw` (`raw-lock.ts`). Run: pnpm fetch-rer --region cesena, or `pnpm fetch-rer --region cesena
+// canopy` for the canopy alone.
+// - dtm.tif, source.json: Regione Emilia-Romagna's DTM 5x5 (CC BY 4.0) over the map's box, mosaicked,
+//   and the requests it came from.
+// - canopy/<i>_<j>.bin: the pinned canopy, a file a 2 km map tile (`canopy.ts`, `fetch-canopy.ts`),
+//   from Meta and WRI's CHMv2 (CC BY 4.0), the only canopy model published there. A pixel a file holds
+//   stays as it is: to fetch a tile again, delete its file first.
 import { createHash } from "node:crypto"
 import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
+import { parseArgs } from "node:util"
 
 import { fromArrayBuffer, writeArrayBuffer } from "geotiff"
 
+import { chmv2 } from "./canopy-sources.ts"
+import { canopyDir } from "./canopy.ts"
+import { canopyTiles, fetchCanopy } from "./fetch-canopy.ts"
 import { BOUNDS, fromLocal } from "./geometry.ts"
 import { request as netRequest } from "./net.ts"
 import { fetchedToday, recordSource } from "./raw-lock.ts"
@@ -93,8 +105,9 @@ const sourceRequest = async (url: string): Promise<Response> => {
   return response
 }
 
-const main = async (): Promise<void> => {
-  if (REGION.id !== "cesena") throw new Error("fetch-rer requires --region cesena")
+const ROOT = join(import.meta.dirname, "../..")
+
+const fetchDtm = async (): Promise<void> => {
   const metadata: unknown = await (await sourceRequest(metadataUrl)).json()
   if (
     typeof metadata !== "object" ||
@@ -171,7 +184,7 @@ const main = async (): Promise<void> => {
       ModelTiepoint: [0, 0, 0, west, north, 0],
     }),
   )
-  const dir = join(import.meta.dirname, "../../data/raw/cesena")
+  const dir = join(ROOT, "data/raw/cesena")
   const dtmPath = join(dir, "dtm.tif")
   const sourcePath = join(dir, "source.json")
   mkdirSync(dir, { recursive: true })
@@ -195,4 +208,20 @@ const main = async (): Promise<void> => {
   console.log(`Pinned Cesena DTM mosaic: ${raster.length} bytes`)
 }
 
-if (import.meta.main) await main()
+if (import.meta.main) {
+  const { positionals } = parseArgs({
+    allowPositionals: true,
+    options: { region: { type: "string" } },
+    strict: true,
+  })
+  const [stage] = positionals
+  if (REGION.id !== "cesena" || positionals.length > 1 || (stage ?? "canopy") !== "canopy")
+    throw new Error("usage: fetch-rer --region cesena [canopy]")
+  if (stage === undefined) await fetchDtm()
+  const tiles = canopyTiles(
+    REGION.parts.flatMap((p) => p.rects),
+    REGION.bounds,
+  )
+  const left = await fetchCanopy(tiles, [chmv2], join(ROOT, canopyDir(REGION)))
+  if (left > 0) throw new Error(`canopy: ${left} tiles lack pixels CHMv2 should measure`)
+}

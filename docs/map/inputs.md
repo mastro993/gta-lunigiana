@@ -203,7 +203,8 @@ The inputs in `data/raw` are:
     Regione Toscana's 2021 surface model (`DSM_autocorrelazione_2021`, the elements the part's
     manifest lists under `canopy`) less the terrain the tile's `dtm` file holds, then Regione
     Toscana's LiDAR surveys' surface models of 2010–12 the manifest lists under `canopyLidar`, each
-    less its own terrain, then Meta and WRI's CHMv2; under 1 m, or a pit, is 0. A part's fetch adds
+    less its own terrain, then Meta and WRI's CHMv2; under 1.5 m (1 m in the files pinned
+    before 2027), or a pit, is 0. A part's fetch adds
     the pixels its tiles' files lack and keeps every pixel another part's fetch wrote.
   - `ucs/<part>.json.gz`: the land cover 1:10 000 (2019) polygons the build uses (quarries, bare
     rock, sparse vegetation, pastures, heath, the rivers' gravel, water bodies, and broadleaf,
@@ -237,6 +238,10 @@ The inputs in `data/raw` are:
   - `isobaths.json.gz`: the sea floor's isobaths (P.T.A.M.C. - C01 Batimetrie, a line every metre of
     depth from the multibeam surveys of 2010–2019) whose boxes meet the part's grown by 1,500 m,
     each line's id, depth and points, in EPSG:25832; empty inland.
+- `cesena/`: Cesena's terrain and canopy, written by `pnpm fetch-rer --region cesena`
+  (`src/tools/fetch-rer.ts`): `dtm.tif`, Emilia-Romagna's DTM 5x5 over the map's box, with its
+  requests in `source.json`, and `canopy/<i>_<j>.bin`, a file for each of its 255 tiles, in the form
+  of `rt/canopy`'s, from CHMv2 alone.
 - `istat/<region>.json.gz`: the census sections of 2011 with homes in the boxes of the region's parts
   (729 of Liguria's for Lunigiana, 2,314 of Emilia-Romagna's for Cesena), written by `pnpm
   fetch-istat --region <region>` (`src/tools/fetch-istat.ts`, which needs `unzip`): each section's

@@ -64,18 +64,18 @@ const over =
   (x: number, y: number): number =>
     rise(Math.floor(x), Math.floor(y))
 
-test("a pixel's canopy is the highest of its four 1 m cells over the terrain, a pit or anything under 1 m none, and no data no canopy", () => {
+test("a pixel's canopy is the highest of its four 1 m cells over the terrain, a pit or anything under 1.5 m none, and no data no canopy", () => {
   // Tile (0, 0)'s first five pixels along its south row: x 0–10, y 0–2.
   const rises: Record<string, number> = {
     // Pixel 0: one cell 7.3 m up, its others 2 m.
     "1,1": 7.3,
-    // Pixel 1: a pit 4 m deep, its others 0.5 m.
+    // Pixel 1: a pit 4 m deep, its others 0.5 m; pixel 2, all 1.4 m.
     "2,0": -4,
     // Pixel 3: 127.6 m, past the tallest step.
     "6,0": 127.6,
   }
   const rise = (x: number, y: number) =>
-    rises[`${x},${y}`] ?? (x < 2 ? 2 : x < 4 ? 0.5 : x < 6 ? 0.9 : x < 8 ? 3 : Number.NaN)
+    rises[`${x},${y}`] ?? (x < 2 ? 2 : x < 4 ? 0.5 : x < 6 ? 1.4 : x < 8 ? 3 : Number.NaN)
   const { cells, added } = tileCanopy(0, 0, [0, 0, 10, 2], undefined, over(rise))
   assert.deepEqual(Array.from(cells.subarray(0, 6)), [14, 0, 0, 254, NO_CANOPY, NO_CANOPY])
   assert.equal(added, 4)

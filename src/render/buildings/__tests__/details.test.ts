@@ -7,6 +7,7 @@ import { placeAt } from "../../../sim/map/tiles.ts"
 import { buildingsIn } from "../../../sim/map/vectors.ts"
 import { terrainY } from "../../ground.ts"
 import { PALETTE } from "../../palette.ts"
+import { chimneysOf } from "../chimneys.ts"
 import { churchFrontOf } from "../church-front.ts"
 import { columnsOf, doorEdge, storeysOf } from "../facades.ts"
 import { lookOf, topOf } from "../recipes.ts"
@@ -232,6 +233,14 @@ test("most borgo houses have one chimney, over the ridge and inside the walls, u
       if (tops.length > 0) smoking++
       for (const { x, y, h } of tops)
         assert.ok(pointInRing(x, y, b.outer) && h > topOf(b) + 0.6 && h < topOf(b) + 1)
+      // The caps are drawn where `chimneysOf` says, which the smoke rises from.
+      const chimneys = chimneysOf(b, lookOf(b))
+      for (const { x, y, h } of tops)
+        assert.ok(chimneys.some((c) => Math.hypot(x - c.x, y - c.y) < 0.6 && h <= c.top + 1e-6))
+      for (const c of chimneys)
+        assert.ok(
+          tops.some(({ x, y, h }) => Math.hypot(x - c.x, y - c.y) < 0.6 && h > c.top - 1e-6),
+        )
       assert.equal(caps({ ...b, annexOf: 1000 }).length, 0)
     }
   assert.ok(smoking > 335 && smoking < 435, `${smoking} of 500`)
