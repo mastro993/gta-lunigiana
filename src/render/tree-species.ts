@@ -67,8 +67,9 @@ const SHELTERED = 1 / 3
  * How much of a drought the tree of `kind` shows, 0 to 1, its ground at `z` m a.s.l. facing `north`
  * (`TreeSite.north`), standing in a wood or alone: the lower the more (`LOW`), and out of a wood or
  * on a south face all of it, in a wood elsewhere `SHELTERED`. An olive or a holm oak, made for dry
- * summers, shows `SHELTERED` wherever it stands; a poplar or a willow stands on a bank and drinks
- * from the stream: none.
+ * summers, shows `SHELTERED` wherever it stands; a poplar or a willow drinks from its stream or the
+ * valley floor's ground water: none, the few Cesena has on the hills and in the towns too (an
+ * approximation).
  */
 export const exposureOf = (z: number, north: number, kind: TreeKind, wood: boolean): number => {
   if (kind === "poplar" || kind === "willow") return 0

@@ -178,8 +178,8 @@ conifers, 5% chestnuts, 2% robinias and 2% poplars (1 tree in 20 counted).
   A terrace's oak wood has too many poplars, and a poplar plantation, which that land use maps (55
   ha), is not drawn as one.
 - **The banks**: 58% of the trees on a bank (`BED`, the reach of the riparian kinds above) are the
-  river beds' poplars, willows, robinias and the like, in a wood or out of one; the others keep
-  their ground's. The alder, rare on the Savio below the mountains, is left out.
+  river beds' poplars, willows, robinias and the like, in a broadleaf or mixed wood or out of one;
+  the others, and a conifer wood's trees, keep their ground's. The alder, rare on the Savio below the mountains, is left out.
 - **The conifer woods**: under 50 m the coast's pinewoods, 87% pines; above it the hills'
   plantations, mostly black pine, which draws as the conifers' cone.
 - **Out of the woods**: a tree is a pine at 14%, a poplar at 10%, an oak at 9% and else the rest of
