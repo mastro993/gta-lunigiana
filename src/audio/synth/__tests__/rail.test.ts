@@ -77,14 +77,15 @@ test("a train backing up clacks over the joints behind it; one too slow to clack
   )
 })
 
-test("a train's brakes squeal on every stop, braking harder than a tenth of the emergency rate below 6 m/s, not coasting", () => {
+test("a train's brakes squeal on every stop, braking harder than a tenth of the emergency rate over the last metres, below 3 m/s, not coasting", () => {
   const squeal = (speed: number, brake: number) => brakesTargets({ kind: "brakes", speed, brake })
-  assert.ok(squeal(2, 0.6) > 0.9)
-  assert.equal(squeal(2, 0.05), 0)
-  assert.equal(squeal(10, 1), 0)
+  assert.equal(squeal(1, 0.6), 1)
+  assert.equal(squeal(1, 0.05), 0)
+  // Regression: it opened from 6 m/s, and an AI train's stop squealed for 19 s.
+  assert.equal(squeal(3, 1), 0)
   assert.equal(squeal(0, 1), 0)
-  assert.ok(squeal(4, 0.3) < squeal(2, 0.6))
-  assert.ok(brakesQuiet({ kind: "brakes", speed: 2, brake: 0.6 }) < 1)
+  assert.ok(squeal(2, 0.3) > 0 && squeal(2, 0.3) < squeal(1, 0.3))
+  assert.ok(brakesQuiet({ kind: "brakes", speed: 1, brake: 0.6 }) < 1e-9)
   assert.ok(Number.isFinite(brakesQuiet({ kind: "brakes", speed: 10, brake: 1 })))
 })
 

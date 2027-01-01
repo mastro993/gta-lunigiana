@@ -29,8 +29,8 @@ Sounds of the player's own car are heard from inside it:
 
 In a train's cab, the player's own train is heard as a car's own engine is from its seat, at its own
 levels at the ears (`OWN_TRAIN_DB` in `levels.ts`, TUNED): its power pack under the cab's car 66
-dB(A) at its rated revs under full power, its wheels 72 at 130 km/h, its brakes and a curve's squeal
-64 (the squeal TUNED by ear), each through the mix's compression with no loss within half the cab's
+dB(A) at its rated revs under full power, its wheels 72 at 130 km/h, a curve's squeal 64 and
+its brakes 52 (both TUNED by ear), each through the mix's compression with no loss within half the cab's
 car of the ears, falling off with distance down
 the train past that (the far pack 43 m back 13 dB under), panned from where it is, Doppler-free, with
 nothing in the way and no ground effect, and dulled by the cab's 1.2 kHz lowpass (the engine voices
