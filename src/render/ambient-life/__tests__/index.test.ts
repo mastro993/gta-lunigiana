@@ -17,6 +17,7 @@ import { airAt } from "../../../sim/sky/climate.ts"
 import { VIEW_REACH } from "../../../sim/view.ts"
 import { DRAW_ORDER } from "../../order.ts"
 import { residentAround } from "../../testing.ts"
+import { CHIMNEY_REACH } from "../chimney-smoke.ts"
 import { AmbientLife } from "../index.ts"
 
 /** UTC second of `hour` (Rome time) on `month`/`day` 2026. */
@@ -28,8 +29,13 @@ const CALM = { precip: 0, wind: 1, windAngle: 0, cloud: 0.2, anomaly: 0 } as con
 /** A chestnut wood (423 m); a meadow at Mezzana (265 m) with no street lamp near. */
 const WOOD = { x: -1300, y: 8700 },
   MEADOW = { x: 600, y: 800 }
+/** Two villages of stone houses. */
+const MONZONE_ALTO = { x: -94, y: -320 },
+  VINCA = { x: 2253, y: -2630 }
 // A leaf reads the ground up to `VIEW_REACH` from the player.
 residentAround([WOOD, MEADOW], VIEW_REACH)
+// And the chimneys' cells reach past it.
+residentAround([MONZONE_ALTO, VINCA], CHIMNEY_REACH + 64)
 
 /** One frame for the player at `spot` at game time `t` and sim time `now`, as `DrawEffects` feeds it. */
 const frame = (life: AmbientLife, spot: { x: number; y: number }, t: number, now: number) =>
@@ -61,6 +67,27 @@ test("off, the ambient life hides and gives off nothing; on, an autumn wood drop
   assert.ok(life.fireflies.count > 30, `${life.fireflies.count} fireflies over the meadow`)
   life.show(false)
   assert.deepEqual([life.leaves.mesh.visible, life.fireflies.points.visible], [false, false])
+})
+
+test("on a January morning chimneys in view of Monzone Alto and Vinca smoke, and none does on 1 July at noon; off, there is none and no work for it", (t) => {
+  const life = new AmbientLife(() => false),
+    gather = t.mock.method(life.chimneys, "gather"),
+    emit = t.mock.method(life.chimneys, "emit")
+  play(life, VINCA, at(1, 10, 8))
+  assert.deepEqual([life.chimneys.mesh.visible, life.chimneys.mesh.count], [false, 0])
+  assert.deepEqual([gather.mock.callCount(), emit.mock.callCount()], [0, 0])
+  // On behind the paused settings: the plumes show at once.
+  life.show(true)
+  assert.ok(life.chimneys.mesh.visible && life.chimneys.mesh.count > 100)
+  life.show(false)
+  assert.deepEqual([life.chimneys.mesh.visible, life.chimneys.mesh.count], [false, 0])
+  life.show(true)
+  for (const spot of [MONZONE_ALTO, VINCA]) {
+    play(life, spot, at(1, 10, 8), 20)
+    assert.ok(life.chimneys.mesh.count > 0, "10 January, 08:00")
+    play(life, spot, at(7, 1, 12), 40)
+    assert.equal(life.chimneys.mesh.count, 0, "1 July, noon")
+  }
 })
 
 test("turned off, both pools empty; turned on behind the paused settings, the fireflies show at once for the last frame's player and time, and the leaves start with play", () => {

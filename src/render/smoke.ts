@@ -55,18 +55,21 @@ const TYRE: PuffLook = { drift: [0.2, 0.6], rise: [0.5, 0.9], life: [1, 2], size
 /** Floats per puff: spawn point (three space), drift and rise (m/s), birth and life (sim s), peak radius (m), yaw. */
 const STRIDE = 10
 
-const shape = paint(new IcosahedronGeometry(1, 0), 0xffffff) // tinted per puff by its instance colour
-// Lit like the people and cars: shaded by the clouds, not snowed on.
-const material = weatherMaterial(
-  new MeshLambertMaterial({
-    vertexColors: true,
-    flatShading: true,
-    transparent: true,
-    opacity: 0.6,
-    depthWrite: false,
-  }),
-  "actor",
-)
+/** A puff's shape, 1 m in radius, white: tinted per puff by its instance colour. */
+export const puffShape = paint(new IcosahedronGeometry(1, 0), 0xffffff)
+/** A smoke's material, letting `1 - opacity` of what is behind it through: lit like the people and cars, shaded by the clouds, not snowed on. All share one program. */
+export const puffMaterial = (opacity: number): MeshLambertMaterial =>
+  weatherMaterial(
+    new MeshLambertMaterial({
+      vertexColors: true,
+      flatShading: true,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+    }),
+    "actor",
+  )
+const material = puffMaterial(0.6)
 const matrix = new Matrix4(),
   at = new Vector3(),
   turn = new Quaternion(),
@@ -86,7 +89,14 @@ export class Smoke {
   /** `oldest`: when every puff is in the air, the oldest gives way to a new one (else the new one is dropped). */
   constructor(random: () => number = Math.random, max = 256, oldest = false) {
     this.random = random
-    this.puffs = new Pool(shape, material, max, STRIDE, DRAW_ORDER.smoke, oldest ? 6 : undefined)
+    this.puffs = new Pool(
+      puffShape,
+      material,
+      max,
+      STRIDE,
+      DRAW_ORDER.smoke,
+      oldest ? 6 : undefined,
+    )
   }
 
   /** The puffs' mesh, for the scene. */
