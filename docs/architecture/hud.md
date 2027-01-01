@@ -147,7 +147,7 @@ sky store `SkyView`, and the dev trains store `TrainView`:
 - The graphics store (`src/hud/graphics.ts`) holds the player's graphics switches and applies them
   (`applyGraphics`: the sky host's Shadows level and its Sun shafts and Lamp beams switches, the
   blob shadows, the post pass's depth effects, water reflections, rain splashes, distance haze and
-  golden hour, the lit materials' `uShine`, the bloom's switch, the trails' Weather detail
+  golden hour, the lit materials' `uShine`, the bloom's switch, the trails' and the cold's Weather detail
   level, the world's ground cover (`World.groundCover`) and the ambient life (`AmbientLife.show`)) at once and on every change. It keeps them in `localStorage` under
   `gta-lunigiana/graphics`: a preset's name while the switches match it, else the switches. No two
   presets set the same switches, so the preset shown is the one the switches

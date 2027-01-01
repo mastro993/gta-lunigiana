@@ -99,7 +99,7 @@ Decisions (the user's, 2026-12-19, issue #224):
 | Lamp beams | At night in rain, snow or fog, headlight cones and street lamps' light show in the air | off | off | on | on |
 | Shine | The sun and moon sparkle on water; lamps and headlights streak on wet roads, squares and puddles; the sun glints on vehicles' bodies | off | on | on | on |
 | Reflections | Banks, bridges and houses mirrored in the water, people, cars and lights in wet roads and squares | off | off | on | on |
-| Weather detail | Off; Low: rain splashes on the ground and snow tracks behind wheels; High: also spray behind cars on wet roads and dust behind them on unpaved ones | Off | Low | High | High |
+| Weather detail | Off; Low: rain splashes on the ground, snow tracks behind wheels and footprints in snow (#339); High: also spray behind cars on wet roads and dust behind them on unpaved ones, and exhaust and breath in cold air (#339) | Off | Low | High | High |
 | Golden hour | Warmer light at sunrise and sunset, bluer at dusk; noon untouched | off | on | on | on |
 | Ground cover | Grass tufts standing in the meadows, pastures, gardens and olive groves, flowers among them in spring and early summer, and stones on scree, bare rock and the rivers' gravel | off | off | on | on |
 | Ambient life | Leaves falling from the broadleaf trees round the player while they drop them in autumn, fireflies blinking over meadows and wood edges on warm early-summer nights, and smoke from the chimneys of lived-in houses on cold days | off | on | on | on |

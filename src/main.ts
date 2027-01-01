@@ -306,6 +306,7 @@ const graphics = makeGraphicsStore({
       shine: SKY_UNIFORMS.uShine,
       bloom: view.bloom,
       trails: effects.trails,
+      cold: effects.cold,
       world,
       life: effects.life,
     })

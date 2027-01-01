@@ -2,12 +2,13 @@
 
 - `DrawEffects` reads the `Skid`, `Explosion` and `Impact` events since the last frame, every vehicle's
   `Damage`, and the `Vehicle`, `Pose`, `Motion` and `Chassis` of every vehicle with the `Weather`
-  and `GameClock` for the trails and the ambient life round the player (below), and feeds the
+  and `GameClock` for the trails, the cold and the ambient life round the player (below), and feeds the
   effects host (`makeEffects` in `src/render/effects.ts`, made in `main.ts`
   beside the registries, passed as the `Effects` service, and `gta.effects` in dev builds). The
-  marks, the smoke, the flames, the crash debris, the falling leaves, the fireflies and the chimneys'
-  smoke age by sim time (`Time.step` plus the render alpha), so they stand still while the game is
-  paused. They are host state for the page's life: nothing loads a save in the browser.
+  marks, the smoke, the flames, the footprints, the exhaust and breath, the crash debris, the falling
+  leaves, the fireflies and the chimneys' smoke age by sim time (`Time.step` plus the render alpha),
+  so they stand still while the game is paused. They are host state for the page's life: nothing
+  loads a save in the browser.
   - Tyre marks (`src/render/marks.ts`): one dynamic mesh for the whole map, a ring buffer of 4,096
     quads, the oldest overwritten first. Each (car, wheel) draws a strip joining its consecutive
     steps; a step without a skid breaks it. Width by model's tread (Panda, 500 and Grande Punto
@@ -51,6 +52,23 @@
     sand 1.5, 2 and 2.5 × how dry and bare it is as dust in the ground's colour (1.5–3 s); none
     from a wheel under water, and no frame throws for more than 0.25 s. Off feeds and shows
     neither; the rings keep what they hold, shown again when the level returns.
+  - The cold (`src/render/cold.ts`, Weather detail; [weather.md](../weather/look.md#weather-detail)):
+    each frame `DrawEffects` hands it the running vehicles and the person nodes within the view's
+    reach of the player, as placed this frame, with the air's temperature at a height (`celsiusAt`),
+    the wind and the snow under a foot (`snowyUnderfoot`, which the footsteps' crunch reads too). An
+    engine runs in traffic or with the player at the wheel, unless its vehicle is a wreck
+    (`wrecked`); a parked car's does not. Trains leave none. From Low, a walker's or a runner's step
+    (`strideOf` in `src/render/people.ts`, the count their drawn legs follow) that comes down where
+    the snow covers half the ground or more stamps one quad, 0.24 × 0.11 of their height, left and
+    right in turn, into a third ring of 4,096 quads in the tyre marks' program, in the slush rut's
+    colour and fading over the marks' 60 s, so a crowd never evicts a tyre mark or a snow track. None
+    wading, lying or at the wheel. At High, in air at 7 °C or colder, an engine puffs from its
+    tailpipe (under the tail on the right; the tractor's stack) 2.5 times a second standing, up to
+    6 on the move, a puff lasting 1.4–2.2 s standing and half that at 8 m/s, unevenly, so behind a
+    fast car a few loose puffs show and no line down the road; none from a pipe under water. A
+    living person puffs one breath from the mouth 0.4 times a second, 0.8 running. Both go into a
+    pool of 256 in the smoke's program, 0.55 opaque, its oldest puff giving way to a new one, and
+    drift on 0.4 of the wind. Off feeds and shows neither.
   - Marks and smoke are lit like the people and cars (the `actor` weather variant: cloud shadows,
     no snow, no wet darkening), so they are not left sunlit under an overcast sky.
   - Pools (`src/render/pool.ts`): the smoke's puffs, the flames, the blasts' pieces, the crash
