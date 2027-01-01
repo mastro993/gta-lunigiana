@@ -36,15 +36,23 @@ import { PAVED_MARK } from "../reflections.ts"
 import { CUT_GLSL, CUT_UNIFORMS } from "../see-through.ts"
 import { THROAT_GLSL, THROAT_UNIFORMS } from "../throats.ts"
 import { SHADE_BEAM, SHADE_PARS, SHADE_UNIFORMS } from "./actor-shade.ts"
+import { BORDER } from "./border.ts"
+import {
+  DETAIL_FRAGMENT,
+  DETAIL_FRAGMENT_PARS,
+  DETAIL_UNIFORMS,
+  DETAIL_VERTEX,
+  DETAIL_VERTEX_PARS,
+} from "./detail.ts"
 import { LAMP_LIGHT, LAMP_PARS, LAMP_UNIFORMS } from "./lamp-light.ts"
 import { PAST_WALLS, WALL_UNIFORMS } from "./lamp-walls.ts"
 import {
-  FLOOR_SEASON,
-  FLOOR_SEASON_PARS,
   SEASON_UNIFORMS,
+  TREE_BLOSSOM,
   TREE_SEASON_COLOUR,
   TREE_SEASON_PARS,
   TREE_SEASON_SHAPE,
+  TREE_VARYINGS,
 } from "./season.ts"
 import {
   ROAD_SHINE,
@@ -64,6 +72,7 @@ import {
   WATER_VERTEX,
   WATER_VERTEX_PARS,
 } from "./water-shader.ts"
+import { WINDOW_FRAGMENT, WINDOW_FRAGMENT_PARS } from "./windows.ts"
 
 /** The surface-weather variants: buildings, terrain, road decals, instanced trees, rivers, and the things that move (people, vehicles, tyre marks, smoke). */
 export const VARIANTS = ["solid", "terrain", "road", "tree", "water", "actor"] as const
@@ -74,19 +83,20 @@ export type Variant = (typeof VARIANTS)[number]
  * What each variant draws, as the GLSL macros it defines: snow and wet ground (`GROUND`), the snow
  * line lower on the terrain's north faces (`ASPECT`), the wood floor's litter out of leaf and the paving,
  * which takes puddles as a road does (`LITTER`), roads half cleared of snow with puddles (`ROAD`), crowns that bend, hold snow on
- * their sides and wear the season (`TREE`), rain rings (`WATER`), and how
+ * their sides and wear the season (`TREE`), rain rings (`WATER`), the windows' reveals and glass
+ * (`WINDOWS`, `render/sky/windows`), and how
  * the see-through cut takes it (`render/see-through`): buildings and trees above the player's feet
  * (`CUT_ABOVE`), the ground above their feet on screen (`CUT_GROUND`); and the terrain not drawn
  * inside the tunnel portals' throats, so their open mouths show their floor (`CLIP_THROATS`,
  * `render/throats`; the ground cover, drawn as the terrain, too). Every variant takes cloud
  * shadows; actors (people, vehicles, tyre marks, smoke) take no other weather: a person crossing the
  * snow line stays dressed, the clouds shade everything the sun lights, and the cut never hides an
- * actor. The water, the roads, the terrain's paving and the actors shine (`SHINE`, `render/sky/shine`), the actors by
- * their material's gloss, which only the vehicles' bodies have. An opaque actor writes an alpha of
+ * actor. The water, the roads, the terrain's paving, the windows' glass and the actors shine (`SHINE`,
+ * `render/sky/shine`), the actors by their material's gloss, which only the vehicles' bodies have. An opaque actor writes an alpha of
  * `ACTOR_ALPHA` (`ACTOR`), so the post pass's rain splashes leave the things that move.
  */
 const DEFINES = {
-  solid: ["WEATHER_GROUND", "CUT_ABOVE"],
+  solid: ["WEATHER_GROUND", "WEATHER_WINDOWS", "CUT_ABOVE"],
   terrain: ["WEATHER_GROUND", "WEATHER_ASPECT", "WEATHER_LITTER", "CUT_GROUND", "CLIP_THROATS"],
   road: ["WEATHER_GROUND", "WEATHER_ROAD", "CUT_GROUND"],
   tree: ["WEATHER_GROUND", "WEATHER_TREE", "CUT_ABOVE"],
@@ -233,12 +243,14 @@ export const TRUNK_GLSL = /* glsl */ `
 `
 
 const VERTEX_PARS = /* glsl */ `
+#ifdef WEATHER_GROUND
+${DETAIL_VERTEX_PARS}
+#endif
 #ifdef WEATHER_WATER
 ${WATER_VERTEX_PARS}
 #endif
 #ifdef WEATHER_TREE
-varying float vCanopy;
-varying float vTreeNorth;
+${TREE_VARYINGS}
 uniform float uSway;
 uniform float uSwayLean;
 uniform float uTexelsPerMetre;
@@ -249,7 +261,7 @@ attribute float bend;
 ${TREE_SEASON_PARS}
 #endif
 #ifdef WEATHER_LITTER
-${FLOOR_SEASON_PARS}
+${BORDER.vertexPars}
 #endif
 `
 
@@ -268,6 +280,9 @@ ${FLOOR_SEASON_PARS}
  * turns the front swings round the player. The shadow pass draws the rest pose.
  */
 const VERTEX_SWAY = /* glsl */ `
+#ifdef WEATHER_GROUND
+${DETAIL_VERTEX}
+#endif
 #ifdef WEATHER_WATER
 ${WATER_VERTEX}
 #endif
@@ -277,7 +292,7 @@ ${TREE_SEASON_SHAPE}
 ${TREE_SEASON_COLOUR}
 #endif
 #ifdef WEATHER_LITTER
-${FLOOR_SEASON}
+${BORDER.vertex}
 #endif
 vec3 weatherRest = transformed;
 #ifdef WEATHER_TREE
@@ -328,11 +343,13 @@ uniform vec3 uSkyColour;
 uniform float uTime;
 uniform float uRipples;
 #ifdef WEATHER_TREE
-varying float vCanopy;
-varying float vTreeNorth;
+${TREE_VARYINGS}
 #endif
 #ifdef WEATHER_WATER
 ${WATER_FRAGMENT_PARS}
+#endif
+#ifdef WEATHER_GROUND
+${DETAIL_FRAGMENT_PARS}
 #endif
 #define WEATHER_FEATHER ${num(FEATHER)}
 #define WEATHER_MELT ${num(MELT_BAND)}
@@ -343,7 +360,8 @@ ${WATER_FRAGMENT_PARS}
 #define PAVED 1.0
 #elif defined( WEATHER_LITTER )
 varying float vPaved;
-#define PAVED vPaved
+#define PAVED groundPaved
+${BORDER.fragmentPars}
 #endif
 #if defined( CUT_ABOVE ) || defined( CUT_GROUND )
 ${CUT_GLSL}
@@ -370,10 +388,16 @@ ${SHINE_PARS}
 const fragmentSurface = (): string => /* glsl */ `
 vec3 weatherNormal = transformNormalByInverseViewMatrix(normal, viewMatrix);
 vec2 weatherMap = vec2(vWeatherWorld.x, -vWeatherWorld.z);
+#ifdef WEATHER_WINDOWS
+${WINDOW_FRAGMENT}
+#endif
 #ifdef PAVED
 float pavingMirror = 0.0;
 #endif
+${TREE_BLOSSOM}
 #ifdef WEATHER_GROUND
+${BORDER.fragment}
+${DETAIL_FRAGMENT}
 {
   // On the terrain the snow line stands lower on north faces (three z is south), as the sim's groundAt has it, and a crown
   // takes its own ground's face (render/sky/season's treeNorth) at its own height; roads, decks and roofs take the level line,
@@ -473,6 +497,7 @@ export const patchShader = (
     LAMP_UNIFORMS,
     WALL_UNIFORMS,
     SHADE_UNIFORMS,
+    DETAIL_UNIFORMS,
     own,
   )
   const defines =
@@ -508,7 +533,7 @@ export const patchShader = (
   fragment = replaceOnce(
     fragment,
     "#include <lights_lambert_pars_fragment>",
-    `#include <lights_lambert_pars_fragment>\n${SHINE_DIRECT}`,
+    `#include <lights_lambert_pars_fragment>\n${SHINE_DIRECT}\n#ifdef WEATHER_WINDOWS\n${WINDOW_FRAGMENT_PARS}\n#endif`,
   )
   // The cloud takes only the sun's (or moon's) light: the sky, headlights and street lamps still reach the ground under it.
   let lights = replaceOnce(

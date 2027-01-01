@@ -175,7 +175,7 @@ buildings out of use add none ([Buildings](render-buildings.md)). A shop's windo
 sign adds a pane before its board, its stripe and its cross, each in that part's own colour. Each
 lantern adds its glass. One glow mesh per chunk, unlit (`glowMaterial`, reading `uLamps`,
 `uAmbient` and `uExposure`), casting no shadow. By day the
-panes are not drawn at all (under `uLamps` 0.02), so the windows keep their settled daytime look;
+panes are not drawn at all (under `uLamps` 0.02), so the windows keep their [look by day](render-surface.md#windows-by-day);
 lit, their colour is divided by the exposure, so a window shines as bright at dusk as at
 midnight. Each lamp's lantern adds 6 glass quads.
 

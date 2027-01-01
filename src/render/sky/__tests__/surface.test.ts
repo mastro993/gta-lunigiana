@@ -62,6 +62,7 @@ import {
   weatherMaterial,
 } from "../surface.ts"
 import { SKY_UNIFORMS } from "../uniforms.ts"
+import { lattice } from "./lattice.ts"
 
 /** A fresh copy of three's Lambert program source, as `onBeforeCompile` receives it. */
 const lambert = () => ({
@@ -153,6 +154,7 @@ test("patchShader rewrites three's Lambert program at each anchor exactly once, 
     )
     assert.equal(shader.uniforms.uThroats, THROAT_UNIFORMS.uThroats, "the shared cells")
     assert.equal(f.includes("#define WEATHER_ROAD"), variant === "road")
+    assert.equal(f.includes("#define WEATHER_WINDOWS"), variant === "solid", `${variant}: windows`)
     assert.equal(v.includes("#define WEATHER_TREE"), variant === "tree")
     assert.equal(f.includes("#define WEATHER_WATER"), variant === "water")
     // After three's opaque alpha of 1: the water's 1 less its mirror share, an opaque actor's 2 (the splashes leave it).
@@ -236,12 +238,12 @@ test("each world material is its own weather variant with its own program key, o
   )
 })
 
-test("the water, the roads, the terrain's paving and the actors shine through one wrap of three's direct-light step, every night light's and, but on the roads and paving, the key light's; buildings and trees stay plain Lambert", () => {
+test("the water, the roads, the terrain's paving, the windows' glass and the actors shine through one wrap of three's direct-light step, every night light's and, but on the roads and paving, the key light's; the trees stay plain Lambert, and the buildings all but their glass", () => {
   for (const variant of VARIANTS) {
     const shader = lambert()
     patchShader(shader, variant)
     const f = shader.fragmentShader,
-      shines = ["water", "road", "terrain", "actor"].includes(variant)
+      shines = ["water", "road", "terrain", "solid", "actor"].includes(variant)
     assert.equal(f.includes("#define SHINE\n"), shines, `${variant}: shines`)
     const pars = f.indexOf("#include <lights_lambert_pars_fragment>"),
       wrap = f.indexOf("#define RE_Direct RE_Direct_Shine")
@@ -262,7 +264,7 @@ test("the water, the roads, the terrain's paving and the actors shine through on
       assert.equal(
         f.includes("#define SHINE_KEY 0.0\n"),
         variant === "road" || variant === "terrain",
-        `${variant}: the sun and the moon glint on the water and the vehicles, not on the roads or paving`,
+        `${variant}: the sun and the moon glint on the water, the glass and the vehicles, not on the roads or paving`,
       )
   }
 })
@@ -290,7 +292,7 @@ test("the vehicles' bodies shine on the actors' program by their material's own 
   }
 })
 
-/** The GLSL's lattice hash and value noise, verbatim: `lattice` and `mirror`'s noise copy them line for line. */
+/** The GLSL's lattice hash and value noise, verbatim: `lattice` (./lattice.ts) and `mirror`'s noise copy them line for line. */
 const NOISE_GLSL = [
   `float weatherLattice(vec2 c) {
   uvec2 u = uvec2(ivec2(c));
@@ -307,14 +309,6 @@ const NOISE_GLSL = [
   return mix(mix(weatherLattice(i), weatherLattice(i + vec2(1.0, 0.0)), s.x), mix(weatherLattice(i + vec2(0.0, 1.0)), weatherLattice(i + vec2(1.0, 1.0)), s.x), s.y);
 }`,
 ] as const
-
-/** `weatherLattice` (NOISE_GLSL) in JS: `ivec2` → `uvec2` is the two's complement Math.imul works in, `>>` on a `uint` is `>>>`. */
-const lattice = (i: number, j: number): number => {
-  let h = Math.imul(i, 0x27d4eb2d) ^ Math.imul(j, 0x165667b1)
-  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b)
-  h ^= h >>> 13
-  return (h >>> 0) / 2147483648 - 1
-}
 
 /** The terrain's snow cover and wetness at three point (x, y, z), mirrored from its GLSL with the constants read out of it. */
 const mirror = (() => {

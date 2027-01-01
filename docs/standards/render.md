@@ -44,6 +44,9 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
     end.
   - **Vehicle lamps** (2026-12-31): tail lamps brighten while the driver brakes, by day too, and a
     traffic vehicle's indicators blink before it turns.
+  - **Windows by day** (2027-01-01): a shadow one texel wide under each window's head and down the
+    jamb toward the sun, and the sky's colour in its glass in slanted streaks, at every preset; homes'
+    shutters stay shut by day.
   - **Night** (2026-12-28): the towns glow; every street lamp in view lights its street and the
     house fronts in amber, under dark roofs, the pedestrian streets of the historic centres too,
     its light ending at the houses with a hard edge, and people, animals, cars and trains cast
@@ -53,6 +56,8 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
     leaf-out, autumn colour and leaf fall, with no model or draw call of its own; the robinia
     flowers white in May as the chestnut flowers in June. The hazel, a bush under the measured
     canopy, stays drawn as the rest of the broadleaf.
+  - **Ragged borders** (2027-01-01, on every preset): two land covers meet along a ragged line, up
+    to 1 m either side of their cells' edge; stripes, terraces, wet sand and bare rock keep theirs.
   - **Graphics presets** (2026-12-14, [the spec](../specs/graphics-quality.md)): Low, Medium, High
     and Ultra presets and a switch per effect in Settings, Medium at a touch screen's first launch
     and High elsewhere, never lowered by the game itself. The effects by level:
@@ -65,10 +70,13 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
     - **At Medium, High and Ultra**: ground far behind a crest fades toward the sky's colour
       (distance haze); the frame warms with the sun low and turns bluer at dusk, noon and night
       untouched (golden hour); the sun, the moon and the night lights glint in two hard steps on
-      the water, which sparkles, and on road vehicles' bodies, never on trains, while street lamps
+      the water, which sparkles, on road vehicles' bodies, never on trains, and, the sun alone,
+      in the windows' glass by day, while street lamps
       and headlights streak on wet roads and squares toward the camera (shine); and lamps, lit
       windows, headlights, signal lamps, fire and bolts spill their light past full brightness into
-      the texels round them, stepping texel by texel (bloom).
+      the texels round them, stepping texel by texel (bloom). Roofs show their tile rows, bare
+      stone its courses, plaster its worn patches, roads and ground their grain and crowns their
+      leaf clumps, in hard steps of the face's own colour (surface detail; 2027-01-01).
     - **At High and Ultra**: trunks, houses and ridges leave dark streaks in the sunlit valley fog
       and hill cloud (sun shafts, which need Shadows on); at night in rain, snow or fog a cone of
       light shows ahead of each headlight and under each street lamp (lamp beams); banks, bridges,
@@ -91,7 +99,8 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
     - **Weather detail**, a level of its own (Off at Low, Low at Medium, High at High and Ultra):
       from Low, rain splashes as pale texels on the ground and roofs that change 3 times a second
       and hold still under reduced motion, and wheels leave tracks in the snow; at High, cars also
-      throw pale spray on wet roads and dust on dry unpaved ones.
+      throw pale spray on wet roads and dust on dry unpaved ones. Since 2027-01-01 (#339), from Low
+      people leave footprints in snow; at High exhaust and breath show in cold air.
 - **Axes**: Three.js world axes are (east, up, −north), so the map point (x, y) at height h is
   (x, h, −y).
 - **Streaming**: a chunk build keeps giving the same result as cutting the same area from a

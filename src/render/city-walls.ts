@@ -11,11 +11,13 @@ import { derived, eachTile, type Tile } from "../sim/map/tiles.ts"
 import { PERSON_RADIUS } from "../sim/tuning.ts"
 import type { Piece } from "./geometry.ts"
 import { terrainY } from "./ground.ts"
+import { CODE, made } from "./material-code.ts"
 import { PALETTE } from "./palette.ts"
 import { wallLinePiece } from "./wall-line.ts"
 
 /** Half a wall's thickness, m: a person's radius, so someone against the collision wall on its line stands against its face. */
 const HALF = PERSON_RADIUS
+const STONE = made(CODE.stone, PALETTE.stoneMid)
 /** How far the wall's foot goes under the terrain on its line, m: a face stands over a slope of 70° yet. */
 const SUNK = 1
 /** The longest stretch drawn with a straight top, m: the terrain's cells are 4 m. */
@@ -24,9 +26,7 @@ const STEP = 2
 /** City wall `wall`'s piece, in the solid layer. */
 export const cityWallPiece = ({ pts, height = 0 }: Barrier): Piece =>
   wallLinePiece(pts, {
-    bands: [
-      { half: HALF, low: -SUNK, high: height, side: PALETTE.stoneMid, top: PALETTE.stoneMid },
-    ],
+    bands: [{ half: HALF, low: -SUNK, high: height, side: STONE, top: STONE }],
     step: STEP,
   })
 

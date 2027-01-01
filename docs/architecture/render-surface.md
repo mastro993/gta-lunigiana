@@ -8,7 +8,7 @@ never recompiles a shader.
 
 | Material | Variant | Draws | Weather on it |
 |---|---|---|---|
-| `solidMaterial` | `solid` | buildings, bridges, the ballast bed, platforms, canopies, name boards, crossing housings, tunnel portals, the road tunnels' walls, the lamps' iron and poles | snow, wet darkening, cloud shadows |
+| `solidMaterial` | `solid` | buildings, bridges, the ballast bed, platforms, canopies, name boards, crossing housings, tunnel portals, the road tunnels' walls, the lamps' iron and poles | snow, wet darkening, cloud shadows; on its windows, a reveal, the sky in the glass and Shine ([Windows by day](#windows-by-day)) |
 | `terrainMaterial` | `terrain` | the terrain | snow (lower on north faces), wet darkening, cloud shadows; on its paving, puddles and Shine as a road's |
 | `decalMaterial` | `road` | roads, sleepers and rails, crossing panels and stop lines, platform lines | snow (0.6 of it), wet darkening, puddles, cloud shadows; Shine by its wetness |
 | `waterMaterial` | `water` | rivers, streams, lakes, the sea | the level and the current's streaks the rivers run at, the sea's colour by its depth (river water the sea holds up's too), its swell and its foam, rain rings, cloud shadows, Shine's sparkle, its mirror share in the target's alpha ([Post pass](render-post.md#post-pass)); no snow, no darkening |
@@ -24,8 +24,7 @@ never recompiles a shader.
 - `onBeforeCompile` replaces each anchor chunk exactly once (it throws on a missing or repeated
   anchor) and `customProgramCacheKey` returns `weather-<variant>`, so each variant is one program.
   Only the key light is clouded (`directLight.color *= weatherSun`), never the hemisphere or the
-  night lights. The terrain and the solid variant differ only in how the see-through cut takes
-  them ([See-through cut](render-cut.md)).
+  night lights.
 - The snow cover and the wetness are the sim's (`groundAt`): the snow edge's lattice hash and value
   noise are ported to 32-bit unsigned GLSL, with the sim's `EDGE`, `FEATHER`, `MELT_BAND`,
   `MELT_FULL`, `ROCK_NORMAL_Y` and `SNOW_SETTLES` written into the shader text and the day's snow
@@ -43,6 +42,90 @@ never recompiles a shader.
   the terrain paints as bare rock, so cliffs stay bare; the sim's `groundAt` thins it the same way.
   A crown (`canopy` 1) holds `CANOPY_SNOW` (0.5) of the cover on its sides as well, so a snowy wood
   is flecked white.
+
+### Surface detail
+
+**Surface detail** (a graphics switch, Medium, High and Ultra; `detail.ts`;
+[ADR 0018](../adr/0018-surface-detail-from-a-material-code.md)) draws what a face is made of on it.
+
+- **The code.** Each vertex of the chunks' meshes, the terrain and the tree models carries a byte,
+  `code` (`CODE` in `src/render/material-code.ts`): clay tiles, stone slabs, sheet metal, stone,
+  plaster and concrete, asphalt, paving, gravel, earth, grass, rock or leaves; `plain` (0) takes no
+  pattern, nor do the windows' four codes ([Windows by day](#windows-by-day)). A builder gives it with the colour, in the colour's top byte (`made(CODE.stone, hex)`),
+  so what picks, dulls or hands on a colour takes the material with it and no change to the palette
+  moves a code. A mesh without the attribute (the ground cover, a stand-in) reads 0. By a [ragged
+  border](render-world.md#ragged-borders) the terrain takes the code of the side it draws.
+- **The pattern.** `surfaceDetail` gives how much lighter or darker than its own colour a face is at
+  a point of the world: tile rows down the slope, each tile a shade of its own; courses of stone
+  blocks and flagstones in a running bond; worn and bleached patches on plaster; patches and a
+  0.25 m grain on roads and ground; boughs and tufts in a crown's volume. It multiplies the albedo
+  before the wet, the puddles and the snow, which lie over it, and the lights and shadows are as
+  without it.
+- **No crawl.** Nothing in a pattern reads the clock or the light. The point is worked out from the
+  texel's whole number on the world's grid (`uTexelCorner`, which `PixelView.render` writes) and the
+  face's plane, never from the interpolated varying: that one drifts by hundredths of a millimetre
+  as the view scrolls, and 24–138 texels in 340,000 crossed a mark's edge at each step. A
+  scroll now changes no more of them by over 2/255 than it does with the switch off. A crown, which the wind
+  shears, keeps the varying. Marks a texel wide or less at the view's zoom fade out, and the tile
+  rows' channels from 12 texels a metre down, so a turn or a fast car's wider view does not shimmer.
+- **How flat the frame is** (2027-01-01, 1920 × 1080, a clear 15:00 on 20 June, High, on foot): the
+  share of texels with the colour of all four neighbours falls from 77% to 3% at Equi Terme (1804,
+  721), from 80% to 4% in Sarzana (−13599, −5397) and from 70% to 5% at Monzone station (−494, 437).
+- **Cost** (2027-01-01, Radeon RX 9070 XT, Edge, the switch off and on in turn, the median of 24
+  pairs): +0.03 to +0.05 ms of GPU time a frame at 1280 × 720 and +0.06 to +0.08 ms at 3840 × 2160 at
+  the same three spots. The switch compiles nothing: 27 programs before and after it.
+
+### Windows by day
+
+**Windows by day** (`windows.ts`, in the solid variant alone) look like glass set in a wall, from the
+window codes their faces carry ([Openings](render-buildings.md#openings)). Every preset draws them;
+only the glint has a switch, [Shine](#shine)'s.
+
+- **The reveal.** The first texel under a window's head, and the one beside the jamb the sun stands
+  behind, take half the face's colour (`REVEAL`): the jamb's shadow falls on the side the sun comes
+  from, as in any recess. With the sun within 0.2 of square to the wall (`ASIDE`) no jamb throws one.
+  The lines are one texel wide at any zoom. Closed shutters take them too.
+- **Where a window ends.** No vertex carries it. A wall's quad ends each of its triangles on its head,
+  one at each jamb, and a flat varying is its triangle's last vertex, so `vFacePoint` is the corner the
+  shadow runs from (`windows.test.ts` checks the quads). Under a roller shutter the line starts where
+  the shutter's foot, 3 cm out (`LIP`), leaves the pane in sight.
+- **The sky in the glass.** Glass adds a share of the sky's radiance (`uSkyColour`, which the puddles
+  mirror too), 0.31 in streaks that slant down the panes and 0.18 between them (`SKY_HELD`), so it is
+  blue at a clear noon, grey under an overcast sky and warm at sunset: a streak on a school in Sarzana
+  reads (103, 110, 118), (99, 101, 105) and, at 20:40 on 20 June, (137, 108, 84). The thin streak of
+  each pair goes where it would be under 1.5 texels wide. A hash leaves 38% of the pairs out
+  (`PLAIN`), so the panes of a long front differ and about a third are plain. It goes by the pair's
+  place along the wall and the window's head, as nothing tells a pane's two triangles they are one
+  pane: a hash of their jambs would cut it along its diagonal.
+- **Night.** Reveal, sky and glint fade by `uNight` and are gone at full night: at 23:30 in Sarzana,
+  Fivizzano and Monzone at most 4 texels of 921,600 moved, by 1/255 (2027-01-01).
+- **Cost** (2027-01-01, a busy Ryzen 7 9800X3D, each in turn with the build before): drawing the
+  buildings of Sarzana's 182 chunks takes 0.72 ms a chunk (0.74), the slowest 3.5 ms (3.3), with the
+  same triangles; a frame of the school above at sunset takes 0.41 ms of GPU time at 1280 × 720 on a
+  Radeon RX 9070 XT (0.39, the median of 24 rounds).
+
+### Flowers on the crowns
+
+A crown's flowers are drawn in the tree variant's fragment stage (`TREE_BLOSSOM`,
+`src/render/sky/season.ts`), before surface detail, so its clumps, the wet and the snow lie over them.
+
+- The vertex stage decides which faces are in flower ([Flowering](../weather/leaves.md#flowering)) and
+  hands each its flowers' colour (`vBlossom`, black for none) and its normal in the world (in
+  `vFaceNormal`), flat over the face. The vertex colour stays the leaves'.
+- The fragment stage lays a grid across the face and down it and hangs one tassel in each cell
+  (`TASSEL`). A threshold on the leaf clumps' noise, tried first, gathered the flowers into patches like
+  camouflage.
+- The grid reads the crown's rest pose, which moves neither with the view nor with the wind: a crown
+  moved seven texels took 99% of its flowers' texels with it, and a scroll changed at most 2 of 7,000.
+- Out of flower the frame is the one without it, texel for texel (20 April, 25 July and 28 October at
+  Mezzana and in the wood at (−1300, 8700), 2027-01-01).
+- The flowers do not fade as the view zooms out, as surface detail's marks do: faded to their mean they would
+  be the flat pale faces they replace. A tassel is 1.25 texels wide from a fast car at 1920 × 1080 and
+  0.83 at 1280 × 720.
+- Cost (2027-01-01, Radeon RX 9070 XT, Edge, 1920 × 1080, the median of 24 pairs or more against the
+  shader without them): +0.05 ms of GPU time a frame at Mezzana and +0.2 ms in the wood, whose millions of
+  tree vertices each work out their face's flowers, in flower or not.
+
 ### Rivers, lakes and the sea
 
 - Rivers and streams left the decal mesh for their own layer (`RibbonSpec.flowing` in `ribbons.ts`),
@@ -73,19 +156,25 @@ never recompiles a shader.
   0.24–0.26 ms unpatched, 640 × 317 target, about 92 draw calls).
 ### Shine
 
-- **Shine** (a graphics switch, Medium, High and Ultra; `shine.ts`). The water, road, terrain and
-  actor variants define `SHINE`, and their direct-light step (`RE_Direct`) wraps three's Lambert one.
+- **Shine** (a graphics switch, Medium, High and Ultra; `shine.ts`). The water, road, terrain, solid
+  and actor variants define `SHINE`, and their direct-light step (`RE_Direct`) wraps three's Lambert one.
   After the diffuse light, each light that reaches the face's front adds a glint in two steps:
   `SHINE_GAIN × SHINE_HALF` of the light's colour where the half vector lies within the outer cone
   of the shine normal, `SHINE_GAIN` within the inner one (0.175 and 0.5 on the water and the roads,
-  0.06 and 0.4 on the vehicles). The key light (sun or moon, clouded), the 4 headlight spots and
+  0.28 and 0.8 on the windows, 0.06 and 0.4 on the vehicles). The key light (sun or moon, clouded), the 4 headlight spots and
   the street lamps all take it, so the night lights glint with no light added; on the paving the key
   light does not (`SHINE_KEY`), as it would whiten every wet road at once.
   - **How much shines.** The water shines whole. A road shines by its wetness off the snow
     (`wet · (1 − snow)`), so a dry road stays matte, and the terrain does the same where it is paved. An actor shines by its material's own `uGloss`
     uniform, as the lamp materials' `uDay` is one: 1 on `vehicleMaterial`, 0 on `actorMaterial`, the
     blood, the tyre marks and the smoke. So cars glint while people, animals and trains stay matte,
-    and a burnt-out wreck goes back to `actorMaterial`.
+    and a burnt-out wreck goes back to `actorMaterial`. Of the solid variant only the streaks in the
+    windows' glass shine, by how far it is day; walls and roofs stay matte.
+  - **The windows.** A view from 30° up never sees the sun mirrored in an upright pane, so a window
+    glints by heading alone (`SHINE_PLAN`): where the sum of the directions to the sun and to the camera, seen
+    from above, points straight out of the front. The higher the sun, the less its heading counts. No lamp
+    or headlight glints in it (`shineLight`), though lamps burn by day in fog. Each streak is tilted its own way, so a front lights some of them and
+    others as the sun moves on, while its heading crosses some 50°.
   - **The streak.** On the road the cone is 8 times longer toward the camera than across
     (`SHINE_STRETCH`), so a lamp's glint draws out toward the viewer.
   - **The sparkle.** Each 0.25 m square of water tilts its shine normal by a lattice hash of its
@@ -125,15 +214,15 @@ order.
   sparks 4, bolts 5, rain and snow 6, the lamp beams and the fireflies 7. The x-ray proxies and
   the ground cover are opaque, and three draws the opaque list by the same order before the
   transparent one: the proxies after the opaque world, the cover (3) after them, so a tuft never
-  lights a proxy. The blob shadows draw
-  in the tyre marks' material and vertex layout, so their program is the marks' and needs no
-  stand-in of its own. The snow tracks share the tyre marks' order and program, and the spray and
-  dust the smoke's (`render/trails`); three draws a tie in the order the meshes were made, and the
-  tracks are made first, so a skid mark shows over the track it crosses. The lamp beams need none either: their mesh waits hidden in the scene from
-  the sky host's construction, and three's `compile` builds hidden meshes too. Nor do the falling
-  leaves, the fireflies and the chimneys' smoke: all wait in the scene from `makeEffects`, the
-  leaves and the chimneys' puffs in the smoke's program and the fireflies' points with their own,
-  whether Ambient life is on or off.
+  lights a proxy. The blob shadows draw in the tyre marks' material and vertex layout, so their
+  program is the marks' and needs no stand-in of its own. The snow tracks share the tyre marks'
+  order and program, and the spray and dust the smoke's (`render/trails`), as the footprints do and
+  the exhaust and breath (`render/cold`); three draws a tie in the order the meshes were made, and
+  the tracks are made first, so a skid mark shows over the track it crosses. The lamp beams need
+  none either: their mesh waits hidden in the scene from the sky host's construction, and three's
+  `compile` builds hidden meshes too. Nor do the falling leaves, the fireflies and the chimneys'
+  smoke: all wait in the scene from `makeEffects`, the leaves and the chimneys' puffs in the smoke's
+  program and the fireflies' points with their own, whether Ambient life is on or off.
 - 27 programs at "Press any key" (seed 42, 2026-12-30): the water reflections' depth blocks added 1
   to the 26 before them, drawn once behind the title card whether the switch is on or off; 27 held
   after the switch went off and on in play and behind the settings. 26 before it (2026-12-20): the
@@ -149,7 +238,8 @@ order.
   post pass and a line of the water variant, and 24 held after each preset, Shadows level and
   effect switch each way in the dialog and in play. Weather detail adds none (2026-12-19): the
   splashes are a branch of the post pass, the snow tracks a second ring in the tyre marks' program
-  and the spray and dust a second pool in the smoke's; 24 held in a storm after each of its levels
+  and the spray and dust a second pool in the smoke's, as the footprints, the exhaust and the breath
+  (2026-12-31) are a ring and a pool more in the same two; 24 held in a storm after each of its levels
   in the dialog and in play, with every preset, Shadows level and effect switch. The bloom's bright pass and blur (one program
   the blur draws with twice) had added 2 to the 21 before them, which were one more than before the blit's split into
   the post and present passes. Still 24 after every graphics preset, every Shadows level and every

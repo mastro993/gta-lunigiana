@@ -1,8 +1,8 @@
 /**
  * Which map tiles each chunk of the static world reads (`src/sim/map/tiles.ts`), and which chunks a
- * view reaches (`chunksWithin`). A chunk's terrain reads the tiles under its square (an apron
+ * view reaches (`chunksWithin`). A chunk's terrain lies on the tiles under its square (an apron
  * chunk's, the edge tiles it clamps to), which also hold every road, river and
- * building it draws (render/pieces); its base is those and, for an apron chunk, the tiles under its
+ * building it draws (render/pieces), and reads one cell round it for its borders (render/sky/border), from its base; its base is those and, for an apron chunk, the tiles under its
  * square's mirror image across the map edge, where its mirrored trees stand, and those holding the
  * trees round its trees (render/tree-shape's `standReads`). Its build reads the
  * tiles under its needs box: the base's box and where its pieces draw (`Piece.reads`, or the
@@ -35,7 +35,7 @@ export interface ChunkTiles {
   readonly keys: ReadonlyArray<string>
   /** Each tile's index, by key. */
   readonly index: ReadonlyMap<string, number>
-  /** Per chunk, the tiles its terrain reads, which hold its pieces. */
+  /** Per chunk, the tiles under its terrain, which hold its pieces; the ring of cells round it that the build reads too is in `base`. */
   readonly terrain: ReadonlyArray<ReadonlyArray<number>>
   /** Per chunk, the tiles its build reads whatever it draws (its terrain's among them): its needs are known once these are in. */
   readonly base: ReadonlyArray<ReadonlyArray<number>>

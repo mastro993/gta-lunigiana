@@ -11,6 +11,7 @@ import type { Building } from "../../sim/map/index.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import type { Triangles } from "../geometry.ts"
 import { terrainY, yOf } from "../ground.ts"
+import { CODE, made } from "../material-code.ts"
 import { PALETTE } from "../palette.ts"
 import { doorEdge } from "./facades.ts"
 import { lanternOver, stripOf } from "./room.ts"
@@ -81,7 +82,7 @@ export const drawOpenFront = (tris: Triangles, b: Building, { edge, piers, head 
     // The wall stands on it, so it has no top.
     const out = [-PIER.thick, 0] as const,
       heads = [head, head] as const,
-      brick = PALETTE.tileWorn
+      brick = made(CODE.stone, PALETTE.tileWorn)
     panel(tris, wall, pier, base, heads, brick)
     panel(tris, wall, pier, base, heads, brick, out[0], true)
     across(tris, wall, pier[0], out, base, head, brick, -1)

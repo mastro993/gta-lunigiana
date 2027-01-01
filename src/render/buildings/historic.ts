@@ -6,8 +6,9 @@
  * @module render/buildings/historic
  */
 import { MAP } from "../../sim/map/index.ts"
+import { CODE, made } from "../material-code.ts"
 import { PALETTE } from "../palette.ts"
-import { OLD_TILES, type Recipe, SHUTTERS, STONE } from "./materials.ts"
+import { OLD_TILES, plaster, type Recipe, SHUTTERS, STONE, stone } from "./materials.ts"
 
 /** The recipes of the historic homes but the villa, and of worship and the monuments. */
 export const HISTORIC = {
@@ -20,7 +21,7 @@ export const HISTORIC = {
       slabs: true,
     },
     // Three houses in four show bare stone.
-    walls: [...STONE, PALETTE.plasterFaded, PALETTE.plasterOchre, PALETTE.plasterFaded],
+    walls: [...STONE, ...plaster(PALETTE.plasterFaded, PALETTE.plasterOchre, PALETTE.plasterFaded)],
     shutters: [PALETTE.woodBrown, PALETTE.shutterGreen, PALETTE.shutterFaded],
     details: { chimneys: [1, 1, 1, 0], arched: 0.4, stairs: 0.3 },
   },
@@ -32,52 +33,58 @@ export const HISTORIC = {
   palazzo: {
     roof: { forms: ["hip", "hip", "gable"], pitch: 0.35, eaves: 0.7, covers: OLD_TILES },
     walls: [
-      PALETTE.plasterOchre,
-      PALETTE.plasterCream,
-      PALETTE.plasterFaded,
-      PALETTE.plasterPink,
-      PALETTE.stoneLight,
+      ...plaster(
+        PALETTE.plasterOchre,
+        PALETTE.plasterCream,
+        PALETTE.plasterFaded,
+        PALETTE.plasterPink,
+      ),
+      ...stone(PALETTE.stoneLight),
     ],
     shutters: SHUTTERS,
     details: { chimneys: [2, 2, 1], arched: 1, cornice: true, portico: 0.2 },
   },
   church: {
     roof: { forms: ["gable"], pitch: 0.4, eaves: 0.35, covers: OLD_TILES, slabs: true },
-    walls: [PALETTE.stoneLight, PALETTE.stoneWarm, PALETTE.plasterCream, PALETTE.stoneLight],
+    walls: [
+      ...stone(PALETTE.stoneLight, PALETTE.stoneWarm),
+      ...plaster(PALETTE.plasterCream),
+      ...stone(PALETTE.stoneLight),
+    ],
     details: { arched: 1, rose: 1.8 },
   },
   chapel: {
     roof: { forms: ["gable"], pitch: 0.4, eaves: 0.25, covers: OLD_TILES, slabs: true },
-    walls: [PALETTE.stoneWarm, PALETTE.plasterCream, PALETTE.plasterWhite],
+    walls: [...stone(PALETTE.stoneWarm), ...plaster(PALETTE.plasterCream, PALETTE.plasterWhite)],
     details: { arched: 1, rose: 0.6 },
   },
   "bell-tower": {
     roof: { forms: ["pyramid"], pitch: 0.4, eaves: 0.25, covers: OLD_TILES, slabs: true },
-    walls: [PALETTE.stoneWarm, PALETTE.stoneLight],
+    walls: stone(PALETTE.stoneWarm, PALETTE.stoneLight),
     details: { arched: 1, belfry: true },
   },
   tower: {
     roof: { forms: ["pyramid", "flat"], pitch: 0.35, eaves: 0.25, covers: OLD_TILES, slabs: true },
-    walls: [PALETTE.stoneWarm, PALETTE.stoneLight, PALETTE.stoneGrey],
+    walls: stone(PALETTE.stoneWarm, PALETTE.stoneLight, PALETTE.stoneGrey),
     // A tiled tower holds bells, a flat one was built to defend.
     details: { arched: 1, belfry: true, battlements: true },
   },
   castle: {
-    roof: { floors: [PALETTE.stoneMid] },
-    walls: [PALETTE.stoneLight, PALETTE.stoneWarm],
+    roof: { floors: [made(CODE.paving, PALETTE.stoneMid)] },
+    walls: stone(PALETTE.stoneLight, PALETTE.stoneWarm),
     details: { arched: 1, battlements: true },
   },
 } as const satisfies Record<string, Recipe>
 
 /** Romagna's old plasters: ochres and yellows, reds faded to pink. */
-const ROMAGNA_WALLS = [
+const ROMAGNA_WALLS = plaster(
   PALETTE.plasterOchre,
   PALETTE.plasterFaded,
   PALETTE.plasterCream,
   PALETTE.plasterApricot,
   PALETTE.plasterPink,
   PALETTE.plasterSalmon,
-] as const
+)
 
 /** Whether the map is Romagna's, whose clay plain gives its old houses brick and plaster, no stone and no slabs. */
 const IN_ROMAGNA = MAP.name === "cesena"

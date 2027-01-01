@@ -109,18 +109,20 @@ export const mostMeasured = (
   return most
 }
 
-/** A built chunk's meshes as their vertices (a tree mesh's instances). */
+/** A built chunk's meshes as their vertices, the terrain's with the paint across its cells' edges and corners (a tree mesh's instances). */
 const shapeOf = (meshes: ReadonlyArray<Mesh> | undefined) =>
   meshes?.map((m) =>
-    m instanceof InstancedMesh ? m.instanceMatrix.array : m.geometry.getAttribute("position").array,
+    m instanceof InstancedMesh
+      ? [m.instanceMatrix.array]
+      : ["position", "edges", "corners"].map((name) => m.geometry.attributes[name]?.array),
   )
 
 /**
  * Builds a world round each spot that wants two tiles or more (with no tile in, then once every
  * tile it asks for is in) with each of those tiles alone, then with all but each one, the tile
  * source off (a read of any other tile throws): every chunk that builds is the one a world with
- * every tile in builds, so its pieces too came whole from the tiles in. Returns how many chunks
- * built.
+ * every tile in builds, so its pieces too came whole from the tiles in, and lays its ground cover from them.
+ * Returns how many chunks built.
  */
 export const buildsWithSomeTiles = (spots: ReadonlyArray<readonly [number, number]>): number => {
   let built = 0
@@ -141,6 +143,7 @@ export const buildsWithSomeTiles = (spots: ReadonlyArray<readonly [number, numbe
         for (const { i, j } of MAP.tiles) dropTile(`${i}_${j}`)
         for (const key of some) provideTile(tileFromDisk(key))
         const world = new World(new Group())
+        world.groundCover = true
         for (const key of some) world.tileProvided(key)
         world.update(focus, 0, 60, Infinity)
         built += world.loaded.size

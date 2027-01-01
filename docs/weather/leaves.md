@@ -32,6 +32,13 @@ crown flowers face by face, each face 12 days (`BLOSSOM`): the robinia's white r
 chestnut's cream catkins (`blossom`), 9 days either side. The rest of the broadleaf, the
 hop-hornbeam and the alder show no flowers.
 
+A face in flower keeps its leaves and has its flowers stippled over them, so a crown never looks cut from
+cream stone: one tassel to each 0.25 m across the face and 0.31 m down it, half as wide and 0.85 as
+long as that cell, anywhere in it (`TASSEL`, design values), 42.5% of the face (42–43% of the flowering
+faces' texels at Mezzana and in the wood at (−1300, 8700) on 10 June). They are drawn with Surface
+detail off too, and sway with their leaves
+([how](../architecture/render-surface.md#flowers-on-the-crowns)).
+
 ## Colouring
 
 **Colouring** (half the leaves coloured) comes 23 days before the leaf fall (`COLOURING`), every

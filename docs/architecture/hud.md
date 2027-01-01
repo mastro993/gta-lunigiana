@@ -144,7 +144,8 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   with its description) and under it a row per graphics switch, each level with its "what you
   see" line: Shadows' radio buttons (Off, Normal, Sharp: [Lights](render-sky.md#lights)), then an Effects
   checkbox for each on/off switch (`EFFECT_ROWS`: Ambient occlusion, Edge highlights, Distance
-  haze: [Post pass](render-post.md#post-pass); Shine: [Surface weather](render-surface.md#surface-weather); Reflections,
+  haze: [Post pass](render-post.md#post-pass); Surface detail: [Surface
+  detail](render-surface.md#surface-detail); Shine: [Surface weather](render-surface.md#surface-weather); Reflections,
   Golden hour: [Post pass](render-post.md#post-pass); Bloom: [Bloom](render-post.md#bloom); Sun shafts: [Post
   pass](render-post.md#post-pass); Lamp beams: [Night lights and glow](render-sky.md#night-lights-and-glow); Ground cover: [Ground
   cover](render-ground-cover.md); Ambient life: the falling leaves, the fireflies and the chimneys' smoke, under `DrawEffects` in
@@ -156,8 +157,9 @@ sky store `SkyView`, and the dev trains store `TrainView`:
 - The graphics store (`src/hud/graphics.ts`) holds the player's graphics switches and applies them
   (`applyGraphics`: the sky host's Shadows level and its Sun shafts and Lamp beams switches, the
   blob shadows, the post pass's depth effects, water reflections, rain splashes, distance haze and
-  golden hour, the lit materials' `uShine`, the bloom's switch, the trails' Weather detail
-  level, the world's ground cover (`World.groundCover`) and the ambient life (`AmbientLife.show`)) at once and on every change. It keeps them in `localStorage` under
+  golden hour, the lit materials' `uSurfaceDetail` and `uShine`, the bloom's switch, the trails' and
+  the cold's Weather detail level, the world's ground cover (`World.groundCover`) and the ambient
+  life (`AmbientLife.show`)) at once and on every change. It keeps them in `localStorage` under
   `gta-lunigiana/graphics`: a preset's name while the switches match it, else the switches. No two
   presets set the same switches, so the preset shown is the one the switches
   match (`presetOf`): High with Ambient occlusion unchecked is Medium. A first launch starts at

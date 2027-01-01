@@ -5,8 +5,8 @@
  * a skid breaks it. The colour follows the surface (rubber on asphalt and stone, an earth rut on the
  * rest, the damp sand a rut turns up on a beach; a dark slush rut where snow lies), the opacity how far past its grip the tyre slid, and a mark
  * fades to nothing over `FADE` seconds of sim time. When the buffer is full, the oldest quad is
- * overwritten. The snow tracks are a second ring in the same program (`render/trails`), so they
- * never evict a skid mark. Drawn after the blob shadows and before every other transparent effect (`DRAW_ORDER`: smoke, fire, bolts, rain and snow).
+ * overwritten. The snow tracks (`render/trails`) and the footprints (`render/cold`, each a quad of
+ * its own: `Marks.stamp`) are rings of their own in the same program, so they never evict a skid mark. Drawn after the blob shadows and before every other transparent effect (`DRAW_ORDER`: smoke, fire, bolts, rain and snow).
  *
  * @module render/marks
  */
@@ -210,6 +210,16 @@ export class Marks {
     this.tips.set(key, { point, edges: end })
   }
 
+  /** Lays one quad on its own, `width` m wide, from point `from` to `to`: a footprint from its heel to its toe. */
+  stamp(from: MarkPoint, to: MarkPoint, width: number): void {
+    const dx = to.x - from.x,
+      dy = to.y - from.y,
+      half = width / 2 / Math.hypot(dx, dy)
+    const edges = (p: MarkPoint) =>
+      [p.x - dy * half, p.y + dx * half, p.x + dy * half, p.y - dx * half] as const
+    this.quad(edges(from), from, edges(to), to)
+  }
+
   /** Ends strip `key`: its next point starts a new one. */
   cut(key: number): void {
     this.tips.delete(key)
@@ -217,6 +227,8 @@ export class Marks {
 
   /** Fades the marks to sim time `now` (s), lets go of the strips' ends laid too long ago, and hands the GPU what changed. */
   update(now: number): void {
+    // Nothing ever laid (the prints, all summer): nothing to fade or upload.
+    if (this.written === 0) return
     for (const [key, tip] of this.tips)
       if (tip.point.time < now - this.strips.hold) this.tips.delete(key)
     const runs = this.fresh()

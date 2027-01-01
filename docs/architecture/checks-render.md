@@ -125,9 +125,10 @@
   colour's floats, its season code never rounded up by its tint's share, the tree and floor
   shaders' season against a mirror of their GLSL (`season.test.ts`: in leaf as the sight lines
   have it, each kind's summer colour, the fresh green, the autumn colours and the hop-hornbeam's
-  later ones, the alder's green fall, the chestnut's and the robinia's blossom, the oak's dead leaves, the tint, the
-  floor, the drought by exposure, the evergreens' bow), a crown's snow by its tree's face as the
-  ground under it holds it (`surface.test.ts`), and the host holding the day's season and the
+  later ones, the alder's green fall, the chestnut's and the robinia's blossom, no face of a crown
+  wholly in it, the oak's dead leaves, the tint, the floor, the drought by exposure, the
+  evergreens' bow), a crown's snow by its tree's face as the ground under it holds it
+  (`surface.test.ts`), and the host holding the day's season and the
   woods' dryness from DrawSky on.
 
 ## The pipeline, the shadow box and the actors
@@ -271,17 +272,24 @@
   bloom's reach), `blobs.test.ts` (the blob shadows only with Shadows Off), `actor-shadows.test.ts`
   (a body's boxes, a car shading the road behind it, no shadow by day), `marks.test.ts`,
   `smoke.test.ts`, `trails.test.ts`, `wrecks.test.ts`, `blasts.test.ts` and `splashes.test.ts`
-  (each effect's counts, colours, ages and caps), `crash-debris.test.ts` (sparks from 7.5 m/s off
+  (each effect's counts, colours, ages and caps), `cold.test.ts` and `effects-cold.long-test.ts` (who
+  leaves footprints, exhaust and breath, in what air and at which Weather detail; the second through
+  `DrawEffects`, in a tunnel too), `crash-debris.test.ts` (sparks from 7.5 m/s off
   a wall or a vehicle, glass from 10 m/s once a face lying on the ground, nothing off a person or
   an animal, the oldest giving way in a pile-up, standing still while paused, what each thing
   struck throws, and `DrawEffects` throwing it), `palette.test.ts` (the measured canopy and roof
-  colours), `plan-handover.test.ts` (a plan a host made is taken by the one `World` that asks),
+  colours), `material-code.long-test.ts` (with every colour of the palette changed, each face round Equi
+  Terme keeps its material code), `plan-handover.test.ts` (a plan a host made is taken by the one `World` that asks),
   `chunk-tile-spots.test.ts` (every spot of the chunk-tile map checks belongs to one slice's
-  file), `src/render/sky/__tests__/` `light`, `post`, `lamps`, `lamp-field`, `night-lights`,
+  file), `src/render/sky/__tests__/` `light`, `post`, `border` (a ragged
+  border within 1 m of the cells' edge and not straight for 2 m, which covers it parts, the shader
+  against `borderSide`), `detail` (a pattern for
+  each material code, reading neither the clock nor the light), `lamps`, `lamp-field`, `night-lights`,
   `beams`, `precipitation` and `lightning` tests, `src/render/ambient-life/__tests__/` (the
   fireflies' season, hours, weather and cells; the leaves' rates, their gusts' pace and fall; which
   chimneys smoke and when, their plumes in calm, wind and storm from the cap up, the nearest 48 in
-  a crowd; the switch) and `src/render/ground-cover/__tests__/` (the lay, the shapes and the material).
+  a crowd; the switch) and `src/render/ground-cover/__tests__/` (the lay, nothing growing on drawn
+  paving, the shapes and the material).
 
 ## Audio and the Markdown links
 

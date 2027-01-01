@@ -42,13 +42,16 @@ export const PUFF = {
 
 /** What a tyre throws up from snow (Skid.snow 1): white spray. */
 const SPRAY = new Color(PALETTE.snowFlake)
-/** How a kind of puff moves and lasts, each a [min, max] range drawn per puff: drift and rise (m/s), life (sim s) and peak radius (m). */
+/** How a kind of puff moves and lasts, each a [min, max] range drawn per puff: drift and rise (m/s), life (sim s) and peak radius (m); and how far from the point it is born at most (m, `SCATTER` without). */
 export interface PuffLook {
   readonly drift: readonly [number, number]
   readonly rise: readonly [number, number]
   readonly life: readonly [number, number]
   readonly size: readonly [number, number]
+  readonly scatter?: number
 }
+/** How far from its point a puff is born at most, each way, m. */
+const SCATTER = 0.2
 /** A tyre's smoke or dust. */
 const TYRE: PuffLook = { drift: [0.2, 0.6], rise: [0.5, 0.9], life: [1, 2], size: [0.4, 0.8] }
 
@@ -86,17 +89,13 @@ export class Smoke {
   /** Puffs owed but not yet spawned (a slide under one puff a step still smokes, every few steps). */
   private debt = 0
 
-  /** `oldest`: when every puff is in the air, the oldest gives way to a new one (else the new one is dropped). */
-  constructor(random: () => number = Math.random, max = 256, oldest = false) {
+  /**
+   * `oldest`: when every puff is in the air, the oldest gives way to a new one (else the new one is dropped). `drawn`: its
+   * puffs' material (`puffMaterial`), a tyre's smoke's without.
+   */
+  constructor(random: () => number = Math.random, max = 256, oldest = false, drawn = material) {
     this.random = random
-    this.puffs = new Pool(
-      puffShape,
-      material,
-      max,
-      STRIDE,
-      DRAW_ORDER.smoke,
-      oldest ? 6 : undefined,
-    )
+    this.puffs = new Pool(puffShape, drawn, max, STRIDE, DRAW_ORDER.smoke, oldest ? 6 : undefined)
   }
 
   /** The puffs' mesh, for the scene. */
@@ -138,22 +137,32 @@ export class Smoke {
   }
 
   /**
-   * One puff within 0.2 m of (x, y, z) in three space, born at sim time `born` (s), tinted `hex`, moving and lasting as `look` says;
-   * none when every puff is in the air and none gives way.
+   * One puff by (x, y, z) in three space, born at sim time `born` (s), tinted `hex`, moving and lasting as `look` says, carried
+   * along at (`vx`, `vz`) m/s besides; none when every puff is in the air and none gives way.
    */
-  puff(x: number, y: number, z: number, born: number, hex: number, look: PuffLook): void {
+  puff(
+    x: number,
+    y: number,
+    z: number,
+    born: number,
+    hex: number,
+    look: PuffLook,
+    vx = 0,
+    vz = 0,
+  ): void {
     const i = this.puffs.take()
     if (i < 0) return
     const r = this.random,
       heading = r() * 2 * Math.PI,
-      drift = between(r, look.drift)
+      drift = between(r, look.drift),
+      spread = 2 * (look.scatter ?? SCATTER)
     this.puffs.data.set(
       [
-        x + (r() - 0.5) * 0.4,
+        x + (r() - 0.5) * spread,
         y,
-        z + (r() - 0.5) * 0.4,
-        Math.cos(heading) * drift,
-        -Math.sin(heading) * drift,
+        z + (r() - 0.5) * spread,
+        vx + Math.cos(heading) * drift,
+        vz - Math.sin(heading) * drift,
         between(r, look.rise),
         born,
         between(r, look.life),

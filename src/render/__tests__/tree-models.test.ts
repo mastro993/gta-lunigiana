@@ -5,6 +5,7 @@ import { BufferAttribute, type BufferGeometry, Vector3 } from "three"
 
 import { seasonal } from "../../sim/sky/leaves.ts"
 import { linear } from "../geometry.ts"
+import { CODE } from "../material-code.ts"
 import { PALETTE } from "../palette.ts"
 import { inHull, restoreTreeModels, SNAGS, VARIANTS, variantOf } from "../tree-models.ts"
 import { KINDS } from "../tree-species.ts"
@@ -21,6 +22,7 @@ const verticesOf = (geometry: BufferGeometry) => {
     canopy: geometry.getAttribute("canopy").getX(v),
     leaf: geometry.getAttribute("leaf").getX(v),
     bend: geometry.getAttribute("bend").getX(v),
+    code: geometry.getAttribute("code").getX(v),
   }))
 }
 
@@ -40,6 +42,16 @@ test("tree models: each kind draws 3–4 variants, each deciduous one holding it
     }
     assert.deepEqual(new Set(variants.map(({ age }) => age)), new Set(["young", "grown", "old"]))
   }
+})
+
+test("tree models: a crown's leaves are made of leaves, and a bare tree's wood is not", () => {
+  for (const kind of KINDS)
+    for (const { model, age } of VARIANTS[kind]) {
+      const of = (want: number) =>
+        new Set(verticesOf(model).flatMap(({ leaf, code }) => (leaf === want ? [code] : [])))
+      assert.deepEqual(of(1), new Set([CODE.leaves]), `${kind} ${age}'s leaves`)
+      if (seasonal(kind)) assert.ok(!of(0).has(CODE.leaves), `${kind} ${age}'s wood`)
+    }
 })
 
 test("tree models: the rest of the broadleaf, the oak, the hop-hornbeam, the alder and the robinia draw the chestnut's very models, so they share its meshes and draw calls", () => {
