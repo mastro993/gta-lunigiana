@@ -6,8 +6,8 @@
  * flatter the plume lies and the sooner it thins away. The nearest `CHIMNEYS` smoke, which the pool
  * holds in full.
  *
- * The rule reads the air, not the calendar, and gives about Italy's heating season (DPR 74/2013,
- * art. 4: 1 November to 15 April in zone D, 15 October to 15 April in zone E, 05:00 to 23:00).
+ * The hours are those Italy allows heating in (DPR 74/2013, art. 4). The rule reads the air, not the
+ * calendar, so a cold dawn outside the heating season smokes too.
  *
  * @module render/ambient-life/chimney-smoke
  */
@@ -40,7 +40,7 @@ const FIRE = { celsius: 12, from: 5 * 3600, until: 23 * 3600 } as const
 export const CHIMNEY_REACH = VIEW_REACH + 30
 /** The most chimneys that smoke at once, the nearest. */
 export const CHIMNEYS = 48
-/** Puffs a second from a chimney: under 3, so no texel a plume crosses flickers faster than WCAG 2.3.1 lets it. */
+/** Puffs a second from a chimney: under 3, so no texel one plume crosses flickers faster than WCAG 2.3.1 lets it. */
 const RATE = 2.5
 /**
  * A plume (TUNED on the previews). A puff leaves the cap at `rise` m/s and slows over `slows` s; the wind takes it up over
@@ -132,7 +132,7 @@ interface Flue extends Chimney {
 export class ChimneySmoke {
   private readonly random: () => number
   private readonly puffs: Pool
-  /** The flues of each house near that lights a fire, by its id, kept between gatherings. */
+  /** The flues of each house near that lights a fire, by its index in the whole map (some houses share an id), kept between gatherings. */
   private readonly houses = new Map<number, ReadonlyArray<Flue>>()
   /** The flues within `CHIMNEY_REACH` of the player, the nearest first. */
   private near: ReadonlyArray<Flue> = []
@@ -153,12 +153,12 @@ export class ChimneySmoke {
     const r = CHIMNEY_REACH,
       seen = new Set<number>(),
       found: Array<{ readonly flue: Flue; readonly away: number }> = []
-    buildingsIn(x - r, y - r, x + r, y + r, (_, b, [x0, y0, x1, y1]) => {
+    buildingsIn(x - r, y - r, x + r, y + r, (i, b, [x0, y0, x1, y1]) => {
       // The query visits whole cells: only the houses within reach, so a few new ones come at each step and not a cell's fifty.
       if (Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)) > r) return
       if (!lightsFire(b)) return
-      seen.add(b.id)
-      let flues = this.houses.get(b.id)
+      seen.add(i)
+      let flues = this.houses.get(i)
       if (flues === undefined) {
         flues = chimneysOf(b, lookOf(b)).map((chimney, k) => ({
           ...chimney,
@@ -166,14 +166,14 @@ export class ChimneySmoke {
           strong: 1 + PLUME.varies * (2 * hash01(b.id, k, DRAW.strong) - 1),
           until: Number.NEGATIVE_INFINITY,
         }))
-        this.houses.set(b.id, flues)
+        this.houses.set(i, flues)
       }
       for (const flue of flues) {
         const away = Math.hypot(flue.x - x, flue.y - y)
         if (away <= r) found.push({ flue, away })
       }
     })
-    for (const id of this.houses.keys()) if (!seen.has(id)) this.houses.delete(id)
+    for (const i of this.houses.keys()) if (!seen.has(i)) this.houses.delete(i)
     this.near = found.sort((a, b) => a.away - b.away).map(({ flue }) => flue)
   }
 

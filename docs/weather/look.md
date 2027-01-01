@@ -156,9 +156,10 @@ With Ambient life on, chimneys smoke in the cold (`src/render/ambient-life/chimn
 the lived-in houses with a chimney light a fire, the same ones every day by their id
 (`lightsFire`; lived in as `residentsOf` counts people, so no shop, barn or abandoned house). It
 burns while the air at the cap is 12 °C or colder, from 05:00 to 23:00 Rome time (`fireLit`), so
-the high villages smoke on days the coast does not. The rule reads the air, not the calendar, and
-gives about Italy's heating season: DPR 74/2013, art. 4, allows heating from 05:00 to 23:00, from
-1 November to 15 April in climate zone D and from 15 October to 15 April in zone E.
+the high villages smoke on days the coast does not. The hours are those of Italy's heating season
+(DPR 74/2013, art. 4: 05:00 to 23:00, from 1 November to 15 April in climate zone D and from
+15 October to 15 April in zone E). The rule reads the air and not the calendar, so a cold dawn
+outside that season smokes too: on a clear 1 July, at 800 m, until about 05:45.
 
 The smoke leans the way the wind blows at the cap; the harder it blows, the flatter the plume lies
 and the sooner it thins, so in a storm it hardly rises. How a plume is drawn is in

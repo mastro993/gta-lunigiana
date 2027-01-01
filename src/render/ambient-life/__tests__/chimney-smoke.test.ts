@@ -29,8 +29,10 @@ const COLD = at(1, 10, 8)
 const WEATHER = { precip: 0, wind: 1.5, windAngle: 0, cloud: 0.2, anomaly: 0 } as const
 /** Vinca, and Sarzana's old centre, where more chimneys smoke than the pool lets. */
 const VINCA = { x: 2253, y: -2630 },
-  SARZANA = { x: -13453, y: -5452 }
-residentAround([VINCA, SARZANA], CHIMNEY_REACH + 64)
+  SARZANA = { x: -13453, y: -5452 },
+  /** In Sarzana too, where two houses that light a fire share an id. */
+  TWINS = { x: -13734, y: -5466 }
+residentAround([VINCA, SARZANA, TWINS], CHIMNEY_REACH + 64)
 
 /** Smoke that draws the middle of every range. */
 const smoke = () => new ChimneySmoke(() => 0.5)
@@ -50,24 +52,28 @@ const play = (
   return from + seconds
 }
 
-/** Where each puff drawn is, map (x, y) and render y. */
+/** Where each puff drawn is, map (x, y) and render y, and its half width and half length, m. */
 const puffs = ({ mesh }: ChimneySmoke) => {
   const matrix = new Matrix4(),
-    place = new Vector3()
+    place = new Vector3(),
+    size = new Vector3()
   return Array.from({ length: mesh.count }, (_, i) => {
     mesh.getMatrixAt(i, matrix)
     place.setFromMatrixPosition(matrix)
-    return { x: place.x, y: -place.z, h: place.y }
+    size.setFromMatrixScale(matrix)
+    return { x: place.x, y: -place.z, h: place.y, wide: size.x, long: size.y }
   })
 }
 
-/** Every chimney of the houses round (x, y) that light a fire. */
-const caps = ({ x, y }: { readonly x: number; readonly y: number }) => {
+/** The houses round (x, y) that light a fire, and every chimney of theirs. */
+const lit = ({ x, y }: { readonly x: number; readonly y: number }): Array<Building> => {
   const houses: Array<Building> = [],
     r = CHIMNEY_REACH
   buildingsIn(x - r, y - r, x + r, y + r, (_, b) => void houses.push(b))
-  return houses.filter(lightsFire).flatMap((b) => chimneysOf(b, lookOf(b)))
+  return houses.filter(lightsFire)
 }
+const caps = (spot: { readonly x: number; readonly y: number }) =>
+  lit(spot).flatMap((b) => chimneysOf(b, lookOf(b)))
 
 test("half the lived-in houses light a fire, the same ones by their id, and none that is empty or no home", () => {
   const house = (id: number, more: Partial<Building> = {}): Building => ({
@@ -174,6 +180,10 @@ test("a warm noon leaves no smoke and a fire lit at 05:00 starts from the cap, w
   play(chimneys, 8, { t: at(1, 10, 5), from: night + 1 })
   const whole = chimneys.mesh.count
   assert.ok(lit > 0 && lit < whole / 2, `${lit} puffs a second after five, ${whole} in all`)
+  // The player walks on: the chimneys gathered again keep their plumes and give off no second one.
+  chimneys.gather(VINCA.x, VINCA.y)
+  play(chimneys, 0, { t: at(1, 10, 5), from: night + 9 })
+  assert.equal(chimneys.mesh.count, whole, "gathered again")
   const fresh = smoke()
   fresh.gather(VINCA.x, VINCA.y)
   play(fresh, 0)
@@ -181,6 +191,23 @@ test("a warm noon leaves no smoke and a fire lit at 05:00 starts from the cap, w
   // Once the fires go out, the last puffs thin away.
   play(chimneys, 8, { t: at(1, 10, 23), from: night + 9 })
   assert.equal(chimneys.mesh.count, 0, "after eleven")
+})
+
+test("two houses that share an id each smoke from their own chimneys", () => {
+  const ids = lit(TWINS).map(({ id }) => id),
+    tops = caps(TWINS).filter((c) => Math.hypot(c.x - TWINS.x, c.y - TWINS.y) <= CHIMNEY_REACH)
+  assert.ok(new Set(ids).size < ids.length, "a shared id")
+  assert.ok(tops.length <= CHIMNEYS)
+  const chimneys = smoke()
+  chimneys.gather(TWINS.x, TWINS.y)
+  play(chimneys, 1, { weather: { wind: 0 } })
+  const drawn = puffs(chimneys)
+  for (const c of tops) {
+    const over = drawn.filter((p) => Math.hypot(p.x - c.x, p.y - c.y) < 1e-3)
+    assert.ok(over.length > 0, `no smoke at (${c.x}, ${c.y})`)
+    // Drawn out along its way, and never back into the chimney.
+    for (const p of over) assert.ok(p.long <= Math.max(p.wide, p.h - c.top) + 1e-3)
+  }
 })
 
 test("in a crowded centre the nearest chimneys smoke, and the pool never grows past its size", () => {

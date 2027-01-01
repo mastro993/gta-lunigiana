@@ -4,7 +4,7 @@
  * rubber is white-grey on asphalt and stone, dust tan on gravel and dirt, dark brown on leaves, a pale
  * spray of sand on a beach, and grass hardly smokes; on snow it is white spray. A puff grows, rises, drifts and shrinks away over 1–2 s of sim time, so the
  * smoke hangs still while the game is paused. When every puff is in the air, the puffs owed meanwhile are dropped.
- * Drawn after the tyre marks (render order 1).
+ * Drawn after the tyre marks (`DRAW_ORDER`).
  *
  * @module render/smoke
  */

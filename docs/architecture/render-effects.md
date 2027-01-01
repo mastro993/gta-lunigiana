@@ -208,9 +208,10 @@
       ([Chimney smoke](../weather/look.md#chimney-smoke)). Each one's place and its cap's top come
       from `chimneysOf`, which the building draws its chimneys from
       ([Details](render-buildings.md#details)). The chimneys within 120 m are gathered
-      (`CHIMNEY_REACH`: `VIEW_REACH` and the 30 m farther a 17 m house's top still shows), and the
+      (`CHIMNEY_REACH`: `VIEW_REACH` and the 30 m farther a 17 m house's top still shows on level
+      ground; on a steep slope, as at Vinca, a cap at the frame's edge can stand past it), and the
       nearest 48 whose fire burns (`CHIMNEYS`) give off 2.5 puffs a second each: under 3, so no
-      texel a plume crosses flickers faster than WCAG 2.3.1 allows. The pool holds 840, those 48
+      texel one plume crosses flickers faster than WCAG 2.3.1 allows. The pool holds 840, those 48
       with every puff living its longest (7 s), and the oldest gives way. Over the whole map about 70
       chimneys at most smoke within 120 m of a player, in Sarzana's centre. A chimney just come near
       brings its whole plume, and one just lit starts from its cap. A puff leaves the cap at
@@ -244,17 +245,18 @@
       16.8 ms (16.8), 4.939 MB downloaded (4.935); the desktop at High, measured before a leaf's
       landing was marched and under a load average of 19–35 from another job on the machine,
       128–129 MB (129), first frame 0.69–0.71 s (0.69–1.36), p95 frame 16.7–16.8 ms (16.7–16.8).
+      Every budget held, but for the merge-base's phone first frame in 1 run of 3 (6.07 s against
+      6 s).
     - Cost of the chimneys' smoke (2027-01-01, Windows, under a heavy load from other jobs).
       Gathering the chimneys takes 0.03 ms at the median and 0.26 ms at the 99th percentile (Node,
       3,000 steps of 4 m through Sarzana, Pontremoli, Vinca, Monzone and two more dense places, the
       median of 9 runs a step), at most once every 4 m; it is the houses new to the reach that
-      cost, so the query's 64 m cells are cut to the reach first (0.58 ms before). In play at
-      Sarzana with 570–582 puffs in the air (headless Edge, High, 1280×720, five turns each way of
-      about 290 frames), a frame took 17.5 ms at the median and 18.0 at the 95th percentile with
+      cost, so the query's 64 m cells are cut to the reach first (0.58 ms before). The first
+      gathering after a jump takes 0.10 ms at the median and 3.8 at the 99th. In play at Sarzana with
+      570–582 puffs in the air (headless Edge, High, 1280×720, five turns each way of about
+      290 frames), a frame took 17.5 ms at the median and 18.0 at the 95th percentile with
       Ambient life on and off alike, its own work 0.1 ms at the median and 0.2 at the 99th. The
       program count stays at 27.
-      Every budget held, but for the merge-base's phone first frame in 1 run of 3 (6.07 s against
-      6 s).
   - Measured in headless Chrome on an M4 Pro, 1280×720, dev server, seed 7: "Press any key" at
     ≈ 0.66–0.69 s (0.68–0.85 s before the change); JS heap after GC at the spawn 96.1–96.6 MB
     (96.0 MB before), 97.2 MB with a full ring of marks and the smoke at its cap; 60 fps and no

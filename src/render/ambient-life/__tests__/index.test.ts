@@ -90,7 +90,7 @@ test("on a January morning chimneys in view of Monzone Alto and Vinca smoke, and
   }
 })
 
-test("turned off, both pools empty; turned on behind the paused settings, the fireflies show at once for the last frame's player and time, and the leaves start with play", () => {
+test("turned off, the pools empty; turned on behind the paused settings, the fireflies show at once for the last frame's player and time, and the leaves start with play", () => {
   const life = new AmbientLife(() => false),
     june = at(6, 20, 22.5),
     late = at(6, 20, 23.75),
