@@ -21,6 +21,7 @@ import { SHADOW_FLOOR } from "../light.ts"
 import { makePost } from "../post.ts"
 import { SEASON_UNIFORMS } from "../season.ts"
 import { SKY_UNIFORMS } from "../uniforms.ts"
+import { swellAt } from "./swell-glsl.ts"
 
 /** Monzone, the spawn: the view's focus (three space, or at map point (x, y)) and a 1280 × 720 screen's texels. */
 const X = -412.9,
@@ -399,4 +400,42 @@ test("the sea's swell rolls on with the sim's time and holds still where the pla
   assert.notDeepEqual(to, from, "it rolls")
   assert.deepEqual(later, still, "it holds still")
   assert.ok(still![3]! > 0.9 && still![3] === from![3], `a gale's swell either way: ${still![3]}`)
+})
+
+test("the sea's swell rolls the way the wind blows at the sea from the first frame, turns after it round the view's focus, and lands on it when the clock jumps", () => {
+  const sea = { x: -9330, y: -12925 },
+    gale = weather("windy", at(12)),
+    turned = { ...gale, windAngle: gale.windAngle + 0.5 }
+  const draw = (host: SkyHost, t: number, blows: typeof gale, now: number) => {
+    host.sky(t, 1, blows, now, 0.04, 0)
+    host.draw(view(sea.x, sea.y), renderer())
+  }
+  const way = () => {
+    const { x, y } = SKY_UNIFORMS.uSwellWay.value
+    return Math.atan2(y, x)
+  }
+  const off = (angle: number) =>
+    Math.abs(Math.atan2(Math.sin(way() - angle), Math.cos(way() - angle)))
+  const steady = new SkyHost(new Group(), { reduced: () => false }),
+    turning = new SkyHost(new Group(), { reduced: () => false })
+  draw(steady, at(12), gale, 10)
+  draw(turning, at(12), gale, 10)
+  assert.ok(off(gale.windAngle) < 1e-6, "the way the wind blows on the first frame")
+  let bands = 0
+  for (let k = 1; k <= 300; k++) {
+    draw(steady, at(12), gale, 10 + k / 10)
+    const step = swellAt(sea.x, sea.y).toFixed(9)
+    draw(turning, at(12), turned, 10 + k / 10)
+    if (Number(step) !== 1) bands++
+    assert.equal(
+      swellAt(sea.x, sea.y).toFixed(9),
+      step,
+      `the sea under the focus after ${k / 10} s`,
+    )
+  }
+  assert.ok(bands > 10, `${bands} steps of the sea in a band`)
+  const left = off(turned.windAngle)
+  assert.ok(left > 0.1 && left < 0.25, `turning after the wind, ${left.toFixed(2)} rad to go`)
+  draw(turning, at(15), turned, 40.1)
+  assert.ok(off(turned.windAngle) < 1e-6, "on the wind once the clock jumps")
 })

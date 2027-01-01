@@ -1,9 +1,13 @@
 // The swell's `swellAt` as its shader text has it, run in JS: its GLSL is scalar but for the points it
 // reads and hands the noise, so its own text runs with the few GLSL functions it calls given here. No
-// number of it is copied, and a change to it reaches the tests.
+// number of it is copied, and a change to it reaches the tests. The noise is the weather helpers',
+// copied line for line, and held to the water program's own text (`NOISE_GLSL`).
 import assert from "node:assert/strict"
 import { compileFunction } from "node:vm"
 
+import { type IUniform, ShaderLib } from "three"
+
+import { patchShader } from "../surface.ts"
 import { SWELL_PARS } from "../swell.ts"
 import { SKY_UNIFORMS } from "../uniforms.ts"
 
@@ -13,14 +17,41 @@ interface Vec2 {
   readonly y: number
 }
 
-/** The weather helpers' lattice hash (`weatherLattice` in render/sky/surface). */
+/** The weather helpers' lattice hash and repeating noise (render/sky/surface), verbatim: `lattice` and `noise` copy them. */
+const NOISE_GLSL = [
+  `float weatherLattice(vec2 c) {
+  uvec2 u = uvec2(ivec2(c));
+  uint h = (u.x * 0x27d4eb2du) ^ (u.y * 0x165667b1u);
+  h = (h ^ (h >> 15u)) * 0x85ebca6bu;
+  h ^= h >> 13u;
+  return float(h) / 2147483648.0 - 1.0;
+}`,
+  `float weatherCloudNoise(vec2 q, float period) {
+  vec2 i = floor(q);
+  vec2 t = q - i;
+  vec2 s = t * t * (3.0 - 2.0 * t);
+  vec2 a = mod(i, period);
+  vec2 b = mod(i + 1.0, period);
+  return mix(mix(weatherLattice(a), weatherLattice(vec2(b.x, a.y)), s.x), mix(weatherLattice(vec2(a.x, b.y)), weatherLattice(b), s.x), s.y);
+}`,
+] as const
+const water = {
+  vertexShader: ShaderLib.lambert.vertexShader,
+  fragmentShader: ShaderLib.lambert.fragmentShader,
+  uniforms: {} as Record<string, IUniform>,
+}
+patchShader(water, "water")
+for (const glsl of NOISE_GLSL)
+  assert.ok(water.fragmentShader.includes(glsl), "the water program holds the noise copied here")
+
+/** The lattice hash (`weatherLattice`). */
 const lattice = (i: number, j: number): number => {
   let h = (Math.imul(i, 0x27d4eb2d) ^ Math.imul(j, 0x165667b1)) >>> 0
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b) >>> 0
   return ((h ^ (h >>> 13)) >>> 0) / 2147483648 - 1
 }
 
-/** Their noise on a lattice repeating every `period` cells (`weatherCloudNoise`). */
+/** The noise on a lattice repeating every `period` cells (`weatherCloudNoise`). */
 const noise = ({ x, y }: Vec2, period: number): number => {
   const i = Math.floor(x),
     j = Math.floor(y),

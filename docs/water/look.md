@@ -102,12 +102,15 @@ sea's do: all parallel, they read as slashes wherever the wind blows along the s
   air. A whole crest is 0.5 lighter than the sea's colour and its trough 0.3 darker, each up to
   0.66 m wide: in a gale the bands cover some 13 % of the sea, in a breeze of 1.5 m/s some 8 %, a
   third as strong.
-- **Turning.** The swell turns after the wind at 0.011 rad/s at most, a quarter turn in 143 s, round
-  the point the view is centred on, as the trees' gusts do, so the waves under the player roll on at
-  their pace. It lands whole on the wind when the clock jumps.
+- **Turning.** The swell turns after the wind at 0.011 rad/s at most, 30° in 48 s, round the point
+  the view is centred on, as the trees' gusts do, so the waves under the player roll on at their
+  pace. Once it is over 30° off the wind, as when the breeze turns about at sunrise and sunset, it
+  dies down over 8 s and a new one rises on the wind in 8 more. It lands whole on the wind when the
+  clock jumps.
 - **Flicker.** A texel changes its step at most 3 times a second, out to the widest view's corners
-  (72 m) and while the swell turns. Under `prefers-reduced-motion` the swell holds still, at the
-  wind's strength.
+  (72 m at 16:9) and while the swell turns. Under `prefers-reduced-motion` the swell holds still, at
+  the wind's strength and on its own heading, until the wind is over 30° off it and a new one fades
+  in on the wind.
 - **Where.** It shades the sea's colour before the foam covers it, so the foam keeps its band, and it
   reaches river water by its share of the sea's look ([The estuary](#the-estuary)): whole at the
   Magra's mouth, under the current's streaks. Lakes and the rivers upstream have none.

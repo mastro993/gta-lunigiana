@@ -376,7 +376,8 @@ export class SkyHost {
     const sparkle = (this.sparkle = advanceSparkle(this.sparkle, dt, this.reduced()))
     writeSplashes(view.splashes, here.rain, sparkle)
 
-    rollSwell(this.swell, windAt(weather, 0), { x, y }, this.reduced() ? 0 : dt, jumped)
+    const how = jumped ? "lands" : this.reduced() ? "holds" : "rolls"
+    rollSwell(this.swell, windAt(weather, 0), { x, y }, dt, how)
     applySwell(this.swell)
     applySeason(this.season!, read.dryness)
     applyFlowers(seconds)

@@ -53,16 +53,21 @@ const BANDS = {
   lighter: 0.5,
   darker: 0.3,
 } as const
-/** The swell's strength is √(wind / `GALE`), 1 from `GALE` m/s: 0.35 in a breeze of 1.5 m/s. */
+/** A whole swell's strength is √(wind / `GALE`), 1 from `GALE` m/s: 0.35 in a breeze of 1.5 m/s. */
 const GALE = 12
 /**
- * The fastest the swell turns after the wind, rad/s: a quarter turn takes 143 s, as a sea lags
- * the wind that raised it. A texel changes its step three times a wave (into the trough, onto the crest
- * and off it), so at most 3 times in any second while waves pass less than one a second. The swell
- * turns round the player, so the waves sweep faster the farther they are, and a quicker turn would
- * break that at the widest view's corners, 72 m off.
+ * The fastest the swell turns after the wind, rad/s: 30° take 48 s. A texel changes its step three
+ * times a wave (into the trough, onto the crest and off it), so at most 3 times in any second while
+ * waves pass less than one a second. The swell turns round the player, so the waves sweep faster the
+ * farther they are, and a quicker turn would break that at the widest view's corners, 72 m off at 16:9.
  */
 const TURN = 0.011
+/**
+ * A swell further than `off` rad from the wind is an old one: it dies down over `seconds` s and a new
+ * one rises on the wind, as long again. So a breeze that turns about at sunset does not leave the sea
+ * rolling against it for the minutes a turn at `TURN` would take.
+ */
+const OLD = { off: Math.PI / 6, seconds: 8 } as const
 
 /** A map point (m) or a wind (m/s): x east, y north. */
 interface Flat {
@@ -74,7 +79,9 @@ interface Flat {
 export interface Swell {
   /** The way it rolls, rad counter-clockwise from east. */
   angle: number
-  /** How strong it runs, 0 to 1. */
+  /** How far it has risen, 0 to 1: a whole one's 1, and less as an old one dies down and a new one rises. */
+  risen: number
+  /** How strong it runs, 0 to 1: the wind's strength, by the square of how far it has risen. */
   strength: number
   /** Added to a map point's place along the swell: its place on the crests, and in the groups, m. */
   crests: number
@@ -84,14 +91,22 @@ export interface Swell {
 }
 
 /** A swell no wind has raised yet: `rollSwell` lands it on its first one. */
-export const stillSwell = (): Swell => ({ angle: 0, strength: 0, crests: 0, groups: 0, across: 0 })
+export const stillSwell = (): Swell => ({
+  angle: 0,
+  risen: 1,
+  strength: 0,
+  crests: 0,
+  groups: 0,
+  across: 0,
+})
 
 const wrap = (v: number, period: number): number => ((v % period) + period) % period
 
 /**
- * Carries `swell` on `dt` sim seconds (0 holds it still) under `wind`, at the wind's strength, and
- * turns it toward the wind by `TURN` at most, or whole when it `lands` (the first frame, a jump of the
- * clock). It turns round `focus`, the map point the view is centred on, whose place in the swell it
+ * Carries `swell` on `dt` sim seconds under `wind`, at the wind's strength: it `rolls` and turns toward
+ * the wind by `TURN`, or under reduced motion `holds` still. Either way one far off the wind gives way
+ * to a new one on it (`OLD`), and it `lands` on the wind whole on the first frame and on a jump of the
+ * clock. It turns round `focus`, the map point the view is centred on, whose place in the swell it
  * keeps, all in float64: turned round the map's origin, kilometres off, the crests on screen would
  * sweep past many times a second.
  */
@@ -100,19 +115,23 @@ export const rollSwell = (
   wind: Flat,
   focus: Flat,
   dt: number,
-  lands: boolean,
+  how: "rolls" | "holds" | "lands",
 ): void => {
   const speed = Math.hypot(wind.x, wind.y),
     was = swell.angle,
     // Still air turns nothing.
     off = speed > 0 ? wrap(Ops.atan2(wind.y, wind.x) - was + Math.PI, 2 * Math.PI) - Math.PI : 0,
-    most = lands ? Math.PI : TURN * dt
-  swell.strength = Math.min(1, Math.sqrt(speed / GALE))
+    rises = Math.abs(off) > OLD.off ? -dt : dt
+  swell.risen = how === "lands" ? 1 : Math.min(1, Math.max(0, swell.risen + rises / OLD.seconds))
+  // Squared, so a second either side of its end neither sea shows, and no texel takes both seas' steps.
+  swell.strength = swell.risen ** 2 * Math.min(1, Math.sqrt(speed / GALE))
+  // One that has died down lands unseen.
+  const most = how === "lands" || swell.risen === 0 ? Math.PI : how === "rolls" ? TURN * dt : 0,
+    rolled = how === "rolls" ? WAVE.speed * dt : 0
   swell.angle = wrap(was + Math.max(-most, Math.min(most, off)), 2 * Math.PI)
   const turnX = Ops.cos(was) - Ops.cos(swell.angle),
     turnY = Ops.sin(was) - Ops.sin(swell.angle),
-    along = focus.x * turnX + focus.y * turnY,
-    rolled = WAVE.speed * dt
+    along = focus.x * turnX + focus.y * turnY
   swell.crests = wrap(swell.crests + along - rolled, WAVE.length)
   swell.groups = wrap(swell.groups + along - rolled / 2, WRAP.along)
   swell.across = wrap(swell.across + focus.y * turnX - focus.x * turnY, WRAP.across)

@@ -18,7 +18,7 @@ const windOf = (speed: number, angle: number) => ({
 /** The swell a steady wind has raised, its uniforms written. */
 const raised = (speed: number, angle: number): Swell => {
   const swell = stillSwell()
-  rollSwell(swell, windOf(speed, angle), FOCUS, 0, true)
+  rollSwell(swell, windOf(speed, angle), FOCUS, 0, "lands")
   applySwell(swell)
   return swell
 }
@@ -127,25 +127,50 @@ test("as the wind turns, the swell turns after it round the player: the water un
   const under = (swell: Swell) => (applySwell(swell), swellAt(FOCUS.x, FOCUS.y))
   let bands = 0
   for (let k = 0; k < 2400; k++) {
-    rollSwell(steady, windOf(GALE, 0.5), FOCUS, 0.1, false)
-    rollSwell(turning, windOf(GALE, 0.5 - Math.PI / 2), FOCUS, 0.1, false)
+    rollSwell(steady, windOf(GALE, 0.5), FOCUS, 0.1, "rolls")
+    rollSwell(turning, windOf(GALE, 0.5 - Math.PI / 7), FOCUS, 0.1, "rolls")
     const step = under(steady)
     if (step !== 1) bands++
     assert.equal(under(turning), step, `after ${(0.1 * k).toFixed(1)} s`)
   }
   assert.ok(bands > 100, `${bands} steps of the sea in a band`)
-  const way = SKY_UNIFORMS.uSwellWay.value
-  assert.ok(
-    Math.hypot(way.x - Math.cos(0.5 - Math.PI / 2), way.y - Math.sin(0.5 - Math.PI / 2)) < 1e-9,
-    `the crests roll toward ${way.toArray()}`,
-  )
+  assert.ok(Math.abs(turning.angle - (0.5 - Math.PI / 7)) < 1e-9, `rolling toward ${turning.angle}`)
+})
+
+test("as a breeze turns about, the old swell dies down and a new one rises on the wind: none rolls over 30° off it for more than 8 s, holding still under reduced motion or not", () => {
+  for (const how of ["rolls", "holds"] as const) {
+    const swell = raised(GALE, 0.5),
+      { strength } = swell
+    let off = 0,
+      stretch = 0
+    for (let t = 0; t < 120; t += 0.1) {
+      // As the sim eases its wind: 1200 s of game time, a minute of it each second.
+      const angle = 0.5 + Math.PI * (1 - Math.exp(-t / 20))
+      const was = swell.strength
+      rollSwell(swell, windOf(GALE, angle), FOCUS, 0.1, how)
+      assert.ok(
+        Math.abs(swell.strength - was) < 0.03,
+        `no jump in its strength at ${t.toFixed(1)} s`,
+      )
+      off = Math.abs(Math.atan2(Math.sin(angle - swell.angle), Math.cos(angle - swell.angle)))
+      stretch = off > Math.PI / 6 ? stretch + 0.1 : 0
+      assert.ok(
+        stretch <= 8.2,
+        `${how}: over 30° off for ${stretch.toFixed(1)} s at ${t.toFixed(1)} s`,
+      )
+    }
+    assert.ok(
+      off < Math.PI / 6 && Math.abs(swell.strength - strength) < 1e-9,
+      `${how}: whole again, ${off} off`,
+    )
+  }
 })
 
 test("the swell is locked to the map: it stays as the player moves over it and as the wind drops", () => {
   const swell = raised(GALE, 1.1),
     at = SKY_UNIFORMS.uSwellAt.value.toArray()
-  rollSwell(swell, windOf(GALE, 1.1), { x: 4000, y: 700 }, 0, false)
-  rollSwell(swell, { x: 0, y: 0 }, FOCUS, 0, false)
+  rollSwell(swell, windOf(GALE, 1.1), { x: 4000, y: 700 }, 0, "rolls")
+  rollSwell(swell, { x: 0, y: 0 }, FOCUS, 0, "rolls")
   applySwell(swell)
   assert.deepEqual(SKY_UNIFORMS.uSwellAt.value.toArray(), at)
   assert.ok(Math.abs(swell.angle - 1.1) < 1e-12, `still toward ${swell.angle}`)
@@ -164,14 +189,14 @@ test("the crests roll downwind, and the sea a while later is not the same sea mo
       points.map(({ x, y }) => swellAt(x + by * Math.cos(angle), y + by * Math.sin(angle))),
     before = read(0),
     like = (by: number) => read(by).filter((k, i) => k > 1 && before[i]! > 1).length
-  rollSwell(swell, windOf(GALE, angle), FOCUS, 0.25, false)
+  rollSwell(swell, windOf(GALE, angle), FOCUS, 0.25, "rolls")
   applySwell(swell)
   const moved = Array.from({ length: 41 }, (_, k) => 0.1 * (k - 20)),
     fits = moved.map(like),
     best = moved[fits.indexOf(Math.max(...fits))]!
   // A quarter of a second on, the crests fit those before best where the wave's speed has carried them.
   assert.ok(best > 0.4 && best < 0.9, `best fit ${best.toFixed(1)} m downwind`)
-  for (let k = 0; k < 40; k++) rollSwell(swell, windOf(GALE, angle), FOCUS, 0.25, false)
+  for (let k = 0; k < 40; k++) rollSwell(swell, windOf(GALE, angle), FOCUS, 0.25, "rolls")
   applySwell(swell)
   const lit = before.filter((k) => k > 1).length,
     later = Math.max(...moved.map(like))
