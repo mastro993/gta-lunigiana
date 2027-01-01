@@ -246,7 +246,10 @@ centre, a box no line crosses sea or land whole by the nearest segment's side, t
 one box two areas, leaves no spike where the coastline runs along the box's edge, throws on lines
 that disagree on the sea's side or end in the box, measures the distance from the coastline
 exactly against every segment, and drops from the shore line the segments that close a water
-across its mouth. `sea-fill.test.ts` fills the sea's cells and the empty shore it reaches, never
+across its mouth. `beach-coast.test.ts` leads the coastline round a beach reaching 12 m or more into
+the sea and along no narrower strip, rocky shore, river course or islet, and leaves no inlet behind
+a beach standing off it; over the whole map `water-areas.map-test.ts` holds that the sea covers no
+Spiagge beach of sand or pebbles that far in. `sea-fill.test.ts` fills the sea's cells and the empty shore it reaches, never
 a pocket inland, bends it onto the land, and gives a crop wholly on the land's side no sea step.
 `sea-floor.test.ts` reads a line's depth on it and two lines' between them by distance, the
 shoreface profile by the shore where no line lies across, the fade into the profile from 1 to
