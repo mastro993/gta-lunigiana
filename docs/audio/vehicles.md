@@ -136,6 +136,23 @@ A train is heard as the sim moves it, car by car (`director/rail.ts`):
   full service step, `serviceShare`, or more: standing, the lever's full brake, the emergency
   brake), their air vents once from the same place, the bus's sigh (`airBrake`): a standing train
   hisses as it pulls away. Easing off a lighter brake vents nothing.
+- **Curves** grind and squeal while a bogie rounds a curve tighter than 300 m (`curveSqueal`),
+  coming and going within it, loudest at 260 m and under: 100 of the bogie's 2.6 m wheelbases, where a bogie's angle of attack passes
+  10 mrad and squeal becomes likely (Vincent et al. 2006). It comes from the bogie on the curve
+  nearest the ears, heard out of a tunnel's mouth (`director/ways.ts`) only while that bogie is in the tunnel. A curve is a
+  stretch where the circle through the line's points 60 m either side stays under 300 m, gaps under
+  20 m bridged, longer than a train's bogies stand apart (17 m), so a train squeals through it
+  unbroken from one bogie to the next (`curveAt` in `places/track.ts`); it reads as one radius, its
+  tightest. Over 20 m the CTR's vertices, every 12–21 m, read as bends of 157 m by Monzone, and over
+  40 m a single vertex turning 6.3° by Pontremoli read 272 m, and each bogie squealed past it in a
+  burst of its own. Wet or snowy rail silences it, as rain does a real curve's (Thompson et al.
+  2018), dry in a tunnel. On the built map a train squeals on two curves of 269 m past Monzone toward
+  Gragnola (one in a tunnel), at Gragnola (280 m), on the Lucca–Aulla's approach to Aulla
+  (226–259 m) and on the Pontremolese from Filattiera north past Pontremoli (18–22 curves of
+  215–292 m on each line that runs it, 7–8 of them under 260 m), and faintly on bends of 285–296 m
+  by Minucciano, Monzone, Gragnola, Fivizzano and Vezzano Ligure; passing at line speed, a train
+  holds each squeal at least 2.4 s. The player's own train squeals from its cab as its brakes do, at
+  64 dB(A) at the seat (`OWN_TRAIN_DB.squeal`) through the cab's lowpass.
 - **Horns.** The player's H in the cab holds the high tone from the roof at the nose, through the
   cab; an AI train's `Whistle` plays its honk there, echoing off rock faces.
 - **Tunnels** and **the cab** as above ([Tunnels](propagation.md#tunnels), [Inside a vehicle](hearing.md#inside-a-vehicle)).

@@ -264,6 +264,14 @@ const VOICE_RENDERS = {
     { kind: "brakes", speed: 2, brake: 0.6 },
     { kind: "brakes", speed: 4, brake: 0.3 },
   ],
+  // The wheels squealing at their loudest round a 220 m curve at 15 m/s, three times (each from its own place in the loop), and half as loud a squeal.
+  curveSqueal: [
+    ...Array.from(
+      { length: 3 },
+      () => ({ kind: "curveSqueal", radius: 220, speed: 15, wet: 0 }) as const,
+    ),
+    { kind: "curveSqueal", radius: 280, speed: 15, wet: 0 },
+  ],
   plBell: [{ kind: "plBell", variant: 0.5 }],
   trainHorn: [{ kind: "trainHorn" }],
 } satisfies Each<Continuous>
