@@ -26,7 +26,7 @@ const TYPES: Readonly<Record<string, ForestType>> = {
   LE20X: "holm-oak", // lecceta mesoxerofila
   LE20A: "holm-oak-broadleaf", // var con carpino nero
   LE20B: "holm-oak-broadleaf", // var con castagno
-  LE20C: "holm-oak", // var con roverella, an oak too
+  LE20C: "holm-oak", // var con roverella, drawn as the holm-oak wood is, its downy oak at 2%
   PC10X: "pine", // pineta costiera di pino d'Aleppo
   PC10A: "pine-oak", // var con leccio
   PC20X: "pine", // pineta interna su ofioliti di pino marittimo
@@ -36,7 +36,7 @@ const TYPES: Readonly<Record<string, ForestType>> = {
   PC31X: "pine", // st mesoxerofilo
   PC31A: "pine-chestnut", // st mesoxerofilo var con castagno
   OS20X: "hornbeam", // ostrieto termofilo
-  OS20A: "hornbeam-oak", // var con leccio
+  OS20A: "hornbeam-oak", // var con leccio, drawn as the other variants are, with deciduous oaks
   OS20B: "hornbeam", // var con castagno, drawn as the hornbeam is
   OS20C: "hornbeam-pine", // var con pino marittimo
   OS20D: "hornbeam-oak", // var con roverella

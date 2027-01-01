@@ -10,24 +10,40 @@ import { trainLength, TRAINS } from "../../../sim/rail/models.ts"
 import { railBridge, RIOLO } from "../../../sim/rail/testing.ts"
 import type { TrainMotionValue } from "../../../sim/schema.ts"
 import { axesAt } from "../../../sim/view.ts"
-import { absorptionAt, dbToGain, gainToDb, panOf, spreading, sumDb } from "../../acoustics.ts"
-import { switchesBetween } from "../../places/track.ts"
+import {
+  absorptionAt,
+  dbToGain,
+  gainToDb,
+  mixGain,
+  panOf,
+  spreading,
+  sumDb,
+} from "../../acoustics.ts"
+import { curveAt, switchesBetween } from "../../places/track.ts"
 import { heardCrossings, trainRevs } from "../../rail.ts"
 import { engineTargets, timbre } from "../../synth/engine.ts"
-import { axleOffsets, brakesQuiet, railsQuiet } from "../../synth/rail.ts"
+import {
+  axleOffsets,
+  bogieOffsets,
+  brakesQuiet,
+  curveSquealQuiet,
+  railsQuiet,
+} from "../../synth/rail.ts"
 import { residentAround } from "../../testing.ts"
 import { seatOf } from "../index.ts"
-import { CAPS, echoes, ENGINE, type Level, LEVELS, MOST_DB } from "../levels.ts"
+import { CAPS, echoes, ENGINE, type Level, LEVELS, MOST_DB, OWN_TRAIN_DB } from "../levels.ts"
 import { rollingOf } from "../rail.ts"
 import {
   away,
   beside,
+  CALM,
   car,
   HOUSE_WALL,
   MEADOW,
   person,
   raining,
   rig,
+  STATION,
   train,
   world,
 } from "../testing.ts"
@@ -45,6 +61,18 @@ const OPEN = (() => {
 const FAST = 80 / 3.6
 /** A gain in dB, all under −45 dB alike: fainter than the beds, a voice fades out steeply into them. */
 const audible = (gain: number): number => Math.max(-45, gainToDb(gain))
+
+/** Where the tightest curve in the open on line 0 within 4 km of Monzone station starts (`curveAt`: 269 m, past Monzone toward Gragnola). */
+const CURVE = (() => {
+  let best = { s: 0, r: Infinity }
+  for (let s = 0; s <= LINE.length; s += 2) {
+    const at = pointAt(LINE, s),
+      r = curveAt(LINE.index, s)
+    if (Math.hypot(at.x - STATION.x, at.y - STATION.y) <= 4000 && !at.tunnel && r < best.r)
+      best = { s, r }
+  }
+  return best.s
+})()
 
 test("a train's two power packs are heard from its end cars, the nearer one louder", () => {
   // The rear end car's middle is 9.8 m from the far nose: stand 15 m out beside it.
@@ -101,9 +129,8 @@ test("a train's wheels are a line source: abreast its rear car it rolls about as
 // The ATR 220's type test (ERATV 13-041-0001-7-001, TSI Noise 2011/229/EU by EN ISO 3095), 7.5 m from the track's centre and
 // 1.2 m over the rail: starting at full power, LpAFmax 82 dB(A), the microphone 10 m ahead of the unit as it pulls away past it,
 // so one pack is abreast and the other 36 m along; passing at 80 km/h, LpAeq 80 from its front passing to its rear, its packs
-// near idle holding that speed (857 rpm, 21 % load: 15.4 dB(A) under full power, rendered), the wheels most of it. An ICE3's
-// disc brakes squealing measured 91 dB(A) at 7.5 m (DISSQ, Becker-Lindhorst 2003).
-test("a train plays the ATR 220's type test, starting and passing, and its brakes squeal as loud as an ICE3's", () => {
+// near idle holding that speed (857 rpm, 21 % load: 15.4 dB(A) under full power, rendered), the wheels most of it.
+test("a train plays the ATR 220's type test, starting and passing", () => {
   const atRange = (level: Level, r: number) => level.db - spreading(r, level.rMin)
   const standing = train(1, OPEN)
   const apart = Math.abs(standing.cars[0]!.s - standing.cars.at(-1)!.s)
@@ -137,33 +164,39 @@ test("a train plays the ATR 220's type test, starting and passing, and its brake
   }
   const passing = sumDb(frames) - 10 * Math.log10(frames.length)
   assert.ok(Math.abs(passing - 80) < 0.3, `passing: ${passing} dB(A)`)
-  const squeal = atRange(LEVELS.brakes, 7.5)
-  assert.ok(Math.abs(squeal - 91) <= 0.5, `the brakes: ${squeal} dB(A)`)
 })
 
 test("a train's brakes squeal braking to a stand, not at speed", () => {
   const director = rig()
-  director.hear(world(beside(OPEN, 15), { trains: [train(1, OPEN, { v: 2, brake: 0.6 })] }))
+  director.hear(world(beside(OPEN, 15), { trains: [train(1, OPEN, { v: 1, brake: 0.6 })] }))
   assert.ok(director.held().has("brakes:1"))
   director.hear(world(beside(OPEN, 15), { trains: [train(1, OPEN, { v: 12, brake: 0.6 })] }))
   assert.equal(director.held().has("brakes:1"), false)
 })
 
-// Regression: an AI train's emergency stop 3.5 m off squealed 16.5 dB over gain 1 at its full 108.5, and the limiter took up to
-// 10.7 dB of the whole mix for 2 s.
-test("an emergency stop beside the train squeals at its cap; 30 m off, or braking gently 15 m off, it plays its level", () => {
-  const plays = (metres: number, brake: number) => {
-    const director = rig()
-    director.hear(world(beside(OPEN, metres), { trains: [train(1, OPEN, { v: 2, brake })] }))
-    // What the voice puts out: its gain and its own level under its nominal.
-    return (
-      gainToDb(director.held().get("brakes:1")!.at.gain) -
-      brakesQuiet({ kind: "brakes", speed: 2, brake })
+// Regression: at the 91 dB(A) an ICE3's disc brakes measured 7.5 m off, held to 2 dB over gain 1, a train stopping beside the
+// platform drowned the station, and the limiter took up to 0.7 dB of the whole mix.
+test("a train's brakes squeal 35 dB under the measured level, chosen by ear: under gain 1 from the platform's edge, in an emergency stop and in the cab too", () => {
+  const at7 = LEVELS.brakes.db - spreading(7.5, LEVELS.brakes.rMin)
+  assert.ok(Math.abs(at7 - 56) <= 0.5, `${at7}`)
+  /** What the voice puts out `metres` from a train at its loudest speed, its brakes at `brake`: its gain less what it plays under its nominal. */
+  const plays = (metres: number, brake: number, mine = false) => {
+    const director = rig(),
+      ears = mine ? beside(OPEN - 2.5, 0) : beside(OPEN, metres)
+    director.hear(
+      world(ears, { trains: [train(1, OPEN, { v: 1, brake }, mine)] }, mine ? 1 : undefined),
     )
+    const held = director.held().get("brakes:1")
+    assert.ok(held?.sound.kind === "brakes", `${metres} m off at ${brake}`)
+    return gainToDb(held.at.gain) - brakesQuiet(held.sound)
   }
-  assert.ok(Math.abs(plays(3.5, 1) - MOST_DB.brakes) < 1e-9, `${plays(3.5, 1)}`)
-  assert.ok(plays(30, 1) < MOST_DB.brakes - 1, `${plays(30, 1)}`)
-  assert.ok(plays(15, 0.25) < MOST_DB.brakes - 1, `${plays(15, 0.25)}`)
+  // An AI train's stop, at about 0.3 of the emergency rate, and an emergency stop; still heard 15 m off.
+  assert.ok(plays(3.5, 0.3) < -8, `${plays(3.5, 0.3)}`)
+  assert.ok(plays(3.5, 1) < -3, `${plays(3.5, 1)}`)
+  assert.ok(plays(15, 0.3) < plays(3.5, 0.3) - 6, `${plays(15, 0.3)}`)
+  // The player's own, on the full service brake.
+  const own = plays(0, serviceShare(TRAINS.atr220), true)
+  assert.ok(own < -5 && own > -10, `${own}`)
 })
 
 test("a train's brakes hiss once as they release from holding it, from its wheels: not while they hold, nor easing off a light brake", () => {
@@ -209,6 +242,59 @@ test("a train's brakes hiss once as they release from holding it, from its wheel
     cab.hear(world(beside(OPEN - 2.5, 0), { trains: [train(1, OPEN, { brake }, true)] }, 1))
   const [own] = cab.take("airBrake")
   assert.ok(own !== undefined && own.at.cutoff <= 1200, JSON.stringify(own?.at))
+})
+
+test("a train's wheels squeal round a tight curve on dry rail, from the bogie on it: not on a straight, standing, or on wet or snowy rail", () => {
+  // Only its leading bogie on the curve, just in.
+  const nose = CURVE + 1 + bogieOffsets("atr220")[0]!
+  const round = (motion: Parameters<typeof train>[2], weather = CALM, s = CURVE + 1) => {
+    const director = rig()
+    director.hear(world(beside(s, 15), { trains: [train(1, nose, motion)], weather }))
+    return director.held().get("curveSqueal:1")
+  }
+  const squeal = round({ v: 15 })
+  assert.ok(squeal?.sound.kind === "curveSqueal", JSON.stringify(squeal))
+  assert.equal(squeal.sound.radius, curveAt(LINE.index, CURVE + 1))
+  assert.ok(squeal.sound.radius < 300)
+  assert.equal(round({ v: 0 }), undefined)
+  assert.equal(round({ v: 15 }, { ...CALM, wet: 1 }), undefined)
+  assert.equal(round({ v: 15 }, { ...CALM, snowLine: 0 }), undefined, "under snow")
+  // From that bogie: heard 15 m beside the train's rear, it pans toward the bogie 42 m ahead. Regression: it came from the train's
+  // nearest point, straight beside the listener.
+  const rear = round({ v: 15 }, CALM, nose - 45)!,
+    ears = beside(nose - 45, 15),
+    bogie = pointAt(LINE, nose - bogieOffsets("atr220")[0]!)
+  assert.ok(
+    Math.abs(rear.at.pan - panOf(bogie.x - ears.x, bogie.y - ears.y, axesAt(0).right)) < 1e-9,
+    `${rear.at.pan}`,
+  )
+  const director = rig()
+  director.hear(world(beside(OPEN, 15), { trains: [train(1, OPEN, { v: 15 })] }))
+  assert.equal(director.held().has("curveSqueal:1"), false)
+  // The player's own from its cab, as its brakes are: at its seat's level, through the cab's 1.2 kHz.
+  const mine = rig()
+  mine.hear(world(beside(nose - 2.5, 0), { trains: [train(1, nose, { v: 15 }, true)] }, 1))
+  const own = mine.held().get("curveSqueal:1")!.at
+  assert.ok(own.cutoff <= 1200, `${own.cutoff}`)
+  assert.ok(Math.abs(own.gain - mixGain(OWN_TRAIN_DB.squeal, 0)) < 1e-9, `${gainToDb(own.gain)}`)
+})
+
+// Regression: at the 100 dB(A) measured 7.5 m from tight curves it played 8.8 dB over gain 1 from 15 m, drowned the train's wheels
+// and packs, and the limiter took up to 9 dB of the whole mix.
+test("a train's wheels squealing round a curve play 25 dB under the measured level, chosen by ear: under gain 1 from 15 m, at their cap close by", () => {
+  const nose = CURVE + 1 + bogieOffsets("atr220")[0]!
+  /** What the voice puts out at `metres` from the curve: its gain less what it plays under its nominal. */
+  const plays = (metres: number) => {
+    const director = rig()
+    director.hear(world(beside(CURVE + 1, metres), { trains: [train(1, nose, { v: 15 })] }))
+    const held = director.held().get("curveSqueal:1")!
+    assert.ok(held.sound.kind === "curveSqueal")
+    return gainToDb(held.at.gain) - curveSquealQuiet(held.sound)
+  }
+  const at7 = LEVELS.curveSqueal.db - spreading(7.5, LEVELS.curveSqueal.rMin)
+  assert.ok(Math.abs(at7 - 75) <= 0.5, `${at7}`)
+  assert.ok(plays(15) < -3, `${plays(15)}`)
+  assert.ok(Math.abs(plays(3.5) - MOST_DB.curveSqueal) < 1e-9, `${plays(3.5)}`)
 })
 
 test("in a train's cab the ears ride over its rails, on a rail bridge 20 m over the valley too, behind the cab", () => {
