@@ -485,7 +485,7 @@ A connected piece of the sea within one tile's square cut to the map's bounds (a
 _Avoid_: Sea tile, sea polygon
 
 **Coastline**:
-OpenStreetMap's `natural=coastline` ways chained into lines, the land on their left: what the build closes the sea pieces from and the terrain's sea step fills from.
+OpenStreetMap's `natural=coastline` ways chained into lines, the land on their left: what the terrain's sea step fills from and, led round the beaches it cuts (`aroundBeaches`), what the build closes the sea pieces from.
 _Avoid_: Coast (a sea piece's shore edges), shoreline
 
 **Coast**:

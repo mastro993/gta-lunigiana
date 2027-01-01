@@ -16,7 +16,7 @@
 
 - **AGEA's 2022 orthophoto**, 0.20 m, was read by eye to settle Gragnola's track layout
   ([The rail on the CTR](rail-on-ctr.md)) and to check the coast
-  ([the beaches the sea covers](limits-edges-villages.md#the-sea-covers-a-strip-of-three-beaches)),
+  ([the shore's limits](limits-edges-villages.md#the-shore-keeps-osms-coastline-to-within-12-m-of-a-beachs-edge)),
   and no map data comes from it. It may be used, in
   AGEA's own copy: the legal notes of its geoportal (geoportale.agea.gov.it/legal-notes, which holds
   the flights of 2022–24) read "Le ortofoto RGB, in formato GeoTiff, scaricabili dal GeoPortale AgEA

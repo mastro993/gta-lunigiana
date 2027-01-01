@@ -37,7 +37,7 @@ const BREAKWATER_WIDTH = 3.5
 const MITRE = 2
 
 /** Area kinds by Spiagge's physical character (`cod_caratt_fis`): its fills (106) and river courses (301, 302) are none. */
-const SPIAGGE: Readonly<Record<string, AreaKind>> = {
+export const SPIAGGE: Readonly<Record<string, AreaKind>> = {
   "102": "sand", // spiaggia sabbiosa
   "103": "pebble", // spiaggia ciottolosa
   "104": "rock", // battigia rocciosa
