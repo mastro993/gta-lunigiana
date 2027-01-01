@@ -10,7 +10,7 @@ cut, nor halving into the next way of its name (red at a braid's arm of the Vara
 ways, with the river's water on the first alone), the Parmignola's 5 m and the plain's canals'
 (issue #21: the unnamed canals 135653576 at 4.57 m of ground and 135653584 at 5.13 m, either side
 of the 5 m that parts a canal's 4 m from a ditch's 2), the Magra's estuary 124–340 m across its
-polygon, catchments growing downstream with no tributary's mouth taking the area of the water it
+polygon, catchments growing downstream but past a fork with no tributary's mouth taking the area of the water it
 joins (a jump that water could not have given, reading less
 there, may be a D8 path crossing the last segment: the ditch 812989995 on the plain by Santo Stefano
 di Magra gathers 1.47 km² 86 m before its end, where the ditch 896202894 it joins reads 0); the arms

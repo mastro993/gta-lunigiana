@@ -252,10 +252,15 @@ test("water: a vertex's flow width is its line's w, or its river polygon's width
   assert.ok(checked > 500, `${checked} vertices checked`)
 })
 
-test("water: catchments grow downstream; the Lucido drains 47 km² where it meets the Aulella, the Rosaro crosses y 13000 with 14.5, the Aulella drains 202 at Fivizzano's west edge and 318 at its mouth, the Bardine 65 at its", () => {
+test("water: catchments grow downstream but past a fork; the Lucido drains 47 km² where it meets the Aulella, the Rosaro crosses y 13000 with 14.5, the Aulella drains 202 at Fivizzano's west edge and 318 at its mouth, the Bardine 65 at its", () => {
+  // A river running on past a fork leaves its arm a share of its water, and shrinks nowhere else.
+  const starts = new Set(WHOLE.water.map(({ pts }) => `${pts[0]},${pts[1]}`))
   for (const w of WHOLE.water)
     w.area.forEach((a, k) =>
-      assert.ok(k === 0 || a >= w.area[k - 1]!, `water ${w.id} shrinks at ${k}`),
+      assert.ok(
+        k === 0 || a >= w.area[k - 1]! || starts.has(`${w.pts[2 * k]},${w.pts[2 * k + 1]}`),
+        `water ${w.id} shrinks at ${k}`,
+      ),
     )
   // Regression: a tributary's mouth read the receiving river's node, so a trickle's last vertex took
   // the river's 45 km². A jump over the last segment is that fault where the water it joins reads
