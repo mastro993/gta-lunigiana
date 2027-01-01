@@ -82,10 +82,11 @@
     goes through the water, whatever the frame rate, in a pool of 640 flat squares in the smoke's
     program, at the marks' order, pulled towards the camera in depth farther than the water's own
     material is; a splash adds 40 flecks and 72–168 drops. The drops are `Shards`
-    (`src/render/shards.ts`), which the crash debris throws its sparks and glass with and the blasts their solid pieces. The foam blends
-    as the smoke does, so its opacity covers the mirror share the water writes in the target's alpha,
-    and the water's shader knows nothing of it. It keeps whether each body was in the water by entity
-    id, forgotten 1 s after it was last fed, so one first seen afloat throws no splash.
+    (`src/render/shards.ts`), which the crash debris throws its sparks and glass with and the blasts
+    their solid pieces. The foam blends as the smoke does, so its opacity covers the mirror share
+    the water writes in the target's alpha, and the water's shader knows nothing of it. It keeps
+    whether each body was in the water by entity id, forgotten 1 s after it was last fed, so one
+    first seen afloat throws no splash.
   - Marks and smoke are lit like the people and cars (the `actor` weather variant: cloud shadows,
     no snow, no wet darkening), so they are not left sunlit under an overcast sky.
   - Pools (`src/render/pool.ts`): the smoke's puffs, the flames, the blasts' pieces, the crash
@@ -93,7 +94,8 @@
     packed at the front of one `InstancedMesh`, each with its floats in one array and a tint per
     instance. A piece that goes leaves its slot to the last one, and a pool with nothing live now
     or last frame uploads nothing. A full pool takes no new piece, but one told where each piece's
-    birth sits in its floats (the crash debris's, the wakes', the blasts') lets its oldest give way to the new.
+    birth sits in its floats (the crash debris's, the wakes', the blasts') lets its oldest give way
+    to the new.
   - Damaged engines (`src/render/wrecks.ts`), by the stage of damage
     ([gameplay.md](../gameplay/damage.md#damage)): white smoke from the medium stage (10 puffs a second,
     0.5–0.9 m in radius at their peak, a little bigger than a tyre's 0.4–0.8), black from the severe

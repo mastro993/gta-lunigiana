@@ -129,6 +129,16 @@ test("a shock wave races over the ground, a ring of dust after it, both along th
   for (const p of shock) assert.ok(Math.abs(p.at.y - slope(p.at.x) - 0.25) < 0.3, "on the slope")
 })
 
+// Regression: each puff ran straight for the ground where it stops, so on a bridge both rings sank through the deck.
+test("on a bridge the shock wave and the dust run along the deck and out over its edge", () => {
+  const blasts = blast({ ground: (x) => (Math.abs(x - SITE.x) < 4 ? GROUND : GROUND - 12) })
+  for (const t of [0.05, 0.1, 0.2, 0.3]) {
+    blasts.update(t, BACK)
+    const low = pieces(blasts.billows.mesh).filter((p) => p.heat === -1 && out(p) < 4)
+    for (const p of low) assert.ok(p.at.y > GROUND, `${out(p).toFixed(1)} m out at ${t} s`)
+  }
+})
+
 test("the puffs draw from the farthest to the nearest along the view, whichever way it looks", () => {
   const blasts = blast()
   for (const back of [BACK, new Vector3(-1, 0.816, 1).normalize()]) {

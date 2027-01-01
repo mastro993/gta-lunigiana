@@ -459,7 +459,7 @@ export class Blasts {
     }
   }
 
-  /** A ring of puffs in `hex` run out over the ground, each ending on the ground where it stops. */
+  /** A ring of puffs in `hex` run out over the ground, each up or down the slope in its way. */
   private ring(
     kind: Ring,
     { x, z, ground, wind }: Site,
@@ -475,11 +475,11 @@ export class Blasts {
         reach = speed * carried(kind.drag, kind.life[1]),
         cos = Math.cos(heading),
         sin = Math.sin(heading),
-        // It climbs or falls with the ground it runs over, never down a cliff or up a wall.
-        rise = Math.max(
-          -0.7,
-          Math.min(0.7, (ground(x + cos * reach, z + sin * reach) - foot) / reach),
-        )
+        // It climbs or falls with the ground it runs over, clear of all of it: out over a deck's edge, not down through the deck.
+        slopes = [0.25, 0.5, 0.75, 1].map(
+          (k) => (ground(x + cos * reach * k, z + sin * reach * k) - foot) / (reach * k),
+        ),
+        rise = Math.max(-0.7, Math.min(0.7, Math.max(...slopes)))
       this.billows.puff(
         kind,
         {

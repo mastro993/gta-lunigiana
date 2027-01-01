@@ -23,7 +23,8 @@ paused.
   - the fireball: 52, flung out and up at 5–24 m/s and stopped short by the air, burning 1–1.7 s;
   - the shock wave: 120 small pale puffs racing out over the ground to about 9 m in 0.3–0.45 s;
   - the ring of dust after it: 60, to about 7 m, in the colour of the surface under the wreck, lit by
-    the fire, then drifting 1.6–3 s. Both rings run along the ground's slope;
+    the fire, then drifting 1.6–3 s. Both rings run along the ground's slope, and off a
+    bridge straight out over its edge;
   - 8–17 streams of earth, shot up at 14–21 m/s and falling back;
   - 3–11 burning bits that arc out with a trail of fire cooling into smoke;
   - the smoke: up to 58, born over the first 1.5 s, off on the wind for 4.5–9 s.
@@ -52,6 +53,12 @@ layer in one pass (`Pool.makeRoom`): finding the oldest anew for each piece cost
 the stress test below. No blast adds a light: a light's count is part of every lit program's key, so
 adding one would recompile them all. All the meshes are in the scene from the first frame, so their
 programs compile behind the title card.
+
+## Checks
+
+`src/render/blasts/__tests__/blasts.test.ts`: each layer's timing, the tempers' ranges and that no two
+blasts look alike, the rings along a slope and over a deck's edge, the debris on a slope, up and down,
+the small fires, the sort, the crater and the shake.
 
 ## Measured
 
