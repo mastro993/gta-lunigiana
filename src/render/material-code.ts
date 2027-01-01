@@ -11,7 +11,11 @@
  * @module render/material-code
  */
 
-/** The materials, by code: `plain` draws no pattern (glass, iron, painted wood, what moves, and edges too thin to show one, as cornices, kerbs, wall caps and balcony slabs). Under 128, so a colour with its code stays a positive integer. */
+/**
+ * The materials, by code: `plain` draws no pattern (iron, painted wood, what moves, and edges too thin to show one, as
+ * cornices, kerbs, wall caps and balcony slabs); from `glass` on, the windows', which `render/sky/windows` draws whatever
+ * Surface detail says. Under 128, so a colour with its code stays a positive integer.
+ */
 export const CODE = {
   plain: 0,
   /** Coppi: rows of clay tiles down a roof's slope. */
@@ -37,6 +41,14 @@ export const CODE = {
   rock: 11,
   /** The leaves of a crown or a hedge. */
   leaves: 12,
+  /** Glass level with its face: a church's rose. */
+  glass: 13,
+  /** A window's or a glass door's pane, set in its wall. */
+  pane: 14,
+  /** A pane under a roller shutter let part-way down, whose foot hides the top of it. */
+  shaded: 15,
+  /** What else fills a window set in its wall: closed shutters, and the dark of an opening with no glass. */
+  inset: 16,
 } as const
 
 /** A material code. */

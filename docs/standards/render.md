@@ -33,6 +33,9 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
     end.
   - **Vehicle lamps** (2026-12-31): tail lamps brighten while the driver brakes, by day too, and a
     traffic vehicle's indicators blink before it turns.
+  - **Windows by day** (2027-01-01): a shadow one texel wide under each window's head and down the
+    jamb toward the sun, and the sky's colour in its glass in slanted streaks, at every preset; homes'
+    shutters stay shut by day.
   - **Night** (2026-12-28): the towns glow; every street lamp in view lights its street and the
     house fronts in amber, under dark roofs, the pedestrian streets of the historic centres too,
     its light ending at the houses with a hard edge, and people, animals, cars and trains cast
@@ -54,7 +57,8 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
     - **At Medium, High and Ultra**: ground far behind a crest fades toward the sky's colour
       (distance haze); the frame warms with the sun low and turns bluer at dusk, noon and night
       untouched (golden hour); the sun, the moon and the night lights glint in two hard steps on
-      the water, which sparkles, and on road vehicles' bodies, never on trains, while street lamps
+      the water, which sparkles, on road vehicles' bodies, never on trains, and, the sun alone,
+      in the windows' glass by day, while street lamps
       and headlights streak on wet roads and squares toward the camera (shine); and lamps, lit
       windows, headlights, signal lamps, fire and bolts spill their light past full brightness into
       the texels round them, stepping texel by texel (bloom). Roofs show their tile rows, bare

@@ -153,6 +153,7 @@ test("patchShader rewrites three's Lambert program at each anchor exactly once, 
     )
     assert.equal(shader.uniforms.uThroats, THROAT_UNIFORMS.uThroats, "the shared cells")
     assert.equal(f.includes("#define WEATHER_ROAD"), variant === "road")
+    assert.equal(f.includes("#define WEATHER_WINDOWS"), variant === "solid", `${variant}: windows`)
     assert.equal(v.includes("#define WEATHER_TREE"), variant === "tree")
     assert.equal(f.includes("#define WEATHER_WATER"), variant === "water")
     // After three's opaque alpha of 1: the water's 1 less its mirror share, an opaque actor's 2 (the splashes leave it).
@@ -236,12 +237,12 @@ test("each world material is its own weather variant with its own program key, o
   )
 })
 
-test("the water, the roads, the terrain's paving and the actors shine through one wrap of three's direct-light step, every night light's and, but on the roads and paving, the key light's; buildings and trees stay plain Lambert", () => {
+test("the water, the roads, the terrain's paving, the windows' glass and the actors shine through one wrap of three's direct-light step, every night light's and, but on the roads and paving, the key light's; the trees stay plain Lambert, and the buildings all but their glass", () => {
   for (const variant of VARIANTS) {
     const shader = lambert()
     patchShader(shader, variant)
     const f = shader.fragmentShader,
-      shines = ["water", "road", "terrain", "actor"].includes(variant)
+      shines = ["water", "road", "terrain", "solid", "actor"].includes(variant)
     assert.equal(f.includes("#define SHINE\n"), shines, `${variant}: shines`)
     const pars = f.indexOf("#include <lights_lambert_pars_fragment>"),
       wrap = f.indexOf("#define RE_Direct RE_Direct_Shine")
@@ -262,7 +263,7 @@ test("the water, the roads, the terrain's paving and the actors shine through on
       assert.equal(
         f.includes("#define SHINE_KEY 0.0\n"),
         variant === "road" || variant === "terrain",
-        `${variant}: the sun and the moon glint on the water and the vehicles, not on the roads or paving`,
+        `${variant}: the sun and the moon glint on the water, the glass and the vehicles, not on the roads or paving`,
       )
   }
 })

@@ -11,6 +11,7 @@ import type { Building } from "../../sim/map/index.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { boxOver, type Piece, type Sink, type Triangles } from "../geometry.ts"
 import { terrainY, yOf } from "../ground.ts"
+import { CODE, made } from "../material-code.ts"
 import { PALETTE } from "../palette.ts"
 import { drawDetails, type Fittings, fittingsOf } from "./details.ts"
 import { doorOf, MARGIN, OUT } from "./doors.ts"
@@ -39,6 +40,9 @@ const DARK: ReadonlySet<BuildingType> = new Set<BuildingType>([
   "tower",
   "castle",
 ])
+
+/** Types whose windows are holes: a ruin has lost its glass, a building site has none yet. */
+const UNGLAZED: ReadonlySet<BuildingType> = new Set<BuildingType>(["ruin", "construction"])
 
 /** A French window's step over its balcony's floor, m. */
 const STEP = 0.1
@@ -106,9 +110,10 @@ const drawWindow = (
 ): void => {
   const head = sill + h,
     light = DARK.has(b.type) || b.disused === true ? 1 : draw(0),
-    glow = light < LIT * AMBER ? PALETTE.windowAmber : PALETTE.windowLit
+    glow = light < LIT * AMBER ? PALETTE.windowAmber : PALETTE.windowLit,
+    leaf = made(CODE.inset, shutterHex)
   if (kind === "shutters") {
-    quad(sink.solid, half, sill, head, shutterHex, OUT.wall)
+    quad(sink.solid, half, sill, head, leaf, OUT.wall)
     // Lit, it shows between the leaves of its open shutters.
     if (light < LIT) quad(sink.glow, half * 0.62, sill + h * 0.12, head - h * 0.12, glow, OUT.over)
     return
@@ -116,8 +121,11 @@ const drawWindow = (
   // A roller shutter hangs part-way over its pane, and is down on a building out of use.
   const drop = kind === "glass" ? 0 : b.disused === true ? 1 : 0.2 + 0.6 * draw(2),
     foot = head - h * drop
-  if (drop < 1) quad(sink.solid, half, sill, foot, PALETTE.windowGlass, OUT.wall)
-  if (drop > 0) quad(sink.solid, half, foot, head, shutterHex, OUT.over)
+  if (drop < 1) {
+    const code = UNGLAZED.has(b.type) ? CODE.inset : drop > 0 ? CODE.shaded : CODE.pane
+    quad(sink.solid, half, sill, foot, made(code, PALETTE.windowGlass), OUT.wall)
+  }
+  if (drop > 0) quad(sink.solid, half, foot, head, leaf, OUT.over)
   if (light < LIT) quad(sink.glow, half, sill, foot, glow, OUT.over)
 }
 

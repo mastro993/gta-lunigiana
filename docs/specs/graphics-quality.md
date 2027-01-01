@@ -98,7 +98,7 @@ Decisions (the user's, 2026-12-19, issue #224):
 | Bloom | Lamps, lit windows, headlights, signal lamps, fire, explosions and bolts spill light into the texels round them | off | on | on | on |
 | Sun shafts | The sun through valley fog or hill cloud draws lit and shadowed beams; needs Shadows on | off | off | on | on |
 | Lamp beams | At night in rain, snow or fog, headlight cones and street lamps' light show in the air | off | off | on | on |
-| Shine | The sun and moon sparkle on water; lamps and headlights streak on wet roads, squares and puddles; the sun glints on vehicles' bodies | off | on | on | on |
+| Shine | The sun and moon sparkle on water; lamps and headlights streak on wet roads, squares and puddles; the sun glints on vehicles' bodies and in windows | off | on | on | on |
 | Reflections | Banks, bridges and houses mirrored in the water, people, cars and lights in wet roads and squares | off | off | on | on |
 | Weather detail | Off; Low: rain splashes on the ground, snow tracks behind wheels and footprints in snow (#339); High: also spray behind cars on wet roads and dust behind them on unpaved ones, and exhaust and breath in cold air (#339) | Off | Low | High | High |
 | Golden hour | Warmer light at sunrise and sunset, bluer at dusk; noon untouched | off | on | on | on |
@@ -350,8 +350,8 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
 
 ## Assumptions
 
-- **Shine is one switch** for water, wet roads and vehicles: the three share one shader patch and
-  one cost; if the user wants them apart, the switch splits into three uniforms with no other
+- **Shine is one switch** for water, wet roads, vehicles and windows: they share one shader patch
+  and one cost; if the user wants them apart, the switch splits into a uniform each with no other
   change.
 - **Vehicle shine** covers the road vehicles, not the trains, whose livery is matte, and glints on
   paint and glass alike.

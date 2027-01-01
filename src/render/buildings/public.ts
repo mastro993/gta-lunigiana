@@ -4,10 +4,11 @@
  *
  * @module render/buildings/public
  */
+import { CODE, made } from "../material-code.ts"
 import { PALETTE } from "../palette.ts"
 import { NEW_TILES, OLD_TILES, plaster, type Recipe, SHUTTERS } from "./materials.ts"
 
-const glass = PALETTE.windowGlass
+const glass = made(CODE.pane, PALETTE.windowGlass)
 
 /** The recipes of the public family and of commerce. */
 export const PUBLIC = {

@@ -5,6 +5,7 @@
  *
  * @module render/buildings/homes
  */
+import { CODE, made } from "../material-code.ts"
 import { PALETTE } from "../palette.ts"
 import { type Balconies, clay, NEW_TILES, plaster, type Recipe, SHUTTERS } from "./materials.ts"
 
@@ -121,7 +122,7 @@ export const HOMES = {
       covers: plaster(PALETTE.plasterWhite),
     },
     walls: plaster(PALETTE.plasterWhite, PALETTE.plasterCream, PALETTE.plasterRose),
-    door: PALETTE.windowGlass,
+    door: made(CODE.pane, PALETTE.windowGlass),
     details: { club: true },
   },
 } as const satisfies Record<string, Recipe>
