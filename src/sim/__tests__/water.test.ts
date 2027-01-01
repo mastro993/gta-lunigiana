@@ -39,12 +39,12 @@ import { assertVergesDry } from "./verges.ts"
 const acrossOf = (p: Vec2.Vec2) => (p.x - LUCIDO.x) * LUCIDO.ax + (p.y - LUCIDO.y) * LUCIDO.ay
 const downOf = (p: Vec2.Vec2) => (p.x - LUCIDO.x) * LUCIDO.ux + (p.y - LUCIDO.y) * LUCIDO.uy
 
-test("the Lucido below Monzone at its mean flow is a third of a metre deep and slow; in a spate a metre and a half, too fast to stand in", () => {
+test("the Lucido below Monzone at its mean flow is a third of a metre deep and slow; in a spate a metre, too fast to stand in", () => {
   const mean = waterUnder(LUCIDO.x, LUCIDO.y, MEAN)!,
     spate = waterUnder(LUCIDO.x, LUCIDO.y, SPATE)!
   assert.ok(mean.depth > 0.1 && mean.depth < 0.4, `${mean.depth.toFixed(2)} m at the mean`)
   assert.ok(Vec2.length({ x: mean.vx, y: mean.vy }) < 0.7)
-  assert.ok(spate.depth > 1.2 && spate.depth < 1.8, `${spate.depth.toFixed(2)} m in the spate`)
+  assert.ok(spate.depth > 0.8 && spate.depth < 1.5, `${spate.depth.toFixed(2)} m in the spate`)
   // An adult's footing goes at a depth × speed of 1.2 m²/s (Cox et al. 2010).
   assert.ok(spate.depth * Vec2.length({ x: spate.vx, y: spate.vy }) > 1.2)
   // Downstream, and slower toward the banks.

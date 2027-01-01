@@ -19,9 +19,12 @@ export interface WaterSize {
  * in sections 60 m apart: the Borello's floor is 10 m wide within 0.5 m of its lowest point and 18 m
  * within 1 m (medians of 177 sections), a channel 12 m between steep banks with no gravel beside it.
  * At 4 m a yearly spate would run over its road bridges, and a 22 m bed cut 9 m away under a house
- * 11 m off its line by its mouth. The Mazzocco's is 28 and 70 m (78 sections).
+ * 11 m off its line by its mouth. The Mazzocco's is 28 and 70 m (78 sections). The Lucido's river,
+ * from Monzone to Gragnola, runs in 22 m of gravel on the 2010 orthophoto, where its channel gives 16:
+ * it is where the game starts.
  */
-const MEASURED: Readonly<Record<string, WaterSize>> = {
+const MEASURED: Readonly<Record<string, WaterSize & { readonly only?: "river" }>> = {
+  "Torrente Lucido": { w: 11, bed: 11, depth: 2.5, only: "river" },
   "Torrente Parmignola": { w: 5, bed: 3.5, depth: 1 },
   Parmignola: { w: 5, bed: 3.5, depth: 1 },
   "Canale Lunense": { w: 5, bed: 3.5, depth: 1 },
@@ -29,13 +32,15 @@ const MEASURED: Readonly<Record<string, WaterSize>> = {
   "Torrente Mazzocco": { w: 14, bed: 11, depth: 2.5 },
 }
 
-/** The size measured by hand of the watercourse `name`, if it is one of `MEASURED`; a river's 2.5 m deep. */
+/** The size measured by hand of the watercourse `name`, if it is one of `MEASURED` (the Lucido's for its river alone); a river's 2.5 m deep. */
 export const measuredSize = (
   name: string | undefined,
   kind: "river" | "stream",
 ): WaterSize | undefined => {
-  const size = name !== undefined && Object.hasOwn(MEASURED, name) ? MEASURED[name] : undefined
-  return size === undefined || kind === "stream" ? size : { ...size, depth: 2.5 }
+  const found = name !== undefined && Object.hasOwn(MEASURED, name) ? MEASURED[name] : undefined
+  if (found === undefined || (found.only ?? kind) !== kind) return undefined
+  const { w, bed, depth } = found
+  return { w, bed, depth: kind === "river" ? 2.5 : depth }
 }
 
 /**

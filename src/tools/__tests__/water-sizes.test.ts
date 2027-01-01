@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import { fromLocal } from "../geometry.ts"
 import type { Osm, Tags } from "../osm.ts"
-import { upstreamKm } from "../water-sizes.ts"
+import { measuredSize, upstreamKm } from "../water-sizes.ts"
 
 /** An extract of streams, each named by its id's first letter, through nodes at (x, y) in km. */
 const extract = (
@@ -58,4 +58,9 @@ test("upstreamKm: what comes in from beyond the extract runs down the way of its
     { name: "V", at: [9000, 0], km: 1000 },
   ])
   assert.deepEqual([at("V", "b"), at("W", "c")], ["51.0", "52.0"])
+})
+
+test("measuredSize: the Lucido is measured by hand in its river, its headwaters take the rule", () => {
+  assert.equal(measuredSize("Torrente Lucido", "river")?.bed, 11)
+  assert.equal(measuredSize("Torrente Lucido", "stream"), undefined)
 })

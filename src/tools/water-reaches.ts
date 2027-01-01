@@ -14,8 +14,9 @@ export const KM_PER_KM2 = 3.8
  */
 const MEASURED_FROM = 2 * KM_PER_KM2
 /**
- * A channel's floor (m) at 1 km² of catchment, and the power of the catchment it widens with: the
- * medians over Lunigiana's streams are 5.5 m at 1-2 km², 9 at 8-20, 13 at 35-60 and 23 at 120-300.
+ * A channel's width (m) at 1 km² of catchment, and the power of the catchment it widens with: the
+ * medians of what lies within 0.5 m of its lowest point over Lunigiana's streams, the channel the
+ * usual flow keeps, are 5.5 m at 1-2 km², 9 at 8-20, 13 at 35-60 and 23 at 120-300.
  */
 const AT_1_KM2 = 4.8,
   GROWTH = 0.27
@@ -25,8 +26,12 @@ const AT_1_KM2 = 4.8,
  */
 const LEAST = 0.4,
   MOST = 2.5
-/** The floor is what stands within this of the section's lowest point, m. */
-const FLOOR = 0.5
+/**
+ * The floor is what stands within this of the section's lowest point, m: the gravel beside the water
+ * too. Within 0.5 m the beds come out 0.79 as wide as the gravel the orthophotos show (the mean of 21
+ * reaches), within 1 m 0.96.
+ */
+const FLOOR = 1
 /** Sections stand this far apart along the stream (m), reach this far either side of it in steps of `STEP`, and look for the channel within `OFF` of the line. */
 const APART = 20,
   SIDE = 40,

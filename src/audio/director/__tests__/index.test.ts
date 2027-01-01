@@ -931,7 +931,7 @@ test("by the Torrente Lucido at Monzone station a water voice plays; on a dry ri
   assert.ok(![...ridge.held().values()].some(({ sound }) => sound.kind === "water"))
 })
 
-test("the valley is never silent: in Monzone's sheltered street the wind blows at the rural background; the Lucido 15 m away in the clear plays far louder and brighter than behind the houses, where it still plays (a river never masks itself)", () => {
+test("the valley is never silent: in Monzone's sheltered street the wind blows at the rural background; the Lucido 15 m away in the clear plays near full, far louder and brighter than behind the houses, where it still plays (a river never masks itself)", () => {
   const street = rig()
   street.hear(world(SPAWN), 2)
   const wind = street.held().get("wind")?.sound
@@ -944,7 +944,7 @@ test("the valley is never silent: in Monzone's sheltered street the wind blows a
   const near = bank.held().get("water:Torrente Lucido")!.at,
     behind = street.held().get("water:Torrente Lucido")!.at
   assert.ok(
-    near.gain > dbToGain(-8) && near.gain > behind.gain * dbToGain(15),
+    near.gain > dbToGain(-6) && near.gain > behind.gain * dbToGain(15),
     `${near.gain} vs ${behind.gain}`,
   )
   assert.ok(near.cutoff > 2 * behind.cutoff, `${near.cutoff} vs ${behind.cutoff} Hz`)
@@ -969,12 +969,12 @@ test("in a spate the Lucido 15 m away plays as much louder as the mix lets a sou
 })
 
 test("at the Lucido's edge in the yearly flood its voice plays and masks no louder than ROAR_DB, as a gale's wind no louder than GALE_DB: a river held over the limiter would hold the whole mix down; at the usual flow it plays as ever", () => {
-  // 2 m from the Lucido's nearest point, on the way to Gragnola, where it runs 8 m wide, and a Panda at full load 12 m further on.
+  // 2 m from the Lucido's nearest point, on the way to `BANK`, and a Panda at full load 12 m further on.
   const lucido = (at: { readonly x: number; readonly y: number }, discharge: number) =>
       waterNear(at.x, at.y, 400, discharge).find((w) => w.key === "water:Torrente Lucido")!,
-    nearest = lucido(GRAGNOLA, DISCHARGE.usual),
-    r = Math.hypot(GRAGNOLA.x - nearest.x, GRAGNOLA.y - nearest.y),
-    toward = { x: (GRAGNOLA.x - nearest.x) / r, y: (GRAGNOLA.y - nearest.y) / r },
+    nearest = lucido(BANK, DISCHARGE.usual),
+    r = Math.hypot(BANK.x - nearest.x, BANK.y - nearest.y),
+    toward = { x: (BANK.x - nearest.x) / r, y: (BANK.y - nearest.y) / r },
     edge = away(nearest, 2, toward),
     panda = car(1, "panda", away(edge, 12, toward), FULL)
   const gains = (discharge: number) => {

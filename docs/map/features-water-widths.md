@@ -29,15 +29,17 @@ river as few long ways: the Fiume Magra is one way of 28 km from Previdè. A pie
 the file format and the game know nothing of the cuts.
 
 - **The channel's floor** is measured on the uncarved terrain, in sections 20 m apart square to the
-  line: the run of ground within 0.5 m of the section's lowest point, which is sought within 12 m of
-  the line, as OSM's line lies off the channel in places. A reach's floor is the median of the
-  sections within 150 m up and down it. A way with fewer than five sections has none.
-- **What the catchment gives** is 4.8 m × (km²)^0.27, which follows the floors' medians over all of
-  Lunigiana's streams: 5.5 m at 1–2 km², 9 at 8–20, 13 at 35–60, 15 at 60–120 and 23 at 120–300. The
-  catchments themselves read the carved water, so the build takes a stream's catchment as the km of
-  watercourse OSM maps upstream of it (`upstreamKm`: each way that ends on it, and theirs, each
-  once) over 3.8 km a km², the maps' median at every size. What comes in from beyond the grid
-  (`OFF_MAP`) counts too.
+  line: the run of ground within 1 m of the section's lowest point, the gravel beside the water
+  included, which is sought within 12 m of the line, as OSM's line lies off the channel in places. A
+  reach's floor is the median of the sections within 150 m up and down it. A way with fewer than
+  five sections has none.
+- **What the catchment gives** is 4.8 m × (km²)^0.27, which follows the medians, over all of
+  Lunigiana's streams, of the ground within 0.5 m of the lowest point, the channel the usual flow
+  keeps: 5.5 m at 1–2 km², 9 at 8–20, 13 at 35–60, 15 at 60–120 and 23 at 120–300. The catchments
+  themselves read the carved water, so the build takes a stream's catchment as the km of watercourse
+  OSM maps upstream of it (`upstreamKm`: each way that ends on it, and theirs, each once) over 3.8
+  km a km², the maps' median at every size. What comes in from beyond the grid (`OFF_MAP`) counts
+  too.
 - **The bed's width** is the geometric mean of the two, to 2 m, and 6 m at least, the narrowest the
   4 m grid carves. The floor counts between 0.4 and 2.5 times what the catchment gives: past that it
   is a terrace beside the channel, or a terrain too coarse to show one (Liguria's 5 m cells, the
@@ -69,9 +71,11 @@ and never at a node another way holds, so a stream still meets a river that runs
 | A `waterway=canal` on the plain: 4.0 m between its banks on the NC5 at 360 sections of 37 ways (2.8–7.2 m between the 10th and the 90th percentile) | 4 m | 3 m | 1 m |
 | Canale Lunense: a lined channel 3.3–6.3 m between its walls on the NC5 (median 5.3, 80 sections), 4–7 m of water on the 2010 orthophoto by Albiano | 5 m | 3.5 m | 1 m |
 | Torrente Parmignola: 5 m between its banks on the NC5 (146 sections 40 m apart, 2.75–14.75 m; OSM's `width=15` is nominal) | 5 m | 3.5 m | 1 m, a river's ways 2.5 m |
+| Torrente Lucido, its river part, from Monzone to Gragnola: 22 m of gravel on the 2010 orthophoto, where its channel gives 16 m | 11 m | 11 m | 2.5 m |
 | Cesena's Torrente Borello: 10 m of floor within 0.5 m of its lowest point on the 5 m DTM and 18 m within 1 m (medians of 177 sections) | 12 m | 6 m | 2.5 m |
 | Cesena's Torrente Mazzocco: 28 and 70 m (78 sections) | 14 m | 11 m | 2.5 m |
 | Cesena's rivers between banks OSM draws | the banks' median distance | half of it and 1 m | 2.5 m |
 
 The named ones of the table are in `MEASURED` (`water-sizes.ts`): the terrain does not show their
-channel, or shows it too coarsely.
+channel, or shows it too coarsely. The Lucido's river is there because the game starts beside it, and
+the rule draws it narrower than it is.

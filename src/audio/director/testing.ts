@@ -84,7 +84,7 @@ export const HOUSE_WALL = { x: -381.85, y: 458.61 }
 /** Gragnola's centre, walled in on every side. */
 export const GRAGNOLA = { x: -1751.2, y: 3360.4 }
 /** The riverbed's gravel 16 m under a bridge's asphalt deck. */
-export const UNDER_BRIDGE = { x: -1185.3, y: 1273.1 }
+export const UNDER_BRIDGE = { x: -1190.3, y: 1273.1 }
 
 // The tiles round every spot in memory: the director hears the exact map wherever a test listens, as the game does around
 // the player.

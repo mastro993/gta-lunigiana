@@ -51,14 +51,15 @@ rises its height over the ground on its line, so it stands proud of the terrace 
 
 ## River widths are a rule's, not a survey's
 
-A stream's width by reach lies between what its LiDAR floor and its catchment give
-([Width, bed half-width and depth](features-water-widths.md#width-bed-half-width-and-depth)), so a
-reach far off what its catchment gives comes out nearer it: the Torrente Osca's fan spreads 8–47 m of
-gravel and is drawn 16–20 m wide. The Torrente Lucido's gravel is 22 m wide at Monzone on the 2010
-orthophoto, over a LiDAR floor of 13 m, and is drawn 12 m wide. Where the terrain shows no channel
-(Liguria's 5 m cells, the 10 m DTM on the Apennine ridge, a way under 100 m long) the width is
-mostly the catchment's. A stream that drains under 2 km² keeps 4 m of water where OSM names it and 2
-m where it does not.
+A stream's width by reach lies between what its LiDAR floor and its catchment give ([Width, bed
+half-width and depth](features-water-widths.md#width-bed-half-width-and-depth)), so a reach far off
+what its catchment gives comes out nearer it. Against [the beds the orthophotos
+show](features-water.md#the-beds-the-orthophotos-show) 21 reaches average 0.96 of the width seen,
+two in three within a factor of 1.4: the widest gravel comes out narrow (the Torrente Osca's fan,
+8–47 m, is drawn 18 m wide, and the Aulella's 30 m at Gragnola 22), and a wooded gorge wide (the
+Aulella's 10 m at Codiponte is 16). Where the terrain shows no channel (Liguria's 5 m cells, the 10
+m DTM on the Apennine ridge, a way under 100 m long) the width is mostly the catchment's. A stream
+that drains under 2 km² keeps 4 m of water where OSM names it and 2 m where it does not.
 
 ## Water areas are where OSM and the UCS draw them
 

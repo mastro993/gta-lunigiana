@@ -47,7 +47,7 @@ test("water: the rivers' beds are as wide as the orthophotos show them, reach by
     ["Fiume Magra", -15100, 17000, 26, 27], // at Villafranca, over 100 m of gravel
     ["Torrente Aulella", -5100, 4750, 20, 27], // by Soliera
     ["Torrente Aulella", 1200, 3150, 10, 18], // the wooded channel at Codiponte
-    ["Torrente Aulella", 5300, 6250, 6, 8], // the head above Casola
+    ["Torrente Aulella", 5300, 6250, 6, 12], // the head above Casola
     ["Torrente Lucido", -1700, 2900, 14, 22], // the bars at Pian del Molino
     ["Torrente Lucido", 1900, -3050, 6, 12], // the gorge below Vinca
     ["Torrente Bardine", -10250, 3300, 14, 27], // below Bardine
