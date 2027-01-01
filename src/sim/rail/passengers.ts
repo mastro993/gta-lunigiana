@@ -2,7 +2,7 @@
  * Passengers (`Passenger`; ./platforms.ts says where they stand and go): as many wait on a station's platform for its line's train
  * as the station's length and the hour call for, brought out of view round the player as people are; when an AI train dwells at
  * their station they walk to its nearest passenger door and get in, and when one comes to a stand there as many get off, who walk
- * off the platform to the street (`leaving`) and on as walkers. Only AI trains open their doors: a train the player drives takes
+ * off the platform (`leaving`) to the street and on as walkers, or into a stairhead (./stairheads.ts), where they are gone. Only AI trains open their doors: a train the player drives takes
  * nobody on.
  *
  * @module rail/passengers
@@ -55,7 +55,8 @@ import type { TrainModel } from "./models.ts"
 import {
   behindLine,
   type Exit,
-  exitOf,
+  exitFrom,
+  exitsOf,
   middleOf,
   nearestDoor,
   onPlatform,
@@ -139,24 +140,32 @@ const same = (a: PedestrianValue, b: Omit<PedestrianValue, "blocked">) =>
   a.mood === b.mood && a.fx === b.fx && a.fy === b.fy
 
 /**
- * Where someone leaving station `station`'s platform, now at `at` in the mood `was`, walks next: along it to the way off's way
- * point, from there to the street's verge, and from the way point again after a reaction; `stuck` (behind someone standing in its
- * way), it goes on from where it is. Undefined once at the verge, or carried off the platform by a reaction: it walks on as any
- * walker.
+ * Where someone leaving station `station`'s platform, now at `spot` in the mood `was`, walks next: along it to the way off's way
+ * point, from there to the street's verge or down the stairs, and from the way point again after a reaction; `stuck` (behind
+ * someone standing in its way), it goes on from where it is. Undefined once at the verge, or carried off the platform by a
+ * reaction: it walks on as any walker. One who leaves by the stairs never does, as the streets lie across the tracks.
  */
 const onWayOff = (
   station: number,
-  at: Vec2.Vec2,
+  spot: Spot,
   was: PedestrianValue,
   stuck: boolean,
 ): Vec2.Vec2 | undefined => {
-  const exit = exitOf(station)
-  if (exit === undefined) return undefined
-  if (was.mood !== "alight") return onPlatform(station, at.x, at.y) ? exit.via : undefined
+  const at = spot.pose
+  if (was.mood !== "alight") {
+    const exit = exitFrom(station, spot)
+    return exit?.stairs === true || onPlatform(station, at.x, at.y) ? exit?.via : undefined
+  }
   const to = { x: was.fx, y: was.fy }
   if (Vec2.distance(at, to) >= ARRIVED && !stuck) return to
-  return to.x === exit.via.x && to.y === exit.via.y ? exit.verge : undefined
+  const exit = exitsOf(station).find(({ via }) => to.x === via.x && to.y === via.y)
+  if (exit !== undefined) return exit.end
+  return exitsOf(station).some(({ stairs }) => stairs) ? to : undefined
 }
+
+/** Whether someone at `at` of station `station` stands under the roof of the stairs they leave by. */
+const downStairs = (station: number, at: Vec2.Vec2): boolean =>
+  exitsOf(station).some(({ stairs, end }) => stairs && Vec2.distance(at, end) < ARRIVED)
 
 /** The stations' middles, where their passengers wait about. */
 const MIDDLES = MAP.railway.stations.map((_, index) => middleOf(index))
@@ -193,8 +202,8 @@ interface Calling {
  * the platform's side and get in there (despawned); with the doors shut or the train gone, those on their way step back behind
  * the yellow line (`WAIT_OFF`) and wait there. When an AI train comes to a stand at a station whose middle lies within
  * `PEDESTRIANS.despawn` of the player (`DoorsOpen`), as many as would wait there (`waitingAt`) step out at its doors, `leaving`:
- * they walk the way off to the street (`onWayOff`), then on as walkers, no longer a `Passenger`; so does one knocked down there,
- * once up. A passenger whose reaction has run out does again on its platform what it did, or, carried off it, walks on as a walker;
+ * they walk the way off to the street (`onWayOff`), then on as walkers, no longer a `Passenger`, or down the stairs, where they
+ * are gone (`downStairs`); so does one knocked down there, once up. A passenger whose reaction has run out does again on its platform what it did, or, carried off it, walks on as a walker;
  * one a wall stops for `GIVE_UP_STEPS` waits where it is, or, leaving, walks on. At a station with no way off nobody waits or
  * gets off. A train's doors and a station's way off are worked out only there and at the stations of passengers, near the
  * player, so the ground they read lies within the tiles in memory (`STEP_REACH`).
@@ -206,6 +215,7 @@ export const Passengers = Game.System(
       peds: Game.Query({
         selection: {
           pose: Game.Query.read(Pose),
+          footing: Game.Query.read(Footing),
           ped: Game.Query.write(Pedestrian),
           passenger: Game.Query.optional(Passenger),
           down: Game.Query.optional(Down),
@@ -274,10 +284,14 @@ export const Passengers = Game.System(
         if (!leaving) commands.insert(entity, [Passenger, { station, leaving: true }])
         continue
       }
+      if ((leaving || was.mood === "flee") && downStairs(station, at)) {
+        commands.despawn(entity)
+        continue
+      }
       if (!LASTING.has(was.mood)) continue
       const stuck = was.blocked > GIVE_UP_STEPS
       if (leaving) {
-        const next = onWayOff(station, at, was, stuck)
+        const next = onWayOff(station, { pose: at, z: data.footing.get().z }, was, stuck)
         if (next === undefined) {
           commands.remove(entity, Passenger)
           set({ mood: "walk", until: 0, fx: at.x, fy: at.y })
@@ -286,8 +300,10 @@ export const Passengers = Game.System(
       }
       const doors = was.mood === "walk" ? undefined : doorsOf(station)
       if (was.mood === "walk") {
-        // A reaction has run out: on its platform it waits again, carried off it it gives up and walks on.
+        // A reaction has run out: on its platform it waits again, carried off it it gives up and walks on, or back to the stairs.
         if (onPlatform(station, at.x, at.y)) set(waitBy(station, at))
+        else if (exitsOf(station).some(({ stairs }) => stairs))
+          commands.insert(entity, [Passenger, { station, leaving: true }])
         else commands.remove(entity, Passenger)
       } else if (was.mood === "board" || doors !== undefined) {
         // To its door, or, with the doors shut, back behind the yellow line to wait for the next train.
@@ -313,20 +329,21 @@ export const Passengers = Game.System(
       // Nobody gets off far from the player: `Populate` would take them away at once, and the ground there may be out of memory.
       if (called === undefined || Vec2.distance(MIDDLES[station]!, me) > PEDESTRIANS.despawn)
         continue
-      const exit = exitOf(station),
-        doors = platformDoors(station, called.motion, called.model)
-      if (exit === undefined || doors.length === 0) continue
+      const doors = platformDoors(station, called.motion, called.model)
+      if (doors.length === 0) continue
       random ??= Random.draw(resources.rng)
       for (let k = 0; k < waitingAt(station, when, sky); k++) {
-        const { pose, z } = offAt(doors, k)
+        const spot = offAt(doors, k),
+          exit = exitFrom(station, spot)
+        if (exit === undefined) break
         commands.spawn(
           Game.Command.extend(
             pedestrian(
               passengerLook(random, when),
-              pose,
+              spot.pose,
               leaving(random, exit),
               leaveBy(exit.via),
-              z,
+              spot.z,
             ),
             [Passenger, { station, leaving: true }],
           ),
@@ -370,12 +387,11 @@ const placePassengers = (
   let all = [...out.values()].reduce((a, b) => a + b, 0)
   MIDDLES.forEach((middle, station) => {
     if (open.has(station) || Vec2.distance(middle, at) > band[1] + WAIT_REACH) return
-    const exit = exitOf(station)
-    if (exit === undefined) return
     for (let n = out.get(station) ?? 0; n < waitingAt(station, when, sky); n++) {
       if (placed.length >= slots || all >= MOST) return
       const spot = waitSpot(random, station, clear)
-      if (spot === undefined) continue
+      const exit = spot === undefined ? undefined : exitFrom(station, spot)
+      if (spot === undefined || exit === undefined) continue
       placed.push(waiter(random, when, station, spot, exit))
       taken.push(spot.pose)
       all++

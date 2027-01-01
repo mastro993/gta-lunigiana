@@ -18,7 +18,7 @@ import { LOOK, start } from "../../testing.ts"
 import { VIEW_REACH } from "../../view.ts"
 import { linesNear, pointAt } from "../lines.ts"
 import { TRAINS } from "../models.ts"
-import { exitOf, onPlatform, spotAt, trackBeside, WAIT_OFF, waitingAt } from "../platforms.ts"
+import { exitsOf, onPlatform, spotAt, trackBeside, WAIT_OFF, waitingAt } from "../platforms.ts"
 import { trainDraft } from "../service.ts"
 import { aiTrain, MONZONE, passengerAt, stopOf } from "../testing.ts"
 
@@ -133,7 +133,7 @@ test("passengers: one still on its way to a door when the doors shut steps back 
     y: track.y + (spot.pose.y - track.y) * k,
     angle: spot.pose.angle,
   }
-  const exit = exitOf(station)!
+  const exit = exitsOf(station)[0]!
   const boarding = Game.Command.extend(
     pedestrian(
       LOOK,
@@ -156,7 +156,7 @@ test("passengers: one still on its way to a door when the doors shut steps back 
 
 test("passengers: one whose reaction runs out on the platform waits on, one carried off it walks on as anyone", () => {
   // Both looking at something for half a second: one on the platform, one on the street the way off leads to.
-  const exit = exitOf(station)!,
+  const exit = exitsOf(station)[0]!,
     lane = laneOf(exit.edge, true),
     street = lanePoint(lane, lane.length / 2, exit.side)
   const carried = Game.Command.extend(
@@ -218,7 +218,7 @@ test("passengers: when a thunderstorm brings the count down, those waiting out o
 // Regression: someone whose reaction ran out as they got off made straight for the street from where they stood, across the track
 // or into a wall.
 test("passengers: one startled as they got off walks on by the way off to the street; one knocked down leaves too, waiting no more", () => {
-  const exit = exitOf(station)!
+  const exit = exitsOf(station)[0]!
   const startled = passengerAt(LOOK, mid - 8, 3.5, "look", 30, true),
     knocked = Game.Command.extend(passengerAt(LOOK, mid + 8, 3.5), [Down, { until: S }])
   const game = start([], [START, { peds: [startled, knocked] }], { alone: true })
@@ -230,7 +230,7 @@ test("passengers: one startled as they got off walks on by the way off to the st
   let reached = false
   game.run(30 * S, () => {
     const { x, y, passenger } = find(a)
-    reached ||= passenger === undefined && Ops.hypot(x - exit.verge.x, y - exit.verge.y) < 1
+    reached ||= passenger === undefined && Ops.hypot(x - exit.end.x, y - exit.end.y) < 1
   })
   assert.ok(reached, "at the street's verge, a passenger no more")
   assert.equal(find(b).mood, "walk")
@@ -284,4 +284,31 @@ test("passengers: a train coming to a stand at a station far off reads no tile b
     setTileSource(tileFromDisk)
   }
   assert.ok(dwelt, "the train came to a stand there and dwells")
+})
+
+// Regression: someone running from something on a platform between tracks ran along their route, over the tracks to the street.
+test("passengers: on Sarzana's platform between the tracks one who takes fright runs down the stairs, and one whose fright is over waits on; neither sets foot on a track", () => {
+  const sarzana = MAP.railway.stations.findIndex((s) => s.name === "Sarzana"),
+    { s0, s1 } = MAP.railway.stations[sarzana]!,
+    middle = (s0 + s1) / 2,
+    { end } = exitsOf(sarzana)[0]!
+  const scared = (s: number, until: number) =>
+    passengerAt(LOOK, s, 3.9, "flee", until, false, sarzana)
+  const from = { ...spotAt(sarzana, middle, 3.9)!.pose }
+  const game = start([], [from, { peds: [scared(middle - 4, 20 * S), scared(middle + 8, S)] }], {
+    alone: true,
+  })
+  const [runs, stays] = game.world().peds.map((p) => p.id)
+  let last = Infinity
+  game.run(20 * S, () => {
+    for (const p of game.world().peds) {
+      assert.deepEqual(linesNear(p.x, p.y, 1.75), [], `at (${p.x}, ${p.y})`)
+      if (p.id === runs) last = Ops.hypot(p.x - end.x, p.y - end.y)
+    }
+  })
+  const left = game.world().peds
+  assert.ok(!left.some((p) => p.id === runs) && last < 1, `last ${last} m from the stairs`)
+  const waits = left.find((p) => p.id === stays)!
+  assert.equal(waits.mood, "wait")
+  assert.ok(onPlatform(sarzana, waits.x, waits.y))
 })

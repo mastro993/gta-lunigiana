@@ -129,10 +129,10 @@ Monzone's smaller one across the line counts towards its extent, not its side. T
 maps as a platform north of Pieve San Lorenzo's line (`23D15 AGE#252`) is a walkway on the map, as
 no edge of it comes within 2.2 m of a track (2.44 m off): bare ground on the 2010 orthophoto, a
 path, three low structures and a cabinet on 2023's, so nobody waits there and no yellow line is
-drawn, though the CTR codes it a platform. An island platform's subway has no stairs its passengers
-take, so nobody waits at 15 of the 39 station entries (one for each line calling): Aulla Lunigiana,
-Santo Stefano di Magra, Vezzano Ligure and Sarzana ([Who waits, and
-where](../gameplay/trains-passengers.md#who-waits-and-where)).
+drawn, though the CTR codes it a platform. An island platform's subway has no stairwell on the map: its
+stairs lie flat on the platform, and it holds none at Santo Stefano di Magra. The game stands
+a [stairhead](../gameplay/trains-passengers.md#stairheads) there, which passengers go into and are
+gone.
 
 ## A narrowed verge holds along its whole road
 

@@ -116,7 +116,7 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
   `crossings.test.ts`'s checks over every line, its run-outs included, station and level crossing;
   `roads.map-test.ts`: the middle of every traffic step into a box inside its clearance, or the
   step long; `platforms.map-test.ts`: everyone off a train at any station with a way off reaching
-  the street, clear of every track.
+  the street or going down the stairs, clear of every track.
 
 ## Chunks, tunnels, the HUD and the audio
 

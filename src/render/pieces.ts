@@ -29,6 +29,7 @@ import { liftPieces } from "./lifts.ts"
 import { roadPieces, twoPieces, waterPiece } from "./lines.ts"
 import { railPieces, type RoadsNear } from "./rail.ts"
 import { streetLampOf } from "./sky/lamps.ts"
+import { stairheadPieces } from "./stairheads.ts"
 import { stationPieces } from "./stations.ts"
 import type { Spans } from "./wall-line.ts"
 
@@ -96,10 +97,11 @@ export const barrierPiece = (barrier: Barrier, spans?: Spans): (() => Piece) | u
   return isEnclosure(kind) ? () => enclosurePiece({ ...barrier, kind }, spans) : undefined
 }
 
-/** Every global piece of the map, in draw order: the railway (laid over the road ribbons `roads` gives), the stations and the lifts. */
+/** Every global piece of the map, in draw order: the railway (laid over the road ribbons `roads` gives), the stations, their stairheads and the lifts. */
 const globalPieces = (roads: RoadsNear): Array<Piece> => [
   ...railPieces(roads),
   ...stationPieces(),
+  ...stairheadPieces(),
   ...liftPieces(),
 ]
 
