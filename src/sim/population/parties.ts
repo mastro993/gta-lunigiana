@@ -84,7 +84,7 @@ export interface Party {
 }
 
 /** A grown-up's age: an elder `elders` of the time, but always an adult `late` at night, when the elders are in. */
-const grownUpOf =
+export const grownUpOf =
   (random: Random.Random, late: boolean) =>
   (elders: number): Age =>
     late || random.next() >= elders ? "adult" : "elder"

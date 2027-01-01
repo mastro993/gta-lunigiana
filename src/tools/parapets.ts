@@ -3,10 +3,15 @@
 // on the deck's own level reaches it: a junction on the deck, the next piece of the same bridge (OSM
 // splits bridges), a road or tunnel carrying on from it, the inside of the deck's own bends. A road
 // passing under the deck, or over it, leaves it closed: before, any road's carriageway opened it, and
-// a car on the SR445's viaduct west of Gragnola drove off it over the road under it.
+// a car on the SR445's viaduct west of Gragnola drove off it over the road under it. The parapets run
+// on along a mouth link (mouth-links.ts) to its tunnel's mouth: before, nothing walled the 2.2 m at
+// grade between Via Borgo Lucido's bridge at Gragnola and its passage, and a car drove off it into
+// the river.
+import type { Barrier } from "../sim/map/index.ts"
 import { isDrivable, ONE_LEVEL } from "../sim/map/kinds.ts"
 import type { RoadF } from "./features.ts"
-import { grownBox, lineBox, nearBoxes, r1 } from "./geometry.ts"
+import { grownBox, lineBox, nearBoxes, r1, type V } from "./geometry.ts"
+import { type MouthLink, mouthLinks } from "./mouth-links.ts"
 import { segIndex } from "./spatial-index.ts"
 import { LEVEL_STEP, opened, pushLevelled } from "./wall-pieces.ts"
 
@@ -32,7 +37,7 @@ interface Parapets {
  * included (the inside of its bends, where the piece along one segment runs on across the next one's
  * carriageway: a 2.4 m segment off a junction on the SR445's bridge by Montefiore put it 3.6 m from
  * the centreline, inside the 7.6 m deck). Each wall takes its deck's top at its middle, to 0.1 m, in
- * pieces along which that top rises or falls LEVEL_STEP at most.
+ * pieces along which that top rises or falls LEVEL_STEP at most. A mouth link's parapets are `linked`.
  */
 export const parapets = (
   roads: ReadonlyArray<RoadF>,
@@ -40,10 +45,12 @@ export const parapets = (
 ): Parapets => {
   // The roads' segments whose carriageways can reach a parapet: it stands r1-rounded PARAPET past
   // its bridge's carriageway, its openings asked every OPEN_STEP m along it, rounded to 0.1 m too.
+  const links = mouthLinks(roads),
+    linked = new Set(links.map(({ link }) => link))
   const ways = segIndex<number>(),
     reaches = nearBoxes(
-      roads.flatMap((r) =>
-        r.bridge === true && isDrivable(r.cls)
+      roads.flatMap((r, i) =>
+        (r.bridge === true && isDrivable(r.cls)) || linked.has(i)
           ? [grownBox(lineBox(r.pts), r.w / 2 + PARAPET + 1)]
           : [],
       ),
@@ -67,37 +74,115 @@ export const parapets = (
   const walls: Array<number> = [],
     levels: Array<number> = []
   let over = 0
+  // Each linked deck's parapets as opened, by segment and side (-1, 1), for its link's joins.
+  const linkedDecks = new Set(links.map(({ deck }) => deck)),
+    deckParapets = new Map<number, Array<Array<Array<Barrier>>>>()
   roads.forEach((r, i) => {
     if (r.bridge !== true || !isDrivable(r.cls)) return
     let closesOver = false
-    const pieces = opened(
-      r.pts.slice(1).flatMap((b, k) => {
-        const a = r.pts[k]!,
-          len = Math.hypot(b.x - a.x, b.y - a.y) || 1,
-          nx = -(b.y - a.y) / len,
-          ny = (b.x - a.x) / len
-        return [-1, 1].map((side) => {
-          const o = side * (r.w / 2 + PARAPET)
-          return {
-            kind: "wall" as const,
-            pts: [r1(a.x + nx * o), r1(a.y + ny * o), r1(b.x + nx * o), r1(b.y + ny * o)],
-          }
-        })
-      }),
-      // A piece stands PARAPET past its own segment's carriageway, so only another segment covers it.
-      (x, y) => {
-        let reached = false,
-          open = false
-        ways.within(x, y, (s) => {
-          reached = true
-          open ||= Math.abs(level(s.data, x, y) - level(i, x, y)) < ONE_LEVEL + LEVEL_STEP
-        })
-        closesOver ||= reached && !open
-        return open
-      },
-    )
+    // A piece stands PARAPET past its own segment's carriageway, so only another segment covers it.
+    const open = (x: number, y: number) => {
+      let reached = false,
+        open = false
+      ways.within(x, y, (s) => {
+        reached = true
+        open ||= Math.abs(level(s.data, x, y) - level(i, x, y)) < ONE_LEVEL + LEVEL_STEP
+      })
+      closesOver ||= reached && !open
+      return open
+    }
+    const bySegment = r.pts.slice(1).map((b, k) => {
+      const a = r.pts[k]!,
+        len = Math.hypot(b.x - a.x, b.y - a.y) || 1,
+        nx = -(b.y - a.y) / len,
+        ny = (b.x - a.x) / len
+      return [-1, 1].map((side) => {
+        const o = side * (r.w / 2 + PARAPET)
+        return opened(
+          [
+            {
+              kind: "wall" as const,
+              pts: [r1(a.x + nx * o), r1(a.y + ny * o), r1(b.x + nx * o), r1(b.y + ny * o)],
+            },
+          ],
+          open,
+        )
+      })
+    })
+    if (linkedDecks.has(i)) deckParapets.set(i, bySegment)
     if (closesOver) over++
-    pushLevelled(walls, levels, pieces, (x, y) => level(i, x, y))
+    pushLevelled(walls, levels, bySegment.flat(2), (x, y) => level(i, x, y))
   })
+  for (const link of links) {
+    const pieces = opened(linkLines(roads, link, deckParapets.get(link.deck)!), (x, y) => {
+      let open = false
+      ways.within(x, y, (s) => {
+        if (s.data === link.link || s.data === link.deck || s.data === link.tunnel) return
+        open ||= Math.abs(level(s.data, x, y) - level(link.link, x, y)) < ONE_LEVEL + LEVEL_STEP
+      })
+      return open
+    })
+    pushLevelled(walls, levels, pieces, (x, y) => level(link.link, x, y))
+  }
   return { walls, levels, over }
+}
+
+/** `pts` with no point repeating the one before it. */
+const distinct = (pts: ReadonlyArray<V>): Array<V> =>
+  pts.filter((p, k) => k === 0 || p.x !== pts[k - 1]!.x || p.y !== pts[k - 1]!.y)
+
+/**
+ * The parapet lines along both sides of mouth link `link`, w/2 + PARAPET off its centreline, from its
+ * deck's end to its tunnel's mouth, each one joined to its deck's parapet on its side where that
+ * parapet stops (`parapets`, its deck's by segment and side as opened): as far back as the link's
+ * carriageway, wider than the deck at Gragnola (5 m on a 3.4 m deck), or its tunnel's reaches over
+ * the deck and opens it, on the deck's last segment or one before it. Started the link's half-width
+ * back on the last segment, a join left 0.3 m of the parapet open by a 7 m tunnel 1 m past a 3.4 m
+ * deck. They are walled whatever the link, its deck or its tunnel reaches, as the three are one way
+ * through; the link's 2.2 m at Gragnola stands between its deck's parapets, open 1.6 m back from the
+ * deck's end, and the house's walls, 0.6 m past the mouth.
+ */
+const linkLines = (
+  roads: ReadonlyArray<RoadF>,
+  { link, deck, fromStart }: MouthLink,
+  parapets: ReadonlyArray<ReadonlyArray<ReadonlyArray<Barrier>>>,
+): Array<{ readonly kind: "wall"; readonly pts: Array<number> }> => {
+  const r = roads[link]!,
+    d = distinct(roads[deck]!.pts),
+    pts = distinct(fromStart ? r.pts : [...r.pts].reverse()),
+    end = pts[0]!,
+    atStart = d[0]!.x === end.x && d[0]!.y === end.y,
+    before = atStart ? d[1]! : d.at(-2)!
+  const deckLen = Math.hypot(end.x - before.x, end.y - before.y),
+    ux = (end.x - before.x) / deckLen,
+    uy = (end.y - before.y) / deckLen,
+    reach = r.w / 2 + PARAPET,
+    deckReach = roads[deck]!.w / 2 + PARAPET
+  /** Where the deck's parapet on the link's `side` stops, the nearest its end: its corner there if none stands. */
+  const stops = (side: number): readonly [number, number] => {
+    // The deck's sides run the other way round from its start.
+    const own = (atStart ? -side : side) < 0 ? 0 : 1
+    for (let j = 0; j < parapets.length; j++) {
+      const runs = parapets[atStart ? j : parapets.length - 1 - j]![own]!
+      if (runs.length === 0) continue
+      const run = (atStart ? runs[0]! : runs.at(-1)!).pts
+      return atStart ? [run[0]!, run[1]!] : [run.at(-2)!, run.at(-1)!]
+    }
+    return [r1(end.x - uy * side * deckReach), r1(end.y + ux * side * deckReach)]
+  }
+  return [-1, 1].flatMap((side) => {
+    const lines: Array<{ readonly kind: "wall"; readonly pts: Array<number> }> = []
+    pts.slice(1).forEach((b, k) => {
+      const a = pts[k]!,
+        len = Math.hypot(b.x - a.x, b.y - a.y),
+        nx = (-(b.y - a.y) / len) * side * reach,
+        ny = ((b.x - a.x) / len) * side * reach
+      if (k === 0) lines.push({ kind: "wall", pts: [...stops(side), r1(a.x + nx), r1(a.y + ny)] })
+      lines.push({
+        kind: "wall",
+        pts: [r1(a.x + nx), r1(a.y + ny), r1(b.x + nx), r1(b.y + ny)],
+      })
+    })
+    return lines
+  })
 }

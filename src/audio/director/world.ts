@@ -334,10 +334,10 @@ export const makeWorld = () => {
       const shares = ambienceAt(ears.x, ears.y),
         ground = ears.z - EAR_HEIGHT
       ;({ forest, open, built } = shares)
-      // The wind and the rain sound in the crowns in leaf: a bare wood's only in its evergreens (sim/sky/leaves, the broadleaf's day).
+      // The wind and the rain sound in the crowns in leaf: a bare wood's only in its evergreens (sim/sky/leaves, the chestnut's day).
       leaves =
         shares.needles +
-        (forest - shares.needles) * leafShare(seasonOn(around.sky.seconds), "broadleaf", ground)
+        (forest - shares.needles) * leafShare(seasonOn(around.sky.seconds), "chestnut", ground)
       const height = CALM + (GALE - CALM) * smoothstep(ALTITUDE[0], ALTITUDE[1], ground)
       // The stillest the wind gets (`windDb` at the floor): the rural background itself, leaves and the far valley, even in a sheltered street.
       const still = 10 ** ((floorDb(around.sky.sun) - BEDS.wind) / 40)

@@ -220,3 +220,11 @@ test("round the west mouth of Fivizzano's underpass under the SS63, the SS63's c
 test("round the west mouth of Sarzana's service tunnel 376037643, no terrain stands through the footway beside it", () => {
   assert.ok(laidRound({ x: -14490, y: -4827 }) > 1000)
 })
+
+// 7.3 m out of the mouth of Via Tavolara's tunnel 205903868 its approach 205903866 turns 87° on a
+// 10% fall. The section 1.8 m before the bend had its inner corner past the mitre's, so the quad
+// between them folded back over itself and its triangle reached across the mitre over the next
+// segment's centre line, 9.6 cm over it, once the mouth's hold no longer left a shelf there.
+test("round the mouth of Via Tavolara's tunnel 205903868, the centre line past its approach's sharp bend lies over the ribbon", () => {
+  assert.ok(laidRound({ x: -10398.5, y: -8533 }) > 1000)
+})

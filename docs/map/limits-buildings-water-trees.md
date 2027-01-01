@@ -107,15 +107,24 @@ not its edge.
 
 A type's shares are its category's stem volume by species over the whole region ([The woods' types
 in Liguria](sources-land-cover.md#the-woods-types-in-liguria)), not that wood's own; a variant's
-second species, 25 to 50% of the canopy by the survey's definition, stands at 37.5%. The survey's
-manual charts the riparian woods as one, most of it alder, so a poplar wood's 60% poplar, 25% willow
-and 15% broadleaf and a willow scrub's 80% willow are design values that keep its main tree over
-half. `trees.map-test.ts` holds each type of 5,000 trees or more to its shares within 2 points. The
+second species, 25 to 50% of the canopy by the survey's definition, stands at 37.5%, and its main
+tree at 37.5% or more (a hop-hornbeam wood's own share is 36%). The survey's manual charts the
+riparian woods as one, most of it alder, so a poplar wood's 60% poplar, 25% willow and 7.5% each of
+alder and robinia and a willow scrub's 80% willow are design values that keep its main tree over
+half, and a robinia wood's 75% robinia (over half, the survey's key says; BS10X and BS10A, 512 and
+261 ha of the Ligurian parts' polygons) is one too. `trees.map-test.ts` holds each type of 5,000 trees or more to its shares within 2 points. The
 type outranks the riparian rule and the land cover: a tree on a bank in a mapped oak wood is an oak
-or what else its type holds. The holm oak draws as the deciduous oak, bare in winter where the real
-one is green, and the hop-hornbeam, the alder, the robinia and the hazel as chestnut, since the game
-has no kind for them; the Scots pine draws as pine. A tree in Liguria off the mapped woods (a
-town's, a hedgerow's, a shrubland's) follows the rule below.
+or what else its type holds. The holm oak, evergreen, is a kind of its own where the survey names
+it: half the trees of a holm-oak wood, and the second tree of a pine wood "var con leccio" (PC10A,
+PC30A). Two variants share a type with woods of another second tree, so they draw as those do: a
+hop-hornbeam wood with holm oak (OS20A, 58 ha of the Ligurian parts' polygons) draws its oaks
+deciduous, as the hop-hornbeam woods with downy or mixed oaks, and a holm-oak wood with downy oak
+(LE20C, 52 ha) holds the holm-oak woods' 2% of it. The hop-hornbeam, the alder and the robinia are
+kinds of their own on the chestnut's crowns, each in its colours and on its days ([The woods'
+leaves](../weather/leaves.md#the-look)). The hazel is not: a bush 3 to 6 m tall, it would stand as
+tall as the measured canopy over it, so it draws as the rest of the broadleaf, and a hazel wood
+(BS20X, BS20A, about 107 ha) as a mixed broadleaf wood. The Scots pine draws as pine. A tree in
+Liguria off the mapped woods (a town's, a hedgerow's, a shrubland's) follows the rule below.
 
 ### Everywhere else
 
@@ -123,14 +132,27 @@ On the built map the beech's share of the woods' trees with no forest type is 0%
 at 400–800 m, 15.6% at 800–1000 m, 57.3% at 1000–1200 m, 90.5% at 1200–1400 m and 98.5% at 1400–1600
 m, against the inventory's 0, 0–1, 16, 55, 89 and 100% (`trees.map-test.ts`); the oaks' 33.5% below
 200 m, 35.1% at 200–400 m, 20.0% at 400–800 m, 20.3% at 800–1000 m and 11.6% at 1000–1200 m against
-its 39, 26, 18, 23 and 10%. The hop-hornbeam and the alder (as common by the banks as the poplar)
-draw as chestnut, and the black pine and Douglas fir of the plantations as the conifers' cone. The
+its 39, 26, 18, 23 and 10%. The rest of the broadleaf takes the inventory's shares by height
+(`REST`): the robinia 43% of it below 200 m and 16% at 200–400 m, the hop-hornbeam 15–29% from
+200 m up, the alder 9% below 200 m and a fifth over 1000 m, the hazel, ash and the like up to 14%,
+and the chestnut the rest; on the built map they stand within 5 points of the inventory's shares of
+all the woods' trees in each band from 200 m up (`trees.map-test.ts`). Below 200 m the robinia and
+the chestnut stand at 22 and 21% of the woods' trees against the inventory's 15.6 and 14.8%: its
+poplars and willows away from the banks (10% of its points there, 0.5% of the map's trees) and part
+of its oaks (41% against the map's 33.5%) are drawn as the rest of the broadleaf, which the two
+share as the inventory's points do. The 19 holm-oak points the inventory
+holds in the 14 Lunigiana comuni (Aulla, Fosdinovo, Podenzana, Mulazzo and Casola, 100–600 m) are
+left out, so no holm oak stands in Tuscany's woods. A tree out of the woods is a chestnut 7 times
+in 10 and else the rest of the broadleaf (`OPEN_CHESTNUT`, a design value: no source names those
+trees). The black pine and Douglas fir of the plantations draw as the conifers' cone. The
 riparian kinds, poplar and willow, stand only within 18.5 m of the bank of a stream 4 m wide or more
 or of a river polygon (`RIPARIAN`, `siteAt`), the most the tiles' 32 m halo allows past the widest
 bed: half the inventory's poplar and willow points stand further out (24 m their median, 130 m their
 90th percentile), as do Regione Liguria's mapped riparian woods (34 m in its 2025 forest types).
 Those shares are the inventory's over all the trees by a bank, so they replace the species of a
-broadleaf or mixed wood's tree, or of one out of the woods, but not of a conifer wood's. A wood's
+broadleaf or mixed wood's tree, or of one out of the woods, but not of a conifer wood's. The alder,
+as common by the banks as the poplar, is drawn by height alone (`REST`), never by a bank: a bank's
+trees are poplars and willows, so Tuscany's banks stand short of alders. A wood's
 snags, 7.2% of its trees, are drawn where the seed falls, not where the dead stand.
 
 ## Some names only exist on addresses

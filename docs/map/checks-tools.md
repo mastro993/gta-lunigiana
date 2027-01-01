@@ -141,7 +141,8 @@ multipolygon's every polygon, a file in another CRS refused, a wood cut on the 5
 piece 4 m past its square, filling the whole wood's pixels but within 6 cm of its edges, an open
 cover kept whole, and a clearing wider than a piece kept clear whichever vertex its ring starts at;
 `forest-types.test.ts` the types' cells: the 2025 edition's type, the 2010 one's in a river bed
-alone, a block's cells the whole raster's, and a code with no type refused; `fetch-lig.test.ts` the
+alone, a block's cells the whole raster's, a code with no type refused, and the robinia, the
+hazel and the chestnut-and-hop-hornbeam woods' codes; `fetch-lig.test.ts` the
 tool's refusals of two parts and an unknown one before any request; `crs.test.ts` inverts
 `utm32ToLatLon` within 1 mm, on Liguria's side too;
 
@@ -272,7 +273,13 @@ it from one side alone, on 0.1 m and in pieces of 16 m at most, closed by that r
 grade over a bank 3 m and more over the deck's level, and `parapetFaults` finding the opening the
 old rule left over the road under it, a parapet across the joining road and the parapets with no
 level over the road under it, and passing a parapet that ends where a road at grade climbing with
-the terrain leaves the deck's level while failing one closed along all of it; `deck-walls.test.ts`
+the terrain leaves the deck's level while failing one closed along all of it, and a 2.2 m mouth
+link from a 3.4 m deck into a 5 m tunnel walled 2.75 m off its line on both sides and joined to the
+deck's parapets, `parapetFaults` failing it with those walls dropped, while a piece 0.1 m longer
+than the shortest vehicle stays open, a link a path meets at its deck's end or along it walled on
+its other side and open where the path reaches it, and each side's walls running end to end from
+the deck's start to the mouth, by a 3.4 m link into a 7 m tunnel or past a 1 m last segment, the
+deck drawn either way; `deck-walls.test.ts`
 `traceContours` ringing a disc anticlockwise on its circle, and over a valley under a deck the walk
 walls crossing its line where the ground stands 2.7 and 0.5 m under its top and running along it at
 its walkers' reach, every wall 2.5 m or more under its top and within 2 m of the ground under it,

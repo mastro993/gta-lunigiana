@@ -5,6 +5,7 @@ import { conflateRail, type Layout } from "../conflate.ts"
 import type { CtrRail, CtrTrack } from "../ctr-rail.ts"
 import type { RailF, RoadF, WaterF } from "../features.ts"
 import type { P, V } from "../geometry.ts"
+import { footOn, lineOf } from "../rail-match.ts"
 import { surveyId } from "../survey-ids.ts"
 
 const NONE: Layout = { drop: new Set(), reserved: new Set(), swap: new Map() }
@@ -41,6 +42,24 @@ const tightest = (line: ReadonlyArray<V>) => {
   }
   return least
 }
+
+/** The most the line turns at one of its vertices, degrees. */
+const sharpest = (line: ReadonlyArray<V>) => {
+  let most = 0
+  for (let k = 1; k + 1 < line.length; k++) {
+    const [p, q, r] = [line[k - 1]!, line[k]!, line[k + 1]!]
+    const turn = Math.atan2(r.y - q.y, r.x - q.x) - Math.atan2(q.y - p.y, q.x - p.x)
+    most = Math.max(most, Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))))
+  }
+  return (most * 180) / Math.PI
+}
+
+/** A 250 m bend from (0, 0), heading east and turning left: a vertex every `step` degrees up to `end`. */
+const bend = (step: number, end: number): ReadonlyArray<P> =>
+  Array.from({ length: Math.round(end / step) + 1 }, (_, k) => {
+    const a = (k * step * Math.PI) / 180
+    return [250 * Math.sin(a), 250 * (1 - Math.cos(a))]
+  })
 
 // The CTR's line at y 0, unmapped for 100 m around a tunnel (x 200–300); a loop north of it that
 // leaves and rejoins the line, and a siding to the south with both ends free.
@@ -192,9 +211,11 @@ test("conflateRail re-homes OSM's ids by the layout: dropped ways, reserved CTR 
     c.rail.slice(2).every((r) => r.pts.every((p) => Math.abs(p.y) < (p.x >= 300 ? 1e-9 : 0.1))),
     "the line stays on the CTR's through track",
   )
-  assert.ok(c.extra[0]!.pts.some((p) => p.id === "lc" && p.x === 500 && Math.abs(p.y - 4) < 1e-9))
+  const lc = c.extra[0]!.pts.find((p) => p.id === "lc")!
+  assert.ok(lc.x === 500 && Math.abs(lc.y - 4) < 0.1, `the loop's crossing at (${lc.x}, ${lc.y})`)
+  assert.equal(c.roads[0]!.pts[2]!.y, lc.y)
   assert.deepEqual(
-    c.roads[0]!.pts.map((p) => [p.id, Math.round(p.y * 1e6) / 1e6]),
+    c.roads[0]!.pts.map((p) => [p.id, Math.round(p.y)]),
     [
       ["r0", -20],
       ["lc2", 0],
@@ -231,6 +252,50 @@ test("conflateRail keeps OSM's line where no CTR track maps it, but for an arc i
     `the corner ${Math.hypot(c.x - 500, c.y)} m in`,
   )
   assert.ok(tightest(pts) > 90, `a bend of ${tightest(pts).toFixed(1)} m over 20 m`)
+})
+
+// Regression: the CTR draws a bend with a vertex every 12–21 m turning 2–5.5°, and the track turned at each, 193 m over 20 m
+// chords at (−1253, 2271), where RFI's bends are 300 m.
+test("conflateRail follows a surveyed bend as a curve, within 0.5 m of the survey's vertices", () => {
+  const surveyed = [[-60, 0] as const, ...bend(4.5, 45)]
+  const osm: RailF = {
+    id: 1,
+    pts: surveyed.map(([x, y], k) => v(x, y, k === 0 ? "a" : k === 5 ? "stop" : undefined)),
+  }
+  const pts = conflateRail([osm], [], [], ctr([track("23D01 VLI#0.0", ...surveyed)]), NONE).rail[0]!
+    .pts
+  assert.ok(sharpest(pts) < 3, `a vertex turns ${sharpest(pts).toFixed(1)}°`)
+  for (const [x, y] of surveyed) {
+    const off = footOn(lineOf(pts.map((p): P => [p.x, p.y])), x, y).d
+    assert.ok(off < 0.5, `${off.toFixed(2)} m off the survey at (${x.toFixed(0)}, ${y.toFixed(0)})`)
+  }
+})
+
+// Regression: OSM draws the Pontremolese's bends with a vertex turning 3–6° every 15–30 m, and only corners over 6° were rounded.
+test("conflateRail follows a bend OSM draws in 5° corners as a curve, its vertices where they were", () => {
+  const open: RailF = {
+    id: 1,
+    pts: bend(5, 45).map(([x, y], k) => v(x, y, `n${k}`)),
+  }
+  const pts = conflateRail([open], [], [], ctr([]), NONE).rail[0]!.pts
+  assert.deepEqual(
+    pts.filter((p) => p.id !== undefined),
+    open.pts,
+  )
+  assert.ok(sharpest(pts) < 3, `a vertex turns ${sharpest(pts).toFixed(1)}°`)
+})
+
+// A small corner between long straights needs no wide arc: its node stays nearer OSM's than the 1.5 m a sharp one may move.
+test("conflateRail rounds a 4° corner between long straights within 0.4 m of OSM's node", () => {
+  const a = (4 * Math.PI) / 180
+  const open: RailF = {
+    id: 1,
+    pts: [v(-500, 0, "a"), v(0, 0, "k"), v(500 * Math.cos(a), 500 * Math.sin(a), "b")],
+  }
+  const pts = conflateRail([open], [], [], ctr([]), NONE).rail[0]!.pts
+  const k = pts.find((p) => p.id === "k")!
+  assert.ok(Math.hypot(k.x, k.y) < 0.4, `the node ${Math.hypot(k.x, k.y).toFixed(2)} m in`)
+  assert.ok(sharpest(pts) < 3, `a vertex turns ${sharpest(pts).toFixed(1)}°`)
 })
 
 // Regression: Aulla's tunnel 140772193, which no survey maps, kept OSM's 11.4° corner between 41 and 52 m segments, a bend of
@@ -334,11 +399,12 @@ test("conflateRail throws when a level crossing misses the CTR's crossing polygo
 
 // Regression: Pieve San Lorenzo's yard siding 621942965 leaves the loop at a switch the loop's way
 // placed on the loop's CTR track; the CTR draws the siding from 0.9 m beside it, and the siding's
-// first sample, matched there, hung a 0.9 m stub past the switch.
+// first sample, matched there, hung a 0.9 m stub past the switch. The siding's curve lies over 1 m off it, past a corner it
+// has there, and its vertex by the switch left a jog of under 2 m.
 test("conflateRail starts a way that leaves another at a switch at the switch, where the CTR draws it from beside the track", () => {
   const tracks = [
     track("23D01 VLI#0.0", [0, 0], [600, 0]),
-    track("23D01 VLI#1.0", [300, -0.9], [340, -4.9], [500, -12.9]),
+    track("23D01 VLI#1.0", [280, -4.9], [300, -0.9], [340, -4.9], [500, -12.9]),
   ]
   const rail: ReadonlyArray<RailF> = [
     { id: 1, pts: [v(0, 0.3, "a"), v(300, 0.3, "sw"), v(600, 0.3, "b")] },
@@ -347,6 +413,8 @@ test("conflateRail starts a way that leaves another at a switch at the switch, w
   const c = conflateRail(rail, [], [], ctr(tracks), NONE)
   const siding = c.rail.find((r) => r.id === 2)!
   assert.deepEqual(siding.pts[0], { x: 300, y: 0, id: "sw" })
+  const [sw, next] = siding.pts
+  assert.ok(Math.hypot(next!.x - sw.x, next!.y - sw.y) >= 2, `on to (${next!.x}, ${next!.y})`)
   assert.ok(
     c.rail.filter((r) => r.id === 1).some((r) => r.pts.some((p) => p.id === "sw" && p.y === 0)),
     "the switch on the line",

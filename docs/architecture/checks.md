@@ -93,7 +93,7 @@ the step it comes, so a staged scene plays out undisturbed. `stage` clears the m
 trains, people and animals) and places exactly the cars, trains, pedestrians, animals, bodies lying
 dead, parked cars burnt out on their spots (`wrecks`) and parties with their followers a test needs
 (`battistiTraffic(color, at?, speed?)` a traffic car on Via Cesare Battisti), `wear` sets every
-vehicle's damage, `burning` makes a wreck that blows up at a given step, `World` inspects everything
+vehicle's damage, `drown` drowns every vehicle's engine, `burning` makes a wreck that blows up at a given step, `World` inspects everything
 as plain data (each person's look, mood, route, leader, `Down`, `Dead` and `Witness`, each animal,
 the handling, the damage, the clock, the weather and the world's random stream, `rng`, the parked
 cars' `Parking`, and through `TrainWorld` the trains, whether stolen, `Railway`, `LevelCrossings`
@@ -110,8 +110,10 @@ for `start`'s `input`.
 systems alone, in `update`'s order), `groundTo` (wet or snowy ground everywhere), `setCrossing(box,
 state)` (a box's cycle), `aiTrain(s, dir, v?, until?)` (an AI train on Monzone's line, running or
 dwelling), `crossedBy(box, line)` (where a box crosses a line), `wayInto(box, approach)` (the tabled
-traffic step farthest back into a box and the one leading into it), `aboard` (the player seated in the first train's
-active cab), `atDoor(s, facing, end, side)` (where someone stands to board at a cab door) and the
+traffic step farthest back into a box and the one leading into it), `aboard` (the player seated in
+the first train's active cab), `atDoor(s, facing, end, side)` (where someone stands to board at a
+cab door), `passengerAt(look, s, off, mood?, until?, leaving?)` (a
+passenger on Monzone's platform) and the
 fixtures `MONZONE` (the station nearest the start) and `RIOLO` (its level crossing), and the spots
 `atGrade()` (the first stretch past the platforms level with the rail, clear of bridges and tunnels), `railBridge()` (the line's highest bridge), `lowBridge()` (its longest over a stream, the ground
 beside on the rail's level), `tunnelMouth()` (3 m inside a portal whose cutting is on the rail's

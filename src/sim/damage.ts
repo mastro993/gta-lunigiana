@@ -62,6 +62,13 @@ export const stageOf = (damage: number): DamageStage =>
 /** Whether a vehicle with `damage` is destroyed: its engine is dead, it burns until it blows up, and nobody gets in. */
 export const destroyed = (damage: number): boolean => damage >= STAGE_FROM.destroyed
 
+/**
+ * Whether a vehicle is a wreck, its engine dead for good: destroyed by its crashes, or drowned by water over its air intake
+ * (hydrolocked). Nobody gets in, it does not right itself, its AI driver abandons it, and it goes once out of view.
+ */
+export const wrecked = (damage: Pick<DamageValue, "amount" | "drowned">): boolean =>
+  destroyed(damage.amount) || damage.drowned
+
 /** Whether a vehicle is on fire: destroyed and not yet blown up (`Explode` then leaves a charred shell). */
 export const burning = (damage: DamageValue): boolean =>
   destroyed(damage.amount) && !damage.exploded
@@ -114,6 +121,7 @@ export const UNDAMAGED: DamageValue = {
   struck: -1,
   fuse: 0,
   exploded: false,
+  drowned: false,
 }
 
 /** Hits on the same thing within this long of a crash's first one are the same crash: the body still pressing into it, a rebound. */
@@ -150,6 +158,14 @@ export interface Wear {
 }
 /** An engine as new. */
 export const NEW_ENGINE: Wear = { damage: 0, seed: 0 }
+/** The engine of a vehicle as wrecked as `damage`, its misfires seeded by `seed`: a drowned one is as dead as a destroyed one. */
+export const engineWear = (
+  damage: Pick<DamageValue, "amount" | "drowned">,
+  seed: number,
+): Wear => ({
+  damage: damage.drowned ? STAGE_FROM.destroyed : damage.amount,
+  seed,
+})
 
 /** Share of its torque a worn engine still gives just short of destroyed, falling in a straight line from all of it as it starts to smoke. */
 const LAST_TORQUE = 0.6

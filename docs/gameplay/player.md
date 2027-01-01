@@ -206,7 +206,7 @@ train is boarded at its cab doors ([Driving a train](trains-player.md#driving-a-
 
 - **Enter**: on foot and standing, the player enters the vehicle whose body is nearest, within
   2 m (`ENTER_GAP`), on his level, with no walk wall he meets on that level in between, unless it
-  lies on its side or roof or is destroyed ([Damage](damage.md#damage)), or a train's door nearer still. The
+  lies on its side or roof or is a wreck, destroyed or drowned ([Damage](damage.md#damage)), or a train's door nearer still. The
   HUD prompt uses the same test (`boardingAt`, `rail/boarding.ts`, over `vehicleInReach`), so it
   shows exactly what the key would do: `steal`, `enter` or `carjack`.
 - **On his level**: the vehicle's level stands within 2 m of his `Footing` ([Footing](footing.md)),
