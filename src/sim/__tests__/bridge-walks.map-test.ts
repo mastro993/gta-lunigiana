@@ -8,5 +8,8 @@ import { bridgeWalks, faultsOver } from "./bridge-walks.ts"
 test("bridges: on Lunigiana everyone who crosses a road bridge, by any way on and off, either side, walks on its deck and through no railing", () => {
   const { walked, faults } = faultsOver(bridgeWalks())
   assert.ok(walked > 3000, `${walked} walks`)
-  assert.deepEqual(faults, [], `${faults.length} of ${walked} walks:\n${faults.join("\n")}`)
+  assert.ok(
+    faults.length === 0,
+    `${faults.length} of ${walked} walks, the first of them:\n${faults.slice(0, 30).join("\n")}`,
+  )
 })

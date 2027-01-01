@@ -27,6 +27,7 @@
 | `src/sim/lanes.ts` | lane offsets (the nominal one: `laneOffset` in `src/sim/map/kinds.ts`), passing room (`PASS_MARGIN`), the roads a truck keeps to (`WIDE_ROADS`; each lane class's road policy is in `LANE_CLASS_SPECS`, `src/sim/vehicles.ts`); baked into the map, so run `pnpm map` after a change (`bake.map-test.ts`, in `pnpm test:map`, fails until then) |
 | `src/sim/systems/aim.ts` | how near a driver aims at least (`NEAREST`), the room it leaves to a wall (`ROOM`), where its lane's own room is enough (`BOW`, `SWAY`), the step between its two sides it aims short of (`DROP`); the slowest it goes short of a drop (`DROP_MIN`) is in `src/sim/systems/traffic.ts` |
 | `src/sim/systems/turning.ts` | turning round in moves: the room kept to the road's edge (`KEEP`), to walls and bodies (`ROOM`) and to a step in the ground (`STEP`), the width past its wheelbase a vehicle needs (`NEEDS`), the most moves (`MOVES`), their speed, braking and pedal (`TURN_SPEED`, `BRAKE`, `CRAWL`, `PEDAL`), how far a driver looks along its move and backing up (`LOOK`, `BEHIND`), how far it keeps from a drop backing up (`BRINK`); how near a queue behind keeps a driver from turning (`TAIL_REACH`) is in `src/sim/systems/traffic.ts` |
+| `src/sim/way-ahead.ts` | how far ahead a walker looks (`LOOK`), how much of its verge it keeps round a wall (`VERGE_SHARES`), how near a bridge's railing it goes (`RAIL_GAP`) and how far back round its end (`ROUND`) |
 | `src/sim/walk-line.ts` | where people walk off a road's middle, and on a bridge: how far inside its edge (`RAILING`), how gently the line draws in before it (`EASE`) and how soon (`EVEN`) |
 | `src/sim/route.ts` | cruising speeds (`CRUISE`, a model's cap in `cruiseFor`), the gap the cars keep to people on a bridge (`WALKERS_GAP`), hairpin limit, the walk choice (`WALK_AHEAD`, `WALK_FLOOR`) |
 | `src/sim/systems/populate.ts` | `TRAFFIC` and `PEDESTRIANS` population limits and bands, `RESIDENTS_OUT` (the residents out at the busiest hour), `FILL_NEAR` (the first fill), spawn model mix |
@@ -42,7 +43,7 @@
 | `src/sim/population/farms.ts` | what a farm and a pen are, `RURAL`, `RURAL_REACH` (all baked into the map: run `pnpm map` after a change), `PASTURE_ROOM`, `STEEPEST` |
 | `src/sim/fauna.ts` | `FAUNA` (each species' body, gait, home range and lethal speed), coats, `SIZE` |
 | `src/sim/systems/perceive.ts`, `src/sim/systems/senses.ts` | each reaction's trigger, length and cry chance (`WHISTLE_LOOK`, `HOLD_LOOK`, `TRAIN_SENSED` for the trains), `COOLDOWN`, `CHAT_COOLDOWN`, `SHAKEN`, `VIGIL`; `DANGER`, `USUAL`, `HORN_AIM` |
-| `src/sim/systems/pedestrians.ts` | `WALK_PACE`, `RUN_PACE`, `HEIGHT_SPREAD`, `ACCEL`, `STOP`, `TURN`, the gatherers' distances, `VERGE_SHARES`, `FOLLOW_GAIN`, `CATCH_UP` |
+| `src/sim/systems/pedestrians.ts` | `WALK_PACE`, `RUN_PACE`, `HEIGHT_SPREAD`, `ACCEL`, `STOP`, `TURN`, the gatherers' distances, `FOLLOW_GAIN`, `CATCH_UP` |
 | `src/sim/systems/contacts.ts` | `DOWN_TIME`, the death curve (`DEATH_HALF`, `DEATH_SPREAD`, `ELDER_FRAILTY`, `NO_DEATH`), `HEAVY`, `PERSON_MASS` |
 | `src/sim/systems/animals.ts` | `IDLE`, `BARK`, `MOURN` |
 | `src/sim/systems/fright.ts` | `FLEE`, `FEARS` (a train's whistle's reach included), `CRIES`, `CRASH_SPEED` (Startle) |

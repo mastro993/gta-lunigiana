@@ -13,11 +13,13 @@ import { indoors } from "../population/farms.ts"
 import {
   alongLane,
   facesForward,
+  inFile,
   laneOf,
   lanePoint,
   laneSide,
   roadOf,
   walkIndex,
+  walkPoint,
   walkSide,
 } from "../route.ts"
 import { animal, parkedCar, pedestrian } from "../spawning.ts"
@@ -250,8 +252,11 @@ test("followVelocity: on a bridge a follower falls in behind its leader on the l
     const forward = facesForward(edge, 0.51),
       lane = laneOf(edge, forward),
       route = { edge, forward, side: walkSide(roadOf(edge)) }
-    // The leader 1 m in on its right verge, walking on at 1.4 m/s; the kid at its place, 0.5 m on its right and 0.4 m back.
-    const at = lanePoint(lane, 1, route.side),
+    // The leader on its line, 1 m in on the bridge and at the far end of the approach, past where the line draws in to the bridge,
+    // walking on at 1.4 m/s; the kid at its place, 0.5 m on its right and 0.4 m back.
+    const along = bridge ? 1 : lane.length - 0.1
+    assert.equal(inFile(route, along), bridge)
+    const at = walkPoint(route, lane, along),
       angle = Ops.atan2(lane.dy, lane.dx),
       place = placeBeside({ ...at, angle }, 0.5, 0.4)
     const v = followVelocity(place, place, at, { x: 1.4 * lane.dx, y: 1.4 * lane.dy }, 3, route)
