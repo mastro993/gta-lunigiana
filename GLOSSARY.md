@@ -302,6 +302,10 @@ _Avoid_: Dead-end bridge, spur
 A drivable road's piece at grade no longer than the shortest vehicle (2.9 m) that joins a drivable bridge's end to a drivable tunnel's mouth and meets no other drivable road: the joint of the two, along which the deck's parapets run on to the mouth (`mouth-links.ts`).
 _Avoid_: Stub (a stub deck is a deck no road reaches), approach (a way at grade that meets the ground)
 
+**Bridge railing**:
+The low wall drawn along each side of a bridge's deck (`src/render/railings.ts`), open where a road on the deck's level joins it. What stops a car there is the parapet, the map's wall on the same line.
+_Avoid_: Parapet (the wall), guard rail (a barrier of its own)
+
 **Tunnel floor**:
 The level a tunnel carries, under the terrain.
 

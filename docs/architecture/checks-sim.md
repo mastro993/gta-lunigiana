@@ -282,5 +282,10 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   round Monzone station (40 of them a hair short of a line of the 4 m lattice) the same to the bit
   as on Lunigiana itself, read in a process of its own (`lookups.ts`); `kinds.test.ts`:
   `anchorOf`, `laneOffset` (a oneway 11 m motorway's lane inside its right lane) and `laneWidth`;
+  `src/render/__tests__/railings.test.ts` ([Bridges' railings](render-roads.md#bridges-railings)):
+  at the two places of issue #483 the railing on the joining road's side open over its carriageway,
+  and under 6 m of it gone; a viaduct's closed over every road under it; the A15's two decks each
+  keeping the one between them; and within 2 km of Monzone station every bridge whose railings reach no
+  carriageway keeping them whole.
   `src/render/__tests__/lines.test.ts`: `roadLines`, the white lines along the main roads, and
   `roadHex`, a road drawn as the surface the sim reads it as.
