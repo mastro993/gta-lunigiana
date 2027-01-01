@@ -79,19 +79,23 @@ as much less on one turned south (`ASPECT`), so a north face greens later and co
 
 Each deciduous variant's model holds its bare tree, its trunk and forked branches in the wood's
 brown and its twigs in their grey-brown (`bareCrown`), inside its leafy crown
-(`src/render/tree-models.ts`): out of leaf the shader shrinks the leaves away, its shadow's too. Out
-of leaf half the oaks (`MARCESCENT`, by each tree's seed: the downy oak holds its dead leaves
-through the winter, the Turkey oak mostly sheds them) keep a crown in their tan (`oakDead`) and the
-rest go bare. A broadleaf wood's floor shows its leaf litter (`litter`), a mixed wood's half of it
-and the rest their evergreen undergrowth, while the chestnut at the cell's phase height is out of
-leaf, with no draw; the cell's phase height takes its own 4 m cell's height and facing, a tree's the
-20 m square round it (the terrain's `litter` attribute, one float a vertex: `litterOf` in
+(`src/render/tree-models.ts`): out of leaf the shader shrinks the leaves away, its shadow's too, and
+in leaf the twigs, which would show between the [leaf
+clumps](../architecture/render-trees.md#crowns-in-leaf-clumps). Out of leaf half the oaks
+(`MARCESCENT`, by each tree's seed: the downy oak holds its dead leaves through the winter, the
+Turkey oak mostly sheds them) keep a crown in their tan (`oakDead`) and the rest go bare. A
+broadleaf wood's floor shows its leaf litter (`litter`), a mixed wood's half of it and the rest
+their evergreen undergrowth, while the chestnut at the cell's phase height is out of leaf, with no
+draw; the cell's phase height takes its own 4 m cell's height and facing, a tree's the 20 m square
+round it (the terrain's `litter` attribute, one float a vertex: `litterOf` in
 `src/render/sky/season.ts`). Conifers and pines keep their needles, and olives and holm oaks their
 leaves: a holm oak stands on the chestnut's crowns with no bare tree in them, in its own dark green
 (`holmOak`). The rest of the broadleaf, the oaks, the hop-hornbeam, the robinia and the alder stand
 on the chestnut's models too, bare tree and all, each in its own summer colour (`SUMMER_COLOUR` in
-`src/render/sky/season.ts`) with its own days: they add no model and no draw call. A tree out of leaf hides nothing from the see-through cut's sight line; an oak's dead
-leaves still do.
+`src/render/sky/season.ts`) with its own days and its own outline, the chestnut's crown narrowed in
+the shader at its top or its base (`FORM`): the oak spreads over a narrow base, the hop-hornbeam is
+an egg, the alder a cone, the robinia a fan. They add no model and no draw call. A tree out of leaf
+hides nothing from the see-through cut's sight line; an oak's dead leaves still do.
 
 ## Snow on the crowns
 

@@ -1,7 +1,7 @@
 /**
  * Whether the world hides the player from the camera, and the see-through cut that opens while it
  * does (`render/see-through`). The line from a point toward the camera is marched through the
- * terrain, the buildings (walls up to their ridge), the city walls and the tree crowns as they are drawn, as
+ * terrain, the buildings (walls up to their ridge), the city walls and the tree crowns, each its lobes as its kind shapes them, as
  * Baldur's Gate 3 traces from its characters toward the camera; where it first meets the terrain
  * is where the cut starts taking the ground.
  *

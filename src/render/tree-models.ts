@@ -1,17 +1,19 @@
 /**
  * The tree models: each kind's variants, low-poly geometries built once and shared by every chunk
  * (`render/trees`): a young tree's slender crown on a thin trunk, a grown tree's blob or lobes, an
- * old tree's broad lobed crown on a thick, forked trunk. Each deciduous variant holds its bare
- * tree inside its leafy crown (the forked branches, the twigs in the bare-crown colour), so one
- * model draws it all year: the tree shader shrinks the leaves away out of leaf
- * (`render/sky/season`), and recolours them through the season. The snags (dead standing trees)
+ * old tree's broad lobed crown on a thick, forked trunk (`render/tree-growth`), a round crown's
+ * leaves in clumps (`render/leaf-clumps`), a conifer's in tiers. Each deciduous variant holds its
+ * bare tree inside its leafy crown (the forked branches, the twigs in the bare-crown colour), so one
+ * model draws it all year: the tree shader shrinks the leaves away out of leaf and the twigs in
+ * leaf (`render/sky/season`), and recolours the leaves through the season. The snags (dead standing trees)
  * have no crown. A crown is built in unit crown space: its base at y 0, its top at y 1, reaching 1
  * from the trunk's axis at most. Its trunk runs from `DEPTH` under the crown's base, so one instance
  * matrix sizes the crown and stands it on a trunk of any length, the rest buried in the ground.
  * Three vertex weights, one job each: `canopy` (1 on the leaves and the twigs: what holds snow),
  * `leaf` (1 on the leaves alone: what the season shrinks away and colours) and `bend` (0 up to the
  * crown's base, rising to 1 at its top, 0 all over a snag: what the wind bends,
- * `render/sky/surface`).
+ * `render/sky/surface`). A leaf carries its lobe's `axis` too, which a kind on the chestnut's crowns
+ * narrows it about.
  *
  * @module render/tree-models
  */
@@ -22,6 +24,7 @@ import {
   CylinderGeometry,
   Float32BufferAttribute,
   IcosahedronGeometry,
+  Matrix3,
   Matrix4,
   TetrahedronGeometry,
   Vector3,
@@ -29,35 +32,26 @@ import {
 
 import { seasonal } from "../sim/sky/leaves.ts"
 import { merge, paint, Triangles } from "./geometry.ts"
+import { type Foliage, leafClumps } from "./leaf-clumps.ts"
 import { CODE, made } from "./material-code.ts"
 import { PALETTE } from "./palette.ts"
+import { type Age, foliageOf, type Grown, GROWN, type GrownKind } from "./tree-growth.ts"
 import type { TreeKind } from "./tree-species.ts"
-
-/** A tree's age class: its model's form and girth show it, never its height (the canopy's). */
-type Age = "young" | "grown" | "old"
-
-/** A lobe of a round crown (an icosahedron), m as grown. */
-type Lobe = readonly [x: number, y: number, z: number, rx: number, ry: number, rz: number]
-/** A tier of a conifer's crown (a six-sided cone), m as grown. */
-type Tier = readonly [y: number, top: number, r: number]
-
-/** How a variant grows; `girth` is its trunk's radius over its crown's reach. */
-interface Grown {
-  readonly age: Age
-  readonly lobes?: ReadonlyArray<Lobe>
-  readonly tiers?: ReadonlyArray<Tier>
-  readonly girth: number
-}
 
 /** A face of a hull: the points p inside it have n · p ≤ d. */
 type Plane = readonly [nx: number, ny: number, nz: number, d: number]
+/** A convex piece of a hull, one lobe's or tier's: its faces, and where its middle stands (x, z), which a kind's form narrows it about. */
+interface Piece {
+  readonly planes: ReadonlyArray<Plane>
+  readonly axis: readonly [x: number, z: number]
+}
 
 /** A variant as drawn: its model (built when first read), its crown's hull and proportions. */
 export interface Variant {
   readonly age: Age
   readonly model: BufferGeometry
   /** The crown's convex pieces (its lobes or tiers) as planes, unit crown space. */
-  readonly hull: ReadonlyArray<ReadonlyArray<Plane>>
+  readonly hull: ReadonlyArray<Piece>
   /** The crown's height over its reach, as grown: the proportions it keeps at the canopy's crown width. */
   readonly aspect: number
 }
@@ -102,6 +96,8 @@ const weigh = (
   piece.setAttribute("canopy", new Float32BufferAttribute(new Float32Array(n).fill(canopy), 1))
   piece.setAttribute("leaf", new Float32BufferAttribute(new Float32Array(n).fill(leaf), 1))
   piece.setAttribute("bend", new Float32BufferAttribute(bend, 1))
+  if (piece.getAttribute("axis") === undefined)
+    piece.setAttribute("axis", new Float32BufferAttribute(new Float32Array(2 * n), 2))
   return piece
 }
 
@@ -183,24 +179,41 @@ const planesOf = (piece: BufferGeometry): Array<Plane> => {
   return planes
 }
 
-/** Whether unit-crown-space point (x, y, z) lies in `hull` (any of its pieces), to `slack`. */
+/** Whether unit-crown-space point (x, y, z) lies in `hull` (any of its pieces), to `slack`, each piece narrowed there by the share `by` of its width (`narrowing` in render/sky/season). */
 export const inHull = (
-  hull: ReadonlyArray<ReadonlyArray<Plane>>,
+  hull: ReadonlyArray<Piece>,
   x: number,
   y: number,
   z: number,
+  by = 0,
   slack = 1e-6,
 ): boolean =>
-  hull.some((planes) => planes.every(([nx, ny, nz, d]) => nx * x + ny * y + nz * z <= d + slack))
+  hull.some(({ planes, axis: [ax, az] }) => {
+    // Where the un-narrowed piece has the point.
+    const px = ax + (x - ax) / (1 - by),
+      pz = az + (z - az) / (1 - by)
+    return planes.every(([nx, ny, nz, d]) => nx * px + ny * y + nz * pz <= d + slack)
+  })
 
-/** Variant `grown`'s hull and proportions, and its model, merged when called: a deciduous kind's holds its bare tree inside its crown. */
-const grow = (grown: Grown, hex: number, deciduous: boolean) => {
+/**
+ * Variant `grown`'s hull and proportions, and its model, merged when called: its lobes' leaves
+ * gathered as `foliage` says, `seed` drawing what varies in them, and a deciduous kind's bare tree
+ * inside its crown.
+ */
+const grow = (
+  grown: Grown,
+  hex: number,
+  deciduous: boolean,
+  foliage: Foliage | undefined,
+  seed: number,
+) => {
+  const lobes = grown.lobes ?? []
   const pieces = [
-    ...(grown.lobes ?? []).map(([x, y, z, rx, ry, rz]) =>
+    ...lobes.map(([x, y, z, rx, ry, rz]) =>
       new IcosahedronGeometry(1, 0).scale(rx, ry, rz).translate(x, y, z),
     ),
     ...(grown.tiers ?? []).map(([y, top, r]) =>
-      new ConeGeometry(r, top - y, 6).translate(0, (y + top) / 2, 0),
+      new ConeGeometry(r, top - y, 6).toNonIndexed().translate(0, (y + top) / 2, 0),
     ),
   ]
   let low = Infinity,
@@ -217,10 +230,18 @@ const grow = (grown: Grown, hex: number, deciduous: boolean) => {
   const fit = new Matrix4()
     .makeScale(1 / reach, 1 / (high - low), 1 / reach)
     .multiply(new Matrix4().makeTranslation(0, -low, 0))
-  const leafy = pieces.map((piece) =>
-    weigh(paint(piece.clone().applyMatrix4(fit), made(CODE.leaves, hex)), 1, 1),
-  )
-  const centres = (grown.lobes ?? []).map(([x, y, z, rx, ry, rz]) => ({
+  for (const piece of pieces) piece.applyMatrix4(fit)
+  const leafy = () => {
+    const leaves = made(CODE.leaves, hex)
+    if (foliage === undefined || grown.lobes === undefined)
+      return pieces.map((piece) => weigh(paint(piece, leaves), 1, 1))
+    const clumps = leafClumps(grown.lobes, grown.clumps, foliage, leaves, seed).applyMatrix4(fit)
+    ;(clumps.getAttribute("axis") as BufferAttribute).applyMatrix3(
+      new Matrix3().makeScale(1 / reach, 1 / reach),
+    )
+    return [weigh(clumps, 1, 1)]
+  }
+  const centres = lobes.map(([x, y, z, rx, ry, rz]) => ({
     at: new Vector3(x, y, z).applyMatrix4(fit),
     radii: new Vector3(rx / reach, ry / (high - low), rz / reach),
   }))
@@ -300,152 +321,16 @@ const grow = (grown: Grown, hex: number, deciduous: boolean) => {
       tuft(new Vector3(at.x, at.y + 0.45 * radii.y, at.z), radii, BRANCH.top),
     ),
   ]
-  const model = () => merge([...trunk(), ...(deciduous ? bare() : []), ...leafy])
-  return { hull: leafy.map(planesOf), aspect: (high - low) / reach, model }
+  const model = () => merge([...trunk(), ...(deciduous ? bare() : []), ...leafy()])
+  const hull = pieces.map((piece, k): Piece => {
+    const middle = centres[k]?.at
+    return { planes: planesOf(piece), axis: [middle?.x ?? 0, middle?.z ?? 0] }
+  })
+  return { hull, aspect: (high - low) / reach, model }
 }
 
-/** The chestnut's variants as grown (`GROWN`), which the holm oak's share. */
-const CHESTNUT: ReadonlyArray<Grown> = [
-  { age: "young", lobes: [[0, 0, 0, 1.8, 2.2, 1.8]], girth: 0.06 },
-  { age: "grown", lobes: [[0, 0, 0, 3, 2.5, 3]], girth: 0.09 },
-  {
-    age: "grown",
-    lobes: [
-      [-0.8, 0, 0.2, 2.3, 2.1, 2.3],
-      [1.1, 0.7, -0.3, 2, 1.9, 2],
-    ],
-    girth: 0.09,
-  },
-  {
-    age: "old",
-    lobes: [
-      [-1.3, 0, -0.5, 2.2, 1.9, 2.2],
-      [1.3, 0.3, -0.4, 2.1, 1.8, 2.1],
-      [0, 1.1, 1.1, 2, 1.9, 2],
-    ],
-    girth: 0.13,
-  },
-]
-
-/**
- * Each kind's variants as grown, m: young, grown and old, their lobes or tiers and girth. Design
- * values, drawn from photographs of the kinds (facts only): the chestnut's round crown, two or
- * three lobes when grown and old, which the holm oak's dense dome shares; the beech's taller
- * ovoid; the black pine's and fir's cone, in tiers when grown; the maritime and stone pine's
- * umbrella; the olive's low, wide crown on a thick trunk.
- */
-const GROWN = {
-  chestnut: CHESTNUT,
-  holm: CHESTNUT,
-  beech: [
-    { age: "young", lobes: [[0, 0, 0, 1.5, 2.6, 1.5]], girth: 0.06 },
-    { age: "grown", lobes: [[0, 0, 0, 2.4, 3.6, 2.4]], girth: 0.08 },
-    {
-      age: "grown",
-      lobes: [
-        [0, 0, 0, 2.4, 2.6, 2.4],
-        [0.4, 2.4, 0.2, 1.9, 2.2, 1.9],
-      ],
-      girth: 0.08,
-    },
-    {
-      age: "old",
-      lobes: [
-        [-1, 0, 0, 2.2, 2.8, 2.2],
-        [1.1, 0.4, 0.3, 2, 2.6, 2],
-        [0, 2.4, -0.4, 1.8, 2.2, 1.8],
-      ],
-      girth: 0.12,
-    },
-  ],
-  conifer: [
-    { age: "young", tiers: [[0, 5, 1.3]], girth: 0.07 },
-    { age: "grown", tiers: [[0, 6.5, 2]], girth: 0.09 },
-    {
-      age: "grown",
-      tiers: [
-        [0, 3.6, 2],
-        [2, 5.2, 1.6],
-        [3.6, 6.6, 1.1],
-      ],
-      girth: 0.09,
-    },
-    {
-      age: "old",
-      tiers: [
-        [0, 3.2, 2.3],
-        [1.8, 4.8, 1.9],
-        [3.4, 6.2, 1.4],
-        [4.8, 7.2, 0.9],
-      ],
-      girth: 0.13,
-    },
-  ],
-  pine: [
-    { age: "young", lobes: [[0, 0, 0, 1.8, 1.4, 1.8]], girth: 0.07 },
-    { age: "grown", lobes: [[0, 0, 0, 2.6, 1.1, 2.6]], girth: 0.09 },
-    {
-      age: "old",
-      lobes: [
-        [-1, 0, 0.2, 2.2, 1, 2.2],
-        [1.3, 0.3, -0.3, 2, 0.9, 2],
-      ],
-      girth: 0.12,
-    },
-  ],
-  olive: [
-    { age: "young", lobes: [[0, 0, 0, 1.2, 1.2, 1.2]], girth: 0.09 },
-    {
-      age: "grown",
-      lobes: [
-        [-0.4, 0, 0.1, 1.4, 1.2, 1.4],
-        [0.6, 0.3, -0.2, 1.2, 1.1, 1.2],
-      ],
-      girth: 0.12,
-    },
-    {
-      age: "old",
-      lobes: [
-        [-0.6, 0, -0.3, 1.3, 1.1, 1.3],
-        [0.7, 0.1, -0.2, 1.2, 1, 1.2],
-        [0, 0.6, 0.6, 1.1, 1, 1.1],
-      ],
-      girth: 0.18,
-    },
-  ],
-  poplar: [
-    { age: "young", lobes: [[0, 0, 0, 1, 2.6, 1]], girth: 0.08 },
-    { age: "grown", lobes: [[0, 0, 0, 1.7, 4.4, 1.7]], girth: 0.1 },
-    {
-      age: "old",
-      lobes: [
-        [-0.5, 0, 0.2, 1.8, 3.6, 1.8],
-        [0.7, 2.2, -0.3, 1.5, 3, 1.5],
-      ],
-      girth: 0.14,
-    },
-  ],
-  willow: [
-    { age: "young", lobes: [[0, 0, 0, 1.6, 1.4, 1.6]], girth: 0.07 },
-    {
-      age: "grown",
-      lobes: [
-        [-0.6, 0, 0.3, 2.2, 1.6, 2.2],
-        [0.8, 0.3, -0.3, 2, 1.5, 2],
-      ],
-      girth: 0.1,
-    },
-    {
-      age: "old",
-      lobes: [
-        [-1, 0, -0.4, 2, 1.5, 2],
-        [1.1, 0.2, -0.3, 1.9, 1.4, 1.9],
-        [0, 0.6, 1, 1.8, 1.4, 1.8],
-      ],
-      girth: 0.15,
-    },
-  ],
-} as const satisfies Record<string, ReadonlyArray<Grown>>
+/** The first of the models' seeds, 8 to a kind: of the clumps' draws tried, the one with the shortest straight edges on the crowns' outlines (tree-outlines.long-test.ts). */
+const CLUMPS = 2244
 
 const COLOUR = {
   chestnut: PALETTE.forest,
@@ -456,9 +341,9 @@ const COLOUR = {
   olive: PALETTE.olive,
   poplar: PALETTE.poplar,
   willow: PALETTE.willow,
-} as const satisfies Record<keyof typeof GROWN, number>
+} as const satisfies Record<GrownKind, number>
 /** Whether `kind` has models of its own; the others wear the chestnut's (`VARIANTS`). */
-const grown = (kind: TreeKind): kind is keyof typeof GROWN => kind in GROWN
+const grown = (kind: TreeKind): kind is GrownKind => kind in GROWN
 /** The colour of the model `kind` wears in leaf, which the tree shader multiplies by the kind's own (`summerHex` in render/sky/season). */
 export const crownHex = (kind: TreeKind): number => COLOUR[grown(kind) ? kind : "chestnut"]
 
@@ -516,10 +401,11 @@ const onGpu = (make: () => BufferGeometry): BufferGeometry => {
   return model
 }
 
-const built = {} as Record<keyof typeof GROWN, ReadonlyArray<Variant>>
-for (const kind of Object.keys(GROWN) as Array<keyof typeof GROWN>)
-  built[kind] = GROWN[kind].map((grown: Grown): Variant => {
-    const how = [grown, COLOUR[kind], seasonal(kind)] as const
+const built = {} as Record<GrownKind, ReadonlyArray<Variant>>
+for (const [k, kind] of (Object.keys(GROWN) as Array<GrownKind>).entries())
+  built[kind] = GROWN[kind].map((grown: Grown, age): Variant => {
+    const foliage = foliageOf(kind, grown.age)
+    const how = [grown, COLOUR[kind], seasonal(kind), foliage, CLUMPS + 8 * k + age] as const
     const { hull, aspect } = grow(...how)
     let model: BufferGeometry | undefined
     // The model grows the variant afresh, so the variant holds none of its pieces.

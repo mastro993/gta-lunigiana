@@ -126,6 +126,27 @@ A crown's flowers are drawn in the tree variant's fragment stage (`TREE_BLOSSOM`
   shader without them): +0.05 ms of GPU time a frame at Mezzana and +0.2 ms in the wood, whose millions of
   tree vertices each work out their face's flowers, in flower or not.
 
+### The vertex flat values come from
+
+`vCode`, `vFaceNormal`, `vFacePoint` and `vBlossom` are `flat`: one vertex gives each to its whole
+face. WebGL takes the face's last vertex and Direct3D its first, so Edge and Chrome on Windows
+(ANGLE) put a geometry shader in front of every lit face to turn it round.
+
+- The trees, which are most of a wood's faces, take the first: `flatFromFirst`
+  (`src/render/provoking.ts`) asks for it through `WEBGL_provoking_vertex` as each tree mesh is drawn
+  and gives WebGL's order back after it. A browser offers the extension only where the first vertex is
+  the cheaper; without it the trees are drawn as before. Chrome, Edge and Firefox have it on
+  Direct3D. A tree's face has no `vFacePoint`, and its vertices agree on every other value but
+  one: a conifer's tiers and every trunk keep the smooth normals of three's cones and cylinders, so
+  `vFaceNormal` turns with the vertex there. A trunk has no pattern to show it and a tier only its
+  5% speckle; a pattern that reads the normal on either needs flat ones first.
+- Everything else keeps the last, as [a window's reveal](#windows-by-day) starts from it: asked for
+  over the whole frame, the first moved 54,512 texels of Sarzana's 2,073,600, and for the trees alone
+  none.
+- It saves a third of a wood's frame, as much as over the whole frame: 2.32 to 1.59 ms of GPU time at
+  (−1300, 8700) on 10 June and 2.29 to 1.59 ms on 5 November, before the crowns had leaf clumps
+  (2027-01-01, Radeon RX 9070 XT, Edge, 1920 × 1080, 7 rounds in turn, the shadow pass included).
+
 ### Rivers, lakes and the sea
 
 - Rivers and streams left the decal mesh for their own layer (`RibbonSpec.flowing` in `ribbons.ts`),
