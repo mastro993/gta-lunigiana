@@ -1,6 +1,7 @@
 // Which buildings are old (GLOSSARY: Old): those a dated footprint shows standing in 1954
-// (dated-footprints.ts), and where none says, those in a stone core (GLOSSARY: Stone core) and those
-// of a hamlet or a terrace block mostly in one, so that neither splits at a core's radius.
+// (dated-footprints.ts), and where none says, those in a stone core (GLOSSARY: Stone core) or in a
+// census section mostly built before 1946 (census.ts), and those of a hamlet or a terrace block
+// mostly in one, so that neither splits at a core's radius.
 import { staticGrid } from "../sim/collide.ts"
 import { type Claim, settled } from "./building-evidence.ts"
 import type { BuildingF } from "./features.ts"
@@ -70,17 +71,25 @@ const unified = (
   return old.map((o, i) => (size[find(i)]! <= max ? 2 * olds[find(i)]! > size[find(i)]! : o))
 }
 
-/** Whether each of `buildings` is old: as its dated footprint says, else in a stone core, or in a hamlet or a terrace block mostly in one, whose vote adds to a core and takes nothing from it. */
+/**
+ * Whether each of `buildings` is old: as its dated footprint says, else in a stone core or where
+ * `oldPlace` says the census finds most homes old, or in a hamlet or a terrace block mostly in one,
+ * whose vote adds to them and takes nothing from them.
+ */
 export const oldBuildings = (
   buildings: ReadonlyArray<Pick<BuildingF, "outer" | "evidence">>,
+  oldPlace: (x: number, y: number) => boolean = () => false,
 ): Array<boolean> => {
   const aged = buildings.flatMap((b, i) => (APART.has(settled(b.evidence.claims)) ? [] : [i])),
     rings = aged.map((i) => buildings[i]!.outer)
-  const inCore = rings.map((ring) => inStoneCore(...centroid(ring))),
-    old = unified(rings, unified(rings, inCore, HAMLET_LINK, HAMLET), BLOCK_LINK)
+  const placed = rings.map((ring) => {
+      const [x, y] = centroid(ring)
+      return inStoneCore(x, y) || oldPlace(x, y)
+    }),
+    old = unified(rings, unified(rings, placed, HAMLET_LINK, HAMLET), BLOCK_LINK)
   const out = buildings.map((b) => b.evidence.old ?? false)
   aged.forEach((i, k) => {
-    out[i] = buildings[i]!.evidence.old ?? (inCore[k]! || old[k]!)
+    out[i] = buildings[i]!.evidence.old ?? (placed[k]! || old[k]!)
   })
   return out
 }

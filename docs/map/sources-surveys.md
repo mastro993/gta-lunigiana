@@ -279,3 +279,22 @@ ground with no footprint says nothing of a building's age. Its footprints share 
 its 1:10 000 ones lie up to a couple of metres off them, so the two are matched by the ground they
 share. Its licence: the archive's own `licenza_ccby.pdf` says "Il dataset è rilasciato con licenza
 CC BY 4.0"; its metadata record says "CC BY" with no version. No field names a person.
+
+## The census of 2011
+
+**The census sections** (`census.ts`, `data/raw/istat/<region>.json.gz`): ISTAT's 15th general census
+counted the residential buildings of each census section, a block or a few in a town and a hamlet or
+a stretch of open country outside, by when they were built and by their floors. The map reads, for
+Liguria's sections and Emilia-Romagna's in its parts' boxes, each section's boundary, its homes
+(`E8` to `E16` together), those built before 1946 (`E8`, before 1919, and `E9`, 1919–45) and those of
+one, two, three, and four or more floors (`E17` to `E20`): what [the homes no survey dates or
+measures](building-types.md#the-census) take. A section with no home is left out.
+
+It says what share of a section's homes is old, not which ones. Liguria's hand-traced cores agree
+with it: each of the 13 sections with 70% or more of its homes in a core has a majority built before
+1946. Tuscany's sections are not read, as the dated footprints and the surveyed eaves say more of
+its homes, one by one.
+
+Its licence: ISTAT's [legal notes](https://www.istat.it/note-legali/) put the site's content under CC
+BY 4.0 unless stated otherwise, and neither archive states another. The data are counts a section
+and name no person.

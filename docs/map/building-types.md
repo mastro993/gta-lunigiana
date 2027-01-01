@@ -44,7 +44,7 @@ generic `home`, `house`, `terrace` and `minor`.
 
 **Inference**, where the claim is generic: `HOMES` in `building-types.ts` is the table of rules, a
 line each, the first that holds, over the house's storeys (its walls' height less 1 m, for a
-raised ground floor and the slope, / 3 m), the ground it
+raised ground floor and the slope, / 3 m, or [the census's](#the-census) where no source measures it), the ground it
 covers with its annexes, whether it is old ([Old or new](#old-or-new)), and its place
 (`building-place.ts`): on open land, 150 m out of every settlement OSM names and with no more than
 10 other homes within 100 m (`SCATTERED`: Cesena's suburbs lie past the city's disc), a `farmhouse`; one storey by a
@@ -59,9 +59,23 @@ A building is old when it stood in 1954 by the dated footprints ([The dated foot
 its ground or more: it takes the age of those over the greater part of it (`stoodIn1954`, read off
 its whole outline before a road cuts it, `build-sources.ts`). Where they cover less, as all over
 Liguria and Cesena, on the small buildings the layer leaves out and on what was built since, it is
-old in a stone core or in a hamlet or a terrace block mostly in one ([Which homes are old](features-buildings.md#which-homes-are-old)), a vote the dated ages take no part in (`oldBuildings` in
+old in a stone core, in a census section mostly built before 1946 ([The census](#the-census)), or in a hamlet or a terrace block mostly in one ([Which homes are old](features-buildings.md#which-homes-are-old)), a vote the dated ages take no part in (`oldBuildings` in
 `building-age.ts`). `building-types.map-test.ts` holds each of the two to 85% of its old homes in
 old types at least (an old home out on open land is a farmhouse), and to 5% of the others at most.
+
+## The census
+
+Where no source dates or measures a home, the census section it stands in does ([The census of
+2011](sources-surveys.md#the-census-of-2011)): Liguria's and Emilia-Romagna's, so all of Cesena.
+- **Age**: where most of a section's homes were built before 1946, all of them are old
+  (`mostlyOld` in `census.ts`), as in a stone core, and vote so in their hamlet and their terrace.
+- **Floors**: a generic home with no surveyed or tagged height takes its floors from its section's
+  shares (`floorsOf`), the largest footprints the most, so a row of equal houses stands mostly
+  level. It stands 3 m a floor; four, which the census counts with any more, are 12 m, or the 15 m
+  of a block of flats. One on the sand keeps its one storey, and a house of one floor by the census
+  is no beach club for the sand before it.
+
+A building in no section, or in one with no home, keeps the rules above and its type's height.
 
 ## Shop fronts
 

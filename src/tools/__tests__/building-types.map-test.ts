@@ -1,16 +1,19 @@
 // The building types on the real maps (issue #159, docs/map.md "Building types"): the golden set,
 // buildings whose kind is known from the sources, or from the orthophoto where only the inference
 // says it, each found by a point in its footprint; the old homes against the dated footprints (issue #161)
-// and, where none reaches, the stone cores; Cesena,
-// whose buildings no survey gives a height; and the shared walls and fronts on the outlines the map
+// and, where none reaches, the stone cores and the census sections; Cesena,
+// whose homes' age and floors are the census's; and the shared walls and fronts on the outlines the map
 // holds. A golden point on no building fails: move it onto its building, never to another.
 import assert from "node:assert/strict"
+import { join } from "node:path"
 import { test } from "node:test"
 
 import { BUILDING_TYPES, type BuildingType, isHome } from "../../sim/map/building-types.ts"
 import { type Building, MAP } from "../../sim/map/index.ts"
+import { mostlyOld, readCensus, sectionsAt } from "../census.ts"
 import { centroid, pointInRing } from "../geometry.ts"
 import { readWholeMap, wholeMap } from "../map-file.ts"
+import { censusPath } from "../region.ts"
 import { STONE_CORES } from "../stone-cores.ts"
 import { stood } from "./stood.ts"
 import { builtTestMaps } from "./test-maps.ts"
@@ -132,17 +135,26 @@ test("at least 85% of the homes a dated footprint shows standing in 1954 are old
   assert.ok(later.of > 10_000 && later.old <= 0.05 * later.of)
 })
 
-test("where no dated footprint reaches, at least 85% of the homes in the stone cores are old types, and at most 5% of those outside are borgo houses", (t) => {
-  const undated = HOMES.filter((b) => b.old === undefined),
+/** The census section round a point of `region`'s map. */
+const censusOf = (region: "lunigiana" | "cesena") =>
+  sectionsAt(readCensus(join(import.meta.dirname, "../../..", censusPath({ id: region }))))
+
+test("where no dated footprint reaches, at least 85% of the homes in the stone cores and in the census sections built mostly before 1946 are old types, and at most 5% of those outside are borgo houses", (t) => {
+  const section = censusOf("lunigiana"),
+    undated = HOMES.filter((b) => b.old === undefined),
+    counted = ({ at }: (typeof HOMES)[number]) => mostlyOld(section(...at)),
     inCore = ({ at: [x, y] }: (typeof HOMES)[number]) =>
       STONE_CORES.some(([cx, cy, r]) => Math.hypot(x - cx, y - cy) < r)
   const inside = oldAmong(undated.filter(inCore)),
-    outside = undated.filter((b) => !inCore(b)),
+    // A lone house on open land is a farmhouse, old or new.
+    old = oldAmong(undated.filter((b) => !inCore(b) && counted(b) && b.type !== "farmhouse")),
+    outside = undated.filter((b) => !inCore(b) && !counted(b)),
     borgo = outside.filter((b) => b.type === "borgo").length
   t.diagnostic(
-    `${inside.old} of ${inside.of} in the cores old, ${borgo} of ${outside.length} outside borgo`,
+    `${inside.old} of ${inside.of} in the cores old, ${old.old} of ${old.of} in old sections, ${borgo} of ${outside.length} outside borgo`,
   )
   assert.ok(inside.of > 1500 && inside.old >= 0.85 * inside.of)
+  assert.ok(old.of > 1000 && old.old >= 0.85 * old.of)
   assert.ok(borgo <= 0.05 * outside.length)
 })
 
@@ -160,6 +172,31 @@ test("Cesena: heights by type where no source gives one, no longer all 6 m, and 
     )
   assert.ok(heights.size > 5, `heights ${[...heights].join(" ")}`)
   assert.ok(types.size >= 3, `types ${[...types].join(" ")}`)
+})
+
+test("Cesena: each census section's homes are old types where most were built before 1946, and stand as many floors as it counts", (t) => {
+  const section = censusOf("cesena"),
+    homes = wholeMap("cesena").buildings.flatMap((b) => {
+      const held =
+        isHome(b.type) && b.type !== "farmhouse" ? section(...centroid(b.outer)) : undefined
+      return held === undefined ? [] : [{ type: b.type, h: b.h, section: held }]
+    })
+  const old = oldAmong(homes.filter((b) => mostlyOld(b.section))),
+    later = oldAmong(homes.filter((b) => !mostlyOld(b.section)))
+  t.diagnostic(`${old.old} of ${old.of} in old sections old, ${later.old} of ${later.of} elsewhere`)
+  assert.ok(old.of > 2000 && old.old >= 0.85 * old.of)
+  assert.ok(later.old <= 0.05 * later.of)
+  // The whole map's share of homes of three floors or more, against the census's in the same sections.
+  const tall = homes.filter((b) => b.h >= 9).length / homes.length,
+    expected =
+      homes.reduce((sum, { section: { floors } }) => {
+        const all = floors.reduce((n, f) => n + f, 0)
+        return sum + (floors[2] + floors[3]) / all
+      }, 0) / homes.length
+  t.diagnostic(
+    `${(100 * tall).toFixed(1)}% of three floors or more, ${(100 * expected).toFixed(1)}% by the census`,
+  )
+  assert.ok(Math.abs(tall - expected) < 0.03)
 })
 
 test("the bells ring from churches, chapels, bell towers and towers, no fewer than the 344 that rang before the types", () => {

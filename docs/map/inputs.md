@@ -32,8 +32,8 @@ run again (`pnpm maps` runs both).
 ## Rebuilding Cesena
 
 Build Cesena without changing Lunigiana with `pnpm map --region cesena`. The pinned inputs are
-sufficient; only run `pnpm fetch-osm --region cesena` and `pnpm fetch-rer --region cesena` when
-intentionally updating them. `data/raw/cesena/source.json` records the terrain request, verified CC
+sufficient; only run `pnpm fetch-osm --region cesena`, `pnpm fetch-rer --region cesena` and
+`pnpm fetch-istat --region cesena` when intentionally updating them. `data/raw/cesena/source.json` records the terrain request, verified CC
 BY 4.0 licence and raster SHA-256. Preview it with `node src/tools/preview-map.ts 0.3
 -2000,-2000,2000,2000 .research/cesena-preview.png --region cesena`, then run `pnpm check`.
 
@@ -59,7 +59,7 @@ built from them out of the machine's store.
 To change the inputs:
 
 1. Run their fetch tool (`pnpm fetch-osm <part>`, `pnpm fetch-rt <part>`, `pnpm fetch-lig <part>`,
-   `pnpm fetch-rer --region cesena`). It records each file it changes in the lock as fetched: the
+   `pnpm fetch-rer --region cesena`, `pnpm fetch-istat --region <region>`). It records each file it changes in the lock as fetched: the
    SHA-256 and size of the bytes it wrote and their source, with no asset yet.
 2. Rebuild with `pnpm map` and check the result.
 3. Run `pnpm pin-raw`. It uploads the fetched files, if `data/raw` still holds the bytes their tool
@@ -237,6 +237,10 @@ The inputs in `data/raw` are:
   - `isobaths.json.gz`: the sea floor's isobaths (P.T.A.M.C. - C01 Batimetrie, a line every metre of
     depth from the multibeam surveys of 2010–2019) whose boxes meet the part's grown by 1,500 m,
     each line's id, depth and points, in EPSG:25832; empty inland.
+- `istat/<region>.json.gz`: the census sections of 2011 with homes in the boxes of the region's parts
+  (729 of Liguria's for Lunigiana, 2,314 of Emilia-Romagna's for Cesena), written by `pnpm
+  fetch-istat --region <region>` (`src/tools/fetch-istat.ts`, which needs `unzip`): each section's
+  id, its homes, those built before 1946, its homes by floors and its rings in EPSG:32632.
 
 Downloading the OSM data again pulls current edits, so the map changes; `data/raw.lock.json` pins
 it. `node src/tools/preview-map.ts` draws a top-down PNG of the built map (see

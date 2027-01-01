@@ -40,6 +40,11 @@ and the catalogue no longer lists it. `OFF_MAP` lists the figures drawn from the
 so no input file holds them. The Autorità di bacino distrettuale del Po's 2025 monograph on the
 Savio (CC BY 4.0) is left out: its 639.6 km² at San Carlo stand over the Annali idrologici's 585.8.
 
+ISTAT's census of 2011 (CC BY 4.0) says which census sections are old and how many floors their homes
+have ([The census of 2011](sources-surveys.md#the-census-of-2011)): OpenStreetMap dates no building
+there and measures few. `pnpm fetch-istat --region cesena` pins its sections,
+`data/raw/istat/cesena.json.gz`.
+
 ## Excluded sources
 
 The Tuscany CTR, LiDAR and UCS inputs do not cover Cesena and are not reused there. No other
@@ -73,13 +78,15 @@ format changes, so both regional maps use the same decoder.
 The roads take the classes Lunigiana's do ([Features: roads, rail, barriers, POIs](features-roads.md)): the SS726 Secante
 (Via Ugo La Malfa) is the region's trunk road, its 27 slip roads primary, and the secondary roads
 keep their class. Its 80 roundabout ways, which carry no `oneway` tag, are oneway as OSM implies.
-Cycleways are walkable paths. OSM building height tags are used where present, otherwise existing
-default heights apply. Road widths use class defaults, or on the main roads their `lanes` width: the
+Cycleways are walkable paths. OSM building height tags are used where present, otherwise a home takes its
+floors from [the census](building-types.md#the-census) and any other building its type's height. The
+old houses are plastered under tiled roofs, not Lunigiana's bare stone and slabs
+([Recipes](../architecture/render-buildings.md#recipes)). Road widths use class defaults, or on the main roads their `lanes` width: the
 Secante's `lanes=2` makes it 7 m, not trunk's 8.5 m, and 58 of the 148 secondary pieces take 3.5, 7
 or 10.5 m. The Savio's width is the median of perpendicular cross-sections through its OSM bank
 polygons (each piece the play area's outline keeps of a way on its own: way 1029104404's two are
 13.8 and 14 m), not the mountain-stream fallback. Neighbourhood labels come from OSM place nodes,
-without Monzone's hand-placed districts or stone cores.
+without Monzone's hand-placed districts or stone cores: the census says which quarters are old.
 
 ## Start
 

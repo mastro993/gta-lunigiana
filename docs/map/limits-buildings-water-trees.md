@@ -36,7 +36,11 @@ only where nothing finer maps its buildings (Pontremoli's 9 sections, on the gro
 No survey tells a villetta from a palazzina: height, footprint and place do ([Building types](building-types.md)), so a tall house may read as a small
 block of flats. Where no dated footprint reaches (Liguria, Emilia-Romagna, and Tuscany's small or
 recent buildings), age is a judgement too: the stone cores are discs traced by eye on the
-orthophoto, and a whole hamlet of up to 200 buildings takes one age. Where one does, 1954 is the
+orthophoto, and a whole hamlet of up to 200 buildings takes one age. In Liguria and Cesena a whole
+[census section](building-types.md#the-census) does as well, so the newer houses of an old one are
+drawn old, about a third of them where Tuscany's dated footprints check the same rule, and the few
+old houses of a new one are drawn new. The census gives Cesena's homes their floors too: the mix in
+each section is the real one, but which house is the tall one is a guess by footprint. Where one does, 1954 is the
 only line it draws: a town house of the 1930s is as old as a medieval one, and is drawn as a `borgo`
 house or a `palazzo`.
 

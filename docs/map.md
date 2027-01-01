@@ -68,7 +68,7 @@ lines.
 
 | Read | For |
 |---|---|
-| [Sources: OSM and the surveys](map/sources-surveys.md) | OSM extracts, the CTR, DBT and NC5 adapters, the dated footprints |
+| [Sources: OSM and the surveys](map/sources-surveys.md) | OSM extracts, the CTR, DBT and NC5 adapters, the dated footprints, the census of 2011 |
 | [Sources: terrain, beaches and sea floor](map/sources-terrain.md) | LiDAR, the fallback chain past it, beaches, isobaths |
 | [Sources: land cover and trees](map/sources-land-cover.md) | the UCS land cover, the canopy's sources, the forest inventories |
 | [Sources: fetching them](map/sources-fetching.md) | what `fetch-rt` and `fetch-lig` download and how, the canopy's chain, hydrology figures, sources used only to verify |
@@ -103,7 +103,7 @@ lines.
 | [Walls under the decks](map/walls-under-decks.md) | what stops walkers and cars coming up through a bridge's deck |
 | [Road graph, trees and spawns](map/graph-trees-spawns.md) | the graph's nodes and edges, how trees are scattered, the spawn and parked spots |
 | [Districts](map/districts.md) | the hand-placed and fitted district discs and their names |
-| [Building types](map/building-types.md) | how each building gets its type, sign and age |
+| [Building types](map/building-types.md) | how each building gets its type, sign, age and floors |
 
 ### The file format
 

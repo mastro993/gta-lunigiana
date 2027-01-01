@@ -59,6 +59,7 @@ The files are changed from their sources: cut to a part's box, or the terrain to
 - Meta and World Resources Institude (WRI) - 2026. Version 2 High Resolution Canopy Height Maps (CHMv2). Source imagery for CHM © 2016 Vantor. Accessed 13 December 2026. Under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/): https://registry.opendata.aws/dataforgood-fb-forestsv2/
 - Contiene dati di Regione Liguria – Geoportale (DB Geotopografico NC5, DTM ed. 2023, Uso del Suolo ed. 2025, Tipi Forestali ed. 2025 e 2010, Spiagge, P.T.A.M.C. - C01 Batimetrie), CC BY 4.0: the DB Geotopografico National Core sc.1:5000 (NC5) - III Edizione 3D, the DTM - Modello Digitale del Terreno - Liguria ed. 2023, the Uso del Suolo della Regione Liguria sc. 1:10000 - ed. 2025, the Tipi Forestali della Regione Liguria sc. 1:10000 - ed. 2025 and sc. 1:25000 - ed. 2010, the Spiagge (2022) and the P.T.A.M.C. - C01 Batimetrie's isobaths (2023), Regione Liguria, under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/): https://geoportal.regione.liguria.it/
 - DTM 5x5 - ultima edizione, Regione Emilia-Romagna, under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/): https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/altimetria/layer-2
+- ISTAT, 15° Censimento generale della popolazione e delle abitazioni 2011 (variabili censuarie e basi territoriali per sezione di censimento), under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/): https://www.istat.it/note-legali/
 
 Each file's source is in its lock entry. The full credits: https://github.com/mastro993/gta-lunigiana#data-attribution-and-licences`
 
@@ -78,7 +79,7 @@ export const planPin = (lock: Lock, local: ReadonlyMap<string, Digest>): PinPlan
     const entry: Entry | undefined = lock[path]
     if (entry === undefined)
       problems.push(
-        `${path}: no source recorded; write it with its fetch tool (fetch-osm, fetch-rt, fetch-lig, fetch-rer), which records one`,
+        `${path}: no source recorded; write it with its fetch tool (fetch-osm, fetch-rt, fetch-lig, fetch-rer, fetch-istat), which records one`,
       )
     else if (entry.sha256 === have.sha256) {
       if (!isPinned(entry)) upload.push(path)
