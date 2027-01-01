@@ -79,8 +79,8 @@ fly on, as the leaves still fall and the cars still drive.
 
 - **GPU** (2027-01-01, headless Edge on a desktop GPU, High at 1920×1080, the machine under load; the
   same paused frame drawn with the birds shown and hidden in turns, 24 rounds of 20 frames each way,
-  each frame timed alone): 15 swifts in view over Sarzana add 0.004 ms to a frame of 0.495 ms (the middle
-  half of the rounds 0.002–0.013), two gulls at Marinella 0.004 ms to one of 0.614 (0.001–0.011). The
+  each frame timed alone): 22 swifts in view over Sarzana, of 54 in the air, add 0.004 ms to a frame of
+  0.724 ms (the middle half of the rounds −0.003 to 0.007), two gulls at Marinella 0.005 ms to one of 0.715 (0.001–0.009). The
   limit set for them was 0.05 ms. The program count stays at 27.
 - **CPU** (Node, the same day, 6,000 frames): an evening's three bands take 0.007 ms of a frame at the median
   and 0.036 on average, the gulls 0.002 and 0.007. The
