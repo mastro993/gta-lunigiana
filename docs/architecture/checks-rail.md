@@ -1,8 +1,8 @@
 # Checks: railway tests
 
 The railway's tests (`src/sim/__tests__/trains*.test.ts`, `trains*.long-test.ts` and
-`src/sim/rail/__tests__`), beside the others in [Checks: simulation, streaming and HUD
-tests](checks-sim-hud.md):
+`src/sim/rail/__tests__`), beside the others in [Checks: simulation and
+streaming tests](checks-sim.md):
 
 ## The whole game with trains
 

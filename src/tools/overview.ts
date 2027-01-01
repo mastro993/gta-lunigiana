@@ -2,7 +2,7 @@
 // bakes) into `<map>/overview.png` beside the tiles, which the full map (M,
 // src/hud/worldmap.ts) downloads the first time it opens and draws scaled to the screen, so the game
 // never needs every tile's vectors at once. It is the full map's look (src/render/map-style.ts:
-// grass over the play area and clipped to it, areas, water, rail, roads light by class at least
+// open land over the play area and clipped to it, areas, water, rail, roads light by class at least
 // `OVERVIEW_MIN` px wide, buildings) as a map about 820 px on its long side would show it (between
 // a 1280 × 720 window's 600 px and a 1920 × 1080 window's 960 px), at
 // `OVERVIEW_RATIO` px per px: about `OVERVIEW_SIDE` px on its long side, the bounds exactly. The

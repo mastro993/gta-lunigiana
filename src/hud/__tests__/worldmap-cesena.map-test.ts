@@ -18,7 +18,7 @@ test("the full map names Cesena as a city", () => {
     [844, 390],
   ] as const) {
     const fit = fitMap({ bounds: MAP.bounds, width, height }),
-      labels = mapLabels(fit, (text, size) => (text.length * 1229 * size) / 2048)
+      labels = mapLabels(fit)
     assert.ok(
       labels.some((label) => label.name === "Cesena"),
       `Cesena's label is not drawn at ${width}x${height}`,

@@ -37,24 +37,24 @@ const MAP = {
 
 const rgba = (hex: number) => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255, 255]
 
-test("the overview paints the full map's look: grass on the play area only, areas, opaque water, roads by class narrowest first, a tunnel dashed, no paths, buildings on top", () => {
+test("the overview paints the full map's look: open land on the play area only, areas, opaque water, roads by class narrowest first, a tunnel dashed, no paths, buildings on top", () => {
   const { width, height, rgba: pixels } = paintOverview(MAP, BOUNDS)
   assert.deepEqual([width, height], [4096, 2048])
   const at = (x: number, y: number) => {
     const k = 4 * (Math.floor((4096 - y) / 2) * width + Math.floor(x / 2))
     return [...pixels.subarray(k, k + 4)]
   }
-  assert.deepEqual(at(6001, 1501), rgba(PALETTE.grass))
+  assert.deepEqual(at(6001, 1501), rgba(PALETTE.mapLand))
   assert.deepEqual(at(6001, 3001), [0, 0, 0, 0], "the notch is left clear")
-  assert.deepEqual(at(1201, 2701), rgba(PALETTE.forest))
-  assert.deepEqual(at(1501, 3001), rgba(PALETTE.roofTile))
-  assert.deepEqual(at(2501, 1001), rgba(PALETTE.signYellow), "the motorway over the street")
+  assert.deepEqual(at(1201, 2701), rgba(PALETTE.mapWood))
+  assert.deepEqual(at(1501, 3001), rgba(PALETTE.mapBuilding))
+  assert.deepEqual(at(2501, 1001), rgba(PALETTE.mapMotorway), "the motorway over the street")
   // The tunnel's dashes and gaps 70 m each from its start at x 101 (twice its 2.5 px and 2 px, at 0.1 px/m): the middles of the 22nd.
-  assert.deepEqual(at(3076, 3001), rgba(PALETTE.limestone), "a tunnel's dash")
-  assert.deepEqual(at(3146, 3001), rgba(PALETTE.grass), "a tunnel's gap")
-  assert.deepEqual(at(3501, 1501), rgba(PALETTE.grass), "no path")
-  // a stream: its least 1 px (4 overview px), in the water's one opaque colour
-  assert.deepEqual(at(5501, 501), rgba(PALETTE.waterShallow))
+  assert.deepEqual(at(3076, 3001), rgba(PALETTE.mapRoad), "a tunnel's dash")
+  assert.deepEqual(at(3146, 3001), rgba(PALETTE.mapLand), "a tunnel's gap")
+  assert.deepEqual(at(3501, 1501), rgba(PALETTE.mapLand), "no path")
+  // a stream: its least 1 px (4 overview px), opaque, in the muted colour of a stream under a pixel
+  assert.deepEqual(at(5501, 501), rgba(PALETTE.mapStream))
   // the motorway at its least 3 px, the street 1.5, 5 overview px each (whole pixels: the edges blend)
   const count = (hex: number, k0: number, step: number, n: number) => {
     const want = rgba(hex).join()
@@ -64,8 +64,8 @@ test("the overview paints the full map's look: grass on the play area only, area
         found++
     return found
   }
-  assert.equal(count(PALETTE.signYellow, 3000, width, height), 14)
-  assert.equal(count(PALETTE.limestone, Math.floor((4096 - 2201) / 2) * width, 1, width), 6)
+  assert.equal(count(PALETTE.mapMotorway, 3000, width, height), 14)
+  assert.equal(count(PALETTE.mapRoad, Math.floor((4096 - 2201) / 2) * width, 1, width), 6)
 })
 
 test("the overview is the same bytes every time, and its PNG holds exactly its pixels", () => {
@@ -123,7 +123,7 @@ test("the sea's pieces paint as one sea: no seam on the tile lines between them,
   const u = (2000 * width) / 6000,
     v = (2000 * height) / 4000
   assert.ok(u % 1 > 0.2 && u % 1 < 0.8 && v % 1 > 0.2 && v % 1 < 0.8, `the lines at ${u}, ${v} px`)
-  const want = rgba(PALETTE.seaDeep).join(),
+  const want = rgba(PALETTE.mapSea).join(),
     at = (i: number, j: number) =>
       [...pixels.subarray(4 * (j * width + i), 4 * (j * width + i) + 4)].join()
   let seam = 0

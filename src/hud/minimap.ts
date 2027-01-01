@@ -9,25 +9,33 @@
  *
  * @module hud/minimap
  */
-import { roadHex } from "../render/lines.ts"
-import { faded, type MapLayers, paintLayers, type RoadLook } from "../render/map-style.ts"
+import {
+  faded,
+  type MapLayers,
+  mapRoadHex,
+  paintLayers,
+  type RoadLook,
+} from "../render/map-style.ts"
 import { css, PALETTE } from "../render/palette.ts"
 import type { TileVectors } from "../sim/map/format/tile-file.ts"
 import { MAP, type Road, wholeRoad, TILE } from "../sim/map/index.ts"
 import { tileKey } from "../sim/map/kinds.ts"
 import { isListed, residentTile, TILE_RANGE } from "../sim/map/tiles.ts"
 import { screenAxes } from "../sim/view.ts"
+import { blips, paintBlip, placeBlips } from "./blips.ts"
 
 /** Base map pixels per metre: the minimap's own scale (90 canvas px over SPAN), so the blit is 1:1. */
 const BASE = 0.3
-/** Metres across the minimap. */
+/** Metres from the minimap's top to its bottom. */
 const SPAN = 300
+/** Metres from its left to its right: 16:9, a game radar's shape, so it shows more of the road to either side. */
+const SPAN_ACROSS = (SPAN * 16) / 9
 /** Pixels each tile's canvas reaches past its square on every side: under a turned nearest-neighbour blit, neighbours overlap instead of leaving a seam. */
 const OVERLAP = 1
 /** A tile canvas's side, px: 600 for the 2 km square plus the overlaps (1.4 MB of pixels). */
 const SIDE = TILE * BASE + 2 * OVERLAP
-/** How far the minimap shows from the player, m: the corner of its square, which a turn brings onto either axis. */
-const VIEW = (SPAN / 2) * Math.SQRT2
+/** How far the minimap shows from the player, m: the corner of its rectangle, which a turn brings onto either axis. */
+const VIEW = Math.hypot(SPAN_ACROSS, SPAN) / 2
 /** Tiles within this of the player (m, along either axis) get painted, nearest first, once in memory; those past `EVICT` are let go. */
 const PAINT = 1000
 const EVICT = 1500
@@ -64,12 +72,13 @@ const boxOf = (flat: ArrayLike<number>): Box => {
 /** The rail's boxes, in `MAP.rail` order (the rail is global: a tile paints the pieces reaching it); made on first use. */
 let railBoxes: ReadonlyArray<Box> | undefined
 
-/** The minimap's roads: in their surface's colour, at least 1 px wide and fading where thinner (`faded`). */
-const minimapRoad: RoadLook<Road> = (road, _, scale) => faded(road.w * 1.6, scale, roadHex(road))
+/** The minimap's roads: in their class's colour (`mapRoadHex`), at least 1 px wide and fading where thinner (`faded`). */
+const minimapRoad: RoadLook<Road> = (road, cls, scale) =>
+  faded(road.w * 1.6, scale, mapRoadHex(cls))
 
 /**
  * Paints `layers` (a tile's features, `tileLayers`) in the minimap's look north-up at `scale` px/m,
- * with the map point `corner` (its west edge and north edge, m) at canvas pixel (ox, oy), on grass
+ * with the map point `corner` (its west edge and north edge, m) at canvas pixel (ox, oy), on open land
  * over the play area and clipped to it (`paintLayers`: the areas reach the built terrain's box,
  * which an L's notch lies in). Lines stay at least 1 px wide; those thinner than that at this scale
  * fade instead. Roads are painted narrowest class first, as `road` says (the minimap's look; the
@@ -209,18 +218,70 @@ const paintTile = (document: Document, { i, j }: TileRef, vectors: TileVectors) 
   return canvas
 }
 
-/** The minimap canvas (90 px square, which hud.css shows larger for chunky pixels) and its per-frame draw. */
+/** How many of the blips' canvas pixels lie over each of the minimap's: their icons drawn sharper than its chunky pixels. */
+const SHARP = 3
+/** A blip's radius on the blips' canvas, px: 6 CSS px where hud.css shows the minimap at twice its size. */
+const BLIP_R = 9
+/** Half the room kept clear of blips round the player's arrow, the blips' canvas px. */
+const ARROW_ROOM = 12
+
+/**
+ * Draws on `g` (the blips' canvas) the blips within the minimap's reach of (x, y), turned as its map
+ * by `rotation` but each upright, where they crowd neither each other nor the player's arrow, the
+ * most important kinds first (`placeBlips`).
+ */
+const paintBlips = (g: CanvasRenderingContext2D, x: number, y: number, rotation: number) => {
+  const W = g.canvas.width,
+    H = g.canvas.height,
+    c = Math.cos(rotation),
+    s = Math.sin(rotation),
+    k = BASE * SHARP
+  g.setTransform(1, 0, 0, 1, 0, 0)
+  g.clearRect(0, 0, W, H)
+  const near = blips().flatMap((b) => {
+    if (Math.abs(b.x - x) > VIEW || Math.abs(b.y - y) > VIEW) return []
+    const u = (b.x - x) * k,
+      v = (y - b.y) * k,
+      bx = W / 2 + u * c - v * s,
+      by = H / 2 + u * s + v * c
+    return bx > -BLIP_R && bx < W + BLIP_R && by > -BLIP_R && by < H + BLIP_R
+      ? [{ kind: b.kind, x: bx, y: by }]
+      : []
+  })
+  const arrow = {
+    x0: W / 2 - ARROW_ROOM,
+    x1: W / 2 + ARROW_ROOM,
+    y0: H / 2 - ARROW_ROOM,
+    y1: H / 2 + ARROW_ROOM,
+  }
+  for (const i of placeBlips(near, BLIP_R, [arrow]))
+    paintBlip(g, near[i]!.kind, near[i]!.x, near[i]!.y, BLIP_R)
+}
+
+/**
+ * The minimap canvas (160 × 90 px, 16:9, which hud.css shows larger for chunky pixels), the blips'
+ * canvas over it (`SHARP` times as many pixels each way, so their icons stay sharp) and their
+ * per-frame draw.
+ */
 export const makeMinimap = (document: Document) => {
-  const canvas = document.createElement("canvas")
+  const canvas = document.createElement("canvas"),
+    marks = document.createElement("canvas")
   canvas.className = "minimap"
-  canvas.width = canvas.height = SPAN * BASE
-  const ctx = canvas.getContext("2d")
-  const s = canvas.width
+  marks.className = "minimap-blips"
+  canvas.width = Math.round(SPAN_ACROSS * BASE)
+  canvas.height = SPAN * BASE
+  marks.width = canvas.width * SHARP
+  marks.height = canvas.height * SHARP
+  const ctx = canvas.getContext("2d"),
+    over = marks.getContext("2d")
+  const w = canvas.width,
+    h = canvas.height
   /** The painted tiles' canvases, by key. */
   const painted = new Map<string, HTMLCanvasElement>()
   return {
     canvas,
-    /** Draws the map around (x, y), turned with the view's `yaw`, with the player arrow pointing along `angle` (radians CCW from east). */
+    blips: marks,
+    /** Draws the map around (x, y), turned with the view's `yaw`, with the player arrow pointing along `angle` (radians CCW from east), and the blips in view upright over it. */
     draw: (x: number, y: number, angle: number, yaw: number): void => {
       if (ctx === null) return
       // One tile a frame (painting one takes a few milliseconds), the nearest in memory first: those in view (always in memory, as the step reads round the player) come before those ahead.
@@ -239,8 +300,8 @@ export const makeMinimap = (document: Document) => {
       ctx.imageSmoothingEnabled = false
       ctx.setTransform(1, 0, 0, 1, 0, 0)
       ctx.fillStyle = css(PALETTE.forestDark)
-      ctx.fillRect(0, 0, s, s)
-      ctx.setTransform(1, 0, 0, 1, s / 2, s / 2)
+      ctx.fillRect(0, 0, w, h)
+      ctx.setTransform(1, 0, 0, 1, w / 2, h / 2)
       const rotation = minimapRotation(yaw)
       ctx.rotate(rotation)
       for (const tile of tilesNear(x, y, VIEW)) {
@@ -252,9 +313,10 @@ export const makeMinimap = (document: Document) => {
             (y - (tile.j + 1) * TILE) * BASE - OVERLAP,
           )
       }
-      ctx.setTransform(1, 0, 0, 1, s / 2, s / 2)
+      ctx.setTransform(1, 0, 0, 1, w / 2, h / 2)
       ctx.rotate(rotation - angle)
       paintArrow(ctx)
+      if (over !== null) paintBlips(over, x, y, rotation)
     },
   }
 }

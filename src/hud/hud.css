@@ -1,4 +1,11 @@
 /* Pixel-look HUD over the game canvas: monospace stack, hard 2 px shadows, no smoothing. */
+/* The full map's names (src/hud/map-font.ts): a condensed bold sans, as a game map names its places. */
+@font-face {
+  font-family: "Barlow Condensed";
+  font-weight: 700;
+  src: url("./fonts/BarlowCondensed-Bold.ttf") format("truetype");
+  font-display: block;
+}
 :root {
   --ink: #f2efe6;
   --shadow: #17161a;
@@ -217,11 +224,21 @@ body {
   cursor: pointer;
 }
 .minimap {
-  width: 180px;
+  /* Its 160 × 90 canvas px (16:9) at twice their size. */
+  width: 320px;
   height: 180px;
   image-rendering: pixelated;
   border: 2px solid var(--shadow);
   outline: 2px solid var(--ink);
+}
+/* The blips' sharper canvas, over the minimap's inside its border (minimap.ts). */
+.minimap-blips {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 320px;
+  height: 180px;
+  pointer-events: none;
 }
 
 #hud-map {
@@ -595,13 +612,15 @@ html.touch #hud-minimap {
   bottom: auto;
   left: 12px;
 }
-html.touch .minimap {
-  width: 120px;
+html.touch .minimap,
+html.touch .minimap-blips {
+  width: 213px;
   height: 120px;
 }
+/* Right of the minimap: its 12 px inset, 213 px and 4 px of border, and a 12 px gap. */
 html.touch .top {
   top: 12px;
-  left: 148px;
+  left: 241px;
   right: 64px;
   gap: 12px;
 }

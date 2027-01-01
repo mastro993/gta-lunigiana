@@ -113,13 +113,17 @@ where nobody walks or parks and no Ape drives.
   through the 8.7 m OSM leaves between it and the next rail (697624966), and stood in its
   carriageway; it now ends 1.2 m from it, and no other rail changed.
 - **City walls**: `barrier=city_wall` lines, [City walls](#city-walls).
-- **POIs**: tagged nodes (minus guideposts, level crossings, benches and most highway nodes),
-  plus named polygons as centroid POIs with kind `area:<kind>`. A node tagged `natural=peak` is a
-  peak whatever else it carries, even `tourism=information`, `railway=level_crossing` or
-  `amenity=bench` (issue #25): `extractPois` took the first of its keys, so Monte Marmagna's node,
-  which also carries `man_made=cross`, was a cross and the full map did not name it. Only
-  Marmagna and Il Poggio (2458245990, `tourism=viewpoint`) change in any extract, and no peak
-  node in one carries a guidepost, a level crossing or a bench today.
+- **POIs**: tagged nodes (minus guideposts, level crossings, benches and most highway nodes), plus
+  named polygons as centroid POIs with kind `area:<kind>` (`wayKind`): a castle, manor, museum,
+  attraction or viewpoint by its `historic` or `tourism` value, and any shop but a vacant one as
+  `shop`, before the area's kind, its amenity or its building, since OSM maps most castles as
+  buildings and the maps' blips read the kind (21 of Lunigiana's 28 castles are areas, most of them
+  `area:yes` or `area:named` until then, Fortezza della Verrucola among them, and got none). A node
+  tagged `natural=peak` is a peak whatever else it carries, even `tourism=information`,
+  `railway=level_crossing` or `amenity=bench` (issue #25): `extractPois` took the first of its keys,
+  so Monte Marmagna's node, which also carries `man_made=cross`, was a cross and the full map did
+  not name it. Only Marmagna and Il Poggio (2458245990, `tourism=viewpoint`) change in any extract,
+  and no peak node in one carries a guidepost, a level crossing or a bench today.
 - **Bus stops** (`extractBusStops`, issue #174): each node tagged `highway=bus_stop`, or
   `public_transport=platform` with `bus=yes`, and each way so tagged (a platform drawn as a line or
   an area) at the mean of its nodes, kept where it lies in the play area, on 0.1 m. Only the point

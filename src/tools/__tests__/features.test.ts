@@ -372,6 +372,30 @@ test("extractPois: a named pond is an area:lake, a named river polygon an area:r
   )
 })
 
+// A castle, a museum or a shop OSM maps as a building came as its building's kind (area:yes) or as
+// area:named, so the maps gave it no blip: 21 of Lunigiana's 28 castles, Fortezza della Verrucola
+// among them.
+test("extractPois: a named castle, manor, museum, attraction, viewpoint or shop mapped as an area keeps what it is, before its land use, amenity or building", () => {
+  const { osm, square } = areaOsm()
+  square(100, 100, 20, { historic: "castle", building: "yes", name: "Fortezza della Verrucola" })
+  square(200, 100, 20, { historic: "castle", landuse: "residential", name: "Castello" })
+  square(300, 100, 20, { tourism: "museum", amenity: "townhall", name: "Museo" })
+  square(400, 100, 20, { shop: "supermarket", building: "retail", name: "Conad" })
+  square(500, 100, 20, { shop: "vacant", building: "retail", name: "Ex negozio" })
+  square(600, 100, 20, { historic: "church", building: "church", name: "Pieve" })
+  assert.deepEqual(
+    extractPois(osm).map((p) => [p.kind, p.name]),
+    [
+      ["area:castle", "Fortezza della Verrucola"],
+      ["area:castle", "Castello"],
+      ["area:museum", "Museo"],
+      ["area:shop", "Conad"],
+      ["area:retail", "Ex negozio"],
+      ["area:church", "Pieve"],
+    ],
+  )
+})
+
 test("extractBusStops: a bus_stop node, a bus platform node and a bus platform way (at its nodes' mean) in the play area are stops; other platforms and stops outside it are not", () => {
   const { osm, square } = areaOsm()
   const node = (id: string, x: number, y: number, tags: Tags) => {

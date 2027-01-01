@@ -56,17 +56,16 @@ The map itself is
 the build's overview, a picture of the whole play area (`overview.png` beside the map's tiles,
 [map.md](../map/files.md#the-overview)): drawing it from the vectors would need every tile's at once, and
 the game holds only those round the player. The overview is painted in the minimap's layers and
-order (`paintLayers` in `src/render/map-style.ts`, on grass over the play area and clipped to it,
-transparent outside it), but roads light (motorways and trunk roads yellow) and at least 1.5–3 px
-wide by class (`OVERVIEW_MIN`: 3 motorway and trunk, 2.5 primary and secondary, 2 tertiary) so the
-network reads; both paint the roads narrowest class first, so the main roads lie on top at
-junctions and overpasses. Its look is that of a map about 820 CSS px on its long side, painted at
-5 overview pixels a CSS pixel (`OVERVIEW_RATIO` 5 in `src/tools/overview.ts`, about
-`OVERVIEW_SIDE`, 4096 px, on its long side), and it is drawn scaled to the fit and smoothed
-(`imageSmoothingQuality` "high"). So its lines are as wide as the live paint drew them before the
-overview on a map that long, scale with the map elsewhere (narrower in a 1280 × 720 window, wider
-in a 1920 × 1080 one), and are antialiased where the live paint drew them crisp at screen
-resolution.
+order (`paintLayers` in `src/render/map-style.ts`, on open land over the play area and clipped to
+it, transparent outside it), but roads opaque and at least 1.5–3 px wide by class (`OVERVIEW_MIN`: 3
+motorway and trunk, 2.5 primary and secondary, 2 tertiary) so the network reads; both paint the
+roads narrowest class first, so the main roads lie on top at junctions and overpasses. Its look is
+that of a map about 820 CSS px on its long side, painted at 5 overview pixels a CSS pixel
+(`OVERVIEW_RATIO` 5 in `src/tools/overview.ts`, about `OVERVIEW_SIDE`, 4096 px, on its long side),
+and it is drawn scaled to the fit and smoothed (`imageSmoothingQuality` "high"). So its lines are as
+wide as the live paint drew them before the overview on a map that long, scale with the map
+elsewhere (narrower in a 1280 × 720 window, wider in a 1920 × 1080 one), and are antialiased where
+the live paint drew them crisp at screen resolution.
 
 ## Downloading the overview
 
@@ -95,30 +94,51 @@ name within 1 km (`SAME_PLACE`) are one (OSM's two Argigliano nodes, 198 m apart
 two (Sarzana's village Castello and Bagnone's hamlet: once per name, the hamlet's lower OSM id had
 taken the village's label). A peak is named only inside its own landmark's disc (`PLACES` in
 `worldmap.ts`): OSM names five peaks Monte Grosso, and read by the landmark's name alone,
-Sarzana's Monte Grosso (issue #20) would have put its label on the first of them, Fivizzano's. A
-town's name is 16 px and a village's 14 px, both yellow capitals, and a hamlet's or a peak's 11 px
-and white. A village's name is smaller than a town's because at 15 px or more every side of Piano
-di Valeriano's 18 letters (below) covers another town's or village's dot at 1280 × 720, so no
-placement names them all. A name goes above its dot, else below, right or left of it; a town's or
-a village's may also take the corners round it (above or below it, to the right or the left),
-which the dense villages of the plains need. A hamlet's or a peak's keeps the four sides: with the
+Sarzana's Monte Grosso (issue #20) would have put its label on the first of them, Fivizzano's. The
+names look like a game map's (the user's choice, 2026-12-31): white, bold and condensed (Barlow
+Condensed Bold, `NAME_FONT` in `src/hud/map-font.ts`, bundled in `src/hud/fonts/` under the SIL
+OFL), with a 4 px dark outline, as written in OSM (no capitals), and with no dot. A town's name is
+18 px, a village's 15 px and a hamlet's 12 px; a peak's is 12 px in pale stone (`limestone`). A
+name stands centred on its place, else above it, below it, right or left of it; a town's or a
+village's may also take the corners round it (above or below it, to the right or the left), which
+the dense villages of the plains need. A hamlet's or a peak's keeps the four sides: with the
 corners too, more names fit, but round Monzone the hamlets take each other's room and Campiglione,
-which the user asked for, goes. A name slides across to stay inside the frame. Where that leaves
-out a town, a village or the player's place and the whole map is narrower than the room within
-the margins (`room` in `map-view.ts`'s fit), the names are placed again with theirs free to slide
-out into the side margins, and that stands if it leaves fewer of them out. A hamlet's or a peak's
-name always stays inside the frame across (sliding them into the margins too, the phone drew
-Monte Borra Grande, Cima Belfiore and Monte Tondo wholly outside it). Zoomed in, the frame fills
-the room across. The places the user asked the map to name (`ASKED` in `worldmap.ts`: Monzone,
-Equi Terme, Gragnola, Colognola, Campiglione, Viano, Vinca, Ugliancaldo, Tenerano, Monte Sagro
-and Pizzo d'Uccello) are placed with the majors, ranked between the towns and the villages
-(`VILLAGE − 0.5`), and a hamlet's or a peak's name among them may take the corners round its dot
-as a village's does (the user's choice on issue #21): placed after the villages (`HAMLET − 0.5`,
-issue #22's rank), Colognola found no side free of the villages round it at 1920 × 1080 on a
-taller map. The majors among them keep their own ranks. A small screen names the rest of the
-places with the zoom, not with smaller labels (the user's choice): the whole map fitted names
-every town on every screen, and zoomed on a place it leaves out, the frame names it
-(`worldmap.map-test.ts` checks both, and that some are left out, so it checks something).
+which the user asked for, goes. No dot is drawn, but each place keeps the room round its point a
+dot took (6 px square for a town or a village, 4 for a hamlet or a peak): its own name may cover
+it, another's may not, since a name over a place reads as that place's. A name slides across to stay
+inside the frame. Where that leaves out a town, a village or the player's place and the whole map is
+narrower than the room within the margins (`room` in `map-view.ts`'s fit), the names are placed
+again with theirs free to slide out into the side margins, and that stands if it leaves fewer of
+them out. A hamlet's or a peak's name always stays inside the frame across (sliding them into the
+margins too, the phone drew Monte Borra Grande, Cima Belfiore and Monte Tondo wholly outside it).
+Zoomed in, the frame fills the room across. The places the user asked the map to name (`ASKED` in
+`worldmap.ts`: Monzone, Equi Terme, Gragnola, Colognola, Campiglione, Viano, Vinca, Ugliancaldo,
+Tenerano, Monte Sagro and Pizzo d'Uccello) are placed with the majors, ranked between the towns and
+the villages (`VILLAGE − 0.5`), and a hamlet's or a peak's name among them may take the corners
+round its point as a village's does (the user's choice on issue #21): placed after the villages
+(`HAMLET − 0.5`, issue #22's rank), Colognola found no side free of the villages round it at 1920 ×
+1080 on a taller map. The majors among them keep their own ranks.
+
+## Names and blips by zoom
+
+As on a game's map, the full map shows more with the zoom (the user's choice, 2026-12-31: zoomed
+out, the big places alone, so the map is not crowded). Each kind of place and blip shows from a
+zoom in px/m, not in times the fit, so every screen is as crowded at a zoom (`MIDDLE` and `CLOSE`
+in `worldmap.ts`):
+
+| From | Names | Blips |
+|---|---|---|
+| any zoom | cities and towns, and the player's place | stations |
+| 0.03 px/m (1 km 30 px) | villages and the places the user asked for | fuel, pharmacies, banks, post offices, landmarks, viewpoints |
+| 0.08 px/m (1 km 80 px) | hamlets and peaks | food and drink, shops |
+
+Fitted, the whole map is 0.019 px/m at 1920 × 1080, 0.012 at 1280 × 720 and 0.0054 on an 844 ×
+390 phone, so it names Lunigiana's 8 towns alone on every screen; the villages come from 1.6, 2.5
+and 5.6 times the fit, and the hamlets from 4.2, 6.7 and 15. Smaller labels were not the answer
+for a small screen (the user's choice on issue #22): there too the names come with the zoom.
+Zoomed on any village or asked-for place, the frame names it from three times the fit at 1920 ×
+1080, four at 1280 × 720 and 1280 × 800, and nine on a phone, where the towns and the villages
+round it can crowd it out before (`worldmap.map-test.ts`).
 
 ## Placing the labels
 
@@ -126,41 +146,66 @@ The
 placement lives in `src/hud/labels.ts`, which reads no map: `worldmap.ts` hands it each place as
 a `Label`, its rank (the order labels are placed in, the player's place first), whether it is a
 major (the player's place, a town or a village) and whether it is a first (`first`: the player's
-place or a town), its dot's box and the boxes its name may take, best first. `placeLabels` places
-the majors first, together: the place named after the player's district (the one the header
-shows), the towns and the villages, the label with the fewest free sides next (the earlier on a
-tie), so a name with room to spare does not take another's last side. A side is free when it
-overlaps no name or dot placed, the north arrow, the scale bar, its own dot or the dot of a major
-still to place (a name over a dot reads as that place's), and of its free sides a major's name
-takes the one that takes the least room from the hamlets and peaks (`roomTaken`: each of their
-sides it overlaps, and all of a place's when it covers its dot), the earlier on a tie. When that
-leaves out a town or the player's place, the majors are placed again rank by rank, the player's
-place, the towns, then the villages, each name on its first free side clear of its rank's dots
-still to place, and that stands if it names more of the firsts, the towns and the player's place,
-so a crowded map (a phone) names the place the player is in and the towns before the villages. A
-village left out alone, or a player's place no order names, keeps the majors named together:
-sending them all rank by rank then left out more villages. The hamlets, then the peaks, always go
-after, rank by rank in the same way. A place with no side free, or whose dot lies under a name or
-dot placed, the north arrow or the scale bar, is left out with its dot. The side that leaves the
-hamlets the most room is seldom the one above: taking each major's first free side instead named
-fewer names, and Tenerano, which the user asked for, went at 1280 × 720. The names go one by one,
-each on the side best then, so where a placement naming every village exists it can miss it, and
-a small screen showing the whole map leaves villages of the plain unnamed; zoomed in, it names
-them. A player elsewhere can cost villages their names, as their place's name joins the majors.
-Cima Belfiore's dot lies under the north arrow, so it is not named even for a player on it (the
-header names it). Chrome measures and draws a canvas's text with the canvas's CSS
-letter-spacing, so hud.css gives the map's canvases none: with the HUD's 0.06 em each name was
-0.9 px a letter wider than the tests measure it, measured and drawn alike, so the game named
+place or a town), its point's box (`dot`) and the boxes its name may take, best first, the one that
+may stand on its own point (`onDot`) among them. `placeLabels` places the majors first, together:
+the place named after the player's district (the one the header shows), the towns and the villages,
+the label with the fewest free sides next (the earlier on a tie), so a name with room to spare does
+not take another's last side. A side is free when it overlaps no name or point placed, the north
+arrow, the scale bar, its own point (but on its `onDot` side) or the point of a major still to place
+(a name over a place reads as that place's), and of its free sides a major's name takes the one that
+takes the least room from the hamlets and peaks (`roomTaken`: each of their sides it overlaps, and
+all of a place's when it covers its point), the earlier on a tie. When that leaves out a town or the
+player's place, the majors are placed again rank by rank, the player's place, the towns, then the
+villages, each name on its first free side clear of its rank's points still to place, and that
+stands if it names the player's place where together did not, or, both naming it or neither, more of
+the towns, so a crowded map (a phone) names the place the player is in first, then the towns, before
+the villages. With the zoom tiers, a phone's whole map names the towns alone, and a player in Romito
+Magra, Trebiano, Ressora, Molino del Piano or Colombiera-Molicciara, among the plain's towns, found
+their place named only rank by rank, at the cost of a town's name (2026-12-31). A village left out
+alone, or a player's place no order names, keeps the majors named together: sending them all rank by
+rank then left out more villages. The hamlets, then the peaks, always go after, rank by rank in the
+same way. A place with no side free, or whose point lies under a name or point placed, the north
+arrow or the scale bar, is left out. The side that leaves the hamlets the most room is seldom the
+one above: taking each major's first free side instead named fewer names, and Tenerano, which the
+user asked for, went at 1280 × 720. The names go one by one, each on the side best then, so where a
+placement naming every village exists it can miss it, and a small screen showing the whole map
+leaves villages of the plain unnamed; zoomed in, it names them. A player elsewhere can cost villages
+their names, as their place's name joins the majors. Cima Belfiore's point lies under the north
+arrow, so it is not named even for a player on it (the header names it). Chrome measures and draws a
+canvas's text with the canvas's CSS letter-spacing, so hud.css gives the map's canvases none: with
+the HUD's 0.06 em each name was 0.9 px a letter wider than the tests measure it, so the game named
 fewer places than the tests check. `placeGroup` (`labels.ts`, which places one group: the majors
-together, or one rank) counts the free sides once a group and keeps the counts up to date:
-counted afresh at every step, the placement took ten times as long. It files the boxes by the
-16 px rows they cross (`filed`), tests each only against those level with it, and drops at once
-the places whose dot something taken covers, with their sides. A zoom or a pan places the labels
-again every frame. With every box tested against every other, placing the whole map's 626 places
-took 42.1 ms at 844 × 390 and 40.7 ms at 1280 × 720 in Node (medians, on a 4-core container,
-2026-12-26); it takes 6.2 ms and 8.8 ms. The browser measures each name once (`widthOf` in
-`worldmap.ts`), where the whole map took 1253 measurements a frame: neither the pixel ratio nor
-the zoom moves a width, and the font is the system's, so none arrives late.
+together, or one rank) counts the free sides once a group and keeps the counts up to date: counted
+afresh at every step, the placement took ten times as long. It files the boxes by the 16 px rows
+they cross (`filed`), tests each only against those level with it, and drops at once the places
+whose point something taken covers, with their sides. A zoom or a pan places the labels again every
+frame. With every box tested against every other, placing the whole map's 626 places took 42.1 ms at
+844 × 390 and 40.7 ms at 1280 × 720 in Node (medians, on a 4-core container, 2026-12-26); it takes
+6.2 ms and 8.8 ms. A name's width is the sum of its letters' advances in the bundled face
+(`nameWidth`, a table in `map-font.ts`, the canvas drawing with kerning off), so the tests and the
+game measure alike and the map measures nothing a frame. The face loads at its first use: the map is
+painted again once it is in (`document.fonts.load`), as painted before it came the names showed in
+the fallback face.
+
+## Blips
+
+The full map and the minimap mark the places a game map marks with blips (`src/hud/blips.ts`): round
+coloured icons, each kind with its own hand-drawn glyph, from the map's OSM points of interest
+(`MAP.pois`), a place mapped as an area included, as the build keeps what it is: a landmark, a
+viewpoint or a shop (`area:castle`, `area:museum`, `area:shop`...), an amenity (`area:fuel`,
+`area:hospital`, `area:restaurant`...) or ruins (`area:ruins`). Most important first, where blips
+would crowd: stations and halts, fuel, pharmacies and doctors, banks and ATMs, post offices,
+castles, ruins, manors, museums and attractions, viewpoints, food and drink (restaurants, bars,
+cafés, fast food, pubs, ice cream), and any shop but a vacant one (the user's choice of the four
+groups, 2026-12-31). A blip is drawn only where it covers no name, the north arrow, the scale bar or
+a blip drawn before it (`placeBlips`, on a grid of its diameter), so zooming in shows more, as do
+the kinds that come with the zoom ([Names and blips by zoom](#names-and-blips-by-zoom)): placing all
+of Lunigiana's 1,513 at the whole map's scale at 1920 × 1080 took 0.8 ms in Node (median of 30,
+2026-12-31). On the full map a blip is 16 px across (`BLIP_R` 8), drawn after the names; on the
+minimap, 12 CSS px across (8 in mobile mode), upright as the map turns, on their own canvas over the
+map at three times its resolution, clear of the player's arrow. The full map's legend lists each
+kind's blip with its Italian name and its English one down the left margin, where the margin is 150
+px wide (`paintLegend`; a phone's is not).
 
 ## The player and repainting
 

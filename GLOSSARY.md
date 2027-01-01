@@ -790,6 +790,10 @@ _Code_: `src/audio/sound-worker.ts`, `src/audio/sound-renderer.ts` · _Avoid_: w
 
 ## Graphics
 
+**Blip**:
+A round icon on the minimap and the full map marking a point of interest of one kind (a station, fuel, a pharmacy, a bank, a post office, a landmark, a viewpoint, food and drink, a shop), drawn only where it crowds no name or other blip.
+_Code_: `src/hud/blips.ts` · _Avoid_: marker (the player's), pin, POI icon
+
 **Texel**:
 One pixel of the low-resolution target the scene renders into (about 540 texels tall), which the present pass upscales by a whole number of device pixels, at least 2; every effect is computed per texel.
 _Avoid_: pixel (a device's), game pixel

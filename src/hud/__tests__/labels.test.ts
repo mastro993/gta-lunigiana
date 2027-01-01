@@ -71,6 +71,12 @@ test("labels: when the majors named together leave out a town, they go rank by r
   assert.deepEqual(placeLabels([major(1, 0, box(0)), major(0, 20, box(5))]), [undefined, 0])
 })
 
+test("labels: when the player's place and a town want the same room, the player's place is named", () => {
+  // Together, the town (the earlier of two with one side each) takes the player's place's only
+  // side; rank by rank names as many of them, the player's place first, and stands.
+  assert.deepEqual(placeLabels([major(0, 0, box(0)), major(-1, 20, box(5))]), [undefined, 0])
+})
+
 test("labels: a village or the player's place no order can name leaves the rest of the majors named together", () => {
   // The last village's or player's place's only side is under a fixed box (the north arrow), so
   // rank by rank names no more of the towns and the player's place, and would leave out the
@@ -172,4 +178,27 @@ test("labels: crowded, they go where the rule tested on every pair of boxes puts
   const named = placed.filter((side) => side !== undefined).length
   assert.ok(named > 20 && named < 100, `${named} of 120 named: not crowded, or too much so`)
   assert.deepEqual(placeLabels(labels, fixed), placed)
+})
+
+test("labels: a name may stand centred on its own place (its `onDot` side), never on another's", () => {
+  // Two places 30 px apart on one row; each name's first side covers its own dot, the second
+  // stands clear above it.
+  const centred = (rank: number, x: number) => ({
+    rank,
+    major: false,
+    first: false,
+    dot: box(x, 100),
+    sides: [box(x, 100), box(x, 80)],
+    onDot: 0,
+  })
+  assert.deepEqual(placeLabels([centred(1, 0), centred(2, 30)]), [0, 0])
+  // Without its `onDot`, the side over its own dot is not free: the name goes above it.
+  const { onDot: _, ...beside } = centred(1, 0)
+  assert.deepEqual(placeLabels([beside]), [1])
+  // A side over the dot of another place of its rank, still to place, is never free: the first
+  // takes its side above.
+  assert.deepEqual(
+    placeLabels([{ ...centred(1, 0), sides: [box(25, 100), box(0, 80)] }, centred(1, 30)]),
+    [1, 0],
+  )
 })

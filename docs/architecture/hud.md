@@ -82,37 +82,46 @@ sky store `SkyView`, and the dev trains store `TrainView`:
 
 ## The minimap
 
-- The minimap (`src/hud/minimap.ts`) is blitted around the player, 300 m across, turned with the
+- The minimap (`src/hud/minimap.ts`) is blitted around the player, 16:9 like a game's radar, 533
+  m across and 300 m tall, turned with the
   view so that screen-up is up, from offscreen canvases of one 2 km tile each. At 0.3 px/m, the
-  minimap's own scale (90 canvas px over 300 m, so the blit is 1:1), a tile's canvas is 602 × 602
-  px: its 600 px and 1 px past each side, so neighbours overlap under a turned nearest-neighbour
-  blit instead of leaving a seam (0.36 MP, 1.45 MB). One canvas of the whole region would pass
-  Safari's 16.7 MP limit as the map grows (Lunigiana's was already 2340 × 3000 px, 7 MP). A tile
-  is painted from that tile's own vectors (`tileLayers`: its areas (the lakes and river polygons
-  over the land, the gravel bars over those and the sea, in `seaDeep`, last, its pieces as one
-  fill, as they meet edge to edge on the tile lines; a beach in `sand`),
-  water, roads and buildings, every
-  one within the tiles' 32 m halo of its square, in the whole map's order, the roads' attributes
-  from `MAP.roads`) and the global rail whose boxes reach it (± 1 px and 20 m, the widest stroke's
-  half, inside the halo, so the tile holds every feature its canvas can show), in the minimap's
-  look (`src/render/map-style.ts`, which the full map's overview and detail share: water in one
-  opaque colour at least 1 px wide, since a faded stream showed darker wherever two strokes
-  overlapped; a road in a tunnel dashed in its own look along its whole line, its dashes and the
-  gaps between them each twice its width and 2 px long from its first vertex, `dashesOf`, so the
-  SR445 reads unbroken through its tunnel by Groppoli; a path in a tunnel, as every path, left
-  out), on grass over the play area and clipped to it (`MAP.outline`: an area reaches the built
-  terrain's box, an L's notch included). It is painted once the player comes within 1 km of it
-  along either axis and the tile is
-  in memory (`residentTile`): one a frame, nearest first. The minimap never asks for a tile; the
-  stream fetches every listed tile within 1 km of the player (`NEAR`) anyway, so painting waits
+  minimap's own scale (160 × 90 canvas px over 533 × 300 m, so the blit is 1:1), a tile's canvas is
+  602 × 602 px: its 600 px and 1 px past each side, so neighbours overlap under a turned
+  nearest-neighbour blit instead of leaving a seam (0.36 MP, 1.45 MB). One canvas of the whole
+  region would pass Safari's 16.7 MP limit as the map grows (Lunigiana's was already 2340 × 3000 px,
+  7 MP). A tile is painted from that tile's own vectors (`tileLayers`: its areas (the lakes and
+  river polygons over the land, the gravel bars over those and the sea, in `mapSea`, last, its
+  pieces as one fill, as they meet edge to edge on the tile lines; a beach in `mapSand`), water,
+  roads and buildings, every one within the tiles' 32 m halo of its square, in the whole map's
+  order, the roads' attributes from `MAP.roads`) and the global rail whose boxes reach it (± 1 px
+  and 20 m, the widest stroke's half, inside the halo, so the tile holds every feature its canvas
+  can show), in the minimap's look (`src/render/map-style.ts`, which the full map's overview and
+  detail share: a stylised game atlas in the maps' own colours, `PALETTE.map*`, which the user chose
+  over the land cover's colours, as those read as a satellite picture: open land sage, fields olive,
+  parks and scrub lighter and woods deeper green, the towns' ground blue-grey under slate buildings,
+  rivers and lakes cyan, the sea deep blue, and roads by class, `mapRoadHex`, cream with motorways
+  and trunk roads white and tracks grey-green; water opaque and at least 1 px wide, since a faded
+  stream showed darker wherever two strokes overlapped, and a stream under a pixel wide in a muted
+  blue-green, `mapStream`, since in cyan the mountains' thousands of streams drowned the map; a road
+  in a tunnel dashed in its own look along its whole line, its dashes and the gaps between them each
+  twice its width and 2 px long from its first vertex, `dashesOf`, so the SR445 reads unbroken
+  through its tunnel by Groppoli; a path in a tunnel, as every path, left out), on open land over
+  the play area and clipped to it (`MAP.outline`: an area reaches the built terrain's box, an L's
+  notch included). It is painted once the player comes within 1 km of it along either axis and the
+  tile is in memory (`residentTile`): one a frame, nearest first. The minimap never asks for a tile;
+  the stream fetches every listed tile within 1 km of the player (`NEAR`) anyway, so painting waits
   only for the download. Only listed tiles are painted (`isListed`), so an L's notch shows the dark
   background. Past 1.5 km it is let go (its canvas set to 0 × 0, since Safari caps the memory of all
-  canvases), so at most 9 are kept (≈ 13 MB). The blit draws the tiles within 212 m, the turned
-  square's half-diagonal. Painted from the global vectors, a tile took about 3 ms in headless Chrome
-  (Monzone's village tiles, -1_0 and 0_0), 1.3 ms (-1_-1, 0_-1) or 0.9 ms (2_-4), where the whole map
-  took 18.8 ms; from its own vectors it paints the same fills and strokes in the same order
-  (`minimap.map-test.ts`), not timed again in the browser. hud.css shows its 90 px at 180 CSS px
-  (120 in mobile mode), and a click or tap on it opens the full map.
+  canvases), so at most 9 are kept (≈ 13 MB). The blit draws the tiles within 306 m, the turned
+  rectangle's half-diagonal. Painted from the global vectors, a tile took about 3 ms in headless
+  Chrome (Monzone's village tiles, -1_0 and 0_0), 1.3 ms (-1_-1, 0_-1) or 0.9 ms (2_-4), where the
+  whole map took 18.8 ms; from its own vectors it paints the same fills and strokes in the same
+  order (`minimap.map-test.ts`), not timed again in the browser. hud.css shows its 160 × 90 px at
+  320 × 180 CSS px (213 × 120 in mobile mode, where the top row starts right of it), and a click or
+  tap on it opens the full map.
+- Over it, on a canvas of its own at three times its resolution (`SHARP`), the minimap draws the
+  [blips](hud-map.md#blips) within its view, upright as the map turns, each 12 CSS px across (8 in
+  mobile mode) and clear of the player's arrow and of each other.
 
 ## Settings and their stores
 

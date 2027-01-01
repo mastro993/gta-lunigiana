@@ -70,7 +70,8 @@ lines.
 | Read | For |
 |---|---|
 | [Checks and CI](architecture/checks.md) | what `pnpm check` runs, git and agent hooks, the headless test kit, CI's jobs |
-| [Checks: simulation, streaming and HUD tests](architecture/checks-sim-hud.md) | what each `*.test.ts` under `src/sim`, `src/hud` and `src/__tests__` guards |
+| [Checks: simulation and streaming tests](architecture/checks-sim.md) | what each `*.test.ts` under `src/sim` and `src/__tests__` guards |
+| [Checks: controls and HUD tests](architecture/checks-hud.md) | what the controls' tests and each `*.test.ts` under `src/hud` guard |
 | [Checks: railway tests](architecture/checks-rail.md) | what the train, level-crossing and rail tests guard, whole-game and per module |
 | [Checks: render tests and long tests](architecture/checks-render.md) | what the render tests guard, and `pnpm test:long` |
 | [Checks: map tests](architecture/checks-map-tests.md) | how `pnpm test:map` runs and what each `*.map-test.ts` guards |

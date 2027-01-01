@@ -22,10 +22,10 @@ test("the minimap turns screen-up to the top, whichever way the view is turned",
   }
 })
 
-/** The minimap's reach from the player: the corner of its 300 m square, which a turn brings onto either axis. */
-const VIEW = 150 * Math.SQRT2
+/** The minimap's reach from the player: the corner of its 16:9 rectangle, 533 by 300 m, which a turn brings onto either axis. */
+const VIEW = Math.hypot(1600 / 3, 300) / 2
 
-test("the minimap shows the tiles its turned square can reach, nearest first, and none off the map", () => {
+test("the minimap shows the tiles its turned rectangle can reach, nearest first, and none off the map", () => {
   const keys = (x: number, y: number, r: number) => tilesNear(x, y, r).map((t) => t.key)
   assert.deepEqual(keys(1000, 1000, VIEW), ["0_0"], "mid-tile: one tile")
   assert.deepEqual(
@@ -86,16 +86,28 @@ test("the minimap paints a tile once it is in memory, nearest first, and never a
     const minimap = makeMinimap(document)
     const { x, y } = STATION
     minimap.draw(x, y, 0, 0)
-    assert.deepEqual([canvases, blits], [1, 0], "no tile in memory: only the minimap's own canvas")
+    assert.deepEqual(
+      [canvases, blits],
+      [2, 0],
+      "no tile in memory: only the minimap's own canvases, the map's and the blips'",
+    )
     provideTile(tileFromDisk("0_0"))
     provideTile(tileFromDisk("-1_0"))
     minimap.draw(x, y, 0, 0)
-    assert.deepEqual([canvases, blits], [2, 1], "the station's tile first, the one in view")
+    assert.deepEqual([canvases, blits], [3, 1], "the station's tile first, the one in view")
     minimap.draw(x, y, 0, 0)
-    assert.equal(canvases, 3, "then the next in memory")
+    assert.equal(canvases, 4, "then the next in memory")
     minimap.draw(x, y, 0, 0)
-    assert.equal(canvases, 3, "the tiles round them are not in memory")
+    assert.equal(canvases, 4, "the tiles round them are not in memory")
   } finally {
     setTileSource(tileFromDisk)
   }
+})
+
+test("the minimap is 16:9, a game radar's shape: 160 × 90 canvas px, 533 m across and 300 m tall at its 0.3 px/m", () => {
+  const document = {
+    createElement: () => ({ width: 0, height: 0, getContext: () => null }),
+  } as unknown as Document
+  const { canvas } = makeMinimap(document)
+  assert.deepEqual([canvas.width, canvas.height], [160, 90])
 })
