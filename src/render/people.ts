@@ -363,9 +363,8 @@ const STILL_SPEED = 0.2
  * ≈ 2.06 m/s), kept over the player's brisk game walk (`WALK_SPEED`) so walking looks like walking.
  */
 const RUN_GAIT = Math.max(2.06, WALK_SPEED * 1.1)
-/** Step length as a share of height: walking ≈ 0.41 (the pedometer rule of thumb, estimate), running ≈ 0.8 (estimate). */
-const WALK_STEP = 0.41
-const RUN_STEP = 0.8
+/** Step length as a share of height: walking ≈ 0.41 (the pedometer rule of thumb, estimate), running ≈ 0.8 (estimate), half a walk's hauling a body. */
+const STEPS = { walk: 0.41, run: 0.8, drag: 0.205 } as const
 /** Seconds between a talker's gestures (TUNED: about one per phrase). */
 const TALK_BEAT = 1.1
 /** A walk cycle by half steps: one leg forward, legs passing, the other forward, passing. */
@@ -398,6 +397,20 @@ export interface Doing {
   readonly gesture?: "confused" | "angry" | undefined
 }
 
+/** A person's gait, and how many steps they have taken at it: even, the left foot is the one forward, odd, the right. */
+export interface Stride {
+  readonly gait: keyof typeof STEPS
+  readonly steps: number
+}
+
+/** The stride of a person on their feet and going somewhere, running when fleeing or going faster than a walk; undefined standing, lying, swimming or hauled along. */
+export const strideOf = (d: Doing): Stride | undefined => {
+  if (d.lying || d.swimming || d.dragged === true || d.speed < STILL_SPEED) return undefined
+  const gait =
+    d.dragging === true ? "drag" : d.mood === "flee" || d.speed > RUN_GAIT ? "run" : "walk"
+  return { gait, steps: Math.floor(d.walked / (STEPS[gait] * d.height)) }
+}
+
 /**
  * The frame for what a person is doing: lying flat (down or dead) on the standing frame; swimming, stroke by stroke; hands to
  * the head in shock; talking,
@@ -416,16 +429,16 @@ export const framePerson = (d: Doing): PersonFrame => {
   if (d.dragged)
     return Math.floor(d.clock / 0.35 + d.phase * 2) % 2 === 0 ? "struggle1" : "struggle2"
   if (d.dragging)
-    return Math.floor(d.walked / ((d.height * WALK_STEP) / 2)) % 2 === 0 ? "drag1" : "drag2"
+    return Math.floor(d.walked / (STEPS.drag * d.height)) % 2 === 0 ? "drag1" : "drag2"
   if (d.gesture !== undefined) return d.gesture
   if (d.mood === "shock") return "shock"
-  if (d.speed < STILL_SPEED)
+  const stride = strideOf(d)
+  if (stride === undefined)
     return d.mood === "chat" && Math.floor(d.clock / TALK_BEAT + d.phase * 2) % 2 === 1
       ? "talk"
       : "stand"
-  if (d.mood === "flee" || d.speed > RUN_GAIT)
-    return Math.floor(d.walked / (RUN_STEP * d.height)) % 2 === 0 ? "run1" : "run2"
-  return WALK_CYCLE[Math.floor(d.walked / ((WALK_STEP * d.height) / 2)) % 4]!
+  if (stride.gait === "run") return stride.steps % 2 === 0 ? "run1" : "run2"
+  return WALK_CYCLE[Math.floor(d.walked / ((STEPS.walk * d.height) / 2)) % 4]!
 }
 
 /** How far a dead person's blood pool spreads, m (TUNED). */
@@ -479,6 +492,12 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
     )
     this.height = look.height
     this.phase = seeded(seed + 0x9e3779b9)()
+  }
+
+  /** Where its mouth is, in its body's own frame (x forward, y up): before the face, or over the water as it leans into a stroke. */
+  get mouth(): { readonly x: number; readonly y: number } {
+    const [x, y] = this.swimming ? [0.4, 0.78] : [0.08, 0.9]
+    return { x: x * this.height, y: y * this.height }
   }
 
   /** In the water (`wet`), floating in it when its surface is at render y `surface` (undefined: standing on the bed), swimming or lying. */

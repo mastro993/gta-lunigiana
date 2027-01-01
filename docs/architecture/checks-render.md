@@ -271,7 +271,9 @@
   bloom's reach), `blobs.test.ts` (the blob shadows only with Shadows Off), `actor-shadows.test.ts`
   (a body's boxes, a car shading the road behind it, no shadow by day), `marks.test.ts`,
   `smoke.test.ts`, `trails.test.ts`, `wrecks.test.ts`, `blasts.test.ts` and `splashes.test.ts`
-  (each effect's counts, colours, ages and caps), `crash-debris.test.ts` (sparks from 7.5 m/s off
+  (each effect's counts, colours, ages and caps), `cold.test.ts` and `effects-cold.long-test.ts` (who
+  leaves footprints, exhaust and breath, in what air and at which Weather detail; the second through
+  `DrawEffects`, in a tunnel too), `crash-debris.test.ts` (sparks from 7.5 m/s off
   a wall or a vehicle, glass from 10 m/s once a face lying on the ground, nothing off a person or
   an animal, the oldest giving way in a pile-up, standing still while paused, what each thing
   struck throws, and `DrawEffects` throwing it), `palette.test.ts` (the measured canopy and roof

@@ -24,8 +24,6 @@ import {
   Chassis,
   Damage,
   Game,
-  PlayerInput,
-  makeRuntime,
   Motion,
   PlayerView,
   Pose,
@@ -56,7 +54,7 @@ import {
   walkSide,
 } from "../../sim/route.ts"
 import { animal, parkedCar, pedestrian, rollingChassis, trafficCar } from "../../sim/spawning.ts"
-import { press, scripted, type Timeline } from "../../sim/testing-controls.ts"
+import { press } from "../../sim/testing-controls.ts"
 import {
   BATTISTI,
   battistiTraffic,
@@ -77,62 +75,19 @@ import { FIREBALL, FLASH } from "../blasts.ts"
 import { actorMaterial, linear, solidMaterial, vehicleMaterial } from "../geometry.ts"
 import type { WeatherDetail } from "../graphics.ts"
 import { yOf } from "../ground.ts"
-import {
-  Animals,
-  Crossings,
-  Cut,
-  Effects,
-  makeEffects,
-  makeRegistries,
-  People,
-  placeVehicle,
-  render,
-  RenderClock,
-  Sky,
-  Trains,
-  Vehicles,
-} from "../index.ts"
+import { type makeEffects, makeRegistries, placeVehicle, render } from "../index.ts"
 import { PALETTE } from "../palette.ts"
 import { PERSON_FRAMES, PersonNode } from "../people.ts"
 import { CUT_UNIFORMS } from "../see-through.ts"
-import { SeeThrough } from "../sightline.ts"
+import type { SeeThrough } from "../sightline.ts"
 import { signalLampMaterials, vehicleLampMaterials } from "../sky/glow.ts"
-import { SkyHost } from "../sky/host.ts"
+import type { SkyHost } from "../sky/host.ts"
 import type { LitCar } from "../sky/night-lights.ts"
 import { shownProxy } from "../testing.ts"
 import { TrainNode } from "../train.ts"
 import { PLUMES_AT_ONCE } from "../wrecks.ts"
+import { drawing } from "./drawing.ts"
 import { type Underpass, underpassesAround, walkEdgeOf } from "./underpasses.ts"
-
-/**
- * A runtime of `seed` drawing into a scene of its own with every service the render schedule reads: the `keys`, the registries,
- * the effects with their level crossings, the sky, the see-through cut and the render clock (`clock.alpha`, written by the test).
- */
-const drawing = (seed: number, keys: Timeline = []) => {
-  const scene = new Group(),
-    registries = makeRegistries(scene),
-    effects = makeEffects(scene, { reduced: () => false }),
-    sky = new SkyHost(scene, { reduced: () => false }),
-    cut = new SeeThrough({ yaw: 0, texelsPerMetre: 8, view: { y: 270 } }, () => false),
-    clock = { alpha: 0 }
-  const made = makeRuntime({
-    seed,
-    services: Game.Runtime.services(
-      Game.Runtime.service(PlayerInput, scripted(keys)),
-      Game.Runtime.service(People, registries.people),
-      Game.Runtime.service(Animals, registries.animals),
-      Game.Runtime.service(Vehicles, registries.vehicles),
-      Game.Runtime.service(Trains, registries.trains),
-      Game.Runtime.service(RenderClock, clock),
-      Game.Runtime.service(Effects, effects),
-      Game.Runtime.service(Crossings, effects.crossings),
-      Game.Runtime.service(Sky, sky),
-      Game.Runtime.service(Cut, cut),
-    ),
-  })
-  assert.ok(made.ok)
-  return { runtime: made.value, scene, ...registries, effects, sky, cut, clock }
-}
 
 /** The render y of the feet `cut` is handed each frame from here on (the last is the frame just drawn). */
 const feetOf = (cut: SeeThrough): Array<number> => {

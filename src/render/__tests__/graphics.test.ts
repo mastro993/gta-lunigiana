@@ -68,7 +68,7 @@ test("a set of switches names the one preset it matches, and a mix none", () => 
   )
 })
 
-test("applying the switches hands the Shadows level, the sun shafts and the lamp beams to the sky host, shows the blob shadows only with Shadows off, sets the post pass's effects, its water reflections, the materials' surface detail and shine and the bloom, turns the rain splashes on from Weather detail Low, hands its level to the trails, tells the world whether to lay the ground cover, and shows the ambient life or hides it", () => {
+test("applying the switches hands the Shadows level, the sun shafts and the lamp beams to the sky host, shows the blob shadows only with Shadows off, sets the post pass's effects, its water reflections, the materials' surface detail and shine and the bloom, turns the rain splashes on from Weather detail Low, hands its level to the trails and the cold, tells the world whether to lay the ground cover, and shows the ambient life or hides it", () => {
   const levels: Array<ShadowLevel> = [],
     blobs = { visible: false },
     sky = {
@@ -84,7 +84,9 @@ test("applying the switches hands the Shadows level, the sun shafts and the lamp
     bloom = makeBloom(),
     splashes = makeSplashes(),
     details: Array<WeatherDetail> = [],
+    chills: Array<WeatherDetail> = [],
     trails = { detail: (level: WeatherDetail) => void details.push(level) },
+    cold = { detail: (level: WeatherDetail) => void chills.push(level) },
     world = { groundCover: false },
     life = { on: false, show: (on: boolean) => void (life.on = on) }
   const apply = (switches: GraphicsSwitches) => {
@@ -99,6 +101,7 @@ test("applying the switches hands the Shadows level, the sun shafts and the lamp
       shine,
       bloom,
       trails,
+      cold,
       world,
       life,
     })
@@ -178,6 +181,7 @@ test("applying the switches hands the Shadows level, the sun shafts and the lamp
   )
   assert.deepEqual(levels, ["off", "normal", "sharp"])
   assert.deepEqual(details, ["off", "low", "high"])
+  assert.deepEqual(chills, ["off", "low", "high"])
 })
 
 test("with Shadows Off the Sun shafts switch is blocked, so Settings disables it and says it needs Shadows, and no other effect is; with Normal or Sharp none is", () => {

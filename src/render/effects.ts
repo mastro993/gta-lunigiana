@@ -1,9 +1,11 @@
 /**
  * The effects host and the render system that feeds it: the map's tyre marks and smoke, what the
- * wheels leave in the weather (snow tracks, spray and dust), the damaged engines' smoke and flames,
+ * wheels leave in the weather (snow tracks, spray and dust), the footprints in the snow and the
+ * exhaust and breath in the cold, the damaged engines' smoke and flames,
  * the blasts, the crashes' debris, the level crossings' arms and lights and the ambient life
  * (falling leaves, fireflies and the chimneys' smoke), made once for the page's life (`makeEffects`), and `DrawEffects`,
- * which lays the steps' skids, feeds the trails of the vehicles in view, sets off the blasts and
+ * which lays the steps' skids, feeds the trails of the vehicles in view and what they and the
+ * people there leave in the cold, sets off the blasts and
  * throws the crash debris near the player, gives off the damaged engines' smoke and fire and feeds
  * the ambient life round the player each frame.
  *
@@ -13,10 +15,11 @@ import { Descriptor } from "@typeonce/ritmo"
 import type { Object3D } from "three"
 
 import { overturned, RIGS, wheelsAt } from "../sim/chassis.ts"
-import { stageOf } from "../sim/damage.ts"
+import { stageOf, wrecked } from "../sim/damage.ts"
 import {
   Chassis,
   Damage,
+  Driving,
   Explosion,
   Game,
   GameClock,
@@ -28,33 +31,35 @@ import {
   Skid,
   STEP,
   Time,
+  Traffic,
   Vehicle,
   Weather,
 } from "../sim/index.ts"
 import { groundZ } from "../sim/map/ground.ts"
 import { struckAt } from "../sim/map/struck.ts"
 import { surfaceAt } from "../sim/map/surface.ts"
-import { airAt, snowAspect } from "../sim/sky/climate.ts"
+import { airAt, celsiusAt, snowAspect } from "../sim/sky/climate.ts"
 import { seasonOn } from "../sim/sky/leaves.ts"
 import { windAt } from "../sim/sky/local.ts"
-import { underfoot } from "../sim/sky/underfoot.ts"
+import { snowyUnderfoot, underfoot } from "../sim/sky/underfoot.ts"
 import { VIEW_REACH } from "../sim/view.ts"
 import { FLOW, specificDischarge } from "../sim/water/flow.ts"
 import { waterAt } from "../sim/water/rivers.ts"
 import { AmbientLife } from "./ambient-life/index.ts"
 import { Blasts } from "./blasts.ts"
 import { RenderClock } from "./clock.ts"
+import { Cold, type ColdAir } from "./cold.ts"
 import { type CrashBody, CrashDebris } from "./crash-debris.ts"
 import { makeCrossings } from "./crossings.ts"
 import { drawnY, groundY, yOf } from "./ground.ts"
 import { Marks, TREAD } from "./marks.ts"
-import { Vehicles } from "./registries.ts"
+import { People, Vehicles } from "./registries.ts"
 import { Smoke } from "./smoke.ts"
 import { Trails } from "./trails.ts"
 import { PLUMES_AT_ONCE, type WreckState, Wrecks } from "./wrecks.ts"
 
 /**
- * The map's tyre marks and smoke, the wheels' trails, the damaged engines' smoke and flames, the blasts, the crash debris, the
+ * The map's tyre marks and smoke, the wheels' trails, the footprints, exhaust and breath of the cold, the damaged engines' smoke and flames, the blasts, the crash debris, the
  * level crossings' arms and lights and the ambient life, under `parent` for the page's life: in the scene from the first frame, so their programs
  * compile before play. `reduced` says, each frame, whether the player asks for less motion.
  */
@@ -66,6 +71,7 @@ export const makeEffects = (parent: Object3D, { reduced }: { readonly reduced: (
     marks: new Marks(),
     smoke: new Smoke(),
     trails,
+    cold: new Cold(),
     wrecks: new Wrecks(),
     blasts: new Blasts(),
     crashes: new CrashDebris(),
@@ -75,6 +81,8 @@ export const makeEffects = (parent: Object3D, { reduced }: { readonly reduced: (
   parent.add(
     effects.trails.tracks.mesh,
     effects.trails.spray.mesh,
+    effects.cold.prints.mesh,
+    effects.cold.vapour.mesh,
     effects.marks.mesh,
     effects.smoke.mesh,
     effects.wrecks.smoke.mesh,
@@ -87,7 +95,7 @@ export const makeEffects = (parent: Object3D, { reduced }: { readonly reduced: (
   )
   return effects
 }
-/** The host's tyre marks and smoke, the trails, the wrecks' smoke and fire, the blasts, the crash debris and the ambient life (`makeEffects`), fed by the render schedule; its `crossings` go in as the `Crossings` service. */
+/** The host's tyre marks and smoke, the trails, the cold's footprints and vapour, the wrecks' smoke and fire, the blasts, the crash debris and the ambient life (`makeEffects`), fed by the render schedule; its `crossings` go in as the `Crossings` service. */
 export const Effects = Descriptor.Service<ReturnType<typeof makeEffects>>()("Lunigiana/Effects")
 
 /** Damaged engines and blasts farther than this from the player (m) are not drawn: past the view's reach, with room for a tall plume. */
@@ -103,7 +111,8 @@ const PRIORITY = { destroyed: 0, severe: 1, medium: 1, burnt: 2 } as const satis
 
 /**
  * Lays the steps' Skid events as tyre marks and smoke (no smoke from a wheel under water), feeds
- * the trails of every vehicle rolling on its wheels within the view's reach of the player, sets off
+ * the trails of every vehicle rolling on its wheels within the view's reach of the player, and the exhaust of
+ * every running one and the footprints and breath of every person there (`Cold`), sets off
  * a blast for each Explosion near the player at the drawn moment, throws the debris of each hard
  * Impact near the player (`CrashDebris`), gives off the smoke and fire of
  * the damaged engines near the player since the last frame, the burning ones first (by their stage
@@ -115,7 +124,10 @@ export const DrawEffects = Game.System(
   "Lunigiana/DrawEffects",
   {
     queries: {
-      player: Game.Query({ selection: { pose: Game.Query.read(Pose) }, with: [Player] }),
+      player: Game.Query({
+        selection: { pose: Game.Query.read(Pose), driving: Game.Query.optional(Driving) },
+        with: [Player],
+      }),
       vehicles: Game.Query({ selection: { damage: Game.Query.read(Damage) } }),
       rolling: Game.Query({
         selection: {
@@ -123,6 +135,8 @@ export const DrawEffects = Game.System(
           pose: Game.Query.read(Pose),
           motion: Game.Query.read(Motion),
           chassis: Game.Query.read(Chassis),
+          damage: Game.Query.read(Damage),
+          traffic: Game.Query.optional(Traffic),
         },
       }),
     },
@@ -140,11 +154,12 @@ export const DrawEffects = Game.System(
     services: {
       effects: Game.System.service(Effects),
       nodes: Game.System.service(Vehicles),
+      people: Game.System.service(People),
       clock: Game.System.service(RenderClock),
     },
   },
   ({ queries, resources, events, services }) => {
-    const { marks, smoke, trails, wrecks, blasts, crashes, life } = services.effects
+    const { marks, smoke, trails, cold, wrecks, blasts, crashes, life } = services.effects
     const q = specificDischarge(resources.rivers.get(), FLOW)
     for (const skid of events.skids.all()) {
       // A vehicle despawned since leaves no more marks.
@@ -158,30 +173,48 @@ export const DrawEffects = Game.System(
     const now = (resources.time.get().step + services.clock.alpha) * STEP.dt,
       dt = wrecks.frame(now)
     const me = queries.player.singleOptional(),
-      at = me.ok ? me.value?.data.pose.get() : undefined
+      at = me.ok ? me.value?.data.pose.get() : undefined,
+      driving = me.ok ? me.value?.data.driving.value() : undefined,
+      driven = driving === undefined ? undefined : Game.Entity.id(driving.vehicle)
     const spent = trails.frame(now)
     if (at !== undefined) {
       const weather = resources.weather.get(),
         seconds = resources.clock.get().seconds,
         air = airAt(seconds, weather),
+        aspect = snowAspect(seconds),
+        flooded = (x: number, y: number, level: number) => waterAt(x, y, level, q) !== undefined,
         under = {
           ground: groundZ,
-          weather: underfoot(weather, air, snowAspect(seconds)),
+          weather: underfoot(weather, air, aspect),
           surface: surfaceAt,
-          flooded: (x: number, y: number, level: number) => waterAt(x, y, level, q) !== undefined,
+          flooded,
+        },
+        chill: ColdAir = {
+          celsius: (z) => celsiusAt(air, z),
+          wind: windAt(weather, groundZ(at.x, at.y)),
+          snowy: snowyUnderfoot(weather.snowLine, aspect),
+          ground: groundZ,
+          flooded,
         }
       for (const { entity, data } of queries.rolling.each()) {
         const pose = data.pose.get(),
           { vx, vy } = data.motion.get(),
           chassis = data.chassis.get(),
-          { model } = data.vehicle.get()
-        // Standing, on its side or roof, or out of view: no wheel leaves a trail.
-        if (vx === 0 && vy === 0) continue
-        if (overturned(chassis) || Math.hypot(pose.x - at.x, pose.y - at.y) > VIEW_REACH) continue
+          { model } = data.vehicle.get(),
+          node = services.nodes.get(entity.id)
+        if (Math.hypot(pose.x - at.x, pose.y - at.y) > VIEW_REACH) continue
         const speed = vx * Math.cos(pose.angle) + vy * Math.sin(pose.angle),
-          level = wheelsAt(RIGS[model].spec, chassis)
+          manned = data.traffic.present || entity.id === driven
+        if (manned && node !== undefined && !wrecked(data.damage.get()))
+          cold.exhaust(node, speed, chill, now, spent)
+        // Standing, or on its side or roof: no wheel leaves a trail.
+        if ((vx === 0 && vy === 0) || overturned(chassis)) continue
+        const level = wheelsAt(RIGS[model].spec, chassis)
         trails.roll({ car: entity.id, model, ...pose, level, speed }, under, now, spent)
       }
+      for (const [, node] of services.people.entries())
+        if (Math.hypot(node.position.x - at.x, node.position.z + at.y) <= VIEW_REACH)
+          cold.person(node, chill, now, spent)
       life.frame(at.x, at.y, seconds, weather, air, now)
     }
     for (const blast of events.explosions.all()) {
@@ -252,6 +285,7 @@ export const DrawEffects = Game.System(
     marks.update(now)
     smoke.update(now)
     trails.update(now)
+    cold.update(now)
     wrecks.update(now)
     blasts.update(now)
     crashes.update(now)

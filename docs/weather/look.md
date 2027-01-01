@@ -145,10 +145,15 @@ blast's debris, which share their material) as pale single texels, more as it ra
 10 mm/h at the focus, at most 5%), changing 3 times a second and held still under reduced motion;
 and every wheel rolling where snow lies on the road (`underfoot`, as the grip reads it, so none in
 a tunnel or under a deck: [Shelter](ground.md#shelter)) leaves a track a tyre wide in the slush
-rut's colour, darker as the snow is deeper, that fades over 60 s.
+rut's colour, darker as the snow is deeper, that fades over 60 s. People leave a footprint at each
+step where the snow covers half the ground or more, just where their steps crunch, so none on bare
+ground, in a tunnel or under a deck, nor from someone on a bridge outside its slab; it fades as the tracks do.
 At High a vehicle faster than 4 m/s also throws pale spray from its rear wheels on a wet road and
 dust in the ground's colour on a dry gravel, dirt or sand one, more the faster it goes; none from
-a wheel under water or from a vehicle in the air, whose tracks end where it leaves the ground.
+a wheel under water or from a vehicle in the air, whose tracks end where it leaves the ground. In
+air at 7 °C or colder, by its temperature at their height, a running engine also lets pale exhaust
+out of its tailpipe, a wisp behind a waiting car and a few loose puffs behind a moving one, and
+people's breath shows; parked cars, wrecks, trains and the dead give off none.
 
 ### Chimney smoke
 

@@ -61,7 +61,7 @@ as the renderer draws it); a road, a bridge deck, a platform or a tunnel's floor
 The wheels (`VehiclePhysics`, the traffic's caution and the tyres' trails and sound, through
 `underfoot`, `src/sim/sky/underfoot.ts`: `groundAt` with `facingAt` and the day's aspect bound,
 reading the map's tiles at the point, so only where they are in memory) and the footsteps' crunch
-(`snowCoverAt`) read it, both out of [shelter](#shelter); the rail, the HUD's readout and the
+and prints (`snowyUnderfoot`) read it, both out of [shelter](#shelter); the rail, the HUD's readout and the
 sounds' ambience take level ground. A face too steep for the snow takes the weather's wet where it
 shows bare.
 
@@ -93,7 +93,7 @@ deck, its slab as drawn (the carriageway and 0.4 m either side, `DECK_SLAB`), mo
 onto the street, so the street past it gets the weather however wide the road; where another
 passage carries on from an end, the corner between them stays covered. The hill over a bore and
 the deck a wheel stands on get the weather. So the grip, the traffic's caution, the tyres' trails
-and sound and the footsteps' crunch find dry ground in the SR445's tunnel by Groppoli, in Via
+and sound and the footsteps' crunch and prints find dry ground in the SR445's tunnel by Groppoli, in Via
 Casola's passage and under the SR445's viaduct by Gragnola, whose deck stands 6 m over the road
 below, as a train finds dry rail in its tunnels
 ([Train physics](../gameplay/trains.md#train-physics)). Only wet or snowy ground looks for a

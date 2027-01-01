@@ -86,7 +86,8 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
     - **Weather detail**, a level of its own (Off at Low, Low at Medium, High at High and Ultra):
       from Low, rain splashes as pale texels on the ground and roofs that change 3 times a second
       and hold still under reduced motion, and wheels leave tracks in the snow; at High, cars also
-      throw pale spray on wet roads and dust on dry unpaved ones.
+      throw pale spray on wet roads and dust on dry unpaved ones. Since 2027-01-01 (#339), from Low
+      people leave footprints in snow; at High exhaust and breath show in cold air.
 - **Axes**: Three.js world axes are (east, up, −north), so the map point (x, y) at height h is
   (x, h, −y).
 - **Streaming**: a chunk build keeps giving the same result as cutting the same area from a

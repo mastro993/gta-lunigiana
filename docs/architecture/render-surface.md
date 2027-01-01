@@ -191,15 +191,15 @@ order.
   sparks 4, bolts 5, rain and snow 6, the lamp beams and the fireflies 7. The x-ray proxies and
   the ground cover are opaque, and three draws the opaque list by the same order before the
   transparent one: the proxies after the opaque world, the cover (3) after them, so a tuft never
-  lights a proxy. The blob shadows draw
-  in the tyre marks' material and vertex layout, so their program is the marks' and needs no
-  stand-in of its own. The snow tracks share the tyre marks' order and program, and the spray and
-  dust the smoke's (`render/trails`); three draws a tie in the order the meshes were made, and the
-  tracks are made first, so a skid mark shows over the track it crosses. The lamp beams need none either: their mesh waits hidden in the scene from
-  the sky host's construction, and three's `compile` builds hidden meshes too. Nor do the falling
-  leaves, the fireflies and the chimneys' smoke: all wait in the scene from `makeEffects`, the
-  leaves and the chimneys' puffs in the smoke's program and the fireflies' points with their own,
-  whether Ambient life is on or off.
+  lights a proxy. The blob shadows draw in the tyre marks' material and vertex layout, so their
+  program is the marks' and needs no stand-in of its own. The snow tracks share the tyre marks'
+  order and program, and the spray and dust the smoke's (`render/trails`), as the footprints do and
+  the exhaust and breath (`render/cold`); three draws a tie in the order the meshes were made, and
+  the tracks are made first, so a skid mark shows over the track it crosses. The lamp beams need
+  none either: their mesh waits hidden in the scene from the sky host's construction, and three's
+  `compile` builds hidden meshes too. Nor do the falling leaves, the fireflies and the chimneys'
+  smoke: all wait in the scene from `makeEffects`, the leaves and the chimneys' puffs in the smoke's
+  program and the fireflies' points with their own, whether Ambient life is on or off.
 - 27 programs at "Press any key" (seed 42, 2026-12-30): the water reflections' depth blocks added 1
   to the 26 before them, drawn once behind the title card whether the switch is on or off; 27 held
   after the switch went off and on in play and behind the settings. 26 before it (2026-12-20): the
@@ -215,7 +215,8 @@ order.
   post pass and a line of the water variant, and 24 held after each preset, Shadows level and
   effect switch each way in the dialog and in play. Weather detail adds none (2026-12-19): the
   splashes are a branch of the post pass, the snow tracks a second ring in the tyre marks' program
-  and the spray and dust a second pool in the smoke's; 24 held in a storm after each of its levels
+  and the spray and dust a second pool in the smoke's, as the footprints, the exhaust and the breath
+  (2026-12-31) are a ring and a pool more in the same two; 24 held in a storm after each of its levels
   in the dialog and in play, with every preset, Shadows level and effect switch. The bloom's bright pass and blur (one program
   the blur draws with twice) had added 2 to the 21 before them, which were one more than before the blit's split into
   the post and present passes. Still 24 after every graphics preset, every Shadows level and every
