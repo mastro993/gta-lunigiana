@@ -102,7 +102,7 @@ Decisions (the user's, 2026-12-19, issue #224):
 | Weather detail | Off; Low: rain splashes on the ground and snow tracks behind wheels; High: also spray behind cars on wet roads and dust behind them on unpaved ones | Off | Low | High | High |
 | Golden hour | Warmer light at sunrise and sunset, bluer at dusk; noon untouched | off | on | on | on |
 | Ground cover | Grass tufts standing in the meadows, pastures, gardens and olive groves, flowers among them in spring and early summer, and stones on scree, bare rock and the rivers' gravel | off | off | on | on |
-| Ambient life | Leaves falling from the broadleaf trees round the player while they drop them in autumn, and fireflies blinking over meadows and wood edges on warm early-summer nights | off | on | on | on |
+| Ambient life | Leaves falling from the broadleaf trees round the player while they drop them in autumn, fireflies blinking over meadows and wood edges on warm early-summer nights, and smoke from the chimneys of lived-in houses on cold days | off | on | on | on |
 
 ### Flows
 
