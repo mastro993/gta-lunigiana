@@ -192,12 +192,13 @@ export const asParked = (index: number, car: ParkedLook): ParkingCar => {
 export const parkedOn = (index: number, { model, color, rest }: ParkingCar) =>
   Game.Command.extend(atRest(model, color, SPOTS[index]!, rest), [Parked, { spot: index }])
 
-/** Whether a car parked on spot `index` is still as it was parked: undamaged, and at `pose` on its spot. */
+/** Whether a car parked on spot `index` is still as it was parked: undamaged, its engine not drowned, and at `pose` on its spot. */
 export const pristine = (index: number, pose: PoseValue, damage: DamageValue): boolean => {
   const spot = SPOTS[index]
   return (
     spot !== undefined &&
     damage.amount === 0 &&
+    !damage.drowned &&
     Vec2.distanceSquared(pose, spot) <= ON_SPOT.off ** 2 &&
     Math.abs(wrapAngle(pose.angle - spot.angle)) <= ON_SPOT.turned
   )

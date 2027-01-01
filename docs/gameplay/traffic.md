@@ -229,8 +229,8 @@ serves, and why the rest do not, is in its pull request (#174's).
 
 ## Wrecked
 
-A damaged car drives on, as slowly as its worn engine goes; a destroyed one is abandoned, its driver
-fleeing ([Damage](damage.md#damage)). Other traffic treats the wreck like a parked car in its lane until it
+A damaged car drives on, as slowly as its worn engine goes; a wreck, destroyed or its engine
+drowned, is abandoned, its driver fleeing ([Damage](damage.md#damage)). Other traffic treats the wreck like a parked car in its lane until it
 is removed out of view.
 
 ## Wet and snowy roads

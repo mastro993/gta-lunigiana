@@ -256,8 +256,9 @@ export type ChassisValue = Descriptor.Descriptor.Value<typeof Chassis>
  * How wrecked a vehicle is: the share of its durability its crashes have used up (`amount`, from 0 as new to 1 destroyed: the
  * engine is dead and it burns); its latest crash: the barrier-equivalent speed of its hardest hit (m/s; 0 before any), the step of
  * its first and what it struck (another vehicle's or an animal's entity id, −1 a wall or the ground), so the further contacts of one crash cost
- * only what a harder hit adds; and its fire: the step it blows up (`fuse`, 0 until it burns) and whether it has (`exploded`: a
- * charred shell). Stages, durability and what damage costs the engine are in damage.ts.
+ * only what a harder hit adds; its fire: the step it blows up (`fuse`, 0 until it burns) and whether it has (`exploded`: a
+ * charred shell); and whether water over its air intake has drowned its engine (`drowned`: hydrolocked, as dead as a destroyed
+ * one's, though it does not burn). Stages, durability and what damage costs the engine are in damage.ts.
  */
 export const Damage = Descriptor.ConstructedComponent(
   v.object({
@@ -267,6 +268,7 @@ export const Damage = Descriptor.ConstructedComponent(
     struck: integer,
     fuse: integer,
     exploded: v.boolean(),
+    drowned: v.boolean(),
   }),
 )("Lunigiana/Damage")
 /** A Damage value. */
@@ -309,6 +311,11 @@ export const Autopilot = Descriptor.ConstructedComponent(
 export type AutopilotValue = Descriptor.Descriptor.Value<typeof Autopilot>
 /** A vehicle the player has already entered once (it scored a theft). */
 export const Stolen = Descriptor.Tag("Lunigiana/Stolen")
+/**
+ * A vehicle that has stood frozen beyond the player's reach (`inReach`) since it last stepped: back in reach, `VehiclePhysics`
+ * floats it on whatever water rose round it meanwhile before reading its air intake, and takes this off. Saved.
+ */
+export const Frozen = Descriptor.Tag("Lunigiana/Frozen")
 /**
  * A car the spots' hash parked on `spot` (an index into `MAP.spawns.parked`; population/parked.ts), never entered since: the
  * spot counts as taken while it stands, and while it is as it was parked it goes once the player is far. Entering it takes this
@@ -698,6 +705,7 @@ export const Game = Schema.bind(
       Driving,
       Autopilot,
       Stolen,
+      Frozen,
       Parked,
       InWater,
       Train,
@@ -747,6 +755,7 @@ export const Game = Schema.bind(
       Schema.requires(Vehicle, Pose, PrevPose, Motion, CarInput, Chassis, Damage),
       Schema.requires(Traffic, Vehicle, Route, Autopilot),
       Schema.requires(Parked, Vehicle),
+      Schema.requires(Frozen, Vehicle),
       Schema.requires(Dead, Down),
       Schema.requires(Fighter, Pose, Motion, Footing),
       Schema.requires(CombatMove, Pose, Motion, Footing),

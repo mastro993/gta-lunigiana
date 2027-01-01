@@ -98,9 +98,24 @@ quarter of its underbody by the water over that quarter:
   Panda's 175/65 R14, an Ape's 4.00-10, the truck's 315/80 R22.5, a Giulia's 225/55 R17). Coasting
   in at 10 m/s, a Panda is down to 6.5 m/s after a second in 0.15 m of still water and 3.6 in
   0.3 m (9.8 dry); the laden truck to 9.5 and 9.2.
-- **Stalling**: water over the engine's air intake cuts its drive (`stalled`): a Panda's at 0.6 m,
-  an Ape's at 0.45, a Giulia's at 0.55, the truck's stack at 2.4 (estimates from each model's
-  layout). Out of the water the engine runs again.
+- **Drowning**: water over the engine's air intake (`drowns`) drowns it for good, running or not
+  (hydrolock, `Damage.drowned`): the vehicle is a wreck, its engine dead in the water and out of it
+  ([Damage](../gameplay/damage.md#what-a-crash-costs-and-what-it-shows)). The intake stands at 0.6
+  m over its wheels' ground in a Panda, 0.45 in an Ape, 0.55 in a Giulia, and at 2.4 m in the
+  truck's stack (estimates from each model's layout). A car floats before still water reaches its
+  intake: settled in still water of any depth, a Panda stands at most 0.54 m deep over its wheels'
+  ground, an Ape 0.40, a tractor 1.18, while the truck stays on the bed and drowns past 2.4 m. So
+  a car drowns where it plunges in, or where the water rises over it faster than it floats up.
+  Driven off Lago Fario's west shore at (−4351, 5030), throttle held, a Panda floats on with its
+  intake dry at 3–10 m/s and drowns at 15 and 20 m/s (0.64 and 0.71 m over its wheels' ground). The
+  Lucido rising from its mean to a spate round a parked Panda drowns it if the rise takes a second
+  or less, as at the clock's fastest rates, but not over 10 s. A vehicle frozen beyond the
+  player's reach cannot float up, so on its first step back in reach `VehiclePhysics` lifts it
+  onto the water risen round it meanwhile, upright, level and still, at the depth it floats
+  (`afloat`, `floatDepth`: the water holding up its mass by the sealed half of its box under the
+  surface, 0.53 m over a Panda's wheels' ground), before reading its intake: a Panda left in the
+  Lucido while it rose to a spate comes back afloat, 0.53 m deep where its intake is at 0.6. The
+  truck, too heavy to float, stays on the bed, and a vehicle on its side or roof as it lies.
 - **No sleeping**: a vehicle at rest in a river within 500 m of the player along both axes is never
   put to sleep, so a rising flood floats a parked car off. In the Lucido below Monzone a parked
   Panda holds at the mean flow and is carried off downstream in a spate. Farther off a vehicle

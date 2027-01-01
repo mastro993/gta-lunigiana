@@ -76,7 +76,7 @@ test("beside the ears an alarm plays at most MOST_DB.horn over gain 1", () => {
   assert.ok(director.held().get(`horn:${id}`)!.at.gain <= dbToGain(MOST_DB.horn) + 1e-9)
 })
 
-test("no alarm in a car being driven, driven before, burnt out or of a model that has none; one is cut by its thief and its fire", () => {
+test("no alarm in a car being driven, driven before, burnt out, drowned or of a model that has none; one is cut by its thief, its fire and the water that drowns it", () => {
   const id = alarmed[0]!,
     hit = [into(id, "panda")]
   assert.equal(on(horns(rig(), id, 1, [car(id, "panda", at)], hit)), 0, "driven")
@@ -84,9 +84,14 @@ test("no alarm in a car being driven, driven before, burnt out or of a model tha
   left.hear(world(MEADOW, { vehicles: [car(id, "panda", at)] }))
   assert.equal(on(horns(left, id, 1, [parked(id)], hit)), 0, "driven before")
   assert.equal(on(horns(rig(), id, 1, [parked(id, "panda", { damage: 1 })], hit)), 0, "a shell")
+  assert.equal(on(horns(rig(), id, 1, [parked(id, "panda", { drowned: true })], hit)), 0, "drowned")
   for (const model of ["ape", "truck", "tractor", "bus", "carabinieri"] as const)
     assert.equal(on(horns(rig(), id, 1, [parked(id, model)], [into(id, model)])), 0, model)
-  for (const end of [car(id, "panda", at), parked(id, "panda", { damage: 1, burning: true })]) {
+  for (const end of [
+    car(id, "panda", at),
+    parked(id, "panda", { damage: 1, burning: true }),
+    parked(id, "panda", { drowned: true }),
+  ]) {
     const director = rig()
     assert.ok(on(horns(director, id, 0.3, [parked(id)], hit)) > 0)
     assert.equal(on(horns(director, id, 2, [end])), 0)
@@ -118,14 +123,20 @@ test("a nose crushed at 14 m/s jams some cars' horns on for 3–8 s, once a car;
     assert.equal(on(crash(id, 16, "front", director)), 0, "again")
     assert.equal(on(crash(id, 8)), 0, "softer")
     assert.equal(on(crash(id, 14, "side")), 0, "a side")
-    const shell = horns(
-      rig(),
-      id,
-      0.1,
-      [car(id, "panda", at, { damage: 1, running: false })],
-      [{ ...wallHit(at, 14, id), material: "masonry" }],
-    )
-    assert.equal(on(shell), 0, "a shell")
+    for (const wreck of [{ damage: 1 }, { drowned: true }]) {
+      const dead = horns(
+        rig(),
+        id,
+        0.1,
+        [car(id, "panda", at, { ...wreck, running: false })],
+        [{ ...wallHit(at, 14, id), material: "masonry" }],
+      )
+      assert.equal(on(dead), 0, `a wreck: ${JSON.stringify(wreck)}`)
+    }
+    const sunk = rig()
+    assert.ok(on(crash(id, 14, "front", sunk)) > 0)
+    const under = car(id, "panda", at, { running: false, drowned: true })
+    assert.equal(on(horns(sunk, id, 1, [under])), 0, "cut by the water")
   }
 })
 
@@ -174,4 +185,16 @@ test("a destroyed engine coughs out: its revs fall under idle, it misfires and c
   late.hear(world(MEADOW, { vehicles: [dead] }))
   assert.equal(late.held().has("engine:1"), false)
   assert.equal(dyingEngine("panda", 4000, Number.NaN), undefined)
+})
+
+test("a drowned engine stops dead with no cough, in a car that burns too", () => {
+  const running = car(1, "panda", at, { rpm: 4000, load: 1 }),
+    drowned = { ...running, rpm: 0, load: 0, running: false, drowned: true }
+  for (const dead of [drowned, { ...drowned, damage: 1, burning: true }]) {
+    const director = rig()
+    director.hear(world(MEADOW, { vehicles: [running] }))
+    assert.ok(director.held().has("engine:1"))
+    director.hear(world(MEADOW, { vehicles: [dead] }))
+    assert.equal(director.held().has("engine:1"), false, JSON.stringify(dead.burning))
+  }
 })

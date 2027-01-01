@@ -16,6 +16,7 @@ import {
   fitPlane,
   GRAVITY,
   type Offset,
+  overturned,
   type Rig,
   tiltOf,
   turn,
@@ -61,6 +62,49 @@ const WATER = 1000
  * the Yaris's 0.3 m of a 3.9 × 1.7 m box (1.0 t), the Patrol's 0.55 m of 4.97 × 1.94 m (2.65 t).
  */
 const SEALED = 0.5
+
+/**
+ * How deep a vehicle of `spec` floats in still water, upright and level with its wheels off the ground: m from the surface down
+ * to its wheels' ground, its clearance and the box under the water whose sealed share (`SEALED`) holds up its mass. Undefined
+ * when even its whole box under the water holds up less, and it stays on the bed (the laden truck).
+ */
+const floatDepth = (
+  spec: Pick<Rig["spec"], "mass" | "length" | "width" | "height" | "clearance">,
+): number | undefined => {
+  const under = spec.mass / (WATER * spec.length * spec.width * SEALED)
+  return under <= spec.height - spec.clearance ? spec.clearance + under : undefined
+}
+
+/**
+ * `chassis` of a vehicle of `spec` lifted onto `water`, upright, level and still, where it stands deeper over the wheels' ground
+ * than the vehicle floats (`floatDepth`): where a river rising slowly round it would have floated it; else as it is, as one on
+ * its side or roof stays.
+ */
+export const afloat = <
+  C extends Pick<BodyState, "z" | "vz" | "pitch" | "pitchRate" | "roll" | "rollRate">,
+>(
+  spec: Rig["spec"],
+  chassis: C,
+  water: Controls["water"],
+): C => {
+  const depth = floatDepth(spec)
+  if (
+    water === undefined ||
+    depth === undefined ||
+    overturned(chassis) ||
+    water.level - depth <= wheelsAt(spec, chassis)
+  )
+    return chassis
+  return {
+    ...chassis,
+    z: water.level - depth + spec.cg,
+    vz: 0,
+    pitch: 0,
+    pitchRate: 0,
+    roll: 0,
+    rollRate: 0,
+  }
+}
 /** Drag coefficient of a car's body in a current, side-on or end-on (a bluff box). */
 const HULL_DRAG = 1.1
 /** Drag coefficient of a tyre ploughing water, end-on and side-on (estimate: a bluff body's). */

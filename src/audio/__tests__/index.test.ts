@@ -54,6 +54,7 @@ import {
   battistiTraffic,
   burning,
   door,
+  drown,
   LOOK,
   ON_BATTISTI,
   rolling,
@@ -359,6 +360,22 @@ test("hear: a destroyed car is dead and burns: the player at its wheel runs it n
       wreck.damage === 1 &&
       wreck.burning,
   )
+})
+
+test("hear: a drowned engine is dead too: the player at its wheel runs it no more, and the still car, burning no more than it moves, is silent", () => {
+  const { runtime, run, hear, frames } = listen(press(1, "action"), door(ON_BATTISTI), {
+    cars: [parkedCar("panda", 0xb8312b, ON_BATTISTI)],
+  })
+  run(3)
+  assert.deepEqual(
+    frames.at(-1)!.vehicles.map((v) => [v.mine, v.running]),
+    [[true, true]],
+  )
+  assert.ok(runtime.tick(drown).ok)
+  hear()
+  const drowned = frames.at(-1)!
+  assert.ok(drowned.listener.car !== undefined, "still at the wheel")
+  assert.deepEqual(drowned.vehicles, [], "and nothing heard of the car")
 })
 
 test("hear: a wreck burns until it blows up, its Explosion passed on once; the charred shell is heard only while it moves", () => {
