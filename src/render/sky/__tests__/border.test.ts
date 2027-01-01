@@ -7,7 +7,7 @@ import { noise } from "../../../sim/sky/local.ts"
 import { COVER_LOOK, FLOORS, PAINTS, paintOf } from "../../cover-look.ts"
 import { codeOf } from "../../material-code.ts"
 import { BORDER, borderSide, CELL, SIDES, STRAY, strays } from "../border.ts"
-import { FLOOR } from "../season.ts"
+import { FLOOR, FLOOR_SEASON } from "../season.ts"
 import { patchShader, VARIANTS } from "../surface.ts"
 
 /** Cells far apart on the map, each by its south-west corner: the borders are noise in the map's own metres. */
@@ -190,7 +190,7 @@ test("the GLSL holds verbatim what it packs at a vertex, the cell's corner it wo
     return `vec3(${[r, g, b].map(String).join(", ")})`
   }
   assert.equal(
-    flat(BORDER.vertex),
+    flat(BORDER.vertex.replace(FLOOR_SEASON, "")),
     "{ const vec4 bits = vec4(1.0, 64.0, 4096.0, 262144.0); " +
       "vAcross = vec3(dot(edges, bits), dot(corners, bits), float(outOfLeaf)); " +
       // The six vertices: south-west, south-east, north-east, south-west, north-east, north-west (`terrain.test.ts` holds the order).

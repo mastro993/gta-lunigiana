@@ -47,8 +47,6 @@ import {
 import { LAMP_LIGHT, LAMP_PARS, LAMP_UNIFORMS } from "./lamp-light.ts"
 import { PAST_WALLS, WALL_UNIFORMS } from "./lamp-walls.ts"
 import {
-  FLOOR_SEASON,
-  FLOOR_SEASON_PARS,
   SEASON_UNIFORMS,
   TREE_BLOSSOM,
   TREE_SEASON_COLOUR,
@@ -263,7 +261,6 @@ attribute float bend;
 ${TREE_SEASON_PARS}
 #endif
 #ifdef WEATHER_LITTER
-${FLOOR_SEASON_PARS}
 ${BORDER.vertexPars}
 #endif
 `
@@ -295,7 +292,6 @@ ${TREE_SEASON_SHAPE}
 ${TREE_SEASON_COLOUR}
 #endif
 #ifdef WEATHER_LITTER
-${FLOOR_SEASON}
 ${BORDER.vertex}
 #endif
 vec3 weatherRest = transformed;

@@ -18,7 +18,7 @@ import type { Cover } from "../../sim/map/raster.ts"
 import { noise } from "../../sim/sky/local.ts"
 import { COVER_LOOK, type CoverLook, FLOORS, PAINTS } from "../cover-look.ts"
 import { codeOf } from "../material-code.ts"
-import { FLOOR } from "./season.ts"
+import { FLOOR, FLOOR_SEASON, FLOOR_SEASON_PARS } from "./season.ts"
 import { glslFloat as num } from "./uniforms.ts"
 
 /** A land-cover cell's side, m: the heightmap's (`terrain.test.ts` checks it). */
@@ -88,8 +88,9 @@ export const strays = (a: Cover, b: Cover): boolean => {
 const PAINT_BITS = 6
 if (PAINTS.length >= 1 << PAINT_BITS) throw new Error(`${PAINTS.length} paints`)
 
-/** GLSL the terrain's vertex stage declares. */
+/** GLSL the terrain's vertex stage declares, the floor's season's with it. */
 const VERTEX_PARS = /* glsl */ `
+${FLOOR_SEASON_PARS}
 attribute vec4 edges;
 attribute vec4 corners;
 flat varying vec3 vAcross;
@@ -97,11 +98,12 @@ flat varying vec2 vCorner;
 `
 
 /**
- * After the floor's season (`outOfLeaf`): what lies across the cell's edges, across its corners and whether the woods are out of leaf, and the cell's
+ * The floor's season (`outOfLeaf`), then what lies across the cell's edges, across its corners and whether the woods are out of leaf, and the cell's
  * south-west corner on the map, from the order `terrainChunk` writes a cell's six vertices in: south-west, south-east, north-east, then south-west,
  * north-east, north-west.
  */
 const VERTEX = /* glsl */ `
+${FLOOR_SEASON}
 {
   const vec4 bits = vec4(1.0, ${num(1 << PAINT_BITS)}, ${num(1 << (2 * PAINT_BITS))}, ${num(1 << (3 * PAINT_BITS))});
   vAcross = vec3(dot(edges, bits), dot(corners, bits), float(outOfLeaf));
