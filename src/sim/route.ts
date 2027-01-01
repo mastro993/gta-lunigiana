@@ -41,6 +41,7 @@ export {
   insideRailing,
   railingsOf,
   roadSide,
+  straightOn,
   walkPoint,
   walkSide,
 } from "./walk-line.ts"

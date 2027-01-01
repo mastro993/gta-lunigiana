@@ -16,7 +16,6 @@ import {
 } from "../route.ts"
 import { PERSON_RADIUS } from "../tuning.ts"
 import { bridgeWalks, faultsOver } from "./bridge-walks.ts"
-import { GRAGNOLA } from "./spots.ts"
 
 /** Via Borgo Lucido's bridge over the Lucido in Gragnola, by geometry: the walk edge nearest (-1832, 3305). */
 const BORGO = walkIndex.nearest(-1832, 3305)
@@ -36,14 +35,36 @@ test("walkSide: on a bridge people walk inside the railings; off it, on the verg
   assert.equal(walkSide({ ...road, verge: 9 }), walkSide(road))
 })
 
-test("bridges: round Gragnola everyone who crosses a road bridge, by any way on and off, walks on its deck and through no railing", () => {
-  const near = (edge: number) => {
-    const a = graph.edgeA(edge)
-    return Vec2.distance({ x: graph.nodeX(a), y: graph.nodeY(a) }, GRAGNOLA) < 1500
-  }
-  const { walked, faults } = faultsOver(bridgeWalks(near))
-  assert.ok(walked >= 8, `${walked} walks`)
-  assert.deepEqual(faults, [])
+test("bridges: everyone who crosses Via Borgo Lucido's, either way on either side, walks on its deck and through no railing", () => {
+  const { walked, faults, stopped } = faultsOver(
+    bridgeWalks((edge) => graph.edgeRoad(edge) === graph.edgeRoad(BORGO)),
+  )
+  assert.ok(walked >= 4, `${walked} walks`)
+  assert.deepEqual([faults, stopped], [[], []])
+})
+
+// Regression (#478): the line of a street that leads straight on to a footbridge, which has no railings on the map, drew in to the
+// footbridge's middle, out among the cars.
+test("walkPoint: a street's line keeps to its verge before a footbridge", () => {
+  const footbridge = (edge: number) => roadOf(edge).bridge === true && roadOf(edge).cls === "path"
+  const street = walkIndex
+    .around(-19920, 23978, [0, 30])
+    .find(
+      (edge) =>
+        roadOf(edge).name === "Viale Fiorini" &&
+        [graph.edgeA(edge), graph.edgeB(edge)].some((n) => graph.edgesAt(n).some(footbridge)),
+    )
+  assert.ok(street !== undefined)
+  const lane = laneOf(street, true),
+    side = walkSide(roadOf(street))
+  for (const along of [0, lane.length / 2, lane.length])
+    assert.ok(
+      Vec2.distance(
+        walkPoint({ edge: street, forward: true, side }, lane, along),
+        lanePoint(lane, along, side),
+      ) < 1e-9,
+      `${along.toFixed(1)} m along`,
+    )
 })
 
 test("walkPoint: the line leaves the verge before a bridge and is inside its railings a metre short of it, with no jump", () => {

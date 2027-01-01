@@ -178,7 +178,7 @@ test("perceive: a passer-by under the SR445's viaduct past the sag at its east e
         game = start(
           [],
           [
-            { x: spot.x + 40, y: spot.y + 40, angle: 0 },
+            { x: spot.x + 60, y: spot.y + 60, angle: 0 },
             {
               peds: [
                 pedestrian(

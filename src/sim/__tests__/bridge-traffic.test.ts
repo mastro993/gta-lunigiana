@@ -1,12 +1,15 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Ops, type Vec2 } from "@typeonce/ritmo-math"
+import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import { roadLevel } from "../map/ground.ts"
 import { graph } from "../map/index.ts"
+import { setTileSource, tileFromDisk } from "../map/source.ts"
+import { dropTile, residentTiles, STEP_REACH, tilesOver } from "../map/tiles.ts"
 import { laneOf, lanePoint, laneSide, roadOf, type Step, walkIndex, walkSide } from "../route.ts"
 import { pedestrian, trafficCar } from "../spawning.ts"
+import { roundWalkers } from "../systems/giving-room.ts"
 import { LOOK, rolling, start, straightOn } from "../testing.ts"
 import { PERSON_RADIUS } from "../tuning.ts"
 import { VEHICLES } from "../vehicles.ts"
@@ -14,29 +17,25 @@ import { VEHICLES } from "../vehicles.ts"
 /** The player out of the way: on foot, 45 m off the middle of `edge`. */
 const aside = (edge: number) => ({ ...lanePoint(laneOf(edge, true), 0, 45), angle: 0 })
 
-/** A walker `side` m off the middle and `along` m down `step`, on their way. */
-const walker = (step: Step, along: number, side: number) => {
+/** Where something stands `along` m down `step` and `side` m right of its middle, heading down it. */
+const lanePose = (step: Step, along: number, side: number) => {
   const lane = laneOf(step.edge, step.forward)
-  return pedestrian(
+  return { ...lanePoint(lane, along, side), angle: Ops.atan2(lane.dy, lane.dx) }
+}
+
+/** A walker `side` m off the middle and `along` m down `step`, on their way. */
+const walker = (step: Step, along: number, side: number) =>
+  pedestrian(
     LOOK,
-    { ...lanePoint(lane, along, side), angle: Ops.atan2(lane.dy, lane.dx) },
+    lanePose(step, along, side),
     { ...step, side },
     { mood: "walk", until: 0, fx: 0, fy: 0 },
   )
-}
 
 /** A Panda in the traffic at the start of `step`, doing `speed` m/s, `next` its way on. */
 const panda = (step: Step, next: Step, speed: number) => {
-  const lane = laneOf(step.edge, step.forward),
-    side = laneSide(step, "panda")
-  return trafficCar(
-    "panda",
-    0xb8312b,
-    { ...lanePoint(lane, 0, side), angle: Ops.atan2(lane.dy, lane.dx) },
-    speed,
-    { ...step, side },
-    next,
-  )
+  const side = laneSide(step, "panda")
+  return trafficCar("panda", 0xb8312b, lanePose(step, 0, side), speed, { ...step, side }, next)
 }
 
 // Regression (#478): walking inside the railing of a bridge 5.2 m wide, someone held the cars behind them to their own pace to its
@@ -66,6 +65,124 @@ test("bridges: on a 5 m wide one a car goes round someone walking ahead of it, w
     heard.impacts.filter((i) => i.hit === "person"),
     [],
   )
+})
+
+// Regression (#478): a driver beside someone on a bridge read the level of every vehicle facing the other way, wherever it stood, and
+// the game stopped ("map tile -2_0 not loaded") where the browser had not loaded its tile. Node would read it from disk.
+test("bridges: a car going round someone reads no tile past the ones the host keeps, whatever faces it far away", () => {
+  const edge = walkIndex.nearest(4798.9, 3531.6),
+    on = { edge, forward: true },
+    next = straightOn(on),
+    player = aside(edge),
+    { angle } = lanePose(on, 0, 0)
+  const far = { x: -412, y: 438, angle: angle + Math.PI }
+  assert.ok(Vec2.distance(far, player) > 2 * STEP_REACH)
+  const { run, world } = start(
+    [],
+    [
+      player,
+      {
+        cars: [rolling("panda", far, 0, 0)],
+        peds: [walker(next, 1, walkSide(roadOf(edge)))],
+        traffic: [panda(on, next, 6)],
+      },
+    ],
+    { alone: true },
+  )
+  run(1)
+  const kept = new Set(
+    tilesOver(
+      player.x - STEP_REACH,
+      player.y - STEP_REACH,
+      player.x + STEP_REACH,
+      player.y + STEP_REACH,
+    ),
+  )
+  for (const key of residentTiles()) if (!kept.has(key)) dropTile(key)
+  setTileSource((key) => (kept.has(key) ? tileFromDisk(key) : assert.fail(`tile ${key} read`)))
+  try {
+    run(60 * 5)
+  } finally {
+    setTileSource(tileFromDisk)
+  }
+  assert.equal(world().vehicles.length, 2)
+})
+
+// Regression (#478): a driver looked for oncoming cars no farther than the end of its next edge, 25 m, and pulled out into them.
+test("bridges: on a 5 m wide one a car waits behind someone while another comes the other way near the middle, from 50 m off", () => {
+  const edge = walkIndex.nearest(4798.9, 3531.6),
+    on = { edge, forward: true },
+    next = straightOn(on),
+    lane = laneOf(edge, true),
+    person = { x: 0, y: 0, angle: 0, long: PERSON_RADIUS, wide: PERSON_RADIUS, movesOn: true },
+    half = { long: VEHICLES.panda.length / 2, wide: VEHICLES.panda.width / 2 },
+    level = (p: Vec2.Vec2, e: number) => roadLevel(graph.edgeRoad(e), p.x, p.y)!
+  // Down the road the driver sees, `m` m from it: a car coming the other way, 0.5 m to its side of the middle as it goes round someone itself.
+  const coming = (m: number) => {
+    let step = on,
+      left = m
+    while (left > laneOf(step.edge, step.forward).length) {
+      left -= laneOf(step.edge, step.forward).length
+      step = straightOn(step)
+    }
+    const pose = lanePose(step, left, -0.5)
+    return { ...pose, ...half, angle: pose.angle + Math.PI, level: level(pose, step.edge) }
+  }
+  const side = laneSide(on, "panda"),
+    at = lanePoint(lane, 0, side),
+    ahead = lanePoint(lane, 10, walkSide(roadOf(edge))),
+    round = (vehicles: ReadonlyArray<ReturnType<typeof coming>>) =>
+      roundWalkers(
+        { ...at, ...half, side, along: 0 },
+        on,
+        next,
+        30,
+        [{ ...person, ...ahead, level: level(ahead, edge) }],
+        vehicles,
+      )
+  assert.ok((round([])?.most ?? side) < side, "nobody coming: nearer the middle")
+  for (const m of [15, 25, 35, 45]) assert.equal(round([coming(m)]), undefined, `${m} m off`)
+  assert.deepEqual(
+    round([{ ...coming(35), angle: lanePose(on, 0, 0).angle }]),
+    round([]),
+    "going its way",
+  )
+})
+
+// Regression (#478): past the joint of two edges the driver no longer saw who it was passing, and swung back at them.
+test("bridges: a car keeps its line until its tail is past someone, over the joint of two edges too", () => {
+  const edge = walkIndex.nearest(4798.9, 3531.6),
+    on = { edge, forward: true },
+    next = straightOn(on),
+    lane = laneOf(next.edge, next.forward),
+    side = laneSide(next, "panda"),
+    before = lanePoint(laneOf(edge, true), laneOf(edge, true).length - 1, walkSide(roadOf(edge)))
+  const round = (along: number) =>
+    roundWalkers(
+      {
+        ...lanePoint(lane, along, side),
+        long: VEHICLES.panda.length / 2,
+        wide: VEHICLES.panda.width / 2,
+        side,
+        along,
+      },
+      next,
+      straightOn(next),
+      30,
+      [
+        {
+          ...before,
+          angle: 0,
+          long: PERSON_RADIUS,
+          wide: PERSON_RADIUS,
+          movesOn: true,
+          level: roadLevel(graph.edgeRoad(edge), before.x, before.y)!,
+        },
+      ],
+      [],
+    )
+  assert.ok((round(0.5)?.most ?? side) < side, "beside them")
+  assert.equal(round(6), undefined, "past them")
 })
 
 // Regression (#478): on a bridge with little more than a car's width between the railings they ran along it from every car.

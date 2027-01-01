@@ -72,7 +72,7 @@ it (issue #478; before, they kept to the verge, 0.4 m past the edge of the deck 
   grown-up's shoulder, 0.27 m, clears the railing, whose inner face is drawn 0.075 m past that edge.
   On the ways straight on to a bridge it draws in by 0.35 m a metre (`EASE`) and is inside 1 m before
   the railing begins (`EVEN`); past the bridge it runs out again as gently. Paths, steps and tracks keep to
-  their middle, on a bridge too.
+  their middle, on a bridge too, and a street that leads on to a footbridge keeps its verge.
 - **Round the railing's end.** Coming onto a bridge from the side or leaving it round a corner, a
   walker takes the parapets the map holds for the cars (`railingsNear`) as walls in its choice of a
   way ahead, and where its line runs on the other side of one it goes back to the bridge's end

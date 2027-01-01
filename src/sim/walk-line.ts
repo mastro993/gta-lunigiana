@@ -44,14 +44,17 @@ export const walkSide = (road: RoadInfo): number => {
   return road.bridge === true ? Math.min(verge, roadSide(road)) : verge
 }
 
-/** The walk edge that leads straightest on past the end of `step`, if one does. */
-const straightOn = ({ edge, forward }: Step): Step | undefined => {
+/** The edge, of those `allowed` holds, that leads straightest on past the end of `step`, if one does. */
+export const straightOn = (
+  { edge, forward }: Step,
+  allowed: (edge: number) => boolean,
+): Step | undefined => {
   const lane = laneOf(edge, forward),
     node = forward ? graph.edgeB(edge) : graph.edgeA(edge)
   let best: Step | undefined,
     most = STRAIGHT
   for (const e of graph.edgesAt(node)) {
-    if (e === edge || !isWalkEdge(e)) continue
+    if (e === edge || !allowed(e)) continue
     const way = { edge: e, forward: graph.edgeA(e) === node },
       on = laneOf(e, way.forward),
       along = lane.dx * on.dx + lane.dy * on.dy
@@ -60,13 +63,18 @@ const straightOn = ({ edge, forward }: Step): Step | undefined => {
   return best
 }
 
-/** How far off the middle the line may be at the end of `step`, m, for a bridge straight on from it; `Infinity` with none near. */
+/** Whether `edge` is a bridge with railings: a road's or a track's, which the map walls for the cars (src/tools/parapets.ts). */
+const isRailed = (edge: number): boolean => {
+  const road = roadOf(edge)
+  return road.bridge === true && isDrivable(roadClassOf(road))
+}
+
+/** How far off the middle the line may be at the end of `step`, m, for a railed bridge straight on from it; `Infinity` with none near. */
 const limitAt = (step: Step, hops = HOPS): number => {
-  const on = straightOn(step)
+  const on = straightOn(step, isWalkEdge)
   if (on === undefined) return Infinity
-  const road = roadOf(on.edge)
-  return road.bridge === true
-    ? walkSide(road)
+  return isRailed(on.edge)
+    ? walkSide(roadOf(on.edge))
     : hops === 0
       ? Infinity
       : limitAt(on, hops - 1) + EASE * graph.edgeLength(on.edge)
@@ -78,12 +86,6 @@ const limitOf = (step: Step): number => {
   const k = stepKey(step)
   if (Number.isNaN(limits[k]!)) limits[k] = limitAt(step)
   return limits[k]!
-}
-
-/** Whether `edge` is a bridge with railings: a road's or a track's, which the map walls for the cars (src/tools/parapets.ts). */
-const isRailed = (edge: number): boolean => {
-  const road = roadOf(edge)
-  return road.bridge === true && isDrivable(roadClassOf(road))
 }
 
 /** How far past a bridge's carriageway the line of its railing stands, m: `PARAPET` in src/tools/parapets.ts, and `SET` either way for the map's rounding. */

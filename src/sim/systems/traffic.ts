@@ -62,7 +62,7 @@ import { weatherFactor } from "../tyres.ts"
 import { LANE_CLASS_SPECS, perLaneClass, VEHICLES } from "../vehicles.ts"
 import { aimAlong, NEAREST } from "./aim.ts"
 import { comfortSpeed, leans } from "./comfort.ts"
-import { roomFor } from "./giving-room.ts"
+import { roundWalkers } from "./giving-room.ts"
 import { steerLimit } from "./physics.ts"
 import { inReach, playerPose } from "./reach.ts"
 import {
@@ -589,14 +589,13 @@ export const TrafficAI = Game.System(
         nextSide = laneSide(onward, model),
         range = coneRange(speed, grip, spec.brakes.decel)
       // Nearer the middle round someone walking along a bridge.
-      const onLevel = (o: { readonly level: Level }) => onOneLevel(ground, o.level, pose)
-      const round = roomFor(
-        { long: spec.length / 2, wide: spec.width / 2, side: route.side, along },
+      const round = roundWalkers(
+        { ...pose, long: spec.length / 2, wide: spec.width / 2, side: route.side, along },
         route,
         onward,
         range,
-        walkers.filter((o) => o.movesOn && Vec2.distance(o, pose) < range && onLevel(o)),
-        () => occupants.filter((o) => Ops.cos(o.angle - pose.angle) < -TOWARD && onLevel(o)),
+        walkers,
+        occupants,
       )
       const onLane = (at: number) =>
         at <= lane.length || (canTurn && pilot.next === route.edge)

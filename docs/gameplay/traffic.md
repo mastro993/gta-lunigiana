@@ -137,17 +137,18 @@ the steep village streets at walking pace.
 
 People cross a bridge inside its railings ([On a bridge](people.md#on-a-bridge)), which on one under
 about 7 m wide leaves a car's lane less than its braking cone's clearance. A driver on a bridge or
-within 30 m of one goes round them nearer the middle (`roomFor` in `src/sim/systems/giving-room.ts`): it
+within 30 m of one goes round them nearer the middle (`roundWalkers` in `src/sim/systems/giving-room.ts`): it
 leaves them 0.55 m, body to body (`ROOMY`), or less on a narrower bridge, down to 0.25 m (`TIGHT`), and
-passes at 2.7 m/s (`CREEP`) where it leaves them under 0.5 m, so they neither jump aside nor are knocked down. It
-never crosses the middle, and waits behind them on its own lane while something coming the other way
-within 50 m would pass under 0.25 m from it. Round people on an ordinary road it keeps its lane.
+passes at 2.7 m/s (`CREEP`) where it leaves them under 0.5 m, so they neither jump aside nor are knocked down. Its
+middle never crosses the road's, and it waits behind them on its own lane while something coming the other way
+within 50 m, along the ways straight on from its next one (`LOOK`), would pass under 0.25 m from it. It goes
+round an animal and the player on foot the same way. Farther than 30 m from a bridge it keeps its lane.
 
 Without it, one walker held the cars behind them for a bridge's length: 70 s on the 97 m of the 5 m wide
 way 85958233, and no wait now (four Pandas behind a walker). With every car's lane moved in on a bridge
 instead, cars meeting there braked for each other and more people were hit. Over 63 bridges of every
-width, four walkers and four Pandas on each for a minute, on three seeds, 15 people are hit and 52 run, for
-14 and 90 when people walked outside the railings; a bridge's longest wait is 14.3 s on average, for 12.2.
+width, four walkers and four Pandas on each for a minute, on three seeds, 11 people are hit and 32 run, for
+14 and 90 when people walked outside the railings; a bridge's longest wait is 13.3 s on average, for 12.2.
 
 ## Leaning
 
