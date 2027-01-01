@@ -23,7 +23,7 @@ import {
 } from "./lab-rows.ts"
 import type { Situation } from "./speech/types.ts"
 import { VALLEY_GUSTS } from "./synth/nature.ts"
-import type { Continuous, OneShot, Surface } from "./types.ts"
+import type { Continuous, OneShot, Surface, TrainTone } from "./types.ts"
 
 type Crash = Extract<OneShot, { readonly kind: "crash" }>
 type WaterBody = Extract<Continuous, { readonly kind: "water" }>["body"]
@@ -44,6 +44,7 @@ export const OPTIONS: Readonly<Record<string, ReadonlyArray<string>>> = {
   "engine.model": [...VEHICLE_MODELS, ...TRAIN_MODELS],
   surface: SURFACES,
   material: MATERIALS,
+  tone: Object.keys({ high: 0, low: 0 } satisfies Record<TrainTone, 0>),
   contact: Object.keys({ swing: 0, hit: 0, block: 0 } satisfies Record<MeleeContact, 0>),
   zone: ZONES,
   struck: ZONES,
@@ -149,7 +150,7 @@ export const HELD = {
   brakes: { kind: "brakes", speed: 1, brake: 0.6 },
   curveSqueal: { kind: "curveSqueal", radius: 220, speed: 15, wet: 0 },
   plBell: { kind: "plBell", variant: 0.5 },
-  trainHorn: { kind: "trainHorn" },
+  trainHorn: { kind: "trainHorn", tone: "high" },
 } as const satisfies {
   readonly [K in Continuous["kind"]]: Extract<HeldForm, { readonly kind: K }>
 }

@@ -2,11 +2,12 @@
  * Mobile mode's controls (markup in index.html, layout in hud.css). On foot, a stick appears under
  * a thumb on the left half of the screen and walks the way it leans, any direction, slowly when
  * pushed lightly. Driving, buttons take its place: ◀ ▶ on the left steer, Gas and Brake on the
- * right; in a train, which has no steering, ◀ ▶ hide. Every action has a button, shown in the mode
- * it works in. They are one of the devices `mergeControls` (`src/sim/controls.ts`) merges. Ritmo's
- * `Touch` tracks the fingers; its zones are read from the drawn controls, so they always match, and
- * a control the mode or the vehicle hides is `null`, so Touch lets go of it under a thumb that
- * stays down (the stick on getting in, ◀ on getting out, ◀ ▶ on boarding a train).
+ * right; in a train, which has no steering, its horn's low tone takes their place. Every action has
+ * a button, shown in the mode it works in. They are one of the devices `mergeControls`
+ * (`src/sim/controls.ts`) merges. Ritmo's `Touch` tracks the fingers; its zones are read from the
+ * drawn controls, so they always match, and a control the mode or the vehicle hides is `null`, so
+ * Touch lets go of it under a thumb that stays down (the stick on getting in, ◀ on getting out,
+ * ◀ ▶ on boarding a train).
  *
  * @module hud/touch
  */

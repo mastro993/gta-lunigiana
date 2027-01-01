@@ -8,7 +8,7 @@
  * road, not the deck); the animals, on theirs too; every
  * train, car by car, and the level crossings' bells (./rail.ts); the Impact, Honk, AirBrake, Cry,
  * Explosion, Lightning and Whistle events since the last frame, each impact with the bodies it struck, those
- * with trains rewritten as steel; the horn key; the game clock's day, time and sun, a copy of the
+ * with trains rewritten as steel; the horn keys; the game clock's day, time and sun, a copy of the
  * weather, and what the rivers carry) and hands it to the `Audio` service.
  * No acoustics here: the director behind the service decides what is loud enough and where it sits,
  * and works out the weather at the ears.
@@ -200,7 +200,8 @@ const Hear = Game.System(
       motion = me.motion.get()
     const driving = me.driving.value()
     const car = driving === undefined ? undefined : Game.Entity.id(driving.vehicle)
-    const { step } = resources.time.get()
+    const { step } = resources.time.get(),
+      { horn, lowHorn } = resources.input.get().actions
     // Each car's wheels sliding since the last frame: the most past grip, the fastest, and the surface under the one furthest past.
     const skids = new Map<number, Skidding>()
     for (const skid of events.skids.all()) {
@@ -425,7 +426,8 @@ const Hear = Game.System(
       crossings: heardCrossings(resources.crossings.get(), step),
       fires: heardFires(resources.fire.get(), step),
       happenings,
-      horn: resources.input.get().actions.horn.held,
+      horn: horn.held,
+      lowHorn: lowHorn.held,
       sky: skyAt(resources.clock.get().seconds),
       weather: { ...resources.weather.get() },
       discharge: specificDischarge(resources.rivers.get(), FLOW),

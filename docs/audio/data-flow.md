@@ -15,7 +15,7 @@ Explode ───────────────Explosion───┤
 TrainAI ─────────────────Whistle───┤
 components, Time, GameClock,       │
 LevelCrossings, Weather, Rivers,   │
-Input (horn) ──────────────────────┴─► audio schedule (Lunigiana/Hear) ──Heard──► director
+Input (horn, lowHorn) ─────────────┴─► audio schedule (Lunigiana/Hear) ──Heard──► director
                                                                                      │
                                  hold / play / stop / flush, each with a Placement   │
                                                                                      ▼
@@ -86,7 +86,7 @@ Input (horn) ──────────────────────�
      its nose: once, 30 m before it enters a tunnel 200 m long or more, or, `urgent`, while it is
      held by something on the track: on taking the hold and every 2 s after, however often it is
      held again, so no two alarms (1.6 s each) overlap ([gameplay.md](../gameplay/trains.md)).
-   - The `horn` binding (H) is read only by the audio schedule.
+   - The `horn` (H) and `lowHorn` (N) bindings are read only by the audio schedule.
 
    Events are not saved: snapshots hold components and resources only. `CrashDamage`, `Perceive` and
    `Startle` read each `Impact`, and `Perceive` and `Animals` each `Honk` and `Whistle`, in the step
@@ -164,7 +164,7 @@ Input (horn) ──────────────────────�
      hits (two trains meeting, a hit for each; its buffer stop) are `wall` hits of a heavy steel
      body (the truck's, on the train's front or rear by the nearer end) on steel; a person or an
      animal it strikes is a hit with no `body` (the director never reads one there);
-   - `horn`: whether the horn key is held;
+   - `horn` and `lowHorn`: whether the horn key and the train horn's low tone key are held;
    - `sky` (`skyAt` from the `GameClock`): the game time in Unix UTC seconds, the Rome calendar day
      (days since 1 January 1970 there), the hour and minute there, and the sun's elevation over the
      map in degrees;

@@ -4,8 +4,8 @@
  * with the clacks of its axles over the switches (places/track.ts), its brakes squealing to a stand
  * and their air venting as they release from holding it, from the same place; its wheels squealing
  * round a tight curve on dry rail, from the bogie on it nearest the ears; the player's horn
- * from the cab (H) and the AI drivers' (the sim's `Whistle`). What sounds in a tunnel is heard out
- * of the mouth losing least on the way to the ears (./ways.ts): a power pack, a horn, and each
+ * from the cab (H its high tone, N its low one) and the AI drivers' (the sim's `Whistle`). What
+ * sounds in a tunnel is heard out of the mouth losing least on the way to the ears (./ways.ts): a power pack, a horn, and each
  * car's own length of the rolling, which with the cars in the open is one voice, their sound summed
  * at the ears, so the level runs on as the cars pass a mouth. The player's own train is heard from
  * its cab as a car's own engine is from its seat (`OWN_TRAIN_DB`): from where each source is,
@@ -373,10 +373,12 @@ export const makeRail = () => {
         }
         // The player's horn, on the active cab's roof: through the cab, as a car's horn is heard from its seat.
         const cab = cars[0]
-        if (train.mine && heard.horn && cab !== undefined)
+        // Its lever gives one tone at a time: the high one while both keys are held.
+        const tone = heard.horn ? "high" : heard.lowHorn ? "low" : undefined
+        if (train.mine && tone !== undefined && cab !== undefined)
           frame.hold(
-            `trainHorn:${train.id}`,
-            { kind: "trainHorn" },
+            `trainHorn:${train.id}:${tone}`,
+            { kind: "trainHorn", tone },
             frame.path(
               undefined,
               { ...endOf(cab, 1), z: cab.z + OVER_RAIL.horn, ...velocityOf(train, cab) },

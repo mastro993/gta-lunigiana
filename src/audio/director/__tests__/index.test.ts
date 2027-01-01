@@ -834,7 +834,7 @@ test("the listener's own siren sounds the same in the air as on the ground: the 
   )
 })
 
-test("in the Carabinieri car a horn press toggles the siren; in the Panda the horn sounds while the key is held", () => {
+test("in the Carabinieri car a horn press toggles the siren; in the Panda the horn sounds while the key is held; a train's low horn key does nothing in either", () => {
   const director = rig()
   const giulia = (horn: boolean) =>
     director.hear(
@@ -856,6 +856,15 @@ test("in the Carabinieri car a horn press toggles the siren; in the Panda the ho
     horns.map((at) => at !== undefined),
     [false, true, true, false],
   )
+  for (const model of ["carabinieri", "panda"] as const) {
+    const low = rig()
+    low.hear(world(MEADOW, { vehicles: [car(9, model, MEADOW, { mine: true })], lowHorn: true }, 9))
+    assert.deepEqual(
+      [...low.held().keys()].filter((key) => /horn|siren/i.test(key)),
+      [],
+      model,
+    )
+  }
   // The horn sits in the grille, outside the cabin: the driver hears it through the whole body.
   assert.equal(horns[1]!.cutoff, CABIN.panda.cutoff)
 })

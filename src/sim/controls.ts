@@ -27,6 +27,8 @@ const DECLARED = Controls.actions({
     "turnRight",
     // Only the audio host hears it: no gameplay effect.
     "horn",
+    // And this one only in a train's cab.
+    "lowHorn",
   ],
   vectors: ["move"],
 })
@@ -59,6 +61,7 @@ export const keyBindings = {
   turnLeft: [Keyboard.code("KeyQ")],
   turnRight: [Keyboard.code("KeyE")],
   horn: [Keyboard.code("KeyH")],
+  lowHorn: [Keyboard.code("KeyN")],
 } as const
 
 /**
@@ -79,6 +82,7 @@ export const padBindings = {
   turnLeft: ["dpadLeft"],
   turnRight: ["dpadRight"],
   horn: ["leftStick"],
+  lowHorn: ["rightStick"],
 } as const
 
 /** The touch screen's controls: a stick that walks and a button for every action. */

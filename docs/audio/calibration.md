@@ -45,8 +45,8 @@
   at 8 dB a long blast was ducked 2.1 dB centred and 3.1 dB at the widest pan, the alarm 3.3 and
   4.4 dB, for 1.3–1.6 s; at 2 dB, 0.6 and 0.1 dB, the alarm 0.8 and 0.3 dB, the output peaking at
   −8.8 to −4.7 dBFS. The player's own horn and siren and a train cab's horn at 2 dB, as thunder,
-  since they last as long as H is held: through the cabin a closed car's horn would play 4.4 dB
-  over gain 1, the Ape's 20.4, the tractor's 16.4, the siren 3.0 and the cab's horn 8.3, louder
+  since they last as long as H (or a train's N) is held: through the cabin a closed car's horn would
+  play 4.4 dB over gain 1, the Ape's 20.4, the tractor's 16.4, the siren 3.0 and the cab's horn 8.3, louder
   than an AI train's honk beside the train. Held through the mixer in headless Edge (the
   limiter's `reduction` read every 128 samples, its mean over 3 s), the limiter took nothing of a
   closed car's horn or the siren alone, 11.3 dB of the Ape's and 8.1 of the tractor's, and 0.3–1.0
@@ -100,8 +100,10 @@ its own place in the loop and its gate, 0.78–0.84 (−10.3 to −18.7, as much
 shuts), round a 280 m one 0.39–0.41 (−15.8 to −17.2): it is set to the A-weighted level of the
 single tone it replaced, which peaked at 0.39–0.49, its clicks rounded off at 2.5 times its RMS,
 and "Render all" flags none of its rows; the bell 0.50 (−28.8, its centroid 4.5 kHz); the player's horn
-0.466 (−13.8) and an AI train's long blast 0.466, its alarm 0.569 (the low blast's attack over the
-high one's release). The car horns peak at 0.498–0.503: the Panda 0.499, the Giulia 0.502, the
+0.466 (−13.8) at its high tone and 0.572 (−14.7) at its low one, both on one gain, and an AI train's
+long blast 0.466, its alarm 0.569 (its low blasts). Through the cab at the 2 dB cap the low tone plays
+1.8 dB(A) under the high one, and the limiter takes none of either (peaks −10.4 and −12.6 dBFS out).
+The car horns peak at 0.498–0.503: the Panda 0.499, the Giulia 0.502, the
 Grande Punto 0.500 and the Tipo SW 0.503 on the Giulia's gain, the 500 0.499 and the Duster 0.498
 once their gains, first set as the Panda's (0.2) and the Giulia's (0.112), peaked at 0.452 and
 0.531 and were scaled to 0.221 and 0.105. The Ducato's pair (280 + 350 Hz) first peaked at 0.274 on

@@ -34,8 +34,8 @@ down away from it; against the motion either brakes, up to the full service brak
 down backs the train up, no faster than 30 km/h (`REVERSE_MAX`: its power cuts out past it and
 the train's SCMT brakes it, down a grade too); Space is the emergency brake; left and right do
 nothing, so on a touch screen ◀ ▶ hide in a train; H is the horn key, as in a car,
-sounding the train horn's high tone. With no key held the train coasts, and below 0.5 m/s its brakes
-hold it.
+sounding the train horn's high tone, and N sounds its low one. With no key held the train coasts, and
+below 0.5 m/s its brakes hold it.
 
 ### Riding
 

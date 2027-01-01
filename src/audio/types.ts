@@ -3,7 +3,7 @@
  *
  * - `Heard`: what the world sounds like this frame, as plain data. The audio schedule reads it
  *   from the simulation (components, the level crossings, the `Impact`, `Skid`, `Honk`, `AirBrake`,
- *   `Cry`, `Explosion`, `Lightning` and `Whistle` events, the horn key, the game clock and the weather) and
+ *   `Cry`, `Explosion`, `Lightning` and `Whistle` events, the horn keys, the game clock and the weather) and
  *   hands it to the `Audio` service once per animation frame.
  * - The director (pure TypeScript, tested in Node) turns `Heard` into sound requests: continuous
  *   voices it holds frame after frame (`Continuous`) and one-shots (`OneShot`), each with a
@@ -39,6 +39,8 @@ export type { Surface }
 export type EngineModel = VehicleModel | TrainModel
 /** A model the listener can sit in, behind its cabin: a vehicle, or a train's cab. */
 export type CabinModel = VehicleModel | TrainModel
+/** A train's horn's tones: one horn each, sounded one at a time. */
+export type TrainTone = "high" | "low"
 
 /** What a vehicle hit, by how it sounds: masonry (rendered houses), stone (rubble stone, dry-stone walls,
  *  churches, ruins), sheet (metal-clad industrial walls), glass (greenhouses), rail (steel W-beam guard rail),
@@ -309,6 +311,8 @@ export interface Heard {
   readonly happenings: ReadonlyArray<Happening>
   /** The player holds the horn key (it sounds only from the driver's seat or a train's cab). */
   readonly horn: boolean
+  /** The player holds the key of a train horn's low tone (it sounds only from a train's cab). */
+  readonly lowHorn: boolean
   readonly sky: HeardSky
   /** The weather over the map (a copy of the sim's `Weather`): the director works out what it is at the ears. */
   readonly weather: WeatherValue
@@ -420,8 +424,8 @@ export type Continuous =
     }
   /** A level crossing's bell (*campana*): one stroke every 1.287 s while it rings; `variant` 0…1: which box's unit (0.5 the measured one). */
   | { readonly kind: "plBell"; readonly variant: number }
-  /** A train's horn held from its cab (the player's H): the EN 15153-2 high tone. */
-  | { readonly kind: "trainHorn" }
+  /** A train's horn held from its cab: the high tone (the player's H) or the low one (their N). */
+  | { readonly kind: "trainHorn"; readonly tone: TrainTone }
 
 /** One-shot sounds: played once, at a placement, possibly delayed (sound travelling, echoes). */
 export type OneShot =
