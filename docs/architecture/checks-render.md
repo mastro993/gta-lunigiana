@@ -287,7 +287,8 @@
   colours), `material-code.long-test.ts` (with every colour of the palette changed, each face round Equi
   Terme keeps its material code), `plan-handover.test.ts` (a plan a host made is taken by the one `World` that asks),
   `chunk-tile-spots.test.ts` (every spot of the chunk-tile map checks belongs to one slice's
-  file), `src/render/sky/__tests__/` `light`, `post`, `border` (a ragged
+  file), `own-beam.test.ts` (no vehicle's or train's headlight beam lights its own body from close
+  by, level or pitched 0.25 rad either way), `src/render/sky/__tests__/` `light`, `post`, `border` (a ragged
   border within 1 m of the cells' edge and not straight for 2 m, which covers it parts, the shader
   against `borderSide`), `detail` (a pattern for
   each material code, reading neither the clock nor the light), `lamps`, `lamp-field`, `night-lights`,

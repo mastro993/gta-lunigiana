@@ -85,9 +85,9 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
   (`SyncVehicles` hides a charred shell's), with its brake lamps and a traffic car's indicators
   ([Vehicle lamps](render-sky.md#vehicle-lamps)), and every train's,
   on with an AI driver or the player at the controls, off when left; and it hands the sky the cars
-  and trains whose lamps are on, for the headlight beams. A train's beam starts at its leading nose
-  (handed `HEAD.ahead`, 2 m, behind it, and `HEAD.rise` under its head lamps) with the train's
-  entity id, and the player's takes the driven slot. They are handed after `sky.sky()`, which
+  and trains whose lamps are on, for the headlight beams: each with its
+  entity id, its heading and pitch and where its beam starts
+  ([The headlight pool](render-sky.md#the-headlight-pool)); the player's takes the driven slot. They are handed after `sky.sky()`, which
   empties the sky's list of lit cars.
 - `FollowPlayer`, after the placing systems, hands the see-through cut (the `Cut` service,
   [See-through cut](render-cut.md)) the player as drawn: on foot their figure's feet and height
