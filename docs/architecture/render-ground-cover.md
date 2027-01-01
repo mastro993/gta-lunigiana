@@ -75,7 +75,7 @@ the meadow 2.6 ms a frame (2.9 before) and 11.5 ms with the CPU slowed 4 times (
 station 2.0 ms (2.0) and 8.9 ms (8.3), turning there 2.2 ms (2.4) and 10.0 ms (11.5). Meshes of
 64 m blocks, measured beside it, took more draws than whole chunks and longer than both: 3.3 ms
 at the meadow, 14.8 ms slowed. Ordering the spots makes a lay longer: 0.76–0.84 ms a chunk on
-average against 0.61–0.77 on that machine (Node, the 992 chunks below, two runs of five passes
+average against 0.61–0.77 on that machine (Node, the 992 chunks of the four tiles by Monzone, two runs of five passes
 each, in turns), and 2.0–2.3 ms against 1.4–3.8 at the 99th percentile. The heap after GC at the
 start reads 129–131 MB (128–130; production builds, desktop, three loads of each in turns).
 
@@ -125,16 +125,12 @@ chunk dropped drops its cover; a lost WebGL context drops both, and they build a
 
 ## Cost
 
-Growing by the drawn side (2027-01-01, Node on an 8-core desktop, 45 chunks round five spots, in
-turns with the build before it) takes a lay from a median of 0.43–0.46 ms to 0.79 ms, and the
-slowest of them from 0.65 to 1.28 ms. The figures below come from before it.
+**Cost.** Laying a chunk's cover (`layCover`) takes a median of 0.79 ms and 1.28 ms at the slowest,
+growing by the drawn side; by the cell's own cover it took 0.43–0.46 and 0.65 ms (2027-01-01, Node on
+an 8-core desktop, 45 chunks round five spots, both builds in turns). A frame that lays the slowest
+can run that far past what its builds left of the 4 ms.
 
-**Cost** (2026-12-19, headless Chrome 159 with ANGLE Metal on an M4 Pro). Laying a chunk's cover
-(`chunkCover`: its blockers, the lay and its meshes) over the 992 chunks the four tiles by
-Monzone own, 1,205,635 spots, takes 0.33–0.36 ms on average, 0.77–0.90 ms at the 99th
-percentile (1.28 ms in one pass of the ten) and 3.3–4.2 ms at most (Node, two runs of five
-passes, after the review's fixes added the platforms and the face's east part), so a frame that
-lays the slowest can run that far past what its builds left of the 4 ms. At a meadow by Monzone
+The rest was measured on 2026-12-19 (headless Chrome 159 with ANGLE Metal on an M4 Pro). At a meadow by Monzone
 (-194, 617) on 10 May at High, the 27 chunks in memory lay 73 meshes and 79,536 tufts, flowers
 and stones; behind the settings three draws 14 more geometries with the cover on, and the heap
 after GC reads 1.2 MB more (the meshes not yet drawn keep their instances until three uploads
