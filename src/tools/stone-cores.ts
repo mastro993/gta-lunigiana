@@ -149,10 +149,10 @@ export const STONE_CORES: ReadonlyArray<readonly [number, number, number]> = [
   // Sarzana, Ponzano Superiore, Falcinello, Trebiano and Bolano only rt_ofc.10k78 (1978, CC BY),
   // which shows the old fabric but is misregistered on the hills, so the line is the buildings'; no
   // RT photo reaches Vezzano or Arcola, traced on the NC5 footprints and OSM alone (Regione
-  // Liguria's copies of AGEA's photos name no licence and were not used; AGEA's own 2022 copy is
-  // CC BY 4.0). Sarzana's walled town runs from Porta Parma to Porta Romana and the Fortezza
-  // Firmafede (OSM's gates and outline), inside the streets named after its bastions and the squares
-  // on its walls and moats (Piazza San Giorgio, Piazza Cesare Battisti). Caprigliola's, Trebiano's, Bolano's and Bibola's discs hold most of
+  // Liguria's copies of AGEA's photos name no licence and were not used). Sarzana's walled town runs from
+  // Porta Parma to Porta Romana and the Fortezza Firmafede (OSM's gates and outline), inside the
+  // streets named after its bastions and the squares on its walls and moats (Piazza San Giorgio,
+  // Piazza Cesare Battisti). Caprigliola's, Trebiano's, Bolano's and Bibola's discs hold most of
   // their hamlet, which carries stone (HAMLET); Ponzano Superiore's (71 of 135, grown the least, 5
   // m) and Falcinello's (73 of 136, grown 20 m: 15 m, the least, carries 70, so a rebuild that
   // flipped two would lose it) only once grown. Albiano Magra's old village is round San Martino,
@@ -366,7 +366,7 @@ export const STONE_CORES: ReadonlyArray<readonly [number, number, number]> = [
   // then, and Ameglia's on rt_ofc.10k54 (1954, IGM-RT, CC BY), whose flight shows the ring of the
   // castle hill. Montemarcello's lies in the white of that flight's edge (it stops 50 m north of the
   // lanes): its outline is the NC5's and OSM's alone. Regione Liguria's copies of AGEA's
-  // photos name no licence and were not used (AGEA's own 2022 copy is CC BY 4.0).
+  // photos name no licence: none was used.
   [-13145, -12840, 55], // Montemarcello, the lanes' north half, up to the village's north arc
   [-13135, -12880, 55], // Montemarcello, the lanes' south half, down to the village's south edge
   [-13850, -10625, 75], // Ameglia, the terrace row from the road's bend to the castle hill's west: its outline's 55 m grown 20 m to carry the block (the ring's 86 stone against the village's 101 plaster houses)

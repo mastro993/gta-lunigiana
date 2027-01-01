@@ -606,8 +606,12 @@ A building footprint of Regione Toscana's "Sedime edificato periodizzato", marke
 A hand-traced disc round a village's historic centre (`STONE_CORES`): where no dated footprint reaches, a home in one, or in a hamlet or terrace block mostly in one, is old.
 _Avoid_: Old town, centro storico (a place's name for it), borgo (a building type)
 
+**Census section**:
+The smallest ground ISTAT's census counts homes over, a block or a few in a town, a hamlet or a stretch of country outside (`census.ts`). In Liguria and Cesena it says how many floors the homes no source measures have, and whether they are old.
+_Avoid_: Block, census tract
+
 **Old**:
-A building standing by 1954: where Regione Toscana's dated footprints reach, by them, elsewhere by standing in a stone core or in a hamlet or terrace block mostly in one. Old homes are `borgo`, `tower-house` or `palazzo`.
+A building standing by 1954: where Regione Toscana's dated footprints reach, by them, elsewhere by standing in a stone core or a census section with six homes in ten built before 1946, or in a hamlet or terrace block mostly in one. Old homes are `borgo`, `tower-house` or `palazzo`.
 _Avoid_: Historic, pre-war
 
 **Annex**:

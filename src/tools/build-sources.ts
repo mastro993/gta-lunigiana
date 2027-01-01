@@ -13,6 +13,7 @@ import { nameFromAddresses } from "./addresses.ts"
 import { aroundBeaches } from "./beach-coast.ts"
 import { uncarvedGrid } from "./build-grid.ts"
 import { extractBuildings } from "./building-features.ts"
+import { readCensus } from "./census.ts"
 import { lifted } from "./chains.ts"
 import { cityWalls } from "./city-walls.ts"
 import { coastIndex, coastLines, seaAreas, shoreLines } from "./coast.ts"
@@ -53,6 +54,7 @@ import { onLine } from "./railway.ts"
 import { readReach } from "./reach.ts"
 import {
   REGION,
+  censusPath,
   dtmDir,
   inputParts,
   osmFiles,
@@ -310,6 +312,8 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
     /** The roads moved off the track beside them (`moveOffTrack`). */
     offTrack,
     buildings,
+    /** What the census of 2011 counted of each section's homes: Liguria's or Emilia-Romagna's (census.ts). */
+    census: readCensus(join(root, censusPath(REGION))),
     barriers,
     pois,
     busStops: extractBusStops(osm),

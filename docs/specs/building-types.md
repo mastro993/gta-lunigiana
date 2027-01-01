@@ -60,8 +60,8 @@ Out: interiors and entering buildings; gameplay meaning of public buildings (a r
 Carabinieri, a shop to rob); hand-made models of single monuments ([ADR
 0006](../adr/0006-monuments-by-type.md)); footprints and surveyed or tagged wall heights, which stay
 the sources' (a building with neither, today a flat 6 m, takes its type's storeys: rule 3); the
-minimap's and full map's building colours; a Romagna palette for Cesena (it draws Lunigiana's
-recipes); garden walls and hedges with collision, until slice 8's design.
+minimap's and full map's building colours; a Romagna palette for Cesena (but its old
+houses' plaster, asked for since); garden walls and hedges with collision, until slice 8's design.
 
 ## Behavior
 
@@ -281,7 +281,7 @@ flowchart LR
 - **Units of one house**: the annex rule (rule 5) matches the CTR's split of a house at height
   changes; slice 1 checked it on orthophotos at the baseline spots. The DBT's and NC5's building
   records do not settle it: one may be a whole block.
-- **Cesena** draws Lunigiana's recipes; a Romagna palette (brick) waits for the user to ask.
+- **Cesena** draws Lunigiana's recipes, but for its old houses (2027-01-01): plaster under tiles.
 - **Shop fronts are invented** in town centres only (rule 4), never brand signs: a `post`,
   `pharmacy` or `bank` sign stands only where OSM maps one.
 - **Doors and shop fronts face the street** (rule 7); nothing in the sim reads them yet.

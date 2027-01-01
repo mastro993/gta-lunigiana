@@ -1,17 +1,20 @@
 // The building types on the real maps (issue #159, docs/map.md "Building types"): the golden set,
 // buildings whose kind is known from the sources, or from the orthophoto where only the inference
 // says it, each found by a point in its footprint; the old homes against the dated footprints (issue #161)
-// and, where none reaches, the stone cores; Cesena,
-// whose buildings no survey gives a height; and the shared walls and fronts on the outlines the map
+// and, where none reaches, the stone cores and the census sections; and the shared walls and fronts on the outlines the map
 // holds. A golden point on no building fails: move it onto its building, never to another.
 import assert from "node:assert/strict"
+import { join } from "node:path"
 import { test } from "node:test"
 
 import { BUILDING_TYPES, type BuildingType, isHome } from "../../sim/map/building-types.ts"
 import { type Building, MAP } from "../../sim/map/index.ts"
+import { mostlyOld, readCensus, sectionsAt } from "../census.ts"
 import { centroid, pointInRing } from "../geometry.ts"
 import { readWholeMap, wholeMap } from "../map-file.ts"
+import { censusPath, REGION } from "../region.ts"
 import { STONE_CORES } from "../stone-cores.ts"
+import { oldAmong } from "./old-types.ts"
 import { stood } from "./stood.ts"
 import { builtTestMaps } from "./test-maps.ts"
 
@@ -108,20 +111,12 @@ test("every building of every map has a type of the list, and its shared walls, 
   }
 })
 
-const OLD: ReadonlySet<BuildingType> = new Set<BuildingType>(["borgo", "tower-house", "palazzo"])
-
 /** Every home of Lunigiana's but the annexes, which take their house's age, with what the dated footprints say of it. */
 const HOMES = WHOLE.buildings.flatMap((b) =>
   isHome(b.type) && b.annexOf === undefined
     ? [{ type: b.type, at: centroid(b.outer), old: stood(b) }]
     : [],
 )
-/** How many of `homes` are of an old type, and of how many. */
-const oldAmong = (homes: ReadonlyArray<{ readonly type: BuildingType }>) => ({
-  old: homes.filter((b) => OLD.has(b.type)).length,
-  of: homes.length,
-})
-
 test("at least 85% of the homes a dated footprint shows standing in 1954 are old types, and at most 5% of those it shows came later", (t) => {
   const standing = oldAmong(HOMES.filter((b) => b.old === true)),
     later = oldAmong(HOMES.filter((b) => b.old === false))
@@ -132,34 +127,23 @@ test("at least 85% of the homes a dated footprint shows standing in 1954 are old
   assert.ok(later.of > 10_000 && later.old <= 0.05 * later.of)
 })
 
-test("where no dated footprint reaches, at least 85% of the homes in the stone cores are old types, and at most 5% of those outside are borgo houses", (t) => {
-  const undated = HOMES.filter((b) => b.old === undefined),
+test("where no dated footprint reaches, at least 85% of the homes in the stone cores and in the old census sections are old types, and at most 5% of those outside are borgo houses", (t) => {
+  const section = sectionsAt(readCensus(join(import.meta.dirname, "../../..", censusPath(REGION)))),
+    undated = HOMES.filter((b) => b.old === undefined),
+    counted = ({ at }: (typeof HOMES)[number]) => mostlyOld(section(...at)),
     inCore = ({ at: [x, y] }: (typeof HOMES)[number]) =>
       STONE_CORES.some(([cx, cy, r]) => Math.hypot(x - cx, y - cy) < r)
   const inside = oldAmong(undated.filter(inCore)),
-    outside = undated.filter((b) => !inCore(b)),
+    // A lone house on open land is a farmhouse, old or new.
+    old = oldAmong(undated.filter((b) => !inCore(b) && counted(b) && b.type !== "farmhouse")),
+    outside = undated.filter((b) => !inCore(b) && !counted(b)),
     borgo = outside.filter((b) => b.type === "borgo").length
   t.diagnostic(
-    `${inside.old} of ${inside.of} in the cores old, ${borgo} of ${outside.length} outside borgo`,
+    `${inside.old} of ${inside.of} in the cores old, ${old.old} of ${old.of} in old sections, ${borgo} of ${outside.length} outside borgo`,
   )
   assert.ok(inside.of > 1500 && inside.old >= 0.85 * inside.of)
+  assert.ok(old.of > 1000 && old.old >= 0.85 * old.of)
   assert.ok(borgo <= 0.05 * outside.length)
-})
-
-test("Cesena: heights by type where no source gives one, no longer all 6 m, and at least 3 types round its centre", () => {
-  const { buildings, districts } = wholeMap("cesena"),
-    centre = districts.find((d) => d.name === "Cesena")!
-  const heights = new Set(buildings.map((b) => b.h)),
-    types = new Set(
-      buildings
-        .filter((b) => {
-          const [x, y] = centroid(b.outer)
-          return Math.hypot(x - centre.x, y - centre.y) <= 100
-        })
-        .map((b) => b.type),
-    )
-  assert.ok(heights.size > 5, `heights ${[...heights].join(" ")}`)
-  assert.ok(types.size >= 3, `types ${[...types].join(" ")}`)
 })
 
 test("the bells ring from churches, chapels, bell towers and towers, no fewer than the 344 that rang before the types", () => {

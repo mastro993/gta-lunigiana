@@ -1,9 +1,10 @@
 // The classifier: each building's type, sign, height, shared walls, front and annex link, from its
 // evidence first (building-evidence.ts) and inferred from its form and its place where the evidence
-// is generic (docs/map.md, "Building types"). It runs once the walls' heights over the finished
-// ground are known (`assembleMap`), on whole buildings: the pieces a road cuts a footprint into share
-// an id and are read as one. A threshold is one line of the tables below, tuned on orthophotos at
-// the baseline spots of docs/specs/building-types.md.
+// is generic (docs/map/building-types.md), its floors the census's (census.ts) where no source
+// measures it. It runs once the walls' heights over the finished ground are known (`assembleMap`), on
+// whole buildings: the pieces a road cuts a footprint into share an id and are read as one. A
+// threshold is one line of the tables below, tuned on orthophotos at the baseline spots of
+// docs/specs/building-types.md.
 import { orientedBox } from "../render/buildings/footprints.ts"
 import { segDist2, staticGrid } from "../sim/collide.ts"
 import { type BuildingType, isHome, type Sign } from "../sim/map/building-types.ts"
@@ -11,6 +12,7 @@ import { inStoneCore, oldBuildings } from "./building-age.ts"
 import { type Claim, type Evidence, settled } from "./building-evidence.ts"
 import type { Places } from "./building-place.ts"
 import { type Front, frontsOn, type Shared, sharedWalls } from "./building-walls.ts"
+import { floorsOf, mostlyOld, TOP_FLOORS } from "./census.ts"
 import type { BuildingF, RoadF } from "./features.ts"
 import { centroid, grownBox, hash01, pointInRing, ringBox } from "./geometry.ts"
 
@@ -60,7 +62,7 @@ export interface Site {
   readonly area: number
   /** The ground of its units that hold shops, m². */
   readonly shops: number
-  /** Its storeys, by its walls' height, OSM's levels, or where neither is known its footprint and place. */
+  /** Its storeys, by its walls' height, OSM's levels, or where neither is known the census's, or its footprint and place. */
   readonly storeys: number
   /** Whether its footprint is near-square. */
   readonly square: boolean
@@ -127,18 +129,29 @@ const isInferred = (claim: Claim): claim is "home" | "house" | "terrace" | "mixe
 const isDwelling = (claim: Claim): boolean =>
   isInferred(claim) || (claim !== "worship" && claim !== "minor" && isHome(claim))
 
+/** Whether shops over `shops` m² of a building claimed to be `claim` make it a commercial one. */
+const isCommercial = (claim: Claim, shops: number): boolean => claim === "shops" && shops >= SHOPS
+
 /** The type of a building the sources claim to be `claim`, of form and place `site`. */
 export const typeOf = (claim: Claim, site: Site): BuildingType => {
   if (claim === "worship") return site.area < CHAPEL ? "chapel" : "church"
   if (claim === "minor")
     return site.area >= METATO.min && site.area <= METATO.max && site.wood ? "metato" : "shed"
-  if (claim === "shops" && site.shops >= SHOPS) return "commercial"
+  if (isCommercial(claim, site.shops)) return "commercial"
   return isInferred(claim) ? HOMES.find(([, holds]) => holds(site))![0] : claim
 }
 
-/** The storeys of a home of no known height, by its claim, footprint and place: one on the sand, three where it covers a block of flats' ground, else two. */
+/** The storeys of a home of no known height where no census section says, by its claim, footprint and place: one on the sand, three where it covers a block of flats' ground, else two. */
 const guessed = (claim: Claim, area: number, onBeach: () => boolean): number =>
   onBeach() ? 1 : area > 400 && claim !== "house" && claim !== "terrace" ? 3 : 2
+
+/** The walls' height of a building of `type` that no source measures, m: its census `floors`', four standing for more, else its type's. */
+const heightOf = (type: BuildingType, floors: number | undefined): number =>
+  floors === undefined
+    ? TYPICAL[type]
+    : floors < TOP_FLOORS
+      ? floors * STOREY
+      : Math.max(TOP_FLOORS * STOREY, TYPICAL[type])
 
 /** The homes that hold shops on their ground floor in a town. */
 const SHOP_HOUSES: ReadonlySet<BuildingType> = new Set<BuildingType>([
@@ -190,14 +203,14 @@ const areaOf = (p: Piece): number =>
   ringArea(p.outer) - (p.holes ?? []).reduce((sum, hole) => sum + ringArea(hole), 0)
 
 /** `pieces` by building, in the order of each one's first piece. */
-const unitsOf = (pieces: ReadonlyArray<Piece>): Array<Unit> => {
+const unitsOf = (pieces: ReadonlyArray<Piece>, places: Places): Array<Unit> => {
   const byId = new Map<number, Array<number>>()
   pieces.forEach((p, i) => {
     const held = byId.get(p.id)
     if (held === undefined) byId.set(p.id, [i])
     else held.push(i)
   })
-  const old = oldBuildings(pieces)
+  const old = oldBuildings(pieces, (x, y) => mostlyOld(places.section(x, y)))
   return [...byId].map(([id, held]) => {
     const areas = new Map(held.map((i) => [i, areaOf(pieces[i]!)]))
     held.sort((a, b) => areas.get(b)! - areas.get(a)! || a - b)
@@ -310,7 +323,7 @@ export const classify = (
   roads: ReadonlyArray<RoadF>,
   places: Places,
 ): Array<Classified> => {
-  const units = unitsOf(pieces),
+  const units = unitsOf(pieces, places),
     shared: ReadonlyArray<Shared> = sharedWalls(pieces),
     frontOf = frontsOn(roads),
     crowded = neighboursOf(pieces)
@@ -343,26 +356,52 @@ export const classify = (
     return others <= SCATTERED.homes
   }
 
-  /** The type of the house of `members`, its main unit first, whose front faces out at (fx, fy). */
-  const typeOfHouse = (members: ReadonlyArray<Unit>, fx: number, fy: number): BuildingType => {
-    const [house] = members as readonly [Unit, ...ReadonlyArray<Unit>],
-      ids = new Set(members.map((u) => u.id)),
-      claims = members.flatMap((u) => u.evidence.claims) as unknown as Evidence["claims"],
-      claim = settled(claims),
-      largest = pieces[house.pieces[0]!]!,
-      [x, y] = centroid(largest.outer),
-      area = members.reduce((sum, u) => sum + u.area, 0)
-    return typeOf(claim, {
-      area,
+  /** What the units of a house come to together, its main unit first. */
+  const formOf = (members: ReadonlyArray<Unit>) => {
+    const claims = members.flatMap((u) => u.evidence.claims) as unknown as Evidence["claims"]
+    return {
+      claims,
+      claim: settled(claims),
+      area: members.reduce((sum, u) => sum + u.area, 0),
       shops: members.reduce(
         (sum, u) => (settled(u.evidence.claims) === "shops" ? sum + u.area : sum),
         0,
       ),
+      at: centroid(pieces[members[0]!.pieces[0]!]!.outer),
+    }
+  }
+  /** The floors the census gives each home that no source measures or names, by its main unit's id. */
+  const counted = floorsOf(
+    [...houses.values()].flatMap((members) => {
+      const { id, height } = members[0]!
+      if (height !== undefined) return []
+      const { claim, area, shops, at } = formOf(members),
+        section = places.section(...at)
+      return section === undefined ||
+        !isInferred(claim) ||
+        isCommercial(claim, shops) ||
+        places.onBeach(...at)
+        ? []
+        : [{ id, area, section }]
+    }),
+  )
+
+  /** The type of the house of `members`, its main unit first, whose front faces out at (fx, fy). */
+  const typeOfHouse = (members: ReadonlyArray<Unit>, fx: number, fy: number): BuildingType => {
+    const [house] = members as readonly [Unit, ...ReadonlyArray<Unit>],
+      ids = new Set(members.map((u) => u.id)),
+      { claims, claim, area, shops, at } = formOf(members),
+      [x, y] = at,
+      largest = pieces[house.pieces[0]!]!
+    return typeOf(claim, {
+      area,
+      shops,
       storeys:
         house.height === undefined
-          ? guessed(claims.find((c) => c === "house" || c === "terrace") ?? claim, area, () =>
+          ? (counted.get(house.id) ??
+            guessed(claims.find((c) => c === "house" || c === "terrace") ?? claim, area, () =>
               places.onBeach(x, y),
-            )
+            ))
           : Math.max(1, Math.round((house.height - RAISED) / STOREY)),
       old: house.old,
       get square() {
@@ -390,7 +429,8 @@ export const classify = (
         return places.remote(x, y, REMOTE) && places.open(x, y) && scattered(x, y)
       },
       get beach() {
-        return places.byBeach(fx, fy, SEAFRONT) || places.onBeach(x, y)
+        // The census's one floor is a low house's by the sand, no beach club's.
+        return places.onBeach(x, y) || (!counted.has(house.id) && places.byBeach(fx, fy, SEAFRONT))
       },
       get wood() {
         return places.broadleaf(x, y) && !places.byRoad(x, y, FAR_FROM_ROAD)
@@ -441,7 +481,7 @@ export const classify = (
           ...(edges.length === 0 ? {} : { shared: edges }),
           ...(front === undefined ? {} : { front: front.edge }),
           ...(m === 0 ? {} : { annexOf: members[0]!.id }),
-          h: pieces[i]!.height ?? u.height ?? TYPICAL[type],
+          h: pieces[i]!.height ?? u.height ?? heightOf(type, counted.get(members[0]!.id)),
         }
       }
     })

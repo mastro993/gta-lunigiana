@@ -40,3 +40,13 @@ test("a dated footprint's word stands over the stone core's and the hamlet's, an
     true, // an old house off every core
   ])
 })
+
+test("a home of a place mostly built before 1946 is old as in a stone core, and its terrace with it, but for a dated footprint's word", () => {
+  // Off every core: a row of two in the old place and one past its edge, wall to wall, and a house 500 m on.
+  const row = [house(5000), house(5006), house(5012)],
+    far = house(5500),
+    oldPlace = (x: number) => x < CX + R + 5012
+  assert.deepEqual(oldBuildings([...row, far]), [false, false, false, false])
+  assert.deepEqual(oldBuildings([...row, far], oldPlace), [true, true, true, false])
+  assert.deepEqual(oldBuildings([house(5000, "home", false)], oldPlace), [false])
+})

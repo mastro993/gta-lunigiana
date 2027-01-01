@@ -7,6 +7,7 @@ import type { BuildingType } from "../../sim/map/building-types.ts"
 import type { Claim, Evidence } from "../building-evidence.ts"
 import { placesOf } from "../building-place.ts"
 import { classify, type Piece, type Site, typeOf } from "../building-types.ts"
+import type { Section } from "../census.ts"
 import type { RoadF } from "../features.ts"
 import { STONE_CORES } from "../stone-cores.ts"
 
@@ -324,4 +325,69 @@ test("classify: about a third of a town's blocks on a named street have a shop f
   const main: RoadF = { ...street, cls: "tertiary" }
   assert.equal(shops([sidewalk, main], "town"), shops([main], "town"))
   assert.equal(shops([{ ...sidewalk, name: "291" }], "town"), 0)
+})
+
+/** NOWHERE with the land cover `areas`, counted by the census as one section with `counts`. */
+const counted = (counts: Partial<Section>, areas: Parameters<typeof placesOf>[0]["areas"] = []) =>
+  placesOf({
+    areas,
+    roads: [STREET],
+    districts: [{ name: "Village", x: 0, y: 0, r: 1000, place: "village" }],
+    census: [
+      {
+        homes: 4,
+        pre1946: 0,
+        floors: [1, 1, 1, 1],
+        rings: [box(-500, -500, 1000, 1000)],
+        ...counts,
+      },
+    ],
+  })
+
+test("classify: a home no source measures stands as many floors as its census section's shares give it, and takes its type by them", () => {
+  const homes = [60, 100, 140, 180].map((w, i) => piece(box(i * 40 - 80, 0, w / 10, 10), undefined))
+  assert.deepEqual(
+    types(homes, counted({})).map(({ type, h }) => [type, h]),
+    [
+      ["villetta", 3],
+      ["villetta", 6],
+      ["palazzina", 9],
+      ["palazzina", 12],
+    ],
+  )
+  // Four floors or more: a block of flats keeps its type's five.
+  const block = piece(box(0, 0, 30, 20), undefined)
+  assert.deepEqual(
+    types([block], counted({ floors: [0, 0, 0, 1] })).map(({ type, h }) => [type, h]),
+    [["condominio", 15]],
+  )
+})
+
+test("classify: the census moves no height a source gives, and no building but a generic home", () => {
+  const tall = counted({ floors: [0, 0, 0, 1] })
+  assert.equal(types([piece(box(0, 0, 10, 10), 6)], tall)[0]!.h, 6)
+  assert.equal(types([piece(box(0, 0, 10, 10), undefined, {}, { levels: 2 })], tall)[0]!.h, 6)
+  for (const claim of ["school", "villetta", "minor"] as const)
+    assert.deepEqual(
+      types([piece(box(0, 0, 10, 10), undefined, { claim })], tall),
+      types([piece(box(0, 0, 10, 10), undefined, { claim })]),
+      claim,
+    )
+  const shops = () => piece(box(0, 0, 30, 30), undefined, { claim: "shops" })
+  assert.deepEqual(types([shops()], tall)[0]!.h, types([shops()])[0]!.h)
+})
+
+test("classify: a house of one floor by the census is no beach club for the sand before it, as it is for the sand under it", () => {
+  const sand = [{ kind: "sand" as const, rings: [box(-50, -50, 100, 100)] }],
+    low = counted({ floors: [1, 0, 0, 0] }, sand),
+    at = (x: number) =>
+      types([piece(box(x, 0, 10, 10), undefined)], low).map(({ type, h }) => [type, h])
+  assert.deepEqual(at(60), [["villetta", 3]])
+  assert.deepEqual(at(0), [["beach-club", 3]])
+})
+
+test("classify: where six homes in ten of a census section were built before 1946, its homes are old", () => {
+  const home = piece(box(0, 0, 10, 10), undefined)
+  assert.equal(types([home], counted({ pre1946: 3, floors: [0, 1, 0, 0] }))[0]!.type, "borgo")
+  assert.equal(types([home], counted({ pre1946: 2, floors: [0, 1, 0, 0] }))[0]!.type, "villetta")
 })
