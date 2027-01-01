@@ -125,9 +125,9 @@ chunk dropped drops its cover; a lost WebGL context drops both, and they build a
 
 ## Cost
 
-**Cost.** Laying a chunk's cover (`layCover`) takes a median of 0.79 ms and 1.28 ms at the slowest,
-growing by the drawn side; by the cell's own cover it took 0.43–0.46 and 0.65 ms (2027-01-01, Node on
-an 8-core desktop, 45 chunks round five spots, both builds in turns). A frame that lays the slowest
+**Cost.** Laying a chunk's cover (`layCover`) takes a median of 0.69–0.76 ms and 1.6–1.7 ms at the slowest,
+growing by the drawn side; by the cell's own cover it took 0.45–0.50 and 0.7–0.8 ms (2027-01-01, Node on
+a busy 8-core desktop, 45 chunks round five spots, three runs of both builds in turns). A frame that lays the slowest
 can run that far past what its builds left of the 4 ms.
 
 The rest was measured on 2026-12-19 (headless Chrome 159 with ANGLE Metal on an M4 Pro). At a meadow by Monzone

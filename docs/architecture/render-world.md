@@ -166,9 +166,9 @@ Where two land covers meet, the terrain draws a ragged border, not the 4 m cells
   chunk reads a ring of one cell round itself for them, inside the 14 m its base tiles cover, so
   two chunks draw their shared border alike. The shader finds the cell's corner from
   `gl_VertexID`, so the order of a cell's vertices matters.
-- **Cost.** A terrain chunk builds in 0.42–0.45 ms, 0.49 ms at worst, against 0.32–0.35 and 0.43
-  before (2027-01-01, Node on an 8-core desktop, the medians of 45 chunks round five spots, both
-  builds in turns). A frame takes 0.01–0.02 ms more of GPU time at 1280 × 720 and 0.02–0.03 ms more at
+- **Cost.** A terrain chunk builds in 0.47–0.52 ms, 0.7 ms at worst, against 0.37–0.40 and 0.5
+  before (2027-01-01, Node on a busy 8-core desktop, the medians of 45 chunks round five spots, three runs of
+  both builds in turns). A frame takes 0.01–0.02 ms more of GPU time at 1280 × 720 and 0.02–0.03 ms more at
   3840 × 2160 (Radeon RX 9070 XT, Edge, three spots on foot at High, the borders ragged and straight in
   turn, medians of 12 pairs).
 

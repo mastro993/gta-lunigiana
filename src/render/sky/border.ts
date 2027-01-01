@@ -63,9 +63,12 @@ export const SIDES = [
 /** The place in `SIDES` of each (column, row), by (row + 1) · 3 + column + 1; −1 for the cell itself. */
 const SIDE_AT = [6, 3, 7, 2, -1, 0, 5, 1, 4] as const
 
+/** The place in `SIDES` of the cell `di` columns and `dj` rows from a cell, each −1, 0 or 1; −1 for the cell itself. */
+export const sideAt = (di: number, dj: number): number => SIDE_AT[(dj + 1) * 3 + di + 1]!
+
 /** Which of the `SIDES` of the cell whose south-west corner is (west, south) map point (x, y) in it is drawn from, or −1 for its own. */
 export const borderSide = (x: number, y: number, west: number, south: number): number =>
-  SIDE_AT[(over("y", y - south, x, y) + 1) * 3 + over("x", x - west, x, y) + 1]!
+  sideAt(over("x", x - west, x, y), over("y", y - south, x, y))
 
 /** The covers of the shore: a beach's wet sand runs on under the sea along the cells, as the waterline does. */
 const isShore = (cover: Cover): boolean => cover === "sand" || cover === "sea"
