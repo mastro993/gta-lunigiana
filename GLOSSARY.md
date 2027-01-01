@@ -882,6 +882,10 @@ _Avoid_: rain rings (the water's own), droplets, ripples
 What a vehicle's wheels leave in the weather as it rolls: a track in the snow, and spray off a wet road or dust off a dry unpaved one (`src/render/trails.ts`). A skid's tyre marks and smoke are not trails.
 _Avoid_: wake, tracks alone for spray and dust, skid marks
 
+**Wake**:
+The pale V and churned water behind a vehicle or a swimmer moving through water, and the splash where one enters it (`src/render/wakes.ts`). Not a trail, which wheels leave on the ground.
+_Avoid_: trail, spray (off a wet road), foam (the sea's shore band)
+
 **Crash debris**:
 The sparks, glass and dust a hard impact throws, by what was struck and how hard (the sim's `Impact` events).
 _Avoid_: blast debris (an explosion's pieces), particles, tyre smoke

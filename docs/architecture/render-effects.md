@@ -1,12 +1,12 @@
-# Rendering: marks, smoke, blasts, crash debris, ambient life
+# Rendering: marks, smoke, wakes, blasts, crash debris, ambient life
 
 - `DrawEffects` reads the `Skid`, `Explosion` and `Impact` events since the last frame, every vehicle's
   `Damage`, and the `Vehicle`, `Pose`, `Motion` and `Chassis` of every vehicle with the `Weather`
   and `GameClock` for the trails, the cold and the ambient life round the player (below), and feeds the
   effects host (`makeEffects` in `src/render/effects.ts`, made in `main.ts`
   beside the registries, passed as the `Effects` service, and `gta.effects` in dev builds). The
-  marks, the smoke, the flames, the footprints, the exhaust and breath, the crash debris, the falling
-  leaves, the fireflies and the chimneys' smoke age by sim time (`Time.step` plus the render alpha),
+  marks, the smoke, the flames, the footprints, the exhaust and breath, the wakes, the crash debris,
+  the falling leaves, the fireflies and the chimneys' smoke age by sim time (`Time.step` plus the render alpha),
   so they stand still while the game is paused. They are host state for the page's life: nothing
   loads a save in the browser.
   - Tyre marks (`src/render/marks.ts`): one dynamic mesh for the whole map, a ring buffer of 4,096
@@ -75,6 +75,17 @@
     other jobs): walking through Zeri in snow at 08:00 on 10 January, a frame takes 17.5 ms at the
     median and 18.0 ms at the 95th percentile with the effects on and off alike, none over 30 ms in
     3 rounds of 5 s each.
+  - Wakes (`src/render/wakes.ts`, no switch; [water.md](../water/look.md#wakes-and-splashes)): each
+    frame `DrawEffects` hands it every vehicle within the view's reach with the water over its wheels'
+    ground (`waterAt`, as the physics takes it) and everyone swimming there (`InWater`, `waterUnder`).
+    A body lays two flecks of its arms and one of churn for each 0.25 m plus a quarter of its width it
+    goes through the water, whatever the frame rate, in a pool of 640 flat squares in the smoke's
+    program, at the marks' order, pulled towards the camera in depth farther than the water's own
+    material is; a splash adds 40 flecks and 72–168 drops. The drops are `Shards`
+    (`src/render/shards.ts`), which the crash debris throws its sparks and glass with. The foam blends
+    as the smoke does, so its opacity covers the mirror share the water writes in the target's alpha,
+    and the water's shader knows nothing of it. It keeps whether each body was in the water by entity
+    id, forgotten 1 s after it was last fed, so one first seen afloat throws no splash.
   - Marks and smoke are lit like the people and cars (the `actor` weather variant: cloud shadows,
     no snow, no wet darkening), so they are not left sunlit under an overcast sky.
   - Pools (`src/render/pool.ts`): the smoke's puffs, the flames, the blasts' pieces, the crash
