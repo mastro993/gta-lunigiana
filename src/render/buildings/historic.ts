@@ -1,9 +1,11 @@
 /**
  * The recipes of the borghi and the monuments: old houses of stone under faded tiles or slabs,
- * palazzi in lime plaster, churches, towers and castles, each with its details.
+ * palazzi in lime plaster, churches, towers and castles, each with its details; and Romagna's old
+ * houses, plastered under tiles.
  *
  * @module render/buildings/historic
  */
+import { MAP } from "../../sim/map/index.ts"
 import { PALETTE } from "../palette.ts"
 import { OLD_TILES, type Recipe, SHUTTERS, STONE } from "./materials.ts"
 
@@ -67,6 +69,27 @@ export const HISTORIC = {
   },
 } as const satisfies Record<string, Recipe>
 
+/** Romagna's old plasters: ochres and yellows, reds faded to pink. */
+const ROMAGNA_WALLS = [
+  PALETTE.plasterOchre,
+  PALETTE.plasterFaded,
+  PALETTE.plasterCream,
+  PALETTE.plasterApricot,
+  PALETTE.plasterPink,
+  PALETTE.plasterSalmon,
+] as const
+
+/** Whether the map is Romagna's, whose clay plain gives its old houses brick and plaster, no stone and no slabs. */
+const IN_ROMAGNA = MAP.name === "cesena"
+
+/** The recipes of the old types that change their look on the map played: Romagna's, on Cesena's. */
+export const LOCAL: Partial<Record<"borgo" | "tower-house", Recipe>> = IN_ROMAGNA
+  ? {
+      borgo: { ...HISTORIC.borgo, walls: ROMAGNA_WALLS },
+      "tower-house": { ...HISTORIC["tower-house"], walls: ROMAGNA_WALLS },
+    }
+  : {}
+
 /**
  * The share of the old roofs slabs cover, as grey roofs counted against terracotta ones on Regione
  * Toscana's 2023 flight (rt_ofc.5k23, CC BY 4.0), over the borgo and tower houses of 22 squares of
@@ -84,8 +107,9 @@ const ZERASCO = [-23000, -27000] as const
 const way = ([from, to]: readonly [number, number], at: number): number =>
   Math.min(1, Math.max(0, (at - from) / (to - from)))
 
-/** The share of the old roofs at map point (x, y) that slabs cover. */
+/** The share of the old roofs at map point (x, y) that slabs cover: none in Romagna. */
 export const slabShare = (x: number, y: number): number => {
+  if (IN_ROMAGNA) return 0
   const up = SHARE.valley + (SHARE.head - SHARE.valley) * way(VALLEY, y)
   return y < VALLEY[0] ? up : up + (SHARE.zerasco - up) * way(ZERASCO, x)
 }

@@ -1,10 +1,11 @@
 // What stands round a point, as the classifier (building-types.ts) asks it of a building's place:
-// the land cover under it, how far the nearest settlement, drivable road and beach lie, and whether
-// it is in a town.
+// the land cover under it, how far the nearest settlement, drivable road and beach lie, whether it is
+// in a town, and what the census counted round it.
 import { inRings, segDist2, staticGrid } from "../sim/collide.ts"
 import type { Area } from "../sim/map/index.ts"
 import { isDrivable } from "../sim/map/kinds.ts"
 import { fillRank, OPEN_COVERS } from "../sim/map/raster.ts"
+import { type Section, sectionsAt } from "./census.ts"
 import type { PlacedDistrict } from "./districts.ts"
 import type { RoadF } from "./features.ts"
 import { ringBox } from "./geometry.ts"
@@ -40,15 +41,17 @@ const segmentsOf = (
     return [ring[2 * k]!, ring[2 * k + 1]!, ring[j]!, ring[j + 1]!] as const
   })
 
-/** The lookups of a building's place, over the build's areas, roads and districts. */
+/** The lookups of a building's place, over the build's areas, roads, districts and census sections. */
 export const placesOf = ({
   areas,
   roads,
   districts,
+  census = [],
 }: {
   readonly areas: ReadonlyArray<Area>
   readonly roads: ReadonlyArray<RoadF>
   readonly districts: ReadonlyArray<PlacedDistrict>
+  readonly census?: ReadonlyArray<Section>
 }) => {
   const areaIn = staticGrid(areas.length, (k) => ringBox(areas[k]!.rings[0]!), 128)
   /** The kind of the area drawn at (x, y), the last over the others in the land cover's order (`fillRank`); undefined where none covers it, a meadow. */
@@ -88,6 +91,8 @@ export const placesOf = ({
     ),
     /** Whether a beach's edge comes within `r` m of (x, y). */
     byBeach: linesNear(sand.flatMap((a) => segmentsOf(a.rings[0]!))),
+    /** The census section round (x, y), where the region's sources hold one with homes. */
+    section: sectionsAt(census),
     /** Whether (x, y) is on a beach. */
     onBeach: (x: number, y: number): boolean => areaAt(x, y) === "sand",
   }

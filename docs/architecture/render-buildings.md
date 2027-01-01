@@ -14,7 +14,8 @@ churches, towers and castles), `homes.ts` (villas, villette, blocks of flats, be
 building sites). A recipe names its roof's forms and covers, its walls', shutters' and door's
 colours, each a list the id draws from, a value listed twice twice as often, and its details;
 `materials.ts` holds the lists they share. A villa and a villetta by the sea take a recipe of their
-own (`SEASIDE` in `homes.ts`, [The coast](#the-coast)). The roofs' colours are orthophoto medians, the rest
+own (`SEASIDE` in `homes.ts`, [The coast](#the-coast)), and on Cesena's map a borgo house and a tower
+house are plastered (`LOCAL` in `historic.ts`), as Romagna builds in brick, with no stone to show. The roofs' colours are orthophoto medians, the rest
 design values (`palette.ts`); bare stone takes one of three sandstones, each darker, as it is or
 lighter (`STONE`), so a borgo's walls differ.
 
@@ -62,7 +63,7 @@ cut](render-cut.md)'s sight line passes over, all read it.
 
 **Slabs** (piagne) cover a share of the old houses' roofs, the metati's, the churches' and the towers'
 by place (`slabShare` in `historic.ts`), as counted on the 2023 orthophoto: 8% up to 6 km north of
-Monzone, rising to 20% at 24 km (from Aulla to Pontremoli), and 68% in the Zerasco.
+Monzone, rising to 20% at 24 km (from Aulla to Pontremoli), and 68% in the Zerasco; none on Cesena's map.
 
 ## Openings
 

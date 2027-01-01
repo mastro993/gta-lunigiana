@@ -58,7 +58,11 @@ the shore Liguria's DTM leaves empty fall through to Emilia-Romagna's DTM, which
 junk rather than failing ([Emilia-Romagna's DTM answers outside Emilia-Romagna](limits-edges-villages.md#emilia-romagnas-dtm-answers-outside-emilia-romagna)). A coastal part's
 sea floor comes from the isobaths `fetch-lig` writes (every Liguria part's fetch writes the file,
 empty inland), its beaches' material from Spiagge, and a coastal corner past Liguria's border needs
-its province's 10 m DTM in the manifest. A part that moves the box's edge makes the earlier parts'
+its province's 10 m DTM in the manifest. The census's sections ([The census of
+2011](sources-surveys.md#the-census-of-2011)) are cut to the boxes of all the region's parts, so a
+part that adds Liguria's ground needs `pnpm fetch-istat --region lunigiana` again, in any order, and one that grows
+Cesena's map `--region cesena`. Without it the build does not fail: the homes past the old boxes fall
+back to a guessed age and height. A part that moves the box's edge makes the earlier parts'
 tiles there longer, so their ground is fetched again before its own (the map-part skill's
 [grown-box.md](../../.claude/skills/map-part/grown-box.md)). Pontremoli's (issue #24), for one, moved
 the west edge from x −23100 to −24700, so Aulla's and Sarzana's tiles of column −12, which

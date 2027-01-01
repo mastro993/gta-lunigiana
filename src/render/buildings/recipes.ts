@@ -10,7 +10,7 @@ import { hash01 } from "../../tools/geometry.ts"
 import { yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
 import { eaveOf } from "./facades.ts"
-import { HISTORIC, slabShare } from "./historic.ts"
+import { HISTORIC, LOCAL, slabShare } from "./historic.ts"
 import { HOMES, SEASIDE } from "./homes.ts"
 import { type Choice, FLAT, type Look, PAVED, type Recipe, SLABS, WOOD } from "./materials.ts"
 import { PUBLIC } from "./public.ts"
@@ -18,7 +18,13 @@ import { flatRoof, type Roof, roofOf } from "./roofs.ts"
 import { RURAL } from "./rural.ts"
 import { towardSea } from "./seaside.ts"
 
-const RECIPES: Record<BuildingType, Recipe> = { ...HISTORIC, ...HOMES, ...PUBLIC, ...RURAL }
+const RECIPES: Record<BuildingType, Recipe> = {
+  ...HISTORIC,
+  ...LOCAL,
+  ...HOMES,
+  ...PUBLIC,
+  ...RURAL,
+}
 const BY_THE_SEA: Partial<Record<BuildingType, Recipe>> = SEASIDE
 
 /** The recipe of `b`: its type's, or by the sea the one its type has there. */

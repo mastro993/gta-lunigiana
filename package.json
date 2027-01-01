@@ -21,6 +21,7 @@
     "fetch-rt": "node src/tools/fetch-rt.ts",
     "fetch-rer": "node src/tools/fetch-rer.ts",
     "fetch-lig": "node src/tools/fetch-lig.ts",
+    "fetch-istat": "node src/tools/fetch-istat.ts",
     "rt-index": "node src/tools/rt-index.ts",
     "pick-sheets": "node src/tools/pick-sheets.ts",
     "pick-lidar": "node src/tools/pick-lidar.ts",
