@@ -204,7 +204,7 @@ interface LitLine {
   readonly half: number
   /** Farthest a holding wall stands past it, m. */
   readonly out: number
-  /** The buildings round a lamp that light it. */
+  /** The fewest buildings round a lamp of it (`VILLAGE`): none by a square, which a town's great blocks may line alone. */
   readonly houses: number
 }
 
@@ -231,7 +231,7 @@ const litLines = (roads: ReadonlyArray<Road>, areas: ReadonlyArray<Area>): Array
       pts: [...ring, ring[0]!, ring[1]!],
       half: 0,
       out: SQUARE_REACH,
-      houses: VILLAGE.buildings,
+      houses: 0,
     })),
   ),
 ]

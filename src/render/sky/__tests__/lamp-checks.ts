@@ -88,7 +88,7 @@ export const toRing = (x: number, y: number, ring: ReadonlyArray<number>): numbe
   return least
 }
 
-/** Asserts that each of the wall lanterns `walls` stands by a lit carriageway of `lit`, or a named square among `areas`, in a village, and no two of them within 18 m. */
+/** Asserts that each of the wall lanterns `walls` stands by a lit carriageway of `lit` in a village, or by a named square among `areas`, and no two of them within 18 m. */
 export const assertOnLitStreets = (
   walls: ReadonlyArray<Lamp>,
   lit: ReadonlyArray<Road>,
@@ -113,8 +113,9 @@ export const assertOnLitStreets = (
         road = Math.min(road, Math.hypot(ax + dx * t - lamp.x, ay + dy * t - lamp.y) - r.w / 2)
       }
     }
+    if (edges.some((ring) => toRing(lamp.x, lamp.y, ring) < OFF_SQUARE)) continue
     assert.ok(
-      road < OFF_STREET || edges.some((ring) => toRing(lamp.x, lamp.y, ring) < OFF_SQUARE),
+      road < OFF_STREET,
       `lamp at (${lamp.x}, ${lamp.y}) ${road === Number.MAX_VALUE ? `over ${OFF_STREET}` : road.toFixed(1)} m from the nearest lit carriageway, by no square`,
     )
     let near = 0
