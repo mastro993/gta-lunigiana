@@ -88,6 +88,36 @@ own vertices lift nothing, while every river vertex rises by its reach's stage w
 carry water, which they always do, held up by the sea or not: a node of the Magra's polygon where a
 stream joins it takes the sea's look from the polygon's own course but its lift from the stream.
 
+## The swell
+
+The sea rolls along the wind in bands, each wave a lighter crest with a darker trough of the same
+width right ahead of it (`render/sky/swell.ts`, TUNED by eye, 2027-01-01). The waves are 4.4 m apart
+and roll at 2.6 m/s, as waves that long do in deep water. They rise and die in groups that travel at
+half that speed, so each crest is at least 12 times as long as it is wide, tapers at both ends and
+lies staggered from its neighbours. The crests run across the wind on a heading that swings slowly
+over the sea, over some 42 m, up to 20° either side of square to it (9 in 10 within 9°), as a wind
+sea's do: all parallel, they read as slashes wherever the wind blows along the screen.
+
+- **Strength.** It goes by the sea-level wind, √(wind / 12 m/s), whole from 12 m/s and none in still
+  air. A whole crest is 0.5 lighter than the sea's colour and its trough 0.3 darker, each up to
+  0.66 m wide: in a gale the bands cover some 13 % of the sea, in a breeze of 1.5 m/s some 8 %, a
+  third as strong.
+- **Turning.** The swell turns after the wind at 0.011 rad/s at most, 30° in 48 s, round the point
+  the view is centred on, as the trees' gusts do, so the waves under the player roll on at their
+  pace. Once it is over 30° off the wind, it dies down over 8 s and a new one rises on the wind in
+  8 more. The breeze takes about a minute to turn about at sunrise and sunset, so the swell fades
+  twice on the way, some 37 s in all. It lands whole on the wind when the clock jumps.
+- **Flicker.** A texel changes its step at most 3 times a second, out to the widest view's corners
+  (72 m at 16:9) and while the swell turns. Under `prefers-reduced-motion` the swell holds still, at
+  the wind's strength and on its own heading, until the wind is over 30° off it and a new one fades
+  in on the wind.
+- **Where.** It shades the sea's colour before the foam covers it, so the foam keeps its band, and it
+  reaches river water by its share of the sea's look ([The estuary](#the-estuary)): whole at the
+  Magra's mouth, under the current's streaks. Lakes and the rivers upstream have none.
+
+It costs 0.03 ms of GPU time on a frame of open sea (1920×1080 and 3840×2160, Radeon RX 9070 XT,
+rounds with and without it in turn, 2027-01-01).
+
 ## The sparkle
 
 **The sparkle** (the graphics settings' Shine, Medium and up;
