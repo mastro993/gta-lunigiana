@@ -827,11 +827,15 @@ The graphics switch's pattern on a lit face by what it is made of: tile rows on 
 _Avoid_: texture, normal map, noise, grain alone (a wet road's, in Shine)
 
 **Material code**:
-The number each vertex of a lit static mesh carries for what its face is made of (clay tile, rubble stone, plaster, asphalt, paving, grass, leaves), which surface detail reads (`src/render/material-code.ts`). The colour says how a face looks, the code what it is.
+The number each vertex of a lit static mesh carries for what its face is made of (clay tile, rubble stone, plaster, asphalt, paving, grass, leaves, a window's pane or shutter), which surface detail and the windows by day read (`src/render/material-code.ts`). The colour says how a face looks, the code what it is.
 _Avoid_: material alone (three's, one per weather variant), texture id, surface (the sim's: what a foot or a tyre is on)
 
+**Reveal**:
+The sides of the hole a window is set in. By day its shadow darkens the first texel under the window's head and the one beside the jamb the sun stands behind (`src/render/sky/windows.ts`).
+_Avoid_: frame, recess, window shadow
+
 **Shine**:
-The graphics switch's glint of a light off a shining surface, in two hard steps (a half glint and a full one): the sun and moon sparkling on the water, street lamps and headlights streaking on wet roads and squares, the sun glinting on a vehicle's body (`src/render/sky/shine.ts`). Every light the lit materials take glints, but the sun and moon on roads and squares, and none is added. Dry paving, people, animals, trains and burnt-out wrecks stay matte.
+The graphics switch's glint of a light off a shining surface, in two hard steps (a half glint and a full one): the sun and moon sparkling on the water, street lamps and headlights streaking on wet roads and squares, the sun glinting on a vehicle's body and, by day, in the windows' glass (`src/render/sky/shine.ts`). Every light the lit materials take glints, but the sun and moon on roads and squares, and none is added. Dry paving, people, animals, trains and burnt-out wrecks stay matte.
 _Avoid_: specular in prose, gloss (a material's own amount, `uGloss`), reflection (the water's mirror)
 
 **Sparkle**:

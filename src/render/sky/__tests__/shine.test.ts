@@ -68,12 +68,18 @@ const plus = (a: Vec, b: Vec, k: number): Vec => [a[0] + k * b[0], a[1] + k * b[
 const unit = (a: Vec): Vec => plus([0, 0, 0], a, 1 / Math.sqrt(dot(a, a)))
 
 /** The share of a light's colour `GLINT_GLSL` adds, on a face whose normal and shine normal are `n`, for the variant's defines. */
-const glint = (variant: "water" | "road" | "actor", light: Vec, view: Vec, n: Vec): number => {
+const glint = (
+  variant: "water" | "road" | "actor" | "solid",
+  light: Vec,
+  view: Vec,
+  n: Vec,
+): number => {
   const defines = shineDefines(variant),
     define = (name: string) => Number(new RegExp(`#define ${name} ([\\d.]+)`).exec(defines)?.[1])
   const step = (edge: number, x: number) => (x < edge ? 0 : 1)
   if (!(dot(n, light) > 0)) return 0
-  const h = unit(plus(light, view, 1)),
+  const half = unit(plus(light, view, 1)),
+    h = defines.includes("#define SHINE_PLAN\n") ? unit([half[0], 0, half[2]]) : half,
     up = dot(h, n),
     toward = plus(view, n, -dot(view, n)),
     towardSquared = dot(toward, toward),
@@ -122,6 +128,36 @@ test("a light glints in two steps by how far the half vector leans off the shine
     "its cone 8 times 0.05 rad toward the camera, 0.05 across",
   )
   assert.equal(glint("water", [0, -1, 0], view, n), 0, "no glint from a light behind the face")
+})
+
+test("a window glints by the sun's heading alone: an upright pane seen from above never mirrors a sun over the horizon", () => {
+  assert.match(
+    SHINE_DIRECT,
+    /#ifdef SHINE_PLAN\n\s*vec3 zenith = viewMatrix\[1\]\.xyz;\n\s*h = normalize\( h - zenith \* dot\( h, zenith \) \);\n\s*#endif/,
+  )
+  for (const variant of ["water", "road", "terrain", "actor"] as const)
+    assert.ok(!shineDefines(variant).includes("SHINE_PLAN"), variant)
+  // A pane facing +x, the camera 30° up before it and 0.6 rad to one side.
+  const n: Vec = [1, 0, 0],
+    toward = (heading: number, up: number): Vec => [
+      Math.cos(up) * Math.cos(heading),
+      Math.sin(up),
+      Math.cos(up) * Math.sin(heading),
+    ],
+    view = toward(0.6, Math.PI / 6)
+  /** The glint where the two headings' middle stands `off` rad from the pane's own, as the lights' and the view's tilt have it. */
+  const at = (off: number, sunUp: number) => {
+    // The half vector's heading weighs each by its level part: turn the sun until it stands `off` from the pane's.
+    const share = Math.cos(Math.PI / 6) / Math.cos(sunUp),
+      heading = off - Math.asin(share * Math.sin(0.6 - off))
+    return glint("solid", toward(heading, sunUp), view, n)
+  }
+  for (const sunUp of [0.1, 0.4, 0.6])
+    assert.deepEqual(
+      [at(0, sunUp), at(0.03, sunUp), at(-0.06, sunUp), at(0.09, sunUp)],
+      [0.8, 0.8, 0.8 * 0.35, 0],
+      `the sun ${sunUp} rad up`,
+    )
 })
 
 const tick = (phase: number, offset: number): number => Math.floor(phase + offset) % SPARKLE.wrap

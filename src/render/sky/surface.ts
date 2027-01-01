@@ -71,6 +71,7 @@ import {
   WATER_VERTEX,
   WATER_VERTEX_PARS,
 } from "./water-shader.ts"
+import { WINDOW_FRAGMENT, WINDOW_FRAGMENT_PARS } from "./windows.ts"
 
 /** The surface-weather variants: buildings, terrain, road decals, instanced trees, rivers, and the things that move (people, vehicles, tyre marks, smoke). */
 export const VARIANTS = ["solid", "terrain", "road", "tree", "water", "actor"] as const
@@ -81,19 +82,20 @@ export type Variant = (typeof VARIANTS)[number]
  * What each variant draws, as the GLSL macros it defines: snow and wet ground (`GROUND`), the snow
  * line lower on the terrain's north faces (`ASPECT`), the wood floor's litter out of leaf and the paving,
  * which takes puddles as a road does (`LITTER`), roads half cleared of snow with puddles (`ROAD`), crowns that bend, hold snow on
- * their sides and wear the season (`TREE`), rain rings (`WATER`), and how
+ * their sides and wear the season (`TREE`), rain rings (`WATER`), the windows' reveals and glass
+ * (`WINDOWS`, `render/sky/windows`), and how
  * the see-through cut takes it (`render/see-through`): buildings and trees above the player's feet
  * (`CUT_ABOVE`), the ground above their feet on screen (`CUT_GROUND`); and the terrain not drawn
  * inside the tunnel portals' throats, so their open mouths show their floor (`CLIP_THROATS`,
  * `render/throats`; the ground cover, drawn as the terrain, too). Every variant takes cloud
  * shadows; actors (people, vehicles, tyre marks, smoke) take no other weather: a person crossing the
  * snow line stays dressed, the clouds shade everything the sun lights, and the cut never hides an
- * actor. The water, the roads, the terrain's paving and the actors shine (`SHINE`, `render/sky/shine`), the actors by
- * their material's gloss, which only the vehicles' bodies have. An opaque actor writes an alpha of
+ * actor. The water, the roads, the terrain's paving, the windows' glass and the actors shine (`SHINE`,
+ * `render/sky/shine`), the actors by their material's gloss, which only the vehicles' bodies have. An opaque actor writes an alpha of
  * `ACTOR_ALPHA` (`ACTOR`), so the post pass's rain splashes leave the things that move.
  */
 const DEFINES = {
-  solid: ["WEATHER_GROUND", "CUT_ABOVE"],
+  solid: ["WEATHER_GROUND", "WEATHER_WINDOWS", "CUT_ABOVE"],
   terrain: ["WEATHER_GROUND", "WEATHER_ASPECT", "WEATHER_LITTER", "CUT_GROUND", "CLIP_THROATS"],
   road: ["WEATHER_GROUND", "WEATHER_ROAD", "CUT_GROUND"],
   tree: ["WEATHER_GROUND", "WEATHER_TREE", "CUT_ABOVE"],
@@ -386,6 +388,9 @@ ${SHINE_PARS}
 const fragmentSurface = (): string => /* glsl */ `
 vec3 weatherNormal = transformNormalByInverseViewMatrix(normal, viewMatrix);
 vec2 weatherMap = vec2(vWeatherWorld.x, -vWeatherWorld.z);
+#ifdef WEATHER_WINDOWS
+${WINDOW_FRAGMENT}
+#endif
 #ifdef PAVED
 float pavingMirror = 0.0;
 #endif
@@ -526,7 +531,7 @@ export const patchShader = (
   fragment = replaceOnce(
     fragment,
     "#include <lights_lambert_pars_fragment>",
-    `#include <lights_lambert_pars_fragment>\n${SHINE_DIRECT}`,
+    `#include <lights_lambert_pars_fragment>\n${SHINE_DIRECT}\n#ifdef WEATHER_WINDOWS\n${WINDOW_FRAGMENT_PARS}\n#endif`,
   )
   // The cloud takes only the sun's (or moon's) light: the sky, headlights and street lamps still reach the ground under it.
   let lights = replaceOnce(
