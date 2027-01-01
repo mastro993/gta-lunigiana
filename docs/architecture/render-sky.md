@@ -139,8 +139,9 @@ direction's entry.
 - Over 10,469 points of ground round Monzone's lamps the tables answer as the straight line to the
   lamp does in all but 0.5%, and over 1,708 points of lit fronts in all but 0.9%
   (`lamp-walls.test.ts`).
-- A lamp keeps its table while it stays in the window. Filling the window takes 30 ms at Sarzana's
-  187 lamps after a teleport and 1–5 ms every 32 m of the way after (Node, a developer's Mac).
+- A lamp keeps its table while it stays in the window. After a teleport, filling the window takes
+  12 ms at the 232 lamps round Sarzana's Piazza Matteotti, 42 ms the first time in a process (Node,
+  a Windows desktop), and 1–5 ms every 32 m of the way after (Node, a developer's Mac).
 - Only houses end the light: garden walls, trees and the hillside do not, and a headlight's beam
   still passes through a house.
 
