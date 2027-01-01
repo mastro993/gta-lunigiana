@@ -3,9 +3,10 @@ import { test } from "node:test"
 
 import { pointInRing, segDist2 } from "../../sim/collide.ts"
 import { wallsOf } from "../../sim/map/__tests__/wall-kinds.ts"
-import { coverAt } from "../../sim/map/cover.ts"
+import { coverAt, forestTypeAt } from "../../sim/map/cover.ts"
+import type { ForestType } from "../../sim/map/forest-types.ts"
 import { decodeTile } from "../../sim/map/format/tile-file.ts"
-import { type Barrier, type Building, heightAt, MAP, treesIn } from "../../sim/map/index.ts"
+import { type Barrier, type Building, heightAt, isWood, MAP, treesIn } from "../../sim/map/index.ts"
 import { tileFromDisk } from "../../sim/map/source.ts"
 import { surfaceAt } from "../../sim/map/surface.ts"
 import { placeAt, tilesOver, tileVectors } from "../../sim/map/tiles.ts"
@@ -275,14 +276,34 @@ test("ambience shares stay within 1 round Monzone and tell the forest, the meado
   assert.ok(ambienceAt(GRAGNOLA.x, GRAGNOLA.y).built > 0.9)
 })
 
+/** The point nearest (x, y), on a 20 m grid within `reach` m along either axis, in woods all surveyed as `type` for 40 m round. */
+const woodOf = (type: ForestType, x: number, y: number, reach: number) => {
+  const steps = Array.from({ length: (2 * reach) / 20 + 1 }, (_, k) => 20 * k - reach),
+    round = [-40, -20, 0, 20, 40]
+  const spot = steps
+    .flatMap((dx) => steps.map((dy) => ({ x: x + dx, y: y + dy })))
+    .toSorted((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))
+    .find((p) =>
+      round.every((dx) =>
+        round.every(
+          (dy) => forestTypeAt(p.x + dx, p.y + dy) === type && isWood(coverAt(p.x + dx, p.y + dy)),
+        ),
+      ),
+    )
+  assert.ok(spot !== undefined, `no ${type} wood within ${reach} m of (${x}, ${y})`)
+  return spot
+}
+
 test("the crowns in leaf are the drawn trees': a holm-oak wood's stay on in winter, a hop-hornbeam wood's fall after a chestnut wood's", () => {
-  // Three woods within 800 m, at 365 to 425 m a.s.l., each of one surveyed type for 40 m round.
+  // The nearest wood of each surveyed type on a hillside that holds all three.
+  const near = { x: -5300, y: -7200 },
+    reach = 600
+  residentAround([near], reach + 100)
   const woods = {
-    holm: { x: -5352, y: -7092 },
-    chestnut: { x: -5416, y: -6964 },
-    hornbeam: { x: -5096, y: -7604 },
+    holm: woodOf("holm-oak", near.x, near.y, reach),
+    chestnut: woodOf("chestnut", near.x, near.y, reach),
+    hornbeam: woodOf("hornbeam", near.x, near.y, reach),
   }
-  residentAround(Object.values(woods), 100)
   const inLeaf = (wood: keyof typeof woods, month: number, day: number) => {
     const { x, y } = woods[wood]
     assert.ok(ambienceAt(x, y).forest > 0.99, `the ${wood} wood`)
