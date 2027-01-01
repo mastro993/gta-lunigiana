@@ -48,6 +48,8 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
     leaf-out, autumn colour and leaf fall, with no model or draw call of its own; the robinia
     flowers white in May as the chestnut flowers in June. The hazel, a bush under the measured
     canopy, stays drawn as the rest of the broadleaf.
+  - **Ragged borders** (2027-01-01, on every preset): two land covers meet along a ragged line, up
+    to 1 m either side of their cells' edge; stripes, terraces, wet sand and bare rock keep theirs.
   - **Graphics presets** (2026-12-14, [the spec](../specs/graphics-quality.md)): Low, Medium, High
     and Ultra presets and a switch per effect in Settings, Medium at a touch screen's first launch
     and High elsewhere, never lowered by the game itself. The effects by level:

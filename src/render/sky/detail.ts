@@ -34,14 +34,18 @@ export const DETAIL_VERTEX_PARS = /* glsl */ `
 attribute float code;
 flat varying float vCode;
 flat varying vec3 vFaceNormal;
+#ifndef WEATHER_TREE
 flat varying vec3 vFacePoint;
+#endif
 `
 
-/** After `begin_vertex`: the trees, which have no use for the point, leave their instance out of it. */
+/** After `begin_vertex`: the trees have no use for the point, so they hand none on. */
 export const DETAIL_VERTEX = /* glsl */ `
 vCode = code;
 vFaceNormal = normal;
+#ifndef WEATHER_TREE
 vFacePoint = (modelMatrix * vec4(position, 1.0)).xyz;
+#endif
 `
 
 /** GLSL for the fragment stage, after the weather's helpers (`weatherLattice`, `weatherNoise`). */
@@ -50,7 +54,9 @@ uniform bool uSurfaceDetail;
 uniform vec3 uTexelCorner;
 flat varying float vCode;
 flat varying vec3 vFaceNormal;
+#ifndef WEATHER_TREE
 flat varying vec3 vFacePoint;
+#endif
 
 // Where this fragment is in the world. On what stands still it is worked out from its texel's whole number and the face's plane:
 // the same texel of the world gives the same bits wherever the view is, where the rasterizer's own varying drifts by a few
@@ -125,7 +131,7 @@ float surfaceDetail(int code, vec3 p, vec3 n) {
 }
 `
 
-/** At the start of a lit ground variant's weather: the pattern, under the wet and the snow. Code 0 is plain, as is a mesh with no codes of its own; the windows' codes have their own look (`render/sky/windows`). */
+/** At the start of a lit ground variant's weather: the pattern of what the ground there is made of (`groundCode`), under the wet and the snow. Code 0 is plain, as is a mesh with no codes of its own; the windows' codes have their own look (`render/sky/windows`). */
 export const DETAIL_FRAGMENT = /* glsl */ `
-if (uSurfaceDetail && vCode > 0.5 && vCode < ${num(CODE.glass - 0.5)}) diffuseColor.rgb *= surfaceDetail(int(vCode + 0.5), detailPoint(), vFaceNormal);
+if (uSurfaceDetail && groundCode > 0.5 && groundCode < ${num(CODE.glass - 0.5)}) diffuseColor.rgb *= surfaceDetail(int(groundCode + 0.5), detailPoint(), vFaceNormal);
 `

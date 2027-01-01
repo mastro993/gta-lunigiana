@@ -3,9 +3,10 @@
  * kind and sized by a hash of the cell counted from the region's anchor (`anchorOf`) and the spot's
  * number, so a chunk's cover is the cut of the whole map's. A spot grows what the terrain draws
  * under it: a triangle drawn as bare rock (its normal's up part under `ROCK_NORMAL_Y`) grows
- * stones, as rock does; a cell drawn in its cover's bare variant (a school's asphalt, a vineyard's
- * dirt rows, an olive grove's terrace strips) grows nothing; otherwise its cell's land cover
- * decides (`GROWS`). It stands on the drawn triangle under it (the cell split south-west to
+ * stones, as rock does; otherwise the land cover of the cell it is drawn from decides (`GROWS`), its
+ * own or, by a ragged border, the one across it (`borderSide`, the terrain shader's rule), and one drawn in
+ * its cover's bare variant (a school's asphalt, a vineyard's dirt rows, an olive grove's terrace
+ * strips) grows nothing. It stands on the drawn triangle under it (the cell split south-west to
  * north-east, as `terrainY` has it), and grows nothing where a blocker covers it (`Blockers`).
  *
  * Each spot that grows is one `vec4`: its place in three space (x, height, −y) and a code holding
@@ -18,8 +19,10 @@ import { type Cover, coverIndexAt, coverName } from "../../sim/map/cover.ts"
 import { MAP } from "../../sim/map/index.ts"
 import { anchorOf } from "../../sim/map/kinds.ts"
 import { ROCK_NORMAL_Y } from "../../sim/sky/local.ts"
+import { COVER_LOOK } from "../cover-look.ts"
 import { terrainNodeY, zOf } from "../ground.ts"
-import { cellSlope, COVER_LOOK, shade } from "../terrain.ts"
+import { borderSide, CELL, sideAt, SIDES, STRAY, strays } from "../sky/border.ts"
+import { cellSlope, cliffs, shade, TOUCHING } from "../terrain.ts"
 import type { Blockers, Cells } from "./blockers.ts"
 
 const hm = MAP.heightmap,
@@ -134,6 +137,14 @@ const GROWTH_AT: ReadonlyArray<Growth> = Array.from({ length: 256 }, (_, n) => {
   return KINDS.some((kind) => growth[kind] !== undefined) ? growth : NOTHING
 })
 
+/** Whether each land cover, by its index in the tiles, has a bare variant. */
+const PATCHY_AT: ReadonlyArray<boolean> = GROWTH_AT.map((_, n) => BARE_VARIANT.has(coverName(n)))
+
+/** The largest share of its spots any land cover grows something on. */
+const MOST = Math.max(
+  ...GROWTH_AT.map((growth) => KINDS.reduce((sum, kind) => sum + (growth[kind] ?? 0), 0)),
+)
+
 /** The cover laid over some cells: per kind, its spots' `vec4`s (x, height, −y, code) in cell order. */
 export type Laid = Readonly<Record<Kind, Float32Array>>
 
@@ -182,6 +193,92 @@ const face = (
   return FACE
 }
 
+/** What the cell (i, j) of land cover `index` grows where its cover shows, its corners' heights `sw`…`ne`: nothing where it is drawn bare. */
+const growthOf = (
+  index: number,
+  i: number,
+  j: number,
+  sw: number,
+  se: number,
+  nw: number,
+  ne: number,
+): Growth => {
+  if (PATCHY_AT[index]!) {
+    const cover = coverName(index)
+    const look = COVER_LOOK[cover],
+      { z, slope } = cellSlope(sw, se, nw, ne)
+    if (shade(look, i - AI, j - AJ, z, slope) === look.alt) return NOTHING
+  }
+  return GROWTH_AT[index]!
+}
+
+/** What grows across each of a cell's `SIDES` (`growsAcross`'s answer). */
+const ACROSS: Array<Growth> = SIDES.map(() => NOTHING)
+/**
+ * Writes into `ACROSS` what grows on ground drawn from across each of cell (i, j)'s `SIDES`, `own` where that border
+ * stays as the cells have it, by the terrain's own rule (`terrainChunk`'s `across`); gives whether any side grows something else.
+ * `covers` holds the land cover of the cells and the ring round them, `row` a row, the cell's at `c`.
+ */
+const growsAcross = (
+  i: number,
+  j: number,
+  covers: Uint8Array,
+  row: number,
+  c: number,
+  own: Growth,
+): boolean => {
+  const mine = covers[c]!,
+    south = c - row,
+    north = c + row
+  // Most cells lie among their own cover, and only a bare variant's patches grow apart within one.
+  const patchy = PATCHY_AT[mine]!
+  if (
+    !patchy &&
+    covers[c + 1] === mine &&
+    covers[c - 1] === mine &&
+    covers[north] === mine &&
+    covers[south] === mine &&
+    covers[north + 1] === mine &&
+    covers[north - 1] === mine &&
+    covers[south + 1] === mine &&
+    covers[south - 1] === mine
+  )
+    return false
+  const cover = coverName(mine)
+  let differs = false
+  for (let side = 0; side < SIDES.length; side++) {
+    const [di, dj] = SIDES[side]!,
+      next = covers[c + dj * row + di]!
+    ACROSS[side] = own
+    if (GROWTH_AT[next] === own && !patchy && !PATCHY_AT[next]!) continue
+    if (!strays(cover, coverName(next))) continue
+    const ni = i + di,
+      nj = j + dj,
+      sw = terrainNodeY(ni, nj),
+      se = terrainNodeY(ni + 1, nj),
+      nw = terrainNodeY(ni, nj + 1),
+      ne = terrainNodeY(ni + 1, nj + 1)
+    const growth = growthOf(next, ni, nj, sw, se, nw, ne)
+    if (growth === own || (cliffs(sw, se, nw, ne) & TOUCHING[side]!) !== 0) continue
+    ACROSS[side] = growth
+    differs = true
+  }
+  return differs
+}
+
+/** Which way a point `at` of a cell's side along one axis could be drawn from across an edge: −1, 1, or 0 for none. */
+const toward = (at: number): number => (at * CELL < STRAY ? -1 : at * CELL > CELL - STRAY ? 1 : 0)
+/** Whether something other than `own` grows across a border near enough to point (u, v) of a cell (shares of its side) to reach it (`ACROSS`). */
+const inReach = (u: number, v: number, own: Growth): boolean => {
+  const di = toward(u),
+    dj = toward(v)
+  return (
+    (di !== 0 && ACROSS[sideAt(di, 0)] !== own) ||
+    (dj !== 0 && ACROSS[sideAt(0, dj)] !== own) ||
+    (di !== 0 && dj !== 0 && ACROSS[sideAt(di, dj)] !== own)
+  )
+}
+
 /** Spot `vec4`s per kind, reused by every lay and cut to each one's count. */
 let scratch = KINDS.map(() => new Float32Array(0))
 
@@ -206,10 +303,14 @@ export const layCover = (cells: Cells, blockers: Blockers): Laid => {
   const nodes = new Float64Array((cols + 1) * (j1 - j0 + 1))
   for (let j = j0; j <= j1; j++)
     for (let i = i0; i <= i1; i++) nodes[(j - j0) * (cols + 1) + i - i0] = terrainNodeY(i, j)
+  // The land cover of the cells and the ring round them: (cols + 2) a row.
+  const covers = new Uint8Array((cols + 2) * (j1 - j0 + 2))
+  for (let j = j0 - 1, c = 0; j <= j1; j++)
+    for (let i = i0 - 1; i <= i1; i++) covers[c++] = coverIndexAt(i, j)
   for (let j = Math.max(j0, 0); j < Math.min(j1, ROWS); j++)
     for (let i = Math.max(i0, 0); i < Math.min(i1, COLS); i++) {
-      const index = coverIndexAt(i, j)
-      const at = (j - j0) * (cols + 1) + i - i0,
+      const middle = (j - j0 + 1) * (cols + 2) + i - i0 + 1,
+        at = (j - j0) * (cols + 1) + i - i0,
         sw = nodes[at]!,
         se = nodes[at + 1]!,
         nw = nodes[at + cols + 1]!,
@@ -225,31 +326,29 @@ export const layCover = (cells: Cells, blockers: Blockers): Laid => {
       const high = face(x, y, sw, x1, y1, ne, x, y1, nw),
         highRock = high.up < ROCK_NORMAL_Y,
         highFace = faceCode(high.north, high.east)
-      let growth = GROWTH_AT[index]!
-      const cover = coverName(index)
-      if (BARE_VARIANT.has(cover)) {
-        const look = COVER_LOOK[cover],
-          { z, slope } = cellSlope(sw, se, nw, ne)
-        if (shade(look, i - AI, j - AJ, z, slope) === look.alt) growth = NOTHING
-      }
-      if (growth === NOTHING && !lowRock && !highRock) continue
+      const growth = growthOf(covers[middle]!, i, j, sw, se, nw, ne),
+        ragged = growsAcross(i, j, covers, cols + 2, middle, growth)
+      if (growth === NOTHING && !ragged && !lowRock && !highRock) continue
       const c = (j - j0) * cols + i - i0,
         near = blockers.near(c),
         ci = i - AI,
         cj = j - AJ
       for (let s = 0; s < SPOTS; s++) {
         const h = hash(ci, cj, s),
-          u = ((h & 0xff) + 0.5) / 256,
+          pick = (h >>> 16) / 65536
+        if (pick >= MOST) continue
+        const u = ((h & 0xff) + 0.5) / 256,
           v = (((h >>> 8) & 0xff) + 0.5) / 256,
           upper = v > u,
           rock = upper ? highRock : lowRock,
-          k = kindOf(rock ? ROCK : growth, (h >>> 16) / 65536)
+          sx = x + u * hm.cell,
+          sy = y + v * hm.cell,
+          side = ragged && !rock && inReach(u, v, growth) ? borderSide(sx, sy, x, y) : -1,
+          k = kindOf(rock ? ROCK : side < 0 ? growth : ACROSS[side]!, pick)
         if (k < 0) continue
         const height = upper
           ? sw + (ne - nw) * u + (nw - sw) * v
           : sw + (se - sw) * u + (ne - se) * v
-        const sx = x + u * hm.cell,
-          sy = y + v * hm.cell
         if (near && blockers.blocks(c, sx, sy, zOf(height))) continue
         const o = count[k]! * 4,
           a = out[k]!

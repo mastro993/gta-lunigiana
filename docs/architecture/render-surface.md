@@ -53,7 +53,8 @@ never recompiles a shader.
   plaster and concrete, asphalt, paving, gravel, earth, grass, rock or leaves; `plain` (0) takes no
   pattern, nor do the windows' four codes ([Windows by day](#windows-by-day)). A builder gives it with the colour, in the colour's top byte (`made(CODE.stone, hex)`),
   so what picks, dulls or hands on a colour takes the material with it and no change to the palette
-  moves a code. A mesh without the attribute (the ground cover, a stand-in) reads 0.
+  moves a code. A mesh without the attribute (the ground cover, a stand-in) reads 0. By a [ragged
+  border](render-world.md#ragged-borders) the terrain takes the code of the side it draws.
 - **The pattern.** `surfaceDetail` gives how much lighter or darker than its own colour a face is at
   a point of the world: tile rows down the slope, each tile a shade of its own; courses of stone
   blocks and flagstones in a running bond; worn and bleached patches on plaster; patches and a
@@ -102,6 +103,28 @@ only the glint has a switch, [Shine](#shine)'s.
   buildings of Sarzana's 182 chunks takes 0.72 ms a chunk (0.74), the slowest 3.5 ms (3.3), with the
   same triangles; a frame of the school above at sunset takes 0.41 ms of GPU time at 1280 × 720 on a
   Radeon RX 9070 XT (0.39, the median of 24 rounds).
+
+### Flowers on the crowns
+
+A crown's flowers are drawn in the tree variant's fragment stage (`TREE_BLOSSOM`,
+`src/render/sky/season.ts`), before surface detail, so its clumps, the wet and the snow lie over them.
+
+- The vertex stage decides which faces are in flower ([Flowering](../weather/leaves.md#flowering)) and
+  hands each its flowers' colour (`vBlossom`, black for none) and its normal in the world (in
+  `vFaceNormal`), flat over the face. The vertex colour stays the leaves'.
+- The fragment stage lays a grid across the face and down it and hangs one tassel in each cell
+  (`TASSEL`). A threshold on the leaf clumps' noise, tried first, gathered the flowers into patches like
+  camouflage.
+- The grid reads the crown's rest pose, which moves neither with the view nor with the wind: a crown
+  moved seven texels took 99% of its flowers' texels with it, and a scroll changed at most 2 of 7,000.
+- Out of flower the frame is the one without it, texel for texel (20 April, 25 July and 28 October at
+  Mezzana and in the wood at (−1300, 8700), 2027-01-01).
+- The flowers do not fade as the view zooms out, as surface detail's marks do: faded to their mean they would
+  be the flat pale faces they replace. A tassel is 1.25 texels wide from a fast car at 1920 × 1080 and
+  0.83 at 1280 × 720.
+- Cost (2027-01-01, Radeon RX 9070 XT, Edge, 1920 × 1080, the median of 24 pairs or more against the
+  shader without them): +0.05 ms of GPU time a frame at Mezzana and +0.2 ms in the wood, whose millions of
+  tree vertices each work out their face's flowers, in flower or not.
 
 ### Rivers, lakes and the sea
 

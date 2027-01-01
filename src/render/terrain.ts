@@ -17,130 +17,16 @@ import { ASPECT } from "../sim/sky/leaves.ts"
 import { ROCK_NORMAL_Y } from "../sim/sky/local.ts"
 import { hash01 } from "../tools/geometry.ts"
 import { chunkCells } from "./chunks.ts"
+import { COVER_LOOK, type CoverLook, OUT_OF_LEAF, paintOf } from "./cover-look.ts"
 import { linear } from "./geometry.ts"
 import { terrainNodeY, zOf } from "./ground.ts"
-import { type Code, CODE, codeOf, made } from "./material-code.ts"
-import { PALETTE } from "./palette.ts"
-import { FLOOR, litterOf } from "./sky/season.ts"
+import { codeOf } from "./material-code.ts"
+import { SIDES, strays } from "./sky/border.ts"
+import { FLOOR, type Floor, litterOf } from "./sky/season.ts"
 import { northnessOf } from "./tree-species.ts"
 
 const hm = MAP.heightmap,
   { i: AI, j: AJ } = anchorOf(hm)
-
-/** Base colour, variant colour (each with its material code) and the noise level under which a cell takes the variant (`stripes`: alternate columns; `terraces`: a terrace's bare strip). */
-export interface CoverLook {
-  readonly base: number
-  readonly alt: number
-  readonly share: number
-  readonly stripes?: boolean
-  /**
-   * Terraces: their `rise`, m, and the bare `strip` along each edge, m across: a cell whose middle
-   * lies within half a strip of a terrace's edge (a multiple of `rise` a.s.l.) takes the variant,
-   * so the strips follow the contours, closer as the slope steepens, and flat ground shows none.
-   */
-  readonly terraces?: { readonly rise: number; readonly strip: number }
-  /** A beach's wet sand: a cell whose middle lies under `below` m a.s.l. takes `hex`, whatever its patch. */
-  readonly wet?: { readonly below: number; readonly hex: number }
-  /** Paving: in the rain it gathers puddles and mirrors as the roads do (`litterOf`). */
-  readonly paved?: true
-}
-
-/** A colour of ground made of each material. */
-const of = (code: Code) => (hex: number) => made(code, hex)
-const grass = of(CODE.grass),
-  earth = of(CODE.earth),
-  gravel = of(CODE.gravel),
-  rock = of(CODE.rock),
-  asphalt = of(CODE.asphalt),
-  paving = of(CODE.paving)
-
-/** How each cover is painted, its colours each with what the ground is made of there (`render/material-code`). */
-export const COVER_LOOK = {
-  meadow: { base: grass(PALETTE.grass), alt: grass(PALETTE.grassDry), share: 0.3 },
-  forest: { base: grass(PALETTE.forestDark), alt: grass(PALETTE.forest), share: 0.35 },
-  grassland: { base: grass(PALETTE.grassDry), alt: grass(PALETTE.grass), share: 0.35 },
-  // A ski piste is the grass of the cut through the woods: it looks as the grassland does.
-  piste: { base: grass(PALETTE.grassDry), alt: grass(PALETTE.grass), share: 0.35 },
-  scrub: { base: grass(PALETTE.forestLight), alt: grass(PALETTE.grassDry), share: 0.4 },
-  sparse: { base: grass(PALETTE.grassDry), alt: gravel(PALETTE.limestone), share: 0.45 },
-  scree: { base: gravel(PALETTE.stoneLight), alt: gravel(PALETTE.limestone), share: 0.45 },
-  rock: { base: rock(PALETTE.limestone), alt: rock(PALETTE.stoneLight), share: 0.35 },
-  quarry: { base: gravel(PALETTE.marbleWhite), alt: gravel(PALETTE.limestone), share: 0.3 },
-  residential: { base: grass(PALETTE.grass), alt: grass(PALETTE.grassDry), share: 0.3 },
-  farmland: {
-    base: grass(PALETTE.grassDry),
-    alt: earth(PALETTE.dirtTrack),
-    share: 0.5,
-    stripes: true,
-  },
-  farmyard: { base: earth(PALETTE.dirtTrack), alt: grass(PALETTE.grassDry), share: 0.3 },
-  vineyard: {
-    base: grass(PALETTE.grass),
-    alt: earth(PALETTE.dirtTrack),
-    share: 0.5,
-    stripes: true,
-  },
-  park: { base: grass(PALETTE.grass), alt: grass(PALETTE.forestLight), share: 0.25 },
-  school: { base: grass(PALETTE.grass), alt: asphalt(PALETTE.asphaltWorn), share: 0.2 },
-  cemetery: { base: gravel(PALETTE.plasterGrey), alt: gravel(PALETTE.stoneLight), share: 0.4 },
-  pitch: { base: grass(PALETTE.grass), alt: grass(PALETTE.forestLight), share: 0.5, stripes: true },
-  parking: {
-    base: asphalt(PALETTE.asphaltWorn),
-    alt: asphalt(PALETTE.asphalt),
-    share: 0.2,
-    paved: true,
-  },
-  industrial: {
-    base: asphalt(PALETTE.asphaltWorn),
-    alt: asphalt(PALETTE.stoneMid),
-    share: 0.3,
-    paved: true,
-  },
-  paved: {
-    base: paving(PALETTE.asphaltWorn),
-    alt: paving(PALETTE.stoneMid),
-    share: 0.15,
-    paved: true,
-  },
-  platform: {
-    base: asphalt(PALETTE.asphaltWorn),
-    alt: asphalt(PALETTE.asphaltWorn),
-    share: 0,
-    paved: true,
-  },
-  ruins: { base: gravel(PALETTE.stoneMid), alt: grass(PALETTE.forest), share: 0.4 },
-  pebble: { base: gravel(PALETTE.limestone), alt: gravel(PALETTE.marbleWhite), share: 0.4 },
-  river: { base: gravel(PALETTE.limestone), alt: gravel(PALETTE.marbleWhite), share: 0.4 },
-  lake: { base: earth(PALETTE.dirtTrack), alt: earth(PALETTE.stoneMid), share: 0.4 },
-  conifer: { base: grass(PALETTE.forestDark), alt: grass(PALETTE.conifer), share: 0.35 },
-  mixed: { base: grass(PALETTE.forestDark), alt: grass(PALETTE.forest), share: 0.35 },
-  // Terraces rise 2.3–3.3 m round Gragnola (their spacing on rt_ofc.5k23 over the map's slope); a
-  // strip of 2.5 m bares a quarter of a grove on a 30% slope, its treads 10 m deep.
-  olive: {
-    base: grass(PALETTE.grassDry),
-    alt: earth(PALETTE.dirtTrack),
-    share: 0,
-    terraces: { rise: 3, strip: 2.5 },
-  },
-  // The sea's cells are drawn under its water; a shore cell's part above the waterline is wet sand.
-  sea: { base: earth(PALETTE.sandWet), alt: earth(PALETTE.sandWet), share: 0 },
-  // Wet under 0.2 m a.s.l., the user's choice (2026-11-17), as the 2023 orthophoto shows the sand
-  // wet only in a band about 6 m wide along the water: on the first coast build 3.3 % of the beaches' cells,
-  // the 0.2 m contour a median 2.4 m from the coastline, where issue #13's 0.8 m wet 57.6 % of
-  // them and put it 30 m in.
-  sand: {
-    base: earth(PALETTE.sand),
-    alt: earth(PALETTE.sand),
-    share: 0,
-    wet: { below: 0.2, hex: earth(PALETTE.sandWet) },
-  },
-} as const satisfies Record<Cover, CoverLook>
-
-/** A broadleaf wood's floor out of leaf (render/sky/season): its leaf litter, the evergreen undergrowth showing through; a mixed wood's half its conifers' shade. */
-const OUT_OF_LEAF = {
-  forest: { base: FLOOR.litter, alt: FLOOR.undergrowth, share: 0.35 },
-  mixed: { base: FLOOR.undergrowth, alt: FLOOR.litter, share: 0.5 },
-} as const satisfies Partial<Record<Cover, CoverLook>>
 
 const PATCH = 4 // cells between noise lattice points: variant patches are blobs of ~16 m, not single cells
 /** Smooth value noise in [0, 1): hashed lattice values blended bilinearly. */
@@ -192,10 +78,33 @@ export const cellSlope = (
   return { z, slope: Math.hypot(east, north), phase: z + ASPECT * northnessOf(east, north) }
 }
 
+/** The up part of the unit normal of triangle a-b-c, its corners (map x, y and height) given south-west first. */
+const upOf = (ux: number, uy: number, uh: number, vx: number, vy: number, vh: number): number => {
+  const n = ux * vy - uy * vx
+  return n / Math.sqrt((uy * vh - uh * vy) ** 2 + (uh * vx - ux * vh) ** 2 + n * n)
+}
+
 /**
- * Builds the terrain chunk `key` (see `chunkOf`) coloured by the land cover; its tiles must be in memory. Each vertex carries what the ground is made of (`code`, `render/material-code`) and
- * its floor out of leaf at its cell's phase height (`litter`, `litterOf`): what the terrain shader shows while the
- * chestnut there is out of leaf (render/sky/season), a broadleaf or mixed wood's litter or undergrowth, elsewhere its own colour.
+ * Which of a cell's two triangles (split south-west to north-east) are too steep for their cover and
+ * drawn as bare rock: 1 the lower (south-east), 2 the upper (north-west), 3 both.
+ */
+export const cliffs = (sw: number, se: number, nw: number, ne: number): number =>
+  (upOf(hm.cell, 0, se - sw, hm.cell, hm.cell, ne - sw) < ROCK_NORMAL_Y ? 1 : 0) +
+  (upOf(hm.cell, hm.cell, ne - sw, 0, hm.cell, nw - sw) < ROCK_NORMAL_Y ? 2 : 0)
+
+/**
+ * The triangles (as `cliffs` has them) of the cell on each of the `SIDES` that touch this one's: the
+ * border with one drawn as bare rock stays on the facets' crease, as the rock does.
+ */
+export const TOUCHING = [2, 1, 1, 2, 3, 1, 3, 2] as const
+
+/**
+ * Builds the terrain chunk `key` (see `chunkOf`) coloured by the land cover; the tiles of its cells and of the ring of cells
+ * round them must be in memory. Each vertex carries what the ground is made of (`code`, `render/material-code`), its floor
+ * out of leaf at its cell's phase height (`litter`, `litterOf`): what the terrain shader shows while the
+ * chestnut there is out of leaf (render/sky/season), a broadleaf or mixed wood's litter or undergrowth, elsewhere its own colour;
+ * and what is painted across its cell's edges and corners (`edges`, `corners`), for the shader to draw a ragged border of
+ * (render/sky/border).
  */
 export const terrainChunk = (key: number): BufferGeometry => {
   const { i0, j0, i1, j1 } = chunkCells(key)
@@ -204,30 +113,51 @@ export const terrainChunk = (key: number): BufferGeometry => {
     normal = new Float32Array(cells * 18),
     color = new Float32Array(cells * 18),
     litter = new Float32Array(cells * 6),
-    code = new Uint8Array(cells * 6)
+    code = new Uint8Array(cells * 6),
+    edges = new Uint8Array(cells * 24),
+    corners = new Uint8Array(cells * 24)
+  // The cells and the ring round them: `row` a row, their south-west nodes `row + 1` a row.
+  const row = i1 - i0 + 2,
+    rows = j1 - j0 + 2
+  const nodes = new Float64Array((row + 1) * (rows + 1))
+  for (let j = 0, n = 0; j <= rows; j++)
+    for (let i = 0; i <= row; i++) nodes[n++] = terrainNodeY(i0 - 1 + i, j0 - 1 + j)
+  const covers: Array<Cover> = [],
+    hexes = new Float64Array(row * rows),
+    phases = new Float64Array(row * rows),
+    steep = new Uint8Array(row * rows),
+    paints = new Uint8Array(row * rows),
+    floors: Array<Floor> = []
+  for (let j = 0, c = 0; j < rows; j++)
+    for (let i = 0; i < row; i++, c++) {
+      const n = c + j,
+        sw = nodes[n]!,
+        se = nodes[n + 1]!,
+        nw = nodes[n + row + 1]!,
+        ne = nodes[n + row + 2]!
+      // The apron takes the cover of the edge cell it continues (`coverIndexAt` clamps).
+      const cover = coverName(coverIndexAt(i0 - 1 + i, j0 - 1 + j)),
+        look: CoverLook = COVER_LOOK[cover],
+        { z, slope, phase } = cellSlope(sw, se, nw, ne),
+        ci = i0 - 1 + i - AI,
+        cj = j0 - 1 + j - AJ
+      const hex = shade(look, ci, cj, z, slope),
+        floor =
+          cover === "forest" || cover === "mixed"
+            ? shade(OUT_OF_LEAF[cover], ci, cj, z, slope) === FLOOR.litter
+              ? "litter"
+              : "undergrowth"
+            : look.paved === true
+              ? "paved"
+              : "stays"
+      covers.push(cover)
+      floors.push(floor)
+      hexes[c] = hex
+      phases[c] = phase
+      steep[c] = cliffs(sw, se, nw, ne)
+      paints[c] = paintOf(hex, floor)
+    }
   let v = 0
-  const put = (
-    x: number,
-    y: number,
-    z: number,
-    nx: number,
-    ny: number,
-    nz: number,
-    rgb: readonly [number, number, number],
-    floor: number,
-  ) => {
-    litter[v / 3] = floor
-    position[v] = x
-    position[v + 1] = y
-    position[v + 2] = z
-    normal[v] = nx
-    normal[v + 1] = ny
-    normal[v + 2] = nz
-    color[v] = rgb[0]
-    color[v + 1] = rgb[1]
-    color[v + 2] = rgb[2]
-    v += 3
-  }
   // One triangle a-b-c given in sim (x, y, h); emitted as three (x, h, -y).
   const tri = (
     ax: number,
@@ -239,13 +169,8 @@ export const terrainChunk = (key: number): BufferGeometry => {
     cx: number,
     cy: number,
     ch: number,
-    look: CoverLook,
-    bare: CoverLook,
-    i: number,
-    j: number,
-    z: number,
-    slope: number,
-    phase: number,
+    hex: number,
+    floor: number,
   ) => {
     const ux = bx - ax,
       uy = bh - ah,
@@ -260,42 +185,71 @@ export const terrainChunk = (key: number): BufferGeometry => {
     nx /= l
     ny /= l
     nz /= l
-    const cliff = ny < ROCK_NORMAL_Y
-    const hex = shade(cliff ? COVER_LOOK.rock : look, i - AI, j - AJ, z, slope),
-      rgb = linear(hex),
-      floor = litterOf(
-        bare === look || cliff
-          ? look.paved === true && !cliff
-            ? "paved"
-            : "stays"
-          : shade(bare, i - AI, j - AJ, z, slope) === FLOOR.litter
-            ? "litter"
-            : "undergrowth",
-        phase,
-      )
+    const [r, g, b] = linear(hex)
+    litter.fill(floor, v / 3, v / 3 + 3)
     code.fill(codeOf(hex), v / 3, v / 3 + 3)
-    put(ax, ah, -ay, nx, ny, nz, rgb, floor)
-    put(bx, bh, -by, nx, ny, nz, rgb, floor)
-    put(cx, ch, -cy, nx, ny, nz, rgb, floor)
+    position[v] = ax
+    position[v + 1] = ah
+    position[v + 2] = -ay
+    position[v + 3] = bx
+    position[v + 4] = bh
+    position[v + 5] = -by
+    position[v + 6] = cx
+    position[v + 7] = ch
+    position[v + 8] = -cy
+    for (const end = v + 9; v < end; v += 3) {
+      normal[v] = nx
+      normal[v + 1] = ny
+      normal[v + 2] = nz
+      color[v] = r
+      color[v + 1] = g
+      color[v + 2] = b
+    }
+  }
+  /** Paints what lies across each side of ring cell `c` on its triangle of vertices `at`… (six a cell): nothing on bare rock. */
+  const across = (c: number, at: number) => {
+    for (let side = 0; side < 8; side++) {
+      const [di, dj] = SIDES[side]!,
+        n = c + di + dj * row
+      if (
+        paints[n] === paints[c] ||
+        (steep[n]! & TOUCHING[side]!) !== 0 ||
+        !strays(covers[c]!, covers[n]!)
+      )
+        continue
+      const out = side < 4 ? edges : corners
+      for (let t = 0; t < 2; t++)
+        if ((steep[c]! & (1 << t)) === 0)
+          for (let k = 0; k < 3; k++) out[(at + 3 * t + k) * 4 + (side & 3)] = paints[n]!
+    }
   }
   for (let j = j0; j < j1; j++)
     for (let i = i0; i < i1; i++) {
-      // The apron takes the cover of the edge cell it continues (`coverIndexAt` clamps).
-      const cover = coverName(coverIndexAt(i, j))
+      const c = (j - j0 + 1) * row + i - i0 + 1,
+        n = c + j - j0 + 1
       const x = hm.x0 + i * hm.cell,
         y = hm.y0 + j * hm.cell,
         x1 = x + hm.cell,
         y1 = y + hm.cell
-      const sw = terrainNodeY(i, j),
-        se = terrainNodeY(i + 1, j),
-        nw = terrainNodeY(i, j + 1),
-        ne = terrainNodeY(i + 1, j + 1)
-      const look = COVER_LOOK[cover],
-        bare = cover === "forest" || cover === "mixed" ? OUT_OF_LEAF[cover] : look
-      const { z, slope, phase } = cellSlope(sw, se, nw, ne)
-      // Split along the south-west → north-east diagonal, as `terrainY` assumes.
-      tri(x, y, sw, x1, y, se, x1, y1, ne, look, bare, i, j, z, slope, phase)
-      tri(x, y, sw, x1, y1, ne, x, y1, nw, look, bare, i, j, z, slope, phase)
+      const sw = nodes[n]!,
+        se = nodes[n + 1]!,
+        nw = nodes[n + row + 1]!,
+        ne = nodes[n + row + 2]!
+      const hex = hexes[c]!,
+        phase = phases[c]!,
+        floor = litterOf(floors[c]!, phase)
+      let rockHex = 0,
+        rockFloor = 0
+      if (steep[c] !== 0) {
+        rockHex = shade(COVER_LOOK.rock, i - AI, j - AJ, 0, 0)
+        rockFloor = litterOf("stays", phase)
+      }
+      across(c, v / 3)
+      // Split along the south-west → north-east diagonal, as `terrainY` assumes; the shader reads the six vertices' order.
+      const lower = (steep[c]! & 1) !== 0,
+        upper = (steep[c]! & 2) !== 0
+      tri(x, y, sw, x1, y, se, x1, y1, ne, lower ? rockHex : hex, lower ? rockFloor : floor)
+      tri(x, y, sw, x1, y1, ne, x, y1, nw, upper ? rockHex : hex, upper ? rockFloor : floor)
     }
   const g = new BufferGeometry()
   g.setAttribute("position", new Float32BufferAttribute(position, 3))
@@ -303,5 +257,7 @@ export const terrainChunk = (key: number): BufferGeometry => {
   g.setAttribute("color", new Float32BufferAttribute(color, 3))
   g.setAttribute("code", new Uint8BufferAttribute(code, 1))
   g.setAttribute("litter", new Float32BufferAttribute(litter, 1))
+  g.setAttribute("edges", new Uint8BufferAttribute(edges, 4))
+  g.setAttribute("corners", new Uint8BufferAttribute(corners, 4))
   return g
 }

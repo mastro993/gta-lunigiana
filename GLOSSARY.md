@@ -250,6 +250,10 @@ _Avoid_: Dead tree (an oak holding its dead leaves is alive)
 A season's front on a day (`Front`): the height (m a.s.l.) a deciduous kind's leaf-out, the leaves' colouring, their fall or a flowering kind's flowering (the chestnut's or the robinia's) has reached, and how far it moves a day, up the slopes in spring and down them in autumn (`seasonOn` in `src/sim/sky/leaves.ts`). A tree meets it when it passes the tree's phase height, up to `DRAW` days early or late by its seed.
 _Avoid_: Front alone (a building's), season line, phenology date (a station's, which the fronts are fitted to)
 
+**Tassel**:
+One flower of a flowering crown, a chestnut's catkin or a robinia's white cluster, as the tree shader draws it: a mark hung down a face in flower, at a place of its own in each 0.25 × 0.31 m cell, over the face's own leaves (`TASSEL` in `src/render/sky/season.ts`).
+_Avoid_: Blossom (all of a crown's flowers and their colour, `vBlossom`), flower (the ground cover's)
+
 **Phase height**:
 The height at which a tree or a terrain cell meets the season fronts: its ground's height, `ASPECT` higher on a face turned full north, so a north face turns later in spring and earlier in autumn. A tree carries it in whole metres in its instance colour's first value (`treeValues`), a cell in its `litter` (`litterOf`).
 _Avoid_: Aspect height, effective elevation
@@ -833,6 +837,14 @@ _Avoid_: material alone (three's, one per weather variant), texture id, surface 
 **Reveal**:
 The sides of the hole a window is set in. By day its shadow darkens the first texel under the window's head and the one beside the jamb the sun stands behind (`src/render/sky/windows.ts`).
 _Avoid_: frame, recess, window shadow
+
+**Ragged border**:
+The line the terrain draws where two land covers meet: up to 1 m either side of their cells' straight edge, by noise locked to the world. The colour, the surface detail, the puddles and the ground cover all follow it; the land cover and the grip stay by cell (`src/render/sky/border.ts`).
+_Avoid_: blend, transition, edge alone (the cells', straight)
+
+**Paint**:
+One way the terrain draws a cell: a colour, its material code and its floor (stays, paved, leaf litter, undergrowth), as its place in one table (`PAINTS` in `src/render/cover-look.ts`).
+_Avoid_: cover (the map's, which may have several paints), texture
 
 **Shine**:
 The graphics switch's glint of a light off a shining surface, in two hard steps (a half glint and a full one): the sun and moon sparkling on the water, street lamps and headlights streaking on wet roads and squares, the sun glinting on a vehicle's body and, by day, in the windows' glass (`src/render/sky/shine.ts`). Every light the lit materials take glints, but the sun and moon on roads and squares, and none is added. Dry paving, people, animals, trains and burnt-out wrecks stay matte.
