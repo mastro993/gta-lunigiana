@@ -140,10 +140,17 @@ const floorsOf = (cover: Cover): ReadonlyArray<Floor> =>
       ? ["paved"]
       : ["stays"]
 
+/** The floors in the order a paint's key and the shader's table number them (`render/sky/border`). */
+export const FLOORS = [
+  "stays",
+  "paved",
+  "litter",
+  "undergrowth",
+] as const satisfies ReadonlyArray<Floor>
+
 const PAINT_AT = new Map<number, number>()
 /** A paint as one key: its colour and code (32 bits at most) and its floor. */
-const keyOf = (hex: number, floor: Floor): number =>
-  hex * 4 + (["stays", "paved", "litter", "undergrowth"] as const).indexOf(floor)
+const keyOf = (hex: number, floor: Floor): number => hex * FLOORS.length + FLOORS.indexOf(floor)
 
 /** Every paint a cover can have, each once; a cell's is named by its place here plus 1, as 0 is no paint. */
 export const PAINTS: ReadonlyArray<Paint> = (Object.keys(COVER_LOOK) as Array<Cover>).flatMap(

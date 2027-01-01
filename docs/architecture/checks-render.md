@@ -282,7 +282,7 @@
   Terme keeps its material code), `plan-handover.test.ts` (a plan a host made is taken by the one `World` that asks),
   `chunk-tile-spots.test.ts` (every spot of the chunk-tile map checks belongs to one slice's
   file), `src/render/sky/__tests__/` `light`, `post`, `border` (a ragged
-  border within 1 m of the cells' edge, no straight run over 2 m, which covers it parts, the shader
+  border within 1 m of the cells' edge and not straight for 2 m, which covers it parts, the shader
   against `borderSide`), `detail` (a pattern for
   each material code, reading neither the clock nor the light), `lamps`, `lamp-field`, `night-lights`,
   `beams`, `precipitation` and `lightning` tests, `src/render/ambient-life/__tests__/` (the

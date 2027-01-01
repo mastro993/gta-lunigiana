@@ -16,7 +16,7 @@ import { Color } from "three"
 
 import type { Cover } from "../../sim/map/raster.ts"
 import { noise } from "../../sim/sky/local.ts"
-import { COVER_LOOK, type CoverLook, PAINTS } from "../cover-look.ts"
+import { COVER_LOOK, type CoverLook, FLOORS, PAINTS } from "../cover-look.ts"
 import { codeOf } from "../material-code.ts"
 import { FLOOR } from "./season.ts"
 import { glslFloat as num } from "./uniforms.ts"
@@ -28,8 +28,8 @@ export const STRAY = 1
 
 /** The noise's octaves, each `share` of it over a lattice of `cell` m, drawn `at` m off in each axis (TUNED on the previews). */
 const OCTAVES = [
-  { share: 0.6, cell: 1.5, x: [3167, 1201], y: [1583, 4409] },
-  { share: 0.4, cell: 0.5, x: [911, 2741], y: [5003, 307] },
+  { share: 0.5, cell: 1.5, x: [3167, 1201], y: [1583, 4409] },
+  { share: 0.5, cell: 0.4, x: [911, 2741], y: [5003, 307] },
 ] as const
 /** The octaves rarely peak together: their sum n is raised this much, then eased to n / √(1 + n²), which stays within ±1. */
 const RAISE = 2
@@ -126,7 +126,7 @@ flat varying vec3 vAcross;
 flat varying vec2 vCorner;
 // Each paint's colour, linear, and its code, 16 more for paving, 32 for a wood's litter, 48 for its undergrowth.
 const vec4 BORDER_PAINTS[${PAINTS.length}] = vec4[${PAINTS.length}](
-  ${PAINTS.map(({ hex, floor }) => `vec4(${rgb(hex)}, ${num(codeOf(hex) + 16 * ["stays", "paved", "litter", "undergrowth"].indexOf(floor))})`).join(",\n  ")});
+  ${PAINTS.map(({ hex, floor }) => `vec4(${rgb(hex)}, ${num(codeOf(hex) + 16 * FLOORS.indexOf(floor))})`).join(",\n  ")});
 int borderPaint(vec2 p) {
   vec2 n = ${num(RAISE)} * vec2(${octaves("x")}, ${octaves("y")});
   ivec2 c = ivec2(floor((p - vCorner + ${num(STRAY)} * n / sqrt(1.0 + n * n)) / ${num(CELL)}));
@@ -148,9 +148,9 @@ if (vAcross.x + vAcross.y > 0.0) {
   if (paint > 0) {
     vec4 ground = BORDER_PAINTS[paint - 1];
     int kind = int(ground.w) / 16;
-    diffuseColor.rgb = kind < 2 || vAcross.z < 0.5 ? ground.rgb : kind == 2 ? vec3(${rgb(FLOOR.litter)}) : vec3(${rgb(FLOOR.undergrowth)});
+    diffuseColor.rgb = kind < ${FLOORS.indexOf("litter")} || vAcross.z < 0.5 ? ground.rgb : kind == ${FLOORS.indexOf("litter")} ? vec3(${rgb(FLOOR.litter)}) : vec3(${rgb(FLOOR.undergrowth)});
     groundCode = float(int(ground.w) % 16);
-    groundPaved = float(kind == 1);
+    groundPaved = float(kind == ${FLOORS.indexOf("paved")});
   }
 }
 #endif

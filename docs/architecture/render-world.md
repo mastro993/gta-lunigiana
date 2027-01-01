@@ -144,8 +144,10 @@ Where two land covers meet, the terrain draws a ragged border, not the 4 m cells
 
 - **The rule.** A point of the ground is moved by noise locked to the world, less than 1 m along
   each axis (`STRAY`), and drawn as the cell it lands in. A point 1 m or more inside its cell so
-  always shows its own cover. The noise has two octaves, 1.5 m and 0.5 m, and leaves no straight run
-  over 2 m (`border.test.ts`).
+  always shows its own cover. The noise has two octaves, 1.5 m and 0.4 m. Over 40 km of border on
+  ten lines it strays 0.88 m at most, and runs straight (within 0.1 m) for over 2 m 12 times, 2.35 m
+  at the longest. A finer or stronger second octave ended those runs, but frayed the border into
+  crumbs (2027-01-01).
 - **One side for everything.** The side found gives the ground's colour, its surface detail,
   whether it is paved (puddles, the mirror, Shine) and what the ground cover grows there
   ([Ground cover](render-ground-cover.md#where-and-what)). Snow and wet lie over it by place, whatever the cover. The land
@@ -154,15 +156,21 @@ Where two land covers meet, the terrain draws a ragged border, not the 4 m cells
   patches (a meadow's green and dry grass). Not the stripes of fields, vineyards and pitches, a
   grove's terraces, a beach's wet sand, nor sand against the sea. A triangle drawn as bare rock
   keeps its facet's edge, on both sides of it.
+- **Woods.** A wood's floor drawn across a border turns with the season at the height of the cell it
+  is drawn in, not its own, so for a few days in spring and autumn a strip by the border can show
+  the other season's floor. Two cells of one wood and one paint have no border, and meet straight
+  while the season passes between them.
 - **What a vertex carries.** Each of a cell's six vertices holds the paint (a colour, its material
   code and its floor, by its place in `PAINTS`) of the four cells across its edges (`edges`) and the
   four across its corners (`corners`), 0 where the border stays straight: 8 bytes a vertex. The
-  chunk reads a ring of one cell round itself for them, inside the tiles it waits for already, so
+  chunk reads a ring of one cell round itself for them, inside the 14 m its base tiles cover, so
   two chunks draw their shared border alike. The shader finds the cell's corner from
   `gl_VertexID`, so the order of a cell's vertices matters.
 - **Cost.** A terrain chunk builds in 0.42–0.45 ms, 0.49 ms at worst, against 0.32–0.35 and 0.43
   before (2027-01-01, Node on an 8-core desktop, the medians of 45 chunks round five spots, both
-  builds in turns).
+  builds in turns). A frame takes 0.01–0.02 ms more of GPU time at 1280 × 720 and 0.02–0.03 ms more at
+  3840 × 2160 (Radeon RX 9070 XT, Edge, three spots on foot at High, the borders ragged and straight in
+  turn, medians of 12 pairs).
 
 ## Building chunks as the view moves
 
@@ -219,7 +227,7 @@ chunk builds only once every tile its build reads is in memory.
   Aulla. On a 1.5 km drive by Sarzana at 20 m/s (Node, 4 cores, 5 runs each in turn, medians) the 44
   updates that build a chunk now take 409 ms in all, against 591, and 4.0 ms at the median, against
   12.5; the worst stays at 65 ms, a tile's rivers sorted at its first use.
-- **The tiles a chunk reads**: its terrain reads the tiles under its square (an apron chunk's, the
+- **The tiles a chunk reads**: its terrain lies on the tiles under its square (an apron chunk's, the
   edge tiles it clamps to; a notch chunk's, the listed tiles round the notch, `tilesOver`), which
   hold every building, road and river it draws. Its base is those and, for an apron chunk, the tiles
   under its square mirrored across the map edge, where its mirrored trees stand, and the tiles of

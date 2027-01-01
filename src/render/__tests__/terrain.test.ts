@@ -174,8 +174,8 @@ test("a beach is dry sand, and wet under 0.2 m a.s.l. (the user's choice); the s
 
 test("each cell's vertices carry what is painted across its edges and corners, the next chunks' cells too, so a border is ragged alike from both sides and no seam shows; stripes, terraces and bare rock keep their edges", () => {
   // The chunks round the station and the pitch by it, and those round a vineyard by Gragnola's square with its groves.
-  residentAround([STATION], 600)
-  residentAround([GRAGNOLA], 900)
+  const spots = [STATION, GRAGNOLA, { x: -1690, y: 3730 }, { x: -1560, y: 3800 }]
+  residentAround(spots, 300)
   assert.equal(CELL, MAP.heightmap.cell)
   const built = new Map<number, ReturnType<typeof terrainChunk>>()
   const chunkAt = (key: number) => {
@@ -194,13 +194,31 @@ test("each cell's vertices carry what is painted across its edges and corners, t
     const { x0, y0, cell } = MAP.heightmap
     return coverAt(x0 + (i + 0.5) * cell, y0 + (j + 0.5) * cell)
   }
-  const seen = { across: 0, seam: 0, rock: 0, kept: 0 }
-  for (const { x, y } of [STATION, GRAGNOLA, { x: -1690, y: 3730 }, { x: -1560, y: 3800 }]) {
+  /** Cell (i, j)'s corner nodes from its south-west, in the order its six vertices take, which the shader finds the cell by (`BORDER`). */
+  const ORDER = [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [0, 0],
+    [1, 1],
+    [0, 1],
+  ] as const
+  const seen = { across: 0, seam: 0, rock: 0, kept: 0, alike: 0 }
+  for (const { x, y } of spots) {
     const { i0, j0, i1, j1 } = chunkCells(chunkOf(x, y))
     for (let j = j0; j < j1; j++)
       for (let i = i0; i < i1; i++) {
         const own = at(i, j),
-          cover = coverOf(i, j)
+          cover = coverOf(i, j),
+          place = own.g.getAttribute("position")
+        ORDER.forEach(([di, dj], k) => {
+          const { x0, y0, cell } = MAP.heightmap
+          if (
+            place.getX(own.v + k) !== Math.fround(x0 + (i + di) * cell) ||
+            -place.getZ(own.v + k) !== Math.fround(y0 + (j + dj) * cell)
+          )
+            assert.fail(`vertex ${k} of cell ${i}, ${j}`)
+        })
         SIDES.forEach(([di, dj], side) => {
           const to = at(i + di, j + dj),
             next = coverOf(i + di, j + dj),
@@ -219,7 +237,27 @@ test("each cell's vertices carry what is painted across its edges and corners, t
               assert.equal(painted, 0, "bare rock drawn as its cover")
               continue
             }
-            if (painted === 0) continue
+            if (painted === 0) {
+              // Straight only between like looks, or where a triangle touching this cell over there is bare rock.
+              const rock = [0, 3].some(
+                (u) =>
+                  ORDER.slice(u, u + 3).filter(
+                    ([x, y]) => x + di >= 0 && x + di <= 1 && y + dj >= 0 && y + dj <= 1,
+                  ).length >= (side < 4 ? 2 : 1) &&
+                  to.g.getAttribute("normal").getY(to.v + u) < ROCK_NORMAL_Y,
+              )
+              if (strays(cover, next) && !rock) {
+                seen.alike++
+                const mine = own.g.getAttribute("color"),
+                  theirs = to.g.getAttribute("color"),
+                  u = [0, 3].find(
+                    (k) => to.g.getAttribute("normal").getY(to.v + k) >= ROCK_NORMAL_Y,
+                  )!
+                if (mine.getX(own.v + 3 * t) !== theirs.getX(to.v + u))
+                  assert.fail(`${cover} meets ${next} straight at cell ${i}, ${j}, side ${side}`)
+              }
+              continue
+            }
             seen.across++
             if (to.g !== own.g) seen.seam++
             assert.ok(strays(cover, next), `${cover} to ${next}`)
@@ -254,7 +292,7 @@ test("each cell's vertices carry what is painted across its edges and corners, t
       }
   }
   assert.ok(
-    seen.across > 2000 && seen.seam > 50 && seen.rock > 50 && seen.kept > 2000,
+    seen.across > 2000 && seen.seam > 50 && seen.rock > 50 && seen.kept > 2000 && seen.alike > 2000,
     JSON.stringify(seen),
   )
 })

@@ -4,9 +4,10 @@ import { test } from "node:test"
 import { Color, ShaderLib } from "three"
 
 import { noise } from "../../../sim/sky/local.ts"
-import { COVER_LOOK, PAINTS, paintOf } from "../../cover-look.ts"
+import { COVER_LOOK, FLOORS, PAINTS, paintOf } from "../../cover-look.ts"
 import { codeOf } from "../../material-code.ts"
 import { BORDER, borderSide, CELL, SIDES, STRAY, strays } from "../border.ts"
+import { FLOOR } from "../season.ts"
 import { patchShader, VARIANTS } from "../surface.ts"
 
 /** Cells far apart on the map, each by its south-west corner: the borders are noise in the map's own metres. */
@@ -45,7 +46,7 @@ const drawn = (x0: number, y0: number, axis: 0 | 1): Array<number> => {
   return out
 }
 
-test("a border strays from the cells' edge by up to 1 m either way, and runs straight for no more than 2 m", () => {
+test("a border strays from the cells' edge by up to 1 m either way, and never straight for over 2 m in 800 m of it", () => {
   let most = 0,
     least = 0
   for (const [x, y] of CORNERS)
@@ -180,6 +181,32 @@ test("every paint a cover draws is in the shader's table, its colour, what it is
     assert.equal(paintOf(hex, floor), k + 1)
   })
   assert.equal(paintOf(COVER_LOOK.sand.wet.hex, "stays") > 0, true)
+})
+
+test("the GLSL holds verbatim what it packs at a vertex, the cell's corner it works out, and what it draws of a paint", () => {
+  const flat = (glsl: string) => glsl.replaceAll(/\s+/g, " ").trim()
+  const rgb = (hex: number) => {
+    const { r, g, b } = new Color(hex)
+    return `vec3(${[r, g, b].map(String).join(", ")})`
+  }
+  assert.equal(
+    flat(BORDER.vertex),
+    "{ const vec4 bits = vec4(1.0, 64.0, 4096.0, 262144.0); " +
+      "vAcross = vec3(dot(edges, bits), dot(corners, bits), float(outOfLeaf)); " +
+      // The six vertices: south-west, south-east, north-east, south-west, north-east, north-west (`terrain.test.ts` holds the order).
+      "int k = gl_VertexID % 6; " +
+      "vCorner = vec2(position.x, -position.z) - 4.0 * vec2(k == 1 || k == 2 || k == 4, k == 2 || k == 4 || k == 5); }",
+  )
+  assert.equal(
+    flat(BORDER.fragment),
+    "float groundCode = vCode; #ifdef WEATHER_LITTER float groundPaved = vPaved; " +
+      "if (vAcross.x + vAcross.y > 0.0) { vec3 at = detailPoint(); int paint = borderPaint(vec2(at.x, -at.z)); " +
+      "if (paint > 0) { vec4 ground = BORDER_PAINTS[paint - 1]; int kind = int(ground.w) / 16; " +
+      `diffuseColor.rgb = kind < 2 || vAcross.z < 0.5 ? ground.rgb : kind == 2 ? ${rgb(FLOOR.litter)} : ${rgb(FLOOR.undergrowth)}; ` +
+      "groundCode = float(int(ground.w) % 16); groundPaved = float(kind == 1); } } #endif",
+  )
+  // The kinds the shader tells apart, by their place in the table's order.
+  assert.deepEqual(FLOORS, ["stays", "paved", "litter", "undergrowth"])
 })
 
 test("the drawn side decides the ground's colour, pattern, puddles and mirror, before any of them: on the terrain alone", () => {
