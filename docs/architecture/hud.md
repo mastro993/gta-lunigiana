@@ -261,13 +261,13 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   its place: ◀ and ▶ on the left steer, Gas and Brake take the bottom right, and Hand brake, the
   action button and Horn a row above them. In a train, which has no steering, ◀ and ▶ hide
   (`draw` sets `data-vehicle` to the view's vehicle `kind`, and hud.css hides `.steer` under
-  `train`); the rest stay. The action button shows only when it would act; ↺ and ↻ only out of a
-  car (driving, the view follows it). Grab and Insult move left on short play areas to clear
-  the turn and pause buttons, including when the page is rotated. The zones are read from the drawn
-  buttons on every snapshot and every new touch, so they follow hud.css, the mode and the vehicle:
-  a control they hide is
-  `null`, and `Touch` lets go of it under a thumb that stays down, so its button releases once
-  and the stick reads 0. They are one of the devices merged into the player's input
+  `train`), and Low horn shows where ◀ was (`.train-only`); the rest stay. The action button shows
+  only when it would act; ↺ and ↻ only out of a car (driving, the view follows it). Grab and Insult
+  move left on short play areas to clear the turn and pause buttons, including when the page is
+  rotated. The zones are read from the drawn buttons on every snapshot and every new touch, so they
+  follow hud.css, the mode and the vehicle: a control they hide is `null`, and `Touch` lets go of it
+  under a thumb that stays down, so its button releases once and the stick reads 0. They are one of
+  the devices merged into the player's input
   ([Input](host-loop.md#input)).
 - Landscape only: a phone held upright lays the page out sideways (`width: 100dvh`, the height
   Safari's toolbars leave) and turns it a quarter clockwise, to be held sideways (hud.css). The

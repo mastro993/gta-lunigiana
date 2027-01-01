@@ -76,6 +76,7 @@ import type {
   Kit,
   OneShot,
   Shot,
+  TrainTone,
   Voice,
   VoiceFactory,
 } from "./types.ts"
@@ -348,17 +349,17 @@ const controls = <F extends { readonly kind: string }>(
 
 /** One panel per sound kind: its controls, a hold or play button, and the readout of how it is heard. */
 const panels: Array<{ readonly read: () => Sound; readonly readout: HTMLElement }> = []
-/** A held kind: its emitter, and its voice with the model it was built for (engines and horns fix their graph by model). */
+/** A held kind: its emitter, and its voice with the model or the train horn's tone it was built for (they fix its graph). */
 interface Held {
   readonly read: () => Continuous
   readonly emitter: Emitter
   voice: Voice<Continuous>
-  model: EngineModel | undefined
+  built: EngineModel | TrainTone | undefined
 }
 const holding = new Map<Continuous["kind"], Held>()
 
-const modelOf = (sound: Continuous): EngineModel | undefined =>
-  "model" in sound ? sound.model : undefined
+const builtFor = (sound: Continuous): Held["built"] =>
+  "model" in sound ? sound.model : "tone" in sound ? sound.tone : undefined
 /** A new voice for `sound` into `emitter`. */
 const voiceIn = ({ ctx, kit }: Live, emitter: Emitter, sound: Continuous): Voice<Continuous> =>
   (VOICES[sound.kind] as VoiceFactory<Continuous>)({
@@ -436,7 +437,7 @@ const build = (): void => {
           read,
           emitter,
           voice: voiceIn(audio, emitter, sound),
-          model: modelOf(sound),
+          built: builtFor(sound),
         })
         button.textContent = "Release"
       },
@@ -479,10 +480,10 @@ const frame = (): void => {
     const now = live.ctx.currentTime
     for (const held of holding.values()) {
       const sound = held.read()
-      if (modelOf(sound) !== held.model) {
+      if (builtFor(sound) !== held.built) {
         held.voice.stop(now)
         held.voice = voiceIn(live, held.emitter, sound)
-        held.model = modelOf(sound)
+        held.built = builtFor(sound)
       }
       held.emitter.place(heard(sound, at).hearing.placement, now)
       held.voice.update(sound, now)

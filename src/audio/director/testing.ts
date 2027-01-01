@@ -363,6 +363,7 @@ export const world = (
   fires: [],
   happenings: [],
   horn: false,
+  lowHorn: false,
   sky: MORNING,
   weather: CALM,
   discharge: DISCHARGE.usual,

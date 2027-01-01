@@ -273,7 +273,10 @@ const VOICE_RENDERS = {
     { kind: "curveSqueal", radius: 280, speed: 15, wet: 0 },
   ],
   plBell: [{ kind: "plBell", variant: 0.5 }],
-  trainHorn: [{ kind: "trainHorn" }],
+  trainHorn: [
+    { kind: "trainHorn", tone: "high" },
+    { kind: "trainHorn", tone: "low" },
+  ],
 } satisfies Each<Continuous>
 const SHOT_RENDERS = {
   // A Panda into a house wall (a bump to a heavy hit), car–car pairs, each other target, a side hit, a wreck, the laden truck nudging

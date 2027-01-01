@@ -19,7 +19,8 @@ The same keys walk and drive:
 | I | insult the nearest person in Italian | |
 | Q / E | turn the view a quarter left / right | nothing: the view follows the car |
 | Space | | handbrake (in a train, the emergency brake) |
-| H | | horn while held; in the Carabinieri car, siren on or off; in a train, the train horn while held |
+| H | | horn while held; in the Carabinieri car, siren on or off; in a train, its horn's high tone while held |
+| N | | in a train, its horn's low tone while held |
 | M | full map (pauses the game); the wheel zooms it and a drag pans it; M, Esc or a click closes it; in dev builds a click on the play area teleports the player there first, to the nearest spot clear of buildings and walls | same |
 | Esc | settings, which pause the game: the vehicle physics (Simulation, Balanced or Arcade; a new game starts on Balanced) and the graphics (Low, Medium, High or Ultra, and a switch for each effect; a first launch starts at Medium on a touch screen, High elsewhere); Esc or Resume closes them. With the full map open, Esc closes the map instead | same |
 | P (dev builds only) | debug menu: the time of day, the clock's speed and the date, the weather, the vehicle physics presets and handling knobs for every vehicle at once, and the trains and level crossings; P closes it, and so does Esc while it has the focus | same |
@@ -39,7 +40,8 @@ page once a button is pressed. The buttons go by their place, named here as on a
 | B | grab or release a nearby person | |
 | D-pad up | insult the nearest person | |
 | D-pad left / right | turn the view a quarter left / right | nothing: the view follows the car |
-| Left stick click | | horn while held; in the Carabinieri car, siren on or off; in a train, the train horn while held |
+| Left stick click | | horn while held; in the Carabinieri car, siren on or off; in a train, its horn's high tone while held |
+| Right stick click | | in a train, its horn's low tone while held |
 | Select | full map (pauses the game): the left stick or the D-pad pans it, RT and LT zoom in and out; Select, Start or B closes it | same |
 | Start | settings (pauses the game): the D-pad or the left stick moves the focus, A picks, Start or B closes them | same |
 
@@ -67,7 +69,8 @@ full screen and locks it to landscape. On foot a stick walks; in a vehicle, butt
 | Steal, Enter, Carjack or Exit (shown only when it would act) | enter the nearest vehicle | get out |
 | ↺ / ↻ | turn the view a quarter left / right | hidden: the view follows the car |
 | Hand brake | | handbrake (in a train, the emergency brake) |
-| Horn | | horn while held; in the Carabinieri car, siren on or off; in a train, the train horn while held |
+| Horn | | horn while held; in the Carabinieri car, siren on or off; in a train, its horn's high tone while held |
+| Low horn on the left, in a train only | | its horn's low tone while held |
 | A tap on the minimap | full map (pauses the game); a pinch zooms it and a drag pans it; a tap closes it | same |
 | II, top right | settings (pauses the game); Resume closes them | same |
 

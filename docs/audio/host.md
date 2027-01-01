@@ -7,9 +7,10 @@
 | H | at the wheel | sounds the horn while held |
 | H | at the wheel of the Carabinieri Giulia | each press turns the two-tone siren on or off |
 | H | in a train's cab | sounds its horn's high tone (660 Hz) while held |
+| N | in a train's cab | sounds its horn's low tone (370 Hz) while held; with H held too, the high one sounds |
 
-On foot H does nothing. The keyboard's title card lists it; in mobile mode the Horn button shows while
-driving, a train too.
+On foot H does nothing, and N does nothing outside a train. The keyboard's title card lists both; in
+mobile mode the Horn button shows while driving, a train too, and Low horn in a train.
 
 ## Start, pause and hidden tabs
 
@@ -199,7 +200,7 @@ power pack at its rated 1800 rpm under full power and idling; an ATR 220 rolling
 at 130, 80 and 20 km/h (its params changed frame by frame, `railsAt`); its brakes at 1 m/s braking
 at 0.6 and at 2 m/s at 0.3; its wheels squealing round a 220 m curve at 15 m/s three times, each
 from its own place in the loop and its gate (one may fall silent as the gate shuts), and round a
-280 m one; the crossing's bell; the player's horn; an AI train's long blast and its
+280 m one; the crossing's bell; the player's horn at each tone; an AI train's long blast and its
 alarm. An engine with `inside` ticked plays through no cabin, as the game plays the listener's own
 car's (the synth makes its cabin). Adding a kind fails to compile until the page has a panel and
 render rows for it. Three low peaks are by design: the wind swells with gusts over seconds, so at

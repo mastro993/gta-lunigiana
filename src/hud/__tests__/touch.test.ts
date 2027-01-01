@@ -82,16 +82,20 @@ test("a control the mode hides under a thumb that stays down lets go", () => {
 const html = readFileSync(new URL("../../../index.html", import.meta.url), "utf8"),
   css = readFileSync(new URL("../hud.css", import.meta.url), "utf8")
 
-/** The actions whose buttons hud.css hides in a train: those whose markup carries a class it hides under `data-vehicle="train"`. */
-const hiddenInTrain = (): ReadonlyArray<string> => {
+/** The actions whose buttons hud.css hides in a train, or everywhere else: those whose markup carries a class it hides under `data-vehicle="train"`, or under any other. */
+const hiddenBy = (where: "train" | "elsewhere"): ReadonlyArray<string> => {
+  const scope =
+    where === "train"
+      ? '#hud-touch[data-vehicle="train"]'
+      : '#hud-touch:not([data-vehicle="train"])'
   const rules = css.replaceAll(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^}]*)\}/g)
   const hides = new Set(
     [...rules]
       .filter(([, , body]) => /display:\s*none/.test(body!))
       .flatMap(([, selectors]) => selectors!.split(",").map((selector) => selector.trim()))
       .flatMap((selector) => {
-        const hidden = /^#hud-touch\[data-vehicle="train"\] \.([\w-]+)$/.exec(selector)
-        return hidden === null ? [] : [hidden[1]!]
+        const [under, name] = selector.split(" .")
+        return under === scope && name !== undefined ? [name] : []
       }),
   )
   return ACTIONS.filter((key) => {
@@ -101,8 +105,9 @@ const hiddenInTrain = (): ReadonlyArray<string> => {
   })
 }
 
-test("in a train ◀ ▶ hide, Gas, Brake, Hand brake and Horn stay, and a ◀ held as it boards lets go", () => {
-  assert.deepEqual(hiddenInTrain(), ["steerLeft", "steerRight"])
+test("in a train ◀ ▶ hide, Gas, Brake, Hand brake and Horn stay, only there Low horn shows, and a ◀ held as it boards lets go", () => {
+  assert.deepEqual(hiddenBy("train"), ["steerLeft", "steerRight"])
+  assert.deepEqual(hiddenBy("elsewhere"), ["lowHorn"])
   const canvas = fakeCanvas()
   let train = false
   // Driving, ◀ sits at (60, 340) and Gas at (740, 340); in a train hud.css hides ◀ ▶, so their zones are null.

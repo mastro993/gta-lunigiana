@@ -9,7 +9,8 @@ streaming tests](checks-sim.md):
 - `src/sim/__tests__/controls.test.ts`: the same outing scripted on the keyboard, a gamepad and a
   touch screen (10 m at 30° to the screen's axes, the keys at 45°, half speed at half push, a sprint,
   50 m in a car with a turn, and out); `driveOf` over the triggers, the stick and a key beside them;
-  an outing recorded on the keyboard and a gamepad replaying to an equal save.
+  the train horn's low tone on a control of its own on each device; an outing recorded on the keyboard
+  and a gamepad replaying to an equal save.
 - `src/hud/__tests__/gamepad.test.ts`: a scripted pad dismissing the title card, working the settings
   and the map and pausing the game as it is unplugged (not while the keys play), the steps a held
   stick takes, the one in play of two dropping out, a stick or a trigger held as the map opens, whose
@@ -71,8 +72,8 @@ streaming tests](checks-sim.md):
   the water opaque, and a road in a tunnel dashed in its own look from its start, half its line
   drawn, a path in a tunnel left out, and every fill and stroke in the maps' own colours
   (`PALETTE.map*`), none of the land cover's; `src/hud/__tests__/touch.test.ts`: a hidden stick or
-  button letting go, and in a train only ◀ ▶ hidden (read from hud.css and index.html, and marked by
-  `draw` on the controls, `data-vehicle="train"`).
+  button letting go, and in a train only ◀ ▶ hidden and, only there, Low horn shown (read from
+  hud.css and index.html, and marked by `draw` on the controls, `data-vehicle="train"`).
 - `src/hud/__tests__/combat-captions.test.ts`: the subtitle choice surviving reloads both ways,
   blocked storage, and captions following the audio time across a pause;
   `src/hud/__tests__/debug.test.ts`: each kind of knob read its own way (a scale as ×, a share as a
