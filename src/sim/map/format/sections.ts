@@ -13,8 +13,8 @@
  * @module map/format/sections
  */
 
-/** The map files' format version (`MonzoneMap.version`): 3 cut the dense layers into tiles and baked the tables built from them, 4 the vectors, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the global file's line and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off it and the tiles' vector coordinates off theirs, 8 dropped the parked rests, the residents and the farms' centres from the global file (the game works them out where it reads them) and put the farms and the lamps in the tiles that hold them, 9 named the lanes' counts and the parked flags' bits by lane class, not by model, 10 stored each tree of a tile as its offset from its guess (`./tree-guess.ts`), 11 gave each tree its height and crown from the canopy in place of a scale (`treeSize` in `../kinds.ts`), 12 added the van's lane class: its lanes and its parked level bit, 13 the tractor's lane class (its lanes; it never parks), 14 the bus's lane class (its lanes; it never parks) and the bus stops, 15 gave each building its type, sign, shared walls, front and annex link in place of its kind, style, ruin flag and tint, 16 gave the tiles their woods' forest types, 17 put each tile's walls in one list, each wall with a byte of what it stops, in place of a list for walkers, one for vehicles and one for the shore. */
-export const MAP_VERSION = 17
+/** The map files' format version (`MonzoneMap.version`): 3 cut the dense layers into tiles and baked the tables built from them, 4 the vectors, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the global file's line and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off it and the tiles' vector coordinates off theirs, 8 dropped the parked rests, the residents and the farms' centres from the global file (the game works them out where it reads them) and put the farms and the lamps in the tiles that hold them, 9 named the lanes' counts and the parked flags' bits by lane class, not by model, 10 stored each tree of a tile as its offset from its guess (`./tree-guess.ts`), 11 gave each tree its height and crown from the canopy in place of a scale (`treeSize` in `../kinds.ts`), 12 added the van's lane class: its lanes and its parked level bit, 13 the tractor's lane class (its lanes; it never parks), 14 the bus's lane class (its lanes; it never parks) and the bus stops, 15 gave each building its type, sign, shared walls, front and annex link in place of its kind, style, ruin flag and tint, 16 gave the tiles their woods' forest types, 17 put each tile's walls in one list, each wall with a byte of what it stops, in place of a list for walkers, one for vehicles and one for the shore, 18 stored each wall that is an edge of a building or a barrier as its step along the tile's edges (`./wall-edges.ts`). */
+export const MAP_VERSION = 18
 
 /**
  * One section of a layout, in a file whose line is `L`: packed from an `E`, decoded as a `D`. Both
@@ -95,7 +95,7 @@ const utf8 = new TextEncoder()
 const text = new TextDecoder()
 
 /** `parts` one after another. */
-export const concat = (parts: ReadonlyArray<Uint8Array>): Uint8Array => {
+const concat = (parts: ReadonlyArray<Uint8Array>): Uint8Array => {
   const out = new Uint8Array(parts.reduce((sum, p) => sum + p.length, 0))
   let at = 0
   for (const p of parts) {
@@ -146,9 +146,6 @@ export const lineAt = (
     )
   return { line, at: end + 1 }
 }
-
-/** A file's JSON line alone, its sections left unread; it must be of today's version. */
-export const lineOf = (file: Uint8Array, what: string): unknown => lineAt(file, what).line
 
 /**
  * A file's JSON line, of type `L`, the value of each section of `layout` (the file's first sections) and the byte after them; a

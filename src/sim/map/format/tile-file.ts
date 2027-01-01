@@ -13,20 +13,18 @@ import { TILE } from "../kinds.ts"
 import type { WallList } from "../wall-list.ts"
 import { farmsOf, lampsOf, PLACED } from "./baked-tables.ts"
 import {
-  concat,
   decodeFile,
   decodeHead,
   encodeFile,
   fromRowDeltas,
   type Layout,
-  lineOf,
   MAP_VERSION,
   onGrid,
-  relined,
   rowDeltas,
   type Section,
 } from "./sections.ts"
 import { placeTrees, TREES } from "./tree-guess.ts"
+import { placeWalls, type SteppedWalls, stepWalls } from "./wall-edges.ts"
 
 /** Nodes along a tile's side (its border nodes are its neighbours' too). */
 export const TILE_NODES = 501
@@ -101,7 +99,7 @@ const mapXy = <A, B>(
   }
 }
 
-/** A tile file's JSON line: the build it belongs to, which tile it is, how many walls, trees, forest-type cells, farms, lamps and vector coordinates its sections hold, and its vectors, each xy array's vertex count in its place. */
+/** A tile file's JSON line: the build it belongs to, which tile it is, how many walls, free walls (`./wall-edges.ts`), trees, forest-type cells, farms, lamps and vector coordinates its sections hold, and its vectors, each xy array's vertex count in its place. */
 interface TileJson {
   readonly version: number
   /** `MonzoneMap.hash` of the build that wrote it: a tile from another build is refused. */
@@ -109,6 +107,7 @@ interface TileJson {
   readonly i: number
   readonly j: number
   readonly walls: number
+  readonly freeWalls: number
   readonly trees: number
   /** Every cell of the square where a forest type is mapped in the tile, else 0. */
   readonly forest: number
@@ -169,6 +168,9 @@ type TileInput = Omit<TileData, "heights" | "cover" | "forest" | "walls"> & {
   readonly walls: WallList & { readonly ids: ArrayLike<number> }
 }
 
+/** What a tile's sections are packed from: the tile, and its walls as steps along its vectors' edges. */
+type Packed = TileInput & { readonly stepped: SteppedWalls }
+
 /** A wall's level in a tile file where it has none, and stands at every level: below any ground (int16's least, decimetres). */
 const NO_LEVEL = -32768
 
@@ -215,17 +217,26 @@ const COORDINATES: Section<Pick<TileInput, "vectors">, TileJson, TileVectors> = 
   },
 }
 
-/** The walls' sections: the segments, then each wall's index, byte and level. */
+/** The walls' sections: each wall's step along the edges, the free walls' segments, then each wall's index, byte and level. */
 const WALLS = {
-  /** (ax, ay, bx, by) in decimetres from `wallOrigin`, each delta from the previous x or y. */
+  /** Each wall's step along the vectors' edges (`./wall-edges.ts`): `placeWalls` gives the walls, as a section decodes alone. */
+  wallSteps: {
+    label: "wall steps",
+    bytes: 4,
+    stride: null,
+    count: (line) => line.walls,
+    encode: (tile) => tile.stepped.steps,
+    decode: (steps) => steps,
+  },
+  /** The free walls' (ax, ay, bx, by) in decimetres from `wallOrigin`, each delta from the previous x or y. */
   walls: {
     label: "walls",
     bytes: 2,
     stride: 2,
-    count: (line) => 4 * line.walls,
+    count: (line) => 4 * line.freeWalls,
     encode: (tile, line) => {
       const o = wallOrigin(line)
-      return Array.from(tile.walls.flat, (v, k) => Math.round(v * 10) - (k % 2 === 0 ? o.x : o.y))
+      return tile.stepped.free.map((v, k) => Math.round(v * 10) - (k % 2 === 0 ? o.x : o.y))
     },
     decode: (dm, line) => {
       const out = new Float64Array(dm.length),
@@ -268,7 +279,7 @@ const WALLS = {
       }),
     decode: (dm) => Float64Array.from(dm, (v) => (v === NO_LEVEL ? NaN : v / 10)),
   },
-} satisfies Layout<TileInput, TileJson>
+} satisfies Layout<Packed, TileJson>
 
 /** The sections a tile file opens with, which `decodeTileVectors` reads alone: the vectors' coordinates. */
 const VECTORS_HEAD = { coordinates: COORDINATES }
@@ -315,33 +326,35 @@ export const TILE_LAYOUT = {
     decode: (forest) => Uint8Array.from(forest),
   },
   ...PLACED,
-} satisfies Layout<TileInput, TileJson>
+} satisfies Layout<Packed, TileJson>
 
 /** The gunzipped tile file `decodeTile` reads back into `tile`, and the bytes of its line (`json`) and of each section. */
 export const encodeTile = (
   tile: TileInput,
 ): { readonly file: Uint8Array; readonly sizes: Readonly<Record<string, number>> } => {
   const { hash, i, j, walls, trees, forest, vectors, farms, lamps } = tile,
-    prefix = `tile ${i}_${j} `
+    prefix = `tile ${i}_${j} `,
+    stepped = stepWalls(walls.flat, vectors)
   const line: TileJson = {
     version: MAP_VERSION,
     hash,
     i,
     j,
     walls: walls.flat.length / 4,
+    freeWalls: stepped.free.length / 4,
     trees: trees.length / 3,
     forest: forest.length,
     farms: farms.length,
     lamps: lamps.items.length,
     ...vectorsLine(vectors, `${prefix}coordinates`),
   }
-  return encodeFile(TILE_LAYOUT, line, tile, prefix)
+  return encodeFile(TILE_LAYOUT, line, { ...tile, stepped }, prefix)
 }
 
-/** What `TILE_LAYOUT`'s sections decode to, with the trees placed (`placeTrees`). */
+/** What `TILE_LAYOUT`'s sections decode to, with the walls and the trees placed (`placeWalls`, `placeTrees`). */
 type TileValues = Omit<
   ReturnType<typeof decodeFile<TileJson, typeof TILE_LAYOUT>>["values"],
-  "trees"
+  "trees" | "wallSteps"
 > & {
   readonly trees: Float64Array
 }
@@ -374,7 +387,11 @@ export const decodeTile = (file: Uint8Array): TileData => {
     TILE_LAYOUT,
     "a tile file",
   )
-  return tileOf(line, { ...values, trees: placeTrees(values.ids, values.trees) })
+  return tileOf(line, {
+    ...values,
+    walls: placeWalls(values.wallSteps, values.walls, values.coordinates),
+    trees: placeTrees(values.ids, values.trees),
+  })
 }
 
 /** A tile's vectors alone from its gunzipped file, with which tile and build it is: its line and its coordinates read, its dense layers left unread. */
@@ -387,62 +404,6 @@ export const decodeTileVectors = (
     "a tile file",
   )
   return { hash: line.hash, i: line.i, j: line.j, vectors: values.coordinates }
-}
-
-/** The bytes of each section `PLACED` lays out in a file with `line`, by section name. */
-const placedByName = (line: Pick<TileJson, "farms" | "lamps">): Record<string, number> =>
-  Object.fromEntries(
-    Object.entries(PLACED).map(([name, section]) => [name, section.bytes * section.count(line)]),
-  )
-
-/** Each of the farms' and lamps' sections' bytes in a tile file before gzip, by section name. */
-export const placedSizes = (tile: Pick<TileData, "farms" | "lamps">): Record<string, number> =>
-  placedByName({ farms: tile.farms.length, lamps: tile.lamps.items.length })
-
-/** The bytes of the sections `PLACED` lays out in a file with `line`. */
-const placedBytes = (line: TileJson): number =>
-  Object.values(placedByName(line)).reduce((sum, n) => sum + n, 0)
-
-/**
- * A tile file with its build hash, its vectors, or its farms and lamps (together) set, its dense
- * layers' sections unchanged: what `encodeTile` gives with them. New vectors write its line and
- * its coordinates again, new farms and lamps its line and its last sections; a hash alone, its line.
- */
-export const relineTile = (
-  file: Uint8Array,
-  {
-    vectors,
-    farms,
-    lamps,
-    ...patch
-  }: Partial<Pick<TileData, "hash" | "vectors" | "farms" | "lamps">>,
-): Uint8Array => {
-  if ((farms === undefined) !== (lamps === undefined))
-    throw new Error("tile: the farms and the lamps are set together")
-  if (vectors === undefined && farms === undefined) return relined(file, patch)
-  const old = lineOf(file, "a tile file") as TileJson,
-    prefix = `tile ${old.i}_${old.j} `,
-    line: TileJson = {
-      ...old,
-      ...patch,
-      ...(farms === undefined ? {} : { farms: farms.length, lamps: lamps!.items.length }),
-      ...(vectors === undefined ? {} : vectorsLine(vectors, `${prefix}coordinates`)),
-    },
-    oldHead = file.indexOf(10) + 1 + COORDINATES.bytes * old.coordinates,
-    middle = file.subarray(oldHead, file.length - placedBytes(old)),
-    sectionsOf = (written: Uint8Array) => written.subarray(written.indexOf(10) + 1),
-    head =
-      vectors === undefined
-        ? concat([
-            utf8.encode(`${JSON.stringify(line)}\n`),
-            file.subarray(file.indexOf(10) + 1, oldHead),
-          ])
-        : encodeFile(VECTORS_HEAD, line, { vectors }, prefix).file,
-    tail =
-      farms === undefined
-        ? file.subarray(file.length - placedBytes(old))
-        : sectionsOf(encodeFile(PLACED, line, { farms, lamps: lamps! }, prefix).file)
-  return concat([head, middle, tail])
 }
 
 const utf8 = new TextEncoder()

@@ -7,7 +7,6 @@ import {
   decodeTile,
   decodeTileVectors,
   encodeTile,
-  relineTile,
   TILE_CELLS,
   TILE_NODES,
   VECTOR_LAYERS,
@@ -256,48 +255,6 @@ test("vectorSizes gives each layer's bytes in a tile file: its JSON on the line,
     VECTOR_LAYERS.reduce((sum, name) => sum + bytes[name] - json(name), 0),
     sizes.coordinates,
   )
-})
-
-test("relineTile sets a tile's vectors, its line and its coordinates written again, or its hash alone, as encodeTile packs them, its dense layers' sections unchanged", () => {
-  const empty = { ids: [], items: [] },
-    bare = encodeTile({
-      ...tile,
-      hash: "",
-      vectors: { roads: empty, buildings: empty, water: empty, areas: empty, barriers: empty },
-    }).file
-  const vectors = relineTile(bare, { vectors: tile.vectors })
-  assert.deepEqual(vectors, encodeTile({ ...tile, hash: "" }).file)
-  assert.deepEqual(relineTile(vectors, { hash: tile.hash }), encodeTile(tile).file)
-  // new vectors over old ones: the old coordinates go
-  const fewer = { ...tile.vectors, areas: empty }
-  assert.deepEqual(
-    relineTile(encodeTile(tile).file, { vectors: fewer }),
-    encodeTile({ ...tile, vectors: fewer }).file,
-  )
-})
-
-test("relineTile sets a tile's farms and lamps together, its line and its last sections written again, as encodeTile packs them, in whatever order the other layers were set", () => {
-  const none = { farms: [], lamps: { ids: [], items: [] } },
-    empty = { ids: [], items: [] },
-    bare = {
-      ...tile,
-      ...none,
-      hash: "",
-      vectors: { roads: empty, buildings: empty, water: empty, areas: empty, barriers: empty },
-    }
-  const placed = relineTile(encodeTile(bare).file, { farms: tile.farms, lamps: tile.lamps })
-  const full = relineTile(placed, { vectors: tile.vectors })
-  assert.deepEqual(full, encodeTile({ ...tile, hash: "" }).file)
-  assert.deepEqual(relineTile(full, { hash: tile.hash }), encodeTile(tile).file)
-  // fewer farms and lamps over more: the old sections go, the vectors stay
-  assert.deepEqual(relineTile(encodeTile(tile).file, none), encodeTile({ ...tile, ...none }).file)
-  assert.throws(
-    () => relineTile(full, { farms: tile.farms }),
-    /the farms and the lamps are set together/,
-  )
-  const line = lineOf(encodeTile(tile).file)
-  assert.equal(line.farms, 3)
-  assert.equal(line.lamps, 2)
 })
 
 test("a tile's farms and lamps come back to the bit, the lamps with their ids; a lamp of no kind it knows throws", () => {
