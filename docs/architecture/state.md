@@ -11,7 +11,7 @@ Saved world state (in snapshots), declared in `src/sim/schema.ts` (`BodyDrag` an
 | `Motion` | every body | velocity vx, vy (m/s) and spin (rad/s) |
 | `Player` | the player | tag |
 | `Person` | player, pedestrians | look and build (immutable): skin, hair, shirt and `pants` colours, age group (`kid`, `adult`, `elder`), sex, outfit (`trousers`, `shorts`, `skirt`, `dress`), hairdo (`short`, `long`, `bun`, `bald`, `cap`), height (m) |
-| `Fighter` | people who have fought | melee health and the hand for their next light punch; absent means full health and left hand |
+| `Fighter` | people who have fought or been burnt | health, which blows and a wildfire's flames take, and the hand for their next light punch; absent means full health and left hand |
 | `CombatMove` | people in a combat pose | current wind-up, recovery, guard, dodge, counter, stagger or fall, with its timing in simulation steps |
 | `Grudge` | engaged pedestrians | the player's handle and the reaction and expiry steps; removed when the fight ends |
 | `BodyDrag` | the player while grabbing a body | the victim's pedestrian handle, the grab step and the living victim's escape step; one relation owns the whole interaction |
@@ -21,7 +21,7 @@ Saved world state (in snapshots), declared in `src/sim/schema.ts` (`BodyDrag` an
 | `Follows` | a party's kids, partner, dog on a lead | handle of the leader (a pedestrian), and the place beside it: `side` m to its right, `back` m behind |
 | `Witness` | pedestrians | tag: saw a person killed or came on a body; its shock ends in the choice to gather or run |
 | `Down` | knocked-down and dead people and animals | step at which they get up; for the `Dead`, the step they died, and `Recover` never lifts them |
-| `Dead` | the killed, or the player at zero melee health | step of death or knockout (`since`); always with `Down`; the player respawns |
+| `Dead` | the killed, or the player at zero health | step of death or knockout (`since`); always with `Down`; the player respawns |
 | `Footing` | the player, pedestrians and animals, from their spawn | the ground it stands on, m a.s.l., where its pose is at the end of the step (`FindFooting`), kept on the level it was on; swimming, where its feet hang in the water (0.7 of its height under the surface, never under the bed); for the player driving, the ground under the car on its wheels' ground or the rail head under the train's cab. Spawned on its first footing (`firstFooting` in `footing.ts`: its `Route`'s road where that is a deck or a tunnel's floor, else at the terrain's level). The movers, `Wade` (one not yet in the water meets it on its level), the contacts, the railway's rules and `Perceive` read it, getting out stands the player beside the vehicle on its level, the render stands each figure on its level at its drawn place (`footY`, through `settleFooting`), the audio voices each on it (the player's ears too), and `PlayerView.z` is the player's, for the camera |
 | `Animal` | animals | species (`dog`, `cat`, `cow`, `pig`), coat and patch colours, size × the species' usual (immutable) |
 | `InWater` | the player on foot, pedestrians, animals in a river, a stream, a lake or the sea | `swimming`: off its feet; while it has it, it is in the water under a bridge, not on its deck |

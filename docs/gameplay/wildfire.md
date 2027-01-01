@@ -42,9 +42,25 @@ fence. Saves keep both.
 - **Mending.** Burnt ground does not burn again. It is whole once the player is more than 400 m
   away. Past the reach of the map in memory nothing spreads.
 
+## What the flames hurt
+
+`Scorch` (`src/sim/systems/scorch.ts`) hurts what stands in the burning cells, every half second and
+by how high their flames stand (`SCORCH`, TUNED).
+
+- **People on foot**, the player too, lose 12 health a second for each metre of flame, out of 100:
+  on grass they die in 7 s, in woods in 3. It is the health blows take too (`Fighter`), so the HUD
+  shows the player's, and nothing gives it back but dying. The player burnt to death comes back as
+  after a blast ([Explosions](damage.md#explosions)).
+- **Walkers** within 12 m of a burning cell run from it for 4 s, and again while it burns near them.
+- **Vehicles** take 0.1 damage a second for each metre of flame, by the share of their length in the
+  fire. One left in burning grass catches fire after 9 s, in woods after 4: it smokes, burns and
+  blows up as any wreck does ([Damage](damage.md#damage)), which may light more ground and fell more
+  trees. Driven through a fire at speed it takes little. It shields who sits in it until it blows
+  up. One on a road beside the fire takes nothing.
+
 ## Limits
 
-- Fire hurts nobody and lights no car: people, animals and vehicles cross it unharmed, and nobody
-  reacts to it.
+- Animals cross a fire unharmed and do not run from it, as from a blast, and traffic does not stop
+  for one. Nothing but ground burns on: a body, a wreck or a house carries no fire.
 - Rain falling on a fire stops it spreading, as the ground gets wet, but puts out no burning cell
   early.

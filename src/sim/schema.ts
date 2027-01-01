@@ -147,9 +147,9 @@ export const Witness = Descriptor.Tag("Lunigiana/Witness")
 /** Knocked to the ground until step `until` (the player, a pedestrian or an animal). */
 export const Down = Descriptor.ConstructedComponent(v.object({ until: integer }))("Lunigiana/Down")
 /**
- * Killed at step `since`: a pedestrian or an animal by a vehicle, anyone on foot by a train, anyone on foot near a blast, or the
- * player in the wreck, by an explosion. It lies where it fell, always `Down`, and never gets up; the player is brought back to
- * the start (`Respawn`).
+ * Killed at step `since`: a pedestrian or an animal by a vehicle, anyone on foot by a train, anyone on foot near a blast or in
+ * a wildfire's flames, or the player in the wreck, by an explosion. It lies where it fell, always `Down`, and never gets up;
+ * the player is brought back to the start (`Respawn`).
  */
 export const Dead = Descriptor.ConstructedComponent(v.object({ since: integer }))("Lunigiana/Dead")
 const interactions = interactionState(Entity.isHandle(Root, Pedestrian), Player, Pedestrian)
@@ -159,9 +159,9 @@ const FISTS = ["left", "right"] as const
 const STRIKES = [...FISTS, "heavy", "kick"] as const
 /** A committed melee strike. */
 export type Strike = (typeof STRIKES)[number]
-/** Full health for a character who has not taken melee damage. */
+/** Full health: that of a character nobody has struck and no fire has burnt. */
 export const FULL_HEALTH = 100
-/** Melee health and the next light strike in the sequence; absent until first used or hit. */
+/** Health, which blows and flames take, and the next light strike in the sequence; absent until first used or hurt. */
 export const Fighter = Descriptor.ConstructedComponent(
   v.object({
     health: v.pipe(integer, v.minValue(0), v.maxValue(FULL_HEALTH)),
