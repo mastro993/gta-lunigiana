@@ -267,13 +267,15 @@ export const WATERCOURSES: ReadonlySet<string> = new Set([
  * measured by hand (`measuredSize`), one between banks Cesena's extract draws, and a stream on the
  * plain, where the terrain shows no channel; every other keeps its class (`waterSize`). A culvert is
  * dropped, as a stream crossing a road at grade dips under it (water.ts), but where `open` says it
- * runs in the open: under a bridge the surveys map (`openCulvert` in build-sources.ts).
+ * runs in the open: under a bridge the surveys map (`openCulvert` in build-sources.ts). `real` tells
+ * where `ground` is the terrain's own, for `turnDownhill`.
  */
 export const extractWater = (
   osm: Osm,
   ground: (x: number, y: number) => number,
   clip: Clip = toPlay,
   open: (pts: ReadonlyArray<V>) => boolean = () => false,
+  real?: (x: number, y: number) => boolean,
 ): Array<WaterF> => {
   const banks =
     REGION.id === "cesena"
@@ -321,7 +323,7 @@ export const extractWater = (
       return piece
     })
   })
-  return turnDownhill(water, ground).flatMap((piece, k) => {
+  return turnDownhill(water, ground, real).flatMap((piece, k) => {
     if (!byReach.has(water[k]!)) return [piece]
     const way = osm.ways.get(String(piece.id))!
     return reaches(

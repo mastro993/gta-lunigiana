@@ -191,6 +191,18 @@ test("extractWater: a culvert is dropped but where `open` says it runs in the op
   )
 })
 
+// Regression: with streams turned here too, the waters past the play area were turned before the
+// build's own pass asked whether the ground under them is the terrain's or its edge drawn on.
+test("extractWater: a stream that climbs only on ground that is not real stays as drawn", () => {
+  const osm = osmOf([{ waterway: "stream" }]),
+    climbs = (x: number, y: number) => 10 * (x + y),
+    first = (real?: () => boolean) =>
+      extractWater(osm, climbs, whole, undefined, real)[0]!.pts.map(({ x, y }) => x + y)
+  const drawn = first(() => false)
+  assert.ok(drawn.at(-1)! > drawn[0]! + 1, "drawn uphill")
+  assert.deepEqual(first(), drawn.toReversed(), "turned on real ground")
+})
+
 // Issue #21: the Luni plain's canals are 4 m between their banks on the NC5 (a mountain stream's
 // is 2 m), under 5 m of mean ground; the Torrente Parmignola is 5 m along its whole course.
 test("extractWater: a canal on the plain is 4 m, a ditch there and a canal above it 2 m, the Torrente Parmignola 5 m", () => {
