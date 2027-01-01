@@ -275,9 +275,11 @@
   a wall or a vehicle, glass from 10 m/s once a face lying on the ground, nothing off a person or
   an animal, the oldest giving way in a pile-up, standing still while paused, what each thing
   struck throws, and `DrawEffects` throwing it), `palette.test.ts` (the measured canopy and roof
-  colours), `plan-handover.test.ts` (a plan a host made is taken by the one `World` that asks),
+  colours), `material-code.long-test.ts` (with every colour of the palette changed, each face round Equi
+  Terme keeps its material code), `plan-handover.test.ts` (a plan a host made is taken by the one `World` that asks),
   `chunk-tile-spots.test.ts` (every spot of the chunk-tile map checks belongs to one slice's
-  file), `src/render/sky/__tests__/` `light`, `post`, `lamps`, `lamp-field`, `night-lights`,
+  file), `src/render/sky/__tests__/` `light`, `post`, `detail` (a pattern for
+  each material code, reading neither the clock nor the light), `lamps`, `lamp-field`, `night-lights`,
   `beams`, `precipitation` and `lightning` tests, `src/render/ambient-life/__tests__/` (the
   fireflies' season, hours, weather and cells; the leaves' rates, their gusts' pace and fall; which
   chimneys smoke and when, their plumes in calm, wind and storm from the cap up, the nearest 48 in

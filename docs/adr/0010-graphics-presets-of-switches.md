@@ -8,6 +8,8 @@ Amended (2026-12-19, issue #224): ground cover and ambient life join the set aft
 
 Amended (2026-12-30): the internal resolution is about 540 texels tall ([ADR 0016](0016-a-picture-540-texels-tall.md)). The other rejections below stand.
 
+Amended (2027-01-01, #326): Surface detail joins as a switch of its own (on from Medium; [ADR 0018](0018-surface-detail-from-a-material-code.md)). Chimney smoke, dropped on 2026-12-19 for want of chimneys, joins Ambient life with swifts and gulls, as the historic houses have had chimneys since #162. Footprints, exhaust and breath join Weather detail. What corrects or completes a look every preset draws (the overcast light, the roads' surfaces, the ground's edges, the crowns, the windows, the swell, brake lights, crash debris, wakes) takes no switch.
+
 The game had one look on every machine. We decided that Settings holds a Graphics section with four presets (Low, Medium, High, Ultra) over one switch per effect, that the first launch picks Medium on a coarse pointer and High elsewhere, that only the player changes it, and that the new effects are on by default by the presets' columns (Medium the cheap ones, High the rest), so a weak computer gets out with one click and a strong one gets the richer look by default ([spec](../specs/graphics-quality.md)). Every effect stays in the settled pixel look: computed at texel resolution, upscaled nearest-neighbour, with hard shadows.
 
 ## Considered

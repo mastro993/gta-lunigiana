@@ -24,6 +24,7 @@ import { channelOf } from "../sim/water/channel.ts"
 import { borePiece } from "./bores.ts"
 import type { Flowing, Piece, SinkAt } from "./geometry.ts"
 import { surfaceY, yOf } from "./ground.ts"
+import { bare, CODE, made } from "./material-code.ts"
 import { PALETTE } from "./palette.ts"
 import { prism, type RibbonSpec, strips, throughApron } from "./ribbons.ts"
 import { isThrown } from "./thrown.ts"
@@ -55,29 +56,34 @@ const bridge = (
   }
 }
 
-/** A road's colour by what its tyres and feet are on (`roadSurface`); asphalt by its class. */
+/** A road's colour and material by what its tyres and feet are on (`roadSurface`); asphalt by its class. */
 const SURFACE_HEX: Record<Exclude<RoadSurface, "asphalt">, number> = {
-  stone: PALETTE.cobbleDark,
-  gravel: PALETTE.stoneLight,
-  dirt: PALETTE.dirtTrack,
-  sand: PALETTE.sand,
+  stone: made(CODE.paving, PALETTE.cobbleDark),
+  gravel: made(CODE.gravel, PALETTE.stoneLight),
+  dirt: made(CODE.earth, PALETTE.dirtTrack),
+  sand: made(CODE.earth, PALETTE.sand),
 }
 
 /**
- * The colour of a road, as the surface the sim reads it as (`roadSurface`), so what a player sees is
+ * What a road is drawn as, its colour with its material code (`made`), as the surface the sim reads it as (`roadSurface`), so what a player sees is
  * what the tyres and the steps feel. A flight of steps is stone, as an untagged one (the build's
  * `unpaved`) is drawn, unless OSM tags its treads soft ground.
  */
-export const roadHex = (road: RoadInfo): number => {
+const roadMade = (road: RoadInfo): number => {
   const cls = roadClassOf(road),
     surface = roadSurface(road)
   const soft = surface === "dirt" || surface === "sand"
-  if (cls === "steps" && (!soft || road.surface === "unpaved")) return PALETTE.stoneLight
+  if (cls === "steps" && (!soft || road.surface === "unpaved"))
+    return made(CODE.paving, PALETTE.stoneLight)
   if (surface !== "asphalt") return SURFACE_HEX[surface]
-  return cls === "service" || cls === "track" || cls === "path"
-    ? PALETTE.asphaltWorn
-    : PALETTE.asphalt
+  return made(
+    CODE.asphalt,
+    cls === "service" || cls === "track" || cls === "path" ? PALETTE.asphaltWorn : PALETTE.asphalt,
+  )
 }
+
+/** The colour of a road (`roadMade`), as the minimap draws it too. */
+export const roadHex = (road: RoadInfo): number => bare(roadMade(road))
 
 /** The classes with painted lines and concrete bridges: the main and provincial roads. */
 const MARKED: ReadonlySet<RoadClass> = new Set([
@@ -91,7 +97,9 @@ const MARKED: ReadonlySet<RoadClass> = new Set([
 /** Old masonry for small and historic bridges and tunnels' portals, concrete for the main, provincial and unclassified roads'. */
 export const bridgeHex = (road: RoadInfo): number => {
   const cls = roadClassOf(road)
-  return MARKED.has(cls) || cls === "unclassified" ? PALETTE.plasterGrey : PALETTE.stoneMid
+  return MARKED.has(cls) || cls === "unclassified"
+    ? made(CODE.plaster, PALETTE.plasterGrey)
+    : made(CODE.stone, PALETTE.stoneMid)
 }
 
 /**
@@ -168,7 +176,7 @@ export const roadPieces = (road: Road): Array<Piece> => {
     {
       ...line,
       width: road.w,
-      hex: roadHex(road),
+      hex: roadMade(road),
       y: (x, y, z) => surfaceY(z, x, y, lift, lifted),
       profile: lifted,
       ...(lifted ? {} : { drape: true }),

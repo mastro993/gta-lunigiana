@@ -10,7 +10,7 @@ import { buildingsIn } from "../../../sim/map/vectors.ts"
 import { centroid } from "../../../tools/geometry.ts"
 import { wholeMap } from "../../../tools/map-file.ts"
 import { PARTS } from "../../../tools/region.ts"
-import { PALETTE } from "../../palette.ts"
+import { CODE, codeOf } from "../../material-code.ts"
 import { orientedBox } from "../footprints.ts"
 import { lookOf, topOf } from "../recipes.ts"
 import { bodyOf, isTile } from "./shapes.ts"
@@ -125,8 +125,7 @@ test("no flat roof is drawn as tiles, every courtyard and deep block is flat, or
 })
 
 test("slabs cover more of the borghi's roofs in the Pontremoli, Bagnone and Comano parts than in Aulla's and Sarzana's", (t) => {
-  const slabs = new Set<number>([PALETTE.slab, PALETTE.slabLight]),
-    borgo = BUILDINGS.filter((b) => b.type === "borgo" && b.disused !== true)
+  const borgo = BUILDINGS.filter((b) => b.type === "borgo" && b.disused !== true)
   const share = (key: string): number => {
     const { rects } = PARTS.find((p) => p.key === key)!
     let all = 0,
@@ -137,7 +136,7 @@ test("slabs cover more of the borghi's roofs in the Pontremoli, Bagnone and Coma
       const { roof, roofHex } = lookOf(b)
       if (roof.form === "flat") continue
       all++
-      if (slabs.has(roofHex)) slabbed++
+      if (codeOf(roofHex) === CODE.slab) slabbed++
     }
     assert.ok(all > 50, `${key}: ${all} borgo roofs`)
     t.diagnostic(`${key}: ${slabbed} of ${all} borgo roofs under slabs`)

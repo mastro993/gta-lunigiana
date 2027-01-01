@@ -1,15 +1,22 @@
 /**
  * Geometry plumbing and the lit materials shared by the world and actor builders. Everything is
- * non-indexed with exactly `position`, `normal` and `color` (linear), so any two pieces merge into
- * one draw call and get faceted normals; only the tree models add theirs (`tree-models.ts`:
- * `canopy`, the crown that holds snow, `leaf` and `bend`, what the wind bends). Each material is a
+ * non-indexed with exactly `position`, `normal`, `color` (linear) and `code` (what the face is made
+ * of, `render/material-code`, which its colour carries), so any two pieces merge into one draw call
+ * and get faceted normals; only the tree models add theirs (`tree-models.ts`: `canopy`, the crown that holds snow, `leaf` and `bend`, what the wind bends). Each material is a
  * surface-weather variant with its own program (`render/sky/surface`).
  *
  * @module render/geometry
  */
-import { BufferGeometry, Color, Float32BufferAttribute, MeshLambertMaterial } from "three"
+import {
+  BufferGeometry,
+  Color,
+  Float32BufferAttribute,
+  MeshLambertMaterial,
+  Uint8BufferAttribute,
+} from "three"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 
+import { codeOf } from "./material-code.ts"
 import { VEHICLE_GLOSS } from "./sky/shine.ts"
 import { weatherMaterial } from "./sky/surface.ts"
 
@@ -48,7 +55,7 @@ export const glassMaterial = weatherMaterial(decal(), "actor")
 export const vehicleMaterial = weatherMaterial(flat(), "actor", VEHICLE_GLOSS)
 
 const linearCache = new Map<number, readonly [number, number, number]>()
-/** Linear RGB of an sRGB hex colour (vertex colours are linear). */
+/** Linear RGB of an sRGB hex colour (vertex colours are linear), whatever material code it carries. */
 export const linear = (hex: number): readonly [number, number, number] => {
   let rgb = linearCache.get(hex)
   if (rgb === undefined) {
@@ -59,11 +66,13 @@ export const linear = (hex: number): readonly [number, number, number] => {
   return rgb
 }
 
-/** Grows flat-shaded, vertex-coloured triangles; `geometry()` hands them to three. */
+/** Grows flat-shaded, vertex-coloured triangles, each `hex` a colour with its material code (`made`); `geometry()` hands them to three. */
 export class Triangles {
   readonly position: Array<number> = []
   readonly normal: Array<number> = []
   readonly color: Array<number> = []
+  /** What each vertex's face is made of (`render/material-code`). */
+  readonly code: Array<number> = []
 
   /** One triangle (three-world coordinates), counter-clockwise seen from its front. */
   tri(
@@ -91,10 +100,12 @@ export class Triangles {
     nx /= l
     ny /= l
     nz /= l
-    const [r, g, b] = linear(hex)
+    const [r, g, b] = linear(hex),
+      code = codeOf(hex)
     this.position.push(ax, ay, az, bx, by, bz, cx, cy, cz)
     this.normal.push(nx, ny, nz, nx, ny, nz, nx, ny, nz)
     this.color.push(r, g, b, r, g, b, r, g, b)
+    this.code.push(code, code, code)
   }
 
   /** A quad a-b-c-d (counter-clockwise seen from its front) as two triangles. */
@@ -130,6 +141,7 @@ export class Triangles {
     g.setAttribute("position", new Float32BufferAttribute(this.position, 3))
     g.setAttribute("normal", new Float32BufferAttribute(this.normal, 3))
     g.setAttribute("color", new Float32BufferAttribute(this.color, 3))
+    g.setAttribute("code", new Uint8BufferAttribute(this.code, 1))
     return g
   }
 }
@@ -260,7 +272,7 @@ export interface Piece {
   readonly reads?: Box
 }
 
-/** A three primitive (Box, Cylinder, Extrude...) as non-indexed position/normal/color in one colour. */
+/** A three primitive (Box, Cylinder, Extrude...) as non-indexed position/normal/color/code in one colour. */
 export const paint = (source: BufferGeometry, hex: number): BufferGeometry => {
   const g = source.index === null ? source : source.toNonIndexed()
   for (const name of Object.keys(g.attributes))
@@ -271,6 +283,7 @@ export const paint = (source: BufferGeometry, hex: number): BufferGeometry => {
   const color = new Float32Array(n * 3)
   for (let i = 0; i < n; i++) color.set([r, gg, b], i * 3)
   g.setAttribute("color", new Float32BufferAttribute(color, 3))
+  g.setAttribute("code", new Uint8BufferAttribute(new Uint8Array(n).fill(codeOf(hex)), 1))
   g.clearGroups()
   return g
 }

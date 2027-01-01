@@ -56,11 +56,15 @@ const DRAW = {
 /** How far the colours of a building out of use dull toward bare stone. */
 const DULLED = 0.4
 const dulled = (hex: number): number =>
-  [16, 8, 0].reduce((sum, shift) => {
-    const from = (hex >> shift) & 0xff,
-      to = (PALETTE.stoneMid >> shift) & 0xff
-    return sum | (Math.round(from + (to - from) * DULLED) << shift)
-  }, 0)
+  [16, 8, 0].reduce(
+    (sum, shift) => {
+      const from = (hex >> shift) & 0xff,
+        to = (PALETTE.stoneMid >> shift) & 0xff
+      return sum | (Math.round(from + (to - from) * DULLED) << shift)
+    },
+    // Still made of what it was.
+    hex & ~0xffffff,
+  )
 
 /** The look of `b`: what its recipe gives its id. */
 export const lookOf = (b: Building): Look => {

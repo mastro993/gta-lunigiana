@@ -43,6 +43,38 @@ never recompiles a shader.
   the terrain paints as bare rock, so cliffs stay bare; the sim's `groundAt` thins it the same way.
   A crown (`canopy` 1) holds `CANOPY_SNOW` (0.5) of the cover on its sides as well, so a snowy wood
   is flecked white.
+
+### Surface detail
+
+**Surface detail** (a graphics switch, Medium, High and Ultra; `detail.ts`;
+[ADR 0018](../adr/0018-surface-detail-from-a-material-code.md)) draws what a face is made of on it.
+
+- **The code.** Each vertex of the chunks' meshes, the terrain and the tree models carries a byte,
+  `code` (`CODE` in `src/render/material-code.ts`): clay tiles, stone slabs, sheet metal, stone,
+  plaster and concrete, asphalt, paving, gravel, earth, grass, rock or leaves; `plain` (0) takes no
+  pattern. A builder gives it with the colour, in the colour's top byte (`made(CODE.stone, hex)`),
+  so what picks, dulls or hands on a colour takes the material with it and no change to the palette
+  moves a code. A mesh without the attribute (the ground cover, a stand-in) reads 0.
+- **The pattern.** `surfaceDetail` gives how much lighter or darker than its own colour a face is at
+  a point of the world: tile rows down the slope, each tile a shade of its own; courses of stone
+  blocks and flagstones in a running bond; worn and bleached patches on plaster; patches and a
+  0.25 m grain on roads and ground; boughs and tufts in a crown's volume. It multiplies the albedo
+  before the wet, the puddles and the snow, which lie over it, and the lights and shadows are as
+  without it.
+- **No crawl.** Nothing in a pattern reads the clock or the light. The point is worked out from the
+  texel's whole number on the world's grid (`uTexelCorner`, which `PixelView.render` writes) and the
+  face's plane, never from the interpolated varying: that one drifts by hundredths of a millimetre
+  as the view scrolls, and 24–138 texels in 340,000 crossed a mark's edge at each step. A
+  scroll now changes no more of them by over 2/255 than it does with the switch off. A crown, which the wind
+  shears, keeps the varying. Marks a texel wide or less at the view's zoom fade out, and the tile
+  rows' channels from 12 texels a metre down, so a turn or a fast car's wider view does not shimmer.
+- **How flat the frame is** (2027-01-01, 1920 × 1080, a clear 15:00 on 20 June, High, on foot): the
+  share of texels with the colour of all four neighbours falls from 77% to 3% at Equi Terme (1804,
+  721), from 80% to 4% in Sarzana (−13599, −5397) and from 70% to 5% at Monzone station (−494, 437).
+- **Cost** (2027-01-01, Radeon RX 9070 XT, Edge, the switch off and on in turn, the median of 24
+  pairs): +0.03 to +0.05 ms of GPU time a frame at 1280 × 720 and +0.06 to +0.08 ms at 3840 × 2160 at
+  the same three spots. The switch compiles nothing: 27 programs before and after it.
+
 ### Rivers, lakes and the sea
 
 - Rivers and streams left the decal mesh for their own layer (`RibbonSpec.flowing` in `ribbons.ts`),

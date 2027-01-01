@@ -6,6 +6,7 @@ import { type Building, heightAt, MAP } from "../../../sim/map/index.ts"
 import { buildingsIn } from "../../../sim/map/vectors.ts"
 import { linear } from "../../geometry.ts"
 import { terrainY, yOf } from "../../ground.ts"
+import { codeOf } from "../../material-code.ts"
 import { PALETTE } from "../../palette.ts"
 import { RHYTHMS } from "../facades.ts"
 import { slabShare } from "../historic.ts"
@@ -207,14 +208,18 @@ test("a church's windows hang under its eaves, a shut barn of any height has its
   assert.ok(counts.size > 3, "some of its windows are walled up")
 })
 
-test("a building out of use shuts its shutters, goes dark and dulls", () => {
+test("a building out of use shuts its shutters, goes dark and dulls, still made of what it was", () => {
   for (const type of ["villetta", "palazzina", "school"] as const) {
     const used = house({ type }),
       left = house({ type, disused: true })
     assert.ok(onWalls(used).glow.length > 0 && onWalls(left).glow.length === 0, type)
     assert.ok(onWalls(left).solid.length > 0)
-    for (const colour of ["wallHex", "roofHex", "doorHex"] as const)
-      assert.notEqual(lookOf(used)[colour], lookOf(left)[colour], `${type}'s ${colour}`)
+    for (const colour of ["wallHex", "roofHex", "doorHex"] as const) {
+      const [is, was] = [lookOf(left)[colour], lookOf(used)[colour]]
+      assert.notEqual(is, was, `${type}'s ${colour}`)
+      assert.equal(codeOf(is), codeOf(was), `${type}'s ${colour}: its material`)
+    }
+    assert.notEqual(codeOf(lookOf(left).wallHex), 0, `${type}'s walls are made of something`)
   }
   // Its roller shutters are down: no glass shows.
   const { solid } = drawn(house({ type: "palazzina", disused: true }))

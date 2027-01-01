@@ -7,6 +7,7 @@ import { MAP } from "../../sim/map/index.ts"
 import { ASPECT } from "../../sim/sky/leaves.ts"
 import { FLAT_GROUND } from "../../sim/sky/local.ts"
 import { chunkOf, chunkRect } from "../chunks.ts"
+import { bare } from "../material-code.ts"
 import { PALETTE } from "../palette.ts"
 import { litterOf } from "../sky/season.ts"
 import { cellSlope, COVER_LOOK, type CoverLook, shade, terrainChunk } from "../terrain.ts"
@@ -142,14 +143,14 @@ test("out of leaf a broadleaf wood's floor shows its leaf litter: only the woods
 
 test("an olive grove's ground is dry grass, bare in a 2.5 m strip along a terrace's edge every 3 m of rise: none on the flat", () => {
   const { olive } = COVER_LOOK
-  assert.equal(shade(olive, 0, 0, 301.5, 0.3), PALETTE.grassDry) // mid-terrace
-  assert.equal(shade(olive, 0, 0, 303.2, 0.3), PALETTE.dirtTrack) // 0.67 m off the 303 m edge
-  assert.equal(shade(olive, 0, 0, 303, 0), PALETTE.grassDry) // on the flat
+  assert.equal(bare(shade(olive, 0, 0, 301.5, 0.3)), PALETTE.grassDry) // mid-terrace
+  assert.equal(bare(shade(olive, 0, 0, 303.2, 0.3)), PALETTE.dirtTrack) // 0.67 m off the 303 m edge
+  assert.equal(bare(shade(olive, 0, 0, 303, 0)), PALETTE.grassDry) // on the flat
   // Cells on a 30% slope at heights spread evenly over the terraces: the strip takes 0.3 × 2.5 / 3.
-  let bare = 0
+  let strips = 0
   for (let k = 0; k < 1000; k++)
-    if (shade(olive, k, 0, 300 + (3 * k) / 1000, 0.3) === PALETTE.dirtTrack) bare++
-  assert.ok(Math.abs(bare - 250) <= 2, `${bare} bare cells of 1000`)
+    if (bare(shade(olive, k, 0, 300 + (3 * k) / 1000, 0.3)) === PALETTE.dirtTrack) strips++
+  assert.ok(Math.abs(strips - 250) <= 2, `${strips} bare cells of 1000`)
 })
 
 test("a beach is dry sand, and wet under 0.2 m a.s.l. (the user's choice); the sea's floor shows wet sand where a shore cell stands dry", () => {
@@ -167,6 +168,6 @@ test("a beach is dry sand, and wet under 0.2 m a.s.l. (the user's choice); the s
       [7, 3],
       [40, 91],
     ] as const)
-      assert.equal(shade(sand, i, j, z, 0.02), hex, `sand at ${z} m, cell ${i},${j}`)
-  assert.equal(shade(sea, 3, 5, 0.4, 0), PALETTE.sandWet)
+      assert.equal(bare(shade(sand, i, j, z, 0.02)), hex, `sand at ${z} m, cell ${i},${j}`)
+  assert.equal(bare(shade(sea, 3, 5, 0.4, 0)), PALETTE.sandWet)
 })

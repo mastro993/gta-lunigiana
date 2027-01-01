@@ -5,7 +5,7 @@
  * @module render/buildings/public
  */
 import { PALETTE } from "../palette.ts"
-import { NEW_TILES, OLD_TILES, type Recipe, SHUTTERS } from "./materials.ts"
+import { NEW_TILES, OLD_TILES, plaster, type Recipe, SHUTTERS } from "./materials.ts"
 
 const glass = PALETTE.windowGlass
 
@@ -13,13 +13,13 @@ const glass = PALETTE.windowGlass
 export const PUBLIC = {
   "town-hall": {
     roof: { forms: ["hip"], pitch: 0.4, eaves: 0.7, covers: OLD_TILES },
-    walls: [PALETTE.plasterOchre, PALETTE.plasterCream],
+    walls: plaster(PALETTE.plasterOchre, PALETTE.plasterCream),
     shutters: [PALETTE.shutterGreen],
     details: { arched: 1, cornice: true, portico: 1, balcony: true, flag: true },
   },
   school: {
     roof: {},
-    walls: [PALETTE.concreteLight, PALETTE.plasterWhite],
+    walls: plaster(PALETTE.concreteLight, PALETTE.plasterWhite),
     door: glass,
     details: {
       board: { hex: PALETTE.marbleWhite, stripe: PALETTE.posteBlue },
@@ -28,7 +28,7 @@ export const PUBLIC = {
   },
   hospital: {
     roof: {},
-    walls: [PALETTE.plasterWhite, PALETTE.concreteLight, PALETTE.plasterBeige],
+    walls: plaster(PALETTE.plasterWhite, PALETTE.concreteLight, PALETTE.plasterBeige),
     door: glass,
     details: {
       board: { hex: PALETTE.marbleWhite, stripe: PALETTE.signalRed },
@@ -37,7 +37,7 @@ export const PUBLIC = {
   },
   police: {
     roof: { forms: ["hip"], pitch: 0.35, eaves: 0.6, covers: NEW_TILES },
-    walls: [PALETTE.plasterSand],
+    walls: plaster(PALETTE.plasterSand),
     shutters: [PALETTE.rollerShutter],
     door: glass,
     details: {
@@ -48,12 +48,12 @@ export const PUBLIC = {
   },
   civic: {
     roof: { forms: ["hip", "flat"], pitch: 0.35, eaves: 0.5, covers: OLD_TILES },
-    walls: [PALETTE.plasterSand, PALETTE.plasterCream, PALETTE.concreteLight],
+    walls: plaster(PALETTE.plasterSand, PALETTE.plasterCream, PALETTE.concreteLight),
     door: glass,
   },
   station: {
     roof: { forms: ["hip"], pitch: 0.35, eaves: 0.7, covers: OLD_TILES },
-    walls: [PALETTE.plasterOchre],
+    walls: plaster(PALETTE.plasterOchre),
     shutters: SHUTTERS,
     details: {
       cornice: true,
@@ -62,7 +62,7 @@ export const PUBLIC = {
   },
   commercial: {
     roof: {},
-    walls: [PALETTE.concreteLight, PALETTE.concrete, PALETTE.plasterWhite],
+    walls: plaster(PALETTE.concreteLight, PALETTE.concrete, PALETTE.plasterWhite),
     door: glass,
   },
 } as const satisfies Record<string, Recipe>

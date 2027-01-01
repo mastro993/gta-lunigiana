@@ -29,6 +29,7 @@ import {
 
 import { seasonal } from "../sim/sky/leaves.ts"
 import { merge, paint, Triangles } from "./geometry.ts"
+import { CODE, made } from "./material-code.ts"
 import { PALETTE } from "./palette.ts"
 import type { TreeKind } from "./tree-species.ts"
 
@@ -216,7 +217,9 @@ const grow = (grown: Grown, hex: number, deciduous: boolean) => {
   const fit = new Matrix4()
     .makeScale(1 / reach, 1 / (high - low), 1 / reach)
     .multiply(new Matrix4().makeTranslation(0, -low, 0))
-  const leafy = pieces.map((piece) => weigh(paint(piece.clone().applyMatrix4(fit), hex), 1, 1))
+  const leafy = pieces.map((piece) =>
+    weigh(paint(piece.clone().applyMatrix4(fit), made(CODE.leaves, hex)), 1, 1),
+  )
   const centres = (grown.lobes ?? []).map(([x, y, z, rx, ry, rz]) => ({
     at: new Vector3(x, y, z).applyMatrix4(fit),
     radii: new Vector3(rx / reach, ry / (high - low), rz / reach),
