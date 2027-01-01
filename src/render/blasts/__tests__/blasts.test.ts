@@ -183,11 +183,15 @@ test("debris comes down to the ground where it lands, on a slope falling away fr
 })
 
 // Regression: a piece's floor was held under the wreck's height, so those thrown uphill lay buried in the slope.
-test("debris and clods thrown up a hillside lie on it, not in it", () => {
+test("debris and clods thrown up a hillside set out from the blast, and lie on it, not in it", () => {
   for (const grade of [0.2, 0.5])
     for (const seed of [1, 2, 3, 4]) {
       const ground = (x: number) => GROUND + grade * (x - SITE.x)
       const blasts = blast({ ground }, seed)
+      // Regression: a piece that lands uphill was drawn at its landing height from the moment it was thrown.
+      blasts.update(0.001, BACK)
+      for (const { at } of [...pieces(blasts.debris.mesh), ...pieces(blasts.clods.mesh)])
+        assert.ok(Math.abs(at.y - SITE.y) < 1, `${grade}: thrown from ${at.y - SITE.y} m up`)
       blasts.update(5, BACK)
       const lying = [...pieces(blasts.debris.mesh), ...pieces(blasts.clods.mesh)]
       assert.ok(lying.some((p) => p.at.x > SITE.x + 3))

@@ -217,7 +217,7 @@ export class Shards {
         size = p[o + 8]!
       at.set(
         p[o]! + p[o + 3]! * t,
-        Math.max(p[o + 14]!, p[o + 1]! + p[o + 4]! * t - (GRAVITY * t * t) / 2),
+        age < lands ? p[o + 1]! + p[o + 4]! * t - (GRAVITY * t * t) / 2 : p[o + 14]!,
         p[o + 2]! + p[o + 5]! * t,
       )
       if (age > lands && stops > lands) this.bounce(o, Math.min(age, stops) - lands)
