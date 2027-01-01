@@ -227,7 +227,7 @@ What Regione Liguria's Tipi Forestali map a wood as, one of `FOREST_TYPES` (`src
 _Avoid_: Wood type (the land cover's broadleaf, conifer or mixed wood), species (a tree's), stand (the trees round a tree, `standOver`)
 
 **Riparian kind**:
-A poplar or a willow: the kinds a tree with no forest type mapped, in a broadleaf or mixed wood or out of the woods, is at `RIPARIAN`'s share whatever its species, within its reach of the bank of a stream 4 m wide or more or of a river polygon; a conifer wood's trees stay.
+A poplar or a willow: on Lunigiana's map, the kinds a tree with no forest type mapped, in a broadleaf or mixed wood or out of the woods, is at `RIPARIAN`'s share whatever its species, within its reach of the bank of a stream 4 m wide or more or of a river polygon; a conifer wood's trees stay.
 _Avoid_: Bank tree (the scatter's old trees along the banks, deleted with the canopy's first slice)
 
 **Variant**:

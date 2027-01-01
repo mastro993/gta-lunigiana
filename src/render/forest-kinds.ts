@@ -8,8 +8,8 @@
 import type { ForestType } from "../sim/map/forest-types.ts"
 import type { TreeKind } from "./tree-species.ts"
 
-/** The share of each kind among a type's trees; they sum to 1. */
-type Mix = Readonly<Partial<Record<TreeKind, number>>>
+/** The share of each kind among a ground's trees; they sum to 1. */
+export type Mix = Readonly<Partial<Record<TreeKind, number>>>
 
 /**
  * The share of the second tree a type's name gives: the middle of the 25 to 50% of the canopy the
@@ -128,21 +128,28 @@ export const FOREST_MIXES: Readonly<Record<ForestType, Mix>> = {
   },
 }
 
-/** `FOREST_MIXES` as lists, which a draw walks. */
-const KINDS_IN: ReadonlyMap<string, ReadonlyArray<readonly [TreeKind, number]>> = new Map(
-  Object.entries(FOREST_MIXES).map(([type, mix]) => [
-    type,
-    Object.entries(mix) as Array<[TreeKind, number]>,
-  ]),
+/** A mix as a list, which a draw walks (`drawnFrom`). */
+export type Shares = ReadonlyArray<readonly [TreeKind, number]>
+/** `mix` as a list, its kinds in its order. */
+export const sharesOf = (mix: Mix): Shares => Object.entries(mix) as Array<[TreeKind, number]>
+
+/** The kind the draw `h` in [0, 1) gives at `shares`, undefined past their sum. */
+export const drawnFrom = (shares: Shares, h: number): TreeKind | undefined => {
+  let u = h
+  for (const [kind, share] of shares) {
+    if (u < share) return kind
+    u -= share
+  }
+  return undefined
+}
+
+/** `FOREST_MIXES` as lists. */
+const KINDS_IN: ReadonlyMap<string, Shares> = new Map(
+  Object.entries(FOREST_MIXES).map(([type, mix]) => [type, sharesOf(mix)]),
 )
 
 /** The kind of a tree in a wood mapped as `type`, drawn by `h` in [0, 1) at the type's shares. */
 export const kindIn = (type: ForestType, h: number): TreeKind => {
   const kinds = KINDS_IN.get(type)!
-  let u = h
-  for (const [kind, share] of kinds) {
-    if (u < share) return kind
-    u -= share
-  }
-  return kinds[0]![0] // the shares' rounding: h a hair under 1
+  return drawnFrom(kinds, h) ?? kinds[0]![0] // the shares' rounding: h a hair under 1
 }

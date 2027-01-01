@@ -227,15 +227,17 @@
   phase height and face by cover, height and aspect (`speciesAt`: the beech's share rising with the
   height, under 5% below 700 m and over 85% above 1250 m; conifer and mixed woods, oaks, pines, the
   hop-hornbeam's, robinia's and alder's shares of the rest by band, seven chestnuts in ten out of
-  the woods; on Cesena's map, `open-trees-cesena.test.ts`, its towns' pines, poplars, oaks and
-  broadleaf there, and no chestnut), the riparian kinds at `RIPARIAN`'s share and split on a bank
+  the woods), the riparian kinds at `RIPARIAN`'s share and split on a bank
   (`riparianOf`), the bank index (`bankIndex`, `onBank`) against a brute-force distance to every
   stream and river polygon, bounded to a region or not, a tree in a mapped poplar wood at its type's
   shares on a bank and off it, a mapped holm-oak wood's half holm oaks, in leaf in January while its
   downy oaks and broadleaf are bare, an olive grove's tree an olive by its id, the snags' share;
   `forest-kinds.test.ts`: each forest type's shares summing to 1, its own tree the most of them and
   the second its name gives 25 to 50%, the holm oak only in the holm-oak and pine woods, the
-  categories' shares as the manual charts them, and the draw at those shares; `tree-models.test.ts`:
+  categories' shares as the manual charts them, and the draw at those shares; `cesena-kinds.test.ts`:
+  Cesena's mixes summing to 1 and the kinds each ground draws; `tree-species-cesena.test.ts`:
+  `siteAt`'s woods and banks up the Savio from Cesena;
+  `tree-models.test.ts`:
   each kind's 3–4 variants, the broadleaf, oak, hop-hornbeam, alder and robinia on the chestnut's
   very models, the holm oak's the chestnut's crowns, evergreen and darker, a deciduous one's bare
   tree inside its leafy crown with 3–5 branches, the vertex weights (nothing of a snag bends), the

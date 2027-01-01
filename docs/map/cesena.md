@@ -100,8 +100,11 @@ without Monzone's hand-placed districts or stone cores: the census says which qu
 
 The trees stand where they do in the real place, in the gardens, avenues and car parks, on the
 Savio's banks and along the plain's ditches, by Lunigiana's rules
-([Trees](graph-trees-spawns.md#trees)). Out of the woods their kinds are those Romagna's towns plant,
-never the chestnut ([Everywhere else](limits-buildings-water-trees.md#everywhere-else)).
+([Trees](graph-trees-spawns.md#trees)). Their kinds are Romagna's own (`src/render/cesena-kinds.ts`,
+[On Cesena's map](limits-buildings-water-trees.md#on-cesenas-map)): oaks on the hills' sunny faces
+and hop-hornbeams on the shady ones with a chestnut here and there, poplars, willows and robinias
+along the Savio, pines in the coast's pinewoods, black pines in the hills' plantations, and out of
+the woods what Romagna's towns plant, never the chestnut.
 
 ## Start
 

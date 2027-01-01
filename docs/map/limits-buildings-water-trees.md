@@ -102,10 +102,11 @@ map: the young trees of a new park, and Romagna's low orchards.
 
 No open source maps them tree by tree, so each tree's is drawn from its seed at the shares of the
 ground it stands on: in Liguria's woods those of the forest type mapped there (`FOREST_MIXES` in
-`src/render/forest-kinds.ts`), elsewhere the forest inventory's by land cover, height and aspect
-(`speciesAt` in `src/render/tree-species.ts`). So a Ligurian beech wood stands where it stands, its
-edge to the survey's few metres, and a Tuscan or Emilian beech wood or chestnut grove has its mix,
-not its edge.
+`src/render/forest-kinds.ts`), on Cesena's map those of its hills' faces, valley floors, banks,
+pinewoods and plantations (`CESENA_MIXES` in `src/render/cesena-kinds.ts`), elsewhere the forest
+inventory's by land cover, height and aspect (`speciesAt` in `src/render/tree-species.ts`). So a
+Ligurian beech wood stands where it stands, its edge to the survey's few metres, and a Tuscan or
+Emilian beech wood or chestnut grove has its mix, not its edge.
 
 ### Where Liguria maps the type
 
@@ -130,7 +131,7 @@ tall as the measured canopy over it, so it draws as the rest of the broadleaf, a
 (BS20X, BS20A, about 107 ha) as a mixed broadleaf wood. The Scots pine draws as pine. A tree in
 Liguria off the mapped woods (a town's, a hedgerow's, a shrubland's) follows the rule below.
 
-### Everywhere else
+### Everywhere else on Lunigiana's map
 
 On the built map the beech's share of the woods' trees with no forest type is 0% below 400 m, 1.3%
 at 400–800 m, 15.6% at 800–1000 m, 57.3% at 1000–1200 m, 90.5% at 1200–1400 m and 98.5% at 1400–1600
@@ -147,25 +148,48 @@ oaks (41% against the map's 33.5%) are drawn as the rest of the broadleaf, which
 the inventory's points do. The 19 holm-oak points the inventory holds in the 14 Lunigiana comuni
 (Aulla, Fosdinovo, Podenzana, Mulazzo and Casola, 100–600 m) are left out, so no holm oak stands in
 Tuscany's woods. A tree out of the woods is a chestnut 7 times in 10 and else the rest of the
-broadleaf on Lunigiana's map (`OPEN`, a design value: no source names those trees). On Cesena's it
-is a pine at 14%, a poplar at 10%, an oak at 9% and else the rest of the broadleaf, which stands for
-the limes, planes, maples and ashes: the means of the censuses of public trees of Ravenna ([Bilancio
-arboreo
-2021–25](https://www.ilrestodelcarlino.it/ravenna/cronaca/i-polmoni-della-citta-aumentato-aefb81be))
-and Rimini
-([2010](https://www.newsrimini.it/ultima-ora/censiti-42-000-alberi-in-citta-soprattutto-tigli-e-platani-i-dati-online),
-which names no oaks), facts only, since Cesena publishes none. Drawn tree by tree, they mix within
-an avenue that is all one kind, and Cervia's and Cesenatico's pinewood avenues have too few pines.
-Its woods keep Lunigiana's shares by height, chestnuts on the low hills among them. The black pine and Douglas fir of the plantations draw
-as the conifers' cone. The riparian kinds, poplar and willow, stand only within 18.5 m of the bank
-of a stream 4 m wide or more or of a river polygon (`RIPARIAN`, `siteAt`), the most the tiles' 32 m
+broadleaf (`OPEN`, a design value: no source names those trees). The black pine and Douglas fir of
+the plantations draw as the conifers' cone. The riparian kinds, poplar and willow, stand only within
+18.5 m of the bank of a stream 4 m wide or more or of a river polygon (`RIPARIAN`, `siteAt`), the
+most the tiles' 32 m
 halo allows past the widest bed: half the inventory's poplar and willow points stand further out (24
 m their median, 130 m their 90th percentile), as do Regione Liguria's mapped riparian woods (34 m in
 its 2025 forest types). Those shares are the inventory's over all the trees by a bank, so they
 replace the species of a broadleaf or mixed wood's tree, or of one out of the woods, but not of a
 conifer wood's. The alder, as common by the banks as the poplar, is drawn by height alone (`REST`),
 never by a bank: a bank's trees are poplars and willows, so Tuscany's banks stand short of alders. A
-wood's snags, 7.2% of its trees, are drawn where the seed falls, not where the dead stand.
+wood's snags, 7.2% of its trees, are drawn where the seed falls, not where the dead stand (on
+Cesena's map too).
+
+### On Cesena's map
+
+Nothing open maps its woods by species, so each ground takes one mix from the region's forest
+inventory ([Forest inventories](sources-land-cover.md#forest-inventories-for-constants-only)): the
+inventory's mix for the whole province, not that wood's own. Of the built map's woods' trees 40% are
+oaks, 26% hop-hornbeams, 16% the rest of the broadleaf (field maple, flowering ash, cherry), 8%
+conifers, 5% chestnuts, 2% robinias and 2% poplars (1 tree in 20 counted).
+
+- **The hills**: oaks first on the faces turned south, hop-hornbeams on those turned north, whatever
+  the height: the play area's woods end at about 700 m, under the beech's belt, so no beech stands
+  there. A chestnut is 1 tree in 20, strewn, where the real ones stand in groves. The mix
+  changes at once where a slope turns from south to north.
+- **The valley floors and the plain**: a wood below 200 m on a square rising under 4% (`FLOOR`)
+  takes the mix of the floors' woods, of which the region's land use puts 44% in willow and poplar.
+  A terrace's oak wood has too many poplars, and a poplar plantation, which that land use maps (55
+  ha), is not drawn as one.
+- **The banks**: 58% of the trees on a bank (`BED`, the reach of the riparian kinds above) are the
+  river beds' poplars, willows, robinias and the like, in a wood or out of one; the others keep
+  their ground's. The alder, rare on the Savio below the mountains, is left out.
+- **The conifer woods**: under 50 m the coast's pinewoods, 87% pines; above it the hills'
+  plantations, mostly black pine, which draws as the conifers' cone.
+- **Out of the woods**: a tree is a pine at 14%, a poplar at 10%, an oak at 9% and else the rest of
+  the broadleaf, which stands for the limes, planes, maples and ashes: the means of the censuses of
+  public trees of Ravenna ([Bilancio arboreo
+  2021–25](https://www.ilrestodelcarlino.it/ravenna/cronaca/i-polmoni-della-citta-aumentato-aefb81be))
+  and Rimini
+  ([2010](https://www.newsrimini.it/ultima-ora/censiti-42-000-alberi-in-citta-soprattutto-tigli-e-platani-i-dati-online),
+  which names no oaks), facts only, since Cesena publishes none. Drawn tree by tree, they mix within
+  an avenue that is all one kind, and Cervia's and Cesenatico's pinewood avenues have too few pines.
 
 ## Some names only exist on addresses
 

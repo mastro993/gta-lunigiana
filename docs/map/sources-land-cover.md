@@ -223,7 +223,8 @@ Liguria's woods. `TYPES` in `src/tools/forest-types.ts` gives each of the survey
 the tiles (`FOREST_TYPES`, [A tile](file-tile.md)); `fetch-lig` and the build throw on a code it lacks.
 
 No such source was found for the rest of the map: Regione Toscana's forest inventory has no licence
-record (below), and Emilia-Romagna's forest areas carry no species.
+record (below), and Emilia-Romagna's forest areas carry no species (its forest inventory, below,
+gives Cesena's woods their shares).
 
 ## Forest inventories, for constants only
 
@@ -266,3 +267,17 @@ record (below), and Emilia-Romagna's forest areas carry no species.
   woods' trees, the standing dead's stem volume over the living's in the tall-tree forest (11.7 of
   162.0 m³/ha, 7.2%; by count 13.8%, most of them thin, suppressed stems): a fact only, no table
   reproduced (`SNAGS` in `src/render/tree-species.ts`).
+- **Emilia-Romagna's forest inventory, for constants only**: [Inventario forestale regionale,
+  risultati
+  finali](https://ambiente.regione.emilia-romagna.it/it/parchi-natura2000/foreste/quadro-conoscitivo/inventari-e-carte-forestali/inventario-forestale/IFER_dati_finali.pdf)
+  (Regione Emilia-Romagna, 2006, fieldwork 1984–94) gives each wood type's species by stem volume
+  (Tab. 1.3.2, 1.4.2, 1.5.2 and 1.6.2 for the oak, hop-hornbeam and mixed coppices, nine in ten of
+  those woods in the Cesena Apennines, Tab. 3.16.5; 1.7.1 for the hills' conifers, 1.8.1 and 1.8.2
+  for the riparian woods) and each type's area in the province of Forlì-Cesena (Tab. 2.7.3): mixed
+  oak 17,127 ha, hop-hornbeam 8,847, dry downy oak 8,823, Turkey oak 3,071, chestnut 1,018.
+  `CESENA_MIXES` in `src/render/cesena-kinds.ts` holds the shares, and no table is reproduced. Which
+  woods face south and which north follows the Natura 2000 site on the hills over Cesena (IT4080014,
+  Rio Mattero e Rio Cuneo); the alder's rarity on the Savio's low course, the Comune di Cesena's
+  report on its protected landscape (2025). The coast's pinewoods take their shares by basal area in
+  three of Ravenna's and Ferrara's ([Cantiani et al., Annali CRA-SEL 35,
+  2008](https://creajournals.crea.gov.it/index.php/asr/article/download/873/pdf_22), Tab. 1).
