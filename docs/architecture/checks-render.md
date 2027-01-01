@@ -291,8 +291,10 @@
   `beams`, `precipitation` and `lightning` tests, `src/render/ambient-life/__tests__/` (the
   fireflies' season, hours, weather and cells; the leaves' rates, their gusts' pace and fall; which
   chimneys smoke and when, their plumes in calm, wind and storm from the cap up, the nearest 48 in
-  a crowd; the switch) and `src/render/ground-cover/__tests__/` (the lay, nothing growing on drawn
-  paving, the shapes and the material).
+  a crowd; the birds' season, hours, weather and places, their wings, how they come and go, and in
+  `birds.long-test.ts` their flight over Sarzana, Pontremoli, Marinella and steep villages; the
+  switch) and `src/render/ground-cover/__tests__/` (the lay, nothing growing on drawn paving, the
+  shapes and the material).
 
 ## Audio and the Markdown links
 

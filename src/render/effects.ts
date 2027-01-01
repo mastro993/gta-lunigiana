@@ -3,7 +3,7 @@
  * wheels leave in the weather (snow tracks, spray and dust), the footprints in the snow and the
  * exhaust and breath in the cold, the wakes and splashes on the water, the damaged engines' smoke
  * and flames, the blasts, the crashes' debris, the level crossings' arms and lights and the ambient
- * life (falling leaves, fireflies and the chimneys' smoke), made once for the page's life
+ * life (falling leaves, fireflies, the chimneys' smoke and the birds), made once for the page's life
  * (`makeEffects`), and `DrawEffects`, which lays the steps' skids, feeds the trails of the vehicles
  * in view and what they and the people there leave in the cold and on the water, sets off the blasts
  * and throws the crash debris near the player, gives off the damaged engines' smoke and fire and
@@ -97,6 +97,7 @@ export const makeEffects = (parent: Object3D, { reduced }: { readonly reduced: (
     effects.life.leaves.mesh,
     effects.life.fireflies.points,
     effects.life.chimneys.mesh,
+    ...effects.life.birds.meshes,
   )
   return effects
 }

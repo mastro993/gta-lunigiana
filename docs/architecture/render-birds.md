@@ -1,0 +1,82 @@
+# Rendering: swifts and gulls
+
+With Ambient life on (from Medium), swifts race over the old centres in early summer and gulls glide
+along the coast all year, by day (`src/render/ambient-life/birds.ts` says which fly, where and when,
+`flight.ts` how, `bird-shapes.ts` what they look like). They are drawn round the player by the
+effects host, as the rest of [Ambient life](render-effects.md) is: no bird perches, flees, calls or
+can be hit.
+
+## Where and when they fly
+
+**Swifts** fly from 15 April to 25 July, from sunrise to sunset, wherever at least 20 old homes
+(`borgo`, `tower-house` or `palazzo`) stand within 90 m of the player (`CENTRE`). Nine in ten of the
+map's 283 traced stone cores hold 14 or more that near; Sarzana's streets hold 42–83, Pontremoli's
+57–121 and Aulla's modern centre 17. One band flies by day and three in the hour before sunset.
+A band has 5–10 birds in the smallest centre and 15–20 from 80 old homes. None flies while 0.01 mm/h
+or more of rain or snow falls at the player's height, or in a wind over 10 m/s there: the bands in
+the air climb away out of view. The season is from two sources: screaming flights last from May to
+mid-July in the Tuscan towns, mostly at sunset
+([Museo di Storia Naturale, Livorno](https://musmed.provincia.livorno.it/portal/documents/20118/57794/rondone1.pdf/cc416178-8d6b-8c34-6f30-8e02e06bd231?t=1700492639506)),
+and most swifts had left Fano between 19 and 25 July
+([La Valle del Metauro](https://www.lavalledelmetauro.it/contenuti/funghi-flora-fauna/scheda/3019.html)).
+
+**Gulls** fly from sunrise to sunset in every month and any weather, one by one: five within about
+500 m of the sea, fewer inland and none from 5 km (`GULLS`, `INLAND`). The distance is measured to the
+coarse grid's sea cells, so it is right to within one of them (64 m). **The 5 km is a guess.** No source gives a range, and real gulls go farther:
+the yellow-legged gull follows the rivers inland and feeds 18–25 km from its colony
+([LIPU, 2007](https://www.lipu.it/oldsite_images/pdf/LIPU-Documento-Gabbiano-reale.pdf)). The game
+stops them at 5 km so that they say the sea is near.
+
+## How they fly
+
+Each band follows a leader nobody sees as such: it circles a spot within 15 m of the middle of the old
+homes (a gull's, of the player), 32–55 m out at 15–21 m/s for the swifts and 18–45 m out at 8–11 m/s
+for the gulls. Real screaming parties average 20.9 m/s, from 11.9 to 31.1
+([Henningsson et al., 2010](https://doi.org/10.1111/j.1600-048X.2009.04850.x)). The leader sees the
+roofs within 14 m of where it is and of where it will be 0.6 and 1.2 s on, and flies 2–20 m over the
+highest (a gull 6–24 m), dipping to the lowest every 11 s.
+
+The leader moves in ticks of 1/30 s of sim time and keeps its last 64 in a trail. Every bird of the
+band flies that trail up to 0.6 s later, in its own lane 0.6 m from the next, so a band weaves as one
+and no bird ever jumps. They hang still while the game is paused. A band sets out 240–290 m from the
+player, its trail already flown, so its first bird shows from out of view; one no longer wanted flies
+off and is let go 190 m away. A jump across the map leaves every bird behind at once.
+
+Measured over 100 s of flight an hour before sunset on 10 June (Node, 2027-01-01): over Sarzana the
+swifts fly 11.7 m over the highest roof within 14 m at the median and 31.7 m at the 99th percentile,
+over Pontremoli 12.7 and 31.8 m. Now and then one passes beside a tower taller than it; none flies
+into a building. Five or more are in view 42% of the time over Sarzana and 46% over Pontremoli.
+
+## How they look
+
+A kind is one draw call, a pool of one low-poly shape:
+
+- a swift 0.5 m across, sooty all over, a little over its real 0.38 m and its wings twice as broad, so
+  that it reads as a bird. On foot 99% of them draw 4–8 texels wide. A bird leans into a turn and noses
+  up a climb by half of what they ask (`LEAN`): at the whole of it one swift in ten showed the view
+  its edge, a texel or two;
+- a gull at its real 1.3 m (`GULL_SPAN`), up to 21 texels wide on foot, white with grey wings and black
+  tips. At a swift's 4–8 texels it read as litter on the sand.
+
+Their material is the smoke's program, so they add none, drawn over the smoke and the leaves
+(`DRAW_ORDER.birds`). It covers the colour behind it, writes no depth and marks its texels with the
+ground cover's alpha (`COVER_ALPHA`), so the post pass draws no outline and no rain splash on a bird.
+Like the smoke, a bird crosses the see-through circle whole.
+
+Swifts beat their wings in bursts, 1.5 beats a second where a real one beats 8–9
+([Henningsson et al., 2008](https://doi.org/10.1242/jeb.012146)), and gulls 1.2: a texel that changed
+faster than 3 times a second would pass WCAG 2.3.1's flash limit. The lanes keep a band from crossing one
+texel again and again: in those 100 s no texel over Sarzana had a fourth bird within a second, and 10 of
+the 329,000 crossed over Pontremoli did. Under reduced motion the wings are held still and the birds
+fly on, as the leaves still fall and the cars still drive.
+
+## Cost
+
+- **GPU** (2027-01-01, headless Edge on a desktop GPU, High at 1920×1080, the machine under load; the
+  same paused frame drawn with the birds shown and hidden in turns, 24 rounds of 20 frames each way,
+  each frame timed alone): 15 swifts in view over Sarzana add 0.004 ms to a frame of 0.495 ms (the middle
+  half of the rounds 0.002–0.013), two gulls at Marinella 0.004 ms to one of 0.614 (0.001–0.011). The
+  limit set for them was 0.05 ms. The program count stays at 27.
+- **CPU** (Node, the same day): about 0.013 ms a frame for a band of swifts and 0.002 ms for the gulls. The
+  old homes and the sea's distance are gathered with the rest of Ambient life, at most every 4 m.
+  Off, the birds are neither gathered nor flown.

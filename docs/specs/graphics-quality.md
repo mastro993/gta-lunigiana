@@ -84,7 +84,8 @@ Decisions (the user's, 2026-12-19, issue #224):
 10. **No chimney smoke.** No building has a chimney yet (they come with the building types' slice 3,
     issue #162), and ambient life is the falling leaves and the fireflies. Superseded by issue
     #338: the houses have chimneys now, and they smoke under Ambient life
-    ([Chimney smoke](../weather/look.md#chimney-smoke)).
+    ([Chimney smoke](../weather/look.md#chimney-smoke)). Since issue #340 swifts and gulls fly under
+    it too ([Rendering: swifts and gulls](../architecture/render-birds.md)).
 
 ### The switches
 
@@ -103,7 +104,7 @@ Decisions (the user's, 2026-12-19, issue #224):
 | Weather detail | Off; Low: rain splashes on the ground, snow tracks behind wheels and footprints in snow (#339); High: also spray behind cars on wet roads and dust behind them on unpaved ones, and exhaust and breath in cold air (#339) | Off | Low | High | High |
 | Golden hour | Warmer light at sunrise and sunset, bluer at dusk; noon untouched | off | on | on | on |
 | Ground cover | Grass tufts standing in the meadows, pastures, gardens and olive groves, flowers among them in spring and early summer, and stones on scree, bare rock and the rivers' gravel | off | off | on | on |
-| Ambient life | Leaves falling from the broadleaf trees round the player while they drop them in autumn, fireflies blinking over meadows and wood edges on warm early-summer nights, and smoke from the chimneys of lived-in houses on cold days | off | on | on | on |
+| Ambient life | Leaves falling from the broadleaf trees round the player while they drop them in autumn, fireflies blinking over meadows and wood edges on warm early-summer nights, smoke from the chimneys of lived-in houses on cold days, and by day swifts over the old centres in early summer and gulls along the coast | off | on | on | on |
 
 ### Flows
 

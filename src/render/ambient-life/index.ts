@@ -1,10 +1,10 @@
 /**
- * Ambient life, a graphics switch (on from Medium): the small life round the player, three pools the
+ * Ambient life, a graphics switch (on from Medium): the small life round the player, pools the
  * effects host makes at start and `DrawEffects` feeds each frame while the switch is on: the
- * falling leaves (`leaves`), the fireflies (`fireflies`) and the chimneys' smoke
- * (`chimney-smoke`). Off, all are emptied and hidden and nothing is worked out for them; turned on,
+ * falling leaves (`leaves`), the fireflies (`fireflies`), the chimneys' smoke
+ * (`chimney-smoke`) and the swifts and gulls (`birds`). Off, all are emptied and hidden and nothing is worked out for them; turned on,
  * the fireflies and the smoke show at once for the last frame's player, so the frame behind the
- * paused settings shows them, and the leaves start falling with play. Their pieces move by sim time,
+ * paused settings shows them, and the leaves start falling and the birds come with play. Their pieces move by sim time,
  * so they hang still while the game is paused. Host state for the page's life: nothing loads a save
  * in the browser.
  *
@@ -17,11 +17,12 @@ import type { Air } from "../../sim/sky/climate.ts"
 import { seasonOn } from "../../sim/sky/leaves.ts"
 import { windAt } from "../../sim/sky/local.ts"
 import type { TreeSeason } from "../tree-species.ts"
+import { Birds } from "./birds.ts"
 import { ChimneySmoke } from "./chimney-smoke.ts"
 import { type Firefly, Fireflies, fireflyCells, fireflyNight } from "./fireflies.ts"
 import { type LeafTree, Leaves, leafTrees } from "./leaves.ts"
 
-/** How far the player moves before the trees, the firefly cells and the chimneys round them are gathered again, m. */
+/** How far the player moves before the trees, the firefly cells, the chimneys and the birds' places round them are gathered again, m. */
 const MOVE = 4
 
 /** The weather a frame reads: the regime's rain or snow and wind. */
@@ -37,11 +38,12 @@ interface Seen {
   readonly now: number
 }
 
-/** The falling leaves, the fireflies and the chimneys' smoke round the player. */
+/** The falling leaves, the fireflies, the chimneys' smoke and the birds round the player. */
 export class AmbientLife {
   readonly leaves: Leaves
   readonly fireflies = new Fireflies()
   readonly chimneys: ChimneySmoke
+  readonly birds: Birds
   private readonly reduced: () => boolean
   private on = false
   /** Each tree near the player's season by id, kept between gatherings. */
@@ -60,11 +62,12 @@ export class AmbientLife {
       }
     | undefined
 
-  /** `reduced` says, each frame, whether the player asks for less motion (the fireflies glow steadily). */
+  /** `reduced` says, each frame, whether the player asks for less motion (the fireflies glow steadily, the birds hold their wings still). */
   constructor(reduced: () => boolean, random: () => number = Math.random) {
     this.reduced = reduced
     this.leaves = new Leaves(random)
     this.chimneys = new ChimneySmoke(random)
+    this.birds = new Birds(random)
     this.show(false)
   }
 
@@ -77,10 +80,12 @@ export class AmbientLife {
     this.leaves.mesh.visible = on
     this.fireflies.points.visible = on
     this.chimneys.mesh.visible = on
+    this.birds.show(on)
     if (!on) {
       this.leaves.clear()
       this.fireflies.clear()
       this.chimneys.clear()
+      this.birds.clear()
       this.gathered = undefined
       return
     }
@@ -93,7 +98,7 @@ export class AmbientLife {
   /**
    * One frame for the player at map (x, y) at game time `seconds` (UTC s) under `weather` and `air`
    * (`airAt`, as `DrawEffects` has it), at sim time `now` (s): the leaves the trees near them give
-   * off, the chimneys' smoke and the fireflies' cells, gathered again once the player has moved `MOVE` m, the Rome day
+   * off, the chimneys' smoke, the fireflies' cells and the birds wanted there, gathered again once the player has moved `MOVE` m, the Rome day
    * has changed or the fireflies' night has begun or ended.
    */
   frame(x: number, y: number, seconds: number, weather: LifeWeather, air: Air, now: number): void {
@@ -102,14 +107,15 @@ export class AmbientLife {
     if (this.on) this.feed(seen)
   }
 
-  /** Moves the leaves and the chimneys' smoke to sim time `now` (s). */
+  /** Moves the leaves, the chimneys' smoke and the birds to sim time `now` (s). */
   update(now: number): void {
     if (!this.on) return
     this.leaves.update(now)
     this.chimneys.update(now)
+    this.birds.update(now)
   }
 
-  /** Gives off what the trees and the chimneys round the player `seen` owe, and flies the fireflies there. */
+  /** Gives off what the trees and the chimneys round the player `seen` owe, flies the fireflies there and calls the birds. */
   private feed(seen: Seen): void {
     const { seconds, weather, air, now } = seen,
       z = heightAt(seen.x, seen.y),
@@ -118,9 +124,10 @@ export class AmbientLife {
     this.leaves.emit(trees, wind, now, seen)
     this.chimneys.emit(seconds, weather, air, now)
     this.fireflies.update(cells, now, this.reduced())
+    this.birds.frame(seen, seconds, weather, wind, z, this.reduced())
   }
 
-  /** The trees and the firefly cells round the player `seen` at `z` m a.s.l. in `wind` (m/s there), and the chimneys in their smoke, gathered again only when they may have changed. */
+  /** The trees and the firefly cells round the player `seen` at `z` m a.s.l. in `wind` (m/s there), the chimneys in their smoke and the birds' places in their flocks, gathered again only when they may have changed. */
   private gather(
     { x, y, seconds, weather, air }: Seen,
     z: number,
@@ -137,6 +144,7 @@ export class AmbientLife {
     )
       return last
     this.chimneys.gather(x, y)
+    this.birds.gather(x, y)
     this.gathered = {
       x,
       y,
