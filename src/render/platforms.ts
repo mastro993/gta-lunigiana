@@ -14,6 +14,7 @@ import { MAP, type Platform } from "../sim/map/index.ts"
 import { PLATFORM_EDGE } from "../sim/map/kinds.ts"
 import { boxOver, type Piece, Triangles } from "./geometry.ts"
 import { terrainY, yOf } from "./ground.ts"
+import { CODE, made } from "./material-code.ts"
 import { PALETTE } from "./palette.ts"
 import { append } from "./ribbons.ts"
 import { trackNear } from "./track-index.ts"
@@ -130,8 +131,9 @@ const platformFaces = (
           [x2, y2, z2] = point(q2, h(q2))
         // Counter-clockwise seen from above (map x, y): a front face looking up.
         const ccw = (q1[0] - q0[0]) * (q2[1] - q0[1]) - (q1[1] - q0[1]) * (q2[0] - q0[0]) > 0
-        if (ccw) solid.tri(x0, y0, z0, x1, y1, z1, x2, y2, z2, PALETTE.asphaltWorn)
-        else solid.tri(x0, y0, z0, x2, y2, z2, x1, y1, z1, PALETTE.asphaltWorn)
+        if (ccw)
+          solid.tri(x0, y0, z0, x1, y1, z1, x2, y2, z2, made(CODE.asphalt, PALETTE.asphaltWorn))
+        else solid.tri(x0, y0, z0, x2, y2, z2, x1, y1, z1, made(CODE.asphalt, PALETTE.asphaltWorn))
       }
     }
   }

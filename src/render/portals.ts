@@ -18,6 +18,7 @@ import { MAP, type RoadInfo } from "../sim/map/index.ts"
 import type { Piece } from "./geometry.ts"
 import { yOf } from "./ground.ts"
 import { bridgeHex } from "./lines.ts"
+import { CODE, codeOf, made } from "./material-code.ts"
 import { measured, type Standing, standing } from "./mouths/index.ts"
 import { PALETTE } from "./palette.ts"
 import { block } from "./ribbons.ts"
@@ -31,15 +32,15 @@ interface Stone {
 }
 /** The railway's portals, and the small roads', tracks' and paths': old stone. */
 const OLD_STONE: Stone = {
-  face: PALETTE.stoneMid,
+  face: made(CODE.stone, PALETTE.stoneMid),
   cornice: PALETTE.stoneLight,
-  throat: PALETTE.stoneDark,
+  throat: made(CODE.stone, PALETTE.stoneDark),
 }
 /** The main, provincial and unclassified roads' portals: concrete. */
 const CONCRETE: Stone = {
-  face: PALETTE.plasterGrey,
+  face: made(CODE.plaster, PALETTE.plasterGrey),
   cornice: PALETTE.limestone,
-  throat: PALETTE.stoneDark,
+  throat: made(CODE.stone, PALETTE.stoneDark),
 }
 
 /** How far under the floor the mouth's sill lies, m: the road's or the track's surface runs in over it, and the throat's falls with it. */
@@ -155,7 +156,7 @@ const portalPiece = (standing: Standing, stone: Stone): Piece => ({
 
 /** What road `road`'s portals are built of: concrete or old stone, as its bridges (`bridgeHex`). */
 const stoneOf = (road: RoadInfo): Stone =>
-  bridgeHex(road) === PALETTE.plasterGrey ? CONCRETE : OLD_STONE
+  codeOf(bridgeHex(road)) === CODE.plaster ? CONCRETE : OLD_STONE
 
 /** A portal at each railway tunnel mouth, then a portal or a head wall at each road tunnel mouth the hill stands over (`standing`), each whole in its chunk. */
 export const portalPieces = (): Array<Piece> =>

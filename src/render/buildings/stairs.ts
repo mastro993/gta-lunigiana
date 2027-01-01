@@ -9,6 +9,7 @@
 import type { Building } from "../../sim/map/index.ts"
 import type { Triangles } from "../geometry.ts"
 import { terrainY } from "../ground.ts"
+import { CODE, made } from "../material-code.ts"
 import { PALETTE } from "../palette.ts"
 import { columnsOf, doorEdge, storeysOf } from "./facades.ts"
 import type { Look } from "./materials.ts"
@@ -116,7 +117,7 @@ export const drawStairs = (
   { doorHex }: Look,
 ): void => {
   const { door, way, landing, foot, span } = stairs,
-    hex = PALETTE.stoneLight,
+    hex = made(CODE.stone, PALETTE.stoneLight),
     base = Math.min(foot, landing - CLIMB.most) - 0.5,
     start = way > 0 ? span[0] : span[1],
     end = door - way * LANDING,

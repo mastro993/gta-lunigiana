@@ -6,19 +6,19 @@
  * @module render/buildings/homes
  */
 import { PALETTE } from "../palette.ts"
-import { type Balconies, NEW_TILES, type Recipe, SHUTTERS } from "./materials.ts"
+import { type Balconies, clay, NEW_TILES, plaster, type Recipe, SHUTTERS } from "./materials.ts"
 
 /** The villette's plasters. */
-const PASTELS = [
+const PASTELS = plaster(
   PALETTE.plasterCream,
   PALETTE.plasterPeach,
   PALETTE.plasterYellow,
   PALETTE.plasterRose,
   PALETTE.plasterWhite,
-] as const
+)
 
 const iron = PALETTE.railingIron,
-  plaster = PALETTE.plasterWhite,
+  white = PALETTE.plasterWhite,
   concrete = PALETTE.concreteLight
 /** One balcony over the door. */
 const single = (rail: number): Balconies => ({ span: 1, rail })
@@ -32,12 +32,12 @@ const bands = (rail: number): Balconies => ({ span: Number.POSITIVE_INFINITY, ba
 export const HOMES = {
   villa: {
     roof: { forms: ["hip"], pitch: 0.35, eaves: 0.8, covers: NEW_TILES },
-    walls: [
+    walls: plaster(
       PALETTE.plasterSalmon,
       PALETTE.plasterWhite,
       PALETTE.plasterOchre,
       PALETTE.plasterCream,
-    ],
+    ),
     shutters: SHUTTERS,
     details: {
       chimneys: [1, 2],
@@ -51,7 +51,7 @@ export const HOMES = {
     shutters: [PALETTE.shutterGreen, PALETTE.woodBrown, PALETTE.shutterBrown],
     details: {
       chimneys: [1, 1, 0],
-      balconies: [single(iron), { ...single(iron), back: true }, wide(plaster), undefined],
+      balconies: [single(iron), { ...single(iron), back: true }, wide(white), undefined],
       rollers: 0.3,
       garage: 0.3,
       terrace: 0.6,
@@ -65,7 +65,7 @@ export const HOMES = {
       chimneys: [1, 0],
       balconies: [
         { ...single(iron), back: true },
-        { ...single(plaster), back: true },
+        { ...single(white), back: true },
         single(iron),
         undefined,
       ],
@@ -79,17 +79,17 @@ export const HOMES = {
       forms: ["hip", "hip", "gable", "flat"],
       pitch: 0.35,
       eaves: 0.6,
-      covers: [PALETTE.tileWorn, PALETTE.tileWorn, PALETTE.roofTile, PALETTE.tileNew],
+      covers: clay(PALETTE.tileWorn, PALETTE.tileWorn, PALETTE.roofTile, PALETTE.tileNew),
     },
-    walls: [
+    walls: plaster(
       PALETTE.plasterBeige,
       PALETTE.plasterApricot,
       PALETTE.plasterWhite,
       PALETTE.plasterYellow,
-    ],
+    ),
     shutters: [PALETTE.rollerShutter],
     details: {
-      balconies: [pairs(iron), pairs(plaster), { ...single(iron), back: true }, bands(iron)],
+      balconies: [pairs(iron), pairs(white), { ...single(iron), back: true }, bands(iron)],
       garage: 0.4,
       terrace: 0.4,
     },
@@ -99,23 +99,28 @@ export const HOMES = {
       forms: ["hip", "hip", "flat"],
       pitch: 0.3,
       eaves: 0.5,
-      covers: [PALETTE.tileWorn, PALETTE.tileWorn, PALETTE.roofTile],
+      covers: clay(PALETTE.tileWorn, PALETTE.tileWorn, PALETTE.roofTile),
     },
-    walls: [
+    walls: plaster(
       PALETTE.plasterBeige,
       PALETTE.plasterApricot,
       PALETTE.plasterGrey,
       PALETTE.plasterWhite,
-    ],
+    ),
     shutters: [PALETTE.rollerShutter],
     details: {
-      balconies: [pairs(iron), pairs(iron), pairs(concrete), bands(plaster)],
+      balconies: [pairs(iron), pairs(iron), pairs(concrete), bands(white)],
       terrace: 0.3,
     },
   },
   "beach-club": {
-    roof: { forms: ["flat", "shed"], pitch: 0.12, eaves: 0.4, covers: [PALETTE.plasterWhite] },
-    walls: [PALETTE.plasterWhite, PALETTE.plasterCream, PALETTE.plasterRose],
+    roof: {
+      forms: ["flat", "shed"],
+      pitch: 0.12,
+      eaves: 0.4,
+      covers: plaster(PALETTE.plasterWhite),
+    },
+    walls: plaster(PALETTE.plasterWhite, PALETTE.plasterCream, PALETTE.plasterRose),
     door: PALETTE.windowGlass,
     details: { club: true },
   },
@@ -123,17 +128,17 @@ export const HOMES = {
 
 /** What the villas and the villette of the coast share: white walls, sea-blue or green shutters, wide balconies, and terraces wherever the roof is flat. */
 const COAST = {
-  walls: [
+  walls: plaster(
     PALETTE.plasterWhite,
     PALETTE.plasterCream,
     PALETTE.marbleWhite,
     PALETTE.plasterRose,
     PALETTE.plasterYellow,
-  ],
+  ),
   shutters: [PALETTE.awningBlue, PALETTE.shutterGreen],
   details: {
     chimneys: [0, 1],
-    balconies: [wide(plaster), wide(iron), single(plaster)],
+    balconies: [wide(white), wide(iron), single(white)],
     rollers: 0.3,
     garage: 0.3,
     terrace: 1,
