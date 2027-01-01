@@ -287,7 +287,7 @@ export const EFFECT_ROWS: Readonly<Record<EffectKey, EffectRow>> = {
   ambientLife: {
     label: "Ambient life",
     description:
-      "Leaves falling from the trees in autumn, smoke from the chimneys on cold days, and fireflies over the meadows on early-summer nights.",
+      "Leaves falling from the trees in autumn, smoke from the chimneys on cold days, fireflies over the meadows on early-summer nights, and swifts and gulls by day.",
   },
 }
 
@@ -313,8 +313,8 @@ export const presetOf = (switches: GraphicsSwitches): GraphicsPresetId | undefin
  * the lamp beams), the blob shadows, the post pass's effects, its water reflections and its rain
  * splashes, the lit materials' surface detail (`DETAIL_UNIFORMS`) and shine (`SKY_UNIFORMS`), the
  * bloom, the effects host's weather detail (the snow tracks, the spray and dust, and the cold's
- * footprints, exhaust and breath) and ambient life (the falling leaves, the fireflies and the
- * chimneys' smoke), and the world's ground cover.
+ * footprints, exhaust and breath) and ambient life (the falling leaves, the fireflies, the
+ * chimneys' smoke and the birds), and the world's ground cover.
  */
 interface GraphicsParts {
   readonly sky: { shadowLevel(level: ShadowLevel): void; sunShafts: boolean; lampBeams: boolean }

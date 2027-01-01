@@ -6,7 +6,7 @@
   effects host (`makeEffects` in `src/render/effects.ts`, made in `main.ts`
   beside the registries, passed as the `Effects` service, and `gta.effects` in dev builds). The
   marks, the smoke, the flames, the footprints, the exhaust and breath, the wakes, the crash debris,
-  the falling leaves, the fireflies and the chimneys' smoke age by sim time (`Time.step` plus the
+  the falling leaves, the fireflies, the chimneys' smoke and the birds age by sim time (`Time.step` plus the
   render alpha), so they stand still while the game is paused. They are host state for the page's
   life: nothing loads a save in the browser.
   - Tyre marks (`src/render/marks.ts`): one dynamic mesh for the whole map, a ring buffer of 4,096
@@ -182,7 +182,7 @@
       tab already through a dozen crash runs and after the crashes had stopped; `impact` and
       `update` together took at most 1.3 ms of a frame, and the program count stayed at 27.
   - Ambient life (`src/render/ambient-life/`, its graphics switch, on from Medium;
-    [the graphics spec](../specs/graphics-quality.md)): three pools round the player, in the scene
+    [the graphics spec](../specs/graphics-quality.md)): five pools round the player, in the scene
     from the first frame and fed by `DrawEffects` while the switch is on (`AmbientLife`, with the
     weather, the wind and the air at the player's ground, the air as `DrawEffects` has it). Turned
     off, the pools empty and hide and nothing is worked out for them; turned on, the fireflies and
@@ -190,7 +190,8 @@
     the paused settings (`redrawPaused`) shows them, while the leaves start falling with play. The
     trees within 40 m, the firefly cells within 50 m and the chimneys within 120 m are gathered
     again once the player has moved 4 m, the Rome day has changed or the fireflies' night has begun
-    or ended: nothing they hold changes within a day.
+    or ended: nothing they hold changes within a day. The swifts and the gulls are its other two
+    pools, in [Rendering: swifts and gulls](render-birds.md).
     - Falling leaves (`leaves.ts`): each tree of a kind that drops its leaves (`SEASONAL`) within
       40 m (`treesIn`; its season as its chunk draws it, `treeSeason`, kept by id while it is near)
       gives off 0.015 leaves a second on its colouring day (`since(season.colour)`, 23 days before
