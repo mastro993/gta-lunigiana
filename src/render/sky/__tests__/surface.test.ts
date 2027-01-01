@@ -62,6 +62,7 @@ import {
   weatherMaterial,
 } from "../surface.ts"
 import { SKY_UNIFORMS } from "../uniforms.ts"
+import { lattice } from "./lattice.ts"
 
 /** A fresh copy of three's Lambert program source, as `onBeforeCompile` receives it. */
 const lambert = () => ({
@@ -291,7 +292,7 @@ test("the vehicles' bodies shine on the actors' program by their material's own 
   }
 })
 
-/** The GLSL's lattice hash and value noise, verbatim: `lattice` and `mirror`'s noise copy them line for line. */
+/** The GLSL's lattice hash and value noise, verbatim: `lattice` (./lattice.ts) and `mirror`'s noise copy them line for line. */
 const NOISE_GLSL = [
   `float weatherLattice(vec2 c) {
   uvec2 u = uvec2(ivec2(c));
@@ -308,14 +309,6 @@ const NOISE_GLSL = [
   return mix(mix(weatherLattice(i), weatherLattice(i + vec2(1.0, 0.0)), s.x), mix(weatherLattice(i + vec2(0.0, 1.0)), weatherLattice(i + vec2(1.0, 1.0)), s.x), s.y);
 }`,
 ] as const
-
-/** `weatherLattice` (NOISE_GLSL) in JS: `ivec2` → `uvec2` is the two's complement Math.imul works in, `>>` on a `uint` is `>>>`. */
-const lattice = (i: number, j: number): number => {
-  let h = Math.imul(i, 0x27d4eb2d) ^ Math.imul(j, 0x165667b1)
-  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b)
-  h ^= h >>> 13
-  return (h >>> 0) / 2147483648 - 1
-}
 
 /** The terrain's snow cover and wetness at three point (x, y, z), mirrored from its GLSL with the constants read out of it. */
 const mirror = (() => {

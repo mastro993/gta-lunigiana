@@ -1,8 +1,9 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Color, ShaderLib, type Vector2 } from "three"
+import { Color, Matrix4, MeshBasicMaterial, ShaderLib, type Vector2, Vector3 } from "three"
 
+import { treeSize } from "../../../sim/map/index.ts"
 import { DAY, daysFromCivil, utcFromRome } from "../../../sim/sky/calendar.ts"
 import { MOST_SNOW_ASPECT, snowAspect } from "../../../sim/sky/climate.ts"
 import {
@@ -19,6 +20,8 @@ import { drynessOf, FLOW } from "../../../sim/water/flow.ts"
 import { linear } from "../../geometry.ts"
 import { PALETTE } from "../../palette.ts"
 import { exposureOf, KINDS } from "../../tree-species.ts"
+import { treeMeshes } from "../../trees.ts"
+import { DETAIL_FRAGMENT } from "../detail.ts"
 import {
   applySeason,
   FLOOR_SEASON,
@@ -26,12 +29,15 @@ import {
   litterOf,
   SEASON_UNIFORMS,
   seasonCode,
+  TREE_BLOSSOM,
   TREE_SEASON_COLOUR,
   TREE_SEASON_PARS,
   TREE_SEASON_SHAPE,
+  TREE_VARYINGS,
   treeValues,
 } from "../season.ts"
 import { patchShader, VARIANTS } from "../surface.ts"
+import { lattice } from "./lattice.ts"
 
 type RGB = readonly [number, number, number]
 const times = (a: RGB, b: RGB): RGB => [a[0] * b[0], a[1] * b[1], a[2] * b[2]]
@@ -103,9 +109,10 @@ const LINES = {
     "#endif",
   ],
   treeColour: [
+    "vBlossom = vec3(0.0);",
     "#if defined( USE_INSTANCING_COLOR ) && defined( USE_COLOR )",
     "{",
-    "vec3 c = color;",
+    "vec3 c = color, blossom = vec3(0.0);",
     "int kind = seasonKind();",
     "float dry = uDryness * treeExposure();",
     "if (kind > 0 && leaf > 0.5) {",
@@ -123,13 +130,33 @@ const LINES = {
     `c = mix(c, ${RGB_AT}, dry);`,
     ...FLOWERING_KINDS.flatMap((kind) => [
       `float ${kind} = seasonSince(uFlowering[@], z, draw) - @ * opens;`,
-      `if (kind == @ && ${kind} >= 0.0 && ${kind} < @) c = ${RGB_AT};`,
+      `if (kind == @ && ${kind} >= 0.0 && ${kind} < @) blossom = ${RGB_AT};`,
     ]),
-    "if (kind != @ && seasonSince(uLeafColour, z, draw + seasonLate(kind)) >= turns) c = autumn[kind - 1];",
+    "if (kind != @ && seasonSince(uLeafColour, z, draw + seasonLate(kind)) >= turns) c = autumn[kind - 1], blossom = vec3(0.0);",
     "}",
     `} else if (leaf > 0.5) c = mix(c, ${RGB_AT}, dry);`,
     "float tint = fract(instanceColor.z);",
-    `vColor.rgb = c * (tint < 0.5 ? mix(${RGB_AT}, ${RGB_AT}, 2.0 * tint) : mix(${RGB_AT}, ${RGB_AT}, 2.0 * tint - 1.0));`,
+    `vec3 tone = tint < 0.5 ? mix(${RGB_AT}, ${RGB_AT}, 2.0 * tint) : mix(${RGB_AT}, ${RGB_AT}, 2.0 * tint - 1.0);`,
+    "vColor.rgb = c * tone;",
+    "vBlossom = blossom * tone;",
+    "if (vBlossom.r > 0.0) {",
+    "mat3 m = mat3(instanceMatrix);",
+    "vFaceNormal = normalize(m * (normal / vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2]))));",
+    "}",
+    "}",
+    "#endif",
+  ],
+  varyings: ["varying float vCanopy;", "varying float vTreeNorth;", "flat varying vec3 vBlossom;"],
+  blossom: [
+    "#ifdef WEATHER_TREE",
+    "if (vBlossom.r > 0.0) {",
+    "vec3 across = normalize(vec3(-vFaceNormal.z, 0.0, vFaceNormal.x + 1e-4));",
+    "vec2 q = vec2(dot(vWeatherWorld, across), dot(vWeatherWorld, cross(across, vFaceNormal))) / vec2(@, @);",
+    "q.y += 0.5 * mod(floor(q.x), 2.0);",
+    "vec2 cell = floor(q);",
+    "vec2 from = (0.5 + 0.5 * vec2(weatherLattice(cell), weatherLattice(cell + vec2(0.0, 977.0)))) * (1.0 - vec2(@, @));",
+    "vec2 on = (q - cell - from) / vec2(@, @);",
+    "if (floor(on) == vec2(0.0)) diffuseColor.rgb = vBlossom;",
     "}",
     "#endif",
   ],
@@ -147,10 +174,12 @@ const LINES = {
   ],
 } as const
 
-/** What a tree's vertex is drawn as today: whether it stays (else it shrinks away) and its colour. */
+/** What a tree's vertex is drawn as today: whether it stays (else it shrinks away), its colour and its flowers'. */
 interface Drawn {
   readonly kept: boolean
   readonly colour: RGB
+  /** The colour of its face's flowers, black for none. */
+  readonly blossom: RGB
 }
 /** A face's two lattice draws, each in [−1, 1): its colouring's (`turn`) and its blossom's (`open`). */
 interface Face {
@@ -234,7 +263,8 @@ const buildMirror = () => {
         kind === 0 ||
         (since(u.uLeafOut.value[kind - 1]!, z, draw) >= 0 &&
           since(u.uLeafFall.value, z, autumnDraw) < 0)
-      let c = model
+      let c = model,
+        blossom: RGB = [0, 0, 0]
       if (kind > 0 && leaf > 0.5) {
         const turns = turning * face.turn
         c = times(c, summer[kind - 1]!)
@@ -246,15 +276,19 @@ const buildMirror = () => {
             const flowering =
               since(u.uFlowering.value[flower.front]!, z, draw) - flower.opens * face.open
             if (kind === flower.kind && flowering >= 0 && flowering < flower.lasts)
-              c = flower.colour
+              blossom = flower.colour
           }
           if (kind !== greenFall && since(u.uLeafColour.value, z, autumnDraw) >= turns)
-            c = autumn[kind - 1]!
+            [c, blossom] = [autumn[kind - 1]!, [0, 0, 0]]
         } else c = dead
       } else if (leaf > 0.5) c = mix(c, evergreenDrought, dry)
       const by =
         tint < 0.5 ? mix(tints[0], tints[1], 2 * tint) : mix(tints[2], tints[3], 2 * tint - 1)
-      return { kept: !(leaf > 0.5 && !inLeaf && !marcescent), colour: times(c, by) }
+      return {
+        kept: !(leaf > 0.5 && !inLeaf && !marcescent),
+        colour: times(c, by),
+        blossom: times(blossom, by),
+      }
     },
     /**
      * How far the shape lowers a tree's vertex at crown space (x, z) of weight `canopy`, crown heights, its crown's base
@@ -386,6 +420,8 @@ test("the GLSL holds verbatim, but for the numbers `mirror` reads out of it, the
     [TREE_SEASON_PARS, LINES.treePars],
     [TREE_SEASON_SHAPE, LINES.treeShape],
     [TREE_SEASON_COLOUR, LINES.treeColour],
+    [TREE_VARYINGS, LINES.varyings],
+    [TREE_BLOSSOM, LINES.blossom],
     [FLOOR_SEASON_PARS, LINES.floorPars],
     [FLOOR_SEASON, LINES.floor],
   ] as const)
@@ -410,6 +446,11 @@ test("the GLSL holds verbatim, but for the numbers `mirror` reads out of it, the
     for (const block of [TREE_SEASON_COLOUR, FLOOR_SEASON])
       assert.ok(v.indexOf("#include <color_vertex>") < v.indexOf(block), variant)
     assert.equal(v.includes("#define WEATHER_TREE\n"), variant === "tree", variant)
+    // The flowers over the leaves' colour, under surface detail, the wet and the snow.
+    const f = shader.fragmentShader
+    assert.equal(f.split(TREE_BLOSSOM).length - 1, 1, variant)
+    assert.ok(f.indexOf("#include <color_fragment>") < f.indexOf(TREE_BLOSSOM), variant)
+    assert.ok(f.indexOf(TREE_BLOSSOM) < f.indexOf(DETAIL_FRAGMENT), variant)
     assert.equal(v.includes("#define WEATHER_LITTER\n"), variant === "terrain", variant)
   }
 })
@@ -553,14 +594,19 @@ test("the tree shader's colour: a chestnut blossoms cream face by face round its
       for (let s = -15; s <= 30; s += step) {
         // Its full flowering 49 days after its leaf-out: long past the fresh leaves.
         fronts({ out: 49 + s, colour: -100, fall: -123, flowering: s })
-        const c = mirror().tree(values, 1, GREEN, { turn: 0, open }).colour
-        if (near(c, blossom)) days.push(s)
+        const face = mirror().tree(values, 1, GREEN, { turn: 0, open })
+        // The leaves under the flowers keep their own colour, and a face in no flower its frame.
+        assert.deepEqual(face.colour, mirror().tree(values, 1, GREEN).colour)
+        if (face.blossom.every((v) => v === 0)) continue
+        assert.ok(near(face.blossom, blossom), `${face.blossom}`)
+        days.push(s)
       }
       return days
     }
     const opening = FACES.map((open) => {
       for (const other of SEASONAL)
-        if (other !== kind) assert.deepEqual(blooms(open, tree(other)), [], `no ${other}`)
+        if (!FLOWERING_KINDS.some((k) => k === other))
+          assert.deepEqual(blooms(open, tree(other)), [], `no ${other}`)
       assert.deepEqual(blooms(open, tree("oak", { marcescent: true })), [], "a marcescent oak's")
       const days = blooms(open, tree(kind))
       assert.equal(days.length * step, 12, `${kind}: the face of draw ${open} blossoms 12 days`)
@@ -575,6 +621,137 @@ test("the tree shader's colour: a chestnut blossoms cream face by face round its
     const share = opening.filter((s) => s <= 0).length / opening.length
     assert.ok(share > 0.4 && share < 0.6, `${kind}: ${share} open on the day of full flowering`)
   }
+})
+
+/** A face's normal in the world, as the vertex stage hands it to the fragments, of a model's `normal` and a tree's `matrix`. */
+const blossomFace = (normal: Vector3, matrix: Matrix4): Vector3 => {
+  const axes = [0, 1, 2].map((k) => new Vector3().setFromMatrixColumn(matrix, k))
+  const out = new Vector3()
+  axes.forEach((axis, k) => out.addScaledVector(axis, normal.getComponent(k) / axis.dot(axis)))
+  return out.normalize()
+}
+
+/** Whether the fragment at world point `p` of a face in flower, its normal `face`, shows a flower: `TREE_BLOSSOM` in JS. */
+const flowerAt = (() => {
+  const [w, h, wide, tall, wide2, tall2] = numbersOf(TREE_BLOSSOM, LINES.blossom)
+  assert.deepEqual([wide2, tall2], [wide, tall])
+  return (p: Vector3, face: Vector3): boolean => {
+    const across = new Vector3(-face.z, 0, face.x + 1e-4).normalize(),
+      x = p.dot(across) / w!,
+      i = Math.floor(x),
+      y = p.dot(across.clone().cross(face)) / h! + 0.5 * (((i % 2) + 2) % 2),
+      j = Math.floor(y)
+    const left = (0.5 + 0.5 * lattice(i, j)) * (1 - wide!),
+      top = (0.5 + 0.5 * lattice(i, j + 977)) * (1 - tall!)
+    return Math.floor((x - i - left) / wide!) === 0 && Math.floor((y - j - top) / tall!) === 0
+  }
+})()
+
+test("the tree shader's blossom: no face of a chestnut, from the smallest crown to the largest, is wholly in flower, and the flowers cover half of a crown's faces in flower, within 10 points, with surface detail on or off; they hang on the leaves' rest pose, so neither the view nor the wind moves them", () => {
+  // What the flowers' places read: the face, the rest pose, and no uniform.
+  assert.deepEqual([...new Set(TREE_BLOSSOM.match(/\b(?:[uv][A-Z]\w*|gl_\w+)/g))].toSorted(), [
+    "vBlossom",
+    "vFaceNormal",
+    "vWeatherWorld",
+  ])
+  // That point is the vertex as the season left it, taken before the wind moves it.
+  const shader = {
+    vertexShader: ShaderLib.lambert.vertexShader,
+    fragmentShader: ShaderLib.lambert.fragmentShader,
+    uniforms: {},
+  }
+  patchShader(shader, "tree")
+  const v = shader.vertexShader,
+    order = [
+      TREE_SEASON_SHAPE,
+      "vec3 weatherRest = transformed;",
+      "transformed += vec3(",
+      "vec4 weatherAt = vec4(weatherRest, 1.0);",
+      "vWeatherWorld = (modelMatrix * weatherAt).xyz;",
+    ].map((line) => {
+      assert.equal(v.split(line).length - 1, 1, line)
+      return v.indexOf(line)
+    })
+  assert.deepEqual(
+    order,
+    order.toSorted((a, b) => a - b),
+  )
+  // The face's own normal first, which a face in flower overrides with the world's.
+  assert.ok(v.indexOf("vFaceNormal = normal;") < v.indexOf(TREE_SEASON_COLOUR))
+  const site = (flat: number) =>
+    ({
+      kind: "chestnut",
+      wood: false,
+      snag: false,
+      phase: Z,
+      north: 0,
+      lean: [0, 0],
+      flat,
+    }) as const
+  const trees: Array<number> = []
+  for (const [height, crown] of [
+    [2.5, 1],
+    [6, 2],
+    [12, 3.5],
+    [22, 6],
+  ] as const)
+    for (let n = 0; n < 6; n++)
+      trees.push(
+        -9000 + 31.7 * trees.length,
+        4000 - 17.3 * trees.length,
+        treeSize({ height, crown }),
+        3 * n,
+      )
+  const meshes = treeMeshes(
+    trees,
+    new MeshBasicMaterial(),
+    () => 200,
+    Array.from({ length: trees.length / 4 }, (_, n) => site(n % 2)),
+  )
+  const matrix = new Matrix4(),
+    STEPS = 24
+  let area = 0,
+    flowers = 0,
+    smallest = Infinity
+  for (const mesh of meshes) {
+    const at = mesh.geometry.getAttribute("position"),
+      normals = mesh.geometry.getAttribute("normal"),
+      leaf = mesh.geometry.getAttribute("leaf")
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, matrix)
+      for (let v = 0; v < at.count; v += 3) {
+        if (leaf.getX(v) < 0.5) continue
+        const [a, b, c] = [0, 1, 2].map((k) =>
+          new Vector3().fromBufferAttribute(at, v + k).applyMatrix4(matrix),
+        ) as [Vector3, Vector3, Vector3]
+        const ab = b.clone().sub(a),
+          ac = c.clone().sub(a),
+          normal = ab.clone().cross(ac),
+          size = normal.length() / 2
+        const face = blossomFace(new Vector3().fromBufferAttribute(normals, v), matrix)
+        assert.ok(face.dot(normal.normalize()) > 1 - 1e-6, `${face.toArray()}`)
+        let shown = 0,
+          points = 0
+        for (let s = 0.5; s < STEPS; s++)
+          for (let t = 0.5; s + t < STEPS; t++) {
+            const p = a
+              .clone()
+              .addScaledVector(ab, s / STEPS)
+              .addScaledVector(ac, t / STEPS)
+            points++
+            if (flowerAt(p, face)) shown++
+          }
+        const share = shown / points
+        assert.ok(share > 0 && share < 0.9, `a face of ${size} m² is ${share} in flower`)
+        area += size
+        flowers += share * size
+        smallest = Math.min(smallest, size)
+      }
+    }
+  }
+  assert.ok(smallest < 0.35, `${smallest} m²`)
+  const cover = flowers / area
+  assert.ok(Math.abs(cover - 0.425) < 0.01, `${cover}`)
 })
 
 test("the tree shader's colour: the tint runs smoothly from the shaded crowns' (0.75, 0.78, 0.72) through white to the sunlit ones' (1.35, 1.3, 1.1), on every tree, its trunk too", () => {

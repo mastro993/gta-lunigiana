@@ -250,6 +250,10 @@ _Avoid_: Dead tree (an oak holding its dead leaves is alive)
 A season's front on a day (`Front`): the height (m a.s.l.) a deciduous kind's leaf-out, the leaves' colouring, their fall or a flowering kind's flowering (the chestnut's or the robinia's) has reached, and how far it moves a day, up the slopes in spring and down them in autumn (`seasonOn` in `src/sim/sky/leaves.ts`). A tree meets it when it passes the tree's phase height, up to `DRAW` days early or late by its seed.
 _Avoid_: Front alone (a building's), season line, phenology date (a station's, which the fronts are fitted to)
 
+**Tassel**:
+One flower of a flowering crown, a chestnut's catkin or a robinia's white cluster, as the tree shader draws it: a mark hung down a face in flower, at a place of its own in each 0.25 × 0.31 m cell, over the face's own leaves (`TASSEL` in `src/render/sky/season.ts`).
+_Avoid_: Blossom (all of a crown's flowers and their colour, `vBlossom`), flower (the ground cover's)
+
 **Phase height**:
 The height at which a tree or a terrain cell meets the season fronts: its ground's height, `ASPECT` higher on a face turned full north, so a north face turns later in spring and earlier in autumn. A tree carries it in whole metres in its instance colour's first value (`treeValues`), a cell in its `litter` (`litterOf`).
 _Avoid_: Aspect height, effective elevation

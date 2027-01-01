@@ -5,7 +5,8 @@
  * chunk) how many days ago it met each front, as `since` does: out of leaf its leaves
  * shrink away (a marcescent oak's turn to its dead ones instead), fresh after its leaf-out they are
  * lighter, from the colouring they turn face by face to its kind's autumn colour, and a chestnut's
- * and a robinia's blossom face by face round their flowering. In a summer drought a crown in leaf fades toward a dry
+ * and a robinia's flower face by face round their flowering, a face in flower stippled with its
+ * flowers over its leaves (`TREE_BLOSSOM`). In a summer drought a crown in leaf fades toward a dry
  * olive-brown by how exposed its tree stands (`exposureOf`), and under heavy snow an evergreen's
  * crown bows. The wood floor shows its litter while the chestnut over it is out of leaf (`litter`,
  * a terrain attribute). The days move the fronts, so the woods change with no chunk built again,
@@ -226,13 +227,32 @@ export const TREE_SEASON_SHAPE = /* glsl */ `
 `
 
 /**
+ * The flowers on a face in flower, hanging down it: one to each `cell`, m across the face and down it, its `share` of the
+ * cell's width and height, anywhere in it. So they never gather into a patch and cover 42.5% of the face, the product of the
+ * shares (design values: about 2 by 4 texels each on foot, in a picture 540 texels tall).
+ */
+const TASSEL = { cell: [0.25, 0.3125], share: [0.5, 0.85] } as const
+
+/**
+ * GLSL both stages of the drawn tree declare, what its fragments need of it: whether they hold snow (`canopy`), its ground's
+ * north (`treeNorth`) and the colour of the flowers its face wears today, black for none.
+ */
+export const TREE_VARYINGS = /* glsl */ `
+varying float vCanopy;
+varying float vTreeNorth;
+flat varying vec3 vBlossom;
+`
+
+/**
  * GLSL after the shape, the drawn tree only: its colour today, its leaves' by its kind (`SUMMER_COLOUR`), the season and the
- * drought, times its tint. It starts again from the model's colour: three's colour chunk took the tree's values for a colour.
+ * drought, and its face's flowers, which the fragment stage lays over them (`TREE_BLOSSOM`), both times its tint. It starts
+ * again from the model's colour: three's colour chunk took the tree's values for a colour.
  */
 export const TREE_SEASON_COLOUR = /* glsl */ `
+vBlossom = vec3(0.0);
 #if defined( USE_INSTANCING_COLOR ) && defined( USE_COLOR )
 {
-  vec3 c = color;
+  vec3 c = color, blossom = vec3(0.0);
   int kind = seasonKind();
   // A drought browns the leaves in leaf by the tree's exposure: under the blossom and the autumn's colours.
   float dry = uDryness * treeExposure();
@@ -255,13 +275,39 @@ ${FLOWERING_KINDS.map(
     kind,
     k,
   ) => `      float ${kind} = seasonSince(uFlowering[${k}], z, draw) - ${num(BLOSSOM[kind].opens)} * opens;
-      if (kind == ${SEASONAL.indexOf(kind) + 1} && ${kind} >= 0.0 && ${kind} < ${num(BLOSSOM[kind].lasts)}) c = ${vec3(BLOSSOM[kind].colour)};`,
+      if (kind == ${SEASONAL.indexOf(kind) + 1} && ${kind} >= 0.0 && ${kind} < ${num(BLOSSOM[kind].lasts)}) blossom = ${vec3(BLOSSOM[kind].colour)};`,
 ).join("\n")}
-      if (kind != ${GREEN_FALL} && seasonSince(uLeafColour, z, draw + seasonLate(kind)) >= turns) c = autumn[kind - 1];
+      if (kind != ${GREEN_FALL} && seasonSince(uLeafColour, z, draw + seasonLate(kind)) >= turns) c = autumn[kind - 1], blossom = vec3(0.0);
     }
   } else if (leaf > 0.5) c = mix(c, ${vec3(PALETTE.drought)}, dry);
   float tint = fract(instanceColor.z);
-  vColor.rgb = c * (tint < 0.5 ? mix(${vec3(0xffffff, TINT[0])}, ${vec3(0xffffff, TINT[1])}, 2.0 * tint) : mix(${vec3(0xffffff, TINT[1])}, ${vec3(0xffffff, TINT[2])}, 2.0 * tint - 1.0));
+  vec3 tone = tint < 0.5 ? mix(${vec3(0xffffff, TINT[0])}, ${vec3(0xffffff, TINT[1])}, 2.0 * tint) : mix(${vec3(0xffffff, TINT[1])}, ${vec3(0xffffff, TINT[2])}, 2.0 * tint - 1.0);
+  vColor.rgb = c * tone;
+  vBlossom = blossom * tone;
+  // The flowers hang by their face's normal in the world, where surface detail takes the model's.
+  if (vBlossom.r > 0.0) {
+    mat3 m = mat3(instanceMatrix);
+    vFaceNormal = normalize(m * (normal / vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2]))));
+  }
+}
+#endif
+`
+
+/**
+ * GLSL for the fragment stage, before surface detail, the tree variant's alone: a face in flower shows its flowers (`TASSEL`) over its
+ * leaves, whether or not the detail is on. The point is the rest pose's, so the flowers sway with their leaves.
+ */
+export const TREE_BLOSSOM = /* glsl */ `
+#ifdef WEATHER_TREE
+if (vBlossom.r > 0.0) {
+  // Across the face and down it, in cells, every other column half a cell lower.
+  vec3 across = normalize(vec3(-vFaceNormal.z, 0.0, vFaceNormal.x + 1e-4));
+  vec2 q = vec2(dot(vWeatherWorld, across), dot(vWeatherWorld, cross(across, vFaceNormal))) / vec2(${num(TASSEL.cell[0])}, ${num(TASSEL.cell[1])});
+  q.y += 0.5 * mod(floor(q.x), 2.0);
+  vec2 cell = floor(q);
+  vec2 from = (0.5 + 0.5 * vec2(weatherLattice(cell), weatherLattice(cell + vec2(0.0, 977.0)))) * (1.0 - vec2(${num(TASSEL.share[0])}, ${num(TASSEL.share[1])}));
+  vec2 on = (q - cell - from) / vec2(${num(TASSEL.share[0])}, ${num(TASSEL.share[1])});
+  if (floor(on) == vec2(0.0)) diffuseColor.rgb = vBlossom;
 }
 #endif
 `
