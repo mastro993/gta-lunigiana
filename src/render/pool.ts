@@ -70,6 +70,26 @@ export class Pool {
     return oldest
   }
 
+  /** Makes room for `n` new pieces at once, letting the oldest go: one pass over the pool, where `take` looks through it for each. */
+  makeRoom(n: number): void {
+    const at = this.born,
+      over = this.mesh.count + n - this.max
+    if (at === undefined || over <= 0) return
+    const births = Float32Array.from(
+      { length: this.mesh.count },
+      (_, i) => this.data[i * this.stride + at]!,
+    ).sort()
+    const gone = births.subarray(0, over),
+      last = gone.at(-1)!
+    // Of those born with the last to go, only as many as it takes.
+    let ties = gone.reduce((sum, birth) => sum + (birth === last ? 1 : 0), 0)
+    for (let i = 0; i < this.mesh.count;) {
+      const birth = this.data[i * this.stride + at]!
+      if (birth < last || (birth === last && ties-- > 0)) this.drop(i)
+      else i++
+    }
+  }
+
   /** Lets piece `i` go, moving the last piece's floats and colour into its slot; returns the last piece's old slot. */
   drop(i: number): number {
     const last = --this.mesh.count,

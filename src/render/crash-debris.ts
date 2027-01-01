@@ -196,14 +196,7 @@ export class CrashDebris {
 
   constructor(random: () => number = Math.random) {
     this.random = random
-    this.sparks = new Shards(
-      SPARKS,
-      random,
-      MAX.sparks,
-      fireShape,
-      fireMaterial,
-      DRAW_ORDER.fireball,
-    )
+    this.sparks = new Shards(SPARKS, random, MAX.sparks, fireShape, fireMaterial, DRAW_ORDER.sparks)
     // Lit like the cars it came off (shaded by the clouds, not snowed on), drawn over the road it lies on.
     this.glass = new Shards(GLASS, random, MAX.glass, glassShape, glassMaterial, 0)
     this.dust = new Smoke(random, MAX.dust, true)

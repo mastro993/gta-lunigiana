@@ -274,10 +274,10 @@
   shafts switch blocked without Shadows), `bloom.test.ts` (the blur's weights summing to 1, the
   bloom's reach), `blobs.test.ts` (the blob shadows only with Shadows Off), `actor-shadows.test.ts`
   (a body's boxes, a car shading the road behind it, no shadow by day), `marks.test.ts`,
-  `smoke.test.ts`, `trails.test.ts`, `wrecks.test.ts`, `blasts.test.ts` and `splashes.test.ts`
-  (each effect's counts, colours, ages and caps), `cold.test.ts` and `effects-cold.long-test.ts` (who
-  leaves footprints, exhaust and breath, in what air and at which Weather detail; the second through
-  `DrawEffects`, in a tunnel too), `wakes.test.ts` and
+  `smoke.test.ts`, `trails.test.ts`, `wrecks.test.ts`, [`blasts.test.ts`](render-blasts.md#checks) and
+  `splashes.test.ts` (each effect's counts, colours, ages and caps), `cold.test.ts` and
+  `effects-cold.long-test.ts` (who leaves footprints, exhaust and breath, in what air and at which
+  Weather detail; the second through `DrawEffects`, in a tunnel too), `wakes.test.ts` and
   `effects-wakes.long-test.ts` (a V behind what moves through the water, none behind what stands or
   drifts, one splash an entry, the mirror share under the foam; the second through `DrawEffects`),
   `crash-debris.test.ts` (sparks from 7.5 m/s off

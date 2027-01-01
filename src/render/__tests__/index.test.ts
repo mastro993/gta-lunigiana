@@ -71,7 +71,7 @@ import {
 import { VEHICLE_MODELS, VEHICLES } from "../../sim/vehicles.ts"
 import { vehicleBody, vehicleNode, wheelLayout } from "../actors.ts"
 import { AnimalNode } from "../animals.ts"
-import { FIREBALL, FLASH } from "../blasts.ts"
+import { DEBRIS, SPARKS } from "../blasts/index.ts"
 import { actorMaterial, linear, solidMaterial, vehicleMaterial } from "../geometry.ts"
 import type { WeatherDetail } from "../graphics.ts"
 import { yOf } from "../ground.ts"
@@ -745,7 +745,7 @@ test("a burning wreck that blows up: a blast where it stood, then a charred shel
   const node = [...vehicles.entries()][0]![1],
     { wrecks, blasts } = effects
   let frames = 0
-  while (blasts.fireball.mesh.count === 0 && frames++ < 60) {
+  while (blasts.billows.mesh.count === 0 && frames++ < 60) {
     assert.equal(node.body.geometry, vehicleBody("panda", 0x8b8170), "intact until it blows")
     assert.equal(node.body.material, vehicleMaterial, "its body glinting")
     assert.ok(node.lamps.visible, "its lamps with it")
@@ -756,13 +756,15 @@ test("a burning wreck that blows up: a blast where it stood, then a charred shel
     `blew after ${frames} frames, burning till then`,
   )
   assert.deepEqual(
-    [blasts.flash.mesh.count, blasts.fireball.mesh.count],
-    [FLASH.count, FIREBALL.count],
+    [blasts.debris.mesh.count, blasts.sparks.mesh.count, blasts.scorch.count],
+    [DEBRIS.count, SPARKS.count, 1],
   )
-  const flash = new Matrix4()
-  blasts.flash.mesh.getMatrixAt(0, flash)
-  const off = new Vector3().setFromMatrixPosition(flash).distanceTo(node.position)
-  assert.ok(off < 0.1, `the flash ${off} m off the wreck's centre`)
+  const spark = new Matrix4()
+  blasts.sparks.mesh.getMatrixAt(0, spark)
+  const off = new Vector3().setFromMatrixPosition(spark).distanceTo(node.position)
+  assert.ok(off < 0.5, `the sparks start ${off} m off the wreck's centre`)
+  const [across, up] = blasts.shake(node.position.x, node.position.z)
+  assert.ok(Math.hypot(across, up) > 0.1, "it knocks the view")
   assert.equal(node.body.geometry, vehicleBody("panda", 0x8b8170, true), "a charred shell")
   assert.equal(node.body.material, actorMaterial, "matte")
   assert.equal(node.lamps.visible, false, "its lamps burnt off")

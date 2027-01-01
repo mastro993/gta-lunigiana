@@ -229,57 +229,61 @@ order.
   world build, an actor, a driven train with its lamps both ways or a crossing lit and dark draws
   is missing from the stand-ins.
 - Transparent objects draw in an explicit `renderOrder` (`DRAW_ORDER` in `src/render/order.ts`),
-  so their order never depends on three's sort by distance: blob shadows 0, tyre marks and wakes 1, smoke
-  (tyres, engines, blasts, chimneys) and a crash's dust, the falling leaves (a crash's
-  too) and the x-ray proxies 2, a wreck's flames and a blast's flash and the birds 3, a blast's fireball and embers and a crash's
-  sparks 4, bolts 5, rain and snow 6, the lamp beams and the fireflies 7. The x-ray proxies and
-  the ground cover are opaque, and three draws the opaque list by the same order before the
-  transparent one: the proxies after the opaque world, the cover (3) after them, so a tuft never
-  lights a proxy. The blob shadows draw in the tyre marks' material and vertex layout, so their
-  program is the marks' and needs no stand-in of its own. The snow tracks share the tyre marks'
-  order and program, and the spray and dust the smoke's (`render/trails`), as the footprints do and
-  the exhaust and breath (`render/cold`); three draws a tie in the order the meshes were made, and
-  the tracks are made first, so a skid mark shows over the track it crosses. The lamp beams need
-  none either: their mesh waits hidden in the scene from the sky host's construction, and three's
-  `compile` builds hidden meshes too. Nor do the falling leaves, the fireflies, the chimneys'
-  smoke and the birds: all wait in the scene from `makeEffects`, the leaves, the chimneys' puffs and the birds in the smoke's
-  program and the fireflies' points with their own, whether Ambient life is on or off.
-- 27 programs at "Press any key" (seed 42, 2026-12-30): the water reflections' depth blocks added 1
-  to the 26 before them, drawn once behind the title card whether the switch is on or off; 27 held
-  after the switch went off and on in play and behind the settings. 26 before it (2026-12-20): the
-  fireflies' points added 1 to the 25 before them, and the falling leaves none; 26 held with 43
-  fireflies drawn on a June night by the Magra and with 49 leaves in the air at a wood's edge on 5 November, each after every switch's
-  every level set in play and behind the settings; still 26 once the leaves kept the higher alpha
-  (a blend, not a program), with 119 leaves in the Windy regime there. 25 before it (2026-12-19):
-  the ground cover's `weather-cover` added 1 to the 24 before it, compiled by its stand-in whether
-  the switch is on or off; 25 held once the cover had drawn at High, and after every switch's
-  every level set in play and behind the settings. 24 before it (2026-12-18): the lamp beams' cones added 1 to the 23
-  before them; the sun shafts add none, a branch of the post pass, and Shine none, as the vehicles
-  share the actors' program. The water reflections add none either (2026-12-19), a branch of the
-  post pass and a line of the water variant, and 24 held after each preset, Shadows level and
-  effect switch each way in the dialog and in play. Weather detail adds none (2026-12-19): the
-  splashes are a branch of the post pass, the snow tracks a second ring in the tyre marks' program
-  and the spray and dust a second pool in the smoke's, as the footprints, the exhaust and the breath
-  (2026-12-31) are a ring and a pool more in the same two; 24 held in a storm after each of its levels
-  in the dialog and in play, with every preset, Shadows level and effect switch. The bloom's bright pass and blur (one program
-  the blur draws with twice) had added 2 to the 21 before them, which were one more than before the blit's split into
-  the post and present passes. Still 24 after every graphics preset, every Shadows level and every
-  effect switch each way, in play and behind the settings, from a first start at High and from a
-  stored Low (2026-12-18: each preset, Shadows level and effect clicked in the dialog, then each
-  changed in play; 45 counts each; Shine kept 21 before the bloom, 23 with it and 24 with the lamp
-  beams, through every preset and every switch's every level set in play through `gta.graphics`).
-  One of them, not in the list below, is the lamp program a second time: each level crossing's
-  lenses wait hidden on an empty geometry until their ground is in memory, and three's `compile`
-  builds hidden meshes too, so the lamp shader compiles once more without a position or a normal, a
-  variant no frame draws. 19 when counted after the see-through cut, still 19 after 15 s behind the
-  houses with the cut open (18 before the cut's terrain variant, still 18 after a blast beside the
-  player in a night storm; 10 before the day cycle; 16 with it before the wrecks and blasts, still
-  16 after a tour of the map's corners, Monte Sagro and Viano at every hour and regime, bolts and a
-  night drive): `weather-solid`, `-terrain`, `-cover` (the ground cover's, since 2026-12-19), `-road`, `-water` and `-tree`; `weather-actor` four
-  times (people, animals, cars in `vehicleMaterial`, trains, the crossings' arms and blood pools;
-  marks with vertex alpha; instanced smoke and the falling leaves; a blast's instanced debris and a crash's glass); the
-  glow and lamp materials (the vehicle and signal lamps share one); rain and snow; the lamp beams;
-  the fireflies' points; the bolts' line material;
-  the fire (a wreck's flames, a blast's flash, fireball and embers, a crash's sparks); the x-ray; two depth programs;
-  the post pass, the bloom's bright pass and blur, and the present pass. All but the present pass
-  write linear colour into a target.
+  so their order never depends on three's sort by distance: blob shadows 0, tyre marks, wakes
+  and a blast's crater 1, smoke (tyres, engines, chimneys), a blast's billows and a crash's dust, the
+  falling leaves (a crash's too) and the x-ray proxies 2, a wreck's flames and the fires a blast
+  leaves and the birds 3, a blast's and a crash's sparks 4, bolts 5, rain and snow 6, the lamp beams
+  and the fireflies 7. The x-ray proxies and the ground cover are opaque, and three draws the opaque
+  list by the same order before the transparent one: the proxies after the opaque world, the cover
+  (3) after them, so a tuft never lights a proxy. The blob shadows draw in the tyre marks' material
+  and vertex layout, so their program is the marks' and needs no stand-in of its own. The snow
+  tracks share the tyre marks' order and program, and the spray and dust the smoke's
+  (`render/trails`), as the footprints do and the exhaust and breath (`render/cold`); three draws a
+  tie in the order the meshes were made, and the tracks are made first, so a skid mark shows over
+  the track it crosses. The lamp beams need none either: their mesh waits hidden in the scene from
+  the sky host's construction, and three's `compile` builds hidden meshes too. Nor do the falling
+  leaves, the fireflies, the chimneys' smoke and the birds: all wait in the scene from
+  `makeEffects`, the leaves, the chimneys' puffs and the birds in the smoke's program and the
+  fireflies' points with their own, whether Ambient life is on or off.
+- 28 programs at "Press any key" (seed 3, 2027-01-01): the blasts' `weather-billow` added 1 to the
+  27 before it, and 28 held after two blasts in play. 27 before it (seed 42, 2026-12-30): the water
+  reflections' depth blocks added 1 to the 26 before them, drawn once behind the title card whether
+  the switch is on or off; 27 held after the switch went off and on in play and behind the settings.
+  26 before it (2026-12-20): the fireflies' points added 1 to the 25 before them, and the falling
+  leaves none; 26 held with 43 fireflies drawn on a June night by the Magra and with 49 leaves in
+  the air at a wood's edge on 5 November, each after every switch's every level set in play and
+  behind the settings; still 26 once the leaves kept the higher alpha (a blend, not a program), with
+  119 leaves in the Windy regime there. 25 before it (2026-12-19): the ground cover's
+  `weather-cover` added 1 to the 24 before it, compiled by its stand-in whether the switch is on or
+  off; 25 held once the cover had drawn at High, and after every switch's every level set in play
+  and behind the settings. 24 before it (2026-12-18): the lamp beams' cones added 1 to the 23 before
+  them; the sun shafts add none, a branch of the post pass, and Shine none, as the vehicles share
+  the actors' program. The water reflections add none either (2026-12-19), a branch of the post pass
+  and a line of the water variant, and 24 held after each preset, Shadows level and effect switch
+  each way in the dialog and in play. Weather detail adds none (2026-12-19): the splashes are a
+  branch of the post pass, the snow tracks a second ring in the tyre marks' program and the spray
+  and dust a second pool in the smoke's, as the footprints, the exhaust and the breath (2026-12-31)
+  are a ring and a pool more in the same two; 24 held in a storm after each of its levels in the
+  dialog and in play, with every preset, Shadows level and effect switch. The bloom's bright pass
+  and blur (one program the blur draws with twice) had added 2 to the 21 before them, which were one
+  more than before the blit's split into the post and present passes. Still 24 after every graphics
+  preset, every Shadows level and every effect switch each way, in play and behind the settings,
+  from a first start at High and from a stored Low (2026-12-18: each preset, Shadows level and
+  effect clicked in the dialog, then each changed in play; 45 counts each; Shine kept 21 before the
+  bloom, 23 with it and 24 with the lamp beams, through every preset and every switch's every level
+  set in play through `gta.graphics`). One of them, not in the list below, is the lamp program a
+  second time: each level crossing's lenses wait hidden on an empty geometry until their ground is
+  in memory, and three's `compile` builds hidden meshes too, so the lamp shader compiles once more
+  without a position or a normal, a variant no frame draws. 19 when counted after the see-through
+  cut, still 19 after 15 s behind the houses with the cut open (18 before the cut's terrain variant,
+  still 18 after a blast beside the player in a night storm; 10 before the day cycle; 16 with it
+  before the wrecks and blasts, still 16 after a tour of the map's corners, Monte Sagro and Viano at
+  every hour and regime, bolts and a night drive): `weather-solid`, `-terrain`, `-cover` (the ground
+  cover's, since 2026-12-19), `-road`, `-water` and `-tree`; `weather-actor` four times (people,
+  animals, cars in `vehicleMaterial`, trains, the crossings' arms and blood pools; marks with vertex
+  alpha; instanced smoke and the falling leaves; a blast's instanced debris and a crash's glass);
+  `weather-billow` (a blast's fire, smoke and dust); the glow and lamp materials (the vehicle and
+  signal lamps share one); rain and snow; the lamp beams; the fireflies' points; the bolts' line
+  material; the fire (a wreck's flames, a blast's small fires and sparks, a crash's sparks); the
+  x-ray; two depth programs; the post pass, the bloom's bright pass and blur, and the present pass.
+  All but the present pass write linear colour into a target.

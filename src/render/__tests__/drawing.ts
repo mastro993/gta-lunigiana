@@ -29,7 +29,7 @@ import { SkyHost } from "../sky/host.ts"
 export const drawing = (seed: number, keys: Timeline = []) => {
   const scene = new Group(),
     registries = makeRegistries(scene),
-    effects = makeEffects(scene, { reduced: () => false }),
+    effects = makeEffects(scene, { reduced: () => false, yaw: () => 0 }),
     sky = new SkyHost(scene, { reduced: () => false }),
     cut = new SeeThrough({ yaw: 0, texelsPerMetre: 8, view: { y: 270 } }, () => false),
     clock = { alpha: 0 }
