@@ -49,6 +49,8 @@ import {
   FLOOR_SEASON,
   FLOOR_SEASON_PARS,
   SEASON_UNIFORMS,
+  TREE_BLOSSOM,
+  TREE_BLOSSOM_PARS,
   TREE_SEASON_COLOUR,
   TREE_SEASON_PARS,
   TREE_SEASON_SHAPE,
@@ -259,6 +261,7 @@ uniform vec3 uDownwind;
 uniform float uGustShift;
 attribute float bend;
 ${TREE_SEASON_PARS}
+${TREE_BLOSSOM_PARS}
 #endif
 #ifdef WEATHER_LITTER
 ${FLOOR_SEASON_PARS}
@@ -345,6 +348,7 @@ uniform float uRipples;
 #ifdef WEATHER_TREE
 varying float vCanopy;
 varying float vTreeNorth;
+${TREE_BLOSSOM_PARS}
 #endif
 #ifdef WEATHER_WATER
 ${WATER_FRAGMENT_PARS}
@@ -394,6 +398,7 @@ ${WINDOW_FRAGMENT}
 #ifdef PAVED
 float pavingMirror = 0.0;
 #endif
+${TREE_BLOSSOM}
 #ifdef WEATHER_GROUND
 ${DETAIL_FRAGMENT}
 {
