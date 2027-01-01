@@ -7,7 +7,8 @@ import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import { wheelsAt } from "../chassis.ts"
 import { Game, PlayerInput, makeRuntime, SetClock, setup, update } from "../index.ts"
-import { groundZ, roadLevel } from "../map/ground.ts"
+import { roadsNear } from "../map/__tests__/vectors-near.ts"
+import { atGrade, groundZ, roadLevel } from "../map/ground.ts"
 import { graph, MAP } from "../map/index.ts"
 import { alongLane, edgeIndex, laneOf, lanePoint, roadOf } from "../route.ts"
 import { scripted } from "../testing-controls.ts"
@@ -80,4 +81,24 @@ test("a car driving through a motorway tunnel under a stream stays dry on its fl
     assert.ok(!panda.damage.drowned && Math.abs(panda.chassis.vz) < 2)
     assert.ok(Math.abs(wheelsAt(VEHICLES.panda, panda.chassis) - floor) < 3, "on its floor")
   }
+})
+
+test("a track's tunnel by the Magra is dry to its thin roof's edge; its open mouth stands in the stream over the ground there", () => {
+  const wet = { under: 0, mouth: 0 }
+  for (const { tunnel, w, pts, z } of roadsNear(-16020, -3851, 15)) {
+    if (tunnel !== true || z === undefined || Ops.hypot(pts[0]! + 16020, pts[1]! + 3851) > 30)
+      continue
+    const length = Ops.hypot(pts[2]! - pts[0]!, pts[3]! - pts[1]!)
+    assert.equal(w, 3)
+    for (let d = 0; d < length; d += 0.5) {
+      const x = pts[0]! + ((pts[2]! - pts[0]!) * d) / length,
+        y = pts[1]! + ((pts[3]! - pts[1]!) * d) / length,
+        floor = groundZ(x, y, z[0])
+      if (waterAt(x, y, floor, MEAN) === undefined) continue
+      const roofed = atGrade(x, y) > floor + 0.5
+      assert.equal(waterOver(x, y, floor, MEAN) === undefined, roofed, `${d} m in`)
+      wet[roofed ? "under" : "mouth"]++
+    }
+  }
+  assert.ok(wet.under > 0 && wet.mouth > 0, JSON.stringify(wet))
 })
