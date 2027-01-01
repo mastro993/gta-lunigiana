@@ -6,11 +6,11 @@
  */
 import { Random, Vec2 } from "@typeonce/ritmo-math"
 
-import { walkBy, wallsAlong } from "../body.ts"
+import { walkBy } from "../body.ts"
 import { segmentDistance } from "../collide.ts"
 import { firstFooting, settleFooting } from "../footing.ts"
+import { roadLevel } from "../map/ground.ts"
 import { DECK_SLAB, graph, isDrivable, MAP, roadClassOf } from "../map/index.ts"
-import { WALL } from "../map/wall-list.ts"
 import {
   alongLane,
   endNode,
@@ -24,6 +24,7 @@ import {
 import { STEP } from "../schema.ts"
 import { ACCEL, alongRoute } from "../systems/pedestrians.ts"
 import { PERSON_RADIUS } from "../tuning.ts"
+import { railingsNear } from "../way-ahead.ts"
 
 /** How far before and past a bridge a walk runs, m. */
 const RUN_UP = 8
@@ -111,25 +112,30 @@ const onDeck = (railed: ReadonlyArray<number>, p: Vec2.Vec2): boolean =>
     return along >= 0 && along <= length && off <= half + DECK_SLAB.margin
   })
 
-/** Whether someone standing at `p` on ground at `z` stands in a railing: a parapet, a wall for the cars alone at its deck's level. */
+/** Whether someone standing at `p` on ground at `z` stands in a railing. */
 const inRailing = (p: Vec2.Vec2, z: number): boolean =>
-  wallsAlong("drive", p.x, p.y, 0, 0, 1, z).some(
-    (s) =>
-      s.level !== undefined &&
-      (s.flags & WALL.walk) === 0 &&
-      segmentDistance(s, p.x, p.y) < RAILING_HALF,
-  )
+  railingsNear(p, 1, z).some((s) => segmentDistance(s, p.x, p.y) < RAILING_HALF)
 
+/** Farther than this under the deck's top, m, someone is not on it: a body comes onto a deck from no lower (`ON_DECK`). */
+const STEP_UP = 0.5
 /** How much the ground under someone may change in one step, m: more, and they stepped off a deck or up onto one. */
 const FALL = 1
 
 /**
  * A walk's faults: each place where someone walking `walk` on its `side` (1 right, -1 left) stands in a railing, off the deck of
- * the bridge, or falls. A walk a wall stops ends there.
+ * the bridge or under it, or falls. A walk a wall stops ends there: `stopped` where it had not left the bridge.
  */
-const walkFaults = (walk: ReadonlyArray<Step>, side: number): Array<string> => {
+const walkFaults = (
+  walk: ReadonlyArray<Step>,
+  side: number,
+): { readonly faults: ReadonlyArray<string>; readonly stopped?: string } => {
   const railed = walk.filter((s) => isRailed(s.edge)).map((s) => s.edge),
+    last = walk.findLastIndex((s) => isRailed(s.edge)),
     faults = new Set<string>()
+  const ended = () => ({
+    faults: [...faults],
+    ...(k <= last ? { stopped: `at (${at.x.toFixed(1)}, ${at.y.toFixed(1)})` } : {}),
+  })
   const first = walk[0]!,
     start = laneOf(first.edge, first.forward)
   let route = { ...first, side: side * walkSide(roadOf(first.edge)) },
@@ -147,13 +153,13 @@ const walkFaults = (walk: ReadonlyArray<Step>, side: number): Array<string> => {
   const length = walk.reduce((sum, s) => sum + graph.edgeLength(s.edge), 0),
     most = Math.ceil(((length + 10) / PACE) * 1.5 * STEP.hz)
   for (let q = 0; q < most; q++) {
-    const last = k === walk.length - 1 ? laneOf(route.edge, route.forward) : undefined
-    if (last !== undefined && alongLane(last, at.x, at.y) >= Math.min(RUN_UP, last.length - 0.5))
-      return [...faults]
+    const out = k === walk.length - 1 ? laneOf(route.edge, route.forward) : undefined
+    if (out !== undefined && alongLane(out, at.x, at.y) >= Math.min(RUN_UP, out.length - 0.5))
+      return { faults: [...faults] }
     const step = alongRoute({ ...at, angle: 0 }, motion, route, blocked, PACE, random, z, [])
     if (step.route.edge !== route.edge) k++
-    if (walk[k]?.edge !== step.route.edge) return [...faults]
-    if (step.route.side * route.side < 0 && step.route.edge === route.edge) return [...faults]
+    if (walk[k]?.edge !== step.route.edge) return ended()
+    if (step.route.side * route.side < 0 && step.route.edge === route.edge) return ended()
     ;({ route, blocked } = step)
     motion = Vec2.moveToward(motion, step.velocity, ACCEL * dt)
     const moved = walkBy(at, Vec2.scale(motion, dt), PERSON_RADIUS, z, []).position
@@ -166,10 +172,13 @@ const walkFaults = (walk: ReadonlyArray<Step>, side: number): Array<string> => {
     const spot = `(${at.x.toFixed(1)}, ${at.y.toFixed(1)})`
     if (inRailing(at, z)) faults.add(`in a railing at ${spot}`)
     const own = isRailed(route.edge) ? beside(route.edge, at) : undefined
-    if (own !== undefined && own.along >= 0 && own.along <= own.length && !onDeck(railed, at))
-      faults.add(`off the deck at ${spot}`)
+    if (own === undefined || own.along < 0 || own.along > own.length) continue
+    if (!onDeck(railed, at)) faults.add(`off the deck at ${spot}`)
+    const deck = roadLevel(graph.edgeRoad(route.edge), at.x, at.y)
+    if (deck !== undefined && deck - z > STEP_UP)
+      faults.add(`${(deck - z).toFixed(1)} m under the deck at ${spot}`)
   }
-  return [...faults]
+  return ended()
 }
 
 /** Every walk over the map's bridges, `near` a bridge edge only when given. */
@@ -188,20 +197,32 @@ export const bridgeWalks = (
         }),
   )
 
-/** The faults of every walk over the map's bridges on either side (`walkFaults`), each named by its bridge. */
+/**
+ * Of `walks`, each taken on either side (`walkFaults`): the faults, named by their bridge's OSM way, the ways that have any, in order,
+ * and the walks a wall stopped before they left the bridge.
+ */
 export const faultsOver = (
   walks: ReadonlyArray<ReadonlyArray<Step>>,
-): { readonly walked: number; readonly faults: ReadonlyArray<string> } => ({
-  walked: 2 * walks.length,
-  faults: walks.flatMap((walk) =>
-    [1, -1].flatMap((side) => {
-      const faults = walkFaults(walk, side),
-        bridge = walk.find((s) => isRailed(s.edge))!
-      return faults.length === 0
-        ? []
-        : [
-            `way ${MAP.roads[graph.edgeRoad(bridge.edge)]!.id}, ${side > 0 ? "right" : "left"}: ${faults.slice(0, 2).join(", ")}`,
-          ]
-    }),
-  ),
-})
+): {
+  readonly walked: number
+  readonly faults: ReadonlyArray<string>
+  readonly ways: ReadonlyArray<number>
+  readonly stopped: ReadonlyArray<string>
+} => {
+  const faults: Array<string> = [],
+    stopped: Array<string> = [],
+    ways = new Set<number>()
+  for (const walk of walks)
+    for (const side of [1, -1]) {
+      const walked = walkFaults(walk, side),
+        bridge = walk.find((s) => isRailed(s.edge))!,
+        way = MAP.roads[graph.edgeRoad(bridge.edge)]!.id,
+        name = `way ${way}, ${side > 0 ? "right" : "left"}`
+      if (walked.faults.length > 0) {
+        ways.add(way)
+        faults.push(`${name}: ${walked.faults.slice(0, 2).join(", ")}`)
+      }
+      if (walked.stopped !== undefined) stopped.push(`${name}: ${walked.stopped}`)
+    }
+  return { walked: 2 * walks.length, faults, ways: [...ways].sort((a, b) => a - b), stopped }
+}

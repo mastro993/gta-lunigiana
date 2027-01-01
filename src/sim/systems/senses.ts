@@ -9,7 +9,7 @@ import { Ops, type Vec2 } from "@typeonce/ritmo-math"
 import { crossesAny, wallsAlong } from "../body.ts"
 import type { Breach } from "../breaches.ts"
 import { type Wall, WALL } from "../map/index.ts"
-import { alongLane, laneOf, lanePoint, roadOf, walkSide } from "../route.ts"
+import { alongLane, inFile, laneOf, lanePoint, roadOf, walkSide } from "../route.ts"
 import type { PoseValue, RouteValue } from "../schema.ts"
 import { KNOCK_SPEED, PERSON_RADIUS } from "../tuning.ts"
 import { VEHICLES, type VehicleModel } from "../vehicles.ts"
@@ -114,6 +114,18 @@ export const endangers = (at: PoseValue, velocity: Vec2.Vec2, car: Car): boolean
       gap < DANGER.close + DANGER.startle * Math.max(0, car.speed - car.usual * USUAL))
   )
 }
+
+/** A car that passes someone standing still at least this far off, m, they let by where they stand, at a bridge (TUNED). */
+const STAND_CLEAR = 0.1
+
+/**
+ * Whether someone at `at` on `route` lets `car` pass where they stand: at a bridge, between the railing and the cars, or where the
+ * way to one draws in, there is nowhere to step aside to, and running on along it only brings them nearer a car that would miss them.
+ */
+export const letsPass = (at: Vec2.Vec2, route: RouteValue, car: Car): boolean =>
+  roadOf(route.edge).tunnel !== true &&
+  inFile(route, alongLane(laneOf(route.edge, route.forward), at.x, at.y)) &&
+  nearMiss(at, { x: 0, y: 0 }, car, DANGER.horizon) > STAND_CLEAR
 
 /**
  * How a car about to hit someone at `at`, moving at `velocity`, strikes them: `alarming` when it is faster than its street's

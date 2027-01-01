@@ -255,7 +255,7 @@ const largestPart = (sides: Float64Array): Float64Array => {
  * (the tractor, 1.95 m) on a 5 m road then clear each other's braking cone (`CONE_CLEARANCE` in systems/traffic.ts, 0.15 m);
  * at half their width each they would sit just inside it and brake for each other nose to nose.
  */
-export const CENTRE_MARGIN = 0.1
+const CENTRE_MARGIN = 0.1
 
 /** How far apart the middles of two lanes keep where a bank moves one in, m: the widest vehicles pass, clear of each other's braking cone (above). */
 const PASSING =

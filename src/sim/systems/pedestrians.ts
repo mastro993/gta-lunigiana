@@ -153,7 +153,7 @@ export const followVelocity = (
   if (
     inFile(route, led) ||
     crossesAny(wallsAlong("land", at.x, at.y, way.x, way.y, 0, z, breaches), at, goal) ||
-    crossesAny(railingsNear(route.edge, at, Vec2.length(way), z), at, goal)
+    crossesAny(railingsNear(at, Vec2.length(way), z), at, goal)
   ) {
     const side = (leader.x - lane.x) * lane.rx + (leader.y - lane.y) * lane.ry
     const target = lanePoint(

@@ -3,22 +3,18 @@ import { test } from "node:test"
 
 import { Vec2 } from "@typeonce/ritmo-math"
 
-import { midpointOf } from "../edges.ts"
 import { graph, vergeOf } from "../map/index.ts"
 import {
   inFile,
   insideRailing,
-  isWalkEdge,
   laneOf,
   lanePoint,
-  laneSide,
   roadOf,
   walkIndex,
   walkPoint,
   walkSide,
 } from "../route.ts"
 import { PERSON_RADIUS } from "../tuning.ts"
-import { VEHICLES } from "../vehicles.ts"
 import { bridgeWalks, faultsOver } from "./bridge-walks.ts"
 import { GRAGNOLA } from "./spots.ts"
 
@@ -85,26 +81,4 @@ test("insideRailing: who would stand past a bridge's railing stands on the line 
     past = insideRailing(BORGO, lanePoint(lane, 2, -most - 1))
   assert.equal(insideRailing(BORGO, inside), inside)
   assert.ok(Vec2.distance(past, lanePoint(lane, 2, -most)) < 1e-9)
-})
-
-test("laneSide: on a bridge wide enough for two cars, a Panda passes whoever walks inside the railing 0.5 m off or more, and an oncoming one", () => {
-  const wide = graph.trafficEdges.filter((e) => {
-    const { bridge, oneway, w } = roadOf(e)
-    return (
-      bridge === true &&
-      isWalkEdge(e) &&
-      oneway !== true &&
-      w >= 6.5 &&
-      Vec2.distance(midpointOf(e), GRAGNOLA) < 3000
-    )
-  })
-  assert.ok(wide.length > 0)
-  const half = VEHICLES.panda.width / 2
-  for (const edge of wide) {
-    const side = laneSide({ edge, forward: true }, "panda")
-    assert.ok(
-      walkSide(roadOf(edge)) - PERSON_RADIUS - side - half > 0.5,
-      `edge ${edge}: a lane ${side} m off the middle`,
-    )
-  }
 })

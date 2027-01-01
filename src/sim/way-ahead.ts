@@ -8,9 +8,10 @@ import { Vec2 } from "@typeonce/ritmo-math"
 import { clearOf, crossesAny, wallsAlong } from "./body.ts"
 import type { Breach } from "./breaches.ts"
 import { segmentDistance } from "./collide.ts"
+import { settleFooting } from "./footing.ts"
 import type { Segment } from "./map/index.ts"
 import { WALL } from "./map/wall-list.ts"
-import { byRailing, type Lane, walkPoint } from "./route.ts"
+import { atBridge, type Lane, railingsOf, roadOf, roadSide, walkPoint } from "./route.ts"
 import type { RouteValue } from "./schema.ts"
 import { PERSON_RADIUS } from "./tuning.ts"
 
@@ -34,21 +35,22 @@ const TOUCHING = 0.05
 const RAIL_GAP = 0.25
 
 /**
- * The railings within `reach` m of (x, y) on the level of someone standing at `z` (m a.s.l.), for a walker on `edge`: the parapets,
- * which the map holds as walls for the cars alone, each at its deck's level, open where a road joins on the deck. They stop nobody
- * on foot, who may climb one, but nobody walks through one by choice.
+ * The railings within `reach` m of (x, y) on the level of someone standing at `z` (m a.s.l.): the parapets, which the map holds as
+ * walls for the cars alone, each at its deck's level, open where a road joins on the deck. They stop nobody on foot, who may climb
+ * one, but nobody walks through one by choice.
  */
 export const railingsNear = (
-  edge: number,
-  { x, y }: Vec2.Vec2,
+  at: Vec2.Vec2,
   reach: number,
   z: number | undefined,
 ): ReadonlyArray<Segment> =>
-  byRailing(edge)
-    ? wallsAlong("drive", x, y, 0, 0, reach, z).filter(
-        ({ level, flags }) => level !== undefined && (flags & WALL.walk) === 0,
-      )
-    : []
+  railingsOf(
+    wallsAlong("drive", at.x, at.y, 0, 0, reach, z).filter(
+      ({ level, flags }) => level !== undefined && (flags & WALL.walk) === 0,
+    ),
+    at,
+    reach,
+  )
 
 /** Whether a person walks straight from `from` toward `to` between `walls`, `radius` m clear of them (less `slack`), LOOK m on or to `to` when nearer. */
 const fits = (
@@ -67,10 +69,28 @@ const fits = (
   return true
 }
 
+/** A walker takes no step down of more than this by choice, m: off the edge of a road on an embankment or a wall. */
+const DROP = 0.5
+
+/** Whether someone at `from`, standing at `z` (m a.s.l.), walks straight toward `to` with no step down of more than `DROP`, LOOK m on or to `to` when nearer. */
+const keepsFooting = (from: Vec2.Vec2, to: Vec2.Vec2, z: number): boolean => {
+  const way = Vec2.distance(from, to),
+    steps = Math.ceil(Math.min(way, LOOK) / WAY_STEP)
+  let was = z
+  for (let k = 1; k <= steps; k++) {
+    const p = Vec2.lerp(from, to, Math.min(1, (k * WAY_STEP) / way)),
+      now = settleFooting(p.x, p.y, was)
+    if (was - now > DROP) return false
+    was = now
+  }
+  return true
+}
+
 /**
  * The point a walker at `at` makes for along `route` (its lane `lane`) from `along`, standing at `z` (m a.s.l.): LOOK m on along
  * its line (`walkPoint`); where a house stands on the verge there (an alley's verge is the inside of its houses) or juts into the
- * way to it, as near the verge as the way is clear; where no such way is, the spot beside the walker, nearer the middle, from which
+ * way to it, as near the verge as the way is clear; where the way drops away under it at a bridge's end (off the edge of a
+ * road on an embankment), just inside the road's edge, if that way holds; where no such way is, the spot beside the walker, nearer the middle, from which
  * the way on is; and beside a bridge's railing, whose other side its line runs on, the way back round the railing's end.
  * `undefined` where the walls leave none of them.
  */
@@ -85,7 +105,7 @@ export const clearAhead = (
   // All the walls a try can meet: the spot beside the walker is a road's width off at most, the way on from it LOOK m.
   const reach = 2 * Math.abs(route.side) + LOOK + PERSON_RADIUS
   const walls = wallsAlong("walk", at.x, at.y, 0, 0, reach, z, breaches),
-    railings = railingsNear(route.edge, at, reach, z)
+    railings = railingsNear(at, reach, z)
   // Someone already nearer a railing than that (shoved, or its line drawn in beside one) may walk on as near it, but no nearer.
   const gap = railings.reduce((d, s) => Math.min(d, segmentDistance(s, at.x, at.y)), RAIL_GAP)
   const clear = (from: Vec2.Vec2, to: Vec2.Vec2) =>
@@ -94,7 +114,11 @@ export const clearAhead = (
     ways = VERGE_SHARES.map((share) => ({ ...route, side: route.side * share }))
   for (const way of ways) {
     const ahead = walkPoint(way, lane, on)
-    if (clear(at, ahead)) return ahead
+    if (!clear(at, ahead)) continue
+    if (keepsFooting(at, ahead, z) || !atBridge(way, along)) return ahead
+    const side = Math.sign(way.side) * Math.min(Math.abs(way.side), roadSide(roadOf(way.edge))),
+      onRoad = walkPoint({ ...way, side }, lane, on)
+    return clear(at, onRoad) && keepsFooting(at, onRoad, z) ? onRoad : ahead
   }
   for (const way of ways) {
     const beside = walkPoint(way, lane, along)

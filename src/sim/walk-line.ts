@@ -7,9 +7,16 @@
  */
 import type { Vec2 } from "@typeonce/ritmo-math"
 
-import { isWalkEdge } from "./edges.ts"
+import { distanceToEdge, everyEdge, isWalkEdge } from "./edges.ts"
 import { type Lane, laneOf, lanePoint, roadOf, type Step, stepKey } from "./lanes.ts"
-import { graph, isDrivable, type RoadInfo, roadClassOf, vergeOf } from "./map/index.ts"
+import {
+  graph,
+  isDrivable,
+  type RoadInfo,
+  roadClassOf,
+  type Segment,
+  vergeOf,
+} from "./map/index.ts"
 
 /**
  * How far inside a bridge's carriageway edge people walk, m. The railing's inner face is drawn 0.075 m past that edge
@@ -25,13 +32,16 @@ const HOPS = 4
 /** A way on that turns no more than this (cosine) leads straight on. */
 const STRAIGHT = 0.5
 
+/** How far off the middle of `road` someone walks just inside its edge, m. */
+export const roadSide = (road: RoadInfo): number => road.w / 2 - RAILING
+
 /**
  * How far off the middle of `road` people walk, m: its verge, or nearer the middle of paths, steps and tracks, or where the road's
  * own `verge` says (off the railway); on a bridge no farther out than inside its railings.
  */
 export const walkSide = (road: RoadInfo): number => {
   const verge = road.verge ?? vergeOf(roadClassOf(road), road.w)
-  return road.bridge === true ? Math.min(verge, road.w / 2 - RAILING) : verge
+  return road.bridge === true ? Math.min(verge, roadSide(road)) : verge
 }
 
 /** The walk edge that leads straightest on past the end of `step`, if one does. */
@@ -76,14 +86,55 @@ const isRailed = (edge: number): boolean => {
   return road.bridge === true && isDrivable(roadClassOf(road))
 }
 
-/** Per graph node, 1 where a railed bridge ends or passes. */
-const railedNodes = new Uint8Array(graph.nodeCount)
-for (const edge of graph.walkEdges)
-  if (isRailed(edge)) railedNodes[graph.edgeA(edge)] = railedNodes[graph.edgeB(edge)] = 1
+/** How far past a bridge's carriageway the line of its railing stands, m: `PARAPET` in src/tools/parapets.ts, and `SET` either way for the map's rounding. */
+const RAIL = 0.25
+const SET = 0.15
+/** An edge is at most about this long, m (the build cuts them), so its middle lies within half of it of anything beside it. */
+const EDGE_MOST = 26
+const railedIndex = everyEdge.view((edge) => isWalkEdge(edge) && isRailed(edge))
 
-/** Whether someone walking `edge` may come by a bridge's railing: on the bridge, or on a way that meets one. */
-export const byRailing = (edge: number): boolean =>
-  railedNodes[graph.edgeA(edge)] === 1 || railedNodes[graph.edgeB(edge)] === 1
+/**
+ * Which of `walls` are bridges' railings, all within `reach` m of (x, y): those along the edge of a railed deck. The map holds them as
+ * walls with a level that stop the cars alone, and so it does the walls under the decks, which stand farther out.
+ */
+export const railingsOf = (
+  walls: ReadonlyArray<Segment>,
+  { x, y }: Vec2.Vec2,
+  reach: number,
+): ReadonlyArray<Segment> => {
+  if (walls.length === 0) return walls
+  const decks = railedIndex.around(x, y, [0, reach + EDGE_MOST])
+  return walls.filter((s) =>
+    decks.some((edge) => {
+      const off = distanceToEdge(edge, (s.ax + s.bx) / 2, (s.ay + s.by) / 2)
+      return Math.abs(off - roadOf(edge).w / 2 - RAIL) < SET
+    }),
+  )
+}
+
+/** How far past a bridge's end people still mind the drop beside the road, m (TUNED: most embankments that lead on to one are shorter). */
+const APPROACH = 30
+
+/** Whether a railed bridge lies within `reach` m of `node` along the walk edges other than `from`. */
+const bridgeWithin = (node: number, reach: number, from: number): boolean =>
+  graph.edgesAt(node).some((e) => {
+    if (e === from || !isWalkEdge(e)) return false
+    if (isRailed(e)) return true
+    const left = reach - graph.edgeLength(e)
+    return (
+      left > 0 && bridgeWithin(graph.edgeA(e) === node ? graph.edgeB(e) : graph.edgeA(e), left, e)
+    )
+  })
+
+/** Whether someone `along` m down `step` is on a railed bridge or within `APPROACH` m of one's end by the ways people walk. */
+export const atBridge = ({ edge, forward }: Step, along: number): boolean => {
+  const on = forward ? along : graph.edgeLength(edge) - along
+  return (
+    isRailed(edge) ||
+    bridgeWithin(graph.edgeA(edge), APPROACH - on, edge) ||
+    bridgeWithin(graph.edgeB(edge), APPROACH - graph.edgeLength(edge) + on, edge)
+  )
+}
 
 /** A way walked: an edge, which way along it, and how far right of its middle (a `Route`). */
 interface Way extends Step {
@@ -118,15 +169,24 @@ export const inFile = (way: Way, along: number): boolean => {
   )
 }
 
-/** Where someone who would stand at `p` by `edge` stands: `p` itself, or on a railed bridge beside it on the line inside the railing. */
+/**
+ * Where someone by `edge` who would stand at `p` stands: `p` itself, or where the nearest way to it, `edge` or one that meets it, is
+ * a railed bridge alongside, on the line inside its railing.
+ */
 export const insideRailing = <P extends Vec2.Vec2>(edge: number, p: P): P => {
-  if (!isRailed(edge)) return p
-  const lane = laneOf(edge, true),
+  const gap = (e: number) => distanceToEdge(e, p.x, p.y)
+  const by = [...graph.edgesAt(graph.edgeA(edge)), ...graph.edgesAt(graph.edgeB(edge))].reduce(
+    (best, e) => (isWalkEdge(e) && gap(e) < gap(best) ? e : best),
+    edge,
+  )
+  if (!isRailed(by)) return p
+  const lane = laneOf(by, true),
     dx = p.x - lane.x,
     dy = p.y - lane.y,
+    along = dx * lane.dx + dy * lane.dy,
     off = dx * lane.rx + dy * lane.ry,
-    most = walkSide(roadOf(edge))
-  return Math.abs(off) <= most + 1e-6
+    most = walkSide(roadOf(by))
+  return along < 0 || along > lane.length || Math.abs(off) <= most + 1e-6
     ? p
-    : { ...p, ...lanePoint(lane, dx * lane.dx + dy * lane.dy, Math.sign(off) * most) }
+    : { ...p, ...lanePoint(lane, along, Math.sign(off) * most) }
 }

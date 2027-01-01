@@ -62,6 +62,7 @@ import { weatherFactor } from "../tyres.ts"
 import { LANE_CLASS_SPECS, perLaneClass, VEHICLES } from "../vehicles.ts"
 import { aimAlong, NEAREST } from "./aim.ts"
 import { comfortSpeed, leans } from "./comfort.ts"
+import { roomFor } from "./giving-room.ts"
 import { steerLimit } from "./physics.ts"
 import { inReach, playerPose } from "./reach.ts"
 import {
@@ -403,7 +404,7 @@ export const TrafficAI = Game.System(
     // living do, and a train; a body lying dead is waited for no longer than a parked car, not queued behind until it is gone), its
     // level (a vehicle's pitched one, a train's rail head, a person's or an animal's Footing) and whether it is a
     // train's car: an obstacle only to a car on its level.
-    const obstacles: ReadonlyArray<{
+    interface Obstacle {
       readonly id: number
       readonly x: number
       readonly y: number
@@ -413,19 +414,8 @@ export const TrafficAI = Game.System(
       readonly movesOn: boolean
       readonly level: Level
       readonly train: boolean
-    }> = [
-      ...occupants.map((o) => ({ ...o, movesOn: false, train: false })),
-      ...trainCars(trains).map((car) => ({
-        id: car.train,
-        x: car.x,
-        y: car.y,
-        angle: car.angle,
-        long: car.length / 2,
-        wide: car.width / 2,
-        movesOn: true,
-        level: car.z,
-        train: true,
-      })),
+    }
+    const walkers: ReadonlyArray<Obstacle> = [
       ...queries.people.each().map(({ entity, data }) => {
         const pose = data.pose.get()
         return {
@@ -454,8 +444,23 @@ export const TrafficAI = Game.System(
         }
       }),
     ]
+    const obstacles: ReadonlyArray<Obstacle> = [
+      ...occupants.map((o) => ({ ...o, movesOn: false, train: false })),
+      ...trainCars(trains).map((car) => ({
+        id: car.train,
+        x: car.x,
+        y: car.y,
+        angle: car.angle,
+        long: car.length / 2,
+        wide: car.width / 2,
+        movesOn: true,
+        level: car.z,
+        train: true,
+      })),
+      ...walkers,
+    ]
     /** How far `other`'s footprint reaches along a heading of (fx, fy) and across it, m. */
-    const reach = (other: (typeof obstacles)[number], fx: number, fy: number) => {
+    const reach = (other: Obstacle, fx: number, fy: number) => {
       const along = Math.abs(Ops.cos(other.angle) * fx + Ops.sin(other.angle) * fy),
         across = Math.sqrt(Math.max(0, 1 - along * along))
       return {
@@ -580,11 +585,27 @@ export const TrafficAI = Game.System(
       const next = laneOf(pilot.next, pilot.nextForward)
       const ahead = Math.max(0, along) + LOOK_BASE + Math.max(0, speed) * LOOK_TIME
       // Straight on to the end of a road it turns round at: aiming on along its way back, it swung out over the edge before it got there.
-      const nextSide = laneSide({ edge: pilot.next, forward: pilot.nextForward }, model),
-        onLane = (at: number) =>
-          at <= lane.length || (canTurn && pilot.next === route.edge)
-            ? lanePoint(lane, at, route.side)
-            : lanePoint(next, Math.min(next.length, at - lane.length), nextSide)
+      const onward = { edge: pilot.next, forward: pilot.nextForward },
+        nextSide = laneSide(onward, model),
+        range = coneRange(speed, grip, spec.brakes.decel)
+      // Nearer the middle round someone walking along a bridge.
+      const onLevel = (o: { readonly level: Level }) => onOneLevel(ground, o.level, pose)
+      const round = roomFor(
+        { long: spec.length / 2, wide: spec.width / 2, side: route.side, along },
+        route,
+        onward,
+        range,
+        walkers.filter((o) => o.movesOn && Vec2.distance(o, pose) < range && onLevel(o)),
+        () => occupants.filter((o) => Ops.cos(o.angle - pose.angle) < -TOWARD && onLevel(o)),
+      )
+      const onLane = (at: number) =>
+        at <= lane.length || (canTurn && pilot.next === route.edge)
+          ? lanePoint(lane, at, Math.min(route.side, round?.most ?? route.side))
+          : lanePoint(
+              next,
+              Math.min(next.length, at - lane.length),
+              Math.min(nextSide, round?.most ?? nextSide),
+            )
       // As far ahead as it can go straight there: short of a bend with a wall or a drop on its inside.
       const from = Math.max(0, along),
         { at: aim, walled } = aimAlong(pose, ground, spec.width / 2, along, ahead, onLane),
@@ -678,7 +699,7 @@ export const TrafficAI = Game.System(
         )
       // Wet or snowy road: slower by the square root of the grip left, as the speed a curve allows goes.
       want = Math.min(want * Math.sqrt(grip), comfortSpeed(model, steer, speed, handling, grip))
-      const range = coneRange(speed, grip, spec.brakes.decel)
+      want = Math.min(want, round?.speed ?? want)
       // The path the front wheels steer: a circle of radius `radius` m, its centre to the left (+) or right; nearly straight, a line (0).
       const bend = Ops.tan(chassis.steer) / RIGS[model].wheelbase,
         radius = Math.abs(bend) < 1e-3 ? 0 : 1 / bend
@@ -736,7 +757,7 @@ export const TrafficAI = Game.System(
           width: spec.width,
           side: route.side,
           route,
-          next: { edge: pilot.next, forward: pilot.nextForward },
+          next: onward,
           lane,
           along,
           grip,
@@ -752,10 +773,7 @@ export const TrafficAI = Game.System(
       const { stop, served } =
         spec.kind !== "bus" || dwells
           ? { stop: undefined, served: pilot.stop }
-          : stopFor(
-              stopAhead(route, { edge: pilot.next, forward: pilot.nextForward }, along, range),
-              pilot.stop,
-            )
+          : stopFor(stopAhead(route, onward, along, range), pilot.stop)
       if (served !== pilot.stop) pilot = { ...pilot, stop: served }
       if (stop !== undefined && Math.abs(stop.gap) <= OVERSHOOT && Math.abs(speed) < 0.5) {
         const wait = DWELL[0] + Math.round(random.next() * (DWELL[1] - DWELL[0]))
