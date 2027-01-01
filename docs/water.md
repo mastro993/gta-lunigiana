@@ -11,8 +11,8 @@ The code is in `src/sim/water/` (`flow.ts`, `channel.ts`, `rivers.ts`, `spans.ts
 the `Wade` system in `src/sim/systems/water.ts`, a swimmer's footing in `FindFooting`
 (`src/sim/systems/footing.ts`), the catchment areas and the lakes' levels in the map build
 (`src/tools/catchment.ts`, `src/tools/water-areas.ts`) and the drawn water in
-`src/render/lines.ts`, `src/render/water.ts`, `src/render/sky/water-shader.ts` and
-`src/render/sky/swell.ts`.
+`src/render/lines.ts`, `src/render/water.ts`, `src/render/sky/water-shader.ts`,
+`src/render/sky/swell.ts` and `src/render/wakes.ts`.
 
 ## Topics
 
@@ -24,5 +24,5 @@ lines.
 | [The rivers' flow](water/flow.md) | flow from the weather, its calibration, a new game's rivers, sources |
 | [Depth and current](water/depth-current.md) | catchments, channels, river polygons, lakes, the sea, what a lookup reads |
 | [People, animals and vehicles in the water](water/in-the-water.md) | wading, swimming, floating, drowned engines, shore walls |
-| [Water: how it looks](water/look.md) | the drawn surface, the sea, foam, swell, sparkle |
+| [Water: how it looks](water/look.md) | the drawn surface, the sea, foam, swell, sparkle, wakes and splashes |
 | [Water tests and known limits](water/tests-limits.md) | what each water test guards, what the model leaves out |

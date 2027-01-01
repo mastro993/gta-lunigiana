@@ -208,7 +208,7 @@ order.
   world build, an actor, a driven train with its lamps both ways or a crossing lit and dark draws
   is missing from the stand-ins.
 - Transparent objects draw in an explicit `renderOrder` (`DRAW_ORDER` in `src/render/order.ts`),
-  so their order never depends on three's sort by distance: blob shadows 0, tyre marks 1, smoke
+  so their order never depends on three's sort by distance: blob shadows 0, tyre marks and wakes 1, smoke
   (tyres, engines, blasts, chimneys) and a crash's dust, the falling leaves (a crash's
   too) and the x-ray proxies 2, a wreck's flames and a blast's flash 3, a blast's fireball and embers and a crash's
   sparks 4, bolts 5, rain and snow 6, the lamp beams and the fireflies 7. The x-ray proxies and
