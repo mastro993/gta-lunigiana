@@ -108,7 +108,7 @@ const concat = (parts: ReadonlyArray<Uint8Array>): Uint8Array => {
 /**
  * The file (before gzip) of `line` and the sections of `layout` packed from `from`, and the bytes of
  * the line (`json`) and of each section. A section whose integers are not as many as its count throws (two
- * sections that share a count, a wall's segment and its id, must agree), and so does a value that
+ * sections that share a count, a wall's step and its id, must agree), and so does a value that
  * does not fit; `prefix` opens each error ("tile 0_0 ").
  */
 export const encodeFile = <E, L>(
