@@ -420,6 +420,7 @@ export const append = (from: Triangles, to: Triangles, i?: number): void => {
     to.normal.push(from.normal[k]!)
     to.color.push(from.color[k]!)
   }
+  for (let v = a / 3; v < b / 3; v++) to.code.push(from.code[v]!)
 }
 
 /** Calls `visit` with each piece of `pieces` that has segments within `reach` m of (x, y), and the first and last of them. */

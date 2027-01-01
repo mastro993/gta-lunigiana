@@ -109,6 +109,7 @@ export const assertChunkCut = (
     for (const layer of ["solid", "buried", "decal", "water", "glow"] as const) {
       assert.deepEqual(mine[layer].position, expected[layer].position, `chunk ${key} ${layer}`)
       assert.deepEqual(mine[layer].color, expected[layer].color, `chunk ${key} ${layer} colours`)
+      assert.deepEqual(mine[layer].code, expected[layer].code, `chunk ${key} ${layer} codes`)
     }
     assert.deepEqual(mine.water.stage, expected.water.stage, `chunk ${key} stage`)
     assert.deepEqual(mine.water.flow, expected.water.flow, `chunk ${key} flow`)

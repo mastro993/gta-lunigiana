@@ -191,7 +191,7 @@ The canopy the map build fills where no source covers a cell: the woods at one h
 _Avoid_: Fallback canopy, default woods
 
 **Canopy chain**:
-The canopy sources the pinned canopy reads, in order, each only for the pixels the ones before it leave (`canopy-sources.ts`): in Lunigiana, Regione Toscana's 2021 surface model, then the LiDAR sheets a part's manifest lists under `canopyLidar`, then CHMv2.
+The canopy sources the pinned canopy reads, in order, each only for the pixels the ones before it leave (`canopy-sources.ts`): in Lunigiana, Regione Toscana's 2021 surface model, then the LiDAR sheets a part's manifest lists under `canopyLidar`, then CHMv2; on Cesena, CHMv2 alone.
 _Avoid_: Canopy fallback
 
 **Canopy gate**:
@@ -477,7 +477,7 @@ _Avoid_: Terminal, railway station (a stop on the line)
 ## Water
 
 **Sea**:
-The still water at 0 m seaward of the coastline, an area kind of its own (`sea`): a water, as a lake is, cut into sea pieces, with no tide, waves or current.
+The still water at 0 m seaward of the coastline, an area kind of its own (`sea`): a water, as a lake is, cut into sea pieces, with no tide, waves or current (its **Swell** is drawn only).
 _Avoid_: Ocean, sea area (that is one of its pieces)
 
 **Sea piece**:
@@ -822,6 +822,14 @@ _Avoid_: sunset grade, colour grading in general; golden hour for the low sun's 
 The graphics switch's spill of light round the texels past full brightness (lamps, lit windows, headlights, signal lamps, fire, blasts and bolts): their light past full brightness, gathered on a grid of 2 × 2 texels, blurred on one of 4 × 4, both keyed to the world's texels, and added to the texels round them before the limit (`src/render/bloom.ts`).
 _Avoid_: glow alone (the glow layer's lit windows and lanterns), halo, light bleed
 
+**Surface detail**:
+The graphics switch's pattern on a lit face by what it is made of: tile rows on a clay roof, courses of blocks on bare stone, worn patches on plaster, grain on asphalt and earth, leaf clumps in a crown. The surface shader works it out at each texel from the face's material code and its place in the world, with no texture, and it only lightens or darkens the face's own colour (`src/render/sky/detail.ts`).
+_Avoid_: texture, normal map, noise, grain alone (a wet road's, in Shine)
+
+**Material code**:
+The number each vertex of a lit static mesh carries for what its face is made of (clay tile, rubble stone, plaster, asphalt, paving, grass, leaves), which surface detail reads (`src/render/material-code.ts`). The colour says how a face looks, the code what it is.
+_Avoid_: material alone (three's, one per weather variant), texture id, surface (the sim's: what a foot or a tyre is on)
+
 **Shine**:
 The graphics switch's glint of a light off a shining surface, in two hard steps (a half glint and a full one): the sun and moon sparkling on the water, street lamps and headlights streaking on wet roads and squares, the sun glinting on a vehicle's body (`src/render/sky/shine.ts`). Every light the lit materials take glints, but the sun and moon on roads and squares, and none is added. Dry paving, people, animals, trains and burnt-out wrecks stay matte.
 _Avoid_: specular in prose, gloss (a material's own amount, `uGloss`), reflection (the water's mirror)
@@ -877,6 +885,10 @@ _Avoid_: blast debris (an explosion's pieces), particles, tyre smoke
 **Mirror share**:
 How much a water texel mirrors, which the water variant writes into the scene target's alpha as 1 less it: 0.4, none on foam, the current's streaks and rain rings. Anything blended over the water raises the alpha, so less mirrors under it.
 _Avoid_: reflectivity, Fresnel, alpha alone
+
+**Swell**:
+The bands of lighter crests and darker troughs the water shader rolls over the sea's own water along the wind, stronger as it blows harder. Not the current's streaks (a river's) nor the foam (the sea's band under 0.3 m).
+_Avoid_: waves alone, breakers, ripples (the rain rings)
 
 **Ground cover**:
 The graphics switch's grass tufts, flowers and stones standing on the terrain, each 4 m cell growing what its land cover says, laid by each chunk while the switch is on ([ADR 0013](docs/adr/0013-ground-cover-is-laid-per-chunk-while-on.md)). Not the land cover itself, which colours the terrain on every preset.

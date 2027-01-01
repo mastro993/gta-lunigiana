@@ -8,6 +8,7 @@
 import type { Building } from "../../sim/map/index.ts"
 import type { Triangles } from "../geometry.ts"
 import { terrainY, yOf } from "../ground.ts"
+import { CODE, made } from "../material-code.ts"
 import { PALETTE } from "../palette.ts"
 import { doorEdge, rhythmOf } from "./facades.ts"
 import type { Look } from "./materials.ts"
@@ -25,6 +26,9 @@ import {
   type Wall,
   wallsOf,
 } from "./walls.ts"
+
+/** The stone most old walls are of. */
+const STONE_WALL = made(CODE.stone, PALETTE.stoneLight)
 
 /** How thick the front stands off its wall, m, clear of the roof's overhang behind it (0.35 m) and short of a lantern on that wall (0.6 m out). */
 export const THICK = 0.4
@@ -186,9 +190,9 @@ export const drawChurchFront = (tris: Triangles, b: Building, look: Look, rose: 
     base = yOf(b.z0) - FOOTING,
     // Its stone is not its walls', so it stands out from them, nor the rims' its own.
     [hex, rim] =
-      look.wallHex === PALETTE.stoneLight
-        ? [PALETTE.limestone, PALETTE.stoneMid]
-        : [PALETTE.stoneLight, PALETTE.limestone],
+      look.wallHex === STONE_WALL
+        ? [made(CODE.stone, PALETTE.limestone), PALETTE.stoneMid]
+        : [STONE_WALL, PALETTE.limestone],
     out = [0, THICK] as const
   shape(tris, wall, [[s0, base], [s1, base], ...tops.toReversed()], hex, THICK)
   across(tris, wall, s0, out, base, tops[0]![1], hex, -1)

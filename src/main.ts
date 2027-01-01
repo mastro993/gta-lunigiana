@@ -61,6 +61,7 @@ import {
 } from "./render/index.ts"
 import { PixelView, viewHeightFor, WIDEST_VIEW } from "./render/pipeline.ts"
 import { SeeThrough } from "./render/sightline.ts"
+import { DETAIL_UNIFORMS } from "./render/sky/detail.ts"
 import { SkyHost } from "./render/sky/host.ts"
 import { SKY_UNIFORMS } from "./render/sky/uniforms.ts"
 import { standIns } from "./render/stand-ins.ts"
@@ -303,6 +304,7 @@ const graphics = makeGraphicsStore({
       reflections: view.reflections,
       splashes: view.splashes,
       post: view.post,
+      surfaceDetail: DETAIL_UNIFORMS.uSurfaceDetail,
       shine: SKY_UNIFORMS.uShine,
       bloom: view.bloom,
       trails: effects.trails,

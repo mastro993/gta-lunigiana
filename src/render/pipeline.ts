@@ -54,6 +54,7 @@ import {
   REFLECTIONS_GLSL,
 } from "./reflections.ts"
 import { CUT_ROCK_GLSL, CUT_UNIFORMS } from "./see-through.ts"
+import { DETAIL_UNIFORMS } from "./sky/detail.ts"
 import { LIMIT_GLSL, makePost, POST_GLSL } from "./sky/post.ts"
 import { makeSplashes, SPLASHES_GLSL } from "./splashes.ts"
 
@@ -488,6 +489,11 @@ export class PixelView {
     this.bloom.uBloomPhase.value.set(
       mod4(sx - Math.floor(this.target.width / 2)),
       mod4(sy - Math.floor(this.target.height / 2)),
+    )
+    DETAIL_UNIFORMS.uTexelCorner.value.set(
+      sx - this.target.width / 2,
+      sy - this.target.height / 2,
+      texel,
     )
     const post = this.post
     post.uCamPos.value.copy(cam.position)

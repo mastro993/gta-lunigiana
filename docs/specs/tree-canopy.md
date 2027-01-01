@@ -75,8 +75,8 @@ Decisions (the user's, 2026-12-13, issue #146):
    [docs/map.md](../map.md)), and the user chose them over the flat canopy: outside the woods they
    find two thirds and half of the trees, where the flat canopy finds none. The Ministry of the
    Environment's surveys (CC BY-SA 3.0 IT), chosen on 2026-12-13, were dropped on 2026-12-14: their
-   share-alike would bind the map, which the ODbL binds. Cesena keeps the flat canopy until a slice
-   of its own.
+   share-alike would bind the map, which the ODbL binds. Cesena kept the flat canopy until
+   2027-01-01, when the user chose CHMv2 for it too.
 
 Rules that follow:
 
@@ -130,7 +130,7 @@ canopy sources, best first   ──▶ pinned canopy ──┐
   - the **pinned canopy**, built by the `fetch-*` tools from a chain of sources like the terrain's
     (`fill-chain.ts`), each filling the cells still empty that it covers, and cut and pinned per
     terrain tile beside the DTM crops. A cell's value is the highest of its four 1 m cells, less
-    the image matching's pits (cells below the terrain) and anything under 1 m;
+    the image matching's pits (cells below the terrain) and anything under 1.5 m;
   - the **flat canopy**, filled by the build where no source covers a cell, from the build's own
     areas (the woods as merged from OSM and the UCS, 12 m; the olive groves, 4 m), since the woods
     exist only at build time.

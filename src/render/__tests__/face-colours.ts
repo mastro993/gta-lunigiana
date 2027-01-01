@@ -7,13 +7,14 @@ import { anchorOf } from "../../sim/map/kinds.ts"
 import { ROCK_NORMAL_Y } from "../../sim/sky/local.ts"
 import { linear } from "../geometry.ts"
 import { terrainNodeY } from "../ground.ts"
+import { codeOf } from "../material-code.ts"
 import { cellSlope, COVER_LOOK, type CoverLook, shade, terrainChunk } from "../terrain.ts"
 
 /**
  * Every face of the chunks `keys` against its cell's look from the anchor (`shade` at its middle's
  * height and slope): the faces in all, those in their look's variant patches, those striped, those
  * of an olive grove and those of them bare, those of a beach and those of them wet, and those in
- * another colour.
+ * another colour or with another material code.
  */
 export const faceColours = (keys: Iterable<number>) => {
   const { cell, x0, y0 } = MAP.heightmap,
@@ -30,7 +31,8 @@ export const faceColours = (keys: Iterable<number>) => {
     const g = terrainChunk(key),
       position = g.getAttribute("position"),
       normal = g.getAttribute("normal"),
-      color = g.getAttribute("color")
+      color = g.getAttribute("color"),
+      code = g.getAttribute("code")
     for (let v = 0; v < position.count; v += 3) {
       // The triangle's centroid, in map (x east, y north), its cell counted from the anchor, and
       // its cell's middle height and slope, for a terraced look or a beach's wet sand.
@@ -58,7 +60,7 @@ export const faceColours = (keys: Iterable<number>) => {
         beach++
         if (hex === look.wet.hex) wet++
       } else if (hex === look.alt && look.alt !== look.base) patched++
-      if (got !== want) wrong++
+      if (got !== want || [0, 1, 2].some((k) => code.getX(v + k) !== codeOf(hex))) wrong++
     }
   }
   return { faces, patched, striped, grove, bare, beach, wet, wrong }

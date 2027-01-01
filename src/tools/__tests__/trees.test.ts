@@ -9,7 +9,7 @@ import {
   TALLEST_TREE,
   TILE,
 } from "../../sim/map/kinds.ts"
-import { type CanopySource, NO_CANOPY, noCanopy, steps } from "../canopy.ts"
+import { type CanopySource, NO_CANOPY, steps } from "../canopy.ts"
 import type { BuildingF, RoadF, WaterF } from "../features.ts"
 import { hash01 } from "../geometry.ts"
 import type { Rect } from "../region.ts"
@@ -64,6 +64,9 @@ const only = (...areas: TreeFeatures["areas"]): TreeFeatures => ({
   water: [],
   rail: [],
 })
+
+/** No pinned canopy anywhere: the flat canopy of the land cover alone. */
+const noCanopy: CanopySource = ({ cols, rows }) => new Uint8Array(cols * rows).fill(NO_CANOPY)
 
 /** A pinned canopy of `m(x, y)` metres at each 2 m pixel's centre (NaN: none pinned), on the pixels from `anchor`. */
 const pinned =

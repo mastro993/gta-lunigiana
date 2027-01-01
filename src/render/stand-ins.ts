@@ -35,7 +35,7 @@ import {
 } from "./sky/glow.ts"
 import { treeMeshes } from "./trees.ts"
 
-/** One triangle with the attributes every world mesh has: position, normal and colour (linear, three channels). */
+/** One triangle with the attributes every world mesh has: position, normal and colour (linear, three channels); its material code, left out, reads as plain. */
 const triangle = (): BufferGeometry =>
   new BufferGeometry()
     .setAttribute("position", new Float32BufferAttribute([0, 0, 0, 0.1, 0, 0, 0, 0, -0.1], 3))

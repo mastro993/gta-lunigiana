@@ -29,6 +29,11 @@ mosaics into the terrain raster. The pinned `data/raw/cesena/source.json` record
 the raster SHA-256. `loadGeoDtm` rejects incorrect CRS, incomplete coverage and invalid or missing
 heights instead of inventing terrain.
 
+Meta and WRI's CHMv2 (CC BY 4.0) says where the trees stand and how tall they are ([Canopy height
+where no LiDAR flew](sources-land-cover.md#canopy-height-where-no-lidar-flew)). The same command pins
+it as the map's canopy, a file a tile, `data/raw/cesena/canopy/<i>_<j>.bin`; `pnpm fetch-rer --region
+cesena canopy` fetches it alone, and only the pixels its files lack.
+
 Arpae Emilia-Romagna's [sub-basins of the surface water
 bodies](https://servizi-gis.arpae.it/server/rest/services/Geoportal/ACQUESuperficiali/MapServer/24)
 (Sottobacini dei corpi idrici superficiali, Piano di gestione 2021) are accepted under their CC BY
@@ -87,6 +92,11 @@ or 10.5 m. The Savio's width is the median of perpendicular cross-sections throu
 polygons (each piece the play area's outline keeps of a way on its own: way 1029104404's two are
 13.8 and 14 m), not the mountain-stream fallback. Neighbourhood labels come from OSM place nodes,
 without Monzone's hand-placed districts or stone cores: the census says which quarters are old.
+
+The trees stand where they do in the real place, in the gardens, avenues and car parks, on the
+Savio's banks and along the plain's ditches, by Lunigiana's rules
+([Trees](graph-trees-spawns.md#trees)). Out of the woods their kinds are those Romagna's towns plant,
+never the chestnut ([Everywhere else](limits-buildings-water-trees.md#everywhere-else)).
 
 ## Start
 

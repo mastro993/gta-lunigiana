@@ -94,6 +94,7 @@ Decisions (the user's, 2026-12-19, issue #224):
 | Ambient occlusion | Dark contact under cars and people, at eaves and wall feet, in the gaps between houses, in two or three hard steps | off | off | on | on |
 | Edge highlights | A one-texel light line along convex creases (roof ridges, wall corners, kerbs, car bodies), beside today's dark depth outlines | off | on | on | on |
 | Distance haze | Ground far behind the focus fades toward the sky's colour by its depth, so ridges stand in layers | off | on | on | on |
+| Surface detail | Tile rows on roofs, courses in bare stone, worn plaster, the grain of roads and ground, leaf clumps in the crowns | off | on | on | on |
 | Bloom | Lamps, lit windows, headlights, signal lamps, fire, explosions and bolts spill light into the texels round them | off | on | on | on |
 | Sun shafts | The sun through valley fog or hill cloud draws lit and shadowed beams; needs Shadows on | off | off | on | on |
 | Lamp beams | At night in rain, snow or fog, headlight cones and street lamps' light show in the air | off | off | on | on |

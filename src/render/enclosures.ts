@@ -11,6 +11,7 @@ import type { Barrier } from "../sim/map/index.ts"
 import { ENCLOSURE_HEIGHTS, type EnclosureKind } from "../sim/map/kinds.ts"
 import type { Piece, Triangles } from "./geometry.ts"
 import { terrainY } from "./ground.ts"
+import { CODE, made } from "./material-code.ts"
 import { PALETTE } from "./palette.ts"
 import { type Spans, wallLinePiece, type WallLook } from "./wall-line.ts"
 
@@ -29,19 +30,19 @@ const POST = 0.06
 
 /** What a garden wall is made of: its faces' colours, a draw each. */
 const WALLS = [
-  PALETTE.plasterCream,
-  PALETTE.plasterSand,
-  PALETTE.plasterFaded,
-  PALETTE.plasterGrey,
-  PALETTE.concreteLight,
-  PALETTE.stoneLight,
-  PALETTE.stoneMid,
+  made(CODE.plaster, PALETTE.plasterCream),
+  made(CODE.plaster, PALETTE.plasterSand),
+  made(CODE.plaster, PALETTE.plasterFaded),
+  made(CODE.plaster, PALETTE.plasterGrey),
+  made(CODE.plaster, PALETTE.concreteLight),
+  made(CODE.stone, PALETTE.stoneLight),
+  made(CODE.stone, PALETTE.stoneMid),
 ] as const
 /** The hedges' greens: laurel, privet, cypress. */
 const HEDGES = [
-  { side: PALETTE.forest, top: PALETTE.forestLight },
-  { side: PALETTE.forestDark, top: PALETTE.forest },
-  { side: PALETTE.conifer, top: PALETTE.forest },
+  { side: made(CODE.leaves, PALETTE.forest), top: made(CODE.leaves, PALETTE.forestLight) },
+  { side: made(CODE.leaves, PALETTE.forestDark), top: made(CODE.leaves, PALETTE.forest) },
+  { side: made(CODE.leaves, PALETTE.conifer), top: made(CODE.leaves, PALETTE.forest) },
 ] as const
 
 const pick = <T>(of: ReadonlyArray<T>, x: number, y: number): T =>

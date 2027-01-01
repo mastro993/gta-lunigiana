@@ -11,7 +11,7 @@ never recompiles a shader.
 | `solidMaterial` | `solid` | buildings, bridges, the ballast bed, platforms, canopies, name boards, crossing housings, tunnel portals, the road tunnels' walls, the lamps' iron and poles | snow, wet darkening, cloud shadows |
 | `terrainMaterial` | `terrain` | the terrain | snow (lower on north faces), wet darkening, cloud shadows; on its paving, puddles and Shine as a road's |
 | `decalMaterial` | `road` | roads, sleepers and rails, crossing panels and stop lines, platform lines | snow (0.6 of it), wet darkening, puddles, cloud shadows; Shine by its wetness |
-| `waterMaterial` | `water` | rivers, streams, lakes, the sea | the level and the current's streaks the rivers run at, the sea's colour by its depth (river water the sea holds up's too) and its foam, rain rings, cloud shadows, Shine's sparkle, its mirror share in the target's alpha ([Post pass](render-post.md#post-pass)); no snow, no darkening |
+| `waterMaterial` | `water` | rivers, streams, lakes, the sea | the level and the current's streaks the rivers run at, the sea's colour by its depth (river water the sea holds up's too), its swell and its foam, rain rings, cloud shadows, Shine's sparkle, its mirror share in the target's alpha ([Post pass](render-post.md#post-pass)); no snow, no darkening |
 | `treeMaterial` | `tree` | the instanced trees | snow on the canopy tops and half of it on their sides, wet darkening, cloud shadows, the bend in the wind |
 | `actorMaterial` | `actor` | people, animals, trains, burnt-out wrecks, tyre marks, smoke | cloud shadows only |
 | `vehicleMaterial` | `actor` | road vehicles, until one burns out | cloud shadows, Shine |
@@ -43,6 +43,38 @@ never recompiles a shader.
   the terrain paints as bare rock, so cliffs stay bare; the sim's `groundAt` thins it the same way.
   A crown (`canopy` 1) holds `CANOPY_SNOW` (0.5) of the cover on its sides as well, so a snowy wood
   is flecked white.
+
+### Surface detail
+
+**Surface detail** (a graphics switch, Medium, High and Ultra; `detail.ts`;
+[ADR 0018](../adr/0018-surface-detail-from-a-material-code.md)) draws what a face is made of on it.
+
+- **The code.** Each vertex of the chunks' meshes, the terrain and the tree models carries a byte,
+  `code` (`CODE` in `src/render/material-code.ts`): clay tiles, stone slabs, sheet metal, stone,
+  plaster and concrete, asphalt, paving, gravel, earth, grass, rock or leaves; `plain` (0) takes no
+  pattern. A builder gives it with the colour, in the colour's top byte (`made(CODE.stone, hex)`),
+  so what picks, dulls or hands on a colour takes the material with it and no change to the palette
+  moves a code. A mesh without the attribute (the ground cover, a stand-in) reads 0.
+- **The pattern.** `surfaceDetail` gives how much lighter or darker than its own colour a face is at
+  a point of the world: tile rows down the slope, each tile a shade of its own; courses of stone
+  blocks and flagstones in a running bond; worn and bleached patches on plaster; patches and a
+  0.25 m grain on roads and ground; boughs and tufts in a crown's volume. It multiplies the albedo
+  before the wet, the puddles and the snow, which lie over it, and the lights and shadows are as
+  without it.
+- **No crawl.** Nothing in a pattern reads the clock or the light. The point is worked out from the
+  texel's whole number on the world's grid (`uTexelCorner`, which `PixelView.render` writes) and the
+  face's plane, never from the interpolated varying: that one drifts by hundredths of a millimetre
+  as the view scrolls, and 24–138 texels in 340,000 crossed a mark's edge at each step. A
+  scroll now changes no more of them by over 2/255 than it does with the switch off. A crown, which the wind
+  shears, keeps the varying. Marks a texel wide or less at the view's zoom fade out, and the tile
+  rows' channels from 12 texels a metre down, so a turn or a fast car's wider view does not shimmer.
+- **How flat the frame is** (2027-01-01, 1920 × 1080, a clear 15:00 on 20 June, High, on foot): the
+  share of texels with the colour of all four neighbours falls from 77% to 3% at Equi Terme (1804,
+  721), from 80% to 4% in Sarzana (−13599, −5397) and from 70% to 5% at Monzone station (−494, 437).
+- **Cost** (2027-01-01, Radeon RX 9070 XT, Edge, the switch off and on in turn, the median of 24
+  pairs): +0.03 to +0.05 ms of GPU time a frame at 1280 × 720 and +0.06 to +0.08 ms at 3840 × 2160 at
+  the same three spots. The switch compiles nothing: 27 programs before and after it.
+
 ### Rivers, lakes and the sea
 
 - Rivers and streams left the decal mesh for their own layer (`RibbonSpec.flowing` in `ribbons.ts`),
@@ -59,7 +91,8 @@ never recompiles a shader.
   1.2 m; a river polygon's by its own waterway's bed, the piece of its reaches whose bed lies
   deepest), the rest 0. The shader draws a lake's and a river's shallows and depth under it and
   over them the sea's colour, from its shallows' (`PALETTE.seaShallow`) to the deep sea's over
-  0–6 m, and on the sea's own water, which no river lifts, its foam wherever it is under 0.3 m
+  0–6 m, in the bands of its swell (`swellAt` in `swell.ts`, which the sky host rolls on each
+  frame), and on the sea's own water, which no river lifts, its foam wherever it is under 0.3 m
   deep, a crisp edge, and none of the current's streaks ([water.md](../water/look.md)). The two
   attributes cost nothing measurable: on Lunigiana at the start (seed 7, dev server) the JS heap
   after GC is 191 MB with them and without, the chunks within 640 m of Monzone station build in 174

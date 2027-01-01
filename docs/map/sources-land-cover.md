@@ -51,18 +51,22 @@ channel), which no kept class takes.
 ## The trees' canopy
 
 Regione Toscana's 2021 surface model (`DSM_autocorrelazione_2021`, 1 m in EPSG:7791, CC BY 4.0, the
-terrain chain's first step ([Terrain beyond the LiDAR](sources-terrain.md#terrain-beyond-the-lidar)), so credited already) less the terrain the tiles' dtm files hold
-decides where trees stand ([Trees, spawns, districts](graph-trees-spawns.md#trees-spawns-districts),
-[ADR 0004](../adr/0004-trees-from-canopy-height.md)). The 2021 flight covers every Tuscan tile and
-holds the woods grown since the LiDAR flew. `fetch-rt` pins it as the canopy, a file a tile ([Sources: fetching them](sources-fetching.md#the-canopy));
-the manifest's `canopy` lists its elements. It holds roofs and anything else that stands, so a tree
-may stand on a roof no survey maps ([A roof no survey maps reads as canopy, and past the 2021 model the canopy is older or coarser](limits-buildings-water-trees.md#a-roof-no-survey-maps-reads-as-canopy-and-past-the-2021-model-the-canopy-is-older-or-coarser)). Where it
-does not reach (Liguria's and Emilia-Romagna's ground in Lunigiana's tiles), the canopy's chain
-reads two more sources, each only for the pixels the sources before it leave: Regione Toscana's
-LiDAR surface models of 2010–12, and then CHMv2 (the entries below). Neither passes the canopy gate;
-the user chose both (2026-12-13), since each draws the trees outside the woods the flat canopy has
-none of. Cesena reads no source, and its pixels the flat canopy (the woods at one height, the olive
-groves at another); its maps will gain a canopy of their own later.
+terrain chain's first step ([Terrain beyond the
+LiDAR](sources-terrain.md#terrain-beyond-the-lidar)), so credited already) less the terrain the
+tiles' dtm files hold decides where trees stand ([Trees, spawns,
+districts](graph-trees-spawns.md#trees-spawns-districts), [ADR
+0004](../adr/0004-trees-from-canopy-height.md)). The 2021 flight covers every Tuscan tile and holds
+the woods grown since the LiDAR flew. `fetch-rt` pins it as the canopy, a file a tile ([Sources:
+fetching them](sources-fetching.md#the-canopy)); the manifest's `canopy` lists its elements. It
+holds roofs and anything else that stands, so a tree may stand on a roof no survey maps ([A roof no
+survey maps reads as canopy, and past the 2021 model the canopy is older or
+coarser](limits-buildings-water-trees.md#a-roof-no-survey-maps-reads-as-canopy-and-past-the-2021-model-the-canopy-is-older-or-coarser)).
+Where it does not reach (Liguria's and Emilia-Romagna's ground in Lunigiana's tiles), the canopy's
+chain reads two more sources, each only for the pixels the sources before it leave: Regione
+Toscana's LiDAR surface models of 2010–12, and then CHMv2 (the entries below). Neither passes the
+canopy gate; the user chose both (2026-12-13), since each draws the trees outside the woods the flat
+canopy has none of. Cesena's canopy is CHMv2's alone, since Emilia-Romagna publishes no surface
+model ([below](#emilia-romagnas-lidar-202324-surface-model-not-published)).
 
 ## Tree cover, as a land cover class, not used
 
@@ -133,7 +137,12 @@ lacks. On the whole sheets 93.3, 86.8 and 80.7% of CHMv2's tree pixels are tree 
 which it finds 87.4, 70.3 and 63.0% of; outside the woods 68.2, 74.9 and 73.3%, and it finds 46.4,
 44.2 and 48.7% (2026-12-13). So outside the woods it draws about half the trees, and about a quarter
 of those it draws stand where the 2021 canopy has none. The flat canopy finds none of them, so the
-user chose CHMv2 over it (2026-12-13).
+user chose CHMv2 over it, for Lunigiana (2026-12-13) and for Cesena (2027-01-01). Over Cesena no
+surface model measures it, so it was read by eye: laid on the 2023 orthophoto of the town's centre,
+the station, the Savio at Ponte Vecchio, the hippodrome, Cesenatico's canal port and the fields of
+the plain (2027-01-01), its trees stand on the photo's crowns, the avenues' rows and the car parks'
+single trees among them, and none on a roof, a track or a square; the young trees of a new park and
+the orchards, under 3 m, are missing.
 
 ## Emilia-Romagna's LiDAR 2023–24 surface model, not published
 
@@ -142,7 +151,7 @@ last-pulse surface models and the classified point clouds) in its record `Quadro
 RER2023-24 - Prodotti LiDAR`, whose `license_type` reads "CC BY 4.0 (Creative Commons -
 Attribuzione)" and whose `download_type` "No download"; its altimetry catalogue publishes the
 survey's DTM (`DTM 0,5x0,5m - RER 2023-24`, CC BY 4.0) and no surface model (2026-12-13).
-Lunigiana's ground past the Apennine ridge reads CHMv2 (above); Cesena's keeps the flat canopy.
+Lunigiana's ground past the Apennine ridge reads CHMv2 (above), and so does Cesena's map.
 
 ## The woods' types in Liguria
 

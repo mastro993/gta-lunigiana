@@ -26,7 +26,8 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
     the hill's rock.
   - **The coast** (2026-11-17): sand wet only under 0.2 m, the sea's foam a crisp band where it is
     under 0.3 m deep, river water the sea holds up in the sea's colours, and the clear colour and
-    the maps' background past the play area left forest green.
+    the maps' background past the play area left forest green; the sea's swell rolls along the wind
+    in lighter crests and darker troughs, and adds no foam past the 0.3 m band (2027-01-01).
   - **Tunnel mouths** (2026-12-20): open; the road or the track is seen running in under the
     throat's dark lining, and a car or a train going in, as far as the dark at the throat's far
     end.
@@ -56,7 +57,9 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
       the water, which sparkles, and on road vehicles' bodies, never on trains, while street lamps
       and headlights streak on wet roads and squares toward the camera (shine); and lamps, lit
       windows, headlights, signal lamps, fire and bolts spill their light past full brightness into
-      the texels round them, stepping texel by texel (bloom).
+      the texels round them, stepping texel by texel (bloom). Roofs show their tile rows, bare
+      stone its courses, plaster its worn patches, roads and ground their grain and crowns their
+      leaf clumps, in hard steps of the face's own colour (surface detail; 2027-01-01).
     - **At High and Ultra**: trunks, houses and ridges leave dark streaks in the sunlit valley fog
       and hill cloud (sun shafts, which need Shadows on); at night in rain, snow or fog a cone of
       light shows ahead of each headlight and under each street lamp (lamp beams); banks, bridges,

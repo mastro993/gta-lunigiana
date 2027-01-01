@@ -36,6 +36,7 @@ export interface GraphicsSwitches {
   readonly ambientOcclusion: boolean
   readonly edgeHighlights: boolean
   readonly distanceHaze: boolean
+  readonly surfaceDetail: boolean
   readonly shine: boolean
   readonly waterReflections: boolean
   readonly weatherDetail: WeatherDetail
@@ -65,6 +66,7 @@ export const GRAPHICS_LEVELS: {
   ambientOcclusion: ON_OFF,
   edgeHighlights: ON_OFF,
   distanceHaze: ON_OFF,
+  surfaceDetail: ON_OFF,
   shine: ON_OFF,
   waterReflections: ON_OFF,
   weatherDetail: WEATHER_DETAIL_LEVELS,
@@ -102,6 +104,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       ambientOcclusion: false,
       edgeHighlights: false,
       distanceHaze: false,
+      surfaceDetail: false,
       shine: false,
       waterReflections: false,
       weatherDetail: "off",
@@ -121,6 +124,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       ambientOcclusion: false,
       edgeHighlights: true,
       distanceHaze: true,
+      surfaceDetail: true,
       shine: true,
       waterReflections: false,
       weatherDetail: "low",
@@ -140,6 +144,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       ambientOcclusion: true,
       edgeHighlights: true,
       distanceHaze: true,
+      surfaceDetail: true,
       shine: true,
       waterReflections: true,
       weatherDetail: "high",
@@ -159,6 +164,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       ambientOcclusion: true,
       edgeHighlights: true,
       distanceHaze: true,
+      surfaceDetail: true,
       shine: true,
       waterReflections: true,
       weatherDetail: "high",
@@ -239,6 +245,11 @@ export const EFFECT_ROWS: Readonly<Record<EffectKey, EffectRow>> = {
     description:
       "Ground far behind the focus fades toward the sky's colour, so ridges stand in layers.",
   },
+  surfaceDetail: {
+    label: "Surface detail",
+    description:
+      "Tile rows on roofs, courses in stone, worn plaster, the grain of roads and ground, leaf clumps in the crowns.",
+  },
   shine: {
     label: "Shine",
     description:
@@ -300,9 +311,10 @@ export const presetOf = (switches: GraphicsSwitches): GraphicsPresetId | undefin
 /**
  * The parts a set of switches reaches: the sky host (its shadow decision, the sun shafts' march and
  * the lamp beams), the blob shadows, the post pass's effects, its water reflections and its rain
- * splashes, the lit materials' shine (`SKY_UNIFORMS.uShine`), the bloom, the effects host's
- * weather detail (the snow tracks, the spray and dust, and the cold's footprints, exhaust and breath) and ambient life (the falling leaves,
- * the fireflies and the chimneys' smoke), and the world's ground cover.
+ * splashes, the lit materials' surface detail (`DETAIL_UNIFORMS`) and shine (`SKY_UNIFORMS`), the
+ * bloom, the effects host's weather detail (the snow tracks, the spray and dust, and the cold's
+ * footprints, exhaust and breath) and ambient life (the falling leaves, the fireflies and the
+ * chimneys' smoke), and the world's ground cover.
  */
 interface GraphicsParts {
   readonly sky: { shadowLevel(level: ShadowLevel): void; sunShafts: boolean; lampBeams: boolean }
@@ -311,6 +323,7 @@ interface GraphicsParts {
   readonly reflections: Reflections
   readonly splashes: Pick<Splashes, "uSplashes">
   readonly post: Pick<PostUniforms, "uDistanceHaze" | "uGoldenHour">
+  readonly surfaceDetail: { value: boolean }
   readonly shine: { value: boolean }
   readonly bloom: Pick<Bloom, "uBloom">
   readonly trails: { detail(level: WeatherDetail): void }
@@ -329,6 +342,7 @@ export const applyGraphics = (
     reflections,
     splashes,
     post,
+    surfaceDetail,
     shine,
     bloom,
     trails,
@@ -349,6 +363,7 @@ export const applyGraphics = (
   cold.detail(switches.weatherDetail)
   post.uDistanceHaze.value = switches.distanceHaze
   post.uGoldenHour.value = switches.goldenHour
+  surfaceDetail.value = switches.surfaceDetail
   shine.value = switches.shine
   bloom.uBloom.value = switches.bloom
   world.groundCover = switches.groundCover
