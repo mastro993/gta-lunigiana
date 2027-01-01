@@ -29,8 +29,9 @@ Sounds of the player's own car are heard from inside it:
 
 In a train's cab, the player's own train is heard as a car's own engine is from its seat, at its own
 levels at the ears (`OWN_TRAIN_DB` in `levels.ts`, TUNED): its power pack under the cab's car 66
-dB(A) at its rated revs under full power, its wheels 72 at 130 km/h, its brakes 64, each through the
-mix's compression with no loss within half the cab's car of the ears, falling off with distance down
+dB(A) at its rated revs under full power, its wheels 72 at 130 km/h, its brakes and a curve's squeal
+64 (the squeal TUNED by ear), each through the mix's compression with no loss within half the cab's
+car of the ears, falling off with distance down
 the train past that (the far pack 43 m back 13 dB under), panned from where it is, Doppler-free, with
 nothing in the way and no ground effect, and dulled by the cab's 1.2 kHz lowpass (the engine voices
 play outside's tone, `inside` false). Heard instead through the cab's 24 dB as the sources they
@@ -149,15 +150,16 @@ the sim's ranges: traffic despawns beyond 320 m, pedestrians and animals beyond 
 
 At most this many continuous voices of each kind play, the loudest at the ears first:
 
-| `engine` | `tyres` | `scrape` | `horn` | `siren` | `beeper` | `fire` | `water` | `wind` | `crickets` | `cicadas` | `rain` | `roof` | `rails` | `brakes` | `plBell` | `trainHorn` |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 8 | 4 | 2 | 3 | 2 | 2 | 2 | 4 | 1 | 1 | 1 | 1 | 1 | 2 | 2 | 2 | 1 |
+| `engine` | `tyres` | `scrape` | `horn` | `siren` | `beeper` | `fire` | `water` | `wind` | `crickets` | `cicadas` | `rain` | `roof` | `rails` | `brakes` | `curveSqueal` | `plBell` | `trainHorn` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 8 | 4 | 2 | 3 | 2 | 2 | 2 | 4 | 1 | 1 | 1 | 1 | 1 | 2 | 2 | 2 | 2 | 1 |
 
 An engine ranks, and is masked, at the level its voice plays at its revs, load and damage
 (`engineQuiet`, A-weighted): an idling one 23–29 dB under one at the redline under full load (2 dB
 more at full damage), so a car revving 100 m away keeps its voice over idling ones 12–22.5 m
 away. A train's two power packs share the engines' 8; its wheels rank at 30 dB under per decade
-of speed under 130 km/h (`railsQuiet`), its brakes by their squeal (`brakesQuiet`). A voice held in
+of speed under 130 km/h (`railsQuiet`), its brakes and its curves by their squeal (`brakesQuiet`,
+`curveSquealQuiet`). A voice held in
 the last frame ranks 3 dB louder (`KEEP_DB`), so two near-equal engines do not swap every frame
 (each swap would build a new voice). At the hour, only the 4 loudest bell towers in earshot ring
 (`TOWERS`).
