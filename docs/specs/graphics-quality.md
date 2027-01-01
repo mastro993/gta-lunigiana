@@ -49,7 +49,7 @@ under Behavior (a planned eleventh effect, Smooth gradients, was dropped in slic
 Assumptions); and, from issue #224, a cut of the start heap, then ground cover (grass tufts,
 flowers, stones) and ambient life (falling leaves, fireflies), a switch each (decisions 7 to 9).
 
-Out: chimney smoke (decision 10). Out for good, as they fight the settled look (decision 6):
+Out: chimney smoke (decision 10, since superseded). Out for good, as they fight the settled look (decision 6):
 antialiasing, soft shadows, a higher internal resolution, depth of field, motion blur, film grain,
 chromatic aberration, filmic tone mapping, lens flare and screen-space god rays. Out: lowering the
 quality by itself (decision 3).
@@ -82,7 +82,9 @@ Decisions (the user's, 2026-12-19, issue #224):
 9. **Their presets.** Ground cover is on at High and Ultra only, so a phone's first launch
    (Medium) draws none of its tufts; Ambient life is on from Medium.
 10. **No chimney smoke.** No building has a chimney yet (they come with the building types' slice 3,
-    issue #162), and ambient life is the falling leaves and the fireflies.
+    issue #162), and ambient life is the falling leaves and the fireflies. Superseded by issue
+    #338: the houses have chimneys now, and they smoke under Ambient life
+    ([Chimney smoke](../weather/look.md#chimney-smoke)).
 
 ### The switches
 
