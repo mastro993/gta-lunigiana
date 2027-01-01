@@ -192,7 +192,7 @@ export const shuffled = (
         // The rate is the control's alone: the segment's own is 0.
         const source = new AudioBufferSourceNode(ctx, { buffer, loop: true, playbackRate: 0 }),
           // A gain per fade: the browser moves a curve whose start has passed to the present, so after a stall
-          // longer than the segment two curves on one param would overlap there, which throws.
+          // past the segment's end two curves on one param would overlap there, which throws.
           rise = new GainNode(ctx, { gain: 0 }),
           fall = new GainNode(ctx)
         control.connect(source.playbackRate)

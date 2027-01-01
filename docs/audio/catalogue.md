@@ -9,7 +9,7 @@ footstep at a walk and read as a mechanical rustle in every wood. `shuffled` (`s
 plays segments of 0.3–0.9 s from random places in the buffer, each cross-faded into the next over
 30 ms at equal power and scheduled 0.5 s ahead (the fire's crackle 0.3 s). The fade in and the fade
 out are curves on two gains in a row: the browser moves a curve whose start has passed to the
-present, and after a page stalled for longer than a segment two on one gain would overlap there,
+present, and after the page stalls past a segment's end two on one gain would overlap there,
 which throws and would mute the sound for the session. Rendered offline in
 headless Chrome over 120 s, 3–6 kHz, the wind in a full wood at strength 0.84 matched itself 1.5 s
 later at r = 0.50–0.57 as a loop and 0.00 shuffled, the rain on leaves 3 s later at 0.36 and 0.00,
