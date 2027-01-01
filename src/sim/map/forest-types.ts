@@ -22,7 +22,7 @@ export const FOREST_TYPES = [
   "downy-oak-hornbeam",
   "downy-oak-pine",
   "holm-oak",
-  "holm-oak-broadleaf",
+  "holm-oak-hornbeam",
   "holm-oak-pine",
   "hornbeam",
   "hornbeam-oak",
@@ -40,6 +40,11 @@ export const FOREST_TYPES = [
   "poplar",
   "willow",
   "alder",
+  "robinia",
+  "robinia-broadleaf",
+  "chestnut-hornbeam",
+  "holm-oak-chestnut",
+  "downy-oak-broadleaf",
 ] as const
 /** A forest type (`FOREST_TYPES`). */
 export type ForestType = (typeof FOREST_TYPES)[number]

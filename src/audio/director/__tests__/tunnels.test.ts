@@ -138,11 +138,14 @@ const trainAt = (ears: { readonly x: number; readonly y: number }, s: number, fa
   )
   const gain = (key: string) => audible(director.held().get(key)?.at.gain ?? 0),
     [horn] = director.take("trainHonk"),
-    [air] = director.take("airBrake")
+    [air] = director.take("airBrake"),
+    // Its brakes squeal only at a walk, where its wheels are faint.
+    walking = rig()
+  walking.hear(world(ears, { trains: [train(1, s, { v: 1, brake: 1, facing })] }))
   return {
     pack: gain("engine:1:0"),
     wheels: gain("rails:1"),
-    brakes: gain("brakes:1"),
+    brakes: audible(walking.held().get("brakes:1")?.at.gain ?? 0),
     air: audible(air?.at.gain ?? 0),
     horn: audible(horn?.at.gain ?? 0),
   }

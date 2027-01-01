@@ -135,7 +135,9 @@ test("tunnels: a Panda and a bus with their sides in the SR445 tunnel's kerbs, e
 // Regression (#265): coming off the approach's 13% climb at 43 km/h, a Panda's wheel was thrown
 // 0.55 m over the floor, past which the hill dug out over it in the 5 m in from the mouth stood
 // nearer, and the Panda climbed it and rolled over; on the floor's disc past the mouth every Panda
-// met a 0.5 m step there.
+// met a 0.5 m step there. From 9 m out it climbs the approach's 14.8% all the way to the mouth, no
+// longer off the flat shelf its mouth's grid claim held there (`mouthClaim`): 19.8-20.4 m in after
+// 150 frames, where it was 20.6-21.6.
 test("tunnels: a Panda coming into the SR445 tunnel's east mouth in either lane or on the centreline meets nothing in it", () => {
   for (const off of [0, 1.75, -1.75]) {
     const { impacts, along, speed } = run("panda", inside(-9, off), 12, 150)
@@ -145,7 +147,7 @@ test("tunnels: a Panda coming into the SR445 tunnel's east mouth in either lane 
       [],
       `${label}: no impact in the tunnel`,
     )
-    assert.ok(along > 20 && speed > 11, `${label}: ${along.toFixed(1)} m in at ${speed} m/s`)
+    assert.ok(along > 19 && speed > 11, `${label}: ${along.toFixed(1)} m in at ${speed} m/s`)
   }
 })
 

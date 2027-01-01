@@ -93,7 +93,7 @@ export interface HeardVehicle {
   readonly hullDown: boolean
   /** Its tyres sliding, from the `Skid` events since the last frame; none when no wheel slid. */
   readonly skid?: Skidding
-  /** Someone is at the wheel (AI traffic or the player) of an engine that is not destroyed, so it runs. */
+  /** Someone is at the wheel (AI traffic or the player) of an engine that is no wreck's, neither destroyed nor drowned, so it runs. */
   readonly running: boolean
   /** The player is at the wheel. */
   readonly mine: boolean
@@ -101,6 +101,8 @@ export interface HeardVehicle {
   readonly damage: number
   /** It is on fire: destroyed and not yet blown up (the sim's `burning`); the charred shell left by the blast burns no more. */
   readonly burning: boolean
+  /** Water over its air intake has drowned its engine for good (the sim's `Damage.drowned`), and its horn with it. */
+  readonly drowned: boolean
 }
 
 /** A person on foot (the player too, unless in a car), alive or dead. */
@@ -399,6 +401,13 @@ export type Continuous =
     }
   /** A train's disc brakes squealing as it comes to a stand: `speed` m/s, `brake` 0…1 of the emergency rate. */
   | { readonly kind: "brakes"; readonly speed: number; readonly brake: number }
+  /** A train's wheels squealing round a curve: the `radius` of the tightest curve under its bogies (m), its `speed` (m/s) and how `wet` the rail is there (0…1). */
+  | {
+      readonly kind: "curveSqueal"
+      readonly radius: number
+      readonly speed: number
+      readonly wet: number
+    }
   /** A level crossing's bell (*campana*): one stroke every 1.287 s while it rings; `variant` 0…1: which box's unit (0.5 the measured one). */
   | { readonly kind: "plBell"; readonly variant: number }
   /** A train's horn held from its cab (the player's H): the EN 15153-2 high tone. */

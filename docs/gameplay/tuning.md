@@ -24,6 +24,7 @@
 | `src/sim/view.ts` | `screenAxes` (screen axes of the home view), `LOOK_AHEAD`, `VIEW_REACH` |
 | `src/sim/lanes.ts` | lane offsets (the nominal one: `laneOffset` in `src/sim/map/kinds.ts`), passing room (`PASS_MARGIN`), the roads a truck keeps to (`WIDE_ROADS`; each lane class's road policy is in `LANE_CLASS_SPECS`, `src/sim/vehicles.ts`); baked into the map, so run `pnpm map` after a change (`bake.map-test.ts`, in `pnpm test:map`, fails until then) |
 | `src/sim/systems/aim.ts` | how near a driver aims at least (`NEAREST`), the room it leaves to a wall (`ROOM`), where its lane's own room is enough (`BOW`, `SWAY`), the step between its two sides it aims short of (`DROP`); the slowest it goes short of a drop (`DROP_MIN`) is in `src/sim/systems/traffic.ts` |
+| `src/sim/systems/turning.ts` | turning round in moves: the room kept to the road's edge (`KEEP`), to walls and bodies (`ROOM`) and to a step in the ground (`STEP`), the width past its wheelbase a vehicle needs (`NEEDS`), the most moves (`MOVES`), their speed, braking and pedal (`TURN_SPEED`, `BRAKE`, `CRAWL`, `PEDAL`), how far a driver looks along its move and backing up (`LOOK`, `BEHIND`), how far it keeps from a drop backing up (`BRINK`); how near a queue behind keeps a driver from turning (`TAIL_REACH`) is in `src/sim/systems/traffic.ts` |
 | `src/sim/route.ts` | pedestrian verge, cruising speeds (`CRUISE`, a model's cap in `cruiseFor`), hairpin limit, the walk choice (`WALK_AHEAD`, `WALK_FLOOR`) |
 | `src/sim/systems/populate.ts` | `TRAFFIC` and `PEDESTRIANS` population limits and bands, `RESIDENTS_OUT` (the residents out at the busiest hour), `FILL_NEAR` (the first fill), spawn model mix |
 | `src/sim/population/traffic-demand.ts` | the mix (`MIX`) and its hours (`KEEP`), `CAR_SHARES` (the car each car draws, parked ones included, and a van or truck whose own model has no room) |
@@ -33,7 +34,7 @@
 | `src/sim/population/parties.ts` | `PARTY_WEIGHTS`, `GRANDPARENT`, `SAME_ORIGIN`, `TWO_KIDS`, `DOORSTEP`, the followers' `PLACES`, `LATE_PARTIES` (who is out late at night), an evening's friends (`GROUP_SIZES`, `EVENING_TALK`) |
 | `src/sim/population/activities.ts` | what a party is out for by the hour: `SHOP_HOURS`, `ERRAND`, `ERRAND_WAIT`, `EVENING_HOURS`, `EVENING`, `LATE` |
 | `src/sim/population/venues.ts` | where an errand-goer and an evening's group stand by a door (`STAND_OFF`, `WALK_REACH`), the roads named as squares (`SQUARE`) |
-| `src/sim/population/placing.ts` | `TRIES` (spots a party), `SAME_LEVEL` (a follower's footing), `VENUE_CLEAR` (a venue taken) |
+| `src/sim/population/placing.ts` | `TRIES` (spots a party), `SAME_LEVEL` (a follower's footing), `VENUE_CLEAR` (a venue or a passenger's spot taken) |
 | `src/sim/population/rings.ts` | `FACE_TO_FACE` (neighbours and an evening's ring) |
 | `src/sim/population/farms.ts` | what a farm and a pen are, `RURAL`, `RURAL_REACH` (all baked into the map: run `pnpm map` after a change), `PASTURE_ROOM`, `STEEPEST` |
 | `src/sim/fauna.ts` | `FAUNA` (each species' body, gait, home range and lethal speed), coats, `SIZE` |
@@ -48,12 +49,14 @@
 | `src/sim/parking.ts` | `TILT_LIMIT`, the steepest tilt a parked car stands at; baked into the map for the level bits and the Carabinieri's rests, so run `pnpm map` after a change |
 | `src/sim/systems/reach.ts` | `PEOPLE_BEYOND` (how far from the player a jump leaves people: 250 m) |
 | `src/sim/map/tiles.ts` | `FROZEN_BEYOND` (how far from the player a vehicle still steps), `STEP_REACH` (the square of tiles the host keeps for a step) |
-| `src/sim/rail/models.ts` | `TRAINS`: the ATR 220's cars, bogies, mass, power, resistance, brakes and engines; `MOVING`, the speed over which a train counts as moving |
+| `src/sim/rail/models.ts` | `TRAINS`: the ATR 220's cars, bogies, mass, power, resistance, brakes and engines, and its passenger doors (`passengerDoor`); `MOVING`, the speed over which a train counts as moving |
 | `src/sim/rail/lines.ts` | `DRAWN_RUN`, `runOut`, `CHORD`, `STOP_REACH` |
 | `src/sim/rail/speeds.ts` | `DEFAULT_SPEED`, the line speed on a stretch OSM gives no limit |
 | `src/sim/rail/service.ts` | `DWELL`, `KEEP_BEHIND`, `FALL_BACK` (dropping back to it), `LONG_TUNNEL`, `WHISTLE_LEAD`, `AGAINST` (another train against an AI train) |
 | `src/sim/rail/dispatch.ts` | `LAYOVER`, `entryClear`; a stolen train left goes beyond `VIEW_REACH` (`src/sim/view.ts`) |
 | `src/sim/rail/boarding.ts` | `BOARD_SPEED`; the crew doors are `TRAINS`' `door` |
+| `src/sim/rail/platforms.ts` | where passengers wait (`WAIT_OFF`, `WAIT_SPREAD`), how many (`WAIT_SPACING`, `WAIT_MOST`), what stops a walk there (`CLIMB`, `TRACK_CLEAR`), the way off's search (`EXIT_STEP`, `EXIT_REACH`, `EXIT_OFF`) |
+| `src/sim/rail/passengers.ts` | the most passengers round the player (`MOST`), how fast they come out (`PER_TICK`), when the doors close (`CLOSING`), `ARRIVED`, the queue at a door (`QUEUE`) |
 | `src/sim/rail/collisions.ts` | SCMT's `OVER`, `TOUCH_SPEED` (trains and buffers only touched), the buffers at `DRAWN_RUN` |
 | `src/sim/rail/driver.ts` | the plan's deceleration (`PLAN_DECEL`, and `brakingDistance` from it), its share of the adhesion, `GAIN`, `SLACK` |
 | `src/sim/rail/dynamics.ts` | `POWER_EASE`, `BRAKE_EASE`, `HOLD_SPEED`, `REVERSE_MAX`, the brakes' share of the adhesion |
@@ -64,7 +67,7 @@
 | `src/sim/rail/roads.ts` | `STOP_DECEL`, `HARD_DECEL`, `LINE_SLACK`, `ENVELOPE_SLACK` (how far outside the trains' envelope a car holds), the room past a box (`ROOM`, `KEEP_REACH`, `SLOW`, `LANE_CLEAR`, `PATH_SLACK`), `JUNCTION_CLEAR`, `PATIENT_FOR` (drivers' and walkers'), the queue's reach and heading, `SPAWN_CLEAR`, `TURN_SWEEP` (no turning round nearer a line's track) |
 | `src/sim/rail/senses.ts` | `WHISTLE_RANGE`, the alarm's path (`PATH_WIDE`, `PATH_REACH`), the hold at a crossing (`HOLD_LOOK`, `HOLD_CLEAR`, `HOLD_NEAR`, `HOLD_SPAN`) |
 | `src/sim/rail/strikes.ts` | `WRECK_SPEED`, the train's death curve (`TRAIN_HALF`, `TRAIN_SPREAD`), the throw (`CARRY`, `THROW`), the train hit's and a crushing drag's least speed (`IMPACT_SPEED`) |
-| `src/sim/systems/*.ts` | each system's own constants at the top of its file (physics: steering rates and the speed-sensitive lock; traffic: comfort, leaning, turning room, the cone's `CONE_CLEARANCE`, backing's `BACK_GAP` and `ALONGSIDE`; foot, enter/exit) |
+| `src/sim/systems/*.ts` | each system's own constants at the top of its file (physics: steering rates and the speed-sensitive lock; traffic: comfort and leaning (in `comfort.ts`), turning room, the cone's `CONE_CLEARANCE`, backing's `BACK_GAP` and `ALONGSIDE`; foot, enter/exit) |
 | `src/sim/sky/` | the clock, the map's place, the climate, the odds, the day plan, the regimes and the ground's weather (see [weather.md](../weather/tuning-tests-limits.md#tuning)) |
 | `src/sim/map/kinds.ts` | road widths and which classes carry traffic, the player's car, or only people; `ONE_LEVEL` (the level every rule between two bodies keeps to: getting in, what traffic brakes for, what touches, what people and animals run from, the trains' rules, the walls a body meets; baked into the parapets and the walls under the decks, so run `pnpm maps` after a change) |
 | `src/render/pipeline.ts` | the view's heights on foot, in a car and at speed (`viewHeightFor`), and the picture's height (`TARGET_HEIGHT`, `LEAST_SCALE`) |

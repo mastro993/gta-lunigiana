@@ -14,7 +14,10 @@ order](simulation.md#schedules-and-system-order)) and the walls round them (a wa
 180 m of the player, and the spawn checks, at most 265 m out (the parked cars' fill, out to 300 m,
 settles each car on the ground at its spot, `restOn`; a herd's middle, drawn 90–140 m out, asks
 for the farms within 250 m of it, which `farmsNear` reads from the tiles its 64 m cells reach,
-454 m from the player at most). Before sending `SetPlayer` the host
+454 m from the player at most), and a station's way off and a train's doors there, worked out only
+for a station whose middle lies within 163 m (`PEDESTRIANS.despawn` and `WAIT_REACH`): over its
+whole platform and out 80 m to a walk edge, its walls read 33 m past that, 481 m out at most by
+Aulla Lunigiana's 410 m platforms ([Passengers](../gameplay/trains-passengers.md)). Before sending `SetPlayer` the host
 brings in the target's square too. After the step that applies a jump the old place's tiles may
 go: `LeaveBehind` has taken its people beyond 250 m (`PEOPLE_BEYOND`) and its animals beyond 500 m,
 and its vehicles are frozen (a walker's next-edge choice reads up to about 300 m past its node,

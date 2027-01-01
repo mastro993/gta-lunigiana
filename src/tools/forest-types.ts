@@ -24,9 +24,9 @@ const TYPES: Readonly<Record<string, ForestType>> = {
   LE10A: "holm-oak-pine", // var con pino d'Aleppo e/o pino marittimo
   LE11B: "holm-oak-pine", // st dei substrati silicatici var con pino marittimo
   LE20X: "holm-oak", // lecceta mesoxerofila
-  LE20A: "holm-oak-broadleaf", // var con carpino nero
-  LE20B: "holm-oak-broadleaf", // var con castagno
-  LE20C: "holm-oak", // var con roverella, an oak too
+  LE20A: "holm-oak-hornbeam", // var con carpino nero
+  LE20B: "holm-oak-chestnut", // var con castagno
+  LE20C: "holm-oak", // var con roverella, drawn as the holm-oak wood is, its downy oak at 2%
   PC10X: "pine", // pineta costiera di pino d'Aleppo
   PC10A: "pine-oak", // var con leccio
   PC20X: "pine", // pineta interna su ofioliti di pino marittimo
@@ -36,7 +36,7 @@ const TYPES: Readonly<Record<string, ForestType>> = {
   PC31X: "pine", // st mesoxerofilo
   PC31A: "pine-chestnut", // st mesoxerofilo var con castagno
   OS20X: "hornbeam", // ostrieto termofilo
-  OS20A: "hornbeam-oak", // var con leccio
+  OS20A: "hornbeam-oak", // var con leccio, drawn as the other variants are, with deciduous oaks
   OS20B: "hornbeam", // var con castagno, drawn as the hornbeam is
   OS20C: "hornbeam-pine", // var con pino marittimo
   OS20D: "hornbeam-oak", // var con roverella
@@ -54,7 +54,7 @@ const TYPES: Readonly<Record<string, ForestType>> = {
   QU21X: "downy-oak", // st termofilo costiero
   QU30X: "downy-oak", // querceto neutro-calcifilo di roverella
   QU30A: "downy-oak-hornbeam", // var con carpino nero
-  QU31A: "downy-oak-hornbeam", // st termofilo costiero var con orniello
+  QU31A: "downy-oak-broadleaf", // st termofilo costiero var con orniello
   QU31B: "downy-oak-pine", // st termofilo costiero var con conifere varie
   CE10X: "turkey-oak", // cerreta acidofila
   CE10A: "turkey-oak-chestnut", // var con castagno
@@ -64,14 +64,14 @@ const TYPES: Readonly<Record<string, ForestType>> = {
   CA10X: "chestnut", // castagneto da frutto
   CA20X: "chestnut", // castagneto termofilo
   CA20A: "chestnut-pine", // var con pino marittimo
-  CA20B: "chestnut", // var con carpino nero, drawn as the chestnut is
+  CA20B: "chestnut-hornbeam", // var con carpino nero
   CA30X: "chestnut", // castagneto acidofilo
   CA30A: "chestnut-oak", // var con rovere e/o roverella
   CA30B: "chestnut-conifer", // var con pino silvestre e/o altre conifere
   CA30C: "chestnut-beech", // var con faggio
   CA30D: "chestnut-oak", // var con cerro
   CA40X: "chestnut", // castagneto neutrofilo
-  CA40A: "chestnut", // var con carpino nero
+  CA40A: "chestnut-hornbeam", // var con carpino nero
   FA10X: "beech", // faggeta oligotrofica
   FA10A: "beech-chestnut", // var con castagno
   FA11X: "beech", // st ad accrescimento ridotto
@@ -81,8 +81,8 @@ const TYPES: Readonly<Record<string, ForestType>> = {
   LM20X: "mixed-broadleaf", // acero-tiglio-frassineto di forra
   LM30X: "mixed-broadleaf", // acero-frassineto d'invasione
   PM20X: "mountain-pine", // pineta acidofila di pino silvestre
-  BS10X: "mixed-broadleaf", // robinieto
-  BS10A: "mixed-broadleaf", // var con latifoglie varie
+  BS10X: "robinia", // robinieto
+  BS10A: "robinia-broadleaf", // var con latifoglie varie
   BS20X: "mixed-broadleaf", // corileto d'invasione
   BS20A: "mixed-broadleaf", // var con latifoglie varie
   BS30X: "mixed-broadleaf", // boscaglie d'invasione

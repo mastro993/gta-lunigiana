@@ -23,7 +23,7 @@ const leafyDays = (kind: string, z: number, lat?: number, draw = 0): Array<numbe
 const metOn = (front: (season: Season) => Front, z: number, draw = 0): number =>
   YEAR.find((n) => since(front(seasonOn(on(n))), z, draw) >= 0)!
 
-test("the woods' leaves: beech greens up the slopes about 2 days per 100 m from mid-April and drops its leaves down them from the end of October, as MeteoSwiss's network has it", () => {
+test("the woods' leaves: beech greens up the slopes about 2 days per 100 m from mid-April and drops its leaves down them from the end of October, as MeteoSwiss's network has it; each kind greens its lag after it, and drops its leaves with it but the hop-hornbeam, 13 days later", () => {
   // Leaf-out and leaf fall, day of the year, at the map's latitude: the dates weather.md gives at 0, 500, 1000 and 1500 m,
   // the leaf-out within 2 days of MeteoSwiss's fit over 138 stations (101.8 days + 2.22 a 100 m).
   for (const [z, out, fall] of [
@@ -42,15 +42,20 @@ test("the woods' leaves: beech greens up the slopes about 2 days per 100 m from 
     assert.equal(days.length, days.at(-1)! - days[0]! + 1)
   }
   const beech = leafyDays("beech", 400)
-  for (const [kind, lag] of [
-    ["broadleaf", 6],
-    ["oak", 16],
-    ["poplar", -5],
-    ["willow", -15],
+  // Each kind's leaf-out against the beech's at the same station and year, and its leaf fall's.
+  for (const [kind, lag, late] of [
+    ["chestnut", 6, 0], // MeteoSwiss, Ticino
+    ["broadleaf", 6, 0], // with the chestnut
+    ["oak", 16, 0],
+    ["hornbeam", 0, 13], // the Slovenian karst
+    ["robinia", 9, 0], // MeteoSwiss, 1,297 station-years
+    ["alder", -6, 0], // DWD, 33,523 station-years
+    ["poplar", -5, 0],
+    ["willow", -15, 0],
   ] as const) {
     const days = leafyDays(kind, 400)
     assert.equal(days[0], beech[0]! + lag, kind)
-    assert.equal(days.at(-1), beech.at(-1), kind)
+    assert.equal(days.at(-1), beech.at(-1)! + late, kind)
     assert.equal(days.length, days.at(-1)! - days[0] + 1, `${kind}: one stretch in leaf`)
   }
   // Further south the spring comes earlier: Sicily's coast greens about two weeks before Lunigiana's.
@@ -58,20 +63,19 @@ test("the woods' leaves: beech greens up the slopes about 2 days per 100 m from 
   assert.ok(south < 102 - 7, `day ${south} at 38 N`)
 })
 
-test("the woods' leaves: in winter a beech, a broadleaf, a poplar or a willow is bare and a marcescent oak holds its dead leaves, at every height; conifers, pines and olives keep theirs all year", () => {
+test("the woods' leaves: in winter every deciduous kind is bare and a marcescent oak holds its dead leaves, at every height; conifers, pines, olives and holm oaks keep theirs all year", () => {
   const january = seasonOn(on(15))
   for (const z of [0, 300, 800, 1200, 1700]) {
-    for (const kind of ["beech", "broadleaf", "poplar", "willow", "oak"])
+    for (const kind of SEASONAL)
       assert.equal(leavesOf(january, kind, z, 0, false), "bare", `${kind} at ${z} m`)
     assert.equal(leavesOf(january, "oak", z, 0, true), "dead")
     for (const day of [15, 180, 350])
-      for (const kind of ["conifer", "pine", "olive"])
+      for (const kind of ["conifer", "pine", "olive", "holm"])
         assert.equal(leavesOf(seasonOn(on(day)), kind, z, 0, false), "leafy")
   }
   // Midsummer: every crown in leaf, up to the map's highest ground, however late its draw.
   const july = seasonOn(on(196))
-  for (const kind of ["beech", "broadleaf", "oak", "poplar", "willow"])
-    assert.equal(leavesOf(july, kind, 2054, DRAW, false), "leafy")
+  for (const kind of SEASONAL) assert.equal(leavesOf(july, kind, 2054, DRAW, false), "leafy")
 })
 
 test("the woods' leaves: the colouring comes down the slopes on each kind's MeteoSwiss fit, within the spread of its stations about it", () => {
@@ -108,21 +112,39 @@ test("the woods' leaves: the chestnut flowers up the slopes on MeteoSwiss's fit,
   // Flowering (half the flowers open), 1996–2020, 41 Swiss stations at 200–1000 m: day 160.2 + 2.07 a 100 m, station means
   // 10.5 days about it.
   for (let z = 200; z <= 1000; z += 100) {
-    const day = metOn((s) => s.flowering, z),
+    const day = metOn((s) => s.flowering.chestnut, z),
       fit = 160.2 + (2.07 * z) / 100
     assert.ok(Math.abs(day - fit) <= 10.5, `chestnut at ${z} m flowering on day ${day}, fit ${fit}`)
   }
-  // 49 days after the broadleaf's leaf-out: 6 June (day 157) on the coast, 166 at 400 m, 178 at 1000 m.
+  // 49 days after the chestnut's leaf-out: 6 June (day 157) on the coast, 166 at 400 m, 178 at 1000 m.
   for (const [z, day] of [
     [0, 157],
     [400, 166],
     [1000, 178],
   ] as const)
     assert.equal(
-      metOn((s) => s.flowering, z),
+      metOn((s) => s.flowering.chestnut, z),
       day,
       `flowering at ${z} m`,
     )
+})
+
+test("the woods' leaves: the robinia flowers in May, 21 days after its leaf-out as MeteoSwiss's network has it, a month before the chestnut", () => {
+  for (const z of [0, 200, 400, 600, 800]) {
+    const out = metOn((s) => s.out.robinia, z),
+      day = metOn((s) => s.flowering.robinia, z)
+    assert.ok(
+      Math.abs(day - out - 21) <= 1,
+      `robinia at ${z} m: out on day ${out}, flowering on ${day}`,
+    )
+    // May is days 121–151 of 2027.
+    assert.ok(day >= 121 && day <= 151, `robinia at ${z} m flowering on day ${day}`)
+    const chestnut = metOn((s) => s.flowering.chestnut, z)
+    assert.ok(
+      chestnut - day >= 25 && chestnut - day <= 35,
+      `${chestnut - day} days before the chestnut`,
+    )
+  }
 })
 
 test("the woods' leaves: a tree drawn late meets each front about as many days late, and the share of a wood in leaf goes from none to all", () => {
@@ -130,7 +152,8 @@ test("the woods' leaves: a tree drawn late meets each front about as many days l
     (s: Season) => s.out.beech,
     (s: Season) => s.colour,
     (s: Season) => s.fall,
-    (s: Season) => s.flowering,
+    (s: Season) => s.flowering.chestnut,
+    (s: Season) => s.flowering.robinia,
   ])
     for (const z of [300, 1100]) {
       const early = metOn(front, z, -DRAW),
@@ -157,7 +180,7 @@ test("the woods' leaves: over the turn of each year, the leap year 2028 between,
       ...Object.values(season.out),
       season.colour,
       season.fall,
-      season.flowering,
+      ...Object.values(season.flowering),
     ])
       assert.ok(Number.isFinite(front.z) && Number.isFinite(front.rate) && front.rate !== 0, date)
     if ((month === 12 && day >= 20) || (month === 1 && day <= 10))

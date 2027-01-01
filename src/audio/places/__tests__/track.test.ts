@@ -1,7 +1,9 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { LINES } from "../../../sim/rail/lines.ts"
+import { LINES, pointAt } from "../../../sim/rail/lines.ts"
+import { bogieOffsets } from "../../synth/rail.ts"
+import { curveAt } from "../track.ts"
 import { checkSwitches } from "./track-checks.ts"
 
 /** Monzone station. */
@@ -18,4 +20,39 @@ test("the rails clack along a line by Monzone station only at its switches, wher
     checkSwitches(line.index, Math.min(...s), Math.max(...s), holds)
   }
   assert.ok(lines > 0, "the Lucca–Aulla line")
+})
+
+test("a line's tight curves are read whole, over points 60 m either side: by Monzone station each reads one radius all through it, between the map's 200 m and the squeal's 300, and is longer than a train's bogies stand apart", () => {
+  const line = LINES[0]!,
+    bogies = bogieOffsets("atr220"),
+    apart = Math.max(...bogies.slice(1).map((o, i) => o - bogies[i]!)),
+    curves: Array<{ from: number; to: number; radii: Set<number> }> = []
+  for (let s = 0; s <= line.length; s += 2) {
+    const at = pointAt(line, s),
+      r = curveAt(line.index, s)
+    if (!holds(at.x, at.y) || r === Infinity) continue
+    const last = curves.at(-1)
+    if (last?.to === s - 2) {
+      last.to = s
+      last.radii.add(r)
+    } else curves.push({ from: s, to: s, radii: new Set([r]) })
+  }
+  // Gragnola's, Monzone's two and the shallower ones round them.
+  assert.ok(curves.length >= 5, `${curves.length}`)
+  for (const { from, to, radii } of curves) {
+    const [r, ...more] = radii
+    assert.ok(
+      more.length === 0 && r! >= 200 && r! < 300,
+      `s ${from}–${to}: ${[...radii].join(", ")}`,
+    )
+    // Longer, so a train passing holds it unbroken from one bogie to the next.
+    assert.ok(to - from > apart, `s ${from}–${to}`)
+  }
+  // Regression: one under 300 m for less than 40 m, the curve between Equi Terme and Monzone that turns steadily over more than
+  // 100 m, was dropped as a vertex of the drawing.
+  assert.ok(
+    curves.some(({ from, to }) => to - from < 40),
+    curves.map(({ from, to }) => `${from}–${to}`).join(", "),
+  )
+  assert.equal(curveAt(LINES.length, 0), Infinity)
 })

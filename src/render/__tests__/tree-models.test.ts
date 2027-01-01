@@ -42,6 +42,31 @@ test("tree models: each kind draws 3–4 variants, each deciduous one holding it
   }
 })
 
+test("tree models: the rest of the broadleaf, the oak, the hop-hornbeam, the alder and the robinia draw the chestnut's very models, so they share its meshes and draw calls", () => {
+  for (const kind of ["broadleaf", "oak", "hornbeam", "alder", "robinia"] as const)
+    VARIANTS[kind].forEach((variant, k) =>
+      assert.equal(variant.model, VARIANTS.chestnut[k]!.model, kind),
+    )
+})
+
+test("tree models: the holm oak grows the chestnut's crowns, evergreen, its leaves the holm oak's green, darker than the chestnut's and no yellower", () => {
+  assert.equal(seasonal("holm"), false)
+  const holm = linear(PALETTE.holmOak),
+    forest = linear(PALETTE.forest)
+  VARIANTS.holm.forEach((variant, k) => {
+    const chestnut = VARIANTS.chestnut[k]!
+    assert.deepEqual([variant.age, variant.hull], [chestnut.age, chestnut.hull], variant.age)
+    assert.equal(variant.aspect, chestnut.aspect)
+    for (const { leaf, red } of verticesOf(variant.model))
+      if (leaf === 1) assert.ok(Math.abs(red - holm[0]) < 1e-6, `${variant.age}: ${red}`)
+  })
+  assert.equal(VARIANTS.holm.length, VARIANTS.chestnut.length)
+  const light = ([r, g, b]: readonly [number, number, number]) =>
+    0.2126 * r + 0.7152 * g + 0.0722 * b
+  assert.ok(light(holm) < 0.8 * light(forest), `${holm} against the chestnut's ${forest}`)
+  assert.ok(holm[2] / holm[1] >= forest[2] / forest[1], "no yellower")
+})
+
 test("tree models: a bare tree's branches and twigs lie inside its leafy crown, so the season can shrink the crown away round them", () => {
   for (const kind of DECIDUOUS)
     for (const variant of VARIANTS[kind]) {

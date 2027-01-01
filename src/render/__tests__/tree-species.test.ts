@@ -4,7 +4,8 @@ import { test } from "node:test"
 import { type Cover, coverAt, forestTypeAt } from "../../sim/map/cover.ts"
 import { type Area, isWood, OLIVE_TREES, TILE, type Water } from "../../sim/map/index.ts"
 import { type Place, placeAt, type Region, tilesOver, tileTrees } from "../../sim/map/tiles.ts"
-import { ASPECT } from "../../sim/sky/leaves.ts"
+import { DAY, daysFromCivil, utcFromRome } from "../../sim/sky/calendar.ts"
+import { ASPECT, leavesOf, seasonOn } from "../../sim/sky/leaves.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { FOREST_MIXES } from "../forest-kinds.ts"
 import { DOWNWIND } from "../tree-shape.ts"
@@ -44,13 +45,52 @@ test("speciesAt: in the broadleaf woods the beech's share rises with the height,
   assert.ok(shareOf("beech", "forest", 900, 1) > 1.5 * shareOf("beech", "forest", 900, -1))
 })
 
-test("speciesAt: a conifer wood is conifers, pines below 600 m; a mixed wood 45% of them; a tree out of the woods a broadleaf", () => {
+test("speciesAt: a conifer wood is conifers, pines below 600 m; a mixed wood 45% of them; a tree out of the woods a chestnut at 70%, else a broadleaf", () => {
   assert.equal(shareOf("conifer", "conifer", 1000, 0), 1)
   assert.equal(shareOf("pine", "conifer", 300, 0), 1)
   assert.ok(Math.abs(shareOf("conifer", "mixed", 700, 0) - 0.45) < 0.02)
   assert.ok(Math.abs(shareOf("pine", "mixed", 300, 0) - 0.45) < 0.02)
   for (const cover of ["meadow", "pebble", "grassland", "olive"] as const)
-    for (const z of [100, 900, 1500]) assert.equal(shareOf("broadleaf", cover, z, -1), 1)
+    for (const z of [100, 900, 1500]) {
+      assert.ok(Math.abs(shareOf("chestnut", cover, z, -1) - 0.7) < 1e-9, `${cover} at ${z} m`)
+      assert.ok(Math.abs(shareOf("broadleaf", cover, z, -1) - 0.3) < 1e-9, `${cover} at ${z} m`)
+    }
+})
+
+test("speciesAt: the broadleaf that is neither beech nor oak is the forest inventory's by height in Lunigiana: robinia 43% of it in the valleys under 200 m and none from 800 m, hop-hornbeam a quarter at 400–800 m, alder a fifth over 1000 m, the rest of the broadleaf little, and chestnut the rest", () => {
+  const OTHERS: ReadonlySet<TreeKind> = new Set(["beech", "conifer", "pine", "oak"])
+  /** The kinds a wood's trees at `z` m on level ground are, as shares of those that are no beech, conifer, pine or oak. */
+  const restAt = (z: number) => {
+    const M = 20_000,
+      drawn = new Map<TreeKind, number>()
+    let n = 0
+    for (let k = 0; k < M; k++) {
+      const kind = speciesAt("forest", z, 0, (k + 0.5) / M)
+      if (OTHERS.has(kind)) continue
+      n++
+      drawn.set(kind, (drawn.get(kind) ?? 0) + 1)
+    }
+    return (kind: TreeKind) => (drawn.get(kind) ?? 0) / n
+  }
+  // The IFT's forest points in the 14 Lunigiana comuni, by their first species, per band.
+  for (const [z, hornbeam, robinia, alder, broadleaf] of [
+    [100, 0.063, 0.43, 0.092, 0.007],
+    [300, 0.151, 0.161, 0.015, 0],
+    [500, 0.258, 0.033, 0.006, 0.007],
+    [700, 0.253, 0.012, 0.009, 0.007],
+    [900, 0.193, 0, 0.052, 0.066],
+    [1100, 0.286, 0, 0.209, 0.143],
+  ] as const) {
+    const share = restAt(z)
+    for (const [kind, want] of [
+      ["hornbeam", hornbeam],
+      ["robinia", robinia],
+      ["alder", alder],
+      ["broadleaf", broadleaf],
+      ["chestnut", 1 - hornbeam - robinia - alder - broadleaf],
+    ] as const)
+      assert.ok(Math.abs(share(kind) - want) < 0.005, `${kind} at ${z} m: ${share(kind)}`)
+  }
 })
 
 test("speciesAt: oaks most on south faces and none above 1200 m, pines among the broadleaf only below 300 m, scattered conifers most in the plantations' belt", () => {
@@ -262,7 +302,28 @@ test("siteAt: in the lower Magra's floodplain a tree in a mapped poplar wood is 
   const beside = sharesAt(
     find((x, y) => forestTypeAt(x, y) === undefined && coverAt(x, y) === "meadow" && !onBank(x, y)),
   )
-  assert.deepEqual([...beside.keys()], ["broadleaf"])
+  assert.deepEqual([...beside.keys()].sort(), ["broadleaf", "chestnut"])
+  assert.ok(Math.abs(beside.get("chestnut")! - 0.7) < 0.02, `${beside.get("chestnut")} chestnuts`)
+})
+
+test("siteAt: in a mapped holm-oak wood west of the Magra half the trees are holm oaks, in leaf in January while the wood's downy oaks and broadleaf are bare", () => {
+  // The holm-oak wood round (−14700, −1300), 130 m up: a tree of its tile standing in it.
+  const [key] = tilesOver(-14700, -1300, -14700, -1300)
+  const { trees } = tileTrees(key!)
+  let at: readonly [number, number] | undefined
+  for (let k = 0; k < trees.length && at === undefined; k += 3)
+    if (forestTypeAt(trees[k]!, trees[k + 1]!) === "holm-oak") at = [trees[k]!, trees[k + 1]!]
+  assert.ok(at !== undefined, `no holm-oak wood in ${key}`)
+  const january = seasonOn(utcFromRome(daysFromCivil(2027, 1, 15) * DAY + 12 * 3600))
+  const M = 5000,
+    drawn = new Map<string, number>()
+  for (let n = 0; n < M; n++) {
+    const site = siteAt(...at, 3 * n, () => 130, NO_EDGE)
+    drawn.set(site.kind, (drawn.get(site.kind) ?? 0) + 1 / M)
+    const crown = leavesOf(january, site.kind, site.phase, 0, false)
+    assert.equal(crown === "leafy", site.kind === "holm" || site.kind === "pine", site.kind)
+  }
+  assert.ok(Math.abs(drawn.get("holm")! - 0.52) < 0.02, `${drawn.get("holm")} holm oaks`)
 })
 
 test("siteAt: a tree's species, phase height and face take its height and aspect from its tile's 20 m squares, ground falling north facing north", () => {
