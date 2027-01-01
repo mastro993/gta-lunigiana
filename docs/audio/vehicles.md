@@ -162,8 +162,8 @@ A train is heard as the sim moves it, car by car (`director/rail.ts`):
   by Minucciano, Monzone, Gragnola, Fivizzano and Vezzano Ligure; passing at line speed, a train
   holds each squeal at least 2.4 s. The player's own train squeals from its cab as its brakes do, at
   64 dB(A) at the seat (`OWN_TRAIN_DB.squeal`) through the cab's lowpass.
-- **Horns.** The player's H in the cab holds the high tone from the roof at the nose, through the
-  cab; an AI train's `Whistle` plays its honk there, echoing off rock faces.
+- **Horns.** The player's H in the cab holds the high tone and N the low one, from the roof at the
+  nose, through the cab; the lever gives one at a time, the high one while both keys are held. An AI train's `Whistle` plays its honk there, echoing off rock faces.
 - **Tunnels** and **the cab** as above ([Tunnels](propagation.md#tunnels), [Inside a vehicle](hearing.md#inside-a-vehicle)).
   Riding through a tunnel (the cab's car in a bore, `seatOf`), no wind, rain, roof drumming,
   crickets or cicadas play, the masking floor is the stillest air's, and the bore's reverb rings round the

@@ -59,4 +59,3 @@ limits, and where to tune every part, are in [Known limits and tuning](limits.md
 - **A train's crash is the truck's body on steel** (`TRAIN_BODY`, `STEEL` in `src/audio/rail.ts`)
   until a train's own is judged by ear; a crash's mass is held to 30 Panda masses, so 108 t plays
   as a laden truck.
-- **H in a cab sounds only the high tone**; the low one plays only in an AI train's alarm.

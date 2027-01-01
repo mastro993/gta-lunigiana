@@ -30,6 +30,7 @@ import {
   railsQuiet,
 } from "../../synth/rail.ts"
 import { residentAround } from "../../testing.ts"
+import type { Heard } from "../../types.ts"
 import { seatOf } from "../index.ts"
 import { CAPS, echoes, ENGINE, type Level, LEVELS, MOST_DB, OWN_TRAIN_DB } from "../levels.ts"
 import { rollingOf } from "../rail.ts"
@@ -389,18 +390,30 @@ test("from its cab the player's own train idles about as loud as a car's own eng
   assert.ok(gainToDb(full.at.gain) > packIdle + 6 && full.at.cutoff <= 1200)
 })
 
-test("H in a train's cab holds its horn, through the cab; an AI train's whistle 20 m away plays at its cap and echoes", () => {
+test("H in a train's cab holds its horn's high tone and N the low one, one at a time and as loud, through the cab; an AI train's whistle 20 m away plays at its cap and echoes", () => {
   const t = train(1, OPEN, {}, true),
     cab = beside(OPEN - 2.5, 0)
   const director = rig()
-  director.hear({ ...world(cab, { trains: [t] }, 1), horn: true })
-  const horn = director.held().get("trainHorn:1")
+  /** The horns held with the keys as given, in the cab or on foot beside it. */
+  const horns = (keys: Partial<Pick<Heard, "horn" | "lowHorn">>, aboard = true) => {
+    director.hear(
+      aboard
+        ? world(cab, { trains: [t], ...keys }, 1)
+        : world(cab, { trains: [train(1, OPEN)], ...keys }),
+    )
+    return [...director.held().values()].filter(({ sound }) => sound.kind === "trainHorn")
+  }
+  const [horn, ...others] = horns({ horn: true })
   assert.ok(horn !== undefined && horn.at.cutoff <= 1200 && horn.at.gain > 1)
-  director.hear(world(cab, { trains: [t] }, 1))
-  assert.equal(director.held().has("trainHorn:1"), false)
-  // On foot H sounds no train's horn.
-  director.hear({ ...world(cab, { trains: [train(1, OPEN)] }), horn: true })
-  assert.equal(director.held().has("trainHorn:1"), false)
+  assert.deepEqual([horn.sound, others], [{ kind: "trainHorn", tone: "high" }, []])
+  assert.deepEqual(horns({ lowHorn: true }), [
+    { sound: { kind: "trainHorn", tone: "low" }, at: horn.at },
+  ])
+  // Both held: the lever stands at one of them.
+  assert.deepEqual(horns({ horn: true, lowHorn: true }), [horn])
+  assert.deepEqual(horns({}), [])
+  // On foot neither sounds a train's horn.
+  assert.deepEqual(horns({ horn: true, lowHorn: true }, false), [])
 
   const at = away(MEADOW, 20)
   const ai = rig()
@@ -489,7 +502,7 @@ test("riding through a tunnel no wind, rain or crickets play, the cab's horn rin
   const wheels = (ridden: typeof bore) => gainToDb(ridden.held.get("rails:1")!.at.gain)
   assert.ok(Math.abs(wheels(bore) - wheels(open)) < 0.5, `${wheels(bore)} ${wheels(open)}`)
   // The bore's tail comes back through the cab, as a street's would; none in the open.
-  const horn = (ridden: typeof bore) => ridden.held.get("trainHorn:1")!.at.wet
+  const horn = (ridden: typeof bore) => ridden.held.get("trainHorn:1:high")!.at.wet
   assert.ok(bore.bore === 1 && horn(bore) > 0.25, `${horn(bore)}`)
   assert.ok(open.bore === 0 && horn(open) === 0, `${horn(open)}`)
 })

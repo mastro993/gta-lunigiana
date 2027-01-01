@@ -13,8 +13,9 @@
    at the start of each step.
 3. Systems read `Input`: `move` for walking, `driveOf` for driving, `held` for sprint, handbrake and
    guard; `pressed` (once per press) for the action, grab, insult, turn, punch and heavy-punch
-   controls (the turn ones through `TurnView`). No sim system reads `horn`: only the audio schedule
-   does. `PlayerView` says when the device used last is a gamepad (`gamepad`), for the HUD's prompts.
+   controls (the turn ones through `TurnView`). No sim system reads `horn` or `lowHorn`: only the
+   audio schedule does. `PlayerView` says when the device used last is a gamepad (`gamepad`), for the
+   HUD's prompts.
 
 `src/sim/controls.ts` is the only list of the controls and their bindings. Tests and replays use the
 same path: `scripted` (`src/sim/testing-controls.ts`) merges the devices' scripted timelines in place
@@ -166,7 +167,7 @@ every train car by car (its power packs' revs and load from `trainRevs`, its bra
 which cars stand in a tunnel), the `LevelCrossings` (whose bells ring, by
 `crossingAt`), the `Impact`, `Skid`, `Honk`, `Cry`, `Lightning`, `Explosion`, `Whistle` and
 `MeleeSound` events (a
-hit with a train in it rewritten as bodies the director knows, `railImpact`), the horn control, the
+hit with a train in it rewritten as bodies the director knows, `railImpact`), the horn controls, the
 view's yaw as drawn (the `DrawnView` service, the camera's swing a frame behind: the stereo image
 turns with the screen), the game clock (the Rome day, the time of day
 and the sun's elevation, `skyAt`), a copy of the `Weather` and what the `Rivers` carry

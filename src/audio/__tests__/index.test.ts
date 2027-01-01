@@ -111,7 +111,7 @@ const staged = (
   return { spawn, body }
 }
 
-test("hear: the player on foot, then at the wheel of a running car with the horn held, and a pedestrian nearby", () => {
+test("hear: the player on foot, then at the wheel of a running car with the horn held, then a train's low one, and a pedestrian nearby", () => {
   const lane = laneOf(BATTISTI.edge, BATTISTI.forward)
   const side = walkSide(roadOf(BATTISTI.edge))
   const verge = { ...lanePoint(lane, 8, side), angle: 0 }
@@ -122,13 +122,17 @@ test("hear: the player on foot, then at the wheel of a running car with the horn
     { mood: "walk", until: 0, fx: 0, fy: 0 },
   )
   const { run, frames } = listen(
-    [...press(1, "action"), { frame: 3, press: ["horn"] }],
+    [
+      ...press(1, "action"),
+      { frame: 3, press: ["horn"] },
+      { frame: 4, release: ["horn"], press: ["lowHorn"] },
+    ],
     door(ON_BATTISTI),
     { cars: [parkedCar("panda", 0xb8312b, ON_BATTISTI)], peds: [walker] },
   )
-  run(4)
-  assert.equal(frames.length, 4, "one Heard per tick")
-  const [onFoot, , seated, horn] = frames
+  run(5)
+  assert.equal(frames.length, 5, "one Heard per tick")
+  const [onFoot, , seated, horn, low] = frames
   assert.equal(onFoot!.listener.car, undefined)
   assert.ok(
     onFoot!.people.some((p) => p.player && Vec2.distance(p, door(ON_BATTISTI)) < 0.5),
@@ -152,7 +156,15 @@ test("hear: the player on foot, then at the wheel of a running car with the horn
     ),
     "the pedestrian on the verge",
   )
-  assert.deepEqual([onFoot!.horn, seated!.horn, horn!.horn], [false, false, true])
+  assert.deepEqual(
+    [onFoot!, seated!, horn!, low!].map((heard) => [heard.horn, heard.lowHorn]),
+    [
+      [false, false],
+      [false, false],
+      [true, false],
+      [false, true],
+    ],
+  )
 })
 
 test("hear: who each person is and what they do, who walks with whom, the animals, and the cries since the last frame", () => {

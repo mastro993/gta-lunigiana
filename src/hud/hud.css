@@ -713,7 +713,8 @@ html.touch .map-title {
    driving, ◀ ▶ take its place and Gas and Brake the action button's and Run's, the action button
    moving up, and ↺ ↻ go: the view follows the car. The buttons show only in the mode they work in,
    the action button only when there is something to do. A train has no steering: there ◀ ▶ hide
-   (data-vehicle, set by touch.ts), and Gas, Brake, Hand brake and Horn stay. */
+   (data-vehicle, set by touch.ts), its horn's low tone takes their place, and Gas, Brake, Hand brake
+   and Horn stay. */
 #hud-touch {
   position: absolute;
   inset: 0;
@@ -723,6 +724,7 @@ html.touch .map-title {
 #hud-touch[data-mode="driving"] .turn,
 #hud-touch:not([data-mode="driving"]) .driving,
 #hud-touch[data-vehicle="train"] .steer,
+#hud-touch:not([data-vehicle="train"]) .train-only,
 #hud-touch-action:empty {
   display: none;
 }
@@ -879,6 +881,14 @@ html.touch .map-title {
 #hud-touch-horn {
   right: 256px;
   bottom: 96px;
+}
+/* Where ◀ sits in a car, for the thumb a train leaves free. */
+#hud-touch-lowHorn {
+  left: 24px;
+  bottom: 24px;
+  width: 76px;
+  height: 76px;
+  font-size: 12px;
 }
 .pad.turn {
   top: 80px;

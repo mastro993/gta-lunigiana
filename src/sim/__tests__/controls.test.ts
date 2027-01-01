@@ -5,6 +5,7 @@ import { Gamepad, Keyboard, Touch } from "@typeonce/ritmo-browser"
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import {
+  ACTIONS,
   driveOf,
   keyBindings,
   mergeControls,
@@ -141,6 +142,28 @@ test("a gamepad drives as far as its triggers are pulled and its stick is pushed
       { frame: 0, press: ["brake", "steerLeft"] },
     ]),
     { throttle: -1, steer: 1 },
+  )
+})
+
+test("the train horn's low tone has a control of its own on each device, one no other action takes", () => {
+  const held = (devices: Parameters<typeof mergeControls>[0]) => {
+    const { actions, vectors } = mergeControls(devices).snapshot()
+    assert.deepEqual(vectors.move, Vec2.zero)
+    return ACTIONS.filter((action) => actions[action].held)
+  }
+  const keyboard = Keyboard.scripted(keyBindings, [{ frame: 0, press: ["lowHorn"] }]),
+    gamepad = Gamepad.scripted(padBindings, [{ frame: 0, press: ["rightStick"] }]),
+    touch = Touch.scripted(touchNames, [{ frame: 0, press: ["lowHorn"] }])
+  for (const device of [{ keyboard }, { gamepad }, { touch }])
+    assert.deepEqual(held(device), ["lowHorn"])
+  const keys = Object.entries(keyBindings).flatMap(([action, bound]) =>
+    Array.isArray(bound) ? bound.map((key) => [action, JSON.stringify(key)] as const) : [],
+  )
+  const low = keys.filter(([action]) => action === "lowHorn").map(([, key]) => key)
+  assert.ok(low.length > 0)
+  assert.deepEqual(
+    keys.filter(([action, key]) => action !== "lowHorn" && low.includes(key)),
+    [],
   )
 })
 

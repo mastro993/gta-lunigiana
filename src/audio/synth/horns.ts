@@ -12,13 +12,23 @@
  * - Train horns: EN 15153-2's pair, 660 Hz high and 370 Hz low, sounded one at a time (both at
  *   once is the dissonant emergency chord), each a pneumatic horn rising out of a droop over its
  *   slower attack, voiced broadly at 1.2 kHz (horns peak in the 500 Hz–2.5 kHz octaves). The
- *   player's H holds the high tone; an AI train gives one moderately long high blast (RFI's signal
- *   rules, art. 5) or, at something on the track, the alarm: short blasts, high and low in turn.
+ *   player's H holds the high tone and N the low one; an AI train gives one moderately long high
+ *   blast (RFI's signal rules, art. 5) or, at something on the track, the alarm: short blasts, high
+ *   and low in turn.
  *
  * @module audio/synth/horns
  */
 import type { VehicleModel } from "../../sim/vehicles.ts"
-import type { Continuous, Kit, OneShot, Shot, VoiceFactory } from "../types.ts"
+import type {
+  Continuous,
+  Kit,
+  OneShot,
+  Shot,
+  TrainTone,
+  Voice,
+  VoiceFactory,
+  VoiceIo,
+} from "../types.ts"
 import { builtOnFirst, fadeOut, glide } from "./graph.ts"
 
 /** One model's horn. */
@@ -197,7 +207,7 @@ const TRAIN_HORN = {
     jitter: 0,
     gain: 0.21,
   },
-} as const satisfies Record<"high" | "low", HornSpec>
+} as const satisfies Record<TrainTone, HornSpec>
 /** An AI train's blasts: the moderately long one (RFI art. 5: "un fischio prolungato moderatamente", 1–2 s), s; the alarm's (art. 7: more than three short), each and the gap after it, s: over in 1.6 s, before the driver sounds it again 2 s on. */
 const LONG_BLAST = [1.2, 1.8] as const,
   ALARM = { blasts: 4, held: 0.3, gap: 0.1 } as const
@@ -266,10 +276,9 @@ const press = (horn: HornGraph, spec: HornSpec, t: number): void => {
   horn.gate.gain.setTargetAtTime(spec.gain, t, spec.attack / 2)
 }
 
-/** A held horn: sounds from its first update until stopped. */
-export const horn = builtOnFirst<Extract<Continuous, { readonly kind: "horn" }>>((io, first) => {
-  const spec: HornSpec = HORNS[first.model],
-    graph = hornGraph(io.ctx, io.out, io.kit, spec, io.cents, 0)
+/** A held horn's voice: sounds from its first update until stopped. */
+const heldHorn = (io: VoiceIo, spec: HornSpec): Voice<unknown> => {
+  const graph = hornGraph(io.ctx, io.out, io.kit, spec, io.cents, 0)
   let pressed = false
   return {
     update: (_, now) => {
@@ -278,7 +287,17 @@ export const horn = builtOnFirst<Extract<Continuous, { readonly kind: "horn" }>>
     },
     stop: (now) => fadeOut(graph.gate, graph.sources, now, spec.release / 3),
   }
-})
+}
+
+/** A vehicle's horn held down. */
+export const horn = builtOnFirst<Extract<Continuous, { readonly kind: "horn" }>>((io, { model }) =>
+  heldHorn(io, HORNS[model]),
+)
+
+/** A train's horn held from its cab, at one of its tones. */
+export const trainHorn = builtOnFirst<Extract<Continuous, { readonly kind: "trainHorn" }>>(
+  (io, { tone }) => heldHorn(io, TRAIN_HORN[tone]),
+)
 
 /** An AI driver's honk: one long press or two short ones. */
 export const honk: Shot<Extract<OneShot, { readonly kind: "honk" }>> = {
@@ -306,29 +325,13 @@ export const honk: Shot<Extract<OneShot, { readonly kind: "honk" }>> = {
 export const trainBlasts = (
   urgent: boolean,
   random: () => number = Math.random,
-): ReadonlyArray<{ readonly tone: "high" | "low"; readonly held: number }> =>
+): ReadonlyArray<{ readonly tone: TrainTone; readonly held: number }> =>
   urgent
     ? Array.from({ length: ALARM.blasts }, (_, i) => ({
         tone: i % 2 === 0 ? "high" : "low",
         held: ALARM.held,
       }))
     : [{ tone: "high", held: LONG_BLAST[0] + (LONG_BLAST[1] - LONG_BLAST[0]) * random() }]
-
-/** A train's horn held from its cab: the high tone, sounding from its first update until stopped. */
-export const trainHorn: VoiceFactory<Extract<Continuous, { readonly kind: "trainHorn" }>> = (
-  io,
-) => {
-  const spec: HornSpec = TRAIN_HORN.high,
-    graph = hornGraph(io.ctx, io.out, io.kit, spec, io.cents, 0)
-  let pressed = false
-  return {
-    update: (_, now) => {
-      if (!pressed) press(graph, spec, now)
-      pressed = true
-    },
-    stop: (now) => fadeOut(graph.gate, graph.sources, now, spec.release / 3),
-  }
-}
 
 /** An AI train's horn: one moderately long high blast, or the alarm. */
 export const trainHonk: Shot<Extract<OneShot, { readonly kind: "trainHonk" }>> = {
