@@ -20,8 +20,8 @@ export const K_SPOT = 4
 const FADE = 0.35
 /**
  * A headlight beam: candela at full night (r186 lights are physical: decay 2 gives ≈ 2 lx on the
- * road 10 m ahead), reach, cone half-angle and penumbra; from `ahead` m in front of the centre of
- * mass and `rise` m above it, aimed `reach` m ahead and `drop` m down.
+ * road 10 m ahead), reach, cone half-angle and penumbra; aimed `reach` m ahead of where it starts and
+ * `drop` m down, along the car's own pitch, so the pool on the road is the same on every slope.
  */
 const HEAD = {
   candela: 300,
@@ -29,13 +29,13 @@ const HEAD = {
   angle: 0.5,
   penumbra: 0.6,
   decay: 2,
-  ahead: 2,
-  rise: 0.25,
-  reach: 14,
-  drop: 1.6,
+  reach: 12,
+  drop: 1.85,
 } as const
 /** A headlight's intensity at full night, fully faded in, cd: its lamp beam's brightness is its light's share of it. */
 export const FULL_CANDELA = HEAD.candela
+/** Numbers in a beam's pose: x, y, z, angle and pitch. */
+const POSE = 5
 /** Cars within `add` m of the focus get a free beam; a lit car keeps it within `keep` m. */
 const CAR_RANGE = { add: 80, keep: 110 } as const
 /** Longest frame step faded, s. */
@@ -97,13 +97,18 @@ export class SlotPool {
   }
 }
 
-/** A car as the pool needs it: its id, centre of mass (map x, y; render y as z), heading (rad CCW from east), and whether the player drives it. */
+/**
+ * A car or train as the pool needs it: its id, where its beam starts (map x, y; render y as z), its heading (rad CCW from east)
+ * and pitch (rad, nose up), and whether the player drives it. A light casts no shadow and shines on its own car too, so it starts
+ * where it lights none of the body (`vehicleBeam` in render/vehicle-lamps, `beamOf` in render/train).
+ */
 export interface LitCar {
   readonly id: number
   readonly x: number
   readonly y: number
   readonly z: number
   readonly angle: number
+  readonly pitch: number
   readonly driven: boolean
 }
 
@@ -113,8 +118,8 @@ export class NightLights {
   readonly spots: ReadonlyArray<SpotLight>
   private readonly driven = new SlotPool(1)
   private readonly traffic = new SlotPool(K_SPOT - 1)
-  /** Last pose (x, y, z, angle) of what each spot follows, so a beam fades out in place when its car is gone. */
-  private readonly poses = new Float64Array(K_SPOT * 4)
+  /** Last pose (x, y, z, angle, pitch) of what each spot follows, so a beam fades out in place when its car is gone. */
+  private readonly poses = new Float64Array(K_SPOT * POSE)
   private readonly cars = new Map<number, LitCar>()
   private readonly ranked: Array<Candidate> = []
   private last = Number.NaN
@@ -170,16 +175,19 @@ export class NightLights {
       const id = pool.ids[slot]!,
         car = id < 0 ? undefined : this.cars.get(id),
         p = this.poses,
-        o = s * 4
-      if (car !== undefined) [p[o], p[o + 1], p[o + 2], p[o + 3]] = [car.x, car.y, car.z, car.angle]
+        o = s * POSE
+      if (car !== undefined) p.set([car.x, car.y, car.z, car.angle, car.pitch], o)
       const x = p[o]!,
         y = p[o + 1]!,
         z = p[o + 2]!,
-        c = Math.cos(p[o + 3]!),
-        sn = Math.sin(p[o + 3]!)
+        angle = p[o + 3]!,
+        cp = Math.cos(p[o + 4]!),
+        sp = Math.sin(p[o + 4]!),
+        flat = cp * HEAD.reach + sp * HEAD.drop,
+        rise = sp * HEAD.reach - cp * HEAD.drop
       const spot = this.spots[s]!
-      spot.position.set(x + c * HEAD.ahead, z + HEAD.rise, -(y + sn * HEAD.ahead))
-      spot.target.position.set(x + c * HEAD.reach, z - HEAD.drop, -(y + sn * HEAD.reach))
+      spot.position.set(x, z, -y)
+      spot.target.position.set(x + Math.cos(angle) * flat, z + rise, -(y + Math.sin(angle) * flat))
       spot.intensity = HEAD.candela * frame.lamps * pool.levels[slot]!
     }
   }

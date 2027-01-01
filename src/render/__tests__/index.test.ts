@@ -375,17 +375,10 @@ test("trains: the player's and an AI train shine, the player's beam in the drive
     ).toSorted(([a], [b]) => a - b),
     "the lit trains reach the sky, the player's marked",
   )
-  // The beam is handed 2 m behind the leading nose (the sky's spot stands 2 m ahead of what it is handed), 0.25 m under the lamps.
   const beam = beams.find((b) => b.id === mine)!,
     nose = pointAt(line, mid)
-  assert.ok(
-    Math.hypot(
-      beam.x + Math.cos(beam.angle) * 2 - nose.x,
-      beam.y + Math.sin(beam.angle) * 2 - nose.y,
-    ) < 0.05,
-    "the spot at the leading nose",
-  )
-  assert.ok(Math.abs(beam.z + 0.25 - (yOf(nose.z) + 1.8)) < 0.05, "at the head lamps' height")
+  assert.ok(Math.hypot(beam.x - nose.x, beam.y - nose.y) < 0.05, "the beam from the leading nose")
+  assert.ok(Math.abs(beam.z - (yOf(nose.z) + 1.8)) < 0.05, "at the head lamps' height")
   assert.ok(
     trains.get(mine)!.cars.every((car) => shownProxy(car) !== undefined),
     "the driven train's x-ray",

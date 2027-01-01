@@ -107,6 +107,7 @@ test("night lights: a fixed set made once, never added, removed or hidden, dark 
     y: y + 3 * i,
     z: 0,
     angle: i,
+    pitch: 0,
     driven: i === 4,
   }))
   for (let f = 0; f < 120; f++) lights.update({ ...NOON, now: f / 60 }, focus, cars)
@@ -124,14 +125,15 @@ test("night lights: the first beam follows the player's car", () => {
     lights = new NightLights(scene)
   const { x, y } = MAP.spawns.player,
     focus = new Vector3(x, 0, -y)
-  const car: LitCar = { id: 9, x, y, z: 120, angle: Math.PI / 2, driven: true }
+  const car: LitCar = { id: 9, x, y, z: 120, angle: Math.PI / 2, pitch: 0, driven: true }
   for (let f = 0; f <= 30; f++) lights.update({ ...NIGHT, now: f / 60 }, focus, [car])
   const beam = lights.spots[0]!
   assert.ok(beam.intensity > 0, "on, faded in")
-  near(beam.position.x, x, "ahead of the car (it faces north)")
+  assert.deepEqual(beam.position.toArray(), [x, 120, -y], "where the car says its beam starts")
+  near(beam.target.position.x, x, "aimed the way it faces, north")
   assert.ok(
-    -beam.position.z > y + 1 && beam.target.position.y < car.z,
-    "in front of it, aimed down the road",
+    -beam.target.position.z > y + 1 && beam.target.position.y < car.z,
+    "ahead and down the road",
   )
   for (const spot of lights.spots.slice(1))
     assert.equal(spot.intensity, 0, "no traffic: the other beams stay dark")

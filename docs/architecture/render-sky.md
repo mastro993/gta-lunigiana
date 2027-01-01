@@ -109,6 +109,16 @@ counts are in every lit program's key, so changing one would recompile everythin
 hitch. An unused light has intensity 0; none casts shadows; a light hands over to another car only
 after fading out over 0.35 s.
 
+**Where a beam starts** (`vehicleBeam` in `vehicle-lamps.ts`): 2 m ahead of the centre of mass and
+0.25 m over it, or 0.1 m off the nose of a vehicle that reaches further; a train's at its leading
+nose, at its head lamps' height (`beamOf` in `train.ts`). A light that casts no shadow shines on its
+own car too: one inside the body burns a white disc on any outer face ahead of it and below it, as on
+the van's stepped-down bonnet. The truck and the bus keep the 2 m, which is inside them: their flat
+fronts stand taller than the light, and off the nose it would push the bus's pool 3.5 m up the road.
+`own-beam.test.ts` holds what each body takes from its own beam under 10 lx.
+- The beam pitches with the body, its start and its aim, so the pool lies on a slope as on the flat.
+  Held level, it came down near the road on a climb, and out of a car's bonnet on a steep way down.
+
 #### The lamp field
 
 **The lamp field** (`lamp-field.ts` fills it, `lamp-light.ts` holds its textures and GLSL): every

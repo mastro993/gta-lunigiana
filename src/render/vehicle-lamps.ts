@@ -3,11 +3,11 @@
  * (`LAMP_ROLE`), and what they show each frame. A running vehicle (traffic, the player's car, its engine alive) lights its head
  * and tail lamps at night, its brake lamps while the throttle is against its motion (`brakeLampOf`), and a traffic car blinks
  * its indicators toward the turn it takes at the junction ahead until it has turned (`signalOf`). The materials are in
- * `sky/glow.ts`, all one program.
+ * `sky/glow.ts`, all one program. `vehicleBeam` says where its headlight beam starts.
  *
  * @module render/vehicle-lamps
  */
-import { BoxGeometry, type BufferGeometry, Float32BufferAttribute } from "three"
+import { BoxGeometry, type BufferGeometry, Float32BufferAttribute, type Object3D } from "three"
 
 import { wrapAngle } from "../sim/body.ts"
 import { brakePedal } from "../sim/drivetrain.ts"
@@ -248,6 +248,38 @@ export const lampsOf = (model: VehicleModel): BufferGeometry => {
   let geometry = lampGeometry.get(model)
   if (geometry === undefined) lampGeometry.set(model, (geometry = merge(lampPieces(model))))
   return geometry
+}
+
+/**
+ * Where a headlight beam starts in its vehicle's frame: `ahead` m in front of the centre of mass, or `clear` m off the nose of a
+ * vehicle that reaches further, and `rise` m over the centre of mass.
+ */
+const BEAM = { ahead: 2, clear: 0.1, rise: 0.25 } as const
+/** The models with a flat cab front taller than their light: the light stays `ahead` m in front inside them, and lights no outer face of theirs from close by. */
+const FLAT_FRONTED: ReadonlySet<VehicleModel> = new Set(["truck", "bus"])
+
+/**
+ * Where a vehicle's headlight beam starts as its `node` stands, `LitCar` style (sky/night-lights). The light casts no shadow, so
+ * one inside the body burns a white disc on any outer face ahead of it and below it, as on the van's stepped-down bonnet: it
+ * starts off the nose, but for the flat-fronted models. It tilts with the body: held level, it came down near the road climbing and out
+ * of a car's bonnet going down.
+ */
+export const vehicleBeam = ({
+  model,
+  position,
+  rotation: { y: angle, z: pitch },
+}: Pick<Object3D, "position" | "rotation"> & { readonly model: VehicleModel }) => {
+  const ahead = FLAT_FRONTED.has(model)
+      ? BEAM.ahead
+      : Math.max(BEAM.ahead, VEHICLES[model].length / 2 + BEAM.clear),
+    flat = Math.cos(pitch) * ahead - Math.sin(pitch) * BEAM.rise
+  return {
+    x: position.x + Math.cos(angle) * flat,
+    y: -position.z + Math.sin(angle) * flat,
+    z: position.y + Math.sin(pitch) * ahead + Math.cos(pitch) * BEAM.rise,
+    angle,
+    pitch,
+  }
 }
 
 /** Whether a node is a junction a driver signals at: three traffic edges or more meet there (not a bend in one road). */

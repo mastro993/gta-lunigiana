@@ -146,12 +146,13 @@ export class TrainNode extends Group {
     for (const car of this.cars) car.showXray(on)
   }
 
-  /** The point `back` m behind the leading nose on the lead car's axis as placed (its heading, then its pitch): map x and y, the rail head's render y there, and the heading. */
+  /** The point `back` m behind the leading nose on the lead car's axis as placed (its heading, then its pitch): map x and y, the rail head's render y there, the heading and the pitch. */
   behindNose(back: number): {
     readonly x: number
     readonly y: number
     readonly z: number
     readonly angle: number
+    readonly pitch: number
   } {
     const lead = this.cars[0]!,
       { y: angle, z: pitch } = lead.rotation,
@@ -162,6 +163,7 @@ export class TrainNode extends Group {
       y: -lead.position.z + Math.sin(angle) * flat,
       z: lead.position.y + Math.sin(pitch) * ahead,
       angle,
+      pitch,
     }
   }
 
@@ -171,13 +173,10 @@ export class TrainNode extends Group {
   }
 }
 
-/**
- * Where the sky host's headlight beam starts for a train with its lamps on, `LitCar` style: `HEAD.ahead` (2 m) behind the
- * leading nose, so the spot stands at the nose, and `HEAD.rise` (0.25 m) under the head lamps (sky/night-lights.ts).
- */
+/** Where a train's headlight beam starts, `LitCar` style (sky/night-lights): its leading nose, at the head lamps' height. */
 export const beamOf = (node: TrainNode) => {
-  const at = node.behindNose(2)
-  return { x: at.x, y: at.y, z: at.z + LIVERIES[node.model].headLamps - 0.25, angle: at.angle }
+  const at = node.behindNose(0)
+  return { ...at, z: at.z + LIVERIES[node.model].headLamps }
 }
 
 /** A train's cars `alpha` of the way through the last step: its s blended `prev` → `s`, then the cars placed on the track from it. */
