@@ -1,7 +1,7 @@
 /**
  * Shards: small pieces thrown through the air that arc down under gravity onto the ground they come
- * down on, lie there for a time or are gone at once (a crash's sparks and glass, `render/crash-debris`;
- * a splash's drops, `render/wakes`). Each kind is one `Pool` whose oldest piece gives way to a new one
+ * down on, bounce or not, and lie there for a time or are gone at once (a crash's sparks and glass,
+ * `render/crash-debris`; a splash's drops, `render/wakes`; a blast's sparks, car parts and clods of earth, `render/blasts`). Each kind is one `Pool` whose oldest piece gives way to a new one
  * when it is full, and every piece moves by sim time. Host state for the page's life.
  *
  * @module render/shards
@@ -29,6 +29,8 @@ export interface Flight {
   readonly speed: Range
   readonly climb: Range
   readonly spread: number
+  /** Times it bounces before it lies, each throwing it up with `BOUNCE.up` of the speed it came down with; without, none. */
+  readonly bounces?: number
   /** Most time in the air (sim s): a spark burns out; without, it flies till it lands. */
   readonly life?: Range
   /** Time lying where it lands (sim s), shrinking away over its last `SHRINK`; 0: gone as it lands. */
@@ -45,6 +47,8 @@ const SHRINK = 0.5
 /** How far over the ground a lying shard is drawn, m: clear of the ground's own faces. */
 const LIFT = 0.04
 const GRAVITY = 9.81
+/** Share of its speed a shard keeps along the ground at each bounce, and of its fall it is thrown back up with. */
+const BOUNCE = { along: 0.55, up: 0.4 } as const
 /**
  * Times a shard's landing is found, each on the ground found where the time before came down: the
  * ground under a long throw is a slope's or a road ribbon's, not the contact's, and a shard lying on
@@ -55,8 +59,8 @@ const LANDINGS = 3
 /** The ground under three-space (x, z): its three y. */
 export type Ground = (x: number, z: number) => number
 
-/** Floats per shard: launch point (three space), velocity (m/s), birth and life (sim s), size (m), spin axis, angle and rate, floor (three y), landing and lying times (s). */
-const STRIDE = 17
+/** Floats per shard: launch point (three space), velocity (m/s), birth and life (sim s), size (m), spin axis, angle and rate, floor where it first lands (three y), landing and lying times (s), when it stops (s: its last bounce over), and the ground's rise from the landing per metre it bounces on. */
+const STRIDE = 19
 const F = { born: 6 } as const
 
 const matrix = new Matrix4(),
@@ -93,7 +97,8 @@ export class Shards {
   /**
    * `count` shards from (x, y, z) in three space at sim time `born` (s), each coming down on
    * `ground` where it lands (never over its launch), aimed along map heading `aim` (rad; undefined:
-   * every way round), shard i tinted `tints[i % tints.length]` (sRGB hex) when the flight has no ramp.
+   * every way round), shard i tinted `tints[i % tints.length]` (sRGB hex) when the flight has no ramp,
+   * thrown `force` times as fast as the flight says.
    */
   add(
     count: number,
@@ -104,15 +109,18 @@ export class Shards {
     aim: number | undefined,
     born: number,
     tints: ReadonlyArray<number> = [],
+    force = 1,
   ): void {
     const r = this.random,
       flight = this.flight,
-      foot = Math.min(ground(x, z), y)
+      foot = Math.min(ground(x, z), y),
+      bounces = flight.bounces ?? 0
+    this.pieces.makeRoom(count)
     for (let n = 0; n < count; n++) {
       const i = this.pieces.take()
       const heading = aim === undefined ? r() * 2 * Math.PI : aim + (2 * r() - 1) * flight.spread,
         climb = between(r, flight.climb),
-        speed = between(r, flight.speed)
+        speed = between(r, flight.speed) * force
       const flat = Math.cos(climb) * speed,
         vx = Math.cos(heading) * flat,
         vy = Math.sin(climb) * speed,
@@ -128,6 +136,21 @@ export class Shards {
         floor = Math.min(ground(x + vx * t, z + vz * t), y)
       }
       const lands = fly(floor)
+      // The bounces follow the ground from where it lands to where it stops, as down a hillside.
+      let stops = lands,
+        run = 0,
+        rise = BOUNCE.up * (GRAVITY * lands - vy),
+        kept = BOUNCE.along
+      for (let b = 0; b < bounces; b++, rise *= BOUNCE.up, kept *= BOUNCE.along) {
+        const hop = (2 * rise) / GRAVITY
+        stops += hop
+        run += kept * hop
+      }
+      const end = lands + run,
+        lean =
+          run * flat > 0
+            ? Math.min(0, ground(x + vx * end, z + vz * end) - floor) / (run * flat)
+            : 0
       this.pieces.data.set(
         [
           x,
@@ -137,7 +160,7 @@ export class Shards {
           vy,
           vz,
           born,
-          flight.life === undefined ? lands + lie : Math.min(between(r, flight.life), lands + lie),
+          flight.life === undefined ? stops + lie : Math.min(between(r, flight.life), stops + lie),
           between(r, flight.size),
           across * Math.cos(round),
           tilt,
@@ -147,6 +170,8 @@ export class Shards {
           floor,
           lands,
           lie,
+          stops,
+          lean,
         ],
         i * STRIDE,
       )
@@ -155,7 +180,7 @@ export class Shards {
     }
   }
 
-  /** Moves every shard to sim time `now` (s): flying and falling, then lying flat where it landed; burnt out, landed with no time to lie, or done lying, it goes. */
+  /** Moves every shard to sim time `now` (s): flying, falling and bouncing, then lying flat where it stopped; burnt out, landed with no time to lie, or done lying, it goes. */
   update(now: number): void {
     if (this.pieces.idle) return
     const { mesh, data: p } = this.pieces,
@@ -165,8 +190,9 @@ export class Shards {
         age = Math.max(0, now - p[o + 6]!),
         life = p[o + 7]!,
         lands = p[o + 15]!,
-        lie = p[o + 16]!
-      if (age >= life || (age >= lands && lie === 0)) {
+        lie = p[o + 16]!,
+        stops = p[o + 17]!
+      if (age >= life || (age >= stops && lie === 0)) {
         this.pieces.drop(i)
         continue
       }
@@ -177,8 +203,9 @@ export class Shards {
         Math.max(p[o + 14]!, p[o + 1]! + p[o + 4]! * t - (GRAVITY * t * t) / 2),
         p[o + 2]! + p[o + 5]! * t,
       )
+      if (age > lands && stops > lands) this.bounce(o, Math.min(age, stops) - lands)
       let s: number
-      if (age < lands) {
+      if (age < stops) {
         turn.setFromAxisAngle(
           axis.set(p[o + 9]!, p[o + 10]!, p[o + 11]),
           p[o + 12]! + p[o + 13]! * age,
@@ -197,5 +224,29 @@ export class Shards {
       i++
     }
     this.pieces.upload()
+  }
+
+  /** Moves `at`, where the shard whose floats start at `o` landed, on through its bounces to `t` s after the landing. */
+  private bounce(o: number, t: number): void {
+    const p = this.pieces.data,
+      vx = p[o + 3]!,
+      vz = p[o + 5]!
+    let left = t,
+      run = 0,
+      rise = BOUNCE.up * (GRAVITY * p[o + 15]! - p[o + 4]!),
+      kept = BOUNCE.along
+    for (let b = this.flight.bounces ?? 0; b > 0; b--, rise *= BOUNCE.up, kept *= BOUNCE.along) {
+      const hop = (2 * rise) / GRAVITY,
+        on = Math.min(left, hop)
+      run += kept * on
+      left -= on
+      if (on < hop) {
+        at.y += rise * on - (GRAVITY * on * on) / 2
+        break
+      }
+    }
+    at.x += vx * run
+    at.z += vz * run
+    at.y += p[o + 18]! * Math.hypot(vx, vz) * run
   }
 }

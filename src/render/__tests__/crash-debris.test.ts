@@ -305,7 +305,7 @@ test("what a hit throws, by what it struck: a house sparks and gives off dust in
 
 test("DrawEffects throws a crash's debris at the drawn moment, and holds it still while the sim stands still", () => {
   const group = new Group(),
-    effects = makeEffects(group, { reduced: () => false }),
+    effects = makeEffects(group, { reduced: () => false, yaw: () => 0 }),
     { people, vehicles } = makeRegistries(group)
   const made = makeRuntime({
     seed: 1,

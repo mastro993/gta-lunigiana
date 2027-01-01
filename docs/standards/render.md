@@ -63,6 +63,12 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
     broadleaf.
   - **Ragged borders** (2027-01-01, on every preset): two land covers meet along a ragged line, up
     to 1 m either side of their cells' edge; stripes, terraces, wet sand and bare rock keep theirs.
+  - **Explosions** (2027-01-01): as in the reel the user chose, in low-poly layers: a flash gone in
+    0.1 s, about a second of lumpy fire that cools from pale yellow to red cracks in soot, a shock
+    wave and a ring of dust over the ground, earth shot up in streams, burning bits trailing smoke,
+    sparks that bounce, smoke that stays the longest, and a crater and a few small fires left behind;
+    no two look alike;
+    the camera shakes, but not under reduced motion.
   - **Graphics presets** (2026-12-14, [the spec](../specs/graphics-quality.md)): Low, Medium, High
     and Ultra presets and a switch per effect in Settings, Medium at a touch screen's first launch
     and High elsewhere, never lowered by the game itself. The effects by level:
@@ -131,9 +137,9 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   only by colour and intensity, never added, removed or hidden, nor its `castShadow` toggled: the
   light counts are part of every lit program's key, so a change recompiles every program at once.
 - **Draw order**: a transparent object takes its `renderOrder` from `DRAW_ORDER` in
-  `src/render/order.ts` (blob shadows 0, tyre marks and wakes 1, smoke (the chimneys' too)
-  and dust, the falling leaves and the x-ray 2, a wreck's flames and a blast's flash and the birds 3, a blast's
-  fireball and embers and a crash's sparks 4, bolts 5, rain and snow 6, the lamp beams and the fireflies 7;
+  `src/render/order.ts` (blob shadows 0, tyre marks, wakes and craters 1, smoke (the chimneys' too),
+  a blast's billows and dust, the falling leaves and the x-ray 2, a wreck's flames and a blast's
+  small fires and the birds 3, a blast's and a crash's sparks 4, bolts 5, rain and snow 6, the lamp beams and the fireflies 7;
   [Shader warm-up and draw order](../architecture/render-surface.md#shader-warm-up-and-draw-order)): three otherwise sorts
   transparents by distance, and their order flips as the camera moves.
 - **Performance**: measure in the browser ([playtest.md](playtest.md)) and update

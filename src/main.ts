@@ -59,7 +59,7 @@ import {
   Trains,
   Vehicles,
 } from "./render/index.ts"
-import { PixelView, viewHeightFor, WIDEST_VIEW } from "./render/pipeline.ts"
+import { PixelView, viewAxes, viewHeightFor, WIDEST_VIEW } from "./render/pipeline.ts"
 import { SeeThrough } from "./render/sightline.ts"
 import { DETAIL_UNIFORMS } from "./render/sky/detail.ts"
 import { SkyHost } from "./render/sky/host.ts"
@@ -224,7 +224,7 @@ const controls = mergeControls({
 const renderClock = { alpha: 0 }
 const { people, animals, vehicles, trains } = makeRegistries(scene)
 // The ambient life's fireflies glow steadily for a player who asks for less motion.
-const effects = makeEffects(scene, { reduced: () => reduceMotion.matches })
+const effects = makeEffects(scene, { reduced: () => reduceMotion.matches, yaw: () => view.yaw })
 // The blob shadows under the actors, drawn while the graphics settings' Shadows is Off.
 const blobs = new Blobs(scene, { people, animals, vehicles })
 // The shadows the actors cast in the lamps' and the headlights' light, once the sky host has placed the lights.
@@ -442,6 +442,12 @@ const draw = (
     !camera.placed || reduceMotion.matches,
   )
   view.yaw = swing.yaw
+  // A blast near the player knocks the view, unless they ask for less motion: after the focus is set, so the camera itself never drifts.
+  if (!reduceMotion.matches) {
+    const [across, up] = effects.blasts.shake(x, -y),
+      axes = viewAxes(view.yaw)
+    view.focus.addScaledVector(axes.right, across).addScaledVector(axes.up, up)
+  }
   camera.placed = true
   const zoom = (camera.zoom = viewHeightFor(player.vehicle?.speed, camera.zoom))
   camera.height +=

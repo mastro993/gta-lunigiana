@@ -229,10 +229,10 @@ order.
   world build, an actor, a driven train with its lamps both ways or a crossing lit and dark draws
   is missing from the stand-ins.
 - Transparent objects draw in an explicit `renderOrder` (`DRAW_ORDER` in `src/render/order.ts`),
-  so their order never depends on three's sort by distance: blob shadows 0, tyre marks and wakes 1, smoke
-  (tyres, engines, blasts, chimneys) and a crash's dust, the falling leaves (a crash's
-  too) and the x-ray proxies 2, a wreck's flames and a blast's flash and the birds 3, a blast's fireball and embers and a crash's
-  sparks 4, bolts 5, rain and snow 6, the lamp beams and the fireflies 7. The x-ray proxies and
+  so their order never depends on three's sort by distance: blob shadows 0, tyre marks, wakes
+  and a blast's crater 1, smoke (tyres, engines, chimneys), a blast's billows and a crash's dust, the
+  falling leaves (a crash's too) and the x-ray proxies 2, a wreck's flames and the fires a blast
+  leaves and the birds 3, a blast's and a crash's sparks 4, bolts 5, rain and snow 6, the lamp beams and the fireflies 7. The x-ray proxies and
   the ground cover are opaque, and three draws the opaque list by the same order before the
   transparent one: the proxies after the opaque world, the cover (3) after them, so a tuft never
   lights a proxy. The blob shadows draw in the tyre marks' material and vertex layout, so their
@@ -244,7 +244,8 @@ order.
   `compile` builds hidden meshes too. Nor do the falling leaves, the fireflies, the chimneys'
   smoke and the birds: all wait in the scene from `makeEffects`, the leaves, the chimneys' puffs and the birds in the smoke's
   program and the fireflies' points with their own, whether Ambient life is on or off.
-- 27 programs at "Press any key" (seed 42, 2026-12-30): the water reflections' depth blocks added 1
+- 28 programs at "Press any key" (seed 3, 2027-01-01): the blasts' `weather-billow` added 1 to the
+  27 before it, and 28 held after two blasts in play. 27 before it (seed 42, 2026-12-30): the water reflections' depth blocks added 1
   to the 26 before them, drawn once behind the title card whether the switch is on or off; 27 held
   after the switch went off and on in play and behind the settings. 26 before it (2026-12-20): the
   fireflies' points added 1 to the 25 before them, and the falling leaves none; 26 held with 43
@@ -277,9 +278,9 @@ order.
   16 after a tour of the map's corners, Monte Sagro and Viano at every hour and regime, bolts and a
   night drive): `weather-solid`, `-terrain`, `-cover` (the ground cover's, since 2026-12-19), `-road`, `-water` and `-tree`; `weather-actor` four
   times (people, animals, cars in `vehicleMaterial`, trains, the crossings' arms and blood pools;
-  marks with vertex alpha; instanced smoke and the falling leaves; a blast's instanced debris and a crash's glass); the
+  marks with vertex alpha; instanced smoke and the falling leaves; a blast's instanced debris and a crash's glass); `weather-billow` (a blast's fire, smoke and dust); the
   glow and lamp materials (the vehicle and signal lamps share one); rain and snow; the lamp beams;
   the fireflies' points; the bolts' line material;
-  the fire (a wreck's flames, a blast's flash, fireball and embers, a crash's sparks); the x-ray; two depth programs;
+  the fire (a wreck's flames, a blast's small fires and sparks, a crash's sparks); the x-ray; two depth programs;
   the post pass, the bloom's bright pass and blur, and the present pass. All but the present pass
   write linear colour into a target.

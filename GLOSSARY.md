@@ -854,6 +854,18 @@ _Avoid_: blend, transition, edge alone (the cells', straight)
 One way the terrain draws a cell: a colour, its material code and its floor (stays, paved, leaf litter, undergrowth), as its place in one table (`PAINTS` in `src/render/cover-look.ts`).
 _Avoid_: cover (the map's, which may have several paints), texture
 
+**Billow**:
+One puff of a blast, its look set by its heat: white-hot flash, lumpy fire, red cracks in soot, then smoke; the cold ones are its dust and earth (`src/render/blasts/billows.ts`).
+_Avoid_: puff alone (the tyres', engines' and chimneys' smoke), particle, sprite
+
+**Temper**:
+What sets one blast apart from the next, drawn at random as it goes off: its size, how tall it is, its bursts, how fast its fire cools, its smoke, streams, burning bits and fires (`src/render/blasts/temper.ts`).
+_Avoid_: variant, style, seed
+
+**Crater**:
+The star of burnt earth a blast leaves on the drawn ground, a flat mesh that changes no height (`src/render/blasts/scorch.ts`).
+_Avoid_: scorch mark, decal, hole
+
 **Shine**:
 The graphics switch's glint of a light off a shining surface, in two hard steps (a half glint and a full one): the sun and moon sparkling on the water, street lamps and headlights streaking on wet roads and squares, the sun glinting on a vehicle's body and, by day, in the windows' glass (`src/render/sky/shine.ts`). Every light the lit materials take glints, but the sun and moon on roads and squares, and none is added. Dry paving, people, animals, trains and burnt-out wrecks stay matte.
 _Avoid_: specular in prose, gloss (a material's own amount, `uGloss`), reflection (the water's mirror)

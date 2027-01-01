@@ -82,7 +82,7 @@
     goes through the water, whatever the frame rate, in a pool of 640 flat squares in the smoke's
     program, at the marks' order, pulled towards the camera in depth farther than the water's own
     material is; a splash adds 40 flecks and 72–168 drops. The drops are `Shards`
-    (`src/render/shards.ts`), which the crash debris throws its sparks and glass with. The foam blends
+    (`src/render/shards.ts`), which the crash debris throws its sparks and glass with and the blasts their solid pieces. The foam blends
     as the smoke does, so its opacity covers the mirror share the water writes in the target's alpha,
     and the water's shader knows nothing of it. It keeps whether each body was in the water by entity
     id, forgotten 1 s after it was last fed, so one first seen afloat throws no splash.
@@ -93,7 +93,7 @@
     packed at the front of one `InstancedMesh`, each with its floats in one array and a tint per
     instance. A piece that goes leaves its slot to the last one, and a pool with nothing live now
     or last frame uploads nothing. A full pool takes no new piece, but one told where each piece's
-    birth sits in its floats (the crash debris's, the wakes') lets its oldest give way to the new.
+    birth sits in its floats (the crash debris's, the wakes', the blasts') lets its oldest give way to the new.
   - Damaged engines (`src/render/wrecks.ts`), by the stage of damage
     ([gameplay.md](../gameplay/damage.md#damage)): white smoke from the medium stage (10 puffs a second,
     0.5–0.9 m in radius at their peak, a little bigger than a tyre's 0.4–0.8), black from the severe
@@ -116,27 +116,8 @@
     pass leaves their edges alone. An empty pool uploads nothing. A charred shell gives off only a
     thin dark grey smoke (`PLUMES.burnt`: 4 puffs a second, 0.3–0.5 m, rising 0.6–1 m/s for 2–3 s)
     and no flames.
-  - Blasts (`src/render/blasts.ts`), from the `Explosion` events within 150 m of the player, each
-    started at the drawn moment's sim time: a flash (an unlit icosahedron swelling from 1.2 to 4 m
-    in radius, 2.4 to 8 m across, in 0.12 s, white-hot to yellow, gone by 0.3 s), a fireball of 40
-    unlit octahedra flung out and up at 4–12 m/s (air drag 3/s, rising 4 m/s², 0.7–1.7 m in radius,
-    0.6–1.2 s, white through yellow and orange to red), 30 embers (0.12–0.24 m in radius, 6–14 m/s
-    under gravity, about 1 s), 24 pieces of debris (boxes 0.25–0.6 m long, lit like the cars by
-    the `actor` variant, a third in the body's paint, the rest charred, thrown at 4–11 m/s and
-    spinning, gone when they fall back to the ground or after 2.5 s) and 24 black puffs of its own `Smoke` pool (1.2–2.2 m in radius, rising
-    1.5–2.5 m/s for 3–5 s). A falling piece's ground is where it comes down, found as it is thrown:
-    where it would land on level ground at the wreck's foot, then twice more where it would land on
-    the ground found the pass before, on the level nearest the wreck's (a bridge's deck, then the
-    valley past its edge). Each pass only lowers it, so it is never over the wreck's foot and a bank
-    across a valley does not lift it back up. On a hillside falling away at 50 % every shard lands
-    within 0.35 m of the ground (with the wreck's ground alone some vanished 6 m up in the air); off
-    5 bridges 6.5–24 m over their valleys, 10 blasts each, 2 of the 975 shards that came down
-    vanished over 0.5 m up (514 of 1,205 with the wreck's ground alone). Each layer is one
-    `InstancedMesh` sized for 4 blasts at once, dropping the pieces of any more; the fire draws over
-    the smoke and writes no depth. No light: a light's count is part of every lit program's key, so
-    adding one would recompile them all. All the meshes are in the scene from the first frame, so
-    their programs compile behind the title card. The flash writes no depth, so the outline pass
-    draws the car's edges as faint lines through it for about 0.2 s.
+  - Blasts (`src/render/blasts/`), from the `Explosion` events within 150 m of the player, each
+    started at the drawn moment's sim time ([Blasts](render-blasts.md)).
   - Crash debris (`src/render/crash-debris.ts`, no switch: it completes a look every preset
     draws), from the `Impact` events within the view's reach of the player whose vehicle is
     drawn, each thrown at the drawn moment's sim time. A hit under 7.5 m/s (`CRASH.hard`) throws
@@ -158,7 +139,7 @@
       radius, white-hot through yellow and orange to red, thrown from the contact at the car's
       centre of mass's height at 2.5–7 m/s within 70° of straight back off the wall (every way off
       another vehicle), falling under gravity and gone when they land or after 0.25–0.55 s. They
-      draw with the blasts' fireball (render order 4).
+      draw with the blasts' sparks (render order 4).
     - Glass: a hit of 10 m/s or more (`CRASH.glass`; through a fence or a hedge, the speed breaking
       it cost the car, `broke.lost`, as the damage reads it) bursts the glass of each face struck,
       the front, a side or the rear by the face of the car's box the point is nearest in proportion

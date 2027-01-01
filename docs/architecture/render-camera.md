@@ -21,6 +21,9 @@ The pixel pipeline (`src/render/pipeline.ts`):
   the car's heading does. Measured in headless Chrome (1280×720, dev server, seed 7), driving the
   Carabinieri car round a corner with the view following: 60 fps, no frame over 16.8 ms, at most
   0.017 rad of turn in a frame; out of the car the view landed exactly on its seat.
+- A blast near the player shakes the view: `main.ts` adds the blasts' offset (`Blasts.shake`) to the
+  focus each frame after it is set, so the camera comes back to where it was; not under
+  `prefers-reduced-motion` ([Blasts](render-blasts.md#the-layers)).
 ## The passes
 
 - The scene renders into a low-resolution HalfFloat target about 540 texels tall: the window's

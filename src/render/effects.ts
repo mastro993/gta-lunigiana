@@ -48,13 +48,14 @@ import { VIEW_REACH } from "../sim/view.ts"
 import { FLOW, specificDischarge } from "../sim/water/flow.ts"
 import { waterOver, waterUnder } from "../sim/water/rivers.ts"
 import { AmbientLife } from "./ambient-life/index.ts"
-import { Blasts } from "./blasts.ts"
+import { Blasts } from "./blasts/index.ts"
 import { RenderClock } from "./clock.ts"
 import { Cold, type ColdAir } from "./cold.ts"
 import { type CrashBody, CrashDebris } from "./crash-debris.ts"
 import { makeCrossings } from "./crossings.ts"
-import { drawnY, groundY, yOf } from "./ground.ts"
+import { drawnY, groundY, yOf, zOf } from "./ground.ts"
 import { Marks, TREAD } from "./marks.ts"
+import { viewAxes } from "./pipeline.ts"
 import { People, Vehicles } from "./registries.ts"
 import { Smoke } from "./smoke.ts"
 import { Trails } from "./trails.ts"
@@ -64,9 +65,12 @@ import { PLUMES_AT_ONCE, type WreckState, Wrecks } from "./wrecks.ts"
 /**
  * The map's tyre marks and smoke, the wheels' trails, the footprints, exhaust and breath of the cold, the damaged engines' smoke and flames, the blasts, the crash debris, the
  * level crossings' arms and lights and the ambient life, under `parent` for the page's life: in the scene from the first frame, so their programs
- * compile before play. `reduced` says, each frame, whether the player asks for less motion.
+ * compile before play. `reduced` says, each frame, whether the player asks for less motion, and `yaw` which way the view looks.
  */
-export const makeEffects = (parent: Object3D, { reduced }: { readonly reduced: () => boolean }) => {
+export const makeEffects = (
+  parent: Object3D,
+  { reduced, yaw }: { readonly reduced: () => boolean; readonly yaw: () => number },
+) => {
   // The trails first: their snow tracks share the skid marks' draw order, and three draws a tie in the order the meshes were made,
   // so a skid shows over the track it crosses.
   const trails = new Trails()
@@ -81,6 +85,7 @@ export const makeEffects = (parent: Object3D, { reduced }: { readonly reduced: (
     crashes: new CrashDebris(),
     crossings: makeCrossings(parent),
     life: new AmbientLife(reduced),
+    yaw,
   }
   parent.add(
     effects.trails.tracks.mesh,
@@ -272,7 +277,23 @@ export const DrawEffects = Game.System(
       // Its pieces come down on the ground on the level nearest the wreck's: a bridge's deck, not the river under it.
       const y = yOf(blast.z),
         deck = groundY(blast.x, blast.y, y)
-      blasts.start(blast.x, y, -blast.y, (x, z) => groundY(x, -z, deck), now, node.paint)
+      const wind = windAt(resources.weather.get(), blast.z),
+        foot = zOf(deck)
+      blasts.start(
+        {
+          x: blast.x,
+          y,
+          z: -blast.y,
+          ground: (x, z) => drawnY(x, -z, deck),
+          surface:
+            waterOver(blast.x, blast.y, foot, q) === undefined
+              ? surfaceAt(blast.x, blast.y, foot)
+              : undefined,
+          wind: [wind.x, -wind.y],
+          paint: node.paint,
+        },
+        now,
+      )
     }
     const impacts = events.impacts.all()
     if (at !== undefined && impacts.length > 0) {
@@ -331,7 +352,7 @@ export const DrawEffects = Game.System(
     cold.update(now)
     wakes.update(now)
     wrecks.update(now)
-    blasts.update(now)
+    blasts.update(now, viewAxes(services.effects.yaw()).back)
     crashes.update(now)
     life.update(now)
   },
