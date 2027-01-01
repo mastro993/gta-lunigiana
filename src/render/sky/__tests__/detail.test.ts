@@ -14,14 +14,16 @@ const patched = (variant: (typeof VARIANTS)[number]) => {
   return shader
 }
 
-test("every material code but plain and the leaves has its branch in the pattern, which ends with the leaves'", () => {
+test("every material code but plain, the leaves and the windows' has its branch in the pattern, which ends with the leaves'", () => {
   for (const [name, code] of Object.entries(CODE))
     assert.equal(
       DETAIL_FRAGMENT_PARS.includes(`code == ${code})`) ||
         DETAIL_FRAGMENT_PARS.includes(`code == ${code} `),
-      name !== "plain" && name !== "leaves",
+      name !== "plain" && code < CODE.leaves,
       name,
     )
+  assert.ok(DETAIL_FRAGMENT.includes("vCode < 12.5"), "the windows' codes never reach it")
+  assert.ok(CODE.leaves < 12.5 && CODE.glass > 12.5)
 })
 
 test("the patterns read the face and its place in the world: no clock, no light, and of the view only which texel of the world this is", () => {

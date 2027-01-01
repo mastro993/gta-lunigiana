@@ -93,6 +93,7 @@ export const RURAL = {
   construction: {
     roof: { floors: plaster(PALETTE.concrete) },
     walls: [...plaster(PALETTE.concrete), ...stone(PALETTE.tileWorn)],
-    door: PALETTE.windowGlass,
+    // A hole: no glass is in yet.
+    door: made(CODE.inset, PALETTE.windowGlass),
   },
 } as const satisfies Record<string, Recipe>
