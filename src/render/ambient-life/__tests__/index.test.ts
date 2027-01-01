@@ -90,6 +90,24 @@ test("on a January morning chimneys in view of Monzone Alto and Vinca smoke, and
   }
 })
 
+test("on, swifts fly over Monzone Alto on a June evening; off, no bird shows, turned on again or not, and there is no work for them", (t) => {
+  const life = new AmbientLife(() => false),
+    { birds } = life,
+    evening = at(6, 10, 20.25),
+    calls = (["gather", "frame", "update"] as const).map((name) => t.mock.method(birds, name))
+  play(life, MONZONE_ALTO, evening)
+  assert.deepEqual(
+    calls.map(({ mock }) => mock.callCount()),
+    [0, 0, 0],
+  )
+  assert.ok(birds.meshes.every((mesh) => !mesh.visible && mesh.count === 0))
+  life.show(true)
+  play(life, MONZONE_ALTO, evening, 20)
+  assert.ok(birds.swifts.mesh.visible && birds.swifts.count >= 5)
+  life.show(false)
+  assert.ok(birds.meshes.every((mesh) => !mesh.visible && mesh.count === 0))
+})
+
 test("turned off, the pools empty; turned on behind the paused settings, the fireflies show at once for the last frame's player and time, and the leaves start with play", () => {
   const life = new AmbientLife(() => false),
     june = at(6, 20, 22.5),
