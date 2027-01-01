@@ -88,6 +88,20 @@
   mouth's line beside it, behind it and under it, a building passage going on from its end, at a
   joint, a bore running through and a loop's own ends, and an actor inside the walls under
   `ONE_LEVEL` over the floor, under a hill lower than that, standing on it.
+- `src/sim/__tests__/passage-floors.map-test.ts`, `passage-floors-cesena.map-test.ts` and
+  `passage-floors-l.map-test.ts` (the L's skipped without its build, failing in CI), and
+  `passage-floors.test.ts` on the passages in Gragnola: from the line of every building passage,
+  where someone stands clear on its floor, a walker heads square to each segment either side every
+  metre, and out of each end straight on and fanned 30° at a time to square either side, to 1.5 m
+  past its walkers' reach, 5 cm a step, sliding along the walls as in the game (`passageFalls` in
+  `passage-floors.ts`): no step from the floor falls more than 2.1 m (`ONE_LEVEL` and the levels'
+  rounding, the walls' own rule). Built without the walls
+  along the passages' floors ([Collision walls](walls.md)), it fails on every region.
+  `src/tools/__tests__/passage-edges.test.ts` holds the walls' rule on a made-up passage: along its
+  edge and round its end over a bank a level down, at the floor's level, and nowhere else; none
+  where the bank lies within a level, nor round an end a street goes on from on its level; none
+  for a street at grade, a bored tunnel or a bridge; and, on the game's own ground, a wall on the
+  way out of an open end in the air, straight on or up to square, before its floor ends.
 
 ## Under the decks and at their ends
 

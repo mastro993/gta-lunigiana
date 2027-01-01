@@ -96,6 +96,10 @@ _Code_: `src/tile-worker.ts`, `src/tile-decoder.ts` · _Avoid_: worker (alone: t
 The square round the player, 600 m either way, whose listed tiles are resident before each step; nothing the sim steps reads the map beyond it.
 _Code_: `STEP_REACH` · _Avoid_: load radius, view distance (what is drawn), stream range (what the host fetches, farther out)
 
+**Frozen**:
+Said of a vehicle more than 500 m from the player along either axis: nothing steps it and its state stays exactly as it was, until the player comes back within reach. Back in reach, it first floats on any water that rose round it meanwhile.
+_Code_: `FROZEN_BEYOND`, `inReach`, the `Frozen` tag · _Avoid_: asleep (a vehicle in reach at rest, which costs nothing until touched), despawned
+
 **Read reach**:
 How far from the player the map an answer reads can lie: how far its reader stands from the player, plus how far round its point it reads (a walk edge's residents for a walker 250 m out: 549 m). An answer whose read reach is inside the step reach is worked out when it is read; one beyond it is a bake ([ADR 0009](docs/adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
 _Avoid_: range, radius, reach (alone: a wall's, an animal's and a query's are other distances)
@@ -202,6 +206,10 @@ _Avoid_: Scale (the random 0.8–1.3 it replaced)
 What a tree's place makes it, worked out at the chunk's build (`siteAt` in `src/render/tree-species.ts`): its kind, whether it stands in a wood, whether it is a snag, its phase height, its ground face and its site shapes.
 _Avoid_: Tree kind (one part of it)
 
+**Tree kind**:
+What a tree is drawn as, one of `KINDS` (`src/render/tree-species.ts`): chestnut, broadleaf, oak, hop-hornbeam (`hornbeam`), alder, robinia, holm oak (`holm`), beech, conifer, pine, olive, poplar or willow. A kind may stand for several species (the oak for the downy, sessile and Turkey oak), and the broadleaf is the rest no other kind names (ash, cherry, maple, hazel). The broadleaf, oak, hop-hornbeam, alder and robinia stand on the chestnut's models, each with its own colours and days; the holm oak has the chestnut's crowns in models of its own, with no bare tree inside.
+_Avoid_: Species (the inventory's and the survey's, which a kind groups), broadleaf for every broad-leaved tree (the land cover's broadleaf wood holds every kind but the conifers)
+
 **Site shape**:
 How a tree's ground and the trees round it shape its crown (`src/render/tree-shape.ts`, held in its tree site as a lean and a flatness): a lean downhill on a slope steeper than 30%; near the treeline or on a crest a crown flatter and wider, its tree's height kept, leaning downwind; at a wood edge a lean out to the open. Its leans add to the seed's, within 4°; a mirror's are its tree's, mirrored. An olive takes none.
 _Avoid_: Site (the whole tree site), wind lean (the shader's bend, `LEAN` in `surface.ts`), tilt
@@ -235,7 +243,7 @@ A dead standing tree in the woods, 7.2% of their trees: a trunk and broken branc
 _Avoid_: Dead tree (an oak holding its dead leaves is alive)
 
 **Season front**:
-A season's front on a day (`Front`): the height (m a.s.l.) a deciduous kind's leaf-out, the leaves' colouring, their fall or the chestnut's flowering has reached, and how far it moves a day, up the slopes in spring and down them in autumn (`seasonOn` in `src/sim/sky/leaves.ts`). A tree meets it when it passes the tree's phase height, up to `DRAW` days early or late by its seed.
+A season's front on a day (`Front`): the height (m a.s.l.) a deciduous kind's leaf-out, the leaves' colouring, their fall or a flowering kind's flowering (the chestnut's or the robinia's) has reached, and how far it moves a day, up the slopes in spring and down them in autumn (`seasonOn` in `src/sim/sky/leaves.ts`). A tree meets it when it passes the tree's phase height, up to `DRAW` days early or late by its seed.
 _Avoid_: Front alone (a building's), season line, phenology date (a station's, which the fronts are fitted to)
 
 **Phase height**:
@@ -673,6 +681,10 @@ _Code_: `worksFarm` in `src/sim/farm-edges.ts`, `isFarmEdge` in `src/sim/route.t
 An OSM bus stop, stored as its point and snapped where it is read to the bus's lane that has it on the right (both ways from the carriageway's middle) and an offset along it, where a bus stands 15–20 s.
 _Code_: `MAP.busStops`, `stopAhead` in `src/sim/bus-stops.ts` · _Avoid_: Stop (a level crossing's stop line, a train's station stop)
 
+**Wreck**:
+A vehicle whose engine is dead for good: destroyed by its crashes (its `Damage` at 1, and then it burns), or drowned, water having stood over its air intake (hydrolock). Nobody gets in, it does not right itself, its AI driver abandons it, and it goes once out of view.
+_Code_: `wrecked` and `Damage.drowned` in `src/sim/damage.ts` and `src/sim/schema.ts` · _Avoid_: dead car, write-off, stalled (an engine that would run again)
+
 ## People
 
 **Body drag**:
@@ -852,7 +864,7 @@ The height whose ground cover flowers open on a given day, climbing from sea lev
 _Avoid_: bloom (the graphics switch's spill of light), flowering season alone
 
 **Ambient life**:
-The graphics switch's small life round the player: leaves falling from the broadleaf trees as they drop them, and fireflies over the meadows and wood edges on early-summer nights. The people and the animals are the sim's, on every preset.
+The graphics switch's small life round the player: leaves falling from the deciduous trees as they drop them, and fireflies over the meadows and wood edges on early-summer nights. The people and the animals are the sim's, on every preset.
 _Avoid_: particles, wildlife (the sim's animals), critters
 
 **Firefly cell**:

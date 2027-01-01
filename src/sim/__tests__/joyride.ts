@@ -69,7 +69,18 @@ export const WRECKED = spotsWithin(ON_BATTISTI, PARKING.fill[1]).find(
   (i) => Vec2.distance(MAP.spawns.parked[i]!, ON_BATTISTI) > 150 && carOn(1, i) !== undefined,
 )!
 
-/** The joyride's cast on Via Cesare Battisti: the cars, the walkers, the dog and the cat it meets. */
+/**
+ * A parked spot 650–900 m from the joyride's start along its farther axis, found by geometry: a car parked there stands frozen
+ * beyond the player's reach (`Frozen`) all through the joyride.
+ */
+const BEYOND = (() => {
+  const off = (p: Vec2.Vec2) =>
+    Math.max(Math.abs(p.x - ON_BATTISTI.x), Math.abs(p.y - ON_BATTISTI.y))
+  const { x, y, angle } = MAP.spawns.parked.find((p) => off(p) > 650 && off(p) < 900)!
+  return { x, y, angle }
+})()
+
+/** The joyride's cast on Via Cesare Battisti: the cars, the walkers, the dog and the cat it meets, and a car parked `BEYOND` its reach. */
 export const joyrideCast = (() => {
   const lane = laneOf(BATTISTI.edge, BATTISTI.forward),
     verge = walkSide(roadOf(BATTISTI.edge)),
@@ -92,6 +103,7 @@ export const joyrideCast = (() => {
           y: FAR.y,
           angle: 0,
         }),
+        parkedCar("panda", 0x2f4f7f, BEYOND),
       ],
       wrecks: [WRECKED],
       peds: [

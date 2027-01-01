@@ -36,6 +36,16 @@ whose vertex 38 lies 51 m down a pit in the terrain between vertices at 1,003 an
 runs down the pit's face, as the sim walks it, where the face hid it (6.41 m through it; the
 data's: OSM maps the path across the pit).
 
+A section whose corner lies past the corner of the mitre at either end of its segment, on the inner
+side of a sharp bend, is left out: kept, the quad between them folded back over itself, and its
+triangle reached across the mitre over the next segment's ribbon and over that segment's painted
+lines, which read their own segment's ribbon alone (`under`). 7.3 m out of the mouth of Via
+Tavolara's tunnel 205903868, where its approach 205903866 turns 87° on a 10% fall, the quad before
+the bend stood 9.6 cm over the centre line past it. Over Lunigiana, 134 of the lines' 1,415,126
+triangles had no piece of their line over their own ribbon at their centroid, on 13 roads, and now
+74, on 8: two of them at hairpins of 154° and 157°, where the mitre is clamped and the carriageways
+overlap.
+
 ### The ribbon's colour
 
 A ribbon takes the colour of the surface the sim reads its road as (`roadHex` in

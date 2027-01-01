@@ -1,7 +1,8 @@
 /**
  * What goes on sounding in a vehicle after a crash, on voices the game already holds, so nothing is
  * rendered for it: a parked car's alarm on its own horn, the horn of a nose crushed onto it stuck, and
- * a destroyed engine coughing out instead of stopping dead. Each ends by itself.
+ * a destroyed engine coughing out instead of stopping dead. Each ends by itself, or in the water that
+ * drowns the car.
  *
  * @module audio/director/stricken
  */
@@ -77,6 +78,9 @@ interface Horn {
   readonly source: Source
 }
 
+/** Whether `v` is a wreck, destroyed or drowned: neither its alarm nor its horn can start (the sim's `wrecked`). */
+const dead = (v: HeardVehicle): boolean => destroyed(v.damage) || v.drowned
+
 /** The stricken vehicles, with what is remembered between frames. */
 export const makeStricken = () => {
   const horns = new Map<number, Horn>()
@@ -89,14 +93,14 @@ export const makeStricken = () => {
     /** Vehicle `v` was hit where it stands: parked and untouched, its alarm goes off, if it has one and it is not already sounding. */
     bump: (v: HeardVehicle, now: number): void => {
       const { id, model } = v
-      if (v.running || driven.has(id) || horns.has(id) || destroyed(v.damage)) return
+      if (v.running || driven.has(id) || horns.has(id) || dead(v)) return
       if (ALARMED.has(model) && hash01(id, 11) < ALARM.share)
         horns.set(id, { at: now, seconds: ALARM.seconds, alarm: true, model, source: v })
     },
     /** The nose of vehicle `v` was crushed at `speed` (barrier-equivalent, m/s), at `worn` at most before: the first hit hard enough may jam its horn on. */
     crush: (v: HeardVehicle, speed: number, worn: number, now: number): void => {
       const { id, model } = v
-      if (destroyed(v.damage) || speed < STUCK.from || worn >= STUCK.from) return
+      if (dead(v) || speed < STUCK.from || worn >= STUCK.from) return
       if (hash01(id, 12) >= STUCK.share) return
       const [from, to] = STUCK.seconds
       horns.set(id, {
@@ -107,11 +111,15 @@ export const makeStricken = () => {
         source: v,
       })
     },
-    /** How `v`'s engine, destroyed while it ran, still coughs; undefined while it runs, once it has stopped, or switched off whole. */
+    /**
+     * How `v`'s engine, destroyed while it ran, still coughs; undefined while it runs, once it has stopped, or switched off whole.
+     * A drowned one stops dead, the water in its cylinders locking it.
+     */
     engine: (v: HeardVehicle, now: number): ReturnType<typeof dyingEngine> => {
       if (v.running) return void engines.set(v.id, { rpm: v.rpm })
       const { rpm = 0, died = now } = engines.get(v.id) ?? {}
-      const coughing = v.burning && rpm > 0 ? dyingEngine(v.model, rpm, now - died) : undefined
+      const coughing =
+        v.burning && !v.drowned && rpm > 0 ? dyingEngine(v.model, rpm, now - died) : undefined
       if (coughing === undefined) engines.delete(v.id)
       else engines.set(v.id, { rpm, died })
       return coughing
@@ -131,8 +139,13 @@ export const makeStricken = () => {
         const v = byId.get(id),
           source = v ?? { ...horn.source, vx: 0, vy: 0 },
           t = now - horn.at
-        // It dies with the battery in the fire, and an alarm with whoever starts the car.
-        if (t >= horn.seconds || v?.burning === true || (horn.alarm && v?.running === true)) {
+        // It dies with the battery in the fire or under water, and an alarm with whoever starts the car.
+        if (
+          t >= horn.seconds ||
+          v?.burning === true ||
+          v?.drowned === true ||
+          (horn.alarm && v?.running === true)
+        ) {
           horns.delete(id)
           continue
         }

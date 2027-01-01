@@ -19,7 +19,7 @@ import { RenderSync } from "@typeonce/ritmo-render"
 import type { Object3D } from "three"
 
 import { forwardSpeed, wrapAngle } from "../sim/body.ts"
-import { destroyed } from "../sim/damage.ts"
+import { wrecked } from "../sim/damage.ts"
 import {
   Animal,
   Autopilot,
@@ -460,8 +460,7 @@ const DrawSky = Game.System(
     for (const { entity, data } of queries.vehicles.each()) {
       const node = nodes.get(entity.id)
       if (node === undefined) continue
-      const on =
-        (data.traffic.present || entity.id === driven) && !destroyed(data.damage.get().amount)
+      const on = (data.traffic.present || entity.id === driven) && !wrecked(data.damage.get())
       const route = data.route.value(),
         pilot = data.pilot.value(),
         pose = data.pose.get()

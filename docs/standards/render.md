@@ -47,6 +47,11 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
     house fronts in amber, under dark roofs, the pedestrian streets of the historic centres too,
     its light ending at the houses with a hard edge, and people, animals, cars and trains cast
     hard shadows in the lamps' and the headlights' light.
+  - **The woods' kinds** (2026-12-31): the hop-hornbeam, the alder and the robinia are kinds of
+    their own on the chestnut's crowns, as the deciduous oak is: each its own summer colour,
+    leaf-out, autumn colour and leaf fall, with no model or draw call of its own; the robinia
+    flowers white in May as the chestnut flowers in June. The hazel, a bush under the measured
+    canopy, stays drawn as the rest of the broadleaf.
   - **Graphics presets** (2026-12-14, [the spec](../specs/graphics-quality.md)): Low, Medium, High
     and Ultra presets and a switch per effect in Settings, Medium at a touch screen's first launch
     and High elsewhere, never lowered by the game itself. The effects by level:
@@ -75,7 +80,7 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
       from 10 April, later the higher, and stones lie on scree, bare rock and the rivers' gravel
       (ground cover).
     - **Ambient life** (at Medium, High and Ultra): leaves in their tree's autumn colour fall from
-      the broadleaf trees round the player from each tree's colouring to its fall, and a few from
+      the deciduous trees round the player from each tree's colouring to its fall, and a few from
       the marcescent oaks' dead leaves until spring, drifting with the wind and lying a few
       seconds where they land, and fireflies flash yellow-green about once a second over meadows
       and wood edges, away from street lamps, on dry, calm, mild nights of their early-summer

@@ -84,9 +84,10 @@ export const PALETTE = {
   grassDry: 0xb4b06a,
   grass: 0x7d9447,
   forestLight: 0x62783f,
-  // The chestnut woods' canopy (render/trees: the broadleaf's crown), and the reference the other woods' canopies are scaled
-  // from: on Regione Toscana's 2023 summer flight (rt_ofc.5k23) the 122 chestnut patches the oak was measured against and the
-  // 73 the conifer was (render/trees' OAK, conifer below).
+  // The chestnut woods' canopy (render/tree-models: the chestnut's crown, which the other broadleaf kinds share), and the
+  // reference the other woods' canopies are scaled from: on Regione Toscana's 2023 summer flight (rt_ofc.5k23) the chestnut
+  // patches the oak, the hop-hornbeam, the robinia, the alder and the conifer were measured against (render/sky/season's
+  // SUMMER_COLOUR, conifer below).
   forest: 0x47592f,
   forestDark: 0x2c3d22,
   // The conifer plantations' canopy (render/trees), their ground and their woods on the HUD's maps: forest scaled in linear light
@@ -122,14 +123,16 @@ export const PALETTE = {
   oakDead: 0x8c6a48,
   litter: 0x6e5b44,
   // Autumn (render/sky/season): each deciduous kind's crown as its leaves colour, the chestnut's and hop-hornbeam's yellow-brown,
-  // the beech's copper, the oaks' brown, the poplar's yellow and the willow's yellow-green; and the chestnut's cream catkins in
-  // flower. Design values, as dark as the summer canopies they replace, not measured.
+  // the beech's copper, the oaks' brown, the poplar's and the robinia's yellow and the willow's yellow-green; and the chestnut's
+  // cream catkins and the robinia's white racemes in flower. Design values, as dark as the summer canopies they replace, not
+  // measured: the regional flights are flown in summer.
   autumnBroadleaf: 0x7a6226,
   autumnBeech: 0x7a421e,
   autumnOak: 0x624a2a,
   autumnPoplar: 0x8a7828,
   autumnWillow: 0x767030,
   blossom: 0xb0a668,
+  robiniaBlossom: 0xc4c2aa,
   // A drought (render/sky/season): the dry olive-brown an exposed crown fades toward once the soil store has run dry, held through the season to the autumn's colours.
   // A design value, as dark as the summer canopies, not measured.
   drought: 0x6f6a36,

@@ -93,7 +93,7 @@ the step it comes, so a staged scene plays out undisturbed. `stage` clears the m
 trains, people and animals) and places exactly the cars, trains, pedestrians, animals, bodies lying
 dead, parked cars burnt out on their spots (`wrecks`) and parties with their followers a test needs
 (`battistiTraffic(color, at?, speed?)` a traffic car on Via Cesare Battisti), `wear` sets every
-vehicle's damage, `burning` makes a wreck that blows up at a given step, `World` inspects everything
+vehicle's damage, `drown` drowns every vehicle's engine, `burning` makes a wreck that blows up at a given step, `World` inspects everything
 as plain data (each person's look, mood, route, leader, `Down`, `Dead` and `Witness`, each animal,
 the handling, the damage, the clock, the weather and the world's random stream, `rng`, the parked
 cars' `Parking`, and through `TrainWorld` the trains, whether stolen, `Railway`, `LevelCrossings`
