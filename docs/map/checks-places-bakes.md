@@ -5,15 +5,16 @@
 ### Trees
 
 - `src/tools/__tests__/trees.map-test.ts` (Lunigiana, Cesena and the L, through `tree-checks.ts`):
-  the trees against the pinned canopy of the map's frame, from `data/raw`, reading the built map and the rules' numbers and never the scatter. Every tree stands
-  on a canopy its kind may stand on (a wood's tree on 3 m or more, in a drawn grove 8 m or more;
-  an olive in a drawn grove on 1.5 m to under 8 m) and clear of what the map holds (the box's metre, the roads,
-  buildings, stream beds, rail, water areas, sand and pistes), and every treetop of the pinned
-  canopy at least 32 m inside the play area (the trees keep off the roads, water and rail beyond it
-  too, which the map leaves out) has a tree within 4 m or a higher treetop within 6 m (as high: one
-  first in id order). The map writes its lines on a 0.1 m lattice, a few centimetres off those the
-  build kept the trees off, so a tree is inside a clearance only 0.1 m past its edge, a treetop
-  checked lies 0.1 m clear of every one, and a rival counts short of that.
+  the trees against the pinned canopy of the map's frame, from `data/raw`, reading the built map and
+  the rules' numbers and never the scatter. Every tree stands on a canopy its kind may stand on (a
+  wood's tree on 3 m or more, in a drawn grove 8 m or more; an olive in a drawn grove on 1.5 m to
+  under 8 m) and clear of what the map holds (the box's metre, the roads, buildings, stream beds,
+  rail, water areas, sand and pistes), and every treetop of the pinned canopy at least 32 m inside
+  the play area (the trees keep off the roads, water and rail beyond it too, which the map leaves
+  out) has a tree within 4 m or a higher treetop within 6 m (as high: one first in id order). The
+  map writes its lines on a 0.1 m lattice, a few centimetres off those the build kept the trees off,
+  so a tree is inside a clearance only 0.1 m past its edge, a treetop checked lies 0.1 m clear of
+  every one, and a rival counts short of that.
 
 ### Residents, farms and names
 

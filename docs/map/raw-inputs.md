@@ -47,15 +47,16 @@ manifests' archives, the land-cover request with the date when the surface model
 OSM extract when the sea fills, and Emilia-Romagna's WCS when it does), and the WFS request with the
 date for the land cover. `fetch-osm` gives every `/map` box, one a rectangle of its ground, and the
 date (and, for a test region's buildings, "buildings only"), `fetch-rer` the WCS request, the
-metadata URL and, for the canopy, CHMv2's tiles, `fetch-istat` its two archives' URLs, and `fetch-lig` each layer's first page and each crop's request, each with the date;
-`fetch-rt` names Liguria's crops among a terrain's sources when its chain takes them. A tile's file
-that held cells keeps the source its entry recorded for them, and a fetch that adds cells to it
-writes its own after it (`…; then, for the 15675 cells it lacked: …`, `writeTiles`), so a file never
-drops the source of a cell it still holds; a fetch that adds it no cell leaves the file as it is,
-rather than rewrite it with its sources' names in today's order, which would re-pin every file a
-grown box reaches whenever the chain gains a source. An entry that already holds the file's bytes,
-pinned or fetched, stays as it is; any other file becomes fetched. The entries pinned on 2026-10-30
-say when the file entered git (`in git since 2026-10-20 (66ae295)`) instead of a fetch date.
+metadata URL and, for the canopy, CHMv2's tiles, `fetch-istat` its two archives' URLs, and
+`fetch-lig` each layer's first page and each crop's request, each with the date; `fetch-rt` names
+Liguria's crops among a terrain's sources when its chain takes them. A tile's file that held cells
+keeps the source its entry recorded for them, and a fetch that adds cells to it writes its own after
+it (`…; then, for the 15675 cells it lacked: …`, `writeTiles`), so a file never drops the source of
+a cell it still holds; a fetch that adds it no cell leaves the file as it is, rather than rewrite it
+with its sources' names in today's order, which would re-pin every file a grown box reaches whenever
+the chain gains a source. An entry that already holds the file's bytes, pinned or fetched, stays as
+it is; any other file becomes fetched. The entries pinned on 2026-10-30 say when the file entered
+git (`in git since 2026-10-20 (66ae295)`) instead of a fetch date.
 
 ## `pnpm fetch-raw`
 

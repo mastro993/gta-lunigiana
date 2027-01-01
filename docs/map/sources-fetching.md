@@ -168,11 +168,11 @@ its steps that measures it:
 A pixel's height is the highest of the step's heights at its four points 0.5 m in from its corners;
 under 1.5 m, the lowest olive's crown, or a pit (the 2021 model's image matching leaves pits), is 0,
 since no tree stands on less and the zeros pack smaller (Lunigiana's pinned files, older than that
-bound, hold heights from 1 m). A point with no surface or no terrain counts for nothing, and a pixel none of whose
-points count is left to the next step, or stays 255 past the last. The places in each source's frame
-(the 2021 model's EPSG:7791, the LiDAR's EPSG:3003, CHMv2's Web Mercator) come from exact transforms
-of local metres on a lattice every 50 m, bilinear between, as the map's points are placed
-(`dtm.ts`).
+bound, hold heights from 1 m). A point with no surface or no terrain counts for nothing, and a pixel
+none of whose points count is left to the next step, or stays 255 past the last. The places in each
+source's frame (the 2021 model's EPSG:7791, the LiDAR's EPSG:3003, CHMv2's Web Mercator) come from
+exact transforms of local metres on a lattice every 50 m, bilinear between, as the map's points are
+placed (`dtm.ts`).
 
 ### Which pixels a run fills
 

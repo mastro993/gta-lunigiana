@@ -137,34 +137,35 @@ at 400–800 m, 15.6% at 800–1000 m, 57.3% at 1000–1200 m, 90.5% at 1200–1
 m, against the inventory's 0, 0–1, 16, 55, 89 and 100% (`trees.map-test.ts`); the oaks' 33.5% below
 200 m, 35.1% at 200–400 m, 20.0% at 400–800 m, 20.3% at 800–1000 m and 11.6% at 1000–1200 m against
 its 39, 26, 18, 23 and 10%. The rest of the broadleaf takes the inventory's shares by height
-(`REST`): the robinia 43% of it below 200 m and 16% at 200–400 m, the hop-hornbeam 15–29% from
-200 m up, the alder 9% below 200 m and a fifth over 1000 m, the hazel, ash and the like up to 14%,
-and the chestnut the rest; on the built map they stand within 5 points of the inventory's shares of
-all the woods' trees in each band from 200 m up (`trees.map-test.ts`). Below 200 m the robinia and
-the chestnut stand at 22 and 21% of the woods' trees against the inventory's 15.6 and 14.8%: its
-poplars and willows away from the banks (10% of its points there, 0.5% of the map's trees) and part
-of its oaks (41% against the map's 33.5%) are drawn as the rest of the broadleaf, which the two
-share as the inventory's points do. The 19 holm-oak points the inventory
-holds in the 14 Lunigiana comuni (Aulla, Fosdinovo, Podenzana, Mulazzo and Casola, 100–600 m) are
-left out, so no holm oak stands in Tuscany's woods. A tree out of the woods is a chestnut 7 times in
-10 and else the rest of the broadleaf on Lunigiana's map (`OPEN`, a design value: no source names
-those trees). On Cesena's it is a pine at 14%, a poplar at 10%, an oak at 9% and else the rest of
-the broadleaf, which stands for the limes, planes, maples and ashes: the means of the censuses of
-public trees of Ravenna ([Bilancio arboreo
+(`REST`): the robinia 43% of it below 200 m and 16% at 200–400 m, the hop-hornbeam 15–29% from 200 m
+up, the alder 9% below 200 m and a fifth over 1000 m, the hazel, ash and the like up to 14%, and the
+chestnut the rest; on the built map they stand within 5 points of the inventory's shares of all the
+woods' trees in each band from 200 m up (`trees.map-test.ts`). Below 200 m the robinia and the
+chestnut stand at 22 and 21% of the woods' trees against the inventory's 15.6 and 14.8%: its poplars
+and willows away from the banks (10% of its points there, 0.5% of the map's trees) and part of its
+oaks (41% against the map's 33.5%) are drawn as the rest of the broadleaf, which the two share as
+the inventory's points do. The 19 holm-oak points the inventory holds in the 14 Lunigiana comuni
+(Aulla, Fosdinovo, Podenzana, Mulazzo and Casola, 100–600 m) are left out, so no holm oak stands in
+Tuscany's woods. A tree out of the woods is a chestnut 7 times in 10 and else the rest of the
+broadleaf on Lunigiana's map (`OPEN`, a design value: no source names those trees). On Cesena's it
+is a pine at 14%, a poplar at 10%, an oak at 9% and else the rest of the broadleaf, which stands for
+the limes, planes, maples and ashes: the means of the censuses of public trees of Ravenna ([Bilancio
+arboreo
 2021–25](https://www.ilrestodelcarlino.it/ravenna/cronaca/i-polmoni-della-citta-aumentato-aefb81be))
-and Rimini ([2010](https://www.newsrimini.it/ultima-ora/censiti-42-000-alberi-in-citta-soprattutto-tigli-e-platani-i-dati-online),
+and Rimini
+([2010](https://www.newsrimini.it/ultima-ora/censiti-42-000-alberi-in-citta-soprattutto-tigli-e-platani-i-dati-online),
 which names no oaks), facts only, since Cesena publishes none. Drawn tree by tree, they mix within
 an avenue that is all one kind, and Cervia's and Cesenatico's pinewood avenues have too few pines.
-Its woods keep Lunigiana's shares by height. The black pine and Douglas fir of the plantations draw as the conifers' cone. The
-riparian kinds, poplar and willow, stand only within 18.5 m of the bank of a stream 4 m wide or more
-or of a river polygon (`RIPARIAN`, `siteAt`), the most the tiles' 32 m halo allows past the widest
-bed: half the inventory's poplar and willow points stand further out (24 m their median, 130 m their
-90th percentile), as do Regione Liguria's mapped riparian woods (34 m in its 2025 forest types).
-Those shares are the inventory's over all the trees by a bank, so they replace the species of a
-broadleaf or mixed wood's tree, or of one out of the woods, but not of a conifer wood's. The alder,
-as common by the banks as the poplar, is drawn by height alone (`REST`), never by a bank: a bank's
-trees are poplars and willows, so Tuscany's banks stand short of alders. A wood's
-snags, 7.2% of its trees, are drawn where the seed falls, not where the dead stand.
+Its woods keep Lunigiana's shares by height. The black pine and Douglas fir of the plantations draw
+as the conifers' cone. The riparian kinds, poplar and willow, stand only within 18.5 m of the bank
+of a stream 4 m wide or more or of a river polygon (`RIPARIAN`, `siteAt`), the most the tiles' 32 m
+halo allows past the widest bed: half the inventory's poplar and willow points stand further out (24
+m their median, 130 m their 90th percentile), as do Regione Liguria's mapped riparian woods (34 m in
+its 2025 forest types). Those shares are the inventory's over all the trees by a bank, so they
+replace the species of a broadleaf or mixed wood's tree, or of one out of the woods, but not of a
+conifer wood's. The alder, as common by the banks as the poplar, is drawn by height alone (`REST`),
+never by a bank: a bank's trees are poplars and willows, so Tuscany's banks stand short of alders. A
+wood's snags, 7.2% of its trees, are drawn where the seed falls, not where the dead stand.
 
 ## Some names only exist on addresses
 
