@@ -5,7 +5,7 @@
  * the key light (the sun, or the moon at night) and its shadow box, the hemisphere, the clear colour,
  * the shared uniforms, the post pass's fog, sun shafts, exposure and rain splashes, the rain and snow, the bolts,
  * the headlights, the street lamps' light and their lamp beams, and hands the surface weather (snow, wet ground, cloud
- * shadows, the trees' bend) its uniforms. Every light and weather mesh is made here at
+ * shadows, the trees' bend) and the sea's swell their uniforms. Every light and weather mesh is made here at
  * construction, before the first frame compiles the shaders, and is driven only by colour and
  * intensity after. Host state for the page's life: it is recomputed from the saved clock and
  * weather each frame, and the shadow box's held size starts afresh on the view's own step, so a
@@ -55,6 +55,7 @@ import { Precipitation } from "./precipitation.ts"
 import { applySeason } from "./season.ts"
 import { advanceSparkle } from "./shine.ts"
 import { applySurface, driftClouds, type GustFront, rollGusts } from "./surface.ts"
+import { applySwell, rollSwell, stillSwell } from "./swell.ts"
 import { applyFrame } from "./uniforms.ts"
 
 /** The key light's shadow map, texels a side at each Shadows level that draws it (graphics settings), and normal bias, m (depth bias and range: followSun). */
@@ -165,10 +166,12 @@ export class SkyHost {
   private readonly clouds = new Vector2()
   /** The trees' gust front, carried on by the wind and turned with it round the player. */
   private readonly gusts: GustFront = { downwind: new Vector3(), shift: 0 }
+  /** The sea's swell, carried on by the wind and turned with it round the player. */
+  private readonly swell = stillSwell()
   /** The water's sparkle phase, ticks (`advanceSparkle`), which the rain splashes tick on too. */
   private sparkle = 0
 
-  /** Makes every light and weather mesh and adds them to `scene`; `reduced` says, each frame, whether the player asks for less motion (bolts stop flickering, the water's sparkle and the rain splashes hold still). */
+  /** Makes every light and weather mesh and adds them to `scene`; `reduced` says, each frame, whether the player asks for less motion (bolts stop flickering, the water's sparkle, the sea's swell and the rain splashes hold still). */
   constructor(scene: Object3D, options: { readonly reduced: () => boolean }) {
     this.reduced = options.reduced
     this.key.castShadow = true
@@ -373,6 +376,8 @@ export class SkyHost {
     const sparkle = (this.sparkle = advanceSparkle(this.sparkle, dt, this.reduced()))
     writeSplashes(view.splashes, here.rain, sparkle)
 
+    rollSwell(this.swell, windAt(weather, 0), { x, y }, this.reduced() ? 0 : dt, jumped)
+    applySwell(this.swell)
     applySeason(this.season!, read.dryness)
     applyFlowers(seconds)
     applySurface({

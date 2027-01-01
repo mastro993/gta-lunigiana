@@ -1,0 +1,146 @@
+/**
+ * The sea's swell: the bands of lighter crests and darker troughs the water shader
+ * (`render/sky/water-shader`) rolls over the sea's own water along the wind. The crests are one wave
+ * train's, long and across the wind. Each tapers to its own ends in a noise that travels with it, and
+ * its neighbours lie staggered, so they read neither as stripes nor as blobs. Each texel works its
+ * band out from its map point with no texture, in the swell's own frame (`along` the way it rolls and
+ * `across` it, m).
+ * The sky host carries the swell on with the wind once a frame (`rollSwell`) and writes its uniforms
+ * (`applySwell`).
+ *
+ * @module render/sky/swell
+ */
+import { Ops } from "@typeonce/ritmo-math"
+
+import { glslFloat as num, SKY_UNIFORMS } from "./uniforms.ts"
+
+/**
+ * The waves: one crest every `length` m along the wind, rolling at `speed` m/s, as a wave that long
+ * does in deep water (1.25 √length). One passes every 1.7 s (TUNED by eye, 2027-01-01).
+ */
+const WAVE = { length: 4.4, speed: 2.6 } as const
+/**
+ * The groups the waves rise and die in: value noise over cells of `along` × `across` m, which says how
+ * high a wave stands at each point of its line, and so how long and how wide it is. It travels at
+ * half the waves' speed, as deep water's groups do, so a wave grows, runs through its group and dies.
+ * A wave stands `rise` of its full height where the noise is 0, and `spread` more per 1 of it: none
+ * shows where that comes under 0 (TUNED by eye).
+ */
+const GROUP = { along: 3.5, across: 14, rise: 0.35, spread: 1.3 } as const
+/** The same noise over cells `along` × `across` times the groups', which bends the waves' lines by up to `most` of a wave, so their spacing varies and neighbours do not line up. */
+const BEND = { along: 4, across: 3, most: 0.6 } as const
+/** And over cells `finer` times shorter across, a ragged edge: up to `rise` of a wave's height and `bend` of a wave along. */
+const RAGGED = { finer: 2, rise: 0.15, bend: 0.02 } as const
+/** The noise repeats every this many cells, so the offsets wrap. */
+const PERIOD = 128
+/** What the groups' offsets wrap on, m: whole periods of every noise. */
+const WRAP = {
+  along: GROUP.along * BEND.along * PERIOD,
+  across: GROUP.across * BEND.across * PERIOD,
+} as const
+/**
+ * The bands (TUNED by eye): a crest lies over the back of its wave and its trough right ahead of it,
+ * down the front, so the two read as one raised wave, each up to a share of the wave's length wide,
+ * `calm` in still air and `gale` in a gale. The crest is `lighter` and the trough `darker` than the
+ * sea by these shares of its colour, times the swell's strength.
+ */
+const BANDS = {
+  crest: { calm: 0.07, gale: 0.15 },
+  trough: { calm: 0.07, gale: 0.15 },
+  lighter: 0.5,
+  darker: 0.3,
+} as const
+/** The swell's strength is √(wind / `GALE`), 1 from `GALE` m/s: 0.35 in a breeze of 1.5 m/s. */
+const GALE = 12
+/**
+ * The fastest the swell turns after the wind, rad/s: a quarter turn takes 143 s, as a sea lags
+ * the wind that raised it. A texel changes its step three times a wave (into the trough, onto the crest
+ * and off it), so at most 3 times in any second while waves pass less than one a second. The swell
+ * turns round the player, so the waves sweep faster the farther they are, and a quicker turn would
+ * break that at the widest view's corners, 72 m off.
+ */
+const TURN = 0.011
+
+/** A map point (m) or a wind (m/s): x east, y north. */
+interface Flat {
+  readonly x: number
+  readonly y: number
+}
+
+/** The swell as `rollSwell` left it. */
+export interface Swell {
+  /** The way it rolls, rad counter-clockwise from east. */
+  angle: number
+  /** How strong it runs, 0 to 1. */
+  strength: number
+  /** Added to a map point's place along the swell: its place on the crests, and in the groups, m. */
+  crests: number
+  groups: number
+  /** Added to a map point's place across the swell: its place in the groups, m. */
+  across: number
+}
+
+/** A swell no wind has raised yet: `rollSwell` lands it on its first one. */
+export const stillSwell = (): Swell => ({ angle: 0, strength: 0, crests: 0, groups: 0, across: 0 })
+
+const wrap = (v: number, period: number): number => ((v % period) + period) % period
+
+/**
+ * Carries `swell` on `dt` sim seconds (0 holds it still) under `wind`, at the wind's strength, and
+ * turns it toward the wind by `TURN` at most, or whole when it `lands` (the first frame, a jump of the
+ * clock). It turns round `focus`, the map point the view is centred on, whose place in the swell it
+ * keeps, all in float64: turned round the map's origin, kilometres off, the crests on screen would
+ * sweep past many times a second.
+ */
+export const rollSwell = (
+  swell: Swell,
+  wind: Flat,
+  focus: Flat,
+  dt: number,
+  lands: boolean,
+): void => {
+  const speed = Math.hypot(wind.x, wind.y),
+    was = swell.angle,
+    // Still air turns nothing.
+    off = speed > 0 ? wrap(Ops.atan2(wind.y, wind.x) - was + Math.PI, 2 * Math.PI) - Math.PI : 0,
+    most = lands ? Math.PI : TURN * dt
+  swell.strength = Math.min(1, Math.sqrt(speed / GALE))
+  swell.angle = wrap(was + Math.max(-most, Math.min(most, off)), 2 * Math.PI)
+  const turnX = Ops.cos(was) - Ops.cos(swell.angle),
+    turnY = Ops.sin(was) - Ops.sin(swell.angle),
+    along = focus.x * turnX + focus.y * turnY,
+    rolled = WAVE.speed * dt
+  swell.crests = wrap(swell.crests + along - rolled, WAVE.length)
+  swell.groups = wrap(swell.groups + along - rolled / 2, WRAP.along)
+  swell.across = wrap(swell.across + focus.y * turnX - focus.x * turnY, WRAP.across)
+}
+
+/** Writes `swell` into `SKY_UNIFORMS`: the sky host calls it once per frame, before the scene renders. */
+export const applySwell = (swell: Swell): void => {
+  SKY_UNIFORMS.uSwell.value = swell.strength
+  SKY_UNIFORMS.uSwellWay.value.set(Ops.cos(swell.angle), Ops.sin(swell.angle))
+  SKY_UNIFORMS.uSwellAt.value.set(swell.crests, swell.groups, swell.across)
+}
+
+/** The fragment's declarations, after the weather helpers (`weatherCloudNoise`): the swell's uniforms, and `swellAt`, what it multiplies the sea's colour by at map point p. */
+export const SWELL_PARS = /* glsl */ `
+uniform float uSwell;
+uniform vec2 uSwellWay;
+uniform vec3 uSwellAt;
+float swellAt(vec2 p) {
+  float along = dot(p, uSwellWay);
+  float across = p.y * uSwellWay.x - p.x * uSwellWay.y;
+  // The noises' cells, along and across the swell.
+  float u = (along + uSwellAt.y) / ${num(GROUP.along)};
+  float v = (across + uSwellAt.z) / ${num(GROUP.across)};
+  float ragged = weatherCloudNoise(vec2(u + 7.5, ${num(RAGGED.finer)} * v + 7.5), ${num(PERIOD)});
+  float rise = clamp(${num(GROUP.rise)} + ${num(GROUP.spread)} * weatherCloudNoise(vec2(u, v), ${num(PERIOD)}) + ${num(RAGGED.rise)} * ragged, 0.0, 1.0);
+  float bend = ${num(BEND.most)} * weatherCloudNoise(vec2(u / ${num(BEND.along)} + 0.5, v / ${num(BEND.across)} + 31.5), ${num(PERIOD)}) + ${num(RAGGED.bend)} * ragged;
+  // The place ahead of the wave's line, in waves: the crest lies behind it, the trough before it.
+  float ahead = fract((along + uSwellAt.x) / ${num(WAVE.length)} + bend) - 0.5;
+  float crest = rise * mix(${num(BANDS.crest.calm)}, ${num(BANDS.crest.gale)}, uSwell);
+  float trough = rise * mix(${num(BANDS.trough.calm)}, ${num(BANDS.trough.gale)}, uSwell);
+  float band = ahead < 0.0 ? ${num(BANDS.lighter)} * float(ahead > -crest) : -${num(BANDS.darker)} * float(ahead < trough);
+  return 1.0 + uSwell * band;
+}
+`

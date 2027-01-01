@@ -380,3 +380,23 @@ test("the street lamps' field is filled only while the lamps are on: by day the 
   assert.equal(drawn(at(12), "clear").host.lit().lamps.length, 0)
   assert.ok(drawn(at(23), "clear").host.lit().lamps.length > 8)
 })
+
+test("the sea's swell rolls on with the sim's time and holds still where the player asks for less motion, at the wind's strength either way", () => {
+  const swell = (reduced: boolean) => {
+    const host = new SkyHost(new Group(), { reduced: () => reduced }),
+      t = at(12),
+      gale = weather("windy", t)
+    return [10, 10.1].map((now) => {
+      host.sky(t, 1, gale, now, 0.04, 0)
+      host.draw(view(), renderer())
+      const at = [...SKY_UNIFORMS.uSwellAt.value.toArray(), SKY_UNIFORMS.uSwell.value]
+      // To the micron: the offsets' own rounding is no motion.
+      return at.map((v) => Number(v.toFixed(6)))
+    })
+  }
+  const [from, to] = swell(false),
+    [still, later] = swell(true)
+  assert.notDeepEqual(to, from, "it rolls")
+  assert.deepEqual(later, still, "it holds still")
+  assert.ok(still![3]! > 0.9 && still![3] === from![3], `a gale's swell either way: ${still![3]}`)
+})

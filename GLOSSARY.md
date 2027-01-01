@@ -477,7 +477,7 @@ _Avoid_: Terminal, railway station (a stop on the line)
 ## Water
 
 **Sea**:
-The still water at 0 m seaward of the coastline, an area kind of its own (`sea`): a water, as a lake is, cut into sea pieces, with no tide, waves or current.
+The still water at 0 m seaward of the coastline, an area kind of its own (`sea`): a water, as a lake is, cut into sea pieces, with no tide, waves or current (its **Swell** is drawn only).
 _Avoid_: Ocean, sea area (that is one of its pieces)
 
 **Sea piece**:
@@ -877,6 +877,10 @@ _Avoid_: blast debris (an explosion's pieces), particles, tyre smoke
 **Mirror share**:
 How much a water texel mirrors, which the water variant writes into the scene target's alpha as 1 less it: 0.4, none on foam, the current's streaks and rain rings. Anything blended over the water raises the alpha, so less mirrors under it.
 _Avoid_: reflectivity, Fresnel, alpha alone
+
+**Swell**:
+The bands of lighter crests and darker troughs the water shader rolls over the sea's own water along the wind, stronger as it blows harder. Not the current's streaks (a river's) nor the foam (the sea's band under 0.3 m).
+_Avoid_: waves alone, breakers, ripples (the rain rings)
 
 **Ground cover**:
 The graphics switch's grass tufts, flowers and stones standing on the terrain, each 4 m cell growing what its land cover says, laid by each chunk while the switch is on ([ADR 0013](docs/adr/0013-ground-cover-is-laid-per-chunk-while-on.md)). Not the land cover itself, which colours the terrain on every preset.

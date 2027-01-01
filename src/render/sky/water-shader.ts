@@ -3,7 +3,7 @@
  * rivers lifted to the level they run at, never under the sea's; the colour of shallow running
  * water, of a lake by its depth and of the sea by its depth with foam at its shore, which river
  * water the sea holds up takes by its share of it (`sea`); the current's streaks, none on the sea's
- * own water; rain rings; and how much it mirrors, which the scene target's alpha carries to the post
+ * own water; the sea's swell (`render/sky/swell`); rain rings; and how much it mirrors, which the scene target's alpha carries to the post
  * pass's water reflections (`render/reflections`). Its attributes are `WaterTriangles`'
  * (`render/geometry`), its uniforms the shared `SKY_UNIFORMS` cells, written once a frame by
  * `applyWater`.
@@ -15,6 +15,7 @@ import { Color } from "three"
 
 import { SPEED, STAGE } from "../../sim/water/channel.ts"
 import { PALETTE } from "../palette.ts"
+import { SWELL_PARS } from "./swell.ts"
 import { glslFloat, SKY_UNIFORMS } from "./uniforms.ts"
 
 /** Rain rings on the water: the share of 0.2 m cells that ring each 1/8 s at `at` mm/h, growing as rate^`power`, capped at `most`. */
@@ -111,7 +112,7 @@ varying float vStill;
 varying float vSea;
 varying float vLift;
 uniform float uRiverSpeed;
-`
+${SWELL_PARS}`
 
 /**
  * Before the lights read the albedo, after the weather helpers (`weatherMap`, `weatherLattice`): the water's colour by its
@@ -130,6 +131,7 @@ if (vSea < 1.0) {
 // and foam where it breaks on the shore, on the sea's own water alone (no river lifts it).
 if (vSea > 0.0) {
   vec3 sea = mix(${vec3(SEA_SHALLOW)}, ${vec3(SEA.deep.colour)}, smoothstep(${glslFloat(SEA.deep.from)}, ${glslFloat(SEA.deep.to)}, vRiverDepth));
+  sea *= swellAt(weatherMap);
   if (vLift <= 0.0) sea = mix(${vec3(SEA.foam.colour)}, sea, step(${glslFloat(SEA.foam.below)}, vRiverDepth));
   diffuseColor.rgb = mix(diffuseColor.rgb, sea, vSea);
   if (vLift <= 0.0) waterMirror *= 1.0 - vSea * (1.0 - step(${glslFloat(SEA.foam.below)}, vRiverDepth));
