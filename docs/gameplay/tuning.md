@@ -55,7 +55,7 @@
 | `src/sim/rail/service.ts` | `DWELL`, `KEEP_BEHIND`, `FALL_BACK` (dropping back to it), `LONG_TUNNEL`, `WHISTLE_LEAD`, `AGAINST` (another train against an AI train) |
 | `src/sim/rail/dispatch.ts` | `LAYOVER`, `entryClear`; a stolen train left goes beyond `VIEW_REACH` (`src/sim/view.ts`) |
 | `src/sim/rail/boarding.ts` | `BOARD_SPEED`; the crew doors are `TRAINS`' `door` |
-| `src/sim/rail/platforms.ts` | where passengers wait (`WAIT_OFF`, `WAIT_SPREAD`), how many (`WAIT_SPACING`, `WAIT_MOST`), what stops a walk there (`CLIMB`, `TRACK_CLEAR`), the way off's search (`EXIT_STEP`, `EXIT_REACH`, `EXIT_OFF`) |
+| `src/sim/rail/platforms.ts` | where passengers wait (`WAIT_OFF`, `WAIT_SPREAD`), how many (`WAIT_SPACING`, `WAIT_MOST`), what stops a walk there (`CLIMB`, `TRACK_CLEAR`), the way off's search (`EXIT_STEP`, `EXIT_TRIES`, `EXIT_REACH`, `EXIT_OFF`) |
 | `src/sim/rail/passengers.ts` | the most passengers round the player (`MOST`), how fast they come out (`PER_TICK`), when the doors close (`CLOSING`), `ARRIVED`, the queue at a door (`QUEUE`) |
 | `src/sim/rail/collisions.ts` | SCMT's `OVER`, `TOUCH_SPEED` (trains and buffers only touched), the buffers at `DRAWN_RUN` |
 | `src/sim/rail/driver.ts` | the plan's deceleration (`PLAN_DECEL`, and `brakingDistance` from it), its share of the adhesion, `GAIN`, `SLACK` |

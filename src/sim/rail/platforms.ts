@@ -238,6 +238,11 @@ export interface Exit {
 }
 /** The platform's way points lie this far apart along the line, m. */
 const EXIT_STEP = 5
+/**
+ * ...each as near its step as a spot lies on the platform, tried this far either side of it, m: Villafranca-Bagnone's is deep enough
+ * for one along 3 m only.
+ */
+const EXIT_TRIES = [0, -1, 1, -2, 2] as const
 /** From a way point, a way off reaches a walk edge whose middle lies within this, m. */
 const EXIT_REACH = 80
 /** The way points' offset from the line, m: the middle of where passengers wait. */
@@ -256,6 +261,15 @@ export const exitOf = (index: number): Exit | undefined => {
   return exits[index] ?? undefined
 }
 
+/** Station `index`'s way point about s (`EXIT_TRIES`), if there is one. */
+const wayPoint = (index: number, s: number): Spot | undefined => {
+  for (const d of EXIT_TRIES) {
+    const spot = spotAt(index, s + d, EXIT_OFF)
+    if (spot !== undefined) return spot
+  }
+  return undefined
+}
+
 const findExit = (index: number): Exit | undefined => {
   const { s0, s1 } = MAP.railway.stations[index]!,
     mid = (s0 + s1) / 2,
@@ -266,7 +280,7 @@ const findExit = (index: number): Exit | undefined => {
     cost = Number.MAX_VALUE
   // From the middle out, so that the first ways found rule out most of the rest.
   for (let k = 0; k * EXIT_STEP <= s1 - s0; k++) {
-    const point = spotAt(index, mid + (k % 2 === 0 ? k : -k - 1) * (EXIT_STEP / 2), EXIT_OFF)
+    const point = wayPoint(index, mid + (k % 2 === 0 ? k : -k - 1) * (EXIT_STEP / 2))
     if (point === undefined) continue
     const w = point.pose,
       along = Ops.hypot(w.x - middle.x, w.y - middle.y)

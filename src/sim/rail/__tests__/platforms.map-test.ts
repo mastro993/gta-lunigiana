@@ -18,9 +18,25 @@ const STATIONS = MAP.railway.stations.flatMap((_, index) =>
   exitOf(index) === undefined ? [] : [index],
 )
 
-test("platforms: 20 of the map's 39 stations have a way off", () => {
+// Regression: Villafranca-Bagnone's platform is deep enough to walk along for 3 m only, which the way off's 5 m steps met by
+// chance: they stepped over it once the railway's bends moved its line by 1 m, and nobody waited there.
+test("platforms: 20 of the map's 39 stations have a way off, all but those named", () => {
   assert.equal(MAP.railway.stations.length, 39)
   assert.equal(STATIONS.length, 20)
+  const without = new Map<string, Array<number>>()
+  MAP.railway.stations.forEach(({ name, line }, index) => {
+    if (!STATIONS.includes(index)) without.set(name, [...(without.get(name) ?? []), line])
+  })
+  // Each with its lines: a walkway, four island platforms reached by a subway, a wall along one and the drop off Arcola's.
+  assert.deepEqual(Object.fromEntries(without), {
+    Gragnola: [0],
+    "Aulla Lunigiana": [1, 2, 4, 6],
+    "Santo Stefano di Magra": [1, 2, 4, 6],
+    Sarzana: [1, 3, 4, 5],
+    "Vezzano Ligure": [2, 3, 5],
+    Pontremoli: [2],
+    Arcola: [4, 5],
+  })
 })
 
 for (const index of STATIONS) {
