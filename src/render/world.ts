@@ -25,10 +25,11 @@ import {
   type Vector3,
 } from "three"
 
-import type { Breach } from "../sim/breaches.ts"
+import type { Made } from "../sim/breaches.ts"
 import { tileLamps, tileVectors } from "../sim/map/tiles.ts"
 import { chunksWithin, takePlan } from "./chunk-tiles.ts"
 import { CHUNKS, chunkOf, exactBox, plan, radiiFor, screenDistance } from "./chunks.ts"
+import { FelledTrees } from "./felled.ts"
 import {
   decalMaterial,
   emptySink,
@@ -90,6 +91,7 @@ export class World {
   readonly loaded = new Map<number, ReadonlyArray<Mesh>>()
   /** The ground cover of every built chunk that has laid it, by key: none while the switch is off. */
   private readonly covered = new Map<number, ReadonlyArray<Mesh>>()
+  private readonly felled = new FelledTrees(this.loaded)
   private cover = false
   private readonly parent: Object3D
   private readonly tiles = takePlan()
@@ -114,6 +116,12 @@ export class World {
   /** The world under `parent`: its woods wear the day's season in their shaders (render/sky/season), so no chunk is built again for it. */
   constructor(parent: Object3D) {
     this.parent = parent
+    parent.add(this.felled.stumps)
+  }
+
+  /** The trees lying felled, by id. */
+  get down(): ReadonlySet<number> {
+    return this.felled.down
   }
 
   /** Whether the built chunks lay their ground cover (the Ground cover switch). */
@@ -201,10 +209,11 @@ export class World {
   }
 
   /**
-   * The gaps vehicles left in the fences and hedges, as the sim has them (`Breaches`): the built chunks where one was made or
-   * mended since the last call are built again at once and swapped, so a car never drives through a fence still standing.
+   * The gaps vehicles and blasts left in the fences and hedges, and the trees the blasts felled, as the sim has them (`Breaches`),
+   * at sim time `now` (s): the built chunks where a gap was made or mended since the last call are built again at once and swapped,
+   * so a car never drives through a fence still standing; the felled trees fall on where they stand in theirs.
    */
-  breach(breaches: ReadonlyArray<Breach>): void {
+  breach(breaches: ReadonlyArray<Made>, now: number): void {
     for (const key of this.pieces.setBreaches(breaches)) {
       if (!this.loaded.has(key)) continue
       const meshes = this.build(key)
@@ -212,6 +221,7 @@ export class World {
       this.parent.add(...meshes)
       this.loaded.set(key, meshes)
     }
+    this.felled.update(breaches, now)
   }
 
   /** Whether chunk `key`'s box lies wholly behind the near plane of the camera looking at `focus` (`BEHIND`). */

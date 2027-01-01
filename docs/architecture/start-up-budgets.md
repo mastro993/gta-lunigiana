@@ -148,7 +148,7 @@ take 0.27 ms on average, 0.45–0.46 ms at the 99th percentile and 0.53–0.78 m
 within 14 m round its square, whose tree grids (`treesOf`, which the sim's walls and the audio
 build for the tiles round the player too) it builds when first read.
 
-The crowns' bend in the wind (`VERTEX_SWAY`, a few more operations a vertex) and the site
+The crowns' bend in the wind (`TREE_SWAY`, a few more operations a vertex) and the site
 shapes together, with the stem broken at the crown's base (30–66 more vertices a model: a
 deciduous tree's 366–582, an evergreen's 96–312), in the browser: three phone runs each,
 alternating (production builds, headless Chrome 159 on an M4 Pro, 2026-12-16, load average 9–13,

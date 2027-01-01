@@ -288,6 +288,15 @@ export interface HeardSky {
   readonly sun: number
 }
 
+/** A patch of a wildfire: a key that stays its own, its middle, the ground there (m a.s.l.) and how many of its cells burn. */
+export interface HeardFire {
+  readonly id: string
+  readonly x: number
+  readonly y: number
+  readonly z: number
+  readonly cells: number
+}
+
 /** One frame of the world, as the audio schedule reads it. */
 export interface Heard {
   readonly listener: HeardListener
@@ -296,6 +305,7 @@ export interface Heard {
   readonly animals: ReadonlyArray<HeardAnimal>
   readonly trains: ReadonlyArray<HeardTrain>
   readonly crossings: ReadonlyArray<HeardCrossing>
+  readonly fires: ReadonlyArray<HeardFire>
   readonly happenings: ReadonlyArray<Happening>
   /** The player holds the horn key (it sounds only from the driver's seat or a train's cab). */
   readonly horn: boolean

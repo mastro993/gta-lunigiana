@@ -234,6 +234,7 @@ const cut = new SeeThrough(
   view,
   () => reduceMotion.matches,
   () => skyHost.season,
+  () => world.down,
 )
 // The speaker starts its AudioContext on the first key, click or tap from here on: pressed while loading, or the one that dismisses the title card.
 const speaker = makeSpeaker(
@@ -458,7 +459,8 @@ const draw = (
   view.texelsPerMetre = view.view.y / camera.height
   skyHost.draw(view, renderer)
   actorShadows.update(view.focus, skyHost.lit())
-  world.breach(runtime.inspect(BreachesView))
+  const broken = runtime.inspect(BreachesView)
+  world.breach(broken.breaches, (broken.step + frame.alpha) * STEP.dt)
   world.update(view.focus, view.yaw, reach(), STREAM_BUDGET_MS)
   blobs.update(view)
   view.render(scene)

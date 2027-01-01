@@ -69,6 +69,8 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
     sparks that bounce, smoke that stays the longest, and a crater and a few small fires left behind;
     no two look alike;
     the camera shakes, but not under reduced motion.
+  - **What a blast does round it** (2027-01-01): it moves the trees and the other light things near it
+    and destroys those too close, and near vegetation it leaves fire that spreads.
   - **Graphics presets** (2026-12-14, [the spec](../specs/graphics-quality.md)): Low, Medium, High
     and Ultra presets and a switch per effect in Settings, Medium at a touch screen's first launch
     and High elsewhere, never lowered by the game itself. The effects by level:

@@ -21,22 +21,22 @@ scales it, of the tree's site, `siteAt`, its site shapes included, and size, eac
 once and kept by its seed, across frames, up to 4,096 before they are forgotten at once (`SITES`);
 the gaps between a crown's [leaf clumps](render-trees.md#crowns-in-leaf-clumps) count as crown, 15 to
 27% of its picture and up to 37% of a poplar's, so the cut can open on a player seen through one; a
-snag hides nothing, nor does a tree out of leaf: the season is the one the trees wore last frame,
-the sky host's `season`, which `main.ts` hands `SeeThrough` to read). The buildings (`buildingsIn`)
-and the trees (`treesIn`) in the box round those 100 m, 87 m over the ground, are looked up once a
-line, the trees with `CROWN_REACH`, 13.5 m, to spare: the widest crown widened and leaning its most.
-Each is then tested only at the line's steps near it (`hiddenNear`), a crown placed once for all of
-them. The lookups read the tiles under the buildings' 64 m cells, within 151 m of the player along
-either axis, inside the `STEP_REACH` the host keeps in memory. Either line blocked holds the cut
-open; it opens over 0.2 s, stays 0.4 s after the player was last hidden (it does not flicker at a
-wall's edge) and shuts over 0.2 s. Under `prefers-reduced-motion` it opens and shuts at once. When
-sim time goes back (a state the devtools replay restores), it forgets when the player was last
-hidden, so the cut is not held open until the clock catches up. A sight line that nothing blocks
-costs 0.016–0.025 ms at the median, two a frame, and one a house or a crown blocks 0.011–0.023 ms;
-looking the buildings and the trees up afresh at each step, placing each crown at each, and reading
-the terrain all along the far march, they cost 0.19–0.30 ms and 0.023–0.071 ms (Node, 2026-12-26, a
-4-core container, 722 lines round each of Monzone, Sarzana and Aulla, 7 rounds in turn). Baldur's
-Gate 3 traces from its characters toward the camera the same way.
+snag hides nothing, nor does a felled tree (`World.down`) or one out of leaf: the season is the one
+the trees wore last frame, the sky host's `season`, which `main.ts` hands `SeeThrough` to read). The
+buildings (`buildingsIn`) and the trees (`treesIn`) in the box round those 100 m, 87 m over the
+ground, are looked up once a line, the trees with `CROWN_REACH`, 13.5 m, to spare: the widest crown
+widened and leaning its most. Each is then tested only at the line's steps near it (`hiddenNear`), a
+crown placed once for all of them. The lookups read the tiles under the buildings' 64 m cells,
+within 151 m of the player along either axis, inside the `STEP_REACH` the host keeps in memory.
+Either line blocked holds the cut open; it opens over 0.2 s, stays 0.4 s after the player was last
+hidden (it does not flicker at a wall's edge) and shuts over 0.2 s. Under `prefers-reduced-motion`
+it opens and shuts at once. When sim time goes back (a state the devtools replay restores), it
+forgets when the player was last hidden, so the cut is not held open until the clock catches up. A
+sight line that nothing blocks costs 0.016–0.025 ms at the median, two a frame, and one a house or a
+crown blocks 0.011–0.023 ms; looking the buildings and the trees up afresh at each step, placing
+each crown at each, and reading the terrain all along the far march, they cost 0.19–0.30 ms and
+0.023–0.071 ms (Node, 2026-12-26, a 4-core container, 722 lines round each of Monzone, Sarzana and
+Aulla, 7 rounds in turn). Baldur's Gate 3 traces from its characters toward the camera the same way.
 
 ## What
 

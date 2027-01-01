@@ -337,11 +337,16 @@ export const SkyView = Game.Inspector(
   },
 )
 
-/** The gaps in the fences and hedges, for the renderer: the same list until one is made or mended. */
+/** The gaps in the fences and hedges and the trees the blasts felled, for the renderer: the same list until one is made or mended; and the step they stand at. */
 export const BreachesView = Game.Inspector(
   "Lunigiana/BreachesView",
-  { resources: { breaches: Game.System.readResource(Breaches) } },
-  ({ resources }) => resources.breaches.get(),
+  {
+    resources: {
+      breaches: Game.System.readResource(Breaches),
+      time: Game.System.readResource(Time),
+    },
+  },
+  ({ resources }) => ({ breaches: resources.breaches.get(), step: resources.time.get().step }),
 )
 
 /** The traffic, each vehicle's model and place, for the dev handle `gta.traffic` (the playtest bot's counts). */

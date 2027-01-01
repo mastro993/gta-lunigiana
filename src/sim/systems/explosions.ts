@@ -4,6 +4,7 @@ import { Random, Vec2 } from "@typeonce/ritmo-math"
 import { offBody } from "../body.ts"
 import { wheelsAt } from "../chassis.ts"
 import { afterHit, destroyed } from "../damage.ts"
+import { blownDown } from "../felling.ts"
 import { atGrade, footZ } from "../map/ground.ts"
 import { MAP } from "../map/index.ts"
 import {
@@ -67,7 +68,7 @@ export const WASTED = Clock.duration(STEP, 4)
  * wreck explodes (an Explosion event) and is left a charred shell, leaping up and tumbling. The blast hits every other vehicle
  * whose body is within reach, harder the nearer (one destroyed by it catches fire in turn), and shoves it away; it kills the people
  * on foot nearby and the player sitting in the wreck, knocks down and throws those a little farther, and sends the walkers
- * around running. People inside other vehicles are shielded by them. It runs after getting in and out are applied and before
+ * around running; and it blows down the fences, the hedges and the trees close to it (`blownDown`). People inside other vehicles are shielded by them. It runs after getting in and out are applied and before
  * anything moves, so it knows who sits in which vehicle, and the dead are down (a killed player out of the wreck, which is left
  * on its handbrake) by the time the step's movement reads them. A vehicle beyond the player's reach (`inReach`) stands frozen: its
  * fuse waits, and no blast reaches it.
@@ -118,7 +119,7 @@ export const Explode = Game.System(
     resources: {
       rng: Game.System.writeResource(Rng),
       time: Game.System.thisTick(Game.System.readResource(Time)),
-      breaches: Game.System.readResource(Breaches),
+      breaches: Game.System.writeResource(Breaches),
     },
     events: { explosion: Game.System.writeEvent(Explosion) },
     commands: Game.System.commands(Game.System.inserts(Down, Dead), Game.System.removes(Driving)),
@@ -159,6 +160,9 @@ export const Explode = Game.System(
       })
       events.explosion.emit({ car: entity.id, model, x: pose.x, y: pose.y, z: chassis.z })
       blasts.push({ id: entity.id, at: pose, model })
+      const breach = blownDown(model, pose, chassis.z, resources.breaches.get())
+      if (breach !== undefined)
+        resources.breaches.update((all) => [...all, { ...breach, since: step }])
     }
     if (blasts.length === 0) return
 

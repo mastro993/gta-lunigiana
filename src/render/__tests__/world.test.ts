@@ -101,7 +101,8 @@ test("world streaming: making the world and the crossings' nodes reads no map ti
 
 test("world streaming: nearest chunk first on a tight budget, everything in the load radius on a free one", () => {
   const parent = new Group(),
-    world = new World(parent)
+    world = new World(parent),
+    stumps = parent.children.length // drawn all along, in no chunk
   const { x, y } = MAP.spawns.player,
     focus = ground(x, y)
   world.update(focus, 0, REACH, 0)
@@ -118,7 +119,7 @@ test("world streaming: nearest chunk first on a tight budget, everything in the 
   )
   assert.equal(
     parent.children.length,
-    [...world.loaded.values()].reduce((n, meshes) => n + meshes.length, 0),
+    [...world.loaded.values()].reduce((n, meshes) => n + meshes.length, stumps),
   )
 })
 
@@ -455,7 +456,8 @@ test("world streaming: handed its tiles in either order, or one let go and hande
 
 test("world streaming: a chunk's meshes let their arrays go once uploaded, keeping the bounding sphere culling reads, and after a lost WebGL context every chunk in view builds again, vertex for vertex", () => {
   const parent = new Group(),
-    world = new World(parent)
+    world = new World(parent),
+    stumps = parent.children.length // drawn all along, in no chunk
   const { x, y } = MAP.spawns.player,
     focus = ground(x, y)
   streamAround(world, focus)
@@ -482,7 +484,7 @@ test("world streaming: a chunk's meshes let their arrays go once uploaded, keepi
   // A lost context takes the buffers with it: every chunk goes, and builds again as it was.
   world.contextLost()
   assert.equal(world.loaded.size, 0)
-  assert.equal(parent.children.length, 0)
+  assert.equal(parent.children.length, stumps)
   world.update(focus, 0, REACH, Infinity)
   assert.deepEqual(shapes(world), before)
 })
@@ -495,7 +497,8 @@ const covers = (parent: Group) =>
 
 test("world streaming: with Ground cover on, every built chunk lays its tufts, flowers and stones; off, they go at once and are freed; a dropped chunk's go with it; their spots let go once uploaded, and after a lost WebGL context they lay again as they were", () => {
   const parent = new Group(),
-    world = new World(parent)
+    world = new World(parent),
+    stumps = parent.children.length // drawn all along, in no chunk
   const { x, y } = MAP.spawns.player,
     focus = ground(x, y)
   streamAround(world, focus)
@@ -534,7 +537,7 @@ test("world streaming: with Ground cover on, every built chunk lays its tufts, f
     assert.ok(mesh.geometry.boundingSphere !== null && !mesh.castShadow && mesh.receiveShadow)
   }
   world.contextLost()
-  assert.equal(parent.children.length, 0)
+  assert.equal(parent.children.length, stumps)
   world.update(focus, 0, REACH, Infinity)
   assert.deepEqual(
     covers(parent).map(({ spots }) => spots),

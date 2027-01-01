@@ -2,7 +2,7 @@
  * The effects host and the render system that feeds it: the map's tyre marks and smoke, what the
  * wheels leave in the weather (snow tracks, spray and dust), the footprints in the snow and the
  * exhaust and breath in the cold, the wakes and splashes on the water, the damaged engines' smoke
- * and flames, the blasts, the crashes' debris, the level crossings' arms and lights and the ambient
+ * and flames, the blasts and what they do to the scenery, the wildfires, the crashes' debris, the level crossings' arms and lights and the ambient
  * life (falling leaves, fireflies, the chimneys' smoke and the birds), made once for the page's life
  * (`makeEffects`), and `DrawEffects`, which lays the steps' skids, feeds the trails of the vehicles
  * in view and what they and the people there leave in the cold and on the water, sets off the blasts
@@ -14,9 +14,12 @@
 import { Descriptor } from "@typeonce/ritmo"
 import type { Object3D } from "three"
 
+import { unbroken } from "../sim/breaches.ts"
 import { overturned, RIGS, wheelsAt } from "../sim/chassis.ts"
 import { stageOf, wrecked } from "../sim/damage.ts"
+import { downIn, onGround } from "../sim/felling.ts"
 import {
+  Breaches,
   Chassis,
   Damage,
   Driving,
@@ -35,8 +38,10 @@ import {
   Traffic,
   Vehicle,
   Weather,
+  Wildfire,
 } from "../sim/index.ts"
 import { groundZ } from "../sim/map/ground.ts"
+import { wallsNear } from "../sim/map/index.ts"
 import { struckAt } from "../sim/map/struck.ts"
 import { surfaceAt } from "../sim/map/surface.ts"
 import { airAt, celsiusAt, snowAspect } from "../sim/sky/climate.ts"
@@ -49,6 +54,7 @@ import { FLOW, specificDischarge } from "../sim/water/flow.ts"
 import { waterOver, waterUnder } from "../sim/water/rivers.ts"
 import { AmbientLife } from "./ambient-life/index.ts"
 import { Blasts } from "./blasts/index.ts"
+import { Scenery } from "./blasts/scenery.ts"
 import { RenderClock } from "./clock.ts"
 import { Cold, type ColdAir } from "./cold.ts"
 import { type CrashBody, CrashDebris } from "./crash-debris.ts"
@@ -57,9 +63,12 @@ import { drawnY, groundY, yOf, zOf } from "./ground.ts"
 import { Marks, TREAD } from "./marks.ts"
 import { viewAxes } from "./pipeline.ts"
 import { People, Vehicles } from "./registries.ts"
+import { applyBurns } from "./sky/burns.ts"
+import { applyShoves } from "./sky/shoves.ts"
 import { Smoke } from "./smoke.ts"
 import { Trails } from "./trails.ts"
 import { Wakes } from "./wakes.ts"
+import { WildfireView } from "./wildfire.ts"
 import { PLUMES_AT_ONCE, type WreckState, Wrecks } from "./wrecks.ts"
 
 /**
@@ -82,6 +91,8 @@ export const makeEffects = (
     wakes: new Wakes(),
     wrecks: new Wrecks(),
     blasts: new Blasts(),
+    scenery: new Scenery(),
+    wildfire: new WildfireView(),
     crashes: new CrashDebris(),
     crossings: makeCrossings(parent),
     life: new AmbientLife(reduced),
@@ -97,7 +108,9 @@ export const makeEffects = (
     effects.smoke.mesh,
     effects.wrecks.smoke.mesh,
     effects.wrecks.flames.mesh,
+    ...effects.wildfire.meshes,
     ...effects.blasts.meshes,
+    ...effects.scenery.meshes,
     ...effects.crashes.meshes,
     effects.life.leaves.mesh,
     effects.life.fireflies.points,
@@ -109,6 +122,8 @@ export const makeEffects = (
 /** The host's tyre marks and smoke, the trails, the cold's footprints and vapour, the wakes, the wrecks' smoke and fire, the blasts, the crash debris and the ambient life (`makeEffects`), fed by the render schedule; its `crossings` go in as the `Crossings` service. */
 export const Effects = Descriptor.Service<ReturnType<typeof makeEffects>>()("Lunigiana/Effects")
 
+/** No wind: nobody is there to see the smoke lean. */
+const CALM = { x: 0, y: 0 } as const
 /** A swimmer's length and width as the water takes them, m: a grown person's, lying forward. */
 const SWIMMER = { length: 1.6, width: 0.5 } as const
 
@@ -127,7 +142,8 @@ const PRIORITY = { destroyed: 0, severe: 1, medium: 1, burnt: 2 } as const satis
  * Lays the steps' Skid events as tyre marks and smoke (no smoke from a wheel under water), feeds
  * the trails of every vehicle rolling on its wheels within the view's reach of the player, and the exhaust of
  * every running one and the footprints and breath of every person there (`Cold`), sets off
- * a blast for each Explosion near the player at the drawn moment, throws the debris of each hard
+ * a blast for each Explosion near the player at the drawn moment with what it throws up off the
+ * scenery round it, burns the wildfires and the ground under them, throws the debris of each hard
  * Impact near the player (`CrashDebris`), gives off the smoke and fire of
  * the damaged engines near the player since the last frame, the burning ones first (by their stage
  * of damage, or the thin smoke of a shell that blew up, from their nodes as placed this frame),
@@ -166,6 +182,8 @@ export const DrawEffects = Game.System(
       clock: Game.System.readResource(GameClock),
       weather: Game.System.readResource(Weather),
       rivers: Game.System.readResource(Rivers),
+      breaches: Game.System.readResource(Breaches),
+      fire: Game.System.readResource(Wildfire),
     },
     events: {
       skids: Game.System.readEvent(Skid),
@@ -180,7 +198,8 @@ export const DrawEffects = Game.System(
     },
   },
   ({ queries, resources, events, services }) => {
-    const { marks, smoke, trails, cold, wakes, wrecks, blasts, crashes, life } = services.effects
+    const { marks, smoke, trails, cold, wakes, wrecks, blasts, scenery, wildfire, crashes, life } =
+      services.effects
     const q = specificDischarge(resources.rivers.get(), FLOW)
     for (const skid of events.skids.all()) {
       // A vehicle despawned since leaves no more marks.
@@ -293,6 +312,28 @@ export const DrawEffects = Game.System(
         },
         now,
       )
+      // On the ground or near it: one on a bridge leaves what stands under it alone.
+      if (!onGround(blast.x, blast.y, blast.z)) continue
+      const breaches = resources.breaches.get(),
+        takes = breaches.find((b) => b.x === blast.x && b.y === blast.y)?.r ?? 0,
+        before = breaches.filter((b) => b.x !== blast.x || b.y !== blast.y)
+      scenery.hit(
+        {
+          x: blast.x,
+          y: blast.y,
+          ground: (x, z) => drawnY(x, -z, deck),
+          season: seasonOn(resources.clock.get().seconds),
+          wind,
+          takes,
+          down: downIn(before),
+          walls: unbroken(
+            wallsNear("drive", blast.x - takes, blast.y - takes, blast.x + takes, blast.y + takes),
+            before,
+          ),
+          player: at,
+        },
+        now,
+      )
     }
     const impacts = events.impacts.all()
     if (at !== undefined && impacts.length > 0) {
@@ -351,6 +392,16 @@ export const DrawEffects = Game.System(
     cold.update(now)
     wakes.update(now)
     wrecks.update(now)
+    const fire = resources.fire.get()
+    applyBurns(fire, now)
+    applyShoves(now)
+    wildfire.update(
+      fire,
+      at,
+      at === undefined ? CALM : windAt(resources.weather.get(), groundZ(at.x, at.y)),
+      now,
+    )
+    scenery.update(now)
     blasts.update(now, viewAxes(services.effects.yaw()).back)
     crashes.update(now)
     life.update(now)

@@ -247,7 +247,7 @@ export const roofDb = (rate: number): number => ROOF_DB - rainQuiet(rate)
 export const SHELTER = { deep: 50, mouth: 10, wide: 6, edge: 2, rain: 6 } as const
 
 /** Source heights above their ground, m: a vehicle's body, a person (feet to mouth), and water lifted out of its carved bed. */
-export const HEIGHT = { vehicle: 0.8, person: 1, water: 2 } as const
+export const HEIGHT = { vehicle: 0.8, person: 1, water: 2, fire: 1 } as const
 
 /** Each species' mouth above the ground, m (standing). */
 export const MOUTH = { dog: 0.5, cat: 0.25, cow: 1.3, pig: 0.5 } as const satisfies Record<
@@ -266,6 +266,9 @@ export const speechLevel = (kind: "talk" | "yell", speaker: Speaker): Level =>
   speaker.female || speaker.age === "kid"
     ? { ...LEVELS[kind], db: LEVELS[kind].db - SOFTER[kind] }
     : LEVELS[kind]
+
+/** One burning cell of a wildfire, 4 m across. TUNED: a patch of sixteen of them sits 2 dB over a burning car (`LEVELS.fire`). */
+export const WILDFIRE = { db: 72, rMin: 3 } as const
 
 /** At most this many voices of each kind play; the loudest at the listener win. */
 export const CAPS = {

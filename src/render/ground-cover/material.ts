@@ -18,6 +18,8 @@ import { civilFromDays, daysFromCivil, romeDay } from "../../sim/sky/calendar.ts
 import { FEATHER, ROCK_NORMAL_Y, SNOW_SETTLES } from "../../sim/sky/local.ts"
 import { yOf } from "../ground.ts"
 import { COVER_ALPHA } from "../pipeline.ts"
+import { BURNS_PARS } from "../sky/burns.ts"
+import { SHOVE_PARS } from "../sky/shoves.ts"
 import { patchShader } from "../sky/surface.ts"
 import { glslFloat as num } from "../sky/uniforms.ts"
 import { CODE, faceSteps } from "./lay.ts"
@@ -65,13 +67,16 @@ const BLADE = 0.3
 const SWAY = 0.25
 /**
  * The grass's flutter: the wave it rolls downwind in, m, half the trees' gust front's 40 m
- * (render/sky/surface), so the front's phase (`uGustShift`, rad of the first gust, `rollGusts`),
+ * (render/sky/sway), so the front's phase (`uGustShift`, rad of the first gust, `rollGusts`),
  * which the wind carries on at its own speed, is `shift` times its own: the flutter rolls as fast
  * as the wind blows, and still wraps on whole turns. Measured from the map's origin alone, a wind
  * turning at 0.16 rad/s would run the flutter's phase 10 km away at some 560 rad/s; shifted, the
  * blades by the player keep it.
  */
 const FLUTTER = { wave: 20, shift: 2 } as const
+/** How much of its height a tuft loses where it burns, and how far a blast lays it down for each metre it throws a crown, blade heights (TUNED). */
+const BURNT_DOWN = 0.75,
+  FLATTENED = 1.6
 /** The share of the summer drought's dryness the grass takes toward straw. */
 const DRY = 0.7
 
@@ -103,6 +108,8 @@ uniform float uTexelsPerMetre;
 uniform vec3 uSwayAxis;
 uniform vec3 uDownwind;
 uniform float uGustShift;
+${BURNS_PARS}
+${SHOVE_PARS}
 `
 
 /** A face part of the code (`CODE`) read in GLSL, over its span. */
@@ -165,6 +172,8 @@ const VERTEX_PLACE = /* glsl */ `
     if (since < 0.0 || since >= ${num(FLOWERS.lasts)}) p = vec3(0.0);
   }
   p.xz = coverSpin * p.xz;
+  // Burnt down to stubble; a stone stays.
+  if (part < ${num(PARTS.head + 0.5)}) p.y *= 1.0 - ${num(BURNT_DOWN)} * burnsAt(vec2(spot.x, -spot.z)).x;
   float above = spot.y + weatherSnowEdge(vec2(spot.x, -spot.z)) + uSnowAspect * coverNorth - uSnowLineY;
   float sink = smoothstep(${num(-FEATHER)}, ${num(FEATHER)}, above) * coverSettles;
   transformed = spot.xyz + p - vec3(0.0, sink * (${num(TOP)} * coverScale + ${num(BURY)}), 0.0);
@@ -179,6 +188,11 @@ if (part < ${num(PARTS.head + 0.5)}) {
   float bend = position.y / ${num(BLADE)};
   float texels = floor(uSway * ${num(SWAY)} * bend * flutter * uTexelsPerMetre + 0.5);
   transformed += uSwayAxis * (texels / uTexelsPerMetre);
+  if (uShoveCount > 0) {
+    // Flattened away from a blast.
+    vec2 thrown = clamp(${num(FLATTENED)} * blastShove(spot.xz), -1.0, 1.0) * bend * ${num(BLADE)};
+    transformed += vec3(thrown.x, -0.6 * length(thrown), thrown.y);
+  }
 }
 `
 

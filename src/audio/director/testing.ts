@@ -360,6 +360,7 @@ export const world = (
   animals: [],
   trains: [],
   crossings: [],
+  fires: [],
   happenings: [],
   horn: false,
   sky: MORNING,

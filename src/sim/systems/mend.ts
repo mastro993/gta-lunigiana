@@ -2,21 +2,25 @@ import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import { carCircles, carRadius } from "../body.ts"
 import { type Breach, MENDS_BEYOND } from "../breaches.ts"
+import { TRUNK } from "../map/index.ts"
 import { Breaches, Game, Pose, type PoseValue, Vehicle } from "../schema.ts"
 import type { VehicleModel } from "../vehicles.ts"
 import { playerPose } from "./reach.ts"
 
-/** Whether a vehicle of `model` at `pose` reaches into `breach`. */
+/** Whether a vehicle of `model` at `pose` reaches into `breach`, or stands where a trunk stood that is down in it. */
 const standsIn = (breach: Breach, model: VehicleModel, pose: PoseValue): boolean => {
-  const reach = breach.r + carRadius(model)
-  return carCircles(model, pose.angle).some(
-    (c) => Ops.hypot(pose.x + c.x - breach.x, pose.y + c.y - breach.y) < reach,
+  const circles = carCircles(model, pose.angle),
+    within = (x: number, y: number, r: number) =>
+      circles.some((c) => Ops.hypot(pose.x + c.x - x, pose.y + c.y - y) < r + carRadius(model))
+  return (
+    within(breach.x, breach.y, breach.r) ||
+    (breach.trees?.some(({ x, y }) => within(x, y, TRUNK)) ?? false)
   )
 }
 
 /**
  * Mends the fences and hedges broken farther than `MENDS_BEYOND` from the player: they stand whole when
- * the player is back. A vehicle left in a breach keeps it open: whole again, the fence would hold it for good.
+ * the player is back. A vehicle left in a breach keeps it open: whole again, the fence, or the trunk, would hold it for good.
  */
 export const Mend = Game.System(
   "Lunigiana/Mend",

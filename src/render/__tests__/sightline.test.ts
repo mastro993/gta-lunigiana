@@ -112,6 +112,10 @@ test("a person under a chestnut's crown is hidden by it", () => {
   const january = seasonOn(on(1, 15)),
     tree = chestnut((x, y) => hidden(at(x, y, 1.5)) && !sight(at(x, y, 1.5), HOME, january).hidden),
     [x, y, size] = tree
+  // With it and the trees round it felled, nothing hides them.
+  const felled = new Set<number>()
+  treesIn(x - 120, y - 120, x + 120, y + 120, (_x, _y, _size, id) => void felled.add(id))
+  assert.ok(!sight(at(x, y, 1.5), HOME, undefined, undefined, felled).hidden)
   // Over its trunk, somewhere in its top half (it may lean 4°).
   assert.ok(
     Array.from({ length: 20 }, (_, k) => terrainY(x, y) + (0.5 + k / 40) * heightOf(size)).some(

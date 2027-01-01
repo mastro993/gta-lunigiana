@@ -62,6 +62,7 @@ import {
   Vehicle,
   Weather,
   Whistle,
+  Wildfire,
 } from "../sim/index.ts"
 import { groundZ } from "../sim/map/ground.ts"
 import { daysFromCivil, romeTime } from "../sim/sky/calendar.ts"
@@ -82,6 +83,7 @@ import type {
   HeardVehicle,
   Skidding,
 } from "./types.ts"
+import { heardFires } from "./wildfires.ts"
 
 /** The host's ears: gets one `Heard` per frame while there is a player. */
 export const Audio = Descriptor.Service<{ readonly hear: (heard: Heard) => void }>()(
@@ -175,6 +177,7 @@ const Hear = Game.System(
       weather: Game.System.readResource(Weather),
       rivers: Game.System.readResource(Rivers),
       crossings: Game.System.readResource(LevelCrossings),
+      fire: Game.System.readResource(Wildfire),
     },
     events: {
       impacts: Game.System.readEvent(Impact),
@@ -420,6 +423,7 @@ const Hear = Game.System(
       animals,
       trains: [...trains.values()],
       crossings: heardCrossings(resources.crossings.get(), step),
+      fires: heardFires(resources.fire.get(), step),
       happenings,
       horn: resources.input.get().actions.horn.held,
       sky: skyAt(resources.clock.get().seconds),

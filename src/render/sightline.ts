@@ -118,10 +118,15 @@ const near: Array<number> = []
 
 /**
  * Whether the line crosses a city wall, or any of its `NEAR` steps is inside a building or a tree
- * crown (bare ones let it through in `season`). The buildings and trees round the line are looked up once, each tested at the
+ * crown (bare ones let it through in `season`, and the trees `down` are gone). The buildings and trees round the line are looked up once, each tested at the
  * steps it can reach; `sites` keeps the trees' sites the line has read, by seed.
  */
-const blocked = (line: Line, season: Season | undefined, sites: Map<number, TreeSite>): boolean => {
+const blocked = (
+  line: Line,
+  season: Season | undefined,
+  sites: Map<number, TreeSite>,
+  down: ReadonlySet<number>,
+): boolean => {
   const x1 = line.x + line.dx * NEAR.reach,
     y1 = line.y + line.dy * NEAR.reach,
     minX = Math.min(line.x, x1),
@@ -147,7 +152,7 @@ const blocked = (line: Line, season: Season | undefined, sites: Map<number, Tree
     maxX + CROWN_REACH,
     maxY + CROWN_REACH,
     (x, y, size, id) => {
-      if (offLine(line, x, y) <= crownReach(size)) near.push(x, y, size, id)
+      if (offLine(line, x, y) <= crownReach(size) && !down.has(id)) near.push(x, y, size, id)
     },
   )
   for (let k = 0; k < near.length && !found; k += 4) {
@@ -165,6 +170,8 @@ const blocked = (line: Line, season: Season | undefined, sites: Map<number, Tree
   return found
 }
 
+const NONE_DOWN: ReadonlySet<number> = new Set()
+
 /** What a sight line meets: whether anything hides its start, and how far along it the terrain first does (m, `Infinity`: none). */
 export interface Sight {
   readonly hidden: boolean
@@ -175,13 +182,14 @@ export interface Sight {
  * What stands on the line from `from` (three space) along `back` (the camera's back axis: toward
  * the camera, 30° up) within 500 m: a building, a city wall, a tree crown (as the trees wear `season`: all in
  * leaf by default) or the terrain. The trees' sites it reads are kept in `sites` by seed, for the
- * next line near it.
+ * next line near it. The trees `down` (felled, by id) hide nothing.
  */
 export const sight = (
   from: Vector3,
   back: Vector3,
   season?: Season,
   sites: Map<number, TreeSite> = new Map(),
+  down: ReadonlySet<number> = NONE_DOWN,
 ): Sight => {
   // Map frame: x east, y north (three z is −north), h render y.
   const dx = back.x,
@@ -197,7 +205,7 @@ export const sight = (
   }
   if (ground < Number.POSITIVE_INFINITY) return { hidden: true, ground }
   const line = { x: x0, y: y0, h: h0, dx, dy, dh, flat: Math.hypot(dx, dy) }
-  return { hidden: blocked(line, season, sites), ground }
+  return { hidden: blocked(line, season, sites, down), ground }
 }
 
 /** What the cut needs of the view: its yaw (for the camera's back axis), its zoom and its texels tall (for the radius in metres). */
@@ -233,18 +241,21 @@ export class SeeThrough {
   private readonly view: CutView
   private readonly reduced: () => boolean
   private readonly season: () => Season | undefined
+  private readonly down: () => ReadonlySet<number>
   /** The sites of the trees the lines have met, by seed (`sight`), dropped past `SITES`. */
   private readonly sites = new Map<number, TreeSite>()
 
-  /** The cut for `view`; `season` reads the day the trees wear (the sky host's), all in leaf when not given. */
+  /** The cut for `view`; `season` reads the day the trees wear (the sky host's), all in leaf when not given, and `down` the trees felled, by id (the world's). */
   constructor(
     view: CutView,
     reduced: () => boolean,
     season: () => Season | undefined = () => undefined,
+    down: () => ReadonlySet<number> = () => NONE_DOWN,
   ) {
     this.view = view
     this.reduced = reduced
     this.season = season
+    this.down = down
   }
 
   /**
@@ -329,7 +340,7 @@ export class SeeThrough {
     let hidden = false,
       ground = Number.POSITIVE_INFINITY
     for (const over of [LOW, Math.max(LOW, height - UNDER_TOP)]) {
-      const seen = sight(point.set(x, feet + over, z), this.back, season, this.sites)
+      const seen = sight(point.set(x, feet + over, z), this.back, season, this.sites, this.down())
       hidden ||= seen.hidden
       // The line starts `over − height / 2` m above the middle: along the view, that much times the back axis's rise nearer.
       ground = Math.min(ground, seen.ground + (over - height / 2) * this.back.y)
