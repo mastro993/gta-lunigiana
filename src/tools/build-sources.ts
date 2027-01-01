@@ -53,6 +53,7 @@ import { onLine } from "./railway.ts"
 import { readReach } from "./reach.ts"
 import {
   REGION,
+  RER_LAND_USE,
   censusPath,
   dtmDir,
   inputParts,
@@ -66,7 +67,7 @@ import { moveOffTrack } from "./road-off-track.ts"
 import { seaFloor } from "./sea-floor.ts"
 import { extractShore, holedSea, offBeaches, splitPiers } from "./shore.ts"
 import { NO_SURVEY, readSurveys } from "./surveys.ts"
-import { readIsobaths, readPolygons, readUcs } from "./ucs.ts"
+import { EMILIA_ROMAGNA, readIsobaths, readPolygons, readUcs } from "./ucs.ts"
 import { openBarriers } from "./walls.ts"
 import { holdsCell, inAreas } from "./water-areas.ts"
 
@@ -198,7 +199,8 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
           ...readUcs(ucsParts(REGION).map((part) => join(root, ucsFile(part)))),
           ...offBeaches(readUcs(lig.map((dir) => join(dir, "uds.json.gz"))), beaches),
         ].filter((a) => !isWaterArea(a.kind) || !drawnWater.some((o) => overlap(a, o)))
-      : []),
+      : // Cesena's fields, orchards, vines, olives, meadows, woods and badlands, which OSM maps little of.
+        readUcs([join(root, RER_LAND_USE)], undefined, EMILIA_ROMAGNA)),
     ...pavedAreas(survey.roadAreas),
     // The beaches, the piers' decks and the breakwaters, and the sea over them.
     ...shore.areas,

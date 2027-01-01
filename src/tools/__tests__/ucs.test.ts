@@ -7,8 +7,15 @@ import { gzipSync } from "node:zlib"
 
 import { fillPolygon, segDist2 } from "../../sim/collide.ts"
 import { gaussBoagaToLatLon, latLonToGaussBoaga, latLonToUtm32, utm32ToLatLon } from "../crs.ts"
-import { centroid, fromLocal, type P, toLocal } from "../geometry.ts"
-import { kindOfCode, readIsobaths, readPolygons, readUcs, ucsAreas } from "../ucs.ts"
+import { centroid, fromLocal, type P, ringBox, toLocal } from "../geometry.ts"
+import {
+  EMILIA_ROMAGNA,
+  kindOfCode,
+  readIsobaths,
+  readPolygons,
+  readUcs,
+  ucsAreas,
+} from "../ucs.ts"
 
 /** A closed square ring [e, n, …] of side `s` from (e, n). */
 const square = (e: number, n: number, s: number) => [e, n, e + s, n, e + s, n + s, e, n + s, e, n]
@@ -73,6 +80,47 @@ test("readUcs reads Liguria's fourth-level codes as kindOfCode does", (t) => {
     readUcs([liguria]).map((a) => a.kind),
     ["olive", "olive", "vineyard"],
   )
+})
+
+test("readUcs reads Emilia-Romagna's fields, orchards and young woods by its own classes, none it leaves out", (t) => {
+  const kinds = {
+    "2121": "farmland",
+    "2110": "farmland",
+    "2210": "vineyard",
+    "2220": "vineyard", // an orchard, in rows as vines are
+    "2230": "olive",
+    "2241": "forest", // poplars grown for timber
+    "2310": "grassland",
+    "3112": "forest",
+    "3231": "scrub",
+    "3331": "sparse", // badlands
+  }
+  const left = ["1122", "1311", "2122", "2420", "3310", "5111", "5123"]
+  const [e, n] = latLonToUtm32(...fromLocal(20, 20))
+  const path = file(
+    t,
+    "EPSG:25832",
+    [...Object.keys(kinds), ...left].map((code, id) => ({
+      id,
+      code,
+      rings: [square(e, n + 50 * id, 20)],
+    })),
+  )
+  assert.deepEqual(
+    readUcs([path], undefined, EMILIA_ROMAGNA).map((a) => a.kind),
+    Object.values(kinds),
+  )
+})
+
+test("readUcs cuts every kind of Emilia-Romagna's land use on the 500 m squares, a field of the plain among them", (t) => {
+  const [e, n] = latLonToUtm32(...fromLocal(100, 100))
+  const plain = file(t, "EPSG:25832", [{ id: 1, code: "2121", rings: [square(e, n, 1800)] }])
+  const pieces = readUcs([plain], [0, 0, 2000, 2000], EMILIA_ROMAGNA)
+  assert.equal(pieces.length, 16)
+  for (const { rings } of pieces) {
+    const [x0, y0, x1, y1] = ringBox(rings[0]!)
+    assert.ok(x1 - x0 <= 508 && y1 - y0 <= 508)
+  }
 })
 
 test("readUcs reads a polygon two parts' files hold once, and every polygon of a multipolygon", (t) => {
