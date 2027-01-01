@@ -39,7 +39,7 @@ const lattice = (i: number, j: number): number => {
 }
 
 /** Smooth value noise in [−1, 1] over a lattice of `cell` m. */
-const noise = (x: number, y: number, cell: number): number => {
+export const noise = (x: number, y: number, cell: number): number => {
   const fx = x / cell,
     fy = y / cell,
     i = Math.floor(fx),

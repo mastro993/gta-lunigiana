@@ -29,8 +29,9 @@ water under a beam in the air still mirrors. The clear colour's alpha is 1.
 
 ### Wet paving
 
-**Wet paving** (the roads, and the terrain where its cover is a square, a car park, a platform or
-an industrial yard: `paved` in `COVER_LOOK`) mirrors too: people, cars, house fronts, lit windows and lanterns. Off the snow and
+**Wet paving** (the roads, and the terrain where it draws a square, a car park, a platform or an
+industrial yard: `paved` in `COVER_LOOK`, up to a [ragged border](render-world.md#ragged-borders)) mirrors
+too: people, cars, house fronts, lit windows and lanterns. Off the snow and
 where it lies flat, a puddle mirrors 0.45 and the film of water round it up to 0.16, by the
 wetness (`ROAD_MIRROR`). It writes 1 plus a sixteenth of its share (`PAVED_MARK`, under 1.03125),
 where the water writes under 1, so the splashes still fall on it; dry paving keeps the 1 and

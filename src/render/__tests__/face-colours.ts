@@ -5,10 +5,11 @@ import { coverAt } from "../../sim/map/cover.ts"
 import { MAP } from "../../sim/map/index.ts"
 import { anchorOf } from "../../sim/map/kinds.ts"
 import { ROCK_NORMAL_Y } from "../../sim/sky/local.ts"
+import { COVER_LOOK, type CoverLook } from "../cover-look.ts"
 import { linear } from "../geometry.ts"
 import { terrainNodeY } from "../ground.ts"
 import { codeOf } from "../material-code.ts"
-import { cellSlope, COVER_LOOK, type CoverLook, shade, terrainChunk } from "../terrain.ts"
+import { cellSlope, shade, terrainChunk } from "../terrain.ts"
 
 /**
  * Every face of the chunks `keys` against its cell's look from the anchor (`shade` at its middle's

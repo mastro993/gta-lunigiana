@@ -320,21 +320,19 @@ export const FLOOR = {
 /** How far up a cell's `litter` is shifted for the undergrowth's colour, m: past any phase height. */
 const UNDERGROWTH = 1e4
 
+/** What a cell's floor is out of leaf: a broadleaf or mixed wood's litter or undergrowth; any other ground `stays`, paving marked apart. */
+export type Floor = keyof typeof FLOOR | "stays" | "paved"
+
 /**
- * A terrain vertex's `litter`, one float: its floor out of leaf at its cell's phase height. A broadleaf or mixed wood's
- * cell turns to its leaf litter or to its undergrowth (`FLOOR`, its phase height shifted up `UNDERGROWTH`) while the
- * chestnut at that height is out of leaf; any other cell stays (under every height), a paved one further down still,
- * which gathers puddles and mirrors as a road does (render/sky/surface). Its colour and height in four floats cost the
+ * A terrain vertex's `litter`, one float: its floor out of leaf and its cell's phase height (within ±5 km). A broadleaf or mixed
+ * wood's cell turns to its leaf litter or to its undergrowth (`FLOOR`, its phase height shifted up `UNDERGROWTH`) while the
+ * chestnut at that height is out of leaf; any other cell stays (shifted down as far), a paved one further down still,
+ * which gathers puddles and mirrors as a road does (render/sky/surface). Every cell has its phase height, as a wood's
+ * floor can be drawn across its edge (render/sky/border). Its colour and height in four floats cost the
  * heap 1.9 MB.
  */
-export const litterOf = (floor: keyof typeof FLOOR | "stays" | "paved", phase: number): number =>
-  floor === "stays"
-    ? -UNDERGROWTH
-    : floor === "paved"
-      ? -2 * UNDERGROWTH
-      : floor === "undergrowth"
-        ? phase + UNDERGROWTH
-        : phase
+export const litterOf = (floor: Floor, phase: number): number =>
+  phase + { litter: 0, undergrowth: 1, stays: -1, paved: -2 }[floor] * UNDERGROWTH
 
 /** GLSL a terrain's vertex stage declares: each vertex's floor out of leaf, and whether it is paved (`litterOf`). */
 export const FLOOR_SEASON_PARS = /* glsl */ `
@@ -343,15 +341,17 @@ attribute float litter;
 varying float vPaved;
 `
 
-/** GLSL after the terrain's colour: whether it is paved, and its floor out of leaf while the chestnut at its phase height is (with no draw: the wood's middle tree). */
+/**
+ * GLSL after the terrain's colour: whether it is paved, whether the chestnut at its phase height is out of leaf
+ * (`outOfLeaf`, with no draw: the wood's middle tree), and while it is a wood's floor.
+ */
 export const FLOOR_SEASON = /* glsl */ `
 vPaved = float(litter < ${num(-1.5 * UNDERGROWTH)});
+float floorShift = floor(litter / ${num(UNDERGROWTH)} + 0.5);
+float floorPhase = litter - floorShift * ${num(UNDERGROWTH)};
+bool outOfLeaf = seasonSince(uLeafOut[${SEASONAL.indexOf("chestnut")}], floorPhase, 0.0) < 0.0 || seasonSince(uLeafFall, floorPhase, 0.0) >= 0.0;
 #ifdef USE_COLOR
-if (litter > ${num(-UNDERGROWTH / 2)}) {
-  bool undergrowth = litter > ${num(UNDERGROWTH / 2)};
-  float phase = undergrowth ? litter - ${num(UNDERGROWTH)} : litter;
-  if (seasonSince(uLeafOut[${SEASONAL.indexOf("chestnut")}], phase, 0.0) < 0.0 || seasonSince(uLeafFall, phase, 0.0) >= 0.0)
-    vColor.rgb = undergrowth ? ${vec3(FLOOR.undergrowth)} : ${vec3(FLOOR.litter)};
-}
+if (outOfLeaf && floorShift > -0.5)
+  vColor.rgb = floorShift > 0.5 ? ${vec3(FLOOR.undergrowth)} : ${vec3(FLOOR.litter)};
 #endif
 `

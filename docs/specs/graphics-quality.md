@@ -28,7 +28,7 @@ code shows today:
 - **A weak computer has no way out.** The shadow pass is the costliest GPU item
   ([architecture](../architecture/render-sky.md#lights)), and only the night turns it off.
 - **The ground is bare and still.** A meadow, a river's gravel or a scree slope is one colour per
-  4 m cell (`COVER_LOOK` in `src/render/terrain.ts`), with nothing standing on it at the camera's
+  4 m cell (`COVER_LOOK` in `src/render/cover-look.ts`), with nothing standing on it at the camera's
   12–20 cm texels, and the countryside has no small life: no leaves falling in autumn, no
   fireflies over the meadows on a June night.
 
