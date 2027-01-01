@@ -304,13 +304,24 @@ under and 0.17 m over the street. On Cesena the path tunnel 1564622924 passes un
 road 1564622920 at (17684, −7877), 5.8 m from its west mouth at the road's level: within 5.53 m of
 the crossing the road stands 0.49 m over it. The L has none.
 
-## No licensed photo shows most of the coast
+## The sea covers a strip of three beaches
 
-Regione Liguria's AGEA orthophotos name no licence and Regione Toscana's flights reach only 300 m
-into Liguria at Marinella, so the sand's, the sea's and the foam's colours are measured at
-Marinella's east end and the Tuscan beach beside it, and the beaches of Fiumaretta, Bocca di Magra
-and the coves under Montemarcello are drawn from Spiagge's and OSM's outlines alone, unchecked by
-eye.
+The sea's edge is OSM's coastline, which at three beaches runs inland of the waterline AGEA's 2022
+orthophoto shows ([its licence](sources-fetching.md#published-figures-and-sources-used-only-to-verify)),
+so the map draws sea where the photo has beach. Measured on the map's cover every 8 m (2027-01-01):
+
+- **Fiumaretta**: 9,856 m², up to about 40 m wide, x −10,996 to −10,660, y −12,472 to −12,328.
+- **Bocca di Magra's northern beach**: 896 m², 8 to 15 m wide, near (−11,580, −13,000).
+- **The cove at (−14,860, −12,330)** under Montemarcello: 4,928 m² of its beach's 12,864, about 24 m
+  wide.
+
+With the map's outlines drawn over that photo and compared by eye, the rest lines up: the beaches,
+groynes and breakwater from Fiumaretta to x −9,250 at Marinella, Bocca di Magra's other beach and
+its rocks south to y −13,750, and the coves at (−14,430, −12,730), (−13,590, −13,520) and
+(−12,790, −13,730). The photo is one moment of the tide and the season. The cliffs between the
+coves are not checked, nor whether those beaches are pebble or dark sand, which it cannot settle,
+and the sand's, the sea's and the foam's colours are measured at Marinella's east end and the
+Tuscan beach beside it alone.
 
 ## Re-downloading changes the map
 

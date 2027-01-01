@@ -8,6 +8,6 @@ import { catchments } from "./catchment.ts"
 import { heldFile } from "./double-file.ts"
 import { answer, asked } from "./programs.ts"
 
-const { lattice, written, wp, ids, land, inflows, beyond } = asked().input as Drainage
+const { lattice, written, wp, streams, land, inflows, beyond } = asked().input as Drainage
 const z = heldFile(3, written).whole(lattice.cols * lattice.rows)
-answer(catchments({ ...lattice, z }, wp, ids, land, inflows, beyond))
+answer(catchments({ ...lattice, z }, wp, streams, land, inflows, beyond))

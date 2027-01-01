@@ -552,6 +552,13 @@ _Avoid_: Backwater, tide
 How much of the sea's look a water vertex takes (`sea`, `seaShare`): the sea's whole; a river held by the sea by how far the sea holds its own waterway's bed, none to 0.5 m and whole from 1.2 m; a lake or an inland river none.
 _Avoid_: Salinity, estuary blend, sea flag
 
+**Fork** (of a river):
+Where a river splits round an island: two or more pieces start where one ends, or a piece leaves a river whose line runs on. Its arms share the river's catchment by their widths and bring it back whole where they meet again (`shareWater` in `src/tools/share-water.ts`).
+_Avoid_: Deck fork (a road bridge's)
+
+**Arm**:
+One of the pieces a river runs on in past a fork: each that starts where another ends, or one that leaves a river running on and meets it again, where it has the river's name or D8 sends the river down it. A mill's or a ditch's piece off a river running on is no arm, and takes none of its water.
+
 **Flow width**:
 The width a waterway's water spreads over at a vertex (`Water.span`, `flowWidths`): the line's `w`, or where the vertex lies in a river polygon the polygon's width there (the widest circle inside its outer ring that holds the vertex, less its islands' share, `polygonWidth`) when that is wider. The depth and the current read it; the carve and the reach read `w`.
 _Avoid_: Channel width (the line's `w`), span (the field's name), polygon width alone (a number for a point of the polygon, not for a vertex of a line)

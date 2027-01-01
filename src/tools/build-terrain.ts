@@ -363,7 +363,7 @@ export interface Drainage {
   readonly lattice: ReturnType<typeof gridLattice>
   readonly written: Uint8Array
   readonly wp: Parameters<typeof catchments>[1]
-  readonly ids: Parameters<typeof catchments>[2]
+  readonly streams: Parameters<typeof catchments>[2]
   readonly land: Uint32Array
   readonly inflows: ReadonlyArray<Inflow>
   readonly beyond: Parameters<typeof catchments>[5]
@@ -438,7 +438,7 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
     lattice: gridLattice(),
     written: uncarved.written(),
     wp: wp0,
-    ids: water.map((w) => w.pts.map((v) => v.id)),
+    streams: water.map(({ pts, w, name }) => ({ ids: pts.map((v) => v.id), w, name })),
     // The sea's nodes are outlets, as a notch's are: the rivers and the canals drain into it.
     land: grid.land,
     inflows: profiled.inflows,

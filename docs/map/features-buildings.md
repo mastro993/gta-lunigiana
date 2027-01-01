@@ -170,7 +170,7 @@ Sarzana's 39
   Superiore, Falcinello, Trebiano and Bolano only the 1978 one (`rt_ofc.10k78`, CC BY), which
   shows the old fabric but is misregistered on the hills, so the line is the buildings'; and no
   Regione Toscana photo reaches Vezzano or Arcola, traced on the NC5's footprints and OSM alone
-  (Regione Liguria's AGEA photos carry no licence and are not used). Sarzana's walled town in ten
+  (Regione Liguria's copies of AGEA's photos name no licence and were not used). Sarzana's walled town in ten
   discs, from Porta Parma to Porta Romana and the Fortezza Firmafede, inside the streets named
   after its bastions and the squares on its walls and moats; Santo Stefano di Magra's borgo in
   three; Ponzano Superiore's ring in two and Falcinello's borgo in three, each grown till it
@@ -217,7 +217,7 @@ The coast's 16 (issue #21), each core an outline traced on the NC5's footprints 
   (`rt_ofc.2k10`, CC BY), in Fontia on 2009's (`rt_ofc.2k09`) with 1978's (`rt_ofc.10k78`), in
   Ortonovo and Nicola on 1978's, in Ameglia on 1954's (`rt_ofc.10k54`, IGM-RT, CC BY), whose
   flight shows the ring of the castle hill, and in Montemarcello on the footprints alone,
-  since that flight stops 50 m north of its lanes; Regione Liguria's AGEA photos carry no
+  since that flight stops 50 m north of its lanes; Regione Liguria's copies of AGEA's photos name no
   licence and were not used. Each disc is the smallest, to 5 m, holding its slice of the
   outline's buildings cut along its long axis (a disc is tested on a building's centroid):
   Montemarcello's grid of lanes in two discs (97 buildings in the outline), Ameglia's ring

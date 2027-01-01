@@ -8,9 +8,9 @@ follow from the discharge per km², q.
 **Catchments** (`src/tools/catchment.ts`): the map build burns the water's profiles 100 m into the
 4 m terrain grid, fills it (priority-flood with an epsilon, Barnes et al. 2014), routes each node
 to its steepest lower neighbour (D8) and accumulates the 4 m cells downstream. Each piece starts
-with what the pieces ending where it begins bring (a confluence adds them up, a fork shares them
-among its arms, so a braid's rejoin adds back to the whole), and each vertex keeps the most its
-own burned nodes gather within a node of it, never less than upstream (`Water.area`, km²). Nodes
+with what the pieces ending where it begins bring, and each vertex keeps the most its own burned
+nodes gather within a node of it, never less than upstream but past a fork, whose arms share the
+river ([Forks](#forks); `Water.area`, km²). Nodes
 within two of another water's are left out, and a piece's last vertex keeps what came down to it:
 D8 may route the water it joins through a tail running beside it. The grid's edge is the outlet,
 and so is every node no listed map tile holds (an L-shaped region's notch, which the build reads
@@ -29,6 +29,23 @@ own area's share of the gauge's flow. The Bardine joins the Aulella below the ga
 nothing of the gauge's flow. `water.map-test.ts` holds the Aulella and its tributaries' areas to a
 D8 on the 10 m DTM, each within a tolerance (the list is in
 [The checks on the catchments](../map/water-carving.md#the-checks-on-the-catchments)).
+
+## Forks
+
+The arms of a fork share the river by their widths and bring it back whole where they meet
+(`shareWater` in `src/tools/share-water.ts`). D8 sends all of a river down one arm and none down the
+others, so what it gathers on an arm is corrected by what that arm has more or less than its share,
+and where the arms meet the corrections cancel. By width, as a flow's depth goes with the water per
+metre of width, the arms stand about as deep as each other and a 2 m side arm takes little of a 9 m
+river. The arm D8 ran down is the one that gathers the most along the first stretch of it that can
+be read, above the rejoin: an arm of a few metres lies too near the others to be read itself.
+
+Arms are the pieces that start where another ends, and a piece that leaves a river whose line runs
+on and meets it again, where it has the river's name or D8 sent the river down it (two unnamed side
+arms of the Savio). Where the two never meet the river keeps its water and the piece what it
+gathers: OSM stops the Uso's line at Bellaria 9 m short of its next piece, and a share left on it
+would be lost to the 3.5 km below. Any other piece that leaves a river running on is a mill's or a
+ditch's and brings none of its water, as in the widths by reach (`upstreamKm` in `water-sizes.ts`).
 
 ## The Magra's and the Taverone's heads
 
