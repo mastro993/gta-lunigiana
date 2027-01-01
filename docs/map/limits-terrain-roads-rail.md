@@ -64,6 +64,9 @@ of the sea, most in the coves under Montemarcello and Punta Bianca. Reshaping th
 be no survey's ground, so `coast-sea.map-test.ts` holds the cells within 2 m of the coastline at
 0–3 m, as the sand, and pins the rest: at most 7 % of them over 3 m and none over 9 m.
 
+The ministry's 1 m LiDAR was tried on Liguria's ground and left out
+([its entry](sources-land-cover.md#the-ministry-of-the-environments-lidar-not-used)).
+
 ## Marina di Carrara's beach stands on the 10 m DTM, and its ground is held to the beach face
 
 East of the Parmignola the coast is Tuscany's, in Carrara, where no LiDAR flew: the terrain is

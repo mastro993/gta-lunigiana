@@ -5,6 +5,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { forkShares } from "../../sim/map/__tests__/fork-checks.ts"
 import { inflowsReachPlay } from "../../sim/map/__tests__/off-map-checks.ts"
 import { overpassShortfalls } from "../../sim/map/__tests__/overpass-checks.ts"
 import { isMotorRoad } from "../../sim/map/kinds.ts"
@@ -81,6 +82,18 @@ test("Cesena: the Savio and the Marecchia bring the basins they have beyond the 
 
 test("Cesena: every stream OFF_MAP brings in is in play, and reads its area", () => {
   inflowsReachPlay(map.water, OFF_MAP.cesena)
+})
+
+// Regression: two side arms of the Savio carried all of it beside it, 1.5 m over it at the usual flow.
+test("Cesena: no fork's arms carry more than the river brings them", () => {
+  const { forks, over } = forkShares(map.water)
+  assert.ok(forks > 4, `${forks} forks`)
+  // A known limit: on the flat plain by Cesenatico D8 runs this arm's first 45 m backwards, so the 33 km² of the canal that
+  // joins it there reach the Mesola too, and both count them.
+  assert.deepEqual(
+    over.filter((fork) => !fork.startsWith("141816766 and 141819343 ")),
+    [],
+  )
 })
 
 test("Cesena: every road under a road bridge keeps its clearance", () => {

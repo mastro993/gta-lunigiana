@@ -14,12 +14,19 @@
   Bagnone 59 and the Gordana 50, and the whole basin 1,698.5: checks of the map's catchments against
   a published figure, never data ([The checks on the catchments](water-carving.md#the-checks-on-the-catchments)).
 
-- **Verification only, never data**: the AGEA 2022 orthophoto (Regione Toscana's OFC WMS, "©
-  AGEA, licenza d'uso concessa a Regione Toscana"; Regione Liguria's copy, Geoportale id 2555, WMS
-  `M2555` layer `L10401`, 0.20 m, names AGEA its owner and no licence, only "Nessuna condizione
-  applicabile", so it is looked at, never traced), read by eye to settle Gragnola's track layout
-  ([The rail on the CTR](rail-on-ctr.md)); Regione Liguria's 2019 one (id 2248) names no licence
-  either, and the coast's colours come from neither: the sand's, the sea's and the foam's are
+- **AGEA's 2022 orthophoto**, 0.20 m, was read by eye to settle Gragnola's track layout
+  ([The rail on the CTR](rail-on-ctr.md)) and to check the coast
+  ([the beaches the sea covers](limits-edges-villages.md#the-sea-covers-a-strip-of-three-beaches)),
+  and no map data comes from it. It may be used, in
+  AGEA's own copy: the legal notes of its geoportal (geoportale.agea.gov.it/legal-notes, which holds
+  the flights of 2022–24) read "Le ortofoto RGB, in formato GeoTiff, scaricabili dal GeoPortale AgEA
+  sono messe a disposizione per il riutilizzo alle condizioni della licenza Creative Commons BY
+  4.0", and its RNDT record (`agea:OI:ORTOIMMAGINI:m004`, 2026-09-25) names CC BY 4.0 for the 2022
+  flight over Liguria and Tuscany (2027-01-01). The regions' copies say otherwise: Regione Toscana's
+  OFC WMS "© AGEA, licenza d'uso concessa a Regione Toscana", Regione Liguria's (Geoportale id 2555,
+  WMS `M2555` layer `L10401`) only "Nessuna condizione applicabile", and Regione Liguria's 2019
+  one (id 2248) names no licence, so these are looked at, never traced. The coast's colours come from
+  none of them: the sand's, the sea's and the foam's are
   measured on Regione Toscana's own 2023 and 2024/25 flights (`rt_ofc.5k23`, `rt_ofc.5k24`, CC BY
   4.0), which reach 300 m into Liguria at Marinella, as the woods' are on the 2021 and 2023 ones
   (`PALETTE` in `src/render/palette.ts`, the kinds' summer tints `SUMMER_COLOUR` in
