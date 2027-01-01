@@ -125,7 +125,7 @@
   colour's floats, its season code never rounded up by its tint's share, the tree and floor
   shaders' season against a mirror of their GLSL (`season.test.ts`: in leaf as the sight lines
   have it, each kind's summer colour, the fresh green, the autumn colours and the hop-hornbeam's
-  later ones, the alder's green fall, the chestnut's and the robinia's blossom, the oak's dead leaves, the tint, the
+  later ones, the alder's green fall, the chestnut's and the robinia's blossom, no face of a crown wholly in it, the oak's dead leaves, the tint, the
   floor, the drought by exposure, the evergreens' bow), a crown's snow by its tree's face as the
   ground under it holds it (`surface.test.ts`), and the host holding the day's season and the
   woods' dryness from DrawSky on.

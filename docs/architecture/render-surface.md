@@ -103,6 +103,22 @@ only the glint has a switch, [Shine](#shine)'s.
   same triangles; a frame of the school above at sunset takes 0.41 ms of GPU time at 1280 × 720 on a
   Radeon RX 9070 XT (0.39, the median of 24 rounds).
 
+### Flowers on the crowns
+
+A crown's flowers are drawn in the tree variant's fragment stage (`TREE_BLOSSOM`,
+`src/render/sky/season.ts`), before surface detail, so its clumps, the wet and the snow lie over them.
+
+- The vertex stage decides which faces are in flower ([Flowering](../weather/leaves.md#flowering)) and
+  hands each its flowers' colour (`vBlossom`, black for none) and its normal in the world
+  (`vBlossomFace`), flat over the face. The vertex colour stays the leaves'.
+- The fragment stage lays a grid across the face and down it and hangs one tassel in each cell
+  (`TASSEL`). A threshold on the leaf clumps' noise, tried first, gathered the flowers into patches like
+  camouflage.
+- The grid reads the crown's rest pose, which moves neither with the view nor with the wind: a crown
+  moved seven texels took 99% of its flowers' texels with it, and a scroll changed at most 2 of 7,000.
+- Out of flower the frame is the one without it, texel for texel (20 April, 25 July and 28 October at
+  Mezzana and in the wood at (−1300, 8700), 2027-01-01).
+
 ### Rivers, lakes and the sea
 
 - Rivers and streams left the decal mesh for their own layer (`RibbonSpec.flowing` in `ribbons.ts`),
