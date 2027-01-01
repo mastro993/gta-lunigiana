@@ -93,7 +93,7 @@ export interface HeardVehicle {
   readonly hullDown: boolean
   /** Its tyres sliding, from the `Skid` events since the last frame; none when no wheel slid. */
   readonly skid?: Skidding
-  /** Someone is at the wheel (AI traffic or the player) of an engine that is not destroyed, so it runs. */
+  /** Someone is at the wheel (AI traffic or the player) of an engine that is no wreck's, neither destroyed nor drowned, so it runs. */
   readonly running: boolean
   /** The player is at the wheel. */
   readonly mine: boolean
@@ -101,6 +101,8 @@ export interface HeardVehicle {
   readonly damage: number
   /** It is on fire: destroyed and not yet blown up (the sim's `burning`); the charred shell left by the blast burns no more. */
   readonly burning: boolean
+  /** Water over its air intake has drowned its engine for good (the sim's `Damage.drowned`), and its horn with it. */
+  readonly drowned: boolean
 }
 
 /** A person on foot (the player too, unless in a car), alive or dead. */
@@ -359,7 +361,7 @@ export type Continuous =
   | { readonly kind: "beeper" }
   /** A destroyed vehicle burning, until it blows up. */
   | { readonly kind: "fire" }
-  /** Running water: `flow` 0 (trickle) … 1 (the Lucido in rapids), its colour, from the water's width and grade; `body` sets the texture. */
+  /** Running water: `flow` 0 (trickle) … 1 (a 14 m river in rapids), its colour, from the water's width and grade; `body` sets the texture. */
   | {
       readonly kind: "water"
       readonly body: "fountain" | "stream" | "river"

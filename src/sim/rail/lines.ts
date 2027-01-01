@@ -421,6 +421,15 @@ export const speedAt = (line: Line, s: number): number =>
 export const stopPoint = (station: Station, dir: 1 | -1, length: number): number =>
   (station.s0 + station.s1) / 2 + (dir * length) / 2
 
+/** The point of `station`'s line at s, `off` m out on the station's side (the way `nx`, `ny` points), with the rail head's z there. */
+export const besideLine = (station: Station, s: number, off: number) => {
+  const at = pointAt(LINES[station.line]!, s)
+  // The right of +s, as a station's side counts it.
+  const nx = Ops.sin(at.angle) * station.side,
+    ny = -Ops.cos(at.angle) * station.side
+  return { x: at.x + nx * off, y: at.y + ny * off, z: at.z, nx, ny }
+}
+
 const segments: Array<readonly [line: number, k: number]> = LINES.flatMap((line) =>
   Array.from({ length: line.s.length - 1 }, (_, k) => [line.index, k] as const),
 )

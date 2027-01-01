@@ -41,7 +41,8 @@ atmosphere and the weather on screen every frame; the parts it drives live besid
   600 (`TIME_WRAP`), and every sine on it turns a whole number of times in 600 s (`phaseLocked`),
   so nothing jumps at the wrap (`uniforms.test.ts` and `surface.test.ts` check every shader).
 - **Season uniforms** (`season.ts`, `SEASON_UNIFORMS`): the day's season fronts, the leaf-out per
-  seasonal kind, the colouring, the leaf fall and the chestnut's flowering, each a height and its
+  seasonal kind, the colouring, the leaf fall and each flowering kind's flowering (the chestnut's
+  and the robinia's), each a height and its
   pace (`seasonOn` in `src/sim/sky/leaves.ts`), and how dry the woods are (`uDryness`, DrawSky's
   `drynessOf`). The tree materials and the surface patches hold them by reference like the shared
   uniforms, and the sky host writes them each frame (`applySeason`). The trees' shadow material
@@ -139,8 +140,9 @@ direction's entry.
 - Over 10,469 points of ground round Monzone's lamps the tables answer as the straight line to the
   lamp does in all but 0.5%, and over 1,708 points of lit fronts in all but 0.9%
   (`lamp-walls.test.ts`).
-- A lamp keeps its table while it stays in the window. Filling the window takes 30 ms at Sarzana's
-  187 lamps after a teleport and 1–5 ms every 32 m of the way after (Node, a developer's Mac).
+- A lamp keeps its table while it stays in the window. After a teleport, filling the window takes
+  12 ms at the 232 lamps round Sarzana's Piazza Matteotti, 42 ms the first time in a process (Node,
+  a Windows desktop), and 1–5 ms every 32 m of the way after (Node, a developer's Mac).
 - Only houses end the light: garden walls, trees and the hillside do not, and a headlight's beam
   still passes through a house.
 
@@ -184,12 +186,19 @@ wall lanterns are placed from the map's roads and buildings: along primary, seco
 unclassified, residential and service roads, paths and steps (`LIT`; no motorway or trunk road
 runs between houses), about every 28 m, on a house wall that fronts the road within 6 m, with at
 least four buildings within 40 m, ten by a path or steps (a centre's pedestrian streets, which the
-map folds into `path`, and not a footpath by a hamlet), the bracket 4.5 m up between two columns of its openings (`columnsOf`). After them come the platforms'
-pole lamps (`platformLamps` in `src/render/stations.ts`, [Track and
+map folds into `path`, and not a footpath by a hamlet), the bracket 4.5 m up between two columns of its openings (`columnsOf`).
+Then, by the same rule, round the edge of the pedestrian squares OSM names (`squaresOf`), on the
+walls within 10 m of it: the fronts of a square stand back from the footways over it (6.6–7.5 m on
+the north and west of Sarzana's Piazza Matteotti), so the streets' lamps leave most of them dark. No lantern hangs where a
+house hides it from the square. A square asks for no
+count of buildings: a town's great blocks may leave fewer than four within 40 m, as round most of
+Cesena's. A lamp of a square moves none of a street's. A pedestrian square with no name in OSM gets none: the map holds it as it does
+the surveys' asphalt (yards, lay-bys), a `paved` area. Only walls hold lanterns, so the middle of a
+square more than about 40 m wide stays dark. After them come the platforms' pole lamps (`platformLamps` in `src/render/stations.ts`, [Track and
 stations](render-rail.md#track-and-stations)), each `StreetLamp` saying which (`kind`: `wall` or `pole`).
 Placing them reads the terrain and the buildings by every house that fronts a lit road, all over
-the map, so the build places them (`bakeLamps(roads)`, handed the whole map's roads joined from
-the tiles, in its order; it reads the buildings through `buildingsIn`, in the whole map's order,
+the map, so the build places them (`bakeLamps(roads, areas)`, handed the whole map's roads and
+areas joined from the tiles, in its order; it reads the buildings through `buildingsIn`, in the whole map's order,
 so ties resolve as before) and each tile file keeps the lamps that stand in it, each with its
 index in the whole map's list (`TileData.lamps`, the heights in m a.s.l.). A lamp's piece is made
 when its tile comes in (`Pieces.provide`) and keeps its place in the draw order, after the global
@@ -205,7 +214,7 @@ the van's front ones outboard of its head lamps, which sit on its bumper) are on
 of the body (the Ape and the truck have them too), never disposed with a node, each vertex marked
 with its lamp (`lamp`: head, tail, left or right, `LAMP_ROLE`). `DrawSky` gives each car one of
 `vehicleLampMaterials` each frame: `off` when it is parked or left or its engine is dead
-(`destroyed`), else `lit({ brake, blink })`, one of six, all one program. A lit car's head lamps
+(`wrecked`), else `lit({ brake, blink })`, one of six, all one program. A lit car's head lamps
 shine at night and its tail lamps at 0.25 of a lit lamp; while its brake lamps show they shine
 full, by day too, four times as bright at night.
 

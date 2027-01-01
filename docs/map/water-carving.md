@@ -26,10 +26,16 @@ to the sea floor ([The sea floor](water-areas.md#the-sea-floor)).
 
 ## River carving and catchments
 
-Modules: `water.ts`, `water-areas.ts`, `catchment.ts`.
+Modules: `water.ts`, `uphill-water.ts`, `water-areas.ts`, `catchment.ts`.
 
 ### The water surface
 
+- A watercourse runs the way OSM draws it, but one drawn up its valley is turned round first
+  (`turnDownhill` in `uphill-water.ts`), both in play and in the extract past it: its ground climbs
+  over 10 m from its first vertex to its last, no other water holds its last, and at its first no
+  other water stands or some runs on from there. Drawn uphill, it would keep its foot's level under
+  the whole hill, in a trench. A piece with an end off the listed tiles stays as drawn, as the
+  heights there are the DTM's edge drawn on.
 - The water surface is sampled every 2 m at ground − depth/2. It is made monotone downstream and
   continuous at confluences: a tributary's tail is lowered (by at most 0.25 extra slope) or ponded
   up to the level of the water it joins. The Lucido meets the Aulella below Gragnola, the Rosaro at
@@ -92,6 +98,8 @@ Modules: `water.ts`, `water-areas.ts`, `catchment.ts`.
   the Vara and the Durasca. A D8 burned with the extracts' water reads too little along the trenches where
   OSM's lines lie tens of metres off the 10 m valleys, so the entries of issue #25 come from the
   unburned DEM.
+- Those are Lunigiana's; `OFF_MAP` lists Cesena's rivers from Arpae's sub-basins instead ([Rivers
+  from beyond the map](cesena.md#rivers-from-beyond-the-map)).
 ### The checks on the catchments
 
 - **The checks on the catchments** (`water.map-test.ts`, [Checks: water and the coast](checks-water.md))

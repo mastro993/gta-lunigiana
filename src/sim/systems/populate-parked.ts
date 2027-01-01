@@ -2,7 +2,7 @@ import { Clock } from "@typeonce/ritmo"
 import { Vec2 } from "@typeonce/ritmo-math"
 
 import { carCircles, carRadius, offBody } from "../body.ts"
-import { destroyed } from "../damage.ts"
+import { wrecked } from "../damage.ts"
 import { MAP } from "../map/index.ts"
 import {
   asParked,
@@ -106,10 +106,10 @@ export const PopulateParked = Game.System(
     const far = (p: Vec2.Vec2, range: number, from: Vec2.Vec2 = at) =>
       Vec2.distanceSquared(p, from) > range * range
 
-    const { seed, wrecked } = resources.parking.get()
+    const { seed, wrecked: lost } = resources.parking.get()
     // The spots a car holds, and those whose wreck has gone: neither gets a car.
-    const held = new Set(wrecked),
-      burnt: Array<number> = []
+    const held = new Set(lost),
+      wrecks: Array<number> = []
     let gone = 0
     for (const { entity, data } of queries.parked.each()) {
       const { spot } = data.parked.get(),
@@ -121,13 +121,13 @@ export const PopulateParked = Game.System(
         continue
       }
       held.add(spot)
-      if (destroyed(damage.amount) && far(pose, VIEW_REACH)) {
+      if (wrecked(damage) && far(pose, VIEW_REACH)) {
         commands.despawn(entity)
-        burnt.push(spot)
+        wrecks.push(spot)
         gone++
       }
     }
-    if (burnt.length > 0) resources.parking.set({ seed, wrecked: [...wrecked, ...burnt] })
+    if (wrecks.length > 0) resources.parking.set({ seed, wrecked: [...lost, ...wrecks] })
     const vehicles: Array<Standing> = [],
       bodies = queries.bodies.each().map(({ data }) => data.pose.get())
     let standing = -gone

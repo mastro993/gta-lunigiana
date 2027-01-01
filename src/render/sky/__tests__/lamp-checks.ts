@@ -4,12 +4,12 @@ import assert from "node:assert/strict"
 
 import { pointInRing } from "../../../sim/collide.ts"
 import { boxOf } from "../../../sim/map/__tests__/overpass-checks.ts"
-import { type Building, type Road, roadClassOf } from "../../../sim/map/index.ts"
+import { type Area, type Building, type Road, roadClassOf } from "../../../sim/map/index.ts"
 import { buildingsIn } from "../../../sim/map/vectors.ts"
 import { columnsOf, eaveOf } from "../../buildings/facades.ts"
 import { emptySink, type Sink, type Triangles } from "../../geometry.ts"
 import { terrainY } from "../../ground.ts"
-import { lampPiece, LIT, type StreetLamp } from "../lamps.ts"
+import { lampPiece, LIT, SQUARE_REACH, squaresOf, type StreetLamp } from "../lamps.ts"
 
 type Lamp = StreetLamp
 
@@ -71,9 +71,30 @@ export const litOf = (roads: ReadonlyArray<Road>): Array<Road> =>
 
 /** The farthest a wall lantern hangs from the edge of its lit carriageway, m. */
 const OFF_STREET = 6.6
+/** The farthest a wall lantern hangs from the edge of its square, m. */
+const OFF_SQUARE = SQUARE_REACH + 0.6
 
-/** Asserts that each of the wall lanterns `walls` stands by a lit carriageway of `lit` in a village, and no two of them within 18 m. */
-export const assertOnLitStreets = (walls: ReadonlyArray<Lamp>, lit: ReadonlyArray<Road>): void => {
+/** Metres from (x, y) to the nearest edge of `ring`. */
+export const toRing = (x: number, y: number, ring: ReadonlyArray<number>): number => {
+  let least = Number.MAX_VALUE
+  for (let k = 0; k < ring.length; k += 2) {
+    const ax = ring[k]!,
+      ay = ring[k + 1]!,
+      dx = ring[(k + 2) % ring.length]! - ax,
+      dy = ring[(k + 3) % ring.length]! - ay,
+      t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)))
+    least = Math.min(least, Math.hypot(ax + dx * t - x, ay + dy * t - y))
+  }
+  return least
+}
+
+/** Asserts that each of the wall lanterns `walls` stands by a lit carriageway of `lit` in a village, or by a named square among `areas`, and no two of them within 18 m. */
+export const assertOnLitStreets = (
+  walls: ReadonlyArray<Lamp>,
+  lit: ReadonlyArray<Road>,
+  areas: ReadonlyArray<Area>,
+): void => {
+  const edges = squaresOf(areas).flatMap(({ rings }) => rings)
   const boxes = lit.map((r) => boxOf(r.pts))
   for (const lamp of walls) {
     let road = Number.MAX_VALUE
@@ -92,9 +113,10 @@ export const assertOnLitStreets = (walls: ReadonlyArray<Lamp>, lit: ReadonlyArra
         road = Math.min(road, Math.hypot(ax + dx * t - lamp.x, ay + dy * t - lamp.y) - r.w / 2)
       }
     }
+    if (edges.some((ring) => toRing(lamp.x, lamp.y, ring) < OFF_SQUARE)) continue
     assert.ok(
       road < OFF_STREET,
-      `lamp at (${lamp.x}, ${lamp.y}) ${road === Number.MAX_VALUE ? `over ${OFF_STREET}` : road.toFixed(1)} m from the nearest lit carriageway`,
+      `lamp at (${lamp.x}, ${lamp.y}) ${road === Number.MAX_VALUE ? `over ${OFF_STREET}` : road.toFixed(1)} m from the nearest lit carriageway, by no square`,
     )
     let near = 0
     buildingsIn(lamp.x - 40, lamp.y - 40, lamp.x + 40, lamp.y + 40, () => near++)

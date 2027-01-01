@@ -49,18 +49,18 @@ along those, as no data says which side of it the path runs. A wall with no `hei
 high and every wall is 0.7 m thick, however thick the real one is; a wall that holds up a terrace
 rises its height over the ground on its line, so it stands proud of the terrace too.
 
-## River widths are one value per river
+## River widths are a rule's, not a survey's
 
-The Aulella's 12 m water and 26 m bed fit Gragnola better than the wooded channel at Codiponte; the
-gravel bars of the Lucido at Pian del Molino are wider than its 22 m bed. The Vinca branch below
-Vinca is one OSM way, so its 8 m fits the valley floor below the SP59 bridge but not the 3–6 m gorge
-just below Vinca. The LiDAR still shapes the banks. The UCS gravel draws the Lucido's and the
-Aulella's bars where they lie, but the water itself spreads only as wide as each river's bed: a
-river runs wider only where OSM draws its polygon. The Rosaro's river part is 7 m of water in a 14 m
-bed from Fivizzano to Soliera, where its gravel runs 10–28 m wide, and the wooded torrents' 6 m (the
-Aulella's gorge, the Rosaro's streams, the Mommio, the Bardinello, the Pesciola) take one value from
-9 to 49 km² of catchment. The Bardine's 12 m of water in a 26 m bed below Bardine are the 2010
-orthophoto's; the 2023 one shows 6–10 m of water in a 6–25 m bed there, its bars grown over.
+A stream's width by reach lies between what its LiDAR floor and its catchment give ([Width, bed
+half-width and depth](features-water-widths.md#width-bed-half-width-and-depth)), so a reach far off
+what its catchment gives comes out nearer it. Against [the beds the orthophotos
+show](features-water.md#the-beds-the-orthophotos-show) 21 reaches average 0.96 of the width seen,
+two in three within a factor of 1.4: the widest gravel comes out narrow (the Torrente Osca's fan,
+8–47 m, is drawn 18 m wide, and the Aulella's 30 m at Gragnola 22), and a wooded gorge wide (the
+Aulella's 10 m at Codiponte is 16, and the Magra's 8–12 m over the 5 km below Previdè 16–20). Where
+the terrain shows no channel (Liguria's 5 m cells, the 10 m DTM on the Apennine ridge, a way under
+100 m long) the width is mostly the catchment's. A stream that drains under 2 km² keeps 4 m of water
+where OSM names it and 2 m where it does not.
 
 ## Water areas are where OSM and the UCS draw them
 
@@ -73,10 +73,7 @@ station forebay and a pond on a slope the LiDAR reads no hollow either, and its 
 Pieve San Lorenzo and, on Aulla's part, two pools on the Torrente Arcinasso have no such node, so
 they hold none ([Lakes, river polygons and the sea floor](water-areas.md#water-areas)). The
 river polygon OSM draws by the Tassonaro's mouth, the edge of the Aulella's bed, follows the
-Tassonaro and its tributaries, as no piece of the Aulella, 122 m west of it, runs through it. A
-river polygon's water is its river's depth, so on Cesena's Savio, whose catchment the map holds only
-4.7 km² of, it is a few centimetres deep, and dry over much of its polygons even in a spate
-(`waterUnder`).
+Tassonaro and its tributaries, as no piece of the Aulella, 122 m west of it, runs through it.
 
 ## Land cover is 1:10 000
 
@@ -110,18 +107,23 @@ not its edge.
 
 A type's shares are its category's stem volume by species over the whole region ([The woods' types
 in Liguria](sources-land-cover.md#the-woods-types-in-liguria)), not that wood's own; a variant's
-second species, 25 to 50% of the canopy by the survey's definition, stands at 37.5%. The survey's
-manual charts the riparian woods as one, most of it alder, so a poplar wood's 60% poplar, 25% willow
-and 15% broadleaf and a willow scrub's 80% willow are design values that keep its main tree over
-half. `trees.map-test.ts` holds each type of 5,000 trees or more to its shares within 2 points. The
+second species, 25 to 50% of the canopy by the survey's definition, stands at 37.5%, and its main
+tree at 37.5% or more (a hop-hornbeam wood's own share is 36%). The survey's manual charts the
+riparian woods as one, most of it alder, so a poplar wood's 60% poplar, 25% willow and 7.5% each of
+alder and robinia and a willow scrub's 80% willow are design values that keep its main tree over
+half, and a robinia wood's 75% robinia (over half, the survey's key says; BS10X and BS10A, 512 and
+261 ha of the Ligurian parts' polygons) is one too. `trees.map-test.ts` holds each type of 5,000 trees or more to its shares within 2 points. The
 type outranks the riparian rule and the land cover: a tree on a bank in a mapped oak wood is an oak
 or what else its type holds. The holm oak, evergreen, is a kind of its own where the survey names
 it: half the trees of a holm-oak wood, and the second tree of a pine wood "var con leccio" (PC10A,
 PC30A). Two variants share a type with woods of another second tree, so they draw as those do: a
 hop-hornbeam wood with holm oak (OS20A, 58 ha of the Ligurian parts' polygons) draws its oaks
 deciduous, as the hop-hornbeam woods with downy or mixed oaks, and a holm-oak wood with downy oak
-(LE20C, 52 ha) holds the holm-oak woods' 2% of it. The hop-hornbeam, the alder, the robinia and the
-hazel draw as chestnut, since the game has no kind for them; the Scots pine draws as pine. A tree in
+(LE20C, 52 ha) holds the holm-oak woods' 2% of it. The hop-hornbeam, the alder and the robinia are
+kinds of their own on the chestnut's crowns, each in its colours and on its days ([The woods'
+leaves](../weather/leaves.md#the-look)). The hazel is not: a bush 3 to 6 m tall, it would stand as
+tall as the measured canopy over it, so it draws as the rest of the broadleaf, and a hazel wood
+(BS20X, BS20A, about 107 ha) as a mixed broadleaf wood. The Scots pine draws as pine. A tree in
 Liguria off the mapped woods (a town's, a hedgerow's, a shrubland's) follows the rule below.
 
 ### Everywhere else
@@ -130,14 +132,27 @@ On the built map the beech's share of the woods' trees with no forest type is 0%
 at 400–800 m, 15.6% at 800–1000 m, 57.3% at 1000–1200 m, 90.5% at 1200–1400 m and 98.5% at 1400–1600
 m, against the inventory's 0, 0–1, 16, 55, 89 and 100% (`trees.map-test.ts`); the oaks' 33.5% below
 200 m, 35.1% at 200–400 m, 20.0% at 400–800 m, 20.3% at 800–1000 m and 11.6% at 1000–1200 m against
-its 39, 26, 18, 23 and 10%. The hop-hornbeam and the alder (as common by the banks as the poplar)
-draw as chestnut, and the black pine and Douglas fir of the plantations as the conifers' cone. The
+its 39, 26, 18, 23 and 10%. The rest of the broadleaf takes the inventory's shares by height
+(`REST`): the robinia 43% of it below 200 m and 16% at 200–400 m, the hop-hornbeam 15–29% from
+200 m up, the alder 9% below 200 m and a fifth over 1000 m, the hazel, ash and the like up to 14%,
+and the chestnut the rest; on the built map they stand within 5 points of the inventory's shares of
+all the woods' trees in each band from 200 m up (`trees.map-test.ts`). Below 200 m the robinia and
+the chestnut stand at 22 and 21% of the woods' trees against the inventory's 15.6 and 14.8%: its
+poplars and willows away from the banks (10% of its points there, 0.5% of the map's trees) and part
+of its oaks (41% against the map's 33.5%) are drawn as the rest of the broadleaf, which the two
+share as the inventory's points do. The 19 holm-oak points the inventory
+holds in the 14 Lunigiana comuni (Aulla, Fosdinovo, Podenzana, Mulazzo and Casola, 100–600 m) are
+left out, so no holm oak stands in Tuscany's woods. A tree out of the woods is a chestnut 7 times
+in 10 and else the rest of the broadleaf (`OPEN_CHESTNUT`, a design value: no source names those
+trees). The black pine and Douglas fir of the plantations draw as the conifers' cone. The
 riparian kinds, poplar and willow, stand only within 18.5 m of the bank of a stream 4 m wide or more
 or of a river polygon (`RIPARIAN`, `siteAt`), the most the tiles' 32 m halo allows past the widest
 bed: half the inventory's poplar and willow points stand further out (24 m their median, 130 m their
 90th percentile), as do Regione Liguria's mapped riparian woods (34 m in its 2025 forest types).
 Those shares are the inventory's over all the trees by a bank, so they replace the species of a
-broadleaf or mixed wood's tree, or of one out of the woods, but not of a conifer wood's. A wood's
+broadleaf or mixed wood's tree, or of one out of the woods, but not of a conifer wood's. The alder,
+as common by the banks as the poplar, is drawn by height alone (`REST`), never by a bank: a bank's
+trees are poplars and willows, so Tuscany's banks stand short of alders. A wood's
 snags, 7.2% of its trees, are drawn where the seed falls, not where the dead stand.
 
 ## Some names only exist on addresses
@@ -153,25 +168,9 @@ sidewalk, a lane OSM leaves unnamed, a stair)
 Culverted waterways are dropped, but under a CTR rail bridge; at-grade crossings imply a culvert
 instead.
 
-## The named streams' width is a guess
+## Comano's lake by the embankment is dry
 
-A stream OSM names is 4 m wide wherever the build measured none ([Width, bed half-width and depth](features-water-widths.md#width-bed-half-width-and-depth)), the Torrente Tassonaro among them, though it drains 19.4 km² at its
-mouth, as much as the wooded torrents of 6 m (the Pesciola, 4 m until #18's review, was measured on
-the orthophoto and drawn 6 m wide since): the Canale di Campiglia runs in a channel about 2.5–3 m
-wide by Gassano on the 2023 orthophoto, and its protected bed, 3 m either side, takes its CTR bridge
-out to 17.5 m (the bridge is 6.7 m). On Bagnone's part the Bagnone's, the Redivalle's and the
-Acquetta's widths were measured, and the Mangiola's and the Caprio's were not.
-
-## Comano's widths are the 2023 flight's, and its lake by the embankment is dry
-
-The Taverone's and the Rosaro's classes above Bagnone's seam and y 13000 (issue #23) are read on the
-2023 orthophoto at 42 sections, most of the heads under closed canopy (5 of 12 sections of the
-Taverone's show a bed, 1 of 5 of the Rosaro's), so the heads' 4 m is the named streams' rule, not a
-measure; the Taverone's east branch above the Luscignano's mouth shows its bed on the 2010 flight
-alone (3–6 m at 10 of 30 sections). The Taverone's class goes by the km of watercourse OSM maps
-draining into a way, which follows how densely OSM maps each valley's rivulets: its north branch,
-15–17 km² at 389–520 m with 5–6 m of bed at 2 of 6 sections, drains as much as the main stem's open
-bed at Comano and takes the river's 7 m and 7 m of bed half-width. Lago Paduli stands at 1,149.7 m,
+Lago Paduli stands at 1,149.7 m,
 its spill and the surface model's flat 1,150.2 m, where Wikipedia gives its altitude as about 1,157
 m and its area as 38.6 ha (OSM's ring holds 28.3, a quarter of its nodes banks over the level); and
 the embanked lake by Comano (OSM 93725288) is dry for the 10 m DTM's coarse embankment ([Lakes, river polygons and the sea floor](water-areas.md#water-areas)).

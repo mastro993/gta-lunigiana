@@ -1,5 +1,5 @@
 /**
- * Falling leaves (the graphics settings' Ambient life): the broadleaf trees round the player give
+ * Falling leaves (the graphics settings' Ambient life): the deciduous trees round the player give
  * off their autumn leaves from each tree's colouring day to its leaf fall, more as the fall nears
  * and in a gust, and a marcescent oak a tenth as many of its dead ones from its fall to its
  * leaf-out (`leafRate`, the days as `leavesOf` meets them in sim/sky/leaves). A leaf is one small
@@ -26,15 +26,16 @@ import {
 } from "three"
 
 import { crownOf, heightOf, treesIn } from "../../sim/map/index.ts"
-import { leavesOf, type Season, type Seasonal, seasonal, since } from "../../sim/sky/leaves.ts"
+import { autumnLag, leavesOf, type Season, seasonal, since } from "../../sim/sky/leaves.ts"
 import { VIEW_REACH } from "../../sim/view.ts"
 import { drawnY, terrainY } from "../ground.ts"
 import { DRAW_ORDER } from "../order.ts"
 import { PALETTE } from "../palette.ts"
 import { Pool } from "../pool.ts"
+import { AUTUMN, summerHex } from "../sky/season.ts"
 import { weatherMaterial } from "../sky/surface.ts"
 import { crownHex } from "../tree-models.ts"
-import { type TreeSeason, treeSeason } from "../trees.ts"
+import { type TreeSeason, treeSeason } from "../tree-species.ts"
 
 /** How far from the player a tree's leaves fall, m. */
 export const LEAF_REACH = 40
@@ -85,15 +86,6 @@ const LONGEST = 0.25
  */
 const MARCH = { step: 0.5, metres: 2, halves: 6, longest: 60, reach: VIEW_REACH } as const
 
-/** Each falling kind's autumn colour, as its crown's (render/sky/season); a marcescent oak's dead leaves `oakDead`. */
-const AUTUMN = {
-  beech: PALETTE.autumnBeech,
-  broadleaf: PALETTE.autumnBroadleaf,
-  oak: PALETTE.autumnOak,
-  poplar: PALETTE.autumnPoplar,
-  willow: PALETTE.autumnWillow,
-} as const satisfies Record<Seasonal, number>
-
 /**
  * Leaves a second the tree gives off in `season`, before the wind: none from an evergreen; in
  * leaf (`leavesOf`), none before its colouring day, then from `first` of the peak rising to all of
@@ -106,8 +98,10 @@ export const leafRate = (season: Season, tree: TreeSeason): number => {
   const crown = leavesOf(season, kind, phase, draw, tree.marcescent)
   if (crown === "bare") return 0
   if (crown === "dead") return (RATE.dead * RATE.peak * (1 + RATE.first)) / 2
-  const colour = since(season.colour, phase, draw),
-    fall = since(season.fall, phase, draw)
+  // Its kind's autumn comes `autumnLag` days after the fronts'.
+  const late = draw + autumnLag(kind),
+    colour = since(season.colour, phase, late),
+    fall = since(season.fall, phase, late)
   if (colour < 0) return 0
   const u = Math.min(1, colour / (colour - fall))
   return RATE.peak * (RATE.first + (1 - RATE.first) * u)
@@ -124,7 +118,9 @@ export const leafHex = (season: Season, tree: TreeSeason): number | undefined =>
   const crown = leavesOf(season, kind, phase, draw, tree.marcescent)
   if (crown === "bare") return undefined
   if (crown === "dead") return PALETTE.oakDead
-  return since(season.colour, phase, draw) >= 0 ? AUTUMN[kind] : crownHex(kind)
+  return since(season.colour, phase, draw + autumnLag(kind)) >= 0
+    ? AUTUMN[kind]
+    : summerHex(kind, crownHex(kind))
 }
 
 /** A tree giving off leaves now: its trunk (map x, y), its ground (render y), its height and crown's radius (m), its leaves' colour and rate (a second, before the wind). */

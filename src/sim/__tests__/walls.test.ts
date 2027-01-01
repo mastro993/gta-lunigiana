@@ -537,6 +537,7 @@ test("pedestrians: a walker whose verge is blocked by a parked car gets past it"
   const { run, world } = start(
     [],
     [FAR, { cars: [parkedCar("panda", 0x3d6155, blocker)], peds: [walker] }],
+    { alone: true }, // no traffic to frighten them back
   )
   const id = world().peds[0]!.id
   let progress = 0

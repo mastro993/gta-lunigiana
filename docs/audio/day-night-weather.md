@@ -19,10 +19,8 @@ night.
 **The wind** blows as the weather does: its strength × the weather's low-ground wind / 3 m/s,
 never stiller than the floor, up to a gale's 65 dB(A) on a ridge. Its gustiness is the weather's
 gust factor − 1 (`gustsOf`): 1.5, open ground's usual, gives the voice's usual 0.5, and 2 and over
-squalls. Its leaves rustle in the crowns in leaf: round the ears the woods' evergreen share (a
-conifer wood all of it, a mixed one its conifers', `needles` in `ambienceAt`) and their broadleaf
-share as far in leaf as the broadleaf at the ears' height is that day (`leafShare`,
-[weather.md](../weather/leaves.md)), so a bare wood stops rustling. Snow on the ground
+squalls. Its leaves rustle in the crowns in leaf that day, the trees round the ears counted as they are
+drawn (`leavesAt` in `places.ts`; [The sound](../weather/leaves.md#the-sound)). Snow on the ground
 stills 0.7 of them (`SNOW_LEAVES`).
 
 ## Rain

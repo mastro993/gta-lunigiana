@@ -266,6 +266,26 @@ test("underpasses: track over a road tunnel's mouth is cut into a bridge reachin
   assert.ok(onBridge([v(40, 0), v(60, 0)], polygons) && !onBridge([v(60, 0), v(100, 0)], polygons))
 })
 
+// Regression: the square about Sarzana's siding 237355325, over its subway 309041252 by the mouth, reached 17.4 m along the
+// subway whatever way the siding crosses it, and its far edge cut the main track 17 m on into a bridge.
+test("underpasses: a track farther along the tunnel than the one by its mouth stays at grade, and one crossing on a skew is a bridge all through", () => {
+  const tunnel = { pts: [v(50, -2), v(50, 60)], half: 10 },
+    siding = [v(0, 0), v(100, 0)],
+    main = [v(0, 17), v(100, 17)],
+    skew = [v(0, -40), v(100, 40)]
+  const cut = (line: ReadonlyArray<V>, lines: ReadonlyArray<ReadonlyArray<V>>) => {
+    const out = [...line]
+    const polygons = underpasses(lines, [tunnel])
+    cutAtBridges(out, [{ id: 1, bridge: false, tunnel: false }], polygons, none, empty())
+    return out
+      .filter((p) => p.id?.startsWith("afe:") === true)
+      .map((p) => Math.round(p.x * 1e6) / 1e6)
+  }
+  assert.deepEqual(cut(siding, [siding, main]), [40, 60])
+  assert.deepEqual(cut(main, [siding, main]), [])
+  assert.deepEqual(cut(skew, [skew]), [40, 60])
+})
+
 // Regression: OSM's culvert under the CTR's 6.7 m bridge over the Canale di Campiglia crosses the
 // track 1.3 m from the bridge's east end; the stream's protected bed, 3 m either side, left the track
 // there 1.2 m over the ground.

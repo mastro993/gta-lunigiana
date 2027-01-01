@@ -40,8 +40,11 @@ export const TRIES = 4
  * a bridge's deck or a raised road onto the ground under it, where it would stay as the leader walked on.
  */
 const SAME_LEVEL = 0.5
-/** Someone within this of a venue's spot, m, has it: one errand-goer at a shop's door, one group at a bar's or a spot in a square. */
-const VENUE_CLEAR = 3
+/**
+ * Someone within this of a venue's spot, m, has it: one errand-goer at a shop's door, one group at a bar's or a spot in a square,
+ * one passenger at a spot on a platform (rail/passengers.ts).
+ */
+export const VENUE_CLEAR = 3
 
 /** The mood one comes out in until step `until`, about the point (fx, fy) (see `Pedestrian`). */
 export interface Start {

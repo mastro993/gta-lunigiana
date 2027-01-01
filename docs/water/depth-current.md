@@ -212,11 +212,11 @@ MB once every tile was dropped.
 
 **A river polygon's flow width** (`Water.span`, `src/tools/water-span.ts`, issue #21): the depth and
 the current of a waterway where it runs in a river polygon follow the polygon's width, not the
-line's `w`, which is one number a way. The Magra is one OSM way of 25 m from Aulla to the sea and
-carries close to 1,700 km² into an estuary 124–340 m across (OSM relation 21151807): a spate (0.6
-m³/s per km²) stood 5.46 m deep there over a bed of −1.3 m, flooded the Ponte della Colombiera 162856704
-(deck 1.5–2.6 m), the service bridge 205066208 and 19 boardwalks over the marsh, and left Sarzana's
-footbridge 93746068 0.11 m under the water. The build gives each vertex of a waterway inside a
+line's `w`, which is 25 m at most. The Magra carries close to 1,700 km² into an estuary 124–340 m
+across (OSM relation 21151807): a spate (0.6 m³/s per km²) stood 5.46 m deep there over a bed of
+−1.3 m, flooded the Ponte della Colombiera 162856704 (deck 1.5–2.6 m), the service bridge 205066208
+and 19 boardwalks over the marsh, and left Sarzana's footbridge 93746068 0.11 m under the water.
+The build gives each vertex of a waterway inside a
 river polygon the polygon's width there, `max(w, width)` to 0.1 m, in a table per vertex that
 `channelOf` reads for the depth (`w` in the stage's `(ROUGH·area/(w·S^GRADE))^STAGE` becomes the
 vertex's) and the speed (the discharge over the width and the depth), and `bedOf` for the flood
@@ -292,9 +292,9 @@ coastal plain, beds under 0 m too, stand at 0 m.
 
 | Where | at 1 m³/s (Soliera) | 9 m³/s, the mean | 21 m³/s | 125 m³/s, a spate |
 |---|---|---|---|---|
-| Torrente Lucido below Monzone station (34.8 km², 14 m, 1.9 %) | 0.07 m, 0.18 m/s | 0.22 m, 0.46 m/s | 0.36 m, 0.69 m/s | 0.96 m, 1.55 m/s |
-| Torrente Aulella at Gragnola, above the Lucido's mouth (59.6 km², 12 m, 1.1 %) | 0.10 m, 0.23 m/s | 0.35 m, 0.62 m/s | 0.55 m, 0.91 m/s | 1.46 m, 2.04 m/s |
-| Torrente Caldanella at Equi (10.9 km², 8 m, 2.3 %) | 0.05 m, 0.14 m/s | 0.16 m, 0.35 m/s | 0.26 m, 0.53 m/s | 0.69 m, 1.19 m/s |
+| Torrente Lucido below Monzone station (34.8 km², 11 m, 1.9 %) | 0.08 m, 0.19 m/s | 0.26 m, 0.52 m/s | 0.41 m, 0.77 m/s | 1.10 m, 1.72 m/s |
+| Torrente Aulella above Gragnola (59.5 km², 9 m, 0.3 %) | 0.13 m, 0.24 m/s | 0.44 m, 0.65 m/s | 0.70 m, 0.95 m/s | 1.86 m, 2.13 m/s |
+| Torrente Caldanella at Equi (10.9 km², 6 m, 0.6 %) | 0.06 m, 0.14 m/s | 0.21 m, 0.38 m/s | 0.33 m, 0.56 m/s | 0.87 m, 1.25 m/s |
 
 At the mean flow nearly all of the 2 m and 4 m streams carry water (a catchment over 0 km²); the
 rest are headwater gullies, dry as real ones are.

@@ -12,9 +12,11 @@ import { windAt } from "../../../sim/sky/local.ts"
 import { VIEW_REACH } from "../../../sim/view.ts"
 import { drawnY, terrainY } from "../../ground.ts"
 import { PALETTE } from "../../palette.ts"
+import { AUTUMN as CROWNS, summerHex } from "../../sky/season.ts"
 import { residentAround } from "../../testing.ts"
-import { type TreeSeason, treeSeason } from "../../trees.ts"
-import { LEAF_REACH, leafRate, type LeafTree, Leaves, leafTrees } from "../leaves.ts"
+import { crownHex } from "../../tree-models.ts"
+import { type TreeSeason, treeSeason } from "../../tree-species.ts"
+import { LEAF_REACH, leafHex, leafRate, type LeafTree, Leaves, leafTrees } from "../leaves.ts"
 
 /** Deep in a chestnut wood (423 m). */
 const WOOD = { x: -1300, y: 8700 }
@@ -55,8 +57,8 @@ const tree = (label: string): TreeSeason => {
 const days = (from: number, to: number): Array<Season> =>
   Array.from({ length: to - from + 1 }, (_, k) => seasonOn(noonOn(from + k)))
 
-test("a broadleaf tree gives off its leaves from its colouring day to its fall, more as the fall nears, and none in summer", () => {
-  const chestnut = tree("broadleaf"),
+test("a chestnut gives off its leaves from its colouring day to its fall, more as the fall nears, and none in summer; a hop-hornbeam where it stands 13 days later", () => {
+  const chestnut = tree("chestnut"),
     { phase, draw } = chestnut
   const year = days(0, 364),
     rates = year.map((season) => leafRate(season, chestnut))
@@ -78,6 +80,33 @@ test("a broadleaf tree gives off its leaves from its colouring day to its fall, 
   // Summer: 1 June to 31 August.
   const summer = days(daysFromCivil(2026, 6, 1) - daysFromCivil(2026, 1, 1), 242)
   assert.ok(summer.every((season) => leafRate(season, chestnut) === 0))
+  // The hop-hornbeam colours and drops its leaves 13 days after the others (sim/sky/leaves's `autumnLag`).
+  const hornbeam = { ...chestnut, kind: "hornbeam" as const },
+    later = year.map((season) => leafRate(season, hornbeam))
+  assert.equal(
+    later.findIndex((r) => r > 0),
+    first + 13,
+  )
+  assert.equal(
+    later.findLastIndex((r) => r > 0),
+    last + 13,
+  )
+})
+
+test("leaves shaken from a crown wear its colour of the day: its kind's own in summer, its autumn's from its own colouring day", () => {
+  const chestnut = tree("chestnut"),
+    summer = seasonOn(noon(7, 15)),
+    kinds = ["chestnut", "oak", "hornbeam", "robinia", "alder"] as const
+  const wear = kinds.map((kind) => leafHex(summer, { ...chestnut, kind }))
+  assert.deepEqual(
+    wear,
+    kinds.map((kind) => summerHex(kind, crownHex("chestnut"))),
+  )
+  assert.equal(new Set(wear).size, kinds.length, "each kind its own")
+  // The hop-hornbeam still green on the chestnut's colouring day, turned 13 days later.
+  const turned = (kind: "chestnut" | "hornbeam") =>
+    days(200, 364).findIndex((season) => leafHex(season, { ...chestnut, kind }) === CROWNS[kind])
+  assert.equal(turned("hornbeam"), turned("chestnut") + 13)
 })
 
 test("a marcescent oak gives off a tenth as many of its dead leaves from its fall to its leaf-out, then none until it colours again", () => {
@@ -126,15 +155,8 @@ test("evergreens never give off leaves, and a snag has no crown", () => {
   assert.equal(treeSeason(snag.x, snag.y, snag.id), undefined)
 })
 
-/** The autumn colours a falling leaf may wear: a falling kind's crown's, or a marcescent oak's dead ones. */
-const AUTUMN = new Set<number>([
-  PALETTE.autumnBeech,
-  PALETTE.autumnBroadleaf,
-  PALETTE.autumnOak,
-  PALETTE.autumnPoplar,
-  PALETTE.autumnWillow,
-  PALETTE.oakDead,
-])
+/** The autumn colours a falling leaf may wear: a falling kind's crown's (the alder's still green), or a marcescent oak's dead ones. */
+const AUTUMN = new Set<number>([...Object.values(CROWNS), PALETTE.oakDead])
 
 test("in early November the wood's broadleaf trees within 40 m give off leaves of their autumn colours, none farther", () => {
   const season = seasonOn(noon(11, 5)),

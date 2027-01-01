@@ -2,7 +2,7 @@ import { Clock } from "@typeonce/ritmo"
 import { Random } from "@typeonce/ritmo-math"
 
 import { wheelsAt } from "../chassis.ts"
-import { afterHit, barrierSpeeds, destroyed, DURABILITY, groundHit } from "../damage.ts"
+import { afterHit, barrierSpeeds, DURABILITY, groundHit, wrecked } from "../damage.ts"
 import { FAUNA } from "../fauna.ts"
 import {
   Animal,
@@ -38,7 +38,8 @@ import { inReach, PEOPLE_BEYOND, playerPose } from "./reach.ts"
  * train as a wall at the closing speed (a train that wrecks a vehicle, `fatal`, destroys it outright). A
  * crash's further contacts with the same thing cost only what a harder one adds. Knocking a person
  * down costs nothing; an animal struck costs its share of the two masses, as a vehicle would (a cow
- * dents the car, a cat does not). A traffic car destroyed, by a crash or by a blast (`Explode`), is abandoned:
+ * dents the car, a cat does not). A traffic car wrecked, destroyed by a crash or by a blast (`Explode`) or its engine drowned
+ * (`VehiclePhysics`), is abandoned:
  * its driver gets out at the first free door and flees, and it stays where it stops, its handbrake
  * on. A wreck beyond the player's reach (`inReach`) stands frozen, its driver in it, until the player comes within reach: the
  * driver's way out reads the walls there. One within reach but beyond `PEOPLE_BEYOND` (250 m) is abandoned with no driver, whom
@@ -155,11 +156,11 @@ export const CrashDamage = Game.System(
         if (now !== was) data.damage.set(now)
       }
     }
-    // A traffic car destroyed, by a crash or by a blast (`Explode`), is abandoned.
+    // A traffic car wrecked, destroyed by a crash or by a blast (`Explode`) or its engine drowned, is abandoned.
     const player = queries.player.each()[0]?.data.pose.get()
     for (const { entity, data } of matches) {
-      const { amount } = data.damage.get()
-      if (!data.traffic.present || !destroyed(amount) || !inReach(data.pose.get(), player)) continue
+      if (!data.traffic.present || !wrecked(data.damage.get()) || !inReach(data.pose.get(), player))
+        continue
       data.input.set({ throttle: 0, steer: 0, handbrake: true })
       commands.remove(entity, Traffic, Route, Autopilot)
       const { model } = data.vehicle.get()

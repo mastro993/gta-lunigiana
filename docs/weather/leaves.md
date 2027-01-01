@@ -1,8 +1,8 @@
 # The woods' leaves
 
 The deciduous trees wear the game's day (`src/sim/sky/leaves.ts`): fresh green after leaf-out,
-summer green, the chestnut in flower in June, the autumn colours coming down the slopes, then bare,
-or (half the oaks) holding last year's dead leaves. Each frame the sky host writes the day's fronts
+summer green, the robinia in flower in May and the chestnut in June, the autumn colours coming down
+the slopes, then bare, or (half the oaks) holding last year's dead leaves. Each frame the sky host writes the day's fronts
 into the tree shader's uniforms (`applySeason`, `src/render/sky/season.ts`), and each tree's shader
 works out its look from its own phase, so no chunk is built again as the days pass, and a clock
 moved in the dev menu turns the woods at once. `pnpm playtest shots --date` starts the game on
@@ -13,37 +13,44 @@ another day ([Tools for parts and maps](../map/tools.md)).
 **Leaf-out** (half the leaves unfolded) comes the first day from the spring equinox (day 80 of the
 year, a floor that never binds at Lunigiana's latitude) when the daily-mean normal at the tree's
 height reaches 13.5 °C on the coast, 2.8 °C less for each km up (`LEAF_OUT`), and then each kind's
-lag (`LAG`): the beech none, the broadleaf (most of it chestnut) 6 days, the oaks 16 (between the
-downy oak's 9, after the hop-hornbeam that greens with the beech, and the Turkey oak's 23, two
-weeks after the other oaks; half each); the riparian kinds green first, the poplar 5 days before
-the beech and the willow 15. At the shipped map's latitude the beech is in leaf from
+lag (`LAG`): the beech and the hop-hornbeam none, the chestnut and the rest of the broadleaf (ash,
+cherry, maple, hazel) 6 days, the robinia 9, the oaks 16 (between the downy oak's 9, after the
+hop-hornbeam, and the Turkey oak's 23, two weeks after the other oaks; half each); the alder and
+the riparian kinds green first, the alder 6 days before the beech, the poplar 5 and the willow 15. At the
+shipped map's latitude the beech is in leaf from
 day 102 of the year (12 April) at sea level, 113 at 500 m, 123 at 1000 m and 135 at 1500 m: about
 2.2 days later per 100 m. For 21 days after (`FRESH`) its new leaves are lighter and yellower
 (`FRESH_LEAF`), darkening to the summer's.
 
 ## Flowering
 
-The chestnut's full flowering (half its flowers open) comes 49 days after its leaf-out
-(`FLOWERING`): day 157 (6 June) on the coast, 166 at 400 m, 178 at 1000 m. Its catkins cream its
-crown (`blossom`) face by face, the first 9 days before full flowering and the last 9 after, each
-face 12 days (`BLOSSOM`). Of the broadleaf 70% is chestnut and flowers (`CHESTNUT` in
-`src/render/trees.ts`, by each tree's seed); the rest, hop-hornbeam and alder, do not.
+Two kinds flower (`FLOWERING`). The robinia's full flowering (half its flowers open) comes 21 days
+after its leaf-out: day 132 (12 May) on the coast, 141 at 400 m, 153 at 1000 m. The chestnut's
+comes 49 days after its own: day 157 (6 June) on the coast, 166 at 400 m, 178 at 1000 m. Each
+crown flowers face by face, each face 12 days (`BLOSSOM`): the robinia's white racemes
+(`robiniaBlossom`), the first 6 days before full flowering and the last 6 after, and the
+chestnut's cream catkins (`blossom`), 9 days either side. The rest of the broadleaf, the
+hop-hornbeam and the alder show no flowers.
 
 ## Colouring
 
 **Colouring** (half the leaves coloured) comes 23 days before the leaf fall (`COLOURING`), every
 kind at every height: day 299 (26 October) at sea level, 293 at 500 m, 287 at 1000 m and 281 at
-1500 m. A crown turns face by face over the 20 days round it, from 10 days before to 10 after
-(`TURNING`), each face to its kind's
-autumn colour: the chestnut's and hop-hornbeam's yellow-brown, the beech's copper, the oaks'
-brown, the poplar's yellow, the willow's yellow-green (`autumnBroadleaf` … `autumnWillow`, design
-values).
+1500 m; the hop-hornbeam colours and falls 13 days after the rest (`AUTUMN_LAG`). A crown turns
+face by face over the 20 days round it, from 10 days before to 10 after (`TURNING`), each face to
+its kind's autumn colour (`AUTUMN` in `src/render/sky/season.ts`): the chestnut's, the rest of the
+broadleaf's and the hop-hornbeam's yellow-brown, the beech's copper, the oaks' brown, the poplar's
+and the robinia's yellow, the willow's yellow-green (`autumnBroadleaf` … `autumnWillow`, design
+values). The alder drops its leaves green: its crown never turns, and its falling leaves wear its
+summer colour.
 
 ## Leaf fall
 
 **Leaf fall** (half the leaves down) comes on day 285 + 2.3 × the September–November mean normal
-at the tree's height (`FALL`): every kind is bare from day 322 (18 November) at sea level, 316 at
-500 m, 310 at 1000 m and 304 at 1500 m, about 1.2 days earlier per 100 m.
+at the tree's height (`FALL`), then its kind's lag (`AUTUMN_LAG`): every kind but the
+hop-hornbeam is bare from day 322 (18 November) at sea level, 316 at 500 m, 310 at 1000 m and 304
+at 1500 m, about 1.2 days earlier per 100 m, and the hop-hornbeam 13 days later, from day 335
+(1 December) at sea level.
 
 ## Fronts
 
@@ -69,12 +76,14 @@ brown and its twigs in their grey-brown (`bareCrown`), inside its leafy crown
 of leaf half the oaks (`MARCESCENT`, by each tree's seed: the downy oak holds its dead leaves
 through the winter, the Turkey oak mostly sheds them) keep a crown in their tan (`oakDead`) and the
 rest go bare. A broadleaf wood's floor shows its leaf litter (`litter`), a mixed wood's half of it
-and the rest their evergreen undergrowth, while the broadleaf at the cell's phase height is out of
+and the rest their evergreen undergrowth, while the chestnut at the cell's phase height is out of
 leaf, with no draw; the cell's phase height takes its own 4 m cell's height and facing, a tree's the
 20 m square round it (the terrain's `litter` attribute, one float a vertex: `litterOf` in
 `src/render/sky/season.ts`). Conifers and pines keep their needles, and olives and holm oaks their
-leaves: a holm oak stands on the broadleaf's crowns with no bare tree in them, in its own dark green
-(`holmOak`). A tree out of leaf hides nothing from the see-through cut's sight line; an oak's dead
+leaves: a holm oak stands on the chestnut's crowns with no bare tree in them, in its own dark green
+(`holmOak`). The rest of the broadleaf, the oaks, the hop-hornbeam, the robinia and the alder stand
+on the chestnut's models too, bare tree and all, each in its own summer colour (`SUMMER_COLOUR` in
+`src/render/sky/season.ts`) with its own days: they add no model and no draw call. A tree out of leaf hides nothing from the see-through cut's sight line; an oak's dead
 leaves still do.
 
 ## Snow on the crowns
@@ -119,7 +128,7 @@ design value) by the dryness times its tree's exposure (`exposureOf` in
 out of the woods all of it at its height. An olive or a holm oak, made for dry summers, shows a
 third of it wherever it stands (`SHELTERED`); a poplar or a willow drinks from its stream: none. The drought
 tints the fresh and summer green and an evergreen's needles; the blossom and the autumn colours
-stand over it.
+stand over it, and an alder, which never turns, stays browned to its fall.
 
 ## The site shapes
 
@@ -167,10 +176,13 @@ crown's rest pose.
 
 ## The sound
 
-The wind and the rain sound in the crowns in leaf: round the ears, a wood's evergreen share (a
-conifer wood all of it, a mixed one its conifers') and its broadleaf share as far in leaf as the
-broadleaf at the ears' height is over its draws (`leafShare`), so a bare wood stops rustling
-([audio.md](../audio.md)).
+The wind and the rain sound in the crowns in leaf: round the ears, each 32 m block's share of woods
+times the share of its woods' trees that wear leaves that day (`leavesAt` in `src/audio/places.ts`),
+each tree of the kind, on the days and with the dead leaves it is drawn with (`treeSeason` in
+`src/render/tree-species.ts`), a snag left out. So a chestnut wood stops rustling in winter, a
+holm-oak or a pine wood does not, half an oak wood rustles on in its dead leaves, and a beech wood
+greens to the ear on its own days. A block's trees are counted once a day, where the ears first
+need it (about 0.1 ms).
 
 ## Falling leaves
 
@@ -199,14 +211,20 @@ m 14 November against the 9 November of Ticino's beech and the 8 November of its
 for the first leaves, 1.9 for the leaves' colouring, Čufar et al. 2012), the Pyrenees' (Dantec et
 al. 2014) and the Western Carpathians' (2.21 in spring, Škvareninová et al. 2024) bound the
 gradients; a downy-oak and hop-hornbeam wood on the Slovenian karst (Gričar et al. 2020) and Kulfan
-et al. (2018: the Turkey oak about two weeks after the other oaks) the oaks' lag. The colouring and
-the flowering rest on the same network's station files (1991–2020, stations with 10 years or more):
+et al. (2018: the Turkey oak about two weeks after the other oaks) the oaks' lag, and the same wood
+the hop-hornbeam's colouring 13 days after the downy oak's (six trees of each in one year, a weak
+figure). The robinia greens 9 days after the beech (the Swiss median of 1,297 station-years,
+1991–2020) and drops its leaves with it (1 day before, 1,157 station-years); the alder greens 6
+days before the beech (the median of 33,523 station-years of the German weather service's annual
+reporters, 1991–2020, CC BY 4.0), and no network holds its fall. The colouring and the flowering
+rest on MeteoSwiss's station files (1991–2020, stations with 10 years or more):
 colouring 23.2 days before the leaf fall for Ticino's beech (205 station-years; 21.9 over all 3,161
 Swiss ones, the chestnut's 17.2–20.6), with no height trend, and the game's colouring within each
 fit's spread of its stations at every height they stand at: the beech's 290.8 − 1.09 days a 100 m
 (133 stations, 9.1 days, 200–1440 m) and the chestnut's 290.7 − 0.04 (41 stations, 7.4 days,
 200–1000 m); the chestnut's full flowering 49 days after its leaf-out (Ticino's median, 198
 station-years), within 10.5 days of its fit, 160.2 + 2.07 days a 100 m (41 stations, 200–1000 m;
-`src/sim/sky/__tests__/leaves.test.ts`). The fresh green, the blossom's and the autumn's colours,
+`src/sim/sky/__tests__/leaves.test.ts`); the robinia's 21 days after its leaf-out (the Swiss
+median, 1,182 station-years), its first flowers 15 days after it (1,172). The fresh green, the blossom's and the autumn's colours,
 the turning's and the blossom's days by face and the draw are design values. No open Italian series
 pairs these dates with height.

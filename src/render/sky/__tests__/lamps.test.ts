@@ -1,10 +1,11 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { pointInRing } from "../../../sim/collide.ts"
 import { MAP } from "../../../sim/map/index.ts"
 import { groundY } from "../../ground.ts"
 import { residentAround, vectorsAround } from "../../testing.ts"
-import { lampsIn, streetLampOf } from "../lamps.ts"
+import { eachStep, lampsIn, placeLamps, SQUARE_REACH, squaresOf, streetLampOf } from "../lamps.ts"
 import {
   assertLanternsWhole,
   assertOnLitStreets,
@@ -12,6 +13,7 @@ import {
   boxesOf,
   drawnLamp,
   litOf,
+  toRing,
 } from "./lamp-checks.ts"
 
 // lamps.map-test.ts (pnpm test:map) checks every lamp of the map; these, the lamps of the tiles within 700 m of the start,
@@ -44,7 +46,65 @@ test("street lamps by Monzone: on lit streets in villages, never two within 18 m
   const roads = around.roads.items.filter((r) =>
     r.pts.some((v, k) => k % 2 === 0 && Math.hypot(v - SX, r.pts[k + 1]! - SY) < REACH + 50 + r.w),
   )
-  assertOnLitStreets(walls.filter(near), litOf(roads))
+  assertOnLitStreets(walls.filter(near), litOf(roads), around.areas.items)
+})
+
+// Regression: no lit street passes within 6 m of the houses round Filetto's round square, so they hung no lantern and it lay dark.
+test("street lamps: on the houses round Filetto's square, facing it, and none of the streets' moves for them", () => {
+  const filetto = MAP.districts.find((d) => d.name === "Filetto")!,
+    { roads, areas } = vectorsAround([filetto], 200),
+    square = squaresOf(areas.items).filter((a) => a.name === "Piazza Immacolata")
+  assert.equal(square.length, 1)
+  const ring = square[0]!.rings[0]!,
+    streets = placeLamps(roads.items, []),
+    all = placeLamps(roads.items, square),
+    added = all.slice(streets.length)
+  assert.deepEqual(all.slice(0, streets.length), streets)
+  assert.ok(added.length >= 2, `${added.length} lanterns`)
+  assertOnWalls(added)
+  for (const { x, y, nx, ny } of added) {
+    assert.ok(toRing(x, y, ring) < SQUARE_REACH + 0.6, "by the square")
+    const facing = Array.from({ length: 2 * SQUARE_REACH }, (_, d) => d + 1)
+    assert.ok(
+      facing.some((d) => pointInRing(x + nx * d, y + ny * d, ring)),
+      "facing it",
+    )
+  }
+})
+
+// Regression: where a house on the square had no room for a lantern, the next wall within reach took it, in the alley behind that house.
+test("street lamps: each by Arcola's square faces its edge, none behind a house on it", () => {
+  const arcola = MAP.districts.find((d) => d.name === "Arcola")!,
+    { roads, areas, buildings } = vectorsAround([arcola], 200),
+    square = squaresOf(areas.items).filter((a) => a.name === "Piazza Ugo Muccini")
+  assert.equal(square.length, 1)
+  const edge: Array<readonly [number, number]> = [],
+    ring = square[0]!.rings[0]!,
+    streets = placeLamps(roads.items, []),
+    lanterns = placeLamps(roads.items, square).slice(streets.length)
+  eachStep([...ring, ring[0]!, ring[1]!], (x, y) => edge.push([x, y]))
+  // The edge runs along the houses' walls and up to 0.3 m inside them, so the last metre before it is not asked for.
+  const clear = (ax: number, ay: number, bx: number, by: number) => {
+    const far = Math.hypot(bx - ax, by - ay)
+    for (let s = 0.25; s < far - 1; s += 0.25) {
+      const x = ax + ((bx - ax) * s) / far,
+        y = ay + ((by - ay) * s) / far
+      if (buildings.items.some((b) => pointInRing(x, y, b.outer))) return false
+    }
+    return true
+  }
+  assert.ok(lanterns.length >= 4, `${lanterns.length} lanterns`)
+  // The alley opens on the square at its end, so a lantern is asked for an edge point it faces, 3 m or less to its side.
+  for (const { x, y, nx, ny } of lanterns)
+    assert.ok(
+      edge.some(
+        ([ex, ey]) =>
+          Math.hypot(ex - x, ey - y) < SQUARE_REACH + 0.6 &&
+          Math.abs((ex - x) * ny - (ey - y) * nx) < 3 &&
+          clear(x, y, ex, ey),
+      ),
+      `lantern at ${x.toFixed(0)}, ${y.toFixed(0)} faces the square`,
+    )
 })
 
 test("lampsIn: finds every lamp in a box (a superset the caller tests exactly)", () => {

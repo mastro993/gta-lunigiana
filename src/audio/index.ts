@@ -20,7 +20,7 @@ import { Descriptor } from "@typeonce/ritmo"
 
 import { forwardSpeed } from "../sim/body.ts"
 import { hullDown, overturned, wheelsAt } from "../sim/chassis.ts"
-import { burning, destroyed } from "../sim/damage.ts"
+import { burning, engineWear, wrecked } from "../sim/damage.ts"
 import { engineRevs } from "../sim/drivetrain.ts"
 import {
   Animal,
@@ -228,8 +228,9 @@ const Hear = Game.System(
         wear = data.damage.get(),
         damage = wear.amount,
         fire = burning(wear)
-      // A destroyed engine is dead, whoever sits at the wheel; its fire is heard however still the wreck lies, until it blows up.
-      const running = (mine || data.traffic.present) && !destroyed(damage)
+      // A wreck's engine, destroyed or drowned, is dead, whoever sits at the wheel; a destroyed one's fire is heard however still
+      // the wreck lies, until it blows up.
+      const running = (mine || data.traffic.present) && !wrecked(wear)
       const moving = v.vx * v.vx + v.vy * v.vy > STILL * STILL || v.spin !== 0
       const shaking =
         Math.max(Math.abs(chassis.vz), Math.abs(chassis.pitchRate), Math.abs(chassis.rollRate)) >
@@ -244,7 +245,7 @@ const Hear = Game.System(
           forwardSpeed(v, at.angle),
           data.input.get().throttle,
           step,
-          { damage, seed: entity.id },
+          engineWear(wear, entity.id),
         )
       const wheels = wheelsAt(spec, chassis),
         lift = wheels - groundZ(at.x, at.y, wheels),
@@ -269,6 +270,7 @@ const Hear = Game.System(
           damage,
           misfire: revs.misfire,
           burning: fire,
+          drowned: wear.drowned,
         },
       ]
     })
