@@ -182,7 +182,8 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
   Cesena's); `sightline.map-test.ts` and `sightline-cesena.map-test.ts`: on every tile, by its
   seam and its first bridge and tunnel too, a sight line meeting what a look round each of its
   steps meets; `src/render/sky/__tests__/lamps.map-test.ts`: every lamp placed again as baked, on a
-  wall between its windows, by a lit street and whole by day;
+  wall between its windows, by a lit street or a named square and whole by day, and the whole edge of
+  Sarzana's Piazza Matteotti in their light;
   `src/hud/__tests__/minimap.map-test.ts`: a tile's canvas, painted from only that tile's vectors,
   getting every fill and stroke the whole map would draw on it, in order and alike;
   `worldmap.map-test.ts`: the names the full map draws over the whole
