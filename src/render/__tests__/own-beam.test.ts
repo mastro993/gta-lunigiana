@@ -49,9 +49,13 @@ const ownLight = (body: Mesh, car: Omit<LitCar, "id" | "driven">): number => {
           .applyAxisAngle(across, off)
           .applyAxisAngle(aim, (turn * Math.PI) / 12)
       rays.set(from, toward)
+      // Where two parts touch, the ray enters the next before it leaves the last: neither face shows.
       const hits = rays
         .intersectObject(shape)
         .map(({ distance, face }) => ({ distance, facing: -face!.normal.dot(toward) }))
+        .toSorted((a, b) =>
+          Math.abs(a.distance - b.distance) < 1e-5 ? b.facing - a.facing : a.distance - b.distance,
+        )
       let inside = hits.reduce((n, { facing }) => n + (facing > 0 ? -1 : 1), 0)
       for (const { distance, facing } of hits) {
         if (facing > 0 && inside === 0) {
