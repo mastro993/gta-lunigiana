@@ -72,7 +72,7 @@ louder.
 
 **Water loudness** (`places/water.ts`): each reach's sound power Lw′ at the rivers' usual flow
 comes from the water's width (the wider rivers carry more) and its grade smoothed over ±40 m
-(rapids against calm reaches), calibrated at 2 m from the bank: the Torrente Lucido ≈ 70 dB(A) in
+(rapids against calm reaches), calibrated at 2 m from the bank: a 14 m river ≈ 70 dB(A) in
 rapids and ≈ 62 on calm reaches, the 8 m torrents ≈ 64, the 4 m named streams ≈ 55, the unnamed
 2 m gullies ≈ 40. Drinking fountains, taps and the Fontana di Aiola lavoir are point sources of
 65 dB(A) at 1 m, and the Cascata di Equi (hard-coded at (1835, 530): only the raw OSM has it) one
@@ -102,10 +102,10 @@ sound–stage curve kinks once the flow tops its obstacles). Against the usual f
 7 dB under in a dry summer's lowest weeks (0.91 m³/s, exceeded 355 days a year), 10.2 dB under
 at the 30 years' lowest (0.43), 10 dB over at ten times the usual flow (45 m³/s, exceeded 8 days
 a year) and 17.1 dB over from the yearly flood on (exceeded a few hours a year). The mix plays
-0.6 dB for each dB (`mixGain`): on a bank 15 m from the Lucido its voice's gain is −1.2 dB at the
-usual flow, −5.4 in the dry summer, +4.8 at ten times it and +9.0 in the yearly flood. Nearer, the
+0.6 dB for each dB (`mixGain`): on a bank 15 m from the Lucido its voice's gain is −6.9 dB at the
+usual flow, −11.1 in the dry summer, −0.9 at ten times it and +3.3 in the yearly flood. Nearer, the
 water plays and masks at most `ROAR_DB` (79 dB(A), gain +10.2), past which the master limiter
-would hold the whole mix down ([Calibration and mix](calibration.md)): 2 m from the Lucido's
+would hold the whole mix down ([Calibration and mix](calibration.md)): 2 m from a 14 m river's
 rapids the yearly flood is 87 dB(A), and the Cascata's foot is 80 at the usual flow.
 
 A spate keeps the usual flow's colour (`flow`, from the width and the grade): the measurements

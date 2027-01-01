@@ -49,18 +49,16 @@ along those, as no data says which side of it the path runs. A wall with no `hei
 high and every wall is 0.7 m thick, however thick the real one is; a wall that holds up a terrace
 rises its height over the ground on its line, so it stands proud of the terrace too.
 
-## River widths are one value per river
+## River widths are a rule's, not a survey's
 
-The Aulella's 12 m water and 26 m bed fit Gragnola better than the wooded channel at Codiponte; the
-gravel bars of the Lucido at Pian del Molino are wider than its 22 m bed. The Vinca branch below
-Vinca is one OSM way, so its 8 m fits the valley floor below the SP59 bridge but not the 3–6 m gorge
-just below Vinca. The LiDAR still shapes the banks. The UCS gravel draws the Lucido's and the
-Aulella's bars where they lie, but the water itself spreads only as wide as each river's bed: a
-river runs wider only where OSM draws its polygon. The Rosaro's river part is 7 m of water in a 14 m
-bed from Fivizzano to Soliera, where its gravel runs 10–28 m wide, and the wooded torrents' 6 m (the
-Aulella's gorge, the Rosaro's streams, the Mommio, the Bardinello, the Pesciola) take one value from
-9 to 49 km² of catchment. The Bardine's 12 m of water in a 26 m bed below Bardine are the 2010
-orthophoto's; the 2023 one shows 6–10 m of water in a 6–25 m bed there, its bars grown over.
+A stream's width by reach lies between what its LiDAR floor and its catchment give
+([Width, bed half-width and depth](features-water-widths.md#width-bed-half-width-and-depth)), so a
+reach far off what its catchment gives comes out nearer it: the Torrente Osca's fan spreads 8–47 m of
+gravel and is drawn 16–20 m wide. The Torrente Lucido's gravel is 22 m wide at Monzone on the 2010
+orthophoto, over a LiDAR floor of 13 m, and is drawn 12 m wide. Where the terrain shows no channel
+(Liguria's 5 m cells, the 10 m DTM on the Apennine ridge, a way under 100 m long) the width is
+mostly the catchment's. A stream that drains under 2 km² keeps 4 m of water where OSM names it and 2
+m where it does not.
 
 ## Water areas are where OSM and the UCS draw them
 
@@ -150,25 +148,9 @@ sidewalk, a lane OSM leaves unnamed, a stair)
 Culverted waterways are dropped, but under a CTR rail bridge; at-grade crossings imply a culvert
 instead.
 
-## The named streams' width is a guess
+## Comano's lake by the embankment is dry
 
-A stream OSM names is 4 m wide wherever the build measured none ([Width, bed half-width and depth](features-water-widths.md#width-bed-half-width-and-depth)), the Torrente Tassonaro among them, though it drains 19.4 km² at its
-mouth, as much as the wooded torrents of 6 m (the Pesciola, 4 m until #18's review, was measured on
-the orthophoto and drawn 6 m wide since): the Canale di Campiglia runs in a channel about 2.5–3 m
-wide by Gassano on the 2023 orthophoto, and its protected bed, 3 m either side, takes its CTR bridge
-out to 17.5 m (the bridge is 6.7 m). On Bagnone's part the Bagnone's, the Redivalle's and the
-Acquetta's widths were measured, and the Mangiola's and the Caprio's were not.
-
-## Comano's widths are the 2023 flight's, and its lake by the embankment is dry
-
-The Taverone's and the Rosaro's classes above Bagnone's seam and y 13000 (issue #23) are read on the
-2023 orthophoto at 42 sections, most of the heads under closed canopy (5 of 12 sections of the
-Taverone's show a bed, 1 of 5 of the Rosaro's), so the heads' 4 m is the named streams' rule, not a
-measure; the Taverone's east branch above the Luscignano's mouth shows its bed on the 2010 flight
-alone (3–6 m at 10 of 30 sections). The Taverone's class goes by the km of watercourse OSM maps
-draining into a way, which follows how densely OSM maps each valley's rivulets: its north branch,
-15–17 km² at 389–520 m with 5–6 m of bed at 2 of 6 sections, drains as much as the main stem's open
-bed at Comano and takes the river's 7 m and 7 m of bed half-width. Lago Paduli stands at 1,149.7 m,
+Lago Paduli stands at 1,149.7 m,
 its spill and the surface model's flat 1,150.2 m, where Wikipedia gives its altitude as about 1,157
 m and its area as 38.6 ha (OSM's ring holds 28.3, a quarter of its nodes banks over the level); and
 the embanked lake by Comano (OSM 93725288) is dry for the 10 m DTM's coarse embankment ([Lakes, river polygons and the sea floor](water-areas.md#water-areas)).

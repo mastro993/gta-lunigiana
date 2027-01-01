@@ -64,7 +64,6 @@ import { seaFloor } from "./sea-floor.ts"
 import { extractShore, holedSea, offBeaches, splitPiers } from "./shore.ts"
 import { NO_SURVEY, readSurveys } from "./surveys.ts"
 import { readIsobaths, readPolygons, readUcs } from "./ucs.ts"
-import { turnDownhill } from "./uphill-water.ts"
 import { openBarriers } from "./walls.ts"
 import { holdsCell, inAreas } from "./water-areas.ts"
 
@@ -152,7 +151,7 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   const { rail, extra, roads, water, moves, report } = conflateRail(
     osmRail,
     underRail(indoorEnds(osm, deckSidewalks(extractRoads(osm))), osmRail),
-    turnDownhill(extractWater(osm, dem.at, undefined, openCulvert), dem.at),
+    extractWater(osm, dem.at, undefined, openCulvert),
     { ...ctrRail, crossings },
     lunigiana ? undefined : { drop: new Set(), reserved: new Set(), swap: new Map() },
     extractGoneRail(osm),
@@ -286,7 +285,7 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   // the catchments burn its water, so a river the outline cuts drains on down it (catchment.ts).
   const beyond = {
     roads: extractRoads(osm, clipBeyond),
-    water: turnDownhill(extractWater(osm, dem.at, clipBeyond, openCulvert), dem.at),
+    water: extractWater(osm, dem.at, clipBeyond, openCulvert),
     rail: extractRail(osm, clipBeyond),
     buildings: buildingsBeyond,
   }

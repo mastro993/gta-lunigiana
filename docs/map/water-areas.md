@@ -74,7 +74,7 @@
 - **The flow width of a river polygon's waterways** (`water-span.ts`, issue #21): the depth and the
   current of the game's water read, at each vertex of a waterway inside a river polygon, the
   polygon's width there where it exceeds `w` (`Water.span`, to 0.1 m, none for a piece with no
-  vertex widened), so the Magra, one OSM way of 25 m from Aulla to the sea, carries its estuary's
+  vertex widened), so the Magra, a line of 25 m at most, carries its estuary's
   water at the polygon's width and not the line's: at the line's, a spate (0.6 m³/s per km²) stood
   5.46 m deep over a bed of −1.3 m at the Ponte della Colombiera and flooded its deck
   (`water.map-test.ts` holds the estuary's spate 1.5–2.8 m deep, under 1.5 m a.s.l.). The carve and

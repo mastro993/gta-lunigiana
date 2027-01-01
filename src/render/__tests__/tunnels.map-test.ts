@@ -121,11 +121,13 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // at Vezzano (-19248, -3828), low before, and 1442181029's and 1442181030's at Pontremoli
   // (-19393, 23430) and (-19366, 23433), crowded before, are buried now. Five bores by such ends draw
   // 2 to 5 wall triangles more or fewer (walls 69901 -> 69892).
+  // With each river as wide as its own channel by reach, the ground over the bores beside one moved (no
+  // mouth changes kind; walls 69892 -> 70013).
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 578,
     passages: 235,
     metres: 22239,
-    walls: 69892,
+    walls: 70013,
     mouths: 629,
     portals: 97,
     heads: 67,

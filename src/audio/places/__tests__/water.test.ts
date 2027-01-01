@@ -28,7 +28,7 @@ test("from Monzone station the Torrente Lucido is heard 67 m away, a calm river 
   assert.equal(lucido.body, "river")
   const d = Math.hypot(lucido.x - STATION.x, lucido.y - STATION.y)
   assert.ok(d > 60 && d < 75, `${d} m`)
-  assert.ok(lucido.level > 45 && lucido.level < 55, `${lucido.level} dB`)
+  assert.ok(lucido.level > 40 && lucido.level < 50, `${lucido.level} dB`)
   assert.ok(lucido.flow > 0 && lucido.flow <= 1 && lucido.z > 150 && lucido.z < 250)
   assert.deepEqual(
     heard.map((w) => w.level),

@@ -259,7 +259,10 @@ export const capUnderDecks = (
  * the stream's on the bank, and drops no lower than the level, where it meets the lake's: the Canale
  * della Fola runs into a pond 570 m from Arlia at its ground, 1.7 m over the level the pond's outlet
  * caps it at, and its last sample there, over the outlet's cascade carved 4 m under it, stood 3.4 m
- * over the ground. None drops under the sea's level (the sea floor under a river's mouth).
+ * over the ground. A ditch that starts in a wider water keeps its surface out to that water's reach:
+ * dropped on to the Magra's gravel past its 13 m of water, 791685066 stood at 178.6 m between 180.2
+ * in the river and 180.2 on the bank. None drops under the sea's level (the sea floor under a
+ * river's mouth).
  * `terrain[i][k]` is the carved grid, before its rounding, under sample k of water i.
  */
 export const dropPerched = (
@@ -295,11 +298,14 @@ export const dropPerched = (
     }
     // The surface the last sample dropped to, while the samples after it would stand over it.
     let dropped = Number.POSITIVE_INFINITY
+    const wider = (j: number) => j !== i && water[j]!.w > w.w
+    let leaving = channels.covers(p.x[0]!, p.y[0]!, wider)
     for (let k = 0; k < p.z.length; k++) {
       const x = p.x[k]!,
         y = p.y[k]!,
         ground = terrain[i]![k]!,
         top = ground + w.depth / 2
+      leaving &&= reaches.covers(x, y, wider)
       if (p.z[k]! <= top + PERCH) {
         if (p.z[k]! <= dropped || ground >= dropped) dropped = Number.POSITIVE_INFINITY
         else {
@@ -313,8 +319,7 @@ export const dropPerched = (
         lake = still(x, y)
       const joins =
         downhill &&
-        ((lake !== undefined && p.z[k]! <= lake + PERCH) ||
-          channels.covers(x, y, (j) => j !== i && water[j]!.w > w.w))
+        ((lake !== undefined && p.z[k]! <= lake + PERCH) || leaving || channels.covers(x, y, wider))
       if (joins) dropped = Number.POSITIVE_INFINITY
       else {
         // In a lake's water no lower than its level; within the reach of the wider water it flows

@@ -359,7 +359,7 @@ export type Continuous =
   | { readonly kind: "beeper" }
   /** A destroyed vehicle burning, until it blows up. */
   | { readonly kind: "fire" }
-  /** Running water: `flow` 0 (trickle) … 1 (the Lucido in rapids), its colour, from the water's width and grade; `body` sets the texture. */
+  /** Running water: `flow` 0 (trickle) … 1 (a 14 m river in rapids), its colour, from the water's width and grade; `body` sets the texture. */
   | {
       readonly kind: "water"
       readonly body: "fountain" | "stream" | "river"

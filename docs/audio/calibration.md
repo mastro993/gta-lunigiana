@@ -144,7 +144,7 @@ The beds and water are known by their level at the ears, so that level is what i
   as losses, so a river 200 m away is not compressed as if it were a louder source 1 m away. It
   plays and masks at most `ROAR_DB`, gain +10.2 dB: rendered centred through the real emitter and
   mixer, a river's voice lost next to nothing to the limiter at +8.9 dB of gain, 1 dB or less at
-  +10.8 and about 3 dB at +14.9 (2.7 at `flow` 1, 3.6 at 0.4), where the Lucido's rapids 2 m off
+  +10.8 and about 3 dB at +14.9 (2.7 at `flow` 1, 3.6 at 0.4), where a 14 m river's rapids 2 m off
   would play in the yearly flood, and a held voice holds that dip over the whole mix.
 
 The crickets' density moves their level by up to about 12 dB (fewer singers in a quieter chorus)
@@ -160,7 +160,7 @@ before the pan, and a panned one lower):
   background, the Lucido behind the houses), a meadow near −43 by day and −37 on a warm August
   night, its crickets singing, a windy ridge near −31;
 - the player's own walking steps peak near −22 dBFS (−20 at the loudest);
-- the Lucido 15 m away in the clear reads −25; behind the houses it plays 15 dB lower through a
+- a 14 m river 15 m away in the clear reads −25; behind the houses it plays 15 dB lower through a
   2.8 kHz lowpass;
 - a car cruising past 10 m away at 14 m/s peaks near −20 dBFS, 71 cents sharp coming and 69 flat
   going;

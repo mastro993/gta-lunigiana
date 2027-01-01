@@ -1,7 +1,7 @@
 // The width a river's water spreads over where OSM draws it as a polygon: the flow width of the
 // waterways' vertices inside it (`Water.span`), which the game's depth and current read in place of
-// the line's `w`. `w` is one number a way, while a river polygon is 124-340 m wide along the Magra's
-// estuary and the Magra is one way from Aulla to the sea.
+// the line's `w`, which is 25 m at most, while a river polygon is 124-340 m wide along the Magra's
+// estuary.
 import { inRings, pointInRing, segDist2, staticGrid } from "../sim/collide.ts"
 import { r1, ringBox } from "./geometry.ts"
 

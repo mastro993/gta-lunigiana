@@ -82,8 +82,8 @@ lines.
 |---|---|
 | [Pipeline](map/pipeline.md) | the build's phases in order, what each lets go, and its memory |
 | [Features: roads, rail, barriers, POIs](map/features-roads.md) | which OSM ways and nodes become roads, rail, barriers, POIs and bus stops |
-| [Features: water widths](map/features-water-widths.md) | which watercourses are kept, and each river's width, bed and depth by hand table |
-| [Features: how the water is measured](map/features-water.md) | the measurements behind the coast's, plains' and rivers' widths, and river polygons |
+| [Features: water widths](map/features-water-widths.md) | which watercourses are kept, and each river's width, bed and depth, by reach or by class |
+| [Features: how the water is measured](map/features-water.md) | the widths and beds read on the orthophotos and the NC5, which the rivers' are judged against |
 | [Features: buildings](map/features-buildings.md) | which survey wins, building ids, heights, stone cores, looks |
 | [Features: areas, the sea and the shore](map/features-areas-coast.md) | landuse and other areas, the coastline, beaches, breakwaters |
 | [Features: pistes and lifts](map/features-ski.md) | the Zum Zeri ski area |

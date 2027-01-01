@@ -1,5 +1,5 @@
 // Draws a Regione Toscana orthophoto crop with the built map over it, for tracing the hand tables
-// (STONE_CORES in stone-cores.ts, the stream widths in water-sizes.ts, LANDMARKS in districts.ts)
+// (STONE_CORES in stone-cores.ts, the measured watercourses in water-sizes.ts, LANDMARKS in districts.ts)
 // as step 6.1 of the map-part skill (.claude/skills/map-part/SKILL.md) describes. Run:
 // node src/tools/ortho.ts <x0>,<y0>,<x1>,<y1> [layer] [out.svg] [--px <m>] [--refresh]
 // (pnpm ortho ...). The rectangle is in local metres; the layer defaults to rt_ofc.2k10, the 2010

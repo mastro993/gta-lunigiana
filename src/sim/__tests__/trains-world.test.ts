@@ -138,9 +138,8 @@ test("trains: under the rail bridges by Monzone a car and a walker go on as if n
 
 /**
  * The deepest point under the line's bridge nearest the player's start whose water there is 1.5 m deep or more in a spate, out
- * of a swimmer's depth, found by geometry: its s and where it is. The Aulella's bridge by Soliera, 15.6 m over its bed, 2.25 m
- * deep: at Gragnola the Aulella drains 41–60 km² of the map's own, no longer the 161 km² it brought in at the map's old edge,
- * and is 1.39 m deep at most, where a swimmer stands again within 5 s.
+ * of a swimmer's depth, found by geometry: its s and where it is. The Lucido's bridge at Monzone, 9.2 m over its bed, 1.6 m
+ * deep.
  */
 const OVER_RIVER = (() => {
   const start = MAP.spawns.player
@@ -167,6 +166,8 @@ test("trains: a swimmer swept under a rail bridge over the river in a spate is n
     { x: OVER_RIVER.x, y: OVER_RIVER.y, angle: 0 },
     { edge: walkIndex.nearest(OVER_RIVER.x, OVER_RIVER.y), forward: true, side: 0 },
     { mood: "walk", until: 0, fx: 0, fy: 0 },
+    // In the river: the nearest way runs over the road bridge beside, level with the track.
+    atGrade(OVER_RIVER.x, OVER_RIVER.y),
   )
   // The train's front car over the river already, at line speed: its whole length crosses over them in the next 3 s.
   const s = OVER_RIVER.s + 10
