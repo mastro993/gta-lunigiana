@@ -2,7 +2,7 @@
  * The effects host and the render system that feeds it: the map's tyre marks and smoke, what the
  * wheels leave in the weather (snow tracks, spray and dust), the damaged engines' smoke and flames,
  * the blasts, the crashes' debris, the level crossings' arms and lights and the ambient life
- * (falling leaves and fireflies), made once for the page's life (`makeEffects`), and `DrawEffects`,
+ * (falling leaves, fireflies and the chimneys' smoke), made once for the page's life (`makeEffects`), and `DrawEffects`,
  * which lays the steps' skids, feeds the trails of the vehicles in view, sets off the blasts and
  * throws the crash debris near the player, gives off the damaged engines' smoke and fire and feeds
  * the ambient life round the player each frame.
@@ -83,6 +83,7 @@ export const makeEffects = (parent: Object3D, { reduced }: { readonly reduced: (
     ...effects.crashes.meshes,
     effects.life.leaves.mesh,
     effects.life.fireflies.points,
+    effects.life.chimneys.mesh,
   )
   return effects
 }

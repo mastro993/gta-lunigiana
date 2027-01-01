@@ -90,8 +90,9 @@ of their own](#farms-and-works).
 - Chimneys stand by the ridge of three borgo houses in four, of every tower house, of two villette
   in three, of every other row house and, one or two, of a palazzo, a villa and three farmhouses in
   four, on an outline hipped all round by its longest ridge, else by its peak; a flat roof and an
-  annex have none. The doors of 40% of the borgo houses and of every tower house, palazzo, church,
-  tower and castle have round heads.
+  annex have none. `chimneysOf` (`chimneys.ts`) works out where they stand and how high, and the
+  chimneys' smoke reads it too ([ambient life](render-effects.md)). The doors of 40% of the borgo
+  houses and of every tower house, palazzo, church, tower and castle have round heads.
 - Stone stairs (`stairs.ts`) climb to a first-floor door on one borgo house in eight: 30% ask for
   them, and four in nine of those have a wall for them. Half the farmhouses ask for them, and one in
   five has them. The door takes a window's place, on a wall that is not the front, where no building

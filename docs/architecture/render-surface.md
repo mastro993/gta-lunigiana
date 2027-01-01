@@ -151,8 +151,8 @@ order.
   is missing from the stand-ins.
 - Transparent objects draw in an explicit `renderOrder` (`DRAW_ORDER` in `src/render/order.ts`),
   so their order never depends on three's sort by distance: blob shadows 0, tyre marks 1, smoke
-  (tyres, engines, blasts) and a crash's dust, the falling leaves (a crash's too) and the x-ray
-  proxies 2, a wreck's flames and a blast's flash 3, a blast's fireball and embers and a crash's
+  (tyres, engines, blasts, chimneys) and a crash's dust, the falling leaves (a crash's
+  too) and the x-ray proxies 2, a wreck's flames and a blast's flash 3, a blast's fireball and embers and a crash's
   sparks 4, bolts 5, rain and snow 6, the lamp beams and the fireflies 7. The x-ray proxies and
   the ground cover are opaque, and three draws the opaque list by the same order before the
   transparent one: the proxies after the opaque world, the cover (3) after them, so a tuft never
@@ -162,8 +162,9 @@ order.
   dust the smoke's (`render/trails`); three draws a tie in the order the meshes were made, and the
   tracks are made first, so a skid mark shows over the track it crosses. The lamp beams need none either: their mesh waits hidden in the scene from
   the sky host's construction, and three's `compile` builds hidden meshes too. Nor do the falling
-  leaves and the fireflies: both wait in the scene from `makeEffects`, the leaves in the smoke's
-  program and the fireflies' points with their own, whether Ambient life is on or off.
+  leaves, the fireflies and the chimneys' smoke: all wait in the scene from `makeEffects`, the
+  leaves and the chimneys' puffs in the smoke's program and the fireflies' points with their own,
+  whether Ambient life is on or off.
 - 27 programs at "Press any key" (seed 42, 2026-12-30): the water reflections' depth blocks added 1
   to the 26 before them, drawn once behind the title card whether the switch is on or off; 27 held
   after the switch went off and on in play and behind the settings. 26 before it (2026-12-20): the

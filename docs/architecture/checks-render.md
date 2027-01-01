@@ -168,8 +168,8 @@
   back down to the ground, under a roof hipped all round rising from the eaves no higher over the
   ridge than a gable's front, a belfry's arches clear of the windows, merlons round a courtyard and a
   round tower, no corbel on a shared wall, a chimney by the ridge of three borgo houses in four,
-  hipped all round too, none on an annex, and the outside stairs near the spawn clear of every
-  building; `frontage.test.ts`: each sign's colours by
+  hipped all round too, none on an annex, its cap drawn where `chimneysOf` puts it for
+  the smoke, and the outside stairs near the spawn clear of every building; `frontage.test.ts`: each sign's colours by
   day and in the glow layer, none lit out of use, the windows a shop takes and those it leaves,
   on a slope too, a board and a pharmacy's cross under low eaves, a town hall's portico, balcony and
   flag, a barracks', a school's and a hospital's fronts, no canopy or awning over a road and no
@@ -280,8 +280,9 @@
   file), `src/render/sky/__tests__/` `light`, `post`, `detail` (a pattern for
   each material code, reading neither the clock nor the light), `lamps`, `lamp-field`, `night-lights`,
   `beams`, `precipitation` and `lightning` tests, `src/render/ambient-life/__tests__/` (the
-  fireflies' season, hours, weather and cells; the leaves' rates, their gusts' pace and fall; the
-  switch) and `src/render/ground-cover/__tests__/` (the lay, the shapes and the material).
+  fireflies' season, hours, weather and cells; the leaves' rates, their gusts' pace and fall; which
+  chimneys smoke and when, their plumes in calm, wind and storm from the cap up, the nearest 48 in
+  a crowd; the switch) and `src/render/ground-cover/__tests__/` (the lay, the shapes and the material).
 
 ## Audio and the Markdown links
 

@@ -895,7 +895,7 @@ The height whose ground cover flowers open on a given day, climbing from sea lev
 _Avoid_: bloom (the graphics switch's spill of light), flowering season alone
 
 **Ambient life**:
-The graphics switch's small life round the player: leaves falling from the deciduous trees as they drop them, and fireflies over the meadows and wood edges on early-summer nights. The people and the animals are the sim's, on every preset.
+The graphics switch's small life round the player: leaves falling from the deciduous trees as they drop them, fireflies over the meadows and wood edges on early-summer nights, and smoke from the chimneys of lived-in houses in the cold. The people and the animals are the sim's, on every preset.
 _Avoid_: particles, wildlife (the sim's animals), critters
 
 **Firefly cell**:
