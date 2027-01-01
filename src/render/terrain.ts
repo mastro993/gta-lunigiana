@@ -8,7 +8,7 @@
  *
  * @module render/terrain
  */
-import { BufferGeometry, Float32BufferAttribute } from "three"
+import { BufferGeometry, Float32BufferAttribute, Uint8BufferAttribute } from "three"
 
 import { type Cover, coverIndexAt, coverName } from "../sim/map/cover.ts"
 import { MAP } from "../sim/map/index.ts"
@@ -19,6 +19,7 @@ import { hash01 } from "../tools/geometry.ts"
 import { chunkCells } from "./chunks.ts"
 import { linear } from "./geometry.ts"
 import { terrainNodeY, zOf } from "./ground.ts"
+import { type Code, CODE, codeOf, made } from "./material-code.ts"
 import { PALETTE } from "./palette.ts"
 import { FLOOR, litterOf } from "./sky/season.ts"
 import { northnessOf } from "./tree-species.ts"
@@ -26,7 +27,7 @@ import { northnessOf } from "./tree-species.ts"
 const hm = MAP.heightmap,
   { i: AI, j: AJ } = anchorOf(hm)
 
-/** Base colour, variant colour and the noise level under which a cell takes the variant (`stripes`: alternate columns; `terraces`: a terrace's bare strip). */
+/** Base colour, variant colour (each with its material code) and the noise level under which a cell takes the variant (`stripes`: alternate columns; `terraces`: a terrace's bare strip). */
 export interface CoverLook {
   readonly base: number
   readonly alt: number
@@ -44,55 +45,94 @@ export interface CoverLook {
   readonly paved?: true
 }
 
-/** How each cover is painted. */
+/** A colour of ground made of each material. */
+const of = (code: Code) => (hex: number) => made(code, hex)
+const grass = of(CODE.grass),
+  earth = of(CODE.earth),
+  gravel = of(CODE.gravel),
+  rock = of(CODE.rock),
+  asphalt = of(CODE.asphalt),
+  paving = of(CODE.paving)
+
+/** How each cover is painted, its colours each with what the ground is made of there (`render/material-code`). */
 export const COVER_LOOK = {
-  meadow: { base: PALETTE.grass, alt: PALETTE.grassDry, share: 0.3 },
-  forest: { base: PALETTE.forestDark, alt: PALETTE.forest, share: 0.35 },
-  grassland: { base: PALETTE.grassDry, alt: PALETTE.grass, share: 0.35 },
+  meadow: { base: grass(PALETTE.grass), alt: grass(PALETTE.grassDry), share: 0.3 },
+  forest: { base: grass(PALETTE.forestDark), alt: grass(PALETTE.forest), share: 0.35 },
+  grassland: { base: grass(PALETTE.grassDry), alt: grass(PALETTE.grass), share: 0.35 },
   // A ski piste is the grass of the cut through the woods: it looks as the grassland does.
-  piste: { base: PALETTE.grassDry, alt: PALETTE.grass, share: 0.35 },
-  scrub: { base: PALETTE.forestLight, alt: PALETTE.grassDry, share: 0.4 },
-  sparse: { base: PALETTE.grassDry, alt: PALETTE.limestone, share: 0.45 },
-  scree: { base: PALETTE.stoneLight, alt: PALETTE.limestone, share: 0.45 },
-  rock: { base: PALETTE.limestone, alt: PALETTE.stoneLight, share: 0.35 },
-  quarry: { base: PALETTE.marbleWhite, alt: PALETTE.limestone, share: 0.3 },
-  residential: { base: PALETTE.grass, alt: PALETTE.grassDry, share: 0.3 },
-  farmland: { base: PALETTE.grassDry, alt: PALETTE.dirtTrack, share: 0.5, stripes: true },
-  farmyard: { base: PALETTE.dirtTrack, alt: PALETTE.grassDry, share: 0.3 },
-  vineyard: { base: PALETTE.grass, alt: PALETTE.dirtTrack, share: 0.5, stripes: true },
-  park: { base: PALETTE.grass, alt: PALETTE.forestLight, share: 0.25 },
-  school: { base: PALETTE.grass, alt: PALETTE.asphaltWorn, share: 0.2 },
-  cemetery: { base: PALETTE.plasterGrey, alt: PALETTE.stoneLight, share: 0.4 },
-  pitch: { base: PALETTE.grass, alt: PALETTE.forestLight, share: 0.5, stripes: true },
-  parking: { base: PALETTE.asphaltWorn, alt: PALETTE.asphalt, share: 0.2, paved: true },
-  industrial: { base: PALETTE.asphaltWorn, alt: PALETTE.stoneMid, share: 0.3, paved: true },
-  paved: { base: PALETTE.asphaltWorn, alt: PALETTE.stoneMid, share: 0.15, paved: true },
-  platform: { base: PALETTE.asphaltWorn, alt: PALETTE.asphaltWorn, share: 0, paved: true },
-  ruins: { base: PALETTE.stoneMid, alt: PALETTE.forest, share: 0.4 },
-  pebble: { base: PALETTE.limestone, alt: PALETTE.marbleWhite, share: 0.4 },
-  river: { base: PALETTE.limestone, alt: PALETTE.marbleWhite, share: 0.4 },
-  lake: { base: PALETTE.dirtTrack, alt: PALETTE.stoneMid, share: 0.4 },
-  conifer: { base: PALETTE.forestDark, alt: PALETTE.conifer, share: 0.35 },
-  mixed: { base: PALETTE.forestDark, alt: PALETTE.forest, share: 0.35 },
+  piste: { base: grass(PALETTE.grassDry), alt: grass(PALETTE.grass), share: 0.35 },
+  scrub: { base: grass(PALETTE.forestLight), alt: grass(PALETTE.grassDry), share: 0.4 },
+  sparse: { base: grass(PALETTE.grassDry), alt: gravel(PALETTE.limestone), share: 0.45 },
+  scree: { base: gravel(PALETTE.stoneLight), alt: gravel(PALETTE.limestone), share: 0.45 },
+  rock: { base: rock(PALETTE.limestone), alt: rock(PALETTE.stoneLight), share: 0.35 },
+  quarry: { base: gravel(PALETTE.marbleWhite), alt: gravel(PALETTE.limestone), share: 0.3 },
+  residential: { base: grass(PALETTE.grass), alt: grass(PALETTE.grassDry), share: 0.3 },
+  farmland: {
+    base: grass(PALETTE.grassDry),
+    alt: earth(PALETTE.dirtTrack),
+    share: 0.5,
+    stripes: true,
+  },
+  farmyard: { base: earth(PALETTE.dirtTrack), alt: grass(PALETTE.grassDry), share: 0.3 },
+  vineyard: {
+    base: grass(PALETTE.grass),
+    alt: earth(PALETTE.dirtTrack),
+    share: 0.5,
+    stripes: true,
+  },
+  park: { base: grass(PALETTE.grass), alt: grass(PALETTE.forestLight), share: 0.25 },
+  school: { base: grass(PALETTE.grass), alt: asphalt(PALETTE.asphaltWorn), share: 0.2 },
+  cemetery: { base: gravel(PALETTE.plasterGrey), alt: gravel(PALETTE.stoneLight), share: 0.4 },
+  pitch: { base: grass(PALETTE.grass), alt: grass(PALETTE.forestLight), share: 0.5, stripes: true },
+  parking: {
+    base: asphalt(PALETTE.asphaltWorn),
+    alt: asphalt(PALETTE.asphalt),
+    share: 0.2,
+    paved: true,
+  },
+  industrial: {
+    base: asphalt(PALETTE.asphaltWorn),
+    alt: asphalt(PALETTE.stoneMid),
+    share: 0.3,
+    paved: true,
+  },
+  paved: {
+    base: paving(PALETTE.asphaltWorn),
+    alt: paving(PALETTE.stoneMid),
+    share: 0.15,
+    paved: true,
+  },
+  platform: {
+    base: asphalt(PALETTE.asphaltWorn),
+    alt: asphalt(PALETTE.asphaltWorn),
+    share: 0,
+    paved: true,
+  },
+  ruins: { base: gravel(PALETTE.stoneMid), alt: grass(PALETTE.forest), share: 0.4 },
+  pebble: { base: gravel(PALETTE.limestone), alt: gravel(PALETTE.marbleWhite), share: 0.4 },
+  river: { base: gravel(PALETTE.limestone), alt: gravel(PALETTE.marbleWhite), share: 0.4 },
+  lake: { base: earth(PALETTE.dirtTrack), alt: earth(PALETTE.stoneMid), share: 0.4 },
+  conifer: { base: grass(PALETTE.forestDark), alt: grass(PALETTE.conifer), share: 0.35 },
+  mixed: { base: grass(PALETTE.forestDark), alt: grass(PALETTE.forest), share: 0.35 },
   // Terraces rise 2.3–3.3 m round Gragnola (their spacing on rt_ofc.5k23 over the map's slope); a
   // strip of 2.5 m bares a quarter of a grove on a 30% slope, its treads 10 m deep.
   olive: {
-    base: PALETTE.grassDry,
-    alt: PALETTE.dirtTrack,
+    base: grass(PALETTE.grassDry),
+    alt: earth(PALETTE.dirtTrack),
     share: 0,
     terraces: { rise: 3, strip: 2.5 },
   },
   // The sea's cells are drawn under its water; a shore cell's part above the waterline is wet sand.
-  sea: { base: PALETTE.sandWet, alt: PALETTE.sandWet, share: 0 },
+  sea: { base: earth(PALETTE.sandWet), alt: earth(PALETTE.sandWet), share: 0 },
   // Wet under 0.2 m a.s.l., the user's choice (2026-11-17), as the 2023 orthophoto shows the sand
   // wet only in a band about 6 m wide along the water: on the first coast build 3.3 % of the beaches' cells,
   // the 0.2 m contour a median 2.4 m from the coastline, where issue #13's 0.8 m wet 57.6 % of
   // them and put it 30 m in.
   sand: {
-    base: PALETTE.sand,
-    alt: PALETTE.sand,
+    base: earth(PALETTE.sand),
+    alt: earth(PALETTE.sand),
     share: 0,
-    wet: { below: 0.2, hex: PALETTE.sandWet },
+    wet: { below: 0.2, hex: earth(PALETTE.sandWet) },
   },
 } as const satisfies Record<Cover, CoverLook>
 
@@ -153,7 +193,7 @@ export const cellSlope = (
 }
 
 /**
- * Builds the terrain chunk `key` (see `chunkOf`) coloured by the land cover; its tiles must be in memory. Each vertex carries
+ * Builds the terrain chunk `key` (see `chunkOf`) coloured by the land cover; its tiles must be in memory. Each vertex carries what the ground is made of (`code`, `render/material-code`) and
  * its floor out of leaf at its cell's phase height (`litter`, `litterOf`): what the terrain shader shows while the
  * chestnut there is out of leaf (render/sky/season), a broadleaf or mixed wood's litter or undergrowth, elsewhere its own colour.
  */
@@ -163,7 +203,8 @@ export const terrainChunk = (key: number): BufferGeometry => {
   const position = new Float32Array(cells * 18),
     normal = new Float32Array(cells * 18),
     color = new Float32Array(cells * 18),
-    litter = new Float32Array(cells * 6)
+    litter = new Float32Array(cells * 6),
+    code = new Uint8Array(cells * 6)
   let v = 0
   const put = (
     x: number,
@@ -219,11 +260,12 @@ export const terrainChunk = (key: number): BufferGeometry => {
     nx /= l
     ny /= l
     nz /= l
-    const rock = ny < ROCK_NORMAL_Y
-    const rgb = linear(shade(rock ? COVER_LOOK.rock : look, i - AI, j - AJ, z, slope)),
+    const cliff = ny < ROCK_NORMAL_Y
+    const hex = shade(cliff ? COVER_LOOK.rock : look, i - AI, j - AJ, z, slope),
+      rgb = linear(hex),
       floor = litterOf(
-        bare === look || rock
-          ? look.paved === true && !rock
+        bare === look || cliff
+          ? look.paved === true && !cliff
             ? "paved"
             : "stays"
           : shade(bare, i - AI, j - AJ, z, slope) === FLOOR.litter
@@ -231,6 +273,7 @@ export const terrainChunk = (key: number): BufferGeometry => {
             : "undergrowth",
         phase,
       )
+    code.fill(codeOf(hex), v / 3, v / 3 + 3)
     put(ax, ah, -ay, nx, ny, nz, rgb, floor)
     put(bx, bh, -by, nx, ny, nz, rgb, floor)
     put(cx, ch, -cy, nx, ny, nz, rgb, floor)
@@ -258,6 +301,7 @@ export const terrainChunk = (key: number): BufferGeometry => {
   g.setAttribute("position", new Float32BufferAttribute(position, 3))
   g.setAttribute("normal", new Float32BufferAttribute(normal, 3))
   g.setAttribute("color", new Float32BufferAttribute(color, 3))
+  g.setAttribute("code", new Uint8BufferAttribute(code, 1))
   g.setAttribute("litter", new Float32BufferAttribute(litter, 1))
   return g
 }

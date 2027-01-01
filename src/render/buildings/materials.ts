@@ -5,6 +5,7 @@
  *
  * @module render/buildings/materials
  */
+import { CODE, type Code, made } from "../material-code.ts"
 import { PALETTE } from "../palette.ts"
 import type { Roof, RoofForm, RoofStyle } from "./roofs.ts"
 
@@ -131,6 +132,18 @@ export interface Look {
   readonly loggia: boolean
 }
 
+/** Colours of `code`, for a recipe to choose from. */
+const madeOf =
+  (code: Code) =>
+  (...hexes: Choice): Choice =>
+    hexes.map((hex) => made(code, hex)) as unknown as Choice
+/** Walls of plaster, render or concrete. */
+export const plaster = madeOf(CODE.plaster)
+/** Walls of bare stone. */
+export const stone = madeOf(CODE.stone)
+/** Roofs of clay tiles. */
+export const clay = madeOf(CODE.clay)
+
 /** `hex` with each channel scaled by `by`. */
 const shaded = (hex: number, by: number): number =>
   [16, 8, 0].reduce((sum, shift) => sum | (Math.round(((hex >> shift) & 0xff) * by) << shift), 0)
@@ -138,31 +151,27 @@ const shaded = (hex: number, by: number): number =>
 /** How light each house's stone is beside its kind's: no two quarries, nor two centuries of soot, are alike. */
 const SHADES = [0.88, 1, 1.1] as const
 /** Bare rubble stone: grey, brown and warm sandstone, each darker, as it is, and lighter. */
-export const STONE = SHADES.flatMap((by) => [
-  shaded(PALETTE.stoneGrey, by),
-  shaded(PALETTE.stoneBrown, by),
-  shaded(PALETTE.stoneWarm, by),
-]) as unknown as Choice
+export const STONE = stone(
+  ...(SHADES.flatMap((by) => [
+    shaded(PALETTE.stoneGrey, by),
+    shaded(PALETTE.stoneBrown, by),
+    shaded(PALETTE.stoneWarm, by),
+  ]) as unknown as Choice),
+)
 /** Old tiles: the villages' own, and a quarter of them dark with moss. */
-export const OLD_TILES: Choice = [
-  PALETTE.roofTile,
-  PALETTE.roofTile,
-  PALETTE.roofTile,
-  PALETTE.tileOld,
-]
+export const OLD_TILES = clay(PALETTE.roofTile, PALETTE.roofTile, PALETTE.roofTile, PALETTE.tileOld)
 /** The modern homes' tiles: bright new ones, and duller. */
-export const NEW_TILES: Choice = [
-  PALETTE.tileNew,
-  PALETTE.tileNew,
-  PALETTE.tileWorn,
-  PALETTE.roofTile,
-]
+export const NEW_TILES = clay(PALETTE.tileNew, PALETTE.tileNew, PALETTE.tileWorn, PALETTE.roofTile)
 /** Piagne, the grey sandstone slabs of the upper valley's roofs. */
-export const SLABS: Choice = [PALETTE.slab, PALETTE.slabLight]
+export const SLABS = madeOf(CODE.slab)(PALETTE.slab, PALETTE.slabLight)
 /** Flat roofs: gravel, and tar. */
-export const FLAT: Choice = [PALETTE.roofGravel, PALETTE.roofGravel, PALETTE.roofTar]
+export const FLAT: Choice = [
+  made(CODE.gravel, PALETTE.roofGravel),
+  made(CODE.gravel, PALETTE.roofGravel),
+  made(CODE.asphalt, PALETTE.roofTar),
+]
 /** Terraces on flat roofs: paved in pale stone or tiles of fired clay faded by the sun. */
-export const PAVED: Choice = [PALETTE.limestone, PALETTE.plasterSand, PALETTE.stoneLight]
+export const PAVED = madeOf(CODE.paving)(PALETTE.limestone, PALETTE.plasterSand, PALETTE.stoneLight)
 /** Bare wood: a door's, and the shutters' of a type that names none. */
 export const WOOD: Choice = [PALETTE.woodBrown]
 /** Shutters painted green or brown. */

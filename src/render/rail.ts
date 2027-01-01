@@ -24,6 +24,7 @@ import { drawnTrack } from "./drawn-runs.ts"
 import { type Box, emptySink, type Piece, type Sink, type Triangles } from "./geometry.ts"
 import { atGradeY, surfaceY, terrainY, yOf } from "./ground.ts"
 import { deck } from "./lines.ts"
+import { CODE, made } from "./material-code.ts"
 import { railMouths } from "./mouths/index.ts"
 import { THICK, THROAT } from "./mouths/shapes.ts"
 import { PALETTE } from "./palette.ts"
@@ -31,6 +32,8 @@ import { portalPieces } from "./portals.ts"
 import { append, block, strips, surfaceNear, surfaceReads } from "./ribbons.ts"
 import { BOX_REACH, BOXES, boxAt, PANEL, trackNear } from "./track-index.ts"
 
+/** The stones under the sleepers. */
+const BALLAST = made(CODE.gravel, PALETTE.ballast)
 /** Rail centres apart, m (the 1.435 m gauge). */
 const GAUGE = 1.435
 /** Sleepers across, along (every other `dash` m: a 1.2 m pitch) and over the bed's profile, m. */
@@ -135,9 +138,9 @@ const bed = (line: Line): Piece => ({
         if (corners.every(([cx, , cz]) => boxAt(cx, -cz, BED_CLEAR) < 0)) {
           const tris = at(mx, my).solid,
             [nx, ny] = normal
-          tris.face(from.rt, to.rt, to.lt, from.lt, [0, 1, 0], PALETTE.ballast)
-          tris.face(from.lt, to.lt, to.lf, from.lf, [nx, 0.6, -ny], PALETTE.ballast)
-          tris.face(from.rf, to.rf, to.rt, from.rt, [-nx, 0.6, ny], PALETTE.ballast)
+          tris.face(from.rt, to.rt, to.lt, from.lt, [0, 1, 0], BALLAST)
+          tris.face(from.lt, to.lt, to.lf, from.lf, [nx, 0.6, -ny], BALLAST)
+          tris.face(from.rf, to.rf, to.rt, from.rt, [-nx, 0.6, ny], BALLAST)
         }
         from = to
       }
@@ -205,12 +208,12 @@ const laid = (line: Line, on: "grade" | "bridge" | "tunnel", sleepers: number): 
           line.pts,
           (k) => yOf(line.z[k]!) + DECK_BALLAST.lift,
           DECK_BALLAST.width,
-          PALETTE.stoneMid,
+          made(CODE.stone, PALETTE.stoneMid),
         )
       : bed(line),
     strips(line, [
       ...(on === "bridge"
-        ? [{ ...line, width: DECK_BALLAST.width, hex: PALETTE.ballast, y: y(DECK_BALLAST.lift) }]
+        ? [{ ...line, width: DECK_BALLAST.width, hex: BALLAST, y: y(DECK_BALLAST.lift) }]
         : []),
       {
         ...line,

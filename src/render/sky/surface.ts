@@ -36,6 +36,13 @@ import { PAVED_MARK } from "../reflections.ts"
 import { CUT_GLSL, CUT_UNIFORMS } from "../see-through.ts"
 import { THROAT_GLSL, THROAT_UNIFORMS } from "../throats.ts"
 import { SHADE_BEAM, SHADE_PARS, SHADE_UNIFORMS } from "./actor-shade.ts"
+import {
+  DETAIL_FRAGMENT,
+  DETAIL_FRAGMENT_PARS,
+  DETAIL_UNIFORMS,
+  DETAIL_VERTEX,
+  DETAIL_VERTEX_PARS,
+} from "./detail.ts"
 import { LAMP_LIGHT, LAMP_PARS, LAMP_UNIFORMS } from "./lamp-light.ts"
 import { PAST_WALLS, WALL_UNIFORMS } from "./lamp-walls.ts"
 import {
@@ -233,6 +240,9 @@ export const TRUNK_GLSL = /* glsl */ `
 `
 
 const VERTEX_PARS = /* glsl */ `
+#ifdef WEATHER_GROUND
+${DETAIL_VERTEX_PARS}
+#endif
 #ifdef WEATHER_WATER
 ${WATER_VERTEX_PARS}
 #endif
@@ -268,6 +278,9 @@ ${FLOOR_SEASON_PARS}
  * turns the front swings round the player. The shadow pass draws the rest pose.
  */
 const VERTEX_SWAY = /* glsl */ `
+#ifdef WEATHER_GROUND
+${DETAIL_VERTEX}
+#endif
 #ifdef WEATHER_WATER
 ${WATER_VERTEX}
 #endif
@@ -334,6 +347,9 @@ varying float vTreeNorth;
 #ifdef WEATHER_WATER
 ${WATER_FRAGMENT_PARS}
 #endif
+#ifdef WEATHER_GROUND
+${DETAIL_FRAGMENT_PARS}
+#endif
 #define WEATHER_FEATHER ${num(FEATHER)}
 #define WEATHER_MELT ${num(MELT_BAND)}
 #define WEATHER_MELT_FULL ${num(MELT_FULL)}
@@ -374,6 +390,7 @@ vec2 weatherMap = vec2(vWeatherWorld.x, -vWeatherWorld.z);
 float pavingMirror = 0.0;
 #endif
 #ifdef WEATHER_GROUND
+${DETAIL_FRAGMENT}
 {
   // On the terrain the snow line stands lower on north faces (three z is south), as the sim's groundAt has it, and a crown
   // takes its own ground's face (render/sky/season's treeNorth) at its own height; roads, decks and roofs take the level line,
@@ -473,6 +490,7 @@ export const patchShader = (
     LAMP_UNIFORMS,
     WALL_UNIFORMS,
     SHADE_UNIFORMS,
+    DETAIL_UNIFORMS,
     own,
   )
   const defines =
