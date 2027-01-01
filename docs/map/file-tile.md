@@ -1,9 +1,9 @@
 # A tile
 
 A tile's JSON line (`TileJson` in `src/sim/map/format/tile-file.ts`) is `{ version, hash, i, j,
-walls, trees, forest, farms, lamps, coordinates, vectors }`: the counts of its
-walls, of its trees, forest-type cells, farms and lamps and of the integers its coordinates section
-holds, and the vectors round it (`TileVectors`, [What goes in which
+walls, freeWalls, trees, forest, farms, lamps, coordinates, vectors }`: the counts of its
+walls, of its free walls ([The walls along the edges](#the-walls-along-the-edges)), of its trees,
+forest-type cells, farms and lamps and of the integers its coordinates section holds, and the vectors round it (`TileVectors`, [What goes in which
 tile](#what-goes-in-which-tile)), each xy array (a road's, a river's or a barrier's `pts`, a
 building's `outer` and each of its `holes`, each of an area's `rings`) replaced by its vertex count,
 its coordinates in the first section. Each layer of the vectors is `{ ids, items }`: each feature's
@@ -25,7 +25,8 @@ Its sections follow the newline in file order:
 |---|---|---|---|
 | coordinates | every xy array of the vectors, layer by layer (roads, buildings, water, areas, barriers), feature by feature, a building's outer ring before its holes: each vertex (x, y) in decimetres from a point 100 m south-west of the tile's corner | 4 | 2: the previous x or y |
 | heightmap | 501 × 501 nodes, decimetres (int16), each row delta-coded from its first node | 2 | 501: the node to the south |
-| walls | (ax, ay, bx, by) decimetres from the same point (the outline walls stick out of their tile) | 2 | 2: the previous x or y |
+| wall steps | each wall's step along the tile's edges from the wall before, or −1 for a free wall ([The walls along the edges](#the-walls-along-the-edges)); `placeWalls` gives the walls | 4 | none |
+| walls | each free wall's (ax, ay, bx, by), decimetres from the same point (the outline walls stick out of their tile) | 2 | 2: the previous x or y |
 | wall ids | each wall's index in the whole map's list | 4 | 1 |
 | wall flags | each wall's byte (`WALL` in `src/sim/map/wall-list.ts`), a bit for each thing it says: 1 it stops people, 2 it stops vehicles, 4 it is the water's edge, 8 people see over it, 16 it is a fence, 32 a hedge | 1 | 1 |
 | wall levels | each wall's level (a bridge's parapet's, its deck's top; a bore wall's, its tunnel's floor; a wall under a deck's, the ground's there: [Collision walls](walls.md)), decimetres a.s.l., or −32768 (`NO_LEVEL`) for a wall that stands at every level | 4 | 1 |
@@ -43,10 +44,10 @@ Its sections follow the newline in file order:
 
 The coordinates come first (format version 7 moved them off the line), so a reader of the vectors
 alone decodes the line and that one section (`decodeTileVectors`, through `decodeHead` in
-`sections.ts`; the full map's detail reads a tile so, [The detail over the overview](../architecture/hud-map.md#the-detail-over-the-overview)), and
-`relineTile`, with which the build gives each tile its vectors once the cut has packed its dense
-layers, writes the line and the coordinates again and keeps the sections after them; stamping the
-build hash rewrites the line alone. Every vector coordinate the build writes is a whole number of
+`sections.ts`; the full map's detail reads a tile so, [The detail over the overview](../architecture/hud-map.md#the-detail-over-the-overview)).
+The build packs a tile twice: the cut packs its dense layers with no vectors, and `tilesOf`
+(`src/tools/tile-vectors.ts`) packs it again whole with them, as its walls are steps along their
+edges; stamping the build hash rewrites the line alone (`relined`). Every vector coordinate the build writes is a whole number of
 decimetres (`pts`, rings and the water's alike), so each decodes as the double JSON gave, and the
 build throws on one that is not. They take 4 bytes, from the same point as the walls: a feature lies
 whole in every tile it comes near, so a forest's rings reach kilometres past it. The lamps' numbers
@@ -56,6 +57,24 @@ big-endian, every value's high word and then every value's low word, so like byt
 with no stride, which would overflow across a change of sign; −0 is written as 0, as JSON wrote it.
 As text the coordinates were most of each line, and Sarzana's densest tile, −7_−3 in the old town,
 would have broken the 0.7 MB scale check (issue #20).
+
+## The walls along the edges
+
+A wall that is a whole edge of a building or a barrier the tile holds is stored as its place among
+those edges, not as coordinates (format version 18; `src/sim/map/format/wall-edges.ts`). The tile's
+edges are numbered in the order of its vectors: each building's outer ring and then its holes, edge
+k from vertex k to the next and the last back to the first, then each barrier's segments. A wall's
+step is its edge's number less the one after the edge of the last wall that lay on one, and the
+build lists the walls in the same order, so nearly every step is 0 and gzips to nothing. A wall on
+no edge is free: its step is −1, which would be the edge of the wall before again, and its
+coordinates are stored, in the walls' section. So are a cliff's, the water's and the outline's walls,
+a bridge's parapets, and the pieces of an edge that a road opens or that is longer than 16 m.
+
+Any wall decodes exactly: one that is an edge to the decimetre takes the edge's coordinates, and any
+other is free. In a town most walls are edges, and stored as coordinates they took as much of its
+tile as the heights and the trees together. The order of the edges is the format's: a change to it
+changes what every tile decodes to, so it is a format change, while a change to the walls' own order
+only makes the steps larger, which `wall-edges.test.ts` fails on the start tiles.
 
 ## The trees' guesses
 
@@ -82,8 +101,8 @@ fails on the start tiles.
 ## The farms and the lamps
 
 The farms and the lamps come last (format version 8), the only sections the bakes complete: the cut
-packs the dense layers first, with none, and `relineTile` appends them once the bakes have run,
-beside the vectors it sets.
+packs the dense layers first, with none, and the tile is packed again with them, and with its
+vectors, once the bakes have run.
 
 ## How a section is packed
 
@@ -96,7 +115,7 @@ width, stride, count (read from the line) and transform both ways, and both dire
 which gives the parked spots', the farms' and the lamps' fields their places in the files'
 sections), so the encoder and the decoder cannot disagree on where a section lies. `encodeMap` and
 `encodeTile` encode (the build throws if a value does not fit, or if two sections that share a
-count, a wall's segment and its id, disagree on it), `decodeMap` and `decodeTile` decode (they throw
+count, a wall's step and its id, disagree on it), `decodeMap` and `decodeTile` decode (they throw
 on a file that goes on past its sections, and every decoder, `decodeTileVectors` too, on one cut
 short of the sections it reads, rather than read the bytes past its end as 0). The tables here and
 the layouts are the two places a section's facts are written: a change to one is a change to the
