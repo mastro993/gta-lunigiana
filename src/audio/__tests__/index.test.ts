@@ -217,6 +217,23 @@ test("hear: who each person is and what they do, who walks with whom, the animal
   )
 })
 
+test("hear: a punch is heard in the frame its victim's health falls, by where they stand, as the `hit` voice line needs", () => {
+  const { x, y, angle } = ON_BATTISTI,
+    at = { x: x + 0.81 * Math.cos(angle), y: y + 0.81 * Math.sin(angle), angle: angle + Math.PI }
+  const chat = { mood: "chat" as const, until: 10_000, fx: x, fy: y }
+  const { run, frames } = listen([...press(0, "punch")], ON_BATTISTI, {
+    peds: [pedestrian(LOOK, at, { ...BATTISTI, side: 0 }, chat)],
+  })
+  run(40)
+  const struck = frames.flatMap(({ people, happenings }) =>
+    people
+      .filter(({ player, combat }) => !player && (combat?.health ?? 100) < 100)
+      .map((victim) => ({ victim, happenings })),
+  )[0]!
+  const blow = struck.happenings.find((it) => it.kind === "melee" && it.contact === "hit")
+  assert.ok(blow?.kind === "melee" && Vec2.distance(blow, struck.victim) < 0.5)
+})
+
 test("hear: the listener carries the view's yaw as drawn, the camera's eased swing, not the sim's quarter seats on foot nor the car's heading driving", () => {
   const { run, frames, drawn } = listen(
     [

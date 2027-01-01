@@ -54,6 +54,7 @@ import { FillAnimals, PopulateAnimals } from "./systems/populate-animals.ts"
 import { PopulateParked } from "./systems/populate-parked.ts"
 import { FillPeople, Populate } from "./systems/populate.ts"
 import { ApplyPlayer, LeaveBehind } from "./systems/reach.ts"
+import { Scorch } from "./systems/scorch.ts"
 import { AdvanceClock, AdvanceRivers, AdvanceWeather } from "./systems/sky.ts"
 import { SpawnWorld } from "./systems/spawn.ts"
 import { TrafficAI } from "./systems/traffic.ts"
@@ -254,6 +255,8 @@ export const update = Game.Schedule(
   Mend,
   // After the player's last move: it reads the map round where they stand now.
   SpreadFire,
+  // Right after it: it hurts what stands in the cells burning now.
+  Scorch,
   Dispatch,
   Populate,
   PopulatePlatforms,

@@ -2,7 +2,8 @@
 
 ## Damage
 
-Crashes wear vehicles out, every vehicle alike: the player's, parked and traffic. `CrashDamage`
+Crashes, and a wildfire's flames ([What the flames hurt](wildfire.md#what-the-flames-hurt)), wear
+vehicles out, every vehicle alike: the player's, parked and traffic. `CrashDamage`
 (`systems/damage.ts`, the rules in `src/sim/damage.ts`) keeps each vehicle's `Damage`: the share of
 its durability its crashes have used up, from 0 (as new) to 1 (destroyed). Nothing repairs it.
 
@@ -128,7 +129,8 @@ the 44 traffic vehicles on the map in that time (24 at once) took any damage, at
   the living ([Population](population-traffic.md#population)). A blast neither harms nor scares the animals. Nothing
   scores.
 - **The land.** Trees, fences and hedges too close go down, and dry vegetation catches fire
-  ([What a blast does to the land](wildfire.md)).
+  ([What a blast does to the land](wildfire.md)), which hurts people and sets the cars in it alight
+  ([What the flames hurt](wildfire.md#what-the-flames-hurt)).
 - **Dying and coming back.** Killed, the player lies still for 4 s (`WASTED`) under the HUD's "Sei
   morto", unable to act, then `Respawn` brings them back on foot at the start, where a new game
   begins (in front of the Carabinieri station). The score, the world and its wrecks stay as they

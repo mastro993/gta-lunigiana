@@ -7,7 +7,7 @@ import { hash01 } from "../../../tools/geometry.ts"
 import { COMBAT_LINES } from "../../speech/combat.ts"
 import { lineFor, lineSeconds } from "../../speech/index.ts"
 import type { Situation } from "../../speech/types.ts"
-import type { HeardPerson, OneShot } from "../../types.ts"
+import type { Happening, HeardPerson, OneShot } from "../../types.ts"
 import { cueVoice } from "../people.ts"
 import { VOICED } from "../talk.ts"
 import {
@@ -136,6 +136,35 @@ test("rapid insults across NPCs do not overlap or leave an audio backlog", () =>
   )
 })
 
+/** A blow landing on `victim`. */
+const blow = ({ x, y }: HeardPerson, contact: "hit" | "block" = "hit") => ({
+  kind: "melee" as const,
+  contact,
+  heavy: false,
+  x,
+  y,
+  z: 1.2,
+})
+
+// Regression: whoever a wildfire burnt shouted at an attacker who was not there.
+test("combat: a blow, a blocked one too, draws a `hit` line; health lost to flames does not", () => {
+  for (const contact of ["hit", "block", undefined] as const) {
+    const director = rig()
+    const player = person(101, MEADOW, { player: true })
+    director.hear(world(MEADOW, { people: [player] }))
+    const hurt = { ...player, combat: { move: undefined, health: 90, grudge: undefined } }
+    director.hear(
+      world(MEADOW, {
+        people: [hurt],
+        happenings: contact === undefined ? [] : [blow(hurt, contact)],
+      }),
+    )
+    const spoken = lines(director.plays).map(({ sound }) => sound.line.text)
+    assert.equal(spoken.length, contact === undefined ? 0 : 1, contact ?? "flames")
+    assert.ok(spoken.every((text) => COMBAT_LINES.hit.some((line) => line.text === text)))
+  }
+})
+
 test("an insult and its reply share the speaking turn and full captions with combat", () => {
   const captions: Array<{ text: string; starts: number; seconds: number }> = []
   const director = rig(1, (text, delay, seconds) => {
@@ -143,8 +172,8 @@ test("an insult and its reply share the speaking turn and full captions with com
   })
   const player = person(101, MEADOW, { player: true })
   const npc = person(102, away(MEADOW, 2, SCREEN_RIGHT))
-  const listen = (target: HeardPerson, frames = 1) =>
-    director.hear(world(MEADOW, { people: [player, target] }), frames)
+  const listen = (target: HeardPerson, frames = 1, happenings: ReadonlyArray<Happening> = []) =>
+    director.hear(world(MEADOW, { people: [player, target], happenings }), frames)
   listen(npc)
   const provoked: HeardPerson = {
     ...npc,
@@ -164,7 +193,7 @@ test("an insult and its reply share the speaking turn and full captions with com
     "the aggressive reply speaks for the NPC; the stale combat threat does not",
   )
   const struck = { ...provoked, combat: { move: undefined, health: 64, grudge: true } }
-  listen(struck)
+  listen(struck, 1, [blow(struck)])
   listen({ ...struck, interaction: { ...provoked.interaction!, spokenAt: 3 } }, 300)
   const spoken = lines(director.plays)
   assert.equal(spoken.length, 3, "a new combat cue plays, without a new insult talking over it")
@@ -197,7 +226,8 @@ test("combat gives fighters and witnesses one spatial voice slot, with matching 
   const player = person(101, MEADOW, { player: true })
   const npc = person(102, away(MEADOW, 2, SCREEN_RIGHT), { female: true })
   const witness = person(103, away(MEADOW, 3, SOUTH))
-  const say = (people: HeardPerson[], dt = FRAME) => director.hear(world(MEADOW, { people }), 1, dt)
+  const say = (people: HeardPerson[], dt = FRAME, happenings: ReadonlyArray<Happening> = []) =>
+    director.hear(world(MEADOW, { people, happenings }), 1, dt)
   const attacked = {
     ...npc,
     combat: { move: undefined, health: 64, grudge: true },
@@ -208,7 +238,7 @@ test("combat gives fighters and witnesses one spatial voice slot, with matching 
     combat: { move: undefined, health: undefined, grudge: false },
   }
   say([player, npc, witness])
-  say([player, attacked, fleeing])
+  say([player, attacked, fleeing], FRAME, [blow(attacked)])
   assert.equal(captions.length, 1)
   assert.ok(COMBAT_LINES.hit.some((line) => line.text === captions[0]?.text))
   assert.ok(lines(director.plays).some(({ at, sound }) => at.pan > 0 && sound.speaker.female))
@@ -245,7 +275,7 @@ test("a nearby child screams in fright even while a combat line plays", () => {
   const child = person(103, away(MEADOW, 3, SOUTH), { age: "kid" })
   director.hear(world(MEADOW, { people: [fighter, opponent, child] }))
   const wounded = { ...opponent, combat: { move: undefined, health: 64, grudge: true } }
-  director.hear(world(MEADOW, { people: [fighter, wounded, child] }))
+  director.hear(world(MEADOW, { people: [fighter, wounded, child], happenings: [blow(wounded)] }))
   assert.equal(lines(director.plays).length, 1)
   director.hear(
     world(MEADOW, {

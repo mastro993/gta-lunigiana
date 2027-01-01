@@ -50,6 +50,16 @@ export const lone = (): Felled => {
   return found ?? assert.fail("no lone tree")
 }
 
+/** A spot on a road, over ground whose land cover is meadow: a fire's cells may cover it. */
+export const roadOverMeadow = (): { readonly x: number; readonly y: number } => {
+  const { x: cx, y: cy, reach } = ROUND
+  for (let x = cx - reach; x <= cx + reach; x++)
+    for (let y = cy - reach; y <= cy + reach; y++)
+      if (coverAt(x, y) === "meadow" && !["grass", "leaves"].includes(surfaceAt(x, y)))
+        return { x, y }
+  return assert.fail("no road over a meadow")
+}
+
 /** The middle of near-level, dry ground of land cover `cover`, all of it that cover within `r` m. */
 export const field = (cover: Cover, r: number): { readonly x: number; readonly y: number } => {
   const { x: cx, y: cy, reach } = ROUND

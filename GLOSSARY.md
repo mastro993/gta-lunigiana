@@ -401,6 +401,10 @@ _Avoid_: fallen tree (a snag is dead, not felled), destroyed tree
 Fire on the land, lit by a blast and spreading over dry vegetation in cells of 4 m (`src/sim/wildfire.ts`). The ground it leaves is burnt until it mends.
 _Avoid_: flames (what is drawn on a burning cell), a wreck's fire, the small fires a blast leaves
 
+**Scorch**:
+What a wildfire's burning cells do to who and what stands in them: they take health from people and damage vehicles.
+_Code_: `Scorch` in `src/sim/systems/scorch.ts` · _Avoid_: burn (what the ground does)
+
 **Point level**:
 A level taken as one height over the whole body: a person's, an animal's, a train car's, a wall's.
 

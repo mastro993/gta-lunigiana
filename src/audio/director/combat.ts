@@ -21,7 +21,9 @@ const GAP = 0.24,
   OUTCOME_FRESH = 2.5,
   FIGHT_GAP = 6,
   NEAR = 5,
-  EARSHOT = 15
+  EARSHOT = 15,
+  /** How far from where a blow landed its victim may be by the next frame, m. */
+  STRUCK = 1.5
 
 /** Detects new combat beats and offers them to the shared captioned speaking turn. */
 export const makeCombatVoices = (speech: ReturnType<typeof makeCaptionedSpeech>) => {
@@ -44,6 +46,14 @@ export const makeCombatVoices = (speech: ReturnType<typeof makeCaptionedSpeech>)
       if (waiting === undefined || PRIORITY[cue] >= PRIORITY[waiting.cue])
         pending.set(person.id, { cue, since: now })
     }
+    /** Whether a blow landed on `person`, or on their guard, since the last frame: flames take health too, and nobody swears at those. */
+    const struck = (person: HeardPerson): boolean =>
+      heard.happenings.some(
+        (it) =>
+          it.kind === "melee" &&
+          it.contact !== "swing" &&
+          Math.hypot(it.x - person.x, it.y - person.y) <= STRUCK,
+      )
     for (const person of heard.people) {
       const before = previous.get(person.id)
       const prior = before?.combat
@@ -77,7 +87,11 @@ export const makeCombatVoices = (speech: ReturnType<typeof makeCaptionedSpeech>)
         (prior?.grudge !== false || before?.mood !== "flee")
       )
         offer(person, "flee")
-      if (before !== undefined && (combat.health ?? FULL_HEALTH) < (prior?.health ?? FULL_HEALTH))
+      if (
+        before !== undefined &&
+        (combat.health ?? FULL_HEALTH) < (prior?.health ?? FULL_HEALTH) &&
+        struck(person)
+      )
         offer(person, "hit")
       if (changed && move._tag === "fall" && before?.dead === false && person.dead) {
         if (!person.player && player !== undefined) offer(player, "win")

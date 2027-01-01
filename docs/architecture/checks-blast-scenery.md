@@ -12,6 +12,10 @@ What guards the rules in [What a blast does to the land](../gameplay/wildfire.md
   `wildfire.long-test.ts`: the chance of catching against the fitted model's; over six seeds a fire
   on a dry meadow spreads, stays within 45 m and burns out, one on wet ground or snow barely starts,
   wind and drought carry it farther; a save plays on the same.
+- `scorch.test.ts`, with cells of a meadow set alight: the player in them loses health and dies in
+  some seconds, and a step outside them nothing, nor on a road they reach over; walkers near them run
+  and one caught in them dies; a car left in them smokes, burns and blows up, and one beside them
+  stays whole.
 
 ## The drawing
 
