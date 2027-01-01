@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import { CustomBlending, type Material, OneFactor, Vector3, ZeroFactor } from "three"
 
-import { VIEW_REACH } from "../../../sim/view.ts"
+import { terrainZ } from "../../../sim/map/ground.ts"
 import { DRAW_ORDER } from "../../order.ts"
 import { COVER_ALPHA } from "../../pipeline.ts"
 import { residentAround } from "../../testing.ts"
@@ -20,8 +20,8 @@ import {
 } from "../birds.ts"
 import {
   at,
-  draws,
   drawn,
+  draws,
   EVENING,
   fly,
   MARINELLA,
@@ -29,6 +29,7 @@ import {
   PONTREMOLI,
   roofAt,
   SARZANA,
+  STEEP,
 } from "./flying.ts"
 
 const CALM = { x: 1, y: 0 },
@@ -37,6 +38,7 @@ const CALM = { x: 1, y: 0 },
 const AULLA = { x: -12700, y: 5100 }
 /** A hamlet of 22 old homes. */
 const HAMLET = { x: -10275, y: 535 }
+residentAround([HAMLET], 380)
 
 test("the swifts' season runs from 15 April to 25 July", () => {
   assert.deepEqual(
@@ -96,14 +98,22 @@ test("at the beach and the Magra's mouth gulls fly and no swift; over Sarzana, 5
   }
 })
 
-test("the birds come from out of view: none is first drawn where the view could show it", () => {
-  for (const spot of [SARZANA, MARINELLA]) {
-    const birds = new Birds(draws(3))
-    fly(birds, spot, 0)
-    for (const flock of [birds.swifts, birds.gulls])
-      for (const { x, y } of drawn(flock))
-        assert.ok(Math.hypot(x - spot.x, y - spot.y) > VIEW_REACH + 1.73 * 27)
-  }
+test("the birds come from out of view, over flat ground and by steep hillsides: none is first drawn where the view could show it, however it is turned", () => {
+  for (const spot of [SARZANA, MARINELLA, HAMLET, ...STEEP])
+    for (let seed = 1; seed <= 12; seed++) {
+      const birds = new Birds(draws(seed))
+      fly(birds, spot, 0)
+      for (const flock of [birds.swifts, birds.gulls])
+        for (const { x, y, z } of drawn(flock)) {
+          // On foot the view reaches 45 m over level ground, and 1.73 m more for each a bird flies over or under it.
+          const reach = 45 + 1.73 * Math.abs(z - terrainZ(spot.x, spot.y)),
+            away = Math.hypot(x - spot.x, y - spot.y)
+          assert.ok(
+            away > reach,
+            `${away.toFixed(0)} m off at (${spot.x}, ${spot.y}), seed ${seed}`,
+          )
+        }
+    }
 })
 
 test("a band has 5 to 10 swifts over a small old centre and 15 to 20 over Sarzana", () => {
@@ -114,7 +124,6 @@ test("a band has 5 to 10 swifts over a small old centre and 15 to 20 over Sarzan
       fly(birds, spot, 0, { t: at(6, 10, 12) })
       return birds.swifts.count
     })
-  residentAround([HAMLET], 380)
   const small = sizes(HAMLET),
     large = sizes(SARZANA)
   assert.ok(Math.min(...small) >= 5 && Math.max(...small) <= 10, small.join())

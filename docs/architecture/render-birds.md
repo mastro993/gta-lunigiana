@@ -42,15 +42,16 @@ at 10 m/s, bands flew into the slopes of the steepest villages.
 The leader moves in ticks of 1/30 s of sim time and keeps its last 64 in a trail. Every bird of the
 band flies that trail up to 0.6 s later, in its own lane 0.6 m from the next, so a band weaves as one
 and no bird ever jumps. They hang still while the game is paused. A band sets out 240–290 m from the
-player, its trail already flown, on the side of four drawn where the ground lies lowest, since a bird high over the
-player shows from farther off; so it is first drawn out of view. One no longer wanted climbs away and
+player, its trail already flown, (a gull 210–250 m), on the one of eight sides drawn whose ground
+is nearest the player's height, since a bird high over or far under them shows from farther off; so it is first drawn out of view. One no longer wanted climbs away and
 is let go once it is out of view at its height (`SHOWS`). A jump across the map leaves every bird behind at once.
 
 Measured over 100 s of flight an hour before sunset on 10 June (Node, 2027-01-01): over Sarzana the
-swifts fly 11.9 m over the highest roof within 14 m at the median and 33.8 m at the 99th percentile,
-over Pontremoli 13.2 and 27.5 m. Now and then one passes beside a tower taller than it. Five or more
-are in view 59% of the time over Sarzana and 51% over Pontremoli. Over 30 s at each of the 234 stone cores
-they fly over, none went under the ground or into a house and none was first drawn in view.
+swifts fly 12.4 m over the highest roof within 14 m at the median and 33.1 m at the 99th percentile,
+over Pontremoli 13.3 and 30.8 m. Now and then one passes beside a tower taller than it. Five or more
+are in view 62% of the time over Sarzana and 40% over Pontremoli; it goes from 40 to 62% with the draws.
+Over 30 s at each of the 234 stone cores they fly over, none went under the ground or into a house, and
+none of the 8,800 swifts there, nor of 2,000 gulls at 104 places by the coast, was first drawn where the view, however turned, could show it.
 
 ## How they look
 
@@ -71,8 +72,8 @@ Like the smoke, a bird crosses the see-through circle whole.
 Swifts beat their wings in bursts, 1.5 beats a second where a real one beats 8–9
 ([Henningsson et al., 2008](https://doi.org/10.1242/jeb.012146)), and gulls 1.2: a texel that changed
 faster than 3 times a second would pass WCAG 2.3.1's flash limit. The lanes keep a band from crossing one
-texel again and again: in those 100 s a fourth bird within a second crossed 36 of the 410,000 texels
-crossed over Sarzana and 369 of the 306,000 over Pontremoli. Under reduced motion the wings are held still and the birds
+texel again and again: in those 100 s a fourth bird within a second crossed 422 of the 390,000 texels
+crossed over Sarzana and 111 of the 304,000 over Pontremoli. Under reduced motion the wings are held still and the birds
 fly on, as the leaves still fall and the cars still drive.
 
 ## Cost

@@ -73,10 +73,10 @@ export interface Flight {
   }
 }
 
-/** How far from the player, m, and how much farther for each metre a bird flies over them, it still shows: `VIEW_REACH` and some, and 1.73 in the 30° view. */
+/** How far from the player, m, and how much farther for each metre a bird flies over or under them, it still shows: `VIEW_REACH` and some, and 1.73 in the 30° view. */
 const SHOWS = { flat: VIEW_REACH + 15, rise: 1.73 } as const
-/** The sides a band may come from: of this many drawn, the one where it flies lowest, since one high over the player shows from farther off. */
-const SIDES = 4
+/** The sides a band may come from: of this many drawn, the one nearest the player's height, since one high over or far under them shows from farther off. */
+const SIDES = 8
 /** Farther than this from the player a band is left behind at once (a jump across the map), m: inside the tiles in memory (`STEP_REACH`). */
 const LEFT = 320
 /** The leader's tick, s, and the ticks its trail holds. */
@@ -238,7 +238,7 @@ export class Flock {
     this.last = now
     const away = (b: Band): number => Math.hypot(b.x - player.x, b.y - player.y)
     const ground = this.bands.length === 0 ? 0 : terrainZ(player.x, player.y),
-      shows = (b: Band): number => SHOWS.flat + SHOWS.rise * Math.max(0, b.z - ground)
+      shows = (b: Band): number => SHOWS.flat + SHOWS.rise * Math.abs(b.z - ground)
     this.bands = this.bands.filter(
       (b) => away(b) < (b.leaving ? Math.min(LEFT, shows(b) + TRAIL * TICK * b.speed) : LEFT),
     )
@@ -267,12 +267,15 @@ export class Flock {
     const r = this.random,
       f = this.flight,
       far = between(r, f.from),
+      ground = terrainZ(player.x, player.y),
       { x, y, floor } = Array.from({ length: SIDES }, () => {
         const round = r() * 2 * Math.PI,
           sx = player.x + Math.cos(round) * far,
           sy = player.y + Math.sin(round) * far
         return { x: sx, y: sy, floor: topAt(sx, sy) }
-      }).reduce((low, side) => (side.floor < low.floor ? side : low)),
+      }).reduce((best, side) =>
+        Math.abs(side.floor - ground) < Math.abs(best.floor - ground) ? side : best,
+      ),
       stray = r() * 2 * Math.PI,
       n = Math.min(f.birds, Math.round(between(r, size)))
     const band: Band = {

@@ -68,7 +68,7 @@ const GULL: Flight = {
   bands: GULLS + 2,
   speed: [8, 11],
   turn: 0.5,
-  from: [170, 210],
+  from: [210, 250],
   circle: [18, 45],
   stray: 15,
   over: [6, 24],
