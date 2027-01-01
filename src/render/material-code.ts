@@ -11,7 +11,7 @@
  * @module render/material-code
  */
 
-/** The materials, by code: `plain` draws no pattern (glass, iron, painted wood and what moves). Under 128, so a colour with its code stays a positive integer. */
+/** The materials, by code: `plain` draws no pattern (glass, iron, painted wood, what moves, and edges too thin to show one, as cornices, kerbs, wall caps and balcony slabs). Under 128, so a colour with its code stays a positive integer. */
 export const CODE = {
   plain: 0,
   /** Coppi: rows of clay tiles down a roof's slope. */

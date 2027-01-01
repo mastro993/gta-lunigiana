@@ -14,9 +14,10 @@ const draw = async (repaint: boolean): Promise<Drawn> => {
   return drawn
 }
 
-test("every colour of the palette changed, every face keeps its material code", async () => {
+test("every vertex drawn has a material code, and keeps it when every colour of the palette changes", async () => {
   const [is, repainted] = await Promise.all([draw(false), draw(true)])
   assert.ok(is.codes.length > 50_000, `${is.codes.length} vertices drawn`)
+  assert.equal(3 * is.codes.length, is.colours.length, "a code for each vertex")
   assert.notDeepEqual(repainted.colours, is.colours)
   assert.deepEqual(repainted.codes, is.codes)
   // The spot shows most of the materials, so the check reads them.

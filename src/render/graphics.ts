@@ -309,9 +309,9 @@ export const presetOf = (switches: GraphicsSwitches): GraphicsPresetId | undefin
 /**
  * The parts a set of switches reaches: the sky host (its shadow decision, the sun shafts' march and
  * the lamp beams), the blob shadows, the post pass's effects, its water reflections and its rain
- * splashes, the lit materials' surface detail and shine (`SKY_UNIFORMS`), the bloom, the effects host's
- * weather detail (the snow tracks, and the spray and dust) and ambient life (the falling leaves
- * and the fireflies), and the world's ground cover.
+ * splashes, the lit materials' surface detail (`DETAIL_UNIFORMS`) and shine (`SKY_UNIFORMS`), the
+ * bloom, the effects host's weather detail (the snow tracks, and the spray and dust) and ambient
+ * life (the falling leaves and the fireflies), and the world's ground cover.
  */
 interface GraphicsParts {
   readonly sky: { shadowLevel(level: ShadowLevel): void; sunShafts: boolean; lampBeams: boolean }

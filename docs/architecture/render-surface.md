@@ -65,7 +65,7 @@ never recompiles a shader.
   texel's whole number on the world's grid (`uTexelCorner`, which `PixelView.render` writes) and the
   face's plane, never from the interpolated varying: that one drifts by hundredths of a millimetre
   as the view scrolls, and 24–138 texels in 340,000 crossed a mark's edge at each step. A
-  scroll now changes no more of them than it does with the switch off. A crown, which the wind
+  scroll now changes no more of them by over 2/255 than it does with the switch off. A crown, which the wind
   shears, keeps the varying. Marks a texel wide or less at the view's zoom fade out, and the tile
   rows' channels from 12 texels a metre down, so a turn or a fast car's wider view does not shimmer.
 - **How flat the frame is** (2027-01-01, 1920 × 1080, a clear 15:00 on 20 June, High, on foot): the
