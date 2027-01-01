@@ -150,6 +150,21 @@ At High a vehicle faster than 4 m/s also throws pale spray from its rear wheels 
 dust in the ground's colour on a dry gravel, dirt or sand one, more the faster it goes; none from
 a wheel under water or from a vehicle in the air, whose tracks end where it leaves the ground.
 
+### Chimney smoke
+
+With Ambient life on, chimneys smoke in the cold (`src/render/ambient-life/chimney-smoke.ts`): half
+the lived-in houses with a chimney light a fire, the same ones every day by their id
+(`lightsFire`; lived in as `residentsOf` counts people, so no shop, barn or abandoned house). It
+burns while the air at the cap is 12 °C or colder, from 05:00 to 23:00 Rome time (`fireLit`), so
+the high villages smoke on days the coast does not. The hours are those of Italy's heating season
+(DPR 74/2013, art. 4: 05:00 to 23:00, from 1 November to 15 April in climate zone D and from
+15 October to 15 April in zone E). The rule reads the air and not the calendar, so a cold dawn
+outside that season smokes too: on a clear 1 July, at 800 m, until about 05:45.
+
+The smoke leans the way the wind blows at the cap; the harder it blows, the flatter the plume lies
+and the sooner it thins, so in a storm it hardly rises. How a plume is drawn is in
+[Ambient life](../architecture/render-effects.md).
+
 ### Night lights
 
 The lamps come on as the light falls from 0.125 to 0.08 of the settled noon's, about ten minutes

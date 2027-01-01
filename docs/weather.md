@@ -29,6 +29,6 @@ lines.
 | [Calibration and climate sources](weather/calibration.md) | the fit against stations, snow days, every source with its licence |
 | [Wet ground, snow and grip](weather/ground.md) | wetness, lying snow, meltwater, shelter in tunnels and under decks, the season's snow line, grip |
 | [Fog, wind, lightning and their sound](weather/air.md) | fog, wind, the storm cell, how weather sounds |
-| [What the weather looks like](weather/look.md) | the HUD readout, dev menu, drawn rain, snow, wetness, clouds |
+| [What the weather looks like](weather/look.md) | the HUD readout, dev menu, drawn rain, snow, wetness, clouds, chimney smoke |
 | [The woods' leaves](weather/leaves.md) | leaf-out, colouring, fall, drought, wind in the crowns |
 | [Weather tuning, tests and known limits](weather/tuning-tests-limits.md) | where constants live, what each test guards, what is left out |
