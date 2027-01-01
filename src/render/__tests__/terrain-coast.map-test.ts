@@ -10,6 +10,7 @@ const kit = {
   ...(await import("../chunks.ts")),
   ...(await import("../ground.ts")),
   ...(await import("../terrain.ts")),
+  ...(await import("../cover-look.ts")),
   ...(await import("../testing.ts")),
   ...(await import("../../sim/map/cover.ts")),
   ...(await import("../../sim/map/index.ts")),

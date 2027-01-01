@@ -12,9 +12,12 @@ import { daysFromCivil, DAY, utcFromRome } from "../../../sim/sky/calendar.ts"
 import { MOST_SNOW_ASPECT } from "../../../sim/sky/climate.ts"
 import { FEATHER, ROCK_NORMAL_Y, snowCoverAt } from "../../../sim/sky/local.ts"
 import { CHUNKS, chunkCells, chunkOf } from "../../chunks.ts"
+import { COVER_LOOK, PAINTS } from "../../cover-look.ts"
 import { terrainNodeY, terrainY, yOf, zOf } from "../../ground.ts"
+import { CODE as MATERIAL, codeOf } from "../../material-code.ts"
 import { BED } from "../../rail.ts"
-import { COVER_LOOK, cellSlope, shade } from "../../terrain.ts"
+import { borderSide, SIDES, strays } from "../../sky/border.ts"
+import { cellSlope, cliffs, shade, terrainChunk, TOUCHING } from "../../terrain.ts"
 import { vectorsAround } from "../../testing.ts"
 import { trackNear } from "../../track-index.ts"
 import { Blockers, type Cells } from "../blockers.ts"
@@ -122,8 +125,29 @@ test("ground cover: a lay after the scratch is let go (the switch turned off) gi
   for (const kind of KINDS) assert.deepEqual(Array.from(again[kind]), Array.from(laid[kind]))
 })
 
-test("ground cover by Monzone station: each spot stands on the drawn terrain, and grows only what its cover grows, stones on a triangle drawn as bare rock, nothing on a cell drawn bare", () => {
-  let rock = 0
+/** The cell a spot's ground is drawn from, by the terrain's rule: its own, or the one across a ragged border, unless that one shows bare rock there. */
+const drawnFrom = (x: number, y: number): { readonly i: number; readonly j: number } => {
+  const i = Math.floor((x - hm.x0) / hm.cell),
+    j = Math.floor((y - hm.y0) / hm.cell),
+    side = borderSide(x, y, hm.x0 + i * hm.cell, hm.y0 + j * hm.cell)
+  if (side < 0) return { i, j }
+  const to = { i: i + SIDES[side]![0], j: j + SIDES[side]![1] }
+  const rock = cliffs(
+    terrainNodeY(to.i, to.j),
+    terrainNodeY(to.i + 1, to.j),
+    terrainNodeY(to.i, to.j + 1),
+    terrainNodeY(to.i + 1, to.j + 1),
+  )
+  return strays(coverOf(i, j), coverOf(to.i, to.j)) && (rock & TOUCHING[side]!) === 0
+    ? to
+    : { i, j }
+}
+const coverOf = (i: number, j: number): Cover =>
+  coverAt(hm.x0 + (i + 0.5) * hm.cell, hm.y0 + (j + 0.5) * hm.cell)
+
+test("ground cover by Monzone station: each spot stands on the drawn terrain, and grows only what the cover drawn under it grows, across a ragged border too, stones on a triangle drawn as bare rock, nothing on a cell drawn bare", () => {
+  let rock = 0,
+    across = 0
   for (const s of SPOTS) {
     assert.ok(
       Math.abs(s.h - terrainY(s.x, s.y)) < 1e-3,
@@ -135,11 +159,11 @@ test("ground cover by Monzone station: each spot stands on the drawn terrain, an
       assert.equal(s.kind, "stone", `a ${s.kind} on bare rock at ${s.x}, ${s.y}`)
       continue
     }
-    const cover = coverAt(s.x, s.y)
+    const { i, j } = drawnFrom(s.x, s.y),
+      cover = coverOf(i, j)
+    if (cover !== coverAt(s.x, s.y)) across++
     assert.ok(GROWS[s.kind].includes(cover), `a ${s.kind} on ${cover} at ${s.x}, ${s.y}`)
     if (cover === "school" || cover === "vineyard" || cover === "olive") {
-      const i = Math.floor((s.x - hm.x0) / hm.cell),
-        j = Math.floor((s.y - hm.y0) / hm.cell)
       const { z, slope } = cellSlope(
         terrainNodeY(i, j),
         terrainNodeY(i + 1, j),
@@ -151,6 +175,36 @@ test("ground cover by Monzone station: each spot stands on the drawn terrain, an
     }
   }
   assert.ok(rock > 0, "some stones on bare rock")
+  assert.ok(across > 50, `${across} spots grow what is drawn across a border`)
+})
+
+test("no tuft, flower or stone stands where the terrain's vertices have the shader draw paving, though many stand in a paved cell on the grass drawn across its border", () => {
+  let inPaved = 0
+  for (const { key, cells, laid } of LAID) {
+    const g = terrainChunk(key),
+      code = g.getAttribute("code"),
+      edges = g.getAttribute("edges"),
+      corners = g.getAttribute("corners")
+    for (const s of spotsOf(laid)) {
+      const i = Math.floor((s.x - hm.x0) / hm.cell),
+        j = Math.floor((s.y - hm.y0) / hm.cell),
+        west = hm.x0 + i * hm.cell,
+        south = hm.y0 + j * hm.cell,
+        // The upper triangle's three vertices follow the lower's.
+        v =
+          6 * ((j - cells.j0) * (cells.i1 - cells.i0) + i - cells.i0) +
+          (s.y - south > s.x - west ? 3 : 0),
+        side = borderSide(s.x, s.y, west, south),
+        paint = side < 0 ? 0 : (side < 4 ? edges : corners).getComponent(v, side & 3),
+        made = paint === 0 ? code.getX(v) : codeOf(PAINTS[paint - 1]!.hex)
+      assert.ok(
+        made !== MATERIAL.asphalt && made !== MATERIAL.paving,
+        `a ${s.kind} on paving at ${s.x}, ${s.y}`,
+      )
+      if (code.getX(v) === MATERIAL.paving) inPaved++
+    }
+  }
+  assert.ok(inPaved > 20, `${inPaved} in paved cells`)
 })
 
 /** Calls `each` with the index of every box of `boxes` (min x, min y, max x, max y) holding map point (x, y), through a 32 m grid. */

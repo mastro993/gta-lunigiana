@@ -22,7 +22,7 @@ test("every material code but plain, the leaves and the windows' has its branch 
       name !== "plain" && code < CODE.leaves,
       name,
     )
-  assert.ok(DETAIL_FRAGMENT.includes("vCode < 12.5"), "the windows' codes never reach it")
+  assert.ok(DETAIL_FRAGMENT.includes("groundCode < 12.5"), "the windows' codes never reach it")
   assert.ok(CODE.leaves < 12.5 && CODE.glass > 12.5)
 })
 

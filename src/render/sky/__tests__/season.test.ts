@@ -163,13 +163,12 @@ const LINES = {
   floorPars: [...PARS, "attribute float litter;", "varying float vPaved;"],
   floor: [
     "vPaved = float(litter < @);",
+    "float floorShift = floor(litter / @ + 0.5);",
+    "float floorPhase = litter - floorShift * @;",
+    "bool outOfLeaf = seasonSince(uLeafOut[@], floorPhase, 0.0) < 0.0 || seasonSince(uLeafFall, floorPhase, 0.0) >= 0.0;",
     "#ifdef USE_COLOR",
-    "if (litter > @) {",
-    "bool undergrowth = litter > @;",
-    "float phase = undergrowth ? litter - @ : litter;",
-    "if (seasonSince(uLeafOut[@], phase, 0.0) < 0.0 || seasonSince(uLeafFall, phase, 0.0) >= 0.0)",
-    `vColor.rgb = undergrowth ? ${RGB_AT} : ${RGB_AT};`,
-    "}",
+    "if (outOfLeaf && floorShift > @)",
+    `vColor.rgb = floorShift > @ ? ${RGB_AT} : ${RGB_AT};`,
     "#endif",
   ],
 } as const
@@ -226,10 +225,11 @@ const buildMirror = () => {
     tints = [t.rgb(), t.rgb(), t.rgb(), t.rgb()] as const
   const f = read(FLOOR_SEASON, LINES.floor)
   const paved = f.one(),
+    shift = f.one(),
+    shiftBack = f.one(),
+    floorFront = f.one(),
     stays = f.one(),
     shifted = f.one(),
-    shift = f.one(),
-    floorFront = f.one(),
     undergrowth = f.rgb(),
     litter = f.rgb()
   const since = (front: Vector2, z: number, draw: number) => (front.x - z) / front.y - draw
@@ -311,15 +311,17 @@ const buildMirror = () => {
     },
     /** Whether a terrain vertex whose `litter` (`litterOf`) is `value` is paved. */
     paved: (value: number): boolean => value < paved,
-    /** A terrain vertex of colour `own` whose `litter` (`litterOf`) is `value`, as a float32 attribute holds it. */
-    floor: (value: number, own: RGB): RGB => {
-      if (!(value > stays)) return own
-      const under = value > shifted,
-        phase = under ? value - shift : value
+    /**
+     * A terrain vertex of colour `own` whose `litter` (`litterOf`) is `value`, as a float32 attribute holds it, and whether
+     * the woods there are out of leaf.
+     */
+    floor: (value: number, own: RGB): { readonly colour: RGB; readonly out: boolean } => {
+      const by = Math.floor(value / shift + 0.5),
+        phase = value - by * shiftBack
       const out =
         since(u.uLeafOut.value[floorFront]!, phase, 0) < 0 ||
         since(u.uLeafFall.value, phase, 0) >= 0
-      return out ? (under ? undergrowth : litter) : own
+      return { colour: out && by > stays ? (by > shifted ? undergrowth : litter) : own, out }
     },
   }
 }
@@ -907,7 +909,7 @@ test("the tree shader's shape: under heavy snow an evergreen's crown bows its ti
       assert.equal(drop(tree(kind, { north, exposure: 1 }), 900), 0, `${kind} facing ${north}`)
 })
 
-test("the wood floor: a litter cell shows the leaf litter and an undergrowth cell the dark undergrowth while the chestnut at its phase height is out of leaf, its own colour in leaf; a cell that stays, paved or not, never changes, and only the paved one is paving", () => {
+test("the wood floor: a litter cell shows the leaf litter and an undergrowth cell the dark undergrowth while the chestnut at its phase height is out of leaf, its own colour in leaf; a cell that stays, paved or not, never changes, and only the paved one is paving; every cell knows whether the woods there are out of leaf, for the wood across its border", () => {
   const own: RGB = [0.05, 0.12, 0.03],
     litter = linear(PALETTE.litter),
     undergrowth = linear(PALETTE.forestDark),
@@ -919,13 +921,16 @@ test("the wood floor: a litter cell shows the leaf litter and an undergrowth cel
       const crown = leavesOf(season, "chestnut", phase, 0, false)
       seen[crown === "leafy" ? "leafy" : "bare"]++
       const floor = (cell: Parameters<typeof litterOf>[0]) =>
-        mirror().floor(Math.fround(litterOf(cell, phase)), own)
+        mirror().floor(Math.fround(litterOf(cell, phase)), own).colour
       const what = `at ${phase} m on day ${n}, the chestnut ${crown}`
       assert.deepEqual(floor("litter"), crown === "leafy" ? own : litter, what)
       assert.deepEqual(floor("undergrowth"), crown === "leafy" ? own : undergrowth, what)
       for (const cell of ["stays", "paved"] as const) assert.deepEqual(floor(cell), own, what)
-      for (const cell of ["litter", "undergrowth", "stays", "paved"] as const)
-        assert.equal(mirror().paved(Math.fround(litterOf(cell, phase))), cell === "paved", what)
+      for (const cell of ["litter", "undergrowth", "stays", "paved"] as const) {
+        const value = Math.fround(litterOf(cell, phase))
+        assert.equal(mirror().paved(value), cell === "paved", what)
+        assert.equal(mirror().floor(value, own).out, crown !== "leafy", what)
+      }
     }
   }
   assert.ok(seen.leafy > 0 && seen.bare > 0, JSON.stringify(seen))
