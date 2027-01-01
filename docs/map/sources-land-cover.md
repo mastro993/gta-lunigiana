@@ -193,8 +193,9 @@ record (below), and Emilia-Romagna's forest areas carry no species.
 - **The composition of Liguria's woods, for constants only**: "I Tipi forestali della Liguria"
   (Camerano, Grieco, Mensio and Varese, Regione Liguria, 2008), the manual of the typology below,
   charts each category's species in the region's forest inventory by stem volume (the hornbeam
-  woods' by number alone) and says what a variant's name means; `FOREST_MIXES` in
-  `src/render/forest-kinds.ts` holds the shares, and nothing of it is reproduced.
+  woods' by number alone), says in its text which of the holm-oak and pine woods' oaks are
+  deciduous (the downy oak's 2% of the holm-oak woods' volume) and what a variant's name means;
+  `FOREST_MIXES` in `src/render/forest-kinds.ts` holds the shares, and nothing of it is reproduced.
 - **Italy's forest inventory, for constants only**: INFC2015 (Arma dei Carabinieri CUFA and CREA
   Foreste e Legno; Tab. 1.1.1, 1.3.1, 2.1.1 and 2.2.1 for Toscana) gives the snags' share of the
   woods' trees, the standing dead's stem volume over the living's in the tall-tree forest (11.7 of

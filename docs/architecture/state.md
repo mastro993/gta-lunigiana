@@ -31,7 +31,7 @@ Saved world state (in snapshots), declared in `src/sim/schema.ts` (`BodyDrag` an
 | `Damage` | vehicles | share of its durability its crashes used up (0 as new, 1 destroyed); its latest crash's hardest hit (barrier-equivalent m/s), first step and what it struck (another vehicle's or an animal's entity id, −1 a wall or the ground); the step its fire blows it up (`fuse`) and whether it has (`exploded`); whether water over its air intake drowned its engine for good (`drowned`, set by `VehiclePhysics`) |
 | `Traffic` | AI vehicles | tag |
 | `Route` | traffic, pedestrians | current graph edge, direction, lateral offset (a follower's is its leader's) |
-| `Autopilot` | traffic | next edge, stuck counter, reverse end step, unstick tries; a bus's last stop and the step it pulls away |
+| `Autopilot` | traffic | next edge, stuck counter, reverse end step, unstick tries, the move it is on while it turns round (`turning`: ±1 forward, ±2 backing, + to the left, 0 none); a bus's last stop and the step it pulls away |
 | `Stolen` | vehicles, trains | tag: already entered once by the player |
 | `Frozen` | vehicles | tag: stood frozen beyond the player's reach since it last stepped; `VehiclePhysics` sets it, and back in reach floats the vehicle on the water risen meanwhile and takes it off |
 | `Parked` | parked cars never entered | the spot it holds (`spot`, an index into `MAP.spawns.parked`; immutable): the spot counts as taken while it stands, and while it is still as it was parked it goes beyond 400 m; wrecked (destroyed or drowned), it goes out of view and the spot stays taken (`Parking.wrecked`). `EnterExit` removes it, so the spot fills again; the Carabinieri's cars have none |

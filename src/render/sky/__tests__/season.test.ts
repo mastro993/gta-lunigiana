@@ -336,7 +336,7 @@ test("treeValues: a tree's phase height, face, draw, season code, exposure and t
       assert.ok(Math.abs(read.north - north) < 1e-3, `${phase} ${north}: ${read.north}`)
       assert.equal(values[4], -4.25)
     }
-  for (const kind of [...SEASONAL, "conifer"])
+  for (const kind of [...SEASONAL, "conifer", "holm"])
     for (const marcescent of [false, true])
       for (const chestnut of [false, true])
         for (let step = 0; step <= 15; step++) {
@@ -407,7 +407,7 @@ test("the tree shader's leaves: in leaf by the season fronts as the sight lines'
   for (let n = 1; n <= 365; n++) {
     const season = seasonOn(on(n))
     applySeason(season, 0)
-    for (const kind of [...SEASONAL, "conifer"])
+    for (const kind of [...SEASONAL, "conifer", "holm"])
       for (const marcescent of [false, true])
         for (const z of [-150, 0, 400, 900, 1500, 2054])
           for (const draw of [-DRAW, -2.5, 0, 3.7, DRAW]) {
@@ -548,7 +548,7 @@ test("the tree shader's colour: the tint runs smoothly from the shaded crowns' (
   }
 })
 
-test("exposureOf: a drought shows the more the lower a tree stands, none from 1000 m up; in a wood all of it on a south face (its normal 0.5 south or more), a third on level ground or a north face; alone all of it; an olive a third of a lone tree's wherever it stands; a poplar or a willow none", () => {
+test("exposureOf: a drought shows the more the lower a tree stands, none from 1000 m up; in a wood all of it on a south face (its normal 0.5 south or more), a third on level ground or a north face; alone all of it; an olive or a holm oak a third of a lone tree's wherever it stands; a poplar or a willow none", () => {
   const heights = Array.from({ length: 49 }, (_, k) => -200 + 50 * k)
   for (const kind of KINDS) {
     const none = kind === "poplar" || kind === "willow"
@@ -563,7 +563,7 @@ test("exposureOf: a drought shows the more the lower a tree stands, none from 10
           )
           continue
         }
-        if (kind === "olive") {
+        if (kind === "olive" || kind === "holm") {
           // Made for dry summers: a third of what a lone tree at its height shows, whatever its face.
           heights.forEach((z, k) => {
             const lone = exposureOf(z, 0, "broadleaf", false)
@@ -579,7 +579,7 @@ test("exposureOf: a drought shows the more the lower a tree stands, none from 10
         const [at300, at600, at900] = [300, 600, 900].map((z) => exposureOf(z, north, kind, wood))
         assert.ok(at300! > at600! && at600! > at900!, what)
       }
-    if (none || kind === "olive") continue
+    if (none || kind === "olive" || kind === "holm") continue
     // Low down, at 150 m.
     for (const north of [-1, -0.7, -0.5]) assert.equal(exposureOf(150, north, kind, true), 1)
     for (const north of [0, 0.3, 1])
@@ -637,7 +637,7 @@ test("the tree shader's shape: under heavy snow an evergreen's crown bows its ti
     [x, z]: readonly [number, number] = reach,
     aspect = MOST_SNOW_ASPECT,
   ) => mirror().drop(values, 1, x, z, line + over, line, aspect)
-  for (const kind of ["conifer", "pine", "olive"]) {
+  for (const kind of ["conifer", "pine", "olive", "holm"]) {
     const level = tree(kind, { exposure: 1 })
     for (const [over, most] of [
       [-200, 0],

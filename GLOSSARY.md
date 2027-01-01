@@ -282,6 +282,10 @@ _Avoid_: Bump, hill, arch (a tunnel's or a bridge's shape in the render)
 A bridge deck with an end that no drivable road reaches, at the road's own end or partway along it, so nothing drives on from there: `ground.map-test.ts` makes no pass from that end.
 _Avoid_: Dead-end bridge, spur
 
+**Mouth link**:
+A drivable road's piece at grade no longer than the shortest vehicle (2.9 m) that joins a drivable bridge's end to a drivable tunnel's mouth and meets no other drivable road: the joint of the two, along which the deck's parapets run on to the mouth (`mouth-links.ts`).
+_Avoid_: Stub (a stub deck is a deck no road reaches), approach (a way at grade that meets the ground)
+
 **Tunnel floor**:
 The level a tunnel carries, under the terrain.
 

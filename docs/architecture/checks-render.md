@@ -97,9 +97,12 @@
   included (without the straight side, a 0.48 m crack); a painted line over a fold of its ribbon
   cut along it 2 cm over both sides, and whole over one plane; and round the west mouths of
   Fivizzano's underpass
-  under the SS63 and of Sarzana's service tunnel 376037643, the roads at grade over the terrain
+  under the SS63 and of Sarzana's service tunnel 376037643 and the mouth of Via Tavolara's tunnel
+  205903868, the roads at grade over the terrain
   and their lines over their ribbons (`checkLaid`; read at their corners alone, the SS63's centre
-  line sank 0.13 m under its ribbon and the mesh stood 0.56 m through the footway 1462688623).
+  line sank 0.13 m under its ribbon and the mesh stood 0.56 m through the footway 1462688623; with
+  the section before its approach's 87° bend kept, the folded quad stood 9.6 cm over the centre
+  line past it).
 - `src/render/__tests__/stations.test.ts`, over the stations within 4 km of Monzone station
   (Monzone's, Gragnola's and Equi Terme's): the platforms' tops following the rail profile, their
   yellow lines, nothing standing in a train's way, one name board per platform people wait on,
@@ -224,13 +227,15 @@
   1250 m; conifer and mixed woods, oaks, pines), the riparian kinds at `RIPARIAN`'s share and split
   on a bank (`riparianOf`), the bank index (`bankIndex`, `onBank`) against a brute-force distance to
   every stream and river polygon, bounded to a region or not, a tree in a mapped poplar wood at its
-  type's shares on a bank and off it, an olive grove's tree an olive by its id, the snags' share;
-  `forest-kinds.test.ts`: each forest type's shares summing to 1, its own tree the most of them and
-  the second its name gives 25 to 50%, and the draw at those shares; `tree-models.test.ts`: each
-  kind's 3–4 variants, a deciduous one's bare tree inside its leafy crown with 3–5 branches, the
-  vertex weights (nothing of a snag bends), the unit crown space, the age shares, one model for
-  every read, and a model dropping its arrays on upload and getting them back when a context is
-  restored.
+  type's shares on a bank and off it, a mapped holm-oak wood's half holm oaks, in leaf in January
+  while its downy oaks and broadleaf are bare, an olive grove's tree an olive by its id, the snags'
+  share; `forest-kinds.test.ts`: each forest type's shares summing to 1, its own tree the most of
+  them and the second its name gives 25 to 50%, the holm oak only in the holm-oak and pine woods,
+  and the draw at those shares; `tree-models.test.ts`: each kind's 3–4 variants, the holm oak's the
+  broadleaf's crowns, evergreen and darker, a deciduous one's bare tree inside its leafy crown with
+  3–5 branches, the vertex weights (nothing of a snag bends), the unit crown space, the age shares,
+  one model for every read, and a model dropping its arrays on upload and getting them back when a
+  context is restored.
 
 ## Ground, the ceiling and the cut
 

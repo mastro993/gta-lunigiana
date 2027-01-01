@@ -54,11 +54,11 @@ const fillNoise = (
 }
 
 /** The samples past a loop's end that fade into its head. */
-const overshoot = (n: number, sampleRate: number): number =>
+export const overshoot = (n: number, sampleRate: number): number =>
   Math.min(Math.floor(sampleRate * 0.05), Math.floor(n / 4))
 
 /** The first `n` samples of `raw` as a loop, the rest faded into its head at equal power: the last sample flows into the first. */
-const looped = (raw: Float32Array<ArrayBuffer>, n: number): Float32Array<ArrayBuffer> => {
+export const looped = (raw: Float32Array<ArrayBuffer>, n: number): Float32Array<ArrayBuffer> => {
   const out = raw.slice(0, n),
     fade = raw.length - n
   for (let i = 0; i < fade; i++) {

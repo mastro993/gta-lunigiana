@@ -86,16 +86,14 @@ const standAt = (at: Vec2.Vec2, seed = 1) => {
 }
 
 // A centre fills once and few join later, and 9 % of parties walk a dog (PARTY_WEIGHTS), so one
-// seeded fill draws none about a time in four (240 s watched each: seeds 2, 3 and 5 draw some). The
-// sightings of both centres on two seeds count, so a map change leaves the check with dogs to watch.
-// Not seed 1: since the four cars joined traffic, its Gragnola walker crosses Via Borgo Lucido's
-// bridge and flees off the end of the raised road past it, which no wall edges, onto the stream's
-// bank 5 m down, the dog first, and the two stay there apart (docs/gameplay.md, Known limits).
+// seeded fill draws none about a time in four (240 s watched each: seeds 1, 2, 3 and 5 draw some).
+// The sightings of both centres on three seeds count, so a map change leaves the check with dogs to
+// watch.
 test("populate: Gragnola's and Vinca's centres fill to their targets in parties; kids and dogs keep beside their grown-up", () => {
   let dogs = 0
   // How far each kid walking with its walking parent is from it, every half second.
   const gaps: Array<number> = []
-  for (const seed of [2, 5])
+  for (const seed of [1, 2, 5])
     for (const centre of [GRAGNOLA, VINCA]) {
       const { run, people } = standAt(centre, seed)
       const target = peopleOut(centre.x, centre.y, romeDay(BUSIEST), FINE)

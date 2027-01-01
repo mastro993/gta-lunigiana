@@ -63,7 +63,7 @@ Input (horn) ──────────────────────�
      spinning), on `surface`, `snow` 0…1 how snow-covered the ground is there. The audio ignores
      `snow`; the render lays tyre marks and smoke from it too (slush ruts and white spray on snow).
    - `Honk` (`car`, `model`, `x`, `y`): `TrafficAI` emits it once per stuck episode, when a driver
-     has been held up for `HONK_STEPS` (1.5 s; see [gameplay.md](../gameplay/traffic.md)).
+     has been held up for `HONK_STEPS` (1.5 s; see [Honking](../gameplay/traffic-stuck.md#honking)).
    - `AirBrake` (`car`, `x`, `y`): `TrafficAI` emits it when a bus comes to stand at a bus stop and
      its brakes vent their air ([gameplay.md](../gameplay/traffic.md)).
    - `MeleeSound` (`kind`, `heavy`, `x`, `y`, `z`): `Melee` (`src/sim/systems/melee.ts`) emits it on
@@ -204,7 +204,7 @@ Input (horn) ──────────────────────�
    - plays one-shots at once (with their echoes; the direct sound of a crash at most 8 dB over
      gain 1, of an explosion 10, of a thunder or a train's honk 2, `MOST_DB`), and keeps the
      loudest offered continuous voices of each kind up to its cap (`frame.ts`), the own horn,
-     the siren, a train cab's horn and a train's squeal at most 2 dB over gain 1, the squeal's
+     the siren, a train cab's horn and a curve's squeal at most 2 dB over gain 1, the squeal's
      own fade counted (`MOST_DB` too);
    - re-measures a few stale obstacle paths (`occluder.ts`), tells the speaker which reverb rings
      (`bore`: the street's, the bore's or a mix) and flushes it.
