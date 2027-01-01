@@ -106,6 +106,14 @@ share-alike would bind the trees built from those pixels, and so the map, which 
 database of OpenStreetMap under the ODbL, a licence CC BY-SA 3.0 cannot join; the user chose to
 leave it out (2026-12-14), after choosing it the day before.
 
+The ministry gives out its own copy under another licence: "I dati sono distribuiti con licenza CC BY
+4.0 con obbligo della citazione della paternità del dato"
+(https://gn.mase.gov.it/portale/distribuzione-dati-pst, 2027-01-01). Its 1 m terrain was tried as
+Liguria's ground, which a 5 m grid gives
+([the limit](limits-terrain-roads-rail.md#ligurias-sources-are-coarser-than-tuscanys)), and the user
+chose to leave it out (2027-01-01): the difference was hard to see in the game, for about 35 MB more
+of published inputs.
+
 ## Canopy height where no LiDAR flew
 
 Meta and WRI's CHMv2 (Version 2 High Resolution Canopy Height Maps, 2026, from satellite images by
