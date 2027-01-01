@@ -48,7 +48,10 @@ hectare), so both draw over the woods and those and under a farmyard, a park, a 
 a pitch, a car park, industrial land, a square, a platform or a ruin ([Sources: land cover and trees](sources-land-cover.md#land-cover) has what the
 orthophoto shows where they overlap); they turn mostly meadow, and some forest and farmland, into olive groves and
 vineyards. The paving between a house and a road keeps to meadow and residential grass, as on the
-fields. The woods come cut on a 500 m grid on the local origin, each piece 4 m past its square so
+fields. A field's and a vineyard's rows stop 3 m from the edge of each road and path on their ground,
+at a headland of meadow (`HEADLAND` in `raster.ts`), since a dirt track is as brown as the rows and
+would not show among them; under a bridge and over a tunnel they run on, and an olive grove's grass
+runs to the road. The woods come cut on a 500 m grid on the local origin, each piece 4 m past its square so
 the maps paint no seam (`piecesOf` in `ucs.ts`): an area lies whole in every tile its outer ring's
 box comes within the halo of, so a wood across the valley, uncut, would lie whole in many tiles and
 swell each one. The surveys' asphalt road surfaces are added as `paved` areas: squares, lay-bys and
