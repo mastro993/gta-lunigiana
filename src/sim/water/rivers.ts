@@ -22,7 +22,7 @@ import type { Breach } from "../breaches.ts"
 import { segD2, segDist2 } from "../collide.ts"
 import { addToBuckets, bucketItems, emptyBuckets } from "../map/buckets.ts"
 import type { Layer } from "../map/format/tile-file.ts"
-import { atGrade, deckNear } from "../map/ground.ts"
+import { atGrade, boreAt, deckNear } from "../map/ground.ts"
 import { type Area, isWaterArea, type Water } from "../map/index.ts"
 import { IN_POLYGON, ONE_LEVEL, reachOf } from "../map/kinds.ts"
 import type { Rings } from "../map/outline.ts"
@@ -482,10 +482,13 @@ const placeWater = (place: Place): ReturnType<typeof waterIndex> => {
  * The water at (x, y) over a floor at `floor` m a.s.l. (the ground a body stands on, or a car's
  * underbody) at `q` m³/s per km² of catchment (`specificDischarge`): a lake's or the sea's, a river
  * polygon's, or the nearest reach's that holds water there (at a confluence, the one the point is
- * on); undefined where none does (dry ground, or a deck or bank above the surface).
+ * on); undefined where none does (dry ground, a deck or bank above the surface, or a road tunnel's
+ * floor under it: `boreAt`).
  */
-export const waterAt = (x: number, y: number, floor: number, q: number): WaterHere | undefined =>
-  placeWater(placeAt(x, y)).at(x, y, floor, q)
+export const waterAt = (x: number, y: number, floor: number, q: number): WaterHere | undefined => {
+  const here = placeWater(placeAt(x, y)).at(x, y, floor, q)
+  return here === undefined || boreAt(x, y, floor) !== undefined ? undefined : here
+}
 
 /** The water areas a lookup at (x, y) reads (the tile holding it holds every one over it), still water first. */
 export const poolsAt = (x: number, y: number): ReadonlyArray<Pool> =>
