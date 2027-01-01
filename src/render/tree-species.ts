@@ -1,7 +1,8 @@
 /**
  * Which tree stands where: each tree's kind by the forest type mapped under it, where Liguria maps
  * one (render/forest-kinds), elsewhere by the land cover, height and aspect (`speciesAt`) and the
- * riparian kinds on the banks of the streams 4 m wide or more (`RIPARIAN`), the olive groves' olives
+ * riparian kinds on the banks of the streams 4 m wide or more (`RIPARIAN`), on Cesena's map at its
+ * own shares (render/cesena-kinds), the olive groves' olives
  * by their ids, the snags among the woods' trees (`SNAGS`), and the site
  * shapes its ground and its neighbours give it (render/tree-shape), all drawn from the tree's seed
  * (three times its id) and the map, so a tree is the same whichever tile or chunk asks.
@@ -22,6 +23,7 @@ import { MIXED } from "../sim/map/kinds.ts"
 import { derived, type Place, placeAt, placeRegion, type Region } from "../sim/map/tiles.ts"
 import { ASPECT, DRAW } from "../sim/sky/leaves.ts"
 import { hash01 } from "../tools/geometry.ts"
+import { cesenaBankKind, cesenaKind } from "./cesena-kinds.ts"
 import { kindIn } from "./forest-kinds.ts"
 import { edgeAround, flatOf, groundLean } from "./tree-shape.ts"
 
@@ -65,8 +67,9 @@ const SHELTERED = 1 / 3
  * How much of a drought the tree of `kind` shows, 0 to 1, its ground at `z` m a.s.l. facing `north`
  * (`TreeSite.north`), standing in a wood or alone: the lower the more (`LOW`), and out of a wood or
  * on a south face all of it, in a wood elsewhere `SHELTERED`. An olive or a holm oak, made for dry
- * summers, shows `SHELTERED` wherever it stands; a poplar or a willow stands on a bank and drinks
- * from the stream: none.
+ * summers, shows `SHELTERED` wherever it stands; a poplar or a willow drinks from its stream or the
+ * valley floor's ground water: none, the few Cesena has on the hills and in the towns too (an
+ * approximation).
  */
 export const exposureOf = (z: number, north: number, kind: TreeKind, wood: boolean): number => {
   if (kind === "poplar" || kind === "willow") return 0
@@ -138,21 +141,8 @@ const REST = [
   { below: 1000, hornbeam: 0.193, robinia: 0, alder: 0.052, broadleaf: 0.066 },
   { below: Infinity, hornbeam: 0.286, robinia: 0, alder: 0.209, broadleaf: 0.143 },
 ] as const
-/**
- * The trees out of the woods by kind, the rest broadleaf. Lunigiana's are mostly chestnuts (a design
- * value: no source names them). Cesena's, in the towns and fields of Romagna's plain, where no
- * chestnut grows, are what its towns plant: the means of the censuses of public trees of Ravenna
- * (Bilancio arboreo 2021–25: 19.3% pines, 10.4% poplars, 9.4% oaks) and Rimini (2010: 9.3% pines,
- * 10% poplars), facts only, whose limes, planes, maples and ashes are the game's broadleaf.
- */
-const OPEN: ReadonlyArray<readonly [TreeKind, number]> =
-  MAP.name === "cesena"
-    ? [
-        ["pine", 0.14],
-        ["poplar", 0.1],
-        ["oak", 0.09],
-      ]
-    : [["chestnut", 0.7]]
+/** The chestnuts' share of the trees out of the woods, the rest broadleaf (a design value: no source names those trees). */
+const OPEN = 0.7
 /**
  * The riparian kinds: a tree within `reach` m of the bank of a stream `wide` m wide or more (or in a
  * river's polygon), standing in a broadleaf or mixed wood or out of the woods, is a poplar or a
@@ -181,22 +171,15 @@ export const RIPARIAN = {
 const SNAGS = 0.072
 
 /**
- * The species of a tree on land cover `cover` at height `z` (m a.s.l.), on ground facing
- * `northness` (−1 south … 1 north, 0 flat), drawn by `h` in [0, 1): out of the woods, a kind
- * as `OPEN` says; in a conifer wood, a conifer (a pine below
+ * The species of Lunigiana's tree on land cover `cover` at height `z` (m a.s.l.), on ground facing
+ * `northness` (−1 south … 1 north, 0 flat), drawn by `h` in [0, 1): out of the woods, a
+ * chestnut at `OPEN`, else a broadleaf; in a conifer wood, a conifer (a pine below
  * `PINES.planted`); in a mixed one, a conifer as `MIXED` says; else a beech as `BEECH` says, a
  * conifer as `CONIFERS` says, a pine low down as `PINES` says, an oak as `OAKS` says (most on low
  * south faces), a hop-hornbeam, a robinia, an alder or a broadleaf as `REST` says, and a chestnut.
  */
 export const speciesAt = (cover: Cover, z: number, northness: number, h: number): TreeKind => {
-  if (!isWood(cover)) {
-    let v = h
-    for (const [kind, share] of OPEN) {
-      if (v < share) return kind
-      v -= share
-    }
-    return "broadleaf"
-  }
+  if (!isWood(cover)) return h < OPEN ? "chestnut" : "broadleaf"
   const needles = z < PINES.planted ? "pine" : "conifer"
   if (cover === "conifer") return needles
   // Each test takes share `p` of what `u` still spans, else stretches the rest back over [0, 1).
@@ -241,6 +224,9 @@ export const riparianOf = (u: number, wood: boolean): "poplar" | "willow" | unde
   const { share, poplar } = wood ? RIPARIAN.wood : RIPARIAN.open
   return u >= share ? undefined : u < share * poplar ? "poplar" : "willow"
 }
+
+/** Whether the map is Cesena's, whose trees have shares of their own (render/cesena-kinds). */
+const IN_ROMAGNA = MAP.name === "cesena"
 
 /** The side of the bank index's cells, m. */
 const CELL = 64
@@ -475,7 +461,8 @@ export const cornerHeight = (i: number, j: number, a: number, b: number): number
  * (`kindIn`), and where none is its species (`speciesAt`) on the land cover under it, at
  * its height and aspect on its tile's `SLOPE` m square, whose corners' heights `height` gives as
  * `cornerHeight` does (the tree's tile must be in memory), a poplar or a willow on a bank
- * (`riparianOf`, drawn first; not in a conifer wood); and in a wood a snag at `SNAGS`. The
+ * (`riparianOf`, drawn first; not in a conifer wood), on Cesena's map both at its own shares
+ * (`cesenaKind`, `cesenaBankKind`); and in a wood a snag at `SNAGS`. The
  * northness is the share of the square's slope that falls to the north (`FLAT`); it sets the kind
  * and the phase height. The square's normal gives the tree's face. Its site shapes: down the
  * square's slope (`groundLean`), flatter near the treeline or on a crest (`flatOf`: how far the
@@ -521,9 +508,16 @@ export const siteAt = (
     type = forestTypeAt(x, y)
   const kind = (): TreeKind => {
     if (type !== undefined) return kindIn(type, hash01(seed, 11))
-    const riparian =
-      cover !== "conifer" && onBank(x, y) ? riparianOf(hash01(seed, 19), wood) : undefined
-    return riparian ?? speciesAt(cover, z, northness, hash01(seed, 11))
+    const bank = cover !== "conifer" && onBank(x, y),
+      h = hash01(seed, 11)
+    if (IN_ROMAGNA)
+      return (
+        (bank ? cesenaBankKind(hash01(seed, 19)) : undefined) ??
+        cesenaKind(cover, z, Math.sqrt(east * east + north * north), northness, h)
+      )
+    return (
+      (bank ? riparianOf(hash01(seed, 19), wood) : undefined) ?? speciesAt(cover, z, northness, h)
+    )
   }
   // The window's middle, its 4 inner corners, over its rim, the 12 outer ones.
   let all = 0

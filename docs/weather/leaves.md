@@ -137,9 +137,10 @@ design value) by the dryness times its tree's exposure (`exposureOf` in
 1000 m and over (`LOW`); in a wood all of it on a face whose normal points half south or more (a
 30° slope turned due south, `SOUTH`) and a third on level ground and north faces (`SHELTERED`);
 out of the woods all of it at its height. An olive or a holm oak, made for dry summers, shows a
-third of it wherever it stands (`SHELTERED`); a poplar or a willow drinks from its stream: none. The drought
-tints the fresh and summer green and an evergreen's needles; the blossom and the autumn colours
-stand over it, and an alder, which never turns, stays browned to its fall.
+third of it wherever it stands (`SHELTERED`); a poplar or a willow drinks from its stream or the
+valley floor's ground water: none, and so, as an approximation, for the few on Cesena's hills and in
+its towns. The drought tints the fresh and summer green and an evergreen's needles; the blossom and
+the autumn colours stand over it, and an alder, which never turns, stays browned to its fall.
 
 ## The site shapes
 

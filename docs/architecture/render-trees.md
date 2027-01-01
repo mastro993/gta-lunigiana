@@ -8,7 +8,10 @@ tree shader's work.
 
 A tree's site (`siteAt` in `src/render/tree-species.ts`) gives its kind and whether it is a snag: an
 olive grove's tree by its id, a tree where Liguria maps its wood's forest type (`forestTypeAt`) by
-that type's shares (`kindIn` in `src/render/forest-kinds.ts`), and any other by its land cover,
+that type's shares (`kindIn` in `src/render/forest-kinds.ts`), on Cesena's map every tree by that
+map's own shares (`cesenaKind` by its land cover, height, slope and aspect, `cesenaBankKind` on a
+bank, both in `src/render/cesena-kinds.ts`: [On Cesena's
+map](../map/limits-buildings-water-trees.md#on-cesenas-map)), and any other by its land cover,
 height and aspect at the forest inventory's shares (`speciesAt`, of chestnut, broadleaf, oak,
 hop-hornbeam, robinia, alder, beech, conifer and pine: [Tree species are drawn at
 shares](../map/limits-buildings-water-trees.md#tree-species-are-drawn-at-shares-not-mapped-tree-by-tree));

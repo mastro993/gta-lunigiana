@@ -227,7 +227,7 @@ What Regione Liguria's Tipi Forestali map a wood as, one of `FOREST_TYPES` (`src
 _Avoid_: Wood type (the land cover's broadleaf, conifer or mixed wood), species (a tree's), stand (the trees round a tree, `standOver`)
 
 **Riparian kind**:
-A poplar or a willow: the kinds a tree with no forest type mapped, in a broadleaf or mixed wood or out of the woods, is at `RIPARIAN`'s share whatever its species, within its reach of the bank of a stream 4 m wide or more or of a river polygon; a conifer wood's trees stay.
+A poplar or a willow: on Lunigiana's map, the kinds a tree with no forest type mapped, in a broadleaf or mixed wood or out of the woods, is at `RIPARIAN`'s share whatever its species, within its reach of the bank of a stream 4 m wide or more or of a river polygon; a conifer wood's trees stay.
 _Avoid_: Bank tree (the scatter's old trees along the banks, deleted with the canopy's first slice)
 
 **Variant**:
@@ -271,7 +271,7 @@ The north part of a tree's ground's unit normal, −1 to 1 (`TreeSite.north`, fr
 _Avoid_: Face alone (a crown's mesh faces, which colour face by face), aspect (the ground's, by triangle), northness (the slope's share falling north, which sets the kind and the phase height)
 
 **Exposure**:
-How much of a summer drought a tree shows, 0 to 1 (`exposureOf` in `src/render/tree-species.ts`, held in its season code): all of it at 200 m and under, none at 1000 m; in a wood all of it on a south face and a third elsewhere; none for a poplar or a willow, which drink from their streams; an olive a third wherever it stands. Its crown browns by it times the woods' dryness.
+How much of a summer drought a tree shows, 0 to 1 (`exposureOf` in `src/render/tree-species.ts`, held in its season code): all of it at 200 m and under, none at 1000 m; in a wood all of it on a south face and a third elsewhere; none for a poplar or a willow, which drink from their streams or the ground water; an olive a third wherever it stands. Its crown browns by it times the woods' dryness.
 _Avoid_: Drought stress, sun exposure, `uExposure` (the light's)
 
 **Dryness**:
