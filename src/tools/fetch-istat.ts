@@ -22,6 +22,8 @@ const COUNTS = `${ISTAT}/variabili-censuarie/dati-cpa_2011.zip`
 /** ISTAT's code of the region whose sections each map reads: Liguria and Emilia-Romagna. */
 const CODE = { lunigiana: "07", cesena: "08" } as const satisfies Record<MapId, string>
 
+// A test region shares its region's file, which its smaller box would cut short.
+if (REGION.test) throw new Error(`fetch-istat fetches for lunigiana or cesena, not ${REGION.key}`)
 const code = CODE[REGION.id],
   bounds = `${ISTAT}/basi_territoriali/WGS_84_UTM/2011/R${code}_11_WGS84.zip`
 const counts = censusCounts(

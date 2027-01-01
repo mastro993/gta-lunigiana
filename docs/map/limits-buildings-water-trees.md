@@ -40,8 +40,8 @@ orthophoto, and a whole hamlet of up to 200 buildings takes one age. In Liguria 
 [census section](building-types.md#the-census) does as well, so the newer houses of an old one are
 drawn old, about a third of them where Tuscany's dated footprints check the same rule, and the few
 old houses of a new one are drawn new. The census gives Cesena's homes their floors too: the mix in
-each section is the real one, but which house is the tall one is a guess by footprint. Where one does, 1954 is the
-only line it draws: a town house of the 1930s is as old as a medieval one, and is drawn as a `borgo`
+each section is the real one, but which house is the tall one is a guess by footprint. Where a dated footprint reaches, 1954 is
+the only line it draws: a town house of the 1930s is as old as a medieval one, and is drawn as a `borgo`
 house or a `palazzo`.
 
 ## City walls are gaps where OSM draws a path on their line
