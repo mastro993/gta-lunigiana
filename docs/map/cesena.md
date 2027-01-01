@@ -29,6 +29,17 @@ mosaics into the terrain raster. The pinned `data/raw/cesena/source.json` record
 the raster SHA-256. `loadGeoDtm` rejects incorrect CRS, incomplete coverage and invalid or missing
 heights instead of inventing terrain.
 
+Arpae Emilia-Romagna's [sub-basins of the surface water
+bodies](https://servizi-gis.arpae.it/server/rest/services/Geoportal/ACQUESuperficiali/MapServer/24)
+(Sottobacini dei corpi idrici superficiali, Piano di gestione 2021) are accepted under their CC BY
+4.0 licence for the catchments the rivers bring from beyond the map ([Rivers from beyond the
+map](#rivers-from-beyond-the-map)). The map service states no licence: the dataset's page in Arpae's
+open data catalogue did ([its copy of April
+2026](https://web.archive.org/web/20260412055245/https://dati.arpae.it/dataset/arpa_acq_superficiali_bacini_dq60_pdg_21)),
+and the catalogue no longer lists it. `OFF_MAP` lists the figures drawn from the sub-basins' areas,
+so no input file holds them. The Autorità di bacino distrettuale del Po's 2025 monograph on the
+Savio (CC BY 4.0) is left out: its 639.6 km² at San Carlo stand over the Annali idrologici's 585.8.
+
 ## Excluded sources
 
 The Tuscany CTR, LiDAR and UCS inputs do not cover Cesena and are not reused there. No other
@@ -40,6 +51,16 @@ terrain, building or imagery source is included for Cesena.
 `src/sim/map/cesena/` (tile indices i −5…9, j −12…4), using the same profiles, collision, road
 graph, parking and packed format as Lunigiana. The source terrain has 5 m cells; resampling onto the
 game's 4 m grid does not make it a finer survey.
+
+## Rivers from beyond the map
+
+The Savio, the Borello, the Uso, the Marecchia, the Mazzocco and the San Marino come in over the
+map's south and west edges with the catchments `OFF_MAP` lists for Cesena ([Streams from beyond the
+grid](water-carving.md#streams-from-beyond-the-grid)): what Arpae's sub-basins hold where each ends,
+less the map's own ground there (the Uso's, its first sub-basin's ground past the edge). So the
+Savio drains 556 km² below the Borello's mouth, and the Marecchia 462 below the San Marino's. Their
+flow per km² is the Aulella's at Soliera, as every river's is
+([Catchments](../water/depth-current.md#catchments)), more than Romagna's drier hills give.
 
 ## Rail
 
@@ -76,9 +97,9 @@ from the tile round the start, near Ponte Vecchio, and fails when it reads none,
 cannot pass on nothing. `cesena.map-test.ts` (`pnpm test:map`) reads Cesena whole
 (`wholeMap("cesena")`, the vectors joined from the tiles) and checks that every road has its line (2
 vertices or more, a z per vertex), that the traffic graph reaches Cesena, Cesenatico and Mercato
-Saraceno, that every piece of the Savio is over 8 m and at most 120 m wide, the clearance under
-every road bridge, and the Secante and its slip roads: trunk and ramps, in the traffic graph but no
-Ape's lanes, off the walk graph and with no parked car by them. Run `pnpm check` after a build.
-Preview the map with `node src/tools/preview-map.ts 0.04 -10000,-24000,19000,10000
-.research/cesena-preview.png --region cesena`. Repeat builds must have identical decompressed
-hashes, as for Lunigiana.
+Saraceno, that every piece of the Savio is over 8 m and at most 120 m wide, every stream `OFF_MAP`
+brings in reading its area, what the Savio, the Borello and the Marecchia drain, the clearance
+under every road bridge, and the Secante and its slip roads: trunk and ramps, in the traffic graph
+but no Ape's lanes, off the walk graph and with no parked car by them. Run `pnpm check` after a build. Preview the map with `node
+src/tools/preview-map.ts 0.04 -10000,-24000,19000,10000 .research/cesena-preview.png --region
+cesena`. Repeat builds must have identical decompressed hashes, as for Lunigiana.
