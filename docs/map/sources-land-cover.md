@@ -52,8 +52,7 @@ channel), which no kept class takes.
 
 Regione Emilia-Romagna's "Uso del suolo di dettaglio" of 2023 (ed. 2025, 1:10 000, CC BY 4.0: [its
 record](https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/pianificazione-e-catasto/uso-del-suolo/layer-uso2023))
-says what the ground is that OSM leaves bare: two thirds of Cesena's cells were meadow without it.
-It is in Corine's classes, to the fourth level, and `EMILIA_ROMAGNA` in `ucs.ts` keeps them by the
+says what the ground is that OSM leaves bare, most of Cesena's plain and hills. It is in Corine's classes, to the fourth level, and `EMILIA_ROMAGNA` in `ucs.ts` keeps them by the
 third (`RER_CODES`):
 
 | Classes | Kind |
@@ -79,8 +78,7 @@ as the 2023 orthophoto bears out on 12 random spots of each pair:
 - The survey wins over OSM's open ground. Its arable land under OSM's grassland is fields, not
   lawns; its vines and orchards under OSM's farmland stand in rows; its scrub and badlands under
   OSM's woods are open ground with some trees.
-- It wins over OSM's residential land too, where its crops are open plots rather than gardens (829
-  cells near the roads).
+- It wins over OSM's residential land too, where its crops are open plots rather than gardens.
 - OSM wins with its parks, pitches, schools, cemeteries, farmyards, car parks, industry and water,
   and with its vineyards over the survey's arable land, a few of which are ploughed by now.
 

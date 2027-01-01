@@ -9,6 +9,8 @@ interface MapEntry {
   readonly url: URL
   readonly tileUrl: (key: string) => URL
   readonly overview: URL
+  /** The credits of the map's sources, where index.html's, Lunigiana's, do not hold. */
+  readonly credits?: string
 }
 
 // Each URL is a literal `new URL(…, import.meta.url)`, so Vite emits the files as hashed assets: a
@@ -30,6 +32,8 @@ const maps = {
     url: new URL("./sim/map/cesena.bin", import.meta.url),
     tileUrl: (key) => new URL(`./sim/map/cesena/${key}.bin`, import.meta.url),
     overview: new URL("./sim/map/cesena/overview.png", import.meta.url),
+    credits:
+      "Map data © OpenStreetMap contributors (ODbL) · Regione Emilia-Romagna, DTM 5x5, Uso del suolo 2023 (CC BY 4.0) · Meta and World Resources Institute (WRI), CHMv2, source imagery © 2016 Vantor (CC BY 4.0) · Arpae Emilia-Romagna, sottobacini 2021 (CC BY 4.0) · ISTAT, Censimento 2011 (CC BY 4.0) · Dati climatici: ISPRA SCIA (CC BY 4.0) · Neve: NASA MODIS (MOD10A1, MYD10A1) · Fenologia: Source: MeteoSwiss (CC BY 4.0) · Informazioni elaborate utilizzando, tra l'altro, dati e prodotti del Servizio Meteorologico dell'Aeronautica Militare pubblicati sul sito www.meteoam.it",
   },
 } as const satisfies Record<MapId, MapEntry>
 

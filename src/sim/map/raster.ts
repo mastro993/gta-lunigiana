@@ -227,7 +227,7 @@ const boxesOf = (lines: ReadonlyArray<ReadonlyArray<number>>): Float64Array => {
   return out
 }
 
-/** One block of the cover: the areas `ordered` whose box meets it filled in turn, then the paving and the river beds. */
+/** One block of the cover: the areas `ordered` whose box meets it filled in turn, then the paving, the fields' headlands and the river beds. */
 const paint = (
   map: CoverSource,
   ordered: ReadonlyArray<{

@@ -62,10 +62,9 @@ try {
   document.title = `Grand Theft Auto: ${map.name}`
   document.getElementById("title-place")!.textContent = map.name
   document.getElementById("title-subtitle")!.textContent = map.subtitle
-  if (map.id === "cesena")
+  if ("credits" in map)
     for (const credit of document.querySelectorAll(".credits, .fine"))
-      credit.textContent =
-        "Map data © OpenStreetMap contributors (ODbL) · Regione Emilia-Romagna, DTM 5x5, Uso del suolo 2023 (CC BY 4.0) · Meta and World Resources Institute (WRI), CHMv2, source imagery © 2016 Vantor (CC BY 4.0) · Arpae Emilia-Romagna, sottobacini 2021 (CC BY 4.0) · ISTAT, Censimento 2011 (CC BY 4.0) · Dati climatici: ISPRA SCIA (CC BY 4.0) · Neve: NASA MODIS (MOD10A1, MYD10A1) · Fenologia: Source: MeteoSwiss (CC BY 4.0) · Informazioni elaborate utilizzando, tra l'altro, dati e prodotti del Servizio Meteorologico dell'Aeronautica Militare pubblicati sul sito www.meteoam.it"
+      credit.textContent = map.credits
   for (const link of document.querySelectorAll<HTMLAnchorElement>("#map-choice a")) {
     const url = new URL(link.href)
     const seed = new URLSearchParams(location.search).get("seed")
