@@ -94,7 +94,9 @@ The sea rolls along the wind in bands, each wave a lighter crest with a darker t
 width right ahead of it (`render/sky/swell.ts`, TUNED by eye, 2027-01-01). The waves are 4.4 m apart
 and roll at 2.6 m/s, as waves that long do in deep water. They rise and die in groups that travel at
 half that speed, so each crest is at least 12 times as long as it is wide, tapers at both ends and
-lies staggered from its neighbours, and a bend of up to 0.6 of a wave varies their spacing.
+lies staggered from its neighbours. The crests run across the wind on a heading that swings slowly
+over the sea, over some 42 m, up to 20° either side of square to it (9 in 10 within 9°), as a wind
+sea's do: all parallel, they read as slashes wherever the wind blows along the screen.
 
 - **Strength.** It goes by the sea-level wind, √(wind / 12 m/s), whole from 12 m/s and none in still
   air. A whole crest is 0.5 lighter than the sea's colour and its trough 0.3 darker, each up to

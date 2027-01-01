@@ -39,15 +39,15 @@ const sea = (speed: number, angle: number): ReadonlyArray<ReadonlyArray<number>>
     }),
   )
 }
-/** How long (across the wind) and how wide at most (along it), m, each crest wholly within `field` is, down to 1 m². */
+/** How long (across the wind) and how wide at most (along it), m, and how far off square to the wind, degrees, each crest wholly within `field` is, down to 1 m². */
 const crests = (
   field: ReadonlyArray<ReadonlyArray<number>>,
-): Array<{ readonly long: number; readonly wide: number }> => {
+): Array<{ readonly long: number; readonly wide: number; readonly off: number }> => {
   const seen = new Set<number>(),
-    found: Array<{ long: number; wide: number }> = []
+    found: Array<{ long: number; wide: number; off: number }> = []
   for (let k = 0; k < N * N; k++) {
     if (seen.has(k) || field[Math.floor(k / N)]![k % N]! <= 1) continue
-    const rows = new Map<number, number>(),
+    const rows = new Map<number, { cells: number; sum: number }>(),
       stack = [k]
     let whole = true,
       area = 0
@@ -56,7 +56,8 @@ const crests = (
       const i = at % N,
         j = Math.floor(at / N)
       area += STEP * STEP
-      rows.set(j, (rows.get(j) ?? 0) + STEP)
+      const row = rows.get(j) ?? { cells: 0, sum: 0 }
+      rows.set(j, { cells: row.cells + 1, sum: row.sum + i })
       if (i === 0 || j === 0 || i === N - 1 || j === N - 1) whole = false
       for (let b = Math.max(0, j - 1); b <= Math.min(N - 1, j + 1); b++)
         for (let a = Math.max(0, i - 1); a <= Math.min(N - 1, i + 1); a++)
@@ -65,7 +66,15 @@ const crests = (
             stack.push(b * N + a)
           }
     }
-    if (whole && area >= 1) found.push({ long: rows.size * STEP, wide: Math.max(...rows.values()) })
+    if (!whole || area < 1) continue
+    const middle = (j: number) => rows.get(j)!.sum / rows.get(j)!.cells,
+      first = Math.min(...rows.keys()),
+      last = Math.max(...rows.keys())
+    found.push({
+      long: rows.size * STEP,
+      wide: STEP * Math.max(...[...rows.values()].map(({ cells }) => cells)),
+      off: (Math.atan((middle(last) - middle(first)) / (last - first)) * 180) / Math.PI,
+    })
   }
   return found
 }
@@ -83,7 +92,7 @@ const bands = (field: ReadonlyArray<ReadonlyArray<number>>) => {
   return { share: banded / (N * N), apart: light - dark }
 }
 
-test("the crests run across the wind, each at least 12 times as long as it is wide, in a breeze and in a gale, whose bands cover more of the sea and stand further apart in brightness", () => {
+test("the crests run across the wind, each at least 12 times as long as it is wide and up to 20° off square to it, in a breeze and in a gale, whose bands cover more of the sea and stand further apart in brightness", () => {
   const breeze = sea(BREEZE, 0.4),
     gale = sea(GALE, 3.9)
   for (const [name, field] of Object.entries({ breeze, gale })) {
@@ -94,6 +103,11 @@ test("the crests run across the wind, each at least 12 times as long as it is wi
         long >= 12 * wide,
         `${name}: a crest ${long.toFixed(1)} m across the wind, ${wide.toFixed(1)} m along it`,
       )
+    const off = found.map((crest) => crest.off)
+    assert.ok(
+      Math.max(...off.map(Math.abs)) <= 20 && Math.max(...off) - Math.min(...off) > 4,
+      `${name}: headings ${off.map((d) => d.toFixed(0)).join(", ")}° off square to the wind`,
+    )
   }
   const faint = bands(breeze),
     strong = bands(gale)

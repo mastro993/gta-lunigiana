@@ -2,11 +2,10 @@
  * The sea's swell: the bands of lighter crests and darker troughs the water shader
  * (`render/sky/water-shader`) rolls over the sea's own water along the wind. The crests are one wave
  * train's, long and across the wind. Each tapers to its own ends in a noise that travels with it, and
- * its neighbours lie staggered, so they read neither as stripes nor as blobs. Each texel works its
- * band out from its map point with no texture, in the swell's own frame (`along` the way it rolls and
- * `across` it, m).
- * The sky host carries the swell on with the wind once a frame (`rollSwell`) and writes its uniforms
- * (`applySwell`).
+ * its neighbours lie staggered, on a heading that swings slowly over the sea, so they read neither as
+ * stripes nor as blobs. Each texel works its band out from its map point with no texture, in the
+ * swell's own frame (`along` the way it rolls and `across` it, m). The sky host carries the swell on
+ * with the wind once a frame (`rollSwell`) and writes its uniforms (`applySwell`).
  *
  * @module render/sky/swell
  */
@@ -27,8 +26,12 @@ const WAVE = { length: 4.4, speed: 2.6 } as const
  * shows where that comes under 0 (TUNED by eye).
  */
 const GROUP = { along: 3.5, across: 14, rise: 0.35, spread: 1.3 } as const
-/** The same noise over cells `along` × `across` times the groups', which bends the waves' lines by up to `most` of a wave, so their spacing varies and neighbours do not line up. */
-const BEND = { along: 4, across: 3, most: 0.6 } as const
+/**
+ * The bend of the waves' lines and of the groups with them, m: the same noise over cells `along` ×
+ * `across` times the groups', some 42 m a side, by up to `most`. So the crests' heading swings slowly
+ * over the sea, up to 20° either side of square to the wind, as a wind sea's do (TUNED by eye).
+ */
+const BEND = { along: 12, across: 3, most: 5 } as const
 /** And over cells `finer` times shorter across, a ragged edge: up to `rise` of a wave's height and `bend` of a wave along. */
 const RAGGED = { finer: 2, rise: 0.15, bend: 0.02 } as const
 /** The noise repeats every this many cells, so the offsets wrap. */
@@ -130,14 +133,14 @@ uniform vec3 uSwellAt;
 float swellAt(vec2 p) {
   float along = dot(p, uSwellWay);
   float across = p.y * uSwellWay.x - p.x * uSwellWay.y;
-  // The noises' cells, along and across the swell.
-  float u = (along + uSwellAt.y) / ${num(GROUP.along)};
   float v = (across + uSwellAt.z) / ${num(GROUP.across)};
+  float bend = ${num(BEND.most)} * weatherCloudNoise(vec2((along + uSwellAt.y) / ${num(GROUP.along * BEND.along)} + 0.5, v / ${num(BEND.across)} + 31.5), ${num(PERIOD)});
+  // The groups bend with the waves' lines, so a wave is as long on a slant.
+  float u = (along + uSwellAt.y + bend) / ${num(GROUP.along)};
   float ragged = weatherCloudNoise(vec2(u + 7.5, ${num(RAGGED.finer)} * v + 7.5), ${num(PERIOD)});
   float rise = clamp(${num(GROUP.rise)} + ${num(GROUP.spread)} * weatherCloudNoise(vec2(u, v), ${num(PERIOD)}) + ${num(RAGGED.rise)} * ragged, 0.0, 1.0);
-  float bend = ${num(BEND.most)} * weatherCloudNoise(vec2(u / ${num(BEND.along)} + 0.5, v / ${num(BEND.across)} + 31.5), ${num(PERIOD)}) + ${num(RAGGED.bend)} * ragged;
   // The place ahead of the wave's line, in waves: the crest lies behind it, the trough before it.
-  float ahead = fract((along + uSwellAt.x) / ${num(WAVE.length)} + bend) - 0.5;
+  float ahead = fract((along + uSwellAt.x + bend) / ${num(WAVE.length)} + ${num(RAGGED.bend)} * ragged) - 0.5;
   float crest = rise * mix(${num(BANDS.crest.calm)}, ${num(BANDS.crest.gale)}, uSwell);
   float trough = rise * mix(${num(BANDS.trough.calm)}, ${num(BANDS.trough.gale)}, uSwell);
   float band = ahead < 0.0 ? ${num(BANDS.lighter)} * float(ahead > -crest) : -${num(BANDS.darker)} * float(ahead < trough);

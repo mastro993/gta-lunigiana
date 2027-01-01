@@ -67,7 +67,7 @@ test("the swell runs on with no jump as its offsets wrap, over an hour and more"
   const texels = Array.from({ length: 200 }, (_, k) => ({ x: FOCUS.x + 0.9 * k, y: FOCUS.y })),
     read = () => (applySwell(swell), texels.map(({ x, y }) => swellAt(x, y)))
   let wraps = 0
-  for (let s = 0; s < 4000; s++) {
+  for (let s = 0; s < 10000; s++) {
     const was = { ...swell }
     rollSwell(swell, wind, FOCUS, 1, false)
     if (swell.groups < was.groups) continue
