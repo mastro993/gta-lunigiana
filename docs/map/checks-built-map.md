@@ -182,9 +182,10 @@ models the line lists, in whatever order), and `tile-file.test.ts` a tile throug
 `decodeTile` (negative values, the widest deltas, an empty section, walls with and without a level,
 the vectors' keys in their order, a building's holes and an area's rings kilometres past the tile,
 the line holding each xy array's vertex count, the forest types, the farms and the lamps with their ids to the bit,
-keys in the bake's order), `decodeTileVectors` over the line and the coordinates alone, and
-`relineTile` setting the vectors (its line and coordinates written again) or the hash alone as
-`encodeTile` packs them; they check that a file of another version, a value too far for its section,
+keys in the bake's order), `decodeTileVectors` over the line and the coordinates alone; `wall-edges.test.ts` stores a house's, a
+court's and a fence's walls as steps along their edges and back, a wall on no edge with its
+coordinates, and checks on the start tiles that nearly every wall on an edge lies on the next one;
+they check that a file of another version, a value too far for its section,
 a level for every wall but one, a wall or tree id short of its count, a tile whose sections do not
 end with the file, a graph, parked spot or vector coordinate off the decimetre, an xy array of an
 odd length, a parked spot's angle off the milliradian, a level bit no parkable class has, a seventh

@@ -150,9 +150,7 @@ go out in runs of the edges (`fitRun`), and the network's parts and loops are wo
 are in. The pool (`bake-pool.ts`) hands each worker the next piece as it ends one.
 
 Then `finish-map.ts` makes each tile's file again
-with its water's baked floors, its farms and its lamps (its line and its vectors' coordinates
-written again before its dense layers, the farms' and the lamps' sections after them, `relineTile`),
-takes the hash over the global file and each tile, all unstamped, stamps each file (a
+with its water's baked floors, its farms and its lamps (packed again whole, `tilesOf`), takes the hash over the global file and each tile, all unstamped, stamps each file (a
 tile's JSON line rewritten with the hash), and gzips it at level 9 and writes it, a few at a time on
 libuv's threads (`writeGzipped`): the same bytes as one at a time.
 

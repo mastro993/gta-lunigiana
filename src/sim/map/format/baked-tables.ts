@@ -160,7 +160,7 @@ export interface PlacedCounts {
 }
 
 /**
- * The sections a tile file ends with (`TILE_LAYOUT` in `./tile-file.ts`), which the bakes complete (`relineTile`): each farm's building
+ * The sections a tile file ends with (`TILE_LAYOUT` in `./tile-file.ts`), which the bakes complete: each farm's building
  * (its index in the whole map's list of buildings: they ascend with the farms), each farm's flags,
  * each lamp's id (its index in the whole map's list of lamps), its kind and its numbers. A tile
  * holds the farms whose centre and the lamps whose point it holds.

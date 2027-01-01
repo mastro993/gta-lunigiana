@@ -186,9 +186,9 @@ puts each vector whole, with its index and the water's baked floor, in every til
 the halo of, joins them back and writes the vectors' counts and lattice corners; gives a vector by
 an unlisted tile to the listed tiles round it; refuses a road whose verge reaches past the halo and
 a tile from another build; and stamps each tile as `encodeTile` packs it with the build hash.
-`map-upgrade.test.ts` reads a version-15 build, written by the test with no forest types on the
-tiles' lines, as the same build of today's with none (`decodeUpgraded`), and checks that a
-version-14 build is refused.
+`map-upgrade.test.ts` reads a version-17 build, written by the test with every wall's coordinates in
+its tiles, as the same build of today's (`decodeUpgraded`), and checks that a version-16 build is
+refused.
 `terrain.test.ts` checks that `decimetre`, which rounds each node of a tile's window into the
 `Int16Array` the later phases and the cut read, throws for a height that does not fit int16
 decimetres (4000 m, −4000 m, 3276.75 m, NaN, infinity) instead of wrapping it, and that `sampleGrid`

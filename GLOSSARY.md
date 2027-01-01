@@ -119,7 +119,7 @@ The JSON line that opens a map file: what is sparse in it, and how many values e
 _Avoid_: header, JSON header
 
 **Section**:
-One packed run of integers after a map file's line, holding one array of the map, one field of a baked table's entries (the parked spots' flags), or every xy array of a tile's vectors. A layer may span several sections (a tile's walls: their coordinates, ids and levels).
+One packed run of integers after a map file's line, holding one array of the map, one field of a baked table's entries (the parked spots' flags), or every xy array of a tile's vectors. A layer may span several sections (a tile's walls: their steps, coordinates, ids and levels).
 _Avoid_: part (a part is a piece of a region), chunk, layer, block
 
 **Layout**:
@@ -133,6 +133,10 @@ _Avoid_: map version, schema version
 **Guess**:
 A tree's place as its id alone gives it, as the scatter numbers and places trees: a lattice cell's or an olive cell's jittered point, the centre of a 4 m cell's south-west pixel; and a lattice tree's crown as a closed wood gives it, half the way to the nearest lattice point round its own. A tile file stores each tree's place and crown as their offsets from its guess (`tree-guess.ts`), so a tree on its guess costs almost nothing; its height has none.
 _Avoid_: prediction, expected position
+
+**Free wall**:
+A wall that is no whole edge of a building or a barrier its tile holds (a cliff's, the water's, a piece of an edge a road opens), so the tile file stores its coordinates; any other wall is stored as its step along those edges (`wall-edges.ts`).
+_Avoid_: loose wall, other wall
 
 **Upgrader**:
 What reads a map file one format version back as one of today's, so two builds either side of a format change can be compared.
