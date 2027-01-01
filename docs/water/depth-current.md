@@ -42,10 +42,10 @@ be read, above the rejoin: an arm of a few metres lies too near the others to be
 
 Arms are the pieces that start where another ends, and a piece that leaves a river whose line runs
 on and meets it again, where it has the river's name or D8 sent the river down it (two unnamed side
-arms of the Savio). Where the two never meet the river keeps its water and the piece what it gathers:
-OSM stops the Uso's line at Bellaria 9 m short of its next piece, and a share left on it would be
-lost to the 3.5 km below. Any other piece that leaves a river running on is a mill's or a ditch's and brings none of its water,
-as in the widths by reach (`upstreamKm` in `water-sizes.ts`).
+arms of the Savio). Where the two never meet the river keeps its water and the piece what it
+gathers: OSM stops the Uso's line at Bellaria 9 m short of its next piece, and a share left on it
+would be lost to the 3.5 km below. Any other piece that leaves a river running on is a mill's or a
+ditch's and brings none of its water, as in the widths by reach (`upstreamKm` in `water-sizes.ts`).
 
 ## The Magra's and the Taverone's heads
 

@@ -88,7 +88,8 @@ test("Cesena: every stream OFF_MAP brings in is in play, and reads its area", ()
 test("Cesena: no fork's arms carry more than the river brings them", () => {
   const { forks, over } = forkShares(map.water)
   assert.ok(forks > 4, `${forks} forks`)
-  // A known limit: on the flat plain by Cesenatico D8 gathers 41 km² more land to the Mesola along the 3 km beside its arm.
+  // A known limit: on the flat plain by Cesenatico D8 runs this arm's first 45 m backwards, so the 33 km² of the canal that
+  // joins it there reach the Mesola too, and both count them.
   assert.deepEqual(
     over.filter((fork) => !fork.startsWith("141816766 and 141819343 ")),
     [],

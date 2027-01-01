@@ -10,38 +10,39 @@ cut, nor halving into the next way of its name (red at a braid's arm of the Vara
 ways, with the river's water on the first alone), the Parmignola's 5 m and the plain's canals'
 (issue #21: the unnamed canals 135653576 at 4.57 m of ground and 135653584 at 5.13 m, either side
 of the 5 m that parts a canal's 4 m from a ditch's 2), the Magra's estuary 124–340 m across its
-polygon, catchments growing downstream but past a fork with no tributary's mouth taking the area of the water it
-joins (a jump that water could not have given, reading less
-there, may be a D8 path crossing the last segment: the ditch 812989995 on the plain by Santo Stefano
-di Magra gathers 1.47 km² 86 m before its end, where the ditch 896202894 it joins reads 0); the arms
-of no fork that meet again carrying more than the river brings them but for the land beside them (`fork-checks.ts`,
-which `cesena.map-test.ts` runs on Cesena's); the
-catchments' areas within the tolerances [The checks on the catchments](water-carving.md#the-checks-on-the-catchments) lists, each a D8 on the 10 m
-DTM or the Autorità di bacino's basin; every stream `OFF_MAP` lists in play and reading its area, at
-least what it brings (`off-map-checks.ts`, which `cesena.map-test.ts` runs on Cesena's), on the
-piece that starts within 10 m of its point, or, where no piece starts there, on the piece whose first
-sample is nearest it (an entry beyond the outline has none, and stands alone under its name; the name's largest area let a lost entry pass, and an entry whose water
-runs outside the mask, the Torrente Dorgia's, failed it, as does every entry a part grows the grid
-past); and none of the three a fill lake's D8 ran a river down before the water beyond the play area
-was burned, the side stream 140780331 by Soliera under 1 km², Il Canalaccio under 6 and the Canale
-del Torchio under 5); the Vara–Magra confluence monotone, every piece within 3 km of Fornola and
-every piece of the Vara falling down its course and meeting the water it joins at its level, none
-perched more than 1 m over its bed on the plain (issue #20's acceptance), and on the plain under 15
-m the Magra's and the Vara's polygons holding, at every wet point of a 16 m lattice, a waterway's
-water from inside the polygon and, more than 1 m over the rivers', only a tributary's that meets
-them; and no walk or drive wall a body in a wide river meets (a parapet on its deck's level meets
-none: the A15's over the Magra by Caprigliola, at 69.8 m, passes 0.005 m from a vertex of the river
-at 41.5 m) and shore walls by it, read by the outline of the lake or river polygon the river runs
-in, points within 30 m of the play area's outline left out; and Comano's lakes (issue #23): Lago
-Paduli (OSM relation 1363347, 1,150 m long, no `ele`) at one level, 1,149.7 m, its spill, under the
-1,150.2 m the surface model and the 10 m DTM read at its median (the issue says about 1,150 m;
-Wikipedia gives about 1,157 m and 38.6 ha, where OSM's ring holds 28.3, a 7 m difference no height
-of the surface model supports, left open), 74 % of its ring's nodes carved under it and 25 % a bank
-over it, only its edge's nodes (0.4 %) between; Lago Padule (93986030, 1,166.7 m) and Lago Lungo
-(145113816, 1,182.7 m), flat on the LiDAR; and Lago Squincio (46848921), whose ring the build keeps
-whole, 11 of its 24 vertices in play and the rest beyond the outline, at 1,241.5 m, the 10 m DTM's
-1,242.1 at the median less its spill; and the Cisa's part's two (issue #25): Lago Verde at (−26662,
-27492), 1,044.7 m, and Lago di Screvarezza at (−17984, 33846), 1,221.1 m, both drawn as lake areas.
+polygon, catchments growing downstream but past a fork with no tributary's mouth taking the area of
+the water it joins (a jump that water could not have given, reading less there, may be a D8 path
+crossing the last segment: the ditch 812989995 on the plain by Santo Stefano di Magra gathers 1.47
+km² 86 m before its end, where the ditch 896202894 it joins reads 0); the arms of no fork that meet
+again carrying more than the river brings them but for the land beside them (`fork-checks.ts`, which
+`cesena.map-test.ts` runs on Cesena's); the catchments' areas within the tolerances [The checks on
+the catchments](water-carving.md#the-checks-on-the-catchments) lists, each a D8 on the 10 m DTM or
+the Autorità di bacino's basin; every stream `OFF_MAP` lists in play and reading its area, at least
+what it brings (`off-map-checks.ts`, which `cesena.map-test.ts` runs on Cesena's), on the piece that
+starts within 10 m of its point, or, where no piece starts there, on the piece whose first sample is
+nearest it (an entry beyond the outline has none, and stands alone under its name; the name's
+largest area let a lost entry pass, and an entry whose water runs outside the mask, the Torrente
+Dorgia's, failed it, as does every entry a part grows the grid past); and none of the three a fill
+lake's D8 ran a river down before the water beyond the play area was burned, the side stream
+140780331 by Soliera under 1 km², Il Canalaccio under 6 and the Canale del Torchio under 5); the
+Vara–Magra confluence monotone, every piece within 3 km of Fornola and every piece of the Vara
+falling down its course and meeting the water it joins at its level, none perched more than 1 m over
+its bed on the plain (issue #20's acceptance), and on the plain under 15 m the Magra's and the
+Vara's polygons holding, at every wet point of a 16 m lattice, a waterway's water from inside the
+polygon and, more than 1 m over the rivers', only a tributary's that meets them; and no walk or
+drive wall a body in a wide river meets (a parapet on its deck's level meets none: the A15's over
+the Magra by Caprigliola, at 69.8 m, passes 0.005 m from a vertex of the river at 41.5 m) and shore
+walls by it, read by the outline of the lake or river polygon the river runs in, points within 30 m
+of the play area's outline left out; and Comano's lakes (issue #23): Lago Paduli (OSM relation
+1363347, 1,150 m long, no `ele`) at one level, 1,149.7 m, its spill, under the 1,150.2 m the surface
+model and the 10 m DTM read at its median (the issue says about 1,150 m; Wikipedia gives about 1,157
+m and 38.6 ha, where OSM's ring holds 28.3, a 7 m difference no height of the surface model
+supports, left open), 74 % of its ring's nodes carved under it and 25 % a bank over it, only its
+edge's nodes (0.4 %) between; Lago Padule (93986030, 1,166.7 m) and Lago Lungo (145113816, 1,182.7
+m), flat on the LiDAR; and Lago Squincio (46848921), whose ring the build keeps whole, 11 of its 24
+vertices in play and the rest beyond the outline, at 1,241.5 m, the 10 m DTM's 1,242.1 at the median
+less its spill; and the Cisa's part's two (issue #25): Lago Verde at (−26662, 27492), 1,044.7 m, and
+Lago di Screvarezza at (−17984, 33846), 1,221.1 m, both drawn as lake areas.
 ## `canals.map-test.ts`
 
 `src/sim/map/__tests__/canals.map-test.ts` (issue #21's "the plain canals fall monotonically to the
