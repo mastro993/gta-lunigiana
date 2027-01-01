@@ -30,6 +30,7 @@ import {
   Dead,
   Down,
   Explosion,
+  Frozen,
   Follows,
   Footing,
   Game,
@@ -46,6 +47,7 @@ import {
   Motion,
   Parked,
   Parking,
+  Passenger,
   Pedestrian,
   Person,
   Player,
@@ -142,6 +144,7 @@ export const World = Game.Inspector(
           damage: Game.Query.read(Damage),
           traffic: Game.Query.optional(Traffic),
           stolen: Game.Query.optional(Stolen),
+          frozen: Game.Query.optional(Frozen),
           parked: Game.Query.optional(Parked),
           route: Game.Query.optional(Route),
           pilot: Game.Query.optional(Autopilot),
@@ -159,6 +162,7 @@ export const World = Game.Inspector(
           dead: Game.Query.optional(Dead),
           witness: Game.Query.optional(Witness),
           wet: Game.Query.optional(InWater),
+          passenger: Game.Query.optional(Passenger),
         },
       }),
       player: Game.Query({
@@ -199,6 +203,8 @@ export const World = Game.Inspector(
       damage: data.damage.get(),
       traffic: data.traffic.present,
       stolen: data.stolen.present,
+      /** Stood frozen beyond the player's reach since it last stepped (`Frozen`). */
+      frozen: data.frozen.present,
       /** The parked spot it holds (`Parked`), undefined once entered or for any other vehicle. */
       parked: data.parked.value()?.spot,
       route: data.route.value(),
@@ -218,6 +224,8 @@ export const World = Game.Inspector(
         dead: data.dead.value()?.since,
         witness: data.witness.present,
         wet: data.wet.value(),
+        /** The station it waits at for a train (`Passenger`), or undefined. */
+        passenger: data.passenger.value()?.station,
       }
     }),
     animals: queries.animals.each().map(({ entity, data }) => ({
@@ -341,6 +349,18 @@ export const wear = (amount: number) =>
       },
     ),
   )
+
+/** Drowns every vehicle's engine, as water over its air intake does (`runtime.tick` it). */
+export const drown = Game.Schedule(
+  Game.System(
+    "Test/Drown",
+    { queries: { vehicles: Game.Query({ selection: { damage: Game.Query.write(Damage) } }) } },
+    ({ queries }) => {
+      for (const { data } of queries.vehicles.each())
+        data.damage.update((damage) => ({ ...damage, drowned: true }))
+    },
+  ),
+)
 
 /** Test setup: no other vehicles, trains or pedestrians, the player at `at` on their first footing there, plus the `cast`; from the next half second `PopulateParked` parks cars 90–300 m round the player, as `Populate` brings traffic and people, unless `start` runs `alone`. The railway's service is left as setup made it: with `start`'s `trains`, setup's first trains are gone and no line has another due, so only the cast's trains run until a `SetTrains`. */
 export const stage = (at: PoseValue, cast: Cast = {}) =>

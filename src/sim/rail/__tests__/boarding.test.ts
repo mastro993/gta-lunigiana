@@ -4,6 +4,7 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { settle } from "../../chassis.ts"
+import { UNDAMAGED } from "../../damage.ts"
 import { footZ } from "../../map/ground.ts"
 import { ENTER_GAP } from "../../tuning.ts"
 import {
@@ -101,7 +102,7 @@ test("boarding: the action gets into the nearer of a car and a train's door", ()
       y: d.y - Ops.cos(angle) * d.side * off,
       angle,
     }
-    return { model: "panda" as const, pose, chassis: settle("panda", pose), damage: 0 }
+    return { model: "panda" as const, pose, chassis: settle("panda", pose), damage: UNDAMAGED }
   }
   const train = [{ motion: motion(), model: "atr220" as const }]
   assert.equal(

@@ -3,9 +3,9 @@ import { Ops, Vec2 } from "@typeonce/ritmo-math"
 import { forwardSpeed, moveCar, wallsAlong, carCircles, carRadius } from "../body.ts"
 import { breakThrough, passing } from "../breaches.ts"
 import { overturned, type Rig, rigFor, RIGS, wheelsAt } from "../chassis.ts"
-import { destroyed, NEW_ENGINE, type Wear } from "../damage.ts"
+import { destroyed, engineWear, NEW_ENGINE, type Wear } from "../damage.ts"
 import { BRAKING, brakePedal, driveForce, shiftGear } from "../drivetrain.ts"
-import { type BodyState, type Controls, type Ground, integrate } from "../dynamics.ts"
+import { afloat, type BodyState, type Controls, type Ground, integrate } from "../dynamics.ts"
 import { type HandlingValue, REAL_HANDLING } from "../handling.ts"
 import { groundZ } from "../map/ground.ts"
 import { type Surface, surfaceAt } from "../map/surface.ts"
@@ -14,6 +14,7 @@ import {
   Chassis,
   type ChassisValue,
   Damage,
+  Frozen,
   Game,
   GameClock,
   Handling,
@@ -213,10 +214,10 @@ interface Pedals {
 /**
  * One step of a vehicle of `model` driven with `input`, before the walls: the steering turns toward
  * the keys within the lock for its speed and the grip the weather leaves, the gearbox picks a gear,
- * the engine worn by `wear` drives through it (unless the `water` it stands in is over its intake:
- * it stalls), the throttle against the motion is the brake pedal, and the body moves on its springs
- * and tyres over `ground` (`surface` under each wheel, as wet and snowy as `weather` says), buoyed
- * and dragged by the water; a destroyed one never rights itself. Returns the moved body, the new
+ * the engine worn by `wear` drives through it (a dead one, destroyed or drowned, not at all), the
+ * throttle against the motion is the brake pedal, and the body moves on its springs and tyres over
+ * `ground` (`surface` under each wheel, as wet and snowy as `weather` says), buoyed and dragged by the
+ * `water` it stands in; one with a dead engine never rights itself. Returns the moved body, the new
  * steering angle and gearbox, what the tyres and body did, and the surfaces and their weather.
  */
 export const advance = (
@@ -232,7 +233,7 @@ export const advance = (
   wear: Wear = NEW_ENGINE,
   water?: Controls["water"],
 ) => {
-  // A wreck, burning or a charred shell, does not right itself: it stays where it lies.
+  // A wreck, burning, a charred shell or drowned, does not right itself: it stays where it lies.
   const rig = rigFor(
       model,
       destroyed(wear.damage) && handling.selfRighting === 1
@@ -272,9 +273,7 @@ export const advance = (
     body,
     {
       steer,
-      drive: stalled(spec, chassis, water)
-        ? 0
-        : driveForce(spec, gearbox, speed, input.throttle, step, wear),
+      drive: driveForce(spec, gearbox, speed, input.throttle, step, wear),
       brake: braking ? Math.abs(input.throttle) || 1 : 0,
       handbrake: input.handbrake,
       surfaces,
@@ -287,8 +286,8 @@ export const advance = (
   return { body, steer, gearbox, result, surfaces, grounds }
 }
 
-/** Whether `water` stands over the engine's air intake of a vehicle of `spec` riding at `chassis`: the engine stalls. */
-export const stalled = (
+/** Whether `water` stands over the engine's air intake of a vehicle of `spec` riding at `chassis`: it drowns the engine for good. */
+export const drowns = (
   spec: VehicleSpec,
   chassis: Pick<ChassisValue, "z">,
   water: Controls["water"],
@@ -315,7 +314,8 @@ const waterAround = (
  * the drive walls: a hit keeps the sliding part, bounces a little and costs speed by how hard it
  * was, but a fence or a hedge hit hard enough breaks and lets it through (`breakThrough`). Wall and ground hits are Impact events, sliding tyres Skid events. A vehicle at rest with
  * its pedal up sleeps until something moves it, unless it stands in a river, which buoys it, drags
- * it with its current and stalls its engine once over the air intake. One beyond the player's reach stands frozen (`inReach`).
+ * it with its current and, once over its air intake, drowns its engine for good (hydrolock: `Damage.drowned`), running or
+ * not. One beyond the player's reach stands frozen (`inReach`).
  */
 export const VehiclePhysics = Game.System(
   "Lunigiana/VehiclePhysics",
@@ -328,7 +328,8 @@ export const VehiclePhysics = Game.System(
           chassis: Game.Query.write(Chassis),
           vehicle: Game.Query.read(Vehicle),
           input: Game.Query.read(CarInput),
-          damage: Game.Query.read(Damage),
+          damage: Game.Query.write(Damage),
+          frozen: Game.Query.optional(Frozen),
         },
       }),
       player: playerPose(),
@@ -342,8 +343,9 @@ export const VehiclePhysics = Game.System(
       breaches: Game.System.writeResource(Breaches),
     },
     events: { impact: Game.System.writeEvent(Impact), skid: Game.System.writeEvent(Skid) },
+    commands: Game.System.commands(Game.System.inserts(Frozen), Game.System.removes(Frozen)),
   },
-  ({ queries, resources, events }) => {
+  ({ queries, resources, events, commands }) => {
     const { dt, step } = resources.time.get(),
       handling = resources.handling.get(),
       weather = resources.weather.get()
@@ -355,15 +357,30 @@ export const VehiclePhysics = Game.System(
     for (const { entity, data } of queries.vehicles.each()) {
       const pose = data.pose.get()
       // Frozen beyond the player's reach, where the host keeps no map: it costs nothing and reads nothing.
-      if (!inReach(pose, player)) continue
+      if (!inReach(pose, player)) {
+        if (!data.frozen.present) commands.insert(entity, [Frozen, {}])
+        continue
+      }
       const { model } = data.vehicle.get()
       const spec = RIGS[model].spec
       const input = data.input.get()
       const motion = data.motion.get()
+      // Back in reach after standing frozen, while a river may have risen round it unseen: it floats where a slow rise would have
+      // floated it before its air intake is read.
+      if (data.frozen.present) {
+        commands.remove(entity, Frozen)
+        const was = data.chassis.get()
+        data.chassis.set(afloat(spec, was, waterAround(spec, pose.x, pose.y, was, q)))
+      }
       const chassis = data.chassis.get()
+      // In a river nothing sleeps: the current and the water's rise move it. Water over the air intake drowns the engine for good.
+      const water = waterAround(spec, pose.x, pose.y, chassis, q),
+        damage = data.damage.get()
+      if (!damage.drowned && drowns(spec, chassis, water))
+        data.damage.set({ ...damage, drowned: true })
       // Asleep: a vehicle its brakes hold at rest, that nobody drives off or touched, costs nothing; one lying overturned wakes to
       // right itself when the handling's self-righting is on, unless it is a wreck.
-      const wear = { damage: data.damage.get().amount, seed: entity.id }
+      const wear = engineWear(data.damage.get(), entity.id)
       const still =
         motion.vx === 0 &&
         motion.vy === 0 &&
@@ -371,8 +388,6 @@ export const VehiclePhysics = Game.System(
         chassis.vz === 0 &&
         chassis.pitchRate === 0 &&
         chassis.rollRate === 0
-      // In a river nothing sleeps: the current and the water's rise move it.
-      const water = waterAround(spec, pose.x, pose.y, chassis, q)
       if (
         input.throttle === 0 &&
         still &&

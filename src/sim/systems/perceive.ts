@@ -54,14 +54,22 @@ import {
 const RANK = {
   walk: 0,
   errand: 1,
+  wait: 0,
+  board: 0,
+  alight: 0,
   chat: 1,
   look: 2,
   gather: 3,
   shock: 4,
   flee: 5,
 } as const satisfies Record<Mood, number>
-/** The calm moods: walking, waiting at a shop's door, chatting. */
-const CALM: ReadonlySet<Mood> = new Set(["walk", "errand", "chat"])
+/** The calm moods: walking, waiting at a shop's door, chatting, and a passenger's waiting, boarding and getting off. */
+const CALM: ReadonlySet<Mood> = new Set(["walk", "errand", "chat", "wait", "board", "alight"])
+/**
+ * The calm moods that last until something changes them, not until a step: walking, and a passenger's waiting, boarding and
+ * getting off.
+ */
+export const LASTING: ReadonlySet<Mood> = new Set<Mood>(["walk", "wait", "board", "alight"])
 /** The moods a stimulus or a follow-up sets, which followers copy from their leader. */
 const reacting = (mood: Mood): boolean => !CALM.has(mood)
 
@@ -642,7 +650,7 @@ export const Perceive = Game.System(
     for (const w of walkers) {
       if (w.down || w.dead || w.leader !== undefined) continue
       // A leader walking with a follower fallen goes back to it; anyone else when the mood runs out.
-      if (w.mood.mood === "walk" ? fallen.has(w.id) : step >= w.mood.until) settle(w)
+      if (LASTING.has(w.mood.mood) ? fallen.has(w.id) : step >= w.mood.until) settle(w)
       const strongest = stimuli(w).reduce<Reaction | undefined>(
         (best, r) => (best === undefined || stronger(r, best) ? r : best),
         undefined,

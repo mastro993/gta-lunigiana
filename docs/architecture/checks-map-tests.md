@@ -115,7 +115,9 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
   `src/sim/rail/__tests__/lines.map-test.ts` and `crossings.map-test.ts`: `lines.test.ts`'s and
   `crossings.test.ts`'s checks over every line, its run-outs included, station and level crossing;
   `roads.map-test.ts`: the middle of every traffic step into a box inside its clearance, or the
-  step long.
+  step long; `platforms.map-test.ts`: everyone off a train at any station with a way off reaching
+  the street, clear of every track.
+
 ## Chunks, tunnels, the HUD and the audio
 
 - `src/render/__tests__/chunk-tiles.map-test.ts`: a chunk's base holding its terrain's tiles and
@@ -131,7 +133,7 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
   their checks over every chunk (`trees.map-test.ts` also each kind's share of the trees of each
   mapped forest type of 5,000 trees or more within 2 points of the type's, and, where no type is
   mapped, the beech's share of the woods' trees in each band of height within 10 points of the
-  forest inventory's,
+  forest inventory's and the hop-hornbeam's, the robinia's and the alder's from 200 m up within 5,
   [Tree species are drawn at shares](../map/limits-buildings-water-trees.md#tree-species-are-drawn-at-shares-not-mapped-tree-by-tree)), `rail.map-test.ts`'s every chunk over the box and its
   apron built from the pieces of all the listed tiles, handed in reverse key order, against its
   cut of the whole build of every tile's vectors joined (`chunk-cut.ts`), `rail.test.ts`'s checks over every crossing and

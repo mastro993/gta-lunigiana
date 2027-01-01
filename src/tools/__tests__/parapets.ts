@@ -1,15 +1,18 @@
 // The check parapets.test.ts runs on made-up roads and parapets.map-test.ts on every built map:
-// along every drivable bridge's parapets, a car on the deck meets a wall wherever no road on the
-// deck's level reaches the parapet, and a car on any road meets no parapet in its carriageway.
+// along every drivable bridge's parapets and every mouth link's, a car on the deck or the link meets
+// a wall wherever no road on its level reaches the parapet, and a car on any road meets no parapet
+// in its carriageway.
 import { isDrivable, ONE_LEVEL } from "../../sim/map/kinds.ts"
+import { mouthLinks } from "../mouth-links.ts"
 import { segIndex } from "../spatial-index.ts"
 
-/** A road as shipped: its class, width, whether it is a bridge, and its line. */
+/** A road as shipped: its class, width, whether it is a bridge or in a tunnel, and its line. */
 export interface ShippedRoad {
   readonly id: number
   readonly cls: string
   readonly w: number
   readonly bridge?: boolean
+  readonly tunnel?: boolean
   readonly pts: ReadonlyArray<number>
   readonly z: ReadonlyArray<number>
 }
@@ -32,15 +35,18 @@ const MARGIN = 0.5
 const LEVEL_MARGIN = 0.15
 
 /**
- * Where a parapet of `roads`' drivable bridges fails, read every STEP m along each deck segment's two
- * parapet lines (w/2 + PARAPET off its centreline), `level` a road's surface by its index (the ground
- * model's `roadLevel`):
+ * Where a parapet of `roads`' drivable bridges or mouth links fails, read every STEP m along each
+ * deck's or link's segment's two parapet lines (w/2 + PARAPET off its centreline), `level` a road's
+ * surface by its index (the ground model's `roadLevel`):
  * - an opening, where a car on the deck meets no wall (none, or only one with a level ONE_LEVEL or
- *   more off the deck's top), that no road on the deck's own level reaches (issue #91);
+ *   more off the deck's top), that no road on the deck's own level reaches (issue #91), the link's
+ *   deck and tunnel left out for a link, which runs on into them;
  * - a parapet (a wall with a level) that a car on a drivable road well inside it there meets, its
  *   level within ONE_LEVEL of that road's surface where the wall stands (its point nearest): a
  *   junction on the deck closed, or a road under it walled off (a path is for people on foot, whom
- *   no drive wall stops);
+ *   no drive wall stops), but a deck's mouth link and its tunnel, whose join to the deck's parapet
+ *   is walled whatever they reach (a 7 m tunnel starting 1 m past a 3.4 m deck's end reaches 1.9 m
+ *   back along its sides);
  * - a wall with no level, which stops any car, over a drivable road passing under or over the deck.
  * One line per bridge, at its first failure; empty when every parapet holds where it should and only
  * there.
@@ -68,8 +74,23 @@ export const parapetFaults = (
   const near = segIndex<number>()
   for (let w = 0; 4 * w + 3 < drive.length; w++)
     near.add(drive[4 * w]!, drive[4 * w + 1]!, drive[4 * w + 2]!, drive[4 * w + 3]!, ON, levels[w]!)
+  // Each mouth link's road, by index, and the roads it runs on into, which open none of its parapets;
+  // and each linked deck's links and their tunnels, which walk into none of its walls.
+  const found = mouthLinks(
+      roads.map((r) => ({
+        ...r,
+        pts: r.z.map((_, k) => ({ x: r.pts[2 * k]!, y: r.pts[2 * k + 1]! })),
+      })),
+    ),
+    links = new Map(found.map(({ link, deck, tunnel }) => [link, new Set([deck, tunnel])])),
+    joins = new Map<number, Set<number>>()
+  for (const { link, deck, tunnel } of found)
+    joins.set(deck, new Set([...(joins.get(deck) ?? []), link, tunnel]))
   return roads.flatMap((r, i) => {
-    if (r.bridge !== true || !isDrivable(r.cls)) return []
+    const into = links.get(i),
+      joined = joins.get(i)
+    if ((r.bridge !== true || !isDrivable(r.cls)) && into === undefined) return []
+    const kind = into === undefined ? `${r.cls} bridge` : `${r.cls} mouth link`
     for (let k = 0; k + 1 < r.z.length; k++) {
       const ax = r.pts[2 * k]!,
         ay = r.pts[2 * k + 1]!,
@@ -89,10 +110,14 @@ export const parapetFaults = (
           let reached = false
           const inside: Array<{ readonly id: number; readonly index: number }> = []
           ways.within(x, y, ({ data: { road, index, k: j } }, d2) => {
-            if (road === r && j === k) return
+            if ((road === r && (j === k || into !== undefined)) || into?.has(index) === true) return
             const z = level(index, x, y)
             if (Math.abs(z - top) < ONE_LEVEL + LEVEL_MARGIN) reached = true
-            if (Math.sqrt(d2) < road.w / 2 - MARGIN && isDrivable(road.cls))
+            if (
+              Math.sqrt(d2) < road.w / 2 - MARGIN &&
+              isDrivable(road.cls) &&
+              joined?.has(index) !== true
+            )
               inside.push({ id: road.id, index })
           })
           let closed = false,
@@ -114,9 +139,9 @@ export const parapetFaults = (
             }
           })
           const at = `at (${x.toFixed(1)}, ${y.toFixed(1)}), its deck's top ${top.toFixed(2)} m`
-          if (stops !== undefined) return [`${r.cls} bridge ${r.id}: ${stops}, ${at}`]
+          if (stops !== undefined) return [`${kind} ${r.id}: ${stops}, ${at}`]
           if (!closed && !reached)
-            return [`${r.cls} bridge ${r.id}: open where no road on its level reaches it, ${at}`]
+            return [`${kind} ${r.id}: open where no road on its level reaches it, ${at}`]
         }
     }
     return []

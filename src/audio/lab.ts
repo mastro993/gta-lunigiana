@@ -66,7 +66,7 @@ import { cicadasQuiet } from "./synth/cicadas.ts"
 import { crashQuiet } from "./synth/crash/index.ts"
 import { engineQuiet } from "./synth/engine.ts"
 import { clunkQuiet } from "./synth/impacts.ts"
-import { brakesQuiet, railsQuiet } from "./synth/rail.ts"
+import { brakesQuiet, curveSquealQuiet, railsQuiet } from "./synth/rail.ts"
 import { rainQuiet } from "./synth/rain.ts"
 import { IN_CLOUD, thunderQuiet } from "./synth/thunder.ts"
 import type {
@@ -166,9 +166,11 @@ const sourceOf = (sound: Sound, r: number): Calibration =>
                               ? { db: rollingAt(r), rMin: ROLLING.rMin, quiet: railsQuiet(sound.v) }
                               : sound.kind === "brakes"
                                 ? { ...LEVELS.brakes, quiet: brakesQuiet(sound) }
-                                : sound.kind === "bird" && sound.species === "owl"
-                                  ? OWL
-                                  : LEVELS[sound.kind]
+                                : sound.kind === "curveSqueal"
+                                  ? { ...LEVELS.curveSqueal, quiet: curveSquealQuiet(sound) }
+                                  : sound.kind === "bird" && sound.species === "owl"
+                                    ? OWL
+                                    : LEVELS[sound.kind]
 
 /** The listener's side of the page's controls: the source `r` m away towards `side` (−1 screen-left … 1 screen-right), their cabin and street. */
 interface Where {

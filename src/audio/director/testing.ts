@@ -282,6 +282,7 @@ export const car = (
   damage: 0,
   misfire: false,
   burning: false,
+  drowned: false,
   ...more,
 })
 /** A Panda revving at the redline under full load. */

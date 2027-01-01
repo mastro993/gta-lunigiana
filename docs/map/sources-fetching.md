@@ -22,7 +22,8 @@
   either, and the coast's colours come from neither: the sand's, the sea's and the foam's are
   measured on Regione Toscana's own 2023 and 2024/25 flights (`rt_ofc.5k23`, `rt_ofc.5k24`, CC BY
   4.0), which reach 300 m into Liguria at Marinella, as the woods' are on the 2021 and 2023 ones
-  (`PALETTE` in `src/render/palette.ts`, the oak's tint `OAK` in `src/render/trees.ts`); RFI's
+  (`PALETTE` in `src/render/palette.ts`, the kinds' summer tints `SUMMER_COLOUR` in
+  `src/render/sky/season.ts`); RFI's
   station pages (rfi.it/it/stazioni: Gragnola, Monzone-Monte dei Bianchi-Isolano, Equi Terme), read
   for the tracks in use and that no platform on the line is raised to 55 cm (the platforms' height,
   [The railway in the map](railway.md)).

@@ -85,12 +85,14 @@ moved and smoothed: the tunnels' axes are estimates, the open line there lies 3.
 OSM's vertices at most, and the Galleria del Lupacino, at the line's end, is OSM's drawing moved
 1.6–1.7 m. Pieve San Lorenzo's yard siding 621942965 ends at the loop's switch, 0.9 m off its CTR
 track, and the CTR draws two of the yard's tracks 2 m apart up to its east switch (5875295216), so
-the line jogs 2 m sideways there. The CTR draws curves with a vertex every 12–21 m turning 2–5.5°,
-so the running line has kinks a train's cars feel (193 m over 20 m chords at (−1253, 2271)). The CTR
-is from 2019: Monzone's and Equi Terme's old sidings may since have been lifted. The Via Castel
-dell'Aquila track-2 crossing slides 1.60 m of a 3.26 m road segment, 0.03 m inside the half-segment
-guard, so an OSM edit there can stop the build. Where a road runs beside the line above it (Via
-Riolo), the rail bed leaves the road's ribbon up to 0.8 m over the terrain at its edge.
+the line jogs 2 m sideways there, and short pieces between two switches in a yard keep their
+corners. So does a line where it changes track at a switch: 9.1° at Vezzano Ligure's west throat
+(−19650, −4234) and 7.1° at Villafranca-Bagnone's south one (−14537, 14478). Elsewhere no vertex
+turns more than 5.5° (`rail.map-test.ts`). The CTR is from 2019: Monzone's and Equi Terme's old
+sidings may since have been lifted. The Via Castel dell'Aquila track-2 crossing slides 1.60 m of a
+3.26 m road segment, 0.03 m inside the half-segment guard, so an OSM edit there can stop the build.
+Where a road runs beside the line above it (Via Riolo), the rail bed leaves the road's ribbon up to
+0.8 m over the terrain at its edge.
 
 ## The 4 m grid holds one level where a road runs beside the line below it
 
@@ -124,10 +126,13 @@ within 0.24 m of it at p90. The 4 m terrain under a platform is not shaped to it
 there has to be the platform itself. Gragnola's trains call along the walkway between its tracks
 (RFI's step-free access reaches only track 1). A station has one side, its biggest platform's:
 Monzone's smaller one across the line counts towards its extent, not its side. The strip the CTR
-maps as a platform north of Pieve San Lorenzo's line (`23D15 AGE#252`, 381 m²) is a walkway on the
-map, as no edge of it comes within 2.2 m of a track (2.45 m off): bare ground on the 2010
-orthophoto, a path, three low structures and a cabinet on 2023's, so nobody waits there and no
-yellow line is drawn, though the CTR codes it a platform.
+maps as a platform north of Pieve San Lorenzo's line (`23D15 AGE#252`) is a walkway on the map, as
+no edge of it comes within 2.2 m of a track (2.44 m off): bare ground on the 2010 orthophoto, a
+path, three low structures and a cabinet on 2023's, so nobody waits there and no yellow line is
+drawn, though the CTR codes it a platform. An island platform's subway has no stairs its passengers
+take, so nobody waits at 15 of the 39 station entries (one for each line calling): Aulla Lunigiana,
+Santo Stefano di Magra, Vezzano Ligure and Sarzana ([Who waits, and
+where](../gameplay/trains-passengers.md#who-waits-and-where)).
 
 ## A narrowed verge holds along its whole road
 
@@ -194,9 +199,7 @@ the highest drawn ribbon a wheel can sit metres low (a residential lane over the
 near (4188, 1477)). Tyre marks lie on the highest ribbon within 3 m over the wheel (`drawnZ`), so
 one in a tunnel stays on its floor, not on the hill above. A road's centre and edge lines read its
 own ribbon alone, so at a junction another road's ribbon standing higher covers them, at a small
-share of the lines' points ([architecture.md](../architecture/render-roads.md#roads-at-grade)). A bridge that runs
-into a tunnel through a stub of at-grade road over a river bank (the 3.4 m bridge at Gragnola, OSM
-140780476) has no wall on the stub's sides, so a car can drive off it into the river.
+share of the lines' points ([architecture.md](../architecture/render-roads.md#roads-at-grade)).
 
 ## Paths and steps follow the terrain
 

@@ -24,10 +24,11 @@ Input (horn) ──────────────────────�
 
 ### Simulation events
 
-1. **Simulation events** (`src/sim/schema.ts`). Nine events carry moments; only `Impact`, `Honk`
-   and `Whistle` leave a trace in the world's state: the damage an impact does (`CrashDamage`,
-   [gameplay.md](../gameplay/damage.md#damage)), and the moods both set in the people and animals around
-   (`Perceive`, `Startle`, `Animals`, [gameplay.md](../gameplay/people.md#reactions)):
+1. **Simulation events** (`src/sim/schema.ts`). Nine events carry moments the hosts read (a tenth,
+   `DoorsOpen`, only the sim reads: the passengers stepping off a train, [gameplay.md](../gameplay/trains-passengers.md#getting-off));
+   only `Impact`, `Honk` and `Whistle` of the nine leave a trace in the world's state: the damage an
+   impact does (`CrashDamage`, [gameplay.md](../gameplay/damage.md#damage)), and the moods both set in
+   the people and animals around (`Perceive`, `Startle`, `Animals`, [gameplay.md](../gameplay/people.md#reactions)):
    - `Impact` (`hit`, `x`, `y`, `speed`, `mass`, `car`, `other?`, `face?`, `fatal?`, `broke?`): a vehicle
      hit something this step, with the mass behind it in tonnes (the vehicle's, or the reduced
      mass of two).
@@ -63,7 +64,7 @@ Input (horn) ──────────────────────�
      spinning), on `surface`, `snow` 0…1 how snow-covered the ground is there. The audio ignores
      `snow`; the render lays tyre marks and smoke from it too (slush ruts and white spray on snow).
    - `Honk` (`car`, `model`, `x`, `y`): `TrafficAI` emits it once per stuck episode, when a driver
-     has been held up for `HONK_STEPS` (1.5 s; see [gameplay.md](../gameplay/traffic.md)).
+     has been held up for `HONK_STEPS` (1.5 s; see [Honking](../gameplay/traffic-stuck.md#honking)).
    - `AirBrake` (`car`, `x`, `y`): `TrafficAI` emits it when a bus comes to stand at a bus stop and
      its brakes vent their air ([gameplay.md](../gameplay/traffic.md)).
    - `MeleeSound` (`kind`, `heavy`, `x`, `y`, `z`): `Melee` (`src/sim/systems/melee.ts`) emits it on
@@ -102,7 +103,7 @@ Input (horn) ──────────────────────�
      in, and the view's yaw as the host last drew it (the `DrawnView` service, which `main.ts`
      provides: the camera's swing through the quarter turns and after the car), which the stereo
      image turns with;
-   - `vehicles`: every vehicle that runs (AI traffic, or the player's car, unless destroyed), moves
+   - `vehicles`: every vehicle that runs (AI traffic, or the player's car, unless a wreck: destroyed or its engine drowned), moves
      (faster than 0.01 m/s, spinning, or its body rising, falling, pitching or rolling faster than
      0.01 m/s or rad/s, so a car rolling over on the spot is heard) or burns (destroyed, its
      `Damage` at 1, and not yet blown up: `burning` in `src/sim/damage.ts`), however still it lies.
@@ -113,8 +114,8 @@ Input (horn) ──────────────────────�
      revs, load and misfire as the sim's drivetrain turns them (`engineRevs` from the `Chassis` gear
      and shift, the forward speed, the `CarInput` throttle, the `Time` step and the engine's wear:
      what is heard is what pushes the car; the load is the pedal's share, the misfire the 0.25 s
-     windows in which a badly damaged engine gives no drive, and a destroyed engine has no revs at
-     all), whether its wheels are down (not overturned, as `chassis.ts` has it, and its centre of
+     windows in which a badly damaged engine gives no drive, and a dead engine, destroyed or
+     drowned, has no revs at all), whether its wheels are down (not overturned, as `chassis.ts` has it, and its centre of
      mass less than 0.3 m above where it sits at rest over the ground under it), whether its body is
      down (`hullDown`: a corner of its box at or under the ground, as the physics's hull contacts
      take it: on its roof, side or belly, never on the bump stops alone), and its skid: of the
@@ -204,7 +205,7 @@ Input (horn) ──────────────────────�
    - plays one-shots at once (with their echoes; the direct sound of a crash at most 8 dB over
      gain 1, of an explosion 10, of a thunder or a train's honk 2, `MOST_DB`), and keeps the
      loudest offered continuous voices of each kind up to its cap (`frame.ts`), the own horn,
-     the siren, a train cab's horn and a train's squeal at most 2 dB over gain 1, the squeal's
+     the siren, a train cab's horn and a curve's squeal at most 2 dB over gain 1, the squeal's
      own fade counted (`MOST_DB` too);
    - re-measures a few stale obstacle paths (`occluder.ts`), tells the speaker which reverb rings
      (`bore`: the street's, the bore's or a mix) and flushes it.
@@ -254,7 +255,7 @@ The events are transient, and the audio host never writes the world.
 **The director's memory**, all of it per entity and pruned:
 - vehicles: the listener's car or train and the running vehicles of the last frame (to hear
   getting in, getting out and the starter), the horn key's last state (the siren toggles on a press), engines
-  still cranking, sirens on (off once the car is destroyed), each car's last crash or clunk (to
+  still cranking, sirens on (off once the car is wrecked), each car's last crash or clunk (to
   merge one hit's steps), the cars scraping, with what they scrape along (and a new wall met but
   not yet switched to), and each car's last skid, held 0.05 s (a frame with no sim step in it, as
   on a 120 Hz display, reports none, and the squeal would flutter). Each entry ends when its time

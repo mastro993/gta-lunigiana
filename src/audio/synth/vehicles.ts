@@ -12,7 +12,7 @@ import { explosion } from "./explosion.ts"
 import { fire } from "./fire.ts"
 import { beeper, honk, horn, siren, trainHonk, trainHorn } from "./horns.ts"
 import { airBrake, clunk, door, ignition, thud } from "./impacts.ts"
-import { brakes, rails } from "./rail.ts"
+import { brakes, curveSqueal, rails } from "./rail.ts"
 import { scrape } from "./scrape.ts"
 import { tyres } from "./tyres.ts"
 
@@ -27,6 +27,7 @@ export const VEHICLE_VOICES = {
   fire,
   rails,
   brakes,
+  curveSqueal,
   trainHorn,
 } satisfies Pick<
   Voices,
@@ -39,6 +40,7 @@ export const VEHICLE_VOICES = {
   | "fire"
   | "rails"
   | "brakes"
+  | "curveSqueal"
   | "trainHorn"
 >
 

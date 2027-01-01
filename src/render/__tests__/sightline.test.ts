@@ -83,7 +83,7 @@ test("the player at the spawn, in the street, is not hidden", () => {
 })
 
 /**
- * The first living broadleaf near the spawn with a broad, low crown (12 m tall at most, 3.5 m across or more) whose spot
+ * The first living chestnut near the spawn with a broad, low crown (12 m tall at most, 3.5 m across or more) whose spot
  * `fits`: from its trunk, 1.5 m up (a head under the crown), the home camera's line, 30° up, climbs through the crown. As
  * `inCrown` takes it: (x, y, size, seed).
  */
@@ -96,7 +96,7 @@ const chestnut = (fits: (x: number, y: number) => boolean = () => true) => {
   const tree = near.find(([x, y, size, seed]) => {
     if (heightOf(size) > 12 || crownOf(size) < 3.5) return false
     const { kind, snag } = siteAt(x, y, seed)
-    return kind === "broadleaf" && !snag && fits(x, y)
+    return kind === "chestnut" && !snag && fits(x, y)
   })
   if (tree === undefined) throw new Error("no such chestnut near the spawn")
   return tree

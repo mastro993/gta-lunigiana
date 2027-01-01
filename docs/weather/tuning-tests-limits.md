@@ -16,8 +16,8 @@ Where each part of the weather is set:
 | `src/sim/sky/readout.ts` | the readout's thresholds |
 | `src/sim/tyres.ts`, `src/sim/handling.ts` | wet and snow grip (`WET`, `SNOW`), the `weatherGrip` knob and its presets |
 | `src/render/sky/` | the look: `light.ts` (dimming, lamps, night), `post.ts` (fog, grades), `surface.ts` (snow, `CANOPY_SNOW`, wet, clouds, the wind in the crowns: `SWAY`, `LEAN`, `GUST_TURNS`, `GUST_FRONT`, `BENDS`), `precipitation.ts`, `lightning.ts`, `lamps.ts`, `night-lights.ts` |
-| `src/sim/sky/leaves.ts`, `src/render/sky/season.ts`, `src/render/trees.ts`, `src/render/tree-models.ts`, `src/render/palette.ts` | the woods' leaves: `LEAF_OUT`, `LAG`, `FALL`, `COLOURING`, `FLOWERING`, `DRAW`, `ASPECT`; `FRESH`, `TURNING`, `BLOSSOM`; `MARCESCENT`, `CHESTNUT`; each model's bare tree; `bareCrown`, `oakDead`, `litter`, the autumn colours, `blossom` |
-| `src/sim/water/flow.ts`, `src/render/tree-species.ts`, `src/render/sky/season.ts`, `src/render/palette.ts` | the drought and the snow's weight: `DROUGHT` and its window (`DRY_WINDOW`); `LOW`, `SOUTH`, `SHELTERED`; `HEAVY`; `drought` |
+| `src/sim/sky/leaves.ts`, `src/render/sky/season.ts`, `src/render/trees.ts`, `src/render/tree-models.ts`, `src/render/palette.ts` | the woods' leaves: `LEAF_OUT`, `LAG`, `FALL`, `AUTUMN_LAG`, `COLOURING`, `FLOWERING`, `DRAW`, `ASPECT`; `FRESH`, `TURNING`, `BLOSSOM`, each kind's `SUMMER_COLOUR` and `AUTUMN`; `MARCESCENT`; each model's bare tree and the kinds drawn on the chestnut's (`VARIANTS`); `bareCrown`, `oakDead`, `litter`, the autumn colours, `blossom`, `robiniaBlossom`; the evergreen holm oak's `holmOak` |
+| `src/sim/water/flow.ts`, `src/render/tree-species.ts`, `src/render/sky/season.ts`, `src/render/palette.ts` | the drought and the snow's weight: `DROUGHT` and its window (`DRY_WINDOW`); `LOW`, `SOUTH`, `SHELTERED` (the olive's and the holm oak's wherever they stand); `HEAVY`; `drought` |
 | `src/render/ambient-life/` | the ambient life: the falling leaves (`leaves.ts`: how many a tree gives off, `RATE`; the gusts' share, `GUST`; how a leaf falls and lies, `FALL`; its size, `SIZE`; how its landing is found, `MARCH`) and the fireflies (`fireflies.ts`: their season, `SEASON`; their hours, `HOURS`; their weather, `NIGHT`; their flash, `FLASH`; their flight, `FLIGHT`; their light, `LIGHT`) |
 | `src/render/tree-shape.ts`, `src/render/trees.ts`, `src/render/tree-models.ts` | the site shapes: `STEEP`, `HIGH`, `CREST`, `FLATTEN`, `DOWNWIND`, `EDGE`; the most a tree leans (`LEAN` in `trees.ts`); how far a model's trunk runs under its crown (`DEPTH`) |
 | `src/audio/director/sky.ts` | how the time of day and the weather move the sounds |
@@ -92,10 +92,12 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   `src/sim/map/__tests__/ground-model.test.ts` and
   `src/render/__tests__/terrain.test.ts` (`facingAt` the terrain mesh's own faces, level on roads;
   the litter out of leaf at each cell's phase height), `src/sim/sky/__tests__/leaves.test.ts` (each
-  front's days by height against MeteoSwiss's fits, the draw, the share of a wood in leaf, the
-  turn of the year and the leap year), `src/render/sky/__tests__/season.test.ts` (the tree and floor
-  shaders' season against a mirror of their GLSL: in leaf as the sight lines have it every day at
-  every height, the fresh green, the autumn colours face by face, the blossom, the oak's dead
+  front's days by height against MeteoSwiss's fits, each kind's lags, the robinia's flowering, the
+  draw, the share of a wood in leaf, the turn of the year and the leap year),
+  `src/render/sky/__tests__/season.test.ts` (the tree and floor shaders' season against a mirror of
+  their GLSL: in leaf as the sight lines have it every day at every height, each kind's summer
+  colour, the fresh green, the autumn colours face by face, the hop-hornbeam's 13 days later and
+  the alder's green, the chestnut's and the robinia's blossom, the oak's dead
   leaves, the tint, the floor, the drought by exposure and the evergreens' bow under heavy snow;
   `surface.test.ts` a crown's snow on a south face and a north one as the ground's),
   `tree-species.test.ts` (each tree's phase height and face from its 20 m square; the site shapes'
@@ -150,19 +152,21 @@ station's](climate.md#plausible-weather-not-a-stations)).
 
 ### The woods
 
-- **The woods' leaves**: the broadleaf greens on the chestnut's date though its hop-hornbeam greens
-  with the beech, the beech may green up to 6 days late at its own heights (the model's spring there
+- **The woods' leaves**: the rest of the broadleaf (ash, cherry, maple, hazel) greens on the
+  chestnut's date, a design value, and shows no flowers; the hop-hornbeam's 13 days' later autumn rests on
+  six trees in one year, and the alder's fall on no network (it falls with the rest, green); the
+  beech may green up to 6 days late at its own heights (the model's spring there
   runs about 1 °C warmer than the Swiss stations'), and every year is the normals' (years vary by
   about 7 days in spring and 9 in autumn). Each tree's leaves come and go on one day, the whole crown
   at once; the colouring and the blossom go face by face. The fresh, autumn, blossom, bare and dead
-  crowns' colours are design values. The colouring hangs 23 days off the leaf fall, so it comes
+  crowns' colours and the robinia's flowers are design values. The colouring hangs 23 days off the leaf fall, so it comes
   about 7 days after the beech's fit at every height (inside its stations' 9.1-day spread) and with
-  the chestnut's on average. The wood floor's litter follows the wood's middle tree (no draw), a cell
+  the chestnut's on average. The wood floor's litter follows the chestnut's middle tree (no draw) in every wood, a cell
   at a time, at its own cell's facing: on a broken slope most cells within a day and a half of the trees
-  over it. The sound reads the broadleaf's day at the ears' height, not each kind's (a beech wood's
+  over it. The sound reads the chestnut's day at the ears' height, not each kind's (a beech wood's
   rustle goes and comes with the chestnut's), and counts as evergreen only the conifers of the
-  conifer and mixed woods: a broadleaf wood's few conifers and pines (3–10%) and its oaks' dead
-  leaves fall quiet with it.
+  conifer and mixed woods: a broadleaf wood's few conifers and pines (3–10%), a holm-oak wood's holm
+  oaks and its oaks' dead leaves fall quiet with it.
 - **Snow on the crowns** takes the face of the tree's 20 m square, the ground under it the face of
   its own triangle, so on a broken slope a crown's edge can stand a few metres off its floor's; an
   olive takes the level line. The bow reads the line at the tree's base without the edge's ragged
