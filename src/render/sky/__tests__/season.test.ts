@@ -30,10 +30,10 @@ import {
   SEASON_UNIFORMS,
   seasonCode,
   TREE_BLOSSOM,
-  TREE_BLOSSOM_PARS,
   TREE_SEASON_COLOUR,
   TREE_SEASON_PARS,
   TREE_SEASON_SHAPE,
+  TREE_VARYINGS,
   treeValues,
 } from "../season.ts"
 import { patchShader, VARIANTS } from "../surface.ts"
@@ -146,7 +146,7 @@ const LINES = {
     "}",
     "#endif",
   ],
-  blossomPars: ["flat varying vec3 vBlossom;"],
+  varyings: ["varying float vCanopy;", "varying float vTreeNorth;", "flat varying vec3 vBlossom;"],
   blossom: [
     "#ifdef WEATHER_TREE",
     "if (vBlossom.r > 0.0) {",
@@ -420,7 +420,7 @@ test("the GLSL holds verbatim, but for the numbers `mirror` reads out of it, the
     [TREE_SEASON_PARS, LINES.treePars],
     [TREE_SEASON_SHAPE, LINES.treeShape],
     [TREE_SEASON_COLOUR, LINES.treeColour],
-    [TREE_BLOSSOM_PARS, LINES.blossomPars],
+    [TREE_VARYINGS, LINES.varyings],
     [TREE_BLOSSOM, LINES.blossom],
     [FLOOR_SEASON_PARS, LINES.floorPars],
     [FLOOR_SEASON, LINES.floor],

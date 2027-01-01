@@ -233,8 +233,13 @@ export const TREE_SEASON_SHAPE = /* glsl */ `
  */
 const TASSEL = { cell: [0.25, 0.3125], share: [0.5, 0.85] } as const
 
-/** GLSL both stages of the drawn tree declare: the colour of the flowers its face wears today, black for none. */
-export const TREE_BLOSSOM_PARS = /* glsl */ `
+/**
+ * GLSL both stages of the drawn tree declare, what its fragments need of it: whether they hold snow (`canopy`), its ground's
+ * north (`treeNorth`) and the colour of the flowers its face wears today, black for none.
+ */
+export const TREE_VARYINGS = /* glsl */ `
+varying float vCanopy;
+varying float vTreeNorth;
 flat varying vec3 vBlossom;
 `
 
