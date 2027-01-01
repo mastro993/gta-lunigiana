@@ -29,7 +29,7 @@
     second: white-grey burnt rubber on asphalt and stone, tan dust on gravel and dirt, dark brown
     on leaves, a pale spray on sand (`sand`, the thickest: 3 puffs a second per m/s of slip, dirt
     2.5), hardly any on grass, turning to white spray with the snow (`Skid.snow`), and none from
-    a wheel under water (a river's, a lake's or the sea's: `waterAt` at its contact point, in
+    a wheel under water (a river's, a lake's or the sea's: `waterOver` at its contact point, in
     `DrawEffects`), which still leaves its mark, since a Panda bogged in the surf off Marinella,
     spinning its wheels on the sand under the sea, threw up a dry sand plume out of the water. A
     puff swells, rises, drifts and thins away over 1–2 s; when all 256 are in the air, the puffs owed
@@ -38,7 +38,7 @@
   - Trails (`src/render/trails.ts`, Weather detail; [weather.md](../weather/look.md#what-it-looks-like)):
     each frame `DrawEffects` hands it every vehicle within the view's reach of the player that
     moves and stands on its wheels, with the ground under each wheel (`underfoot` over `airAt` and
-    `snowAspect`, the grip's `groundAt`, `surfaceAt` and `waterAt`, and `groundZ`). A vehicle whose
+    `snowAspect`, the grip's `groundAt`, `surfaceAt` and `waterOver`, and `groundZ`). A vehicle whose
     wheels' level (`wheelsAt`) stands over the ground under its middle by more than its springs' sag,
     where a wheel there would carry no load, is in the air: it leaves nothing, and its tracks end
     there. From Low, a wheel on ground with at least
@@ -77,7 +77,7 @@
     3 rounds of 5 s each.
   - Wakes (`src/render/wakes.ts`, no switch; [water.md](../water/look.md#wakes-and-splashes)): each
     frame `DrawEffects` hands it every vehicle within the view's reach with the water over its wheels'
-    ground (`waterAt`, as the physics takes it) and everyone swimming there (`InWater`, `waterUnder`).
+    ground (`waterOver`, as the physics takes it) and everyone swimming there (`InWater`, `waterUnder`).
     A body lays two flecks of its arms and one of churn for each 0.25 m plus a quarter of its width it
     goes through the water, whatever the frame rate, in a pool of 640 flat squares in the smoke's
     program, at the marks' order, pulled towards the camera in depth farther than the water's own

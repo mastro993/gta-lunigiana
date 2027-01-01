@@ -9,6 +9,7 @@ import { PlayerView, setup, update } from "../../sim/index.ts"
 import { parkedCar } from "../../sim/spawning.ts"
 import { press } from "../../sim/testing-controls.ts"
 import { door, flood, stage, World } from "../../sim/testing.ts"
+import { waterUnder } from "../../sim/water/rivers.ts"
 import { render } from "../index.ts"
 import { drawing } from "./drawing.ts"
 
@@ -47,13 +48,19 @@ test("DrawEffects trails no wake behind the player wading across a river at its 
   assert.ok(waded > 60, `${waded} steps in the water`)
 })
 
-// Lago Fario's west shore: a level run into still water, deep enough to float a car within a length of it.
+/** A level run of 31 m east into Lago Fario, still water deep enough to float a car within a length of its west shore, which is found by walking to it. */
+const lakeRun = () => {
+  for (let x = -4420; x < -4320; x += 0.5)
+    if (waterUnder(x, 5030, MEAN) !== undefined) return { x: x - 31, y: 5030, angle: 0, shore: x }
+  return assert.fail("no lake there")
+}
+
 test("DrawEffects raises one splash where a car the player drives goes into a lake, and a wake behind it", () => {
-  const shore = { x: -4375, y: 5030, angle: 0 },
-    cars = [parkedCar("panda", 0xb8312b, shore)],
+  const { shore, ...start } = lakeRun(),
+    cars = [parkedCar("panda", 0xb8312b, start)],
     { runtime, effects } = drawing(1, [...press(0, "action"), { frame: 60, press: ["up"] }]),
     [foam, drops] = effects.wakes.meshes
-  assert.ok(runtime.tick(setup).ok && runtime.tick(stage(door(shore), { cars })).ok)
+  assert.ok(runtime.tick(setup).ok && runtime.tick(stage(door(start), { cars })).ok)
   assert.ok(runtime.tick(flood(MEAN)).ok)
   const splashes: Array<{ readonly x: number; readonly speed: number }> = []
   let flying = 0,
@@ -64,10 +71,10 @@ test("DrawEffects raises one splash where a car the player drives goes into a la
     if (drops.count > flying) splashes.push({ x: pose.x, speed: Ops.hypot(velocity.x, velocity.y) })
     flying = drops.count
     if (flying === 0) most = Math.max(most, foam.count)
-    if (splashes.length === 0) assert.equal(foam.count, 0, "dry land")
+    if (pose.x < shore - 3) assert.equal(foam.count, 0, "dry land")
   }
   assert.equal(splashes.length, 1, JSON.stringify(splashes))
   assert.ok(splashes[0]!.speed > 8, `in at ${splashes[0]!.speed.toFixed(1)} m/s`)
-  assert.ok(splashes[0]!.x > shore.x + 20 && splashes[0]!.x < shore.x + 45, "by the shore")
+  assert.ok(Math.abs(splashes[0]!.x - shore) < 6, "by the shore")
   assert.ok(most > 5, `${most} flecks behind it`)
 })

@@ -43,10 +43,12 @@ const ARMS = { spread: 0.34, fastest: 1.4, life: [2.2, 3.2], wide: 0.22 } as con
 /** The churned water down the middle: flecks within `across` of the body's half width, `wide` of its width. */
 const CHURN = { across: 0.6, life: [0.8, 1.5], wide: 0.2 } as const
 /**
- * A splash: thrown by a vehicle entering the water over `from` m/s, the most of it from `full`, by one that has been out of it
- * for `dry` s, so one rocking on the surface throws no second. `ring` flecks run outward; `drops` fly.
+ * A splash: thrown by a vehicle entering water `deep` m over its wheels' ground or more, past any on a paved road (0.26 m at the
+ * mean flow), at over `from` m/s, the most of it from `full`, by one that has been out of it for `dry` s, so one rocking on the
+ * surface throws no second. `ring` flecks run outward; `drops` fly.
  */
 const SPLASH = {
+  deep: 0.3,
   from: 4,
   full: 12,
   dry: 1,
@@ -107,10 +109,10 @@ export interface Mover {
   readonly width: number
 }
 
-/** What is kept of a body from frame to frame: what it owes of its next flecks (0 to 1), whether it was in the water, since when it has been out of it, and when it was last fed (sim s). */
+/** What is kept of a body from frame to frame: what it owes of its next flecks (0 to 1), whether it was in water deep enough to splash into, since when it has been out of it, and when it was last fed (sim s). */
 interface Wet {
   owed: number
-  wet: boolean
+  deep: boolean
   since: number
   seen: number
 }
@@ -135,18 +137,15 @@ export class Wakes {
 
   /** A vehicle over `dt` s up to sim time `now` (s), in `water` over its wheels' ground (undefined: none there). */
   vehicle(body: Mover, water: WaterHere | undefined, now: number, dt: number): void {
-    const sunk = water !== undefined && water.depth >= AXLE,
-      was = this.body(body.id, sunk, now)
-    if (!sunk) {
-      if (was.wet) was.since = now
-      was.wet = false
-      return
+    const deep = water !== undefined && water.depth >= SPLASH.deep,
+      was = this.body(body.id, deep, now)
+    if (deep && !was.deep && now - was.since >= SPLASH.dry) {
+      const speed = Math.hypot(body.vx - water.vx, body.vy - water.vy, body.vz)
+      if (speed > SPLASH.from) this.splash(body, water, speed, now)
     }
-    const speed = Math.hypot(body.vx - water.vx, body.vy - water.vy, body.vz)
-    if (!was.wet && now - was.since >= SPLASH.dry && speed > SPLASH.from)
-      this.splash(body, water, speed, now)
-    was.wet = true
-    this.trail(body, water, was, now, dt)
+    if (!deep && was.deep) was.since = now
+    was.deep = deep
+    if (water !== undefined && water.depth >= AXLE) this.trail(body, water, was, now, dt)
   }
 
   /** A swimmer over `dt` s up to sim time `now` (s), in `water`. */
@@ -184,11 +183,11 @@ export class Wakes {
     this.foam.upload()
   }
 
-  /** What is kept of body `id`, fed at `now`: one first seen `wet` did not enter the water here, one first seen dry may enter it at once. */
-  private body(id: number, wet: boolean, now: number): Wet {
+  /** What is kept of body `id`, fed at `now`: one first seen in `deep` water did not enter it here, one first seen out of it may enter it at once. */
+  private body(id: number, deep: boolean, now: number): Wet {
     let kept = this.bodies.get(id)
     if (kept === undefined)
-      this.bodies.set(id, (kept = { owed: 0, wet, since: -Infinity, seen: now }))
+      this.bodies.set(id, (kept = { owed: 0, deep, since: -Infinity, seen: now }))
     kept.seen = now
     return kept
   }

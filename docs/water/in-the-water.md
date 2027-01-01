@@ -79,9 +79,9 @@ witness in the water never stays by a body: it runs
 
 ## Vehicles in the water
 
-A vehicle standing in a river (`waterAround`, the water over the ground its wheels stand on; none in
-a road tunnel's bore, whatever runs over the hill) is
-buoyed and dragged by it in its body's own physics (`integrate`, `src/sim/dynamics.ts`), each
+A vehicle standing in a river (`waterAround`, the water over the ground its wheels stand on; none
+for one over 2 m under the terrain, in a road tunnel's bore, whatever runs on the hill: `waterOver`)
+is buoyed and dragged by it in its body's own physics (`integrate`, `src/sim/dynamics.ts`), each
 quarter of its underbody by the water over that quarter:
 
 - **Buoyancy**: half the body box under the water buoys it (`SEALED`, the air its cabin holds).

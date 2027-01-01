@@ -7,11 +7,13 @@ import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import { wheelsAt } from "../chassis.ts"
 import { Game, PlayerInput, makeRuntime, SetClock, setup, update } from "../index.ts"
-import { groundZ } from "../map/ground.ts"
+import { groundZ, roadLevel } from "../map/ground.ts"
+import { graph, MAP } from "../map/index.ts"
+import { alongLane, edgeIndex, laneOf, lanePoint, roadOf } from "../route.ts"
 import { scripted } from "../testing-controls.ts"
 import { flood, rolling, stage, start } from "../testing.ts"
 import { VEHICLES } from "../vehicles.ts"
-import { waterAt } from "../water/rivers.ts"
+import { waterAt, waterOver } from "../water/rivers.ts"
 import { MEAN, SPATE } from "./flows.ts"
 import { SWIM, swimCast } from "./lucido.ts"
 
@@ -35,16 +37,39 @@ test("determinism: swimming, wading and a car afloat in a spate replay bit for b
   assert.deepEqual(result, { ok: true, frames: 600 })
 })
 
-// Regression: the two bores of the A15's Punta Monte tunnel pass under a stream, which floated the cars in them
-// off the floor, drowned their engines and threw them over the hill.
+/**
+ * The two bores of the A15's Punta Monte tunnel, each where a stream runs over it: on the tunnel road nearest a rough point of
+ * either bore, the point nearest it with water over the floor, heading the way the traffic does.
+ */
+const underStream = () => {
+  const bored = edgeIndex(
+    graph.trafficEdges.filter((e) => MAP.roads[graph.edgeRoad(e)]!.tunnel === true),
+  )
+  return [
+    { x: -20950, y: 27540 },
+    { x: -20975, y: 27550 },
+  ].map((rough) => {
+    const edge = bored.nearest(rough.x, rough.y),
+      lane = laneOf(edge, true),
+      near = alongLane(lane, rough.x, rough.y)
+    for (let off = 0; off < 60; off++)
+      for (const s of [near - off, near + off]) {
+        const { x, y } = lanePoint(lane, s, 0),
+          level = roadLevel(graph.edgeRoad(edge), x, y)
+        if (level !== undefined && waterAt(x, y, level + 3, MEAN) !== undefined)
+          return { edge, x, y, level, angle: Ops.atan2(lane.dy, lane.dx) }
+      }
+    return assert.fail("no stream over the bore")
+  })
+}
+
+// Regression: the stream floated the cars in the bores off the floor, drowned their engines and threw them over the hill.
 test("a car driving through a motorway tunnel under a stream stays dry on its floor", () => {
-  for (const { x, y, angle, level } of [
-    { x: -20952.3, y: 27542, angle: 0.97, level: 502 },
-    { x: -20972.9, y: 27550.6, angle: -2.15, level: 501 },
-  ]) {
+  const bores = underStream()
+  assert.notEqual(roadOf(bores[0]!.edge), roadOf(bores[1]!.edge), "a bore each way")
+  for (const { x, y, angle, level } of bores) {
     const floor = groundZ(x, y, level)
-    assert.ok(waterAt(x, y, floor + 3, MEAN) !== undefined, "the stream runs over the bore")
-    assert.equal(waterAt(x, y, floor, MEAN), undefined)
+    assert.equal(waterOver(x, y, floor, MEAN), undefined)
     const from = { x: x - Ops.cos(angle) * 30, y: y - Ops.sin(angle) * 30, angle },
       car = rolling("panda", from, 22, 0.5, 0, groundZ(from.x, from.y, level)),
       game = start([], [{ x: x - 12, y: y - 60, angle: 0 }, { cars: [car] }], { alone: true })

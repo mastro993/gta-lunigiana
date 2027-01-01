@@ -177,7 +177,7 @@ const splashes = (
   return times
 }
 
-test("a vehicle going into the water at 8 m/s throws up one splash where it enters: none at walking pace, in a puddle or first seen afloat", () => {
+test("a vehicle going into the water at 8 m/s throws up one splash where it enters: none at walking pace, through a ford or first seen afloat", () => {
   const land = { speed: 8, seconds: 0.5 }
   const once = splashes([land, { speed: 8, water: lake(), seconds: 3 }])
   assert.equal(once.length, 1)
@@ -191,9 +191,18 @@ test("a vehicle going into the water at 8 m/s throws up one splash where it ente
     "slowly",
   )
   assert.deepEqual(
-    splashes([land, { speed: 8, water: lake(0, 0, 0.1), seconds: 1 }]),
+    splashes([land, { speed: 8, water: lake(0, 0, 0.26), seconds: 1 }]),
     [],
-    "a wet ford",
+    "the deepest water on a paved road",
+  )
+  assert.equal(
+    splashes([
+      land,
+      { speed: 8, water: lake(0, 0, 0.2), seconds: 0.5 },
+      { speed: 8, water: lake(), seconds: 1 },
+    ]).length,
+    1,
+    "down a shelving shore",
   )
   assert.deepEqual(splashes([{ speed: 8, water: lake(), seconds: 1 }]), [], "already in it")
   assert.equal(

@@ -46,7 +46,7 @@ import { snowyUnderfoot, underfoot } from "../sim/sky/underfoot.ts"
 import { VEHICLES } from "../sim/vehicles.ts"
 import { VIEW_REACH } from "../sim/view.ts"
 import { FLOW, specificDischarge } from "../sim/water/flow.ts"
-import { waterAt, waterUnder } from "../sim/water/rivers.ts"
+import { waterOver, waterUnder } from "../sim/water/rivers.ts"
 import { AmbientLife } from "./ambient-life/index.ts"
 import { Blasts } from "./blasts.ts"
 import { RenderClock } from "./clock.ts"
@@ -183,7 +183,7 @@ export const DrawEffects = Game.System(
       marks.add(skid, TREAD[node.model])
       // A wheel under water (a river's, a lake's, the sea's) throws up no dust or smoke: the water
       // holds its ground down, where a car bogged in the surf sent dry sand up out of the sea.
-      if (waterAt(skid.x, skid.y, skid.z, q) === undefined) smoke.add(skid)
+      if (waterOver(skid.x, skid.y, skid.z, q) === undefined) smoke.add(skid)
     }
     const now = (resources.time.get().step + services.clock.alpha) * STEP.dt,
       dt = wrecks.frame(now)
@@ -197,7 +197,7 @@ export const DrawEffects = Game.System(
         seconds = resources.clock.get().seconds,
         air = airAt(seconds, weather),
         aspect = snowAspect(seconds),
-        flooded = (x: number, y: number, level: number) => waterAt(x, y, level, q) !== undefined,
+        flooded = (x: number, y: number, level: number) => waterOver(x, y, level, q) !== undefined,
         under = {
           ground: groundZ,
           weather: underfoot(weather, air, aspect),
@@ -233,7 +233,7 @@ export const DrawEffects = Game.System(
             length: VEHICLES[model].length,
             width: VEHICLES[model].width,
           },
-          waterAt(pose.x, pose.y, level, q),
+          waterOver(pose.x, pose.y, level, q),
           now,
           spent,
         )

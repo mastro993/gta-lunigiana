@@ -35,7 +35,7 @@ import { underfoot } from "../sky/underfoot.ts"
 import { weathered } from "../tyres.ts"
 import type { VehicleModel, VehicleSpec } from "../vehicles.ts"
 import { FLOW, specificDischarge } from "../water/flow.ts"
-import { waterAt } from "../water/rivers.ts"
+import { waterOver } from "../water/rivers.ts"
 import { inReach, playerPose } from "./reach.ts"
 
 /** Wall hits: share of the impact speed bounced back, and speed lost per m/s of impact. */
@@ -301,7 +301,7 @@ const waterAround = (
   chassis: Pick<ChassisValue, "z">,
   q: number,
 ): Controls["water"] => {
-  const here = waterAt(x, y, wheelsAt(spec, chassis), q)
+  const here = waterOver(x, y, wheelsAt(spec, chassis), q)
   return here === undefined ? undefined : { level: here.level, vx: here.vx, vy: here.vy }
 }
 
