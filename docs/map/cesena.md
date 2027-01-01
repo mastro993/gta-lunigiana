@@ -98,8 +98,11 @@ cannot pass on nothing. `cesena.map-test.ts` (`pnpm test:map`) reads Cesena whol
 (`wholeMap("cesena")`, the vectors joined from the tiles) and checks that every road has its line (2
 vertices or more, a z per vertex), that the traffic graph reaches Cesena, Cesenatico and Mercato
 Saraceno, that every piece of the Savio is over 8 m and at most 120 m wide, every stream `OFF_MAP`
-brings in reading its area, what the Savio, the Borello and the Marecchia drain, the clearance
-under every road bridge, and the Secante and its slip roads: trunk and ramps, in the traffic graph
-but no Ape's lanes, off the walk graph and with no parked car by them. Run `pnpm check` after a build. Preview the map with `node
-src/tools/preview-map.ts 0.04 -10000,-24000,19000,10000 .research/cesena-preview.png --region
-cesena`. Repeat builds must have identical decompressed hashes, as for Lunigiana.
+brings in reading its area, what the Savio, the Borello and the Marecchia drain, no fork's arms
+carrying more than its river (but on the plain by Cesenatico, where D8 runs the first 45 m of the
+arm 141819343 backwards into the Mesola del Montaletto, so both count the 33 km² of the canal that
+joins it there), the clearance under every road bridge, and the Secante and its slip roads: trunk
+and ramps, in the traffic graph but no Ape's lanes, off the walk graph and with no parked car by
+them. Run `pnpm check` after a build. Preview the map with `node src/tools/preview-map.ts 0.04
+-10000,-24000,19000,10000 .research/cesena-preview.png --region cesena`. Repeat builds must have
+identical decompressed hashes, as for Lunigiana.
