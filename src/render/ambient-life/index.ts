@@ -15,7 +15,7 @@ import { romeDay } from "../../sim/sky/calendar.ts"
 import type { Air } from "../../sim/sky/climate.ts"
 import { seasonOn } from "../../sim/sky/leaves.ts"
 import { windAt } from "../../sim/sky/local.ts"
-import type { TreeSeason } from "../trees.ts"
+import type { TreeSeason } from "../tree-species.ts"
 import { type Firefly, Fireflies, fireflyCells, fireflyNight } from "./fireflies.ts"
 import { type LeafTree, Leaves, leafTrees } from "./leaves.ts"
 

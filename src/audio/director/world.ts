@@ -12,7 +12,7 @@
  * @module audio/director/world
  */
 import type { WeatherValue } from "../../sim/schema.ts"
-import { leafShare, seasonOn } from "../../sim/sky/leaves.ts"
+import { seasonOn } from "../../sim/sky/leaves.ts"
 import { type Conditions, windAt } from "../../sim/sky/local.ts"
 import {
   audibility,
@@ -31,6 +31,7 @@ import { pathDifference } from "../occlusion.ts"
 import { boreDepth, deckOver, type Overhead } from "../overhead.ts"
 import {
   ambienceAt,
+  leavesAt,
   type Bell,
   bells,
   birdSpot,
@@ -334,10 +335,8 @@ export const makeWorld = () => {
       const shares = ambienceAt(ears.x, ears.y),
         ground = ears.z - EAR_HEIGHT
       ;({ forest, open, built } = shares)
-      // The wind and the rain sound in the crowns in leaf: a bare wood's only in its evergreens (sim/sky/leaves, the chestnut's day).
-      leaves =
-        shares.needles +
-        (forest - shares.needles) * leafShare(seasonOn(around.sky.seconds), "chestnut", ground)
+      // The wind and the rain sound in the crowns in leaf.
+      leaves = leavesAt(ears.x, ears.y, seasonOn(around.sky.seconds))
       const height = CALM + (GALE - CALM) * smoothstep(ALTITUDE[0], ALTITUDE[1], ground)
       // The stillest the wind gets (`windDb` at the floor): the rural background itself, leaves and the far valley, even in a sheltered street.
       const still = 10 ** ((floorDb(around.sky.sun) - BEDS.wind) / 40)

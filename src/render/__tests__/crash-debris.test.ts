@@ -32,7 +32,7 @@ import { yOf } from "../ground.ts"
 import { makeRegistries, Vehicles } from "../registries.ts"
 import { summerHex } from "../sky/season.ts"
 import { crownHex } from "../tree-models.ts"
-import { treeSeason } from "../trees.ts"
+import { treeSeason } from "../tree-species.ts"
 
 type Hit = Descriptor.Descriptor.Value<typeof Impact>
 
