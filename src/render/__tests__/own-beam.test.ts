@@ -13,7 +13,7 @@ import { vehicleBeam } from "../vehicle-lamps.ts"
 
 /** The strongest light a body may take from its own beam, lx: the road just ahead takes several times it. */
 const FAINT = 10
-/** How steep the vehicles stand, rad nose up: past the steepest roads they drive, both ways. */
+/** How the vehicles stand, rad nose up: on a 25% road both ways, and level. The beam is fixed to the body, so a steeper one lights it no more. */
 const PITCHES = [-0.25, 0, 0.25]
 
 /** The pool's driven light once full on `car`, at night. */

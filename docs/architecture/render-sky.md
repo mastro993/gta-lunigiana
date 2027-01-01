@@ -116,7 +116,7 @@ own car too: one inside the body burns a white disc on any outer face ahead of i
 the van's stepped-down bonnet. The truck and the bus keep the 2 m, which is inside them: their flat
 fronts stand taller than the light, and off the nose it would push the bus's pool 3.5 m up the road.
 `own-beam.test.ts` holds what each body takes from its own beam under 10 lx.
-- The beam tilts with the body, its start and its aim, so the pool lies on a slope as on the flat.
+- The beam pitches with the body, its start and its aim, so the pool lies on a slope as on the flat.
   Held level, it came down near the road on a climb, and out of a car's bonnet on a steep way down.
 
 #### The lamp field
