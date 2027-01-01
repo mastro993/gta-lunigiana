@@ -274,7 +274,7 @@
   a wall or a vehicle, glass from 10 m/s once a face lying on the ground, nothing off a person or
   an animal, the oldest giving way in a pile-up, standing still while paused, what each thing
   struck throws, and `DrawEffects` throwing it), `palette.test.ts` (the measured canopy and roof
-  colours), `material-code.test.ts` (with every colour of the palette changed, each face round Equi
+  colours), `material-code.long-test.ts` (with every colour of the palette changed, each face round Equi
   Terme keeps its material code), `plan-handover.test.ts` (a plan a host made is taken by the one `World` that asks),
   `chunk-tile-spots.test.ts` (every spot of the chunk-tile map checks belongs to one slice's
   file), `src/render/sky/__tests__/` `light`, `post`, `detail` (a pattern for

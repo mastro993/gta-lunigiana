@@ -1,4 +1,4 @@
-// The worker of material-code.test.ts: the material codes the builders give round a spot, with the palette as it is, or
+// The worker of material-code.long-test.ts: the material codes the builders give round a spot, with the palette as it is, or
 // with every colour in it changed before a builder reads one.
 import { parentPort, workerData } from "node:worker_threads"
 
