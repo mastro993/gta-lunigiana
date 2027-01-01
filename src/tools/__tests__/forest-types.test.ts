@@ -69,6 +69,26 @@ test("forestBlocks: a block's cells come out as in the whole raster", () => {
   assert.ok(whole.some((value) => value > 0))
 })
 
+test("forestBlocks gives the robinia woods and their variant with other broadleaves types of their own, and a chestnut wood with hop-hornbeam its own", () => {
+  const cells = forestBlocks(
+    heightmap,
+    [band("BS10X", -20, -12), band("BS10A", -12, -4), band("CA20B", -4, 4), band("BS20X", 4, 20)],
+    [],
+  )(WHOLE)
+  assert.deepEqual(named(cells).slice(0, 10), [
+    "robinia",
+    "robinia",
+    "robinia-broadleaf",
+    "robinia-broadleaf",
+    "chestnut-hornbeam",
+    "chestnut-hornbeam",
+    "mixed-broadleaf",
+    "mixed-broadleaf",
+    "mixed-broadleaf",
+    "mixed-broadleaf",
+  ])
+})
+
 test("forestBlocks refuses a type of the survey's it has no name for", () => {
   assert.throws(() => forestBlocks(heightmap, [band("QB10X", 0, 4)], []), /forest type QB10X/)
 })

@@ -301,8 +301,8 @@ const grow = (grown: Grown, hex: number, deciduous: boolean) => {
   return { hull: leafy.map(planesOf), aspect: (high - low) / reach, model }
 }
 
-/** The broadleaf's variants as grown (`GROWN`), which the holm oak's share. */
-const BROADLEAF: ReadonlyArray<Grown> = [
+/** The chestnut's variants as grown (`GROWN`), which the holm oak's share. */
+const CHESTNUT: ReadonlyArray<Grown> = [
   { age: "young", lobes: [[0, 0, 0, 1.8, 2.2, 1.8]], girth: 0.06 },
   { age: "grown", lobes: [[0, 0, 0, 3, 2.5, 3]], girth: 0.09 },
   {
@@ -332,8 +332,8 @@ const BROADLEAF: ReadonlyArray<Grown> = [
  * umbrella; the olive's low, wide crown on a thick trunk.
  */
 const GROWN = {
-  broadleaf: BROADLEAF,
-  holm: BROADLEAF,
+  chestnut: CHESTNUT,
+  holm: CHESTNUT,
   beech: [
     { age: "young", lobes: [[0, 0, 0, 1.5, 2.6, 1.5]], girth: 0.06 },
     { age: "grown", lobes: [[0, 0, 0, 2.4, 3.6, 2.4]], girth: 0.08 },
@@ -445,7 +445,7 @@ const GROWN = {
 } as const satisfies Record<string, ReadonlyArray<Grown>>
 
 const COLOUR = {
-  broadleaf: PALETTE.forest,
+  chestnut: PALETTE.forest,
   holm: PALETTE.holmOak,
   beech: PALETTE.beech,
   conifer: PALETTE.conifer,
@@ -454,8 +454,10 @@ const COLOUR = {
   poplar: PALETTE.poplar,
   willow: PALETTE.willow,
 } as const satisfies Record<keyof typeof GROWN, number>
-/** The colour of a crown of `kind` in leaf: the oak's is the broadleaf's model's (the tree shader darkens it, render/sky/season). */
-export const crownHex = (kind: TreeKind): number => COLOUR[kind === "oak" ? "broadleaf" : kind]
+/** Whether `kind` has models of its own; the others wear the chestnut's (`VARIANTS`). */
+const grown = (kind: TreeKind): kind is keyof typeof GROWN => kind in GROWN
+/** The colour of the model `kind` wears in leaf, which the tree shader multiplies by the kind's own (`summerHex` in render/sky/season). */
+export const crownHex = (kind: TreeKind): number => COLOUR[grown(kind) ? kind : "chestnut"]
 
 /**
  * A snag's model, tree space (its base at y 0, its broken top at y 1, reaching its crown's radius
@@ -528,8 +530,18 @@ for (const kind of Object.keys(GROWN) as Array<keyof typeof GROWN>)
     }
   })
 
-/** Each kind's variants: the oak's are the broadleaf's (its own colours in the tree shader, `render/sky/season`). */
-export const VARIANTS: Record<TreeKind, ReadonlyArray<Variant>> = { ...built, oak: built.broadleaf }
+/**
+ * Each kind's variants: the rest of the broadleaf's, the oak's, the hop-hornbeam's, the alder's and the robinia's are the
+ * chestnut's very models (their own colours in the tree shader, `render/sky/season`), so they draw in the chestnut's meshes.
+ */
+export const VARIANTS: Record<TreeKind, ReadonlyArray<Variant>> = {
+  ...built,
+  broadleaf: built.chestnut,
+  oak: built.chestnut,
+  hornbeam: built.chestnut,
+  alder: built.chestnut,
+  robinia: built.chestnut,
+}
 
 /** The snags: a broadleaf's (for the broad-leaved kinds) and a conifer's (for the conifers and pines). */
 export const SNAGS = {
