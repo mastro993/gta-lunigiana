@@ -293,9 +293,10 @@ Whoever is under the deck, a level or more down, never meets the walls. Two ways
   tunnels](../map/checks-decks-tunnels.md#under-the-decks-and-at-their-ends)).
 - The walls stop walkers alone: a vehicle driven along the track meets none at a bridge's end.
   Someone who gets out of it on a deck less than a level over the ground under it stands on the
-  walls' level, and where no road or platform opens them can leave only in the vehicle. If it is
-  destroyed there and its blast ([Explosions](damage.md#explosions)) spares them, they stay penned
-  until a train kills them, which brings them back at the start, or the page is reloaded.
+  walls' level, and where no road or platform opens them cannot walk off. They leave in the vehicle
+  or, should it be destroyed there, by boarding a train: one in service stops for them and creeps
+  past slowly enough to board ([The look-out](trains.md#the-look-out), [Boarding](#boarding)). On a
+  track no train runs on, only reloading the page gets them out then.
 
 A deck walkers stand on (where a train would strike them) would close both.
 
