@@ -10,6 +10,7 @@ import type { Sources } from "./build-sources.ts"
 import type { Terrain } from "./build-terrain.ts"
 import { lifted } from "./chains.ts"
 import { collect } from "./collect.ts"
+import { railSlab } from "./deck-ground.ts"
 import { deckWalls } from "./deck-walls.ts"
 import { endSteps } from "./end-steps.ts"
 import { floorsOf } from "./floors.ts"
@@ -20,6 +21,7 @@ import { parapets } from "./parapets.ts"
 import { onOutline } from "./play-area.ts"
 import { aside, share } from "./programs.ts"
 import { clearVerges, onTrack } from "./rail-clear.ts"
+import { railDeckEnds } from "./rail-deck-ends.ts"
 import { crossingBoxes, layRailway, toRailLines } from "./railway.ts"
 import { REGION } from "./region.ts"
 import {
@@ -133,14 +135,23 @@ export const buildWorld = async (src: Sources, terrain: Terrain, lap: (label: st
         bores = boreWalls(roads, level, ground.terrainZ),
         under = deckWalls(ground, roads, roadLines),
         lifts = liftEnds(roads, level, ground.terrainZ),
-        steps = endSteps(ground, roads, roadLines)
+        steps = endSteps(ground, roads, roadLines),
+        rails = railDeckEnds(
+          railLines.filter(({ r }) => r.bridge === true).map(railSlab),
+          roads,
+          ground,
+        )
       /** The walls of all of `lists`, in turn. */
       const joined = (...lists: ReadonlyArray<Levelled>): Levelled => ({
         walls: lists.flatMap(({ walls }) => walls),
         levels: lists.flatMap(({ levels }) => levels),
       })
-      // The lifts' ends stop walkers and vehicles alike, the steps round the decks' ends walkers alone.
-      const decked = { walk: joined(under.walk, lifts, steps), drive: joined(under.drive, lifts) }
+      // The lifts' ends stop walkers and vehicles alike, the steps round the decks' ends and the walls
+      // round the rail decks walkers alone.
+      const decked = {
+        walk: joined(under.walk, lifts, steps, rails),
+        drive: joined(under.drive, lifts),
+      }
       return {
         walls: buildWalls(grid, roads, water, buildings, barriers, areas, decks, bores, decked, {
           floors,
