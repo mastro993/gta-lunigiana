@@ -147,7 +147,7 @@ and every wheel rolling where snow lies on the road (`underfoot`, as the grip re
 a tunnel or under a deck: [Shelter](ground.md#shelter)) leaves a track a tyre wide in the slush
 rut's colour, darker as the snow is deeper, that fades over 60 s. People leave a footprint at each
 step where the snow covers half the ground or more, just where their steps crunch, so none on bare
-ground, in a tunnel or under a deck; it fades as the tracks do.
+ground, in a tunnel or under a deck, nor from someone on a bridge outside its slab; it fades as the tracks do.
 At High a vehicle faster than 4 m/s also throws pale spray from its rear wheels on a wet road and
 dust in the ground's colour on a dry gravel, dirt or sand one, more the faster it goes; none from
 a wheel under water or from a vehicle in the air, whose tracks end where it leaves the ground. In

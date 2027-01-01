@@ -31,14 +31,19 @@ const COLD = 7
  */
 const PRINT = { long: 0.24, wide: 0.11, ahead: 0.1, aside: 0.075, alpha: 0.7 } as const
 const DENT = [...linear(PALETTE.snowRut), PRINT.alpha] as const
+/**
+ * The ground drawn under a foot lies at most this far over or under it, m; farther, there is none to print: a bridge's walkers
+ * keep to a verge past the edge of the slab drawn under them.
+ */
+const UNDERFOOT = 0.3
 
 /**
  * Exhaust (TUNED by eye): `idle` puffs a second standing, one more each `every` m rolled up to `most` a second, each leaving
  * the tailpipe backward at `back` m/s and torn apart the sooner the faster the vehicle goes, in half the time at `torn` m/s: a
- * wisp behind a waiting car, a few loose puffs behind a fast one, never a line down the road. Standing, under 3 a second, so no
- * texel behind a waiting car flickers faster than WCAG 2.3.1 lets it.
+ * wisp behind a waiting car, a few loose puffs behind a fast one, never a line down the road. Standing, no second holds more than
+ * 3 puffs however unevenly they come (`UNEVEN`), so no texel behind a waiting car flickers faster than WCAG 2.3.1 lets it.
  */
-const EXHAUST = { idle: 2.5, every: 1.6, most: 6, back: 0.8, torn: 8 } as const
+const EXHAUST = { idle: 2, every: 1.6, most: 6, back: 0.8, torn: 8 } as const
 const EXHAUST_LOOK: PuffLook = {
   drift: [0, 0.12],
   rise: [0.2, 0.45],
@@ -60,7 +65,7 @@ const CARRIED = 0.4
 /** How much of what is behind a puff of vapour it hides. */
 const OPACITY = 0.55
 /** How unevenly one body's puffs follow each other, a share of the time between two. */
-const UNEVEN = 0.7
+const UNEVEN = 0.6
 /** Puffs of vapour in the air at most: about 20 cars on the move and a crowd of 60. */
 const VAPOUR = 256
 
@@ -123,7 +128,7 @@ export class Cold {
 
   /**
    * What the person of `node`, as placed this frame, leaves over `dt` s up to sim time
-   * `now` (s): a footprint at a step into snow, none wading, and breath in the cold, none once dead.
+   * `now` (s): a footprint at a step into snow, none wading, and breath in the cold, none once dead or from a mouth under water.
    */
   person(node: PersonNode, air: ColdAir, now: number, dt: number): void {
     if (this.level === "off") return
@@ -142,6 +147,7 @@ export class Cold {
     for (let n = this.due(node, rate * dt, node.phase); n > 0; n--) {
       node.body.updateWorldMatrix(true, false)
       from.set(node.mouth.x, node.mouth.y, 0).applyMatrix4(node.body.matrixWorld)
+      if (air.flooded(from.x, -from.z, zOf(from.y))) return
       this.puff(BREATH_LOOK, node.lying ? 0 : BREATH.ahead, node.rotation.y, air, now)
     }
   }
@@ -188,7 +194,7 @@ export class Cold {
       return { x: px, y: py, z: air.ground(px, py, level), colour: DENT, time: now }
     }
     const heel = at(PRINT.ahead * h)
-    if (!air.snowy(heel.x, heel.y, level)) return
+    if (Math.abs(heel.z - level) > UNDERFOOT || !air.snowy(heel.x, heel.y, level)) return
     this.prints.stamp(heel, at((PRINT.ahead + PRINT.long) * h), PRINT.wide * h)
   }
 }

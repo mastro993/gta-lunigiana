@@ -1,5 +1,5 @@
 // A runtime with everything the render schedule reads and writes, drawing into a scene of its own, which index.test.ts and
-// effects-cold.test.ts share.
+// effects-cold.long-test.ts share.
 import assert from "node:assert/strict"
 
 import { Group } from "three"

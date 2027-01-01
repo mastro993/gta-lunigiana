@@ -62,13 +62,17 @@
     the snow covers half the ground or more stamps one quad, 0.24 × 0.11 of their height, left and
     right in turn, into a third ring of 4,096 quads in the tyre marks' program, in the slush rut's
     colour and fading over the marks' 60 s, so a crowd never evicts a tyre mark or a snow track. None
-    wading, lying or at the wheel. At High, in air at 7 °C or colder, an engine puffs from its
-    tailpipe (under the tail on the right; the tractor's stack) 2.5 times a second standing, up to
+    wading, lying or at the wheel, nor where the ground drawn (`groundZ`) lies over 0.3 m from their
+    feet: a walker on a bridge keeps to a verge past the slab's edge. At High, in air at 7 °C or colder, an engine puffs from its
+    tailpipe (under the tail on the right; the tractor's stack) twice a second standing, up to
     6 on the move, a puff lasting 1.4–2.2 s standing and half that at 8 m/s, unevenly, so behind a
     fast car a few loose puffs show and no line down the road; none from a pipe under water. A
     living person puffs one breath from the mouth 0.4 times a second, 0.8 running. Both go into a
     pool of 256 in the smoke's program, 0.55 opaque, its oldest puff giving way to a new one, and
-    drift on 0.4 of the wind. Off feeds and shows neither.
+    drift on 0.4 of the wind. Off feeds and shows neither. Cost (2027-01-01, headless Edge on
+    Windows, High at 1280×720, under load from other jobs): walking through Zeri in snow at 08:00 on
+    10 January, a frame takes 17.5 ms at the median and 18.0 ms at the 95th percentile with the
+    effects on and off alike, none over 30 ms in 3 rounds of 5 s each.
   - Marks and smoke are lit like the people and cars (the `actor` weather variant: cloud shadows,
     no snow, no wet darkening), so they are not left sunlit under an overcast sky.
   - Pools (`src/render/pool.ts`): the smoke's puffs, the flames, the blasts' pieces, the crash

@@ -227,6 +227,8 @@ export class Marks {
 
   /** Fades the marks to sim time `now` (s), lets go of the strips' ends laid too long ago, and hands the GPU what changed. */
   update(now: number): void {
+    // Nothing ever laid (the prints, all summer): nothing to fade or upload.
+    if (this.written === 0) return
     for (const [key, tip] of this.tips)
       if (tip.point.time < now - this.strips.hold) this.tips.delete(key)
     const runs = this.fresh()

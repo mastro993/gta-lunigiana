@@ -154,6 +154,48 @@ test("the exhaust leaves the tail of every model, the tractor's its stack; the f
   assert.equal(exhausted(cold("high"), ground(0, undefined, 300.5)), 0, "the pipe under water")
 })
 
+test("standing, an engine lets out 3 puffs at most in any second, however unevenly they come", () => {
+  for (const draw of [0, 0.5, 0.999]) {
+    const c = new Cold(() => draw),
+      node = parked(),
+      born: Array<number> = [],
+      puff = c.vapour.puff.bind(c.vapour)
+    c.detail("high")
+    c.vapour.puff = (...args) => {
+      born.push(args[3])
+      puff(...args)
+    }
+    for (let n = 1; n <= 20 / DT; n++) c.exhaust(node, 0, ground(0), n * DT, DT)
+    assert.ok(born.length > 20, `${born.length} puffs in 20 s`)
+    for (let k = 3; k < born.length; k++) assert.ok(born[k]! - born[k - 3]! > 1, `puff ${k}`)
+  }
+})
+
+test("a print comes down under the foot drawn forward", () => {
+  const c = cold("low"),
+    node = walker()
+  let prints = 0
+  for (let n = 1; n <= 5 / DT; n++) {
+    node.speed = 1.4
+    node.walked += 1.4 * DT
+    c.person(node, SNOW, n * DT, DT)
+    if (c.prints.count === prints) continue
+    prints = c.prints.count
+    node.pose()
+    // The side (three z) of the drawn figure's foremost low vertices: the forward foot's.
+    const at = node.body.geometry.getAttribute("position"),
+      low = Array.from(
+        { length: at.count },
+        (_, v) => [at.getX(v), at.getY(v), at.getZ(v)] as const,
+      )
+        .filter(([, y]) => y < 0.12)
+        .toSorted((a, b) => b[0] - a[0]),
+      z = c.prints.mesh.geometry.getAttribute("position").array[(prints - 1) * 12 + 2]!
+    assert.equal(Math.sign(z), Math.sign(low[0]![2]), `print ${prints}`)
+  }
+  assert.ok(prints >= 6, `${prints} prints`)
+})
+
 test("each step into snow leaves one print, left and right in turn, by the walker's side on the ground; from Low, none at Off", () => {
   const c = cold("low"),
     node = walker()

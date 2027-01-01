@@ -3,9 +3,11 @@ import { test } from "node:test"
 
 import { Matrix4, Vector3 } from "three"
 
+import { DECK_LANE, DECK_Z, OVER } from "../../sim/__tests__/viaduct.ts"
 import {
   Game,
   GameClock,
+  PlayerView,
   type PoseValue,
   setup,
   update,
@@ -18,7 +20,16 @@ import { alongLane, edgeIndex, laneOf, lanePoint, walkSide, roadOf } from "../..
 import { DAY, daysFromCivil, utcFromRome } from "../../sim/sky/calendar.ts"
 import { airAt, celsiusAt } from "../../sim/sky/climate.ts"
 import { parkedCar, pedestrian } from "../../sim/spawning.ts"
-import { BATTISTI, battistiTraffic, drown, LOOK, ON_BATTISTI, stage } from "../../sim/testing.ts"
+import { press } from "../../sim/testing-controls.ts"
+import {
+  BATTISTI,
+  battistiTraffic,
+  door,
+  drown,
+  LOOK,
+  ON_BATTISTI,
+  stage,
+} from "../../sim/testing.ts"
 import type { WeatherDetail } from "../graphics.ts"
 import { yOf } from "../ground.ts"
 import { render } from "../index.ts"
@@ -123,6 +134,25 @@ test("DrawEffects lets exhaust out of a running engine in air at 5 °C at Weathe
   assert.equal(drawn(parked).exhaust, 0, "parked")
 })
 
+test("DrawEffects lets exhaust out of the car the player sits in, and none once its engine is dead", () => {
+  const { runtime, effects } = drawing(1, press(0, "action")),
+    cars = [parkedCar("panda", 0xb8312b, ON_BATTISTI)],
+    air = Game.Schedule(weatherOf(5, 6000))
+  effects.cold.detail("high")
+  assert.ok(runtime.tick(setup).ok && runtime.tick(stage(door(ON_BATTISTI), { cars })).ok)
+  /** The puffs in the air after `seconds` more. */
+  const after = (seconds: number) => {
+    for (let n = 0; n < 30 * seconds; n++)
+      assert.ok([update, update, air, render].every((schedule) => runtime.tick(schedule).ok))
+    return effects.cold.vapour.mesh.count
+  }
+  assert.ok(after(4) > 0)
+  assert.equal(runtime.inspect(PlayerView)?.mode, "driving")
+  assert.ok(runtime.tick(drown).ok)
+  assert.equal(after(4), 0)
+  assert.equal(runtime.inspect(PlayerView)?.mode, "driving", "still sitting in it")
+})
+
 test("DrawEffects shows a passer-by's breath in air at 5 °C at Weather detail High: none at 15 °C or at Low, none from the dead", () => {
   assert.ok(drawn({ peds: [passerBy()] }).breath > 0)
   assert.equal(drawn({ peds: [passerBy()] }, { celsius: 15 }).breath, 0, "15 °C")
@@ -139,6 +169,22 @@ test("DrawEffects lays a passer-by's footprints in the snow from Weather detail 
   assert.equal(effects.marks.count, off.effects.marks.count, "the marks as without them")
   assert.equal(effects.trails.tracks.count, 0)
   assert.equal(drawn({ peds: [passerBy()] }, { level: "low" }).prints, 0, "bare")
+})
+
+// Regression: the verge a bridge's walkers keep to lies past its slab, and their prints fell on the road under it.
+test("nobody walking over a bridge leaves a print on the road under it", () => {
+  const walker = walkerOn(DECK_LANE.edge, OVER.x, OVER.y),
+    { effects, people } = drawn({ peds: [walker] }, { snowLine: 0, level: "low", player: OVER })
+  assert.ok(
+    [...people.entries()].some(([, node]) => node.walked > 2 && node.position.y > yOf(DECK_Z - 1)),
+  )
+  const { prints } = effects.cold,
+    p = prints.mesh.geometry.getAttribute("position").array
+  for (let v = 0; v < prints.count * 4; v++)
+    assert.ok(
+      p[v * 3 + 1]! > yOf(DECK_Z - 1),
+      `vertex ${v} ${(yOf(DECK_Z) - p[v * 3 + 1]!).toFixed(1)} m under the deck`,
+    )
 })
 
 // The SR445's tunnel by Groppoli, its road's point nearest the middle, found by geometry.
