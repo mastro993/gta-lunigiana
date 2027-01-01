@@ -23,7 +23,7 @@ test("each credit block of index.html names every map source with its licence", 
     "Map data © OpenStreetMap contributors (ODbL)",
     "Fonte dei dati: Regione Toscana",
     "Rilievi LIDAR, DSM 2021",
-    "Regione Emilia-Romagna, DTM 5x5 (CC BY 4.0)",
+    "Regione Emilia-Romagna, DTM 5x5, Uso del suolo 2023 (CC BY 4.0)",
     "P.T.A.M.C. - C01 Batimetrie (CC BY 4.0)",
     "Meta and World Resources Institute (WRI), CHMv2, source imagery © 2016 Vantor (CC BY 4.0)",
   ])

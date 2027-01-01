@@ -11,7 +11,9 @@
 // mixed ones refine its forest, and elsewhere a land-cover wood holds only ground no OSM area
 // claims; the olive groves and vineyards draw over OSM's woods, open covers, grassland, fields and
 // residential land (the 2023 orthophoto shows them where OSM draws its woods, grassland or fields),
-// and under its farmyards, parks, squares and the like. Liguria's beaches (Spiagge,
+// and under its farmyards, parks, squares and the like. Cesena's is Regione Emilia-Romagna's 1:10 000
+// of 2023 (data/raw/cesena/uso-suolo.json.gz, rer-land-use.ts), with its own classes
+// (`EMILIA_ROMAGNA`): the fields and the orchards too. Liguria's beaches (Spiagge,
 // data/raw/lig/<part>/spiagge.json.gz, fetch-lig.ts, in the same shape) and its forest types
 // (tipi.json.gz and tipi-2010.json.gz, the same) are read here too, in local metres with their code
 // (`readPolygons`), and the isobaths of its sea floor (data/raw/lig/<part>/isobaths.json.gz,

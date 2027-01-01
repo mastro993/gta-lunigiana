@@ -29,6 +29,11 @@ mosaics into the terrain raster. The pinned `data/raw/cesena/source.json` record
 the raster SHA-256. `loadGeoDtm` rejects incorrect CRS, incomplete coverage and invalid or missing
 heights instead of inventing terrain.
 
+The region's land use of 2023 (CC BY 4.0) draws the fields, the orchards and vines, the olive groves,
+the meadows, the woods, the scrub and the badlands OSM leaves bare ([Land cover round
+Cesena](sources-land-cover.md#land-cover-round-cesena)). `pnpm fetch-rer --region cesena landuse` pins
+it, `data/raw/cesena/uso-suolo.json.gz`.
+
 Arpae Emilia-Romagna's [sub-basins of the surface water
 bodies](https://servizi-gis.arpae.it/server/rest/services/Geoportal/ACQUESuperficiali/MapServer/24)
 (Sottobacini dei corpi idrici superficiali, Piano di gestione 2021) are accepted under their CC BY

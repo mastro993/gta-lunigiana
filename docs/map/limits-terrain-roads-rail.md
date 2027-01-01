@@ -13,6 +13,13 @@ fruit or nut orchard, which the height rule makes an olive grove. The olives sta
 lattice, where the tended groves stand about 6 m apart and the old ones 7–8, and their rows follow
 no terrace (the ground's bare strips do).
 
+## Cesena's orchards are drawn as vines, and its mixed plots as meadow
+
+The land use of 2023 tells an orchard from a vineyard, but the map has one cover for both, so a
+peach orchard shows a vineyard's rows, and its trees stand only where the canopy has them. The mixed
+plots and the nurseries stay meadow ([Land cover round
+Cesena](sources-land-cover.md#land-cover-round-cesena)), and the survey draws no plot under 0.16 ha.
+
 ## The terrain is 4 m
 
 The LiDAR resolves 1 m (stored at 2 m), but the game grid averages it over 4 m cells: terrace walls,

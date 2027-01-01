@@ -135,7 +135,7 @@ the rectangles alone), and of a Lunigiana part's tiles' cells in a box grown pas
 Fosdinovo's in Sarzana's grown box, its row −4 whole and `HALO` into row −5 (issue #20), and the
 DTM's crop on the lattice's edges, each edge 3 m inside its line, refused past 512 cells;
 `ucs.test.ts` the land cover in EPSG:3003 and 25832 by each file's `crs`, the classes by three
-digits (5121 a lake, 5111 left out) but Liguria's fourth-level overrides (`kindOfCode`: 2211 an
+digits (5121 a lake, 5111 left out), Emilia-Romagna's by its own but Liguria's fourth-level overrides (`kindOfCode`: 2211 an
 olive grove, 2212 left out, 2231 an olive grove by its 223), a polygon two files hold read once, a
 multipolygon's every polygon, a file in another CRS refused, a wood cut on the 500 m squares, each
 piece 4 m past its square, filling the whole wood's pixels but within 6 cm of its edges, an open
