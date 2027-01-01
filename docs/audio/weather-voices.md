@@ -241,9 +241,10 @@ a chat line takes 5.7–6.0 ms (2.9 ms per second of speech) and a shock yell 2.
 **Combat dialogue.** The audio projection reads combat phases, health, and grudges.
 `director/combat.ts` picks a real Italian line (`COMBAT_LINES` in `speech/combat.ts`) for a new
 cue: `attack` (a windup after a fight's first), `threat` (an NPC's first windup, or one
-that has newly taken a grudge), `hit` (its health fell), `flee` (its grudge is gone and it
-runs), `win` (the winner, when the other falls dead), `start` (the player's first windup near
-someone, 5 m or less, after 6 s without one: "Che cosa guardi?") and `challenge` (an NPC who bore
+that has newly taken a grudge), `hit` (a blow took health from it, on its guard too; a
+[wildfire's](../gameplay/wildfire.md#what-the-flames-hurt) burns draw none), `flee` (its grudge is
+gone and it runs), `win` (the winner, when the other falls dead), `start` (the player's first windup
+near someone, 5 m or less, after 6 s without one: "Che cosa guardi?") and `challenge` (an NPC who bore
 a grudge calls to the player who has just got into a car: "Scendi e affrontami!"). A cue
 is offered only to someone within 15 m of the ears who is neither down nor dead, and
 a cue not spoken drops after 1.2 s (2.5 s for `win`). When several are due the highest priority

@@ -8,7 +8,7 @@ import { Game, Wildfire } from "../schema.ts"
 import { parkedCar, pedestrian } from "../spawning.ts"
 import { LOOK, start } from "../testing.ts"
 import { FIRE_CELL } from "../wildfire.ts"
-import { field } from "./vegetation.ts"
+import { field, roadOverMeadow } from "./vegetation.ts"
 
 interface Place {
   readonly x: number
@@ -61,6 +61,15 @@ test("wildfire: the player standing in the flames loses health and dies, in some
   assert.ok(outside.runtime.tick(ablaze([at], 1)).ok)
   outside.run(600)
   assert.deepEqual([outside.view()!.mode, outside.view()!.health], ["foot", undefined])
+})
+
+// Regression: a cell of 4 m burns by the ground at its middle, so one beside a road reaches over it, and burnt who stood there.
+test("wildfire: a road through the flames is safe to stand on", () => {
+  const at = roadOverMeadow()
+  const { runtime, run, view } = start([], [{ ...at, angle: 0 }], { alone: true })
+  assert.ok(runtime.tick(ablaze([at], 1)).ok)
+  run(300)
+  assert.deepEqual([view()!.mode, view()!.health], ["foot", undefined])
 })
 
 test("wildfire: people near the flames run, those farther off do not, and who is caught in them dies", () => {

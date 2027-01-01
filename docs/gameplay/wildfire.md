@@ -56,7 +56,8 @@ by how high their flames stand (`SCORCH`, TUNED).
   fire. One left in burning grass catches fire after 9 s, in woods after 4: it smokes, burns and
   blows up as any wreck does ([Damage](damage.md#damage)), which may light more ground and fell more
   trees. Driven through a fire at speed it takes little. It shields who sits in it until it blows
-  up. One on a road beside the fire takes nothing.
+  up.
+- **On a road** nobody and nothing takes harm, even where a burning cell reaches over it.
 
 ## Limits
 

@@ -3,6 +3,7 @@ import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import { destroyed, STAGE_FROM } from "../damage.ts"
 import { onGround } from "../felling.ts"
+import { surfaceAt } from "../map/surface.ts"
 import {
   Chassis,
   Damage,
@@ -89,9 +90,12 @@ export const Scorch = Game.System(
     if (alight.length === 0) return
     const cells = new Set(alight.map(({ i, j }) => `${i},${j}`)),
       player = queries.player.each()[0]?.data.pose.get()
-    /** How high the flames stand at (x, y), m: 0 off the burning cells. */
-    const flames = (x: number, y: number): number =>
-      cells.has(`${Math.floor(x / FIRE_CELL)},${Math.floor(y / FIRE_CELL)}`) ? flamesAt(x, y) : 0
+    /** How high the flames stand at (x, y), m: 0 off the burning cells, and on a road that runs through one. */
+    const flames = (x: number, y: number): number => {
+      if (!cells.has(`${Math.floor(x / FIRE_CELL)},${Math.floor(y / FIRE_CELL)}`)) return 0
+      const surface = surfaceAt(x, y)
+      return surface === "grass" || surface === "leaves" ? flamesAt(x, y) : 0
+    }
 
     for (const { entity, data } of queries.people.each()) {
       const { x, y } = data.pose.get(),
