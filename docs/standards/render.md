@@ -28,6 +28,9 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
     under 0.3 m deep, river water the sea holds up in the sea's colours, and the clear colour and
     the maps' background past the play area left forest green; the sea's swell rolls along the wind
     in lighter crests and darker troughs, and adds no foam past the 0.3 m band (2027-01-01).
+  - **Field rows** (2027-01-01): a field's and a vineyard's rows stop 3 m short of roads and paths,
+    at a strip of grass, on both maps, so a dirt track shows among them
+    ([Areas](../map/features-areas-coast.md#areas)).
   - **Tunnel mouths** (2026-12-20): open; the road or the track is seen running in under the
     throat's dark lining, and a car or a train going in, as far as the dark at the throat's far
     end.

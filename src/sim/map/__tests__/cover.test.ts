@@ -137,6 +137,30 @@ test("open ground between a house and a road is paved; a garden behind the house
   assert.equal(at(raster, 38, 38), "meadow")
 })
 
+test("a field's rows stop at a headland of grass along a road, and run on under a bridge and over a tunnel", () => {
+  const areas = [
+    { kind: "farmland" as const, rings: [[0, 0, 40, 0, 40, 20, 0, 20]] },
+    { kind: "vineyard" as const, rings: [[0, 20, 40, 20, 40, 32, 0, 32]] },
+    { kind: "olive" as const, rings: [[0, 32, 40, 32, 40, 40, 0, 40]] },
+  ]
+  // A dirt track 4 m wide up the middle, x = 18 to 22: its headlands reach x = 15 and x = 25.
+  const track = { id: 1, cls: "track", w: 4, surface: "dirt", pts: [20, 0, 20, 40], z: [200, 200] }
+  const drawn = (road: typeof track & { bridge?: true; tunnel?: true }) =>
+    coverBlocks({ ...bare, heightmap, water: [], areas, roads: [road] })(WHOLE)
+  const raster = drawn(track)
+  for (const x of [18, 22]) {
+    assert.equal(at(raster, x, 10), "meadow")
+    assert.equal(at(raster, x, 26), "meadow")
+    assert.equal(at(raster, x, 36), "olive", "a grove's grass runs to the road")
+  }
+  for (const x of [10, 30]) {
+    assert.equal(at(raster, x, 10), "farmland")
+    assert.equal(at(raster, x, 26), "vineyard")
+  }
+  assert.equal(at(drawn({ ...track, bridge: true }), 18, 10), "farmland")
+  assert.equal(at(drawn({ ...track, tunnel: true }), 18, 10), "farmland")
+})
+
 test("a block of the raster has the cells the whole raster has there", () => {
   const map = {
     heightmap,

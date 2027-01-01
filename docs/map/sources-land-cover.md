@@ -48,6 +48,44 @@ gives ([Beaches and the sea floor](sources-terrain.md#beaches-and-the-sea-floor)
 is one), and one on no beach stays a river's gravel. The Magra's bed is a river bed (5111, with its
 channel), which no kept class takes.
 
+## Land cover round Cesena
+
+Regione Emilia-Romagna's "Uso del suolo di dettaglio" of 2023 (ed. 2025, 1:10 000, CC BY 4.0: [its
+record](https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/pianificazione-e-catasto/uso-del-suolo/layer-uso2023))
+says what the ground is that OSM leaves bare, most of Cesena's plain and hills. It is in Corine's classes, to the fourth level, and `EMILIA_ROMAGNA` in `ucs.ts` keeps them by the
+third (`RER_CODES`):
+
+| Classes | Kind |
+|---|---|
+| arable land and vegetables (211, 212) | `farmland` |
+| vineyards (221), orchards (222) | `vineyard` |
+| olive groves (223) | `olive` |
+| timber plantations (224), broadleaf woods (311) | `forest` |
+| conifer (312) and mixed woods (313) | `conifer`, `mixed` |
+| permanent meadows (231), high pastures (321) | `grassland` |
+| scrub (322), ground going back to wood and new plantings (323) | `scrub` |
+| bare rock (332) | `rock` |
+| the badlands (333) | `sparse` |
+
+An orchard is a `vineyard` because Romagna's fruit grows as its vines do, in rows with grass between
+them. No kind takes the nurseries (2122, half of them greenhouses), the mixed plots (24x, mostly
+kitchen gardens, which no one cover draws), nor what OSM maps better: the built land, the parks, the
+quarries, the water and the beaches. Nurseries and mixed plots stay meadow where OSM says nothing.
+
+Where OSM and the survey disagree the raster's order decides ([Areas](features-areas-coast.md#areas)),
+as the 2023 orthophoto bears out on 12 random spots of each pair:
+
+- The survey wins over OSM's open ground. Its arable land under OSM's grassland is fields, not
+  lawns; its vines and orchards under OSM's farmland stand in rows; its scrub and badlands under
+  OSM's woods are open ground with some trees.
+- It wins over OSM's residential land too, where its crops are open plots rather than gardens.
+- OSM wins with its parks, pitches, schools, cemeteries, farmyards, car parks, industry and water,
+  and with its vineyards over the survey's arable land, a few of which are ploughed by now.
+
+The edition of 2020 gives 92% of the cells the same third level, and where the two differ the 2023
+one matched the orthophoto. Every kind is cut on the 500 m squares the woods are, since one field of
+the plain runs over many tiles.
+
 ## The trees' canopy
 
 Regione Toscana's 2021 surface model (`DSM_autocorrelazione_2021`, 1 m in EPSG:7791, CC BY 4.0, the

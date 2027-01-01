@@ -1,10 +1,10 @@
 /**
  * Land cover of every 4 m terrain cell: map areas rasterised with a scanline even-odd fill
- * (`fillPolygon`), meadow where nothing covers a cell, paving where a house fronts a road, and
- * pebble beds along rivers and streams outside the water areas. The build rasterises each tile's cells (`coverBlocks`, the
- * cells a raster of the whole map gives there) as it cuts the tiles
- * (src/tools/tile-map.ts); `./cover.ts` reads them there. Imports no map, so the build can use it
- * before the map exists.
+ * (`fillPolygon`), meadow where nothing covers a cell, paving where a house fronts a road, a grass
+ * headland where a field meets one, and pebble beds along rivers and streams outside the water
+ * areas. The build rasterises each tile's cells (`coverBlocks`, the cells a raster of the whole map
+ * gives there) as it cuts the tiles (src/tools/tile-map.ts); `./cover.ts` reads them there. Imports
+ * no map, so the build can use it before the map exists.
  *
  * @module map/raster
  */
@@ -113,6 +113,9 @@ const ranks = new Map<string, number>(FILL.map((c, i) => [c, i]))
 /** Where an area of `kind` comes in `FILL`, the order areas are filled in (0 for a kind no cover has); the HUD's maps paint in it too (src/render/map-style.ts). */
 export const fillRank = (kind: string): number => ranks.get(kind) ?? 0
 
+/** Metres from a road's or a path's edge a field's rows stop at: its headland, left to grass, so a dirt track shows beside them. */
+const HEADLAND = 3
+
 /** Metres from a wall and from a road's edge within which open ground is paved: house fronts, sidewalks, alleys. */
 const FRONT = 3
 
@@ -146,6 +149,18 @@ const cellsNear = (
       )
         visit((j - block.r0) * block.cols + i - block.c0)
     }
+}
+
+/** `cellsNear` of every segment of the flat line `pts`. */
+const cellsAlong = (
+  heightmap: MonzoneMap["heightmap"],
+  block: PixelBlock,
+  pts: ReadonlyArray<number>,
+  reach: number,
+  visit: (k: number) => void,
+) => {
+  for (let k = 0; k + 3 < pts.length; k += 2)
+    cellsNear(heightmap, block, pts[k]!, pts[k + 1]!, pts[k + 2]!, pts[k + 3]!, reach, visit)
 }
 
 /** Extra pebble bed beyond the water's half-width, by water width (m); narrow streams get none. */
@@ -212,7 +227,7 @@ const boxesOf = (lines: ReadonlyArray<ReadonlyArray<number>>): Float64Array => {
   return out
 }
 
-/** One block of the cover: the areas `ordered` whose box meets it filled in turn, then the paving and the river beds. */
+/** One block of the cover: the areas `ordered` whose box meets it filled in turn, then the paving, the fields' headlands and the river beds. */
 const paint = (
   map: CoverSource,
   ordered: ReadonlyArray<{
@@ -250,55 +265,36 @@ const paint = (
   const fronting = new Uint8Array(block.cols * block.rows),
     open = new Set([coverIndex.get("meadow"), coverIndex.get("residential")]),
     paved = coverIndex.get("paved")!
-  for (const [q, b] of map.buildings.entries()) {
-    if (!near(boxes.buildings, q, FRONT)) continue
-    for (let k = 0, n = b.outer.length; k < n; k += 2)
-      cellsNear(
-        map.heightmap,
-        block,
-        b.outer[k]!,
-        b.outer[k + 1]!,
-        b.outer[(k + 2) % n]!,
-        b.outer[(k + 3) % n]!,
-        FRONT,
-        (c) => (fronting[c] = 1),
-      )
-  }
+  for (const [q, { outer }] of map.buildings.entries())
+    if (near(boxes.buildings, q, FRONT))
+      cellsAlong(map.heightmap, block, [...outer, outer[0]!, outer[1]!], FRONT, (c) => {
+        fronting[c] = 1
+      })
   for (const [q, r] of map.roads.entries()) {
-    if (r.tunnel === true || !near(boxes.roads, q, r.w / 2 + FRONT)) continue
-    for (let k = 0; k + 3 < r.pts.length; k += 2) {
-      cellsNear(
-        map.heightmap,
-        block,
-        r.pts[k]!,
-        r.pts[k + 1]!,
-        r.pts[k + 2]!,
-        r.pts[k + 3]!,
-        r.w / 2 + FRONT,
-        (c) => {
-          if (fronting[c] === 1 && open.has(out[c])) out[c] = paved
-        },
-      )
-    }
+    const reach = r.w / 2 + FRONT
+    if (r.tunnel === true || !near(boxes.roads, q, reach)) continue
+    cellsAlong(map.heightmap, block, r.pts, reach, (c) => {
+      if (fronting[c] === 1 && open.has(out[c])) out[c] = paved
+    })
+  }
+  // The headlands the fields leave along the roads and the paths on their ground.
+  const meadow = coverIndex.get("meadow")!,
+    rows = new Set([coverIndex.get("farmland"), coverIndex.get("vineyard")])
+  for (const [q, r] of map.roads.entries()) {
+    const reach = r.w / 2 + HEADLAND
+    if (r.tunnel === true || r.bridge === true || !near(boxes.roads, q, reach)) continue
+    cellsAlong(map.heightmap, block, r.pts, reach, (c) => {
+      if (rows.has(out[c])) out[c] = meadow
+    })
   }
   // The beds along the water lines, but not over a water area, whose own polygon is its bed.
   const pebble = coverIndex.get("pebble")!
   for (const [q, w] of map.water.entries()) {
     const reach = w.w / 2 + bankOf(w.w)
     if (reach <= w.w / 2 || !near(boxes.water, q, reach)) continue
-    for (let k = 0; k + 3 < w.pts.length; k += 2)
-      cellsNear(
-        map.heightmap,
-        block,
-        w.pts[k]!,
-        w.pts[k + 1]!,
-        w.pts[k + 2]!,
-        w.pts[k + 3]!,
-        reach,
-        (c) => {
-          if (!WATER_COVERS.has(out[c]!)) out[c] = pebble
-        },
-      )
+    cellsAlong(map.heightmap, block, w.pts, reach, (c) => {
+      if (!WATER_COVERS.has(out[c]!)) out[c] = pebble
+    })
   }
   return out
 }

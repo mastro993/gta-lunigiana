@@ -11,7 +11,9 @@
 // mixed ones refine its forest, and elsewhere a land-cover wood holds only ground no OSM area
 // claims; the olive groves and vineyards draw over OSM's woods, open covers, grassland, fields and
 // residential land (the 2023 orthophoto shows them where OSM draws its woods, grassland or fields),
-// and under its farmyards, parks, squares and the like. Liguria's beaches (Spiagge,
+// and under its farmyards, parks, squares and the like. Cesena's is Regione Emilia-Romagna's 1:10 000
+// of 2023 (data/raw/cesena/uso-suolo.json.gz, rer-land-use.ts), with its own classes
+// (`EMILIA_ROMAGNA`): the fields and the orchards too. Liguria's beaches (Spiagge,
 // data/raw/lig/<part>/spiagge.json.gz, fetch-lig.ts, in the same shape) and its forest types
 // (tipi.json.gz and tipi-2010.json.gz, the same) are read here too, in local metres with their code
 // (`readPolygons`), and the isobaths of its sea floor (data/raw/lig/<part>/isobaths.json.gz,
@@ -66,9 +68,56 @@ export const kindOfCode = (code: string): AreaKind | undefined =>
     ? FOURTH[code as keyof typeof FOURTH]
     : UCS_CODES[code.slice(0, 3) as keyof typeof UCS_CODES]
 
+/**
+ * Emilia-Romagna's classes kept, by their third level, and the area kind each becomes: what its land
+ * use of 2023 calls the ground OSM leaves bare round Cesena. An orchard is drawn as vines are, in
+ * rows with the grass between them, as Romagna's fruit is grown; its bushes and young woods (3231)
+ * and new plantings (3232) are scrub. Left out are what OSM maps better (the built land, the parks,
+ * the quarries, the water and the coast's beaches), the nurseries (`RER_NURSERY`) and the mixed
+ * plots (24x), kitchen gardens no one cover is.
+ */
+const RER_CODES = {
+  "211": "farmland", // seminativi non irrigui
+  "212": "farmland", // seminativi irrigui e colture orticole
+  "221": "vineyard", // vigneti
+  "222": "vineyard", // frutteti
+  "223": "olive", // oliveti
+  "224": "forest", // pioppeti e altre colture da legno
+  "231": "grassland", // prati stabili
+  "311": "forest", // boschi di latifoglie
+  "312": "conifer", // boschi di conifere
+  "313": "mixed", // boschi misti di conifere e latifoglie
+  "321": "grassland", // praterie e brughiere di alta quota
+  "322": "scrub", // cespuglieti e arbusteti
+  "323": "scrub", // vegetazione arbustiva e arborea in evoluzione
+  "332": "rock", // rocce nude, falesie e affioramenti
+  "333": "sparse", // aree calanchive e con vegetazione rada
+} as const satisfies Record<string, AreaKind>
+
+/** Emilia-Romagna's nurseries (vivai), half of them greenhouses round Cesena: no field. */
+const RER_NURSERY = "2122"
+
+/** How a region's land cover is read: the kind each class code becomes (undefined: not kept), and which kinds are cut on the `CUT` m squares. */
+interface Survey {
+  readonly kindOf: (code: string) => AreaKind | undefined
+  readonly cut: (kind: AreaKind) => boolean
+}
+
+/** Regione Toscana's and Regione Liguria's land cover. */
+const TUSCANY_LIGURIA: Survey = { kindOf: kindOfCode, cut: isWood }
+
+/** Regione Emilia-Romagna's: every kind is cut, as one field of the plain runs over many tiles. */
+export const EMILIA_ROMAGNA: Survey = {
+  kindOf: (code) =>
+    code === RER_NURSERY ? undefined : RER_CODES[code.slice(0, 3) as keyof typeof RER_CODES],
+  cut: () => true,
+}
+
 /** A land cover file: its CRS and its polygons, each an id, a class code and its rings (outer first, flat). */
-interface UcsFile {
+export interface UcsFile {
   readonly crs: string
+  /** The year surveyed; the build reads none. */
+  readonly year?: number
   readonly polygons: ReadonlyArray<{
     readonly id: number
     readonly code: string
@@ -91,9 +140,9 @@ const CUT = 500
 /** How far a wood's piece reaches past its square, m: neighbours overlap, so the maps paint no seam between them (the minimap draws 0.3 px a metre). */
 const OVERLAP = 4
 
-/** The boxes `outer` is cut to: `box`, or for a wood each `CUT` m square its box meets, grown by `OVERLAP` and cut to `box`. */
-const piecesOf = (outer: ReadonlyArray<P>, wood: boolean, box: Rect): Array<Rect> => {
-  if (!wood) return [box]
+/** The boxes `outer` is cut to: `box`, or where it is `cut` each `CUT` m square its box meets, grown by `OVERLAP` and cut to `box`. */
+const piecesOf = (outer: ReadonlyArray<P>, cut: boolean, box: Rect): Array<Rect> => {
+  if (!cut) return [box]
   const [X0, Y0, X1, Y1] = box
   const [x0, y0, x1, y1] = ringBox(outer.flat())
   const boxes: Array<Rect> = []
@@ -112,19 +161,20 @@ const piecesOf = (outer: ReadonlyArray<P>, wood: boolean, box: Rect): Array<Rect
 
 /**
  * A land-cover polygon of `kind` (its outer ring and holes in local metres) as areas, outer ring
- * first, then the holes inside it, cut to `box`; a wood in pieces (`piecesOf`).
+ * first, then the holes inside it, cut to `box`; in pieces (`piecesOf`) where it is `cut`, as a wood is.
  */
 export const ucsAreas = (
   kind: AreaKind,
   outer: ReadonlyArray<P>,
   holes: ReadonlyArray<ReadonlyArray<P>>,
   box: Rect = TERRAIN_BOX,
+  cut = isWood(kind),
 ): Array<Area> => {
   // The holes inside the outer ring, tested before any cut: a cut hole may keep no vertex off the
   // box's edges (a clearing wider than a piece), where a test of its first vertex could go either way.
   const flat = outer.flat()
   const inside = holes.filter((h) => pointInRing(h[0]![0], h[0]![1], flat))
-  return piecesOf(outer, isWood(kind), box).flatMap((piece) => {
+  return piecesOf(outer, cut, box).flatMap((piece) => {
     const o = flatRing(clipRing(outer, piece), true)
     if (o === undefined) return []
     const hs = inside
@@ -141,18 +191,22 @@ export const ucsAreas = (
  * never moves an earlier part's cover; within a file, a polygon twice (the same id and outer ring)
  * is read once, while the pieces of one multipolygon share its id.
  */
-export const readUcs = (paths: ReadonlyArray<string>, box: Rect = TERRAIN_BOX): Array<Area> => {
+export const readUcs = (
+  paths: ReadonlyArray<string>,
+  box: Rect = TERRAIN_BOX,
+  survey = TUSCANY_LIGURIA,
+): Array<Area> => {
   const seen = new Set<string>()
   return paths.flatMap((path) => {
     const file = readUcsFile(path),
       ids = file.polygons.map(({ id }) => `${file.crs} ${id}`)
-    const areas = readOne(path, file, seen, box)
+    const areas = readOne(path, file, seen, box, survey)
     for (const id of ids) seen.add(id)
     return areas
   })
 }
 
-/** A land cover file as `fetch-rt` and `fetch-lig` write it. */
+/** A land cover file as `fetch-rt`, `fetch-lig` and `fetch-rer` write it. */
 export const readUcsFile = (path: string): UcsFile =>
   JSON.parse(gunzipSync(readFileSync(path)).toString()) as UcsFile
 
@@ -161,16 +215,17 @@ const readOne = (
   file: UcsFile,
   seen: ReadonlySet<string>,
   box: Rect,
+  { kindOf, cut }: Survey,
 ): Array<Area> => {
   const project = projectionOf(path, file)
   const twice = new Set<string>()
   return file.polygons.flatMap(({ id, code, rings }) => {
     const key = `${id} ${rings[0]!.join(",")}`,
-      kind = kindOfCode(code)
+      kind = kindOf(code)
     if (seen.has(`${file.crs} ${id}`) || twice.has(key) || kind === undefined) return []
     twice.add(key)
     const [outer, ...holes] = localRings(project, rings)
-    return ucsAreas(kind, outer!, holes, box)
+    return ucsAreas(kind, outer!, holes, box, cut(kind))
   })
 }
 

@@ -238,9 +238,11 @@ The inputs in `data/raw` are:
   - `isobaths.json.gz`: the sea floor's isobaths (P.T.A.M.C. - C01 Batimetrie, a line every metre of
     depth from the multibeam surveys of 2010–2019) whose boxes meet the part's grown by 1,500 m,
     each line's id, depth and points, in EPSG:25832; empty inland.
-- `cesena/`: Cesena's terrain and canopy, written by `pnpm fetch-rer --region cesena`
+- `cesena/`: Cesena's terrain, land use and canopy, written by `pnpm fetch-rer --region cesena`
   (`src/tools/fetch-rer.ts`): `dtm.tif`, Emilia-Romagna's DTM 5x5 over the map's box, with its
-  requests in `source.json`, and `canopy/<i>_<j>.bin`, a file for each of its 255 tiles, in the form
+  requests in `source.json`, `uso-suolo.json.gz`, the region's land use of 2023 1:10 000 over the same
+  box, the polygons of the classes the build draws with their codes, in EPSG:25832, as
+  `rt/ucs/<part>.json.gz` holds Tuscany's, and `canopy/<i>_<j>.bin`, a file for each of its 255 tiles, in the form
   of `rt/canopy`'s, from CHMv2 alone.
 - `istat/<region>.json.gz`: the census sections of 2011 with homes in the boxes of the region's parts
   (729 of Liguria's for Lunigiana, 2,314 of Emilia-Romagna's for Cesena), written by `pnpm

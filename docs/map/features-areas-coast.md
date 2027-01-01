@@ -10,7 +10,8 @@ trees (`landuse=orchard` with `trees=olive_trees`) is an `olive` grove, and on L
 `trees` tag too, where its outer ring's mean ground lies below 600 m (`UNTYPED_OLIVES_BELOW`; higher
 up a chestnut grove is likelier): its such orchards all lie below it, and on the 2023 orthophoto
 most are olive groves. Cesena's 62 untyped orchards are Romagna's fruit, so its build passes no
-ground and they stay no area; an orchard of other trees is no area either. Mountain covers:
+ground and they stay no area, nor is an orchard of other trees one; the region's land use draws
+Cesena's orchards ([Land cover round Cesena](sources-land-cover.md#land-cover-round-cesena)). Mountain covers:
 `landuse=quarry` is `quarry`, `natural=bare_rock`/`rock` is `rock`, `natural=scree` is `scree`
 (mostly ravaneti, the quarries' marble waste), `natural=scrub`/`heath` is `scrub`, and
 `natural=fell`, `landuse=meadow`/`grass` are `grassland`. Water: `natural=water` with `water=river`
@@ -41,17 +42,21 @@ cover's raster fills the woods first, broadleaf then conifer and mixed over it, 
 over them by kind (`FILL` in `src/sim/map/raster.ts`; the minimap, the full map and `preview-map`
 paint in that order too, `fillRank`, grassland and residential land in the play area's grass, so a
 park over residential land shows as on the ground), so a UCS conifer wood inside OSM's forest makes
-it conifer, and a UCS wood holds only ground no OSM area claims. The vineyards and the olive groves
+it conifer, and a UCS wood holds only ground no OSM area claims. Cesena's land use adds its fields
+(`farmland`) as well. The vineyards and the olive groves
 come after the open covers (scrub, sparse ground, scree, rock, quarries), grassland, farmland and
 residential land, and a farmyard after them (a farm's yard, smaller than the land cover's half
 hectare), so both draw over the woods and those and under a farmyard, a park, a school, a cemetery,
 a pitch, a car park, industrial land, a square, a platform or a ruin ([Sources: land cover and trees](sources-land-cover.md#land-cover) has what the
 orthophoto shows where they overlap); they turn mostly meadow, and some forest and farmland, into olive groves and
 vineyards. The paving between a house and a road keeps to meadow and residential grass, as on the
-fields. The woods come cut on a 500 m grid on the local origin, each piece 4 m past its square so
+fields. A field's and a vineyard's rows stop 3 m from the edge of each road and path on their ground,
+at a headland of meadow (`HEADLAND` in `raster.ts`), since a dirt track is as brown as the rows and
+would not show among them; under a bridge and over a tunnel they run on, and an olive grove's grass
+runs to the road. The woods come cut on a 500 m grid on the local origin, each piece 4 m past its square so
 the maps paint no seam (`piecesOf` in `ucs.ts`): an area lies whole in every tile its outer ring's
 box comes within the halo of, so a wood across the valley, uncut, would lie whole in many tiles and
-swell each one. The surveys' asphalt road surfaces are added as `paved` areas: squares, lay-bys and
+swell each one. All of Cesena's land use is cut so, its fields too. The surveys' asphalt road surfaces are added as `paved` areas: squares, lay-bys and
 station forecourts (most of the map's `paved` areas).
 
 ## The sea and the shore

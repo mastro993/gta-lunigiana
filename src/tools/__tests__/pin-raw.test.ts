@@ -182,6 +182,7 @@ test("the release notes credit every source as CREDITS.md does, with its licence
     "https://creativecommons.org/licenses/by/4.0/",
     "https://creativecommons.org/licenses/by/3.0/it/",
     "DTM 5x5 - ultima edizione",
+    "Uso del suolo - 2023 - Coperture vettoriali di dettaglio - ultima edizione",
     "Contiene dati di Regione Liguria – Geoportale (DB Geotopografico NC5, DTM ed. 2023, Uso del Suolo ed. 2025, Tipi Forestali ed. 2025 e 2010, Spiagge, P.T.A.M.C. - C01 Batimetrie), CC BY 4.0",
     "the Tipi Forestali della Regione Liguria sc. 1:10000 - ed. 2025 and sc. 1:25000 - ed. 2010",
     "the Spiagge (2022) and the P.T.A.M.C. - C01 Batimetrie's isobaths (2023)",

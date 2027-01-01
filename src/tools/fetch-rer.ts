@@ -1,8 +1,10 @@
-// Downloads Cesena's terrain and canopy into data/raw/cesena, recorded in the lock for `pnpm
-// pin-raw` (`raw-lock.ts`). Run: pnpm fetch-rer --region cesena, or `pnpm fetch-rer --region cesena
-// canopy` for the canopy alone.
+// Downloads Cesena's terrain, land use and canopy into data/raw/cesena, recorded in the lock for
+// `pnpm pin-raw` (`raw-lock.ts`). Run: pnpm fetch-rer --region cesena, or `pnpm fetch-rer --region
+// cesena landuse` or `canopy` for that one alone.
 // - dtm.tif, source.json: Regione Emilia-Romagna's DTM 5x5 (CC BY 4.0) over the map's box, mosaicked,
 //   and the requests it came from.
+// - uso-suolo.json.gz: Regione Emilia-Romagna's land use of 2023 (CC BY 4.0) over the map's box, the
+//   classes the build reads (`rer-land-use.ts`).
 // - canopy/<i>_<j>.bin: the pinned canopy, a file a 2 km map tile (`canopy.ts`, `fetch-canopy.ts`),
 //   from Meta and WRI's CHMv2 (CC BY 4.0), the only canopy model published there. A pixel a file holds
 //   stays as it is: to fetch a tile again, delete its file first.
@@ -16,17 +18,20 @@ import { fromArrayBuffer, writeArrayBuffer } from "geotiff"
 import { chmv2 } from "./canopy-sources.ts"
 import { canopyDir } from "./canopy.ts"
 import { canopyTiles, fetchCanopy } from "./fetch-canopy.ts"
-import { BOUNDS, fromLocal } from "./geometry.ts"
-import { request as netRequest } from "./net.ts"
-import { fetchedToday, recordSource } from "./raw-lock.ts"
-import { REGION } from "./region.ts"
+import { BOUNDS, fromLocal, utm32Box } from "./geometry.ts"
+import { getText, request as netRequest } from "./net.ts"
+import { fetchedToday, recordSource, writeRaw } from "./raw-lock.ts"
+import { REGION, RER_LAND_USE } from "./region.ts"
+import { pageUrl, rerLandUse } from "./rer-land-use.ts"
 
 const MAX_TILE_WIDTH = 1726
 const MAX_TILE_HEIGHT = 1000
 const CELL = 5
 
-const metadataUrl =
-  "https://geoportale.regione.emilia-romagna.it/++api++/catalogo/dati-cartografici/altimetria/layer-2"
+/** The catalogue's records of the datasets. */
+const CATALOGUE = "https://geoportale.regione.emilia-romagna.it/++api++/catalogo/dati-cartografici/"
+const metadataUrl = `${CATALOGUE}altimetria/layer-2`
+const landUseUrl = `${CATALOGUE}pianificazione-e-catasto/uso-del-suolo/layer-uso2023`
 const coverageUrl = "https://servizigis.regione.emilia-romagna.it/wcs/dtm5x5"
 
 /** A pixel-aligned WCS request within the size accepted by the regional terrain service. */
@@ -99,16 +104,15 @@ export const copyDtmTile = (
 const sourceRequest = async (url: string): Promise<Response> => {
   const response = await netRequest(url, "GET", 5, 120000)
   if (!response.ok)
-    throw new Error(
-      `Terrain source ${url}: HTTP ${response.status}: ${(await response.text()).slice(0, 300)}`,
-    )
+    throw new Error(`${url}: HTTP ${response.status}: ${(await response.text()).slice(0, 300)}`)
   return response
 }
 
 const ROOT = join(import.meta.dirname, "../..")
 
-const fetchDtm = async (): Promise<void> => {
-  const metadata: unknown = await (await sourceRequest(metadataUrl)).json()
+/** The licence the catalogue's record at `url` gives its dataset. Throws unless it is CC BY 4.0. */
+const licenceOf = async (url: string): Promise<string> => {
+  const metadata: unknown = await (await sourceRequest(url)).json()
   if (
     typeof metadata !== "object" ||
     metadata === null ||
@@ -116,8 +120,25 @@ const fetchDtm = async (): Promise<void> => {
     typeof metadata.license_type !== "string" ||
     !metadata.license_type.startsWith("CC BY 4.0 ")
   )
-    throw new Error("Terrain licence must be verified as CC BY 4.0")
+    throw new Error(`${url}: its licence must be verified as CC BY 4.0`)
+  return metadata.license_type
+}
 
+const fetchLandUse = async (): Promise<void> => {
+  await licenceOf(landUseUrl)
+  const [x0, y0, x1, y1] = utm32Box(REGION.parts.flatMap((p) => p.rects))
+  const box = [Math.floor(x0), Math.floor(y0), Math.ceil(x1), Math.ceil(y1)] as const
+  const file = await rerLandUse(box, getText)
+  writeRaw(
+    join(ROOT, RER_LAND_USE),
+    Buffer.from(JSON.stringify(file)),
+    fetchedToday(pageUrl(box, 0)),
+  )
+  console.log(`Land use: ${file.polygons.length} polygons`)
+}
+
+const fetchDtm = async (): Promise<void> => {
+  const licence = await licenceOf(metadataUrl)
   const margin = 64
   const minX = BOUNDS.minX - margin,
     minY = BOUNDS.minY - margin,
@@ -194,7 +215,7 @@ const fetchDtm = async (): Promise<void> => {
     `${JSON.stringify(
       {
         source: "Regione Emilia-Romagna, DTM 5x5 - ultima edizione",
-        licence: metadata.license_type,
+        licence,
         metadata: metadataUrl,
         requests,
         sha256: createHash("sha256").update(raster).digest("hex"),
@@ -214,14 +235,18 @@ if (import.meta.main) {
     options: { region: { type: "string" } },
     strict: true,
   })
-  const [stage] = positionals
-  if (REGION.id !== "cesena" || positionals.length > 1 || (stage ?? "canopy") !== "canopy")
-    throw new Error("usage: fetch-rer --region cesena [canopy]")
+  const [stage] = positionals,
+    known = stage === undefined || stage === "landuse" || stage === "canopy"
+  if (REGION.id !== "cesena" || positionals.length > 1 || !known)
+    throw new Error("usage: fetch-rer --region cesena [landuse | canopy]")
   if (stage === undefined) await fetchDtm()
-  const tiles = canopyTiles(
-    REGION.parts.flatMap((p) => p.rects),
-    REGION.bounds,
-  )
-  const left = await fetchCanopy(tiles, [chmv2], join(ROOT, canopyDir(REGION)))
-  if (left > 0) throw new Error(`canopy: ${left} tiles lack pixels CHMv2 should measure`)
+  if (stage !== "canopy") await fetchLandUse()
+  if (stage !== "landuse") {
+    const tiles = canopyTiles(
+      REGION.parts.flatMap((p) => p.rects),
+      REGION.bounds,
+    )
+    const left = await fetchCanopy(tiles, [chmv2], join(ROOT, canopyDir(REGION)))
+    if (left > 0) throw new Error(`canopy: ${left} tiles lack pixels CHMv2 should measure`)
+  }
 }
