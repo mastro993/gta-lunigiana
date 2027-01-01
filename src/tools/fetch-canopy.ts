@@ -1,7 +1,8 @@
-// The pinned canopy `fetch-rt <part>` writes (`canopy.ts`, ADR 0004): for each of the part's tiles,
+// The pinned canopy the fetches write (`canopy.ts`, ADR 0004): for each of the part's tiles,
 // the pixels of its square within the region's bounds that its file lacks (NO_CANOPY), each the
 // highest of its four 1 m cells' height over the ground from the first step of the chain that
-// measures it (`canopy-sources.ts`): Regione Toscana's 2021 surface model, then its LiDAR sheets of
+// measures it (`canopy-sources.ts`). Cesena's (`fetch-rer`) is CHMv2 alone. Lunigiana's (`fetch-rt
+// <part>`) is Regione Toscana's 2021 surface model, then its LiDAR sheets of
 // 2010–12 the manifest lists under `canopyLidar`, then CHMv2; a pit or anything under MIN_CANOPY is
 // 0. Until `pick-canopy` has written `canopyLidar`, the chain stops after the 2021 surface model, and
 // a pixel it leaves stays NO_CANOPY, which the build fills from the flat canopy. A pixel a file
@@ -16,8 +17,12 @@ import { tileCut } from "./dtm-tiles.ts"
 import { lockedSource, writeRaw } from "./raw-lock.ts"
 import { type Rect, type Region, tilesOf } from "./region.ts"
 
-/** The least height over the terrain that is canopy, m: under it a pixel holds 0. */
-const MIN_CANOPY = 1
+/**
+ * The least height over the terrain that is canopy, m: under it a pixel holds 0. It is the lowest tree's,
+ * an olive's (`OLIVE_MIN` in trees.ts): what stands lower carries none, and the zeros pack smaller.
+ * Lunigiana's pinned files, older than this bound, hold heights from 1 m.
+ */
+const MIN_CANOPY = 1.5
 /** Each pixel's four 1 m cells, by their centres off the pixel's, m. */
 const QUARTERS = [
   [-0.5, -0.5],

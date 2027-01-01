@@ -1,7 +1,7 @@
 // The map checks of the trees against the canopy (ADR 0004), which trees.map-test.ts runs over each
 // built map: every tree stands where its kind may on the canopy
-// (pinned where `data/raw/rt/canopy` holds a pixel, else the flat canopy of the land cover the map
-// draws) and clear of every feature the map holds, as tall as the canopy's highest within 2 m of it,
+// (pinned where the region's files in data/raw hold a pixel, else the flat canopy of the land cover
+// the map draws) and clear of every feature the map holds, as tall as the canopy's highest within 2 m of it,
 // its crown 1.5–8 m and at most half the way to its nearest tree, and every treetop of the pinned
 // canopy in the play area has a tree within NEAR m, or a higher treetop within RIVAL m (as high: one
 // first in id order). It reads the map, the canopy and the rules' numbers, never the scatter.
@@ -22,13 +22,12 @@ import {
 } from "../../sim/map/kinds.ts"
 import { fillRank } from "../../sim/map/raster.ts"
 import {
-  CANOPY_DIR,
   type CanopySource,
   NO_CANOPY,
   PIXEL,
   SIDE,
+  canopyDir,
   canopyReader,
-  noCanopy,
   steps,
 } from "../canopy.ts"
 import type { JoinedMap } from "../map-file.ts"
@@ -352,14 +351,13 @@ const checkTrees = (map: JoinedMap, canopy: CanopySource): TreeFindings => {
   return { trees, treetops, ...found }
 }
 
-/** Lunigiana's frame: the origin its maps and test regions share. */
-const FRAME = regionFromArgs([]).origin
-
-/** The pinned canopy the checks of a map in Lunigiana's frame read, on the pixels from (0, 0); none for another frame's. */
-const canopyFor = (map: Pick<JoinedMap, "origin">): CanopySource =>
-  map.origin.lat === FRAME.lat && map.origin.lon === FRAME.lon
-    ? canopyReader(join(import.meta.dirname, "../../..", CANOPY_DIR), { x: 0, y: 0 }, [])
-    : noCanopy
+/** The pinned canopy of the frame `map` is in (a test region's, Lunigiana's), on the pixels from (0, 0). */
+const canopyFor = ({ origin }: Pick<JoinedMap, "origin">): CanopySource => {
+  const region = [regionFromArgs([]), regionFromArgs(["--region", "cesena"])].find(
+    (r) => r.origin.lat === origin.lat && r.origin.lon === origin.lon,
+  )!
+  return canopyReader(join(import.meta.dirname, "../../..", canopyDir(region)), { x: 0, y: 0 }, [])
+}
 
 /** Asserts `checkTrees` finds nothing amiss on `map`, over `least` trees and `tops` treetops at least. */
 export const assertTrees = (name: string, map: JoinedMap, least: number, tops: number): void => {

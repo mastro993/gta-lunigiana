@@ -84,3 +84,19 @@ test("the sea without streaks keeps its mirror share, foam and rain rings: the g
   assert.ok(gated.includes("totalEmissiveRadiance += uSkyColour * (0.5 * streak);"))
   assert.ok(gated.includes("waterMirror *= 1.0 - streak;"))
 })
+
+test("the swell shades the sea's own colour alone: under its foam, and into river water by the sea's share, as the colour goes", () => {
+  const order = [
+    "if (vSea > 0.0) {",
+    "sea *= swellAt(weatherMap);",
+    // The foam covers the swell, so its band is the one a still sea has.
+    "if (vLift <= 0.0) sea = mix(",
+    "diffuseColor.rgb = mix(diffuseColor.rgb, sea, vSea);",
+  ].map((line) => WATER_FRAGMENT.indexOf(line))
+  assert.ok(order[0]! >= 0)
+  assert.deepEqual(
+    order,
+    order.toSorted((a, b) => a - b),
+  )
+  assert.equal(WATER_FRAGMENT.split("swellAt(").length, 2, "nowhere else")
+})

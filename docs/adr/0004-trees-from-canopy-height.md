@@ -9,7 +9,10 @@ Toscana's LiDAR surveys' surface models of 2010–12, each less its own survey's
 and WRI's CHMv2 where no such LiDAR flew. Both fail the canopy gate, and the user chose them over
 the flat canopy ([docs/map.md](../map.md) gives the figures). The Ministry of the Environment's
 surveys of 2008–10 are left out (the user, 2026-12-14): their CC BY-SA 3.0 IT would bind the map,
-which the ODbL binds. Cesena still reads the flat canopy.
+which the ODbL binds.
+
+Amended (2027-01-01): Cesena reads CHMv2 too, the user's choice, so no map's ground is left to the
+flat canopy.
 
 The map put its trees on a lattice at one tree per 50 m² inside the woods' polygons (OSM's forest
 and the UCS 1:10 000 woods, 0.5 ha minimum unit), on sparse stream banks by a hash, and in the olive

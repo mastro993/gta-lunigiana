@@ -72,7 +72,7 @@ import { join, relative } from "node:path"
 import { parseArgs } from "node:util"
 
 import { chmv2, lidarSurfaces, surface2021 } from "./canopy-sources.ts"
-import { CANOPY_DIR } from "./canopy.ts"
+import { canopyDir } from "./canopy.ts"
 import {
   SEDIMI_URL,
   UCS,
@@ -302,7 +302,7 @@ const pinCanopy = async (whole: boolean) => {
       surface2021(manifest.canopy, join(OUT, "dtm")),
       ...(lidar === undefined ? [] : [lidarSurfaces(lidar), chmv2]),
     ],
-    join(ROOT, CANOPY_DIR),
+    join(ROOT, canopyDir(REGION)),
   )
   if (left > 0)
     console.log(
