@@ -132,14 +132,30 @@ the camera, so a turn of the view can take it away; a high summer sun sparkles f
 ## The mirror
 
 **The mirror** (the graphics settings' Reflections, High and Ultra;
-[architecture.md](../architecture/render-post.md#post-pass)): banks, bridges, houses, trees and boats mirror in
-rivers, lakes and the sea by 0.4 of the water's colour (`MIRROR` in
+[architecture.md](../architecture/render-post.md#post-pass)): banks, bridges, houses, trees and
+boats mirror in rivers, lakes and the sea by 0.4 of the water's colour (`MIRROR` in
 `render/sky/water-shader.ts`, TUNED by eye), where the frame shows what the water's reflected ray
 meets: the post pass climbs the screen from each water texel until the ray passes behind what is
-drawn there. The foam, the current's streaks and the rain's rings mirror nothing, as they break
-the surface. What the frame does not show mirrors nothing, so the water keeps its own colour
-under the sky and under what stands past the screen's top edge, the mirror fading over the 16
-texels below that edge. The water at the screen's sides mirrors in full.
+drawn there. The foam, the current's streaks and the rain's rings mirror nothing, as they break the
+surface, and a [wake](#wakes-and-splashes) less than a third as much. What the frame does not show
+mirrors nothing, so the water keeps its own colour under the sky and under what stands past the
+screen's top edge, the mirror fading over the 16 texels below that edge. The water at the screen's
+sides mirrors in full.
+
+## Wakes and splashes
+
+Whatever moves through the water leaves a wake on it, at every graphics preset (`render/wakes.ts`):
+a vehicle with at least 0.15 m of water over its wheels' ground, and a person or an animal swimming,
+while it moves faster than 0.5 m/s both over the ground and through the water. So nothing trails one
+standing still, held against a current or carried along by it. The wake is two arms of pale foam
+that run outward at 0.34 of its speed through the water, 1.4 m/s at most, which opens a V of 19°
+either side as a ship's does, with churned water between them; the current carries it, and it thins
+to nothing in 2.2–3.2 s. A vehicle going into water 0.3 m deep or more faster than 4 m/s, its fall
+included, throws up one splash where it enters, the more the faster, up to 12 m/s: drops that fly up
+and fall back and a ring of foam running outward. One rocking on the surface throws no second: it
+must have been out of the water for 1 s. The foam hides 0.7 of the water under it, and so 0.7 of its
+mirror: read off the game's own frame behind a swimmer off Marinella, the water mirrors 0.40 beside
+the wake and 0.12 under it (2027-01-01).
 
 ## Swimmers
 

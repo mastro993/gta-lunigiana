@@ -48,7 +48,7 @@ lines.
 | Read | For |
 |---|---|
 | [Rendering: schedule, people and animals](architecture/render-schedule.md) | the render systems in order, how actors are placed and posed |
-| [Rendering: marks, smoke, blasts, crash debris, ambient life](architecture/render-effects.md) | `DrawEffects`: tyre marks, trails, wrecks, blasts, crash debris, leaves, fireflies and chimney smoke |
+| [Rendering: marks, smoke, wakes, blasts, crash debris, ambient life](architecture/render-effects.md) | `DrawEffects`: tyre marks, trails, wakes, wrecks, blasts, crash debris, leaves, fireflies and chimney smoke |
 | [Rendering: the static world](architecture/render-world.md) | 128 m chunks, their pieces, what a chunk reads and when it builds |
 | [Rendering: camera and sun shadows](architecture/render-camera.md) | the pixel pipeline's camera, zoom, look-ahead and the shadow box |
 | [Rendering: buildings](architecture/render-buildings.md) | recipes by type, roofs, openings, details, fronts and their cost |

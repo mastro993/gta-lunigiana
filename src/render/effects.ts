@@ -1,13 +1,13 @@
 /**
  * The effects host and the render system that feeds it: the map's tyre marks and smoke, what the
  * wheels leave in the weather (snow tracks, spray and dust), the footprints in the snow and the
- * exhaust and breath in the cold, the damaged engines' smoke and flames,
- * the blasts, the crashes' debris, the level crossings' arms and lights and the ambient life
- * (falling leaves, fireflies and the chimneys' smoke), made once for the page's life (`makeEffects`), and `DrawEffects`,
- * which lays the steps' skids, feeds the trails of the vehicles in view and what they and the
- * people there leave in the cold, sets off the blasts and
- * throws the crash debris near the player, gives off the damaged engines' smoke and fire and feeds
- * the ambient life round the player each frame.
+ * exhaust and breath in the cold, the wakes and splashes on the water, the damaged engines' smoke
+ * and flames, the blasts, the crashes' debris, the level crossings' arms and lights and the ambient
+ * life (falling leaves, fireflies and the chimneys' smoke), made once for the page's life
+ * (`makeEffects`), and `DrawEffects`, which lays the steps' skids, feeds the trails of the vehicles
+ * in view and what they and the people there leave in the cold and on the water, sets off the blasts
+ * and throws the crash debris near the player, gives off the damaged engines' smoke and fire and
+ * feeds the ambient life round the player each frame.
  *
  * @module render/effects
  */
@@ -24,6 +24,7 @@ import {
   Game,
   GameClock,
   Impact,
+  InWater,
   Motion,
   Player,
   Pose,
@@ -42,9 +43,10 @@ import { airAt, celsiusAt, snowAspect } from "../sim/sky/climate.ts"
 import { seasonOn } from "../sim/sky/leaves.ts"
 import { windAt } from "../sim/sky/local.ts"
 import { snowyUnderfoot, underfoot } from "../sim/sky/underfoot.ts"
+import { VEHICLES } from "../sim/vehicles.ts"
 import { VIEW_REACH } from "../sim/view.ts"
 import { FLOW, specificDischarge } from "../sim/water/flow.ts"
-import { waterAt } from "../sim/water/rivers.ts"
+import { waterOver, waterUnder } from "../sim/water/rivers.ts"
 import { AmbientLife } from "./ambient-life/index.ts"
 import { Blasts } from "./blasts.ts"
 import { RenderClock } from "./clock.ts"
@@ -56,6 +58,7 @@ import { Marks, TREAD } from "./marks.ts"
 import { People, Vehicles } from "./registries.ts"
 import { Smoke } from "./smoke.ts"
 import { Trails } from "./trails.ts"
+import { Wakes } from "./wakes.ts"
 import { PLUMES_AT_ONCE, type WreckState, Wrecks } from "./wrecks.ts"
 
 /**
@@ -72,6 +75,7 @@ export const makeEffects = (parent: Object3D, { reduced }: { readonly reduced: (
     smoke: new Smoke(),
     trails,
     cold: new Cold(),
+    wakes: new Wakes(),
     wrecks: new Wrecks(),
     blasts: new Blasts(),
     crashes: new CrashDebris(),
@@ -83,6 +87,7 @@ export const makeEffects = (parent: Object3D, { reduced }: { readonly reduced: (
     effects.trails.spray.mesh,
     effects.cold.prints.mesh,
     effects.cold.vapour.mesh,
+    ...effects.wakes.meshes,
     effects.marks.mesh,
     effects.smoke.mesh,
     effects.wrecks.smoke.mesh,
@@ -95,8 +100,11 @@ export const makeEffects = (parent: Object3D, { reduced }: { readonly reduced: (
   )
   return effects
 }
-/** The host's tyre marks and smoke, the trails, the cold's footprints and vapour, the wrecks' smoke and fire, the blasts, the crash debris and the ambient life (`makeEffects`), fed by the render schedule; its `crossings` go in as the `Crossings` service. */
+/** The host's tyre marks and smoke, the trails, the cold's footprints and vapour, the wakes, the wrecks' smoke and fire, the blasts, the crash debris and the ambient life (`makeEffects`), fed by the render schedule; its `crossings` go in as the `Crossings` service. */
 export const Effects = Descriptor.Service<ReturnType<typeof makeEffects>>()("Lunigiana/Effects")
+
+/** A swimmer's length and width as the water takes them, m: a grown person's, lying forward. */
+const SWIMMER = { length: 1.6, width: 0.5 } as const
 
 /** Damaged engines and blasts farther than this from the player (m) are not drawn: past the view's reach, with room for a tall plume. */
 const PLUME_REACH = VIEW_REACH + 60
@@ -139,6 +147,13 @@ export const DrawEffects = Game.System(
           traffic: Game.Query.optional(Traffic),
         },
       }),
+      wet: Game.Query({
+        selection: {
+          pose: Game.Query.read(Pose),
+          motion: Game.Query.read(Motion),
+          water: Game.Query.read(InWater),
+        },
+      }),
     },
     resources: {
       time: Game.System.readResource(Time),
@@ -159,7 +174,7 @@ export const DrawEffects = Game.System(
     },
   },
   ({ queries, resources, events, services }) => {
-    const { marks, smoke, trails, cold, wrecks, blasts, crashes, life } = services.effects
+    const { marks, smoke, trails, cold, wakes, wrecks, blasts, crashes, life } = services.effects
     const q = specificDischarge(resources.rivers.get(), FLOW)
     for (const skid of events.skids.all()) {
       // A vehicle despawned since leaves no more marks.
@@ -168,7 +183,7 @@ export const DrawEffects = Game.System(
       marks.add(skid, TREAD[node.model])
       // A wheel under water (a river's, a lake's, the sea's) throws up no dust or smoke: the water
       // holds its ground down, where a car bogged in the surf sent dry sand up out of the sea.
-      if (waterAt(skid.x, skid.y, skid.z, q) === undefined) smoke.add(skid)
+      if (waterOver(skid.x, skid.y, skid.z, q) === undefined) smoke.add(skid)
     }
     const now = (resources.time.get().step + services.clock.alpha) * STEP.dt,
       dt = wrecks.frame(now)
@@ -182,7 +197,7 @@ export const DrawEffects = Game.System(
         seconds = resources.clock.get().seconds,
         air = airAt(seconds, weather),
         aspect = snowAspect(seconds),
-        flooded = (x: number, y: number, level: number) => waterAt(x, y, level, q) !== undefined,
+        flooded = (x: number, y: number, level: number) => waterOver(x, y, level, q) !== undefined,
         under = {
           ground: groundZ,
           weather: underfoot(weather, air, aspect),
@@ -207,14 +222,41 @@ export const DrawEffects = Game.System(
           manned = data.traffic.present || entity.id === driven
         if (manned && node !== undefined && !wrecked(data.damage.get()))
           cold.exhaust(node, speed, chill, now, spent)
+        const level = wheelsAt(RIGS[model].spec, chassis)
+        wakes.vehicle(
+          {
+            id: entity.id,
+            ...pose,
+            vx,
+            vy,
+            vz: chassis.vz,
+            length: VEHICLES[model].length,
+            width: VEHICLES[model].width,
+          },
+          waterOver(pose.x, pose.y, level, q),
+          now,
+          spent,
+        )
         // Standing, or on its side or roof: no wheel leaves a trail.
         if ((vx === 0 && vy === 0) || overturned(chassis)) continue
-        const level = wheelsAt(RIGS[model].spec, chassis)
         trails.roll({ car: entity.id, model, ...pose, level, speed }, under, now, spent)
       }
       for (const [, node] of services.people.entries())
         if (Math.hypot(node.position.x - at.x, node.position.z + at.y) <= VIEW_REACH)
           cold.person(node, chill, now, spent)
+      for (const { entity, data } of queries.wet.each()) {
+        const { x, y, angle } = data.pose.get()
+        if (!data.water.get().swimming || Math.hypot(x - at.x, y - at.y) > VIEW_REACH) continue
+        const water = waterUnder(x, y, q),
+          { vx, vy } = data.motion.get()
+        if (water !== undefined)
+          wakes.swimmer(
+            { id: entity.id, x, y, angle, vx, vy, vz: 0, ...SWIMMER },
+            water,
+            now,
+            spent,
+          )
+      }
       life.frame(at.x, at.y, seconds, weather, air, now)
     }
     for (const blast of events.explosions.all()) {
@@ -286,6 +328,7 @@ export const DrawEffects = Game.System(
     smoke.update(now)
     trails.update(now)
     cold.update(now)
+    wakes.update(now)
     wrecks.update(now)
     blasts.update(now)
     crashes.update(now)

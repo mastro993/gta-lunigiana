@@ -274,7 +274,10 @@
   `smoke.test.ts`, `trails.test.ts`, `wrecks.test.ts`, `blasts.test.ts` and `splashes.test.ts`
   (each effect's counts, colours, ages and caps), `cold.test.ts` and `effects-cold.long-test.ts` (who
   leaves footprints, exhaust and breath, in what air and at which Weather detail; the second through
-  `DrawEffects`, in a tunnel too), `crash-debris.test.ts` (sparks from 7.5 m/s off
+  `DrawEffects`, in a tunnel too), `wakes.test.ts` and
+  `effects-wakes.long-test.ts` (a V behind what moves through the water, none behind what stands or
+  drifts, one splash an entry, the mirror share under the foam; the second through `DrawEffects`),
+  `crash-debris.test.ts` (sparks from 7.5 m/s off
   a wall or a vehicle, glass from 10 m/s once a face lying on the ground, nothing off a person or
   an animal, the oldest giving way in a pile-up, standing still while paused, what each thing
   struck throws, and `DrawEffects` throwing it), `palette.test.ts` (the measured canopy and roof
