@@ -36,6 +36,7 @@ import { APRON, chunkOf } from "./chunks.ts"
 import { terrainY, zOf } from "./ground.ts"
 import { flatFromFirst } from "./provoking.ts"
 import {
+  narrowing,
   SEASON_UNIFORMS,
   seasonCode,
   TREE_SEASON_PARS,
@@ -195,7 +196,10 @@ export const inCrown = (
 ): ((x: number, y: number, h: number) => boolean) => {
   const reach = crownReach(size)
   /** The way into the crown's space and its hull; null for a tree with no crown to hide in. */
-  let crown: { readonly into: Matrix4; readonly hull: Variant["hull"] } | null | undefined
+  let crown:
+    | { readonly into: Matrix4; readonly hull: Variant["hull"]; readonly kind: TreeSite["kind"] }
+    | null
+    | undefined
   const placed = () => {
     let site = sites?.get(seed)
     if (site === undefined) {
@@ -210,14 +214,14 @@ export const inCrown = (
       return null
     const variant = variantOf(site.kind, hash01(seed, 7)),
       into = placement(variant, site, tx, ty, size, seed, baseY(tx, ty), new Matrix4()).invert()
-    return { into, hull: variant.hull }
+    return { into, hull: variant.hull, kind: site.kind }
   }
   return (x, y, h) => {
     if ((x - tx) ** 2 + (y - ty) ** 2 >= reach * reach) return false
     if (crown === undefined) crown = placed()
     if (crown === null) return false
     point.set(x, h, -y).applyMatrix4(crown.into)
-    return inHull(crown.hull, point.x, point.y, point.z)
+    return inHull(crown.hull, point.x, point.y, point.z, narrowing(crown.kind, point.y))
   }
 }
 

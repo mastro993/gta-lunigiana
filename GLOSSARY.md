@@ -234,6 +234,10 @@ _Avoid_: Bank tree (the scatter's old trees along the banks, deleted with the ca
 One of a tree kind's 3–4 low-poly models, built in unit crown space and picked by the tree's seed through its age class (`src/render/tree-models.ts`).
 _Avoid_: Model (the whole tree as drawn), shape (the crowns before variants)
 
+**Leaf clump**:
+One of the bunches a round crown's leaves gather in, swelling out of the crown's core inside its hull (`src/render/leaf-clumps.ts`). Surface detail draws a finer pattern on their faces.
+_Avoid_: Blob, tuft (the grass's, and a bare tree's twigs)
+
 **Age class**:
 A variant's age, young, grown or old (20, 60 and 20% of the trees): its form and its trunk's girth show it, never its height, which is the canopy's.
 _Avoid_: Size class, scale

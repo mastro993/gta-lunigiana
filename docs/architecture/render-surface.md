@@ -135,8 +135,11 @@ face. WebGL takes the face's last vertex and Direct3D its first, so Edge and Chr
 - The trees, which are most of a wood's faces, take the first: `flatFromFirst`
   (`src/render/provoking.ts`) asks for it through `WEBGL_provoking_vertex` as each tree mesh is drawn
   and gives WebGL's order back after it. A browser offers the extension only where the first vertex is
-  the cheaper; without it the trees are drawn as before. The vertices of a tree's face agree on all
-  four values but `vFacePoint`, which only has to lie on the face.
+  the cheaper; without it the trees are drawn as before. Chrome, Edge and Firefox have it on
+  Direct3D. A tree's face has no `vFacePoint`, and its vertices agree on every other value but
+  one: a conifer's tiers and every trunk keep the smooth normals of three's cones and cylinders, so
+  `vFaceNormal` turns with the vertex there. A trunk has no pattern to show it and a tier only its
+  5% speckle; a pattern that reads the normal on either needs flat ones first.
 - Everything else keeps the last, as [a window's reveal](#windows-by-day) starts from it: asked for
   over the whole frame, the first moved 54,512 texels of Sarzana's 2,073,600, and for the trees alone
   none.

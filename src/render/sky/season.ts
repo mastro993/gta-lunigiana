@@ -198,6 +198,7 @@ uniform float uSnowLineY;
 uniform float uSnowAspect;
 attribute float canopy;
 attribute float leaf;
+attribute vec2 axis;
 #ifdef USE_INSTANCING_COLOR
 float treePhase() { return floor(instanceColor.x); }
 float treeNorth() { return fract(instanceColor.x) * ${num(2 / SHARE_TOP)} - 1.0; }
@@ -215,13 +216,45 @@ bool seasonInLeaf() {
 `
 
 /**
+ * How each kind on the chestnut's crowns narrows them in leaf (render/tree-models), so its outline
+ * is its own with no model of its own: the share of their width their top and their base lose,
+ * growing from `NARROW.above` up and from `NARROW.below` down. Design values, drawn from photographs
+ * of the kinds: the chestnut's dome keeps its width, the oak spreads over a narrow base, the
+ * hop-hornbeam is an egg, the alder a cone, the robinia a fan. The heights between, where every
+ * variant is widest, keep their width, and each lobe narrows about its own `axis`, which lies inside
+ * it, so the crown keeps its reach and height and stays in its hull.
+ */
+const FORM: Readonly<Partial<Record<Seasonal, readonly [top: number, base: number]>>> = {
+  broadleaf: [0.4, 0.15],
+  oak: [0, 0.5],
+  hornbeam: [0.8, 0.35],
+  robinia: [0.4, 0.65],
+  alder: [0.8, 0],
+}
+const NARROW = { below: 0.36, above: 0.62 } as const
+/** The share of its width a `kind`'s crown loses at height `y` of it (0 its base, 1 its top), as `TREE_SEASON_SHAPE` narrows it, for the hull the see-through cut reads. */
+export const narrowing = (kind: string, y: number): number => {
+  const [top, base] = FORM[kind as Seasonal] ?? [0, 0]
+  return (
+    top * Math.max(0, (y - NARROW.above) / (1 - NARROW.above)) +
+    base * Math.max(0, (NARROW.below - y) / NARROW.below)
+  )
+}
+
+/**
  * GLSL after the trunk's cut, drawn or in its shadow: a tree out of leaf has no leaves, but a marcescent oak keeps its
- * dead ones; an evergreen's crown bows under heavy snow (`HEAVY`), by how far its base stands over the snow line at its
+ * dead ones, and a tree in its leaves shows no twigs between their clumps; each kind narrows its crown its own way (`FORM`);
+ * an evergreen's crown bows under heavy snow (`HEAVY`), by how far its base stands over the snow line at its
  * face (the ground's rule, sim/sky/local's `overEdge`, without the line's ragged edge).
  */
 export const TREE_SEASON_SHAPE = /* glsl */ `
 #ifdef USE_INSTANCING_COLOR
-  if (leaf > 0.5 && !seasonInLeaf() && !seasonMarcescent()) transformed = vec3(0.0);
+  if (canopy > 0.5 && (leaf > 0.5) != (seasonInLeaf() || seasonMarcescent())) transformed = vec3(0.0);
+  if (leaf > 0.5) {
+    const vec2 form[${SEASONAL.length + 1}] = vec2[${SEASONAL.length + 1}](vec2(0.0), ${SEASONAL.map((kind) => `vec2(${(FORM[kind] ?? [0, 0]).map(num).join(", ")})`).join(", ")});
+    vec2 past = max(vec2(0.0), vec2(transformed.y - ${num(NARROW.above)}, ${num(NARROW.below)} - transformed.y) / vec2(${num(1 - NARROW.above)}, ${num(NARROW.below)}));
+    transformed.xz = mix(transformed.xz, axis, dot(form[seasonKind()], past));
+  }
   if (seasonKind() == 0) transformed.y -= canopy * ${num(HEAVY.bow)} * dot(transformed.xz, transformed.xz) * clamp((instanceMatrix[3].y + uSnowAspect * treeNorth() - uSnowLineY) / ${num(HEAVY.deep)}, 0.0, 1.0);
 #endif
 `

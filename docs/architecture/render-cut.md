@@ -14,10 +14,13 @@ first meet it (past the tiles in memory on the coarse grid, `farTerrainY`); then
 100 m (50 m up) for a building (inside its walls, under its ridge or its parapet's top: `topOf` in
 `src/render/buildings/recipes.ts`, kept by the building's index in the whole map's list once worked
 out), a city wall, or a garden wall OSM tags taller than a hedge, it crosses (`crossesWall`, where it meets the wall's line rather than by
-steps, as the wall is thinner than one) and a tree crown as drawn (`inCrown` in `trees.ts`: its
-variant's hull, the planes round each lobe or tier of its crown, as its placement turns, leans and
+steps, as the wall is thinner than one) and a tree crown (`inCrown` in `trees.ts`: its
+variant's hull, the planes round each lobe or tier of its crown, narrowed as its kind is
+(`narrowing` in `src/render/sky/season.ts`), as its placement turns, leans and
 scales it, of the tree's site, `siteAt`, its site shapes included, and size, each tree's site read
-once and kept by its seed, across frames, up to 4,096 before they are forgotten at once (`SITES`); a
+once and kept by its seed, across frames, up to 4,096 before they are forgotten at once (`SITES`);
+the gaps between a crown's [leaf clumps](render-trees.md#crowns-in-leaf-clumps) count as crown, 15 to
+27% of its picture and up to 37% of a poplar's, so the cut can open on a player seen through one; a
 snag hides nothing, nor does a tree out of leaf: the season is the one the trees wore last frame,
 the sky host's `season`, which `main.ts` hands `SeeThrough` to read). The buildings (`buildingsIn`)
 and the trees (`treesIn`) in the box round those 100 m, 87 m over the ground, are looked up once a

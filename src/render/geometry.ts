@@ -2,7 +2,7 @@
  * Geometry plumbing and the lit materials shared by the world and actor builders. Everything is
  * non-indexed with exactly `position`, `normal`, `color` (linear) and `code` (what the face is made
  * of, `render/material-code`, which its colour carries), so any two pieces merge into one draw call
- * and get faceted normals; only the tree models add theirs (`tree-models.ts`: `canopy`, the crown that holds snow, `leaf` and `bend`, what the wind bends). Each material is a
+ * and get faceted normals; only the tree models add theirs (`tree-models.ts`: `canopy`, the crown that holds snow, `leaf`, `axis` and `bend`, what the wind bends). Each material is a
  * surface-weather variant with its own program (`render/sky/surface`).
  *
  * @module render/geometry

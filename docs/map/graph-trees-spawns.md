@@ -93,7 +93,7 @@ way to its nearest tree, clamped to 1.5–8 m (`CROWN_RADII` in `src/sim/map/kin
 canopy no ray falls, so a crown is half the way to the next tree, about 3.5 m on the lattice.
 Both are kept to the decimetre, packed in the tree's third value as height × 128 + crown (its
 size: `treeSize`, `heightOf` and `crownOf` in `kinds.ts`), where the random scale of 0.8–1.3 was.
-The renderer draws each kind's shape stretched to them ([Tree models](../architecture/render-world.md#tree-models)), and
+The renderer draws each kind's shape stretched to them ([Tree models](../architecture/render-trees.md#tree-models)), and
 `tree-checks.ts` checks every tree of every map against the canopy and its neighbours.
 
 ### A fixed lattice

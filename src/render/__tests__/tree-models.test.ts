@@ -7,8 +7,11 @@ import { seasonal } from "../../sim/sky/leaves.ts"
 import { linear } from "../geometry.ts"
 import { CODE } from "../material-code.ts"
 import { PALETTE } from "../palette.ts"
+import { formed } from "../sky/__tests__/crown-forms.ts"
+import { narrowing } from "../sky/season.ts"
 import { inHull, restoreTreeModels, SNAGS, VARIANTS, variantOf } from "../tree-models.ts"
 import { KINDS } from "../tree-species.ts"
+import { apart, leavesOf, widths } from "./outlines.ts"
 
 /** The kinds the season leaves bare (the oak's dead leaves too go with its crown): those whose models hold a bare tree. */
 const DECIDUOUS = KINDS.filter(seasonal)
@@ -167,6 +170,81 @@ test("tree models: each crown fills its unit crown space, base 0 to top 1, reach
       for (const { at } of crown) assert.ok(inHull(variant.hull, at.x, at.y, at.z))
       assert.ok(!inHull(variant.hull, 0, 1.01, 0) && !inHull(variant.hull, 1.01, 0.5, 0))
     }
+})
+
+// Only a face's front is drawn, so a clump's cap turned inward would leave a hole in the crown.
+test("tree models: a round crown's leaves are closed bodies, every face outward", () => {
+  for (const kind of KINDS) {
+    if (kind === "conifer") continue
+    for (const { age, model } of VARIANTS[kind]) {
+      const edges = new Map<string, number>()
+      const leaves = leavesOf(model, 1, 1)
+      let volume = 0
+      for (const face of leaves) {
+        const [a, b, c] = face.map((at) => new Vector3(...at)) as [Vector3, Vector3, Vector3]
+        volume += a.dot(b.cross(c)) / 6
+        face.forEach((from, k) => {
+          const edge = `${from.join()} ${face[(k + 1) % 3]!.join()}`
+          edges.set(edge, (edges.get(edge) ?? 0) + 1)
+        })
+      }
+      for (const [edge, n] of edges)
+        assert.equal(
+          edges.get(edge.split(" ").toReversed().join(" ")),
+          n,
+          `${kind} ${age}: ${edge}`,
+        )
+      assert.ok(volume > 0, `${kind} ${age}: ${volume}`)
+    }
+  }
+})
+
+test("tree models: a kind that narrows the chestnut's crown in leaf keeps its height and its reach, inside the hull the see-through cut reads, narrowed with it", () => {
+  for (const kind of KINDS)
+    for (const { age, model, hull } of VARIANTS[kind]) {
+      const shape = formed(kind)
+      let reach = 0
+      for (const [x, y, z] of leavesOf(model, 1, 1, shape).flat()) {
+        // To a hundred-thousandth: the shader's numbers are rounded to fewer places.
+        assert.ok(
+          inHull(hull, x, y, z, narrowing(kind, y), 1e-5),
+          `${kind} ${age}: (${x}, ${y}, ${z})`,
+        )
+        reach = Math.max(reach, Math.hypot(x, z))
+      }
+      assert.ok(Math.abs(reach - 1) < 1e-6, `${kind} ${age}: reaches ${reach}`)
+    }
+})
+
+test("tree models: two round kinds but the holm oak show different outlines, variant for variant, those on the chestnut's crowns too, by 4% or more and 2.5 times what turning one of them does", () => {
+  for (const k of [0, 1, 2, 3]) {
+    const crowns = KINDS.flatMap((kind) => {
+      const variant = VARIANTS[kind][k]
+      // The conifer's tiers are its own (docs/architecture/render-trees.md); the holm oak's crown is the chestnut's, in its own green.
+      if (variant === undefined || kind === "conifer" || kind === "holm") return []
+      // 3 m from the trunk, and turned, as each tree stands by its seed.
+      const leaves = (turn: number) =>
+        leavesOf(variant.model, 3, variant.aspect, (at, axis) => {
+          const [x, y, z] = formed(kind)(at, axis)
+          return [
+            x * Math.cos(turn) + z * Math.sin(turn),
+            y,
+            z * Math.cos(turn) - x * Math.sin(turn),
+          ]
+        })
+      const seen = widths(leaves(0))
+      return [{ kind, seen, turned: apart(seen, widths(leaves(0.9))) }]
+    })
+    for (const [n, one] of crowns.entries())
+      for (const other of crowns.slice(n + 1)) {
+        const share = apart(one.seen, other.seen),
+          noise = Math.max(one.turned, other.turned)
+        assert.ok(
+          share >= 0.04 && share > 2.5 * noise,
+          `variant ${k}, ${one.kind} and ${other.kind}: ${share.toFixed(3)}, turned ${noise.toFixed(3)}`,
+        )
+      }
+  }
 })
 
 test("variantOf: the draw picks each age by its share and each variant of an age evenly", () => {
