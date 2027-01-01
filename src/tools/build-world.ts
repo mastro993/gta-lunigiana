@@ -10,6 +10,7 @@ import type { Sources } from "./build-sources.ts"
 import type { Terrain } from "./build-terrain.ts"
 import { lifted } from "./chains.ts"
 import { collect } from "./collect.ts"
+import { railSlab } from "./deck-ground.ts"
 import { deckWalls } from "./deck-walls.ts"
 import { endSteps } from "./end-steps.ts"
 import { floorsOf } from "./floors.ts"
@@ -21,6 +22,7 @@ import { passageEdges } from "./passage-edges.ts"
 import { onOutline } from "./play-area.ts"
 import { aside, share } from "./programs.ts"
 import { clearVerges, onTrack } from "./rail-clear.ts"
+import { railDeckEnds } from "./rail-deck-ends.ts"
 import { crossingBoxes, layRailway, toRailLines } from "./railway.ts"
 import { REGION } from "./region.ts"
 import {
@@ -135,16 +137,21 @@ export const buildWorld = async (src: Sources, terrain: Terrain, lap: (label: st
         under = deckWalls(ground, roads, roadLines),
         lifts = liftEnds(roads, level, ground.terrainZ),
         steps = endSteps(ground, roads, roadLines),
-        passages = passageEdges(ground, roads, roadLines)
+        passages = passageEdges(ground, roads, roadLines),
+        rails = railDeckEnds(
+          railLines.filter(({ r }) => r.bridge === true).map(railSlab),
+          roads,
+          ground,
+        )
       /** The walls of all of `lists`, in turn. */
       const joined = (...lists: ReadonlyArray<Levelled>): Levelled => ({
         walls: lists.flatMap(({ walls }) => walls),
         levels: lists.flatMap(({ levels }) => levels),
       })
-      // The lifts' ends stop walkers and vehicles alike, the steps round the decks' ends and the walls along the passages' floors
-      // walkers alone.
+      // The lifts' ends stop walkers and vehicles alike, the steps round the decks' ends and the walls
+      // along the passages' floors and round the rail decks walkers alone.
       const decked = {
-        walk: joined(under.walk, lifts, steps, passages),
+        walk: joined(under.walk, lifts, steps, passages, rails),
         drive: joined(under.drive, lifts),
       }
       return {

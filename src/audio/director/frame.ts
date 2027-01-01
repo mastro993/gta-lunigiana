@@ -4,7 +4,7 @@
  * source to them (`path`, with the ground under it, its snow, and its obstacles, cached per key), and
  * the frame's requests. One-shots play at once (a crash, an explosion or thunder no louder than its
  * `MOST_DB`), loud ones with their echoes off rock faces, and can be cut short (`stop`); continuous
- * voices are offered (`hold`, a horn, siren or squeal no louder than its `MOST_DB` either) and `commit`
+ * voices are offered (`hold`, a horn, siren or curve's squeal no louder than its `MOST_DB` either) and `commit`
  * keeps the loudest of each kind up to its cap.
  *
  * @module audio/director/frame
@@ -112,7 +112,7 @@ const MOST: Partial<Record<OneShot["kind"] | Continuous["kind"], number>> = MOST
 
 /**
  * `at` no louder than `kind`'s cap, over the `quiet` dB its voice plays under its nominal: a held voice that scales itself (a
- * train's squeal) puts out its gain less that, so a gentle one keeps its level.
+ * curve's squeal) puts out its gain less that, so a gentle one keeps its level.
  */
 const capped = (
   kind: OneShot["kind"] | Continuous["kind"],

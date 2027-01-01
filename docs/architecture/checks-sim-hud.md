@@ -84,6 +84,12 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   backs up short of the car queued behind, waits for a car beside its front as it steers back
   into its lane, backs up straight past a car alongside, and keeps slower and further back on a
   wet road, each on the first seed from 1 on which its car backs up rather than turns round.
+- `src/sim/__tests__/turning.long-test.ts` (traffic): held up on three narrow roads beside a drop
+  and one between walls, a Panda and an Ape turn round in moves on the carriageway, hitting nothing;
+  the last of a queue turns first; a truck never does, nor a Panda beside a railway's track. Askew to
+  either side behind a parked car they get away, one that comes round backing up drives on at once,
+  and at three dead ends they turn round on the road. A van 5 cm from a wall and a Panda with its
+  wheels by a level road's edge back away, and a Punto with a wheel in a ditch backs out of it.
 - `src/sim/__tests__/breaches.test.ts`: the speed from which a vehicle breaks a fence or a hedge, what
   the break costs it, the width a breach opens and what it leaves of a segment. `enclosures.test.ts`, on
   enclosures of the built map: a Panda stopped by a fence at 18 km/h, a hedge at 8 and a garden wall at
@@ -97,6 +103,10 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   residential road under it, either way, stays on the deck (before, it dropped 8 m onto that
   road), and a traffic car on that road passes under it (with the parapets meeting every level,
   it stops 9.1 m off the deck's centreline).
+- `src/sim/__tests__/mouth-link.long-test.ts` (the mouth link at Gragnola, found by geometry, the
+  road at grade nearest (−1813.3, 3315.4)): a Panda and an Ape driven off its sides square on and
+  back toward its deck at 45°, either side, stay on its level (before, they dropped up to 5.5 m into
+  the Lucido, [Mouth links](../map/walls.md#mouth-links)).
 - `src/sim/__tests__/tunnels.test.ts` (bore walls, issue #265, in the SR445's straight tunnel
   south-east of Gragnola, 552592651): a Panda and a bus with their sides 0.5 m into the kerbs,
   either side, from just inside its east mouth, drive on along the floor with no impact (before,

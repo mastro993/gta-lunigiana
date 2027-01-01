@@ -195,9 +195,7 @@ the highest drawn ribbon a wheel can sit metres low (a residential lane over the
 near (4188, 1477)). Tyre marks lie on the highest ribbon within 3 m over the wheel (`drawnZ`), so
 one in a tunnel stays on its floor, not on the hill above. A road's centre and edge lines read its
 own ribbon alone, so at a junction another road's ribbon standing higher covers them, at a small
-share of the lines' points ([architecture.md](../architecture/render-roads.md#roads-at-grade)). A bridge that runs
-into a tunnel through a stub of at-grade road over a river bank (the 3.4 m bridge at Gragnola, OSM
-140780476) has no wall on the stub's sides, so a car can drive off it into the river.
+share of the lines' points ([architecture.md](../architecture/render-roads.md#roads-at-grade)).
 
 ## Paths and steps follow the terrain
 

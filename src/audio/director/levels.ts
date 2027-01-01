@@ -59,9 +59,11 @@ export const OWN_ENGINE_DB = 68
  * km/h) and the brakes. TUNED: through the cab's 24 dB from the outside levels (`ENGINE.atr220`, `ROLLING`), compressed as
  * sources 97 dB(A) loud and more, the cab played 24–25 dB under a car's seat, its idling packs 13.8 dB under the wind bed;
  * here it idles near a car's idle and runs at line speed near a car under load. TSI Noise lets a driver's cab reach 78 dB(A) at
- * top speed.
+ * top speed. The squeals TUNED by ear, through the cab's 1.2 kHz lowpass: a curve's raises the cab's mix 1 dB(A), 1.9 while it
+ * squeals, the wheels and packs heard over it; the brakes', over a full service stop's last metres, 4 (7.8 at 64), so the driver
+ * hears them bite.
  */
-export const OWN_TRAIN_DB = { pack: 66, rails: 72, brakes: 64 } as const
+export const OWN_TRAIN_DB = { pack: 66, rails: 72, brakes: 52, squeal: 64 } as const
 
 /** Every other positional kind. Tyres at their squeal-capable peak; the step is a running step on stone. */
 export const LEVELS = {
@@ -115,10 +117,17 @@ export const LEVELS = {
   meow: { db: 75, rMin: 0.5 },
   hiss: { db: 65, rMin: 0.5 },
   bell: { db: 118, rMin: 5 },
-  // A train's disc brakes squealing in the last metres to a stand, at their loudest (`brakesTargets` 1): an ICE3's measured 91 dB(A)
-  // at 7.5 m (DISSQ, Becker-Lindhorst 2003). An AI train's stop, at a tenth to a third of the emergency rate, squeals at least 7 dB
-  // under it; an emergency stop close by plays at most `MOST_DB.brakes`.
-  brakes: { db: 108.5, rMin: 3 },
+  // A train's disc brakes squealing in the last metres to a stand, at their loudest (`brakesTargets` 1). TUNED by ear, 35 dB
+  // under the measurement: 56 dB(A) at 7.5 m, where an ICE3's measured 91 (DISSQ, Becker-Lindhorst 2003). At 91, a train stopping
+  // beside Equi Terme's platform raised the mix there 16 dB(A) for 19 s, and the limiter took 0.4 dB of the whole mix. At 56,
+  // over its last metres only (`brakesTargets`), it raises it 3.5 dB(A) and the limiter takes none. Do not raise it back.
+  brakes: { db: 73.5, rMin: 3 },
+  // A train's wheels squealing round a curve. TUNED by ear, 25 dB under the measurement: 75 dB(A) at 7.5 m from the track, where
+  // round tight curves wheels squeal at 100–110, 15–20 dB over the rolling (Vincent et al. 2006, J. Sound Vib. 293; Kim, Yun and
+  // Noh 2019). At 100, 15 m beside the 269 m curve past Monzone, it raised the mix 15.5 dB(A), masked the wheels' roar, and the
+  // limiter took up to 5.6 dB of the whole mix: the user heard nothing else. At 75 it raises the mix there 3.3 dB(A) (the meter
+  // 1.7 dB), the limiter takes none, and the wheels, packs and river stay heard under it. Do not raise it back to the measurement.
+  curveSqueal: { db: 92.5, rMin: 1 },
   // A level crossing's bell: at least 90 dB at 1 m (the Wegh eLCSP's data sheet), heard from at least 100 m by law (DPR 495/1992
   // art. 186); a small bell on the post.
   plBell: { db: 92, rMin: 0.3 },
@@ -162,11 +171,10 @@ export const ROLLING = { lw: 102.3, rMin: 1 } as const
  * the Ape's and 8.1 of the tractor's, and 0.3–1.0 dB of a closed car's horn or the siren with the own engine at full load; at 2
  * none alone, at most 0.7 dB with the engine (the tractor's 1.1). At 2 a closed car's horn plays (A-weighted) 1.3–3.4 dB under
  * its engine at 90 % of the redline under full load, 7.8–8.2 dB over it cruising. The cab's horn played 8.3 dB over: at 2 it is no
- * louder than an AI train's honk beside it. A train's squeal at 2, its own fade (`brakesQuiet`) counted so a gentle stop keeps its
- * level, as thunder: it lasts seconds. Beside an AI train's emergency stop, 3.5 m off, the full `LEVELS.brakes` played 16.5 dB over
- * gain 1, and the limiter took up to 10.7 dB of the whole mix, over 6 dB for 2 s. At 6 it took up to 4.6 dB, over 1 dB for 3–4 s;
- * at 2 up to 3.1, over 1 dB for 2.1 s (at the widest pan the squeal's 0.5 peak reaches the limiter's −6 dBFS, the wheels on top),
- * and 0.25 at most on Equi Terme's platform as a train stops there.
+ * louder than an AI train's honk beside it. A curve's squeal at 2, its own fade
+ * (`curveSquealQuiet`) counted so a gentle curve keeps its level, as thunder: it lasts seconds. That is over its level 15 m off (6 dB
+ * under gain 1) and the own cab's (1.2 over): 3.5 m from the curve it would play 7 dB over, where the limiter already takes up to
+ * 3 dB for the train alone; at 2 the squeal adds up to 4 dB to that.
  */
 export const MOST_DB = {
   crash: 8,
@@ -177,7 +185,7 @@ export const MOST_DB = {
   horn: 2,
   siren: 2,
   trainHorn: 2,
-  brakes: 2,
+  curveSqueal: 2,
 } as const satisfies Partial<Record<OneShot["kind"] | Continuous["kind"], number>>
 
 /**
@@ -276,6 +284,7 @@ export const CAPS = {
   roof: 1,
   rails: 2,
   brakes: 2,
+  curveSqueal: 2,
   plBell: 2,
   trainHorn: 1,
 } as const satisfies Record<Continuous["kind"], number>
