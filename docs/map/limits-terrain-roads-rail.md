@@ -16,7 +16,7 @@ no terrace (the ground's bare strips do).
 ## Cesena's orchards are drawn as vines, and its mixed plots as meadow
 
 The land use of 2023 tells an orchard from a vineyard, but the map has one cover for both, so a
-peach orchard shows a vineyard's rows, and its trees stand only where the canopy has them. The mixed
+peach orchard shows a vineyard's rows, and its trees stand only where the canopy measures 3 m or more. The mixed
 plots and the nurseries stay meadow ([Land cover round
 Cesena](sources-land-cover.md#land-cover-round-cesena)), and the survey draws no plot under 0.16 ha.
 
