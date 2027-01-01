@@ -75,8 +75,10 @@ const INFLOW_REACH = 300
  * The km of watercourse draining into a node of one of `ways` (OSM's waterways, each flowing from
  * its first node to its last): the way itself down to the node, every way ending on it so far, and
  * theirs, each counted once, so the water above a braid's two arms counts once; and the `inflows`
- * that come in down any of them. An arm that parts from a way of its own name starts with that way's. A measure of the catchment the build has before the terrain is
- * carved. Undefined for a node off the way.
+ * that come in down any of them. A way that starts on a river is an arm, which brings the river's
+ * water, where it has the river's name, or the river ends there; where the river goes on under its
+ * own name, it is a mill's or a ditch's and brings none of it. A measure of the catchment the build
+ * has before the terrain is carved. Undefined for a node off the way.
  */
 export const upstreamKm = (
   osm: Osm,
@@ -86,7 +88,7 @@ export const upstreamKm = (
   const into = new Map<string, Array<OsmWay>>(),
     lengths = new Map<string, ReadonlyArray<number>>(),
     brought = new Map<string, number>(),
-    through = new Map<string, Array<OsmWay>>()
+    leaving = new Map<string, Array<OsmWay>>()
   const place = (id: string) => {
     const n = osm.nodes.get(id)!
     return toLocal(n.lat, n.lon)
@@ -101,7 +103,7 @@ export const upstreamKm = (
     )
     const end = way.nds.at(-1)!
     into.set(end, [...(into.get(end) ?? []), way])
-    for (const id of way.nds.slice(1, -1)) through.set(id, [...(through.get(id) ?? []), way])
+    for (const id of way.nds.slice(0, -1)) leaving.set(id, [...(leaving.get(id) ?? []), way])
   }
   for (const { name, at, km } of inflows) {
     let best = INFLOW_REACH,
@@ -115,44 +117,48 @@ export const upstreamKm = (
         }
     if (nearest !== undefined) brought.set(nearest.id, (brought.get(nearest.id) ?? 0) + km)
   }
-  const whole = (way: OsmWay) =>
-    lengths.get(way.id)!.reduce((sum, km) => sum + km, brought.get(way.id) ?? 0)
-  const known = new Map<string, ReadonlyMap<string, number>>()
-  /** What a way of the same name, running on through this one's first node, brings it there. */
-  const parted = (way: OsmWay): number => {
-    const first = way.nds[0]!
-    return Math.max(
-      0,
-      ...(way.tags.name === undefined ? [] : (through.get(first) ?? []))
-        .filter((o) => o !== way && o.tags.name === way.tags.name)
-        .map((o) => drained(o).get(first) ?? 0),
-    )
-  }
   const along = (way: OsmWay): ReadonlyMap<string, number> => {
-    const seen = new Set([way.id]),
-      at = new Map<string, number>()
-    let total = (brought.get(way.id) ?? 0) + parted(way)
+    const at = new Map<string, number>(),
+      /** The last node each way is counted down to; `way` counts itself. */
+      counted = new Map([[way.id, Infinity]]),
+      open: Array<readonly [OsmWay, number]> = []
+    let total = brought.get(way.id) ?? 0
+    const count = (w: OsmWay, last: number) => {
+      const from = counted.get(w.id) ?? -1
+      if (last <= from) return
+      if (from < 0) total += brought.get(w.id) ?? 0
+      counted.set(w.id, last)
+      for (let k = from + 1; k <= last; k++) {
+        total += lengths.get(w.id)![k]!
+        open.push([w, k])
+      }
+    }
+    /** Counts the ways that bring water to `w` at its node `k`. */
+    const gather = (w: OsmWay, k: number) => {
+      if (k === w.nds.length - 1) return // those ending with it flow on into the next way, not into it
+      const id = w.nds[k]!,
+        { name } = w.tags,
+        out = k === 0 ? leaving.get(id)! : []
+      for (const up of into.get(id) ?? []) {
+        const river = up.tags.name,
+          goesOn = river !== undefined && river !== name && out.some((o) => o.tags.name === river)
+        if (!goesOn) count(up, up.nds.length - 1)
+      }
+      if (name !== undefined)
+        for (const o of out) if (o.tags.name === name) count(o, o.nds.indexOf(id))
+    }
     way.nds.forEach((node, k) => {
       total += lengths.get(way.id)![k]!
-      const open: Array<string> = k < way.nds.length - 1 ? [node] : []
-      for (let id = open.pop(); id !== undefined; id = open.pop())
-        for (const up of into.get(id) ?? [])
-          if (!seen.has(up.id)) {
-            seen.add(up.id)
-            total += whole(up)
-            open.push(...up.nds.slice(0, -1))
-          }
+      gather(way, k)
+      for (let next = open.pop(); next !== undefined; next = open.pop()) gather(...next)
       at.set(node, total)
     })
     return at
   }
-  const drained = (way: OsmWay): ReadonlyMap<string, number> => {
+  const known = new Map<string, ReadonlyMap<string, number>>()
+  return (way, node) => {
     let at = known.get(way.id)
-    if (at === undefined) {
-      known.set(way.id, new Map()) // arms that part from each other in a ring bring nothing round it
-      known.set(way.id, (at = along(way)))
-    }
-    return at
+    if (at === undefined) known.set(way.id, (at = along(way)))
+    return at.get(node)
   }
-  return (way, node) => drained(way).get(node)
 }

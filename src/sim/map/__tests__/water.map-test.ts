@@ -64,18 +64,26 @@ test("water: the rivers' beds are as wide as the orthophotos show them, reach by
   }
 })
 
-test("water: no river's bed doubles or halves from one piece of a way to the next", () => {
-  const steps: Array<string> = []
-  const starts = new Map(WHOLE.water.map((w) => [`${w.id}:${w.pts[0]},${w.pts[1]}`, w]))
-  let cuts = 0
+test("water: no bed doubles or halves along a way, nor halves into the next way of its name", () => {
+  const steps: Array<string> = [],
+    starts = new Map<string, Array<(typeof WHOLE.water)[number]>>()
   for (const w of WHOLE.water) {
-    const next = starts.get(`${w.id}:${w.pts.at(-2)},${w.pts.at(-1)}`)
-    if (next === undefined || next === w) continue
-    cuts++
-    if (Math.max(w.bed, next.bed) > 2 * Math.min(w.bed, next.bed))
-      steps.push(`${w.name ?? w.id} at ${next.pts[0]}, ${next.pts[1]}: ${w.bed} to ${next.bed}`)
+    const at = `${w.pts[0]},${w.pts[1]}`
+    starts.set(at, [...(starts.get(at) ?? []), w])
   }
-  assert.ok(cuts > 100, `${cuts} cuts`)
+  let cuts = 0,
+    joins = 0
+  for (const w of WHOLE.water)
+    for (const next of starts.get(`${w.pts.at(-2)},${w.pts.at(-1)}`) ?? []) {
+      const along = next.id === w.id
+      if (next === w || (!along && (w.name === undefined || next.name !== w.name))) continue
+      if (along) cuts++
+      else joins++
+      // Where ways meet, a river may take in another as large.
+      if (w.bed > 2 * next.bed || (along && next.bed > 2 * w.bed))
+        steps.push(`${w.name ?? w.id} at ${next.pts[0]}, ${next.pts[1]}: ${w.bed} to ${next.bed}`)
+    }
+  assert.ok(cuts > 100 && joins > 1000, `${cuts} cuts, ${joins} joins`)
   assert.deepEqual(steps, [])
 })
 

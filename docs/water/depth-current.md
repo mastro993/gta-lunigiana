@@ -212,10 +212,11 @@ MB once every tile was dropped.
 
 **A river polygon's flow width** (`Water.span`, `src/tools/water-span.ts`, issue #21): the depth and
 the current of a waterway where it runs in a river polygon follow the polygon's width, not the
-line's `w`, which is 25 m at most. The Magra carries close to 1,700 km² into an estuary 124–340 m across (OSM relation 21151807): a spate (0.6
-m³/s per km²) stood 5.46 m deep there over a bed of −1.3 m, flooded the Ponte della Colombiera 162856704
-(deck 1.5–2.6 m), the service bridge 205066208 and 19 boardwalks over the marsh, and left Sarzana's
-footbridge 93746068 0.11 m under the water. The build gives each vertex of a waterway inside a
+line's `w`, which is 25 m at most. The Magra carries close to 1,700 km² into an estuary 124–340 m
+across (OSM relation 21151807): a spate (0.6 m³/s per km²) stood 5.46 m deep there over a bed of
+−1.3 m, flooded the Ponte della Colombiera 162856704 (deck 1.5–2.6 m), the service bridge 205066208
+and 19 boardwalks over the marsh, and left Sarzana's footbridge 93746068 0.11 m under the water.
+The build gives each vertex of a waterway inside a
 river polygon the polygon's width there, `max(w, width)` to 0.1 m, in a table per vertex that
 `channelOf` reads for the depth (`w` in the stage's `(ROUGH·area/(w·S^GRADE))^STAGE` becomes the
 vertex's) and the speed (the discharge over the width and the depth), and `bedOf` for the flood

@@ -12,9 +12,10 @@ channels' medians run 3.0–5.2 m with no order (3–5 km² 3.8 m, 5–8 km² 5.
 last 300 m before the Magra): no trend with the km of watercourse OSM maps upstream (4.4 km 3.75
 m, 13 km 5.0 m), so one class. The estuary (OSM relation 21151807, `water=river`) is 124–340 m
 across its polygon (median 170 m, 24 sections 250 m apart along the Magra's line below y −8183,
-`water.map-test.ts`), but `w` is one number a piece of water, and a reach of 85 m across would pass the tile's halo (`HALO`, 32 m, which a river lies whole in,
-[water.md](../water/depth-current.md)), so the line keeps 25 m at most for its carve and its
-reach, and the width of its water in the polygon is a table per vertex of its own
+`water.map-test.ts`), but `w` is one number a piece of water, and a reach of 85 m across would pass
+the tile's halo (`HALO`, 32 m, which a river lies whole in, [water.md](../water/depth-current.md)),
+so the line keeps 25 m at most for its carve and its reach, and the width of its water in the
+polygon is a table per vertex of its own
 (`Water.span`, [The flow width of a river polygon's waterways](water-areas.md#the-flow-width-of-a-river-polygons-waterways)).
 
 ## The beds the orthophotos show

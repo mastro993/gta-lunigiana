@@ -37,9 +37,10 @@ the file format and the game know nothing of the cuts.
   Lunigiana's streams, of the ground within 0.5 m of the lowest point, the channel the usual flow
   keeps: 5.5 m at 1–2 km², 9 at 8–20, 13 at 35–60, 15 at 60–120 and 23 at 120–300. The catchments
   themselves read the carved water, so the build takes a stream's catchment as the km of watercourse
-  OSM maps upstream of it (`upstreamKm`: each way that ends on it, and theirs, each once) over 3.8
-  km a km², the maps' median at every size. What comes in from beyond the grid (`OFF_MAP`) counts
-  too.
+  OSM maps upstream of it (`upstreamKm`: each way that ends on it, and theirs, each once; an arm of
+  a river brings the river's, and a mill's or a ditch's way out of one that goes on under its name
+  none of it) over 3.8 km a km², the maps' median at every size. What comes in from beyond the grid
+  (`OFF_MAP`) counts too.
 - **The bed's width** is the geometric mean of the two, to 2 m, and 6 m at least, the narrowest the
   4 m grid carves. The floor counts between 0.4 and 2.5 times what the catchment gives: past that it
   is a terrace beside the channel, or a terrain too coarse to show one (Liguria's 5 m cells, the
