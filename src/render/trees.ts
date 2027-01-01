@@ -52,8 +52,6 @@ import { cornerHeight, exposureOf, siteAt, type TreeKind, type TreeSite } from "
  * mostly shed theirs). A design value: the IFT lumps the two oaks, so each is taken as half.
  */
 const MARCESCENT = 0.5
-/** Of the broadleaf, the share that is chestnut and flowers (the rest hop-hornbeam and alder; a design value). */
-const CHESTNUT = 0.7
 
 /** How many days late the tree of seed `seed` meets the season's fronts (early when negative). */
 const drawOf = (seed: number): number => DRAW * (2 * hash01(seed, 37) - 1)
@@ -67,7 +65,6 @@ const codeOf = (site: TreeSite, seed: number, z: number): number =>
     : seasonCode(
         site.kind,
         marcescentOf(site, seed),
-        site.kind === "broadleaf" && hash01(seed, 41) < CHESTNUT,
         exposureOf(z, site.north, site.kind, site.wood),
       )
 

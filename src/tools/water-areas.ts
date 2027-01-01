@@ -4,10 +4,11 @@
 // area's cells always lies on carved ground.
 import { insideSpans } from "../sim/collide.ts"
 import type { Area } from "../sim/map/index.ts"
-import { IN_POLYGON, isWaterArea, TILE, tileKey } from "../sim/map/kinds.ts"
+import { IN_POLYGON, isWaterArea } from "../sim/map/kinds.ts"
 import type { Dem } from "./dtm.ts"
 import type { WaterF } from "./features.ts"
 import { fillPolygon, inRings, r1, ringBox, segDist2 } from "./geometry.ts"
+import { inListed } from "./grid-tiles.ts"
 import type { Profile } from "./profile-fit.ts"
 import { REGION, type Region } from "./region.ts"
 import { anchorNode, gridLattice, type Grid } from "./terrain.ts"
@@ -70,7 +71,7 @@ export const holdsCell = (
   const c0 = Math.floor((x0 - g.ax) / g.cell) - 1,
     r0 = Math.floor((y0 - g.ay) / g.cell) - 1,
     cols = Math.ceil((x1 - x0) / g.cell) + 3
-  const listed = new Set(tiles.map(({ i, j }) => tileKey(i, j)))
+  const listed = inListed(tiles)
   let held = false
   fillPolygon(
     rings,
@@ -81,7 +82,7 @@ export const holdsCell = (
     (k) => {
       const x = g.ax + (c0 + (k % cols) + 0.5) * g.cell,
         y = g.ay + (r0 + Math.floor(k / cols) + 0.5) * g.cell
-      if (listed.has(tileKey(Math.floor(x / TILE), Math.floor(y / TILE)))) held = true
+      if (listed(x, y)) held = true
     },
   )
   return held

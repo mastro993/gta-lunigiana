@@ -9,6 +9,7 @@ import { Ops, Vec2 } from "@typeonce/ritmo-math"
 import { type Look } from "../index.ts"
 import { MAP } from "../map/index.ts"
 import { carOn, PARKING, spotsWithin } from "../population/parked.ts"
+import { MONZONE, passengerAt } from "../rail/testing.ts"
 import { laneOf, lanePoint, roadOf, walkIndex, walkSide } from "../route.ts"
 import { animal, parkedCar, pedestrian } from "../spawning.ts"
 import { press, scripted, type Timeline } from "../testing-controls.ts"
@@ -59,8 +60,8 @@ export const joyride = () => scripted(joyrideKeys, { gamepad: joyridePad })
 /**
  * Up the street, a mother with her son and their dog on a lead walk toward a man lying dead on their verge: they come on him in
  * about 2 s, stand shocked and run from him; a cat sits across the street. Followers, bodies, animals and reactions all replay.
- * A man walks by the burning wreck. Out of view, a parked car stands burnt out on `WRECKED`: it goes in the first half second,
- * and its spot stays empty (`Parking.wrecked`).
+ * A man walks by the burning wreck, and another waits on Monzone's platform. Out of view, a parked car stands burnt out on
+ * `WRECKED`: it goes in the first half second, and its spot stays empty (`Parking.wrecked`).
  */
 const BYSTANDER = { x: FAR.x, y: FAR.y + 2.5, angle: 0 }
 
@@ -69,7 +70,18 @@ export const WRECKED = spotsWithin(ON_BATTISTI, PARKING.fill[1]).find(
   (i) => Vec2.distance(MAP.spawns.parked[i]!, ON_BATTISTI) > 150 && carOn(1, i) !== undefined,
 )!
 
-/** The joyride's cast on Via Cesare Battisti: the cars, the walkers, the dog and the cat it meets. */
+/**
+ * A parked spot 650–900 m from the joyride's start along its farther axis, found by geometry: a car parked there stands frozen
+ * beyond the player's reach (`Frozen`) all through the joyride.
+ */
+const BEYOND = (() => {
+  const off = (p: Vec2.Vec2) =>
+    Math.max(Math.abs(p.x - ON_BATTISTI.x), Math.abs(p.y - ON_BATTISTI.y))
+  const { x, y, angle } = MAP.spawns.parked.find((p) => off(p) > 650 && off(p) < 900)!
+  return { x, y, angle }
+})()
+
+/** The joyride's cast on Via Cesare Battisti: the cars, the walkers, the dog and the cat it meets, and a car parked `BEYOND` its reach. */
 export const joyrideCast = (() => {
   const lane = laneOf(BATTISTI.edge, BATTISTI.forward),
     verge = walkSide(roadOf(BATTISTI.edge)),
@@ -92,6 +104,7 @@ export const joyrideCast = (() => {
           y: FAR.y,
           angle: 0,
         }),
+        parkedCar("panda", 0x2f4f7f, BEYOND),
       ],
       wrecks: [WRECKED],
       peds: [
@@ -101,6 +114,9 @@ export const joyrideCast = (() => {
           { edge: walkIndex.nearest(BYSTANDER.x, BYSTANDER.y), forward: true, side: 0 },
           { mood: "walk", until: 0, fx: 0, fy: 0 },
         ),
+        // Waiting on Monzone's platform for a train, which never comes: at the end nearest the joyride, which keeps it in view
+        // (within 70 m) as the storm and the night bring the count down, when one out of view would go home.
+        passengerAt(LOOK, MONZONE.s0 + 20, 3.5),
       ],
       bodies: [
         pedestrian(LOOK, { ...lanePoint(lane, 36, verge), angle }, back, {

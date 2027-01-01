@@ -13,7 +13,8 @@ station or a shopping centre houses nobody.
 `peopleOut` is 0.09 (`RESIDENTS_OUT`, an estimate of the share of residents out on the street at
 the busiest hour) × the residents within 140 m of the player × the hour's share of that most
 ([By the hour and the kind of day](#by-the-hour-and-the-kind-of-day)), less those the weather
-keeps in ([In the rain](#in-the-rain)), rounded, at most 22. Only the living count. The sum
+keeps in ([In the rain](#in-the-rain)), rounded, at most 22. Only the living count, and no passenger
+on a platform ([Passengers](trains-passengers.md#how-many)). The sum
 (`residentsNear`) works each home's residents out from its building in the tiles round the point
 (`buildingsIn` in `src/sim/map/vectors.ts`) and adds them in the whole map's order, so it is the
 same whichever tiles are in memory.
@@ -216,8 +217,10 @@ measured; the hours, the evening's share, the waits and the talks are estimates.
   building's door out the first time it is asked and keeps it, as it does a walk edge's residents
   ([ADR 0009](../adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
 - A venue someone stands within 3 m of is taken (`VENUE_CLEAR`): one errand-goer to a shop's door,
-  one group to a bar's or a spot in a square. A party out on an errand or for an evening with no
-  free venue in the band it comes out in walks instead, so Vinca's evening is all walks.
+  one group to a bar's or a spot in a square. A passenger waiting for a train takes the spot it
+  stands on too ([Passengers](trains-passengers.md#who-waits-and-where)). A party out on an errand
+  or for an evening with no free venue in the band it comes out in walks instead, so Vinca's evening
+  is all walks.
 - **In the rain** the shares stay the same, and an errand-goer and an evening's friends are parties
   like any other, each friend one of its own: when rain or a thunderstorm takes the count down
   ([In the rain](#in-the-rain)), those wholly out of view go home with the rest, the farthest
@@ -302,6 +305,3 @@ them within 45 m (the residents there are 32 % of those within 140 m), 1 cat and
   lost a member to the count and 1 ran its course (median 60 s). A talk taken up again after a
   look would need the talk kept through it, a partner check that waits for the others' looks to
   end, and an audio director that does not greet again.
-- No walk wall edges the raised road past the end of Via Borgo Lucido's bridge in Gragnola, so a
-  walker fleeing along it can step off its side onto the stream's bank 5 m down, and a follower
-  with it; on seed 1's fill a dog walker and its dog end up there apart, each on its own level.

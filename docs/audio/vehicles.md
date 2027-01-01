@@ -87,17 +87,20 @@ while the knock and the backfires it adds are sized so a worn engine still peaks
   windows, so the cough heard is the lurch felt): the voice falls toward 0.15 with a 5 ms time
   constant (settled in about 25 ms) and each misfire pops a backfire, a thump at about 180 Hz and a
   crack at about 1.5 kHz.
-- **Dead** once destroyed: the horn and the siren stop with it, the fire takes over until the blast,
-  and the engine coughs out over 2.4 s (`dyingEngine` in `director/stricken.ts`). Its revs run down
+- **Dead** once destroyed or drowned ([Damage](../gameplay/damage.md#what-a-crash-costs-and-what-it-shows)):
+  the horn and the siren stop with it. A destroyed one's fire takes over until the blast, and its
+  engine coughs out over 2.4 s (`dyingEngine` in `director/stricken.ts`). Its revs run down
   from what they were (at most 60 % of the redline) to 40 % of its idle, its ignition cut but for
   five ever shorter, ever weaker catches, each cut popping a misfire's backfire. One switched off
-  whole just stops (0.3 s), and a wreck met already burning has no engine left to hear.
+  whole just stops (0.3 s), as a drowned one does even in a burning car: the water in its
+  cylinders locks it at once. A wreck met already burning has no engine left to hear.
 
 ### What a crash leaves sounding
 
 Two horns may go on by themselves after a crash (`director/stricken.ts`). They play the car's own
 horn voice under the horns' cap (the three loudest, at most 2 dB over gain 1), so a crash renders
-nothing more for them, and both end by themselves or when the car burns:
+nothing more for them, and both end by themselves, or when the car burns
+or drowns. A wreck, destroyed or drowned, sets off neither:
 
 - **A parked car's alarm.** Half the cars of the models sold with one (Panda, 500, Grande Punto,
   Duster, Tipo SW, Ducato), drawn by entity id, sound it when a crash hits them where they stand:
@@ -132,7 +135,10 @@ A train is heard as the sim moves it, car by car (`director/rail.ts`):
   a stall starts afresh. Under 0.5 m/s nothing clacks. So the bogie pairs give the "ta-tak" of a
   train running through a station's switches, 72 ms apart at 130 km/h.
 - **Brakes** squeal from the wheels' place while the train brakes harder than a tenth of its
-  emergency rate below 6 m/s, loudest just before it stands. Released from holding it (from the
+  emergency rate over its last metres, below 3 m/s, in full from 1 m/s: an AI train's stop squeals
+  for 8 s, the player's on the full service brake for 4. It plays quietly, by ear
+  ([Known limits: trains](limits-trains.md#trains)); the player's own, from its cab, 52 dB(A) at the seat
+  (`OWN_TRAIN_DB.brakes`). Released from holding it (from the
   full service step, `serviceShare`, or more: standing, the lever's full brake, the emergency
   brake), their air vents once from the same place, the bus's sigh (`airBrake`): a standing train
   hisses as it pulls away. Easing off a lighter brake vents nothing.

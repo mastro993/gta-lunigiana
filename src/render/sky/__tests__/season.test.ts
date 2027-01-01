@@ -1,12 +1,13 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { ShaderLib, type Vector2 } from "three"
+import { Color, ShaderLib, type Vector2 } from "three"
 
 import { DAY, daysFromCivil, utcFromRome } from "../../../sim/sky/calendar.ts"
 import { MOST_SNOW_ASPECT, snowAspect } from "../../../sim/sky/climate.ts"
 import {
   DRAW,
+  FLOWERING_KINDS,
   type Front,
   leavesOf,
   type Season,
@@ -69,7 +70,7 @@ const PARS = [
   `uniform vec2 uLeafOut[${SEASONAL.length}];`,
   "uniform vec2 uLeafColour;",
   "uniform vec2 uLeafFall;",
-  "uniform vec2 uFlowering;",
+  `uniform vec2 uFlowering[${FLOWERING_KINDS.length}];`,
   "float seasonSince(vec2 front, float z, float draw) { return (front.x - z) / front.y - draw; }",
 ]
 /** The GLSL lines `mirror` copies, block by block, `@` where it reads a number. */
@@ -88,9 +89,10 @@ const LINES = {
     "int seasonKind() { return seasonCode() & @; }",
     "bool seasonMarcescent() { return (seasonCode() & @) != 0; }",
     "float treeExposure() { return float(seasonCode() / @) / @; }",
+    `float seasonLate(int kind) { const float late[${SEASONAL.length}] = float[${SEASONAL.length}](${SEASONAL.map(() => "@").join(", ")}); return late[kind - 1]; }`,
     "bool seasonInLeaf() {",
     "int kind = seasonKind();",
-    "return kind == 0 || (seasonSince(uLeafOut[kind - 1], treePhase(), instanceColor.y) >= 0.0 && seasonSince(uLeafFall, treePhase(), instanceColor.y) < 0.0);",
+    "return kind == 0 || (seasonSince(uLeafOut[kind - 1], treePhase(), instanceColor.y) >= 0.0 && seasonSince(uLeafFall, treePhase(), instanceColor.y + seasonLate(kind)) < 0.0);",
     "}",
     "#endif",
   ],
@@ -107,20 +109,23 @@ const LINES = {
     "int kind = seasonKind();",
     "float dry = uDryness * treeExposure();",
     "if (kind > 0 && leaf > 0.5) {",
+    `const vec3 summer[${SEASONAL.length}] = vec3[${SEASONAL.length}](${SEASONAL.map(() => RGB_AT).join(", ")});`,
     `const vec3 autumn[${SEASONAL.length}] = vec3[${SEASONAL.length}](${SEASONAL.map(() => RGB_AT).join(", ")});`,
     "float z = treePhase(), draw = instanceColor.y;",
     "vec2 face = floor(instanceMatrix[3].xz) + vec2(131.0 * float(gl_VertexID / 3), 0.0);",
     "float turns = @ * weatherLattice(face);",
-    "float opens = @ * weatherLattice(face + vec2(0.0, 977.0));",
-    `if (kind == @) c *= ${RGB_AT};`,
+    "float opens = weatherLattice(face + vec2(0.0, 977.0));",
+    "c *= summer[kind - 1];",
     `if (!seasonInLeaf()) c = ${RGB_AT};`,
     "else {",
     "float green = seasonSince(uLeafOut[kind - 1], z, draw);",
     `c *= mix(vec3(1.0), ${RGB_AT}, clamp(1.0 - green / @, 0.0, 1.0));`,
     `c = mix(c, ${RGB_AT}, dry);`,
-    "float flowering = seasonSince(uFlowering, z, draw) - opens;",
-    `if ((seasonCode() & @) != 0 && flowering >= 0.0 && flowering < @) c = ${RGB_AT};`,
-    "if (seasonSince(uLeafColour, z, draw) >= turns) c = autumn[kind - 1];",
+    ...FLOWERING_KINDS.flatMap((kind) => [
+      `float ${kind} = seasonSince(uFlowering[@], z, draw) - @ * opens;`,
+      `if (kind == @ && ${kind} >= 0.0 && ${kind} < @) c = ${RGB_AT};`,
+    ]),
+    "if (kind != @ && seasonSince(uLeafColour, z, draw + seasonLate(kind)) >= turns) c = autumn[kind - 1];",
     "}",
     `} else if (leaf > 0.5) c = mix(c, ${RGB_AT}, dry);`,
     "float tint = fract(instanceColor.z);",
@@ -161,7 +166,7 @@ const FIRST: Face = { turn: 0, open: 0 }
  * face's two lattice draws, its turning's and its blossom's, are handed in, each in [−1, 1).
  */
 const buildMirror = () => {
-  const [northScale, kindBits, marcescentBit, exposureBit, exposureSteps] = numbersOf(
+  const [northScale, kindBits, marcescentBit, exposureBit, exposureSteps, ...late] = numbersOf(
     TREE_SEASON_PARS,
     LINES.treePars,
   )
@@ -173,18 +178,21 @@ const buildMirror = () => {
     return { one: () => take(1)[0]!, rgb: () => take(3) as unknown as RGB }
   }
   const t = read(TREE_SEASON_COLOUR, LINES.treeColour)
-  const autumn = SEASONAL.map(() => t.rgb()),
+  const summer = SEASONAL.map(() => t.rgb()),
+    autumn = SEASONAL.map(() => t.rgb()),
     turning = t.one(),
-    opening = t.one(),
-    oakKind = t.one(),
-    oak = t.rgb(),
     dead = t.rgb(),
     fresh = t.rgb(),
     freshDays = t.one(),
     drought = t.rgb(),
-    chestnutBit = t.one(),
-    lasts = t.one(),
-    blossom = t.rgb(),
+    flowers = FLOWERING_KINDS.map(() => ({
+      front: t.one(),
+      opens: t.one(),
+      kind: t.one(),
+      lasts: t.one(),
+      colour: t.rgb(),
+    })),
+    greenFall = t.one(),
     evergreenDrought = t.rgb(),
     tints = [t.rgb(), t.rgb(), t.rgb(), t.rgb()] as const
   const f = read(FLOOR_SEASON, LINES.floor)
@@ -206,7 +214,6 @@ const buildMirror = () => {
       code,
       kind: code & kindBits!,
       marcescent: (code & marcescentBit!) !== 0,
-      chestnut: (code & chestnutBit) !== 0,
       exposure: Math.trunc(code / exposureBit!) / exposureSteps!,
       tint: values[2]! - Math.floor(values[2]!),
     }
@@ -220,23 +227,29 @@ const buildMirror = () => {
     /** A tree's vertex of colour `model`, a leaf's (`leaf` 1) or its trunk's and branches' (0), on a face of `face`'s draws. */
     tree: (values: ArrayLike<number>, leaf: number, model: RGB, face: Face = FIRST): Drawn => {
       const draw = values[1]!,
-        { phase: z, kind, marcescent, chestnut, exposure, tint } = decode(values)
-      const dry = u.uDryness.value * exposure
+        { phase: z, kind, marcescent, exposure, tint } = decode(values)
+      const dry = u.uDryness.value * exposure,
+        autumnDraw = draw + (late[kind - 1] ?? 0)
       const inLeaf =
         kind === 0 ||
-        (since(u.uLeafOut.value[kind - 1]!, z, draw) >= 0 && since(u.uLeafFall.value, z, draw) < 0)
+        (since(u.uLeafOut.value[kind - 1]!, z, draw) >= 0 &&
+          since(u.uLeafFall.value, z, autumnDraw) < 0)
       let c = model
       if (kind > 0 && leaf > 0.5) {
-        const turns = turning * face.turn,
-          opens = opening * face.open
-        if (kind === oakKind) c = times(c, oak)
+        const turns = turning * face.turn
+        c = times(c, summer[kind - 1]!)
         if (inLeaf) {
           const green = since(u.uLeafOut.value[kind - 1]!, z, draw)
           c = times(c, mix([1, 1, 1], fresh, clamp01(1 - green / freshDays)))
           c = mix(c, drought, dry)
-          const flowering = since(u.uFlowering.value, z, draw) - opens
-          if (chestnut && flowering >= 0 && flowering < lasts) c = blossom
-          if (since(u.uLeafColour.value, z, draw) >= turns) c = autumn[kind - 1]!
+          for (const flower of flowers) {
+            const flowering =
+              since(u.uFlowering.value[flower.front]!, z, draw) - flower.opens * face.open
+            if (kind === flower.kind && flowering >= 0 && flowering < flower.lasts)
+              c = flower.colour
+          }
+          if (kind !== greenFall && since(u.uLeafColour.value, z, autumnDraw) >= turns)
+            c = autumn[kind - 1]!
         } else c = dead
       } else if (leaf > 0.5) c = mix(c, evergreenDrought, dry)
       const by =
@@ -306,7 +319,9 @@ const fronts = (
       out: Object.fromEntries(SEASONAL.map((kind) => [kind, front(days.out, 40)])) as Season["out"],
       colour: front(days.colour, -40),
       fall: front(days.fall, -40),
-      flowering: front(days.flowering, 40),
+      flowering: Object.fromEntries(
+        FLOWERING_KINDS.map((kind) => [kind, front(days.flowering, 40)]),
+      ) as Season["flowering"],
     },
     dryness,
   )
@@ -316,10 +331,10 @@ const SUMMER = { out: 100, colour: -60, fall: -83, flowering: 51 } as const
 /** A tree of `kind` at `Z` m drawn on time, its ground facing `north`, as its instance colour carries it. */
 const tree = (
   kind: string,
-  { marcescent = false, chestnut = false, tint = 0.5, north = 0, exposure = 0 } = {},
+  { marcescent = false, tint = 0.5, north = 0, exposure = 0 } = {},
 ): Float32Array => {
   const values = new Float32Array(3)
-  treeValues(values, 0, Z, north, 0, seasonCode(kind, marcescent, chestnut, exposure), tint)
+  treeValues(values, 0, Z, north, 0, seasonCode(kind, marcescent, exposure), tint)
   return values
 }
 /** Each face draw in [−1, 1), 1/32 apart. */
@@ -338,26 +353,25 @@ test("treeValues: a tree's phase height, face, draw, season code, exposure and t
     }
   for (const kind of [...SEASONAL, "conifer", "holm"])
     for (const marcescent of [false, true])
-      for (const chestnut of [false, true])
-        for (let step = 0; step <= 15; step++) {
-          const code = seasonCode(kind, marcescent, chestnut, step / 15)
-          for (const tint of [0, 0.25, 0.5, 0.999, 1 - Number.EPSILON]) {
-            treeValues(values, 1, 1312, 0.5, -4.25, code, tint)
-            // The tree shader's reading: the whole part its code, the fraction its share.
-            assert.equal(Math.trunc(values[5]!), code, `${kind} ${tint}`)
-            assert.ok(Math.abs(values[5]! - code - Math.min(tint, 0.999)) < 1e-5, `${kind} ${tint}`)
-            // Its code read back as written: a deciduous kind's own place, an evergreen none, the two bits and the exposure.
-            const read = mirror().decode(values.subarray(3))
-            const what = `${kind} ${marcescent} ${chestnut} ${step}`
-            assert.deepEqual(
-              [SEASONAL[read.kind - 1] ?? "none", read.marcescent, read.chestnut],
-              seasonal(kind) ? [kind, marcescent, chestnut] : ["none", false, false],
-              what,
-            )
-            assert.ok(Math.abs(read.exposure - step / 15) < 1e-9, what)
-            assert.ok(Math.abs(read.tint - Math.min(tint, 0.999)) < 1e-5, `${kind} ${tint}`)
-          }
+      for (let step = 0; step <= 15; step++) {
+        const code = seasonCode(kind, marcescent, step / 15)
+        for (const tint of [0, 0.25, 0.5, 0.999, 1 - Number.EPSILON]) {
+          treeValues(values, 1, 1312, 0.5, -4.25, code, tint)
+          // The tree shader's reading: the whole part its code, the fraction its share.
+          assert.equal(Math.trunc(values[5]!), code, `${kind} ${tint}`)
+          assert.ok(Math.abs(values[5]! - code - Math.min(tint, 0.999)) < 1e-5, `${kind} ${tint}`)
+          // Its code read back as written: a deciduous kind's own place, an evergreen none, the bit and the exposure.
+          const read = mirror().decode(values.subarray(3))
+          const what = `${kind} ${marcescent} ${step}`
+          assert.deepEqual(
+            [SEASONAL[read.kind - 1] ?? "none", read.marcescent],
+            seasonal(kind) ? [kind, marcescent] : ["none", false],
+            what,
+          )
+          assert.ok(Math.abs(read.exposure - step / 15) < 1e-9, what)
+          assert.ok(Math.abs(read.tint - Math.min(tint, 0.999)) < 1e-5, `${kind} ${tint}`)
         }
+      }
   // An exposure between steps is held at the nearest, and one out of [0, 1] at its end.
   for (const [exposure, held] of [
     [0.34, 5 / 15],
@@ -411,7 +425,7 @@ test("the tree shader's leaves: in leaf by the season fronts as the sight lines'
       for (const marcescent of [false, true])
         for (const z of [-150, 0, 400, 900, 1500, 2054])
           for (const draw of [-DRAW, -2.5, 0, 3.7, DRAW]) {
-            treeValues(values, 0, z, 0.5, draw, seasonCode(kind, marcescent, false, 1), 0.5)
+            treeValues(values, 0, z, 0.5, draw, seasonCode(kind, marcescent, 1), 0.5)
             // The sight lines' crown for the tree the floats carry.
             const crown = leavesOf(
                 season,
@@ -433,13 +447,22 @@ test("the tree shader's leaves: in leaf by the season fronts as the sight lines'
   assert.ok(seen.leafy > 0 && seen.bare > 0 && seen.dead > 0, JSON.stringify(seen))
 })
 
-test("the tree shader's colour: an oak in leaf is the broadleaf's crown in linear light times the oak woods' ratio over the chestnut woods on rt_ofc.5k23, (0.9, 0.95, 1.11)", () => {
+/** The summer colours on rt_ofc.5k23 of the kinds drawn on the chestnut's crown, over the chestnut woods', linear. */
+const SUMMER_RATIO = {
+  oak: [0.9, 0.95, 1.11],
+  hornbeam: [1.04, 1.03, 1.06],
+  robinia: [0.8, 0.89, 1],
+  alder: [0.84, 0.92, 0.94],
+} as const
+
+test("the tree shader's colour: an oak, a hop-hornbeam, a robinia or an alder in leaf is the chestnut's crown in linear light times its woods' ratio over the chestnut woods on rt_ofc.5k23; a chestnut, the rest of the broadleaf and the kinds on crowns of their own wear their model's colour", () => {
   fronts(SUMMER)
-  const broadleaf = mirror().tree(tree("broadleaf"), 1, GREEN).colour,
-    oak = mirror().tree(tree("oak"), 1, GREEN).colour
-  assert.ok(near(broadleaf, GREEN), `the summer's crown is the model's own: ${broadleaf}`)
-  const ratio = [oak[0] / broadleaf[0], oak[1] / broadleaf[1], oak[2] / broadleaf[2]] as const
-  assert.ok(near(ratio, [0.9, 0.95, 1.11]), `${ratio}`)
+  for (const kind of SEASONAL) {
+    const colour = mirror().tree(tree(kind), 1, GREEN).colour
+    const ratio = [colour[0] / GREEN[0], colour[1] / GREEN[1], colour[2] / GREEN[2]] as const
+    const own = (SUMMER_RATIO as Readonly<Record<string, RGB>>)[kind] ?? [1, 1, 1]
+    assert.ok(near(ratio, own), `${kind}: ${ratio}`)
+  }
 })
 
 test("the tree shader's colour: the new leaves are lighter and yellower from the leaf-out, darkening each day to the summer's by 21 days after", () => {
@@ -459,20 +482,26 @@ test("the tree shader's colour: the new leaves are lighter and yellower from the
   }
 })
 
-test("the tree shader's colour: after the colouring each face of a crown turns to its kind's autumn colour, half of them by its day, all 10 days after, none 10 days before", () => {
+test("the tree shader's colour: after its colouring each face of a crown turns to its kind's autumn colour, half of them by its day, all 10 days after, none 10 days before; the hop-hornbeam's colouring 13 days after the others'; the alder's crown never turns, a drought's browning and all", () => {
   const AUTUMN = {
     beech: PALETTE.autumnBeech,
+    chestnut: PALETTE.autumnBroadleaf,
     broadleaf: PALETTE.autumnBroadleaf,
     oak: PALETTE.autumnOak,
+    hornbeam: PALETTE.autumnBroadleaf,
+    robinia: PALETTE.autumnPoplar,
+    alder: new Color(PALETTE.forest).multiply(new Color(...SUMMER_RATIO.alder)).getHex(),
     poplar: PALETTE.autumnPoplar,
     willow: PALETTE.autumnWillow,
   } as const
   assert.deepEqual(Object.keys(AUTUMN).sort(), [...SEASONAL].sort())
-  for (const kind of SEASONAL) {
-    const autumn = linear(AUTUMN[kind])
+  const LATE: Readonly<Record<string, number>> = { hornbeam: 13 }
+  for (const kind of SEASONAL.filter((kind) => kind !== "alder")) {
+    const autumn = linear(AUTUMN[kind]),
+      late = LATE[kind] ?? 0
     const turned = (colour: number) => {
       // The leaves fall 23 days after the colouring, so all still hang.
-      fronts({ out: 150, colour, fall: colour - 23, flowering: 100 })
+      fronts({ out: 150, colour: colour + late, fall: colour + late - 23, flowering: 100 })
       return FACES.filter((turn) =>
         near(mirror().tree(tree(kind), 1, GREEN, { turn, open: 0 }).colour, autumn),
       ).length
@@ -483,6 +512,17 @@ test("the tree shader's colour: after the colouring each face of a crown turns t
     assert.equal(turned(10), FACES.length, kind)
     assert.equal(turned(17), FACES.length, kind)
   }
+  // The alder drops its leaves green: each face keeps the colour it wore before the colouring, browned in a drought or not.
+  const alder = (colour: number, dryness: number) => {
+    fronts({ out: 150, colour, fall: colour - 23, flowering: 100 }, dryness)
+    return FACES.map(
+      (turn) => mirror().tree(tree("alder", { exposure: 1 }), 1, GREEN, { turn, open: 0 }).colour,
+    )
+  }
+  for (const dryness of [0, 1])
+    for (const colour of [0, 10, 17])
+      assert.deepEqual(alder(colour, dryness), alder(-10.5, dryness), `${dryness}: ${colour} days`)
+  assert.ok(!near(alder(17, 1)[0]!, alder(17, 0)[0]!), "a drought's browning holds")
 })
 
 test("the tree shader's colour: out of leaf a marcescent oak's crown holds its dead leaves' colour, before the leaf-out as after the fall; the rest shrink away", () => {
@@ -500,32 +540,41 @@ test("the tree shader's colour: out of leaf a marcescent oak's crown holds its d
   }
 })
 
-test("the tree shader's colour: a chestnut blossoms face by face round its full flowering, from 9 days before to 9 after, each face 12 days, half of them on the day; no other tree does, a broadleaf that is no chestnut nor a marcescent oak", () => {
-  const blossom = linear(PALETTE.blossom),
-    step = 0.25
-  /** The days from full flowering a face of draw `open` is in blossom, on tree `values` (`tree`). */
-  const blooms = (open: number, values: Float32Array) => {
-    const days: Array<number> = []
-    for (let s = -15; s <= 30; s += step) {
-      // Its full flowering 49 days after its leaf-out: long past the fresh leaves.
-      fronts({ out: 49 + s, colour: -100, fall: -123, flowering: s })
-      const c = mirror().tree(values, 1, GREEN, { turn: 0, open }).colour
-      if (near(c, blossom)) days.push(s)
+test("the tree shader's colour: a chestnut blossoms cream face by face round its full flowering, from 9 days before to 9 after, and a robinia white from 6 days before to 6 after, each face 12 days, half of them on the day; no other tree does, nor a marcescent oak", () => {
+  const step = 0.25
+  for (const [kind, colour, opens] of [
+    ["chestnut", PALETTE.blossom, 9],
+    ["robinia", PALETTE.robiniaBlossom, 6],
+  ] as const) {
+    const blossom = linear(colour)
+    /** The days from full flowering a face of draw `open` is in blossom, on tree `values` (`tree`). */
+    const blooms = (open: number, values: Float32Array) => {
+      const days: Array<number> = []
+      for (let s = -15; s <= 30; s += step) {
+        // Its full flowering 49 days after its leaf-out: long past the fresh leaves.
+        fronts({ out: 49 + s, colour: -100, fall: -123, flowering: s })
+        const c = mirror().tree(values, 1, GREEN, { turn: 0, open }).colour
+        if (near(c, blossom)) days.push(s)
+      }
+      return days
     }
-    return days
+    const opening = FACES.map((open) => {
+      for (const other of SEASONAL)
+        if (other !== kind) assert.deepEqual(blooms(open, tree(other)), [], `no ${other}`)
+      assert.deepEqual(blooms(open, tree("oak", { marcescent: true })), [], "a marcescent oak's")
+      const days = blooms(open, tree(kind))
+      assert.equal(days.length * step, 12, `${kind}: the face of draw ${open} blossoms 12 days`)
+      assert.equal(days.at(-1)! - days[0]!, 12 - step, "on end")
+      return days[0]!
+    })
+    assert.equal(Math.min(...opening), -opens, `${kind}: the first face opens ${opens} days before`)
+    assert.ok(
+      Math.max(...opening) > opens - 1 && Math.max(...opening) <= opens,
+      `the last ${opens} after`,
+    )
+    const share = opening.filter((s) => s <= 0).length / opening.length
+    assert.ok(share > 0.4 && share < 0.6, `${kind}: ${share} open on the day of full flowering`)
   }
-  const opening = FACES.map((open) => {
-    assert.deepEqual(blooms(open, tree("broadleaf")), [], "no chestnut, no blossom")
-    assert.deepEqual(blooms(open, tree("oak", { marcescent: true })), [], "a marcescent oak's")
-    const days = blooms(open, tree("broadleaf", { chestnut: true }))
-    assert.equal(days.length * step, 12, `the face of draw ${open} blossoms 12 days`)
-    assert.equal(days.at(-1)! - days[0]!, 12 - step, "on end")
-    return days[0]!
-  })
-  assert.equal(Math.min(...opening), -9, "the first face opens 9 days before")
-  assert.ok(Math.max(...opening) > 8 && Math.max(...opening) <= 9, "the last 9 after")
-  const share = opening.filter((s) => s <= 0).length / opening.length
-  assert.ok(share > 0.4 && share < 0.6, `${share} open on the day of full flowering`)
 })
 
 test("the tree shader's colour: the tint runs smoothly from the shaded crowns' (0.75, 0.78, 0.72) through white to the sunlit ones' (1.35, 1.3, 1.1), on every tree, its trunk too", () => {
@@ -681,7 +730,7 @@ test("the tree shader's shape: under heavy snow an evergreen's crown bows its ti
       assert.equal(drop(tree(kind, { north, exposure: 1 }), 900), 0, `${kind} facing ${north}`)
 })
 
-test("the wood floor: a litter cell shows the leaf litter and an undergrowth cell the dark undergrowth while the broadleaf at its phase height is out of leaf, its own colour in leaf; a cell that stays, paved or not, never changes, and only the paved one is paving", () => {
+test("the wood floor: a litter cell shows the leaf litter and an undergrowth cell the dark undergrowth while the chestnut at its phase height is out of leaf, its own colour in leaf; a cell that stays, paved or not, never changes, and only the paved one is paving", () => {
   const own: RGB = [0.05, 0.12, 0.03],
     litter = linear(PALETTE.litter),
     undergrowth = linear(PALETTE.forestDark),
@@ -690,11 +739,11 @@ test("the wood floor: a litter cell shows the leaf litter and an undergrowth cel
     const season = seasonOn(on(n))
     applySeason(season, 0)
     for (const phase of [-150, 0, 400, 1000, 1500, 2054]) {
-      const crown = leavesOf(season, "broadleaf", phase, 0, false)
+      const crown = leavesOf(season, "chestnut", phase, 0, false)
       seen[crown === "leafy" ? "leafy" : "bare"]++
       const floor = (cell: Parameters<typeof litterOf>[0]) =>
         mirror().floor(Math.fround(litterOf(cell, phase)), own)
-      const what = `at ${phase} m on day ${n}, the broadleaf ${crown}`
+      const what = `at ${phase} m on day ${n}, the chestnut ${crown}`
       assert.deepEqual(floor("litter"), crown === "leafy" ? own : litter, what)
       assert.deepEqual(floor("undergrowth"), crown === "leafy" ? own : undergrowth, what)
       for (const cell of ["stays", "paved"] as const) assert.deepEqual(floor(cell), own, what)

@@ -2,7 +2,7 @@ import { Clock, type Descriptor } from "@typeonce/ritmo"
 import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
 import { carClear } from "../body.ts"
-import { destroyed } from "../damage.ts"
+import { wrecked } from "../damage.ts"
 import { firstFooting } from "../footing.ts"
 import { atGrade, roadLevel } from "../map/ground.ts"
 import { graph } from "../map/index.ts"
@@ -37,6 +37,7 @@ import {
   GameClock,
   Motion,
   Parked,
+  Passenger,
   Pedestrian,
   Person,
   Player,
@@ -186,6 +187,7 @@ export const Populate = Game.System(
           ped: Game.Query.read(Pedestrian),
           follows: Game.Query.optional(Follows),
           dead: Game.Query.optional(Dead),
+          passenger: Game.Query.optional(Passenger),
         },
       }),
       leashed: Game.Query({
@@ -253,9 +255,9 @@ export const Populate = Game.System(
       commands.despawn(entity)
       cars--
     }
-    // A wreck, burning or a charred shell, stays where it stopped until nobody can see it go.
+    // A wreck, burning, a charred shell or drowned, stays where it stopped until nobody can see it go.
     for (const { entity, data } of queries.wrecks.each()) {
-      if (destroyed(data.damage.get().amount) && far(data.pose.get(), TRAFFIC.unseen))
+      if (wrecked(data.damage.get()) && far(data.pose.get(), TRAFFIC.unseen))
         commands.despawn(entity)
     }
     const taken = queries.vehicles.each().map(({ data }) => data.pose.get())
@@ -315,6 +317,8 @@ export const Populate = Game.System(
     const peds = queries.peds.each(),
       members: Array<Member> = []
     for (const { entity, data } of peds) {
+      // A passenger, until it has left the platform, is none of the residents out: `PopulatePlatforms` keeps their count.
+      if (data.passenger.present) continue
       const follows = data.follows.value(),
         pose = data.pose.get()
       const leader = follows === undefined ? entity.id : Game.Entity.id(follows.leader)
@@ -344,10 +348,10 @@ export const Populate = Game.System(
     for (const { entity, data } of queries.leashed.each())
       if (left(Game.Entity.id(data.follows.get().leader), data.pose.get())) commands.despawn(entity)
 
-    // Those still out, whom a venue's spot must be clear of.
+    // Those still out, and the passengers waiting for a train, whom a venue's spot must be clear of.
     const staying = new Set(members.filter((m) => m.person && !home.has(m.leader)).map((m) => m.id))
     const stood = peds
-      .filter(({ entity }) => staying.has(entity.id))
+      .filter(({ entity, data }) => staying.has(entity.id) || data.passenger.present)
       .map(({ data }) => data.pose.get())
     for (const party of placeParties(
       random,

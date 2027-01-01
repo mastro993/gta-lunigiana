@@ -30,6 +30,7 @@ import { DrawEffects, Effects, makeEffects } from "../effects.ts"
 import { solidMaterial } from "../geometry.ts"
 import { yOf } from "../ground.ts"
 import { makeRegistries, Vehicles } from "../registries.ts"
+import { summerHex } from "../sky/season.ts"
 import { crownHex } from "../tree-models.ts"
 import { treeSeason } from "../trees.ts"
 
@@ -296,7 +297,8 @@ test("what a hit throws, by what it struck: a house sparks and gives off dust in
   const kind = treeSeason(tree.x, tree.y, tree.id)!.kind,
     summer = thrownBy({ kind: "tree", ...tree }, tree.x, tree.y, SUMMER)
   assert.equal(summer.sparks, false)
-  assert.equal(summer.leaves?.hex, crownHex(kind))
+  assert.ok(seasonal(kind))
+  assert.equal(summer.leaves?.hex, summerHex(kind, crownHex(kind)))
   assert.deepEqual(thrownBy({ kind: "tree", ...tree }, tree.x, tree.y, WINTER), { sparks: false })
   assert.deepEqual(thrownBy({ kind: "bank", cover: "meadow" }, 0, 0, SUMMER).sparks, false)
 })

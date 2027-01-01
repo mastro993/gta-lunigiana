@@ -276,4 +276,12 @@ test("pruneShort drops the short segments no id needs, unless that moves the lin
   assert.deepEqual(kept(pruneShort(line, 2)), ["0,0", "5,0", "10,0", "20,0", "21,0.5", "30,0.5"])
   // A vertex the caller needs stays however close it is.
   assert.equal(pruneShort(line, 2, (v) => v.id !== undefined || v.x === 11).length, 7)
+  // Of two short of the line's end that it strays without, the farther comes back alone (Pieve San Lorenzo's 849844682).
+  const jog: ReadonlyArray<V> = [
+    { x: 0, y: 0 },
+    { x: 0, y: 1.9 },
+    { x: -0.3, y: 1.8 },
+    { x: -12, y: 1.8 },
+  ]
+  assert.deepEqual(kept(pruneShort(jog, 2)), ["0,0", "0,1.9", "-12,1.8"])
 })

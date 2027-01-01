@@ -21,6 +21,8 @@ import {
   Driving,
   Game,
   LevelCrossings,
+  type Look,
+  Passenger,
   Player,
   Pose,
   type PoseValue,
@@ -35,12 +37,14 @@ import {
   Weather,
   type WeatherValue,
 } from "../schema.ts"
+import { pedestrian } from "../spawning.ts"
 import { type CrossingState } from "./barriers.ts"
 import { doorsOf } from "./boarding.ts"
 import { APPROACHES, CROSSINGS } from "./crossings.ts"
 import { ApplyTrains, Dispatch } from "./dispatch.ts"
 import { type Line, LINES, linesNear, nextStop, pointAt, stopPoint } from "./lines.ts"
 import { trainLength } from "./models.ts"
+import { exitsOf, spotAt, trackBeside } from "./platforms.ts"
 import { trainDraft, TrainAI } from "./service.ts"
 import { Crossings, TrainPhysics } from "./systems.ts"
 
@@ -183,6 +187,34 @@ export const RIOLO = (() => {
     !box.walk && box.on.some((at) => at.line === MONZONE.line) ? [index] : [],
   ).reduce((a, b) => (near(b) < near(a) ? b : a))
 })()
+
+/**
+ * A passenger (as `LOOK` looks) of station `station`, Monzone's by default, waiting `off` m out from its line at s, facing its track, who leaves by its
+ * way off; in `mood` until step `until` (a look or a flight as if something on its track drew or scared it, to see what it does after).
+ */
+export const passengerAt = (
+  look: Look,
+  s: number,
+  off: number,
+  mood: "wait" | "look" | "flee" = "wait",
+  until = 0,
+  leaving = false,
+  station = MONZONE.station,
+) => {
+  const spot = spotAt(station, s, off)!,
+    exit = exitsOf(station)[0]!,
+    track = trackBeside(station, spot.pose.x, spot.pose.y)
+  return Game.Command.extend(
+    pedestrian(
+      look,
+      spot.pose,
+      { edge: exit.edge, forward: true, side: exit.side },
+      { mood, until, fx: track.x, fy: track.y },
+      spot.z,
+    ),
+    [Passenger, { station, leaving }],
+  )
+}
 
 /** Where an ATR 220 running `dir` stops at the station `station` (an index into `MAP.railway.stations`), m of s. */
 export const stopOf = (station: number, dir: 1 | -1) =>

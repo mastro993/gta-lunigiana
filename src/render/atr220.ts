@@ -106,9 +106,8 @@ const SWING = {
   roof: 3.8,
   /** The blue line, then the yellow, along the low floor: bottom, between, top. */
   lines: [0.45, 0.7, 0.95],
-  /** A passenger door: its width and top; on an end car its middle is this far back from the nose (the drawing's ≈ 60 %). */
+  /** A passenger door: its width and top; on an end car its middle is `passengerDoor` back from the nose. */
   door: [1.4, 2.65],
-  doorFromNose: 11.75,
   /** Livery patches stand this far out of the side (a door this twice, over the band it cuts). */
   proud: 0.012,
   /** The windscreen's and the dome's middle, as wide as the glass: either side, the blue hood wraps it. */
@@ -117,7 +116,7 @@ const SWING = {
 
 /** A cab car of the ATR 220 `length` m long (nose to joint), its cab at +X. */
 const cab = (length: number): Array<BufferGeometry> => {
-  const { width, height, bogie } = TRAINS.atr220,
+  const { width, height, bogie, passengerDoor } = TRAINS.atr220,
     S = SWING
   const n = length / 2,
     j = -length / 2,
@@ -126,7 +125,7 @@ const cab = (length: number): Array<BufferGeometry> => {
     jacobs = j + S.jacobs,
     front = n - S.nose,
     powered = n - bogie - S.bogie[0] - 0.2,
-    door = n - S.doorFromNose,
+    door = n - passengerDoor,
     [doorW, doorTop] = S.door
   // The raked front in three slices across: the glass and the dome's dark grey in the middle, the blue hood either side.
   const raked = (outline: Outline, middle: number) => [

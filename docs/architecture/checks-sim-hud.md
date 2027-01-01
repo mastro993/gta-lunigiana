@@ -17,14 +17,15 @@ by `pnpm test:long`, both files are named):
   light pull and lean at the wheel and its stick at half push on foot, and requires identical state,
   transient components included. Its cast reaches the population's state: a mother, her son and
   their dog on a lead come on a man lying dead (shocked, they run), a cat sits across the street,
-  and `PopulateParked` parks cars 90–300 m round the player (`Parked`) and takes a parked car's
-  wreck out of view, its spot then empty for good (`Parking.wrecked`).
+  a passenger waits on Monzone's platform (`Passenger`), and `PopulateParked` parks cars 90–300 m
+  round the player (`Parked`) and takes a parked car's wreck out of view, its spot then empty for
+  good (`Parking.wrecked`).
 - `saves`: a snapshot taken mid-joyride, with a changed handling, the clock at rate 600, a forced,
-  settled thunderstorm, cars parked round the player and the wrecked spot kept empty
-  (`Parking.wrecked`), goes through JSON, restores into a fresh runtime of another seed (its
-  streams and `Parking` come from the save), and plays on identically for 1,200 frames, its
-  lightning included (some, and the same); so does one taken while a walker stands shocked by a
-  body (a `Witness`), whose choice to gather or run comes out alike.
+  settled thunderstorm, cars parked round the player, the wrecked spot kept empty
+  (`Parking.wrecked`) and a passenger waiting on Monzone's platform, goes through JSON, restores
+  into a fresh runtime of another seed (its streams and `Parking` come from the save), and plays on
+  identically for 1,200 frames, its lightning included (some, and the same); so does one taken while
+  a walker stands shocked by a body (a `Witness`), whose choice to gather or run comes out alike.
   `src/sim/__tests__/animals.test.ts` (and `animals.long-test.ts`) replays a walk about a farm
   with its animals, and restores
   animals mid-roam and a save taken in the step a car strikes a dog, the cat by it scared in that
@@ -42,8 +43,9 @@ by `pnpm test:long`, both files are named):
   against the table and the snow targets (30 years, `calibration.long-test.ts`), the weather's
   steps,
   ground, fog, wind, storm cell and lightning, the woods' season (`leaves.test.ts`: the fronts'
-  days by height against MeteoSwiss's fits, every front a number and every crown bare over the
-  turn of the year, the leap year 2028 between), and the readout's words; `mapfree.test.ts`: the
+  days by height against MeteoSwiss's fits, each kind's lag, the robinia's flowering in May before
+  the chestnut's, every front a number and every crown bare over the turn of the year, the leap
+  year 2028 between), and the readout's words; `mapfree.test.ts`: the
   schema, the train models and the map-free sky modules decode no map, and once the map is decoded
   `place()` is its origin and the floor and slope the build baked.
 - `src/sim/__tests__/melee.test.ts`: a punch commits once after its wind-up and a restored wind-up
@@ -103,6 +105,10 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   residential road under it, either way, stays on the deck (before, it dropped 8 m onto that
   road), and a traffic car on that road passes under it (with the parapets meeting every level,
   it stops 9.1 m off the deck's centreline).
+- `src/sim/__tests__/mouth-link.long-test.ts` (the mouth link at Gragnola, found by geometry, the
+  road at grade nearest (−1813.3, 3315.4)): a Panda and an Ape driven off its sides square on and
+  back toward its deck at 45°, either side, stay on its level (before, they dropped up to 5.5 m into
+  the Lucido, [Mouth links](../map/walls.md#mouth-links)).
 - `src/sim/__tests__/tunnels.test.ts` (bore walls, issue #265, in the SR445's straight tunnel
   south-east of Gragnola, 552592651): a Panda and a bus with their sides 0.5 m into the kerbs,
   either side, from just inside its east mouth, drive on along the floor with no impact (before,

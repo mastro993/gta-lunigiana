@@ -129,9 +129,8 @@ test("a train's wheels are a line source: abreast its rear car it rolls about as
 // The ATR 220's type test (ERATV 13-041-0001-7-001, TSI Noise 2011/229/EU by EN ISO 3095), 7.5 m from the track's centre and
 // 1.2 m over the rail: starting at full power, LpAFmax 82 dB(A), the microphone 10 m ahead of the unit as it pulls away past it,
 // so one pack is abreast and the other 36 m along; passing at 80 km/h, LpAeq 80 from its front passing to its rear, its packs
-// near idle holding that speed (857 rpm, 21 % load: 15.4 dB(A) under full power, rendered), the wheels most of it. An ICE3's
-// disc brakes squealing measured 91 dB(A) at 7.5 m (DISSQ, Becker-Lindhorst 2003).
-test("a train plays the ATR 220's type test, starting and passing, and its brakes squeal as loud as an ICE3's", () => {
+// near idle holding that speed (857 rpm, 21 % load: 15.4 dB(A) under full power, rendered), the wheels most of it.
+test("a train plays the ATR 220's type test, starting and passing", () => {
   const atRange = (level: Level, r: number) => level.db - spreading(r, level.rMin)
   const standing = train(1, OPEN)
   const apart = Math.abs(standing.cars[0]!.s - standing.cars.at(-1)!.s)
@@ -165,33 +164,39 @@ test("a train plays the ATR 220's type test, starting and passing, and its brake
   }
   const passing = sumDb(frames) - 10 * Math.log10(frames.length)
   assert.ok(Math.abs(passing - 80) < 0.3, `passing: ${passing} dB(A)`)
-  const squeal = atRange(LEVELS.brakes, 7.5)
-  assert.ok(Math.abs(squeal - 91) <= 0.5, `the brakes: ${squeal} dB(A)`)
 })
 
 test("a train's brakes squeal braking to a stand, not at speed", () => {
   const director = rig()
-  director.hear(world(beside(OPEN, 15), { trains: [train(1, OPEN, { v: 2, brake: 0.6 })] }))
+  director.hear(world(beside(OPEN, 15), { trains: [train(1, OPEN, { v: 1, brake: 0.6 })] }))
   assert.ok(director.held().has("brakes:1"))
   director.hear(world(beside(OPEN, 15), { trains: [train(1, OPEN, { v: 12, brake: 0.6 })] }))
   assert.equal(director.held().has("brakes:1"), false)
 })
 
-// Regression: an AI train's emergency stop 3.5 m off squealed 16.5 dB over gain 1 at its full 108.5, and the limiter took up to
-// 10.7 dB of the whole mix for 2 s.
-test("an emergency stop beside the train squeals at its cap; 30 m off, or braking gently 15 m off, it plays its level", () => {
-  const plays = (metres: number, brake: number) => {
-    const director = rig()
-    director.hear(world(beside(OPEN, metres), { trains: [train(1, OPEN, { v: 2, brake })] }))
-    // What the voice puts out: its gain and its own level under its nominal.
-    return (
-      gainToDb(director.held().get("brakes:1")!.at.gain) -
-      brakesQuiet({ kind: "brakes", speed: 2, brake })
+// Regression: at the 91 dB(A) an ICE3's disc brakes measured 7.5 m off, held to 2 dB over gain 1, a train stopping beside the
+// platform drowned the station, and the limiter took up to 0.7 dB of the whole mix.
+test("a train's brakes squeal 35 dB under the measured level, chosen by ear: under gain 1 from the platform's edge, in an emergency stop and in the cab too", () => {
+  const at7 = LEVELS.brakes.db - spreading(7.5, LEVELS.brakes.rMin)
+  assert.ok(Math.abs(at7 - 56) <= 0.5, `${at7}`)
+  /** What the voice puts out `metres` from a train at its loudest speed, its brakes at `brake`: its gain less what it plays under its nominal. */
+  const plays = (metres: number, brake: number, mine = false) => {
+    const director = rig(),
+      ears = mine ? beside(OPEN - 2.5, 0) : beside(OPEN, metres)
+    director.hear(
+      world(ears, { trains: [train(1, OPEN, { v: 1, brake }, mine)] }, mine ? 1 : undefined),
     )
+    const held = director.held().get("brakes:1")
+    assert.ok(held?.sound.kind === "brakes", `${metres} m off at ${brake}`)
+    return gainToDb(held.at.gain) - brakesQuiet(held.sound)
   }
-  assert.ok(Math.abs(plays(3.5, 1) - MOST_DB.brakes) < 1e-9, `${plays(3.5, 1)}`)
-  assert.ok(plays(30, 1) < MOST_DB.brakes - 1, `${plays(30, 1)}`)
-  assert.ok(plays(15, 0.25) < MOST_DB.brakes - 1, `${plays(15, 0.25)}`)
+  // An AI train's stop, at about 0.3 of the emergency rate, and an emergency stop; still heard 15 m off.
+  assert.ok(plays(3.5, 0.3) < -8, `${plays(3.5, 0.3)}`)
+  assert.ok(plays(3.5, 1) < -3, `${plays(3.5, 1)}`)
+  assert.ok(plays(15, 0.3) < plays(3.5, 0.3) - 6, `${plays(15, 0.3)}`)
+  // The player's own, on the full service brake.
+  const own = plays(0, serviceShare(TRAINS.atr220), true)
+  assert.ok(own < -5 && own > -10, `${own}`)
 })
 
 test("a train's brakes hiss once as they release from holding it, from its wheels: not while they hold, nor easing off a light brake", () => {

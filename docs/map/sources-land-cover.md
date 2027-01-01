@@ -185,17 +185,27 @@ record (below), and Emilia-Romagna's forest areas carry no species.
   21 m lower on north faces over the 2,141 in Massa-Carrara, and 1134, 87 and 52 m over all 2,833.
   Issue #144 took its points' species, heights and aspects to find the woods whose colours it
   measured on the 2023 orthophoto: the chestnut, oak and conifer woods round each point
-  (`PALETTE.conifer` in `src/render/palette.ts`, `OAK` in `src/render/trees.ts`). Issue #147 took
+  (`PALETTE.conifer` in `src/render/palette.ts`, `SUMMER_COLOUR.oak` in
+  `src/render/sky/season.ts`), and the hop-hornbeam's, robinia's and alder's against the
+  chestnut points nearest each of the Massa-Carrara points whose first species it is (within
+  1.5 km, facing the same way within 45°, at least 80% of each 30 m square on the map's woods: 46,
+  42 and 38 points; `SUMMER_COLOUR`). Its forest points in the 14 Lunigiana comuni by first species
+  give the shares of the hop-hornbeam, the robinia, the alder and the rest of the broadleaf among
+  the broadleaf that is neither beech nor oak, by band (`REST`: 142, 517, 724, 683, 348 and 91
+  points from the coast up). Issue #147 took
   the share of poplars and willows among its points within 18.5 m of a stream 4 m wide or more
   (`RIPARIAN` in `src/render/tree-species.ts`: 269 points on the map's woods, 126 off them, each
   point's species weighted by its cover) and measured the two kinds' colours round its points
   (`PALETTE.poplar` and `willow`).
 - **The composition of Liguria's woods, for constants only**: "I Tipi forestali della Liguria"
   (Camerano, Grieco, Mensio and Varese, Regione Liguria, 2008), the manual of the typology below,
-  charts each category's species in the region's forest inventory by stem volume (the hornbeam
-  woods' by number alone), says in its text which of the holm-oak and pine woods' oaks are
-  deciduous (the downy oak's 2% of the holm-oak woods' volume) and what a variant's name means;
-  `FOREST_MIXES` in `src/render/forest-kinds.ts` holds the shares, and nothing of it is reproduced.
+  charts each category's species in the region's forest inventory by stem volume, says in its
+  text which of the holm-oak and pine woods' oaks are deciduous (the downy oak's 2% of the holm-oak
+  woods' volume) and what a variant's name means, and lists each type's trees by their
+  Braun-Blanquet class on its sheet: the robinia woods' (no other type's sheet holds the robinia
+  in its tree layer, so the mixed broadleaf woods' chart is taken less its robinia) and the
+  riparian woods'. `FOREST_MIXES` in `src/render/forest-kinds.ts` holds the shares, and nothing of
+  it is reproduced.
 - **Italy's forest inventory, for constants only**: INFC2015 (Arma dei Carabinieri CUFA and CREA
   Foreste e Legno; Tab. 1.1.1, 1.3.1, 2.1.1 and 2.2.1 for Toscana) gives the snags' share of the
   woods' trees, the standing dead's stem volume over the living's in the tall-tree forest (11.7 of

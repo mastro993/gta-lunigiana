@@ -1,7 +1,7 @@
 // OSM's rail moved onto the CTR's surveyed track centrelines: each OSM track is matched to CTR
-// tracks (rail-match.ts); matched runs take the CTR's own vertices; an unmatched run between two
-// matched ones (a tunnel) moves OSM's by a displacement interpolated between their ends and is
-// smoothed onto the CTR's headings there (rail-smooth.ts), one towards a chain end keeps OSM's
+// tracks (rail-match.ts); matched runs take the curve the CTR's vertices sample (`smoothTrack`); an
+// unmatched run between two matched ones (a tunnel) moves OSM's by a displacement interpolated
+// between their ends and is smoothed onto the CTR's headings there (rail-smooth.ts), one towards a chain end keeps OSM's
 // shape, moved as its last matched sample; every OSM vertex with an id gets one position, which the
 // roads (level crossings, rail-crossings.ts), the water (culverts) and the stops sharing that id
 // take too; bridges keep what they span and at-grade track becomes a bridge where the CTR maps one
@@ -24,12 +24,11 @@ import {
   matchSamples,
   MIN_SEG,
   pruneShort,
-  simplifyLine,
   type Foot,
   type Line,
   type Sample,
 } from "./rail-match.ts"
-import { easeBends, roundCorners, smoothGap } from "./rail-smooth.ts"
+import { easeBends, roundCorners, smoothGap, smoothTrack } from "./rail-smooth.ts"
 import {
   clearOfTrack,
   cutAtBridges,
@@ -203,7 +202,7 @@ export const conflateRail = (
   layout: Layout = LAYOUT,
   gone: ReadonlyArray<ReadonlyArray<V>> = [],
 ): Conflated => {
-  const lines: Array<Line> = ctr.tracks.map((t) => lineOf(simplifyLine(t.pts, KEEP)))
+  const lines: Array<Line> = ctr.tracks.map((t) => lineOf(smoothTrack(t.pts, KEEP)))
   const surveyed = ctr.tracks.map((t) => lineOf(t.pts))
   const reserved = ctr.tracks.map((t) => t.src.some((src) => layout.reserved.has(src)))
   // OSM's position of every node id on the rail, before any swap.
@@ -319,21 +318,25 @@ export const conflateRail = (
         lo = Math.min(run.sig[0]!, run.sig.at(-1)!),
         hi = Math.max(run.sig[0]!, run.sig.at(-1)!)
       // A run's ends are vertices of the line, but where a chain's end node an earlier chain placed
-      // (a switch, on the track it leaves) lies within RESIDUAL.max of its foot on this track, the
+      // (a switch, on the track it leaves) lies within RESIDUAL.max of this track as surveyed, the
       // node is the end: the foot hung a stub past it (Pieve San Lorenzo's yard siding 621942965,
       // 0.9 m out of its switch, where the CTR's siding starts beside the loop). Farther, the line
       // keeps to the CTR and joins the node (the yard's east end, its tracks drawn 2 m apart).
+      const switches: Array<V> = []
       for (const k of [run.k0, run.k1]) {
         const foot = match[k]!.foot!,
           end = k === 0 ? pts[0]! : k === samples.length - 1 ? pts.at(-1)! : undefined,
           placed = end?.id === undefined ? undefined : moves.get(end.id)
         if (
-          placed === undefined ||
-          Math.hypot(placed.x - foot.x, placed.y - foot.y) >= RESIDUAL.max
+          placed !== undefined &&
+          footOn(surveyed[run.track]!, placed.x, placed.y).d < RESIDUAL.max
         )
-          items.push({ key: k * h, v: foot })
+          switches.push(placed)
+        else items.push({ key: k * h, v: foot })
       }
       line.pts.forEach(([x, y], j) => {
+        // A vertex of the track by the switch it ends on goes too: the switch stands in for it.
+        if (switches.some((v) => Math.hypot(v.x - x, v.y - y) < MIN_SEG)) return
         if (line.s[j]! > lo && line.s[j]! < hi)
           items.push({ key: keyOf(run, line.s[j]!), v: { x, y } })
       })

@@ -185,10 +185,10 @@ test("world streaming: the clock moved across the seasons turns the woods in the
     post: makePost(),
     splashes: makeSplashes(),
   }
-  // Whether the broadleaf at 400 m wears its leaves, as its shader reads the fronts (`seasonInLeaf`, render/sky/season).
+  // Whether the chestnut at 400 m wears its leaves, as its shader reads the fronts (`seasonInLeaf`, render/sky/season).
   const inLeaf = () => {
     const [out, fall] = [
-      SEASON_UNIFORMS.uLeafOut.value[SEASONAL.indexOf("broadleaf")]!,
+      SEASON_UNIFORMS.uLeafOut.value[SEASONAL.indexOf("chestnut")]!,
       SEASON_UNIFORMS.uLeafFall.value,
     ]
     return (

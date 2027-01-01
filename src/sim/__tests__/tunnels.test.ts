@@ -135,7 +135,9 @@ test("tunnels: a Panda and a bus with their sides in the SR445 tunnel's kerbs, e
 // Regression (#265): coming off the approach's 13% climb at 43 km/h, a Panda's wheel was thrown
 // 0.55 m over the floor, past which the hill dug out over it in the 5 m in from the mouth stood
 // nearer, and the Panda climbed it and rolled over; on the floor's disc past the mouth every Panda
-// met a 0.5 m step there.
+// met a 0.5 m step there. From 9 m out it climbs the approach's 14.8% all the way to the mouth, no
+// longer off the flat shelf its mouth's grid claim held there (`mouthClaim`): 19.8-20.4 m in after
+// 150 frames, where it was 20.6-21.6.
 test("tunnels: a Panda coming into the SR445 tunnel's east mouth in either lane or on the centreline meets nothing in it", () => {
   for (const off of [0, 1.75, -1.75]) {
     const { impacts, along, speed } = run("panda", inside(-9, off), 12, 150)
@@ -145,7 +147,7 @@ test("tunnels: a Panda coming into the SR445 tunnel's east mouth in either lane 
       [],
       `${label}: no impact in the tunnel`,
     )
-    assert.ok(along > 20 && speed > 11, `${label}: ${along.toFixed(1)} m in at ${speed} m/s`)
+    assert.ok(along > 19 && speed > 11, `${label}: ${along.toFixed(1)} m in at ${speed} m/s`)
   }
 })
 
@@ -234,10 +236,11 @@ test("tunnels: someone on the ground just over an underpass walks over its walls
   let crossed = 0
   for (let along = 0; along < length; along += 0.1)
     for (const way of [1, -1]) {
-      // From 1 m outside the wall up to its line, with ground over the floor all the way. Past it the bore's floor is the ground
-      // for anyone less than a level over it (`groundZ`).
+      // From 1 m outside the wall up to its line, with ground over the floor at every step: where a ramp beside the mouth dips to
+      // the floor for a step, the walker stands on the floor from there. Past the wall the bore's floor is the ground for anyone
+      // less than a level over it (`groundZ`).
       const wall = way * (w / 2 + BORE_KERB),
-        reads = [0, 0.25, 0.5, 0.75, 1].map((out) => cover(along, wall + way * out))
+        reads = Array.from({ length: 21 }, (_, k) => cover(along, wall + way * 0.05 * k))
       if (!near(reads[0]!) || reads.some((c) => c <= COVER)) continue
       let at = over(along, way * wide),
         footing = atGrade(at.x, at.y)

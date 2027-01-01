@@ -18,15 +18,21 @@ import { kindIn } from "./forest-kinds.ts"
 import { edgeAround, flatOf, groundLean } from "./tree-shape.ts"
 
 /**
- * The tree kinds: broadleaf (chestnut, hop-hornbeam and alder), oak (the deciduous oaks: the
- * broadleaf's crown, darker in red and green), holm (the holm oak: the broadleaf's crown, evergreen
- * and dark), beech, conifer (the black pine, fir and spruce of the plantations, a cone), pine
- * (maritime and stone pine), olive (the groves', evergreen), and the riparian kinds: poplar (black
- * and white poplar, tall) and willow (white willow, low and wide).
+ * The tree kinds: chestnut (which flowers in June); broadleaf (the rest of the broad-leaved trees no
+ * other kind names: ash, cherry, maple, hazel and the like, drawn as the chestnut); oak (the
+ * deciduous oaks), hornbeam (the hop-hornbeam), alder (black and grey alder) and robinia (which
+ * flowers in May), each on the chestnut's crown in its own colours; holm (the holm oak: the
+ * chestnut's crown, evergreen and dark), beech, conifer (the black pine, fir and spruce of the
+ * plantations, a cone), pine (maritime and stone pine), olive (the groves', evergreen), and the
+ * riparian kinds: poplar (black and white poplar, tall) and willow (white willow, low and wide).
  */
 export const KINDS = [
+  "chestnut",
   "broadleaf",
   "oak",
+  "hornbeam",
+  "alder",
+  "robinia",
   "holm",
   "beech",
   "conifer",
@@ -99,7 +105,7 @@ const PINES = { planted: 600, share: 0.1, below: 300 } as const
  * Oaks (Turkey and downy oak), as a share of the broadleaf on south and north faces below each
  * height, m: the IFT round Fivizzano, 52% and 28% of its broadleaf points below 400 m, 31% and 12%
  * at 400–800 m, 39% and 15% at 800–1000 m, 38% and 28% at 1000–1200 m (63 and 57 points) and none
- * of its 12 above; the rest is chestnut and hop-hornbeam.
+ * of its 12 above; the rest is `REST`'s.
  */
 const OAKS = [
   { below: 400, south: 0.52, north: 0.28 },
@@ -107,6 +113,25 @@ const OAKS = [
   { below: 1000, south: 0.39, north: 0.15 },
   { below: 1200, south: 0.38, north: 0.28 },
 ] as const
+/**
+ * The broadleaf that is neither beech nor oak, below each height, m: the shares of the hop-hornbeam,
+ * the robinia, the alder (black and grey) and the rest of the broadleaf (hazel, ash and the like)
+ * among the IFT's forest points in the 14 Lunigiana comuni by their first species, the beech's,
+ * oaks', conifers', holm oaks', poplars', willows' and shrubs' left out; the rest is chestnut. Over
+ * 142, 517, 724, 683, 348 and 91 points: the robinia holds 43% of the valley floors' under 200 m,
+ * the hop-hornbeam a quarter of the slopes' at 400–800 m, the alder a fifth of the points over
+ * 1000 m.
+ */
+const REST = [
+  { below: 200, hornbeam: 0.063, robinia: 0.43, alder: 0.092, broadleaf: 0.007 },
+  { below: 400, hornbeam: 0.151, robinia: 0.161, alder: 0.015, broadleaf: 0 },
+  { below: 600, hornbeam: 0.258, robinia: 0.033, alder: 0.006, broadleaf: 0.007 },
+  { below: 800, hornbeam: 0.253, robinia: 0.012, alder: 0.009, broadleaf: 0.007 },
+  { below: 1000, hornbeam: 0.193, robinia: 0, alder: 0.052, broadleaf: 0.066 },
+  { below: Infinity, hornbeam: 0.286, robinia: 0, alder: 0.209, broadleaf: 0.143 },
+] as const
+/** The share of the trees out of the woods that are chestnuts, the rest broadleaf (a design value: no source names the trees out of the woods). */
+const OPEN_CHESTNUT = 0.7
 /**
  * The riparian kinds: a tree within `reach` m of the bank of a stream `wide` m wide or more (or in a
  * river's polygon), standing in a broadleaf or mixed wood or out of the woods, is a poplar or a
@@ -136,13 +161,14 @@ const SNAGS = 0.072
 
 /**
  * The species of a tree on land cover `cover` at height `z` (m a.s.l.), on ground facing
- * `northness` (−1 south … 1 north, 0 flat), drawn by `h` in [0, 1): out of the woods, a
- * broadleaf; in a conifer wood, a conifer (a pine below `PINES.planted`); in a mixed one, a conifer
- * as `MIXED` says; else a beech as `BEECH` says, a conifer as `CONIFERS` says, a pine low down as
- * `PINES` says, an oak as `OAKS` says (most on low south faces), and a broadleaf.
+ * `northness` (−1 south … 1 north, 0 flat), drawn by `h` in [0, 1): out of the woods, a chestnut
+ * as `OPEN_CHESTNUT` says, else a broadleaf; in a conifer wood, a conifer (a pine below
+ * `PINES.planted`); in a mixed one, a conifer as `MIXED` says; else a beech as `BEECH` says, a
+ * conifer as `CONIFERS` says, a pine low down as `PINES` says, an oak as `OAKS` says (most on low
+ * south faces), a hop-hornbeam, a robinia, an alder or a broadleaf as `REST` says, and a chestnut.
  */
 export const speciesAt = (cover: Cover, z: number, northness: number, h: number): TreeKind => {
-  if (!isWood(cover)) return "broadleaf"
+  if (!isWood(cover)) return h < OPEN_CHESTNUT ? "chestnut" : "broadleaf"
   const needles = z < PINES.planted ? "pine" : "conifer"
   if (cover === "conifer") return needles
   // Each test takes share `p` of what `u` still spans, else stretches the rest back over [0, 1).
@@ -163,7 +189,17 @@ export const speciesAt = (cover: Cover, z: number, northness: number, h: number)
     u = rest(u, PINES.share)
   }
   const oaks = OAKS.find(({ below }) => z < below)
-  return oaks !== undefined && u < (northness < 0 ? oaks.south : oaks.north) ? "oak" : "broadleaf"
+  if (oaks !== undefined) {
+    const share = northness < 0 ? oaks.south : oaks.north
+    if (u < share) return "oak"
+    u = rest(u, share)
+  }
+  const band = REST.find(({ below }) => z < below)!
+  for (const kind of ["hornbeam", "robinia", "alder", "broadleaf"] as const) {
+    if (u < band[kind]) return kind
+    u -= band[kind]
+  }
+  return "chestnut"
 }
 
 /** A draw `u` in [0, 1) that missed share `p`, stretched back over [0, 1). */

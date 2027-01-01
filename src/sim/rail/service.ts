@@ -17,6 +17,7 @@ import {
   Animal,
   CarInput,
   Chassis,
+  DoorsOpen,
   Driving,
   Footing,
   Game,
@@ -114,7 +115,8 @@ export const trainDraft = (
  * down, so it never stops on a box or moves off only to brake for one. A person, an animal or a vehicle on the track ahead
  * within its emergency stop, or a vehicle touching its body alongside, holds it (rail/lookout.ts): the emergency brake and the
  * urgent whistle, then the horn, then a creep on until the way is clear; so does another train against either end of it (a
- * collision). Shoved along while it dwells, it pulls the emergency brake. Dwells draw from `RailRng`.
+ * collision). Shoved along while it dwells, it pulls the emergency brake. Dwells draw from `RailRng`. Coming to a stand at its
+ * station, it opens its doors (`DoorsOpen`).
  */
 export const TrainAI = Game.System(
   "Lunigiana/TrainAI",
@@ -158,7 +160,7 @@ export const TrainAI = Game.System(
       clock: Game.System.readResource(GameClock),
       rng: Game.System.writeResource(RailRng),
     },
-    events: { whistle: Game.System.writeEvent(Whistle) },
+    events: { whistle: Game.System.writeEvent(Whistle), doors: Game.System.writeEvent(DoorsOpen) },
   },
   ({ queries, resources, events }) => {
     const { step } = resources.time.get(),
@@ -269,6 +271,7 @@ export const TrainAI = Game.System(
       ) {
         data.run.set({ ...run, state: "dwell", until: step + between(random, DWELL_STEPS) })
         data.input.set(IDLE)
+        events.doors.emit({ train: entity.id, station: run.stop })
         continue
       }
       const z = pointAt(line, head).z,

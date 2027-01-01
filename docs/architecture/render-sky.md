@@ -41,7 +41,8 @@ atmosphere and the weather on screen every frame; the parts it drives live besid
   600 (`TIME_WRAP`), and every sine on it turns a whole number of times in 600 s (`phaseLocked`),
   so nothing jumps at the wrap (`uniforms.test.ts` and `surface.test.ts` check every shader).
 - **Season uniforms** (`season.ts`, `SEASON_UNIFORMS`): the day's season fronts, the leaf-out per
-  seasonal kind, the colouring, the leaf fall and the chestnut's flowering, each a height and its
+  seasonal kind, the colouring, the leaf fall and each flowering kind's flowering (the chestnut's
+  and the robinia's), each a height and its
   pace (`seasonOn` in `src/sim/sky/leaves.ts`), and how dry the woods are (`uDryness`, DrawSky's
   `drynessOf`). The tree materials and the surface patches hold them by reference like the shared
   uniforms, and the sky host writes them each frame (`applySeason`). The trees' shadow material
@@ -213,7 +214,7 @@ the van's front ones outboard of its head lamps, which sit on its bumper) are on
 of the body (the Ape and the truck have them too), never disposed with a node, each vertex marked
 with its lamp (`lamp`: head, tail, left or right, `LAMP_ROLE`). `DrawSky` gives each car one of
 `vehicleLampMaterials` each frame: `off` when it is parked or left or its engine is dead
-(`destroyed`), else `lit({ brake, blink })`, one of six, all one program. A lit car's head lamps
+(`wrecked`), else `lit({ brake, blink })`, one of six, all one program. A lit car's head lamps
 shine at night and its tail lamps at 0.25 of a lit lamp; while its brake lamps show they shine
 full, by day too, four times as bright at night.
 

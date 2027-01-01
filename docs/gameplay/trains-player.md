@@ -272,10 +272,6 @@ train in the frame's top-right corner for 6.0–6.4 s in seeds 1–16, under the
 1280×720 one, which then showed ±26.7 × ±30 m, never; now both show what the 1920×1080 one did.
 Showing it longer would take a start nearer the line or a wider view there.
 
-### No platform passengers
-
-Nobody waits on the platforms or boards.
-
 ### Nobody on a rail deck
 
 The track over a rail bridge is no ground to stand on, so walk walls round a bridge's deck, on the
@@ -305,6 +301,6 @@ A deck walkers stand on (where a train would strike them) would close both.
 A train keeps to its line at any speed and whatever it strikes, though by a rule like OpenRails'
 (unbalanced lateral acceleration over 2.5 m/s² for a second or two derails, over 3.5 m/s² tips) one
 would leave a 300 m curve at 116–125 km/h. The lines in play curve no tighter than 200 m over 40 m
-chords (the CTR's own drawing reads 191 m over 20 m), but a run-out follows OSM's polyline as drawn:
+chords, but a run-out follows OSM's polyline as drawn:
 Rometta's turned 15° at one vertex 471 m past the terminal, a curve of about 76 m over 20 m chords,
 before Aulla's part took it into play.

@@ -19,6 +19,7 @@ import { waterIndex } from "../../water/rivers.ts"
 import { terrainZ } from "../ground.ts"
 import { MAP, outlineDistance, wallsNear } from "../index.ts"
 import { isWaterArea } from "../kinds.ts"
+import { inflowsReachPlay } from "./off-map-checks.ts"
 
 /** The dense layers and the vectors live in the tiles: these checks read them all, joined in the whole map's order. */
 const WHOLE = wholeMap()
@@ -852,28 +853,8 @@ test("water: Lago degli Aracci, the Villaggio's pond, Lago Peloso and Lago Grand
 // name (the Fosso Carpineto, the Vara and the Durasca). The Zeri part (#26) grew the grid over the
 // Gordana's, the Teglia's, the Orsara's, the Betigna's and the Verde's entries, which add nothing
 // there and are gone (off-map.test.ts checks every entry lies on an edge of the grid).
-test("water: every stream OFF_MAP brings in is in play, and reads its area", () => {
-  for (const { name, at, km2 } of OFF_MAP) {
-    const pieces = named(name),
-      starting = pieces.filter((w) => Ops.hypot(w.pts[0]! - at[0], w.pts[1]! - at[1]) <= 10)
-    if (starting.length === 0)
-      assert.equal(
-        OFF_MAP.filter((entry) => entry.name === name).length,
-        1,
-        `${name} at (${at}) starts no piece, so it must be the only entry under its name`,
-      )
-    const nearest = pieces.reduce((a, b) =>
-      Ops.hypot(b.pts[0]! - at[0], b.pts[1]! - at[1]) <
-      Ops.hypot(a.pts[0]! - at[0], a.pts[1]! - at[1])
-        ? b
-        : a,
-    )
-    const most = Math.max(...(starting.length > 0 ? starting : [nearest]).flatMap((w) => w.area))
-    assert.ok(
-      most >= km2,
-      `${name} at (${at}) reads ${most} km² in play, under the ${km2} it brings`,
-    )
-  }
+test("water: every stream OFF_MAP brings into Lunigiana is in play, and reads its area", () => {
+  inflowsReachPlay(WHOLE.water, OFF_MAP.lunigiana)
 })
 
 /** Where the Vara meets the Magra at Fornola: its last piece, ending on vertex `k` of the Magra's `into`. */

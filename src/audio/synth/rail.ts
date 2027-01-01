@@ -5,7 +5,7 @@
  * over a gap in the rails (a switch), scheduled a little ahead from where the axles and the gaps
  * are (as the fire's crackle is): a train's eight axles give the "ta-tak, ta-tak" in bogie pairs.
  * The axles (`axleOffsets`) are here too, so the audition page rolls a train with no map. Its
- * disc brakes squeal in the last metres to a stand: three narrow bands of noise at 2.8–5.6 kHz,
+ * disc brakes squeal in the last metres to a stand, under 3 m/s: three narrow bands of noise at 2.8–5.6 kHz,
  * juddering. Round a curve tighter than 300 m on dry rail its wheels grind and squeal (a loop
  * rendered once), coming and going. How loud a train rolls is the director's (`ROLLING`, a line
  * source); the voice peaks near 0.5 at `RAILS_TOP`.
@@ -144,10 +144,10 @@ const SQUEAL = [2850, 4100, 5600] as const
 /** The squeal's gain at its loudest, MEASURED with "Render all" to peak near 0.5 (the narrow bands pass a little of the noise). */
 const SQUEAL_GAIN = 5
 
-/** How loud a train's brakes squeal (0…1): only braking harder than a tenth of the emergency rate, opening up from 6 m/s to a stand. */
+/** How loud a train's brakes squeal (0…1): only braking harder than a tenth of the emergency rate, opening up from 3 m/s to full at 1, its last metres. */
 export const brakesTargets = (sound: BrakesSound): number =>
   unit((sound.brake - 0.1) / 0.4) *
-  (1 - smoothstep(1.5, 6, sound.speed)) *
+  (1 - smoothstep(1, 3, sound.speed)) *
   smoothstep(0.05, 0.6, sound.speed)
 
 /** How many dB the brakes' voice plays under its nominal (masking counts it): 0 at its loudest; 60 when it is silent. */

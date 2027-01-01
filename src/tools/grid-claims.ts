@@ -37,6 +37,11 @@ export interface Claim {
    * behind it only those where `writes` holds (a mouth's claim, out of its tunnel: `mouthClaim`).
    */
   readonly ahead?: readonly [number, number, number, number]
+  /**
+   * The only nodes it writes where its line runs on past the stretch it holds (a road's mouth:
+   * `mouthClaim`): those within its core of that stretch, at the levels of the line run on.
+   */
+  readonly holds?: (x: number, y: number) => boolean
   /** It writes only the nodes where this holds (a run-out's claim, beyond the play area; a mouth's behind it, with `ahead`). */
   readonly writes?: (x: number, y: number) => boolean
   readonly rank: number
@@ -77,7 +82,13 @@ export const replayClaims = (
     // The nodes a core holds past its carriageway's edge: a way sinking under it takes them.
     shoulder = new Uint8Array(owner.length)
   for (const claim of claims) {
-    const { p, core, half, blend, ahead, writes, rank, skip, deckEnds, sinks, past, box } = claim
+    const { p, core, half, blend, ahead, holds, writes, rank, skip, deckEnds, sinks, past, box } =
+      claim
+    const where =
+      ahead === undefined
+        ? writes
+        : (x: number, y: number) =>
+            (x - ahead[0]) * ahead[2] + (y - ahead[1]) * ahead[3] >= 0 || (writes?.(x, y) ?? false)
     if (box[0] <= maxX && box[2] >= minX && box[1] <= maxY && box[3] >= minY)
       flatten(
         g,
@@ -88,11 +99,7 @@ export const replayClaims = (
         owner,
         protect,
         (k) => skip[k] === 1,
-        ahead === undefined
-          ? writes
-          : (x, y) =>
-              (x - ahead[0]) * ahead[2] + (y - ahead[1]) * ahead[3] >= 0 ||
-              (writes?.(x, y) ?? false),
+        holds === undefined ? where : (x, y) => holds(x, y) && (where?.(x, y) ?? true),
         deckEnds === undefined ? undefined : (k) => deckEnds[k] === 1,
         capped,
         (k) => half[k]!,
@@ -100,6 +107,27 @@ export const replayClaims = (
         shoulder,
         past,
       )
+  }
+}
+
+/**
+ * Whether a node lies within `core` m of the line through the first `behind` points of (`xs`, `ys`)
+ * and the points of `out`, as `flatten` measures a node's distance to a claim's segment.
+ */
+const within = (
+  xs: ReadonlyArray<number>,
+  ys: ReadonlyArray<number>,
+  behind: number,
+  out: { readonly x: ReadonlyArray<number>; readonly y: ReadonlyArray<number> },
+  core: number,
+): ((px: number, py: number) => boolean) => {
+  const lx = [...xs.slice(0, behind), ...out.x],
+    ly = [...ys.slice(0, behind), ...out.y]
+  return (px, py) => {
+    for (let i = 0; i + 1 < lx.length; i++)
+      if (Math.sqrt(segDist2(px, py, lx[i]!, ly[i]!, lx[i + 1]!, ly[i + 1]!).d2) <= core)
+        return true
+    return false
   }
 }
 
@@ -252,6 +280,14 @@ const carriagewayCells = (
  * the east mouth of the service tunnel 376037643 at Sarzana, dropped it 2.6 m, to 1.7 m over the
  * road in the bore. One beside the bore keeps nothing: the footway 1462688623, 3.7 m off the axis of
  * that tunnel, 1.9 m behind its west mouth, kept its cell and lifted the road out of it 1.4 m.
+ * A road's line (with `floor`) runs on along its approach at grade, its core's half-width past those
+ * MOUTH m, but it writes only the nodes within its core of them and of the bore (`holds`), which
+ * take the approach's levels at their foot: run on round a sharp bend, its core reached beside them.
+ * Held at the end's level, the nodes of its core's round end stood a shelf up to 0.8 m over the SR445
+ * climbing 14.8% into its tunnel 552592651, where a bus stopped on it did not move off. Left to the
+ * claims after it, a path's mouth 5.6 m from the mouth of Cesena's Via San Vito (160396648) took two
+ * of them, in its carriageway, 0.9–1.2 m over its profile. A path's hold (`fitApproach`,
+ * no `floor`) keeps the end's level: its path follows the ground past it.
  */
 export const mouthClaim = (
   p: Profile,
@@ -267,9 +303,12 @@ export const mouthClaim = (
   const dx = out.x[1]! - out.x[0]!,
     dy = out.y[1]! - out.y[0]!,
     l = Math.hypot(dx, dy)
-  const x = [...out.x],
-    y = [...out.y],
-    z = [...out.z]
+  // A road's line runs on along its approach at grade, so its core's round end takes the levels there.
+  const core = coreHalf(w, GRID_CELL),
+    on = floor === undefined ? out : stretch(p, k, step, MOUTH + core, atGrade)
+  const x = [...on.x],
+    y = [...on.y],
+    z = [...on.z]
   let writes: ((x: number, y: number) => boolean) | undefined
   if (floor !== undefined) {
     // Behind the mouth, along the bore, `back` m in: its points reversed before the mouth's, and on
@@ -317,6 +356,7 @@ export const mouthClaim = (
       writes,
     ),
     ahead: [out.x[0]!, out.y[0]!, dx, dy],
+    ...(floor === undefined ? {} : { holds: within(x, y, x.length - on.x.length, out, core) }),
   }
 }
 
