@@ -518,7 +518,7 @@ test("railway: platforms stand 1.55 m clear of every track and 0.5 m off the car
     assert.ok(probes > 100, `${p.name}: ${probes} probes`)
   }
   // Gragnola's strip between its two tracks is a walkway at the rails' level, and so is the strip the
-  // CTR maps north of Pieve San Lorenzo's line, 2.45 m off it (bare ground in 2010, the line's
+  // CTR maps north of Pieve San Lorenzo's line, 2.44 m off it (bare ground in 2010, the line's
   // equipment in 2023: no train's step reaches it); the other fifteen are platforms, the CTR's at Serricciolo (23C07 AGE#98)
   // with no station or stop node within 300 m. Aulla Lunigiana's six are the CTR's three on 24C60's sheet (AGE#173–175),
   // then OSM's three (public_transport=platform areas) on south of that sheet, where no 2019 sheet maps the ground: 1,865,

@@ -349,6 +349,39 @@ test("rail: at-grade track stands on the ground, but beside a lower road running
     assert.ok(over.has(o), `rail ${o.id} stands on the ground now: drop it from the known limits`)
 })
 
+/** Where a line changes track at a switch and keeps a corner, as the limits say: what it turns there at most, degrees. */
+const CORNERS = [
+  { x: -19650, y: -4234, most: 9.5 }, // Vezzano Ligure's west throat
+  { x: -14537, y: 14478, most: 7.5 }, // Villafranca-Bagnone's south one
+]
+
+// Regression: the lines turned at each vertex the survey draws a bend with, 6.1-6.4° at the worst of five of them (58 to 250
+// vertices a line over 3°), and no check saw it: the curve below measures 40 m chords.
+test("rail: no line turns more than 5.5° at a vertex, or has over 50 over 3°, but at the switches named", () => {
+  const met = new Set<(typeof CORNERS)[number]>()
+  for (const [line, pts] of chains().entries()) {
+    let over = 0
+    for (let i = 2; i + 3 < pts.length; i += 2) {
+      const ax = pts[i]! - pts[i - 2]!,
+        ay = pts[i + 1]! - pts[i - 1]!,
+        bx = pts[i + 2]! - pts[i]!,
+        by = pts[i + 3]! - pts[i + 1]!,
+        turn = (Math.abs(Ops.atan2(ax * by - ay * bx, ax * bx + ay * by)) * 180) / Math.PI
+      if (turn > 3) over++
+      if (turn <= 5.5) continue
+      const corner = CORNERS.find((c) => hypot(c.x - pts[i]!, c.y - pts[i + 1]!) < 2)
+      assert.ok(
+        corner !== undefined && turn <= corner.most,
+        `line ${line} turns ${turn.toFixed(1)}° at (${pts[i]}, ${pts[i + 1]})`,
+      )
+      met.add(corner)
+    }
+    assert.ok(over <= 50, `line ${line} turns over 3° at ${over} vertices`)
+  }
+  for (const corner of CORNERS)
+    assert.ok(met.has(corner), `no corner at (${corner.x}, ${corner.y}): drop it from the limits`)
+})
+
 // The bound was 250 m, from RFI's 300 m for the Lucca–Aulla line ("nei tratti più difficili") and
 // 252 m at the least between Pieve San Lorenzo and Rometta; loosened to 200 m, one bound for every
 // line, since the map took in Aulla's part: the CTR surveys about 212 m on the line's approach to

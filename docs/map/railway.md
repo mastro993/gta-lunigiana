@@ -159,7 +159,7 @@ where the steps 381510718 down to its footway subway 316839392 lower the ground 
 platform's south-east half, 10.3 m against its 15.2 m top at (−9095, −9703), and the 88 m OSM draws
 keep 45.7 m); the smallest kept
 is Luni's platform, 164 m² (Gragnola's walkway, 183 m², before the coast's part). The CTR maps a strip north of Pieve San
-Lorenzo's line as a platform (`23D15 AGE#252`, 381 m²), 2.45 m off it, between the track and Via
+Lorenzo's line as a platform (`23D15 AGE#252`), 2.44 m off it, between the track and Via
 Bugliatico's bank (the ground stands up to 5 m over its top on 42% of it): bare ground on the 2010
 orthophoto, a 1 m path along the track and three low dark structures and a cabinet on the 2023
 one, while the platform by the building and the island between the loop and the line stand 1.63 m
