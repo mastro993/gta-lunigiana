@@ -35,19 +35,19 @@ each direction of a double line's service on its own track, a line to itself. To
 (issues #19, #20):
 - **Lucca–Aulla**, from the play area's edge at Pieve San Lorenzo (x 6700, in the Galleria del
   Lupacino, which OSM tags 140 km/h: its run-out is 2298.6 m, all in the bore, which runs on level
-  to the box's edge at x 10600) to its terminus at Aulla Lunigiana's track 4, 25,880.1 m, with
-  Minucciano-Pieve-Casola at s 1558.6–1667.1, Equi Terme at 5921.4–6057.0, Monzone at
-  8493.3–8597.0, Gragnola at 11911.6–12057.8, the Fivizzano-Gassano halt at 14454.2–14550.9,
-  Fivizzano-Rometta-Soliera at 17205.9–17295.4 and Aulla Lunigiana at 25659.4–25880.1 (16,854.7 m
+  to the box's edge at x 10600) to its terminus at Aulla Lunigiana's track 4, 25,879.4 m, with
+  Minucciano-Pieve-Casola at s 1558.6–1667.2, Equi Terme at 5921.5–6057.1, Monzone at
+  8493.1–8596.9, Gragnola at 11911.1–12057.1, the Fivizzano-Gassano halt at 14453.7–14550.4,
+  Fivizzano-Rometta-Soliera at 17205.6–17294.8 and Aulla Lunigiana at 25658.7–25879.4 (16,854.7 m
   to Fivizzano's west edge by Rometta before Aulla's part);
 - **the Pontremolese's**, from the north edge (the Borgallo tunnel's border end, where the track
   runs on under Emilia: past it they run on 1,941.0 m) through Pontremoli, Filattiera,
   Villafranca-Bagnone, Aulla Lunigiana and Santo Stefano di Magra: the Parma–La Spezia's on its
-  down track through Vezzano Ligure to the west edge (47,662.3 m; 39,988.1 m before the Cisa's
-  part and 21,430.6 m before Pontremoli's) and the La Spezia–Parma's on its up track (47,495.0 m;
+  down track through Vezzano Ligure to the west edge (47,663.9 m; 39,988.1 m before the Cisa's
+  part and 21,430.6 m before Pontremoli's) and the La Spezia–Parma's on its up track (47,496.6 m;
   39,821.1 and 21,265.9 m), and the Milano–Livorno's and Livorno–Milano's over the link at Santo
   Stefano to the Genova–Pisa and through Sarzana to the south-east terminal at the coast's outline
-  (60,239.4 and 60,242.2 m; 52,565.2 and 52,568.3 m with the coast's and Pontremoli's parts,
+  (60,241.2 and 60,244.0 m; 52,565.2 and 52,568.3 m with the coast's and Pontremoli's parts,
   before the Cisa's, 54,018.5
   and 54,026.1 m to the south-east edge with the Cisa's and Pontremoli's, before the coast's,
   34,009.9 and 34,011.3 m to the terminal with the coast's part alone, 46,344.4 and 46,352.2 m to
@@ -59,7 +59,7 @@ each direction of a double line's service on its own track, a line to itself. To
   Pietrasanta–La Spezia's, for the up track, shared with the La Spezia–Parma's
   ([The railway in the map](../map/railway.md));
 - **the Genova–Pisa's two tracks**, the Pietrasanta–La Spezia's and the La Spezia–Pietrasanta's
-  (17,226.7 and 17,166.9 m), from the south-east terminal through Luni's halt (the westbound; the
+  (17,227.1 and 17,167.3 m), from the south-east terminal through Luni's halt (the westbound; the
   eastbound platform stands 3.17 m off its track, a walkway), Sarzana, Arcola's halt (the
   westbound) and Vezzano Ligure to the west edge. Past their ends there the run-outs follow OSM's
   line 3,634–3,638 m past the south-east terminal and 5,735–5,828 m to the west edge (3,748–3,828
@@ -219,10 +219,9 @@ it runs on to the next station, or off the line past the last.
 
 30 m before the mouth of a tunnel 200 m long or more (RFI's signal rules, art. 5: curved tunnels and
 long straight ones), it sounds a moderately long whistle (`Whistle`, about 1.5 s, for the audio to
-play), running into it from either end (`LINES`' tunnels, measured on 2026-11-22): on the
-Lucca–Aulla line the Ugliancaldo tunnel (3194.6 m) and those of 271.0 and 225.2 m (271.1 and 225.0 m
-with Fivizzano's part) and, by Aulla, of 693.4 and 584.5 m, while the 169.3 and 66.8 m ones get
-none; on the Pontremolese the 7.09 km tunnel and one of 325 m between Aulla and Santo Stefano di
+play), running into it from either end (`LINES`' tunnels): on the
+Lucca–Aulla line the Ugliancaldo tunnel (3194.9 m) and those of 271.0 and 225.1 m and, by Aulla, of
+693.1 and 584.4 m, while the 169.3 and 66.8 m ones get none; on the Pontremolese the 7.09 km tunnel and one of 325 m between Aulla and Santo Stefano di
 Magra and three of 726–882 m north of Aulla, while three of 60–105 m north of Aulla get none; west
 of Santo Stefano the Pontremolese's of 290 and 295 m and the Genova–Pisa's of 345 and 364 m, one on
 each track, and, running west only, the bores of 383–397 m at the west edge. A mouth past a

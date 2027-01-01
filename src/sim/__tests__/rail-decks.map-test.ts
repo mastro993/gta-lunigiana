@@ -9,7 +9,7 @@ import { railDeckFalls } from "./rail-decks.ts"
  * walking the track goes on through with them, or comes in from the road or the platform beside it. Roads: the siding 417609659's
  * last end and 1442181055's first, beside it, among service and residential roads and a track on their level; the siding
  * 849844685's ends, where farm tracks meet it; and 417610240's first end, a service road beside it. Platforms, at stations whose
- * platforms run on beside a deck: 280926461 and 237354303, 1573964706, 90737561, 617423373 and 621942962.
+ * platforms run on beside a deck: 288919990, 1573964706, 90737561, 617423373 and 621942962.
  */
 const OPEN = [
   "rail bridge 417609659: its last end",
@@ -17,9 +17,7 @@ const OPEN = [
   "rail bridge 849844685: its first end",
   "rail bridge 849844685: its last end",
   "rail bridge 417610240: its first end",
-  "rail bridge 280926461: its first end",
-  "rail bridge 280926461: its last end",
-  "rail bridge 237354303: its last end",
+  "rail bridge 288919990: its first end",
   "rail bridge 1573964706: its last end",
   "rail bridge 90737561: its first end",
   "rail bridge 617423373: its last end",

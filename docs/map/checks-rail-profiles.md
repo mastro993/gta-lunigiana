@@ -16,18 +16,19 @@ running along it (within 30°, its core within one cell), or a road tunnel's bor
 (5.66 m) of its mouth, whose grid its approach holds (by Aulla station the Lucca–Aulla line runs 5.8
 m past the north mouth of Via Roberto Accorsi's underpass 92904277, the mouth's cells at 70.9–71.5
 m, the line at 77.9 m); no 40 m chord of any line curves tighter than 200 m (RFI gives 300 m for the
-Lucca–Aulla line, but the CTR surveys 212.2 m on the line's approach to Aulla, way 183923138 at
-(−11631, 4330), and the rounded tunnel 140772193 curves at 216.8 m; chords under 40 m see the CTR's
-own drawing, 191 m at 20 m); two tracks side by side within 6 m stand within 0.3 m of each other in
-level (the twin rule's 0.1 m, the 0.1 m rounding and `keepSamples`' 0.03 m on each track); and a
-parked car's box keeps 2.8 m from at-grade running track and 1.94 m from a loop or siding; and,
-since the Cisa's part (issue #25's acceptance), every line climbs or falls at most the rail pass's
-2.5% over any 100 m, plus the 0.1 m rounding, up to the Borgallo tunnel at the Emilia border, which
-the general check (4.25% over 8 m) did not cover. On the map before the rail moved onto the CTR the
-chain, crossing, terrain-over-track and parked-car checks fail; the curve check fails without the
-spline's reweighting (249 m at the Terma tunnel's south portal); on the map before the switches, the
-bridges and the parked cars were mended the repeated vertex (Gragnola's loop at the stub's switch),
-the ground (8.2 m under the track north of the Aulella bridge) and the parked car (2.02 m) fail.
+Lucca–Aulla line, but the CTR surveys about 212 m on the line's approach to Aulla, way 183923138 at
+(−11624, 4328), and the Pontremolese's tunnel 417863136 curves at about 210 m); two tracks side by
+side within 6 m stand within 0.3 m of each other in level (the twin rule's 0.1 m, the 0.1 m rounding
+and `keepSamples`' 0.03 m on each track); and a parked car's box keeps 2.8 m from at-grade running
+track and 1.94 m from a loop or siding; and, since the Cisa's part (issue #25's acceptance), every
+line climbs or falls at most the rail pass's 2.5% over any 100 m, plus the 0.1 m rounding, up to the
+Borgallo tunnel at the Emilia border, which the general check (4.25% over 8 m) did not cover. On the
+map before the rail moved onto the CTR the chain, crossing, terrain-over-track and parked-car checks
+fail; the curve check fails without the spline's reweighting (249 m at the Terma tunnel's south
+portal); on the map before the switches, the bridges and the parked cars were mended the repeated
+vertex (Gragnola's loop at the stub's switch), the ground (8.2 m under the track north of the
+Aulella bridge) and the parked car (2.02 m) fail.
+
 ## Run-outs and the rails drawn
 
 `src/sim/rail/__tests__/lines.map-test.ts` holds each line's run-out ([The railway in the

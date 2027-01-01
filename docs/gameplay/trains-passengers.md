@@ -24,20 +24,22 @@ hour](population-people.md#what-people-do-by-the-hour)): the verge of Monzone's 
 Liberazione passes within 2 m of its platform.
 
 A station gets passengers only if a train's doors open there and its platform has a way off to the
-street (`exitOf`): along the platform, 3.9 m off the centreline, to a way point, and from there in a
-straight line to the verge of a walk edge whose middle lies within 80 m (`EXIT_REACH`), the shortest
-such way. Both legs are walks (`walks`), the first from every door of a train stopped there running
-either way: a person's width clear of walk walls, with no step over 1 m (`CLIMB`; the platforms'
-edges on the ways off are 0.72 m at most) and 1.8 m or more off every track on their level
-(`TRACK_CLEAR`), one on a bridge beside the platform too. A waiting spot has such a walk to its
-nearest door as well. The way off is worked out the first time a station is asked, within about 31
-ms, and kept. Monzone's leads onto Piazza della Liberazione.
+street (`exitOf`): along the platform, 3.9 m off the centreline, to a way point (one every 5 m, or
+up to 2 m beside it where the platform is too narrow there, as Villafranca-Bagnone's is but for 3 m:
+`EXIT_TRIES`), and from there in a straight line to the verge of a walk edge whose middle lies
+within 80 m (`EXIT_REACH`), the shortest such way. Both legs are walks (`walks`), the first from
+every door of a train stopped there running either way: a person's width clear of walk walls, with
+no step over 1 m (`CLIMB`; the platforms' edges on the ways off are 0.72 m at most) and 1.8 m or
+more off every track on their level (`TRACK_CLEAR`), one on a bridge beside the platform too. A
+waiting spot has such a walk to its nearest door as well. The way off is worked out the first time a
+station is asked, within about 31 ms, and kept. Monzone's leads onto Piazza della Liberazione.
 
 Of the 39 stations (a station counts once for each line calling at it), 20 have a way off. The 19
 without are Gragnola (its walkway), Santo Stefano di Magra on its four lines, Aulla Lunigiana on all
 but the Lucca–Aulla, Vezzano Ligure on three of its four (island platforms reached by a subway),
-Sarzana on its four (the straight way leads over the next track and off a bridge), Arcola on both
-(1.9 m drops off its platform) and Pontremoli on line 2 (a wall along its platform).
+Sarzana on its four (an island platform reached by a subway too: the straight way leads over the
+tracks beside it), Arcola on both (1.9 m drops off its platform) and Pontremoli on line 2 (a wall
+along its platform).
 
 ## How many
 
