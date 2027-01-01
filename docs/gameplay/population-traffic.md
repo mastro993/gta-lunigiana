@@ -135,8 +135,8 @@ Crossway and a tractor the T4.75 (each model's `kind` in `src/sim/vehicles.ts`).
 is drawn only on a farm edge (`isFarmEdge` in `src/sim/route.ts`): a paved traffic edge (asphalt
 by its OSM surface, as its tyres read it), no motor road, within 100 m of a field, a vineyard or
 an olive grove, some 4 m cell of that land cover with its centre within 100 m of the edge's
-centreline (the map has no orchard cover: the build draws an orchard as an olive grove or not at
-all). No map file holds the farm edges: the game works each out on first use (`worksFarm` in
+centreline (the map has no orchard cover: the build draws an orchard as an olive grove, as vines where
+Emilia-Romagna's land use maps it, or not at all). No map file holds the farm edges: the game works each out on first use (`worksFarm` in
 `src/sim/farm-edges.ts`, from the cover of the tiles round the edge, within the step reach) and
 `isFarmEdge` keeps the answer, as it does a walk edge's residents ([ADR
 0009](../adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)). A model that does not fit the edge falls back to a car drawn by the

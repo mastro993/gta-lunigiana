@@ -156,7 +156,7 @@ and Rimini
 ([2010](https://www.newsrimini.it/ultima-ora/censiti-42-000-alberi-in-citta-soprattutto-tigli-e-platani-i-dati-online),
 which names no oaks), facts only, since Cesena publishes none. Drawn tree by tree, they mix within
 an avenue that is all one kind, and Cervia's and Cesenatico's pinewood avenues have too few pines.
-Its woods keep Lunigiana's shares by height. The black pine and Douglas fir of the plantations draw
+Its woods keep Lunigiana's shares by height, chestnuts on the low hills among them. The black pine and Douglas fir of the plantations draw
 as the conifers' cone. The riparian kinds, poplar and willow, stand only within 18.5 m of the bank
 of a stream 4 m wide or more or of a river polygon (`RIPARIAN`, `siteAt`), the most the tiles' 32 m
 halo allows past the widest bed: half the inventory's poplar and willow points stand further out (24

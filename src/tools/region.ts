@@ -639,6 +639,9 @@ export const ligDir = (part: Pick<Part, "key">): string => `data/raw/lig/${part.
 export const censusPath = (region: Pick<Region, "id">): string =>
   `data/raw/istat/${region.id}.json.gz`
 
+/** Where `fetch-rer` writes Regione Emilia-Romagna's land use over Cesena's map, from the repository root. */
+export const RER_LAND_USE = "data/raw/cesena/uso-suolo.json.gz"
+
 /** Where `fetch-osm` writes a part's OpenStreetMap extract, from the repository root (issue #7). */
 export const osmFile = (part: Pick<Part, "key">): string => `data/raw/osm/${part.key}.osm.gz`
 

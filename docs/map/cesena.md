@@ -29,6 +29,11 @@ mosaics into the terrain raster. The pinned `data/raw/cesena/source.json` record
 the raster SHA-256. `loadGeoDtm` rejects incorrect CRS, incomplete coverage and invalid or missing
 heights instead of inventing terrain.
 
+The region's land use of 2023 (CC BY 4.0) draws the fields, the orchards and vines, the olive groves,
+the meadows, the woods, the scrub and the badlands OSM leaves bare ([Land cover round
+Cesena](sources-land-cover.md#land-cover-round-cesena)). `pnpm fetch-rer --region cesena landuse` pins
+it, `data/raw/cesena/uso-suolo.json.gz`.
+
 Meta and WRI's CHMv2 (CC BY 4.0) says where the trees stand and how tall they are ([Canopy height
 where no LiDAR flew](sources-land-cover.md#canopy-height-where-no-lidar-flew)). The same command pins
 it as the map's canopy, a file a tile, `data/raw/cesena/canopy/<i>_<j>.bin`; `pnpm fetch-rer --region

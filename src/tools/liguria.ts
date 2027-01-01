@@ -332,22 +332,23 @@ const codedPolygons = (f: WfsFeature, id: number, code: string): Array<CodedPoly
     ),
   }))
 
-/** A feature's polygons: each its rings, each ring flat [e0, n0, z0, e1, …] on whole centimetres. */
-export const polygonsOfFeature = (f: WfsFeature): Array<Array<Array<number>>> => {
+/** A feature's polygons as the WFS gives them: each its rings, each ring its points [e, n, z?]. */
+export const polygonsAsServed = (
+  f: WfsFeature,
+): ReadonlyArray<ReadonlyArray<ReadonlyArray<ReadonlyArray<number>>>> => {
   const g = f.geometry
   if (g === null) return []
-  const polygons =
-    g.type === "Polygon"
-      ? [g.coordinates]
-      : g.type === "MultiPolygon"
-        ? g.coordinates
-        : (() => {
-            throw new Error(`not a polygon: ${g.type}`)
-          })()
-  return (polygons as ReadonlyArray<ReadonlyArray<ReadonlyArray<ReadonlyArray<number>>>>).map(
-    (rings) => rings.map((ring) => ring.flatMap(([e, n, z = 0]) => [cm(e!), cm(n!), cm(z)])),
-  )
+  if (g.type !== "Polygon" && g.type !== "MultiPolygon") throw new Error(`not a polygon: ${g.type}`)
+  return (g.type === "Polygon" ? [g.coordinates] : g.coordinates) as ReturnType<
+    typeof polygonsAsServed
+  >
 }
+
+/** A feature's polygons: each its rings, each ring flat [e0, n0, z0, e1, …] on whole centimetres. */
+export const polygonsOfFeature = (f: WfsFeature): Array<Array<Array<number>>> =>
+  polygonsAsServed(f).map((rings) =>
+    rings.map((ring) => ring.flatMap(([e, n, z = 0]) => [cm(e!), cm(n!), cm(z)])),
+  )
 
 /** `v` rounded to the centimetre. */
 const cm = (v: number): number => Math.round(v * 100) / 100

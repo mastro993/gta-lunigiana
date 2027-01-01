@@ -3,7 +3,7 @@
  * (asphalt, as its tyres read its OSM surface: `roadSurface`), no motor road (`isMotorRoad`), and
  * within `REACH` of a field, a vineyard or an olive grove: some 4 m cell of that cover has its
  * centre within `REACH` of the edge's centreline. The map has no orchard cover (the build draws an
- * orchard as an olive grove or not at all), so the spec's orchards are the olive groves.
+ * orchard as an olive grove, as vines where Emilia-Romagna's land use maps it, or not at all).
  *
  * The answer reads the land cover, which lies in the tiles the game holds only near the player, and
  * only the cells within `REACH` of the edge's box, so it is worked out where it is asked
