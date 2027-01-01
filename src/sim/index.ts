@@ -58,6 +58,7 @@ import { AdvanceClock, AdvanceRivers, AdvanceWeather } from "./systems/sky.ts"
 import { SpawnWorld } from "./systems/spawn.ts"
 import { TrafficAI } from "./systems/traffic.ts"
 import { Wade } from "./systems/water.ts"
+import { SpreadFire } from "./systems/wildfire.ts"
 import { followYaw, nearestSeat } from "./view.ts"
 import { initialRivers, jumpRestartsLow } from "./water/flow.ts"
 
@@ -251,6 +252,8 @@ export const update = Game.Schedule(
   // After the player's last move of the step: whoever a jump left behind goes before the next step reads the map there.
   LeaveBehind,
   Mend,
+  // After the player's last move: it reads the map round where they stand now.
+  SpreadFire,
   Dispatch,
   Populate,
   PopulatePlatforms,
@@ -295,6 +298,7 @@ export const makeRuntime = <const Services extends RuntimeServices>(options: {
       RailRng: Random.seed(options.seed ^ RAIL_SEED),
       Parking: { seed: Random.seed(options.seed), wrecked: [] },
       Breaches: [],
+      Wildfire: { burning: [], burnt: [] },
       Score: { stolen: 0, knocked: 0 },
       View: { turns: 0 },
       Handling: DEFAULT_HANDLING,

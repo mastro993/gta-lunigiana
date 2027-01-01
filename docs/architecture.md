@@ -50,6 +50,7 @@ lines.
 | [Rendering: schedule, people and animals](architecture/render-schedule.md) | the render systems in order, how actors are placed and posed |
 | [Rendering: marks, smoke, wakes, blasts, crash debris, ambient life](architecture/render-effects.md) | `DrawEffects`: tyre marks, trails, wakes, wrecks, blasts, crash debris, leaves, fireflies and chimney smoke |
 | [Rendering: blasts](architecture/render-blasts.md) | a car's explosion: its layers, its random temper, its crater, the camera's shake, its cost |
+| [Rendering: felled trees and wildfires](architecture/render-wildfire.md) | trees shoved and felled by a blast, fences flying, burnt ground and trees, flames and smoke |
 | [Rendering: swifts and gulls](architecture/render-birds.md) | the swifts over the old centres and the gulls on the coast: where and when, how they fly and look, their cost |
 | [Rendering: the static world](architecture/render-world.md) | 128 m chunks, their pieces, what a chunk reads and when it builds |
 | [Rendering: trees](architecture/render-trees.md) | each tree's site and season, the wind, the tree models, the crowns' leaf clumps |
@@ -73,6 +74,7 @@ lines.
 | [Checks and CI](architecture/checks.md) | what `pnpm check` runs, git and agent hooks, the headless test kit, CI's jobs |
 | [Checks: simulation and streaming tests](architecture/checks-sim.md) | what each `*.test.ts` under `src/sim` and `src/__tests__` guards |
 | [Checks: controls and HUD tests](architecture/checks-hud.md) | what the controls' tests and each `*.test.ts` under `src/hud` guard |
+| [Checks: felled trees and wildfires](architecture/checks-blast-scenery.md) | what the tests of felled trees, burnt ground and wildfires guard |
 | [Checks: railway tests](architecture/checks-rail.md) | what the train, level-crossing and rail tests guard, whole-game and per module |
 | [Checks: render tests and long tests](architecture/checks-render.md) | what the render tests guard, and `pnpm test:long` |
 | [Checks: map tests](architecture/checks-map-tests.md) | how `pnpm test:map` runs and what each `*.map-test.ts` guards |

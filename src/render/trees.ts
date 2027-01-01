@@ -35,6 +35,7 @@ import { hash01 } from "../tools/geometry.ts"
 import { APRON, chunkOf } from "./chunks.ts"
 import { terrainY, zOf } from "./ground.ts"
 import { flatFromFirst } from "./provoking.ts"
+import { BURNS_PARS, BURNS_TREE_SHAPE, BURNS_TREE_TWIGS, BURNS_UNIFORMS } from "./sky/burns.ts"
 import {
   narrowing,
   SEASON_UNIFORMS,
@@ -77,11 +78,11 @@ const CROWN_SHARE = { wood: 0.35, open: 0.5, most: 0.8 } as const
 const LEAN = (4 * Math.PI) / 180
 
 /** How far a tree's trunk base stands in the ground, m, so no slope shows under it. */
-const SINK = 0.2
+export const SINK = 0.2
 /** Render y of a tree's trunk base at (x, y): SINK into the ground. */
 const baseY = (x: number, y: number): number => terrainY(x, y) - SINK
 /** How far under its base a tree's trunk ends, m: the ground falls about this much across a thick trunk's foot on a steep slope. */
-const BURY = 1
+export const BURY = 1
 
 /** How far from its trunk a crown of radius `crown` m on a tree `height` m tall reaches at most, m: widened as far as `FLATTEN` does, and leaning all `LEAN`. */
 const reachOf = (crown: number, height: number): number =>
@@ -163,15 +164,15 @@ const placement = (
  */
 const SHADOW = new MeshDepthMaterial()
 SHADOW.onBeforeCompile = (shader) => {
-  Object.assign(shader.uniforms, SEASON_UNIFORMS, {
+  Object.assign(shader.uniforms, SEASON_UNIFORMS, BURNS_UNIFORMS, {
     uSnowLineY: SKY_UNIFORMS.uSnowLineY,
     uSnowAspect: SKY_UNIFORMS.uSnowAspect,
   })
   shader.vertexShader = shader.vertexShader
-    .replace("#include <common>", `#include <common>\n${TREE_SEASON_PARS}`)
+    .replace("#include <common>", `#include <common>\n${TREE_SEASON_PARS}\n${BURNS_PARS}`)
     .replace(
       "#include <begin_vertex>",
-      `#include <begin_vertex>\n${TRUNK_GLSL}\n${TREE_SEASON_SHAPE}`,
+      `#include <begin_vertex>\n${BURNS_TREE_TWIGS}\n${TRUNK_GLSL}\n${TREE_SEASON_SHAPE}\n${BURNS_TREE_SHAPE}`,
     )
 }
 SHADOW.customProgramCacheKey = () => "tree-shadow"
@@ -384,6 +385,15 @@ const sitesOf = (trees: ChunkTrees): Array<TreeSite> => {
 
 const NEEDLES: ReadonlySet<TreeKind> = new Set(["conifer", "pine"])
 
+/** A chunk's trees of one model, each instance's seed beside it (ascending), by which a felled tree is found (render/felled). */
+export class TreeMesh extends InstancedMesh {
+  readonly seeds: Float64Array
+  constructor(model: BufferGeometry, material: Material, seeds: Float64Array) {
+    super(model, material, seeds.length)
+    this.seeds = seeds
+  }
+}
+
 const matrix = new Matrix4()
 /**
  * The tree meshes of one chunk, one per model it holds: each tree its variant (`variantOf`, drawn
@@ -397,7 +407,7 @@ export const treeMeshes = (
   material: Material,
   base: (x: number, y: number) => number = baseY,
   sites: ReadonlyArray<TreeSite> = sitesOf(trees),
-): Array<InstancedMesh> => {
+): Array<TreeMesh> => {
   const models = new Map<BufferGeometry, Array<number>>(),
     variants: Array<Variant | undefined> = []
   sites.forEach(({ kind, snag }, n) => {
@@ -408,10 +418,14 @@ export const treeMeshes = (
     if (list === undefined) models.set(model, [n])
     else list.push(n)
   })
-  const meshes: Array<InstancedMesh> = []
+  const meshes: Array<TreeMesh> = []
   for (const [model, list] of models) {
     const values = new Float32Array(3 * list.length)
-    const mesh = new InstancedMesh(model, material, list.length)
+    const mesh = new TreeMesh(
+      model,
+      material,
+      Float64Array.from(list, (n) => trees[4 * n + 3]!),
+    )
     mesh.instanceColor = new InstancedBufferAttribute(values, 3)
     list.forEach((n, i) => {
       const x = trees[4 * n]!,

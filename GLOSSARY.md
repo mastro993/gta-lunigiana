@@ -390,8 +390,16 @@ What two bodies on one level can do at a point: touch, see or scare each other, 
 _Avoid_: collide (only one kind of meeting), interact
 
 **Breach**:
-The gap a vehicle leaves in a fence or a hedge it breaks (`Breaches`): people, animals and vehicles pass and see through it, until it mends once the player is far off.
+The gap a vehicle or a blast leaves in a fence or a hedge it breaks, with the trees the blast felled (`Breaches`): people, animals and vehicles pass and see through it, until it mends once the player is far off.
 _Avoid_: Hole, opening (a gate's, or a way's through a barrier)
+
+**Felled tree**:
+A tree a blast brought down (`src/sim/felling.ts`): it lies where it fell and stops no one, a stump where it stood, until its breach mends.
+_Avoid_: fallen tree (a snag is dead, not felled), destroyed tree
+
+**Wildfire**:
+Fire on the land, lit by a blast and spreading over dry vegetation in cells of 4 m (`src/sim/wildfire.ts`). The ground it leaves is burnt until it mends.
+_Avoid_: flames (what is drawn on a burning cell), a wreck's fire, the small fires a blast leaves
 
 **Point level**:
 A level taken as one height over the whole body: a person's, an animal's, a train car's, a wall's.
@@ -865,6 +873,10 @@ _Avoid_: variant, style, seed
 **Crater**:
 The star of burnt earth a blast leaves on the drawn ground, a flat mesh that changes no height (`src/render/blasts/scorch.ts`).
 _Avoid_: scorch mark, decal, hole
+
+**Shove**:
+A blast's push on what bends, the crowns and the grass, as it is drawn (`src/render/sky/shoves.ts`); they swing back and rest.
+_Avoid_: sway, gust (the wind's), shake (the camera's)
 
 **Shine**:
 The graphics switch's glint of a light off a shining surface, in two hard steps (a half glint and a full one): the sun and moon sparkling on the water, street lamps and headlights streaking on wet roads and squares, the sun glinting on a vehicle's body and, by day, in the windows' glass (`src/render/sky/shine.ts`). Every light the lit materials take glints, but the sun and moon on roads and squares, and none is added. Dry paving, people, animals, trains and burnt-out wrecks stay matte.

@@ -141,6 +141,8 @@ Input (horn) ──────────────────────�
    - `crossings`: every road's level crossing (`CROSSINGS`; a foot crossing has no bell), how far
      its nearest arm's post is from its centre (`posts`), and whether its bell rings now
      (`crossingAt` at the `Time` step: from the warning until the arms are down);
+   - `fires` (`src/audio/wildfires.ts`): the burning cells of the wildfires, gathered by the 16 m patch they
+     burn on, each patch its middle, the ground there and how many of its cells burn;
    - `happenings`: the `MeleeSound`, `Impact`, `Honk`, `AirBrake`, `Cry`, `Lightning`, `Explosion`
      and `Whistle` events since its last run, in that order (`Skid` is folded into `vehicles`). A
      punch carries its `contact` (the event's `kind`), `heavy` and the point (`x`, `y`, `z`); a vent

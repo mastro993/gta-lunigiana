@@ -53,14 +53,13 @@ import { treeValues } from "../season.ts"
 import {
   applySurface,
   driftClouds,
-  type GustFront,
   patchShader,
-  rollGusts,
   type Surface,
   VARIANTS,
   type Variant,
   weatherMaterial,
 } from "../surface.ts"
+import { type GustFront, rollGusts } from "../sway.ts"
 import { SKY_UNIFORMS } from "../uniforms.ts"
 import { lattice } from "./lattice.ts"
 

@@ -1,7 +1,7 @@
 # Rendering: marks, smoke, wakes, blasts, crash debris, ambient life
 
 - `DrawEffects` reads the `Skid`, `Explosion` and `Impact` events since the last frame, every vehicle's
-  `Damage`, and the `Vehicle`, `Pose`, `Motion` and `Chassis` of every vehicle with the `Weather`
+  `Damage`, the `Breaches` and the `Wildfire` ([felled trees and wildfires](render-wildfire.md)), and the `Vehicle`, `Pose`, `Motion` and `Chassis` of every vehicle with the `Weather`
   and `GameClock` for the trails, the cold and the ambient life round the player (below), and feeds the
   effects host (`makeEffects` in `src/render/effects.ts`, made in `main.ts`
   beside the registries, passed as the `Effects` service, and `gta.effects` in dev builds). The

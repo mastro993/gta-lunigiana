@@ -41,7 +41,7 @@ the crown stands), by its kind and leaves, in whole texels of its own along the 
 right, its gust's phase running with the tree's place along the wind (`uDownwind`) and with the
 front's phase (`uGustShift`), so a gust rolls across the woods at the wind's speed and the front
 swings round the player as the wind turns, the sky host carrying it on (`rollGusts`, as it keeps
-the clouds' drift with `driftClouds`; `VERTEX_SWAY` in `src/render/sky/surface.ts`). The terrain
+the clouds' drift with `driftClouds`; `TREE_SWAY` in `src/render/sky/sway.ts`). The terrain
 carries one float a vertex for its floor (`litter`, written by `litterOf`): its cell's phase height
 where the floor turns to leaf litter out of leaf, that height plus 10 000 where it turns to the
 undergrowth's dark, less 10 000 where it stays and less 20 000 where it stays and is paved; the

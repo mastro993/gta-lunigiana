@@ -60,6 +60,7 @@ import {
   SHELTER,
   TOWERS,
   WATER_R_MIN,
+  WILDFIRE,
   windDb,
 } from "./levels.ts"
 import { RUN } from "./people.ts"
@@ -410,6 +411,18 @@ export const makeWorld = () => {
         )
         if (at.audible) loudest = Math.max(loudest, level)
       }
+
+      // Each patch of a wildfire crackles as a wreck does, the louder the more of it burns.
+      for (const { id, x, y, z, cells } of frame.heard.fires)
+        frame.hold(
+          `wildfire:${id}`,
+          { kind: "fire" },
+          frame.path(
+            `wildfire:${id}`,
+            { x, y, z: z + HEIGHT.fire },
+            { ...WILDFIRE, db: WILDFIRE.db + 10 * Math.log10(cells) },
+          ),
+        )
 
       // The draws keep their order (birds, dogs, then owls only at night), so a day's random stream is the one it always was.
       const songs = birdActivity(sky.sun, sky.hour < 12, air.rain)

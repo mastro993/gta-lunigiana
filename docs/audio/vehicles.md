@@ -94,6 +94,9 @@ while the knock and the backfires it adds are sized so a worn engine still peaks
   five ever shorter, ever weaker catches, each cut popping a misfire's backfire. One switched off
   whole just stops (0.3 s), as a drowned one does even in a burning car: the water in its
   cylinders locks it at once. A wreck met already burning has no engine left to hear.
+- **A wildfire** ([Wildfires](../gameplay/wildfire.md#wildfires)) crackles with the same `fire` voice,
+  one for each 16 m patch that burns, 72 dB at 1 m for one cell and 10·log₁₀ of their count over it
+  (`WILDFIRE`, TUNED): a patch wholly alight plays 2 dB over a burning car. The two loudest fires sound.
 
 ### What a crash leaves sounding
 

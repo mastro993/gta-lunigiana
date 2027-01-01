@@ -8,9 +8,12 @@ import type { HandlingKey } from "./handling.ts"
 import { interactionState } from "./interaction-state.ts"
 import type { Surface } from "./map/surface.ts"
 import { CROSSING_PHASES, RUN_STATES, TRAIN_MODELS } from "./rail/models.ts"
+import { Breaches, Wildfire } from "./scars.ts"
 import { Plan } from "./sky/plan-codec.ts"
 import { type Regime, REGIMES } from "./sky/regimes.ts"
 import { VEHICLE_MODELS, type VehicleModel } from "./vehicles.ts"
+
+export { Breaches, Wildfire }
 
 /**
  * World conventions: x = east, y = north, metres from the map origin
@@ -407,10 +410,6 @@ export const Rng = Descriptor.ConstructedResource(Random.codec)("Lunigiana/Rng")
 export const Parking = Descriptor.ConstructedResource(
   v.object({ seed: integer, wrecked: v.array(integer) }),
 )("Lunigiana/Parking")
-/** The gaps vehicles left in fences and hedges (`breaches.ts`), in the order they were made, until each mends. Saved. */
-export const Breaches = Descriptor.ConstructedResource(
-  v.array(v.object({ x: finite, y: finite, r: finite, since: integer })),
-)("Lunigiana/Breaches")
 /** Counts of the vehicles stolen and the people knocked down. Saved; the HUD shows neither. */
 export const Score = Descriptor.ConstructedResource(
   v.object({ stolen: integer, knocked: integer }),
@@ -750,6 +749,7 @@ export const Game = Schema.bind(
       RailRng,
       Parking,
       Breaches,
+      Wildfire,
       Score,
       View,
       Handling,

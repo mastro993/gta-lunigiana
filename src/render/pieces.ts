@@ -213,10 +213,13 @@ export class Pieces {
     for (const { x, y, r } of [
       ...breaches.filter((b) => !before.includes(b)),
       ...before.filter((b) => !breaches.includes(b)),
-    ])
+    ]) {
+      // One that took only trees.
+      if (r === 0) continue
       // A stretch is drawn whole in the chunk its middle lies in.
       for (const dx of [-r - REACH, r + REACH])
         for (const dy of [-r - REACH, r + REACH]) chunks.add(chunkOf(x + dx, y + dy))
+    }
     return chunks
   }
 

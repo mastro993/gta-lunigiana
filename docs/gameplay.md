@@ -16,6 +16,7 @@ lines.
 | [Driving: physics and vehicle models](gameplay/driving.md) | controls to forces, the chassis on its springs and tyres, each vehicle, frozen vehicles |
 | [Driving: handling presets and knobs](gameplay/handling.md) | Simulation, Balanced and Arcade, every knob, horn and siren |
 | [Damage, explosions, deaths and score](gameplay/damage.md) | crash damage, burning wrecks, knockdowns, who dies of what, the score |
+| [What a blast does to the land: felled trees and wildfires](gameplay/wildfire.md) | which trees, fences and hedges a blast takes, what burns, how a fire spreads and dies out |
 | [Traffic AI](gameplay/traffic.md) | lanes, steering, speed, braking, bus stops, how it flows |
 | [Traffic: stuck cars](gameplay/traffic-stuck.md) | backing up, turning round in moves, honking, a car off its road |
 | [People and their reactions](gameplay/people.md) | walking, walking together, moods and reactions, witnesses |

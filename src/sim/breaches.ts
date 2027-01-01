@@ -1,21 +1,30 @@
 /**
  * Breaking through a fence or a hedge (issue #166): what a vehicle must bring to break one, what it
  * keeps, and the breach it leaves, which people, animals and vehicles pass and see through until it
- * mends. The breaches are saved (`Breaches`); the lanes, the parked spots and the spawns read the
+ * mends. A blast leaves one too, with the trees it felled in it (`felling.ts`). The breaches are saved (`Breaches`); the lanes, the parked spots and the spawns read the
  * map alone, whatever stands broken.
  *
  * @module breaches
  */
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
-import { segT } from "./collide.ts"
-import { type Segment, type Wall, WALL } from "./map/index.ts"
+import { segmentDistance, segT } from "./collide.ts"
+import { type Segment, TRUNK, type Wall, WALL } from "./map/index.ts"
 
-/** A gap in every fence and hedge within `r` m of (x, y). */
+/** A tree a blast felled, as `treesIn` gives it: its trunk no longer stands in anyone's way. */
+export interface Felled {
+  readonly x: number
+  readonly y: number
+  readonly size: number
+  readonly id: number
+}
+
+/** A gap in every fence and hedge within `r` m of (x, y) (none at 0, where a blast took only trees), and the trees down in it. */
 export interface Breach {
   readonly x: number
   readonly y: number
   readonly r: number
+  readonly trees?: ReadonlyArray<Felled>
 }
 
 /** A breach as it is saved (`Breaches`), with the step it was made at. */
@@ -88,14 +97,29 @@ export const standing = (
   return spans
 }
 
-/** `walls` with the breached part of every fence and hedge gone; `walls` itself when none is breached. */
+/** Whether `wall` is an edge of the trunk of `tree`: a trunk's edges say nothing and lie half a `TRUNK` from its middle. */
+const edgeOf = ({ ax, ay, bx, by, flags }: Wall, { x, y }: Felled): boolean =>
+  flags === 0 && Math.abs((ax + bx) / 2 - x) < TRUNK && Math.abs((ay + by) / 2 - y) < TRUNK
+
+/** Whether a fence or a hedge of `walls` comes within `r` m of (x, y). */
+export const breakableNear = (
+  walls: ReadonlyArray<Wall>,
+  x: number,
+  y: number,
+  r: number,
+): boolean => walls.some((w) => breaksAs(w) !== undefined && segmentDistance(w, x, y) < r)
+
+/** `walls` with the breached part of every fence and hedge gone, and the trunks of the felled trees; `walls` itself when none is breached. */
 export const unbroken = (
   walls: ReadonlyArray<Wall>,
   breaches: ReadonlyArray<Breach>,
 ): ReadonlyArray<Wall> => {
   if (breaches.length === 0) return walls
   return walls.flatMap((wall) => {
-    if (breaksAs(wall) === undefined) return [wall]
+    if (breaksAs(wall) === undefined)
+      return breaches.some(({ trees }) => trees?.some((tree) => edgeOf(wall, tree)) === true)
+        ? []
+        : [wall]
     const { ax, ay, bx, by, level, flags } = wall,
       spans = standing(breaches, ax, ay, bx, by)
     if (spans === WHOLE) return [wall]

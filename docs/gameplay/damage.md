@@ -127,6 +127,8 @@ the 44 traffic vehicles on the map in that time (24 at once) took any damage, at
   it to move on ([Traffic AI](traffic.md)), and `Populate` removes it beyond 140 m, as it does
   the living ([Population](population-traffic.md#population)). A blast neither harms nor scares the animals. Nothing
   scores.
+- **The land.** Trees, fences and hedges too close go down, and dry vegetation catches fire
+  ([What a blast does to the land](wildfire.md)).
 - **Dying and coming back.** Killed, the player lies still for 4 s (`WASTED`) under the HUD's "Sei
   morto", unable to act, then `Respawn` brings them back on foot at the start, where a new game
   begins (in front of the Carabinieri station). The score, the world and its wrecks stay as they

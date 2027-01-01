@@ -104,14 +104,14 @@ test("a breach leaves what a world built with it draws, chunk by chunk", () => {
       })!,
     [ax, ay, bx, by] = [pts[0]!, pts[1]!, pts[2]!, pts[3]!],
     at = { x: ax + (bx - ax) * 0.6, y: ay + (by - ay) * 0.6 },
-    breaches = [{ ...at, r: 1.25 }],
+    breaches = [{ ...at, r: 1.25, since: 0 }],
     focus = new Vector3(at.x, terrainY(at.x, at.y), -at.y)
   const later = new World(new Group()),
     fresh = new World(new Group()),
     before = new World(new Group())
   for (const world of [later, before]) streamAround(world, focus)
-  later.breach(breaches)
-  fresh.breach(breaches)
+  later.breach(breaches, 0)
+  fresh.breach(breaches, 0)
   streamAround(fresh, focus)
   const drawn = (world: World) =>
     new Map(
