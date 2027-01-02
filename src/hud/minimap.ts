@@ -280,6 +280,13 @@ export const makeMinimap = (document: Document) => {
     /** Draws the map around (x, y), turned with the view's `yaw`, with the player arrow pointing along `angle` (radians CCW from east), and the blips in view upright over it. */
     draw: (x: number, y: number, angle: number, yaw: number): void => {
       if (ctx === null) return
+      // Before a new tile is painted, so a jump never holds more than the four.
+      const keep = new Set(tilesNear(x, y, EVICT).map((tile) => tile.key))
+      for (const [key, tile] of painted)
+        if (!keep.has(key)) {
+          tile.width = tile.height = 0 // frees its pixels now: Safari caps the memory canvases hold
+          painted.delete(key)
+        }
       // One tile a frame (painting one takes a few milliseconds), the nearest in memory first: those in view (always in memory, as the step reads round the player) come before those ahead.
       for (const tile of tilesNear(x, y, PAINT)) {
         const resident = painted.has(tile.key) ? undefined : residentTile(tile.key)
@@ -287,12 +294,6 @@ export const makeMinimap = (document: Document) => {
         painted.set(tile.key, paintTile(document, tile, resident.vectors))
         break
       }
-      const keep = new Set(tilesNear(x, y, EVICT).map((tile) => tile.key))
-      for (const [key, tile] of painted)
-        if (!keep.has(key)) {
-          tile.width = tile.height = 0 // frees its pixels now: Safari caps the memory canvases hold
-          painted.delete(key)
-        }
       /** Puts the origin at the minimap's middle, in CSS px. */
       const centre = () => ctx.setTransform(SHARP, 0, 0, SHARP, (w * SHARP) / 2, (h * SHARP) / 2)
       centre()

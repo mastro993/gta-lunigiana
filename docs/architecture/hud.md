@@ -114,8 +114,8 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   tile is in memory (`residentTile`): one a frame, nearest first. The minimap never asks for a tile;
   the stream fetches every listed tile within 1 km of the player (`NEAR`) anyway, so painting waits
   only for the download. Only listed tiles are painted (`isListed`), so an L's notch shows the dark
-  background. Past 900 m it is let go (its canvas set to 0 × 0, since Safari caps the memory of all
-  canvases), so at most 4 are kept (52 MB). The blit draws the tiles within 306 m, the turned
+  background. Past 900 m it is let go before the next is painted (its canvas set to 0 × 0, since
+  Safari caps the memory of all canvases), so at most 4 are kept (52 MB). The blit draws the tiles within 306 m, the turned
   rectangle's half-diagonal. Painting a tile takes 6 ms with the GPU's work
   for Monzone's village tiles (-1_0 and 0_0) and 4 ms for -1_-1 and 0_-1, 1 ms more than at 0.3 px/m
   (medians of 8 in headless Edge on an RX 9070 XT, 2027-01-02); from its own vectors it paints the
