@@ -133,6 +133,24 @@ in comfort: a sideways acceleration under 3.5 m/s², or under 0.45 of what tips 
 Ape ≈ 2.4 m/s², the laden truck ≈ 2.8). The physics decides how fast it actually goes: an Ape climbs
 the steep village streets at walking pace.
 
+## Round people on a bridge
+
+People cross a bridge inside its railings ([On a bridge](people.md#on-a-bridge)), which on one under
+about 7 m wide leaves a car's lane less than its braking cone's clearance. A driver on a bridge or
+within 30 m of one goes round them nearer the middle (`roundWalkers` in `src/sim/systems/giving-room.ts`): it
+leaves them 0.55 m, body to body (`ROOMY`), or less on a narrower bridge, down to 0.25 m (`TIGHT`), and
+passes at 2.7 m/s (`CREEP`) where it leaves them under 0.5 m, so they neither jump aside nor are knocked down. Its
+middle never crosses the road's, and it waits behind them on its own lane while something coming the other way
+within 50 m, along the ways straight on from its next one (`LOOK`), would pass under 0.25 m from it. Once its nose is
+within 2 m of them (`BESIDE`) it goes on past them and looks for nothing more. It goes
+round an animal and the player on foot the same way. Farther than 30 m from a bridge it keeps its lane.
+
+Without it, one walker held the cars behind them for a bridge's length: 70 s on the 97 m of the 5 m wide
+way 85958233, and no wait now (four Pandas behind a walker). With every car's lane moved in on a bridge
+instead, cars meeting there braked for each other and more people were hit. Over 63 bridges of every
+width, four walkers and four Pandas on each for a minute, on three seeds, 11 people are hit and 32 run, for
+14 and 90 when people walked outside the railings; a bridge's longest wait is 13.3 s on average, for 12.2.
+
 ## Leaning
 
 A car rolled sideways more than half the angle that tips it (the Ape ≈ 14°, the laden truck ≈ 16°, a

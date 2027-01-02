@@ -13,11 +13,13 @@ import { indoors } from "../population/farms.ts"
 import {
   alongLane,
   facesForward,
+  inFile,
   laneOf,
   lanePoint,
   laneSide,
   roadOf,
   walkIndex,
+  walkPoint,
   walkSide,
 } from "../route.ts"
 import { animal, parkedCar, pedestrian } from "../spawning.ts"
@@ -233,15 +235,14 @@ test("parties: a kid and a dog on the right of a grown-up walking round a house 
   assert.ok(dog < 3, `the dog fell ${dog.toFixed(1)} m behind`)
 })
 
-// Regression: on a bridge a follower kept its place beside its leader, who walks the deck's verge, outside its parapets: on Via
-// Borgo Lucido's bridge in Gragnola that place lies past the deck's edge, and a kid beside its parent stepped off it onto the
-// stream's bank 5 m under it, and stood there while the parent walked on (since Sarzana's part seed 2's fill of Gragnola drew
-// that party: 16 m behind, population.long-test.ts).
+// Regression: on a bridge a follower kept its place beside its leader, past the deck's edge: on Via Borgo Lucido's bridge in
+// Gragnola a kid beside its parent stepped off it onto the stream's bank 5 m under it, and stood there while the parent walked on
+// (16 m behind, population.long-test.ts). Now that the leader walks inside the railing, that place lies in the railing.
 test("followVelocity: on a bridge a follower falls in behind its leader on the line through it; off it, it keeps its place beside", () => {
   // Via Borgo Lucido's bridge over the Lucido in Gragnola, its deck 5 m over the stream's bank, found by geometry: the walk edge
-  // nearest (-1832, 3305), walked east; and the approach road it ends on, east of it.
+  // nearest (-1832, 3305), walked east; and the approach road, 10 m east of it.
   const onBridge = walkIndex.nearest(-1832, 3305),
-    off = walkIndex.nearest(-1813.5, 3315.5)
+    off = walkIndex.nearest(-1799.7, 3321.2)
   assert.ok(roadOf(onBridge).bridge === true && roadOf(onBridge).name === "Via Borgo Lucido")
   assert.ok(roadOf(off).bridge !== true && roadOf(off).tunnel !== true)
   for (const [edge, bridge] of [
@@ -251,8 +252,11 @@ test("followVelocity: on a bridge a follower falls in behind its leader on the l
     const forward = facesForward(edge, 0.51),
       lane = laneOf(edge, forward),
       route = { edge, forward, side: walkSide(roadOf(edge)) }
-    // The leader 1 m in on its right verge, walking on at 1.4 m/s; the kid at its place, 0.5 m on its right and 0.4 m back.
-    const at = lanePoint(lane, 1, route.side),
+    // The leader on its line, 1 m in on the bridge and at the far end of the approach edge, before the line draws in to the bridge,
+    // walking on at 1.4 m/s; the kid at its place, 0.5 m on its right and 0.4 m back.
+    const along = bridge ? 1 : lane.length - 0.1
+    assert.equal(inFile(route, along), bridge)
+    const at = walkPoint(route, lane, along),
       angle = Ops.atan2(lane.dy, lane.dx),
       place = placeBeside({ ...at, angle }, 0.5, 0.4)
     const v = followVelocity(place, place, at, { x: 1.4 * lane.dx, y: 1.4 * lane.dy }, 3, route)

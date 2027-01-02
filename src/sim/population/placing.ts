@@ -14,7 +14,7 @@ import { clearOf, wallsAlong } from "../body.ts"
 import { FAUNA } from "../fauna.ts"
 import { firstFooting, settleFooting } from "../footing.ts"
 import { offTrack } from "../rail/bodies.ts"
-import { laneOf, lanePoint, roadOf, walkSide } from "../route.ts"
+import { insideRailing, laneOf, roadOf, walkPoint, walkSide } from "../route.ts"
 import {
   type AnimalValue,
   type Look,
@@ -164,7 +164,7 @@ export const placeParties = (
       const forward = random.next() < 0.5,
         lane = laneOf(place, forward)
       const side = walkSide(roadOf(place)) * (random.next() < 0.5 ? 1 : -1)
-      const middle = lanePoint(lane, random.range(0, lane.length), side),
+      const middle = walkPoint({ edge: place, forward, side }, lane, random.range(0, lane.length)),
         heading = Ops.atan2(lane.dy, lane.dx)
       return far(middle, band[1]) || crowded(middle) || !free(middle, PERSON_RADIUS)
         ? undefined
@@ -182,7 +182,7 @@ export const placeParties = (
     const forward = random.next() < 0.5
     const lane = laneOf(edge, forward)
     const side = walkSide(roadOf(edge)) * (random.next() < 0.5 ? 1 : -1)
-    const spot = lanePoint(lane, random.range(0, lane.length), side),
+    const spot = walkPoint({ edge, forward, side }, lane, random.range(0, lane.length)),
       heading = Ops.atan2(lane.dy, lane.dx)
     // The edge's midpoint is in the band, but the spot may not be.
     if (far(spot, band[1]) || !free(spot, PERSON_RADIUS)) return undefined
@@ -204,8 +204,10 @@ export const placeParties = (
     if (n > 1 && !free(pose, PERSON_RADIUS)) return undefined
     people++
     const level = firstFooting(pose.x, pose.y, site.route)
-    // A follower stands at its place beside the leader, or the mirror of it where that is taken or off the leader's level; with
-    // room for neither it stays home.
+    /** Whether (x, y) is on the walkers' side of a bridge's railing. */
+    const inside = (p: Vec2.Vec2) => insideRailing(site.route.edge, p) === p
+    // A follower stands at its place beside the leader, or the mirror of it where that is taken, past a bridge's railing or off the
+    // leader's level; with room for neither it stays home.
     const beside = <L>(f: Follower<L>, r: number): Beside<L> | undefined =>
       [f.side, -f.side]
         .map((s) => ({
@@ -217,6 +219,7 @@ export const placeParties = (
         .find(
           (p) =>
             free(p.pose, r) &&
+            inside(p.pose) &&
             Math.abs(settleFooting(p.pose.x, p.pose.y, level) - level) < SAME_LEVEL,
         )
     const followers: Array<Beside<Look>> = []
@@ -235,7 +238,7 @@ export const placeParties = (
         : turnBack(site.route)
     const company = (party.talk?.looks ?? []).flatMap((look, k) => {
       const spot = circle[k + 1]!
-      if (people >= count.target || !free(spot, PERSON_RADIUS)) return []
+      if (people >= count.target || !free(spot, PERSON_RADIUS) || !inside(spot)) return []
       people++
       return [{ look, pose: spot }]
     })

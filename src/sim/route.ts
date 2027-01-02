@@ -13,7 +13,7 @@ import { type Bits, hasBit } from "./bits.ts"
 import { isWalkEdge } from "./edges.ts"
 import { worksFarm } from "./farm-edges.ts"
 import { type Lane, laneOf, peel, roadOf, type Step, stepKey } from "./lanes.ts"
-import { graph, MAP, type RoadClass, type RoadInfo, roadClassOf, vergeOf } from "./map/index.ts"
+import { graph, MAP, type RoadClass, type RoadInfo, roadClassOf } from "./map/index.ts"
 import { offsetAt } from "./map/lane-table.ts"
 import { residentsAlong } from "./population/density.ts"
 import {
@@ -25,7 +25,7 @@ import {
 } from "./vehicles.ts"
 
 // The edge lookups live in ./edges.ts (density reads them without a cycle) and the lane geometry in
-// ./lanes.ts (the build bakes the lane tables with it); route stays their public home.
+// ./lanes.ts (the build bakes the lane tables with it), and where people walk in ./walk-line.ts; route stays their public home.
 export {
   distanceToEdge,
   edgeIndex,
@@ -35,6 +35,16 @@ export {
   walkIndex,
 } from "./edges.ts"
 export { type Lane, laneOf, lanePoint, roadOf, type Step, stepKey } from "./lanes.ts"
+export {
+  atBridge,
+  inFile,
+  insideRailing,
+  railingsOf,
+  roadSide,
+  straightOn,
+  walkPoint,
+  walkSide,
+} from "./walk-line.ts"
 
 for (const cls of LANE_CLASSES)
   if (MAP.lanes.slots[cls].length !== 2 * graph.trafficEdges.length)
@@ -71,9 +81,6 @@ export const alongLane = (lane: Lane, x: number, y: number): number =>
 /** The node a lane ends at. */
 export const endNode = (edge: number, forward: boolean): number =>
   forward ? graph.edgeB(edge) : graph.edgeA(edge)
-
-/** Pedestrians keep to the verge of roads and to the middle of paths, steps and tracks, or where the road's `verge` says (off the railway). */
-export const walkSide = (road: RoadInfo): number => road.verge ?? vergeOf(roadClassOf(road), road.w)
 
 /** Cruising speed of AI traffic by road class, m/s (service roads and the rest: 5). */
 const CRUISE: Readonly<Partial<Record<RoadClass, number>>> = {

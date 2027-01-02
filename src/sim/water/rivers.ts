@@ -529,7 +529,7 @@ export const poolsIn = (
   return [...byId.values()].sort((p, q) => still(p) - still(q) || p.id - q.id)
 }
 
-/** A body this near a bridge deck's edge is on the bridge, m: a walker on its verge, half a metre past it, and its radius. */
+/** A body this near a bridge deck's edge is on the bridge, m: someone knocked past its railing too, as far as the deck holds them. */
 const ON_BRIDGE = 1
 
 /**

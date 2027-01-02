@@ -11,11 +11,12 @@ happens around them. `Perceive` (`systems/perceive.ts`, with the vehicle checks 
 - **Water.** People take no step into the water by choice, unless they flee; knocked
   or swept into it, they wade or swim for the nearer bank, and the current takes the down and the
   dead ([water.md](../water/in-the-water.md#people-and-animals-in-the-water)).
-- **Routes.** People walk `graph.walkEdges`: on the verge of roads (w/2 + 0.8 m, on either side)
-  and 0.3 m off the middle of paths, steps and tracks, or nearer the middle where a road's verge
-  would run within 2.8 m of the railway (its `verge`: Piazza della Liberazione by Monzone
-  station, Via Riolo and Piazza Paolo Sist by its level crossing;
-  [map.md](../map/railway.md)). At a junction a walker
+- **Routes.** People walk `graph.walkEdges` along the walk line of each (`src/sim/walk-line.ts`): on
+  the verge of roads (w/2 + 0.8 m, on either side) and 0.3 m off the middle of paths, steps and
+  tracks, or nearer the middle where a road's verge would run within 2.8 m of the railway (its
+  `verge`: Piazza della Liberazione by Monzone station, Via Riolo and Piazza Paolo Sist by its level
+  crossing; [map.md](../map/railway.md)), and on a bridge inside its railings
+  ([On a bridge](#on-a-bridge)). At a junction a walker
   takes each way with the weight of the most lived-in walk edge up to 120 m down it
   (`WALK_AHEAD`, TUNED: about a village block) plus 0.5 (`WALK_FLOOR`, TUNED), and turns back
   only at dead ends. The ways are weighed by where they lead, not by the edge itself, because
@@ -62,6 +63,33 @@ happens around them. `Perceive` (`systems/perceive.ts`, with the vehicle checks 
 - Knocked down or dead, they slide to a stop.
 - Rain, snow and the night do not change how they walk.
 
+### On a bridge
+
+People cross a bridge on its deck, inside its railings, and go round a railing's end, never through
+it (issue #478; before, they kept to the verge, 0.4 m past the edge of the deck as drawn, in mid-air).
+
+- **The line.** On a bridge the walk line runs 0.2 m inside the carriageway's edge (`RAILING`), so a
+  grown-up's shoulder, 0.27 m, clears the railing, whose inner face is drawn 0.075 m past that edge.
+  On the ways straight on to a bridge it draws in by 0.35 m a metre (`EASE`) and is inside 1 m before
+  the railing begins (`EVEN`); past the bridge it runs out again as gently. Paths, steps and tracks keep to
+  their middle, on a bridge too, and a street that leads on to a footbridge keeps its verge.
+- **Round the railing's end.** Coming onto a bridge from the side or leaving it round a corner, a
+  walker takes the parapets the map holds for the cars (`railingsNear`) as walls in its choice of a
+  way ahead, and where its line runs on the other side of one it goes back to the bridge's end
+  (`ROUND`). The map's walls under the decks, which stop the cars alone too but stand farther out, are
+  no railings (`railingsOf`). They stop nobody: someone knocked down or shoved still goes through.
+- **The drop beside its end.** Within 30 m of a bridge (`APPROACH`), where the verge ahead drops over
+  0.5 m (`DROP`) a walker keeps just inside the road's edge if that way is level, and so comes onto the
+  deck. A few ends still lose them ([Onto a deck beside its
+  end](footing.md#on-decks-and-in-tunnels)).
+- **Standing.** Whoever gathers round someone struck on a bridge stands inside its railings, and so
+  do those brought out on one, a cat too (`insideRailing`).
+- **The cars** go round them nearer the middle, or wait behind them ([Round people on a
+  bridge](traffic.md#round-people-on-a-bridge)). Someone standing at a bridge, or where the line draws
+  in to one, stays where they are and watches a car that would pass them at least 0.1 m off
+  (`letsPass`, `STAND_CLEAR`), unless it alarms them: there is nowhere to step aside to, and running on along the
+  railing took them into the cars at its end.
+
 ### Walking together
 
 A party's followers (a kid, a partner, a dog on a lead: `Follows`) keep a place beside its leader:
@@ -72,12 +100,10 @@ A party's followers (a kid, a partner, a dog on a lead: `Follows`) keep a place 
   itself, whose path is walkable. When a walk wall stands in the way, it heads 1.5 m on along the
   leader's lane, no nearer the leader than its place: in single file round a corner. At a house
   corner in Vinca a kid stays within 1.92 m and a dog within 1.46 m of their leader; with no such
-  rule they fell 19.7 m and 17.1 m behind. It walks in single file too while the leader's way is a
-  bridge or a tunnel: a walker keeps to a deck's verge, outside its parapets (2.5 m off the middle
-  of Via Borgo Lucido's 3.4 m bridge in Gragnola, whose deck the walkers stand on out to about 3 m),
-  so a kid 0.5 m on its parent's right stood past the deck's edge, stepped off it onto the stream's
-  bank 5 m under it, and stayed there while the parent walked on (16 m behind on seed 2's fill of
-  Gragnola, `population.long-test.ts`).
+  rule they fell 19.7 m and 17.1 m behind. It walks in single file too where there is no room
+  abreast (`inFile`): in a tunnel, on a bridge and where the walk line draws in toward one. The
+  leader walks close inside the railing there, so a kid 0.5 m on its outer side would stand in the
+  railing, and one on its inner side among the cars.
 - It takes the leader's route each step, so it can carry on alone, and copies the leader's
   reactions: the mood, its point and its end.
 - A fleeing leader runs no faster than its slowest follower on its feet, so a 1.1 m kid stays

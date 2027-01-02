@@ -46,6 +46,7 @@ import {
   endangers,
   honkedAt,
   inSight,
+  letsPass,
   USUAL,
   vergeAway,
 } from "./senses.ts"
@@ -130,6 +131,8 @@ const WHISTLE_LOOK = Clock.duration(STEP, 1.5)
 const TRAIN_SENSED = 80
 /** Holding short of a level crossing closing to them, someone stands watching, renewed each step (rail/senses.ts). */
 const HOLD_LOOK = Clock.duration(STEP, 1)
+/** At a bridge someone stands watching a car pass close by for this long, renewed each step (`letsPass`). */
+const LET_PASS = Clock.duration(STEP, 0.5)
 /** Someone running away within PANIC_RANGE m draws a look toward what they run from (TUNED); a look never spreads further. */
 const PANIC_RANGE = 8
 const PANIC_LOOK = Clock.duration(STEP, 2)
@@ -523,6 +526,10 @@ export const Perceive = Game.System(
       for (const car of moving) {
         if (!endangers(w.at, w.velocity, car) || !sensed(car)) continue
         const { alarming, fresh } = alarm(w.at, w.velocity, car, dt)
+        if (!alarming && letsPass(w.at, w.route, car)) {
+          found.push(reaction("look", Clock.steps(LET_PASS), car))
+          continue
+        }
         found.push(
           reaction("flee", Clock.steps(FLEE_TIME), car, {
             feeling: alarming ? "fright" : undefined,

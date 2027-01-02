@@ -105,6 +105,17 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   residential road under it, either way, stays on the deck (before, it dropped 8 m onto that
   road), and a traffic car on that road passes under it (with the parapets meeting every level,
   it stops 9.1 m off the deck's centreline).
+- `src/sim/__tests__/walk-line.test.ts` (people on a bridge, issue #478): the walk line inside the
+  railings of Via Borgo Lucido's bridge in Gragnola, drawn in before it with no jump, but on the verge of
+  a street that leads on to a footbridge; every walk over Via Borgo Lucido's (`bridge-walks.ts`) on the
+  deck and through no railing (before, all of them walked past it).
+- `src/sim/__tests__/bridge-traffic.test.ts` (cars and people on a bridge, issue #478): a Panda behind a
+  walker on a 5.2 m wide bridge goes round them within 8 s (before, it followed them to its far end),
+  and someone on Via Borgo Lucido's 3.4 m bridge stands by the railing while a car at 5 m/s goes by
+  0.4 m off; nobody is hit or runs. The driver reads no tile but those the host keeps in memory,
+  whatever faces it far away (before, the game stopped), waits while something comes near the middle 15
+  to 45 m off, and keeps its line until its tail is past them, over the joint of two edges too. It minds
+  nobody under the deck or on a street far from a bridge, and creeps past someone with little room.
 - `src/sim/__tests__/mouth-link.long-test.ts` (the mouth link at Gragnola, found by geometry, the
   road at grade nearest (−1813.3, 3315.4)): a Panda and an Ape driven off its sides square on and
   back toward its deck at 45°, either side, stay on its level (before, they dropped up to 5.5 m into

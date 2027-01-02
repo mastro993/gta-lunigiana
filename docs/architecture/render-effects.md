@@ -64,7 +64,7 @@
     right in turn, into a third ring of 4,096 quads in the tyre marks' program, in the slush rut's
     colour and fading over the marks' 60 s, so a crowd never evicts a tyre mark or a snow track. None
     wading, lying or at the wheel, nor where the ground drawn (`groundZ`) lies over 0.3 m from their
-    feet: a walker on a bridge keeps to a verge past the slab's edge; nor where its ends lie farther
+    feet, as for someone knocked off a bridge's deck; nor where its ends lie farther
     apart in height than it is long, so a foot put down over an edge leaves none hanging from it. At
     High, in air at 7 °C or colder, an engine puffs from its tailpipe (under the tail on the right;
     the tractor's stack) twice a second standing, up to 6 on the move, a puff lasting 1.4–2.2 s

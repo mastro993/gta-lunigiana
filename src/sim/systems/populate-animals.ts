@@ -19,7 +19,7 @@ import {
 } from "../population/farms.ts"
 import { farmAnimalsOut } from "../population/outings.ts"
 import { offTrack } from "../rail/bodies.ts"
-import { laneOf, lanePoint, roadOf, walkSide } from "../route.ts"
+import { insideRailing, laneOf, lanePoint, roadOf, walkSide } from "../route.ts"
 import {
   Animal,
   Dead,
@@ -142,11 +142,14 @@ const catSpot = (
         : undefined
     const spot =
       house === undefined
-        ? lanePoint(
-            lane,
-            along,
-            (random.next() < 0.5 ? -1 : 1) *
-              (verge + random.range(CAT_SPOT.verge[0], CAT_SPOT.verge[1])),
+        ? insideRailing(
+            edge,
+            lanePoint(
+              lane,
+              along,
+              (random.next() < 0.5 ? -1 : 1) *
+                (verge + random.range(CAT_SPOT.verge[0], CAT_SPOT.verge[1])),
+            ),
           )
         : offWall(house, random.range(CAT_SPOT.wall[0], CAT_SPOT.wall[1]), random)
     if (fits("cat", spot, at, band)) return spot

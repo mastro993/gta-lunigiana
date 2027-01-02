@@ -11,7 +11,7 @@
  */
 import { Ops, type Vec2 } from "@typeonce/ritmo-math"
 
-import { alongLane, laneOf, lanePoint } from "../route.ts"
+import { alongLane, laneOf, walkPoint } from "../route.ts"
 import type { RouteValue } from "../schema.ts"
 import { type Car, DANGER } from "../systems/senses.ts"
 import { PERSON_RADIUS } from "../tuning.ts"
@@ -126,7 +126,7 @@ export const railSense = (
     holding: (at: Vec2.Vec2, route: RouteValue): Vec2.Vec2 | undefined => {
       if (closing.length === 0) return undefined
       const lane = laneOf(route.edge, route.forward),
-        next = lanePoint(lane, alongLane(lane, at.x, at.y) + HOLD_LOOK, route.side)
+        next = walkPoint(route, lane, alongLane(lane, at.x, at.y) + HOLD_LOOK)
       for (const box of closing) {
         if ((box.x - at.x) ** 2 + (box.y - at.y) ** 2 > HOLD_NEAR ** 2) continue
         const onTrack = (p: Vec2.Vec2) =>
