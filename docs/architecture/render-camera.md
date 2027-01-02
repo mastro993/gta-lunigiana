@@ -83,14 +83,15 @@ look-ahead does, and cuts under `prefers-reduced-motion`.
   300 m across the light) and a valley seen between the view's edges can lie hundreds of metres
   deeper along the light. Its depth also reaches 1.5 km toward the sun, for what stands on higher
   ground there. The terrain casts nothing into it: the hills' own shade is worked out apart
-  ([Lights](render-sky.md#lights)). The depth bias stays 0.45 m whatever the depth range. The rays, which reach up to 2.5 km
-  off, read the terrain through `farTerrainY` (`src/render/ground.ts`): the exact terrain where the
-  tiles of the cell's four nodes are in memory (`terrainResident`), else the coarse 64 m grid's
-  height, so nothing changes near the player. Most of a ray hangs far over the ground, so it asks
-  `terrainAgainst` (`src/render/terrain-ceiling.ts`), which reads the terrain only where the ray is
-  under the ceiling of its 80 m block. That takes a fit from 0.29 to 0.11–0.13 ms at the median, and
-  a sight line that nothing blocks, whose far march asks it too, from 0.029–0.036 to 0.016–0.025 ms
-  (Node, 2026-12-26, a 4-core container, round Monzone, Sarzana and Aulla).
+  ([Lights](render-sky.md#lights)). The depth bias stays 0.45 m whatever the depth range. The rays,
+  which reach up to 2.5 km off, read the terrain through `farTerrainY` (`src/render/ground.ts`): the
+  exact terrain where the tiles of the cell's four nodes are in memory (`terrainResident`), else the
+  coarse 64 m grid's height, so nothing changes near the player. Most of a ray hangs far over the
+  ground, so it asks `terrainAgainst` (`src/render/terrain-ceiling.ts`), which reads the terrain
+  only where the ray is under the ceiling of its 80 m block. That takes a fit from 0.29 to 0.11–0.13
+  ms at the median, and a sight line that nothing blocks, whose far march asks it too, from
+  0.029–0.036 to 0.016–0.025 ms (Node, 2026-12-26, a 4-core container, round Monzone, Sarzana and
+  Aulla).
 ### The terrain ceiling
 
 - A terrain ceiling is a decimetre over a block's highest terrain node, and over the coarse nodes
@@ -181,14 +182,14 @@ look-ahead does, and cuts under `prefers-reduced-motion`.
   stand up to 1.5 km along the light past the ground shown (`CASTERS`): 513 m above it at the 20°
   sun floor, 1.4 km off. A crest casts nothing into the box itself, only the trees and houses on it
   do; its own shade, which reaches 3.9 km from Monte Orsaro with the sun 20° up, is the [hill
-  shade](render-sky.md#lights). The map check's three spots (`shadow-box.map-test.ts`: the steepest fall, 579 m over 192
-  m at (3904, −2240), the deepest gully, 163 m at (640, −2944), and the flattest ground, 1.0 m of
-  relief at (−22784, −7872)) are where they were before the part, and change the box as many times a
-  turn (14, 8, 12 and 8; 9, 7, 9 and 7; 4, 4, 8 and 8, on foot and in a car, to the left and the
-  right, on the 1280 × 720 view of then): the part's own steepest fall is 240 m over 192 m (−11136,
-  26048), its deepest gully 99.6 m (−14592, 32064) and its flattest ground 36.6 m of relief. With
-  the Zeri's part (issue #26) the plane holds too, by the same method over the part's coarse nodes
-  in play: the deepest ground in view stands well short of it, and no ray that started above the
-  ground missed it. The clear colour needs no change either: the apron beyond the box (`APRON`) carries the
-  edge nodes' heights on, and no ray crosses the box's edge and apron above the ground. That check
-  is a script of the model's own, not a look in the browser.
+  shade](render-sky.md#lights). The map check's three spots (`shadow-box.map-test.ts`: the steepest
+  fall, 579 m over 192 m at (3904, −2240), the deepest gully, 163 m at (640, −2944), and the
+  flattest ground, 1.0 m of relief at (−22784, −7872)) are where they were before the part, and
+  change the box as many times a turn (14, 8, 12 and 8; 9, 7, 9 and 7; 4, 4, 8 and 8, on foot and in
+  a car, to the left and the right, on the 1280 × 720 view of then): the part's own steepest fall is
+  240 m over 192 m (−11136, 26048), its deepest gully 99.6 m (−14592, 32064) and its flattest ground
+  36.6 m of relief. With the Zeri's part (issue #26) the plane holds too, by the same method over
+  the part's coarse nodes in play: the deepest ground in view stands well short of it, and no ray
+  that started above the ground missed it. The clear colour needs no change either: the apron beyond
+  the box (`APRON`) carries the edge nodes' heights on, and no ray crosses the box's edge and apron
+  above the ground. That check is a script of the model's own, not a look in the browser.

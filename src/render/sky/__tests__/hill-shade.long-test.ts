@@ -41,7 +41,8 @@ const hidden = (x: number, y: number, sun: Aim): boolean => {
 
 test("on 21 December the hills shade Monzone station until about 10:00 and from 14:00, and no sunlit ground round it, as the exact terrain does", () => {
   const station: Array<boolean> = []
-  let checked = 0,
+  let shaded = 0,
+    sunlit = 0,
     missed = 0,
     speckled = 0
   for (let hour = 9; hour <= 15; hour += 0.5) {
@@ -57,7 +58,8 @@ test("on 21 December the hills shade Monzone station until about 10:00 and from 
         if (toward.z - east * toward.x - north * toward.y <= 0) continue
         const shade = yOf(heightAt(x, y)) < clears(field, x, y),
           real = hidden(x, y, sun)
-        checked++
+        if (real) shaded++
+        else sunlit++
         if (real && !shade) missed++
         if (shade && !real) speckled++
       }
@@ -67,6 +69,6 @@ test("on 21 December the hills shade Monzone station until about 10:00 and from 
     station,
     Array.from({ length: 13 }, (_, k) => k < 2 || k > 9),
   )
-  assert.ok(speckled <= checked * 0.005, `${speckled} of ${checked} sunlit points shaded`)
-  assert.ok(missed <= checked * 0.07, `${missed} of ${checked} shaded points sunlit`)
+  assert.ok(speckled <= sunlit * 0.005, `${speckled} of ${sunlit} sunlit points shaded`)
+  assert.ok(missed <= shaded * 0.13, `${missed} of ${shaded} shaded points sunlit`)
 })

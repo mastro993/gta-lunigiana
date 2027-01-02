@@ -126,18 +126,19 @@
   moonlight, the shadow box held on its steps through an E at
   Monzone), the lamps' placement and lanterns, the bolts and
   the flash's limits, the drop counts and wrap (both buffers under their cap at 30 mm/h), the
-  headlight pool, the lamp field (every lamp in reach of a street in its cell), the houses' shadows in it against the straight line to each lamp, the hill shade's field against a
-  march over the coarse terrain, its edge still as the view moves and without a jump as the clock runs
-  (`hill-shade.test.ts`; against the exact terrain in `hill-shade.long-test.ts`), the phase-locked sines, every lamp material, a vehicle's or a signal's, one
-  program with its own day term, a tree's values (`treeValues`) whole in its instance
-  colour's floats, its season code never rounded up by its tint's share, the tree and floor
-  shaders' season against a mirror of their GLSL (`season.test.ts`: in leaf as the sight lines
-  have it, each kind's summer colour, the fresh green, the autumn colours and the hop-hornbeam's
-  later ones, the alder's green fall, the chestnut's and the robinia's blossom, no face of a chestnut's
-  crown of 0.05 m² or more wholly in it, the oak's dead leaves, the tint, the floor, the drought by exposure, the
-  evergreens' bow), a crown's snow by its tree's face as the ground under it holds it
-  (`surface.test.ts`), and the host holding the day's season and the
-  woods' dryness from DrawSky on.
+  headlight pool, the lamp field (every lamp in reach of a street in its cell), the houses' shadows
+  in it against the straight line to each lamp, the hill shade's field against a march over the
+  coarse terrain, its edge still as the view moves and without a jump as the clock runs
+  (`hill-shade.test.ts`; against the exact terrain in `hill-shade.long-test.ts`), the phase-locked
+  sines, every lamp material, a vehicle's or a signal's, one program with its own day term, a tree's
+  values (`treeValues`) whole in its instance colour's floats, its season code never rounded up by
+  its tint's share, the tree and floor shaders' season against a mirror of their GLSL
+  (`season.test.ts`: in leaf as the sight lines have it, each kind's summer colour, the fresh green,
+  the autumn colours and the hop-hornbeam's later ones, the alder's green fall, the chestnut's and
+  the robinia's blossom, no face of a chestnut's crown of 0.05 m² or more wholly in it, the oak's
+  dead leaves, the tint, the floor, the drought by exposure, the evergreens' bow), a crown's snow by
+  its tree's face as the ground under it holds it (`surface.test.ts`), and the host holding the
+  day's season and the woods' dryness from DrawSky on.
 
 ## The pipeline, the shadow box and the actors
 

@@ -24,8 +24,8 @@ never recompiles a shader. Every variant takes the hills' shade as it takes the 
 
 - `onBeforeCompile` replaces each anchor chunk exactly once (it throws on a missing or repeated
   anchor) and `customProgramCacheKey` returns `weather-<variant>`, so each variant is one program.
-  Only the key light is clouded or hidden by a hill (`directLight.color *= weatherSun`), never the hemisphere or the
-  night lights.
+  Only the key light is clouded or hidden by a hill (`directLight.color *= weatherSun`), never the
+  hemisphere or the night lights.
 - The snow cover and the wetness are the sim's (`groundAt`): the snow edge's lattice hash and value
   noise are ported to 32-bit unsigned GLSL, with the sim's `EDGE`, `FEATHER`, `MELT_BAND`,
   `MELT_FULL`, `ROCK_NORMAL_Y` and `SNOW_SETTLES` written into the shader text and the day's snow

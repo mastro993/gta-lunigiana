@@ -97,7 +97,7 @@ test("the shade sweeps with the clock and never jumps, through the moments the f
   const first = taken(i, j)
   let before = first,
     most = 0
-  // Ten real minutes' worth of the morning at a game second a step; the view walks 600 m meanwhile.
+  // Ten game minutes of the morning, a game second a step (10 s of play); the view walks 600 m meanwhile.
   for (let s = 1; s <= 5 * EVERY; s++) {
     hills.follow(X + s, Y, from + s)
     const now = taken(i, j)
