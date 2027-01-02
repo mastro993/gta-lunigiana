@@ -115,6 +115,12 @@ body {
   text-align: center;
   pointer-events: none;
 }
+/* Clear of the health meter where it stands over the minimap (above). */
+@media (max-width: 640px) {
+  html:not(.touch) #hud-combat-caption {
+    bottom: max(25%, 218px);
+  }
+}
 
 /* Killed: the screen darkens and "Sei morto" fades in over a second, until the player is back at the start (hud.ts). */
 #hud-wasted {

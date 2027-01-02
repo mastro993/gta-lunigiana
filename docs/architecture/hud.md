@@ -46,7 +46,7 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   minimap) and the settings (Esc or Start) still open.
 - The health meter (`#hud-health`), shown while the player's health is below full, stands at the
   bottom centre, and over the minimap in windows 640 px wide or less, where the minimap would cover
-  it.
+  it; the combat captions there stay above the meter.
 - While the player's last input came from a gamepad (`PlayerView`'s `gamepad`) the prompt names its
   buttons (`PROMPT_KEYS` in `src/hud/hud.ts`: Y, B, D-pad ↑ for F, G, I). The class `gamepad` on
   the page has hud.css show its hints on the full map and on Resume, and a ring round the control in
