@@ -109,7 +109,10 @@ export const parapetFaults = (
             top = level(i, x, y)
           // The roads whose carriageway reaches the point (but the segment it stands by): whether one
           // is on the deck's level, and those that reach well inside it, with their surface there.
-          const flush = beside(i, x, y)
+          // What goes on beside the deck opens it a little short of where it reaches, as a road does: read MARGIN farther out too,
+          // but never along the deck, where the bed that carries on from its end would excuse a gap before it.
+          const out = (side * MARGIN) / len,
+            flush = beside(i, x, y) ?? beside(i, x - (by - ay) * out, y + (bx - ax) * out)
           let reached = flush !== undefined && Math.abs(flush - top) < ONE_LEVEL + LEVEL_MARGIN
           const inside: Array<{ readonly id: number; readonly index: number }> = []
           ways.within(x, y, ({ data: { road, index, k: j } }) => {
