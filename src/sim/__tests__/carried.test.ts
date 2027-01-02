@@ -441,3 +441,27 @@ test("the pad's stick picks leaning more than half way, not less", () => {
   }
   assert.deepEqual([lean(0.4), lean(0.6)], [null, 2])
 })
+
+// A worn stick never reads zero: it settles a little outside the dead zone, here 0.19 of full tilt raw.
+test("after a pick a worn stick that settles just outside the dead zone aims again once pushed", () => {
+  const game = aiming([
+    { frame: 10, right: lean(90) },
+    { frame: 20, press: ["leftBumper"] },
+    { frame: 30, right: lean(144) },
+    { frame: 40, release: ["leftBumper"] },
+    // Sprung back from the place picked, short of the middle.
+    { frame: 50, right: lean(144, 0.4) },
+    { frame: 52, right: lean(144, 0.05) },
+    { frame: 70, right: lean(200) },
+  ])
+  let at = 0
+  assert.deepEqual(
+    [45, 51, 65, 75].map((to) => {
+      game.run(to - at)
+      at = to
+      return way(game)
+    }),
+    // It never swings to the place picked: the gun stays where it was until the stick is pushed again.
+    [90, 90, 90, 200],
+  )
+})

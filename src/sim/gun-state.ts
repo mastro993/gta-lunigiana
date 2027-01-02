@@ -25,7 +25,8 @@ const held = v.pipe(integer, v.minValue(-1), v.maxValue(3))
  * last `shot`, long past when there is none; and the `wheel`, while it is open: since which step, whether the gamepad's
  * button holds it open or a tap did (`by`), and what the gamepad's stick has picked on it; and the aim's `lock`, from the
  * pad's wheel opening until the stick may aim again: the way the gun points meanwhile (`toward`, rad) and how the stick
- * leaned as the wheel opened (`lean`, null once it has moved). Absent in a game without guns.
+ * leaned as the wheel opened (`lean`, null once it has moved), and whether it has since `sprung` back near the middle.
+ * Absent in a game without guns.
  */
 export const Guns = Descriptor.ConstructedComponent(
   v.object({
@@ -42,7 +43,11 @@ export const Guns = Descriptor.ConstructedComponent(
       v.object({ since: integer, by: v.picklist(["pad", "touch"]), pick: v.nullable(held) }),
     ),
     lock: v.nullable(
-      v.object({ toward: finite, lean: v.nullable(v.object({ x: finite, y: finite })) }),
+      v.object({
+        toward: finite,
+        lean: v.nullable(v.object({ x: finite, y: finite })),
+        sprung: v.boolean(),
+      }),
     ),
   }),
 )("Lunigiana/Guns")

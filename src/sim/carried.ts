@@ -20,6 +20,8 @@ const SLOTS = { small: [0, 1], long: [2, 3] } as const
 const LEANS = 0.5
 /** A stick turned this far from where it leaned as the pad's wheel opened has moved, rad. */
 const TURNED = (30 * Math.PI) / 180
+/** A stick read under this has sprung back from the place picked; a worn one never reads zero. TUNED: 0.36 of full tilt raw. */
+const SPRUNG = 0.25
 /** A stick's lean, x right and y down. */
 interface Stick {
   readonly x: number
@@ -77,7 +79,7 @@ export const lockOf = (
   opens: boolean,
   toward: number,
 ): AimLock | null => {
-  if (opens) return { toward: lock?.toward ?? toward, lean: { x, y } }
+  if (opens) return { toward: lock?.toward ?? toward, lean: { x, y }, sprung: false }
   if (!lock?.lean) return lock
   const from = lock.lean,
     unmoved =
@@ -88,15 +90,18 @@ export const lockOf = (
 }
 
 /**
- * `guns` with the aim's lock let go, once the pad's wheel is shut: at once if the stick never moved, else when it has come
- * to rest, so one still leaning toward the place picked does not swing the gun there.
+ * `guns` with the aim's lock let go, once the pad's wheel is shut: at once if the stick never moved, else when it has come to
+ * rest or, for one that never reads zero, is pushed again after springing back. One still leaning toward the place picked,
+ * or on its way back from it, does not swing the gun there.
  */
-export const unlocked = (guns: GunsValue, { x, y }: Stick): GunsValue =>
-  guns.lock !== null &&
-  guns.wheel?.by !== "pad" &&
-  (guns.lock.lean !== null || (x === 0 && y === 0))
-    ? { ...guns, lock: null }
-    : guns
+export const unlocked = (guns: GunsValue, { x, y }: Stick): GunsValue => {
+  const { lock, wheel } = guns
+  if (lock === null || wheel?.by === "pad") return guns
+  const back = Ops.hypot(x, y) < SPRUNG
+  if (lock.lean !== null || (x === 0 && y === 0) || (lock.sprung && !back))
+    return { ...guns, lock: null }
+  return back && !lock.sprung ? { ...guns, lock: { ...lock, sprung: true } } : guns
+}
 
 /**
  * `guns` once `gun` is taken, loaded, with `spare` rounds beside it: into a free slot of its size, or, with both full, in place

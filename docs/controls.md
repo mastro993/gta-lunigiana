@@ -44,7 +44,7 @@ page once a button is pressed. The buttons go by their place, named here as on a
 | RT / LT with a gun in hand (dev builds) | fire / hold the gun up | |
 | RB | heavy punch (nothing with a gun in hand) | |
 | X (dev builds) | reload | |
-| LB held (dev builds) | the wheel of guns: point with the right stick, let go to take it; the gun does not turn meanwhile, nor until a stick moved on the wheel has come to rest | |
+| LB held (dev builds) | the wheel of guns: point with the right stick, let go to take it; the gun does not turn meanwhile, nor until a stick moved on the wheel has come back to rest | |
 | LB tapped (dev builds) | what was held before | |
 | A | sprint; swimming, a hard crawl | handbrake (in a train, the emergency brake) |
 | Y | enter the nearest vehicle, or a train at a cab door | get out |

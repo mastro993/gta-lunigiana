@@ -27,7 +27,7 @@ Guns are not found on the map yet (#419). In a dev build `gta.gun(name)` gives a
 ([Controls](../controls.md)). Time does not slow, and an empty slot is skipped.
 
 - **Keys** 1–4 draw the gun of their slot and 0 goes hands free. The **mouse wheel** steps through
-  hands free and the filled slots, one a notch or a trackpad's flick, however far it scrolls.
+  hands free and the filled slots, one a notch or a trackpad's flick, however far it scrolls, sprinting or not.
 - **The wheel of guns** holds the four slots and hands free round a circle. On a gamepad it is open
   while LB is held: the right stick, pushed half way or more, picks a place, and letting LB go takes
   it. A tap of 0.25 s or less with nothing picked takes what was held before, and a longer hold
@@ -35,7 +35,9 @@ Guns are not found on the map yet (#419). In a dev build `gta.gun(name)` gives a
 - **The stick that aims also picks**, so while LB is held the gun points where it did as LB went
   down (hands free, the way they face). A stick already leaning then picks nothing until it moves:
   comes to rest, or turns 30° (`TURNED`). Once it has moved, it aims again only after coming to rest,
-  so letting LB go with it leaning toward the place picked does not swing the gun there. A tap with
+  or, if it is worn and rests short of the middle, once it has sprung back under a quarter tilt
+  (`SPRUNG`, TUNED) and is pushed past it again, so letting LB go with it leaning toward the place
+  picked does not swing the gun there. A tap with
   the stick still leaning as it was takes the last gun and aims on with it.
 - **On a touch screen** a tap on the gun's icon opens the wheel, a tap on a place takes it, and
   another on the icon shuts it. While it is open every other button goes, so each place takes its tap
