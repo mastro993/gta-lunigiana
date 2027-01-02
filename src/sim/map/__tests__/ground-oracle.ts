@@ -11,7 +11,7 @@ import { groundBuckets } from "../ground-buckets.ts"
 import { wholeGround } from "../ground-model.ts"
 import { terrainNodeZ } from "../ground.ts"
 import type { Road } from "../index.ts"
-import { anchorOf, ONE_LEVEL } from "../kinds.ts"
+import { anchorOf, BORE_KERB, isBored, ONE_LEVEL } from "../kinds.ts"
 import type { Surface } from "../surface.ts"
 import { mainWater } from "./water-oracle.ts"
 
@@ -91,22 +91,24 @@ export const oracle = (map: JoinedMap) => {
     tunnel,
     passage,
   }))
-  const { platformTop, groundZ, deckNear, footZ, roadLevel, atGrade, drawnZ } = wholeGround({
-    anchor: { x, y },
-    cell: hm.cell,
-    // The tiles' nodes one by one (the joined heightmap holds none in an unlisted tile): the game
-    // reads a cell's four in one lookup where one tile holds them.
-    corners: (fi, fj, out) => {
-      for (let k = 0; k < 4; k++)
-        out[k] = Math.round(terrainNodeZ(fi + ai + (k & 1), fj + aj + (k >> 1)) * 10)
+  const { platformTop, groundZ, deckNear, footZ, roadLevel, atGrade, drawnZ, boreAt } = wholeGround(
+    {
+      anchor: { x, y },
+      cell: hm.cell,
+      // The tiles' nodes one by one (the joined heightmap holds none in an unlisted tile): the game
+      // reads a cell's four in one lookup where one tile holds them.
+      corners: (fi, fj, out) => {
+        for (let k = 0; k < 4; k++)
+          out[k] = Math.round(terrainNodeZ(fi + ai + (k & 1), fj + aj + (k >> 1)) * 10)
+      },
+      roads,
+      platforms: map.railway.platforms.map(({ area, axis, top }) => ({
+        rings: map.areas[area]!.rings,
+        axis,
+        top,
+      })),
     },
-    roads,
-    platforms: map.railway.platforms.map(({ area, axis, top }) => ({
-      rings: map.areas[area]!.rings,
-      axis,
-      top,
-    })),
-  })
+  )
   /** Every 16 m bucket some road reaches into, by key (`../buckets.ts`). */
   const buckets = groundBuckets(roads.map((r, index) => ({ ...r, index }))).lists
 
@@ -126,7 +128,8 @@ export const oracle = (map: JoinedMap) => {
   const roadsNear = staticGrid(
     segRoad.length,
     (i) => {
-      const reach = map.roads[segRoad[i]!]!.w / 2 + VERGE
+      const road = map.roads[segRoad[i]!]!,
+        reach = road.w / 2 + (isBored(road) ? BORE_KERB : VERGE)
       const ax = segs[4 * i]!,
         ay = segs[4 * i + 1]!,
         bx = segs[4 * i + 2]!,
@@ -141,10 +144,14 @@ export const oracle = (map: JoinedMap) => {
     32,
   )
   const surfaceAt = (x: number, y: number, level?: number): Surface => {
-    let deepest = 0,
+    const floor = level === undefined ? undefined : boreAt(x, y, level)?.floor,
+      inBore = floor !== undefined && Math.abs(floor - level!) <= OFF_LEVEL,
+      at = inBore ? floor : level
+    let deepest = inBore ? -Infinity : 0,
       on: Road | undefined
     roadsNear(x, y, x, y, (i) => {
       const r = map.roads[segRoad[i]!]!
+      if (inBore && !isBored(r)) return
       const { d2, t } = segDist2(
         x,
         y,
@@ -154,9 +161,9 @@ export const oracle = (map: JoinedMap) => {
         segs[4 * i + 3]!,
       )
       if (
-        level !== undefined &&
+        at !== undefined &&
         (r.bridge === true || r.tunnel === true) &&
-        Math.abs(segZ[2 * i]! + (segZ[2 * i + 1]! - segZ[2 * i]!) * t - level) > OFF_LEVEL
+        Math.abs(segZ[2 * i]! + (segZ[2 * i + 1]! - segZ[2 * i]!) * t - at) > OFF_LEVEL
       )
         return
       const depth = r.w / 2 + VERGE - Math.sqrt(d2)
