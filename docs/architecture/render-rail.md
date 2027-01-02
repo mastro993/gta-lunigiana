@@ -99,8 +99,9 @@ into the hill until the hill
 stands over its centreline (3–40 m): the map's ground over the first 5–15 m of a tunnel is too
 low to hide a train. Through the mouth the track is seen running in under the lining, and a
 train going in, as far as the dark across the whole mouth at the throat's far end: a tunnel's
-track is drawn 41 m in from each of its mouths, as far as a throat can run (`inMouths`, at most
-half the piece where both its ends are mouths), on its profile, and nowhere else in it; the
+track is drawn all through it, on its profile, with dark walls 2.4 m either side (`railBorePiece` in
+`src/render/bores.ts`; none between two tracks side by side), under the hill until the
+[earth section](render-underground.md) opens over the player's train; the
 terrain inside the throat is not drawn, as at a road's.
 Where the hill falls away across the throat it still shows: at the 271 m tunnel's east mouth
 (s 5575) the cover over the rail head every 4 m in from the mouth is −0.7, −1.6, 0.3, 4.7 and

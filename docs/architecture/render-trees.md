@@ -69,8 +69,8 @@ by as much as its crown's shoulder could rise past its top. The shared model's t
 height, needs 3.4–3.8 for a tree 12 m or taller; a shorter one's stops short of the 1 m under its
 base, never short of its base); each tree's matrix carries its own length, its z axis up
 to 0.4% shorter than its x, and the tree's shader and its shadow's cut the model there
-(`TRUNK_GLSL` in `src/render/sky/surface.ts`). Left whole, a tall tree's trunk ran up to 90 m into
-the ground, and the see-through cut's hole under a hill showed it as a pole. A snag is its height tall and
+(`TRUNK_GLSL` in `src/render/sky/trunk.ts`). Left whole, a tall tree's trunk ran up to 90 m into
+the ground, and under a hill cut open it showed as a pole. A snag is its height tall and
 its crown's radius wide. No tree's whole shape is stretched to its height, as #145's stopgap drew a
 tall wood's narrow tree as a spindle. The models live on the GPU: each variant's model is
 built when a chunk first draws it and shared by every chunk,

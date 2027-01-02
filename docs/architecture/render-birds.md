@@ -67,7 +67,7 @@ A kind is one draw call, a pool of one low-poly shape:
 Their material is the smoke's program, so they add none, drawn over the smoke and the leaves
 (`DRAW_ORDER.birds`). It covers the colour behind it, writes no depth and marks its texels with the
 ground cover's alpha (`COVER_ALPHA`), so the post pass draws no outline and no rain splash on a bird.
-Like the smoke, a bird crosses the see-through circle whole.
+Like the smoke, a bird never turns to a ghost ([See-through cut](render-cut.md)).
 
 Swifts beat their wings in bursts, 1.5 beats a second where a real one beats 8–9
 ([Henningsson et al., 2008](https://doi.org/10.1242/jeb.012146)), and gulls 1.2: a texel that changed

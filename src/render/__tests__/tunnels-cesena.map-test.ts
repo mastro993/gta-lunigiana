@@ -41,13 +41,14 @@ test("Cesena: every road in a tunnel drawn at its floor, its bore under the hill
   // the unclassified 399672915's two mouths at (-9250, 5002) get head walls where they had portals, and the trunk 34433040's
   // north mouth (-3473, -20360), its portal 5 m in, clear of its twin 8.3 m beside it by centimetres, has no room now
   // (portals 32 -> 29, heads 65 -> 67, crowded 33 -> 34, metres 13298 -> 13299, walls 38609 -> 38877).
+  // The walls rise to ROOF over the road, meet at the mitre of each bend and are cut where the floor goes level (bores.ts): walls 38877 -> 39958.
   const whole = wholeVectors()
   checkTunnelChunks(whole)
   assert.deepEqual(checkTunnels(whole), {
     tunnels: 336,
     passages: 125,
     metres: 13299,
-    walls: 38877,
+    walls: 39958,
     mouths: 374,
     portals: 29,
     heads: 67,

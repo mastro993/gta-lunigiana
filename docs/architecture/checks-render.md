@@ -278,45 +278,47 @@
   the sky host's day) or under the ground is hidden, the player at the spawn is not, a hill hiding a
   road within 1.5 km of the spawn says where it meets the line, 60 lines round it, in leaf and bare,
   meet what a look round each of their steps meets (`stepByStep`), as do lines that keep what the
-  ones before read while the day, the view, the town, the height and the tiles in memory change, and
-  the cut's easing, hold, radius, ground depth, reduced motion and sim time going back;
+  ones before read while the day, the view, the town, the height and the tiles in memory change;
+  `see-through-host.test.ts`: which houses go, whole, the easing, hold, radius, ground depth,
+  reduced motion and sim time going back, and the earth section coming down before a tunnel's mouth;
   `city-walls.test.ts`: a city wall its height over the terrain on its line, 0.7 m thick, its
   corners closed, a chunk's cut of it the cut of the wall drawn whole, and Sarzana's hiding who
-  stands behind it, not over it or before it; `enclosures.test.ts`: a garden wall, a fence and a hedge
-  their height over the terrain, a fence open between its kerb and its rails, and a piece for every
-  kind of enclosure.
+  stands behind it, not over it or before it; `enclosures.test.ts`: a garden wall, a fence and a
+  hedge their height over the terrain, a fence open between its kerb and its rails, and a piece for
+  every kind of enclosure.
 - Beside the modules they test, unit tests hold the rest of `src/render`: `swing.test.ts` (a quarter
   turn's third of a second, the follow spring's ease, frame-rate independence and settling on the
-  seat), `bore-ahead.test.ts` (the cut's look ahead and its stretch along a bore, the 87 m path's bend
-  included), `graphics.test.ts` (each preset's column, the preset a set of switches names, the Sun
-  shafts switch blocked without Shadows), `bloom.test.ts` (the blur's weights summing to 1, the
-  bloom's reach), `blobs.test.ts` (the blob shadows only with Shadows Off), `actor-shadows.test.ts`
-  (a body's boxes, a car shading the road behind it, no shadow by day), `marks.test.ts`,
-  `smoke.test.ts`, `trails.test.ts`, `wrecks.test.ts`, [`blasts.test.ts`](render-blasts.md#checks) and
-  `splashes.test.ts` (each effect's counts, colours, ages and caps), `cold.test.ts` and
+  seat), `src/render/underground/__tests__/` (the look ahead for a tunnel and its line, the 87 m
+  path's bend included; a train's tunnel and the tracks beside it; the section's field),
+  `graphics.test.ts` (each preset's column, the preset a set of switches names, the Sun shafts
+  switch blocked without Shadows), `bloom.test.ts` (the blur's weights summing to 1, the bloom's
+  reach), `blobs.test.ts` (the blob shadows only with Shadows Off), `actor-shadows.test.ts` (a
+  body's boxes, a car shading the road behind it, no shadow by day), `marks.test.ts`,
+  `smoke.test.ts`, `trails.test.ts`, `wrecks.test.ts`, [`blasts.test.ts`](render-blasts.md#checks)
+  and `splashes.test.ts` (each effect's counts, colours, ages and caps), `cold.test.ts` and
   `effects-cold.long-test.ts` (who leaves footprints, exhaust and breath, in what air and at which
   Weather detail; the second through `DrawEffects`, in a tunnel too), `wakes.test.ts` and
   `effects-wakes.long-test.ts` (a V behind what moves through the water, none behind what stands or
   drifts, one splash an entry, the mirror share under the foam; the second through `DrawEffects`),
-  `crash-debris.test.ts` (sparks from 7.5 m/s off
-  a wall or a vehicle, glass from 10 m/s once a face lying on the ground, nothing off a person or
-  an animal, the oldest giving way in a pile-up, standing still while paused, what each thing
-  struck throws, and `DrawEffects` throwing it), `palette.test.ts` (the measured canopy and roof
-  colours), `material-code.long-test.ts` (with every colour of the palette changed, each face round Equi
-  Terme keeps its material code), `plan-handover.test.ts` (a plan a host made is taken by the one `World` that asks),
-  `chunk-tile-spots.test.ts` (every spot of the chunk-tile map checks belongs to one slice's
-  file), `own-beam.test.ts` (no vehicle's or train's headlight beam lights its own body from close
-  by, level or pitched 0.25 rad either way), `src/render/sky/__tests__/` `light`, `post`, `border` (a ragged
-  border within 1 m of the cells' edge and not straight for 2 m, which covers it parts, the shader
-  against `borderSide`), `detail` (a pattern for
-  each material code, reading neither the clock nor the light), `lamps`, `lamp-field`, `night-lights`,
-  `beams`, `precipitation` and `lightning` tests, `src/render/ambient-life/__tests__/` (the
-  fireflies' season, hours, weather and cells; the leaves' rates, their gusts' pace and fall; which
-  chimneys smoke and when, their plumes in calm, wind and storm from the cap up, the nearest 48 in
-  a crowd; the birds' season, hours, weather and places, their wings, how they come and go, and in
-  `birds.long-test.ts` their flight over Sarzana, Pontremoli, Marinella and steep villages; the
-  switch) and `src/render/ground-cover/__tests__/` (the lay, nothing growing on drawn paving, the
-  shapes and the material).
+  `crash-debris.test.ts` (sparks from 7.5 m/s off a wall or a vehicle, glass from 10 m/s once a face
+  lying on the ground, nothing off a person or an animal, the oldest giving way in a pile-up,
+  standing still while paused, what each thing struck throws, and `DrawEffects` throwing it),
+  `palette.test.ts` (the measured canopy and roof colours), `material-code.long-test.ts` (with every
+  colour of the palette changed, each face round Equi Terme keeps its material code),
+  `plan-handover.test.ts` (a plan a host made is taken by the one `World` that asks),
+  `chunk-tile-spots.test.ts` (every spot of the chunk-tile map checks belongs to one slice's file),
+  `own-beam.test.ts` (no vehicle's or train's headlight beam lights its own body from close by,
+  level or pitched 0.25 rad either way), `src/render/sky/__tests__/` `light`, `post`, `border` (a
+  ragged border within 1 m of the cells' edge and not straight for 2 m, which covers it parts, the
+  shader against `borderSide`), `detail` (a pattern for each material code, reading neither the
+  clock nor the light), `lamps`, `lamp-field`, `night-lights`, `beams`, `precipitation` and
+  `lightning` tests, `src/render/ambient-life/__tests__/` (the fireflies' season, hours, weather and
+  cells; the leaves' rates, their gusts' pace and fall; which chimneys smoke and when, their plumes
+  in calm, wind and storm from the cap up, the nearest 48 in a crowd; the birds' season, hours,
+  weather and places, their wings, how they come and go, and in `birds.long-test.ts` their flight
+  over Sarzana, Pontremoli, Marinella and steep villages; the switch) and
+  `src/render/ground-cover/__tests__/` (the lay, nothing growing on drawn paving, the shapes and the
+  material).
 
 ## Audio and the Markdown links
 

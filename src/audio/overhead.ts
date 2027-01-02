@@ -1,14 +1,14 @@
 /**
  * What stands over the listener's head: the hill over a road tunnel's bore, or a bridge's deck. How
  * deep in a bore the ears are is how far its nearer mouth lies along its line where they stand, by
- * the march the see-through cut follows a bore with (`boreAhead`); a deck over them by the map's
+ * the march the earth section follows a tunnel with (`toMouth`); a deck over them by the map's
  * bridges round them, its slab as wide as the renderer draws it. Map lookups only, as places.ts's:
  * the director turns them into the weather kept out and the bore's reverb (world.ts). The ways a
  * sound takes through the tunnels are places/bores.ts's.
  *
  * @module audio/overhead
  */
-import { boreAhead, REACH } from "../render/bore-ahead.ts"
+import { toMouth } from "../render/underground/line.ts"
 import { segDist2 } from "../sim/collide.ts"
 import { MAP } from "../sim/map/index.ts"
 import { DECK_SLAB, ONE_LEVEL } from "../sim/map/kinds.ts"
@@ -18,11 +18,8 @@ import { derived, type Place, placeAt } from "../sim/map/tiles.ts"
  * How deep (x, y) lies in a road tunnel's bore for feet at `feet` m a.s.l.: how far along its line there its nearer mouth is, m, up
  * to `most`; 0 out of every bore, the hill over one included (`boreAt` reads only the level within ONE_LEVEL of the feet).
  */
-export const boreDepth = (x: number, y: number, feet: number, most: number): number => {
-  // With no heading the cut's march follows the bore REACH radii both ways from the feet (and a half more ahead).
-  const bore = boreAhead(x, y, feet, 0, 0, most / REACH)
-  return bore === undefined ? 0 : Math.max(0, Math.min(most, bore.to, -bore.from))
-}
+export const boreDepth = (x: number, y: number, feet: number, most: number): number =>
+  Math.min(most, toMouth(x, y, feet, most) ?? 0)
 
 /** A bridge's deck: its line, its profile (m a.s.l. at each vertex) and half its slab's width, m. */
 interface Deck {

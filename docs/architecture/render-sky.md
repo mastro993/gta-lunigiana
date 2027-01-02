@@ -23,7 +23,7 @@ atmosphere and the weather on screen every frame; the parts it drives live besid
   3. strikes the steps' lightning and takes the scene flash;
   4. aims, colours and fits the key light and its shadow box (its size held in steps, `holdBox`),
      and sets the hemisphere (which carries the flash), the clear colour (dark forest, lit like
-     the ground, where nothing is drawn) and the see-through cut's rock (stone lit the same);
+     the ground, where nothing is drawn);
   5. builds the `SkyFrame` every effect reads (sim time, night and lamp levels, ambient light,
      flash, wind, rain and snow at the focus), writes the shared uniforms (`applyFrame`), the post
      pass (`writePost`), the day's season fronts (`applySeason`) and the surface weather

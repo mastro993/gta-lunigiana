@@ -25,7 +25,7 @@ import { chunkOf } from "./chunks.ts"
 import { actorMaterial, merge, paint } from "./geometry.ts"
 import { farTerrainY, terrainY } from "./ground.ts"
 import { PALETTE } from "./palette.ts"
-import { TRUNK_CODE } from "./sky/surface.ts"
+import { TRUNK_CODE } from "./sky/trunk.ts"
 import { BURY, SINK, TreeMesh } from "./trees.ts"
 
 /** How long a tree takes to fall, s: `least` and `perRoot` for each √m of its height (a pole falls as its height's root). TUNED. */

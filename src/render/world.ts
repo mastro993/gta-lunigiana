@@ -43,8 +43,10 @@ import {
   waterMaterial,
 } from "./geometry.ts"
 import { chunkCover, freeScratch } from "./ground-cover/index.ts"
+import { terrainY } from "./ground.ts"
 import { Pieces } from "./pieces.ts"
 import { BEHIND, viewAxes } from "./pipeline.ts"
+import { GHOST_LAYER } from "./see-through.ts"
 import { glowMaterial } from "./sky/glow.ts"
 import { terrainChunk } from "./terrain.ts"
 import { followThroats } from "./throats.ts"
@@ -70,6 +72,7 @@ const staticMesh = (
         ;(attribute as { array: unknown }).array = null
       })
   const mesh = new Mesh(geometry, material)
+  mesh.layers.enable(GHOST_LAYER)
   mesh.castShadow = cast
   mesh.receiveShadow = receive
   mesh.matrixAutoUpdate = false
@@ -368,12 +371,15 @@ export class World {
     yield
     const meshes: Array<Mesh> = [staticMesh(terrainChunk(key), terrainMaterial, false)]
     yield
-    if (!sink.solid.empty) meshes.push(staticMesh(sink.solid.geometry(), solidMaterial, true))
-    if (!sink.buried.empty) meshes.push(staticMesh(sink.buried.geometry(), solidMaterial, false))
+    if (!sink.solid.empty) meshes.push(staticMesh(sink.solid.owned(terrainY), solidMaterial, true))
+    yield
+    if (!sink.buried.empty)
+      meshes.push(staticMesh(sink.buried.owned(terrainY), solidMaterial, false))
     if (!sink.decal.empty) meshes.push(staticMesh(sink.decal.geometry(), decalMaterial, false))
     if (!sink.water.empty) meshes.push(staticMesh(sink.water.geometry(), waterMaterial, false))
     // Unlit: it neither casts nor receives (an unlit program has no use for the shadow map).
-    if (!sink.glow.empty) meshes.push(staticMesh(sink.glow.geometry(), glowMaterial, false, false))
+    if (!sink.glow.empty)
+      meshes.push(staticMesh(sink.glow.owned(terrainY), glowMaterial, false, false))
     yield
     const trees = chunkTrees(needs.map((t) => [this.tiles.keys[t]!, this.trees[t]?.get(key)]))
     if (trees !== undefined) meshes.push(...(yield* treeSteps(trees, treeMaterial)))

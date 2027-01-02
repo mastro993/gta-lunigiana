@@ -278,14 +278,15 @@ const ENGINE = {
   { readonly x: number; readonly y: number; readonly z: number }
 >
 
+/** An x-ray box is tested this much nearer the camera than it stands, m: the slope in front of the feet, or a tuft, covers the actor no more than the see-through cut counts it to. */
+const XRAY_NEARER = 1.5
 /**
  * The x-ray's flat yellow, unlit. It is divided by the post pass's exposure, as the lamps are
  * (`sky/glow`), so it shows the same yellow on screen at any hour, not one brightened 4× at night.
  */
 const xrayMaterial = new ShaderMaterial({
   uniforms: { uColor: { value: new Color(PALETTE.signYellow) }, uExposure: SKY_UNIFORMS.uExposure },
-  vertexShader:
-    "void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  vertexShader: `void main() { vec4 at = modelViewMatrix * vec4(position, 1.0); at.z += ${XRAY_NEARER.toFixed(1)}; gl_Position = projectionMatrix * at; }`,
   fragmentShader:
     "uniform vec3 uColor; uniform float uExposure; void main() { gl_FragColor = vec4(uColor / uExposure, 1.0); }",
   depthFunc: GreaterDepth,

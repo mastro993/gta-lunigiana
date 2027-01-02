@@ -15,6 +15,7 @@ import {
   PAVED_MARK,
   REFLECTIONS_GLSL,
 } from "../reflections.ts"
+import { BASE_ALPHA } from "../see-through.ts"
 import { Precipitation } from "../sky/precipitation.ts"
 import { WATER_FRAGMENT } from "../sky/water-shader.ts"
 import { Smoke } from "../smoke.ts"
@@ -666,8 +667,8 @@ test("a wet road's mirror share is told from the water's, and stays so under wha
     const water = over(a, 1 - MIRROR)
     assert.ok(Math.abs(mirrorShare(water) - MIRROR * (1 - a)) < 1e-9, `${a} over the water`)
     assert.ok(!splashes(water))
-    // Dry ground, an actor (2) and the ground cover.
-    for (const alpha of [1, 2, COVER_ALPHA])
+    // Dry ground, an actor (2), a cut house's base and the ground cover.
+    for (const alpha of [1, 2, BASE_ALPHA, COVER_ALPHA])
       assert.equal(mirrorShare(over(a, alpha)), 0, `${a}, ${alpha}`)
   }
 })

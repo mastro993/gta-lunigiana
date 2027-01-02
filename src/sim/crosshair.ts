@@ -149,7 +149,7 @@ export const crosshairAt = (
 
   const { up } = axesAt(aim.yaw),
     pointer = { x: me.x + aim.x, y: me.y + aim.y },
-    // With a hill between the camera and the player the see-through circle shows the ground round them, which is at their level.
+    // With a hill between the camera and the player the see-through cut, or the earth section in a tunnel, shows the ground round them, which is at their level.
     hidden = Vec2.distance(drawnAt(me, z, up), me) > HIDDEN,
     shown = hidden ? pointer : drawnAt(pointer, z, up)
   let under: Crosshair | undefined

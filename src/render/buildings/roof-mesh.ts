@@ -12,14 +12,29 @@ import { type Roof, riseAt, TUCK, type Wing } from "./roofs.ts"
 import type { Corner3 } from "./skeleton-roof.ts"
 
 const UP = [0, 1, 0] as const
-type Point = readonly [number, number, number]
+/** A point in three space. */
+export type Point = readonly [number, number, number]
 
 /** The triangle a-b-c, its front up; a sliver that covers no ground is left out. */
-const upward = (tris: Triangles, a: Point, b: Point, c: Point, hex: number): void => {
+export const upward = (tris: Triangles, a: Point, b: Point, c: Point, hex: number): void => {
   const up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2])
   if (Math.abs(up) < 1e-3) return
   if (up > 0) tris.tri(...a, ...b, ...c, hex)
   else tris.tri(...a, ...c, ...b, hex)
+}
+
+/** The footprint of `b`, its holes left out, cut into triangles between its corners (map frame). */
+export const footprintOf = (b: Building): Array<readonly [Vector2, Vector2, Vector2]> => {
+  const rings = [b.outer, ...(b.holes ?? [])].map((ring) => {
+      const points: Array<Vector2> = []
+      for (let k = 0; k < ring.length; k += 2) points.push(new Vector2(ring[k], ring[k + 1]))
+      return points
+    }),
+    [outer, ...holes] = rings as [Array<Vector2>, ...Array<Array<Vector2>>],
+    corners = rings.flat()
+  return ShapeUtils.triangulateShape(outer, holes).map(
+    ([i, j, k]) => [corners[i!]!, corners[j!]!, corners[k!]!] as const,
+  )
 }
 
 /** The footprint of `b` as triangles looking up, each corner at render y `h(x, y)`. */
@@ -29,15 +44,8 @@ const overFootprint = (
   h: (x: number, y: number) => number,
   hex: number,
 ): void => {
-  const rings = [b.outer, ...(b.holes ?? [])].map((ring) => {
-      const points: Array<Vector2> = []
-      for (let k = 0; k < ring.length; k += 2) points.push(new Vector2(ring[k], ring[k + 1]))
-      return points
-    }),
-    [outer, ...holes] = rings as [Array<Vector2>, ...Array<Array<Vector2>>],
-    corners = rings.flat().map(({ x, y }): Point => [x, h(x, y), -y])
-  for (const [i, j, k] of ShapeUtils.triangulateShape(outer, holes))
-    upward(tris, corners[i!]!, corners[j!]!, corners[k!]!, hex)
+  const point = ({ x, y }: Vector2): Point => [x, h(x, y), -y]
+  for (const [p, q, r] of footprintOf(b)) upward(tris, point(p), point(q), point(r), hex)
 }
 
 /** The flat polygon `facet` as triangles looking up, its eaves at render y `eave`. */

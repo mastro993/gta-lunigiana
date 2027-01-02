@@ -1,7 +1,7 @@
 /**
  * The railway's static parts, drawn chunk by chunk like the roads: every `MAP.rail` piece (the
- * lines' running track, loops and sidings; a tunnel's only as far in from its mouths as a portal's
- * open mouth shows it) and the lines' run-outs over the drawn run past their terminals
+ * lines' running track, loops and sidings; a tunnel's too, with its walls, which the hill hides until
+ * the earth section opens over a train in it) and the lines' run-outs over the drawn run past their terminals
  * (render/drawn-runs), the fixed parts of each level crossing, and the tunnel portals
  * (render/portals). Drawn widths are reading widths, not real ones, chosen at 5 texels/m, the zoom
  * a driven train lived at when the picture was 270 texels tall (10 at 540: render-rail.md): there a
@@ -19,6 +19,7 @@
 import { DECK_BALLAST, MAP, RAIL_LIFT } from "../sim/map/index.ts"
 import type { Supports } from "../sim/map/supports.ts"
 import { CROSSINGS } from "../sim/rail/crossings.ts"
+import { railBorePiece } from "./bores.ts"
 import { bufferPieces } from "./buffers.ts"
 import { BARRIER, ROAD_LIGHT } from "./crossings.ts"
 import { drawnTrack } from "./drawn-runs.ts"
@@ -26,8 +27,7 @@ import { type Box, emptySink, type Piece, type Sink, type Triangles } from "./ge
 import { atGradeY, surfaceY, terrainY, yOf } from "./ground.ts"
 import { deck } from "./lines.ts"
 import { CODE, made } from "./material-code.ts"
-import { railMouths } from "./mouths/index.ts"
-import { THICK, THROAT } from "./mouths/shapes.ts"
+import { leftOf, mitre } from "./mitre.ts"
 import { PALETTE } from "./palette.ts"
 import { portalPieces } from "./portals.ts"
 import { railDeckRailings } from "./railings.ts"
@@ -65,25 +65,6 @@ const PLATE = { rim: 0.05, depth: 0.02, hood: 0.18, pole: 0.04 } as const
 const CABINET = { along: 0.45, across: 0.25, high: 1.5, off: 1.3, back: 1.8 } as const
 /** A three-space point. */
 type Point3 = readonly [number, number, number]
-
-/** The left unit normal of segment k of a flat polyline. */
-const leftOf = (pts: ReadonlyArray<number>, k: number): readonly [number, number] => {
-  const dx = pts[2 * k + 2]! - pts[2 * k]!,
-    dy = pts[2 * k + 3]! - pts[2 * k + 1]!,
-    l = Math.hypot(dx, dy) || 1
-  return [-dy / l, dx / l]
-}
-
-/** The mitred left normal at vertex k of a polyline of `n` vertices, scaled so a strip keeps its width round a bend. */
-const mitre = (pts: ReadonlyArray<number>, n: number, k: number): readonly [number, number] => {
-  const a = leftOf(pts, Math.max(0, k - 1)),
-    b = leftOf(pts, Math.min(n - 2, k))
-  const mx = a[0] + b[0],
-    my = a[1] + b[1],
-    ml = Math.hypot(mx, my) || 1
-  const scale = 1 / ml / Math.max((mx * b[0] + my * b[1]) / ml, 0.5)
-  return [mx * scale, my * scale]
-}
 
 /** The bed's cross-section at (x, y) on profile z with left normal n: its top's edges and its shoulders' feet, left then right. */
 const section = (x: number, y: number, z: number, [nx, ny]: readonly [number, number]) => {
@@ -152,52 +133,6 @@ const bed = (line: Line): Piece => ({
 })
 
 /**
- * How far into a tunnel from its mouth its track is drawn, m: as far as a portal's throat can run
- * past its face wall (render/mouths), where the open mouth shows it; past the throat's end the
- * dark there and the hill hide it.
- */
-const INTO_MOUTH = THICK + THROAT.longest
-
-/** Line `line`'s first `reach` m from its start. */
-const headOf = ({ pts, z }: Line, reach: number): Line => {
-  const head = [pts[0]!, pts[1]!],
-    profile = [z[0]!]
-  let left = reach
-  for (let k = 0; k + 1 < z.length && left > 0; k++) {
-    const dx = pts[2 * k + 2]! - pts[2 * k]!,
-      dy = pts[2 * k + 3]! - pts[2 * k + 1]!,
-      length = Math.hypot(dx, dy),
-      t = Math.min(1, left / (length || 1))
-    head.push(pts[2 * k]! + dx * t, pts[2 * k + 1]! + dy * t)
-    profile.push(z[k]! + (z[k + 1]! - z[k]!) * t)
-    left -= length
-  }
-  return { pts: head, z: profile }
-}
-
-/** Line `line` run the other way. */
-const reversed = ({ pts, z }: Line): Line => ({
-  pts: pts.map((_, i) => pts[pts.length - 2 - i + 2 * (i % 2)]!),
-  z: z.toReversed(),
-})
-
-/**
- * The stretches of tunnel piece `line` its portals' open mouths show: INTO_MOUTH m in from each of
- * its ends that is a mouth (`mouths`, by its vertex), at most half its length where both are.
- */
-const inMouths = (line: Line, mouths: ReadonlySet<string>): Array<Line> => {
-  const n = line.z.length,
-    ends = [line, reversed(line)].filter(({ pts }) => mouths.has(`${pts[0]},${pts[1]}`))
-  let length = 0
-  for (let k = 0; k + 1 < n; k++)
-    length += Math.hypot(
-      line.pts[2 * k + 2]! - line.pts[2 * k]!,
-      line.pts[2 * k + 3]! - line.pts[2 * k + 1]!,
-    )
-  return ends.map((end) => headOf(end, Math.min(INTO_MOUTH, length / ends.length)))
-}
-
-/**
  * The track laid along `line`, its sleepers `sleepers`: the bed (a deck on a bridge), sleepers and
  * rails, at grade over the terrain, on a bridge or in a tunnel on the line's profile.
  */
@@ -245,18 +180,17 @@ const laid = (line: Line, on: "grade" | "bridge" | "tunnel", sleepers: number): 
 
 /**
  * Every rail piece's track and the lines' drawn runs past their terminals (`drawnTrack`), wooden
- * sleepers on a siding (`laid`); a tunnel's only where its portals' open mouths show it (`inMouths`).
+ * sleepers on a siding (`laid`), and a tunnel's walls (render/bores).
  */
-const track = (): Array<Piece> => {
-  const mouths = new Set(railMouths().map(({ x, y }) => `${x},${y}`))
-  return drawnTrack().flatMap((rail) => {
+const track = (): Array<Piece> =>
+  drawnTrack().flatMap((rail) => {
     const line = { pts: rail.pts, z: rail.z, supports: rail.supports },
-      sleepers = rail.kind === "siding" ? PALETTE.woodBrown : PALETTE.sleeperConcrete
-    if (rail.tunnel === true)
-      return inMouths(line, mouths).flatMap((stretch) => laid(stretch, "tunnel", sleepers))
-    return laid(line, rail.bridge === true ? "bridge" : "grade", sleepers)
+      on = rail.tunnel === true ? "tunnel" : rail.bridge === true ? "bridge" : "grade"
+    return [
+      ...laid(line, on, rail.kind === "siding" ? PALETTE.woodBrown : PALETTE.sleeperConcrete),
+      ...(on === "tunnel" ? [railBorePiece(line)] : []),
+    ]
   })
-}
 
 /** A flat quad over the road from (ax, ay) to (bx, by), `width` m across, `offset` left, `over` m over `surface`. */
 const overRoad = (

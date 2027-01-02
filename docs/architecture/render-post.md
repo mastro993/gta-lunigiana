@@ -229,8 +229,7 @@ fades toward the sky's colour (the hemisphere's sky light / π, as a white face 
 optical depth of 0.001 per metre past the plane. At the game's zoom a frame spans 30–54 m, so
 only ground behind a crest lies far past the plane: the wood 500 m behind one takes 0.39 of the
 sky's colour, ground 1 km behind 0.63, and a town's frame changes by under 5%. Texels with
-nothing drawn keep the clear colour, and the see-through cut's rock is hazed as deep as the
-circle's centre ([See-through cut](render-cut.md)).
+nothing drawn keep the clear colour.
 
 ### Exposure
 

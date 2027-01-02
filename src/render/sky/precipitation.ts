@@ -24,6 +24,7 @@ import {
 
 import { DRAW_ORDER } from "../order.ts"
 import { PALETTE } from "../palette.ts"
+import { SECTION_GLSL, SECTION_UNIFORMS } from "../underground/section.ts"
 import type { SkyFrame } from "./frame.ts"
 import { stream } from "./random.ts"
 import { phaseLocked, TIME_WRAP } from "./uniforms.ts"
@@ -122,6 +123,8 @@ const PLACE = /* glsl */ `
   uniform vec3 uUp;
   uniform float uTexel;
   varying float vShade;
+  varying float vUnder;
+  ${SECTION_GLSL}
   vec2 wrapped() {
     int layer = int(min(position.z * 3.0, 2.0));
     vec2 p = position.xy * uBox + uScroll[layer];
@@ -129,7 +132,11 @@ const PLACE = /* glsl */ `
   }
   vec4 project(vec2 local) {
     vec2 plane = (floor((uFocus + local) / uTexel) + 0.25) * uTexel - uFocus;
-    return projectionMatrix * viewMatrix * vec4(uCentre + uRight * plane.x + uUp * plane.y, 1.0);
+    vec3 at = uCentre + uRight * plane.x + uUp * plane.y;
+    // None falls where the ground it would meet on the screen is under the hill.
+    vec3 back = cross(uRight, uUp);
+    vUnder = inSection() && sectionAt((at - back * ((at.y - sectionAt(uCentre.xz).z) / back.y)).xz).x > uSectionOpen.x ? 1.0 : 0.0;
+    return projectionMatrix * viewMatrix * vec4(at, 1.0);
   }
 `
 
@@ -137,7 +144,9 @@ const FRAGMENT = /* glsl */ `
   uniform vec3 uColor;
   uniform float uAlpha;
   varying float vShade;
+  varying float vUnder;
   void main() {
+    if (vUnder > 0.5) discard;
     gl_FragColor = vec4(uColor * vShade, uAlpha);
   }
 `
@@ -162,6 +171,7 @@ export class Precipitation {
     uRight: { value: new Vector3() },
     uUp: { value: new Vector3() },
     uTexel: { value: 0.125 },
+    ...SECTION_UNIFORMS,
   }
   private readonly velocity = new Vector2()
   private readonly layer = new Vector2()

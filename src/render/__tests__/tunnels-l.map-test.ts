@@ -32,7 +32,8 @@ test(
       // under the at-grade carriageways (issue #211) lowers the hill over a bore where such a road
       // runs over it: 643. The railway's bends laid as curves move the ground over its bores: 640.
       // So do the roads': 636.
-      walls: 636,
+      // The walls rise to ROOF over the road, meet at the mitre of each bend and are cut where the floor goes level (bores.ts): 671.
+      walls: 671,
       mouths: 12,
       portals: 3,
       heads: 0,

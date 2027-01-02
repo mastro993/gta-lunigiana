@@ -5,8 +5,8 @@
  * water reflections on, a pass writes the blocks of depth their march steps over (`reflections.ts`).
  * The post pass runs once per texel into a texel-sized 32-bit float target: it mirrors the scene in the water
  * where its switch is on (`reflections.ts`), draws depth-edge outlines, the edge highlights and ambient
- * occlusion its switches turn on (`depth-effects.ts`) and the rain splashes (`splashes.ts`), paints the
- * hill's rock where the see-through cut leaves nothing drawn (`see-through.ts`), and lays the sky's
+ * occlusion its switches turn on (`depth-effects.ts`) and the rain splashes (`splashes.ts`), lays the ghosts of
+ * what hides the player over the world behind them (`ghosts.ts`), and lays the sky's
  * fog, haze, exposure and night grade over them (`sky/post.ts`). With its switch on,
  * the bloom's passes gather the light past full brightness at ½ and blur it at ¼ (`bloom.ts`). The
  * present pass upscales the post pass's output by an integer factor with a sub-texel scroll offset,
@@ -30,6 +30,7 @@ import {
   Vector2,
   Vector3,
   WebGLRenderTarget,
+  type Camera,
   type Scene,
   type WebGLRenderer,
 } from "three"
@@ -46,6 +47,7 @@ import {
   spreadBloom,
 } from "./bloom.ts"
 import { DEPTH_GLSL, depthReach, makeDepthEffects } from "./depth-effects.ts"
+import { GHOST_GLSL } from "./ghosts.ts"
 import {
   BLOCKS_FRAGMENT,
   blocksSize,
@@ -53,9 +55,10 @@ import {
   mirrorReach,
   REFLECTIONS_GLSL,
 } from "./reflections.ts"
-import { CUT_ROCK_GLSL, CUT_UNIFORMS } from "./see-through.ts"
+import { CUT_UNIFORMS, GHOST_LAYER } from "./see-through.ts"
 import { DETAIL_UNIFORMS } from "./sky/detail.ts"
 import { LIMIT_GLSL, makePost, POST_GLSL } from "./sky/post.ts"
+import { glslFloat as num } from "./sky/uniforms.ts"
 import { makeSplashes, SPLASHES_GLSL } from "./splashes.ts"
 
 /** Metres from the focus to the camera along the view axis. */
@@ -105,7 +108,7 @@ export const viewAxes = (
  */
 export const COVER_ALPHA = 16
 
-/** Once per texel (the target is texel-sized, so `gl_FragCoord` is the texel): the water's mirror, outlines (not on the ground cover's texels, `COVER_ALPHA`), the depth effects, the rain splashes and the hill's rock in the see-through cut, then the atmosphere, linear and unlimited. */
+/** Once per texel (the target is texel-sized, so `gl_FragCoord` is the texel): the water's mirror, outlines (not on the ground cover's texels, `COVER_ALPHA`), the depth effects, the rain splashes, the see-through cut's ghosts over them, then the atmosphere, linear and unlimited. */
 const POST_FRAGMENT = /* glsl */ `
   uniform sampler2D tColor;
   uniform sampler2D tDepth;
@@ -120,25 +123,18 @@ const POST_FRAGMENT = /* glsl */ `
   ${DEPTH_GLSL}
   ${REFLECTIONS_GLSL}
   ${SPLASHES_GLSL}
-  ${CUT_ROCK_GLSL}
+  ${GHOST_GLSL}
 
   void main() {
     vec2 t = floor(gl_FragCoord.xy);
     vec4 c = texture2D(tColor, (t + 0.5) / uRtSize);
     c.rgb = waterReflection(c, t);
     float d = depthAt(t);
-    float deeper = max(
-      max(depthAt(t + vec2(1.0, 0.0)), depthAt(t - vec2(1.0, 0.0))),
-      max(depthAt(t + vec2(0.0, 1.0)), depthAt(t - vec2(0.0, 1.0)))) - d;
+    float deeper = deeperAround(t, d);
     if (deeper > uOutlineMetres && c.a < 2.5) c.rgb *= uOutlineDarken;
     c.rgb = depthEffects(c.rgb, t, deeper > uOutlineMetres);
     c.rgb = rainSplashes(c, t, d, deeper > uOutlineMetres);
-    // The hill's rock where the see-through cut leaves nothing drawn, as deep as the cut's centre in the fog:
-    // shifted from the clear colour, so the smoke and the beams blended over it stay.
-    if (cutRock(t, d)) {
-      c.rgb = max(c.rgb + uCutRock, 0.0);
-      d = dot(uCamPos - uCutCentre, uBack) - ${NEAR.toFixed(1)};
-    }
+    ghostOver(c, t, d, dot(uCamPos - uCutCentre, uBack) - ${num(NEAR)});
     // After the outlines, the depth effects and the splashes, so they fade into the fog with what they mark.
     c.rgb = atmosphere(c.rgb, t, d);
     gl_FragColor = c;
@@ -241,6 +237,8 @@ export class PixelView {
    * render to 32-bit floats.
    */
   private readonly graded: WebGLRenderTarget
+  /** What the see-through cut takes, drawn apart, its alpha how far it is gone (`render/ghosts`). */
+  private readonly ghost: WebGLRenderTarget
   /** Whether the browser renders to 32-bit float targets. */
   private readonly floats: boolean
   /**
@@ -292,6 +290,11 @@ export class PixelView {
       type: HalfFloatType,
       depthTexture: new DepthTexture(1, 1),
     })
+    this.ghost = new WebGLRenderTarget(1, 1, {
+      ...texels,
+      type: HalfFloatType,
+      depthTexture: new DepthTexture(1, 1),
+    })
     this.graded = new WebGLRenderTarget(1, 1, {
       ...texels,
       type: this.floats ? FloatType : HalfFloatType,
@@ -333,7 +336,10 @@ export class PixelView {
         tBlocks: { value: this.blocks.texture },
         ...this.splashes,
         uCutCentre: CUT_UNIFORMS.uCutCentre,
-        uCutRadius: CUT_UNIFORMS.uCutRadius,
+        uCutOn: CUT_UNIFORMS.uCutOn,
+        uCutReach: CUT_UNIFORMS.uCutReach,
+        tGhost: { value: this.ghost.texture },
+        tGhostDepth: { value: this.ghost.depthTexture },
       },
       POST_FRAGMENT,
     )
@@ -410,6 +416,7 @@ export class PixelView {
     this.rtSize.set(this.view.x + 2 * this.margin, this.view.y + 2 * this.margin)
     this.target.setSize(this.rtSize.x, this.rtSize.y)
     this.graded.setSize(this.rtSize.x, this.rtSize.y)
+    this.ghost.setSize(this.rtSize.x, this.rtSize.y)
     const blocks = blocksSize(this.rtSize)
     this.blocks.setSize(blocks.x, blocks.y)
     const { half, quarter } = bloomSizes(this.rtSize)
@@ -501,11 +508,26 @@ export class PixelView {
     post.uTexel.value = texel
     this.renderer.setRenderTarget(this.target)
     this.renderer.render(scene, cam)
+    if (CUT_UNIFORMS.uCutOn.value) this.drawGhosts(scene, cam)
     if (this.reflections.uWaterReflections.value) this.drawBlocks()
     this.renderer.setRenderTarget(this.graded)
     this.postPass.render(this.renderer)
     if (this.bloom.uBloom.value) this.drawBloom()
     this.renderer.setRenderTarget(null)
     this.presentPass.render(this.renderer)
+  }
+
+  /** Draws what the see-through cut takes, alone, over the shadows the world's pass has made. */
+  private drawGhosts(scene: Scene, camera: Camera): void {
+    const shadows = this.renderer.shadowMap,
+      updates = shadows.autoUpdate
+    shadows.autoUpdate = false
+    camera.layers.set(GHOST_LAYER)
+    CUT_UNIFORMS.uCutGhosts.value = true
+    this.renderer.setRenderTarget(this.ghost)
+    this.renderer.render(scene, camera)
+    CUT_UNIFORMS.uCutGhosts.value = false
+    camera.layers.set(0)
+    shadows.autoUpdate = updates
   }
 }
