@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { type TestContext, test } from "node:test"
 
-import { GUN_KEYS } from "../../../sim/guns.ts"
+import { type Gun, GUN_KEYS } from "../../../sim/guns.ts"
 import { dbToGain } from "../../acoustics.ts"
 import { GUN_TAKES } from "../../samples/takes.ts"
 import { seeded } from "../../speech/testing.ts"
@@ -11,7 +11,7 @@ import { stubs } from "./stand-in.ts"
 
 test("each gun ships its takes as mono 48 kHz Opus in Ogg", () => {
   for (const [gun, urls] of Object.entries(GUN_TAKES)) {
-    assert.equal(urls.length, TAKES, gun)
+    assert.equal(urls.length, TAKES[gun as Gun], gun)
     for (const url of urls) {
       const file = readFileSync(new URL(url)),
         head = file.indexOf("OpusHead")
@@ -52,8 +52,30 @@ test("the same draws pick the same shots; pitch and level stay close to the take
   }
   const shots = draw()
   assert.deepEqual(draw(), shots)
-  assert.ok(shots.every((s) => Math.abs(s.pitch - 1) <= 0.03 && Math.abs(s.db) <= 1.5))
-  assert.equal(new Set(shots.map((s) => s.take)).size, TAKES)
+  assert.ok(
+    shots.every((s) => Math.abs(s.pitch - 1) <= 0.03 && Math.abs(s.db) <= 1.5 && s.tilt === 0),
+  )
+  assert.equal(new Set(shots.map((s) => s.take)).size, TAKES.motosega42)
+})
+
+test("a gun with one take plays it every round, no two rounds running alike, each inside its limits", () => {
+  const pick = makeGunshots(),
+    random = seeded(7),
+    shots = Array.from({ length: 2000 }, () => pick("kalinka47", random))
+  assert.ok(shots.every((s) => s.take === 0))
+  for (const [what, off, most] of [
+    ["pitch", (s: (typeof shots)[number]) => s.pitch - 1, 0.01],
+    ["level", (s: (typeof shots)[number]) => s.db, 0.7],
+    ["tilt", (s: (typeof shots)[number]) => s.tilt, 1.5],
+  ] as const) {
+    const values = shots.map(off)
+    assert.ok(Math.max(...values.map(Math.abs)) <= most, `${what} past ${most}`)
+    assert.ok(Math.max(...values) > 0.9 * most && Math.min(...values) < -0.9 * most, what)
+    assert.ok(
+      values.every((value, i) => i === 0 || value !== values[i - 1]),
+      `${what} twice running`,
+    )
+  }
 })
 
 /** A gunshot synth on the Web Audio stand-in, each url's decoded take its own buffer, as loud as its place in the alphabet. */
@@ -78,7 +100,7 @@ const loaded = (t: TestContext, takes: GunTakes) => {
 test("a shot before the takes have loaded is silent; after, it plays its take, at its pitch and level, when asked", async (t) => {
   const urls = ["a", "b", "c", "d"]
   const { io, ctx, sources, nodes, fed, buffers, shot } = loaded(t, { basco92: urls }),
-    sound = { kind: "gunshot", gun: "basco92", take: 2, pitch: 1.02, db: -1.2 } as const,
+    sound = { kind: "gunshot", gun: "basco92", take: 2, pitch: 1.02, db: -1.2, tilt: 0 } as const,
     before = sources.length
   assert.equal(shot.play(io, sound, 5), 5)
   assert.equal(sources.length, before)
@@ -103,7 +125,7 @@ test("a gun whose files fail to load is silent, and the others still sound; a gu
   const { io, ctx, shot } = loaded(t, { basco92: ["a"], motosega42: ["gone"] })
   await shot.prepare!(ctx, io.kit)
   const of = (gun: "basco92" | "schietti12" | "motosega42") =>
-    shot.play(io, { kind: "gunshot", gun, take: 0, pitch: 1, db: 0 }, 5)
+    shot.play(io, { kind: "gunshot", gun, take: 0, pitch: 1, db: 0, tilt: 0 }, 5)
   assert.ok(of("basco92") > 5)
   assert.equal(of("motosega42"), 5)
   assert.equal(of("schietti12"), 5)
@@ -112,4 +134,20 @@ test("a gun whose files fail to load is silent, and the others still sound; a gu
 
 test("every gun of the game has its takes, which the game loads", () => {
   assert.deepEqual(Object.keys(GUN_TAKES).toSorted(), [...GUN_KEYS].toSorted())
+})
+
+test("a round's tilt is a high shelf round 1.5 kHz before its level; a flat one has none", async (t) => {
+  const { io, ctx, sources, fed, shot } = loaded(t, { kalinka47: ["a"] })
+  await shot.prepare!(ctx, io.kit)
+  const round = { kind: "gunshot", gun: "kalinka47", take: 0, pitch: 1, db: 0 } as const
+  shot.play(io, { ...round, tilt: -1.2 }, 5)
+  const [shelf] = fed(sources.at(-1)!) as unknown as ReadonlyArray<{
+    readonly options: Record<string, unknown>
+  }>
+  assert.deepEqual(shelf!.options, { type: "highshelf", frequency: 1500, gain: -1.2 })
+  shot.play(io, { ...round, tilt: 0 }, 5)
+  const [level] = fed(sources.at(-1)!) as unknown as ReadonlyArray<{
+    readonly options: Record<string, unknown>
+  }>
+  assert.equal(level!.options["type"], undefined)
 })

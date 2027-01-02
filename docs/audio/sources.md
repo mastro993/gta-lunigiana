@@ -54,7 +54,7 @@ Sánchez 2025 (the air and wind it sings in, Madrid).
 
 ## Gunshots
 
-The twelve takes in `src/audio/samples/` are ElevenLabs sound effects (model
+The takes in `src/audio/samples/` are ElevenLabs sound effects (model
 `eleven_text_to_sound_v3`, made on 2027-01-02 on a paid plan), then trimmed, mixed to mono and
 levelled, and encoded as Opus in Ogg, mono, 48 kHz, 96 kbps (`ffmpeg -c:a libopus -b:a 96k`).
 Their prompts:
@@ -62,6 +62,10 @@ Their prompts:
 | Takes | Prompt |
 |---|---|
 | `basco92-1` to `-4` | "Single 9mm pistol gunshot, sharp dry crack, light metallic slide clack, close-mic, outdoors, no echo" |
+| `pitone-1`, `-3`, `-4` | "Single .357 magnum revolver gunshot, loud sharp bark with a full low punch, no slide, close-mic, outdoors, no echo" |
+| `dragone-1`, `-2`, `-4` | "Single semi-automatic marksman rifle shot, 7.62x54mm, piercing whip-like crack with a crisp bolt snap, close-mic, outdoors, no echo" |
+| `barile50-1` to `-4` | "Single .50 caliber anti-materiel rifle shot, enormous concussive boom with a hard crack and deep chest thump, close-mic, outdoors, no echo" |
+| `razzo7-1` to `-4` | "Shoulder rocket launcher firing once, hollow tube thump then a fierce whoosh of the rocket leaving, no explosion, close-mic, outdoors, no echo" |
 | `schietti12-1` to `-4` | "Single 12-gauge shotgun blast, deep heavy boom with a wide low thump, heavy bolt clunk, close-mic, outdoors, no echo" |
 | `motosega42-1` to `-4` | "Single heavy machine gun shot, 7.62mm, hard punchy crack with a short low thud and belt rattle, close-mic, outdoors, no echo" |
 

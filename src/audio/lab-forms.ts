@@ -211,7 +211,7 @@ export const soundOf = (form: Form): OneShot =>
       ? speechOf(form)
       : form.kind === "gunshot"
         ? // The readout's, read every frame: only a shot played draws from the picker (`drawn`).
-          { kind: "gunshot", gun: form.gun, take: 0, pitch: 1, db: 0 }
+          { kind: "gunshot", gun: form.gun, take: 0, pitch: 1, db: 0, tilt: 0 }
         : form
 /** `sound` as it is played: a gunshot with the take, pitch and level the game would draw for its next shot. */
 export const drawn = (sound: OneShot): OneShot =>
