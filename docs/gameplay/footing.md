@@ -52,6 +52,19 @@ what people and animals run from ([Reactions](people.md#reactions), [Animals](an
   the ground at the terrain's level, moved by the tunnels' rule only under a deck at (−13478, −5327)
   by Sarzana, and by the decks' at 31 drive segments for 24 at x −19613…−13410; on Cesena, the L and
   the coast nothing.
+- **Up off a deck or out of a tunnel.** Within `HALO` of a road at grade's end on a deck or in a
+  tunnel, a body going up it stays on it (`leadsOff` in `ground-buckets.ts`): where it stands within
+  `ON_DECK` of the body's last level and higher than the deck or the tunnel's floor there, it wins
+  over them. And where the terrain stands `ON_DECK` or more over the body and the road's own profile
+  does not, the body keeps to the profile, under the hill, until it comes out of it. The 4 m grid
+  holds no cut as narrow as the steps out of an underpass beside a street or a track, so the hill
+  stands up to 5 m over the foot of such steps, and the tunnel's floor, which reaches past their
+  foot, kept a walker on its level. Walking every road at grade off a deck's end or out of a tunnel,
+  and back, 39 walks of Lunigiana's and 18 of Cesena's ended over 1 m under their way, and 192 and
+  68 stepped more than 0.6 m up or down in 10 cm; now 9 and 1, and 104 and 21 (2027-01-02).
+  `approach-walks.map-test.ts` holds them, and names the ways left ([their
+  data](../map/limits-accepted.md#cesenas-checks-and-the-deck-end-checks-list-the-failures-their-data-leaves)).
+  Going down such steps from the hill, a body stays on the hill, over the tunnel.
 - **At a fork and at a widening.** Where several decks are within `ON_DECK` of the level a body
   was on (one viaduct forking in two, the joint of two spans), their surfaces blend, each weighted
   by the square of how far inside its reach the body stands, as a share of that reach, and by how

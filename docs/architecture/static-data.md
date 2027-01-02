@@ -229,7 +229,9 @@ walk, sorts it first:
   reaches behind the joint no farther than the narrower one, `behind`, so a widening starts at its
   joint; in front of a tunnel's mouth or a deck's end a road at grade over the approach's last
   straight with no junction with it is another level, and a caller keeps the surface nearer its
-  level, `approachUnder`; all in `src/sim/map/ground-buckets.ts`, which builds the road segments the
+  level, `approachUnder`; a road at grade leading off a deck or out of a tunnel holds a caller going
+  up it, over their level and under a hill the grid did not cut it into, `leadsOff`, [Up off a deck
+  or out of a tunnel](../gameplay/footing.md#on-decks-and-in-tunnels); all in `src/sim/map/ground-buckets.ts`, which builds the road segments the
   model reads),
   and bridge decks
   and tunnels kept to the level nearest the caller's previous height (a wheel on a deck or in a

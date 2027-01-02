@@ -18,6 +18,7 @@ import {
   type GroundRoad,
   groundBuckets,
   approachUnder,
+  leadsOff,
   type RoadBuckets,
   pastMouth,
   wallsOf,
@@ -221,21 +222,37 @@ export const groundModel = (data: GroundData) => {
     const terrain = terrainZ(x, y)
     let best = Math.max(terrain, platformTop(x, y) ?? terrain),
       sum = 0,
-      weights = 0
+      weights = 0,
+      // Of the roads leading off a deck or out of a bore there: whether one is in that blend, and the blend of those `near` is on under the hill.
+      leading = false,
+      sunkSum = 0,
+      sunkWeights = 0
     for (const s of segments) {
       if (s.lifted) continue
       const { d2, t } = segDist2(x, y, s.ax, s.ay, s.bx, s.by)
       if (d2 > s.half * s.half || behind(s, x, y) || underCut(s, x, y, segments)) continue
-      const h = roadZ(s.za + (s.zb - s.za) * t, x, y, s.lift, false)
+      const z = s.za + (s.zb - s.za) * t,
+        h = roadZ(z, x, y, s.lift, false),
+        depth = s.half - Math.sqrt(d2),
+        weight = depth * depth + 1e-9
+      const leads = near !== undefined && leadsOff(s, x, y)
+      if (leads) {
+        const own = z + s.lift,
+          off = Math.abs(own - near)
+        if (h - near >= ON_DECK && off < ON_DECK) {
+          sunkSum += weight * (ON_DECK - off) * own
+          sunkWeights += weight * (ON_DECK - off)
+          continue
+        }
+      }
       const under = near === undefined ? undefined : approachUnder(s, x, y)
       if (under !== undefined && near !== undefined) {
         const own = roadZ(under.z, x, y, under.lift, false)
         if (Math.abs(own - near) < Math.abs(h - near)) continue
       }
-      const depth = s.half - Math.sqrt(d2),
-        weight = depth * depth + 1e-9
       sum += weight * h
       weights += weight
+      leading ||= leads
     }
     if (weights > 0) best = Math.max(best, sum / weights)
     let score = near === undefined ? -best : Math.abs(best - near),
@@ -272,7 +289,11 @@ export const groundModel = (data: GroundData) => {
       heldSum += weight * h
       heldWeights += weight
     }
-    return held === 0 ? (bored ?? best) : held === 1 ? first : heldSum / heldWeights
+    const sunk = sunkWeights > 0 ? sunkSum / sunkWeights : undefined
+    if (held === 0) return sunk ?? bored ?? best
+    const deck = held === 1 ? first : heldSum / heldWeights,
+      road = sunk ?? (leading ? sum / weights : deck)
+    return road > deck && road - near! < ON_DECK ? road : deck
   }
 
   /**
@@ -289,7 +310,14 @@ export const groundModel = (data: GroundData) => {
    * tunnels compete with that ground for the one nearest `near`, the actor's previous elevation, so it
    * stays on the level it was on; without `near`, the highest wins. A deck within ON_DECK of `near`
    * wins outright: on a ramp over a gully the ground below can be nearer than the climbing deck, and
-   * the actor must not drop onto it. Where several decks or tunnels are within ON_DECK of it (a fork,
+   * the actor must not drop onto it. But a road at grade leading off a deck or out of a road tunnel
+   * (`leadsOff`) holds whoever goes up it: within ON_DECK of `near` and higher than the deck or the
+   * floor there, it wins, where their round ends, or a bore running on through the foot of the steps
+   * out of it, kept a walker on their level while the road climbed away over it; and where the
+   * terrain stands over such a road ON_DECK or more above `near`, and the road's own profile within
+   * ON_DECK of it, the actor stands on that profile, under the hill, till it comes out of it: the 4 m
+   * grid holds no cut as narrow as the steps out of an underpass beside a street or a track, and up
+   * those of Aulla's station (1388757323) a walker ended 5.5 m under them. Where several decks or tunnels are within ON_DECK of it (a fork,
    * the joint of two spans) they blend, each weighted by the square of how far inside its reach the
    * point lies, as a share of that reach, and by how much nearer than ON_DECK it stands, so the actor
    * keeps to the deck it is on, not to the one nearer its last level: at the SS1's fork by Sarzana

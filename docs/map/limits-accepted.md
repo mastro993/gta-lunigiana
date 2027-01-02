@@ -166,6 +166,12 @@ id from the check's list, while any other failure fails the check.
 - **The SS330's ramp 1388645825 at Albiano** climbs 5.8 m in the 12 m between two junctions, 60% over
   its last 8 m, as the link before it keeps to its class's grade ([The
   fit](profiles-chains.md#the-fit); `profiles.map-test.ts`).
+- **Eight approaches whose walker ends up under them or falls off them**
+  (`approach-walks.map-test.ts`). Seven climb or drop 1–6 m within a metre or two of their deck or
+  tunnel, 80–590%: Lunigiana's paths 376997637, 1024278559 (above), 1311862948, 1458092754 and
+  1532960888, and Cesena's path 766535150 and steps 1442543995. Lunigiana's path 1080632727 climbs
+  from 18.6 to 23.1 m inside the A12's carriageway, through its level (19.6 m), so its walker stays
+  on the motorway for 14 m.
 - **Cesena's primary bridge 29714176** is cut by the map's southern bound, so its parapets
   (`parapets.map-test.ts`) are excused there.
 - **Cesena's salt pans and Savio** (`water-areas.map-test.ts`): the coastal salt pans by Cervia (a

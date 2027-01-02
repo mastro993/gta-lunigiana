@@ -65,7 +65,10 @@ interface Hold {
   readonly lift: number
 }
 
-/** Where a road at grade's line ends at a bridge's deck's end or a road tunnel's: the end (x, y) and the line's way out past it (ux, uy). */
+/**
+ * Where a road at grade's line ends at a bridge's deck's end, or at a road tunnel's end or a vertex
+ * it runs on through: the end (x, y) and the line's way out past it (ux, uy).
+ */
 interface Stop {
   readonly x: number
   readonly y: number
@@ -101,9 +104,9 @@ export interface RoadSegment {
   /** Which ends of the segment are its road's own (`a` 1, `b` 2, both 3; else 0). */
   readonly tips: number
   /**
-   * The ends of a road at grade at a bridge's deck's end or a road tunnel's within `half` of this
-   * segment: past one its surface reaches no farther along under a deck or into a bore (`underCut`);
-   * none for most.
+   * The ends of a road at grade on a deck or in a road tunnel (`Stop`) this segment's surface lies
+   * within HALO of: past one it reaches no farther along under a deck or into a bore (`underCut`),
+   * and before it, it leads onto that deck or into that bore (`leadsOff`); none for most.
    */
   readonly stops: ReadonlyArray<Stop>
   /** The joints of a road at grade where it widens within `half` of this segment (`behind`); none for most. */
@@ -199,7 +202,7 @@ export const pastMouth = (s: RoadSegment, x: number, y: number): boolean => {
 /** No joints: a segment's `joints` but near a widening. */
 const NONE: ReadonlyArray<Joint> = []
 
-/** No stops: a segment's `stops` but near a deck's or a road tunnel's end. */
+/** No stops: a segment's `stops` but near its road's end on a deck or in a road tunnel. */
 const UNSTOPPED: ReadonlyArray<Stop> = []
 
 /** No holds: a segment's `holds` but near a tunnel's mouth. */
@@ -293,9 +296,10 @@ export const groundBuckets = (roads: ReadonlyArray<GroundRoad>): RoadBuckets => 
     const mouth: BoreMouth = { x, y, ux: chord[0], uy: chord[1], ex: end[0], ey: end[1] }
     return { mouth, z: road.z[k]! }
   }
-  /** Road at grade `road`'s end `k` (its first vertex or its last) as a `Stop`, if a bridge's deck or a road tunnel (`isBored`) ends there. */
+  /** Road at grade `road`'s end `k` (its first vertex or its last) as a `Stop`, if a bridge's deck or a tunnel ends there, or a road tunnel (`isBored`) runs on through it. */
   const stopAt = (road: GroundRoad, k: number): Stop | undefined => {
-    if (!vertexAt(road.pts, k)!.ends.some((e) => e.road.bridge === true || isBored(e.road)))
+    const { bored, ends } = vertexAt(road.pts, k)!
+    if (!bored && !ends.some((e) => e.road.bridge === true || e.road.tunnel === true))
       return undefined
     const [ux, uy] = away(road, k)
     return { x: road.pts[2 * k]!, y: road.pts[2 * k + 1]!, ux: -ux, uy: -uy }
@@ -417,12 +421,17 @@ export const groundBuckets = (roads: ReadonlyArray<GroundRoad>): RoadBuckets => 
         ay = pts[2 * k + 1]!,
         bx = pts[2 * k + 2]!,
         by = pts[2 * k + 3]!
-      // A joint or a stop within `half` of the segment: its round ends, or its band, may reach past it.
-      const near = <T extends { readonly x: number; readonly y: number }>(
-        j: T | undefined,
-      ): j is T => j !== undefined && segD2(j.x, j.y, ax, ay, bx, by) < half * half
-      const joints = first === undefined && end === undefined ? NONE : [first, end].filter(near),
-        stops = stop0 === undefined && stop1 === undefined ? UNSTOPPED : [stop0, stop1].filter(near)
+      // A joint within `half` of the segment: its round ends, or its band, may reach past it. A stop within HALO of its surface.
+      const within =
+        (reach: number) =>
+        <T extends { readonly x: number; readonly y: number }>(j: T | undefined): j is T =>
+          j !== undefined && segD2(j.x, j.y, ax, ay, bx, by) < reach * reach
+      const joints =
+          first === undefined && end === undefined ? NONE : [first, end].filter(within(half)),
+        stops =
+          stop0 === undefined && stop1 === undefined
+            ? UNSTOPPED
+            : [stop0, stop1].filter(within(HALO + half))
       const s: RoadSegment = {
         ax,
         ay,
@@ -556,8 +565,15 @@ const along = (s: RoadSegment, x: number, y: number, reach: number): boolean => 
 }
 
 /**
- * Whether (x, y) lies past an end of road at grade `s`'s road that meets a bridge's deck's end or a road
- * tunnel's end (`stops`), under a deck's carriageway or inside a bore's walls among `segments` (`along`
+ * Whether road at grade `s` leads onto a deck or into a road tunnel at (x, y): within HALO of its end
+ * there (`stops`), where every tile reading it holds that deck or tunnel.
+ */
+export const leadsOff = (s: RoadSegment, x: number, y: number): boolean =>
+  s.stops.some((e) => (x - e.x) * (x - e.x) + (y - e.y) * (y - e.y) <= HALO * HALO)
+
+/**
+ * Whether (x, y) lies past an end of road at grade `s`'s road on a bridge's deck or in a road
+ * tunnel (`stops`) within `half` of `s`, under a deck's carriageway or inside a bore's walls among `segments` (`along`
  * one of its segments): there its surface stops, and the deck or the floor holds. Its round end
  * reached half its width under the deck and lifted the ground at the terrain's level there to the
  * deck's: the A15's at Aulla up to 8 m over the tracks passing under its decks' ends, which ran into
@@ -573,7 +589,10 @@ export const underCut = (
   y: number,
   segments: ReadonlyArray<RoadSegment>,
 ): boolean => {
-  if (!s.stops.some((e) => (x - e.x) * e.ux + (y - e.y) * e.uy > 0)) return false
+  const past = (e: Stop) =>
+    (x - e.x) * e.ux + (y - e.y) * e.uy > 0 &&
+    segD2(e.x, e.y, s.ax, s.ay, s.bx, s.by) < s.half * s.half
+  if (!s.stops.some(past)) return false
   return segments.some((d) => {
     const walls = wallsOf(d)
     return d.deck ? along(d, x, y, d.half) : walls !== undefined && along(d, x, y, walls)
