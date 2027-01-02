@@ -36,7 +36,7 @@ test("the audition page's tunnel plays a far shot as loud as the game's does in 
     director.hear({ ...frame, listener: { ...frame.listener, z: ears.z } })
     const [game] = director.take("gunshot")
     const { hearing } = heard(
-      { kind: "gunshot", gun: "basco92", take: 0, pitch: 1, db: 0, tilt: 0 },
+      { kind: "gunshot", gun: "basco92", take: 0, pitch: 1, db: 0 },
       { r, side: 0, cabin: undefined, place: "tunnel" },
     )
     const lab = gainToDb(capped("gunshot", hearing.placement).gain),

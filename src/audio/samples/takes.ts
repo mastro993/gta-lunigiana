@@ -1,5 +1,5 @@
 /**
- * The recorded gunshots: the dry takes of each gun, as many as `TAKES` says (mono Opus in Ogg, 48 kHz; docs/audio/sources.md says
+ * The recorded gunshots: four dry takes of each gun (mono Opus in Ogg, 48 kHz; docs/audio/sources.md says
  * where they come from). A module of its own, which `main.ts` imports in a game with guns only, so
  * that the production build holds none of the files.
  *
@@ -17,8 +17,15 @@ export const GUN_TAKES = {
   ],
   pitone: [
     new URL("./pitone-1.opus", import.meta.url).href,
+    new URL("./pitone-2.opus", import.meta.url).href,
     new URL("./pitone-3.opus", import.meta.url).href,
     new URL("./pitone-4.opus", import.meta.url).href,
+  ],
+  basco12: [
+    new URL("./basco12-1.opus", import.meta.url).href,
+    new URL("./basco12-2.opus", import.meta.url).href,
+    new URL("./basco12-3.opus", import.meta.url).href,
+    new URL("./basco12-4.opus", import.meta.url).href,
   ],
   schietti12: [
     new URL("./schietti12-1.opus", import.meta.url).href,
@@ -26,9 +33,16 @@ export const GUN_TAKES = {
     new URL("./schietti12-3.opus", import.meta.url).href,
     new URL("./schietti12-4.opus", import.meta.url).href,
   ],
+  kalinka47: [
+    new URL("./kalinka47-1.opus", import.meta.url).href,
+    new URL("./kalinka47-2.opus", import.meta.url).href,
+    new URL("./kalinka47-3.opus", import.meta.url).href,
+    new URL("./kalinka47-4.opus", import.meta.url).href,
+  ],
   dragone: [
     new URL("./dragone-1.opus", import.meta.url).href,
     new URL("./dragone-2.opus", import.meta.url).href,
+    new URL("./dragone-3.opus", import.meta.url).href,
     new URL("./dragone-4.opus", import.meta.url).href,
   ],
   barile50: [

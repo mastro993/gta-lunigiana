@@ -455,17 +455,13 @@ export type OneShot =
     }
   /** A fence or a hedge giving way to a vehicle that hit it at `speed` m/s. */
   | { readonly kind: "break"; readonly what: "fence" | "hedge"; readonly speed: number }
-  /**
-   * A gun's shot: recorded take `take` of `gun`, played at `pitch` times its rate, `db` off its level and with its highs `tilt` dB
-   * over its lows (`makeGunshots`).
-   */
+  /** A gun's shot: recorded take `take` of `gun`, played at `pitch` times its rate, `db` off its level (`makeGunshots`). */
   | {
       readonly kind: "gunshot"
       readonly gun: Gun
       readonly take: number
       readonly pitch: number
       readonly db: number
-      readonly tilt: number
     }
   /** A burning wreck blowing up; its debris rains down on `surface`. */
   | { readonly kind: "explosion"; readonly surface: Surface }

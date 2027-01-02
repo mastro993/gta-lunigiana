@@ -284,8 +284,8 @@ const SHOT_RENDERS = {
   // Every take of every gun, as recorded (levelled, neither pitched nor turned down).
   gunshot: GUN_KEYS.flatMap((gun) =>
     Array.from(
-      { length: TAKES[gun] },
-      (_, take) => ({ kind: "gunshot", gun, take, pitch: 1, db: 0, tilt: 0 }) as const,
+      { length: TAKES },
+      (_, take) => ({ kind: "gunshot", gun, take, pitch: 1, db: 0 }) as const,
     ),
   ),
   // A Panda into a house wall (a bump to a heavy hit), car–car pairs, each other target, a side hit, a wreck, the laden truck nudging

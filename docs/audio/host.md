@@ -74,9 +74,8 @@ throws mutes only its own kind.
 
 ## Gunshots
 
-A gunshot is the one sound that is not synthesised: dry takes of each gun, three or four, and one of
-the Basco 12 and of the Kalinka 47 (`TAKES`), in `src/audio/samples/`
-([Audio sources](sources.md#gunshots)), which `synth/gunshot.ts` plays. The
+A gunshot is the one sound that is not synthesised: four dry takes a gun, 0.22–1.9 s, in
+`src/audio/samples/` ([Audio sources](sources.md#gunshots)), which `synth/gunshot.ts` plays. The
 speaker fetches and decodes them when it starts, as every shot's `prepare`; a shot before they are
 there is silent, as a late one would be worse than none, and a gun whose files fail to load is
 silent while the others sound. Only a game with guns has them: `main.ts` imports their URLs
@@ -84,10 +83,11 @@ silent while the others sound. Only a game with guns has them: `main.ts` imports
 holds none of the files and downloads none. Distance, travel, echoes and reverb are the director's
 and the mixer's, as for every one-shot: there are no near and far takes.
 
-A gun with several takes never plays the same one twice running, each round at ±3 % of its pitch and
-±1.5 dB of its level. An automatic gun with one take plays it every round, so a burst sounds like one
-gun: ±1 % of its pitch, ±0.7 dB, and its highs up to 1.5 dB over or under its lows, by a high shelf at
-1.5 kHz, drawn from the director's random stream (`makeGunshots`). In headless Chrome
+A gun never plays the same take twice running, each round at ±3 % of its pitch and ±1.5 dB of its
+level, and at ±1.5 % and ±1 dB for the Basco 12 and the Kalinka 47, whose bursts were chosen by ear at
+those (`makeGunshots`).
+
+In headless Chrome
 (2027-01-02, the Basco 92, Schietti 12 and Motosega 42) `decodeAudioData` gave each file its WAV's length, 0.22, 0.75 and 1.3 s at 48 kHz, with
 no silence before the shot (first sample over −26 dBFS within 1 ms).
 
