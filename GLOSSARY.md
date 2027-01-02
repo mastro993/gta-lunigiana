@@ -302,10 +302,6 @@ _Avoid_: Dead-end bridge, spur
 A drivable road's piece at grade no longer than the shortest vehicle (2.9 m) that joins a drivable bridge's end to a drivable tunnel's mouth and meets no other drivable road: the joint of the two, along which the deck's parapets run on to the mouth (`mouth-links.ts`).
 _Avoid_: Stub (a stub deck is a deck no road reaches), approach (a way at grade that meets the ground)
 
-**Bridge railing**:
-The low wall drawn along each side of a bridge's deck (`src/render/railings.ts`), open where a road on the deck's level joins it. What stops a car there is the parapet, the map's wall on the same line.
-_Avoid_: Parapet (the wall), guard rail (a barrier of its own)
-
 **Tunnel floor**:
 The level a tunnel carries, under the terrain.
 
@@ -333,8 +329,8 @@ The line people walk along each way, so far off its middle on either side: a roa
 _Avoid_: Sidewalk, walk lane
 
 **Railing**:
-What stands along either edge of a bridge's deck: for the cars a wall (its parapet), for people something to walk inside of and round, which stops nobody knocked through it.
-_Avoid_: Guardrail, fence
+The low wall drawn along either edge of a bridge's deck (`src/render/railings.ts`), open where a road on the deck's level joins it. Nothing stops at the drawing itself: cars stop at the parapet, the map's wall on the same line, and people walk inside of the parapet and round its end, though one knocked against it goes through.
+_Avoid_: Parapet (the map's wall, open in more places), guardrail, fence
 
 **Ground's climb**:
 The grade of the survey's ground along a road between the points 40 m either side of it, on its smoothed profile, the window cut at a chain's end (`climbOf`): a road's grade limit rises to 1.5 times it where it is steeper than its class's grade, up to the class's relaxed grade, so the road lies on its hillside as the survey reads it and bridges a low, short step (an unmapped bridge's gap, a wall its line crosses) at its class's grade. Motorways, trunk roads and the rail keep their own grade.
