@@ -18,7 +18,7 @@ import {
   shoulderOf,
   type Water,
 } from "../sim/map/index.ts"
-import { isBored, reachOf } from "../sim/map/kinds.ts"
+import { isBored, isDrivable, reachOf } from "../sim/map/kinds.ts"
 import { type RoadSurface, roadSurface } from "../sim/map/surface.ts"
 import { channelOf } from "../sim/water/channel.ts"
 import { borePiece } from "./bores.ts"
@@ -26,18 +26,20 @@ import type { Flowing, Piece, SinkAt } from "./geometry.ts"
 import { surfaceY, yOf } from "./ground.ts"
 import { bare, CODE, made } from "./material-code.ts"
 import { PALETTE } from "./palette.ts"
+import { RAILING, type Railings, railingsAlong, THICK, unbroken } from "./railings.ts"
 import { prism, type RibbonSpec, strips, throughApron } from "./ribbons.ts"
 import { isThrown } from "./thrown.ts"
 import { underPanel } from "./track-index.ts"
 import { inPool } from "./water.ts"
 
-/** Deck slab under segments k0..k1 of a bridge and a low parapet along each side. */
+/** Deck slab under segments k0..k1 of a bridge and a low railing along each side where `railings` stand, its ends closed. */
 const bridge = (
   at: SinkAt,
   pts: ReadonlyArray<number>,
   y: (k: number) => number,
   width: number,
   hex: number,
+  railings: Railings,
   k0: number,
   k1: number,
 ): void => {
@@ -51,8 +53,21 @@ const bridge = (
     const ya = y(k / 2),
       yb = y(k / 2 + 1)
     prism(tris, ax, ay, ya, bx, by, yb, 0, width + 2 * margin, -depth, -0.05, hex)
-    for (const side of [-1, 1])
-      prism(tris, ax, ay, ya, bx, by, yb, side * (width / 2 + 0.25), 0.35, -0.1, 0.8, hex)
+    /** The point `t` of the way along the segment, and its deck's top: the ends' own at either end. */
+    const point = (t: number): readonly [number, number, number] =>
+      t === 1 ? [bx, by, yb] : [ax + (bx - ax) * t, ay + (by - ay) * t, ya + (yb - ya) * t]
+    for (const side of [-1, 1] as const)
+      for (const [from, to] of railings(k / 2, side))
+        prism(
+          tris,
+          ...point(from),
+          ...point(to),
+          side * (width / 2 + RAILING),
+          THICK,
+          -0.1,
+          0.8,
+          hex,
+        )
   }
 }
 
@@ -125,13 +140,20 @@ export const roadLines = (
   ]
 }
 
-/** A piece drawing the deck under a bridge whose deck top is `y(k)` at vertex k (roads here, the track in rail.ts). */
+/**
+ * A piece drawing the deck under a bridge whose deck top is `y(k)` at vertex k (roads here, the track in rail.ts), with the
+ * railings `railed` gives for the segments a chunk draws, or whole ones.
+ */
 export const deck = (
   pts: ReadonlyArray<number>,
   y: (k: number) => number,
   width: number,
   hex: number,
-): Piece => ({ pts, draw: (at, k0, k1) => bridge(at, pts, y, width, hex, k0, k1) })
+  railed: (k0: number, k1: number) => Railings = () => unbroken,
+): Piece => ({
+  pts,
+  draw: (at, k0, k1) => bridge(at, pts, y, width, hex, railed(k0, k1), k0, k1),
+})
 
 /**
  * `strips`, less the quads a chunk's build throws away (`isThrown`), which cost it their lines'
@@ -198,7 +220,15 @@ export const roadPieces = (road: Road): Array<Piece> => {
   return [
     cutStrips(line, specs),
     ...(road.bridge === true
-      ? [deck(road.pts, (k) => yOf(road.z[k]!) + lift, road.w, bridgeHex(road))]
+      ? [
+          deck(
+            road.pts,
+            (k) => yOf(road.z[k]!) + lift,
+            road.w,
+            bridgeHex(road),
+            isDrivable(cls) ? (k0, k1) => railingsAlong(road, k0, k1) : undefined,
+          ),
+        ]
       : isBored(road)
         ? [borePiece(road)]
         : []),

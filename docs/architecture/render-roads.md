@@ -1,4 +1,4 @@
-# Rendering: roads at grade, city walls and lifts
+# Rendering: roads at grade, bridges' railings, city walls and lifts
 
 ## Roads at grade
 
@@ -107,6 +107,40 @@ before drew three: 33.4, 116.7 and 249.9 ms) and 246 MB of heap at the end as be
 1,206 m over Fivizzano's SS63 junction none over 16.8 ms (239 MB, 238 before); `pnpm playtest
 heap` standing at 376037643's mouth reads a first frame at 0.64 s and 228 MB (0.71 s and 230 MB
 before).
+
+## Bridges' railings
+
+A road bridge has a low railing along each side of its deck, 0.25 m past its carriageway, where the
+map's parapet walls stand ([Collision walls](../map/walls.md)). The railing opens where a road joins the
+bridge (`railingsAlong` in `src/render/railings.ts`).
+
+- **Where it opens**: where the carriageway of a road within 1 m of the deck's top lies under the
+  railing, as that carriageway is drawn: square at its ends, and filling the outside of its bends. That
+  is a road that joins the bridge, the next piece of the same bridge, or the deck's own next segment on
+  the inside of a sharp bend. Its height is its profile's: at a few footpaths the terrain lifts the
+  drawn path to within 1 m and the railing stays.
+- **A road farther under or over the deck opens none**, also one that joins the bridge elsewhere: the
+  deck hides the one under it, and the one over it hides the railing. Within `ONE_LEVEL` (2 m), as the
+  map's walls open, the A15 by Sarzana lost 43 m of railing over two service tracks that join its
+  decks, but have sunk 1.5 to 1.8 m under them where they cross the railings.
+- **A road alongside opens none**: one that turns less than 15° from the deck and shares no vertex
+  with it, such as the A15's other carriageway or a footpath beside the deck. Where two decks overlap,
+  each keeps its inner railing, which then stands on the other's carriageway: 9.7 km over Lunigiana
+  and 1.6 km over Cesena (measured on 2027-01-02), and 0.2 and 0.05 km more beside roads that are no
+  bridge.
+- **Its ends** are closed and stand clear of the carriageway. A stretch under 0.5 m beside an opening
+  is left out.
+- **The map's walls open farther** ([Collision walls](../map/walls.md)): round a road's end too, within
+  half its width of its last point, between two decks side by side, and beside a road up to 2 m under
+  the deck. There a car still goes through a railing, such as the last 1 to 3 m where a wider road
+  carries on from the bridge. Within 0.7 m of a joining road's carriageway a wall may stand with no
+  railing.
+- **The railway's bridges and the footbridges** keep whole railings.
+
+Before this, 583 of Lunigiana's 980 bridges that cars can drive on and 201 of Cesena's 626 had a railing
+on a joining road's carriageway, 1 m of it or more on 184 and 108. Now none has
+(`railings.map-test.ts`). Finding the openings adds under 0.1 ms to a bridge's draw in a chunk's
+build, 0.9 ms at worst, and keeps nothing in memory.
 
 ## City walls
 

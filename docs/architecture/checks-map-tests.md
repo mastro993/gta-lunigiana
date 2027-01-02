@@ -20,7 +20,7 @@ check beside one slice: a file's worker processes count too, and it ran four, ea
 The suffix is not `*.map.test.ts` because `node --test` cannot leave files out of
 a glob, and that name matches `*.test.ts`. They sit in `__tests__` beside the tests (the lint rule in [Checks and CI](checks.md)), and their shared checks in helper modules there (`route-checks.ts`, `trunk-corners.ts`,
 `verges.ts`, `chunk-tile-checks.ts`, `chunk-tile-spots.ts`, `chunk-trees.ts`, `chunk-cut.ts`,
-`slices.ts`, `rail-checks.ts`, `station-checks.ts`, `railway-checks.ts`, `rail-bed.ts`,
+`slices.ts`, `rail-checks.ts`, `railing-checks.ts`, `station-checks.ts`, `railway-checks.ts`, `rail-bed.ts`,
 `bridges.ts`, `lamp-checks.ts`, `tile-paint.ts`, `track-checks.ts`, `bakes.ts`, `decks.ts`,
 `parapets.ts`, `bore-walls.ts`, `under-decks.ts`, `overpass-checks.ts`, `ground-checks.ts`,
 `ground-slices.ts`, `ground-oracle.ts`, `ground-scenes.ts`, `vectors-near.ts`,
@@ -177,6 +177,11 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
   of which are no longer crowded (29,764 wall triangles, 41 portals, none buried, 215 low and 22
   crowded before it); `ground.map-test.ts`: every drivable bridge; `road-colours.map-test.ts`: no
   road the sim reads as stone or asphalt drawn as dirt;
+  `railings.map-test.ts` and `railings-cesena.map-test.ts` (`railing-checks.ts`): over every bridge
+  cars can drive on, no railing on the carriageway of a road on its level but one alongside; none
+  missing where no such road reaches it or where the map has a wall for the cars; and each one over 5 m
+  long left beside a road that is no bridge, named by its OSM ids
+  ([Bridges' railings](render-roads.md#bridges-railings));
   `terrain-ceiling.map-test.ts` and `terrain-ceiling-cesena.map-test.ts`: no terrain node standing
   over its block's ceiling, nor the coarse grid along a tile's last row and column;
   `shadow-box.map-test.ts` and
