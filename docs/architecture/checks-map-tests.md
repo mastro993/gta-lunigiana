@@ -330,10 +330,11 @@ The files' bundles are made in processes that end before the tests start, 48 fil
 all the slow tests at once, which beside two of the largest map tests took down
 a 16 GB runner. A bundle takes 0.14 s of CPU, over 90 s for all the test files, so the store
 remembers each file's key under the state of what its bundle was made from: the modules the bundler
-names, the packages installed (`package.json` and pnpm's list of them), `code-key.ts` and
-`code-keys.ts`. It holds the last 8 states of each, beside the passes, which CI hands on from run to
-run. So a run bundles again only the files that an edit reached, and a new checkout only those that
-no other has bundled from the same code.
+names, the `package.json` of every folder over one (a package's entry points lead an import to its
+module), pnpm's list of the packages installed, `code-key.ts` and `code-keys.ts`. It holds the last
+8 states of each, beside the passes, which CI hands on from run to run. So a run bundles again only
+the files that an edit reached, and a new checkout only those that no other has bundled from the
+same code.
 
 `test-memo.test.ts` checks what moves a pass,
 what bars one, the split between shards and the recorder, `code-key.test.ts` what moves a program's

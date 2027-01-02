@@ -114,7 +114,8 @@ test("a file a test read has changed once it is written or another stands in its
     utimesSync(join(root, path), old, old)
   }
   put("three.js", "one")
-  const since = Date.now(),
+  // Before the write below by more than the file system's clock lags this one's.
+  const since = Date.now() - 1000,
     line = asked(file)
   const kept = () => "reads" in readsOf([line], root, NONE, since)
   // What `pnpm install` in another checkout does to the packages the two share, and deleting that checkout.
