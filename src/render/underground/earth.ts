@@ -81,7 +81,7 @@ const earthMaterial = new ShaderMaterial({
         if (s.w < 0.5 || s.y > 1.0) discard;
         c = uSectionWall * (0.3 + 0.05 * sectionLattice(p * 8.0));
       } else {
-        if (deep < -0.3 || overTrench(vAt, back)) discard;
+        if (deep < -0.3 || overTrench(vAt, back, uSectionOpen.y)) discard;
         float rough = sectionNoise(p * 0.6) + 0.5 * sectionNoise(p * 1.9);
         // The beds: thick sandstone and thin marl between, tilted and folded, each of its own tone.
         float bed = dot(p, vec2(0.13, 0.1)) + 1.6 * sectionNoise(p * 0.03) + 0.5 * sectionNoise(p * 0.11) + 0.1 * rough;

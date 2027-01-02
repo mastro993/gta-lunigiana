@@ -85,3 +85,31 @@ test("at a low frame rate the section still opens: a field being worked out is f
   const most = drive([-17440, 30888], [-17540, 30879], 688.7, 36, 10)
   assert.equal(most, 1)
 })
+
+test("as the player goes in, the trench opens smoothly, and what stands out of the mouth goes before it once they are in", () => {
+  // The SR445's tunnel by Groppoli, from its east mouth.
+  residentAround([{ x: -2240, y: 4371.5 }], 300)
+  const under = new Underground(),
+    open = SECTION_UNIFORMS.uSectionOpen.value,
+    FPS = 60,
+    SPEED = 10,
+    heading = [Math.cos(2.64), Math.sin(2.64)] as const
+  let level = groundZ(-2228.3, 4365, 0),
+    last: number | undefined,
+    inside = 0
+  for (let s = 0, now = 0; inside < FPS; s += SPEED / FPS, now += 1 / FPS) {
+    assert.ok(s < 120, "it comes into the tunnel")
+    const x = -2228.3 + heading[0] * s,
+      y = 4365 + heading[1] * s
+    level = groundZ(x, y, level)
+    const walker = { ...CAR, x, y, feet: yOf(level), heading, speed: SPEED }
+    if (under.follow(walker, BACK, now, 1 / FPS, false)) inside++
+    else if (under.open === 1)
+      assert.ok(open.z < -2, `${s} m: the road to the mouth stays, ${open.z}`)
+    if (last !== undefined && under.open === 1)
+      assert.ok(Math.abs(open.z - last) < 0.6, `${s} m: from ${last} to ${open.z} in a frame`)
+    last = under.open === 1 ? open.z : undefined
+  }
+  assert.equal(open.z, open.y, "once in, as wide for what stands out of the mouth")
+  under.shut()
+})

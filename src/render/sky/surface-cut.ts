@@ -44,7 +44,7 @@ export const CUT_VERTEX = /* glsl */ `
     vec3 foot = crown - max(stem, 0.0) * instanceMatrix[1].xyz;
     vec3 back = vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z);
     // The earth section takes a tree whole: by its foot, or by any of it before the trench.
-    bool taken = sectionTakes(foot, back) || overTrench(crown, back) || overTrench(top, back);
+    bool taken = sectionTakes(foot, back) || overTrench(crown, back, uSectionOpen.y) || overTrench(top, back, uSectionOpen.y);
     vCutOwn = vec2(taken ? 2.0 : treeTaken(crownReach, foot, crown, top), foot.y);
   #else
     vCutOwn = vec2(0.0);

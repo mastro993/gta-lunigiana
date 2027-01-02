@@ -30,7 +30,7 @@ const ROWS = 2
 const ON_LINE = 3
 
 /** A player in the tunnel holds the section back by nothing. */
-const ALL: Spared = { lift: 0, trench: Number.POSITIVE_INFINITY }
+const ALL: Spared = { lift: 0, beside: Number.POSITIVE_INFINITY, out: Number.POSITIVE_INFINITY }
 
 /** The player as the view follows them: where they are drawn (map x and y, feet in render y), how tall they are and how far they reach either side of their middle, m, which way they go (a unit, undefined until they move) and how fast, m/s. */
 export interface Walker {
@@ -61,6 +61,9 @@ export class Underground {
   /** How far the terrain stands over the section at most, m: from where it comes down. */
   private high = 0
   private seenAt = Number.NEGATIVE_INFINITY
+  /** How far outside the walls the trench reaches as shown, m, beside the tunnel and out of its mouth. */
+  private beside = 0
+  private out = 0
   /** Under the player's middle and their two ends. */
   private readonly feet = [new Vector3(), new Vector3(), new Vector3()] as const
 
@@ -89,7 +92,7 @@ export class Underground {
       ? to
       : this.open + Math.sign(to - this.open) * Math.min(Math.abs(to - this.open), dt / SWEEP)
     if (this.open === 0 && now - this.seenAt >= HOLD) this.forget()
-    this.show(spared)
+    this.show(spared, inside, reduced ? Number.POSITIVE_INFINITY : dt)
     return inside
   }
 
@@ -107,7 +110,7 @@ export class Underground {
     this.open = 0
     this.seenAt = Number.NEGATIVE_INFINITY
     this.forget()
-    this.show(ALL)
+    this.show(ALL, false, Number.POSITIVE_INFINITY)
   }
 
   private forget(): void {
@@ -147,15 +150,28 @@ export class Underground {
     this.work = fillSection(this.lines, x, y)
   }
 
-  /** Shows the section as far down, and its trench as wide, as it has come and the player outside lets it (`Spared`). */
-  private show({ lift, trench }: Spared): void {
+  /**
+   * Shows the section as far down, and its trench as wide, as it has come and the player outside lets it
+   * (`Spared`): at once where that holds the trench back, over a good part of SWEEP as it lets go. What
+   * stands out of the mouth goes before the trench only while the player is `inside`: the road to it stays.
+   */
+  private show({ lift, beside, out }: Spared, inside: boolean, dt: number): void {
     const shut = (1 - this.open) ** 2,
-      half = this.lines[0]?.half ?? 0
+      half = this.lines[0]?.half ?? 0,
+      closed = -0.15 - half,
+      wide = -0.15 - half * shut,
+      // Faster than the section's own opening, which goes at `2 * half / SWEEP` at most.
+      step = (2 * (half + 1) * dt) / SWEEP,
+      toward = (from: number, to: number) => from + Math.max(-step, Math.min(step, to - from)),
+      none = this.open === 0
+    this.beside = none ? closed : Math.min(toward(this.beside, wide), beside)
+    this.out = none ? closed : Math.min(toward(this.out, inside ? wide : closed), out)
     SECTION_UNIFORMS.uSectionOpen.value.set(
-      this.open === 0 ? -1 : Math.max(this.high * shut, lift),
-      Math.min(-0.15 - half * shut, trench),
+      none ? -1 : Math.max(this.high * shut, lift),
+      this.beside,
+      this.out,
     )
-    this.earth.visible = this.open > 0
+    this.earth.visible = !none
   }
 }
 

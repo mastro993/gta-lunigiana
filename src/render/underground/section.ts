@@ -17,8 +17,7 @@ import {
   HalfFloatType,
   LinearFilter,
   RGBAFormat,
-  Vector2,
-  type Vector3,
+  Vector3,
   Vector4,
 } from "three"
 
@@ -65,17 +64,17 @@ export const SECTION_UNIFORMS = {
   },
   /** The field's corner, three x and z, the render height its sections are measured from, and 1 over its side, 1/m. */
   uSectionAt: { value: new Vector4(0, 0, 0, 1 / (SIDE * TEXEL)) },
-  /** How far over its level the section still stands as it comes down, m (below 0: there is none), and how far outside its walls the trench reaches, m (below 0 while it opens). */
-  uSectionOpen: { value: new Vector2(-1, 0) },
+  /** How far over its level the section still stands as it comes down, m (below 0: there is none), and how far outside its walls the trench reaches, m (below 0 while it opens), for what stands beside the tunnel and for what stands out of its mouth. */
+  uSectionOpen: { value: new Vector3(-1, 0, 0) },
   /** The tunnel's lining. */
   uSectionWall: { value: new Color(PALETTE.tunnelLining) },
 }
 
-/** GLSL for either stage: `inSection()`, `sectionAt(xz)`, `overSection(p)`, `overTrench(p, back)`, `sectionTakes(p, back)` and `sectionTakesGround(p, back)` (`back`: toward the camera), `linedBySection(colour, p)`, `underSection(p)`. */
+/** GLSL for either stage: `inSection()`, `sectionAt(xz)`, `overSection(p)`, `overTrench(p, back, reach)` (`reach`: the trench's, of `uSectionOpen`), `sectionTakes(p, back)` and `sectionTakesGround(p, back)` (`back`: toward the camera), `linedBySection(colour, p)`, `underSection(p)`. */
 export const SECTION_GLSL = /* glsl */ `
 uniform sampler2D uSection;
 uniform vec4 uSectionAt;
-uniform vec2 uSectionOpen;
+uniform vec3 uSectionOpen;
 uniform vec3 uSectionWall;
 bool inSection() { return uSectionOpen.x >= 0.0; }
 // At three x and z: how far the terrain stands over the section, how far the place lies outside the
@@ -85,7 +84,7 @@ vec4 sectionAt(vec2 xz) {
 }
 // Whether p stands between the camera and the inside of the tunnel: the view is followed on from p, down from the section to the floor.
 // (sectionSpares reads the same on the CPU.)
-bool overTrench(vec3 p, vec3 back) {
+bool overTrench(vec3 p, vec3 back, float reach) {
   if (!inSection()) return false;
   vec3 q = p;
   for (int i = 0; i < 2; i++) q = p - back * max(0.0, (p.y - sectionAt(q.xz).z) / back.y);
@@ -94,7 +93,7 @@ bool overTrench(vec3 p, vec3 back) {
   vec3 stride = back * (drop / back.y / 4.0);
   for (int i = 0; i < 4; i++) {
     q -= stride;
-    if (sectionAt(q.xz).y < uSectionOpen.y) return true;
+    if (sectionAt(q.xz).y < reach) return true;
   }
   return false;
 }
@@ -104,17 +103,17 @@ bool overSection(vec3 p) {
   vec3 s = sectionAt(p.xz).xyz;
   return p.y > s.z + uSectionOpen.x && s.x > uSectionOpen.x;
 }
-// Whether the section takes p, of what is built: it is on the hill over it, on the tunnel's portal over it, or before the trench, but out of the mouth, where the road to it stays.
+// Whether the section takes p, of what is built: it is on the hill over it, on the tunnel's portal over it, or before the trench.
 bool sectionTakes(vec3 p, vec3 back) {
   if (!inSection()) return false;
   vec4 s = sectionAt(p.xz);
-  return (p.y > s.z + uSectionOpen.x && (s.x > uSectionOpen.x || s.y < ${num(PORTAL)})) || (s.w > 0.5 && overTrench(p, back));
+  return (p.y > s.z + uSectionOpen.x && (s.x > uSectionOpen.x || s.y < ${num(PORTAL)})) || overTrench(p, back, s.w > 0.5 ? uSectionOpen.y : uSectionOpen.z);
 }
 // Whether the section takes p, of the terrain: as of what is built, and where it lies on the tunnel's floor.
 bool sectionTakesGround(vec3 p, vec3 back) {
   if (!inSection()) return false;
   vec4 s = sectionAt(p.xz);
-  return (s.w > 0.5 && ((s.y < 0.0 && p.y < s.z) || overTrench(p, back))) || overSection(p);
+  return (s.w > 0.5 && s.y < 0.0 && p.y < s.z) || overSection(p) || overTrench(p, back, s.w > 0.5 ? uSectionOpen.y : uSectionOpen.z);
 }
 // The colour of the tunnel's wall at p, as lined: the section shows by the sky's light what is near black from its mouth.
 vec3 linedBySection(vec3 colour, vec3 p) {
@@ -288,10 +287,11 @@ const fieldAt = (x: number, z: number): readonly [number, number, number, number
   return [mixed(0), mixed(1), mixed(2) + base, mixed(3)]
 }
 
-/** What keeps a player outside the tunnel, and the ground they stand on, in the picture: the least the section may stand over its level, m, and the most its trench may reach outside the walls, m. */
+/** What keeps a player outside the tunnel, and the ground they stand on, in the picture: the least the section may stand over its level, m, and the most its trench may reach outside the walls, m, beside the tunnel and out of its mouth. */
 export interface Spared {
   readonly lift: number
-  readonly trench: number
+  readonly beside: number
+  readonly out: number
 }
 
 /**
@@ -305,21 +305,24 @@ export const sectionSpares = (
   back: Vector3,
 ): Spared => {
   let lift = 0,
-    trench = Number.POSITIVE_INFINITY
+    beside = Number.POSITIVE_INFINITY,
+    out = Number.POSITIVE_INFINITY
   for (const { x, y, z } of feet) {
     const [cover, , level, inside] = fieldAt(x, z)
     lift = Math.max(lift, Math.min(y + height + CLEAR - level, cover + CLEAR))
-    if (inside < 0.5) continue
     // Followed on from the feet: down to the section, then on to the floor in four strides.
-    let t = 0
+    let t = 0,
+      most = Number.POSITIVE_INFINITY
     for (let i = 0; i < 2; i++)
       t = Math.max(0, (y - fieldAt(x - back.x * t, z - back.z * t)[2]) / back.y)
     const drop = y - back.y * t - fieldAt(x - back.x * t, z - back.z * t)[2] + ROOF
     if (drop < KERB) continue
     for (let i = 0; i < 4; i++) {
       t += drop / back.y / 4
-      trench = Math.min(trench, fieldAt(x - back.x * t, z - back.z * t)[1] - SHORT)
+      most = Math.min(most, fieldAt(x - back.x * t, z - back.z * t)[1] - SHORT)
     }
+    if (inside > 0.5) beside = Math.min(beside, most)
+    else out = Math.min(out, most)
   }
-  return { lift, trench }
+  return { lift, beside, out }
 }
