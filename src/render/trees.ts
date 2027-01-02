@@ -27,9 +27,9 @@ import {
   Vector3,
 } from "three"
 
+import { finished } from "../sim/map/format/sections.ts"
 import { crownOf, heightOf, MAP } from "../sim/map/index.ts"
 import { CROWN_RADII, TALLEST_TREE } from "../sim/map/kinds.ts"
-import { atOnce } from "../sim/map/stepped.ts"
 import { tileTrees } from "../sim/map/tiles.ts"
 import { leavesOf, type Season } from "../sim/sky/leaves.ts"
 import { hash01 } from "../tools/geometry.ts"
@@ -413,7 +413,7 @@ const matrix = new Matrix4()
  * base `base(x, y)` (render y; a little into the terrain there by default).
  */
 export const treeMeshes = (...of: Parameters<typeof treeSteps>): Array<TreeMesh> =>
-  atOnce(treeSteps(...of))
+  finished(treeSteps(...of))
 
 /** `treeMeshes`, pausing every `STEP_TREES` trees, after each model it first meets and after each mesh. */
 export const treeSteps = function* (

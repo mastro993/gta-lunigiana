@@ -246,7 +246,7 @@ chunk builds only once every tile its build reads is in memory.
   out](../water/depth-current.md#what-a-tiles-first-water-lookup-works-out)), each piece, the pools, the
   terrain, the meshes of the other layers, then the trees 128 at a time, each of their models and each
   of their meshes (`treeSteps` in `src/render/trees.ts`). A gap made in a fence of a built chunk still
-  builds it again at once (`breach`). `world-steps.test.ts` builds chunks a step an update and at
+  builds it again at once (`breach`). `world-steps.long-test.ts` builds chunks a step an update and at
   once, and compares every attribute and tree.
 - What still overruns the 4 ms there is a build's last step. Measured on 2027-01-02 on an M5 Pro
   Mac, driving 40 m/s for 14 s by Sarzana, (−15700, −5900) to (−14000, −6600), and on the A15 by Aulla,

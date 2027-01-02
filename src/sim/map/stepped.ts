@@ -1,19 +1,11 @@
 /**
- * Long work in steps: a generator that pauses at each `yield`, so a host can spread it over several
- * frames, or run whole (`atOnce`); and a lookup's memo of what it builds from a tile or a place that
- * way (`derivedInSteps`), as `derived` (./tiles.ts) keeps what is quick to build. A lookup that asks
- * before every step has run takes the whole value at once: the steps move the work, never an answer.
+ * A lookup's memo of what it builds from a tile or a place, as `derived` (./tiles.ts) keeps it, for what
+ * takes long to build: made in the steps of a generator, so a host can spread them over several frames
+ * before anything asks. A lookup that asks before every step has run takes the whole value at once: the
+ * steps move the work, never an answer.
  *
  * @module map/stepped
  */
-
-/** Runs `steps` to its end without a pause, and gives what it returns. */
-export const atOnce = <T>(steps: Generator<unknown, T>): T => {
-  for (;;) {
-    const next = steps.next()
-    if (next.done === true) return next.value
-  }
-}
 
 /** What `derivedInSteps` keeps of each key. */
 export interface Stepped<K extends object, T> {

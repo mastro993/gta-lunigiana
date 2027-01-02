@@ -1,7 +1,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { atOnce, derivedInSteps } from "../stepped.ts"
+import { finished } from "../format/sections.ts"
+import { derivedInSteps } from "../stepped.ts"
 
 /** A memo of a value made in three steps, and the steps run so far. */
 const inThree = () => {
@@ -39,8 +40,8 @@ test("derivedInSteps: two hosts stepping one key share its work", () => {
     [one, other] = [memo.steps(key), memo.steps(key)]
   one.next()
   other.next()
-  atOnce(one)
-  atOnce(other)
+  finished(one)
+  finished(other)
   assert.deepEqual(ran, [1, 2, 3])
 })
 

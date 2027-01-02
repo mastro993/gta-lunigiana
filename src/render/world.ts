@@ -27,7 +27,7 @@ import {
 } from "three"
 
 import type { Made } from "../sim/breaches.ts"
-import { atOnce } from "../sim/map/stepped.ts"
+import { finished } from "../sim/map/format/sections.ts"
 import { tileLamps, tileVectors } from "../sim/map/tiles.ts"
 import { readyWater } from "../sim/water/rivers.ts"
 import { chunksWithin, takePlan } from "./chunk-tiles.ts"
@@ -238,7 +238,7 @@ export class World {
     for (const key of this.pieces.setBreaches(breaches)) {
       if (this.building?.key === key) this.building = undefined
       if (!this.loaded.has(key)) continue
-      const meshes = atOnce(this.build(key))
+      const meshes = finished(this.build(key))
       this.drop(key)
       this.show(key, meshes)
     }

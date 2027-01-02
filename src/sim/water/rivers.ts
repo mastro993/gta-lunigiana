@@ -21,12 +21,13 @@ import { walkBy } from "../body.ts"
 import type { Breach } from "../breaches.ts"
 import { segD2, segDist2 } from "../collide.ts"
 import { addToBuckets, bucketItems, emptyBuckets } from "../map/buckets.ts"
+import { finished } from "../map/format/sections.ts"
 import type { Layer } from "../map/format/tile-file.ts"
 import { atGrade, boreAt, deckNear } from "../map/ground.ts"
 import { type Area, isWaterArea, type Water } from "../map/index.ts"
 import { IN_POLYGON, ONE_LEVEL, reachOf } from "../map/kinds.ts"
 import type { Rings } from "../map/outline.ts"
-import { atOnce, derivedInSteps } from "../map/stepped.ts"
+import { derivedInSteps } from "../map/stepped.ts"
 import {
   eachTile,
   type Place,
@@ -418,7 +419,7 @@ interface WaterIndex {
  * the river polygons worked out before from the same map, by index (none when not given).
  */
 export const waterIndex = (...of: Parameters<typeof waterSteps>): WaterIndex =>
-  atOnce(waterSteps(...of))
+  finished(waterSteps(...of))
 
 /** `waterIndex`, pausing as it goes: about `STEP_REACHES` reaches, or one water area, between two pauses. */
 const waterSteps = function* (
