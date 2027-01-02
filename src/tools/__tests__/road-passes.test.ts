@@ -112,6 +112,24 @@ test("roadPasses: a bore from a junction a road of an earlier pass set keeps its
   }
 })
 
+// Regression: OSM ends the SS330's viaduct at Albiano (1022228595) on the face of the river's bank,
+// 20 m short of the roads on its top, 6.6 m higher, and its ramps climbed there at 31 and 60%.
+test("roadPasses: a bridge that ends on a bank's face stands where the roads from it climb to those on its top within their grade, straight there or past a fork", () => {
+  const ground = (x: number) => (x < 0 ? 33.5 : Math.min(40, 33.5 + 0.35 * x))
+  // The road at the bridge's other end is fitted before it, so it is fitted before its ramps.
+  const far = road(6, "primary", [v(-300, -300), v(-300, 0, "Z"), v(-300, 300)])
+  const top = road(1, "primary", [v(20, -200), v(20, 0, "J"), v(20, 10, "K"), v(20, 200)])
+  const deck = road(2, "secondary", [v(-300, 0, "Z"), v(0, 0, "A")], { bridge: true })
+  const ramps = [
+    road(3, "secondary", [v(0, 0, "A"), v(20, 0, "J")]),
+    road(4, "tertiary", [v(0, 0, "A"), v(6, 2, "F")]),
+    road(5, "secondary", [v(6, 2, "F"), v(20, 10, "K")]),
+  ]
+  const { climb } = fitted([far, top, deck, ...ramps], ground)
+  for (const r of ramps)
+    assert.ok(climb(r) <= steepest("secondary") + 0.02, `the ramp ${r.id} climbs ${climb(r)}`)
+})
+
 // Cesena's 62 m service bridge 1202071335 crosses a road 10 m from one end: moved as far as the deck
 // was laid short, the junction at its other end rose 8.0 m.
 test("roadPasses: a junction at the end of a deck far from the road under it rises by its share alone", () => {

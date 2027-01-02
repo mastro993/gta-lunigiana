@@ -135,12 +135,7 @@ test("profiles: class grades (1.5x relaxed at most), deck and underpass clearanc
           break
         }
   }
-  // Known limit: the SS330's ramp at Albiano climbs 5.8 m in the 12 m between two junctions, 60% over its last 8 m, as the 5.6 m link
-  // before it is kept to its class's grade (`heldPins` in src/tools/profile-fit.ts). It must still fail, so a fix drops it from here.
-  const known = "secondary 1388645825 ",
-    others = steep.filter((line) => !line.startsWith(known))
-  assert.deepEqual(others, [], `${others.length} links climb past their class grade`)
-  assert.ok(others.length < steep.length, `${known}keeps its grade now: take it off the list`)
+  assert.deepEqual(steep, [], `${steep.length} links climb past their class grade`)
   const decksNear = near([
     ...WHOLE.roads.filter((r) => r.bridge === true),
     ...MAP.rail.filter((r) => r.bridge === true),

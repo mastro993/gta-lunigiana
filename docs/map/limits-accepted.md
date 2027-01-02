@@ -163,9 +163,6 @@ id from the check's list, while any other failure fails the check.
   (`deck-end-lifts.map-test.ts`), and a bump of under 5 cm on the road 46126986, 19.8%, stops an Ape
   starting from rest (`lane-climbs.map-test.ts`). The path 1024278559 climbs 5.3 m in its 1.7 m onto
   the footbridge 61309500, and a wall at that end stops its walker (`under-decks.map-test.ts`).
-- **The SS330's ramp 1388645825 at Albiano** climbs 5.8 m in the 12 m between two junctions, 60% over
-  its last 8 m, as the link before it keeps to its class's grade ([The
-  fit](profiles-chains.md#the-fit); `profiles.map-test.ts`).
 - **Eight approaches whose walker ends up under them or falls off them**
   (`approach-walks.map-test.ts`). Seven climb or drop 1–6 m within a metre or two of their deck or
   tunnel, 80–590%: Lunigiana's paths 376997637, 1024278559 (above), 1311862948, 1458092754 and

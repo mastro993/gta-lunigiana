@@ -112,6 +112,13 @@ Modules: `profiles.ts`, `profile-fit.ts`, `deck-humps.ts`, `chain-order.ts`, `ch
   road under it to 4.83 m, of 5.5 m. An end that is no junction, where the deck's own road runs on,
   keeps what it asks as a bound of that road's fit (`bounds` in `deck-limits.ts`), as that bridge's
   near end does.
+- A bridge's end asks too, whatever it crosses, where it stands lower than the roads at grade from it
+  can climb from within their grade to a node within 30 m (`KNOT`) along them (`onBank` in
+  `deck-limits.ts`): it lies on the face of a bank, whose climb is no road's. OSM ends the SS330's
+  viaduct at Albiano (1022228595) 20 m short of the roads on the top of the Magra's bank. Its end took
+  the ground there, 33.5 m, 6.6 m under those roads, and the ramps climbed to them at 31 and 60%,
+  folded over the bank; it now ends at 37.5 m, and they climb 15%. No other road bridge of Lunigiana
+  or Cesena ends so (2027-01-02).
 
 ## Rail chains through switches
 
