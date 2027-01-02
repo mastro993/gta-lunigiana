@@ -214,7 +214,7 @@ export const DrawEffects = Game.System(
       flooded = (x: number, y: number, level: number) => waterOver(x, y, level, q) !== undefined,
       shed: BloodScene = {
         behind: (way) => wallBehind(way, resources.breaches.get()),
-        ground: drawnZ,
+        ground: (x, y, level) => drawnZ(x, y, groundZ(x, y, level)),
         flooded,
       }
     for (const skid of events.skids.all()) {

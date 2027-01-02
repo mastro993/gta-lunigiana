@@ -1,16 +1,22 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Matrix4, Vector3 } from "three"
+import { Group, type InstancedMesh, Matrix4, Vector3 } from "three"
 
-import { STEP } from "../../sim/index.ts"
+import { DECK_Z, OVER } from "../../sim/__tests__/viaduct.ts"
+import { Game, makeRuntime, setup, Shot, STEP } from "../../sim/index.ts"
+import { atGrade } from "../../sim/map/ground.ts"
 import type { Flying } from "../../sim/shots.ts"
-import { LOOK } from "../../sim/testing.ts"
+import { LOOK, stage } from "../../sim/testing.ts"
 import { Bloodshed, type BloodScene } from "../bloodshed.ts"
+import { RenderClock } from "../clock.ts"
+import { DrawEffects, Effects, makeEffects } from "../effects.ts"
+import { seeded } from "../figure.ts"
 import { solidMaterial } from "../geometry.ts"
-import { yOf } from "../ground.ts"
+import { drawnY, yOf } from "../ground.ts"
 import { FADE } from "../marks.ts"
 import { PersonNode } from "../people.ts"
+import { makeRegistries, People, Vehicles } from "../registries.ts"
 
 /** Sim time of the shot, s, and its victim. */
 const T = 600 * STEP.dt
@@ -48,10 +54,12 @@ const hit = (wall = Infinity, met: "person" | "animal" = "person", top = 110) =>
   )
   return { blood, scene }
 }
-const placed = ({ marks }: Bloodshed) =>
-  Array.from({ length: marks.mesh.count }, (_, i) => {
+const placed = ({ marks }: Bloodshed) => seen(marks.mesh)
+/** Where each piece of `mesh` is drawn, the way it faces and its radius. */
+const seen = (mesh: InstancedMesh) =>
+  Array.from({ length: mesh.count }, (_, i) => {
     const matrix = new Matrix4()
-    marks.mesh.getMatrixAt(i, matrix)
+    mesh.getMatrixAt(i, matrix)
     return {
       at: new Vector3().setFromMatrixPosition(matrix),
       faces: new Vector3().setFromMatrixColumn(matrix, 0).normalize(),
@@ -65,16 +73,9 @@ test("a hit throws a spray away from the shooter, out of the victim's far side, 
     blood.update(T, 0)
     const { mesh } = blood.spray
     assert.ok(mesh.count >= 8, `${mesh.count} drops`)
-    for (let i = 0; i < mesh.count; i++) {
-      const matrix = new Matrix4()
-      mesh.getMatrixAt(i, matrix)
-      const { x } = new Vector3().setFromMatrixPosition(matrix)
-      assert.ok(x > 10.35, `${met}: a drop at ${x}`)
-    }
+    for (const { at } of seen(mesh)) assert.ok(at.x > 10.35, `${met}: a drop at ${at.x}`)
     blood.update(T + 0.1, 0)
-    const matrix = new Matrix4()
-    mesh.getMatrixAt(0, matrix)
-    assert.ok(new Vector3().setFromMatrixPosition(matrix).x > 10.7)
+    for (const { at } of seen(mesh)) assert.ok(at.x > 10.7, `${met}: a drop flew to ${at.x}`)
     blood.update(T + 5, 0)
     assert.equal(mesh.count, 0)
   }
@@ -144,4 +145,98 @@ test("nobody else, walking, dead or over water, leaves any", () => {
   assert.equal(left(1.2).marks.length, 0)
   assert.equal(left(4, { dead: true }).marks.length, 0)
   assert.equal(left(4, { y: 60 }).marks.length, 0)
+})
+
+/** The blood `DrawEffects` draws of a person hit at (x, y) standing at `z`, from 5 m to the west, who then runs `out` m along `angle`: the spray that lies, and the drops. */
+const drawn = ({ x, y, z, angle }: { x: number; y: number; z: number; angle: number }, out = 6) => {
+  const group = new Group(),
+    effects = makeEffects(group, { reduced: () => false, yaw: () => 0 }),
+    { people, vehicles } = makeRegistries(group),
+    clock = { alpha: 0 }
+  const made = makeRuntime({
+    seed: 1,
+    services: Game.Runtime.services(
+      Game.Runtime.service(Effects, effects),
+      Game.Runtime.service(Vehicles, vehicles),
+      Game.Runtime.service(People, people),
+      Game.Runtime.service(RenderClock, clock),
+    ),
+  })
+  assert.ok(made.ok)
+  const runtime = made.value,
+    draw = () => assert.ok(runtime.tick(Game.Schedule(DrawEffects)).ok)
+  assert.ok(runtime.tick(setup, stage({ x: x - 5, y, angle: 0 })).ok)
+  const node = people.ensure(WHO, () => new PersonNode(LOOK, solidMaterial, 1))
+  node.position.set(x, yOf(z), -y)
+  node.rotation.y = angle
+  node.speed = 4
+  const ray = { x, y, z: z + 1.05, met: "person", who: WHO } as const
+  runtime.send(Shot, { gun: "basco92", shooter: 1, x: x - 5, y, z: z + 1.4, rays: [ray], step: 0 })
+  draw()
+  // The drops of the spray that lie still between two frames, before the first of them goes.
+  const sprayAt = (s: number) => {
+    clock.alpha = s * STEP.hz
+    draw()
+    return seen(effects.blood.spray.mesh)
+  }
+  const before = sprayAt(0.85),
+    spray = sprayAt(0.87).filter(({ at }) => before.some((b) => b.at.distanceTo(at) < 1e-6))
+  for (let d = 0; d < out; d += 0.1) {
+    node.walked += 0.1
+    node.position.x += 0.1 * Math.cos(angle)
+    node.position.z -= 0.1 * Math.sin(angle)
+    node.position.y = drawnY(node.position.x, -node.position.z, node.position.y)
+    draw()
+  }
+  return { spray, drops: placed(effects.blood) }
+}
+
+test("on a viaduct the spray and the drops lie on its deck", ({ mock }) => {
+  mock.method(Math, "random", seeded(1))
+  const { spray, drops } = drawn({ ...OVER, z: DECK_Z }),
+    deck = yOf(DECK_Z)
+  assert.ok(spray.length > 0 && drops.length >= 3, `${spray.length} and ${drops.length}`)
+  for (const { at } of [...spray, ...drops])
+    assert.ok(at.y > deck - 0.3 && at.y < deck + 0.4, `${at.y - deck} m off the deck`)
+})
+
+test("on a hillside the spray lies on the ground and the drops face off it, whichever way it falls", ({
+  mock,
+}) => {
+  mock.method(Math, "random", seeded(1))
+  const level = (x: number, y: number) => drawnY(x, y, yOf(atGrade(x, y)))
+  /** An even slope of 20–60% round the spot that falls toward `angle`. */
+  const hillside = (angle: number) => {
+    const [c, s] = [Math.cos(angle), Math.sin(angle)]
+    for (let x = -700; x < 700; x += 7)
+      for (let y = -700; y < 700; y += 7) {
+        const z = level(x, y),
+          falls = (a: number, b: number) => z - level(x + a * c - b * s, y + a * s + b * c)
+        const grade = falls(1, 0)
+        if (
+          grade > 0.2 &&
+          grade < 0.6 &&
+          [-1, 2, 4, 6].every((d) => Math.abs(falls(d, 0) - grade * d) < 0.05) &&
+          [-1, 1].every((d) => Math.abs(falls(3, d) - 3 * grade) < 0.1)
+        )
+          return { x, y, z: atGrade(x, y), angle, grade }
+      }
+    return assert.fail(`no even slope toward ${angle}`)
+  }
+  for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+    const spot = hillside(angle),
+      { spray, drops } = drawn(spot, 4)
+    assert.ok(spray.length > 0)
+    for (const { at } of spray)
+      assert.ok(
+        Math.abs(at.y - level(at.x, -at.z) - 0.04) < 0.1,
+        `spray ${at.y - level(at.x, -at.z)}`,
+      )
+    assert.ok(drops.length >= 2, `${drops.length} drops`)
+    const off = new Vector3(Math.cos(angle), 1 / spot.grade, -Math.sin(angle)).normalize()
+    for (const { at, faces } of drops) {
+      assert.ok(Math.abs(at.y - level(at.x, -at.z)) < 0.08, `drop ${at.y - level(at.x, -at.z)}`)
+      assert.ok(faces.dot(off) > Math.cos(0.15), `${(faces.angleTo(off) * 180) / Math.PI}° off`)
+    }
+  }
 })

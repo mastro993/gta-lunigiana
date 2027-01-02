@@ -97,9 +97,9 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   seeds 1, 7 and 42: the same traffic, people and weather with and without 100 shots, and the same
   save after a minute with guns, left alone, and without.
 - `src/sim/__tests__/wounds.test.ts`: damage by distance, the player dying of twice the hits, a
-  victim staggering back and dying, a bullet passing by a child, an animal bolting; the player's health
-  at 9.9 s and 16 s after a hit, from 20 and from 60, a second hit and a blow restarting the wait,
-  and none of it without guns; and a save taken as someone staggers.
+  victim staggering back and dying, a bullet passing by a child, an animal bolting; the player's
+  health at 9.9 s and 16 s after a hit, from 20 and from 60, a second hit restarting the wait, and
+  none of it without guns; and a save taken as someone staggers.
 - `src/sim/__tests__/view.test.ts`: `aimSlide` at four aspects, each 1° and every range to 80 m.
 
 ## Handling, walls, levels and reach

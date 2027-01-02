@@ -234,7 +234,7 @@ test("health waits 10 s without a hit, then climbs 5 a second to 50 and stops th
   assert.equal(well.view()?.health, 60)
 })
 
-test("a hit restarts the wait, a bullet's and a fist's alike", () => {
+test("a hit restarts the wait", () => {
   const game = play()
   assert.ok(game.runtime.tick(leftWith(40)).ok)
   game.run(s(9))
