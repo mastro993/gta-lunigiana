@@ -792,6 +792,10 @@ _Code_: `GUNS` in `src/sim/guns.ts` · _Avoid_: weapon, firearm
 Pistol, revolver, SMG, shotgun, assault rifle, tactical rifle, sniper rifle, LMG or launcher: what guns that handle alike share, with their stock of ammunition and a range they keep near.
 _Code_: `GUN_CLASSES` · _Avoid_: type, category, lane class (a vehicle's)
 
+**Take**:
+One recording of a gun's shot; a gun has four, and each shot plays one other than the last.
+_Code_: `GUN_TAKES` in `src/audio/samples/takes.ts` · _Avoid_: sample (a point of a waveform), variant (an engine's or a footstep's)
+
 **Spread**:
 How far to either side a gun's bullet can go now, as an angle; it opens with firing, moving, being hit, a fast swing and low health. The **ring** round the crosshair draws it.
 _Avoid_: accuracy, precision, recoil, bloom (the render's glow)

@@ -70,6 +70,7 @@ import { restoreTreeModels } from "./render/tree-models.ts"
 import { World } from "./render/world.ts"
 import { clearSpot } from "./sim/body.ts"
 import { keyBindings, mergeControls, padBindings } from "./sim/controls.ts"
+import { GUN_KEYS } from "./sim/guns.ts"
 import {
   Game,
   BreachesView,
@@ -229,7 +230,7 @@ const cut = new SeeThrough(
   () => world.down,
 )
 // The recorded gunshots, in a game with guns only: the production build holds none of their files.
-const gunTakes = GUNPLAY ? (await import("./audio/samples/takes.ts")).GUN_TAKES : {}
+const gunTakes = GUNPLAY ? (await import("./audio/samples/takes.ts")).takesFor(GUN_KEYS) : {}
 // The speaker starts its AudioContext on the first key, click or tap from here on: pressed while loading, or the one that dismisses the title card.
 const speaker = makeSpeaker(window, VOICES, shotsWith(gunTakes))
 // Read localStorage on demand: access itself can throw where storage is blocked.

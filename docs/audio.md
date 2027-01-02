@@ -13,8 +13,8 @@ night, roaring in a downpour, hushed under snow.
 
 Audio is host code beside render and the HUD (`src/audio`). The simulation never imports it; the
 audio reads ten of its events (`Impact`, `Skid`, `Honk`, `AirBrake`, `Cry`, `Lightning`,
-`Explosion`, `MeleeSound`, `Whistle`, `Shot`), its components, the level crossings' cycle, the game clock,
-the weather and what the rivers carry. No sound has a gameplay effect.
+`Explosion`, `MeleeSound`, `Whistle`, `Shot`), its components, the level crossings' cycle, the game
+clock, the weather and what the rivers carry. No sound has a gameplay effect.
 
 ## Topics
 

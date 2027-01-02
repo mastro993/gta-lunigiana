@@ -48,6 +48,10 @@ export const OPTIONS: Readonly<Record<string, ReadonlyArray<string>>> = {
   surface: SURFACES,
   material: MATERIALS,
   gun: Object.keys({ basco92: 0, schietti12: 0, motosega42: 0 } satisfies Record<GunSound, 0>),
+  "break.what": Object.keys({ fence: 0, hedge: 0 } satisfies Record<
+    Extract<OneShot, { readonly kind: "break" }>["what"],
+    0
+  >),
   tone: Object.keys({ high: 0, low: 0 } satisfies Record<TrainTone, 0>),
   contact: Object.keys({ swing: 0, hit: 0, block: 0 } satisfies Record<MeleeContact, 0>),
   zone: ZONES,
@@ -187,13 +191,13 @@ const face = (dx: number, dy: number, loss: number): Echo => {
 }
 /**
  * The places the page plays in, as the game's own map reads them: the street is Gragnola's walled centre (`streetAt` 1), the
- * valley the two faces `echoesAt` finds from Monzone station (160 and 240 m off), the tunnel a bore, which rings its own reverb
+ * valley Monzone station (`streetAt` 0.25, and the two faces `echoesAt` finds from it, 160 and 240 m off), the tunnel a bore, which rings its own reverb
  * and whose walls hide the faces.
  */
 export const PLACES = {
   open: { street: 0, bore: 0, echoes: [] },
   street: { street: 1, bore: 0, echoes: [] },
-  valley: { street: 0, bore: 0, echoes: [face(0, 160, 60.1), face(91.8, -221.7, 63.6)] },
+  valley: { street: 0.25, bore: 0, echoes: [face(0, 160, 60.1), face(91.8, -221.7, 63.6)] },
   tunnel: { street: 1, bore: 1, echoes: [] },
 } as const satisfies Record<string, Place>
 /** A place's name. */
@@ -213,8 +217,12 @@ export const soundOf = (form: Form): OneShot =>
     : form.kind === "talk" || form.kind === "yell"
       ? speechOf(form)
       : form.kind === "gunshot"
-        ? gunshots(form.gun, Math.random)
+        ? // The readout's, read every frame: only a shot played draws from the picker (`drawn`).
+          { kind: "gunshot", gun: form.gun, take: 0, pitch: 1, db: 0 }
         : form
+/** `sound` as it is played: a gunshot with the take, pitch and level the game would draw for its next shot. */
+export const drawn = (sound: OneShot): OneShot =>
+  sound.kind === "gunshot" ? gunshots(sound.gun, Math.random) : sound
 
 /** Each one-shot kind's params as first shown. */
 export const PLAYED = {

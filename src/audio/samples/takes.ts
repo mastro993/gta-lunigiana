@@ -6,6 +6,7 @@
  * @module audio/samples/takes
  */
 import type { GunTakes } from "../synth/gunshot.ts"
+import type { GunSound } from "../types.ts"
 
 /** Each gun's takes, as URLs. */
 export const GUN_TAKES = {
@@ -28,3 +29,7 @@ export const GUN_TAKES = {
     new URL("./motosega42-4.opus", import.meta.url).href,
   ],
 } satisfies GunTakes
+
+/** The takes of `guns` alone: a game loads none of a gun it does not have. */
+export const takesFor = (guns: ReadonlyArray<GunSound>): GunTakes =>
+  Object.fromEntries(guns.map((gun) => [gun, GUN_TAKES[gun]]))

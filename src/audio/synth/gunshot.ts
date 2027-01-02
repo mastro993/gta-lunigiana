@@ -78,19 +78,24 @@ export const gunshot = (takes: GunTakes): Shot<Gunshot> => {
     return ctx.decodeAudioData(await response.arrayBuffer())
   }
   return {
+    // A gun whose files fail to load is silent, and the others still sound.
     prepare: async (ctx) => {
       await Promise.all(
         (Object.entries(takes) as Array<[GunSound, ReadonlyArray<string>]>).map(
           async ([gun, urls]) => {
-            const buffers = await Promise.all(urls.map((url) => load(ctx, url)))
-            const gains = takeGains(
-              buffers.map((buffer) => buffer.getChannelData(0)),
-              ctx.sampleRate,
-            )
-            loaded.set(
-              gun,
-              buffers.map((buffer, i) => ({ buffer, gain: gains[i]! })),
-            )
+            try {
+              const buffers = await Promise.all(urls.map((url) => load(ctx, url)))
+              const gains = takeGains(
+                buffers.map((buffer) => buffer.getChannelData(0)),
+                ctx.sampleRate,
+              )
+              loaded.set(
+                gun,
+                buffers.map((buffer, i) => ({ buffer, gain: gains[i]! })),
+              )
+            } catch (error) {
+              console.error(`audio: the ${gun}'s takes failed to load`, error)
+            }
           },
         ),
       )

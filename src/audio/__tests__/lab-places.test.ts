@@ -8,6 +8,7 @@ import { echoesAt, streetAt } from "../places.ts"
 test("the audition page's street and valley are the map's own: Gragnola's enclosure, the faces round Monzone station", () => {
   assert.equal(PLACES.street.street, streetAt(GRAGNOLA.x, GRAGNOLA.y))
   const faces = echoesAt(STATION.x, STATION.y)
+  assert.equal(PLACES.valley.street, streetAt(STATION.x, STATION.y))
   assert.equal(PLACES.valley.echoes.length, faces.length)
   for (const [i, face] of faces.entries()) {
     const shown = PLACES.valley.echoes[i]!

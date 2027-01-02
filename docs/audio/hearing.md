@@ -183,14 +183,14 @@ What is left is the walk to the few towers no edge rules out, and over the walls
 ### Echoes
 
 Loud impulsive one-shots answer off rock faces (`echoesAt` in `places.ts`): crashes from 6 m/s,
-gunshots, explosions, honks and trains' honks, bells, yells, screams, barks, moos, squeals and thunder (its
-echoes worked out from its capped direct sound, and stopped with it). The search runs along 16
-directions from 40 to 400 m in 8 m steps and takes the first face the listener can see (rising above
-every sight line before it) that climbs at least 50°, the slope the terrain paints as bare rock, and
-stands at least 10 m above the ears. A gentler slope, grassed or wooded, mirrors sound up into the
-sky and scatters back too little to hear (even a forest edge returns 16–31 dB under the direct
-sound), so it does not echo. Rock is in sight from about half of the map. Up to two echoes play, the
-strongest first and at least 45° apart:
+gunshots, explosions, honks and trains' honks, bells, yells, screams, barks, moos, squeals and
+thunder (its echoes worked out from its capped direct sound, and stopped with it). The search runs
+along 16 directions from 40 to 400 m in 8 m steps and takes the first face the listener can see
+(rising above every sight line before it) that climbs at least 50°, the slope the terrain paints as
+bare rock, and stands at least 10 m above the ears. A gentler slope, grassed or wooded, mirrors
+sound up into the sky and scatters back too little to hear (even a forest edge returns 16–31 dB
+under the direct sound), so it does not echo. Rock is in sight from about half of the map. Up to two
+echoes play, the strongest first and at least 45° apart:
 
 - delay 2d/c after the direct sound;
 - loss 20·log10(2d) + the air's absorption at 1 kHz at the ears' temperature (0.0041 dB/m at

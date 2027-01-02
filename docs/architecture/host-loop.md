@@ -195,8 +195,8 @@ whether their wheels are down), the people on foot (who they are, their mood, wh
 and their `Footing`, the player's the ears' on foot), the animals (on theirs too),
 every train car by car (its power packs' revs and load from `trainRevs`, its brakes, its cab and
 which cars stand in a tunnel), the `LevelCrossings` (whose bells ring, by
-`crossingAt`), the `Impact`, `Skid`, `Honk`, `Cry`, `Lightning`, `Explosion`, `Whistle` and
-`MeleeSound` events (a
+`crossingAt`), the `Impact`, `Skid`, `Honk`, `Cry`, `Lightning`, `Explosion`, `Whistle`, `Shot`
+and `MeleeSound` events (a
 hit with a train in it rewritten as bodies the director knows, `railImpact`), the horn controls, the
 view's yaw as drawn (the `DrawnView` service, the camera's swing a frame behind: the stereo image
 turns with the screen), the game clock (the Rome day, the time of day

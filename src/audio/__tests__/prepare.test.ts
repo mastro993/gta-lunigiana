@@ -99,6 +99,8 @@ test("the voices prepare after every shot has, one after another, and one that f
       moo: {},
     },
   )
+  let ready = false
+  void speaker.ready().then(() => (ready = true))
   await settle()
   assert.deepEqual(log, ["step", "door"])
   done.get("step")!()
@@ -107,6 +109,7 @@ test("the voices prepare after every shot has, one after another, and one that f
   done.get("door")!()
   await settle()
   assert.deepEqual(log, ["step", "door", "water"])
+  assert.ok(ready, "the one-shots are ready while the voices' loops are still made")
   done.get("water")!()
   await settle()
   assert.deepEqual(log, ["step", "door", "water", "fire"])

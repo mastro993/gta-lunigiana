@@ -1,10 +1,12 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
-import { test } from "node:test"
+import { type TestContext, test } from "node:test"
 
-import { GUN_TAKES } from "../../samples/takes.ts"
+import { GUN_KEYS } from "../../../sim/guns.ts"
+import { dbToGain } from "../../acoustics.ts"
+import { GUN_TAKES, takesFor } from "../../samples/takes.ts"
 import { seeded } from "../../speech/testing.ts"
-import { gunshot, makeGunshots, TAKES, takeGains } from "../gunshot.ts"
+import { type GunTakes, gunshot, makeGunshots, TAKES, takeGains } from "../gunshot.ts"
 import { stubs } from "./stand-in.ts"
 
 test("each gun ships its takes as mono 48 kHz Opus in Ogg", () => {
@@ -54,22 +56,60 @@ test("the same draws pick the same shots; pitch and level stay close to the take
   assert.equal(new Set(shots.map((s) => s.take)).size, TAKES)
 })
 
-test("a shot before the takes have loaded is silent; after, it plays its take at its pitch", async (t) => {
-  const { io, sources } = stubs()
-  t.mock.method(globalThis, "fetch", (url: string) => Promise.resolve(new Response(url)))
-  const ctx = Object.assign(io.ctx, {
-    decodeAudioData: () => {
-      const data = new Float32Array(9600).fill(0.5)
-      return Promise.resolve({ duration: 0.2, getChannelData: () => data })
+/** A gunshot synth on the Web Audio stand-in, each url's decoded take its own buffer, as loud as its place in the alphabet. */
+const loaded = (t: TestContext, takes: GunTakes) => {
+  const stand = stubs(),
+    buffers = new Map<string, AudioBuffer>()
+  t.mock.method(globalThis, "fetch", (url: string) =>
+    Promise.resolve(new Response(url, { status: url.startsWith("gone") ? 503 : 200 })),
+  )
+  const ctx = Object.assign(stand.io.ctx, {
+    decodeAudioData: (bytes: ArrayBuffer) => {
+      const url = new TextDecoder().decode(bytes),
+        data = new Float32Array(9600).fill(0.1 + (url.codePointAt(0)! - 97) / 10)
+      const buffer = { duration: 0.2, getChannelData: () => data } as unknown as AudioBuffer
+      buffers.set(url, buffer)
+      return Promise.resolve(buffer)
     },
-  }) as unknown as BaseAudioContext
-  const shot = gunshot({ basco92: ["a", "b", "c", "d"] }),
-    sound = { kind: "gunshot", gun: "basco92", take: 2, pitch: 1.02, db: 0 } as const
+  })
+  return { ...stand, ctx, buffers, shot: gunshot(takes) }
+}
+
+test("a shot before the takes have loaded is silent; after, it plays its take, at its pitch and level, when asked", async (t) => {
+  const urls = ["a", "b", "c", "d"]
+  const { io, ctx, sources, nodes, fed, buffers, shot } = loaded(t, { basco92: urls }),
+    sound = { kind: "gunshot", gun: "basco92", take: 2, pitch: 1.02, db: -1.2 } as const,
+    before = sources.length
   assert.equal(shot.play(io, sound, 5), 5)
-  const made = sources.length
+  assert.equal(sources.length, before)
   await shot.prepare!(ctx, io.kit)
   assert.equal(shot.play(io, sound, 5), 5 + 0.2 / 1.02)
-  assert.equal(sources.length, made + 1)
-  // A gun with no files (the production build) stays silent.
-  assert.equal(shot.play(io, { ...sound, gun: "schietti12" }, 5), 5)
+  const source = sources.at(-1)!
+  assert.equal(source.options["buffer"], buffers.get("c"))
+  assert.equal(source.playbackRate.value, 1.02)
+  assert.deepEqual(source.starts, [[5, 0]])
+  const [level] = fed(source)
+  assert.ok(level !== undefined && nodes.includes(level))
+  const gains = takeGains(
+    urls.map((url) => buffers.get(url)!.getChannelData(0)),
+    ctx.sampleRate,
+  )
+  assert.ok(Math.abs(level.gain.value - gains[2]! * dbToGain(-1.2)) < 1e-9, `${level.gain.value}`)
+})
+
+// Regression: one file that failed to load muted every gun.
+test("a gun whose files fail to load is silent, and the others still sound; a gun with none is silent", async (t) => {
+  const errors = t.mock.method(console, "error", () => {})
+  const { io, ctx, shot } = loaded(t, { basco92: ["a"], motosega42: ["gone"] })
+  await shot.prepare!(ctx, io.kit)
+  const of = (gun: "basco92" | "schietti12" | "motosega42") =>
+    shot.play(io, { kind: "gunshot", gun, take: 0, pitch: 1, db: 0 }, 5)
+  assert.ok(of("basco92") > 5)
+  assert.equal(of("motosega42"), 5)
+  assert.equal(of("schietti12"), 5)
+  assert.equal(errors.mock.callCount(), 1)
+})
+
+test("a game loads the takes of its own guns alone", () => {
+  assert.deepEqual(takesFor(GUN_KEYS), { basco92: GUN_TAKES.basco92 })
 })
