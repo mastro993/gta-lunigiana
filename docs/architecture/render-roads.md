@@ -117,10 +117,12 @@ bridge (`railingsAlong` in `src/render/railings.ts`).
 - **Where it opens**: where the carriageway of a road within 1 m of the deck's top lies under the
   railing, as that carriageway is drawn: square at its ends, and filling the outside of its bends. That
   is a road that joins the bridge, the next piece of the same bridge, or the deck's own next segment on
-  the inside of a sharp bend.
-- **A road farther under or over the deck opens none**: the railing, 0.8 m tall, hangs clear over the
-  one and is hidden by the other. Within `ONE_LEVEL` (2 m), as the map's walls open, the A15's viaduct
-  by Sarzana lost 40 m of railing beside two service tracks 1.1 to 2 m under it that never join it.
+  the inside of a sharp bend. Its height is its profile's: at a few footpaths the terrain lifts the
+  drawn path to within 1 m and the railing stays.
+- **A road farther under or over the deck opens none**, also one that joins the bridge elsewhere: the
+  deck hides the one under it, and the one over it hides the railing. Within `ONE_LEVEL` (2 m), as the
+  map's walls open, the A15 by Sarzana lost 43 m of railing over two service tracks that join its
+  decks, but have sunk 1.5 to 1.8 m under them where they cross the railings.
 - **A road alongside opens none**: one that turns less than 15° from the deck and shares no vertex
   with it, such as the A15's other carriageway or a footpath beside the deck. Where two decks overlap,
   each keeps its inner railing, which then stands on the other's carriageway: 9.7 km over Lunigiana

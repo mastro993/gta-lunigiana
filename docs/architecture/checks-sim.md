@@ -284,8 +284,9 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   `anchorOf`, `laneOffset` (a oneway 11 m motorway's lane inside its right lane) and `laneWidth`;
   `src/render/__tests__/railings.test.ts` ([Bridges' railings](render-roads.md#bridges-railings)):
   at the two places of issue #483 the railing on the joining road's side open over its carriageway,
-  and under 6 m of it gone; a viaduct's closed over every road under it; the A15's two decks each
-  keeping the one between them; and within 2 km of Monzone station every bridge whose railings reach no
-  carriageway keeping them whole.
+  and under 6 m of it gone; a viaduct's closed over every road under it, and the A15's by Sarzana over
+  two service tracks that have sunk under its decks; none on the outside of a joining road's bend; the
+  A15's two decks each keeping the one between them; and within 2 km of Monzone station every bridge
+  whose railings reach no carriageway keeping them whole.
   `src/render/__tests__/lines.test.ts`: `roadLines`, the white lines along the main roads, and
   `roadHex`, a road drawn as the surface the sim reads it as.

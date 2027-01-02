@@ -51,12 +51,13 @@ for (const [name, x, y] of [
     assert.ok(whole - drawn < 6, `${(whole - drawn).toFixed(1)} m of railing gone`)
   })
 
-// The second: the A15's viaduct by Sarzana opened for 12 m over service tracks 1.1 to 2 m under it that never join it.
+// The second: the A15's railings by Sarzana opened for 12 m over service tracks that join its decks, but pass 1.5 to 1.8 m
+// under the railings.
 for (const [name, x, y] of [
   ["a viaduct over roads by Monzone", -2674, 4584],
   ["the A15's decks just over two service tracks", -19515, -4982],
 ] as const)
-  test(`railings, ${name}: closed over every road that passes under it`, () => {
+  test(`railings, ${name}: closed over every road that passes under them`, () => {
     const { roads, walls, bridges } = at(x, y)
     assert.ok(bridges.length > 0)
     assert.deepEqual(unrailed(roads, walls, bridges), [])

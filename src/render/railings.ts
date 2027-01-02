@@ -4,8 +4,8 @@
  * of the same bridge, the deck itself past a sharp bend. A road that only runs alongside the deck,
  * such as a second deck beside it, opens none. The map's walls for the cars (src/tools/parapets.ts)
  * open there too, and farther: beside a road alongside, over one up to 2 m under the deck and round
- * each road's end, where a car still goes through the railing. Within
- * 0.7 m of a joining road's carriageway a wall may stand with no railing.
+ * each road's end, where a car still goes through the railing. Within 0.7 m of a joining road's
+ * carriageway a wall may stand with no railing.
  *
  * @module render/railings
  */
@@ -21,9 +21,10 @@ export const THICK = 0.35
 /** The shortest stretch of railing drawn beside an opening, m: a shorter one is a stub. */
 const STUB = 0.5
 /**
- * A road lies on the deck's level within this of its top, m. Farther under it a railing, 0.8 m tall, hangs clear over the
- * road, and farther over it the road hides the railing. The map's walls open within ONE_LEVEL, twice as far: a service
- * track 1.1 m under the A15's viaduct by Sarzana, which it never joins, opened 12 m of its railing.
+ * A road lies on the deck's level while its profile is within this of the deck's top, m. Farther under it the deck hides
+ * the road, and farther over it the road hides the railing. The map's walls open within ONE_LEVEL, twice as far: by
+ * Sarzana that took 12 m of the A15's railing over a service track that joins its decks, but has sunk 1.5 m under them by
+ * the railing.
  */
 const LEVEL = 1
 /** Two roads run alongside each other when they turn less than this (its cosine, 15°). */
