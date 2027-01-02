@@ -77,14 +77,12 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   Cesena and L twins ([Checks: decks and tunnels](../map/checks-decks-tunnels.md#road-tunnels)).
   The build (`passage-edges.ts`) walls every such edge from the shipped roads and the ground alone,
   so a new failure is the rule's: fix that for every passage alike.
-- Nobody walking the track onto a rail bridge, straight, at an angle or round an end's tip, steps
-  off its deck onto the ground under it: `rail-decks.map-test.ts` and its Cesena and L twins
+- Someone walking the track over a rail bridge, and a car driven along it, go over on its deck, whole:
+  `rail-decks.map-test.ts` and its Cesena and L twins
   ([Checks: decks and tunnels](../map/checks-decks-tunnels.md#under-the-decks-and-at-their-ends)).
-  The build (`rail-deck-ends.ts`) walls every rail deck's outer ends and sides from the shipped
-  rail, roads and platforms and the ground alone, so a new failure is the data's (a road or a
-  platform meeting a deck on its level, which opens the wall) or the rule's: fix that for every
-  deck alike, or list the end as a known limit ([Nobody on a rail
-  deck](../gameplay/trains-player.md#nobody-on-a-rail-deck)).
+  The build walls a rail deck as a road bridge's ([Rail bridges'
+  decks](../map/walls.md#rail-bridges-decks)), so a new failure is the rule's: fix that for every
+  deck alike.
 - What stands on a bridge stays apart from what runs under it:
   `src/sim/map/__tests__/levels.map-test.ts` reads every crossing of two ways on two levels with no
   node in common on Lunigiana, Cesena and the L (a road, path or rail bridge over a road,

@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { Game, TrainView } from "../index.ts"
-import { groundZ } from "../map/ground.ts"
+import { atGrade } from "../map/ground.ts"
 import { MAP } from "../map/index.ts"
 import { BOARD_SPEED, cabOf } from "../rail/boarding.ts"
 import { buffersOf, TOUCH_SPEED } from "../rail/collisions.ts"
@@ -187,13 +187,13 @@ test("driving trains: no getting out faster than 1.5 m/s, on a bridge or in a tu
   assert.equal(game.train().v, 0, "stopped by its emergency brake")
 })
 
-test("driving trains: on a rail bridge the view's ground is the cab's rail head, not the valley the map's ground has there", () => {
+test("driving trains: on a rail bridge the view's ground is the cab's rail head, not the valley under it", () => {
   const game = seated(railBridge() + WAY * door, WAY)
   const view = game.view()!,
     under = pointAt(line, railBridge())
   assert.equal(view.vehicle?.kind, "train")
   assert.ok(Math.abs(view.z - under.z) < 0.5, `${view.z} against the rail head ${under.z}`)
-  assert.ok(view.z - groundZ(view.pose.x, view.pose.y) > 3, "high over the map's ground")
+  assert.ok(view.z - atGrade(view.pose.x, view.pose.y) > 3, "high over the valley")
 })
 
 test("driving trains: SCMT brakes a driven train to a stop at the buffer stop at the line's far end (its terminus, or the drawn run past a terminal), at full power; one too fast to stop pulls the emergency brake and strikes it, an Impact", () => {

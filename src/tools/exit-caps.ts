@@ -99,7 +99,8 @@ const siteOf = (
  * 5 m, 11 m inside the outline, and a residential stub leaving 4.3 m from its junction with the Via
  * Aurelia at Ponte di Arcola capped the Via Aurelia's lanes 1 m off its traffic edge. Trimmed against
  * its own run too, the cap of the L's primary bridge 1551433107, cut 2.3 m from its joint with
- * 552595853, stood on that road alone and was gone.
+ * 552595853, stood on that road alone and was gone. A rail bridge's deck has none: its line's points
+ * have no id where only the CTR maps it, at no edge, and the track ends at the outline's walls.
  */
 export const exitCaps = (
   roads: ReadonlyArray<RoadF>,
@@ -113,7 +114,7 @@ export const exitCaps = (
   }
   const out: Array<readonly [number, number, number, number]> = []
   for (const r of roads) {
-    if (!isDrivable(r.cls)) continue
+    if (!isDrivable(r.cls) || r.rail === true) continue
     for (const first of [true, false]) {
       if ((first ? r.pts[0]! : r.pts.at(-1)!).id !== undefined) continue
       const { x, y, tx, ty, h: half, run } = siteOf(r, first, ways)

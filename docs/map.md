@@ -100,6 +100,7 @@ lines.
 | [The railway in the map](map/railway.md) | lines, run-outs, platforms, stations, level crossings, clearance |
 | [Garden walls, fences and hedges](map/enclosures.md) | which lines the surveys and OSM map become enclosures, where they open, how far they keep off a street |
 | [Collision walls](map/walls.md) | walk, shore and drive walls, levels, parapets, bore walls, exit caps |
+| [Bridges' supports](map/supports.md) | the piers, abutments, columns and arches under the bridges: how far apart, where one fits |
 | [Walls under the decks](map/walls-under-decks.md) | what stops walkers and cars coming up through a bridge's deck |
 | [Road graph, trees and spawns](map/graph-trees-spawns.md) | the graph's nodes and edges, how trees are scattered, the spawn and parked spots |
 | [Districts](map/districts.md) | the hand-placed and fitted district discs and their names |

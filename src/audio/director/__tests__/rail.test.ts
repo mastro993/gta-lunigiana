@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { groundZ } from "../../../sim/map/ground.ts"
+import { atGrade, groundZ } from "../../../sim/map/ground.ts"
 import { MAP } from "../../../sim/map/index.ts"
 import { CROSSINGS } from "../../../sim/rail/crossings.ts"
 import { serviceShare } from "../../../sim/rail/dynamics.ts"
@@ -106,7 +106,8 @@ test("a train's wheels are a line source: abreast its rear car it rolls about as
   // under 1.5 m beside it. Regression: the line's distance was the ground's alone, so under the deck it played 13 dB louder.
   const passing = (at: { readonly x: number; readonly y: number }, s: number) => {
     const director = rig()
-    director.hear(world(at, { trains: [train(1, s + 27.8, { v: FAST })] }))
+    const listener = { ...at, z: atGrade(at.x, at.y), vx: 0, vy: 0, car: undefined, yaw: 0 }
+    director.hear(world(at, { listener, trains: [train(1, s + 27.8, { v: FAST })] }))
     return gainToDb(director.held().get("rails:1")!.at.gain)
   }
   const under = passing(beside(railBridge(), 0), railBridge())
@@ -305,7 +306,7 @@ test("in a train's cab the ears ride over its rails, on a rail bridge 20 m over 
   const seat = seatOf(heard)
   assert.ok(Math.abs(seat.ground - (t.cab + 1.2)) < 1e-9 && seat.inside === "atr220")
   // Regression: the ears fell to the valley floor under the deck (no vehicle had the listener's id).
-  assert.ok(seat.ground - groundZ(cab.x, cab.y) > 15, `${seat.ground - groundZ(cab.x, cab.y)}`)
+  assert.ok(seat.ground - atGrade(cab.x, cab.y) > 15, `${seat.ground - atGrade(cab.x, cab.y)}`)
 })
 
 test("the player hears their own train through its cab: its engines from under the end cars, the near one louder, dulled", () => {

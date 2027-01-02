@@ -19,6 +19,7 @@ import {
   type Water,
 } from "../sim/map/index.ts"
 import { isBored, isDrivable, reachOf } from "../sim/map/kinds.ts"
+import { isConcrete } from "../sim/map/supports.ts"
 import { type RoadSurface, roadSurface } from "../sim/map/surface.ts"
 import { channelOf } from "../sim/water/channel.ts"
 import { borePiece } from "./bores.ts"
@@ -28,6 +29,7 @@ import { bare, CODE, made } from "./material-code.ts"
 import { PALETTE } from "./palette.ts"
 import { RAILING, type Railings, railingsAlong, THICK, unbroken } from "./railings.ts"
 import { prism, type RibbonSpec, strips, throughApron } from "./ribbons.ts"
+import { drawSupports, type Held } from "./supports.ts"
 import { isThrown } from "./thrown.ts"
 import { underPanel } from "./track-index.ts"
 import { inPool } from "./water.ts"
@@ -35,10 +37,7 @@ import { inPool } from "./water.ts"
 /** Deck slab under segments k0..k1 of a bridge and a low railing along each side where `railings` stand, its ends closed. */
 const bridge = (
   at: SinkAt,
-  pts: ReadonlyArray<number>,
-  y: (k: number) => number,
-  width: number,
-  hex: number,
+  { pts, y, width, hex }: Held,
   railings: Railings,
   k0: number,
   k1: number,
@@ -100,7 +99,7 @@ const roadMade = (road: RoadInfo): number => {
 /** The colour of a road (`roadMade`), as the minimap draws it too. */
 export const roadHex = (road: RoadInfo): number => bare(roadMade(road))
 
-/** The classes with painted lines and concrete bridges: the main and provincial roads. */
+/** The classes with painted lines: the main and provincial roads. */
 const MARKED: ReadonlySet<RoadClass> = new Set([
   "motorway",
   "trunk",
@@ -110,12 +109,10 @@ const MARKED: ReadonlySet<RoadClass> = new Set([
 ])
 
 /** Old masonry for small and historic bridges and tunnels' portals, concrete for the main, provincial and unclassified roads'. */
-export const bridgeHex = (road: RoadInfo): number => {
-  const cls = roadClassOf(road)
-  return MARKED.has(cls) || cls === "unclassified"
+export const bridgeHex = (road: RoadInfo): number =>
+  isConcrete(roadClassOf(road))
     ? made(CODE.plaster, PALETTE.plasterGrey)
     : made(CODE.stone, PALETTE.stoneMid)
-}
 
 /**
  * The white lines painted along a main road, m right of its centreline (drive on the right): a
@@ -141,18 +138,18 @@ export const roadLines = (
 }
 
 /**
- * A piece drawing the deck under a bridge whose deck top is `y(k)` at vertex k (roads here, the track in rail.ts), with the
+ * A piece drawing bridge `held`'s deck (roads here, the track in rail.ts) and what holds it up (`drawSupports`), with the
  * railings `railed` gives for the segments a chunk draws, or whole ones.
  */
 export const deck = (
-  pts: ReadonlyArray<number>,
-  y: (k: number) => number,
-  width: number,
-  hex: number,
+  held: Held,
   railed: (k0: number, k1: number) => Railings = () => unbroken,
 ): Piece => ({
-  pts,
-  draw: (at, k0, k1) => bridge(at, pts, y, width, hex, railed(k0, k1), k0, k1),
+  pts: held.pts,
+  draw: (at, k0, k1) => {
+    bridge(at, held, railed(k0, k1), k0, k1)
+    drawSupports(at, held, k0, k1)
+  },
 })
 
 /**
@@ -222,10 +219,14 @@ export const roadPieces = (road: Road): Array<Piece> => {
     ...(road.bridge === true
       ? [
           deck(
-            road.pts,
-            (k) => yOf(road.z[k]!) + lift,
-            road.w,
-            bridgeHex(road),
+            {
+              pts: road.pts,
+              y: (k) => yOf(road.z[k]!) + lift,
+              width: road.w,
+              hex: bridgeHex(road),
+              concrete: isConcrete(cls),
+              supports: road.supports,
+            },
             isDrivable(cls) ? (k0, k1) => railingsAlong(road, k0, k1) : undefined,
           ),
         ]

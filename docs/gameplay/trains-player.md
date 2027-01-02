@@ -41,8 +41,7 @@ below 0.5 m/s its brakes hold it.
 
 The player rides at the active cab's driver's place, 2.5 m behind the nose, facing its way, moving
 with the train; the camera follows them as a car. The view carries the cab's ground (`PlayerView.z`,
-the rail head there), so the camera stays on the train on a rail bridge, where the map's ground is
-the valley below.
+the rail head there), so the camera stays on the train on a rail bridge and in a tunnel.
 
 ### Getting out
 
@@ -272,29 +271,22 @@ train in the frame's top-right corner for 6.0–6.4 s in seeds 1–16, under the
 1280×720 one, which then showed ±26.7 × ±30 m, never; now both show what the 1920×1080 one did.
 Showing it longer would take a start nearer the line or a wider view there.
 
-### Nobody on a rail deck
+### On a rail deck
 
-The track over a rail bridge is no ground to stand on, so walk walls round a bridge's deck, on the
-deck's level, stop whoever walks the track onto it or steps onto it from beside it ([Collision
-walls](../map/walls.md)): one across the rail bed at each end, and one along each side wherever the
-ground beside it stands on the deck's level, so walking in at an angle or round an end's tip ends
-at a wall too. Onto the bridge over the underpass east of Monzone's station the player stops at its
-end on the rail bed, 5.5 m over the road's cut under the deck. Someone walking beside the track goes
-on past the deck outside its wall.
-Whoever is under the deck, a level or more down, never meets the walls. Two ways onto a deck stay:
+A rail bridge's deck is ground for feet and wheels, as a road bridge's is: whoever walks or drives the track
+onto one goes over on it, over the road or the river under it, and steps off its other end onto the rail bed.
+It is a track's gravel deck 3.2 m wide, the ballast as drawn (`RAIL_DECK` in `src/sim/map/rail-decks.ts`),
+its top level with the sleepers, and it grips as gravel. It runs on 2 m over the bed past each end
+(`HEEL`), as the ballast is drawn: the ground under the bed falls by up to a few metres there, into the cut
+under the deck. A railing stands 0.25 m past each edge, where a
+parapet stops vehicles; the player on foot goes over it, as over a road bridge's
+([Collision walls](../map/walls.md#rail-bridges-decks)). Both are open beside a platform, and the parapet
+beside another track's bed at its level too. Until 2027-01 no rail deck was ground:
+walk walls stopped the player at a bridge's ends, and a car fell through.
 
-- Where a road or a platform meets a deck on its level, at an end or beside it, the wall opens for
-  its walkers, and someone walking on through the opening still steps off onto the ground under the
-  deck, at the ends the map checks list ([Checks: decks and
-  tunnels](../map/checks-decks-tunnels.md#under-the-decks-and-at-their-ends)).
-- The walls stop walkers alone: a vehicle driven along the track meets none at a bridge's end.
-  Someone who gets out of it on a deck less than a level over the ground under it stands on the
-  walls' level, and where no road or platform opens them cannot walk off. They leave in the vehicle
-  or, should it be destroyed there, by boarding a train: one in service stops for them and creeps
-  past slowly enough to board ([The look-out](trains.md#the-look-out), [Boarding](#boarding)). On a
-  track no train runs on, only reloading the page gets them out then.
-
-A deck walkers stand on (where a train would strike them) would close both.
+A deck leaves no room beside a train (2.9 m wide on a deck of 3.2 m): whoever is on it when one comes is on
+its level, so its driver sees them, whistles and brakes ([The look-out](trains.md#the-look-out)), and they are
+struck if it cannot stop.
 
 ### No derailment
 

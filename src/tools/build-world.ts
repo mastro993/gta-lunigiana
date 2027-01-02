@@ -10,7 +10,6 @@ import type { Sources } from "./build-sources.ts"
 import type { Terrain } from "./build-terrain.ts"
 import { lifted } from "./chains.ts"
 import { collect } from "./collect.ts"
-import { railSlab } from "./deck-ground.ts"
 import { deckWalls } from "./deck-walls.ts"
 import { endSteps } from "./end-steps.ts"
 import { floorsOf } from "./floors.ts"
@@ -22,7 +21,7 @@ import { passageEdges } from "./passage-edges.ts"
 import { onOutline } from "./play-area.ts"
 import { aside, share } from "./programs.ts"
 import { clearVerges, onTrack } from "./rail-clear.ts"
-import { railDeckEnds } from "./rail-deck-ends.ts"
+import { railDeckWays, trackBeds } from "./rail-decks.ts"
 import { crossingBoxes, layRailway, toRailLines } from "./railway.ts"
 import { REGION } from "./region.ts"
 import {
@@ -34,6 +33,7 @@ import {
   startNear,
   wallIndex,
 } from "./spawns.ts"
+import { supportsOf } from "./supports.ts"
 import { sampleGrid } from "./terrain.ts"
 import { type TreeFeatures, type TreeList, treeNeeds } from "./trees.ts"
 import { trunkIndex } from "./trunk-index.ts"
@@ -124,38 +124,48 @@ export const buildWorld = async (src: Sources, terrain: Terrain, lap: (label: st
    * verges and the spawns.
    */
   const solid = async () => {
-    // The game's ground over the finished terrain, the shipped roads and the platforms just laid.
-    const ground = gridGround(grid, roads, roadLines, platforms),
-      level = levelOn(ground)
+    // The roads and, after them, the rail bridges' decks; the game's ground over the finished
+    // terrain, both and the platforms just laid.
+    const railDecks = railDeckWays(railLines),
+      ways = [...roads, ...railDecks.roads],
+      wayLines = [...roadLines, ...railDecks.lines],
+      ground = gridGround(grid, ways, [...roadLines, ...railDecks.ground], platforms),
+      level = levelOn(ground),
+      bedAt = trackBeds(railLines)
+    /** What a bridge's deck goes on onto beside it: a platform, or a rail bridge's the next track's bed. */
+    const beside = (way: number, x: number, y: number) =>
+      ground.platformTop(x, y) ?? (way < roads.length ? undefined : bedAt(x, y))
     // The buildings' floors, which the shipped map carries, and the tunnels' levels on the ground: a
     // bore opens a house's walls only where it passes the house at its level.
     const floors = floorsOf(grid, terrain.floors, buildings)
     /** The walls, and what the report prints of them. The decks' and the bores' own lists go when this returns. */
     const raised = () => {
-      const decks = parapets(roads, level),
+      const decks = parapets(ways, level, beside),
         bores = boreWalls(roads, level, ground.terrainZ),
-        under = deckWalls(ground, roads, roadLines),
+        under = deckWalls(ground, ways, wayLines),
         lifts = liftEnds(roads, level, ground.terrainZ),
         steps = endSteps(ground, roads, roadLines),
         passages = passageEdges(ground, roads, roadLines),
-        rails = railDeckEnds(
-          railLines.filter(({ r }) => r.bridge === true).map(railSlab),
-          roads,
+        standing = supportsOf(
           ground,
+          ways,
+          wayLines,
+          railLines.flatMap(({ r, pts, z }) => (lifted(r) ? [] : [{ pts, z }])),
+          buildings,
         )
       /** The walls of all of `lists`, in turn. */
       const joined = (...lists: ReadonlyArray<Levelled>): Levelled => ({
         walls: lists.flatMap(({ walls }) => walls),
         levels: lists.flatMap(({ levels }) => levels),
       })
-      // The lifts' ends stop walkers and vehicles alike, the steps round the decks' ends and the walls
-      // along the passages' floors and round the rail decks walkers alone.
+      // The lifts' ends and the bridges' supports stop walkers and vehicles alike, the steps round the decks' ends and the walls
+      // along the passages' floors walkers alone.
       const decked = {
-        walk: joined(under.walk, lifts, steps, passages, rails),
-        drive: joined(under.drive, lifts),
+        walk: joined(under.walk, lifts, steps, passages, standing.walls),
+        drive: joined(under.drive, lifts, standing.walls),
       }
       return {
-        walls: buildWalls(grid, roads, water, buildings, barriers, areas, decks, bores, decked, {
+        walls: buildWalls(grid, ways, water, buildings, barriers, areas, decks, bores, decked, {
           floors,
           level,
           terrain: ground.terrainZ,
@@ -163,6 +173,8 @@ export const buildWorld = async (src: Sources, terrain: Terrain, lap: (label: st
         parapetsReport: { walls: decks.levels.length, over: decks.over },
         boresReport: { walls: bores.levels.length },
         underReport: under.report,
+        supports: standing.supports,
+        supportsReport: { walls: standing.walls.levels.length, bridges: standing.supports.size },
       }
     }
     const { walls, ...reports } = raised()
@@ -200,6 +212,7 @@ export const buildWorld = async (src: Sources, terrain: Terrain, lap: (label: st
       driveClear,
       track,
       graph,
+      railDeckOf: railDecks.of,
       ...reports,
     }
   }
@@ -214,6 +227,9 @@ export const buildWorld = async (src: Sources, terrain: Terrain, lap: (label: st
     parapetsReport,
     boresReport,
     underReport,
+    supports,
+    supportsReport,
+    railDeckOf,
   } = await solid()
   // Level crossings: boxes of crossing nodes on one road; then no verge or lane beside the running track.
   const crossingNodes = levels.map(({ road, piece, v, vertex }) => ({
@@ -311,6 +327,13 @@ export const buildWorld = async (src: Sources, terrain: Terrain, lap: (label: st
     bores: boresReport,
     /** The walls under the decks, walk and drive, and the decks they wall, for the build's report. */
     underDecks: underReport,
+    /** The bridges' supports (`supportsOf`): the roads' by their index, the rail bridges' by theirs in the shipped rail. */
+    supports: {
+      roads: supports,
+      rail: new Map(railDeckOf.map((rail, k) => [rail, supports.get(roads.length + k)])),
+    },
+    /** The walls round the supports' feet, and the bridge pieces that have any, for the build's report. */
+    supportsReport,
     /** Each building's floor (`floorsOf`). */
     floors,
     /** Each rail piece's kind (none on a line). */

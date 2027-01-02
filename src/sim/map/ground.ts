@@ -3,15 +3,16 @@
  * Wheels, feet, sound sources and the renderer all read their heights here, so what is drawn and
  * what stands on it agree. The roads come from the tiles (each 16 m bucket of them from the tile
  * holding it, `placeAt`), so the answers are the whole map's whichever tiles are in memory; the
- * platforms from the global file.
+ * platforms and the rail bridges' decks (`./rail-decks.ts`) from the global file.
  *
  * @module map/ground
  */
 import { type GroundRoad, groundBuckets } from "./ground-buckets.ts"
 import { groundModel } from "./ground-model.ts"
 import { MAP } from "./index.ts"
-import { anchorOf, ON_DECK, ROAD_LIFT } from "./kinds.ts"
-import { cellCorners, derived, nodeAt, type Place, placeAt } from "./tiles.ts"
+import { anchorOf, HALO, ON_DECK, ROAD_LIFT } from "./kinds.ts"
+import { railDecks } from "./rail-decks.ts"
+import { cellCorners, derived, nodeAt, type Place, placeAt, placeRegion } from "./tiles.ts"
 import { roadIndexAt } from "./vectors.ts"
 
 export { ON_DECK, ROAD_LIFT }
@@ -38,8 +39,35 @@ const roadsOf = derived((place: Place): ReadonlyArray<GroundRoad> => {
   })
 })
 
-/** A place's road segments in the ground model's buckets: a bucket in the place holds what the whole map's buckets held there. */
-const bucketsOf = derived((place: Place) => groundBuckets(roadsOf(place)))
+/** Every rail bridge's deck, its index after the map's last road, and its line's box. */
+const RAIL_DECKS = railDecks(MAP.rail).map((deck, k) => {
+  const xs = deck.pts.filter((_, i) => i % 2 === 0),
+    ys = deck.pts.filter((_, i) => i % 2 === 1)
+  return {
+    road: { ...deck, index: MAP.roads.length + k },
+    box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as const,
+  }
+})
+
+/** The rail bridges' decks whose line's box comes within `HALO` of the box (x0, y0) … (x1, y1), their `index` past the last road's. */
+export const railDecksNear = (
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+): ReadonlyArray<(typeof RAIL_DECKS)[number]["road"]> =>
+  RAIL_DECKS.flatMap(({ road, box: [minX, minY, maxX, maxY] }) =>
+    minX <= x1 + HALO && maxX >= x0 - HALO && minY <= y1 + HALO && maxY >= y0 - HALO ? [road] : [],
+  )
+
+/** The rail bridges' decks that reach where `place` is read, as a tile holds the roads. */
+export const railDecksOf = (place: Place): ReadonlyArray<GroundRoad> =>
+  railDecksNear(...placeRegion(place))
+
+/** A place's road and rail deck segments in the ground model's buckets: a bucket in the place holds what the whole map's buckets held there. */
+const bucketsOf = derived((place: Place) =>
+  groundBuckets([...roadsOf(place), ...railDecksOf(place)]),
+)
 
 const ground = groundModel({
   anchor: { x: AX, y: AY },

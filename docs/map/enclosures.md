@@ -66,7 +66,9 @@ street ends at the strip. Where two points next to each other move to different 
 is drawn between them (`LEAP`).
 
 An enclosure keeps 2 m off the middle of the track trains run on at grade (`TRACK`): the surveys draw
-some across it, and the trains run through them.
+some across it, and the trains run through them. So it does off the middle of a rail bridge: its
+walls stand at every level, and one under the deck would stop whoever walks or drives over it. OSM's
+cliffs and walls open under a rail deck as under a road's (`openBarriers`).
 
 ## What their walls say
 

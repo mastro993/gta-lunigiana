@@ -105,7 +105,7 @@ wheel points round Monzone station and Gragnola on a wet day, 2026-12-31).
 One wetness and one snow line serve the whole map, and a shelter keeps off all of them or none: the
 rain and the snow fall straight down, so none blows in at a tunnel's mouth or under a deck's edge,
 and a deck keeps the ground under it dry however high it stands, a viaduct over a valley as an
-underpass does. A rail bridge shelters no road under it. The renderer still draws a bore's road, a
+underpass does. The renderer still draws a bore's road, a
 building passage's and the ground under a deck wet and white
 ([Rendering: road tunnels](../architecture/render-tunnels.md#limits)). A road takes the level line
 where the slope it cuts across holds snow lower or higher.
