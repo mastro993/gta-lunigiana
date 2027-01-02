@@ -7,11 +7,12 @@
  */
 import { Euler, Matrix4, type BufferGeometry, type Material, type Mesh } from "three"
 
+import type { Gun } from "../sim/guns.ts"
 import { type CombatMoveValue, type Look, type Mood, STEP } from "../sim/index.ts"
 import { WALK_SPEED } from "../sim/tuning.ts"
 import { xray } from "./actors.ts"
 import { FigureNode, Frames, seeded } from "./figure.ts"
-import { type Armed, GunInHand, raisedNow } from "./gun-in-hand.ts"
+import { type Armed, gunIn, GunInHand, type Hand, raisedNow } from "./gun-in-hand.ts"
 import { combatPose } from "./melee-poses.ts"
 import { handOf, isAimed, personFrame, type PersonFrame } from "./person-figure.ts"
 
@@ -112,6 +113,7 @@ const GAITS = {
   walk: ["stand", "walk1", "walk2"],
   run: ["run1", "run2"],
   aim: ["aim-stand", "aim-walk1", "aim-walk2", "aim-run1", "aim-run2"],
+  combat: ["stand", "punchHeavy", "stagger"],
 } as const satisfies Record<string, ReadonlyArray<PersonFrame>>
 
 /** The frames a fright calls for at once. */
@@ -180,20 +182,20 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
       const [from, to, blend, tip] = combatPose(combat, this.clock / STEP.dt + alpha - 1)
       this.body.geometry =
         blend === 0 || from === to ? this.frames.get(from) : this.blendFrames(from, to, blend)
+      if (this.armed !== undefined)
+        this.take(this.armed.gun, handOf(this.frames.get(from)), handOf(this.frames.get(to)), blend)
       this.body.rotation.z = this.lies.turn[2] * tip
       this.body.position.y = this.lies.shift[1] * tip
     }
+    const walks = frame === "run1" || frame === "run2" ? "run" : "walk",
+      gait = combat === undefined ? (raised > 0 ? "aim" : walks) : "combat"
     this.showProxy(
       this.xrayed && !this.wet
         ? this.lying
           ? "lying"
-          : combat === undefined
-            ? raised > 0
-              ? "aim"
-              : frame === "run1" || frame === "run2"
-                ? "run"
-                : "walk"
-            : "combat"
+          : this.held?.visible === true && this.armed !== undefined
+            ? `${gait} ${this.armed.gun}`
+            : gait
         : undefined,
     )
   }
@@ -216,12 +218,17 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
       raised = raisedNow(armed, this.clock)
     if (raised > 0)
       this.body.geometry = raised === 1 ? up : this.blendFrames(frame, `aim-${frame}`, raised)
+    this.take(armed.gun, handOf(low), handOf(up), raised)
+    return raised
+  }
+
+  /** Shows `gun` in the hand, `share` of the way from `from` to `to`. */
+  private take(gun: Gun, from: Hand, to: Hand, share: number): void {
     if (this.held === undefined) {
       this.held = new GunInHand()
       this.body.add(this.held)
     }
-    this.held.hold(armed.gun, handOf(low), handOf(up), raised)
-    return raised
+    this.held.hold(gun, from, to, share)
   }
 
   /** A melee knockout falls like the original downed pose but does not leave a blood pool. */
@@ -274,16 +281,16 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
     this.pose()
   }
 
-  /** Builds the proxy round the frames of the gait `key`, or round the standing frame as it lies (`lying`). */
+  /** Builds the proxy round the frames of the gait `key`, and round the gun in each when it names one after it, or round the standing frame as it lies (`lying`). */
   protected override proxy(key: string): Mesh {
-    if (key === "combat")
-      return xray([
-        this.frames.get("stand"),
-        this.frames.get("punchHeavy"),
-        this.frames.get("stagger"),
-      ])
-    if (key === "walk" || key === "run" || key === "aim")
-      return xray(GAITS[key].map((frame) => this.frames.get(frame)))
+    const [gait, gun] = key.split(" ") as [string, Gun | undefined]
+    if (gait === "combat" || gait === "walk" || gait === "run" || gait === "aim") {
+      const figures = GAITS[gait].map((frame) => this.frames.get(frame)),
+        guns = gun === undefined ? [] : figures.map((figure) => gunIn(gun, handOf(figure))),
+        proxy = xray([...figures, ...guns])
+      for (const shape of guns) shape.dispose()
+      return proxy
+    }
     // The box round the body as it lies, not the standing box turned with it: that would reach under the ground.
     const { turn, shift } = this.lies
     const lying = this.frames

@@ -538,6 +538,32 @@ test("a gun lies in the right hand, hanging at the side and held up ahead, and g
   assert.equal(node.body.geometry, node.frames.get("stand"))
 })
 
+test("the player's x-ray silhouette encloses the gun in hand at every step, so none of it shows in the open", () => {
+  const node = new PersonNode({ ...LOOK, age: "adult" }, solidMaterial)
+  node.showXray(true)
+  for (const raised of [0, 0.5, 1])
+    for (const speed of [0, 1.5, 4])
+      for (const walked of [0, 0.4, 0.8, 1.2, 1.6, 2.2]) {
+        Object.assign(node, { speed, walked, armed: { gun: "basco92", raised, shaky: false } })
+        node.pose()
+        node.updateMatrixWorld(true)
+        const gun = node.body.children.find((part) => part instanceof GunInHand)!
+        const [held, box] = [gun, shownProxy(node)!].map((mesh) =>
+          new Box3().setFromObject(mesh, true),
+        )
+        assert.ok(box!.containsBox(held!), `raised ${raised}, ${speed} m/s, ${walked} m on`)
+      }
+})
+
+test("a blow that staggers the player leaves the gun in their hand", () => {
+  const node = new PersonNode({ ...LOOK, age: "adult" }, solidMaterial)
+  node.armed = { gun: "basco92", raised: 1, shaky: false }
+  node.combat = { _tag: "stagger", since: 0, until: 30 }
+  node.clock = 0.1
+  node.pose()
+  assert.equal(node.body.children.find((part) => part instanceof GunInHand)?.visible, true)
+})
+
 test("shaking hands let a raised gun drop and bring it back", () => {
   const held = { gun: "basco92", raised: 1, shaky: true } as const
   const ups = Array.from({ length: 30 }, (_, step) => raisedNow(held, step / 60))

@@ -7,7 +7,7 @@
  * @module render/gun-in-hand
  */
 import type { Descriptor } from "@typeonce/ritmo"
-import { BoxGeometry, type BufferGeometry, Mesh } from "three"
+import { BoxGeometry, type BufferGeometry, Matrix4, Mesh } from "three"
 
 import type { Gun } from "../sim/guns.ts"
 import type { AimingValue, Fighter, GunsValue } from "../sim/index.ts"
@@ -69,13 +69,19 @@ export const armedWith = (
     : {
         gun: guns.gun,
         // A shot from the hip brings it up too, for as long as the body faces the shot.
-        raised: step - aiming.shot < FACES_SHOT ? 1 : aiming.raised,
+        raised: step - guns.shot < FACES_SHOT ? 1 : aiming.raised,
         shaky: fighter !== undefined && shaky(fighter.health),
       }
 
 /** How far the gun is up at sim time `clock` (s), as their hands let it shake. */
 export const raisedNow = ({ raised, shaky }: Armed, clock: number): number =>
   shaky ? Math.max(0, raised - SHAKE.by * (1 + Math.sin(clock * SHAKE.rate))) : raised
+
+/** `gun` as `hand` holds it, in its figure's frame. */
+export const gunIn = (gun: Gun, { x, y, z, angle }: Hand): BufferGeometry =>
+  SHAPES[gun]
+    .clone()
+    .applyMatrix4(new Matrix4().makeRotationZ(angle - Math.PI / 2).setPosition(x, y, z))
 
 /** The gun in a person's hand, a part of their body; hidden while they hold none. */
 export class GunInHand extends Mesh {

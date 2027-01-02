@@ -47,6 +47,20 @@ test("a shot flashes and streaks for under a tenth of a second and leaves a hole
   assert.equal(see(FADE + 0.1).holes, 0)
 })
 
+test("the flash is at the gun in the right hand, and the streak ends where the bullet did", () => {
+  // Fired east: the shooter's right is south, +z in the scene.
+  const { gunfire } = shot({ x: 10, y: 0, z: 101.5 }, 0)
+  const flash = placed(gunfire.meshes[4]!)
+  assert.ok(
+    flash.x > 0.7 && flash.x < 1 && flash.z > 0.2 && flash.z < 0.4,
+    `${flash.x}, ${flash.z}`,
+  )
+  const end = new Matrix4()
+  gunfire.meshes[3]!.getMatrixAt(0, end)
+  const head = new Vector3(1, 0, 0).applyMatrix4(end)
+  assert.ok(head.distanceTo(new Vector3(10, yOf(101.5), 0)) < 1e-4, head.toArray().join())
+})
+
 test("a hole in the ground lies on the ground as it is drawn", () => {
   const { gunfire, drawn } = shot({ x: 10, y: 0, z: 99.6, met: "ground" }, 0)
   assert.equal(drawn.holes, 1)

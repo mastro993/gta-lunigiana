@@ -31,8 +31,9 @@ type ShotValue = Descriptor.Descriptor.Value<typeof Shot>
 const FLASH = 0.05
 const STREAK = 0.08
 const STRUCK = 0.12
-/** How far before the shooter the muzzle is drawn, m: arm's length and the gun's. */
+/** How far before the shooter the muzzle is drawn, m: arm's length and the gun's; and how far to their right, the hand that holds it. */
 const REACH = 0.85
+const ASIDE = 0.3
 /** The flash's length and width, and the streak's width, m. */
 const FLASH_SIZE = { long: 0.34, wide: 0.13 } as const
 const STREAK_WIDE = 0.05
@@ -136,8 +137,12 @@ export class Gunfire {
         far = from.distanceTo(to)
       way.subVectors(to, from).normalize()
       // Nearer than the gun's own length, the bullet ends where it starts.
-      const muzzle = from.addScaledVector(way, Math.min(REACH, far))
+      const share = Math.min(1, far / REACH),
+        muzzle = from.addScaledVector(way, REACH * share)
+      muzzle.x -= way.z * ASIDE * share
+      muzzle.z += way.x * ASIDE * share
       this.lay(this.flashes, white, muzzle, way, FLASH_SIZE.long, born)
+      way.subVectors(to, muzzle).normalize()
       this.lay(this.streaks, yellow, muzzle, way, muzzle.distanceTo(to), born)
       const back = Math.atan2(shot.y - ray.y, shot.x - ray.x)
       switch (ray.met) {
