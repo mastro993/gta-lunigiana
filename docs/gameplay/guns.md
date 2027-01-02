@@ -2,8 +2,8 @@
 
 Guns are in development and in dev builds only: `makeRuntime`'s `gunplay` turns them on, which
 `src/main.ts` sets to `import.meta.env.DEV`. Without it the player starts with none, and no step of
-the game differs. No gun hurts anyone yet: a bullet ends on a person, an animal or a vehicle, and
-that is all.
+the game differs. A bullet wounds and kills people, animals and the player; one that ends on a
+vehicle does nothing to it or to those inside yet.
 
 ## The gun in hand
 
@@ -89,7 +89,28 @@ stops it or the gun's range:
   vehicle.
 
 Each shot is a `Shot` event, with where its bullet ended and on what, which the render draws ([The
-guns' fire](../architecture/render-effects.md#the-guns-fire)).
+guns' fire](../architecture/render-guns.md#the-guns-fire)).
+
+## Wounds and health
+
+`Wound` (`src/sim/systems/wounds.ts`) takes each bullet's damage from the health of whoever it hit,
+the same `Fighter` health blows and flames take, in the step it is fired.
+
+- **Damage** is the gun's own up to a third of its range, and from there falls in a straight line to
+  its least at full range (`damageAt`). It is rounded, and a shot's bullets count together.
+- **The player** takes half, rounded down. An unhurt person dies of 3 hits of the Basco 92 close by
+  and of 5 at its full range, the player of 6 and of 10.
+- **A hit** pushes at 2 m/s the way the bullet went and staggers for 0.2 s (`IMPACT`, TUNED),
+  guarding or not; an animal runs from the shooter for 4 s.
+- **At no health** they are `Dead` and `Down` for good, over a pool of blood as if struck by a car.
+  The player comes back as after a blast ([Explosions](damage.md#explosions)).
+
+**The player's health climbs back to 50** (`Heal`; `HEALS` in `src/sim/health.ts`) at 5 a second
+once 10 s have gone by without a hit, on foot or at the wheel, and no further; over 50 it stays
+where it is. A blow or a flame restarts the 10 s as a bullet does. Nobody else's comes back, and in
+a game without guns neither does the player's.
+
+How they bleed is in [The blood](../architecture/render-guns.md#the-blood).
 
 ## The guns
 
@@ -97,11 +118,11 @@ guns' fire](../architecture/render-effects.md#the-guns-fire)).
 half-widths, in degrees. The 15 rounds are the Beretta 92FS's, the gun it is modelled on; the rest
 is TUNED.
 
-| Gun | Class | Range | Magazine | Rate | Spread aimed, from the hip, widest | Opens a shot | Closes a second | Raise | Reload |
-|---|---|---|---|---|---|---|---|---|---|
-| Basco 92 | pistol | 25 m | 15 | 300 a minute | 0.8, 3, 5 | 0.9 | 8 | 0.15 s | 1.6 s |
+| Gun | Class | Range | Damage, close and at full range | Magazine | Rate | Spread aimed, from the hip, widest | Opens a shot | Closes a second | Raise | Reload |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Basco 92 | pistol | 25 m | 34, 20 | 15 | 300 a minute | 0.8, 3, 5 | 0.9 | 8 | 0.15 s | 1.6 s |
 
 ## Tests
 
 `src/sim/__tests__/spread.test.ts`, `shots.test.ts`, `crosshair.test.ts`, `guns.test.ts`,
-`shooting.test.ts` and `guns.long-test.ts` ([Guns](../architecture/checks-sim.md#guns)).
+`shooting.test.ts`, `wounds.test.ts` and `guns.long-test.ts` ([Guns](../architecture/checks-sim.md#guns)).

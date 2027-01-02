@@ -184,7 +184,7 @@ where the fit gives 9.7, 24.7, 53.3, 75.6 and 89.3 %.
   ([What a train strikes](trains-around.md#what-a-train-strikes)).
 - The killed get `Dead` (the step they died) beside their `Down`, are thrown like a knockdown, and
   lie where they slide to: the dead never get up. The `Impact` says `fatal`.
-- Fists and kicks kill too, when a character's melee health reaches 0: they fall (a 4.5 s phase) and
+- Fists and kicks kill too, when a character's health reaches 0: they fall (a 4.5 s phase) and
   are `Dead` and `Down` for good, like the others and without a score or a blood pool ([Strikes and
   fighters](player.md#strikes-and-fighters)); a player killed so comes back as after a blast.
 

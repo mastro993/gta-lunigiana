@@ -59,18 +59,22 @@ const placed = ({ marks }: Bloodshed) =>
     }
   })
 
-test("a hit throws a spray away from the shooter, gone within seconds", () => {
+test("a hit throws a spray away from the shooter, out of the victim's far side, gone within seconds", () => {
   for (const met of ["person", "animal"] as const) {
     const { blood } = hit(Infinity, met)
-    blood.update(T + 0.1, 0)
+    blood.update(T, 0)
     const { mesh } = blood.spray
     assert.ok(mesh.count >= 8, `${mesh.count} drops`)
     for (let i = 0; i < mesh.count; i++) {
       const matrix = new Matrix4()
       mesh.getMatrixAt(i, matrix)
       const { x } = new Vector3().setFromMatrixPosition(matrix)
-      assert.ok(x > 10.05, `${met}: a drop flew to ${x}`)
+      assert.ok(x > 10.35, `${met}: a drop at ${x}`)
     }
+    blood.update(T + 0.1, 0)
+    const matrix = new Matrix4()
+    mesh.getMatrixAt(0, matrix)
+    assert.ok(new Vector3().setFromMatrixPosition(matrix).x > 10.7)
     blood.update(T + 5, 0)
     assert.equal(mesh.count, 0)
   }
@@ -103,8 +107,8 @@ test("the marks last a minute in the dry and go faster in the rain", () => {
   }
   const dry = lasts(0)
   assert.ok(Math.abs(dry - FADE) <= 1, `${dry} s dry`)
-  assert.ok(lasts(2) < dry * 0.8, `${lasts(2)} s in a light rain`)
-  assert.ok(lasts(10) < dry / 2, `${lasts(10)} s in a downpour`)
+  assert.ok(lasts(2) < dry * 0.6, `${lasts(2)} s in the rain`)
+  assert.ok(lasts(5) < dry / 3, `${lasts(5)} s in a storm`)
 })
 
 /** The marks the victim leaves going `seconds` at `speed` m/s along y = `y` after the shot; they are someone else when `who` says. */

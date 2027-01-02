@@ -13,7 +13,7 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   player's `Footing` (`z`, m a.s.l.: on foot the ground they stand on; driving a car the ground
   under it on its wheels' ground, `wheelsAt`; driving a train the rail head under the active cab),
   the vehicle or train in reach (label, occupied by a driver, stolen), and the view's quarter turns.
-  It includes melee health when below full and distinguishes a knockout from a fatal incident. In a
+  It includes health when below full and distinguishes a knockout from a fatal incident. In a
   game with guns `gun` holds the gun's name, its rounds and stock, whether it is drawn or reloading
   and, while it can be used, its `aim`: where the crosshair stands, the spread's radius there,
   whether it is at full range, held up and on a person (`gunView`). The `Score` is not in it: the

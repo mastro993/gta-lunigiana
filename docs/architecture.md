@@ -49,6 +49,7 @@ lines.
 |---|---|
 | [Rendering: schedule, people and animals](architecture/render-schedule.md) | the render systems in order, how actors are placed and posed |
 | [Rendering: marks, smoke, wakes, blasts, crash debris, ambient life](architecture/render-effects.md) | `DrawEffects`: tyre marks, trails, wakes, wrecks, blasts, crash debris, leaves, fireflies and chimney smoke |
+| [Rendering: the guns' fire and the blood](architecture/render-guns.md) | `Gunfire`: a shot's flash, streak, hole, dust and sparks; `Bloodshed`: a hit's spray, the marks on a wall behind and a runner's drops |
 | [Rendering: blasts](architecture/render-blasts.md) | a car's explosion: its layers, its random temper, its crater, the camera's shake, its cost |
 | [Rendering: felled trees and wildfires](architecture/render-wildfire.md) | trees shoved and felled by a blast, fences flying, burnt ground and trees, flames and smoke |
 | [Rendering: swifts and gulls](architecture/render-birds.md) | the swifts over the old centres and the gulls on the coast: where and when, how they fly and look, their cost |

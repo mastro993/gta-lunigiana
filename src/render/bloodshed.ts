@@ -29,20 +29,22 @@ import { Pool } from "./pool.ts"
 import { type Flight, Shards } from "./shards.ts"
 import { between } from "./smoke.ts"
 
-/** How far behind the victim a wall still catches the blood, m: 2, and their own depth. */
-const BEHIND = 2.3
+/** How far past the near side of a body, where the bullet ends, its blood leaves it, m: a person's far side, still short of a wall they lean on. */
+const THROUGH = 0.6
+/** How far past that near side a wall still catches the blood, m: 2 behind the victim's middle. */
+const BEHIND = 2.35
 /** Splats thrown at the wall by a hit, and how far off the bullet's way they fly: to either side (rad) and up or down (m a metre). */
 const THROWN = { count: 7, aside: 0.3, climb: [-0.35, 0.2] } as const
 /** A splat's and a drop's radius, m. */
 const SPLAT = [0.05, 0.16] as const
-const DROP = [0.04, 0.09] as const
+const DROP = [0.1, 0.18] as const
 /** How long someone hurt goes on dropping blood, sim s, and how far to either side of them it falls, m (TUNED). */
 const BLEEDS = 20
 const ASIDE = 0.2
 /** How far apart the ground's height is read for its slope, m. */
 const SLOPE = 0.25
-/** How many more seconds a mark ages in one for each mm/h of rain (TUNED): a downpour of 10 washes it out in a quarter of the time. */
-const WASH = 0.3
+/** How many more seconds a mark ages in one for each mm/h of rain (TUNED): the game's rain, 2 mm/h, washes it out in 30 s, its storm, 5 mm/h, in 17. */
+const WASH = 0.5
 /** Over its last this share of its life a mark shrinks away. */
 const SHRINK = 0.25
 /** How far off its wall or the ground a mark lies, m. */
@@ -57,7 +59,7 @@ const SPRAY = {
   climb: [-0.1, 0.7],
   spread: 0.35,
   lie: [0.5, 1.5],
-  size: [0.03, 0.07],
+  size: [0.05, 0.1],
   spin: [0, 6],
 } as const satisfies Flight
 
@@ -124,9 +126,9 @@ export class Bloodshed {
       const angle = Math.atan2(ray.y - shot.y, ray.x - shot.x)
       this.spray.add(
         SPRAYED,
-        ray.x,
+        ray.x + THROUGH * Math.cos(angle),
         yOf(ray.z),
-        -ray.y,
+        -ray.y - THROUGH * Math.sin(angle),
         (x, z) => yOf(scene.ground(x, -z, ray.z - MUZZLE)),
         angle,
         born,

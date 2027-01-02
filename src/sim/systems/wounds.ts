@@ -52,7 +52,7 @@ export const Wound = Game.System(
       time: Game.System.thisTick(Game.System.readResource(Time)),
       gunplay: Game.System.readResource(Gunplay),
     },
-    events: { shots: Game.System.readEvent(Shot) },
+    events: { shots: Game.System.thisTick(Game.System.readEvent(Shot)) },
     commands: Game.System.commands(
       Game.System.inserts(Fighter, CombatMove, Down, Dead),
       Game.System.removes(CombatMove),

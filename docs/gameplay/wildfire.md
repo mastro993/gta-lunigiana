@@ -49,7 +49,8 @@ by how high their flames stand (`SCORCH`, TUNED).
 
 - **People on foot**, the player too, lose 12 health a second for each metre of flame, out of 100:
   on grass they die in 7 s, in woods in 3. It is the health blows take too (`Fighter`), so the HUD
-  shows the player's, and nothing gives it back but dying. The player burnt to death comes back as
+  shows the player's, and nothing gives it back but dying, or, in a game with guns, time
+  ([Wounds and health](guns.md#wounds-and-health)). The player burnt to death comes back as
   after a blast ([Explosions](damage.md#explosions)).
 - **Walkers** within 12 m of a burning cell run from it for 4 s, and again while it burns near them.
 - **Vehicles** take 0.1 damage a second for each metre of flame, by the share of their length in the

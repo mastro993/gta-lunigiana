@@ -743,7 +743,7 @@ The one shared slot that the audio director gives to a captioned line at a time:
 _Code_: `makeCaptionedSpeech` in `src/audio/director/captioned-speech.ts` · _Avoid_: speech queue, dialogue lock, voice channel
 
 **Melee knockout**:
-The player falls at zero melee health and returns at the map start. At zero melee health, a pedestrian dies instead.
+A blow that takes the player's last health makes them fall, and they return at the map start; a pedestrian dies instead.
 _Code_: `Melee` and `Respawn` · _Avoid_: traffic knockdown (a vehicle's hit).
 
 **Jump**:
