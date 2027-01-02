@@ -25,9 +25,10 @@
   (10 and 15 puffs in half a second at 10 m/s).
 - `src/render/__tests__/gunfire.test.ts`: a shot's flash, streak and hole, and how long each lasts,
   the hole off the wall's face or on the ground as drawn, no dust under water, and what sparks or
-  crosses the crosshair;
-  the flash at the gun; `figures.test.ts`: the gun in the right hand, hanging, half up and up, gone
-  lying or unarmed, kept through a stagger, and inside the x-ray proxy at every step.
+  crosses the crosshair; the flash at the gun, one for a shotgun's pellets, and the marks on what a
+  bullet went through; `figures.test.ts`: the gun in the right hand, hanging, half up and up, gone
+  lying or unarmed, kept through a stagger, the long guns carried and slung on the back, and all of
+  them inside the x-ray proxy at every step.
 - `src/render/__tests__/bloodshed.test.ts`: a hit's spray flying on from the shooter, out of the
   victim's far side; marks on a wall 1.5 m behind them, under a low wall's top, and none on one at
   3 m; the marks going after 60 s and sooner in rain; and drops behind a hurt runner for 20 s, none

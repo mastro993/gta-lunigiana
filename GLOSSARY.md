@@ -792,6 +792,10 @@ _Code_: `GUNS` in `src/sim/guns.ts` · _Avoid_: weapon, firearm
 Pistol, revolver, SMG, shotgun, assault rifle, tactical rifle, sniper rifle, LMG or launcher: what guns that handle alike share, with their stock of ammunition and a range they keep near.
 _Code_: `GUN_CLASSES` · _Avoid_: type, category, lane class (a vehicle's)
 
+**Small gun**, **Long gun**:
+A pistol, a revolver or an SMG, which fires from a car; every other class, which shows on the back. The player carries two of each.
+_Code_: `GUN_CLASSES[…].size` · _Avoid_: sidearm, primary, secondary
+
 **Take**:
 One recording of a gun's shot; a gun has four, and each shot plays one other than the last.
 _Code_: `GUN_TAKES` in `src/audio/samples/takes.ts` · _Avoid_: sample (a point of a waveform), variant (an engine's or a footstep's)

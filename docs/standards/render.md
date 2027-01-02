@@ -17,7 +17,9 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   - **Keys**: F or Enter as the action key. The whole game, its menus included, plays on a gamepad
     too (2026-12-31): the left stick walks and steers, RT and LT are the gas and the brake. A gun is
     for the mouse, the gamepad and the touch screen (2026-12-31): the left button and RT fire, the
-    right button and LT hold it up, the pointer and the right stick aim.
+    right button and LT hold it up, the pointer and the right stick aim. Guns switch on 1–4 and the
+    mouse wheel, 0 going hands free, on a wheel held with LB, and by a tap on the gun's icon on a touch
+    screen; time does not slow (2026-12-31).
   - **Touch screens**: every control on the screen (a stick to walk in any direction, slowly when
     pushed lightly, and one to aim (2026-12-31); in a vehicle ◀ ▶ buttons on the left, hidden in a
     train, and Gas and Brake on the right) and the game landscape only, turned a quarter when the

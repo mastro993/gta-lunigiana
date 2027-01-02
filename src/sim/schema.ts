@@ -23,7 +23,7 @@ export {
   FULL_HEALTH,
   type Strike,
 } from "./combat-state.ts"
-export { Aiming, Gunplay, GunRng, Guns, Shot } from "./gun-state.ts"
+export { Aiming, GiveGun, Gunplay, GunRng, Guns, Shot } from "./gun-state.ts"
 export type { AimingValue, GunsValue } from "./gun-state.ts"
 
 /**

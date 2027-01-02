@@ -80,7 +80,14 @@ export const aimOf = (
 
 /** The guns' keys, which with Ctrl or Cmd are the browser's: reload the page, go back to its full size, take its first tab. */
 const SHARED = new Set<string>(
-  [keyBindings.reload, keyBindings.firstGun, keyBindings.handsFree].map(([{ code }]) => code),
+  [
+    keyBindings.reload,
+    keyBindings.firstGun,
+    keyBindings.secondGun,
+    keyBindings.thirdGun,
+    keyBindings.fourthGun,
+    keyBindings.handsFree,
+  ].map(([{ code }]) => code),
 )
 
 /** `window` as the keyboard's host, less the presses that are the browser's: Ritmo's Keyboard takes a bound key whatever is held with it, and keeps it from the browser. */

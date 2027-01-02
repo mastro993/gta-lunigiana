@@ -14,7 +14,7 @@ Saved world state (in snapshots), declared in `src/sim/schema.ts` (`BodyDrag` an
 | `Person` | player, pedestrians | look and build (immutable): skin, hair, shirt and `pants` colours, age group (`kid`, `adult`, `elder`), sex, outfit (`trousers`, `shorts`, `skirt`, `dress`), hairdo (`short`, `long`, `bun`, `bald`, `cap`), height (m) |
 | `Fighter` | people and animals who have fought, been burnt or been shot | health, which blows, a wildfire's flames and bullets take, in a game with guns the step they were last hurt (`hit`), and the hand for their next light punch; absent means full health and left hand |
 | `CombatMove` | people in a combat pose | current wind-up, recovery, guard, dodge, counter, stagger or fall, with its timing in simulation steps |
-| `Guns` | the player, in a game with guns | the gun carried (a key of `GUNS`), the rounds in its magazine and in stock, whether it is drawn and the step of its last shot |
+| `Guns` | the player, in a game with guns | the four slots (a key of `GUNS` and the rounds in its magazine, or empty), the slot in hand and the one held before (−1 hands free), each class's stock of rounds, the step of the last shot and the wheel of guns while it is open |
 | `Aiming` | the player while their gun can be used | how far it is raised and whether it is held up, what the spread is open by (`heat`), the way it points and how fast that has been turning, the steps of a pull not yet answered and of a reload's end, and the crosshair: its place, the height a bullet passes at there, the ground under it and whether a person the player can see stands in it |
 | `Grudge` | engaged pedestrians | the player's handle and the reaction and expiry steps; removed when the fight ends |
 | `BodyDrag` | the player while grabbing a body | the victim's pedestrian handle, the grab step and the living victim's escape step; one relation owns the whole interaction |
@@ -115,7 +115,7 @@ stop: which, where), `Cry` (a person or an animal cried out: who, where, and in 
 the cloud at x, y, its power 0…1, the seed of its bolt and its thunder, its step), `Explosion` (a
 burning wreck blew up: which, of what model, where), `MeleeSound` (a punch swung, landed or met a
 guard: `kind`, `heavy`, where, at torso height), `Shot` (a gun fired: which, who by, from where, and
-where each bullet ended and on what), `Whistle` (an AI train sounded its horn at its nose: entering
+where each bullet or pellet ended, on what, and what it went through), `Whistle` (an AI train sounded its horn at its nose: entering
 a long tunnel, or `urgent`) and `DoorsOpen` (an AI train came to a stand at its station: which
 train, which station) carry moments. `VehiclePhysics`, `TrainPhysics`, `Contacts`, `TrainContacts`,
 `TrafficAI`, `AdvanceWeather`, `Explode`, `Melee` and `TrainAI` emit the hits, skids, horns, air
@@ -157,6 +157,8 @@ with `runtime.send`:
   dev builds `gta.teleport(x, y, angle)`, which the playtest's `drive` calls, and a click on the
   full map; `ApplyPlayer` reads it. The step that applies it reads the map at the target, so the
   host sends it only once every listed tile over [target ± `STEP_REACH`]² is in memory.
+- `GiveGun` (`gun`: put it in the player's slots, loaded, with two magazines): the tests send it,
+  and in dev builds `gta.gun(name)`; `HandleGuns` reads it.
 
 ## Snapshots and events
 

@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import { Ops } from "@typeonce/ritmo-math"
 
-import { damageAt, GUNS } from "../guns.ts"
+import { damageAt, type Gun, GUNS } from "../guns.ts"
 import {
   Animal,
   CombatMove,
@@ -77,8 +77,8 @@ const standing = (d: number, look: Look = LOOK) =>
     { mood: "chat", until: 100_000, fx: ON_BATTISTI.x, fy: ON_BATTISTI.y },
   )
 
-/** A Basco 92 fired by nobody from `away` m, whose bullet hits the body `who`. */
-const struck = (who: number, away: number) =>
+/** A gun fired by nobody from `away` m, whose bullet hits the body `who` through `pierced` walls. */
+const struck = (who: number, away: number, gun: Gun = "basco92", pierced = 0) =>
   Game.Schedule(
     Game.System(
       "Test/Struck",
@@ -91,12 +91,21 @@ const struck = (who: number, away: number) =>
         const body = queries.bodies.each().find(({ entity }) => entity.id === who)!
         const { x, y } = body.data.pose.get()
         events.shots.emit({
-          gun: "basco92",
+          gun,
           shooter: -1,
           x: x - away,
           y,
           z: 0,
-          rays: [{ x, y, z: 0, met: "person", who }],
+          rays: [
+            {
+              x,
+              y,
+              z: 0,
+              met: "person",
+              who,
+              passed: Array.from({ length: pierced }, () => ({ x, y, z: 0, met: "wall" as const })),
+            },
+          ],
           step: resources.time.get().step,
         })
       },
@@ -271,4 +280,15 @@ test("a game saved as someone staggers from a bullet plays on alike when it is l
   again.run(s(2))
   assert.deepEqual(again.runtime.inspect(Bodies), game.runtime.inspect(Bodies))
   assert.ok(playerOf(again).health > 20)
+})
+
+test("each garden wall or car a bullet went through halves what it takes", () => {
+  const left = (pierced: number) => {
+    const game = play({}, { cast: { peds: [standing(6)] } }),
+      { id } = game.world().peds[0]!
+    assert.ok(game.runtime.tick(struck(id, 5, "motosega42", pierced)).ok)
+    game.run(1)
+    return bodyOf(game, id).health
+  }
+  assert.deepEqual([0, 1, 2].map(left), [64, 82, 91])
 })

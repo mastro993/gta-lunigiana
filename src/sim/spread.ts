@@ -13,9 +13,15 @@ import { WALK_SPEED } from "./tuning.ts"
 /** Steps in `seconds` of sim time. */
 const steps = (seconds: number): number => Math.round(seconds / STEP.dt)
 
-/** Steps from one shot of `gun` to the next. */
-export const shotSteps = (gun: Gun): number => steps(60 / GUNS[gun].rate)
-/** Steps `gun` takes to reload. */
+/**
+ * Steps from one shot of `gun` to the next, with `rounds` left in its magazine. A rate that falls between two steps takes
+ * turns: the Motosega's 800 a minute is a shot every 4 and 5 steps.
+ */
+export const shotSteps = (gun: Gun, rounds = 0): number => {
+  const each = (60 * STEP.hz) / GUNS[gun].rate
+  return Math.floor((rounds + 1) * each) - Math.floor(rounds * each)
+}
+/** Steps `gun` takes to reload, or to load one shell. */
 export const reloadSteps = (gun: Gun): number => steps(GUNS[gun].reload)
 /** What `raised` rises by in a step while `gun` comes up, and falls by as it goes down. */
 export const raiseStep = (gun: Gun): number => STEP.dt / GUNS[gun].raise

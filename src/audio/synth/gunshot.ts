@@ -1,3 +1,4 @@
+import type { Gun } from "../../sim/guns.ts"
 /**
  * Gunshots: recorded dry takes (audio/samples/), a gun's takes levelled against each other, played
  * once each with a little variation in pitch and level so that a burst does not sound like one file
@@ -8,12 +9,12 @@
  * @module audio/synth/gunshot
  */
 import { dbToGain } from "../acoustics.ts"
-import type { GunSound, OneShot, Shot } from "../types.ts"
+import type { OneShot, Shot } from "../types.ts"
 
 type Gunshot = Extract<OneShot, { readonly kind: "gunshot" }>
 
 /** Each gun's takes, as URLs: none for a gun (or a build) without them, which stays silent. */
-export type GunTakes = Partial<Record<GunSound, ReadonlyArray<string>>>
+export type GunTakes = Partial<Record<Gun, ReadonlyArray<string>>>
 
 /** Takes of every gun. */
 export const TAKES = 4
@@ -27,8 +28,8 @@ const NOMINAL = 0.5
 
 /** Picks gunshots: a take other than the gun's last one, and its pitch and level, drawn from `random`. */
 export const makeGunshots = () => {
-  const last = new Map<GunSound, number>()
-  return (gun: GunSound, random: () => number): Gunshot => {
+  const last = new Map<Gun, number>()
+  return (gun: Gun, random: () => number): Gunshot => {
     const before = last.get(gun),
       take =
         before === undefined
@@ -69,7 +70,7 @@ export const takeGains = (
 /** The gunshot synth playing `takes`. */
 export const gunshot = (takes: GunTakes): Shot<Gunshot> => {
   const loaded = new Map<
-    GunSound,
+    Gun,
     ReadonlyArray<{ readonly buffer: AudioBuffer; readonly gain: number }>
   >()
   const load = async (ctx: BaseAudioContext, url: string): Promise<AudioBuffer> => {
@@ -81,23 +82,21 @@ export const gunshot = (takes: GunTakes): Shot<Gunshot> => {
     // A gun whose files fail to load is silent, and the others still sound.
     prepare: async (ctx) => {
       await Promise.all(
-        (Object.entries(takes) as Array<[GunSound, ReadonlyArray<string>]>).map(
-          async ([gun, urls]) => {
-            try {
-              const buffers = await Promise.all(urls.map((url) => load(ctx, url)))
-              const gains = takeGains(
-                buffers.map((buffer) => buffer.getChannelData(0)),
-                ctx.sampleRate,
-              )
-              loaded.set(
-                gun,
-                buffers.map((buffer, i) => ({ buffer, gain: gains[i]! })),
-              )
-            } catch (error) {
-              console.error(`audio: the ${gun}'s takes failed to load`, error)
-            }
-          },
-        ),
+        (Object.entries(takes) as Array<[Gun, ReadonlyArray<string>]>).map(async ([gun, urls]) => {
+          try {
+            const buffers = await Promise.all(urls.map((url) => load(ctx, url)))
+            const gains = takeGains(
+              buffers.map((buffer) => buffer.getChannelData(0)),
+              ctx.sampleRate,
+            )
+            loaded.set(
+              gun,
+              buffers.map((buffer, i) => ({ buffer, gain: gains[i]! })),
+            )
+          } catch (error) {
+            console.error(`audio: the ${gun}'s takes failed to load`, error)
+          }
+        }),
       )
     },
     play: ({ ctx, out }, { gun, take, pitch, db }, when) => {

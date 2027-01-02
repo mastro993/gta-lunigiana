@@ -210,7 +210,18 @@ test("with a gun drawn the stick that aims takes the place of the blows' buttons
     turns: 0,
     ...(drawn === undefined
       ? {}
-      : { gun: { name: "Basco 92", rounds: 15, stock: 30, drawn, reloading: false } }),
+      : {
+          gun: {
+            gun: "basco92",
+            name: "Basco 92",
+            rounds: 15,
+            stock: 30,
+            drawn,
+            reloading: false,
+            slots: [{ gun: "basco92", name: "Basco 92" }, null, null, null],
+            held: drawn ? 0 : -1,
+          },
+        }),
   })
   const marks = [true, false, undefined].map((drawn) => {
     controls.draw(view(drawn))

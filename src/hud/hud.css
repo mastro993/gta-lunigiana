@@ -209,6 +209,50 @@ body {
   margin-left: 12px;
 }
 
+/* The wheel of guns (gun.ts): five places on a circle about the middle, clockwise from the top. */
+#hud-wheel {
+  position: absolute;
+  inset: 0;
+}
+#hud-wheel .pad {
+  left: calc(50% + var(--x) - 34px);
+  top: calc(50% + var(--y) - 34px);
+  width: 68px;
+  height: 68px;
+  align-content: center;
+}
+#hud-wheel .silhouette {
+  width: 40px;
+  height: 28px;
+}
+#hud-wheel .empty {
+  opacity: 0.35;
+}
+#hud-wheel .picked {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+}
+#hud-touch-firstGun {
+  --x: 0px;
+  --y: -104px;
+}
+#hud-touch-secondGun {
+  --x: 99px;
+  --y: -32px;
+}
+#hud-touch-thirdGun {
+  --x: 61px;
+  --y: 84px;
+}
+#hud-touch-fourthGun {
+  --x: -61px;
+  --y: 84px;
+}
+#hud-touch-handsFree {
+  --x: -99px;
+  --y: -32px;
+}
+
 /* The crosshair (crosshair.ts): its box is the point aimed at, each part centred on it. White with a dark edge,
    so it shows by night and on snow. */
 #hud-crosshair {
@@ -942,18 +986,18 @@ html.touch .map-title {
 }
 /* Left of the turn buttons, under the pause button's row: the gun's rounds, tapped to reload, and its silhouette, tapped to put it away or draw it. */
 #hud-touch-reload,
-#hud-touch-lastGun {
+#hud-touch-gunWheel {
   top: 80px;
   width: 44px;
   height: 44px;
 }
-#hud-touch-lastGun {
+#hud-touch-gunWheel {
   right: 120px;
 }
-#hud-touch-lastGun .silhouette {
+#hud-touch-gunWheel .silhouette {
   width: 28px;
 }
-#hud-touch[data-gun="away"] #hud-touch-lastGun {
+#hud-touch[data-gun="away"] #hud-touch-gunWheel {
   opacity: 0.6;
 }
 #hud-touch-reload {

@@ -1,3 +1,4 @@
+import type { Gun } from "../../sim/guns.ts"
 /**
  * The mix's one calibration table. Every source level is dB(A) at 1 m when its synth plays at its
  * nominal 0.5 peak (physics.md §8); `rMin` is the source's size, inside which it gets no louder.
@@ -15,7 +16,7 @@
 import type { Species } from "../../sim/schema.ts"
 import type { Speaker } from "../speech/types.ts"
 import { rainQuiet } from "../synth/rain.ts"
-import type { Continuous, EngineModel, GunSound, OneShot } from "../types.ts"
+import type { Continuous, EngineModel, OneShot } from "../types.ts"
 
 /** A source's calibration: dB(A) at 1 m at the synth's nominal peak, its size, m, and whether it stands so far `aloft` that the ground takes nothing on its way. */
 export interface Level {
@@ -157,7 +158,7 @@ export const GUNSHOT = {
   basco92: { db: 134, rMin: 1 },
   schietti12: { db: 138, rMin: 1 },
   motosega42: { db: 140, rMin: 1 },
-} as const satisfies Record<GunSound, Level>
+} as const satisfies Record<Gun, Level>
 
 /** A positional one-shot's row: a gunshot's is its gun's. */
 export const levelOf = (sound: OneShot): Level =>

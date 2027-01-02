@@ -71,7 +71,7 @@ import { DrawCrossings } from "./crossings.ts"
 import { DrawEffects } from "./effects.ts"
 import { actorMaterial, vehicleMaterial } from "./geometry.ts"
 import { yOf } from "./ground.ts"
-import { armedWith } from "./gun-in-hand.ts"
+import { armedWith, slungOn } from "./gun-in-hand.ts"
 import { PersonNode } from "./people.ts"
 import { Animals, People, Vehicles } from "./registries.ts"
 import type { SeeThrough } from "./sightline.ts"
@@ -122,7 +122,9 @@ const SyncPeople = RenderSync.system(Game, {
     node.speed = Math.hypot(vx, vy)
     const { step } = resources.time.get()
     node.clock = step * STEP.dt
-    node.armed = armedWith(data.guns.value(), data.aiming.value(), data.fighter.value(), step)
+    const guns = data.guns.value()
+    node.armed = armedWith(guns, data.aiming.value(), data.fighter.value(), step)
+    node.sling(slungOn(guns, node.armed))
     const insulted = data.insulted.value()
     node.gesture =
       insulted !== undefined && insulted.gestureUntil >= step

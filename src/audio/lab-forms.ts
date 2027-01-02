@@ -1,4 +1,4 @@
-import { GUNS } from "../sim/guns.ts"
+import { type Gun, GUN_KEYS } from "../sim/guns.ts"
 /**
  * The audition page's controls (lab.ts): the menus and slider ranges of the params, and each kind's
  * params as first shown, a held voice's and a one-shot's. The crash and speech panels edit flat
@@ -26,7 +26,7 @@ import type { Echo } from "./places.ts"
 import type { Situation } from "./speech/types.ts"
 import { makeGunshots } from "./synth/gunshot.ts"
 import { VALLEY_GUSTS } from "./synth/nature.ts"
-import type { Continuous, GunSound, OneShot, Surface, TrainTone } from "./types.ts"
+import type { Continuous, OneShot, Surface, TrainTone } from "./types.ts"
 
 type Crash = Extract<OneShot, { readonly kind: "crash" }>
 type WaterBody = Extract<Continuous, { readonly kind: "water" }>["body"]
@@ -47,7 +47,7 @@ export const OPTIONS: Readonly<Record<string, ReadonlyArray<string>>> = {
   "engine.model": [...VEHICLE_MODELS, ...TRAIN_MODELS],
   surface: SURFACES,
   material: MATERIALS,
-  gun: Object.keys({ basco92: 0, schietti12: 0, motosega42: 0 } satisfies Record<GunSound, 0>),
+  gun: GUN_KEYS,
   "break.what": Object.keys({ fence: 0, hedge: 0 } satisfies Record<
     Extract<OneShot, { readonly kind: "break" }>["what"],
     0
@@ -167,16 +167,9 @@ type Gunshot = Extract<OneShot, { readonly kind: "gunshot" }>
 /** The gunshot's control: its gun; each play draws a take, a pitch and a level as the game does. */
 interface GunForm {
   readonly kind: "gunshot"
-  readonly gun: GunSound
+  readonly gun: Gun
 }
 const gunshots = makeGunshots()
-
-/** Each gun's rounds a minute, for the held bursts: the spec's (#409), and `GUNS`' for the guns the sim has. */
-export const RATES = {
-  basco92: GUNS.basco92.rate,
-  schietti12: 120,
-  motosega42: 800,
-} as const satisfies Record<GunSound, number>
 
 /** What surrounds the ears: how enclosed, how far into a tunnel's bore, and the rock faces that answer. */
 interface Place {

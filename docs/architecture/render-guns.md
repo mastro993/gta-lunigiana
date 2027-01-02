@@ -8,15 +8,16 @@ What the sim's `Shot` events show, drawn by `DrawEffects` with the
 `Gunfire` (`src/render/gunfire.ts`) draws each `Shot` within `VIEW_REACH` of the player, by sim
 time:
 
-- **A flash** at the muzzle, 0.85 m before the shooter and 0.3 m to their right, where the gun is,
-  for 0.05 s, and **a streak** from it to where the bullet ended, its tail catching up over 0.08 s.
-  Both are fire's material, so they glow and bloom.
+- **A flash** at the muzzle, 0.85 m before the shooter (1.3 m for a long gun) and 0.3 m to their
+  right, where the gun is, for 0.05 s, one a shot, and **a streak** from it to where each bullet or
+  pellet ended, its tail catching up over 0.08 s. Both are fire's material, so they glow and bloom.
 - **A hole** where it met a wall or the ground: a dark chip 0.13 m wide, two texels on foot, 3 cm
   off the face it looks out of, or lying on the ground as drawn. It goes after 60 s, as the tyre
   marks do, or when 256 newer ones are there.
 - **Dust** off a wall, in the colour its debris has in a crash (`thrownBy`), and off the ground, in
   the surface's (`PUFF`), but none where water stands over it, as with a tyre's; **sparks** off a
-  vehicle and a train.
+  vehicle and a train. A heavy bullet leaves the same marks on each garden wall and vehicle it went
+  through.
 
 The gun itself is in [A gun in hand](render-schedule.md#a-gun-in-hand).
 

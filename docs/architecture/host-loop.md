@@ -43,7 +43,7 @@ captures a held button, so the aim goes on over the minimap, and keeps the brows
 canvas; a right button let go over the minimap would still open it there, so a press that began on
 the canvas opens none anywhere.
 
-The guns' keys, R, 1 and 0, are the browser's with Ctrl or Cmd (reload the page, its full size, its
+The guns' keys, R, 1–4 and 0, are the browser's with Ctrl or Cmd (reload the page, its full size, its
 first tab), and Ritmo's `Keyboard` keeps a bound key from the browser whatever is held with it:
 `keyHost` passes those presses by.
 

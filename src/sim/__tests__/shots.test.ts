@@ -5,7 +5,7 @@ import { Ops, type Vec2 } from "@typeonce/ritmo-math"
 
 import { wallsAlong } from "../body.ts"
 import { segmentDistance } from "../collide.ts"
-import { GUNS } from "../guns.ts"
+import { GUN_CLASSES, GUNS } from "../guns.ts"
 import { atGrade, groundZ } from "../map/ground.ts"
 import { treesIn, WALL, wallsNear } from "../map/index.ts"
 import { struckAt } from "../map/struck.ts"
@@ -15,6 +15,8 @@ import { across, siteOf } from "./enclosures.ts"
 import { OVER } from "./viaduct.ts"
 
 const { range } = GUNS.basco92
+/** What a heavy gun goes through: the Motosega 42's. */
+const HEAVY = { pierces: GUN_CLASSES[GUNS.motosega42.class].pierces }
 
 /** The house the tests' wall is part of. */
 const house = () => {
@@ -38,7 +40,7 @@ const fire = (
   from: Vec2.Vec2,
   target: Vec2.Vec2,
   bodies: ReadonlyArray<Hittable>,
-  { z = atGrade(from.x, from.y), aim = target } = {},
+  { z = atGrade(from.x, from.y), aim = target, pierces = 0 } = {},
 ) =>
   flight(
     {
@@ -49,6 +51,7 @@ const fire = (
       climb: 0,
       range,
       aim,
+      pierces,
     },
     bodies,
     [],
@@ -104,7 +107,15 @@ test("over a house's walls a bullet flies on, and a tree's trunk stops one", () 
     { z0, h } = house()
   const over = (high: number) =>
     flight(
-      { ...from, z: z0 + h + high - MUZZLE, angle: TOWARD, climb: 0, range: 12, aim: facing(-2) },
+      {
+        ...from,
+        z: z0 + h + high - MUZZLE,
+        angle: TOWARD,
+        climb: 0,
+        range: 12,
+        aim: facing(-2),
+        pierces: 0,
+      },
       [],
       [],
     ).met
@@ -266,6 +277,7 @@ test("fired down from a bank a bullet goes through the top of the car it is aime
         climb: (0.87 - high) / 6,
         range,
         aim: to,
+        pierces: 0,
       },
       [car],
       [],
@@ -312,4 +324,56 @@ test("a vehicle stops a bullet, but one standing within 1 m is cover to fire ove
   assert.equal(fire(from, to, [car(0.9), person(to)]).who, 7)
   assert.equal(fire(from, to, [car(0.9, false), person(to)]).who, 9, "a car moving past")
   assert.equal(fire(from, to, [car(0.9), person(to)], { aim: at(1.6) }).who, 9, "aimed at")
+})
+
+test("a heavy bullet goes through a garden wall, and stops at a house, the ground and a parapet as a pistol's does", () => {
+  const site = siteOf("wall"),
+    to = across(site, 5),
+    ray = fire(across(site, -6), to, [person(to)], HEAVY)
+  assert.deepEqual([ray.met, ray.who], ["person", 7])
+  assert.deepEqual(
+    ray.passed!.map(({ met }) => met),
+    ["wall"],
+  )
+  const house = fire(facing(10), facing(-3), [person(facing(-3))], HEAVY)
+  assert.deepEqual([house.met, house.passed], ["wall", undefined])
+  const deck = groundZ(OVER.x, OVER.y, 1e4, true),
+    off = { x: OVER.x - Ops.sin(OVER.angle) * 12, y: OVER.y + Ops.cos(OVER.angle) * 12 }
+  assert.equal(fire(OVER, off, [person(off, deck)], { z: deck, ...HEAVY }).met, "wall")
+  for (const kind of ["hedge", "fence"] as const) {
+    const open = siteOf(kind),
+      end = across(open, 5)
+    assert.equal(fire(across(open, -5), end, [person(end)], HEAVY).passed, undefined, kind)
+  }
+})
+
+test("a heavy bullet goes through two vehicles at most, and the third stops it", () => {
+  const from = facing(20),
+    at = (d: number) => facing(20 - d)
+  /** A standing car's width across the way, `d` m on. */
+  const car = (id: number, d: number): Hittable => ({
+    id,
+    kind: "vehicle",
+    axis: { ax: at(d).x, ay: at(d).y, bx: at(d).x, by: at(d).y },
+    r: 0.75,
+    z: atGrade(from.x, from.y),
+    height: 1.45,
+    still: true,
+  })
+  const to = at(15),
+    shot = (cars: number, pierces: number) =>
+      fire(from, to, [...[1, 2, 3].slice(0, cars).map((i) => car(i, 3 * i)), person(to)], {
+        pierces,
+      })
+  assert.equal(shot(1, 0).who, 1, "a pistol's stops at the first")
+  for (const cars of [1, 2]) {
+    const ray = shot(cars, HEAVY.pierces)
+    assert.deepEqual([ray.who, ray.passed?.length], [7, cars])
+  }
+  const stopped = shot(3, HEAVY.pierces)
+  assert.deepEqual(
+    [stopped.who, stopped.passed!.map(({ who }) => who)],
+    [3, [1, 2]],
+    "the third car stops it",
+  )
 })

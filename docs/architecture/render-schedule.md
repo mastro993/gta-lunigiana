@@ -139,14 +139,20 @@ frame per half step of 0.41 × its height (an estimate, as is the run's).
 
 ## A gun in hand
 
-The gun (`GunInHand` in `src/render/gun-in-hand.ts`) is a mesh of three boxes in the right hand,
-lying along the forearm, so it hangs at the side and points ahead as the arms come up. It is a third
-of a metre long, larger than life as the heads are: a pistol's real 22 cm would be three texels. The
-standing, walk and run frames each have an aimed one (`aim-stand`, `aim-walk1`…), the same legs
-under arms held out, and the node blends the two by how far the gun is raised, on the same blend
-geometry as the fights'. A shot from the hip brings the arms up too, for the 0.5 s the body faces
-it. With health under 30 the gun trembles, dropping up to 0.14 of the way down about nine times a
-second. A blow that staggers its holder leaves it in their hand; lying and in the water none shows.
+The gun (`GunInHand` in `src/render/gun-in-hand.ts`) is a mesh of a few boxes in the right hand,
+lying along the forearm. The Basco 92 is a third of a metre long, larger than life as the heads are
+(a pistol's real 22 cm would be three texels), and hangs at the side, pointing ahead as the arms
+come up; the Schietti 12 and the Motosega 42 are drawn about their size and carried across the front
+in both arms. The standing, walk and run frames each have others with the arms on a gun (`aim-stand`
+for a pistol held up, `long-stand` for a long gun held up, `ready-stand` for one carried…), the same
+legs under other arms, and the node blends two of them by how far the gun is raised, on the same
+blend geometry as the fights'. A shot from the hip brings the arms up too, for the 0.5 s the body
+faces it. With health under 30 the gun trembles, dropping up to 0.14 of the way down about nine
+times a second. A blow that staggers its holder leaves it in their hand; lying and in the water none
+shows in the hand.
+
+Each long gun not in the hand is slung on the back (`onBack`, `slungOn`), its barrel up over one
+shoulder, two of them crossed. The x-ray silhouette encloses the gun in hand and those on the back.
 
 ## Animals
 

@@ -2,7 +2,8 @@
  * Mobile mode's controls (markup in index.html, layout in hud.css). On foot, a stick appears under
  * a thumb on the left half of the screen and walks the way it leans, any direction, slowly when
  * pushed lightly; with a gun in hand, another on the right half aims it, and fires at its edge, in
- * the place of the blows' buttons, and a tap on the gun puts it away or draws it, one on its rounds reloads. Driving, buttons take its place: ◀ ▶ on the left steer, Gas and Brake on the
+ * the place of the blows' buttons, a tap on the gun opens the wheel of guns, whose places are buttons
+ * too, and one on its rounds reloads. Driving, buttons take its place: ◀ ▶ on the left steer, Gas and Brake on the
  * right; in a train, which has no steering, its horn's low tone takes their place. Every action has
  * a button, shown in the mode it works in. They are one of the devices `mergeControls`
  * (`src/sim/controls.ts`) merges. Ritmo's `Touch` tracks the fingers; its zones are read from the

@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { Random } from "@typeonce/ritmo-math"
-import { Box3, BufferGeometry, Vector3 } from "three"
+import { Box3, BufferGeometry, Mesh, Vector3 } from "three"
 
 import type { AnimalValue, Look } from "../../sim/index.ts"
 import { atGrade } from "../../sim/map/ground.ts"
@@ -13,7 +13,7 @@ import { AnimalNode, frameAnimal, markings } from "../animals.ts"
 import { poolRadius, SPREAD } from "../blood.ts"
 import { solidMaterial } from "../geometry.ts"
 import { drawnY, groundY, zOf } from "../ground.ts"
-import { GunInHand, raisedNow } from "../gun-in-hand.ts"
+import { GunInHand, raisedNow, slungOn } from "../gun-in-hand.ts"
 import { type Doing, framePerson, PersonNode } from "../people.ts"
 import { longSleeves, PERSON_FRAMES } from "../person-figure.ts"
 import { shownProxy, vectorsAround } from "../testing.ts"
@@ -570,4 +570,65 @@ test("shaking hands let a raised gun drop and bring it back", () => {
   assert.ok(Math.max(...ups) <= 1 && Math.max(...ups) > 0.95)
   assert.ok(Math.min(...ups) < 0.9 && Math.min(...ups) > 0.8)
   assert.equal(raisedNow({ ...held, shaky: false }, 0.1), 1)
+})
+
+test("a long gun is carried in the arms when in hand and slung on the back when not, inside the x-ray silhouette", () => {
+  const node = new PersonNode({ ...LOOK, age: "adult" }, solidMaterial)
+  node.showXray(true)
+  const meshes = () => node.body.children.filter((part) => part instanceof Mesh && part.visible)
+  const inside = (say: string) => {
+    node.updateMatrixWorld(true)
+    const box = new Box3().setFromObject(shownProxy(node)!, true)
+    for (const part of meshes())
+      assert.ok(box.containsBox(new Box3().setFromObject(part, true)), say)
+  }
+  node.sling(["schietti12", "motosega42"])
+  node.pose()
+  assert.equal(meshes().length, 2)
+  for (const part of meshes()) {
+    const { min, max } = new Box3().setFromObject(part, true)
+    assert.ok(max.x < 0, "behind the back")
+    assert.ok(min.y > 0.2 * LOOK.height, "clear of the ground")
+    assert.ok(max.y - min.y > 0.4, "up the back, not across it")
+  }
+  inside("on the back")
+
+  node.sling(["schietti12"])
+  for (const raised of [0, 0.5, 1])
+    for (const speed of [0, 4]) {
+      Object.assign(node, { speed, armed: { gun: "motosega42", raised, shaky: false } })
+      node.pose()
+      const held = node.body.children.find((part) => part instanceof GunInHand)!,
+        ahead = new Vector3(1, 0, 0).applyQuaternion(held.quaternion)
+      assert.ok(ahead.x > 0.7, `the barrel ahead, carried or up: ${ahead.x}`)
+      assert.ok(
+        new Box3().setFromObject(held, true).min.y > 0.4,
+        `clear of the ground: ${new Box3().setFromObject(held, true).min.y}`,
+      )
+      assert.equal(meshes().length, 2, "the one in hand and the one on the back")
+      inside(`${raised} raised at ${speed} m/s`)
+    }
+  node.sling([])
+  assert.equal(meshes().length, 1)
+})
+
+test("the long guns on the back are those not in the hand", () => {
+  const guns = (held: number) => ({
+    slots: [
+      { gun: "basco92", rounds: 15 },
+      null,
+      { gun: "schietti12", rounds: 8 },
+      { gun: "motosega42", rounds: 100 },
+    ] as const,
+    held,
+    last: -1,
+    stock: { pistol: 0, shotgun: 0, lmg: 0 },
+    shot: 0,
+    wheel: null,
+  })
+  const armed = { gun: "schietti12", raised: 0, shaky: false } as const
+  assert.deepEqual(slungOn(guns(2), armed), ["motosega42"])
+  assert.deepEqual(slungOn(guns(2), undefined), ["schietti12", "motosega42"], "put out of hand")
+  assert.deepEqual(slungOn(guns(0), { ...armed, gun: "basco92" }), ["schietti12", "motosega42"])
+  assert.deepEqual(slungOn(undefined, undefined), [])
 })

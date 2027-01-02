@@ -32,10 +32,14 @@ export const PERSON_FRAMES = [
   "swim1",
   "swim2",
 ] as const
-/** The frames that have another with the arms holding a gun up, `aim` before its name: a person aims on any step they take. */
+/**
+ * The frames that have others with the arms holding a gun, its way before their name: `aim` a pistol held up, `long` a long
+ * gun held up and `ready` one carried. A person aims on any step they take.
+ */
 const AIMED = ["stand", "walk1", "walk2", "run1", "run2"] as const
 type Aimed = (typeof AIMED)[number]
-type AimFrame = `aim-${Aimed}`
+const HOLDS = ["aim", "long", "ready"] as const
+type AimFrame = `${(typeof HOLDS)[number]}-${Aimed}`
 /** Whether `frame` is one of them. */
 export const isAimed = (frame: PersonFrame): frame is Aimed =>
   (AIMED as ReadonlyArray<PersonFrame>).includes(frame)
@@ -60,11 +64,25 @@ export interface Stance {
 
 const STILL: Leg = [0, 0]
 const HANG: Arm = [0, 0.1]
-/** The arms that hold a gun up (TUNED by eye): the right one straight ahead, the left bent in under it. */
-const AIMING = [
-  [1.1, 0.75],
-  [1.45, 0.1],
-] as const satisfies Stance["arms"]
+/**
+ * The arms that hold a gun (TUNED by eye), left then right. Up, a pistol: the right one straight ahead, the left bent in under
+ * it. A long gun: the right hand at the grip by the hip, forearm level, the left reaching to the barrel; carried, both lower,
+ * the barrel down and ahead.
+ */
+const ARMS = {
+  aim: [
+    [1.1, 0.75],
+    [1.45, 0.1],
+  ],
+  long: [
+    [0.5, 0.9],
+    [0.2, 1.4],
+  ],
+  ready: [
+    [0.35, 0.9],
+    [0.1, 1.2],
+  ],
+} as const satisfies Record<(typeof HOLDS)[number], Stance["arms"]>
 /** Each frame's pose but the aimed ones' (TUNED by eye: the walk's legs ≈ ±20°, the run's thigh up 43° and the rear heel kicked up, arms bent 90°). */
 const STANCES: Record<Exclude<PersonFrame, AimFrame>, Stance> = {
   ...COMBAT_STANCES,
@@ -193,12 +211,12 @@ const STANCES: Record<Exclude<PersonFrame, AimFrame>, Stance> = {
   },
 }
 
-/** The pose of `frame`: an aimed one's is its step's, with the arms up. */
+/** The pose of `frame`: an armed one's is its step's, with the arms on the gun. */
 const stanceOf = (frame: PersonFrame): Stance => {
-  const aimed = AIMED.find((base) => frame === `aim-${base}`)
-  return aimed === undefined
+  const [way, base] = frame.split("-") as [string, Aimed | undefined]
+  return base === undefined
     ? STANCES[frame as Exclude<PersonFrame, AimFrame>]
-    : { ...STANCES[aimed], arms: AIMING }
+    : { ...STANCES[base], arms: ARMS[way as keyof typeof ARMS] }
 }
 
 /** The point `length` m from `from` along a limb swung `angle` rad forward of straight down. */

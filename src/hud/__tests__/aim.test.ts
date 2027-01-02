@@ -152,7 +152,7 @@ test("with Ctrl or Cmd the guns' keys stay the browser's: R reloads the page, no
   }
   assert.deepEqual(press("KeyR"), [true, true])
   for (const held of [{ ctrlKey: true }, { metaKey: true }])
-    for (const code of ["KeyR", "Digit0", "Digit1"])
+    for (const code of ["KeyR", "Digit0", "Digit1", "Digit2", "Digit3", "Digit4"])
       assert.deepEqual(press(code, held), [false, false], code)
   // The rest plays on, as Ctrl may be leant on in the middle of a walk.
   assert.equal(press("KeyW", { ctrlKey: true })[0], true)

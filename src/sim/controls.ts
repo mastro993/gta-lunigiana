@@ -27,9 +27,16 @@ const DECLARED = Controls.actions({
     "fire",
     "raise",
     "reload",
+    // The four slots and hands free, then the ways round them: the mouse wheel, the pad's button and the touch icon.
     "firstGun",
+    "secondGun",
+    "thirdGun",
+    "fourthGun",
     "handsFree",
+    "nextGun",
+    "previousGun",
     "lastGun",
+    "gunWheel",
     "turnLeft",
     "turnRight",
     // Only the audio host hears it: no gameplay effect.
@@ -67,6 +74,9 @@ export const keyBindings = {
   insult: [Keyboard.code("KeyI")],
   reload: [Keyboard.code("KeyR")],
   firstGun: [Keyboard.code("Digit1")],
+  secondGun: [Keyboard.code("Digit2")],
+  thirdGun: [Keyboard.code("Digit3")],
+  fourthGun: [Keyboard.code("Digit4")],
   handsFree: [Keyboard.code("Digit0")],
   turnLeft: [Keyboard.code("KeyQ")],
   turnRight: [Keyboard.code("KeyE")],
@@ -74,8 +84,13 @@ export const keyBindings = {
   lowHorn: [Keyboard.code("KeyN")],
 } as const
 
-/** The mouse's buttons, which go with the keys: with a gun in hand it points, and these fire and raise it. */
-export const mouseBindings = { fire: ["primary"], raise: ["secondary"] } as const
+/** The mouse's buttons, which go with the keys: with a gun in hand it points, these fire and raise it, and the wheel switches. */
+export const mouseBindings = {
+  fire: ["primary"],
+  raise: ["secondary"],
+  nextGun: ["wheelDown"],
+  previousGun: ["wheelUp"],
+} as const
 
 /**
  * The gamepad's buttons, by their place on the pad (`south` is A on an Xbox pad). The pedals and the
@@ -104,8 +119,11 @@ export const padBindings = {
   lowHorn: ["rightStick"],
 } as const
 
-/** What no touch button does: the stick that aims raises the gun, and fires it at its edge (`gunOf`), and a tap on the gun draws it or puts it away. */
-const NOT_TOUCHED = ["fire", "raise", "firstGun", "handsFree"] as const
+/**
+ * What no touch button does: the stick that aims raises the gun, and fires it at its edge (`gunOf`), and a tap on the gun
+ * (`gunWheel`) opens the wheel, whose places are the buttons of the slots and of hands free.
+ */
+const NOT_TOUCHED = ["fire", "raise", "nextGun", "previousGun", "lastGun"] as const
 type NotTouched = (typeof NOT_TOUCHED)[number]
 /** An action with a touch button. */
 export type TouchAction = Exclude<Action, NotTouched>
@@ -142,14 +160,20 @@ const devicesOf = ({
   readonly touch?: Touch.Actions<TouchAction, "move" | "aim">
 }) =>
   DECLARED.merge({
-    keys: DECLARED.lacking(DECLARED.group({ keyboard, mouse }), ["lastGun", "aim"]),
+    keys: DECLARED.lacking(DECLARED.group({ keyboard, mouse }), ["lastGun", "gunWheel", "aim"]),
     gamepad: DECLARED.lacking(gamepad, [
       "gas",
       "brake",
       "steerLeft",
       "steerRight",
       "firstGun",
+      "secondGun",
+      "thirdGun",
+      "fourthGun",
       "handsFree",
+      "nextGun",
+      "previousGun",
+      "gunWheel",
     ]),
     touch: DECLARED.lacking(touch, NOT_TOUCHED),
   })
@@ -218,15 +242,17 @@ const FIRES_AT = 0.95
 
 /**
  * What the controls ask of the gun in hand: to hold it `raised`, a `pulled` trigger (pressed this step),
- * a trigger `held` at the edge of the touch stick, which goes on firing a gun of one shot a press, and a
- * `reload`.
+ * a trigger `held` at the edge of the touch stick, which goes on firing a gun of one shot a press, a
+ * trigger `down` by any device, which an automatic gun fires on, and a `reload`.
  */
 export const gunOf = ({ actions, devices }: PlayerControls) => {
-  const { x, y } = devices.touch.vectors.aim
+  const { x, y } = devices.touch.vectors.aim,
+    held = Math.sqrt(x * x + y * y) >= FIRES_AT
   return {
     raised: actions.raise.held || x !== 0 || y !== 0,
     pulled: actions.fire.pressed,
-    held: Math.sqrt(x * x + y * y) >= FIRES_AT,
+    held,
+    down: held || actions.fire.held,
     reload: actions.reload.pressed,
   }
 }

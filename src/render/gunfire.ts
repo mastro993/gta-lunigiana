@@ -17,6 +17,7 @@ import { thrownBy } from "./crash-debris.ts"
 import { fireMaterial, fireShape, HOT, hot } from "./fire.ts"
 import { glassMaterial, paint } from "./geometry.ts"
 import { yOf } from "./ground.ts"
+import { isLong } from "./gun-in-hand.ts"
 import { FADE } from "./marks.ts"
 import { DRAW_ORDER } from "./order.ts"
 import { PALETTE } from "./palette.ts"
@@ -31,8 +32,8 @@ type ShotValue = Descriptor.Descriptor.Value<typeof Shot>
 const FLASH = 0.05
 const STREAK = 0.08
 const STRUCK = 0.12
-/** How far before the shooter the muzzle is drawn, m: arm's length and the gun's; and how far to their right, the hand that holds it. */
-const REACH = 0.85
+/** How far before the shooter the muzzle is drawn, m: arm's length and the gun's, a long one's; and how far to their right, the hand that holds it. */
+const REACH = { short: 0.85, long: 1.3 } as const
 const ASIDE = 0.3
 /** The flash's length and width, and the streak's width, m. */
 const FLASH_SIZE = { long: 0.34, wide: 0.13 } as const
@@ -129,50 +130,62 @@ export class Gunfire {
     return this.now - this.hit < STRUCK
   }
 
-  /** Draws `shot` in `scene`. */
+  /** Draws `shot` in `scene`: one flash, and each bullet's streak and marks, through what it pierced too. */
   fired(shot: ShotValue, scene: GunfireScene): void {
-    const born = shot.step * STEP.dt
-    for (const ray of shot.rays) {
+    const born = shot.step * STEP.dt,
+      reach = isLong(shot.gun) ? REACH.long : REACH.short
+    shot.rays.forEach(({ passed = [], ...ray }, i) => {
       const from = new Vector3(shot.x, yOf(shot.z), -shot.y),
         to = new Vector3(ray.x, yOf(ray.z), -ray.y),
         far = from.distanceTo(to)
       way.subVectors(to, from).normalize()
       // Nearer than the gun's own length, the bullet ends where it starts.
-      const share = Math.min(1, far / REACH),
-        muzzle = from.addScaledVector(way, REACH * share)
+      const share = Math.min(1, far / reach),
+        muzzle = from.addScaledVector(way, reach * share)
       muzzle.x -= way.z * ASIDE * share
       muzzle.z += way.x * ASIDE * share
-      this.lay(this.flashes, white, muzzle, way, FLASH_SIZE.long, born)
+      if (i === 0) this.lay(this.flashes, white, muzzle, way, FLASH_SIZE.long, born)
       way.subVectors(to, muzzle).normalize()
       this.lay(this.streaks, yellow, muzzle, way, muzzle.distanceTo(to), born)
-      const back = Math.atan2(shot.y - ray.y, shot.x - ray.x)
-      switch (ray.met) {
-        case "wall": {
-          const faces = ray.faces ?? back
-          way.set(Math.cos(faces), 0, -Math.sin(faces))
-          this.lay(this.holes, dark, to.addScaledVector(way, PROUD), way, HOLE, born)
-          const { dust } = thrownBy(scene.struck(ray.x, ray.y), ray.x, ray.y, scene.season)
-          if (dust !== undefined) this.puff(to, dust, born)
-          break
-        }
-        case "ground":
-          to.y = yOf(scene.ground(ray.x, ray.y, ray.z)) + PROUD
-          this.lay(this.holes, dark, to, way.set(0, 1, 0), HOLE, born)
-          // The water holds its bed down.
-          if (!scene.flooded(ray.x, ray.y, ray.z))
-            this.puff(to, PUFF[scene.surface(ray.x, ray.y, ray.z)].hex, born)
-          break
-        case "vehicle":
-        case "train":
-          this.hit = born
-          this.sparks.add(5, to.x, to.y, to.z, () => to.y - 1, back, born)
-          break
-        case "person":
-        case "animal":
-          this.hit = born
-          break
-        case undefined:
+      for (const end of [...passed, ray]) this.mark(shot, end, scene, born)
+    })
+  }
+
+  /** What a bullet of `shot` leaves where it met `ray`'s end. */
+  private mark(
+    shot: ShotValue,
+    ray: ShotValue["rays"][number],
+    scene: GunfireScene,
+    born: number,
+  ): void {
+    const to = new Vector3(ray.x, yOf(ray.z), -ray.y),
+      back = Math.atan2(shot.y - ray.y, shot.x - ray.x)
+    switch (ray.met) {
+      case "wall": {
+        const faces = ray.faces ?? back
+        way.set(Math.cos(faces), 0, -Math.sin(faces))
+        this.lay(this.holes, dark, to.addScaledVector(way, PROUD), way, HOLE, born)
+        const { dust } = thrownBy(scene.struck(ray.x, ray.y), ray.x, ray.y, scene.season)
+        if (dust !== undefined) this.puff(to, dust, born)
+        break
       }
+      case "ground":
+        to.y = yOf(scene.ground(ray.x, ray.y, ray.z)) + PROUD
+        this.lay(this.holes, dark, to, way.set(0, 1, 0), HOLE, born)
+        // The water holds its bed down.
+        if (!scene.flooded(ray.x, ray.y, ray.z))
+          this.puff(to, PUFF[scene.surface(ray.x, ray.y, ray.z)].hex, born)
+        break
+      case "vehicle":
+      case "train":
+        this.hit = born
+        this.sparks.add(5, to.x, to.y, to.z, () => to.y - 1, back, born)
+        break
+      case "person":
+      case "animal":
+        this.hit = born
+        break
+      case undefined:
     }
   }
 

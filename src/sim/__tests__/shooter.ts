@@ -6,10 +6,22 @@
 import type { Gamepad, Pointer, Touch } from "@typeonce/ritmo-browser"
 import { Ops } from "@typeonce/ritmo-math"
 
+import { HANDS, inHand } from "../carried.ts"
 import type { Aim, TouchAction } from "../controls.ts"
-import { Aiming, CombatMove, Game, Guns, Player, type PoseValue } from "../index.ts"
+import { GUNS } from "../guns.ts"
+import { Aiming, CombatMove, Game, Guns, type GunsValue, Player, type PoseValue } from "../index.ts"
 import { scripted, type Timeline } from "../testing-controls.ts"
 import { ON_BATTISTI, start } from "../testing.ts"
+
+/** The guns saved, with whether one is drawn and the rounds of the gun in hand and of its class's stock beside them. */
+const seen = (guns: GunsValue | undefined) =>
+  guns && {
+    ...guns,
+    drawn: guns.held !== HANDS,
+    rounds: inHand(guns).rounds,
+    stock: guns.stock[GUNS[inHand(guns).gun].class],
+    stocks: guns.stock,
+  }
 
 const Held = Game.Inspector(
   "Test/Guns",
@@ -27,7 +39,7 @@ const Held = Game.Inspector(
   },
   ({ queries }) =>
     queries.player.each().map(({ data }) => ({
-      guns: data.guns.value(),
+      guns: seen(data.guns.value()),
       aiming: data.aiming.value(),
       move: data.move.value()?._tag,
     }))[0]!,

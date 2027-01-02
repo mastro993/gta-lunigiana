@@ -1,5 +1,6 @@
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
+import { HANDS } from "../carried.ts"
 import { meleeOf } from "../controls.ts"
 import { FAUNA } from "../fauna.ts"
 import { hash01 } from "../hash.ts"
@@ -107,7 +108,10 @@ export const Melee = Game.System(
     const breaches = resources.breaches.get()
     const found = queries.player.singleOptional()
     if (!found.ok || found.value === undefined) return
-    const keys = meleeOf(resources.input.get(), found.value.data.guns.value()?.drawn === true)
+    const keys = meleeOf(
+      resources.input.get(),
+      (found.value.data.guns.value()?.held ?? HANDS) !== HANDS,
+    )
     const playerEntity = found.value.entity
     const dragged = found.value.data.drag.value()
     const draggedId = dragged === undefined ? undefined : Game.Entity.id(dragged.victim)

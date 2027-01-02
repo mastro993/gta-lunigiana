@@ -9,6 +9,7 @@ import { carClear } from "../body.ts"
 import { STAGE_FROM } from "../damage.ts"
 import {
   Game,
+  GiveGun,
   PlayerInput,
   makeRuntime,
   type PoseValue,
@@ -116,6 +117,7 @@ test("determinism: the same scripted joyride replays bit for bit", () => {
       if (!made.ok) throw new Error(JSON.stringify(made.error))
       const ready = made.value.tick(setup, stage(...joyrideCast), leftWith(30, HEALING))
       if (!ready.ok) throw new Error(JSON.stringify(ready.error))
+      made.value.send(GiveGun, { gun: "schietti12" })
       // A handling off its real values: the knobs are part of what replays.
       made.value.send(SetHandling, { key: "grip", value: 1.3 })
       made.value.send(SetHandling, { key: "weightTransfer", value: 0.5 })
@@ -131,6 +133,7 @@ test("determinism: the same scripted joyride replays bit for bit", () => {
 test("saves: a snapshot taken mid-joyride, in a thunderstorm, restores through JSON and plays on identically", () => {
   const a = start([], joyrideCast, { input: joyride(), gunplay: true })
   assert.ok(a.runtime.tick(leftWith(30, HEALING)).ok)
+  a.runtime.send(GiveGun, { gun: "schietti12" })
   a.runtime.send(SetHandling, { key: "power", value: 1.5 })
   // The clock fast and a storm over the map: the weather, its random stream and the storm cell are saved state too.
   a.runtime.send(SetClock, { rate: 600 })
@@ -191,6 +194,11 @@ test("saves: a snapshot taken mid-joyride, in a thunderstorm, restores through J
   assert.equal(a.heard.shots.length, 2, "after two shots of their gun")
   const { gun } = a.view()!
   assert.ok(gun?.aim !== undefined && gun.rounds === 13, "still in hand")
+  assert.deepEqual(
+    [gun.held, gun.slots.map((slot) => slot?.gun), gun.reloading, gun.wheel],
+    [0, ["basco92", undefined, "schietti12", undefined], true, { pick: null }],
+    "with a long gun on the back, a reload under way and the wheel open",
+  )
   const healing = a.view()!.health!
   assert.ok(healing > 30 && healing < 50, `and the player's health climbs back: ${healing}`)
   // Another seed's game: the restore brings back the save's random streams and its parking seed.

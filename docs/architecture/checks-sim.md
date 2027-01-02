@@ -22,7 +22,8 @@ by `pnpm test:long`, both files are named):
   good (`Parking.wrecked`).
 - `saves`: a snapshot taken mid-joyride, with a changed handling, the clock at rate 600, a forced,
   settled thunderstorm, cars parked round the player, the wrecked spot kept empty
-  (`Parking.wrecked`) and a passenger waiting on Monzone's platform, goes through JSON, restores
+  (`Parking.wrecked`), a passenger waiting on Monzone's platform, a long gun taken, a reload under
+  way and the wheel of guns open, goes through JSON, restores
   into a fresh runtime of another seed (its streams and `Parking` come from the save), and plays on
   identically for 1,200 frames, its lightning included (some, and the same); so does one taken while
   a walker stands shocked by a body (a `Witness`), whose choice to gather or run comes out alike.
@@ -79,12 +80,14 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
 ## Guns
 
 - `src/sim/__tests__/spread.test.ts`: 2,000 bullets at each of three spreads, all inside the ring
-  and about half in its outer half; each cause opening the spread alone, by its amount; a swing read
-  alike however seldom the pointer moves; the spread never past the gun's widest.
+  of every gun and about half in its outer half; each cause opening the spread alone, by its amount;
+  every gun's ring from the hip, with a shot and with a walk; a swing read alike however seldom the
+  pointer moves; the spread never past the gun's widest.
 - `src/sim/__tests__/shots.test.ts`: a house, a crest, a parapet and a garden wall stopping a
   bullet, hedges and fences letting it by, a trunk, a bullet over a house, one fired down through a
   car's top, and both sides of the 1 m cover rule at a garden wall, along its joints and at a
-  vehicle, and where blood lands on a wall, on spots found by geometry.
+  vehicle, and where blood lands on a wall, on spots found by geometry; a heavy bullet through a
+  garden wall and two vehicles, stopped by the third, a house and a parapet.
 - `src/sim/__tests__/crosshair.test.ts`: the crosshair at the gun's range for a pointer past it, on
   the person whose head is drawn under the pointer, and on a stick the person 3° off, not one 5° off
   or behind a house; a mouse helped by neither; the ground up and down the slopes round Monzone; no
@@ -96,10 +99,18 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   in the way, and no gun knocked down, in the water or dragging a body; `guns.long-test.ts`, for
   seeds 1, 7 and 42: the same traffic, people and weather with and without 100 shots, and the same
   save after a minute with guns, left alone, and without.
+- `src/sim/__tests__/carried.test.ts`: the keys, the mouse wheel, the pad's wheel and the touch
+  icon reaching every filled slot and hands free and skipping the empty ones; where a gun taken
+  goes; no round appearing or vanishing over takes, switches and reloads, cut short too, but for the
+  gun replaced; the stocks' ceilings.
+- `src/sim/__tests__/long-guns.test.ts`: the Schietti's pellets, its shells one by one and the shot
+  that stops them; the Motosega held down, by the button and the touch stick, and silent at a run.
+- `src/sim/__tests__/gun-table.test.ts`: every column of every gun, the hits to kill at 5 m and the
+  Schietti's at 12 m, and each class's size and range.
 - `src/sim/__tests__/wounds.test.ts`: damage by distance, the player dying of twice the hits, a
   victim staggering back and dying, a bullet passing by a child, an animal bolting; the player's
   health at 9.9 s and 16 s after a hit, from 20 and from 60, a second hit restarting the wait, and
-  none of it without guns; and a save taken as someone staggers.
+  none of it without guns; half the damage through each wall; and a save taken as someone staggers.
 - `src/sim/__tests__/view.test.ts`: `aimSlide` at four aspects, each 1° and every range to 80 m.
 
 ## Handling, walls, levels and reach

@@ -15,7 +15,8 @@ The same keys walk and drive:
 | W A S D or arrow keys | walk along the screen directions; in a river, wade or swim | up: throttle, down: brake and reverse, left/right: steer; in a train up and down drive toward and away from the cab's way, against the motion they brake, and it backs up at 30 km/h at most |
 | Shift | sprint; swimming, a hard crawl | |
 | Mouse (dev builds) | with a gun in hand: point to aim, left button to fire, right button held to hold the gun up | |
-| 1 / 0 (dev builds) | draw the gun / hands free | |
+| 1–4 / 0 (dev builds) | draw the gun of that slot / hands free | |
+| Mouse wheel (dev builds) | the next or previous of hands free and the guns carried | |
 | R (dev builds) | reload | |
 | J / K | alternate punch and kick / heavy punch | |
 | L | hold to guard against punches from the front | |
@@ -43,7 +44,8 @@ page once a button is pressed. The buttons go by their place, named here as on a
 | RT / LT with a gun in hand (dev builds) | fire / hold the gun up | |
 | RB | heavy punch (nothing with a gun in hand) | |
 | X (dev builds) | reload | |
-| LB (dev builds) | put the gun away, or draw it | |
+| LB held (dev builds) | the wheel of guns: point with the right stick, let go to take it | |
+| LB tapped (dev builds) | what was held before | |
 | A | sprint; swimming, a hard crawl | handbrake (in a train, the emergency brake) |
 | Y | enter the nearest vehicle, or a train at a cab door | get out |
 | B | grab or release a nearby person | |
@@ -71,7 +73,7 @@ full screen and locks it to landscape. On foot a stick walks; in a vehicle, butt
 | Stick: a thumb on the left half | walk in any direction, slower when pushed lightly | |
 | Aim stick: a thumb on the right half with a gun in hand, in the place of Strike, Heavy and Guard (dev builds) | hold the gun up and aim; pushed to its edge, fire | |
 | The rounds (dev builds) | reload | |
-| The gun's icon (dev builds) | put the gun away, or draw it | |
+| The gun's icon, then a place on the wheel (dev builds) | switch gun, or go hands free | |
 | ◀ / ▶ on the left | | steer left / right; hidden in a train, which has no steering |
 | Gas / Brake on the right | | throttle / brake, then reverse |
 | Run | sprint; swimming, a hard crawl | |
