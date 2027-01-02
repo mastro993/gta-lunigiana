@@ -4,7 +4,7 @@ import { test } from "node:test"
 import type { Gamepad, Pointer, Touch } from "@typeonce/ritmo-browser"
 import { Ops } from "@typeonce/ritmo-math"
 
-import { WHEEL } from "../carried.ts"
+import { FIRST_GUNS, WHEEL } from "../carried.ts"
 import type { Aim, DeviceControls, TouchAction } from "../controls.ts"
 import { type GUN_KEYS, GUNS } from "../guns.ts"
 import { GiveGun } from "../index.ts"
@@ -231,12 +231,27 @@ test("rounds neither appear nor vanish as guns are taken, swapped and reloaded, 
 test("the spare rounds go to their class's stock up to its ceiling", () => {
   const game = armed(["basco92", "basco92", "basco92", "schietti12", "schietti12"])
   game.run(8)
-  assert.deepEqual(game.held().guns!.stocks, { pistol: 90, shotgun: 32, lmg: 0 })
+  assert.deepEqual(game.held().guns!.stocks, { ...FIRST_GUNS.stock, pistol: 90, shotgun: 32 })
   game.runtime.send(GiveGun, { gun: "schietti12" })
   game.runtime.send(GiveGun, { gun: "motosega42" })
   game.runtime.send(GiveGun, { gun: "motosega42" })
   game.run(1)
-  assert.deepEqual(game.held().guns!.stocks, { pistol: 90, shotgun: 40, lmg: 300 })
+  assert.deepEqual(game.held().guns!.stocks, {
+    ...FIRST_GUNS.stock,
+    pistol: 90,
+    shotgun: 40,
+    lmg: 300,
+  })
+})
+
+test("every other class stops at its own ceiling too", () => {
+  const most = { pitone: 36, basco12: 160, kalinka47: 180, dragone: 60, barile50: 30 } as const
+  for (const [gun, stock] of Object.entries(most) as Array<[keyof typeof most, number]>) {
+    const game = armed(Array.from({ length: 5 }, () => gun))
+    game.run(8)
+    const { magazine, class: gunClass } = GUNS[gun]
+    assert.equal(game.held().guns!.stocks[gunClass], Math.min(stock, 10 * magazine), gun)
+  }
 })
 
 test("a gun taken in place of the one in hand starts afresh, its reload lost", () => {

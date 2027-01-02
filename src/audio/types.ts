@@ -254,9 +254,9 @@ export type Happening =
       readonly z: number
     }
   | {
-      /** A burning wreck `car` blew up, at its centre of mass (z m a.s.l.). */
+      /** A burning wreck or a rocket (`source`, its entity id) blew up, at its centre of mass (z m a.s.l.). */
       readonly kind: "explosion"
-      readonly car: number
+      readonly source: number
       readonly x: number
       readonly y: number
       readonly z: number

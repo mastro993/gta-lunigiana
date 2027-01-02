@@ -13,7 +13,7 @@ lines.
 | Read | For |
 |---|---|
 | [The player: view, on foot, melee, dragging, getting in](gameplay/player.md) | start, camera turns, walking, fighting, dragging bodies, insults, entering and stealing |
-| [Guns](gameplay/guns.md) | dev builds only so far: the gun in hand, aiming, the spread, what stops a bullet, the guns' numbers |
+| [Guns](gameplay/guns.md) | dev builds only so far: the gun in hand, aiming, the spread, what stops a bullet, rockets, the guns' numbers |
 | [Driving: physics and vehicle models](gameplay/driving.md) | controls to forces, the chassis on its springs and tyres, each vehicle, frozen vehicles |
 | [Driving: handling presets and knobs](gameplay/handling.md) | Simulation, Balanced and Arcade, every knob, horn and siren |
 | [Damage, explosions, deaths and score](gameplay/damage.md) | crash damage, burning wrecks, knockdowns, who dies of what, the score |

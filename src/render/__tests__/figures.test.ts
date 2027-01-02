@@ -4,7 +4,8 @@ import { test } from "node:test"
 import { Random } from "@typeonce/ritmo-math"
 import { Box3, BufferGeometry, Mesh, Vector3 } from "three"
 
-import type { AnimalValue, Look } from "../../sim/index.ts"
+import { FIRST_GUNS } from "../../sim/carried.ts"
+import type { AimingValue, AnimalValue, Look } from "../../sim/index.ts"
 import { atGrade } from "../../sim/map/ground.ts"
 import { MAP } from "../../sim/map/index.ts"
 import { lookOf } from "../../sim/population/looks.ts"
@@ -13,7 +14,7 @@ import { AnimalNode, frameAnimal, markings } from "../animals.ts"
 import { poolRadius, SPREAD } from "../blood.ts"
 import { solidMaterial } from "../geometry.ts"
 import { drawnY, groundY, zOf } from "../ground.ts"
-import { GunInHand, raisedNow, slungOn } from "../gun-in-hand.ts"
+import { armedWith, GunInHand, gunIn, raisedNow, slungOn } from "../gun-in-hand.ts"
 import { type Doing, framePerson, PersonNode } from "../people.ts"
 import { longSleeves, PERSON_FRAMES } from "../person-figure.ts"
 import { shownProxy, vectorsAround } from "../testing.ts"
@@ -622,7 +623,7 @@ test("the long guns on the back are those not in the hand", () => {
     ] as const,
     held,
     last: -1,
-    stock: { pistol: 0, shotgun: 0, lmg: 0 },
+    stock: FIRST_GUNS.stock,
     shot: 0,
     wheel: null,
     lock: null,
@@ -632,6 +633,24 @@ test("the long guns on the back are those not in the hand", () => {
   assert.deepEqual(slungOn(guns(2), undefined), ["schietti12", "motosega42"], "put out of hand")
   assert.deepEqual(slungOn(guns(0), { ...armed, gun: "basco92" }), ["schietti12", "motosega42"])
   assert.deepEqual(slungOn(undefined, undefined), [])
+
+  // The Razzo 7 with no rocket in it is drawn without its warhead, in hand and on the back.
+  const empty = (rounds: number) => ({
+    ...guns(3),
+    slots: [{ gun: "basco92", rounds: 15 }, null, null, { gun: "razzo7", rounds }] as const,
+  })
+  assert.deepEqual(slungOn(empty(0), undefined), ["razzo7Empty"])
+  assert.deepEqual(slungOn(empty(1), undefined), ["razzo7"])
+  const aiming = { raised: 0 } as AimingValue
+  assert.equal(armedWith(empty(0), aiming, undefined, 600)!.gun, "razzo7Empty")
+  assert.equal(armedWith(empty(1), aiming, undefined, 600)!.gun, "razzo7")
+  const hand = { x: 0, y: 1, z: 0, angle: Math.PI / 2 }
+  const ahead = (gun: "razzo7" | "razzo7Empty") => {
+    const shape = gunIn(gun, hand)
+    shape.computeBoundingBox()
+    return shape.boundingBox!.max.x
+  }
+  assert.ok(ahead("razzo7") - ahead("razzo7Empty") > 0.25, "the warhead out in front")
 })
 
 test("a figure let go frees the guns on its back", () => {

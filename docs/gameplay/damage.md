@@ -105,7 +105,8 @@ the 44 traffic vehicles on the map in that time (24 at once) took any damage, at
 
 ### Explosions
 
-`Explode` (`systems/explosions.ts`) blows burning wrecks up:
+`Explode` (`systems/explosions.ts`) blows burning wrecks up, and bursts the Razzo 7's rockets
+([Rockets](guns.md#rockets)) with the same blast:
 
 - **The fuse.** The step after a vehicle is destroyed its fuse is lit: 5–10 s (`FUSE`), drawn from
   the world's `Rng`, so a replay blows up alike. When it burns down the wreck explodes (an
@@ -127,7 +128,12 @@ the 44 traffic vehicles on the map in that time (24 at once) took any damage, at
   ([Witnesses and the dead](people.md#witnesses-and-the-dead)), traffic stops for it but does not wait for
   it to move on ([Traffic AI](traffic.md)), and `Populate` removes it beyond 140 m, as it does
   the living ([Population](population-traffic.md#population)). A blast neither harms nor scares the animals. Nothing
-  scores.
+  scores. No wall shields anyone from it.
+- **A rocket's burst** is the same blast measured from its point instead of a wreck's body: dead
+  within 5 m of it, down within 12 m, running within 30 m, and vehicles within 10 m of it, their
+  half lengths apart. Unlike a wreck's it spares children, who are neither hurt nor thrown. A
+  vehicle it strikes takes a crash at 47 m/s barrier-equivalent instead, which destroys everything
+  but the tractor, the bus and the truck (`DIRECT`).
 - **The land.** Trees, fences and hedges too close go down, and dry vegetation catches fire
   ([What a blast does to the land](wildfire.md)), which hurts people and sets the cars in it alight
   ([What the flames hurt](wildfire.md#what-the-flames-hurt)).

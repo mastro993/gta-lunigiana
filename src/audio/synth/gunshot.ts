@@ -18,9 +18,13 @@ export type GunTakes = Partial<Record<Gun, ReadonlyArray<string>>>
 
 /** Takes of every gun. */
 export const TAKES = 4
-/** A shot's pitch and level stray this far from its take's: a share of the playback rate, and dB (TUNED). */
-const PITCH = 0.03,
-  LEVEL_DB = 1.5
+/** A shot's pitch and level stray this far from its take's, either way: a share of the playback rate, and dB (TUNED). */
+const STRAY = { pitch: 0.03, db: 1.5 } as const
+/** Less for the two automatic guns whose rounds would else sound like several: what their bursts were chosen at, by ear. */
+const NARROW: Partial<Record<Gun, { readonly pitch: number; readonly db: number }>> = {
+  basco12: { pitch: 0.015, db: 1 },
+  kalinka47: { pitch: 0.015, db: 1 },
+}
 /** A gun's takes are matched by their RMS over this long from their start, s: the blast, not the tail. */
 const MATCHED = 0.1
 /** The loudest of a gun's levelled takes peaks here: the nominal peak the level table counts from. */
@@ -34,14 +38,15 @@ export const makeGunshots = () => {
       take =
         before === undefined
           ? Math.floor(random() * TAKES)
-          : (before + 1 + Math.floor(random() * (TAKES - 1))) % TAKES
+          : (before + 1 + Math.floor(random() * (TAKES - 1))) % TAKES,
+      stray = NARROW[gun] ?? STRAY
     last.set(gun, take)
     return {
       kind: "gunshot",
       gun,
       take,
-      pitch: 1 + PITCH * (2 * random() - 1),
-      db: LEVEL_DB * (2 * random() - 1),
+      pitch: 1 + stray.pitch * (2 * random() - 1),
+      db: stray.db * (2 * random() - 1),
     }
   }
 }

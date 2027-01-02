@@ -133,7 +133,7 @@ export const makeStricken = () => {
         keyOf = (id: number) => (id === mine ? undefined : `car:${id}`)
       for (const v of byId.values()) if (v.running) driven.add(v.id)
       for (const id of engines.keys()) if (!byId.has(id)) engines.delete(id)
-      for (const h of heard.happenings) if (h.kind === "explosion") horns.delete(h.car)
+      for (const h of heard.happenings) if (h.kind === "explosion") horns.delete(h.source)
       for (const [id, horn] of horns) {
         // A parked car standing still is no longer heard: its horn goes on where it was last seen.
         const v = byId.get(id),

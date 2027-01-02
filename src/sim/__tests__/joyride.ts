@@ -33,7 +33,8 @@ import { across, siteOf } from "./enclosures.ts"
  * Walk to a car, drive it hard around Via Cesare Battisti, the view following it, get out and turn the view, while another car crashes into a house wall and
  * goes on pushing at it on its worn, misfiring engine, a third goes through a garden's fence, and a wreck across the road blows up, killing a bystander and setting
  * the car beside it on fire; on foot again they switch to a long gun (the tests give them a Schietti 12) and back, fire two shots,
- * start a reload and open the wheel of guns: every system has work to do.
+ * start a reload and open the wheel of guns, then take out a Razzo 7 (given them too) and send a rocket up the street, which is
+ * in the air at step 482: every system has work to do.
  */
 const joyrideKeys: Timeline = [
   { frame: 0, press: ["left"] },
@@ -51,6 +52,7 @@ const joyrideKeys: Timeline = [
   ...press(338, "firstGun"),
   { frame: 340, press: ["up", "sprint"] },
   { frame: 400, release: ["up", "sprint"] },
+  ...press(425, "fourthGun"),
 ]
 /** The gamepad's part in it: a light pull and lean before they get out, and a stroll at half push at the end. */
 const joyridePad: Gamepad.Timeline = [
@@ -69,6 +71,9 @@ const joyrideMouse: Pointer.Timeline = [
   { frame: 405, release: ["primary"] },
   { frame: 413, press: ["primary"], release: ["secondary"] },
   { frame: 414, release: ["primary"] },
+  // The Razzo 7 from the hip, once the gun's pace after the last shot lets it (60 steps).
+  { frame: 478, press: ["primary"] },
+  { frame: 479, release: ["primary"] },
 ]
 /** And a finger's: a tap on the gun's icon, which leaves the wheel open. */
 const joyrideTouch: Touch.Timeline<TouchAction, "move" | "aim"> = [

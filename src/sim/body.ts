@@ -46,6 +46,18 @@ export const offBody = (model: VehicleModel, pose: PoseValue, x: number, y: numb
   return Math.max(0, segmentDistance(axis, x, y) - r)
 }
 
+/** Half the length of a blast's body: a wreck's of `model`, none for a blast from a point (a rocket's). */
+export const halfLength = (model: VehicleModel | undefined): number =>
+  model === undefined ? 0 : VEHICLES[model].length / 2
+
+/** How far (x, y) is from a blast at `at`, m: from the body of the wreck of `model`, or from the point itself. */
+export const offBlast = (
+  model: VehicleModel | undefined,
+  at: PoseValue,
+  x: number,
+  y: number,
+): number => (model === undefined ? Ops.hypot(x - at.x, y - at.y) : offBody(model, at, x, y))
+
 /** Whether a body whose ground stands at `z` (m a.s.l.) meets `wall`: any wall without a level, one with a level on one level with it (`onOneLevel`). */
 export const meets = (wall: Wall, z: number): boolean =>
   wall.level === undefined || onOneLevel(z, wall.level)

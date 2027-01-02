@@ -812,6 +812,10 @@ _Code_: `WHEEL` in `src/sim/carried.ts` · _Avoid_: weapon wheel, radial menu, t
 One recording of a gun's shot; a gun has four, and each shot plays one other than the last.
 _Code_: `GUN_TAKES` in `src/audio/samples/takes.ts` · _Avoid_: sample (a point of a waveform), variant (an engine's or a footstep's)
 
+**Rocket**:
+A launcher's round in flight: it leaves the muzzle, flies on and bursts on the first thing it meets or where the crosshair was.
+_Code_: `Rocket` in `src/sim/gun-state.ts` · _Avoid_: projectile, missile, grenade, bullet (which lands the step it is fired)
+
 **Spread**:
 How far to either side a gun's bullet can go now, as an angle; it opens with firing, moving, being hit, a fast swing and low health. The **ring** round the crosshair draws it.
 _Avoid_: accuracy, precision, recoil, bloom (the render's glow)

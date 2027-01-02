@@ -50,7 +50,7 @@ test("explosions: a wreck's fuse is lit the step after it catches fire and burns
     }
   })
   assert.deepEqual(
-    heard.explosions.map((e) => e.car),
+    heard.explosions.map((e) => e.source),
     [id],
     "once",
   )
@@ -86,7 +86,7 @@ test("explosions: the blast destroys the car beside it, which burns and blows up
   assert.ok(Vec2.distance(at(beside!), on(34.5)) > 0.1, "and is shoved away")
   run(620)
   assert.deepEqual(
-    heard.explosions.map((e) => e.car),
+    heard.explosions.map((e) => e.source),
     [wreck, beside],
     "a chain: the car beside it blows up 5–10 s later",
   )

@@ -1,7 +1,7 @@
 import { Clock } from "@typeonce/ritmo"
 import { Random, Vec2 } from "@typeonce/ritmo-math"
 
-import { offBody } from "../body.ts"
+import { halfLength, offBlast } from "../body.ts"
 import { wheelsAt } from "../chassis.ts"
 import { afterHit, destroyed } from "../damage.ts"
 import { blownDown } from "../felling.ts"
@@ -28,6 +28,7 @@ import {
   type PoseValue,
   PrevPose,
   Rng,
+  RocketBurst,
   Route,
   STEP,
   Time,
@@ -60,15 +61,29 @@ const BLAST = {
   leap: 4,
   tumble: 1.5,
 } as const
+/** A blast: from a wreck's body (`model`), or from a point, a rocket's, which `spares` children. */
+interface Blast {
+  readonly id: number
+  readonly at: PoseValue
+  readonly z: number
+  readonly model?: VehicleModel
+  readonly spares?: boolean
+}
+
 /** How long the dead player lies before coming back at the start. */
 export const WASTED = Clock.duration(STEP, 4)
 
+/** A rocket that strikes a vehicle head on is a crash at this barrier-equivalent speed into it, m/s: it destroys all but the heaviest. */
+const DIRECT = 47
+
 /**
- * Burning wrecks blow up. A destroyed vehicle's fuse is lit the step after it catches fire, 5–10 s long; when it burns down the
+ * Burning wrecks blow up, and rockets burst. A destroyed vehicle's fuse is lit the step after it catches fire, 5–10 s long; when it burns down the
  * wreck explodes (an Explosion event) and is left a charred shell, leaping up and tumbling. The blast hits every other vehicle
  * whose body is within reach, harder the nearer (one destroyed by it catches fire in turn), and shoves it away; it kills the people
  * on foot nearby and the player sitting in the wreck, knocks down and throws those a little farther, and sends the walkers
- * around running; and it blows down the fences, the hedges and the trees close to it (`blownDown`). People inside other vehicles are shielded by them. It runs after getting in and out are applied and before
+ * around running; and it blows down the fences, the hedges and the trees close to it (`blownDown`). People inside other vehicles are shielded by them.
+ * A rocket's burst (`RocketBurst`, from `FlyRockets` earlier in the step) is the same blast from its point, but it spares children,
+ * and a vehicle it struck takes a crash besides. It runs after getting in and out are applied and before
  * anything moves, so it knows who sits in which vehicle, and the dead are down (a killed player out of the wreck, which is left
  * on its handbrake) by the time the step's movement reads them. A vehicle beyond the player's reach (`inReach`) stands frozen: its
  * fuse waits, and no blast reaches it.
@@ -93,8 +108,8 @@ export const Explode = Game.System(
           motion: Game.Query.write(Motion),
           down: Game.Query.optional(Down),
           dead: Game.Query.optional(Dead),
+          look: Game.Query.read(Person),
         },
-        with: [Person],
         without: [Driving],
       }),
       walkers: Game.Query({
@@ -121,18 +136,17 @@ export const Explode = Game.System(
       time: Game.System.thisTick(Game.System.readResource(Time)),
       breaches: Game.System.writeResource(Breaches),
     },
-    events: { explosion: Game.System.writeEvent(Explosion) },
+    events: {
+      explosion: Game.System.writeEvent(Explosion),
+      bursts: Game.System.thisTick(Game.System.readEvent(RocketBurst)),
+    },
     commands: Game.System.commands(Game.System.inserts(Down, Dead), Game.System.removes(Driving)),
   },
   ({ queries, resources, events, commands }) => {
     const { step } = resources.time.get(),
       player = queries.player.each()[0]?.data.pose.get()
     const vehicles = queries.vehicles.each().filter(({ data }) => inReach(data.pose.get(), player))
-    const blasts: Array<{
-      readonly id: number
-      readonly at: PoseValue
-      readonly model: VehicleModel
-    }> = []
+    const blasts: Array<Blast> = []
     for (const { entity, data } of vehicles) {
       const damage = data.damage.get()
       if (!destroyed(damage.amount) || damage.exploded) continue
@@ -158,9 +172,20 @@ export const Explode = Game.System(
         pitchRate: chassis.pitchRate + random.range(-1, 1) * BLAST.tumble,
         rollRate: chassis.rollRate + random.range(-1, 1) * BLAST.tumble,
       })
-      events.explosion.emit({ car: entity.id, model, x: pose.x, y: pose.y, z: chassis.z })
-      blasts.push({ id: entity.id, at: pose, model })
-      const breach = blownDown(model, pose, chassis.z, resources.breaches.get())
+      events.explosion.emit({ source: entity.id, model, x: pose.x, y: pose.y, z: chassis.z })
+      blasts.push({ id: entity.id, at: pose, z: chassis.z, model })
+    }
+    for (const { rocket, x, y, z, direct } of events.bursts.all()) {
+      events.explosion.emit({ source: rocket, x, y, z })
+      blasts.push({ id: rocket, at: { x, y, angle: 0 }, z, spares: true })
+      for (const { entity, data } of vehicles)
+        if (entity.id === direct)
+          data.damage.set(
+            afterHit(data.vehicle.get().model, data.damage.get(), DIRECT, step, rocket),
+          )
+    }
+    for (const { at, z, model } of blasts) {
+      const breach = blownDown(model, at, z, resources.breaches.get())
       if (breach !== undefined)
         resources.breaches.update((all) => [...all, { ...breach, since: step }])
     }
@@ -177,7 +202,7 @@ export const Explode = Game.System(
           spec = VEHICLES[model]
         const away = Vec2.subtract(pose, blast.at),
           centre = Vec2.length(away),
-          gap = Math.max(0, centre - spec.length / 2 - VEHICLES[blast.model].length / 2)
+          gap = Math.max(0, centre - spec.length / 2 - halfLength(blast.model))
         if (gap >= BLAST.reach) continue
         const near = 1 - gap / BLAST.reach,
           dir = centre > 1e-6 ? Vec2.scale(away, 1 / centre) : { x: 1, y: 0 }
@@ -189,8 +214,9 @@ export const Explode = Game.System(
       }
       // People on foot: killed, knocked down, thrown away from its centre, by how near the wreck's body they stand.
       for (const { entity, data } of queries.people.each()) {
+        if (blast.spares && data.look.get().age === "kid") continue
         const at = data.pose.get(),
-          gap = offBody(blast.model, blast.at, at.x, at.y)
+          gap = offBlast(blast.model, blast.at, at.x, at.y)
         if (gap >= BLAST.knock) continue
         hit.add(entity.id)
         const away = Vec2.subtract(at, blast.at),

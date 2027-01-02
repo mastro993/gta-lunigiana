@@ -5,11 +5,11 @@
  *
  * @module felling
  */
-import { offBody, wallsAlong } from "./body.ts"
+import { halfLength, offBlast, wallsAlong } from "./body.ts"
 import { type Breach, breakableNear, type Felled } from "./breaches.ts"
 import { heightAt, heightOf, treesIn } from "./map/index.ts"
 import type { PoseValue } from "./schema.ts"
-import { VEHICLES, type VehicleModel } from "./vehicles.ts"
+import type { VehicleModel } from "./vehicles.ts"
 
 /** A tree `h` m tall falls within `strength` / h m of the wreck's body, never farther than `most`: 4.4 m for the woods' middle tree round Monzone (13.5 m), 2.4 for a 25 m one. TUNED. */
 const FELLS = { strength: 60, most: 8 } as const
@@ -29,20 +29,20 @@ export const onGround = (x: number, y: number, z: number): boolean =>
 export const downIn = (breaches: ReadonlyArray<Breach>): ReadonlySet<number> =>
   new Set(breaches.flatMap(({ trees }) => trees?.map(({ id }) => id) ?? []))
 
-/** What the blast of a wreck of `model` at `at`, `z` m a.s.l., breaks that `breaches` have not taken yet; undefined when nothing near it breaks. */
+/** What the blast of a wreck of `model` (none: a rocket's, from a point) at `at`, `z` m a.s.l., breaks that `breaches` have not taken yet; undefined when nothing near it breaks. */
 export const blownDown = (
-  model: VehicleModel,
+  model: VehicleModel | undefined,
   at: PoseValue,
   z: number,
   breaches: ReadonlyArray<Breach>,
 ): Breach | undefined => {
   if (!onGround(at.x, at.y, z)) return undefined
-  const half = VEHICLES[model].length / 2,
+  const half = halfLength(model),
     reach = half + FELLS.most,
     down = downIn(breaches),
     trees: Array<Felled> = []
   treesIn(at.x - reach, at.y - reach, at.x + reach, at.y + reach, (x, y, size, id) => {
-    if (!down.has(id) && offBody(model, at, x, y) < fellsWithin(heightOf(size)))
+    if (!down.has(id) && offBlast(model, at, x, y) < fellsWithin(heightOf(size)))
       trees.push({ x, y, size, id })
   })
   const r = half + PAST,

@@ -11,7 +11,7 @@ import { away, car, MEADOW, person, rig, SOUTH, wallHit, WEST_FLANK, world } fro
 /** Wreck `id`, a Panda, blowing up at `at`, its centre of mass a vehicle's height over the ground. */
 const blast = (at: { readonly x: number; readonly y: number }, id = 1): Happening => ({
   kind: "explosion",
-  car: id,
+  source: id,
   x: at.x,
   y: at.y,
   z: groundZ(at.x, at.y) + HEIGHT.vehicle,

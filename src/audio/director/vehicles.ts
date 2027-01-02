@@ -214,7 +214,7 @@ export const makeVehicles = () => {
         car !== undefined &&
         mine === undefined &&
         model !== undefined &&
-        !heard.happenings.some((h) => h.kind === "explosion" && h.car === car)
+        !heard.happenings.some((h) => h.kind === "explosion" && h.source === car)
       ) {
         const { x, y, z } = heard.listener
         slam(model, frame.path(undefined, { x, y, z: z + HEIGHT.person }, LEVELS.door))
@@ -331,12 +331,12 @@ export const makeVehicles = () => {
             ),
           )
         } else if (h.kind === "explosion") {
-          // From the wreck's centre of mass; its debris rains on the ground under it (a bridge's deck, not the river under it).
+          // From the wreck's centre of mass, or where the rocket burst; its debris rains on the ground under it (a bridge's deck, not the river under it).
           // The sim throws a driver out of the wreck in the step it blows up, so a blast is never the listener's own car's.
           const surface = surfaceAt(h.x, h.y, groundAt(h.x, h.y, h.z))
           frame.play(
             { kind: "explosion", surface },
-            frame.path(`car:${h.car}`, h, LEVELS.explosion),
+            frame.path(`car:${h.source}`, h, LEVELS.explosion),
           )
         } else if (h.kind === "impact" && (h.hit === "person" || h.hit === "animal")) {
           // The body hit, on its own level (under a bridge, the road): a thud from the car, and a person who lives groans (an

@@ -1,17 +1,17 @@
 import { Random, Vec2 } from "@typeonce/ritmo-math"
 
+import { halfLength } from "../body.ts"
 import { MENDS_BEYOND } from "../breaches.ts"
 import { onGround } from "../felling.ts"
 import { Explosion, Game, GameClock, Rivers, Rng, Time, Weather, Wildfire } from "../schema.ts"
 import { airAt, snowAspect } from "../sky/climate.ts"
 import { windAt } from "../sky/local.ts"
 import { underfoot } from "../sky/underfoot.ts"
-import { VEHICLES } from "../vehicles.ts"
 import { drynessOf } from "../water/flow.ts"
 import { type Fire, type FireWeather, light, middleOf, spread, SPREADS_EVERY } from "../wildfire.ts"
 import { inReach, playerPose } from "./reach.ts"
 
-/** A blast lights what grows within this far of the wreck's nose and tail, m. TUNED. */
+/** A blast lights what grows within this far of the wreck's nose and tail, or of a rocket's burst, m. TUNED. */
 const LIGHTS_PAST = 4
 
 /**
@@ -51,7 +51,7 @@ export const SpreadFire = Game.System(
     let fire: Fire = before
     for (const { x, y, z, model } of blasts)
       if (onGround(x, y, z))
-        fire = light(fire, x, y, VEHICLES[model].length / 2 + LIGHTS_PAST, step, weather, random)
+        fire = light(fire, x, y, halfLength(model) + LIGHTS_PAST, step, weather, random)
     if (turn) {
       if (fire.burning.length > 0)
         fire = spread(fire, step, weather, random, (x, y) => inReach({ x, y }, player))

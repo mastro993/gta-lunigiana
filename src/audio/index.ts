@@ -400,7 +400,7 @@ const Hear = Game.System(
       })),
       ...events.explosions
         .all()
-        .map(({ car, x, y, z }) => ({ kind: "explosion" as const, car, x, y, z })),
+        .map(({ source, x, y, z }) => ({ kind: "explosion" as const, source, x, y, z })),
       // At the train's nose: its cab's rail head, whatever level the ground there is on.
       ...events.whistles.all().map(({ train, x, y, urgent }) => ({
         kind: "whistle" as const,

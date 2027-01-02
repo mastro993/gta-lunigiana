@@ -218,7 +218,7 @@ In a game with guns (`html.guns`, which hud.css reads for the title card's hints
   the one held, is ringed. On a touch screen its places are the buttons (`touch.ts`), and while it is
   open every other button but the gun's icon goes, and the minimap lets taps through to them
   (hud.css). A tap on the game makes no click, which would otherwise press what lies under a place
-  once the wheel has shut beneath the finger. The three
+  once the wheel has shut beneath the finger. The guns'
   silhouettes are symbols in `index.html`.
 
 ## Pausing

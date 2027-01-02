@@ -7,7 +7,6 @@
  */
 import { type BufferGeometry, Euler, type Material, Matrix4, Mesh } from "three"
 
-import type { Gun } from "../sim/guns.ts"
 import { type CombatMoveValue, type Look, type Mood, STEP } from "../sim/index.ts"
 import { WALK_SPEED } from "../sim/tuning.ts"
 import { xray } from "./actors.ts"
@@ -18,6 +17,7 @@ import {
   gunIn,
   GunInHand,
   type Hand,
+  type Drawn,
   isLong,
   onBack,
   raisedNow,
@@ -159,7 +159,7 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
   armed: Armed | undefined
   private held: GunInHand | undefined
   /** The long guns on the back, and their meshes. */
-  private slung: ReadonlyArray<Gun> = []
+  private slung: ReadonlyArray<Drawn> = []
   private onBack: Array<Mesh> = []
   private blendShape: BufferGeometry | undefined
   private xrayed = false
@@ -197,7 +197,7 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
   }
 
   /** Puts `guns` on the back, and takes off those that left it. */
-  sling(guns: ReadonlyArray<Gun>): void {
+  sling(guns: ReadonlyArray<Drawn>): void {
     if (guns.join() === this.slung.join()) return
     this.slung = guns
     for (const mesh of this.onBack) {
@@ -270,7 +270,7 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
   }
 
   /** Shows `gun` in the hand, `share` of the way from `from` to `to`. */
-  private take(gun: Gun, from: Hand, to: Hand, share: number): void {
+  private take(gun: Drawn, from: Hand, to: Hand, share: number): void {
     if (this.held === undefined) {
       this.held = new GunInHand()
       this.body.add(this.held)
@@ -331,7 +331,11 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
 
   /** Builds the proxy round the frames of the gait `key`, round the gun in each and those on the back when it names them after it, or round the standing frame as it lies (`lying`). */
   protected override proxy(key: string): Mesh {
-    const [gait, gun, ...slung] = key.split(" ") as [string, Gun | "-" | undefined, ...Array<Gun>]
+    const [gait, gun, ...slung] = key.split(" ") as [
+      string,
+      Drawn | "-" | undefined,
+      ...Array<Drawn>,
+    ]
     if (gait in GAITS) {
       const figures = GAITS[gait as keyof typeof GAITS].map((frame) => this.frames.get(frame)),
         guns = [

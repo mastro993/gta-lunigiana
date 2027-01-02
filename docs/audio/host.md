@@ -74,15 +74,21 @@ throws mutes only its own kind.
 
 ## Gunshots
 
-A gunshot is the one sound that is not synthesised: four dry takes a gun, 0.22–1.3 s, in
+A gunshot is the one sound that is not synthesised: four dry takes a gun, 0.22–1.9 s, in
 `src/audio/samples/` ([Audio sources](sources.md#gunshots)), which `synth/gunshot.ts` plays. The
 speaker fetches and decodes them when it starts, as every shot's `prepare`; a shot before they are
 there is silent, as a late one would be worse than none, and a gun whose files fail to load is
 silent while the others sound. Only a game with guns has them: `main.ts` imports their URLs
 (`samples/takes.ts`) in dev builds alone, and of the guns in `GUNS` alone, so the production build
 holds none of the files and downloads none. Distance, travel, echoes and reverb are the director's
-and the mixer's, as for every one-shot: there are no near and far takes. In headless Chrome
-(2027-01-02) `decodeAudioData` gave each file its WAV's length, 0.22, 0.75 and 1.3 s at 48 kHz, with
+and the mixer's, as for every one-shot: there are no near and far takes.
+
+A gun never plays the same take twice running, each round at ±3 % of its pitch and ±1.5 dB of its
+level, and at ±1.5 % and ±1 dB for the Basco 12 and the Kalinka 47, whose bursts were chosen by ear at
+those (`makeGunshots`).
+
+In headless Chrome
+(2027-01-02, the Basco 92, Schietti 12 and Motosega 42) `decodeAudioData` gave each file its WAV's length, 0.22, 0.75 and 1.3 s at 48 kHz, with
 no silence before the shot (first sample over −26 dBFS within 1 ms).
 
 ## The sound worker
@@ -159,7 +165,7 @@ takes 0.05 dB of every metre on top of the spreading, as the game's does (`BORE_
 ### One panel per kind
 
 The gunshot's panel picks its gun, Play fires one shot and Hold burst fires it at its rate (the
-Basco 92 300 rounds a minute, the Schietti 12 120, the Motosega 42 800) until released, each round
+Basco 92 300 rounds a minute, the Schietti 12 120, the Motosega 42 800, each gun at its own) until released, each round
 drawn as the game draws one (the readout draws none). The burst's first round fires once the speaker
 has its shots, and none fires after the release (`lab-burst.ts`). Every sound, held or played, goes
 through the game's speaker: one mix and one limiter, and its cap of 32 one-shots.

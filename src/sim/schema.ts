@@ -23,8 +23,8 @@ export {
   FULL_HEALTH,
   type Strike,
 } from "./combat-state.ts"
-export { Aiming, GiveGun, Gunplay, GunRng, Guns, Shot } from "./gun-state.ts"
-export type { AimingValue, GunsValue } from "./gun-state.ts"
+export { Aiming, GiveGun, Gunplay, GunRng, Guns, Rocket, RocketBurst, Shot } from "./gun-state.ts"
+export type { AimingValue, GunsValue, RocketValue } from "./gun-state.ts"
 
 /**
  * World conventions: x = east, y = north, metres from the map origin
@@ -661,12 +661,12 @@ export const Lightning = Descriptor.Event<{
 /** A Lightning event. */
 export type LightningValue = Descriptor.Descriptor.Value<typeof Lightning>
 /**
- * A burning wreck (`car`, of `model`) blew up this step at its centre of mass (x, y, and z m a.s.l.). Not saved; the render draws the
- * fireball and the debris, the audio plays the blast.
+ * Something blew up this step at (x, y, and z m a.s.l.): a burning wreck, `source` its entity id, of `model`, at its centre of mass,
+ * or a rocket, `source` its own, with no model. Not saved; the render draws the fireball and the debris, the audio plays the blast.
  */
 export const Explosion = Descriptor.Event<{
-  readonly car: number
-  readonly model: VehicleModel
+  readonly source: number
+  readonly model?: VehicleModel
   readonly x: number
   readonly y: number
   readonly z: number

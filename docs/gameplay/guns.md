@@ -7,17 +7,19 @@ vehicle does nothing to it or to those inside yet.
 
 ## Carrying guns
 
-The player carries four guns (`src/sim/carried.ts`): two **small** ones, pistols, in slots 1 and 2,
-and two **long** ones, shotguns and machine guns, in slots 3 and 4, with a stock of ammunition for
-each class. A new game's player holds a **Basco 92** in slot 1, loaded, with two magazines beside it
+The player carries four guns (`src/sim/carried.ts`): two **small** ones, pistols, revolvers and
+SMGs, in slots 1 and 2, and two **long** ones, of the other classes, in slots 3 and 4, with a stock
+of ammunition for each class. A new game's player holds a **Basco 92** in slot 1, loaded, with two magazines beside it
 (`FIRST_GUNS`). The long guns not in the hand show on the back.
 
 Guns are not found on the map yet (#419). In a dev build `gta.gun(name)` gives any of them
-(`basco92`, `schietti12`, `motosega42`) by one rule (`taken`):
+(`basco92`, `pitone`, `basco12`, `schietti12`, `kalinka47`, `dragone`, `barile50`, `motosega42`,
+`razzo7`) by one rule (`taken`):
 
 - It takes a free slot of its size, loaded. With both full it replaces the gun in hand, if that is
   of its size, else the first of that size, and the replaced gun and its loaded rounds are gone.
-- Two magazines go to its class's stock, up to the ceiling: pistol 90, shotgun 40, machine gun 300
+- Two magazines go to its class's stock, up to the ceiling: pistol 90, revolver 36, SMG 160,
+  shotgun 40, assault rifle 180, tactical rifle 60, sniper rifle 30, machine gun 300, launcher 5
   (TUNED).
 - Taking a gun draws nothing; one that replaces the gun in hand is in the hand, and starts afresh.
 
@@ -90,7 +92,7 @@ hip, never past its widest:
 | Cause | Opens it by |
 |---|---|
 | each shot | the gun's own, closing again at its pace from 0.12 s after the last |
-| moving | 1.5° at a walk for a pistol, 0.5° for a shotgun and 3° for a machine gun, in proportion to the speed |
+| moving | 1.5° at a walk for a pistol, a revolver, an assault or tactical rifle and a launcher, 0.5° for an SMG and a shotgun, 3° for a machine gun and 4° for a sniper rifle, in proportion to the speed |
 | a hit taken that staggers | 3° at once, closing as a shot's does |
 | swinging the aim faster than 180° a second | up to 3°, at 360° a second |
 | health under 30 | 2° as long as it lasts, the hands shaking |
@@ -101,7 +103,8 @@ is none, nor is drawing the gun with the pointer behind the player.
 
 ## Firing
 
-`Shoot` fires one round a press, or for the Motosega 42 for as long as the trigger is held, no
+`Shoot` fires one round a press, or for the Basco 12, the Kalinka 47 and the Motosega 42 for as long
+as the trigger is held, no
 faster than the gun's rate, which switching guns does not get round; a press up to 0.15 s early
 counts. A rate between two steps takes turns, so 800 a minute is a shot every 4 and 5 steps
 (`shotSteps`). At the edge of the touch stick, and only there, a gun of one shot a press repeats at
@@ -122,16 +125,29 @@ stops it or the gun's range:
   tunnel's wall for who is on their level; a train; a person and an animal; a garden wall, even for a
   bullet that passes over it less than 2 m above its level, as from above that would look like a hit;
   and a vehicle, through its side or its top.
-- **Pierced**: the Motosega 42's bullet goes through two garden walls or vehicles at most, and its
-  damage halves at each; the third stops it. Two pieces of a wall crossed at their joint are one.
+- **Pierced**: a bullet of an assault, tactical or sniper rifle or a machine gun goes through two
+  garden walls or vehicles at most, and its damage halves at each; the third stops it. Two pieces of a wall crossed at their joint are one.
 - **Do not**: hedges, fences and guard rails. Every bullet passes by a child.
 - **Cover**: someone within 1 m of a garden wall fires over it, and over the pieces that carry it on
   in the same line, and so does someone beside a vehicle that stands still, unless they aim at that
   vehicle.
 
-Each shot is a `Shot` event, with where its bullet ended and on what, which the render draws ([The
+Each shot is a `Shot` event, with where its bullet ended and on what (a rocket's, where it was aimed), which the render draws ([The
 guns' fire](../architecture/render-guns.md#the-guns-fire)) and the audio plays from its muzzle
 ([Gunshots](../audio/host.md#gunshots)).
+
+## Rockets
+
+The Razzo 7's round does not land at once: it flies, as the one entity a shot adds (`Rocket`).
+`FlyRockets` (`src/sim/systems/rockets.ts`) moves it at 90 m/s (`ROCKET_SPEED`) along a line from the
+muzzle toward the crosshair, scattered inside the spread like a bullet, and asks `flight` each step
+what that stretch meets. It bursts on the first wall, ground, person, animal, vehicle or train, and
+else where the crosshair was: 45 m takes 0.5 s. It passes by a child, and someone behind cover as a
+bullet does. One the player has jumped away from goes without bursting.
+
+The burst is a wreck's explosion, from a point instead of a body, which spares children, and a
+vehicle struck takes a crash at 47 m/s ([Explosions](damage.md#explosions)). The blast kills the
+shooter too when it is near.
 
 ## Wounds and health
 
@@ -163,18 +179,30 @@ half-widths, in degrees.
 | Gun | Class | Range | Damage, close and at full range | Magazine | Action, a minute | Spread aimed, from the hip, widest | Opens a shot | Closes a second | Raise | Reload |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Basco 92 | pistol | 25 m | 34, 20 | 15 | semi, 300 | 0.8, 3, 5 | 0.9 | 8 | 0.15 s | 1.6 s |
+| Puledro Pitone | revolver | 25 m | 55, 34 | 6 | semi, 150 | 0.3, 3, 8 | 6 | 7 | 0.2 s | 3.2 s |
+| Basco 12 | SMG | 30 m | 21, 10 | 32 | auto, 550 | 2, 3.5, 7 | 0.35 | 7 | 0.2 s | 2 s |
 | Schietti 12 | shotgun | 15 m | 8 pellets of 15, 9 | 8 | semi, 120 | 4, 5, 8 | 1 | 5 | 0.3 s | 0.5 s a shell |
+| Kalinka 47 | assault rifle | 50 m | 26, 17 | 30 | auto, 600 | 0.8, 4, 6 | 0.55 | 6 | 0.3 s | 2.4 s |
+| Dragone | tactical rifle | 65 m | 55, 45 | 10 | semi, 120 | 0.3, 5, 8 | 2 | 5 | 0.45 s | 2.6 s |
+| Barile .50 | sniper rifle | 80 m | 150, 120 | 10 | semi, 40 | 0.15, 9, 14 | 6 | 4 | 0.7 s | 3.5 s |
 | Motosega 42 | machine gun | 55 m | 36, 24 | 100 | auto, 800 | 1.2, 4.5, 8 | 0.25 | 4 | 0.9 s | 5 s |
+| Razzo 7 | launcher | 45 m | the blast | 1 | single, 60 | 0.5, 3, 5 | 0 | 4 | 0.6 s | 4 s |
 
-The guns are modelled on the Beretta 92FS, the Franchi SPAS-12 and the MG 42/59. Their magazines are
-the real ones': the SPAS-12's 8 is in [Franchi's manual](https://www.tiropratico.com/manuali-pdf/2015-F/Franchi%20Spas12.pdf),
-and the Motosega's 100 rounds are two of its 50-round belts. The Motosega's 800 a minute is the rate
-with the Italian 1200 g bolt (Armi e Tiro; it.wikipedia). Everything else is TUNED. At rest and aimed,
-a person 5 m off dies of 3 hits of the Basco 92 or the Motosega, and of one pull of the Schietti 12 in
-at least 9 fights of 10; at 12 m the Schietti takes 3 pulls or more on average (`gun-table.test.ts`).
+The guns are modelled on the Beretta 92FS, the Colt Python, the Beretta PM12, the Franchi SPAS-12,
+the AK-47, the Dragunov SVD, the Barrett M82, the MG 42/59 and the RPG-7. Their magazines are the
+real ones': the SPAS-12's 8 is in [Franchi's manual](https://www.tiropratico.com/manuali-pdf/2015-F/Franchi%20Spas12.pdf),
+the RPG-7 is loaded from the muzzle with one grenade
+([US Army ODIN](https://odin.t2com.army.mil/WEG/Asset/8c30bf8ddb0219ad823b8ce4f803b5b1)), and the
+Motosega's 100 rounds are two of its 50-round belts. The Basco 12's 550 and the Kalinka's 600 a minute
+are the real ones', as is the Motosega's 800 with the Italian 1200 g bolt (Armi e Tiro;
+it.wikipedia). Everything else is TUNED. At rest and aimed, a person 5 m off dies of 1 hit of the
+Barile, 2 of the Pitone and the Dragone, 3 of the Basco 92 and the Motosega, 4 of the Kalinka, 5 of the
+Basco 12, and of one pull of the Schietti 12 in at least 9 fights of 10; at 12 m the Schietti takes
+3 pulls or more on average (`gun-table.test.ts`).
 
 ## Tests
 
 `src/sim/__tests__/spread.test.ts`, `shots.test.ts`, `crosshair.test.ts`, `guns.test.ts`,
-`shooting.test.ts`, `wounds.test.ts`, `carried.test.ts`, `long-guns.test.ts`, `gun-table.test.ts` and
+`shooting.test.ts`, `wounds.test.ts`, `carried.test.ts`, `long-guns.test.ts`, `rockets.test.ts`,
+`gun-table.test.ts` and
 `guns.long-test.ts` ([Guns](../architecture/checks-sim.md#guns)).

@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { type TestContext, test } from "node:test"
 
-import { GUN_KEYS } from "../../../sim/guns.ts"
+import { type Gun, GUN_KEYS } from "../../../sim/guns.ts"
 import { dbToGain } from "../../acoustics.ts"
 import { GUN_TAKES } from "../../samples/takes.ts"
 import { seeded } from "../../speech/testing.ts"
@@ -54,6 +54,23 @@ test("the same draws pick the same shots; pitch and level stay close to the take
   assert.deepEqual(draw(), shots)
   assert.ok(shots.every((s) => Math.abs(s.pitch - 1) <= 0.03 && Math.abs(s.db) <= 1.5))
   assert.equal(new Set(shots.map((s) => s.take)).size, TAKES)
+})
+
+test("a round strays no farther than its gun's limits: less for the Basco 12 and the Kalinka 47", () => {
+  const narrow = new Set<Gun>(["basco12", "kalinka47"])
+  const random = seeded(7),
+    pick = makeGunshots()
+  for (const gun of GUN_KEYS) {
+    const shots = Array.from({ length: 500 }, () => pick(gun, random)),
+      [pitch, db] = narrow.has(gun) ? [0.015, 1] : [0.03, 1.5]
+    for (const [values, most] of [
+      [shots.map((s) => s.pitch - 1), pitch],
+      [shots.map((s) => s.db), db],
+    ] as const) {
+      const far = Math.max(...values.map(Math.abs))
+      assert.ok(far <= most && far > 0.9 * most, `${gun}: ${far} of ${most}`)
+    }
+  }
 })
 
 /** A gunshot synth on the Web Audio stand-in, each url's decoded take its own buffer, as loud as its place in the alphabet. */

@@ -54,7 +54,7 @@ Sánchez 2025 (the air and wind it sings in, Madrid).
 
 ## Gunshots
 
-The twelve takes in `src/audio/samples/` are ElevenLabs sound effects (model
+The takes in `src/audio/samples/` are ElevenLabs sound effects (model
 `eleven_text_to_sound_v3`, made on 2027-01-02 on a paid plan), then trimmed, mixed to mono and
 levelled, and encoded as Opus in Ogg, mono, 48 kHz, 96 kbps (`ffmpeg -c:a libopus -b:a 96k`).
 Their prompts:
@@ -62,8 +62,17 @@ Their prompts:
 | Takes | Prompt |
 |---|---|
 | `basco92-1` to `-4` | "Single 9mm pistol gunshot, sharp dry crack, light metallic slide clack, close-mic, outdoors, no echo" |
+| `pitone-1` to `-4` | "Single .357 magnum revolver gunshot, loud sharp bark with a full low punch, no slide, close-mic, outdoors, no echo" |
+| `basco12-1` to `-4` | "One single submachine gun shot, 9mm, short dull pop with a heavy metallic bolt clack, close-mic, outdoors, no echo" |
+| `kalinka47-1` to `-4` | "One single assault rifle shot, 7.62x39mm, hollow throaty crack with a loose metal rattle, close-mic, outdoors, no echo" |
+| `dragone-1` to `-4` | "Single semi-automatic marksman rifle shot, 7.62x54mm, piercing whip-like crack with a crisp bolt snap, close-mic, outdoors, no echo" |
+| `barile50-1` to `-4` | "Single .50 caliber anti-materiel rifle shot, enormous concussive boom with a hard crack and deep chest thump, close-mic, outdoors, no echo" |
+| `razzo7-1` to `-4` | "Shoulder rocket launcher firing once, hollow tube thump then a fierce whoosh of the rocket leaving, no explosion, close-mic, outdoors, no echo" |
 | `schietti12-1` to `-4` | "Single 12-gauge shotgun blast, deep heavy boom with a wide low thump, heavy bolt clunk, close-mic, outdoors, no echo" |
 | `motosega42-1` to `-4` | "Single heavy machine gun shot, 7.62mm, hard punchy crack with a short low thud and belt rattle, close-mic, outdoors, no echo" |
+
+The Basco 12's takes in part and the Kalinka 47's wholly were also brought toward one take of their own in tone and decay,
+since takes that differ more make a burst sound like several guns; the next automatic guns will need the same.
 
 The muzzle blasts' peaks the levels start from are the CDC/NIOSH measurements at the shooter's ear
 (pistols 148–171 dB, shotguns 152–170, rifles 159–174, under 10 ms outdoors).
