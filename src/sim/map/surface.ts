@@ -8,7 +8,7 @@
 import { segDist2 } from "../collide.ts"
 import { addToBuckets, bucketItems, emptyBuckets } from "./buckets.ts"
 import { type Cover, coverAt } from "./cover.ts"
-import { boreAt } from "./ground.ts"
+import { boreAt, groundZ, ON_DECK } from "./ground.ts"
 import { MAP, type RoadInfo } from "./index.ts"
 import { BORE_KERB, isBored } from "./kinds.ts"
 import { derived, type Place, placeAt } from "./tiles.ts"
@@ -139,15 +139,16 @@ const roadsOf = derived((place: Place) => {
 /**
  * What a foot or a tyre at (x, y) is on: the road whose carriageway it is deepest inside, else the land cover. Given the elevation it
  * stands at (`level`, m a.s.l.), a bridge deck or tunnel not at that level is not underfoot: the hillside over a tunnel is its cover,
- * the river bank under a deck its own. In a road tunnel's bore (`boreAt`) it is the tunnel's road out to the walls, past the verge
- * too, never what lies on the hill above. Of equally deep ones, the last in the whole map's order (by road, then segment).
+ * the river bank under a deck its own. On a road tunnel's floor (where `groundZ` stands an actor at that level in its bore,
+ * `boreAt`) it is the tunnel's road out to the walls, past the verge too, never what lies on the hill above. Of equally deep ones,
+ * the last in the whole map's order (by road, then segment).
  */
 export const surfaceAt = (x: number, y: number, level?: number): Surface => {
   const { segs, road, z, near } = roadsOf(placeAt(x, y)),
     floor = level === undefined ? undefined : boreAt(x, y, level)?.floor,
-    inBore = floor !== undefined && Math.abs(floor - level!) <= OFF_LEVEL,
+    inBore = floor !== undefined && Math.abs(groundZ(x, y, level) - floor) < ON_DECK,
     at = inBore ? floor : level
-  // In a bore, the tunnel's road the point lies deepest in, however far past its verge.
+  // On a bore's floor, the tunnel's road the point lies deepest in, however far past its verge.
   let deepest = inBore ? -Infinity : 0,
     on: RoadInfo | undefined
   for (const i of bucketItems(near, Math.floor(x / CELL), Math.floor(y / CELL))) {

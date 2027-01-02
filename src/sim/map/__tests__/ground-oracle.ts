@@ -11,7 +11,7 @@ import { groundBuckets } from "../ground-buckets.ts"
 import { wholeGround } from "../ground-model.ts"
 import { terrainNodeZ } from "../ground.ts"
 import type { Road } from "../index.ts"
-import { anchorOf, BORE_KERB, isBored, ONE_LEVEL } from "../kinds.ts"
+import { anchorOf, BORE_KERB, isBored, ON_DECK, ONE_LEVEL } from "../kinds.ts"
 import type { Surface } from "../surface.ts"
 import { mainWater } from "./water-oracle.ts"
 
@@ -145,7 +145,7 @@ export const oracle = (map: JoinedMap) => {
   )
   const surfaceAt = (x: number, y: number, level?: number): Surface => {
     const floor = level === undefined ? undefined : boreAt(x, y, level)?.floor,
-      inBore = floor !== undefined && Math.abs(floor - level!) <= OFF_LEVEL,
+      inBore = floor !== undefined && Math.abs(groundZ(x, y, level) - floor) < ON_DECK,
       at = inBore ? floor : level
     let deepest = inBore ? -Infinity : 0,
       on: Road | undefined

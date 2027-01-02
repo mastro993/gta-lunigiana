@@ -88,12 +88,16 @@ test("surfaces in a road tunnel's bore: its road's out to both walls, the hill's
 })
 
 // Regression: under a road over it, a tunnel's floor was that road's surface (issue #360).
-test("surfaces where a road passes over a road tunnel: each its own, by the level", () => {
-  // Equi Terme's concrete path tunnel, 7.5 m under a stone-paved way.
-  const at = { x: 1968.8, y: 911.7 }
-  const floor = roadLevel(tunnelAt(at.x, at.y).road.index, at.x, at.y)!,
-    over = atGrade(at.x, at.y)
-  assert.ok(over - floor > 5, `${over - floor} m over the floor`)
-  assert.equal(surfaceAt(at.x, at.y, floor), "asphalt", "in the tunnel, its concrete")
-  assert.equal(surfaceAt(at.x, at.y, over), "stone", "on the way over it")
+test("surfaces where a way passes over a road tunnel: each its own, by the level, however low over the floor", () => {
+  // Equi Terme's concrete path tunnel: 7.5 m under a stone-paved way, and 0.6 m under a dirt path by its mouth.
+  for (const [x, y, height, surface] of [
+    [1968.8, 911.7, 7.5, "stone"],
+    [1968.55, 963.35, 0.6, "dirt"],
+  ] as const) {
+    const floor = roadLevel(tunnelAt(x, y).road.index, x, y)!,
+      over = atGrade(x, y)
+    assert.ok(Math.abs(over - floor - height) < 0.1, `${over - floor} m over the floor`)
+    assert.equal(surfaceAt(x, y, floor), "asphalt", "in the tunnel, its concrete")
+    assert.equal(surfaceAt(x, y, over), surface, `on the way ${height} m over it`)
+  }
 })
