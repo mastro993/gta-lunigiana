@@ -85,15 +85,15 @@ test("the minimap paints a tile once it is in memory, nearest first, and never a
     for (const key of residentTiles()) dropTile(key)
     const minimap = makeMinimap(document)
     const { x, y } = STATION
-    minimap.draw(x, y, 0, 0)
+    minimap.draw(x, y, 0, 0, false, 0)
     assert.deepEqual([canvases, blits], [1, 0], "no tile in memory: only the minimap's own canvas")
     provideTile(tileFromDisk("0_0"))
     provideTile(tileFromDisk("-1_0"))
-    minimap.draw(x, y, 0, 0)
+    minimap.draw(x, y, 0, 0, false, 0)
     assert.deepEqual([canvases, blits], [2, 1], "the station's tile first, the one in view")
-    minimap.draw(x, y, 0, 0)
+    minimap.draw(x, y, 0, 0, false, 0)
     assert.equal(canvases, 3, "then the next in memory")
-    minimap.draw(x, y, 0, 0)
+    minimap.draw(x, y, 0, 0, false, 0)
     assert.equal(canvases, 3, "the tiles round them are not in memory")
   } finally {
     setTileSource(tileFromDisk)
@@ -125,10 +125,10 @@ test("a jump lets the far tiles' canvases go before it paints the first near one
   for (const key of [...near, far])
     if (!residentTiles().includes(key)) provideTile(tileFromDisk(key))
   const minimap = makeMinimap(document)
-  for (const _ of near) minimap.draw(2, 1998, 0, 0) // the corner of four tiles, one painted a draw
+  for (const _ of near) minimap.draw(2, 1998, 0, 0, false, 0) // the corner of four tiles, one painted a draw
   assert.equal(canvases.filter((c) => c.width > 0).length, 5, "the minimap's own and four tiles")
   held = []
-  minimap.draw(-7000, 1000, 0, 0)
+  minimap.draw(-7000, 1000, 0, 0, false, 0)
   assert.deepEqual(held, [1], "only the minimap's own canvas is left as the new tile's is made")
 })
 
@@ -138,4 +138,55 @@ test("the minimap is 16:9, a game radar's shape: 480 × 270 canvas px, 533 m acr
   } as unknown as Document
   const { canvas } = makeMinimap(document)
   assert.deepEqual([canvas.width, canvas.height], [480, 270])
+})
+
+test("the minimap shows 300 m top to bottom on foot and eases out to 400 m driving, and back", () => {
+  let scale = 0
+  const ctx = new Proxy(
+    {},
+    { get: (_, key) => (key === "scale" ? (k: number) => (scale = k) : () => {}), set: () => true },
+  )
+  const document = {
+    createElement: () => ({ width: 0, height: 0, getContext: () => ctx }),
+  } as unknown as Document
+  const minimap = makeMinimap(document)
+  /** The metres shown top to bottom after a draw `dt` s later. */
+  const span = (driving: boolean, dt: number) => {
+    minimap.draw(5e6, 5e6, 0, 0, driving, dt) // off the map: no tile is painted, so only the blit scales
+    return Math.round(300 / scale)
+  }
+  assert.equal(span(false, 0), 300, "on foot")
+  const out = Array.from({ length: 120 }, () => span(true, 1 / 60))
+  assert.ok(out[0]! > 300 && out[0]! < 310, `no jump on getting in: ${out[0]} m`)
+  assert.ok(
+    out.every((m, k) => k === 0 || m >= out[k - 1]!),
+    "it only widens",
+  )
+  assert.equal(out.at(-1), 400, "settled 2 s after getting in")
+  assert.ok(span(false, 1 / 60) < 400, "it eases back on getting out")
+  assert.equal(span(false, Infinity), 300, "at once when the player asks for less motion")
+  const inCar = makeMinimap(document)
+  inCar.draw(5e6, 5e6, 0, 0, true, 0)
+  assert.equal(Math.round(300 / scale), 400, "a game that starts in a car shows its zoom at once")
+})
+
+test("no blip stands under the weather and the time in the minimap's top corners", () => {
+  const discs: Array<readonly [number, number]> = []
+  const arc = (x: number, y: number, r: number) => {
+    if (r === 6) discs.push([x, y]) // a blip's disc; its glyph's arcs are under 1
+  }
+  const ctx = new Proxy({}, { get: (_, key) => (key === "arc" ? arc : () => {}), set: () => true })
+  const document = {
+    createElement: () => ({ width: 0, height: 0, getContext: () => ctx }),
+  } as unknown as Document
+  const minimap = makeMinimap(document)
+  // Round the station in steps of 20 m, so its blips and the village's pass under both corners.
+  for (let dx = -300; dx <= 300; dx += 20)
+    for (let dy = -300; dy <= 300; dy += 20)
+      minimap.draw(STATION.x + dx, STATION.y + dy, 0, 0, false, 0)
+  const corners = discs.filter(
+    ([x, y]) => (x < 62 + 6 - 120 || x > 120 - 56 - 6) && y < 26 + 6 - 67.5,
+  )
+  assert.ok(discs.length > 1000, `${discs.length} blips drawn`)
+  assert.deepEqual(corners, [])
 })
