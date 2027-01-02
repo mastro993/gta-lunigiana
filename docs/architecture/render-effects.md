@@ -302,6 +302,7 @@ time:
   off the face it looks out of, or lying on the ground as drawn. It goes after 60 s, as the tyre
   marks do, or when 256 newer ones are there.
 - **Dust** off a wall, in the colour its debris has in a crash (`thrownBy`), and off the ground, in
-  the surface's (`PUFF`); **sparks** off a vehicle and a train.
+  the surface's (`PUFF`), but none where water stands over it, as with a tyre's; **sparks** off a
+  vehicle and a train.
 
 The gun itself is in [A gun in hand](render-schedule.md#a-gun-in-hand).

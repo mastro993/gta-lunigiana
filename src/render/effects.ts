@@ -206,7 +206,8 @@ export const DrawEffects = Game.System(
     const { marks, smoke, trails, cold, wakes, wrecks, blasts, scenery, wildfire, life } =
         services.effects,
       { crashes, gunfire } = services.effects
-    const q = specificDischarge(resources.rivers.get(), FLOW)
+    const q = specificDischarge(resources.rivers.get(), FLOW),
+      flooded = (x: number, y: number, level: number) => waterOver(x, y, level, q) !== undefined
     for (const skid of events.skids.all()) {
       // A vehicle despawned since leaves no more marks.
       const node = services.nodes.get(skid.car)
@@ -214,7 +215,7 @@ export const DrawEffects = Game.System(
       marks.add(skid, TREAD[node.model])
       // A wheel under water (a river's, a lake's, the sea's) throws up no dust or smoke: the water
       // holds its ground down, where a car bogged in the surf sent dry sand up out of the sea.
-      if (waterOver(skid.x, skid.y, skid.z, q) === undefined) smoke.add(skid)
+      if (!flooded(skid.x, skid.y, skid.z)) smoke.add(skid)
     }
     const now = (resources.time.get().step + services.clock.alpha) * STEP.dt,
       dt = wrecks.frame(now)
@@ -228,7 +229,6 @@ export const DrawEffects = Game.System(
         seconds = resources.clock.get().seconds,
         air = airAt(seconds, weather),
         aspect = snowAspect(seconds),
-        flooded = (x: number, y: number, level: number) => waterOver(x, y, level, q) !== undefined,
         under = {
           ground: groundZ,
           weather: underfoot(weather, air, aspect),
@@ -311,7 +311,7 @@ export const DrawEffects = Game.System(
           ground: (x, z) => drawnY(x, -z, deck),
           surface: (x, z) => {
             const foot = zOf(groundY(x, -z, deck))
-            return waterOver(x, -z, foot, q) === undefined ? surfaceAt(x, -z, foot) : undefined
+            return flooded(x, -z, foot) ? undefined : surfaceAt(x, -z, foot)
           },
           wind: [wind.x, -wind.y],
           paint: node.paint,
@@ -381,6 +381,7 @@ export const DrawEffects = Game.System(
           struck: struckAt,
           surface: surfaceAt,
           ground: drawnZ,
+          flooded,
           season: seasonOn(resources.clock.get().seconds),
         })
     if (impacts.length > 0) crashes.keep((id) => services.nodes.get(id) !== undefined)

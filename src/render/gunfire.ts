@@ -80,11 +80,12 @@ const matrix = new Matrix4(),
 const STRIDE = 8
 const BORN = 7
 
-/** What a shot reads of the place it lands in: what a wall is part of, what the ground is, its drawn height (m a.s.l.) and the season. */
+/** What a shot reads of the place it lands in: what a wall is part of, what the ground is, its drawn height (m a.s.l.), whether water stands over it and the season. */
 export interface GunfireScene {
   readonly struck: (x: number, y: number) => Struck
   readonly surface: (x: number, y: number, z: number) => Surface
   readonly ground: (x: number, y: number, z: number) => number
+  readonly flooded: (x: number, y: number, z: number) => boolean
   readonly season: Season
 }
 
@@ -157,7 +158,9 @@ export class Gunfire {
         case "ground":
           to.y = yOf(scene.ground(ray.x, ray.y, ray.z)) + PROUD
           this.lay(this.holes, dark, to, way.set(0, 1, 0), HOLE, born)
-          this.puff(to, PUFF[scene.surface(ray.x, ray.y, ray.z)].hex, born)
+          // The water holds its bed down.
+          if (!scene.flooded(ray.x, ray.y, ray.z))
+            this.puff(to, PUFF[scene.surface(ray.x, ray.y, ray.z)].hex, born)
           break
         case "vehicle":
         case "train":

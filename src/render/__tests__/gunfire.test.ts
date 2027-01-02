@@ -14,6 +14,7 @@ const SCENE: GunfireScene = {
   struck: () => ({ kind: "bank", cover: "rock" }),
   surface: () => "grass",
   ground: () => 100,
+  flooded: (x) => x > 50,
   season: seasonOn(Date.UTC(2026, 6, 15) / 1000),
 }
 /** A bullet fired at step 600 from (0, 0), 101.5 m up, and what of it is drawn `after` s. */
@@ -66,6 +67,7 @@ test("a hole in the ground lies on the ground as it is drawn", () => {
   assert.equal(drawn.holes, 1)
   assert.ok(Math.abs(placed(gunfire.meshes[0]!).y - yOf(100)) < 0.05)
   assert.ok(drawn.dust! > 0)
+  assert.equal(shot({ x: 60, y: 0, z: 99.6, met: "ground" }, 0).drawn.dust, 0, "under water")
 })
 
 test("a vehicle sparks, and it, a train, a person and an animal mark the crosshair for a moment, and keep no hole", () => {
