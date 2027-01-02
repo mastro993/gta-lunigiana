@@ -1,5 +1,5 @@
 /* Pixel-look HUD over the game canvas: monospace stack, hard 2 px shadows, no smoothing. */
-/* The full map's names (src/hud/map-font.ts): a condensed bold sans, as a game map names its places. */
+/* The full map's names (src/hud/map-font.ts) and the minimap's time and temperature: a condensed bold sans, as a game map names its places. */
 @font-face {
   font-family: "Barlow Condensed";
   font-weight: 700;
@@ -47,17 +47,12 @@ body {
   display: none;
 }
 
-/* The top row: the place left, the clock and the weather centred (the right column is kept empty, so the clock stays at the centre).
-   Each keeps to its column, so a long road name wraps under itself instead of running under the clock. */
+/* The top row: the place the player is in. */
 .top {
   position: absolute;
   top: 16px;
   left: 16px;
   right: 16px;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: start;
-  gap: 16px;
 }
 #hud-road {
   font-size: 20px;
@@ -65,59 +60,6 @@ body {
 }
 #hud-district {
   font-size: 14px;
-}
-
-.when {
-  text-align: center;
-  white-space: nowrap;
-}
-#hud-clock {
-  display: block;
-  font-size: 22px;
-  color: var(--accent);
-}
-/* A narrow window wraps the readout rather than squeeze the place beside it; the temperature holds
-   together, and the dot stays with the word before it. */
-#hud-weather {
-  font-size: 12px;
-  white-space: normal;
-}
-#hud-weather-temperature {
-  white-space: nowrap;
-}
-#hud-weather small {
-  font-size: 10px;
-  opacity: 0.75;
-}
-
-/* Narrow windows (mobile mode is always landscape, so these leave it alone) have no room for three columns: the clock goes to GTA's
-   top-right corner, and the place takes the rest of the width, in a smaller type. */
-@media (max-width: 600px) {
-  html:not(.touch) .top {
-    grid-template: "where when" auto / 1fr fit-content(45%);
-  }
-  html:not(.touch) .where {
-    grid-area: where;
-  }
-  html:not(.touch) .when {
-    grid-area: when;
-    justify-self: end;
-    text-align: right;
-  }
-  html:not(.touch) #hud-road {
-    font-size: 16px;
-  }
-}
-
-/* Under 360 px, the narrowest common phone, the longest word in a road name (DELL'UCCELLIERA, 158 px) and the clock no longer fit side
-   by side. There the clock keeps its narrowest width, and the place takes the rest, breaking inside a word if it must. */
-@media (max-width: 359px) {
-  html:not(.touch) .top {
-    grid-template-columns: minmax(0, 1fr) min-content;
-  }
-  html:not(.touch) .where {
-    overflow-wrap: break-word;
-  }
 }
 
 #hud-prompt,
@@ -218,7 +160,7 @@ body {
 #hud-minimap {
   position: absolute;
   left: 16px;
-  bottom: 48px;
+  bottom: 16px;
   line-height: 0;
   pointer-events: auto;
   cursor: pointer;
@@ -229,6 +171,41 @@ body {
   height: 135px;
   border: 2px solid var(--shadow);
   outline: 2px solid var(--ink);
+}
+/* The weather in the map's top-left corner and the time in its top-right one, where GTA VI shows it: small white
+   text in the map names' face, a dark outline and no panel keeping it clear of the map under it. */
+#hud-sky {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #fff;
+  font:
+    700 15px/1 "Barlow Condensed",
+    "Arial Narrow",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  text-shadow: none;
+  -webkit-text-stroke: 3px var(--shadow);
+  paint-order: stroke fill;
+}
+#hud-weather {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#hud-weather-icon {
+  width: 15px;
+  height: 15px;
+  overflow: visible;
+  fill: #fff;
+  stroke: var(--shadow);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 
 #hud-map {
@@ -611,7 +588,6 @@ html.touch .top {
   top: 12px;
   left: 204px;
   right: 64px;
-  gap: 12px;
 }
 html.touch #hud-road {
   font-size: 15px;
@@ -619,14 +595,12 @@ html.touch #hud-road {
 html.touch #hud-district {
   font-size: 11px;
 }
-html.touch #hud-clock {
-  font-size: 17px;
+html.touch #hud-sky {
+  font-size: 13px;
 }
-html.touch #hud-weather {
-  font-size: 10px;
-}
-html.touch #hud-weather small {
-  font-size: 8px;
+html.touch #hud-weather-icon {
+  width: 13px;
+  height: 13px;
 }
 /* Between the left controls and the right ones (◀ ▶ reach 192 px in, Brake 172 px), a long vehicle name cut short. */
 html.touch #hud-speedo {

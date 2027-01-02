@@ -1,5 +1,5 @@
 /**
- * The weather in one word, for the HUD's readout beside the clock: what a person standing at a point
+ * The weather in one word, for the HUD's icon beside the clock: what a person standing at a point
  * sees (the rain or snow falling there, the fog around them), not just the regime the weather is moving
  * toward. Pure and map-free.
  *

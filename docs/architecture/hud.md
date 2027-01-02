@@ -2,7 +2,7 @@
 
 The HUD (`src/hud`) is plain DOM over the canvas, with its markup in `index.html`. It reads only
 the `PlayerView` and `SkyView` inspectors (`src/sim/views.ts`, `hud.update(view, x, y, angle,
-yaw, sky)`) and the map; the handling store also reads the `HandlingView` inspector, the dev
+yaw, sky, dt)`) and the map; the handling store also reads the `HandlingView` inspector, the dev
 sky store `SkyView`, and the dev trains store `TrainView`:
 
 ## View models
@@ -29,18 +29,16 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   are module content, which the menu reads with `oddsAt` at `place()`'s latitude.
 ## Clock, death and loading screens
 
-- The clock and weather readout (`src/hud/clock.ts`, `.when` in `index.html`): `#hud-clock`, a
-  `<time>`, shows Rome's time as a 24-hour "HH:MM" (`clockText`), and `#hud-weather` the Italian
-  word for the sim's weather where the player stands, the sim's English word in small type beside
-  it (`lang="en"`), and the air's temperature at the ground under them, to the whole degree
-  ("Pioggia rain · 9 °C", `weatherReadout`); a window too narrow for it on one line wraps it, the
-  temperature whole, rather than squeeze the place beside it. The ground's height is looked up
-  with the place names, after 2 m of movement; the DOM is touched only when a text changes; neither
-  is a live region, so screen readers are not told every minute. The top row is a three-column
-  grid (`.top`: place, clock, and an empty right column), so the clock stays at the screen's
-  centre and a long road name wraps in its own column. At 600 px wide or less the clock moves to
-  the top-right corner; under 360 px the clock keeps its narrowest width and the road name may
-  break inside a word.
+- The clock and weather readout (`src/hud/clock.ts`) stand in the minimap's top corners
+  (`#hud-sky`), the weather left and the time right, where GTA VI shows it: small white text in
+  the map names' face with a dark outline and no panel (the user's choice, 2027-01-02).
+  `#hud-clock`, a `<time>`, shows Rome's time as a 24-hour "HH:MM" (`clockText`). The weather is
+  an icon for the sim's weather where the player stands (`weatherReadout`, its shapes in
+  `WEATHER_ICONS`: [which weather shows which](../weather/look.md#the-hud-and-the-dev-menu)),
+  labelled with the Italian word for screen readers, and the air's temperature at the ground under
+  them, to the whole degree ("9°"). The ground's height is looked up with the place names, after 2
+  m of movement; the DOM is touched only when something changes; neither is a live region, so
+  screen readers are not told every minute.
 - Killed (mode `dead`), the HUD darkens the screen, the minimap included, and shows "Sei morto"
   (`#hud-wasted`, an alert, so screen readers announce it), fading in over 1 s (at once under
   `prefers-reduced-motion`), until the player is back at the start; the touch controls hide all but
@@ -83,10 +81,10 @@ sky store `SkyView`, and the dev trains store `TrainView`:
 ## The minimap
 
 - The minimap (`src/hud/minimap.ts`) is blitted around the player, 16:9 like a game's radar, 533
-  m across and 300 m tall, turned with the
+  m across and 300 m tall on foot ([wider while driving](#the-minimaps-zoom)), turned with the
   view so that screen-up is up, from offscreen canvases of one 2 km tile each. hud.css shows it at
   240 × 135 CSS px, 0.45 a metre (`BASE`), and its canvas holds two pixels for each of those each way
-  (`SHARP`: 480 × 270, 0.9 px/m, so the blit is 1:1 and smoothed), which keeps its lines and
+  (`SHARP`: 480 × 270, 0.9 px/m, so on foot the blit is 1:1 and smoothed), which keeps its lines and
   buildings crisp on a high-density screen and their edges smooth on any other; lines are sized in
   CSS px. In mobile mode it shows at 176 × 99 CSS px, where the top row starts right of it. A tile's
   canvas is 1804 × 1804 px: its 1800 px and 2 px past each side, so neighbours overlap under a turned
@@ -115,14 +113,25 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   the stream fetches every listed tile within 1 km of the player (`NEAR`) anyway, so painting waits
   only for the download. Only listed tiles are painted (`isListed`), so an L's notch shows the dark
   background. Past 900 m it is let go before the next is painted (its canvas set to 0 × 0, since
-  Safari caps the memory of all canvases), so at most 4 are kept (52 MB). The blit draws the tiles within 306 m, the turned
-  rectangle's half-diagonal. Painting a tile takes 6 ms with the GPU's work
+  Safari caps the memory of all canvases), so at most 4 are kept (52 MB).
+  The blit draws the tiles within 306 m, the turned
+  rectangle's half-diagonal (408 m driving). Painting a tile takes 6 ms with the GPU's work
   for Monzone's village tiles (-1_0 and 0_0) and 4 ms for -1_-1 and 0_-1, 1 ms more than at 0.3 px/m
   (medians of 8 in headless Edge on an RX 9070 XT, 2027-01-02); from its own vectors it paints the
   fills and strokes the whole map would, in the same order (`minimap.map-test.ts`). A click or tap on
   the minimap opens the full map.
 - Over the map, the minimap draws the [blips](hud-map.md#blips) within its view, upright as the map
-  turns, each 12 CSS px across (9 in mobile mode) and clear of the player's arrow and of each other.
+  turns, each 12 CSS px across (9 in mobile mode) and clear of the player's arrow and of each
+  other. None stands under the weather and the time (`CORNER_ROOM`).
+
+### The minimap's zoom
+
+- Driving (a car or a train), the minimap zooms out to 711 × 400 m, 0.75 of its scale on foot
+  (`DRIVING_ZOOM`), since a driver needs to see further ahead than a walker (the user's choice,
+  2027-01-02); it is the step the view itself takes in a car (33.75 m of height to 45). Getting in
+  or out, it eases at the view's rate (`ZOOM_RATE`, 3/s: 95 % of the way in 1 s), and under
+  `prefers-reduced-motion` it changes at once. The same tile canvases are drawn smaller, roads
+  with them; the arrow and the blips keep their size.
 
 ## Settings and their stores
 
@@ -191,8 +200,9 @@ sky store `SkyView`, and the dev trains store `TrainView`:
 
 - The debug menu exists in dev builds only: `main.ts` loads it inside its `import.meta.env.DEV`
   block, beside the Ritmo monitor, so production builds leave it out. P or the Debug button beside
-  the Ritmo monitor's (bottom left; under the minimap in mobile mode, off the touch controls and
-  the clock) opens and closes it, and keys pressed inside it do not reach the game.
+  the Ritmo monitor's (over the minimap, which keeps the bottom left corner; under it in mobile
+  mode, off the touch controls and the place's name) opens and closes it, and keys pressed inside
+  it do not reach the game.
   `src/hud/debug.ts` is the shell (the panel, its keys and styles, focus on the first control at
   open); it holds four areas, each a `section` under an h3 heading, whose readouts refresh in an
   animation-frame loop that runs only while the menu is open and never moves a focused slider or

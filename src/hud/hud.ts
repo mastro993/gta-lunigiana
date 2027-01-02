@@ -9,7 +9,7 @@ import { FixedLoop } from "@typeonce/ritmo"
 import type { PlayerViewModel, SkyViewModel } from "../sim/index.ts"
 import { heightAt } from "../sim/map/index.ts"
 import { boardable } from "../sim/rail/boarding.ts"
-import { clockText, weatherReadout } from "./clock.ts"
+import { clockText, WEATHER_ICONS, weatherReadout } from "./clock.ts"
 import { locationAt } from "./location.ts"
 import { makeMinimap } from "./minimap.ts"
 import { element, set } from "./title.ts"
@@ -60,13 +60,13 @@ export const promptText = (view: PlayerViewModel): string => {
 /** Speedometer reading in km/h (always positive, rounded). */
 export const kmh = (metresPerSecond: number): number => Math.round(Math.abs(metresPerSecond) * 3.6)
 
-/** Binds the HUD to its markup; `update` once per frame with the interpolated player position, the view's yaw and the sky. */
-export const makeHud = (document: Document) => {
+/** Binds the HUD to its markup; `update` once per frame with the interpolated player position, the view's yaw, the sky and the seconds since the last frame. `reduced` (prefers-reduced-motion): the minimap's zoom changes at once. */
+export const makeHud = (document: Document, reduced: () => boolean) => {
   const road = element(document, "hud-road"),
     district = element(document, "hud-district")
   const clock = element(document, "hud-clock"),
-    weatherWord = element(document, "hud-weather-word"),
-    weatherEnglish = element(document, "hud-weather-english"),
+    weatherIcon = document.querySelector<SVGElement>("#hud-weather-icon")!,
+    weatherShape = weatherIcon.querySelector("path")!,
     temperature = element(document, "hud-weather-temperature")
   const speedo = element(document, "hud-speedo"),
     speed = element(document, "hud-speed"),
@@ -132,6 +132,7 @@ export const makeHud = (document: Document) => {
       angle: number,
       yaw: number,
       sky: SkyViewModel,
+      dt: number,
     ): void => {
       last = { x, y, angle }
       // Names and heights change slowly: look them up again only after moving a couple of metres, up or
@@ -148,8 +149,9 @@ export const makeHud = (document: Document) => {
         clock.setAttribute("datetime", time)
       }
       const readout = weatherReadout(sky, located.x, located.y, located.terrain)
-      set(weatherWord, readout.word)
-      set(weatherEnglish, readout.english)
+      if (weatherIcon.ariaLabel !== readout.word) weatherIcon.ariaLabel = readout.word
+      const shape = WEATHER_ICONS[readout.icon]
+      if (weatherShape.getAttribute("d") !== shape) weatherShape.setAttribute("d", shape)
       set(temperature, readout.temperature)
       show(speedo, view.vehicle !== undefined)
       if (view.vehicle !== undefined) {
@@ -165,7 +167,7 @@ export const makeHud = (document: Document) => {
       show(knockedOut, view.knockedOut === true)
       // Killed by a blast: "Sei morto" until the player comes back at the start (`Respawn`).
       show(wasted, view.mode === "dead")
-      minimap.draw(x, y, angle, yaw)
+      minimap.draw(x, y, angle, yaw, view.vehicle !== undefined, reduced() ? Infinity : dt)
     },
   }
 }

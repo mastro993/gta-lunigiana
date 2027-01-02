@@ -7,11 +7,12 @@ and shows the odds behind them. The layout and the store are in
 [architecture.md](../architecture/hud.md).
 
 - **The clock**: Rome's wall-clock time as a 24-hour "HH:MM", the minutes cut as a clock cuts them
-  (`clockText`, `src/hud/clock.ts`), top centre, or under the score on screens 600 px wide or less.
-- **The readout**: a word and the air's temperature where the player stands, "Pioggia rain · 9 °C"
-  (`weatherReadout`): `conditionsAt` at the player's ground height, rounded to the whole degree, and
-  the word from `describeWeather` (`src/sim/sky/readout.ts`), what a person standing there sees
-  rather than the regime the weather moves toward. It takes the first that applies:
+  (`clockText`, `src/hud/clock.ts`), in the minimap's top-right corner.
+- **The readout**: an icon and the air's temperature where the player stands, a raindrop cloud and
+  "9°" (`weatherReadout`), in the minimap's top-left corner: `conditionsAt` at the player's ground
+  height, rounded to the whole degree, and the word from `describeWeather`
+  (`src/sim/sky/readout.ts`), what a person standing there sees rather than the regime the weather
+  moves toward. It takes the first that applies:
   1. Storm: storm activity 0.3 or more and 0.5 mm/h or more falling.
   2. Snow, Sleet or Rain, from 0.2 mm/h falling: Snow when 70 % of it or more is snow, Sleet over
      30 %, else Rain.
@@ -20,13 +21,14 @@ and shows the odds behind them. The layout and the store are in
   5. Windy: a low-ground wind of 7 m/s or more.
   6. The cover: Clear under 0.2, Fair under 0.5, Cloudy under 0.85, else Overcast.
 
-  The word reads as the HUD's other labels do, Italian with the English in small type beside it
-  (`lang="en"`), each kind as the Aeronautica Militare's and the regional ARPA services' symbol
-  legends name it: Sereno (Clear), Poco nuvoloso (Fair), Nuvoloso (Cloudy), Coperto (Overcast),
-  Nebbia (Fog), Pioviggine (Drizzle), Pioggia (Rain), Pioggia e neve (Sleet), Neve (Snow),
-  Temporale (Storm) and Ventoso (Windy). On `DEFAULT_START`'s 22 October a new game at the spawn
-  reads "08:00" and "Sereno clear · 8 °C" (8.3 °C), before the anomaly eases toward the day's air
-  mass. The readout is no live region, so screen readers are not told every minute.
+  The icon is the sun for Clear and Fair, the moon once the sun has set, a cloud for Cloudy, Overcast
+  and Fog, a cloud with rain for Drizzle, Rain and Storm, and a snowflake for Snow and Sleet. None
+  shows the wind, so a Windy sky shows its cover's icon. The icon's label names the word in Italian
+  for screen readers, as the Aeronautica Militare's and the regional ARPA services' symbol legends
+  do: Sereno (Clear), Poco nuvoloso (Fair), Nuvoloso (Cloudy), Coperto (Overcast), Nebbia (Fog),
+  Pioviggine (Drizzle), Pioggia (Rain), Pioggia e neve (Sleet), Neve (Snow), Temporale (Storm) and
+  Ventoso (Windy). On `DEFAULT_START`'s 22 October a new game at the spawn reads the sun, "8°"
+  (8.3 °C) and "08:00", before the anomaly eases toward the day's air mass.
 - **The debug menu** (P, dev builds) has a Time and a Weather area above the handling.
   - Time: the rate (Stopped, Normal at 1 min/s, ×10, ×60 game seconds a step), the time of day, the
     date, sunrise and sunset buttons from `sunTimes`, and the sun and the moon over `place()`.
