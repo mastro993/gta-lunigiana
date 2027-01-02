@@ -9,7 +9,7 @@ import { GUNS } from "../guns.ts"
 import { atGrade, groundZ } from "../map/ground.ts"
 import { treesIn, WALL, wallsNear } from "../map/index.ts"
 import { struckAt } from "../map/struck.ts"
-import { flight, type Hittable, MUZZLE } from "../shots.ts"
+import { flight, type Hittable, MUZZLE, wallBehind } from "../shots.ts"
 import { facing, MID, TOWARD } from "../testing.ts"
 import { across, siteOf } from "./enclosures.ts"
 import { OVER } from "./viaduct.ts"
@@ -83,6 +83,21 @@ test("a house stops a bullet at its wall, whoever stands behind it", () => {
   assert.ok(Ops.cos(ray.faces! - (TOWARD + Math.PI)) > 0.99)
 })
 
+/** A trunk near Monzone with open, level ground before it. */
+const trunk = () => {
+  const found = new Array<Vec2.Vec2>()
+  treesIn(-400, -400, 400, 400, (x, y) => void found.push({ x, y }))
+  return (
+    found.find(({ x, y }) => {
+      const z = atGrade(x, y)
+      return (
+        [1, 2, 3, 4, 5].every((d) => Math.abs(atGrade(x - d, y) - z) < 0.3) &&
+        wallsAlong("drive", x - 5, y, 4, 0, 0).length === 0
+      )
+    }) ?? assert.fail("no open tree near Monzone")
+  )
+}
+
 test("over a house's walls a bullet flies on, and a tree's trunk stops one", () => {
   const from = facing(10),
     { z0, h } = house()
@@ -95,20 +110,6 @@ test("over a house's walls a bullet flies on, and a tree's trunk stops one", () 
   assert.equal(over(-0.5), "wall")
   assert.equal(over(0.5), undefined)
 
-  /** A trunk near Monzone with open, level ground before it. */
-  const trunk = () => {
-    const found = new Array<Vec2.Vec2>()
-    treesIn(-400, -400, 400, 400, (x, y) => void found.push({ x, y }))
-    return (
-      found.find(({ x, y }) => {
-        const z = atGrade(x, y)
-        return (
-          [1, 2, 3, 4, 5].every((d) => Math.abs(atGrade(x - d, y) - z) < 0.3) &&
-          wallsAlong("drive", x - 5, y, 4, 0, 0).length === 0
-        )
-      }) ?? assert.fail("no open tree near Monzone")
-    )
-  }
   const tree = trunk()
   const ray = fire({ x: tree.x - 5, y: tree.y }, tree, [])
   assert.equal(ray.met, "wall")
@@ -168,6 +169,35 @@ test("a garden wall stops a bullet, but not that of who stands within 1 m of it"
   assert.equal(shot(0.85).met, "person")
   // The cover is the shooter's: behind it, the other is hit by nobody farther off.
   assert.equal(fire(to, across(site, -0.85), [person(across(site, -0.85))]).met, "wall")
+})
+
+test("what flies off someone lands on a house's wall within its range and on a garden wall close by, each with its top, and on no trunk", () => {
+  /** What flies 2 m from `from` toward `to`, 1.2 m up. */
+  const thrown = (from: Vec2.Vec2, to: Vec2.Vec2) =>
+    wallBehind(
+      {
+        x: from.x,
+        y: from.y,
+        z: atGrade(from.x, from.y) + 1.2 - MUZZLE,
+        angle: Ops.atan2(to.y - from.y, to.x - from.x),
+        climb: 0,
+        range: 2,
+      },
+      [],
+    )
+  const wall = thrown(facing(1.5), MID) ?? assert.fail("no wall within 2 m")
+  assert.ok(far(wall, MID) < 0.3, `${far(wall, MID)} m from the wall's face`)
+  assert.ok(Ops.cos(wall.faces - (TOWARD + Math.PI)) > 0.99)
+  assert.ok(wall.top > wall.z)
+  assert.equal(thrown(facing(3), MID), undefined)
+  // Who stands within 1 m of a garden wall fires over it: what flies off them still meets it.
+  const site = siteOf("wall"),
+    garden = thrown(across(site, -0.6), across(site, 5)) ?? assert.fail("no garden wall")
+  assert.ok(Math.abs(garden.top - atGrade(garden.x, garden.y) - 1.2) < 1e-9)
+  const tree = trunk(),
+    before = { x: tree.x - 1.5, y: tree.y }
+  assert.equal(fire(before, tree, []).met, "wall")
+  assert.equal(thrown(before, tree), undefined)
 })
 
 test("along a garden wall the cover runs on past the piece the shooter stands at", () => {

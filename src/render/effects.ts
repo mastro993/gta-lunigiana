@@ -2,7 +2,7 @@
  * The effects host and the render system that feeds it: the map's tyre marks and smoke, what the
  * wheels leave in the weather (snow tracks, spray and dust), the footprints in the snow and the
  * exhaust and breath in the cold, the wakes and splashes on the water, the damaged engines' smoke
- * and flames, the blasts and what they do to the scenery, the wildfires, the crashes' debris, the guns' flashes, streaks and marks, the level crossings' arms and lights and the ambient
+ * and flames, the blasts and what they do to the scenery, the wildfires, the crashes' debris, the guns' flashes, streaks and marks and the blood they shed, the level crossings' arms and lights and the ambient
  * life (falling leaves, fireflies, the chimneys' smoke and the birds), made once for the page's life
  * (`makeEffects`), and `DrawEffects`, which lays the steps' skids, feeds the trails of the vehicles
  * in view and what they and the people there leave in the cold and on the water, sets off the blasts
@@ -45,9 +45,10 @@ import { drawnZ, groundZ } from "../sim/map/ground.ts"
 import { wallsNear } from "../sim/map/index.ts"
 import { struckAt } from "../sim/map/struck.ts"
 import { surfaceAt } from "../sim/map/surface.ts"
+import { wallBehind } from "../sim/shots.ts"
 import { airAt, celsiusAt, snowAspect } from "../sim/sky/climate.ts"
 import { seasonOn } from "../sim/sky/leaves.ts"
-import { windAt } from "../sim/sky/local.ts"
+import { conditionsAt, windAt } from "../sim/sky/local.ts"
 import { snowyUnderfoot, underfoot } from "../sim/sky/underfoot.ts"
 import { VEHICLES } from "../sim/vehicles.ts"
 import { VIEW_REACH } from "../sim/view.ts"
@@ -56,6 +57,7 @@ import { waterOver, waterUnder } from "../sim/water/rivers.ts"
 import { AmbientLife } from "./ambient-life/index.ts"
 import { Blasts } from "./blasts/index.ts"
 import { Scenery } from "./blasts/scenery.ts"
+import { Bloodshed, type BloodScene } from "./bloodshed.ts"
 import { RenderClock } from "./clock.ts"
 import { Cold, type ColdAir } from "./cold.ts"
 import { type CrashBody, CrashDebris } from "./crash-debris.ts"
@@ -97,6 +99,7 @@ export const makeEffects = (
     wildfire: new WildfireView(),
     crashes: new CrashDebris(),
     gunfire: new Gunfire(),
+    blood: new Bloodshed(),
     crossings: makeCrossings(parent),
     life: new AmbientLife(reduced),
     yaw,
@@ -116,6 +119,7 @@ export const makeEffects = (
     ...effects.scenery.meshes,
     ...effects.crashes.meshes,
     ...effects.gunfire.meshes,
+    ...effects.blood.meshes,
     effects.life.leaves.mesh,
     effects.life.fireflies.points,
     effects.life.chimneys.mesh,
@@ -148,7 +152,7 @@ const PRIORITY = { destroyed: 0, severe: 1, medium: 1, burnt: 2 } as const satis
  * every running one and the footprints and breath of every person there (`Cold`), sets off
  * a blast for each Explosion near the player at the drawn moment with what it throws up off the
  * scenery round it, burns the wildfires and the ground under them, throws the debris of each hard
- * Impact near the player (`CrashDebris`), draws the shots near them (`Gunfire`), gives off the smoke and fire of
+ * Impact near the player (`CrashDebris`), draws the shots near them (`Gunfire`) and the blood of whoever they hit (`Bloodshed`), gives off the smoke and fire of
  * the damaged engines near the player since the last frame, the burning ones first (by their stage
  * of damage, or the thin smoke of a shell that blew up, from their nodes as placed this frame),
  * feeds the ambient life round the player (while its switch is on), then moves them all to the
@@ -205,9 +209,14 @@ export const DrawEffects = Game.System(
   ({ queries, resources, events, services }) => {
     const { marks, smoke, trails, cold, wakes, wrecks, blasts, scenery, wildfire, life } =
         services.effects,
-      { crashes, gunfire } = services.effects
+      { crashes, gunfire, blood } = services.effects
     const q = specificDischarge(resources.rivers.get(), FLOW),
-      flooded = (x: number, y: number, level: number) => waterOver(x, y, level, q) !== undefined
+      flooded = (x: number, y: number, level: number) => waterOver(x, y, level, q) !== undefined,
+      shed: BloodScene = {
+        behind: (way) => wallBehind(way, resources.breaches.get()),
+        ground: drawnZ,
+        flooded,
+      }
     for (const skid of events.skids.all()) {
       // A vehicle despawned since leaves no more marks.
       const node = services.nodes.get(skid.car)
@@ -272,9 +281,11 @@ export const DrawEffects = Game.System(
         if ((vx === 0 && vy === 0) || overturned(chassis)) continue
         trails.roll({ car: entity.id, model, ...pose, level, speed }, under, now, spent)
       }
-      for (const [, node] of services.people.entries())
-        if (Math.hypot(node.position.x - at.x, node.position.z + at.y) <= VIEW_REACH)
+      for (const [id, node] of services.people.entries())
+        if (Math.hypot(node.position.x - at.x, node.position.z + at.y) <= VIEW_REACH) {
           cold.person(node, chill, now, spent)
+          blood.person(id, node, shed, now)
+        }
       for (const { entity, data } of queries.wet.each()) {
         const { x, y, angle } = data.pose.get()
         if (!data.water.get().swimming || Math.hypot(x - at.x, y - at.y) > VIEW_REACH) continue
@@ -376,7 +387,8 @@ export const DrawEffects = Game.System(
         if (Math.hypot(hit.x - at.x, hit.y - at.y) <= VIEW_REACH) crashes.impact(hit, scene, now)
     }
     for (const shot of events.shots.all())
-      if (at !== undefined && Math.hypot(shot.x - at.x, shot.y - at.y) <= VIEW_REACH)
+      if (at !== undefined && Math.hypot(shot.x - at.x, shot.y - at.y) <= VIEW_REACH) {
+        blood.shed(shot, shed)
         gunfire.fired(shot, {
           struck: struckAt,
           surface: surfaceAt,
@@ -384,6 +396,7 @@ export const DrawEffects = Game.System(
           flooded,
           season: seasonOn(resources.clock.get().seconds),
         })
+      }
     if (impacts.length > 0) crashes.keep((id) => services.nodes.get(id) !== undefined)
     const plumes =
       at === undefined
@@ -420,6 +433,18 @@ export const DrawEffects = Game.System(
     blasts.update(now, viewAxes(services.effects.yaw()).back)
     crashes.update(now)
     gunfire.update(now)
+    blood.update(
+      now,
+      at === undefined
+        ? 0
+        : conditionsAt(
+            resources.clock.get().seconds,
+            resources.weather.get(),
+            at.x,
+            at.y,
+            groundZ(at.x, at.y),
+          ).rain,
+    )
     life.update(now)
   },
 )

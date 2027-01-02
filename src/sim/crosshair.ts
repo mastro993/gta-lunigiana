@@ -95,7 +95,7 @@ const inReach = (
     climb = (at.z - z - MUZZLE) / Math.max(range, 1e-6)
   return (
     inSight(me, at, z, breaches) &&
-    overGround({ x: me.x, y: me.y, z, angle, climb, range, aim: at }).ends === undefined
+    overGround({ x: me.x, y: me.y, z, angle, climb, range }).ends === undefined
   )
 }
 
