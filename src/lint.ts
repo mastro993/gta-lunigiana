@@ -27,6 +27,7 @@ import {
 export const lintTarget = async (): Promise<Lint.Target<typeof Game.schema, typeof Root>> => {
   const made = makeRuntime({
     seed: 1,
+    gunplay: true,
     services: Game.Runtime.services(Game.Runtime.service(PlayerInput, mergeControls())),
     debug: { hostClock: HostClock.test() },
   })

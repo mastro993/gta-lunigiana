@@ -63,6 +63,7 @@ import {
   Route,
   Score,
   setup,
+  Shot,
   Stolen,
   Traffic,
   Train,
@@ -492,10 +493,13 @@ export const start = (
     /** Controls to play instead of `timeline`: another device's (`scripted`) or keys a test plays as it goes (`liveKeys`), both in testing-controls.ts. */
     readonly input?: InputCapture.Source<PlayerControls>
     readonly seed?: number
+    /** A game with guns: the player starts with theirs drawn. */
+    readonly gunplay?: boolean
   } = {},
 ) => {
   const made = makeRuntime({
     seed: options.seed ?? 1,
+    gunplay: options.gunplay ?? false,
     services: Game.Runtime.services(
       Game.Runtime.service(PlayerInput, options.input ?? scripted(timeline)),
     ),
@@ -512,6 +516,7 @@ export const start = (
     explosions: new Array<Descriptor.Descriptor.Value<typeof Explosion>>(),
     whistles: new Array<Descriptor.Descriptor.Value<typeof Whistle>>(),
     airBrakes: new Array<Descriptor.Descriptor.Value<typeof AirBrake>>(),
+    shots: new Array<Descriptor.Descriptor.Value<typeof Shot>>(),
   }
   const listen = Game.Schedule(
     Game.System(
@@ -525,6 +530,7 @@ export const start = (
           explosions: Game.System.readEvent(Explosion),
           whistles: Game.System.readEvent(Whistle),
           airBrakes: Game.System.readEvent(AirBrake),
+          shots: Game.System.readEvent(Shot),
         },
       },
       ({ events }) => {
@@ -535,6 +541,7 @@ export const start = (
         heard.explosions.push(...events.explosions.all())
         heard.whistles.push(...events.whistles.all())
         heard.airBrakes.push(...events.airBrakes.all())
+        heard.shots.push(...events.shots.all())
       },
     ),
   )

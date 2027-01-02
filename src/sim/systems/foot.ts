@@ -3,6 +3,7 @@ import { Ops, Vec2 } from "@typeonce/ritmo-math"
 import { walkBy } from "../body.ts"
 import { meleeVelocity } from "../melee.ts"
 import {
+  Aiming,
   CombatMove,
   Down,
   Driving,
@@ -19,7 +20,8 @@ import {
   View,
   Breaches,
 } from "../schema.ts"
-import { PERSON_RADIUS, SPRINT_SPEED, WALK_SPEED } from "../tuning.ts"
+import { FACES_SHOT } from "../spread.ts"
+import { AIM_SPEED, PERSON_RADIUS, SPRINT_SPEED, WALK_SPEED } from "../tuning.ts"
 import { screenAxes } from "../view.ts"
 import { FLOW, specificDischarge } from "../water/flow.ts"
 import { waterUnder } from "../water/rivers.ts"
@@ -37,8 +39,9 @@ export const slide = (velocity: Vec2.Vec2, dt: number): Vec2.Vec2 =>
 
 /**
  * The player on foot: `move` walks along the screen axes of the turned view (up = screen-up), in any
- * direction and as fast as it is pushed, sprint held runs, the body faces the way it points. Knocked
- * down, it only slides. In the water it wades, slower the deeper it is, or swims with the current
+ * direction and as fast as it is pushed, sprint held runs, the body faces the way it points. Holding
+ * a gun up it faces the crosshair and steps any way at `AIM_SPEED`, and for half a second after a shot from
+ * the hip it faces it at full speed. Knocked down, it only slides. In the water it wades, slower the deeper it is, or swims with the current
  * (sprint held, a hard crawl); knocked down there, the current takes it.
  */
 export const PlayerFoot = Game.System(
@@ -54,6 +57,7 @@ export const PlayerFoot = Game.System(
           wet: Game.Query.optional(InWater),
           footing: Game.Query.read(Footing),
           combat: Game.Query.optional(CombatMove),
+          aiming: Game.Query.optional(Aiming),
         },
         with: [Player],
         without: [Driving],
@@ -68,7 +72,7 @@ export const PlayerFoot = Game.System(
     },
   },
   ({ queries, resources }) => {
-    const { dt } = resources.time.get()
+    const { dt, step } = resources.time.get()
     const {
       actions,
       vectors: { move },
@@ -96,13 +100,16 @@ export const PlayerFoot = Game.System(
           wet === undefined
             ? undefined
             : waterUnder(pose.x, pose.y, specificDischarge(resources.rivers.get(), FLOW))
+      const aiming = data.aiming.value()
       const wanted = Vec2.scale(
         wish,
         combat?._tag === "guard"
           ? WALK_SPEED * 0.55
-          : actions.sprint.held
-            ? SPRINT_SPEED
-            : WALK_SPEED,
+          : aiming?.holds === true
+            ? AIM_SPEED
+            : actions.sprint.held
+              ? SPRINT_SPEED
+              : WALK_SPEED,
       )
       let velocity: Vec2.Vec2
       if (wet !== undefined && water !== undefined) {
@@ -135,7 +142,12 @@ export const PlayerFoot = Game.System(
           ? { x: (moved.position.x - pose.x) / dt, y: (moved.position.y - pose.y) / dt }
           : velocity
       const kept = Vec2.lengthSquared(real) < Vec2.lengthSquared(velocity) ? real : velocity
-      const facing = wish.x !== 0 || wish.y !== 0 ? Ops.atan2(wish.y, wish.x) : pose.angle
+      const facing =
+        aiming !== undefined && (aiming.holds || step - aiming.shot < FACES_SHOT)
+          ? Ops.atan2(aiming.y - pose.y, aiming.x - pose.x)
+          : wish.x !== 0 || wish.y !== 0
+            ? Ops.atan2(wish.y, wish.x)
+            : pose.angle
       data.pose.set({ x: moved.position.x, y: moved.position.y, angle: facing })
       data.motion.set({ vx: kept.x, vy: kept.y, spin: 0 })
     }

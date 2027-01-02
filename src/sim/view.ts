@@ -1,5 +1,8 @@
 import { Ops, type Vec2 } from "@typeonce/ritmo-math"
 
+/** How steeply the camera looks down, rad: at 30° the world ground axes project to exact 2:1 pixel lines. */
+export const ELEVATION = Math.PI / 6
+
 /** A quarter turn to the left (counter-clockwise), exact so the axes never drift. */
 const left = (v: Vec2.Vec2): Vec2.Vec2 => ({ x: -v.y, y: v.x })
 
@@ -75,3 +78,26 @@ export const LOOK_AHEAD = { seconds: 0.6, max: 14 } as const
  */
 // ponytail: sized for 16:9; ultrawide screens, and phones held sideways (up to 17 m, under mobile mode's corner controls), see further. Cap PixelView's aspect if that pop-in shows.
 export const VIEW_REACH = 90
+
+/** How far inside the picture's edge aiming brings the crosshair, m on the ground. */
+const AIM_INSET = 3
+
+/**
+ * How far the view slides off the player while they aim at `aim`, both in metres on the ground along
+ * screen-right (x) and screen-up (y), in a picture reaching `half` either way of its centre: just
+ * enough to stand the crosshair `AIM_INSET` m inside the picture, and stopped where the picture's
+ * farthest corner would show ground more than `VIEW_REACH` m from the player.
+ */
+export const aimSlide = (aim: Vec2.Vec2, half: Vec2.Vec2): Vec2.Vec2 => {
+  const off = (along: number, edge: number) =>
+    along - Math.max(AIM_INSET - edge, Math.min(edge - AIM_INSET, along))
+  const x = off(aim.x, half.x),
+    y = off(aim.y, half.y)
+  // The corner it slides toward lies at half + k·|slide|: the largest share k of the slide that keeps it in reach.
+  const a = x * x + y * y,
+    b = half.x * Math.abs(x) + half.y * Math.abs(y),
+    c = half.x * half.x + half.y * half.y - VIEW_REACH * VIEW_REACH
+  if (a === 0 || c >= 0) return { x: 0, y: 0 }
+  const k = Math.min(1, (Math.sqrt(b * b - a * c) - b) / a)
+  return { x: x * k, y: y * k }
+}

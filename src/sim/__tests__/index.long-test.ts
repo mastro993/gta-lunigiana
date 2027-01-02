@@ -105,6 +105,7 @@ test("determinism: the same scripted joyride replays bit for bit", () => {
     ({ hostClock }) => {
       const made = makeRuntime({
         seed: 7,
+        gunplay: true,
         services: Game.Runtime.services(Game.Runtime.service(PlayerInput, joyride())),
         debug: { hostClock },
       })
@@ -124,7 +125,7 @@ test("determinism: the same scripted joyride replays bit for bit", () => {
 })
 
 test("saves: a snapshot taken mid-joyride, in a thunderstorm, restores through JSON and plays on identically", () => {
-  const a = start([], joyrideCast, { input: joyride() })
+  const a = start([], joyrideCast, { input: joyride(), gunplay: true })
   a.runtime.send(SetHandling, { key: "power", value: 1.5 })
   // The clock fast and a storm over the map: the weather, its random stream and the storm cell are saved state too.
   a.runtime.send(SetClock, { rate: 600 })
@@ -182,6 +183,9 @@ test("saves: a snapshot taken mid-joyride, in a thunderstorm, restores through J
     a.world().vehicles.some((v) => v.frozen),
     "while a car beyond the player's reach stands frozen",
   )
+  assert.equal(a.heard.shots.length, 2, "after two shots of their gun")
+  const { gun } = a.view()!
+  assert.ok(gun?.aim !== undefined && gun.rounds === 13, "still in hand")
   // Another seed's game: the restore brings back the save's random streams and its parking seed.
   const b = start([], undefined, { seed: 2 })
   assert.ok(b.runtime.restore(jsonSave(a.runtime)).ok)

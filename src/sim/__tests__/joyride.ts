@@ -3,7 +3,7 @@
  *
  * @module sim/__tests__/joyride
  */
-import type { Gamepad } from "@typeonce/ritmo-browser"
+import type { Gamepad, Pointer } from "@typeonce/ritmo-browser"
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import { type Look } from "../index.ts"
@@ -30,7 +30,7 @@ import { across, siteOf } from "./enclosures.ts"
 /**
  * Walk to a car, drive it hard around Via Cesare Battisti, the view following it, get out and turn the view, while another car crashes into a house wall and
  * goes on pushing at it on its worn, misfiring engine, a third goes through a garden's fence, and a wreck across the road blows up, killing a bystander and setting
- * the car beside it on fire: every system has work to do.
+ * the car beside it on fire; at the end two shots from the player's gun: every system has work to do.
  */
 const joyrideKeys: Timeline = [
   { frame: 0, press: ["left"] },
@@ -54,8 +54,21 @@ const joyridePad: Gamepad.Timeline = [
   { frame: 402, left: { x: 0.3, y: -0.4 } },
   { frame: 415, left: { x: 0, y: 0 } },
 ]
+/** And the mouse's: out of the car they hold the gun up, fire at a spot up the street and let it down, half open. */
+const joyrideMouse: Pointer.Timeline = [
+  { frame: 390, press: ["secondary"] },
+  { frame: 403, press: ["primary"] },
+  { frame: 405, release: ["primary"] },
+  { frame: 413, press: ["primary"], release: ["secondary"] },
+  { frame: 414, release: ["primary"] },
+]
 /** The joyride's controls, from its first step. */
-export const joyride = () => scripted(joyrideKeys, { gamepad: joyridePad })
+export const joyride = () =>
+  scripted(joyrideKeys, {
+    gamepad: joyridePad,
+    mouse: joyrideMouse,
+    aimOf: () => ({ by: "pointer", x: 12, y: -4, yaw: 0 }),
+  })
 
 /**
  * Up the street, a mother with her son and their dog on a lead walk toward a man lying dead on their verge: they come on him in
