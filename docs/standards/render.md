@@ -10,14 +10,18 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   - **Camera**: an orthographic camera at 30°, for exact 2:1 pixel lines; the home view
     north-west of the player; quarter turns on Q/E, eased over about 1/3 s; driving, a view that
     follows the car on a spring, the road ahead up the screen, and settles on the nearest quarter
-    turn when the player gets out (a train is followed as a car is).
+    turn when the player gets out (a train is followed as a car is); aiming a gun slides the view
+    toward the crosshair (2026-12-31).
   - **Sun**: the sun on its real arc for the game date and time, fixed in the sky whichever way
     the view looks, so turning the view never moves a shadow.
-  - **Keys**: F or Enter as the action key. The whole game, its menus included, plays on a gamepad too
-    (2026-12-31): the left stick walks and steers, RT and LT are the gas and the brake.
-  - **Touch screens**: every control on the screen (a stick to walk in any
-    direction, slowly when pushed lightly (2026-12-31); in a vehicle ◀ ▶ buttons on the left, hidden
-    in a train, and Gas and Brake on the right) and the game landscape only, turned a quarter when the phone is held upright.
+  - **Keys**: F or Enter as the action key. The whole game, its menus included, plays on a gamepad
+    too (2026-12-31): the left stick walks and steers, RT and LT are the gas and the brake. A gun is
+    for the mouse, the gamepad and the touch screen (2026-12-31): the left button and RT fire, the
+    right button and LT hold it up, the pointer and the right stick aim.
+  - **Touch screens**: every control on the screen (a stick to walk in any direction, slowly when
+    pushed lightly, and one to aim (2026-12-31); in a vehicle ◀ ▶ buttons on the left, hidden in a
+    train, and Gas and Brake on the right) and the game landscape only, turned a quarter when the
+    phone is held upright.
   - **See-through cut**: while the world hides the player, a see-through circle opens round them
     with a crisp outlined edge (no dither), and shuts once they are in sight again; in a road
     tunnel and heading into one (2026-12-21), the circle opens over the bore whether or not the
@@ -141,8 +145,8 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
 - **Draw order**: a transparent object takes its `renderOrder` from `DRAW_ORDER` in
   `src/render/order.ts` (blob shadows 0, tyre marks, wakes and craters 1, smoke (the chimneys' too),
   a blast's billows and dust, the falling leaves and the x-ray 2, a wreck's flames and a blast's
-  small fires and the birds 3, a blast's and a crash's sparks 4, bolts 5, rain and snow 6, the lamp
-  beams and the fireflies 7; [Shader warm-up and draw
+  small fires and the birds 3, a blast's and a crash's sparks and a shot's flash and streak 4, bolts
+  5, rain and snow 6, the lamp beams and the fireflies 7; [Shader warm-up and draw
   order](../architecture/render-surface.md#shader-warm-up-and-draw-order)): three otherwise sorts
   transparents by distance, and their order flips as the camera moves.
 - **Performance**: measure in the browser ([playtest.md](playtest.md)) and update

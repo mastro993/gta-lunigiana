@@ -17,6 +17,10 @@ streaming tests](checks-sim.md):
   buttons the hints name, and a stick behind the title card or a button held through a menu doing
   nothing in the game.
 
+- `src/hud/__tests__/aim.test.ts`: the ground a point of the picture shows drawn back at that point,
+  the aim of a pointer and of a stick, the left mouse button firing while the right one is held, the
+  buttons let go off the page, and where the crosshair lies.
+
 ## The HUD
 
 - `src/hud/__tests__/handling.test.ts`: the handling store (what it stores, restores and

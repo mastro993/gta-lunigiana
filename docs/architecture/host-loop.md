@@ -3,24 +3,47 @@
 ## Input
 
 1. `src/main.ts` merges the devices into one source, the `PlayerInput` service: `mergeControls`
-   (`src/sim/controls.ts`) over Ritmo's `Keyboard`, `Gamepad` and, in mobile mode ([HUD](hud.md)),
-   `Touch` ([ADR 0017](../adr/0017-one-input-with-the-aim-in-metres.md)). Its snapshot holds every
-   button action, held while any device holds it, and `move`, one vector no longer than 1, y down the
-   screen: the keys give it eight directions, a stick any direction and any length. The gamepad
-   lacks the `gas`, `brake` and steering buttons: `driveOf` reads its triggers and its stick from the
-   snapshot's `devices` instead, for analog pedals.
+   (`src/sim/controls.ts`) over Ritmo's `Keyboard`, `Gamepad`, in mobile mode ([HUD](hud.md))
+   `Touch`, and in a game with guns outside it the mouse (Ritmo's `Pointer`, `makeMouse` in
+   `src/hud/aim.ts`) ([ADR 0017](../adr/0017-one-input-with-the-aim-in-metres.md)). Its snapshot
+   holds every button action, held while any device holds it, `move`, one vector no longer than 1, y
+   down the screen: the keys give it eight directions, a stick any direction and any length, and the
+   `aim` ([The aim](#the-aim)). The gamepad lacks the `gas`, `brake` and steering buttons: `driveOf`
+   reads its triggers and its stick from the snapshot's `devices` instead, for analog pedals.
 2. `CaptureInput` (Ritmo's `InputCapture.system`) copies its snapshot into the `Input` resource
    at the start of each step.
 3. Systems read `Input`: `move` for walking, `driveOf` for driving, `held` for sprint, handbrake and
    guard; `pressed` (once per press) for the action, grab, insult, turn, punch and heavy-punch
-   controls (the turn ones through `TurnView`). No sim system reads `horn` or `lowHorn`: only the
-   audio schedule does. `PlayerView` says when the device used last is a gamepad (`gamepad`), for the
-   HUD's prompts.
+   controls (the turn ones through `TurnView`); `meleeOf` and `gunOf` for what the triggers do,
+   which a gun in hand changes. No sim system reads `horn` or `lowHorn`: only the audio schedule
+   does. `PlayerView` says when the device used last is a gamepad (`gamepad`), for the HUD's
+   prompts.
 
 `src/sim/controls.ts` is the only list of the controls and their bindings. Tests and replays use the
 same path: `scripted` (`src/sim/testing-controls.ts`) merges the devices' scripted timelines in place
 of the live ones, and what Ritmo's `Keyboard.recording` and `Gamepad.recording` record replays to the
 same save.
+
+### The aim
+
+`Aim` is where a gun points, in metres east and north of the player at their own level, with the
+view's yaw and whether a pointer or a stick says so. Only the host knows the camera, so it works the
+point out each step (`aimOf` in `src/hud/aim.ts`, handed to `mergeControls`): while the mouse or the
+keys were used last and the mouse has been over the canvas, the ground the picture drawn last shows
+under the pointer (`groundAt`); else the way the aiming stick leans, turned with the view. The sim
+finds what stands there ([Aiming](../gameplay/guns.md#aiming)).
+
+`makeMouse` mends three things on the way to Ritmo's `Pointer`. A browser tells of a button that
+goes down or up while another is held as a `pointermove`, which `Pointer` takes for a move alone, so
+the left button would not fire while the right one holds the gun up: it is handed on as a
+`pointerdown` or a `pointerup`. Off the page the buttons count as let go and the aim stays where it
+was. And a button held as the map or the settings open must be pressed again (`letGo`). `Pointer`
+itself keeps the browser's menu off the right button, and captures a held one, so the aim goes on
+over the minimap.
+
+`src/hud/gunplay.ts` holds all of it for `main.ts`: the mouse and the aim, how far the view slides
+([Aiming slides the view](render-camera.md#aiming-slides-the-view)), and the crosshair and the
+corner ([The crosshair and the gun's corner](hud.md#the-crosshair-and-the-guns-corner)).
 
 ### The gamepad's menus
 
@@ -45,10 +68,10 @@ one is connected.
 
 `src/main.ts` drives everything from one `FixedLoop`: 60 Hz steps, at most 5 steps per frame, and
 frames clamped to 0.25 s. Before the loop starts it ticks `setup`, holds the game clock, ticks the
-`audio` schedule once, and draws the first frame (after the `render` schedule's first run, a task of its own): a system
-reads the events published since its own last run, so a reader that has never run would miss the
-first steps' `Impact`, `Honk`, `Cry`, `Skid`, `Lightning`, `Explosion`, `MeleeSound` and `Whistle` events. Each
-animation frame it:
+`audio` schedule once, and draws the first frame (after the `render` schedule's first run, a task of
+its own): a system reads the events published since its own last run, so a reader that has never run
+would miss the first steps' `Impact`, `Honk`, `Cry`, `Skid`, `Lightning`, `Explosion`, `MeleeSound`,
+`Shot` and `Whistle` events. Each animation frame it:
 
 1. reads `PlayerView` once and runs the tile stream ([Tile streaming](tile-streaming.md)) for the
    player's pose after the last step: `stream.update(pose, extra, world.wanted())`, `extra` being
@@ -72,8 +95,8 @@ animation frame it:
 6. streams the static world around the camera focus ([Rendering](render-schedule.md));
 7. lays the blob shadows under the actors in view while the Shadows switch is Off
    ([Lights](render-sky.md#lights));
-8. renders the pixel view, then updates the HUD with `PlayerView` and `SkyView` and, in mobile
-   mode, the touch controls.
+8. renders the pixel view, then updates the HUD with `PlayerView` and `SkyView`, in mobile
+   mode the touch controls, and the gun's corner and crosshair.
 
 ### Pausing and waiting for tiles
 
