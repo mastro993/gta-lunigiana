@@ -118,6 +118,7 @@ test("determinism: the same scripted joyride replays bit for bit", () => {
       const ready = made.value.tick(setup, stage(...joyrideCast), leftWith(30, HEALING))
       if (!ready.ok) throw new Error(JSON.stringify(ready.error))
       made.value.send(GiveGun, { gun: "schietti12" })
+      made.value.send(GiveGun, { gun: "razzo7" })
       // A handling off its real values: the knobs are part of what replays.
       made.value.send(SetHandling, { key: "grip", value: 1.3 })
       made.value.send(SetHandling, { key: "weightTransfer", value: 0.5 })
@@ -134,6 +135,7 @@ test("saves: a snapshot taken mid-joyride, in a thunderstorm, restores through J
   const a = start([], joyrideCast, { input: joyride(), gunplay: true })
   assert.ok(a.runtime.tick(leftWith(30, HEALING)).ok)
   a.runtime.send(GiveGun, { gun: "schietti12" })
+  a.runtime.send(GiveGun, { gun: "razzo7" })
   a.runtime.send(SetHandling, { key: "power", value: 1.5 })
   // The clock fast and a storm over the map: the weather, its random stream and the storm cell are saved state too.
   a.runtime.send(SetClock, { rate: 600 })
@@ -196,7 +198,7 @@ test("saves: a snapshot taken mid-joyride, in a thunderstorm, restores through J
   assert.ok(gun?.aim !== undefined && gun.rounds === 13, "still in hand")
   assert.deepEqual(
     [gun.held, gun.slots.map((slot) => slot?.gun), gun.reloading, gun.wheel],
-    [0, ["basco92", undefined, "schietti12", undefined], true, { pick: null }],
+    [0, ["basco92", undefined, "schietti12", "razzo7"], true, { pick: null }],
     "with a long gun on the back, a reload under way and the wheel open",
   )
   const healing = a.view()!.health!
@@ -208,9 +210,20 @@ test("saves: a snapshot taken mid-joyride, in a thunderstorm, restores through J
   assert.equal(gamepad, true, "last played with the gamepad, which is input, not saved")
   assert.deepEqual(b.view(), seen)
   assert.deepEqual(b.world(), a.world())
-  const from = a.heard.lightning.length
+  // The joyride goes on to the rocket's launch, and is saved again with it in the air.
+  a.run(62)
+  assert.equal(a.heard.shots.at(-1)!.gun, "razzo7", "the rocket is sent")
+  // A rocket's burst has no body of a wreck's; the car beside the first wreck may have blown by now.
+  const rockets = () => a.heard.explosions.filter((blast) => blast.model === undefined).length
+  assert.equal(rockets(), 0, "and still flying")
+  assert.ok(b.runtime.restore(jsonSave(a.runtime)).ok)
+  assert.deepEqual(b.world(), a.world())
+  const from = a.heard.lightning.length,
+    blasts = a.heard.explosions.length
   a.run(1200)
   b.run(1200)
+  assert.equal(rockets(), 1, "it burst")
+  assert.deepEqual(b.heard.explosions, a.heard.explosions.slice(blasts), "alike in both")
   assert.deepEqual(b.world(), a.world())
   assert.deepEqual([a.view()!.health, b.view()!.health], [50, 50])
   assert.ok(b.heard.lightning.length > 0, "lightning after the restore")

@@ -9,24 +9,24 @@ by `pnpm test:long`, both files are named):
 ## Determinism, saves and the sky
 
 - `determinism` (`src/sim/__tests__/index.long-test.ts`): `Determinism.check` runs a 600-frame
-  scripted
-  joyride twice, with the handling off its real values (`SetHandling`), the clock at ten game
-  minutes a step (`SetClock { rate: 600 }`: 100 game hours of weather, its days planned from the
-  weather seed, the roads wetting and drying under the car), a car crashing into a house wall to
-  drive on misfiring, one going through a garden's fence and a wreck blowing up beside a passer-by, a gamepad's
-  light pull and lean at the wheel and its stick at half push on foot, and requires identical state,
-  transient components included. Its cast reaches the population's state: a mother, her son and
-  their dog on a lead come on a man lying dead (shocked, they run), a cat sits across the street,
-  a passenger waits on Monzone's platform (`Passenger`), and `PopulateParked` parks cars 90–300 m
-  round the player (`Parked`) and takes a parked car's wreck out of view, its spot then empty for
-  good (`Parking.wrecked`).
+  scripted joyride twice, with the handling off its real values (`SetHandling`), the clock at ten
+  game minutes a step (`SetClock { rate: 600 }`: 100 game hours of weather, its days planned from
+  the weather seed, the roads wetting and drying under the car), a car crashing into a house wall to
+  drive on misfiring, one going through a garden's fence and a wreck blowing up beside a passer-by,
+  a gamepad's light pull and lean at the wheel and its stick at half push on foot, guns and a Razzo
+  7's rocket sent up the street, and requires identical state, transient components included. Its
+  cast reaches the population's state: a mother, her son and their dog on a lead come on a man lying
+  dead (shocked, they run), a cat sits across the street, a passenger waits on Monzone's platform
+  (`Passenger`), and `PopulateParked` parks cars 90–300 m round the player (`Parked`) and takes a
+  parked car's wreck out of view, its spot then empty for good (`Parking.wrecked`).
 - `saves`: a snapshot taken mid-joyride, with a changed handling, the clock at rate 600, a forced,
   settled thunderstorm, cars parked round the player, the wrecked spot kept empty
   (`Parking.wrecked`), a passenger waiting on Monzone's platform, a long gun taken, a reload under
-  way and the wheel of guns open, goes through JSON, restores
-  into a fresh runtime of another seed (its streams and `Parking` come from the save), and plays on
-  identically for 1,200 frames, its lightning included (some, and the same); so does one taken while
-  a walker stands shocked by a body (a `Witness`), whose choice to gather or run comes out alike.
+  way and the wheel of guns open, goes through JSON, restores into a fresh runtime of another seed
+  (its streams and `Parking` come from the save); saved again 62 frames on, with the Razzo's rocket
+  in the air, it plays on identically for 1,200 frames, the rocket's burst and its lightning
+  included (some, and the same); so does one taken while a walker stands shocked by a body (a
+  `Witness`), whose choice to gather or run comes out alike.
   `src/sim/__tests__/animals.test.ts` (and `animals.long-test.ts`) replays a walk about a farm
   with its animals, and restores
   animals mid-roam and a save taken in the step a car strikes a dog, the cat by it scared in that
