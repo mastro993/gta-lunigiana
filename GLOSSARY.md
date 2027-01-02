@@ -290,6 +290,14 @@ _Avoid_: Ground level, flat
 The level a bridge carries, its road's or its track's top.
 _Avoid_: Bridge (the whole structure), span
 
+**Support**:
+What holds a bridge's deck up, laid out by the map build (`src/tools/supports.ts`): an abutment at each end, piers between them, a pair of columns where no pier fits, and a masonry bridge's arches.
+_Avoid_: Pylon, pillar, leg
+
+**Run** (of a bridge):
+The pieces OSM cuts one bridge into, joined end to end again (`runsOf`), along which its supports are laid out.
+_Avoid_: Viaduct (any long bridge), chain (a road's pieces at grade and lifted, fitted together)
+
 **Hump**:
 A bridge deck's profile rising over the sample where a clearance bound that the deck carries to its ends is held, instead of the whole deck lying on a straight line between its ends (`deckKnots`): the fit humps a deck where the road beside it would climb past its class's grade.
 _Avoid_: Bump, hill, arch (a tunnel's or a bridge's shape in the render)
@@ -329,7 +337,7 @@ The line people walk along each way, so far off its middle on either side: a roa
 _Avoid_: Sidewalk, walk lane
 
 **Railing**:
-The low wall drawn along either edge of a bridge's deck (`src/render/railings.ts`), open where a road on the deck's level joins it. Nothing stops at the drawing itself: cars stop at the parapet, the map's wall on the same line, and people walk inside of the parapet and round its end, though one knocked against it goes through.
+The low wall drawn along either edge of a road's or a track's bridge's deck (`src/render/railings.ts`), open where a way on the deck's level joins it. Nothing stops at the drawing itself: cars stop at the parapet, the map's wall on the same line, and people walk inside of the parapet and round its end, though one knocked against it goes through.
 _Avoid_: Parapet (the map's wall, open in more places), guardrail, fence
 
 **Ground's climb**:

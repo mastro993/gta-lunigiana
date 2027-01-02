@@ -112,14 +112,14 @@ const openAtMappedGates = (osm: Osm, lines: ReadonlyArray<Barrier>): Array<Barri
   return opened(lines, (x, y) => open.covers(x, y))
 }
 
-/** What the enclosures stand among: the roads, the buildings, and the track trains run on at grade, flat (x, y) lines. */
+/** What the enclosures stand among: the roads, the buildings, and the track trains run on at grade and the rail bridges, flat (x, y) lines. */
 interface Among {
   readonly roads: ReadonlyArray<RoadF>
   readonly buildings: ReadonlyArray<Pick<BuildingF, "outer">>
   readonly track: ReadonlyArray<ReadonlyArray<number>>
 }
 
-/** The enclosures as they stand among the roads, the buildings and the track: the `survey`'s, then OSM's it lacks. */
+/** The enclosures as they stand among the roads, the buildings and the track (a rail bridge's deck, which one at every level under it would stop bodies on, opens it too): the `survey`'s, then OSM's it lacks. */
 export const enclosures = (
   osm: Osm,
   survey: ReadonlyArray<SurveyEnclosure>,

@@ -4,7 +4,7 @@ A deck within `ON_DECK` (0.5 m) of the level a body was on takes its footing (`g
 `src/sim/map/ground.ts`), so the ground rising toward a deck's underside led onto its top, the head
 through the 0.9 m slab first (issue #87): under Via Nuova's bridge in Gragnola (313852513) a walker
 went up the bank from (−1600.7, 3675.3) and stepped from 164.26 m onto the deck's 164.76 m. The
-build walls off the low space under every road deck, as an abutment would (`deck-walls.ts`, from
+build walls off the low space under every road and rail deck, as an abutment would (`deck-walls.ts`, from
 the ground as lowered under the decks: [Ground under the
 decks](profiles-ground.md#ground-under-the-decks)):
 walk walls where the deck's underside (`DECK_SLAB.depth`, 0.9 m, under its top) stands less than a

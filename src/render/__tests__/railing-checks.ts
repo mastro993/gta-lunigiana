@@ -10,6 +10,7 @@ import type { Layer } from "../../sim/map/format/tile-file.ts"
 import { ROAD_LIFT } from "../../sim/map/ground.ts"
 import { MAP, type Road, roadClassOf } from "../../sim/map/index.ts"
 import { isDrivable, ONE_LEVEL } from "../../sim/map/kinds.ts"
+import { isConcrete } from "../../sim/map/supports.ts"
 import { eachTile } from "../../sim/map/tiles.ts"
 import { segIndex } from "../../tools/spatial-index.ts"
 import { type Box, emptySink, type Triangles } from "../geometry.ts"
@@ -34,22 +35,23 @@ const TALL = 0.8
 /** Numbers in `Triangles.position` for a `prism`: six faces of two triangles. */
 const BOX = 6 * 2 * 9
 
-/** The solid layer of `road`'s deck as the game draws it. */
+/** The solid layer of `road`'s deck as the game draws it, without what holds it up. */
 export const deckDrawn = (road: Road): Triangles => {
   const sink = emptySink()
-  roadPieces(road)[1]!.draw(() => sink, 0, road.z.length - 2)
+  roadPieces({ ...road, supports: {} })[1]!.draw(() => sink, 0, road.z.length - 2)
   return sink.solid
 }
 
 /** The same with both its railings whole, whatever joins it. */
 export const deckWhole = (road: Road): Triangles => {
   const sink = emptySink()
-  deck(
-    road.pts,
-    (k) => yOf(road.z[k]!) + ROAD_LIFT[roadClassOf(road)],
-    road.w,
-    bridgeHex(road),
-  ).draw(() => sink, 0, road.z.length - 2)
+  deck({
+    pts: road.pts,
+    y: (k) => yOf(road.z[k]!) + ROAD_LIFT[roadClassOf(road)],
+    width: road.w,
+    hex: bridgeHex(road),
+    concrete: isConcrete(road.cls),
+  }).draw(() => sink, 0, road.z.length - 2)
   return sink.solid
 }
 

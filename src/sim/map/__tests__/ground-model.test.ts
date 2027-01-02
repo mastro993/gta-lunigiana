@@ -521,6 +521,20 @@ test("decks within ON_DECK of the last level blend where they overlap, by how de
   }
 })
 
+// A rail bridge's deck runs in under the edge of the platform beside it: whoever stood there sank to it.
+test("a deck less than a level under a platform reaches no farther than its edge, with a level to go by or none; one a level down or over it stays ground", () => {
+  const platforms = [
+    { rings: [[-20, 1, 20, 1, 20, 5, -20, 5]], axis: [-20, 1, 20, 1], top: [104.3, 104.3] },
+  ]
+  const at = (deck: number) => scene({ roads: [deckAt(deck)], platforms }).groundZ
+  // (0, 2) lies on both, (0, 0) on the deck alone.
+  assert.equal(at(104)(0, 2, 104), 104.3)
+  assert.equal(at(104)(0, 2), 104.3)
+  assert.equal(at(104)(0, 0, 104), 104 - LIFT + LIFT)
+  assert.equal(at(102)(0, 2, 102), 102 - LIFT + LIFT, "a platform over it")
+  assert.equal(at(104.6)(0, 2, 104.6), 104.6 - LIFT + LIFT, "the deck higher")
+})
+
 test("a platform's top along its axis is the ground on it, unless the terrain stands higher", () => {
   const platforms = [
     { rings: [[10, 10, 20, 10, 20, 20, 10, 20]], axis: [10, 15, 20, 15], top: [101, 102] },

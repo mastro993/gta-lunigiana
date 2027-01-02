@@ -13,12 +13,10 @@ What the world does about the trains (`rail/roads.ts`, `rail/senses.ts`, `rail/s
   with no train overhead, a cow over the tunnel keeps grazing, and a walker on the deck over the
   track is passed by. Someone on the track itself under the road bridge, or over Equi Terme's
   pedestrian underpass (the track at grade over it), is on the train's level: struck, held for and
-  whistled at, as anywhere at grade; walking the track onto the bridge over the underpass, they are
-  stopped at its end ([Nobody on a rail deck](trains-player.md#nobody-on-a-rail-deck)).
-- **Under the rail bridges, in the water.** No deck of a rail bridge is ground anyone stands on, so
-  whoever is at one is under it, wading on the river's bed or swimming in it (someone walking the
-  track onto a bridge is stopped at its end, [Nobody on a rail
-  deck](trains-player.md#nobody-on-a-rail-deck)): a swimmer swept under the Aulella's bridge at
+  whistled at, as anywhere at grade; and so they are on a rail bridge's deck
+  ([On a rail deck](trains-player.md#on-a-rail-deck)).
+- **Under the rail bridges, in the water.** Whoever wades on the river's bed or swims in it under a
+  rail bridge is a level or more down: a swimmer swept under the Aulella's bridge at
   Gragnola in a spate (its deck 9 m over the bed) is passed over exactly as with no train. The three
   streams that cross the track run through its culverts or under its deck ([Depth and
   current](../water/depth-current.md)), so its whole rail bed stays dry there at every flow up to the

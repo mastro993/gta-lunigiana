@@ -157,6 +157,22 @@ test("parapets stay closed by a road at grade whose surface the terrain lifts of
   assert.deepEqual(levelsAt(bank.walls, bank.levels, 46, 3.75), [150.2])
 })
 
+test("parapets open onto what a body goes on onto beside the deck, on its level, and no other bridge's", () => {
+  // Ground beside the deck's north side from x 5 to 15, on its level or a road's height under it.
+  const beside = (top: number, bridge: number) =>
+    parapets(
+      ROADS.map((r) => r.f),
+      levelOf(ROADS),
+      (way, x, y) => (way === bridge && y > 3 && x > 5 && x < 15 ? top : undefined),
+    )
+  const at = (p: ReturnType<typeof build>) => levelsAt(p.walls, p.levels, 9.7, 3.75)
+  assert.deepEqual(at(beside(150.3, 0)), [], "on its level")
+  assert.deepEqual(at(beside(145, 0)), [150.2], "under it")
+  assert.deepEqual(at(beside(150.3, 1)), [150.2], "another way's")
+  const open = beside(150.3, 0)
+  assert.deepEqual(levelsAt(open.walls, open.levels, 9.7, -3.75), [150.2], "the other side")
+})
+
 test("parapetFaults: none where the parapets hold; an opening over the road under the deck, a parapet across a road on its level, a wall with no level over the road under it, each one", () => {
   const shipped = ROADS.map((r) => r.shipped),
     level = levelOf(ROADS)

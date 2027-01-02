@@ -155,7 +155,7 @@ Input (horn, lowHorn) ─────────────┴─► audio sch
      `y`, `z`); a vent its bus and where it stands (`car`, `x`, `y`). A flash carries `x`, `y`,
      `bolt`, `power` and `seed`; an explosion its wreck and the point it blew up at (`car`, `x`,
      `y`, `z`); a whistle its train, where it sounded and the rail head under the train's cab car
-     (`z`: the ground knows no rail decks), and `urgent`; a shot its gun, its shooter and its
+     (`z`: on its own level, whatever the ground's there), and `urgent`; a shot its gun, its shooter and its
      muzzle. Each impact carries the `body` of the vehicle `car` (and `otherBody` of `other`, for a
      `car` hit): its model, and the zone of its L × W box the contact point lies on, by the face it
      is nearest in proportion (front when along/L exceeds |across|/W, rear when −along/L does, else

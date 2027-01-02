@@ -31,7 +31,8 @@ sleeper is exactly 0.6 m: with even steps alone they ran 0.3–0.9 m.
 2.1 m out, down to the terrain where the line runs on a bank (to a near-vertical face where it
 falls away, as beside the Caldanella road). Its top stands 0.15 m or less over the terrain on
 90 % of the line at grade, because the sim's ground has no track: someone walking over it keeps
-their feet in sight. On a bridge the deck stays, the ballast a flat strip on it. Every `MAP.rail`
+their feet in sight. On a bridge the deck stays, the ballast a flat strip on it, and that deck is ground
+([On a rail deck](../gameplay/trains-player.md#on-a-rail-deck)). Every `MAP.rail`
 piece is drawn this way, loops and sidings included; tunnels are not.
 
 ### Past the terminals

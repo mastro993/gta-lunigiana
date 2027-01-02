@@ -53,7 +53,7 @@ const STEP = 0.5
 export const END_RUN = 4
 
 /** The unit direction `slab` leaves its vertex `k` in along itself (from its end inward, or on from a vertex inside it). */
-export const leaving = (slab: Slab, k: number): readonly [number, number] => {
+const leaving = (slab: Slab, k: number): readonly [number, number] => {
   const n = slab.z.length,
     step = k === n - 1 ? -1 : 1
   for (let m = k + step; m >= 0 && m < n; m += step) {

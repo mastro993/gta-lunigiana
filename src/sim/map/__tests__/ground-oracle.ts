@@ -10,8 +10,8 @@ import { coverAt } from "../cover.ts"
 import { groundBuckets } from "../ground-buckets.ts"
 import { wholeGround } from "../ground-model.ts"
 import { terrainNodeZ } from "../ground.ts"
-import type { Road } from "../index.ts"
 import { anchorOf, BORE_KERB, isBored, ON_DECK, ONE_LEVEL } from "../kinds.ts"
+import { railDecks } from "../rail-decks.ts"
 import type { Surface } from "../surface.ts"
 import { mainWater } from "./water-oracle.ts"
 
@@ -77,20 +77,29 @@ const ROAD_SURFACE: Partial<Record<string, Surface>> = {
   sand: "sand",
 }
 
-/** The old lookups over `map` whole: the ground model over the whole map's roads and platforms (`wholeGround`), the surface and the water as they were. */
+/** The old lookups over `map` whole: the ground model over the whole map's roads, rail bridges' decks and platforms (`wholeGround`), the surface and the water as they were. */
 export const oracle = (map: JoinedMap) => {
   const hm = map.heightmap,
     { x, y, i: ai, j: aj } = anchorOf(hm)
-  const roads = map.roads.map(({ pts, z, cls, w, verge, bridge, tunnel, passage }) => ({
-    pts,
-    z,
-    cls,
-    w,
-    verge,
-    bridge,
-    tunnel,
-    passage,
-  }))
+  const roads = [
+    ...map.roads.map(({ pts, z, cls, w, surface, verge, bridge, tunnel, passage }) => ({
+      pts,
+      z,
+      cls,
+      w,
+      surface,
+      verge,
+      bridge,
+      tunnel,
+      passage,
+    })),
+    ...railDecks(map.rail).map((deck) => ({
+      ...deck,
+      verge: undefined,
+      tunnel: undefined,
+      passage: undefined,
+    })),
+  ]
   const { platformTop, groundZ, deckNear, footZ, roadLevel, atGrade, drawnZ, boreAt } = wholeGround(
     {
       anchor: { x, y },
@@ -118,7 +127,7 @@ export const oracle = (map: JoinedMap) => {
   const segs: Array<number> = [],
     segRoad: Array<number> = [],
     segZ: Array<number> = []
-  map.roads.forEach(({ pts, z: profile }, k) => {
+  roads.forEach(({ pts, z: profile }, k) => {
     for (let i = 0; i + 3 < pts.length; i += 2) {
       segs.push(pts[i]!, pts[i + 1]!, pts[i + 2]!, pts[i + 3]!)
       segRoad.push(k)
@@ -128,7 +137,7 @@ export const oracle = (map: JoinedMap) => {
   const roadsNear = staticGrid(
     segRoad.length,
     (i) => {
-      const road = map.roads[segRoad[i]!]!,
+      const road = roads[segRoad[i]!]!,
         reach = road.w / 2 + (isBored(road) ? BORE_KERB : VERGE)
       const ax = segs[4 * i]!,
         ay = segs[4 * i + 1]!,
@@ -148,9 +157,9 @@ export const oracle = (map: JoinedMap) => {
       inBore = floor !== undefined && Math.abs(groundZ(x, y, level) - floor) < ON_DECK,
       at = inBore ? floor : level
     let deepest = inBore ? -Infinity : 0,
-      on: Road | undefined
+      on: (typeof roads)[number] | undefined
     roadsNear(x, y, x, y, (i) => {
-      const r = map.roads[segRoad[i]!]!
+      const r = roads[segRoad[i]!]!
       if (inBore && !isBored(r)) return
       const { d2, t } = segDist2(
         x,

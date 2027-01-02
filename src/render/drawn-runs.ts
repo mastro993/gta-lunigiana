@@ -7,11 +7,12 @@
  * @module render/drawn-runs
  */
 import { MAP, RAIL_LIFT, type Rail } from "../sim/map/index.ts"
+import { shifted } from "../sim/map/supports.ts"
 import { DRAWN_RUN, type Line, LINES, pointAt } from "../sim/rail/lines.ts"
 import { levelOf } from "../sim/rail/run-on.ts"
 
-/** A stretch of track as the render draws it: flat x, y and the bed's z per vertex, as `MAP.rail` holds them. */
-export type Track = Pick<Rail, "kind" | "bridge" | "tunnel" | "pts" | "z">
+/** A stretch of track as the render draws it: flat x, y, the bed's z per vertex and a bridge's supports, as `MAP.rail` holds them. */
+export type Track = Pick<Rail, "kind" | "bridge" | "tunnel" | "pts" | "z" | "supports">
 
 /**
  * The track of `line` over the drawn run past its terminal `end` (0 its first, 1 its last), walked away from the terminal,
@@ -41,6 +42,14 @@ export const drawnRun = (line: Line, end: 0 | 1): Array<Track> => {
     z,
     ...(level === 1 ? { bridge: true } : level === 2 ? { tunnel: true } : {}),
   }))
+}
+
+/** A flat line's length, m. */
+const lengthOf = (pts: ReadonlyArray<number>): number => {
+  let length = 0
+  for (let k = 0; k + 3 < pts.length; k += 2)
+    length += Math.hypot(pts[k + 2]! - pts[k]!, pts[k + 3]! - pts[k + 1]!)
+  return length
 }
 
 /** `t` walked the other way. */
@@ -88,6 +97,9 @@ export const drawnTrack = (): Array<Track> => {
       const from = head === undefined ? undefined : flipped(head)
       return {
         ...piece,
+        ...(from === undefined || piece.supports === undefined
+          ? {}
+          : { supports: shifted(piece.supports, lengthOf(from.pts)) }),
         pts: [...(from?.pts.slice(0, -2) ?? []), ...piece.pts, ...(tail?.pts.slice(2) ?? [])],
         z: [...(from?.z.slice(0, -1) ?? []), ...piece.z, ...(tail?.z.slice(1) ?? [])],
       }

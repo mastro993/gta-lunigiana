@@ -110,8 +110,8 @@ export interface PlayerViewModel {
   /**
    * The player's `Footing`, m a.s.l., where the camera stands: on foot (down or dead too) the ground they stand on, swimming
    * where their feet hang in the water, driving a car
-   * the ground under it on its wheels' ground, driving a train the rail head under its active cab (on a rail bridge too, which
-   * the map's ground has not). Never the highest level there: after a jump under a bridge, the road, not the deck.
+   * the ground under it on its wheels' ground, driving a train the rail head under its active cab, on a
+   * rail bridge and in a tunnel too. Never the highest level there: after a jump under a bridge, the road, not the deck.
    */
   readonly z: number
   /** The vehicle or train the action key would enter right now, when on foot (not knocked down). */
