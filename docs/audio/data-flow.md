@@ -91,7 +91,7 @@ Input (horn, lowHorn) ─────────────┴─► audio sch
      held again, so no two alarms (1.6 s each) overlap ([gameplay.md](../gameplay/trains.md)).
    - `Shot` (`gun`, `shooter`, `x`, `y`, `z`, `rays`, `step`): `Shoot` emits it for each pull of
      the trigger that fired, from the muzzle, in a game with guns only
-     ([A shot](../gameplay/guns.md#a-shot)). The audio ignores `rays` and `step`.
+     ([What a shot hits](../gameplay/guns.md#what-a-shot-hits)). The audio ignores `rays` and `step`.
    - The `horn` (H) and `lowHorn` (N) bindings are read only by the audio schedule.
 
    Events are not saved: snapshots hold components and resources only. `CrashDamage`, `Perceive` and
