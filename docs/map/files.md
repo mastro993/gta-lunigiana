@@ -8,8 +8,8 @@ The tiles hold the dense layers (terrain, walls, trees and land cover) and the v
 every road line, river, barrier, building and area, each whole in every tile it comes near. So the
 game downloads and decodes the vectors only near the player, as it does the dense layers: the start
 downloads the global file and the 4 tiles within 1 km of it (−1_−1, 0_−1, −1_0 and 0_0), and the
-first frame and the JS heap answer to the game's limits
-([architecture.md](../architecture/start-up.md)).
+first frame answers to the game's limit
+([architecture.md](../architecture/start-up.md#limits-as-the-map-grows)).
 
 ## Tiles and the listed tiles
 

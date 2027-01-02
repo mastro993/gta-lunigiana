@@ -195,8 +195,8 @@ rounds of 30 frames timed, 5 unset). `shots` takes one `--graphics <preset>[,swi
 `frames` several, each set timed in turn, the first the one both views draw at (High unset). `shots`
 pins each spot twice: first on the coarse grid's height where its tile is not in memory
 (`gta.heightAt` falls back to it), then, 2 s later, once the view's tiles have streamed in, on the
-exact ground. A dev build's heap reads about 30 MB over a production build's, so a heap check
-standing in a town runs on a production build with `gta` turned on in a copy of `main.ts`.
+exact ground. A dev build's heap reads about 30 MB over a production build's, so the heap standing
+in a town is measured on a production build with `gta` turned on in a copy of `main.ts`.
 
 ## `pnpm playtest drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,…]`
 

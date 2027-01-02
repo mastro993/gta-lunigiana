@@ -95,9 +95,11 @@ as views of it (8.8 MB less; 200,000 queries answered as today's three grids, 38
 ## Amendments
 
 - 2026-12-28: the 5.0 MB ceiling is gone, as the service worker keeps what a player has downloaded,
-  and so is the phone profile ([Start-up budgets](../architecture/start-up-budgets.md)). The decision
-  stands on the heap's 150 MB. An option rejected here for its bytes alone (the residents kept whole)
-  may be weighed again against the heap and the 0.9 s first frame.
+  and so is the phone profile ([Start-up budgets](../architecture/start-up-budgets.md)).
+- 2027-01-02 (issue #491): the 150 MB limit on the heap is gone, the user's decision. This decision
+  stands on the 0.9 s first frame, most of which is the global file's gunzip and decode. An option
+  rejected here for its bytes or its heap alone (the residents kept whole) may be weighed again
+  against it.
 
 Issue: [#180](https://github.com/mastro993/gta-lunigiana/issues/180), under
 [#176](https://github.com/mastro993/gta-lunigiana/issues/176).

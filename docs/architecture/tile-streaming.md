@@ -152,9 +152,9 @@ arrays (walls and trees decode to 8-byte numbers) and its vectors, plus what loo
 once they reach it and the world's pieces and tree buckets. `pnpm playtest drive` reports, for a
 drive across tile seams, the tiles in memory, the slowest frame within 1 s of each seam and the heap
 at its end; a PR that adds a part or changes the tiles quotes that drive. A seam costs no frame over
-30 ms (the [render standard](../standards/render.md)'s limit), and the heap stays under the 150 MB
-budget. Off the seams, drives before the hour's bells were picked without walking the way to every
-tower show a frame of 33–83 ms every 60 s of play, one game hour ([audio.md](../audio/hearing.md#voice-caps)).
+30 ms (the [render standard](../standards/render.md)'s limit). Off the seams, drives before
+the hour's bells were picked without walking the way to every tower show a frame of 33–83 ms every
+60 s of play, one game hour ([audio.md](../audio/hearing.md#voice-caps)).
 
 ## Unlisted tiles
 

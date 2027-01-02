@@ -277,9 +277,9 @@ flowchart LR
   alone. A walker in range looks at the 50 km/h one.
 - **Sight**: a killing is seen over a garden wall and through a fence, and not through a hedge, but
   through a breach in one.
-- **Budgets**: largest tile under 0.7 MB, build peak under 3 GB, start heap under 150 MB, first frame
-  under 0.9 s, no frame over 30 ms on `pnpm playtest drive`, a breaking crash included. The PR gives
-  each beside main's.
+- **Budgets**: largest tile under 0.7 MB, build peak under 3 GB, first frame under 0.9 s, no frame
+  over 30 ms on `pnpm playtest drive`, a breaking crash included. The PR gives each beside main's.
+  Amended (2027-01-02, issue #491): the start heap, held to 150 MB for slices 1–4, has no limit.
 - **The user's verdict** on `pnpm playtest shots` at Sarzana's and Aulla's villette, a farm and
   Cesena, by day and at night, beside today's.
 

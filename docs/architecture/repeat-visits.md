@@ -115,7 +115,7 @@ reports 0 bytes for a file the worker fetched on the page's behalf, so the bot a
 worker and adds its own requests that ended before the first frame; it fails when the worker does
 not control the second load. The warm budget is under 0.5 MB before the first frame (the document
 and nothing else, on 2026-12-11: 0.003 MB, against 8.0 MB cold); the cold start's first frame
-is not held on a warm one, and the frames and the heap are.
+is not held on a warm one, and the frames are.
 
 The byte check costs a warm start nothing it can be told from: the worker reads each stored file
 once and digests it (SHA-256, `crypto.subtle`) before answering. On 2026-12-11 the 6.1 MB global

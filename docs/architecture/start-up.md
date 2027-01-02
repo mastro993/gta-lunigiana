@@ -97,30 +97,29 @@ cycle (its dev-server numbers are under [Measured](render-gpu-post.md)):
 
 ## Limits as the map grows
 
-The limits issue #5 set on the game hold for every part: the first frame within 0.9 s and the JS
-heap after GC at the start within 150 MB (issue #180's, 245 MB before it; `pnpm perf` on a
-production build, three runs, standing in the part's towns too:
-[Adding a part](../map/adding-a-part.md)), every tile at most 0.7 MB gzipped and the global file's
-JSON line at most 8,000,000 B (`src/__tests__/maps.map-test.ts`). Lunigiana holds 4 tiles at the
-start, so the vectors of the others stay on the server, and the
-start's four hardly change as parts join. What grows with the map at the start is what the game
-holds whole: the global file, its JSON line (the roads' attributes and the POIs most of it), and
-the chunk plan over the box and its apron ([Rendering](render-schedule.md)). Fosdinovo's part took the line
-past the 8 MB, which the game parses at load, so the graph, the lanes and the residents moved into
-packed sections after the line (format version 6, [Where state lives](state.md)), and
-Sarzana's inputs (issue #20) put the line and the largest tile past their limits again, so format
-version 7 moved the parked spots, the farms, their centres and the lamps into sections after the
-line and each tile's vector coordinates into a section after its own ([map.md](../map/file-tile.md)).
-Cesena's 255 tiles cover its region and stream around the player, so its vectors are stored with the tiles and loaded only near the player.
+The limits issue #5 set on the game hold for every part: the first frame within 0.9 s (`pnpm perf`
+on a production build, three runs), every tile at most 0.7 MB gzipped and the global file's JSON
+line at most 8,000,000 B (`src/__tests__/maps.map-test.ts`). The JS heap has no limit ([Start-up
+budgets](start-up-budgets.md#the-ceilings)). Lunigiana holds 4 tiles at the start, so the vectors of
+the others stay on the server, and the start's four hardly change as parts join. What grows with the
+map at the start is what the game holds whole: the global file, its JSON line (the roads' attributes
+and the POIs most of it), and the chunk plan over the box and its apron
+([Rendering](render-schedule.md)). Fosdinovo's part took the line past the 8 MB, which the game
+parses at load, so the graph, the lanes and the residents moved into packed sections after the line
+(format version 6, [Where state lives](state.md)), and Sarzana's inputs (issue #20) put the line and
+the largest tile past their limits again, so format version 7 moved the parked spots, the farms,
+their centres and the lamps into sections after the line and each tile's vector coordinates into a
+section after its own ([map.md](../map/file-tile.md)). Cesena's 255 tiles cover its region and
+stream around the player, so its vectors are stored with the tiles and loaded only near the player.
 
 ## What the load builds
 
 What the game builds at load from the whole map grows with every part as well: the road graph and
 the lookups over it, and the static grids over the whole map's box. Each part from Sarzana's on
-brought the start near or past the 245 MB check, and these cuts keep it compact, each answering
-exactly as before (the saves of seeds 1, 7 and 42 after 3,600 steps hash the same with them and
-without, SHA-256 of the save's JSON every 600 steps, and every map built with them is the build
-before to the byte):
+brought the start near or past the 245 MB its heap was then held to, and these cuts keep it compact,
+each answering exactly as before (the saves of seeds 1, 7 and 42 after 3,600 steps hash the same
+with them and without, SHA-256 of the save's JSON every 600 steps, and every map built with them is
+the build before to the byte):
 
 - `staticGrid` lets go of its fill's cursor once filled (the fill's arrow captured it in the scope
   the returned query closes over, so every grid kept a second cell-sized `Int32Array` alive), and
@@ -154,15 +153,15 @@ before to the byte):
 - Each lane class's dead ends are bits, one per direction of every edge (`peel` returns them; `Bits`
   in `src/sim/bits.ts`), where `route.ts` kept a `Set` of each class's dead-end steps, an entry
   apiece where the bits take one bit. The tractor's class (issue #173) had taken the phone's heap
-  after GC past the budget.
+  after GC past the 150 MB it was then held to.
 
 ## The render's hold on the heap
 
 The render's own hold on the start heap was cut too, to make room for the ground cover and the
-ambient life under the budget (issue #224, the graphics spec's slice 10). The heap reading counts
-every `ArrayBuffer`'s backing store, so the cuts are typed arrays, each drawing exactly as before:
-every chunk round Monzone station, Sarzana and Aulla builds the meshes the world built before them,
-to the byte, tree instances included ([Start-up budgets](start-up-budgets.md)).
+ambient life under the 150 MB of then (issue #224, the graphics spec's slice 10). The heap reading
+counts every `ArrayBuffer`'s backing store, so the cuts are typed arrays, each drawing exactly as
+before: every chunk round Monzone station, Sarzana and Aulla builds the meshes the world built
+before them, to the byte, tree instances included ([Start-up budgets](start-up-budgets.md)).
 
 - The world's tree buckets hold one `Int32` a tree, its index in its tile's list and which of its
   images stands in the chunk (itself, or a mirror across one or two map edges), where they held its
@@ -187,11 +186,12 @@ to the byte, tree instances included ([Start-up budgets](start-up-budgets.md)).
 
 ## Finding what grows
 
-One way of saving more held more: `edgeIndex` copying the edges it is given into an `Int32Array`
-(a dead end's steps as a byte per direction did too, before their bits). A typed array counts in the heap this check reads, and a plain array of small integers is four bytes an
-entry as it is, so only a set's or an object's overhead goes. To find what grows, take heap
-snapshots at the start and standing in the part's towns, or a sampling heap profile
-(`HeapProfiler.startSampling`, live objects after a forced GC) on the dev server.
+One way of saving more held more: `edgeIndex` copying the edges it is given into an `Int32Array` (a
+dead end's steps as a byte per direction did too, before their bits). A typed array counts in the
+heap `pnpm perf` reads, and a plain array of small integers is four bytes an entry as it is, so only
+a set's or an object's overhead goes. To find what grows, take heap snapshots at the start and
+standing in the part's towns, or a sampling heap profile (`HeapProfiler.startSampling`, live objects
+after a forced GC) on the dev server.
 
 The desktop's first frame is mostly the global file's gunzip and decode, which grow with every
 part, so the next part that pushes it past the 0.9 s budget starts there.

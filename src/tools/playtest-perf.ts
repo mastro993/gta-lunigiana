@@ -18,12 +18,12 @@ export interface Measures {
 }
 
 /** The reported numbers a budget can hold. */
-type Measured = "firstFrameS" | "downloadMB" | "p95FrameMs" | "heapMB"
+type Measured = "firstFrameS" | "downloadMB" | "p95FrameMs"
 
 /**
- * A cold start's ceilings. The heap's is the 150 MB issue #180 asks for (ADR 0009). The bytes and
- * the longest task have none, only the report: the game may grow, as the service worker keeps what
- * a player has downloaded (`WARM_BUDGETS` holds that). A frame is due every 16.7 ms at 60 Hz: the
+ * A cold start's ceilings. The bytes, the longest task and the heap have none, only the report: the
+ * game may grow, as the service worker keeps what a player has downloaded (`WARM_BUDGETS` holds
+ * that), and it may use the memory it needs. A frame is due every 16.7 ms at 60 Hz: the
  * 95th percentile stays within one frame. The first frame's is the 0.9 s docs/specs/building-types.md
  * allows, set when the bot's former heap mode, the cache on, read 0.80–0.84 s on a local server
  * under a load average of 3–5 (2026-12-10). On a busy machine (load average 20–31, 2026-12-11) the
@@ -33,20 +33,18 @@ type Measured = "firstFrameS" | "downloadMB" | "p95FrameMs" | "heapMB"
 const BUDGETS: Readonly<Partial<Record<Measured, number>>> = {
   firstFrameS: 0.9,
   p95FrameMs: 17.5,
-  heapMB: 150,
 }
 
 /**
  * The ceilings of a warm start, a second visit with the service worker's cache (`pnpm perf --warm`):
  * the file bytes before the first frame, which only the worker's cache can bring under 0.5 MB (issue
- * #181; the cold start's download is what the cache spares), and the frames and the heap, as the
- * cold start's. The first frame is the cold start's budget (the decode on the main thread), which
- * the cache does not move.
+ * #181; the cold start's download is what the cache spares), and the frames, as the cold start's.
+ * The first frame is the cold start's budget (the decode on the main thread), which the cache does
+ * not move.
  */
 const WARM_BUDGETS: Readonly<Partial<Record<Measured, number>>> = {
   downloadMB: 0.5,
   p95FrameMs: 17.5,
-  heapMB: 150,
 }
 
 /**
@@ -98,7 +96,6 @@ export const perfReport = (
     // To the KB: the tenth hid 0.04 MB under a warm start's 0.5 MB budget.
     downloadMB: Math.round(measures.downloadMB * 1000) / 1000,
     p95FrameMs: tenths(quantile(measures.frames, 0.95)),
-    heapMB: Math.round(measures.heapMB),
   }
   const { slowest, p99 } = frameStats(measures.frames)
   // The bytes are compared to the byte: rounded, a start just past its ceiling would pass (#198).
@@ -109,6 +106,7 @@ export const perfReport = (
   return {
     numbers: {
       ...measured,
+      heapMB: Math.round(measures.heapMB),
       longestLoadTaskMs: Math.round(measures.longestLoadTaskMs),
       fps: seconds > 0 ? tenths(measures.frames.length / seconds) : 0,
       p99FrameMs: tenths(p99),
