@@ -30,17 +30,18 @@
   on the deck meets a wall wherever no road on the deck's level (its surface as the game reads it,
   `roadLevel`, within 2 m of the deck's top, 0.15 m to spare; for a link, a road other than the
   link, its deck and its tunnel) reaches the parapet (its carriageway as drawn, square at the road's
-  ends, 0.5 m to spare: the build reads it every 0.25 m, on 0.1 m); a car on a road well inside its carriageway there meets no
-  parapet (but a deck's mouth link or its tunnel, whose join to the deck's parapet is walled
-  whatever they reach), its surface read where the parapet stands, which a junction on the deck
-  closed or a parapet with the wrong level would (read on the profile alone, it missed the 4.7 m
-  Cesena's trunk bridge 24557433 closed over the primary road 23136540, and read beside the
-  parapet's end it failed the parapet that now ends there, where that road's surface climbs 0.4 m a
-  metre with the terrain); and no wall with no level stands there over a road passing under or over
-  the deck. A car keeps to the drivable roads: a levelled wall across a footpath (the walls under a
-  deck across the path off the end of 140780504) stops none. It fails on bridges of Lunigiana and
-  Cesena built with the walls' levels dropped or opened in a half circle past a road's end (issue #488), and on Lunigiana's and the L's mouth link at Gragnola
-  built without its parapets.
+  ends, 0.5 m to spare: the build reads it every 0.25 m, on 0.1 m); a car on a road well inside its
+  carriageway there meets no parapet (but a deck's mouth link or its tunnel, whose join to the
+  deck's parapet is walled whatever they reach), its surface read where the parapet stands, which a
+  junction on the deck closed or a parapet with the wrong level would (read on the profile alone, it
+  missed the 4.7 m Cesena's trunk bridge 24557433 closed over the primary road 23136540, and read
+  beside the parapet's end it failed the parapet that now ends there, where that road's surface
+  climbs 0.4 m a metre with the terrain); and no wall with no level stands there over a road passing
+  under or over the deck. A car keeps to the drivable roads: a levelled wall across a footpath (the
+  walls under a deck across the path off the end of 140780504) stops none. It fails on bridges of
+  Lunigiana and Cesena built with the walls' levels dropped or opened in a half circle past a road's
+  end (issue #488), and on Lunigiana's and the L's mouth link at Gragnola built without its
+  parapets.
 ## Road tunnels
 
 - `src/tools/__tests__/bore-walls.map-test.ts` (issue #265): on Lunigiana, Cesena and the L, every
