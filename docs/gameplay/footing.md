@@ -91,7 +91,8 @@ what people and animals run from ([Reactions](people.md#reactions), [Animals](an
   instead, just inside its edge ([On a bridge](people.md#on-a-bridge)). Walking every road bridge
   (`bridge-walks.ts`: by every way on and off, on both sides, from 8 m before it), 27 of Lunigiana's
   3,788 walks still pass under the deck, where they kept to the verge 556 did, and 9 fall over 1 m off a
-  wall or a bank beside the road before or past it, for 316. Cesena has 22 walks with a fault of its
+  wall or a bank beside the road before or past it, for 316. Three cross the 2 m of railing between the
+  end of bridge 198285518 and the track 1484303635 that joins it, off the track's verge. Cesena has 22 walks with a fault of its
   2,250, 5 of them falls, for 82. `bridge-walks.map-test.ts` and `bridge-walks-cesena.map-test.ts`
   hold the bridges where one is left. The 17 path and steps bridges, whose walkers keep to their
   middle, are as they were: walked on their centreline and both verges (102 walks), 71 stray 0.5 m or
