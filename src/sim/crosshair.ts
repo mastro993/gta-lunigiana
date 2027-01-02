@@ -32,7 +32,7 @@ const LEVELS = { reach: 30, step: 0.5 } as const
 /** The ground shown in the player's place lies farther than this from them when a hill hides them, m. */
 const HIDDEN = 2
 
-/** Where the crosshair is: its place, how high a bullet passes there (m a.s.l.), the ground under it, and whether a person stands in it. */
+/** Where the crosshair is: its place, how high a bullet passes there (m a.s.l.), the ground under it, and whether a person stands in it, in sight of who aims. */
 export interface Crosshair {
   readonly x: number
   readonly y: number
@@ -150,7 +150,9 @@ export const crosshairAt = (
     // The one nearest the camera hides the others: the least up the screen.
     if (under === undefined || Vec2.dot(at, up) < Vec2.dot(under, up)) under = on(body, at)
   }
-  if (under !== undefined) return under
+  // Red tells of a person a bullet can reach: behind a house it would give them away.
+  if (under !== undefined)
+    return { ...under, person: under.person && inSight(me, under, z, breaches) }
   // With a hill between the camera and the player the see-through circle shows the ground round them, which is at their level.
   const hidden = Vec2.distance(drawnAt(me, z, up), me) > HIDDEN,
     at = hidden ? pointer : drawnAt(pointer, z, up),

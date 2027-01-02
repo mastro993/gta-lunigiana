@@ -5,7 +5,7 @@ import { Random } from "@typeonce/ritmo-math"
 
 import { GUNS } from "../guns.ts"
 import { STEP } from "../schema.ts"
-import { cooled, heated, scattered, shaky, spreadOf } from "../spread.ts"
+import { cooled, heated, scattered, shaky, spreadOf, swung } from "../spread.ts"
 import { WALK_SPEED } from "../tuning.ts"
 
 const gun = "basco92",
@@ -48,6 +48,25 @@ test("each cause alone opens the spread by its own amount, raised and from the h
   }
   assert.equal(cooled(gun, 0, { ...QUIET, swing: 180 }), 0, "a slow swing opens nothing")
   assert.ok(!shaky(30) && shaky(29))
+})
+
+test("a steady swing is as fast however seldom the pointer moves, and a small start of it is none", () => {
+  const radian = Math.PI / 180
+  /** The fastest the aim reads over a second of turning at `rate` degrees a second, the pointer moving every `every` steps. */
+  const read = (rate: number, every: number) => {
+    let swing = 0,
+      most = 0
+    for (let step = 1; step <= STEP.hz; step++) {
+      swing = swung(swing, step % every === 0 ? rate * radian * STEP.dt * every : 0)
+      most = Math.max(most, swing)
+    }
+    return most
+  }
+  for (const every of [1, 2, 3]) {
+    assert.ok(read(150, every) < 180, `150° a second, ${read(150, every)} at every ${every} steps`)
+    assert.ok(read(360, every) > 355, `360° a second, ${read(360, every)} at every ${every} steps`)
+  }
+  assert.ok(swung(0, 15 * radian) < 180)
 })
 
 test("nothing opens the spread past the gun's widest", () => {

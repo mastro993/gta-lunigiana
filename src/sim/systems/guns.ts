@@ -11,7 +11,7 @@ import { wheelsAt } from "../chassis.ts"
 import { gunOf, meleeOf } from "../controls.ts"
 import { crosshairAt } from "../crosshair.ts"
 import { FAUNA } from "../fauna.ts"
-import { GUNS } from "../guns.ts"
+import { GUNS, LONG_AGO } from "../guns.ts"
 import { trainCars } from "../rail/bodies.ts"
 import { TRAINS } from "../rail/models.ts"
 import {
@@ -53,6 +53,7 @@ import {
   scattered,
   shotSteps,
   spreadOf,
+  swung,
 } from "../spread.ts"
 import { PERSON_RADIUS } from "../tuning.ts"
 import { VEHICLES } from "../vehicles.ts"
@@ -61,8 +62,6 @@ import { VEHICLES } from "../vehicles.ts"
 const EARLY = Math.round(0.15 * STEP.hz)
 /** A trigger held at the touch stick's edge fires a gun of one shot a press at this share of its rate. */
 const HELD_RATE = 0.7
-/** A step long before any: of a shot never fired, a pull already answered. */
-const LONG_AGO = -1_000_000
 /** A vehicle slower than this stands still: someone beside it fires over it, m/s. */
 const STILL = 0.5
 /** How far past a gun's range a body's middle may lie with its side still in it, m: half the longest train's car, and more. */
@@ -73,7 +72,8 @@ const drawnAt = (me: PoseValue): AimingValue => ({
   raised: 0,
   holds: false,
   heat: 0,
-  shot: LONG_AGO,
+  swing: 0,
+  toward: null,
   pull: LONG_AGO,
   reload: 0,
   x: me.x + Ops.cos(me.angle),
@@ -87,7 +87,7 @@ const drawnAt = (me: PoseValue): AimingValue => ({
  * Draws the gun (its key, or the switch) or goes hands free (0, the switch, and a blow or a grab, which the same press then
  * gives), and loads it: a reload asked for, or begun by pulling the trigger on an empty magazine, moves rounds from the stock
  * when it ends. The gun is in hand (`Aiming`) only where it can be used: on foot and on one's feet, out of the water, dragging
- * nobody. Out of hand, its reload is lost.
+ * nobody, no blow of their own under way. Out of hand, its reload is lost. At the wheel it stays as it was, drawn or away.
  */
 export const HandleGuns = Game.System(
   "Lunigiana/HandleGuns",
@@ -102,6 +102,7 @@ export const HandleGuns = Game.System(
           driving: Game.Query.optional(Driving),
           wet: Game.Query.optional(InWater),
           drag: Game.Query.optional(BodyDrag),
+          move: Game.Query.optional(CombatMove),
         },
         with: [Player],
       }),
@@ -122,14 +123,18 @@ export const HandleGuns = Game.System(
         { firstGun, handsFree, lastGun, grab } = input.actions
       const away =
         handsFree.pressed ||
+        lastGun.pressed ||
         grab.pressed ||
         blow.punch ||
         blow.heavyPunch ||
-        blow.guard ||
-        data.drag.present
-      const drawn = away ? false : lastGun.pressed ? !guns.drawn : guns.drawn || firstGun.pressed
+        blow.guard
+      const drawn = data.driving.present
+        ? guns.drawn
+        : !data.drag.present && (guns.drawn ? !away : firstGun.pressed || lastGun.pressed)
       if (drawn !== guns.drawn) data.guns.set({ ...guns, drawn })
-      const usable = drawn && !data.down.present && !data.driving.present && !data.wet.present
+      const strikes = ["windup", "recovery"].includes(data.move.value()?._tag ?? "")
+      const usable =
+        drawn && !strikes && !data.down.present && !data.driving.present && !data.wet.present
       if (usable !== data.aiming.present) {
         if (usable) commands.insert(entity, [Aiming, drawnAt(data.pose.get())])
         else commands.remove(entity, Aiming)
@@ -299,17 +304,19 @@ export const Shoot = Game.System(
 
     const at = crosshairAt(me, z, input.aim, range, bodies, breaches),
       toward = Ops.atan2(at.y - me.y, at.x - me.x),
-      before = Ops.atan2(was.y - me.y, was.x - me.x)
+      swing = swung(was.swing, was.toward === null ? 0 : wrapAngle(toward - was.toward))
     const raised = Math.max(0, Math.min(1, was.raised + (trigger.raised ? 1 : -1) * raiseStep(gun)))
     const move = data.move.value(),
       heat = cooled(gun, was.heat, {
-        sinceShot: step - was.shot,
+        sinceShot: step - guns.shot,
         hit: move?._tag === "stagger" && move.since === step,
-        swing: ((Math.abs(wrapAngle(toward - before)) * 180) / Math.PI) * STEP.hz,
+        swing,
       })
     const aiming = {
       ...was,
       ...at,
+      toward,
+      swing,
       raised,
       holds: trigger.raised,
       heat,
@@ -318,8 +325,8 @@ export const Shoot = Game.System(
 
     const wants =
       step - aiming.pull <= EARLY
-        ? step >= was.shot + shotSteps(gun)
-        : trigger.held && step >= was.shot + Math.ceil(shotSteps(gun) / HELD_RATE)
+        ? step >= guns.shot + shotSteps(gun)
+        : trigger.held && step >= guns.shot + Math.ceil(shotSteps(gun) / HELD_RATE)
     if (!wants || guns.rounds === 0 || was.reload > 0) {
       data.aiming.set(aiming)
       return
@@ -354,7 +361,7 @@ export const Shoot = Game.System(
       rays: [ray],
       step,
     })
-    data.guns.set({ ...guns, rounds: guns.rounds - 1 })
-    data.aiming.set({ ...aiming, heat: heated(gun, heat), shot: step, pull: LONG_AGO })
+    data.guns.set({ ...guns, rounds: guns.rounds - 1, shot: step })
+    data.aiming.set({ ...aiming, heat: heated(gun, heat), pull: LONG_AGO })
   },
 )

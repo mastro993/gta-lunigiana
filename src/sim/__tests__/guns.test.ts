@@ -1,89 +1,17 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import type { Gamepad, Pointer, Touch } from "@typeonce/ritmo-browser"
+import type { Gamepad } from "@typeonce/ritmo-browser"
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
-import type { Aim, TouchAction } from "../controls.ts"
 import { GUNS } from "../guns.ts"
-import { Aiming, CombatMove, Game, Guns, Player, type PoseValue } from "../index.ts"
-import { parkedCar, pedestrian } from "../spawning.ts"
+import { parkedCar } from "../spawning.ts"
 import { shotSteps } from "../spread.ts"
-import { press, scripted, type Timeline } from "../testing-controls.ts"
-import { BATTISTI, door, jsonSave, LOOK, ON_BATTISTI, start } from "../testing.ts"
+import { press } from "../testing-controls.ts"
+import { door, jsonSave, ON_BATTISTI } from "../testing.ts"
 import { AIM_SPEED, SPRINT_SPEED, WALK_SPEED } from "../tuning.ts"
+import { click, play, ringOf, upStreet } from "./shooter.ts"
 
-const Held = Game.Inspector(
-  "Test/Guns",
-  {
-    queries: {
-      player: Game.Query({
-        selection: {
-          guns: Game.Query.optional(Guns),
-          aiming: Game.Query.optional(Aiming),
-          move: Game.Query.optional(CombatMove),
-        },
-        with: [Player],
-      }),
-    },
-  },
-  ({ queries }) =>
-    queries.player.each().map(({ data }) => ({
-      guns: data.guns.value(),
-      aiming: data.aiming.value(),
-      move: data.move.value()?._tag,
-    }))[0]!,
-)
-
-/** Up the street from the lane's start, `d` m on. */
-const ahead = (d: number): PoseValue => ({
-  x: ON_BATTISTI.x + Ops.cos(ON_BATTISTI.angle) * d,
-  y: ON_BATTISTI.y + Ops.sin(ON_BATTISTI.angle) * d,
-  angle: ON_BATTISTI.angle,
-})
-/** The pointer 15 m up the street, or as far behind the player. */
-const upStreet =
-  (way = 1) =>
-  (): Aim => ({
-    by: "pointer",
-    x: (ahead(15).x - ON_BATTISTI.x) * way,
-    y: (ahead(15).y - ON_BATTISTI.y) * way,
-    yaw: 0,
-  })
-
-/** A game with guns on Via Cesare Battisti, nobody else coming, played on the devices given. */
-const play = (
-  {
-    keys,
-    aimOf = upStreet(),
-    ...devices
-  }: {
-    readonly keys?: Timeline
-    readonly mouse?: Pointer.Timeline
-    readonly gamepad?: Gamepad.Timeline
-    readonly touch?: Touch.Timeline<TouchAction, "move" | "aim">
-    readonly aimOf?: () => Aim
-  } = {},
-  { at = ON_BATTISTI, cast = {}, gunplay = true }: Partial<Scene> = {},
-) => {
-  const game = start([], [at, cast], {
-    alone: true,
-    gunplay,
-    input: scripted(keys, { ...devices, aimOf }),
-  })
-  return { ...game, held: () => game.runtime.inspect(Held) }
-}
-interface Scene {
-  readonly at: PoseValue
-  readonly cast: NonNullable<Parameters<typeof start>[1]>[1]
-  readonly gunplay: boolean
-}
-
-/** A click of a mouse's button at `frame`. */
-const click = (frame: number, button: Pointer.PhysicalButton = "primary"): Pointer.Timeline => [
-  { frame, press: [button] },
-  { frame: frame + 1, release: [button] },
-]
 const { magazine, reload } = GUNS.basco92
 const INTERVAL = shotSteps("basco92")
 /** Frames in `seconds`. */
@@ -180,6 +108,57 @@ test("with a gun in hand the pad's triggers and bumper are the gun's; hands free
   assert.equal(armed.heard.shots.length, 1)
 })
 
+test("the switch draws the gun while the guard is held, and neither it nor a grab touches the gun at the wheel", () => {
+  const tap = (frame: number): Gamepad.Timeline => [
+    { frame, press: ["leftBumper"] },
+    { frame: frame + 1, release: ["leftBumper"] },
+  ]
+  const guarding = play({ gamepad: [...tap(5), { frame: 10, press: ["leftTrigger"] }, ...tap(30)] })
+  guarding.run(20)
+  assert.deepEqual([guarding.held().guns?.drawn, guarding.held().move], [false, "guard"])
+  guarding.run(15)
+  assert.deepEqual([guarding.held().guns?.drawn, guarding.held().aiming?.holds], [true, true])
+
+  const driving = play(
+    {
+      keys: [...press(5, "action"), ...press(50, "grab"), ...press(60, "punch")],
+      gamepad: tap(70),
+    },
+    { at: door(ON_BATTISTI), cast: { cars: [parkedCar("panda", 0xb8312b, ON_BATTISTI)] } },
+  )
+  driving.run(80)
+  assert.equal(driving.view()?.mode, "driving")
+  assert.equal(driving.held().guns?.drawn, true)
+})
+
+test("drawing the gun again fires no sooner than the one shot after the other, nor in the middle of a punch", () => {
+  const game = play({
+    keys: [...press(8, "handsFree"), ...press(10, "firstGun")],
+    mouse: [...click(5), ...click(12), ...click(5 + INTERVAL)],
+  })
+  game.run(40)
+  const [first, second] = game.heard.shots
+  assert.equal(game.heard.shots.length, 2)
+  assert.ok(second!.step - first!.step >= INTERVAL)
+
+  const punching = play({
+    keys: [...press(5, "punch"), ...press(7, "firstGun")],
+    mouse: click(9),
+  })
+  punching.run(12)
+  assert.equal(punching.held().move, "windup")
+  assert.equal(punching.heard.shots.length, 0)
+})
+
+test("a gun drawn with the pointer behind the player starts no wider than the hip's spread", () => {
+  const game = play({
+    keys: [...press(5, "handsFree"), ...press(20, "firstGun")],
+    aimOf: upStreet(-1),
+  })
+  game.run(22)
+  assert.equal(game.held().aiming?.heat, 0)
+})
+
 test("a touch stick holds the gun up, and at its edge goes on firing at 70 % of the gun's rate", () => {
   const game = play({
     touch: [
@@ -228,13 +207,8 @@ test("holding the gun up, the player faces the crosshair and steps any way at ai
 
 test("the gun comes up in 0.15 s, and its ring closes from the hip's width to the aimed one, opens with a shot and closes again", () => {
   const game = play({ mouse: [{ frame: 10, press: ["secondary"] }, ...click(40)] })
-  /** The ring's angle, degrees. */
-  const ring = () => {
-    const { gun, pose } = game.view()!,
-      { x, y, radius } = gun!.aim!
-    return (Ops.atan2(radius, Ops.hypot(x - pose.x, y - pose.y)) * 180) / Math.PI
-  }
-  const is = (want: number) => assert.ok(Math.abs(ring() - want) < 0.02, `${ring()}° not ${want}°`)
+  const is = (want: number) =>
+    assert.ok(Math.abs(ringOf(game) - want) < 0.02, `${ringOf(game)}° not ${want}°`)
   game.run(10)
   is(3)
   game.run(s(0.15))
@@ -243,33 +217,6 @@ test("the gun comes up in 0.15 s, and its ring closes from the hip's width to th
   is(1.7)
   game.run(30)
   is(0.8)
-})
-
-test("the crosshair reddens over a person, and a shot tells who it hit", () => {
-  const at = ahead(15)
-  const game = play(
-    { mouse: [{ frame: 0, press: ["secondary"] }, ...click(12)] },
-    {
-      cast: {
-        peds: [
-          pedestrian(
-            LOOK,
-            at,
-            { ...BATTISTI, side: 0 },
-            { mood: "chat", until: 10_000, fx: ON_BATTISTI.x, fy: ON_BATTISTI.y },
-          ),
-        ],
-      },
-    },
-  )
-  const [walker] = game.world().peds
-  game.run(14)
-  assert.equal(game.view()?.gun?.aim?.person, true)
-  const [shot] = game.heard.shots
-  assert.deepEqual(
-    [shot?.rays.length, shot?.rays[0]?.met, shot?.rays[0]?.who],
-    [1, "person", walker!.id],
-  )
 })
 
 test("behind a wheel there is no gun in hand; out of the car it is still drawn", () => {

@@ -13,7 +13,7 @@ import { wallsAlong } from "./body.ts"
 import type { Breach } from "./breaches.ts"
 import { segmentDistance } from "./collide.ts"
 import { groundZ } from "./map/ground.ts"
-import { type Segment, type Wall, WALL } from "./map/index.ts"
+import { type Segment, type Wall, WALL, wallsNear } from "./map/index.ts"
 import { ENCLOSURE_HEIGHTS, heightOf, ONE_LEVEL } from "./map/kinds.ts"
 import { struckAt } from "./map/struck.ts"
 
@@ -74,10 +74,21 @@ const crossing = (p: Vec2.Vec2, u: Vec2.Vec2, s: Segment): number | undefined =>
   return along >= 0 && share >= 0 && share <= 1 ? along : undefined
 }
 
-/** How far along the way from `p` by the unit vector `u` it comes within `r` m of the axis `s`, m; undefined when it never does, ahead. */
-const meetsBody = (p: Vec2.Vec2, u: Vec2.Vec2, s: Segment, r: number): number | undefined => {
-  if (segmentDistance(s, p.x, p.y) <= r) return 0
-  let first = Infinity
+/** How far `p` is from the line `s` lies on, m. */
+const lineDistance = (s: Segment, p: Vec2.Vec2): number => {
+  const ex = s.bx - s.ax,
+    ey = s.by - s.ay
+  return Math.abs(ex * (p.y - s.ay) - ey * (p.x - s.ax)) / Ops.hypot(ex, ey)
+}
+
+/** From where to where along the way from `p` by the unit vector `u` it lies within `r` m of the axis `s`, m; undefined when it never does, ahead. */
+const throughBody = (
+  p: Vec2.Vec2,
+  u: Vec2.Vec2,
+  s: Segment,
+  r: number,
+): readonly [number, number] | undefined => {
+  const met: Array<number> = segmentDistance(s, p.x, p.y) <= r ? [0] : []
   for (const [cx, cy] of [
     [s.ax, s.ay],
     [s.bx, s.by],
@@ -86,7 +97,7 @@ const meetsBody = (p: Vec2.Vec2, u: Vec2.Vec2, s: Segment, r: number): number | 
       wy = p.y - cy,
       b = wx * u.x + wy * u.y,
       disc = b * b - (wx * wx + wy * wy - r * r)
-    if (disc >= 0 && -b - Math.sqrt(disc) >= 0) first = Math.min(first, -b - Math.sqrt(disc))
+    if (disc >= 0) met.push(...[-b - Math.sqrt(disc), -b + Math.sqrt(disc)].filter((d) => d >= 0))
   }
   const ex = s.bx - s.ax,
     ey = s.by - s.ay,
@@ -94,10 +105,10 @@ const meetsBody = (p: Vec2.Vec2, u: Vec2.Vec2, s: Segment, r: number): number | 
   if (l > 0)
     for (const side of [-r / l, r / l]) {
       const [ox, oy] = [-ey * side, ex * side]
-      const edge = { ax: s.ax + ox, ay: s.ay + oy, bx: s.bx + ox, by: s.by + oy }
-      first = Math.min(first, crossing(p, u, edge) ?? Infinity)
+      const d = crossing(p, u, { ax: s.ax + ox, ay: s.ay + oy, bx: s.bx + ox, by: s.by + oy })
+      if (d !== undefined) met.push(d)
     }
-  return first === Infinity ? undefined : first
+  return met.length === 0 ? undefined : [Math.min(...met), Math.max(...met)]
 }
 
 /**
@@ -107,10 +118,12 @@ const meetsBody = (p: Vec2.Vec2, u: Vec2.Vec2, s: Segment, r: number): number | 
  */
 const stops = (wall: Wall, x: number, y: number, ground: number, z: number): boolean => {
   const over = z - MUZZLE
-  if (wall.level !== undefined) return Math.abs(over - wall.level) < ONE_LEVEL
   if ((wall.flags & (WALL.fence | WALL.hedge)) !== 0) return false
+  if (wall.level !== undefined) return Math.abs(over - wall.level) < ONE_LEVEL
   if ((wall.flags & WALL.low) !== 0) return Math.abs(over - ground) < ONE_LEVEL
-  // A wall the list names nothing for: a house's, a trunk's, a town's, or the edge of a slope, which the ground itself stops.
+  // Walkers pass it: a guard rail, or the edge of a slope, which the ground itself stops.
+  if (wall.flags !== 0 && (wall.flags & WALL.walk) === 0) return false
+  // A wall the list names nothing for: a house's, a trunk's (no flags) or a town's.
   const struck = struckAt(x, y)
   switch (struck.kind) {
     case "building":
@@ -176,9 +189,14 @@ export const flight = (
       return d === undefined || d >= reach ? [] : [{ wall: { ...wall }, d }]
     })
     .sort((a, b) => a.d - b.d)
+  // Who stands within `COVER` of a garden wall fires over all of it that runs on the same way: it is a chain of pieces.
+  const covered =
+    walls.some(({ wall }) => (wall.flags & WALL.low) !== 0) &&
+    wallsNear("drive", bullet.x - COVER, bullet.y - COVER, bullet.x + COVER, bullet.y + COVER).some(
+      (wall) => (wall.flags & WALL.low) !== 0 && segmentDistance(wall, bullet.x, bullet.y) <= COVER,
+    )
   for (const { wall, d } of walls) {
-    const low = (wall.flags & WALL.low) !== 0
-    if (low && segmentDistance(wall, bullet.x, bullet.y) <= COVER) continue
+    if (covered && (wall.flags & WALL.low) !== 0 && lineDistance(wall, bullet) <= COVER) continue
     if (!stops(wall, bullet.x + u.x * d, bullet.y + u.y * d, grounds[Math.floor(d)]!, heightAt(d)))
       continue
     reach = d
@@ -189,10 +207,14 @@ export const flight = (
   }
 
   for (const body of bodies) {
-    const d = meetsBody(bullet, u, body.axis, body.r)
-    if (d === undefined || d >= reach) continue
-    const z = heightAt(d)
-    if (z > body.z + body.height || z - MUZZLE < body.z - ONE_LEVEL) continue
+    const through = throughBody(bullet, u, body.axis, body.r)
+    if (through === undefined) continue
+    const top = body.z + body.height,
+      [into, out] = through
+    if (Math.min(heightAt(into), heightAt(out)) > top) continue
+    // Fired down at it, a bullet may come in over its top and go through that.
+    const d = heightAt(into) > top ? (top - bullet.z - MUZZLE) / climb : into
+    if (d >= reach || heightAt(d) - MUZZLE < body.z - ONE_LEVEL) continue
     const covers =
       body.kind === "vehicle" &&
       body.still &&

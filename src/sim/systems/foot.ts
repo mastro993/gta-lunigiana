@@ -1,6 +1,7 @@
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import { walkBy } from "../body.ts"
+import { LONG_AGO } from "../guns.ts"
 import { meleeVelocity } from "../melee.ts"
 import {
   Aiming,
@@ -9,6 +10,7 @@ import {
   Driving,
   Footing,
   Game,
+  Guns,
   Input,
   InWater,
   Motion,
@@ -58,6 +60,7 @@ export const PlayerFoot = Game.System(
           footing: Game.Query.read(Footing),
           combat: Game.Query.optional(CombatMove),
           aiming: Game.Query.optional(Aiming),
+          guns: Game.Query.optional(Guns),
         },
         with: [Player],
         without: [Driving],
@@ -100,7 +103,8 @@ export const PlayerFoot = Game.System(
           wet === undefined
             ? undefined
             : waterUnder(pose.x, pose.y, specificDischarge(resources.rivers.get(), FLOW))
-      const aiming = data.aiming.value()
+      const aiming = data.aiming.value(),
+        shot = data.guns.value()?.shot ?? LONG_AGO
       const wanted = Vec2.scale(
         wish,
         combat?._tag === "guard"
@@ -143,7 +147,7 @@ export const PlayerFoot = Game.System(
           : velocity
       const kept = Vec2.lengthSquared(real) < Vec2.lengthSquared(velocity) ? real : velocity
       const facing =
-        aiming !== undefined && (aiming.holds || step - aiming.shot < FACES_SHOT)
+        aiming !== undefined && (aiming.holds || step - shot < FACES_SHOT)
           ? Ops.atan2(aiming.y - pose.y, aiming.x - pose.x)
           : wish.x !== 0 || wish.y !== 0
             ? Ops.atan2(wish.y, wish.x)

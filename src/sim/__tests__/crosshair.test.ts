@@ -54,6 +54,34 @@ test("the crosshair stands on the ground under the pointer, and at the gun's ran
   assert.ok(Vec2.distance(from(pointer(me)), me) >= 0.99, "and never under the player's feet")
 })
 
+test("up or down a slope the crosshair stands where the picture draws the ground under the pointer", () => {
+  const { up } = axesAt(0),
+    rise = Math.sqrt(3)
+  /** Whether no ground nearer the camera is drawn over `at`. */
+  const shows = (at: Vec2.Vec2) =>
+    Array.from({ length: 100 }, (_, i) => (i + 1) / 2).every((d) => {
+      const front = Vec2.subtract(at, Vec2.scale(up, d))
+      return atGrade(front.x, front.y) < atGrade(at.x, at.y) + d / rise
+    })
+  for (const way of [1, -1]) {
+    let on = 0,
+      off = 0
+    for (let x = -3000; x <= 3000; x += 200)
+      for (let y = -3000; y <= 3000; y += 200) {
+        const at = Vec2.add({ x, y }, Vec2.scale(up, 9 * way)),
+          higher = atGrade(at.x, at.y) - atGrade(x, y)
+        if (Math.abs(higher) < 2 || Math.abs(higher) > 20 || !shows(at) || !shows({ x, y }))
+          continue
+        const drawn = Vec2.scale(up, 9 * way + higher * rise)
+        const found = from({ by: "pointer", ...drawn, yaw: 0 }, [], { x, y, angle: 0 })
+        if (Vec2.distance(found, at) < 0.5) on++
+        else off++
+      }
+    // A few lie at a cliff's edge or by a deck, where a step of the search goes by.
+    assert.ok(on > 300 && off <= 0.01 * on, `${on} on the ground drawn, ${off} off it`)
+  }
+})
+
 test("the pointer over a person's drawn head, body or feet aims at the person", () => {
   const at = ahead(12)
   for (const yaw of [0, 1, 4])
@@ -89,6 +117,20 @@ test("a stick takes the person nearly in its way; a pointer takes nobody it is n
   // The nearer of two, whichever is more in line.
   const nearer = from(stick(1), [person(ahead(15)), person(ahead(9, 3))])
   assert.ok(Vec2.distance(nearer, ahead(9, 3)) < 0.01)
+})
+
+test("a person behind a house turns no crosshair red under the pointer", () => {
+  const pose = { ...facing(5), angle: TOWARD },
+    yaw = TOWARD + Math.PI / 4
+  const red = (d: number) => {
+    const at = facing(d),
+      up = person(at).z - atGrade(pose.x, pose.y) + 0.9,
+      on = Vec2.add(at, Vec2.scale(axesAt(yaw).up, up * Math.sqrt(3)))
+    return from({ by: "pointer", x: on.x - pose.x, y: on.y - pose.y, yaw }, [person(at)], pose)
+      .person
+  }
+  assert.ok(red(2))
+  assert.ok(!red(-4))
 })
 
 test("a stick never takes a person behind a house, and at rest aims the way the player faces", () => {

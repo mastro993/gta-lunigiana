@@ -15,30 +15,36 @@ const finite = v.pipe(v.number(), v.finite())
 const integer = v.pipe(v.number(), v.safeInteger())
 type Component = Parameters<typeof Schema.requires>[0]
 
-/** The gun the player carries, the rounds in its magazine and in stock beside it, and whether it is drawn or they go hands free. Absent in a game without guns. */
+/**
+ * The gun the player carries, the rounds in its magazine and in stock beside it, whether it is drawn or they go hands free, and
+ * the step of its last `shot`, long past when there is none. Absent in a game without guns.
+ */
 export const Guns = Descriptor.ConstructedComponent(
   v.object({
     gun: v.picklist(GUN_KEYS),
     rounds: integer,
     stock: integer,
     drawn: v.boolean(),
+    shot: integer,
   }),
 )("Lunigiana/Guns")
 /** A Guns value. */
 export type GunsValue = Descriptor.Descriptor.Value<typeof Guns>
 /**
  * The gun in hand, while it can be used (drawn, on foot, out of the water, nobody dragged): how far it is `raised` (0…1) and
- * whether the player `holds` it up; the spread's `heat`, degrees the shots, the hits taken and the swings have opened it by
- * (spread.ts); the steps of the last shot (`shot`) and of the last pull of the trigger not yet answered (`pull`), both long past
- * when there is none, and the one a reload ends at (`reload`, 0 with none under way); and the crosshair (crosshair.ts): its place (x, y),
- * how high a bullet passes there (`z`) and the `ground` under it, m a.s.l., and whether a `person` stands in it.
+ * whether the player `holds` it up; the spread's `heat`, degrees the shots, the hits taken and the swings have opened it by, and
+ * how fast the aim has been `swing`ing, degrees a second (spread.ts); the way it points (`toward`, rad; null until it is first aimed);
+ * the step of the last pull of the trigger not yet answered (`pull`, long past when there is none), and the one a reload ends
+ * at (`reload`, 0 with none under way); and the crosshair (crosshair.ts): its place (x, y), how high a bullet passes there (`z`)
+ * and the `ground` under it, m a.s.l., and whether a `person` stands in it.
  */
 export const Aiming = Descriptor.ConstructedComponent(
   v.object({
     raised: finite,
     holds: v.boolean(),
     heat: finite,
-    shot: integer,
+    swing: finite,
+    toward: v.nullable(finite),
     pull: integer,
     reload: integer,
     x: finite,

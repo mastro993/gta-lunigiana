@@ -29,11 +29,17 @@ const CLOSES_AFTER = steps(0.12)
 const HIT = 3
 /** Swinging the aim opens the spread from `from` degrees a second on, by up to `most` degrees at twice that. */
 const SWING = { from: 180, most: 3 } as const
+/** How long the aim's speed is averaged over, s: a pointer moves once a frame, which at 30 frames a second is every other step. */
+const SWINGS_OVER = 0.1
 /** Under this much health the hands shake, which opens the spread by `by` degrees as long as it lasts. */
 const SHAKY = { health: 30, by: 2 } as const
 
 /** Whether the hands of someone with `health` left shake. */
 export const shaky = (health: number): boolean => health < SHAKY.health
+
+/** How fast the aim swings, degrees a second, after a step that turned it by `turned` rad, given how fast it `was` swinging. */
+export const swung = (was: number, turned: number): number =>
+  was + ((Math.abs(turned) * 180) / Math.PI / STEP.dt - was) * (STEP.dt / SWINGS_OVER)
 
 /**
  * What the shots, the hits taken and the swings have opened `gun`'s spread by after one more step,

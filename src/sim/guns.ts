@@ -55,5 +55,14 @@ export type Gun = keyof typeof GUNS
 /** Every gun's key. */
 export const GUN_KEYS = Object.keys(GUNS) as ReadonlyArray<Gun>
 
+/** A step long before any: of a shot never fired, a pull of the trigger already answered. */
+export const LONG_AGO = -1_000_000
+
 /** A new game's gun: loaded, with two magazines beside it. */
-export const FIRST_GUN = { gun: "basco92", rounds: 15, stock: 30, drawn: true } as const
+export const FIRST_GUN = {
+  gun: "basco92",
+  rounds: 15,
+  stock: 30,
+  drawn: true,
+  shot: LONG_AGO,
+} as const
