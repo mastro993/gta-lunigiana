@@ -984,6 +984,15 @@ html.touch .map-title {
 #hud-touch[data-gun="drawn"] #hud-touch-insult {
   right: 228px;
 }
+/* While the wheel of guns is open its places take their taps over their whole area: every other button goes, the gun's icon
+   aside, which shuts it, and the minimap and the dev builds' menu button and monitor under a place let the tap through to the
+   canvas. */
+html:has(#hud-wheel:not([hidden])) #hud-touch .pad:not(#hud-touch-gunWheel) {
+  display: none;
+}
+html.touch:has(#hud-wheel:not([hidden])) :is(#hud-minimap, .debug-toggle, .btm, .btm *) {
+  pointer-events: none;
+}
 /* Left of the turn buttons, under the pause button's row: the gun's rounds, tapped to reload, and its silhouette, tapped to open the wheel of guns or shut it. */
 #hud-touch-reload,
 #hud-touch-gunWheel {

@@ -104,7 +104,14 @@ const fakePage = () => {
     page.get("contextmenu")!({ preventDefault: () => (kept = true) })
     return kept
   }
-  return { mouse: makeMouse(canvas, window), send, menuKept }
+  /** A wheel event `at` ms that scrolls `deltaY` px, and whether it was kept from the browser. */
+  const roll = (at: number, deltaY: number, held: object = {}) => {
+    let kept = false
+    const event = { deltaX: 0, deltaY, deltaMode: 0, timeStamp: at, ctrlKey: false, metaKey: false }
+    listeners.get("wheel")!({ ...event, ...held, preventDefault: () => (kept = true) })
+    return kept
+  }
+  return { mouse: makeMouse(canvas, window), send, roll, menuKept }
 }
 
 // Regression: a browser tells of a second button as a move, so no shot left a gun held up with the right button.
@@ -197,4 +204,42 @@ test("the ring is as wide as the spread, and widens with it however close the cr
   const close = [0.07, 0.147, 0.305].map(ringOf)
   assert.ok(close[0]! >= 6, `${close[0]} px clears the dot`)
   assert.ok(close[1]! > close[0]! + 0.4 && close[2]! > close[1]! + 1.5, close.join(", "))
+})
+
+test("a burst of wheel events is one step of the wheel, however far it scrolls, and with Ctrl or Cmd it is the browser's", () => {
+  const { mouse, roll } = fakePage()
+  const stepped = () => {
+    const { actions } = mouse.device.snapshot()
+    return Number(actions.nextGun.pressed) - Number(actions.previousGun.pressed)
+  }
+  /** How many steps the events make, read after each as the game reads between frames. */
+  const steps = (events: ReadonlyArray<readonly [at: number, deltaY: number]>) =>
+    events.reduce((sum, [at, deltaY]) => {
+      assert.ok(roll(at, deltaY), "kept from scrolling the page")
+      return sum + stepped()
+    }, 0)
+  assert.equal(steps([[0, 4]]), 1, "a slow notch of 4 px")
+  const flick = Array.from({ length: 40 }, (_, i) => [1000 + 16 * i, i < 5 ? 100 : 7] as const)
+  assert.equal(steps(flick), 1, "a trackpad's flick and its momentum, 745 px")
+  assert.equal(
+    steps([
+      [3000, -4],
+      [3070, -4],
+      [3140, -4],
+    ]),
+    -3,
+    "notches rolled quickly",
+  )
+  assert.equal(
+    steps([
+      [4000, 4],
+      [4010, -4],
+    ]),
+    0,
+    "turned back at once",
+  )
+  for (const held of [{ ctrlKey: true }, { metaKey: true }]) {
+    assert.equal(roll(5000, 100, held), false)
+    assert.equal(stepped(), 0)
+  }
 })

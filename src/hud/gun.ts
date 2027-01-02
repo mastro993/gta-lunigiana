@@ -10,6 +10,10 @@ import type { Gun } from "../sim/guns.ts"
 import type { GunViewModel } from "../sim/index.ts"
 import { element, set } from "./title.ts"
 
+/** The rounds in the magazine as shown: a dash while a whole magazine is on its way, the shells counted as they go in. */
+export const roundsShown = ({ rounds, reloading, shells }: GunViewModel): string =>
+  reloading && !shells ? "–" : String(rounds)
+
 /** The wheel's buttons, in `WHEEL`'s order. */
 const PLACES = ["firstGun", "secondGun", "thirdGun", "fourthGun", "handsFree"] as const
 
@@ -58,7 +62,7 @@ export const makeGunCorner = (document: Document) => {
       if (gun === undefined) return
       for (const icon of icons) silhouette(icon, gun.gun)
       set(name, gun.name)
-      set(rounds, gun.reloading ? "–" : String(gun.rounds))
+      set(rounds, roundsShown(gun))
       set(stock, String(gun.stock))
       root.classList.toggle("away", !gun.drawn)
       root.classList.toggle("empty", gun.rounds === 0 && !gun.reloading)

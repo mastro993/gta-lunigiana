@@ -13,7 +13,7 @@ each class. A new game's player holds a **Basco 92** in slot 1, loaded, with two
 (`FIRST_GUNS`). The long guns not in the hand show on the back.
 
 Guns are not found on the map yet (#419). In a dev build `gta.gun(name)` gives any of them
-(`basco92`, `schietti12`, `motosega42`) by `takeGun`'s rule (`taken`):
+(`basco92`, `schietti12`, `motosega42`) by one rule (`taken`):
 
 - It takes a free slot of its size, loaded. With both full it replaces the gun in hand, if that is
   of its size, else the first of that size, and the replaced gun and its loaded rounds are gone.
@@ -27,7 +27,7 @@ Guns are not found on the map yet (#419). In a dev build `gta.gun(name)` gives a
 ([Controls](../controls.md)). Time does not slow, and an empty slot is skipped.
 
 - **Keys** 1–4 draw the gun of their slot and 0 goes hands free. The **mouse wheel** steps through
-  hands free and the filled slots.
+  hands free and the filled slots, one a notch or a trackpad's flick, however far it scrolls.
 - **The wheel of guns** holds the four slots and hands free round a circle. On a gamepad it is open
   while LB is held: the right stick, pushed half way or more, picks a place, and letting LB go takes
   it. A tap of 0.25 s or less with nothing picked takes what was held before, and a longer hold
@@ -38,7 +38,8 @@ Guns are not found on the map yet (#419). In a dev build `gta.gun(name)` gives a
   so letting LB go with it leaning toward the place picked does not swing the gun there. A tap with
   the stick still leaning as it was takes the last gun and aims on with it.
 - **On a touch screen** a tap on the gun's icon opens the wheel, a tap on a place takes it, and
-  another on the icon shuts it.
+  another on the icon shuts it. While it is open every other button goes, so each place takes its tap
+  over its whole area.
 - **With a gun in hand** the mouse's left button, RT and the edge of the right touch stick fire, so
   RT and LT no longer punch and guard. J, K, L and G (B on a gamepad, Grab on a touch screen) put
   the gun away first, then do what they do hands free; a gamepad's RB does nothing.

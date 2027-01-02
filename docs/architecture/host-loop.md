@@ -33,12 +33,16 @@ keys were used last and the mouse has been over the canvas, the ground the pictu
 under the pointer (`groundAt`); else the way the aiming stick leans, turned with the view. The sim
 finds what stands there ([Aiming](../gameplay/guns.md#aiming)).
 
-`makeMouse` mends four things on the way to Ritmo's `Pointer`. A browser tells of a button that goes
+`makeMouse` mends five things on the way to Ritmo's `Pointer`. A browser tells of a button that goes
 down or up while another is held as a `pointermove`, which `Pointer` takes for a move alone, so the
 left button would not fire while the right one holds the gun up: it is handed on as a `pointerdown`
 or a `pointerup`. Off the page the buttons count as let go and the aim stays where it was. And a
 button held as the map or the settings open must be pressed again (`letGo`), as a thumb on the
-aiming stick must be put down again: `main.ts` reads the controls once as they open. `Pointer`
+aiming stick must be put down again: `main.ts` reads the controls once as they open. And `Pointer`
+counts the wheel in steps of 100 px, while one notch can scroll 4 px and a trackpad's flick 700: each
+burst of wheel events, those nearer than 50 ms to the one before (`BURST`, TUNED, not measured on
+real hardware) and turning the same way, is handed on as one step. With Ctrl or Cmd the wheel stays
+the browser's. `Pointer`
 captures a held button, so the aim goes on over the minimap, and keeps the browser's menu off the
 canvas; a right button let go over the minimap would still open it there, so a press that began on
 the canvas opens none anywhere.

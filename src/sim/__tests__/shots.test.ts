@@ -217,42 +217,43 @@ test("what flies off someone lands on a house's wall within its range and on a g
   assert.equal(thrown(before, tree), undefined)
 })
 
-test("along a garden wall the cover runs on past the piece the shooter stands at", () => {
-  /** Two pieces of a garden wall in a line, end to end, and a spot 0.7 m before the first, from where a slanting shot crosses the second. */
-  const joint = () => {
-    for (let x = -3000; x <= 3000; x += 100)
-      for (let y = -3000; y <= 3000; y += 100) {
-        const low = wallsNear("drive", x, y, x + 100, y + 100)
-          .filter(({ flags }) => (flags & WALL.low) !== 0)
-          .map((wall) => ({ ...wall }))
-        for (const a of low)
-          for (const b of low) {
-            const long = Ops.hypot(a.bx - a.ax, a.by - a.ay),
-              on = Ops.hypot(b.bx - b.ax, b.by - b.ay),
-              u = { x: (a.bx - a.ax) / long, y: (a.by - a.ay) / long },
-              straight = (u.x * (b.bx - b.ax) + u.y * (b.by - b.ay)) / on
-            if (a.bx !== b.ax || a.by !== b.ay || straight < 0.9999 || long < 2 || on < 2) continue
-            for (const side of [-1, 1]) {
-              const n = { x: -u.y * side, y: u.x * side },
-                spot = (along: number, over: number) => ({
-                  x: a.bx + u.x * along + n.x * over,
-                  y: a.by + u.y * along + n.y * over,
-                })
-              const from = spot(-0.9, -0.7),
-                to = spot(2.1, 0.7),
-                level = atGrade(from.x, from.y)
-              if (
-                Math.abs(atGrade(to.x, to.y) - level) < 0.3 &&
-                wallsAlong("drive", from.x, from.y, to.x - from.x, to.y - from.y, 0).every(
-                  ({ flags }) => (flags & WALL.low) !== 0,
-                )
+/** Two pieces of a garden wall in a line, end to end, and a spot 0.7 m before the first, from where a slanting shot crosses the second. */
+const joint = () => {
+  for (let x = -3000; x <= 3000; x += 100)
+    for (let y = -3000; y <= 3000; y += 100) {
+      const low = wallsNear("drive", x, y, x + 100, y + 100)
+        .filter(({ flags }) => (flags & WALL.low) !== 0)
+        .map((wall) => ({ ...wall }))
+      for (const a of low)
+        for (const b of low) {
+          const long = Ops.hypot(a.bx - a.ax, a.by - a.ay),
+            on = Ops.hypot(b.bx - b.ax, b.by - b.ay),
+            u = { x: (a.bx - a.ax) / long, y: (a.by - a.ay) / long },
+            straight = (u.x * (b.bx - b.ax) + u.y * (b.by - b.ay)) / on
+          if (a.bx !== b.ax || a.by !== b.ay || straight < 0.9999 || long < 2 || on < 2) continue
+          for (const side of [-1, 1]) {
+            const n = { x: -u.y * side, y: u.x * side },
+              spot = (along: number, over: number) => ({
+                x: a.bx + u.x * along + n.x * over,
+                y: a.by + u.y * along + n.y * over,
+              })
+            const from = spot(-0.9, -0.7),
+              to = spot(2.1, 0.7),
+              level = atGrade(from.x, from.y)
+            if (
+              Math.abs(atGrade(to.x, to.y) - level) < 0.3 &&
+              wallsAlong("drive", from.x, from.y, to.x - from.x, to.y - from.y, 0).every(
+                ({ flags }) => (flags & WALL.low) !== 0,
               )
-                return { from, to, wall: b }
-            }
+            )
+              return { from, to, wall: b }
           }
-      }
-    return assert.fail("no straight joint in a garden wall near Monzone")
-  }
+        }
+    }
+  return assert.fail("no straight joint in a garden wall near Monzone")
+}
+
+test("along a garden wall the cover runs on past the piece the shooter stands at", () => {
   const { from, to, wall } = joint()
   assert.ok(segmentDistance(wall, from.x, from.y) > 1, "the piece it crosses is not in reach")
   assert.equal(fire(from, to, [person(to)]).met, "person")
@@ -391,4 +392,15 @@ test("a heavy bullet ends in a hill, and the 1 m cover rule holds for it: nearer
     shot = (before: number) => fire(across(site, -before), to, [person(to)], HEAVY)
   assert.deepEqual([shot(0.85).who, shot(0.85).passed], [7, undefined])
   assert.deepEqual([shot(1.15).who, shot(1.15).passed?.length], [7, 1])
+})
+
+test("a heavy bullet through the joint of a garden wall's pieces goes through one wall, not two", () => {
+  const { wall } = joint(),
+    long = Ops.hypot(wall.bx - wall.ax, wall.by - wall.ay),
+    n = { x: -(wall.by - wall.ay) / long, y: (wall.bx - wall.ax) / long },
+    off = (d: number) => ({ x: wall.ax + n.x * d, y: wall.ay + n.y * d }),
+    // Level with whom it is for: the ground there falls away.
+    z = atGrade(off(3).x, off(3).y),
+    ray = fire(off(-3), off(3), [person(off(3))], { z, ...HEAVY })
+  assert.deepEqual([ray.who, ray.passed?.length], [7, 1])
 })

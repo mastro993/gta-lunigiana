@@ -309,9 +309,10 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
     return this.blendShape
   }
 
-  /** Releases the blended geometry along with the original figure frames. */
+  /** Releases the blended geometry and the guns on the back along with the original figure frames. */
   override dispose(): void {
     this.blendShape?.dispose()
+    for (const mesh of this.onBack) mesh.geometry.dispose()
     super.dispose()
   }
 

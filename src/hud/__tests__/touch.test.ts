@@ -137,6 +137,7 @@ test("in a train ◀ ▶ hide, Gas, Brake, Hand brake and Horn stay, only there 
 
 /** index.html's touch controls as plain objects, enough for `makeTouchControls` to bind and draw (each shown, 80 px across). */
 const touchPage = () => {
+  const heard = new Map<string, (event: unknown) => void>()
   const node = () => ({
     dataset: {} as Record<string, string>,
     textContent: "",
@@ -158,10 +159,12 @@ const touchPage = () => {
   const document = { getElementById: (id: string) => nodes.get(id) ?? null, defaultView: window }
   const canvas = {
     ownerDocument: { body: { clientWidth: 800, clientHeight: 400 }, defaultView: window },
-    addEventListener: () => {},
+    addEventListener: (type: string, listener: (event: unknown) => void) =>
+      void heard.set(type, listener),
     removeEventListener: () => {},
   }
   return {
+    heard,
     controls: makeTouchControls(
       document as unknown as Document,
       canvas as unknown as HTMLCanvasElement,
@@ -218,6 +221,7 @@ test("with a gun drawn the stick that aims takes the place of the blows' buttons
             stock: 30,
             drawn,
             reloading: false,
+            shells: false,
             slots: [{ gun: "basco92", name: "Basco 92" }, null, null, null],
             held: drawn ? 0 : -1,
           },
@@ -274,4 +278,12 @@ test("a touch on a page turned upright lands where it is drawn, whatever the tur
     at = { x: 150, y: 290 }
   const screen = { x: origin.x - (at.y - origin.y), y: origin.y + (at.x - origin.x) }
   assert.deepEqual(unturn({ a: 0, b: 1, c: -1, d: 0, e: 0, f: 0 }, origin, screen.x, screen.y), at)
+})
+
+// Regression: a tap that shut the wheel of guns opened the full map, whose minimap lay under the place tapped.
+test("a tap on the game makes no click, which would press what lies under a control that closed under the finger", () => {
+  const { heard } = touchPage()
+  let prevented = false
+  heard.get("touchend")!({ preventDefault: () => (prevented = true) })
+  assert.ok(prevented)
 })

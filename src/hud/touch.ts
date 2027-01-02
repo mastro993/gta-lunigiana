@@ -17,6 +17,7 @@ import { Touch } from "@typeonce/ritmo-browser"
 
 import { TOUCH_ACTIONS, type TouchAction } from "../sim/controls.ts"
 import { type PlayerViewModel } from "../sim/index.ts"
+import { roundsShown } from "./gun.ts"
 import { actionFor } from "./hud.ts"
 import { element } from "./title.ts"
 
@@ -136,6 +137,9 @@ export const makeTouchControls = (
   const pads = Object.fromEntries(
     TOUCH_ACTIONS.map((key) => [key, element(document, `hud-touch-${key}`)]),
   ) as Record<TouchAction, HTMLElement>
+  // A tap on the game is the controls' alone. The browser's click comes after the finger lifts, when a control that closed
+  // under it (a place on the wheel) is gone, and would press what lies there: the minimap, which opens the full map.
+  canvas.addEventListener("touchend", (event) => event.preventDefault(), { passive: false })
   // Read again on every snapshot and every new touch, so the zones follow the controls hud.css shows
   // in the current mode: a hidden one is null, and Touch lets go of it under a thumb that stays down.
   const touch = Touch.actions(surface(canvas), document.defaultView!, ({ width, height }) => ({
@@ -170,8 +174,8 @@ export const makeTouchControls = (
       // With a gun in hand hud.css shows the stick that aims in the place of the blows' buttons.
       const gun = view.gun === undefined ? "" : view.gun.drawn ? "drawn" : "away"
       if (root.dataset.gun !== gun) root.dataset.gun = gun
-      const rounds =
-        view.gun === undefined || view.gun.reloading ? "–" : `${view.gun.rounds}/${view.gun.stock}`
+      const shown = view.gun === undefined ? "–" : roundsShown(view.gun),
+        rounds = shown === "–" ? shown : `${shown}/${view.gun!.stock}`
       if (pads.reload.textContent !== rounds) pads.reload.textContent = rounds
       const verb = actionFor(view)?.verb ?? ""
       if (pads.action.textContent !== verb) pads.action.textContent = verb

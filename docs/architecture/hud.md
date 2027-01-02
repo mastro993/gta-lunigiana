@@ -208,13 +208,17 @@ In a game with guns (`html.guns`, which hud.css reads for the title card's hints
   person the player can see stands in it; and a cross for 0.12 s once a bullet strikes a person, an
   animal, a vehicle or a train (`Gunfire.struck`).
 - **The corner** (`src/hud/gun.ts`, `#hud-gun`) stands over the speedometer's: the name, the rounds
-  in the magazine and in the class's stock (a dash while reloading, red at none) and the gun's
+  in the magazine and in the class's stock (a dash while a magazine reloads; a gun that loads by
+  shells counts them in; red at none) and the gun's
   silhouette, on foot only. Put away, it fades after 3 s, showing the gun held before. In mobile
   mode only the name shows there, over the two buttons that take its place.
 - **The wheel of guns** (`src/hud/gun.ts`, `#hud-wheel`) shows while the sim has it open: the four
   slots and hands free on a circle round the middle of the screen, clockwise from the top (`WHEEL`),
   each with its gun's silhouette and name, an empty slot faint. The place the stick has picked, else
-  the one held, is ringed. On a touch screen its places are the buttons (`touch.ts`). The three
+  the one held, is ringed. On a touch screen its places are the buttons (`touch.ts`), and while it is
+  open every other button but the gun's icon goes, and the minimap lets taps through to them
+  (hud.css). A tap on the game makes no click, which would otherwise press what lies under a place
+  once the wheel has shut beneath the finger. The three
   silhouettes are symbols in `index.html`.
 
 ## Pausing

@@ -8,7 +8,9 @@ import { WHEEL } from "../carried.ts"
 import type { Aim, DeviceControls, TouchAction } from "../controls.ts"
 import { type GUN_KEYS, GUNS } from "../guns.ts"
 import { GiveGun } from "../index.ts"
+import { parkedCar } from "../spawning.ts"
 import { press, type Timeline } from "../testing-controls.ts"
+import { door, ON_BATTISTI } from "../testing.ts"
 import { armed } from "./armoury.ts"
 import { click, type play } from "./shooter.ts"
 
@@ -381,4 +383,61 @@ test("the touch screen's wheel leaves its stick aiming", () => {
   game.run(10)
   assert.equal(way(game), 180)
   assert.deepEqual(game.view()!.gun!.wheel, { pick: null })
+})
+
+const touched = (
+  frame: number,
+  button: TouchAction,
+): Touch.Timeline<TouchAction, "move" | "aim"> => [
+  { frame, press: [button] },
+  { frame: frame + 1, release: [button] },
+]
+
+test("a key, the mouse wheel and a place on the wheel each shut it", () => {
+  const ways = [
+    { keys: press(20, "thirdGun") },
+    { mouse: [{ frame: 20, wheel: { x: 0, y: 100 } }] },
+    { touch: touched(20, "thirdGun") },
+  ]
+  for (const { touch = [], ...others } of ways) {
+    const game = armed(["schietti12"], { ...others, touch: [...touched(5, "gunWheel"), ...touch] })
+    game.run(15)
+    assert.ok(game.view()!.gun!.wheel)
+    game.run(10)
+    assert.deepEqual([game.view()!.gun!.wheel, held(game)], [undefined, 2])
+  }
+})
+
+test("getting into a car shuts the wheel, and nothing switches at the wheel of one", () => {
+  const game = armed(
+    ["schietti12"],
+    {
+      keys: [...press(20, "action"), ...press(60, "thirdGun"), ...press(70, "handsFree")],
+      mouse: [{ frame: 80, wheel: { x: 0, y: 100 } }],
+      touch: [...touched(5, "gunWheel"), ...touched(90, "gunWheel"), ...touched(100, "thirdGun")],
+    },
+    { at: door(ON_BATTISTI), cast: { cars: [parkedCar("panda", 0xb8312b, ON_BATTISTI)] } },
+  )
+  game.run(15)
+  assert.ok(game.view()!.gun!.wheel)
+  game.run(35)
+  assert.equal(game.view()!.mode, "driving")
+  assert.equal(game.view()!.gun!.wheel, undefined)
+  game.run(60)
+  assert.deepEqual([held(game), game.view()!.gun!.wheel], [0, undefined])
+})
+
+test("the pad's stick picks leaning more than half way, not less", () => {
+  const lean = (far: number) => {
+    const game = armed(["schietti12"], {
+      gamepad: [
+        { frame: 10, press: ["leftBumper"] },
+        { frame: 15, right: { x: toward(2).x * far, y: toward(2).y * far } },
+        { frame: 30, release: ["leftBumper"] },
+      ],
+    })
+    game.run(25)
+    return game.view()!.gun!.wheel!.pick
+  }
+  assert.deepEqual([lean(0.4), lean(0.6)], [null, 2])
 })

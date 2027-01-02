@@ -16,7 +16,7 @@ The same keys walk and drive:
 | Shift | sprint; swimming, a hard crawl | |
 | Mouse (dev builds) | with a gun in hand: point to aim, left button to fire, right button held to hold the gun up | |
 | 1–4 / 0 (dev builds) | draw the gun of that slot / hands free | |
-| Mouse wheel (dev builds) | the next or previous of hands free and the guns carried | |
+| Mouse wheel (dev builds) | the next or previous of hands free and the guns carried, one a notch or flick | |
 | R (dev builds) | reload | |
 | J / K | alternate punch and kick / heavy punch | |
 | L | hold to guard against punches from the front | |

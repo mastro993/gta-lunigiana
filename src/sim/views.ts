@@ -64,6 +64,8 @@ export interface GunViewModel {
   readonly stock: number
   readonly drawn: boolean
   readonly reloading: boolean
+  /** Whether it loads shell by shell, its rounds then counted as they go in. */
+  readonly shells: boolean
   readonly slots: ReadonlyArray<{ readonly gun: Gun; readonly name: string } | null>
   readonly held: number
   readonly wheel?: { readonly pick: number | null }
@@ -147,6 +149,7 @@ const gunView = (
       stock: guns.stock[spec.class],
       drawn: guns.held !== HANDS,
       reloading: (aiming?.reload ?? 0) > 0,
+      shells: spec.shells,
       slots: guns.slots.map((slot) =>
         slot === null ? null : { gun: slot.gun, name: GUNS[slot.gun].name },
       ),

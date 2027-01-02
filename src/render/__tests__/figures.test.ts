@@ -633,3 +633,13 @@ test("the long guns on the back are those not in the hand", () => {
   assert.deepEqual(slungOn(guns(0), { ...armed, gun: "basco92" }), ["schietti12", "motosega42"])
   assert.deepEqual(slungOn(undefined, undefined), [])
 })
+
+test("a figure let go frees the guns on its back", () => {
+  const node = new PersonNode({ ...LOOK, age: "adult" }, solidMaterial)
+  node.sling(["schietti12", "motosega42"])
+  const slung = node.body.children.filter((part) => part instanceof Mesh && part.visible)
+  let freed = 0
+  for (const mesh of slung as Array<Mesh>) mesh.geometry.addEventListener("dispose", () => freed++)
+  node.dispose()
+  assert.deepEqual([slung.length, freed], [2, 2])
+})

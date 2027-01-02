@@ -7,7 +7,7 @@
 import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
 import { wrapAngle } from "../body.ts"
-import { HANDS, inHand, withSlot } from "../carried.ts"
+import { inHand, withSlot } from "../carried.ts"
 import { wheelsAt } from "../chassis.ts"
 import { type Aim, gunOf } from "../controls.ts"
 import { crosshairAt } from "../crosshair.ts"
@@ -123,7 +123,6 @@ export const Shoot = Game.System(
       breaches = resources.breaches.get(),
       trigger = gunOf(input),
       guns = data.guns.get()
-    if (guns.held === HANDS) return
     const { gun, rounds } = inHand(guns),
       { range, pellets, auto, shells, class: gunClass } = GUNS[gun],
       was = data.aiming.get(),

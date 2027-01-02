@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import { Random } from "@typeonce/ritmo-math"
 
-import { GUN_CLASSES, GUN_KEYS, GUNS } from "../guns.ts"
+import { GUN_KEYS, GUNS } from "../guns.ts"
 import { STEP } from "../schema.ts"
 import { cooled, heated, scattered, shaky, spreadOf, swung } from "../spread.ts"
 import { WALK_SPEED } from "../tuning.ts"
@@ -85,6 +85,8 @@ test("the spread closes at the gun's pace from 0.12 s after the last shot", () =
 })
 
 test("every gun's ring opens from the hip, with a shot, and with a walk by its class's amount", () => {
+  /** What a walk opens each class's by, degrees: the spec's. */
+  const walking = { pistol: 1.5, shotgun: 0.5, lmg: 3 }
   for (const key of GUN_KEYS) {
     const row = GUNS[key],
       at = (change: Partial<typeof REST>) => spreadOf(key, { ...REST, ...change })
@@ -95,11 +97,7 @@ test("every gun's ring opens from the hip, with a shot, and with a walk by its c
       // Never past the widest, which the hip's width may already be near.
       const room = row.widest - at({ raised })
       close(opened({ heat: heated(key, 0) }), Math.min(room, row.opens), `${key}'s shot`)
-      close(
-        opened({ speed: WALK_SPEED }),
-        Math.min(room, GUN_CLASSES[row.class].moving),
-        `${key}'s walk`,
-      )
+      close(opened({ speed: WALK_SPEED }), Math.min(room, walking[row.class]), `${key}'s walk`)
     }
   }
 })
