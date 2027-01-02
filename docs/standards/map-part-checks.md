@@ -30,7 +30,7 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
 - Every bridge's parapets hold on its deck's level and only there: `parapets.map-test.ts` reads
   every drivable bridge and mouth link of Lunigiana, Cesena and the L, and fails where a car on the
   deck or the link meets no wall and no road on the deck's level (within 2 m of its top) reaches
-  the parapet, where a car on a drivable road reaching it meets a parapet (a junction on the deck
+  the parapet with its carriageway as drawn, where a car on a drivable road reaching it meets a parapet (a junction on the deck
   closed, a road under it walled off by a parapet's wrong level), or where a wall with no level
   stands on the parapet over a road under or over the deck ([Collision walls](../map/walls.md)).
   The build (`parapets.ts`) opens and levels every parapet from the shipped roads and the terrain

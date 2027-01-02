@@ -24,7 +24,7 @@ a glob, and that name matches `*.test.ts`. They sit in `__tests__` beside the te
 `bridges.ts`, `lamp-checks.ts`, `tile-paint.ts`, `track-checks.ts`, `bakes.ts`, `decks.ts`,
 `parapets.ts`, `bore-walls.ts`, `under-decks.ts`, `overpass-checks.ts`, `ground-checks.ts`,
 `ground-slices.ts`, `ground-oracle.ts`, `ground-scenes.ts`, `vectors-near.ts`,
-`road-oracle.ts`, `shadow-turns.ts`, `joint-checks.ts`). A few name the failures Sarzana's part
+`road-oracle.ts`, `shadow-turns.ts`, `joint-checks.ts`, `carriageway-depth.ts`). A few name the failures Sarzana's part
 left after three rounds of fixes, which the user chose to list as known limits (issue #20,
 [Sarzana's part keeps the failures three rounds of fixes left, listed](../map/limits-accepted.md#sarzanas-part-keeps-the-failures-three-rounds-of-fixes-left-listed)), each by its OSM ids: the check fails on any other
 failure and on a listed one that passes, so a fix drops it from the list. They are, in
