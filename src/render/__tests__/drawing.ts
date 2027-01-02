@@ -19,7 +19,7 @@ import {
   Trains,
   Vehicles,
 } from "../index.ts"
-import { SeeThrough } from "../sightline.ts"
+import { SeeThrough } from "../see-through-host.ts"
 import { SkyHost } from "../sky/host.ts"
 
 /**

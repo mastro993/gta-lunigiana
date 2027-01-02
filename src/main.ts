@@ -60,7 +60,7 @@ import {
   Vehicles,
 } from "./render/index.ts"
 import { PixelView, viewAxes, viewHeightFor, WIDEST_VIEW } from "./render/pipeline.ts"
-import { SeeThrough } from "./render/sightline.ts"
+import { SeeThrough } from "./render/see-through-host.ts"
 import { DETAIL_UNIFORMS } from "./render/sky/detail.ts"
 import { SkyHost } from "./render/sky/host.ts"
 import { SKY_UNIFORMS } from "./render/sky/uniforms.ts"
@@ -223,13 +223,14 @@ const effects = makeEffects(scene, { reduced: () => reduceMotion.matches, yaw: (
 const blobs = new Blobs(scene, { people, animals, vehicles })
 // The shadows the actors cast in the lamps' and the headlights' light, once the sky host has placed the lights.
 const actorShadows = new ActorShadows({ people, animals, vehicles, trains })
-// The circle that opens round the player while the world hides them, sized by the view's height.
+// What keeps the player in sight: the see-through cut while the world hides them, and the cut earth while they are in a tunnel.
 const cut = new SeeThrough(
   view,
   () => reduceMotion.matches,
   () => skyHost.season,
   () => world.down,
 )
+scene.add(cut.underground.earth)
 // The recorded gunshots, in a game with guns only: the production build holds none of their files.
 const gunTakes = GUNPLAY ? (await import("./audio/samples/takes.ts")).GUN_TAKES : {}
 // The speaker starts its AudioContext on the first key, click or tap from here on: pressed while loading, or the one that dismisses the title card.

@@ -32,8 +32,9 @@ import {
 import { yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
 import { PAVED_MARK } from "../reflections.ts"
-import { CUT_GLSL, CUT_UNIFORMS } from "../see-through.ts"
-import { THROAT_GLSL, THROAT_UNIFORMS } from "../throats.ts"
+import { CUT_UNIFORMS } from "../see-through.ts"
+import { THROAT_UNIFORMS } from "../throats.ts"
+import { SECTION_UNIFORMS } from "../underground/section.ts"
 import { SHADE_BEAM, SHADE_PARS, SHADE_UNIFORMS } from "./actor-shade.ts"
 import { BORDER } from "./border.ts"
 import {
@@ -72,7 +73,16 @@ import {
   shineDefines,
 } from "./shine.ts"
 import { SHOVE_UNIFORMS } from "./shoves.ts"
+import {
+  CUT_ALPHA,
+  CUT_BASE,
+  CUT_FRAGMENT,
+  CUT_FRAGMENT_PARS,
+  CUT_VERTEX,
+  CUT_VERTEX_PARS,
+} from "./surface-cut.ts"
 import { applySway, SWAY_PARS, TREE_SWAY } from "./sway.ts"
+import { TRUNK_GLSL } from "./trunk.ts"
 import { glslFloat as num, SKY_UNIFORMS } from "./uniforms.ts"
 import {
   applyWater,
@@ -95,8 +105,8 @@ export type Variant = (typeof VARIANTS)[number]
  * which takes puddles as a road does (`LITTER`), roads half cleared of snow with puddles (`ROAD`), crowns that bend, hold snow on
  * their sides and wear the season (`TREE`), rain rings (`WATER`), the windows' reveals and glass
  * (`WINDOWS`, `render/sky/windows`), and how
- * the see-through cut takes it (`render/see-through`): buildings and trees above the player's feet
- * (`CUT_ABOVE`), the ground above their feet on screen (`CUT_GROUND`); and the terrain not drawn
+ * the see-through cut takes it (`render/see-through`): houses and trees whole, above the player's feet
+ * (`CUT_ABOVE`), the ground round them on screen (`CUT_GROUND`); and the terrain not drawn
  * inside the tunnel portals' throats, so their open mouths show their floor (`CLIP_THROATS`,
  * `render/throats`; the ground cover, drawn as the terrain, too). Every variant takes cloud
  * shadows and hill shade; actors (people, vehicles, tyre marks, smoke) take no other weather: a person crossing the
@@ -213,26 +223,8 @@ float weatherClouds(vec2 p) {
 }
 `
 
-/**
- * How a tree's instance matrix carries its trunk's length t (crown heights under the crown's base,
- * `DEPTH` in render/tree-models at most) to the shader, which cuts the shared model's trunk there
- * (`TRUNK_GLSL`): its z axis is (1 − TRUNK_CODE · t) times its x axis long, at most 0.4% narrower,
- * which no one sees. A snag's axes are equal, and its model is cut nowhere. Left at `DEPTH`, a tall
- * tree's trunk ran up to 90 m into the ground, and the see-through cut showed it in the hole under
- * a hill as a pole.
- */
-export const TRUNK_CODE = 1e-3
-/** GLSL after `begin_vertex` for an instanced tree, drawn or in its shadow: its trunk cut at its own length (`TRUNK_CODE`). */
-export const TRUNK_GLSL = /* glsl */ `
-#ifdef USE_INSTANCING
-{
-  float trunk = (1.0 - length(instanceMatrix[2].xyz) / length(instanceMatrix[0].xyz)) / ${TRUNK_CODE};
-  if (trunk > 0.01) transformed.y = max(transformed.y, -trunk);
-}
-#endif
-`
-
 const VERTEX_PARS = /* glsl */ `
+${CUT_VERTEX_PARS}
 #ifdef WEATHER_GROUND
 ${DETAIL_VERTEX_PARS}
 #endif
@@ -293,6 +285,7 @@ const VERTEX_WORLD = /* glsl */ `
     weatherAt = instanceMatrix * weatherAt;
   #endif
   vWeatherWorld = (modelMatrix * weatherAt).xyz;
+${CUT_VERTEX}
 }
 `
 
@@ -332,12 +325,7 @@ varying float vPaved;
 #define PAVED groundPaved
 ${BORDER.fragmentPars}
 #endif
-#if defined( CUT_ABOVE ) || defined( CUT_GROUND )
-${CUT_GLSL}
-#endif
-#ifdef CLIP_THROATS
-${THROAT_GLSL}
-#endif
+${CUT_FRAGMENT_PARS}
 ${LAMP_PARS}
 ${PAST_WALLS}
 ${SHADE_PARS}
@@ -367,6 +355,9 @@ float pavingMirror = 0.0;
 ${TREE_BLOSSOM}
 #ifdef WEATHER_GROUND
 ${BORDER.fragment}
+#ifdef WEATHER_WINDOWS
+  diffuseColor.rgb = linedBySection(diffuseColor.rgb, vWeatherWorld);
+#endif
 ${DETAIL_FRAGMENT}
 #ifdef WEATHER_BURNS
 ${BURNS_GROUND}
@@ -383,11 +374,13 @@ ${BURNS_GROUND}
     float north = 0.0;
   #endif
   float above = vWeatherWorld.y + weatherSnowEdge(weatherMap) + uSnowAspect * north - uSnowLineY;
-  float cover = smoothstep(-WEATHER_FEATHER, WEATHER_FEATHER, above);
+  // No snow lies and no rain falls under the hill.
+  float open = 1.0 - underSection(vWeatherWorld);
+  float cover = open * smoothstep(-WEATHER_FEATHER, WEATHER_FEATHER, above);
   float thaw = clamp((uMelt.x + uMelt.y * (vWeatherWorld.y - uSnowLineY)) / WEATHER_MELT_FULL, 0.0, 1.0);
   // A face too steep for the snow to settle on takes the wet where it shows bare, as the sim's groundAt has it.
   float rock = smoothstep(${num(ROCK_NORMAL_Y)}, ${num(SNOW_SETTLES)}, weatherNormal.y);
-  float wet = max(uWet, thaw * clamp(1.0 + above / WEATHER_MELT, 0.0, 1.0)) * (1.0 - cover * rock);
+  float wet = open * max(uWet, thaw * clamp(1.0 + above / WEATHER_MELT, 0.0, 1.0)) * (1.0 - cover * rock);
   float settles = rock;
   #ifdef WEATHER_ROAD
     settles *= ${num(ROAD_SNOW)};
@@ -416,17 +409,9 @@ ${WATER_FRAGMENT}
 #endif
 float weatherSun = 1.0 - uCloudShade * smoothstep(uCloudCut - WEATHER_CLOUD_SOFT, uCloudCut + WEATHER_CLOUD_SOFT, weatherClouds(weatherMap - uCloudOffset));
 if (inHillShade(weatherMap, vWeatherWorld.y)) weatherSun = 0.0;
+weatherSun *= 1.0 - underSection(vWeatherWorld);
+${CUT_BASE}
 ${SHINE_FRAGMENT}
-`
-
-/** Drops a fragment the see-through cut takes (`render/see-through`): view-space position from three's Lambert varying; and the terrain's inside a throat (`render/throats`). */
-const CUT_FRAGMENT = /* glsl */ `
-#if defined( CUT_ABOVE ) || defined( CUT_GROUND )
-  if (cutAway(-vViewPosition, vWeatherWorld.y)) discard;
-#endif
-#ifdef CLIP_THROATS
-  if (inThroat(vWeatherWorld)) discard;
-#endif
 `
 
 /** The r186 directional-light anchor in `lights_fragment_begin` (the pre-r151 form with `geometry` no longer matches). */
@@ -466,6 +451,7 @@ export const patchShader = (
     shader.uniforms,
     SKY_UNIFORMS,
     CUT_UNIFORMS,
+    SECTION_UNIFORMS,
     SEASON_UNIFORMS,
     BURNS_UNIFORMS,
     SHOVE_UNIFORMS,
@@ -524,7 +510,7 @@ export const patchShader = (
   fragment = replaceOnce(
     fragment,
     "#include <opaque_fragment>",
-    `#include <opaque_fragment>\n#ifdef WEATHER_WATER\n${WATER_ALPHA}\n#endif\n#ifdef PAVED\n${PAVED_ALPHA}\n#endif\n#if defined(WEATHER_ACTOR) && defined(OPAQUE)\ngl_FragColor.a = ${ACTOR_ALPHA.toFixed(1)};\n#endif`,
+    `#include <opaque_fragment>\n#ifdef WEATHER_WATER\n${WATER_ALPHA}\n#endif\n#ifdef PAVED\n${PAVED_ALPHA}\n#endif\n#if defined(WEATHER_ACTOR) && defined(OPAQUE)\ngl_FragColor.a = ${ACTOR_ALPHA.toFixed(1)};\n#endif\n${CUT_ALPHA}`,
   )
   shader.vertexShader = vertex
   shader.fragmentShader = fragment

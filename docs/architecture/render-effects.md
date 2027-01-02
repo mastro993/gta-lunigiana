@@ -241,7 +241,7 @@
       and each chimney's are up to 25% stronger or weaker, by its house's id. At 4 m/s of wind it
       rises for half as long and at 6 m/s it lives half as long (`inWind`), so a storm's plume lies
       flat and short. The puffs are `marbleWhite` at opacity 0.3 in the smoke's program
-      (`puffMaterial`). As the leaves, they stay in the see-through circle over the player, and in
+      (`puffMaterial`). As the leaves, they stay over the player whom a ghost shows, and in
       heavy snowfall they are hard to see.
     - Cost of the leaves and the fireflies (2026-12-20, headless Chrome 159 with ANGLE Metal on an
       M4 Pro). Gathering the trees (`leafTrees`) takes 0.05 ms on average walking through the chestnut wood at (-1300, 8700),

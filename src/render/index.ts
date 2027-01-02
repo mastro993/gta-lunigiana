@@ -60,8 +60,6 @@ import {
   Vehicle,
   Weather,
 } from "../sim/index.ts"
-import { TRAINS } from "../sim/rail/models.ts"
-import { VEHICLES } from "../sim/vehicles.ts"
 import { drynessOf, FLOW, specificDischarge } from "../sim/water/flow.ts"
 import { waterUnder } from "../sim/water/rivers.ts"
 import { vehicleBody, vehicleNode } from "./actors.ts"
@@ -74,7 +72,8 @@ import { yOf } from "./ground.ts"
 import { armedWith, slungOn } from "./gun-in-hand.ts"
 import { PersonNode } from "./people.ts"
 import { Animals, People, Vehicles } from "./registries.ts"
-import type { SeeThrough } from "./sightline.ts"
+import type { SeeThrough } from "./see-through-host.ts"
+import { shownPerson, shownTrain, shownVehicle } from "./shown.ts"
 import type { SkyHost } from "./sky/host.ts"
 import { beamOf, PlaceTrains, SyncTrains, Trains } from "./train.ts"
 import { blinkLit, brakeLampOf, signalOf, vehicleBeam } from "./vehicle-lamps.ts"
@@ -506,14 +505,9 @@ const DrawSky = Game.System(
   },
 )
 
-/** How tall a lying person is drawn for the see-through cut's sight lines, m. */
-const LYING = 0.5
-
 /**
- * Hands the see-through cut the player as drawn this frame: on foot their figure (standing on its
- * feet, or lying), driving their car (its ground `cg` under the node, its spec's height) or their
- * train (its leading cab at the driver's place, on the rail head, its spec's height), or shuts it
- * when there is no player. After the placing systems, so it follows the nodes where they stand.
+ * Hands the see-through cut the player as drawn this frame (render/shown): on foot their figure,
+ * driving their car or their train; or shuts it when there is no player. After the placing systems, so it follows the nodes where they stand.
  */
 const FollowPlayer = Game.System(
   "Lunigiana/FollowPlayer",
@@ -537,11 +531,7 @@ const FollowPlayer = Game.System(
     const driving = me?.data.driving.value()
     const train =
       driving === undefined ? undefined : services.trains.get(Game.Entity.id(driving.vehicle))
-    if (train !== undefined) {
-      const { model } = train,
-        cab = train.behindNose(TRAINS[model].door)
-      return services.cut.follow(cab.x, cab.z, -cab.y, TRAINS[model].height, now)
-    }
+    if (train !== undefined) return services.cut.follow(shownTrain(train), now)
     const node =
       driving === undefined
         ? me === undefined
@@ -549,13 +539,7 @@ const FollowPlayer = Game.System(
           : services.people.get(me.entity.id)
         : services.vehicles.get(Game.Entity.id(driving.vehicle))
     if (node === undefined) return services.cut.shut()
-    const at = node.position
-    if (node instanceof PersonNode)
-      services.cut.follow(at.x, at.y, at.z, node.lying ? LYING : node.height, now)
-    else {
-      const spec = VEHICLES[node.model]
-      services.cut.follow(at.x, at.y - spec.cg, at.z, spec.height, now)
-    }
+    services.cut.follow(node instanceof PersonNode ? shownPerson(node) : shownVehicle(node), now)
   },
 )
 

@@ -175,7 +175,7 @@ const standOf = (mouth: MouthEntry): Standing | undefined => {
 }
 
 /** Each railway tunnel's mouth inside the play area: its line (index in `MAP.rail`) and end, its vertex, and the heading out of the hill. */
-export const railMouths = () =>
+const railMouths = () =>
   mouthsOf(
     MAP.rail,
     (rail) => rail.tunnel === true,

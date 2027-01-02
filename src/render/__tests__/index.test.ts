@@ -79,8 +79,8 @@ import { type makeEffects, makeRegistries, placeVehicle, render } from "../index
 import { PALETTE } from "../palette.ts"
 import { PersonNode } from "../people.ts"
 import { PERSON_FRAMES } from "../person-figure.ts"
+import type { SeeThrough } from "../see-through-host.ts"
 import { CUT_UNIFORMS } from "../see-through.ts"
-import type { SeeThrough } from "../sightline.ts"
 import { signalLampMaterials, vehicleLampMaterials } from "../sky/glow.ts"
 import type { SkyHost } from "../sky/host.ts"
 import type { LitCar } from "../sky/night-lights.ts"
@@ -94,9 +94,9 @@ import { type Underpass, underpassesAround, walkEdgeOf } from "./underpasses.ts"
 const feetOf = (cut: SeeThrough): Array<number> => {
   const feet: Array<number> = [],
     follow = cut.follow.bind(cut)
-  cut.follow = (x, y, z, height, now) => {
-    feet.push(y)
-    follow(x, y, z, height, now)
+  cut.follow = (player, now) => {
+    feet.push(player.feet)
+    follow(player, now)
   }
   return feet
 }

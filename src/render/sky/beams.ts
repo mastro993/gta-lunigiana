@@ -41,6 +41,7 @@ import {
 import type { Conditions } from "../../sim/sky/local.ts"
 import { DRAW_ORDER } from "../order.ts"
 import { PALETTE } from "../palette.ts"
+import { SECTION_GLSL, SECTION_UNIFORMS } from "../underground/section.ts"
 import { lightOf } from "./lamp-field.ts"
 import { MOST_LAMPS } from "./lamp-light.ts"
 import type { StreetLamp } from "./lamp-places.ts"
@@ -95,6 +96,7 @@ const VERTEX = /* glsl */ `
   varying vec3 vColor;
   varying float vAlong;
   varying float vFacing;
+  varying vec3 vAt;
   void main() {
     mat4 m = modelMatrix * instanceMatrix;
     // A rotation times a scale: the normal's inverse transpose scales each column by 1 / its length².
@@ -103,7 +105,8 @@ const VERTEX = /* glsl */ `
     vFacing = abs(normalize(mat3(viewMatrix) * n).z);
     vAlong = position.y;
     vColor = instanceColor;
-    gl_Position = projectionMatrix * viewMatrix * m * vec4(position, 1.0);
+    vAt = (m * vec4(position, 1.0)).xyz;
+    gl_Position = projectionMatrix * viewMatrix * vec4(vAt, 1.0);
   }`
 
 const FRAGMENT = /* glsl */ `
@@ -111,7 +114,10 @@ const FRAGMENT = /* glsl */ `
   varying vec3 vColor;
   varying float vAlong;
   varying float vFacing;
+  varying vec3 vAt;
+  ${SECTION_GLSL}
   void main() {
+    if (overSection(vAt)) discard;
     float fade = 1.0 - vAlong;
     gl_FragColor = vec4(vColor * (fade * vFacing / uExposure), 1.0);
   }`
@@ -135,7 +141,7 @@ export class LampBeams {
 
   constructor() {
     const material = new ShaderMaterial({
-      uniforms: { uExposure: SKY_UNIFORMS.uExposure },
+      uniforms: { uExposure: SKY_UNIFORMS.uExposure, ...SECTION_UNIFORMS },
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
       blending: CustomBlending,

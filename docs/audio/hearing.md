@@ -250,11 +250,11 @@ Measured road tunnels ring longer, 5.5–5.7 s at 500 Hz–1 kHz in the 2.3 km S
 30–600 m long, open at both ends and partly bare rock, so 2.5 s is a starting value (`REVERBS` in
 `mixer.ts`, TUNED). A fully wet send returns 12 dB under the dry sound, as the street's does.
 
-How far into a bore the ears are is how far its nearer mouth lies along the bore's line where they
-stand (`boreDepth` in `overhead.ts`, the march the see-through cut follows a bore with, `boreAhead`,
-which projects each end it reaches onto that line), from the level of the feet (`boreAt`: a bore
-within 2 m of it, `ONE_LEVEL`), so the hill over a tunnel is no bore. Round a sharp bend that
-projection jumps ([Limits](limits.md)). Over the first 10 m in (`SHELTER.mouth`) the bore's
+How far into a bore the ears are is how far its nearer mouth lies along the bore's line from the
+point of it beside them (`boreDepth` in `overhead.ts`, by `toMouth`, the march the
+[earth section](../architecture/render-underground.md) follows a tunnel with), on the level of the feet
+(`boreAt`: a bore within 2 m of it, `ONE_LEVEL`), so the hill over a tunnel is no bore. Round a sharp
+bend that point jumps ([Limits](limits.md)). Over the first 10 m in (`SHELTER.mouth`) the bore's
 reverb takes over from the street's (the speaker's `bore`, a crossfade of the two convolvers'
 inputs, so the one not ringing idles), and the ears count as fully enclosed: every source's send is
 the street formula's at street 1, so a horn 10 m off in the bore returns 4 dB under its dry sound,

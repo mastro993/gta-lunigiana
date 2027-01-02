@@ -102,7 +102,7 @@ this WebGL page, so drive headless Chrome over CDP:
    `teleport(x, y, angle)` (below), `gun(name)` (any gun into a slot of its size, [Carrying guns](../gameplay/guns.md#carrying-guns)), `handling()` (the handling knobs in force), `audio` (`level()`
    gives the output in dBFS), `sky`, `skyLook()`, `trains()`, `traffic()` (each traffic vehicle's
    `model`, `x` and `y`: `TrafficView`) and `cut` (the see-through cut: `open`,
-   and `follow`, which the render schedule calls with the player each frame; wrap it to pin the cut
+   its earth section `underground`, and `follow`, which the render schedule calls with the player each frame; wrap it to pin the cut
    to a spot you shoot).
    Load `?seed=N`, wait for `gta`, then press a key to dismiss the title card.
    - `gta.teleport(x, y, angle)` puts the player at (x east, y north) facing `angle` (radians from

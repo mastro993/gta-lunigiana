@@ -13,7 +13,8 @@
 import { Color, ShaderMaterial, Vector4 } from "three"
 
 import { PALETTE } from "../palette.ts"
-import { CUT_GLSL, CUT_UNIFORMS } from "../see-through.ts"
+import { CUT_GLSL, CUT_UNIFORMS, HOUSE_GLSL } from "../see-through.ts"
+import { SECTION_GLSL, SECTION_UNIFORMS } from "../underground/section.ts"
 import { SKY_UNIFORMS } from "./uniforms.ts"
 
 /** Lit colour gain of a glow pane at full `uLamps` (vertex colour × this, on screen): bright enough to keep its hue through the night grade. */
@@ -47,12 +48,14 @@ const LAMP_VERTEX = /* glsl */ `
   varying vec3 vLit;
   varying float vShine;
   varying float vPaint;
+  varying vec3 vWorld;
   void main() {
     vLit = color;
     vec4 role = vec4(equal(vec4(lamp), vec4(0.0, 1.0, 2.0, 3.0)));
     vShine = max(uLamps * dot(uNight, role), dot(uDay, role));
     vPaint = dot(uPaint, role);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+    gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
   }
 `
 
@@ -67,6 +70,7 @@ export const glowMaterial = new ShaderMaterial({
     uExposure: SKY_UNIFORMS.uExposure,
     uGlass: { value: new Color(PALETTE.windowGlass) },
     ...CUT_UNIFORMS,
+    ...SECTION_UNIFORMS,
   },
   vertexColors: true,
   // The panes lie on the walls: the see-through cut takes them with the walls (`render/see-through`).
@@ -74,28 +78,37 @@ export const glowMaterial = new ShaderMaterial({
   vertexShader: /* glsl */ `
     varying vec3 vLit;
     varying vec3 vAt;
-    varying float vY;
+    varying vec3 vWorld;
+    attribute vec2 owner;
+    ${HOUSE_GLSL}
+    varying vec2 vOwn;
     void main() {
+      vOwn = houseTaken(owner);
       vLit = color;
       vec4 world = modelMatrix * vec4(position, 1.0);
       vec4 at = viewMatrix * world;
       vAt = at.xyz;
-      vY = world.y;
+      vWorld = world.xyz;
       gl_Position = projectionMatrix * at;
     }
   `,
   fragmentShader: /* glsl */ `
     ${CUT_GLSL}
+    ${SECTION_GLSL}
     varying vec3 vAt;
-    varying float vY;
+    varying vec3 vWorld;
+    varying vec2 vOwn;
     uniform float uLamps;
     uniform float uAmbient;
     uniform float uExposure;
     uniform vec3 uGlass;
     varying vec3 vLit;
     void main() {
-      if (uLamps < ${GLOW_FROM.toFixed(2)} || cutAway(vAt, vY)) discard;
-      gl_FragColor = vec4(uGlass * uAmbient + vLit * (uLamps * ${GLOW_GAIN.toFixed(2)} / uExposure), 1.0);
+      if (uLamps < ${GLOW_FROM.toFixed(2)}) discard;
+      if (sectionTakes(vWorld, vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z))) discard;
+      float taken = cutTaken(vAt, vWorld.y, vOwn);
+      if (cutSkips(taken)) discard;
+      gl_FragColor = vec4(uGlass * uAmbient + vLit * (uLamps * ${GLOW_GAIN.toFixed(2)} / uExposure), uCutGhosts ? taken : 1.0);
     }
   `,
 })
@@ -110,7 +123,11 @@ const LAMP_FRAGMENT = /* glsl */ `
   varying vec3 vLit;
   varying float vShine;
   varying float vPaint;
+  varying vec3 vWorld;
+  ${SECTION_GLSL}
   void main() {
+    // A car's on the hill goes with its body.
+    if (overSection(vWorld)) discard;
     if (uPane > 0.5 && uLamps < ${GLOW_FROM.toFixed(2)}) discard;
     gl_FragColor = vec4(vLit * (uAmbient * vPaint + vShine * ${LAMP_GAIN.toFixed(2)} / uExposure), 1.0);
   }
@@ -126,6 +143,7 @@ const lampMaterial = (night: Gains, day: Gains, paint: Gains, pane = 0): ShaderM
       uDay: { value: new Vector4(...day) },
       uPaint: { value: new Vector4(...paint) },
       uPane: { value: pane },
+      ...SECTION_UNIFORMS,
     },
     vertexColors: true,
     vertexShader: LAMP_VERTEX,

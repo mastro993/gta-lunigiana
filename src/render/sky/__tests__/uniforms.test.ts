@@ -37,8 +37,13 @@ test("the glow and lamp materials hold the shared uniform cells themselves, so o
   }
   assert.match(
     glowMaterial.fragmentShader,
-    /if \(uLamps < [0-9.]+ \|\| cutAway\(vAt, vY\)\) discard;/,
-    "panes are not drawn by day (the settled daytime look keeps its shutters), nor where the see-through cut takes their wall",
+    /if \(uLamps < [0-9.]+\) discard;/,
+    "panes are not drawn by day (the settled daytime look keeps its shutters)",
+  )
+  assert.match(
+    glowMaterial.fragmentShader,
+    /if \(cutSkips\(taken\)\) discard;/,
+    "a ghost's wall takes its panes along",
   )
   assert.equal(glowMaterial.uniforms["uCutRadius"], CUT_UNIFORMS.uCutRadius, "the cut's very cell")
   assert.ok("CUT_ABOVE" in glowMaterial.defines, "cut with the walls they lie on")

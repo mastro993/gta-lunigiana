@@ -1,14 +1,15 @@
 # Rendering: see-through cut
 
-While the world hides the player, a circle round them on screen opens and the world inside it that
-stands between them and the camera is not drawn, so the player and the ground they are heading for
-show behind houses, trees and hills. In a road tunnel, and heading into one, it opens over the bore
-whether or not they are hidden, and shows its road inside the hill.
+What hides the player from the camera turns to a ghost of itself: the player and the ground they are
+heading for show through it, and its shape, its outline and a quarter of its colour stay, a house's
+over a solid base of concrete, so the place still reads. Whole obstacles fade so in GTA: Chinatown
+Wars and Stardew Valley (the user's choice, 2027-01-02, over the hard-edged circle the cut was
+before). In a tunnel the hill goes another way: [the earth section](render-underground.md).
 
 ## When
 
-**When** (`SeeThrough` in `src/render/sightline.ts`): each frame two sight lines run from the player
-toward the camera (along its back axis, 30° up), one 0.4 m over their feet and one 0.1 m under their
+**When** (`SeeThrough` in `src/render/see-through-host.ts`, the lines themselves in
+`src/render/sightline.ts`): each frame two sight lines run from the player toward the camera (along its back axis, 30° up), one 0.4 m over their feet and one 0.1 m under their
 top (`sight`). Every 2 m up to 500 m along each they look for terrain over the line, and where they
 first meet it (past the tiles in memory on the coarse grid, `farTerrainY`); then every 0.75 m up to
 100 m (50 m up) for a building (inside its walls, under its ridge or its parapet's top: `topOf` in
@@ -28,10 +29,14 @@ ground, are looked up once a line, the trees with `CROWN_REACH`, 13.5 m, to spar
 widened and leaning its most. Each is then tested only at the line's steps near it (`hiddenNear`), a
 crown placed once for all of them. The lookups read the tiles under the buildings' 64 m cells,
 within 151 m of the player along either axis, inside the `STEP_REACH` the host keeps in memory.
-Either line blocked holds the cut open; it opens over 0.2 s, stays 0.4 s after the player was last
-hidden (it does not flicker at a wall's edge) and shuts over 0.2 s. Under `prefers-reduced-motion`
-it opens and shuts at once. When sim time goes back (a state the devtools replay restores), it
-forgets when the player was last hidden, so the cut is not held open until the clock catches up. A
+Either line blocked turns what blocks it to a ghost over 0.2 s; it stays one 0.4 s after it last hid
+the player (it does not flicker at a wall's edge) and comes back over 0.2 s. While they are hidden,
+the houses are looked for from the middle of the body and from half its reach either side of it
+(`housesOn`; 0.6 m on foot, a quarter of a car's length), so the next house of a row goes before it
+hides them. In a tunnel nothing is looked for: the [earth section](render-underground.md) shows them.
+Under `prefers-reduced-motion`
+it goes and comes back at once. When sim time goes back (a state the devtools replay restores), it
+forgets when the player was last hidden, so nothing is held gone until the clock catches up. A
 sight line that nothing blocks costs 0.016–0.025 ms at the median, two a frame, and one a house or a
 crown blocks 0.011–0.023 ms; looking the buildings and the trees up afresh at each step, placing
 each crown at each, and reading the terrain all along the far march, they cost 0.19–0.30 ms and
@@ -40,91 +45,75 @@ Aulla, 7 rounds in turn). Baldur's Gate 3 traces from its characters toward the 
 
 ## What
 
-**What** (`src/render/see-through.ts`): a circle whose radius is a fifth of the view's height on
-screen (6.75 m on foot, 9 m in a car, 10.8 m above 16 m/s, in any window: 40 % of the view's height
-across) round the middle of the
-player's body. Inside it, a fragment
-nearer the camera than that middle is dropped (`discard`, before it is shaded) when it is:
-- a building, city wall, bridge, platform, lamp, tree or lit pane (`CUT_ABOVE`) more than 0.4 m over
-  the player's feet: walls stand as stubs round the ground, as in The Sims' cutaway, and the trunks
-  as stumps;
-- the terrain, a road or a river (`CUT_GROUND`) more than `uCutGround` m nearer: 2 m (the
+**What** (`src/render/see-through.ts`) goes, as `cutTaken` tells each fragment how far, 0 to 1:
+- a house whole, with its panes, its annexes and its ruin, down to [its base](#the-base). Each vertex of
+  a building carries its owner (the building's map id: `ownerOf` in `src/render/buildings/piece.ts`)
+  and the ground under it (`owner`), and the houses that hide the player stand in 12 uniform cells
+  (`uCutHouses`), the last seen first;
+- a tree whole but the lowest 0.5 m of its trunk, when its crown or its trunk covers the player's middle on the screen, or comes within
+  0.6 to 1.8 m of it, and its foot or its crown lies nearer
+  the camera (`treeTaken`, on its instance matrix): by the foot alone, a crown over a player beside its
+  trunk stayed solid at 5 to 6% of the spots round the spawn that trees hide;
+- what belongs to no house (a city wall, a bridge, a lamp, a platform) nearer the camera than the
+  player's middle, over 0.5 m above their feet, round them on the screen: all of it within 0.45 of a
+  radius, none past the radius, 0.3 of the view's height (10 m on foot, 13.5 m in a car, 16 m above
+  16 m/s);
+- the terrain, a road or a river round them in the same way, more than `uCutGround` m nearer: 2 m (the
   march's step) short of where a sight line first meets the terrain, measured along the view from
-  the body's middle, and at least 1 m; while no terrain hides the player, none is cut. A hill
-  that hides the player goes in a full circle, however far off and high it stands, while the
-  ground between them and the hill stays. The last value holds while the cut shuts. An earlier
-  rule cut only the ground above the player's feet on screen, which left a half disc under a
-  mountain. With the clear colour painted magenta, a path at a cliff's foot (the terrain 1–3 m
-  off) and a mountain road under a ridge 135 m off showed no hole.
+  the body's middle, and at least 1 m; while no terrain hides the player, none goes. The last value
+  holds while the ground comes back.
 
-## Tunnels
+People, animals, vehicles, the marks and the blood never go.
 
-**Tunnels** (`boreAhead` in `src/render/bore-ahead.ts`, the user's choice of 2026-12-21): in a
-road tunnel's bore, and heading into one whose mouth lies up to 4 radii ahead (27–43 m, two to
-three seconds at each zoom's speeds) on the ground the player goes on, the cut opens whether or
-not the world hides them. Out of the bore, while the world hides them (or did within 0.4 s), the
-hidden player comes first: the circle stands round them and cuts the ground by depth as anywhere,
-and the bore's rule below takes what falls within it. The heading is the way they moved since the last frame while they move
-at 1 m/s or more, kept while they stand and forgotten after a jump of over 25 m; with none, only
-the bore they stand in counts. The ground model's `boreAt` says where a point lies in a bore
-(inside its walls, short of its mouths, on the level nearest the one asked within `ONE_LEVEL`):
-its floor, its grade and its line's way. The look ahead reads it every 1 m, each step on the level
-of the ground there (`groundZ`), as the SR445's east approach climbs 3–4 m to its mouth over its
-last 20–30 m. From where the player's way meets the bore, its line is followed both ways every 0.5
-m, each step along the way the line runs there, to its mouths or 2.5 radii past where the circle
-reaches. Each step goes on from the last one's point, brought back onto the line only sideways:
-snapped to the line's nearest point, a step just past a joint fell back on the joint, which the
-last segment's round end holds, so the march stuck there and the stretch ran on past the mouth of
-a bent bore. The circle stands half a radius past the player, or past the mouth ahead, along their
-heading, short of the far mouth. A shut cut opens where it stands; open, its offset from the player slides there as one vector at 25 m/s,
-so a heading turned about (a car bouncing off a wall, the player getting out) swings it across
-rather than flipping it; back onto a hidden player it slides within 0.2 s. Sliding from the player
-as it opened, it reached the mouth 0.75 s into the 2.2 s a car at 70 km/h has before going in. Inside it, every cut material's
-fragment more than 0.4 m over the floor's plane (`uCutFloor`: its height and grade where the
-circle stands) between the mouths along the bore's way (`uCutAlong`) is dropped, near or far: the
-hill, the throats' lining, the portal at the near mouth and the walls above their stubs go, while
-the road, the cars on it, the approaches outside the mouths and whatever stands past the far one
-stay, and the ground's depth rule is off. Followed along the bore, not along the heading, the
-stretch keeps its walls cut for a player heading across it or round its bend: marched along the
-heading it ended at the wall, which then stood as a black band at the circle's edge after a car
-spun at the SR445's east mouth. `boreAhead` costs 8–18 µs a frame (Node, 2026-12-21: off every
-tunnel at the spawn, 20 m short of the SR445's east mouth and 20 m inside).
+### The base
 
-## Rock
+A ghost keeps its lowest 0.5 m (`BASE`) solid, as the earth section keeps a tunnel's walls: without
+it a house left bare ground, and nothing said where it stood. A house's turns to dark concrete as the
+house goes (`CUT_BASE` in `src/render/sky/surface-cut.ts`; the user's choice, 2027-01-02, over a flat
+slab in the walls' colour): gravel and cracks in the earth section's own grain
+(`src/render/underground/grain.ts`), a joint between two pours every 4 m, no snow or rain on it, and
+the sky's light alone, since the house's shadow cut it in two.
 
-Where the cut leaves nothing drawn, inside a hill, the post pass shifts the clear colour to the
-hill's rock (`CUT_ROCK_GLSL`: `stoneDark` less `forestDark`, lit like the ground as the clear colour
-is, `uCutRock`), so the smoke and the beams blended over it stay, and lays the atmosphere over it at
-the depth of the circle's centre, so the haze of the far plane does not turn it to the sky. Before,
-the clear colour's dark forest showed round the road in a bore, and under a hill wherever the cut
-took the ground and nothing lay behind it (a train in a rail tunnel).
+The walls are cut at that height over the ground along them, so the base climbs a slope with its
+house. Its top closes it over the whole footprint (`drawBase` in `src/render/buildings/base.ts`): a
+triangle is split wherever the ground stands over 0.25 m above the line between its corners, as the
+ground showed through houses on steep slopes, down to 1 m², as a terrace's step under a house never
+evens out. The walls and the roof hide it while the house is whole, so it is always drawn, 4 to 9% of
+the buildings' triangles round Equi, Aulla, Sarzana and Monzone; a hay barn open to its yard has none,
+as its floor is in sight.
 
 ## Look
 
-The edge is hard, and the outline pass (which darkens a texel whose neighbour lies over 1 m deeper)
-draws it as a crisp ring; a dithered edge would have left outline specks. The shadow pass draws the
-whole world, so the cut moves no shadow. People, animals, vehicles, the marks and the blood are
-never cut. The x-ray silhouette still shows where the cut leaves the player hidden.
+**Two passes.** A frame with a ghost in it is drawn twice (`PixelView.render`, while `uCutOn`): the
+world without what goes (`cutSkips`), then only what goes, into a target of its own with its alpha how
+far it is gone (`drawGhosts`, `uCutGhosts`). The second pass draws the camera layer `GHOST_LAYER`
+alone, the chunks and the trees, under the same lights and the shadows the first has made; the shadow
+pass draws the whole world, so the cut moves no shadow. The post pass then lays the ghosts over the
+world (`GHOST_GLSL` in `src/render/ghosts.ts`), with their own outline: a quarter of a face is kept and
+half of an outline. Blended in the scene itself, a house's back walls and floors would show through
+its front; here only its nearest face does.
+- Over a house's own base (its alpha `BASE_ALPHA`) only 6% of the face is kept, as its roof tinted the
+  concrete red.
+- The player's own texels (an actor's, within their reach of their middle) stay clear of it.
+- A ghost is whole again where what lies behind it is 40 to 90 m farther than the player: a hole
+  through a mountain showed the sky's haze or the far side of the valley, and said nothing.
+
+Where a ghost still covers the player, or something the cut leaves does, the x-ray silhouette shows
+them. Its box is tested 1.5 m nearer the camera than it stands (`XRAY_NEARER` in
+`src/render/actors.ts`): without it the slope before the feet lit a bar of silhouette under them.
 
 ## Cost
 
-Every cut material reads the shared `CUT_UNIFORMS` cells (`uCutCentre`, `uCutFeet`, `uCutRadius`, 0
-while shut, `uCutGround`, `uCutFloor`, `uCutAlong`) and picks its rule by a `#define` fixed at
-compile time, so opening it recompiles nothing; the post pass reads the centre and the radius for
-the rock. The terrain left `solidMaterial` for its own `terrain` variant, one program more (19 at
-"Press any key"). Measured in headless Chrome (M4 Pro, 1280×720, dev server, seed 7, a fresh profile
-per run, walking behind the houses at the spawn with the cut open for 15 s), against `main`: "Press
-any key" at 806–850 ms (809–812 ms), JS heap after GC 103.8–104.2 MB (104.1–104.2 MB), 60 fps with
-no frame over 16.8 ms (the same).
+Every cut material reads the shared `CUT_UNIFORMS` cells and picks its rule by a `#define` fixed at
+compile time, so opening the cut recompiles nothing. With no ghost the frame is one pass, as it was.
+With one, on a desktop with a Radeon RX 9070 XT (headless Edge, 1920×1080, dev server, GPU timer, the median of 5
+rounds of 20 frames, each drawn with the cut and without it in turn, 2027-01-02): behind a house in Sarzana
+0.89 ms against 0.72, behind one in Aulla 1.04 against 0.80, under a hill 2.61 against 1.45; the draw
+calls take up to 0.4 ms more of the CPU.
 
 ## Limits
 
-The sight lines start at the body's middle, so a car whose rear alone is behind a wall keeps the cut
-shut (the x-ray shows the rear). Inside a cut house the floor is the terrain under it, and walls
-standing below the player's feet (a house downhill) stay whole. The ground cut is one depth for the
-whole circle, from the lines through the body: a hill off to one side of them, nearer than that
-depth, stays. A tunnel's floor is cut over as one plane, straight along the bore's way where the
-circle stands: round a bend, or where its grade changes, the road can lie a little over or under it.
-A rail tunnel has no bore in the ground model: in a train the player gets the cut of a hidden
-player, and the rock round them. Within the circle, past the map's edge or over a chunk not built
-yet, the rock shows where the forest would.
+A sight line starts at the body's middle, so a car whose rear alone is behind a wall keeps the house
+whole (the x-ray shows the rear). Inside a house the floor is the terrain under it. The ground goes by
+one depth for the whole round, from the lines through the body: a hill off to one side of them, nearer
+than that depth, stays.

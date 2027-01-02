@@ -12,6 +12,7 @@
 import { type Object3D, SpotLight } from "three"
 
 import { PALETTE } from "../palette.ts"
+import { GHOST_LAYER } from "../see-through.ts"
 import type { SkyFrame } from "./frame.ts"
 
 /** Headlight beams in the pool (slot 0: the player's car). */
@@ -135,6 +136,7 @@ export class NightLights {
         HEAD.penumbra,
         HEAD.decay,
       )
+      spot.layers.enable(GHOST_LAYER)
       scene.add(spot, spot.target)
       return spot
     })

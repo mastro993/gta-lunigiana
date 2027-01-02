@@ -1,6 +1,7 @@
 // Hand-made footprints and buildings the building tests share, and what a drawn building shows.
 import { type Building, heightAt, MAP } from "../../../sim/map/index.ts"
-import { emptySink, linear, type Triangles } from "../../geometry.ts"
+import { emptySink, linear, Triangles } from "../../geometry.ts"
+import { drawBase } from "../base.ts"
 import { drawDetails, fittingsOf } from "../details.ts"
 import { buildingPiece } from "../piece.ts"
 import { lookOf } from "../recipes.ts"
@@ -106,10 +107,12 @@ export const detailsOf = (b: Building): Triangles => {
   return sink.solid
 }
 
-/** `b` drawn without its details, which the piece draws last. */
+/** `b` drawn without its details and the top of its base, which the piece draws last. */
 export const bodyOf = (b: Building) => {
   const { position, normal, color } = drawn(b).solid,
-    end = position.length - detailsOf(b).position.length
+    base = new Triangles()
+  if (fittingsOf(b, lookOf(b)).open === undefined) drawBase(base, b)
+  const end = position.length - detailsOf(b).position.length - base.position.length
   return {
     position: position.slice(0, end),
     normal: normal.slice(0, end),

@@ -311,8 +311,8 @@ export const groundModel = (data: GroundData) => {
   /**
    * Where (x, y) lies in a road tunnel's bore (`InBore`): inside its walls (`wallsOf`), short of the
    * lines across its mouths (`pastMouth`), on the level nearest `near` within ONE_LEVEL of it;
-   * undefined out of every bore. The see-through cut reads it to open over a tunnel ahead
-   * (src/render/bore-ahead.ts).
+   * undefined out of every bore. The earth section reads it to open over a tunnel
+   * (src/render/underground/line.ts).
    */
   const boreAt = (x: number, y: number, near: number): InBore | undefined => {
     let bore: RoadSegment | undefined,

@@ -8,6 +8,7 @@
  * @module render/geometry
  */
 import {
+  BufferAttribute,
   BufferGeometry,
   Color,
   Float32BufferAttribute,
@@ -33,7 +34,7 @@ const decal = (): MeshLambertMaterial =>
     polygonOffsetUnits: -2,
   })
 
-/** Buildings, bridges, platforms and the lamps' iron: snow, wet ground and cloud shadows (`render/sky/surface`); the see-through cut leaves their stubs. */
+/** Buildings, bridges, platforms and the lamps' iron: snow, wet ground and cloud shadows (`render/sky/surface`); the see-through cut takes a house whole. */
 export const solidMaterial = weatherMaterial(flat(), "solid")
 /** The terrain: the solid's weather, but the see-through cut takes only the ground that hides the player. */
 export const terrainMaterial = weatherMaterial(flat(), "terrain")
@@ -73,6 +74,10 @@ export class Triangles {
   readonly color: Array<number> = []
   /** What each vertex's face is made of (`render/material-code`). */
   readonly code: Array<number> = []
+  /** Which building each vertex belongs to (`ownerOf`, render/buildings/piece), 0 for none. */
+  readonly owners: Array<number> = []
+  /** The building the triangles pushed from now on belong to. */
+  owner = 0
 
   /** One triangle (three-world coordinates), counter-clockwise seen from its front. */
   tri(
@@ -106,6 +111,7 @@ export class Triangles {
     this.normal.push(nx, ny, nz, nx, ny, nz, nx, ny, nz)
     this.color.push(r, g, b, r, g, b, r, g, b)
     this.code.push(code, code, code)
+    this.owners.push(this.owner, this.owner, this.owner)
   }
 
   /** A quad a-b-c-d (counter-clockwise seen from its front) as two triangles. */
@@ -133,6 +139,17 @@ export class Triangles {
   /** Whether nothing was added. */
   get empty(): boolean {
     return this.position.length === 0
+  }
+
+  /** `geometry`, with each vertex's building and the ground under it there (render y, `ground` at map x, y): the layers the see-through cut takes by house, down to its base. */
+  owned(ground: (x: number, y: number) => number): BufferGeometry {
+    const g = this.geometry(),
+      own = new Float32Array(this.owners.length * 2)
+    for (const [k, owner] of this.owners.entries())
+      if (owner !== 0)
+        own.set([owner, ground(this.position[3 * k]!, -this.position[3 * k + 2]!)], 2 * k)
+    g.setAttribute("owner", new BufferAttribute(own, 2))
+    return g
   }
 
   /** The triangles as a non-indexed BufferGeometry. */

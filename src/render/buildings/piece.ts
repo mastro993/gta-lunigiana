@@ -13,6 +13,7 @@ import { boxOver, type Piece, type Sink, type Triangles } from "../geometry.ts"
 import { terrainY, yOf } from "../ground.ts"
 import { CODE, made } from "../material-code.ts"
 import { PALETTE } from "../palette.ts"
+import { drawBase } from "./base.ts"
 import { drawDetails, type Fittings, fittingsOf } from "./details.ts"
 import { doorOf, MARGIN, OUT } from "./doors.ts"
 import { columnsOf, rhythmOf, storeysOf, type Windows } from "./facades.ts"
@@ -25,6 +26,9 @@ import { wallTop } from "./roofs.ts"
 import { hides } from "./stairs.ts"
 import { belfryFoot } from "./towers.ts"
 import { arch, FOOTING, panel, pointOn, shape, wallsOf } from "./walls.ts"
+
+/** The number building `b` and its annexes share on their vertices (`Triangles.owner`), by which the see-through cut takes them whole: its map id, a whole number a float tells exactly. */
+export const ownerOf = (b: Building): number => 1 + (Math.abs(b.annexOf ?? b.id) % 16777213)
 
 /** Share of windows lit at night. */
 const LIT = 0.5
@@ -184,10 +188,13 @@ export const buildingPiece = (b: Building): Piece => ({
     const sink = at(b.outer[0]!, b.outer[1]!),
       look = lookOf(b),
       fittings = fittingsOf(b, look)
+    sink.solid.owner = sink.glow.owner = ownerOf(b)
     drawWalls(sink.solid, b, look, fittings.open)
-    // A barn open to its yard has no other opening.
+    // A barn open to its yard has no other opening, and no base: its floor is in sight.
     if (fittings.open === undefined) drawOpenings(sink, b, look, fittings)
     drawRoof(sink.solid, b, look.roof, look.eave, look.roofHex, look.wallHex)
     drawDetails(sink, b, look, fittings)
+    if (fittings.open === undefined) drawBase(sink.solid, b)
+    sink.solid.owner = sink.glow.owner = 0
   },
 })

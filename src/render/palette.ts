@@ -235,6 +235,15 @@ export const PALETTE = {
   signalBlack: 0x1e1e20,
   cabinetGrey: 0xa6aaa6,
   tunnelDark: 0x121114,
+  // The inside of the earth (render/underground/earth), by eye: brown soil, ochre subsoil, the Apennines' grey-brown
+  // sandstone (macigno) and its darker marl.
+  tunnelLining: 0x8f8c86,
+  earthSoil: 0x4b3524,
+  earthSubsoil: 0x80603f,
+  earthSandstone: 0x857560,
+  earthMarl: 0x5d564d,
+  // The cut base of a house the see-through cut takes (render/sky/surface-cut), by eye: dark concrete.
+  baseConcrete: 0x6a6965,
   kerb: 0xc4bfb2,
   rfiBlue: 0x0e518d,
   canopyGrey: 0x7c827f,

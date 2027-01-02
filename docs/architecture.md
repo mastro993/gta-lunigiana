@@ -61,7 +61,8 @@ lines.
 | [Rendering: road tunnels](architecture/render-tunnels.md) | bores, portals, head walls, open mouths |
 | [Rendering: track, stations, trains](architecture/render-rail.md) | track, platforms, portals, level crossings, train models |
 | [Rendering: ground cover](architecture/render-ground-cover.md) | grass, flowers and stones |
-| [Rendering: see-through cut](architecture/render-cut.md) | how buildings and hills open over the player |
+| [Rendering: see-through cut](architecture/render-cut.md) | how what hides the player turns to a ghost |
+| [Rendering: the earth section](architecture/render-underground.md) | the inside of the earth shown round a player in a tunnel |
 | [Rendering: sky, lights and night](architecture/render-sky.md) | the sky host, sun and moon light, lamps and glow, rain, snow, lightning |
 | [Rendering: post pass and bloom](architecture/render-post.md) | reflections, outlines, depth effects, splashes, fog, grades, bloom |
 | [Rendering: wet and snowy surfaces, shader warm-up](architecture/render-surface.md) | the surface weather in the materials, program warm-up and draw order |

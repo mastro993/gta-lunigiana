@@ -30,18 +30,17 @@ and 21,780, twice what whole quads drew; the halves add 0.66% to Lunigiana's roa
 (`tunnelDark`, in the chunk's buried mesh: the solid's material, casting no shadow, as the terrain
 over it casts none; in the solid mesh a low sun threw a wall's shadow through the hill onto lit
 ground past it) along each side of its cross-section (`boreOf`: the carriageway and 1 m each
-side), from 0.3 m under the road up to the springing (OSM's `maxheight`, 4 m untagged, and 0.5 m),
-or 0.25 m under the terrain over it where that is lower. Each segment's wall is cut at most every
+side), from 0.3 m under the road up to 4.6 m over it (`ROOF`, where the
+[earth section](render-underground.md) cuts it), or 0.25 m under the terrain over it where that is lower. Each segment's wall is cut at most every
 2 m and wherever its line crosses a fold of the terrain mesh (a 4 m cell's side or its south-west
-to north-east diagonal, `foldsAlong`), its top meets the springing or it runs out under the
+to north-east diagonal, `foldsAlong`), its top meets that height or it runs out under the
 ground, so between two cuts the ground over it is straight and its top runs straight 0.25 m under
-it: a wall never stands out of the hill, between its corners as at them (cut every 2 m alone, a
+it. Round a bend two segments' walls meet at the line's mitre (`src/render/mitre.ts`), with no gap on
+the outside. A wall never stands out of the hill, between its corners as at them (cut every 2 m alone, a
 top crossed folds between its ends and stood up to 0.59 m out of the grass). It reaches on to
 where the hill meets the floor, and none stands where the ground over a road under a bridge is
-lower still. No roof and no lamps. In the bore, and from two to three seconds before its mouth,
-the see-through cut opens over it and takes everything over its floor between its mouths, so it
-shows the road, the cars on it and its walls' stubs on the hill's rock
-([See-through cut](render-cut.md)). A building passage (`passage`, OSM's
+lower still. No roof and no lamps. In the bore, and from 2.5 s before its mouth, the hill over it goes
+and it shows as a trench in the cut earth ([The earth section](render-underground.md)). A building passage (`passage`, OSM's
 `tunnel=building_passage`) has no bore: its house hides its road, and the cut shows it
 (`tunnels.map-test.ts` counts the bores and their triangles). The walls follow the ground over a
 bore's sides, so a change to the terrain by its mouths changes them. The cars meet them: the map
@@ -213,19 +212,17 @@ the same way that day.
 ## Limits
 
 Inside a rail tunnel's throat the train is hidden behind its lining from a view that does not look
-into its mouth, since the cut opens there only where the terrain, a building or a tree hides the
-player; through the mouth it is seen as far as the dark at the throat's end. A road tunnel's cut
-opens over its throat before the car goes in ([See-through cut](render-cut.md)). Past the 16
+into its mouth; through the mouth it is seen as far as the dark at the throat's end. The player's own
+tunnel, a road's or the railway's, is open before they go in
+([The earth section](render-underground.md)). Past the 16
 throats in sight nearest the focus the terrain is drawn in a throat again: a 17th mouth in view
 shows the hill in its arch. Where a road's bore bends inside the throat its walls, which follow the
 road, cross the lining. At the A15's twin bores (3 pairs, their mouths 13.8–14.4 m apart) the end of
 one portal's face wall stands 0.35–0.77 m inside the other's mouth, over its shoulder: the bake
-places each clear of the other's road, not of its mouth. Through the cut the bore's road lies in the
-sun as the road outside, the hill and its walls casting no shadow on it (before the walls left the
-solid mesh, the sun-side wall shaded part of it; by the SR445, whose hill is gentler than the
-shadows' 20° floor, that was all their shadows reached, 2026-11-06). The bore's road is drawn with
-the snow and the wet of the road outside, as are a building passage's and the road under a deck,
-though the sim keeps them dry and bare ([Shelter](../weather/ground.md#shelter)). Between a mouth
+places each clear of the other's road, not of its mouth. The bore's road lies dry,
+bare and out of the sun only under the [earth section](render-underground.md): seen in at a mouth it is
+drawn with the sun, the snow and the wet of the road outside, as are a building passage's and the road
+under a deck, though the sim keeps them dry and bare ([Shelter](../weather/ground.md#shelter)). Between a mouth
 and a portal stood back from it the road runs on as the map's ground lets it, so where the hill
 already stands over the floor there it is hidden (the 87 m path's north mouth lies 1.6 m under the
 terrain). A mouth open for want of room shows its road running into the bank (Cesena's cycle path

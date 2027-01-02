@@ -852,6 +852,26 @@ _Avoid_: pixel (a device's), game pixel
 The picture 270 texels tall that the effects sized in texels were tuned on (`TUNED_HEIGHT`): the bloom's spread and the water mirror's reach take `PixelView.tuned` (the picture's height over 270, 2 at 540 texels tall) times their tuned texels, so they keep their size in metres.
 _Code_: `src/render/pipeline.ts` · _Avoid_: base resolution, reference height
 
+**See-through cut**:
+What keeps the player in sight behind houses, trees and hills: whatever hides them from the camera turns to a **Ghost** until they are in sight again.
+_Code_: `src/render/see-through.ts` · _Avoid_: cutout, occlusion, circle, x-ray (the player's silhouette)
+
+**Ghost**:
+What the see-through cut has taken, drawn apart and laid faintly over the world behind it, its outline kept: a house or a tree whole over its **Base**, a hill round the player.
+_Code_: `src/render/ghosts.ts` · _Avoid_: stub, transparent house
+
+**Base** (of a ghost):
+The lowest 0.5 m of a house or a tree the see-through cut takes, which stays solid; a house's turns to dark concrete, closed over its whole footprint.
+_Code_: `BASE` in `src/render/see-through.ts`, `src/render/buildings/base.ts` · _Avoid_: plinth, foot, stub
+
+**Earth section**:
+The level cut through the hill over the tunnel the player is in, which shows the inside of the earth: soil, subsoil and beds of rock.
+_Code_: `src/render/underground/` · _Avoid_: cutaway, rock, mine view
+
+**Trench**:
+The tunnel as the earth section shows it: open from above between its walls.
+_Avoid_: bore (the tunnel's walls and floor themselves), cutting (the ground before a mouth)
+
 **Graphics preset**:
 One of Low, Medium, High and Ultra in Settings' Graphics section: a value for every graphics switch (`src/render/graphics.ts`).
 _Avoid_: quality level, profile (a `pnpm perf` device), preset alone (the vehicle physics' too)

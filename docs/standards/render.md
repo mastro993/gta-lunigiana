@@ -24,12 +24,13 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
     pushed lightly, and one to aim (2026-12-31); in a vehicle ◀ ▶ buttons on the left, hidden in a
     train, and Gas and Brake on the right) and the game landscape only, turned a quarter when the
     phone is held upright.
-  - **See-through cut**: while the world hides the player, a see-through circle opens round them
-    with a crisp outlined edge (no dither), and shuts once they are in sight again; in a road
-    tunnel and heading into one (2026-12-21), the circle opens over the bore whether or not the
-    world hides the player, two to three seconds before its mouth (round the player while the
-    world still hides them short of it), and shows its road, the cars in it and its walls' stubs on
-    the hill's rock.
+  - **See-through cut** (2027-01-02): what hides the player turns to a ghost of itself, a house or a
+    tree whole, a hill round them, its shape and outline still there, and comes back once they are in
+    sight again; no circle with an edge. A house's base stays solid, dark concrete textured like
+    the earth section.
+  - **Tunnels from inside** (2027-01-02): the player must see that they are underground: the hill is
+    taken away and the inside of the earth shows, soil, subsoil and beds of rock, the tunnel an open
+    trench in it, from a little before its mouth.
   - **The coast** (2026-11-17): sand wet only under 0.2 m, the sea's foam a crisp band where it is
     under 0.3 m deep, river water the sea holds up in the sea's colours, and the clear colour and
     the maps' background past the play area left forest green; the sea's swell rolls along the wind

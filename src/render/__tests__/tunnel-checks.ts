@@ -18,6 +18,7 @@ import { DRAPE_POKE } from "../drape.ts"
 import { boxOver, emptySink } from "../geometry.ts"
 import { terrainY, yOf } from "../ground.ts"
 import { bridgeHex, roadHex, roadPieces } from "../lines.ts"
+import { leftOf, mitre } from "../mitre.ts"
 import {
   checkClear,
   checkHeadWallStands,
@@ -278,6 +279,22 @@ const holds = ([a, b, c]: Tri, p: readonly [number, number, number]): boolean =>
   return s >= -1e-6 && t >= -1e-6 && s + t <= 1 + 1e-6 && Math.hypot(...off) < 0.01
 }
 
+/** Whether segment k of `road`, its bore's walls `half` m either side, is shorter than the corners inside the bends at its ends are set back along it: no wall fits there, nor meets the next one's. */
+const cramped = (road: Road, half: number, k: number): boolean => {
+  if (k < 0 || k + 1 >= road.z.length) return false
+  const back = (v: number): number => {
+    if (v === 0 || v === road.z.length - 1) return 0
+    const [ax, ay] = leftOf(road.pts, v - 1),
+      [bx, by] = leftOf(road.pts, v)
+    return half * Math.tan(Math.acos(Math.min(1, ax * bx + ay * by)) / 2)
+  }
+  const length = Math.hypot(
+    road.pts[2 * k + 2]! - road.pts[2 * k]!,
+    road.pts[2 * k + 3]! - road.pts[2 * k + 1]!,
+  )
+  return length < back(k) + back(k + 1)
+}
+
 /**
  * Road `road` in a tunnel draws its bore's walls, dark, in the buried layer, and nothing solid: so
  * nothing of it under the hill casts a shadow, as the hill over it casts none. None for a building
@@ -285,7 +302,7 @@ const holds = ([a, b, c]: Tri, p: readonly [number, number, number]): boolean =>
  * (sampled every 0.1 m: they never stand out of the hill, between their corners as at them), and
  * they stand on both sides of the road all along it (Decision 3): every 2 m along each side, where
  * the terrain stands 0.5 m or more over the road's floor, a wall holds the point at the floor's
- * height. Returns how many wall triangles it draws.
+ * height, and round each bend they meet, but where it is `cramped`. Returns how many wall triangles it draws.
  */
 export const checkBore = (road: Road): number => {
   const sinks = roadPieces(road).slice(1).map(drawn),
@@ -320,6 +337,7 @@ export const checkBore = (road: Road): number => {
     lift = ROAD_LIFT[roadClassOf(road)],
     near = bucketed(all)
   for (let k = 0; k + 1 < road.z.length; k++) {
+    if ([k - 1, k, k + 1].some((s) => cramped(road, half, s))) continue
     const ax = road.pts[2 * k]!,
       ay = road.pts[2 * k + 1]!,
       dx = road.pts[2 * k + 2]! - ax,
@@ -332,12 +350,44 @@ export const checkBore = (road: Road): number => {
           y = ay + (dy * j) / n + (dx / l) * half * side,
           floor = yOf(road.z[k]! + ((road.z[k + 1]! - road.z[k]!) * j) / n + lift)
         if (terrainY(x, y) - floor < 0.5) continue
+        // Inside a bend the walls stop where they meet: past that the point lies in the next segment's stretch of the bore.
+        const inNext = road.z.some(
+          (_, s) =>
+            s !== k &&
+            s + 1 < road.z.length &&
+            segDist2(
+              x,
+              y,
+              road.pts[2 * s]!,
+              road.pts[2 * s + 1]!,
+              road.pts[2 * s + 2]!,
+              road.pts[2 * s + 3]!,
+            ).d2 <
+              (half - 0.01) ** 2,
+        )
+        if (inNext) continue
         assert.ok(
           near(x, y).some((tri) => holds(tri, [x, floor, -y])),
           `road ${road.id} in a tunnel: no wall at (${x.toFixed(1)}, ${y.toFixed(1)}), ${(terrainY(x, y) - floor).toFixed(1)} m under the hill`,
         )
       }
   }
+  // Round a bend the walls of the two segments meet at its mitred corner: with no gap on its outside, which the earth section shows.
+  for (let k = 1; k + 1 < road.z.length; k++)
+    for (const side of [k - 1, k].some((s) => cramped(road, half, s)) ? [] : [-1, 1]) {
+      const [nx, ny] = mitre(road.pts, road.z.length, k),
+        x = road.pts[2 * k]! + nx * half * side,
+        y = road.pts[2 * k + 1]! + ny * half * side
+      if (terrainY(x, y) - yOf(road.z[k]! + lift) < 0.5) continue
+      // All the road's: a corner on the edge of a bucket's cell has one wall's in the next.
+      const past = all
+        .filter((tri) => tri.some((p) => Math.hypot(p[0] - x, -p[2] - y) < 1e-3))
+        .flatMap((tri) => tri.map((p) => (p[0] - x) * ny + (p[2] + y) * nx))
+      assert.ok(
+        Math.min(...past) < -1e-3 && Math.max(...past) > 1e-3,
+        `road ${road.id} in a tunnel: its walls meet at its bend by (${x.toFixed(1)}, ${y.toFixed(1)})`,
+      )
+    }
   return all.length
 }
 

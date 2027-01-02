@@ -278,8 +278,8 @@
   the sky host's day) or under the ground is hidden, the player at the spawn is not, a hill hiding a
   road within 1.5 km of the spawn says where it meets the line, 60 lines round it, in leaf and bare,
   meet what a look round each of their steps meets (`stepByStep`), as do lines that keep what the
-  ones before read while the day, the view, the town, the height and the tiles in memory change, and
-  the cut's easing, hold, radius, ground depth, reduced motion and sim time going back;
+  ones before read while the day, the view, the town, the height and the tiles in memory change;
+  `see-through-host.test.ts`: which houses go, whole, the easing, hold, radius, ground depth, reduced motion and sim time going back, and the earth section coming down before a tunnel's mouth;
   `city-walls.test.ts`: a city wall its height over the terrain on its line, 0.7 m thick, its
   corners closed, a chunk's cut of it the cut of the wall drawn whole, and Sarzana's hiding who
   stands behind it, not over it or before it; `enclosures.test.ts`: a garden wall, a fence and a hedge
@@ -287,8 +287,8 @@
   kind of enclosure.
 - Beside the modules they test, unit tests hold the rest of `src/render`: `swing.test.ts` (a quarter
   turn's third of a second, the follow spring's ease, frame-rate independence and settling on the
-  seat), `bore-ahead.test.ts` (the cut's look ahead and its stretch along a bore, the 87 m path's bend
-  included), `graphics.test.ts` (each preset's column, the preset a set of switches names, the Sun
+  seat), `src/render/underground/__tests__/` (the look ahead for a tunnel and its line, the 87 m path's
+  bend included; a train's tunnel and the tracks beside it; the section's field), `graphics.test.ts` (each preset's column, the preset a set of switches names, the Sun
   shafts switch blocked without Shadows), `bloom.test.ts` (the blur's weights summing to 1, the
   bloom's reach), `blobs.test.ts` (the blob shadows only with Shadows Off), `actor-shadows.test.ts`
   (a body's boxes, a car shading the road behind it, no shadow by day), `marks.test.ts`,

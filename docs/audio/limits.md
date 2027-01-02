@@ -72,11 +72,11 @@
   hear a train still coming up to it as one already leaving: 76 cents low at 80 km/h, from 40 m
   behind it and 30 m aside.
 - **A bore's depth jumps round a sharp bend.** It is how far the nearer mouth lies along the bore's
-  line where the ears stand, so past a bend it jumps: walking every road tunnel of Lunigiana's map
-  metre by metre (2026-12-31), the weather's share moves more than 6 % of full in a metre in 11 of
-  578, ten footpaths and a service road, by 39 % at most (the path at (-12241, 6354)). Counting
-  the march's own steps along the bore instead jumped in 32, motorways included, as it loses the
-  line at joints.
+  line from the point beside the ears, and past a bend that point jumps: walking the road tunnels of
+  Lunigiana's map metre by metre (2027-01-02), the weather's share moves more than 6 % of full in a
+  metre in 11 of 337, nine footpaths and two service roads, by 65 % at most (the path at (-19250,
+  -3828)). Started at the line's nearest point instead, which stays on a joint until the ears are up
+  to 6 m past it, the count jumped in 33, motorways included.
 - **Bells at the dev menu's rates:** a new hour's ring cuts what is left of the last, and frames
   that skip minute 0 (the fast rates) miss a ring.
 

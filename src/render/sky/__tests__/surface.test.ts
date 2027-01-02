@@ -46,11 +46,13 @@ import { yOf } from "../../ground.ts"
 import { viewAxes } from "../../pipeline.ts"
 import { CUT_UNIFORMS } from "../../see-through.ts"
 import { THROAT_UNIFORMS } from "../../throats.ts"
+import { SECTION_UNIFORMS } from "../../underground/section.ts"
 import { SHADE_UNIFORMS } from "../actor-shade.ts"
 import { HILL_UNIFORMS } from "../hill-shade.ts"
 import { LAMP_UNIFORMS } from "../lamp-light.ts"
 import { WALL_UNIFORMS } from "../lamp-walls.ts"
 import { treeValues } from "../season.ts"
+import { CUT_FRAGMENT } from "../surface-cut.ts"
 import {
   applySurface,
   driftClouds,
@@ -71,6 +73,33 @@ const lambert = () => ({
   uniforms: {} as Record<string, IUniform>,
 })
 const count = (text: string, part: string): number => text.split(part).length - 1
+/** The lines of `glsl` a program compiles that defines the names `defined` holds for. */
+const live = (glsl: string, defined: (name: string) => boolean): string => {
+  const holds = (line: string) =>
+    line.startsWith("#ifndef")
+      ? !defined(line.split(" ")[1]!)
+      : line.startsWith("#ifdef")
+        ? defined(line.split(" ")[1]!)
+        : [...line.matchAll(/defined\( (\w+) \)/g)].some(([, name]) => defined(name!))
+  // Each block open: whether the line is in a branch compiled, and whether one of its branches has been.
+  const open: Array<{ on: boolean; done: boolean }> = []
+  return glsl
+    .split("\n")
+    .filter((text) => {
+      const line = text.trim(),
+        block = open.at(-1)
+      if (line.startsWith("#if")) {
+        const on = holds(line)
+        open.push({ on, done: on })
+      } else if (line.startsWith("#el")) {
+        block!.on = !block!.done && (line === "#else" || holds(line))
+        block!.done ||= block!.on
+      } else if (line === "#endif") open.pop()
+      else return open.every(({ on }) => on)
+      return false
+    })
+    .join("\n")
+}
 
 test("patchShader rewrites three's Lambert program at each anchor exactly once, per variant", () => {
   for (const variant of VARIANTS) {
@@ -137,18 +166,34 @@ test("patchShader rewrites three's Lambert program at each anchor exactly once, 
       variant === "solid" || variant === "terrain" || variant === "road" || variant === "tree",
       `${variant}: ground`,
     )
-    // The see-through cut: buildings and trees above the player's feet, the ground above their row on screen, never an actor;
-    // dropped before anything is shaded.
+    // What hides the player: a house or tree by its own share, the ground round them on the screen, never an actor;
+    // told apart before anything is shaded.
     assert.equal(f.includes("#define CUT_ABOVE"), variant === "solid" || variant === "tree")
     assert.equal(
       f.includes("#define CUT_GROUND"),
       variant === "terrain" || variant === "road" || variant === "water",
     )
-    assert.equal(count(f, "if (cutAway(-vViewPosition, vWeatherWorld.y)) discard;"), 1)
+    assert.equal(count(f, "if (cutSkips(cutShare)) discard;"), 1)
     assert.ok(
-      f.indexOf("cutAway(-vViewPosition") < f.indexOf("float weatherSun = "),
+      f.indexOf("if (cutSkips(cutShare))") < f.indexOf("float weatherSun = "),
       `${variant}: cut before it is shaded`,
     )
+    // The earth section takes the hill over a tunnel the same way, from every variant by its own rule: a tree whole, an
+    // actor only on the hill, the terrain by its slope.
+    const rules = {
+      tree: "if (vCutOwn.x > 1.5) discard;",
+      actor: "if (overSection(vWeatherWorld)) discard;",
+      terrain: "if (sectionTakesGround(vWeatherWorld,",
+      rest: "if (sectionTakes(vWeatherWorld,",
+    }
+    assert.equal(count(f, CUT_FRAGMENT), 1)
+    const ruled = live(CUT_FRAGMENT, (name) => f.includes(`#define ${name}\n`))
+    for (const [who, rule] of Object.entries(rules))
+      assert.equal(
+        count(ruled, rule),
+        Number(who === (variant in rules ? variant : "rest")),
+        `${variant}: ${rule}`,
+      )
     // The terrain alone is not drawn inside the portals' throats (render/throats), so their open mouths show their floor.
     assert.equal(f.includes("#define CLIP_THROATS"), variant === "terrain", `${variant}: throats`)
     assert.equal(count(f, "if (inThroat(vWeatherWorld)) discard;"), 1)
@@ -165,14 +210,16 @@ test("patchShader rewrites three's Lambert program at each anchor exactly once, 
     assert.equal(f.includes("#define WEATHER_ACTOR"), variant === "actor")
     const alpha = f.indexOf("gl_FragColor.a = 1.0 - waterMirror;"),
       actor = f.indexOf("gl_FragColor.a = 2.0;")
-    // A wet road's, and the terrain's paving's, just over the 1, where the water writes under it.
+    // A wet road's, and the terrain's paving's, just over the 1, where the water writes under it; last, a ghost's share gone
+    // in the ghosts' pass, the actors' 2 down in the trench and a cut house's base its own, where no splash falls.
     assert.equal(f.includes("#define WEATHER_LITTER"), variant === "terrain")
     const road = f.indexOf("if (pavingMirror > 0.0) gl_FragColor.a = 1.0 + pavingMirror * 0.0625;")
     assert.ok(
       road > alpha && road < actor && f.lastIndexOf("#ifdef PAVED", road) > alpha,
       `${variant}: the paving's alone`,
     )
-    assert.equal(count(f, "gl_FragColor.a = "), 3, `${variant}: three alpha writes`)
+    assert.ok(f.indexOf("if (uCutGhosts) gl_FragColor.a = cutShare;") > actor, `${variant}: ghosts`)
+    assert.equal(count(f, "gl_FragColor.a = "), 6, `${variant}: six alpha writes`)
     assert.ok(alpha > f.indexOf("#include <opaque_fragment>"), `${variant}: after three's`)
     assert.ok(actor > alpha, `${variant}: the actor's after three's`)
     assert.ok(
@@ -198,6 +245,8 @@ test("patchShader shares the sky's uniform cells by reference, and fails loudly 
   }
   for (const key of Object.keys(CUT_UNIFORMS) as Array<keyof typeof CUT_UNIFORMS>)
     assert.equal(a.uniforms[key], CUT_UNIFORMS[key], `${key}: the cut's very cell`)
+  for (const key of Object.keys(SECTION_UNIFORMS) as Array<keyof typeof SECTION_UNIFORMS>)
+    assert.equal(a.uniforms[key], SECTION_UNIFORMS[key], `${key}: the section's very cell`)
   assert.equal(
     count(
       ShaderChunk.lights_fragment_begin,
@@ -413,9 +462,9 @@ test("the GLSL holds verbatim the hash, noise, snow and wet lines `mirror` copie
     "varying float vTreeNorth;",
     "uniform float uSnowAspect;",
     "float above = vWeatherWorld.y + weatherSnowEdge(weatherMap) + uSnowAspect * north - uSnowLineY;",
-    "float cover = smoothstep(-WEATHER_FEATHER, WEATHER_FEATHER, above);",
+    "float cover = open * smoothstep(-WEATHER_FEATHER, WEATHER_FEATHER, above);",
     "float thaw = clamp((uMelt.x + uMelt.y * (vWeatherWorld.y - uSnowLineY)) / WEATHER_MELT_FULL, 0.0, 1.0);",
-    "float wet = max(uWet, thaw * clamp(1.0 + above / WEATHER_MELT, 0.0, 1.0)) * (1.0 - cover * rock);",
+    "float wet = open * max(uWet, thaw * clamp(1.0 + above / WEATHER_MELT, 0.0, 1.0)) * (1.0 - cover * rock);",
   ])
     assert.equal(count(f.fragmentShader, line), 1, line)
 })

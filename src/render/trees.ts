@@ -36,6 +36,7 @@ import { hash01 } from "../tools/geometry.ts"
 import { APRON, chunkOf } from "./chunks.ts"
 import { terrainY, zOf } from "./ground.ts"
 import { flatFromFirst } from "./provoking.ts"
+import { GHOST_LAYER } from "./see-through.ts"
 import { BURNS_PARS, BURNS_TREE_SHAPE, BURNS_TREE_TWIGS, BURNS_UNIFORMS } from "./sky/burns.ts"
 import {
   narrowing,
@@ -45,7 +46,7 @@ import {
   TREE_SEASON_SHAPE,
   treeValues,
 } from "./sky/season.ts"
-import { TRUNK_CODE, TRUNK_GLSL } from "./sky/surface.ts"
+import { TRUNK_CODE, TRUNK_GLSL } from "./sky/trunk.ts"
 import { SKY_UNIFORMS } from "./sky/uniforms.ts"
 import { DEPTH, inHull, SNAGS, type Variant, variantOf } from "./tree-models.ts"
 import { edgeOf, FLATTEN, standOver } from "./tree-shape.ts"
@@ -401,6 +402,7 @@ export class TreeMesh extends InstancedMesh {
   constructor(model: BufferGeometry, material: Material, seeds: Float64Array) {
     super(model, material, seeds.length)
     this.seeds = seeds
+    this.layers.enable(GHOST_LAYER)
   }
 }
 
