@@ -63,8 +63,9 @@ over the apron's last ground, and past its mirrored tree crowns, where no part j
 
 ## Reading the files
 
-Each `.bin` file is gzip (level 9)
-of one JSON line, a newline, then packed sections. A run gets its map files from the map source
+Each `.bin` file is gzip of one JSON line, a newline, then packed sections
+([how each is packed](pipeline.md#the-bake-and-the-files-writing)). A run gets its map files from
+the map source
 (`src/sim/map/source.ts`), which decodes nothing: the global file once, before the map is decoded
 (handing one over after that throws: one map per process, [ADR
 0002](../adr/0002-one-map-per-process.md)), and any listed tile a lookup needs that is not in memory
@@ -125,7 +126,8 @@ the buildings).
   stroke by how far inside its edge a pixel's centre lies), so every machine paints the same
   pixels, and two builds here wrote the same bytes. `src/tools/png.ts` writes them as RGBA, each
   row under whichever of PNG's five filters leaves the least sum of its bytes taken as signed
-  (libpng's heuristic), deflated at level 9: another zlib may compress the same image data to other
+  (libpng's heuristic), deflated at level 8, which packs them to level 9's size in a third of its
+  time: another zlib may compress the same image data to other
   bytes, so CI hashes the image data inflated ([Pinned inputs and CI](raw-inputs.md)).
 - **Transparency**: outside the play area the picture is transparent, so an L's notch shows the
   full map's own background, as the minimap's clip does: on the L test region the notch's 2048 ×

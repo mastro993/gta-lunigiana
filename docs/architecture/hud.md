@@ -55,8 +55,8 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   the prompt; the frame is not drawn meanwhile, so the HUD keeps its last text.
 ## The prompt and the place name
 
-- `boardingAt` (`src/sim/rail/boarding.ts`: the vehicle in reach by `vehicleInReach` in
-  `src/sim/body.ts`, else the nearest train door in reach, each only on the level of the player's
+- `boardingAt` (`src/sim/rail/boarding.ts`: the vehicle in reach by `vehicleInReach`, else the
+  nearest train door in reach, each only on the level of the player's
   `Footing`, `onOneLevel`) answers both the HUD prompt and the `EnterExit` action, so the
   prompt never offers something the key will not do; so does `boardable` for getting out of a
   train, which only slower than 1.5 m/s lets the player out. The touch controls' action button

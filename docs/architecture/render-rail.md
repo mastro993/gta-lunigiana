@@ -4,10 +4,12 @@
 
 The railway's static parts are chunk pieces like the roads: the track and the crossings' fixed
 parts (`src/render/rail.ts`), tunnel portals (`portals.ts`), platforms (`platforms.ts`) and the
-stations' furniture and lamps (`stations.ts`), all in the solid, decal and glow layers, so they add
+stations' furniture (`stations.ts`), all in the solid, decal and glow layers, so they add
 no kind of mesh, material or program (5 of the 106 chunks the line runs through gain a solid mesh,
 for the ballast bed or a portal: a draw call and a shadow cast each); only the moving parts are host
-nodes ([Trains and crossings](#trains-and-crossings)).
+nodes ([Trains and crossings](#trains-and-crossings)). Where the furniture and the platforms' lamps
+stand is `station-places.ts`', which draws nothing: the map build reads it to bake the lamps, so a
+change to how a board or a canopy looks rebuilds no map.
 
 ### Drawn widths are reading widths
 
@@ -133,7 +135,7 @@ One per platform people wait on, RFI blue with a white rim, as long as the stati
 character, 2–6 m), its words as white bars on both faces (lettering does not read at this pixel
 size), on two posts 1.8 m back from the track-side edge near the platform's middle, 2.1–2.6 m up.
 The track-side edge is found along the normal from the platform's axis (the line its top follows),
-within 25 m of it (`EDGE_REACH` in `src/render/stations.ts`), across a station's other tracks: Santo
+within 25 m of it (`EDGE_REACH` in `src/render/station-places.ts`), across a station's other tracks: Santo
 Stefano di Magra's platform by its loop stands 17–20 m from that line, and got neither board nor
 lamps while the search stopped at 15 m. The platform's side of its axis is where it first lies out
 from it at that point (a long platform on the outside of a bend has the middle of its rim across the

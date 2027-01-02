@@ -32,8 +32,12 @@ margin at least, and one fetched on another day may differ), and each kind is or
 so the merge is what one fetch over every part would have written, and a region of one part reads
 exactly as its file does. A regex reader parses the XML into nodes, ways and relations, and
 assembles multipolygon rings from member ways (unclosed chains are dropped). It copies each tag's
-value out of the XML text: a match is a slice of the text, and one kept name held it all until the
-map was written. OSM gives the road network and its names, water, rail, land use, barriers, POIs and
+value and each member's role out of the XML text, one copy for all that read the same: a match of 13
+characters or more is a slice that holds the whole text, and one kept (a road's name, the role
+`platform_entry_only`) held its file's through the stage where the build peaks. The nodes with no
+tags, nearly all of them, share one empty object, and a way names its nodes by the nodes' own id
+strings, so every full collection of the sources' stage has less to mark. OSM gives the road network
+and its names, water, rail, land use, barriers, POIs and
 place names, and on the coast the coastline, the beaches, the piers and the breakwaters ([The sea and the shore](features-areas-coast.md#the-sea-and-the-shore)). For a test region with OSM of its own `pnpm fetch-osm` would write its
 whole extract (`ownOsm`, none today) ([Test regions](test-regions.md)). The coast part's extract holds
 Lunigiana's coastline (`natural=coastline`, the land on each way's left, OSM's rule): one chain of

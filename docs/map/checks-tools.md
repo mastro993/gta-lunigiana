@@ -173,7 +173,8 @@ tile no rectangle meets in neither), that the extracts the lock records hold the
 listed tile in Lunigiana's box (red on Fivizzano's extract over its rectangles alone); `osm.test.ts`
 the merge of a region's parts' extracts (`mergeOsm`, `readOsms`: the first part's element of a
 duplicate id kept, each kind ordered by numeric id, not as strings, and one extract read back in its
-own order); `coverage-grid.test.ts` and `coverage.test.ts` first wins, the tally, ring assembly, no
+own order) and that what is read holds none of its file's text (a long name and a long role, each
+proven red); `coverage-grid.test.ts` and `coverage.test.ts` first wins, the tally, ring assembly, no
 picks, a WFS error answer never cached, a mask's play area, each fill source read from the nearest
 cell of a tile file (none where no file holds one) and no fill columns while a play-area cell has no
 terrain, each proven red; `ortho.test.ts` and `ortho-wms.test.ts` the pixel mapping, tiles, licences
@@ -259,7 +260,8 @@ jagged ring off the lattice and a segment a hair under a notch's floor across a 
 `src/sim/map/__tests__/outline.test.ts` `insideRings`'s margins round the L's inner corner, a
 clockwise hole, its answers on a winding ring of 449 vertices and a hole of 100, on and round each
 vertex and at random, equal to a walk over every edge (it tests only the edges in the point's
-bands), `edgesAcross` giving every edge whose y range meets the rows asked (the edges a segment's
+bands), and `inRing`'s on each of the two equal to `pointInRing`'s, `edgesAcross` giving every edge
+whose y range meets the rows asked (the edges a segment's
 cuts are looked for on), and `edgeDistance` beside and past an edge; `walls.test.ts` the outline
 walls closing the L and a rectangle's running south, east, north, west, and a guard rail kept whole
 along its road inside its w/2 but opened where a drivable road's middle 1.2 m reaches it, to the

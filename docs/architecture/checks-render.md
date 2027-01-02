@@ -345,16 +345,14 @@ feature of a layer: those checks are the map checks below.
   every check over the twenty-seed matrix, `thunder.long-test.ts` and `explosion.long-test.ts`
   theirs;
   `src/audio/speech/__tests__/render.long-test.ts` and `lines.long-test.ts` every line rendered and
-  200,000 gibberish words; `src/tools/__tests__/walls.long-test.ts` the walls round a staged lake
-  and river polygon, and a house's walls kept out of the middle w/2 of a path reaching into it
-  (Giucano's 1326730180 and Fivizzano's 1065669242); `net.long-test.ts` the real 2 s retries,
-  `test-memo.long-test.ts` the slow tests' runner whole and
+  200,000 gibberish words; `src/tools/__tests__/net.long-test.ts` the real 2 s retries,
+  `test-memo.long-test.ts` the tests' runner whole and
   `pin-raw.long-test.ts` the 1,001-file upload. The fixtures a file and its long tests share live in
   one helper module in the same `__tests__` folder (`railway.ts` for the trains, `joyride.ts`,
   `farms.ts`, `spots.ts`, `parking.ts`, `crossing-traffic.ts`, `killings.ts`, `lucido.ts`, `flows.ts`,
   `viaduct.ts`,
   `battisti-lane.ts`, `two-lines.ts`, `plans.ts`, `cases.ts`, `thunders.ts`, `speakers.ts`,
-  `pin-fakes.ts`, `wall-segments.ts`, `shadow-turns.ts`, `tile-kit.ts`). `two-lines.ts` stages its
+  `pin-fakes.ts`, `shadow-turns.ts`, `tile-kit.ts`). `two-lines.ts` stages its
   map as it
   loads, so it is imported first and its files
   run in a process of their own, as every test file does.

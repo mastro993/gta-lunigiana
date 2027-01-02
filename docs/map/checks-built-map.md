@@ -182,7 +182,7 @@ models the line lists, in whatever order), and `tile-file.test.ts` a tile throug
 `decodeTile` (negative values, the widest deltas, an empty section, walls with and without a level,
 the vectors' keys in their order, a building's holes and an area's rings kilometres past the tile,
 the line holding each xy array's vertex count, the forest types, the farms and the lamps with their ids to the bit,
-keys in the bake's order), `decodeTileVectors` over the line and the coordinates alone; `wall-edges.test.ts` stores a house's, a
+keys in the bake's order), `openTile` each layer alone; `wall-edges.test.ts` stores a house's, a
 court's and a fence's walls as steps along their edges and back, a wall on no edge with its
 coordinates, and checks on the start tiles that nearly every wall on an edge lies on the next one;
 they check that a file of another version, a value too far for its section,
@@ -240,16 +240,18 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   building once though the tiles round a seam all hold it; that a lookup reads its point's tile
   alone (`placeAt`, `roadLineAt`, none for a road 6.6 km off, a throw for a tile not in memory); and
   that `buildingAt` finds a building by its index near it while `buildingsInMemory` reads no tile.
-- `src/sim/map/__tests__/ground-slice-1.map-test.ts` to `ground-slice-16.map-test.ts`: the ground,
+- `src/sim/map/__tests__/ground-slice-1.map-test.ts` and `ground-slice-2.map-test.ts`: the ground,
   surface and water lookups read from the tiles answer to the bit as the whole map's
   (`ground-oracle.ts`: the ground model over the whole map's data, `wholeGround`, and the old
   surface and water broad phases, a river polygon's water read on its waterways where they run in
   it since issue #20), at seeded points, half by the seams, every road and river vertex, every 4 m
-  over each lake's and river polygon's box and every 16 m bucket of road. One file takes far longer
-  than a CI shard can spare, so the check runs in 16 slices (`ground-slices.ts`): each file walks
+  over each lake and river polygon and 8 m past it, every 64 m over the rest of its box
+  (`overArea`), and one in every 16 m bucket of road. At 4 m over their whole boxes, two river
+  polygons that wind for kilometres gave most of the check's points, on dry ground, and it took 16
+  files. The check runs in 2 slices (`ground-slices.ts`): each file walks
   every point and draws its random values in the order the whole check does, so each point's inputs
   are the whole check's, and compares 256 consecutive points in turn (`inSlice`), so each point is
-  one slice's; `ground-slices.test.ts` checks that the files are exactly 1 to 16.
+  one slice's; `ground-slices.test.ts` checks that the files are exactly 1 and 2.
   `ground-cesena.map-test.ts` does the same on Cesena and `ground-l.map-test.ts` on the L; the
   slices add 4,000 seeded points over the coast's nine tiles, its sea included, whose pieces the
   tiles cut ([Test regions](test-regions.md)). `ground.test.ts` checks round Monzone station's tile

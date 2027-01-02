@@ -10,12 +10,18 @@ cores but one held the machine for its whole run, from every worktree running it
 tests on the 14-core Apple-silicon Mac (10 performance and 4 efficiency cores, 2026-12-18), 13 at
 once (within a `pnpm check`) took about 550 s of wall clock and 5,400 s of CPU on 12–13 cores; 7
 at once 628 s and 4,711 s on 7.5; 4 at once 939 s and 4,452 s on 4.7. Fewer at once spend less CPU
-on the same tests, and half the cores keeps the wall clock within 15% of all but one. The peak
-memory stays 24–29 GB summed whatever the count: a single file reaches 6–8 GB. CI runs these files
-and the long ones in seven shards of its own, two at once: three of the
-ground's slices, about 5.5 GB each at their peak, took down its 16 GB runners. So did the bake's
-check beside one slice: a file's worker processes count too, and it ran four, each holding the map,
-17 GB with its own. `bakes.ts` runs two and reads the whole map once they have ended, 7.5 GB.
+on the same tests, and half the cores keeps the wall clock within 15% of all but one. The largest
+files peak at 7.6 GB (`tiles.map-test.ts`) and 5.9 (`rail.map-test.ts`, `map.map-test.ts`), and four
+at once at 16 GB summed (2027-01-01). CI runs these files
+and the long ones in five shards of its own, two at once, as three files of 5.5 GB each took down
+its 16 GB runners. A file's worker processes count too: the bake's check runs two (`bakes.ts`), 2.5
+GB with its own.
+
+The runner starts each file's process with `--external-memory-accounted-in-global-limit`, as the
+build does its own ([The build's memory](../map/pipeline.md#the-builds-memory)), since these files
+unpack tiles by the hundred: with it `tiles.map-test.ts` takes 38 CPU-s, not 73, `map.map-test.ts`
+94, not 120, and a slice of the chunks' tiles 43, not 52, at a peak up to 0.6 GB higher (2027-01-01,
+a Ryzen 7 9800X3D).
 
 The suffix is not `*.map.test.ts` because `node --test` cannot leave files out of
 a glob, and that name matches `*.test.ts`. They sit in `__tests__` beside the tests (the lint rule in [Checks and CI](checks.md)), and their shared checks in helper modules there (`route-checks.ts`, `trunk-corners.ts`,
@@ -56,8 +62,9 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
   skipped without its build): a driver coming onto
   or off a bridge or a tunnel reads a car standing
   in its lane past the joint on its level (`joint-checks.ts`, see
-  [The joints' checks](../map/checks-rail-profiles.md#the-joints-checks)); `ground-slice-1.map-test.ts` to
-  `ground-slice-16.map-test.ts`, `ground-cesena.map-test.ts` and `ground-l.map-test.ts` (the test
+  [The joints' checks](../map/checks-rail-profiles.md#the-joints-checks));
+  `ground-slice-1.map-test.ts` and `ground-slice-2.map-test.ts`, `ground-cesena.map-test.ts` and
+  `ground-l.map-test.ts` (the test
   region skipped without its build): the ground, the surface and the water read from the
   tiles answering to the bit as the
   whole map's do (`ground-oracle.ts`: the ground model over the whole map's roads and platforms,
@@ -119,7 +126,7 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
   `crossings.test.ts`'s checks over every line, its run-outs included, station and level crossing;
   `roads.map-test.ts`: the middle of every traffic step into a box inside its clearance, or the
   step long; `platforms.map-test.ts`: everyone off a train at any station with a way off reaching
-  the street or going down the stairs, clear of every track.
+  the street or going down the stairs, clear of every track (`carless`: no vehicle is about).
 
 ## Chunks, tunnels, the HUD and the audio
 
@@ -163,8 +170,10 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
   them where its carriageway reaches past the arch's side, else it fails), round each mouth, 12 m,
   the roads at grade with the terrain 2 cm at most over them and their painted lines 1 cm or more
   over their ribbons at every point of a 0.25 m lattice on the mesh's grid, and no step where a
-  ribbon's triangles meet (`checkLaid`: [Roads at grade](render-roads.md#roads-at-grade)), and the chunks within
-  60 m of every road in a tunnel built from the tiles' pieces as a whole-map build cuts them; each
+  ribbon's triangles meet (`checkLaid`: [Roads at grade](render-roads.md#roads-at-grade)), and, on
+  Cesena and the L, the chunks within
+  60 m of every road in a tunnel built from the tiles' pieces as a whole-map build cuts them
+  (`checkTunnelChunks`: `rail.map-test.ts` checks every chunk of Lunigiana); each
   pins its counts (roads in tunnels, passages, metres, wall triangles, mouths, portals, head walls
   and the open mouths buried, under a house, under too low a bank and with no room), so a new
   part's tunnels show, and so does a change to the ground by their mouths
@@ -218,7 +227,7 @@ of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the 
   Borello and the Marecchia drain, no fork's arms carrying more than its river, the clearance under
   every road bridge, and its trunk road and slip roads driven by traffic but no Ape, and nobody
   walking or parked by them; `overview.map-test.ts`: each built overview the image its whole map
-  paints now (a stale one, after a change to the look, the palette or the vectors, wants `pnpm
+  paints now (a stale one, after a change to the look, its colours or the vectors, wants `pnpm
   maps`); `playtest-drive.map-test.ts`: the playtest bot's default drive, the SP59 from Monzone to
   Vinca across the x = 0, y = 0, y = −2000 and x = 2000 seams, chained from the whole map's road
   lines; `src/__tests__/maps.map-test.ts`: every tile of both maps and, built or in CI, of the test
@@ -299,17 +308,34 @@ and the slowest file takes 1.9 s alone.
 
 ## The passes kept
 
-`test:long` and `test:map` go through `src/tools/test-memo.ts`, which runs the files with node's
+`test`, `test:long` and `test:map` go through `src/tools/test-memo.ts`, which runs the files with node's
 runner but those that passed before on the same code and files
 ([ADR 0015](../adr/0015-keep-the-passes-of-slow-tests.md)): a pass is kept in the machine's store
 ([One build a map](../map/one-build-a-map.md#where-a-map-comes-from)) under the test file's bundle,
 with the paths it read as it ran (`src/tools/test-reads.ts`, preloaded into its process and every node
 process and thread it starts), the code those threads and processes load among them, and a hash of
-what was there. So a second `pnpm check` runs of these what the edit between the two reached. The run
+what was there, each file read for it once
+([`pnpm fetch-raw`](../map/raw-inputs.md#pnpm-fetch-raw)). So a second `pnpm check` runs the tests
+that the edit between the two reached. The run
 ends with the files whose passes it could not keep and why (one that starts `git`, or a thread the
-recorder does not see, say). `--fresh` runs every file. The files' bundles are made in a process that ends
-before the tests start (`src/tools/code-keys.ts`): the bundler keeps the memory it took, up to 6 GB for
-all of them, which beside two of the largest map tests (`tiles.map-test.ts` peaks near 9 GB) took down
-a 16 GB runner. `test-memo.test.ts` checks what moves a pass,
-what bars one, the split between shards and the recorder, and `test-memo.long-test.ts` the runner
+recorder does not see, say). Among them is a test that read a file changed as it ran: written since
+the run began, or no longer the inode the recorder saw; or whose own code was replaced before it
+ran, as an install replaces a package's. A changed ctime alone is no change, as pnpm hard-links one
+copy of a package's file into every checkout, and each link made or dropped moves it: on 2027-01-01
+installs in other worktrees voided 137 of the 144 passes of a 30 min `pnpm test:map`. `--fresh` runs
+every file.
+
+The files' bundles are made in processes that end before the tests start, 48 files each
+(`src/tools/code-keys.ts`): the bundler keeps the memory it took, 1 GB for those and up to 6 GB for
+all the slow tests at once, which beside two of the largest map tests took down
+a 16 GB runner. A bundle takes 0.14 s of CPU, over 90 s for all the test files, so the store
+remembers each file's key under the state of what its bundle was made from: the modules the bundler
+names, the packages installed (`package.json` and pnpm's list of them), `code-key.ts` and
+`code-keys.ts`. It holds the last 8 states of each, beside the passes, which CI hands on from run to
+run. So a run bundles again only the files that an edit reached, and a new checkout only those that
+no other has bundled from the same code.
+
+`test-memo.test.ts` checks what moves a pass,
+what bars one, the split between shards and the recorder, `code-key.test.ts` what moves a program's
+key, `code-keys.test.ts` what has a file bundled again, and `test-memo.long-test.ts` the runner
 whole, on small repositories: what it runs, keeps, skips and never keeps.

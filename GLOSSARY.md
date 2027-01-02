@@ -17,7 +17,7 @@ Where a bake's value goes in the map: a key of the global map or of one of its r
 _Avoid_: target, destination, slot
 
 **Map inputs**:
-The files whose change can move a built map: the raw lock, the parts' manifests, every file the build's programs import (`mapInputs` in `src/tools/map-key.ts`) and the npm code they run.
+The files whose change can move a built map: the raw lock, the parts' manifests, every file whose code the build's programs import (`mapInputs` in `src/tools/map-key.ts`; a type alone is not one) and the npm code they run.
 _Avoid_: map sources (the surveys and OSM in `data/raw`), dependencies
 
 **Map key**:
@@ -29,7 +29,7 @@ A map cut into its tiles, its baked tables still empty: what the build's long st
 _Avoid_: draft map, intermediate map
 
 **Store**:
-The machine's folder of what any checkout downloaded or built (`src/tools/store.ts`, `~/.cache/gta-lunigiana`): raw inputs by their hash, maps, cuts and baked tables by their keys, and the passes of slow tests. Deleting it costs time and nothing else.
+The machine's folder of what any checkout downloaded or built (`src/tools/store.ts`, `~/.cache/gta-lunigiana`): raw inputs by their hash, maps, cuts and baked tables by their keys, and the tests' passes and code keys. Deleting it costs time and nothing else.
 _Avoid_: cache (the service worker's, CI's), registry
 
 **Map change**:
@@ -161,7 +161,7 @@ A new part's failure of a map check left after three rounds of fixes, each a rul
 _Avoid_: exception, exemption, allowlist, known misread; left out (a kind of feature a check's rule passes over, never one feature named by id)
 
 **Slice**:
-One of the files a map check too slow for one file is cut into (`ground-slice-1.map-test.ts` to `ground-slice-16.map-test.ts`): each takes its own share of the check's items (the ground slices walk all the points and compare their own blocks of them, to the inputs the whole check had; the chunk tiles' slice file K takes the spots k with k mod 4 = K − 1), so together the slices cover every item exactly once, and a test in `pnpm test` fails when a slice file is missing.
+One of the files a map check too slow for one file is cut into (`ground-slice-1.map-test.ts` and `ground-slice-2.map-test.ts`): each takes its own share of the check's items (the ground slices walk all the points and compare their own blocks of them, to the inputs the whole check had; the chunk tiles' slice file K takes the spots k with k mod 4 = K − 1), so together the slices cover every item exactly once, and a test in `pnpm test` fails when a slice file is missing.
 _Avoid_: part (a part is a piece of the map), chunk, shard (CI's own split of the map checks across runners)
 
 ## Ground

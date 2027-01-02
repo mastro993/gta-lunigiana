@@ -88,8 +88,8 @@ part).
 ## The output: the cut and the bakes
 
 The output cuts the map into its tiles once ([Map files](files.md)), one at a time, each packed
-with an empty hash as soon as it is cut and held deflated at level 1 until the cut is written to its
-folder: its nodes from
+with an empty hash as soon as it is cut and held gzipped at level 1, the file the cut's folder takes
+as it is: its nodes from
 the grid (whole decimetres, an `Int16Array`), its land cover rasterised for its cells alone
 (`coverBlocks` in `raster.ts`, with the whole raster's arithmetic, so no raster of the whole map is
 ever made; the areas are sorted and boxed once, and a tile fills only those whose box comes within a
@@ -149,10 +149,15 @@ then placed line by line. The lanes take longer than all the others together, an
 go out in runs of the edges (`fitRun`), and the network's parts and loops are worked out once all
 are in. The pool (`bake-pool.ts`) hands each worker the next piece as it ends one.
 
-Then `finish-map.ts` makes each tile's file again
-with its water's baked floors, its farms and its lamps (packed again whole, `tilesOf`), takes the hash over the global file and each tile, all unstamped, stamps each file (a
-tile's JSON line rewritten with the hash), and gzips it at level 9 and writes it, a few at a time on
-libuv's threads (`writeGzipped`): the same bytes as one at a time.
+Then `finish-map.ts` completes each tile's file with its water's baked floors, its farms and its
+lamps (`completeTile`: its line written again, the sections the cut packed left as they are), takes
+the hash over the global file and each tile, all unstamped, stamps each file (a
+tile's JSON line rewritten with the hash), and gzips it and writes it, a few at a time on
+libuv's threads (`writeGzipped`): the same bytes as one at a time. The global file, most of it text
+and downloaded before the first frame, is gzipped at level 9. A tile is a run of short sections
+whose values spread each in their own way, so it is gzipped at level 7 in blocks a quarter of zlib's
+usual length (`memLevel` 6), each block with codes that fit it: smaller than at level 9 in the usual
+blocks, for a fraction of the work.
 
 ## The terrain phase
 
@@ -202,7 +207,9 @@ side.
 
 Pairings that would grow with the square of the region are indexed: the level crossings, the
 water's mouths and the catchments' inflows by node id, the chains' growth order (section 7) by the
-node ids already set, the road–rail and line–water crossings gated by their boxes, the OSM
+node ids already set, a chain's bounds by the crossings of its own roads (`byRoad` in
+`road-levels.ts`), the road–rail and line–water crossings gated by their boxes, the water lines a
+road or a track crosses through a grid of the lines' boxes, the OSM
 buildings tested against the surveys' mapped areas through a grid of the areas' boxes, the kerbside
 spots' 9 m spacing against the spots taken in the 9 m squares round them, and the parapets'
 openings and the walls under the decks read from indexes of the roads' segments that come near a
@@ -220,18 +227,34 @@ their boxes, which along a long diagonal deck grow with the square of its length
 Every process of the build stays under 3 GB resident, the [scale
 limit](../standards/map.md#scale-limits) every map change keeps: the cut's main process is the
 largest, and prints its maximum resident set size as `peak`. The processes beside it hold under 2 GB
-each, so the build fits CI's 16 GB runners whole. `build-map.ts` runs each stage with three settings,
-each for a reason measured on a build over the check:
+each, so the build fits CI's 16 GB runners whole. Every process runs with five settings, V8's four
+in `FLAGS` (`programs.ts`): the first three for the resident set, each measured on a build over the
+check, and the last two for the CPU of V8's collections, a full one of which marks every live
+object, hundreds of times a cut:
 
-- `--heap-growing-percent=20`: V8 lets the JS heap grow up to fourfold past what a full collection
+- `--heap-growing-percent=40`: V8 lets the JS heap grow up to fourfold past what a full collection
   left before the next, so the stages' short-lived indexes and fields took the resident set far past
   the live heap.
 - `MallocLargeCache=0`: on macOS with 32 GB of RAM or more, libmalloc keeps about the last 64 freed
   blocks of 1 MB or more resident (`MALLOC_LARGE (empty)` in `vmmap`), so a stage's resident memory
   at its end, and the peak, move with the GC's timing; with the cache off a freed block goes back at
   once and the resident set shows the live peak.
-- `--max-semi-space-size=16`: V8's young generation, which otherwise grows past 100 MB, is held to
-  about 34 MB.
+- `--max-semi-space-size=32`: V8's young generation, which otherwise grows past 100 MB, is held to
+  about 66 MB.
+- `--external-memory-accounted-in-global-limit`: V8 starts a full collection for every 64 MB of
+  buffers made outside the JS heap (typed arrays, files gunzipped), however large the heap it has to
+  mark; with it they count in the heap's own growth.
+- `--no-parallel-scavenge`: the thread that fills the young generation collects it. Shared out
+  between V8's helper threads a collection takes more CPU, and no less time while the build's other
+  processes keep the cores busy.
+
+A smaller growth or young generation lowers the peak and takes more CPU. The tests that bake again
+give their workers the same flags (`runBakes`).
+
+Garbage stays longer under these flags, so a large value done with must go by itself. Arrays used
+one after another give their memory back at once (`release` in `collect.ts`, as `finish-map.ts` does
+with the tiles it unpacks), and nothing is listed that can be read where it lies: a plain list of a
+grid's heights, made only to check them, was once Cesena's peak.
 
 To find where a peak comes from, sample the resident set every second through a build, read
 `vmmap --summary` at a stage's end, and take a sampling heap profile that counts what was collected
@@ -272,14 +295,20 @@ Three cuts keep the grid and water stages down, each byte-identical to the build
 - The tile pass's input (the claims, the slabs, the rail bed) is let go once the pass has read it
   (`takeTile`).
 
-With them the peak stands at the sources' end (the features stage) and at the trees', so a part
-that brings the build back near the check takes its next cut from the sources' end. What is handed to
+With them the peak stands at the spawns and at the tiles' cut, part of each garbage waiting for a
+full collection, so a part
+that brings the build back near the check makes less garbage there, or lowers
+`--heap-growing-percent` for some CPU. What is handed to
 a promise under way is held until it settles, which the main process never lets it do while it
 works: `uncarvedGrid` takes the DTM's shared heights alone, not the `Dem` with its sources' codes.
 
 A plain JS array holds about 134 million entries, fewer than Lunigiana's grid has nodes, so
 whatever reads the whole box's grid (the build, `terrain-seams.map-test.ts`)
 holds it in typed arrays: a plain array throws `RangeError: Invalid array length`.
+
+V8's serializer, which carries a stage's values to the next, gives every list of numbers back with
+each number in a box of its own. `readValue` (`read-value.ts`) makes such a list one of plain
+doubles, which takes half the memory and gives a full collection no boxes to mark.
 
 ## Small helpers
 

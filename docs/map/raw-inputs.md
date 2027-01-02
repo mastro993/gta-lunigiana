@@ -63,7 +63,15 @@ git (`in git since 2026-10-20 (66ae295)`) instead of a fetch date.
 **`pnpm fetch-raw`** (`fetch-raw.ts`) hashes `data/raw`, then takes every pinned file that is
 missing or has other bytes from the machine's [store](one-build-a-map.md#where-a-map-comes-from), or
 else from its release asset's own URL, 48 at a time, and leaves the store holding every file the lock
-pins. The URLs need no sign-in and count against no API limit, where `gh release download` spends one
+pins. A file is read once for its hash: the checkout remembers it under the file's inode, size and
+time of writing, as git's index does (`digestOfFile` in `file-digest.ts`, in `node_modules/.cache`),
+and reads the file again when one of them moves, since `pnpm maps` checks `data/raw` as it starts
+and twice a region it builds. A file cloned from the store is not read even once: the store's entry
+is, before it is cloned, and the checkout remembers the clone by the entry's hash (`knowDigest`). On
+Windows the virus scanner holds each new file for a scan at its first reading, which was most of the
+CPU of a new checkout's first `pnpm maps`.
+
+The release's URLs need no sign-in and count against no API limit, where `gh release download` spends one
 of an account's 5,000 calls an hour on each file, and a fresh `data/raw` is thousands of them. Every
 URL is under `REPO` (`mastro993/gta-lunigiana`, in `raw-lock.ts`), so a fork's clone fetches the same
 files. A pin with `from` comes from `REPO` when its release of that tag serves the pinned bytes, else
@@ -99,7 +107,7 @@ files (`gh release create --draft`), the files 20 at a time with 20 s between ba
 (`RETRY_WAITS`); when it never goes, the draft is deleted and nothing pinned. GitHub's secondary
 rate limit (HTTP
 403) refuses one call for hundreds of files, which is why the files go in paced batches. It writes
-     the lock after each release. The release notes carry each source's credit and licence
+the lock after each release. The release notes carry each source's credit and licence
 link and say the files are changed from their sources (`NOTES`).
 
 ## `pnpm mirror-raw`
@@ -165,11 +173,15 @@ from the fork until `REPO` holds it with the pinned bytes. `pin-raw.test.ts` run
 fork's pin takes a tag neither repository has and carries `from`; and `mirror-raw.test.ts` that a
 mirror copies only what `REPO` lacks (nothing the second time), refuses an asset there with other
 bytes and a release past 1,000 assets, remakes an upload cut short and publishes its draft, and
-copies every fork release whose files match before failing on the others. `map-key.test.ts` checks
+copies every fork release whose files match before failing on the others. `file-digest.test.ts`
+checks that a file's digest is remembered until the file is written or replaced, that a file it is
+told the digest of is not read, that one written as it was read is read again, and that a record cut
+short counts as none. `map-key.test.ts` checks
 every import form `mapInputs` follows, that it throws on the ones it cannot, that a map's key moves
 with the lock's hashes, the parts' manifests and the code its programs run and with nothing else (a
 comment, a type, an export no program reads, a file pinned to another release), that a bake's code
-moves the map's key and not the cut's, that the build starts no program the key leaves out, and that
+moves the map's key and not the cut's, that the build starts no program the key leaves out, that
+none reads the game's state or what draws it, and that
 no imported file calls a `Math` function or `**` that rounds differently on arm64 and x64.
 `build-reads.map-test.ts` builds the L's cut and fails on any file it reads or module it loads that
 the key does not cover. `store.test.ts`, `ci-map.test.ts` and `ci-plan.test.ts` check the store, the

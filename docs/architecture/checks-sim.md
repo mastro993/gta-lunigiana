@@ -163,9 +163,11 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   `physics.long-test.ts`: every vehicle rolled off a sheer edge of 0.8 to 1.2 m at up to 3 m/s
   drives away.
 - `src/sim/__tests__/body.test.ts`: `clearSpot` keeps a clear spot and puts the player, or the
-  whole car, out of a house and clear of its walls; `vehicleInReach` takes a car only from ground on
+  whole car, out of a house and clear of its walls. `src/sim/rail/__tests__/boarding.test.ts`:
+  `vehicleInReach` takes a car only from ground on
   its wheels' level, and a walk wall on another level does not keep them out.
-  `one-level.test.ts`: two levels are one within `ONE_LEVEL`, a vehicle's level runs along its
+  `src/sim/__tests__/one-level.test.ts`: two levels are one within `ONE_LEVEL`, a vehicle's level
+  runs along its
   pitch and heading and never sideways (a truck on a 40 % lane, a car thrown over an embankment, a
   Panda on a deck and under it, past its end through a sag, over a crest into a tunnel).
   `footing.test.ts`: the first, settled and driving footing round the SR445's viaduct;

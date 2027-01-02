@@ -83,13 +83,14 @@ the hook itself fed a call's JSON on stdin, as Claude Code runs it, and `pnpm ty
 ## The headless test kit
 
 `src/sim/testing.ts` is the headless test kit:
-`start(timeline, staging, { alone, trains, input, seed })` makes a runtime of the game's `seed` (1 by
+`start(timeline, staging, { alone, carless, trains, input, seed })` makes a runtime of the game's `seed` (1 by
 default) with scripted keys (or `input`, any other source of the controls) and collects every
 `Impact`, `Honk`, `AirBrake`, `Cry`, `Lightning`, `Explosion` and `Whistle` emitted (`heard`); it has no train
 unless `trains` (it ticks `noTrains`, from `src/sim/rail/testing.ts`, before setup: every line's
 service off, so setup stands no train and no test meets one it did not ask for; the direct
 `makeRuntime` tests by the line tick it too); with `alone`, whatever `Populate` brings is despawned
-the step it comes, so a staged scene plays out undisturbed. `stage` clears the map (vehicles,
+the step it comes, so a staged scene plays out undisturbed, and with `carless` its vehicles alone,
+for a scene of who walks, which then takes a third of the time. `stage` clears the map (vehicles,
 trains, people and animals) and places exactly the cars, trains, pedestrians, animals, bodies lying
 dead, parked cars burnt out on their spots (`wrecks`) and parties with their followers a test needs
 (`battistiTraffic(color, at?, speed?)` a traffic car on Via Cesare Battisti), `wear` sets every
@@ -142,14 +143,15 @@ against its check ([docs/specs/faster-merges.md](../specs/faster-merges.md)).
   changes only Markdown or files under `docs/`; for each map, the run before that holds it, or its
   cut, under its key ([map.md](../map/raw-inputs.md#ci)); on `main`, `promoted`, the merged
   pull request's newest run that tested this very tree; and the passes the newest runs of this
-  repository kept, handed to every shard as one artifact.
+  repository kept, handed to every job that runs tests as one artifact.
 - `format and types` (`pnpm format:check`, `pnpm typecheck`), from the start.
 - `raw inputs`: `data/raw`, fetched once for the run, and on `main` its cache.
 - `build <region>` and `rebuild <region>`, a job each for each map no run holds: the x64 and arm64
   builds, side by side, and `keep <region>`, which fails when the two differ and else keeps the map
   and its cut for every later run and checkout.
-- `lint and tests` (`pnpm lint`, `pnpm test`) and `slow tests 1/7` to `7/7`, once the maps are in:
-  the `*.map-test.ts` and `*.long-test.ts` files left after the kept passes, split between the
+- `lint and tests` (`pnpm lint`, `pnpm test`) and `slow tests 1/5` to `5/5`, once the maps are in,
+  each running the files left after the kept passes: the slow ones, `*.map-test.ts` and
+  `*.long-test.ts`, are split between the
   runners by the time each took when it last passed, the longest first (`split` in `test-memo.ts`).
   A shard waits for its slowest file, so a map check that takes over 150 s alone is cut into slices
   (CODING_STANDARDS.md). The `passes` job then keeps the run's passes, whatever failed beside them,
