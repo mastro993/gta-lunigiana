@@ -68,7 +68,8 @@ clear sky with the sun 50.4° up gives exactly the game's settled daytime look; 
 and weaker, and the sky's light follows the sun's elevation from noon down through the low sun, the
 blue hour and the night. Shadows are cast from at least 20° up (a lower light breaks a shadow's edge
 into dashes on walls), and the light's aim moves in 0.75° steps, every 3–4 real seconds, so shadow
-edges do not crawl.
+edges do not crawl. Where a hill hides the sun the valley loses its direct light, by the sun's true
+elevation: Monzone station on a clear 21 December is in shade until about 10:00 and again from 14:00.
 
 ### Night
 

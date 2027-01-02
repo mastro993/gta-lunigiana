@@ -81,8 +81,9 @@ look-ahead does, and cuts under `prefers-reduced-motion`.
   view shows (`shadowFit`): a 5 × 5 grid of rays across the view is marched down to the terrain,
   because a slope falling away from the camera shows ground far past the flat rectangle (at most
   300 m across the light) and a valley seen between the view's edges can lie hundreds of metres
-  deeper along the light. Its depth also reaches 1.5 km toward the sun for the ridges that shade a
-  valley. The depth bias stays 0.45 m whatever the depth range. The rays, which reach up to 2.5 km
+  deeper along the light. Its depth also reaches 1.5 km toward the sun, for what stands on higher
+  ground there. The terrain casts nothing into it: the hills' own shade is worked out apart
+  ([Lights](render-sky.md#lights)). The depth bias stays 0.45 m whatever the depth range. The rays, which reach up to 2.5 km
   off, read the terrain through `farTerrainY` (`src/render/ground.ts`): the exact terrain where the
   tiles of the cell's four nodes are in memory (`terrainResident`), else the coarse 64 m grid's
   height, so nothing changes near the player. Most of a ray hangs far over the ground, so it asks
@@ -178,11 +179,9 @@ look-ahead does, and cuts under `prefers-reduced-motion`.
   top edge's. No ray that started above the ground missed it (21,895 of the 6.4 million started
   inside a hill behind the focus, as on the Apuan, and cross no ground). The shadow box's casters
   stand up to 1.5 km along the light past the ground shown (`CASTERS`): 513 m above it at the 20°
-  sun floor, 1.4 km off. Against the part's relief (Monte Orsaro 1,830 m and Monte Marmagna 1,852 m
-  over the Valdantena at about 400 m, the part's lowest coarse node 267 m by the Magra) a crest's
-  shadow is in the box only on the ground within 1.4 km of it, and not where a low sun throws it
-  farther (Orsaro's reaches 3.9 km at 20°), as on the Apuan's larger relief; the box was not
-  changed. The map check's three spots (`shadow-box.map-test.ts`: the steepest fall, 579 m over 192
+  sun floor, 1.4 km off. A crest casts nothing into the box itself, only the trees and houses on it
+  do; its own shade, which reaches 3.9 km from Monte Orsaro with the sun 20° up, is the [hill
+  shade](render-sky.md#lights). The map check's three spots (`shadow-box.map-test.ts`: the steepest fall, 579 m over 192
   m at (3904, −2240), the deepest gully, 163 m at (640, −2944), and the flattest ground, 1.0 m of
   relief at (−22784, −7872)) are where they were before the part, and change the box as many times a
   turn (14, 8, 12 and 8; 9, 7, 9 and 7; 4, 4, 8 and 8, on foot and in a car, to the left and the
@@ -190,8 +189,6 @@ look-ahead does, and cuts under `prefers-reduced-motion`.
   26048), its deepest gully 99.6 m (−14592, 32064) and its flattest ground 36.6 m of relief. With
   the Zeri's part (issue #26) the plane holds too, by the same method over the part's coarse nodes
   in play: the deepest ground in view stands well short of it, and no ray that started above the
-  ground missed it. Against its relief the shadow box fares as on the Apuan's: a crest about a
-  kilometre toward the sun casts into it, a higher one farther off does not, and the box was not
-  changed. The clear colour needs no change either: the apron beyond the box (`APRON`) carries the
+  ground missed it. The clear colour needs no change either: the apron beyond the box (`APRON`) carries the
   edge nodes' heights on, and no ray crosses the box's edge and apron above the ground. That check
   is a script of the model's own, not a look in the browser.

@@ -35,6 +35,7 @@ import { terrainAgainst } from "../terrain-ceiling.ts"
 import { SHADE_UNIFORMS } from "./actor-shade.ts"
 import { airFor, LampBeams } from "./beams.ts"
 import { type SkyFrame } from "./frame.ts"
+import { HILL_UNIFORMS, HillShade } from "./hill-shade.ts"
 import { LampField } from "./lamp-field.ts"
 import {
   aimToward,
@@ -147,6 +148,8 @@ export class SkyHost {
   private readonly cars: Array<LitCar> = []
   /** Whether the player asks for less motion, asked each frame (a traffic car's indicators glow steadily, DrawSky). */
   readonly reduced: () => boolean
+  /** Where the hills hide the sun from the ground round the view. */
+  private readonly hills = new HillShade()
   private aim: Aim | undefined
   private exposure = 1
   private lamps = 0
@@ -221,7 +224,7 @@ export class SkyHost {
    * The Shadows switch (graphics settings), from the next draw: Off skips the shadow pass and sets
    * the map's darkening to 0, as the lit programs still sample the stale map; Normal and Sharp draw
    * the 2048 and 4096 maps (three resizes the map on its next pass, the one a change of level
-   * forces). Off keeps a map of Normal's size, so leaving Sharp for Off frees the bigger one. No
+   * forces). The hills' shade goes with it. Off keeps a map of Normal's size, so leaving Sharp for Off frees the bigger one. No
    * light changes, so nothing compiles.
    */
   shadowLevel(level: ShadowLevel): void {
@@ -292,6 +295,10 @@ export class SkyHost {
     keyDirection(this.aim, this.toKey)
     setRgb(this.key.color, key.color)
     this.key.intensity = key.intensity
+    // The hills shade the sun's light where it truly stands. They take it until it has gone out under the horizon (1° under), so no ground in their shade lights up as it sets.
+    const hills = this.level !== "off" && key.body === "sun"
+    HILL_UNIFORMS.uHillShade.value = hills
+    if (hills) this.hills.follow(x, y, seconds)
     // Its shadow box covers the ground the view shows, its size held in steps (a change of size redraws every shadow edge).
     const zoom = view.texelsPerMetre,
       fit = shadowFit(

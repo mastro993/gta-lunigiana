@@ -51,6 +51,7 @@ import {
   DETAIL_VERTEX,
   DETAIL_VERTEX_PARS,
 } from "./detail.ts"
+import { HILL_PARS, HILL_UNIFORMS } from "./hill-shade.ts"
 import { LAMP_LIGHT, LAMP_PARS, LAMP_UNIFORMS } from "./lamp-light.ts"
 import { PAST_WALLS, WALL_UNIFORMS } from "./lamp-walls.ts"
 import {
@@ -98,8 +99,8 @@ export type Variant = (typeof VARIANTS)[number]
  * (`CUT_ABOVE`), the ground above their feet on screen (`CUT_GROUND`); and the terrain not drawn
  * inside the tunnel portals' throats, so their open mouths show their floor (`CLIP_THROATS`,
  * `render/throats`; the ground cover, drawn as the terrain, too). Every variant takes cloud
- * shadows; actors (people, vehicles, tyre marks, smoke) take no other weather: a person crossing the
- * snow line stays dressed, the clouds shade everything the sun lights, and the cut never hides an
+ * shadows and hill shade; actors (people, vehicles, tyre marks, smoke) take no other weather: a person crossing the
+ * snow line stays dressed, the clouds and the hills shade everything the sun lights, and the cut never hides an
  * actor. The water, the roads, the terrain's paving, the windows' glass and the actors shine (`SHINE`,
  * `render/sky/shine`), the actors by their material's gloss, which only the vehicles' bodies have. An opaque actor writes an alpha of
  * `ACTOR_ALPHA` (`ACTOR`), so the post pass's rain splashes leave the things that move.
@@ -340,6 +341,7 @@ ${THROAT_GLSL}
 ${LAMP_PARS}
 ${PAST_WALLS}
 ${SHADE_PARS}
+${HILL_PARS}
 ${SHINE_PARS}
 `
 
@@ -350,7 +352,7 @@ ${SHINE_PARS}
  * band below it where the air thaws, fully from MELT_FULL °C), snow only on faces flatter than the
  * cliffs, drawn as a world-locked stipple of 0.25 m grains clumped by 1.5 m patches (a crisp
  * pixel-art edge); puddles on flat paving that mirror the sky (≈ 11 % of it, fully wet); the current's
- * streaks and rain rings on the water; the cloud over this point, which `weatherSun` takes off the directional light below;
+ * streaks and rain rings on the water; the cloud over this point and the hill that hides the sun from it (`render/sky/hill-shade`), which `weatherSun` takes off the directional light below;
  * and how the fragment shines (`render/sky/shine`). The street lamps (`render/sky/lamp-light`) read its map point and normal.
  */
 const fragmentSurface = (): string => /* glsl */ `
@@ -413,6 +415,7 @@ ${ROAD_SHINE}
 ${WATER_FRAGMENT}
 #endif
 float weatherSun = 1.0 - uCloudShade * smoothstep(uCloudCut - WEATHER_CLOUD_SOFT, uCloudCut + WEATHER_CLOUD_SOFT, weatherClouds(weatherMap - uCloudOffset));
+if (inHillShade(weatherMap, vWeatherWorld.y)) weatherSun = 0.0;
 ${SHINE_FRAGMENT}
 `
 
@@ -470,6 +473,7 @@ export const patchShader = (
     LAMP_UNIFORMS,
     WALL_UNIFORMS,
     SHADE_UNIFORMS,
+    HILL_UNIFORMS,
     DETAIL_UNIFORMS,
     own,
   )
@@ -508,7 +512,7 @@ export const patchShader = (
     "#include <lights_lambert_pars_fragment>",
     `#include <lights_lambert_pars_fragment>\n${SHINE_DIRECT}\n#ifdef WEATHER_WINDOWS\n${WINDOW_FRAGMENT_PARS}\n#endif`,
   )
-  // The cloud takes only the sun's (or moon's) light: the sky, headlights and street lamps still reach the ground under it.
+  // The cloud and the hills take only the sun's (the cloud the moon's too) light: the sky, headlights and street lamps still reach the ground under it.
   let lights = replaceOnce(
     ShaderChunk.lights_fragment_begin,
     DIR_LIGHT,

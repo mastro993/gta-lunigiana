@@ -74,7 +74,7 @@ hemisphere 0xdbe8f5 / 0x9a8a68 × 1.8, exposure 1).
   decision. Off skips the pass at any hour and sets the key light's `shadow.intensity` to 0, since
   the lit programs still sample the stale map; the blob shadows (`src/render/blobs.ts`) then lay a
   disc under each standing person, animal and vehicle in view. Normal draws the 2048 map, Sharp a
-  4096 one (0.15 m a shadow texel at the widest zoom). Off also stops the shadows in the lamps' and
+  4096 one (0.15 m a shadow texel at the widest zoom). Off also draws no hill shade, and stops the shadows in the lamps' and
   the headlights' light ([Night lights and glow](#night-lights-and-glow)). A change of level sets
   `shadowMap.needsUpdate`, and three resizes the map on that pass. Off keeps a 2048 map, so leaving
   Sharp frees the bigger one. The map is a colour target (RGBA8) with a 32-bit depth texture, 8
@@ -86,6 +86,28 @@ hemisphere 0xdbe8f5 / 0x9a8a68 × 1.8, exposure 1).
   light keeps the clear sky's intensity and a cloudy sky keeps its sunny gaps. `Lighting.direct`,
   `throughClouds(cover)`, is the mean share through the clouds: it sets the irradiance, the
   exposure, the lamps, the fog's light and the shadow skip.
+- **Hills take the sun's direct light off the ground they shade** (hill shade, `hill-shade.ts`), at
+  the same place in the surface shader as the clouds. A field worked out from the coarse 64 m grid
+  gives, round the view, the height a point needs to see the sun at its true elevation; a fragment
+  under it gets no direct sunlight, with a hard edge that sweeps as the sun moves. The terrain itself
+  casts nothing into the shadow map. It follows the Shadows switch (none at Off), and moonlight takes
+  none.
+  - The field is 80 × 80 nodes of the coarse grid, 2.5 km either way of the focus, as a view from a
+    summit shows ground 2.2 km off; ground past it is sunlit. Its nodes and the lines it is worked out
+    along are the grid's own, so the edge holds still as the view moves.
+  - It is worked out for two moments 120 game seconds apart (2 s of play, 0.5° of the sun's way), and
+    the shader blends them by the clock, as the key light's 0.75° steps would make the edge jump.
+  - One moment takes 0.2–0.3 ms at the median at 9:18 on 21 December at Monzone and Sarzana, 0.4 at
+    most, and about 1 ms with the sun on the horizon; the focus leaving the field's middle (every
+    256 m) or a clock jump works out two. Reading it adds 0.005 ms to a 1.03 ms frame on the GPU, and
+    the frame times are `main`'s (2027-01-02, a Windows desktop, headless Edge, High, 1920 × 1080 for
+    the GPU).
+  - The sun's light goes out only 1° under the horizon, so the shade lasts as long, for a sun taken on
+    the horizon: ended at 0°, the valleys would light up again for the last minutes of dusk.
+  - The nearest row of nodes toward the sun never shades a point, and the ground must lie 2 m under the
+    field: the grid stands over the real ground in places. Round Monzone station on 21 December that
+    shades under 0.5% of the ground the exact terrain leaves in the sun, and leaves under 7% in the
+    sun that it shades, most of it behind banks the grid does not hold (`hill-shade.long-test.ts`).
 - **The exposure** is a partial adaptation, (settled noon / clear sky now)^0.6 × (clear sky /
   weather-dimmed sky)^w, clamped to 1…4; a flash never moves it. By day w is 0.35, as the eye
   adapts to a dull day: at noon on 20 April an overcast frame's mean linear luminance is 0.64 of the

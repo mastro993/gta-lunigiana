@@ -47,6 +47,7 @@ import { viewAxes } from "../../pipeline.ts"
 import { CUT_UNIFORMS } from "../../see-through.ts"
 import { THROAT_UNIFORMS } from "../../throats.ts"
 import { SHADE_UNIFORMS } from "../actor-shade.ts"
+import { HILL_UNIFORMS } from "../hill-shade.ts"
 import { LAMP_UNIFORMS } from "../lamp-light.ts"
 import { WALL_UNIFORMS } from "../lamp-walls.ts"
 import { treeValues } from "../season.ts"
@@ -91,6 +92,10 @@ test("patchShader rewrites three's Lambert program at each anchor exactly once, 
       `${variant}: the chunk is inlined`,
     )
     assert.equal(count(f, "directLight.color *= weatherSun;"), 1)
+    // The hills take the same light, in every variant.
+    assert.equal(count(f, "inHillShade(weatherMap, vWeatherWorld.y)) weatherSun = 0.0;"), 1)
+    for (const [name, uniform] of Object.entries(HILL_UNIFORMS))
+      assert.equal(shader.uniforms[name], uniform, `${variant}: ${name}, the shared cell`)
     // The street lamps light every variant, before the key light: `SHINE_KEY` would dim their glint.
     assert.equal(count(f, "texelFetch(uLampCells"), 1, `${variant}: the lamps read once`)
     assert.ok(

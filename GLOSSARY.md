@@ -852,6 +852,10 @@ _Avoid_: toggle, option, flag
 The dark disc, fading at its rim, laid under each standing person, animal and vehicle while the Shadows switch is Off and the sun casts none (`src/render/blobs.ts`).
 _Avoid_: fake shadow, contact shadow (ambient occlusion's)
 
+**Hill shade**:
+The ground and what stands on it where a hill hides the sun: the sky still lights it, the sun does not.
+_Code_: `src/render/sky/hill-shade.ts` · _Avoid_: terrain shadow, cast shadow (the shadow map's), hillshade (a relief map's shading)
+
 **Ambient occlusion**:
 The post pass's darkening of a texel, in hard steps, by the share of points within 1 m over its face that something drawn hides: where a wall meets the ground, under eaves, round a parked car (`src/render/depth-effects.ts`).
 _Avoid_: AO in prose, SSAO, contact shadow
