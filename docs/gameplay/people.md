@@ -78,6 +78,8 @@ it (issue #478; before, they kept to the verge, 0.4 m past the edge of the deck 
   way ahead, and where its line runs on the other side of one it goes back to the bridge's end
   (`ROUND`). The map's walls under the decks, which stop the cars alone too but stand farther out, are
   no railings (`railingsOf`). They stop nobody: someone knocked down or shoved still goes through.
+  Where the map's wall is open and a railing is drawn all the same ([Bridges'
+  railings](../architecture/render-roads.md#bridges-railings)), a walker takes no notice of it.
 - **The drop beside its end.** Within 30 m of a bridge (`APPROACH`), where the verge ahead drops over
   0.5 m (`DROP`) a walker keeps just inside the road's edge if that way is level, and so comes onto the
   deck. A few ends still lose them ([Onto a deck beside its

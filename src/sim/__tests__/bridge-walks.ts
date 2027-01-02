@@ -28,7 +28,7 @@ import { railingsNear } from "../way-ahead.ts"
 
 /** How far before and past a bridge a walk runs, m. */
 const RUN_UP = 8
-/** Half a railing's thickness as `src/render/lines.ts` draws it, m. */
+/** Half a railing's thickness as drawn (`THICK` in `src/render/railings.ts`), m. */
 const RAILING_HALF = 0.175
 /** A grown-up's pace, m/s. */
 const PACE = 1.4

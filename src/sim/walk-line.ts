@@ -20,7 +20,7 @@ import {
 
 /**
  * How far inside a bridge's carriageway edge people walk, m. The railing's inner face is drawn 0.075 m past that edge
- * (src/render/lines.ts), so a grown-up's shoulder (0.27 m) just clears it, and the cars have the rest.
+ * (src/render/railings.ts), so a grown-up's shoulder (0.27 m) just clears it, and the cars have the rest.
  */
 const RAILING = 0.2
 /** Near a bridge the line moves this far sideways for each metre along the way: about 3 m of walk from a verge to inside the railing. */
