@@ -26,6 +26,7 @@ import { atGrade, boreAt, deckNear } from "../map/ground.ts"
 import { type Area, isWaterArea, type Water } from "../map/index.ts"
 import { IN_POLYGON, ONE_LEVEL, reachOf } from "../map/kinds.ts"
 import type { Rings } from "../map/outline.ts"
+import { atOnce, derivedInSteps } from "../map/stepped.ts"
 import {
   eachTile,
   type Place,
@@ -178,10 +179,14 @@ const nearestIn = (own: ReadonlyArray<Reach>) => {
   }
 }
 
+/** Reaches handled between two pauses while a place's water is worked out (`waterSteps`). */
+const STEP_REACHES = 256
+
 /** The reaches of `w`'s pieces, by piece then vertex (a zero-length one holds none). */
-const reachesOf = (w: Layer<Water>): Array<Reach> => {
+const reachesOf = function* (w: Layer<Water>): Generator<void, Array<Reach>> {
   const out: Array<Reach> = []
-  w.items.forEach((piece, k) => {
+  let paused = 0
+  for (const [k, piece] of w.items.entries()) {
     const ch = channelOf(piece),
       { pts } = piece
     for (let i = 0; i + 1 < pts.length / 2; i++) {
@@ -208,7 +213,11 @@ const reachesOf = (w: Layer<Water>): Array<Reach> => {
         speedB: ch.speed[i + 1]!,
       })
     }
-  })
+    if (out.length - paused >= STEP_REACHES) {
+      paused = out.length
+      yield
+    }
+  }
   return out
 }
 
@@ -219,31 +228,34 @@ const reachesOf = (w: Layer<Water>): Array<Reach> => {
  * it (`nearestOn` in src/tools/water-areas.ts): a ditch on the terrace beside the Magra's polygon on the
  * plain (1070845492), its nearest waterway 259 m off, held it 7.3 m over the Magra at (−15744, −4608).
  */
-const insideOf = (
+const insideOf = function* (
   reaches: ReadonlyArray<Reach>,
   rings: ReadonlyArray<ReadonlyArray<number>>,
-): Array<Reach> => {
+): Generator<void, Array<Reach>> {
   const spans = bandedSpans(rings, IN_POLYGON),
     at = (a: number, b: number, t: number) => a + (b - a) * t
-  const out = reaches.flatMap((r) =>
-    spans(r.ax, r.ay, r.bx, r.by).map(([t0, t1]): Reach =>
-      t0 === 0 && t1 === 1
-        ? r
-        : {
-            ...r,
-            ax: at(r.ax, r.bx, t0),
-            ay: at(r.ay, r.by, t0),
-            bx: at(r.ax, r.bx, t1),
-            by: at(r.ay, r.by, t1),
-            bedA: at(r.bedA, r.bedB, t0),
-            bedB: at(r.bedA, r.bedB, t1),
-            stageA: at(r.stageA, r.stageB, t0),
-            stageB: at(r.stageA, r.stageB, t1),
-            speedA: at(r.speedA, r.speedB, t0),
-            speedB: at(r.speedA, r.speedB, t1),
-          },
-    ),
-  )
+  const out: Array<Reach> = []
+  for (const [n, r] of reaches.entries()) {
+    if (n % STEP_REACHES === STEP_REACHES - 1) yield
+    for (const [t0, t1] of spans(r.ax, r.ay, r.bx, r.by))
+      out.push(
+        t0 === 0 && t1 === 1
+          ? r
+          : {
+              ...r,
+              ax: at(r.ax, r.bx, t0),
+              ay: at(r.ay, r.by, t0),
+              bx: at(r.ax, r.bx, t1),
+              by: at(r.ay, r.by, t1),
+              bedA: at(r.bedA, r.bedB, t0),
+              bedB: at(r.bedA, r.bedB, t1),
+              stageA: at(r.stageA, r.stageB, t0),
+              stageB: at(r.stageA, r.stageB, t1),
+              speedA: at(r.speedA, r.speedB, t0),
+              speedB: at(r.speedA, r.speedB, t1),
+            },
+      )
+  }
   return out.length > 0 ? out : [...reaches]
 }
 
@@ -275,11 +287,11 @@ const surfaceOf =
  * the tiles' sides (`coastOf`: no closure across a river's or a lake's mouth); where it has none,
  * the nearest of its own edges. A river polygon `known` has already is that one.
  */
-const poolsOf = (
+const poolsOf = function* (
   a: Layer<Area>,
   reaches: ReadonlyArray<Reach>,
   known: ReadonlyMap<number, Pool>,
-): Array<Pool> => {
+): Generator<void, Array<Pool>> {
   const edges = a.items.map((area) =>
     isWaterArea(area.kind) && area.level !== undefined ? edgesOf(area.rings) : undefined,
   )
@@ -287,50 +299,53 @@ const poolsOf = (
     a.items.flatMap((area, k) => (area.kind === "sea" ? (edges[k]?.shore ?? []) : [])),
     a,
   )
-  return a.items
-    .flatMap((area, k): Array<Pool> => {
-      const { kind } = area
-      if (!isWaterArea(kind) || (area.level === undefined && area.waters === undefined)) return []
-      const pool = known.get(a.ids[k]!)
-      if (pool !== undefined) return [pool]
-      const own = edges[k],
-        shore = kind === "sea" ? coast : (own?.shore ?? [])
-      const ring = area.rings[0]!
-      let minX = Number.MAX_VALUE,
-        minY = Number.MAX_VALUE,
-        maxX = -Number.MAX_VALUE,
-        maxY = -Number.MAX_VALUE
-      for (let n = 0; n < ring.length; n += 2) {
-        minX = Math.min(minX, ring[n]!)
-        maxX = Math.max(maxX, ring[n]!)
-        minY = Math.min(minY, ring[n + 1]!)
-        maxY = Math.max(maxY, ring[n + 1]!)
-      }
-      const ways = new Set(area.waters ?? []),
-        { level } = area
-      const ownReaches =
-          level === undefined
-            ? insideOf(
-                reaches.filter((r) => ways.has(r.piece)),
-                area.rings,
-              )
-            : [],
-        nearest = nearestIn(ownReaches)
-      return [
-        {
-          id: a.ids[k]!,
-          kind,
-          rings: area.rings,
-          box: [minX, minY, maxX, maxY],
-          ...(level === undefined ? {} : { level }),
-          banks: shore.length > 0 ? shore : (own?.all ?? []),
-          reaches: ownReaches,
-          nearest,
-          surface: surfaceOf(level, nearest),
-        },
-      ]
+  yield
+  const pools: Array<Pool> = []
+  for (const [k, area] of a.items.entries()) {
+    const { kind } = area
+    if (!isWaterArea(kind) || (area.level === undefined && area.waters === undefined)) continue
+    const pool = known.get(a.ids[k]!)
+    if (pool !== undefined) {
+      pools.push(pool)
+      continue
+    }
+    const own = edges[k],
+      shore = kind === "sea" ? coast : (own?.shore ?? [])
+    const ring = area.rings[0]!
+    let minX = Number.MAX_VALUE,
+      minY = Number.MAX_VALUE,
+      maxX = -Number.MAX_VALUE,
+      maxY = -Number.MAX_VALUE
+    for (let n = 0; n < ring.length; n += 2) {
+      minX = Math.min(minX, ring[n]!)
+      maxX = Math.max(maxX, ring[n]!)
+      minY = Math.min(minY, ring[n + 1]!)
+      maxY = Math.max(maxY, ring[n + 1]!)
+    }
+    const ways = new Set(area.waters ?? []),
+      { level } = area
+    const ownReaches =
+        level === undefined
+          ? yield* insideOf(
+              reaches.filter((r) => ways.has(r.piece)),
+              area.rings,
+            )
+          : [],
+      nearest = nearestIn(ownReaches)
+    pools.push({
+      id: a.ids[k]!,
+      kind,
+      rings: area.rings,
+      box: [minX, minY, maxX, maxY],
+      ...(level === undefined ? {} : { level }),
+      banks: shore.length > 0 ? shore : (own?.all ?? []),
+      reaches: ownReaches,
+      nearest,
+      surface: surfaceOf(level, nearest),
     })
-    .sort((p, q) => (p.level === undefined ? 1 : 0) - (q.level === undefined ? 1 : 0))
+    yield
+  }
+  return pools.sort((p, q) => (p.level === undefined ? 1 : 0) - (q.level === undefined ? 1 : 0))
 }
 
 /** The water of `hit` at (x, y) over a floor at `floor` m a.s.l. at `q` m³/s per km²; undefined where the floor is above it. */
@@ -378,6 +393,21 @@ const waterOf = (
   }
 }
 
+/** The water of some rivers, streams and water areas, as lookups at a point (`waterIndex`). */
+interface WaterIndex {
+  /** The lakes, the sea pieces and the river polygons, still water first, each kind by index. */
+  readonly pools: ReadonlyArray<Pool>
+  /** The water at (x, y) over a floor at `floor` m a.s.l. at `q` m³/s per km² (`waterAt`). */
+  readonly at: (x: number, y: number, floor: number, q: number) => WaterHere | undefined
+  /** As `at`, with the floor read only where there is water (`floor()` reads the tiles), none where it has none. */
+  readonly under: (
+    x: number,
+    y: number,
+    floor: () => number | undefined,
+    q: number,
+  ) => WaterHere | undefined
+}
+
 /**
  * The water of `water` (rivers and streams) and of the water areas of `areas`, each with its index
  * in the whole map's list (ascending; a plain list, a test's or the whole map's, counts from 0), as
@@ -387,13 +417,17 @@ const waterOf = (
  * round Pontremoli the Magra, the Vara and their tributaries 34 km down to the sea. `known` holds
  * the river polygons worked out before from the same map, by index (none when not given).
  */
-export const waterIndex = (
+export const waterIndex = (...of: Parameters<typeof waterSteps>): WaterIndex =>
+  atOnce(waterSteps(...of))
+
+/** `waterIndex`, pausing as it goes: about `STEP_REACHES` reaches, or one water area, between two pauses. */
+const waterSteps = function* (
   water: Layer<Water> | ReadonlyArray<Water>,
   areas: Layer<Area> | ReadonlyArray<Area>,
   within: Region = [-Infinity, -Infinity, Infinity, Infinity],
   known: ReadonlyMap<number, Pool> = new Map(),
-) => {
-  const reaches = reachesOf(whole(water)),
+): Generator<void, WaterIndex> {
+  const reaches = yield* reachesOf(whole(water)),
     near = emptyBuckets<Reach>(CELL)
   // The buckets' edges round `within`: a reach that reaches none of its buckets is never asked for.
   const x0 = CELL * Math.floor(within[0] / CELL),
@@ -409,7 +443,7 @@ export const waterIndex = (
     addToBuckets(near, r, minX, minY, maxX, maxY)
   }
   // Still water first: where a stream runs through a lake, the water is the lake's.
-  const pools = poolsOf(whole(areas), reaches, known)
+  const pools = yield* poolsOf(whole(areas), reaches, known)
 
   /** The water a point takes: its lake's or sea's, its river polygon's, or the nearest reach holding water there. */
   const hitAt = (x: number, y: number): Hit | undefined => {
@@ -430,20 +464,12 @@ export const waterIndex = (
   }
 
   return {
-    /** The lakes, the sea pieces and the river polygons, still water first, each kind by index. */
     pools,
-    /** The water at (x, y) over a floor at `floor` m a.s.l. at `q` m³/s per km² (`waterAt`). */
-    at: (x: number, y: number, floor: number, q: number): WaterHere | undefined => {
+    at: (x, y, floor, q) => {
       const hit = hitAt(x, y)
       return hit === undefined ? undefined : waterOf(x, y, hit, floor, q)
     },
-    /** As `at`, with the floor read only where there is water (`floor()` reads the tiles), none where it has none. */
-    under: (
-      x: number,
-      y: number,
-      floor: () => number | undefined,
-      q: number,
-    ): WaterHere | undefined => {
+    under: (x, y, floor, q) => {
       const hit = hitAt(x, y)
       if (hit === undefined) return undefined
       const z = floor()
@@ -451,9 +477,6 @@ export const waterIndex = (
     },
   }
 }
-
-/** The water of the places in memory a lookup has read (a dropped tile's goes with it). */
-const placed = new WeakMap<Place, ReturnType<typeof waterIndex>>()
 
 /**
  * The river polygons the tiles in memory have worked out, by index. Every tile one lies in holds it
@@ -463,19 +486,23 @@ const placed = new WeakMap<Place, ReturnType<typeof waterIndex>>()
 const riversHere = (): ReadonlyMap<number, Pool> => {
   const rivers = new Map<number, Pool>()
   for (const key of residentTiles())
-    for (const pool of placed.get(residentTile(key)!)?.pools ?? [])
+    for (const pool of placed.made(residentTile(key)!)?.pools ?? [])
       if (pool.level === undefined) rivers.set(pool.id, pool)
   return rivers
 }
 
 /** Each place's water, built on its first use from the water and the areas it holds, its river polygons a tile's here where one has them. */
-const placeWater = (place: Place): ReturnType<typeof waterIndex> => {
-  let index = placed.get(place)
-  if (index === undefined) {
-    const { water, areas } = place.vectors
-    placed.set(place, (index = waterIndex(water, areas, placeRegion(place), riversHere())))
-  }
-  return index
+const placed = derivedInSteps((place: Place) =>
+  waterSteps(place.vectors.water, place.vectors.areas, placeRegion(place), riversHere()),
+)
+
+/**
+ * Host only: works out the water of tile `key` a step at a time, pausing after each, so the lookups
+ * that read it find it made; nothing for a tile not in memory.
+ */
+export const readyWater = function* (key: string): Generator<void, void> {
+  const tile = residentTile(key)
+  if (tile !== undefined) yield* placed.steps(tile)
 }
 
 /**
@@ -485,7 +512,7 @@ const placeWater = (place: Place): ReturnType<typeof waterIndex> => {
  * on); undefined where none does (dry ground, or a deck or bank above the surface).
  */
 export const waterAt = (x: number, y: number, floor: number, q: number): WaterHere | undefined =>
-  placeWater(placeAt(x, y)).at(x, y, floor, q)
+  placed.of(placeAt(x, y)).at(x, y, floor, q)
 
 /**
  * The water a vehicle at (x, y) stands in, its wheels' ground at `floor` m a.s.l., at `q` m³/s per km² (`waterAt`); undefined for
@@ -506,8 +533,7 @@ export const waterOver = (
 }
 
 /** The water areas a lookup at (x, y) reads (the tile holding it holds every one over it), still water first. */
-export const poolsAt = (x: number, y: number): ReadonlyArray<Pool> =>
-  placeWater(placeAt(x, y)).pools
+export const poolsAt = (x: number, y: number): ReadonlyArray<Pool> => placed.of(placeAt(x, y)).pools
 
 /**
  * The lakes, the sea pieces and the river polygons of the tiles over the box, each once, in the
@@ -523,7 +549,7 @@ export const poolsIn = (
 ): ReadonlyArray<Pool> => {
   const byId = new Map<number, Pool>()
   eachTile(minX, minY, maxX, maxY, (tile) => {
-    for (const pool of placeWater(tile).pools) if (!byId.has(pool.id)) byId.set(pool.id, pool)
+    for (const pool of placed.of(tile).pools) if (!byId.has(pool.id)) byId.set(pool.id, pool)
   })
   const still = (p: Pool) => (p.level === undefined ? 1 : 0)
   return [...byId.values()].sort((p, q) => still(p) - still(q) || p.id - q.id)
@@ -553,7 +579,7 @@ const floorOf = (x: number, y: number, feet: number | undefined): number | undef
  * ON_BRIDGE of it, the bridge keeps it dry; on the bank under the deck it walks into the river.
  */
 export const waterUnder = (x: number, y: number, q: number, feet?: number): WaterHere | undefined =>
-  placeWater(placeAt(x, y)).under(x, y, () => floorOf(x, y, feet), q)
+  placed.of(placeAt(x, y)).under(x, y, () => floorOf(x, y, feet), q)
 
 /**
  * Moves a person or animal of radius `r` at `at`, whose ground stands at `z` (m a.s.l.), by `step`
