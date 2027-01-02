@@ -21,6 +21,7 @@ import type { Object3D } from "three"
 import { forwardSpeed, wrapAngle } from "../sim/body.ts"
 import { wrecked } from "../sim/damage.ts"
 import {
+  Aiming,
   Animal,
   Autopilot,
   BodyDrag,
@@ -32,10 +33,12 @@ import {
   Dead,
   Down,
   Driving,
+  Fighter,
   Footing,
   type FootingValue,
   Game,
   GameClock,
+  Guns,
   InWater,
   Insulted,
   Lightning,
@@ -68,6 +71,7 @@ import { DrawCrossings } from "./crossings.ts"
 import { DrawEffects } from "./effects.ts"
 import { actorMaterial, vehicleMaterial } from "./geometry.ts"
 import { yOf } from "./ground.ts"
+import { armedWith } from "./gun-in-hand.ts"
 import { PersonNode } from "./people.ts"
 import { Animals, People, Vehicles } from "./registries.ts"
 import type { SeeThrough } from "./sightline.ts"
@@ -98,6 +102,9 @@ const SyncPeople = RenderSync.system(Game, {
     player: Game.Query.optional(Player),
     pedestrian: Game.Query.optional(Pedestrian),
     insulted: Game.Query.optional(Insulted),
+    guns: Game.Query.optional(Guns),
+    aiming: Game.Query.optional(Aiming),
+    fighter: Game.Query.optional(Fighter),
     motion: Game.Query.read(Motion),
     pose: Game.Query.read(Pose),
     wet: Game.Query.optional(InWater),
@@ -113,10 +120,12 @@ const SyncPeople = RenderSync.system(Game, {
     node.mood = data.pedestrian.value()?.mood ?? "walk"
     const { vx, vy } = data.motion.get()
     node.speed = Math.hypot(vx, vy)
-    node.clock = resources.time.get().step * STEP.dt
+    const { step } = resources.time.get()
+    node.clock = step * STEP.dt
+    node.armed = armedWith(data.guns.value(), data.aiming.value(), data.fighter.value(), step)
     const insulted = data.insulted.value()
     node.gesture =
-      insulted !== undefined && insulted.gestureUntil >= resources.time.get().step
+      insulted !== undefined && insulted.gestureUntil >= step
         ? insulted.personality === "scared"
           ? undefined
           : insulted.personality === "calm"

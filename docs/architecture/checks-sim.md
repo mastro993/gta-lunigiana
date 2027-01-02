@@ -76,6 +76,28 @@ by `pnpm test:long`, both files are named):
 
 The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway tests](checks-rail.md).
 
+## Guns
+
+- `src/sim/__tests__/spread.test.ts`: 2,000 bullets at each of three spreads, all inside the ring
+  and about half in its outer half; each cause opening the spread alone, by its amount; a swing read
+  alike however seldom the pointer moves; the spread never past the gun's widest.
+- `src/sim/__tests__/shots.test.ts`: a house, a crest, a parapet and a garden wall stopping a
+  bullet, hedges and fences letting it by, a trunk, a bullet over a house, one fired down through a
+  car's top, and both sides of the 1 m cover rule at a garden wall, along its joints and at a
+  vehicle, on spots found by geometry.
+- `src/sim/__tests__/crosshair.test.ts`: the crosshair at the gun's range for a pointer past it, on
+  the person whose head is drawn under the pointer, and on a stick the person 3° off, not one 5° off
+  or behind a house; a mouse helped by neither; the ground up and down the slopes round Monzone; no
+  red over a person behind a house or a rise; and nobody taken under the viaduct's deck the player
+  stands on, or whom a rise hides from the camera.
+- `src/sim/__tests__/guns.test.ts`: drawing, going hands free, reloading, firing by each device, no
+  faster for drawing again, and no gun in hand at the wheel; `shooting.test.ts`: each cause opening
+  the ring in play, a magazine's bullets inside the spread, a person, a child, a car and an animal
+  in the way, and no gun knocked down, in the water or dragging a body; `guns.long-test.ts`, for
+  seeds 1, 7 and 42: the same traffic, people and weather with and without 100 shots, and the same
+  save after a minute with guns, left alone, and without.
+- `src/sim/__tests__/view.test.ts`: `aimSlide` at four aspects, each 1° and every range to 80 m.
+
 ## Handling, walls, levels and reach
 
 - `src/sim/__tests__/handling.test.ts`: each handling knob's effect, the weather grip loss's
@@ -227,36 +249,34 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   `src/tools/__tests__/bake.test.ts` and `cesena-bake.test.ts`: the parked spots, water beds and
   farms within 1 km of Monzone station and of Cesena's start are what the game's code makes of
   them now ([Overviews, bakes and overlaps](../map/checks-places-bakes.md#overviews-bakes-and-overlaps)).
-- `src/__tests__/stream.test.ts`: the tile stream on fakes: the tiles the next step reads asked
-  for first, then the rest within 1 km, three at a time, with a fourth for a tile
-  the next step reads when the three are not; `ready` round the player and the extra
-  point; a tile let go only past 1.5 km, never while the view or the extra point needs it and only
-  at the second update that would let it go (the frame after a jump), the world told first; a
-  failed download tried again after a wait that doubles, within half a second once the browser is
-  `online`, within 2 s without it when the next step reads the tile, and no sooner when the server
-  answered with an error; the `online` listener there only while a failed tile waits, and not once
-  one is gone; one stalled for 15 s, or that trickles, cancelled and tried again, one that brings
-  16 kB in every 15 s never; one nothing needs any more cancelled with no failure; a tile the
-  store refuses or the server has not (404) gone, named and never asked for again; a download that
-  lands once nothing needs it let go; the files gunzipped as they arrive, their bytes counted; a
-  failed download naming the file and its status. With a decoder off the page: a tile put together
-  2 ms a frame, more on a slow host, one at a time; one the game stands still for, a jump's four, or that the player
-  comes to while it is away or half together, in memory at once; one that could not be decoded
-  there decoded on the page from the file it has; one from another build gone with the store's
-  words; one nothing needs any more let go at either stage and downloaded again when needed.
-  `src/__tests__/tile-decoder.test.ts`: the tile worker started by the first tile and never before,
-  and each way it can fail giving every tile back. `src/__tests__/tile-parts.test.ts`: Monzone's
-  tile through the worker's parts the one `decodeTile` gives, to the bit and key for key, and of the
-  same hidden classes to the engine;
+- `src/__tests__/stream.test.ts`: the tile stream on fakes: the tiles the next step reads asked for
+  first, then the rest within 1 km, three at a time, with a fourth for a tile the next step reads
+  when the three are not; `ready` round the player and the extra point; a tile let go only past 1.5
+  km, never while the view or the extra point needs it and only at the second update that would let
+  it go (the frame after a jump), the world told first; a failed download tried again after a wait
+  that doubles, within half a second once the browser is `online`, within 2 s without it when the
+  next step reads the tile, and no sooner when the server answered with an error; the `online`
+  listener there only while a failed tile waits, and not once one is gone; one stalled for 15 s, or
+  that trickles, cancelled and tried again, one that brings 16 kB in every 15 s never; one nothing
+  needs any more cancelled with no failure; a tile the store refuses or the server has not (404)
+  gone, named and never asked for again; a download that lands once nothing needs it let go; the
+  files gunzipped as they arrive, their bytes counted; a failed download naming the file and its
+  status. With a decoder off the page: a tile put together 2 ms a frame, more on a slow host, one at
+  a time; one the game stands still for, a jump's four, or that the player comes to while it is away
+  or half together, in memory at once; one that could not be decoded there decoded on the page from
+  the file it has; one from another build gone with the store's words; one nothing needs any more
+  let go at either stage and downloaded again when needed. `src/__tests__/tile-decoder.test.ts`: the
+  tile worker started by the first tile and never before, and each way it can fail giving every tile
+  back. `src/__tests__/tile-parts.test.ts`: Monzone's tile through the worker's parts the one
+  `decodeTile` gives, to the bit and key for key, and of the same hidden classes to the engine;
   `tile-parts.map-test.ts`: every tile of both maps and the test region.
-  `src/__tests__/maps.test.ts`: a tile each map's
-  global file lists has its file at its tile URL, in the map's own directory.
-  `src/__tests__/browser.test.ts`: no module the pages load (`src/boot.ts`'s,
-  `src/audio/lab.ts`'s and the tile worker's imports, followed by `importClosure` in `map-key.ts`)
-  imports a Node built-in, which Vite leaves out of the page, so the game would
+  `src/__tests__/maps.test.ts`: a tile each map's global file lists has its file at its tile URL, in
+  the map's own directory. `src/__tests__/browser.test.ts`: no module the pages load
+  (`src/boot.ts`'s, `src/audio/lab.ts`'s and the tile worker's imports, followed by `importClosure`
+  in `map-key.ts`) imports a Node built-in, which Vite leaves out of the page, so the game would
   fail to start on reading it: the game reads the map tools' `geometry.ts` (`hash01`, `segDist2`),
-  and through it `region.ts`; and `main.ts` starts the tile worker by the literal URL Vite needs to
-  build its script, `boot.ts` not at all.
+  and through it `region.ts`; and `src/tile-decoder.ts` starts the tile worker by the literal URL
+  Vite needs to build its script, `boot.ts` not at all.
 - `src/sim/map/__tests__/tile-index.test.ts`: a box over listed tiles names them in key order, one
   over the notch the listed tiles round it, and one past the listed range the tile at the side;
   `source.test.ts` and `source-decoded.test.ts`: a map handed over once the map is decoded throws,

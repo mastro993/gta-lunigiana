@@ -42,6 +42,17 @@ The pixel pipeline (`src/render/pipeline.ts`):
   converts to sRGB.
 - The camera snaps to the texel grid and the remainder becomes a sub-texel scroll offset. The
   static world never shimmers, but the view still scrolls smoothly.
+## Aiming slides the view
+
+While the player holds a gun up, the view leads them not by their velocity but toward the crosshair,
+just enough to stand it 3 m inside the picture (`aimSlide` in `src/sim/view.ts`, through `slide` in
+`src/hud/gunplay.ts`; [ADR 0020](../adr/0020-aiming-slides-the-view.md)), at the same zoom. It stops
+where the picture's farthest corner would show ground over `VIEW_REACH` (90 m) from the player,
+inside which nobody appears. At 4:3, 16:9, 19.5:9 and 21:9 that leaves room for every range up to 80
+m in every direction (`view.test.ts`, each 1°). On 16:9 the picture reaches 30 m and more each way,
+so a pistol's 25 m never moves it; on 4:3 it slides up to 5.5 m. It eases in and out as the
+look-ahead does, and cuts under `prefers-reduced-motion`.
+
 ## Zoom and following the player
 
 - Zoom (`viewHeightFor`): the view shows 33.75 m of height on foot, 45 m in a car and 54 m above

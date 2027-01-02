@@ -19,11 +19,11 @@ test("the modules the pages load in the browser import no Node built-in", () => 
 })
 
 test("the page starts the tile worker by a literal URL, which the build turns into a hashed file, and never before a tile streams in", () => {
-  // Vite bundles a worker only where `new Worker(new URL("…", import.meta.url), …)` is written out (src/main.ts); any other way
+  // Vite bundles a worker only where `new Worker(new URL("…", import.meta.url), …)` is written out (src/tile-decoder.ts); any other way
   // of naming the script leaves the built page asking for a .ts file that is not there. boot.ts must not start it: start-up does not use it.
   const starts = (file: string) =>
     readFileSync(join(ROOT, file), "utf8").match(/new Worker\([^)]*\)/gu)
-  assert.deepEqual(starts("src/main.ts"), [
+  assert.deepEqual(starts("src/tile-decoder.ts"), [
     'new Worker(new URL("./tile-worker.ts", import.meta.url)',
   ])
   assert.equal(starts("src/boot.ts"), null)

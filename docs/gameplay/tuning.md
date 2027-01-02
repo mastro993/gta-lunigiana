@@ -4,7 +4,7 @@
 
 | Where | What |
 |---|---|
-| `src/sim/tuning.ts` | `ENTER_GAP`, `DOOR_GAP`, `PERSON_RADIUS`, `WALK_SPEED`, `SPRINT_SPEED`, `KNOCK_SPEED`, `PERSON_HEIGHT` (a person's height, 1.8 m: the headroom under a deck) |
+| `src/sim/tuning.ts` | `ENTER_GAP`, `DOOR_GAP`, `PERSON_RADIUS`, `WALK_SPEED`, `SPRINT_SPEED`, `KNOCK_SPEED`, `AIM_SPEED` (the pace with a gun held up), `PERSON_HEIGHT` (a person's height, 1.8 m: the headroom under a deck) |
 | `src/sim/hash.ts` | `mix` and `hash01`, the integer hash for numbers drawn from a seed and a key with no random stream: the weather plan's days, the parked spots' cars, a fighter's profile and a dodge's side (`src/sim/systems/melee.ts`) |
 | `src/sim/assists.ts` | the stability assist's gains (`YAW_GAIN`, `SLIDE_GAIN`, `STEADY_FROM`, `SLIDE_MOST`) and self-righting's (`RIGHTING`, `RIGHTING_GAIN`, `RIGHTING_FROM`, `RIGHTED`, `SETTLING`, `HOP`) |
 | `src/sim/handling.ts` | `HANDLING`: each handling knob's group, name, description, kind, range and step; `REAL_HANDLING`; `HANDLING_PRESETS`, the three presets; `DEFAULT_HANDLING` (a new game's: Balanced) |
@@ -23,7 +23,8 @@
 | `src/sim/interactions.ts` | `GRAB_REACH` (1.6 m), `INSULT_REACH` (3.5 m) |
 | `src/sim/melee.ts`, `src/sim/systems/melee.ts`, `src/sim/systems/dragging.ts`, `src/sim/systems/insults.ts` | `STRIKES` (wind-up, recovery, reach, damage, push and stagger of each blow); the fight's memory, guard, dodge, counter and knock-out lengths, the witnesses' reach and the profiles' shares; the drag's tether, gap, speed and gain (`DRAG_TETHER`, `DRAG_GAP`, `DRAG_SPEED`, `DRAG_GAIN`); the insult's reaction time (see [Strikes and fighters](player.md#strikes-and-fighters)) |
 | `src/sim/npc-dialogue.ts` | the insult and reply banks and `personalityOf`'s shares by age |
-| `src/sim/view.ts` | `screenAxes` (screen axes of the home view), `LOOK_AHEAD`, `VIEW_REACH` |
+| `src/sim/view.ts` | `screenAxes` (screen axes of the home view), `LOOK_AHEAD`, `VIEW_REACH`, `AIM_INSET` (how far inside the picture aiming keeps the crosshair) |
+| `src/sim/guns.ts`, `src/sim/spread.ts`, `src/sim/shots.ts`, `src/sim/crosshair.ts`, `src/sim/systems/guns.ts` | each gun's row (`GUNS`), its class's (`GUN_CLASSES`), the start's (`FIRST_GUN`); what opens the spread (`HIT`, `SWING`, `SHAKY`) and when it closes (`CLOSES_AFTER`), `SWINGS_OVER`, `FACES_SHOT`; the muzzle's height (`MUZZLE`) and `COVER`; the stick's `HELP`; an early press (`EARLY`) and the touch stick's pace (`HELD_RATE`) |
 | `src/sim/lanes.ts` | lane offsets (the nominal one: `laneOffset` in `src/sim/map/kinds.ts`), passing room (`PASS_MARGIN`), the roads a truck keeps to (`WIDE_ROADS`; each lane class's road policy is in `LANE_CLASS_SPECS`, `src/sim/vehicles.ts`); baked into the map, so run `pnpm map` after a change (`bake.map-test.ts`, in `pnpm test:map`, fails until then) |
 | `src/sim/systems/aim.ts` | how near a driver aims at least (`NEAREST`), the room it leaves to a wall (`ROOM`), where its lane's own room is enough (`BOW`, `SWAY`), the step between its two sides it aims short of (`DROP`); the slowest it goes short of a drop (`DROP_MIN`) is in `src/sim/systems/traffic.ts` |
 | `src/sim/drive-line.ts` | how far by a bridge's end a driver keeps to the bridge's line (`KEEP`) and how gently it then moves over (`EASE`) |
@@ -80,7 +81,7 @@
 | `src/render/pipeline.ts` | the view's heights on foot, in a car and at speed (`viewHeightFor`), and the picture's height (`TARGET_HEIGHT`, `LEAST_SCALE`) |
 | `src/render/shadow-box.ts` | the shadow box's steps (`STEP`), the least last step below its widest size (`LEAST`), its spare when it grows (`SPARE`), how long it waits to shrink (`HOLD`) and its widest size (`SHADOW_CAP`) |
 | `src/render/swing.ts` | `turnToward` view turn speed; the follow spring's `FOLLOW`, `HOLD`, `SETTLE` and `LAND` |
-| `src/render/people.ts`, `src/render/animals.ts`, `src/render/blood.ts` | the figures' proportions and `STOOP`, the frame choice (`STILL_SPEED`, `RUN_GAIT`, `WALK_STEP`, `RUN_STEP`, `TALK_BEAT`), the animals' builds, the blood pools' sizes and `SPREAD` |
+| `src/render/people.ts`, `src/render/person-figure.ts`, `src/render/animals.ts`, `src/render/blood.ts` | the figures' proportions and `STOOP`, the frame choice (`STILL_SPEED`, `RUN_GAIT`, `WALK_STEP`, `RUN_STEP`, `TALK_BEAT`), the animals' builds, the blood pools' sizes and `SPREAD` |
 | `src/audio/director/levels.ts` | how loud each sound is and how far it carries (see [audio.md](../audio/limits.md)) |
 
 ## Tests

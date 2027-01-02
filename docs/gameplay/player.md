@@ -21,7 +21,8 @@ fill puts the people and animals around the start out at once ([The first fill](
 and each line's first train stands at its station nearest the start ([Trains](trains.md)). The world's
 `Rng` makes every other choice but the trains' (`RailRng`), so `?seed=N` replays the same start. The
 game begins on today's date at 08:00 in Rome, under a clear sky on dry roads, once the title card is
-dismissed; the clock, the sun and the weather are in [weather.md](../weather.md).
+dismissed; the clock, the sun and the weather are in [weather.md](../weather.md). In dev builds the
+player starts with a [gun in hand](guns.md#the-gun-in-hand).
 
 ## The view
 
@@ -61,8 +62,9 @@ back once it rests on a seat.
 - The movement keys walk along the screen axes of the turned view (`screenAxes` in
   `src/sim/view.ts`). In the home view, up walks south-east on the ground and right south-west;
   each quarter turn of the view swings both a quarter. The body turns to face the keys.
-- Walking speed is 2.2 m/s, sprinting (Shift) 5.5 m/s, with an acceleration of 30 m/s². Wet
-  ground and snow slow only tyres, not feet.
+- Walking speed is 2.2 m/s, sprinting (Shift) 5.5 m/s, with an acceleration of 30 m/s². Wet ground
+  and snow slow only tyres, not feet. Holding a gun up, the player walks at 1.3 m/s and the body
+  faces the crosshair instead ([Aiming](guns.md#aiming)).
 - The body is a circle of radius 0.35 m. It slides along the walk walls it meets on its footing's
   level and never passes through them (`walkBy` in `src/sim/body.ts`). Velocity is what actually
   happened, so a wall stops it. Water is no wall. A ski lift's pylons, ropes and stations raise no
@@ -91,12 +93,12 @@ back once it rests on a seat.
 
 ## Melee
 
-On dry ground, face a character and press **J** for a punch, then a kick, alternating
-left and right hands between kicks. Press
-**K** for a slower, stronger punch. Hold **L** to guard from the front and move at a reduced
-pace. The touch buttons do the same. An attack commits the character through its wind-up and
-recovery. It checks for one target at contact, not when the button goes down: stepping out of
-range, behind the punch, onto another level or behind a wall can make it miss.
+On dry ground, face a character and press **J** for a punch, then a kick, alternating left and right
+hands between kicks. Press **K** for a slower, stronger punch. Hold **L** to guard from the front
+and move at a reduced pace. The touch buttons do the same. With a gun in hand each of the three puts
+it away first ([The gun in hand](guns.md#the-gun-in-hand)). An attack commits the character through
+its wind-up and recovery. It checks for one target at contact, not when the button goes down:
+stepping out of range, behind the punch, onto another level or behind a wall can make it miss.
 
 Pedestrians remember the player who struck them. Timid pedestrians flee; brawlers press in,
 while defensive fighters can read a wind-up, block or dodge it, and counter. Nearby witnesses

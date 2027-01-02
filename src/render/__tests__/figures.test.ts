@@ -13,7 +13,9 @@ import { AnimalNode, frameAnimal, markings } from "../animals.ts"
 import { poolRadius, SPREAD } from "../blood.ts"
 import { solidMaterial } from "../geometry.ts"
 import { drawnY, groundY, zOf } from "../ground.ts"
-import { type Doing, framePerson, longSleeves, PersonNode, PERSON_FRAMES } from "../people.ts"
+import { GunInHand, raisedNow } from "../gun-in-hand.ts"
+import { type Doing, framePerson, PersonNode } from "../people.ts"
+import { longSleeves, PERSON_FRAMES } from "../person-figure.ts"
 import { shownProxy, vectorsAround } from "../testing.ts"
 
 const bounds = (geometry: BufferGeometry): Box3 => {
@@ -503,4 +505,69 @@ test("about a third of the young and grown wear long sleeves, in a dress or not;
     }
   }
   assert.ok(Array.from({ length: 200 }, () => lookOf(random, "elder")).every(longSleeves))
+})
+
+test("a gun lies in the right hand, hanging at the side and held up ahead, and goes where it cannot be used", () => {
+  const node = new PersonNode(LOOK, solidMaterial)
+  const gun = (raised: number) => {
+    node.armed = { gun: "basco92", raised, shaky: false }
+    node.pose()
+    const held = node.body.children.find((child) => child instanceof GunInHand)!
+    const ahead = new Vector3(1, 0, 0).applyQuaternion(held.quaternion)
+    return { held, at: held.position, ahead }
+  }
+  const low = gun(0)
+  assert.ok(low.ahead.y < -0.9, "the barrel down")
+  assert.ok(low.at.y > 0.35 * LOOK.height && low.at.y < 0.5 * LOOK.height, `${low.at.y} m up`)
+  const up = gun(1)
+  assert.ok(up.ahead.x > 0.99, "the barrel ahead")
+  assert.ok(up.at.y > 0.7 * LOOK.height && up.at.x > 0.4, `${up.at.x}, ${up.at.y}`)
+  assert.ok(up.at.z > 0, "on the right")
+  // Half raised, it is between the two.
+  const half = gun(0.5)
+  assert.ok(half.ahead.x > 0.3 && half.ahead.y < -0.3)
+
+  node.lie(true, false)
+  node.pose()
+  assert.equal(half.held.visible, false)
+  node.lie(false, false)
+  assert.equal(gun(1).held.visible, true)
+  node.armed = undefined
+  node.pose()
+  assert.equal(half.held.visible, false)
+  assert.equal(node.body.geometry, node.frames.get("stand"))
+})
+
+test("the player's x-ray silhouette encloses the gun in hand at every step, so none of it shows in the open", () => {
+  const node = new PersonNode({ ...LOOK, age: "adult" }, solidMaterial)
+  node.showXray(true)
+  for (const raised of [0, 0.5, 1])
+    for (const speed of [0, 1.5, 4])
+      for (const walked of [0, 0.4, 0.8, 1.2, 1.6, 2.2]) {
+        Object.assign(node, { speed, walked, armed: { gun: "basco92", raised, shaky: false } })
+        node.pose()
+        node.updateMatrixWorld(true)
+        const gun = node.body.children.find((part) => part instanceof GunInHand)!
+        const [held, box] = [gun, shownProxy(node)!].map((mesh) =>
+          new Box3().setFromObject(mesh, true),
+        )
+        assert.ok(box!.containsBox(held!), `raised ${raised}, ${speed} m/s, ${walked} m on`)
+      }
+})
+
+test("a blow that staggers the player leaves the gun in their hand", () => {
+  const node = new PersonNode({ ...LOOK, age: "adult" }, solidMaterial)
+  node.armed = { gun: "basco92", raised: 1, shaky: false }
+  node.combat = { _tag: "stagger", since: 0, until: 30 }
+  node.clock = 0.1
+  node.pose()
+  assert.equal(node.body.children.find((part) => part instanceof GunInHand)?.visible, true)
+})
+
+test("shaking hands let a raised gun drop and bring it back", () => {
+  const held = { gun: "basco92", raised: 1, shaky: true } as const
+  const ups = Array.from({ length: 30 }, (_, step) => raisedNow(held, step / 60))
+  assert.ok(Math.max(...ups) <= 1 && Math.max(...ups) > 0.95)
+  assert.ok(Math.min(...ups) < 0.9 && Math.min(...ups) > 0.8)
+  assert.equal(raisedNow({ ...held, shaky: false }, 0.1), 1)
 })

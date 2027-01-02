@@ -1,0 +1,284 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import { Ops, type Vec2 } from "@typeonce/ritmo-math"
+
+import { wallsAlong } from "../body.ts"
+import { segmentDistance } from "../collide.ts"
+import { GUNS } from "../guns.ts"
+import { atGrade, groundZ } from "../map/ground.ts"
+import { treesIn, WALL, wallsNear } from "../map/index.ts"
+import { struckAt } from "../map/struck.ts"
+import { flight, type Hittable, MUZZLE } from "../shots.ts"
+import { facing, MID, TOWARD } from "../testing.ts"
+import { across, siteOf } from "./enclosures.ts"
+import { OVER } from "./viaduct.ts"
+
+const { range } = GUNS.basco92
+
+/** The house the tests' wall is part of. */
+const house = () => {
+  const struck = struckAt(MID.x, MID.y)
+  return struck.kind === "building" ? struck.building : assert.fail("no house at the wall")
+}
+
+/** Someone standing at `at`, on the ground or on a level `z`. */
+const person = (at: Vec2.Vec2, z = atGrade(at.x, at.y)): Hittable => ({
+  id: 7,
+  kind: "person",
+  axis: { ax: at.x, ay: at.y, bx: at.x, by: at.y },
+  r: 0.35,
+  z,
+  height: 1.75,
+  still: true,
+})
+
+/** Fires level from `from`, standing at `z`, straight at `target`, aimed at it unless `aim` says else. */
+const fire = (
+  from: Vec2.Vec2,
+  target: Vec2.Vec2,
+  bodies: ReadonlyArray<Hittable>,
+  { z = atGrade(from.x, from.y), aim = target } = {},
+) =>
+  flight(
+    {
+      x: from.x,
+      y: from.y,
+      z,
+      angle: Ops.atan2(target.y - from.y, target.x - from.x),
+      climb: 0,
+      range,
+      aim,
+    },
+    bodies,
+    [],
+  )
+const far = (a: Vec2.Vec2, b: Vec2.Vec2) => Ops.hypot(a.x - b.x, a.y - b.y)
+
+test("with nothing in its way a bullet hits whom it is aimed at, and misses past the gun's range", () => {
+  const from = facing(5)
+  const along = (d: number) => ({
+    x: from.x + Ops.cos(TOWARD + Math.PI / 2) * d,
+    y: from.y + Ops.sin(TOWARD + Math.PI / 2) * d,
+  })
+  const hit = fire(from, along(6), [person(along(6))])
+  assert.equal(hit.met, "person")
+  assert.equal(hit.who, 7)
+  assert.ok(Math.abs(far(hit, from) - 5.65) < 0.01)
+  const beside = {
+    x: along(6).x + Ops.cos(TOWARD) * 0.5,
+    y: along(6).y + Ops.sin(TOWARD) * 0.5,
+  }
+  assert.notEqual(fire(from, along(6), [person(beside)]).who, 7, "half a metre beside it")
+  assert.ok(far(fire(from, along(6), []), from) <= range + 1e-9)
+})
+
+test("a house stops a bullet at its wall, whoever stands behind it", () => {
+  const from = facing(10),
+    behind = facing(-3)
+  const ray = fire(from, behind, [person(behind)])
+  assert.equal(ray.met, "wall")
+  assert.ok(far(ray, MID) < 0.3, `${far(ray, MID)} m from the wall's face`)
+  // Its face looks back at the shooter: the mark is drawn on it.
+  assert.ok(Ops.cos(ray.faces! - (TOWARD + Math.PI)) > 0.99)
+})
+
+test("over a house's walls a bullet flies on, and a tree's trunk stops one", () => {
+  const from = facing(10),
+    { z0, h } = house()
+  const over = (high: number) =>
+    flight(
+      { ...from, z: z0 + h + high - MUZZLE, angle: TOWARD, climb: 0, range: 12, aim: facing(-2) },
+      [],
+      [],
+    ).met
+  assert.equal(over(-0.5), "wall")
+  assert.equal(over(0.5), undefined)
+
+  /** A trunk near Monzone with open, level ground before it. */
+  const trunk = () => {
+    const found = new Array<Vec2.Vec2>()
+    treesIn(-400, -400, 400, 400, (x, y) => void found.push({ x, y }))
+    return (
+      found.find(({ x, y }) => {
+        const z = atGrade(x, y)
+        return (
+          [1, 2, 3, 4, 5].every((d) => Math.abs(atGrade(x - d, y) - z) < 0.3) &&
+          wallsAlong("drive", x - 5, y, 4, 0, 0).length === 0
+        )
+      }) ?? assert.fail("no open tree near Monzone")
+    )
+  }
+  const tree = trunk()
+  const ray = fire({ x: tree.x - 5, y: tree.y }, tree, [])
+  assert.equal(ray.met, "wall")
+  assert.ok(far(ray, tree) < 0.6)
+})
+
+test("a rise of the ground stops a bullet short of who stands behind it", () => {
+  /** The way from (x, y) at `angle`, when the hill between its ends stands over the line from muzzle to chest, with no wall on it. */
+  const crest = (x: number, y: number, angle: number) => {
+    const to = { x: x + Ops.cos(angle) * 20, y: y + Ops.sin(angle) * 20 },
+      z = atGrade(x, y),
+      over = groundZ(x + Ops.cos(angle) * 10, y + Ops.sin(angle) * 10, z, true)
+    return over > z + MUZZLE + 0.2 &&
+      over > atGrade(to.x, to.y) + 1.75 + 0.2 &&
+      wallsAlong("drive", x, y, to.x - x, to.y - y, 0).length === 0
+      ? { from: { x, y }, to }
+      : undefined
+  }
+  const find = () => {
+    for (let x = 1600; x <= 2000; x += 20)
+      for (let y = -1100; y <= -700; y += 20)
+        for (const angle of [0, 0.8, 1.6, 2.4]) {
+          const found = crest(x, y, angle)
+          if (found !== undefined) return found
+        }
+    return assert.fail("no crest near Monzone")
+  }
+  const { from, to } = find()
+  const ray = fire(from, to, [person(to)])
+  assert.equal(ray.met, "ground")
+  assert.ok(far(ray, from) < 10)
+  assert.ok(Math.abs(ray.z - groundZ(ray.x, ray.y, ray.z, true)) < 0.1, "it ends on the ground")
+})
+
+test("a bridge's parapet stops a bullet fired on the deck, and the deck's people one fired under it", () => {
+  const side = (d: number) => ({
+    x: OVER.x - Ops.sin(OVER.angle) * d,
+    y: OVER.y + Ops.cos(OVER.angle) * d,
+  })
+  const deck = groundZ(OVER.x, OVER.y, 1e4, true),
+    under = atGrade(OVER.x, OVER.y)
+  assert.ok(deck > under + 3)
+  for (const way of [-12, 12]) {
+    const ray = fire(OVER, side(way), [person(side(way), deck)], { z: deck })
+    assert.equal(ray.met, "wall", `${way} m off the deck's side`)
+  }
+  // Under the bridge, who stands on the deck overhead is out of the bullet's way.
+  assert.notEqual(fire(side(2), side(-2), [person(OVER, deck)], { z: under }).met, "person")
+})
+
+test("a garden wall stops a bullet, but not that of who stands within 1 m of it", () => {
+  const site = siteOf("wall"),
+    to = across(site, 5),
+    shot = (before: number) => fire(across(site, -before), to, [person(to)])
+  assert.equal(shot(6).met, "wall")
+  assert.equal(shot(1.15).met, "wall")
+  assert.equal(shot(0.85).met, "person")
+  // The cover is the shooter's: behind it, the other is hit by nobody farther off.
+  assert.equal(fire(to, across(site, -0.85), [person(across(site, -0.85))]).met, "wall")
+})
+
+test("along a garden wall the cover runs on past the piece the shooter stands at", () => {
+  /** Two pieces of a garden wall in a line, end to end, and a spot 0.7 m before the first, from where a slanting shot crosses the second. */
+  const joint = () => {
+    for (let x = -3000; x <= 3000; x += 100)
+      for (let y = -3000; y <= 3000; y += 100) {
+        const low = wallsNear("drive", x, y, x + 100, y + 100)
+          .filter(({ flags }) => (flags & WALL.low) !== 0)
+          .map((wall) => ({ ...wall }))
+        for (const a of low)
+          for (const b of low) {
+            const long = Ops.hypot(a.bx - a.ax, a.by - a.ay),
+              on = Ops.hypot(b.bx - b.ax, b.by - b.ay),
+              u = { x: (a.bx - a.ax) / long, y: (a.by - a.ay) / long },
+              straight = (u.x * (b.bx - b.ax) + u.y * (b.by - b.ay)) / on
+            if (a.bx !== b.ax || a.by !== b.ay || straight < 0.9999 || long < 2 || on < 2) continue
+            for (const side of [-1, 1]) {
+              const n = { x: -u.y * side, y: u.x * side },
+                spot = (along: number, over: number) => ({
+                  x: a.bx + u.x * along + n.x * over,
+                  y: a.by + u.y * along + n.y * over,
+                })
+              const from = spot(-0.9, -0.7),
+                to = spot(2.1, 0.7),
+                level = atGrade(from.x, from.y)
+              if (
+                Math.abs(atGrade(to.x, to.y) - level) < 0.3 &&
+                wallsAlong("drive", from.x, from.y, to.x - from.x, to.y - from.y, 0).every(
+                  ({ flags }) => (flags & WALL.low) !== 0,
+                )
+              )
+                return { from, to, wall: b }
+            }
+          }
+      }
+    return assert.fail("no straight joint in a garden wall near Monzone")
+  }
+  const { from, to, wall } = joint()
+  assert.ok(segmentDistance(wall, from.x, from.y) > 1, "the piece it crosses is not in reach")
+  assert.equal(fire(from, to, [person(to)]).met, "person")
+})
+
+test("fired down from a bank a bullet goes through the top of the car it is aimed at", () => {
+  const from = facing(10),
+    to = facing(4),
+    ground = atGrade(to.x, to.y)
+  const car: Hittable = {
+    id: 9,
+    kind: "vehicle",
+    axis: { ax: to.x, ay: to.y, bx: to.x, by: to.y },
+    r: 0.75,
+    z: ground,
+    height: 1.45,
+    still: true,
+  }
+  /** Aimed at its middle from a muzzle `high` m over the ground it stands on. */
+  const down = (high: number) =>
+    flight(
+      {
+        x: from.x,
+        y: from.y,
+        z: ground + high - MUZZLE,
+        angle: TOWARD,
+        climb: (0.87 - high) / 6,
+        range,
+        aim: to,
+      },
+      [car],
+      [],
+    )
+  for (const high of [3, 9]) {
+    const ray = down(high)
+    assert.equal(ray.who, 9, `from ${high} m up`)
+    assert.ok(ray.z <= ground + 1.45 + 1e-9, "it ends at the car's top or under it")
+  }
+})
+
+test("hedges and fences let a bullet through", () => {
+  for (const kind of ["hedge", "fence"] as const) {
+    const site = siteOf(kind),
+      to = across(site, 5)
+    assert.equal(fire(across(site, -5), to, [person(to)]).met, "person", kind)
+  }
+})
+
+test("a vehicle stops a bullet, but one standing within 1 m is cover to fire over, unless it is the target", () => {
+  const from = facing(10),
+    at = (d: number) => facing(10 - d),
+    along = (p: Vec2.Vec2, d: number) => ({
+      x: p.x + Ops.cos(TOWARD + Math.PI / 2) * d,
+      y: p.y + Ops.sin(TOWARD + Math.PI / 2) * d,
+    })
+  /** A car broadside on, its near side `gap` m from the shooter. */
+  const car = (gap: number, still = true): Hittable => {
+    const middle = at(gap + 0.75),
+      [a, b] = [along(middle, -1), along(middle, 1)]
+    return {
+      id: 9,
+      kind: "vehicle",
+      axis: { ax: a.x, ay: a.y, bx: b.x, by: b.y },
+      r: 0.75,
+      z: atGrade(from.x, from.y),
+      height: 1.45,
+      still,
+    }
+  }
+  const to = at(7)
+  assert.equal(fire(from, to, [car(3), person(to)]).who, 9)
+  assert.equal(fire(from, to, [car(1.1), person(to)]).who, 9)
+  assert.equal(fire(from, to, [car(0.9), person(to)]).who, 7)
+  assert.equal(fire(from, to, [car(0.9, false), person(to)]).who, 9, "a car moving past")
+  assert.equal(fire(from, to, [car(0.9), person(to)], { aim: at(1.6) }).who, 9, "aimed at")
+})

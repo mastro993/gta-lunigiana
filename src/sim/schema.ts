@@ -3,7 +3,9 @@ import type { InputCapture } from "@typeonce/ritmo-browser"
 import { Random } from "@typeonce/ritmo-math"
 import * as v from "valibot"
 
+import { CombatMove, Fighter } from "./combat-state.ts"
 import type { PlayerControls } from "./controls.ts"
+import { gunFragment } from "./gun-state.ts"
 import type { HandlingKey } from "./handling.ts"
 import { interactionState } from "./interaction-state.ts"
 import type { Surface } from "./map/surface.ts"
@@ -14,6 +16,15 @@ import { type Regime, REGIMES } from "./sky/regimes.ts"
 import { VEHICLE_MODELS, type VehicleModel } from "./vehicles.ts"
 
 export { Breaches, Wildfire }
+export {
+  CombatMove,
+  type CombatMoveValue,
+  Fighter,
+  FULL_HEALTH,
+  type Strike,
+} from "./combat-state.ts"
+export { Aiming, Gunplay, GunRng, Guns, Shot } from "./gun-state.ts"
+export type { AimingValue, GunsValue } from "./gun-state.ts"
 
 /**
  * World conventions: x = east, y = north, metres from the map origin
@@ -155,34 +166,6 @@ export const Dead = Descriptor.ConstructedComponent(v.object({ since: integer })
 const interactions = interactionState(Entity.isHandle(Root, Pedestrian), Player, Pedestrian)
 /** Saved body-drag and insult state, including the exchange the audio host voices. */
 export const { BodyDrag, Insulted } = interactions
-const FISTS = ["left", "right"] as const
-const STRIKES = [...FISTS, "heavy", "kick"] as const
-/** A committed melee strike. */
-export type Strike = (typeof STRIKES)[number]
-/** Full health: that of a character nobody has struck and no fire has burnt. */
-export const FULL_HEALTH = 100
-/** Health, which blows and flames take, and the next light strike in the sequence; absent until first used or hurt. */
-export const Fighter = Descriptor.ConstructedComponent(
-  v.object({
-    health: v.pipe(integer, v.minValue(0), v.maxValue(FULL_HEALTH)),
-    next: v.picklist([...FISTS, "kickLeft", "kickRight"]),
-  }),
-)("Lunigiana/Fighter")
-const timing = { since: integer, until: integer }
-const timed = v.object(timing)
-const timedStrike = v.object({ ...timing, kind: v.picklist(STRIKES) })
-/** The person's temporary combat phase, timed in fixed simulation steps. */
-export const CombatMove = Descriptor.EntityState("Lunigiana/CombatMove", {
-  windup: timedStrike,
-  recovery: timedStrike,
-  guard: timed,
-  dodge: timed,
-  counter: timed,
-  stagger: timed,
-  fall: v.object({ ...timing, fx: finite, fy: finite }),
-})
-/** A CombatMove value. */
-export type CombatMoveValue = Descriptor.Descriptor.Value<typeof CombatMove>
 /** The attacker a pedestrian remembers, its response, its first reaction step and when it gives up. */
 export const Grudge = Descriptor.ConstructedComponent(
   v.object({
@@ -799,5 +782,6 @@ export const Game = Schema.bind(
     ],
   }),
   interactions.fragment,
+  gunFragment(Player),
   Root,
 )

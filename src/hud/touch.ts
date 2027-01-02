@@ -1,7 +1,8 @@
 /**
  * Mobile mode's controls (markup in index.html, layout in hud.css). On foot, a stick appears under
  * a thumb on the left half of the screen and walks the way it leans, any direction, slowly when
- * pushed lightly. Driving, buttons take its place: ◀ ▶ on the left steer, Gas and Brake on the
+ * pushed lightly; with a gun in hand, another on the right half aims it, and fires at its edge, in
+ * the place of the blows' buttons, and a tap on the gun puts it away or draws it, one on its rounds reloads. Driving, buttons take its place: ◀ ▶ on the left steer, Gas and Brake on the
  * right; in a train, which has no steering, its horn's low tone takes their place. Every action has
  * a button, shown in the mode it works in. They are one of the devices `mergeControls`
  * (`src/sim/controls.ts`) merges. Ritmo's `Touch` tracks the fingers; its zones are read from the
@@ -13,7 +14,7 @@
  */
 import { Touch } from "@typeonce/ritmo-browser"
 
-import { type Action, ACTIONS } from "../sim/controls.ts"
+import { TOUCH_ACTIONS, type TouchAction } from "../sim/controls.ts"
 import { type PlayerViewModel } from "../sim/index.ts"
 import { actionFor } from "./hud.ts"
 import { element } from "./title.ts"
@@ -101,29 +102,62 @@ const zone = (node: HTMLElement): Touch.ButtonZone | null =>
         radius: node.offsetWidth / 2,
       }
 
-/** Binds the touch controls to their markup over `canvas`: `touch` is the device to merge, `draw` runs once per frame. */
-export const makeTouchControls = (document: Document, canvas: HTMLCanvasElement) => {
+/** A floating stick's markup: at rest it sits where hud.css puts it; held, it is centred where the thumb landed, its knob under the thumb. */
+const makeStick = (node: HTMLElement) => {
+  const knob = node.firstElementChild as HTMLElement
+  let moved = "",
+    leaned = ""
+  return {
+    node,
+    draw: (at: Touch.StickView | null): void => {
+      node.classList.toggle("held", at !== null)
+      const move =
+        at === null
+          ? ""
+          : `translate(${at.origin.x - node.offsetLeft - node.offsetWidth / 2}px, ${at.origin.y - node.offsetTop - node.offsetHeight / 2}px)`
+      const lean =
+        at === null ? "" : `translate(${at.knob.x - at.origin.x}px, ${at.knob.y - at.origin.y}px)`
+      if (move !== moved) node.style.transform = moved = move
+      if (lean !== leaned) knob.style.transform = leaned = lean
+    },
+  }
+}
+
+/** Binds the touch controls to their markup over `canvas`: `touch` is the device to merge, `draw` runs once per frame. While the game is `paused` the stick that aims lets go. */
+export const makeTouchControls = (
+  document: Document,
+  canvas: HTMLCanvasElement,
+  paused: () => boolean,
+) => {
   const root = element(document, "hud-touch"),
-    stick = element(document, "hud-stick"),
-    knob = stick.firstElementChild as HTMLElement
+    walk = makeStick(element(document, "hud-stick")),
+    aim = makeStick(element(document, "hud-aim"))
   const pads = Object.fromEntries(
-    ACTIONS.map((key) => [key, element(document, `hud-touch-${key}`)]),
-  ) as Record<Action, HTMLElement>
+    TOUCH_ACTIONS.map((key) => [key, element(document, `hud-touch-${key}`)]),
+  ) as Record<TouchAction, HTMLElement>
   // Read again on every snapshot and every new touch, so the zones follow the controls hud.css shows
   // in the current mode: a hidden one is null, and Touch lets go of it under a thumb that stays down.
   const touch = Touch.actions(surface(canvas), document.defaultView!, ({ width, height }) => ({
     sticks: {
-      move: hidden(stick)
+      move: hidden(walk.node)
         ? null
-        : { region: { left: 0, top: 0, width: width / 2, height }, radius: stick.offsetWidth / 2 },
+        : {
+            region: { left: 0, top: 0, width: width / 2, height },
+            radius: walk.node.offsetWidth / 2,
+          },
+      aim:
+        hidden(aim.node) || paused()
+          ? null
+          : {
+              region: { left: width / 2, top: 0, width: width / 2, height },
+              radius: aim.node.offsetWidth / 2,
+            },
     },
-    buttons: Object.fromEntries(ACTIONS.map((key) => [key, zone(pads[key])])) as Record<
-      Action,
+    buttons: Object.fromEntries(TOUCH_ACTIONS.map((key) => [key, zone(pads[key])])) as Record<
+      TouchAction,
       Touch.ButtonZone | null
     >,
   }))
-  let moved = "",
-    leaned = ""
   return {
     touch,
     /** Shows the buttons of the player's mode and vehicle, the action button's verb, the held controls lit and the stick under the thumb. */
@@ -132,6 +166,12 @@ export const makeTouchControls = (document: Document, canvas: HTMLCanvasElement)
       // "train" hides ◀ ▶ (hud.css): their zones turn null, and Touch lets go of a finger on one.
       const vehicle = view.vehicle?.kind ?? ""
       if (root.dataset.vehicle !== vehicle) root.dataset.vehicle = vehicle
+      // With a gun in hand hud.css shows the stick that aims in the place of the blows' buttons.
+      const gun = view.gun === undefined ? "" : view.gun.drawn ? "drawn" : "away"
+      if (root.dataset.gun !== gun) root.dataset.gun = gun
+      const rounds =
+        view.gun === undefined || view.gun.reloading ? "–" : `${view.gun.rounds}/${view.gun.stock}`
+      if (pads.reload.textContent !== rounds) pads.reload.textContent = rounds
       const verb = actionFor(view)?.verb ?? ""
       if (pads.action.textContent !== verb) pads.action.textContent = verb
       const grab = view.dragging ? "Release" : view.nearbyPerson?.grab === true ? "Grab" : ""
@@ -142,18 +182,9 @@ export const makeTouchControls = (document: Document, canvas: HTMLCanvasElement)
           : "Insult"
       if (pads.insult.textContent !== insult) pads.insult.textContent = insult
       const live = touch.view()
-      for (const key of ACTIONS) pads[key].classList.toggle("held", live.buttons[key].held)
-      const at = live.sticks.move
-      stick.classList.toggle("held", at !== null)
-      // At rest the stick sits where hud.css puts it; held, it is centred where the thumb landed.
-      const move =
-        at === null
-          ? ""
-          : `translate(${at.origin.x - stick.offsetLeft - stick.offsetWidth / 2}px, ${at.origin.y - stick.offsetTop - stick.offsetHeight / 2}px)`
-      const lean =
-        at === null ? "" : `translate(${at.knob.x - at.origin.x}px, ${at.knob.y - at.origin.y}px)`
-      if (move !== moved) stick.style.transform = moved = move
-      if (lean !== leaned) knob.style.transform = leaned = lean
+      for (const key of TOUCH_ACTIONS) pads[key].classList.toggle("held", live.buttons[key].held)
+      walk.draw(live.sticks.move)
+      aim.draw(live.sticks.aim)
     },
   }
 }

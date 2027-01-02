@@ -11,5 +11,7 @@ export const PERSON_HEIGHT = 1.8
 /** On-foot speeds, m/s. */
 export const WALK_SPEED = 2.2
 export const SPRINT_SPEED = 5.5
+/** Stepping any way with a gun held up, m/s. */
+export const AIM_SPEED = 1.3
 /** Speed above which a vehicle knocks people down, m/s. */
 export const KNOCK_SPEED = 3

@@ -76,5 +76,6 @@ lines.
 | [Checks: controls and HUD tests](architecture/checks-hud.md) | what the controls' tests and each `*.test.ts` under `src/hud` guard |
 | [Checks: felled trees and wildfires](architecture/checks-blast-scenery.md) | what the tests of felled trees, burnt ground and wildfires guard |
 | [Checks: railway tests](architecture/checks-rail.md) | what the train, level-crossing and rail tests guard, whole-game and per module |
-| [Checks: render tests and long tests](architecture/checks-render.md) | what the render tests guard, and `pnpm test:long` |
+| [Checks: render tests](architecture/checks-render.md) | what the render tests guard |
+| [Checks: long tests](architecture/checks-long.md) | `pnpm test:long` |
 | [Checks: map tests](architecture/checks-map-tests.md) | how `pnpm test:map` runs and what each `*.map-test.ts` guards |

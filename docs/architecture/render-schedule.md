@@ -25,6 +25,9 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
   intact one and never disposed.
 - `SyncPeople` also hands each node its `CombatMove` and, while an `Insulted` person's gesture
   lasts, the `confused` frame (a calm one) or the `angry` frame (anyone but a scared one).
+- `SyncPeople` also hands whoever has `Guns` and `Aiming` the gun they hold, how far it is up and
+  whether their hands shake (`armedWith` in `src/render/gun-in-hand.ts`; [A gun in
+  hand](#a-gun-in-hand)).
 - `ShowBodyDrag`, right after `SyncPeople`, clears every person node's `dragging` and `dragged` and
   sets them from the player's one `BodyDrag` relation: the player's node is `dragging`, the
   victim's `dragged`. They pick the drag and struggle frames (A person's frame, below).
@@ -96,9 +99,9 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
   head, and the train's height; with no player it shuts the cut. Like every render system it writes
   nothing: `src/render/__tests__/index.test.ts` checks the schedule's declared access.
 
-People and animals (`src/render/people.ts`, `src/render/animals.ts`, sharing `figure.ts` and
-`blood.ts`) are low-poly box figures built from their look, one geometry per frame, made the first
-time the frame is shown (`Frames`, below):
+People and animals (`src/render/people.ts`, with a figure's boxes and poses in `person-figure.ts`,
+and `src/render/animals.ts`, sharing `figure.ts` and `blood.ts`) are low-poly box figures built from
+their look, one geometry per frame, made the first time the frame is shown (`Frames`, below):
 
 ## People
 
@@ -133,6 +136,17 @@ fleeing, or faster than 2.42 m/s, the run frames, a frame per 0.8 × its height 
 the 2.06 m/s walk-to-run transition of Hreljac 1993, raised to 1.1 × the player's 2.2 m/s walk so
 that still looks like walking); otherwise the walk cycle `walk1`, `stand`, `walk2`, `stand`, a
 frame per half step of 0.41 × its height (an estimate, as is the run's).
+
+## A gun in hand
+
+The gun (`GunInHand` in `src/render/gun-in-hand.ts`) is a mesh of three boxes in the right hand,
+lying along the forearm, so it hangs at the side and points ahead as the arms come up. It is a third
+of a metre long, larger than life as the heads are: a pistol's real 22 cm would be three texels. The
+standing, walk and run frames each have an aimed one (`aim-stand`, `aim-walk1`…), the same legs
+under arms held out, and the node blends the two by how far the gun is raised, on the same blend
+geometry as the fights'. A shot from the hip brings the arms up too, for the 0.5 s the body faces
+it. With health under 30 the gun trembles, dropping up to 0.14 of the way down about nine times a
+second. A blow that staggers its holder leaves it in their hand; lying and in the water none shows.
 
 ## Animals
 
@@ -172,9 +186,11 @@ do, so no other person, animal or car builds one. The player's proxy fits the ga
 silhouette does not jump every half step and the body's own limbs never poke out in front of it
 (they would show yellow): walking it encloses the standing and walk frames (x −0.44 to 0.48 m, z
 ±0.41 m for the player's look), running the run frames (x −0.63 to 0.71 m, z ±0.41 m), lying the
-body as it lies (y 0.15 to 0.40 m). The shock and talk frames, which the player never shows, are
-left out: one box round all seven frames reached 0.31 m into a wall the 0.35 m body touches, where
-the walking box reaches 0.06 m. Every proxy keeps its bottom 0.15 m over the ground (`XRAY_FLOOR`).
+body as it lies (y 0.15 to 0.40 m). Aiming it encloses the aimed frames, and with a gun in hand
+every gait has a proxy of its own round the gun in each frame too, which would else show yellow
+where it sticks out. The shock and talk frames, which the player never shows, are left out: one box
+round all seven frames reached 0.31 m into a wall the 0.35 m body touches, where the walking box
+reaches 0.06 m. Every proxy keeps its bottom 0.15 m over the ground (`XRAY_FLOOR`).
 
 ## Frames made when first shown
 
