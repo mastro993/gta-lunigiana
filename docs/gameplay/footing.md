@@ -27,31 +27,31 @@ what people and animals run from ([Reactions](people.md#reactions), [Animals](an
   lead on with no turn of 30° or more, straight on where none does. It makes no pass from a stub
   deck's end, which no drivable road reaches, issue #248).
 - **Over a tunnel's or a deck's approach.** In front of a tunnel's mouth or a deck's end, abeam the
-  last straight of the road at grade running onto it (its segments within 0.5 m of their chord), a
-  road at grade that meets it at no vertex (no junction with it) runs on another level (on the cutting's bank, over the bore,
-  beside the ramp): a body there keeps whichever of the two surfaces lies nearer its last level, as
-  it keeps a deck, and only with no last level to go by do the two blend (`approachUnder` in
-  `ground-buckets.ts`, issue #24). The unclassified 81987566 runs along the top of the SS62's
-  cutting by Pontremoli 7 m over it and crosses over its 5.2 m bore 697287834 3 m past the mouth at
-  (−19673, 24212): its 8.4 m carriageway reached over the 10.4 m approach's last 15 m, the blend
-  lifted the ground on the approach's east lane from 236.8 to 240.6 m at the mouth, and a driver
-  read a car 2 m into the bore off its level (`joints.map-test.ts`); the lane now falls with the
-  approach to 235.3 m. The same rule cleared Sarzana's Via Alta's bore 106907873, under the service
-  road 378584357. By the station the oneways 215519481 and 542097006 climb beside the SS62 (12 m
-  wide, 2 m lower) onto Via Ai Cappuccini's bridge 285979342, whose west end lies inside its
-  carriageway: the blend kept a car's wheels 0.89 m under the deck's top as they came onto it
-  (`ground.map-test.ts`). The rule reaches no farther than `HALO` (32 m) from the deck's end or the
-  mouth, where every tile reading it holds that deck or tunnel: past it, the A12's twin
-  carriageways' 64 and 80 m last segments onto their decks at (−17560, −2030) reached into the tile
-  north of y −2000, which holds one deck's end and not the other's, and the tiles' ground differed
-  from the whole map's there. Held only as far as the grid's hold round a mouth (5.66 m), the lane
-  stepped down 1.6 m there; cut whatever the caller's level, a car on a street over a footway's
-  underpass ramp would sink into the ramp at its carriageway's edge. On Lunigiana 600
-  approaches, 169 of them a tunnel's, have such a road reaching over them (726 road and approach
-  pairs, 211 at tunnels; 2026-12-09). The walls under the decks, traced on the ground at the
-  terrain's level, moved by the tunnels' rule only under a deck at (−13478, −5327) by Sarzana, and
-  by the decks' at 31 drive segments for 24 at x −19613…−13410; on Cesena, the L and the coast
-  nothing.
+  last straight of the road at grade running onto it (its segments within 0.5 m of their chord), at
+  the level of its own profile there, a road at grade that meets it at no vertex (no junction with
+  it) runs on another level (on the cutting's bank, over the bore, beside the ramp): a body there
+  keeps whichever of the two surfaces lies nearer its last level, as it keeps a deck, and only with
+  no last level to go by do the two blend (`approachUnder` in `ground-buckets.ts`, issue #24). The
+  unclassified 81987566 runs along the top of the SS62's cutting by Pontremoli 7 m over it and
+  crosses over its 5.2 m bore 697287834 3 m past the mouth at (−19673, 24212): its 8.4 m carriageway
+  reached over the 10.4 m approach's last 15 m, the blend lifted the ground on the approach's east
+  lane from 236.8 to 240.6 m at the mouth, and a driver read a car 2 m into the bore off its level
+  (`joints.map-test.ts`); the lane now falls with the approach to 235.3 m. The same rule cleared
+  Sarzana's Via Alta's bore 106907873, under the service road 378584357. By the station the oneways
+  215519481 and 542097006 climb beside the SS62 (12 m wide, 2 m lower) onto Via Ai Cappuccini's
+  bridge 285979342, whose west end lies inside its carriageway: the blend kept a car's wheels 0.89 m
+  under the deck's top as they came onto it (`ground.map-test.ts`). The rule reaches no farther than
+  `HALO` (32 m) from the deck's end or the mouth, where every tile reading it holds that deck or
+  tunnel: past it, the A12's twin carriageways' 64 and 80 m last segments onto their decks at
+  (−17560, −2030) reached into the tile north of y −2000, which holds one deck's end and not the
+  other's, and the tiles' ground differed from the whole map's there. Held only as far as the grid's
+  hold round a mouth (5.66 m), the lane stepped down 1.6 m there; cut whatever the caller's level, a
+  car on a street over a footway's underpass ramp would sink into the ramp at its carriageway's
+  edge. On Lunigiana 600 approaches, 169 of them a tunnel's, have such a road reaching over them
+  (726 road and approach pairs, 211 at tunnels; 2026-12-09). The walls under the decks, traced on
+  the ground at the terrain's level, moved by the tunnels' rule only under a deck at (−13478, −5327)
+  by Sarzana, and by the decks' at 31 drive segments for 24 at x −19613…−13410; on Cesena, the L and
+  the coast nothing.
 - **At a fork and at a widening.** Where several decks are within `ON_DECK` of the level a body
   was on (one viaduct forking in two, the joint of two spans), their surfaces blend, each weighted
   by the square of how far inside its reach the body stands, as a share of that reach, and by how
@@ -90,18 +90,19 @@ what people and animals run from ([Reactions](people.md#reactions), [Animals](an
   road bridge's end (`APPROACH`) a walker whose way ahead drops over 0.5 m keeps to the road
   instead, just inside its edge ([On a bridge](people.md#on-a-bridge)). Walking every road bridge
   (`bridge-walks.ts`: by every way on and off, on both sides, from 8 m before it), 26 of Lunigiana's
-  3,788 walks still pass under the deck, where they kept to the verge 556 did, and 13 fall over 1 m off a
-  wall or a bank beside the road before or past it, for 316. Five cross a railing, three of them the 2 m of it between the
-  end of bridge 198285518 and the track 1484303635 that joins it, off the track's verge. Cesena has
-  27 walks with a fault of its 2,250, 7 of them falls, for 82. `bridge-walks.map-test.ts` and
-  `bridge-walks-cesena.map-test.ts` hold the bridges where one is left. The 17 path and steps
-  bridges, whose walkers keep to their middle, are as they were: walked on their centreline and both
-  verges (102 walks), 71 stray 0.5 m or more from the deck, 54 by more than 2 m, on 15 of them. The
-  walls under the decks (issue #87) stop a walker on the ground below where the deck's underside
-  comes within 1.8 m of its head, and a pedestrian turns back there (**Blocked** in [People and
-  their reactions](people.md#walking)); they open round a deck's end along the verges of the roads
-  meeting it, up to 2 m past the end, where the ground stands within 2 m of the end's top, so a
-  verge rising to the deck there still leads onto it ([map.md](../map/walls-under-decks.md)).
+  3,788 walks still pass under the deck, where they kept to the verge 556 did, and 13 fall over 1 m
+  off a wall or a bank beside the road before or past it, for 316. Five cross a railing, three of
+  them the 2 m of it between the end of bridge 198285518 and the track 1484303635 that joins it, off
+  the track's verge. Cesena has 27 walks with a fault of its 2,250, 7 of them falls, for 82.
+  `bridge-walks.map-test.ts` and `bridge-walks-cesena.map-test.ts` hold the bridges where one is
+  left. The 17 path and steps bridges, whose walkers keep to their middle, are as they were: walked
+  on their centreline and both verges (102 walks), 71 stray 0.5 m or more from the deck, 54 by more
+  than 2 m, on 15 of them. The walls under the decks (issue #87) stop a walker on the ground below
+  where the deck's underside comes within 1.8 m of its head, and a pedestrian turns back there
+  (**Blocked** in [People and their reactions](people.md#walking)); they open round a deck's end
+  along the verges of the roads meeting it, up to 2 m past the end, where the ground stands within 2
+  m of the end's top, so a verge rising to the deck there still leads onto it
+  ([map.md](../map/walls-under-decks.md)).
 - **Into a road tunnel's mouth.** An at-grade road's surface never dips under the terrain, and the
   map build cuts the mouths of the underpasses (it once buried them 5.0–5.4 m deep,
   [map.md](../map.md)), so walking in along a road keeps to it and onto the tunnel's floor, with no

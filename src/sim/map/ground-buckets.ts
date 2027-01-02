@@ -52,20 +52,16 @@ interface Joint {
 
 /**
  * A tunnel's mouth or a deck's end (x, y) where a road at grade runs onto it, and that approach's
- * last straight in front of it (`straightTo`): its way out (ux, uy, a unit), its length, its
- * half-width to its surface's edge (its half and ROAD_PAD), its vertices past the mouth (`line`, flat points), its profile at
- * the mouth and at its other end (za, zb) and its surface's lift over it.
+ * last straight in front of it (`straightTo`): its vertices from the mouth out (`line`, flat points)
+ * with its profile at each (`levels`), its half-width to its surface's edge (its half and ROAD_PAD)
+ * and its surface's lift over the profile.
  */
 interface Hold {
   readonly x: number
   readonly y: number
-  readonly ux: number
-  readonly uy: number
-  readonly len: number
   readonly half: number
   readonly line: ReadonlyArray<number>
-  readonly za: number
-  readonly zb: number
+  readonly levels: ReadonlyArray<number>
   readonly lift: number
 }
 
@@ -339,34 +335,23 @@ export const groundBuckets = (roads: ReadonlyArray<GroundRoad>): RoadBuckets => 
       const x = road.pts[2 * k]!,
         y = road.pts[2 * k + 1]!,
         next = straightTo(road, k),
-        px = road.pts[2 * next]!,
-        py = road.pts[2 * next + 1]!,
-        l = Math.sqrt((px - x) * (px - x) + (py - y) * (py - y))
-      if (l === 0) continue
-      const hold = {
-        x,
-        y,
-        ux: (px - x) / l,
-        uy: (py - y) / l,
-        len: l,
-        half: road.w / 2 + ROAD_PAD,
-        line: [px, py],
-        za: road.z[k]!,
-        zb: road.z[next]!,
-        lift: ROAD_LIFT[roadClassOf(road)],
+        half = road.w / 2 + ROAD_PAD,
+        line = [x, y],
+        levels = [road.z[k]!]
+      let [x0, y0, x1, y1] = [x, y, x, y]
+      for (let j = k, step = Math.sign(next - k); j !== next;) {
+        j += step
+        const px = road.pts[2 * j]!,
+          py = road.pts[2 * j + 1]!
+        line.push(px, py)
+        levels.push(road.z[j]!)
+        x0 = Math.min(x0, px)
+        y0 = Math.min(y0, py)
+        x1 = Math.max(x1, px)
+        y1 = Math.max(y1, py)
       }
-      for (let j = k; j !== next; j += Math.sign(next - k))
-        hold.line.push(road.pts[2 * j]!, road.pts[2 * j + 1]!)
-      const ex = x + hold.ux * hold.len,
-        ey = y + hold.uy * hold.len
-      addToBuckets(
-        holds,
-        hold,
-        Math.min(x, ex) - hold.half,
-        Math.min(y, ey) - hold.half,
-        Math.max(x, ex) + hold.half,
-        Math.max(y, ey) + hold.half,
-      )
+      const hold = { x, y, half, line, levels, lift: ROAD_LIFT[roadClassOf(road)] }
+      addToBuckets(holds, hold, x0 - half, y0 - half, x1 + half, y1 + half)
     }
   }
   /** Whether road `road` has a vertex at one of the flat points `line`. */
@@ -521,17 +506,40 @@ export const approachUnder = (
 ): { readonly z: number; readonly lift: number } | undefined => {
   for (const h of s.holds) {
     const dx = x - h.x,
-      dy = y - h.y,
-      along = dx * h.ux + dy * h.uy
-    if (
-      along >= 0 &&
-      along <= h.len &&
-      Math.abs(dx * h.uy - dy * h.ux) <= h.half &&
-      dx * dx + dy * dy <= HALO * HALO
-    )
-      return { z: h.za + ((h.zb - h.za) * along) / h.len, lift: h.lift }
+      dy = y - h.y
+    if (dx * dx + dy * dy > HALO * HALO) continue
+    const z = levelBy(h, x, y)
+    if (z !== undefined) return { z, lift: h.lift }
   }
   return undefined
+}
+
+/**
+ * The profile of approach `h` at its point nearest (x, y), m a.s.l., where that lies abeam its line and within its half-width; else
+ * undefined. Read between its two ends alone, the path 1080632727, which crests 3.5 m over them beside the A12, lay under the
+ * motorway's level there, and whoever walked it dropped onto the motorway.
+ */
+const levelBy = ({ line, levels, half }: Hold, x: number, y: number): number | undefined => {
+  const last = levels.length - 2
+  let d2 = half * half,
+    z: number | undefined
+  for (let j = 0; j <= last; j++) {
+    const ax = line[2 * j]!,
+      ay = line[2 * j + 1]!,
+      ex = line[2 * j + 2]! - ax,
+      ey = line[2 * j + 3]! - ay,
+      len2 = ex * ex + ey * ey
+    if (len2 === 0) continue
+    const u = ((x - ax) * ex + (y - ay) * ey) / len2
+    if ((j === 0 && u < 0) || (j === last && u > 1)) return undefined
+    const t = Math.min(1, Math.max(0, u)),
+      ox = x - ax - ex * t,
+      oy = y - ay - ey * t
+    if (ox * ox + oy * oy > d2) continue
+    d2 = ox * ox + oy * oy
+    z = levels[j]! + (levels[j + 1]! - levels[j]!) * t
+  }
+  return z
 }
 
 /**
