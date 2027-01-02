@@ -128,7 +128,8 @@ test("over a house's walls a bullet flies on, and a tree's trunk stops one", () 
   assert.ok(far(ray, tree) < 0.6)
 })
 
-test("a rise of the ground stops a bullet short of who stands behind it", () => {
+/** A way near Monzone over a crest that hides who stands at its end, with no wall on it. */
+const overCrest = () => {
   /** The way from (x, y) at `angle`, when the hill between its ends stands over the line from muzzle to chest, with no wall on it. */
   const crest = (x: number, y: number, angle: number) => {
     const to = { x: x + Ops.cos(angle) * 20, y: y + Ops.sin(angle) * 20 },
@@ -149,7 +150,11 @@ test("a rise of the ground stops a bullet short of who stands behind it", () => 
         }
     return assert.fail("no crest near Monzone")
   }
-  const { from, to } = find()
+  return find()
+}
+
+test("a rise of the ground stops a bullet short of who stands behind it", () => {
+  const { from, to } = overCrest()
   const ray = fire(from, to, [person(to)])
   assert.equal(ray.met, "ground")
   assert.ok(far(ray, from) < 10)
@@ -376,4 +381,14 @@ test("a heavy bullet goes through two vehicles at most, and the third stops it",
     [3, [1, 2]],
     "the third car stops it",
   )
+})
+
+test("a heavy bullet ends in a hill, and the 1 m cover rule holds for it: nearer a garden wall it goes over, farther it goes through", () => {
+  const hill = overCrest()
+  assert.equal(fire(hill.from, hill.to, [person(hill.to)], HEAVY).met, "ground")
+  const site = siteOf("wall"),
+    to = across(site, 5),
+    shot = (before: number) => fire(across(site, -before), to, [person(to)], HEAVY)
+  assert.deepEqual([shot(0.85).who, shot(0.85).passed], [7, undefined])
+  assert.deepEqual([shot(1.15).who, shot(1.15).passed?.length], [7, 1])
 })
