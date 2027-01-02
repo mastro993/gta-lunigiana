@@ -25,9 +25,9 @@
   (−15615, 14412) and the SR445 at (−311, 3772) and on its bend at (−414, 3862). Built without the
   pass, it names nine in ten of Lunigiana's at-grade roads.
 - `src/tools/__tests__/parapets.map-test.ts`: on Lunigiana, Cesena and the L, every drivable
-  bridge's parapets and every mouth link's ([Mouth links](walls.md#mouth-links)) read every 0.25 m
+  bridge's and rail bridge's parapets and every mouth link's ([Mouth links](walls.md#mouth-links)) read every 0.25 m
   along both sides of each deck or link segment (`parapetFaults` in `parapets.ts` beside it): a car
-  on the deck meets a wall wherever no road on the deck's level (its surface as the game reads it,
+  on the deck meets a wall wherever no road nor rail bridge's deck on the deck's level (its surface as the game reads it,
   `roadLevel`, within 2 m of the deck's top, 0.15 m to spare; for a link, a road other than the
   link, its deck and its tunnel) reaches the parapet (its carriageway as drawn, square at the road's
   ends, 0.5 m to spare: the build reads it every 0.25 m, on 0.1 m); a car on a road well inside its
@@ -138,22 +138,19 @@
   start from nine places across the deck and head out past its verges too.
 - `src/sim/__tests__/rail-decks.map-test.ts`, `rail-decks-cesena.map-test.ts` and
   `rail-decks-l.map-test.ts` (the L's skipped without its build, failing in CI), and
-  `rail-decks.test.ts` on the rail bridges within 2.2 km of the player's start: from 3 m short of
-  each outer end of every rail deck, on the track's line and 1.2 m either side of it, where the
-  ground stands within `ON_DECK` of the end's top, a walker heads for a point 15 m on, straight in
-  along the end's first segment and every 5° out to 45° either side of it, and from the line round
-  each of the end's tips (0.8 m past the end and 2.9 m off the line, outside its wall) back onto the
-  line 3 m in and on to 12 m in, 5 cm a step, sliding along the walls as in the game
-  (`railDeckFalls` in `rail-decks.ts`): over any rail deck, its footing never sinks more than
-  `ON_DECK` under the deck's top. A walk that steps down off the track's level short of a deck,
-  where the ground falls before its end or beside it, stops there. The ends a road or a platform
-  opens ([Collision walls](walls.md)) are listed ([Nobody on a rail
-  deck](../gameplay/trains-player.md#nobody-on-a-rail-deck)). Built without the walls along the
-  rail decks' sides, or without those across their ends, it fails on every region.
+  `rail-decks.test.ts` on the rail bridges within 2.2 km of the player's start: along every rail
+  deck, either way, from 3 m short of an outer end where the track's bed stands within `ON_DECK` of
+  its top (else from the end), someone walks the track's line 0.25 m a step and the wheels of a car
+  0.85 m either side of it follow (`railDeckFaults` in `rail-decks.ts`): no wall stops either, and
+  both stay within 0.1 m of the deck's top. Before the decks were ground it failed on every region
+  ([On a rail deck](../gameplay/trains-player.md#on-a-rail-deck)). `rail-decks.test.ts` also drives
+  a Panda at the railing of the highest one near Monzone, which holds it, and reads the deck as
+  gravel and the ground under it as its own.
+
 ## Unit tests of the walls round the decks
 
 - `src/tools/__tests__/deck-space.test.ts`, `deck-sidewalks.test.ts`, `end-steps.test.ts`,
-  `lift-ends.test.ts`, `rail-deck-ends.test.ts` and `exit-caps.test.ts` hold the walls' rules on
+  `lift-ends.test.ts`, `supports.test.ts` and `exit-caps.test.ts` hold the walls' rules on
   made-up scenes. `deck-space`
   the fields of the low space (`fieldsOf` holds a value at every lattice node within reach of a long
   diagonal deck and at no other, `valueAt` none past the rows or columns or where it holds NaN);
@@ -171,13 +168,11 @@
   end is pushed back up onto it); `lift-ends` the walls round a footbridge that ends at a lift in
   the air (across it and back along its sides, at its deck's level; none where the end is on the
   ground, goes on in the open or is a bore's or a road's, nor at a lift another bridge goes on
-  from); `rail-deck-ends` the walls round a rail deck (across both outer ends of a deck over a
-  gully, and along both its sides where the gully's banks stand on its level, on its slab's
-  outline, at its top's level; along the whole of a shallow gully's, or of a cut no wider than the
-  slab, where whoever stands beside it is on the bank, and at its top where it climbs; none on a
-  deck lying on the ground all over, nor between the pieces of one deck; walled where the ground
-  falls beside a short deck's line alone; open where a path or a platform meets an end or a side on
-  its level, closed where they lie a level down); `exit-caps` the road-exit caps (4 m inside the cut
+  from); `supports` the bridges' supports ([Bridges' supports](supports.md)): how far apart the piers stand
+  by height and kind, the pieces of one bridge laid out as one, a pier moved off a road, an underpass,
+  a track or a house, columns beside a road that runs along under the deck, an arch's headroom and the
+  gorge's single one, and the walls round their feet, each on the ground's level and none in an
+  underpass's path; `exit-caps` the road-exit caps (4 m inside the cut
   end, a metre past the carriageway's edges, on no other drivable road's carriageway, whole through
   a joint with the continuation, a piece narrower than a car dropped, not split where another
   carriageway crosses it narrower than a car, and not trimmed by the piece joined on past a joint it

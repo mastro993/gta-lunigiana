@@ -17,6 +17,7 @@
  * @module render/rail
  */
 import { DECK_BALLAST, MAP, RAIL_LIFT } from "../sim/map/index.ts"
+import type { Supports } from "../sim/map/supports.ts"
 import { CROSSINGS } from "../sim/rail/crossings.ts"
 import { bufferPieces } from "./buffers.ts"
 import { BARRIER, ROAD_LIGHT } from "./crossings.ts"
@@ -29,6 +30,7 @@ import { railMouths } from "./mouths/index.ts"
 import { THICK, THROAT } from "./mouths/shapes.ts"
 import { PALETTE } from "./palette.ts"
 import { portalPieces } from "./portals.ts"
+import { railDeckRailings } from "./railings.ts"
 import { append, block, strips, surfaceNear, surfaceReads } from "./ribbons.ts"
 import { BOX_REACH, BOXES, boxAt, PANEL, trackNear } from "./track-index.ts"
 
@@ -99,10 +101,11 @@ const section = (x: number, y: number, z: number, [nx, ny]: readonly [number, nu
   return { lt: edge(1, BED.half, top), rt: edge(-1, BED.half, top), lf: foot(1), rf: foot(-1) }
 }
 
-/** A line's points and its profile. */
+/** A line's points and its profile, and a bridge's supports. */
 interface Line {
   readonly pts: ReadonlyArray<number>
   readonly z: ReadonlyArray<number>
+  readonly supports?: Supports | undefined
 }
 
 /**
@@ -205,10 +208,15 @@ const laid = (line: Line, on: "grade" | "bridge" | "tunnel", sleepers: number): 
   return [
     on === "bridge"
       ? deck(
-          line.pts,
-          (k) => yOf(line.z[k]!) + DECK_BALLAST.lift,
-          DECK_BALLAST.width,
-          made(CODE.stone, PALETTE.stoneMid),
+          {
+            pts: line.pts,
+            y: (k) => yOf(line.z[k]!) + DECK_BALLAST.lift,
+            width: DECK_BALLAST.width,
+            hex: made(CODE.stone, PALETTE.stoneMid),
+            concrete: false,
+            supports: line.supports,
+          },
+          (k0, k1) => railDeckRailings(line, k0, k1),
         )
       : bed(line),
     strips(line, [
@@ -242,7 +250,7 @@ const laid = (line: Line, on: "grade" | "bridge" | "tunnel", sleepers: number): 
 const track = (): Array<Piece> => {
   const mouths = new Set(railMouths().map(({ x, y }) => `${x},${y}`))
   return drawnTrack().flatMap((rail) => {
-    const line = { pts: rail.pts, z: rail.z },
+    const line = { pts: rail.pts, z: rail.z, supports: rail.supports },
       sleepers = rail.kind === "siding" ? PALETTE.woodBrown : PALETTE.sleeperConcrete
     if (rail.tunnel === true)
       return inMouths(line, mouths).flatMap((stretch) => laid(stretch, "tunnel", sleepers))

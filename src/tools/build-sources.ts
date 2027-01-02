@@ -49,6 +49,7 @@ import { extractPistes } from "./pistes.ts"
 import { platformLines } from "./platform-lines.ts"
 import { clipBeyond, heldInPlay, inPlay, onOutline } from "./play-area.ts"
 import { underRail } from "./rail-crossings.ts"
+import { railDeckRoads } from "./rail-decks.ts"
 import { routeEnds, trainRoutes } from "./rail-routes.ts"
 import { onLine } from "./railway.ts"
 import { readReach } from "./reach.ts"
@@ -275,10 +276,17 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   // straight beside it, left the one road into Monzone too narrow for a truck.
   const buildings = clipBuildings(dated, [...roads, ...conflated.roads])
   collect()
+  // A wall or a fence under a rail bridge opens under its deck, as under a road's: it would stop
+  // whoever is on the deck, standing at every level.
+  const railDecks = railDeckRoads(allRail)
   const barriers: Array<Barrier> = [
-    ...openBarriers([...extractBarriers(osm), ...shore.barriers], roads),
+    ...openBarriers([...extractBarriers(osm), ...shore.barriers], [...roads, ...railDecks]),
     ...cityWalls(osm, roads),
-    ...enclosures(osm, survey.enclosures ?? [], { roads, buildings, track }),
+    ...enclosures(osm, survey.enclosures ?? [], {
+      roads,
+      buildings,
+      track: [...track, ...railDecks.map((r) => flatLine(r.pts))],
+    }),
   ]
   collect()
   // Stops and the Equi foot crossing stand where the rail took their nodes.

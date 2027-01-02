@@ -86,6 +86,7 @@ const assembled = async () => {
       parapets: world.parapets,
       bores: world.bores,
       underDecks: world.underDecks,
+      supports: world.supportsReport,
       lines: world.lines,
       platforms: world.platforms,
       clear: world.clearReport,
@@ -173,6 +174,8 @@ console.log({
   bores: report.bores,
   // the walls under the bridges' decks (deck-walls.ts): walk and drive walls, and the decks they wall
   underDecks: report.underDecks,
+  // the walls round the bridges' supports (supports.ts), and the bridge pieces that have any
+  supports: report.supports,
   areas: map.vectors.counts.areas,
   barriers: map.vectors.counts.barriers,
   // the walls by what they say (wall-list.ts): one that stops people and vehicles counts in both

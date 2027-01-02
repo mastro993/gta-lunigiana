@@ -66,8 +66,7 @@ look-ahead does, and cuts under `prefers-reduced-motion`.
 - The camera leads the player by 0.6 s of velocity, at most 14 m (`LOOK_AHEAD`), and eases toward
   its target, at the height of the ground under the player on the level the sim has them on
   (`PlayerView.z`, their `Footing`): on foot the ground they stand on, driving a car the ground
-  under it on its wheels' ground, driving a train the cab's rail head, which a rail bridge has and
-  the map's ground has not. It never takes the highest level there, as it once did after a jump:
+  under it on its wheels' ground, driving a train the cab's rail head. It never takes the highest level there, as it once did after a jump:
   under the SR445 viaduct west of Gragnola it stood on the deck at 148.49 m, over the player on the
   road at 142.41 m. It trails the player by about 26 m at most, so when they are more than 200 m off
   (`CUT_BEYOND` in `main.ts`: the respawn, a teleport) it cuts to them instead of gliding over tiles

@@ -6,8 +6,10 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { wallsOf } from "../../sim/map/__tests__/wall-kinds.ts"
+import { RAIL_DECK } from "../../sim/map/rail-decks.ts"
 import { latticeGround, levelOn } from "../build-ground.ts"
 import { type JoinedMap, readWholeMap, wholeMap } from "../map-file.ts"
+import { trackBeds } from "../rail-decks.ts"
 import { parapetFaults } from "./parapets.ts"
 import { builtTestMaps } from "./test-maps.ts"
 
@@ -20,13 +22,30 @@ test("parapets: a car on a deck or a mouth link meets its parapet wherever no ro
   // Known limit: Cesena's primary bridge 29714176 is cut by the map's southern bound.
   const known = (f: string): boolean => f.startsWith("Cesena: primary bridge 29714176:")
   const faults = maps
-    .flatMap(([name, map]) =>
-      parapetFaults(
-        map.roads,
+    .flatMap(([name, map]) => {
+      // A rail bridge's deck is a way too, its parapets open beside a platform and the next track's bed as well.
+      const decks = map.rail
+          .filter((r) => r.bridge === true)
+          .map(({ id, pts, z }) => ({ ...RAIL_DECK, id, pts, z })),
+        ways = [...map.roads, ...decks],
+        ground = latticeGround(
+          map.heightmap,
+          (n) => map.heightmap.data[n]!,
+          ways,
+          map.railway.platforms.map(({ area, axis, top }) => ({
+            rings: map.areas[area]!.rings,
+            axis,
+            top,
+          })),
+        ),
+        bedAt = trackBeds(map.rail.map((r) => ({ r, pts: r.pts, z: r.z })))
+      return parapetFaults(
+        ways,
         wallsOf(map.walls, "drive"),
-        levelOn(latticeGround(map.heightmap, (n) => map.heightmap.data[n]!, map.roads)),
-      ).map((f) => `${name}: ${f}`),
-    )
+        levelOn(ground),
+        (i, x, y) => ground.platformTop(x, y) ?? (i < map.roads.length ? undefined : bedAt(x, y)),
+      ).map((f) => `${name}: ${f}`)
+    })
     .filter((f) => !known(f))
   assert.deepEqual(
     faults,

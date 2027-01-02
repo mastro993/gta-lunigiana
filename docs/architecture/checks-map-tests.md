@@ -67,7 +67,7 @@ the canal by the Magra's mouth (issue #21) and of the estuary's boardwalks 20388
   `ground-l.map-test.ts` (the test
   region skipped without its build): the ground, the surface and the water read from the
   tiles answering to the bit as the
-  whole map's do (`ground-oracle.ts`: the ground model over the whole map's roads and platforms,
+  whole map's do (`ground-oracle.ts`: the ground model over the whole map's roads, rail decks and platforms,
   `wholeGround`, and the old broad phases of the surface and the water), so the tiling stays
   unobservable, at 6,000 seeded points (half of them within
   40 m of a seam) and 4,000 more over the coast's nine tiles, every road and river vertex and every 16 m bucket of road;

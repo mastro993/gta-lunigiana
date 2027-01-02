@@ -116,7 +116,7 @@ const materialOf = (hit: Hit, level: number | undefined): Material =>
     ? GROUND[surfaceAt(hit.x, hit.y, level)]
     : (hit.material ?? wallAt(hit.x, hit.y))
 
-/** The rail head under train `id` nearest (x, y) among `trains`: where its hits stand (the ground knows no rail decks). */
+/** The rail head under train `id` nearest (x, y) among `trains`: where its hits stand, whatever level the ground there is on. */
 const railLevel = (
   trains: ReadonlyArray<HeardTrain>,
   id: number,

@@ -136,12 +136,27 @@ bridge (`railingsAlong` in `src/render/railings.ts`).
   and by a road up to 2 m over or under the deck, as the game reads its surface. There a car still goes
   through a railing. At a bridge's end the wall stands wherever the railing does. Within 0.7 m of a
   joining road's carriageway a wall may stand with no railing.
-- **The railway's bridges and the footbridges** keep whole railings.
+- **The railway's bridges** open theirs beside another track's deck on their level and beside a
+  platform (`railDeckRailings`); **the footbridges** keep whole railings.
 
 Before this, 583 of Lunigiana's 980 bridges that cars can drive on and 201 of Cesena's 626 had a railing
 on a joining road's carriageway, 1 m of it or more on 184 and 108. Now none has
 (`railings.map-test.ts`). Finding the openings adds under 0.1 ms to a bridge's draw in a chunk's
 build, 0.9 ms at worst, and keeps nothing in memory.
+
+## Bridges' supports
+
+Under a deck stand the supports the map build laid out ([Bridges' supports](../map/supports.md));
+`drawSupports` in `src/render/supports.ts` draws them with the deck, each in the chunk it stands in.
+Before, every deck hung in the air.
+
+- **Piers, abutments and columns** are blocks from the deck's underside to 0.6 m under the terrain at each
+  corner, so none shows light under it on a bank. A shaft narrows upward by 0.015 m a metre, to 0.65 of its
+  foot at most; over 1.8 m high under a concrete deck it carries a cap 0.9 m deep. Columns stand under one
+  beam.
+- **An arch** is twelve flat facets with the spandrel walls over them, cut where the whole arch is, so its two
+  halves meet across a chunk's seam or a joint of two pieces.
+- **Colours** are the deck's: concrete, or the masonry of the railway's, the local roads' and the footbridges'.
 
 ## City walls
 

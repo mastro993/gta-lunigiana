@@ -218,8 +218,9 @@ export const groundModel = (data: GroundData) => {
     bores: boolean,
   ): number => {
     const segments = segmentsIn(Math.floor(x / BUCKET), Math.floor(y / BUCKET))
-    const terrain = terrainZ(x, y)
-    let best = Math.max(terrain, platformTop(x, y) ?? terrain),
+    const terrain = terrainZ(x, y),
+      platform = platformTop(x, y)
+    let best = Math.max(terrain, platform ?? terrain),
       sum = 0,
       weights = 0
     for (const s of segments) {
@@ -251,6 +252,8 @@ export const groundModel = (data: GroundData) => {
       if (!s.lifted) continue
       const h = verges ? onVerge(s, x, y) : onSegment(s, x, y)
       if (h === undefined) continue
+      // A platform beside a rail bridge lies over its deck's edge.
+      if (s.deck && platform !== undefined && platform >= h && platform - h < ONE_LEVEL) continue
       if (near === undefined) {
         if (-h < score) [best, score] = [h, -h]
         continue
@@ -302,7 +305,9 @@ export const groundModel = (data: GroundData) => {
    * a way over it stands more than ONE_LEVEL over its floor (levels.map-test.ts). In the 5 m in from the
    * SR445's east mouth (552592651) the hill lay 0.2–1 m over the floor, and a car's wheel thrown
    * 0.55 m up off the 13% approach climbed it and rolled the car over (issue #265); wheels were
-   * thrown up to 0.9 m there in either lane, 1.8 m in the kerbs. With `verges`, for someone on foot,
+   * thrown up to 0.9 m there in either lane, 1.8 m in the kerbs. A deck less than ONE_LEVEL under a
+   * platform's top reaches no farther than the platform's edge (a rail bridge's beside a station's
+   * platform), or whoever stands there would sink to the deck. With `verges`, for someone on foot,
    * a deck or a tunnel reaches out to its walkers' verges.
    */
   const groundZ = (x: number, y: number, near?: number, verges = false): number =>
