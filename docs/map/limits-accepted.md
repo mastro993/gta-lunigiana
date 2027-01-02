@@ -36,8 +36,8 @@ id, each of which must still fail, so a fix drops it, while any other failure st
 check ([Checks: rail and profiles](checks-rail-profiles.md#levelsmap-testts)).
 - One crossing stands within the level rule's reach (`levels.map-test.ts`'s `KNOWN`), the four
   where the level rule took the two ways for one level cleared since (issue #247): the track
-  140773011 at grade 2.35 m over the railway's shallow bore 140772193 at (−11811, 5263), its profile fitted under the terrain that stood over it there
-  and held it 2.5 m up.
+  140773011 at grade 2.35 m over the railway's shallow bore 140772193 at (−11811, 5263), its profile
+  fitted under the terrain that stood over it there and held it 2.5 m up.
 
 ## Pontremoli's part keeps the failures three rounds of fixes left, listed
 
@@ -158,11 +158,14 @@ id from the check's list, while any other failure fails the check.
   decks and tunnels](checks-decks-tunnels.md)): a footpath or a road climbs from under each of the
   trunk bridges 24777298 and 188445047 up onto its deck (39.8 m or more along it), and the end of the
   primary bridge 28174657 stands against a wall of the data.
-- **Two deck ends and one lane of Lunigiana**: the first end of the tertiary bridge 671660992 stands on
-  a bank so steep that a walker from under it is lifted 9.8 m onto the deck
+- **Two deck ends and one lane of Lunigiana**: the first end of the tertiary bridge 671660992 stands
+  on a bank so steep that a walker from under it is lifted 9.8 m onto the deck
   (`deck-end-lifts.map-test.ts`), and a bump of under 5 cm on the road 46126986, 19.8%, stops an Ape
   starting from rest (`lane-climbs.map-test.ts`). The path 1024278559 climbs 5.3 m in its 1.7 m onto
   the footbridge 61309500, and a wall at that end stops its walker (`under-decks.map-test.ts`).
+- **The SS330's ramp 1388645825 at Albiano** climbs 5.8 m in the 12 m between two junctions, 60% over
+  its last 8 m, as the link before it keeps to its class's grade ([The
+  fit](profiles-chains.md#the-fit); `profiles.map-test.ts`).
 - **Cesena's primary bridge 29714176** is cut by the map's southern bound, so its parapets
   (`parapets.map-test.ts`) are excused there.
 - **Cesena's salt pans and Savio** (`water-areas.map-test.ts`): the coastal salt pans by Cervia (a

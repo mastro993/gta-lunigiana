@@ -117,15 +117,18 @@ test("lanes: every lane AI traffic may drive by Monzone keeps its body out of th
 
 // Regression: in walled single-file lanes AI cars met head-on, or turned into a corner they could not take, and wedged for good.
 test("lanes: AI traffic keeps off lanes where the walls leave no room to pass an oncoming car", () => {
+  const allEdges = edgeIndex(Array.from({ length: graph.edgeCount }, (_, e) => e))
   // Where cars wedged: Gragnola's alley between the houses by the Lucido, Via Bezzecca in Terma, Via Carlo del Prete in Fazzano.
   for (const [x, y] of [
     [-1774, 3335],
     [-1525, 652],
     [428, 2029],
   ] as const) {
-    const edge = trafficIndex.nearest(x, y)
-    // An alley whose walls come within a metre of its line the build leaves out of the traffic altogether.
-    if (distanceToEdge(edge, x, y) >= 2) continue
+    // The alley's own edge, of every road's: one whose walls come within a metre of its line the build leaves out of the
+    // traffic altogether.
+    const edge = allEdges.nearest(x, y)
+    assert.ok(distanceToEdge(edge, x, y) < 2, `no road at ${x},${y}`)
+    if (!isTrafficEdge(edge)) continue
     for (const model of ["panda", "ape", "carabinieri"] as const)
       assert.ok(
         !allowsModel(edge, model),
