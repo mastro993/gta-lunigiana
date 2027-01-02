@@ -76,7 +76,7 @@ test("walking, a blow, a fast swing and low health each open the ring of a raise
     const hurt = play({ mouse: [RAISED] })
     hurt.run(30)
     assert.ok(hurt.runtime.tick(suffer(what)).ok)
-    hurt.run(1)
+    hurt.run(2)
     opens(hurt, by, what)
   }
 

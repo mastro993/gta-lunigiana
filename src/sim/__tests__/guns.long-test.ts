@@ -87,7 +87,7 @@ test("a hundred shots nobody hears change nothing that traffic, people, trains a
               { frame: INTERVAL * (i + 1) + 1, release: ["primary" as const] },
             ]),
           ],
-          aimOf: () => ({ by: "pointer", x: 15, y: 5, yaw: 0 }),
+          aimOf: () => ({ by: "pointer", x: 5, y: 15, yaw: 0 }),
         }),
       })
       assert.ok(game.runtime.tick(fill).ok)
@@ -98,6 +98,10 @@ test("a hundred shots nobody hears change nothing that traffic, people, trains a
       loud = play(true)
     assert.equal(loud.heard.shots.length, SHOTS)
     assert.equal(quiet.heard.shots.length, 0)
+    assert.ok(
+      loud.heard.shots.every(({ rays }) => rays.every(({ met }) => met !== "person")),
+      "a way nobody comes by",
+    )
     assert.deepEqual(loud.world(), quiet.world(), `seed ${seed}`)
     assert.deepEqual(loud.runtime.inspect(Streams), quiet.runtime.inspect(Streams))
   }

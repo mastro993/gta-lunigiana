@@ -3,6 +3,7 @@ import { Ops, Vec2 } from "@typeonce/ritmo-math"
 import { meleeOf } from "../controls.ts"
 import { FAUNA } from "../fauna.ts"
 import { hash01 } from "../hash.ts"
+import { boltFrom, hurt, UNHURT } from "../health.ts"
 import { canReach, faces, STRIKES } from "../melee.ts"
 import {
   Animal,
@@ -13,9 +14,9 @@ import {
   Driving,
   Fighter,
   Footing,
-  FULL_HEALTH,
   Game,
   Grudge,
+  Gunplay,
   Guns,
   Input,
   InWater,
@@ -42,7 +43,6 @@ const GUARD = 24
 const DODGE = 16
 const COUNTER = 24
 const FORWARD = 0.62
-const DEFAULT = { health: FULL_HEALTH, next: "left" } as const
 
 const profileOf = (id: number) => {
   const roll = hash01(id, 72)
@@ -94,6 +94,7 @@ export const Melee = Game.System(
       input: Game.System.readResource(Input),
       time: Game.System.thisTick(Game.System.readResource(Time)),
       breaches: Game.System.readResource(Breaches),
+      gunplay: Game.System.readResource(Gunplay),
     },
     commands: Game.System.commands(
       Game.System.inserts(CombatMove, Fighter, Grudge, Down, Dead),
@@ -130,7 +131,7 @@ export const Melee = Game.System(
       data,
       at: data.pose.get(),
       z: data.footing.get().z,
-      fighter: data.fighter.value() ?? DEFAULT,
+      fighter: data.fighter.value() ?? UNHURT,
       move: data.move.value(),
       grudge: data.grudge.value(),
       active:
@@ -307,7 +308,7 @@ export const Melee = Game.System(
       }
       const blocked = victim.move?._tag === "guard" && faces(victim.at, attacker.at, 0.35)
       const damage = blocked ? Math.ceil(hit.damage * (heavy ? 0.3 : 0.12)) : hit.damage
-      victim.fighter = { ...victim.fighter, health: Math.max(0, victim.fighter.health - damage) }
+      victim.fighter = hurt(victim.fighter, damage, step, resources.gunplay.get())
       say(blocked ? "block" : "hit", victim, heavy)
       if (!blocked || victim.fighter.health === 0) {
         const { x, y } = Vec2.normalizeOr(Vec2.subtract(victim.at, attacker.at), {
@@ -325,13 +326,7 @@ export const Melee = Game.System(
           if (victim.animal !== undefined) {
             const beast = queries.beasts.get(victim.entity.id)
             if (!beast.ok) throw new Error(`Melee: animal ${victim.entity.id} has no roam state`)
-            beast.value.data.roam.update((roam) => ({
-              ...roam,
-              mood: "flee",
-              until: step + 240,
-              tx: attacker.at.x,
-              ty: attacker.at.y,
-            }))
+            beast.value.data.roam.update((roam) => boltFrom(roam, attacker.at, step))
           }
         }
       } else if (victim !== player) {
@@ -355,7 +350,7 @@ export const Melee = Game.System(
 
     for (const actor of actors) {
       const { data, entity, fighter, move, grudge } = actor
-      if (fighter !== (data.fighter.value() ?? DEFAULT)) commands.insert(entity, [Fighter, fighter])
+      if (fighter !== (data.fighter.value() ?? UNHURT)) commands.insert(entity, [Fighter, fighter])
       if (move !== data.move.value()) {
         if (move === undefined) commands.remove(entity, CombatMove)
         else commands.insert(entity, [CombatMove, move])
