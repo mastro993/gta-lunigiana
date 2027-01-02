@@ -19,7 +19,16 @@ time:
   vehicle and a train. A heavy bullet leaves the same marks on each garden wall and vehicle it went
   through.
 
+A launcher's shot draws the flash alone: its round flies.
+
 The gun itself is in [A gun in hand](render-schedule.md#a-gun-in-hand).
+
+## Rockets
+
+`Rockets` (`src/render/rockets.ts`) draws each `Rocket` where it is between two steps: a green round
+0.6 m long, larger than life as the pistols are, no nearer the shooter than 1.3 m, with a flame
+behind it and a puff of smoke every metre of its way, which hangs and thins for 1–2 s after it has
+burst. The burst is drawn as a wreck's ([Rendering: explosions](render-blasts.md)), its debris charred.
 
 ## The blood
 

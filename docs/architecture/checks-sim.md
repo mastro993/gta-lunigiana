@@ -106,9 +106,14 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   taking the last gun, a stick that has not moved picking nothing, the crosshair and bullets holding
   still on the open wheel and until the stick rests, and the touch stick still aiming on its wheel.
 - `src/sim/__tests__/long-guns.test.ts`: the Schietti's pellets, its shells one by one and the shot
-  that stops them; the Motosega held down, by the button and the touch stick, and silent at a run.
+  that stops them; the Motosega held down, by the button and the touch stick, and silent at a run;
+  each gun's shots held down for 2 s, and the Kalinka's ring over a burst.
+- `src/sim/__tests__/rockets.test.ts`: a rocket's 0.5 s to a crosshair 45 m off and its burst on a
+  wall short of it; the dead, the downed, the runners and the spared child round a burst; its passing
+  a child and killing its shooter; a struck Panda destroyed and the heavier left; and a save in
+  flight.
 - `src/sim/__tests__/gun-table.test.ts`: every column of every gun, the hits to kill at 5 m and the
-  Schietti's at 12 m, and each class's size and range.
+  Schietti's at 12 m, each class's size and range, and which guns pierce or walk.
 - `src/sim/__tests__/wounds.test.ts`: damage by distance, the player dying of twice the hits, a
   victim staggering back and dying, a bullet passing by a child, an animal bolting; the player's
   health at 9.9 s and 16 s after a hit, from 20 and from 60, a second hit restarting the wait, and

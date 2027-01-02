@@ -159,7 +159,7 @@ takes 0.05 dB of every metre on top of the spreading, as the game's does (`BORE_
 ### One panel per kind
 
 The gunshot's panel picks its gun, Play fires one shot and Hold burst fires it at its rate (the
-Basco 92 300 rounds a minute, the Schietti 12 120, the Motosega 42 800) until released, each round
+Basco 92 300 rounds a minute, the Schietti 12 120, the Motosega 42 800, each gun at its own) until released, each round
 drawn as the game draws one (the readout draws none). The burst's first round fires once the speaker
 has its shots, and none fires after the release (`lab-burst.ts`). Every sound, held or played, goes
 through the game's speaker: one mix and one limiter, and its cap of 32 one-shots.

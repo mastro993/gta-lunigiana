@@ -142,8 +142,8 @@ frame per half step of 0.41 × its height (an estimate, as is the run's).
 The gun (`GunInHand` in `src/render/gun-in-hand.ts`) is a mesh of a few boxes in the right hand,
 lying along the forearm. The Basco 92 is a third of a metre long, larger than life as the heads are
 (a pistol's real 22 cm would be three texels), and hangs at the side, pointing ahead as the arms
-come up; the Schietti 12 and the Motosega 42 are drawn about their size and carried across the front
-in both arms. The standing, walk and run frames each have others with the arms on a gun (`aim-stand`
+come up; the Puledro Pitone hangs and comes up as it does, as does the Basco 12, and the long guns are
+drawn about their size and carried across the front in both arms. The standing, walk and run frames each have others with the arms on a gun (`aim-stand`
 for a pistol held up, `long-stand` for a long gun held up, `ready-stand` for one carried…), the same
 legs under other arms, and the node blends two of them by how far the gun is raised, on the same
 blend geometry as the fights'. A shot from the hip brings the arms up too, for the 0.5 s the body
