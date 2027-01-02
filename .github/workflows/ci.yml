@@ -3,8 +3,8 @@ name: CI
 # Every check of `pnpm check` runs on each pull request, split into jobs that run side by side, and
 # `check`, the job the ruleset requires, passes only when all of them did. No run does again what a
 # run before it did on the same inputs: a map is built once for its key, on x64 and arm64, and kept
-# as an artifact (src/tools/ci-map.ts), and a slow test file that passed on the same code and files
-# is skipped (src/tools/test-memo.ts). On main the run deploys to GitHub Pages after `check`: the
+# as an artifact (src/tools/ci-map.ts), and a test file that passed on the same code and files is
+# skipped (src/tools/test-memo.ts). On main the run deploys to GitHub Pages after `check`: the
 # maps the merged pull request's run tested when main holds the tree it tested (src/tools/ci-plan.ts),
 # else every check runs here first (docs/architecture.md, "CI").
 on:
@@ -59,9 +59,10 @@ jobs:
         run: node src/tools/ci-plan.ts >> "$GITHUB_OUTPUT"
 
       # The passes kept by the newest runs, together: each is a file named by its test's code, so any
-      # of them can be laid beside another's. Every shard starts from this one copy, so they split
-      # the same files.
-      - if: steps.plan.outputs.promoted == '' && steps.plan.outputs.markdown != 'true'
+      # of them can be laid beside another's. With them go the keys of the tests' code, a file a test,
+      # the newest run's over the others'. Every shard starts from this one copy, so they split the
+      # same files.
+      - if: steps.plan.outputs.promoted == ''
         env:
           GH_TOKEN: ${{ github.token }}
           RUNS: ${{ steps.plan.outputs.passes }}
@@ -73,7 +74,7 @@ jobs:
           done
           node src/tools/test-memo.ts --prune
 
-      - if: steps.plan.outputs.promoted == '' && steps.plan.outputs.markdown != 'true'
+      - if: steps.plan.outputs.promoted == ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: passes-before
@@ -256,22 +257,39 @@ jobs:
       - uses: ./.github/actions/built-maps
         with:
           maps: ${{ needs.plan.outputs.maps }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: passes-before
+          path: .store/tests
+      - run: touch .started
       - run: pnpm lint
       - run: pnpm test
+      # A file's pass counts whatever becomes of the others: a run after a fix runs only what failed.
+      - if: ${{ !cancelled() }}
+        run: mkdir new && find .store/tests -name '*.json' -newer .started -exec cp {} new/ \;
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: passes-after-unit
+          path: new
+          overwrite: true
+          retention-days: 7
+          if-no-files-found: ignore
 
   # The slow test files, pnpm test:long's and pnpm test:map's, but those that passed before on the
-  # same code and files, split between seven runners by the time each took (src/tools/test-memo.ts).
+  # same code and files, split between five runners by the time each took (src/tools/test-memo.ts):
+  # each runner spends one to two minutes fetching the maps and the raw inputs before its first test.
   # Two files at once, not node's three on the runner's four cores: a file can hold over 5 GB, and
   # three of the ground's slices at once took down the 16 GB runner.
   slow-tests:
-    name: slow tests ${{ matrix.shard }}/7
+    name: slow tests ${{ matrix.shard }}/5
     needs: [plan, raw, maps]
     if: ${{ !cancelled() && needs.plan.outputs.promoted == '' && needs.plan.outputs.markdown != 'true' && needs.raw.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.maps.result) }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
@@ -287,8 +305,8 @@ jobs:
           name: passes-before
           path: .store/tests
       - run: touch .started
-      - run: node src/tools/test-memo.ts "src/**/*.map-test.ts" "src/**/*.long-test.ts" --concurrency 2 --shard ${{ matrix.shard }}/7
-      # A file's pass counts whatever becomes of the others: a run after a fix runs only what failed.
+      - run: node src/tools/test-memo.ts "src/**/*.map-test.ts" "src/**/*.long-test.ts" --concurrency 2 --shard ${{ matrix.shard }}/5
+      # As for the unit tests.
       - if: ${{ !cancelled() }}
         run: mkdir new && find .store/tests -name '*.json' -newer .started -exec cp {} new/ \;
       - if: ${{ !cancelled() }}
@@ -302,15 +320,15 @@ jobs:
 
   # The passes of this run and those it started from, for the runs after it.
   passes:
-    needs: [plan, slow-tests]
-    if: ${{ !cancelled() && contains(fromJSON('["success", "failure"]'), needs.slow-tests.result) }}
+    needs: [plan, test, slow-tests]
+    if: ${{ !cancelled() && contains(fromJSON('["success", "failure"]'), needs.test.result) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: passes-before
           path: passes
-      # Over them, those the shards wrote: each test file ran in one.
+      # Over them, those this run's jobs wrote: each test file ran in one.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: passes-after-*
