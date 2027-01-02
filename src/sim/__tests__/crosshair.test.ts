@@ -10,6 +10,7 @@ import { atGrade } from "../map/ground.ts"
 import type { Hittable } from "../shots.ts"
 import { facing, ON_BATTISTI, TOWARD } from "../testing.ts"
 import { axesAt } from "../view.ts"
+import { BENEATH, CENTRELINE, DECK_Z, ROAD_Z } from "./viaduct.ts"
 
 const { range } = GUNS.basco92
 const me = ON_BATTISTI,
@@ -140,6 +141,76 @@ test("a stick never takes a person behind a house, and at rest aims the way the 
   assert.ok(from(lean, [person(facing(1))], pose).person)
   const rest = from({ by: "stick", x: 0, y: 0, yaw: 0 })
   assert.ok(Vec2.distance(rest, ahead(range)) < 0.01)
+})
+
+test("on a viaduct's deck neither a pointer on the bare deck nor a stick takes who stands on the road under it", () => {
+  const { along, at } = CENTRELINE,
+    pose = { x: at.x - along.x * 8, y: at.y - along.y * 8, angle: 0 },
+    under = { ...person(BENEATH), z: ROAD_Z },
+    on = { ...person({ x: at.x + along.x * 4, y: at.y + along.y * 4 }), z: DECK_Z }
+  const aimed = (aim: Aim, body: Hittable) => crosshairAt(pose, DECK_Z, aim, range, [body], [])
+  const to = ({ axis }: Hittable) => ({ x: axis.ax - pose.x, y: axis.ay - pose.y })
+  // The view turned so that the deck runs up the screen, either way: it is drawn over the road for its whole length.
+  const { up } = axesAt(0),
+    base = Ops.atan2(along.y, along.x) - Ops.atan2(up.y, up.x)
+  for (const yaw of [base, base + Math.PI]) {
+    const over = (body: Hittable): Aim => ({
+      by: "pointer",
+      ...Vec2.add(to(body), Vec2.scale(axesAt(yaw).up, (body.z + 0.9 - DECK_Z) * Math.sqrt(3))),
+      yaw,
+    })
+    const found = aimed(over(under), under)
+    assert.ok(!found.person && Math.abs(found.ground - DECK_Z) < 1, `on the deck, ${found.ground}`)
+    assert.ok(aimed(over(on), on).person, "someone on the deck")
+  }
+  const lean = (body: Hittable): Aim => ({ by: "stick", ...to(body), yaw: 0 })
+  assert.ok(!aimed(lean(under), under).person)
+  assert.ok(aimed(lean(on), on).person)
+})
+
+test("a person a rise of the ground hides from the camera is not aimed at, and one it hides from the player turns nothing red", () => {
+  const { up } = axesAt(0)
+  /** Whether the ground between `a`, `over` m over it, and `b` rises over the straight line between them. */
+  const risesOver = (a: Vec2.Vec2, za: number, b: Vec2.Vec2, zb: number, by: number) =>
+    Array.from({ length: 39 }, (_, i) => (i + 1) / 40).some((t) => {
+      const p = Vec2.add(a, Vec2.scale(Vec2.subtract(b, a), t))
+      return atGrade(p.x, p.y) > za + (zb - za) * t + by
+    })
+  const shown = (at: Vec2.Vec2, z: number) =>
+    !risesOver(at, z, Vec2.subtract(at, Vec2.scale(up, 60)), z + 60 / Math.sqrt(3), -0.3)
+  let veiled = 0,
+    behind = 0,
+    open = 0
+  for (let x = -3000; x <= 3000; x += 150)
+    for (let y = -3000; y <= 3000; y += 150)
+      for (let way = 0; way < 4; way++) {
+        const pose = { x, y, angle: 0 },
+          z = atGrade(x, y),
+          at = Vec2.add(pose, { x: Ops.cos(way * 1.57) * 18, y: Ops.sin(way * 1.57) * 18 }),
+          body = person(at)
+        // The pointer looks 30 m up from the player's level.
+        if (!shown(pose, z) || Math.abs(body.z - z) > 12) continue
+        const on = Vec2.add(at, Vec2.scale(up, (body.z + 0.9 - z) * Math.sqrt(3))),
+          found = from({ by: "pointer", x: on.x - x, y: on.y - y, yaw: 0 }, [body], pose),
+          stuck = from({ by: "stick", x: at.x - x, y: at.y - y, yaw: 0 }, [body], pose)
+        if (
+          risesOver(
+            at,
+            body.z + 0.9,
+            Vec2.subtract(at, Vec2.scale(up, 25)),
+            body.z + 0.9 + 25 / Math.sqrt(3),
+            1,
+          )
+        ) {
+          veiled++
+          assert.ok(!found.person, `hidden from the camera at ${x}, ${y}, way ${way}`)
+        }
+        if (risesOver(pose, z + 1.4, at, body.z + 1.05, 0.3)) {
+          behind++
+          assert.ok(!found.person && !stuck.person, `behind a rise at ${x}, ${y}, way ${way}`)
+        } else if (shown(at, body.z) && found.person && stuck.person) open++
+      }
+  assert.ok(veiled > 20 && behind > 20 && open > 200, `${veiled} ${behind} ${open}`)
 })
 
 test("while a hill hides the player the pointer takes the ground at their level, not the slope in front of it", () => {

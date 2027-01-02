@@ -14,7 +14,7 @@ import { segmentDistance, segT } from "./collide.ts"
 import type { Aim } from "./controls.ts"
 import { groundZ } from "./map/ground.ts"
 import type { PoseValue } from "./schema.ts"
-import { type Hittable, MUZZLE } from "./shots.ts"
+import { type Hittable, MUZZLE, overGround } from "./shots.ts"
 import { inSight } from "./systems/senses.ts"
 import { axesAt, ELEVATION } from "./view.ts"
 
@@ -31,6 +31,8 @@ const LEVELS = { reach: 30, step: 0.5 } as const
 
 /** The ground shown in the player's place lies farther than this from them when a hill hides them, m. */
 const HIDDEN = 2
+/** The ground shown under the pointer hides a body that stands more than this behind it, past the body's own radius, m. */
+const IN_FRONT = 1
 
 /** Where the crosshair is: its place, how high a bullet passes there (m a.s.l.), the ground under it, and whether a person stands in it, in sight of who aims. */
 export interface Crosshair {
@@ -63,7 +65,8 @@ const drawnAt = (at: Vec2.Vec2, z: number, up: Vec2.Vec2): Vec2.Vec2 => {
       return z + h - groundZ(p.x, p.y, z, true)
     }
   let above: number = LEVELS.reach
-  if (over(above) <= 0) return at
+  // A mountain nearer the camera yet: far past any range, only the way to it counts.
+  if (over(above) <= 0) return on(above)
   for (let h = above - LEVELS.step; h >= -LEVELS.reach; h -= LEVELS.step) {
     if (over(h) > 0) {
       above = h
@@ -80,10 +83,26 @@ const drawnAt = (at: Vec2.Vec2, z: number, up: Vec2.Vec2): Vec2.Vec2 => {
   return at
 }
 
+/** Whether someone at `me`, standing at `z`, sees `at` and could send a bullet there: past walls, and over the ground and the deck they stand on. */
+const inReach = (
+  me: Vec2.Vec2,
+  z: number,
+  at: Crosshair,
+  breaches: ReadonlyArray<Breach>,
+): boolean => {
+  const range = Vec2.distance(at, me),
+    angle = Ops.atan2(at.y - me.y, at.x - me.x),
+    climb = (at.z - z - MUZZLE) / Math.max(range, 1e-6)
+  return (
+    inSight(me, at, z, breaches) &&
+    overGround({ x: me.x, y: me.y, z, angle, climb, range, aim: at }).ends === undefined
+  )
+}
+
 /**
- * Where the gun of someone at `me`, standing at `z`, points with a `range` among `bodies` (without their own): the body drawn
- * under the pointer, nearest the camera, else the ground shown there, or at their level while a hill hides them; or on a stick the first person in line, else
- * full range the way it leans, or the way they face with it at rest.
+ * Where the gun of someone at `me`, standing at `z`, points with a `range` among `bodies` (without their own): whichever is drawn
+ * under the pointer, nearest the camera, a body or the ground, or what is at their level while a hill hides them; or on a stick the
+ * first person in line, else full range the way it leans, or the way they face with it at rest.
  */
 export const crosshairAt = (
   me: PoseValue,
@@ -121,7 +140,7 @@ export const crosshairAt = (
       if (
         d <= nearest &&
         Math.abs(wrapAngle(Ops.atan2(at.y - me.y, at.x - me.x) - angle)) <= HELP &&
-        inSight(me, at, z, breaches)
+        inReach(me, z, on(body, at), breaches)
       )
         [nearest, target] = [d, on(body, at)]
     }
@@ -129,7 +148,10 @@ export const crosshairAt = (
   }
 
   const { up } = axesAt(aim.yaw),
-    pointer = { x: me.x + aim.x, y: me.y + aim.y }
+    pointer = { x: me.x + aim.x, y: me.y + aim.y },
+    // With a hill between the camera and the player the see-through circle shows the ground round them, which is at their level.
+    hidden = Vec2.distance(drawnAt(me, z, up), me) > HIDDEN,
+    shown = hidden ? pointer : drawnAt(pointer, z, up)
   let under: Crosshair | undefined
   for (const body of bodies) {
     const { ax, ay, bx, by } = body.axis,
@@ -147,21 +169,20 @@ export const crosshairAt = (
       t = segT(middle.x, middle.y, ax, ay, bx, by),
       at = { x: ax + (bx - ax) * t, y: ay + (by - ay) * t }
     if (Vec2.distance(at, me) > range) continue
+    // A rise of the ground, or the deck the player stands on, is drawn over it.
+    if (!hidden && Vec2.dot(Vec2.subtract(at, shown), up) > body.r + IN_FRONT) continue
     // The one nearest the camera hides the others: the least up the screen.
     if (under === undefined || Vec2.dot(at, up) < Vec2.dot(under, up)) under = on(body, at)
   }
   // Red tells of a person a bullet can reach: behind a house it would give them away.
   if (under !== undefined)
-    return { ...under, person: under.person && inSight(me, under, z, breaches) }
-  // With a hill between the camera and the player the see-through circle shows the ground round them, which is at their level.
-  const hidden = Vec2.distance(drawnAt(me, z, up), me) > HIDDEN,
-    at = hidden ? pointer : drawnAt(pointer, z, up),
-    d = Vec2.distance(at, me)
+    return { ...under, person: under.person && inReach(me, z, under, breaches) }
+  const d = Vec2.distance(shown, me)
   return d >= NEAREST && d <= range
-    ? over(at)
+    ? over(shown)
     : over(
         along(
-          d < 1e-6 ? me.angle : Ops.atan2(at.y - me.y, at.x - me.x),
+          d < 1e-6 ? me.angle : Ops.atan2(shown.y - me.y, shown.x - me.x),
           Math.max(NEAREST, Math.min(range, d)),
         ),
       )

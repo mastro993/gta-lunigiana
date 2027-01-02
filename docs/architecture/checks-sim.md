@@ -88,7 +88,8 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
 - `src/sim/__tests__/crosshair.test.ts`: the crosshair at the gun's range for a pointer past it, on
   the person whose head is drawn under the pointer, and on a stick the person 3° off, not one 5° off
   or behind a house; a mouse helped by neither; the ground up and down the slopes round Monzone; no
-  red over a person behind a house.
+  red over a person behind a house or a rise; and nobody taken under the viaduct's deck the player
+  stands on, or whom a rise hides from the camera.
 - `src/sim/__tests__/guns.test.ts`: drawing, going hands free, reloading, firing by each device, no
   faster for drawing again, and no gun in hand at the wheel; `shooting.test.ts`: each cause opening
   the ring in play, a magazine's bullets inside the spread, a person, a child, a car and an animal

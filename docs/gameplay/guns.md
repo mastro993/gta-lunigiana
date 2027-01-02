@@ -30,11 +30,14 @@ free, and a tap on LB, or on the gun's icon on a touch screen, switches between 
   direction when the pointer is farther. The host sends the point as if it lay at the player's level
   ([Input](../architecture/host-loop.md#input)); the sim finds what the picture shows there, nearest
   the camera first: a person, an animal, a vehicle or a train drawn under the pointer, aimed at 0.6
-  of its height, else the ground, up or down a slope. It turns red over a person whom no wall hides
-  from the player, so it gives away nobody behind a house. While a hill hides the player, whom the
-  see-through circle then shows, the pointer takes the ground at their level.
+  of its height, or the ground, up or down a slope, as far as 30 m over or under the player
+  (`LEVELS`). Nobody behind a rise is taken, nor under the deck the player stands on; a deck over
+  the player's own level hides nobody from the pointer. It turns red over a person whom no wall and
+  no ground hides from the player, so it gives away nobody behind a house. While a hill hides the
+  player, whom the see-through circle then shows, the pointer takes the ground at their level, and
+  whoever it is on.
 - **On a stick** it stands at full range the way the stick leans, or on the nearest person within 4°
-  of it, in range and in sight. The mouse gets no help.
+  of it, in range, in sight and with no ground in the bullet's way. The mouse gets no help.
 - **Holding the gun up** (right mouse button, LT, or the right touch stick) raises it over its raise
   time. The body turns to the crosshair and steps any way at 1.3 m/s (`AIM_SPEED`), sprint or not,
   and the view slides toward what is aimed at ([Aiming slides the

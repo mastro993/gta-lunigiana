@@ -140,6 +140,32 @@ const stops = (wall: Wall, x: number, y: number, ground: number, z: number): boo
   }
 }
 
+/** How high over the sea `bullet` is `d` m on its way, m. */
+const heightOn = (bullet: Bullet, d: number): number => bullet.z + MUZZLE + bullet.climb * d
+
+/**
+ * How far `bullet` flies over the ground, m, none when it reaches its range, and the ground each metre of its way: on the level
+ * nearest the last one's, as a foot finds it, a deck's, a tunnel's floor, else the hill.
+ */
+export const overGround = (
+  bullet: Bullet,
+): { readonly grounds: ReadonlyArray<number>; readonly ends?: number } => {
+  const { range } = bullet,
+    u = { x: Ops.cos(bullet.angle), y: Ops.sin(bullet.angle) },
+    grounds = [bullet.z]
+  for (let d = 1; d <= Math.ceil(range); d++) {
+    const at = Math.min(d, range),
+      before = grounds[d - 1]!,
+      ground = groundZ(bullet.x + u.x * at, bullet.y + u.y * at, before, true)
+    grounds.push(ground)
+    const clear = heightOn(bullet, at) - ground
+    if (clear > 0) continue
+    const cleared = heightOn(bullet, d - 1) - before
+    return { grounds, ends: d - 1 + ((at - d + 1) * cleared) / (cleared - clear) }
+  }
+  return { grounds }
+}
+
 /** Where `bullet` ends among `bodies`, through the `breaches` in the map's fences. */
 export const flight = (
   bullet: Bullet,
@@ -148,7 +174,7 @@ export const flight = (
 ): Ray => {
   const { range, climb } = bullet,
     u = { x: Ops.cos(bullet.angle), y: Ops.sin(bullet.angle) },
-    heightAt = (d: number) => bullet.z + MUZZLE + climb * d
+    heightAt = (d: number) => heightOn(bullet, d)
   const end = (d: number, met?: Omit<Ray, "x" | "y" | "z">): Ray => ({
     x: bullet.x + u.x * d,
     y: bullet.y + u.y * d,
@@ -156,22 +182,9 @@ export const flight = (
     ...met,
   })
 
-  // The ground a metre at a time, each on the level nearest the last, as a foot finds it: a deck's, a tunnel's floor, else the hill.
-  const grounds = [bullet.z]
-  let reach = range,
-    ray = end(range)
-  for (let d = 1; d <= Math.ceil(range); d++) {
-    const at = Math.min(d, range),
-      before = grounds[d - 1]!,
-      ground = groundZ(bullet.x + u.x * at, bullet.y + u.y * at, before, true)
-    grounds.push(ground)
-    const clear = heightAt(at) - ground
-    if (clear > 0) continue
-    const cleared = heightAt(d - 1) - before
-    reach = d - 1 + ((at - d + 1) * cleared) / (cleared - clear)
-    ray = end(reach, { met: "ground" })
-    break
-  }
+  const { grounds, ends } = overGround(bullet)
+  let reach = ends ?? range,
+    ray = ends === undefined ? end(range) : end(ends, { met: "ground" })
 
   const walls = wallsAlong(
     "drive",
