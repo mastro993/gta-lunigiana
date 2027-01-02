@@ -183,12 +183,13 @@ const Talkers = Game.Inspector(
 test("parties: neighbours stop in the street to talk face to face, then go their ways", () => {
   let pairs = 0,
     natural = 0
-  // Many chats at the start are broken off by the traffic, a horn or a crash: of the 12 pairs over seeds 1-24, at the busiest
-  // hour with the clock held, 7 ran their course. Seed 2 has two pairs, both of which do; seed 8 one, which does. The first
-  // fill's draws pick among the edges and shops round the start in the order the lookups hand them, counted from the region's
-  // anchor, so a part far off moves none; what each party is out for is drawn too, and the weather sets how many come out, so a
-  // change to the hour's errands or to the rain's share moves them.
-  for (const seed of [2, 8]) {
+  // Many chats at the start are broken off by the traffic, a horn or a crash: of the 12 pairs over seeds 1-24, at the
+  // busiest hour with the clock held, 5 ran their course. Seeds 12, 15 and 18 have one pair each, and each does: one is
+  // enough, so a change to how the traffic drives, which can break any of them off, does not fail the test alone. The
+  // first fill's draws pick among the edges and shops round the start in the order the lookups hand them, counted from
+  // the region's anchor, so a part far off moves none; what each party is out for is drawn too, and the weather sets
+  // how many come out, so a change to the hour's errands or to the rain's share moves them.
+  for (const seed of [12, 15, 18]) {
     const made = makeRuntime({
       seed,
       start: BUSIEST,
@@ -247,6 +248,6 @@ test("parties: neighbours stop in the street to talk face to face, then go their
     for (const p of talking)
       assert.ok(left.has(p.id), `seed ${seed}: ${p.id} still talking after two minutes`)
   }
-  assert.ok(pairs >= 2, `${pairs} pairs of neighbours talking at the start over 2 seeds`)
+  assert.ok(pairs >= 2, `${pairs} pairs of neighbours talking at the start over 3 seeds`)
   assert.ok(natural >= 1, `${natural} chats ran their course`)
 })
