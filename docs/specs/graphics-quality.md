@@ -91,7 +91,7 @@ Decisions (the user's, 2026-12-19, issue #224):
 
 | Switch | What the player sees | Low | Medium | High | Ultra |
 |---|---|---|---|---|---|
-| Shadows | Off: no sun shadows, a soft round shadow under each person, animal and vehicle; Normal: today's 2048 map, 0.3 m a shadow texel at the widest zoom; Sharp: a 4096 map, 0.15 m | Off | Normal | Normal | Sharp |
+| Shadows | Off: no sun shadows and no hill shade, a soft round shadow under each person, animal and vehicle; Normal: today's 2048 map, 0.3 m a shadow texel at the widest zoom; Sharp: a 4096 map, 0.15 m | Off | Normal | Normal | Sharp |
 | Ambient occlusion | Dark contact under cars and people, at eaves and wall feet, in the gaps between houses, in two or three hard steps | off | off | on | on |
 | Edge highlights | A one-texel light line along convex creases (roof ridges, wall corners, kerbs, car bodies), beside today's dark depth outlines | off | on | on | on |
 | Distance haze | Ground far behind the focus fades toward the sky's colour by its depth, so ridges stand in layers | off | on | on | on |

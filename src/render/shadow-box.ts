@@ -154,7 +154,7 @@ export const holdBox = (
     : { half: box.half, lower, peak }
 }
 
-/** Shadow casters may stand this far toward the sun from the ground shown, m (a ridge over a valley). */
+/** Shadow casters may stand this far toward the sun from the ground shown, m (a wood or a house on higher ground; the terrain casts nothing: `render/sky/hill-shade`). */
 const CASTERS = 1500
 /** Depth bias, m (three's `shadow.bias` is a share of the box's depth). */
 const BIAS = 0.45

@@ -83,7 +83,8 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
     and High elsewhere, never lowered by the game itself. The effects by level:
     - **Shadows**: stay hard (`BasicShadowMap`): the 2048 map at Medium and High, a 4096 one at
       Ultra (Shadows Sharp), and none at Low (Shadows Off), where a dark disc fading at its rim
-      lies under each standing person, animal and vehicle instead.
+      lies under each standing person, animal and vehicle instead. Where a hill hides the sun, its
+      shade falls on the valley with a hard edge at Medium, High and Ultra (hill shade).
     - **Ambient occlusion and edge highlights**: ambient occlusion darkens contacts in two or
       three hard steps, no noise, at High and Ultra, and edge highlights light a one-texel line on
       the lit side of convex creases beside the dark outlines at Medium, High and Ultra.

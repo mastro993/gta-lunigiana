@@ -16,6 +16,7 @@ import { yOf } from "../../ground.ts"
 import { shadowBase } from "../../shadow-box.ts"
 import { makeSplashes } from "../../splashes.ts"
 import { turnToward } from "../../swing.ts"
+import { HILL_UNIFORMS } from "../hill-shade.ts"
 import { SkyHost } from "../host.ts"
 import { SHADOW_FLOOR } from "../light.ts"
 import { makePost } from "../post.ts"
@@ -126,6 +127,27 @@ test("the shadow pass runs under a clear or cloudy sun and is skipped on a moonl
   const overcast = weather("rain", at(12))
   assert.equal(overcast.cloud, 1, "the rain regime settles on a full cover")
   assert.equal(drawn(at(12), "rain").r.shadowMap.autoUpdate, false)
+})
+
+test("the hills shade the sun's light with Shadows on, to the end of dusk, and never the moon's", () => {
+  const shades = (hour: number, level: "off" | "normal" | "sharp" = "normal") => {
+    const host = new SkyHost(new Group(), { reduced: () => false }),
+      t = at(hour)
+    host.shadowLevel(level)
+    host.sky(t, 1, weather("clear", t), 10, 0.04, 0)
+    host.draw(view(), renderer())
+    return { shade: HILL_UNIFORMS.uHillShade.value, look: host.look! }
+  }
+  assert.equal(shades(12).shade, true)
+  assert.equal(shades(12, "sharp").shade, true)
+  assert.equal(shades(12, "off").shade, false, "none at Off")
+  // The sun is on the horizon at 18:20: its last light goes out 1° under the horizon, in the hills' shade all the way.
+  const dusk = shades(18.35)
+  assert.ok(dusk.look.sun.elevation < 0 && dusk.look.light.key.intensity > 0, "the last light")
+  assert.equal(dusk.shade, true)
+  const night = shades(22)
+  assert.equal(night.look.light.key.body, "moon")
+  assert.equal(night.shade, false, "none by the moon")
 })
 
 test("the Shadows switch: Off skips the pass under a clear sun, zeroes the map's darkening and keeps a 2048 map, Normal is the 2048 map, Sharp a 4096 one, and a change of level redraws the map", () => {
