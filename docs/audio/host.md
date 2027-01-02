@@ -153,7 +153,7 @@ model, the ATR 220's cab too), the place, and the master level meter. A place (`
 (enclosed 1, so a reverb and no echoes); `valley`, Monzone station (enclosed 0.25, a little reverb,
 and the two rock faces in sight, 160 and 240 m off); `tunnel`, a bore, with its own reverb, which
 takes 0.05 dB of every metre on top of the spreading, as the game's does (`BORE_DB`,
-`director/ways.ts`). The loud one-shots echo in them through the director's own `playOneShot`
+`director/levels.ts`). The loud one-shots echo in them through the director's own `playOneShot`
 (`director/one-shot.ts`).
 
 ### One panel per kind

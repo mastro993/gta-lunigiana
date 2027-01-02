@@ -315,6 +315,9 @@ export const KEEP_DB = 3
 /** At most this many bell towers ring the hour, the loudest at the listener: up to a dozen are within earshot of a hillside, far under the nearest. */
 export const TOWERS = 4
 
+/** What a metre of a bore takes over the spreading, dB (TUNED): with it a train 400 m into a tunnel is as faint outside as by 0.1 dB a metre and no spreading in it. */
+export const BORE_DB = 0.05
+
 /** One-shots nearer than this (m) play at once: a lag under ~120 ms goes unnoticed (physics.md §6). */
 export const DELAY_FROM = 40
 

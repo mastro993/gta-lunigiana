@@ -18,6 +18,7 @@ import {
 import { CLEAR, hear, type Hearing } from "./director/hearing.ts"
 import {
   BEDS,
+  BORE_DB,
   ENGINE,
   GUNSHOT,
   type Level,
@@ -31,7 +32,6 @@ import {
   WATER_R_MIN,
   windDb,
 } from "./director/levels.ts"
-import { BORE_DB } from "./director/ways.ts"
 import { type PlaceName, PLACES } from "./lab-forms.ts"
 import type { Sound } from "./lab-render.ts"
 import { animalQuiet } from "./synth/animals.ts"
@@ -185,7 +185,7 @@ export const heard = (
     between: CLEAR,
     ambient: AMBIENT_DB,
     street: PLACES[where.place].street,
-    // A bore takes its share of every metre (director/ways.ts); thunder does not come along it.
+    // A bore takes its share of every metre (`BORE_DB`); thunder does not come along it.
     loss: thunder === undefined ? BORE_DB * r * PLACES[where.place].bore : 0,
     cabin: own ? undefined : where.cabin,
   })
