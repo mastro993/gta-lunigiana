@@ -13,14 +13,19 @@ off at 1280×720, reports one JSON line and exits 1 when a number breaks its bud
 | MB over the wire before it | none, reported |
 | longest task before it | none, reported |
 | 95th-percentile frame over 10 s after the card | 17.5 ms |
-| JS heap after GC | 150 MB |
+| JS heap after GC | none, reported |
 
 The machine and the network are as they are, and the player stands still at the spawn. The game is
 not measured as a phone. Until 2026-12-28 it was, against a first frame of 6 s and a longest task of
 200 ms: the "phone" in the measurements below, and across these docs, is that profile, a CPU slowed
-4×, 1.5 MB/s down at a 100 ms round trip and an 844×390 screen at a pixel ratio of 3. The heap's
-budget is the 150 MB issue #180 asks for (issue #5's 245 MB before it; [map
-standards](../standards/map.md)). A frame is due every 16.7 ms at 60 Hz.
+4×, 1.5 MB/s down at a 100 ms round trip and an 844×390 screen at a pixel ratio of 3. A frame is due
+every 16.7 ms at 60 Hz.
+
+The heap has no ceiling on any start, cold or warm, the user's decision on 2027-01-02 (issue #491):
+a game may use much more memory than the 150 MB it was held to, and phones get an optimization of
+their own later. Issue #180 had set that number as the target of one piece of work (issue #5's
+245 MB before it), not from what a device can hold, and the game runs the same above it. The heap's
+budget in the measurements below, and across these docs, is one of those two.
 
 ## Bytes: cold and warm
 

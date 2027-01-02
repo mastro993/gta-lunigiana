@@ -78,9 +78,10 @@ skill](../../.claude/skills/map-part/SKILL.md) holds the steps, from the headroo
 Issue #3 holds the extent and the order of the parts; the part's issue (#17–#26) or the biome's
 (#13–#16) holds its checklist and acceptance criteria.
 
-- **Headroom**: a part starts with 10% headroom on three figures of the last map PR's headroom line:
-  a build peak under 2.7 GB, a start heap under 135 MB and a largest tile under 0.63 MB, against
-  their [scale limits](#scale-limits). The first frame and the p95 frame need only their budget. Short of it, the part waits for an engine issue's PR to land.
+- **Headroom**: a part starts with 10% headroom on two figures of the last map PR's headroom line:
+  a build peak under 2.7 GB and a largest tile under 0.63 MB, against their [scale
+  limits](#scale-limits). Short of it, the part waits for an engine issue's PR to land. The first
+  frame and the p95 frame need only their budget, and the start heap has no limit.
 - **Footprint**: a critic, an agent other than the one that drew the part, reads `pnpm
   footprint-check`'s report and agrees with the edges. An edge moves in 100 m steps, or the mask
   bends round each drivable loop that leaves across a border and comes back within 150 m. A part
@@ -112,7 +113,7 @@ What each map check asks of a new part, and what a part may move, is in
 ## Scale limits
 
 The limits every map stays under, each with the check that holds its number. A failed scale check
-(tile size, build memory, first frame, heap) is engine work first. The engine work goes in its own
+(tile size, build memory, first frame) is engine work first. The engine work goes in its own
 PR, which lands before the part's, as for headroom under 10% ([New map part or
 biome](#new-map-part-or-biome)).
 
@@ -170,33 +171,24 @@ it for cursors (`staticSegs`), which its closures' scope would keep; and no `Typ
 which lists every node first. The next cut is the spawns' garbage and the tiles' ([The build's
 memory](../map/pipeline.md#the-builds-memory)).
 
-### Start heap
-
-The JS heap after GC at the start is at most 150 MB (issue #180's, issue #5's 245 MB before it;
-`pnpm perf` on a production build, three runs). Measure standing in the part's towns
-too, as a tile's lookups grow with what it holds. What the game builds at load from the whole map
-grows with every part: the road graph, the lookups over it and the static grids over the whole
-map's box. So a new table per node or per edge goes in a typed array, and a set of edges is a byte
-per edge (`isTrafficEdge`), never a `Set`; a table over every edge holds what every edge has (a
-traffic edge's lanes stand in `MAP.lanes`, found through one edge table, `trafficSlot`); a lookup
-works out from `graph.nodeX`, `nodeY` and `edgeA`, `edgeB` what it can, with nothing built per
-edge, rather than store it; a subset of the edges is a view of the one grid of every edge
-(`everyEdge.view`, `where`), never a grid of its own (a grid is a 4–5 MB cell index over the whole
-map's box however few edges it holds); a grid over the whole box keeps its empty cells as bits
-(`staticGrid`); what a lookup builds from a tile holds only what a point or box that reads the
-tile can ask for (`placeRegion`, `tileRegion`), as a tile holds whole every river whose polygon
-comes near it; a build lets go of its scratch before a closure keeps it; and an array a decoder
-grows by pushes is `slice()`d to its length, as it keeps up to half its length again spare.
-`graph` is typed arrays, no object per node or per edge and no array of edges per node. The heap
-this check reads counts typed arrays, so one saves the objects' and the arrays' overhead and no
-more: a plain array of small integers is four bytes an entry as it is. What is left per node and
-per edge is the decoded `MAP.graph` (`xy` 8 B a coordinate, `edges` 4 B an entry, `traffic` and
-`walk`), each lane class's baked `MAP.lanes` (a byte an index, two past 256 offsets), the farm
-edges' memo (`isFarmEdge`, a byte an edge) and the table of each edge's place among the traffic edges (`trafficSlot`, 4 B an edge). The cuts that took the
-start under the limit are in [architecture.md](../architecture/start-up.md).
-
 ### Start-up budgets
 
 A part breaks no start-up budget main holds (`pnpm perf` on a production
 build, three runs, [Start-up budgets](../architecture/start-up-budgets.md)): every map part grows
-the global file each start downloads and decodes whole. The PR gives each number against main's.
+the global file each start downloads and decodes whole. The PR gives each number against main's,
+the start heap too, which has no limit.
+
+What the game builds at load from the whole map grows with every part, and the first frame waits for
+it: the road graph, the lookups over it and the static grids over the whole map's box ([What the
+load builds](../architecture/start-up.md#what-the-load-builds)). So:
+
+- A lookup works out from `graph.nodeX`, `nodeY` and `edgeA`, `edgeB` what it can, with nothing
+  built per edge.
+- A table per node or per edge is a typed array, never an object each, and a set of edges a byte per
+  edge (`isTrafficEdge`), never a `Set`: both fill several times faster.
+- A subset of the edges is a view of the one grid of every edge (`everyEdge.view`, `where`), never a
+  grid of its own. Filling those grids was among the load's longest steps ([The sliced
+  start](../architecture/start-up-budgets.md#the-sliced-start)), and a view's slower queries are the
+  price ([ADR 0009](../adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
+- What a lookup builds from a tile holds only what a point or box that reads the tile can ask for
+  (`placeRegion`, `tileRegion`), as a tile holds whole every river whose polygon comes near it.

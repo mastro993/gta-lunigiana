@@ -4,6 +4,10 @@ status: accepted (2026-12-19)
 
 # Ground cover is placed per chunk while its switch is on, its buffers left on the GPU
 
+Amended (2027-01-02, issue #491): the start heap has no limit any more ([Start-up
+budgets](../architecture/start-up-budgets.md#the-ceilings)). The decision stands as built; the
+150 MB below no longer argues against an option that keeps its arrays on the heap.
+
 Ground cover (grass tufts, flowers and stones, [spec](../specs/graphics-quality.md)) puts thousands
 of small shapes on the ground in view, and the start heap stood at 148–149 MB of its 150 MB budget
 on the phone at Medium (PR #259). We decided that each chunk lays its own ground cover when it

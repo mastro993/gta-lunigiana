@@ -12,12 +12,12 @@ Closes #
 <!--
 Map changes only: fill in the line below from this branch's map; for any other change, delete it.
 - Build peak: the `peak` that `pnpm map` prints when it builds (`--force` builds a map the store holds), or its `build.log` keeps.
-- Start heap, first frame and p95 frame: `pnpm perf <url>` on a production build (`pnpm build`, then `pnpm preview`), three runs, each number beside main's (docs/architecture.md, "Start-up budgets").
+- First frame, p95 frame and start heap (reported, with no limit): `pnpm perf <url>` on a production build (`pnpm build`, then `pnpm preview`), three runs, each number beside main's (docs/architecture.md, "Start-up budgets").
 - Largest tile: the `largestTile` bytes that `pnpm map` prints; `pnpm test:map` fails past 0.7 MB.
-Under 10% headroom on the build peak, the start heap or the largest tile, the next part waits for an engine issue (docs/standards/map.md, "New map part or biome").
+Under 10% headroom on the build peak or the largest tile, the next part waits for an engine issue (docs/standards/map.md, "New map part or biome").
 -->
 
-Headroom after this change (map changes): build peak __ of 3 GB, start heap __ of 150 MB, largest tile __ of 0.7 MB; first frame __ of 0.9 s, p95 frame __ of 17.5 ms (main: __, __, __).
+Headroom after this change (map changes): build peak __ of 3 GB, largest tile __ of 0.7 MB; first frame __ of 0.9 s, p95 frame __ of 17.5 ms, start heap __ MB (main: __, __, __).
 
 ## Proposed changes
 
