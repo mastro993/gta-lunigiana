@@ -34,8 +34,11 @@ const sceneWith = (wall: number, top: number): BloodScene => ({
   ground: () => 100,
   flooded: (_x, y) => y > 50,
 })
-/** Someone at (10, 0) hit from the origin, `wall` m before a wall. */
-const hit = (wall = Infinity, met: "person" | "animal" = "person", top = 110) => {
+/** How far a bullet goes through a person, and through a cow, whose near side it meets at (10, 0), m. */
+const PERSON = 0.7
+const COW = 1.5
+/** Someone `through` m across, met at (10, 0) from the origin, `wall` m before a wall. */
+const hit = (wall = Infinity, through = PERSON, top = 110) => {
   let seed = 0
   const blood = new Bloodshed(() => (seed = (seed + 0.37) % 1)),
     scene = sceneWith(10 + wall, top)
@@ -47,7 +50,9 @@ const hit = (wall = Infinity, met: "person" | "animal" = "person", top = 110) =>
       x: 0,
       y: 0,
       z: 101.4,
-      rays: [{ x: 10, y: 0, z: 101.2, met, who: WHO }],
+      rays: [
+        { x: 10, y: 0, z: 101.2, met: through === COW ? "animal" : "person", who: WHO, through },
+      ],
       step: 600,
     },
     scene,
@@ -68,14 +73,16 @@ const seen = (mesh: InstancedMesh) =>
   })
 
 test("a hit throws a spray away from the shooter, out of the victim's far side, gone within seconds", () => {
-  for (const met of ["person", "animal"] as const) {
-    const { blood } = hit(Infinity, met)
+  for (const through of [PERSON, COW]) {
+    const { blood } = hit(Infinity, through)
     blood.update(T, 0)
     const { mesh } = blood.spray
     assert.ok(mesh.count >= 8, `${mesh.count} drops`)
-    for (const { at } of seen(mesh)) assert.ok(at.x > 10.35, `${met}: a drop at ${at.x}`)
+    for (const { at } of seen(mesh))
+      assert.ok(at.x > 10 + through - 0.15, `${through} m: a drop at ${at.x}`)
     blood.update(T + 0.1, 0)
-    for (const { at } of seen(mesh)) assert.ok(at.x > 10.7, `${met}: a drop flew to ${at.x}`)
+    for (const { at } of seen(mesh))
+      assert.ok(at.x > 10 + through, `${through} m: a drop flew to ${at.x}`)
     blood.update(T + 5, 0)
     assert.equal(mesh.count, 0)
   }
@@ -92,8 +99,11 @@ test("a wall 1.5 m behind the victim keeps marks on its face, one at 3 m none", 
     assert.ok(faces.x < -0.999)
   }
   assert.equal(hit(3).blood.marks.mesh.count, 0)
+  // Two metres from the victim's middle, however big they are.
+  assert.ok(hit(COW / 2 + 1.7, COW).blood.marks.mesh.count > 0)
+  assert.equal(hit(COW / 2 + 2.1, COW).blood.marks.mesh.count, 0)
   // On a low wall they keep under its top.
-  const low = hit(1.5, "person", 101).blood
+  const low = hit(1.5, PERSON, 101).blood
   low.update(T, 0)
   assert.equal(low.marks.mesh.count, 7)
   for (const { at, wide } of placed(low)) assert.ok(at.y + wide <= yOf(101) + 1e-4)
@@ -170,7 +180,7 @@ const drawn = ({ x, y, z, angle }: { x: number; y: number; z: number; angle: num
   node.position.set(x, yOf(z), -y)
   node.rotation.y = angle
   node.speed = 4
-  const ray = { x, y, z: z + 1.05, met: "person", who: WHO } as const
+  const ray = { x, y, z: z + 1.05, met: "person", who: WHO, through: PERSON } as const
   runtime.send(Shot, { gun: "basco92", shooter: 1, x: x - 5, y, z: z + 1.4, rays: [ray], step: 0 })
   draw()
   // The drops of the spray that lie still between two frames, before the first of them goes.

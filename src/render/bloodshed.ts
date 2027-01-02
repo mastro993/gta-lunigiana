@@ -1,6 +1,6 @@
 /**
  * What a bullet that hits a person or an animal leaves (the sim's `Shot` events): a spray thrown on
- * along the bullet's way, splats on a wall within `BEHIND` m of them, and, from a person who runs on,
+ * along the bullet's way, splats on a wall within `BEHIND` m behind them, and, from a person who runs on,
  * a drop on the ground at each step for a while. Splats and drops last `FADE` seconds of sim time, and
  * the rain washes them out faster; the pool under the dead is their node's (`render/blood`). Host
  * state for the page's life.
@@ -29,10 +29,10 @@ import { Pool } from "./pool.ts"
 import { type Flight, Shards } from "./shards.ts"
 import { between } from "./smoke.ts"
 
-/** How far past the near side of a body, where the bullet ends, its blood leaves it, m: a person's far side, still short of a wall they lean on. */
-const THROUGH = 0.6
-/** How far past that near side a wall still catches the blood, m: 2 behind the victim's middle. */
-const BEHIND = 2.35
+/** How far short of a body's far side its blood leaves it, m: short of a wall they lean on too. */
+const SHORT = 0.1
+/** How far behind the victim's middle a wall still catches the blood, m. */
+const BEHIND = 2
 /** Splats thrown at the wall by a hit, and how far off the bullet's way they fly: to either side (rad) and up or down (m a metre). */
 const THROWN = { count: 7, aside: 0.3, climb: [-0.35, 0.2] } as const
 /** A splat's and a drop's radius, m. */
@@ -123,12 +123,14 @@ export class Bloodshed {
       if (ray.met !== "person" && ray.met !== "animal") continue
       if (ray.met === "person" && ray.who !== undefined)
         this.hurt.set(ray.who, { until: born + BLEEDS })
-      const angle = Math.atan2(ray.y - shot.y, ray.x - shot.x)
+      const angle = Math.atan2(ray.y - shot.y, ray.x - shot.x),
+        through = ray.through ?? 0,
+        out = Math.max(0, through - SHORT)
       this.spray.add(
         SPRAYED,
-        ray.x + THROUGH * Math.cos(angle),
+        ray.x + out * Math.cos(angle),
         yOf(ray.z),
-        -ray.y - THROUGH * Math.sin(angle),
+        -ray.y - out * Math.sin(angle),
         (x, z) => yOf(scene.ground(x, -z, ray.z - MUZZLE)),
         angle,
         born,
@@ -141,7 +143,7 @@ export class Bloodshed {
           z: ray.z - MUZZLE,
           angle: angle + (2 * this.random() - 1) * THROWN.aside,
           climb: between(this.random, THROWN.climb),
-          range: BEHIND,
+          range: through / 2 + BEHIND,
         })
         if (wall === undefined) continue
         const wide = between(this.random, SPLAT)

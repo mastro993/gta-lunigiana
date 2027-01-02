@@ -37,8 +37,8 @@ export interface Hittable {
 type Met = "wall" | "ground" | Hittable["kind"]
 
 /**
- * Where a bullet ended, m (z a.s.l.), and what stopped it there, none at its range: a body by its entity id `who`, a wall with
- * the angle it `faces`, toward the shooter.
+ * Where a bullet ended, m (z a.s.l.), and what stopped it there, none at its range: a body by its entity id `who` and how far on it
+ * would leave it `through` the other side, a wall with the angle it `faces`, toward the shooter.
  */
 export interface Ray {
   readonly x: number
@@ -46,6 +46,7 @@ export interface Ray {
   readonly z: number
   readonly met?: Met
   readonly who?: number
+  readonly through?: number
   readonly faces?: number
 }
 
@@ -290,7 +291,7 @@ export const flight = (
       segmentDistance(body.axis, bullet.aim.x, bullet.aim.y) > body.r
     if (covers) continue
     reach = d
-    ray = end(d, { met: body.kind, who: body.id })
+    ray = end(d, { met: body.kind, who: body.id, through: out - d })
   }
   return ray
 }

@@ -26,8 +26,9 @@ The gun itself is in [A gun in hand](render-schedule.md#a-gun-in-hand).
 in `PALETTE.blood`. No setting turns it off.
 
 - **A spray** of 12 drops leaves the far side of the body along the bullet's way, and lies where it
-  lands for a second or so.
-- **On a wall** up to 2 m behind them, 7 rays scattered round that way each leave a ragged splat
+  lands for a second or so. How far through the body that is comes with the shot (`Ray.through`), so
+  it is a person's or a cow's own.
+- **On a wall** up to 2 m behind their middle, 7 rays scattered round that way each leave a ragged splat
   where they meet it (`wallBehind` in `src/sim/shots.ts`): a house's, a garden's or a town's, never
   over its top. A trunk, a parapet and a tunnel's side get none: what is drawn there is not the flat
   wall the sim has.
@@ -38,3 +39,14 @@ in `PALETTE.blood`. No setting turns it off.
   384 takes the oldest's place.
 
 The pool under the dead is in [Blood pools](render-schedule.md#blood-pools).
+
+## Measured performance
+
+On 2027-01-02, issue #414, headless Edge on a Windows PC, which drew an even 57 frames a second:
+
+- **The blood**, in a dev build at the spawn by day, 7 s a run, two runs without any and two with
+  both pools kept full (384 marks, 128 drops of spray) in turns: p95 frame 18.0–18.1 ms with it and
+  18.1 ms without, the slowest 18.1–18.2 ms both ways. One `update` of the full pools takes 26 µs.
+- **The production build**, which has no guns, over seven `pnpm perf` runs in turns with main's: first
+  frame 0.88 s (0.87–0.94; main 0.88, 0.85–0.89), p95 frame 18 ms on both, JS heap after GC 153 MB
+  (main 152).

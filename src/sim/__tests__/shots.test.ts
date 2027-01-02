@@ -65,6 +65,7 @@ test("with nothing in its way a bullet hits whom it is aimed at, and misses past
   assert.equal(hit.met, "person")
   assert.equal(hit.who, 7)
   assert.ok(Math.abs(far(hit, from) - 5.65) < 0.01)
+  assert.ok(Math.abs(hit.through! - 0.7) < 0.01, `${hit.through} m through them`)
   const beside = {
     x: along(6).x + Ops.cos(TOWARD) * 0.5,
     y: along(6).y + Ops.sin(TOWARD) * 0.5,
