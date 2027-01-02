@@ -148,7 +148,7 @@ export const deckLimits = ({ links, ground, zOf, ends, short }: DeckLimitsInput)
           : [
               {
                 v,
-                s: v === piece.pts[0] ? 0 : arcLengths(piece.pts).at(-1)!,
+                s: v.id === piece.pts[0]!.id ? 0 : arcLengths(piece.pts).at(-1)!,
                 kind: "min" as const,
                 z: least,
               },

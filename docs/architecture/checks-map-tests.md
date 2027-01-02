@@ -49,7 +49,8 @@ the canal by the Magra's mouth (issue #21) and of the estuary's boardwalks 20388
   (every region's motorways within their grade) and `approaches.map-test.ts` (every path at
   grade meeting its path deck at its level, but at an end OSM's tags put indoors, at a lift or a
   door, which it reads off `data/raw`) and `approach-walks.map-test.ts` (whoever walks a road at
-  grade off a deck or out of a tunnel, or back, stays on it): the generated map's invariants, read
+  grade off a deck or out of a tunnel, or back, stays on it, and whoever goes down the middle of a
+  tunnel, on foot or on wheels, on its floor): the generated map's invariants, read
   whole, its tiles joined, every vector layer included (see [map.md](../map/checks-built-map.md));
   `rail.map-test.ts` also keeps every line within the rail pass's 2.5 % over any 100 m, and the
   lines reaching y 32,100, the Borgallo tunnel's end at the Emilia border;

@@ -169,6 +169,10 @@ id from the check's list, while any other failure fails the check.
   1532960888, and Cesena's path 766535150 and steps 1442543995. Lunigiana's path 1080632727 climbs
   from 18.6 to 23.1 m inside the A12's carriageway, through its level (19.6 m), so its walker stays
   on the motorway for 14 m.
+- **Five tunnels whose walker leaves the floor by their mouth** (`approach-walks.map-test.ts`):
+  Lunigiana's path 1311862950 and Cesena's 1442543997, 1442544012, 1442547826 and 1564622924 drop
+  2–4 m within a few metres of it, 40–150%, under another way, and the blend at the mouth holds a
+  body on that one's level.
 - **Cesena's primary bridge 29714176** is cut by the map's southern bound, so its parapets
   (`parapets.map-test.ts`) are excused there.
 - **Cesena's salt pans and Savio** (`water-areas.map-test.ts`): the coastal salt pans by Cervia (a

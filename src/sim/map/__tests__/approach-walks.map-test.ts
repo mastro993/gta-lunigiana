@@ -2,7 +2,8 @@
 // road (`footZ`, the level kept from step to step), on every built region (regions.ts). The ground model
 // held them on the deck's or the floor's level past its end while the road climbed away, and under the
 // hill where the map's 4 m grid could not cut the steps out of an underpass into it: 57 walks ended
-// 1–6.5 m under their way on Lunigiana and Cesena (`leadsOff` in ground-buckets.ts).
+// 1–6.5 m under their way on Lunigiana and Cesena (`leadsOff` in ground-buckets.ts). And whoever goes
+// down the middle of a tunnel, on foot or on wheels, stays on its floor, whatever climbs off it.
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
@@ -28,19 +29,18 @@ const KNOWN: Readonly<Record<string, ReadonlyArray<number>>> = {
   cesena: [766535150, 1442543995],
 }
 
-/** The roads at grade of `map` a walker ends up under, each way along their last HALO m to a deck or a tunnel, and how many such ends there are. */
-const fallen = (map: JoinedMap) => {
-  const hm = map.heightmap
-  const { footZ, roadLevel } = latticeGround(
+/** The ground of `map`. */
+const groundOf = ({ heightmap: hm, roads, railway, areas }: JoinedMap) =>
+  latticeGround(
     hm,
     (n) => hm.data[n]!,
-    map.roads,
-    map.railway.platforms.map(({ area, axis, top }) => ({
-      rings: map.areas[area]!.rings,
-      axis,
-      top,
-    })),
+    roads,
+    railway.platforms.map(({ area, axis, top }) => ({ rings: areas[area]!.rings, axis, top })),
   )
+
+/** The roads at grade of `map` a walker ends up under, both ways along the HALO m from each deck or tunnel they meet, and how many such ways there are. */
+const fallen = (map: JoinedMap) => {
+  const { footZ, roadLevel } = groundOf(map)
   const keyOf = (pts: ArrayLike<number>, k: number) => `${pts[2 * k]},${pts[2 * k + 1]}`
   const lifted = new Set<string>()
   for (const r of map.roads) {
@@ -53,12 +53,16 @@ const fallen = (map: JoinedMap) => {
   map.roads.forEach((r, i) => {
     if (r.bridge === true || r.tunnel === true) return
     const n = r.z.length - 1
-    for (const from of [0, n]) {
+    for (let end = 0; end < 2 * n; end++) {
+      // From each vertex on toward the road's last, then from each back toward its first.
+      const step = end < n ? 1 : -1,
+        from = end < n ? end : end - n + 1,
+        to = end < n ? n : 0
       if (!lifted.has(keyOf(r.pts, from))) continue
       ends++
       // The way out from the deck or the bore: its points and its profile there.
       const way: Array<readonly [number, number, number]> = []
-      for (let j = from, step = from === 0 ? 1 : -1; j !== n - from; j += step) {
+      for (let j = from; j !== to; j += step) {
         const ax = r.pts[2 * j]!,
           ay = r.pts[2 * j + 1]!,
           ex = r.pts[2 * (j + step)]! - ax,
@@ -109,6 +113,74 @@ for (const [region, read, skip] of REGIONS)
         known.filter((id) => !out.has(id)),
         [],
         "a known fall no longer falls: drop it from KNOWN",
+      )
+    },
+  )
+
+/** How far off its floor someone in the middle of a tunnel may stand, m: a mouth's blend with the ground before it. */
+const OFF = 0.6
+
+/**
+ * The tunnels whose middle someone leaves, by region: each drops 2–4 m within a few metres of its
+ * mouth (40–150%), under another way, and the blend at its mouth holds them on that one's level.
+ */
+const KNOWN_OFF: Readonly<Record<string, ReadonlyArray<number>>> = {
+  lunigiana: [1311862950],
+  cesena: [1442543997, 1442544012, 1442547826, 1564622924],
+}
+
+/** The tunnels' middles of `map` someone leaves the floor of, on foot or on wheels, either way, by how far, and how many tunnels there are. */
+const left = (map: JoinedMap) => {
+  const { groundZ, roadLevel } = groundOf(map)
+  const out = new Map<number, string>()
+  let tunnels = 0
+  map.roads.forEach((r, i) => {
+    if (r.tunnel !== true) return
+    tunnels++
+    const line: Array<readonly [number, number]> = []
+    for (let k = 0; k + 1 < r.z.length; k++) {
+      const ax = r.pts[2 * k]!,
+        ay = r.pts[2 * k + 1]!,
+        ex = r.pts[2 * k + 2]! - ax,
+        ey = r.pts[2 * k + 3]! - ay,
+        count = Math.ceil(Math.sqrt(ex * ex + ey * ey) / STEP)
+      // Half a step off its vertices: the line across a mouth is the ground's before it.
+      for (let q = 0.5; q < count; q++) line.push([ax + (ex * q) / count, ay + (ey * q) / count])
+    }
+    for (const way of [line, line.toReversed()])
+      for (const verges of [true, false]) {
+        let level = roadLevel(i, ...way[0]!)!
+        for (const [x, y] of way) {
+          level = groundZ(x, y, level, verges)
+          const off = level - roadLevel(i, x, y)!
+          if (Math.abs(off) <= OFF) continue
+          out.set(
+            r.id,
+            `${r.cls} ${r.id}: ${off.toFixed(1)} m off its floor at (${x.toFixed(1)}, ${y.toFixed(1)})`,
+          )
+          break
+        }
+      }
+  })
+  return { tunnels, out }
+}
+
+for (const [region, read, skip] of REGIONS)
+  test(
+    `approach walks: on ${region}, whoever goes down the middle of a tunnel stays on its floor`,
+    { skip },
+    () => {
+      const { tunnels, out } = left(read()),
+        known = KNOWN_OFF[region] ?? []
+      assert.ok(tunnels > 0, "no tunnel to go through")
+      assert.deepEqual(
+        [...out].filter(([id]) => !known.includes(id)).map(([, line]) => line),
+        [],
+      )
+      assert.deepEqual(
+        known.filter((id) => !out.has(id)),
+        [],
+        "a known fall no longer falls: drop it from KNOWN_OFF",
       )
     },
   )

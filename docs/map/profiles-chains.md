@@ -118,7 +118,7 @@ Modules: `profiles.ts`, `profile-fit.ts`, `deck-humps.ts`, `chain-order.ts`, `ch
   viaduct at Albiano (1022228595) 20 m short of the roads on the top of the Magra's bank. Its end took
   the ground there, 33.5 m, 6.6 m under those roads, and the ramps climbed to them at 31 and 60%,
   folded over the bank; it now ends at 37.5 m, and they climb 15%. No other road bridge of Lunigiana
-  or Cesena ends so (2027-01-02).
+  or Cesena ends so.
 
 ## Rail chains through switches
 

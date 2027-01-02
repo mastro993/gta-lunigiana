@@ -130,6 +130,18 @@ test("roadPasses: a bridge that ends on a bank's face stands where the roads fro
     assert.ok(climb(r) <= steepest("secondary") + 0.02, `the ramp ${r.id} climbs ${climb(r)}`)
 })
 
+// The chain's vertex at such an end is the piece's before the deck, not the deck's own.
+test("roadPasses: a bridge past its ramp in their chain rises at the bank it ends on, not at its other end", () => {
+  const ground = (x: number) => (x < 0 ? 33.5 : Math.min(55, 33.5 + 1.075 * x))
+  const top = road(1, "primary", [v(20, -200), v(20, 0, "J"), v(20, 200)])
+  const far = road(4, "primary", [v(-60, -300), v(-60, 0, "Z"), v(-60, 300)])
+  const ramp = road(2, "residential", [v(20, 0, "J"), v(0, 0, "A")])
+  const deck = road(3, "residential", [v(0, 0, "A"), v(-60, 0, "Z")], { bridge: true })
+  const { zAt, climb } = fitted([top, far, ramp, deck], ground)
+  assert.ok(climb(ramp) <= steepest("residential") + 0.02, `the ramp climbs ${climb(ramp)}`)
+  assert.ok(zAt(deck, 60) < 40, `the deck's other end stands at ${zAt(deck, 60)}`)
+})
+
 // Cesena's 62 m service bridge 1202071335 crosses a road 10 m from one end: moved as far as the deck
 // was laid short, the junction at its other end rose 8.0 m.
 test("roadPasses: a junction at the end of a deck far from the road under it rises by its share alone", () => {

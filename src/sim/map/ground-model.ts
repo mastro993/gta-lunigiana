@@ -225,6 +225,8 @@ export const groundModel = (data: GroundData) => {
       weights = 0,
       // Of the roads leading off a deck or out of a bore there: whether one is in that blend, and the blend of those `near` is on under the hill.
       leading = false,
+      // and how far inside the one it is deepest in, as a share of its reach.
+      leadIn = 0,
       sunkSum = 0,
       sunkWeights = 0
     for (const s of segments) {
@@ -237,6 +239,7 @@ export const groundModel = (data: GroundData) => {
         weight = depth * depth + 1e-9
       const leads = near !== undefined && leadsOff(s, x, y)
       if (leads) {
+        leadIn = Math.max(leadIn, depth / s.half)
         const own = z + s.lift,
           off = Math.abs(own - near)
         if (h - near >= ON_DECK && off < ON_DECK) {
@@ -261,6 +264,7 @@ export const groundModel = (data: GroundData) => {
       first = 0,
       heldSum = 0,
       heldWeights = 0,
+      heldIn = 0,
       // The floor of the road tunnel whose bore (x, y, `near`) lies in, nearest `near`, with `bores`.
       bored: number | undefined,
       boredOff = Infinity
@@ -288,12 +292,13 @@ export const groundModel = (data: GroundData) => {
       if (held++ === 0) first = h
       heldSum += weight * h
       heldWeights += weight
+      heldIn = Math.max(heldIn, inside)
     }
     const sunk = sunkWeights > 0 ? sunkSum / sunkWeights : undefined
     if (held === 0) return sunk ?? bored ?? best
     const deck = held === 1 ? first : heldSum / heldWeights,
       road = sunk ?? (leading ? sum / weights : deck)
-    return road > deck && road - near! < ON_DECK ? road : deck
+    return leadIn >= heldIn && road > deck && road - near! < ON_DECK ? road : deck
   }
 
   /**
@@ -311,8 +316,9 @@ export const groundModel = (data: GroundData) => {
    * stays on the level it was on; without `near`, the highest wins. A deck within ON_DECK of `near`
    * wins outright: on a ramp over a gully the ground below can be nearer than the climbing deck, and
    * the actor must not drop onto it. But a road at grade leading off a deck or out of a road tunnel
-   * (`leadsOff`) holds whoever goes up it: within ON_DECK of `near` and higher than the deck or the
-   * floor there, it wins, where their round ends, or a bore running on through the foot of the steps
+   * (`leadsOff`) holds whoever goes up it: within ON_DECK of `near`, higher than the deck or the
+   * floor there, and the point as deep inside it as inside them, a share of each one's reach (along a
+   * tunnel past the steps off its side, the floor holds), it wins, where their round ends, or a bore running on through the foot of the steps
    * out of it, kept a walker on their level while the road climbed away over it; and where the
    * terrain stands over such a road ON_DECK or more above `near`, and the road's own profile within
    * ON_DECK of it, the actor stands on that profile, under the hill, till it comes out of it: the 4 m
