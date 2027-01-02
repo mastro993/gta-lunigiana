@@ -63,7 +63,10 @@ slope up to the tyres' grip; past it, it slides.
 #### Surfaces
 
 **Surfaces** (`GRIP` in `tyres.ts`, per wheel from `surfaceAt`): peak friction, sliding share
-and rolling resistance, dry and wet (`WET`).
+and rolling resistance, dry and wet (`WET`). `surfaceAt` (`src/sim/map/surface.ts`) gives the OSM
+surface of the road whose carriageway, or the 0.5 m past its edge, a point lies deepest in, else the
+land cover's. On a road tunnel's floor, wherever `groundZ` stands an actor on it, it gives the tunnel's
+road from wall to wall, whatever wood or road lies on the hill above.
 
 | Surface | Peak μ dry / wet | Sliding / peak, dry / wet | Rolling resistance, dry / wet |
 |---|---|---|---|
