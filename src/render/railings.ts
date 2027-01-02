@@ -3,12 +3,13 @@
  * road on the deck's level, as drawn, lies across it: a road that joins the bridge, the next piece
  * of the same bridge, the deck itself past a sharp bend. A road that only runs alongside the deck,
  * such as a second deck beside it, opens none. The map's walls for the cars (src/tools/parapets.ts)
- * open there too, and farther: beside a road alongside, over one up to 2 m under the deck and round
- * each road's end, where a car still goes through the railing. Within 0.7 m of a joining road's
- * carriageway a wall may stand with no railing.
+ * open there too, and by a road alongside and one up to 2 m under or over the deck, where a car still
+ * goes through the railing. Within 0.7 m of a joining road's carriageway a wall may stand with no
+ * railing.
  *
  * @module render/railings
  */
+import { carriagewayCorners, FARTHEST } from "../sim/map/carriageway.ts"
 import { ROAD_LIFT } from "../sim/map/ground.ts"
 import { MAP, type Road, type RoadLine, roadClassOf } from "../sim/map/index.ts"
 import { eachTile } from "../sim/map/tiles.ts"
@@ -41,7 +42,7 @@ export const unbroken: Railings = () => WHOLE
 
 type Point = readonly [x: number, y: number]
 
-/** A carriageway's segment: its ends, their heights with the road's lift, m a.s.l., and its corners, in order round it. */
+/** A carriageway's segment: its ends, their heights with the road's lift, m a.s.l., and its corners (`carriagewayCorners`). */
 interface Carriageway {
   readonly ax: number
   readonly ay: number
@@ -52,21 +53,6 @@ interface Carriageway {
   readonly corners: ReadonlyArray<Point>
   /** Whether its road shares a vertex with the deck's, rather than passing it. */
   readonly joins: boolean
-}
-
-/**
- * How far past vertex `k` a road's carriageway, `half` m either side of its line, runs on along its right edge, m, where it
- * bends left there (along its left edge where less than 0): to the corner its ribbon fills on the outside of a bend, as far
- * as the width at most. 0 at an end, where it is square.
- */
-const fills = ({ pts, z }: RoadLine, k: number, half: number): number => {
-  if (k === 0 || k === z.length - 1) return 0
-  const px = pts[2 * k]! - pts[2 * k - 2]!,
-    py = pts[2 * k + 1]! - pts[2 * k - 1]!,
-    qx = pts[2 * k + 2]! - pts[2 * k]!,
-    qy = pts[2 * k + 3]! - pts[2 * k + 1]!,
-    turn = Math.atan2(px * qy - py * qx, px * qx + py * qy)
-  return half * Math.max(-2, Math.min(2, Math.tan(turn / 2)))
 }
 
 /** Whether `a` and `b` share a vertex. */
@@ -135,8 +121,7 @@ const carriagewaysBy = (road: Road, k0: number, k1: number): ReadonlyArray<Carri
         { pts, z } = line,
         half = info.w / 2,
         lift = ROAD_LIFT[roadClassOf(info)],
-        // A bend's corner lies up to sqrt(5) halves of the width off its vertex.
-        far = 3 * half + off
+        far = FARTHEST * half + off
       let joins: boolean | undefined
       for (let k = 0; k + 1 < z.length; k++) {
         const ax = pts[2 * k]!,
@@ -150,17 +135,8 @@ const carriagewaysBy = (road: Road, k0: number, k1: number): ReadonlyArray<Carri
           Math.min(ay, by) > maxY + far
         )
           continue
-        const l = Math.hypot(bx - ax, by - ay)
-        if (l === 0) continue
-        const ux = (bx - ax) / l,
-          uy = (by - ay) / l,
-          from = fills(line, k, half),
-          to = fills(line, k + 1, half),
-          /** The point `along` m along the segment and `off` m to its left. */
-          at = (along: number, off: number): Point => [
-            ax + ux * along - uy * off,
-            ay + uy * along + ux * off,
-          ]
+        const corners = carriagewayCorners(pts, k, half)
+        if (corners.length === 0) continue
         out.push({
           ax,
           ay,
@@ -168,12 +144,7 @@ const carriagewaysBy = (road: Road, k0: number, k1: number): ReadonlyArray<Carri
           by,
           za: z[k]! + lift,
           zb: z[k + 1]! + lift,
-          corners: [
-            at(Math.min(0, from), half),
-            at(l + Math.max(0, -to), half),
-            at(l + Math.max(0, to), -half),
-            at(Math.min(0, -from), -half),
-          ],
+          corners,
           joins: (joins ??= meet(road, line)),
         })
       }
