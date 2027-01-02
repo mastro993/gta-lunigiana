@@ -238,6 +238,16 @@ test("a burst of wheel events is one step of the wheel, however far it scrolls, 
     0,
     "turned back at once",
   )
+  // Shift is the sprint key, and macOS sends a mouse wheel turned with it held as a sideways scroll.
+  for (const [at, deltaX, way] of [
+    [6000, 4, 1],
+    [6100, -4, -1],
+  ] as const) {
+    assert.ok(roll(at, 0, { shiftKey: true, deltaX }))
+    assert.equal(stepped(), way, "a notch while sprinting")
+  }
+  roll(6200, 0, { deltaX: 40 })
+  assert.equal(stepped(), 0, "a sideways swipe")
   for (const held of [{ ctrlKey: true }, { metaKey: true }]) {
     assert.equal(roll(5000, 100, held), false)
     assert.equal(stepped(), 0)

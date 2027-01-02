@@ -41,8 +41,9 @@ button held as the map or the settings open must be pressed again (`letGo`), as 
 aiming stick must be put down again: `main.ts` reads the controls once as they open. And `Pointer`
 counts the wheel in steps of 100 px, while one notch can scroll 4 px and a trackpad's flick 700: each
 burst of wheel events, those nearer than 50 ms to the one before (`BURST`, TUNED, not measured on
-real hardware) and turning the same way, is handed on as one step. With Ctrl or Cmd the wheel stays
-the browser's. `Pointer`
+real hardware) and turning the same way, is handed on as one step. macOS turns a wheel rolled with
+Shift, the sprint key, into a sideways scroll, so with Shift held and no `deltaY` the way is
+`deltaX`'s. With Ctrl or Cmd the wheel stays the browser's. `Pointer`
 captures a held button, so the aim goes on over the minimap, and keeps the browser's menu off the
 canvas; a right button let go over the minimap would still open it there, so a press that began on
 the canvas opens none anywhere.

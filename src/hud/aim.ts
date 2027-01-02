@@ -124,7 +124,7 @@ const BURST = 50
  * there) and `letGo`, which lets every button go until it is pressed again, as the map or the settings opening do. A button
  * held captures the pointer, so the aim goes on over the minimap; off the page the aim stays where it was and the buttons count as let go.
  * Each burst of wheel events is one step of the wheel, by the way it turns, however far: a notch can be 4 px and a flick 700.
- * With Ctrl or Cmd the wheel stays the browser's.
+ * With Ctrl or Cmd the wheel stays the browser's; with Shift it may come as a sideways scroll, which counts all the same.
  */
 export const makeMouse = (canvas: HTMLCanvasElement, window: Window) => {
   let letGo = (): void => {},
@@ -136,10 +136,11 @@ export const makeMouse = (canvas: HTMLCanvasElement, window: Window) => {
     addEventListener: (type: string, listener: (event: never) => void, options?: object) => {
       const local = (event: Event) => {
         if (type === "wheel") {
-          const { deltaY, timeStamp, ctrlKey, metaKey } = event as WheelEvent
+          const { deltaX, deltaY, timeStamp, ctrlKey, metaKey, shiftKey } = event as WheelEvent
           if (ctrlKey || metaKey) return
           event.preventDefault()
-          const way = Math.sign(deltaY)
+          // macOS turns a mouse wheel rolled with Shift, the sprint key, into a sideways scroll.
+          const way = Math.sign(shiftKey && deltaY === 0 ? deltaX : deltaY)
           if (way === 0) return
           const goesOn = way === rolled.way && timeStamp - rolled.at < BURST
           rolled = { way, at: timeStamp }
