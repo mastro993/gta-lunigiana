@@ -33,13 +33,19 @@ keys were used last and the mouse has been over the canvas, the ground the pictu
 under the pointer (`groundAt`); else the way the aiming stick leans, turned with the view. The sim
 finds what stands there ([Aiming](../gameplay/guns.md#aiming)).
 
-`makeMouse` mends three things on the way to Ritmo's `Pointer`. A browser tells of a button that
-goes down or up while another is held as a `pointermove`, which `Pointer` takes for a move alone, so
-the left button would not fire while the right one holds the gun up: it is handed on as a
-`pointerdown` or a `pointerup`. Off the page the buttons count as let go and the aim stays where it
-was. And a button held as the map or the settings open must be pressed again (`letGo`). `Pointer`
-itself keeps the browser's menu off the right button, and captures a held one, so the aim goes on
-over the minimap.
+`makeMouse` mends four things on the way to Ritmo's `Pointer`. A browser tells of a button that goes
+down or up while another is held as a `pointermove`, which `Pointer` takes for a move alone, so the
+left button would not fire while the right one holds the gun up: it is handed on as a `pointerdown`
+or a `pointerup`. Off the page the buttons count as let go and the aim stays where it was. And a
+button held as the map or the settings open must be pressed again (`letGo`), as a thumb on the
+aiming stick must be put down again: `main.ts` reads the controls once as they open. `Pointer`
+captures a held button, so the aim goes on over the minimap, and keeps the browser's menu off the
+canvas; a right button let go over the minimap would still open it there, so a press that began on
+the canvas opens none anywhere.
+
+The guns' keys, R, 1 and 0, are the browser's with Ctrl or Cmd (reload the page, its full size, its
+first tab), and Ritmo's `Keyboard` keeps a bound key from the browser whatever is held with it:
+`keyHost` passes those presses by.
 
 `src/hud/gunplay.ts` holds all of it for `main.ts`: the mouse and the aim, how far the view slides
 ([Aiming slides the view](render-camera.md#aiming-slides-the-view)), and the crosshair and the

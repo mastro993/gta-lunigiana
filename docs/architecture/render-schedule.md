@@ -146,8 +146,7 @@ standing, walk and run frames each have an aimed one (`aim-stand`, `aim-walk1`�
 under arms held out, and the node blends the two by how far the gun is raised, on the same blend
 geometry as the fights'. A shot from the hip brings the arms up too, for the 0.5 s the body faces
 it. With health under 30 the gun trembles, dropping up to 0.14 of the way down about nine times a
-second. In a fight, lying and in the water no gun shows. The player's x-ray proxy has a shape of its
-own round the aimed frames.
+second. A blow that staggers its holder leaves it in their hand; lying and in the water none shows.
 
 ## Animals
 
@@ -187,9 +186,11 @@ do, so no other person, animal or car builds one. The player's proxy fits the ga
 silhouette does not jump every half step and the body's own limbs never poke out in front of it
 (they would show yellow): walking it encloses the standing and walk frames (x −0.44 to 0.48 m, z
 ±0.41 m for the player's look), running the run frames (x −0.63 to 0.71 m, z ±0.41 m), lying the
-body as it lies (y 0.15 to 0.40 m). The shock and talk frames, which the player never shows, are
-left out: one box round all seven frames reached 0.31 m into a wall the 0.35 m body touches, where
-the walking box reaches 0.06 m. Every proxy keeps its bottom 0.15 m over the ground (`XRAY_FLOOR`).
+body as it lies (y 0.15 to 0.40 m). Aiming it encloses the aimed frames, and with a gun in hand
+every gait has a proxy of its own round the gun in each frame too, which would else show yellow
+where it sticks out. The shock and talk frames, which the player never shows, are left out: one box
+round all seven frames reached 0.31 m into a wall the 0.35 m body touches, where the walking box
+reaches 0.06 m. Every proxy keeps its bottom 0.15 m over the ground (`XRAY_FLOOR`).
 
 ## Frames made when first shown
 

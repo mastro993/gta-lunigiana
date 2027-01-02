@@ -25,7 +25,8 @@
   (10 and 15 puffs in half a second at 10 m/s).
 - `src/render/__tests__/gunfire.test.ts`: a shot's flash, streak and hole, and how long each lasts,
   the hole off the wall's face or on the ground as drawn, and what sparks or crosses the crosshair;
-  `figures.test.ts`: the gun in the right hand, hanging, half up and up, and gone lying or unarmed.
+  the flash at the gun; `figures.test.ts`: the gun in the right hand, hanging, half up and up, gone
+  lying or unarmed, kept through a stagger, and inside the x-ray proxy at every step.
 - `src/render/__tests__/train.test.ts`: every car on the rail head under its pivots at grade, on
   the highest deck and round the sharpest curve, both ways; the train's s blended, never the
   cars' poses; the same cars with the cab facing either way; the head lamps at the leading nose

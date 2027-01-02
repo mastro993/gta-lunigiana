@@ -14,8 +14,8 @@ Saved world state (in snapshots), declared in `src/sim/schema.ts` (`BodyDrag` an
 | `Person` | player, pedestrians | look and build (immutable): skin, hair, shirt and `pants` colours, age group (`kid`, `adult`, `elder`), sex, outfit (`trousers`, `shorts`, `skirt`, `dress`), hairdo (`short`, `long`, `bun`, `bald`, `cap`), height (m) |
 | `Fighter` | people who have fought or been burnt | health, which blows and a wildfire's flames take, and the hand for their next light punch; absent means full health and left hand |
 | `CombatMove` | people in a combat pose | current wind-up, recovery, guard, dodge, counter, stagger or fall, with its timing in simulation steps |
-| `Guns` | the player, in a game with guns | the gun carried (a key of `GUNS`), the rounds in its magazine and in stock, and whether it is drawn |
-| `Aiming` | the player while their gun can be used | how far it is raised and whether it is held up, what the spread is open by (`heat`), the steps of the last shot, of a pull not yet answered and of a reload's end, and the crosshair: its place, the height a bullet passes at there, the ground under it and whether a person stands in it |
+| `Guns` | the player, in a game with guns | the gun carried (a key of `GUNS`), the rounds in its magazine and in stock, whether it is drawn and the step of its last shot |
+| `Aiming` | the player while their gun can be used | how far it is raised and whether it is held up, what the spread is open by (`heat`), the way it points and how fast that has been turning, the steps of a pull not yet answered and of a reload's end, and the crosshair: its place, the height a bullet passes at there, the ground under it and whether a person the player can see stands in it |
 | `Grudge` | engaged pedestrians | the player's handle and the reaction and expiry steps; removed when the fight ends |
 | `BodyDrag` | the player while grabbing a body | the victim's pedestrian handle, the grab step and the living victim's escape step; one relation owns the whole interaction |
 | `Insulted` | pedestrians who have been provoked | personality, offence count, previous insult and reply, the simulation step `spokenAt` audio consumes once, and the end of the reaction gesture |
@@ -120,7 +120,7 @@ a long tunnel, or `urgent`) and `DoorsOpen` (an AI train came to a stand at its 
 train, which station) carry moments. `VehiclePhysics`, `TrainPhysics`, `Contacts`, `TrainContacts`,
 `TrafficAI`, `AdvanceWeather`, `Explode`, `Melee` and `TrainAI` emit the hits, skids, horns, air
 brakes, flashes, blasts, melee cues and whistles; `Perceive`, `Animals` and `Startle` emit `Cry`;
-`Shoot` emits `Shot`. The audio schedule reads all nine
+`Shoot` emits `Shot`. The audio schedule reads all of these but `Shot`
 ([audio.md](../audio/data-flow.md#data-flow): a whistle plays the AI train's horn, and a hit with a
 train in it crashes as steel), and the render schedule reads `Skid` (tyre marks and smoke),
 `Lightning` (the bolt and the flash), `Explosion` (the blast) and `Shot` (the flash, the streak and

@@ -19,7 +19,9 @@ streaming tests](checks-sim.md):
 
 - `src/hud/__tests__/aim.test.ts`: the ground a point of the picture shows drawn back at that point,
   the aim of a pointer and of a stick, the left mouse button firing while the right one is held, the
-  buttons let go off the page, and where the crosshair lies.
+  buttons let go off the page, Ctrl+R left to the browser, where the crosshair lies and its ring
+  widening with the spread however close; `touch.test.ts`: the aiming stick in the place of the
+  blows' buttons.
 
 ## The HUD
 

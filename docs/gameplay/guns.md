@@ -13,10 +13,13 @@ free, and a tap on LB, or on the gun's icon on a touch screen, switches between 
 ([Controls](../controls.md)).
 
 - **With a gun in hand** the mouse's left button, RT and the edge of the right touch stick fire, so
-  RT and LT no longer punch and guard. J, K, L, a gamepad's RB and G put the gun away first, then do
-  what they do hands free.
-- **It cannot be used** in the water, at the wheel, knocked down, dead or dragging a body: it is out
-  of hand until then (`Aiming` is there only while it can be used), and a reload under way is lost.
+  RT and LT no longer punch and guard. J, K, L and G (B on a gamepad, Grab on a touch screen) put
+  the gun away first, then do what they do hands free; a gamepad's RB does nothing.
+- **It cannot be used** in the water, at the wheel, knocked down, dead or while a blow of the
+  player's own is under way: it is out of hand until then (`Aiming` is there only while it can be
+  used), and a reload under way is lost. At the wheel nothing draws it or puts it away. Grabbing a
+  body puts it away, and it stays away until it is drawn again, which it cannot be while the body is
+  dragged.
 - **Reloading** moves rounds from the stock into the magazine when its time is up, and keeps those
   left in it. It starts on its key, or by itself on pulling the trigger with the magazine empty. A
   blow, a fall or putting the gun away cancels it.
@@ -27,7 +30,8 @@ free, and a tap on LB, or on the gun's icon on a touch screen, switches between 
   direction when the pointer is farther. The host sends the point as if it lay at the player's level
   ([Input](../architecture/host-loop.md#input)); the sim finds what the picture shows there, nearest
   the camera first: a person, an animal, a vehicle or a train drawn under the pointer, aimed at 0.6
-  of its height, else the ground, up or down a slope. While a hill hides the player, whom the
+  of its height, else the ground, up or down a slope. It turns red over a person whom no wall hides
+  from the player, so it gives away nobody behind a house. While a hill hides the player, whom the
   see-through circle then shows, the pointer takes the ground at their level.
 - **On a stick** it stands at full range the way the stick leans, or on the nearest person within 4°
   of it, in range and in sight. The mouse gets no help.
@@ -53,12 +57,16 @@ hip, never past its widest:
 | swinging the aim faster than 180° a second | up to 3°, at 360° a second |
 | health under 30 | 2° as long as it lasts, the hands shaking |
 
+A swing is averaged over 0.1 s (`swung`): the pointer moves once a frame, which at 30 frames a
+second is every other step. Only the turn of the aim counts, so walking past what the pointer is on
+is none, nor is drawing the gun with the pointer behind the player.
+
 ## Firing
 
-`Shoot` fires one round a press, no faster than the gun's rate; a press up to 0.15 s early counts.
-At the edge of the touch stick, and only there, the gun repeats at 70% of its rate. The scatter
-draws from a random stream of the guns' own (`GunRng`), so a shot changes no traffic, people or
-weather.
+`Shoot` fires one round a press, no faster than the gun's rate, which putting the gun away and
+drawing it again does not get round; a press up to 0.15 s early counts. At the edge of the touch
+stick, and only there, the gun repeats at 70% of its rate. The scatter draws from a random stream of
+the guns' own (`GunRng`), so a shot changes no traffic, people or weather.
 
 ## What a shot hits
 
@@ -69,11 +77,13 @@ stops it or the gun's range:
 
 - **Stop it**: a house, a tree's trunk and a town's wall up to their tops; the ground, each metre on
   the level nearest the last, so a bullet fired on a deck stays over it; a bridge's parapet and a
-  tunnel's wall for who is on their level; a train; a garden wall, whatever the bullet's height over
-  it, as from above a shot passing over it would look like a hit; and a vehicle.
+  tunnel's wall for who is on their level; a train; a garden wall, even for a bullet that passes
+  over it less than 2 m above its level, as from above that would look like a hit; and a vehicle,
+  through its side or its top.
 - **Do not**: hedges, fences and guard rails. Every bullet passes by a child.
-- **Cover**: someone within 1 m of a garden wall fires over it, and so does someone beside a vehicle
-  that stands still, unless they aim at that vehicle.
+- **Cover**: someone within 1 m of a garden wall fires over it, and over the pieces that carry it on
+  in the same line, and so does someone beside a vehicle that stands still, unless they aim at that
+  vehicle.
 
 Each shot is a `Shot` event, with where its bullet ended and on what, which the render draws ([The
 guns' fire](../architecture/render-effects.md#the-guns-fire)).
@@ -90,5 +100,5 @@ is TUNED.
 
 ## Tests
 
-`src/sim/__tests__/spread.test.ts`, `shots.test.ts`, `crosshair.test.ts`, `guns.test.ts` and
-`guns.long-test.ts` ([Guns](../architecture/checks-sim.md#guns)).
+`src/sim/__tests__/spread.test.ts`, `shots.test.ts`, `crosshair.test.ts`, `guns.test.ts`,
+`shooting.test.ts` and `guns.long-test.ts` ([Guns](../architecture/checks-sim.md#guns)).

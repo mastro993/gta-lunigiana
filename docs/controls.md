@@ -41,7 +41,7 @@ page once a button is pressed. The buttons go by their place, named here as on a
 | RT / LT | alternate punch and kick / hold to guard | throttle / brake, then reverse, as far as they are pulled |
 | Right stick (dev builds) | with a gun in hand, aim | |
 | RT / LT with a gun in hand (dev builds) | fire / hold the gun up | |
-| RB | heavy punch | |
+| RB | heavy punch (nothing with a gun in hand) | |
 | X (dev builds) | reload | |
 | LB (dev builds) | put the gun away, or draw it | |
 | A | sprint; swimming, a hard crawl | handbrake (in a train, the emergency brake) |

@@ -1,18 +1,18 @@
 # Simulation and system order
 
 `src/sim/index.ts` is the entry. It re-exports the schema, defines the schedules, and exports
-`makeRuntime({ seed, start?, services, debug? })`, which makes a runtime with the starting
-resources: `Time` (60 Hz clock), `Rng` (seeded from `seed`), `WeatherRng` (seeded from
-`seed ^ 0x9e3779b9`), `RailRng` (seeded from `seed ^ 0x7f4a7c15`), `Parking` (`seed` itself, as an
-unsigned 32-bit integer, and no spot wrecked), `Score` (zeroed), `View`
-(home view), `Handling` (a new game's knobs, `DEFAULT_HANDLING`: the Balanced preset), `GameClock`
-(`start` at rate 1), `Weather` (`initialWeather(start, weatherSeed)`, `weatherSeed` being
-`WeatherRng`'s first state: clear and calm, dry ground, the season's snow line, and a calm plan the
-first step draws that holds clear for 90 game minutes, so the tests' first 600 steps stay
-storm-free), `Rivers` (`initialRivers(start, weatherSeed)`: the year before the start run an hour
-at a time under the weather seed's plans, [water.md](../water/flow.md#a-new-games-rivers)), `Railway`
-(every line's next train due at step 0, from its start), `LevelCrossings` (every crossing open)
-and `Input` (idle controls).
+`makeRuntime({ seed, start?, gunplay?, services, debug? })`, which makes a runtime with the starting
+resources: `Time` (60 Hz clock), `Rng` (seeded from `seed`), `WeatherRng` (seeded from `seed ^
+0x9e3779b9`), `RailRng` (seeded from `seed ^ 0x7f4a7c15`), `GunRng` (seeded from `seed ^
+0x94d049bb`), `Gunplay` (`gunplay`, false when omitted), `Parking` (`seed` itself, as an unsigned
+32-bit integer, and no spot wrecked), `Score` (zeroed), `View` (home view), `Handling` (a new game's
+knobs, `DEFAULT_HANDLING`: the Balanced preset), `GameClock` (`start` at rate 1), `Weather`
+(`initialWeather(start, weatherSeed)`, `weatherSeed` being `WeatherRng`'s first state: clear and
+calm, dry ground, the season's snow line, and a calm plan the first step draws that holds clear for
+90 game minutes, so the tests' first 600 steps stay storm-free), `Rivers` (`initialRivers(start,
+weatherSeed)`: the year before the start run an hour at a time under the weather seed's plans,
+[water.md](../water/flow.md#a-new-games-rivers)), `Railway` (every line's next train due at step 0,
+from its start), `LevelCrossings` (every crossing open) and `Input` (idle controls).
 
 - `start` is the game time a new game begins at, in whole Unix UTC seconds: a fraction fails to
   decode and no runtime is made. Without it the game starts at `DEFAULT_START`, 1792648800
@@ -27,6 +27,8 @@ and `Input` (idle controls).
   dwells and the layovers ([gameplay.md](../gameplay/trains.md)), so the railway's draws never change
   what traffic, people or animals draw (a train in a car's way still changes when it draws its next
   turn). Its seed is `seed ^ 0x7f4a7c15`, another offset on the same mulberry32 cycle.
+- The guns draw from their own stream as well, `GunRng`, so a shot never changes what the others
+  draw ([Firing](../gameplay/guns.md#firing)).
 - The parked cars draw from no stream: whether a spot holds a car, and which, comes from a hash of
   the spot's place and `Parking.seed` (`src/sim/population/parked.ts`), so a spot holds the same
   car each time the player comes back, whatever was drawn in between, and keeps it when a build
@@ -39,8 +41,9 @@ and `Input` (idle controls).
 
 `setup` runs once after the runtime is made:
 
-1. `SpawnWorld` (`systems/spawn.ts`): the player, the two Carabinieri cars and the parked cars
-   the spots' hash gives the spots within 300 m of the start, including Cesena's reserved Panda (`PARKING`,
+1. `SpawnWorld` (`systems/spawn.ts`): the player (with their first gun in a game with guns), the two
+   Carabinieri cars and the parked cars the spots' hash gives the spots within 300 m of the start,
+   including Cesena's reserved Panda (`PARKING`,
    [gameplay.md](../gameplay/population-traffic.md#parked-cars)).
 2. `applyDeferred`
 3. `FillPeople` (`systems/populate.ts`): the first fill, as many people out around the player's
@@ -136,37 +139,37 @@ replays with the seed.
 ### Why the systems run in this order
 
 Controls, the handling, the clock, the weather, the rivers and a call for trains are settled before
-movement, a blast and who is in the water are settled once getting in and out are applied and
-before anything moves (the movement systems read `InWater` and the water under them this step),
-all movement happens before contacts, crash damage is counted after both, from the same step's
-hits, and contacts happen before the player's pose follows the car. Each footing is settled once
-the player's pose has followed the car (`FindFooting`), the last move of the step, so the hosts
-read every footing where its body is, and so does `Perceive` after it; the movers and the contacts
-read it where the body stood at the end of the step before, one step's travel off (9 cm at the
-player's sprint, 5.5 m/s), far inside the 2 m their level rules allow (`ONE_LEVEL`). The crossings
-move on
-before traffic and the AI train drivers, which read them that step (`thisTick`), as `Perceive` does;
-the drivers write their levers and sound their whistles before `Pedestrians` and `Animals`, which
-hear them in the step they sound, as `Perceive` does, and `TrainPhysics` moves the trains after the
-vehicles and before the contacts; `CrashDamage` (which damages no train) and `Perceive` read its
-`Impact`s in the same step. `TrainContacts` comes last of the contacts: a train is shoved by
-nothing, so what it strikes ends where it leaves it, and `CrashDamage` counts its hits in the same
-step. `Dispatch` takes trains off and sends them in beside `Populate`, at the `applyDeferred` after
-`PopulateAnimals`, the one `PopulateParked` waits for so that it parks clear of what came out in the
-step. The physics drives on the crash damage counted the step before, and on a blast's in the same
-step. `Perceive` and `Startle` run after the contacts and `Recover` because they read this step's
-`Impact` and `Honk` events, which a save does not keep: read a step later, a restored game would
-miss them. The moods they set move people and animals from the next step. `Passengers` runs after
-`Perceive`, so a reaction takes a passenger's mood before its train does, and it reads `TrainAI`'s
-`DoorsOpen` in the step it is emitted, as `Perceive` reads a whistle. `TrafficAI` and
-`VehiclePhysics` read `GameClock` and `Weather` and work out the air once a step (`airAt`), so every
-wheel meets the wet and the snow this step's weather left, meltwater included. `Scorch` runs right
-after `SpreadFire`, so it hurts what stands in the cells burning now; a traffic car it destroys is
-abandoned, and a fuse lit, the step after, as after a blast. `Populate` reads
-`GameClock` after `AdvanceClock` too, so the traffic it keeps follows this step's hour, and `Weather`
-after `AdvanceWeather`, so the people out follow this step's rain. Gameplay is in
-[gameplay.md](../gameplay.md), the weather in [weather.md](../weather.md), the rivers and who meets them
-in [water.md](../water.md).
+movement, a blast and who is in the water are settled once getting in and out are applied and before
+anything moves (the movement systems read `InWater` and the water under them this step), all
+movement happens before contacts, crash damage is counted after both, from the same step's hits, and
+contacts happen before the player's pose follows the car. Each footing is settled once the player's
+pose has followed the car (`FindFooting`), the last move of the step, so the hosts read every
+footing where its body is, and so does `Perceive` after it; the movers and the contacts read it
+where the body stood at the end of the step before, one step's travel off (9 cm at the player's
+sprint, 5.5 m/s), far inside the 2 m their level rules allow (`ONE_LEVEL`). `HandleGuns` and `Shoot`
+run after `Melee`, whose blows put the gun away and open its spread, and before `PlayerFoot`, which
+turns the body to the crosshair. The crossings move on before traffic and the AI train drivers,
+which read them that step (`thisTick`), as `Perceive` does; the drivers write their levers and sound
+their whistles before `Pedestrians` and `Animals`, which hear them in the step they sound, as
+`Perceive` does, and `TrainPhysics` moves the trains after the vehicles and before the contacts;
+`CrashDamage` (which damages no train) and `Perceive` read its `Impact`s in the same step.
+`TrainContacts` comes last of the contacts: a train is shoved by nothing, so what it strikes ends
+where it leaves it, and `CrashDamage` counts its hits in the same step. `Dispatch` takes trains off
+and sends them in beside `Populate`, at the `applyDeferred` after `PopulateAnimals`, the one
+`PopulateParked` waits for so that it parks clear of what came out in the step. The physics drives
+on the crash damage counted the step before, and on a blast's in the same step. `Perceive` and
+`Startle` run after the contacts and `Recover` because they read this step's `Impact` and `Honk`
+events, which a save does not keep: read a step later, a restored game would miss them. The moods
+they set move people and animals from the next step. `Passengers` runs after `Perceive`, so a
+reaction takes a passenger's mood before its train does, and it reads `TrainAI`'s `DoorsOpen` in the
+step it is emitted, as `Perceive` reads a whistle. `TrafficAI` and `VehiclePhysics` read `GameClock`
+and `Weather` and work out the air once a step (`airAt`), so every wheel meets the wet and the snow
+this step's weather left, meltwater included. `Scorch` runs right after `SpreadFire`, so it hurts
+what stands in the cells burning now; a traffic car it destroys is abandoned, and a fuse lit, the
+step after, as after a blast. `Populate` reads `GameClock` after `AdvanceClock` too, so the traffic
+it keeps follows this step's hour, and `Weather` after `AdvanceWeather`, so the people out follow
+this step's rain. Gameplay is in [gameplay.md](../gameplay.md), the weather in
+[weather.md](../weather.md), the rivers and who meets them in [water.md](../water.md).
 
 ### What a step reads: the player's reach
 

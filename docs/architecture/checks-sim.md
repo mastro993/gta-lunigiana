@@ -79,17 +79,22 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
 ## Guns
 
 - `src/sim/__tests__/spread.test.ts`: 2,000 bullets at each of three spreads, all inside the ring
-  and about half in its outer half; each cause opening the spread alone, by its amount; the spread
-  never past the gun's widest.
+  and about half in its outer half; each cause opening the spread alone, by its amount; a swing read
+  alike however seldom the pointer moves; the spread never past the gun's widest.
 - `src/sim/__tests__/shots.test.ts`: a house, a crest, a parapet and a garden wall stopping a
-  bullet, hedges and fences letting it by, and both sides of the 1 m cover rule at a garden wall and
-  a vehicle, on spots found by geometry.
+  bullet, hedges and fences letting it by, a trunk, a bullet over a house, one fired down through a
+  car's top, and both sides of the 1 m cover rule at a garden wall, along its joints and at a
+  vehicle, on spots found by geometry.
 - `src/sim/__tests__/crosshair.test.ts`: the crosshair at the gun's range for a pointer past it, on
   the person whose head is drawn under the pointer, and on a stick the person 3° off, not one 5° off
-  or behind a house; a mouse helped by neither.
-- `src/sim/__tests__/guns.test.ts`: drawing, going hands free, reloading, firing by each device, and
-  where a gun cannot be used; `guns.long-test.ts`: the same traffic, people and weather with and
-  without 100 shots, for seeds 1, 7 and 42.
+  or behind a house; a mouse helped by neither; the ground up and down the slopes round Monzone; no
+  red over a person behind a house.
+- `src/sim/__tests__/guns.test.ts`: drawing, going hands free, reloading, firing by each device, no
+  faster for drawing again, and no gun in hand at the wheel; `shooting.test.ts`: each cause opening
+  the ring in play, a magazine's bullets inside the spread, a person, a child, a car and an animal
+  in the way, and no gun knocked down, in the water or dragging a body; `guns.long-test.ts`, for
+  seeds 1, 7 and 42: the same traffic, people and weather with and without 100 shots, and the same
+  save after a minute with guns, left alone, and without.
 - `src/sim/__tests__/view.test.ts`: `aimSlide` at four aspects, each 1° and every range to 80 m.
 
 ## Handling, walls, levels and reach
