@@ -5,7 +5,7 @@ import type { Gamepad, Pointer, Touch } from "@typeonce/ritmo-browser"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { WHEEL } from "../carried.ts"
-import type { TouchAction } from "../controls.ts"
+import type { Aim, DeviceControls, TouchAction } from "../controls.ts"
 import { type GUN_KEYS, GUNS } from "../guns.ts"
 import { GiveGun } from "../index.ts"
 import { press, type Timeline } from "../testing-controls.ts"
@@ -245,4 +245,140 @@ test("a gun taken in place of the one in hand starts afresh, its reload lost", (
   game.run(1)
   assert.equal(game.held().aiming!.reload, 0)
   assert.equal(game.held().guns!.rounds, GUNS.basco92.magazine)
+})
+
+/** The aim as the host reads it off a stick, in a view not turned. */
+const byStick = ({ vectors }: DeviceControls): Aim => ({
+  by: "stick",
+  x: vectors.aim.x,
+  y: 0 - vectors.aim.y,
+  yaw: 0,
+})
+/** A stick at `degrees` clockwise from the top of the screen, pushed as far as `push`. */
+const lean = (degrees: number, push = 1) => ({
+  x: push * Ops.sin((degrees * Math.PI) / 180),
+  y: -push * Ops.cos((degrees * Math.PI) / 180),
+})
+const REST = { x: 0, y: 0 }
+/** The Basco in hand after the Schietti: slot 0 held, slot 2 the last, aimed by the pad's stick. */
+const aiming = (gamepad: Gamepad.Timeline) =>
+  armed(["schietti12"], {
+    keys: [...press(5, "thirdGun"), ...press(8, "firstGun")],
+    gamepad,
+    aimOf: byStick,
+  })
+/** The way the gun points, degrees clockwise from north, as the stick's are. */
+const way = (game: ReturnType<typeof play>) => {
+  const { x, y } = game.view()!.gun!.aim!,
+    { pose } = game.view()!
+  return (Math.round((Ops.atan2(x - pose.x, y - pose.y) * 180) / Math.PI) + 360) % 360
+}
+
+test("a tap of LB takes the last gun wherever the stick leans", () => {
+  for (const degrees of [0, 72, 144, 216, 288]) {
+    const game = aiming([
+      { frame: 10, right: lean(degrees) },
+      { frame: 20, press: ["leftBumper"] },
+      { frame: 24, release: ["leftBumper"] },
+    ])
+    game.run(30)
+    assert.equal(held(game), 2, `leaning ${degrees}°`)
+    assert.equal(way(game), degrees, "and aims on with it")
+  }
+})
+
+test("a stick already leaning as LB goes down picks nothing until it has moved", () => {
+  const open = (...then: Gamepad.Timeline) => {
+    const game = aiming([
+      { frame: 10, right: lean(144, 0.8) },
+      { frame: 20, press: ["leftBumper"] },
+      // A thumb's wobble, and pushed on the same way.
+      { frame: 25, right: lean(160, 0.9) },
+      { frame: 30, right: lean(144) },
+      ...then,
+      { frame: 60, release: ["leftBumper"] },
+    ])
+    game.run(55)
+    const { pick } = game.view()!.gun!.wheel!
+    game.run(10)
+    return [pick, held(game)]
+  }
+  assert.deepEqual(open(), [null, 0], "unmoved")
+  assert.deepEqual(open({ frame: 40, right: lean(216) }), [null, 0], "over an empty place")
+  assert.deepEqual(open({ frame: 40, right: lean(288) }), [-1, -1], "turned to hands free")
+  assert.deepEqual(
+    open({ frame: 40, right: REST }, { frame: 45, right: lean(144) }),
+    [2, 2],
+    "let go and pushed the same way again",
+  )
+})
+
+test("while the wheel is open the stick moves neither the crosshair, its ring nor the bullets", () => {
+  const game = aiming([
+    { frame: 10, right: lean(90) },
+    { frame: 20, press: ["rightTrigger"] },
+    { frame: 100, press: ["leftBumper"] },
+    { frame: 130, right: lean(288) },
+    { frame: 250, release: ["leftBumper"] },
+  ])
+  game.run(99)
+  const before = game.view()!.gun!.aim!,
+    { toward, x, y } = game.held().aiming!
+  const fired = game.heard.shots.length
+  game.run(150, () => {
+    const now = game.held().aiming!
+    assert.equal(now.toward, toward)
+    assert.deepEqual([now.x, now.y], [x, y])
+    assert.ok(now.swing < 1e-3)
+    assert.ok(game.view()!.gun!.aim!.radius <= before.radius * 1.5, "no swing opens the ring")
+    if (game.heard.shots.length === fired) game.runtime.send(GiveGun, { gun: "motosega42" })
+  })
+})
+
+test("after a pick the stick aims again only once it has come to rest", () => {
+  const game = aiming([
+    { frame: 10, right: lean(90) },
+    { frame: 20, press: ["leftBumper"] },
+    { frame: 30, right: lean(144) },
+    { frame: 40, release: ["leftBumper"] },
+    // Sprung halfway back, then pushed on round.
+    { frame: 60, right: lean(144, 0.3) },
+    { frame: 70, right: lean(200) },
+    { frame: 90, right: REST },
+    { frame: 100, right: lean(200) },
+    // A later tap with the stick unmoved leaves it aiming.
+    { frame: 110, press: ["leftBumper"] },
+    { frame: 112, release: ["leftBumper"] },
+    { frame: 120, right: lean(30) },
+  ])
+  /** The street's heading, which they face with the gun down and the stick at rest. */
+  const street = 104,
+    ways = [55, 65, 85, 95, 105, 118, 125]
+  let at = 0
+  assert.deepEqual(
+    ways.map((to) => {
+      game.run(to - at)
+      at = to
+      return way(game)
+    }),
+    [90, 90, 90, street, 200, 200, 30],
+  )
+  assert.equal(held(game), 0, "the Schietti picked, then the tap's last")
+})
+
+test("the touch screen's wheel leaves its stick aiming", () => {
+  const game = armed(["schietti12"], {
+    touch: [
+      { frame: 10, press: ["gunWheel"] },
+      { frame: 11, release: ["gunWheel"] },
+      { frame: 15, sticks: { aim: { x: 0.8, y: 0 } } },
+      { frame: 30, sticks: { aim: { x: 0, y: 0.8 } } },
+    ],
+    aimOf: byStick,
+  })
+  game.run(25)
+  assert.equal(way(game), 90)
+  game.run(10)
+  assert.equal(way(game), 180)
+  assert.deepEqual(game.view()!.gun!.wheel, { pick: null })
 })

@@ -23,7 +23,9 @@ const held = v.pipe(integer, v.minValue(-1), v.maxValue(3))
  * The guns the player carries (carried.ts): the four `slots`, small guns in the first two and long ones in the last two; the
  * slot in hand (`held`, −1 hands free) and the one held before it (`last`); each class's `stock` of rounds; the step of the
  * last `shot`, long past when there is none; and the `wheel`, while it is open: since which step, whether the gamepad's
- * button holds it open or a tap did (`by`), and what the gamepad's stick has picked on it. Absent in a game without guns.
+ * button holds it open or a tap did (`by`), and what the gamepad's stick has picked on it; and the aim's `lock`, from the
+ * pad's wheel opening until the stick may aim again: the way the gun points meanwhile (`toward`, rad) and how the stick
+ * leaned as the wheel opened (`lean`, null once it has moved). Absent in a game without guns.
  */
 export const Guns = Descriptor.ConstructedComponent(
   v.object({
@@ -39,12 +41,17 @@ export const Guns = Descriptor.ConstructedComponent(
     wheel: v.nullable(
       v.object({ since: integer, by: v.picklist(["pad", "touch"]), pick: v.nullable(held) }),
     ),
+    lock: v.nullable(
+      v.object({ toward: finite, lean: v.nullable(v.object({ x: finite, y: finite })) }),
+    ),
   }),
 )("Lunigiana/Guns")
 /** A Guns value. */
 export type GunsValue = Readonly<Omit<Descriptor.Descriptor.Value<typeof Guns>, "slots">> & {
   readonly slots: Slots
 }
+/** The aim held while the pad's stick picks on the wheel. */
+export type AimLock = NonNullable<GunsValue["lock"]>
 /** What one slot holds. */
 export type Slot = Readonly<v.InferOutput<typeof slot>>
 /** The four slots. */

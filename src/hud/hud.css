@@ -984,7 +984,7 @@ html.touch .map-title {
 #hud-touch[data-gun="drawn"] #hud-touch-insult {
   right: 228px;
 }
-/* Left of the turn buttons, under the pause button's row: the gun's rounds, tapped to reload, and its silhouette, tapped to put it away or draw it. */
+/* Left of the turn buttons, under the pause button's row: the gun's rounds, tapped to reload, and its silhouette, tapped to open the wheel of guns or shut it. */
 #hud-touch-reload,
 #hud-touch-gunWheel {
   top: 80px;

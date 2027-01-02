@@ -9,7 +9,7 @@ import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 import { wrapAngle } from "../body.ts"
 import { HANDS, inHand, withSlot } from "../carried.ts"
 import { wheelsAt } from "../chassis.ts"
-import { gunOf } from "../controls.ts"
+import { type Aim, gunOf } from "../controls.ts"
 import { crosshairAt } from "../crosshair.ts"
 import { FAUNA } from "../fauna.ts"
 import { GUN_CLASSES, GUNS, LONG_AGO } from "../guns.ts"
@@ -197,7 +197,12 @@ export const Shoot = Game.System(
           still: false,
         })
 
-    const at = crosshairAt(me, z, input.aim, range, bodies, breaches),
+    // While the pad's stick picks on the wheel, and until it may aim again, the gun points where it did.
+    const aim: Aim =
+        guns.lock && input.aim.by === "stick"
+          ? { ...input.aim, x: Ops.cos(guns.lock.toward), y: Ops.sin(guns.lock.toward) }
+          : input.aim,
+      at = crosshairAt(me, z, aim, range, bodies, breaches),
       toward = Ops.atan2(at.y - me.y, at.x - me.x),
       swing = swung(was.swing, was.toward === null ? 0 : wrapAngle(toward - was.toward))
     const raised = Math.max(0, Math.min(1, was.raised + (trigger.raised ? 1 : -1) * raiseStep(gun)))

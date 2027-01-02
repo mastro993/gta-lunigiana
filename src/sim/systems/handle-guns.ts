@@ -6,7 +6,17 @@
  */
 import { Ops } from "@typeonce/ritmo-math"
 
-import { HANDS, inHand, pointed, stepped, switched, taken, withSlot } from "../carried.ts"
+import {
+  HANDS,
+  inHand,
+  lockOf,
+  pointed,
+  stepped,
+  switched,
+  taken,
+  unlocked,
+  withSlot,
+} from "../carried.ts"
 import { gunOf, meleeOf, type PlayerControls } from "../controls.ts"
 import { GUNS, LONG_AGO } from "../guns.ts"
 import {
@@ -58,7 +68,7 @@ const drawnAt = (me: PoseValue): AimingValue => ({
 })
 
 /** `guns` after a step's switching: the keys, the mouse wheel and the wheel of guns, which the pad holds open and a tap opens. */
-const chosen = (guns: GunsValue, input: PlayerControls, step: number): GunsValue => {
+const switching = (guns: GunsValue, input: PlayerControls, step: number): GunsValue => {
   const { actions } = input
   const close = (next: GunsValue): GunsValue => ({ ...next, wheel: null })
   for (const [action, slot] of PICKS)
@@ -71,10 +81,25 @@ const chosen = (guns: GunsValue, input: PlayerControls, step: number): GunsValue
     ? ({ since: step, by: "pad", pick: null } as const)
     : guns.wheel
   if (wheel?.by !== "pad") return guns
-  const pick = pointed(guns, input.devices.gamepad.vectors.aim) ?? wheel.pick
+  // A stick that has not moved since the button went down is still aiming, and picks nothing.
+  const pick = guns.lock?.lean
+    ? wheel.pick
+    : (pointed(guns, input.devices.gamepad.vectors.aim) ?? wheel.pick)
   if (actions.lastGun.held) return { ...guns, wheel: { ...wheel, pick } }
   if (pick !== null) return close(switched(guns, pick))
   return close(step - wheel.since <= TAP ? switched(guns, guns.last) : guns)
+}
+
+/** `switching`, with the aim locked from the pad's wheel opening until its stick may aim again; `toward` is where the gun points now. */
+const chosen = (
+  guns: GunsValue,
+  input: PlayerControls,
+  step: number,
+  toward: number,
+): GunsValue => {
+  const stick = input.devices.gamepad.vectors.aim,
+    lock = lockOf(guns.lock, stick, input.actions.lastGun.pressed, toward)
+  return unlocked(switching(lock === guns.lock ? guns : { ...guns, lock }, input, step), stick)
 }
 
 /**
@@ -126,7 +151,7 @@ export const HandleGuns = Game.System(
         guns =
           data.drag.present || (away && guns.held !== HANDS)
             ? { ...switched(guns, HANDS), wheel: null }
-            : chosen(guns, input, step)
+            : chosen(guns, input, step, data.aiming.value()?.toward ?? data.pose.get().angle)
       } else if (guns.wheel !== null) guns = { ...guns, wheel: null }
       if (guns !== before) data.guns.set(guns)
       const strikes = ["windup", "recovery"].includes(data.move.value()?._tag ?? "")

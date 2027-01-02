@@ -7,7 +7,7 @@
  */
 import { Ops } from "@typeonce/ritmo-math"
 
-import type { GunsValue, Slot, Slots } from "./gun-state.ts"
+import type { AimLock, GunsValue, Slot, Slots } from "./gun-state.ts"
 import { type Gun, GUN_CLASSES, GUNS, LONG_AGO } from "./guns.ts"
 
 /** No gun in hand, as `held` says it, and as the wheel offers it. */
@@ -18,6 +18,14 @@ export const WHEEL = [0, 1, 2, 3, HANDS] as const
 const SLOTS = { small: [0, 1], long: [2, 3] } as const
 /** A stick leaning less than this far points at nothing on the wheel. */
 const LEANS = 0.5
+/** A stick turned this far from where it leaned as the pad's wheel opened has moved, rad. */
+const TURNED = (30 * Math.PI) / 180
+/** A stick's lean, x right and y down. */
+interface Stick {
+  readonly x: number
+  readonly y: number
+}
+const leans = ({ x, y }: Stick) => x * x + y * y >= LEANS * LEANS
 
 /** A new game's guns: a loaded Basco 92 in hand with two magazines beside it. */
 export const FIRST_GUNS: GunsValue = {
@@ -27,6 +35,7 @@ export const FIRST_GUNS: GunsValue = {
   stock: { pistol: 2 * GUNS.basco92.magazine, shotgun: 0, lmg: 0 },
   shot: LONG_AGO,
   wheel: null,
+  lock: null,
 }
 
 /** `slots` with `slot` put at `at`. */
@@ -49,15 +58,45 @@ export const stepped = (guns: GunsValue, by: 1 | -1): GunsValue => {
 }
 
 /** What a stick leaning (x right, y down) points at on the wheel; null at rest, or toward an empty slot. */
-export const pointed = (
-  guns: GunsValue,
-  { x, y }: { readonly x: number; readonly y: number },
-): number | null => {
-  if (x * x + y * y < LEANS * LEANS) return null
+export const pointed = (guns: GunsValue, stick: Stick): number | null => {
+  if (!leans(stick)) return null
+  const { x, y } = stick
   const turns = Ops.atan2(x, -y) / (2 * Math.PI),
     at = WHEEL[Math.round((turns + 1) * WHEEL.length) % WHEEL.length]!
   return at === HANDS || guns.slots[at] !== null ? at : null
 }
+
+/**
+ * The aim's lock for a step with the `stick` there, before the wheel reads it: taken as the pad's wheel `opens`, to hold the
+ * gun pointing `toward` and remember how the stick leaned; `lean` is given up for good once the stick has moved, that is come
+ * to lean or to rest, or turned.
+ */
+export const lockOf = (
+  lock: AimLock | null,
+  { x, y }: Stick,
+  opens: boolean,
+  toward: number,
+): AimLock | null => {
+  if (opens) return { toward: lock?.toward ?? toward, lean: { x, y } }
+  if (!lock?.lean) return lock
+  const from = lock.lean,
+    unmoved =
+      leans(from) === leans({ x, y }) &&
+      (!leans(from) ||
+        x * from.x + y * from.y > Ops.cos(TURNED) * Ops.hypot(x, y) * Ops.hypot(from.x, from.y))
+  return unmoved ? lock : { ...lock, lean: null }
+}
+
+/**
+ * `guns` with the aim's lock let go, once the pad's wheel is shut: at once if the stick never moved, else when it has come
+ * to rest, so one still leaning toward the place picked does not swing the gun there.
+ */
+export const unlocked = (guns: GunsValue, { x, y }: Stick): GunsValue =>
+  guns.lock !== null &&
+  guns.wheel?.by !== "pad" &&
+  (guns.lock.lean !== null || (x === 0 && y === 0))
+    ? { ...guns, lock: null }
+    : guns
 
 /**
  * `guns` once `gun` is taken, loaded, with `spare` rounds beside it: into a free slot of its size, or, with both full, in place

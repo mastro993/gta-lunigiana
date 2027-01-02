@@ -7,7 +7,7 @@ import type { Gamepad, Pointer, Touch } from "@typeonce/ritmo-browser"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { HANDS, inHand } from "../carried.ts"
-import type { Aim, TouchAction } from "../controls.ts"
+import type { Aim, DeviceControls, TouchAction } from "../controls.ts"
 import { GUNS } from "../guns.ts"
 import { Aiming, CombatMove, Game, Guns, type GunsValue, Player, type PoseValue } from "../index.ts"
 import { scripted, type Timeline } from "../testing-controls.ts"
@@ -72,7 +72,7 @@ export const play = (
     readonly mouse?: Pointer.Timeline
     readonly gamepad?: Gamepad.Timeline
     readonly touch?: Touch.Timeline<TouchAction, "move" | "aim">
-    readonly aimOf?: () => Aim
+    readonly aimOf?: (controls: DeviceControls) => Aim
   } = {},
   { at = ON_BATTISTI, cast = {}, gunplay = true }: Partial<Scene> = {},
 ) => {

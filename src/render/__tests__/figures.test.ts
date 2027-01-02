@@ -625,6 +625,7 @@ test("the long guns on the back are those not in the hand", () => {
     stock: { pistol: 0, shotgun: 0, lmg: 0 },
     shot: 0,
     wheel: null,
+    lock: null,
   })
   const armed = { gun: "schietti12", raised: 0, shaky: false } as const
   assert.deepEqual(slungOn(guns(2), armed), ["motosega42"])

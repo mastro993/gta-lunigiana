@@ -102,7 +102,9 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
 - `src/sim/__tests__/carried.test.ts`: the keys, the mouse wheel, the pad's wheel and the touch
   icon reaching every filled slot and hands free and skipping the empty ones; where a gun taken
   goes; no round appearing or vanishing over takes, switches and reloads, cut short too, but for the
-  gun replaced; the stocks' ceilings.
+  gun replaced; the stocks' ceilings; and, with the pad's stick both aiming and picking, a tap of LB
+  taking the last gun, a stick that has not moved picking nothing, the crosshair and bullets holding
+  still on the open wheel and until the stick rests, and the touch stick still aiming on its wheel.
 - `src/sim/__tests__/long-guns.test.ts`: the Schietti's pellets, its shells one by one and the shot
   that stops them; the Motosega held down, by the button and the touch stick, and silent at a run.
 - `src/sim/__tests__/gun-table.test.ts`: every column of every gun, the hits to kill at 5 m and the
