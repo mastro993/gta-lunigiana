@@ -4,6 +4,7 @@ import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 import { forwardSpeed, wrapAngle } from "../body.ts"
 import { OVERSHOOT, stopAhead, stopFor } from "../bus-stops.ts"
 import { rigFor, RIGS, wheelsAt } from "../chassis.ts"
+import { besideRailings } from "../drive-line.ts"
 import { FAUNA } from "../fauna.ts"
 import { groundZ, rolledTo } from "../map/ground.ts"
 import { FROZEN_BEYOND, STEP_REACH } from "../map/tiles.ts"
@@ -597,14 +598,15 @@ export const TrafficAI = Game.System(
         walkers,
         occupants,
       )
-      const onLane = (at: number) =>
-        at <= lane.length || (canTurn && pilot.next === route.edge)
-          ? lanePoint(lane, at, Math.min(route.side, round?.most ?? route.side))
-          : lanePoint(
-              next,
-              Math.min(next.length, at - lane.length),
-              Math.min(nextSide, round?.most ?? nextSide),
-            )
+      const most = round?.most ?? Infinity,
+        here = besideRailings(route, model),
+        there = besideRailings(onward, model)
+      const onLane = (at: number) => {
+        if (at <= lane.length || (canTurn && pilot.next === route.edge))
+          return lanePoint(lane, at, Math.min(route.side, here(at), most))
+        const past = Math.min(next.length, at - lane.length)
+        return lanePoint(next, past, Math.min(nextSide, there(past), most))
+      }
       // As far ahead as it can go straight there: short of a bend with a wall or a drop on its inside.
       const from = Math.max(0, along),
         { at: aim, walled } = aimAlong(pose, ground, spec.width / 2, along, ahead, onLane),

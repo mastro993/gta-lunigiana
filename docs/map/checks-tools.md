@@ -283,8 +283,11 @@ link from a 3.4 m deck into a 5 m tunnel walled 2.75 m off its line on both side
 deck's parapets, `parapetFaults` failing it with those walls dropped, while a piece 0.1 m longer
 than the shortest vehicle stays open, a link a path meets at its deck's end or along it walled on
 its other side and open where the path reaches it, and each side's walls running end to end from
-the deck's start to the mouth, by a 3.4 m link into a 7 m tunnel or past a 1 m last segment, the
-deck drawn either way; `deck-walls.test.ts`
+the deck's start to the mouth, by a link straight on or one that turns 45° and opens the deck's
+parapet inside the turn, past a 1 m last segment too, the deck drawn either way; a parapet whole to
+the deck's end where a wider road carries straight on from it (issue #488), open inside the turn where
+that road turns and beside the corner a bending road fills, and `parapetFaults` failing one left open
+past a road's square end; `deck-walls.test.ts`
 `traceContours` ringing a disc anticlockwise on its circle, and over a valley under a deck the walk
 walls crossing its line where the ground stands 2.7 and 0.5 m under its top and running along it at
 its walkers' reach, every wall 2.5 m or more under its top and within 2 m of the ground under it,

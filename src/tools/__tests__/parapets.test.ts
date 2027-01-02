@@ -346,14 +346,13 @@ test("parapets run on along a mouth link to its tunnel's mouth, joined to its de
   const bank = grid((x) => (x < 20 ? 130 : 150)),
     roads = linked(22.2),
     { walls, levels } = build(roads, bank)
-  // Along both sides of the link, 2.75 m off its line, and to them from each of the deck's parapets,
-  // 1.95 m off, where the link's carriageway opens it, 1.5 and 1.7 m back from its end (their lines
-  // rounded to 2 and -1.9 m): at the link's top, 150.14 m, to 0.1 m.
+  // Along both sides of the link, 2.75 m off its line, and to them across the deck's end from each of
+  // its parapets, 1.95 m off: at the link's top, 150.14 m, to 0.1 m.
   for (const [x, y] of [
     [21.1, 2.75],
     [21.1, -2.75],
-    [19.25, 2.4],
-    [19.15, -2.3],
+    [20, 2.4],
+    [20, -2.4],
   ] as const)
     assert.deepEqual(levelsAt(walls, levels, x, y), [150.1], `at (${x}, ${y})`)
   const level = levelOf(roads, bank),
@@ -443,16 +442,19 @@ test("parapets wall a mouth link that a footway meets at its deck's end or along
   }
 })
 
-// The join from a mouth link's walls to its deck's parapets started the link's half-width back from
-// the deck's end, within its last segment: a 7 m tunnel 1 m past a 3.4 m deck opened the parapets
-// farther back than that, and past a 1 m last segment the link opened them on the one before.
-test("parapets join a mouth link's walls to its deck's parapets where these stop, however far back the link or its tunnel opens them", () => {
-  const bank = grid((x) => (x < 20 ? 130 : 150))
+// A link turned off its deck's line opens the parapet on the inside of the turn, back past the deck's last segment where that is short.
+test("parapets join a mouth link's walls to its deck's parapets where these stop, at the deck's end or as far back as a turned link opens them", () => {
+  const bank = grid((x) => (x < 20 ? 130 : 150)),
+    // 2.2 m on from the deck's end, straight or turned 45° to the left.
+    straight = [22.2, 0] as const,
+    turned = [21.6, 1.6] as const
   const cases = [
-    { deck: [0, 20], w: 3.4, mouth: 21, bore: 7 },
-    { deck: [0, 19, 20], w: 5, mouth: 22.2, bore: 5 },
+    { deck: [0, 20], mouth: straight, back: 0 },
+    { deck: [0, 20], mouth: turned, back: 1.5 },
+    { deck: [0, 19, 20], mouth: turned, back: 1.5 },
   ].flatMap((c) => [c, { ...c, deck: [...c.deck].reverse() }])
-  for (const { deck, w, mouth, bore } of cases) {
+  for (const { deck, mouth, back } of cases) {
+    const beyond = [20 + (mouth[0] - 20) * 5, mouth[1] * 5] as const
     const roads = [
       road(
         5,
@@ -462,45 +464,34 @@ test("parapets join a mouth link's walls to its deck's parapets where these stop
         deck.map(() => 150),
         "bridge",
       ),
-      road(
-        6,
-        "unclassified",
-        w,
-        [
-          [20, 0],
-          [mouth, 0],
-        ],
-        [150, 150],
-      ),
-      road(
-        7,
-        "unclassified",
-        bore,
-        [
-          [mouth, 0],
-          [30, 0],
-        ],
-        [150, 150],
-        "tunnel",
-      ),
+      road(6, "unclassified", 5, [[20, 0], mouth], [150, 150]),
+      road(7, "unclassified", 5, [mouth, beyond], [150, 150], "tunnel"),
     ]
     const { walls, levels } = build(roads, bank)
-    const label = `a ${w} m link into a ${bore} m tunnel, the deck [${deck}]`
-    // On each side, the walls run end to end: free ends only at the deck's start and the mouth.
-    for (const side of [-1, 1]) {
-      const count = new Map<string, number>()
-      for (let k = 0; k < levels.length; k++)
-        if (walls[4 * k + 1]! * side > 0)
-          for (const e of [0, 2]) {
-            const key = `${walls[4 * k + e]!},${walls[4 * k + e + 1]!}`
-            count.set(key, (count.get(key) ?? 0) + 1)
-          }
-      assert.deepEqual(
-        [...count].flatMap(([key, n]) => (n === 1 ? [key] : [])).sort(),
-        [`0,${r1(side * 1.95)}`, `${mouth},${r1(side * (w / 2 + 0.25))}`].sort(),
-        `${label}, on the side at y ${side}`,
-      )
+    const label = `a mouth at (${mouth}), the deck [${deck}]`
+    // The walls run end to end on each side: free ends only at the deck's start and the mouth.
+    const ends = new Map<string, number>()
+    for (let e = 0; e < walls.length; e += 2) {
+      const key = `${walls[e]!},${walls[e + 1]!}`
+      ends.set(key, (ends.get(key) ?? 0) + 1)
     }
+    const len = Math.hypot(mouth[0] - 20, mouth[1]),
+      off = (side: number): string =>
+        `${r1(mouth[0] - (mouth[1] / len) * side * 2.75)},${r1(mouth[1] + ((mouth[0] - 20) / len) * side * 2.75)}`
+    assert.deepEqual(
+      [...ends].flatMap(([key, n]) => (n === 1 ? [key] : [])).sort(),
+      [`0,${r1(-1.95)}`, `0,${r1(1.95)}`, off(1), off(-1)].sort(),
+      label,
+    )
+    // The deck's own parapets, on y -1.9 and 2: whole on the outside, and back from its end inside the turn.
+    const reaches = (y: number) =>
+      Math.max(
+        ...walls.flatMap((v, k) =>
+          k % 2 === 0 && Math.abs(walls[k + 1]! - y) < 0.01 && v <= 20 ? [v] : [],
+        ),
+      )
+    assert.equal(reaches(r1(-1.95)), 20, label)
+    assert.ok(Math.abs(20 - reaches(r1(1.95)) - back) < 0.35, `${label}: ${reaches(r1(1.95))}`)
     assert.deepEqual(
       parapetFaults(
         roads.map((r) => r.shipped),
@@ -511,4 +502,80 @@ test("parapets join a mouth link's walls to its deck's parapets where these stop
       label,
     )
   }
+})
+
+// Regression (#488): a parapet opened within half a road's width of the road's line, and so in a half circle past its end: where a
+// wider road carried on from a bridge, a car drove through the last metres of its railing.
+test("parapets stand to a deck's end where a wider road carries on from it, and open where its carriageway lies, as drawn", () => {
+  /** How far along the deck, 7 m wide along y 0 to x 60, its parapet on `side` stands, m. */
+  const standsTo = (on: ReadonlyArray<readonly [number, number]>, side: 1 | -1) => {
+    const roads = [
+        DECK,
+        road(
+          4,
+          "primary",
+          12,
+          on,
+          on.map(() => 150),
+        ),
+      ],
+      { walls, levels } = build(roads)
+    assert.deepEqual(
+      parapetFaults(
+        roads.map((r) => r.shipped),
+        { walls, levels },
+        levelOf(roads),
+      ),
+      [],
+    )
+    return Math.max(
+      ...walls.flatMap((x, k) =>
+        k % 2 === 0 && Math.abs(walls[k + 1]! - side * 3.75) < 0.1 ? [x] : [],
+      ),
+    )
+  }
+  const straight = [
+    [60, 0],
+    [90, 0],
+  ] as const
+  for (const side of [1, -1] as const) assert.ok(standsTo(straight, side) > 59.7)
+  // Turned 45° to the left, its square end lies over the parapet on that side from x 56.25 on, and clear of the other.
+  const turned = [
+    [60, 0],
+    [80, 20],
+  ] as const
+  assert.ok(Math.abs(standsTo(turned, 1) - 56.25) < 0.3)
+  assert.ok(standsTo(turned, -1) > 59.7)
+  // A road past the deck's end that bends there, 90° round the corner (52, -2) its ribbon fills: the parapet beside it opens from x 52 on.
+  const bend = [
+    [90, 4],
+    [58, 4],
+    [58, -30],
+  ] as const
+  assert.ok(Math.abs(standsTo(bend, 1) - 52) < 0.3)
+})
+
+test("parapetFaults: a parapet open past a road's square end, as far as the half circle round it", () => {
+  const on = road(
+      4,
+      "primary",
+      12,
+      [
+        [60, 0],
+        [90, 0],
+      ],
+      [150, 150],
+    ),
+    roads = [DECK, on],
+    { walls, levels } = build(roads),
+    // The walls on the deck's north side cut back to where the half circle 6 m round (60, 0) crosses them.
+    cut = walls.map((v, k) => (k % 2 === 0 && walls[k + 1]! > 0 ? Math.min(v, 55.3) : v))
+  assert.match(
+    parapetFaults(
+      roads.map((r) => r.shipped),
+      { walls: cut, levels },
+      levelOf(roads),
+    )[0]!,
+    /^primary bridge 1: open where no road on its level reaches it, at \(55\.\d, 3\.8\)/,
+  )
 })

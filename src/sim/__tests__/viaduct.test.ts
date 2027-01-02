@@ -3,14 +3,18 @@ import { test } from "node:test"
 
 import { Ops, Random } from "@typeonce/ritmo-math"
 
+import { roadLevel } from "../map/ground.ts"
+import { roadLineAt } from "../map/vectors.ts"
 import { endNode, laneOf, lanePoint, laneSide, nextTrafficEdge } from "../route.ts"
 import { trafficCar } from "../spawning.ts"
 import { rolling, start } from "../testing.ts"
 import { VEHICLES } from "../vehicles.ts"
-import { BELOW, CENTRELINE } from "./viaduct.ts"
+import { BELOW, CENTRELINE, roadById } from "./viaduct.ts"
 
 // The parapet tests (issue #91): the SR445's viaduct west of Gragnola over the residential road
 // under it, at their crossing (`CENTRELINE`, viaduct.ts).
+
+const VIADUCT = roadById(552592654)
 
 /** A pose on the viaduct's centreline over the road under it, facing its left (`side` 1) or its right (−1). */
 const acrossDeck = (side: 1 | -1) => ({
@@ -52,6 +56,43 @@ test("parapets: a Panda driven across the SR445's viaduct over the road under it
       `driven to the ${side > 0 ? "left" : "right"}: ${widest.toFixed(2)} m off the centreline (the parapet at ${CENTRELINE.half + 0.25} m), its wheels down to ${lowest.toFixed(2)} m (the deck at ${CENTRELINE.deck.toFixed(2)} m)`,
     )
   }
+})
+
+/** The west end of the viaduct's centreline, where a wider road carries on, and the unit vector along the deck to it. */
+const WEST = (() => {
+  const { pts } = roadLineAt(VIADUCT, CENTRELINE.at.x, CENTRELINE.at.y)!,
+    [x, y, bx, by] =
+      pts[0]! < pts.at(-2)! ? pts.slice(0, 4) : [pts.at(-2), pts.at(-1), pts.at(-4), pts.at(-3)],
+    len = Ops.hypot(x! - bx!, y! - by!)
+  return { x: x!, y: y!, along: { x: (x! - bx!) / len, y: (y! - by!) / len } }
+})()
+
+// Regression (issue #488): the wider road that carries on from the viaduct opened its parapets in a half circle past the road's
+// own end, so a car drove off the deck through the last 3.7 m and 3.2 m of its railings.
+test("parapets: a Panda driven into the last metres of the railings at the viaduct's west end, either way, stays on the deck", () => {
+  for (const side of [1, -1] as const)
+    for (const back of [1, 2]) {
+      const { x, y, along } = WEST,
+        across = { x: -side * along.y, y: side * along.x },
+        pose = {
+          x: x - along.x * back,
+          y: y - along.y * back,
+          angle: Ops.atan2(across.y, across.x),
+        },
+        deck = roadLevel(VIADUCT, pose.x, pose.y)!
+      const game = start([], [ASIDE, { cars: [rolling("panda", pose, 6, 0.6, 0, deck)] }], {
+        alone: true,
+      })
+      let widest = 0
+      game.run(90, () => {
+        const car = game.world().vehicles[0]!
+        widest = Math.max(widest, (car.x - x) * across.x + (car.y - y) * across.y)
+      })
+      assert.ok(
+        widest < CENTRELINE.half + 0.25,
+        `${back} m from the end, driven to the ${side > 0 ? "left" : "right"}: ${widest.toFixed(2)} m off the centreline (the railing at ${CENTRELINE.half + 0.25} m)`,
+      )
+    }
 })
 
 test("parapets: a traffic car on the residential road under the SR445's viaduct passes under it", () => {

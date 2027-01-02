@@ -1,12 +1,15 @@
 // The parapets along both sides of every drivable bridge's deck: walls for the cars, each at its
-// deck's level, so a car meets one only on the deck (issue #91). A parapet opens only where a road
-// on the deck's own level reaches it: a junction on the deck, the next piece of the same bridge (OSM
-// splits bridges), a road or tunnel carrying on from it, the inside of the deck's own bends. A road
-// passing under the deck, or over it, leaves it closed: before, any road's carriageway opened it, and
+// deck's level, so a car meets one only on the deck (issue #91). A parapet opens only where the
+// carriageway of a road on the deck's own level, as drawn, lies across it: a junction on the deck, a
+// road or tunnel that turns as it carries on from it, the inside of the deck's own bends. A road that
+// carries straight on leaves it whole to the deck's end, however wide (issue #488): before, a road
+// opened it in a half circle past its own end too, and a car drove off through the last metres of the
+// railing. A road passing under the deck, or over it, leaves it closed: before, any road's carriageway opened it, and
 // a car on the SR445's viaduct west of Gragnola drove off it over the road under it. The parapets run
 // on along a mouth link (mouth-links.ts) to its tunnel's mouth: before, nothing walled the 2.2 m at
 // grade between Via Borgo Lucido's bridge at Gragnola and its passage, and a car drove off it into
 // the river.
+import { carriagewayCorners, FARTHEST, onCarriageway } from "../sim/map/carriageway.ts"
 import type { Barrier } from "../sim/map/index.ts"
 import { isDrivable, ONE_LEVEL } from "../sim/map/kinds.ts"
 import type { RoadF } from "./features.ts"
@@ -32,7 +35,7 @@ interface Parapets {
  * The parapets of every drivable bridge of `roads`, `level` (`roadLevel` in
  * src/sim/map/ground-model.ts, on their shipped lines) a road's surface by its index: one piece per
  * deck segment and side, w/2 + PARAPET off its centreline, opened wherever a road's
- * carriageway reaches it with its surface there within ONE_LEVEL + LEVEL_STEP of the deck's top (a
+ * carriageway, as drawn (`carriagewayCorners`), lies on it with its surface there within ONE_LEVEL + LEVEL_STEP of the deck's top (a
  * closed piece, its level up to LEVEL_STEP off that top, stays ONE_LEVEL off it), the deck itself
  * included (the inside of its bends, where the piece along one segment runs on across the next one's
  * carriageway: a 2.4 m segment off a junction on the SR445's bridge by Montefiore put it 3.6 m from
@@ -47,7 +50,10 @@ export const parapets = (
   // its bridge's carriageway, its openings asked every OPEN_STEP m along it, rounded to 0.1 m too.
   const links = mouthLinks(roads),
     linked = new Set(links.map(({ link }) => link))
-  const ways = segIndex<number>(),
+  const ways = segIndex<{
+      readonly road: number
+      readonly corners: ReturnType<typeof carriagewayCorners>
+    }>(),
     reaches = nearBoxes(
       roads.flatMap((r, i) =>
         (r.bridge === true && isDrivable(r.cls)) || linked.has(i)
@@ -56,21 +62,31 @@ export const parapets = (
       ),
     )
   roads.forEach((r, i) => {
-    const h = r.w / 2
+    const half = r.w / 2,
+      far = FARTHEST * half
+    let pts: ReadonlyArray<number> | undefined
     for (let k = 0; k + 1 < r.pts.length; k++) {
       const a = r.pts[k]!,
         b = r.pts[k + 1]!
       if (
         reaches(
-          Math.min(a.x, b.x) - h,
-          Math.min(a.y, b.y) - h,
-          Math.max(a.x, b.x) + h,
-          Math.max(a.y, b.y) + h,
+          Math.min(a.x, b.x) - far,
+          Math.min(a.y, b.y) - far,
+          Math.max(a.x, b.x) + far,
+          Math.max(a.y, b.y) + far,
         )
       )
-        ways.add(a.x, a.y, b.x, b.y, h, i)
+        ways.add(a.x, a.y, b.x, b.y, far, {
+          road: i,
+          corners: carriagewayCorners((pts ??= r.pts.flatMap(({ x, y }) => [x, y])), k, half),
+        })
     }
   })
+  /** Calls `visit` with each road whose carriageway, as drawn, (x, y) lies on. */
+  const reaching = (x: number, y: number, visit: (road: number) => void) =>
+    ways.within(x, y, ({ data: { road, corners } }) => {
+      if (onCarriageway(corners, x, y)) visit(road)
+    })
   const walls: Array<number> = [],
     levels: Array<number> = []
   let over = 0
@@ -84,9 +100,9 @@ export const parapets = (
     const open = (x: number, y: number) => {
       let reached = false,
         open = false
-      ways.within(x, y, (s) => {
+      reaching(x, y, (road) => {
         reached = true
-        open ||= Math.abs(level(s.data, x, y) - level(i, x, y)) < ONE_LEVEL + LEVEL_STEP
+        open ||= Math.abs(level(road, x, y) - level(i, x, y)) < ONE_LEVEL + LEVEL_STEP
       })
       closesOver ||= reached && !open
       return open
@@ -116,9 +132,9 @@ export const parapets = (
   for (const link of links) {
     const pieces = opened(linkLines(roads, link, deckParapets.get(link.deck)!), (x, y) => {
       let open = false
-      ways.within(x, y, (s) => {
-        if (s.data === link.link || s.data === link.deck || s.data === link.tunnel) return
-        open ||= Math.abs(level(s.data, x, y) - level(link.link, x, y)) < ONE_LEVEL + LEVEL_STEP
+      reaching(x, y, (road) => {
+        if (road === link.link || road === link.deck || road === link.tunnel) return
+        open ||= Math.abs(level(road, x, y) - level(link.link, x, y)) < ONE_LEVEL + LEVEL_STEP
       })
       return open
     })
@@ -134,13 +150,11 @@ const distinct = (pts: ReadonlyArray<V>): Array<V> =>
 /**
  * The parapet lines along both sides of mouth link `link`, w/2 + PARAPET off its centreline, from its
  * deck's end to its tunnel's mouth, each one joined to its deck's parapet on its side where that
- * parapet stops (`parapets`, its deck's by segment and side as opened): as far back as the link's
- * carriageway, wider than the deck at Gragnola (5 m on a 3.4 m deck), or its tunnel's reaches over
- * the deck and opens it, on the deck's last segment or one before it. Started the link's half-width
- * back on the last segment, a join left 0.3 m of the parapet open by a 7 m tunnel 1 m past a 3.4 m
- * deck. They are walled whatever the link, its deck or its tunnel reaches, as the three are one way
- * through; the link's 2.2 m at Gragnola stands between its deck's parapets, open 1.6 m back from the
- * deck's end, and the house's walls, 0.6 m past the mouth.
+ * parapet stops (`parapets`, its deck's by segment and side as opened): at the deck's end, or as far
+ * back as a link turned off the deck's line opens it on the inside of the turn, on the deck's last
+ * segment or one before it. They are walled whatever the link, its deck or its tunnel reaches, as the
+ * three are one way through; the link's 2.2 m at Gragnola stands between its deck's end and the
+ * house's walls, 0.6 m past the mouth.
  */
 const linkLines = (
   roads: ReadonlyArray<RoadF>,

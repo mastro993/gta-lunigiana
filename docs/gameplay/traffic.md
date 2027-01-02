@@ -97,6 +97,12 @@ right of their lane, their right wheels dropped off the road's edge, where the g
 m, and they rolled over. Now cars round it at 4 m/s or more, a van at 2.5 and an Ape at 1.6, rolling
 10° at most; `aim.test.ts` drives five models through both bends.
 
+By a bridge a driver keeps as near the middle as on it, from 6 m before the railings to 6 m past them
+(`KEEP` in `src/sim/drive-line.ts`), then moves over 0.2 m a metre (`EASE`) to a wider road's lane.
+Aiming ahead, it moved over while still on the bridge, and scraped along the last metres of the
+railing once the map's walls stood there (issue #488). `aim.test.ts` drives one such bridge both
+ways.
+
 ## Route choice
 
 At each node the car picks a random legal edge. Oneways are driven a → b only. It avoids dead-end

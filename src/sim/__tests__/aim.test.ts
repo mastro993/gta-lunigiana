@@ -123,6 +123,18 @@ test("traffic: a van still moving over after a sidestep keeps off the house besi
   assert.ok(hardest < 3, `it met the house at ${hardest.toFixed(1)} m/s`)
 })
 
+// Regression (issue #488): drivers moved over to the wider road's lane before the bridge's end, into the last metres of its railing.
+test("traffic: off a narrow bridge onto a wider road, and off a wide road onto a narrow bridge, a driver touches no railing", () => {
+  const off = stepAt(-10055, -7934.5, 3.1)
+  assert.ok(roadOf(off.edge).bridge === true && roadOf(off.edge).w < roadOf(straightOn(off).edge).w)
+  for (const step of [off, wellBefore({ edge: off.edge, forward: !off.forward }, 20)])
+    for (const model of ["panda", "van"] as const) {
+      const { hardest, gone } = drive(step, model, 5)
+      assert.equal(hardest, 0, `the ${model} met a railing`)
+      assert.ok(gone > 20, `the ${model} went ${gone.toFixed(1)} m`)
+    }
+})
+
 /** Via Cesare Battisti's right-hand bend, travelled north: past the road's right edge the ground falls 0.5–1.2 m, and no wall stands there. */
 const BANK = stepAt(-551, 610, 2.1)
 

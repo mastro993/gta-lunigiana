@@ -2,6 +2,7 @@
 // along every drivable bridge's parapets and every mouth link's, a car on the deck or the link meets
 // a wall wherever no road on its level reaches the parapet, and a car on any road meets no parapet
 // in its carriageway.
+import { depthIn } from "../../sim/map/__tests__/carriageway-depth.ts"
 import { isDrivable, ONE_LEVEL } from "../../sim/map/kinds.ts"
 import { mouthLinks } from "../mouth-links.ts"
 import { segIndex } from "../spatial-index.ts"
@@ -29,7 +30,7 @@ const PARAPET = 0.25
 const STEP = 0.25
 /** A wall this near a point of the parapet line stands on it, m: the walls lie on 0.1 m, and a deck's line on 0.1 m tilts a short segment's parapet a little. */
 const ON = 0.3
-/** A carriageway reaches a point within this margin of it, m: the build opens a parapet at its samples, this far apart and rounded. */
+/** A carriageway, as drawn (`depthIn`), reaches a point within this margin of it, m: the build opens a parapet at its samples, this far apart and rounded. */
 const MARGIN = 0.5
 /** And a surface is on a deck's level within this margin of ONE_LEVEL, m: the profiles are stored to 0.1 m. */
 const LEVEL_MARGIN = 0.15
@@ -45,8 +46,7 @@ const LEVEL_MARGIN = 0.15
  *   level within ONE_LEVEL of that road's surface where the wall stands (its point nearest): a
  *   junction on the deck closed, or a road under it walled off (a path is for people on foot, whom
  *   no drive wall stops), but a deck's mouth link and its tunnel, whose join to the deck's parapet
- *   is walled whatever they reach (a 7 m tunnel starting 1 m past a 3.4 m deck's end reaches 1.9 m
- *   back along its sides);
+ *   is walled whatever they reach;
  * - a wall with no level, which stops any car, over a drivable road passing under or over the deck.
  * One line per bridge, at its first failure; empty when every parapet holds where it should and only
  * there.
@@ -68,7 +68,7 @@ export const parapetFaults = (
         road.pts[2 * k + 1]!,
         road.pts[2 * k + 2]!,
         road.pts[2 * k + 3]!,
-        road.w / 2 + MARGIN,
+        (road.w / 2) * Math.sqrt(5) + MARGIN,
         { road, index, k },
       )
   const near = segIndex<number>()
@@ -109,15 +109,13 @@ export const parapetFaults = (
           // is on the deck's level, and those that reach well inside it, with their surface there.
           let reached = false
           const inside: Array<{ readonly id: number; readonly index: number }> = []
-          ways.within(x, y, ({ data: { road, index, k: j } }, d2) => {
+          ways.within(x, y, ({ data: { road, index, k: j } }) => {
             if ((road === r && (j === k || into !== undefined)) || into?.has(index) === true) return
+            const depth = depthIn(road, j, x, y)
+            if (depth <= -MARGIN) return
             const z = level(index, x, y)
             if (Math.abs(z - top) < ONE_LEVEL + LEVEL_MARGIN) reached = true
-            if (
-              Math.sqrt(d2) < road.w / 2 - MARGIN &&
-              isDrivable(road.cls) &&
-              joined?.has(index) !== true
-            )
+            if (depth > MARGIN && isDrivable(road.cls) && joined?.has(index) !== true)
               inside.push({ id: road.id, index })
           })
           let closed = false,
