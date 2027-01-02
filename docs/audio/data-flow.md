@@ -13,6 +13,7 @@ Perceive, Animals, Startle ──Cry───┤
 AdvanceWeather ────────Lightning───┤
 Explode ───────────────Explosion───┤
 TrainAI ─────────────────Whistle───┤
+Shoot ──────────────────────Shot───┤
 components, Time, GameClock,       │
 LevelCrossings, Weather, Rivers,   │
 Input (horn, lowHorn) ─────────────┴─► audio schedule (Lunigiana/Hear) ──Heard──► director
@@ -24,10 +25,10 @@ Input (horn, lowHorn) ─────────────┴─► audio sch
 
 ### Simulation events
 
-1. **Simulation events** (`src/sim/schema.ts`). Nine events carry moments the audio reads (two more
+1. **Simulation events** (`src/sim/schema.ts`). Ten events carry moments the audio reads (one more
    it does not: `DoorsOpen`, which only the sim reads, for the passengers stepping off a train,
-   [gameplay.md](../gameplay/trains-passengers.md#getting-off), and `Shot`, which only the render
-   does); only `Impact`, `Honk` and `Whistle` of the nine leave a trace in the world's state: the
+   [gameplay.md](../gameplay/trains-passengers.md#getting-off)); only `Impact`, `Honk` and
+   `Whistle` of the ten leave a trace in the world's state: the
    damage an impact does (`CrashDamage`, [gameplay.md](../gameplay/damage.md#damage)), and the moods
    both set in the people and animals around (`Perceive`, `Startle`, `Animals`,
    [gameplay.md](../gameplay/people.md#reactions)):
@@ -88,6 +89,9 @@ Input (horn, lowHorn) ─────────────┴─► audio sch
      its nose: once, 30 m before it enters a tunnel 200 m long or more, or, `urgent`, while it is
      held by something on the track: on taking the hold and every 2 s after, however often it is
      held again, so no two alarms (1.6 s each) overlap ([gameplay.md](../gameplay/trains.md)).
+   - `Shot` (`gun`, `shooter`, `x`, `y`, `z`, `rays`, `step`): `Shoot` emits it for each pull of
+     the trigger that fired, from the muzzle, in a game with guns only
+     ([A shot](../gameplay/guns.md#a-shot)). The audio ignores `rays` and `step`.
    - The `horn` (H) and `lowHorn` (N) bindings are read only by the audio schedule.
 
    Events are not saved: snapshots hold components and resources only. `CrashDamage`, `Perceive` and
@@ -145,13 +149,13 @@ Input (horn, lowHorn) ─────────────┴─► audio sch
      (`crossingAt` at the `Time` step: from the warning until the arms are down);
    - `fires` (`src/audio/wildfires.ts`): the burning cells of the wildfires, gathered by the 16 m patch they
      burn on, each patch its middle, the ground there and how many of its cells burn;
-   - `happenings`: the `MeleeSound`, `Impact`, `Honk`, `AirBrake`, `Cry`, `Lightning`, `Explosion`
-     and `Whistle` events since its last run, in that order (`Skid` is folded into `vehicles`). A
+   - `happenings`: the `MeleeSound`, `Impact`, `Honk`, `AirBrake`, `Cry`, `Lightning`, `Explosion`,
+     `Whistle` and `Shot` events since its last run, in that order (`Skid` is folded into `vehicles`). A
      punch carries its `contact` (the event's `kind`), `heavy` and the point (`x`, `y`, `z`); a vent
      its bus and where it stands (`car`, `x`, `y`). A flash carries `x`, `y`, `bolt`, `power` and `seed`; an
      explosion its wreck and the point it blew up at (`car`, `x`, `y`, `z`); a whistle its train,
      where it sounded and the rail head under the train's cab car (`z`: the ground knows no rail
-     decks), and `urgent`. Each impact
+     decks), and `urgent`; a shot its gun, its shooter and its muzzle. Each impact
      carries the `body` of the vehicle `car` (and `otherBody` of `other`, for a `car` hit): its
      model, and the zone of its L × W box the contact point lies on, by the face it is nearest in
      proportion (front when along/L exceeds |across|/W, rear when −along/L does, else the side: a
@@ -202,12 +206,13 @@ Input (horn, lowHorn) ─────────────┴─► audio sch
    - lets its vehicle (`vehicles.ts`, with what a crash leaves sounding, `stricken.ts`), train and
      crossing (`rail.ts`), people (`people.ts`: steps, cries, punches and the player's insults),
      combat (`combat.ts`: the words of a fight), talk (`talk.ts`: conversations), animal
-     (`animals.ts`), world (`world.ts`) and thunder (`thunder.ts`) parts place their sounds through
+     (`animals.ts`), world (`world.ts`), thunder (`thunder.ts`) and gun (`gunfire.ts`) parts place their sounds through
      the acoustic chain (`hearing.ts`), by the way each takes to the ears (`ways.ts`,
      [Tunnels](propagation.md#tunnels)). Combat and insult lines share one speaking turn
      (`captioned-speech.ts`, [Conversations and cries](weather-voices.md#conversations-and-cries));
-   - plays one-shots at once (with their echoes; the direct sound of a crash at most 8 dB over
-     gain 1, of an explosion 10, of a thunder or a train's honk 2, `MOST_DB`), and keeps the
+   - plays one-shots at once (with their echoes, `one-shot.ts`; the direct sound of a gunshot at
+     most 4 dB over gain 1, of a crash 8, of an explosion 10, of a thunder or a train's honk 2,
+     `MOST_DB`), and keeps the
      loudest offered continuous voices of each kind up to its cap (`frame.ts`), the own horn,
      the siren, a train cab's horn and a curve's squeal at most 2 dB over gain 1, the squeal's
      own fade counted (`MOST_DB` too);
@@ -290,7 +295,7 @@ The events are transient, and the audio host never writes the world.
 ### The speaker
 
 The live voices by key, the one-shots playing or waiting for their samples, the sound worker, and
-the kinds muted after a failure. The crash, explosion, thunder, speech and animal-call shots keep
+the kinds muted after a failure. The gunshot's takes, decoded when the speaker starts ([Gunshots](host.md#gunshots)). The crash, explosion, thunder, speech and animal-call shots keep
 each render per params object (a `WeakMap`), so an echo replays its sound.
 
 ### Static data
@@ -339,7 +344,8 @@ synths (variants, jitter, a fire's crackle, a texture's segments, a backfire) is
 `?seed=N` replays the world, not the birds. The owls draw after the farm dogs and only at night,
 so a day's draws come in the order they always did. A worn engine's misfires are the sim's
 (`misfires` in `src/sim/damage.ts`, drawn per vehicle from its entity id), so they replay with the
-world. The crash, explosion, speech and animal-call renderers take their random source as a
+world. The director draws each gunshot's take, pitch and level (`makeGunshots`, never the same take
+twice running). The crash, explosion, speech and animal-call renderers take their random source as a
 parameter (the game passes `Math.random`), so their tests seed it and every render is
 reproducible; a thunder's channel is drawn from its flash's `seed`, so one flash always thunders
 alike.

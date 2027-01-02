@@ -1,6 +1,6 @@
 import type { Shots, Voices } from "../types.ts"
 /**
- * Every vehicle and train sound kind and its synth: the speaker's `Voices` and `Shots` tables spread
+ * Every vehicle and train sound kind and its synth: the speaker's `Voices` and `Shots` tables (tables.ts) spread
  * these in beside the world's, so a vehicle kind without a synth fails to compile.
  *
  * @module audio/synth/vehicles

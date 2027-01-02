@@ -45,6 +45,11 @@
 - **One edge.** Only the worst edge on the path counts, capped at 15 dB: two rows of houses are no
   quieter than one. Trees cost foliage loss but do not diffract.
 - **Echoes inherit the direct path's occlusion**, and only rock faces echo.
+- **A gunshot is its dry take.** Distance, the ground, the air and the rock shape it; there is no
+  separate supersonic crack for a rifle or a machine gun, and no close-up against far recording.
+- **A long burst's echoes thin out.** At most 32 one-shots play or wait at once, and a far face's
+  echo waits seconds: a Motosega held down for long, at its 800 rounds a minute, drops its newest
+  echoes, and other quiet one-shots with them.
 - **The woods play dry.** A forest's tail reaches 10–16 dB under the direct sound 100 m away
   (Huisman and Attenborough 1991), so a bark, a bell or a crash heard across the woods should
   carry a faint tail, but only streets and tunnels send to the reverb.
@@ -216,7 +221,7 @@ Where to tune:
 
 | Where | What |
 |---|---|
-| `src/audio/director/levels.ts` | every source level and size (the owl's `OWL`, thunder's, a train's power pack's in `ENGINE` and its wheels' `ROLLING`, the player's own train from its cab, `OWN_TRAIN_DB`), the beds (`BEDS`, `GALE_DB`, the roof's `ROOF_DB`), the loudest water (`ROAR_DB`), heights and the animals' `MOUTH`, how much softer a woman's or a child's speech is (`SOFTER`), caps and hysteresis, the gain caps (`MOST_DB`: the crash's, the explosion's, thunder's and a train's honk's, and the held horn's, siren's, train cab's horn's and a train's curves' squeal's), the bell towers, delay, the reverb send (and the snow's share of it), what keeps the weather off in a tunnel and under a deck (`SHELTER`), the echo floor and which one-shots echo |
+| `src/audio/director/levels.ts` | every source level and size (the owl's `OWL`, thunder's, a train's power pack's in `ENGINE` and its wheels' `ROLLING`, the player's own train from its cab, `OWN_TRAIN_DB`), the beds (`BEDS`, `GALE_DB`, the roof's `ROOF_DB`), the loudest water (`ROAR_DB`), heights and the animals' `MOUTH`, how much softer a woman's or a child's speech is (`SOFTER`), caps and hysteresis, the guns' `GUNSHOT`, the gain caps (`MOST_DB`: the gunshot's, the crash's, the explosion's, thunder's and a train's honk's, and the held horn's, siren's, train cab's horn's and a train's curves' squeal's), the bell towers, delay, the reverb send (and the snow's share of it), what keeps the weather off in a tunnel and under a deck (`SHELTER`), the echo floor and which one-shots echo |
 | `src/audio/acoustics.ts` | `AMBIENT_DB`, `NIGHT_DB`, `CABIN` (a train's cab too), the snow's loss (`snowLoss`), the mix rule (`L_REF`, `K`, `FULL_SCALE`), the air's humidity (`HUMIDITY`) and the diffraction table |
 | `src/audio/index.ts` | when a still vehicle is heard (`STILL`), when its wheels are off the ground (`AIRBORNE`) |
 | `src/sim/zones.ts` | the zone a hit lands on, and of each face that strikes the ground (shared with the crash debris' glass) |

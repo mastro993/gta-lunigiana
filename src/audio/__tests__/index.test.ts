@@ -40,6 +40,7 @@ import {
   Route,
   SetClock,
   setup,
+  Shot,
   Skid,
   SkyView,
   update,
@@ -701,4 +702,17 @@ test("hear: on foot under the SR445's viaduct, the player, a passer-by and a cat
   assert.ok(runtime.tick(footing(DECK_Z, Animal)).ok)
   hear()
   assert.deepEqual(levels(frames[1]!), ["deck", "deck", "road", "deck", "deck"], "on the deck")
+})
+
+test("hear: each shot since the last frame, once, from its muzzle", () => {
+  const { runtime, hear, run, frames } = listen([], door(ON_BATTISTI))
+  hear()
+  const shot = { gun: "basco92", shooter: 7, x: 100, y: 200, z: 300, rays: [], step: 0 } as const
+  runtime.send(Shot, shot)
+  run(1)
+  hear()
+  assert.deepEqual(
+    frames.slice(1).map((f) => f.happenings.filter((h) => h.kind === "shot")),
+    [[{ kind: "shot", gun: "basco92", shooter: 7, x: 100, y: 200, z: 300 }], []],
+  )
 })

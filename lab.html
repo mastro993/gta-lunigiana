@@ -112,8 +112,9 @@
     <h1>Audio lab</h1>
     <p>
       Every synth through the game's emitter and mixer, at the director's levels and losses over
-      open, flat ground (water levels are display defaults). Thunder is heard from its own distance,
-      at once. The first press starts the audio.
+      flat ground with nothing in the way, in the place you pick: its street reverb, the rock faces
+      that echo the loud ones, a tunnel's bore (water levels are display defaults). Thunder is heard
+      from its own distance, at once. The first press starts the audio.
     </p>
     <fieldset id="where">
       <legend>Listener</legend>
@@ -135,10 +136,14 @@
         ><span></span
       ></label>
       <label
-        >street <input id="street" type="range" min="0" max="1" step="0.01" value="0" /><output
-          >open … walled</output
-        ></label
-      >
+        >place
+        <select id="place">
+          <option value="open">open</option>
+          <option value="street">street</option>
+          <option value="valley">valley</option>
+          <option value="tunnel">tunnel</option></select
+        ><span></span
+      ></label>
       <label
         >master <meter id="meter" min="-60" max="0" low="-20" high="-6" value="-60"></meter
         ><output id="meter-shown">off</output></label

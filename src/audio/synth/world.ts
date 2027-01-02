@@ -2,7 +2,7 @@
  * The synths for everything in the valley that is not a vehicle: people (footsteps, speech,
  * voices), animals (cows, pigs, cats, dogs), nature (wind, crickets, cicadas, birds, farm dogs,
  * bells), water, the level crossings' bells, and the weather (rain, its drumming on the roof of the car the listener sits in,
- * thunder). The speaker merges these tables with the vehicles' into its `Voices` and `Shots`.
+ * thunder). `tables.ts` merges these with the vehicles' into the speaker's `Voices` and `Shots`.
  *
  * @module audio/synth/world
  */

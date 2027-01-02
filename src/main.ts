@@ -26,9 +26,7 @@ import { BasicShadowMap, Scene, Vector3, WebGLRenderer } from "three"
 import { makeDirector } from "./audio/director/index.ts"
 import { Audio, audio, DrawnView } from "./audio/index.ts"
 import { makeSpeaker } from "./audio/speaker.ts"
-import { VEHICLE_SHOTS, VEHICLE_VOICES } from "./audio/synth/vehicles.ts"
-import { WORLD_SHOTS, WORLD_VOICES } from "./audio/synth/world.ts"
-import type { Shots, Voices } from "./audio/types.ts"
+import { shotsWith, VOICES } from "./audio/synth/tables.ts"
 import { handedOver } from "./handover.ts"
 import { makeCombatCaptions } from "./hud/combat-captions.ts"
 import { makePadMenus, menuBindings, padHost, padInPlay } from "./hud/gamepad.ts"
@@ -230,13 +228,10 @@ const cut = new SeeThrough(
   () => skyHost.season,
   () => world.down,
 )
+// The recorded gunshots, in a game with guns only: the production build holds none of their files.
+const gunTakes = GUNPLAY ? (await import("./audio/samples/takes.ts")).GUN_TAKES : {}
 // The speaker starts its AudioContext on the first key, click or tap from here on: pressed while loading, or the one that dismisses the title card.
-const speaker = makeSpeaker(
-  window,
-  // The world's first: the water is heard sooner than a wall scraped, and the voices prepare in this order.
-  { ...WORLD_VOICES, ...VEHICLE_VOICES } satisfies Voices,
-  { ...VEHICLE_SHOTS, ...WORLD_SHOTS } satisfies Shots,
-)
+const speaker = makeSpeaker(window, VOICES, shotsWith(gunTakes))
 // Read localStorage on demand: access itself can throw where storage is blocked.
 const storage = {
   getItem: (key: string) => localStorage.getItem(key),

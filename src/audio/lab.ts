@@ -3,7 +3,9 @@
  * every synth on a button with its params on controls, played through the real emitter and
  * mixer from a distance and a side of the screen you pick, beside the level, gain, pan, lowpass
  * and reverb send the director gives it there: its calibration (director/levels.ts) through its
- * acoustic chain (director/hearing.ts), over open, flat ground with nothing in the way. "Render
+ * acoustic chain (director/hearing.ts), over flat ground with nothing in the way, in the place you
+ * pick (`PLACES`: its street, its rock faces, a tunnel's bore). One-shots play through the game's
+ * speaker with its echoes (director/one-shot.ts); a gun also fires a held burst at its rate. "Render
  * all" renders every voice and shot offline at a few representative params (lab-rows.ts: the
  * crashes over a matrix of bodies, targets and speeds, the scrape along every material, each engine
  * at its redline under full load, where its trim is calibrated, and worn by damage, one misfiring,
@@ -33,9 +35,9 @@ import { CLEAR, hear, type Hearing } from "./director/hearing.ts"
 import {
   BEDS,
   ENGINE,
+  GUNSHOT,
   type Level,
   LEVELS,
-  MOST_DB,
   OWL,
   OWN_ENGINE_DB,
   rainDb,
@@ -45,21 +47,26 @@ import {
   WATER_R_MIN,
   windDb,
 } from "./director/levels.ts"
+import { capped, playOneShot } from "./director/one-shot.ts"
 import { type Emitter, makeEmitter } from "./emitter.ts"
 import {
   type Form,
   HELD,
   type HeldForm,
   OPTIONS,
+  type PlaceName,
+  PLACES,
   PLAYED,
   RANGES,
+  RATES,
   soundOf,
   UNIT_RANGE,
   voiceOf,
 } from "./lab-forms.ts"
-import { type Row, SHOTS, type Sound, VOICES } from "./lab-render.ts"
+import { type Row, SHOTS, type Sound } from "./lab-render.ts"
 import { renderRows } from "./lab-rows.ts"
-import { makeMixer, type Mixer } from "./mixer.ts"
+import { makeMixer, type Mixer, SILENCE_DB } from "./mixer.ts"
+import { makeSpeaker } from "./speaker.ts"
 import { animalQuiet } from "./synth/animals.ts"
 import { breakQuiet } from "./synth/breaks.ts"
 import { cicadasQuiet } from "./synth/cicadas.ts"
@@ -68,6 +75,7 @@ import { engineQuiet } from "./synth/engine.ts"
 import { clunkQuiet } from "./synth/impacts.ts"
 import { brakesQuiet, curveSquealQuiet, railsQuiet } from "./synth/rail.ts"
 import { rainQuiet } from "./synth/rain.ts"
+import { VOICES } from "./synth/tables.ts"
 import { IN_CLOUD, thunderQuiet } from "./synth/thunder.ts"
 import type {
   CabinModel,
@@ -75,7 +83,6 @@ import type {
   EngineModel,
   Kit,
   OneShot,
-  Shot,
   TrainTone,
   Voice,
   VoiceFactory,
@@ -169,16 +176,18 @@ const sourceOf = (sound: Sound, r: number): Calibration =>
                                 ? { ...LEVELS.brakes, quiet: brakesQuiet(sound) }
                                 : sound.kind === "curveSqueal"
                                   ? { ...LEVELS.curveSqueal, quiet: curveSquealQuiet(sound) }
-                                  : sound.kind === "bird" && sound.species === "owl"
-                                    ? OWL
-                                    : LEVELS[sound.kind]
+                                  : sound.kind === "gunshot"
+                                    ? GUNSHOT[sound.gun]
+                                    : sound.kind === "bird" && sound.species === "owl"
+                                      ? OWL
+                                      : LEVELS[sound.kind]
 
-/** The listener's side of the page's controls: the source `r` m away towards `side` (−1 screen-left … 1 screen-right), their cabin and street. */
+/** The listener's side of the page's controls: the source `r` m away towards `side` (−1 screen-left … 1 screen-right), their cabin and place. */
 interface Where {
   readonly r: number
   readonly side: number
   readonly cabin: Cabin | undefined
-  readonly street: number
+  readonly place: PlaceName
 }
 
 /** Still ears over open, flat ground in air at 15 °C; sources stand at the same height, so `r` is the distance. */
@@ -218,18 +227,14 @@ const heard = (
     quiet: source.quiet,
     between: CLEAR,
     ambient: AMBIENT_DB,
-    street: where.street,
+    street: PLACES[where.place].street,
     cabin: own ? undefined : where.cabin,
   })
-  // A one-shot's direct sound or a held voice under its cap, as the director plays it; thunder's air is in its render, so only
-  // the cabin closes it.
-  const gain = Math.min(
-    hearing.placement.gain * dbToGain(source.under ?? 0),
-    dbToGain(MOST[sound.kind] ?? Infinity),
-  )
+  // Uncapped: the echoes keep the way's own level, and `capped` holds the direct sound down as the director does. Thunder's air
+  // is in its render, so only the cabin closes it.
   const placement = {
     ...hearing.placement,
-    gain,
+    gain: hearing.placement.gain * dbToGain(source.under ?? 0),
     cutoff: thunder === undefined ? hearing.placement.cutoff : (where.cabin?.cutoff ?? 20000),
     wet: source.wet ?? hearing.placement.wet,
   }
@@ -238,9 +243,6 @@ const heard = (
     source,
   }
 }
-
-/** Each kind's cap, if it has one. */
-const MOST: Partial<Record<Sound["kind"], number>> = MOST_DB
 
 const element = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -287,28 +289,18 @@ interface Live {
   readonly ctx: AudioContext
   readonly kit: Kit
   readonly mixer: Mixer
-  readonly ready: Promise<unknown>
 }
 let live: Live | undefined
 
-/** The live context, made on the first button press (autoplay policy), with every shot preparing. */
+/** The live context the held voices play in, made on the first button press (autoplay policy). */
 const wake = (): Live => {
   if (live !== undefined) return live
   const ctx = new AudioContext(),
     kit = makeKit(ctx)
-  const ready = Promise.all(
-    Object.entries(SHOTS).flatMap(([kind, shot]) =>
-      shot.prepare === undefined
-        ? []
-        : [
-            shot
-              .prepare(ctx, kit)
-              .catch((error: unknown) => console.error(`lab: preparing ${kind} failed`, error)),
-          ],
-    ),
-  )
-  return (live = { ctx, kit, mixer: makeMixer(ctx), ready })
+  return (live = { ctx, kit, mixer: makeMixer(ctx) })
 }
+/** The one-shots play through the game's speaker, with its cap on how many sound at once; it starts on the first gesture. */
+const speaker = makeSpeaker(window, VOICES, SHOTS)
 
 /** A control per param of `defaults` in `box`; returns a reader of the current params. */
 const controls = <F extends { readonly kind: string }>(
@@ -348,7 +340,11 @@ const controls = <F extends { readonly kind: string }>(
 }
 
 /** One panel per sound kind: its controls, a hold or play button, and the readout of how it is heard. */
-const panels: Array<{ readonly read: () => Sound; readonly readout: HTMLElement }> = []
+const panels: Array<{
+  readonly read: () => Sound
+  readonly readout: HTMLElement
+  readonly box: HTMLElement
+}> = []
 /** A held kind: its emitter, and its voice with the model or the train horn's tone it was built for (they fix its graph). */
 interface Held {
   readonly read: () => Continuous
@@ -383,7 +379,7 @@ const panel = <F extends { readonly kind: string }, S extends Sound>(
     read = () => soundOf(form())
   const button = element("button", box, label)
   button.addEventListener("click", () => press(read, button))
-  panels.push({ read, readout: element("output", box) })
+  panels.push({ read, readout: element("output", box), box })
 }
 
 const where = (): Where => {
@@ -394,17 +390,60 @@ const where = (): Where => {
     r: 0.5 * 4000 ** (value("distance") / 1000),
     side: value("side"),
     cabin: cabin in CABIN ? CABIN[cabin as CabinModel] : undefined,
-    street: value("street"),
+    place: byId<HTMLSelectElement>("place").value as PlaceName,
   }
 }
 
 const describe = (sound: Sound, at: Where): string => {
   const {
-    hearing: { placement, level, delay },
+    hearing: { placement: uncapped, level, delay },
     source,
   } = heard(sound, at)
+  const placement = capped(sound.kind, uncapped)
   const gain = placement.gain > 0 ? `gain ${gainToDb(placement.gain).toFixed(1)} dB` : "inaudible"
   return `${Math.round(source.db)} dB(A)${source.wet === undefined ? " @1 m" : " here"} → ${level.toFixed(0)} dB(A) · ${gain} · pan ${placement.pan.toFixed(2)} · lowpass ${Math.round(placement.cutoff)} Hz · send ${placement.wet.toFixed(2)}${delay > 0 ? ` · delay ${Math.round(delay * 1000)} ms` : ""}`
+}
+
+/** Plays the one-shot `read` gives where the listener is, once the speaker has its shots. */
+const play = async (read: () => Sound): Promise<void> => {
+  speaker.unlock()
+  await speaker.ready()
+  const at = where(),
+    sound = read() as OneShot,
+    { hearing } = heard(sound, at),
+    { street, echoes } = PLACES[at.place]
+  // Thunder is capped before its echoes (director/thunder.ts); every other shot is capped as it plays.
+  const placement =
+    sound.kind === "thunder" ? capped(sound.kind, hearing.placement) : hearing.placement
+  playOneShot(sound, { ...hearing, placement }, 0, {
+    speaker,
+    ears: EARS,
+    street,
+    ambient: AMBIENT_DB,
+    echoes,
+  })
+}
+
+/** The gun whose burst is held, fired at its rate until released: when its next round is due, speaker time. */
+let burst: { readonly read: () => Sound; next: number } | undefined
+/** The gunshot panel's second button: holds a burst. */
+const burstButton = (): void => {
+  const { box, read } = panels.find((p) => p.read().kind === "gunshot")!
+  const button = element("button", box, "Hold burst")
+  button.addEventListener("click", () => {
+    speaker.unlock()
+    burst = burst === undefined ? { read, next: 0 } : undefined
+    button.textContent = burst === undefined ? "Hold burst" : "Release"
+  })
+}
+/** Fires the held burst's rounds as they come due. */
+const fire = (): void => {
+  if (burst === undefined) return
+  const sound = burst.read()
+  if (sound.kind !== "gunshot" || speaker.now() < burst.next) return
+  // From now after a stall or at the start, not a volley of what was missed.
+  burst.next = Math.max(burst.next, speaker.now() - 0.05) + 60 / RATES[sound.gun]
+  void play(() => sound)
 }
 
 const build = (): void => {
@@ -430,7 +469,7 @@ const build = (): void => {
         // Silent at first: the next frame's placement fades it in.
         const sound = read(),
           emitter = makeEmitter(audio.ctx, audio.mixer, {
-            ...heard(sound, where()).hearing.placement,
+            ...capped(sound.kind, heard(sound, where()).hearing.placement),
             gain: 0,
           })
         holding.set(defaults.kind, {
@@ -444,24 +483,9 @@ const build = (): void => {
     )
   }
   for (const defaults of Object.values(PLAYED)) {
-    panel(byId("played"), defaults as Form, soundOf, "Play", (read) => {
-      const audio = wake()
-      // The first press waits for the shots' renders.
-      void audio.ready.then(() => {
-        const { ctx, kit, mixer } = audio,
-          sound = read(),
-          { hearing } = heard(sound, where())
-        const emitter = makeEmitter(ctx, mixer, hearing.placement)
-        emitter.free(
-          (SHOTS[sound.kind] as Shot<OneShot>).play(
-            { ctx, out: emitter.input, kit },
-            sound,
-            ctx.currentTime + hearing.delay,
-          ) + 0.1,
-        )
-      })
-    })
+    panel(byId("played"), defaults as Form, soundOf, "Play", (read) => void play(read))
   }
+  burstButton()
   const render = byId<HTMLButtonElement>("render")
   render.addEventListener("click", () => {
     render.disabled = true
@@ -476,6 +500,9 @@ const frame = (): void => {
   const at = where()
   byId("distance-shown").textContent = `${at.r < 10 ? at.r.toFixed(1) : Math.round(at.r)} m`
   for (const { read, readout } of panels) readout.textContent = describe(read(), at)
+  const { bore } = PLACES[at.place]
+  speaker.bore(bore)
+  fire()
   if (live !== undefined) {
     const now = live.ctx.currentTime
     for (const held of holding.values()) {
@@ -485,10 +512,14 @@ const frame = (): void => {
         held.voice = voiceIn(live, held.emitter, sound)
         held.built = builtFor(sound)
       }
-      held.emitter.place(heard(sound, at).hearing.placement, now)
+      held.emitter.place(capped(sound.kind, heard(sound, at).hearing.placement), now)
       held.voice.update(sound, now)
     }
-    const level = live.mixer.level()
+    live.mixer.bore(bore, now)
+  }
+  // The louder of the held voices' mix and the speaker's.
+  const level = Math.max(live?.mixer.level() ?? SILENCE_DB, speaker.level())
+  if (live !== undefined || speaker.context() !== undefined) {
     byId<HTMLMeterElement>("meter").value = level
     byId("meter-shown").textContent = `${level.toFixed(1)} dBFS`
   }

@@ -1,6 +1,7 @@
 # Audio
 
-Every sound in the game is synthesised at run time with Web Audio; there are no sample files.
+Every sound in the game is synthesised at run time with Web Audio, but the gunshots, which are
+short sample files generated with ElevenLabs ([Audio sources](audio/sources.md#gunshots)).
 Vehicles, trains and the level crossings' bells, people (their steps, their punches, and their
 chatter, cries and fight talk in Italian-sounding speech), animals, the wind, the rain, thunder,
 crickets, cicadas, songbirds and owls, farm dogs, church bells and running water all make sound, and
@@ -11,8 +12,8 @@ the player hear only what is near. The valley sounds as the game's clock and wea
 night, roaring in a downpour, hushed under snow.
 
 Audio is host code beside render and the HUD (`src/audio`). The simulation never imports it; the
-audio reads nine of its events (`Impact`, `Skid`, `Honk`, `AirBrake`, `Cry`, `Lightning`,
-`Explosion`, `MeleeSound`, `Whistle`), its components, the level crossings' cycle, the game clock,
+audio reads ten of its events (`Impact`, `Skid`, `Honk`, `AirBrake`, `Cry`, `Lightning`,
+`Explosion`, `MeleeSound`, `Whistle`, `Shot`), its components, the level crossings' cycle, the game clock,
 the weather and what the rivers carry. No sound has a gameplay effect.
 
 ## Topics

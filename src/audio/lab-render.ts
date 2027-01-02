@@ -6,16 +6,14 @@
  * @module audio/lab-render
  */
 import { measure } from "./measure.ts"
+import { GUN_TAKES } from "./samples/takes.ts"
 import { engineSpec } from "./synth/engine.ts"
+import { shotsWith, VOICES } from "./synth/tables.ts"
 import { LONGEST } from "./synth/thunder.ts"
-import { VEHICLE_SHOTS, VEHICLE_VOICES } from "./synth/vehicles.ts"
-import { WORLD_SHOTS, WORLD_VOICES } from "./synth/world.ts"
-import type { Continuous, Kit, OneShot, Shot, Shots, VoiceFactory, Voices } from "./types.ts"
+import type { Continuous, Kit, OneShot, Shot, VoiceFactory } from "./types.ts"
 
-/** Every continuous kind's voice. */
-export const VOICES = { ...VEHICLE_VOICES, ...WORLD_VOICES } satisfies Voices
 /** Every one-shot kind's shot. */
-export const SHOTS = { ...VEHICLE_SHOTS, ...WORLD_SHOTS } satisfies Shots
+export const SHOTS = shotsWith(GUN_TAKES)
 
 /** Any sound the page plays. */
 export type Sound = Continuous | OneShot

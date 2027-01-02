@@ -183,7 +183,7 @@ What is left is the walk to the few towers no edge rules out, and over the walls
 ### Echoes
 
 Loud impulsive one-shots answer off rock faces (`echoesAt` in `places.ts`): crashes from 6 m/s,
-explosions, honks and trains' honks, bells, yells, screams, barks, moos, squeals and thunder (its
+gunshots, explosions, honks and trains' honks, bells, yells, screams, barks, moos, squeals and thunder (its
 echoes worked out from its capped direct sound, and stopped with it). The search runs along 16
 directions from 40 to 400 m in 8 m steps and takes the first face the listener can see (rising above
 every sight line before it) that climbs at least 50°, the slope the terrain paints as bare rock, and
@@ -194,7 +194,7 @@ strongest first and at least 45° apart:
 
 - delay 2d/c after the direct sound;
 - loss 20·log10(2d) + the air's absorption at 1 kHz at the ears' temperature (0.0041 dB/m at
-  15 °C, 0.0074 at 30 °C; added in `frame.ts`, so `echoesAt` keeps none) + 10 dB off the rock;
+  15 °C, 0.0074 at 30 °C; added in `one-shot.ts`, so `echoesAt` keeps none) + 10 dB off the rock;
   always at least 10 dB under the direct sound (natural cliffs return 10–20 dB under it), which is
   what a distant source's echo gets;
 - times the open share around the ears, 1 − street: facades hide the faces, so a narrow street

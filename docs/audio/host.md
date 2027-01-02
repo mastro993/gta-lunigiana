@@ -72,6 +72,18 @@ the key, all of them only some 28–44 s after it.
 A non-finite placement or delay is never sent (it would mute its kind for the session); a synth that
 throws mutes only its own kind.
 
+## Gunshots
+
+A gunshot is the one sound that is not synthesised: four dry takes a gun, 0.22–1.3 s, in
+`src/audio/samples/` ([Audio sources](sources.md#gunshots)), which `synth/gunshot.ts` plays. The
+speaker fetches and decodes them when it starts, as every shot's `prepare`; a shot before they are
+there is silent, as a late one would be worse than none. Only a game with guns has them: `main.ts`
+imports their URLs (`samples/takes.ts`) in dev builds alone, so the production build holds none of
+the files and downloads none. Distance, travel, echoes and reverb are the director's and the
+mixer's, as for every one-shot: there are no near and far takes. In headless Chrome (2027-01-02)
+`decodeAudioData` gave each file its WAV's length, 0.22, 0.75 and 1.3 s at 48 kHz, with no silence
+before the shot (first sample over −26 dBFS within 1 ms).
+
 ## The sound worker
 
 One-shots that are new every time are dear to render, and rendered on the main thread they stop the
@@ -135,10 +147,17 @@ emitter and mixer:
 ### Listener
 
 The distance (a logarithmic slider, 0.5 m to 2 km), the side of the screen, a cabin (none or a
-model, the ATR 220's cab too), how enclosed the street is (it sets the reverb send), and the master
-level meter.
+model, the ATR 220's cab too), the place, and the master level meter. A place (`PLACES`,
+`lab-forms.ts`) is what the map gives the director there: `open`; `street`, Gragnola's walled centre
+(enclosed 1, so a reverb and no echoes); `valley`, the two rock faces in sight from Monzone station,
+160 and 240 m off; `tunnel`, a bore, with its own reverb. The loud one-shots echo in them through
+the director's own `playOneShot` (`director/one-shot.ts`).
 
 ### One panel per kind
+
+The gunshot's panel picks its gun, Play fires one shot and Hold burst fires it at its rate (the
+Basco 92 300 rounds a minute, the Schietti 12 120, the Motosega 42 800) until released, each round
+drawn as the game draws one. The one-shots play through the game's speaker, with its cap of 32.
 
 Each continuous kind has Hold / Release and each one-shot Play, with a control for every param
 (sliders, menus, checkboxes): the engine's `model` (the vehicles' and the ATR 220's), `rpm`
@@ -159,13 +178,14 @@ rain's and the roof's `rate` (0–60 mm/h) and the rain's ground shares, the win
 crickets' `celsius` (−5 to 30 °C), the owl among the birds, the step's `snow`, and the thunder's
 `distance` (30 m to 15 km), `ears` (−400 to 1,000 m), `bolt` and `seed` (1–1,000). Thunder is heard
 from its own distance (the slant range to its channel for an in-cloud flash), at once, aloft, with
-only the cabin's lowpass (its air is in its render). Every one-shot's direct gain and every held
+only the cabin's lowpass (its air is in its render). A thunder is capped before its echoes, as the
+director caps it. Every one-shot's direct gain and every held
 voice's is shown and played under its `MOST_DB` cap, as the game plays it. The first press starts the audio.
 
 ### Render all
 
 **Render all** (also `window.lab.renderAll()`, which returns the rows) renders every voice and
-shot offline at 48 kHz at a few representative params (197 renders: 109 voices and 88 shots, each
+shot offline at 48 kHz at a few representative params (214 renders: 114 voices and 100 shots, each
 shot given 22 s, room for a 20 s thunder) and tabulates peak, RMS (dBFS), spectral centroid
 (`measure.ts`), NaNs and length. It flags silence (peak under 1e-4), clipping (over 0.95), an
 engine as new at the redline under full load peaking outside 0.42–0.6 ("off nominal": its trim
@@ -189,7 +209,7 @@ with its debris on asphalt, setts and grass, drawn anew the same way; a punch sw
 and is blocked; the scrape plays along every material at 12 m/s, along masonry at 4 and along the
 guard rail at 2.5, where it squeals. Speech is said by a man chatting, a woman replying, an elder
 greeting and a girl laughing, and yelled in fright, anger, shock and surprise by a man, a woman, an
-elder woman and a boy, a fresh line each run; the animals give a moo at 0.85 and at 1.15 of a cow's
+elder woman and a boy, a fresh line each run; every take of every gun, as recorded; the animals give a moo at 0.85 and at 1.15 of a cow's
 size, a grunt, a squeal, a yelp, a meow and a yowl, and a hiss. The weather's rows: the wind's
 squalls (strength 1, gusts 1); the crickets at 5 °C, their slowest chirp; the cicadas, a few
 (density 0.2) and the full chorus, which peaks near 0.5; the rain at 1 mm/h on open ground, 10 in
@@ -209,7 +229,7 @@ blackbird's thin "seee" (30 % of its calls) peaks at 0.25 yet is 6 dB louder ove
 "chink" series at 0.5; and a plain meow peaks at 0.126, `MEOW_QUIET` (12 dB) under its yowl.
 
 The page places every sound with the director's own facts: the levels from `levels.ts` through
-`hear` in `hearing.ts`, the source at ear height over open, flat ground with nothing in the way, in
+`hear` in `hearing.ts`, the source at ear height over flat ground with nothing in the way, in
 air at 15 °C (a thunder's render takes its own `celsius`), no Doppler, masked against the day's
 35 dB(A), and the wind and rain beds and the roof compressed at their levels at the ears as
 `world.ts` does. A train's wheels are heard as its whole 55.6 m length

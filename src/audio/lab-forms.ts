@@ -1,3 +1,4 @@
+import { GUNS } from "../sim/guns.ts"
 /**
  * The audition page's controls (lab.ts): the menus and slider ranges of the params, and each kind's
  * params as first shown, a held voice's and a one-shot's. The crash and speech panels edit flat
@@ -10,7 +11,7 @@ import { TRAIN_MODELS } from "../sim/rail/models.ts"
 import { AGES, type MeleeContact } from "../sim/schema.ts"
 import { VEHICLE_MODELS } from "../sim/vehicles.ts"
 import { ZONES } from "../sim/zones.ts"
-import { EAR_HEIGHT } from "./acoustics.ts"
+import { delayOf, EAR_HEIGHT } from "./acoustics.ts"
 import {
   CRASH,
   type CrashForm,
@@ -21,9 +22,11 @@ import {
   type SpeechForm,
   speechOf,
 } from "./lab-rows.ts"
+import type { Echo } from "./places.ts"
 import type { Situation } from "./speech/types.ts"
+import { makeGunshots } from "./synth/gunshot.ts"
 import { VALLEY_GUSTS } from "./synth/nature.ts"
-import type { Continuous, OneShot, Surface, TrainTone } from "./types.ts"
+import type { Continuous, GunSound, OneShot, Surface, TrainTone } from "./types.ts"
 
 type Crash = Extract<OneShot, { readonly kind: "crash" }>
 type WaterBody = Extract<Continuous, { readonly kind: "water" }>["body"]
@@ -44,6 +47,7 @@ export const OPTIONS: Readonly<Record<string, ReadonlyArray<string>>> = {
   "engine.model": [...VEHICLE_MODELS, ...TRAIN_MODELS],
   surface: SURFACES,
   material: MATERIALS,
+  gun: Object.keys({ basco92: 0, schietti12: 0, motosega42: 0 } satisfies Record<GunSound, 0>),
   tone: Object.keys({ high: 0, low: 0 } satisfies Record<TrainTone, 0>),
   contact: Object.keys({ swing: 0, hit: 0, block: 0 } satisfies Record<MeleeContact, 0>),
   zone: ZONES,
@@ -155,9 +159,50 @@ export const HELD = {
   readonly [K in Continuous["kind"]]: Extract<HeldForm, { readonly kind: K }>
 }
 
-/** A one-shot panel's controls: its sound's params, the crash's and speech's flattened. */
+type Gunshot = Extract<OneShot, { readonly kind: "gunshot" }>
+/** The gunshot's control: its gun; each play draws a take, a pitch and a level as the game does. */
+interface GunForm {
+  readonly kind: "gunshot"
+  readonly gun: GunSound
+}
+const gunshots = makeGunshots()
+
+/** Each gun's rounds a minute, for the held bursts: the spec's (#409), and `GUNS`' for the guns the sim has. */
+export const RATES = {
+  basco92: GUNS.basco92.rate,
+  schietti12: 120,
+  motosega42: 800,
+} as const satisfies Record<GunSound, number>
+
+/** What surrounds the ears: how enclosed, how far into a tunnel's bore, and the rock faces that answer. */
+interface Place {
+  readonly street: number
+  readonly bore: number
+  readonly echoes: ReadonlyArray<Echo>
+}
+/** A rock face `d` m off towards (dx, dy), as `echoesAt` describes it. */
+const face = (dx: number, dy: number, loss: number): Echo => {
+  const d = Math.hypot(dx, dy)
+  return { delay: delayOf(2 * d), loss, dx, dy }
+}
+/**
+ * The places the page plays in, as the game's own map reads them: the street is Gragnola's walled centre (`streetAt` 1), the
+ * valley the two faces `echoesAt` finds from Monzone station (160 and 240 m off), the tunnel a bore, which rings its own reverb
+ * and whose walls hide the faces.
+ */
+export const PLACES = {
+  open: { street: 0, bore: 0, echoes: [] },
+  street: { street: 1, bore: 0, echoes: [] },
+  valley: { street: 0, bore: 0, echoes: [face(0, 160, 60.1), face(91.8, -221.7, 63.6)] },
+  tunnel: { street: 1, bore: 1, echoes: [] },
+} as const satisfies Record<string, Place>
+/** A place's name. */
+export type PlaceName = keyof typeof PLACES
+
+/** A one-shot panel's controls: its sound's params, the crash's and speech's flattened, the gunshot's its gun. */
 export type Form =
-  | Exclude<OneShot, Crash | Speaking>
+  | Exclude<OneShot, Crash | Speaking | Gunshot>
+  | GunForm
   | CrashForm
   | SpeechForm<"talk">
   | SpeechForm<"yell">
@@ -167,10 +212,13 @@ export const soundOf = (form: Form): OneShot =>
     ? crashOf(form)
     : form.kind === "talk" || form.kind === "yell"
       ? speechOf(form)
-      : form
+      : form.kind === "gunshot"
+        ? gunshots(form.gun, Math.random)
+        : form
 
 /** Each one-shot kind's params as first shown. */
 export const PLAYED = {
+  gunshot: { kind: "gunshot", gun: "basco92" },
   crash: CRASH,
   explosion: { kind: "explosion", surface: "asphalt" },
   thud: { kind: "thud", speed: 8 },

@@ -52,6 +52,22 @@ song), Patterson and Cavallini 1996 and Patterson et al. 1997 (its chorus's leve
 years of first and last songs in the Maremma (Ecologia Balkanica 2014) and Cano-Barbacil and Cano
 Sánchez 2025 (the air and wind it sings in, Madrid).
 
+## Gunshots
+
+The twelve takes in `src/audio/samples/` are ElevenLabs sound effects (model
+`eleven_text_to_sound_v3`, made on 2027-01-02 on a paid plan), then trimmed, mixed to mono and
+levelled, and encoded as Opus in Ogg, mono, 48 kHz, 96 kbps (`ffmpeg -c:a libopus -b:a 96k`).
+Their prompts:
+
+| Takes | Prompt |
+|---|---|
+| `basco92-1` to `-4` | "Single 9mm pistol gunshot, sharp dry crack, light metallic slide clack, close-mic, outdoors, no echo" |
+| `schietti12-1` to `-4` | "Single 12-gauge shotgun blast, deep heavy boom with a wide low thump, heavy bolt clunk, close-mic, outdoors, no echo" |
+| `motosega42-1` to `-4` | "Single heavy machine gun shot, 7.62mm, hard punchy crack with a short low thud and belt rattle, close-mic, outdoors, no echo" |
+
+The muzzle blasts' peaks the levels start from are the CDC/NIOSH measurements at the shooter's ear
+(pistols 148–171 dB, shotguns 152–170, rifles 159–174, under 10 ms outdoors).
+
 ## Crashes
 
 Crash-pulse durations (Locey et al. 2012, NHTSA fleet data), restitution (Cipriani 2002),

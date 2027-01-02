@@ -89,7 +89,8 @@ stops it or the gun's range:
   vehicle.
 
 Each shot is a `Shot` event, with where its bullet ended and on what, which the render draws ([The
-guns' fire](../architecture/render-guns.md#the-guns-fire)).
+guns' fire](../architecture/render-guns.md#the-guns-fire)) and the audio plays from its muzzle
+([Gunshots](../audio/host.md#gunshots)).
 
 ## Wounds and health
 
