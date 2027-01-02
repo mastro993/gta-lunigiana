@@ -1,6 +1,6 @@
 // The walls along both sides of every road tunnel's bore (issues #265, #268): walls for the cars and
 // for anyone on foot, each at its floor's level, BORE_KERB past its carriageway, where the renderer
-// draws the bore's walls (`boreOf` in src/render/bores.ts). Before, none stood there: a car past the kerbs met the hill
+// draws the bore's walls (`boreOf` in src/render/mouths/shapes.ts). Before, none stood there: a car past the kerbs met the hill
 // over the tunnel with its body's corners, metres deep, and was stopped dead or thrown back out of
 // the mouth. The walls are the edge of the room the bores leave on their floor's level: along each
 // segment's sides, round the outside of each bend and round each joint or fork of bores, opened
@@ -28,7 +28,7 @@ import type { Levelled } from "./walls.ts"
 
 /**
  * A wall stands where the hill over it stands more than this over its floor, m: the bore's walls are
- * drawn this far under the hill (`UNDER` in src/render/bores.ts), so under a lower one they would
+ * drawn this far under the hill (`UNDER` in src/render/mouths/shapes.ts), so under a lower one they would
  * stand no higher than the floor.
  */
 export const COVER = 0.25

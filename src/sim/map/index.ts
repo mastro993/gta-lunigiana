@@ -336,7 +336,7 @@ export interface FarmEntry {
   readonly pen: boolean
 }
 
-/** A street lamp's lantern, baked by the build (src/render/sky/lamps.ts places them from the terrain): its centre (m, m a.s.l.), which way it faces and what holds it. */
+/** A street lamp's lantern, baked by the build (src/render/sky/lamp-places.ts places them from the terrain): its centre (m, m a.s.l.), which way it faces and what holds it. */
 export interface Lamp {
   readonly x: number
   readonly y: number

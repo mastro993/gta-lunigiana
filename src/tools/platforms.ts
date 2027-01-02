@@ -203,25 +203,23 @@ const depthOf = (kept: Uint8Array, cw: number, ch: number): Float64Array => {
     else depth[k] = Math.min(depth[k]!, depth[j * cw + i]! + d)
   }
   for (let j = 0; j < ch; j++)
-    for (let i = 0; i < cw; i++)
-      if (kept[j * cw + i] === 1)
-        for (const [di, dj, d] of [
-          [-1, 0, RES],
-          [0, -1, RES],
-          [-1, -1, diag],
-          [1, -1, diag],
-        ] as const)
-          relax(j * cw + i, i + di, j + dj, d)
+    for (let i = 0; i < cw; i++) {
+      const k = j * cw + i
+      if (kept[k] !== 1) continue
+      relax(k, i - 1, j, RES)
+      relax(k, i, j - 1, RES)
+      relax(k, i - 1, j - 1, diag)
+      relax(k, i + 1, j - 1, diag)
+    }
   for (let j = ch - 1; j >= 0; j--)
-    for (let i = cw - 1; i >= 0; i--)
-      if (kept[j * cw + i] === 1)
-        for (const [di, dj, d] of [
-          [1, 0, RES],
-          [0, 1, RES],
-          [1, 1, diag],
-          [-1, 1, diag],
-        ] as const)
-          relax(j * cw + i, i + di, j + dj, d)
+    for (let i = cw - 1; i >= 0; i--) {
+      const k = j * cw + i
+      if (kept[k] !== 1) continue
+      relax(k, i + 1, j, RES)
+      relax(k, i, j + 1, RES)
+      relax(k, i + 1, j + 1, diag)
+      relax(k, i - 1, j + 1, diag)
+    }
   return depth
 }
 
@@ -324,7 +322,10 @@ const piecesOf = (
       z = 0
     for (const [ax, ay, bx, by, za, zb] of bedSegs) {
       const f = segDist2(x, y, ax, ay, bx, by)
-      if (f.d2 < d2) [d2, z] = [f.d2, za + (zb - za) * f.t]
+      if (f.d2 < d2) {
+        d2 = f.d2
+        z = za + (zb - za) * f.t
+      }
     }
     return z
   }

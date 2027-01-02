@@ -251,7 +251,7 @@ export const isBored = (road: { readonly tunnel?: boolean; readonly passage?: bo
 
 /**
  * How far past its carriageway's edge a road tunnel's bore reaches, m: its kerbs, out to its walls,
- * which the renderer draws there (`boreOf` in src/render/bores.ts) and the cars meet there
+ * which the renderer draws there (`boreOf` in src/render/mouths/shapes.ts) and the cars meet there
  * (src/tools/bore-walls.ts).
  */
 export const BORE_KERB = 1

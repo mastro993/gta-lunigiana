@@ -119,9 +119,10 @@ export const polygonWidth = (rings: Rings): ((x: number, y: number) => number) =
         for (const [dx, dy] of DIRECTIONS) {
           const nx = cx + dx * step,
             ny = cy + dy * step
-          if (!pointInRing(nx, ny, outer)) continue
           const nr = toOutline(nx, ny)
-          if (nr > br + GAIN && Math.hypot(nx - x, ny - y) <= nr) [bx, by, br] = [nx, ny, nr]
+          // Inside the outline asked last: a walk of it all, and few steps come as far as it.
+          if (nr > br + GAIN && Math.hypot(nx - x, ny - y) <= nr && pointInRing(nx, ny, outer))
+            [bx, by, br] = [nx, ny, nr]
         }
         if (br === r) break
         ;[cx, cy, r] = [bx, by, br]

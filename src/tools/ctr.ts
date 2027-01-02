@@ -11,6 +11,7 @@ import { join } from "node:path"
 import { staticGrid } from "../sim/collide.ts"
 import type { Area } from "../sim/map/index.ts"
 import { type EnclosureKind, isBored } from "../sim/map/kinds.ts"
+import { inRing } from "../sim/map/outline.ts"
 import { ctrClaim, type SurveyClaim } from "./building-evidence.ts"
 import { utm32ToLatLon } from "./crs.ts"
 import {
@@ -445,8 +446,8 @@ export const fitRoads = (
         x <= x1 &&
         y >= y0 &&
         y <= y1 &&
-        pointInRing(x, y, outer!) &&
-        !holes.some((h) => pointInRing(x, y, h))
+        inRing(x, y, outer!) &&
+        !holes.some((h) => inRing(x, y, h))
       )
         hit = k
     })

@@ -265,13 +265,17 @@ const paint = (
   const fronting = new Uint8Array(block.cols * block.rows),
     open = new Set([coverIndex.get("meadow"), coverIndex.get("residential")]),
     paved = coverIndex.get("paved")!
-  for (const [q, { outer }] of map.buildings.entries())
-    if (near(boxes.buildings, q, FRONT))
+  // By index: `entries()` made a tuple a feature, and every block asks them all.
+  for (let q = 0; q < map.buildings.length; q++)
+    if (near(boxes.buildings, q, FRONT)) {
+      const { outer } = map.buildings[q]!
       cellsAlong(map.heightmap, block, [...outer, outer[0]!, outer[1]!], FRONT, (c) => {
         fronting[c] = 1
       })
-  for (const [q, r] of map.roads.entries()) {
-    const reach = r.w / 2 + FRONT
+    }
+  for (let q = 0; q < map.roads.length; q++) {
+    const r = map.roads[q]!,
+      reach = r.w / 2 + FRONT
     if (r.tunnel === true || !near(boxes.roads, q, reach)) continue
     cellsAlong(map.heightmap, block, r.pts, reach, (c) => {
       if (fronting[c] === 1 && open.has(out[c])) out[c] = paved
@@ -280,8 +284,9 @@ const paint = (
   // The headlands the fields leave along the roads and the paths on their ground.
   const meadow = coverIndex.get("meadow")!,
     rows = new Set([coverIndex.get("farmland"), coverIndex.get("vineyard")])
-  for (const [q, r] of map.roads.entries()) {
-    const reach = r.w / 2 + HEADLAND
+  for (let q = 0; q < map.roads.length; q++) {
+    const r = map.roads[q]!,
+      reach = r.w / 2 + HEADLAND
     if (r.tunnel === true || r.bridge === true || !near(boxes.roads, q, reach)) continue
     cellsAlong(map.heightmap, block, r.pts, reach, (c) => {
       if (rows.has(out[c])) out[c] = meadow
@@ -289,8 +294,9 @@ const paint = (
   }
   // The beds along the water lines, but not over a water area, whose own polygon is its bed.
   const pebble = coverIndex.get("pebble")!
-  for (const [q, w] of map.water.entries()) {
-    const reach = w.w / 2 + bankOf(w.w)
+  for (let q = 0; q < map.water.length; q++) {
+    const w = map.water[q]!,
+      reach = w.w / 2 + bankOf(w.w)
     if (reach <= w.w / 2 || !near(boxes.water, q, reach)) continue
     cellsAlong(map.heightmap, block, w.pts, reach, (c) => {
       if (!WATER_COVERS.has(out[c]!)) out[c] = pebble

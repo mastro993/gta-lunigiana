@@ -1,19 +1,19 @@
 // The map inputs, and the keys the built maps are kept under. Run: node src/tools/map-key.ts prints
 // each region's keys as JSON, which CI's caches are named by. The map inputs are every file a build
 // depends on: the raw lock (whose hashes pin data/raw), the parts' manifests (data/parts, which the
-// build reads for the sections' reach) and every source file its programs import, followed from
+// build reads for the sections' reach) and every source file whose code its programs import, followed from
 // import to import, the baked tables' into src/sim and src/render.
 //
 // A key is a hash of what those files make the build do, not of their text: of its programs' code as
 // `codeKey` gives it (bundled, tree-shaken and minified, the npm code they run included), the raw
-// lock's hashes, any file data/raw holds past it, the manifests and V8's version, whose `Math.hypot` and `sqrt` the build calls. So
-// a comment, a type, an export the build never reads or a new version of the linter leaves the maps
-// as they are: of the 69 commits up to 2026-12-29 that touched a map input, 5 change no key, and 22
-// more leave the cut's as it was and bake again alone.
+// lock's hashes, any file data/raw holds past it, what the manifests say and V8's version, whose
+// `Math.hypot` and `sqrt` the build calls. So a comment, a type, an export the build never reads or a
+// new version of the linter leaves the maps as they are, and a program is as quick to go stale as
+// what it imports: none reads the game's state or what draws it (map-key.test.ts).
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { dirname, join, relative, resolve, sep } from "node:path"
 
-import { codeKey, digest, V8 } from "./code-key.ts"
+import { codeKey, digest, UNFOLLOWED, V8 } from "./code-key.ts"
 import { BAKE_CARRIERS, PROGRAMS } from "./programs.ts"
 import { rawFiles, readLock } from "./raw-lock.ts"
 
@@ -23,9 +23,11 @@ const ROOT = join(import.meta.dirname, "../..")
 export const MAPS = ["lunigiana", "cesena", "lunigiana-l"] as const
 
 const SPECIFIER = /\b(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g
-const UNFOLLOWED = /\brequire\s*\(|\bimport\s*\(\s*(?!["'])/
+/** An import or export of types alone: Node and the bundler strip it, so it brings in no code. */
+const TYPES =
+  /\b(?:import|export)\s+type\s+(?:\{[^}]*\}|\*(?:\s+as\s+\w+)?|\w+)\s+from\s*["'][^"']+["']/g
 
-/** Every source file `entries` (under `root`) import, themselves included, `/`-separated from `root`, sorted; an error names a file the same way. */
+/** Every source file whose code `entries` (under `root`) import, themselves included, `/`-separated from `root`, sorted; an error names a file the same way. */
 export const importClosure = (entries: ReadonlyArray<string>, root = ROOT): Array<string> => {
   const seen = new Set<string>(),
     stack = entries.map((entry) => resolve(root, entry)),
@@ -39,7 +41,7 @@ export const importClosure = (entries: ReadonlyArray<string>, root = ROOT): Arra
       throw new Error(
         `${named(file)}: cannot follow ${text.slice(unfollowed.index, unfollowed.index + 40)}…`,
       )
-    for (const [, specifier] of text.matchAll(SPECIFIER)) {
+    for (const [, specifier] of text.replaceAll(TYPES, "").matchAll(SPECIFIER)) {
       const target = resolve(dirname(file), specifier!)
       if (!existsSync(target))
         throw new Error(`${named(file)} imports ${specifier}, which is not a file`)
@@ -97,7 +99,11 @@ export const mapKeys = async (
     ...rawFiles(raw).flatMap((path) =>
       Object.hasOwn(lock, path) ? [] : [path, readFileSync(join(raw, path))],
     ),
-    ...manifests(root).flatMap((path) => [path, readFileSync(join(root, path))]),
+    // What each says, as the build reads it: not its spacing, nor the line ends git gave it here.
+    ...manifests(root).flatMap((path) => [
+      path,
+      JSON.stringify(JSON.parse(readFileSync(join(root, path), "utf8"))),
+    ]),
   ]
   return Object.fromEntries(
     regions.map((region) => {

@@ -221,21 +221,21 @@ const pointBuckets = (x0: number, y0: number, cols: number, rows: number, cell: 
           }
       return false
     },
-    /** The distance from point `n`, (x, y), to the nearest other point within `r` m of it (`Infinity`: none), within the box less `r`. */
+    /** The distance from point `n`, (x, y), to the nearest other point within `r` m of it (`Infinity`: none), within the box less `r` and a bucket. */
     nearest: (x: number, y: number, r: number, n: number): number => {
-      const i0 = Math.floor((x - r - x0) / cell),
-        i1 = Math.floor((x + r - x0) / cell),
-        j0 = Math.floor((y - r - y0) / cell),
-        j1 = Math.floor((y + r - y0) / cell)
+      const ci = Math.floor((x - x0) / cell),
+        cj = Math.floor((y - y0) / cell)
       let least = Infinity
-      for (let j = j0; j <= j1; j++)
-        for (let i = i0; i <= i1; i++)
-          for (let m = head[j * cols + i]!; m >= 0; m = next[m]!) {
-            const dx = xs[m]! - x,
-              dy = ys[m]! - y,
-              d2 = dx * dx + dy * dy
-            if (m !== n && d2 <= r * r && d2 < least) least = d2
-          }
+      // The buckets a ring at a time: ring k's points lie past k - 1 buckets' width from the point.
+      for (let k = 0; (k - 1) * cell < Math.min(r, Math.sqrt(least)); k++)
+        for (let j = cj - k; j <= cj + k; j++)
+          for (let i = ci - k; i <= ci + k; i += Math.abs(j - cj) === k ? 1 : 2 * k)
+            for (let m = head[j * cols + i]!; m >= 0; m = next[m]!) {
+              const dx = xs[m]! - x,
+                dy = ys[m]! - y,
+                d2 = dx * dx + dy * dy
+              if (m !== n && d2 <= r * r && d2 < least) least = d2
+            }
       return Math.sqrt(least)
     },
   }
@@ -489,22 +489,42 @@ export const treeScatter = (
       return top
     }
     /**
+     * The pixels each ray crosses from a tree, and the crown's radius where the canopy ends in each: for
+     * a tree on each of a pixel's four square metres (trees stand on whole metres), west to east, then
+     * south to north, each ray's pixels as their places from the tree's own.
+     */
+    const rays = [0, 1, 2, 3].map((metre) => {
+      const x = ex0 + (metre & 1),
+        y = ey0 + (metre >> 1)
+      return RAYS.map(([ux, uy]) => {
+        const met: Array<{ readonly at: number; readonly edge: number }> = []
+        for (let d = RAY_STEP; d <= CROWN_RADII.most; d += RAY_STEP) {
+          const at = pixel(x + d * ux, y + d * uy)
+          if (at !== met.at(-1)?.at) met.push({ at, edge: d - RAY_STEP / 2 })
+        }
+        return met
+      })
+    })
+    /**
      * The crown's radius of the tree `n` at (x, y), `top` steps tall, m: along each ray, RAY_STEP
      * apart, half a step short of the first canopy under half its height (all the way out, none),
      * the rays' mean; at most half the way to its nearest tree; CROWN_RADII.least to most.
      */
     const crownAt = (x: number, y: number, top: number, n: number) => {
+      const own = pixel(x, y)
       let sum = 0
-      for (const [ux, uy] of RAYS) {
-        let edge = CROWN_RADII.most
-        for (let d = RAY_STEP; d <= CROWN_RADII.most; d += RAY_STEP)
-          if (2 * height[pixel(x + d * ux, y + d * uy)]! < top) {
-            edge = d - RAY_STEP / 2
+      for (const met of rays[((y - ey0) % PIXEL) * 2 + ((x - ex0) % PIXEL)]!) {
+        let edge: number = CROWN_RADII.most
+        for (const { at, edge: before } of met)
+          if (2 * height[own + at]! < top) {
+            edge = before
             break
           }
         sum += edge
       }
-      const crown = Math.min(sum / RAYS.length, placed.nearest(x, y, SIZE_REACH, n) / 2)
+      // No tree past twice the rays' mean could narrow it: the nearest is looked for no farther.
+      const mean = sum / RAYS.length,
+        crown = Math.min(mean, placed.nearest(x, y, 2 * mean, n) / 2)
       return Math.min(CROWN_RADII.most, Math.max(CROWN_RADII.least, crown))
     }
     const out: Array<number> = [],

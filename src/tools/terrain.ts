@@ -117,26 +117,43 @@ export const windowBuffer = () => {
 }
 
 /**
- * The window of the whole grid's nodes `span` holds, each the mean of `dem` over a (2 BOX + 1) m
- * square, in `into` (`span.cols * span.rows` doubles) when given.
+ * The window of the whole grid `g`'s nodes `span` holds, each the mean of the heights over a
+ * (2 BOX + 1) m square of samples 1 m apart, in `into` (`span.cols * span.rows` doubles) when
+ * given. The last column of a node's square is the next node's first, as its last row is, and each
+ * is sampled once: `row` writes into `heights` those along the row at `y`, from the south, with what
+ * `columns` worked out once of the samples' `xs`. Two functions a sampler makes once, not one that
+ * returns the other: V8 then knows the arrays `row` reads (made anew for a window, it took 14% longer).
  */
-export const makeGrid = (
-  dem: (x: number, y: number) => number,
+export const boxMeans = <C>(
+  g: Omit<Grid, "z" | "span">,
   span: Span,
-  into?: Float64Array,
+  into: Float64Array | undefined,
+  columns: (xs: Float64Array) => C,
+  row: (columns: C, y: number, heights: Float64Array) => void,
 ): Grid => {
-  const lattice = gridLattice(),
-    { cell, x0, y0 } = lattice
-  const { i0, j0, cols: w, rows: h } = span
-  const z = into ?? new Float64Array(w * h)
-  for (let j = j0; j < j0 + h; j++)
-    for (let i = i0; i < i0 + w; i++) {
-      let s = 0
-      for (let dy = -BOX; dy <= BOX; dy++)
-        for (let dx = -BOX; dx <= BOX; dx++) s += dem(x0 + i * cell + dx, y0 + j * cell + dy)
-      z[(j - j0) * w + i - i0] = s / (2 * BOX + 1) ** 2
+  const { i0, j0, cols: w, rows: h } = span,
+    side = 2 * BOX + 1,
+    west = g.x0 + i0 * g.cell - BOX
+  const heights = new Float64Array((w - 1) * g.cell + side),
+    across = columns(heights.map((_, q) => west + q)),
+    sums = new Float64Array(w),
+    z = into ?? new Float64Array(w * h)
+  let sampled = Number.NaN
+  for (let j = j0; j < j0 + h; j++) {
+    sums.fill(0)
+    for (let dy = -BOX; dy <= BOX; dy++) {
+      const y = g.y0 + j * g.cell + dy
+      if (y !== sampled) row(across, (sampled = y), heights)
+      // A square is summed row by row, west to east within: another order has other last bits.
+      for (let c = 0; c < w; c++) {
+        let sum = sums[c]!
+        for (let k = 0, q = c * g.cell; k < side; k++, q++) sum += heights[q]!
+        sums[c] = sum
+      }
     }
-  return { ...lattice, z, span }
+    for (let c = 0; c < w; c++) z[(j - j0) * w + c] = sums[c]! / side ** 2
+  }
+  return { ...g, z, span }
 }
 
 /** Index in `g.z` of whole-grid node (i, j), which `g` must hold. */
@@ -173,14 +190,28 @@ export const sampleGrid = (g: Grid | DmGrid, x: number, y: number): number => {
   return s + (n - s) * ty
 }
 
-/** Slope in degrees of cell (i, j) (between nodes (i, j) and (i+1, j+1)) of the whole grid `g`, over a 3-cell (12 m) baseline: shorter steps (terrace walls, road cuts) are not slopes the player is stopped by. */
-export const cellSlope = (g: DmGrid, i: number, j: number): number => {
-  const z = (a: number, b: number) =>
-    g.dm[Math.min(g.rows - 1, Math.max(0, b)) * g.cols + Math.min(g.cols - 1, Math.max(0, a))]! / 10
-  const dx = (z(i + 2, j) + z(i + 2, j + 1) - z(i - 1, j) - z(i - 1, j + 1)) / (6 * g.cell)
-  const dy = (z(i, j + 2) + z(i + 1, j + 2) - z(i, j - 1) - z(i + 1, j - 1)) / (6 * g.cell)
-  return (Ops.atan(Math.hypot(dx, dy)) * 180) / Math.PI
+/**
+ * How steep cell (i, j) (between nodes (i, j) and (i+1, j+1)) of the whole grid `g` is, over a 3-cell
+ * (12 m) baseline: shorter steps (terrace walls, road cuts) are not slopes the player is stopped by.
+ * It is the square of the rise in the nodes' whole decimetres, a whole number, for a cell to be
+ * compared with `steepnessAt` a slope: a build asks it of every cell, and the slope itself takes an
+ * arctangent.
+ */
+export const steepness = (g: DmGrid, i: number, j: number): number => {
+  const { dm, cols, rows } = g,
+    west = Math.max(0, i - 1),
+    east = Math.min(cols - 1, i + 2),
+    south = Math.max(0, j - 1) * cols + i,
+    north = Math.min(rows - 1, j + 2) * cols + i,
+    row = j * cols
+  const x = dm[row + east]! + dm[row + cols + east]! - dm[row + west]! - dm[row + cols + west]!,
+    y = dm[north]! + dm[north + 1]! - dm[south]! - dm[south + 1]!
+  return x * x + y * y
 }
+
+/** The `steepness` of a slope of `slope`° on a grid of `cell` m: each rise is a sum of two over 3 cells, in dm. */
+export const steepnessAt = (slope: number, cell: number): number =>
+  (2 * 3 * cell * 10 * Ops.tan((slope * Math.PI) / 180)) ** 2
 
 /** Visits the nodes `g` holds within `r` of segment a-b, by their index in `g.z`, with their distance, projection parameter and place. */
 const forNodesNear = (

@@ -28,9 +28,9 @@ import {
 } from "../dtm.ts"
 import { NONE } from "../fill-chain.ts"
 import { fromLocal, toLocal } from "../geometry.ts"
-import { gridLattice, makeGrid, type Span } from "../terrain.ts"
+import { gridLattice, type Span } from "../terrain.ts"
 import { cellHeight } from "./dtm-cells.ts"
-import { first, grown, points } from "./grounds.ts"
+import { first, grown, makeGrid, points } from "./grounds.ts"
 
 /** The sources a DTM's cells are coded by, in `terrain-sources.ts`'s order. */
 const NAMES = ["lidar", "dsm2021", "dtm10", "rer"]
@@ -62,34 +62,51 @@ const dtm = (): DtmData => {
   }
 }
 
-test("a DTM's grid windows are makeGrid's nodes on its sampler, bit for bit, in the thread it is shared with too", () => {
-  const dem = dtmDem(dtm()),
-    // As a worker is handed it (sample-grid.ts).
-    shared = openDem(structuredClone(dem.shared!))
+/** As `dtm`, a GeoTIFF of 400 × 300 pixels over the box from local (-400, -300) to (400, 300). */
+const geo = () => {
+  const [south, west] = fromLocal(-400, -300),
+    [north, east] = fromLocal(400, 300)
+  const cols = 400,
+    rows = 300
+  const samples = Float32Array.from(
+    { length: cols * rows },
+    (_, k) => 200 + 0.3 * (k % cols) - 0.2 * Math.floor(k / cols) + ((k * 7919) % 97) / 10,
+  )
+  return openDem({ kind: "geo", west, south, east, north, cols, rows, samples })
+}
+
+test("a terrain's grid windows are the means of its sampler at each node's 25 points, bit for bit, in the thread it is shared with too", () => {
   const { x0, y0, cell, cols, rows } = gridLattice()
-  const at = (x: number, y: number) => ({
+  const node = (x: number, y: number) => ({
     i0: Math.round((x - x0) / cell),
     j0: Math.round((y - y0) / cell),
   })
   const spans: ReadonlyArray<Span> = [
-    // On the DTM, across several of the projection lattice's 50 m rows and columns.
-    { ...at(-300, -250), cols: 151, rows: 126 },
-    // Past its crop to the north-east, where it holds the edge value.
-    { ...at(700, 500), cols: 40, rows: 31 },
+    // On the samples, across several of the DTM's projection lattice's 50 m rows and columns.
+    { ...node(-300, -250), cols: 151, rows: 126 },
+    // Past their crop to the north-east, where they hold the edge value.
+    { ...node(700, 500), cols: 40, rows: 31 },
     // The grid's south-west and north-east corners, whose boxes reach past the built terrain.
     { i0: 0, j0: 0, cols: 7, rows: 5 },
     { i0: cols - 6, j0: rows - 9, cols: 6, rows: 9 },
   ]
-  for (const span of spans) {
-    const fast = dem.grid(span),
-      slow = makeGrid(dem.at, span)
-    assert.deepEqual(fast.span, span)
-    assert.equal(fast.z.length, slow.z.length)
-    for (let k = 0; k < slow.z.length; k++)
-      if (!Object.is(fast.z[k], slow.z[k]))
-        assert.fail(`span ${JSON.stringify(span)} node ${k}: ${fast.z[k]} != ${slow.z[k]}`)
-    assert.deepEqual(shared.grid(span).z, fast.z)
-  }
+  const dem = dtmDem(dtm()),
+    tiff = geo()
+  for (const [name, at, grid] of [
+    ["DTM", dem.at, dem.grid],
+    // As a worker is handed it (sample-grid.ts).
+    ["DTM in a worker", dem.at, openDem(structuredClone(dem.shared!)).grid],
+    ["GeoTIFF", tiff.at, tiff.grid],
+  ] as const)
+    for (const span of spans) {
+      const fast = grid(span),
+        slow = makeGrid(at, span)
+      assert.deepEqual(fast.span, span)
+      assert.equal(fast.z.length, slow.z.length)
+      for (let k = 0; k < slow.z.length; k++)
+        if (!Object.is(fast.z[k], slow.z[k]))
+          assert.fail(`${name}: ${JSON.stringify(span)} node ${k}: ${fast.z[k]} != ${slow.z[k]}`)
+    }
 })
 
 // Regression: the projection lattice and the grid's fractions were measured from the box's corner,

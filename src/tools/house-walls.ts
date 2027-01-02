@@ -11,7 +11,7 @@ import {
   UNDERPASS,
 } from "../sim/map/kinds.ts"
 import type { BuildingF, RoadF } from "./features.ts"
-import { flatRing, pointInRing, r1, ringBox, segD2, signedArea } from "./geometry.ts"
+import { flatRing, inRings, pointInRing, r1, ringBox, segD2, signedArea } from "./geometry.ts"
 import { simplifyLoop, traceLoops } from "./loops.ts"
 import { boundary, pushPolyline } from "./wall-pieces.ts"
 
@@ -181,14 +181,15 @@ const segSegDist2 = (
   )
 }
 
-/** Whether a corridor's centreline comes within its half-width of footprint `b`'s outline. */
-const reaches = (b: BuildingF, cuts: ReadonlyArray<Cut>) =>
+/** Whether a corridor's centreline comes within its half-width, and `more` m, of footprint `b`'s outline. */
+const reaches = (b: BuildingF, cuts: ReadonlyArray<Cut>, more = 0) =>
   cuts.some(([ax, ay, bx, by, h]) =>
     [b.outer, ...(b.holes ?? [])].some((ring) => {
+      const reach = h + more
       for (let i = 0, n = ring.length / 2; i < n; i++) {
         const j = (i + 1) % n
         const [px, py, qx, qy] = [ring[2 * i]!, ring[2 * i + 1]!, ring[2 * j]!, ring[2 * j + 1]!]
-        if (segSegDist2(ax, ay, bx, by, px, py, qx, qy) < h * h) return true
+        if (segSegDist2(ax, ay, bx, by, px, py, qx, qy) < reach * reach) return true
       }
       return false
     }),
@@ -215,6 +216,12 @@ const oddPast = (crossings: ReadonlyArray<number>, x: number): boolean => {
   return odd
 }
 
+/** Whether `x` lies in a hole, each of `holes` the crossings of one with the row (`oddPast`). */
+const inHole = (holes: ReadonlyArray<ReadonlyArray<number>>, x: number): boolean => {
+  for (const crossings of holes) if (oddPast(crossings, x)) return true
+  return false
+}
+
 /** How far past its reach a corridor is still tested, m: more than a distance's rounding, so no cell in reach is missed. */
 const SLACK = 1e-6
 
@@ -228,16 +235,18 @@ const SLACK = 1e-6
  * vertex and corridor took 98 of Cesena's 528 s.
  */
 const carved = (b: BuildingF, roads: Arches, pad = 0) => {
+  const holes = b.holes ?? []
   const [x0, y0, x1, y1] = ringBox(b.outer)
   const cuts = roads(x0, y0, x1, y1)
-  if (cuts.length === 0) return
+  // Most of the corridors whose box meets the footprint's run past it: one that comes no nearer its
+  // outline than it reaches, and does not lie inside it, holds no cell of it.
+  if (!reaches(b, cuts, SLACK) && !cuts.some(([x, y]) => inRings([b.outer, ...holes], x, y))) return
   const res = FOOTPRINT_RES,
     gx = x0 - res,
     gy = y0 - res
   const cw = Math.ceil((x1 - x0) / res) + 2,
     ch = Math.ceil((y1 - y0) / res) + 2
-  const blocked = new Uint8Array(cw * ch),
-    holes = b.holes ?? []
+  const blocked = new Uint8Array(cw * ch)
   let cut = false
   const fillRow = (j: number, near: ReadonlyArray<Cut>) => {
     const y = gy + (j + 0.5) * res,
@@ -246,15 +255,16 @@ const carved = (b: BuildingF, roads: Arches, pad = 0) => {
     if (outer.length === 0) return
     for (let i = 0; i < cw; i++) {
       const x = gx + (i + 0.5) * res
-      if (!oddPast(outer, x) || inner.some((h) => oddPast(h, x))) continue
+      if (!oddPast(outer, x) || inHole(inner, x)) continue
       let inside = false,
         clear = true
-      for (const [ax, ay, bx, by, h] of near) {
-        const reach = h + pad + SLACK
-        if (x < Math.min(ax, bx) - reach || x > Math.max(ax, bx) + reach) continue
-        // No object a cell (`segDist2` makes one): the features stage made about 87 GB of them on
-        // Lunigiana.
-        const d2 = segD2(x, y, ax, ay, bx, by)
+      // No object, closure or tuple a cell: `segDist2`'s alone were about 87 GB of Lunigiana's features stage.
+      for (let q = 0; q < near.length; q++) {
+        const way = near[q]!,
+          h = way[4],
+          reach = h + pad + SLACK
+        if (x < Math.min(way[0], way[2]) - reach || x > Math.max(way[0], way[2]) + reach) continue
+        const d2 = segD2(x, y, way[0], way[1], way[2], way[3])
         if (d2 < h * h) inside = true
         if (d2 < (h + pad) * (h + pad)) clear = false
       }

@@ -1,5 +1,5 @@
 /**
- * Walls as segments, shared by `walls.test.ts` and `walls.long-test.ts`.
+ * Walls as segments, shared by `walls.test.ts` and `build-walls.test.ts`.
  *
  * @module tools/__tests__/wall-segments
  */

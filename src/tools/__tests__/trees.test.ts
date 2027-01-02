@@ -624,6 +624,41 @@ test("a crown is as wide as the canopy round it: a lone 2 m crown's is the narro
   )
 })
 
+test("a crown's radius is its eight rays' mean from the tree's own metre, wherever it stands in its 2 m pixel", () => {
+  // Crowns and clearings in 6 m squares: the canopy alone sizes the trees no other stands near.
+  const patchy = (x: number, y: number) =>
+    hash01(Math.floor(x / 6), Math.floor(y / 6), 5) < 0.6 ? 20 : 2
+  /** The canopy of the pixel that holds (x, y): its centre is on odd metres. */
+  const over = (x: number, y: number) =>
+    patchy(2 * Math.floor(x / 2) + 1, 2 * Math.floor(y / 2) + 1)
+  const scatter = treeScatter(only(), LUCIDO, pinned(patchy)),
+    { trees, ids } = scatter([1000, 1000, 1500, 1500]),
+    { trees: all } = scatter([980, 980, 1520, 1520])
+  /** How many trees the rays size, by the metre of its pixel each stands on. */
+  const sized = new Map<string, number>()
+  ids.forEach((id, k) => {
+    const [x, y, size] = trees.subarray(3 * k, 3 * k + 3) as unknown as [number, number, number]
+    let rays = 0
+    for (let turn = 0; turn < 8; turn++) {
+      const ux = Math.cos((turn * Math.PI) / 4),
+        uy = Math.sin((turn * Math.PI) / 4)
+      let d = 1
+      while (d <= 8 && over(x + d * ux, y + d * uy) >= heightOf(size) / 2) d++
+      rays += Math.min(8, d - 0.5) / 8
+    }
+    let nearest = Infinity
+    for (let n = 0; n < all.length; n += 3)
+      if (all[n] !== x || all[n + 1] !== y)
+        nearest = Math.min(nearest, Math.hypot(all[n]! - x, all[n + 1]! - y))
+    const crown = Math.max(CROWN_RADII.least, Math.min(rays, nearest / 2))
+    assert.equal(crownOf(size), Math.round(crown * 10) / 10, `tree ${id} at ${x}, ${y}`)
+    const metre = `${x % 2},${y % 2}`
+    if (rays < nearest / 2) sized.set(metre, (sized.get(metre) ?? 0) + 1)
+  })
+  assert.equal(sized.size, 4)
+  for (const [metre, n] of sized) assert.ok(n > 20, `${n} trees on metre ${metre}`)
+})
+
 test("on the flat canopy each crown is half the way to its nearest tree, 1.5–8 m, and each tree 12 m tall", () => {
   const wood = only({ kind: "forest", rings: [ring([0, 0, 400, 400])] })
   const window: Rect = [100, 100, 300, 300],

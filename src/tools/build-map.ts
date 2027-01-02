@@ -27,21 +27,14 @@ import { downloadMap } from "./ci-map.ts"
 import { bringRaw, holdsRaw } from "./fetch-raw.ts"
 import { mapKeys, type MapKeys, MAPS } from "./map-key.ts"
 import { readStamp, stampNow, stampOrWhy, writeStamp } from "./map-stamp.ts"
-import { type Program, programPath, WORKERS } from "./programs.ts"
+import { FLAGS, type Program, programPath, WORKERS } from "./programs.ts"
 import { mapDir, regionFromArgs } from "./region.ts"
 import { madeEntry, replaceWith, storeDir, storedEntry } from "./store.ts"
 
 const ROOT = join(import.meta.dirname, "../..")
 
-/**
- * Node's flags for a stage. The JS heap grows by a fifth of what a full collection leaves before
- * the next one, not by V8's own factor (up to fourfold): the garbage of a stage's short-lived
- * indexes and fields took the heap, and the resident set with it, 0.6-0.9 GB past what was live
- * (docs/map.md, "The build's memory"). `--max-semi-space-size=16` holds V8's young generation, 134 MB
- * resident at its default, and `MallocLargeCache=0`, which every process it starts inherits, for macOS, its allocator's cache of the
- * last 64 or so freed blocks of a megabyte or more: 0.5 GB of the peak.
- */
-const FLAGS = ["--heap-growing-percent=20", "--max-semi-space-size=16"]
+// For the stages' memory on macOS (docs/map/pipeline.md, "The build's memory"): its allocator's cache of
+// the last 64 or so freed blocks of a megabyte or more was 0.5 GB of the peak.
 process.env["MallocLargeCache"] = "0"
 
 /** Runs the stage `program` with `args` to its end, each line it prints passed to `log`; rejects when it fails. */
@@ -96,7 +89,7 @@ const build = async (
   mkdirSync(tiles, { recursive: true })
   const bakes = join(dir, "bakes.v8")
   await Promise.all([
-    bakeCut(cut, file, region, WORKERS, FLAGS, force).then((baked) => {
+    bakeCut(cut, file, region, WORKERS, force).then((baked) => {
       writeFileSync(bakes, serialize(baked))
       lap("bake")
     }),

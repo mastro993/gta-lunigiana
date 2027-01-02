@@ -12,10 +12,11 @@
  *
  * @module render/water
  */
-import { fillPolygon, pointInRing, segDist2 } from "../sim/collide.ts"
+import { fillPolygon, segDist2 } from "../sim/collide.ts"
 import { terrainNodeZ } from "../sim/map/ground.ts"
 import { MAP } from "../sim/map/index.ts"
 import { anchorOf } from "../sim/map/kinds.ts"
+import { inRing } from "../sim/map/outline.ts"
 import { heldBySea } from "../sim/water/channel.ts"
 import { nearestOf, poolsAt, poolsIn, surfaceAlong } from "../sim/water/rivers.ts"
 import { chunkCells } from "./chunks.ts"
@@ -135,7 +136,7 @@ export const inPool = (x: number, y: number): boolean => {
   return poolsAt(cx, cy).some((pool) => {
     if (cx < pool.box[0] || cx > pool.box[2] || cy < pool.box[1] || cy > pool.box[3]) return false
     let inside = false
-    for (const ring of pool.rings) if (pointInRing(cx, cy, ring)) inside = !inside
+    for (const ring of pool.rings) if (inRing(cx, cy, ring)) inside = !inside
     return inside
   })
 }

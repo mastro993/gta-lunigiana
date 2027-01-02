@@ -13,7 +13,7 @@ import { BAKES, type Bakes } from "./bake-landings.ts"
 import type { BakeTask } from "./bake-worker.ts"
 import { codeKey, digest, V8 } from "./code-key.ts"
 import { cutHash, provisionalMap } from "./cut-files.ts"
-import { BAKE_CARRIERS, programPath } from "./programs.ts"
+import { BAKE_CARRIERS, FLAGS, programPath } from "./programs.ts"
 import { madeEntry, storedEntry } from "./store.ts"
 
 /** The pieces the lanes go out in: enough that the workers end together, though a valley's edges cost more than the plain's. */
@@ -59,14 +59,13 @@ const NAMES = Object.keys(BAKES) as Array<keyof Bakes>
 
 /**
  * The bakes `names` of the map whose global file is `file`, a map of region `region`, by `count`
- * worker processes run with node's `flags`.
+ * worker processes (`FLAGS`, as every process of the build).
  */
 export const runBakes = async (
   file: string,
   region: string,
   names: ReadonlyArray<keyof Bakes> = NAMES,
   count = 4,
-  flags: ReadonlyArray<string> = [],
 ): Promise<Partial<Bakes>> => {
   // The bakes of one piece first: the lanes' fill the time the longest of them takes.
   const tasks = names
@@ -78,7 +77,7 @@ export const runBakes = async (
   const workers = Array.from({ length: Math.min(count, tasks.length) }, () =>
     fork(programPath("bake-worker.ts"), [file, "--region", region], {
       serialization: "advanced",
-      execArgv: [...flags],
+      execArgv: FLAGS,
     }),
   )
   try {
@@ -128,7 +127,6 @@ export const bakeCut = async (
   name: string,
   region: string,
   count: number,
-  flags: ReadonlyArray<string>,
   force = false,
 ): Promise<Bakes> => {
   const cut = cutHash(dir)
@@ -144,7 +142,7 @@ export const bakeCut = async (
   )
   const missing = NAMES.filter((bake) => !held.has(bake))
   if (missing.length > 0) {
-    const made = await runBakes(provisionalMap(dir, name), region, missing, count, flags)
+    const made = await runBakes(provisionalMap(dir, name), region, missing, count)
     // The workers loaded their code after it was hashed: an edit between the two would be kept under the old code's key.
     const after = await bakeKeys(region, cut)
     if (NAMES.some((bake) => after.get(bake) !== keys.get(bake)))

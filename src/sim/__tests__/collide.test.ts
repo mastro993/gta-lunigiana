@@ -1,10 +1,10 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Vec2 } from "@typeonce/ritmo-math"
+import { Collide2, Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
 import { carCircles, carRadius, clearOf } from "../body.ts"
-import { fillPolygon, moveCircles, pushOutSegments, staticGrid } from "../collide.ts"
+import { fillPolygon, inRings, moveCircles, pushOutSegments, staticGrid } from "../collide.ts"
 import { VEHICLE_MODELS, VEHICLES } from "../vehicles.ts"
 
 test("moveCircles: no tunnelling, sliding, a 3-circle car stops at the wall", () => {
@@ -30,6 +30,29 @@ test("moveCircles: no tunnelling, sliding, a 3-circle car stops at the wall", ()
     [long],
   )
   assert.ok(Math.abs(car.position.x - (5 - 0.9 - 1.4)) < 0.02, JSON.stringify(car))
+})
+
+// It sweeps no wall off a circle's way: one left out by mistake would let a car through.
+test("moveCircles is blocked exactly where one of the body's circles would meet a wall on its way", () => {
+  const body = [-1.4, 0, 1.4].map((x) => ({ x, y: 0 })),
+    r = 0.9,
+    random = Random.make(7)
+  let met = 0,
+    passed = 0
+  while (met + passed < 4000) {
+    const [ax, ay, bx, by, dx, dy] = Array.from({ length: 6 }, () => random.range(-6, 6))
+    const wall = { ax: ax!, ay: ay!, bx: bx!, by: by! },
+      way = { x: dx!, y: dy! }
+    if (!body.every(({ x, y }) => clearOf([wall], x, y, r))) continue
+    const meets = body.some((c) => Collide2.sweepCircleSegment(c, way, r, wall) !== undefined)
+    assert.equal(moveCircles({ x: 0, y: 0 }, body, way, r, [wall]).blocked, meets)
+    if (meets) met++
+    else passed++
+  }
+  assert.ok(met > 1000 && passed > 1000, `${met} met a wall, ${passed} passed`)
+  // one it only comes up to, at the very end of its way
+  const wall = { ax: 5, ay: -1, bx: 5, by: 1 }
+  assert.ok(moveCircles({ x: 0, y: 0 }, [{ x: 0, y: 0 }], { x: 4.5, y: 0 }, 0.5, [wall]).blocked)
 })
 
 // Regression: one push-out pass left circles inside the other wall of a narrow V (traffic wedged in corners).
@@ -91,6 +114,28 @@ test("fillPolygon fills a block with the pixels a fill of a block round it sets 
       )
     })
     assert.deepEqual(filled(block).sort(), inside.sort(), JSON.stringify(block))
+  }
+})
+
+test("fillPolygon sets each pixel whose centre lies in the rings once, however long or flat their edges", () => {
+  const random = Random.make(11)
+  for (let round = 0; round < 40; round++) {
+    /** A star round (0, 0), its points from `least` to `most` m out. */
+    const star = (points: number, least: number, most: number) =>
+      Array.from({ length: points }, (_, k) => {
+        const out = random.range(least, most),
+          turn = (2 * Math.PI * k) / points
+        return [out * Ops.cos(turn), out * Ops.sin(turn)]
+      }).flat()
+    const rings = [star(3 + (round % 9), 12, 60), star(5, 2, 8)],
+      block = { c0: -25, r0: -20, cols: 40, rows: 45 },
+      set = new Uint8Array(block.cols * block.rows)
+    fillPolygon(rings, 3, -1, 2, block, (k) => set[k]!++)
+    for (let k = 0; k < set.length; k++) {
+      const x = 3 + (block.c0 + (k % block.cols) + 0.5) * 2,
+        y = -1 + (block.r0 + Math.floor(k / block.cols) + 0.5) * 2
+      assert.equal(set[k], inRings(rings, x, y) ? 1 : 0, `round ${round}, (${x}, ${y})`)
+    }
   }
 })
 

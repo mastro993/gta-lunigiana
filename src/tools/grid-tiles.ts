@@ -31,17 +31,19 @@ const steps = (g: Lattice) => {
 }
 
 /**
- * The listed tiles (the region's, `REGION.tiles`, by default), in their order (south to north then
- * west to east), each with its window: the nodes it holds, cut to the grid.
+ * The listed tiles (the region's, `REGION.tiles`, by default) the grid reaches, in their order (south
+ * to north then west to east), each with its window: the nodes it holds, cut to the grid. The whole
+ * grid reaches them all; a grid over part of the region, those it holds a node of.
  */
 export const gridTiles = (g: Lattice, tiles: Region["tiles"] = REGION.tiles): Array<GridTile> => {
   const { n, cx, cy } = steps(g)
-  return tiles.map(({ i, j }) => {
+  return tiles.flatMap(({ i, j }) => {
     const i0 = Math.max(0, n * i - cx),
       i1 = Math.min(g.cols - 1, n * (i + 1) - cx),
       j0 = Math.max(0, n * j - cy),
       j1 = Math.min(g.rows - 1, n * (j + 1) - cy)
-    return { key: tileKey(i, j), i, j, span: { i0, j0, cols: i1 - i0 + 1, rows: j1 - j0 + 1 } }
+    if (i1 < i0 || j1 < j0) return []
+    return [{ key: tileKey(i, j), i, j, span: { i0, j0, cols: i1 - i0 + 1, rows: j1 - j0 + 1 } }]
   })
 }
 
@@ -100,11 +102,17 @@ export const extendEdges = (
       const near = (round[slot] ??= tilesRound(ti, tj, isListed))
       let best = Infinity,
         from = k
-      for (const [ri, rj] of near) {
-        const x = Math.min(cx + cols - 1, n * ri + n, Math.max(cx, n * ri, ni)),
-          y = Math.min(cy + rows - 1, n * rj + n, Math.max(cy, n * rj, nj)),
+      for (let q = 0; q < near.length; q++) {
+        const tile = near[q]!,
+          west = n * tile[0],
+          south = n * tile[1]
+        const x = Math.min(cx + cols - 1, west + n, Math.max(cx, west, ni)),
+          y = Math.min(cy + rows - 1, south + n, Math.max(cy, south, nj)),
           d = (x - ni) * (x - ni) + (y - nj) * (y - nj)
-        if (d < best) [best, from] = [d, (y - cy) * cols + x - cx]
+        if (d < best) {
+          best = d
+          from = (y - cy) * cols + x - cx
+        }
       }
       nodes[k] = nodes[from]!
     }

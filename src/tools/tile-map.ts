@@ -3,7 +3,7 @@
 // a time, and stamps them with the build hash. The cut is exact: joining the tiles back (`joinTiles`
 // in map-file.ts, for the tools that read a whole map) gives back every node, wall, tree, cover cell
 // and vector, in order (the trees in id order: merged by id, `mergeTrees` in trees.ts).
-import { deflateRawSync, inflateRawSync } from "node:zlib"
+import { gunzipSync, gzipSync } from "node:zlib"
 
 import type { PixelBlock } from "../sim/collide.ts"
 import {
@@ -17,9 +17,10 @@ import { TILE, tileKey } from "../sim/map/kinds.ts"
 import { WALL, type WallList } from "../sim/map/wall-list.ts"
 import { placeFrom } from "../sim/sky/place.ts"
 import { type Bakes, landBakes } from "./bake-landings.ts"
+import { release } from "./collect.ts"
 import { listedNodes } from "./grid-tiles.ts"
 import { placement } from "./placement.ts"
-import { NO_VECTORS, tilesOf, vectorFacts, vectorMembers } from "./tile-vectors.ts"
+import { completeTiles, slotVectors, vectorFacts, vectorMembers } from "./tile-vectors.ts"
 import { mergeTrees } from "./trees.ts"
 
 /** The map as the build makes it: the global map's sparse parts with the dense layers whole, before the tables baked from them. */
@@ -96,8 +97,8 @@ const bySlot = (count: number, slots: number, slotOf: (item: number) => number) 
 
 /** A map cut into its tiles, and the global map: both completed by the bakes, each missing one empty (the provisional map). */
 export interface MapCut {
-  /** Tile `key`'s gunzipped file with `bakes`, as `tiles` makes it: one at a time, for the bake to read. */
-  readonly tile: (key: string, bakes?: Partial<Bakes>) => Uint8Array
+  /** Tile `key`'s file without the bakes, for them to read: gzipped (`PACKED`), as the cut's folder takes it. */
+  readonly packed: (key: string) => Uint8Array
   /**
    * Each tile's gunzipped file with `bakes` (the water's floors, the farms and the lamps) and an empty hash, by key, south to
    * north then west to east, and the bytes of each of their parts (the line, `json`, and each section) and of each layer of vectors
@@ -123,17 +124,16 @@ export interface CutParts {
   readonly facts: GlobalFacts
   readonly copies: Pick<MonzoneMap["derived"], "crossings" | "platforms" | "stations">
   readonly spawns: BuiltMap["spawns"]
-  /** The whole map's vectors, and by slot which of them each tile holds (`vectorMembers`). */
+  /** The whole map's vectors. */
   readonly vectors: Pick<BuiltMap, VectorLayer>
-  readonly members: ReturnType<typeof vectorMembers>
 }
 
-/**
- * The cut whose data is `parts`, its tile `key` as `dense` gives it: a gunzipped file whose dense
- * layers are the tile's, whatever its vectors, farms and lamps.
- */
-export const openCut = (parts: CutParts, dense: (key: string) => Uint8Array): MapCut => {
-  const { keys, header, facts, copies, spawns, vectors, members } = parts
+/** How a cut's files are gzipped: each is read a few times, minutes after it is made, so fast, not small. */
+export const PACKED = { level: 1 }
+
+/** The cut whose data is `parts`, its tiles' files as `packed` gives them. */
+export const openCut = (parts: CutParts, packed: MapCut["packed"]): MapCut => {
+  const { keys, header, facts, copies, spawns, vectors } = parts
   const { slotOf, slotAt } = placement(header.bounds, header.tiles, header.heightmap.cell)
   const slots = new Map(
     keys.map((key) => {
@@ -143,22 +143,30 @@ export const openCut = (parts: CutParts, dense: (key: string) => Uint8Array): Ma
   )
   const { roads, buildings, water } = vectors
   return {
-    ...tilesOf(keys, dense, slots, vectors, members, slotAt),
+    packed,
+    tiles: (bakes = {}) =>
+      completeTiles(keys, (key) => gunzipSync(packed(key)), slots, buildings, slotAt, bakes),
     whole: { roads, buildings, water },
     global: globalOf(header, facts, copies, spawns),
     parts,
   }
 }
 
+/** The files of `files`, by key: made apart from `cutMap`, whose closures hold the dense layers. */
+const heldIn =
+  (files: ReadonlyMap<string, Uint8Array>) =>
+  (key: string): Uint8Array =>
+    files.get(key)!
+
 /**
  * `map` named `name` cut into its tiles (`map.tiles`), one at a time, each packed as it is cut: its
  * terrain nodes, its land cover and forest types (asked of `map.cover` and `map.forest` for its
- * cells alone; a tile with no type holds no cells of them), and its walls and trees
- * (with their ids) in the whole map's order; and the vectors round it (tile-vectors.ts), which the
- * bakes complete (`tiles`). A wall or tree whose midpoint falls in a tile of the bounds' box left
+ * cells alone; a tile with no type holds no cells of them), its walls and trees (with their ids) in
+ * the whole map's order, and the vectors round it (tile-vectors.ts); the bakes complete it
+ * (`tiles`). A wall or tree whose midpoint falls in a tile of the bounds' box left
  * off the list goes to the listed tile round it (`tilesRound`) nearest it, which a lookup there
  * reads, and the coarse grid's nodes there read what the game's lookups read: the nearest listed
- * node and cell. What the cut returns holds the packed tiles (deflated, at level 1: Lunigiana's 220
+ * node and cell. What the cut returns holds the packed tiles (gzipped, at level 1: Lunigiana's 220
  * with Bagnone's part took about 0.34 GB unstamped, through the cut, the bake and the write), the
  * vectors and the global map's sparse parts alone, so the dense layers can go once the cut is done.
  * Deterministic.
@@ -293,7 +301,8 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
         for (let c = 0; c < TILE_NODES; c++) {
           const z = node(n * i + c - cx, n * j + r - cy)
           heights[r * TILE_NODES + c] = z
-          ;[zmin, zmax] = [Math.min(zmin, z), Math.max(zmax, z)]
+          zmin = Math.min(zmin, z)
+          zmax = Math.max(zmax, z)
         }
       const flatOf = (from: ArrayLike<number>, items: Int32Array, stride: number) => {
         const out = new Float64Array(items.length * stride)
@@ -329,11 +338,12 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
         ids: trees.ids,
         cover,
         forest: forest.some((type) => type !== 0) ? forest : [],
-        vectors: NO_VECTORS,
+        vectors: slotVectors(map, members, s),
         farms: [],
         lamps: { ids: [], items: [] },
       })
-      files.set(tileKey(i, j), deflateRawSync(tile.file, { level: 1 }))
+      files.set(tileKey(i, j), gzipSync(tile.file, PACKED))
+      release(tile.file)
       list.push({ i, j, zmin, zmax })
     }
   for (let k = 0; k < gcols * grows; k++) {
@@ -422,9 +432,8 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
       },
       spawns,
       vectors: { roads, buildings, water, areas, barriers },
-      members,
     },
-    (key) => inflateRawSync(files.get(key)!),
+    heldIn(files),
   )
 }
 

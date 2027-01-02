@@ -26,8 +26,8 @@
 
 import {
   decodeTile,
-  decodeTileVectors,
   type Layer,
+  openTile,
   TILE_CELLS,
   TILE_NODES,
   type TileData,
@@ -100,7 +100,7 @@ export const provideDecoded = (data: TileData): void => {
  * from another build throws, as `provideTile` does.
  */
 export const tileFileVectors = (file: Uint8Array): TileVectors => {
-  const { hash, i, j, vectors } = decodeTileVectors(file)
+  const { hash, i, j, vectors } = openTile(file)
   ofThisBuild(tileKey(i, j), hash)
   return vectors
 }

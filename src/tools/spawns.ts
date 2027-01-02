@@ -47,47 +47,38 @@ export const clearance = (
   },
   holds: (k: number) => boolean = () => true,
 ) => {
-  const trunk: Array<number> = [],
-    wall = { ax: 0, ay: 0, bx: 0, by: 0 },
-    edge = { ax: 0, ay: 0, bx: 0, by: 0 }
-  /** Calls `visit` for every wall a body at level `z` meets and every trunk edge within REACH of (x, y), with its squared distance. */
+  const trunk: Array<number> = []
+  /** Calls `visit` for every wall a body at level `z` meets and every trunk edge within REACH of (x, y), with its squared distance and its ends. */
   const near = (
     x: number,
     y: number,
     z: number | undefined,
-    visit: (
-      seg: { readonly ax: number; readonly ay: number; readonly bx: number; readonly by: number },
-      d2: number,
-    ) => void,
+    visit: (d2: number, ax: number, ay: number, bx: number, by: number) => void,
   ) => {
     wallsAt(x, y, (k, d2, ax, ay, bx, by) => {
       if (!holds(k)) return
       const level = levelled?.levels[k] ?? NaN
-      if (Number.isNaN(level) || z === undefined || Math.abs(level - z) < ONE_LEVEL) {
-        ;[wall.ax, wall.ay, wall.bx, wall.by] = [ax, ay, bx, by]
-        visit(wall, d2)
-      }
+      if (Number.isNaN(level) || z === undefined || Math.abs(level - z) < ONE_LEVEL)
+        visit(d2, ax, ay, bx, by)
     })
     const r = REACH + TRUNK
     treesIn(x - r, y - r, x + r, y + r, (tx, ty) => {
       trunk.length = 0
       pushTrunk(trunk, tx, ty)
       for (let k = 0; k < trunk.length; k += 4) {
-        ;[edge.ax, edge.ay, edge.bx, edge.by] = [
-          trunk[k]!,
-          trunk[k + 1]!,
-          trunk[k + 2]!,
-          trunk[k + 3]!,
-        ]
-        const { d2 } = segDist2(x, y, edge.ax, edge.ay, edge.bx, edge.by)
-        if (d2 < REACH * REACH) visit(edge, d2)
+        const ax = trunk[k]!,
+          ay = trunk[k + 1]!,
+          bx = trunk[k + 2]!,
+          by = trunk[k + 3]!
+        const { d2 } = segDist2(x, y, ax, ay, bx, by)
+        if (d2 < REACH * REACH) visit(d2, ax, ay, bx, by)
       }
     })
   }
   /** No segment comes within `r` of (x, y), for a body at level `z` (m a.s.l.: on the ground there by default). */
   const circle = (x: number, y: number, r: number, z = levelled?.ground(x, y)) => {
     let ok = true
-    near(x, y, z, (_, d2) => (ok &&= d2 >= r * r))
+    near(x, y, z, (d2) => (ok &&= d2 >= r * r))
     return ok
   }
   /** No segment crosses or lies inside the oriented box (half-length hl along `angle`, half-width hw), for a body on the ground. */
@@ -95,11 +86,11 @@ export const clearance = (
     const c = Ops.cos(angle),
       s = Ops.sin(angle)
     let ok = true
-    near(x, y, levelled?.ground(x, y), (seg) => {
-      const ax = (seg.ax - x) * c + (seg.ay - y) * s,
-        ay = -(seg.ax - x) * s + (seg.ay - y) * c
-      const dx = (seg.bx - x) * c + (seg.by - y) * s - ax,
-        dy = -(seg.bx - x) * s + (seg.by - y) * c - ay
+    near(x, y, levelled?.ground(x, y), (_, x0, y0, x1, y1) => {
+      const ax = (x0 - x) * c + (y0 - y) * s,
+        ay = -(x0 - x) * s + (y0 - y) * c
+      const dx = (x1 - x) * c + (y1 - y) * s - ax,
+        dy = -(x1 - x) * s + (y1 - y) * c - ay
       let t0 = 0,
         t1 = 1
       for (const [p, q] of [

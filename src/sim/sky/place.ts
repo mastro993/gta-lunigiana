@@ -62,7 +62,11 @@ export const placeFrom = (
     high = -Number.MAX_SAFE_INTEGER,
     n = 0
   for (let k = 0; k < data.length; k++)
-    if (held(k)) [low, high, n] = [Math.min(low, data[k]!), Math.max(high, data[k]!), n + 1]
+    if (held(k)) {
+      low = Math.min(low, data[k]!)
+      high = Math.max(high, data[k]!)
+      n++
+    }
   // Decimetres are whole numbers: count them, then walk up to the 5th percentile.
   const counts = new Uint32Array(high - low + 1)
   let sx = 0,

@@ -27,10 +27,13 @@ export function* traceLoops(
   // Crossing ids: edge between centres (i,j)-(i+1,j) -> h, (i,j)-(i,j+1) -> v.
   const hId = (i: number, j: number) => ((j + 1) * (cw + 2) + i + 1) * 2,
     vId = (i: number, j: number) => hId(i, j) + 1
+  /** The cell whose crossing to the next one, along its row (h) or its column (v), is `id`. */
+  const cellOf = (id: number): readonly [number, number] => {
+    const cell = Math.floor(id / 2)
+    return [(cell % (cw + 2)) - 1, Math.floor(cell / (cw + 2)) - 1]
+  }
   const xy = (id: number): readonly [number, number] => {
-    const cell = Math.floor(id / 2),
-      i = (cell % (cw + 2)) - 1,
-      j = Math.floor(cell / (cw + 2)) - 1
+    const [i, j] = cellOf(id)
     return id % 2 === 0
       ? [g.x0 + (i + 1) * c, g.y0 + (j + 0.5) * c]
       : [g.x0 + (i + 0.5) * c, g.y0 + (j + 1) * c]
@@ -52,37 +55,43 @@ export function* traceLoops(
     while (!(v[e] === 0 && v[(e + 1) % 4] === 1)) e = (e + 1) % 4
     return edgeOf(i, j, e)
   }
-  // The square crossing `id` leaves the blocked cells through, as [i, j, k], or undefined: an h
-  // crossing is edge 0 of the square above it or edge 2 of the one below, a v crossing edge 1 of the
-  // square left of it or edge 3 of the one right.
-  const leaving = (id: number): readonly [number, number, number] | undefined => {
-    const cell = Math.floor(id / 2),
-      i = (cell % (cw + 2)) - 1,
-      j = Math.floor(cell / (cw + 2)) - 1
-    if (id % 2 === 0) {
-      const a = b(i, j),
-        d = b(i + 1, j)
-      return a === d ? undefined : a === 1 ? [i, j, 0] : [i, j - 1, 2]
-    }
-    const a = b(i, j),
-      d = b(i, j + 1)
-    return a === d ? undefined : a === 1 ? [i - 1, j, 1] : [i, j, 3]
+  // The square crossing `id` leaves the blocked cells through, as [i, j, k]: an h crossing is edge 0
+  // of the square above it or edge 2 of the one below, a v crossing edge 1 of the square left of it or
+  // edge 3 of the one right.
+  const leaving = (id: number): readonly [number, number, number] => {
+    const [i, j] = cellOf(id)
+    if (id % 2 === 0) return b(i, j) === 1 ? [i, j, 0] : [i, j - 1, 2]
+    return b(i, j) === 1 ? [i - 1, j, 1] : [i, j, 3]
   }
   const walked = new Uint32Array(Math.ceil((hId(cw, ch) + 2) / 32))
-  for (let start = 0; start < hId(cw, ch) + 2; start++) {
-    if ((walked[start >>> 5]! & (1 << (start & 31))) !== 0) continue
-    const out = leaving(start)
-    if (out === undefined) continue
+  const fresh = (id: number) => (walked[id >>> 5]! & (1 << (id & 31))) === 0
+  /** The first crossing not walked yet from cell (i0, j0) on, or -1: it reads the cells in turn, as most of a map's have none. */
+  const nextFrom = (i0: number, j0: number): number => {
+    for (let j = j0, i = i0; j <= ch; j++, i = -1) {
+      const here = j >= 0 && j < ch ? j * cw : -1,
+        above = j + 1 < ch ? (j + 1) * cw : -1
+      let a = b(i, j)
+      for (; i <= cw; i++) {
+        const e = here >= 0 && i + 1 < cw && (blocked[here + i + 1]! & bit) !== 0 ? 1 : 0,
+          n = above >= 0 && i >= 0 && i < cw && (blocked[above + i]! & bit) !== 0 ? 1 : 0
+        if (a !== e && fresh(hId(i, j))) return hId(i, j)
+        if (a !== n && fresh(vId(i, j))) return vId(i, j)
+        a = e
+      }
+    }
+    return -1
+  }
+  for (let start = nextFrom(-1, -1); start >= 0; start = nextFrom(...cellOf(start))) {
     const loop = [xy(start)]
     let cur = start,
-      at = out
+      at = leaving(start)
     for (;;) {
       walked[cur >>> 5]! |= 1 << (cur & 31)
       const to = entering(...at)
       loop.push(xy(to))
       if (to === start) break
       cur = to
-      at = leaving(cur)!
+      at = leaving(cur)
     }
     yield loop
   }
@@ -163,20 +172,27 @@ export function* traceContours(
     return [(li + (hi - li) * t) * step, (lj + (hj - lj) * t) * step]
   }
   const cells = new Set<number>(),
-    next = new Map<number, number>()
+    next = new Map<number, number>(),
+    // Scratch for a cell: whether each corner is under 0, and the id of each edge.
+    v = [false, false, false, false],
+    edge = [0, 0, 0, 0]
   for (const [ni, nj] of under)
-    for (const [i, j] of [
-      [ni - 1, nj - 1],
-      [ni, nj - 1],
-      [ni - 1, nj],
-      [ni, nj],
-    ] as const) {
-      const key = hId(i, j)
+    for (let q = 0; q < 4; q++) {
+      // The four cells round the node, south to north, west to east.
+      const i = ni - 1 + (q & 1),
+        j = nj - 1 + (q >> 1),
+        key = hId(i, j)
       if (cells.has(key)) continue
       cells.add(key)
       // Square corners counter-clockwise: SW, SE, NE, NW; edge k runs corner k -> k+1.
-      const v = [below(i, j), below(i + 1, j), below(i + 1, j + 1), below(i, j + 1)]
-      const edge = [hId(i, j), vId(i + 1, j), hId(i, j + 1), vId(i, j)]
+      v[0] = below(i, j)
+      v[1] = below(i + 1, j)
+      v[2] = below(i + 1, j + 1)
+      v[3] = below(i, j + 1)
+      edge[0] = key
+      edge[1] = vId(i + 1, j)
+      edge[2] = hId(i, j + 1)
+      edge[3] = vId(i, j)
       for (let k = 0; k < 4; k++) {
         if (!(v[k] && !v[(k + 1) % 4])) continue // leaves the region under 0 along edge k
         let e = (k + 1) % 4

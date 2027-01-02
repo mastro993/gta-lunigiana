@@ -50,7 +50,7 @@ export interface CarvedArea {
    */
   readonly within?: ReadonlyArray<ReadonlyArray<readonly [number, number, number]>>
   /** The gravel bars inside a river polygon: the `pebble` areas whose box meets its own. */
-  readonly bars: ReadonlyArray<ReadonlyArray<ReadonlyArray<number>>>
+  readonly bars: ReadonlyArray<Ringed>
   /** The sea's floor at a node, m a.s.l. (`seaFloor`): the sea is carved to it node by node. */
   readonly floor?: (x: number, y: number) => number
 }
@@ -331,7 +331,7 @@ export const waterAreas = (
           })
         : []
     if (waters.length > 0) {
-      const bars = pebbles.filter((b) => meet(b.box, box)).map((b) => b.rings)
+      const bars = pebbles.filter((b) => meet(b.box, box))
       const spans = insideSpans(a.rings, IN_POLYGON)
       const within = waters.map((i) => {
         const p = wp[i]!,
@@ -388,17 +388,13 @@ const nearestOn = (
       continue
     }
     // Each part of a sample segment of the area's waterways inside it (all of them where none is):
-    // its water, its sample and its ends' shares along it, bucketed; a lookup searches rings of
-    // buckets out from its own until the next ring lies farther than the best found.
+    // its water, its sample and its ends' shares along it, and its ends at 4n in `ends`, bucketed; a
+    // lookup searches rings of buckets out from its own until the next ring lies farther than the
+    // best found.
     const segs: Array<readonly [number, number, number, number]> = [],
+      ends: Array<number> = [],
       buckets = new Map<number, Array<number>>()
     const key = (i: number, j: number) => (i + 32768) * 65536 + (j + 32768)
-    /** Sample segment k of `p` from share `t0` to `t1`: its ends. */
-    const ends = (p: Profile, k: number, t0: number, t1: number) => {
-      const dx = p.x[k + 1]! - p.x[k]!,
-        dy = p.y[k + 1]! - p.y[k]!
-      return [p.x[k]! + dx * t0, p.y[k]! + dy * t0, p.x[k]! + dx * t1, p.y[k]! + dy * t1] as const
-    }
     const any = area.within?.some((parts) => parts.length > 0) ?? false
     for (const [n0, w] of area.waters.entries()) {
       const p = wp[w]!
@@ -407,8 +403,14 @@ const nearestOn = (
         : Array.from({ length: Math.max(0, p.x.length - 1) }, (_, k) => [k, 0, 1] as const)
       for (const [k, t0, t1] of parts) {
         const n = segs.length,
-          [ax, ay, bx, by] = ends(p, k, t0, t1)
+          dx = p.x[k + 1]! - p.x[k]!,
+          dy = p.y[k + 1]! - p.y[k]!,
+          ax = p.x[k]! + dx * t0,
+          ay = p.y[k]! + dy * t0,
+          bx = p.x[k]! + dx * t1,
+          by = p.y[k]! + dy * t1
         segs.push([w, k, t0, t1])
+        ends.push(ax, ay, bx, by)
         for (
           let i = Math.floor(Math.min(ax, bx) / BUCKET);
           i <= Math.floor(Math.max(ax, bx) / BUCKET);
@@ -430,28 +432,26 @@ const nearestOn = (
         bj = Math.floor(y / BUCKET)
       let best = Number.MAX_VALUE,
         hit = -1,
-        at = 0
+        share = 0
       for (let ring = 0; ring < 4096; ring++) {
         for (let i = bi - ring; i <= bi + ring; i++) {
           // The ring's own buckets: its first and last columns whole, the top and bottom of the rest.
           const side = i === bi - ring || i === bi + ring
           for (let j = bj - ring; j <= bj + ring; j += side || ring === 0 ? 1 : 2 * ring)
             for (const n of buckets.get(key(i, j)) ?? []) {
-              const [w, k, t0, t1] = segs[n]!,
-                [ax, ay, bx, by] = ends(wp[w]!, k, t0, t1)
-              const { d2, t } = segDist2(x, y, ax, ay, bx, by)
+              const e = 4 * n,
+                { d2, t } = segDist2(x, y, ends[e]!, ends[e + 1]!, ends[e + 2]!, ends[e + 3]!)
               // The nearest, the first in the waters' order and along them on a tie: one answer
               // whatever order the buckets are searched in.
-              if (d2 < best || (d2 === best && n < hit))
-                [best, hit, at] = [d2, n, t0 + (t1 - t0) * t]
+              if (d2 < best || (d2 === best && n < hit)) [best, hit, share] = [d2, n, t]
             }
         }
         // What the rings past this one hold lies at least `ring` buckets away.
-        const searched = ring * BUCKET
-        if (hit >= 0 && searched * searched >= best) break
+        if (hit >= 0 && (ring * BUCKET) ** 2 >= best) break
       }
-      const [w, k] = segs[hit]!,
-        p = wp[w]!
+      const [w, k, t0, t1] = segs[hit]!,
+        p = wp[w]!,
+        at = t0 + (t1 - t0) * share
       return { surface: p.z[k]! + (p.z[k + 1]! - p.z[k]!) * at, depth: water[w]!.depth }
     }
     out.set(area, nearest)
@@ -503,7 +503,7 @@ export const carveAreas = (
     }
     const nearest = near.get(area)
     const bar = new Uint8Array(nearest === undefined ? 0 : g.z.length)
-    if (nearest !== undefined) for (const rings of area.bars) nodesOf(g, rings, (k) => (bar[k] = 1))
+    for (const { rings } of inWindow(g, area.bars)) nodesOf(g, rings, (k) => (bar[k] = 1))
     const own = cellMask(g)
     fillCells(g, area.rings, own)
     eachNode(

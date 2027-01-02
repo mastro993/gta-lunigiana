@@ -4,7 +4,14 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { pointInRing, segDist2 } from "../../collide.ts"
-import { edgeDistance, edgesAcross, insideRings, type Rings, ringsDistance } from "../outline.ts"
+import {
+  edgeDistance,
+  edgesAcross,
+  inRing,
+  insideRings,
+  type Rings,
+  ringsDistance,
+} from "../outline.ts"
 
 /**
  * `insideRings` as a walk over every edge of every ring, which its bands replace: the even-odd
@@ -75,7 +82,7 @@ test("edgeDistance: beside a vertical or horizontal edge a plain difference, pas
   assert.equal(edgeDistance(400, -300, 0, 0, 300, 400), 500)
 })
 
-test("insideRings: on a winding outline of many vertices, answers as a walk over every edge does", () => {
+test("insideRings, and inRing of each ring: on a winding outline of many vertices, answer as a walk over every edge does", () => {
   let seed = 7
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   const tenth = (v: number) => Math.round(v * 10) / 10
@@ -105,6 +112,9 @@ test("insideRings: on a winding outline of many vertices, answers as a walk over
       points.push([x, y], [(x + ring[2 * j]!) / 2, (y + ring[2 * j + 1]!) / 2])
       for (const d of [1.3, 7]) points.push([x + d, y], [x, y - d], [x - d, y + d])
     }
+  for (const ring of rings)
+    for (const [x, y] of points)
+      assert.equal(inRing(x, y, ring), pointInRing(x, y, ring), `${x}, ${y} in one ring`)
   const answers = { in: 0, out: 0, kept: 0, cut: 0 }
   // a margin not above 0 tests for on an edge, as 0 does
   for (const margin of [0, 1.3, 7, -1.5, Number.NaN])

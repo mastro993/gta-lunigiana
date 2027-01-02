@@ -7,7 +7,7 @@ import { gzipSync } from "node:zlib"
 
 import { writeGzipped } from "../write-gzipped.ts"
 
-test("writeGzipped writes each file as gzipSync at level 9 would, and returns their sizes in order", async () => {
+test("writeGzipped writes each file as gzipSync would, packed as asked, and returns their sizes in order", async () => {
   const dir = mkdtempSync(join(tmpdir(), "write-gzipped-"))
   try {
     // More files than are gzipped at once, some long and repetitive (a synthetic tile's rows).
@@ -16,6 +16,8 @@ test("writeGzipped writes each file as gzipSync at level 9 would, and returns th
       for (let b = 0; b < data.length; b++) data[b] = (b * (k + 1)) % 7 === 0 ? k : b % 251
       return [join(dir, `${k}.bin`), data] as const
     })
+    const how = { level: 7, memLevel: 6 },
+      packed = files.map(([, data]) => gzipSync(data, how))
     let pulled = 0
     const sizes = await writeGzipped(
       (function* () {
@@ -24,12 +26,13 @@ test("writeGzipped writes each file as gzipSync at level 9 would, and returns th
           yield f
         }
       })(),
+      how,
     )
     assert.equal(pulled, files.length)
     files.forEach(([file, data], k) => {
-      const gz = readFileSync(file)
-      assert.deepEqual(gz, gzipSync(data, { level: 9 }), file)
-      assert.equal(sizes[k], gz.length)
+      assert.deepEqual(readFileSync(file), packed[k], file)
+      assert.equal(sizes[k], packed[k]!.length)
+      assert.equal(data.length, 0, "its memory given back")
     })
   } finally {
     rmSync(dir, { recursive: true, force: true })

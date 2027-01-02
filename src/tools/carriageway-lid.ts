@@ -247,20 +247,25 @@ export const lidCarriageways = (
         const i = fi + oi,
           j = fj + oj
         if (i < 0 || j < 0 || i + 1 >= cols || j + 1 >= rows) continue
-        const inCell = local.map((c, k) => c - (k % 2 === 0 ? fi : fj))
         for (const { edges, corners } of MESH_TRIANGLES) {
-          let piece = inCell
-          for (const f of edges) if (piece.length > 0) piece = clipConvex(piece, f)
-          if (piece.length < 6) continue
-          corners.forEach(([di, dj], c) => {
-            const n = (j + dj) * cols + i + di,
+          // No closure and no tuple a triangle: they were 21 GB of Cesena's cut.
+          let high = false
+          for (let c = 0; c < 3; c++) {
+            const corner = corners[c]!,
+              n = (j + corner[1]) * cols + i + corner[0],
               z = g.dm[n]! / 10,
-              ref = level(ax + (fi + di) * cell, ay + (fj + dj) * cell)
+              ref = level(ax + (fi + corner[0]) * cell, ay + (fj + corner[1]) * cell)
             nodes[c] = n
             zs[c] = z
             refs[c] = ref
             excess[c] = Math.max(0, z - Math.max(ref, floors(n) ?? -Infinity))
-          })
+            high ||= excess[c] !== 0
+          }
+          // No corner to bring down: most of the mesh lies at the road's level or under it.
+          if (!high) continue
+          let piece = local.map((c, k) => c - (k % 2 === 0 ? fi : fj))
+          for (const f of edges) if (piece.length > 0) piece = clipConvex(piece, f)
+          if (piece.length < 6) continue
           // The least share of each corner's excess that brings every corner of the piece under the road.
           let share = 0
           for (let k = 0; k < piece.length; k += 2) {
@@ -268,11 +273,11 @@ export const lidCarriageways = (
               v = piece[k + 1]!
             let over = 0,
               movable = 0
-            corners.forEach(([, , weight], c) => {
-              const w = weight(u, v)
+            for (let c = 0; c < 3; c++) {
+              const w = corners[c]![2](u, v)
               over += w * (zs[c]! - refs[c]!)
               movable += w * excess[c]!
-            })
+            }
             if (over > EPS && movable > EPS) share = Math.max(share, Math.min(1, over / movable))
           }
           if (share === 0) continue

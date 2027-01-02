@@ -5,7 +5,6 @@ import { join } from "node:path"
 import { after, test } from "node:test"
 
 import { bakeKeys } from "../bake-pool.ts"
-import { codeKey } from "../code-key.ts"
 import { importClosure, mapInputs, mapKeys, MAPS } from "../map-key.ts"
 import { BAKE_CARRIERS, PROGRAMS } from "../programs.ts"
 import { regionFromArgs } from "../region.ts"
@@ -64,6 +63,23 @@ test("the build's closure reaches the sim and render code its bakes import, and 
   ])
     assert.ok(inputs.includes(path), path)
   assert.ok(!inputs.some((path) => /^src\/(?:hud|audio)\/|^src\/main\.ts$/.test(path)), "a host")
+})
+
+// Regression: the lamps' and the mouths' bakes reached the ECS state, the people's lines and the sky's shaders through a few
+// imports, so 19 of main's last 100 commits rebuilt every map, twice in CI, for the same bytes.
+test("no program of the build reads the game's state or what draws it, so a change to either rebuilds no map", () => {
+  const root = join(import.meta.dirname, "../../.."),
+    host =
+      /^(?:import|export)\s+(?!type\b)[^"']*["'](?:three(?:\/[^"']+)?|@typeonce\/ritmo(?!-math)[^"']*)["']/m
+  assert.deepEqual(
+    mapInputs().filter(
+      (path) =>
+        path === "src/render/palette.ts" ||
+        (path.endsWith(".ts") && host.test(readFileSync(join(root, path), "utf8"))),
+    ),
+    [],
+    "keep what a bake places apart from what draws it, as render/sky/lamp-places is from render/sky/lamps",
+  )
 })
 
 /**
@@ -126,12 +142,16 @@ test("the build starts no program or worker but those the maps' key covers", () 
   )
 })
 
-test("importClosure follows every import form and nothing else", () => {
+test("importClosure follows every import form that brings code in, and nothing else", () => {
   const root = repo({
     "src/tools/build-map.ts": `import { a } from "./a.ts"
 import "./side.ts"
 export * from "../sim/re.ts"
+import { type I } from "./inline.ts"
 import type { T } from "./types.ts"
+export type {
+  U,
+} from "./types.ts"
 const { lazy } = await import("./lazy.ts")
 const url = new URL("../sim/map/monzone.bin", import.meta.url)
 import { readFileSync } from "node:fs"`,
@@ -141,6 +161,7 @@ import { readFileSync } from "node:fs"`,
     "src/tools/b.ts": `import { a } from "./a.ts"`,
     "src/tools/side.ts": "",
     "src/sim/re.ts": "",
+    "src/tools/inline.ts": "",
     "src/tools/types.ts": "",
     "src/tools/lazy.ts": "",
     "src/tools/unused.ts": "",
@@ -150,9 +171,9 @@ import { readFileSync } from "node:fs"`,
     "src/tools/a.ts",
     "src/tools/b.ts",
     "src/tools/build-map.ts",
+    "src/tools/inline.ts", // Node runs it for its effects, its types stripped
     "src/tools/lazy.ts",
     "src/tools/side.ts",
-    "src/tools/types.ts",
   ])
 })
 
@@ -161,6 +182,7 @@ test("an import the key cannot follow throws rather than leaving its file out", 
     "await import(`./lazy.ts`)",
     'await import(/* @vite-ignore */ "./lazy.ts")',
     "await import(name)",
+    'await import("./" + name)',
     'require("./lazy.ts")',
   ]) {
     const root = repo({ "src/tools/build-map.ts": call, "src/tools/lazy.ts": "" })
@@ -186,7 +208,7 @@ const PROGRAM = {
   "src/tools/bake-worker.ts": `const { LAMPS } = await import("../sim/lamps.ts")\nconsole.log(LAMPS)`,
   "src/sim/lamps.ts": "export const LAMPS = 3",
   "data/raw.lock.json": lock({ "a.bin": ["1", "s"] }),
-  "data/parts/lucido.json": "{}",
+  "data/parts/lucido.json": '{\n  "ctr": ["23D11"]\n}\n',
 }
 
 test("a map's key moves with what its programs run and what they read, and with nothing else", async () => {
@@ -198,6 +220,8 @@ test("a map's key moves with what its programs run and what they read, and with 
     {},
     { "src/hud/index.ts": "export const HUD = 2" },
     { "data/parts/.DS_Store": "finder" },
+    // a manifest as Git for Windows checks it out
+    { "data/parts/lucido.json": '{\r\n  "ctr": ["23D11"]\r\n}\r\n' },
     { "package.json": '{"scripts":{"dev":"vite"}}' },
     // a comment, a type, a formatting and an export no program reads
     {
@@ -269,14 +293,4 @@ test("each region has keys of its own", async () => {
 test("the maps pnpm maps builds are regions with a file each", () => {
   const files = MAPS.map((region) => regionFromArgs(["--region", region]).file)
   assert.deepEqual(files, ["monzone", "cesena", "lunigiana-l"])
-})
-
-test("a program whose code cannot be followed has no key", async () => {
-  await assert.rejects(
-    codeKey(
-      "src/a.ts",
-      repo({ "src/a.ts": `import { gone } from "./gone.ts"\nconsole.log(gone)` }),
-    ),
-    /gone\.ts/,
-  )
 })

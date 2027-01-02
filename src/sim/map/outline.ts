@@ -115,6 +115,20 @@ export const edgesAcross = (
     for (let e = starts[b]!; e < starts[b + 1]!; e++) visit(edges[e]!)
 }
 
+/** `pointInRing` over the edges of `ring` that come as high as y alone (`edgesAcross`): for a long ring many points are tested against. */
+export const inRing = (x: number, y: number, ring: ReadonlyArray<number>): boolean => {
+  let inside = false
+  edgesAcross(ring, y, y, (i) => {
+    const j = i === 0 ? ring.length / 2 - 1 : i - 1,
+      xi = ring[2 * i]!,
+      yi = ring[2 * i + 1]!,
+      xj = ring[2 * j]!,
+      yj = ring[2 * j + 1]!
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
+  })
+  return inside
+}
+
 /**
  * Whether (x, y) lies in the area the rings bound (an edge counts as in it) with no edge closer
  * than `margin` m (≥ 0). On a rectangle this is `x >= minX + margin && x <= maxX − margin` and the
