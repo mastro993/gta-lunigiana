@@ -19,9 +19,11 @@ streaming tests](checks-sim.md):
 
 - `src/hud/__tests__/aim.test.ts`: the ground a point of the picture shows drawn back at that point,
   the aim of a pointer and of a stick, the left mouse button firing while the right one is held, the
-  buttons let go off the page, Ctrl+R left to the browser, where the crosshair lies and its ring
-  widening with the spread however close; `touch.test.ts`: the aiming stick in the place of the
-  blows' buttons.
+  buttons let go off the page, Ctrl+R left to the browser, each burst of the mouse wheel one step
+  a notch with Shift counted where it comes sideways, Ctrl with the wheel left to the browser, where the crosshair lies and its ring widening with
+  the spread however close; `touch.test.ts`: the aiming stick in the place of the blows' buttons, and
+  a tap that makes no click; `gun.test.ts`: the corner's silhouette and shells, and the wheel of guns
+  with the place it rings.
 
 ## The HUD
 

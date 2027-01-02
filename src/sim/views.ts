@@ -2,7 +2,8 @@ import { Clock } from "@typeonce/ritmo"
 import { Ops, type Vec2 } from "@typeonce/ritmo-math"
 
 import { forwardSpeed } from "./body.ts"
-import { GUNS } from "./guns.ts"
+import { HANDS, inHand } from "./carried.ts"
+import { type Gun, GUNS } from "./guns.ts"
 import { combatBlocksGrab, GRAB_REACH, INSULT_REACH, personInReach } from "./interactions.ts"
 import { boardingAt } from "./rail/boarding.ts"
 import { TRAINS } from "./rail/models.ts"
@@ -51,13 +52,23 @@ import { WASTED } from "./systems/explosions.ts"
 import { VEHICLES, type VehicleModel } from "./vehicles.ts"
 import { FLOW, specificDischarge } from "./water/flow.ts"
 
-/** The player's gun as the host shows it: its name, its rounds in the magazine and beside it, and whether it is `drawn`. */
+/**
+ * The player's guns as the host shows them: the one in hand, or held before when they go hands free, its `name`, its rounds in
+ * the magazine and in stock, whether it is `drawn`; what is in each of the four `slots`, the one `held` (−1 hands free) and,
+ * while the wheel of guns is open, what the gamepad has picked on it.
+ */
 export interface GunViewModel {
+  readonly gun: Gun
   readonly name: string
   readonly rounds: number
   readonly stock: number
   readonly drawn: boolean
   readonly reloading: boolean
+  /** Whether it loads shell by shell, its rounds then counted as they go in. */
+  readonly shells: boolean
+  readonly slots: ReadonlyArray<{ readonly gun: Gun; readonly name: string } | null>
+  readonly held: number
+  readonly wheel?: { readonly pick: number | null }
   /**
    * Where it points, while it can be used: the crosshair's place on the `ground` (m a.s.l.), whether that is as far as the gun
    * reaches (`far`), the spread's radius there, m, whether the player `holds` the gun up, and whether a `person` stands in it.
@@ -123,14 +134,28 @@ export interface PlayerViewModel {
 
 /** The ring is the spread's width where the crosshair is, m, a bullet going at most that far to either side of it. */
 const gunView = (
-  { gun, rounds, stock, drawn }: GunsValue,
+  guns: GunsValue,
   aiming: AimingValue | undefined,
   me: PoseValue,
   speed: number,
   health: number,
 ): GunViewModel => {
-  const spec = GUNS[gun],
-    shown = { name: spec.name, rounds, stock, drawn, reloading: (aiming?.reload ?? 0) > 0 }
+  const { gun, rounds } = inHand(guns),
+    spec = GUNS[gun],
+    shown = {
+      gun,
+      name: spec.name,
+      rounds,
+      stock: guns.stock[spec.class],
+      drawn: guns.held !== HANDS,
+      reloading: (aiming?.reload ?? 0) > 0,
+      shells: spec.shells,
+      slots: guns.slots.map((slot) =>
+        slot === null ? null : { gun: slot.gun, name: GUNS[slot.gun].name },
+      ),
+      held: guns.held,
+      ...(guns.wheel === null ? {} : { wheel: { pick: guns.wheel.pick } }),
+    }
   if (aiming === undefined) return shown
   const { x, y, ground, holds, person, raised, heat } = aiming,
     away = Ops.hypot(x - me.x, y - me.y),

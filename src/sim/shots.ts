@@ -2,8 +2,8 @@
  * A bullet's way (ADR 0019): it lands the step it is fired, along a straight line from the muzzle
  * toward the crosshair, its height running on from the one to the other, and ends at the first thing
  * that stops it or at the gun's range. Houses up to their walls' height, the ground, a bridge's parapet,
- * a tunnel's wall, tree trunks and trains stop every bullet, garden walls and vehicles a pistol's;
- * hedges, fences and guard rails stop none. Pure functions of the map and the bodies round the shooter.
+ * a tunnel's wall, tree trunks, trains, people and animals stop every bullet, garden walls and vehicles
+ * all but a heavy gun's, which goes through two of them; hedges, fences and guard rails stop none. Pure functions of the map and the bodies round the shooter.
  *
  * @module shots
  */
@@ -38,7 +38,8 @@ type Met = "wall" | "ground" | Hittable["kind"]
 
 /**
  * Where a bullet ended, m (z a.s.l.), and what stopped it there, none at its range: a body by its entity id `who` and how far on it
- * would leave it `through` the other side, a wall with the angle it `faces`, toward the shooter.
+ * would leave it `through` the other side, a wall with the angle it `faces`, toward the shooter. `passed` are the garden walls
+ * and vehicles it went through on the way, each as a ray that ended there.
  */
 export interface Ray {
   readonly x: number
@@ -48,6 +49,7 @@ export interface Ray {
   readonly who?: number
   readonly through?: number
   readonly faces?: number
+  readonly passed?: ReadonlyArray<Omit<Ray, "passed">>
 }
 
 /** What flies straight from `MUZZLE` over (x, y, z): the way it goes (rad), how it climbs (m a metre), and how far. */
@@ -64,6 +66,8 @@ export interface Flying {
 export interface Bullet extends Flying {
   /** Where it is aimed: a vehicle the crosshair is on never counts as cover. */
   readonly aim: Vec2.Vec2
+  /** How many garden walls and vehicles it goes through (`GUN_CLASSES`). */
+  readonly pierces: number
 }
 
 /** How far along the way from `p` by the unit vector `u` it crosses `s`, m; undefined when it does not, ahead. */
@@ -171,14 +175,20 @@ export const overGround = (
   return { grounds }
 }
 
-/** The first wall that stops `bullet` within `reach` m over `grounds`, how far on and the angle it `faces`; a garden wall within `cover` m of the shooter stops none. */
-const wallOn = (
+/** Garden walls crossed nearer than this along the way are one: the joint of two of its pieces, m. */
+const JOINT = 0.05
+
+/**
+ * The walls that stop `bullet` within `reach` m over `grounds`, nearest first, how far on each is and the angle it `faces`, and
+ * whether it is a `garden` wall, which a heavy bullet goes through; a garden wall within `cover` m of the shooter stops none.
+ */
+const wallsOn = (
   bullet: Flying,
   reach: number,
   grounds: ReadonlyArray<number>,
   breaches: ReadonlyArray<Breach>,
   cover: number,
-): { readonly d: number; readonly faces: number } | undefined => {
+): ReadonlyArray<{ readonly d: number; readonly faces: number; readonly garden: boolean }> => {
   const u = { x: Ops.cos(bullet.angle), y: Ops.sin(bullet.angle) }
   const walls = wallsAlong(
     "drive",
@@ -203,8 +213,12 @@ const wallOn = (
     wallsNear("drive", bullet.x - cover, bullet.y - cover, bullet.x + cover, bullet.y + cover).some(
       (wall) => (wall.flags & WALL.low) !== 0 && segmentDistance(wall, bullet.x, bullet.y) <= cover,
     )
+  const found: Array<{ d: number; faces: number; garden: boolean }> = []
   for (const { wall, d } of walls) {
-    if (covered && (wall.flags & WALL.low) !== 0 && lineDistance(wall, bullet) <= cover) continue
+    const garden = (wall.flags & WALL.low) !== 0
+    if (covered && garden && lineDistance(wall, bullet) <= cover) continue
+    const before = found.at(-1)
+    if (garden && before?.garden === true && d - before.d < JOINT) continue
     if (
       !stops(
         wall,
@@ -217,9 +231,9 @@ const wallOn = (
       continue
     const facing = Ops.atan2(wall.bx - wall.ax, wall.ay - wall.by),
       toward = Ops.cos(facing) * u.x + Ops.sin(facing) * u.y < 0
-    return { d, faces: toward ? facing : facing + Math.PI }
+    found.push({ d, faces: toward ? facing : facing + Math.PI, garden })
   }
-  return undefined
+  return found
 }
 
 /** A point of a house's, a garden's or a town's wall, m (z a.s.l.), the angle the wall `faces` there and its `top`, m a.s.l. */
@@ -234,7 +248,7 @@ export interface WallPoint extends Required<Pick<Ray, "x" | "y" | "z" | "faces">
  */
 export const wallBehind = (way: Flying, breaches: ReadonlyArray<Breach>): WallPoint | undefined => {
   const { grounds, ends } = overGround(way),
-    wall = wallOn(way, ends ?? way.range, grounds, breaches, 0)
+    [wall] = wallsOn(way, ends ?? way.range, grounds, breaches, 0)
   if (wall === undefined) return undefined
   const x = way.x + Ops.cos(way.angle) * wall.d,
     y = way.y + Ops.sin(way.angle) * wall.d,
@@ -258,7 +272,7 @@ export const flight = (
   const { range, climb } = bullet,
     u = { x: Ops.cos(bullet.angle), y: Ops.sin(bullet.angle) },
     heightAt = (d: number) => heightOn(bullet, d)
-  const end = (d: number, met?: Omit<Ray, "x" | "y" | "z">): Ray => ({
+  const end = (d: number, met?: Omit<Ray, "x" | "y" | "z" | "passed">): Ray => ({
     x: bullet.x + u.x * d,
     y: bullet.y + u.y * d,
     z: heightAt(d),
@@ -266,14 +280,17 @@ export const flight = (
   })
 
   const { grounds, ends } = overGround(bullet)
-  let reach = ends ?? range,
-    ray = ends === undefined ? end(range) : end(ends, { met: "ground" })
-
-  const wall = wallOn(bullet, reach, grounds, breaches, COVER)
-  if (wall !== undefined) {
-    reach = wall.d
-    ray = end(wall.d, { met: "wall", faces: wall.faces })
-  }
+  const reach = ends ?? range
+  /** What the bullet meets on its way, and how far on: garden walls and vehicles it may go through. */
+  const met: Array<{
+    readonly ray: Omit<Ray, "passed">
+    readonly d: number
+    readonly thin: boolean
+  }> = wallsOn(bullet, reach, grounds, breaches, COVER).map(({ d, faces, garden }) => ({
+    ray: end(d, { met: "wall", faces }),
+    d,
+    thin: garden,
+  }))
 
   for (const body of bodies) {
     const through = throughBody(bullet, u, body.axis, body.r)
@@ -290,8 +307,17 @@ export const flight = (
       segmentDistance(body.axis, bullet.x, bullet.y) - body.r <= COVER &&
       segmentDistance(body.axis, bullet.aim.x, bullet.aim.y) > body.r
     if (covers) continue
-    reach = d
-    ray = end(d, { met: body.kind, who: body.id, through: out - d })
+    met.push({
+      ray: end(d, { met: body.kind, who: body.id, through: out - d }),
+      d,
+      thin: body.kind === "vehicle",
+    })
   }
-  return ray
+  const passed: Array<Omit<Ray, "passed">> = []
+  const after = (ray: Ray): Ray => (passed.length === 0 ? ray : { ...ray, passed })
+  for (const { ray, thin } of met.sort((a, b) => a.d - b.d)) {
+    if (!thin || passed.length === bullet.pierces) return after(ray)
+    passed.push(ray)
+  }
+  return after(ends === undefined ? end(range) : end(ends, { met: "ground" }))
 }

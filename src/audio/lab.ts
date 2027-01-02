@@ -1,3 +1,4 @@
+import { GUNS } from "../sim/guns.ts"
 /**
  * The audition page (lab.html; the dev server serves it, the production build leaves it out):
  * every synth on a button with its params on controls, played through the real emitter and
@@ -32,7 +33,6 @@ import {
   PLACES,
   PLAYED,
   RANGES,
-  RATES,
   soundOf,
   UNIT_RANGE,
   voiceOf,
@@ -212,7 +212,7 @@ const burstButton = (): void => {
       burst.hold(() => {
         const sound = read() as Extract<OneShot, { readonly kind: "gunshot" }>
         void play(() => sound)
-        return 60 / RATES[sound.gun]
+        return 60 / GUNS[sound.gun].rate
       })
     button.textContent = burst.held() ? "Release" : "Hold burst"
   })

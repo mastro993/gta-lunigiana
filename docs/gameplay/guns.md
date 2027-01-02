@@ -5,24 +5,59 @@ Guns are in development and in dev builds only: `makeRuntime`'s `gunplay` turns 
 the game differs. A bullet wounds and kills people, animals and the player; one that ends on a
 vehicle does nothing to it or to those inside yet.
 
+## Carrying guns
+
+The player carries four guns (`src/sim/carried.ts`): two **small** ones, pistols, in slots 1 and 2,
+and two **long** ones, shotguns and machine guns, in slots 3 and 4, with a stock of ammunition for
+each class. A new game's player holds a **Basco 92** in slot 1, loaded, with two magazines beside it
+(`FIRST_GUNS`). The long guns not in the hand show on the back.
+
+Guns are not found on the map yet (#419). In a dev build `gta.gun(name)` gives any of them
+(`basco92`, `schietti12`, `motosega42`) by one rule (`taken`):
+
+- It takes a free slot of its size, loaded. With both full it replaces the gun in hand, if that is
+  of its size, else the first of that size, and the replaced gun and its loaded rounds are gone.
+- Two magazines go to its class's stock, up to the ceiling: pistol 90, shotgun 40, machine gun 300
+  (TUNED).
+- Taking a gun draws nothing; one that replaces the gun in hand is in the hand, and starts afresh.
+
 ## The gun in hand
 
-A new game's player holds a **Basco 92**, loaded, with two magazines beside it (`FIRST_GUN`).
-`HandleGuns` (`src/sim/systems/guns.ts`) draws it and puts it away: its key draws it, 0 goes hands
-free, and a tap on LB, or on the gun's icon on a touch screen, switches between the two
-([Controls](../controls.md)).
+`HandleGuns` (`src/sim/systems/handle-guns.ts`) switches between the slots and hands free
+([Controls](../controls.md)). Time does not slow, and an empty slot is skipped.
 
+- **Keys** 1–4 draw the gun of their slot and 0 goes hands free. The **mouse wheel** steps through
+  hands free and the filled slots, one a notch or a trackpad's flick, however far it scrolls, sprinting or not.
+- **The wheel of guns** holds the four slots and hands free round a circle. On a gamepad it is open
+  while LB is held: the right stick, pushed half way or more, picks a place, and letting LB go takes
+  it. A tap of 0.25 s or less with nothing picked takes what was held before, and a longer hold
+  changes nothing.
+- **The stick that aims also picks**, so while LB is held the gun points where it did as LB went
+  down (hands free, the way they face). A stick already leaning then picks nothing until it moves:
+  comes to rest, or turns 30° (`TURNED`). Once it has moved, it aims again only after coming to rest,
+  or, if it is worn and rests short of the middle, once it has sprung back under a quarter tilt
+  (`SPRUNG`, TUNED) and is pushed past it again, so letting LB go with it leaning toward the place
+  picked does not swing the gun there. A tap with
+  the stick still leaning as it was takes the last gun and aims on with it.
+- **On a touch screen** a tap on the gun's icon opens the wheel, a tap on a place takes it, and
+  another on the icon shuts it. While it is open every other button goes, so each place takes its tap
+  over its whole area.
 - **With a gun in hand** the mouse's left button, RT and the edge of the right touch stick fire, so
   RT and LT no longer punch and guard. J, K, L and G (B on a gamepad, Grab on a touch screen) put
   the gun away first, then do what they do hands free; a gamepad's RB does nothing.
 - **It cannot be used** in the water, at the wheel, knocked down, dead or while a blow of the
   player's own is under way: it is out of hand until then (`Aiming` is there only while it can be
-  used), and a reload under way is lost. At the wheel nothing draws it or puts it away. Grabbing a
-  body puts it away, and it stays away until it is drawn again, which it cannot be while the body is
-  dragged.
-- **Reloading** moves rounds from the stock into the magazine when its time is up, and keeps those
-  left in it. It starts on its key, or by itself on pulling the trigger with the magazine empty. A
-  blow, a fall or putting the gun away cancels it.
+  used). At the wheel nothing switches (#418). Grabbing a body puts the gun away, and none is drawn
+  while the body is dragged.
+- **Another gun** is drawn down and cold: it has to be raised again.
+
+## Reloading
+
+Reloading moves rounds from the class's stock into the magazine, and keeps those left in it. It
+starts on its key, or by itself on pulling the trigger with the magazine empty. Rounds move only as
+a load completes, so one cut short loses none: switching, a punch, putting the gun away or a
+knockdown cancels it. The Schietti 12 loads shell by shell, 0.5 s each, until full or the stock is
+out, and a shot stops the loading.
 
 ## Aiming
 
@@ -55,7 +90,7 @@ hip, never past its widest:
 | Cause | Opens it by |
 |---|---|
 | each shot | the gun's own, closing again at its pace from 0.12 s after the last |
-| moving | 1.5° at a walk for a pistol, in proportion to the speed |
+| moving | 1.5° at a walk for a pistol, 0.5° for a shotgun and 3° for a machine gun, in proportion to the speed |
 | a hit taken that staggers | 3° at once, closing as a shot's does |
 | swinging the aim faster than 180° a second | up to 3°, at 360° a second |
 | health under 30 | 2° as long as it lasts, the hands shaking |
@@ -66,10 +101,14 @@ is none, nor is drawing the gun with the pointer behind the player.
 
 ## Firing
 
-`Shoot` fires one round a press, no faster than the gun's rate, which putting the gun away and
-drawing it again does not get round; a press up to 0.15 s early counts. At the edge of the touch
-stick, and only there, the gun repeats at 70% of its rate. The scatter draws from a random stream of
-the guns' own (`GunRng`), so a shot changes no traffic, people or weather.
+`Shoot` fires one round a press, or for the Motosega 42 for as long as the trigger is held, no
+faster than the gun's rate, which switching guns does not get round; a press up to 0.15 s early
+counts. A rate between two steps takes turns, so 800 a minute is a shot every 4 and 5 steps
+(`shotSteps`). At the edge of the touch stick, and only there, a gun of one shot a press repeats at
+70% of its rate. The Motosega fires only standing or at a walk, never at a run. A pull of the
+Schietti 12 spends one shell and sends 8 pellets, each scattered inside the spread. The scatter
+draws from a random stream of the guns' own (`GunRng`), so a shot changes no traffic, people or
+weather.
 
 ## What a shot hits
 
@@ -80,9 +119,11 @@ stops it or the gun's range:
 
 - **Stop it**: a house, a tree's trunk and a town's wall up to their tops; the ground, each metre on
   the level nearest the last, so a bullet fired on a deck stays over it; a bridge's parapet and a
-  tunnel's wall for who is on their level; a train; a garden wall, even for a bullet that passes
-  over it less than 2 m above its level, as from above that would look like a hit; and a vehicle,
-  through its side or its top.
+  tunnel's wall for who is on their level; a train; a person and an animal; a garden wall, even for a
+  bullet that passes over it less than 2 m above its level, as from above that would look like a hit;
+  and a vehicle, through its side or its top.
+- **Pierced**: the Motosega 42's bullet goes through two garden walls or vehicles at most, and its
+  damage halves at each; the third stops it. Two pieces of a wall crossed at their joint are one.
 - **Do not**: hedges, fences and guard rails. Every bullet passes by a child.
 - **Cover**: someone within 1 m of a garden wall fires over it, and over the pieces that carry it on
   in the same line, and so does someone beside a vehicle that stands still, unless they aim at that
@@ -98,7 +139,8 @@ guns' fire](../architecture/render-guns.md#the-guns-fire)) and the audio plays f
 the same `Fighter` health blows and flames take, in the step it is fired.
 
 - **Damage** is the gun's own up to a third of its range, and from there falls in a straight line to
-  its least at full range (`damageAt`). It is rounded, and a shot's bullets count together.
+  its least at full range (`damageAt`), a pellet's as a bullet's. It is halved for each garden wall or
+  vehicle gone through, and rounded; a shot's bullets and pellets count together.
 - **The player** takes half, rounded down. An unhurt person dies of 3 hits of the Basco 92 close by
   and of 5 at its full range, the player of 6 and of 10.
 - **A hit** pushes at 2 m/s the way the bullet went and staggers for 0.2 s (`IMPACT`, TUNED),
@@ -116,14 +158,23 @@ How they bleed is in [The blood](../architecture/render-guns.md#the-blood).
 ## The guns
 
 `GUNS` in `src/sim/guns.ts` has a row for each, and `GUN_CLASSES` what a class shares. Angles are
-half-widths, in degrees. The 15 rounds are the Beretta 92FS's, the gun it is modelled on; the rest
-is TUNED.
+half-widths, in degrees.
 
-| Gun | Class | Range | Damage, close and at full range | Magazine | Rate | Spread aimed, from the hip, widest | Opens a shot | Closes a second | Raise | Reload |
+| Gun | Class | Range | Damage, close and at full range | Magazine | Action, a minute | Spread aimed, from the hip, widest | Opens a shot | Closes a second | Raise | Reload |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Basco 92 | pistol | 25 m | 34, 20 | 15 | 300 a minute | 0.8, 3, 5 | 0.9 | 8 | 0.15 s | 1.6 s |
+| Basco 92 | pistol | 25 m | 34, 20 | 15 | semi, 300 | 0.8, 3, 5 | 0.9 | 8 | 0.15 s | 1.6 s |
+| Schietti 12 | shotgun | 15 m | 8 pellets of 15, 9 | 8 | semi, 120 | 4, 5, 8 | 1 | 5 | 0.3 s | 0.5 s a shell |
+| Motosega 42 | machine gun | 55 m | 36, 24 | 100 | auto, 800 | 1.2, 4.5, 8 | 0.25 | 4 | 0.9 s | 5 s |
+
+The guns are modelled on the Beretta 92FS, the Franchi SPAS-12 and the MG 42/59. Their magazines are
+the real ones': the SPAS-12's 8 is in [Franchi's manual](https://www.tiropratico.com/manuali-pdf/2015-F/Franchi%20Spas12.pdf),
+and the Motosega's 100 rounds are two of its 50-round belts. The Motosega's 800 a minute is the rate
+with the Italian 1200 g bolt (Armi e Tiro; it.wikipedia). Everything else is TUNED. At rest and aimed,
+a person 5 m off dies of 3 hits of the Basco 92 or the Motosega, and of one pull of the Schietti 12 in
+at least 9 fights of 10; at 12 m the Schietti takes 3 pulls or more on average (`gun-table.test.ts`).
 
 ## Tests
 
 `src/sim/__tests__/spread.test.ts`, `shots.test.ts`, `crosshair.test.ts`, `guns.test.ts`,
-`shooting.test.ts`, `wounds.test.ts` and `guns.long-test.ts` ([Guns](../architecture/checks-sim.md#guns)).
+`shooting.test.ts`, `wounds.test.ts`, `carried.test.ts`, `long-guns.test.ts`, `gun-table.test.ts` and
+`guns.long-test.ts` ([Guns](../architecture/checks-sim.md#guns)).

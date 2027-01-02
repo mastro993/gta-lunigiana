@@ -65,11 +65,13 @@ export const Wound = Game.System(
       { readonly damage: number; readonly way: Vec2.Vec2; readonly from: Vec2.Vec2 }
     >()
     for (const { gun, x, y, rays } of events.shots.all())
-      for (const { met, who, ...end } of rays) {
+      for (const { passed = [], ...ray } of rays) {
+        const { met, who, ...end } = ray
         if (who === undefined || (met !== "person" && met !== "animal")) continue
         const away = Ops.hypot(end.x - x, end.y - y),
           way = Vec2.normalizeOr({ x: end.x - x, y: end.y - y }, { x: 1, y: 0 }),
-          damage = damageAt(gun, away) + (wounds.get(who)?.damage ?? 0)
+          // Halved by each garden wall and vehicle it went through.
+          damage = damageAt(gun, away) / Ops.pow(2, passed.length) + (wounds.get(who)?.damage ?? 0)
         wounds.set(who, { damage, way, from: { x, y } })
       }
     if (wounds.size === 0) return

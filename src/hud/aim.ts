@@ -80,7 +80,14 @@ export const aimOf = (
 
 /** The guns' keys, which with Ctrl or Cmd are the browser's: reload the page, go back to its full size, take its first tab. */
 const SHARED = new Set<string>(
-  [keyBindings.reload, keyBindings.firstGun, keyBindings.handsFree].map(([{ code }]) => code),
+  [
+    keyBindings.reload,
+    keyBindings.firstGun,
+    keyBindings.secondGun,
+    keyBindings.thirdGun,
+    keyBindings.fourthGun,
+    keyBindings.handsFree,
+  ].map(([{ code }]) => code),
 )
 
 /** `window` as the keyboard's host, less the presses that are the browser's: Ritmo's Keyboard takes a bound key whatever is held with it, and keeps it from the browser. */
@@ -107,17 +114,41 @@ export const keyHost = (
 const HELD = [1, 4, 2, 8, 16] as const
 
 /**
+ * Wheel events nearer than this to the one before, ms, are one burst. A trackpad's flick sends one a frame (8–17 ms), and its
+ * momentum goes on sending them; notches rolled by hand come further apart (TUNED, not measured on real hardware).
+ */
+const BURST = 50
+
+/**
  * The mouse over `canvas`: the `device` to merge, its last place over the canvas (`at`, CSS px, undefined until it is first
  * there) and `letGo`, which lets every button go until it is pressed again, as the map or the settings opening do. A button
  * held captures the pointer, so the aim goes on over the minimap; off the page the aim stays where it was and the buttons count as let go.
+ * Each burst of wheel events is one step of the wheel, by the way it turns, however far: a notch can be 4 px and a flick 700.
+ * With Ctrl or Cmd the wheel stays the browser's; with Shift it may come as a sideways scroll, which counts all the same.
  */
 export const makeMouse = (canvas: HTMLCanvasElement, window: Window) => {
   let letGo = (): void => {},
     last: Vec2.Vec2 | undefined
+  /** The way the wheel turned last, and when. */
+  let rolled = { way: 0, at: -Infinity }
   const heard = new Map<string, EventListener>()
   const target: Pointer.PointerTarget = {
     addEventListener: (type: string, listener: (event: never) => void, options?: object) => {
       const local = (event: Event) => {
+        if (type === "wheel") {
+          const { deltaX, deltaY, timeStamp, ctrlKey, metaKey, shiftKey } = event as WheelEvent
+          if (ctrlKey || metaKey) return
+          event.preventDefault()
+          // macOS turns a mouse wheel rolled with Shift, the sprint key, into a sideways scroll.
+          const way = Math.sign(shiftKey && deltaY === 0 ? deltaX : deltaY)
+          if (way === 0) return
+          const goesOn = way === rolled.way && timeStamp - rolled.at < BURST
+          rolled = { way, at: timeStamp }
+          // One full step of Ritmo's, which counts a wheel in those.
+          const notch = { deltaX: 0, deltaY: way * Pointer.wheelStep, deltaMode: 0 }
+          if (!goesOn) listener({ ...notch, preventDefault: () => {} } as never)
+          return
+        }
         if (type.startsWith("pointer") && type !== "pointerup") {
           const { button, buttons, clientX: x, clientY: y, pointerType } = event as PointerEvent
           if (pointerType !== "touch") {

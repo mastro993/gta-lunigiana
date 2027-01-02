@@ -14,8 +14,9 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   under it on its wheels' ground, `wheelsAt`; driving a train the rail head under the active cab),
   the vehicle or train in reach (label, occupied by a driver, stolen), and the view's quarter turns.
   It includes health when below full and distinguishes a knockout from a fatal incident. In a
-  game with guns `gun` holds the gun's name, its rounds and stock, whether it is drawn or reloading
-  and, while it can be used, its `aim`: where the crosshair stands, the spread's radius there,
+  game with guns `gun` holds the gun in hand (or held before), its name, rounds and stock, whether
+  it is drawn or reloading, what is in the four slots, the one held, the wheel of guns while it is
+  open and, while the gun can be used, its `aim`: where the crosshair stands, the spread's radius there,
   whether it is at full range, held up and on a person (`gunView`). The `Score` is not in it: the
   HUD shows no score until its design is settled.
 - `TrainView` (`src/sim/rail/view.ts`) returns a `TrainViewModel` for the dev trains store, which
@@ -207,9 +208,18 @@ In a game with guns (`html.guns`, which hud.css reads for the title card's hints
   person the player can see stands in it; and a cross for 0.12 s once a bullet strikes a person, an
   animal, a vehicle or a train (`Gunfire.struck`).
 - **The corner** (`src/hud/gun.ts`, `#hud-gun`) stands over the speedometer's: the name, the rounds
-  in the magazine and in stock (a dash while reloading, red at none) and a silhouette, on foot only.
-  Put away, it fades after 3 s. In mobile mode only the name shows there, over the two buttons that
-  take its place.
+  in the magazine and in the class's stock (a dash while a magazine reloads; a gun that loads by
+  shells counts them in; red at none) and the gun's
+  silhouette, on foot only. Put away, it fades after 3 s, showing the gun held before. In mobile
+  mode only the name shows there, over the two buttons that take its place.
+- **The wheel of guns** (`src/hud/gun.ts`, `#hud-wheel`) shows while the sim has it open: the four
+  slots and hands free on a circle round the middle of the screen, clockwise from the top (`WHEEL`),
+  each with its gun's silhouette and name, an empty slot faint. The place the stick has picked, else
+  the one held, is ringed. On a touch screen its places are the buttons (`touch.ts`), and while it is
+  open every other button but the gun's icon goes, and the minimap lets taps through to them
+  (hud.css). A tap on the game makes no click, which would otherwise press what lies under a place
+  once the wheel has shut beneath the finger. The three
+  silhouettes are symbols in `index.html`.
 
 ## Pausing
 
@@ -295,7 +305,7 @@ In a game with guns (`html.guns`, which hud.css reads for the title card's hints
   canvas. On foot, a thumb on the left half brings the stick under it (full tilt at 56 px), and Run
   shows on the right. With a gun in hand (`data-gun`, which `draw` sets) another stick on the right
   half takes the place of Strike, Heavy and Guard, and aims, firing at its edge; the rounds and the
-  gun's icon, left of ↺ and ↻, are buttons that reload and switch, the icon fainter while the gun is
+  gun's icon, left of ↺ and ↻, are buttons that reload and open the wheel of guns, the icon fainter while the gun is
   away. The aiming stick lets go while the game is paused. In a play area under 352 px tall Grab and
   Insult stand left of those two buttons, which they would cover. In a car the stick goes, and
   buttons take its place: ◀ and ▶ on the left steer, Gas and Brake take the bottom right, and Hand

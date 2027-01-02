@@ -99,7 +99,7 @@ this WebGL page, so drive headless Chrome over CDP:
    `crossings.boxes` hold each level crossing's barriers and road lights, as the render last set
    them; `undefined` at a foot crossing), `graphics` (the graphics settings' store: `gta.graphics.choose("low")`), `blobs` (the blob shadows it shows with Shadows Off), `heightAt` (exact where its tile is in memory, else the coarse
    grid's height), `player()`, `tiles()` (the keys of the tiles in memory, in key order),
-   `teleport(x, y, angle)` (below), `handling()` (the handling knobs in force), `audio` (`level()`
+   `teleport(x, y, angle)` (below), `gun(name)` (any gun into a slot of its size, [Carrying guns](../gameplay/guns.md#carrying-guns)), `handling()` (the handling knobs in force), `audio` (`level()`
    gives the output in dBFS), `sky`, `skyLook()`, `trains()`, `traffic()` (each traffic vehicle's
    `model`, `x` and `y`: `TrafficView`) and `cut` (the see-through cut: `open`,
    and `follow`, which the render schedule calls with the player each frame; wrap it to pin the cut

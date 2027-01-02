@@ -8,28 +8,59 @@ import { Descriptor, Schema } from "@typeonce/ritmo"
 import { Random } from "@typeonce/ritmo-math"
 import * as v from "valibot"
 
-import { type Gun, GUN_KEYS } from "./guns.ts"
+import { type Gun, type GunClass, GUN_KEYS } from "./guns.ts"
 import type { Ray } from "./shots.ts"
 
 const finite = v.pipe(v.number(), v.finite())
 const integer = v.pipe(v.number(), v.safeInteger())
 type Component = Parameters<typeof Schema.requires>[0]
 
+/** One slot's gun and the rounds in its magazine. */
+const slot = v.nullable(v.object({ gun: v.picklist(GUN_KEYS), rounds: integer }))
+/** A slot's index, or −1 for hands free. */
+const held = v.pipe(integer, v.minValue(-1), v.maxValue(3))
 /**
- * The gun the player carries, the rounds in its magazine and in stock beside it, whether it is drawn or they go hands free, and
- * the step of its last `shot`, long past when there is none. Absent in a game without guns.
+ * The guns the player carries (carried.ts): the four `slots`, small guns in the first two and long ones in the last two; the
+ * slot in hand (`held`, −1 hands free) and the one held before it (`last`); each class's `stock` of rounds; the step of the
+ * last `shot`, long past when there is none; and the `wheel`, while it is open: since which step, whether the gamepad's
+ * button holds it open or a tap did (`by`), and what the gamepad's stick has picked on it; and the aim's `lock`, from the
+ * pad's wheel opening until the stick may aim again: the way the gun points meanwhile (`toward`, rad) and how the stick
+ * leaned as the wheel opened (`lean`, null once it has moved), and whether it has since `sprung` back near the middle.
+ * Absent in a game without guns.
  */
 export const Guns = Descriptor.ConstructedComponent(
   v.object({
-    gun: v.picklist(GUN_KEYS),
-    rounds: integer,
-    stock: integer,
-    drawn: v.boolean(),
+    slots: v.tuple([slot, slot, slot, slot]),
+    held,
+    last: held,
+    stock: v.object({
+      pistol: integer,
+      shotgun: integer,
+      lmg: integer,
+    } satisfies Record<GunClass, typeof integer>),
     shot: integer,
+    wheel: v.nullable(
+      v.object({ since: integer, by: v.picklist(["pad", "touch"]), pick: v.nullable(held) }),
+    ),
+    lock: v.nullable(
+      v.object({
+        toward: finite,
+        lean: v.nullable(v.object({ x: finite, y: finite })),
+        sprung: v.boolean(),
+      }),
+    ),
   }),
 )("Lunigiana/Guns")
 /** A Guns value. */
-export type GunsValue = Descriptor.Descriptor.Value<typeof Guns>
+export type GunsValue = Readonly<Omit<Descriptor.Descriptor.Value<typeof Guns>, "slots">> & {
+  readonly slots: Slots
+}
+/** The aim held while the pad's stick picks on the wheel. */
+export type AimLock = NonNullable<GunsValue["lock"]>
+/** What one slot holds. */
+export type Slot = Readonly<v.InferOutput<typeof slot>>
+/** The four slots. */
+export type Slots = readonly [Slot, Slot, Slot, Slot]
 /**
  * The gun in hand, while it can be used (drawn, on foot, out of the water, nobody dragged): how far it is `raised` (0…1) and
  * whether the player `holds` it up; the spread's `heat`, degrees the shots, the hits taken and the swings have opened it by, and
@@ -60,6 +91,8 @@ export type AimingValue = Descriptor.Descriptor.Value<typeof Aiming>
 export const GunRng = Descriptor.ConstructedResource(Random.codec)("Lunigiana/GunRng")
 /** Whether the game has guns (`makeRuntime`'s `gunplay`): without them the player starts with none. Not saved. */
 export const Gunplay = Descriptor.TransientResource<boolean>()("Lunigiana/Gunplay")
+/** A request to put `gun` in the player's slots, loaded, with two magazines beside it (`gta.gun`, and the tests). Not saved. */
+export const GiveGun = Descriptor.Event<{ readonly gun: Gun }>()("Lunigiana/GiveGun")
 /**
  * A trigger was pulled this step and `gun` fired: who by (`shooter`, an entity id), from where (x, y, and the muzzle's z m a.s.l.),
  * and where each of its bullets ended and on what (`rays`), at simulation `step`. Not saved; the render draws the flash, the streaks and the marks.
@@ -79,6 +112,6 @@ export const gunFragment = <P extends Component>(player: P) =>
   Schema.fragment({
     components: { Guns, Aiming },
     resources: { GunRng, Gunplay },
-    events: { Shot },
+    events: { GiveGun, Shot },
     requires: [Schema.requires(Guns, player), Schema.requires(Aiming, Guns)],
   })

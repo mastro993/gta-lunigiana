@@ -99,9 +99,9 @@ replays with the seed.
 | 18 | `applyDeferred` | | applies the blast's deaths and knockdowns and who is in the water, before anything moves |
 | 19 | `Melee` | `systems/melee.ts` | advances strikes and NPC decisions, resolves contact, health and falls, and emits `MeleeSound` |
 | 20 | `applyDeferred` | | makes new combat poses and knockdowns visible to the foot controllers |
-| 21 | `HandleGuns` | `systems/guns.ts` | draws the player's gun or puts it away, loads it, and keeps it in hand (`Aiming`) only where it can be used |
+| 21 | `HandleGuns` | `systems/handle-guns.ts` | takes the guns asked for (`GiveGun`), switches between the slots and hands free, loads the gun in hand, and keeps it in hand (`Aiming`) only where it can be used |
 | 22 | `applyDeferred` | | makes the gun just taken in hand or out of it visible to the next two |
-| 23 | `Shoot` | `systems/guns.ts` | raises the gun, finds the crosshair, opens and closes the spread, and fires: one line check, told by a `Shot` ([Guns](../gameplay/guns.md)) |
+| 23 | `Shoot` | `systems/guns.ts` | raises the gun, finds the crosshair, opens and closes the spread, and fires: one line check a bullet or pellet, told by a `Shot` ([Guns](../gameplay/guns.md)) |
 | 24 | `Wound` | `systems/wounds.ts` | takes the damage of this step's `Shot` from the people and animals it hit: pushed, staggered, bolting or dead ([Wounds and health](../gameplay/guns.md#wounds-and-health)) |
 | 25 | `applyDeferred` | | makes the staggered and the dead visible to the foot controllers |
 | 26 | `Heal` | `systems/wounds.ts` | the player's health climbs back to half, 10 s after the last hit |

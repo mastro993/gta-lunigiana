@@ -1,5 +1,5 @@
+import { FIRST_GUNS } from "../carried.ts"
 import { firstFooting } from "../footing.ts"
-import { FIRST_GUN } from "../guns.ts"
 import { MAP } from "../map/index.ts"
 import {
   asParked,
@@ -77,7 +77,7 @@ export const SpawnWorld = Game.System(
     ] as const
     commands.spawn(
       resources.gunplay.get()
-        ? Game.Command.spawn(...player, [Guns, FIRST_GUN])
+        ? Game.Command.spawn(...player, [Guns, FIRST_GUNS])
         : Game.Command.spawn(...player),
     )
     for (const index of CARABINIERI) commands.spawn(carabinieriOn(index))

@@ -2,7 +2,8 @@
  * Mobile mode's controls (markup in index.html, layout in hud.css). On foot, a stick appears under
  * a thumb on the left half of the screen and walks the way it leans, any direction, slowly when
  * pushed lightly; with a gun in hand, another on the right half aims it, and fires at its edge, in
- * the place of the blows' buttons, and a tap on the gun puts it away or draws it, one on its rounds reloads. Driving, buttons take its place: ◀ ▶ on the left steer, Gas and Brake on the
+ * the place of the blows' buttons, a tap on the gun opens the wheel of guns, whose places are buttons
+ * too, and one on its rounds reloads. Driving, buttons take its place: ◀ ▶ on the left steer, Gas and Brake on the
  * right; in a train, which has no steering, its horn's low tone takes their place. Every action has
  * a button, shown in the mode it works in. They are one of the devices `mergeControls`
  * (`src/sim/controls.ts`) merges. Ritmo's `Touch` tracks the fingers; its zones are read from the
@@ -16,6 +17,7 @@ import { Touch } from "@typeonce/ritmo-browser"
 
 import { TOUCH_ACTIONS, type TouchAction } from "../sim/controls.ts"
 import { type PlayerViewModel } from "../sim/index.ts"
+import { roundsShown } from "./gun.ts"
 import { actionFor } from "./hud.ts"
 import { element } from "./title.ts"
 
@@ -135,6 +137,9 @@ export const makeTouchControls = (
   const pads = Object.fromEntries(
     TOUCH_ACTIONS.map((key) => [key, element(document, `hud-touch-${key}`)]),
   ) as Record<TouchAction, HTMLElement>
+  // A tap on the game is the controls' alone. The browser's click comes after the finger lifts, when a control that closed
+  // under it (a place on the wheel) is gone, and would press what lies there: the minimap, which opens the full map.
+  canvas.addEventListener("touchend", (event) => event.preventDefault(), { passive: false })
   // Read again on every snapshot and every new touch, so the zones follow the controls hud.css shows
   // in the current mode: a hidden one is null, and Touch lets go of it under a thumb that stays down.
   const touch = Touch.actions(surface(canvas), document.defaultView!, ({ width, height }) => ({
@@ -169,8 +174,8 @@ export const makeTouchControls = (
       // With a gun in hand hud.css shows the stick that aims in the place of the blows' buttons.
       const gun = view.gun === undefined ? "" : view.gun.drawn ? "drawn" : "away"
       if (root.dataset.gun !== gun) root.dataset.gun = gun
-      const rounds =
-        view.gun === undefined || view.gun.reloading ? "–" : `${view.gun.rounds}/${view.gun.stock}`
+      const shown = view.gun === undefined ? "–" : roundsShown(view.gun),
+        rounds = shown === "–" ? shown : `${shown}/${view.gun!.stock}`
       if (pads.reload.textContent !== rounds) pads.reload.textContent = rounds
       const verb = actionFor(view)?.verb ?? ""
       if (pads.action.textContent !== verb) pads.action.textContent = verb

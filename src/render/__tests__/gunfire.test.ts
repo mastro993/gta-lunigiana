@@ -82,3 +82,33 @@ test("a vehicle sparks, and it, a train, a person and an animal mark the crossha
   const { gunfire, drawn } = shot({ x: 25, y: 0, z: 101 }, 0.02)
   assert.deepEqual([drawn.holes, drawn.streaks, gunfire.struck()], [0, 1, false])
 })
+
+test("a shotgun's pellets flash once and each streaks, and what a bullet went through is marked too", () => {
+  const drawnBy = (gun: "schietti12" | "motosega42", rays: ReadonlyArray<Ray>) => {
+    const gunfire = new Gunfire(() => 0.5)
+    gunfire.fired({ gun, shooter: 1, x: 0, y: 0, z: 101.5, rays, step: 600 }, SCENE)
+    gunfire.update(600 * STEP.dt)
+    const [holes, , sparks, streaks, flashes] = gunfire.meshes.map((mesh) => mesh.count)
+    return { holes, sparks, streaks, flashes, struck: gunfire.struck() }
+  }
+  const pellets = Array.from({ length: 8 }, (_, i) => ({ x: 10, y: i / 10, z: 101.5 }))
+  assert.deepEqual(drawnBy("schietti12", pellets), {
+    holes: 0,
+    sparks: 0,
+    streaks: 8,
+    flashes: 1,
+    struck: false,
+  })
+  const through = drawnBy("motosega42", [
+    {
+      x: 20,
+      y: 0,
+      z: 101.5,
+      passed: [
+        { x: 5, y: 0, z: 101.5, met: "wall", faces: Math.PI },
+        { x: 10, y: 0, z: 101, met: "vehicle", who: 3 },
+      ],
+    },
+  ])
+  assert.deepEqual(through, { holes: 1, sparks: 5, streaks: 1, flashes: 1, struck: true })
+})

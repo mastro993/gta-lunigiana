@@ -5,14 +5,23 @@
  *
  * @module render/people
  */
-import { Euler, Matrix4, type BufferGeometry, type Material, type Mesh } from "three"
+import { type BufferGeometry, Euler, type Material, Matrix4, Mesh } from "three"
 
 import type { Gun } from "../sim/guns.ts"
 import { type CombatMoveValue, type Look, type Mood, STEP } from "../sim/index.ts"
 import { WALK_SPEED } from "../sim/tuning.ts"
 import { xray } from "./actors.ts"
 import { FigureNode, Frames, seeded } from "./figure.ts"
-import { type Armed, gunIn, GunInHand, type Hand, raisedNow } from "./gun-in-hand.ts"
+import { actorMaterial } from "./geometry.ts"
+import {
+  type Armed,
+  gunIn,
+  GunInHand,
+  type Hand,
+  isLong,
+  onBack,
+  raisedNow,
+} from "./gun-in-hand.ts"
 import { combatPose } from "./melee-poses.ts"
 import { handOf, isAimed, personFrame, type PersonFrame } from "./person-figure.ts"
 
@@ -113,6 +122,18 @@ const GAITS = {
   walk: ["stand", "walk1", "walk2"],
   run: ["run1", "run2"],
   aim: ["aim-stand", "aim-walk1", "aim-walk2", "aim-run1", "aim-run2"],
+  long: [
+    "ready-stand",
+    "ready-walk1",
+    "ready-walk2",
+    "ready-run1",
+    "ready-run2",
+    "long-stand",
+    "long-walk1",
+    "long-walk2",
+    "long-run1",
+    "long-run2",
+  ],
   combat: ["stand", "punchHeavy", "stagger"],
 } as const satisfies Record<string, ReadonlyArray<PersonFrame>>
 
@@ -137,6 +158,9 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
   combat: CombatMoveValue | undefined
   armed: Armed | undefined
   private held: GunInHand | undefined
+  /** The long guns on the back, and their meshes. */
+  private slung: ReadonlyArray<Gun> = []
+  private onBack: Array<Mesh> = []
   private blendShape: BufferGeometry | undefined
   private xrayed = false
 
@@ -172,6 +196,23 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
     this.sink = this.lying ? LYING_SINK : SWIM_SINK * this.height
   }
 
+  /** Puts `guns` on the back, and takes off those that left it. */
+  sling(guns: ReadonlyArray<Gun>): void {
+    if (guns.join() === this.slung.join()) return
+    this.slung = guns
+    for (const mesh of this.onBack) {
+      mesh.removeFromParent()
+      mesh.geometry.dispose()
+    }
+    this.onBack = guns.map((gun, at) => {
+      const mesh = new Mesh(onBack(gun, this.height, at), actorMaterial)
+      mesh.castShadow = true
+      this.body.add(mesh)
+      return mesh
+    })
+    if (this.xrayed) this.pose()
+  }
+
   /** Shows the frame for what it is doing now, and the x-ray proxy that fits it if its silhouette shows. */
   pose(alpha = 1): void {
     const frame = framePerson(this)
@@ -188,19 +229,22 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
       this.body.position.y = this.lies.shift[1] * tip
     }
     const walks = frame === "run1" || frame === "run2" ? "run" : "walk",
-      gait = combat === undefined ? (raised > 0 ? "aim" : walks) : "combat"
+      held = this.held?.visible === true ? this.armed?.gun : undefined,
+      carries = held !== undefined && isLong(held) ? "long" : raised > 0 ? "aim" : walks,
+      gait = combat === undefined ? carries : "combat"
     this.showProxy(
       this.xrayed && !this.wet
         ? this.lying
           ? "lying"
-          : this.held?.visible === true && this.armed !== undefined
-            ? `${gait} ${this.armed.gun}`
-            : gait
+          : [gait, held ?? "-", ...this.slung].join(" ")
         : undefined,
     )
   }
 
-  /** Puts the gun in hand over the step `frame`, the arms as far up as it is raised, and returns how far that is; 0 with no gun to show. */
+  /**
+   * Puts the gun in hand over the step `frame`, the arms as far up as it is raised (a long gun is carried in them when it is
+   * down), and returns how far that is; 0 with no gun to show.
+   */
   private hold(frame: PersonFrame): number {
     const { armed } = this
     if (
@@ -213,11 +257,14 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
       this.held?.stow()
       return 0
     }
-    const low = this.frames.get(frame),
-      up = armed.raised > 0 ? this.frames.get(`aim-${frame}`) : low,
+    const long = isLong(armed.gun),
+      down = long ? (`ready-${frame}` as const) : frame,
+      held = long ? (`long-${frame}` as const) : (`aim-${frame}` as const),
+      low = this.frames.get(down),
+      up = armed.raised > 0 ? this.frames.get(held) : low,
       raised = raisedNow(armed, this.clock)
-    if (raised > 0)
-      this.body.geometry = raised === 1 ? up : this.blendFrames(frame, `aim-${frame}`, raised)
+    this.body.geometry =
+      raised === 0 ? low : raised === 1 ? up : this.blendFrames(down, held, raised)
     this.take(armed.gun, handOf(low), handOf(up), raised)
     return raised
   }
@@ -262,9 +309,10 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
     return this.blendShape
   }
 
-  /** Releases the blended geometry along with the original figure frames. */
+  /** Releases the blended geometry and the guns on the back along with the original figure frames. */
   override dispose(): void {
     this.blendShape?.dispose()
+    for (const mesh of this.onBack) mesh.geometry.dispose()
     super.dispose()
   }
 
@@ -281,12 +329,17 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
     this.pose()
   }
 
-  /** Builds the proxy round the frames of the gait `key`, and round the gun in each when it names one after it, or round the standing frame as it lies (`lying`). */
+  /** Builds the proxy round the frames of the gait `key`, round the gun in each and those on the back when it names them after it, or round the standing frame as it lies (`lying`). */
   protected override proxy(key: string): Mesh {
-    const [gait, gun] = key.split(" ") as [string, Gun | undefined]
-    if (gait === "combat" || gait === "walk" || gait === "run" || gait === "aim") {
-      const figures = GAITS[gait].map((frame) => this.frames.get(frame)),
-        guns = gun === undefined ? [] : figures.map((figure) => gunIn(gun, handOf(figure))),
+    const [gait, gun, ...slung] = key.split(" ") as [string, Gun | "-" | undefined, ...Array<Gun>]
+    if (gait in GAITS) {
+      const figures = GAITS[gait as keyof typeof GAITS].map((frame) => this.frames.get(frame)),
+        guns = [
+          ...(gun === undefined || gun === "-"
+            ? []
+            : figures.map((figure) => gunIn(gun, handOf(figure)))),
+          ...slung.map((back, at) => onBack(back, this.height, at)),
+        ],
         proxy = xray([...figures, ...guns])
       for (const shape of guns) shape.dispose()
       return proxy

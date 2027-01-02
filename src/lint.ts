@@ -11,6 +11,7 @@ import type * as Lint from "@typeonce/ritmo-devtools/Lint"
 import { mergeControls } from "./sim/controls.ts"
 import {
   Game,
+  GiveGun,
   PlayerInput,
   makeRuntime,
   type Root,
@@ -41,10 +42,11 @@ export const lintTarget = async (): Promise<Lint.Target<typeof Game.schema, type
   // the host sends SetClock to hold the clock behind the title card (holdClock, src/hud/title.ts), and the dev debug menu sends
   // SetClock and SetWeather. SetTrains calls a train onto every idle line: the tests and the dev debug menu's Trains area send it.
   // SetPlayer puts the player somewhere else: the tests send it, and in dev builds `gta.teleport`, which the playtest's drives call.
+  // GiveGun puts a gun in the player's slots: the tests send it, and in dev builds `gta.gun`.
   return {
     runtime: made.value,
     schedules: { setup, update },
     describe: { render, audio },
-    hostEvents: [SetHandling, SetClock, SetWeather, SetTrains, SetPlayer],
+    hostEvents: [SetHandling, SetClock, SetWeather, SetTrains, SetPlayer, GiveGun],
   }
 }

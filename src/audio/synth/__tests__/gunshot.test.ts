@@ -4,7 +4,7 @@ import { type TestContext, test } from "node:test"
 
 import { GUN_KEYS } from "../../../sim/guns.ts"
 import { dbToGain } from "../../acoustics.ts"
-import { GUN_TAKES, takesFor } from "../../samples/takes.ts"
+import { GUN_TAKES } from "../../samples/takes.ts"
 import { seeded } from "../../speech/testing.ts"
 import { type GunTakes, gunshot, makeGunshots, TAKES, takeGains } from "../gunshot.ts"
 import { stubs } from "./stand-in.ts"
@@ -110,6 +110,6 @@ test("a gun whose files fail to load is silent, and the others still sound; a gu
   assert.equal(errors.mock.callCount(), 1)
 })
 
-test("a game loads the takes of its own guns alone", () => {
-  assert.deepEqual(takesFor(GUN_KEYS), { basco92: GUN_TAKES.basco92 })
+test("every gun of the game has its takes, which the game loads", () => {
+  assert.deepEqual(Object.keys(GUN_TAKES).toSorted(), [...GUN_KEYS].toSorted())
 })

@@ -1,3 +1,4 @@
+import { GUN_KEYS } from "../sim/guns.ts"
 /**
  * The audition page's "Render all" (lab.ts): every voice and shot at a few representative params
  * (the crashes over a matrix of bodies, targets and speeds, the scrape along every material, each
@@ -281,7 +282,7 @@ const VOICE_RENDERS = {
 } satisfies Each<Continuous>
 const SHOT_RENDERS = {
   // Every take of every gun, as recorded (levelled, neither pitched nor turned down).
-  gunshot: (["basco92", "schietti12", "motosega42"] as const).flatMap((gun) =>
+  gunshot: GUN_KEYS.flatMap((gun) =>
     Array.from(
       { length: TAKES },
       (_, take) => ({ kind: "gunshot", gun, take, pitch: 1, db: 0 }) as const,

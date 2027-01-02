@@ -3,9 +3,10 @@
  *
  * @module sim/__tests__/joyride
  */
-import type { Gamepad, Pointer } from "@typeonce/ritmo-browser"
+import type { Gamepad, Pointer, Touch } from "@typeonce/ritmo-browser"
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
+import type { TouchAction } from "../controls.ts"
 import { type Look } from "../index.ts"
 import { MAP } from "../map/index.ts"
 import { carOn, PARKING, spotsWithin } from "../population/parked.ts"
@@ -31,7 +32,8 @@ import { across, siteOf } from "./enclosures.ts"
 /**
  * Walk to a car, drive it hard around Via Cesare Battisti, the view following it, get out and turn the view, while another car crashes into a house wall and
  * goes on pushing at it on its worn, misfiring engine, a third goes through a garden's fence, and a wreck across the road blows up, killing a bystander and setting
- * the car beside it on fire; at the end two shots from the player's gun: every system has work to do.
+ * the car beside it on fire; on foot again they switch to a long gun (the tests give them a Schietti 12) and back, fire two shots,
+ * start a reload and open the wheel of guns: every system has work to do.
  */
 const joyrideKeys: Timeline = [
   { frame: 0, press: ["left"] },
@@ -45,6 +47,8 @@ const joyrideKeys: Timeline = [
   { frame: 300, release: ["down"] },
   ...press(330, "action"),
   ...press(334, "turnLeft"),
+  ...press(336, "thirdGun"),
+  ...press(338, "firstGun"),
   { frame: 340, press: ["up", "sprint"] },
   { frame: 400, release: ["up", "sprint"] },
 ]
@@ -54,6 +58,9 @@ const joyridePad: Gamepad.Timeline = [
   { frame: 325, rightTrigger: 0, left: { x: 0, y: 0 } },
   { frame: 402, left: { x: 0.3, y: -0.4 } },
   { frame: 415, left: { x: 0, y: 0 } },
+  // The Basco reloads: X on the pad, which leaves the gamepad the device used last.
+  { frame: 416, press: ["west"] },
+  { frame: 417, release: ["west"] },
 ]
 /** And the mouse's: out of the car they hold the gun up, fire at a spot up the street and let it down, half open. */
 const joyrideMouse: Pointer.Timeline = [
@@ -63,11 +70,17 @@ const joyrideMouse: Pointer.Timeline = [
   { frame: 413, press: ["primary"], release: ["secondary"] },
   { frame: 414, release: ["primary"] },
 ]
+/** And a finger's: a tap on the gun's icon, which leaves the wheel open. */
+const joyrideTouch: Touch.Timeline<TouchAction, "move" | "aim"> = [
+  { frame: 408, press: ["gunWheel"] },
+  { frame: 409, release: ["gunWheel"] },
+]
 /** The joyride's controls, from its first step. */
 export const joyride = () =>
   scripted(joyrideKeys, {
     gamepad: joyridePad,
     mouse: joyrideMouse,
+    touch: joyrideTouch,
     aimOf: () => ({ by: "pointer", x: 12, y: -4, yaw: 0 }),
   })
 

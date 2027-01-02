@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import { Random } from "@typeonce/ritmo-math"
 
-import { GUNS } from "../guns.ts"
+import { GUN_KEYS, GUNS } from "../guns.ts"
 import { STEP } from "../schema.ts"
 import { cooled, heated, scattered, shaky, spreadOf, swung } from "../spread.ts"
 import { WALK_SPEED } from "../tuning.ts"
@@ -84,9 +84,31 @@ test("the spread closes at the gun's pace from 0.12 s after the last shot", () =
   assert.equal(cooled(gun, 0.01, QUIET), 0)
 })
 
+test("every gun's ring opens from the hip, with a shot, and with a walk by its class's amount", () => {
+  /** What a walk opens each class's by, degrees: the spec's. */
+  const walking = { pistol: 1.5, shotgun: 0.5, lmg: 3 }
+  for (const key of GUN_KEYS) {
+    const row = GUNS[key],
+      at = (change: Partial<typeof REST>) => spreadOf(key, { ...REST, ...change })
+    assert.equal(at({}), row.aimed, key)
+    assert.equal(at({ raised: 0 }), row.hip, key)
+    for (const raised of [0, 1]) {
+      const opened = (change: Partial<typeof REST>) => at({ raised, ...change }) - at({ raised })
+      // Never past the widest, which the hip's width may already be near.
+      const room = row.widest - at({ raised })
+      close(opened({ heat: heated(key, 0) }), Math.min(room, row.opens), `${key}'s shot`)
+      close(opened({ speed: WALK_SPEED }), Math.min(room, walking[row.class]), `${key}'s walk`)
+    }
+  }
+})
+
 test("bullets land all over the ring and never outside it, as often in its outer half", () => {
   const random = Random.make(7)
-  for (const spread of [aimed, hip, widest]) {
+  for (const spread of GUN_KEYS.flatMap((key) => [
+    GUNS[key].aimed,
+    GUNS[key].hip,
+    GUNS[key].widest,
+  ])) {
     const off = Array.from(
       { length: 2000 },
       () => (Math.abs(scattered(random, 1, spread) - 1) * 180) / Math.PI,

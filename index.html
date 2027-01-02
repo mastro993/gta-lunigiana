@@ -30,15 +30,26 @@
         <p id="hud-killed">Sei morto <small>wasted</small></p>
         <p id="hud-knocked-out" hidden>Al tappeto <small>knocked out</small></p>
       </div>
+      <!-- The guns' silhouettes, one a row of GUNS (src/sim/guns.ts), which the corner, the wheel and the touch icon draw. -->
+      <svg width="0" height="0" aria-hidden="true" style="position: absolute">
+        <symbol id="gun-basco92" viewBox="0 0 31 22">
+          <path d="M1 2h27l2 2v5H18l-1 3h-5l-2 9H2l3-12H2L1 7zM13 9l-1 2h3l1-2z" />
+        </symbol>
+        <symbol id="gun-schietti12" viewBox="0 0 31 22">
+          <path d="M4 5h11V4h15v3H16v1h12v2H21v3h-6v-3h-2l-1 2H9l-2 7H3l2-8H1V7zM3 5V2h10v1H5v2z" />
+        </symbol>
+        <symbol id="gun-motosega42" viewBox="0 0 31 22">
+          <path
+            d="M0 8l8-1V5h11v2h10v1h2v2h-2v1H19v2h-1v5h-6v-5h-1l-2 6H6l2-7-8 1zM20 12h1l3 7h-2zM27 11h1l-1 8h-1z"
+          />
+        </symbol>
+      </svg>
       <div id="hud-gun" hidden>
         <div id="hud-gun-name"></div>
         <div class="load">
           <span id="hud-gun-rounds"></span><small> / <span id="hud-gun-stock"></span></small>
           <svg class="silhouette" viewBox="0 0 31 22" aria-hidden="true">
-            <path
-              id="hud-gun-shape"
-              d="M1 2h27l2 2v5H18l-1 3h-5l-2 9H2l3-12H2L1 7zM13 9l-1 2h3l1-2z"
-            />
+            <use href="#gun-basco92" />
           </svg>
         </div>
       </div>
@@ -88,6 +99,27 @@
           </div>
         </div>
       </div>
+      <!-- The wheel of guns, clockwise from the top as WHEEL (src/sim/carried.ts) has it: the four slots and hands free. The
+           gamepad's stick picks on it, and on a touch screen its places are the buttons of those actions (touch.ts). -->
+      <div id="hud-wheel" aria-hidden="true" hidden>
+        <div class="pad" id="hud-touch-firstGun">
+          <svg class="silhouette" viewBox="0 0 31 22"><use /></svg>
+          <span></span>
+        </div>
+        <div class="pad" id="hud-touch-secondGun">
+          <svg class="silhouette" viewBox="0 0 31 22"><use /></svg>
+          <span></span>
+        </div>
+        <div class="pad" id="hud-touch-thirdGun">
+          <svg class="silhouette" viewBox="0 0 31 22"><use /></svg>
+          <span></span>
+        </div>
+        <div class="pad" id="hud-touch-fourthGun">
+          <svg class="silhouette" viewBox="0 0 31 22"><use /></svg>
+          <span></span>
+        </div>
+        <div class="pad" id="hud-touch-handsFree"><span>Hands free</span></div>
+      </div>
       <div id="hud-touch" class="for-touch" aria-hidden="true">
         <div class="on-foot" id="hud-stick"><div class="knob"></div></div>
         <div class="with-gun" id="hud-aim"><div class="knob"></div></div>
@@ -101,8 +133,8 @@
         <div class="pad melee" id="hud-touch-heavyPunch">Heavy</div>
         <div class="pad melee" id="hud-touch-guard">Guard</div>
         <div class="pad with-gun" id="hud-touch-reload"></div>
-        <div class="pad armed" id="hud-touch-lastGun">
-          <svg class="silhouette" viewBox="0 0 31 22"><use href="#hud-gun-shape" /></svg>
+        <div class="pad armed" id="hud-touch-gunWheel">
+          <svg class="silhouette" viewBox="0 0 31 22"><use href="#gun-basco92" /></svg>
         </div>
         <div class="pad on-foot interaction" id="hud-touch-grab"></div>
         <div class="pad on-foot interaction" id="hud-touch-insult"></div>
@@ -225,8 +257,8 @@
             <dd>left, fire · right, aim</dd>
           </div>
           <div class="for-guns">
-            <dt>R / 1 / 0</dt>
-            <dd>reload · draw gun · hands free</dd>
+            <dt>R / 1–4 / 0</dt>
+            <dd>reload · switch gun (or the wheel) · hands free</dd>
           </div>
           <div>
             <dt>J / K / L</dt>

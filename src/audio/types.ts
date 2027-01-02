@@ -36,8 +36,6 @@ import type { Speech } from "./speech/types.ts"
 
 export type { Surface }
 
-/** A gun with a recorded shot: every gun the sim has, and those the audition page already plays (#415). */
-export type GunSound = Gun | "schietti12" | "motosega42"
 /** A model with an engine voice: a vehicle's, or a train's power packs. */
 export type EngineModel = VehicleModel | TrainModel
 /** A model the listener can sit in, behind its cabin: a vehicle, or a train's cab. */
@@ -460,7 +458,7 @@ export type OneShot =
   /** A gun's shot: recorded take `take` of `gun`, played at `pitch` times its rate, `db` off its level (`makeGunshots`). */
   | {
       readonly kind: "gunshot"
-      readonly gun: GunSound
+      readonly gun: Gun
       readonly take: number
       readonly pitch: number
       readonly db: number

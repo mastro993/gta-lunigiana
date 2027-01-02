@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { withSlot } from "../carried.ts"
 import { Aiming, Game, Guns, Player, WeatherRng, RailRng } from "../index.ts"
 import { shotSteps } from "../spread.ts"
 import { press, scripted } from "../testing-controls.ts"
@@ -56,7 +57,10 @@ const fill = Game.Schedule(
     },
     ({ queries }) => {
       for (const { data } of queries.player.each())
-        data.guns.update((guns) => ({ ...guns, rounds: 200 }))
+        data.guns.update((guns) => ({
+          ...guns,
+          slots: withSlot(guns.slots, 0, { gun: "basco92", rounds: 200 }),
+        }))
     },
   ),
 )
