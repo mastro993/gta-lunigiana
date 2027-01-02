@@ -38,11 +38,28 @@
         <p id="hud-killed">Sei morto <small>wasted</small></p>
         <p id="hud-knocked-out" hidden>Al tappeto <small>knocked out</small></p>
       </div>
+      <div id="hud-gun" hidden>
+        <div id="hud-gun-name"></div>
+        <div class="load">
+          <span id="hud-gun-rounds"></span><small> / <span id="hud-gun-stock"></span></small>
+          <svg class="silhouette" viewBox="0 0 31 22" aria-hidden="true">
+            <path
+              id="hud-gun-shape"
+              d="M1 2h27l2 2v5H18l-1 3h-5l-2 9H2l3-12H2L1 7zM13 9l-1 2h3l1-2z"
+            />
+          </svg>
+        </div>
+      </div>
       <div id="hud-speedo" hidden>
         <span id="hud-speed">0</span><span class="unit">km/h</span>
         <div id="hud-vehicle"></div>
       </div>
       <div id="hud-minimap"></div>
+      <div id="hud-crosshair" aria-hidden="true" hidden>
+        <div class="ring"></div>
+        <div class="dot"></div>
+        <div class="cross"></div>
+      </div>
       <div
         id="hud-map"
         role="dialog"
@@ -73,6 +90,7 @@
       </div>
       <div id="hud-touch" class="for-touch" aria-hidden="true">
         <div class="on-foot" id="hud-stick"><div class="knob"></div></div>
+        <div class="with-gun" id="hud-aim"><div class="knob"></div></div>
         <div class="pad driving steer" id="hud-touch-steerLeft">&#x25C0;&#xFE0E;</div>
         <div class="pad driving steer" id="hud-touch-steerRight">&#x25B6;&#xFE0E;</div>
         <div class="pad driving pedal" id="hud-touch-gas">Gas</div>
@@ -82,6 +100,10 @@
         <div class="pad melee" id="hud-touch-punch">Strike</div>
         <div class="pad melee" id="hud-touch-heavyPunch">Heavy</div>
         <div class="pad melee" id="hud-touch-guard">Guard</div>
+        <div class="pad with-gun" id="hud-touch-reload"></div>
+        <div class="pad armed" id="hud-touch-lastGun">
+          <svg class="silhouette" viewBox="0 0 31 22"><use href="#hud-gun-shape" /></svg>
+        </div>
         <div class="pad on-foot interaction" id="hud-touch-grab"></div>
         <div class="pad on-foot interaction" id="hud-touch-insult"></div>
         <div class="pad driving" id="hud-touch-handbrake">Hand<br />brake</div>
@@ -172,6 +194,10 @@
             <dt>Left thumb</dt>
             <dd>walk · steer</dd>
           </div>
+          <div class="for-guns">
+            <dt>Right thumb</dt>
+            <dd>aim · at the edge, fire</dd>
+          </div>
           <div>
             <dt>Minimap</dt>
             <dd>map (pauses)</dd>
@@ -193,6 +219,14 @@
           <div>
             <dt>F / Enter</dt>
             <dd>enter · exit · steal</dd>
+          </div>
+          <div class="for-guns">
+            <dt>Mouse</dt>
+            <dd>left, fire · right, aim</dd>
+          </div>
+          <div class="for-guns">
+            <dt>R / 1 / 0</dt>
+            <dd>reload · draw gun · hands free</dd>
           </div>
           <div>
             <dt>J / K / L</dt>

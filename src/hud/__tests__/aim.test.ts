@@ -1,0 +1,141 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import { Gamepad, Keyboard } from "@typeonce/ritmo-browser"
+import { Vec2 } from "@typeonce/ritmo-math"
+
+import { type Aim, keyBindings, mergeControls, padBindings } from "../../sim/controls.ts"
+import { aimOf, groundAt, makeMouse, type Picture, pxOf } from "../aim.ts"
+import { crosshairOn } from "../crosshair.ts"
+
+/** A 1280×720 picture, 20 px to the metre, turned a little off a quarter, centred 210 m up. */
+const PICTURE: Picture = {
+  x: 100,
+  y: -50,
+  height: 210,
+  yaw: 0.3,
+  middle: { x: 640, y: 360 },
+  metresPerPx: 0.05,
+}
+const near = (a: Vec2.Vec2, b: Vec2.Vec2, tolerance = 1e-9) =>
+  assert.ok(Vec2.distance(a, b) < tolerance, `${JSON.stringify(a)} is not ${JSON.stringify(b)}`)
+
+test("the ground a point of the picture shows is drawn at that point, at any height", () => {
+  near(groundAt(PICTURE, PICTURE.middle, 210), { x: 100, y: -50 })
+  for (const px of [
+    { x: 0, y: 0 },
+    { x: 1200, y: 90 },
+    { x: 300, y: 700 },
+  ])
+    for (const height of [205, 210, 222.5])
+      near(pxOf(PICTURE, groundAt(PICTURE, px, height), height), px)
+  // A metre up the screen is two on the ground, the camera 30° above it; a metre of height takes √3 of them.
+  const at = (px: Vec2.Vec2, height: number) =>
+    Vec2.distance(groundAt(PICTURE, px, height), PICTURE)
+  assert.ok(Math.abs(at({ x: 640, y: 340 }, 210) - 2) < 1e-9)
+  assert.ok(Math.abs(at(PICTURE.middle, 211) - Math.sqrt(3)) < 1e-9)
+})
+
+/** The controls of the step after `keys` and `stick` were used, with the aim the host makes of them. */
+const aimed = (
+  pointer: Vec2.Vec2 | undefined,
+  used: { readonly key?: boolean; readonly stick?: Vec2.Vec2 },
+): Aim =>
+  mergeControls({
+    keyboard: Keyboard.scripted(
+      keyBindings,
+      used.key === true ? [{ frame: 0, press: ["reload"] }] : [],
+    ),
+    gamepad: Gamepad.scripted(
+      padBindings,
+      used.stick === undefined ? [] : [{ frame: 0, right: used.stick }],
+    ),
+    aimOf: (controls) => aimOf(controls, pointer, PICTURE, { x: 101, y: -52, height: 210 }),
+  }).snapshot().aim
+
+test("the mouse points at the ground under it, and a stick the way it leans on the screen", () => {
+  const pointer = { x: 800, y: 200 },
+    ground = groundAt(PICTURE, pointer, 210)
+  const by = aimed(pointer, { key: true })
+  assert.equal(by.by, "pointer")
+  near(by, { x: ground.x - 101, y: ground.y + 52 })
+  assert.equal(by.yaw, PICTURE.yaw)
+
+  // Up the screen on the stick is up the screen on the map.
+  const stick = aimed(pointer, { stick: { x: 0, y: -1 } })
+  assert.equal(stick.by, "stick")
+  const up = Vec2.subtract(groundAt(PICTURE, { x: 640, y: 0 }, 210), PICTURE)
+  near(stick, Vec2.scale(up, Vec2.length(stick) / Vec2.length(up)))
+  assert.ok(Vec2.length(stick) > 0.9)
+  // With no mouse there is only the stick.
+  assert.equal(aimed(undefined, { key: true }).by, "stick")
+})
+
+/** A page for the live mouse: `send` dispatches a pointer event to the canvas. */
+const fakePage = () => {
+  const listeners = new Map<string, (event: unknown) => void>()
+  const canvas = {
+    addEventListener: (type: string, listener: (event: unknown) => void) =>
+      void listeners.set(type, listener),
+    setPointerCapture: () => {},
+    releasePointerCapture: () => {},
+  } as unknown as HTMLCanvasElement
+  const window = {
+    innerWidth: 1280,
+    innerHeight: 720,
+    addEventListener: () => {},
+  } as unknown as Window
+  const send = (type: string, x: number, y: number, button: number, buttons: number) =>
+    listeners.get(type)!({
+      button,
+      buttons,
+      clientX: x,
+      clientY: y,
+      pointerId: 1,
+      pointerType: "mouse",
+      preventDefault: () => {},
+    })
+  return { mouse: makeMouse(canvas, window), send }
+}
+
+// Regression: a browser tells of a second button as a move, so no shot left a gun held up with the right button.
+test("the left button fires while the right one holds the gun up, and lets go alone", () => {
+  const { mouse, send } = fakePage()
+  const held = () => {
+    const { actions } = mouse.device.snapshot()
+    return { fire: actions.fire.held, raise: actions.raise.held }
+  }
+  send("pointerdown", 600, 300, 2, 2)
+  assert.deepEqual(held(), { fire: false, raise: true })
+  send("pointermove", 600, 300, 0, 3)
+  assert.deepEqual(held(), { fire: true, raise: true })
+  send("pointermove", 610, 300, -1, 3)
+  send("pointermove", 610, 300, 0, 2)
+  assert.deepEqual(held(), { fire: false, raise: true })
+  send("pointerup", 610, 300, 2, 0)
+  assert.deepEqual(held(), { fire: false, raise: false })
+})
+
+test("dragged off the page the mouse lets go, and points where it last was on it", () => {
+  const { mouse, send } = fakePage()
+  send("pointerdown", 1270, 300, 2, 2)
+  send("pointermove", 1300, 300, -1, 2)
+  assert.equal(mouse.device.snapshot().actions.raise.held, false)
+  assert.deepEqual(mouse.at(), { x: 1270, y: 300 })
+})
+
+test("the crosshair lies under the pointer, and at the gun's range once the pointer is past it", () => {
+  const pose = { x: 100, y: -50 },
+    player = { x: 100.1, y: -50, height: 210 },
+    pointer = { x: 900, y: 100 }
+  const aim = { x: 110, y: -50, ground: 210, far: false, radius: 1, holds: true, person: false }
+  assert.deepEqual(crosshairOn(PICTURE, { pose, aim }, player, pointer), { at: pointer, ring: 20 })
+  // Past the range it moves with the player as drawn, between two steps.
+  const far = crosshairOn(PICTURE, { pose, aim: { ...aim, far: true } }, player, pointer)
+  near(far.at, pxOf(PICTURE, { x: 110.1, y: -50 }, 210))
+  // Close by, the ring stays wide enough to see round the dot.
+  assert.equal(
+    crosshairOn(PICTURE, { pose, aim: { ...aim, radius: 0.1 } }, player, pointer).ring,
+    6,
+  )
+})

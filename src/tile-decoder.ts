@@ -7,7 +7,8 @@
  *
  * @module tile-decoder
  */
-import type { TileParts } from "./tile-parts.ts"
+import { provideDecoded } from "./sim/map/tiles.ts"
+import { assembled, type TileParts } from "./tile-parts.ts"
 import type { TileAnswer, TileRequest } from "./tile-worker.ts"
 
 /** The parts of a `Worker` the decoder uses. */
@@ -67,4 +68,18 @@ export const makeTileDecoder = (make: () => TileWorker) => {
     })
   return (file: Uint8Array): Promise<TileParts | undefined> =>
     ended ? Promise.resolve(undefined) : posted(file)
+}
+
+/** The tile stream's decoder (`TileStreamHost.decode`): the files go to the tile worker, and the page puts each tile together from its parts. */
+export const decodeInWorker = () => {
+  const decode = makeTileDecoder(
+    () => new Worker(new URL("./tile-worker.ts", import.meta.url), { type: "module" }),
+  )
+  const putTogether = function* (parts: TileParts): Generator<void, void> {
+    provideDecoded(yield* assembled(parts))
+  }
+  return async (file: Uint8Array): Promise<Generator<void, void> | undefined> => {
+    const parts = await decode(file)
+    return parts && putTogether(parts)
+  }
 }
