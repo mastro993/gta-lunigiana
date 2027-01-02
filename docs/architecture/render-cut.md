@@ -112,6 +112,14 @@ the median of 5 rounds of 20 frames, each drawn with the cut and without it in t
 behind a house in Sarzana 0.89 ms against 0.72, behind one in Aulla 1.04 against 0.80, under a hill
 2.61 against 1.45; the draw calls take up to 0.4 ms more of the CPU.
 
+At the start, against `main` at 4ef6f4a3 (production builds, headless Edge, 1280×720, six runs of
+each in turn, 2027-01-02, medians): "Press any key" at 0.93 s on both, JS heap after GC 161 MB
+against 158.5, 5.20 MB over the wire against 5.19, and on both a 95th-percentile frame of 18 ms and
+none over 18.5, the machine's pacing. A chunk, which now holds its houses' bases, its vertices'
+owners and whole railway tunnels, builds in 2.39–2.55 ms at the median against 2.17–2.43, and its
+longest single step takes 6.8–10.3 ms against 2.7–16.9 (Node, the 100 chunks round five spots, all
+tiles in, three runs of each in turn).
+
 ## Limits
 
 A sight line starts at the body's middle, so a car whose rear alone is behind a wall keeps the house

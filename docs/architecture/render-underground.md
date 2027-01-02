@@ -20,11 +20,13 @@ still gets the see-through cut: the section does not stop it until they are in.
 **Outside the tunnel the player and the ground under them stay** (`sectionSpares` in `section.ts`,
 which reads the field on the CPU as the shaders do on the GPU). Whoever stands on the hill over the
 section is on a road over the tunnel, as the SS63 by (-1035, 7420), not on the way in: it stays
-shut, and while it still goes back up it never stands lower than 0.5 m (`CLEAR`) over their top.
-Before the trench it opens only as wide as the view past the ground under them allows. A drive at 30
-frames a second along every road within about 100 m of a tunnel, both ways (12,666 drives on
-Lunigiana, 1,426 with the section open; 2027-01-02), found the car cut in 105 and the road under it
-in 763 without these rules, and in none with them.
+shut, and while it still goes back up it never stands lower than 0.5 m (`CLEAR`) over their top. The
+trench opens only as wide as the view past the ground under them allows: at once where that holds it
+back, over about 0.45 s as it lets go at the mouth, where the trench's edge jumped by up to 3 m.
+What stands out of the mouth, the road to it, goes before the trench only once they are in, when the
+bank there could hide them. A drive at 30 frames a second along every road within about 100 m of a
+tunnel, both ways (12,666 drives on Lunigiana, 1,426 with the section open; 2027-01-02), found the
+car cut in 105 and the road under it in 763 without these rules, and in none with them.
 
 **Which tunnel**: a road's from the ground model's `boreAt` (inside its walls, short of its mouths,
 on the level nearest the one asked within `ONE_LEVEL`), looked for ahead every 1 m, each step on the
@@ -64,8 +66,8 @@ Every lit program reads the field (`SECTION_GLSL`), one test on a uniform while 
 - what stands on that hill and moves, its lamps and their beams;
 - what stands between the camera and the inside of the trench (`overTrench`): the near wall, the
   earth and the hill before it. The view is followed from the fragment down to the floor, at four
-  points, and a fragment less than 0.15 m (`KERB`) over the floor never goes: the rails, the road;
-  nor does what is built or lies out of the mouth (trees do), as the road to it;
+  points, and a fragment less than 0.15 m (`KERB`) over the floor never goes: the rails, the road.
+  What stands out of the mouth, but for the trees, goes only while the player is in;
 - no sun, no snow, no wet and no rain splash lies under the section, and no drop or flake falls
   there (`sky/precipitation.ts`); on the ground outside it they fall as before.
 
