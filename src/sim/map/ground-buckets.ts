@@ -85,7 +85,7 @@ export interface RoadSegment {
    * stops at (`BoreMouth`), empty for most: each one the segment passes within twice its floor's
    * reach (`wheelReach`) of, on its level (within ONE_LEVEL), where the approach's ground lies past
    * the lines across the mouth. Its walls' and its floor's reach are worked out of it and `half`
-   * (`wallsOf`, `wheelReach`) rather than kept in two fields more per segment.
+   * (`wallsOf`, `wheelReach`) rather than kept in two fields more per segment, to save memory.
    */
   readonly bore: ReadonlyArray<BoreMouth> | undefined
   readonly lift: number

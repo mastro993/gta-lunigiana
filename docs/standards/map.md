@@ -178,13 +178,17 @@ build, three runs, [Start-up budgets](../architecture/start-up-budgets.md)): eve
 the global file each start downloads and decodes whole. The PR gives each number against main's,
 the start heap too, which has no limit.
 
-What the game builds at load from the whole map takes longer with every part: the road graph, the
-lookups over it and the static grids over the whole map's box
-([What the load builds](../architecture/start-up.md#what-the-load-builds)). So a new table per node
-or per edge goes in a typed array, never an object each, and a set of edges is a byte per edge
-(`isTrafficEdge`); a lookup works out from `graph.nodeX`, `nodeY` and `edgeA`, `edgeB` what it can,
-with nothing built per edge; a subset of the edges is a view of the one grid of every edge
-(`everyEdge.view`, `where`), never a grid of its own, which the load would fill over the whole map's
-box however few edges it holds; and what a lookup builds from a tile, in play as at the start, holds
-only what a point or box that reads the tile can ask for (`placeRegion`, `tileRegion`), as a tile
-holds whole every river whose polygon comes near it.
+What the game builds at load from the whole map grows with every part, and the first frame waits for
+it: the road graph, the lookups over it and the static grids over the whole map's box ([What the
+load builds](../architecture/start-up.md#what-the-load-builds)). So:
+
+- A lookup works out from `graph.nodeX`, `nodeY` and `edgeA`, `edgeB` what it can, with nothing
+  built per edge.
+- A table per node or per edge is a typed array, never an object each, and a set of edges a byte per
+  edge (`isTrafficEdge`), never a `Set`: both fill several times faster.
+- A subset of the edges is a view of the one grid of every edge (`everyEdge.view`, `where`), never a
+  grid of its own. Filling those grids was among the load's longest steps ([The sliced
+  start](../architecture/start-up-budgets.md#the-sliced-start)), and a view's slower queries are the
+  price ([ADR 0009](../adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
+- What a lookup builds from a tile holds only what a point or box that reads the tile can ask for
+  (`placeRegion`, `tileRegion`), as a tile holds whole every river whose polygon comes near it.
