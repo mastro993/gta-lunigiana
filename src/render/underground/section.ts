@@ -18,6 +18,7 @@ import {
   LinearFilter,
   RGBAFormat,
   Vector2,
+  type Vector3,
   Vector4,
 } from "three"
 
@@ -40,6 +41,11 @@ export const REACH = (SIDE * TEXEL) / 2
 const PORTAL = 3.6
 /** What stands this much over the tunnel's floor or less is never before the trench, m: the road, the rails, and the near wall's foot. */
 const KERB = 0.15
+/** Out of a mouth, from where the tunnel's line ends, the section rises by this much a metre: over any road that comes down to it. */
+const RISE = 0.5
+/** The section keeps this far over the top of a player outside the tunnel, as a car's end stands over its middle on a ramp, and its trench this far short of the ground under them, m. */
+const CLEAR = 0.5
+const SHORT = 0.1
 /** Heights and distances in the field are kept within this of 0, m: a half float still tells 3 cm apart there. */
 const MOST = 60
 
@@ -78,6 +84,7 @@ vec4 sectionAt(vec2 xz) {
   return textureLod(uSection, (xz - uSectionAt.xy) * uSectionAt.w, 0.0) + vec4(0.0, 0.0, uSectionAt.z, 0.0);
 }
 // Whether p stands between the camera and the inside of the tunnel: the view is followed on from p, down from the section to the floor.
+// (sectionSpares reads the same on the CPU.)
 bool overTrench(vec3 p, vec3 back) {
   if (!inSection()) return false;
   vec3 q = p;
@@ -97,17 +104,17 @@ bool overSection(vec3 p) {
   vec3 s = sectionAt(p.xz).xyz;
   return p.y > s.z + uSectionOpen.x && s.x > uSectionOpen.x;
 }
-// Whether the section takes p, of what is built: it is on the hill over it, on the tunnel's portal over it, or before the trench.
+// Whether the section takes p, of what is built: it is on the hill over it, on the tunnel's portal over it, or before the trench, but out of the mouth, where the road to it stays.
 bool sectionTakes(vec3 p, vec3 back) {
   if (!inSection()) return false;
   vec4 s = sectionAt(p.xz);
-  return (p.y > s.z + uSectionOpen.x && (s.x > uSectionOpen.x || s.y < ${num(PORTAL)})) || overTrench(p, back);
+  return (p.y > s.z + uSectionOpen.x && (s.x > uSectionOpen.x || s.y < ${num(PORTAL)})) || (s.w > 0.5 && overTrench(p, back));
 }
 // Whether the section takes p, of the terrain: as of what is built, and where it lies on the tunnel's floor.
 bool sectionTakesGround(vec3 p, vec3 back) {
   if (!inSection()) return false;
   vec4 s = sectionAt(p.xz);
-  return (s.w > 0.5 && s.y < 0.0 && p.y < s.z) || overSection(p) || overTrench(p, back);
+  return (s.w > 0.5 && ((s.y < 0.0 && p.y < s.z) || overTrench(p, back))) || overSection(p);
 }
 // The colour of the tunnel's wall at p, as lined: the section shows by the sky's light what is near black from its mouth.
 vec3 linedBySection(vec3 colour, vec3 p) {
@@ -125,7 +132,7 @@ float underSection(vec3 p) {
 }
 `
 
-/** Where a point lies of the nearest of some lines: how far outside its walls, m, the floor there, m a.s.l., and whether it lies in the tunnel. */
+/** Where a point lies of the nearest of some lines: how far outside its walls, m, the floor there, m a.s.l., risen past the line's end out of a mouth, and whether it lies in the tunnel. */
 interface Place {
   out: number
   floor: number
@@ -150,6 +157,15 @@ const along = (pts: BoreLine["pts"], k: number, x: number, y: number): number =>
 const far2 = (pts: BoreLine["pts"], k: number, t: number, x: number, y: number): number =>
   (x - pts[k]! - (pts[k + 3]! - pts[k]!) * t) ** 2 +
   (y - pts[k + 1]! - (pts[k + 4]! - pts[k + 1]!) * t) ** 2
+
+/** How far past the end of the line the segment of `pts` from index k ends at, t of the way along it, (x, y) lies, along the segment, m: 0 beside it. */
+const pastEnd = (pts: BoreLine["pts"], k: number, t: number, x: number, y: number): number => {
+  const end = t === 0 && k === 0 ? 0 : t === 1 && k + 6 === pts.length ? 3 : undefined
+  if (end === undefined) return 0
+  const dx = pts[k + 3]! - pts[k]!,
+    dy = pts[k + 4]! - pts[k + 1]!
+  return Math.abs(((x - pts[k + end]!) * dx + (y - pts[k + end + 1]!) * dy) / Math.hypot(dx, dy))
+}
 
 /** The segments of each of `lines` that can be the nearest to a point within `radius` m of (x, y). */
 const nearTo = (
@@ -183,8 +199,11 @@ const placeOn = (near: ReadonlyArray<Near>, x: number, y: number, place: Place):
         d2 = far2(pts, k, t, x, y)
       if (d2 >= best) continue
       best = d2
-      floor = pts[k + 2]! + (pts[k + 5]! - pts[k + 2]!) * t
       inside = k / 3 >= from && k / 3 < to
+      floor =
+        pts[k + 2]! +
+        (pts[k + 5]! - pts[k + 2]!) * t +
+        (inside ? 0 : RISE * pastEnd(pts, k, t, x, y))
     }
     const off = Math.sqrt(best)
     if (off < first) [first, second] = [off, first]
@@ -251,4 +270,56 @@ export const fillSection = function* (
   texture.needsUpdate = true
   SECTION_UNIFORMS.uSectionAt.value.set(west, -north, base, 1 / (SIDE * TEXEL))
   return Math.min(MOST, most)
+}
+
+/** The field at render (x, z) between its texels' middles, as the GLSL's `sectionAt` reads it. */
+const fieldAt = (x: number, z: number): readonly [number, number, number, number] => {
+  const { image } = SECTION_UNIFORMS.uSection.value,
+    data = image.data as Uint16Array,
+    { x: west, y: north, z: base } = SECTION_UNIFORMS.uSectionAt.value,
+    u = Math.min(SIDE - 1, Math.max(0, (x - west) / TEXEL - 0.5)),
+    v = Math.min(SIDE - 1, Math.max(0, (z - north) / TEXEL - 0.5)),
+    i = Math.min(SIDE - 2, Math.floor(u)),
+    j = Math.min(SIDE - 2, Math.floor(v)),
+    at = (c: number, di: number, dj: number) =>
+      DataUtils.fromHalfFloat(data[4 * ((j + dj) * SIDE + i + di) + c]!),
+    row = (c: number, dj: number) => at(c, 0, dj) + (at(c, 1, dj) - at(c, 0, dj)) * (u - i),
+    mixed = (c: number) => row(c, 0) + (row(c, 1) - row(c, 0)) * (v - j)
+  return [mixed(0), mixed(1), mixed(2) + base, mixed(3)]
+}
+
+/** What keeps a player outside the tunnel, and the ground they stand on, in the picture: the least the section may stand over its level, m, and the most its trench may reach outside the walls, m. */
+export interface Spared {
+  readonly lift: number
+  readonly trench: number
+}
+
+/**
+ * How far the section must hold back (`Spared`) for a body whose feet stand at each of `feet` (render
+ * space) and reach `height` m up, seen along `back` (toward the camera): the GLSL's `overSection` and
+ * `overTrench` turned round, so what it lets through changes as smoothly as the body moves.
+ */
+export const sectionSpares = (
+  feet: ReadonlyArray<Vector3>,
+  height: number,
+  back: Vector3,
+): Spared => {
+  let lift = 0,
+    trench = Number.POSITIVE_INFINITY
+  for (const { x, y, z } of feet) {
+    const [cover, , level, inside] = fieldAt(x, z)
+    lift = Math.max(lift, Math.min(y + height + CLEAR - level, cover + CLEAR))
+    if (inside < 0.5) continue
+    // Followed on from the feet: down to the section, then on to the floor in four strides.
+    let t = 0
+    for (let i = 0; i < 2; i++)
+      t = Math.max(0, (y - fieldAt(x - back.x * t, z - back.z * t)[2]) / back.y)
+    const drop = y - back.y * t - fieldAt(x - back.x * t, z - back.z * t)[2] + ROOF
+    if (drop < KERB) continue
+    for (let i = 0; i < 4; i++) {
+      t += drop / back.y / 4
+      trench = Math.min(trench, fieldAt(x - back.x * t, z - back.z * t)[1] - SHORT)
+    }
+  }
+  return { lift, trench }
 }

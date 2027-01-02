@@ -16,10 +16,10 @@ corner lies, `rail.long-test.ts` a box a chunk's side past each seam), and the c
 from the region's anchor instead (below). A built chunk has a terrain mesh, a solid mesh (buildings,
 roofs, bridges, the railway's ballast bed, platforms, canopies and name boards, the level crossings'
 housings and cabinets, tunnel portals, the lamps' iron, poles and lantern bodies), a buried mesh
-(the road tunnels' walls: the solid's material, casting no shadow, as the terrain over them casts
-none), a decal mesh (roads, in their tunnels too, the track's sleepers and rails, crossing panels
-and stop lines, the platforms' yellow lines), a water mesh (rivers and streams, laid on their beds:
-the shader lifts them to the level the rivers run at, never under the sea's,
+(the road and railway tunnels' walls: the solid's material, casting no shadow, as the terrain over
+them casts none), a decal mesh (roads, in their tunnels too, the track's sleepers and rails,
+crossing panels and stop lines, the platforms' yellow lines), a water mesh (rivers and streams, laid
+on their beds: the shader lifts them to the level the rivers run at, never under the sea's,
 [water.md](../water/look.md); and a quad over each cell of the lakes, the sea and the river
 polygons, `src/render/water.ts`, from the chunk's own cells), a glow mesh (lit window panes and
 lantern glass) and one `InstancedMesh` per tree model it holds (each kind's 3–4 variants, each

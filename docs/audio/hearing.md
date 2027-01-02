@@ -251,17 +251,17 @@ Measured road tunnels ring longer, 5.5–5.7 s at 500 Hz–1 kHz in the 2.3 km S
 `mixer.ts`, TUNED). A fully wet send returns 12 dB under the dry sound, as the street's does.
 
 How far into a bore the ears are is how far its nearer mouth lies along the bore's line from the
-point of it beside them (`boreDepth` in `overhead.ts`, by `toMouth`, the march the
-[earth section](../architecture/render-underground.md) follows a tunnel with), on the level of the feet
-(`boreAt`: a bore within 2 m of it, `ONE_LEVEL`), so the hill over a tunnel is no bore. Round a sharp
-bend that point jumps ([Limits](limits.md)). Over the first 10 m in (`SHELTER.mouth`) the bore's
-reverb takes over from the street's (the speaker's `bore`, a crossfade of the two convolvers'
+point of it beside them (`boreDepth` in `overhead.ts`, by `toMouth`, the march the [earth
+section](../architecture/render-underground.md) follows a tunnel with), on the level of the feet
+(`boreAt`: a bore within 2 m of it, `ONE_LEVEL`), so the hill over a tunnel is no bore. Round a
+sharp bend that point jumps ([Limits](limits.md)). Over the first 10 m in (`SHELTER.mouth`) the
+bore's reverb takes over from the street's (the speaker's `bore`, a crossfade of the two convolvers'
 inputs, so the one not ringing idles), and the ears count as fully enclosed: every source's send is
 the street formula's at street 1, so a horn 10 m off in the bore returns 4 dB under its dry sound,
-as in the narrowest street, and the rock faces outside echo no more. In the player's
-train the cab's car being in a bore (`seatOf`) puts the bore's reverb round them at once.
-The cabin rule holds: a sound through the cab sends a quarter, and the own train's wheels, packs
-and brakes, heard from the seat, none.
+as in the narrowest street, and the rock faces outside echo no more. In the player's train the cab's
+car being in a bore (`seatOf`) puts the bore's reverb round them at once. The cabin rule holds: a
+sound through the cab sends a quarter, and the own train's wheels, packs and brakes, heard from the
+seat, none.
 
 The player's own car rings too: the walls throw its engine and tyres back at it, and they are most
 of what its driver hears. At 60 km/h a cabin measured 3.4 dB(A) louder in a 120 m tunnel than on the

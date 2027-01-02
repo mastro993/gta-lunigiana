@@ -25,8 +25,8 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
     train, and Gas and Brake on the right) and the game landscape only, turned a quarter when the
     phone is held upright.
   - **See-through cut** (2027-01-02): what hides the player turns to a ghost of itself, a house or a
-    tree whole, a hill round them, its shape and outline still there, and comes back once they are in
-    sight again; no circle with an edge. A house's base stays solid, dark concrete textured like
+    tree whole, a hill round them, its shape and outline still there, and comes back once they are
+    in sight again; no circle with an edge. A house's base stays solid, dark concrete textured like
     the earth section.
   - **Tunnels from inside** (2027-01-02): the player must see that they are underground: the hill is
     taken away and the inside of the earth shows, soil, subsoil and beds of rock, the tunnel an open

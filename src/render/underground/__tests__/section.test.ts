@@ -1,8 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { DataUtils } from "three"
-
 import { boreAt } from "../../../sim/map/ground.ts"
 import { MAP } from "../../../sim/map/index.ts"
 import { terrainY, yOf } from "../../ground.ts"
@@ -10,7 +8,8 @@ import { SR445, tunnelAt } from "../../mouths/__tests__/tunnels.ts"
 import { SIDE_BY_SIDE } from "../../mouths/shapes.ts"
 import { residentAround } from "../../testing.ts"
 import { type BoreLine, boreLine } from "../line.ts"
-import { fillSection, REACH, ROOF, SECTION_UNIFORMS } from "../section.ts"
+import { fillSection, REACH, ROOF } from "../section.ts"
+import { read } from "./field.ts"
 
 // The earth section's field (src/render/underground/section.ts), as the lit programs read it, round
 // the SR445's tunnel by Groppoli.
@@ -20,25 +19,6 @@ const [, id] = tunnelAt(SR445),
   inward = { x: -Math.cos(mouth!.angle), y: -Math.sin(mouth!.angle) },
   spot = { x: mouth!.x + inward.x * 20, y: mouth!.y + inward.y * 20 },
   bore = boreAt(spot.x, spot.y, mouth!.z)!
-
-/** The field's texel nearest map (x, y): terrain over the section, distance outside the walls, the section's render height, and whether its line is in the tunnel there; and the texel's middle. */
-const read = (x: number, y: number) => {
-  const { uSection, uSectionAt } = SECTION_UNIFORMS,
-    { width, data } = uSection.value.image,
-    { x: west, y: top, z: base, w } = uSectionAt.value,
-    side = 1 / w / width,
-    i = Math.floor((x - west) / side),
-    j = Math.floor((-y - top) / side),
-    at = (c: number) => DataUtils.fromHalfFloat((data as Uint16Array)[4 * (j * width + i) + c]!)
-  return {
-    cover: at(0),
-    out: at(1),
-    level: at(2) + base,
-    inside: at(3) === 1,
-    x: west + (i + 0.5) * side,
-    y: -(top + (j + 0.5) * side),
-  }
-}
 
 /** Works the field of `lines` out whole round the spot; returns what it ends with. */
 const filled = (lines: ReadonlyArray<BoreLine>): number => {

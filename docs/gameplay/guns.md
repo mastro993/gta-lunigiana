@@ -69,8 +69,8 @@ out, and a shot stops the loading.
   (`LEVELS`). Nobody behind a rise is taken, nor under the deck the player stands on; a deck over
   the player's own level hides nobody from the pointer. It turns red over a person whom no wall and
   no ground hides from the player, so it gives away nobody behind a house. While a hill hides the
-  player, whom the see-through cut or the earth section then shows, the pointer takes the ground at their level, and
-  whoever it is on.
+  player, whom the see-through cut or the earth section then shows, the pointer takes the ground at
+  their level, and whoever it is on.
 - **On a stick** it stands at full range the way the stick leans, or on the nearest person within 4°
   of it, in range, in sight and with no ground in the bullet's way. The mouse gets no help.
 - **Holding the gun up** (right mouse button, LT, or the right touch stick) raises it over its raise

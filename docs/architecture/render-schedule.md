@@ -93,11 +93,12 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
   player's takes the driven slot. They are handed after `sky.sky()`, which empties the sky's list of
   lit cars.
 - `FollowPlayer`, after the placing systems, hands the see-through cut (the `Cut` service,
-  [See-through cut](render-cut.md)) the player as drawn (`src/render/shown.ts`): on foot their figure's feet and height
-  (0.5 m lying), driving their car's ground (`cg` under the node) and its spec's height, driving
-  a train its leading cab at the driver's place (the crew door's 2.5 m behind the nose), on the rail
-  head, and the train's height; with no player it shuts the cut. Like every render system it writes
-  nothing: `src/render/__tests__/index.test.ts` checks the schedule's declared access.
+  [See-through cut](render-cut.md)) the player as drawn (`src/render/shown.ts`): on foot their
+  figure's feet and height (0.5 m lying), driving their car's ground (`cg` under the node) and its
+  spec's height, driving a train its leading cab at the driver's place (the crew door's 2.5 m behind
+  the nose), on the rail head, and the train's height; with no player it shuts the cut. Like every
+  render system it writes nothing: `src/render/__tests__/index.test.ts` checks the schedule's
+  declared access.
 
 People and animals (`src/render/people.ts`, with a figure's boxes and poses in `person-figure.ts`,
 and `src/render/animals.ts`, sharing `figure.ts` and `blood.ts`) are low-poly box figures built from

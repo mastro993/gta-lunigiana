@@ -128,11 +128,13 @@ export class SeeThrough {
         x,
         y: -z,
         feet,
+        height,
+        reach,
         heading: this.heading,
         speed: this.speed,
         rail: player.rail === true,
       },
-      inside = this.underground.follow(walker, now, dt, reduced)
+      inside = this.underground.follow(walker, this.back, now, dt, reduced)
     if (!inside && this.hidden(player)) {
       this.hiddenAt = now
       this.markHouses(player, now)
