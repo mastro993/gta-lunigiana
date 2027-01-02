@@ -435,7 +435,7 @@ export const DrawEffects = Game.System(
     gunfire.update(now)
     blood.update(
       now,
-      at === undefined
+      at === undefined || blood.marks.idle
         ? 0
         : conditionsAt(
             resources.clock.get().seconds,
