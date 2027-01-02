@@ -795,26 +795,28 @@ test("walls: none on a road; only buildings and barriers come inside w/2, and cl
   WHOLE.roads.forEach((r, i) => {
     if (r.tunnel === true) return
     for (const { x, y } of samples(r.pts, 2)) {
-      if (outlineDistance(x, y) < 10) continue // road-exit caps
-      const where = `${r.cls} ${r.id} at ${x.toFixed(1)},${y.toFixed(1)}`
+      /** Fails where `ok` does not hold, but by a road-exit cap: asked of those points alone, as the outline has far more edges than stand round one. */
+      const holds = (ok: boolean, what: string) => {
+        if (!ok && outlineDistance(x, y) >= 10)
+          assert.fail(`${what} ${r.cls} ${r.id} at ${x.toFixed(1)},${y.toFixed(1)}`)
+      }
       // On the road's level: a bridge's parapets over it stand on the deck's.
       const z = () => roadLevel(i, x, y)
-      assert.ok(clear("walk", x, y, Math.min(0.6, r.w / 2), z), `walk wall on ${where}`)
-      if (isDrivable(r.cls))
-        assert.ok(clear("drive", x, y, 1, z), `drive wall within 1 m of ${where}`)
+      holds(clear("walk", x, y, Math.min(0.6, r.w / 2), z), "walk wall on")
+      if (isDrivable(r.cls)) holds(clear("drive", x, y, 1, z), "drive wall within 1 m of")
       const h = r.w / 2 - 0.05
       for (const kind of isDrivable(r.cls) ? (["walk", "drive"] as const) : (["walk"] as const))
         for (const s of wallsNear(kind, x - h, y - h, x + h, y + h)) {
           if (segmentDistance(s, x, y) >= h) continue
           const on = s.level === undefined ? undefined : levelAt(i, s, x, y)
           if (on === undefined || meets(s, on))
-            assert.ok(
+            holds(
               fixed(s) ||
                 (kind === "drive" && pastEnd(s, r)) ||
                 (kind === "walk" &&
                   segmentDistance(s, x, y) >= 0.6 &&
                   underEdge(s, on ?? Infinity)),
-              `terrain/trunk ${kind} wall inside w/2 of ${where}`,
+              `terrain/trunk ${kind} wall inside w/2 of`,
             )
         }
     }
@@ -840,19 +842,20 @@ test("building interiors are closed: walking or driving in from the nearest road
         Math.min(s.ay, s.by) <= y1 + 40,
     )
     // Interior target: the grid point deepest inside the footprint, away from any lane through it.
+    const edges = segsOf(b.outer, true)
     let tx = 0,
       ty = 0,
       depth = 0
     for (let x = x0; x <= x1; x += 0.5)
       for (let y = y0; y <= y1; y += 0.5) {
         if (
+          edges.some((s) => segmentDistance(s, x, y) <= depth) ||
           !inRing(x, y, b.outer) ||
           (b.holes ?? []).some((h) => inRing(x, y, h)) ||
           centrelines.some((s) => segmentDistance(s, x, y) < 2)
         )
           continue
-        const d = Math.min(...segsOf(b.outer, true).map((s) => segmentDistance(s, x, y)))
-        if (d > depth) [tx, ty, depth] = [x, y, d]
+        ;[tx, ty, depth] = [x, y, Math.min(...edges.map((s) => segmentDistance(s, x, y)))]
       }
     if (depth < 0.8) continue
     // Starts on the roads' centrelines outside the footprint within 40 m, nearest first (ties in order).

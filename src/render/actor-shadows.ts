@@ -21,7 +21,7 @@ import {
 } from "./sky/actor-shade.ts"
 import { lightOf } from "./sky/lamp-field.ts"
 import { MOST_LAMPS } from "./sky/lamp-light.ts"
-import type { StreetLamp } from "./sky/lamps.ts"
+import type { StreetLamp } from "./sky/lamp-places.ts"
 import { floatsOf } from "./sky/textures.ts"
 import type { TrainNode } from "./train.ts"
 

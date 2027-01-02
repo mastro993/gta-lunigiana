@@ -16,7 +16,7 @@ import type { Dem } from "../dtm.ts"
 import type { WaterF } from "../features.ts"
 import { pointInRing, ringBox, segDist2 } from "../geometry.ts"
 import { seaFloor } from "../sea-floor.ts"
-import { gridLattice, makeGrid, type Grid, type Span } from "../terrain.ts"
+import { gridLattice, type Grid, type Span } from "../terrain.ts"
 import {
   carveAreas,
   floorBeaches,
@@ -30,6 +30,7 @@ import {
   type CarvedArea,
 } from "../water-areas.ts"
 import { carveAll, waterProfiles } from "../water.ts"
+import { makeGrid } from "./grounds.ts"
 
 /** The scene: the lattice's 101 × 51 nodes (4 m apart) from its node at x = 0, y = 0. */
 const lattice = gridLattice(),
@@ -492,6 +493,28 @@ test("water areas: the water's level is a still water's, a river polygon's water
   const at = river.x.findIndex((x) => x >= 60)
   assert.ok(Math.abs(level(60, 77)! - river.z[at]!) < 0.05, `${level(60, 77)} by the river at x 60`)
   assert.equal(level(240, 20), undefined, "on dry ground")
+})
+
+test("water areas: the level in a river polygon holding part of the stretch between two samples of its waterway is the waterway's at the nearest point", () => {
+  // The river falls from 100 to 90 m between its only two samples, and runs in the polygon from
+  // halfway on.
+  const river: WaterF = {
+    ...RIVER,
+    pts: [
+      { x: 0, y: 100 },
+      { x: 100, y: 100 },
+    ],
+  }
+  const profile = {
+    x: [0, 100],
+    y: [100, 100],
+    s: [0, 100],
+    z: Float64Array.of(100, 90),
+    vertexSample: [0, 1],
+  }
+  const half: Area = { kind: "river", rings: [[50, 80, 120, 80, 120, 120, 50, 120]] }
+  const { carved } = waterAreas([half], [river], [profile], dem)
+  assert.equal(waterLevel(carved, [river], [profile])(75, 100), 92.5)
 })
 
 test("water areas: the water keeps from the roads a lake's nodes to its edge and a river polygon's but its outer edge", () => {

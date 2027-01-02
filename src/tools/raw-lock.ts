@@ -8,12 +8,13 @@
 // On disk the lock keeps under 1 MB (the tracked-file limit) as parts grow it: see `FileSchema`.
 
 import { execFileSync } from "node:child_process"
-import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join, relative, sep } from "node:path"
 import { gunzipSync, gzipSync } from "node:zlib"
 
 import * as v from "valibot"
+
+import { type Digest, digestOf, digestOfFile } from "./file-digest.ts"
 
 const ROOT = join(import.meta.dirname, "../..")
 /** The raw inputs, gitignored. */
@@ -100,18 +101,6 @@ export type Lock = Readonly<Record<string, Entry>>
 
 /** Whether `entry` is pinned (it has an asset). */
 export const isPinned = (entry: Entry): entry is Pinned => "asset" in entry
-
-/** A file's bytes: their SHA-256 and their count. */
-export interface Digest {
-  readonly sha256: string
-  readonly bytes: number
-}
-
-/** The SHA-256 and size of `bytes`. */
-export const digestOf = (bytes: Buffer): Digest => ({
-  sha256: createHash("sha256").update(bytes).digest("hex"),
-  bytes: bytes.length,
-})
 
 /** `list[index]`, or a lock file without it fails. */
 const held = <T>(list: ReadonlyArray<T>, index: number, what: string): T => {
@@ -313,7 +302,7 @@ export const rawFiles = (dir = RAW_DIR): Array<string> =>
 
 /** The digest of every file under `dir` (`rawFiles`), by path. */
 export const digests = (dir = RAW_DIR): Map<string, Digest> =>
-  new Map(rawFiles(dir).map((path) => [path, digestOf(readFileSync(join(dir, path)))]))
+  new Map(rawFiles(dir).map((path) => [path, digestOfFile(join(dir, path))]))
 
 /** `what`, stamped with today's UTC date: the source of a download that changes over time. */
 export const fetchedToday = (what: string): string =>

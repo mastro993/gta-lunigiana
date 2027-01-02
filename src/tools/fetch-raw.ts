@@ -25,11 +25,10 @@ import {
 import { dirname, join } from "node:path"
 import { parseArgs } from "node:util"
 
+import { type Digest, digestOf, knowDigest } from "./file-digest.ts"
 import { pool, requestBytes } from "./net.ts"
 import {
   assetUrls,
-  type Digest,
-  digestOf,
   digests,
   isPinned,
   type Lock,
@@ -91,23 +90,23 @@ const matches = (got: Digest, pin: Digest): boolean =>
 
 /**
  * Clones into `tmp`, named by their SHA-256, the store entries of `entries` that `pins` want;
- * returns those hashes. An entry whose bytes are not the ones it is named by is deleted.
+ * returns those hashes. An entry whose bytes are not the ones it is named by is deleted. The
+ * entries are read for that and not their clones, each of which a virus scanner would hold for a
+ * scan at its first reading: 10 s for a new checkout's 4,712 on Windows.
  */
 const fromStore = (entries: string, pins: Iterable<Pinned>, tmp: string): Set<string> => {
-  const wanted = [...new Set([...pins].map(({ sha256 }) => sha256))].filter((sha256) =>
-    existsSync(join(entries, sha256)),
-  )
+  const held = [...new Set([...pins].map(({ sha256 }) => sha256))].filter((sha256) => {
+    const entry = join(entries, sha256)
+    if (!existsSync(entry)) return false
+    if (digestOf(readFileSync(entry)).sha256 === sha256) return true
+    rmSync(entry)
+    return false
+  })
   cloneInto(
-    wanted.map((sha256) => join(entries, sha256)),
+    held.map((sha256) => join(entries, sha256)),
     tmp,
   )
-  return new Set(
-    wanted.filter((sha256) => {
-      if (digestOf(readFileSync(join(tmp, sha256))).sha256 === sha256) return true
-      for (const dir of [entries, tmp]) rmSync(join(dir, sha256))
-      return false
-    }),
-  )
+  return new Set(held)
 }
 
 /** Downloads `pin`'s bytes into `tmp`, named by their SHA-256, from the first place that serves them; else says what it got. */
@@ -188,12 +187,14 @@ export const fetchRaw = async (
           `fetch-raw: ${bad.length} of ${lacking.size} downloads do not match data/raw.lock.json; data/raw is unchanged\n${bad.join("\n")}`,
         )
       const last = new Map([...pins].map(([path, pin]) => [pin.sha256, path]))
+      for (const dir of new Set([...pins.keys()].map((path) => dirname(join(raw, path)))))
+        mkdirSync(dir, { recursive: true })
       for (const [path, pin] of pins) {
         const file = join(tmp, pin.sha256),
           to = join(raw, path)
-        mkdirSync(dirname(to), { recursive: true })
         if (last.get(pin.sha256) === path) renameSync(file, to)
         else writeFileSync(to, readFileSync(file))
+        knowDigest(to, pin.sha256)
       }
       const mb = (list: Iterable<Pinned>) =>
         ([...list].reduce((sum, pin) => sum + pin.bytes, 0) / 1e6).toFixed(1)

@@ -15,18 +15,7 @@ import type { catchments, Inflow } from "./catchment.ts"
 import { chainsOf, insideNodes, lifted, type Linear } from "./chains.ts"
 import { railSlab, roadSlab } from "./deck-ground.ts"
 import type { Dem } from "./dtm.ts"
-import {
-  along,
-  arcLengths,
-  boxesMeet,
-  crossings,
-  endsUnder,
-  flatLine,
-  lineBox,
-  r1,
-  ringBox,
-  type V,
-} from "./geometry.ts"
+import { flatLine, r1, ringBox, type V } from "./geometry.ts"
 import { boreEnds, footwaysNear } from "./grid-claims.ts"
 import { OFF_MAP } from "./off-map.ts"
 import { shippedLevel } from "./path-approaches.ts"
@@ -50,11 +39,12 @@ import { flowWidths, polygonWidth } from "./water-span.ts"
 import {
   BRIDGE_CLEAR,
   capUnderDecks,
+  crossedBy,
   dropPerched,
   trackNear,
   waterLine,
   waterProfiles,
-  type Crossed,
+  type Over,
 } from "./water.ts"
 
 /** The finished terrain and what is read from it. */
@@ -205,44 +195,22 @@ export const profileTerrain = (
     if (piece.bridge !== true) claim(p, 4, EXTRA_RANK, () => false)
   lap("roads")
 
-  /** A deck's z at its vertices or dense samples: its profile, or a pier's. */
-  const deckZ = (l: Linear) => zOf.get(l) ?? pierZ.get(l)!
-  const crossed: Array<Crossed> = []
-  const waterBox = water.map((w) => lineBox(w.pts))
-  for (const [l, lw] of [
+  // What crosses the water at a level of its own: no tunnel, which passes under it, and no path at
+  // grade, which follows the terrain.
+  const over: Array<Over> = []
+  for (const [l, w] of [
     ...roads.map((r) => [r, r.w] as const),
     ...allRail.map((r) => [r, 4] as const),
   ]) {
-    if (l.tunnel === true || (!lifted(l) && !zOf.has(l))) continue // tunnels pass under; paths follow the terrain
-    const z = deckZ(l),
-      s = arcLengths(l.pts),
-      box = lineBox(l.pts)
-    water.forEach((w, wi) => {
-      // How far from a deck's centreline a water's end lies under it: the deck's half-width and the
-      // water's bed's reach.
-      const under = l.bridge === true ? lw / 2 + reachOf(w) : 0
-      const [x0, y0, x1, y1] = box
-      if (!boxesMeet(waterBox[wi]!, [x0 - under, y0 - under, x1 + under, y1 + under])) return
-      const met = crossings(w.pts, l.pts)
-      // A water ending under a deck keeps its clearance there too: where the build drops the culvert
-      // OSM maps on under it (features.ts), the ditch 864556128 by Piano di Vezzano started
-      // 2.7 m off the centreline of Via Pratolino's bridge (878660856), 0.65 m under its deck, and
-      // a spate stood on its verge.
-      if (under > 0)
-        for (const e of endsUnder(w.pts, l.pts, under))
-          if (!met.some((c) => Math.abs(c.sa - e.sa) <= lw / 2 + 2)) met.push(e)
-      for (const c of met)
-        crossed.push({
-          water: wi,
-          at: c.sa,
-          half: lw / 2 + (l.bridge === true ? 2 : 1),
-          deck: along(s, z, c.sb),
-          // A pier's deck stands PIER_DECK over its water's level (`pierDeck`): capped a bridge's
-          // BRIDGE_CLEAR under it, the water would fall 1.5 m under that level, and on downstream.
-          ...(l.bridge === true ? { clear: pierZ.has(l) ? PIER_DECK : BRIDGE_CLEAR } : {}),
-        })
-    })
+    if (l.tunnel === true || (!lifted(l) && !zOf.has(l))) continue
+    const line = { pts: l.pts, z: zOf.get(l) ?? pierZ.get(l)!, w }
+    // A pier's deck stands PIER_DECK over its water's level (`pierDeck`): capped a bridge's
+    // BRIDGE_CLEAR under it, the water would fall 1.5 m under that level, and on downstream.
+    over.push(
+      l.bridge === true ? { ...line, clear: pierZ.has(l) ? PIER_DECK : BRIDGE_CLEAR } : line,
+    )
   }
+  const crossed = crossedBy(water, over)
   capUnderDecks(water, wp, crossed)
   lap("decks")
 

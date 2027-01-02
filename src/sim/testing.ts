@@ -450,8 +450,8 @@ export const stage = (at: PoseValue, cast: Cast = {}) =>
     Game.Schedule.applyDeferred(),
   )
 
-/** Despawns every vehicle, pedestrian and animal not in `keep`: what Populate brings in, the step it comes. */
-const keepOnly = (keep: ReadonlySet<number>) =>
+/** Despawns every vehicle not in `keep`, and with `everyone` every pedestrian and animal: what Populate brings in, the step it comes. */
+const keepOnly = (keep: ReadonlySet<number>, everyone: boolean) =>
   Game.Schedule(
     Game.System(
       "Test/Alone",
@@ -466,8 +466,7 @@ const keepOnly = (keep: ReadonlySet<number>) =>
       ({ queries, commands }) => {
         for (const { entity } of [
           ...queries.vehicles.each(),
-          ...queries.peds.each(),
-          ...queries.animals.each(),
+          ...(everyone ? [...queries.peds.each(), ...queries.animals.each()] : []),
         ])
           if (!keep.has(entity.id)) commands.despawn(entity)
       },
@@ -479,6 +478,7 @@ const keepOnly = (keep: ReadonlySet<number>) =>
  * A runtime after setup (and `staging`, if given) driven by `timeline`: run frames, inspect the world (its trains, the railway
  * and the crossings included) and the player's view, and read every event emitted so far (`heard`, in emission order). `alone`:
  * no one else ever comes (what Populate spawns goes at once), so a staged scene plays out undisturbed by traffic and passers-by.
+ * `carless`: people and animals come, but no vehicle, for a scene of who walks: the traffic takes two thirds of a step's time.
  * No train runs unless `trains` (`noTrains` ticks before setup): only the trains tests have the service, and the trains they stage
  * (with `staging`, only those: see `stage`). The game's seed is `seed`, 1 by default.
  */
@@ -487,6 +487,7 @@ export const start = (
   staging?: readonly [PoseValue, Cast?],
   options: {
     readonly alone?: boolean
+    readonly carless?: boolean
     readonly trains?: boolean
     /** Controls to play instead of `timeline`: another device's (`scripted`) or keys a test plays as it goes (`liveKeys`), both in testing-controls.ts. */
     readonly input?: InputCapture.Source<PlayerControls>
@@ -538,13 +539,14 @@ export const start = (
     ),
   )
   const cast = runtime.inspect(World)
-  const alone = keepOnly(
-    new Set<number>([...cast.vehicles, ...cast.peds, ...cast.animals].map((body) => body.id)),
-  )
+  const cleared = keepOnly(
+      new Set<number>([...cast.vehicles, ...cast.peds, ...cast.animals].map((body) => body.id)),
+      options.alone === true,
+    ),
+    clears = options.alone === true || options.carless === true
   const run = (frames: number, each: (frame: number) => void = () => {}) => {
     for (let i = 0; i < frames; i++) {
-      const ran =
-        options.alone === true ? runtime.tick(update, alone, listen) : runtime.tick(update, listen)
+      const ran = clears ? runtime.tick(update, cleared, listen) : runtime.tick(update, listen)
       assert.ok(ran.ok, JSON.stringify(ran))
       each(i)
     }

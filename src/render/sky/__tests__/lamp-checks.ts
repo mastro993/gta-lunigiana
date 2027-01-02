@@ -9,7 +9,8 @@ import { buildingsIn } from "../../../sim/map/vectors.ts"
 import { columnsOf, eaveOf } from "../../buildings/facades.ts"
 import { emptySink, type Sink, type Triangles } from "../../geometry.ts"
 import { terrainY } from "../../ground.ts"
-import { lampPiece, LIT, SQUARE_REACH, squaresOf, type StreetLamp } from "../lamps.ts"
+import { LIT, SQUARE_REACH, squaresOf, type StreetLamp } from "../lamp-places.ts"
+import { lampPiece } from "../lamps.ts"
 
 type Lamp = StreetLamp
 

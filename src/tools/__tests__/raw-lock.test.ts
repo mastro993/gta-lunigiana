@@ -16,9 +16,9 @@ import { gzipSync } from "node:zlib"
 
 import * as v from "valibot"
 
+import { digestOf } from "../file-digest.ts"
 import {
   assetName,
-  digestOf,
   dropRaw,
   LOCK_PATH,
   type Lock,

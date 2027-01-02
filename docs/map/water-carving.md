@@ -8,12 +8,15 @@ The LiDAR terrain is sampled through the projection (computed exactly on a 50 m 
 between). Each node of the 4 m grid over the bounds is the mean of a 5 × 5 m square of samples,
 worked out tile by tile over the listed tiles ([Pipeline](pipeline.md): an L's notch reads none). A
 tile's nodes (`grid` of `dtmDem` in `dtm.ts`) read each sample's projection from the two terms of
-the lattice's bilinear that one lattice row shares, worked out once per row and sample column, so
-the 25 samples of a node cost about one DTM read each: the same operations on the same doubles as
-the sampler (`makeGrid` on it, which Cesena's GeoTIFF still uses, gives the same bits:
-`dtm.test.ts`), several times faster than a bilinear a sample. The DTM read has a function of its
+the lattice's bilinear that one lattice row shares, worked out once per row and sample column, so a
+sample costs about one DTM read. Cesena's GeoTIFF has its rows along parallels, so its pixels and
+weights are worked out once for a sample column and once for a row (`geoDem`). Neighbouring nodes'
+squares share their edges, whose samples are taken once: 16 a node, not 25 (`boxMeans` in
+`terrain.ts`, which averages both). They are the same operations on the same doubles as a mean of
+the sampler's heights at 25 points (`dtm.test.ts` holds them to the same bits), several times faster
+than a bilinear a sample. The DTM read has a function of its
 own (`dtmHeight`), apart from the lattice's bilinear with its anchor's offsets: through that one V8
-did not inline it into the 25 samples. The lattice's nodes lie every 50 m from 100 m south-west of
+did not inline it into the samples. The lattice's nodes lie every 50 m from 100 m south-west of
 the region's anchor (`anchor` in `region.ts`), and a sample's fraction of a lattice cell is measured
 from there, not from the box's corner; the build's grid lookups (`sampleGrid`, `cellTile`, the
 catchments' and the rail bed's) measure a point's 4 m cell from the anchor the same way. A part that

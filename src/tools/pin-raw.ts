@@ -15,10 +15,9 @@ import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
+import { type Digest, digestOf } from "./file-digest.ts"
 import {
   assetName,
-  type Digest,
-  digestOf,
   digests,
   type Entry,
   type Gh,

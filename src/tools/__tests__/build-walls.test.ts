@@ -5,7 +5,7 @@ import { wallsOf } from "../../sim/map/__tests__/wall-kinds.ts"
 import type { Area } from "../../sim/map/index.ts"
 import type { BuildingF, RoadF } from "../features.ts"
 import { inRings, ringBox, segDist2 } from "../geometry.ts"
-import { gridLattice } from "../terrain.ts"
+import { type DmGrid, GRID_CELL as CELL, gridLattice } from "../terrain.ts"
 import { buildWalls as build } from "../walls.ts"
 import { segments } from "./wall-segments.ts"
 
@@ -29,6 +29,19 @@ const NO_PARAPETS = { walls: [], levels: [], onFoot: [] },
   NOTHING_UNDER = { walk: NO_PARAPETS, drive: NO_PARAPETS },
   NO_HEIGHTS = { floors: [], level: () => Number.NaN, terrain: () => 0 }
 
+/**
+ * Flat ground at `z` m from (x0, y0) to (x1, y1), whole cells of the region's grid. Each scene stands on its own piece: the
+ * region's whole grid, 130 million nodes, took 271 s on a CI runner for walls none of these tests read.
+ */
+const flat = (
+  [x0, y0, x1, y1]: readonly [number, number, number, number],
+  z = 0,
+): DmGrid & { readonly dm: Int16Array } => {
+  const cols = (x1 - x0) / CELL + 1,
+    rows = (y1 - y0) / CELL + 1
+  return { ...gridLattice(), x0, y0, cols, rows, dm: new Int16Array(cols * rows).fill(10 * z) }
+}
+
 /** Points every metre or less along each of the walls' segments. */
 const samples = (flat: ArrayLike<number>) =>
   segments(flat).flatMap(([ax, ay, bx, by]) => {
@@ -51,14 +64,13 @@ const toOutline = (area: Area, x: number, y: number) => {
   return Math.sqrt(best)
 }
 
-/** The grid's cell, m, and how far simplifying moves a traced wall (walls.ts's SLACK), m. */
-const CELL = 4,
-  SLACK = 1.5
+/** How far simplifying moves a traced wall (walls.ts's SLACK), m. */
+const SLACK = 1.5
 /** How deep the river polygon below is carved under the flat ground round it, m: a step needs about 8.4 m to read steeper than 35° over the slope's 12 m baseline. */
 const CARVE = 10
 
-// On the region's whole grid, flat at 0 m: a pond on it, and a river bend carved CARVE under it,
-// node by node inside its outline, 3 km apart and far from the play area's outline.
+// On flat ground at 0 m: a pond, and a river bend carved CARVE under it, node by node inside its
+// outline, 3 km apart and far from the play area's outline.
 const LAKE: Area = {
   kind: "lake",
   level: 0,
@@ -77,57 +89,24 @@ const RIVER: Area = {
 /** A river polygon whose river the map does not hold: still water at its level, its bed only shelving. */
 const STILL: Area = { kind: "river", level: -CARVE, rings: [] }
 const walled = () => {
-  const g = gridLattice(),
-    dm = new Int16Array(g.cols * g.rows),
+  const g = flat([800, -2200, 2400, 1400]),
     [x0, y0, x1, y1] = ringBox(RIVER.rings[0]!)
-  assert.equal(g.cell, CELL)
   for (let j = Math.floor((y0 - g.y0) / CELL); j <= Math.ceil((y1 - g.y0) / CELL); j++)
     for (let i = Math.floor((x0 - g.x0) / CELL); i <= Math.ceil((x1 - g.x0) / CELL); i++)
-      if (inRings(RIVER.rings, g.x0 + i * CELL, g.y0 + j * CELL)) dm[j * g.cols + i] = -CARVE * 10
+      if (inRings(RIVER.rings, g.x0 + i * CELL, g.y0 + j * CELL)) g.dm[j * g.cols + i] = -CARVE * 10
+  const walls = (areas: ReadonlyArray<Area>) =>
+    buildWalls(g, [], [], [], [], areas, NO_PARAPETS, NO_BORES, NOTHING_UNDER, NO_HEIGHTS)
   return {
     /** With both areas. */
-    both: buildWalls(
-      { ...g, dm },
-      [],
-      [],
-      [],
-      [],
-      [LAKE, RIVER],
-      NO_PARAPETS,
-      NO_BORES,
-      NOTHING_UNDER,
-      NO_HEIGHTS,
-    ),
+    both: walls([LAKE, RIVER]),
     /** The same ground with no river polygon over its carve. */
-    lakeOnly: buildWalls(
-      { ...g, dm },
-      [],
-      [],
-      [],
-      [],
-      [LAKE],
-      NO_PARAPETS,
-      NO_BORES,
-      NOTHING_UNDER,
-      NO_HEIGHTS,
-    ),
+    lakeOnly: walls([LAKE]),
     /** The same polygon holding still water, its river not in the map: carved as a lake is. */
-    still: buildWalls(
-      { ...g, dm },
-      [],
-      [],
-      [],
-      [],
-      [LAKE, { ...STILL, rings: RIVER.rings }],
-      NO_PARAPETS,
-      NO_BORES,
-      NOTHING_UNDER,
-      NO_HEIGHTS,
-    ),
+    still: walls([LAKE, { ...STILL, rings: RIVER.rings }]),
   }
 }
 let built: ReturnType<typeof walled> | undefined
-/** The walls of the pond and the river bend, built once (about a second). */
+/** The walls of the pond and the river bend, built once. */
 const pondAndBend = () => (built ??= walled())
 
 test("buildWalls rings a lake with shore walls along its outline, and no walk or drive wall in it", () => {
@@ -192,15 +171,46 @@ const ROCK: Area = {
   rings: [[-1522, -2922, -1478, -2922, -1478, -2878, -1522, -2878]],
 }
 
+// A cell's slope is read over the 12 m round it: the ramp's first and last cells climb 7.2 m in them
+// (31°), the level cells beside those 3.6 m (17°).
+test("buildWalls walls a ramp for walkers where it is steeper than 35°, and for vehicles a cell further out, where it is steeper than 25°", () => {
+  const x0 = 1000,
+    y0 = -2000,
+    g = flat([x0, y0, x0 + 30 * CELL, y0 + 10 * CELL])
+  // Level for ten cells, 3.6 m up each of the next ten (42°), then level again.
+  for (let k = 0; k < g.dm.length; k++) g.dm[k] = 36 * Math.min(10, Math.max(0, (k % g.cols) - 10))
+  const { walk, drive } = buildWalls(
+    g,
+    [],
+    [],
+    [],
+    [],
+    [],
+    NO_PARAPETS,
+    NO_BORES,
+    NOTHING_UNDER,
+    NO_HEIGHTS,
+  )
+  /** Where the walls cross the piece's middle row, in cells from its west side. */
+  const across = (walls: ArrayLike<number>) => {
+    const y = y0 + 4.5 * CELL
+    return segments(walls)
+      .filter(([ax, ay, , by]) => ay! < y !== by! < y && ax! >= x0 && ax! <= x0 + 30 * CELL)
+      .map(([ax]) => (ax! - x0) / CELL)
+      .sort((a, b) => a - b)
+  }
+  assert.deepEqual(across(walk), [11, 19], "for walkers")
+  assert.deepEqual(across(drive), [10, 20], "for vehicles")
+})
+
 test("buildWalls rings the sea with shore walls and its raised breakwater too, dry land with no shore wall on it, walled for vehicles alone along its outline", () => {
-  const g = gridLattice(),
-    dm = new Int16Array(g.cols * g.rows)
+  const g = flat([-1800, -3200, -1200, -2600])
   for (let x = -1524; x <= -1476; x += CELL)
     for (let y = -2924; y <= -2876; y += CELL)
-      dm[((y - g.y0) / CELL) * g.cols + (x - g.x0) / CELL] = 15
+      g.dm[((y - g.y0) / CELL) * g.cols + (x - g.x0) / CELL] = 15
   const outline = ROCK.rings[0]!
   const walls = buildWalls(
-    { ...g, dm },
+    g,
     [],
     [],
     [],
@@ -238,14 +248,13 @@ test("buildWalls rings the sea with shore walls and its raised breakwater too, d
 // Regression (issue #268): the bore walls stood among the drive walls alone, so people walked out of a
 // tunnel through its sides and up onto the hill.
 test("buildWalls appends 50,000 parapets and as many walls under the decks, each with its level, the parapets for vehicles alone and the bore walls for walkers too, at their own levels", () => {
-  const g = gridLattice()
   const many = {
     walls: Array.from({ length: 200_000 }, (_, k) => k % 97),
     levels: Array.from({ length: 50_000 }, (_, k) => k % 89),
   }
   const bores = { walls: [0, 9, 4, 9, 4, 9, 8, 9], levels: [100, 100.5], onFoot: [98.25, 100.5] }
   const walls = buildWalls(
-    { ...g, dm: new Int16Array(g.cols * g.rows) },
+    flat([0, 0, 40, 40]),
     [],
     [],
     [],
@@ -296,36 +305,32 @@ const FOOTWAYS = [
 ] as const
 
 test("buildWalls keeps a house's walls out of the middle w/2 of a path that reaches into it", () => {
-  const footways = FOOTWAYS.map(({ pts }, k): RoadF => ({
-    id: k + 1,
-    cls: "path",
-    w: 1.5,
-    surface: "unpaved",
-    private: false,
-    pts: pts.map(([x, y]) => ({ x, y })),
-  }))
-  const houses = FOOTWAYS.map(({ outer }, k): BuildingF => ({
-    id: 100 + k,
-    evidence: { claims: ["house"] },
-    height: 10,
-    outer: [...outer],
-  }))
-  const g = gridLattice()
-  const { walk, drive } = buildWalls(
-    { ...g, dm: new Int16Array(g.cols * g.rows) },
-    footways,
-    [],
-    houses,
-    [],
-    [],
-    NO_PARAPETS,
-    NO_BORES,
-    NOTHING_UNDER,
-    NO_HEIGHTS,
-  )
-  FOOTWAYS.forEach(({ pts }, f) => {
-    // The house's walls: nothing else stands within 30 m on the flat grid, far from the outline.
-    const [cx, cy] = pts[1]
+  FOOTWAYS.forEach(({ pts, outer }, f) => {
+    const [cx, cy] = pts[1],
+      x = CELL * Math.round(cx / CELL),
+      y = CELL * Math.round(cy / CELL)
+    const { walk, drive } = buildWalls(
+      flat([x - 40, y - 40, x + 40, y + 40]),
+      [
+        {
+          id: 1,
+          cls: "path",
+          w: 1.5,
+          surface: "unpaved",
+          private: false,
+          pts: pts.map(([px, py]) => ({ x: px, y: py })),
+        },
+      ],
+      [],
+      [{ id: 2, evidence: { claims: ["house"] }, height: 10, outer: [...outer] }],
+      [],
+      [],
+      NO_PARAPETS,
+      NO_BORES,
+      NOTHING_UNDER,
+      NO_HEIGHTS,
+    )
+    // The house's walls: nothing else stands within 30 m on the flat ground, far from the outline.
     const near = (flat: ArrayLike<number>) =>
       segments(flat).filter(([ax, ay]) => Math.hypot(ax! - cx, ay! - cy) < 30)
     assert.ok(near(walk).length > 0, `house ${f} is walled`)
@@ -376,9 +381,8 @@ test("buildWalls opens a house's walls for a tunnel only where the bore passes i
     outer: [x - 15, -3006, x + 15, -3006, x + 15, -2994, x - 15, -2994],
   }))
   const hill = (x: number) => 97 + 0.4 * (x - 3000)
-  const g = gridLattice()
   const { walk, levels } = buildWalls(
-    { ...g, dm: new Int16Array(g.cols * g.rows).fill(970) },
+    flat([2800, -3200, 3400, -2800], 97),
     tunnels,
     [],
     houses,

@@ -13,7 +13,9 @@ import {
   AREA_STEP,
   BRIDGE_CLEAR,
   capUnderDecks,
+  crossedBy,
   dropPerched,
+  type Over,
   PERCH,
   trackNear,
   waterLine,
@@ -414,6 +416,33 @@ test("waterProfiles: a way continuing another over higher ground, which no water
   assert.equal(b!.z.at(-1), 5, "the way before, as its ground has it")
   assert.deepEqual([o!.z[0], o!.z.at(-1), f!.z[0]], [5, 5, 5], "lowered to it")
   assert.equal(f!.z.at(-1), 4, "its tail to the river's level")
+})
+
+test("crossedBy: a road at grade or a deck is met where it crosses a water, at its own level there, and a deck over a water's end too, once; neither is past it", () => {
+  // The stream runs east from x 0 to 100. The river far north starts 155 m west of it: the search's
+  // 256 m cells, counted from there, change at x 101, between the stream's end and the decks past it.
+  const river = along(2, [
+    [-155, 5000, "a"],
+    [0, 5000, "b"],
+  ])
+  /** A line 6 m wide across the stream's at `x`, climbing 10 m in 80: 12.5 m where it meets y 0. */
+  const line = (x: number): Over => ({
+    pts: [
+      { x, y: -20 },
+      { x, y: 60 },
+    ],
+    z: [10, 20],
+    w: 6,
+  })
+  const bridge = (x: number): Over => ({ ...line(x), clear: BRIDGE_CLEAR })
+  const met = (over: Over) => crossedBy([STREAM, river], [over])
+  assert.deepEqual(met(line(30)), [{ water: 0, at: 30, half: 4, deck: 12.5 }], "at grade")
+  const under = { water: 0, half: 5, deck: 12.5, clear: BRIDGE_CLEAR }
+  assert.deepEqual(met(bridge(60)), [{ ...under, at: 60 }], "a bridge")
+  assert.deepEqual(met(bridge(99)), [{ ...under, at: 99 }], "over the last metre, its end under it")
+  assert.deepEqual(met(bridge(104)), [{ ...under, at: 100 }], "over the end alone, 4 m past it")
+  assert.deepEqual(met(line(104)), [], "at grade past the end")
+  assert.deepEqual(met(bridge(106)), [], "past the deck's half-width and the bed's reach, 5 m")
 })
 
 // Regression: a ditch on the coast's plain (135653574), ponded up to the canal it reaches 1 m over

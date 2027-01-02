@@ -16,6 +16,7 @@ import { listedNodes } from "../grid-tiles.ts"
 import { type JoinedMap, wholeMap } from "../map-file.ts"
 import { inRects, PARTS, REGION } from "../region.ts"
 import { SPIAGGE } from "../shore.ts"
+import { segIndex } from "../spatial-index.ts"
 import { inAreas } from "../water-areas.ts"
 import { LINE_TOL } from "../water.ts"
 import { beachesOf, checkSeaUnderZero, coastline, distanceTo, shoreEdges } from "./sea-checks.ts"
@@ -167,16 +168,62 @@ const claimsOf = (map: JoinedMap) => [
     .map((r) => ({ pts: r.pts, z: r.z, reach: coreHalf(4, map.heightmap.cell) + BLEND })),
 ]
 
-/** The lowest height of the lines of `claims` whose writes reach (x, y) (their own height there), Infinity where none does. */
-const claimedUnder = (claims: ReturnType<typeof claimsOf>, x: number, y: number) => {
-  let low = Number.POSITIVE_INFINITY
-  for (const c of claims)
-    for (let k = 0; k + 3 < c.pts.length; k += 2) {
-      const { d2, t } = segDist2(x, y, c.pts[k]!, c.pts[k + 1]!, c.pts[k + 2]!, c.pts[k + 3]!)
-      if (d2 <= c.reach * c.reach)
-        low = Math.min(low, c.z[k / 2]! + (c.z[k / 2 + 1]! - c.z[k / 2]!) * t)
-    }
-  return low
+/** The lowest height at a point of the lines of `claims` whose writes reach it (their own height there), Infinity where none does. */
+const claimedUnder = (claims: ReturnType<typeof claimsOf>) => {
+  const near = segIndex<readonly [za: number, zb: number]>()
+  for (const { pts, z, reach } of claims)
+    for (let k = 0; k + 3 < pts.length; k += 2)
+      near.add(pts[k]!, pts[k + 1]!, pts[k + 2]!, pts[k + 3]!, reach, [z[k / 2]!, z[k / 2 + 1]!])
+  return (x: number, y: number): number => {
+    let low = Number.POSITIVE_INFINITY
+    near.within(x, y, ({ data: [za, zb] }, _, t) => (low = Math.min(low, za + (zb - za) * t)))
+    return low
+  }
+}
+
+/** Whether a point lies in the channel of a line of `map`'s water: the lines carve out to their bed's half-width and a cell more (`carve` in terrain.ts). */
+const inChannel = (map: JoinedMap) => {
+  const beds = segIndex<undefined>()
+  for (const w of map.water) beds.addLine(w.pts, reachOf(w) + map.heightmap.cell, undefined)
+  return (x: number, y: number): boolean => beds.covers(x, y)
+}
+
+/** Side of the squares `areasAt` looks an area up by, m. */
+const SQUARE = 64
+/** The areas of `areas` that may hold a point, by the square it lies in: each in the squares its outlines cross and those whose middle it holds. */
+const areasAt = (areas: ReadonlyArray<Area>) => {
+  const bySquare = new Map<string, Set<Area>>()
+  const list = (i: number, j: number, area: Area) => {
+    const held = bySquare.get(`${i},${j}`)
+    if (held === undefined) bySquare.set(`${i},${j}`, new Set([area]))
+    else held.add(area)
+  }
+  const square = (v: number) => Math.floor(v / SQUARE)
+  for (const area of areas) {
+    const [x0, y0, x1, y1] = ringBox(area.rings[0]!).map(square) as [
+        number,
+        number,
+        number,
+        number,
+      ],
+      cols = x1 - x0 + 1
+    fillPolygon(
+      area.rings,
+      SQUARE * x0,
+      SQUARE * y0,
+      SQUARE,
+      { c0: 0, r0: 0, cols, rows: y1 - y0 + 1 },
+      (k) => list(x0 + (k % cols), y0 + Math.floor(k / cols), area),
+    )
+    for (const ring of area.rings)
+      for (let k = 0, n = ring.length; k < n; k += 2) {
+        const [ax, ay, bx, by] = [ring[k]!, ring[k + 1]!, ring[(k + 2) % n]!, ring[(k + 3) % n]!]
+        for (let i = square(Math.min(ax, bx)); i <= square(Math.max(ax, bx)); i++)
+          for (let j = square(Math.min(ay, by)); j <= square(Math.max(ay, by)); j++)
+            list(i, j, area)
+      }
+  }
+  return (x: number, y: number): Iterable<Area> => bySquare.get(`${square(x)},${square(y)}`) ?? []
 }
 
 /** Whether a point of the centreline of `w`, read every half metre, lies inside `rings`. */
@@ -256,7 +303,8 @@ for (const [name, map, dry] of MAPS) {
   // (−23100, −8500), in the Gulf of La Spezia beyond the play area) stands over every node of it.
   // coast-sea.map-test.ts checks the sea on the coast's tiles.
   const areas = map.areas.filter((a) => isWaterArea(a.kind))
-  const nodes = areaNodes(map, areas)
+  const nodes = areaNodes(map, areas),
+    channel = inChannel(map)
 
   test(`water areas, ${name}: each holds still water at a level in whole decimetres or its waterways' running water, and at least a cell`, () => {
     for (const a of areas) {
@@ -275,24 +323,21 @@ for (const [name, map, dry] of MAPS) {
       const level = a.level
       if (level === undefined || a.kind === "sea") return
       for (const { x, y, z, edge } of nodes[n]!) {
-        // The lines are carved after the lakes (`carveAreas`), out to their bed's half-width and a
-        // cell more (`carve` in terrain.ts): where one leaves a lake, or runs in or along it (the
-        // Canale di Agnolo's and the Canale della Fola's ponds), its banks cut the lake's edge and
-        // its own banks.
-        const channel = () =>
-          map.water.some((w) => within(w, x, y, reachOf(w) + map.heightmap.cell))
+        // The lines are carved after the lakes (`carveAreas`): where one leaves a lake, or runs in
+        // or along it (the Canale di Agnolo's and the Canale della Fola's ponds), its channel cuts
+        // the lake's edge and its own banks.
         if (edge) {
           // Known limit of the expanded Cesena: the coastal salt pans by Cervia (a level under a
           // metre) sit in ground the 4 m grid reads at or under the sea.
           if (name === "Cesena" && level < 1) continue
-          assert.ok(z >= level - ROUND || channel(), `edge (${x}, ${y}) at ${z} under ${level}`)
+          assert.ok(z >= level - ROUND || channel(x, y), `edge (${x}, ${y}) at ${z} under ${level}`)
           continue
         }
         // A node outside the rings (a cell of it inside) is at the shore: d = 0.
         const d = inRings(a.rings, x, y) ? shore(a.rings, x, y) : 0,
           bed: number = level - Math.min(3, 0.1 * d)
         assert.ok(
-          z >= level + 1 - ROUND || z <= bed + ROUND || channel(),
+          z >= level + 1 - ROUND || z <= bed + ROUND || channel(x, y),
           `(${x}, ${y}) at ${z}: neither a bank over ${level + 1} nor carved to ${bed}`,
         )
       }
@@ -348,20 +393,12 @@ for (const [name, map, dry] of MAPS) {
 
   test(`water areas, ${name}: a river polygon's outer edge is left as the ground was, over its waterways' bed where they run in it, but where their own channels cut it or a road under that bed keeps its own level`, () => {
     let edges = 0
-    const claims = claimsOf(map)
+    // The claims write on the outer edge after it is raised, and a road there keeps its own level
+    // (`carveAreas`): the Calcandola's polygon by Sarzana runs 6 m from a road 0.6 m under its bed,
+    // whose blend back to the terrain takes its edge.
+    const claimed = claimedUnder(claimsOf(map))
     areas.forEach((a, n) => {
       if (a.waters === undefined) return
-      const [x0, y0, x1, y1] = ringBox(a.rings[0]!)
-      const meets = (pts: ReadonlyArray<number>, r: number) => {
-        const [bx0, by0, bx1, by1] = ringBox(pts)
-        return bx0 - r <= x1 && bx1 + r >= x0 && by0 - r <= y1 && by1 + r >= y0
-      }
-      // The lines carve out to their bed's half-width and a cell more (`carve` in terrain.ts).
-      const lines = map.water.filter((w) => meets(w.pts, reachOf(w) + map.heightmap.cell))
-      // The claims write on the outer edge after it is raised, and a road there keeps its own
-      // level (`carveAreas`): the Calcandola's polygon by Sarzana runs 6 m from a road 0.6 m under
-      // its bed, whose blend back to the terrain takes its edge.
-      const roads = claims.filter((c) => meets(c.pts, c.reach))
       // Its waterways' parts inside it (`nearestOn` in water-areas.ts), each with its surface and
       // depth at both ends.
       const spans = insideSpans(a.rings, IN_POLYGON)
@@ -382,7 +419,7 @@ for (const [name, map, dry] of MAPS) {
         })
       })
       for (const { x, y, z, edge } of nodes[n]!) {
-        if (!edge || lines.some((w) => within(w, x, y, reachOf(w) + map.heightmap.cell))) continue
+        if (!edge || channel(x, y)) continue
         // The bed at the nearest point of its waterways where they run in it: their built surface
         // less depth/2. The build cuts its 2 m samples at the polygon's edge as it stood before the
         // map rounded it and the line, so where the water enters it the build's point may lie up to
@@ -397,7 +434,7 @@ for (const [name, map, dry] of MAPS) {
             at = (u: number) => p.za + (p.zb - p.za) * Math.min(1, Math.max(0, u))
           ;[best, bed] = [d2, Math.min(at(t - slack), at(t + slack))]
         }
-        if (claimedUnder(roads, x, y) < bed) continue
+        if (claimed(x, y) < bed) continue
         edges++
         // The build raises the edge HALF_STEP over the bed its 2 m samples give, so the grid's
         // rounding keeps it over that; the shipped line strays up to LINE_TOL from the samples, and
@@ -416,26 +453,12 @@ for (const [name, map, dry] of MAPS) {
   })
 
   test(`water areas, ${name}: no tree, parked car or player spawn stands in the water`, () => {
-    // Each area's box over all its rings: a point outside it is outside every ring (the ray
-    // `inRings` casts crosses none or an even number of a closed ring's sides), so the box only
-    // spares the walk of the rings, which a tree far from every lake never needs.
-    const boxes = areas.map((a) => {
-      const [x0, y0, x1, y1] = ringBox(a.rings.flat())
-      return { x0, y0, x1, y1 }
-    })
-    const inWater = (x: number, y: number) =>
-      areas.some((a, i) => {
-        const { x0, y0, x1, y1 } = boxes[i]!
-        if (x < x0 || x > x1 || y < y0 || y > y1 || !inRings(a.rings, x, y)) return false
-        // A tree's mask is 2 m pixels and its spot a whole metre: one may stand that near the edge.
-        for (const ring of a.rings)
-          for (let k = 0, n = ring.length; k < n; k += 2)
-            if (
-              segDist2(x, y, ring[k]!, ring[k + 1]!, ring[(k + 2) % n]!, ring[(k + 3) % n]!).d2 <= 4
-            )
-              return false
-        return true
-      })
+    const at = areasAt(areas)
+    const inWater = (x: number, y: number) => {
+      // A tree's mask is 2 m pixels and its spot a whole metre: one may stand that near the edge.
+      for (const a of at(x, y)) if (inRings(a.rings, x, y) && shore(a.rings, x, y) > 2) return true
+      return false
+    }
     for (let k = 0; k < map.trees.length; k += 3)
       assert.ok(
         !inWater(map.trees[k]!, map.trees[k + 1]!),

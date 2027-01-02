@@ -5,7 +5,8 @@ import { join } from "node:path"
 import { after, test } from "node:test"
 import { gzipSync } from "node:zlib"
 
-import { mergeOsm, type Osm, readOsm, readOsms } from "../osm.ts"
+import { collect } from "../collect.ts"
+import { mergeOsm, type Osm, parseOsm, readOsm, readOsms } from "../osm.ts"
 
 /** An Osm of `nodes` (id → lat), `ways` (id → node ids) and `relations` (id → way ids), in the order given. */
 const osmOf = (
@@ -21,6 +22,20 @@ const osmOf = (
       { id, tags: {}, members: refs.map((ref) => ({ type: "way", ref, role: "outer" })) },
     ]),
   ),
+})
+
+// Regression: the closing quote of the first user's name was read as the latitude's opening one, and the node's place was NaN.
+test("parseOsm reads a node's place from its own attributes, in any order, whatever its user is named", () => {
+  const { nodes } = parseOsm(
+    `<osm><node id="1" user="nobody lat=" uid="5" lat="44.5" lon="9.5"/><node lat="44.6" lon="9.6" id="2"/></osm>`,
+  )
+  assert.deepEqual(
+    [...nodes.values()].map(({ id, lat, lon }) => [id, lat, lon]),
+    [
+      ["1", 44.5, 9.5],
+      ["2", 44.6, 9.6],
+    ],
+  )
 })
 
 test("mergeOsm keeps the first part's element of an id two parts hold", () => {
@@ -126,4 +141,31 @@ test("readOsms reads every part's file into one, the earlier part's element winn
   assert.deepEqual(osm.ways.get("10")!.nds, ["1", "3"])
   assert.equal(osm.ways.get("10")!.tags.highway, "track")
   assert.deepEqual(readOsms([lucido]), readOsm(lucido))
+})
+
+// Regression: a member's role was a slice of its file's text, and one of 13 characters kept all of it, 381 MB of Lunigiana's files.
+test("readOsms lets go of the files' text: a long name and a long role are strings of their own", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "osm-text-"))
+  t.after(() => rmSync(dir, { recursive: true }))
+  const path = join(dir, "long.osm"),
+    length = 20_000_000
+  writeFileSync(
+    path,
+    `<osm><relation id="4" user="${"u".repeat(length)}"><member type="node" ref="7" role="platform_entry_only"/><tag k="name" v="Via della Repubblica"/></relation></osm>`,
+  )
+  /** What lies outside the heap, MB, as a text this long does, once the last match, whose text V8 keeps, is another's. */
+  const held = () => {
+    assert.match("another text", /text/)
+    collect()
+    return process.memoryUsage().external / 1e6
+  }
+  const start = held(),
+    osm = readOsms([path]),
+    kept = held() - start
+  assert.deepEqual(osm.relations.get("4"), {
+    id: "4",
+    tags: { name: "Via della Repubblica" },
+    members: [{ type: "node", ref: "7", role: "platform_entry_only" }],
+  })
+  assert.ok(kept < 5, `${kept.toFixed(1)} MB held of a text of ${length / 1e6}`)
 })

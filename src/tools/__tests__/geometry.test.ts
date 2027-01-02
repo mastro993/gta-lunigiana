@@ -6,6 +6,7 @@ import {
   type P,
   boxesMeet,
   clipRing,
+  crossings,
   endsUnder,
   fromLocal,
   gaussBoagaBox,
@@ -73,6 +74,51 @@ test("nearBoxes is true for every box that meets one of its boxes, and false far
   }
   assert.ok(meeting > 1000, `${meeting} boxes met one`)
   for (let k = 0; k < 100; k++) assert.equal(near(...box(k, 5000)), false, `box ${k} far off`)
+})
+
+test("crossings finds each point where two lines meet, a shared vertex once, with the arc along each", () => {
+  const road = [
+    { x: 0, y: 0 },
+    { x: 10, y: 0 },
+    { x: 20, y: 0 },
+    { x: 20, y: 10 },
+  ]
+  // Down across the road's first length, up through its vertex at (10, 0), off past its box, back
+  // along its height to the east, and west onto its end.
+  const stream = [
+    { x: 4, y: 6 },
+    { x: 4, y: -6 },
+    { x: 7, y: -6 },
+    { x: 13, y: 6 },
+    { x: 13, y: 30 },
+    { x: 40, y: 30 },
+    { x: 40, y: 10 },
+    { x: 20, y: 10 },
+  ]
+  const half = Math.hypot(3, 6)
+  assert.deepEqual(crossings(stream, road), [
+    { x: 4, y: 0, sa: 6, sb: 4 },
+    { x: 10, y: 0, sa: 15 + half, sb: 10 },
+    { x: 20, y: 10, sa: 15 + 2 * half + 24 + 27 + 20 + 20, sb: 30 },
+  ])
+  assert.deepEqual(crossings(stream.slice(3, 6), road), [], "past its box")
+})
+
+// Regression: each segment was held to the other line's box to the last digit.
+test("crossings finds the end of a line cut where it meets another, though it rounds to just off the other's box", () => {
+  const cut = [
+      { x: 4, y: 73.1 },
+      { x: 58.7, y: -10.7 },
+      { x: 56.6, y: 3.0999999999999996 },
+    ],
+    other = [
+      { x: 56.6, y: 3.1 },
+      { x: 70.9, y: 64 },
+    ]
+  assert.deepEqual(
+    crossings(cut, other).map(({ sb }) => Math.abs(sb) < 1e-9),
+    [true],
+  )
 })
 
 // Regression: the build dropped the culvert OSM maps under Via Pratolino's bridge (878660856), and

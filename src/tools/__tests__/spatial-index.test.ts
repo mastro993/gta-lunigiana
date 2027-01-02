@@ -58,6 +58,13 @@ test("segIndex visits every segment whose buffer holds the point, in the order a
   segIndex<null>().within(0, 0, () => assert.fail("no segments, no visit"))
 })
 
+test("segIndex finds a segment added where its last query found no bucket", () => {
+  const index = segIndex<null>()
+  assert.equal(index.covers(5, 5), false)
+  index.add(0, 0, 10, 10, 1, null)
+  assert.equal(index.covers(5, 5), true)
+})
+
 test("staticSegs visits the segments segIndex visits, in the same order, at the same distances", () => {
   // 400 segments up to 30 m long over a 200 m square on both sides of the origin, short and
   // degenerate ones among them, in three parts (one empty), asked at 2000 points over it and past

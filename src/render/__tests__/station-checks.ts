@@ -15,9 +15,11 @@ import { wholeMap } from "../../tools/map-file.ts"
 import { boxOver, emptySink, linear, type Sink, type Triangles } from "../geometry.ts"
 import { yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
-import { lampPiece, type StreetLamp, streetLampOf } from "../sky/lamps.ts"
+import type { StreetLamp } from "../sky/lamp-places.ts"
+import { lampPiece, streetLampOf } from "../sky/lamps.ts"
 import { stairheadPieces } from "../stairheads.ts"
-import { boardOf, platformLamps, stationPieces } from "../stations.ts"
+import { boardOf, platformLamps } from "../station-places.ts"
+import { stationPieces } from "../stations.ts"
 import { vectorsAround } from "../testing.ts"
 
 /** How much farther than its platforms a part of the stations draws its pieces and lamps, m (its track reaches twice as far): past every board, lamp and canopy of theirs. */

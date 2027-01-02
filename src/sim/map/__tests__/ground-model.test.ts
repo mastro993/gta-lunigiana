@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url"
 
 import { Ops } from "@typeonce/ritmo-math"
 
-import { FLAT_GROUND } from "../../sky/local.ts"
 import { type GroundRoad, groundBuckets } from "../ground-buckets.ts"
+import { FLAT_GROUND } from "../ground-model.ts"
 import { BORE_KERB, BORE_PAD, ROAD_LIFT, ROAD_PAD } from "../kinds.ts"
 import { LIFT, road, scene } from "./ground-scenes.ts"
 

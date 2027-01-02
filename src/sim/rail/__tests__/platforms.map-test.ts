@@ -70,7 +70,7 @@ for (const index of STATIONS) {
         { line: on, s, facing: dir, v: 0 },
         { dir, stop, state: "run", until: 0 },
       )
-      const game = start([], [watching, { trains: [train] }], { trains: true })
+      const game = start([], [watching, { trains: [train] }], { trains: true, carless: true })
       const off = new Set<number>(),
         reached = new Set<number>(),
         last = new Set<number>()

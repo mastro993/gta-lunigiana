@@ -11,17 +11,19 @@
 import type { Area, Barrier, Building, FarmEntry, Lamp, RoadLine, Water } from "../index.ts"
 import { TILE } from "../kinds.ts"
 import type { WallList } from "../wall-list.ts"
-import { farmsOf, lampsOf, PLACED } from "./baked-tables.ts"
+import { farmsOf, lampsOf, PLACED, type Placed } from "./baked-tables.ts"
 import {
   decodeFile,
-  decodeHead,
   encodeFile,
   fromRowDeltas,
   type Layout,
+  lineAt,
   MAP_VERSION,
   onGrid,
+  openFile,
   rowDeltas,
   type Section,
+  sizesOf,
 } from "./sections.ts"
 import { placeTrees, TREES } from "./tree-guess.ts"
 import { placeWalls, type SteppedWalls, stepWalls } from "./wall-edges.ts"
@@ -261,7 +263,7 @@ const WALLS = {
     stride: 1,
     count: (line) => line.walls,
     encode: (tile) => tile.walls.flags,
-    decode: (flags) => Uint8Array.from(flags),
+    decode: (flags) => new Uint8Array(flags),
   },
   /** Each wall's level (m a.s.l., NaN for none) in decimetres, `NO_LEVEL` for none: each must fit int16 above it, as the terrain does. */
   wallLevels: {
@@ -277,16 +279,17 @@ const WALLS = {
           throw new Error(`${what}: ${v} at ${k} does not fit int16`)
         return dm
       }),
-    decode: (dm) => Float64Array.from(dm, (v) => (v === NO_LEVEL ? NaN : v / 10)),
+    decode: (dm) => {
+      const out = new Float64Array(dm.length)
+      for (let k = 0; k < dm.length; k++) out[k] = dm[k] === NO_LEVEL ? NaN : dm[k]! / 10
+      return out
+    },
   },
 } satisfies Layout<Packed, TileJson>
 
-/** The sections a tile file opens with, which `decodeTileVectors` reads alone: the vectors' coordinates. */
-const VECTORS_HEAD = { coordinates: COORDINATES }
-
-/** A tile file's sections, in file order (docs/map.md, "A tile"): `VECTORS_HEAD` first, so the vectors decode alone (`decodeTileVectors`). */
+/** A tile file's sections, in file order (docs/map.md, "A tile"). */
 export const TILE_LAYOUT = {
-  ...VECTORS_HEAD,
+  coordinates: COORDINATES,
   /** 501 × 501 nodes, each row delta-coded from its first node, then from the node to the south. */
   heightmap: {
     label: "heightmap",
@@ -314,7 +317,7 @@ export const TILE_LAYOUT = {
     stride: TILE_CELLS,
     count: () => TILE_CELLS * TILE_CELLS,
     encode: (tile) => tile.cover,
-    decode: (cover) => Uint8Array.from(cover),
+    decode: (cover) => new Uint8Array(cover),
   },
   /** The same cells' forest types (`../forest-types.ts`), in a tile that holds any. */
   forest: {
@@ -323,7 +326,7 @@ export const TILE_LAYOUT = {
     stride: TILE_CELLS,
     count: (line) => line.forest,
     encode: (tile) => tile.forest,
-    decode: (forest) => Uint8Array.from(forest),
+    decode: (forest) => new Uint8Array(forest),
   },
   ...PLACED,
 } satisfies Layout<Packed, TileJson>
@@ -349,6 +352,46 @@ export const encodeTile = (
     ...vectorsLine(vectors, `${prefix}coordinates`),
   }
   return encodeFile(TILE_LAYOUT, line, { ...tile, stepped }, prefix)
+}
+
+/**
+ * The file of a tile with what the bakes make of it, from `file`, its file with none of it, and the
+ * bytes of its line, of each section and of each layer of vectors: what `encodeTile` gives for the tile
+ * whole. The water's floors (`floors`, by water index) and the counts go on its line and the farms and
+ * lamps after the rest, whose sections stand as they are packed.
+ */
+export const completeTile = (
+  file: Uint8Array,
+  floors: ReadonlyArray<ReadonlyArray<number>>,
+  placed: Placed,
+): { readonly file: Uint8Array; readonly sizes: Readonly<Record<string, number>> } => {
+  const read = lineAt(file, "a tile file"),
+    line = read.line as TileJson,
+    { water } = line.vectors
+  const vectors = {
+      ...line.vectors,
+      water: {
+        ...water,
+        items: water.items.map((w, k) => ({ ...w, floor: floors[water.ids[k]!] ?? [] })),
+      },
+    },
+    complete: TileJson = {
+      ...line,
+      farms: placed.farms.length,
+      lamps: placed.lamps.items.length,
+      vectors,
+    },
+    packed = encodeFile(
+      PLACED,
+      complete,
+      placed,
+      `tile ${line.i}_${line.j} `,
+      file.subarray(read.at),
+    )
+  return {
+    file: packed.file,
+    sizes: { ...sizesOf(TILE_LAYOUT, complete, packed.sizes["json"]!), ...vectorSizes(vectors) },
+  }
 }
 
 /** What `TILE_LAYOUT`'s sections decode to, with the walls and the trees placed (`placeWalls`, `placeTrees`). */
@@ -394,27 +437,63 @@ export const decodeTile = (file: Uint8Array): TileData => {
   })
 }
 
-/** A tile's vectors alone from its gunzipped file, with which tile and build it is: its line and its coordinates read, its dense layers left unread. */
-export const decodeTileVectors = (
-  file: Uint8Array,
-): Pick<TileData, "hash" | "i" | "j" | "vectors"> => {
-  const { line, values } = decodeHead<TileJson, typeof VECTORS_HEAD>(
-    file,
-    VECTORS_HEAD,
-    "a tile file",
-  )
-  return { hash: line.hash, i: line.i, j: line.j, vectors: values.coordinates }
+/**
+ * A tile from its gunzipped file, each layer decoded when it is read, and again at each read: for a
+ * reader that takes a layer or two of it (the full map's detail its vectors, a join of the whole map
+ * its roads), which leaves the others packed.
+ */
+export const openTile = (file: Uint8Array): TileData => {
+  const { line, section } = openFile<TileJson, typeof TILE_LAYOUT>(file, TILE_LAYOUT, "a tile file")
+  return {
+    hash: line.hash,
+    i: line.i,
+    j: line.j,
+    get heights() {
+      return section("heightmap")
+    },
+    get walls() {
+      return {
+        flat: placeWalls(section("wallSteps"), section("walls"), section("coordinates")),
+        flags: section("wallFlags"),
+        levels: section("wallLevels"),
+        ids: section("wallIds"),
+      }
+    },
+    get trees() {
+      return placeTrees(section("ids"), section("trees"))
+    },
+    get ids() {
+      return section("ids")
+    },
+    get cover() {
+      return section("cover")
+    },
+    get forest() {
+      return section("forest")
+    },
+    get vectors() {
+      return section("coordinates")
+    },
+    get farms() {
+      return farmsOf(section("farmBuildings"), section("farmFlags"))
+    },
+    get lamps() {
+      return {
+        ids: Array.from(section("lampIds")),
+        items: lampsOf(section("lamps"), section("lampKinds")),
+      }
+    },
+  }
 }
 
 const utf8 = new TextEncoder()
 
-/** Each layer of `vectors`' bytes in a tile file before gzip: its JSON on the line (UTF-8, a vertex count in place of each xy array) and its coordinates, 4 bytes each. */
-export const vectorSizes = (vectors: TileVectors): Record<VectorLayer, number> => {
-  const bytes = { roads: 0, buildings: 0, water: 0, areas: 0, barriers: 0 },
-    counted = mapXy(vectors, (xy, layer) => {
-      bytes[layer] += COORDINATES.bytes * xy.length
-      return xy.length / 2
-    })
-  for (const name of VECTOR_LAYERS) bytes[name] += utf8.encode(JSON.stringify(counted[name])).length
+/** The bytes in a tile file before gzip of each layer of `vectors`, its line's: its JSON there (UTF-8) and its coordinates, 4 bytes each. */
+const vectorSizes = (vectors: VectorsWith<number>): Record<VectorLayer, number> => {
+  const bytes = { roads: 0, buildings: 0, water: 0, areas: 0, barriers: 0 }
+  mapXy(vectors, (vertices, layer) => {
+    bytes[layer] += COORDINATES.bytes * 2 * vertices
+  })
+  for (const name of VECTOR_LAYERS) bytes[name] += utf8.encode(JSON.stringify(vectors[name])).length
   return bytes
 }

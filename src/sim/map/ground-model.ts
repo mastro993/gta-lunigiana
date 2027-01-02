@@ -11,7 +11,6 @@
  * @module map/ground-model
  */
 import { pointInRing, segD2, segDist2 } from "../collide.ts"
-import { type FacingAt, FLAT_GROUND } from "../sky/local.ts"
 import { addToBuckets, bucketItems, emptyBuckets } from "./buckets.ts"
 import {
   behind,
@@ -27,6 +26,16 @@ import {
   underCut,
 } from "./ground-buckets.ts"
 import { HALO, ON_DECK, ONE_LEVEL, ROAD_LIFT, roadClassOf } from "./kinds.ts"
+
+/** Which way the ground faces: the north and up parts of its unit normal. */
+export interface Facing {
+  readonly north: number
+  readonly up: number
+}
+/** Flat ground: what a road, a bridge deck, a platform or a tunnel's floor counts as. */
+export const FLAT_GROUND: Facing = { north: 0, up: 1 }
+/** Which way the ground at a point faces (the model's `facingAt` gives the map's; it reads the tiles there). */
+export type FacingAt = (x: number, y: number, near: number) => Facing
 
 /** A station platform or rail-level walkway: its rings (outer, then holes) and its top along its axis, m a.s.l. */
 export interface GroundPlatform {
@@ -418,15 +427,23 @@ export const groundModel = (data: GroundData) => {
   /**
    * The surface elevation of road `road` (index into the map's roads) at the point of it nearest (x, y), m a.s.l., where (x, y) lies
    * within `HALO` of it: where a vehicle on that road stands, whatever is above or below. Undefined farther off, where nothing
-   * stands on it.
+   * stands on it. `near`: its line's segments to look at, by index in order, for a caller that asks for many points round one
+   * stretch and has picked every segment nearest one of them; all of them by default.
    */
-  const roadLevel = (road: number, x: number, y: number): number | undefined => {
+  const roadLevel = (
+    road: number,
+    x: number,
+    y: number,
+    near?: ReadonlyArray<number>,
+  ): number | undefined => {
     const info = roadOf(road, x, y)
     if (info === undefined) return undefined
-    const { pts, z } = info
+    const { pts, z } = info,
+      count = near?.length ?? z.length - 1
     let best = Number.MAX_VALUE,
       level = z[0]!
-    for (let k = 0; k + 1 < z.length; k++) {
+    for (let n = 0; n < count; n++) {
+      const k = near === undefined ? n : near[n]!
       const { d2, t } = segDist2(
         x,
         y,

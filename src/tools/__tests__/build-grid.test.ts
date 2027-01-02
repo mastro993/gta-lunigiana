@@ -6,8 +6,9 @@ import { test } from "node:test"
 import { firstCarving, wetOf } from "../build-grid.ts"
 import type { WaterF } from "../features.ts"
 import { ringBox } from "../geometry.ts"
-import { gridLattice, makeGrid, type Span } from "../terrain.ts"
+import { gridLattice, type Span } from "../terrain.ts"
 import { waterProfiles } from "../water.ts"
+import { makeGrid } from "./grounds.ts"
 
 /** The lattice's 26 × 26 nodes (4 m apart) from its node at x = 0, y = 0, on ground at 0.5 m. */
 const lattice = gridLattice(),

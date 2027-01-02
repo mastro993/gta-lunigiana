@@ -8,6 +8,7 @@
  */
 import { Ops } from "@typeonce/ritmo-math"
 
+import { type Facing, type FacingAt, FLAT_GROUND } from "../map/ground-model.ts"
 import type { WeatherValue } from "../schema.ts"
 import { romeDay } from "./calendar.ts"
 import {
@@ -97,15 +98,6 @@ const smooth = (from: number, to: number, x: number): number => {
 /** How much snow covers ground `above` m over the snow line's ragged edge: none below it, all of it above, fading over ±`FEATHER` m. */
 const coverAbove = (above: number): number => smooth(-FEATHER, FEATHER, above)
 
-/** Which way the ground faces: the north and up parts of its unit normal. */
-export interface Facing {
-  readonly north: number
-  readonly up: number
-}
-/** Flat ground: what a road, a bridge deck, a platform or a tunnel's floor counts as. */
-export const FLAT_GROUND: Facing = { north: 0, up: 1 }
-/** Which way the ground at a point faces (`facingAt` in src/sim/map/ground-model.ts gives the map's; it reads the tiles there). */
-export type FacingAt = (x: number, y: number, near: number) => Facing
 /**
  * The ground's slopes as the snow takes them at one moment: which way the ground faces (`facingAt`), and how much lower the snow
  * line stands on a face, m for each unit of its normal's north part (`snowAspect` then; higher on a south face).

@@ -249,6 +249,18 @@ const twinsOf = (roads: ReadonlyArray<RoadF>) => {
   return out
 }
 
+/** Those of `items` that name one of a chain's roads (`of`), in their order. */
+const byRoad = <T>(items: ReadonlyArray<T>, of: (item: T) => ReadonlyArray<Linear>) => {
+  const at = new Map<Linear, Array<number>>()
+  items.forEach((item, k) => {
+    for (const road of of(item)) (at.get(road) ?? at.set(road, []).get(road)!).push(k)
+  })
+  return (chain: Chain): Array<T> =>
+    [...new Set(chain.flatMap((m) => at.get(m.item) ?? []))]
+      .sort((a, b) => a - b)
+      .map((k) => items[k]!)
+}
+
 /** What the bounds are read from: the roads, the uncarved ground, whether a road's profile is already fitted, and a fitted road's z at arc length s. */
 interface LevelsInput {
   readonly roads: ReadonlyArray<RoadF>
@@ -324,7 +336,8 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
   // And the roads that run along under a bridge's edge, their centrelines never crossing its own.
   for (const { up, down, c } of lanesUnderDecks(roads, passesOver))
     over.push({ up, down, c, clear: (down.maxheight ?? UNDERPASS) + DECK, beside: true })
-  const twins = twinsOf(roads)
+  const overBy = byRoad(over, ({ up, down }) => [up, down]),
+    twinsBy = byRoad(twinsOf(roads), ({ on }) => [on])
   /** Whether `a` is fitted after `b` for sure: in a later pass, or never (a path or steps at grade). */
   const later = (a: RoadF, b: RoadF) => passOf(a) > passOf(b)
   /** The bounds on `chain` from the crossings it has a road of, and from its carriageways' twins. */
@@ -342,8 +355,8 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
     // sagging 8.1 m under the twin's and climbing 6.7% on.
     const level: Array<Bound> = []
     const decks = new Map<number, readonly [number, Set<RoadF>]>()
-    for (const { on, other, x, y, at } of twins) {
-      if (!has(on) || has(other) || !fitted(other)) continue
+    for (const { on, other, x, y, at } of twinsBy(chain)) {
+      if (has(other) || !fitted(other)) continue
       if (!lifted(on)) {
         level.push(...within(x, y, zAt(other, at), on))
         continue
@@ -365,7 +378,7 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
         }
         level.push(...within(v.x, v.y, z, on))
       }
-    const crossed = over.flatMap(({ up, down, c, clear, beside }): Array<Bound> => {
+    const crossed = overBy(chain).flatMap(({ up, down, c, clear, beside }): Array<Bound> => {
       if (beside) {
         // The road under the edge dips under a fitted deck as far as it runs under it, and a deck
         // fitted after the road climbs over it. A deck fitted before it keeps its level.
@@ -400,7 +413,6 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
           ...across(up, c.sa, down, () => below + clear, "min"),
         ]
       }
-      if (!has(up) && !has(down)) return []
       if (has(down)) {
         // Any way dips under a fitted one above it; a tunnel also under the natural level of a later
         // pass's road or of a path at grade (a bridge in a later pass rises over the way instead):

@@ -1,17 +1,27 @@
 // The map build's last stage: the baked tables landed in the cut (cut-files.ts), every file stamped
-// with the build hash (stamp-map.ts), gzipped at level 9 and written. Run by build-map.ts:
+// with the build hash (stamp-map.ts), gzipped and written. Run by build-map.ts:
 // node src/tools/finish-map.ts --region <key> --cut <directory> --bakes <file> --out <directory>
 import { readFileSync, mkdirSync } from "node:fs"
 import { join } from "node:path"
 import { parseArgs } from "node:util"
-import { deserialize } from "node:v8"
 
 import type { Bakes } from "./bake-landings.ts"
+import { release } from "./collect.ts"
 import { readCut } from "./cut-files.ts"
+import { readValue } from "./read-value.ts"
 import { REGION } from "./region.ts"
 import { stampMap } from "./stamp-map.ts"
 import type { MapCut } from "./tile-map.ts"
 import { writeGzipped } from "./write-gzipped.ts"
+
+/** The global file is text for the most part, and every start of the game waits for it: as small as zlib makes it. */
+const GLOBAL = { level: 9 }
+/**
+ * A tile is a run of short sections, each with a spread of values of its own: in blocks a quarter of
+ * zlib's usual length (`memLevel`) each has codes that fit it, so level 7 packs Lunigiana's tiles
+ * 0.8% and Cesena's 1.3% smaller than level 9 does in the usual ones, in a quarter of the time.
+ */
+const TILES = { level: 7, memLevel: 6 }
 
 const kb = (bytes: number) => `${(bytes / 1024).toFixed(0)} KB`
 
@@ -23,12 +33,17 @@ const writeMap = async (cut: MapCut, bakes: Bakes, out: string, dir: string) => 
   const { files, sizes: parts } = cut.tiles(bakes)
   const stamped = stampMap(cut.global(bakes), files.values())
   mkdirSync(dir, { recursive: true })
-  const [global, ...tiles] = await writeGzipped(
-    (function* () {
-      yield [out, stamped.file] as const
-      for (const [key, file] of files) yield [join(dir, `${key}.bin`), stamped.tile(file)] as const
-    })(),
-  )
+  const [global] = await writeGzipped([[out, stamped.file]], GLOBAL),
+    tiles = await writeGzipped(
+      (function* () {
+        for (const [key, file] of files) {
+          const tile = stamped.tile(file)
+          release(file)
+          yield [join(dir, `${key}.bin`), tile] as const
+        }
+      })(),
+      TILES,
+    )
   const sizes: Record<string, number> = {}
   for (const [part, n] of Object.entries(stamped.sizes)) sizes[`global ${part}`] = n
   for (const [part, n] of Object.entries(parts)) sizes[`tile ${part}`] = n
@@ -51,7 +66,7 @@ const { values } = parseArgs({
 })
 const written = await writeMap(
   readCut(values.cut!),
-  deserialize(readFileSync(values.bakes!)) as Bakes,
+  readValue(readFileSync(values.bakes!)) as Bakes,
   join(values.out!, `${REGION.file}.bin`),
   join(values.out!, REGION.file),
 )

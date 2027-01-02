@@ -74,8 +74,6 @@ export const seamSteps = (
   src: ArrayLike<number>,
   names: ReadonlyArray<string>,
 ): Array<SeamStep> => {
-  const inside = new Float64Array(cols * rows),
-    seams: Array<{ pair: string; at: number; step: number }> = []
   /**
    * The step between node a and node a + d (d 1 east or cols north), or undefined when the node
    * before a or the one after a + d is of another source than its neighbour, so no difference
@@ -106,28 +104,40 @@ export const seamSteps = (
       step = Math.max(across - hi, lo - across, 0)
     return Number.isNaN(step) ? Infinity : step
   }
+  /** Whether the pair of nodes `d` apart at column c, row r has ALONG nodes either side on the grid. */
+  const fits = (c: number, r: number, d: number) =>
+    d === 1 ? c >= ALONG && c + ALONG + 1 < cols : r >= ALONG && r + ALONG + 1 < rows
+  const seams: Array<{ pair: string; at: number; step: number }> = []
   for (let r = 0; r < rows; r++)
     for (let c = 0; c < cols; c++) {
       const a = r * cols + c
-      for (const [d, fits] of [
-        [1, c >= ALONG && c + ALONG + 1 < cols],
-        [cols, r >= ALONG && r + ALONG + 1 < rows],
-      ] as const) {
-        if (!fits) continue
+      for (const d of [1, cols]) {
+        if (!fits(c, r, d) || src[a] === src[a + d]) continue
         const step = stepAt(a, d)
-        if (step === undefined) continue
-        if (src[a] === src[a + d]) inside[a] = Math.max(inside[a]!, step)
-        else
+        if (step !== undefined)
           seams.push({ pair: [names[src[a]!]!, names[src[a + d]!]!].sort().join("-"), at: a, step })
       }
     }
+  // The largest step within one source at each node near a seam, worked out once, as a seam first asks:
+  // at every node of Lunigiana's grid they took half this check's time, and few lie near a seam.
+  const inside = new Map<number, number>()
+  const insideAt = (c: number, r: number): number => {
+    const a = r * cols + c,
+      known = inside.get(a)
+    if (known !== undefined) return known
+    let most = 0
+    for (const d of [1, cols])
+      if (fits(c, r, d) && src[a] === src[a + d]) most = Math.max(most, stepAt(a, d) ?? 0)
+    inside.set(a, most)
+    return most
+  }
   return seams.map(({ pair, at, step }) => {
     const c = at % cols,
       r = (at - c) / cols
     let round = 0
     for (let j = Math.max(0, r - ROUND); j <= Math.min(rows - 1, r + ROUND); j++)
       for (let i = Math.max(0, c - ROUND); i <= Math.min(cols - 1, c + ROUND); i++)
-        round = Math.max(round, inside[j * cols + i]!)
+        round = Math.max(round, insideAt(i, j))
     return { pair, at, step, excess: step - round }
   })
 }

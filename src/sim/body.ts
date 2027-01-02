@@ -8,15 +8,13 @@
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import { type Breach, unbroken } from "./breaches.ts"
-import { overturned } from "./chassis.ts"
 import { moveCircles, segmentDistance } from "./collide.ts"
-import { wrecked } from "./damage.ts"
 import { atGrade } from "./map/ground.ts"
 import { inPlay, type Segment, type Wall, type WallKind, wallsNear } from "./map/index.ts"
-import { onOneLevel, pitched } from "./one-level.ts"
+import { onOneLevel } from "./one-level.ts"
 import { indoors } from "./population/farms.ts"
-import type { ChassisValue, DamageValue, PoseValue } from "./schema.ts"
-import { ENTER_GAP, PERSON_RADIUS } from "./tuning.ts"
+import type { PoseValue } from "./schema.ts"
+import { PERSON_RADIUS } from "./tuning.ts"
 import { VEHICLES, type VehicleModel } from "./vehicles.ts"
 
 /** Radius of a vehicle's body circles, m. */
@@ -52,12 +50,20 @@ export const offBody = (model: VehicleModel, pose: PoseValue, x: number, y: numb
 export const meets = (wall: Wall, z: number): boolean =>
   wall.level === undefined || onOneLevel(z, wall.level)
 
-/** Scratch for `wallsAlong`'s answer on a body's level, one per kind (reused by the next call of the same kind, as `wallsNear`'s). */
+/** Scratch for the walls a body meets on its level, one per kind (reused by the next call of the same kind, as `wallsNear`'s). */
 const onItsLevel: Readonly<Record<WallKind, Array<Wall>>> = {
   walk: [],
   land: [],
   drive: [],
   traffic: [],
+}
+
+/** Those of `walls` a body whose ground stands at `z` meets (`meets`). */
+const metAt = (kind: WallKind, walls: ReadonlyArray<Wall>, z: number): ReadonlyArray<Wall> => {
+  const out = onItsLevel[kind]
+  out.length = 0
+  for (const wall of walls) if (meets(wall, z)) out.push(wall)
+  return out
 }
 
 /** No breach: the map as it was built. */
@@ -89,11 +95,7 @@ export const wallsAlong = (
     ),
     breaches,
   )
-  if (z === undefined) return near
-  const out = onItsLevel[kind]
-  out.length = 0
-  for (const wall of near) if (meets(wall, z)) out.push(wall)
-  return out
+  return z === undefined ? near : metAt(kind, near, z)
 }
 
 /** Whether a circle of radius `r` at (x, y) overlaps no segment (by more than `slack`). */
@@ -144,50 +146,6 @@ export const wayClear = (
 ): boolean => !crossesAny(wallsAlong("walk", a.x, a.y, b.x - a.x, b.y - a.y, 0, z, breaches), a, b)
 
 /**
- * Of `vehicles`, the one a person at `at` standing on `ground` (m a.s.l.) gets into with the action
- * key: the nearest body (the capsule around its circles) within `reach` m (ENTER_GAP), the later one
- * on a tie, on their level (`onOneLevel`, its level read toward them, so a deck over them or a road
- * under them is not), with no walk wall between the person and its axis that they meet on `ground`
- * (`meets`); never one lying on its side or roof, nor a wreck (`wrecked`). The action (EnterExit) and the
- * HUD prompt (PlayerView) both ask this, through `boardingAt` (rail/boarding.ts).
- */
-export const vehicleInReach = <T>(
-  at: Vec2.Vec2,
-  ground: number,
-  vehicles: ReadonlyArray<T>,
-  bodyOf: (vehicle: T) => {
-    readonly model: VehicleModel
-    readonly pose: PoseValue
-    readonly chassis: ChassisValue
-    readonly damage: Pick<DamageValue, "amount" | "drowned">
-  },
-  reach = ENTER_GAP,
-  breaches?: ReadonlyArray<Breach>,
-): T | undefined => {
-  let best = reach,
-    found: T | undefined
-  for (const vehicle of vehicles) {
-    const { model, pose, chassis, damage } = bodyOf(vehicle)
-    if (overturned(chassis) || wrecked(damage)) continue
-    const { length, width } = VEHICLES[model]
-    const k = length / 2 - width / 2
-    const fx = Ops.cos(pose.angle),
-      fy = Ops.sin(pose.angle)
-    const along = Math.max(-k, Math.min(k, (at.x - pose.x) * fx + (at.y - pose.y) * fy))
-    const axis = { x: pose.x + fx * along, y: pose.y + fy * along }
-    const dx = at.x - axis.x,
-      dy = at.y - axis.y
-    const gap = Math.sqrt(dx * dx + dy * dy) - width / 2
-    if (gap > best || !onOneLevel(ground, pitched(model, pose, chassis), at)) continue
-    if (crossesAny(wallsAlong("walk", at.x, at.y, -dx, -dy, 0.5, ground, breaches), at, axis))
-      continue
-    best = gap
-    found = vehicle
-  }
-  return found
-}
-
-/**
  * A vehicle may end a move this deep in a wall (m), scrape a little deeper
  * per step up to CAR_DEEPEST (through a tight bend), or stay as deep as it
  * already was; a push-out may carry it at most CAR_PUSH beyond its move (m).
@@ -224,11 +182,16 @@ export const moveCar = (
 
 /**
  * Whether a vehicle of `model` at `pose`, its wheels at `z` (m a.s.l.), overlaps no wall traffic
- * keeps to on its level, the water's edge included (by more than `slack`).
+ * keeps to on its level, the water's edge included (by more than `slack`). It asks the map alone,
+ * whatever stands broken, and not through `wallsAlong`: the map build bakes the parked spots by it,
+ * and would make them again for a change to what breaks a fence.
  */
 export const carClear = (model: VehicleModel, pose: PoseValue, z: number, slack = 0): boolean => {
-  const segs = wallsAlong("traffic", pose.x, pose.y, 0, 0, VEHICLES[model].length / 2 + 1, z)
-  return depthIn(segs, pose, carCircles(model, pose.angle), carRadius(model)) <= slack
+  const { x, y } = pose,
+    reach = VEHICLES[model].length / 2 + 1,
+    near = wallsNear("traffic", x - reach, y - reach, x + reach, y + reach)
+  const walls = metAt("traffic", near, z)
+  return depthIn(walls, pose, carCircles(model, pose.angle), carRadius(model)) <= slack
 }
 
 const CENTRE: ReadonlyArray<Vec2.Vec2> = [Vec2.zero]

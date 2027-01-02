@@ -18,7 +18,7 @@ import { indoorEnds, isIndoor } from "../../../tools/indoor-ends.ts"
 import type { JoinedMap } from "../../../tools/map-file.ts"
 import { readOsms } from "../../../tools/osm.ts"
 import { osmFiles, regionFromArgs } from "../../../tools/region.ts"
-import { pointInRing, segDist2 } from "../../collide.ts"
+import { pointInRing, segDist2, staticGrid } from "../../collide.ts"
 import { REGIONS } from "./regions.ts"
 
 /** How far apart two levels of one node may ship, m: the profiles' 0.1 m rounding of one level. */
@@ -178,8 +178,16 @@ const sunk = (map: JoinedMap): Array<string> => {
     reached = next
   }
   const segs = [...near].flatMap((r) =>
-    Array.from({ length: r.z.length - 1 }, (_, k) => Array.from(r.pts.slice(2 * k, 2 * k + 4))),
-  )
+      Array.from({ length: r.z.length - 1 }, (_, k) => Array.from(r.pts.slice(2 * k, 2 * k + 4))),
+    ),
+    segsNear = staticGrid(
+      segs.length,
+      (k) => {
+        const [ax, ay, bx, by] = segs[k]!
+        return [Math.min(ax!, bx!), Math.min(ay!, by!), Math.max(ax!, bx!), Math.max(ay!, by!)]
+      },
+      64,
+    )
   const out: Array<string> = []
   for (const b of map.buildings) {
     const o = b.outer
@@ -193,7 +201,9 @@ const sunk = (map: JoinedMap): Array<string> => {
       minY = Math.min(minY, o[i + 1]!)
       maxY = Math.max(maxY, o[i + 1]!)
     }
-    const by = segs.filter(
+    const round: typeof segs = []
+    segsNear(minX - REACH, minY - REACH, maxX + REACH, maxY + REACH, (k) => round.push(segs[k]!))
+    const by = round.filter(
       ([ax, ay, bx, by]) =>
         Math.max(ax!, bx!) >= minX - REACH &&
         Math.min(ax!, bx!) <= maxX + REACH &&

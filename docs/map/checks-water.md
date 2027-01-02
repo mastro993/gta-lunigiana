@@ -113,10 +113,14 @@ order or the widest first: issue #20); that a ditch leaving a river keeps its su
 edge of the river's bed, and a way that narrows does not (red with the river's water alone); that a
 way held up by the water it joins backs up the way it continues while a way's own ground holds
 nothing up; and that a held way capped under a deck falls on from the cap (each red before its fix,
-issue #20). `water-areas.test.ts` also checks that a pool all of whose nodes are its edge stands at
+issue #20); and that `crossedBy` finds each water a road at grade or a deck crosses, at its own
+level there, and one ending under the deck. `water-areas.test.ts` also checks that a pool all of
+whose nodes are its edge stands at
 its spill as the tile pass leaves it, the lines carved twice (red with them carved once), that a
 ring holds a cell only where a cell's centre
-lies in it, in a listed tile (`holdsCell`), and that a river polygon is carved to its waterways
+lies in it, in a listed tile (`holdsCell`), that a river polygon's level, where its outline cuts a
+waterway between two samples, is the waterway's at the nearest point, and that the polygon is carved
+to its waterways
 where they run in it,
 not to a ditch's course on the terrace beside it, and where two meet at a seam to the lower of their
 floors (red with the whole courses read; `rivers.test.ts` checks the game reads it so, a ditch
@@ -136,8 +140,10 @@ most, where the build cuts it at the polygon's unrounded edge), but where a road
 reaching it lies under that bed (issue #20); no tree, parked car or player spawn in the water; and
 Lunigiana's whole sea under 0 m but where the shore holds it (`sea-checks.ts`, which
 `coast-sea.map-test.ts` also runs on the coast's nine tiles). `spawns.test.ts` keeps a parked car's
-box and the player's spawn out of a lake, `walls.long-test.ts` (`pnpm test:long`) rings a lake with
-shore walls, leaves a river polygon's carved banks open and keeps a house's walls out of the middle
+box and the player's spawn out of a lake, `build-walls.test.ts`, each scene on a piece of flat
+ground of its own, rings a lake with
+shore walls, leaves a river polygon's carved banks open, walls a ramp for walkers where it is
+steeper than 35° and for vehicles where it is steeper than 25°, and keeps a house's walls out of the middle
 w/2 of a path that reaches into it (Giucano's footway four cells into a house, and Fivizzano's 0.56
 m from a house's corner, which no cell centre's carve reached: each red before its fix),
 `cover.test.ts` pins the cover bytes (the sea's 27 and the sand's 28 last), draws the woods first,
@@ -273,7 +279,7 @@ line through a raised breakwater; `water.test.ts` keeps every water surface at t
 over it, through the decks' cap and the perched check too, a river reaching the sea meeting it at
 0 m; `catchment.test.ts` drains the plain and a river into the sea's nodes, its ground never read;
 `walls.test.ts` opens a breakwater's outline only where a drivable road crosses it, and
-`walls.long-test.ts` rings the sea with shore walls but none on a raised breakwater, walled for
+`build-walls.test.ts` rings the sea with shore walls but none on a raised breakwater, walled for
 vehicles alone; `spawns.test.ts` parks no car on sand or in the sea; `trees.test.ts` keeps the
 trees off the sand and the sea; and `districts.test.ts` gives Lunigiana the mountains' landmarks and
 none of the coast's, and fits a village's disc to 90% of its buildings within 600 m, clamped to

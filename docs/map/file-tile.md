@@ -42,12 +42,14 @@ Its sections follow the newline in file order:
 
 ## Coordinates and numbers that are no whole unit
 
-The coordinates come first (format version 7 moved them off the line), so a reader of the vectors
-alone decodes the line and that one section (`decodeTileVectors`, through `decodeHead` in
-`sections.ts`; the full map's detail reads a tile so, [The detail over the overview](../architecture/hud-map.md#the-detail-over-the-overview)).
-The build packs a tile twice: the cut packs its dense layers with no vectors, and `tilesOf`
-(`src/tools/tile-vectors.ts`) packs it again whole with them, as its walls are steps along their
-edges; stamping the build hash rewrites the line alone (`relined`). Every vector coordinate the build writes is a whole number of
+The coordinates come first (format version 7 moved them off the line), and a reader of the vectors
+alone decodes the line and that one section (`openTile`, through `openFile` in `sections.ts`,
+decodes each layer when it is read; the full map's detail reads a tile so,
+[The detail over the overview](../architecture/hud-map.md#the-detail-over-the-overview)).
+The build packs a tile once, in the cut (`encodeTile`): what the bakes make of it, the water's
+floors on its line and its farms and lamps, joins the sections as they are packed (`completeTile`),
+and stamping the build hash rewrites the line alone (`relined`). Every vector coordinate the build
+writes is a whole number of
 decimetres (`pts`, rings and the water's alike), so each decodes as the double JSON gave, and the
 build throws on one that is not. They take 4 bytes, from the same point as the walls: a feature lies
 whole in every tile it comes near, so a forest's rings reach kilometres past it. The lamps' numbers
@@ -101,8 +103,7 @@ fails on the start tiles.
 ## The farms and the lamps
 
 The farms and the lamps come last (format version 8), the only sections the bakes complete: the cut
-packs the dense layers first, with none, and the tile is packed again with them, and with its
-vectors, once the bakes have run.
+packs the tile with none, and once the bakes have run they are packed after the rest, whose bytes stand.
 
 ## How a section is packed
 
@@ -116,7 +117,7 @@ which gives the parked spots', the farms' and the lamps' fields their places in 
 sections), so the encoder and the decoder cannot disagree on where a section lies. `encodeMap` and
 `encodeTile` encode (the build throws if a value does not fit, or if two sections that share a
 count, a wall's step and its id, disagree on it), `decodeMap` and `decodeTile` decode (they throw
-on a file that goes on past its sections, and every decoder, `decodeTileVectors` too, on one cut
+on a file that goes on past its sections, and every decoder, `openTile` too, on one cut
 short of the sections it reads, rather than read the bytes past its end as 0). The tables here and
 the layouts are the two places a section's facts are written: a change to one is a change to the
 other. Decoding is exact: the same numbers a one-decimal JSON array would give.

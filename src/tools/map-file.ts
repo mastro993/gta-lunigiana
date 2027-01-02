@@ -1,11 +1,14 @@
 // Reads a map from disk whole (Node only): its global file and every tile it lists, joined back
 // into one heightmap, wall list, tree list, land-cover raster and list of each layer of vectors
-// (`joinTiles`, the cut of tile-map.ts undone). The tools that draw or compare a whole map and the
-// map tests read it this way. A region's map as built, a test region's too, is handed to the sim
-// with `useDiskMap(builtMapUrl(region))` (src/sim/map/source.ts).
+// (`joinTiles`, the cut of tile-map.ts undone). The tools that draw or compare a whole map read it
+// at once (`readWholeMap`), the map tests and the bakes each layer as they come to it
+// (`openWholeMap`). A region's map as built, a test region's too, is handed to the sim with
+// `useDiskMap(builtMapUrl(region))` (src/sim/map/source.ts).
 
+import { decodeMap } from "../sim/map/format/global-file.ts"
 import {
   type Layer,
+  openTile,
   TILE_CELLS,
   TILE_NODES,
   type TileData,
@@ -118,69 +121,99 @@ const joined = (
   grid: Grid & { readonly cell: number },
   whole: boolean,
 ): MapWindow => {
-  const { cell } = grid,
-    { cols, rows } = grid
-  const n = TILE / cell,
-    cx = Math.round(grid.x0 / cell),
-    cy = Math.round(grid.y0 / cell)
-  for (const t of listed)
-    if (t.hash !== global.hash)
-      throw new Error(
-        `join: tile ${tileKey(t.i, t.j)} is from another build (${t.hash}, not ${global.hash})`,
-      )
-  const data = new Int16Array(cols * rows),
-    cover = new Uint8Array((cols - 1) * (rows - 1)),
-    forest = new Uint8Array(cover.length)
-  const count = listed.reduce((sum, t) => sum + t.walls.ids.length, 0),
-    walls = {
-      flat: new Float64Array(4 * count),
-      flags: new Uint8Array(count),
-      levels: new Float64Array(count),
-    }
-  let next = 0
-  for (const { walls: held } of listed)
-    held.ids.forEach((id, k) => {
-      const at = whole ? id : next++
-      walls.flat.set(held.flat.subarray(4 * k, 4 * k + 4), 4 * at)
-      walls.flags[at] = held.flags[k]!
-      walls.levels[at] = held.levels[k]!
-    })
-  for (const t of listed) {
-    const { i, j } = t
-    for (let r = 0; r < TILE_NODES; r++)
-      for (let c = 0; c < TILE_NODES; c++) {
-        const gi = n * i + c - cx,
-          gj = n * j + r - cy
-        if (gi >= 0 && gi < cols && gj >= 0 && gj < rows)
-          data[gj * cols + gi] = t.heights[r * TILE_NODES + c]!
-      }
-    for (let r = 0; r < TILE_CELLS; r++)
-      for (let c = 0; c < TILE_CELLS; c++) {
-        const ci = n * i + c - cx,
-          cj = n * j + r - cy
-        if (ci < 0 || ci >= cols - 1 || cj < 0 || cj >= rows - 1) continue
-        cover[cj * (cols - 1) + ci] = t.cover[r * TILE_CELLS + c]!
-        forest[cj * (cols - 1) + ci] = t.forest[r * TILE_CELLS + c] ?? 0
-      }
-  }
-  const { trees, ids } = mergeTrees(listed, (n) => new Float64Array(n))
-  const { heightmap, vectors: _, derived: __, ...rest } = global
-  const { farms, lamps } = joinPlaced(listed, whole)
-  const { roads, roadIds, ...layers } = joinVectors(global, listed, whole)
+  for (const t of listed) ofBuild(global, t)
+  const { heightmap, walls, vectors: _, derived: __, ...rest } = global
   return {
     ...rest,
-    ...layers,
-    roads,
-    roadIds,
-    heightmap: { ...heightmap, ...grid, data },
-    walls: { ...global.walls, ...walls },
-    farms,
-    lamps,
-    trees,
-    treeIds: ids,
-    cover,
-    forest,
+    ...joinVectors(global, listed, whole),
+    ...joinPlaced(listed, whole),
+    ...joinTrees(listed),
+    heightmap: { ...heightmap, ...grid, data: joinHeights(listed, grid) },
+    walls: { ...walls, ...joinWalls(listed, whole) },
+    cover: joinCells("cover", listed, grid),
+    forest: joinCells("forest", listed, grid),
   }
+}
+
+/** Throws unless tile `t` is of the build `global` is. */
+const ofBuild = (global: MonzoneMap, t: TileData): void => {
+  if (t.hash !== global.hash)
+    throw new Error(
+      `join: tile ${tileKey(t.i, t.j)} is from another build (${t.hash}, not ${global.hash})`,
+    )
+}
+
+// The joins, a layer each: every one goes over the tiles once and reads that layer alone of them.
+
+/** Copies into `out`, `cols` × `rows` values from the lattice's (x0, y0), the `n` × `n` of tile (i, j) that lie on it. */
+const paste = (
+  out: Int16Array | Uint8Array,
+  { x0, y0, cols, rows, cell }: Grid & { readonly cell: number },
+  { i, j }: Pick<TileData, "i" | "j">,
+  values: Int16Array | Uint8Array,
+  n: number,
+): void => {
+  const west = (TILE / cell) * i - Math.round(x0 / cell),
+    south = (TILE / cell) * j - Math.round(y0 / cell),
+    from = Math.max(0, -west),
+    to = Math.min(n, cols - west)
+  if (from >= to) return
+  for (let r = Math.max(0, -south); r < Math.min(n, rows - south); r++)
+    out.set(values.subarray(r * n + from, r * n + to), (south + r) * cols + west + from)
+}
+
+/** The tiles' nodes on `grid`, 0 where no tile holds one. */
+const joinHeights = (
+  tiles: Iterable<TileData>,
+  grid: Grid & { readonly cell: number },
+): Int16Array => {
+  const data = new Int16Array(grid.cols * grid.rows)
+  for (const t of tiles) paste(data, grid, t, t.heights, TILE_NODES)
+  return data
+}
+
+/** The tiles' cells of `layer` between `grid`'s nodes, 0 where no tile holds one. */
+const joinCells = (
+  layer: "cover" | "forest",
+  tiles: Iterable<TileData>,
+  grid: Grid & { readonly cell: number },
+): Uint8Array => {
+  const cells = { ...grid, cols: grid.cols - 1, rows: grid.rows - 1 },
+    data = new Uint8Array(cells.cols * cells.rows)
+  for (const t of tiles) {
+    const held = t[layer]
+    // a tile with no wood holds no forest type
+    if (held.length > 0) paste(data, cells, t, held, TILE_CELLS)
+  }
+  return data
+}
+
+/** The tiles' walls: in the whole map's order for all its tiles (`whole`), which hold each in one, else in the tiles'. */
+const joinWalls = (tiles: Iterable<TileData>, whole: boolean): WallList => {
+  const held = Array.from(tiles, (t) => t.walls),
+    count = held.reduce((sum, { ids }) => sum + ids.length, 0),
+    flat = new Float64Array(4 * count),
+    flags = new Uint8Array(count),
+    levels = new Float64Array(count)
+  let next = 0
+  for (const from of held)
+    for (let k = 0; k < from.ids.length; k++) {
+      const at = whole ? from.ids[k]! : next++
+      if (at >= count) throw new Error(`join: a wall before wall ${at} is in no tile`)
+      for (let d = 0; d < 4; d++) flat[4 * at + d] = from.flat[4 * k + d]!
+      flags[at] = from.flags[k]!
+      levels[at] = from.levels[k]!
+    }
+  return { flat, flags, levels }
+}
+
+/** The tiles' trees by id. */
+const joinTrees = (tiles: Iterable<TileData>): Pick<JoinedMap, "trees" | "treeIds"> => {
+  const { trees, ids } = mergeTrees(
+    Array.from(tiles, (t) => ({ trees: t.trees, ids: t.ids })),
+    (n) => new Float64Array(n),
+  )
+  return { trees, treeIds: ids }
 }
 
 /**
@@ -188,15 +221,16 @@ const joined = (
  * gives it): a whole join has every lamp, ids 0 to the last with none missing.
  */
 const joinPlaced = (
-  listed: ReadonlyArray<TileData>,
+  tiles: Iterable<TileData>,
   whole: boolean,
 ): Pick<JoinedMap, "farms" | "lamps"> => {
   const farms = new Map<number, FarmEntry>(),
     lamps = new Map<number, Lamp>()
-  for (const t of listed) {
+  for (const t of tiles) {
     for (const farm of t.farms) if (!farms.has(farm.building)) farms.set(farm.building, farm)
-    t.lamps.ids.forEach((id, k) => {
-      if (!lamps.has(id)) lamps.set(id, t.lamps.items[k]!)
+    const { ids, items } = t.lamps
+    ids.forEach((id, k) => {
+      if (!lamps.has(id)) lamps.set(id, items[k]!)
     })
   }
   const ids = [...lamps.keys()].sort((a, b) => a - b)
@@ -216,13 +250,14 @@ const joinPlaced = (
  */
 const joinVectors = (
   global: MonzoneMap,
-  listed: ReadonlyArray<TileData>,
+  tiles: Iterable<TileData>,
   whole: boolean,
 ): Pick<JoinedMap, VectorLayer> & { readonly roadIds: ReadonlyArray<number> } => {
+  const held = Array.from(tiles, (t) => t.vectors)
   const layer = <T>(name: VectorLayer, of: (v: TileVectors) => Layer<T>) => {
     const byId = new Map<number, T>()
-    for (const t of listed) {
-      const { ids, items } = of(t.vectors)
+    for (const vectors of held) {
+      const { ids, items } = of(vectors)
       ids.forEach((id, k) => {
         if (!byId.has(id)) byId.set(id, items[k]!)
       })
@@ -268,13 +303,98 @@ export const readMapWindow = (url: URL, keys: ReadonlyArray<string>): MapWindow 
   )
 }
 
-const read = new Map<string, JoinedMap>()
-/** The shipped map `name` (`monzone`, `cesena`) whole, read once per process. */
+/** `make`'s value, made the first time it is asked for. */
+const once = <T>(make: () => T): (() => T) => {
+  let made: { readonly value: T } | undefined
+  return () => (made ??= { value: make() }).value
+}
+
+/**
+ * The map whose global file is at `url` whole, as `readWholeMap` gives it, but each layer joined the
+ * first time it is read, from that layer alone of every tile: most of what reads a whole map reads
+ * its vectors, 1.1 of the 15 ms one of Lunigiana's tiles takes to decode. Each layer opens every
+ * tile file again, so what reads them all reads `readWholeMap`'s.
+ */
+export const openWholeMap = (url: URL): JoinedMap => {
+  const global = decodeMap(readMapFile(url)),
+    { heightmap, walls, vectors: _, derived: __, ...rest } = global
+  function* tiles() {
+    for (const { i, j } of global.tiles) {
+      const tile = openTile(readMapFile(new URL(`${global.name}/${tileKey(i, j)}.bin`, url)))
+      ofBuild(global, tile)
+      yield tile
+    }
+  }
+  const vectors = once(() => joinVectors(global, tiles(), true)),
+    placed = once(() => joinPlaced(tiles(), true)),
+    trees = once(() => joinTrees(tiles())),
+    heights = once(() => joinHeights(tiles(), heightmap)),
+    list = once(() => joinWalls(tiles(), true)),
+    cover = once(() => joinCells("cover", tiles(), heightmap)),
+    forest = once(() => joinCells("forest", tiles(), heightmap))
+  return {
+    ...rest,
+    heightmap: {
+      ...heightmap,
+      get data() {
+        return heights()
+      },
+    },
+    walls: {
+      ...walls,
+      get flat() {
+        return list().flat
+      },
+      get flags() {
+        return list().flags
+      },
+      get levels() {
+        return list().levels
+      },
+    },
+    get roads() {
+      return vectors().roads
+    },
+    get buildings() {
+      return vectors().buildings
+    },
+    get water() {
+      return vectors().water
+    },
+    get areas() {
+      return vectors().areas
+    },
+    get barriers() {
+      return vectors().barriers
+    },
+    get farms() {
+      return placed().farms
+    },
+    get lamps() {
+      return placed().lamps
+    },
+    get trees() {
+      return trees().trees
+    },
+    get treeIds() {
+      return trees().treeIds
+    },
+    get cover() {
+      return cover()
+    },
+    get forest() {
+      return forest()
+    },
+  }
+}
+
+const opened = new Map<string, JoinedMap>()
+/** The shipped map `name` (`monzone`, `cesena`) whole (`openWholeMap`), one for the process. */
 export const wholeMap = (name = "monzone"): JoinedMap => {
-  let map = read.get(name)
+  let map = opened.get(name)
   if (map === undefined) {
-    map = readWholeMap(new URL(`${name}.bin`, MAP_URL))
-    read.set(name, map)
+    map = openWholeMap(new URL(`${name}.bin`, MAP_URL))
+    opened.set(name, map)
   }
   return map
 }

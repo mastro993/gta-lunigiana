@@ -12,14 +12,16 @@
  */
 import { Ops, type Vec2 } from "@typeonce/ritmo-math"
 
-import { crossesAny, standClear, vehicleInReach, walkBy, wallsAlong, wrapAngle } from "../body.ts"
+import { crossesAny, standClear, walkBy, wallsAlong, wrapAngle } from "../body.ts"
 import type { Breach } from "../breaches.ts"
+import { overturned } from "../chassis.ts"
+import { wrecked } from "../damage.ts"
 import { footZ } from "../map/ground.ts"
 import { MAP } from "../map/index.ts"
-import { onOneLevel } from "../one-level.ts"
+import { onOneLevel, pitched } from "../one-level.ts"
 import type { ChassisValue, DamageValue, PoseValue, TrainMotionValue } from "../schema.ts"
 import { DOOR_GAP, ENTER_GAP, PERSON_RADIUS } from "../tuning.ts"
-import type { VehicleModel } from "../vehicles.ts"
+import { VEHICLES, type VehicleModel } from "../vehicles.ts"
 import { type Line, LINES, pointAt } from "./lines.ts"
 import { spanOf, TRAINS, trainLength, type TrainModel } from "./models.ts"
 
@@ -114,6 +116,50 @@ export const trainInReach = <T>(
       if (crossesAny(walls, at, door)) continue
       found = { train, door, gap }
     }
+  }
+  return found
+}
+
+/**
+ * Of `vehicles`, the one a person at `at` standing on `ground` (m a.s.l.) gets into with the action
+ * key: the nearest body (the capsule around its circles) within `reach` m (ENTER_GAP), the later one
+ * on a tie, on their level (`onOneLevel`, its level read toward them, so a deck over them or a road
+ * under them is not), with no walk wall between the person and its axis that they meet on `ground`
+ * (`meets`); never one lying on its side or roof, nor a wreck (`wrecked`). The action (EnterExit) and the
+ * HUD's prompt (PlayerView) both ask this, through `boardingAt`.
+ */
+export const vehicleInReach = <T>(
+  at: Vec2.Vec2,
+  ground: number,
+  vehicles: ReadonlyArray<T>,
+  bodyOf: (vehicle: T) => {
+    readonly model: VehicleModel
+    readonly pose: PoseValue
+    readonly chassis: ChassisValue
+    readonly damage: Pick<DamageValue, "amount" | "drowned">
+  },
+  reach = ENTER_GAP,
+  breaches?: ReadonlyArray<Breach>,
+): T | undefined => {
+  let best = reach,
+    found: T | undefined
+  for (const vehicle of vehicles) {
+    const { model, pose, chassis, damage } = bodyOf(vehicle)
+    if (overturned(chassis) || wrecked(damage)) continue
+    const { length, width } = VEHICLES[model]
+    const k = length / 2 - width / 2
+    const fx = Ops.cos(pose.angle),
+      fy = Ops.sin(pose.angle)
+    const along = Math.max(-k, Math.min(k, (at.x - pose.x) * fx + (at.y - pose.y) * fy))
+    const axis = { x: pose.x + fx * along, y: pose.y + fy * along }
+    const dx = at.x - axis.x,
+      dy = at.y - axis.y
+    const gap = Math.sqrt(dx * dx + dy * dy) - width / 2
+    if (gap > best || !onOneLevel(ground, pitched(model, pose, chassis), at)) continue
+    if (crossesAny(wallsAlong("walk", at.x, at.y, -dx, -dy, 0.5, ground, breaches), at, axis))
+      continue
+    best = gap
+    found = vehicle
   }
   return found
 }

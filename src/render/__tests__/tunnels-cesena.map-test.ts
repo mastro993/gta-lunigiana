@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { wholeVectors } from "./chunk-cut.ts"
-import { checkTunnels } from "./tunnel-checks.ts"
+import { checkTunnelChunks, checkTunnels } from "./tunnel-checks.ts"
 
 // Map check (pnpm test:map), on Cesena: this process picks it on its first line
 // (tunnels.map-test.ts checks Lunigiana).
@@ -37,7 +37,9 @@ test("Cesena: every road in a tunnel drawn at its floor, its bore under the hill
   // over them, more of their walls under the hill (walls 38617 -> 38631).
   // With each river as wide as its own channel by reach, the ground over the bores beside one moved (no
   // mouth changes kind; walls 38631 -> 38609).
-  assert.deepEqual(checkTunnels(wholeVectors()), {
+  const whole = wholeVectors()
+  checkTunnelChunks(whole)
+  assert.deepEqual(checkTunnels(whole), {
     tunnels: 336,
     passages: 125,
     metres: 13298,

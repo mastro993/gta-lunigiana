@@ -7,9 +7,10 @@
  *
  * @module lanes
  */
+import { lengthsOf, placeOn, pointBeside, segmentsNear } from "./along-line.ts"
 import { type Bits, hasBit, newBits, setBit } from "./bits.ts"
 import { carRadius, crossesAny, meets } from "./body.ts"
-import { segDist2, segmentDistance } from "./collide.ts"
+import { segmentDistance } from "./collide.ts"
 import { midpointOf } from "./edges.ts"
 import { atGrade, roadLevel } from "./map/ground.ts"
 import {
@@ -312,61 +313,43 @@ const wheelbaseOf = ({ wheels }: VehicleSpec): number => {
  */
 const CLIMB_SAMPLE = 0.25
 
-/** Where (x, y), a point of the flat line `pts`, lies along it, m, and its vertices' places. */
-const placeOn = (pts: ReadonlyArray<number>, x: number, y: number): number => {
-  let best = Infinity,
-    place = 0
-  for (let k = 0, s = 0; k + 3 < pts.length; k += 2) {
-    const { d2, t } = segDist2(x, y, pts[k]!, pts[k + 1]!, pts[k + 2]!, pts[k + 3]!),
-      length = Math.sqrt((pts[k + 2]! - pts[k]!) ** 2 + (pts[k + 3]! - pts[k + 1]!) ** 2)
-    if (d2 < best) [best, place] = [d2, s + length * t]
-    s += length
-  }
-  return place
-}
-
-/** The point `along` m down the flat line `pts`, held to its ends, and `right` m to the right of the line there. */
-const pointBeside = (pts: ReadonlyArray<number>, along: number, right: number) => {
-  let left = Math.max(0, along),
-    point = { x: pts[0]!, y: pts[1]! }
-  for (let k = 0; k + 3 < pts.length; k += 2) {
-    const dx = pts[k + 2]! - pts[k]!,
-      dy = pts[k + 3]! - pts[k + 1]!,
-      length = Math.sqrt(dx * dx + dy * dy)
-    if (length === 0) continue
-    const on = Math.min(left, length)
-    point = {
-      x: pts[k]! + (dx * on + dy * right) / length,
-      y: pts[k + 1]! + (dy * on - dx * right) / length,
-    }
-    if (left <= length) break
-    left -= length
-  }
-  return point
+/** Where a wheel stands from its model's middle: how far on along the road's line, and right of that line, m. */
+interface Spot {
+  readonly ahead: number
+  readonly right: number
 }
 
 /**
- * How `edge` travelled `forward` lies on its road's own line: every CLIMB_SAMPLE m or less along it, both its ends included,
- * where a model's middle is down the edge, and the road's own surface (`roadLevel`) `ahead` m on from there along the
- * road's line and `right` m to the right of it. Not the ground wheels stand on (`groundZ`): where roads meet their surfaces
- * blend, over steps of a metre or less, and one of those on a main road cut whole valleys off the Apes' and the tractors'
- * networks.
+ * The road's own surface (`roadLevel`) under `wheels` all down `edge` travelled `forward`: for every CLIMB_SAMPLE m or less
+ * along it, both its ends included, where a model's middle is, m, and the level under each wheel. Not the ground wheels stand
+ * on (`groundZ`): where roads meet their surfaces blend, over steps of a metre or less, and one of those on a main road cut
+ * whole valleys off the Apes' and the tractors' networks.
  */
-const profileOf = (edge: number, forward: boolean) => {
+const profileOf = (edge: number, forward: boolean, wheels: ReadonlyArray<Spot>) => {
   const { x, y, dx, dy, length } = laneOf(edge, forward),
     road = graph.edgeRoad(edge),
     { pts } = roadLineAt(road, x, y)!,
+    lengths = lengthsOf(pts),
     from = placeOn(pts, x, y),
     to = placeOn(pts, x + dx * length, y + dy * length),
     // Whether the edge runs down its road's line or up it.
     way = to >= from ? 1 : -1,
-    samples = Math.ceil(length / CLIMB_SAMPLE)
-  return Array.from({ length: samples + 1 }, (_, i) => ({
+    samples = Math.ceil(length / CLIMB_SAMPLE),
+    points = Array.from({ length: samples + 1 }, (_, i) =>
+      wheels.map(({ ahead, right }) =>
+        pointBeside(pts, lengths, from + ((to - from) * i) / samples + way * ahead, way * right),
+      ),
+    ),
+    // No wheel stands farther off its road's line than it is to the right of it, so the segment nearest
+    // it is one of these, a centimetre over for the rounding: a road's line runs to 631 segments, 59 to the average edge's.
+    near = segmentsNear(
+      pts,
+      points.flat(),
+      Math.max(...wheels.map(({ right }) => Math.abs(right))) + 0.01,
+    )
+  return points.map((under, i) => ({
     along: (length * i) / samples,
-    levelAt: (ahead: number, right: number): number => {
-      const p = pointBeside(pts, from + ((to - from) * i) / samples + way * ahead, way * right)
-      return roadLevel(road, p.x, p.y) ?? atGrade(p.x, p.y)
-    },
+    levels: under.map((p) => roadLevel(road, p.x, p.y, near) ?? atGrade(p.x, p.y)),
   }))
 }
 
@@ -376,12 +359,16 @@ const profileOf = (edge: number, forward: boolean) => {
  * edge's average.
  */
 export const steepestClimb = (cls: LaneClass, edge: number) => {
-  const reach = wheelbaseOf(VEHICLES[LANE_CLASS_SPECS[cls].model]) / 2
+  const reach = wheelbaseOf(VEHICLES[LANE_CLASS_SPECS[cls].model]) / 2,
+    axles = [
+      { ahead: reach, right: 0 },
+      { ahead: -reach, right: 0 },
+    ]
   let climb = 0,
     along = 0,
     forward = true
-  for (const at of profileOf(edge, true)) {
-    const rise = (at.levelAt(reach, 0) - at.levelAt(-reach, 0)) / (2 * reach)
+  for (const at of profileOf(edge, true, axles)) {
+    const rise = (at.levels[0]! - at.levels[1]!) / (2 * reach)
     if (Math.abs(rise) > climb) [climb, along, forward] = [Math.abs(rise), at.along, rise > 0]
   }
   return { climb, along: forward ? along : graph.edgeLength(edge) - along, forward }
@@ -403,16 +390,15 @@ export const bankOn = (cls: LaneClass, edge: number, forward: boolean, side: num
     { wheels } = VEHICLES[model],
     front = Math.max(...wheels.map((w) => w.x)),
     rear = Math.min(...wheels.map((w) => w.x)),
-    half = Math.max(...wheels.map((w) => w.y))
+    half = Math.max(...wheels.map((w) => w.y)),
+    corners = [front, rear].flatMap((ahead) => [
+      { ahead, right: side - half },
+      { ahead, right: side + half },
+    ])
   let share = -Infinity,
     along = 0
-  for (const at of profileOf(edge, forward)) {
-    const [fl, fr, rl, rr] = [
-        at.levelAt(front, side - half),
-        at.levelAt(front, side + half),
-        at.levelAt(rear, side - half),
-        at.levelAt(rear, side + half),
-      ],
+  for (const at of profileOf(edge, forward, corners)) {
+    const [fl, fr, rl, rr] = at.levels as [number, number, number, number],
       worst = Math.max(
         Math.max(fl - rl, fr - rr) / (front - rear) / climb,
         Math.max(Math.abs(fl - fr), Math.abs(rl - rr)) / TILT,

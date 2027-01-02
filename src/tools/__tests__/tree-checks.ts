@@ -101,15 +101,15 @@ const boxed = <T>(rings: ReadonlyArray<ReadonlyArray<number>>, data: T) => {
   return { rings, box: [x0, y0, x1, y1] as const, data }
 }
 
-/** The min of `m` over the (2r + 1)² square round each pixel of a `cols` × `rows` grid, 0 past its edge. */
+/** The min of `m` over the (2r + 1)² square round each pixel of a `cols` × `rows` grid of 0 and 1, 0 past its edge. */
 const eroded = (m: Uint8Array, cols: number, rows: number, r: number): Uint8Array => {
   const along = (from: Uint8Array, step: number, n: number, lines: number, next: number) => {
     const to = new Uint8Array(from.length)
     for (let l = 0; l < lines; l++)
-      for (let i = 0; i < n; i++) {
-        let v = i >= r && i + r < n ? 1 : 0
-        for (let d = -r; d <= r && v === 1; d++) v = from[l * next + (i + d) * step]!
-        to[l * next + i * step] = v
+      // `run` ones end at i: once they are 2r + 1, the pixel r back stands in their middle.
+      for (let i = 0, run = 0; i < n; i++) {
+        run = from[l * next + i * step] === 1 ? run + 1 : 0
+        if (run > 2 * r) to[l * next + (i - r) * step] = 1
       }
     return to
   }
@@ -246,23 +246,19 @@ const checkTrees = (map: JoinedMap, canopy: CanopySource): TreeFindings => {
     }
     /** The distance from (x, y), a tree of the tile, to its nearest other tree within NEAREST m (`Infinity`: none). */
     const nearestTree = (x: number, y: number) => {
+      const bx = Math.floor((x - ex0) / NEAR),
+        by = Math.floor((y - ey0) / NEAR)
       let least = Infinity
-      for (
-        let by = Math.floor((y - NEAREST - ey0) / NEAR);
-        by <= Math.floor((y + NEAREST - ey0) / NEAR);
-        by++
-      )
-        for (
-          let bx = Math.floor((x - NEAREST - ex0) / NEAR);
-          bx <= Math.floor((x + NEAREST - ex0) / NEAR);
-          bx++
-        ) {
-          const at = buckets[by * bucketCols + bx]!
-          for (let q = 0; q < at.length; q += 2) {
-            const d2 = (at[q]! - x) ** 2 + (at[q + 1]! - y) ** 2
-            if (d2 > 0 && d2 <= NEAREST * NEAREST) least = Math.min(least, d2)
+      // The buckets round its own, a ring at a time, while the next may hold a nearer tree: `ring` out, none is under (ring - 1) * NEAR m off.
+      for (let ring = 0; ring <= NEAREST / NEAR && least > (NEAR * (ring - 1)) ** 2; ring++)
+        for (let b = by - ring; b <= by + ring; b++)
+          for (let a = bx - ring; a <= bx + ring; a += Math.abs(b - by) === ring ? 1 : 2 * ring) {
+            const at = buckets[b * bucketCols + a]!
+            for (let q = 0; q < at.length; q += 2) {
+              const d2 = (at[q]! - x) ** 2 + (at[q + 1]! - y) ** 2
+              if (d2 > 0 && d2 <= NEAREST * NEAREST) least = Math.min(least, d2)
+            }
           }
-        }
       return Math.sqrt(least)
     }
     /** The canopy's highest within TOP_REACH of (x, y), m (TALLEST_TREE at most): the pixels whose centres lie within it. */

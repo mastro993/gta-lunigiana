@@ -15,7 +15,7 @@ import {
 } from "../sim/map/kinds.ts"
 import { WALL, type WallList } from "../sim/map/wall-list.ts"
 import type { BoreWalls } from "./bore-walls.ts"
-import { collect } from "./collect.ts"
+import { collect, release } from "./collect.ts"
 import { exitCaps } from "./exit-caps.ts"
 import type { BuildingF, RoadF, WaterF } from "./features.ts"
 import { FloatList } from "./float-list.ts"
@@ -24,7 +24,7 @@ import { gridTiles } from "./grid-tiles.ts"
 import { ARCH, houseArches, houseWalls, type Level, levelled } from "./house-walls.ts"
 import { inPlay, OUTLINE } from "./play-area.ts"
 import { segIndex } from "./spatial-index.ts"
-import { anchorNode, cellSlope, type DmGrid } from "./terrain.ts"
+import { anchorNode, type DmGrid, steepness, steepnessAt } from "./terrain.ts"
 import {
   append,
   boundary,
@@ -273,6 +273,11 @@ export const buildWalls = (
   // four, not one for each (on Lunigiana's grid with Bagnone's part a byte a cell is 73 MB, which
   // macOS's allocator keeps resident once freed, through the trees, the spawns and the cut).
   const blocked = new Uint8Array(cw * ch)
+  let walkCells = 0,
+    shoreCells = 0,
+    driveCells = 0
+  const walkSteep = steepnessAt(WALK_SLOPE, g.cell),
+    driveSteep = steepnessAt(DRIVE_SLOPE, g.cell)
   // Tile by tile: a tile's cells, and the ring of cells around them that the majority filter reads.
   // The listed tiles alone: an unlisted one's cells lie outside the play area, where none is
   // blocked, and its nodes, which the ring and the slopes beside it read, are the edge's
@@ -286,16 +291,17 @@ export const buildWalls = (
       rj0 = Math.max(0, cj0 - 1),
       rw = Math.min(cw, ci1 + 1) - ri0,
       rh = Math.min(ch, cj1 + 1) - rj0
-    // Steep cells (bit 1 over WALK_SLOPE, bit 2 over DRIVE_SLOPE), but the carved banks.
+    // Steep cells, but the carved banks: 1 over WALK_SLOPE and 16 over DRIVE_SLOPE, so that a sum
+    // over nine cells counts both.
     const raw = new Uint8Array(rw * rh)
     for (let j = rj0; j < rj0 + rh; j++)
       for (let i = ri0; i < ri0 + rw; i++) {
-        const slope = cellSlope(g, i, j)
+        const steep = steepness(g, i, j)
         if (
-          slope > DRIVE_SLOPE &&
+          steep > driveSteep &&
           !banks.covers(g.x0 + (i + 0.5) * g.cell, g.y0 + (j + 0.5) * g.cell)
         )
-          raw[(j - rj0) * rw + i - ri0] = (slope > WALK_SLOPE ? 1 : 0) | 2
+          raw[(j - rj0) * rw + i - ri0] = (steep > walkSteep ? 1 : 0) + 16
       }
     const inArea = new Uint8Array((ci1 - ci0) * (cj1 - cj0))
     /** The ground at the centre of the block's cell k, m: on the diagonal the terrain splits it along. */
@@ -321,24 +327,19 @@ export const buildWalls = (
             if (dryOver === undefined || centreZ(k) <= dryOver) inArea[k] = 1
           },
         )
-    for (let j = cj0; j < cj1; j++)
+    /** Per column of `raw`, the sum of the three rows round the row at hand. */
+    const three = new Uint8Array(rw)
+    for (let j = cj0; j < cj1; j++) {
+      const south = (Math.max(0, j - 1) - rj0) * rw,
+        row = (j - rj0) * rw,
+        north = (Math.min(ch - 1, j + 1) - rj0) * rw
+      for (let c = 0; c < rw; c++) three[c] = raw[south + c]! + raw[row + c]! + raw[north + c]!
       for (let i = ci0; i < ci1; i++) {
         // Majority-filtered (3x3, clamped to the grid) so the walls follow slopes, not single-cell bumps.
-        let walkN = 0,
-          driveN = 0
-        for (let dj = -1; dj <= 1; dj++)
-          for (let di = -1; di <= 1; di++) {
-            const v =
-              raw[
-                (Math.min(ch - 1, Math.max(0, j + dj)) - rj0) * rw +
-                  Math.min(cw - 1, Math.max(0, i + di)) -
-                  ri0
-              ]!
-            walkN += v & 1
-            driveN += v >> 1
-          }
-        const steepWalk = walkN >= 5,
-          steepDrive = driveN >= 5
+        const steep =
+          three[Math.max(0, i - 1) - ri0]! + three[i - ri0]! + three[Math.min(cw - 1, i + 1) - ri0]!
+        const steepWalk = (steep & 15) >= 5,
+          steepDrive = steep >> 4 >= 5
         const k = j * cw + i,
           x = g.x0 + (i + 0.5) * g.cell,
           y = g.y0 + (j + 0.5) * g.cell
@@ -358,13 +359,18 @@ export const buildWalls = (
           }
         })
         const walkCell = !walkRoad && steepWalk,
+          shoreCell = !walkRoad && water && !walkCell,
           driveCell = steepDrive && !driveRoad
+        if (walkCell) walkCells++
+        if (shoreCell) shoreCells++
+        if (driveCell) driveCells++
         blocked[k] =
           (walkCell ? WALK : 0) |
-          (!walkRoad && water && !walkCell ? SHORE : 0) |
+          (shoreCell ? SHORE : 0) |
           (driveCell ? DRIVE : 0) |
           (water && !driveCrossing && !driveCell ? DRIVE_SHORE : 0)
       }
+    }
   }
   // Lists of chunks (`FloatList`): 30 million values as pushed arrays took 0.45 GB of heap, and
   // another 0.24 GB beside them while they were copied into the typed arrays the walls ship as.
@@ -415,6 +421,8 @@ export const buildWalls = (
   // Last, so that every kind's broad phase answers the water's edge after its other walls.
   boundary(g, blocked, [flat], SLACK, SHORE)
   flag(WALL.shore)
+  // The last trace read them, and the list with its flags and levels is where the cut's memory peaks.
+  release(blocked)
   const flags = new Uint8Array(flat.length / 4),
     levels = new Float64Array(flags.length).fill(Number.NaN)
   let from = 0
@@ -426,11 +434,5 @@ export const buildWalls = (
   // The list's chunks go before anything else is made: they are what the collection frees.
   const list = { flat: flat.toFloat64Array(), flags, levels }
   collect()
-  return {
-    list,
-    driveShore: driveShoreWalls,
-    walkCells: blocked.reduce((s, v) => s + (v & WALK), 0),
-    shoreCells: blocked.reduce((s, v) => s + ((v & SHORE) >> 1), 0),
-    driveCells: blocked.reduce((s, v) => s + ((v & DRIVE) >> 2), 0),
-  }
+  return { list, driveShore: driveShoreWalls, walkCells, shoreCells, driveCells }
 }

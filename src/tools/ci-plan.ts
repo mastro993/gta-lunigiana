@@ -10,7 +10,7 @@
 //   holds it, "" for one this run must build, and the same of its cut (ci-map.ts). On main the run
 //   that tested the tree comes first, so main deploys the map it built.
 // - `missing`: those of `maps` this run must build, and `built`, true with none.
-// - `passes`: the newest runs that kept the passes of slow tests (test-memo.ts), as JSON.
+// - `passes`: the newest runs that kept the passes of their tests (test-memo.ts), as JSON.
 // - `promoted`: on main, the merged pull request's newest run that tested this very tree, when every
 //   map is still held, so main deploys what that run tested instead of building and
 //   testing it again. Squash merges and the ruleset's "up to date" rule make the two trees equal; a

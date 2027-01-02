@@ -79,25 +79,29 @@ export const fillPolygon = (
     hi = -Number.MAX_VALUE
   for (const r of rings)
     for (let i = 1; i < r.length; i += 2) [lo, hi] = [Math.min(lo, r[i]!), Math.max(hi, r[i]!)]
-  const xs: Array<number> = []
-  for (
-    let row = Math.max(r0, Math.floor((lo - y0) / res));
-    row <= Math.min(r0 + br - 1, Math.ceil((hi - y0) / res));
-    row++
-  ) {
-    const yc = y0 + (row + 0.5) * res
-    xs.length = 0
-    for (const r of rings) {
-      const n = r.length / 2
-      for (let i = 0, j = n - 1; i < n; j = i++) {
-        const xi = r[2 * i]!,
-          yi = r[2 * i + 1]!,
-          xj = r[2 * j]!,
-          yj = r[2 * j + 1]!
-        if (yi > yc !== yj > yc) xs.push(xi + ((yc - yi) * (xj - xi)) / (yj - yi))
+  const first = Math.max(r0, Math.floor((lo - y0) / res)),
+    last = Math.min(r0 + br - 1, Math.floor((hi - y0) / res))
+  // Where the edges cross each row's centre line, an edge at a time: it crosses none but those of the
+  // rows from one of its ends to the other.
+  const crossings: Array<Array<number>> = []
+  for (let row = first; row <= last; row++) crossings.push([])
+  for (const r of rings) {
+    const n = r.length / 2
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      const xi = r[2 * i]!,
+        yi = r[2 * i + 1]!,
+        xj = r[2 * j]!,
+        yj = r[2 * j + 1]!,
+        to = Math.min(last, Math.floor((Math.max(yi, yj) - y0) / res))
+      for (let row = Math.max(first, Math.floor((Math.min(yi, yj) - y0) / res)); row <= to; row++) {
+        const yc = y0 + (row + 0.5) * res
+        if (yi > yc !== yj > yc)
+          crossings[row - first]!.push(xi + ((yc - yi) * (xj - xi)) / (yj - yi))
       }
     }
-    xs.sort((a, b) => a - b)
+  }
+  for (let row = first; row <= last; row++) {
+    const xs = crossings[row - first]!.sort((a, b) => a - b)
     for (let k = 0; k + 1 < xs.length; k += 2)
       for (
         let c = Math.max(c0, Math.ceil((xs[k]! - x0) / res - 0.5));
@@ -148,6 +152,9 @@ export const pushOutSegments = (
   return at
 }
 
+/** How far past a swept circle's box a wall lies, m, for no rounding to make a contact of it. */
+const HAIR = 1e-6
+
 // ponytail: a fixed number of push-out passes; a body squeezed between walls closer than its diameter can still overlap one. Upgrade: solve the contacts together.
 const PUSH_PASSES = 4
 
@@ -181,8 +188,15 @@ export const moveCircles = (
     if (rx * rx + ry * ry < 1e-12) break
     let hit: Collide2.Hit | undefined
     for (const off of offsets) {
-      const origin = Vec2.add(position, off)
+      const origin = Vec2.add(position, off),
+        west = origin.x + Math.min(0, rx) - r - HAIR,
+        east = origin.x + Math.max(0, rx) + r + HAIR,
+        south = origin.y + Math.min(0, ry) - r - HAIR,
+        north = origin.y + Math.max(0, ry) + r + HAIR
       for (const s of segs) {
+        // Most walls a query answers stand in its 16 m cells but off the way, where the circle meets none.
+        if ((s.ax < west && s.bx < west) || (s.ax > east && s.bx > east)) continue
+        if ((s.ay < south && s.by < south) || (s.ay > north && s.by > north)) continue
         const h = Collide2.sweepCircleSegment(origin, { x: rx, y: ry }, r, s)
         if (h !== undefined && (hit === undefined || h.time < hit.time)) hit = h
       }

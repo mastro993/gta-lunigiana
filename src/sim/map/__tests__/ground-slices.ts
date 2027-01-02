@@ -12,7 +12,7 @@ import { wholeMap } from "../../../tools/map-file.ts"
 import { assertGroundAsBefore, BLOCK, inSlice } from "./ground-checks.ts"
 
 /** How many slice files there are. */
-export const GROUND_SLICES = 16
+export const GROUND_SLICES = 2
 
 /** The seed of Lunigiana's check. */
 const SEED = 63
@@ -31,7 +31,8 @@ export const groundSlice = (file: string): void => {
       { index, of: GROUND_SLICES },
       FOCUS,
     )
-    assert.ok(points > 100_000, `${points} points`)
+    // 1.2 million over the lakes and rivers (`overArea`) among them.
+    assert.ok(points > 4_000_000, `${points} points`)
     let own = 0
     for (let b = 0; b * BLOCK < points; b++)
       if (inSlice(b * BLOCK, index, GROUND_SLICES)) own += Math.min(BLOCK, points - b * BLOCK)

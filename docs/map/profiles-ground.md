@@ -15,8 +15,8 @@
   the segment's level, and a disc w/2 round each vertex at the vertex's level, its outer wedge at a
   bend and its half past an end (a polygon round the arc; `carriagewayPieces`). The game's road
   surface reaches a pad 0.3 m past w/2 (`ROAD_PAD`), which the pass leaves to the terrain as it
-  leaves the shoulder past it. Each is clipped against each triangle of the
-  mesh, and the mesh and the road's level are both linear over a piece, so its corners bound it: the
+  leaves the shoulder past it. Each is clipped against each triangle of the mesh with a corner over
+  the road, and the mesh and the road's level are both linear over a piece, so its corners bound it: the
   triangle's corners that stand over the road come down by the least common share of their excess
   that brings the whole piece under it, rounded to the decimetre the nodes ship in. So the terrain
   stands at most 0.05 m over any carriageway but where the ground is held (below), and

@@ -191,7 +191,8 @@ midnight. Each lamp's lantern adds 6 glass quads.
 
 #### Street lamps
 
-**Street lamps** (`lamps.ts`): OSM has no lamp data (two `street_lamp` nodes in the raw OSM), so
+**Street lamps** (placed by `lamp-places.ts`, which the map build runs; found and drawn by
+`lamps.ts`): OSM has no lamp data (two `street_lamp` nodes in the raw OSM), so
 wall lanterns are placed from the map's roads and buildings: along primary, secondary, tertiary,
 unclassified, residential and service roads, paths and steps (`LIT`; no motorway or trunk road
 runs between houses), about every 28 m, on a house wall that fronts the road within 6 m, with at
@@ -204,7 +205,8 @@ house hides it from the square. A square asks for no
 count of buildings: a town's great blocks may leave fewer than four within 40 m, as round most of
 Cesena's. A lamp of a square moves none of a street's. A pedestrian square with no name in OSM gets none: the map holds it as it does
 the surveys' asphalt (yards, lay-bys), a `paved` area. Only walls hold lanterns, so the middle of a
-square more than about 40 m wide stays dark. After them come the platforms' pole lamps (`platformLamps` in `src/render/stations.ts`, [Track and
+square more than about 40 m wide stays dark. After them come the platforms' pole lamps
+(`platformLamps` in `src/render/station-places.ts`, [Track and
 stations](render-rail.md#track-and-stations)), each `StreetLamp` saying which (`kind`: `wall` or `pole`).
 Placing them reads the terrain and the buildings by every house that fronts a lit road, all over
 the map, so the build places them (`bakeLamps(roads, areas)`, handed the whole map's roads and

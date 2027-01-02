@@ -1,7 +1,7 @@
 /**
  * The thread `sound-worker.ts` runs: a stand-in for a web worker's scope round
  * `src/audio/sound-worker.ts`, its random draws seeded by each request's id. A file of its own, not a
- * text: what a thread made from text loads, the slow tests' runner cannot see (src/tools/test-reads.ts).
+ * text: what a thread made from text loads, the tests' runner cannot see (src/tools/test-reads.ts).
  *
  * @module audio/__tests__/sound-scope
  */

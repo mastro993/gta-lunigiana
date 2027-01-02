@@ -17,10 +17,9 @@ import {
 } from "../../../sim/map/index.ts"
 import { isBored, MOUTH_CHORD } from "../../../sim/map/kinds.ts"
 import { buildingBox } from "../../../sim/map/vectors.ts"
-import { boreOf, UNDER } from "../../bores.ts"
 import type { Vectors } from "../../testing.ts"
 import { leastWall, measured, type Standing, standing, wallFoot } from "../index.ts"
-import { headWall, SIDE_BY_SIDE, THICK, THROAT } from "../shapes.ts"
+import { boreOf, headWall, SIDE_BY_SIDE, THICK, THROAT, UNDER } from "../shapes.ts"
 
 /** A road tunnel's mouth: its road (index in the whole map's roads), its end and the heading out of the hill (rad). */
 export interface Mouth {

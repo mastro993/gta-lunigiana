@@ -10,15 +10,18 @@ this WebGL page, so drive headless Chrome over CDP:
    hot updates), which cuts a shot or a measurement short.
 
    ```sh
-   rsync -a --delete --exclude node_modules --exclude .git --exclude .research --exclude docs ./ /tmp/<name>/
+   rsync -a --delete --exclude node_modules --exclude .git --exclude .research --exclude docs \
+     --exclude data/raw --exclude test-maps ./ /tmp/<name>/
    ln -sfn "$PWD/node_modules" /tmp/<name>/node_modules
    cd /tmp/<name> && pnpm exec vite --port <port> --strictPort
    ```
 
-   Vite listens on `localhost`, not `127.0.0.1`.
+   Vite listens on `localhost`, not `127.0.0.1`. Stop it when you are done: it
+   [watches the checkout](../development.md#the-dev-server) as long as it runs.
 
 2. Start Chrome with `--headless=new`, `--remote-debugging-port=<port>`,
-   `--user-data-dir=$(mktemp -d)`, `--window-size=1280,720`, `--force-device-scale-factor=1` and
+   `--user-data-dir=$(mktemp -d)` (or a folder in `.research/`, which the dev server does not
+   watch), `--window-size=1280,720`, `--force-device-scale-factor=1` and
    `--mute-audio`, plus `--use-angle=metal --enable-gpu --ignore-gpu-blocklist` on macOS
    (`--use-angle=swiftshader --enable-unsafe-swiftshader` elsewhere). Always `--mute-audio`, sound
    checks included: the user works beside these runs, and an unmuted Chrome plays the game through

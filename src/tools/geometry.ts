@@ -262,17 +262,24 @@ export const boxesMeet = (
   b: readonly [number, number, number, number],
 ): boolean => !(a[0] > b[2] || b[0] > a[2] || a[1] > b[3] || b[1] > a[3])
 
+/** How far off the line it was worked out on a point can lie, m: far past a coordinate's last digits, far under the map's decimetre. */
+const HAIR = 1e-6
+
 /** Points where polylines a and b meet (shared vertices included, duplicates dropped), with the arc length along each. */
 export const crossings = (a: ReadonlyArray<V>, b: ReadonlyArray<V>): Array<Crossing> => {
-  const out: Array<Crossing> = []
-  if (!boxesMeet(lineBox(a), lineBox(b))) return out
+  const out: Array<Crossing> = [],
+    box = lineBox(b)
+  if (!boxesMeet(lineBox(a), box)) return out
   const la = arcLengths(a),
     lb = arcLengths(b)
-  for (let i = 0; i + 1 < a.length; i++)
+  for (let i = 0; i + 1 < a.length; i++) {
+    const p = a[i]!,
+      q = a[i + 1]!
+    // A segment off b's box meets none of its; one cut where it meets b can end a hair short of it.
+    if (Math.max(p.x, q.x) < box[0] - HAIR || Math.min(p.x, q.x) > box[2] + HAIR) continue
+    if (Math.max(p.y, q.y) < box[1] - HAIR || Math.min(p.y, q.y) > box[3] + HAIR) continue
     for (let j = 0; j + 1 < b.length; j++) {
-      const p = a[i]!,
-        q = a[i + 1]!,
-        r = b[j]!,
+      const r = b[j]!,
         s = b[j + 1]!
       const ex = q.x - p.x,
         ey = q.y - p.y,
@@ -293,6 +300,7 @@ export const crossings = (a: ReadonlyArray<V>, b: ReadonlyArray<V>): Array<Cross
         sb: lb[j]! + u * (lb[j + 1]! - lb[j]!),
       })
     }
+  }
   return out
 }
 

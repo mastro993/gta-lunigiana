@@ -5,7 +5,8 @@ import { join } from "node:path"
 import { after, test } from "node:test"
 
 import { fetchRaw, holdsRaw, planFetch } from "../fetch-raw.ts"
-import { assetName, type Digest, digestOf, type Lock, rawFiles, REPO } from "../raw-lock.ts"
+import { type Digest, digestOf } from "../file-digest.ts"
+import { assetName, type Lock, rawFiles, REPO } from "../raw-lock.ts"
 
 /** The pin of `text` as file `path` in release `tag`. */
 const pin = (path: string, text: string, tag = "raw-20261030") => ({

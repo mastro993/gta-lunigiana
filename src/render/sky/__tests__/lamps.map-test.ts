@@ -3,10 +3,11 @@ import { test } from "node:test"
 
 import { wholeMap } from "../../../tools/map-file.ts"
 import { inRects, PARTS } from "../../../tools/region.ts"
-import { platformLamps } from "../../stations.ts"
+import { platformLamps } from "../../station-places.ts"
 import { lampsReaching, lightOf } from "../lamp-field.ts"
 import { CELL, CELLS, MOST_LAMPS, PER_CELL, STREET } from "../lamp-light.ts"
-import { eachStep, placeLamps, squaresOf, streetLampOf } from "../lamps.ts"
+import { eachStep, placeLamps, squaresOf } from "../lamp-places.ts"
+import { streetLampOf } from "../lamps.ts"
 import {
   assertLanternsWhole,
   assertOnLitStreets,

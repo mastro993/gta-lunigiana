@@ -15,6 +15,7 @@ test("polygonWidth: a straight river's width is the same across it and along it,
   for (const [x, y] of [
     [0, 0],
     [0, -50],
+    [0, 50],
     [200, 30],
     [-300, -49.9],
     [450, 49.9],

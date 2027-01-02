@@ -16,7 +16,9 @@ import {
 } from "node:fs"
 import { availableParallelism, tmpdir } from "node:os"
 import { join } from "node:path"
-import { deserialize, serialize } from "node:v8"
+import { serialize } from "node:v8"
+
+import { readValue } from "./read-value.ts"
 
 /** The programs that make a map's cut, and those that finish the map from it, in src/tools. */
 export const PROGRAMS = {
@@ -29,13 +31,34 @@ export const PROGRAMS = {
  * program holds none of them, so their code is in every bake's key, and the pool's, which no program
  * holds, in the map's.
  */
-export const BAKE_CARRIERS = ["bake-pool.ts", "bake-worker.ts", "cut-files.ts"] as const
+export const BAKE_CARRIERS = [
+  "bake-pool.ts",
+  "bake-worker.ts",
+  "cut-files.ts",
+  "read-value.ts",
+] as const
 
 /** A program of `PROGRAMS`. */
 export type Program = (typeof PROGRAMS)[keyof typeof PROGRAMS][number]
 
 /** Where `program` is. */
 export const programPath = (program: Program): string => join(import.meta.dirname, program)
+
+/**
+ * Node's flags for every process of the build, for its memory and for the CPU its garbage collections
+ * take (docs/map/pipeline.md, "The build's memory"). The JS heap grows by two fifths of what a full
+ * collection leaves before the next one, not by V8's own factor (up to fourfold): the garbage of a
+ * stage's short-lived indexes and fields took the heap, and the resident set with it, 0.6-0.9 GB past
+ * what was live. The buffers outside the heap count in that growth, or every 64 MB of them would
+ * start a full collection. The young generation is held to 32 MB a half, and collected by the thread
+ * that fills it.
+ */
+export const FLAGS = [
+  "--heap-growing-percent=40",
+  "--external-memory-accounted-in-global-limit",
+  "--max-semi-space-size=32",
+  "--no-parallel-scavenge",
+]
 
 /** The processes one step shares out its work between: half the machine's cores, as `pnpm test:map` takes, but all four of CI's runners'. */
 export const WORKERS = Math.min(10, Math.max(4, availableParallelism() >> 1))
@@ -70,7 +93,7 @@ export interface Answer {
 /** The answer in `file`. */
 export const answerIn = (file: string): Answer => ({
   value: () => {
-    const value: unknown = deserialize(readFileSync(file))
+    const value = readValue(readFileSync(file))
     rmSync(file)
     return value
   },
@@ -134,7 +157,7 @@ const regionArgs = (): Array<string> => {
 
 /** The input `aside` started this program with, and the arguments after it. */
 export const asked = (): { readonly input: unknown; readonly args: ReadonlyArray<string> } => ({
-  input: deserialize(readFileSync(process.argv[2]!)),
+  input: readValue(readFileSync(process.argv[2]!)),
   args: process.argv.slice(4),
 })
 

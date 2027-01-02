@@ -1,7 +1,7 @@
 /**
- * A road tunnel's bore: the cross-section its portals are sized to (render/mouths), and its dark
- * walls along the whole tunnel, either side of the road (whose ribbon render/lines draws at the
- * tunnel's floor). The walls stand under the hill, never out of it: the terrain hides them, they cast
+ * A road tunnel's bore as drawn: its dark walls along the whole tunnel, on its cross-section's sides
+ * (`boreOf` in render/mouths/shapes, which its portals are sized to), either side of the road (whose
+ * ribbon render/lines draws at the tunnel's floor). The walls stand under the hill, never out of it: the terrain hides them, they cast
  * no shadow (the chunk's `buried` layer), as the hill over them casts none, and the see-through cut, which opens while the hill hides the player, shows the road between them, the
  * wall nearer the camera cut to a stub as a building's are. A building passage has none: its house
  * stands over its road.
@@ -9,33 +9,17 @@
  * @module render/bores
  */
 import { ROAD_LIFT } from "../sim/map/ground.ts"
-import { MAP, type Road, type RoadInfo, roadClassOf } from "../sim/map/index.ts"
-import { anchorOf, BORE_KERB, UNDERPASS } from "../sim/map/kinds.ts"
+import { MAP, type Road, roadClassOf } from "../sim/map/index.ts"
+import { anchorOf } from "../sim/map/kinds.ts"
 import type { Piece, Triangles } from "./geometry.ts"
 import { terrainY, yOf } from "./ground.ts"
+import { boreOf, UNDER } from "./mouths/shapes.ts"
 import { PALETTE } from "./palette.ts"
 
-/** Headroom between the clear height and where the mouth's arch springs, m. */
-const HEADROOM = 0.5
 /** The walls reach this far under the road's surface, m. */
 const FOOT = 0.3
-/** The walls stop this far under the terrain over them, m, as an underpass's head wall does (render/mouths). */
-export const UNDER = 0.25
 /** The walls are cut into stretches of at most this length, m. */
 const STEP = 2
-
-/** A road tunnel's cross-section, m: half its width from the centreline, its clear height over the road, and the height its arch springs at. */
-export interface Bore {
-  readonly half: number
-  readonly clear: number
-  readonly spring: number
-}
-
-/** Road `road`'s tunnel cross-section: its carriageway and BORE_KERB each side, its clear height (OSM's `maxheight`, else UNDERPASS) and HEADROOM over it. */
-export const boreOf = (road: RoadInfo): Bore => {
-  const clear = road.maxheight ?? UNDERPASS
-  return { half: road.w / 2 + BORE_KERB, clear, spring: clear + HEADROOM }
-}
 
 /** A three-space point. */
 type Point3 = readonly [number, number, number]

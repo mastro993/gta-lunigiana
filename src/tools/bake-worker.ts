@@ -10,7 +10,7 @@ import type { Bakes } from "./bake-landings.ts"
 import { RUNS } from "./bake.ts"
 import type { BakeRun, WholeVectors } from "./bakes/run.ts"
 import { readCutVectors } from "./cut-files.ts"
-import { readWholeMap } from "./map-file.ts"
+import { openWholeMap } from "./map-file.ts"
 
 /** What the pool asks for: piece `piece` of `of` of a bake, or the bake joined from its `pieces`; a bake of one piece is joined at once. */
 export type BakeTask =
@@ -33,7 +33,7 @@ if (import.meta.main) {
   })
   let read: WholeVectors | undefined
   // A cut keeps the whole map's vectors beside its provisional map; a built map's are joined from its tiles.
-  const whole = () => (read ??= readCutVectors(dirname(file)) ?? readWholeMap(url))
+  const whole = () => (read ??= readCutVectors(dirname(file)) ?? openWholeMap(url))
   const answer = async (task: BakeTask): Promise<unknown> => {
     const { piece, join } = (await RUNS[task.bake]()) as BakeRun<keyof Bakes, unknown>
     if ("pieces" in task) return join(task.pieces)

@@ -91,7 +91,8 @@ only the tiles' trees section: every tree of the version-10 build is the version
 same order. Version 11 gave each tree its height and crown from the canopy in the third value
 where its scale was (issue #145), and laid the trees out as four runs, each tree's height from the
 tree's before and a lattice tree's crown from its guess ([A tile](file-tile.md)): the trees stand where
-they stood, with their ids, and only their sizes move. Version 12 added the van's lane class (issue #172): its lanes and its level bit, which
+they stood, with their ids, and only their sizes move. Version 12 added the van's lane class (issue
+#172): its lanes and its level bit, which
 the line names, so `pnpm map-diff` against the version-11 build (read as one of version 12 without
 them) counts only the van's lanes as added, one per traffic edge, and each spot where the van
 stands level as moved, its bit the only change, the Carabinieri's two spots with them; every other
@@ -133,7 +134,7 @@ time (one entry each in the registry of `src/tools/bake-landings.ts` and `src/to
 and truck bit by `bakeParked` and the Carabinieri's cars by `bakeCarabinieri`
 (`src/sim/parking.ts`), the water's floor by `bedOf` (`src/sim/water/channel.ts`; it is kept on each
 water piece in the tiles), the farms by `bakeFarms` (`src/sim/population/farms.ts`; each in the tile
-that holds its building's centre), the lamps by `bakeLamps` (`src/render/sky/lamps.ts`; each in the
+that holds its building's centre), the lamps by `bakeLamps` (`src/render/sky/lamp-places.ts`; each in the
 tile that holds it), the road tunnels' mouths by `bakeMouths` (`src/render/mouths/index.ts`) and the
 bells by `bellsOf` (`src/tools/bells.ts`). `src/tools/__tests__/bake.map-test.ts` runs them again on
 the shipped map, refits the place over the joined heightmap's listed nodes and checks `derived`'s

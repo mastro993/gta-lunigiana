@@ -51,6 +51,9 @@ export const segIndex = <T>(bucket = 16) => {
   let segOf = new Int32Array(256),
     after = new Int32Array(256),
     entries = 0
+  // The last query's bucket, by its key: a row of cells asks for one several times running.
+  let asked = Number.NaN,
+    found: number | undefined
   const key = (i: number, j: number) => (i + 4096) * 8192 + (j + 4096)
   const add = (ax: number, ay: number, bx: number, by: number, r: number, item: T) => {
     const k = data.length
@@ -61,6 +64,7 @@ export const segIndex = <T>(bucket = 16) => {
     geo[5 * k + 3] = by
     geo[5 * k + 4] = r
     data.push(item)
+    asked = Number.NaN
     for (
       let i = Math.floor((Math.min(ax, bx) - r) / bucket);
       i <= Math.floor((Math.max(ax, bx) + r) / bucket);
@@ -102,11 +106,18 @@ export const segIndex = <T>(bucket = 16) => {
         add(vs[i]!.x, vs[i]!.y, vs[i + 1]!.x, vs[i + 1]!.y, r, item)
     }
   }
+  /** The first entry of the bucket that holds (x, y), -1 for none. */
+  const entryAt = (x: number, y: number): number => {
+    const q = key(Math.floor(x / bucket), Math.floor(y / bucket))
+    if (q !== asked) {
+      asked = q
+      found = numbers.get(q)
+    }
+    return found === undefined ? -1 : first[found]!
+  }
   /** Calls `visit` for each segment whose buffer contains (x,y), with the squared distance and projection t. */
   const within = (x: number, y: number, visit: (s: Buffered<T>, d2: number, t: number) => void) => {
-    const b = numbers.get(key(Math.floor(x / bucket), Math.floor(y / bucket)))
-    if (b === undefined) return
-    for (let e = first[b]!; e >= 0; e = after[e]!) {
+    for (let e = entryAt(x, y); e >= 0; e = after[e]!) {
       const k = segOf[e]!,
         ax = geo[5 * k]!,
         ay = geo[5 * k + 1]!,
@@ -118,12 +129,18 @@ export const segIndex = <T>(bucket = 16) => {
       if (d2 < r * r) visit({ ax, ay, bx, by, r, data: data[k] as T }, d2, t)
     }
   }
+  /** Whether a segment's buffer contains (x, y), one of those `pred` holds for where given. Its own loop, as a `visit` made at each of the build's hundreds of millions of calls is garbage. */
   const covers = (x: number, y: number, pred?: (data: T) => boolean): boolean => {
-    let hit = false
-    within(x, y, (s) => {
-      if (pred === undefined || pred(s.data)) hit = true
-    })
-    return hit
+    for (let e = entryAt(x, y); e >= 0; e = after[e]!) {
+      const k = segOf[e]!,
+        r = geo[5 * k + 4]!
+      if (
+        segD2(x, y, geo[5 * k]!, geo[5 * k + 1]!, geo[5 * k + 2]!, geo[5 * k + 3]!) < r * r &&
+        (pred === undefined || pred(data[k] as T))
+      )
+        return true
+    }
+    return false
   }
   return { add, addLine, within, covers }
 }

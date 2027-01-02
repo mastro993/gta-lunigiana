@@ -1,31 +1,15 @@
 // The vectors' part of the cut (tile-map.ts): which tiles hold each road line, river, barrier,
 // building and area (every listed tile it reaches, whole, with its index in the whole map's list),
-// what each tile's vectors are, and the global facts about them (the counts, the broad phases'
-// lattice corners).
+// what each tile's vectors are, the global facts about them (the counts, the broad phases' lattice
+// corners), and each tile's file completed with what the bakes make of it.
 
 import { buildingCentre } from "../sim/map/building-centre.ts"
-import {
-  decodeTile,
-  encodeTile,
-  type TileData,
-  type TileVectors,
-  type VectorLayer,
-  vectorSizes,
-} from "../sim/map/format/tile-file.ts"
+import { completeTile, type TileVectors, type VectorLayer } from "../sim/map/format/tile-file.ts"
 import type { MonzoneMap, Road } from "../sim/map/index.ts"
 import { HALO, vergeOf, WATER_VERTICES } from "../sim/map/kinds.ts"
 import type { Bakes } from "./bake-landings.ts"
 import { bySlot } from "./placement.ts"
 import type { BuiltMap, MapCut } from "./tile-map.ts"
-
-/** No vectors: a tile's before the cut adds them. */
-export const NO_VECTORS: TileVectors = {
-  roads: { ids: [], items: [] },
-  buildings: { ids: [], items: [] },
-  water: { ids: [], items: [] },
-  areas: { ids: [], items: [] },
-  barriers: { ids: [], items: [] },
-}
 
 /** The vectors as the build makes them, whole (the water before its baked floors). */
 type Vectors = Pick<BuiltMap, VectorLayer>
@@ -122,12 +106,11 @@ export const vectorMembers = (
   }
 }
 
-/** The vectors slot `slot` holds (`members`, from `vectorMembers`), each whole, the water's floors `floors` (baked: by water index). */
-const tileVectors = (
+/** The vectors slot `slot` holds (`members`, from `vectorMembers`), each whole, the water before its floors, which the bakes make. */
+export const slotVectors = (
   map: Vectors,
   members: Readonly<Record<VectorLayer, ReadonlyArray<ReadonlyArray<number>>>>,
   slot: number,
-  floors: ReadonlyArray<ReadonlyArray<number>>,
 ): TileVectors => {
   const layer = <T>(ids: ReadonlyArray<number>, item: (k: number) => T) => ({
     ids,
@@ -136,7 +119,7 @@ const tileVectors = (
   return {
     roads: layer(members.roads[slot]!, (k) => ({ pts: map.roads[k]!.pts, z: map.roads[k]!.z })),
     buildings: layer(members.buildings[slot]!, (k) => map.buildings[k]!),
-    water: layer(members.water[slot]!, (k) => ({ ...map.water[k]!, floor: floors[k] ?? [] })),
+    water: layer(members.water[slot]!, (k) => ({ ...map.water[k]!, floor: [] })),
     areas: layer(members.areas[slot]!, (k) => map.areas[k]!),
     barriers: layer(members.barriers[slot]!, (k) => map.barriers[k]!),
   }
@@ -180,60 +163,37 @@ export const vectorFacts = (map: Vectors): MonzoneMap["vectors"] => {
 }
 
 /**
- * Each tile's file (of `keys`, its dense layers in the file `dense` gives) with its vectors: those slot
- * `slots.get(key)` holds of `whole` (`members`), the water's floors from the bakes, and the farms and
- * lamps of the bakes that stand in it (`slotAt`, the slot that holds a point: as for the trees, the
- * nearest listed tile's for a point in an unlisted one; a farm's point is its building's centre),
- * each lamp with its index in the whole map's list. Made apart from `cutMap` (tile-map.ts), so the closures hold the vectors alone and not the
- * dense layers the cut read.
+ * Each tile's file (of `keys`, as `tile` gives it without the bakes) with what `bakes` make of it: the
+ * floors of its water, and the farms and lamps that stand in it (`slotAt`, the slot that holds a
+ * point: as for the trees, the nearest listed tile's for a point in an unlisted one; a farm's point is
+ * the centre of its building, of the whole map's `buildings`), each lamp with its index in the whole
+ * map's list.
  */
-export const tilesOf = (
+export const completeTiles = (
   keys: ReadonlyArray<string>,
-  dense: (key: string) => Uint8Array,
+  tile: (key: string) => Uint8Array,
   slots: ReadonlyMap<string, number>,
-  whole: Pick<BuiltMap, VectorLayer>,
-  members: Readonly<Record<VectorLayer, ReadonlyArray<ReadonlyArray<number>>>>,
+  buildings: BuiltMap["buildings"],
   slotAt: (x: number, y: number) => number,
-): Pick<MapCut, "tile" | "tiles"> => {
-  /** What a tile of `key` holds that the bakes make: its vectors with the water's floors, and its farms and lamps. */
-  const contents = ({ floors = [], farms = [], lamps = [] }: Partial<Bakes> = {}) => {
-    const farmsAt = bySlot(
-        farms.map((f) => buildingCentre(whole.buildings[f.building]!)),
-        slotAt,
-      ),
-      lampsAt = bySlot(lamps, slotAt)
-    return (key: string) => {
-      const slot = slots.get(key)!,
-        farmsHere = farmsAt.get(slot) ?? [],
-        lampsHere = lampsAt.get(slot) ?? []
-      return {
-        vectors: tileVectors(whole, members, slot, floors),
-        farms: farmsHere.map((k) => ({
-          building: farms[k]!.building,
-          rural: farms[k]!.rural,
-          pen: farms[k]!.pen,
-        })),
-        lamps: { ids: lampsHere, items: lampsHere.map((k) => lamps[k]!) },
-      }
-    }
+  { floors = [], farms = [], lamps = [] }: Partial<Bakes>,
+): ReturnType<MapCut["tiles"]> => {
+  const farmsAt = bySlot(
+      farms.map((f) => buildingCentre(buildings[f.building]!)),
+      slotAt,
+    ),
+    lampsAt = bySlot(lamps, slotAt),
+    files = new Map<string, Uint8Array>(),
+    sizes: Record<string, number> = {}
+  for (const key of keys) {
+    const slot = slots.get(key)!,
+      farmsHere = farmsAt.get(slot) ?? [],
+      lampsHere = lampsAt.get(slot) ?? []
+    const complete = completeTile(tile(key), floors, {
+      farms: farmsHere.map((k) => farms[k]!),
+      lamps: { ids: lampsHere, items: lampsHere.map((k) => lamps[k]!) },
+    })
+    for (const [part, n] of Object.entries(complete.sizes)) sizes[part] = (sizes[part] ?? 0) + n
+    files.set(key, complete.file)
   }
-  /** Tile `key` packed with what the bakes make of it: its walls are steps along its vectors' edges, so it is packed again whole. */
-  const packed = (key: string, here: Pick<TileData, "vectors" | "farms" | "lamps">) =>
-    encodeTile({ ...decodeTile(dense(key)), ...here })
-  return {
-    tile: (key, bakes = {}) => packed(key, contents(bakes)(key)).file,
-    tiles: (bakes = {}) => {
-      const files = new Map<string, Uint8Array>(),
-        sizes: Record<string, number> = {}
-      const of = contents(bakes)
-      for (const key of keys) {
-        const here = of(key),
-          tile = packed(key, here)
-        for (const [part, n] of Object.entries({ ...tile.sizes, ...vectorSizes(here.vectors) }))
-          sizes[part] = (sizes[part] ?? 0) + n
-        files.set(key, tile.file)
-      }
-      return { files, sizes }
-    },
-  }
+  return { files, sizes }
 }

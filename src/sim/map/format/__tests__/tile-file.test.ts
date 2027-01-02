@@ -4,14 +4,14 @@ import { test } from "node:test"
 import { WALL } from "../../wall-list.ts"
 import { toWords } from "../baked-tables.ts"
 import {
+  completeTile,
   decodeTile,
-  decodeTileVectors,
   encodeTile,
+  openTile,
   TILE_CELLS,
   TILE_NODES,
   VECTOR_LAYERS,
   type VectorLayer,
-  vectorSizes,
 } from "../tile-file.ts"
 import { plain } from "./plain.ts"
 
@@ -91,7 +91,7 @@ const tile = {
       ],
     },
     water: {
-      ids: [0],
+      ids: [3],
       items: [
         {
           id: 11,
@@ -118,7 +118,7 @@ const tile = {
             [-2100, -100, -1900, -100, -1900, 100],
             [-2000, 0, -1950, 0, -1950, 50],
           ],
-          waters: [0],
+          waters: [3],
         },
       ],
     },
@@ -224,36 +224,62 @@ test("encodeTile throws on a vector coordinate off the decimetre and an xy array
   )
 })
 
-test("decodeTileVectors reads the line and the coordinates alone: the vectors, with which tile and build they are", () => {
+test("openTile gives each layer as decodeTile does, reading the line and that layer's sections alone", () => {
+  const { file } = encodeTile(tile),
+    opened = openTile(file)
+  assert.deepEqual(plain({ ...opened }), plain(decodeTile(file)))
   // The full map's detail reads the vectors alone: the dense layers cut off, they decode the same.
-  const file = encodeTile(tile).file,
-    head = file.subarray(0, file.indexOf(10) + 1 + 4 * (lineOf(file).coordinates as number))
-  const alone = decodeTileVectors(head)
+  const head = file.subarray(0, file.indexOf(10) + 1 + 4 * (lineOf(file).coordinates as number)),
+    alone = openTile(head)
   assert.deepEqual(
     [alone.hash, alone.i, alone.j, plain(alone.vectors)],
     [tile.hash, tile.i, tile.j, plain(tile.vectors)],
   )
   assert.equal(JSON.stringify(alone.vectors), JSON.stringify(tile.vectors))
-  // cut inside the coordinates, it throws rather than read the bytes past the end as 0
+  // cut inside a layer, it throws rather than read the bytes past the end as 0
+  assert.throws(() => alone.heights, /map: a tile file ends at byte \d+, inside its heightmap/)
   assert.throws(
-    () => decodeTileVectors(head.subarray(0, head.length - 1)),
+    () => openTile(head.subarray(0, head.length - 1)).vectors,
     new RegExp(
       `map: a tile file ends at byte ${head.length - 1}, inside its coordinates \\(to byte ${head.length}\\)`,
     ),
   )
 })
 
-test("vectorSizes gives each layer's bytes in a tile file: its JSON on the line, in UTF-8, and its share of the coordinates", () => {
-  const { file, sizes } = encodeTile(tile),
-    vectors = (lineOf(file) as { readonly vectors: Record<VectorLayer, unknown> }).vectors,
-    bytes = vectorSizes(tile.vectors),
-    json = (name: VectorLayer) => Buffer.byteLength(JSON.stringify(vectors[name]))
+test("completeTile gives a tile packed with no floors, farms or lamps the bytes encodeTile gives it whole, and the bytes of its line, its sections and its vectors' layers", () => {
+  const { farms, lamps, vectors } = tile,
+    bare = {
+      ...tile,
+      farms: [],
+      lamps: { ids: [], items: [] },
+      vectors: {
+        ...vectors,
+        water: { ...vectors.water, items: vectors.water.items.map((w) => ({ ...w, floor: [] })) },
+      },
+    },
+    whole = encodeTile(tile)
+  // the floors by water index: the tile's one water is the map's fourth
+  const complete = completeTile(
+    encodeTile(bare).file,
+    [[1], [2], [3], vectors.water.items[0]!.floor],
+    { farms, lamps },
+  )
+  assert.ok(Buffer.from(complete.file).equals(whole.file), "the whole tile's file, to the byte")
+  const line = lineOf(whole.file) as { readonly vectors: Record<VectorLayer, unknown> },
+    json = (name: VectorLayer) => Buffer.byteLength(JSON.stringify(line.vectors[name])),
+    layer = (name: VectorLayer) => complete.sizes[name]!
   // the buildings' 3 + 4 + 3 + 3 vertices, each an x and a y of 4 bytes; "Pietà" is 6 bytes
-  assert.equal(bytes.buildings, json("buildings") + 13 * 8)
-  // past the lines' JSON, the layers' shares sum to the coordinates section
+  assert.equal(layer("buildings"), json("buildings") + 13 * 8)
+  // past the line's JSON, the layers' shares sum to the coordinates section
   assert.equal(
-    VECTOR_LAYERS.reduce((sum, name) => sum + bytes[name] - json(name), 0),
-    sizes.coordinates,
+    VECTOR_LAYERS.reduce((sum, name) => sum + layer(name) - json(name), 0),
+    whole.sizes["coordinates"],
+  )
+  const layers = Object.fromEntries(VECTOR_LAYERS.map((name) => [name, layer(name)]))
+  assert.deepEqual(complete.sizes, { ...whole.sizes, ...layers })
+  assert.equal(
+    Object.values(whole.sizes).reduce((sum, n) => sum + n, 0),
+    whole.file.length,
   )
 })
 

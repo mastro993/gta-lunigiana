@@ -31,7 +31,7 @@ if (out === undefined) throw new Error("build-cut: --out names the directory the
 const t0 = performance.now()
 // Each stage's end: seconds from the start and the process's resident memory then, and a full
 // collection (`collect`): the stage's arrays go back to the system before the next stage's stand
-// beside them, not when the heap next grows by a fifth.
+// beside them, not when V8 next collects.
 const lap = (label: string) => {
   console.log(
     `${label.padEnd(10)} ${((performance.now() - t0) / 1000).toFixed(2).padStart(6)} s ${(process.memoryUsage.rss() / 1e6).toFixed(0).padStart(5)} MB`,
@@ -112,7 +112,7 @@ const cutBuilt = async () => {
 }
 
 const { cut, report } = await cutBuilt()
-await writeCut(cut, out)
+writeCut(cut, out)
 lap("save")
 const map = cut.global()
 

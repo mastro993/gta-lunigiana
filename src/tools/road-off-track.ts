@@ -5,7 +5,15 @@
 // features, before the roads are profiled and cored into the terrain, so the ground follows the moved
 // line; the clearance rule only narrows a verge, or throws for a lane it still finds too near.
 import { isTraffic, laneOffset, vergeOf } from "../sim/map/kinds.ts"
-import { boxesMeet, crossings, lineBox, pointInRing, segDist2, type V } from "./geometry.ts"
+import {
+  arcLengths,
+  boxesMeet,
+  crossings,
+  lineBox,
+  pointInRing,
+  segDist2,
+  type V,
+} from "./geometry.ts"
 import { BOX_REACH, LEVELS, RAIL_CLEAR } from "./rail-clear.ts"
 import { segIndex } from "./spatial-index.ts"
 
@@ -142,14 +150,8 @@ export const moveOffTrack = (
         off = laneOffset(road),
         lift = road.bridge === true || road.tunnel === true
       // The arc length at each vertex: a bridge or tunnel is checked only near its ends.
-      const arc = pts.reduce<Array<number>>(
-        (acc, v, k) => [
-          ...acc,
-          k === 0 ? 0 : acc[k - 1]! + Math.hypot(v.x - pts[k - 1]!.x, v.y - pts[k - 1]!.y),
-        ],
-        [],
-      )
-      const total = arc.at(-1)!
+      const arc = arcLengths(pts),
+        total = arc.at(-1)!
       // A dead end's tip on the track is dropped from the graph, vertex by vertex from the end.
       let from = 0,
         to = pts.length - 1

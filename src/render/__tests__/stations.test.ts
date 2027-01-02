@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import { pointInRing } from "../../sim/collide.ts"
 import type { Platform } from "../../sim/map/index.ts"
-import { boardOf, lampsOf } from "../stations.ts"
+import { boardOf, lampsOf } from "../station-places.ts"
 import {
   checkBoards,
   checkCanopies,

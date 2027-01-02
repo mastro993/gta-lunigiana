@@ -52,37 +52,73 @@ const attrs = (s: string): Tags => {
 }
 
 /**
- * A copy of `s`, a match in the file's text, that holds none of it: a match is a slice of the text,
- * so a value the build keeps (a road's name) would keep the whole text alive (18.6 M characters,
- * 37 MB, for Lunigiana) until the map is written.
+ * Reads attribute `name` of an element's head, a number: an element needs three at most of the nine
+ * a node carries (its user, version and changeset among them). It passes over each attribute before
+ * it whole, as a value can end like one: a user named "nobody lat=".
  */
-const own = (s: string) => Buffer.from(s).toString()
+const attrOf = (name: string) => {
+  const which = new RegExp(`^(?:[^"]*"[^"]*")*?\\s*${name}="([^"]*)"`)
+  return (head: string) => which.exec(head)?.[1]
+}
+const idOf = attrOf("id"),
+  latOf = attrOf("lat"),
+  lonOf = attrOf("lon")
 
-const tagsOf = (body: string): Tags => {
+/**
+ * Gives a match in a file's text as a string of its own, one for every match that reads the same. A
+ * match of 13 characters or more is a slice that keeps the whole text it was cut from, so one value
+ * the build keeps (a road's name, a member's role "platform_entry_only") would keep a file's text
+ * alive with it: 381 MB for Lunigiana's files, through the sources' stage, where the build peaks.
+ */
+const owner = () => {
+  const own = new Map<string, string>()
+  return (match: string): string => {
+    const met = own.get(match)
+    if (met !== undefined) return met
+    const copy = Buffer.from(match).toString()
+    own.set(copy, copy)
+    return copy
+  }
+}
+
+/** The tags of every node with no body, one object for all of them. */
+const NO_TAGS: Tags = Object.freeze({})
+
+const tagsOf = (body: string, own: ReturnType<typeof owner>): Tags => {
+  if (body === "") return NO_TAGS
   const t: Tags = {}
   for (const m of body.matchAll(/<tag k="([^"]*)" v="([^"]*)"\s*\/>/g))
     t[unescape(m[1]!)] = own(unescape(m[2]!))
   return t
 }
 
-/** Parses OSM API 0.6 XML: a `/map` or `/relation/<id>/full` answer, or a file fetch-osm wrote. */
+/**
+ * Parses OSM API 0.6 XML: a `/map` or `/relation/<id>/full` answer, or a file fetch-osm wrote. The
+ * nodes with no tags share one empty object, and a way names its nodes by the nodes' own id strings:
+ * the build holds the extracts through the sources' stage, whose every full collection marks them.
+ */
 export const parseOsm = (xml: string): Osm => {
-  const osm: Osm = { nodes: new Map(), ways: new Map(), relations: new Map() }
+  const osm: Osm = { nodes: new Map(), ways: new Map(), relations: new Map() },
+    own = owner()
   for (const m of xml.matchAll(/<(node|way|relation)\s([^>]*?)(?:\/>|>([\s\S]*?)<\/\1>)/g)) {
-    const a = attrs(m[2]!)
-    const body = m[3] ?? ""
-    const tags = tagsOf(body)
-    const id = a.id!
-    if (m[1] === "node") osm.nodes.set(id, { id, lat: +a.lat!, lon: +a.lon!, tags })
+    const head = m[2]!,
+      body = m[3] ?? "",
+      tags = tagsOf(body, own),
+      id = idOf(head)!
+    if (m[1] === "node") osm.nodes.set(id, { id, lat: +latOf(head)!, lon: +lonOf(head)!, tags })
     else if (m[1] === "way")
-      osm.ways.set(id, { id, nds: [...body.matchAll(/<nd ref="(\d+)"/g)].map((x) => x[1]!), tags })
+      osm.ways.set(id, {
+        id,
+        nds: [...body.matchAll(/<nd ref="(\d+)"/g)].map((x) => osm.nodes.get(x[1]!)?.id ?? x[1]!),
+        tags,
+      })
     else
       osm.relations.set(id, {
         id,
         tags,
         members: [...body.matchAll(/<member\s([^>]*)\/>/g)].map((x) => {
           const ma = attrs(x[1]!)
-          return { type: ma.type!, ref: ma.ref!, role: ma.role ?? "" }
+          return { type: own(ma.type!), ref: ma.ref!, role: own(ma.role ?? "") }
         }),
       })
   }

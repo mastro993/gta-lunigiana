@@ -179,7 +179,7 @@ export const seaFloor = (
             least[slots[s]!] = Math.min(least[slots[s]!]!, d)
           }
       }
-      const third = [...least].sort((p, q) => p - q)[2] ?? Infinity
+      const third = least.toSorted()[2] ?? Infinity
       reach = Math.min(third + 2 * HALF, REACH + HALF)
     }
     const list: Array<number> = []

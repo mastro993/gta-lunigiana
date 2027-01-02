@@ -3,9 +3,10 @@ import { readFileSync, writeFileSync } from "node:fs"
 import { basename, join } from "node:path"
 import { test } from "node:test"
 
+import { digestOf } from "../file-digest.ts"
 import { mirrorRaw, planMirror } from "../mirror-raw.ts"
 import { MAX_ASSETS, NOTES } from "../pin-raw.ts"
-import { digestOf, type Held, type Lock, type Release, REPO } from "../raw-lock.ts"
+import { type Held, type Lock, type Release, REPO } from "../raw-lock.ts"
 import { fetched, quiet } from "./pin-fakes.ts"
 
 const FORK = "contributor/gta-lunigiana"

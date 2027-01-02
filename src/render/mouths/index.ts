@@ -25,9 +25,9 @@ import {
   roadClassOf,
 } from "../../sim/map/index.ts"
 import { chordIn, isBored, MOUTH_CHORD } from "../../sim/map/kinds.ts"
-import { boreOf } from "../bores.ts"
 import { clearance, type Footprint, nearMouth } from "./clear.ts"
 import {
+  boreOf,
   CORNICE,
   crownUnder,
   headWall,

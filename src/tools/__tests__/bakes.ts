@@ -21,10 +21,7 @@ import { wholeMap } from "../map-file.ts"
 /** As the map file holds it: JSON keeps no −0 and no undefined. */
 const saved = (value: unknown): unknown => JSON.parse(JSON.stringify(value))
 
-/**
- * The processes the bake runs in: half the build's, as each holds up to 3.5 GB of Lunigiana's map and
- * CI runs another test file beside this one, up to 6 GB, on a 16 GB runner.
- */
+/** The processes the bake runs in: half the build's, as CI runs another test file beside this one on a runner's four cores. */
 const WORKERS = 2
 
 /** What to run to bake `map` again. */

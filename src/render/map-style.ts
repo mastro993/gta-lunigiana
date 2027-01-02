@@ -16,43 +16,43 @@ import {
   type RoadClass,
 } from "../sim/map/kinds.ts"
 import { fillRank } from "../sim/map/raster.ts"
-import { PALETTE } from "./palette.ts"
+import { MAP_PALETTE } from "./map-palette.ts"
 
 /**
- * Area fills, in the maps' own stylised colours (`PALETTE.map*`), not the land cover's: open land
+ * Area fills, in the maps' own stylised colours (`MAP_PALETTE`), not the land cover's: open land
  * sage, fields olive, woods deeper, towns blue-grey. Grassland takes the play area's land, so it
  * paints over a wood under it (a UCS wood under OSM's grassland) as the land cover's raster does.
  */
 const AREA_HEX = {
-  grassland: PALETTE.mapLand,
-  piste: PALETTE.mapLand,
-  residential: PALETTE.mapTown,
-  forest: PALETTE.mapWood,
-  conifer: PALETTE.mapWoodDark,
-  mixed: PALETTE.mapWoodDark,
-  cemetery: PALETTE.mapTown,
-  pitch: PALETTE.mapPark,
-  park: PALETTE.mapPark,
-  parking: PALETTE.mapWorks,
-  vineyard: PALETTE.mapFields,
-  farmland: PALETTE.mapFields,
-  farmyard: PALETTE.mapFields,
-  industrial: PALETTE.mapWorks,
-  platform: PALETTE.mapWorks,
-  school: PALETTE.mapTown,
-  ruins: PALETTE.mapRock,
-  paved: PALETTE.mapWorks,
-  quarry: PALETTE.mapQuarry,
-  rock: PALETTE.mapRock,
-  scree: PALETTE.mapRock,
-  sparse: PALETTE.mapLand,
-  scrub: PALETTE.mapPark,
-  pebble: PALETTE.mapRock,
-  river: PALETTE.mapWater,
-  lake: PALETTE.mapWater,
-  olive: PALETTE.mapFields,
-  sea: PALETTE.mapSea,
-  sand: PALETTE.mapSand,
+  grassland: MAP_PALETTE.mapLand,
+  piste: MAP_PALETTE.mapLand,
+  residential: MAP_PALETTE.mapTown,
+  forest: MAP_PALETTE.mapWood,
+  conifer: MAP_PALETTE.mapWoodDark,
+  mixed: MAP_PALETTE.mapWoodDark,
+  cemetery: MAP_PALETTE.mapTown,
+  pitch: MAP_PALETTE.mapPark,
+  park: MAP_PALETTE.mapPark,
+  parking: MAP_PALETTE.mapWorks,
+  vineyard: MAP_PALETTE.mapFields,
+  farmland: MAP_PALETTE.mapFields,
+  farmyard: MAP_PALETTE.mapFields,
+  industrial: MAP_PALETTE.mapWorks,
+  platform: MAP_PALETTE.mapWorks,
+  school: MAP_PALETTE.mapTown,
+  ruins: MAP_PALETTE.mapRock,
+  paved: MAP_PALETTE.mapWorks,
+  quarry: MAP_PALETTE.mapQuarry,
+  rock: MAP_PALETTE.mapRock,
+  scree: MAP_PALETTE.mapRock,
+  sparse: MAP_PALETTE.mapLand,
+  scrub: MAP_PALETTE.mapPark,
+  pebble: MAP_PALETTE.mapRock,
+  river: MAP_PALETTE.mapWater,
+  lake: MAP_PALETTE.mapWater,
+  olive: MAP_PALETTE.mapFields,
+  sea: MAP_PALETTE.mapSea,
+  sand: MAP_PALETTE.mapSand,
 } as const satisfies Record<AreaKind, number>
 
 /** The full map's least road width by class, px (the rest: 1.5), so the main roads stand out at a few pixels per hundred metres. */
@@ -122,10 +122,10 @@ export const faded = (width: number, scale: number, hex: number, min = 1): Strok
 /** A road's colour on both maps by its class: cream, motorways and trunk roads white, tracks grey-green. */
 export const mapRoadHex = (cls: RoadClass): number =>
   cls === "track"
-    ? PALETTE.mapTrack
+    ? MAP_PALETTE.mapTrack
     : cls === "motorway" || cls === "trunk"
-      ? PALETTE.mapMotorway
-      : PALETTE.mapRoad
+      ? MAP_PALETTE.mapMotorway
+      : MAP_PALETTE.mapRoad
 
 /** The full map's roads: in their class's colour (`mapRoadHex`), opaque and at least `OVERVIEW_MIN` px wide. */
 export const overviewRoad: RoadLook<PaintRoad> = (road, cls, scale) => ({
@@ -196,7 +196,7 @@ export const paintLayers = <R extends PaintRoad>(
   road: RoadLook<R>,
 ): void => {
   pen.clip(map.outline)
-  pen.fill(map.outline, PALETTE.mapLand, "evenodd")
+  pen.fill(map.outline, MAP_PALETTE.mapLand, "evenodd")
   // each pass in the layer's order (a stable sort)
   const areas = [...map.areas].sort((a, b) => fillRank(a.kind) - fillRank(b.kind))
   let sea = false
@@ -223,11 +223,11 @@ export const paintLayers = <R extends PaintRoad>(
   // wide in a muted colour, as in cyan the mountains' thousands of streams drowned the map.
   for (const w of map.water)
     line(w.pts, {
-      hex: w.w * scale < 1 ? PALETTE.mapStream : PALETTE.mapWater,
+      hex: w.w * scale < 1 ? MAP_PALETTE.mapStream : MAP_PALETTE.mapWater,
       width: Math.max(1, w.w * scale),
       alpha: 1,
     })
-  for (const r of map.rail) if (r.tunnel !== true) line(r.pts, faded(2, scale, PALETTE.mapRail))
+  for (const r of map.rail) if (r.tunnel !== true) line(r.pts, faded(2, scale, MAP_PALETTE.mapRail))
   for (const k of roadOrder(map.roads)) {
     const r = map.roads[k]!,
       cls = classOf(r.cls)
@@ -237,5 +237,5 @@ export const paintLayers = <R extends PaintRoad>(
       for (const dash of dashesOf(r.pts, (2 * look.width + DASH_PAD) / scale)) line(dash, look)
     else line(r.pts, look)
   }
-  for (const b of map.buildings) pen.fill([b.outer], PALETTE.mapBuilding, "nonzero")
+  for (const b of map.buildings) pen.fill([b.outer], MAP_PALETTE.mapBuilding, "nonzero")
 }

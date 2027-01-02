@@ -2,14 +2,14 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import type { BuildingF, RoadF } from "../features.ts"
-import { segDist2 } from "../geometry.ts"
+import { segDist2, signedArea } from "../geometry.ts"
 import { clipBuildings } from "../house-walls.ts"
 import { outlineOf } from "../play-area.ts"
 import { pushLevelled, pushOutline } from "../wall-pieces.ts"
 import { barrierWalls, boresOf, openBarriers } from "../walls.ts"
 import { segments } from "./wall-segments.ts"
 
-// walls.long-test.ts builds the walls round a staged lake and river polygon (about a second).
+// build-walls.test.ts builds the walls round a staged lake and river polygon (about a second).
 test("the outline walls of an L close it: every piece ends where the next starts, 64 m at most", () => {
   const rings = outlineOf([
     { key: "foot", title: "Foot", rects: [[0, 0, 200, 100]] },
@@ -260,6 +260,37 @@ test("a footprint a drivable road's corridor reaches by less than a cell, with n
   )
   assert.ok(nearest.length >= 13, `${nearest.length} vertices left: the house stays`)
   assert.ok(Math.min(...nearest) >= 1.2, `${Math.min(...nearest)} m from the centreline`)
+})
+
+test("a road clips the footprint it lies inside, clear of its outline, and no footprint or court it only passes", () => {
+  const road = (...pts: ReadonlyArray<readonly [number, number]>): RoadF => ({
+    id: 1,
+    cls: "residential",
+    w: 5,
+    surface: "asphalt",
+    private: false,
+    pts: pts.map(([x, y]) => ({ x, y })),
+  })
+  const hall: BuildingF = {
+    id: -1,
+    evidence: { claims: ["house"] },
+    height: 6,
+    outer: [0, 0, 40, 0, 40, 40, 0, 40],
+  }
+  const lane = road([15, 20], [25, 20])
+  const holes = clipBuildings([hall], [lane]).map((b) => b.holes?.flat() ?? [])
+  assert.equal(holes.length, 1)
+  // 10 m of corridor, 1.2 m to either side, and its two round ends.
+  const [hole] = holes,
+    area = -signedArea(
+      Array.from({ length: hole!.length / 2 }, (_, k) => [hole![2 * k]!, hole![2 * k + 1]!]),
+    )
+  assert.ok(Math.abs(area - (10 * 2.4 + Math.PI * 1.2 ** 2)) < 1, `${area} m² cut`)
+  // The same lane in the middle of a 20 m court, and a road 2.1 m past a corner of the hall, whose
+  // box holds a quarter of the hall.
+  const court: BuildingF = { ...hall, holes: [[10, 10, 10, 30, 30, 30, 30, 10]] }
+  assert.deepEqual(clipBuildings([court], [lane]), [court])
+  assert.deepEqual(clipBuildings([hall], [road([20, 63], [63, 20])]), [hall])
 })
 
 test("a breakwater's outline opens only where a drivable road's middle crosses it, as a guard rail does: a path onto it leaves it whole", () => {

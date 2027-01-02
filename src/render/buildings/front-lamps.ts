@@ -1,6 +1,6 @@
 /**
  * The wall lanterns on a church's front. The map build hangs a lantern on the surveyed wall
- * (`render/sky/lamps`), reading no recipe, and the front stands ahead of that wall, so it would hold
+ * (`render/sky/lamp-places`), reading no recipe, and the front stands ahead of that wall, so it would hold
  * the lantern's bracket, and where the wall is skewed or set back the lantern too: one there is drawn
  * hanging from the front's own face.
  *
@@ -9,12 +9,11 @@
 import type { Building } from "../../sim/map/index.ts"
 import { placeAt, residentTile, tilesOver } from "../../sim/map/tiles.ts"
 import { boxOver, type Piece } from "../geometry.ts"
-import { lampPiece, type StreetLamp } from "../sky/lamps.ts"
+import { ARM, type StreetLamp } from "../sky/lamp-places.ts"
+import { lampPiece } from "../sky/lamps.ts"
 import { churchFrontOf, THICK } from "./church-front.ts"
 import { lookOf } from "./recipes.ts"
 
-/** How far a lantern's middle hangs from what holds it, m (`ARM` in `render/sky/lamps`). */
-const ARM = 0.6
 /** A lantern on a church's wall hangs this near the church's outline and its front's line, m. */
 const REACH = 1
 

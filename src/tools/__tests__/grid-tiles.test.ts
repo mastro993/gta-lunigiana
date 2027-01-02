@@ -33,6 +33,17 @@ test("gridTiles gives each tile its 501 × 501 nodes cut to the grid, neighbours
   assert.deepEqual([firstCol, lastCol, lastRow], [0, lattice.cols - 1, lattice.rows - 1])
 })
 
+test("gridTiles gives a grid over part of the region the tiles it holds a node of alone, each cut to it", () => {
+  const part = { ...lattice, x0: 1900, y0: 100, cols: 51, rows: 11 }
+  assert.deepEqual(
+    gridTiles(part).map(({ key, span }) => [key, span]),
+    [
+      ["0_0", { i0: 0, j0: 0, cols: 26, rows: 11 }],
+      ["1_0", { i0: 25, j0: 0, cols: 26, rows: 11 }],
+    ],
+  )
+})
+
 test("cellTile names the tile whose window holds all four nodes of the cell read at a point", () => {
   // Every tile of the box has a window, listed or not: a point in a notch is read in a tile off the
   // list (a corner of Lunigiana's box is one, found from the list: its south-east today).

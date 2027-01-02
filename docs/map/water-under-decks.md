@@ -8,7 +8,8 @@ Bridges keep 2.5 m of clearance over the water (`BRIDGE_CLEAR`) and piers 1 m (`
 pier's deck stands that high over the water's level (`pierDeck`; capped 2.5 m under it, a river
 under a pontoon fell 1.5 m under its own level there and on downstream): the surface is capped
 there, settled again downstream, and re-carved outside road cores. A water ending under a deck keeps
-the clearance there too, as one crossing it does (`endsUnder` in `geometry.ts`): its first or last
+the clearance there too, as one crossing it does (`crossedBy`, by `endsUnder` in `geometry.ts`): its
+first or last
 vertex within the deck's half-width and its own bed's reach of the deck's centreline, between the
 deck's ends (issue #20). Where the build drops the culvert OSM maps on under a bridge ([Features: water widths](features-water-widths.md#water)), the ditch either side ends there without crossing the deck: the ditch
 864556128 by Piano di Vezzano started 2.7 m off the centreline of Via Pratolino's bridge (878660856,

@@ -4,7 +4,16 @@
 import { segDist2, staticGrid } from "../sim/collide.ts"
 import { reachOf } from "../sim/map/kinds.ts"
 import type { WaterF } from "./features.ts"
-import { type V } from "./geometry.ts"
+import {
+  along,
+  arcLengths,
+  boxesMeet,
+  crossings,
+  endsUnder,
+  grownBox,
+  lineBox,
+  type V,
+} from "./geometry.ts"
 import { keepSamples, resample, type Profile } from "./profile-fit.ts"
 import { segIndex } from "./spatial-index.ts"
 import { carve, type Grid } from "./terrain.ts"
@@ -202,6 +211,51 @@ export interface Crossed {
   readonly deck: number
   /** How far under a deck the water keeps, m (a bridge's BRIDGE_CLEAR, a pier's PIER_DECK); none at grade, over a culvert. */
   readonly clear?: number
+}
+
+/** A road or the rail that may cross water: its line, its z at each vertex, its width, m, and a deck's `Crossed.clear`. */
+export interface Over extends Pick<Crossed, "clear"> {
+  readonly pts: ReadonlyArray<V>
+  readonly z: ArrayLike<number>
+  readonly w: number
+}
+
+/**
+ * Where each of `lines` crosses one of `water`. A deck over a water's end counts too, for its
+ * clearance: where the build drops the culvert OSM maps on under it (features.ts), the ditch
+ * 864556128 by Piano di Vezzano started 2.7 m off the centreline of Via Pratolino's bridge
+ * (878660856), 0.65 m under its deck, and a spate stood on its verge.
+ */
+export const crossedBy = (
+  water: ReadonlyArray<WaterF>,
+  lines: ReadonlyArray<Over>,
+): Array<Crossed> => {
+  const crossed: Array<Crossed> = [],
+    boxes = water.map((w) => lineBox(w.pts)),
+    near = staticGrid(water.length, (i) => boxes[i]!, 256),
+    widest = water.reduce((most, w) => Math.max(most, reachOf(w)), 0)
+  for (const { pts, z, w, clear } of lines) {
+    const s = arcLengths(pts),
+      box = lineBox(pts),
+      deck = clear !== undefined
+    // How far from a deck's centreline a water's end lies under it: the deck's half-width and the
+    // water's bed's reach.
+    const underOf = (reach: number) => (deck ? w / 2 + reach : 0)
+    near(...grownBox(box, underOf(widest)), (i) => {
+      const line = water[i]!.pts,
+        under = underOf(reachOf(water[i]!))
+      if (!boxesMeet(boxes[i]!, grownBox(box, under))) return
+      const met = crossings(line, pts)
+      if (deck)
+        for (const e of endsUnder(line, pts, under))
+          if (!met.some((c) => Math.abs(c.sa - e.sa) <= w / 2 + 2)) met.push(e)
+      for (const c of met) {
+        const at = { water: i, at: c.sa, half: w / 2 + (deck ? 2 : 1), deck: along(s, z, c.sb) }
+        crossed.push(deck ? { ...at, clear } : at)
+      }
+    })
+  }
+  return crossed
 }
 
 /**

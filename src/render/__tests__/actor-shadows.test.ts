@@ -7,7 +7,7 @@ import { ActorShadows, type Casters, shapeOf } from "../actor-shadows.ts"
 import { VehicleNode } from "../actors.ts"
 import { BOXES, CASTER_TEXELS, PER_LIGHT, SHADE_UNIFORMS } from "../sky/actor-shade.ts"
 import { MOST_LAMPS } from "../sky/lamp-light.ts"
-import type { StreetLamp } from "../sky/lamps.ts"
+import type { StreetLamp } from "../sky/lamp-places.ts"
 import { floatsOf } from "../sky/textures.ts"
 
 const LAMP: StreetLamp = { x: 0, y: 0, h: 4.2, nx: 0, ny: 0, kind: "pole" }

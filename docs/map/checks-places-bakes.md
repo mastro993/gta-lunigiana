@@ -150,7 +150,8 @@
 
 The overview's checks: `src/tools/__tests__/overview.map-test.ts` fails when a built overview (both
 maps' and, built or in CI, the L's) is not the image its whole map paints now,
-so a change to the look, the palette or the vectors needs `pnpm maps` again, as a stale bake does;
+so a change to the look, to the colours it paints in (`MAP_PALETTE`) or to the vectors needs
+`pnpm maps` again, as a stale bake does;
 `overview.test.ts` checks its size (3195 × 4096 px for lucido's bounds, 4000 × 4000 for Cesena's),
 the look on an L-shaped map (grass on the play area alone, the areas, the water, the roads by class
 narrowest first, a tunnel dashed, no paths, the buildings on top, transparent in the notch), that
@@ -185,7 +186,10 @@ puts each vector whole, with its index and the water's baked floor, in every til
 the halo of, joins them back and writes the vectors' counts and lattice corners; gives a vector by
 an unlisted tile to the listed tiles round it; refuses a road whose verge reaches past the halo and
 a tile from another build; and stamps each tile as `encodeTile` packs it with the build hash.
-`map-upgrade.test.ts` reads a version-17 build, written by the test with every wall's coordinates in
+`cut-files.test.ts` checks that a cut's hash stays when V8 writes the same vectors as other bytes,
+and moves with one vertex of them, and `read-value.test.ts` that what one process wrote is read back
+as it was, its lists of numbers at 8 bytes a number. `map-upgrade.test.ts` reads a version-17 build,
+written by the test with every wall's coordinates in
 its tiles, as the same build of today's (`decodeUpgraded`), and checks that a version-16 build is
 refused.
 `terrain.test.ts` checks that `decimetre`, which rounds each node of a tile's window into the

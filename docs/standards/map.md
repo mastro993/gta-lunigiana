@@ -29,6 +29,11 @@ each map, `pnpm map-diff`, the checks and the PR's headroom line.
   compile until `PARKED_FIELDS`, `FARM_FLAGS` or `LAMP_WORDS` in
   `src/sim/map/format/baked-tables.ts` gives it its place, and the build throws on a parked spot
   with a key `PARKED_FIELDS` lacks, which the file would drop.
+- **What a bake reads**: nothing a bake imports, however far, holds the game's state or draws
+  (Ritmo, three.js, `src/render/palette.ts`), or a change to either rebuilds every map for the same
+  bytes. What says where a thing stands is a module of its own, apart from what draws it
+  (`src/render/sky/lamp-places.ts` and `lamps.ts`, `station-places.ts` and `stations.ts`,
+  `map-palette.ts` and `palette.ts`). `map-key.test.ts` names a module that breaks this.
 - **Pinned positions**: a rebuilt map shifts pinned positions: test coordinates, bot waypoints and
   screenshot spots. Find them again by geometry. A test reads what a new part changes (the tiles,
   the box, the outline, the extracts, the kinds of terrain seam, the names a fitted map leaves out)
@@ -94,7 +99,8 @@ Issue #3 holds the extent and the order of the parts; the part's issue (#17–#2
   the deepest ground in view lies inside the far plane, and no clear colour shows past the play
   area. The check is a script that casts the view's rays over the part's coarse nodes in play, as a
   look in the browser reaches only the spots it is taken at;
-  [Rendering](../architecture/render-schedule.md) shows how for the Cisa's and Zeri's parts (#25, #26).
+  [Rendering](../architecture/render-schedule.md) shows how for the Cisa's and Zeri's parts (#25,
+  #26).
 - **PR**: a part's PR carries `Closes #<issue>`, `pnpm coverage`'s table, the known limits, the
   headroom line, and the before and after shots at each seam the issue draws and at its spots.
 
@@ -133,9 +139,10 @@ size as `peak`; on macOS it counts the blocks under about 2 MB the build has fre
 allocator keeps marked reusable and no setting hands back: 0.5–0.9 GB from the grid stage on, on top
 of the memory each stage prints (Node's `rss`, the footprint there). A cut to what lives late in the
 build shows in the peak memory footprint alone, which memory compression under other work does not
-lower either (`MallocLargeCache=0 /usr/bin/time -l node --heap-growing-percent=20
---max-semi-space-size=16 src/tools/build-cut.ts --region lunigiana --out <folder>`).
-`build-map.ts` runs each stage with `MallocLargeCache=0`, `--max-semi-space-size=16` and `--heap-growing-percent=20`, each for its reason in [The build's
+lower either
+(`MallocLargeCache=0 /usr/bin/time -l node <flags> src/tools/build-cut.ts --region lunigiana --out <folder>`,
+its flags `FLAGS` in `programs.ts`). `build-map.ts` runs each stage with `MallocLargeCache=0` and
+those flags, each for its reason in [The build's
 memory](../map/pipeline.md#the-builds-memory): macOS's allocator keeps the last 64 or so freed blocks of a
 megabyte or more resident (up to 0.7 GB), so no cut lowers the peak while it does. Judge a cut
 with the cache off: with it on a build moves 0.1–0.3 GB from run to run with the allocator's
@@ -160,7 +167,7 @@ uncarved grid, `double-file.ts`; the cut's tiles, deflated, for the bakes and th
 the nodes within reach of its segments (`bandOf`); a bake whose items read the tiles round them takes them tile by tile (`byTile`), as
 the build keeps 16 tiles decoded; an index fills through its own table of starts, with no copy of
 it for cursors (`staticSegs`), which its closures' scope would keep; and no `TypedArray.from` maps a grid,
-which lists every node first. The next cut is the sources' end ([The build's
+which lists every node first. The next cut is the spawns' garbage and the tiles' ([The build's
 memory](../map/pipeline.md#the-builds-memory)).
 
 ### Start heap

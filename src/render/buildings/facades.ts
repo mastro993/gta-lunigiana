@@ -1,7 +1,7 @@
 /**
  * Where a building's openings stand: which columns of windows and doors each wall carries, by its
  * type's rhythm, and how its storeys divide its walls. The wall lanterns hang between these columns
- * (`render/sky/lamps`), so the map build reads this module to bake them: a change to a column's place
+ * (`render/sky/lamp-places`), so the map build reads this module to bake them: a change to a column's place
  * or width is a rebuild of the maps. It reads only what the map file holds of a building, and no
  * recipe, so a change to a roof or a colour is none.
  *
