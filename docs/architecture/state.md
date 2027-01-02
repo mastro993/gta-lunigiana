@@ -12,7 +12,7 @@ Saved world state (in snapshots), declared in `src/sim/schema.ts` (`BodyDrag` an
 | `Motion` | every body | velocity vx, vy (m/s) and spin (rad/s) |
 | `Player` | the player | tag |
 | `Person` | player, pedestrians | look and build (immutable): skin, hair, shirt and `pants` colours, age group (`kid`, `adult`, `elder`), sex, outfit (`trousers`, `shorts`, `skirt`, `dress`), hairdo (`short`, `long`, `bun`, `bald`, `cap`), height (m) |
-| `Fighter` | people who have fought or been burnt | health, which blows and a wildfire's flames take, and the hand for their next light punch; absent means full health and left hand |
+| `Fighter` | people and animals who have fought, been burnt or been shot | health, which blows, a wildfire's flames and bullets take, in a game with guns the step they were last hurt (`hit`), and the hand for their next light punch; absent means full health and left hand |
 | `CombatMove` | people in a combat pose | current wind-up, recovery, guard, dodge, counter, stagger or fall, with its timing in simulation steps |
 | `Guns` | the player, in a game with guns | the gun carried (a key of `GUNS`), the rounds in its magazine and in stock, whether it is drawn and the step of its last shot |
 | `Aiming` | the player while their gun can be used | how far it is raised and whether it is held up, what the spread is open by (`heat`), the way it points and how fast that has been turning, the steps of a pull not yet answered and of a reload's end, and the crosshair: its place, the height a bullet passes at there, the ground under it and whether a person the player can see stands in it |
@@ -123,9 +123,9 @@ brakes, flashes, blasts, melee cues and whistles; `Perceive`, `Animals` and `Sta
 `Shoot` emits `Shot`. The audio schedule reads all of these but `Shot`
 ([audio.md](../audio/data-flow.md#data-flow): a whistle plays the AI train's horn, and a hit with a
 train in it crashes as steel), and the render schedule reads `Skid` (tyre marks and smoke),
-`Lightning` (the bolt and the flash), `Explosion` (the blast) and `Shot` (the flash, the streak and
-the mark), which nothing else reads. In `update`, `CrashDamage` reads `Impact` later in the same
-step, `Perceive` this step's `Impact`, `Honk` and `Whistle` events, `Startle` this step's `Impact`
+`Lightning` (the bolt and the flash), `Explosion` (the blast) and `Shot` (the flash, the streak,
+the mark and the blood). In `update`, `Wound` reads `Shot` and `CrashDamage` `Impact` later in the
+same step, `Perceive` this step's `Impact`, `Honk` and `Whistle` events, `Startle` this step's `Impact`
 events and `Animals` this step's `Whistle` events and the `Honk` events since its last run, and
 `Passengers` this step's `DoorsOpen`, which `TrainAI` emits and nothing outside the sim reads: these
 are the only traces an event leaves in the components (`Damage`, and the moods and `Witness`es it
@@ -160,7 +160,7 @@ with `runtime.send`:
 
 ## Snapshots and events
 
-Snapshots hold no events: `CrashDamage`, `Perceive` and `Startle` read each `Impact`, `Perceive`
-each `Honk`, `Perceive` and `Animals` each `Whistle`, `PopulateParked` each `Jump`, and `Passengers`
+Snapshots hold no events: `Wound` reads each `Shot`, `CrashDamage`, `Perceive` and `Startle` each
+`Impact`, `Perceive` each `Honk`, `Perceive` and `Animals` each `Whistle`, `PopulateParked` each `Jump`, and `Passengers`
 each `DoorsOpen`, in the step it is emitted (`thisTick`), so a snapshot between steps loses none and
 a restored save plays on alike.

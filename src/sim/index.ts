@@ -61,6 +61,7 @@ import { SpawnWorld } from "./systems/spawn.ts"
 import { TrafficAI } from "./systems/traffic.ts"
 import { Wade } from "./systems/water.ts"
 import { SpreadFire } from "./systems/wildfire.ts"
+import { Heal, Wound } from "./systems/wounds.ts"
 import { followYaw, nearestSeat } from "./view.ts"
 import { initialRivers, jumpRestartsLow } from "./water/flow.ts"
 
@@ -229,6 +230,10 @@ export const update = Game.Schedule(
   HandleGuns,
   Game.Schedule.applyDeferred(),
   Shoot,
+  // This step's shots are events, which a save drops, so they hurt in the step they are fired.
+  Wound,
+  Game.Schedule.applyDeferred(),
+  Heal,
   PlayerFoot,
   PlayerDrive,
   // Before traffic, which obeys the arms; the AI trains read them too.

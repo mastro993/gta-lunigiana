@@ -12,7 +12,7 @@ import { Ops, type Vec2 } from "@typeonce/ritmo-math"
 import { wallsAlong } from "./body.ts"
 import type { Breach } from "./breaches.ts"
 import { segmentDistance } from "./collide.ts"
-import { groundZ } from "./map/ground.ts"
+import { atGrade, groundZ } from "./map/ground.ts"
 import { type Segment, type Wall, WALL, wallsNear } from "./map/index.ts"
 import { ENCLOSURE_HEIGHTS, heightOf, ONE_LEVEL } from "./map/kinds.ts"
 import { struckAt } from "./map/struck.ts"
@@ -37,8 +37,8 @@ export interface Hittable {
 type Met = "wall" | "ground" | Hittable["kind"]
 
 /**
- * Where a bullet ended, m (z a.s.l.), and what stopped it there, none at its range: a body by its entity id `who`, a wall with
- * the angle it `faces`, toward the shooter.
+ * Where a bullet ended, m (z a.s.l.), and what stopped it there, none at its range: a body by its entity id `who` and how far on it
+ * would leave it `through` the other side, a wall with the angle it `faces`, toward the shooter.
  */
 export interface Ray {
   readonly x: number
@@ -46,17 +46,22 @@ export interface Ray {
   readonly z: number
   readonly met?: Met
   readonly who?: number
+  readonly through?: number
   readonly faces?: number
 }
 
-/** A bullet as it leaves the muzzle: the shooter's place and the ground they stand on, the way it goes (rad), how it climbs (m a metre), and how far. */
-export interface Bullet {
+/** What flies straight from `MUZZLE` over (x, y, z): the way it goes (rad), how it climbs (m a metre), and how far. */
+export interface Flying {
   readonly x: number
   readonly y: number
   readonly z: number
   readonly angle: number
   readonly climb: number
   readonly range: number
+}
+
+/** A bullet as it leaves the muzzle, from the shooter's place and the ground they stand on. */
+export interface Bullet extends Flying {
   /** Where it is aimed: a vehicle the crosshair is on never counts as cover. */
   readonly aim: Vec2.Vec2
 }
@@ -141,14 +146,14 @@ const stops = (wall: Wall, x: number, y: number, ground: number, z: number): boo
 }
 
 /** How high over the sea `bullet` is `d` m on its way, m. */
-const heightOn = (bullet: Bullet, d: number): number => bullet.z + MUZZLE + bullet.climb * d
+const heightOn = (bullet: Flying, d: number): number => bullet.z + MUZZLE + bullet.climb * d
 
 /**
  * How far `bullet` flies over the ground, m, none when it reaches its range, and the ground each metre of its way: on the level
  * nearest the last one's, as a foot finds it, a deck's, a tunnel's floor, else the hill.
  */
 export const overGround = (
-  bullet: Bullet,
+  bullet: Flying,
 ): { readonly grounds: ReadonlyArray<number>; readonly ends?: number } => {
   const { range } = bullet,
     u = { x: Ops.cos(bullet.angle), y: Ops.sin(bullet.angle) },
@@ -164,6 +169,84 @@ export const overGround = (
     return { grounds, ends: d - 1 + ((at - d + 1) * cleared) / (cleared - clear) }
   }
   return { grounds }
+}
+
+/** The first wall that stops `bullet` within `reach` m over `grounds`, how far on and the angle it `faces`; a garden wall within `cover` m of the shooter stops none. */
+const wallOn = (
+  bullet: Flying,
+  reach: number,
+  grounds: ReadonlyArray<number>,
+  breaches: ReadonlyArray<Breach>,
+  cover: number,
+): { readonly d: number; readonly faces: number } | undefined => {
+  const u = { x: Ops.cos(bullet.angle), y: Ops.sin(bullet.angle) }
+  const walls = wallsAlong(
+    "drive",
+    bullet.x,
+    bullet.y,
+    u.x * reach,
+    u.y * reach,
+    0,
+    undefined,
+    breaches,
+  )
+    .flatMap((wall) => {
+      const d = crossing(bullet, u, wall)
+      // A copy: `struckAt` asks for the walls again, which reuses these.
+      return d === undefined || d >= reach ? [] : [{ wall: { ...wall }, d }]
+    })
+    .sort((a, b) => a.d - b.d)
+  // Who stands within `cover` m of a garden wall fires over all of it that runs on the same way: it is a chain of pieces.
+  const covered =
+    cover > 0 &&
+    walls.some(({ wall }) => (wall.flags & WALL.low) !== 0) &&
+    wallsNear("drive", bullet.x - cover, bullet.y - cover, bullet.x + cover, bullet.y + cover).some(
+      (wall) => (wall.flags & WALL.low) !== 0 && segmentDistance(wall, bullet.x, bullet.y) <= cover,
+    )
+  for (const { wall, d } of walls) {
+    if (covered && (wall.flags & WALL.low) !== 0 && lineDistance(wall, bullet) <= cover) continue
+    if (
+      !stops(
+        wall,
+        bullet.x + u.x * d,
+        bullet.y + u.y * d,
+        grounds[Math.floor(d)]!,
+        heightOn(bullet, d),
+      )
+    )
+      continue
+    const facing = Ops.atan2(wall.bx - wall.ax, wall.ay - wall.by),
+      toward = Ops.cos(facing) * u.x + Ops.sin(facing) * u.y < 0
+    return { d, faces: toward ? facing : facing + Math.PI }
+  }
+  return undefined
+}
+
+/** A point of a house's, a garden's or a town's wall, m (z a.s.l.), the angle the wall `faces` there and its `top`, m a.s.l. */
+export interface WallPoint extends Required<Pick<Ray, "x" | "y" | "z" | "faces">> {
+  readonly top: number
+}
+
+/**
+ * Where what flies off someone `way`, such as their blood, lands on a wall; undefined when it meets none, or one it would not show
+ * on: a round trunk, or a parapet or a tunnel's side, whose drawn shape the map does not tell. A garden wall close by is no cover
+ * here: it catches what flies at it.
+ */
+export const wallBehind = (way: Flying, breaches: ReadonlyArray<Breach>): WallPoint | undefined => {
+  const { grounds, ends } = overGround(way),
+    wall = wallOn(way, ends ?? way.range, grounds, breaches, 0)
+  if (wall === undefined) return undefined
+  const x = way.x + Ops.cos(way.angle) * wall.d,
+    y = way.y + Ops.sin(way.angle) * wall.d,
+    struck = struckAt(x, y),
+    top =
+      struck.kind === "building"
+        ? struck.building.z0 + struck.building.h
+        : struck.kind === "barrier" &&
+            (struck.barrier.kind === "wall" || struck.barrier.kind === "city_wall")
+          ? atGrade(x, y) + (struck.barrier.height ?? ENCLOSURE_HEIGHTS.wall)
+          : undefined
+  return top === undefined ? undefined : { x, y, z: heightOn(way, wall.d), faces: wall.faces, top }
 }
 
 /** Where `bullet` ends among `bodies`, through the `breaches` in the map's fences. */
@@ -186,37 +269,10 @@ export const flight = (
   let reach = ends ?? range,
     ray = ends === undefined ? end(range) : end(ends, { met: "ground" })
 
-  const walls = wallsAlong(
-    "drive",
-    bullet.x,
-    bullet.y,
-    u.x * reach,
-    u.y * reach,
-    0,
-    undefined,
-    breaches,
-  )
-    .flatMap((wall) => {
-      const d = crossing(bullet, u, wall)
-      // A copy: `struckAt` asks for the walls again, which reuses these.
-      return d === undefined || d >= reach ? [] : [{ wall: { ...wall }, d }]
-    })
-    .sort((a, b) => a.d - b.d)
-  // Who stands within `COVER` of a garden wall fires over all of it that runs on the same way: it is a chain of pieces.
-  const covered =
-    walls.some(({ wall }) => (wall.flags & WALL.low) !== 0) &&
-    wallsNear("drive", bullet.x - COVER, bullet.y - COVER, bullet.x + COVER, bullet.y + COVER).some(
-      (wall) => (wall.flags & WALL.low) !== 0 && segmentDistance(wall, bullet.x, bullet.y) <= COVER,
-    )
-  for (const { wall, d } of walls) {
-    if (covered && (wall.flags & WALL.low) !== 0 && lineDistance(wall, bullet) <= COVER) continue
-    if (!stops(wall, bullet.x + u.x * d, bullet.y + u.y * d, grounds[Math.floor(d)]!, heightAt(d)))
-      continue
-    reach = d
-    const facing = Ops.atan2(wall.bx - wall.ax, wall.ay - wall.by),
-      toward = Ops.cos(facing) * u.x + Ops.sin(facing) * u.y < 0
-    ray = end(d, { met: "wall", faces: toward ? facing : facing + Math.PI })
-    break
+  const wall = wallOn(bullet, reach, grounds, breaches, COVER)
+  if (wall !== undefined) {
+    reach = wall.d
+    ray = end(wall.d, { met: "wall", faces: wall.faces })
   }
 
   for (const body of bodies) {
@@ -235,7 +291,7 @@ export const flight = (
       segmentDistance(body.axis, bullet.aim.x, bullet.aim.y) > body.r
     if (covers) continue
     reach = d
-    ray = end(d, { met: body.kind, who: body.id })
+    ray = end(d, { met: body.kind, who: body.id, through: out - d })
   }
   return ray
 }

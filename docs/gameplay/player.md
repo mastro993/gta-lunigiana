@@ -110,10 +110,11 @@ in a vehicle, in water or while knocked down.
 
 Clean hits stagger and push the victim using the existing on-foot collisions. Frontal guards
 reduce the damage; a dodge can avoid it. Repeated hits kill a pedestrian or animal when
-their melee health reaches zero; they fall and do not get back up. A knocked-out player returns at the
+their health reaches zero; they fall and do not get back up. A knocked-out player returns at the
 normal map start with full health. Melee does not count toward the traffic score or leave a
 blood pool. The player's health meter appears after taking damage. Health does not recover
-between fights; only respawning restores it.
+between fights; only respawning restores it, but for the player's in a game with guns, which climbs
+back to half ([Wounds and health](guns.md#wounds-and-health)).
 
 ### Strikes and fighters
 

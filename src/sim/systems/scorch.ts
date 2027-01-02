@@ -3,6 +3,7 @@ import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import { destroyed, STAGE_FROM } from "../damage.ts"
 import { onGround } from "../felling.ts"
+import { hurt, UNHURT } from "../health.ts"
 import { surfaceAt } from "../map/surface.ts"
 import {
   Chassis,
@@ -12,8 +13,8 @@ import {
   Driving,
   Fighter,
   Footing,
-  FULL_HEALTH,
   Game,
+  Gunplay,
   Motion,
   Pedestrian,
   Person,
@@ -80,6 +81,7 @@ export const Scorch = Game.System(
     resources: {
       fire: Game.System.readResource(Wildfire),
       time: Game.System.thisTick(Game.System.readResource(Time)),
+      gunplay: Game.System.readResource(Gunplay),
     },
     commands: Game.System.commands(Game.System.inserts(Fighter, Down, Dead)),
   },
@@ -101,10 +103,11 @@ export const Scorch = Game.System(
       const { x, y } = data.pose.get(),
         high = flames(x, y)
       if (high === 0 || !onGround(x, y, data.footing.get().z)) continue
-      const was = data.fighter.value() ?? { health: FULL_HEALTH, next: "left" as const },
-        health = Math.max(0, was.health - Math.ceil(SCORCH.health * high * TURN))
-      commands.insert(entity, [Fighter, { ...was, health }])
-      if (health === 0) commands.insert(entity, [Down, { until: step }], [Dead, { since: step }])
+      const damage = Math.ceil(SCORCH.health * high * TURN),
+        fighter = hurt(data.fighter.value() ?? UNHURT, damage, step, resources.gunplay.get())
+      commands.insert(entity, [Fighter, fighter])
+      if (fighter.health === 0)
+        commands.insert(entity, [Down, { until: step }], [Dead, { since: step }])
     }
 
     for (const { data } of queries.walkers.each()) {

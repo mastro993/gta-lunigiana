@@ -14,12 +14,16 @@ const FISTS = ["left", "right"] as const
 const STRIKES = [...FISTS, "heavy", "kick"] as const
 /** A committed melee strike. */
 export type Strike = (typeof STRIKES)[number]
-/** Full health: that of a character nobody has struck and no fire has burnt. */
+/** Full health: that of a character nobody has struck or shot and no fire has burnt. */
 export const FULL_HEALTH = 100
-/** Health, which blows and flames take, and the next light strike in the sequence; absent until first used or hurt. */
+/**
+ * Health, which blows, flames and bullets take, the step of the last `hit` that took any (in a game with guns only, where the player's
+ * comes back after it), and the next light strike in the sequence; absent until first used or hurt.
+ */
 export const Fighter = Descriptor.ConstructedComponent(
   v.object({
     health: v.pipe(integer, v.minValue(0), v.maxValue(FULL_HEALTH)),
+    hit: v.optional(integer),
     next: v.picklist([...FISTS, "kickLeft", "kickRight"]),
   }),
 )("Lunigiana/Fighter")

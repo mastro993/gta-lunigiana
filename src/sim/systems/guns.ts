@@ -309,7 +309,8 @@ export const Shoot = Game.System(
     const move = data.move.value(),
       heat = cooled(gun, was.heat, {
         sinceShot: step - guns.shot,
-        hit: move?._tag === "stagger" && move.since === step,
+        // The last step's: a bullet's own stagger comes after this system.
+        hit: move?._tag === "stagger" && move.since === step - 1,
         swing,
       })
     const aiming = {

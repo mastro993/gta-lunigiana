@@ -41,6 +41,7 @@ import {
   walkClear,
 } from "../testing.ts"
 import { VEHICLES } from "../vehicles.ts"
+import { leftWith } from "./hurting.ts"
 import { joyride, joyrideCast, WRECKED } from "./joyride.ts"
 
 test("traffic: a car follows the roads for 30 s, never inside walls", () => {
@@ -100,6 +101,9 @@ test("traffic: a person who never moves holds a car ~12 s in its lane, and besid
   }
 })
 
+/** Steps since the player's last hit as the joyride starts: their health starts climbing back 20 steps before the save, and goes on after it. */
+const HEALING = 200
+
 test("determinism: the same scripted joyride replays bit for bit", () => {
   const result = Determinism.check(
     ({ hostClock }) => {
@@ -110,7 +114,7 @@ test("determinism: the same scripted joyride replays bit for bit", () => {
         debug: { hostClock },
       })
       if (!made.ok) throw new Error(JSON.stringify(made.error))
-      const ready = made.value.tick(setup, stage(...joyrideCast))
+      const ready = made.value.tick(setup, stage(...joyrideCast), leftWith(30, HEALING))
       if (!ready.ok) throw new Error(JSON.stringify(ready.error))
       // A handling off its real values: the knobs are part of what replays.
       made.value.send(SetHandling, { key: "grip", value: 1.3 })
@@ -126,6 +130,7 @@ test("determinism: the same scripted joyride replays bit for bit", () => {
 
 test("saves: a snapshot taken mid-joyride, in a thunderstorm, restores through JSON and plays on identically", () => {
   const a = start([], joyrideCast, { input: joyride(), gunplay: true })
+  assert.ok(a.runtime.tick(leftWith(30, HEALING)).ok)
   a.runtime.send(SetHandling, { key: "power", value: 1.5 })
   // The clock fast and a storm over the map: the weather, its random stream and the storm cell are saved state too.
   a.runtime.send(SetClock, { rate: 600 })
@@ -186,8 +191,10 @@ test("saves: a snapshot taken mid-joyride, in a thunderstorm, restores through J
   assert.equal(a.heard.shots.length, 2, "after two shots of their gun")
   const { gun } = a.view()!
   assert.ok(gun?.aim !== undefined && gun.rounds === 13, "still in hand")
+  const healing = a.view()!.health!
+  assert.ok(healing > 30 && healing < 50, `and the player's health climbs back: ${healing}`)
   // Another seed's game: the restore brings back the save's random streams and its parking seed.
-  const b = start([], undefined, { seed: 2 })
+  const b = start([], undefined, { seed: 2, gunplay: true })
   assert.ok(b.runtime.restore(jsonSave(a.runtime)).ok)
   const { gamepad, ...seen } = a.view()!
   assert.equal(gamepad, true, "last played with the gamepad, which is input, not saved")
@@ -197,6 +204,7 @@ test("saves: a snapshot taken mid-joyride, in a thunderstorm, restores through J
   a.run(1200)
   b.run(1200)
   assert.deepEqual(b.world(), a.world())
+  assert.deepEqual([a.view()!.health, b.view()!.health], [50, 50])
   assert.ok(b.heard.lightning.length > 0, "lightning after the restore")
   assert.deepEqual(b.heard.lightning, a.heard.lightning.slice(from), "the same lightning")
 })

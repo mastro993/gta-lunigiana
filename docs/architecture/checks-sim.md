@@ -84,7 +84,7 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
 - `src/sim/__tests__/shots.test.ts`: a house, a crest, a parapet and a garden wall stopping a
   bullet, hedges and fences letting it by, a trunk, a bullet over a house, one fired down through a
   car's top, and both sides of the 1 m cover rule at a garden wall, along its joints and at a
-  vehicle, on spots found by geometry.
+  vehicle, and where blood lands on a wall, on spots found by geometry.
 - `src/sim/__tests__/crosshair.test.ts`: the crosshair at the gun's range for a pointer past it, on
   the person whose head is drawn under the pointer, and on a stick the person 3° off, not one 5° off
   or behind a house; a mouse helped by neither; the ground up and down the slopes round Monzone; no
@@ -96,6 +96,10 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   in the way, and no gun knocked down, in the water or dragging a body; `guns.long-test.ts`, for
   seeds 1, 7 and 42: the same traffic, people and weather with and without 100 shots, and the same
   save after a minute with guns, left alone, and without.
+- `src/sim/__tests__/wounds.test.ts`: damage by distance, the player dying of twice the hits, a
+  victim staggering back and dying, a bullet passing by a child, an animal bolting; the player's
+  health at 9.9 s and 16 s after a hit, from 20 and from 60, a second hit restarting the wait, and
+  none of it without guns; and a save taken as someone staggers.
 - `src/sim/__tests__/view.test.ts`: `aimSlide` at four aspects, each 1° and every range to 80 m.
 
 ## Handling, walls, levels and reach

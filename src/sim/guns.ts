@@ -17,6 +17,8 @@ interface GunSpec {
   readonly class: GunClass
   /** How far its bullet goes and its crosshair reaches, m. */
   readonly range: number
+  /** The health (of 100) a bullet takes up close, and at full range. */
+  readonly damage: readonly [number, number]
   readonly magazine: number
   /** Rounds a minute, one a press. */
   readonly rate: number
@@ -38,6 +40,7 @@ export const GUNS = {
     name: "Basco 92",
     class: "pistol",
     range: 25,
+    damage: [34, 20],
     magazine: 15,
     rate: 300,
     aimed: 0.8,
@@ -54,6 +57,16 @@ export const GUNS = {
 export type Gun = keyof typeof GUNS
 /** Every gun's key. */
 export const GUN_KEYS = Object.keys(GUNS) as ReadonlyArray<Gun>
+
+/** The health a bullet of `gun` takes from whom it hits `away` m from the muzzle: all of it up to a third of the range, less in a straight line from there on. */
+export const damageAt = (gun: Gun, away: number): number => {
+  const {
+      range,
+      damage: [near, far],
+    } = GUNS[gun],
+    share = Math.max(0, Math.min(1, (away - range / 3) / (range - range / 3)))
+  return near + (far - near) * share
+}
 
 /** A step long before any: of a shot never fired, a pull of the trigger already answered. */
 export const LONG_AGO = -1_000_000

@@ -28,6 +28,11 @@
   crosses the crosshair;
   the flash at the gun; `figures.test.ts`: the gun in the right hand, hanging, half up and up, gone
   lying or unarmed, kept through a stagger, and inside the x-ray proxy at every step.
+- `src/render/__tests__/bloodshed.test.ts`: a hit's spray flying on from the shooter, out of the
+  victim's far side; marks on a wall 1.5 m behind them, under a low wall's top, and none on one at
+  3 m; the marks going after 60 s and sooner in rain; and drops behind a hurt runner for 20 s, none
+  behind anyone unhurt, walking, dead or over water; and through `DrawEffects` the spray and the
+  drops on the viaduct's deck and lying on hillsides that fall each way.
 - `src/render/__tests__/train.test.ts`: every car on the rail head under its pivots at grade, on
   the highest deck and round the sharpest curve, both ways; the train's s blended, never the
   cars' poses; the same cars with the cab facing either way; the head lamps at the leading nose
