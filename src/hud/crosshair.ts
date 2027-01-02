@@ -11,7 +11,7 @@ import type { GunViewModel } from "../sim/index.ts"
 import { type DrawnPlayer, type Picture, pxOf } from "./aim.ts"
 import { element } from "./title.ts"
 
-/** The ring's radius never shows smaller than this, CSS px: nearer the player the aimed spread would lie under the dot. */
+/** The ring's radius with no spread, CSS px: it clears the dot, and near the player, where a spread is a few pixels, it still widens with every cause. */
 const LEAST = 6
 /** How high over a person's feet the crosshair stands on them, m. */
 const CHEST = 1
@@ -40,7 +40,7 @@ export const crosshairOn = (
           { x: aim.x - pose.x + player.x, y: aim.y - pose.y + player.y },
           aim.ground + (aim.person ? CHEST : 0),
         ),
-  ring: Math.max(LEAST, aim.radius / picture.metresPerPx),
+  ring: Math.hypot(LEAST, aim.radius / picture.metresPerPx),
 })
 
 /** Binds the crosshair to its markup: `draw` once per frame, with nothing while it does not show. */

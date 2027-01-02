@@ -129,13 +129,30 @@ test("the crosshair lies under the pointer, and at the gun's range once the poin
     player = { x: 100.1, y: -50, height: 210 },
     pointer = { x: 900, y: 100 }
   const aim = { x: 110, y: -50, ground: 210, far: false, radius: 1, holds: true, person: false }
-  assert.deepEqual(crosshairOn(PICTURE, { pose, aim }, player, pointer), { at: pointer, ring: 20 })
+  assert.deepEqual(crosshairOn(PICTURE, { pose, aim }, player, pointer).at, pointer)
   // Past the range it moves with the player as drawn, between two steps.
   const far = crosshairOn(PICTURE, { pose, aim: { ...aim, far: true } }, player, pointer)
   near(far.at, pxOf(PICTURE, { x: 110.1, y: -50 }, 210))
-  // Close by, the ring stays wide enough to see round the dot.
-  assert.equal(
-    crosshairOn(PICTURE, { pose, aim: { ...aim, radius: 0.1 } }, player, pointer).ring,
-    6,
-  )
+})
+
+test("the ring is as wide as the spread, and widens with it however close the crosshair is", () => {
+  const pose = { x: 100, y: -50 },
+    player = { ...pose, height: 210 }
+  const ringOf = (radius: number) =>
+    crosshairOn(
+      PICTURE,
+      {
+        pose,
+        aim: { x: 110, y: -50, ground: 210, far: false, radius, holds: true, person: false },
+      },
+      player,
+      undefined,
+    ).ring
+  // 20 px a metre: never inside the spread, and less than a pixel outside it once it is 20 px wide.
+  const wide = ringOf(1)
+  assert.ok(wide >= 20 && wide < 21, `${wide} px`)
+  // The Basco 92 aimed at 5 m, standing still, at a walk and after three shots: 1.4, 2.9 and 6.1 px of spread.
+  const close = [0.07, 0.147, 0.305].map(ringOf)
+  assert.ok(close[0]! >= 6, `${close[0]} px clears the dot`)
+  assert.ok(close[1]! > close[0]! + 0.4 && close[2]! > close[1]! + 1.5, close.join(", "))
 })

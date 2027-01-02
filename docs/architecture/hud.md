@@ -187,7 +187,8 @@ In a game with guns (`html.guns`, which hud.css reads for the title card's hints
   within range it lies at the pointer's own pixel, in the frame being drawn, and the cursor hides;
   else it lies where the sim has the gun point, moved with the player as drawn between two steps
   (`crosshairOn`). Its ring is the spread's radius on the ground at the view's scale, drawn as a
-  circle on the screen and never under 6 px, or it would lie under the dot close to the player.
+  circle on the screen. Near the player that is a few pixels, which would lie under the dot, so 6 px
+  are added to it in quadrature: every cause still widens the ring there, and past 20 px it is less than a pixel too wide.
   White with a dark edge, so it reads by night and on snow; red while a person stands in it; and a
   cross for 0.12 s once a bullet strikes a person, an animal, a vehicle or a train
   (`Gunfire.struck`).
