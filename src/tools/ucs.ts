@@ -137,7 +137,7 @@ const PROJECTIONS: Readonly<Record<string, (e: number, n: number) => [number, nu
  * the valley, 10,254 vertices, lay whole in 19 tiles.
  */
 const CUT = 500
-/** How far a wood's piece reaches past its square, m: neighbours overlap, so the maps paint no seam between them (the minimap draws 0.3 px a metre). */
+/** How far a wood's piece reaches past its square, m: neighbours overlap, so the maps paint no seam between them (the minimap draws 0.9 px a metre). */
 const OVERLAP = 4
 
 /** The boxes `outer` is cut to: `box`, or where it is `cut` each `CUT` m square its box meets, grown by `OVERLAP` and cut to `box`. */

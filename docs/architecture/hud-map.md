@@ -202,8 +202,7 @@ a blip drawn before it (`placeBlips`, on a grid of its diameter), so zooming in 
 the kinds that come with the zoom ([Names and blips by zoom](#names-and-blips-by-zoom)): placing all
 of Lunigiana's 1,513 at the whole map's scale at 1920 × 1080 took 0.8 ms in Node (median of 30,
 2026-12-31). On the full map a blip is 16 px across (`BLIP_R` 8), drawn after the names; on the
-minimap, 12 CSS px across (8 in mobile mode), upright as the map turns, on their own canvas over the
-map at three times its resolution, clear of the player's arrow. The full map's legend lists each
+minimap, 12 CSS px across (9 in mobile mode), upright as the map turns, clear of the player's arrow. The full map's legend lists each
 kind's blip with its Italian name and its English one down the left margin, where the margin is 150
 px wide (`paintLegend`; a phone's is not).
 
