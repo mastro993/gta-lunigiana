@@ -46,7 +46,15 @@ const [EAST, WEST] = [
 /** Westward along it, and to the right of that. */
 const AHEAD = { x: (WEST.x - EAST.x) / LENGTH, y: (WEST.y - EAST.y) / LENGTH },
   RIGHT = { x: AHEAD.y, y: -AHEAD.x }
-assert.ok(pts.length === 4 && LENGTH > 150, `a straight tunnel, ${LENGTH.toFixed(0)} m`)
+assert.ok(
+  LENGTH > 150 &&
+    pts.every(
+      (_, k) =>
+        k % 2 === 1 ||
+        Math.abs((pts[k]! - EAST.x) * RIGHT.x + (pts[k + 1]! - EAST.y) * RIGHT.y) < 0.3,
+    ),
+  `a straight tunnel, ${LENGTH.toFixed(0)} m`,
+)
 const HALF = MAP.roads[TUNNEL]!.w / 2
 
 /** `along` m in from its east mouth and `off` m right of its centreline, heading `turn` rad right of westward. */

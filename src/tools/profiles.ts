@@ -12,7 +12,15 @@ import { BLEND, type Claim, claimOf, type MouthEnd, mouthsAlong, sinking } from 
 import { type Met, overlapPins, overlapsOf, stuckOverlaps } from "./junction-overlaps.ts"
 import { type Graded, junctionReach } from "./junction-reach.ts"
 import { deckKnots, laidOut, levelLifted, onKnots } from "./lifted-runs.ts"
-import { keepSamples, RELAX, resample, smooth, type Pin, type Profile } from "./profile-fit.ts"
+import {
+  keepSamples,
+  lerp,
+  RELAX,
+  resample,
+  smooth,
+  type Pin,
+  type Profile,
+} from "./profile-fit.ts"
 
 /** An elevation at a point of a chain (nearest sample); `min`/`max` only bind when the fit crosses them. */
 export interface Bound {
@@ -197,10 +205,38 @@ interface Spec<T extends Linear> {
   readonly meets?: true
 }
 
+/** A curve's vertex this near (m) to a sample written could round to the sample's own 0.1 m point (a cell's diagonal is 0.14 m). */
+const GRID_GAP = 0.15
+
 /** A piece as written to the map: its OSM vertices plus the profile samples where the elevation bends between them. */
 interface Dense {
   readonly pts: ReadonlyArray<V>
   readonly z: ReadonlyArray<number>
+}
+
+/**
+ * The points `kept` of a piece as written, at arc lengths `at`, and between them the vertices of its curve (`V.curve` in its
+ * line `r`, at arc lengths `s`), each on the straight grade between the two kept either side, which `z`, by vertex, takes too.
+ * One as near a kept sample as the map's grid can merge is left out: the sample lies on the curve itself.
+ */
+const withCurve = (
+  r: ReadonlyArray<V>,
+  z: Array<number>,
+  s: ReadonlyArray<number>,
+  kept: ReadonlyArray<{ readonly v: V; readonly z: number }>,
+  at: ReadonlyArray<number>,
+): Array<{ readonly v: V; readonly z: number }> => {
+  const out: Array<{ readonly v: V; readonly z: number }> = [kept[0]!]
+  for (let j = 0, k = 0; k + 1 < kept.length; k++) {
+    for (; j < r.length && s[j]! <= at[k + 1]!; j++) {
+      const v = r[j]!
+      if (v.curve !== true) continue
+      z[j] = lerp(kept[k]!.z, kept[k + 1]!.z, (s[j]! - at[k]!) / (at[k + 1]! - at[k]!))
+      if (s[j]! - at[k]! > GRID_GAP && at[k + 1]! - s[j]! > GRID_GAP) out.push({ v, z: z[j]! })
+    }
+    out.push(kept[k + 1]!)
+  }
+  return out
 }
 
 /** Elevations set at shared nodes, and the ids in the order they were first set (what `grown` reads). */
@@ -500,8 +536,9 @@ export const makeProfiler = (
           atGrade,
         ),
       )
+    const arcs = arcLengths(pts)
     runs.forEach((r, i) => {
-      const z = r.map((_, j) => p.z[p.vertexSample[first[i]! + j]!]!),
+      const z = r.map((v, j) => (v.curve === true ? NaN : p.z[p.vertexSample[first[i]! + j]!]!)),
         straight = isLifted(i) && spec.ramps !== true,
         bent = straight ? knots.get(deckOf(i)[0]) : undefined
       if (straight) {
@@ -511,7 +548,7 @@ export const makeProfiler = (
           z1 = p.z[p.vertexSample[v1]!]!
         for (let j = 0; j < z.length; j++) {
           const v = first[i]! + j
-          if (v > v0 && v < v1)
+          if (v > v0 && v < v1 && r[j]!.curve !== true)
             z[j] =
               bent === undefined
                 ? z0 + ((z1 - z0) * s[v - v0]!) / s.at(-1)!
@@ -521,23 +558,38 @@ export const makeProfiler = (
       r.forEach((v, j) => {
         if (v.id !== undefined && !nodeZ.has(v.id)) nodeZ.set(v.id, z[j]!)
       })
-      const vks = r.map((_, j) => p.vertexSample[first[i]! + j]!)
+      const vertexAt = new Map(
+          r.flatMap((v, j) =>
+            v.curve === true ? [] : [[p.vertexSample[first[i]! + j]!, j] as const],
+          ),
+        ),
+        vks = [...vertexAt.keys()]
       // A straight deck ships its vertices, a bent one its knots too, the rest their bends.
       const bends = (bent ?? []).filter((q) => q.k > vks[0]! && q.k < vks.at(-1)!)
       const ends = held.map((h) => h.end).filter((k) => k > vks[0]! && k < vks.at(-1)!)
+      // The maximums a road passes under. A carriageway's twin bounds it from under as well (`TWINS`), with room to spare.
+      const floors = new Set(placed.pins.flatMap((b) => (b.kind === "min" ? [b.k] : []))),
+        clearances = spec.meets === true ? placed.pins.filter((b) => !floors.has(b.k)) : []
       const ks = straight
         ? [...new Set([...vks, ...bends.map((q) => q.k)])].sort((a, b) => a - b)
         : keepSamples(
             p,
             [...new Set([...vks, ...ends])].sort((a, b) => a - b),
             spec.tol,
+            clearances,
           )
-      const vertexAt = new Map(vks.map((k, j) => [k, j])),
-        knotAt = new Map(bends.map((q) => [q.k, q.z]))
-      const dense = ks.map((k) =>
+      const knotAt = new Map(bends.map((q) => [q.k, q.z]))
+      const kept = ks.map((k) =>
         vertexAt.has(k)
           ? { v: r[vertexAt.get(k)!]!, z: z[vertexAt.get(k)!]! }
           : { v: { x: p.x[k]!, y: p.y[k]! }, z: knotAt.get(k) ?? p.z[k]! },
+      )
+      const dense = withCurve(
+        r,
+        z,
+        arcs.slice(first[i], first[i]! + r.length),
+        kept,
+        ks.map((k) => p.s[k]!),
       )
       if (chain[i]!.rev) dense.reverse()
       const written = { pts: dense.map((d) => d.v), z: dense.map((d) => d.z) }

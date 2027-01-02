@@ -377,6 +377,26 @@ test("a road at grade meeting a deck's end reaches no farther under the deck: pa
 // (12 m wide, 2 m lower) onto Via Ai Cappuccini's bridge 285979342, whose west end lies 4.9 m from
 // the SS62's line, inside its carriageway: the ground there blended the two, and a car's wheels came
 // onto the deck 0.89 m under its top.
+test("a road at grade on a curve, its last segment a metre long, reaches no farther under a deck it meets, nor does a deck's bend leave a gap", () => {
+  const approach = { pts: [-12, 0, -1, 0, 0, 0.1], z: [106, 106, 106], cls: "secondary", w: 6 },
+    deck = {
+      pts: [0, 0.1, 1, 0.3, 2, 0.7, 12, 7],
+      z: [106, 106, 106, 106],
+      cls: "secondary",
+      w: 6,
+      bridge: true,
+    },
+    { atGrade } = scene({ roads: [approach, deck] })
+  assert.ok(Math.abs(atGrade(-1, 1) - 106 - LIFT) < 1e-9, "on the approach")
+  for (const [x, y] of [
+    [0.5, -1],
+    [1, 0],
+    [1.5, -2],
+    [2, 0.5],
+  ] as const)
+    assert.equal(atGrade(x, y), 100, `under the deck at ${x}, ${y}`)
+})
+
 test("over a road's approach to a deck's end, a road at grade that meets the approach at neither end of its last segment is another level: a caller nearer the approach's keeps to it", () => {
   // An approach 4 m wide along y = 0 climbing from 104 m to a deck's end at (0, 0) at 106 m, and a
   // road 12 m wide at 104 m along y = −4, its carriageway over the approach and the deck's end, with

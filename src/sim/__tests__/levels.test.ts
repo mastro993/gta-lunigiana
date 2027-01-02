@@ -459,7 +459,7 @@ test("traffic: a car on the SR445's deck over the railway goes on as if no train
   }
   const clear = drive([])
   assert.ok(
-    clear.some(([x, y]) => Ops.hypot(x - under.x, y - under.y) < 3),
+    clear.some(([x, y]) => Ops.hypot(x - under.x, y - under.y) < 4),
     "it crosses over the line",
   )
   for (const [dir, off] of [

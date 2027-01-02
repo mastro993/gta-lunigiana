@@ -16,8 +16,8 @@ import { DRAW_ORDER } from "../order.ts"
 import { PersonNode } from "../people.ts"
 
 /** Monzone, the spawn, and a 1280 × 720 screen's texels at the nearest zoom. */
-const X = -412.9,
-  Y = 438.1
+const X = -420,
+  Y = 441
 const view = {
   focus: new Vector3(X, yOf(heightAt(X, Y)), -Y),
   view: new Vector2(427, 240),

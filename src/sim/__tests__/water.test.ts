@@ -118,7 +118,7 @@ test("people and animals in a spate swim for the bank and walk out; the current 
   const walking = { mood: "walk", until: 0, fx: 0, fy: 0 } as const
   // The dog was swept in from its home on the far bank, so its walks there take it out once it is back in its depth; the player
   // stands out of its barking range (it would stand in the water barking at him).
-  const home = atLucido(farBank - 3)
+  const home = atLucido(farBank - 8)
   const swept = Game.Command.extend(
     animal({ species: "dog", coat: 0xc49a6c, patch: 0xc49a6c, size: 1 }, atLucido(-1, 2)),
     [Roam, { mood: "idle", until: 0, hx: home.x, hy: home.y, tx: home.x, ty: home.y }],

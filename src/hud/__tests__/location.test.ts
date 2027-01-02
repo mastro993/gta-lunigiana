@@ -64,18 +64,25 @@ test("on Via Buca, the pedestrian lane OSM names in Equi Terme, the HUD names it
   assert.equal(locationAt(x, y, atGrade(x, y)).road, "Via Buca")
 })
 
-/** A straight road of the hand-built scenes: its class's name, its line, level from end to end, and what else it is. */
+/** A straight road of the hand-built scenes: its class's name, its line, level from end to end unless `more` gives its levels, and what else it is. */
 const road = (
   name: string | undefined,
   pts: ReadonlyArray<number>,
   z: number,
-  more: { w?: number; cls?: string; ref?: string; bridge?: boolean; tunnel?: boolean } = {},
+  more: {
+    w?: number
+    cls?: string
+    ref?: string
+    bridge?: boolean
+    tunnel?: boolean
+    z?: ReadonlyArray<number>
+  } = {},
 ) => ({
   cls: "secondary",
   w: 7,
   name,
   pts,
-  z: Array.from(pts.slice(0, pts.length / 2), () => z),
+  z: Array.from(pts.slice(0, pts.length / 2), () => z) as ReadonlyArray<number>,
   ...more,
 })
 
@@ -139,6 +146,17 @@ test("on a bridge's deck the HUD names its road, under it the road there", () =>
   assert.equal(at(53, 0, 100), "Via Bassa")
   assert.equal(at(51, 30, 106), undefined, "a bridge with no name")
   assert.equal(at(51, -30, 106), undefined, "a footbridge: not the road under it")
+})
+
+// Regression: under a deck that comes down farther on, its nearest stretch on the level there, 10 m away, named the bridge.
+test("under a deck that slopes down to the ground farther on the HUD does not name the bridge", () => {
+  const scene = [
+    road("Ponte", [0, 0, 20, 0, 26, 0, 60, 0], 100, { bridge: true, z: [106, 103, 101.5, 100] }),
+  ]
+  const at = (x: number, z: number) => roadOn(scene, x, 0, z, 100)
+  assert.equal(at(18, 100), undefined)
+  assert.equal(at(18, 103.3), "Ponte", "on its deck there")
+  assert.equal(at(50, 100), "Ponte", "on its ramp")
 })
 
 // Regression: past an end on a segment shorter than the deck is wide, the segment before it still claimed the point.

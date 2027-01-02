@@ -15,7 +15,7 @@ import type { catchments, Inflow } from "./catchment.ts"
 import { chainsOf, insideNodes, lifted, type Linear } from "./chains.ts"
 import { railSlab, roadSlab } from "./deck-ground.ts"
 import type { Dem } from "./dtm.ts"
-import { flatLine, r1, ringBox, type V } from "./geometry.ts"
+import { flatLine, r1, r2, ringBox, type V } from "./geometry.ts"
 import { boreEnds, footwaysNear } from "./grid-claims.ts"
 import { OFF_MAP } from "./off-map.ts"
 import { shippedLevel } from "./path-approaches.ts"
@@ -217,12 +217,18 @@ export const profileTerrain = (
   /** Per-vertex elevation: the profile, a pier's deck, or `terrain` (paths and steps at grade). */
   const zLine = (l: Linear, terrain: (x: number, y: number) => number): Array<number> =>
     (zOf.get(l) ?? pierZ.get(l) ?? l.pts.map((v) => terrain(v.x, v.y))).map(r1)
-  /** Output polyline and z: profiled pieces carry their extra bend samples. */
+  const roadOf = new Map<Linear, number>(roads.map((r, i) => [r, i]))
+  /** The level crossings' nodes, which a road and the rail share, and so one level, the rail's. */
+  const onRail = new Set<string | undefined>(levels.map(({ v }) => v.id!))
+  /** Output polyline and z: profiled pieces carry their extra bend samples, and a road's z is to the centimetre (`r2`) but at a level crossing. */
   const lineOut = (l: Linear, terrain: (x: number, y: number) => number) => {
     const d = denseOf.get(l)
     return d === undefined
       ? { pts: flatLine(l.pts), z: zLine(l, terrain) }
-      : { pts: flatLine(d.pts), z: d.z.map(r1) }
+      : {
+          pts: flatLine(d.pts),
+          z: d.z.map((z, k) => (roadOf.has(l) && !onRail.has(d.pts[k]!.id) ? r2(z) : r1(z))),
+        }
   }
   // Every rail piece is profiled, so its line reads no terrain; nor does any bridge.
   const unread = (what: string) => () => {
@@ -231,8 +237,7 @@ export const profileTerrain = (
   const railLines = allRail.map((r) => ({ r, ...lineOut(r, unread(`rail ${r.id}`)) }))
   // Where an at-grade road goes on as a bridge or a tunnel: the lifted roads' ends.
   const joint = jointAt(roads.filter(lifted).map((r) => lineOut(r, unread(`road ${r.id}`)).pts))
-  const pieceOf = new Map(allRail.map((r, i) => [r, i])),
-    roadOf = new Map(roads.map((r, i) => [r, i]))
+  const pieceOf = new Map(allRail.map((r, i) => [r, i]))
   // The water beyond the play area runs on from where its outline cuts the play area's: burned,
   // never read. Unsettled: the running minimum would carry a notch's drawn-on edge downstream.
   const beyondWater = src.beyond.water.map((w) =>

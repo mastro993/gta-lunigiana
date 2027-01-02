@@ -27,11 +27,20 @@ import { deathChance, halfOf } from "../systems/contacts.ts"
 import { followVelocity, paceOf, placeBeside } from "../systems/pedestrians.ts"
 import { PEDESTRIANS } from "../systems/populate.ts"
 import { press, type Timeline } from "../testing-controls.ts"
-import { BATTISTI, door, LOOK, ON_BATTISTI, rolling, start, straightOn } from "../testing.ts"
+import {
+  alongBattisti,
+  BATTISTI,
+  BATTISTI_STRAIGHT,
+  door,
+  LOOK,
+  ON_BATTISTI,
+  rolling,
+  start,
+} from "../testing.ts"
 import { KNOCK_SPEED } from "../tuning.ts"
 import { VEHICLES } from "../vehicles.ts"
 
-const lane = laneOf(BATTISTI.edge, BATTISTI.forward)
+const lane = BATTISTI_STRAIGHT
 const HEADING = Ops.atan2(lane.dy, lane.dx)
 const VERGE = walkSide(roadOf(BATTISTI.edge))
 const LANE = laneSide(BATTISTI, "panda")
@@ -45,11 +54,14 @@ const away = { x: lanePoint(lane, 20, 0).x + 100, y: lanePoint(lane, 20, 0).y, a
 const KID: Look = { ...LOOK, age: "kid", height: 1.1, outfit: "shorts" }
 
 test("knockdown: a fast car knocks a pedestrian down or kills them (one person Impact), and scores for the player", () => {
-  // The pedestrian walks away from the car down its lane line, 25 m ahead on the next edge: it hears the car too late to get away.
-  const next = straightOn(BATTISTI)
-  const side = laneSide(next, "panda")
-  const at = { ...lanePoint(laneOf(next.edge, next.forward), 5, side), angle: ON_BATTISTI.angle }
-  const walker = pedestrian(LOOK, at, { ...next, side }, { mood: "walk", until: 0, fx: 0, fy: 0 })
+  // The pedestrian walks away from the car down its lane line, 14 m ahead: it hears the car too late to get away.
+  const at = spot(14, LANE)
+  const walker = pedestrian(LOOK, at, alongBattisti(14, LANE), {
+    mood: "walk",
+    until: 0,
+    fx: 0,
+    fy: 0,
+  })
   const timeline: Timeline = [
     ...press(0, "action"),
     { frame: 2, press: ["up"] },

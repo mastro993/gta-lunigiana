@@ -215,30 +215,15 @@ export interface Levelled {
 }
 
 /**
- * The walls on grid `g` (`Walls`): the bridges' `parapets` (parapets.ts) stop vehicles, the
- * road tunnels' bore walls `bores` (bore-walls.ts) vehicles and, at their levels `onFoot`, people,
- * and the walls `under` the decks (deck-walls.ts), with those at the lifts and at the steps round
- * the decks' ends, come last but the water's edge.
+ * The grid's cells that block, and how many of each kind. In a function of its own: its indexes of the roads, the water and the
+ * banks go when it returns, before the walls' list, where the cut's memory peaks.
  */
-export const buildWalls = (
+const blockCells = (
   g: DmGrid,
   roads: ReadonlyArray<RoadF>,
   water: ReadonlyArray<WaterF>,
-  buildings: ReadonlyArray<BuildingF>,
-  barriers: ReadonlyArray<Barrier>,
   areas: ReadonlyArray<Area>,
-  parapets: Levelled,
-  bores: BoreWalls,
-  under: { readonly walk: Levelled; readonly drive: Levelled },
-  heights: {
-    /** Each building's floor, m a.s.l. (`floorsOf` in floors.ts). */
-    readonly floors: ReadonlyArray<number>
-    /** Road `road`'s level at its point nearest (x, y), m a.s.l. (`levelOn` in build-ground.ts). */
-    readonly level: (road: number, x: number, y: number) => number
-    /** The terrain's level at (x, y), m a.s.l. */
-    readonly terrain: (x: number, y: number) => number
-  },
-): Walls => {
+) => {
   // The lakes' and river polygons' cells are water too: those whose centre each fills, as the
   // land cover paints them; and the sea's, but where the ground at a cell's centre stands over its
   // level: a breakwater or a pier's deck raised in it (shore.ts) is dry land.
@@ -372,6 +357,36 @@ export const buildWalls = (
       }
     }
   }
+  return { blocked, walkCells, shoreCells, driveCells }
+}
+
+/**
+ * The walls on grid `g` (`Walls`): the bridges' `parapets` (parapets.ts) stop vehicles, the
+ * road tunnels' bore walls `bores` (bore-walls.ts) vehicles and, at their levels `onFoot`, people,
+ * and the walls `under` the decks (deck-walls.ts), with those at the lifts and at the steps round
+ * the decks' ends, come last but the water's edge.
+ */
+export const buildWalls = (
+  g: DmGrid,
+  roads: ReadonlyArray<RoadF>,
+  water: ReadonlyArray<WaterF>,
+  buildings: ReadonlyArray<BuildingF>,
+  barriers: ReadonlyArray<Barrier>,
+  areas: ReadonlyArray<Area>,
+  parapets: Levelled,
+  bores: BoreWalls,
+  under: { readonly walk: Levelled; readonly drive: Levelled },
+  heights: {
+    /** Each building's floor, m a.s.l. (`floorsOf` in floors.ts). */
+    readonly floors: ReadonlyArray<number>
+    /** Road `road`'s level at its point nearest (x, y), m a.s.l. (`levelOn` in build-ground.ts). */
+    readonly level: (road: number, x: number, y: number) => number
+    /** The terrain's level at (x, y), m a.s.l. */
+    readonly terrain: (x: number, y: number) => number
+  },
+): Walls => {
+  const { blocked, walkCells, shoreCells, driveCells } = blockCells(g, roads, water, areas)
+  collect()
   // Lists of chunks (`FloatList`): 30 million values as pushed arrays took 0.45 GB of heap, and
   // another 0.24 GB beside them while they were copied into the typed arrays the walls ship as.
   const flat = new FloatList(),

@@ -6,7 +6,7 @@ import { Group, Vector3 } from "three"
 import { pointInRing } from "../../sim/collide.ts"
 import { coarseHeightAt } from "../../sim/map/coarse.ts"
 import { boreAt, groundZ } from "../../sim/map/ground.ts"
-import { crownOf, heightOf, MAP, treesIn } from "../../sim/map/index.ts"
+import { crownOf, heightOf, MAP, type MouthEntry, treesIn } from "../../sim/map/index.ts"
 import { setTileSource, tileFromDisk } from "../../sim/map/source.ts"
 import { dropTile, isResidentAt } from "../../sim/map/tiles.ts"
 import { buildingsIn } from "../../sim/map/vectors.ts"
@@ -325,8 +325,12 @@ test("the cut's radius is 6.75 m on foot, 9 m in a car and 10.8 m above 16 m/s, 
 const groppoli = () => {
   residentAround([SR445], 300)
   const [, id] = tunnelAt(SR445)
-  const east = MAP.derived.mouths.filter((m) => m.road === id).reduce((a, b) => (b.x > a.x ? b : a))
-  const [ox, oy] = [Math.cos(east.angle), Math.sin(east.angle)]
+  const [west, east] = MAP.derived.mouths
+    .filter((m) => m.road === id)
+    .sort((a, b) => a.x - b.x) as [MouthEntry, MouthEntry]
+  // Out from mouth to mouth: the road bends a few degrees in the tunnel's first 20 m, and the rest is straight.
+  const way = Math.hypot(east.x - west.x, east.y - west.y),
+    [ox, oy] = [(east.x - west.x) / way, (east.y - west.y) / way]
   const out = (d: number) => {
     const x = east.x + ox * d,
       y = east.y + oy * d

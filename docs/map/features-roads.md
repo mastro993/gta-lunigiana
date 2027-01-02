@@ -91,6 +91,50 @@ where nobody walks or parks and no Ape drives.
   45317108 "Via SS63 Passo del Cerreto", the steps 375205230 "Via Aurelia", and Cesena's cycleways
   the streets they run beside.
 
+### Bends are curves
+
+The bends of the roads a car drives (`isDrivable`: every class but `path` and `steps`) are curves, not
+OSM's corners (`curveRoads` in `src/tools/road-curves.ts`, once the roads' widths are measured across
+OSM's own line and before anything stands on them: measured across the curve, 1,328 of Lunigiana's
+25,346 came out other widths). OSM draws a bend as straights from node to node, and each showed as
+a corner in the asphalt and the painted lines. The rounding is the rail's (`roundCorners` in
+`src/tools/round-corners.ts`, [Unmatched runs](rail-on-ctr.md#unmatched-runs)) with the roads' own
+numbers (`ROAD_ROUNDING`):
+
+- A bend, which OSM draws in several nodes, is a spline through each of them, where that keeps within
+  1.5 m of OSM's straights. So a hairpin is round, and runs where OSM has it.
+- A sharp turn stays sharp, as it is in the real street (the user's choice, 2027-01-02). A corner
+  between long straights takes an arc inside it, whose reach shrinks with the turn: it passes the
+  corner within 1.5 m up to 30°, and within 0.3 m from 60° on (`sharp`). A corner whose neighbours
+  within 15 m turn the same way by half as much between them is a bend's.
+- A long straight stays straight, as OSM's mappers saw no bend to draw a node for: a segment over 40 m
+  curves only within 20 m of a bend at either end (`lead`), unless it is a chord of one long bend (both
+  its ends turn the same way, neither over twice the other).
+- The houses give way to OSM's straights as well as to the curve (`clipBuildings`, [Collision
+  walls](walls.md)): a corner 1.26 m off the curve, no longer cut back from the straight beside it,
+  left the one road into Monzone too narrow for a truck.
+- The curve runs on over the joints where OSM splits a road into ways, and through a junction into
+  the way most nearly straight on (45° or less), so a road does not kink where its name or its
+  bridge tag changes. A roundabout is round at its joint too.
+- A bore takes no curve from the road outside it, which bends into the bore's heading at the mouth:
+  turned toward the road, three mouths had no room left for the portal they had.
+- A node another line runs through (a junction, a level crossing, a culvert) and each end of a way
+  stays where OSM has it, so a sharp corner at a junction stays sharp.
+- The curve's own vertices (`V.curve`) carry no id and lie 0.1 m from it at most, the map's grid. They
+  shape the road and nothing else: the road graph takes them in longer edges ([Road
+  graph](graph-trees-spawns.md#road-graph)), and the road's profile reads the ground every 4 m or so
+  along the curve (`resample`), not at each of them, and gives each the grade between its samples. Read
+  at each, every bump of the ground was written into the bends, and trucks, which a climb over 15.5%
+  stops, lost 130 of their 549 km of lanes. A road's `z` is written to the centimetre (`r2`) for the
+  same reason: at 0.1 m, two vertices 2 m apart stepped up to 5% off the road's own grade. At a level
+  crossing it is the rail's, to 0.1 m.
+
+The curve is smoother, not truer: against the middle of the road surfaces the surveys map, OSM's line
+and the curve lie about as far off at the bends, 1 m on average. A curve led inside OSM's nodes, by a
+quarter to the whole of each corner's sagitta, came no closer.
+
+### Rail, barriers and points
+
 - **Rail**: `railway=rail` (the Lucca–Aulla line), with bridges and tunnels, moved onto the
   CTR's tracks next ([The rail on the CTR](rail-on-ctr.md)).
 - **A line's vertices** (roads, water, rail, barriers; `lineVertices`): of two nodes in a row that

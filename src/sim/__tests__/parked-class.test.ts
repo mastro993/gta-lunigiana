@@ -8,7 +8,8 @@ import { standing } from "../population/parked.ts"
 import { assertParksByClass, byMonzone } from "./parked-class-checks.ts"
 
 /** The parked spots by Monzone. */
-const spotsByMonzone = () => byMonzone().map((index) => MAP.spawns.parked[index]!)
+const spotsByMonzone = (reach?: number) =>
+  byMonzone(reach).map((index) => MAP.spawns.parked[index]!)
 
 test("every model, or a Panda in its place, parks upright on the spots by Monzone where its lane class's level bit says it does", () => {
   const spots = spotsByMonzone()
@@ -17,8 +18,11 @@ test("every model, or a Panda in its place, parks upright on the spots by Monzon
 })
 
 test("a 500 drawn for a spot on a bank's edge where its own wheels tilt it past the limit and a Panda's do not parks as a Panda", () => {
-  const spots = spotsByMonzone()
+  const spots = spotsByMonzone(4000)
   const bank = spots.find((s) => standsLevel(s, "panda") && restOn("cinquecento", s) === undefined)
-  assert.ok(bank !== undefined, "a spot by Monzone where the 500 tilts and the Panda stands level")
+  assert.ok(
+    bank !== undefined,
+    "a spot within 4 km of Monzone where the 500 tilts and the Panda stands level",
+  )
   assert.deepEqual(standing("cinquecento", bank), ["panda", restOn("panda", bank)])
 })

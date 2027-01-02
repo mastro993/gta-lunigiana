@@ -11,6 +11,7 @@ import { listedNodes } from "../../../tools/grid-tiles.ts"
 import { clips, corridorHalf, CUT_SLACK } from "../../../tools/house-walls.ts"
 import { type JoinedMap, readWholeMap, wholeMap } from "../../../tools/map-file.ts"
 import { inRects, PARTS, regionFromArgs } from "../../../tools/region.ts"
+import { ROAD_ROUNDING } from "../../../tools/road-curves.ts"
 import { STONE_CORES } from "../../../tools/stone-cores.ts"
 import { sheet2k, SOURCES } from "../../../tools/survey-ids.ts"
 import { meets } from "../../body.ts"
@@ -62,6 +63,8 @@ const clear = (
     const z = s.level === undefined ? undefined : level?.()
     return z !== undefined && !meets(s, z)
   })
+/** A metre, less the 0.05 m that a wall's ends and a road's vertices, each to 0.1 m, may take from it. */
+const METRE = 0.95
 /** Strictly inside the built terrain's box, where the trees stand. */
 const inside = (x: number, y: number) =>
   x > MAP.bounds.minX && x < MAP.bounds.maxX && y > MAP.bounds.minY && y < MAP.bounds.maxY
@@ -687,15 +690,10 @@ test("player spawn and parked cars are inside the play area, clear of walls and 
     MAP.spawns.parked.filter((p) => hypot(p.x - police.x, p.y - police.y) < 40).length >= 2,
     "two parked spots by the Carabinieri",
   )
-  const lanes = graph.trafficEdges.map((e) => {
-    const { a, b, road } = edgeAt(e)
-    return {
-      ax: nodeAt(a).x,
-      ay: nodeAt(a).y,
-      bx: nodeAt(b).x,
-      by: nodeAt(b).y,
-      half: WHOLE.roads[road]!.w / 2,
-    }
+  // Each road traffic drives as it is drawn: the graph's edges cut its curves short.
+  const lanes = [...new Set(graph.trafficEdges.map((e) => edgeAt(e).road))].flatMap((road) => {
+    const { pts, w } = WHOLE.roads[road]!
+    return segsOf(pts).map((s) => ({ ...s, half: w / 2 }))
   })
   const lanesNear = bucketed(lanes, (l) => [l.ax, l.ay, l.bx, l.by], 10)
   // The build keeps a car's corners off every road's carriageway on its unrounded geometry; the
@@ -803,7 +801,7 @@ test("walls: none on a road; only buildings and barriers come inside w/2, and cl
       // On the road's level: a bridge's parapets over it stand on the deck's.
       const z = () => roadLevel(i, x, y)
       holds(clear("walk", x, y, Math.min(0.6, r.w / 2), z), "walk wall on")
-      if (isDrivable(r.cls)) holds(clear("drive", x, y, 1, z), "drive wall within 1 m of")
+      if (isDrivable(r.cls)) holds(clear("drive", x, y, METRE, z), "drive wall within 1 m of")
       const h = r.w / 2 - 0.05
       for (const kind of isDrivable(r.cls) ? (["walk", "drive"] as const) : (["walk"] as const))
         for (const s of wallsNear(kind, x - h, y - h, x + h, y + h)) {
@@ -815,7 +813,7 @@ test("walls: none on a road; only buildings and barriers come inside w/2, and cl
                 (kind === "drive" && pastEnd(s, r)) ||
                 (kind === "walk" &&
                   segmentDistance(s, x, y) >= 0.6 &&
-                  underEdge(s, on ?? Infinity)),
+                  underEdge(s, Math.min(on ?? Infinity, z() ?? Infinity))),
               `terrain/trunk ${kind} wall inside w/2 of`,
             )
         }
@@ -927,8 +925,9 @@ const ringGap = (a: ReadonlyArray<number>, b: ReadonlyArray<number>) => {
 /**
  * Whether the gap from (x0, y0) to (x1, y1) between two road clip pieces of one surveyed footprint
  * lies in the corridors `clipBuildings` cut out of it: every point of it, every 0.25 m, within the
- * half-width (`corridorHalf`) and the cut's slack (`CUT_SLACK`) of a road that clips (`clips`). A
- * corridor parts the pieces across its width or, a road along the footprint's edge, along its
+ * half-width (`corridorHalf`) and the cut's slack (`CUT_SLACK`) of a road that clips (`clips`), and
+ * what its curve may leave OSM's line by (`ROAD_ROUNDING.off`): the houses are cut along both, and
+ * the map holds only the curve. A corridor parts the pieces across its width or, a road along the footprint's edge, along its
  * length: a fixed 6 m, set when the widest gap on Lunigiana was 4.11 m (Via San Rocco's 2.4 m
  * corridor along a house by Viano, −284056255555745), failed the A15's toll canopy by Pontremoli
  * (−661966131222167), which its 7 m ramp 1416343424, a motor road cut whole, parts 6.98 m wide.
@@ -941,7 +940,11 @@ const acrossCorridors = (
   for (let k = 0; k <= n; k++) {
     const x = x0 + ((x1 - x0) * k) / n,
       y = y0 + ((y1 - y0) * k) / n
-    if (!roads.some((r) => r.line.some((s) => segmentDistance(s, x, y) <= r.half + CUT_SLACK)))
+    if (
+      !roads.some((r) =>
+        r.line.some((s) => segmentDistance(s, x, y) <= r.half + CUT_SLACK + ROAD_ROUNDING.off),
+      )
+    )
       return false
   }
   return true
@@ -1081,7 +1084,7 @@ test("traffic graph: one component reaching the station, Monzone Alto and the vi
     for (const { x, y } of samples([chord(e).ax, chord(e).ay, chord(e).bx, chord(e).by], 1)) {
       const road = graph.edgeRoad(e)
       assert.ok(
-        clear("drive", x, y, 1, () => roadLevel(road, x, y)),
+        clear("drive", x, y, METRE, () => roadLevel(road, x, y)),
         `traffic edge ${e} within 1 m of a drive wall at ${x.toFixed(1)},${y.toFixed(1)}`,
       )
     }

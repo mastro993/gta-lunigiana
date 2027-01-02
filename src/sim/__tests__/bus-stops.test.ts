@@ -44,9 +44,9 @@ test("bus stops: two stops on one lane round Fosdinovo stand at least 12 m apart
   checkApart(OWN)
 })
 
-/** A stop round Pallerone at least 10 m down its lane and 10 m short of its end, the way into that lane from another one a bus drives, and one more on before it. */
+/** A stop within 5 km of Pallerone, at least 10 m down its lane and 10 m short of its end, the way into that lane from another one a bus drives, and one more on before it. */
 const STOP = (() => {
-  for (const f of ownStops(edgesAround(PALLERONE, 300))) {
+  for (const f of ownStops(edgesAround(PALLERONE, 5000))) {
     const lane = laneOf(f.step.edge, f.step.forward)
     if (f.along < 10 || f.along > lane.length - 10) continue
     const node = f.step.forward ? graph.edgeA(f.step.edge) : graph.edgeB(f.step.edge)

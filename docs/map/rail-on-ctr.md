@@ -69,16 +69,16 @@ lie mostly outside it. Towards a chain end (the Galleria del Lupacino's 1,325 m 
 by Pieve San Lorenzo to the outline at x 6700, inside the bore) no survey says where the track
 bends, so OSM's line keeps its shape, moved as its last matched sample (1.6–1.7 m), its end on the
 outline: a spline there bent a 20° kink 6 m off OSM in a test with no CTR at all. But a corner of it
-that turns more than 3° (`ROUND_TURN` in `rail-smooth.ts`: about what a smooth curve's vertex turns
+that turns more than 3° (`RAIL_ROUNDING` in `rail-smooth.ts`: about what a smooth curve's vertex turns
 on the map's grid; OSM draws the Pontremolese's bends in corners of 3–6° 15–30 m apart, and up to
 11.4° in the Lucca–Aulla line's tunnel 140772193) is rounded through OSM's vertices where the curve
-bows at most 1.5 m (`ROUND_OFF`, within OSM's own accuracy) off its segments (`roundCorners`). A
-free vertex within 10 m (`ROUND_NEAR`) of a sharper corner beside it sets no heading: it slides onto
+bows at most 1.5 m (its `off`, within OSM's own accuracy) off its segments (`roundCorners` in `round-corners.ts`). A
+free vertex within 10 m (`near`) of a sharper corner beside it sets no heading: it slides onto
 the curve through the others, by at most 1.5 m, and its roads, water and stops follow it (the
 Pontremolese's bridge 842172344, 4.3 m on from an 11.4° corner at 687047721, took the whole turn in
 its 4.3 m, a bend of 107.4/108.1 m over 20 m). Where the curve through a corner's neighbours would
 bow more than 1.5 m off a segment, the corner takes an arc inside it instead, the widest up to 500 m
-(`ROUND_RADIUS`) whose middle passes the corner within 1.5 m and that uses at most half of either
+(`radius`) whose middle passes the corner within 1.5 m and that uses at most half of either
 straight, and the corner node slides onto it (`roundThrough`): the twin tunnels north of Aulla
 turned 9° at 946219202 and 3810624666 between straights of 143–257 m, bends of under 130 m over 20 m
 left at a point. Plain OSM vertices on an arc may then fall to the short-segment pruning ([No short
@@ -92,7 +92,7 @@ no survey maps) in bends of 172.6 m at (−22093, 24411) and 190.8 m at (−2211
 being 200 m (the build eases what lies under 205 m, so none lands on it). Where such a bend lies among vertices no survey guides (the CTR's and those holding an id another line placed
 stay), the stretch round it, 250 m either side or up to the nearest vertex the survey holds, is replaced by `smoothGap`'s
 spline at 215 m with a fit 100 times as stiff (`fit` 10⁻²: the plain fit spread the bend to 230 m but lay 2.9 m off OSM, this
-one 0.6 m), and left as OSM drew it where the spline would stray more than 1.5 m (`ROUND_OFF`): a 20° kink between 500 m
+one 0.6 m), and left as OSM drew it where the spline would stray more than 1.5 m (`RAIL_ROUNDING.off`): a 20° kink between 500 m
 straights stays for `roundCorners`' arc.
 
 ## Bridges keep what they span

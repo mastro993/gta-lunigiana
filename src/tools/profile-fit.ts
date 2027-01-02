@@ -2,9 +2,9 @@
 // smoothed, fitted to a grade limit through hard pins and bounds (`fitProfile`), and thinned to the
 // samples whose straight lines keep within a tolerance of it (`keepSamples`). terrain.ts writes the
 // fitted profiles into the terrain grid.
-import { arcLengths, type V } from "./geometry.ts"
+import { arcLengths, pointAt, type V } from "./geometry.ts"
 
-/** A polyline resampled every ~`step` m: positions, arc lengths and the sample index of each original vertex. */
+/** A polyline resampled every ~`step` m: positions, arc lengths and the sample index of each original vertex (a curve's own, the sample nearest it). */
 export interface Profile {
   readonly x: Array<number>
   readonly y: Array<number>
@@ -21,7 +21,9 @@ export interface Profile {
 const EXTRA_GAP = 0.5
 
 /**
- * Resamples `pts` every ~`step` m, each vertex a sample, plus a sample at each of the `extra` arc
+ * Resamples `pts` every ~`step` m, each vertex a sample but a curve's own (`V.curve`), which the samples follow: with a sample
+ * at each, a metre or two apart, the smoothing, a mean of samples, leant to the bends, and the bumps written between vertices
+ * that close took trucks off 130 km of road. Plus a sample at each of the `extra` arc
  * lengths along it (a junction overlap's end, junction-overlaps.ts), its level `zAt` there.
  */
 export const resample = (
@@ -35,14 +37,18 @@ export const resample = (
     y: Array<number> = [],
     ss: Array<number> = [],
     vertexSample: Array<number> = []
-  for (let i = 0; i < pts.length; i++) {
-    vertexSample.push(x.length)
+  for (let i = 0, next = 1; i < pts.length; i = next) {
+    vertexSample[i] = x.length
     x.push(pts[i]!.x)
     y.push(pts[i]!.y)
     ss.push(s[i]!)
     if (i + 1 === pts.length) break
-    const len = s[i + 1]! - s[i]!,
-      n = Math.floor(len / step)
+    next = i + 1
+    while (pts[next]!.curve === true) next++
+    const curved = next > i + 1,
+      len = s[next]! - s[i]!,
+      n = curved ? Math.round(len / step) : Math.floor(len / step),
+      from = x.length - 1
     // The even samples between the two vertices, and the `extra` arc lengths strictly between them,
     // each in place of the even sample within EXTRA_GAP of it.
     const even = Array.from({ length: Math.max(0, n - 1) }, (_, k) => ((k + 1) / n) * len),
@@ -57,9 +63,21 @@ export const resample = (
     }
     for (const o of [...even, ...added].sort((a, b) => a - b)) {
       const t = o / len
-      x.push(pts[i]!.x + (pts[i + 1]!.x - pts[i]!.x) * t)
-      y.push(pts[i]!.y + (pts[i + 1]!.y - pts[i]!.y) * t)
+      const at = curved
+        ? pointAt(pts, s, s[i]! + o)
+        : {
+            x: pts[i]!.x + (pts[i + 1]!.x - pts[i]!.x) * t,
+            y: pts[i]!.y + (pts[i + 1]!.y - pts[i]!.y) * t,
+          }
+      x.push(at.x)
+      y.push(at.y)
       ss.push(s[i]! + o)
+    }
+    // The next vertex's sample is the one after these.
+    for (let v = i + 1, k = from; v < next; v++) {
+      const d = (q: number) => Math.abs((ss[q] ?? s[next]!) - s[v]!)
+      while (k < x.length && d(k + 1) < d(k)) k++
+      vertexSample[v] = k
     }
   }
   return { x, y, s: ss, z: Float64Array.from(x, (xi, k) => zAt(xi, y[k]!)), vertexSample }
@@ -68,24 +86,31 @@ export const resample = (
 /** Linear interpolation from a (t = 0) to b (t = 1). */
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
+/** What a road's level is written to, m. */
+const CM = 0.01
+
 /**
  * Samples of `p` to keep between samples `from` and `to` so that straight lines between kept
  * samples stay within `tol` m of the profile: the `fixed` samples (OSM vertices) plus a
- * Douglas-Peucker pick in (s, z) between each pair of them.
+ * Douglas-Peucker pick in (s, z) between each pair of them, and each sample that keeps a maximum of
+ * `bounds` the line there would pass: within `tol` of its profile, Cesena's underpass 74378012 stood
+ * 0.15 m short of its clearance.
  */
 export const keepSamples = (
   p: Profile,
   fixed: ReadonlyArray<number>,
   tol = 0.25,
+  bounds: ReadonlyArray<Pin> = [],
 ): Array<number> => {
-  const keep = new Set(fixed)
+  const keep = new Set(fixed),
+    caps = new Map(bounds.flatMap((b) => (b.kind === "max" ? [[b.k, b.z] as const] : [])))
   const rec = (a: number, b: number) => {
     let worst = tol,
       at = -1
     for (let k = a + 1; k < b; k++) {
-      const d = Math.abs(
-        p.z[k]! - lerp(p.z[a]!, p.z[b]!, (p.s[k]! - p.s[a]!) / (p.s[b]! - p.s[a]! || 1)),
-      )
+      const line = lerp(p.z[a]!, p.z[b]!, (p.s[k]! - p.s[a]!) / (p.s[b]! - p.s[a]! || 1)),
+        over = line > Math.max(p.z[k]!, caps.get(k) ?? Infinity) + CM,
+        d = over ? Infinity : Math.abs(p.z[k]! - line)
       if (d > worst) [worst, at] = [d, k]
     }
     if (at < 0) return

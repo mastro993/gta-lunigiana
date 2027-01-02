@@ -187,13 +187,11 @@ test("a bullet passes by a child and hits the grown-up behind them", () => {
 })
 
 test("a shot animal bolts from the shooter, and dies at no health", () => {
+  // A cow of size 1 is as tall as the muzzle is high: on a street that falls by a centimetre the bullet clears its back.
+  const cow = animal({ species: "cow", coat: 0x6b4a2e, patch: 0x6b4a2e, size: 1.1 }, ahead(8))
   const game = play(
     { mouse: [{ frame: 0, press: ["secondary"] }, ...click(12)] },
-    {
-      cast: {
-        animals: [animal({ species: "cow", coat: 0x6b4a2e, patch: 0x6b4a2e, size: 1 }, ahead(8))],
-      },
-    },
+    { cast: { animals: [cow] } },
   )
   const { id } = game.world().animals[0]!
   game.run(14)

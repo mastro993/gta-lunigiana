@@ -9,13 +9,13 @@ import assert from "node:assert/strict"
 import { Ops, Random, type Vec2 } from "@typeonce/ritmo-math"
 
 import { Game, type Look, type Mood, Rng } from "./index.ts"
-import { laneOf, lanePoint, laneSide, roadOf, walkSide } from "./route.ts"
+import { lanePoint, laneSide, roadOf, walkSide } from "./route.ts"
 import { pedestrian } from "./spawning.ts"
-import { BATTISTI, LOOK, start, walkClear } from "./testing.ts"
+import { BATTISTI, BATTISTI_STRAIGHT, LOOK, start, walkClear } from "./testing.ts"
 
 // Via Cesare Battisti by the Carabinieri: ~40 m of straight street, both verges walkable.
-/** Battisti's lane, eastbound. */
-export const lane = laneOf(BATTISTI.edge, BATTISTI.forward)
+/** Battisti's straight, eastbound. */
+export const lane = BATTISTI_STRAIGHT
 /** The lane's heading, rad. */
 export const HEADING = Ops.atan2(lane.dy, lane.dx)
 /** The walkers' verge: this many metres right of the centreline. */

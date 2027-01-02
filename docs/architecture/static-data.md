@@ -221,14 +221,14 @@ walk, sorts it first:
   `MAP.railway.platforms` and the rings `MAP.derived.platforms` keeps, so it reads no tile),
   at-grade roads `ROAD_LIFT` above their profile (blended where several overlap, so a junction's
   ground stays continuous where their profiles disagree; a road at grade meeting a deck's end or a
-  road tunnel's end stops there, under the deck inside the width of any deck segment and in the bore
-  inside its walls, and keeps its rounded end beside them, as the track 173044034 does at its 78°
+  road tunnel's end stops there, each segment of it that reaches past the end, under the deck inside
+  the width of any deck segment and in the bore inside its walls, and keeps its rounded end beside them, as the track 173044034 does at its 78°
   joint with the bridge 697036175: `underCut`, so an approach's round end lifts no wheel in a bore
   to the hill's level, issue #265; where a road
   at grade goes on in line (a turn under 30°) from a narrower one, no third road at the joint, it
   reaches behind the joint no farther than the narrower one, `behind`, so a widening starts at its
   joint; in front of a tunnel's mouth or a deck's end a road at grade over the approach's last
-  segment with no junction with it is another level, and a caller keeps the surface nearer its level,
+  straight with no junction with it is another level, and a caller keeps the surface nearer its level,
   `approachUnder`; all in `src/sim/map/ground-buckets.ts`, which builds the road segments the
   model reads),
   and bridge decks

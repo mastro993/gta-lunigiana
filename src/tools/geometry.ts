@@ -17,6 +17,8 @@ export interface V {
   readonly x: number
   readonly y: number
   readonly id?: string
+  /** A vertex a road's rounded bend adds (`curveRoads`): it gives the line its shape, and the profile no sample (`resample`). */
+  readonly curve?: true
 }
 
 export const ORIGIN = REGION.origin
@@ -30,6 +32,8 @@ export const BOUNDS = REGION.bounds
 export const TERRAIN_BOX: Rect = [BOUNDS.minX, BOUNDS.minY, BOUNDS.maxX, BOUNDS.maxY]
 
 export const r1 = (v: number): number => Math.round(v * 10) / 10
+/** Rounds to a centimetre: a road's levels, whose vertices along a curve lie 2 m apart, where 0.1 m is a step of 5%. */
+export const r2 = (v: number): number => Math.round(v * 100) / 100
 export const toLocal = (lat: number, lon: number): P => [
   (lon - ORIGIN.lon) * M_PER_DEG.lon,
   (lat - ORIGIN.lat) * M_PER_DEG.lat,

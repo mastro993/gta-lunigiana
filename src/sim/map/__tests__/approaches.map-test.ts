@@ -21,8 +21,8 @@ import { osmFiles, regionFromArgs } from "../../../tools/region.ts"
 import { pointInRing, segDist2, staticGrid } from "../../collide.ts"
 import { REGIONS } from "./regions.ts"
 
-/** How far apart two levels of one node may ship, m: the profiles' 0.1 m rounding of one level. */
-const ROUNDING = 0.05
+/** How far apart two levels of one node may ship, m: a path's 0.1 m rounding of a road's level to the centimetre, and a float's. */
+const ROUNDING = 0.05 + 1e-6
 
 type Road = JoinedMap["roads"][number]
 

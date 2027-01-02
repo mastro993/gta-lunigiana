@@ -30,8 +30,8 @@ const WEATHER = { precip: 0, wind: 1.5, windAngle: 0, cloud: 0.2, anomaly: 0 } a
 /** Vinca, and Sarzana's old centre, where more chimneys smoke than the pool lets. */
 const VINCA = { x: 2253, y: -2630 },
   SARZANA = { x: -13453, y: -5452 },
-  /** In Sarzana too, where two houses that light a fire share an id. */
-  TWINS = { x: -13734, y: -5466 }
+  /** Fosdinovo's centre, where two houses that light a fire share an id. */
+  TWINS = { x: -8886, y: -3069 }
 residentAround([VINCA, SARZANA, TWINS], CHIMNEY_REACH + 64)
 
 /** Smoke that draws the middle of every range. */

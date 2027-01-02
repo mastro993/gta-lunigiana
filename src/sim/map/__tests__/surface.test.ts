@@ -91,7 +91,7 @@ test("surfaces in a road tunnel's bore: its road's out to both walls, the hill's
 test("surfaces where a way passes over a road tunnel: each its own, by the level, however low over the floor", () => {
   // Equi Terme's concrete path tunnel: 7.5 m under a stone-paved way, and 0.6 m under a dirt path by its mouth.
   for (const [x, y, height, surface] of [
-    [1968.8, 911.7, 7.5, "stone"],
+    [1969.6, 911.7, 7.5, "stone"],
     [1968.55, 963.35, 0.6, "dirt"],
   ] as const) {
     const floor = roadLevel(tunnelAt(x, y).road.index, x, y)!,

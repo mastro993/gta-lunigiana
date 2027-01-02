@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import { chainsOf, insideNodes, type Linear } from "../chains.ts"
 import type { RoadF } from "../features.ts"
-import type { V } from "../geometry.ts"
+import { arcLengths, type V } from "../geometry.ts"
 import { coreHalf, replayClaims } from "../grid-claims.ts"
 import { type Bound, makeProfiler, PATH_PASS, RAIL_PASS, ROAD_PASSES } from "../profiles.ts"
 import { HEADING_SPAN, MAX_TURN } from "../rail-graph.ts"
@@ -1591,4 +1591,40 @@ test("profile with ramps keeps a bridge's dip under a way over it: a `max` bound
   const { pts, z } = denseOf.get(piece)!
   const mid = z[pts.findIndex((p) => p.x === 60)]!
   assert.ok(mid <= 95 + 1e-6, `${mid} under the way over it`)
+})
+
+// A bend's curve (`curveRoads`) has a vertex every metre or two. With a sample at each, its profile was smoothed toward the bend,
+// and every bump between them was written: trucks, which the climb of a bump stops, lost 130 km of their 549 km of lanes.
+test("profile reads the ground no oftener round a curve, and its vertices lie on the grade between the samples it writes", () => {
+  // A bend of 30 m radius between straights, over ground with a 0.2 m washboard of 9 m along x on a 5% climb.
+  const ground = (x: number) => 100 + 0.05 * x + 0.1 * Math.sin((x * 2 * Math.PI) / 9)
+  const bend = Array.from({ length: 48 }, (_, k): V => {
+    const a = (k * Math.PI) / 94
+    return { x: 30 * Math.sin(a), y: 30 - 30 * Math.cos(a) }
+  })
+  const piece = (curve: boolean) => ({
+    pts: [
+      v(-60, 0, "a"),
+      v(0, 0, "b"),
+      ...bend.slice(1, -1).map((p): V => (curve ? { ...p, curve } : p)),
+      v(30, 30, "c"),
+      v(30, 90, "d"),
+    ],
+  })
+  const spec = { w: 4, rank: 1, grade: 0.1, half: 20 }
+  const fitted = (item: Linear) => {
+    const { profile, denseOf, zOf, claims } = makeProfiler((x) => ground(x))
+    profile([{ item, rev: false }], spec)
+    return { ...denseOf.get(item)!, zs: zOf.get(item)!, samples: claims[0]!.p.x.length }
+  }
+  const curved = fitted(piece(true)),
+    cornered = fitted(piece(false))
+  assert.ok(curved.samples < cornered.samples / 1.5, `${curved.samples} of ${cornered.samples}`)
+  // The whole curve is written, and the grade never changes at a vertex of it: no bump of the ground's.
+  assert.ok(curved.zs.every(Number.isFinite))
+  const s = arcLengths(curved.pts),
+    grade = (k: number) => (curved.z[k + 1]! - curved.z[k]!) / (s[k + 1]! - s[k]!),
+    own = curved.pts.flatMap((p, k) => (p.curve === true ? [k] : []))
+  assert.ok(own.length >= 40)
+  for (const k of own) assert.ok(Math.abs(grade(k) - grade(k - 1)) < 1e-6, `at ${s[k]} m`)
 })

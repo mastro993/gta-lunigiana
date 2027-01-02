@@ -73,19 +73,35 @@ test("profiles: class grades (1.5x relaxed at most), deck and underpass clearanc
   let dem: Dem | undefined
   const LUNIGIANA = regionFromArgs([])
   /**
-   * Whether vertices i…j of `r` (arc lengths `s`) lie in a stretch between two junctions that the fit
-   * drew straight (pins it cannot meet within the grade: the line between them), over ground the
-   * survey reads climbing steeper than `max` itself: old lanes straight up a village's hillside
-   * (Sercognano's Via Vittorio Emanuele at 29 % on the LiDAR, the lane down from Posara at 43 %).
+   * Whether vertices i…j of `r` (arc lengths `s`) lie in a stretch between two junctions that climbs
+   * steeper than `max` from one to the other (pins the fit cannot meet within the grade), over ground
+   * the survey reads climbing so itself: old lanes straight up a village's hillside (Sercognano's Via
+   * Vittorio Emanuele at 29 % on the LiDAR, the lane down from Posara at 43 %). Past a junction inside
+   * i…j, each side is asked of its own stretch.
    */
-  const steepPinned = (r: Road, s: ReadonlyArray<number>, i: number, j: number, max: number) => {
+  const steepPinned = (
+    r: Road,
+    s: ReadonlyArray<number>,
+    i: number,
+    j: number,
+    max: number,
+  ): boolean => {
+    for (let k = i + 1; k < j; k++)
+      if (shared(r.pts, k))
+        return [
+          [i, k],
+          [k, j],
+        ].every(
+          ([u, v]) =>
+            Math.abs(r.z[v!]! - r.z[u!]!) <= max * (s[v!]! - s[u!]!) ||
+            steepPinned(r, s, u!, v!, max),
+        )
     let a = i,
       b = j
     while (a > 0 && !shared(r.pts, a)) a--
     while (b + 1 < r.z.length && !shared(r.pts, b)) b++
     if (!shared(r.pts, a) || !shared(r.pts, b)) return false
-    const line = (k: number) => r.z[a]! + ((r.z[b]! - r.z[a]!) * (s[k]! - s[a]!)) / (s[b]! - s[a]!)
-    for (let k = a; k <= b; k++) if (Math.abs(r.z[k]! - line(k)) >= 0.15) return false
+    if (Math.abs(r.z[b]! - r.z[a]!) <= max * (s[b]! - s[a]!)) return false
     dem ??= loadDtm(join(import.meta.dirname, "../../../..", dtmDir(LUNIGIANA)), LUNIGIANA)
     const ground = (k: number) => dem!.at(r.pts[2 * k]!, r.pts[2 * k + 1]!)
     return Math.abs(ground(b) - ground(a)) / (s[b]! - s[a]!) > max
@@ -130,7 +146,7 @@ test("profiles: class grades (1.5x relaxed at most), deck and underpass clearanc
         // none under the sea's level (`aboveSea`): the 24 decks of the coast's plain over a canal or
         // the Magra's estuary held at 0 m (the Ponte della Colombiera 162856704 at 2.0 m, the
         // Luni plain's bridges at 0.5-2.2 m, 0.65 m the least) stand where the ground does, over the water.
-        const held = zAt(w.z, c.i, c.t) <= SEA_LEVEL
+        const held = zAt(w.z, c.i, c.t) <= SEA_LEVEL + 0.05 // the map's levels are to 0.1 m
         assert.ok(
           held ? gap > 0 : gap >= 2.4,
           `bridge ${d.id} only ${gap.toFixed(1)} m over water ${w.id}`,

@@ -10,11 +10,12 @@ import { type Look } from "../index.ts"
 import { MAP } from "../map/index.ts"
 import { carOn, PARKING, spotsWithin } from "../population/parked.ts"
 import { MONZONE, passengerAt } from "../rail/testing.ts"
-import { laneOf, lanePoint, roadOf, walkIndex, walkSide } from "../route.ts"
+import { lanePoint, roadOf, walkIndex, walkSide } from "../route.ts"
 import { animal, parkedCar, pedestrian } from "../spawning.ts"
 import { press, scripted, type Timeline } from "../testing-controls.ts"
 import {
   BATTISTI,
+  BATTISTI_STRAIGHT,
   burning,
   door,
   facing,
@@ -96,7 +97,7 @@ const BEYOND = (() => {
 
 /** The joyride's cast on Via Cesare Battisti: the cars, the walkers, the dog and the cat it meets, and a car parked `BEYOND` its reach. */
 export const joyrideCast = (() => {
-  const lane = laneOf(BATTISTI.edge, BATTISTI.forward),
+  const lane = BATTISTI_STRAIGHT,
     verge = walkSide(roadOf(BATTISTI.edge)),
     angle = Ops.atan2(-lane.dy, -lane.dx)
   const back = { ...BATTISTI, forward: !BATTISTI.forward, side: -verge }

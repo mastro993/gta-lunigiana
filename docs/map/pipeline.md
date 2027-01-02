@@ -232,7 +232,7 @@ in `FLAGS` (`programs.ts`): the first three for the resident set, each measured 
 check, and the last two for the CPU of V8's collections, a full one of which marks every live
 object, hundreds of times a cut:
 
-- `--heap-growing-percent=40`: V8 lets the JS heap grow up to fourfold past what a full collection
+- `--heap-growing-percent=30`: V8 lets the JS heap grow up to fourfold past what a full collection
   left before the next, so the stages' short-lived indexes and fields took the resident set far past
   the live heap.
 - `MallocLargeCache=0`: on macOS with 32 GB of RAM or more, libmalloc keeps about the last 64 freed

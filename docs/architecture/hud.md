@@ -76,7 +76,8 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   order, so a tie goes to the lowest road index, then its first segment; where that place is not in
   memory, which never happens under the player, it names none. It is told the player's `Footing`
   (`PlayerViewModel.z`, `roadOn`): a bridge or a tunnel `ONE_LEVEL` (2 m) or more over or under it
-  is passed over, and for a player that far off the ground at grade (on a deck, in a bore, on a
+  where its line runs nearest is passed over, even where it comes down to their level farther on, and
+  for a player that far off the ground at grade (on a deck, in a bore, on a
   train's bridge) so is a road at grade. Someone on a deck or in a bore, out to its verges or its
   bore's walls and not past its road's ends, is on that road, whatever other line lies nearer in
   plan: by the nearest line alone a car by the kerb of the A15's Galleria Albiano read "Via Serra",

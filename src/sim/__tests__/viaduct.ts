@@ -161,12 +161,18 @@ export const trafficPanda = (
   )
 }
 
+/** How much road a car coming to a bridge has before it, m: in chords of a bend two edges can be a few metres. */
+const RUN_UP = 25
+
 /**
- * A traffic Panda coming to `edge` (travelled a -> b) at `speed` m/s: at the start of the lane two edges before it, its next step
- * the edge between (on the deck 41 m short of OVER, on the road below 29 m short of BENEATH).
+ * A traffic Panda coming to `edge` (travelled a -> b) at `speed` m/s: at the start of the lane two edges before it, or as many more
+ * as leave it RUN_UP m or more of lane before `edge`, its next step the edge after its own.
  */
 export const comingTo = (edge: number, speed: number) => {
-  const [first, next] = lanesThrough(edge, 2, 0) as [number, number]
+  let back = 2
+  const before = () => lanesThrough(edge, back, 0).slice(0, -1)
+  while (before().reduce((m, e) => m + graph.edgeLength(e), 0) < RUN_UP) back++
+  const [first, next] = lanesThrough(edge, back, 0) as [number, number]
   return trafficPanda(
     lanePoint(laneOf(first, true), 0, laneSide({ edge: first, forward: true }, "panda")),
     speed,

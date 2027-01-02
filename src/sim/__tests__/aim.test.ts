@@ -83,7 +83,7 @@ const aimOn = (step: Step, along: number, ahead: number): number => {
 
 test("traffic: a driver aims as far ahead as it wants down a straight lane, and short of a bend with a wall on its inside, never nearer than NEAREST", () => {
   assert.equal(aimOn(BATTISTI, 0, 13), 13)
-  const bend = stepAt(-355, 387, 2.7),
+  const bend = stepAt(-144, -442, 1.73),
     aims = [0, 2, 4, 6, 8, 10, 12, 14].map((along) => aimOn(bend, along, 13))
   assert.ok(Math.min(...aims) < 10, `it aims ${aims.join(", ")} m ahead`)
   assert.ok(Math.min(...aims) >= NEAREST, `it aims ${aims.join(", ")} m ahead`)
@@ -97,7 +97,7 @@ for (const [name, x, y, angle, speed] of [
 ] as const)
   test(`traffic: at ${name}, a driver keeps off the corner and drives on`, () => {
     for (const model of ["panda", "van", "ape"] as const) {
-      const { hardest, gone } = drive(stepAt(x, y, angle), model, speed)
+      const { hardest, gone } = drive(wellBefore(stepAt(x, y, angle), 10), model, speed)
       assert.ok(hardest < 3, `the ${model} met a wall at ${hardest.toFixed(1)} m/s`)
       assert.ok(gone > 20, `the ${model} went ${gone.toFixed(1)} m`)
     }

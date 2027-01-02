@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import type { RoadF } from "../features.ts"
+import { segDist2, type V } from "../geometry.ts"
 import { buildGraph } from "../graph.ts"
 
 const road = (id: number, pts: ReadonlyArray<readonly [number, number, string]>): RoadF => ({
@@ -60,6 +61,7 @@ test("buildGraph's dead end on the edge stops at the vertex it would stop within
   const roads = [
     {
       ...road(1, []),
+      cls: "path" as const,
       // the last segment is 8.03 m: the trim's end lands 3 cm past vertex b
       pts: [
         { x: 0, y: 0, id: "a" },
@@ -154,4 +156,31 @@ test("buildGraph drops a spur edge by edge back to the first node with room for 
     new Set(ids.map((e) => roads[g.edges[3 * e + 2]!]!.id))
   assert.deepEqual(roadsOf(g.traffic), new Set([1, 2, 3, 4, 5, 6]))
   assert.deepEqual(roadsOf(g.walk), new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]))
+})
+
+// A bend's curve has a vertex every metre or two: an edge for each would leave a driver, who sees two edges ahead, a few metres.
+test("buildGraph takes a curve between OSM's vertices in chords within 0.5 m of it, with a node at each of OSM's", () => {
+  const arc = Array.from({ length: 31 }, (_, k): V => {
+    const a = (k * Math.PI) / 60
+    return {
+      x: 30 * Math.sin(a),
+      y: 30 - 30 * Math.cos(a),
+      ...(k % 30 === 0 || k === 2 ? { id: `n${k}` } : { curve: true }),
+    }
+  })
+  const g = buildGraph([{ ...road(1, []), pts: arc }], () => true)
+  assert.deepEqual(
+    [...g.ids.keys()].filter((id) => id.startsWith("n")),
+    ["n0", "n2", "n30"],
+  )
+  const edges = g.edges.length / 3
+  assert.ok(edges >= 4 && edges < 10, `${edges} edges`)
+  for (const v of arc) {
+    const d2 = Array.from({ length: edges }, (_, e) => {
+      const [a, b] = [g.edges[3 * e]!, g.edges[3 * e + 1]!]
+      return segDist2(v.x, v.y, g.xy[2 * a]!, g.xy[2 * a + 1]!, g.xy[2 * b]!, g.xy[2 * b + 1]!).d2
+    })
+    // And half a cell of the map's 0.1 m grid, which the nodes stand on.
+    assert.ok(Math.sqrt(Math.min(...d2)) <= 0.5 + 0.08)
+  }
 })

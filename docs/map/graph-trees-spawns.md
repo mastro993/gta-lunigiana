@@ -6,7 +6,11 @@ Modules: `graph.ts`.
 
 Nodes come from shared vertex ids (OSM's nodes, the conflation's `ctr:` and `culvert:` ones, and a
 pier's cuts at the water's edge, `pier:`); points the outline cuts get their own, and edges are
-split to at most 25 m. Where a road leaves the play area, its end is pulled back 8 m, past the exit
+split to at most 25 m. A road's own curve ([Bends are curves](features-roads.md#bends-are-curves)) has a vertex every
+metre or two, which becomes a node only where the edge between OSM's two vertices would else run
+more than 0.5 m off it (`CHORD`): a driver sees no farther than the edge after its own
+([Steering](../gameplay/traffic.md#steering)), so an edge for each of them would leave it nothing to
+aim at. Every vertex of OSM's stays a node, as the houses give way to OSM's straights too. Where a road leaves the play area, its end is pulled back 8 m, past the exit
 cap, or to the vertex it would stop within 0.15 m of (a cell's diagonal: a node there would round to
 the vertex's own, and an edge of no length would join them; Bagnone's path 542096989 stopped within
 0.15 m of its last vertex). `traffic` is the largest connected component of the `motorway` to

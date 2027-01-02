@@ -14,7 +14,7 @@ export const GRAGNOLA = { x: -1751.2, y: 3360.4 },
 /** Fivizzano's walled centre, a town: 406 residents within 140 m. */
 export const FIVIZZANO = { x: -526, y: 8474 }
 /** A lane by a lone house or two, between Equi Terme and Monzone: residents nearby, none of the walk edges around it peopled. */
-export const ISOLATED = { x: 1049, y: 1388 }
+export const ISOLATED = { x: 1000, y: 1520 }
 /** The player out of the way, in the map's empty south-west corner: Populate brings nobody near. */
 export const FAR_AWAY = { x: -2800, y: -6000, angle: 0 }
 

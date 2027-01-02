@@ -31,7 +31,8 @@ test(
       // bores' walls where the ground over their first metres is lower: 645. The terrain brought
       // under the at-grade carriageways (issue #211) lowers the hill over a bore where such a road
       // runs over it: 643. The railway's bends laid as curves move the ground over its bores: 640.
-      walls: 640,
+      // So do the roads': 636.
+      walls: 636,
       mouths: 12,
       portals: 3,
       heads: 0,

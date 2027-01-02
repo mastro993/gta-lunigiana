@@ -85,6 +85,7 @@ import {
   endNode,
   facesForward,
   isTrafficEdge,
+  type Lane,
   laneOf,
   lanePoint,
   laneSide,
@@ -571,17 +572,10 @@ const battisti = graph.trafficEdges.filter((e) => roadOf(e).name === "Via Cesare
 const inFront = edgeIndex(battisti).nearest(-412, 438)
 /**
  * Via Cesare Battisti eastbound in front of the Carabinieri: the traffic edge of that road nearest
- * (-412, 438), found by geometry so the fixtures survive map rebuilds. ~40 m of straight, clear road
- * with the next edge (`straightOn`), both verges walkable.
+ * (-412, 438), found by geometry so the fixtures survive map rebuilds. ~40 m of clear, almost straight
+ * road with the next edge (`BATTISTI_STRAIGHT`), both verges walkable.
  */
 export const BATTISTI: Step = { edge: inFront, forward: facesForward(inFront, 0) }
-const lane = laneOf(BATTISTI.edge, BATTISTI.forward)
-/** The start of the BATTISTI lane, heading along it. */
-export const ON_BATTISTI = {
-  ...lanePoint(lane, 0, laneSide(BATTISTI, "panda")),
-  angle: Ops.atan2(lane.dy, lane.dx),
-}
-
 /** The traffic edge leaving the end of `step` that carries on most nearly straight. */
 export const straightOn = (step: Step): Step => {
   const node = endNode(step.edge, step.forward),
@@ -595,6 +589,33 @@ export const straightOn = (step: Step): Step => {
     .filter((e) => e !== step.edge && isTrafficEdge(e))
     .map((e) => ({ edge: e, forward: graph.edgeA(e) === node }))
   return options.reduce((best, next) => (along(next) > along(best) ? next : best))
+}
+
+const onward = straightOn(BATTISTI)
+/**
+ * The ~40 m of the street along BATTISTI's edge and the next, taken as one straight lane: the street bows under a metre off it,
+ * so a car driven blind down it keeps to its side, and the verges beside it are walkable.
+ */
+export const BATTISTI_STRAIGHT: Lane = (() => {
+  const { x, y } = laneOf(BATTISTI.edge, BATTISTI.forward),
+    end = endNode(onward.edge, onward.forward),
+    way = { x: graph.nodeX(end) - x, y: graph.nodeY(end) - y },
+    length = Vec2.length(way),
+    dx = way.x / length,
+    dy = way.y / length
+  return { x, y, dx, dy, length, rx: dy, ry: -dx }
+})()
+/** The route of someone `at` m down BATTISTI's straight and `side` m right of it, whose walk goes on along the straight, not the bow of the street's edge there. */
+export const alongBattisti = (at: number, side: number): Step & { readonly side: number } => {
+  const step = at <= graph.edgeLength(BATTISTI.edge) ? BATTISTI : onward,
+    { x, y, rx, ry } = laneOf(step.edge, step.forward),
+    p = lanePoint(BATTISTI_STRAIGHT, at, side)
+  return { ...step, side: (p.x - x) * rx + (p.y - y) * ry }
+}
+/** The start of the BATTISTI lane, heading down its straight. */
+export const ON_BATTISTI = {
+  ...lanePoint(BATTISTI_STRAIGHT, 0, laneSide(BATTISTI, "panda")),
+  angle: Ops.atan2(BATTISTI_STRAIGHT.dy, BATTISTI_STRAIGHT.dx),
 }
 
 /** A house wall on Via Cesare Battisti, (-435.2, 453.9) -> (-424.5, 451.9), the house to its north. */

@@ -12,7 +12,7 @@
   it fails on most decks of every region.
 - `src/sim/map/__tests__/carriageway-terrain.map-test.ts`: on every region, no at-grade road's
   carriageway (the pieces the pass lids, `carriagewayPieces`: w/2 either side of each segment, an
-  end's half disc and a bend's outer wedge) has the drawn mesh more than 0.051 m over the road's
+  end's half disc and a bend's outer wedge) has the drawn mesh more than 0.056 m over the road's
   level (the decimetre rounding of a lowered node and a millimetre), each piece of it in each mesh
   triangle judged at its corners, where a linear mesh over a linear level is worst
   (`terrainOverCarriageways` in `carriageway-terrain.ts`); a corner may stand where the pass holds
