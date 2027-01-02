@@ -165,7 +165,7 @@ const hud = makeHud(document, () => reduceMotion.matches)
 const view = new PixelView(renderer)
 /** Screen metres from the view's centre to its corner at the widest zoom: what streaming must cover. */
 const reach = () => ((Math.hypot(view.view.x, view.view.y) / 2) * WIDEST_VIEW) / view.view.y
-/** Milliseconds per frame spent building chunks (at least one chunk is built when any is missing). */
+/** Milliseconds per frame spent building chunks, one step of a build past it at most. */
 const STREAM_BUDGET_MS = 4
 /** Milliseconds of chunks built between two pauses while the first view is made (the start's tasks stay short). */
 const FIRST_VIEW_SLICE_MS = 40
@@ -456,7 +456,6 @@ const draw = (
       axes = viewAxes(view.yaw)
     view.focus.addScaledVector(axes.right, across).addScaledVector(axes.up, up)
   }
-  camera.placed = true
   const zoom = (camera.zoom = viewHeightFor(player.vehicle?.speed, camera.zoom))
   camera.height +=
     Math.abs(zoom - camera.height) < 0.01
@@ -468,7 +467,9 @@ const draw = (
   actorShadows.update(view.focus, skyHost.lit())
   const broken = runtime.inspect(BreachesView)
   world.breach(broken.breaches, (broken.step + frame.alpha) * STEP.dt)
-  world.update(view.focus, view.yaw, reach(), STREAM_BUDGET_MS)
+  // Where the camera cuts to, everything the view shows is there at once: nothing of it was in view to build ahead of.
+  world.update(view.focus, view.yaw, reach(), camera.placed ? STREAM_BUDGET_MS : Infinity)
+  camera.placed = true
   blobs.update(view)
   view.render(scene)
   hud.update(player, x, y, angle, view.yaw, runtime.inspect(SkyView), dt)

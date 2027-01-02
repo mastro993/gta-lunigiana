@@ -196,7 +196,10 @@ outline's edges in its bands of y alone (`bandedSpans` in `src/sim/water/spans.t
 the build's `insideSpans` over the whole outline. A polygon a tile in memory has worked out already
 is taken from that tile (`riversHere` in `rivers.ts`): each tile it lies in holds it and its
 waterways whole, so each would work out the same, and it goes with the last tile in memory that
-holds it. It is one step's or frame's work: in Node on a 4-core cloud container, over the 133 tiles
+holds it. A chunk's build works it out in steps of 256 reaches or a water area over several frames
+(`readyWater` in `rivers.ts`, `derivedInSteps` in `src/sim/map/stepped.ts`); a lookup of the sim's or
+another's that comes first, or while it is half made, takes the whole answer at once, the same one.
+Whole, it is one step's or frame's work: in Node on a 4-core cloud container, over the 133 tiles
 with a river polygon, a tile's whole water takes 18 ms as the first tile to hold its polygons (30 ms
 the slowest) and 7.5 ms as a later one (17 ms), 2 of the 133 over 16 ms, and took 53 ms (64 ms), 90
 of them over 16 ms, with the outline walked whole for each reach (medians of 5 builds, the code

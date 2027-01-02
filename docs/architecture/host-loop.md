@@ -98,7 +98,8 @@ would miss the first steps' `Impact`, `Honk`, `Cry`, `Skid`, `Lightning`, `Explo
 5. draws the sky for the moved camera (`skyHost.draw`: light, shadows, fog, rain, bolts, night
    lights; see [The sky](render-sky.md#the-sky)), then writes the bodies that shade the lamps and the headlights
    (`actorShadows.update`, [Night lights and glow](render-sky.md#night-lights-and-glow));
-6. streams the static world around the camera focus ([Rendering](render-schedule.md));
+6. streams the static world around the camera focus ([Rendering](render-schedule.md)), or builds all
+   the view shows at once where the camera cut to it;
 7. lays the blob shadows under the actors in view while the Shadows switch is Off
    ([Lights](render-sky.md#lights));
 8. renders the pixel view, then updates the HUD with `PlayerView` and `SkyView`, in mobile

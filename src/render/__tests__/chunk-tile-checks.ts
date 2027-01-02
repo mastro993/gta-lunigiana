@@ -120,9 +120,9 @@ const shapeOf = (meshes: ReadonlyArray<Mesh> | undefined) =>
 /**
  * Builds a world round each spot that wants two tiles or more (with no tile in, then once every
  * tile it asks for is in) with each of those tiles alone, then with all but each one (of two tiles,
- * the same again), the tile source off (a read of any other tile throws): every chunk that builds is
- * the one a world with every tile in builds, so its pieces too came whole from the tiles in, and lays
- * its ground cover from them. Returns how many chunks built.
+ * the same again), the tile source off (a read of any other tile throws): every chunk that builds,
+ * a step an update, is the one a world with every tile in builds at once, so its pieces too came
+ * whole from the tiles in, and lays its ground cover from them. Returns how many chunks built.
  */
 export const buildsWithSomeTiles = (spots: ReadonlyArray<readonly [number, number]>): number => {
   // Planning the whole map's chunks takes a tenth of a second, half this check's time when each world
@@ -152,6 +152,8 @@ export const buildsWithSomeTiles = (spots: ReadonlyArray<readonly [number, numbe
         const world = newWorld()
         world.groundCover = true
         for (const key of some) world.tileProvided(key)
+        // A step an update, as a slow computer builds them; the covers then, which a budget of 0 never lays.
+        while (world.update(focus, 0, 60, 0) > 0);
         world.update(focus, 0, 60, Infinity)
         built += world.loaded.size
         for (const [key, meshes] of world.loaded)

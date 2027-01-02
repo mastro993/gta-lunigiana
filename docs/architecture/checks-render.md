@@ -207,6 +207,7 @@
   without reading a tile, a chunk built only once every tile its build reads is in and dropped
   when one goes, the same chunks vertex for vertex with the tiles handed in either order or one
   let go and handed back, and the tiles only chunks behind the near plane read not wanted;
+  `world-steps.long-test.ts`: a chunk built in steps the same as at once, and builds dropped or begun again;
   `chunk-tiles.test.ts` (and `chunk-tiles.long-test.ts`): a chunk's base holding its terrain's
   tiles and one tile owning each chunk over the four tiles round (0, 0), a view finding the chunks
   that measuring every chunk finds, in the same order, and a frame measuring at most 1,000 chunks,

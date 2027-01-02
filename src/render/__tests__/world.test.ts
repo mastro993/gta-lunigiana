@@ -108,8 +108,14 @@ test("world streaming: nearest chunk first on a tight budget, everything in the 
   world.update(focus, 0, REACH, 0)
   assert.equal(world.loaded.size, 0, "no tile handed over yet: nothing builds")
   for (const key of world.wanted()) world.tileProvided(key)
-  world.update(focus, 0, REACH, 0)
-  assert.equal(world.loaded.size, 1, "a zero budget still builds one chunk")
+  assert.equal(
+    world.update(focus, 0, REACH, 0),
+    1,
+    "a zero budget still runs a step, its chunk under way",
+  )
+  assert.equal(world.loaded.size, 0)
+  while (world.loaded.size === 0) world.update(focus, 0, REACH, 0)
+  assert.equal(world.loaded.size, 1)
   assert.ok(within(focus, 0).includes([...world.loaded.keys()][0]!), "the one under the focus")
   // Once its base is in, a chunk wants the tiles its pieces read too: handed them, a free budget builds them all.
   streamAround(world, focus, 0, REACH)

@@ -10,7 +10,8 @@
  * only its own; the railway, stations, lamps and lifts are pieces from the start. Each frame finds
  * the chunks in reach by the boxes round blocks of them (`chunksWithin` in render/chunk-tiles), so
  * its cost does not grow with the map. A chunk builds once every tile its build reads is in, which
- * it knows once the tiles its pieces come from are (render/chunk-tiles).
+ * it knows once the tiles its pieces come from are (render/chunk-tiles). A build stops between two of
+ * its steps when the frame's time is up and goes on in the next, its chunk joining the scene whole.
  * Dynamic actors are not here (see render/index.ts).
  *
  * @module render/world
@@ -26,7 +27,9 @@ import {
 } from "three"
 
 import type { Made } from "../sim/breaches.ts"
+import { finished } from "../sim/map/format/sections.ts"
 import { tileLamps, tileVectors } from "../sim/map/tiles.ts"
+import { readyWater } from "../sim/water/rivers.ts"
 import { chunksWithin, takePlan } from "./chunk-tiles.ts"
 import { CHUNKS, chunkOf, exactBox, plan, radiiFor, screenDistance } from "./chunks.ts"
 import { FelledTrees } from "./felled.ts"
@@ -46,7 +49,7 @@ import { glowMaterial } from "./sky/glow.ts"
 import { terrainChunk } from "./terrain.ts"
 import { followThroats } from "./throats.ts"
 import { thrownSink } from "./thrown.ts"
-import { bucketTileTrees, chunkTrees, treeMeshes } from "./trees.ts"
+import { bucketTileTrees, chunkTrees, treeSteps } from "./trees.ts"
 import { poolWater } from "./water.ts"
 
 /**
@@ -80,6 +83,12 @@ interface Drawn {
   readonly needs: ReadonlyArray<number>
 }
 
+/** A chunk's build under way: its steps, which give its meshes, in no scene yet and on no GPU. */
+interface Building {
+  readonly key: number
+  readonly steps: Generator<void, Array<Mesh>>
+}
+
 /**
  * The streamed static world under `parent`; `update` it every frame with the camera focus. The
  * host hands it each map tile it takes into memory (`tileProvided`, after `provideTile`) and tells
@@ -89,6 +98,8 @@ interface Drawn {
 export class World {
   /** The meshes of every built chunk, by key. */
   readonly loaded = new Map<number, ReadonlyArray<Mesh>>()
+  /** The build that waits for the next `update`, if one does. */
+  private building: Building | undefined
   /** The ground cover of every built chunk that has laid it, by key: none while the switch is off. */
   private readonly covered = new Map<number, ReadonlyArray<Mesh>>()
   private readonly felled = new FelledTrees(this.loaded)
@@ -145,12 +156,16 @@ export class World {
    * Streams around `focus` (three space) for a view turned `yaw` rad (see `PixelView.yaw`). `reach`
    * is how far from its centre the view shows, in screen metres (see `radiiFor`). Drops chunks
    * beyond the unload radius, then builds the missing ones within the load radius whose tiles are
-   * all in, nearest first, until `budgetMs` is spent (always at least one), then, while the ground
-   * cover is on and time is left, lays that of the built chunks that have none, nearest first;
-   * gives how many chunks it built and covers it laid. The terrain is clipped by the throats in
+   * all in, nearest first, until `budgetMs` is spent (always at least one step of one: a build the time
+   * runs out on goes on in the next update, before any other, and is dropped once its chunk is no longer
+   * to build), then, while the ground cover is on and time is left, lays that of the built chunks that
+   * have none, nearest first; gives how many chunks it built and covers it laid, and one more while a
+   * build is under way: 0 once nothing is left to do. The terrain is clipped by the throats in
    * sight nearest `focus` (render/throats).
    */
   update(focus: Vector3, yaw: number, reach: number, budgetMs: number): number {
+    const start = performance.now(),
+      spent = () => performance.now() - start >= budgetMs
     const { keys, base } = this.tiles
     followThroats(focus.x, -focus.z, reach)
     if (yaw !== this.yaw) {
@@ -183,20 +198,25 @@ export class World {
     }
     const { build, drop } = plan(distances, this.loaded, radii)
     for (const key of drop) this.drop(key)
-    const start = performance.now()
     let built = 0
+    const begun = this.building?.key
+    if (begun !== undefined && !build.includes(begun)) this.building = undefined
+    else if (begun !== undefined) build.sort((a, b) => Number(b === begun) - Number(a === begun))
     for (const key of build) {
-      const meshes = this.build(key)
-      this.parent.add(...meshes)
-      this.loaded.set(key, meshes)
+      const { steps } = (this.building ??= { key, steps: this.build(key) })
+      let step = steps.next()
+      while (step.done !== true && !spent()) step = steps.next()
+      if (step.done !== true) return built + 1
+      this.building = undefined
+      this.show(key, step.value)
       built++
-      if (performance.now() - start >= budgetMs) break
+      if (spent()) break
     }
     if (!this.cover || this.covered.size === this.loaded.size) return built
     const bare = [...this.loaded.keys()].filter((key) => !this.covered.has(key))
     bare.sort((a, b) => distances.get(a)! - distances.get(b)!)
     for (const key of bare) {
-      if (performance.now() - start >= budgetMs) break
+      if (spent()) break
       const meshes = chunkCover(
         key,
         this.tiles.terrain[key]!.map((t) => tileVectors(keys[t]!)),
@@ -211,15 +231,16 @@ export class World {
   /**
    * The gaps vehicles and blasts left in the fences and hedges, and the trees the blasts felled, as the sim has them (`Breaches`),
    * at sim time `now` (s): the built chunks where a gap was made or mended since the last call are built again at once and swapped,
-   * so a car never drives through a fence still standing; the felled trees fall on where they stand in theirs.
+   * so a car never drives through a fence still standing, and a build under way there starts again; the felled trees fall on where
+   * they stand in theirs.
    */
   breach(breaches: ReadonlyArray<Made>, now: number): void {
     for (const key of this.pieces.setBreaches(breaches)) {
+      if (this.building?.key === key) this.building = undefined
       if (!this.loaded.has(key)) continue
-      const meshes = this.build(key)
+      const meshes = finished(this.build(key))
       this.drop(key)
-      this.parent.add(...meshes)
-      this.loaded.set(key, meshes)
+      this.show(key, meshes)
     }
     this.felled.update(breaches, now)
   }
@@ -265,13 +286,16 @@ export class World {
   }
 
   /**
-   * Tile `key` is about to leave memory (`dropTile`): drops every built chunk that read it, its pieces and its trees, and
-   * forgets what the chunks it is the base of draw.
+   * Tile `key` is about to leave memory (`dropTile`): drops every chunk built or being built that read it, its pieces and its trees,
+   * and forgets what the chunks it is the base of draw.
    */
   tileDropped(key: string): void {
     const t = this.tileIndex(key)
     if (this.trees[t] === undefined) return
-    for (const chunk of this.readers[t]!) if (this.loaded.has(chunk)) this.drop(chunk)
+    for (const chunk of this.readers[t]!) {
+      if (this.building?.key === chunk) this.building = undefined
+      if (this.loaded.has(chunk)) this.drop(chunk)
+    }
     for (const chunk of this.tiles.bases[t]!) {
       for (const n of this.drawn[chunk]?.needs ?? []) this.readers[n]!.delete(chunk)
       this.drawn[chunk] = undefined
@@ -281,11 +305,12 @@ export class World {
   }
 
   /**
-   * The WebGL context is lost, and every buffer with it: drops every built chunk and its ground cover, whose arrays left
-   * the heap once uploaded (`staticMesh`, `coverMesh` in render/ground-cover), so each builds and lays again (`update`)
+   * The WebGL context is lost, and every buffer with it: drops the build under way, every built chunk and its ground cover, whose arrays
+   * left the heap once uploaded (`staticMesh`, `coverMesh` in render/ground-cover), so each builds and lays again (`update`)
    * for the restored context to upload.
    */
   contextLost(): void {
+    this.building = undefined
     for (const key of this.loaded.keys()) this.drop(key)
   }
 
@@ -296,6 +321,12 @@ export class World {
     const t = this.tiles.index.get(key)
     if (t === undefined) throw new Error(`map tile ${key} is not on this map`)
     return t
+  }
+
+  /** Chunk `key` is built: its `meshes` join the scene. */
+  private show(key: number, meshes: ReadonlyArray<Mesh>): void {
+    this.parent.add(...meshes)
+    this.loaded.set(key, meshes)
   }
 
   /** Removes chunk `key`'s ground cover from the scene and frees it. */
@@ -319,22 +350,33 @@ export class World {
     this.loaded.delete(key)
   }
 
-  private build(key: number): Array<Mesh> {
+  /**
+   * Chunk `key`'s meshes, worked out in steps that read its tiles, its pieces and the breaches as they stand: where one
+   * changes, whoever holds the steps drops them. Nothing is on the GPU until the meshes are drawn, so there is nothing to free.
+   */
+  private *build(key: number): Generator<void, Array<Mesh>> {
     const sink = emptySink(),
       elsewhere = thrownSink()
     const at = (x: number, y: number): Sink => (chunkOf(x, y) === key ? sink : elsewhere)
     const { entries, needs } = this.drawn[key]!
-    for (let n = 0; n < entries.length; n += 3)
+    for (const t of needs) yield* readyWater(this.tiles.keys[t]!)
+    for (let n = 0; n < entries.length; n += 3) {
       this.pieces.piece(entries[n]!).draw(at, entries[n + 1]!, entries[n + 2]!)
+      yield
+    }
     poolWater(key, sink.water)
-    const meshes = [staticMesh(terrainChunk(key), terrainMaterial, false)]
+    yield
+    const meshes: Array<Mesh> = [staticMesh(terrainChunk(key), terrainMaterial, false)]
+    yield
     if (!sink.solid.empty) meshes.push(staticMesh(sink.solid.geometry(), solidMaterial, true))
     if (!sink.buried.empty) meshes.push(staticMesh(sink.buried.geometry(), solidMaterial, false))
     if (!sink.decal.empty) meshes.push(staticMesh(sink.decal.geometry(), decalMaterial, false))
     if (!sink.water.empty) meshes.push(staticMesh(sink.water.geometry(), waterMaterial, false))
     // Unlit: it neither casts nor receives (an unlit program has no use for the shadow map).
     if (!sink.glow.empty) meshes.push(staticMesh(sink.glow.geometry(), glowMaterial, false, false))
+    yield
     const trees = chunkTrees(needs.map((t) => [this.tiles.keys[t]!, this.trees[t]?.get(key)]))
-    return trees === undefined ? meshes : [...meshes, ...treeMeshes(trees, treeMaterial)]
+    if (trees !== undefined) meshes.push(...(yield* treeSteps(trees, treeMaterial)))
+    return meshes
   }
 }
