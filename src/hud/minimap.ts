@@ -28,15 +28,19 @@ import { blips, paintBlip, placeBlips } from "./blips.ts"
 const BASE = 0.45
 /** Canvas pixels per CSS px at that size, each way: sharp on a high-density screen, and smooth edges on any other. */
 const SHARP = 2
-/** Metres from the minimap's top to its bottom. */
+/** Metres from the minimap's top to its bottom on foot. */
 const SPAN = 300
-/** Metres from its left to its right: 16:9, a game radar's shape, so it shows more of the road to either side. */
+/** Metres from its left to its right on foot: 16:9, a game radar's shape, so it shows more of the road to either side. */
 const SPAN_ACROSS = (SPAN * 16) / 9
+/** The map's scale while driving, of its scale on foot: 400 m top to bottom, as the view itself widens in a car (33.75 m to 45), to see the road further ahead. */
+const DRIVING_ZOOM = 0.75
+/** How fast the zoom eases to the player's mode, 1/s: as the view's own, 95 % of the way in 1 s. */
+const ZOOM_RATE = 3
 /** CSS px each tile's canvas reaches past its square on every side: under a turned blit, neighbours overlap instead of leaving a seam. */
 const OVERLAP = 1
 /** A tile canvas's side, CSS px: 900 for the 2 km square plus the overlaps (1804 canvas px, 13 MB of pixels). */
 const SIDE = TILE * BASE + 2 * OVERLAP
-/** How far the minimap shows from the player, m: the corner of its rectangle, which a turn brings onto either axis. */
+/** How far the minimap shows from the player on foot, m: the corner of its rectangle, which a turn brings onto either axis. Driving, over `DRIVING_ZOOM`: 408 m, inside `PAINT`. */
 const VIEW = Math.hypot(SPAN_ACROSS, SPAN) / 2
 /**
  * Tiles within PAINT of the player (m, along either axis) get painted, nearest first, once in
@@ -230,11 +234,13 @@ const ARROW = 14
 const BLIP_R = 6
 /** Half the room kept clear of blips round the player's arrow, CSS px. */
 const ARROW_ROOM = 8
+/** The room kept clear of blips in the minimap's top corners, CSS px: the weather stands in the left one and the time in the right, with no panel (hud.css, `#hud-sky`). */
+const CORNER_ROOM = { weather: 62, time: 56, down: 26 } as const
 
 /**
  * Draws on `g`, its origin at the middle of the minimap's `W` × `H` CSS px, the blips within its
- * reach of (x, y), turned as its map by `rotation` but each upright, where they crowd
- * neither each other nor the player's arrow, the most important kinds first (`placeBlips`).
+ * reach of (x, y) at `zoom`, turned as its map by `rotation` but each upright, where they crowd
+ * neither each other, the player's arrow nor the weather and the time, the most important kinds first (`placeBlips`).
  */
 const paintBlips = (
   g: CanvasRenderingContext2D,
@@ -243,13 +249,16 @@ const paintBlips = (
   x: number,
   y: number,
   rotation: number,
+  zoom: number,
 ) => {
+  const reach = VIEW / zoom,
+    scale = BASE * zoom
   const c = Math.cos(rotation),
     s = Math.sin(rotation)
   const near = blips().flatMap((b) => {
-    if (Math.abs(b.x - x) > VIEW || Math.abs(b.y - y) > VIEW) return []
-    const u = (b.x - x) * BASE,
-      v = (y - b.y) * BASE,
+    if (Math.abs(b.x - x) > reach || Math.abs(b.y - y) > reach) return []
+    const u = (b.x - x) * scale,
+      v = (y - b.y) * scale,
       bx = u * c - v * s,
       by = u * s + v * c
     return Math.abs(bx) < W / 2 + BLIP_R && Math.abs(by) < H / 2 + BLIP_R
@@ -257,7 +266,10 @@ const paintBlips = (
       : []
   })
   const arrow = { x0: -ARROW_ROOM, x1: ARROW_ROOM, y0: -ARROW_ROOM, y1: ARROW_ROOM }
-  for (const i of placeBlips(near, BLIP_R, [arrow]))
+  const top = { y0: -H / 2, y1: CORNER_ROOM.down - H / 2 }
+  const weather = { ...top, x0: -W / 2, x1: CORNER_ROOM.weather - W / 2 },
+    time = { ...top, x0: W / 2 - CORNER_ROOM.time, x1: W / 2 }
+  for (const i of placeBlips(near, BLIP_R, [arrow, weather, time]))
     paintBlip(g, near[i]!.kind, near[i]!.x, near[i]!.y, BLIP_R)
 }
 
@@ -275,11 +287,26 @@ export const makeMinimap = (document: Document) => {
   const ctx = canvas.getContext("2d")
   /** The painted tiles' canvases, by key. */
   const painted = new Map<string, HTMLCanvasElement>()
+  /** The map's scale now, of its scale on foot, easing to the mode's; none before the first draw. */
+  let zoom: number | undefined
   return {
     canvas,
-    /** Draws the map around (x, y), turned with the view's `yaw`, with the player arrow pointing along `angle` (radians CCW from east), and the blips in view upright over it. */
-    draw: (x: number, y: number, angle: number, yaw: number): void => {
+    /**
+     * Draws the map around (x, y), turned with the view's `yaw`, with the player arrow pointing along
+     * `angle` (radians CCW from east), and the blips in view upright over it. `dt` s after the last
+     * draw it has eased on toward the zoom for `driving` or not (`Infinity`: it is there at once).
+     */
+    draw: (
+      x: number,
+      y: number,
+      angle: number,
+      yaw: number,
+      driving: boolean,
+      dt: number,
+    ): void => {
       if (ctx === null) return
+      const goal = driving ? DRIVING_ZOOM : 1
+      zoom = zoom === undefined ? goal : goal + (zoom - goal) * Math.exp(-ZOOM_RATE * dt)
       // Before a new tile is painted, so a jump never holds more than the four.
       const keep = new Set(tilesNear(x, y, EVICT).map((tile) => tile.key))
       for (const [key, tile] of painted)
@@ -301,7 +328,8 @@ export const makeMinimap = (document: Document) => {
       ctx.fillRect(-w / 2, -h / 2, w, h)
       const rotation = minimapRotation(yaw)
       ctx.rotate(rotation)
-      for (const tile of tilesNear(x, y, VIEW)) {
+      ctx.scale(zoom, zoom)
+      for (const tile of tilesNear(x, y, VIEW / zoom)) {
         const image = painted.get(tile.key)
         if (image !== undefined)
           ctx.drawImage(
@@ -313,7 +341,7 @@ export const makeMinimap = (document: Document) => {
           )
       }
       centre()
-      paintBlips(ctx, w, h, x, y, rotation)
+      paintBlips(ctx, w, h, x, y, rotation, zoom)
       ctx.rotate(rotation - angle)
       paintArrow(ctx, ARROW)
     },

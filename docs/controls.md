@@ -89,10 +89,10 @@ full screen and locks it to landscape. On foot a stick walks; in a vehicle, butt
 ## The HUD
 
 The HUD shows the street (a footpath or a pedestrian lane too, by its name) and district you're
-in, the time in Rome with the weather and the temperature where you stand (for example
-“Pioggia · 9 °C”, with the English “rain” in small type), the action the key or the gamepad button
-would take (it names the device used last), a speedometer while driving, a minimap, and “Sei morto”
-when you are killed. On screens 600 px wide or narrower the clock moves to the top-right corner.
+in, the action the key or the gamepad button would take (it names the device used last), a
+speedometer while driving, a minimap, and “Sei morto” when you are killed. The minimap zooms out a
+little while you drive, and its top-left corner shows the weather where you stand (sun, moon,
+cloud, rain or snow) and the temperature, its top-right one the time in Rome.
 
 M, or a click on the minimap, opens the full map: the whole area north-up, with the towns
 named, and the villages, hamlets and main peaks as you zoom in, the roads through tunnels dashed (on

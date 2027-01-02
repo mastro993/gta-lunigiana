@@ -37,7 +37,8 @@ streaming tests](checks-sim.md):
   opacity) the 3 × 3 tiles round it would draw on it, in order (`tile-paint.ts`), and a tile
   painted only once it is in memory, nearest first, the minimap never asking for one, a
   jump letting the far tiles go before it paints a near one, and the
-  minimap 16:9, 480 × 270 canvas px; `blips.test.ts`: each point of interest's blip, the most
+  minimap 16:9, 480 × 270 canvas px, 300 m tall on foot and easing out to 400 m driving and
+  back; `blips.test.ts`: each point of interest's blip, the most
   important kinds first, a blip over a name or an earlier blip left out, each kind's own look, and
   Lunigiana holding a blip of every kind;
   `src/hud/__tests__/location.test.ts`: the road named in a tunnel under a road, beside another
@@ -95,8 +96,8 @@ streaming tests](checks-sim.md):
   `src/hud/__tests__/debug-trains.test.ts`: the Trains area's texts (lines and their ends named
   by their stations, or by compass points where a line calls at one station alone, waits, trains,
   crossings).
-- `src/hud/__tests__/clock.test.ts`: the clock's text and the weather's, its Italian word and the
-  sim's English one;
+- `src/hud/__tests__/clock.test.ts`: the clock's text, and the weather's icon (the sun by day, the
+  moon by night), Italian word and temperature;
   `src/hud/__tests__/sky.test.ts`: the sky store (clamped as the sim clamps, what it sent shown
   until the game steps, Auto heading for and settling on the day's plan, the title card's hold);
   `src/hud/__tests__/debug-sky.test.ts`: the menu's rates and readouts, the odds and seed texts,

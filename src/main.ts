@@ -160,7 +160,7 @@ const stream = makeTileStream({
 })
 await step(document, "Waking the valley", 0.92)
 // Before the pixel-ratio listener below, which repaints the maps.
-const hud = makeHud(document)
+const hud = makeHud(document, () => reduceMotion.matches)
 
 const view = new PixelView(renderer)
 /** Screen metres from the view's centre to its corner at the widest zoom: what streaming must cover. */
@@ -471,7 +471,7 @@ const draw = (
   world.update(view.focus, view.yaw, reach(), STREAM_BUDGET_MS)
   blobs.update(view)
   view.render(scene)
-  hud.update(player, x, y, angle, view.yaw, runtime.inspect(SkyView))
+  hud.update(player, x, y, angle, view.yaw, runtime.inspect(SkyView), dt)
   touch?.draw(player)
   guns.draw(player, { x, y }, effects.gunfire.struck())
 }
