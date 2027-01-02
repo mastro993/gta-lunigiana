@@ -1,13 +1,14 @@
 /**
- * The player's controls: the actions the game knows, what the keyboard, the gamepad and the touch
- * screen bind to them, and the merge of the three into the one snapshot the simulation reads each
- * step (`PlayerInput` in schema.ts), so gameplay, tests and replays never ask which device it came
- * from. Walking is one vector, `move`, any direction and any length up to 1; a vehicle takes
- * pedals and steering, which `driveOf` reads.
+ * The player's controls: the actions the game knows, what the keyboard with the mouse, the gamepad
+ * and the touch screen bind to them, and the merge of the three into the one snapshot the
+ * simulation reads each step (`PlayerInput` in schema.ts), so gameplay, tests and replays never ask
+ * which device it came from. Walking is one vector, `move`, any direction and any length up to 1; a
+ * vehicle takes pedals and steering, which `driveOf` reads; a gun takes what `gunOf` reads and the
+ * `Aim`, which the host works out, as only it knows the camera.
  *
  * @module controls
  */
-import { Controls, Gamepad, Keyboard, Touch } from "@typeonce/ritmo-browser"
+import { Controls, Gamepad, Keyboard, Pointer, Touch } from "@typeonce/ritmo-browser"
 
 const DECLARED = Controls.actions({
   buttons: [
@@ -23,6 +24,12 @@ const DECLARED = Controls.actions({
     "guard",
     "grab",
     "insult",
+    "fire",
+    "raise",
+    "reload",
+    "firstGun",
+    "handsFree",
+    "lastGun",
     "turnLeft",
     "turnRight",
     // Only the audio host hears it: no gameplay effect.
@@ -30,7 +37,7 @@ const DECLARED = Controls.actions({
     // And this one only in a train's cab.
     "lowHorn",
   ],
-  vectors: ["move"],
+  vectors: ["move", "aim"],
 })
 
 /** Every button action, in the order declared. */
@@ -58,19 +65,27 @@ export const keyBindings = {
   guard: [Keyboard.code("KeyL")],
   grab: [Keyboard.code("KeyG")],
   insult: [Keyboard.code("KeyI")],
+  reload: [Keyboard.code("KeyR")],
+  firstGun: [Keyboard.code("Digit1")],
+  handsFree: [Keyboard.code("Digit0")],
   turnLeft: [Keyboard.code("KeyQ")],
   turnRight: [Keyboard.code("KeyE")],
   horn: [Keyboard.code("KeyH")],
   lowHorn: [Keyboard.code("KeyN")],
 } as const
 
+/** The mouse's buttons, which go with the keys: with a gun in hand it points, and these fire and raise it. */
+export const mouseBindings = { fire: ["primary"], raise: ["secondary"] } as const
+
 /**
  * The gamepad's buttons, by their place on the pad (`south` is A on an Xbox pad). The pedals and the
  * steering are not among them: `driveOf` reads how far the triggers and the stick go. Select and
- * Start are the menus' (`src/hud/gamepad.ts`).
+ * Start are the menus' (`src/hud/gamepad.ts`). The triggers fire and raise a gun in hand, and punch
+ * and guard without one (`meleeOf`).
  */
 export const padBindings = {
   move: Gamepad.vector({ stick: "left" }),
+  aim: Gamepad.vector({ stick: "right" }),
   sprint: ["south"],
   handbrake: ["south"],
   action: ["north"],
@@ -79,40 +94,100 @@ export const padBindings = {
   guard: ["leftTrigger"],
   grab: ["east"],
   insult: ["dpadUp"],
+  fire: ["rightTrigger"],
+  raise: ["leftTrigger"],
+  reload: ["west"],
+  lastGun: ["leftBumper"],
   turnLeft: ["dpadLeft"],
   turnRight: ["dpadRight"],
   horn: ["leftStick"],
   lowHorn: ["rightStick"],
 } as const
 
-/** The touch screen's controls: a stick that walks and a button for every action. */
-export const touchNames = { buttons: ACTIONS, sticks: ["move"] } as const
+/** What no touch button does: the stick that aims raises the gun, and fires it at its edge (`gunOf`), and a tap on the gun draws it or puts it away. */
+const NOT_TOUCHED = ["fire", "raise", "firstGun", "handsFree"] as const
+type NotTouched = (typeof NOT_TOUCHED)[number]
+/** An action with a touch button. */
+export type TouchAction = Exclude<Action, NotTouched>
+/** Every action with a touch button, in the order declared. */
+export const TOUCH_ACTIONS = ACTIONS.filter(
+  (action): action is TouchAction => !(NOT_TOUCHED as ReadonlyArray<Action>).includes(action),
+)
+/** The touch screen's controls: a stick that walks, one that aims, and a button for every other action. */
+export const touchNames = { buttons: TOUCH_ACTIONS, sticks: ["move", "aim"] } as const
 
-/** Merges the devices into the one source `PlayerInput` takes; a device left out is never touched. */
-export const mergeControls = ({
+/**
+ * Where the player points, m east (x) and north (y) of them on the ground at their own level: `by` the
+ * pointer, the point under it, or `by` a stick, the way it leans and as far as it is pushed (0, 0 at
+ * rest); `yaw` is the view's. The host works it out (`aimOf` below), the sim finds what stands there.
+ */
+export interface Aim {
+  readonly by: "pointer" | "stick"
+  readonly x: number
+  readonly y: number
+  readonly yaw: number
+}
+/** Nobody points anywhere. */
+const NO_AIM: Aim = { by: "stick", x: 0, y: 0, yaw: 0 }
+
+const devicesOf = ({
   keyboard = Keyboard.scripted(keyBindings, []),
+  mouse = Pointer.scripted(mouseBindings, []),
   gamepad = Gamepad.scripted(padBindings, []),
   touch = Touch.scripted(touchNames, []),
 }: {
   readonly keyboard?: Keyboard.Actions<typeof keyBindings>
+  readonly mouse?: Pointer.Actions<typeof mouseBindings>
   readonly gamepad?: Gamepad.Actions<typeof padBindings>
-  readonly touch?: Touch.Actions<Action, "move">
-} = {}) =>
+  readonly touch?: Touch.Actions<TouchAction, "move" | "aim">
+}) =>
   DECLARED.merge({
-    keyboard,
-    gamepad: DECLARED.lacking(gamepad, ["gas", "brake", "steerLeft", "steerRight"]),
-    touch,
+    keys: DECLARED.lacking(DECLARED.group({ keyboard, mouse }), ["lastGun", "aim"]),
+    gamepad: DECLARED.lacking(gamepad, [
+      "gas",
+      "brake",
+      "steerLeft",
+      "steerRight",
+      "firstGun",
+      "handsFree",
+    ]),
+    touch: DECLARED.lacking(touch, NOT_TOUCHED),
   })
+/** One step's controls as the devices give them, before the host says where they point. */
+export type DeviceControls = ReturnType<ReturnType<typeof devicesOf>["snapshot"]>
+/** One step's controls, every device's merged, and where they point. */
+export type PlayerControls = DeviceControls & { readonly aim: Aim }
 
-/** One step's controls, every device's merged. */
-export type PlayerControls = ReturnType<ReturnType<typeof mergeControls>["snapshot"]>
+/**
+ * Merges the devices into the one source `PlayerInput` takes; a device left out is never touched.
+ * `aimOf` turns a step's pointer or stick into the `Aim`; left out, nobody points anywhere.
+ */
+export const mergeControls = ({
+  aimOf = () => NO_AIM,
+  ...devices
+}: Parameters<typeof devicesOf>[0] & {
+  readonly aimOf?: (controls: DeviceControls) => Aim
+} = {}) => {
+  const merged = devicesOf(devices)
+  return {
+    ...merged,
+    snapshot: (): PlayerControls => {
+      const controls = merged.snapshot()
+      return { ...controls, aim: aimOf(controls) }
+    },
+  }
+}
 
 /** Nothing held and no device used yet: the input before the first step. */
-export const idleControls: PlayerControls = DECLARED.idle({
-  keyboard: Keyboard.idle(keyBindings),
-  gamepad: Gamepad.idle(padBindings),
-  touch: Touch.idle(touchNames),
-})
+export const idleControls: PlayerControls = {
+  ...DECLARED.idle({
+    keyboard: Keyboard.idle(keyBindings),
+    mouse: Pointer.idle(mouseBindings),
+    gamepad: Gamepad.idle(padBindings),
+    touch: Touch.idle(touchNames),
+  }),
+  aim: NO_AIM,
+}
 
 /** A trigger pulled less than this is at rest: a worn one never quite reads 0. */
 export const TRIGGER_REST = 0.1
@@ -136,4 +211,31 @@ export const driveOf = ({
     throttle: axis("brake", "gas") || pull(rightTrigger) - pull(leftTrigger),
     steer: axis("steerRight", "steerLeft") || 0 - vectors.move.x,
   }
+}
+
+/** How far the touch stick that aims is pushed to fire, 0…1: its edge. */
+const FIRES_AT = 0.95
+
+/**
+ * What the controls ask of the gun in hand: to hold it `raised`, a `pulled` trigger (pressed this step),
+ * a trigger `held` at the edge of the touch stick, which goes on firing a gun of one shot a press, and a
+ * `reload`.
+ */
+export const gunOf = ({ actions, devices }: PlayerControls) => {
+  const { x, y } = devices.touch.vectors.aim
+  return {
+    raised: actions.raise.held || x !== 0 || y !== 0,
+    pulled: actions.fire.pressed,
+    held: Math.sqrt(x * x + y * y) >= FIRES_AT,
+    reload: actions.reload.pressed,
+  }
+}
+
+/**
+ * The player's blows: strikes pressed this step and the guard held. With a gun in hand (`armed`) the
+ * gamepad's buttons for them are the gun's, so only the keys give them, and the gun is put away first.
+ */
+export const meleeOf = ({ actions, devices }: PlayerControls, armed: boolean) => {
+  const { punch, heavyPunch, guard } = armed ? devices.keyboard.actions : actions
+  return { punch: punch.pressed, heavyPunch: heavyPunch.pressed, guard: guard.held }
 }

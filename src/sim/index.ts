@@ -44,6 +44,7 @@ import { Explode, Respawn } from "./systems/explosions.ts"
 import { PlayerFoot } from "./systems/foot.ts"
 import { FindFooting } from "./systems/footing.ts"
 import { Startle } from "./systems/fright.ts"
+import { HandleGuns, Shoot } from "./systems/guns.ts"
 import { InsultNearby } from "./systems/insults.ts"
 import { Melee } from "./systems/melee.ts"
 import { Mend } from "./systems/mend.ts"
@@ -68,6 +69,7 @@ export { TrainView, type TrainViewModel } from "./rail/view.ts"
 export {
   BreachesView,
   HandlingView,
+  type GunViewModel,
   PlayerView,
   type PlayerViewModel,
   SkyView,
@@ -223,6 +225,10 @@ export const update = Game.Schedule(
   Game.Schedule.applyDeferred(),
   Melee,
   Game.Schedule.applyDeferred(),
+  // After this step's blows, which put the gun away and open its spread; before the walk, which faces the crosshair.
+  HandleGuns,
+  Game.Schedule.applyDeferred(),
+  Shoot,
   PlayerFoot,
   PlayerDrive,
   // Before traffic, which obeys the arms; the AI trains read them too.
@@ -279,14 +285,17 @@ export const DEFAULT_START = 1792648800
 const WEATHER_SEED = 0x9e3779b9
 /** Mixed into the seed for the railway's stream (`RailRng`), as `WEATHER_SEED` is for the weather's: trains never change what `Rng` draws. */
 const RAIL_SEED = 0x7f4a7c15
+/** Mixed into the seed for the guns' stream (`GunRng`), as the two above: a shot never changes what the others draw. */
+const GUN_SEED = 0x94d049bb
 
 /**
  * A new game from `seed`, starting at `start` (Unix UTC seconds, a whole number: the host's today at 08:00 in Rome;
- * `DEFAULT_START` when omitted). The host passes every service: PlayerInput plus its own (render registries, clocks).
+ * `DEFAULT_START` when omitted), with guns when `gunplay` says so. The host passes every service: PlayerInput plus its own (render registries, clocks).
  */
 export const makeRuntime = <const Services extends RuntimeServices>(options: {
   readonly seed: number
   readonly start?: number
+  readonly gunplay?: boolean
   readonly services: Services
   readonly debug?: { readonly hostClock: HostClock.HostClock }
 }) => {
@@ -299,6 +308,8 @@ export const makeRuntime = <const Services extends RuntimeServices>(options: {
       Rng: Random.seed(options.seed),
       WeatherRng: weatherSeed,
       RailRng: Random.seed(options.seed ^ RAIL_SEED),
+      GunRng: Random.seed(options.seed ^ GUN_SEED),
+      Gunplay: options.gunplay ?? false,
       Parking: { seed: Random.seed(options.seed), wrecked: [] },
       Breaches: [],
       Wildfire: { burning: [], burnt: [] },

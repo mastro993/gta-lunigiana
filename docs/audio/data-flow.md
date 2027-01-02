@@ -24,11 +24,13 @@ Input (horn, lowHorn) ─────────────┴─► audio sch
 
 ### Simulation events
 
-1. **Simulation events** (`src/sim/schema.ts`). Nine events carry moments the hosts read (a tenth,
-   `DoorsOpen`, only the sim reads: the passengers stepping off a train, [gameplay.md](../gameplay/trains-passengers.md#getting-off));
-   only `Impact`, `Honk` and `Whistle` of the nine leave a trace in the world's state: the damage an
-   impact does (`CrashDamage`, [gameplay.md](../gameplay/damage.md#damage)), and the moods both set in
-   the people and animals around (`Perceive`, `Startle`, `Animals`, [gameplay.md](../gameplay/people.md#reactions)):
+1. **Simulation events** (`src/sim/schema.ts`). Nine events carry moments the audio reads (two more
+   it does not: `DoorsOpen`, which only the sim reads, for the passengers stepping off a train,
+   [gameplay.md](../gameplay/trains-passengers.md#getting-off), and `Shot`, which only the render
+   does); only `Impact`, `Honk` and `Whistle` of the nine leave a trace in the world's state: the
+   damage an impact does (`CrashDamage`, [gameplay.md](../gameplay/damage.md#damage)), and the moods
+   both set in the people and animals around (`Perceive`, `Startle`, `Animals`,
+   [gameplay.md](../gameplay/people.md#reactions)):
    - `Impact` (`hit`, `x`, `y`, `speed`, `mass`, `car`, `other?`, `face?`, `fatal?`, `broke?`): a vehicle
      hit something this step, with the mass behind it in tonnes (the vehicle's, or the reduced
      mass of two).

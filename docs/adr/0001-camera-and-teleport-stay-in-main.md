@@ -15,3 +15,5 @@ after a jump under it), was in the ground lookup, and its check reads `PlayerVie
 camera-rig test would not have reached. Revisit when a bug lands in the cut, the easing or the
 zoom, when a second camera mode arrives, or once a module resolving each body's level makes the
 camera's eased elevation redundant.
+
+Aiming's slide joined it: [ADR 0020](0020-aiming-slides-the-view.md).

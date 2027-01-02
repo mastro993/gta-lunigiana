@@ -57,7 +57,7 @@ let picked = { x: Number.NaN, y: Number.NaN, reach: 0, count: 0 }
 const REPICK = 8
 /** How far past its face a throat can run, m, as far as terrain it clips can lie. */
 const INTO = THICK + THROAT.longest
-/** The ground's depth over its height on the screen: seen from 30° up (render/pipeline's `ELEVATION`), 1 / sin 30°. */
+/** The ground's depth over its height on the screen: seen from 30° up (`ELEVATION` in sim/view), 1 / sin 30°. */
 const FORESHORTEN = 2
 
 /**

@@ -9,7 +9,8 @@
  */
 import { type DirectionalLight, Matrix4, Object3D, type Vector2, Vector3 } from "three"
 
-import { DISTANCE, ELEVATION, FAR, VIEW_HEIGHTS } from "./pipeline.ts"
+import { ELEVATION } from "../sim/view.ts"
+import { DISTANCE, FAR, VIEW_HEIGHTS } from "./pipeline.ts"
 
 const lightBasis = new Matrix4(),
   origin = new Vector3(),

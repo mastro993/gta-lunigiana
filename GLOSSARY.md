@@ -782,6 +782,24 @@ _Code_: `Passenger` in `src/sim/schema.ts`, `rail/passengers.ts` · _Avoid_: com
 A station's walking way off its platform: from a train's doors along the platform to a way point, then straight on to the verge of a walk edge, clear of walls, tracks and drops, or into a stairhead. A station without one gets no passengers.
 _Code_: `exitsOf` and `Exit` in `src/sim/rail/platforms.ts` · _Avoid_: entrance, access
 
+## Guns and the Carabinieri
+
+**Gun**:
+Anything the player or an officer fires, one row of `GUNS` with its own damage, rate, magazine and spread. Its name is invented; the real one is only its reference.
+_Code_: `GUNS` in `src/sim/guns.ts` · _Avoid_: weapon, firearm
+
+**Gun class**:
+Pistol, revolver, SMG, shotgun, assault rifle, tactical rifle, sniper rifle, LMG or launcher: what guns that handle alike share, with their stock of ammunition and a range they keep near.
+_Code_: `GUN_CLASSES` · _Avoid_: type, category, lane class (a vehicle's)
+
+**Spread**:
+How far to either side a gun's bullet can go now, as an angle; it opens with firing, moving, being hit, a fast swing and low health. The **ring** round the crosshair draws it.
+_Avoid_: accuracy, precision, recoil, bloom (the render's glow)
+
+**Range**:
+How far a gun's bullet goes and its crosshair reaches: each gun's own, near its class's.
+_Avoid_: reach (a strike's; the map's read reach and step reach)
+
 ## Performance
 
 **Start-up budget**:

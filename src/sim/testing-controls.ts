@@ -1,12 +1,21 @@
 /**
- * The test kit's controls: keys, a gamepad and a touch screen played from timelines, and keys a test
- * plays as it goes, each a source for `start`'s `input` (testing.ts).
+ * The test kit's controls: keys, a mouse, a gamepad and a touch screen played from timelines, and keys a
+ * test plays as it goes, each a source for `start`'s `input` (testing.ts).
  *
  * @module testing-controls
  */
-import { Gamepad, Keyboard, Touch } from "@typeonce/ritmo-browser"
+import { Gamepad, Keyboard, Pointer, Touch } from "@typeonce/ritmo-browser"
 
-import { type Action, keyBindings, mergeControls, padBindings, touchNames } from "./controls.ts"
+import {
+  type Aim,
+  type DeviceControls,
+  keyBindings,
+  mergeControls,
+  mouseBindings,
+  padBindings,
+  type TouchAction,
+  touchNames,
+} from "./controls.ts"
 
 /** Scripted keys, frame by frame. */
 export type Timeline = ReadonlyArray<{
@@ -24,19 +33,21 @@ const ARROWS = {
 } as const
 type Arrow = keyof typeof ARROWS
 /** A key a test presses: an arrow, or any other key by the action it is for. */
-export type Key = Arrow | Exclude<Action, (typeof ARROWS)[Arrow][1]>
+export type Key = Arrow | Exclude<keyof typeof keyBindings, "move" | (typeof ARROWS)[Arrow][1]>
 
 const isArrow = (key: Key): key is Arrow => key in ARROWS
 /** What `keys` press. */
 const pressedBy = (keys: ReadonlyArray<Key> = []) =>
   keys.flatMap((key) => (isArrow(key) ? [...ARROWS[key]] : [key]))
 
-/** The controls played by timelines: the keys', and a gamepad's and a touch screen's when given. */
+/** The controls played by timelines: the keys', and a mouse's, a gamepad's and a touch screen's when given, with where they point. */
 export const scripted = (
   keys: Timeline = [],
   others: {
+    readonly mouse?: Pointer.Timeline
     readonly gamepad?: Gamepad.Timeline
-    readonly touch?: Touch.Timeline<Action, "move">
+    readonly touch?: Touch.Timeline<TouchAction, "move" | "aim">
+    readonly aimOf?: (controls: DeviceControls) => Aim
   } = {},
 ) =>
   mergeControls({
@@ -48,8 +59,10 @@ export const scripted = (
         release: pressedBy(release),
       })),
     ),
+    mouse: Pointer.scripted(mouseBindings, others.mouse ?? []),
     gamepad: Gamepad.scripted(padBindings, others.gamepad ?? []),
     touch: Touch.scripted(touchNames, others.touch ?? []),
+    ...(others.aimOf === undefined ? {} : { aimOf: others.aimOf }),
   })
 
 /** Controls a test plays as it goes (`start`'s `input`): keys held until let go, and taps that press a key and let it go within one step. */

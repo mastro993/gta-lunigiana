@@ -68,7 +68,7 @@ const Footings = Game.Inspector(
 // Regression: the footing was found before anything moved, so the hosts read each one where its body stood a step before, and
 // every reader that needed it where the body is found it again its own way.
 test("footing: after every step of the joyride each person's and animal's footing is settled where its body now is, the player's under the car they drive, and the view stands on it", () => {
-  const game = start([], joyrideCast, { input: joyride() })
+  const game = start([], joyrideCast, { input: joyride(), gunplay: true })
   game.runtime.send(SetClock, { rate: 600 })
   let driven = 0
   game.run(1620, (frame) => {

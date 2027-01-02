@@ -4,16 +4,22 @@ import { test } from "node:test"
 
 import { Touch } from "@typeonce/ritmo-browser"
 
-import { type Action, ACTIONS, mergeControls, type PlayerControls } from "../../sim/controls.ts"
+import {
+  ACTIONS,
+  mergeControls,
+  type PlayerControls,
+  TOUCH_ACTIONS,
+  type TouchAction,
+} from "../../sim/controls.ts"
 import type { PlayerViewModel } from "../../sim/index.ts"
 import { makeTouchControls, unturn } from "../touch.ts"
 
 const held = ({ actions }: PlayerControls) => ACTIONS.filter((action) => actions[action].held)
 
 /** The zones of the buttons in `at`; every other is hidden. */
-const zones = (at: Partial<Record<Action, Touch.ButtonZone>>) =>
-  Object.fromEntries(ACTIONS.map((action) => [action, at[action] ?? null])) as Record<
-    Action,
+const zones = (at: Partial<Record<TouchAction, Touch.ButtonZone>>) =>
+  Object.fromEntries(TOUCH_ACTIONS.map((action) => [action, at[action] ?? null])) as Record<
+    TouchAction,
     Touch.ButtonZone | null
   >
 
@@ -52,6 +58,7 @@ test("a control the mode hides under a thumb that stays down lets go", () => {
         mode === "foot"
           ? { region: { left: 0, top: 0, width: width / 2, height }, radius: 56 }
           : null,
+      aim: null,
     },
     buttons: zones(
       mode === "driving" ? { steerLeft: { center: { x: 60, y: 340 }, radius: 40 } } : {},
@@ -98,7 +105,7 @@ const hiddenBy = (where: "train" | "elsewhere"): ReadonlyArray<string> => {
         return under === scope && name !== undefined ? [name] : []
       }),
   )
-  return ACTIONS.filter((key) => {
+  return TOUCH_ACTIONS.filter((key) => {
     const tag = new RegExp(`<[^>]*id="hud-touch-${key}"[^>]*>`).exec(html)?.[0] ?? ""
     const classes = /class="([^"]*)"/.exec(tag)?.[1] ?? ""
     return classes.split(" ").some((name) => hides.has(name))
@@ -114,7 +121,7 @@ test("in a train ◀ ▶ hide, Gas, Brake, Hand brake and Horn stay, only there 
   const gas = { center: { x: 740, y: 340 }, radius: 40 },
     steerLeft = { center: { x: 60, y: 340 }, radius: 40 }
   const touch = Touch.actions(canvas.target, canvas.blur, () => ({
-    sticks: { move: null },
+    sticks: { move: null, aim: null },
     buttons: zones(train ? { gas } : { gas, steerLeft }),
   }))
   const controls = mergeControls({ touch })
@@ -143,10 +150,9 @@ const touchPage = () => {
     firstElementChild: { style: { transform: "" } },
   })
   const nodes = new Map(
-    ["hud-touch", "hud-stick", ...ACTIONS.map((key) => `hud-touch-${key}`)].map((id) => [
-      id,
-      node(),
-    ]),
+    ["hud-touch", "hud-stick", "hud-aim", ...TOUCH_ACTIONS.map((key) => `hud-touch-${key}`)].map(
+      (id) => [id, node()],
+    ),
   )
   const window = { addEventListener: () => {}, removeEventListener: () => {} }
   const document = { getElementById: (id: string) => nodes.get(id) ?? null, defaultView: window }
@@ -159,6 +165,7 @@ const touchPage = () => {
     controls: makeTouchControls(
       document as unknown as Document,
       canvas as unknown as HTMLCanvasElement,
+      () => false,
     ),
     root: nodes.get("hud-touch")!,
   }
@@ -188,11 +195,57 @@ test("drawn in a train, the touch controls are marked as a train's, so hud.css h
   assert.deepEqual([root.dataset.mode, root.dataset.vehicle], ["foot", ""])
 })
 
+test("with a gun drawn the stick that aims takes the place of the blows' buttons, and its own two show on foot with one", () => {
+  const { controls, root } = touchPage()
+  const view = (drawn: boolean | undefined): PlayerViewModel => ({
+    prev: { x: 0, y: 0, angle: 0 },
+    pose: { x: 0, y: 0, angle: 0 },
+    velocity: { x: 0, y: 0 },
+    mode: "foot",
+    vehicle: undefined,
+    z: 0,
+    nearby: undefined,
+    nearbyPerson: undefined,
+    dragging: false,
+    turns: 0,
+    ...(drawn === undefined
+      ? {}
+      : { gun: { name: "Basco 92", rounds: 15, stock: 30, drawn, reloading: false } }),
+  })
+  const marks = [true, false, undefined].map((drawn) => {
+    controls.draw(view(drawn))
+    return root.dataset.gun
+  })
+  assert.deepEqual(marks, ["drawn", "away", ""])
+  // What hud.css does with the mark: the selectors that hide a control.
+  const hides = new Set(
+    [...css.replaceAll(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter(([, , body]) => /display:\s*none/.test(body!))
+      .flatMap(([, selectors]) => selectors!.split(",").map((selector) => selector.trim())),
+  )
+  for (const selector of [
+    '#hud-touch[data-gun="drawn"] .melee',
+    '#hud-touch:not([data-gun="drawn"]) .with-gun',
+    '#hud-touch:not([data-mode="foot"]) .with-gun',
+    '#hud-touch:not([data-mode="foot"]) .armed',
+  ])
+    assert.ok(hides.has(selector), selector)
+  for (const key of ["punch", "heavyPunch", "guard"])
+    assert.match(html, new RegExp(`class="pad melee" id="hud-touch-${key}"`))
+  assert.match(html, /class="with-gun" id="hud-aim"/)
+})
+
 // Only mobile mode looks the controls up, so a desktop start-up never notices a missing one.
 test("index.html draws the stick and every button the touch screen presses", () => {
-  for (const id of ["hud-touch", "hud-stick", ...ACTIONS.map((key) => `hud-touch-${key}`)])
+  for (const id of [
+    "hud-touch",
+    "hud-stick",
+    "hud-aim",
+    ...TOUCH_ACTIONS.map((key) => `hud-touch-${key}`),
+  ])
     assert.match(html, new RegExp(`id="${id}"`))
   assert.match(html, /id="hud-stick"><div class="knob">/)
+  assert.match(html, /id="hud-aim"><div class="knob">/)
 })
 
 test("a touch on a page turned upright lands where it is drawn, whatever the turn's origin", () => {

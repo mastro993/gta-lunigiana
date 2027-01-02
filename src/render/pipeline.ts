@@ -35,7 +35,7 @@ import {
 } from "three"
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js"
 
-import { screenAxes } from "../sim/view.ts"
+import { ELEVATION, screenAxes } from "../sim/view.ts"
 import {
   BLOOM_GLSL,
   bloomReach,
@@ -58,8 +58,6 @@ import { DETAIL_UNIFORMS } from "./sky/detail.ts"
 import { LIMIT_GLSL, makePost, POST_GLSL } from "./sky/post.ts"
 import { makeSplashes, SPLASHES_GLSL } from "./splashes.ts"
 
-/** 30° elevation: world ground axes project to exact 2:1 pixel lines. */
-export const ELEVATION = Math.PI / 6
 /** Metres from the focus to the camera along the view axis. */
 export const DISTANCE = 500
 const NEAR = 1

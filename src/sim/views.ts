@@ -1,11 +1,14 @@
 import { Clock } from "@typeonce/ritmo"
-import type { Vec2 } from "@typeonce/ritmo-math"
+import { Ops, type Vec2 } from "@typeonce/ritmo-math"
 
 import { forwardSpeed } from "./body.ts"
+import { GUNS } from "./guns.ts"
 import { combatBlocksGrab, GRAB_REACH, INSULT_REACH, personInReach } from "./interactions.ts"
 import { boardingAt } from "./rail/boarding.ts"
 import { TRAINS } from "./rail/models.ts"
 import {
+  Aiming,
+  type AimingValue,
   CarInput,
   BodyDrag,
   Chassis,
@@ -19,6 +22,8 @@ import {
   FULL_HEALTH,
   Game,
   GameClock,
+  Guns,
+  type GunsValue,
   Handling,
   Input,
   Motion,
@@ -41,9 +46,32 @@ import {
   Breaches,
 } from "./schema.ts"
 import { type RomeTime, romeTime } from "./sky/calendar.ts"
+import { spreadOf } from "./spread.ts"
 import { WASTED } from "./systems/explosions.ts"
 import { VEHICLES, type VehicleModel } from "./vehicles.ts"
 import { FLOW, specificDischarge } from "./water/flow.ts"
+
+/** The player's gun as the host shows it: its name, its rounds in the magazine and beside it, and whether it is `drawn`. */
+export interface GunViewModel {
+  readonly name: string
+  readonly rounds: number
+  readonly stock: number
+  readonly drawn: boolean
+  readonly reloading: boolean
+  /**
+   * Where it points, while it can be used: the crosshair's place on the `ground` (m a.s.l.), whether that is as far as the gun
+   * reaches (`far`), the spread's radius there, m, whether the player `holds` the gun up, and whether a `person` stands in it.
+   */
+  readonly aim?: {
+    readonly x: number
+    readonly y: number
+    readonly ground: number
+    readonly far: boolean
+    readonly radius: number
+    readonly holds: boolean
+    readonly person: boolean
+  }
+}
 
 /** Plain view data for the camera and HUD. */
 export interface PlayerViewModel {
@@ -83,12 +111,42 @@ export interface PlayerViewModel {
   readonly nearbyPerson:
     | { readonly grab: boolean; readonly down: boolean; readonly dead: boolean }
     | undefined
+  /** The player's gun, in a game that has guns. */
+  readonly gun?: GunViewModel
   /** The player is physically dragging one NPC. */
   readonly dragging: boolean
   /** Net quarter turns of the view to the left of its home seat (the `View` resource). */
   readonly turns: number
   /** The controls the player used last were a gamepad's: the HUD names its buttons, not the keys. */
   readonly gamepad?: true
+}
+
+/** The ring is the spread's width where the crosshair is, m, a bullet going at most that far to either side of it. */
+const gunView = (
+  { gun, rounds, stock, drawn }: GunsValue,
+  aiming: AimingValue | undefined,
+  me: PoseValue,
+  speed: number,
+  health: number,
+): GunViewModel => {
+  const spec = GUNS[gun],
+    shown = { name: spec.name, rounds, stock, drawn, reloading: (aiming?.reload ?? 0) > 0 }
+  if (aiming === undefined) return shown
+  const { x, y, ground, holds, person, raised, heat } = aiming,
+    away = Ops.hypot(x - me.x, y - me.y),
+    spread = spreadOf(gun, { raised, heat, speed, health })
+  return {
+    ...shown,
+    aim: {
+      x,
+      y,
+      ground,
+      far: away > spec.range - 0.1,
+      radius: Ops.tan((spread * Math.PI) / 180) * away,
+      holds,
+      person,
+    },
+  }
 }
 
 /** The one projection the host reads for the camera and HUD. */
@@ -108,6 +166,8 @@ export const PlayerView = Game.Inspector(
           fighter: Game.Query.optional(Fighter),
           footing: Game.Query.read(Footing),
           drag: Game.Query.optional(BodyDrag),
+          guns: Game.Query.optional(Guns),
+          aiming: Game.Query.optional(Aiming),
         },
         with: [Player],
       }),
@@ -243,6 +303,8 @@ export const PlayerView = Game.Inspector(
             resources.breaches.get(),
           )
     const interactionPerson = grabbable ?? person
+    const guns = data.guns.value(),
+      aiming = data.aiming.value()
     return {
       prev: data.prev.get(),
       pose,
@@ -287,6 +349,9 @@ export const PlayerView = Game.Inspector(
               dead: interactionPerson.data.dead.present,
             },
       dragging: data.drag.present,
+      ...(guns === undefined
+        ? {}
+        : { gun: gunView(guns, aiming, pose, Ops.hypot(motion.vx, motion.vy), health) }),
       turns: resources.view.get().turns,
       ...(resources.input.get().lastUsed === "gamepad" ? { gamepad: true } : {}),
     }

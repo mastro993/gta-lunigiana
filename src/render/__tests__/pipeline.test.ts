@@ -11,17 +11,10 @@ import {
   type WebGLRenderer,
 } from "three"
 
-import { LOOK_AHEAD, QUARTER, screenAxes, VIEW_REACH } from "../../sim/view.ts"
+import { ELEVATION, LOOK_AHEAD, QUARTER, screenAxes, VIEW_REACH } from "../../sim/view.ts"
 import { bloomReach, makeBloom } from "../bloom.ts"
 import { depthReach } from "../depth-effects.ts"
-import {
-  ELEVATION,
-  PixelView,
-  VIEW_HEIGHTS,
-  viewAxes,
-  viewHeightFor,
-  WIDEST_VIEW,
-} from "../pipeline.ts"
+import { PixelView, VIEW_HEIGHTS, viewAxes, viewHeightFor, WIDEST_VIEW } from "../pipeline.ts"
 
 test("at every quarter turn the camera's screen axes are the sim's on the ground, and ground axes project as exact 2:1 pixel lines", () => {
   for (const turns of [0, 1, 2, 3, -1, 6]) {

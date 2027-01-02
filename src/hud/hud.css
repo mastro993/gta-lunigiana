@@ -170,6 +170,90 @@ body {
   font-size: 12px;
 }
 
+/* The gun carried, above the speedometer; once it is put away it stays 3 s, then fades. */
+#hud-gun {
+  position: absolute;
+  right: 16px;
+  bottom: 112px;
+  text-align: right;
+}
+#hud-gun.away {
+  opacity: 0;
+  transition: opacity 0.6s 3s;
+}
+#hud-gun-name {
+  font-size: 12px;
+}
+#hud-gun .load {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+}
+#hud-gun-rounds {
+  font-size: 28px;
+  color: var(--accent);
+}
+#hud-gun.empty #hud-gun-rounds {
+  color: var(--alarm);
+}
+#hud-gun small {
+  margin-left: 6px;
+  font-size: 14px;
+}
+.silhouette {
+  width: 44px;
+  fill: var(--ink);
+  filter: drop-shadow(2px 2px 0 var(--shadow));
+}
+#hud-gun .silhouette {
+  margin-left: 12px;
+}
+
+/* The crosshair (crosshair.ts): its box is the point aimed at, each part centred on it. White with a dark edge,
+   so it shows by night and on snow. */
+#hud-crosshair {
+  position: absolute;
+  top: 0;
+  left: 0;
+  --aim: #fff;
+}
+#hud-crosshair.person {
+  --aim: #ff3b30;
+}
+#hud-crosshair > * {
+  position: absolute;
+  box-sizing: border-box;
+  translate: -50% -50%;
+}
+#hud-crosshair .ring {
+  border: 1.5px solid var(--aim);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px var(--shadow),
+    inset 0 0 0 1px var(--shadow);
+}
+#hud-crosshair .dot {
+  width: 5px;
+  height: 5px;
+  border: 1px solid var(--shadow);
+  border-radius: 50%;
+  background: var(--aim);
+}
+/* A hit: four short strokes across the dot. */
+#hud-crosshair .cross {
+  display: none;
+  width: 22px;
+  height: 22px;
+  rotate: 45deg;
+  background:
+    linear-gradient(var(--aim) 0 0) center / 2px 100% no-repeat,
+    linear-gradient(var(--aim) 0 0) center / 100% 2px no-repeat;
+  filter: drop-shadow(0 0 1px var(--shadow));
+}
+#hud-crosshair.hit .cross {
+  display: block;
+}
+
 /* A click or tap on the minimap opens the full map, and one on the map closes it (hud.ts). */
 #hud-minimap {
   position: absolute;
@@ -547,6 +631,11 @@ html.gamepad #settings :focus,
   }
 }
 
+/* What only a game with guns needs said (html.guns, set by gunplay.ts). */
+html:not(.guns) .for-guns {
+  display: none !important;
+}
+
 /* Mobile mode (html.touch, set in index.html): controls on the screen, a smaller HUD, landscape only. */
 /* !important: the mode outranks each element's own display (#title .keys is a grid). */
 html:not(.touch) .for-touch,
@@ -656,6 +745,18 @@ html.touch #settings h2 {
 html.touch #settings .preset p {
   font-size: 10px;
 }
+/* The gun's name over its two buttons, its rounds and its silhouette, which say the rest. */
+html.touch #hud-gun {
+  top: 64px;
+  right: 120px;
+  bottom: auto;
+}
+html.touch #hud-gun-name {
+  font-size: 9px;
+}
+html.touch #hud-gun .load {
+  display: none;
+}
 /* Top right: opens the settings, which pause the game as Esc does. */
 #hud-pause {
   position: absolute;
@@ -687,6 +788,7 @@ html.touch .map-title {
 }
 
 /* The touch controls (touch.ts). On foot, a finger on the left half brings the stick under it;
+   with a gun in hand (data-gun, set by touch.ts) another on the right half aims it, in the place of the blows' buttons;
    driving, ◀ ▶ take its place and Gas and Brake the action button's and Run's, the action button
    moving up, and ↺ ↻ go: the view follows the car. The buttons show only in the mode they work in,
    the action button only when there is something to do. A train has no steering: there ◀ ▶ hide
@@ -698,6 +800,11 @@ html.touch .map-title {
 }
 #hud-touch[data-mode="driving"] .on-foot,
 #hud-touch:not([data-mode="foot"]) .melee,
+#hud-touch[data-gun="drawn"] .melee,
+#hud-touch:not([data-mode="foot"]) .armed,
+#hud-touch:not([data-gun="drawn"], [data-gun="away"]) .armed,
+#hud-touch:not([data-mode="foot"]) .with-gun,
+#hud-touch:not([data-gun="drawn"]) .with-gun,
 #hud-touch[data-mode="driving"] .turn,
 #hud-touch:not([data-mode="driving"]) .driving,
 #hud-touch[data-vehicle="train"] .steer,
@@ -713,10 +820,9 @@ html.touch .map-title {
 #hud-touch[data-mode="dead"] .on-foot {
   display: none;
 }
-#hud-stick {
+#hud-stick,
+#hud-aim {
   position: absolute;
-  left: 28px;
-  bottom: 28px;
   box-sizing: border-box;
   width: 112px;
   height: 112px;
@@ -725,10 +831,20 @@ html.touch .map-title {
   background: rgb(23 22 26 / 0.35);
   opacity: 0.5;
 }
-#hud-stick.held {
+#hud-stick {
+  left: 28px;
+  bottom: 28px;
+}
+#hud-aim {
+  right: 28px;
+  bottom: 112px;
+}
+#hud-stick.held,
+#hud-aim.held {
   opacity: 1;
 }
-#hud-stick .knob {
+#hud-stick .knob,
+#hud-aim .knob {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -815,6 +931,51 @@ html.touch .map-title {
   }
   #hud-touch-insult {
     right: 188px;
+  }
+}
+/* Left of the stick that aims, which takes the blows' corner. */
+#hud-touch[data-gun="drawn"] #hud-touch-grab {
+  right: 160px;
+}
+#hud-touch[data-gun="drawn"] #hud-touch-insult {
+  right: 228px;
+}
+/* Left of the turn buttons, under the pause button's row: the gun's rounds, tapped to reload, and its silhouette, tapped to put it away or draw it. */
+#hud-touch-reload,
+#hud-touch-lastGun {
+  top: 80px;
+  width: 44px;
+  height: 44px;
+}
+#hud-touch-lastGun {
+  right: 120px;
+}
+#hud-touch-lastGun .silhouette {
+  width: 28px;
+}
+#hud-touch[data-gun="away"] #hud-touch-lastGun {
+  opacity: 0.6;
+}
+#hud-touch-reload {
+  right: 172px;
+}
+/* A short screen has no room for the stick under the turn buttons: it stands beside them and the gun's. */
+@media (max-height: 351px) and (orientation: landscape),
+  (max-width: 351px) and (orientation: portrait) {
+  #hud-aim {
+    bottom: 84px;
+  }
+  /* And the upper row, which reaches up to the gun's buttons, left of them. */
+  #hud-touch:is([data-gun="drawn"], [data-gun="away"]) #hud-touch-grab {
+    right: 228px;
+  }
+  #hud-touch:is([data-gun="drawn"], [data-gun="away"]) #hud-touch-insult {
+    right: 296px;
+  }
+  #hud-touch[data-gun="drawn"] #hud-touch-action {
+    bottom: 12px;
+    width: 60px;
+    height: 60px;
   }
 }
 .pad.steer {

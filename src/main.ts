@@ -11,9 +11,10 @@
  * the loop rests until something changes (`idle`). A frame that throws, or a loop failure, stops the
  * loop for good and puts the title card back with the error and a reload (`startGuardedLoop`,
  * `crashed`). The build runs in steps the title card names; the card says "Press any key" once the
- * first frame is drawn, and the game clock stands still until it goes. The keyboard, the gamepad and,
+ * first frame is drawn, and the game clock stands still until it goes. The keyboard with the mouse, the gamepad and,
  * in mobile mode (index.html), the touch controls are merged into one input; the gamepad also works
- * the card, the map and the settings.
+ * the card, the map and the settings. Guns are in dev builds only (`GUNPLAY`): there the mouse, the
+ * pointer's or the stick's `Aim`, the crosshair, the corner and the view's slide toward the aim come in too.
  *
  * @module main
  */
@@ -32,6 +33,7 @@ import { handedOver } from "./handover.ts"
 import { makeCombatCaptions } from "./hud/combat-captions.ts"
 import { makePadMenus, menuBindings, padHost, padInPlay } from "./hud/gamepad.ts"
 import { makeGraphicsStore } from "./hud/graphics.ts"
+import { makeGunplay } from "./hud/gunplay.ts"
 import { makeHandlingStore } from "./hud/handling.ts"
 import { makeHud, pausable, restingSource, routeOverlayKeys, startGuardedLoop } from "./hud/hud.ts"
 import { makeSettings } from "./hud/settings.ts"
@@ -95,7 +97,6 @@ import { heightAt, MAP } from "./sim/map/index.ts"
 import {
   dropTile,
   isResidentAt,
-  provideDecoded,
   provideTile,
   residentTiles,
   STEP_REACH,
@@ -105,11 +106,13 @@ import { DAY, daysFromCivil, utcFromRome } from "./sim/sky/calendar.ts"
 import { LOOK_AHEAD, QUARTER } from "./sim/view.ts"
 import { yielded } from "./slices.ts"
 import { makeTileStream } from "./stream.ts"
-import { makeTileDecoder } from "./tile-decoder.ts"
-import { assembled, type TileParts } from "./tile-parts.ts"
+import { decodeInWorker } from "./tile-decoder.ts"
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")
 if (canvas === null) throw new Error("index.html lacks canvas#game")
+
+/** Whether the game has guns: hidden from players until they are done (#409). */
+const GUNPLAY = import.meta.env.DEV
 
 const renderer = new WebGLRenderer({
   canvas,
@@ -144,22 +147,12 @@ for (const key of residentTiles()) {
   world.tileProvided(key)
   await yielded()
 }
-/** The tiles that stream in are decoded in a worker, which the first of them starts: the page puts each together from its parts. */
-const decodeTile = makeTileDecoder(
-  () => new Worker(new URL("./tile-worker.ts", import.meta.url), { type: "module" }),
-)
-const putTogether = function* (parts: TileParts): Generator<void, void> {
-  provideDecoded(yield* assembled(parts))
-}
 const stream = makeTileStream({
   url: mapForSearch(location.search).tileUrl,
   over: tilesOver,
   resident: residentTiles,
   provide: provideTile,
-  decode: async (file) => {
-    const parts = await decodeTile(file)
-    return parts && putTogether(parts)
-  },
+  decode: decodeInWorker(),
   drop: dropTile,
   reach: STEP_REACH,
   onProvided: (key) => world.tileProvided(key),
@@ -208,18 +201,19 @@ dpr.addEventListener("change", onDpr, { once: true })
 // Each piece of the start below is a task of its own: the runtime's making and setup are over 100 ms apiece on a phone.
 await yielded()
 const touch = document.documentElement.classList.contains("touch")
-  ? makeTouchControls(document, canvas)
+  ? makeTouchControls(document, canvas, () => covered())
   : undefined
+const guns = makeGunplay(document, canvas, view, { playable: GUNPLAY, mouse: touch === undefined })
 const title = element(document, "title")
 const overlays = () => ({ title: !title.hidden, map: hud.mapOpen(), settings: settings.open() })
+/** Whether the title card, the map or the settings lie over the game. */
+const covered = () => Object.values(overlays()).some(Boolean)
 const pads = padHost(window)
 const controls = mergeControls({
-  keyboard: Keyboard.actions(window, keyBindings),
-  gamepad: Gamepad.actions(
-    padInPlay(pads, () => Object.values(overlays()).some(Boolean)),
-    padBindings,
-  ),
+  keyboard: Keyboard.actions(guns.keys, keyBindings),
+  gamepad: Gamepad.actions(padInPlay(pads, covered), padBindings),
   ...(touch === undefined ? {} : { touch: touch.touch }),
+  ...guns.devices,
 })
 const renderClock = { alpha: 0 }
 const { people, animals, vehicles, trains } = makeRegistries(scene)
@@ -258,6 +252,7 @@ const made = makeRuntime({
       new URLSearchParams(location.search).get("seed") ?? Math.floor(Math.random() * 2 ** 32),
     ) >>> 0,
   start,
+  gunplay: GUNPLAY,
   services: Game.Runtime.services(
     Game.Runtime.service(PlayerInput, controls),
     Game.Runtime.service(People, people),
@@ -360,7 +355,12 @@ const idle = (): boolean =>
 // The keys and touches of the time at rest are dropped on waking, as `pausable` drops a paused step's.
 const frames = restingSource(BrowserTickSource.make(window), idle, () => controls.snapshot())
 // The attributes `mapOpen` and `open` read: whatever opens or closes the map or the settings wakes the loop.
-const opened = new MutationObserver(frames.wake)
+const opened = new MutationObserver(() => {
+  // A mouse button held as they open must be pressed again, and a thumb on a stick put down again.
+  guns.letGo()
+  if (covered()) controls.snapshot()
+  frames.wake()
+})
 opened.observe(element(document, "hud-map"), { attributeFilter: ["hidden"] })
 opened.observe(element(document, "settings"), { attributeFilter: ["open"] })
 window.addEventListener("gamepadconnected", frames.wake)
@@ -396,6 +396,8 @@ const camera = {
   placed: false,
   zoom: viewHeightFor(undefined, 0),
   height: viewHeightFor(undefined, 0),
+  /** Whether the last frame slid toward an aim. */
+  slid: false,
 }
 /** The camera trails the player by at most about 26 m (its lead and its easing); farther than this (m) the player jumped. */
 const CUT_BEYOND = 200
@@ -424,10 +426,15 @@ const draw = (
   const { x, y, angle } = blend(player.prev, player.pose, frame.alpha)
   // After a jump (the respawn, a teleport) the camera cuts to the player instead of gliding over tiles no longer in memory.
   if (Math.hypot(x - camera.x, y - camera.y) > CUT_BEYOND) camera.placed = false
+  const slide = guns.slide(player)
   // Look ahead along the velocity, not the pose change: getting in or out hops the pose a door's width.
-  const lead = Vec2.clampLength(Vec2.scale(player.velocity, LOOK_AHEAD.seconds), LOOK_AHEAD.max)
+  const lead =
+    slide ?? Vec2.clampLength(Vec2.scale(player.velocity, LOOK_AHEAD.seconds), LOOK_AHEAD.max)
   const dt = frame.elapsedSeconds
-  const ease = camera.placed ? 1 - Math.exp(-5 * dt) : 1
+  // Held or let go, the gun slides the view as gently as it looks ahead, and at once for a player who asks for less motion.
+  const jumps = reduceMotion.matches && (slide !== undefined || camera.slid)
+  camera.slid = slide !== undefined
+  const ease = camera.placed && !jumps ? 1 - Math.exp(-5 * dt) : 1
   camera.x += (x + lead.x - camera.x) * ease
   camera.y += (y + lead.y - camera.y) * ease
   // The ground on the player's level as the sim has it (their footing, their car's wheels, a train's rail head), never the
@@ -467,6 +474,7 @@ const draw = (
   view.render(scene)
   hud.update(player, x, y, angle, view.yaw, runtime.inspect(SkyView), dt)
   touch?.draw(player)
+  guns.draw(player, { x, y }, effects.gunfire.struck())
 }
 
 // The first frame here, shader compiles included: one that throws fails start-up on the card
@@ -603,10 +611,8 @@ if (import.meta.env.DEV) {
   }
   hud.pickOnMap((x, y) => teleport(x, y, runtime.inspect(PlayerView)?.pose.angle ?? 0))
   const here = () => {
-    const player = runtime.inspect(PlayerView)
-    return player === undefined
-      ? undefined
-      : { x: player.pose.x, y: player.pose.y, z: heightAt(player.pose.x, player.pose.y) }
+    const pose = runtime.inspect(PlayerView)?.pose
+    return pose && { x: pose.x, y: pose.y, z: heightAt(pose.x, pose.y) }
   }
   Object.assign(window, {
     gta: {

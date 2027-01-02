@@ -12,9 +12,12 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   teleport's `clearSpot`; `kind: "train"` for a train, its speed toward the active cab's way), the
   player's `Footing` (`z`, m a.s.l.: on foot the ground they stand on; driving a car the ground
   under it on its wheels' ground, `wheelsAt`; driving a train the rail head under the active cab),
-  the vehicle or train in reach (label, occupied by a driver, stolen), and the view's quarter
-  turns. It includes melee health when below full and distinguishes a knockout from a fatal
-  incident. The `Score` is not in it: the HUD shows no score until its design is settled.
+  the vehicle or train in reach (label, occupied by a driver, stolen), and the view's quarter turns.
+  It includes melee health when below full and distinguishes a knockout from a fatal incident. In a
+  game with guns `gun` holds the gun's name, its rounds and stock, whether it is drawn or reloading
+  and, while it can be used, its `aim`: where the crosshair stands, the spread's radius there,
+  whether it is at full range, held up and on a person (`gunView`). The `Score` is not in it: the
+  HUD shows no score until its design is settled.
 - `TrainView` (`src/sim/rail/view.ts`) returns a `TrainViewModel` for the dev trains store, which
   the debug menu's Trains area and `gta.trains()` read: per line the seconds until its next train
   may enter (null when none is due) and the end it enters from; per train its id, label, line, s,
@@ -188,6 +191,25 @@ sky store `SkyView`, and the dev trains store `TrainView`:
 - The combat subtitles checkbox keeps its on/off choice in `localStorage` under
   `gta-lunigiana/combat-captions`. With storage unavailable it lasts until a reload.
   Subtitle timing follows the AudioContext clock so both speech and text pause together.
+## The crosshair and the gun's corner
+
+In a game with guns (`html.guns`, which hud.css reads for the title card's hints too):
+
+- **The crosshair** (`src/hud/crosshair.ts`, `#hud-crosshair`) shows while the gun can be used and
+  the mouse points it, it is held up, or the last device used is a gamepad. While the pointer is
+  within range it lies at the pointer's own pixel, in the frame being drawn, and the cursor hides;
+  else it lies where the sim has the gun point, moved with the player as drawn between two steps
+  (`crosshairOn`). Its ring is the spread's radius on the ground at the view's scale, drawn as a
+  circle on the screen. Near the player that is a few pixels, which would lie under the dot, so 6 px
+  are added to it in quadrature: every cause still widens the ring there, and past 20 px it is less
+  than a pixel too wide. White with a dark edge, so it reads by night and on snow; red while a
+  person the player can see stands in it; and a cross for 0.12 s once a bullet strikes a person, an
+  animal, a vehicle or a train (`Gunfire.struck`).
+- **The corner** (`src/hud/gun.ts`, `#hud-gun`) stands over the speedometer's: the name, the rounds
+  in the magazine and in stock (a dash while reloading, red at none) and a silhouette, on foot only.
+  Put away, it fades after 3 s. In mobile mode only the name shows there, over the two buttons that
+  take its place.
+
 ## Pausing
 
 - While the full map or the settings are open, or a tile the next step reads is still downloading
@@ -256,33 +278,35 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   menu shows the trains called. It stores nothing: the service is saved sim state.
 ## Mobile mode and touch controls
 
-- Mobile mode: an inline script in `index.html`'s head marks the page `touch` when a touch screen
-  is the main pointer (`(pointer: coarse)`), before the first paint, so the title card shows right.
+- Mobile mode: an inline script in `index.html`'s head marks the page `touch` when a touch screen is
+  the main pointer (`(pointer: coarse)`), before the first paint, so the title card shows right.
   hud.css then shows the touch controls and a smaller HUD (the minimap top left, the pause button
-  top right, the speedometer
-  and the full map's credits between the left controls and the right ones) and hides the key
-  prompt: the action
-  button shows its verb, without the vehicle. The card trades its key list for three touch hints and
-  "Tap to play", and hides on the tap's click, not its press, so the click cannot land on the
-  minimap under it. The keyboard and a gamepad keep working. In headless Chrome emulating an 844 × 390 phone at 3× on an
-  M4 Pro, the view was 633 × 293 texels (270 texels tall) and ran at 60 fps with no frame over 30
-  ms while the stick was held. Since [ADR 0016](../adr/0016-a-picture-540-texels-tall.md) that phone
-  draws 1266 × 585 texels, four times as many, which no phone has been timed at; no real phone has
-  been measured.
+  top right, the speedometer and the full map's credits between the left controls and the right
+  ones) and hides the key prompt: the action button shows its verb, without the vehicle. The card
+  trades its key list for three touch hints (four in a game with guns) and "Tap to play", and hides
+  on the tap's click, not its press, so the click cannot land on the minimap under it. The keyboard
+  and a gamepad keep working. In headless Chrome emulating an 844 × 390 phone at 3× on an M4 Pro,
+  the view was 633 × 293 texels (270 texels tall) and ran at 60 fps with no frame over 30 ms while
+  the stick was held. Since [ADR 0016](../adr/0016-a-picture-540-texels-tall.md) that phone draws
+  1266 × 585 texels, four times as many, which no phone has been timed at; no real phone has been
+  measured.
 - Touch controls (`src/hud/touch.ts`, `#hud-touch`): Ritmo's `Touch` tracks the fingers on the
-  canvas. On foot, a thumb on the left half brings the stick under it (full tilt at 56 px), and
-  Run shows on the right. In a car the stick goes, and buttons take
-  its place: ◀ and ▶ on the left steer, Gas and Brake take the bottom right, and Hand brake, the
-  action button and Horn a row above them. In a train, which has no steering, ◀ and ▶ hide
-  (`draw` sets `data-vehicle` to the view's vehicle `kind`, and hud.css hides `.steer` under
+  canvas. On foot, a thumb on the left half brings the stick under it (full tilt at 56 px), and Run
+  shows on the right. With a gun in hand (`data-gun`, which `draw` sets) another stick on the right
+  half takes the place of Strike, Heavy and Guard, and aims, firing at its edge; the rounds and the
+  gun's icon, left of ↺ and ↻, are buttons that reload and switch, the icon fainter while the gun is
+  away. The aiming stick lets go while the game is paused. In a play area under 352 px tall Grab and
+  Insult stand left of those two buttons, which they would cover. In a car the stick goes, and
+  buttons take its place: ◀ and ▶ on the left steer, Gas and Brake take the bottom right, and Hand
+  brake, the action button and Horn a row above them. In a train, which has no steering, ◀ and ▶
+  hide (`draw` sets `data-vehicle` to the view's vehicle `kind`, and hud.css hides `.steer` under
   `train`), and Low horn shows where ◀ was (`.train-only`); the rest stay. The action button shows
   only when it would act; ↺ and ↻ only out of a car (driving, the view follows it). Grab and Insult
   move left on short play areas to clear the turn and pause buttons, including when the page is
   rotated. The zones are read from the drawn buttons on every snapshot and every new touch, so they
   follow hud.css, the mode and the vehicle: a control they hide is `null`, and `Touch` lets go of it
   under a thumb that stays down, so its button releases once and the stick reads 0. They are one of
-  the devices merged into the player's input
-  ([Input](host-loop.md#input)).
+  the devices merged into the player's input ([Input](host-loop.md#input)).
 - Landscape only: a phone held upright lays the page out sideways (`width: 100dvh`, the height
   Safari's toolbars leave) and turns it a quarter clockwise, to be held sideways (hud.css). The
   renderer and the full map size to the page's box, not the window, and each touch is turned back

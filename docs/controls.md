@@ -4,6 +4,8 @@ Every key, gamepad and touch control, on foot and at the wheel, and what the hea
 shows. The bindings live in `src/sim/controls.ts` (`keyBindings`, `padBindings`). The devices all
 work at once, so a player can change device in the middle of the game.
 
+The guns' controls are in dev builds only, as the [guns](gameplay/guns.md) are so far.
+
 ## Keyboard
 
 The same keys walk and drive:
@@ -12,6 +14,9 @@ The same keys walk and drive:
 |---|---|---|
 | W A S D or arrow keys | walk along the screen directions; in a river, wade or swim | up: throttle, down: brake and reverse, left/right: steer; in a train up and down drive toward and away from the cab's way, against the motion they brake, and it backs up at 30 km/h at most |
 | Shift | sprint; swimming, a hard crawl | |
+| Mouse (dev builds) | with a gun in hand: point to aim, left button to fire, right button held to hold the gun up | |
+| 1 / 0 (dev builds) | draw the gun / hands free | |
+| R (dev builds) | reload | |
 | J / K | alternate punch and kick / heavy punch | |
 | L | hold to guard against punches from the front | |
 | F or Enter | enter the nearest vehicle on your level (steal, enter or carjack), or a train at a cab door when it is all but stopped | get out (from a train, only at a stand at grade) |
@@ -34,7 +39,11 @@ page once a button is pressed. The buttons go by their place, named here as on a
 |---|---|---|
 | Left stick | walk in any direction, slower when pushed lightly; in a river, wade or swim | steer, as far as it is pushed |
 | RT / LT | alternate punch and kick / hold to guard | throttle / brake, then reverse, as far as they are pulled |
-| RB | heavy punch | |
+| Right stick (dev builds) | with a gun in hand, aim | |
+| RT / LT with a gun in hand (dev builds) | fire / hold the gun up | |
+| RB | heavy punch (nothing with a gun in hand) | |
+| X (dev builds) | reload | |
+| LB (dev builds) | put the gun away, or draw it | |
 | A | sprint; swimming, a hard crawl | handbrake (in a train, the emergency brake) |
 | Y | enter the nearest vehicle, or a train at a cab door | get out |
 | B | grab or release a nearby person | |
@@ -60,6 +69,9 @@ full screen and locks it to landscape. On foot a stick walks; in a vehicle, butt
 | Control | On foot | Driving |
 |---|---|---|
 | Stick: a thumb on the left half | walk in any direction, slower when pushed lightly | |
+| Aim stick: a thumb on the right half with a gun in hand, in the place of Strike, Heavy and Guard (dev builds) | hold the gun up and aim; pushed to its edge, fire | |
+| The rounds (dev builds) | reload | |
+| The gun's icon (dev builds) | put the gun away, or draw it | |
 | ◀ / ▶ on the left | | steer left / right; hidden in a train, which has no steering |
 | Gas / Brake on the right | | throttle / brake, then reverse |
 | Run | sprint; swimming, a hard crawl | |
@@ -88,5 +100,11 @@ the minimap too) and your position marked. Round icons, on the full map and the 
 stations, fuel, pharmacies, banks, post offices, landmarks, viewpoints, places to eat and drink, and
 shops; a legend beside the full map names them. Zoom in to see the streets and to name the places it
 has no room for. The picture is painted by the map build and downloaded the first time you open it.
+
+In dev builds, above the speedometer's corner (on a touch screen at the top right, by the pause
+button), the gun's name, the rounds in its magazine and those in stock show on foot, and fade 3 s
+after it is put away. Where the gun points a crosshair takes the cursor's place: a dot in a ring as
+wide as the spread, red while a person stands in it, with a short cross when a bullet strikes
+someone or something that moves.
 
 To read fight and insult dialogue, turn on **Italian combat subtitles** in **Settings → Gameplay**.

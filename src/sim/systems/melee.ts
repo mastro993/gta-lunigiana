@@ -1,5 +1,6 @@
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
+import { meleeOf } from "../controls.ts"
 import { FAUNA } from "../fauna.ts"
 import { hash01 } from "../hash.ts"
 import { canReach, faces, STRIKES } from "../melee.ts"
@@ -15,6 +16,7 @@ import {
   FULL_HEALTH,
   Game,
   Grudge,
+  Guns,
   Input,
   InWater,
   type MeleeContact,
@@ -59,7 +61,11 @@ export const Melee = Game.System(
   {
     queries: {
       player: Game.Query({
-        selection: { pose: Game.Query.read(Pose), drag: Game.Query.optional(BodyDrag) },
+        selection: {
+          pose: Game.Query.read(Pose),
+          drag: Game.Query.optional(BodyDrag),
+          guns: Game.Query.optional(Guns),
+        },
         with: [Player],
       }),
       people: Game.Query({
@@ -97,10 +103,10 @@ export const Melee = Game.System(
   },
   ({ queries, resources, commands, events }) => {
     const { step } = resources.time.get()
-    const keys = resources.input.get().actions,
-      breaches = resources.breaches.get()
+    const breaches = resources.breaches.get()
     const found = queries.player.singleOptional()
     if (!found.ok || found.value === undefined) return
+    const keys = meleeOf(resources.input.get(), found.value.data.guns.value()?.drawn === true)
     const playerEntity = found.value.entity
     const dragged = found.value.data.drag.value()
     const draggedId = dragged === undefined ? undefined : Game.Entity.id(dragged.victim)
@@ -112,9 +118,9 @@ export const Melee = Game.System(
     if (playerIndex < 0) return
     // With no fight, there is no reason to read positions or allocate a working copy of every walker.
     if (
-      !keys.punch.pressed &&
-      !keys.heavyPunch.pressed &&
-      !keys.guard.held &&
+      !keys.punch &&
+      !keys.heavyPunch &&
+      !keys.guard &&
       !people.some(({ data }) => data.move.present || data.grudge.present)
     )
       return
@@ -182,7 +188,7 @@ export const Melee = Game.System(
       if (
         move !== undefined &&
         move._tag !== "windup" &&
-        (move._tag === "guard" && actor === player ? !keys.guard.held : step >= move.until)
+        (move._tag === "guard" && actor === player ? !keys.guard : step >= move.until)
       )
         actor.move = undefined
       if (actor !== player) {
@@ -202,16 +208,16 @@ export const Melee = Game.System(
     }
 
     if (ready(player) && (player.move === undefined || player.move._tag === "guard")) {
-      if (keys.heavyPunch.pressed || keys.punch.pressed)
+      if (keys.heavyPunch || keys.punch)
         strike(
           player,
-          keys.heavyPunch.pressed
+          keys.heavyPunch
             ? "heavy"
             : player.fighter.next === "left" || player.fighter.next === "right"
               ? player.fighter.next
               : "kick",
         )
-      else if (keys.guard.held && player.move === undefined)
+      else if (keys.guard && player.move === undefined)
         player.move = { _tag: "guard", since: step, until: step + GUARD }
     }
 
