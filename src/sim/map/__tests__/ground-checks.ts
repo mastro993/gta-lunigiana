@@ -9,7 +9,7 @@ import { isDeepStrictEqual } from "node:util"
 import { Ops } from "@typeonce/ritmo-math"
 
 import type { JoinedMap } from "../../../tools/map-file.ts"
-import { segDist2 } from "../../collide.ts"
+import { fillPolygon, segDist2 } from "../../collide.ts"
 import { waterAt, waterUnder } from "../../water/rivers.ts"
 import {
   atGrade,
@@ -32,7 +32,7 @@ const FLOWS = [0, 0.041, 0.6, 2.5]
 
 /** Fails unless `got` is `want` to the bit (a number by `Object.is`, an object field by field). */
 const same = (got: unknown, want: unknown, what: () => string): void => {
-  if (!isDeepStrictEqual(got, want))
+  if (!Object.is(got, want) && !isDeepStrictEqual(got, want))
     assert.fail(`${what()}: ${JSON.stringify(got)}, was ${JSON.stringify(want)}`)
 }
 
@@ -40,6 +40,61 @@ const same = (got: unknown, want: unknown, what: () => string): void => {
 const OPEN_SEA = 10
 const openSea = (w: { readonly depth: number } | undefined): unknown =>
   w !== undefined && w.depth > OPEN_SEA ? { ...w, bankX: 0, bankY: 0 } : w
+
+/** How far apart `overArea`'s points stand over an area and past its outline, and how far past it, m. */
+const STEP = 4,
+  PAST = 8
+/** Every how many of them, each way, over the rest of the area's box: 64 m. */
+const REST = 16
+
+/**
+ * Calls `visit` every 4 m over the lake or river polygon whose outline is `ring` and 8 m past it (#73's
+ * water areas), and every 64 m over the rest of its box: a river polygon that winds for kilometres
+ * has a box of mostly dry ground, and at 4 m two such boxes held 27 of the check's 34 million points.
+ */
+export const overArea = (
+  ring: ReadonlyArray<number>,
+  visit: (x: number, y: number) => void,
+): void => {
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity
+  for (let k = 0; k + 1 < ring.length; k += 2) {
+    x0 = Math.min(x0, ring[k]! - PAST)
+    y0 = Math.min(y0, ring[k + 1]! - PAST)
+    x1 = Math.max(x1, ring[k]! + PAST)
+    y1 = Math.max(y1, ring[k + 1]! + PAST)
+  }
+  const cols = Math.floor((x1 - x0) / STEP) + 1,
+    rows = Math.floor((y1 - y0) / STEP) + 1,
+    near = new Uint8Array(cols * rows),
+    reach = PAST / STEP
+  /** Marks the cells within PAST of cell (c, r). */
+  const mark = (c: number, r: number) => {
+    for (let j = Math.max(0, r - reach); j <= Math.min(rows - 1, r + reach); j++)
+      near.fill(1, j * cols + Math.max(0, c - reach), j * cols + Math.min(cols, c + reach + 1))
+  }
+  fillPolygon([ring], x0, y0, STEP, { c0: 0, r0: 0, cols, rows }, (k) =>
+    mark(k % cols, Math.floor(k / cols)),
+  )
+  // Its outline too: where it is narrower than a cell, no cell's middle need lie in it.
+  for (let k = 0; k < ring.length; k += 2) {
+    const ax = ring[k]!,
+      ay = ring[k + 1]!,
+      dx = ring[(k + 2) % ring.length]! - ax,
+      dy = ring[(k + 3) % ring.length]! - ay,
+      steps = Math.ceil(Ops.hypot(dx, dy) / STEP)
+    for (let n = 0; n <= steps; n++) {
+      const t = steps === 0 ? 0 : n / steps
+      mark(Math.floor((ax + dx * t - x0) / STEP), Math.floor((ay + dy * t - y0) / STEP))
+    }
+  }
+  for (let c = 0; c < cols; c++)
+    for (let r = 0; r < rows; r++)
+      if (near[r * cols + c] === 1 || (c % REST === 0 && r % REST === 0))
+        visit(x0 + STEP * c, y0 + STEP * r)
+}
 
 /** How many consecutive points a slice takes at a time: more than the 2-cycle of the seeded points' seam and open ground. */
 export const BLOCK = 256
@@ -203,23 +258,9 @@ export const assertGroundAsBefore = (
       check(pts[k]! + dx * t - (dy / l) * off, pts[k + 1]! + dy * t + (dx / l) * off)
     }
   }
-  // Every 4 m over every lake and river polygon's box and 8 m past it (#73's water areas).
-  for (const area of whole.areas) {
-    if (area.kind !== "lake" && area.kind !== "river") continue
-    const ring = area.rings[0]!
-    let ax0 = Infinity,
-      ay0 = Infinity,
-      ax1 = -Infinity,
-      ay1 = -Infinity
-    for (let k = 0; k + 1 < ring.length; k += 2) {
-      ax0 = Math.min(ax0, ring[k]!)
-      ay0 = Math.min(ay0, ring[k + 1]!)
-      ax1 = Math.max(ax1, ring[k]!)
-      ay1 = Math.max(ay1, ring[k + 1]!)
-    }
-    for (let x = ax0 - 8; x <= ax1 + 8; x += 4)
-      for (let y = ay0 - 8; y <= ay1 + 8; y += 4) check(x + next(), y + next())
-  }
+  for (const area of whole.areas)
+    if (area.kind === "lake" || area.kind === "river")
+      overArea(area.rings[0]!, (x, y) => check(x + next(), y + next()))
   // A point in every 16 m bucket the old broad phase had road in.
   for (const key of old.buckets.keys()) {
     const bx = Math.floor(key / 65536) - 32768,

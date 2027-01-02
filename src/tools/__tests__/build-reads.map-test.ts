@@ -30,7 +30,10 @@ test("the L's build reads data/raw and the parts' manifests, and loads its progr
       stdio: ["ignore", "ignore", "inherit"],
     },
   )
-  const lines = readFileSync(record, "utf8").split("\n"),
+  // Each path without the inode the recorder writes after it.
+  const lines = readFileSync(record, "utf8")
+      .split("\n")
+      .map((line) => line.split("\t")[0]!),
     inRepository = (path: string) => {
       const at = relative(ROOT, path).split(sep).join("/")
       return at.startsWith("..") || isAbsolute(at) || at.startsWith("node_modules/") ? [] : [at]

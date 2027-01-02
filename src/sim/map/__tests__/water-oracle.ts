@@ -290,8 +290,14 @@ export const mainWater = (water: ReadonlyArray<Water>, areas: ReadonlyArray<Area
     return { i: best, t: bestT, pool }
   }
 
+  /** The last point asked for and its answer: a check asks for each point's water a few times, over other floors and flows. */
+  let last: { readonly x: number; readonly y: number; readonly hit: Hit | undefined } | undefined
   /** The water a point takes: its lake's, its river polygon's, or the nearest reach holding water there. */
   const hitAt = (x: number, y: number): Hit | undefined => {
+    if (last?.x !== x || last.y !== y) last = { x, y, hit: hitFound(x, y) }
+    return last.hit
+  }
+  const hitFound = (x: number, y: number): Hit | undefined => {
     const pool = poolAt(x, y)
     if (pool?.level !== undefined) return { i: -1, t: 0, pool }
     if (pool !== undefined && pool.reaches.size > 0) return nearestOf(pool, x, y)

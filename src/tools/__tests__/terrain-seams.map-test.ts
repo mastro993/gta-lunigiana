@@ -58,6 +58,22 @@ const readTerrain = async () => {
 let terrain: ReturnType<typeof readTerrain> | undefined
 const terrainOnce = () => (terrain ??= readTerrain())
 
+/** The nodes of lattice `g` within `reach` m of (x, y). */
+const nodesNear = (
+  g: ReturnType<typeof gridLattice>,
+  x: number,
+  y: number,
+  reach: number,
+): ReadonlySet<number> => {
+  const near = new Set<number>(),
+    [i0, j0] = [Math.ceil((x - reach - g.x0) / g.cell), Math.ceil((y - reach - g.y0) / g.cell)]
+  for (let j = Math.max(0, j0); j < g.rows && g.y0 + j * g.cell <= y + reach; j++)
+    for (let i = Math.max(0, i0); i < g.cols && g.x0 + i * g.cell <= x + reach; i++)
+      if (Math.hypot(g.x0 + i * g.cell - x, g.y0 + j * g.cell - y) <= reach)
+        near.add(j * g.cols + i)
+  return near
+}
+
 /** How far round a scarp's place its seams are its own, m: two nodes. */
 const SCARP_REACH = 8
 
@@ -110,22 +126,19 @@ for (const [key, pairs] of [
     const all = seamSteps(g.cols, g.rows, z, src, names).filter((s) => !s.pair.includes(UNLISTED))
     const kinds = new Set(all.map((s) => s.pair))
     for (const pair of pairs) assert.ok(kinds.has(pair), `no ${pair} seam`)
-    /** Whether node k lies within SCARP_REACH of (x, y). */
-    const near = (k: number, x: number, y: number) =>
-      Math.hypot(g.x0 + (k % g.cols) * g.cell - x, g.y0 + Math.floor(k / g.cols) * g.cell - y) <=
-      SCARP_REACH
     const excused = new Set<(typeof all)[number]>()
     for (const { pair, x, y } of SCARPS[key] ?? []) {
-      const own = all.filter((s) => s.pair === pair && near(s.at, x, y))
+      const near = nodesNear(g, x, y, SCARP_REACH),
+        own = all.filter((s) => s.pair === pair && near.has(s.at))
       assert.ok(
         own.length > 0,
         `no ${pair} seam within ${SCARP_REACH} m of the scarp at (${x}, ${y})`,
       )
       let face = 0
       const lidar = names.indexOf("lidar")
-      for (let k = 0; k < z.length; k++)
+      for (const k of near)
         for (const q of [k + 1, k + g.cols])
-          if (src[k] === lidar && src[q] === lidar && near(k, x, y) && near(q, x, y))
+          if (near.has(q) && src[k] === lidar && src[q] === lidar)
             face = Math.max(face, Math.abs(z[q]! - z[k]!))
       for (const s of own) {
         assert.ok(
@@ -150,10 +163,6 @@ test("lunigiana: Monte Sillara's summit is within 5 m of its 1861 m", async () =
   // The highest node within 100 m of the summit (#22's place for it, on OSM's peak): the bent 10 m
   // DTM's, as the canopy filter clears the bare rock round it, whose surface model stands metres
   // over the survey (docs/map.md, "Sources").
-  let top = -Infinity
-  for (let j = 0; j < g.rows; j++)
-    for (let i = 0; i < g.cols; i++)
-      if (Math.hypot(g.x0 + i * g.cell + 5336, g.y0 + j * g.cell - 22825) <= 100)
-        top = Math.max(top, z[j * g.cols + i]!)
+  const top = Math.max(...Array.from(nodesNear(g, -5336, 22825, 100), (k) => z[k]!))
   assert.ok(Math.abs(top - 1861) <= 5, `the summit at ${top.toFixed(1)} m`)
 })
