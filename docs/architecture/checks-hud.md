@@ -30,7 +30,7 @@ streaming tests](checks-sim.md):
   painted from only its own vectors, getting every fill and stroke (points, colour, width,
   opacity) the 3 × 3 tiles round it would draw on it, in order (`tile-paint.ts`), and a tile
   painted only once it is in memory, nearest first, the minimap never asking for one, and the
-  minimap 16:9, 160 × 90 canvas px; `blips.test.ts`: each point of interest's blip, the most
+  minimap 16:9, 480 × 270 canvas px; `blips.test.ts`: each point of interest's blip, the most
   important kinds first, a blip over a name or an earlier blip left out, each kind's own look, and
   Lunigiana holding a blip of every kind;
   `src/hud/__tests__/location.test.ts`: the road named in a tunnel under a road, beside another

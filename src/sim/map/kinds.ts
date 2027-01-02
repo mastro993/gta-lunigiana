@@ -16,7 +16,7 @@ export const TILE = 2000
  * How far round its square a tile holds the vectors, m: every road, river, barrier, building and
  * area with a segment (a ring's box) within this of the square, whole, so a lookup at a point reads
  * the point's tile alone. More than any carriageway, verge or river bed reaches off its centreline
- * (13 m, a river's bed; the build checks it) and than the minimap's margin round a tile (23.3 m).
+ * (13 m, a river's bed; the build checks it) and than the minimap's margin round a tile (22.2 m).
  */
 export const HALO = 32
 

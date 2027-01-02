@@ -61,7 +61,7 @@ const painted = (i: number, j: number, layers: MapLayers<Road>): Array<Drawn> =>
   Object.assign(globalThis, { Path2D: Points })
   paintMap(
     ctx as unknown as CanvasRenderingContext2D,
-    0.3,
+    0.45,
     { minX: i * TILE, maxY: (j + 1) * TILE },
     layers,
     {
@@ -72,8 +72,8 @@ const painted = (i: number, j: number, layers: MapLayers<Road>): Array<Drawn> =>
   return drawn
 }
 
-/** A tile canvas's side, px. */
-const SIDE = 602
+/** A tile canvas's side, CSS px. */
+const SIDE = 902
 
 /** Whether the box u0 … u1, v0 … v1 (px) grown by `pad` reaches the canvas. */
 const reaches = (u0: number, v0: number, u1: number, v1: number, pad: number) =>

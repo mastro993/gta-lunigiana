@@ -166,7 +166,7 @@ other. Decoding is exact: the same numbers a one-decimal JSON array would give.
   lies in. The halo is more
   than any carriageway, walkers' verge or river bed reaches off its line (13 m, the Aulella's bed;
   the build throws past it), so a lookup at a point reads the point's tile alone (`placeAt` in
-  `src/sim/map/tiles.ts`), and more than the minimap's margin round a tile (23.3 m), so a tile's
+  `src/sim/map/tiles.ts`), and more than the minimap's margin round a tile (22.2 m), so a tile's
   canvas paints from that tile alone.
 
 ## Lookups over the tiles
