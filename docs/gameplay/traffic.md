@@ -141,7 +141,8 @@ within 30 m of one goes round them nearer the middle (`roundWalkers` in `src/sim
 leaves them 0.55 m, body to body (`ROOMY`), or less on a narrower bridge, down to 0.25 m (`TIGHT`), and
 passes at 2.7 m/s (`CREEP`) where it leaves them under 0.5 m, so they neither jump aside nor are knocked down. Its
 middle never crosses the road's, and it waits behind them on its own lane while something coming the other way
-within 50 m, along the ways straight on from its next one (`LOOK`), would pass under 0.25 m from it. It goes
+within 50 m, along the ways straight on from its next one (`LOOK`), would pass under 0.25 m from it. Once its nose is
+within 2 m of them (`BESIDE`) it goes on past them and looks for nothing more. It goes
 round an animal and the player on foot the same way. Farther than 30 m from a bridge it keeps its lane.
 
 Without it, one walker held the cars behind them for a bridge's length: 70 s on the 97 m of the 5 m wide

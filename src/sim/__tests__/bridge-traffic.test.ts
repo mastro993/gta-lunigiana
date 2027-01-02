@@ -10,8 +10,8 @@ import { dropTile, residentTiles, STEP_REACH, tilesOver } from "../map/tiles.ts"
 import { laneOf, lanePoint, laneSide, roadOf, type Step, walkIndex, walkSide } from "../route.ts"
 import { pedestrian, trafficCar } from "../spawning.ts"
 import { roundWalkers } from "../systems/giving-room.ts"
-import { LOOK, rolling, start, straightOn } from "../testing.ts"
-import { PERSON_RADIUS } from "../tuning.ts"
+import { BATTISTI, LOOK, rolling, start, straightOn } from "../testing.ts"
+import { KNOCK_SPEED, PERSON_RADIUS } from "../tuning.ts"
 import { VEHICLES } from "../vehicles.ts"
 
 /** The player out of the way: on foot, 45 m off the middle of `edge`. */
@@ -147,6 +147,53 @@ test("bridges: on a 5 m wide one a car waits behind someone while another comes 
     round([]),
     "going its way",
   )
+})
+
+test("roundWalkers: a driver minds only who stands on its road by a bridge, creeps past where it is tight, and goes on once beside them", () => {
+  const bridge = walkIndex.nearest(4798.9, 3531.6),
+    { length, width } = VEHICLES.panda
+  // What a Panda at the start of `edge` does about someone `along` m down it and `off` m right of its middle, `below` m under the road.
+  const round = (
+    edge: number,
+    { along = 10, off = walkSide(roadOf(edge)), below = 0 },
+    oncoming?: { readonly off: number; readonly below: number },
+  ) => {
+    const on = { edge, forward: true },
+      side = laneSide(on, "panda")
+    const body = (at: number, right: number, under: number) => {
+      const pose = lanePose(on, at, right)
+      return { ...pose, level: roadLevel(graph.edgeRoad(edge), pose.x, pose.y)! - under }
+    }
+    return roundWalkers(
+      { ...lanePose(on, 0, side), long: length / 2, wide: width / 2, side, along: 0 },
+      on,
+      straightOn(on),
+      30,
+      [{ ...body(along, off, below), long: PERSON_RADIUS, wide: PERSON_RADIUS, movesOn: true }],
+      oncoming === undefined
+        ? []
+        : [
+            {
+              ...body(15, oncoming.off, oncoming.below),
+              angle: lanePose(on, 0, 0).angle + Math.PI,
+              long: length / 2,
+              wide: width / 2,
+            },
+          ],
+    )
+  }
+  const free = round(bridge, {})
+  assert.ok(free?.most !== undefined && free.speed === undefined, "round them at its own pace")
+  assert.equal(round(bridge, { below: 5 }), undefined, "someone under the deck")
+  assert.equal(round(BATTISTI.edge, {}), undefined, "someone on a street far from a bridge")
+  assert.equal(round(bridge, {}, { off: -0.5, below: 0 }), undefined, "a car coming")
+  assert.deepEqual(round(bridge, {}, { off: -0.5, below: 5 }), free, "a car under the deck")
+  assert.deepEqual(round(bridge, {}, { off: 8, below: 0 }), free, "a car parked off the road")
+  const near = { along: length / 2 + 1 }
+  assert.ok(round(bridge, near, { off: -0.5, below: 0 })?.most !== undefined, "beside them already")
+  // The car on the road's middle, 0.35 m from them.
+  const tight = round(bridge, { ...near, off: width / 2 + PERSON_RADIUS + 0.35 })?.speed
+  assert.ok(tight !== undefined && tight < KNOCK_SPEED, `${tight} m/s with little room`)
 })
 
 // Regression (#478): past the joint of two edges the driver no longer saw who it was passing, and swung back at them.
