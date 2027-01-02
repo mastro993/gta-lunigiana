@@ -2,9 +2,10 @@
 // its bytes is checked often: data/raw against its lock when a map build starts and at the end of each
 // region's stages (fetch-raw.ts), and all that the tests read, before a run and after it
 // (test-memo.ts), 0.7 GB each time. So a digest is remembered under what the file system says of its
-// file (its device, inode, size and time of writing), as git's index remembers it, in this process
-// and, through `RECORD`, in this checkout's next ones: a file written again or replaced is read
-// again, and one that was only renamed is not, nor one cloned from the store, whose digest is known.
+// file (its device, inode, size, time of writing and ctime, which a rewrite moves even when it puts
+// that time back), as git's index remembers it, in this process and, through `RECORD`, in this
+// checkout's next ones: a file written again, replaced, renamed or linked is read again, and one
+// cloned from the store, whose digest is known, not even once.
 import { createHash } from "node:crypto"
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -47,12 +48,12 @@ export const fileDigests = (record: string) => {
       return new Map() // none yet, or one cut short
     }
   }
-  /** The file at `path` as the file system tells it from what it was before it was last written. */
+  /** The file at `path` as the file system tells it from what it was before anything of it last changed. */
   const seen = (path: string) => {
     const now = Date.now(),
-      { dev, ino, size, mtimeNs, mtimeMs } = statSync(path, { bigint: true })
+      { dev, ino, size, mtimeNs, mtimeMs, ctimeNs } = statSync(path, { bigint: true })
     return {
-      file: `${dev} ${ino} ${size} ${mtimeNs}`,
+      file: `${dev} ${ino} ${size} ${mtimeNs} ${ctimeNs}`,
       bytes: Number(size),
       settled: Number(mtimeMs) + SETTLED < now,
     }

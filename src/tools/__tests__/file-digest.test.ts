@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSyn
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { after, test } from "node:test"
+import { setTimeout as sleep } from "node:timers/promises"
 
 import { digestOf, fileDigests } from "../file-digest.ts"
 
@@ -22,24 +23,27 @@ const write = (name: string, text: string, when = OLD): string => {
 
 const sha = (text: string) => digestOf(Buffer.from(text))
 
-test("a file is read once, in this run and the next, until it is written or replaced", () => {
+/** The digests `record` holds. */
+const kept = () => Object.values(JSON.parse(readFileSync(record, "utf8")) as Record<string, string>)
+
+test("a file is read once, in this run and the next, until it is touched or replaced", async () => {
   const first = fileDigests(record),
     file = write("a", "one")
   assert.deepEqual(first.of(file), sha("one"))
-  // The same size at the same time: only reading it again could tell, and nothing does.
-  write("a", "two")
-  assert.deepEqual(first.of(file), sha("one"))
   first.save()
-  assert.deepEqual(fileDigests(record).of(file), sha("one"))
-  renameSync(file, at("b"))
-  assert.deepEqual(fileDigests(record).of(at("b")), sha("one"), "a renamed file is the same one")
-  write("b", "two", new Date("2026-01-02T00:00:00Z"))
-  assert.deepEqual(fileDigests(record).of(at("b")), sha("two"), "written since")
-  write("b", "three")
-  assert.deepEqual(fileDigests(record).of(at("b")), sha("three"), "another size")
-  write("c", "six")
-  renameSync(at("c"), at("b"))
-  assert.deepEqual(fileDigests(record).of(at("b")), sha("six"), "another file in its place")
+  assert.deepEqual(kept(), [sha("one").sha256])
+  // Told another text's digest: only a file that is not read answers with it.
+  first.know(file, sha("ONE").sha256)
+  assert.deepEqual(first.of(file), sha("ONE"))
+  first.save()
+  assert.deepEqual(fileDigests(record).of(file), sha("ONE"))
+  // Once the file system's clock has moved on: a write then is told from the last one.
+  await sleep(30)
+  write("a", "two")
+  assert.deepEqual(fileDigests(record).of(file), sha("two"), "written as long, its time put back")
+  write("b", "seven")
+  renameSync(at("b"), file)
+  assert.deepEqual(fileDigests(record).of(file), sha("seven"), "another file in its place")
 })
 
 test("a file written as its digest was asked for is read again", () => {
@@ -68,6 +72,5 @@ test("a record cut short is no record, and the next run writes a whole one", () 
   const digests = fileDigests(record)
   assert.deepEqual(digests.of(file), sha("four"))
   digests.save()
-  const kept = JSON.parse(readFileSync(record, "utf8")) as Record<string, string>
-  assert.deepEqual(Object.values(kept), [sha("four").sha256])
+  assert.deepEqual(kept(), [sha("four").sha256])
 })
