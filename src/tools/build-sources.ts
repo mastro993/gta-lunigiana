@@ -64,6 +64,7 @@ import {
   ucsFile,
   ucsParts,
 } from "./region.ts"
+import { curveRoads } from "./road-curves.ts"
 import { moveOffTrack } from "./road-off-track.ts"
 import { seaFloor } from "./sea-floor.ts"
 import { extractShore, holedSea, offBeaches, splitPiers } from "./shore.ts"
@@ -153,7 +154,7 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   // bridge on its layer is a bridge too (`deckSidewalks`), and a path's bridge or bore ending at a
   // lift or a door ends there on a level of its own (`indoorEnds`).
   const osmRail = extractRail(osm)
-  const { rail, extra, roads, water, moves, report } = conflateRail(
+  const conflated = conflateRail(
     osmRail,
     underRail(indoorEnds(osm, deckSidewalks(extractRoads(osm))), osmRail),
     extractWater(osm, dem.at, undefined, openCulvert),
@@ -161,9 +162,12 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
     lunigiana ? undefined : { drop: new Set(), reserved: new Set(), swap: new Map() },
     extractGoneRail(osm),
   )
+  const { rail, extra, water, moves, report } = conflated
   lap("rail")
-  fitRoads(roads, survey.roadAreas, survey.mapped)
-  nameFromAddresses(osm, roads)
+  // Widths are measured across OSM's own line, then the bends of the roads a car drives become curves.
+  fitRoads(conflated.roads, survey.roadAreas, survey.mapped)
+  nameFromAddresses(osm, conflated.roads)
+  const roads = curveRoads(conflated.roads, [...rail, ...extra, ...water], inPlay)
   // A water area holding no cell of the grid holds no water the game draws or carves, and the game
   // would read still water over the ground under it: a 6.0 m² pool under a path's bridge at the
   // Mulini Bozzo Luero (OSM 1032984030, round (−15432, 1585)), 0.8 m deep. Left out before any other
@@ -267,7 +271,9 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
     const old = stood(b)
     return old === undefined ? b : { ...b, evidence: { ...b.evidence, old } }
   })
-  const buildings = clipBuildings(dated, roads)
+  // They give way to OSM's straights as well as to the curves: a house's corner 1.26 m off the curve, no longer cut back from the
+  // straight beside it, left the one road into Monzone too narrow for a truck.
+  const buildings = clipBuildings(dated, [...roads, ...conflated.roads])
   collect()
   const barriers: Array<Barrier> = [
     ...openBarriers([...extractBarriers(osm), ...shore.barriers], roads),

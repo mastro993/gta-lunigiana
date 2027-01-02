@@ -28,7 +28,7 @@ import {
   type Line,
   type Sample,
 } from "./rail-match.ts"
-import { easeBends, roundCorners, smoothGap, smoothTrack } from "./rail-smooth.ts"
+import { easeBends, RAIL_ROUNDING, smoothGap, smoothTrack } from "./rail-smooth.ts"
 import {
   clearOfTrack,
   cutAtBridges,
@@ -39,6 +39,7 @@ import {
   type Crossed,
   type SpanReport,
 } from "./rail-spans.ts"
+import { roundCorners } from "./round-corners.ts"
 import { segIndex } from "./spatial-index.ts"
 import { GRID_CELL } from "./terrain.ts"
 
@@ -393,7 +394,8 @@ export const conflateRail = (
     // vertex beside a sharper corner, which slide onto the curve (the roads, water and stops sharing one go with it): no
     // track turns at a point.
     const sharp = line
-    line = roundCorners(sharp, (i) => free.has(sharp[i]!), KEEP)
+    const ours = (i: number) => free.has(sharp[i]!)
+    line = roundCorners(sharp, ours, ours, { ...RAIL_ROUNDING, keep: KEEP })
     for (const v of line) if (v.id !== undefined) moves.set(v.id, v)
     // Ends on the play area's outline stay on it.
     for (const end of [0, 1] as const) {

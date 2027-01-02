@@ -99,7 +99,7 @@ test("a lamp's light ends at the houses: over the streets and yards round Monzon
 
 test("a front the lamp sees stays lit whole, however aslant: no house shades its own face", () => {
   let wrong = 0,
-    points = 0
+    metres = 0
   for (const { at } of lights) {
     const table = tableOf(at)
     for (const { b, eave } of buildings) {
@@ -111,18 +111,20 @@ test("a front the lamp sees stays lit whole, however aslant: no house shades its
           ey = ring[(k + 3) % ring.length]! - ay
         // Faces the light: it stands right of travel.
         if ((at[0] - ax) * ey - (at[1] - ay) * ex <= 0) continue
+        // Each point stands for its tenth of the wall, m.
+        const each = Math.hypot(ex, ey) / 10
         for (let s = 0.05; s < 1; s += 0.1) {
           const x = ax + ex * s,
             y = ay + ey * s,
             h = Math.min(eave - 0.2, terrainY(x, y) + 2)
           if (Math.hypot(x - at[0], y - at[1]) > STREET.range || crosses(at, x, y, h, 0.05))
             continue
-          points++
-          if (pastWalls(table, x - at[0], y - at[1], h - at[2])) wrong++
+          metres += each
+          if (pastWalls(table, x - at[0], y - at[1], h - at[2])) wrong += each
         }
       }
     }
   }
-  assert.ok(points > 500, `${points} points of lit fronts`)
-  assert.ok(wrong < 0.01 * points, `${wrong} of ${points} points`)
+  assert.ok(metres > 500, `${metres} m of lit fronts`)
+  assert.ok(wrong < 0.01 * metres, `${wrong} of ${metres} m`)
 })

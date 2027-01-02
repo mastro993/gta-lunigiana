@@ -37,19 +37,23 @@ test("Cesena: every road in a tunnel drawn at its floor, its bore under the hill
   // over them, more of their walls under the hill (walls 38617 -> 38631).
   // With each river as wide as its own channel by reach, the ground over the bores beside one moved (no
   // mouth changes kind; walls 38631 -> 38609).
+  // With the roads' bends laid as curves and their levels to the centimetre, the ground moves a few centimetres over the bores:
+  // the unclassified 399672915's two mouths at (-9250, 5002) get head walls where they had portals, and the trunk 34433040's
+  // north mouth (-3473, -20360), its portal 5 m in, clear of its twin 8.3 m beside it by centimetres, has no room now
+  // (portals 32 -> 29, heads 65 -> 67, crowded 33 -> 34, metres 13298 -> 13299, walls 38609 -> 38877).
   const whole = wholeVectors()
   checkTunnelChunks(whole)
   assert.deepEqual(checkTunnels(whole), {
     tunnels: 336,
     passages: 125,
-    metres: 13298,
-    walls: 38609,
+    metres: 13299,
+    walls: 38877,
     mouths: 374,
-    portals: 32,
-    heads: 65,
+    portals: 29,
+    heads: 67,
     buried: 1,
     housed: 130,
     low: 113,
-    crowded: 33,
+    crowded: 34,
   })
 })

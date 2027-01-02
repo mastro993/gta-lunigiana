@@ -588,7 +588,7 @@ test("what broke stays broken: a car's second crash on the same zone carries how
 // Regression: a wall crash read its debris surface at the contact point, on the house front (here its paved verge), not on the street the car stands on.
 test("a wall crash's debris lands on the ground under the car, not on the house front it hit", () => {
   const director = rig(),
-    car0 = { x: -414.1, y: 502.2 },
+    car0 = { x: -414.8, y: 501.6 },
     front = { x: -413.06, y: 503.25 }
   director.hear(
     world(car0, { vehicles: [car(1, "panda", car0, { vx: 8 })], happenings: [wallHit(front, 10)] }),

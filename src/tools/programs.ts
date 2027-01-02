@@ -46,7 +46,7 @@ export const programPath = (program: Program): string => join(import.meta.dirnam
 
 /**
  * Node's flags for every process of the build, for its memory and for the CPU its garbage collections
- * take (docs/map/pipeline.md, "The build's memory"). The JS heap grows by two fifths of what a full
+ * take (docs/map/pipeline.md, "The build's memory"). The JS heap grows by three tenths of what a full
  * collection leaves before the next one, not by V8's own factor (up to fourfold): the garbage of a
  * stage's short-lived indexes and fields took the heap, and the resident set with it, 0.6-0.9 GB past
  * what was live. The buffers outside the heap count in that growth, or every 64 MB of them would
@@ -54,7 +54,7 @@ export const programPath = (program: Program): string => join(import.meta.dirnam
  * that fills it.
  */
 export const FLAGS = [
-  "--heap-growing-percent=40",
+  "--heap-growing-percent=30",
   "--external-memory-accounted-in-global-limit",
   "--max-semi-space-size=32",
   "--no-parallel-scavenge",

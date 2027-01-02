@@ -16,9 +16,10 @@ import { REGIONS } from "./regions.ts"
 /**
  * How far the terrain may stand over a road's level, m: the build brings the mesh under each road
  * as it ships, then rounds each node it lowered to the decimetre the grid ships in, 0.05 m at most
- * (`lidCarriageways` in src/tools/carriageway-lid.ts), and a millimetre for the arithmetic.
+ * (`lidCarriageways` in src/tools/carriageway-lid.ts), the road ships to the centimetre, 0.005 m, and a millimetre for the
+ * arithmetic.
  */
-const OVER = 0.051
+const OVER = 0.056
 
 const line = (r: Rise) =>
   `${r.cls} ${r.id} (w ${r.w}): ${r.rise.toFixed(2)} m over at ${r.x.toFixed(1)},${r.y.toFixed(1)}`

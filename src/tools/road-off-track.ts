@@ -234,11 +234,7 @@ export const moveOffTrack = (
       if (shift === undefined) return v
       let moved = next.get(key)
       if (moved === undefined) {
-        moved = {
-          x: v.x + shift[0],
-          y: v.y + shift[1],
-          ...(v.id === undefined ? {} : { id: v.id }),
-        }
+        moved = { ...v, x: v.x + shift[0], y: v.y + shift[1] }
         next.set(key, moved)
       }
       return moved

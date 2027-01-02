@@ -1,11 +1,20 @@
 // Road graph from shared vertex ids (clip points get their own nodes), edges densified to <= 25 m.
 import { isMotorRoad, isTraffic } from "../sim/map/kinds.ts"
 import type { RoadF } from "./features.ts"
-import { arcLengths, pointAt, r1, type V } from "./geometry.ts"
+import { arcLengths, type P, pointAt, r1, type V } from "./geometry.ts"
+import { simplifyLine } from "./rail-match.ts"
 
 const MAX_EDGE = 25
 /** Dead ends on the play area's outline stop this far (m) back along the road: past the road-exit caps (4 m in) with room for a car's nose. */
 const EXIT = 8
+/**
+ * How far off a road's line an edge may run, m: a bend's curve has a vertex every metre or two (`curveRoads`), and a driver sees no
+ * farther than the edge after its own (src/sim/systems/traffic.ts), so an edge runs on past the curve's vertices that lie this near it.
+ * It ends at every vertex of OSM's: the houses give way to OSM's straights too (`clipBuildings`), so a lane that fits a narrow street
+ * runs there. Ending at only those of them it must to keep this near the line, it left one pinch too narrow for a bus, and the SR445
+ * beyond it, 17 km, with none.
+ */
+const CHORD = 0.5
 /** Two points this close (m) can round to one 0.1 m node (a cell's diagonal is 0.14 m): a node is never made so near a vertex. */
 const CELL = 0.15
 
@@ -23,6 +32,25 @@ const trimExits = (pts: ReadonlyArray<V>): ReadonlyArray<V> => {
   return head(head(pts).reverse()).reverse()
 }
 
+/** The polyline less the curve's vertices (`V.curve`) it keeps within CHORD m of with none. */
+const chords = (pts: ReadonlyArray<V>): ReadonlyArray<V> => {
+  const out: Array<V> = [pts[0]!]
+  let from = 0
+  for (let i = 1; i < pts.length; i++) {
+    if (i < pts.length - 1 && pts[i]!.curve === true) continue
+    const run = pts.slice(from, i + 1),
+      kept = new Set(
+        simplifyLine(
+          run.map((v): P => [v.x, v.y]),
+          CHORD,
+        ).map(([x, y]) => `${x},${y}`),
+      )
+    out.push(...run.slice(1, -1).filter((v) => kept.has(`${v.x},${v.y}`)), pts[i]!)
+    from = i
+  }
+  return out
+}
+
 interface GraphOut {
   readonly xy: Array<number>
   readonly edges: Array<number>
@@ -30,7 +58,7 @@ interface GraphOut {
   readonly walk: Array<number>
   /** Node degree over all edges. */
   readonly degree: Array<number>
-  /** The node of each vertex id (OSM's, the conflation's `ctr:` and `culvert:` ones, or a pier's `pier:` cut at the water's edge); clip and split points are keyed `clip:`/`mid:`. */
+  /** The node of each vertex id the graph has one for (OSM's, the conflation's `ctr:` and `culvert:` ones, or a pier's `pier:` cut at the water's edge); clip and split points are keyed `clip:`/`mid:`. */
   readonly ids: ReadonlyMap<string, number>
 }
 
@@ -84,7 +112,8 @@ const pruneSpurs = (
  * The road graph. Traffic drops tunnel spurs and dead-end tips where `roomy(x, y, road)` is false
  * (no room for a car to stop and turn on road `road`, its index: lanes that end between houses);
  * traffic and walkers both drop dead-end tips where `onRail(x, y, road)` is true (on the running
- * track: a driveway OSM ends 2.39 m from the Lucca–Aulla line by Aulla station).
+ * track: a driveway OSM ends 2.39 m from the Lucca–Aulla line by Aulla station). It has a node at each vertex of a
+ * road but the curves' (`chords`).
  */
 export const buildGraph = (
   roads: ReadonlyArray<RoadF>,
@@ -106,7 +135,8 @@ export const buildGraph = (
   }
   roads.forEach((r, ri) => {
     let prev = -1
-    trimExits(r.pts).forEach((p, k) => {
+    const exits = trimExits(r.pts)
+    chords(exits).forEach((p, k) => {
       const cur = node(p.id ?? `clip:${ri}:${k}`, p.x, p.y)
       if (prev >= 0 && prev !== cur) {
         const ax = xy[2 * prev]!,

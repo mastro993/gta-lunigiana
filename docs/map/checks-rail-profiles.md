@@ -234,10 +234,8 @@ the deck (issue #20, [Profiles: paths and steps](profiles-paths.md#approaches-to
 and `levels.map-test.ts` lists no crossing of the coast. The knot by Aulla it listed, the footway
 1311831119 over the tunnel 1311831121, clears ([The order of the fits](profiles-paths.md#the-order-of-the-fits)). Issue
 #20's build left more short on Lunigiana, listed by the user's choice after three rounds of fixes;
-each clears since (issues #244 and #247), so `KNOWN.lunigiana` lists none of them. The bus's reach
-(issue #174) adds one, still over the 2 m rule but within the 0.5 m margin where the bus's end
-reaches: the SS63's bridge 48966619 2.26 m over the SP25dir (883152665); and since the terrain was
-brought under the carriageways (issue #211) one more stands inside the margin, the track 140773011
+each clears since (issues #244 and #247), so `KNOWN.lunigiana` lists none of them. Since the terrain
+was brought under the carriageways (issue #211) one stands inside the margin, the track 140773011
 at grade 2.35 m over the railway's shallow bore 140772193 at (−11811, 5263) ([Sarzana's part keeps the failures three rounds of fixes left, listed](limits-accepted.md#sarzanas-part-keeps-the-failures-three-rounds-of-fixes-left-listed)). The A12's foot and cycle bridge at Luni (ways 522153379,
 522153380 and 522153381) and the footway tunnel 757275375 under Via Palmiro Togliatti (381510717),
 straight between their ends at the terrain's level until the path pass fitted them, now clear what

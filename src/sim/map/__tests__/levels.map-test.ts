@@ -355,17 +355,11 @@ const KNOWN: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> 
     [28972899, 183061409],
     [841400855, 840414820],
   ],
-  // The crossings no rule of the passes clears (docs/map.md, Known data limitations). One only the
-  // bus's reach finds (its 5.53 m half-diagonal, past the truck's 3.99), still over ONE_LEVEL,
-  // within MARGIN only (issue #174, a known limit): the SS63's bridge 48966619, a bus's road, 2.26 m
-  // over the SP25dir (883152665). And the track 140773011 at grade 2.35 m
+  // The crossings no rule of the passes clears (docs/map.md, Known data limitations). The track 140773011 at grade 2.35 m
   // over the railway's shallow bore 140772193 at (−11811, 5263), over ONE_LEVEL within MARGIN only:
   // its profile was fitted under the terrain, which stood over it there and held it 2.5 m up until
   // the terrain was brought under the carriageways (issue #211).
-  lunigiana: [
-    [48966619, 883152665],
-    [140773011, 140772193],
-  ],
+  lunigiana: [[140773011, 140772193]],
 }
 
 for (const [region, read, skip] of REGIONS)

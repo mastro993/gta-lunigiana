@@ -154,10 +154,18 @@ const jointMisreads = () => {
   return { joints, pairs, misreads: out }
 }
 
-/** Asserts the joint check over the map this process loaded: no misread, and at least `least` places checked, so the check is not empty. */
-export const assertJoints = (least: number) => {
+/** Asserts the joint check over the map this process loaded: no misread but at the joints `known`, each the start of its line, and at least `least` places checked, so the check is not empty. */
+export const assertJoints = (least: number, known: ReadonlyArray<string> = []) => {
   const { joints, pairs, misreads } = jointMisreads()
   assert.ok(pairs >= least, `${pairs} places at ${joints} joints`)
-  assert.deepEqual(misreads, [])
+  assert.deepEqual(
+    misreads.filter((m) => !known.some((k) => m.startsWith(k))),
+    [],
+  )
+  for (const k of known)
+    assert.ok(
+      misreads.some((m) => m.startsWith(k)),
+      `${k}is read on its level now: drop it from the known misreads`,
+    )
   return { joints, pairs }
 }

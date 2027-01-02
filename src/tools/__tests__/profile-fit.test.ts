@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { fitProfile, type Pin } from "../profile-fit.ts"
+import { fitProfile, keepSamples, type Pin } from "../profile-fit.ts"
 
 // Regression (review of #20): a broken minimum held within the grade of the broken bound beside it
 // was raised past the maximum at its own sample, which a pinned sample no longer checks: the rail
@@ -35,4 +35,14 @@ test("fitProfile raises a broken minimum toward the bound beside it no higher th
       kind === "min" ? p.z[k]! >= z - 1e-6 : p.z[k]! <= z + 1e-6,
       `${p.z[k]!.toFixed(2)} m at sample ${k}, past its twin's ${kind} ${z}`,
     )
+})
+
+// Regression: the road's line between two samples kept passed the clearance under Cesena's trunk bridge 166824664 by 0.15 m.
+test("keepSamples keeps a sample under a maximum that the line between its neighbours would pass, however near that line", () => {
+  const s = [0, 4, 8, 12],
+    p = { x: s, y: [0, 0, 0, 0], s, z: Float64Array.from([10, 9.9, 9.85, 10]), vertexSample: [] }
+  assert.deepEqual(keepSamples(p, [0, 3]), [0, 3])
+  const under = (z: number) => keepSamples(p, [0, 3], 0.25, [{ k: 2, z, kind: "max" }])
+  assert.deepEqual(under(9.9), [0, 2, 3])
+  assert.deepEqual(under(10.5), [0, 3], "the line keeps it too")
 })

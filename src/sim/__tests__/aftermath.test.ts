@@ -7,7 +7,7 @@ import { crossesAny, wallsAlong } from "../body.ts"
 import { lanePoint, roadOf, walkIndex, walkSide } from "../route.ts"
 import { ALONE, away, KID, lane, LANE, seeded, spot, VERGE, walker } from "../scene.ts"
 import { pedestrian } from "../spawning.ts"
-import { BATTISTI, LOOK, rolling, walkClear } from "../testing.ts"
+import { alongBattisti, BATTISTI, LOOK, rolling, walkClear } from "../testing.ts"
 import { killing, moodsOver, SEEDS, STANDING, witnessed } from "./killings.ts"
 
 test("aftermath: the witnesses nearest a killing jump back from the car, then take in the death: shocked, crying out", () => {
@@ -117,10 +117,11 @@ test("aftermath: after a knockdown nobody goes to stand by the spot: the victim 
 test("aftermath: a mother whose child a car kills beside her jumps back, then stays by the body in shock", () => {
   // She walks the lane's edge toward the car, her child on the lane side of her, in the car's path.
   const scene = killing(() => {
-    const back = { ...BATTISTI, forward: !BATTISTI.forward, side: -VERGE }
+    const { edge, forward } = alongBattisti(20, VERGE),
+      back = { edge, forward: !forward, side: -VERGE }
     const walk = { mood: "walk", until: 0, fx: 0, fy: 0 } as const
-    const kid = pedestrian(KID, spot(30.4, 2.2, true), back, walk)
-    const mother = pedestrian({ ...LOOK, female: true }, spot(30, 3.4, true), back, walk)
+    const kid = pedestrian(KID, spot(20.4, 2.2, true), back, walk)
+    const mother = pedestrian({ ...LOOK, female: true }, spot(20, 3.4, true), back, walk)
     return {
       cars: [rolling("panda", spot(0, LANE), 25, 0.3)],
       parties: [{ leader: mother, people: [{ draft: kid, side: -1.2, back: 0.4 }] }],

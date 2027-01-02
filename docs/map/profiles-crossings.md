@@ -40,7 +40,8 @@
   under it the line rose 1.9 m, its grade changing 4.1% over 20 m. A rail tunnel
   passes under everything: the 3.2 km of the line's tunnel from Equi Terme to Argigliano run under
   the streams on the hillside. The rail's output keeps the profile samples where its elevation
-  bends by more than 0.03 m (roads: 0.25 m), so the line drawn and driven follows the grid it was
+  bends by more than 0.03 m (roads: 0.25 m, and where the line between two samples kept would pass
+  a clearance the sample between them keeps), so the line drawn and driven follows the grid it was
   written into.
 ### Twin tracks
 

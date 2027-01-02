@@ -22,10 +22,10 @@ import { LANE_CLASS_SPECS, VEHICLE_MODELS, VEHICLES } from "../vehicles.ts"
 /** Monzone, and the spots within this of it (m): the sample `bake.test.ts` bakes again. */
 const MONZONE = { x: -493.8, y: 436.9 },
   REACH = 1000
-/** The indices of the parked spots by Monzone, the sample `pnpm test` checks. */
-export const byMonzone = (): Array<number> =>
+/** The indices of the parked spots within `reach` m of Monzone, the sample `pnpm test` checks. */
+export const byMonzone = (reach = REACH): Array<number> =>
   MAP.spawns.parked.flatMap((s, index) =>
-    Ops.hypot(s.x - MONZONE.x, s.y - MONZONE.y) <= REACH ? [index] : [],
+    Ops.hypot(s.x - MONZONE.x, s.y - MONZONE.y) <= reach ? [index] : [],
   )
 
 /**

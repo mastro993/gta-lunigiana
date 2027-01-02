@@ -14,7 +14,7 @@ import {
   UNDAMAGED,
   wornTorque,
 } from "../damage.ts"
-import { endNode, laneOf, lanePoint, laneSide, nextTrafficEdge } from "../route.ts"
+import { endNode, lanePoint, laneSide, nextTrafficEdge } from "../route.ts"
 import {
   CarInput,
   Chassis,
@@ -29,7 +29,9 @@ import {
 import { parkedCar, pedestrian, trafficCar } from "../spawning.ts"
 import { press } from "../testing-controls.ts"
 import {
+  alongBattisti,
   BATTISTI,
+  BATTISTI_STRAIGHT,
   battistiTraffic,
   door,
   drive,
@@ -41,7 +43,6 @@ import {
   ON_BATTISTI,
   rolling,
   start,
-  straightOn,
   teleport,
   TOWARD,
   wear,
@@ -160,8 +161,10 @@ test("crashes: a car that pins a pedestrian against a wall still crashes into it
 })
 
 test("crashes: a Panda rammed into a parked truck takes the hit, the truck hardly any; a knocked-down person costs the car nothing", () => {
-  const lane = laneOf(BATTISTI.edge, BATTISTI.forward)
-  const ahead = { ...lanePoint(lane, 15, laneSide(BATTISTI, "truck")), angle: ON_BATTISTI.angle }
+  const ahead = {
+    ...lanePoint(BATTISTI_STRAIGHT, 15, laneSide(BATTISTI, "truck")),
+    angle: ON_BATTISTI.angle,
+  }
   const { run, world } = start(
     [],
     [
@@ -175,12 +178,16 @@ test("crashes: a Panda rammed into a parked truck takes the hit, the truck hardl
   assert.ok(stageOf(panda) !== "light", `the Panda: ${panda}`)
   assert.equal(truck, 0, "the truck barely moved")
 
-  // A walker going away down the lane line 25 m ahead, on the next edge, as in the knockdown test: it hears the car too late
+  // A walker going away down the lane line 25 m ahead, as in the knockdown test: it hears the car too late
   // to get out of its way (one walking toward it would see it coming and step aside).
-  const next = straightOn(BATTISTI),
-    side = laneSide(next, "panda")
-  const at = { ...lanePoint(laneOf(next.edge, next.forward), 5, side), angle: ON_BATTISTI.angle }
-  const walker = pedestrian(LOOK, at, { ...next, side }, { mood: "walk", until: 0, fx: 0, fy: 0 })
+  const side = laneSide(BATTISTI, "panda")
+  const at = { ...lanePoint(BATTISTI_STRAIGHT, 25, side), angle: ON_BATTISTI.angle }
+  const walker = pedestrian(LOOK, at, alongBattisti(25, side), {
+    mood: "walk",
+    until: 0,
+    fx: 0,
+    fy: 0,
+  })
   const hit = start(
     [],
     [door(ON_BATTISTI), { cars: [rolling("panda", ON_BATTISTI, 12, 0.3)], peds: [walker] }],
@@ -262,8 +269,10 @@ test("misfires: none until the smoke turns black, then in more 0.25 s windows th
 })
 
 test("destroyed traffic: rammed to destruction, the AI car is abandoned: its driver flees, it stops being traffic, its handbrake goes on", () => {
-  const lane = laneOf(BATTISTI.edge, BATTISTI.forward)
-  const ahead = { ...lanePoint(lane, 15, laneSide(BATTISTI, "panda")), angle: ON_BATTISTI.angle }
+  const ahead = {
+    ...lanePoint(BATTISTI_STRAIGHT, 15, laneSide(BATTISTI, "panda")),
+    angle: ON_BATTISTI.angle,
+  }
   const driven = trafficCar(
     "panda",
     0xd4a85e,

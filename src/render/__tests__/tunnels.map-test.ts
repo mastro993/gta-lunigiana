@@ -128,17 +128,20 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // 32, and, with the railway's bends laid as curves, walls 69892 -> 69897).
   // With each river as wide as its own channel by reach, the ground over the bores beside one moved (no
   // mouth changes kind; walls 69897 -> 70017).
+  // With the roads' bends laid as curves and their levels to the centimetre, the ground moves a few centimetres over the bores:
+  // Via Casello's mouth (-18056, 20181) gets a portal where it had a head wall and (-18375, 22295), crowded before, a head wall
+  // (portals 97 -> 98, crowded 32 -> 31, metres 22239 -> 22241, walls 70017 -> 70354).
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 578,
     passages: 235,
-    metres: 22239,
-    walls: 70017,
+    metres: 22241,
+    walls: 70354,
     mouths: 629,
-    portals: 97,
+    portals: 98,
     heads: 72,
     buried: 6,
     housed: 148,
     low: 274,
-    crowded: 32,
+    crowded: 31,
   })
 })

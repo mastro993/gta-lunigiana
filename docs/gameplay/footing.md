@@ -27,8 +27,8 @@ what people and animals run from ([Reactions](people.md#reactions), [Animals](an
   lead on with no turn of 30° or more, straight on where none does. It makes no pass from a stub
   deck's end, which no drivable road reaches, issue #248).
 - **Over a tunnel's or a deck's approach.** In front of a tunnel's mouth or a deck's end, abeam the
-  last segment of the road at grade running onto it, a road at grade that meets that segment at
-  neither end (no junction with it) runs on another level (on the cutting's bank, over the bore,
+  last straight of the road at grade running onto it (its segments within 0.5 m of their chord), a
+  road at grade that meets it at no vertex (no junction with it) runs on another level (on the cutting's bank, over the bore,
   beside the ramp): a body there keeps whichever of the two surfaces lies nearer its last level, as
   it keeps a deck, and only with no last level to go by do the two blend (`approachUnder` in
   `ground-buckets.ts`, issue #24). The unclassified 81987566 runs along the top of the SS62's
@@ -89,11 +89,11 @@ what people and animals run from ([Reactions](people.md#reactions), [Animals](an
   onto its bridge on an embankment, the verge beside it lies on the terrain, lower. So within 30 m of a
   road bridge's end (`APPROACH`) a walker whose way ahead drops over 0.5 m keeps to the road
   instead, just inside its edge ([On a bridge](people.md#on-a-bridge)). Walking every road bridge
-  (`bridge-walks.ts`: by every way on and off, on both sides, from 8 m before it), 27 of Lunigiana's
-  3,788 walks still pass under the deck, where they kept to the verge 556 did, and 9 fall over 1 m off a
-  wall or a bank beside the road before or past it, for 316. Three cross the 2 m of railing between the
+  (`bridge-walks.ts`: by every way on and off, on both sides, from 8 m before it), 26 of Lunigiana's
+  3,788 walks still pass under the deck, where they kept to the verge 556 did, and 13 fall over 1 m off a
+  wall or a bank beside the road before or past it, for 316. Five cross a railing, three of them the 2 m of it between the
   end of bridge 198285518 and the track 1484303635 that joins it, off the track's verge. Cesena has
-  22 walks with a fault of its 2,250, 5 of them falls, for 82. `bridge-walks.map-test.ts` and
+  27 walks with a fault of its 2,250, 7 of them falls, for 82. `bridge-walks.map-test.ts` and
   `bridge-walks-cesena.map-test.ts` hold the bridges where one is left. The 17 path and steps
   bridges, whose walkers keep to their middle, are as they were: walked on their centreline and both
   verges (102 walks), 71 stray 0.5 m or more from the deck, 54 by more than 2 m, on 15 of them. The

@@ -237,8 +237,9 @@ export const driveTo = (game: ReturnType<typeof atCab>, to: number, top = 22) =>
   return fastest
 }
 
-/** `bodies` as plain data without their entity ids (and their leaders'), which a train spawned before them shifts. */
-export const anonymous = (bodies: ReadonlyArray<object>) =>
-  bodies.map((body) =>
-    Object.fromEntries(Object.entries(body).filter(([key]) => key !== "id" && key !== "leader")),
-  )
+/** The keys that hold an entity id: a body's own, its leader's, and, in its damage, the vehicle it hit last. */
+const IDS = new Set(["id", "leader", "struck"])
+
+/** `bodies` as plain data without their entity ids (`IDS`), which a train spawned before them shifts. */
+export const anonymous = (bodies: ReadonlyArray<object>): unknown =>
+  JSON.parse(JSON.stringify(bodies, (key, value: unknown) => (IDS.has(key) ? undefined : value)))

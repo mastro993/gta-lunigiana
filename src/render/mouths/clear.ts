@@ -33,9 +33,36 @@ interface Near {
 type Surface = (z: number, x: number, y: number) => number
 
 /**
+ * The segments (by their first vertex) of the line `pts` that carry on out of the mouth (x, y) heading out of the hill (ux, uy):
+ * from a vertex there on, as far as each leads farther out. All of them, as a road's curve has a vertex every metre or two: with
+ * the first alone, the next stood in the way of the portal the road comes out of.
+ */
+export const outOfMouth = (
+  pts: ReadonlyArray<number>,
+  x: number,
+  y: number,
+  ux: number,
+  uy: number,
+): ReadonlySet<number> => {
+  const out = new Set<number>(),
+    n = pts.length / 2
+  for (let at = 0; at < n; at++) {
+    if (pts[2 * at] !== x || pts[2 * at + 1] !== y) continue
+    for (const dir of [-1, 1])
+      for (let a = at, b = at + dir; b >= 0 && b < n; a = b, b += dir) {
+        const ahead =
+          (pts[2 * b]! - pts[2 * a]!) * ux + (pts[2 * b + 1]! - pts[2 * a + 1]!) * uy > 0
+        if (!ahead) break
+        out.add(Math.min(a, b))
+      }
+  }
+  return out
+}
+
+/**
  * The points every PROBE m along the roads of `roads` but those `own` (indices: the mouth's tunnel)
  * and along the track out of tunnels, on their segments within `reach` m of the mouth (x, y) heading
- * out of the hill (ux, uy). A segment from (x, y) out of the hill carries on out of the mouth.
+ * out of the hill (ux, uy), each on a road carrying on out of the mouth or not (`outOfMouth`).
  */
 export const nearMouth = (
   roads: ReadonlyArray<Road>,
@@ -48,15 +75,14 @@ export const nearMouth = (
 ): Array<Near> => {
   const near: Array<Near> = []
   const add = (pts: ReadonlyArray<number>, z: ReadonlyArray<number>, half: number, at: Surface) => {
+    const carriesOn = outOfMouth(pts, x, y, ux, uy)
     for (let k = 0; k + 1 < z.length; k++) {
       const ax = pts[2 * k]!,
         ay = pts[2 * k + 1]!,
         bx = pts[2 * k + 2]!,
         by = pts[2 * k + 3]!
       if (segDist2(x, y, ax, ay, bx, by).d2 > reach * reach) continue
-      const out =
-        (ax === x && ay === y && (bx - x) * ux + (by - y) * uy > 0) ||
-        (bx === x && by === y && (ax - x) * ux + (ay - y) * uy > 0)
+      const out = carriesOn.has(k)
       const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / PROBE))
       for (let j = 0; j <= n; j++) {
         const px = ax + ((bx - ax) * j) / n,

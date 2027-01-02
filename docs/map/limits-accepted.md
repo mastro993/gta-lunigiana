@@ -34,12 +34,9 @@ rounds of general fixes, the user chose to list what no rule of the build clears
 part as known limits: each check names them by OSM
 id, each of which must still fail, so a fix drops it, while any other failure still fails the
 check ([Checks: rail and profiles](checks-rail-profiles.md#levelsmap-testts)).
-- Two crossings stand within the level rule's reach (`levels.map-test.ts`'s `KNOWN`), the four
-  where the level rule took the two ways for one level cleared since (issue #247). The bus's 5.53 m
-  half-diagonal (issue #174), past the truck's 3.99 m, reaches one, still over the 2 m rule
-  but inside the check's 0.5 m margin: the SS63's bridge 48966619, which the bus drives, 2.26 m
-  over the SP25dir (883152665). The other is the track 140773011 at grade 2.35 m over the railway's shallow
-  bore 140772193 at (−11811, 5263), its profile fitted under the terrain that stood over it there
+- One crossing stands within the level rule's reach (`levels.map-test.ts`'s `KNOWN`), the four
+  where the level rule took the two ways for one level cleared since (issue #247): the track
+  140773011 at grade 2.35 m over the railway's shallow bore 140772193 at (−11811, 5263), its profile fitted under the terrain that stood over it there
   and held it 2.5 m up.
 
 ## Pontremoli's part keeps the failures three rounds of fixes left, listed
@@ -153,12 +150,19 @@ id from the check's list, while any other failure fails the check.
   profiles](checks-rail-profiles.md#levelsmap-testts)): a micro-mapped knot of paths in the
   expanded region (1442543982 over 1442544012 and over 1442547826) and, within the bus's 5.53 m
   reach, the tertiary 28972899 over the railway 183061409 and the path 841400855 over the path
-  840414820. `cesena.map-test.ts` lists the three road crossings its profiles leave short: the trunk
-  bridges 24777299 and 164195764 and the primary bridge 28971586.
+  840414820. `cesena.map-test.ts` lists the one road crossing its profiles leave short, the
+  primary bridge 28971586's. `joints-cesena.map-test.ts` lists the service road
+  1278759321 forking off the end of the trunk bridge 24777298, down 18%: from 2 m before the fork a
+  driver does not see a car 12 m down it, and from a metre nearer does.
 - **Decks climbed from under, and deck ends shut** (`under-decks-cesena.map-test.ts`, [Checks:
   decks and tunnels](checks-decks-tunnels.md)): a footpath or a road climbs from under each of the
   trunk bridges 24777298 and 188445047 up onto its deck (39.8 m or more along it), and the end of the
   primary bridge 28174657 stands against a wall of the data.
+- **Two deck ends and one lane of Lunigiana**: the first end of the tertiary bridge 671660992 stands on
+  a bank so steep that a walker from under it is lifted 9.8 m onto the deck
+  (`deck-end-lifts.map-test.ts`), and a bump of under 5 cm on the road 46126986, 19.8%, stops an Ape
+  starting from rest (`lane-climbs.map-test.ts`). The path 1024278559 climbs 5.3 m in its 1.7 m onto
+  the footbridge 61309500, and a wall at that end stops its walker (`under-decks.map-test.ts`).
 - **Cesena's primary bridge 29714176** is cut by the map's southern bound, so its parapets
   (`parapets.map-test.ts`) are excused there.
 - **Cesena's salt pans and Savio** (`water-areas.map-test.ts`): the coastal salt pans by Cervia (a

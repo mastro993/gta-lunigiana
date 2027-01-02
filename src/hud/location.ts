@@ -81,8 +81,9 @@ export const roadOn = (
       lifted = road.bridge === true || road.tunnel === true,
       side = lifted ? sideOf(road) : 0,
       last = road.z.length - 2
-    // How near its line comes on the point's level, squared, and whether the nearest point is an end the point lies past.
+    // How near its line comes on the point's level, squared, how near off it, and whether the nearest point is an end the point lies past.
     let own = Infinity,
+      over = Infinity,
       past = false
     for (let k = 0; k <= last; k++) {
       const ax = pts[2 * k]!,
@@ -93,13 +94,18 @@ export const roadOn = (
       if (d2 >= own) continue
       if (lifted || offGrade) {
         const level = road.z[k]! + (road.z[k + 1]! - road.z[k]!) * t + ROAD_LIFT[roadClassOf(road)]
-        if (Math.abs(level - z) >= ONE_LEVEL) continue
+        if (Math.abs(level - z) >= ONE_LEVEL) {
+          over = Math.min(over, d2)
+          continue
+        }
       }
       own = d2
       past =
         (k === 0 && (x - ax) * (bx - ax) + (y - ay) * (by - ay) < 0) ||
         (k === last && (x - bx) * (ax - bx) + (y - by) * (ay - by) < 0)
     }
+    // Under its deck, or over its bore: where it comes down to the point's level farther on, the point is still not by it.
+    if (over < own && own > side * side) continue
     const title = road.name ?? road.ref
     if (own < near) [near, nearest] = [own, title]
     if (!lifted || past || own > side * side) continue

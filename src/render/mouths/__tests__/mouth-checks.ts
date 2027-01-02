@@ -18,6 +18,7 @@ import {
 import { isBored, MOUTH_CHORD } from "../../../sim/map/kinds.ts"
 import { buildingBox } from "../../../sim/map/vectors.ts"
 import type { Vectors } from "../../testing.ts"
+import { outOfMouth } from "../clear.ts"
 import { leastWall, measured, type Standing, standing, wallFoot } from "../index.ts"
 import { boreOf, headWall, SIDE_BY_SIDE, THICK, THROAT, UNDER } from "../shapes.ts"
 
@@ -218,8 +219,8 @@ const tunnelOf = ({ ids, items }: Layer<Road>, id: number): Set<number> => {
 
 /**
  * The segments within 80 m of map point (x, y) of every road of `roads` but those of the tunnel of
- * the mouth `end` (`tunnelOf`) and of the track out of tunnels; one from `end` out of the hill
- * carries on out of the mouth.
+ * the mouth `end` (`tunnelOf`) and of the track out of tunnels, each carrying on out of the mouth or
+ * not (`outOfMouth`).
  */
 const waysNear = ({ ids, items }: Layer<Road>, end: Mouth, x: number, y: number): Array<Way> => {
   const own = tunnelOf({ ids, items }, end.road),
@@ -233,13 +234,12 @@ const waysNear = ({ ids, items }: Layer<Road>, end: Mouth, x: number, y: number)
     name: string,
     surface: (z: number, x: number, y: number) => number,
   ) => {
+    const carriesOn = outOfMouth(pts, end.x, end.y, ox, oy)
     for (let k = 0; k + 1 < z.length; k++) {
       const a = [pts[2 * k]!, pts[2 * k + 1]!] as const,
         b = [pts[2 * k + 2]!, pts[2 * k + 3]!] as const
       if (segDist2(x, y, a[0], a[1], b[0], b[1]).d2 > 80 ** 2) continue
-      const out =
-        (a[0] === end.x && a[1] === end.y && (b[0] - end.x) * ox + (b[1] - end.y) * oy > 0) ||
-        (b[0] === end.x && b[1] === end.y && (a[0] - end.x) * ox + (a[1] - end.y) * oy > 0)
+      const out = carriesOn.has(k)
       ways.push({
         a,
         b,

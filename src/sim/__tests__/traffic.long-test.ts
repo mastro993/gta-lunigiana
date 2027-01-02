@@ -125,11 +125,12 @@ test("traffic: a tractor on the SR445 cruises at its 8 m/s through the bends at 
   assert.ok(closest >= 2, `the Panda came ${closest.toFixed(2)} m from the tractor`)
 })
 
-/** Eight steps on straightest from the lane of `road` nearest (x, y) headed `heading` (rad). */
+/** 200 m or more of steps on straightest from the lane of `road` nearest (x, y) headed `heading` (rad). */
 const roadRun = (road: string, x: number, y: number, heading: number): Array<Step> => {
   const edge = edgeIndex(graph.trafficEdges.filter((e) => roadOf(e).name === road)).nearest(x, y),
     steps: Array<Step> = [{ edge, forward: facesForward(edge, heading) }]
-  while (steps.length < 8) steps.push(straightOn(steps.at(-1)!))
+  for (let far = 0; far < 200; far += laneOf(steps.at(-1)!.edge, steps.at(-1)!.forward).length)
+    steps.push(straightOn(steps.at(-1)!))
   return steps
 }
 
