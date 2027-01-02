@@ -92,16 +92,16 @@ what people and animals run from ([Reactions](people.md#reactions), [Animals](an
   (`bridge-walks.ts`: by every way on and off, on both sides, from 8 m before it), 27 of Lunigiana's
   3,788 walks still pass under the deck, where they kept to the verge 556 did, and 9 fall over 1 m off a
   wall or a bank beside the road before or past it, for 316. Three cross the 2 m of railing between the
-  end of bridge 198285518 and the track 1484303635 that joins it, off the track's verge. Cesena has 22 walks with a fault of its
-  2,250, 5 of them falls, for 82. `bridge-walks.map-test.ts` and `bridge-walks-cesena.map-test.ts`
-  hold the bridges where one is left. The 17 path and steps bridges, whose walkers keep to their
-  middle, are as they were: walked on their centreline and both verges (102 walks), 71 stray 0.5 m or
-  more from the deck, 54 by more than 2 m, on 15 of them. The walls under the decks (issue #87) stop
-  a walker on the ground below where the deck's underside comes within 1.8 m of its head, and a
-  pedestrian turns back there (**Blocked** in [People and their reactions](people.md#walking)); they
-  open round a deck's end along the verges of the roads meeting it, up to 2 m past the end, where the
-  ground stands within 2 m of the end's top, so a verge rising to the deck there still leads onto it
-  ([map.md](../map/walls-under-decks.md)).
+  end of bridge 198285518 and the track 1484303635 that joins it, off the track's verge. Cesena has
+  22 walks with a fault of its 2,250, 5 of them falls, for 82. `bridge-walks.map-test.ts` and
+  `bridge-walks-cesena.map-test.ts` hold the bridges where one is left. The 17 path and steps
+  bridges, whose walkers keep to their middle, are as they were: walked on their centreline and both
+  verges (102 walks), 71 stray 0.5 m or more from the deck, 54 by more than 2 m, on 15 of them. The
+  walls under the decks (issue #87) stop a walker on the ground below where the deck's underside
+  comes within 1.8 m of its head, and a pedestrian turns back there (**Blocked** in [People and
+  their reactions](people.md#walking)); they open round a deck's end along the verges of the roads
+  meeting it, up to 2 m past the end, where the ground stands within 2 m of the end's top, so a
+  verge rising to the deck there still leads onto it ([map.md](../map/walls-under-decks.md)).
 - **Into a road tunnel's mouth.** An at-grade road's surface never dips under the terrain, and the
   map build cuts the mouths of the underpasses (it once buried them 5.0–5.4 m deep,
   [map.md](../map.md)), so walking in along a road keeps to it and onto the tunnel's floor, with no

@@ -99,10 +99,9 @@ m, and they rolled over. Now cars round it at 4 m/s or more, a van at 2.5 and an
 
 By a bridge a driver keeps as near the middle as on it, from 6 m before the railings to 6 m past them
 (`KEEP` in `src/sim/drive-line.ts`), then moves over 0.2 m a metre (`EASE`) to a wider road's lane.
-Aiming ahead, it moved over while still on the bridge, and once the map's walls stood to the
-railings' ends (issue #488) it scraped along them: of 1,625 passes by car, truck and bus onto and off
-the 268 bridges whose walls grew in Lunigiana, 192 touched a wall, for 161 before those walls and 150
-with this rule; 28 got stuck before, and 25 do now. `aim.test.ts` drives one such bridge both ways.
+Aiming ahead, it moved over while still on the bridge, and scraped along the last metres of the
+railing once the map's walls stood there (issue #488). `aim.test.ts` drives one such bridge both
+ways.
 
 ## Route choice
 
