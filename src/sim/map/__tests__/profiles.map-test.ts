@@ -73,11 +73,11 @@ test("profiles: class grades (1.5x relaxed at most), deck and underpass clearanc
   let dem: Dem | undefined
   const LUNIGIANA = regionFromArgs([])
   /**
-   * Whether vertices i…j of `r` (arc lengths `s`) lie in a stretch between two junctions that climbs
-   * steeper than `max` from one to the other (pins the fit cannot meet within the grade), over ground
-   * the survey reads climbing so itself: old lanes straight up a village's hillside (Sercognano's Via
-   * Vittorio Emanuele at 29 % on the LiDAR, the lane down from Posara at 43 %). Past a junction inside
-   * i…j, each side is asked of its own stretch.
+   * Whether vertices i…j of `r` (arc lengths `s`) lie in a stretch between two junctions that the fit
+   * drew straight (pins it cannot meet within `max`: the line between them), over ground the survey
+   * reads climbing steeper than that itself: old lanes straight up a village's hillside (Sercognano's
+   * Via Vittorio Emanuele at 29 % on the LiDAR, the lane down from Posara at 43 %). Past a junction
+   * inside i…j, each side is asked of its own stretch.
    */
   const steepPinned = (
     r: Road,
@@ -102,6 +102,8 @@ test("profiles: class grades (1.5x relaxed at most), deck and underpass clearanc
     while (b + 1 < r.z.length && !shared(r.pts, b)) b++
     if (!shared(r.pts, a) || !shared(r.pts, b)) return false
     if (Math.abs(r.z[b]! - r.z[a]!) <= max * (s[b]! - s[a]!)) return false
+    const line = (k: number) => r.z[a]! + ((r.z[b]! - r.z[a]!) * (s[k]! - s[a]!)) / (s[b]! - s[a]!)
+    for (let k = a; k <= b; k++) if (Math.abs(r.z[k]! - line(k)) >= 0.15) return false
     dem ??= loadDtm(join(import.meta.dirname, "../../../..", dtmDir(LUNIGIANA)), LUNIGIANA)
     const ground = (k: number) => dem!.at(r.pts[2 * k]!, r.pts[2 * k + 1]!)
     return Math.abs(ground(b) - ground(a)) / (s[b]! - s[a]!) > max

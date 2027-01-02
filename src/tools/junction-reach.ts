@@ -41,7 +41,7 @@ interface Way extends At {
  * How far from a junction the ways out of it branch at the junctions not yet set they meet, m: past
  * the links of a few metres that join the roads of one knot (60 m moves no road of Lunigiana's or Cesena's more).
  */
-const KNOT = 30
+export const KNOT = 30
 
 /**
  * The least and most z a junction may take: within reach of each junction already set (`zOf`) that

@@ -36,8 +36,8 @@ id, each of which must still fail, so a fix drops it, while any other failure st
 check ([Checks: rail and profiles](checks-rail-profiles.md#levelsmap-testts)).
 - One crossing stands within the level rule's reach (`levels.map-test.ts`'s `KNOWN`), the four
   where the level rule took the two ways for one level cleared since (issue #247): the track
-  140773011 at grade 2.35 m over the railway's shallow bore 140772193 at (−11811, 5263), its profile fitted under the terrain that stood over it there
-  and held it 2.5 m up.
+  140773011 at grade 2.35 m over the railway's shallow bore 140772193 at (−11811, 5263), its profile
+  fitted under the terrain that stood over it there and held it 2.5 m up.
 
 ## Pontremoli's part keeps the failures three rounds of fixes left, listed
 
@@ -158,11 +158,21 @@ id from the check's list, while any other failure fails the check.
   decks and tunnels](checks-decks-tunnels.md)): a footpath or a road climbs from under each of the
   trunk bridges 24777298 and 188445047 up onto its deck (39.8 m or more along it), and the end of the
   primary bridge 28174657 stands against a wall of the data.
-- **Two deck ends and one lane of Lunigiana**: the first end of the tertiary bridge 671660992 stands on
-  a bank so steep that a walker from under it is lifted 9.8 m onto the deck
+- **Two deck ends and one lane of Lunigiana**: the first end of the tertiary bridge 671660992 stands
+  on a bank so steep that a walker from under it is lifted 9.8 m onto the deck
   (`deck-end-lifts.map-test.ts`), and a bump of under 5 cm on the road 46126986, 19.8%, stops an Ape
   starting from rest (`lane-climbs.map-test.ts`). The path 1024278559 climbs 5.3 m in its 1.7 m onto
   the footbridge 61309500, and a wall at that end stops its walker (`under-decks.map-test.ts`).
+- **Eight approaches whose walker ends up under them or falls off them**
+  (`approach-walks.map-test.ts`). Seven climb or drop 1–6 m within a metre or two of their deck or
+  tunnel, 80–590%: Lunigiana's paths 376997637, 1024278559 (above), 1311862948, 1458092754 and
+  1532960888, and Cesena's path 766535150 and steps 1442543995. Lunigiana's path 1080632727 climbs
+  from 18.6 to 23.1 m inside the A12's carriageway, through its level (19.6 m), so its walker stays
+  on the motorway for 14 m.
+- **Five tunnels whose walker leaves the floor by their mouth** (`approach-walks.map-test.ts`):
+  Lunigiana's path 1311862950 and Cesena's 1442543997, 1442544012, 1442547826 and 1564622924 drop
+  2–4 m within a few metres of it, 40–150%, under another way, and the blend at the mouth holds a
+  body on that one's level.
 - **Cesena's primary bridge 29714176** is cut by the map's southern bound, so its parapets
   (`parapets.map-test.ts`) are excused there.
 - **Cesena's salt pans and Savio** (`water-areas.map-test.ts`): the coastal salt pans by Cervia (a

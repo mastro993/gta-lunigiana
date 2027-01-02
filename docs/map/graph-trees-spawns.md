@@ -6,25 +6,26 @@ Modules: `graph.ts`.
 
 Nodes come from shared vertex ids (OSM's nodes, the conflation's `ctr:` and `culvert:` ones, and a
 pier's cuts at the water's edge, `pier:`); points the outline cuts get their own, and edges are
-split to at most 25 m. A road's own curve ([Bends are curves](features-roads.md#bends-are-curves)) has a vertex every
-metre or two, which becomes a node only where the edge between OSM's two vertices would else run
-more than 0.5 m off it (`CHORD`): a driver sees no farther than the edge after its own
-([Steering](../gameplay/traffic.md#steering)), so an edge for each of them would leave it nothing to
-aim at. Every vertex of OSM's stays a node, as the houses give way to OSM's straights too. Where a road leaves the play area, its end is pulled back 8 m, past the exit
-cap, or to the vertex it would stop within 0.15 m of (a cell's diagonal: a node there would round to
-the vertex's own, and an edge of no length would join them; Bagnone's path 542096989 stopped within
-0.15 m of its last vertex). `traffic` is the largest connected component of the `motorway` to
-`service` edges (`isTraffic`: living streets and links included), minus private roads, edges a
-drive wall stands within 1 m of along their chord (the check's bound: the junction of the tertiary
-roads 159555354 and 596454748 at (−6728.8, −11508.5) lies 0.17 m inside the outline, whose 0.2 m
-stub of the road leaving it has no exit cap, and a car on either touched the wall), dead-end
-tunnel spurs, and dead-end tips with no room for a car to turn (a 2.3 m circle clear of trunks and
-of the drive walls on the road's level, at its surface there: lanes that end between houses); tracks
-are drivable by the player but get no AI traffic. `walk` is the largest connected component of every
-edge except tunnels and motor roads (`isMotorRoad`: motorways, trunk roads and their slip roads,
-where the Codice della Strada, art. 175, bans people on foot), so nobody walks the Secante. The
-build keeps each vertex id's node (`ids`), so the level-crossing boxes name their nodes without
-matching coordinates.
+split to at most 25 m. A road's own curve ([Bends are curves](features-roads.md#bends-are-curves))
+has a vertex every metre or two, which becomes a node only where the edge between OSM's two vertices
+would else run more than 0.5 m off it (`CHORD`): a driver sees no farther than the edge after its
+own ([Steering](../gameplay/traffic.md#steering)), so an edge for each of them would leave it
+nothing to aim at. Every vertex of OSM's stays a node, as the houses give way to OSM's straights
+too. Where a road leaves the play area, its end is pulled back 8 m, past the exit cap, or to the
+vertex it would stop within 0.15 m of (a cell's diagonal: a node there would round to the vertex's
+own, and an edge of no length would join them; Bagnone's path 542096989 stopped within 0.15 m of its
+last vertex). `traffic` is the largest connected component of the `motorway` to `service` edges
+(`isTraffic`: living streets and links included), minus private roads, edges a drive wall stands
+within 1 m of along their chord (the check's bound: the junction of the tertiary roads 159555354 and
+596454748 at (−6728.8, −11508.5) lies 0.17 m inside the outline, whose 0.2 m stub of the road
+leaving it has no exit cap, and a car on either touched the wall), dead-end tunnel spurs, and
+dead-end tips with no room for a car to turn (a 2.3 m circle clear of trunks and of the drive walls
+on the road's level, at its surface there: lanes that end between houses); tracks are drivable by
+the player but get no AI traffic. `walk` is the largest connected component of every edge except
+tunnels and motor roads (`isMotorRoad`: motorways, trunk roads and their slip roads, where the
+Codice della Strada, art. 175, bans people on foot), so nobody walks the Secante. The build keeps
+each vertex id's node (`ids`), so the level-crossing boxes name their nodes without matching
+coordinates.
 
 ## Trees, spawns, districts
 

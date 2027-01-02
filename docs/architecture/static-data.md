@@ -222,14 +222,16 @@ walk, sorts it first:
   at-grade roads `ROAD_LIFT` above their profile (blended where several overlap, so a junction's
   ground stays continuous where their profiles disagree; a road at grade meeting a deck's end or a
   road tunnel's end stops there, each segment of it that reaches past the end, under the deck inside
-  the width of any deck segment and in the bore inside its walls, and keeps its rounded end beside them, as the track 173044034 does at its 78°
-  joint with the bridge 697036175: `underCut`, so an approach's round end lifts no wheel in a bore
-  to the hill's level, issue #265; where a road
+  the width of any deck segment and in the bore inside its walls, and keeps its rounded end beside
+  them, as the track 173044034 does at its 78° joint with the bridge 697036175: `underCut`, so an
+  approach's round end lifts no wheel in a bore to the hill's level, issue #265; where a road
   at grade goes on in line (a turn under 30°) from a narrower one, no third road at the joint, it
   reaches behind the joint no farther than the narrower one, `behind`, so a widening starts at its
   joint; in front of a tunnel's mouth or a deck's end a road at grade over the approach's last
-  straight with no junction with it is another level, and a caller keeps the surface nearer its level,
-  `approachUnder`; all in `src/sim/map/ground-buckets.ts`, which builds the road segments the
+  straight with no junction with it is another level, and a caller keeps the surface nearer its
+  level, `approachUnder`; a road at grade leading off a deck or out of a tunnel holds a caller going
+  up it, over their level and under a hill the grid did not cut it into, `leadsOff`, [Up off a deck
+  or out of a tunnel](../gameplay/footing.md#on-decks-and-in-tunnels); all in `src/sim/map/ground-buckets.ts`, which builds the road segments the
   model reads),
   and bridge decks (a rail bridge's too, a gravel track's bridge over its ballast, from `MAP.rail`:
   `src/sim/map/rail-decks.ts`; any less than `ONE_LEVEL` under a platform's top stops at the

@@ -415,6 +415,20 @@ test("over a road's approach to a deck's end, a road at grade that meets the app
   assert.ok(low < 106 + LIFT, `${low}: on the road beside, its surface still blends`)
 })
 
+// Regression: read between its two ends alone, the crest of path 1080632727's approach lay under the A12's level beside it.
+test("over an approach that crests between its ends, a road beside it is another level: a caller on the crest keeps to it", () => {
+  const approach = { pts: [-30, 0, -15, 0, 0, 0], z: [104, 108, 104], cls: "secondary", w: 4 },
+    deck = road({ w: 4, from: [0, 0], to: [20, 0], z: [104, 104], bridge: true }),
+    beside = road({ w: 12, from: [-40, -4], to: [40, -4], z: [104, 104] })
+  const { groundZ } = scene({ terrain: () => 104, roads: [approach, deck, beside] })
+  for (const [x, z] of [
+    [-15, 108],
+    [-20, 104 + 8 / 3],
+    [-7.5, 106],
+  ] as const)
+    assert.ok(Math.abs(groundZ(x, 0, z) - z - LIFT) < 1e-9, `${x}: ${groundZ(x, 0, z)}`)
+})
+
 // Regression (#24): the SS62's approach 607889306 runs 10.4 m wide into its 5.2 m tunnel 697287834
 // at (−19673, 24212), and the unclassified 81987566 crosses over the bore at grade 8 m higher, 3 m
 // past the mouth: its carriageway reached over the approach's last metres, the ground there blended
