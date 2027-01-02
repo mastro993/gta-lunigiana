@@ -155,7 +155,7 @@ chunk builds only once every tile its build reads is in memory.
   and of the rivers' pool checks round Sarzana were worked out to be thrown away, 54–55% round
   Aulla. On a 1.5 km drive by Sarzana at 20 m/s (Node, 4 cores, 5 runs each in turn, medians) the 44
   updates that build a chunk now take 409 ms in all, against 591, and 4.0 ms at the median, against
-  12.5; the worst stays at 65 ms, a tile's rivers sorted at its first use.
+  12.5.
 - **The tiles a chunk reads**: its terrain lies on the tiles under its square (an apron chunk's, the
   edge tiles it clamps to; a notch chunk's, the listed tiles round the notch, `tilesOver`), which
   hold every building, road and river it draws. Its base is those and, for an apron chunk, the tiles
@@ -223,30 +223,37 @@ chunk builds only once every tile its build reads is in memory.
   and the first update's is one tile smaller in 5.
 - `world.update(focus, yaw, reach, budgetMs)` runs every frame. `reach` is the half-diagonal of the
   view at the widest zoom (`WIDEST_VIEW`, 54 m tall), so zooming out never shows a missing chunk.
-  Chunks within reach + 64 m are built, nearest first, until 4 ms of the frame are spent (at least
-  one per frame). Chunks beyond reach + 64 + 128 m are dropped: removed from the scene, their
-  geometry and instance buffers disposed (the tree models are shared and stay).
+  Chunks within reach + 64 m are built, nearest first, until 4 ms of the frame are spent. A build
+  stops between two of its steps when the time is up and goes on in the next frame, and its chunk
+  joins the scene once it is whole. A build whose chunk leaves reach, or whose tiles, pieces or
+  breaches change, is dropped and its buffers are freed. Chunks beyond reach + 64 + 128 m are
+  dropped: removed from the scene, their geometry and instance buffers disposed (the tree models are
+  shared and stay).
 - Before the first frame, `main.ts` builds every chunk the spawn view needs, so nothing pops in: one
   `world.update` does, since a chunk's needs are worked out in the update that finds its base in, and
-  `boot.ts` has handed over every tile within 1 km of the start.
+  `boot.ts` has handed over every tile within 1 km of the start. Where the camera cuts to after a jump
+  (a respawn, a teleport) the first frame builds them all too, in one update: 205–266 ms with the CPU
+  slowed 4 times (2027-01-02, by Sarzana, by Aulla and at the origin), where at 4 ms a frame the view
+  had holes for 5 to 7 frames.
 - Measured (focus swept at 40 m/s through Monzone, Equi Terme and Gragnola): the chunks per view
   do not grow with the map's area, as only the tiles round the view are built. Load times and heap
   are under [Start-up](start-up.md), and a drive across tile seams under [Tile
   streaming](tile-streaming.md).
 - Beside the Magra a node of the river's polygon asks only the reaches near it
-  ([water.md](../water/look.md)). Measured on 2026-12-25, against a build that also lacked the
-  lookup by bands and squares, in a 4-core Linux container with no GPU, the builds before and after
-  taking turns, each drive from no tile in memory. In Node, `World.update` at 20 m/s for 40 s (five
-  rounds, medians, over the frames that build): on the A15 by Aulla (38 of them) the worst 78 → 60
-  ms, the 95th percentile 60 → 57, those over 16.7 ms 8 → 2 and all of them 480 → 326 ms; by Sarzana
-  (44) the worst 64 → 62 ms, the 95th percentile 35 → 20, those over 16.7 ms 16 → 5 and all of them
-  608 → 401 ms. In headless Chrome with the draw calls stubbed, on the A15 at 40 m/s for 10 s (two
-  laps), the worst update went from 115–123 to 69–72 ms, and with the CPU slowed 4 times from
-  663–854 to 320–326 ms.
-- What still overruns the 4 ms there, measured the same day: the first chunk of a tile that reads
-  its water works out the tile's rivers whole (`waterIndex`, 65–72 ms of two chunks' 88 and 75 ms
-  under the profiler, 45–56 of it `insideOf` cutting the river to its polygon, which reads only the
-  edges near each reach since); a chunk of many overlapping roads in Sarzana's plain, at (−14412,
-  −6552), takes 26 ms with its tiles warm, most of it draping the ribbons one over another
-  (`layOver` in `src/render/drape.ts`, 15 ms); and one by the river at (−15436, −5912) 15 ms, half
-  of it asking each ribbon's corners whether a river polygon holds them (`inPool`, 7.5 ms).
+  ([water.md](../water/look.md)).
+- **A build's steps** (`World.build` in `src/render/world.ts`): the rivers of each tile it reads that
+  are not worked out yet (`readyWater`, [What a tile's first water lookup works
+  out](../water/depth-current.md#what-a-tiles-first-water-lookup-works-out)), each piece, the pools, the
+  terrain, the meshes of the other layers, then the trees 128 at a time, each of their models and each
+  of their meshes (`treeSteps` in `src/render/trees.ts`). A gap made in a fence of a built chunk still
+  builds it again at once (`breach`). `world-steps.test.ts` builds chunks a step an update and at
+  once, and compares every attribute and tree.
+- What still overruns the 4 ms there is a build's last step. Measured on 2027-01-02 on an M5 Pro
+  Mac, driving 40 m/s for 14 s by Sarzana, (−15700, −5900) to (−14000, −6600), and on the A15 by Aulla,
+  (−13600, 7600) to (−12700, 5300). In headless Chrome at 1920 × 1080, High, with the CPU slowed 4
+  times (two runs a drive), the longest step took 2.3 ms and the most a frame spent in `World.update`
+  was 8.6 ms by Sarzana and 7.6 on the A15, against 13.1 and 9.0 while a chunk was built whole; slowed
+  10 times 18.3 and 14.0 ms against 35.9 and 27.7, and no chunk in view was missing in any of them. In
+  Node at full speed, the second time over the same ground, a step takes at most 2 ms but for one: the
+  first portal on a tile, where no lookup has yet bucketed its roads (`bucketsOf` in
+  `src/sim/map/ground.ts`), 4.0 ms, which the drives in Chrome never met.

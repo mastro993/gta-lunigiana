@@ -29,6 +29,7 @@ import {
 
 import { crownOf, heightOf, MAP } from "../sim/map/index.ts"
 import { CROWN_RADII, TALLEST_TREE } from "../sim/map/kinds.ts"
+import { atOnce } from "../sim/map/stepped.ts"
 import { tileTrees } from "../sim/map/tiles.ts"
 import { leavesOf, type Season } from "../sim/sky/leaves.ts"
 import { hash01 } from "../tools/geometry.ts"
@@ -47,7 +48,7 @@ import {
 import { TRUNK_CODE, TRUNK_GLSL } from "./sky/surface.ts"
 import { SKY_UNIFORMS } from "./sky/uniforms.ts"
 import { DEPTH, inHull, SNAGS, type Variant, variantOf } from "./tree-models.ts"
-import { edgeOf, FLATTEN, type Stand, standOver } from "./tree-shape.ts"
+import { edgeOf, FLATTEN, standOver } from "./tree-shape.ts"
 import {
   cornerHeight,
   drawOf,
@@ -353,11 +354,14 @@ const drawnSite = (
   return { ...site, lean: [bx === x ? east : -east, by === y ? north : -north] }
 }
 
+/** Trees whose sites are read, or that are placed, between two pauses (`treeSteps`). */
+const STEP_TREES = 128
+
 /**
- * The site of each of `trees` (`drawnSite`). The squares' corner heights are read once each, and
+ * The site of each of `trees` (`drawnSite`), pausing every `STEP_TREES`. The squares' corner heights are read once each, and
  * the trees round them once, over the box the trees stand in (back across the map's edges).
  */
-const sitesOf = (trees: ChunkTrees): Array<TreeSite> => {
+const sitesOf = function* (trees: ChunkTrees): Generator<void, Array<TreeSite>> {
   const { minX, minY, maxX, maxY } = MAP.bounds
   const heights = new Map<number, number>()
   const height = (i: number, j: number, a: number, b: number) => {
@@ -376,11 +380,17 @@ const sitesOf = (trees: ChunkTrees): Array<TreeSite> => {
     box[2] = Math.max(box[2], x)
     box[3] = Math.max(box[3], y)
   }
-  let stand: Stand | undefined
-  const edge = (x: number, y: number) => edgeOf((stand ??= standOver(...box)), x, y)
-  return Array.from({ length: trees.length / 4 }, (_, n) =>
-    drawnSite(trees[4 * n]!, trees[4 * n + 1]!, trees[4 * n + 3]!, height, edge),
-  )
+  // A step of its own: the first read of a tile's trees buckets them.
+  const stand = standOver(...box),
+    edge = (x: number, y: number) => edgeOf(stand, x, y)
+  yield
+  const sites: Array<TreeSite> = []
+  for (let n = 0; n < trees.length / 4; n++) {
+    sites.push(drawnSite(trees[4 * n]!, trees[4 * n + 1]!, trees[4 * n + 3]!, height, edge))
+    // After the first too, whose lookup indexes a place's banks.
+    if (n % STEP_TREES === 0) yield
+  }
+  return sites
 }
 
 const NEEDLES: ReadonlySet<TreeKind> = new Set(["conifer", "pine"])
@@ -398,26 +408,34 @@ const matrix = new Matrix4()
 /**
  * The tree meshes of one chunk, one per model it holds: each tree its variant (`variantOf`, drawn
  * by its seed), or its snag, with its phase through the year, its ground's face, its exposure to a
- * drought and its tint in its instance colour (`treeValues`); `sites` says each tree's kind, wood,
+ * drought and its tint in its instance colour (`treeValues`); `known` says each tree's kind, wood,
  * snag, phase height and face (`siteAt` by default, which reads their tiles); each tree's trunk
  * base `base(x, y)` (render y; a little into the terrain there by default).
  */
-export const treeMeshes = (
+export const treeMeshes = (...of: Parameters<typeof treeSteps>): Array<TreeMesh> =>
+  atOnce(treeSteps(...of))
+
+/** `treeMeshes`, pausing every `STEP_TREES` trees, after each model it first meets and after each mesh. */
+export const treeSteps = function* (
   trees: ChunkTrees,
   material: Material,
   base: (x: number, y: number) => number = baseY,
-  sites: ReadonlyArray<TreeSite> = sitesOf(trees),
-): Array<TreeMesh> => {
+  known?: ReadonlyArray<TreeSite>,
+): Generator<void, Array<TreeMesh>> {
+  const sites = known ?? (yield* sitesOf(trees))
   const models = new Map<BufferGeometry, Array<number>>(),
     variants: Array<Variant | undefined> = []
-  sites.forEach(({ kind, snag }, n) => {
+  for (const [n, { kind, snag }] of sites.entries()) {
     const variant = snag ? undefined : variantOf(kind, hash01(trees[4 * n + 3]!, 7))
     const model = variant?.model ?? SNAGS[NEEDLES.has(kind) ? "conifer" : "broadleaf"]
     variants[n] = variant
     const list = models.get(model)
-    if (list === undefined) models.set(model, [n])
-    else list.push(n)
-  })
+    if (list === undefined) {
+      models.set(model, [n])
+      // A model is built the first time a tree wears it.
+      yield
+    } else list.push(n)
+  }
   const meshes: Array<TreeMesh> = []
   for (const [model, list] of models) {
     const values = new Float32Array(3 * list.length)
@@ -427,7 +445,8 @@ export const treeMeshes = (
       Float64Array.from(list, (n) => trees[4 * n + 3]!),
     )
     mesh.instanceColor = new InstancedBufferAttribute(values, 3)
-    list.forEach((n, i) => {
+    for (const [i, n] of list.entries()) {
+      if (i % STEP_TREES === STEP_TREES - 1) yield
       const x = trees[4 * n]!,
         y = trees[4 * n + 1]!,
         seed = trees[4 * n + 3]!,
@@ -436,7 +455,7 @@ export const treeMeshes = (
       mesh.setMatrixAt(i, placement(variants[n], site, x, y, trees[4 * n + 2]!, seed, at, matrix))
       const code = codeOf(site, seed, zOf(at + SINK))
       treeValues(values, i, site.phase, site.north, drawOf(seed), code, hash01(seed, 13))
-    })
+    }
     mesh.instanceMatrix.needsUpdate = true
     mesh.computeBoundingSphere() // after setMatrixAt, or culling keeps a stale sphere
     mesh.castShadow = true
@@ -445,6 +464,7 @@ export const treeMeshes = (
     mesh.matrixAutoUpdate = false
     flatFromFirst(mesh)
     meshes.push(mesh)
+    yield
   }
   return meshes
 }
