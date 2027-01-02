@@ -32,7 +32,9 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
     and the full map paint in their own colours (`PALETTE.map*`), open land sage, woods deeper
     green, the towns blue-grey under slate buildings, water cyan, the sea deep blue and the roads
     cream; the minimap 16:9, as a game's radar, small and drawn sharp, not in
-    chunky pixels (2027-01-02) ([The minimap](../architecture/hud.md#the-minimap));
+    chunky pixels, the weather's icon and the temperature in its top-left corner and the time in
+    its top-right one, in small white outlined text with no panel, zoomed out a little while
+    driving (2027-01-02) ([The minimap](../architecture/hud.md#the-minimap));
     the places named as a game map names them, white condensed names with a dark outline centred
     on the place with no dot, sized by importance ([Labels](../architecture/hud-map.md#labels)),
     zoomed out the towns alone and the villages, then the hamlets, with the zoom
