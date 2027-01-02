@@ -47,6 +47,15 @@ test("a road-exit cap stands across its road 4 m inside its cut end, a metre pas
   assert.deepEqual(caps, [[-3.5, -4, 3.5, -4]])
 })
 
+test("a rail bridge's deck has no cap at its ends, which have no id where only the CTR maps the track", () => {
+  const deck = road(1, "track", 3.2, [
+    [0, -50],
+    [0, 0],
+  ])
+  assert.equal(exitCaps([deck]).length, 1)
+  assert.deepEqual(exitCaps([{ ...deck, rail: true }]), [])
+})
+
 // Regression (#20): the A12's two carriageways leave the play area at y 3900 8.5 m apart, their
 // carriageways overlapping by 1.5 m, and each one's cap reached 4.3 m into the other's 5 m, 11 m
 // inside the outline; a residential stub leaving 4.3 m from its junction with the Via Aurelia at

@@ -104,19 +104,19 @@ what people and animals run from ([Reactions](people.md#reactions), [Animals](an
   road bridge's end (`APPROACH`) a walker whose way ahead drops over 0.5 m keeps to the road
   instead, just inside its edge ([On a bridge](people.md#on-a-bridge)). Walking every road bridge
   (`bridge-walks.ts`: by every way on and off, on both sides, from 8 m before it), 26 of Lunigiana's
-  3,788 walks still pass under the deck, where they kept to the verge 556 did, and 13 fall over 1 m
-  off a wall or a bank beside the road before or past it, for 316. Five cross a railing, three of
-  them the 2 m of it between the end of bridge 198285518 and the track 1484303635 that joins it, off
-  the track's verge. Cesena has 27 walks with a fault of its 2,250, 7 of them falls, for 82.
-  `bridge-walks.map-test.ts` and `bridge-walks-cesena.map-test.ts` hold the bridges where one is
-  left. The 17 path and steps bridges, whose walkers keep to their middle, are as they were: walked
-  on their centreline and both verges (102 walks), 71 stray 0.5 m or more from the deck, 54 by more
-  than 2 m, on 15 of them. The walls under the decks (issue #87) stop a walker on the ground below
-  where the deck's underside comes within 1.8 m of its head, and a pedestrian turns back there
-  (**Blocked** in [People and their reactions](people.md#walking)); they open round a deck's end
-  along the verges of the roads meeting it, up to 2 m past the end, where the ground stands within 2
-  m of the end's top, so a verge rising to the deck there still leads onto it
-  ([map.md](../map/walls-under-decks.md)).
+  3,788 walks still pass under the deck, where they kept to the verge 556 did, and 13 fall over 1 m off a
+  wall or a bank beside the road before or past it, for 316. Five cross a railing, three of them the 2 m of it between the
+  end of bridge 198285518 and the track 1484303635 that joins it, off the track's verge. One more comes down 2 m off
+  a rail bridge's deck beside the road's ([Bridges' supports: limits](../map/supports.md#limits)). Cesena has
+  26 walks with a fault of its 2,250, 7 of them falls, for 82. `bridge-walks.map-test.ts` and
+  `bridge-walks-cesena.map-test.ts` hold the bridges where one is left. The 17 path and steps
+  bridges, whose walkers keep to their middle, are as they were: walked on their centreline and both
+  verges (102 walks), 71 stray 0.5 m or more from the deck, 54 by more than 2 m, on 15 of them. The
+  walls under the decks (issue #87) stop a walker on the ground below where the deck's underside
+  comes within 1.8 m of its head, and a pedestrian turns back there (**Blocked** in [People and
+  their reactions](people.md#walking)); they open round a deck's end along the verges of the roads
+  meeting it, up to 2 m past the end, where the ground stands within 2 m of the end's top, so a
+  verge rising to the deck there still leads onto it ([map.md](../map/walls-under-decks.md)).
 - **Into a road tunnel's mouth.** An at-grade road's surface never dips under the terrain, and the
   map build cuts the mouths of the underpasses (it once buried them 5.0–5.4 m deep,
   [map.md](../map.md)), so walking in along a road keeps to it and onto the tunnel's floor, with no
@@ -138,7 +138,7 @@ what people and animals run from ([Reactions](people.md#reactions), [Animals](an
   level is read only within 32 m of the road (`roadLevel`, as a spawned car's), which a body on its
   way always is; farther off it takes the terrain's level.
 - **Driving.** While the player drives, their footing is the ground under the car on its wheels'
-  ground, or the rail head under the train's active cab (on a rail bridge too): the camera stands on
+  ground, or the rail head under the train's active cab: the camera stands on
   it (`PlayerView.z`), and getting out starts from it.
 - **Set down.** Getting out of a vehicle, the player stands on the ground beside it on the level of
   their footing in it (the ground under the car on its wheels' ground, out of a train the rail

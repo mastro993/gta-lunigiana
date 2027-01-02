@@ -12,7 +12,7 @@ import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import { crossesAny, wallsAlong } from "../body.ts"
 import { segDist2 } from "../collide.ts"
-import { footZ, groundZ, platformTop, roadLevel } from "../map/ground.ts"
+import { footZ, atGrade as groundLevel, platformTop, roadLevel } from "../map/ground.ts"
 import { graph, MAP, type Road, type RoadLine, WALL, wholeRoad } from "../map/index.ts"
 import { eachTile, placeAt, type Tile } from "../map/tiles.ts"
 import { isTrafficEdge, laneOf, type Step } from "../route.ts"
@@ -309,12 +309,12 @@ const BRIDGES = (() => {
   }
   return spans
 })()
-/** How far the rail head at s on Monzone's line stands over the map's ground `off` m to its right (left when negative), m. */
+/** How far the rail head at s on Monzone's line stands over the ground at the terrain's level `off` m to its right (left when negative), m. */
 const overGround = (s: number, off = 0) => {
   const at = pointAt(LINES[MONZONE.line]!, s)
-  return at.z - groundZ(at.x + Ops.sin(at.angle) * off, at.y - Ops.cos(at.angle) * off)
+  return at.z - groundLevel(at.x + Ops.sin(at.angle) * off, at.y - Ops.cos(at.angle) * off)
 }
-/** Monzone's line's highest bridge: the s of the middle of its bridge at least 20 m long whose rail head stands farthest over the map's ground (which has no rail decks). */
+/** Monzone's line's highest bridge: the s of the middle of its bridge at least 20 m long whose rail head stands farthest over the ground under it. */
 export const railBridge = once(() =>
   BRIDGES.filter((span) => span.to - span.from >= 20)
     .map((span) => (span.from + span.to) / 2)

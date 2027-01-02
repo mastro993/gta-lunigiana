@@ -51,6 +51,8 @@ export interface RoadF {
   readonly private: boolean
   /** A pier (OSM `man_made=pier` mapped as a line, shore.ts): a path on a deck over the water, its ends' z by `pierDeck`. */
   readonly pier?: true
+  /** A rail bridge's deck, walled as a track's bridge (rail-decks.ts): no road, so none leaves the play area on it. */
+  readonly rail?: true
   readonly pts: ReadonlyArray<V>
 }
 export interface WaterF {

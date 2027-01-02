@@ -233,7 +233,9 @@ walk, sorts it first:
   up it, over their level and under a hill the grid did not cut it into, `leadsOff`, [Up off a deck
   or out of a tunnel](../gameplay/footing.md#on-decks-and-in-tunnels); all in `src/sim/map/ground-buckets.ts`, which builds the road segments the
   model reads),
-  and bridge decks
+  and bridge decks (a rail bridge's too, a gravel track's bridge over its ballast, from `MAP.rail`:
+  `src/sim/map/rail-decks.ts`; any less than `ONE_LEVEL` under a platform's top stops at the
+  platform's edge)
   and tunnels kept to the level nearest the caller's previous height (a wheel on a deck or in a
   building passage `ROAD_PAD` past its carriageway, in a road tunnel's bore out to `BORE_PAD`, 0.8
   m, past its bore walls, which stand `BORE_KERB`, 1 m, past its carriageway, so a car's side in

@@ -60,8 +60,8 @@
   loud in every road tunnel, where a cabin measured 3.4 dB(A) louder in one of 120 m and 6.6 in one of
   5 km (Ren et al. 2024), and the player's own train's wheels, packs and brakes stay dry in a bore,
   where trains' cabins measure 5–6 dB(A) louder (Choi et al. 2004).
-- **A wide deck keeps the rain off a road's deck only.** Rail bridges are not looked for (a
-  track's deck is drawn 3.2 m across), nor a building's arcade or a loggia; a road
+- **Only a road's deck keeps the rain off.** Rail bridges are not looked for (a
+  track's deck is 3.2 m across), nor a building's arcade or a loggia; a road
   tunnel's rain fades over a fixed 50 m and a deck's over 2 m in from its edge, whatever the wind.
 - **A tunnel's mouth is a point.** A sound leaves a bore from the middle of its mouth, and in a
   short tunnel, where the ways out of its two mouths lose as much, it moves from one to the other at
