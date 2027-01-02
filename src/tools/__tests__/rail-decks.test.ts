@@ -43,3 +43,22 @@ test("trackBeds: the level of a track on the ground over its ballast, none of a 
   assert.equal(bedAt(10, 10), undefined)
   assert.equal(bedAt(10, 20), undefined)
 })
+
+// Regression: the bed that carries on from a rail bridge reached 2.1 m round the joint, and opened the last metre of the bridge's
+// own parapets, where the railing is drawn and the ground lay up to 7 m lower.
+test("trackBeds: a track that carries on from a bridge ends square at their joint, at either of its ends", () => {
+  const on = (pts: ReadonlyArray<number>, as: { readonly bridge?: true } = {}) => ({
+    r: { id: 1, pts: [], ...as },
+    pts,
+    z: [100, 100],
+  })
+  for (const bed of [
+    [20, 0, 40, 0],
+    [40, 0, 20, 0],
+  ]) {
+    const bedAt = trackBeds([on([0, 0, 20, 0], { bridge: true }), on(bed)])
+    assert.equal(bedAt(19.5, 1.85), undefined, "beside the deck's last metre")
+    assert.equal(bedAt(20.5, 1.85), 100, "past its end")
+    assert.equal(bedAt(41, 0), 100, "round its far end, where no bridge is")
+  }
+})

@@ -37,21 +37,46 @@ export const railDeckWays = (
   }
 }
 
-/** The level of the track on the ground (neither on a bridge nor in a tunnel) among `rails` whose ballast reaches (x, y), if any: what a rail bridge's deck goes on onto beside it. */
+/**
+ * The level of the track on the ground (neither on a bridge nor in a tunnel) among `rails` whose ballast reaches (x, y), if any: what
+ * a rail bridge's deck goes on onto beside it. The bed that carries on from a bridge ends square at the joint: round it, it opened the
+ * last metre of the bridge's own parapets, as a road did of a road bridge's before issue #488.
+ */
 export const trackBeds = (
-  rails: ReadonlyArray<Line & { readonly r: RailF }>,
+  rails: ReadonlyArray<
+    Line & {
+      readonly r: { readonly bridge?: boolean | undefined; readonly tunnel?: boolean | undefined }
+    }
+  >,
 ): ((x: number, y: number) => number | undefined) => {
-  const beds = segIndex<readonly [number, number]>()
+  const beds = segIndex<{
+      readonly za: number
+      readonly zb: number
+      readonly fromDeck: boolean
+      readonly toDeck: boolean
+    }>(),
+    place = (pts: ReadonlyArray<number>, k: number) => `${pts[2 * k]},${pts[2 * k + 1]}`,
+    joints = new Set(
+      rails.flatMap(({ r, pts, z }) =>
+        r.bridge === true ? [place(pts, 0), place(pts, z.length - 1)] : [],
+      ),
+    )
   for (const { r, pts, z } of rails)
     if (r.bridge !== true && r.tunnel !== true)
       for (let k = 0; k + 1 < z.length; k++)
-        beds.add(pts[2 * k]!, pts[2 * k + 1]!, pts[2 * k + 2]!, pts[2 * k + 3]!, BED, [
-          z[k]!,
-          z[k + 1]!,
-        ])
+        beds.add(pts[2 * k]!, pts[2 * k + 1]!, pts[2 * k + 2]!, pts[2 * k + 3]!, BED, {
+          za: z[k]!,
+          zb: z[k + 1]!,
+          fromDeck: joints.has(place(pts, k)),
+          toDeck: joints.has(place(pts, k + 1)),
+        })
   return (x, y) => {
     let level: number | undefined
-    beds.within(x, y, ({ data: [a, b] }, _, t) => (level = a + (b - a) * t))
+    beds.within(x, y, ({ ax, ay, bx, by, data: { za, zb, fromDeck, toDeck } }, _, t) => {
+      if (fromDeck && (x - ax) * (bx - ax) + (y - ay) * (by - ay) < 0) return
+      if (toDeck && (x - bx) * (ax - bx) + (y - by) * (ay - by) < 0) return
+      level = za + (zb - za) * t
+    })
     return level
   }
 }

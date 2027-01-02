@@ -41,8 +41,7 @@ below 0.5 m/s its brakes hold it.
 
 The player rides at the active cab's driver's place, 2.5 m behind the nose, facing its way, moving
 with the train; the camera follows them as a car. The view carries the cab's ground (`PlayerView.z`,
-the rail head there), so the camera stays on the train on a rail bridge, where the map's ground is
-the valley below.
+the rail head there), so the camera stays on the train on a rail bridge and in a tunnel.
 
 ### Getting out
 
@@ -280,8 +279,9 @@ It is a track's gravel deck 3.2 m wide, the ballast as drawn (`RAIL_DECK` in `sr
 its top level with the sleepers, and it grips as gravel. It runs on 2 m over the bed past each end
 (`HEEL`), as the ballast is drawn: the ground under the bed falls by up to a few metres there, into the cut
 under the deck. A railing stands 0.25 m past each edge, where a
-parapet stops vehicles; people walk inside it ([Collision walls](../map/walls.md#rail-bridges-decks)). It is
-open beside a platform and beside a track on the ground at its level. Until 2027-01 no rail deck was ground:
+parapet stops vehicles; the player on foot goes over it, as over a road bridge's
+([Collision walls](../map/walls.md#rail-bridges-decks)). Both are open beside a platform, and the parapet
+beside another track's bed at its level too. Until 2027-01 no rail deck was ground:
 walk walls stopped the player at a bridge's ends, and a car fell through.
 
 A deck leaves no room beside a train (2.9 m wide on a deck of 3.2 m): whoever is on it when one comes is on

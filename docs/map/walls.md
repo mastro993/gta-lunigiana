@@ -32,7 +32,7 @@ so the build walls it as one: `railDeckWays` in `rail-decks.ts` hands the parape
 each rail bridge as a gravel track's bridge 3.2 m wide, its ballast (`RAIL_DECK` in
 `src/sim/map/rail-decks.ts`). Its parapets open beside a platform on its level, and where the track beside it
 lies on the ground on its level (`trackBeds`): at Cesena, of two tracks side by side whose bridges start 16 m
-apart, each one's parapet ran across the other's bed.
+apart, each one's parapet ran across the other's bed. The bed that carries on from the bridge ends square at their joint.
 
 Water stops neither feet nor wheels: the player wades and swims, and vehicles float
 ([water.md](../water.md)). The shore walls are the water's edge: the game joins them to the walk walls

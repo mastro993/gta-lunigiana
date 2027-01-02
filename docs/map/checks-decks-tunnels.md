@@ -25,7 +25,7 @@
   (−15615, 14412) and the SR445 at (−311, 3772) and on its bend at (−414, 3862). Built without the
   pass, it names nine in ten of Lunigiana's at-grade roads.
 - `src/tools/__tests__/parapets.map-test.ts`: on Lunigiana, Cesena and the L, every drivable
-  bridge's parapets and every mouth link's ([Mouth links](walls.md#mouth-links)) read every 0.25 m
+  bridge's and rail bridge's parapets and every mouth link's ([Mouth links](walls.md#mouth-links)) read every 0.25 m
   along both sides of each deck or link segment (`parapetFaults` in `parapets.ts` beside it): a car
   on the deck meets a wall wherever no road nor rail bridge's deck on the deck's level (its surface as the game reads it,
   `roadLevel`, within 2 m of the deck's top, 0.15 m to spare; for a link, a road other than the

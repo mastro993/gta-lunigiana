@@ -48,7 +48,7 @@ const LEVEL_MARGIN = 0.15
  *   no drive wall stops), but a deck's mouth link and its tunnel, whose join to the deck's parapet
  *   is walled whatever they reach;
  * - a wall with no level, which stops any car, over a drivable road passing under or over the deck.
- * Only the first `checked` of `roads` are asked; the others only reach them.
+ * `beside` is what else a bridge's deck goes on onto, by its index (`parapets`): it may open a parapet on its level too.
  * One line per bridge, at its first failure; empty when every parapet holds where it should and only
  * there.
  */
@@ -56,7 +56,7 @@ export const parapetFaults = (
   roads: ReadonlyArray<ShippedRoad>,
   { walls: drive, levels }: DriveWalls,
   level: (road: number, x: number, y: number) => number,
-  checked = roads.length,
+  beside: (road: number, x: number, y: number) => number | undefined = () => undefined,
 ): Array<string> => {
   const ways = segIndex<{
     readonly road: ShippedRoad
@@ -88,7 +88,7 @@ export const parapetFaults = (
     joins = new Map<number, Set<number>>()
   for (const { link, deck, tunnel } of found)
     joins.set(deck, new Set([...(joins.get(deck) ?? []), link, tunnel]))
-  return roads.slice(0, checked).flatMap((r, i) => {
+  return roads.flatMap((r, i) => {
     const into = links.get(i),
       joined = joins.get(i)
     if ((r.bridge !== true || !isDrivable(r.cls)) && into === undefined) return []
@@ -109,7 +109,8 @@ export const parapetFaults = (
             top = level(i, x, y)
           // The roads whose carriageway reaches the point (but the segment it stands by): whether one
           // is on the deck's level, and those that reach well inside it, with their surface there.
-          let reached = false
+          const flush = beside(i, x, y)
+          let reached = flush !== undefined && Math.abs(flush - top) < ONE_LEVEL + LEVEL_MARGIN
           const inside: Array<{ readonly id: number; readonly index: number }> = []
           ways.within(x, y, ({ data: { road, index, k: j } }) => {
             if ((road === r && (j === k || into !== undefined)) || into?.has(index) === true) return
