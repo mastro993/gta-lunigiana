@@ -68,6 +68,8 @@ export interface Bullet extends Flying {
   readonly aim: Vec2.Vec2
   /** How many garden walls and vehicles it goes through (`GUN_CLASSES`). */
   readonly pierces: number
+  /** How far it has already flown, m: what lies wholly behind that is passed (a rocket's stretch of this step). */
+  readonly from?: number
 }
 
 /** How far along the way from `p` by the unit vector `u` it crosses `s`, m; undefined when it does not, ahead. */
@@ -269,7 +271,7 @@ export const flight = (
   bodies: ReadonlyArray<Hittable>,
   breaches: ReadonlyArray<Breach>,
 ): Ray => {
-  const { range, climb } = bullet,
+  const { range, climb, from = 0 } = bullet,
     u = { x: Ops.cos(bullet.angle), y: Ops.sin(bullet.angle) },
     heightAt = (d: number) => heightOn(bullet, d)
   const end = (d: number, met?: Omit<Ray, "x" | "y" | "z" | "passed">): Ray => ({
@@ -286,17 +288,21 @@ export const flight = (
     readonly ray: Omit<Ray, "passed">
     readonly d: number
     readonly thin: boolean
-  }> = wallsOn(bullet, reach, grounds, breaches, COVER).map(({ d, faces, garden }) => ({
-    ray: end(d, { met: "wall", faces }),
-    d,
-    thin: garden,
-  }))
+  }> = wallsOn(bullet, reach, grounds, breaches, COVER)
+    .filter(({ d }) => d >= from)
+    .map(({ d, faces, garden }) => ({
+      ray: end(d, { met: "wall", faces }),
+      d,
+      thin: garden,
+    }))
 
   for (const body of bodies) {
     const through = throughBody(bullet, u, body.axis, body.r)
-    if (through === undefined) continue
+    if (through === undefined || through[1] < from) continue
     const top = body.z + body.height,
-      [into, out] = through
+      [entry, out] = through,
+      // One that has come to stand over a rocket's stretch is met where the stretch begins.
+      into = Math.max(entry, from)
     if (Math.min(heightAt(into), heightAt(out)) > top) continue
     // Fired down at it, a bullet may come in over its top and go through that.
     const d = heightAt(into) > top ? (top - bullet.z - MUZZLE) / climb : into

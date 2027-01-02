@@ -86,6 +86,7 @@ test("every gun keeps to its class: its size, its range and no more than 80 m", 
       ["dragone", "long", 65],
       ["barile50", "long", 80],
       ["motosega42", "long", 55],
+      ["razzo7", "long", 45],
     ],
   )
 })

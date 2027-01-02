@@ -426,7 +426,7 @@ test("hear: a wreck burns until it blows up, its Explosion passed on once; the c
     [blast] = blasts
   // At its centre of mass, as high as it was heard the frame before.
   assert.ok(
-    blast?.car === id &&
+    blast?.source === id &&
       Vec2.distance(blast, pose(30)) < 0.1 &&
       Math.abs(blast.z - of(frames[blew - 1]!)!.z) < 1e-9,
     JSON.stringify(blast),

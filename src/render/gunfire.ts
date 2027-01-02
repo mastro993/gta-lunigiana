@@ -9,6 +9,7 @@
 import type { Descriptor } from "@typeonce/ritmo"
 import { BoxGeometry, Color, type InstancedMesh, Matrix4, Quaternion, Vector3 } from "three"
 
+import { GUN_CLASSES, GUNS } from "../sim/guns.ts"
 import { type Shot, STEP } from "../sim/index.ts"
 import type { Struck } from "../sim/map/struck.ts"
 import type { Surface } from "../sim/map/surface.ts"
@@ -134,6 +135,8 @@ export class Gunfire {
   fired(shot: ShotValue, scene: GunfireScene): void {
     const born = shot.step * STEP.dt,
       reach = isLong(shot.gun) ? REACH.long : REACH.short
+    // A launcher's round flies on, drawn by `Rockets`: only its flash is the shot's.
+    const { launches } = GUN_CLASSES[GUNS[shot.gun].class]
     shot.rays.forEach(({ passed = [], ...ray }, i) => {
       const from = new Vector3(shot.x, yOf(shot.z), -shot.y),
         to = new Vector3(ray.x, yOf(ray.z), -ray.y),
@@ -145,6 +148,7 @@ export class Gunfire {
       muzzle.x -= way.z * ASIDE * share
       muzzle.z += way.x * ASIDE * share
       if (i === 0) this.lay(this.flashes, white, muzzle, way, FLASH_SIZE.long, born)
+      if (launches) return
       way.subVectors(to, muzzle).normalize()
       this.lay(this.streaks, yellow, muzzle, way, muzzle.distanceTo(to), born)
       for (const end of [...passed, ray]) this.mark(shot, end, scene, born)

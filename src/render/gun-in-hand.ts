@@ -39,7 +39,8 @@ const block = (
  * ribbed forend, and the stock folded over the top with its hook. The Kalinka 47: wooden stock and handguard, and the magazine
  * curving forward. The Dragone: a long thin barrel, a wooden stock with a hole for the thumb, and a scope. The Barile .50: a
  * heavy barrel with its muzzle brake, a high scope, a box magazine and the bipod. The Motosega 42: a long barrel in its jacket,
- * the wooden stock, the belt's box under it and the bipod folded along the barrel.
+ * the wooden stock, the belt's box under it and the bipod folded along the barrel. The Razzo 7: its tube with the wooden heat
+ * guard, the flared back, two grips, the sight and the green warhead out in front.
  */
 const SHAPES: Record<Gun, BufferGeometry> = {
   basco92: merge([
@@ -114,6 +115,17 @@ const SHAPES: Record<Gun, BufferGeometry> = {
     block([0.05, -0.13, -0.09], [0.24, 0.02, 0.09], PALETTE.shutterGreen),
     block([0.5, 0.015, -0.055], [0.84, 0.045, -0.03], PALETTE.outline),
     block([0.5, 0.015, 0.03], [0.84, 0.045, 0.055], PALETTE.outline),
+  ]),
+  razzo7: merge([
+    block([-0.42, 0.05, -0.036], [0.44, 0.125, 0.036], PALETTE.canopyGrey),
+    block([-0.08, 0.043, -0.046], [0.2, 0.132, 0.046], PALETTE.woodBrown),
+    block([-0.56, 0.03, -0.06], [-0.42, 0.145, 0.06], PALETTE.outline),
+    block([0.44, 0.035, -0.055], [0.58, 0.14, 0.055], PALETTE.shutterGreen),
+    block([0.58, 0.055, -0.035], [0.68, 0.12, 0.035], PALETTE.shutterGreen),
+    block([0.68, 0.075, -0.015], [0.74, 0.1, 0.015], PALETTE.shutterGreen),
+    block([-0.06, -0.12, -0.026], [0, 0.05, 0.026], PALETTE.outline),
+    block([0.16, -0.08, -0.022], [0.21, 0.05, 0.022], PALETTE.outline),
+    block([0.02, 0.125, -0.012], [0.1, 0.2, 0.012], PALETTE.outline),
   ]),
 }
 

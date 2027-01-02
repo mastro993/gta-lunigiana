@@ -16,18 +16,21 @@ interface GunClassSpec {
   readonly pierces: number
   /** Whether it fires only at a walk, never faster. */
   readonly walks: boolean
+  /** Whether its round flies and bursts (`Rocket`) instead of landing the step it is fired. */
+  readonly launches: boolean
 }
 
 /** The classes of the guns there are. */
 export const GUN_CLASSES = {
-  pistol: { size: "small", stock: 90, moving: 1.5, pierces: 0, walks: false },
-  revolver: { size: "small", stock: 36, moving: 1.5, pierces: 0, walks: false },
-  smg: { size: "small", stock: 160, moving: 0.5, pierces: 0, walks: false },
-  shotgun: { size: "long", stock: 40, moving: 0.5, pierces: 0, walks: false },
-  assault: { size: "long", stock: 180, moving: 1.5, pierces: 2, walks: false },
-  tactical: { size: "long", stock: 60, moving: 1.5, pierces: 2, walks: false },
-  sniper: { size: "long", stock: 30, moving: 4, pierces: 2, walks: false },
-  lmg: { size: "long", stock: 300, moving: 3, pierces: 2, walks: true },
+  pistol: { size: "small", stock: 90, moving: 1.5, pierces: 0, walks: false, launches: false },
+  revolver: { size: "small", stock: 36, moving: 1.5, pierces: 0, walks: false, launches: false },
+  smg: { size: "small", stock: 160, moving: 0.5, pierces: 0, walks: false, launches: false },
+  shotgun: { size: "long", stock: 40, moving: 0.5, pierces: 0, walks: false, launches: false },
+  assault: { size: "long", stock: 180, moving: 1.5, pierces: 2, walks: false, launches: false },
+  tactical: { size: "long", stock: 60, moving: 1.5, pierces: 2, walks: false, launches: false },
+  sniper: { size: "long", stock: 30, moving: 4, pierces: 2, walks: false, launches: false },
+  lmg: { size: "long", stock: 300, moving: 3, pierces: 2, walks: true, launches: false },
+  launcher: { size: "long", stock: 5, moving: 1.5, pierces: 0, walks: false, launches: true },
 } as const satisfies Record<string, GunClassSpec>
 
 /** A gun class. */
@@ -40,7 +43,7 @@ interface GunSpec {
   readonly class: GunClass
   /** How far its bullet goes and its crosshair reaches, m. */
   readonly range: number
-  /** The health (of 100) a bullet, or one pellet, takes up close, and at full range. */
+  /** The health (of 100) a bullet, or one pellet, takes up close, and at full range; none for a launcher, whose blast hurts. */
   readonly damage: readonly [number, number]
   readonly magazine: number
   /** What one round fires: one bullet, or a shotgun's pellets, each scattered inside the spread. */
@@ -65,8 +68,8 @@ interface GunSpec {
 
 /**
  * The guns. The Basco 92 is a Beretta 92FS, the Puledro Pitone a Colt Python, the Basco 12 a Beretta PM12, the Schietti 12 a
- * Franchi SPAS-12, the Kalinka 47 an AK-47, the Dragone a Dragunov SVD, the Barile .50 a Barrett M82 and the Motosega 42 an
- * MG 42/59. The magazines are the real ones' (the Motosega's 100 rounds two of its 50-round belts), as are the Basco 12's and the
+ * Franchi SPAS-12, the Kalinka 47 an AK-47, the Dragone a Dragunov SVD, the Barile .50 a Barrett M82, the Motosega 42 an
+ * MG 42/59 and the Razzo 7 an RPG-7. The magazines are the real ones' (the Motosega's 100 rounds two of its 50-round belts, the Razzo's one round), as are the Basco 12's and the
  * Kalinka's rates and the Motosega's with the Italian 1200 g bolt; everything else is TUNED.
  */
 export const GUNS = {
@@ -214,7 +217,28 @@ export const GUNS = {
     reload: 5,
     shells: false,
   },
+  razzo7: {
+    name: "Razzo 7",
+    class: "launcher",
+    range: 45,
+    damage: [0, 0],
+    magazine: 1,
+    pellets: 1,
+    rate: 60,
+    auto: false,
+    aimed: 0.5,
+    hip: 3,
+    widest: 5,
+    opens: 0,
+    closes: 4,
+    raise: 0.6,
+    reload: 4,
+    shells: false,
+  },
 } as const satisfies Record<string, GunSpec>
+
+/** How fast a launcher's round flies, m/s. */
+export const ROCKET_SPEED = 90
 
 /** A gun's key in `GUNS`. */
 export type Gun = keyof typeof GUNS

@@ -43,6 +43,7 @@ export const FIRST_GUNS: GunsValue = {
     tactical: 0,
     sniper: 0,
     lmg: 0,
+    launcher: 0,
   },
   shot: LONG_AGO,
   wheel: null,

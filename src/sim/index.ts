@@ -56,6 +56,7 @@ import { FillAnimals, PopulateAnimals } from "./systems/populate-animals.ts"
 import { PopulateParked } from "./systems/populate-parked.ts"
 import { FillPeople, Populate } from "./systems/populate.ts"
 import { ApplyPlayer, LeaveBehind } from "./systems/reach.ts"
+import { FlyRockets } from "./systems/rockets.ts"
 import { Scorch } from "./systems/scorch.ts"
 import { AdvanceClock, AdvanceRivers, AdvanceWeather } from "./systems/sky.ts"
 import { SpawnWorld } from "./systems/spawn.ts"
@@ -221,6 +222,9 @@ export const update = Game.Schedule(
   AdvanceRivers,
   GrabBody,
   EnterExit,
+  Game.Schedule.applyDeferred(),
+  // Before the blasts, which blow what bursts this step.
+  FlyRockets,
   Game.Schedule.applyDeferred(),
   Explode,
   Wade,

@@ -42,6 +42,7 @@ export const Guns = Descriptor.ConstructedComponent(
       tactical: integer,
       sniper: integer,
       lmg: integer,
+      launcher: integer,
     } satisfies Record<GunClass, typeof integer>),
     shot: integer,
     wheel: v.nullable(
@@ -99,8 +100,39 @@ export const Gunplay = Descriptor.TransientResource<boolean>()("Lunigiana/Gunpla
 /** A request to put `gun` in the player's slots, loaded, with two magazines beside it (`gta.gun`, and the tests). Not saved. */
 export const GiveGun = Descriptor.Event<{ readonly gun: Gun }>()("Lunigiana/GiveGun")
 /**
+ * A launcher's round in flight, an entity of its own: it left the muzzle 1.4 m over `x`, `y`, `z` (the ground the shooter stood on) the
+ * way `angle` (rad), climbing `climb` m a metre, and has `flown` m of the `range` to where the crosshair was; `aim` is that point, whose
+ * vehicle is no cover. `FlyRockets` moves it and bursts it.
+ */
+export const Rocket = Descriptor.ConstructedComponent(
+  v.object({
+    x: finite,
+    y: finite,
+    z: finite,
+    angle: finite,
+    climb: finite,
+    range: finite,
+    flown: finite,
+    aim: v.object({ x: finite, y: finite }),
+  }),
+)("Lunigiana/Rocket")
+/** A Rocket value. */
+export type RocketValue = Descriptor.Descriptor.Value<typeof Rocket>
+/**
+ * A `rocket` burst this step at (x, y, and z m a.s.l.), on the vehicle `direct` when it struck one. Not saved: `Explode` blows it
+ * in the same step.
+ */
+export const RocketBurst = Descriptor.Event<{
+  readonly rocket: number
+  readonly x: number
+  readonly y: number
+  readonly z: number
+  readonly direct?: number
+}>()("Lunigiana/RocketBurst")
+/**
  * A trigger was pulled this step and `gun` fired: who by (`shooter`, an entity id), from where (x, y, and the muzzle's z m a.s.l.),
- * and where each of its bullets ended and on what (`rays`), at simulation `step`. Not saved; the render draws the flash, the streaks and the marks.
+ * and where each of its bullets ended and on what (`rays`; a launcher's is one to where it was aimed, as its round flies on as a
+ * `Rocket`), at simulation `step`. Not saved; the render draws the flash, the streaks and the marks.
  */
 export const Shot = Descriptor.Event<{
   readonly gun: Gun
@@ -115,8 +147,8 @@ export const Shot = Descriptor.Event<{
 /** The guns' descriptors as the game's schema binds them: `player` carries them. */
 export const gunFragment = <P extends Component>(player: P) =>
   Schema.fragment({
-    components: { Guns, Aiming },
+    components: { Guns, Aiming, Rocket },
     resources: { GunRng, Gunplay },
-    events: { GiveGun, Shot },
+    events: { GiveGun, Shot, RocketBurst },
     requires: [Schema.requires(Guns, player), Schema.requires(Aiming, Guns)],
   })

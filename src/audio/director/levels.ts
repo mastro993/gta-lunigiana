@@ -163,6 +163,7 @@ export const GUNSHOT = {
   dragone: { db: 140, rMin: 1 },
   barile50: { db: 144, rMin: 1 },
   motosega42: { db: 140, rMin: 1 },
+  razzo7: { db: 138, rMin: 1 },
 } as const satisfies Record<Gun, Level>
 
 /** A positional one-shot's row: a gunshot's is its gun's. */

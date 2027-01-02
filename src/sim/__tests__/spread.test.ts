@@ -95,6 +95,7 @@ test("every gun's ring opens from the hip, with a shot, and with a walk by its c
     tactical: 1.5,
     sniper: 4,
     lmg: 3,
+    launcher: 1.5,
   }
   for (const key of GUN_KEYS) {
     const row = GUNS[key],

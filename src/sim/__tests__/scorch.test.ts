@@ -114,7 +114,7 @@ test("wildfire: a car left in the flames smokes, catches fire and blows up; one 
   assert.equal(damage(spared!).amount, 0)
   run(600)
   assert.deepEqual(
-    heard.explosions.map(({ car }) => car),
+    heard.explosions.map(({ source }) => source),
     [burns],
   )
 })
