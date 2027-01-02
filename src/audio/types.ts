@@ -3,7 +3,7 @@
  *
  * - `Heard`: what the world sounds like this frame, as plain data. The audio schedule reads it
  *   from the simulation (components, the level crossings, the `Impact`, `Skid`, `Honk`, `AirBrake`,
- *   `Cry`, `Explosion`, `Lightning` and `Whistle` events, the horn keys, the game clock and the weather) and
+ *   `Cry`, `Explosion`, `Lightning`, `Whistle` and `Shot` events, the horn keys, the game clock and the weather) and
  *   hands it to the `Audio` service once per animation frame.
  * - The director (pure TypeScript, tested in Node) turns `Heard` into sound requests: continuous
  *   voices it holds frame after frame (`Continuous`) and one-shots (`OneShot`), each with a
@@ -16,6 +16,7 @@
  *
  * @module audio/types
  */
+import type { Gun } from "../sim/guns.ts"
 import type { Surface } from "../sim/map/surface.ts"
 import type { Personality } from "../sim/npc-dialogue.ts"
 import type { TrainModel } from "../sim/rail/models.ts"
@@ -35,6 +36,8 @@ import type { Speech } from "./speech/types.ts"
 
 export type { Surface }
 
+/** A gun with a recorded shot: every gun the sim has, and those the audition page already plays (#415). */
+export type GunSound = Gun | "schietti12" | "motosega42"
 /** A model with an engine voice: a vehicle's, or a train's power packs. */
 export type EngineModel = VehicleModel | TrainModel
 /** A model the listener can sit in, behind its cabin: a vehicle, or a train's cab. */
@@ -244,6 +247,15 @@ export type Happening =
       readonly seed: number
     }
   | {
+      /** A trigger pulled (the sim's `Shot`): `gun` fired by `shooter` from its muzzle (x, y, z m a.s.l.). */
+      readonly kind: "shot"
+      readonly gun: Gun
+      readonly shooter: number
+      readonly x: number
+      readonly y: number
+      readonly z: number
+    }
+  | {
       /** A burning wreck `car` blew up, at its centre of mass (z m a.s.l.). */
       readonly kind: "explosion"
       readonly car: number
@@ -445,6 +457,14 @@ export type OneShot =
     }
   /** A fence or a hedge giving way to a vehicle that hit it at `speed` m/s. */
   | { readonly kind: "break"; readonly what: "fence" | "hedge"; readonly speed: number }
+  /** A gun's shot: recorded take `take` of `gun`, played at `pitch` times its rate, `db` off its level (`makeGunshots`). */
+  | {
+      readonly kind: "gunshot"
+      readonly gun: GunSound
+      readonly take: number
+      readonly pitch: number
+      readonly db: number
+    }
   /** A burning wreck blowing up; its debris rains down on `surface`. */
   | { readonly kind: "explosion"; readonly surface: Surface }
   /** A body hit by a vehicle. */

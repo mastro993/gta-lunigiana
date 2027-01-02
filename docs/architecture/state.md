@@ -120,7 +120,7 @@ a long tunnel, or `urgent`) and `DoorsOpen` (an AI train came to a stand at its 
 train, which station) carry moments. `VehiclePhysics`, `TrainPhysics`, `Contacts`, `TrainContacts`,
 `TrafficAI`, `AdvanceWeather`, `Explode`, `Melee` and `TrainAI` emit the hits, skids, horns, air
 brakes, flashes, blasts, melee cues and whistles; `Perceive`, `Animals` and `Startle` emit `Cry`;
-`Shoot` emits `Shot`. The audio schedule reads all of these but `Shot`
+`Shoot` emits `Shot`. The audio schedule reads all of these
 ([audio.md](../audio/data-flow.md#data-flow): a whistle plays the AI train's horn, and a hit with a
 train in it crashes as steel), and the render schedule reads `Skid` (tyre marks and smoke),
 `Lightning` (the bolt and the flash), `Explosion` (the blast) and `Shot` (the flash, the streak,

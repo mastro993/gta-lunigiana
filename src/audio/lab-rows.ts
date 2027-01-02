@@ -18,6 +18,7 @@ import { paramsOf, RATE, renderShot, renderVoice, type Row, type Sound } from ".
 import { lineFor } from "./speech/index.ts"
 import type { Situation } from "./speech/types.ts"
 import { engineSpec } from "./synth/engine.ts"
+import { TAKES } from "./synth/gunshot.ts"
 import { VALLEY_GUSTS } from "./synth/nature.ts"
 import { axleOffsets, RAILS_TOP } from "./synth/rail.ts"
 import type { Continuous, EngineModel, Material, OneShot, Surface } from "./types.ts"
@@ -279,6 +280,13 @@ const VOICE_RENDERS = {
   ],
 } satisfies Each<Continuous>
 const SHOT_RENDERS = {
+  // Every take of every gun, as recorded (levelled, neither pitched nor turned down).
+  gunshot: (["basco92", "schietti12", "motosega42"] as const).flatMap((gun) =>
+    Array.from(
+      { length: TAKES },
+      (_, take) => ({ kind: "gunshot", gun, take, pitch: 1, db: 0 }) as const,
+    ),
+  ),
   // A Panda into a house wall (a bump to a heavy hit), car–car pairs, each other target, a side hit, a wreck, the laden truck nudging
   // and hitting a house, a hard landing on the road and a roll onto it: each at the sim's mass (the car's, the reduced mass of two).
   crash: (

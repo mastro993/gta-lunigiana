@@ -13,11 +13,10 @@ import { EAR_HEIGHT, spreading } from "../acoustics.ts"
 import type { Point3 } from "../occlusion.ts"
 import { type Buried, type Mouth, mouthsNear } from "../places/bores.ts"
 import { type Between, CLEAR, type Ears, type Source } from "./hearing.ts"
+import { BORE_DB } from "./levels.ts"
 import type { Occluder } from "./occluder.ts"
 import type { Passing } from "./passing.ts"
 
-/** What a metre of a bore takes over the spreading, dB (TUNED): with it a train 400 m into a tunnel is as faint outside as by 0.1 dB a metre and no spreading in it. */
-const BORE_DB = 0.05
 /**
  * How much less leaves a mouth for each degree off the bore's axis, dB, up to 90°: 10 dB (Probst 2008, by ray tracing, for a
  * tunnel with bare walls). A source at the mouth goes every way alike, and one deeper by 1 − e^(−x/10 m) of it (Sakamoto 2018, a

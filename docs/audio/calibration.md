@@ -14,6 +14,9 @@
   `talk` and `yell` are a man's: `speechLevel` puts a woman's or a child's 3 dB under talking and
   7 dB under yelling (`SOFTER`; Pearsons, Bennett and Fidell 1977 measured women and children at
   55 and 82 dB(A) against men's 58 and 89).
+- `GUNSHOT`: each gun's level at its muzzle (134, 138 and 140 dB(A) at 1 m), which mainly sets how
+  far off it still plays at its cap: every take is scaled to the same nominal peak, a gun's takes
+  matched by the RMS of their first 100 ms (`takeGains`, `synth/gunshot.ts`).
 - `BEDS`: the wind, cricket and cicada beds at the ears at full strength and density (60, 42 and 48
   dB(A)), and the rain's in a 60 mm/h downpour (64); `GALE_DB` (65), the loudest the wind bed plays;
   `ROAR_DB` (79), the loudest water plays; `ROOF_DB` (66, behind `roofDb`), the roof's drumming
@@ -35,7 +38,12 @@
   actually played. All but `windDb`, `rainDb` and `roofDb` live beside the synths they describe,
   derived from the same numbers.
 - `MOST_DB`: the most a one-shot's direct sound or a held voice plays over gain 1, a one-shot's
-  echoes keeping the way's own level and a held voice's own fade (its `quiet`) counted. A crash at 8 dB, where the limiter takes a few dB of a 15 m/s crash's peak (nearer, at
+  echoes keeping the way's own level and a held voice's own fade (its `quiet`) counted. A gunshot
+  at 4 dB: recorded on the audition page in headless Chrome (2027-01-02, each gun's single shots
+  and a 2 s burst 5 m off, in a street, a valley and a tunnel) it peaked at −4.4 to −6.7 dBFS and the
+  limiter took at most 0.5 dB, the Motosega held down too; 300 m off it peaked at −13 to −24, and in
+  the tunnel, whose bore takes 15 dB of it by then, at −28 to −36. A
+  crash at 8 dB, where the limiter takes a few dB of a 15 m/s crash's peak (nearer, at
   about 25 dB over, it took 20 dB off the hit and gave the sub-hits back as loud as the hit: an
   echo); an explosion at 10 dB, 2 dB over a crash, as its crest is 6–7 dB where a crash's is 13
   (below); thunder at 2 dB, because its loud part lasts seconds, so its crack stays under the

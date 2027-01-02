@@ -89,9 +89,12 @@ export const makeSpeaker = (
   readonly level: () => number
   /** The context, once a gesture has started it. */
   readonly context: () => AudioContext | undefined
+  /** Resolves once the started context has every shot prepared (at once before it starts). */
+  readonly ready: () => Promise<unknown>
 } => {
   let live: Live | undefined
   let paused = false
+  let preparing: Promise<unknown> = Promise.resolve()
   const holding = new Map<string, Held>()
   let playing: Array<Playing> = []
   const broken = new Set<string>()
@@ -135,7 +138,8 @@ export const makeSpeaker = (
           .then(() => shot.prepare?.(ctx, kit))
           .catch((error: unknown) => fail(kind, error)),
       )
-      void Promise.all(prepared).then(() => prepareVoices(ctx))
+      preparing = Promise.all(prepared)
+      void preparing.then(() => prepareVoices(ctx))
       return { ctx, kit, mixer }
     } catch (error) {
       // A context left running would hold the audio device for the rest of the session.
@@ -307,5 +311,6 @@ export const makeSpeaker = (
     },
     level: () => live?.mixer.level() ?? SILENCE_DB,
     context: () => live?.ctx,
+    ready: () => preparing,
   }
 }

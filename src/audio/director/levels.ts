@@ -15,7 +15,7 @@
 import type { Species } from "../../sim/schema.ts"
 import type { Speaker } from "../speech/types.ts"
 import { rainQuiet } from "../synth/rain.ts"
-import type { Continuous, EngineModel, OneShot } from "../types.ts"
+import type { Continuous, EngineModel, GunSound, OneShot } from "../types.ts"
 
 /** A source's calibration: dB(A) at 1 m at the synth's nominal peak, its size, m, and whether it stands so far `aloft` that the ground takes nothing on its way. */
 export interface Level {
@@ -142,10 +142,26 @@ export const LEVELS = {
 } as const satisfies Record<
   Exclude<
     Continuous["kind"] | OneShot["kind"],
-    "engine" | "water" | "wind" | "crickets" | "cicadas" | "rain" | "roof" | "rails"
+    "engine" | "water" | "wind" | "crickets" | "cicadas" | "rain" | "roof" | "rails" | "gunshot"
   >,
   Level
 >
+
+/**
+ * A gun's shot at its muzzle. TUNED (estimates, no A-weighted level at 1 m found): muzzle blasts peak at 148–171 dB (pistols),
+ * 152–170 (shotguns) and 159–174 (rifles) at the shooter's ear (CDC/NIOSH), under 10 ms long, so a shot is heard far quieter than
+ * its peak: about 25 dB under it, the guns told apart by their order. A close one plays at `MOST_DB.gunshot`, so what the level
+ * sets is how far off it still does.
+ */
+export const GUNSHOT = {
+  basco92: { db: 134, rMin: 1 },
+  schietti12: { db: 138, rMin: 1 },
+  motosega42: { db: 140, rMin: 1 },
+} as const satisfies Record<GunSound, Level>
+
+/** A positional one-shot's row: a gunshot's is its gun's. */
+export const levelOf = (sound: OneShot): Level =>
+  sound.kind === "gunshot" ? GUNSHOT[sound.gun] : LEVELS[sound.kind]
 
 /**
  * A train's wheels on its rails, a line source along its length: dB(A) per metre at the rolling voice's nominal, its top speed
@@ -177,6 +193,7 @@ export const ROLLING = { lw: 102.3, rMin: 1 } as const
  * 3 dB for the train alone; at 2 the squeal adds up to 4 dB to that.
  */
 export const MOST_DB = {
+  gunshot: 4,
   crash: 8,
   explosion: 10,
   melee: 4,
@@ -298,6 +315,9 @@ export const KEEP_DB = 3
 /** At most this many bell towers ring the hour, the loudest at the listener: up to a dozen are within earshot of a hillside, far under the nearest. */
 export const TOWERS = 4
 
+/** What a metre of a bore takes over the spreading, dB (TUNED): with it a train 400 m into a tunnel is as faint outside as by 0.1 dB a metre and no spreading in it. */
+export const BORE_DB = 0.05
+
 /** One-shots nearer than this (m) play at once: a lag under ~120 ms goes unnoticed (physics.md §6). */
 export const DELAY_FROM = 40
 
@@ -325,8 +345,9 @@ export const REVERB = {
 /** An echo plays at least this many dB under the direct sound: a rock face's own reflection loss (places.ts). */
 export const ECHO_MIN_DB = 10
 
-/** One-shots loud and sharp enough to answer off rock faces (physics.md §7): a crash from 6 m/s, explosions, honks and trains' horns, bells, yells, screams, the loud animal calls and thunder. */
+/** One-shots loud and sharp enough to answer off rock faces (physics.md §7): a crash from 6 m/s, gunshots, explosions, honks and trains' horns, bells, yells, screams, the loud animal calls and thunder. */
 const ECHOING = new Set<OneShot["kind"]>([
+  "gunshot",
   "explosion",
   "honk",
   "trainHonk",

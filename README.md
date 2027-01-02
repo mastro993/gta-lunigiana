@@ -43,7 +43,7 @@ A game day lasts 24 minutes under the real sun and moon for the date. The weathe
 
 ### Hear the valley
 
-The browser synthesises every sound, with no recordings. Engines, church bells, crickets, thunder and voices reach you across the valley, muffled by houses and echoing off the slopes. [How the game sounds](docs/audio.md) explains the acoustics.
+The browser synthesises almost every sound (the gunshots, in dev builds only, are generated audio files). Engines, church bells, crickets, thunder and voices reach you across the valley, muffled by houses and echoing off the slopes. [How the game sounds](docs/audio.md) explains the acoustics.
 
 ## The map
 

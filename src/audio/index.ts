@@ -7,7 +7,7 @@
  * what they are doing, who they walk with and their `Footing` (under a bridge, the
  * road, not the deck); the animals, on theirs too; every
  * train, car by car, and the level crossings' bells (./rail.ts); the Impact, Honk, AirBrake, Cry,
- * Explosion, Lightning and Whistle events since the last frame, each impact with the bodies it struck, those
+ * Explosion, Lightning, Whistle and Shot events since the last frame, each impact with the bodies it struck, those
  * with trains rewritten as steel; the horn keys; the game clock's day, time and sun, a copy of the
  * weather, and what the rivers carry) and hands it to the `Audio` service.
  * No acoustics here: the director behind the service decides what is loud enough and where it sits,
@@ -54,6 +54,7 @@ import {
   Pose,
   Rivers,
   Roam,
+  Shot,
   Skid,
   Time,
   Traffic,
@@ -189,6 +190,7 @@ const Hear = Game.System(
       explosions: Game.System.readEvent(Explosion),
       melee: Game.System.readEvent(MeleeSound),
       whistles: Game.System.readEvent(Whistle),
+      shots: Game.System.readEvent(Shot),
     },
     services: { audio: Game.System.service(Audio), drawn: Game.System.service(DrawnView) },
   },
@@ -408,6 +410,9 @@ const Hear = Game.System(
         z: trains.get(train)?.cars[0]?.z ?? groundAt(x, y),
         urgent,
       })),
+      ...events.shots
+        .all()
+        .map(({ gun, shooter, x, y, z }) => ({ kind: "shot" as const, gun, shooter, x, y, z })),
     ]
     services.audio.hear({
       listener: {

@@ -48,6 +48,7 @@ const TYPES: Readonly<Record<string, string>> = {
   bin: "application/octet-stream",
   css: "text/css",
   js: "text/javascript",
+  opus: "audio/ogg",
   png: "image/png",
 }
 

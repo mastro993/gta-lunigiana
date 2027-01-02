@@ -7,7 +7,7 @@ import { wheelsAt } from "../../sim/chassis.ts"
  * there) and the rock faces that echo, lets its parts place every sound through the acoustic chain
  * (hearing.ts), keeps the loudest voices of each kind up to their caps, and flushes the speaker. Its
  * parts: vehicles, trains and level crossings, people (steps and cries), talk (conversations),
- * animals, the world around and thunder. Pure TypeScript: Node tests drive it with a recording
+ * animals, the world around, thunder and gunfire. Pure TypeScript: Node tests drive it with a recording
  * speaker and a seeded random source.
  *
  * Time is the speaker's: before its context exists (and while it is suspended) no time passes;
@@ -27,6 +27,7 @@ import { makeAnimals } from "./animals.ts"
 import { makeCaptionedSpeech } from "./captioned-speech.ts"
 import { makeCombatVoices } from "./combat.ts"
 import { commit, makeFrame, type Offer } from "./frame.ts"
+import { makeGunfire } from "./gunfire.ts"
 import { makeOccluder } from "./occluder.ts"
 import { makePassing } from "./passing.ts"
 import { makePeople } from "./people.ts"
@@ -96,7 +97,8 @@ export const makeDirector = (
     talk = makeTalk(),
     animals = makeAnimals(),
     world = makeWorld(),
-    thunder = makeThunder()
+    thunder = makeThunder(),
+    gunfire = makeGunfire()
   let last: number | undefined
   let held: ReadonlySet<string> = new Set()
   let faces:
@@ -170,6 +172,7 @@ export const makeDirector = (
       animals.hear(frame)
       world.hear(frame)
       thunder.hear(frame)
+      gunfire.hear(frame)
       if (live) occluder.refresh(now)
       passing.next()
       held = commit(offers, speaker, held)

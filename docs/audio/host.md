@@ -72,6 +72,19 @@ the key, all of them only some 28–44 s after it.
 A non-finite placement or delay is never sent (it would mute its kind for the session); a synth that
 throws mutes only its own kind.
 
+## Gunshots
+
+A gunshot is the one sound that is not synthesised: four dry takes a gun, 0.22–1.3 s, in
+`src/audio/samples/` ([Audio sources](sources.md#gunshots)), which `synth/gunshot.ts` plays. The
+speaker fetches and decodes them when it starts, as every shot's `prepare`; a shot before they are
+there is silent, as a late one would be worse than none, and a gun whose files fail to load is
+silent while the others sound. Only a game with guns has them: `main.ts` imports their URLs
+(`samples/takes.ts`) in dev builds alone, and of the guns in `GUNS` alone, so the production build
+holds none of the files and downloads none. Distance, travel, echoes and reverb are the director's
+and the mixer's, as for every one-shot: there are no near and far takes. In headless Chrome
+(2027-01-02) `decodeAudioData` gave each file its WAV's length, 0.22, 0.75 and 1.3 s at 48 kHz, with
+no silence before the shot (first sample over −26 dBFS within 1 ms).
+
 ## The sound worker
 
 One-shots that are new every time are dear to render, and rendered on the main thread they stop the
@@ -135,10 +148,21 @@ emitter and mixer:
 ### Listener
 
 The distance (a logarithmic slider, 0.5 m to 2 km), the side of the screen, a cabin (none or a
-model, the ATR 220's cab too), how enclosed the street is (it sets the reverb send), and the master
-level meter.
+model, the ATR 220's cab too), the place, and the master level meter. A place (`PLACES`,
+`lab-forms.ts`) is what the map gives the director there: `open`; `street`, Gragnola's walled centre
+(enclosed 1, so a reverb and no echoes); `valley`, Monzone station (enclosed 0.25, a little reverb,
+and the two rock faces in sight, 160 and 240 m off); `tunnel`, a bore, with its own reverb, which
+takes 0.05 dB of every metre on top of the spreading, as the game's does (`BORE_DB`,
+`director/levels.ts`). The loud one-shots echo in them through the director's own `playOneShot`
+(`director/one-shot.ts`).
 
 ### One panel per kind
+
+The gunshot's panel picks its gun, Play fires one shot and Hold burst fires it at its rate (the
+Basco 92 300 rounds a minute, the Schietti 12 120, the Motosega 42 800) until released, each round
+drawn as the game draws one (the readout draws none). The burst's first round fires once the speaker
+has its shots, and none fires after the release (`lab-burst.ts`). Every sound, held or played, goes
+through the game's speaker: one mix and one limiter, and its cap of 32 one-shots.
 
 Each continuous kind has Hold / Release and each one-shot Play, with a control for every param
 (sliders, menus, checkboxes): the engine's `model` (the vehicles' and the ATR 220's), `rpm`
@@ -159,62 +183,62 @@ rain's and the roof's `rate` (0–60 mm/h) and the rain's ground shares, the win
 crickets' `celsius` (−5 to 30 °C), the owl among the birds, the step's `snow`, and the thunder's
 `distance` (30 m to 15 km), `ears` (−400 to 1,000 m), `bolt` and `seed` (1–1,000). Thunder is heard
 from its own distance (the slant range to its channel for an in-cloud flash), at once, aloft, with
-only the cabin's lowpass (its air is in its render). Every one-shot's direct gain and every held
+only the cabin's lowpass (its air is in its render). A thunder is capped before its echoes, as the
+director caps it. Every one-shot's direct gain and every held
 voice's is shown and played under its `MOST_DB` cap, as the game plays it. The first press starts the audio.
 
 ### Render all
 
-**Render all** (also `window.lab.renderAll()`, which returns the rows) renders every voice and
-shot offline at 48 kHz at a few representative params (197 renders: 109 voices and 88 shots, each
-shot given 22 s, room for a 20 s thunder) and tabulates peak, RMS (dBFS), spectral centroid
-(`measure.ts`), NaNs and length. It flags silence (peak under 1e-4), clipping (over 0.95), an
-engine as new at the redline under full load peaking outside 0.42–0.6 ("off nominal": its trim
-needs measuring again), any engine peaking over 0.6 ("over nominal": damage must never lift it),
-NaNs, and any sound left after a voice's stop or a shot's end. Each engine plays at
-{rpm: redline, load: 1} as new and worn to damage 0.9, and idling, the Giulia's from its seat at
-3500 rpm and half load, a Panda idling at damage 0.5 and the truck at 0.8, the truck at the
-redline off the throttle at 0.99 (its loudest knock), a Panda at 3000 rpm and half load at damage
-0.9 misfiring in every other 0.25 s window (its params changed frame by frame, as the director
-holds them), and the fire; the tyres a full slide at the Giulia's top speed, rolling, a standing
-burnout, a locked wheel and an ABS stop at the limit, in sand a full slide at the Giulia's top
-speed and a standing spin, a Panda at 50 km/h on a damp and on a fully wet road, wet setts, the
-truck on a wet road, the full slide at the Giulia's top speed on a wet road, and a Panda rolling and
-sliding in snow. The crashes cover a matrix, each at the sim's mass (the car's, the reduced mass of
-two): a Panda into a house wall at 2 (a bump), 5, 14 and 20 m/s, a Panda–Panda at 10, a Panda–truck
-at 12, an Ape into stone at 8, the Giulia into the guard rail at 12, a Panda into a tree at 10 and
-into earth at 8, a side hit at 12, the Giulia wrecked at 40, the laden truck into a house at 2 and
-12 and a Panda landing hard on the road and rolling onto it at 8, each drawn anew on every run (a
-fresh params object, so the crash's per-object memo never replays an earlier run); the explosion
-with its debris on asphalt, setts and grass, drawn anew the same way; a punch swings, hits heavily
-and is blocked; the scrape plays along every material at 12 m/s, along masonry at 4 and along the
-guard rail at 2.5, where it squeals. Speech is said by a man chatting, a woman replying, an elder
-greeting and a girl laughing, and yelled in fright, anger, shock and surprise by a man, a woman, an
-elder woman and a boy, a fresh line each run; the animals give a moo at 0.85 and at 1.15 of a cow's
+**Render all** (also `window.lab.renderAll()`, which returns the rows) renders every voice and shot
+offline at 48 kHz at a few representative params (214 renders: 114 voices and 100 shots, each shot
+given 22 s, room for a 20 s thunder) and tabulates peak, RMS (dBFS), spectral centroid
+(`measure.ts`), NaNs and length. It flags silence (peak under 1e-4), clipping (over 0.95), an engine
+as new at the redline under full load peaking outside 0.42–0.6 ("off nominal": its trim needs
+measuring again), any engine peaking over 0.6 ("over nominal": damage must never lift it), NaNs, and
+any sound left after a voice's stop or a shot's end. Each engine plays at {rpm: redline, load: 1} as
+new and worn to damage 0.9, and idling, the Giulia's from its seat at 3500 rpm and half load, a
+Panda idling at damage 0.5 and the truck at 0.8, the truck at the redline off the throttle at 0.99
+(its loudest knock), a Panda at 3000 rpm and half load at damage 0.9 misfiring in every other 0.25 s
+window (its params changed frame by frame, as the director holds them), and the fire; the tyres a
+full slide at the Giulia's top speed, rolling, a standing burnout, a locked wheel and an ABS stop at
+the limit, in sand a full slide at the Giulia's top speed and a standing spin, a Panda at 50 km/h on
+a damp and on a fully wet road, wet setts, the truck on a wet road, the full slide at the Giulia's
+top speed on a wet road, and a Panda rolling and sliding in snow. The crashes cover a matrix, each
+at the sim's mass (the car's, the reduced mass of two): a Panda into a house wall at 2 (a bump), 5,
+14 and 20 m/s, a Panda–Panda at 10, a Panda–truck at 12, an Ape into stone at 8, the Giulia into the
+guard rail at 12, a Panda into a tree at 10 and into earth at 8, a side hit at 12, the Giulia
+wrecked at 40, the laden truck into a house at 2 and 12 and a Panda landing hard on the road and
+rolling onto it at 8, each drawn anew on every run (a fresh params object, so the crash's per-object
+memo never replays an earlier run); the explosion with its debris on asphalt, setts and grass, drawn
+anew the same way; a punch swings, hits heavily and is blocked; the scrape plays along every
+material at 12 m/s, along masonry at 4 and along the guard rail at 2.5, where it squeals. Speech is
+said by a man chatting, a woman replying, an elder greeting and a girl laughing, and yelled in
+fright, anger, shock and surprise by a man, a woman, an elder woman and a boy, a fresh line each
+run; every take of every gun, as recorded; the animals give a moo at 0.85 and at 1.15 of a cow's
 size, a grunt, a squeal, a yelp, a meow and a yowl, and a hiss. The weather's rows: the wind's
 squalls (strength 1, gusts 1); the crickets at 5 °C, their slowest chirp; the cicadas, a few
 (density 0.2) and the full chorus, which peaks near 0.5; the rain at 1 mm/h on open ground, 10 in
 the woods, 6 on a river (its plinks at their loudest), 60 on a village by the river and 60 on open
-ground; the roof at 1, 10 and 60 mm/h; the owl; a step in snow; and thunder from
-bolts 300 m, 2 km and 8 km away and an in-cloud flash overhead. The trains' rows: the ATR 220's
-power pack at its rated 1800 rpm under full power and idling; an ATR 220 rolling on over switches
-at 130, 80 and 20 km/h (its params changed frame by frame, `railsAt`); its brakes at 1 m/s braking
-at 0.6 and at 2 m/s at 0.3; its wheels squealing round a 220 m curve at 15 m/s three times, each
-from its own place in the loop and its gate (one may fall silent as the gate shuts), and round a
-280 m one; the crossing's bell; the player's horn at each tone; an AI train's long blast and its
-alarm. An engine with `inside` ticked plays through no cabin, as the game plays the listener's own
-car's (the synth makes its cabin). Adding a kind fails to compile until the page has a panel and
-render rows for it. Three low peaks are by design: the wind swells with gusts over seconds, so at
-strength 1 a 2 s render peaks near 0.2–0.3 while its 64 s gust loop reaches 0.45–0.65; the
-blackbird's thin "seee" (30 % of its calls) peaks at 0.25 yet is 6 dB louder over 125 ms than its
-"chink" series at 0.5; and a plain meow peaks at 0.126, `MEOW_QUIET` (12 dB) under its yowl.
+ground; the roof at 1, 10 and 60 mm/h; the owl; a step in snow; and thunder from bolts 300 m, 2 km
+and 8 km away and an in-cloud flash overhead. The trains' rows: the ATR 220's power pack at its
+rated 1800 rpm under full power and idling; an ATR 220 rolling on over switches at 130, 80 and 20
+km/h (its params changed frame by frame, `railsAt`); its brakes at 1 m/s braking at 0.6 and at 2 m/s
+at 0.3; its wheels squealing round a 220 m curve at 15 m/s three times, each from its own place in
+the loop and its gate (one may fall silent as the gate shuts), and round a 280 m one; the crossing's
+bell; the player's horn at each tone; an AI train's long blast and its alarm. An engine with
+`inside` ticked plays through no cabin, as the game plays the listener's own car's (the synth makes
+its cabin). Adding a kind fails to compile until the page has a panel and render rows for it. Three
+low peaks are by design: the wind swells with gusts over seconds, so at strength 1 a 2 s render
+peaks near 0.2–0.3 while its 64 s gust loop reaches 0.45–0.65; the blackbird's thin "seee" (30 % of
+its calls) peaks at 0.25 yet is 6 dB louder over 125 ms than its "chink" series at 0.5; and a plain
+meow peaks at 0.126, `MEOW_QUIET` (12 dB) under its yowl.
 
-The page places every sound with the director's own facts: the levels from `levels.ts` through
-`hear` in `hearing.ts`, the source at ear height over open, flat ground with nothing in the way, in
-air at 15 °C (a thunder's render takes its own `celsius`), no Doppler, masked against the day's
-35 dB(A), and the wind and rain beds and the roof compressed at their levels at the ears as
-`world.ts` does. A train's wheels are heard as its whole 55.6 m length
-broadside at that distance, the line source's level there. Its controls' tables (the menus, the
-sliders' ranges, each panel's first params) are in `lab-forms.ts`; the page loads no map.
-Only water is a stand-in: a point source, the river (the Lucido) and the stream (a 4 m one) at their
-2 m bank level + 6 dB and the fountain at its 1 m level, where the game takes each body's
-line-source level at the listener.
+The page places every sound with the director's own facts (`lab-heard.ts`): the levels from
+`levels.ts` through `hear` in `hearing.ts`, the source at ear height over flat ground with nothing
+in the way, in air at 15 °C (a thunder's render takes its own `celsius`), no Doppler, masked against
+the day's 35 dB(A), and the wind and rain beds and the roof compressed at their levels at the ears
+as `world.ts` does. A train's wheels are heard as its whole 55.6 m length broadside at that
+distance, the line source's level there. Its controls' tables (the menus, the sliders' ranges, each
+panel's first params) are in `lab-forms.ts`; the page loads no map. Only water is a stand-in: a
+point source, the river (the Lucido) and the stream (a 4 m one) at their 2 m bank level + 6 dB and
+the fountain at its 1 m level, where the game takes each body's line-source level at the listener.
