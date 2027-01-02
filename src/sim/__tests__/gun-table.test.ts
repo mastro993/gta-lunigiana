@@ -55,8 +55,17 @@ test("every gun has every column, and kills in the spec's number of hits at 5 m"
   for (const key of GUN_KEYS)
     assert.deepEqual(Object.keys(GUNS[key]), Object.keys(GUNS.basco92), key)
   const random = Random.make(3)
-  assert.equal(kills("basco92", 5, random), 3)
-  assert.equal(kills("motosega42", 5, random), 3)
+  const hits = {
+    basco92: 3,
+    pitone: 2,
+    basco12: 5,
+    kalinka47: 4,
+    dragone: 2,
+    barile50: 1,
+    motosega42: 3,
+  } as const
+  for (const [gun, want] of Object.entries(hits) as Array<[Gun, number]>)
+    assert.equal(kills(gun, 5, random), want, gun)
   const fights = (away: number) =>
     Array.from({ length: 200 }, () => kills("schietti12", away, random))
   const close = fights(5).filter((pulls) => pulls === 1).length
@@ -70,7 +79,12 @@ test("every gun keeps to its class: its size, its range and no more than 80 m", 
     GUN_KEYS.map((key) => [key, GUN_CLASSES[GUNS[key].class].size, GUNS[key].range]),
     [
       ["basco92", "small", 25],
+      ["pitone", "small", 25],
+      ["basco12", "small", 30],
       ["schietti12", "long", 15],
+      ["kalinka47", "long", 50],
+      ["dragone", "long", 65],
+      ["barile50", "long", 80],
       ["motosega42", "long", 55],
     ],
   )

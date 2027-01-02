@@ -35,7 +35,12 @@ export const Guns = Descriptor.ConstructedComponent(
     last: held,
     stock: v.object({
       pistol: integer,
+      revolver: integer,
+      smg: integer,
       shotgun: integer,
+      assault: integer,
+      tactical: integer,
+      sniper: integer,
       lmg: integer,
     } satisfies Record<GunClass, typeof integer>),
     shot: integer,

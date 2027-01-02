@@ -86,7 +86,16 @@ test("the spread closes at the gun's pace from 0.12 s after the last shot", () =
 
 test("every gun's ring opens from the hip, with a shot, and with a walk by its class's amount", () => {
   /** What a walk opens each class's by, degrees: the spec's. */
-  const walking = { pistol: 1.5, shotgun: 0.5, lmg: 3 }
+  const walking = {
+    pistol: 1.5,
+    revolver: 1.5,
+    smg: 0.5,
+    shotgun: 0.5,
+    assault: 1.5,
+    tactical: 1.5,
+    sniper: 4,
+    lmg: 3,
+  }
   for (const key of GUN_KEYS) {
     const row = GUNS[key],
       at = (change: Partial<typeof REST>) => spreadOf(key, { ...REST, ...change })

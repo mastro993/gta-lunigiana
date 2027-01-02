@@ -156,7 +156,12 @@ export const LEVELS = {
  */
 export const GUNSHOT = {
   basco92: { db: 134, rMin: 1 },
+  pitone: { db: 137, rMin: 1 },
+  basco12: { db: 134, rMin: 1 },
   schietti12: { db: 138, rMin: 1 },
+  kalinka47: { db: 139, rMin: 1 },
+  dragone: { db: 140, rMin: 1 },
+  barile50: { db: 144, rMin: 1 },
   motosega42: { db: 140, rMin: 1 },
 } as const satisfies Record<Gun, Level>
 

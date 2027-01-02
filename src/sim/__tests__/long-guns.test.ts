@@ -4,11 +4,11 @@ import { test } from "node:test"
 import type { Touch } from "@typeonce/ritmo-browser"
 
 import type { TouchAction } from "../controls.ts"
-import { GUNS } from "../guns.ts"
+import { GUN_CLASSES, GUNS } from "../guns.ts"
 import { shotSteps } from "../spread.ts"
 import { press } from "../testing-controls.ts"
 import { armed } from "./armoury.ts"
-import { click } from "./shooter.ts"
+import { click, ringOf } from "./shooter.ts"
 
 /** Frames in `seconds`. */
 const s = (seconds: number) => Math.round(seconds * 60)
@@ -97,4 +97,51 @@ test("the Motosega 42 fires walking and standing, never at a run", () => {
   }
   assert.ok(fires(["up"]) > 5, "walking")
   assert.equal(fires(["up", "sprint"]), 0, "running")
+})
+
+test("held down for 2 s, an automatic gun fires at its rate and any other once", () => {
+  const shots = { basco92: 1, pitone: 1, basco12: 19, kalinka47: 20, dragone: 1, barile50: 1 }
+  for (const [gun, want] of Object.entries(shots) as Array<[keyof typeof shots, number]>) {
+    const game = armed([gun], {
+      // A small gun takes the Basco 92's neighbouring slot, a long one the third.
+      keys: press(
+        5,
+        gun === "basco92"
+          ? "firstGun"
+          : GUN_CLASSES[GUNS[gun].class].size === "small"
+            ? "secondGun"
+            : "thirdGun",
+      ),
+      mouse: [
+        { frame: 60, press: ["primary"] },
+        { frame: 60 + s(2), release: ["primary"] },
+      ],
+    })
+    game.run(240)
+    assert.equal(game.heard.shots.length, want, gun)
+    assert.ok(
+      game.heard.shots.every((shot) => shot.gun === gun),
+      gun,
+    )
+  }
+})
+
+test("the Kalinka 47's ring is tight for the first rounds of a burst and wide by the tenth", () => {
+  const game = armed(["kalinka47"], {
+    keys: press(5, "thirdGun"),
+    mouse: [
+      { frame: 10, press: ["secondary"] },
+      { frame: 60, press: ["primary"] },
+    ],
+  })
+  game.run(59)
+  /** The ring each round left with, degrees. */
+  const rings: Array<number> = []
+  let ring = ringOf(game)
+  game.run(90, () => {
+    if (game.heard.shots.length > rings.length) rings.push(ring)
+    ring = ringOf(game)
+  })
+  assert.ok(Math.max(...rings.slice(0, 3)) <= 2.5, `the first three: ${rings.slice(0, 3)}`)
+  assert.ok(rings[9]! > 5, `the tenth: ${rings[9]}`)
 })

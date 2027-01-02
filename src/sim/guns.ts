@@ -21,7 +21,12 @@ interface GunClassSpec {
 /** The classes of the guns there are. */
 export const GUN_CLASSES = {
   pistol: { size: "small", stock: 90, moving: 1.5, pierces: 0, walks: false },
+  revolver: { size: "small", stock: 36, moving: 1.5, pierces: 0, walks: false },
+  smg: { size: "small", stock: 160, moving: 0.5, pierces: 0, walks: false },
   shotgun: { size: "long", stock: 40, moving: 0.5, pierces: 0, walks: false },
+  assault: { size: "long", stock: 180, moving: 1.5, pierces: 2, walks: false },
+  tactical: { size: "long", stock: 60, moving: 1.5, pierces: 2, walks: false },
+  sniper: { size: "long", stock: 30, moving: 4, pierces: 2, walks: false },
   lmg: { size: "long", stock: 300, moving: 3, pierces: 2, walks: true },
 } as const satisfies Record<string, GunClassSpec>
 
@@ -59,9 +64,10 @@ interface GunSpec {
 }
 
 /**
- * The guns. The Basco 92 is a Beretta 92FS, the Schietti 12 a Franchi SPAS-12 and the Motosega 42 an MG 42/59. The magazines
- * are the real ones' (the Motosega's 100 rounds two of its 50-round belts), as is the Motosega's rate with the Italian 1200 g bolt;
- * everything else is TUNED.
+ * The guns. The Basco 92 is a Beretta 92FS, the Puledro Pitone a Colt Python, the Basco 12 a Beretta PM12, the Schietti 12 a
+ * Franchi SPAS-12, the Kalinka 47 an AK-47, the Dragone a Dragunov SVD, the Barile .50 a Barrett M82 and the Motosega 42 an
+ * MG 42/59. The magazines are the real ones' (the Motosega's 100 rounds two of its 50-round belts), as are the Basco 12's and the
+ * Kalinka's rates and the Motosega's with the Italian 1200 g bolt; everything else is TUNED.
  */
 export const GUNS = {
   basco92: {
@@ -82,6 +88,42 @@ export const GUNS = {
     reload: 1.6,
     shells: false,
   },
+  pitone: {
+    name: "Puledro Pitone",
+    class: "revolver",
+    range: 25,
+    damage: [55, 34],
+    magazine: 6,
+    pellets: 1,
+    rate: 150,
+    auto: false,
+    aimed: 0.3,
+    hip: 3,
+    widest: 8,
+    opens: 6,
+    closes: 7,
+    raise: 0.2,
+    reload: 3.2,
+    shells: false,
+  },
+  basco12: {
+    name: "Basco 12",
+    class: "smg",
+    range: 30,
+    damage: [21, 10],
+    magazine: 32,
+    pellets: 1,
+    rate: 550,
+    auto: true,
+    aimed: 2,
+    hip: 3.5,
+    widest: 7,
+    opens: 0.35,
+    closes: 7,
+    raise: 0.2,
+    reload: 2,
+    shells: false,
+  },
   schietti12: {
     name: "Schietti 12",
     class: "shotgun",
@@ -99,6 +141,60 @@ export const GUNS = {
     raise: 0.3,
     reload: 0.5,
     shells: true,
+  },
+  kalinka47: {
+    name: "Kalinka 47",
+    class: "assault",
+    range: 50,
+    damage: [26, 17],
+    magazine: 30,
+    pellets: 1,
+    rate: 600,
+    auto: true,
+    aimed: 0.8,
+    hip: 4,
+    widest: 6,
+    opens: 0.55,
+    closes: 6,
+    raise: 0.3,
+    reload: 2.4,
+    shells: false,
+  },
+  dragone: {
+    name: "Dragone",
+    class: "tactical",
+    range: 65,
+    damage: [55, 45],
+    magazine: 10,
+    pellets: 1,
+    rate: 120,
+    auto: false,
+    aimed: 0.3,
+    hip: 5,
+    widest: 8,
+    opens: 2,
+    closes: 5,
+    raise: 0.45,
+    reload: 2.6,
+    shells: false,
+  },
+  barile50: {
+    name: "Barile .50",
+    class: "sniper",
+    range: 80,
+    damage: [150, 120],
+    magazine: 10,
+    pellets: 1,
+    rate: 40,
+    auto: false,
+    aimed: 0.15,
+    hip: 9,
+    widest: 14,
+    opens: 6,
+    closes: 4,
+    raise: 0.7,
+    reload: 3.5,
+    shells: false,
   },
   motosega42: {
     name: "Motosega 42",

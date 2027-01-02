@@ -4,6 +4,7 @@ import { test } from "node:test"
 import { Random } from "@typeonce/ritmo-math"
 import { Box3, BufferGeometry, Mesh, Vector3 } from "three"
 
+import { FIRST_GUNS } from "../../sim/carried.ts"
 import type { AnimalValue, Look } from "../../sim/index.ts"
 import { atGrade } from "../../sim/map/ground.ts"
 import { MAP } from "../../sim/map/index.ts"
@@ -622,7 +623,7 @@ test("the long guns on the back are those not in the hand", () => {
     ] as const,
     held,
     last: -1,
-    stock: { pistol: 0, shotgun: 0, lmg: 0 },
+    stock: FIRST_GUNS.stock,
     shot: 0,
     wheel: null,
     lock: null,
