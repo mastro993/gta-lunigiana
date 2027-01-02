@@ -40,8 +40,9 @@
 - `MOST_DB`: the most a one-shot's direct sound or a held voice plays over gain 1, a one-shot's
   echoes keeping the way's own level and a held voice's own fade (its `quiet`) counted. A gunshot
   at 4 dB: recorded on the audition page in headless Chrome (2027-01-02, each gun's single shots
-  and a 2 s burst 5 m off, in a street, a valley and a tunnel) it peaked at −4.9 to −7 dBFS and the
-  limiter took at most 0.2 dB, the Motosega held down too; 300 m off it peaked at −13 to −22. A
+  and a 2 s burst 5 m off, in a street, a valley and a tunnel) it peaked at −4.4 to −6.7 dBFS and the
+  limiter took at most 0.5 dB, the Motosega held down too; 300 m off it peaked at −13 to −24, and in
+  the tunnel, whose bore takes 15 dB of it by then, at −28 to −36. A
   crash at 8 dB, where the limiter takes a few dB of a 15 m/s crash's peak (nearer, at
   about 25 dB over, it took 20 dB off the hit and gave the sub-hits back as loud as the hit: an
   echo); an explosion at 10 dB, 2 dB over a crash, as its crest is 6–7 dB where a crash's is 13
