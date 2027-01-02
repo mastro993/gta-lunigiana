@@ -86,28 +86,56 @@ test("the minimap paints a tile once it is in memory, nearest first, and never a
     const minimap = makeMinimap(document)
     const { x, y } = STATION
     minimap.draw(x, y, 0, 0)
-    assert.deepEqual(
-      [canvases, blits],
-      [2, 0],
-      "no tile in memory: only the minimap's own canvases, the map's and the blips'",
-    )
+    assert.deepEqual([canvases, blits], [1, 0], "no tile in memory: only the minimap's own canvas")
     provideTile(tileFromDisk("0_0"))
     provideTile(tileFromDisk("-1_0"))
     minimap.draw(x, y, 0, 0)
-    assert.deepEqual([canvases, blits], [3, 1], "the station's tile first, the one in view")
+    assert.deepEqual([canvases, blits], [2, 1], "the station's tile first, the one in view")
     minimap.draw(x, y, 0, 0)
-    assert.equal(canvases, 4, "then the next in memory")
+    assert.equal(canvases, 3, "then the next in memory")
     minimap.draw(x, y, 0, 0)
-    assert.equal(canvases, 4, "the tiles round them are not in memory")
+    assert.equal(canvases, 3, "the tiles round them are not in memory")
   } finally {
     setTileSource(tileFromDisk)
   }
 })
 
-test("the minimap is 16:9, a game radar's shape: 160 × 90 canvas px, 533 m across and 300 m tall at its 0.3 px/m", () => {
+test("a jump lets the far tiles' canvases go before it paints the first near one, so never more than four are held", () => {
+  const ctx = new Proxy({}, { get: () => () => {}, set: () => true })
+  const canvases: Array<{ width: number; height: number }> = []
+  /** How many canvases held pixels as each new one was made, the minimap's own included. */
+  let held: Array<number> = []
+  const document = {
+    createElement: () => {
+      held.push(canvases.filter((c) => c.width > 0).length)
+      const canvas = { width: 0, height: 0, getContext: () => ctx }
+      canvases.push(canvas)
+      return canvas
+    },
+  } as unknown as Document
+  Object.assign(globalThis, {
+    Path2D: class {
+      moveTo() {}
+      lineTo() {}
+      closePath() {}
+    },
+  })
+  const near = ["0_0", "-1_0", "0_1", "-1_1"],
+    far = "-4_0"
+  for (const key of [...near, far])
+    if (!residentTiles().includes(key)) provideTile(tileFromDisk(key))
+  const minimap = makeMinimap(document)
+  for (const _ of near) minimap.draw(2, 1998, 0, 0) // the corner of four tiles, one painted a draw
+  assert.equal(canvases.filter((c) => c.width > 0).length, 5, "the minimap's own and four tiles")
+  held = []
+  minimap.draw(-7000, 1000, 0, 0)
+  assert.deepEqual(held, [1], "only the minimap's own canvas is left as the new tile's is made")
+})
+
+test("the minimap is 16:9, a game radar's shape: 480 × 270 canvas px, 533 m across and 300 m tall at its 0.9 px/m", () => {
   const document = {
     createElement: () => ({ width: 0, height: 0, getContext: () => null }),
   } as unknown as Document
   const { canvas } = makeMinimap(document)
-  assert.deepEqual([canvas.width, canvas.height], [160, 90])
+  assert.deepEqual([canvas.width, canvas.height], [480, 270])
 })

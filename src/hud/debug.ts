@@ -66,13 +66,13 @@ export interface DebugMenuHost {
 
 // The Debug button sits right of the monitor's (`.btm-toggle`, bottom left), anchored to it; until
 // the monitor is on the page, or where anchor positioning is missing, it takes the fallbacks. In
-// mobile mode both go under the minimap (hud.css: 12 px from the top, 124 px tall): clear of the top
+// mobile mode both go under the minimap (hud.css: 12 px from the top, 103 px tall): clear of the top
 // row's clock, of this menu (top right) and of the touch controls (◀ ▶ and the stick are bottom left).
 const STYLE = `
 .btm-toggle { anchor-name: --ritmo-monitor; }
 .debug-toggle { position: fixed; z-index: 2147483000; left: 200px; left: calc(anchor(--ritmo-monitor right, 4px) + 8px); bottom: 12px; bottom: anchor(--ritmo-monitor bottom, 12px); padding: 2px 8px; font: inherit; font-size: 11px; color: var(--shadow); background: var(--accent); border: 2px solid var(--shadow); cursor: pointer; }
-html.touch .btm-toggle { top: 148px; bottom: auto; }
-html.touch .debug-toggle { top: 148px; top: anchor(--ritmo-monitor top, 148px); bottom: auto; }
+html.touch .btm-toggle { top: 127px; bottom: auto; }
+html.touch .debug-toggle { top: 127px; top: anchor(--ritmo-monitor top, 127px); bottom: auto; }
 .debug { position: fixed; z-index: 2147483000; top: 16px; right: 16px; bottom: 120px; box-sizing: border-box; width: min(360px, calc(100vw - 32px)); overflow-y: auto; padding: 12px 16px; color: var(--ink); background: rgb(23 22 26 / 0.9); border: 2px solid var(--accent); text-shadow: 2px 2px 0 var(--shadow); color-scheme: dark; }
 .debug[hidden] { display: none; }
 .debug h2, .debug h3, .debug h4 { margin: 0; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; }

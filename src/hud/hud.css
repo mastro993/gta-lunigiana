@@ -308,21 +308,11 @@ body {
   cursor: pointer;
 }
 .minimap {
-  /* Its 160 × 90 canvas px (16:9) at twice their size. */
-  width: 320px;
-  height: 180px;
-  image-rendering: pixelated;
+  /* Half its 480 × 270 canvas px (16:9), so it stays sharp on a high-density screen. */
+  width: 240px;
+  height: 135px;
   border: 2px solid var(--shadow);
   outline: 2px solid var(--ink);
-}
-/* The blips' sharper canvas, over the minimap's inside its border (minimap.ts). */
-.minimap-blips {
-  position: absolute;
-  left: 2px;
-  top: 2px;
-  width: 320px;
-  height: 180px;
-  pointer-events: none;
 }
 
 #hud-map {
@@ -701,15 +691,14 @@ html.touch #hud-minimap {
   bottom: auto;
   left: 12px;
 }
-html.touch .minimap,
-html.touch .minimap-blips {
-  width: 213px;
-  height: 120px;
+html.touch .minimap {
+  width: 176px;
+  height: 99px;
 }
-/* Right of the minimap: its 12 px inset, 213 px and 4 px of border, and a 12 px gap. */
+/* Right of the minimap: its 12 px inset, 176 px and 4 px of border, and a 12 px gap. */
 html.touch .top {
   top: 12px;
-  left: 241px;
+  left: 204px;
   right: 64px;
   gap: 12px;
 }

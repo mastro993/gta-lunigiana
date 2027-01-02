@@ -83,7 +83,7 @@ export const makeHud = (document: Document) => {
   const toggleMap = (): void =>
     worldMap.open ? worldMap.hide() : worldMap.show(last.x, last.y, last.angle)
   const corner = element(document, "hud-minimap")
-  corner.append(minimap.canvas, minimap.blips)
+  corner.append(minimap.canvas)
   // A touch screen has no M key: a tap on the minimap opens the map, and one on the map closes it;
   // a click that ends a drag or a pinch of the map leaves it open.
   corner.addEventListener("click", toggleMap)
