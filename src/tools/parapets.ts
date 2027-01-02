@@ -1,4 +1,4 @@
-// The parapets along both sides of every drivable bridge's deck: walls for the cars, each at its
+// The parapets along both sides of every drivable bridge's deck, a rail bridge's too: walls for the cars, each at its
 // deck's level, so a car meets one only on the deck (issue #91). A parapet opens only where the
 // carriageway of a road on the deck's own level, as drawn, lies across it: a junction on the deck, a
 // road or tunnel that turns as it carries on from it, the inside of the deck's own bends. A road that
@@ -8,7 +8,8 @@
 // a car on the SR445's viaduct west of Gragnola drove off it over the road under it. The parapets run
 // on along a mouth link (mouth-links.ts) to its tunnel's mouth: before, nothing walled the 2.2 m at
 // grade between Via Borgo Lucido's bridge at Gragnola and its passage, and a car drove off it into
-// the river.
+// the river. Beside a station's platform, or a track on the
+// ground next to it, a rail bridge has none, as they go on from it.
 import { carriagewayCorners, FARTHEST, onCarriageway } from "../sim/map/carriageway.ts"
 import type { Barrier } from "../sim/map/index.ts"
 import { isDrivable, ONE_LEVEL } from "../sim/map/kinds.ts"
@@ -36,7 +37,7 @@ interface Parapets {
  * src/sim/map/ground-model.ts, on their shipped lines) a road's surface by its index: one piece per
  * deck segment and side, w/2 + PARAPET off its centreline, opened wherever a road's
  * carriageway, as drawn (`carriagewayCorners`), lies on it with its surface there within ONE_LEVEL + LEVEL_STEP of the deck's top (a
- * closed piece, its level up to LEVEL_STEP off that top, stays ONE_LEVEL off it), the deck itself
+ * closed piece, its level up to LEVEL_STEP off that top, stays ONE_LEVEL off it) or what else a body goes on onto from it does (`beside`, by the bridge's index: a platform, a rail deck's next track), the deck itself
  * included (the inside of its bends, where the piece along one segment runs on across the next one's
  * carriageway: a 2.4 m segment off a junction on the SR445's bridge by Montefiore put it 3.6 m from
  * the centreline, inside the 7.6 m deck). Each wall takes its deck's top at its middle, to 0.1 m, in
@@ -45,6 +46,7 @@ interface Parapets {
 export const parapets = (
   roads: ReadonlyArray<RoadF>,
   level: (road: number, x: number, y: number) => number,
+  beside: (road: number, x: number, y: number) => number | undefined = () => undefined,
 ): Parapets => {
   // The roads' segments whose carriageways can reach a parapet: it stands r1-rounded PARAPET past
   // its bridge's carriageway, its openings asked every OPEN_STEP m along it, rounded to 0.1 m too.
@@ -98,11 +100,13 @@ export const parapets = (
     let closesOver = false
     // A piece stands PARAPET past its own segment's carriageway, so only another segment covers it.
     const open = (x: number, y: number) => {
-      let reached = false,
-        open = false
+      const onLevel = (z: number) => Math.abs(z - level(i, x, y)) < ONE_LEVEL + LEVEL_STEP,
+        flush = beside(i, x, y)
+      let reached = flush !== undefined,
+        open = flush !== undefined && onLevel(flush)
       reaching(x, y, (road) => {
         reached = true
-        open ||= Math.abs(level(road, x, y) - level(i, x, y)) < ONE_LEVEL + LEVEL_STEP
+        open ||= onLevel(level(road, x, y))
       })
       closesOver ||= reached && !open
       return open

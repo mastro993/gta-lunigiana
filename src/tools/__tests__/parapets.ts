@@ -48,6 +48,7 @@ const LEVEL_MARGIN = 0.15
  *   no drive wall stops), but a deck's mouth link and its tunnel, whose join to the deck's parapet
  *   is walled whatever they reach;
  * - a wall with no level, which stops any car, over a drivable road passing under or over the deck.
+ * Only the first `checked` of `roads` are asked; the others only reach them.
  * One line per bridge, at its first failure; empty when every parapet holds where it should and only
  * there.
  */
@@ -55,6 +56,7 @@ export const parapetFaults = (
   roads: ReadonlyArray<ShippedRoad>,
   { walls: drive, levels }: DriveWalls,
   level: (road: number, x: number, y: number) => number,
+  checked = roads.length,
 ): Array<string> => {
   const ways = segIndex<{
     readonly road: ShippedRoad
@@ -86,7 +88,7 @@ export const parapetFaults = (
     joins = new Map<number, Set<number>>()
   for (const { link, deck, tunnel } of found)
     joins.set(deck, new Set([...(joins.get(deck) ?? []), link, tunnel]))
-  return roads.flatMap((r, i) => {
+  return roads.slice(0, checked).flatMap((r, i) => {
     const into = links.get(i),
       joined = joins.get(i)
     if ((r.bridge !== true || !isDrivable(r.cls)) && into === undefined) return []

@@ -139,7 +139,7 @@ station's](climate.md#plausible-weather-not-a-stations)).
 
 - **One wetness and one snow line** for the whole map, kept off all at once by a road tunnel's
   hill, a building passage's house or a bridge's deck: none blows in at a mouth or under a deck's
-  edge, a deck shelters the ground under it at any height, a rail bridge shelters none, and the
+  edge, a deck shelters the ground under it at any height, and the
   renderer still draws the sheltered roads wet and white ([Shelter](ground.md#shelter)).
 - **The season's snow line** counts snow seen at least once in a half-month, so it sits lower than
   the snow lying on a given day, and how low hangs on how many looks a half-month gets (Terra's

@@ -28,6 +28,7 @@ import { anchorOf, type LiftKind, type RailKind } from "./kinds.ts"
 import type { LaneTable } from "./lane-table.ts"
 import { insideRings, ringsDistance } from "./outline.ts"
 import type { Railway } from "./railway.ts"
+import type { Supports } from "./supports.ts"
 import { cellNodes } from "./tiles.ts"
 import type { WallKind } from "./walls.ts"
 
@@ -147,6 +148,8 @@ export interface RoadInfo {
   readonly maxheight?: number
   /** Where people walk, m from the centreline on either side, when the build pulls the verge in off the railway beside it (else `vergeOf`). */
   readonly verge?: number
+  /** What holds a bridge's deck up, where anything stands under it. */
+  readonly supports?: Supports
 }
 
 /** A road piece's line, which the tiles hold (`./vectors.ts`). */
@@ -231,6 +234,8 @@ export interface Rail {
   readonly tunnel?: boolean
   readonly pts: ReadonlyArray<number>
   readonly z: ReadonlyArray<number>
+  /** What holds a bridge's deck up, where anything stands under it. */
+  readonly supports?: Supports
 }
 
 /**

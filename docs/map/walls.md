@@ -1,7 +1,7 @@
 # Collision walls
 
 Modules: `walls.ts`, `parapets.ts`, `mouth-links.ts`, `bore-walls.ts`, `deck-walls.ts`,
-`rail-deck-ends.ts`.
+`rail-decks.ts`, `supports.ts`.
 
 Walls are segments of at most 16 m. Blocked 4 m cells are traced with marching squares and
 simplified (Douglas–Peucker, 1.5 m tolerance); a cell whose centre lies outside the play area is
@@ -18,12 +18,21 @@ majority-filtered (3 × 3) so the walls follow slopes, not single-cell bumps.
 | `guard_rail` barriers, and `breakwater` ones (a breakwater's or a groyne's outline) | no | no | yes |
 | The play area's outline (each ring's edges in ring order, 64 m pieces) | yes | no | yes |
 | Road-exit caps (4 m in along the road, where drivable roads leave the area: across its carriageway and 1 m past, but on no other drivable road's carriageway, `exit-caps.ts`) | no | no | yes |
-| Bridge parapets (w/2 + 0.25 m each side of a drivable bridge's deck, where `lines.ts` draws them, each at its deck's level; open where the carriageway of a road on the deck's own level, as drawn, lies across them: a junction on the deck, a road or tunnel that turns as it carries on from it, and the inside of the deck's own bends; and on along a mouth link to its tunnel's mouth, [Mouth links](#mouth-links)) | no | no | yes, on the deck's level |
+| Bridge parapets (w/2 + 0.25 m each side of a drivable bridge's deck and of a rail bridge's ([Rail bridges' decks](#rail-bridges-decks)), where `lines.ts` draws them, each at its deck's level; open where the carriageway of a road on the deck's own level, as drawn, lies across them: a junction on the deck, a road or tunnel that turns as it carries on from it, and the inside of the deck's own bends; and on along a mouth link to its tunnel's mouth, [Mouth links](#mouth-links)) | no | no | yes, on the deck's level |
 | Bore walls (w/2 + 1 m each side of a road tunnel's carriageway, `BORE_KERB`, where `bores.ts` draws its walls, each at its floor's level; round the outside of each bend and round each joint or fork of bores, out to the narrowest one's walls, and across each end of a bore at a joint or on a bore running on through; open where a road on the floor's level reaches them, a bore's room out to its walls, a joint's disc or another road's carriageway: the inside of a bend, a junction in the tunnel, the next bore at a joint, a ramp beside it; and where the hill over them stands 0.25 m or less over the floor, where none is drawn; ending at each mouth) | yes, up to 1.75 m under the highest floor by each (`WALK_SINK`), on its level over a road 2 to 3.85 m under it | no | yes, on the floor's level |
 | A path's or steps' bridge's indoor end 2 m or more over the ground (`lift-ends.ts`, issue #247), unless another such bridge goes on from it: at a lift whose shaft the map does not draw, across it 0.35 m past its last point and 2 m back along both sides, at the deck's level (the goods lifts' bridges 838329916 and 838329918 by Pontremoli end about 23 and 17 m up, and a walker went on off them) | yes, on the deck's level | no | yes, on the deck's level |
 | A building passage's floor's edge (`passage-edges.ts`): its walkers' reach (`footReach`) either side of its line and round each vertex, but no farther past a vertex along the segments meeting it than the carriageway's half and 0.3 m, where the game's floor ends (`onVerge` in `ground-model.ts`), where the footing 0.1 m past it, where a walker stepping off lands, lies more than 2.1 m (`ONE_LEVEL` and the levels' rounding) under the floor, so nobody on that lower ground meets it; open where a way goes on at the floor's level. OSM often draws the way on past its house, where no bore wall stands: in Gragnola the floor of 700763260 stood 5 m over the stream's bank | yes, on the floor's level | no | no |
-| A rail bridge's deck (`rail-deck-ends.ts`): no rail deck is ground, so someone walking the track onto a bridge stepped off its end onto the ground under it, and someone coming in at an angle or round an end's tip stepped onto it from beside it ([Nobody on a rail deck](../gameplay/trains-player.md#nobody-on-a-rail-deck)). Round each rail deck (its pieces joined on one level, `jointsOf` in `deck-ground.ts`) wherever the ground under its slab, read every 0.5 m along and across it, falls more than `ON_DECK` (0.5 m) under its top: on the slab's outline (2.0 m off the track's line), so a body outside it never stands over the slab: across each end that no other piece goes on from, and along both sides of every piece (each segment's edge on to where the next one's begins, so a bend leaves no gap) wherever the ground where someone beside it stands, a body's radius out, lies within `ONE_LEVEL` and 0.1 m (`LEVEL_STEP`) of the top, at the deck's top there; open where a road's walkers (`footReach`) or a platform reach it on its level (within `ONE_LEVEL` and 0.1 m), as a parapet opens | yes, on the deck's level | no | no |
-| The low space under a road bridge's deck ([Walls under the decks](walls-under-decks.md)), on the ground's level | where the deck's underside stands under 1.8 m over the ground | no | under 2.65 m |
+| The feet of a bridge's supports and a masonry one's arches' ends, at the ground's level ([Bridges' supports: their walls](supports.md#their-walls)) | yes, on the ground's level | no | yes, on the ground's level |
+| The low space under a road or a rail bridge's deck ([Walls under the decks](walls-under-decks.md)), on the ground's level | where the deck's underside stands under 1.8 m over the ground | no | under 2.65 m |
+
+## Rail bridges' decks
+
+A rail bridge's deck is ground, as a road bridge's is ([Rail decks](../gameplay/trains-player.md#on-a-rail-deck)),
+so the build walls it as one: `railDeckWays` in `rail-decks.ts` hands the parapets and the walls under the decks
+each rail bridge as a gravel track's bridge 3.2 m wide, its ballast (`RAIL_DECK` in
+`src/sim/map/rail-decks.ts`). Its parapets open beside a platform on its level, and where the track beside it
+lies on the ground on its level (`trackBeds`): at Cesena, of two tracks side by side whose bridges start 16 m
+apart, each one's parapet ran across the other's bed.
 
 Water stops neither feet nor wheels: the player wades and swims, and vehicles float
 ([water.md](../water.md)). The shore walls are the water's edge: the game joins them to the walk walls

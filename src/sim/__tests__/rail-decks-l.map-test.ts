@@ -5,7 +5,7 @@ import { skipUnbuilt, TEST_MAPS } from "../../tools/__tests__/test-maps.ts"
 import { readWholeMap } from "../../tools/map-file.ts"
 import { useDiskMap } from "../map/source.ts"
 
-// Map check (pnpm test:map) on every rail bridge's ends of the L test region, which `pnpm maps` builds into test-maps/: this
+// Map check (pnpm test:map) on every rail bridge of the L test region, which `pnpm maps` builds into test-maps/: this
 // process loads it before anything decodes the map. Without the build it is skipped, but in CI, which builds it, a missing build
 // fails.
 const [NAME, URL_L] = TEST_MAPS.find(([name]) => name === "the L")!
@@ -14,14 +14,10 @@ if (skip === false) useDiskMap(URL_L)
 const checks = skip === false ? await import("./rail-decks.ts") : undefined
 
 test(
-  "rail decks: on the L someone walking the track onto a rail bridge, straight, at an angle or round its end, is stopped, never stepping down under its deck",
+  "rail decks: on the L someone walking the track over a rail bridge, and a car driven along it, go over it on its deck",
   { skip },
   () => {
-    const falls = checks!.railDeckFalls(readWholeMap(URL_L).rail)
-    assert.deepEqual(
-      falls,
-      [],
-      `${falls.length} rail deck ends let a walker down:\n${falls.join("\n")}`,
-    )
+    const { walked, faults } = checks!.railDeckFaults(readWholeMap(URL_L).rail)
+    assert.deepEqual(faults, [], `${faults.length} of ${walked} walks:\n${faults.join("\n")}`)
   },
 )

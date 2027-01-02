@@ -10,8 +10,9 @@
  * @module render/railings
  */
 import { carriagewayCorners, FARTHEST } from "../sim/map/carriageway.ts"
-import { ROAD_LIFT } from "../sim/map/ground.ts"
+import { platformTop, railDecksNear, ROAD_LIFT } from "../sim/map/ground.ts"
 import { MAP, type Road, type RoadLine, roadClassOf } from "../sim/map/index.ts"
+import { RAIL_DECK } from "../sim/map/rail-decks.ts"
 import { eachTile } from "../sim/map/tiles.ts"
 import { boxOver } from "./geometry.ts"
 
@@ -31,13 +32,16 @@ const LEVEL = 1
 /** Two roads run alongside each other when they turn less than this (its cosine, 15°). */
 const ALONGSIDE = Math.cos(Math.PI / 12)
 
+/** A bridge's deck: its line, its class and its width, m. */
+type Deck = Pick<Road, "cls" | "w" | "pts" | "z">
+
 /** A stretch of a segment, as shares of it. */
 type Stretch = readonly [from: number, to: number]
 /** The railing on one side of segment `k`, in order along it: `side` 1 the left of its way, -1 the right. */
 export type Railings = (k: number, side: 1 | -1) => ReadonlyArray<Stretch>
 
 const WHOLE: ReadonlyArray<Stretch> = [[0, 1]]
-/** Railings along a whole deck, both sides: a footbridge's and the railway's. */
+/** Railings along a whole deck, both sides: a footbridge's. */
 export const unbroken: Railings = () => WHOLE
 
 type Point = readonly [x: number, y: number]
@@ -108,53 +112,53 @@ const less = (stretches: ReadonlyArray<Stretch>, gap: Stretch): ReadonlyArray<St
 
 /**
  * The carriageways that may lie across a railing of `road`'s segments `k0` … `k1`, its own among them, from the tiles
- * under them: a tile holds every road within `HALO` of it.
+ * under them (a tile holds every road within `HALO` of it), and the rail bridges' decks by them.
  */
-const carriagewaysBy = (road: Road, k0: number, k1: number): ReadonlyArray<Carriageway> => {
+const carriagewaysBy = (road: Deck, k0: number, k1: number): ReadonlyArray<Carriageway> => {
   const out: Array<Carriageway> = [],
     [minX, minY, maxX, maxY] = boxOver(road.pts, k0, Math.min(k1 + 1, road.z.length - 1)),
     off = road.w / 2 + RAILING
-  eachTile(minX, minY, maxX, maxY, ({ vectors: { roads } }) => {
-    for (const [n, id] of roads.ids.entries()) {
-      const info = MAP.roads[id]!,
-        line = roads.items[n]!,
-        { pts, z } = line,
-        half = info.w / 2,
-        lift = ROAD_LIFT[roadClassOf(info)],
-        far = FARTHEST * half + off
-      let joins: boolean | undefined
-      for (let k = 0; k + 1 < z.length; k++) {
-        const ax = pts[2 * k]!,
-          ay = pts[2 * k + 1]!,
-          bx = pts[2 * k + 2]!,
-          by = pts[2 * k + 3]!
-        if (
-          Math.max(ax, bx) < minX - far ||
-          Math.min(ax, bx) > maxX + far ||
-          Math.max(ay, by) < minY - far ||
-          Math.min(ay, by) > maxY + far
-        )
-          continue
-        const corners = carriagewayCorners(pts, k, half)
-        if (corners.length === 0) continue
-        out.push({
-          ax,
-          ay,
-          bx,
-          by,
-          za: z[k]! + lift,
-          zb: z[k + 1]! + lift,
-          corners,
-          joins: (joins ??= meet(road, line)),
-        })
-      }
+  const add = (info: Pick<Road, "cls" | "w">, line: RoadLine) => {
+    const { pts, z } = line,
+      half = info.w / 2,
+      lift = ROAD_LIFT[roadClassOf(info)],
+      far = FARTHEST * half + off
+    let joins: boolean | undefined
+    for (let k = 0; k + 1 < z.length; k++) {
+      const ax = pts[2 * k]!,
+        ay = pts[2 * k + 1]!,
+        bx = pts[2 * k + 2]!,
+        by = pts[2 * k + 3]!
+      if (
+        Math.max(ax, bx) < minX - far ||
+        Math.min(ax, bx) > maxX + far ||
+        Math.max(ay, by) < minY - far ||
+        Math.min(ay, by) > maxY + far
+      )
+        continue
+      const corners = carriagewayCorners(pts, k, half)
+      if (corners.length === 0) continue
+      out.push({
+        ax,
+        ay,
+        bx,
+        by,
+        za: z[k]! + lift,
+        zb: z[k + 1]! + lift,
+        corners,
+        joins: (joins ??= meet(road, line)),
+      })
     }
+  }
+  eachTile(minX, minY, maxX, maxY, ({ vectors: { roads } }) => {
+    for (const [n, id] of roads.ids.entries()) add(MAP.roads[id]!, roads.items[n]!)
   })
+  for (const deck of railDecksNear(minX, minY, maxX, maxY)) add(deck, deck)
   return out
 }
 
-/** The railings of bridge `road` along its segments `k0` … `k1`. */
-export const railingsAlong = (road: Road, k0: number, k1: number): Railings => {
+/** The railings of bridge `road`, a rail bridge's deck too (`railDeckRailings`), along its segments `k0` … `k1`. */
+export const railingsAlong = (road: Deck, k0: number, k1: number): Railings => {
   const { pts, z, w } = road,
     lift = ROAD_LIFT[roadClassOf(road)],
     ways = carriagewaysBy(road, k0, k1)
@@ -194,5 +198,31 @@ export const railingsAlong = (road: Road, k0: number, k1: number): Railings => {
     return stands === WHOLE
       ? WHOLE
       : stands.filter(([from, to]) => (to - from) * len >= STUB || to - from === 1)
+  }
+}
+
+/** How far apart a rail deck's railing looks for a platform, m. */
+const LOOK = 0.5
+
+/** The railings of the rail bridge along `line` by its segments `k0` … `k1`: none beside a station's platform at its level, which goes on from the deck. */
+export const railDeckRailings = (line: RoadLine, k0: number, k1: number): Railings => {
+  const { pts, z } = line,
+    stands = railingsAlong({ ...RAIL_DECK, ...line }, k0, k1)
+  return (k, side) => {
+    const ax = pts[2 * k]!,
+      ay = pts[2 * k + 1]!,
+      dx = pts[2 * k + 2]! - ax,
+      dy = pts[2 * k + 3]! - ay,
+      len = Math.hypot(dx, dy),
+      n = Math.ceil(len / LOOK),
+      off = (side * (RAIL_DECK.w / 2 + RAILING)) / (len || 1)
+    let left = stands(k, side)
+    for (let j = 0; j < n; j++) {
+      const t = (j + 0.5) / n,
+        platform = platformTop(ax + dx * t - dy * off, ay + dy * t + dx * off)
+      if (platform !== undefined && Math.abs(platform - z[k]! - (z[k + 1]! - z[k]!) * t) < LEVEL)
+        left = less(left, [j / n, (j + 1) / n])
+    }
+    return left
   }
 }

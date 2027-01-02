@@ -35,6 +35,6 @@ export const settleFooting = (x: number, y: number, was: number): number => foot
 export const carFooting = (pose: PoseValue, model: VehicleModel, chassis: ChassisValue): number =>
   groundZ(pose.x, pose.y, wheelsAt(VEHICLES[model], chassis))
 
-/** The footing of the player driving a train of `model` on `line`, m a.s.l.: the rail head under its active cab (on a rail bridge too, which the map's ground has not). */
+/** The footing of the player driving a train of `model` on `line`, m a.s.l.: the rail head under its active cab, on a rail bridge and in a tunnel too. */
 export const trainFooting = (line: Line, motion: TrainMotionValue, model: TrainModel): number =>
   cabOf(line, motion, model).z

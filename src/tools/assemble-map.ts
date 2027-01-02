@@ -29,7 +29,7 @@ export const assembleMap = (
 ): BuiltMap => {
   const { roads, buildings, areas, barriers, pois, busStops, lifts, districts, forestTypes } = src
   const { grid, roadLines, railLines } = terrain
-  const { verges, kinds, floors } = world
+  const { verges, kinds, floors, supports } = world
   const roadOut = (r: RoadF, i: number) => ({
     id: r.id,
     cls: r.cls,
@@ -45,6 +45,7 @@ export const assembleMap = (
     ...(r.layer === undefined ? {} : { layer: r.layer }),
     ...(r.maxheight === undefined ? {} : { maxheight: r.maxheight }),
     ...(verges.has(i) ? { verge: verges.get(i)! } : {}),
+    ...(supports.roads.has(i) ? { supports: supports.roads.get(i)! } : {}),
     ...roadLines[i]!,
   })
   /** The buildings with their walls' surveyed height over their floors, where the eave gives a plausible one, else the one their source gives. */
@@ -93,6 +94,7 @@ export const assembleMap = (
       ...(r.tunnel ? { tunnel: true } : {}),
       pts,
       z,
+      ...(supports.rail.get(i) === undefined ? {} : { supports: supports.rail.get(i)! }),
     })),
     railway: world.railway,
     areas,

@@ -794,7 +794,7 @@ test("walls: water stops neither feet nor wheels; the shore walls ring it, and p
   // The middle of every wide river's reach away from the roads and the map's edge: no walk or drive wall within 2 m, a shore wall
   // within its bed, or within 5 m past the nearest ground in no lake or river polygon, whose edge
   // the shore walls ring (the Aulella runs 17–51 m from its polygon's outline from x −8390 to its
-  // mouth in the Magra).
+  // mouth in the Magra). A river's reach under a bridge on supports is left out: they stand in its water.
   const { minX, minY, maxX, maxY } = MAP.bounds
   const areas = WHOLE.areas.filter((a) => isWaterArea(a.kind))
   const wet = (x: number, y: number) =>
@@ -806,6 +806,13 @@ test("walls: water stops neither feet nor wheels; the shore walls ring it, and p
         if (!wet(x + r * Ops.cos((t * Math.PI) / 32), y + r * Ops.sin((t * Math.PI) / 32))) return r
     return Number.POSITIVE_INFINITY
   }
+  const held = [...WHOLE.roads, ...WHOLE.rail].filter((r) => r.supports !== undefined)
+  const underBridge = (x: number, y: number) =>
+    held.some(({ pts }) => {
+      for (let k = 0; k + 3 < pts.length; k += 2)
+        if (segDist2(x, y, pts[k]!, pts[k + 1]!, pts[k + 2]!, pts[k + 3]!).d2 < 10 * 10) return true
+      return false
+    })
   let checked = 0
   for (const w of WHOLE.water.filter((o) => o.w >= 12))
     for (let k = 0; k < w.pts.length / 2; k += 5) {
@@ -816,7 +823,8 @@ test("walls: water stops neither feet nor wheels; the shore walls ring it, and p
         outlineDistance(x, y) < 30 ||
         WHOLE.roads.some((r) =>
           r.pts.some((v, i) => i % 2 === 0 && Ops.hypot(v - x, r.pts[i + 1]! - y) < 30),
-        )
+        ) ||
+        underBridge(x, y)
       )
         continue
       checked++

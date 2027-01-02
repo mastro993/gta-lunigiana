@@ -8,9 +8,11 @@
 import { segDist2 } from "../collide.ts"
 import { addToBuckets, bucketItems, emptyBuckets } from "./buckets.ts"
 import { type Cover, coverAt } from "./cover.ts"
-import { boreAt, groundZ, ON_DECK } from "./ground.ts"
+import type { GroundRoad } from "./ground-buckets.ts"
+import { boreAt, groundZ, ON_DECK, railDecksOf } from "./ground.ts"
 import { MAP, type RoadInfo } from "./index.ts"
 import { BORE_KERB, isBored } from "./kinds.ts"
+import { RAIL_DECK } from "./rail-decks.ts"
 import { derived, type Place, placeAt } from "./tiles.ts"
 
 /** Every surface, as a closed set: road surfaces, stone paving, and the land cover off the road (a beach's sand too). */
@@ -99,8 +101,12 @@ const OFF_LEVEL = 1
 /** Bucket side of the roads' broad phase, m. */
 const CELL = 32
 
+/** Road `id` of `MAP.roads`, or past its last a rail bridge's deck (`railDecksOf`). */
+const roadOf = (id: number): Pick<RoadInfo, "w" | "surface" | "bridge" | "tunnel" | "passage"> =>
+  MAP.roads[id] ?? RAIL_DECK
+
 /**
- * A place's road segments (flat ax, ay, bx, by), each one's road (index into `MAP.roads`) and the
+ * A place's road and rail deck segments (flat ax, ay, bx, by), each one's road (`roadOf`) and the
  * profile at its ends, in 32 m buckets (of segment indices) by its box out to its verge, or a road
  * tunnel's out to its bore's walls: by road then vertex, as the whole map's broad phase visited a
  * point's candidates. Built on a place's first use.
@@ -111,9 +117,8 @@ const roadsOf = derived((place: Place) => {
     z: Array<number> = [],
     near = emptyBuckets<number>(CELL)
   const { ids, items } = place.vectors.roads
-  ids.forEach((id, n) => {
-    const { pts, z: profile } = items[n]!,
-      info = MAP.roads[id]!,
+  const add = (id: number, { pts, z: profile }: Pick<GroundRoad, "pts" | "z">) => {
+    const info = roadOf(id),
       reach = info.w / 2 + (isBored(info) ? BORE_KERB : VERGE)
     for (let i = 0; i + 3 < pts.length; i += 2) {
       const ax = pts[i]!,
@@ -132,14 +137,16 @@ const roadsOf = derived((place: Place) => {
       road.push(id)
       z.push(profile[i / 2]!, profile[i / 2 + 1]!)
     }
-  })
+  }
+  ids.forEach((id, n) => add(id, items[n]!))
+  for (const deck of railDecksOf(place)) add(deck.index, deck)
   return { segs, road, z, near }
 })
 
 /**
  * What a foot or a tyre at (x, y) is on: the road whose carriageway it is deepest inside, else the land cover. Given the elevation it
  * stands at (`level`, m a.s.l.), a bridge deck or tunnel not at that level is not underfoot: the hillside over a tunnel is its cover,
- * the river bank under a deck its own. On a road tunnel's floor (where `groundZ` stands an actor at that level in its bore,
+ * the river bank under a deck its own. A rail bridge's deck is its ballast. On a road tunnel's floor (where `groundZ` stands an actor at that level in its bore,
  * `boreAt`) it is the tunnel's road out to the walls, past the verge too, never what lies on the hill above. Of equally deep ones,
  * the last in the whole map's order (by road, then segment).
  */
@@ -150,9 +157,9 @@ export const surfaceAt = (x: number, y: number, level?: number): Surface => {
     at = inBore ? floor : level
   // On a bore's floor, the tunnel's road the point lies deepest in, however far past its verge.
   let deepest = inBore ? -Infinity : 0,
-    on: RoadInfo | undefined
+    on: ReturnType<typeof roadOf> | undefined
   for (const i of bucketItems(near, Math.floor(x / CELL), Math.floor(y / CELL))) {
-    const r = MAP.roads[road[i]!]!
+    const r = roadOf(road[i]!)
     if (inBore && !isBored(r)) continue
     const { d2, t } = segDist2(
       x,
