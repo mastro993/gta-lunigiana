@@ -64,7 +64,7 @@ export const straightOn = (
 }
 
 /** Whether `edge` is a bridge with railings: a road's or a track's, which the map walls for the cars (src/tools/parapets.ts). */
-const isRailed = (edge: number): boolean => {
+export const isRailed = (edge: number): boolean => {
   const road = roadOf(edge)
   return road.bridge === true && isDrivable(roadClassOf(road))
 }
