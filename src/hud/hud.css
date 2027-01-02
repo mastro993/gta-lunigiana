@@ -92,6 +92,14 @@ body {
   background: var(--alarm);
 }
 
+/* Under 624 px wide the minimap (262 px across, 157 px up) would cover its left end: it goes over the minimap, the
+   prompt, "Loading map…" and the dev buttons instead. Mobile mode's minimap is at the top. */
+@media (max-width: 640px) {
+  html:not(.touch) #hud-health {
+    bottom: 196px;
+  }
+}
+
 #hud-combat-caption {
   position: absolute;
   left: 50%;
