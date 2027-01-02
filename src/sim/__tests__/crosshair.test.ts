@@ -5,7 +5,7 @@ import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import type { Aim } from "../controls.ts"
 import { crosshairAt } from "../crosshair.ts"
-import { GUNS } from "../guns.ts"
+import { GUN_KEYS, GUNS } from "../guns.ts"
 import { atGrade } from "../map/ground.ts"
 import type { Hittable } from "../shots.ts"
 import { facing, ON_BATTISTI, TOWARD } from "../testing.ts"
@@ -228,4 +228,16 @@ test("while a hill hides the player the pointer takes the ground at their level,
   const pose = find()
   const found = from({ by: "pointer", x: 6, y: 2, yaw: 0 }, [], pose)
   assert.ok(Vec2.distance(found, { x: pose.x + 6, y: pose.y + 2 }) < 0.01)
+})
+
+test("every gun's crosshair stops at its own range past it, and takes the person whose head is under the pointer", () => {
+  const at = ahead(12)
+  for (const gun of GUN_KEYS) {
+    const reach = GUNS[gun].range
+    const far = crosshairAt(me, z, pointer(ahead(reach * 1.5)), reach, [], [])
+    const off = Vec2.distance(far, me) - reach
+    assert.ok(Math.abs(off) <= 0.1, `${gun}: ${off} m past its range`)
+    const head = crosshairAt(me, z, pointer(at, 1.7), reach, [person(at)], [])
+    assert.ok(head.person && Vec2.distance(head, at) < 0.1, `${gun}: not on the person`)
+  }
 })
