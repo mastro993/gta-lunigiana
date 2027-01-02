@@ -32,6 +32,7 @@ import {
   wallsNear,
 } from "../index.ts"
 import { WALL, wallsSaying } from "../wall-list.ts"
+import { depthIn } from "./carriageway-depth.ts"
 import { allNodes, edgeAt, nodeAt } from "./graph-at.ts"
 import { bucketed, segsOf, WHOLE } from "./map-checks.ts"
 
@@ -754,6 +755,25 @@ const underEdge = (s: Segment & { readonly level?: number }, z: number) => {
   )
 }
 
+/**
+ * Whether drive wall `s`, with a level, stands past the square end of road `r` or beside it, and nowhere over 0.1 m inside its
+ * carriageway as drawn: a bridge's parapet, which runs to the deck's end where a wider road carries on from it (issue #488).
+ */
+const pastEnd = (
+  s: Segment & { readonly level?: number },
+  r: (typeof WHOLE.roads)[number],
+): boolean => {
+  if (s.level === undefined) return false
+  const steps = Math.ceil(Ops.hypot(s.bx - s.ax, s.by - s.ay) / 0.25)
+  for (let n = 0; n <= steps; n++)
+    for (let k = 0; 2 * k + 3 < r.pts.length; k++)
+      if (
+        depthIn(r, k, s.ax + ((s.bx - s.ax) * n) / steps, s.ay + ((s.by - s.ay) * n) / steps) > 0.1
+      )
+        return false
+  return true
+}
+
 test("walls: none on a road; only buildings and barriers come inside w/2, and clear of its middle a walk wall under the edge of a road over it", () => {
   for (const flag of [WALL.walk, WALL.drive])
     assert.ok(wallsSaying(WHOLE.walls.flags, flag).length > 0)
@@ -790,6 +810,7 @@ test("walls: none on a road; only buildings and barriers come inside w/2, and cl
           if (on === undefined || meets(s, on))
             assert.ok(
               fixed(s) ||
+                (kind === "drive" && pastEnd(s, r)) ||
                 (kind === "walk" &&
                   segmentDistance(s, x, y) >= 0.6 &&
                   underEdge(s, on ?? Infinity)),

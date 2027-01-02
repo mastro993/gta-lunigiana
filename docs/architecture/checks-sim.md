@@ -104,7 +104,9 @@ The railway's tests (the trains and `src/sim/rail`) are in [Checks: railway test
   for the level tests too): a Panda driven across the SR445's viaduct west of Gragnola over the
   residential road under it, either way, stays on the deck (before, it dropped 8 m onto that
   road), and a traffic car on that road passes under it (with the parapets meeting every level,
-  it stops 9.1 m off the deck's centreline).
+  it stops 9.1 m off the deck's centreline); and a Panda driven into the last metres of the railings at
+  the viaduct's west end, where a wider road carries on, either way, stays on the deck (issue #488:
+  before, it went through them and down the bank).
 - `src/sim/__tests__/walk-line.test.ts` (people on a bridge, issue #478): the walk line inside the
   railings of Via Borgo Lucido's bridge in Gragnola, drawn in before it with no jump, but on the verge of
   a street that leads on to a footbridge; every walk over Via Borgo Lucido's (`bridge-walks.ts`) on the

@@ -115,7 +115,8 @@ map's parapet walls stand ([Collision walls](../map/walls.md)). The railing open
 bridge (`railingsAlong` in `src/render/railings.ts`).
 
 - **Where it opens**: where the carriageway of a road within 1 m of the deck's top lies under the
-  railing, as that carriageway is drawn: square at its ends, and filling the outside of its bends. That
+  railing, as that carriageway is drawn: square at its ends, and filling the outside of its bends
+  (`carriagewayCorners` in `src/sim/map/carriageway.ts`, which the map's walls open by too). That
   is a road that joins the bridge, the next piece of the same bridge, or the deck's own next segment on
   the inside of a sharp bend. Its height is its profile's: at a few footpaths the terrain lifts the
   drawn path to within 1 m and the railing stays.
@@ -130,11 +131,11 @@ bridge (`railingsAlong` in `src/render/railings.ts`).
   bridge.
 - **Its ends** are closed and stand clear of the carriageway. A stretch under 0.5 m beside an opening
   is left out.
-- **The map's walls open farther** ([Collision walls](../map/walls.md)): round a road's end too, within
-  half its width of its last point, between two decks side by side, and beside a road up to 2 m under
-  the deck. There a car still goes through a railing, such as the last 1 to 3 m where a wider road
-  carries on from the bridge. Within 0.7 m of a joining road's carriageway a wall may stand with no
-  railing.
+- **The map's walls open in more places** ([Walls with a level](../map/walls.md#walls-with-a-level)):
+  between two decks side by side, by any other road alongside whose carriageway lies under the railing,
+  and by a road up to 2 m over or under the deck, as the game reads its surface. There a car still goes
+  through a railing. At a bridge's end the wall stands wherever the railing does. Within 0.7 m of a
+  joining road's carriageway a wall may stand with no railing.
 - **The railway's bridges and the footbridges** keep whole railings.
 
 Before this, 583 of Lunigiana's 980 bridges that cars can drive on and 201 of Cesena's 626 had a railing

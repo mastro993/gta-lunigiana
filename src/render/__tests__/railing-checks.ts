@@ -4,6 +4,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { depthIn } from "../../sim/map/__tests__/carriageway-depth.ts"
 import { wallsOf } from "../../sim/map/__tests__/wall-kinds.ts"
 import type { Layer } from "../../sim/map/format/tile-file.ts"
 import { ROAD_LIFT } from "../../sim/map/ground.ts"
@@ -114,12 +115,19 @@ interface Way {
   readonly k: number
 }
 
-/** The segments of `roads`, each found within `by` m of its carriageway's edge. */
+/** The segments of `roads`, each found within `by` m of its carriageway's edge, its corners round a bend too. */
 const waysOf = ({ items }: Layer<Road>, by: number) => {
   const ways = segIndex<Way>()
   for (const [n, { pts, z, w }] of items.entries())
     for (let k = 0; k + 1 < z.length; k++)
-      ways.add(pts[2 * k]!, pts[2 * k + 1]!, pts[2 * k + 2]!, pts[2 * k + 3]!, w / 2 + by, { n, k })
+      ways.add(
+        pts[2 * k]!,
+        pts[2 * k + 1]!,
+        pts[2 * k + 2]!,
+        pts[2 * k + 3]!,
+        (w / 2) * Math.sqrt(5) + by,
+        { n, k },
+      )
   return ways
 }
 
@@ -134,30 +142,6 @@ const verticesOf = ({ pts, z }: Road): ReadonlySet<string> =>
 /** Which way segment `k` of a road runs, radians. */
 const wayOf = ({ pts }: Road, k: number): number =>
   Math.atan2(pts[2 * k + 3]! - pts[2 * k + 1]!, pts[2 * k + 2]! - pts[2 * k]!)
-
-/**
- * How far in from the edge of `road`'s carriageway along its segment `k`, as drawn, (x, y) lies, m, or less than 0 off it: the
- * carriageway is square at the segment's ends, and fills the outside of the bend to the next one.
- */
-const depthIn = (road: Road, k: number, x: number, y: number): number => {
-  const { pts, z, w } = road,
-    /** How far along segment `n` the point lies, past its end, and off its line, m. */
-    on = (n: number) => {
-      const ax = pts[2 * n]!,
-        ay = pts[2 * n + 1]!,
-        dx = pts[2 * n + 2]! - ax,
-        dy = pts[2 * n + 3]! - ay,
-        l = Math.hypot(dx, dy),
-        along = ((x - ax) * dx + (y - ay) * dy) / l
-      return { along, past: along - l, off: Math.abs((y - ay) * dx - (x - ax) * dy) / l }
-    },
-    { along, past, off } = on(k)
-  if (along < 0) return -1
-  if (past < 0) return Math.min(along, -past, w / 2 - off)
-  if (k + 2 >= z.length) return -1
-  const next = on(k + 1)
-  return next.along < 0 ? w / 2 - Math.max(off, next.off) : -1
-}
 
 /** Whether `road`'s segment `k` only runs alongside `bridge`'s segment `j`: under 15° off its way, its road sharing no vertex with the deck. */
 const isAlongside = (bridge: Road, j: number, road: Road, k: number): boolean => {
@@ -271,12 +255,12 @@ export const unrailed = (
           if (railed) continue
           const top = levelOf(bridge, k, s / steps),
             here = `at (${x.toFixed(1)}, ${y.toFixed(1)})`
-          ways.within(x, y, ({ data: { n, k: j } }, d2, u) => {
-            const road = items[n]!
-            if (n === me && j === k) return
+          ways.within(x, y, ({ data: { n, k: j } }, _, u) => {
+            const road = items[n]!,
+              depth = depthIn(road, j, x, y)
+            if ((n === me && j === k) || depth < -SHORT) return
             if (Math.abs(levelOf(road, j, u) - top) >= LEVEL + MARGIN) return
-            if (!isAlongside(bridge, k, road, j))
-              inside = Math.max(inside, road.w / 2 - Math.sqrt(d2))
+            if (!isAlongside(bridge, k, road, j)) inside = Math.max(inside, depth)
           })
           if (inside === -Infinity) return [`bridge ${id}: no railing, and no road there, ${here}`]
           stops.within(x, y, ({ data }) => void (walled ||= Math.abs(data - top) < ONE_LEVEL))

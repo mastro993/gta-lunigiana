@@ -18,7 +18,7 @@ majority-filtered (3 × 3) so the walls follow slopes, not single-cell bumps.
 | `guard_rail` barriers, and `breakwater` ones (a breakwater's or a groyne's outline) | no | no | yes |
 | The play area's outline (each ring's edges in ring order, 64 m pieces) | yes | no | yes |
 | Road-exit caps (4 m in along the road, where drivable roads leave the area: across its carriageway and 1 m past, but on no other drivable road's carriageway, `exit-caps.ts`) | no | no | yes |
-| Bridge parapets (w/2 + 0.25 m each side of a drivable bridge's deck, where `lines.ts` draws them, each at its deck's level; open where a road on the deck's own level reaches them: a junction on the deck, the next piece of the same bridge, a road or tunnel carrying on from it, and the inside of the deck's own bends, where one segment's piece runs on across the next one's carriageway; and on along a mouth link to its tunnel's mouth, [Mouth links](#mouth-links)) | no | no | yes, on the deck's level |
+| Bridge parapets (w/2 + 0.25 m each side of a drivable bridge's deck, where `lines.ts` draws them, each at its deck's level; open where the carriageway of a road on the deck's own level, as drawn, lies across them: a junction on the deck, a road or tunnel that turns as it carries on from it, and the inside of the deck's own bends; and on along a mouth link to its tunnel's mouth, [Mouth links](#mouth-links)) | no | no | yes, on the deck's level |
 | Bore walls (w/2 + 1 m each side of a road tunnel's carriageway, `BORE_KERB`, where `bores.ts` draws its walls, each at its floor's level; round the outside of each bend and round each joint or fork of bores, out to the narrowest one's walls, and across each end of a bore at a joint or on a bore running on through; open where a road on the floor's level reaches them, a bore's room out to its walls, a joint's disc or another road's carriageway: the inside of a bend, a junction in the tunnel, the next bore at a joint, a ramp beside it; and where the hill over them stands 0.25 m or less over the floor, where none is drawn; ending at each mouth) | yes, up to 1.75 m under the highest floor by each (`WALK_SINK`), on its level over a road 2 to 3.85 m under it | no | yes, on the floor's level |
 | A path's or steps' bridge's indoor end 2 m or more over the ground (`lift-ends.ts`, issue #247), unless another such bridge goes on from it: at a lift whose shaft the map does not draw, across it 0.35 m past its last point and 2 m back along both sides, at the deck's level (the goods lifts' bridges 838329916 and 838329918 by Pontremoli end about 23 and 17 m up, and a walker went on off them) | yes, on the deck's level | no | yes, on the deck's level |
 | A building passage's floor's edge (`passage-edges.ts`): its walkers' reach (`footReach`) either side of its line and round each vertex, but no farther past a vertex along the segments meeting it than the carriageway's half and 0.3 m, where the game's floor ends (`onVerge` in `ground-model.ts`), where the footing 0.1 m past it, where a walker stepping off lands, lies more than 2.1 m (`ONE_LEVEL` and the levels' rounding) under the floor, so nobody on that lower ground meets it; open where a way goes on at the floor's level. OSM often draws the way on past its house, where no bore wall stands: in Gragnola the floor of 700763260 stood 5 m over the stream's bank | yes, on the floor's level | no | no |
@@ -155,29 +155,30 @@ walls held them before, and stores neither of those.
 whose ground stands within 2 m of it (`ONE_LEVEL` in `kinds.ts`, `onOneLevel`): a car whose
 wheels, or a person whose footing, stand there. Every other wall stands at every level. The
 bridges' parapets, the road tunnels' bore walls, the walls under their decks
-([Walls under the decks](walls-under-decks.md)) and a house's or a barrier's over a bore deep under it ([How walls are traced](#how-walls-are-traced))
-are the walls with a level. A parapet (`parapets.ts`) needs one: walls are flat lines, so a
-parapet that stopped everyone would close the road under its
-deck too, and so it used to open wherever any
-road's carriageway reached it, the road under the deck included, and a car on the SR445's viaduct
-west of Gragnola (552592654, at (−2674, 4584)) drove off it there and dropped from 148.5 m onto
-the residential road 140780578 under it. Each parapet wall takes its deck's top at its middle (its
-profile plus `ROAD_LIFT`, to 0.1 m), and a parapet opens only where a road's surface as the game
-reads it (`roadLevel` in `ground-model.ts`: at grade, over the terrain where that stands higher),
-where its carriageway reaches the parapet, stands within 2 m of the deck's top there: a road carrying on
-from the deck, at any angle, opens it however the two are tagged, and one passing under it does
-not, even the SR445 itself, which runs on from its bridge 552592647 west of Gragnola and turns
-back under it 5.8 m lower. A deck is cut into parapet pieces whose top rises at most 0.1 m
+([Walls under the decks](walls-under-decks.md)) and a house's or a barrier's over a bore deep under
+it ([How walls are traced](#how-walls-are-traced)) are the walls with a level. A parapet
+(`parapets.ts`) needs one: walls are flat lines, so a parapet that stopped everyone would close the
+road under its deck too, and so it used to open wherever any road's carriageway reached it, the road
+under the deck included, and a car on the SR445's viaduct west of Gragnola (552592654, at (−2674,
+4584)) drove off it there and dropped from 148.5 m onto the residential road 140780578 under it.
+Each parapet wall takes its deck's top at its middle (its profile plus `ROAD_LIFT`, to 0.1 m), and a
+parapet opens only where a road's carriageway as drawn (`carriagewayCorners` in
+`src/sim/map/carriageway.ts`: square at the road's ends, filling the outside of its bends; the drawn
+railing opens by it too, [Bridges' railings](../architecture/render-roads.md#bridges-railings)) lies
+across it, its surface as the game reads it (`roadLevel` in `ground-model.ts`) within 2 m of the
+deck's top there. So a road carrying on from the deck opens it on the inside of a turn, and straight
+on not at all, however wide: a half circle past the road's end opened it too, and a car drove
+through the railing's last 3.7 m at the viaduct 552592654's west end (issue #488). One passing under
+the deck does not open it, even the SR445 itself, which turns back under its bridge 552592647 west
+of Gragnola 5.8 m lower. A deck is cut into parapet pieces whose top rises at most 0.1 m
 (`LEVEL_STEP`) along each, and a parapet opens within `ONE_LEVEL` + 0.1 = 2.1 m of it (issue #19:
-each piece took its deck's top at its middle, and along a climbing deck its ends stood off it).
-The parapets of a bridge over a road on another level close over it (the viaduct 552592647 over
-its loop, the SR445's 552592643 over a track 15.8 m under it, the Ponte di Codiponte, 328463361,
-over a residential road). Read on the
-profile alone (before issue #113), the parapet of Cesena's trunk bridge 24557433 (Via Ugo La
-Malfa) stood 4.7 m farther along the primary road 23136540 at its start, whose carriageway rises
-with the terrain there 2.25 m over its profile, and stopped a car on it 1.1 m under its level;
-it now ends where that road leaves the deck's level, and Via Umberto Saba's 23775227 by it ends
-0.4 m sooner. Lunigiana's and the L's parapets did not move. The build's
+along a climbing deck a piece's ends stood off its top). The parapets of a bridge over a road on
+another level close over it (the viaduct 552592647 over its loop, the SR445's 552592643 over a track
+15.8 m under it, the Ponte di Codiponte, 328463361, over a residential road). Read on the profile
+alone (before issue #113), the parapet of Cesena's trunk bridge 24557433 (Via Ugo La Malfa) stood
+4.7 m farther along the primary road 23136540 at its start, whose carriageway rises with the terrain
+there 2.25 m over its profile, and stopped a car on it 1.1 m under its level; it now ends where that
+road leaves the deck's level. The build's
 clearance meets a wall with a level as the game does, at the query's level: the ground at a spawn
 or a parked spot, a road's surface at a traffic dead end. So the service road 1501392819, which
 ends 2.2 m off 552592647's north parapet and 6 m under it, at (−3267, 4478), keeps its last 6 m
@@ -194,9 +195,9 @@ drivable bridge's end to a drivable tunnel's mouth (a building passage's too), t
 drivable road meets. Any vehicle on one stands partly on the deck or in the tunnel, so the three
 are one way through and open none of its walls.
 These stand w/2 + 0.25 m off its line, at its surface, each joined to the deck's parapet where that
-one stops. Any other road on its level, a footway too, opens them. Without them, a car dropped up
-to 5.5 m into the river off the 2.2 m between Via Borgo Lucido's bridge at Gragnola (140780476) and
-its passage.
+one stops. Any other road on its level, a footway too, opens them. Without them, a car dropped up to
+5.5 m into the river off the 2.2 m between Via Borgo Lucido's bridge at Gragnola (140780476) and its
+passage.
 
 ## Bore walls
 

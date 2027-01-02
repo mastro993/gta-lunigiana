@@ -39,6 +39,7 @@ export {
   atBridge,
   inFile,
   insideRailing,
+  isRailed,
   railingsOf,
   roadSide,
   straightOn,
