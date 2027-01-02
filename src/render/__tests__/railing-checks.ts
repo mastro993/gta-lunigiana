@@ -115,12 +115,19 @@ interface Way {
   readonly k: number
 }
 
-/** The segments of `roads`, each found within `by` m of its carriageway's edge. */
+/** The segments of `roads`, each found within `by` m of its carriageway's edge, its corners round a bend too. */
 const waysOf = ({ items }: Layer<Road>, by: number) => {
   const ways = segIndex<Way>()
   for (const [n, { pts, z, w }] of items.entries())
     for (let k = 0; k + 1 < z.length; k++)
-      ways.add(pts[2 * k]!, pts[2 * k + 1]!, pts[2 * k + 2]!, pts[2 * k + 3]!, w / 2 + by, { n, k })
+      ways.add(
+        pts[2 * k]!,
+        pts[2 * k + 1]!,
+        pts[2 * k + 2]!,
+        pts[2 * k + 3]!,
+        (w / 2) * Math.sqrt(5) + by,
+        { n, k },
+      )
   return ways
 }
 
@@ -248,12 +255,12 @@ export const unrailed = (
           if (railed) continue
           const top = levelOf(bridge, k, s / steps),
             here = `at (${x.toFixed(1)}, ${y.toFixed(1)})`
-          ways.within(x, y, ({ data: { n, k: j } }, d2, u) => {
-            const road = items[n]!
-            if (n === me && j === k) return
+          ways.within(x, y, ({ data: { n, k: j } }, _, u) => {
+            const road = items[n]!,
+              depth = depthIn(road, j, x, y)
+            if ((n === me && j === k) || depth < -SHORT) return
             if (Math.abs(levelOf(road, j, u) - top) >= LEVEL + MARGIN) return
-            if (!isAlongside(bridge, k, road, j))
-              inside = Math.max(inside, road.w / 2 - Math.sqrt(d2))
+            if (!isAlongside(bridge, k, road, j)) inside = Math.max(inside, depth)
           })
           if (inside === -Infinity) return [`bridge ${id}: no railing, and no road there, ${here}`]
           stops.within(x, y, ({ data }) => void (walled ||= Math.abs(data - top) < ONE_LEVEL))
