@@ -103,7 +103,7 @@ replays with the seed.
 | 22 | `applyDeferred` | | makes new combat poses and knockdowns visible to the foot controllers |
 | 23 | `HandleGuns` | `systems/handle-guns.ts` | takes the guns asked for (`GiveGun`), switches between the slots and hands free, loads the gun in hand, and keeps it in hand (`Aiming`) only where it can be used |
 | 24 | `applyDeferred` | | makes the gun just taken in hand or out of it visible to the next two |
-| 25 | `Shoot` | `systems/guns.ts` | raises the gun, finds the crosshair, opens and closes the spread, and fires: one line check a bullet or pellet, told by a `Shot` ([Guns](../gameplay/guns.md)) |
+| 25 | `Shoot` | `systems/guns.ts` | raises the gun, finds the crosshair, opens and closes the spread, and fires: one line check a bullet or pellet, or a launcher's `Rocket` sent on its way, told by a `Shot` ([Guns](../gameplay/guns.md)) |
 | 26 | `Wound` | `systems/wounds.ts` | takes the damage of this step's `Shot` from the people and animals it hit: pushed, staggered, bolting or dead ([Wounds and health](../gameplay/guns.md#wounds-and-health)) |
 | 27 | `applyDeferred` | | makes the staggered and the dead visible to the foot controllers |
 | 28 | `Heal` | `systems/wounds.ts` | the player's health climbs back to half, 10 s after the last hit |
