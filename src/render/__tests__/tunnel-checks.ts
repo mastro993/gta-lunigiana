@@ -12,11 +12,10 @@ import { ROAD_LIFT } from "../../sim/map/ground.ts"
 import { MAP, type Road, roadClassOf } from "../../sim/map/index.ts"
 import { isBored } from "../../sim/map/kinds.ts"
 import { tileLamps, tileVectors } from "../../sim/map/tiles.ts"
-import { boreOf } from "../bores.ts"
 import { chunkTiles } from "../chunk-tiles.ts"
 import { CHUNKS, chunkOf } from "../chunks.ts"
 import { DRAPE_POKE } from "../drape.ts"
-import { emptySink } from "../geometry.ts"
+import { boxOver, emptySink } from "../geometry.ts"
 import { terrainY, yOf } from "../ground.ts"
 import { bridgeHex, roadHex, roadPieces } from "../lines.ts"
 import {
@@ -28,6 +27,7 @@ import {
   type Open,
   whyOpen,
 } from "../mouths/__tests__/mouth-checks.ts"
+import { boreOf } from "../mouths/shapes.ts"
 import { PALETTE } from "../palette.ts"
 import { Pieces } from "../pieces.ts"
 import type { Vectors } from "../testing.ts"
@@ -381,9 +381,7 @@ const chunksOver = (minX: number, minY: number, maxX: number, maxY: number): Arr
  * other road nor the track (`checkClear`); at each open one no portal stands, for a reason
  * `whyOpen` finds by geometry; round each, LAID_REACH m, the roads at grade lie over the terrain and
  * their painted lines over them (`checkLaid`: the ground behind a mouth is held at the bore's floor,
- * as much as 7 m under the roads over a shallow bore); and the chunks over each road in a tunnel, 60
- * m round, built from the pieces of the map's tiles, keep exactly their cut of a whole-map build.
- * Returns the counts.
+ * as much as 7 m under the roads over a shallow bore). Returns the counts.
  */
 export const checkTunnels = (whole: Vectors): TunnelCounts => {
   const { roads } = whole,
@@ -457,28 +455,6 @@ export const checkTunnels = (whole: Vectors): TunnelCounts => {
       open[whyOpen(whole, end)]++
     }
   }
-  // The chunks over every road in a tunnel, as a whole-map build cuts them.
-  const plan = chunkTiles(),
-    pieces = new Pieces(plan),
-    build = wholeBuild(whole)
-  for (const [t, key] of plan.keys.entries()) pieces.provide(t, tileVectors(key), tileLamps(key))
-  // Each chunk once, by the tile that owns it: a call draws the whole build's pieces near its
-  // chunks whole (a long river's, for every tunnel along it), so the tunnels' chunks go a tile's
-  // at a time rather than a tunnel's.
-  const wanted = new Set<number>()
-  for (const [road] of tunnels) {
-    const xs = road.pts.filter((_, k) => k % 2 === 0),
-      ys = road.pts.filter((_, k) => k % 2 === 1)
-    for (const key of chunksOver(
-      Math.min(...xs) - 60,
-      Math.min(...ys) - 60,
-      Math.max(...xs) + 60,
-      Math.max(...ys) + 60,
-    ))
-      wanted.add(key)
-  }
-  for (const chunks of Map.groupBy(wanted, (key) => plan.owner[key]!).values())
-    assertChunkCut(build, pieces, chunks)
   return {
     tunnels: tunnels.length,
     passages: tunnels.filter(([road]) => road.passage === true).length,
@@ -489,4 +465,28 @@ export const checkTunnels = (whole: Vectors): TunnelCounts => {
     heads,
     ...open,
   }
+}
+
+/**
+ * Checks that the chunks over each road in a tunnel of the map the sim has loaded (`whole`: all its
+ * vectors), 60 m round, built from the pieces of the map's tiles, keep exactly their cut of a
+ * whole-map build. Not asked of Lunigiana, whose every chunk rail.map-test.ts checks.
+ */
+export const checkTunnelChunks = (whole: Vectors): void => {
+  const plan = chunkTiles(),
+    pieces = new Pieces(plan),
+    build = wholeBuild(whole)
+  for (const [t, key] of plan.keys.entries()) pieces.provide(t, tileVectors(key), tileLamps(key))
+  // Each chunk once, by the tile that owns it: a call draws the whole build's pieces near its
+  // chunks whole (a long river's, for every tunnel along it), so the tunnels' chunks go a tile's
+  // at a time rather than a tunnel's.
+  const wanted = new Set<number>()
+  for (const road of whole.roads.items) {
+    if (road.tunnel !== true) continue
+    const [minX, minY, maxX, maxY] = boxOver(road.pts)
+    for (const key of chunksOver(minX - 60, minY - 60, maxX + 60, maxY + 60)) wanted.add(key)
+  }
+  assert.ok(wanted.size > 0, "some chunk over a tunnel")
+  for (const chunks of Map.groupBy(wanted, (key) => plan.owner[key]!).values())
+    assertChunkCut(build, pieces, chunks)
 }

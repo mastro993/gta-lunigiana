@@ -19,7 +19,7 @@ import { DRAW_ORDER } from "../../order.ts"
 import { PALETTE } from "../../palette.ts"
 import { airFor, LampBeams } from "../beams.ts"
 import { lightOf } from "../lamp-field.ts"
-import type { StreetLamp } from "../lamps.ts"
+import type { StreetLamp } from "../lamp-places.ts"
 import { FULL_CANDELA, K_SPOT } from "../night-lights.ts"
 import { SKY_UNIFORMS } from "../uniforms.ts"
 

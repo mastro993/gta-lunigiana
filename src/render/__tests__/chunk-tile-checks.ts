@@ -13,7 +13,7 @@ import { MAP } from "../../sim/map/index.ts"
 import { setTileSource, tileFromDisk } from "../../sim/map/source.ts"
 import { dropTile, isResident, provideTile } from "../../sim/map/tiles.ts"
 import { VIEW_REACH } from "../../sim/view.ts"
-import { type chunkTiles, chunksWithin, providePlan } from "../chunk-tiles.ts"
+import { type ChunkTiles, chunkTiles, chunksWithin, providePlan } from "../chunk-tiles.ts"
 import { screenDistance } from "../chunks.ts"
 import { terrainY, yOf } from "../ground.ts"
 import { viewAxes } from "../pipeline.ts"
@@ -26,7 +26,7 @@ import { World } from "../world.ts"
  * owner, and its base holds its terrain's tiles, each of which lists it.
  */
 export const checkPlan = (
-  plan: ReturnType<typeof chunkTiles>,
+  plan: ChunkTiles,
   tiles: ReadonlyArray<number>,
   chunks: ReadonlyArray<number>,
 ): void => {
@@ -51,7 +51,7 @@ const focusOver = ([x, y]: readonly [number, number]) =>
  * chunks that measuring every chunk of the map finds, by owner, then key.
  */
 export const checkWithin = (
-  plan: ReturnType<typeof chunkTiles>,
+  plan: ChunkTiles,
   spots: ReadonlyArray<readonly [number, number]>,
 ): void => {
   for (const [n, spot] of spots.entries()) {
@@ -87,7 +87,7 @@ export const MOST_MEASURED = 1000
 
 /** The most chunks one `World.update` on `plan` measures over any of `spots`, looking each of the four ways, no tile in. */
 export const mostMeasured = (
-  plan: ReturnType<typeof chunkTiles>,
+  plan: ChunkTiles,
   spots: ReadonlyArray<readonly [number, number]>,
 ): number => {
   const measured = new Set<number>()
@@ -119,17 +119,24 @@ const shapeOf = (meshes: ReadonlyArray<Mesh> | undefined) =>
 
 /**
  * Builds a world round each spot that wants two tiles or more (with no tile in, then once every
- * tile it asks for is in) with each of those tiles alone, then with all but each one, the tile
- * source off (a read of any other tile throws): every chunk that builds is the one a world with
- * every tile in builds, so its pieces too came whole from the tiles in, and lays its ground cover from them.
- * Returns how many chunks built.
+ * tile it asks for is in) with each of those tiles alone, then with all but each one (of two tiles,
+ * the same again), the tile source off (a read of any other tile throws): every chunk that builds is
+ * the one a world with every tile in builds, so its pieces too came whole from the tiles in, and lays
+ * its ground cover from them. Returns how many chunks built.
  */
 export const buildsWithSomeTiles = (spots: ReadonlyArray<readonly [number, number]>): number => {
+  // Planning the whole map's chunks takes a tenth of a second, half this check's time when each world
+  // planned its own. A world narrows its plan's boxes, so each has a copy of them.
+  const plan = chunkTiles(),
+    newWorld = () => {
+      providePlan({ ...plan, boxes: plan.boxes.slice() })
+      return new World(new Group())
+    }
   let built = 0
   try {
     for (const [x, y] of spots) {
       const focus = new Vector3(x, terrainY(x, y), -y),
-        probe = new World(new Group())
+        probe = newWorld()
       probe.update(focus, 0, 60, Infinity)
       const first = [...probe.wanted()]
       streamAround(probe, focus)
@@ -137,12 +144,12 @@ export const buildsWithSomeTiles = (spots: ReadonlyArray<readonly [number, numbe
       if (wanted.length < 2) continue
       for (const some of [
         ...wanted.map((key) => [key]),
-        ...wanted.map((out) => wanted.filter((key) => key !== out)),
+        ...(wanted.length === 2 ? [] : wanted.map((out) => wanted.filter((key) => key !== out))),
       ]) {
         setTileSource(undefined)
         for (const { i, j } of MAP.tiles) dropTile(`${i}_${j}`)
         for (const key of some) provideTile(tileFromDisk(key))
-        const world = new World(new Group())
+        const world = newWorld()
         world.groundCover = true
         for (const key of some) world.tileProvided(key)
         world.update(focus, 0, 60, Infinity)

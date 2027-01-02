@@ -5,7 +5,8 @@ import { pointInRing } from "../../../sim/collide.ts"
 import { MAP } from "../../../sim/map/index.ts"
 import { groundY } from "../../ground.ts"
 import { residentAround, vectorsAround } from "../../testing.ts"
-import { eachStep, lampsIn, placeLamps, SQUARE_REACH, squaresOf, streetLampOf } from "../lamps.ts"
+import { eachStep, placeLamps, SQUARE_REACH, squaresOf } from "../lamp-places.ts"
+import { lampsIn, streetLampOf } from "../lamps.ts"
 import {
   assertLanternsWhole,
   assertOnLitStreets,

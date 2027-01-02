@@ -9,52 +9,20 @@
  */
 import { ShapeUtils, Vector2 } from "three"
 
-import { segDist2 } from "../sim/collide.ts"
 import { MAP, type Platform } from "../sim/map/index.ts"
 import { PLATFORM_EDGE } from "../sim/map/kinds.ts"
 import { boxOver, type Piece, Triangles } from "./geometry.ts"
-import { terrainY, yOf } from "./ground.ts"
+import { terrainY } from "./ground.ts"
 import { CODE, made } from "./material-code.ts"
 import { PALETTE } from "./palette.ts"
 import { append } from "./ribbons.ts"
+import { along, dirOf, type P2, ringPoints, topOf } from "./station-places.ts"
 import { trackNear } from "./track-index.ts"
 
 /** The slab's top is cut into strips this long along its track, m, so a strip's flat top stays within 2 cm of the rail profile. */
 const CUT = 2
 /** A platform's yellow line: its band in from the track-side edge, m (a reading width), and how far over the top it lies. */
 const LINE = { from: 0.45, to: 0.65, over: 0.01 } as const
-
-/** A map point. */
-export type P2 = readonly [number, number]
-
-/** The top of platform `p` over (x, y), render y: at the nearest point of its axis, as the sim's `platformTop` has it. */
-export const topOf = (p: Platform, x: number, y: number): number => {
-  let best = Number.MAX_VALUE,
-    top = p.top[0]!
-  for (let k = 0; k + 1 < p.top.length; k++) {
-    const { d2, t } = segDist2(
-      x,
-      y,
-      p.axis[2 * k]!,
-      p.axis[2 * k + 1]!,
-      p.axis[2 * k + 2]!,
-      p.axis[2 * k + 3]!,
-    )
-    if (d2 < best) [best, top] = [d2, p.top[k]! + (p.top[k + 1]! - p.top[k]!) * t]
-  }
-  return yOf(top)
-}
-
-/** The unit direction of a platform's axis, first vertex to last. */
-export const dirOf = (p: Platform): P2 => {
-  const dx = p.axis.at(-2)! - p.axis[0]!,
-    dy = p.axis.at(-1)! - p.axis[1]!,
-    l = Math.hypot(dx, dy) || 1
-  return [dx / l, dy / l]
-}
-
-/** The coordinate of `p` along unit direction `dir`, m. */
-export const along = (p: P2, dir: P2): number => p[0] * dir[0] + p[1] * dir[1]
 
 /** Where segment p–q crosses the line `along` = c, computed from the pair in a fixed order, so two faces sharing the edge get the very same point (no cracks). */
 const cutAt = (p: P2, q: P2, c: number, dir: P2): P2 => {
@@ -89,10 +57,6 @@ const cutEdge = (p: P2, q: P2, dir: P2): Array<P2> => {
   if (uq < up) lines.reverse()
   return [p, ...lines.map((c) => cutAt(p, q, c, dir)), q]
 }
-
-/** A flat ring as its points. */
-export const ringPoints = (ring: ReadonlyArray<number>): Array<P2> =>
-  Array.from({ length: ring.length / 2 }, (_, k) => [ring[2 * k]!, ring[2 * k + 1]!] as const)
 
 /** Whether a running track or loop's centreline (not a siding's) passes within `reach` m of (x, y). */
 const byTrack = (x: number, y: number, reach: number): boolean =>

@@ -82,7 +82,7 @@ export const exposureOf = (z: number, north: number, kind: TreeKind, wood: boole
  * A tree as it stands: its kind, whether it stands in a wood (its crown's share of its height),
  * whether it is a snag, its phase height, whole metres: where the season's fronts meet it (its
  * ground's, `ASPECT` higher on a face turned full north, sim/sky/leaves; an olive's, evergreen, 0),
- * its ground's face, the north part of its unit normal (sim/sky/local's `Facing`; an olive's 0,
+ * its ground's face, the north part of its unit normal (sim/map/ground-model's `Facing`; an olive's 0,
  * its ground unread): how much lower the snow line stands for its crown, and how far it faces the
  * summer sun; and its site shapes (render/tree-shape): the lean its site gives it, east and north
  * in shares of the most a tree leans, and how flat and wide its crown stands, 0 … 1 (an olive's

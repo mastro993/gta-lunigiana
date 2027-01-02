@@ -17,7 +17,9 @@ test(
   "the L: every road in a tunnel drawn at its floor, its bore under the hill along both sides, a portal or a head wall clear of every other road at every mouth the hill stands over, else a reason by geometry for none, the roads at grade round each mouth over the terrain and their painted lines over them, its chunks as a whole-map build cuts them",
   { skip },
   () => {
-    assert.deepEqual(checks!.checkTunnels(chunkCut!.wholeVectors()), {
+    const whole = chunkCut!.wholeVectors()
+    checks!.checkTunnelChunks(whole)
+    assert.deepEqual(checks!.checkTunnels(whole), {
       tunnels: 7,
       passages: 1,
       metres: 194,

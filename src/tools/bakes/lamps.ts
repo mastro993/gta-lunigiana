@@ -1,4 +1,4 @@
-import { bakeLamps } from "../../render/sky/lamps.ts"
+import { bakeLamps } from "../../render/sky/lamp-places.ts"
 import { inOne } from "./run.ts"
 
 /** The street lamps. */

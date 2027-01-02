@@ -37,7 +37,7 @@ const near = ({ pts }: { readonly pts: ReadonlyArray<number> }) =>
   pts.some(
     (x, k) => k % 2 === 0 && Math.abs(x - spot.x) < reach && Math.abs(pts[k + 1]! - spot.y) < reach,
   )
-for (const piece of wholeBuild(vectorsAround([spot], reach)).filter(near))
+for (const piece of wholeBuild(vectorsAround([spot], reach)).pieces.filter(near))
   piece.draw(() => sink, 0, Math.max(0, piece.pts.length / 2 - 2))
 const read = (from: ArrayLike<number>, to: Array<number>) => {
   for (let k = 0; k < from.length; k++) to.push(from[k]!)

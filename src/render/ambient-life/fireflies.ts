@@ -37,7 +37,8 @@ import { civilFromDays, daysFromCivil, romeDay } from "../../sim/sky/calendar.ts
 import { type Air, celsiusAt, orographic } from "../../sim/sky/climate.ts"
 import { terrainY, zOf } from "../ground.ts"
 import { DRAW_ORDER } from "../order.ts"
-import { lampsIn, type StreetLamp } from "../sky/lamps.ts"
+import type { StreetLamp } from "../sky/lamp-places.ts"
+import { lampsIn } from "../sky/lamps.ts"
 import { glslFloat as num, SKY_UNIFORMS } from "../sky/uniforms.ts"
 import { sunOfDay } from "./daylight.ts"
 

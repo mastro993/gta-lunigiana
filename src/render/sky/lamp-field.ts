@@ -14,8 +14,9 @@ import { Vector2 } from "three"
 import { residentTile, type Tile, tilesOver } from "../../sim/map/tiles.ts"
 import { hungLamp } from "../buildings/front-lamps.ts"
 import { CELL, CELLS, LAMP_UNIFORMS, MOST_LAMPS, PER_CELL, STREET } from "./lamp-light.ts"
+import type { StreetLamp } from "./lamp-places.ts"
 import { TABLE, WALL_UNIFORMS, wallsRound } from "./lamp-walls.ts"
-import { lampsIn, type StreetLamp } from "./lamps.ts"
+import { lampsIn } from "./lamps.ts"
 import { floatsOf } from "./textures.ts"
 
 /** The focus moves this far, m, before the window is filled again round it. */

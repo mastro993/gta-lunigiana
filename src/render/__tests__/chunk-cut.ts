@@ -37,14 +37,20 @@ export const linesOf = ({ roads, water }: Vectors): Array<Piece> => [
   ...water.items.map(waterPiece),
 ]
 
+/** A whole-map build: its pieces in draw order, and the box round each one's points, four numbers a piece (`boxOver`). */
+export interface WholeBuild {
+  readonly pieces: ReadonlyArray<Piece>
+  readonly boxes: Float64Array
+}
+
 /**
  * Every piece of `vectors` (all of the map's, or all of them round a spot) in the whole map's draw order, as a whole-map
  * build makes them: the buildings, each road's ribbons and deck or bore, the rivers, the city walls, then the railway (its crossings laid over
  * every road ribbon of `vectors`), the stations, the lifts and the lamps (`vectors.lamps`, after the global pieces).
  */
-export const wholeBuild = (vectors: Vectors): Array<Piece> => {
+export const wholeBuild = (vectors: Vectors): WholeBuild => {
   const lines = linesOf(vectors)
-  return [
+  const pieces = [
     ...vectors.buildings.items.map(buildingPiece),
     ...lines,
     ...vectors.barriers.items.flatMap((b) => barrierPiece(b)?.() ?? []),
@@ -54,6 +60,9 @@ export const wholeBuild = (vectors: Vectors): Array<Piece> => {
     ...liftPieces(),
     ...vectors.lamps.items.map((lamp) => streetLampPiece(streetLampOf(lamp))),
   ]
+  const boxes = new Float64Array(4 * pieces.length)
+  pieces.forEach((piece, n) => boxes.set(boxOver(piece.pts), 4 * n))
+  return { pieces, boxes }
 }
 
 /** How far past its points a piece draws, m: a ribbon's mitred edge, a lamp's arm, a building's sills (with room to spare). */
@@ -66,7 +75,7 @@ const MARGIN = 100
  * are drawn. Returns how many of the chunks draw something.
  */
 export const assertChunkCut = (
-  whole: ReadonlyArray<Piece>,
+  whole: WholeBuild,
   pieces: Pieces,
   chunks: ReadonlyArray<number>,
 ): number => {
@@ -75,13 +84,15 @@ export const assertChunkCut = (
     minY = Math.min(...rects.map((r) => r.minY)),
     maxX = Math.max(...rects.map((r) => r.maxX)),
     maxY = Math.max(...rects.map((r) => r.maxY))
-  const near = (piece: Piece) => {
-    const [x0, y0, x1, y1] = boxOver(piece.pts)
-    return x1 >= minX - MARGIN && x0 <= maxX + MARGIN && y1 >= minY - MARGIN && y0 <= maxY + MARGIN
-  }
+  const { boxes } = whole,
+    near = (n: number) =>
+      boxes[4 * n + 2]! >= minX - MARGIN &&
+      boxes[4 * n]! <= maxX + MARGIN &&
+      boxes[4 * n + 3]! >= minY - MARGIN &&
+      boxes[4 * n + 1]! <= maxY + MARGIN
   // The pieces drawn whole once, each triangle into the chunk `at` sends it to.
   const cut = new Map<number, Sink>()
-  for (const piece of whole.filter(near))
+  for (const piece of whole.pieces.filter((_, n) => near(n)))
     piece.draw(
       (x, y) => {
         const key = chunkOf(x, y)

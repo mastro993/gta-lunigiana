@@ -10,7 +10,8 @@ import { airAt } from "../../../sim/sky/climate.ts"
 import { sunTimes } from "../../../sim/sky/day.ts"
 import { windAt } from "../../../sim/sky/local.ts"
 import { terrainY, zOf } from "../../ground.ts"
-import { lampsIn, type StreetLamp } from "../../sky/lamps.ts"
+import type { StreetLamp } from "../../sky/lamp-places.ts"
+import { lampsIn } from "../../sky/lamps.ts"
 import { residentAround } from "../../testing.ts"
 import {
   FIREFLIES,

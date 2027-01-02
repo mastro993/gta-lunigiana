@@ -5,8 +5,9 @@ import { MAP } from "../../../sim/map/index.ts"
 import { residentAround, vectorsAround } from "../../testing.ts"
 import { LampField, lampsReaching, lightOf } from "../lamp-field.ts"
 import { CELL, CELLS, LAMP_UNIFORMS, PER_CELL, STREET } from "../lamp-light.ts"
+import type { StreetLamp } from "../lamp-places.ts"
 import { TABLE, WALL_UNIFORMS, wallsRound } from "../lamp-walls.ts"
-import { type StreetLamp, streetLampOf } from "../lamps.ts"
+import { streetLampOf } from "../lamps.ts"
 
 const { x: SX, y: SY } = MAP.spawns.player
 residentAround([MAP.spawns.player], 400)

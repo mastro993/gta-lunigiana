@@ -3,9 +3,9 @@ import { test } from "node:test"
 
 import { terrainZ } from "../../../sim/map/ground.ts"
 import { type Building, MAP, type Road } from "../../../sim/map/index.ts"
-import { boreOf } from "../../bores.ts"
 import type { Vectors } from "../../testing.ts"
 import { bakeMouths } from "../index.ts"
+import { boreOf } from "../shapes.ts"
 import {
   checkClear,
   checkHeadWallStands,

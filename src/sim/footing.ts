@@ -5,7 +5,7 @@
  * again where the body now is (`settleFooting`), keeping to the level it was on (`footZ`, the decks and tunnels out to their
  * verges), so it walks onto a bridge's deck or into a tunnel along the road, and stays on the track over a road tunnel or under a
  * road bridge; one swimming hangs its feet in the water instead (`feetAfloat`, which `FindFooting` asks for). The render stands a
- * figure on the ground at its drawn place through `settleFooting` too.
+ * figure on the ground at its drawn place through `footZ` too (`footY`).
  *
  * @module footing
  */

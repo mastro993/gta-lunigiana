@@ -1,5 +1,5 @@
 /**
- * The shapes that stand at tunnel mouths: a portal round a bore (the railway's, or a road's sized
+ * A road tunnel's cross-section, and the shapes that stand at tunnel mouths: a portal round a bore (the railway's, or a road's sized
  * to its carriageway), and an underpass's head wall where the bank is too low for one; and the
  * least ground each needs over the road. The bake places them by these (render/mouths) and
  * render/portals draws them from them, so what stands clear is what is drawn.
@@ -7,7 +7,25 @@
  * @module render/mouths/shapes
  */
 import type { RoadInfo } from "../../sim/map/index.ts"
-import { type Bore, boreOf, UNDER } from "../bores.ts"
+import { BORE_KERB, UNDERPASS } from "../../sim/map/kinds.ts"
+
+/** Headroom between a road tunnel's clear height and where its mouth's arch springs, m. */
+const HEADROOM = 0.5
+/** A road tunnel's walls, and an underpass's head wall, stop this far under the terrain over them, m. */
+export const UNDER = 0.25
+
+/** A road tunnel's cross-section, m: half its width from the centreline, its clear height over the road, and the height its arch springs at. */
+export interface Bore {
+  readonly half: number
+  readonly clear: number
+  readonly spring: number
+}
+
+/** Road `road`'s tunnel cross-section: its carriageway and BORE_KERB each side, its clear height (OSM's `maxheight`, else UNDERPASS) and HEADROOM over it. */
+export const boreOf = (road: RoadInfo): Bore => {
+  const clear = road.maxheight ?? UNDERPASS
+  return { half: road.w / 2 + BORE_KERB, clear, spring: clear + HEADROOM }
+}
 
 /**
  * A portal's shape, m: the face wall's half width and height over the floor, and its thickness and

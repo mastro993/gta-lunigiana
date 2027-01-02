@@ -105,6 +105,22 @@ export const heightIn = ([a, b, c]: Tri, x: number, y: number): number | undefin
     l3 = 1 - l1 - l2
   return l1 >= -1e-9 && l2 >= -1e-9 && l3 >= -1e-9 ? l1 * a[1] + l2 * b[1] + l3 * c[1] : undefined
 }
+/** The triangles of `tris`, as they lie in it, whose boxes come within `reach` m of map point (x, y) along either axis. */
+const trianglesNear = (tris: Triangles, x: number, y: number, reach: number): Triangles => {
+  const near = emptySink().solid,
+    { position: p, color } = tris
+  for (let t = 0; t < p.length; t += 9) {
+    if (Math.max(p[t]!, p[t + 3]!, p[t + 6]!) < x - reach) continue
+    if (Math.min(p[t]!, p[t + 3]!, p[t + 6]!) > x + reach) continue
+    if (Math.max(p[t + 2]!, p[t + 5]!, p[t + 8]!) < -y - reach) continue
+    if (Math.min(p[t + 2]!, p[t + 5]!, p[t + 8]!) > -y + reach) continue
+    for (let k = t; k < t + 9; k++) {
+      near.position.push(p[k]!)
+      near.color.push(color[k]!)
+    }
+  }
+  return near
+}
 /** A floor's points, map x and y with the floor's render height `h` there: none of `tris` lies over one, from the floor to 1 m over it (a car's or a train's lower half). */
 export const checkFloorShows = (
   tris: ReadonlyArray<Tri>,
@@ -120,6 +136,9 @@ export const checkFloorShows = (
       )
     }
 }
+/** How far from a crossing its panel and what stands by it lie at most, m. */
+const BOX = 16
+
 /** How far map point (x, y) lies from crossing `b`'s road centreline near the box, and its half width. */
 const offRoad = (b: number, x: number, y: number) => {
   const crossing = MAP.railway.crossings[b]!,
@@ -128,14 +147,10 @@ const offRoad = (b: number, x: number, y: number) => {
   for (let k = 0; k + 3 < pts.length; k += 2)
     if (
       segDist2(crossing.x, crossing.y, pts[k]!, pts[k + 1]!, pts[k + 2]!, pts[k + 3]!).d2 <
-      16 ** 2
+      BOX ** 2
     )
       d2 = Math.min(d2, segDist2(x, y, pts[k]!, pts[k + 1]!, pts[k + 2]!, pts[k + 3]!).d2)
-  return {
-    off: Math.sqrt(d2),
-    half: MAP.roads[crossing.road]!.w / 2,
-    near: Math.hypot(x - crossing.x, y - crossing.y) < 16,
-  }
+  return { off: Math.sqrt(d2), half: MAP.roads[crossing.road]!.w / 2 }
 }
 
 /** How much farther than its crossings and tunnel mouths a part of the railway draws its pieces, m: past every part a crossing or a portal stands. */
@@ -204,8 +219,9 @@ export const checkCarriageways = ({ all, crossings }: Railway): void => {
       solid.color[t + 1] === ballast[1] &&
       solid.color[t + 2] === ballast[2]
     for (const b of crossings) {
-      const { off, half, near } = offRoad(b, x, y)
-      if (!near) continue
+      const crossing = MAP.railway.crossings[b]!
+      if ((x - crossing.x) ** 2 + (y - crossing.y) ** 2 >= BOX ** 2) continue
+      const { off, half } = offRoad(b, x, y)
       assert.ok(
         off >= half - 0.3,
         `crossing ${b}: a solid triangle ${off.toFixed(2)} m from the road's centreline`,
@@ -242,7 +258,7 @@ export const checkPanelsOverRoads = ({ all, crossings, lines }: Railway): void =
         // The middle and the corners pulled 5 cm toward it: what of this triangle shows.
         const mx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3,
           my = -(tri[0][2] + tri[1][2] + tri[2][2]) / 3
-        if (Math.hypot(mx - crossing.x, my - crossing.y) > 16) continue
+        if (Math.hypot(mx - crossing.x, my - crossing.y) > BOX) continue
         for (const [px, , pz] of tri) {
           const l = Math.hypot(mx - px, my + pz) || 1,
             x = px + ((mx - px) / l) * 0.05,
@@ -453,14 +469,16 @@ export const checkPortals = (
         where = `the mouth at ${x}, ${y}`
       assert.ok(held !== undefined, `${where}: no portal`)
       if (held.at.portal.half > railPortal().half) wide.add(held.at)
-      const rail0 = yOf(rail.z[end]!)
+      // Past the longest throat's end: what a line in meets first lies within it.
+      const rail0 = yOf(rail.z[end]!),
+        solid = trianglesNear(all.solid, x, y, 60)
       for (const [b, h] of [
         [0, 1],
         [1.5, 2],
         [-1.5, 2],
         [0, 5.5],
       ] as const) {
-        const hit = intoMouth(all.solid, held.at, held.left + b, rail0 + h)
+        const hit = intoMouth(solid, held.at, held.left + b, rail0 + h)
         assert.ok(
           hit.dark && hit.at >= THICK + THROAT.shortest - 1e-6,
           `${where}, ${b} m left at ${h} m over the rail head: met ${hit.dark ? "the dark" : "a wall"} ${hit.at.toFixed(2)} m in`,
@@ -545,7 +563,8 @@ export const checkArms = ({ all, crossings, rail: track }: Railway, least: numbe
     }
   assert.ok(approaches >= least, `${approaches} approaches`)
   // Every fixed part stands clear of a train: its half width and 0.15 m off every track centreline.
-  const clear = TRAINS.atr220.width / 2 + 0.15
+  const clear = TRAINS.atr220.width / 2 + 0.15,
+    boxes = track.map((i) => [i, boxOver(MAP.rail[i]!.pts)] as const)
   for (const hex of [
     PALETTE.barrierWhite,
     PALETTE.signalBlack,
@@ -554,7 +573,9 @@ export const checkArms = ({ all, crossings, rail: track }: Railway, least: numbe
   ])
     for (const tri of trianglesOf(all.solid, hex))
       for (const [x, , z] of tri)
-        for (const i of track) {
+        for (const [i, [minX, minY, maxX, maxY]] of boxes) {
+          if (x < minX - clear || x > maxX + clear || -z < minY - clear || -z > maxY + clear)
+            continue
           const rail = MAP.rail[i]!
           for (let k = 0; k + 3 < rail.pts.length; k += 2)
             assert.ok(
