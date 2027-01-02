@@ -90,3 +90,10 @@ test("every gun keeps to its class: its size, its range and no more than 80 m", 
     ],
   )
 })
+
+test("rifles and the machine gun pierce two garden walls or vehicles, and only the machine gun is held to a walk", () => {
+  const rows = (what: "pierces" | "walks") =>
+    GUN_KEYS.filter((key) => GUN_CLASSES[GUNS[key].class][what])
+  assert.deepEqual(rows("pierces"), ["kalinka47", "dragone", "barile50", "motosega42"])
+  assert.deepEqual(rows("walks"), ["motosega42"])
+})

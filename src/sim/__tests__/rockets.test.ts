@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
-import { stageOf } from "../damage.ts"
+import { crashDamage, stageOf } from "../damage.ts"
 import { atGrade } from "../map/ground.ts"
 import { MAP } from "../map/index.ts"
 import { walkIndex } from "../route.ts"
@@ -176,8 +176,12 @@ test("a rocket striking a vehicle destroys a Panda and not the laden truck, and 
     return car!.damage.amount
   }
   assert.equal(stageOf(strikes("panda")), "destroyed")
-  for (const model of ["truck", "bus", "tractor"] as const)
-    assert.notEqual(stageOf(strikes(model)), "destroyed", model)
+  // Struck, a heavier one takes the crash at 47 m/s, which the blast's 45 adds nothing to.
+  for (const model of ["truck", "bus", "tractor"] as const) {
+    const amount = strikes(model)
+    assert.ok(Math.abs(amount - crashDamage(model, 47)) < 1e-9, `${model}: ${amount}`)
+    assert.notEqual(stageOf(amount), "destroyed", model)
+  }
 })
 
 test("a save with a rocket in flight plays on to the same burst", () => {
@@ -192,4 +196,30 @@ test("a save with a rocket in flight plays on to the same burst", () => {
   game.run(40)
   assert.deepEqual(game.heard.explosions[1], blast)
   assert.deepEqual(jsonSave(game.runtime), live)
+})
+
+test("a stretch of a rocket's way meets nothing wholly behind it, and what stands over its start at once", () => {
+  const z = atGrade(OPEN.x, OPEN.y),
+    body = (d: number) => {
+      const at = out(OPEN, d)
+      return {
+        id: 7,
+        kind: "person" as const,
+        axis: { ax: at.x, ay: at.y, bx: at.x, by: at.y },
+        r: 0.35,
+        z,
+        height: 1.75,
+        still: false,
+      }
+    }
+  const stretch = (d: number) =>
+    flight(
+      { ...OPEN, z, climb: 0, from: 20, range: 22, aim: out(OPEN, RANGE), pierces: 0 },
+      [body(d)],
+      [],
+    )
+  assert.equal(stretch(10).met, undefined)
+  const over = stretch(20.2)
+  assert.equal(over.met, "person")
+  assert.ok(Math.abs(Vec2.distance(over, OPEN) - 20) < 1e-9)
 })
