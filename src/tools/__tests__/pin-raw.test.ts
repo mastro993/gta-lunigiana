@@ -3,6 +3,7 @@ import { readFileSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { after, test } from "node:test"
 
+import { type Digest, digestOf } from "../file-digest.ts"
 import {
   freeTags,
   NOTES,
@@ -13,7 +14,7 @@ import {
   UPLOAD_BATCH,
   UPLOAD_PAUSE,
 } from "../pin-raw.ts"
-import { type Digest, digestOf, isPinned, type Lock, readLock, REPO } from "../raw-lock.ts"
+import { isPinned, type Lock, readLock, REPO } from "../raw-lock.ts"
 import { dirs, fakeGh, fetched, quiet, scratch } from "./pin-fakes.ts"
 
 after(() => {

@@ -7,7 +7,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "lint": "oxlint --deny-warnings --report-unused-disable-directives && ritmo-devtools lint src/lint.ts && knip --exports --no-progress",
-    "test": "NODE_COMPILE_CACHE=node_modules/.cache/node-compile node --test \"src/**/*.test.ts\" \"lint/**/*.test.ts\" \".claude/hooks/**/*.test.ts\"",
+    "test": "NODE_COMPILE_CACHE=node_modules/.cache/node-compile node src/tools/test-memo.ts \"src/**/*.test.ts\" \"lint/**/*.test.ts\" \".claude/hooks/**/*.test.ts\"",
     "test:long": "NODE_COMPILE_CACHE=node_modules/.cache/node-compile node src/tools/test-memo.ts \"src/**/*.long-test.ts\"",
     "test:map": "NODE_COMPILE_CACHE=node_modules/.cache/node-compile node src/tools/test-memo.ts \"src/**/*.map-test.ts\" --concurrency $(node -p 'Math.max(1, os.availableParallelism() >> 1)')",
     "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm test:long && pnpm test:map",

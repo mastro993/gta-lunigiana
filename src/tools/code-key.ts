@@ -8,8 +8,11 @@
 //
 // Rolldown keeps every statement it cannot prove free of effects, so a module's top-level calls stay
 // in the bundle of whatever imports it: a key can move when nothing the program gives does, never
-// the other way round.
+// the other way round. But it follows an import of a name written out, and no other: a program that
+// loads a module by a name it works out, or watches what node loads, sees what its bundle leaves
+// out, so the text of all its modules is in its key too (`UNFOLLOWED`).
 import { createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
 import { join, relative, sep } from "node:path"
 
 import { rolldown } from "rolldown"
@@ -20,6 +23,13 @@ export const digest = (parts: Iterable<string | Uint8Array>): string => {
   for (const part of parts) hash.update(`${part.length}\0`).update(part)
   return hash.digest("hex")
 }
+
+/**
+ * What in a module's text loads code the bundler does not follow, or may watch node load it:
+ * `require`, an `import()` of anything but a name written out, and node's own module system.
+ */
+export const UNFOLLOWED =
+  /\brequire\s*\(|\bimport\s*\((?!\s*(?:\)|["'][^"'\n]*["']\s*[,)]))|["']node:module["']/
 
 /** What the bundler remarks on that leaves no code out: a module imported both ways, or in a circle. */
 const HARMLESS: ReadonlySet<string> = new Set(["INEFFECTIVE_DYNAMIC_IMPORT", "CIRCULAR_DEPENDENCY"])
@@ -35,8 +45,7 @@ export const V8 = process.versions.v8.split(".").slice(0, 2).join(".")
 
 /**
  * The code of the program at `entry` (a path under `root`), or with `alone` that of its own file and
- * none it imports. An import it cannot follow throws, a missing file's and a computed `import()`'s,
- * whose code no key would hold.
+ * none it imports. An import of a file that is not there throws.
  */
 export const programCode = async (
   entry: string,
@@ -60,15 +69,22 @@ export const programCode = async (
       entryFileNames: "[name].js",
       chunkFileNames: "[name].js",
     })
+    const modules = (await bundle.watchFiles)
+      .map((file) => relative(root, file).split(sep).join("/"))
+      .sort()
+    const textOf = (path: string) => readFileSync(join(root, path), "utf8"),
+      // The packages' code is out of it: none of them loads the game's.
+      unfollowed = modules.some(
+        (path) => !path.includes("node_modules/") && UNFOLLOWED.test(textOf(path)),
+      )
     return {
-      key: digest(
-        output
+      key: digest([
+        ...output
           .toSorted((a, b) => (a.fileName < b.fileName ? -1 : 1))
           .flatMap((file) => [file.fileName, file.type === "chunk" ? file.code : file.source]),
-      ),
-      modules: new Set(
-        (await bundle.watchFiles).map((file) => relative(root, file).split(sep).join("/")),
-      ),
+        ...(unfollowed ? modules.flatMap((path) => [path, textOf(path)]) : []),
+      ]),
+      modules: new Set(modules),
     }
   } finally {
     await bundle.close()

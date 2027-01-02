@@ -1,7 +1,7 @@
 // Runs test files with node's test runner, but those that passed before on the same code and files:
 // what a test does is set by its program, so a pass holds until that changes, as Bazel and Go keep
 // passes (docs/adr/0015-keep-the-passes-of-slow-tests.md). Run: node src/tools/test-memo.ts <glob>…
-// [--concurrency N] [--shard i/n] [--fresh]  (pnpm test:long, pnpm test:map).
+// [--concurrency N] [--shard i/n] [--fresh]  (pnpm test, pnpm test:long, pnpm test:map).
 //
 // A pass is kept in the store (store.ts) under the test file's code key (`programCode`: its bundle,
 // so a comment or a type moves none) and its path, which it may read files from, this runner's own
@@ -10,14 +10,12 @@
 // checkout's nothing. A run looks its files up by that key, hashes what the pass read, and skips
 // the test when all is as it was. A failure is never kept, that of a file whose tests all passed but
 // whose process failed after them included; nor a pass whose test starts a program other than node,
-// runs a thread or a process the recorder did not see, or loads or reads a file changed since the run
-// began. --fresh runs every file all the same.
+// runs a thread or a process the recorder did not see, or loads or reads a file changed or replaced
+// since the run began. --fresh runs every file all the same.
 //
 // With --shard i/n, as on CI's runners, each shard runs the files left after the skips that the
 // longest-first split gives it, by the times the passes before took: every shard reads the same
 // passes, so between them they run each file once.
-import { execFileSync } from "node:child_process"
-import { createHash } from "node:crypto"
 import {
   globSync,
   mkdirSync,
@@ -38,6 +36,8 @@ import { parseArgs } from "node:util"
 import * as v from "valibot"
 
 import { digest, type ProgramCode } from "./code-key.ts"
+import { codesOf, RECORD } from "./code-keys.ts"
+import { digestOfFile } from "./file-digest.ts"
 import { storeDir } from "./store.ts"
 
 /** The repository whose tests run: this script's own, but in its own tests. */
@@ -56,6 +56,12 @@ const VERSIONS = 8
 
 /** What ends the path of a folder read with all that is under it (test-reads.ts), on every system. */
 const UNDER = "/**"
+/**
+ * V8's flags for a test's process. Buffers outside the heap count in the heap's growth, where V8
+ * would start a full collection for every 64 MB of them: half the CPU of the map tests that read
+ * every tile (docs/architecture/checks-map-tests.md).
+ */
+const FLAGS = ["--external-memory-accounted-in-global-limit"]
 
 /** The path a read names, from `root`, and whether it is a folder's with all under it: `UNDER` comes off first, as resolving the path would turn it into `\**` on Windows. */
 const located = (read: string, root = ""): readonly [path: string, under: boolean] => {
@@ -69,20 +75,26 @@ const stateOf = (path: string, under: boolean): string => {
     if (under)
       return `under ${digest(readdirSync(path, { recursive: true, encoding: "utf8" }).sort())}`
     if (statSync(path).isDirectory()) return `dir ${digest(readdirSync(path).sort())}`
-    return createHash("sha256").update(readFileSync(path)).digest("hex")
+    return digestOfFile(path).sha256
   } catch {
     return "none"
   }
 }
 
-/** When what is at `path` last changed, ms: `under`, the newest change of a folder under it. */
-const changedAt = (path: string, under: boolean): number => {
-  if (!under) return statSync(path).ctimeMs
-  return Math.max(
-    statSync(path).ctimeMs,
-    ...readdirSync(path, { recursive: true, withFileTypes: true })
-      .filter((at) => at.isDirectory())
-      .map((at) => statSync(join(at.parentPath, at.name)).ctimeMs),
+/**
+ * Whether what is at `path` was written since `since`, ms (`under`, it or a folder under it), or is not
+ * the file of inode `was`, the one the test read. Not by its ctime, which a hard link to it made or
+ * dropped elsewhere moves too: pnpm links one copy of each package's file into every checkout of the
+ * machine, so an install in one would void the passes of the tests running in all the others.
+ */
+const changed = (path: string, under: boolean, was: string, since: number): boolean => {
+  const { ino, mtimeNs } = statSync(path, { bigint: true })
+  if (String(ino) !== was || mtimeNs > BigInt(since) * 1_000_000n) return true
+  return (
+    under &&
+    readdirSync(path, { recursive: true, withFileTypes: true }).some(
+      (at) => at.isDirectory() && statSync(join(at.parentPath, at.name)).mtimeMs > since,
+    )
   )
 }
 
@@ -100,27 +112,30 @@ export const states = (root: string) => {
 }
 
 /**
- * The paths a test in the repository at `root` read, from its record `lines` (test-reads.ts), its
- * program holding `modules`; or why its pass cannot be kept: `since` is when the run began, before
- * the program's code was read, ms.
+ * The paths a test in the repository at `root` read, from its record `lines` (test-reads.ts), and
+ * those of its program's `modules` it loaded; or why its pass cannot be kept: `since` is when the run
+ * began, before the program's code was read, ms.
  */
 export const readsOf = (
   lines: ReadonlyArray<string>,
   root: string,
   modules: ReadonlySet<string>,
   since: number,
-): { readonly reads: Array<string> } | { readonly why: string } => {
+): { readonly reads: Array<string>; readonly loaded: Array<string> } | { readonly why: string } => {
   const why = lines.find((line) => line.startsWith("!"))
   if (why !== undefined) return { why: why.slice(1) }
   const count = (mark: string) => lines.filter((line) => line === mark).length
   if (count(">") > count("<"))
     return { why: "it runs a thread or a process whose reads are not seen" }
   const temp = [tmpdir(), "/tmp", "/private/tmp", `/private${tmpdir()}`],
-    reads = new Set<string>()
+    reads = new Set<string>(),
+    loaded = new Set<string>()
   for (const line of new Set(lines)) {
     if (line === ">" || line === "<") continue
     const own = line.startsWith("@"),
-      [path, under] = located(own || line.startsWith("&") ? line.slice(1) : line),
+      end = line.lastIndexOf("\t"),
+      was = line.slice(end + 1),
+      [path, under] = located(line.slice(own || line.startsWith("&") ? 1 : 0, end)),
       // the root itself is ".", so that it can take `UNDER`
       at = relative(root, path).split(sep).join("/") || "."
     // The recorder is no part of the test.
@@ -132,15 +147,18 @@ export const readsOf = (
     if (outside && temp.some((dir) => path.startsWith(dir))) continue
     if (path.includes(`${sep}node_modules${sep}.cache${sep}`)) continue
     const key = (outside ? path : at) + (under ? UNDER : "")
+    let other: boolean
     try {
-      if (changedAt(path, under) > since) return { why: `${key} changed as it ran` }
+      other = changed(path, under, was, since)
     } catch {
-      // Nothing there: its absence is what the test read.
+      other = was !== "" // Nothing there: its absence is what the test read, unless something was.
     }
+    if (other) return { why: `${key} changed as it ran` }
     // The bundle holds what the test's own thread loads.
-    if (!own || !modules.has(at)) reads.add(key)
+    if (own && modules.has(at)) loaded.add(key)
+    else reads.add(key)
   }
-  return { reads: [...reads].sort() }
+  return { reads: [...reads].sort(), loaded: [...loaded].sort() }
 }
 
 /** `files` split between `of` shards by the time each takes (`ms`), the longest first, each to the shard with the least so far; ties go by path. */
@@ -168,7 +186,7 @@ export const passStore = (dir: string) => {
   }
   /** Every entry, the newest first. */
   const entries = () =>
-    globSync("*.json", { cwd: dir })
+    globSync("*.json", { cwd: dir, exclude: [`${RECORD}*`] })
       .map((name) => ({ name, entry: read(join(dir, name)) }))
       .sort((a, b) => (b.entry?.at ?? 0) - (a.entry?.at ?? 0) || (a.name < b.name ? -1 : 1))
   return {
@@ -202,34 +220,6 @@ export const passStore = (dir: string) => {
   }
 }
 
-/** What code-keys.ts prints: each program's code, or null for one that cannot be followed. */
-const CodesSchema = v.array(v.nullable(v.object({ key: v.string(), modules: v.array(v.string()) })))
-
-/** The keys of this runner's own programs, and the code of each test file of `files`, worked out in a process that ends before the tests start (code-keys.ts). */
-const codesOf = (
-  files: ReadonlyArray<string>,
-): readonly [Array<string>, v.InferOutput<typeof CodesSchema>] => {
-  const [program, ...others] = ["code-keys.ts", "test-memo.ts", "test-reads.ts"].map((name) =>
-      join(import.meta.dirname, name),
-    ),
-    own = [program!, ...others].map((path) => relative(ROOT, path))
-  const codes = v.parse(
-    CodesSchema,
-    JSON.parse(
-      execFileSync(process.execPath, [program!, ROOT, ...own, ...files], {
-        encoding: "utf8",
-        maxBuffer: Infinity,
-        stdio: ["ignore", "pipe", "inherit"],
-      }),
-    ),
-  )
-  const runner = codes.slice(0, own.length).map((code, k) => {
-    if (code === null) throw new Error(`${own[k]}: its code cannot be followed`)
-    return code.key
-  })
-  return [runner, codes.slice(own.length)]
-}
-
 if (import.meta.main) {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
@@ -252,21 +242,30 @@ if (import.meta.main) {
       .sort(),
     [shard, of] = (values.shard ?? "1/1").split("/").map(Number),
     store = storeDir(),
-    kept = store === undefined ? undefined : passStore(join(store, "tests"))
+    dir = join(store ?? join(ROOT, "node_modules/.cache"), "tests"),
+    kept = store === undefined ? undefined : passStore(dir)
   /** The files whose passes are not kept, and why. */
   const unkept: Array<string> = []
   if (files.length === 0) throw new Error(`no test file matches ${positionals.join(" ")}`)
-  const [runner, codes] = codesOf(files)
-  const here = [...runner, process.version, process.platform, process.arch, process.env["CI"] ?? ""]
+  const stateNow = states(ROOT),
+    runner = ["code-keys.ts", "test-memo.ts", "test-reads.ts"].map((name) =>
+      relative(ROOT, join(import.meta.dirname, name)),
+    ),
+    // Beside the passes, so CI hands the codes on from run to run with them.
+    codes = codesOf(ROOT, [...runner, ...files], stateNow, dir)
+  const here = [process.version, process.platform, process.arch, process.env["CI"] ?? ""]
+  for (const [k, path] of runner.entries()) {
+    if (codes[k] === null) throw new Error(`${path}: its code cannot be followed`)
+    here.push(codes[k]!.key)
+  }
   /** Each file's key and modules; none for one whose code the bundler cannot follow, which runs every time. */
   const code = new Map<string, ProgramCode>()
   for (const [k, file] of files.entries()) {
-    const found = codes[k]
+    const found = codes[runner.length + k]
     if (found === null || found === undefined) unkept.push(`${file}: its code cannot be followed`)
     else
       code.set(file, { key: digest([found.key, file, ...here]), modules: new Set(found.modules) })
   }
-  const stateNow = states(ROOT)
   const passed = (file: string) =>
     values.fresh !== true &&
     code.has(file) &&
@@ -287,10 +286,10 @@ if (import.meta.main) {
     process.on("exit", () => rmSync(records, { recursive: true, force: true }))
     const recordOf = (file: string) => join(records, encodeURIComponent(join(ROOT, file)))
     const preload = pathToFileURL(join(import.meta.dirname, "test-reads.ts")).href
-    const stateAfter = states(ROOT)
     const tests = run({
       files: mine.map((file) => join(ROOT, file)),
       concurrency: Number(values.concurrency ?? Math.max(1, availableParallelism() - 1)),
+      execArgv: FLAGS,
       env: {
         ...process.env,
         TEST_READS_DIR: records,
@@ -309,10 +308,14 @@ if (import.meta.main) {
       const lines = readFileSync(recordOf(path), "utf8")
         .split("\n")
         .filter((l) => l !== "")
-      const found = readsOf(lines, ROOT, program.modules, since)
-      if ("reads" in found)
+      const found = readsOf(lines, ROOT, program.modules, since),
+        // Each test's own: a map may be put in place between two tests that read it.
+        stateAfter = states(ROOT)
+      if ("why" in found) unkept.push(`${path}: ${found.why}`)
+      // A package put in place since its code was keyed keeps the times of the store it is linked from.
+      else if (stateAfter(found.loaded) === stateNow(found.loaded))
         kept.keep(program.key, path, { reads: found.reads, state: stateAfter(found.reads), ms })
-      else unkept.push(`${path}: ${found.why}`)
+      else unkept.push(`${path}: its code changed before it ran`)
     }
     tests.on("test:summary", ({ file, success, duration_ms: ms, counts }) => {
       if (file === undefined) {

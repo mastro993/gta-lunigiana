@@ -1,0 +1,4 @@
+# LF in every checkout, whatever the machine's git is set to. Git for Windows writes CRLF by default,
+# and a test's pass is kept for the bytes of the files it read (src/tools/test-memo.ts): a
+# checkout with other bytes runs again what has passed.
+* text=auto eol=lf

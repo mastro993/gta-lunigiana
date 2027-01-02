@@ -2,7 +2,8 @@
 // (test-memo.ts) preloads this into the test's process, and through NODE_OPTIONS into every worker
 // and node process it starts. Each path node's fs is asked for goes on a line of the test's own file
 // in the directory TEST_READS_DIR, once a process, as it is asked, so a process killed at its end
-// loses none; a folder listed with all under it ends in `/**`. A module the test's own thread loads
+// loses none; a folder listed with all under it ends in `/**`. After a tab comes the inode that stood
+// there then, none where nothing did. A module the test's own thread loads
 // goes after an `@`, and one that another thread or process loads after an `&`: a file read like any
 // other, as the test's bundle holds what its own thread runs. Every thread and process started is a `>`, and
 // each that runs this a `<`: one more of the first says that something ran unseen (a thread made from
@@ -10,7 +11,7 @@
 // be kept: it started a program other than node, or asked fs in a way this does not follow.
 
 import childProcess from "node:child_process"
-import fs, { appendFileSync } from "node:fs"
+import fs, { appendFileSync, statSync } from "node:fs"
 import { registerHooks, syncBuiltinESMExports } from "node:module"
 import { basename, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -23,12 +24,22 @@ if (dir !== undefined) {
   const own = process.env["TEST_READS"] === undefined && workerThreads.isMainThread,
     record = (process.env["TEST_READS"] ??= join(dir, encodeURIComponent(process.argv[1]!))),
     append = appendFileSync,
+    stat = statSync,
     seen = new Set<string>()
   const tell = (line: string) => append(record, `${line}\n`)
-  const note = (line: string) => {
+  /** Writes `line` down, once, with what `more` gives after it. */
+  const note = (line: string, more = () => "") => {
     if (seen.has(line)) return
     seen.add(line)
-    tell(line)
+    tell(line + more())
+  }
+  /** What a line ends with: the inode at `path`, none where nothing stands or can be asked about. */
+  const inode = (path: string) => () => {
+    try {
+      return `\t${stat(path, { bigint: true, throwIfNoEntry: false })?.ino ?? ""}`
+    } catch {
+      return "\t"
+    }
   }
   if (!own) tell("<")
   /** Whether node is resolving or loading a module, through the same fs: its code is the bundle's, not a file the test read. */
@@ -45,9 +56,10 @@ if (dir !== undefined) {
   /** Writes down `path`, from this process's folder, with `under` after it. */
   const notePath = (path: unknown, under = "") => {
     if (loading) return
-    if (typeof path === "string") note(resolve(path) + under)
-    else if (path instanceof URL) note(fileURLToPath(path) + under)
-    else if (path instanceof Uint8Array) note(resolve(Buffer.from(path).toString()) + under)
+    const noteAt = (at: string) => note(at + under, inode(at))
+    if (typeof path === "string") noteAt(resolve(path))
+    else if (path instanceof URL) noteAt(fileURLToPath(path))
+    else if (path instanceof Uint8Array) noteAt(resolve(Buffer.from(path).toString()))
     // a number is a descriptor, whose path was noted as it was opened
   }
   const recursive = (options: unknown): boolean =>
@@ -110,7 +122,10 @@ if (dir !== undefined) {
   registerHooks({
     resolve: (specifier, context, next) => asLoader(() => next(specifier, context)),
     load: (url, context, next) => {
-      if (url.startsWith("file:")) note(`${own ? "@" : "&"}${fileURLToPath(url)}`)
+      if (url.startsWith("file:")) {
+        const path = fileURLToPath(url)
+        note(`${own ? "@" : "&"}${path}`, inode(path))
+      }
       return asLoader(() => next(url, context))
     },
   })

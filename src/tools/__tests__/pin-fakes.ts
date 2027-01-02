@@ -8,7 +8,8 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { basename, join } from "node:path"
 
-import { digestOf, type Lock, REPO, writeLock } from "../raw-lock.ts"
+import { digestOf } from "../file-digest.ts"
+import { type Lock, REPO, writeLock } from "../raw-lock.ts"
 
 /** The scratch directories made, for each test file's `after` to remove. */
 export const dirs: Array<string> = []

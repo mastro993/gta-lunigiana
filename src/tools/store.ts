@@ -45,11 +45,12 @@ const macClone = (from: ReadonlyArray<string>, into: string, links: "-R" | "-RL"
 export const cloneInto = (from: ReadonlyArray<string>, into: string): void => {
   if (process.platform === "darwin") macClone(from, into, "-R")
   else
-    for (const path of from)
-      cpSync(path, join(into, basename(path)), {
-        recursive: true,
-        mode: constants.COPYFILE_FICLONE,
-      })
+    for (const path of from) {
+      const to = join(into, basename(path))
+      // `cpSync` checks a file's two paths and sets its copy's mode: three times a copy's work.
+      if (statSync(path).isFile()) copyFileSync(path, to, constants.COPYFILE_FICLONE)
+      else cpSync(path, to, { recursive: true, mode: constants.COPYFILE_FICLONE })
+    }
 }
 
 /** An empty directory beside `path`, on its file system, so what it holds can be renamed to it. */

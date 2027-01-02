@@ -13,9 +13,9 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
+import { digestOf } from "./file-digest.ts"
 import { MAX_ASSETS, NOTES } from "./pin-raw.ts"
 import {
-  digestOf,
   type Gh,
   gh,
   holds,
