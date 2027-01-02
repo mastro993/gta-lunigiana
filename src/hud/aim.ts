@@ -5,10 +5,10 @@
  *
  * @module hud/aim
  */
-import { Pointer } from "@typeonce/ritmo-browser"
+import { type Keyboard, Pointer } from "@typeonce/ritmo-browser"
 import type { Vec2 } from "@typeonce/ritmo-math"
 
-import { type Aim, type DeviceControls, mouseBindings } from "../sim/controls.ts"
+import { type Aim, type DeviceControls, keyBindings, mouseBindings } from "../sim/controls.ts"
 import { axesAt, ELEVATION } from "../sim/view.ts"
 
 const SIN = Math.sin(ELEVATION),
@@ -78,6 +78,31 @@ export const aimOf = (
   return { by: "stick", x: right.x * x - up.x * y, y: right.y * x - up.y * y, yaw }
 }
 
+/** The guns' keys, which with Ctrl or Cmd are the browser's: reload the page, go back to its full size, take its first tab. */
+const SHARED = new Set<string>(
+  [keyBindings.reload, keyBindings.firstGun, keyBindings.handsFree].map(([{ code }]) => code),
+)
+
+/** `window` as the keyboard's host, less the presses that are the browser's: Ritmo's Keyboard takes a bound key whatever is held with it, and keeps it from the browser. */
+export const keyHost = (
+  window: Pick<Window, "addEventListener" | "removeEventListener">,
+): Keyboard.KeyboardHost => {
+  const heard = new Map<unknown, EventListener>()
+  return {
+    addEventListener: (type: string, listener: (event: never) => void) => {
+      const local = (event: Event) => {
+        const { ctrlKey, metaKey, code } = event as KeyboardEvent
+        if (type === "keydown" && (ctrlKey || metaKey) && SHARED.has(code)) return
+        listener(event as never)
+      }
+      heard.set(listener, local)
+      window.addEventListener(type, local)
+    },
+    removeEventListener: (type: string, listener: (event: never) => void) =>
+      window.removeEventListener(type, heard.get(listener)!),
+  }
+}
+
 /** The bit of `PointerEvent.buttons` for each `PointerEvent.button`. */
 const HELD = [1, 4, 2, 8, 16] as const
 
@@ -114,6 +139,12 @@ export const makeMouse = (canvas: HTMLCanvasElement, window: Window) => {
     setPointerCapture: (id) => canvas.setPointerCapture(id),
     releasePointerCapture: (id) => canvas.releasePointerCapture(id),
   }
+  // A press on the picture let go over the minimap asks for the browser's menu there, where Pointer does not stop it.
+  let ours = false
+  window.addEventListener("pointerdown", ({ target: on }) => (ours = on === canvas), true)
+  window.addEventListener("contextmenu", (event) => {
+    if (ours) event.preventDefault()
+  })
   const device = Pointer.actions(
     target,
     {

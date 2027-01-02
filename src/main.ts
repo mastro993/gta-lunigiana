@@ -210,7 +210,7 @@ const overlays = () => ({ title: !title.hidden, map: hud.mapOpen(), settings: se
 const covered = () => Object.values(overlays()).some(Boolean)
 const pads = padHost(window)
 const controls = mergeControls({
-  keyboard: Keyboard.actions(window, keyBindings),
+  keyboard: Keyboard.actions(guns.keys, keyBindings),
   gamepad: Gamepad.actions(padInPlay(pads, covered), padBindings),
   ...(touch === undefined ? {} : { touch: touch.touch }),
   ...guns.devices,
@@ -356,8 +356,9 @@ const idle = (): boolean =>
 const frames = restingSource(BrowserTickSource.make(window), idle, () => controls.snapshot())
 // The attributes `mapOpen` and `open` read: whatever opens or closes the map or the settings wakes the loop.
 const opened = new MutationObserver(() => {
-  // A mouse button held as they open must be pressed again.
+  // A mouse button held as they open must be pressed again, and a thumb on a stick put down again.
   guns.letGo()
+  if (covered()) controls.snapshot()
   frames.wake()
 })
 opened.observe(element(document, "hud-map"), { attributeFilter: ["hidden"] })

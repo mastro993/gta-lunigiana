@@ -12,7 +12,7 @@ import type { PixelView } from "../render/pipeline.ts"
 import type { DeviceControls, mergeControls } from "../sim/controls.ts"
 import type { PlayerViewModel } from "../sim/index.ts"
 import { aimSlide, axesAt, ELEVATION } from "../sim/view.ts"
-import { aimOf, type DrawnPlayer, makeMouse, type Picture, pointing } from "./aim.ts"
+import { aimOf, type DrawnPlayer, keyHost, makeMouse, type Picture, pointing } from "./aim.ts"
 import { crosshairOn, makeCrosshair } from "./crosshair.ts"
 import { makeGunCorner } from "./gun.ts"
 
@@ -46,6 +46,8 @@ export const makeGunplay = (
     }
   }
   return {
+    /** What the keyboard listens on: the page, less the browser's shortcuts on the guns' keys. */
+    keys: keyHost(window),
     /** What the guns add to the devices `mergeControls` merges. */
     devices: {
       ...(mouse === undefined ? {} : { mouse: mouse.device }),

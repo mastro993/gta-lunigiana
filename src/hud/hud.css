@@ -988,6 +988,13 @@ html.touch .map-title {
   #hud-aim {
     bottom: 84px;
   }
+  /* And the upper row, which reaches up to the gun's buttons, left of them. */
+  #hud-touch:is([data-gun="drawn"], [data-gun="away"]) #hud-touch-grab {
+    right: 228px;
+  }
+  #hud-touch:is([data-gun="drawn"], [data-gun="away"]) #hud-touch-insult {
+    right: 296px;
+  }
   #hud-touch[data-gun="drawn"] #hud-touch-action {
     bottom: 12px;
     width: 60px;

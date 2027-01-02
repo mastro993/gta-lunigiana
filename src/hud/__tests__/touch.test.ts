@@ -195,6 +195,46 @@ test("drawn in a train, the touch controls are marked as a train's, so hud.css h
   assert.deepEqual([root.dataset.mode, root.dataset.vehicle], ["foot", ""])
 })
 
+test("with a gun drawn the stick that aims takes the place of the blows' buttons, and its own two show on foot with one", () => {
+  const { controls, root } = touchPage()
+  const view = (drawn: boolean | undefined): PlayerViewModel => ({
+    prev: { x: 0, y: 0, angle: 0 },
+    pose: { x: 0, y: 0, angle: 0 },
+    velocity: { x: 0, y: 0 },
+    mode: "foot",
+    vehicle: undefined,
+    z: 0,
+    nearby: undefined,
+    nearbyPerson: undefined,
+    dragging: false,
+    turns: 0,
+    ...(drawn === undefined
+      ? {}
+      : { gun: { name: "Basco 92", rounds: 15, stock: 30, drawn, reloading: false } }),
+  })
+  const marks = [true, false, undefined].map((drawn) => {
+    controls.draw(view(drawn))
+    return root.dataset.gun
+  })
+  assert.deepEqual(marks, ["drawn", "away", ""])
+  // What hud.css does with the mark: the selectors that hide a control.
+  const hides = new Set(
+    [...css.replaceAll(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter(([, , body]) => /display:\s*none/.test(body!))
+      .flatMap(([, selectors]) => selectors!.split(",").map((selector) => selector.trim())),
+  )
+  for (const selector of [
+    '#hud-touch[data-gun="drawn"] .melee',
+    '#hud-touch:not([data-gun="drawn"]) .with-gun',
+    '#hud-touch:not([data-mode="foot"]) .with-gun',
+    '#hud-touch:not([data-mode="foot"]) .armed',
+  ])
+    assert.ok(hides.has(selector), selector)
+  for (const key of ["punch", "heavyPunch", "guard"])
+    assert.match(html, new RegExp(`class="pad melee" id="hud-touch-${key}"`))
+  assert.match(html, /class="with-gun" id="hud-aim"/)
+})
+
 // Only mobile mode looks the controls up, so a desktop start-up never notices a missing one.
 test("index.html draws the stick and every button the touch screen presses", () => {
   for (const id of [

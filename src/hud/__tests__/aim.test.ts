@@ -5,7 +5,7 @@ import { Gamepad, Keyboard } from "@typeonce/ritmo-browser"
 import { Vec2 } from "@typeonce/ritmo-math"
 
 import { type Aim, keyBindings, mergeControls, padBindings } from "../../sim/controls.ts"
-import { aimOf, groundAt, makeMouse, type Picture, pxOf } from "../aim.ts"
+import { aimOf, groundAt, keyHost, makeMouse, type Picture, pxOf } from "../aim.ts"
 import { crosshairOn } from "../crosshair.ts"
 
 /** A 1280×720 picture, 20 px to the metre, turned a little off a quarter, centred 210 m up. */
@@ -74,6 +74,7 @@ test("the mouse points at the ground under it, and a stick the way it leans on t
 /** A page for the live mouse: `send` dispatches a pointer event to the canvas. */
 const fakePage = () => {
   const listeners = new Map<string, (event: unknown) => void>()
+  const page = new Map<string, (event: unknown) => void>()
   const canvas = {
     addEventListener: (type: string, listener: (event: unknown) => void) =>
       void listeners.set(type, listener),
@@ -83,7 +84,8 @@ const fakePage = () => {
   const window = {
     innerWidth: 1280,
     innerHeight: 720,
-    addEventListener: () => {},
+    addEventListener: (type: string, listener: (event: unknown) => void) =>
+      void page.set(type, listener),
   } as unknown as Window
   const send = (type: string, x: number, y: number, button: number, buttons: number) =>
     listeners.get(type)!({
@@ -95,7 +97,14 @@ const fakePage = () => {
       pointerType: "mouse",
       preventDefault: () => {},
     })
-  return { mouse: makeMouse(canvas, window), send }
+  /** Whether the browser's menu is kept off where a right button pressed on the picture, or off it, is let go. */
+  const menuKept = (pressedOnIt: boolean) => {
+    let kept = false
+    page.get("pointerdown")!({ target: pressedOnIt ? canvas : {} })
+    page.get("contextmenu")!({ preventDefault: () => (kept = true) })
+    return kept
+  }
+  return { mouse: makeMouse(canvas, window), send, menuKept }
 }
 
 // Regression: a browser tells of a second button as a move, so no shot left a gun held up with the right button.
@@ -114,6 +123,39 @@ test("the left button fires while the right one holds the gun up, and lets go al
   assert.deepEqual(held(), { fire: false, raise: true })
   send("pointerup", 610, 300, 2, 0)
   assert.deepEqual(held(), { fire: false, raise: false })
+})
+
+test("the right button pressed on the picture opens no menu wherever it is let go, and elsewhere it still does", () => {
+  const { menuKept } = fakePage()
+  assert.deepEqual([menuKept(true), menuKept(false)], [true, false])
+})
+
+test("with Ctrl or Cmd the guns' keys stay the browser's: R reloads the page, not the gun", () => {
+  const listeners = new Map<string, (event: unknown) => void>()
+  const keys = Keyboard.actions(
+    keyHost({
+      addEventListener: (type: string, listener: unknown) =>
+        void listeners.set(type, listener as (event: unknown) => void),
+      removeEventListener: () => {},
+    }),
+    keyBindings,
+  )
+  /** Whether the press `code` is kept from the browser, and reloads the gun. */
+  const press = (code: string, held: object = {}) => {
+    let kept = false
+    const event = { code, key: "", repeat: false, target: null, ctrlKey: false, metaKey: false }
+    listeners.get("keydown")!({ ...event, ...held, preventDefault: () => (kept = true) })
+    const { reload } = keys.snapshot().actions
+    listeners.get("keyup")!({ ...event, preventDefault: () => {} })
+    keys.snapshot()
+    return [kept, reload.pressed]
+  }
+  assert.deepEqual(press("KeyR"), [true, true])
+  for (const held of [{ ctrlKey: true }, { metaKey: true }])
+    for (const code of ["KeyR", "Digit0", "Digit1"])
+      assert.deepEqual(press(code, held), [false, false], code)
+  // The rest plays on, as Ctrl may be leant on in the middle of a walk.
+  assert.equal(press("KeyW", { ctrlKey: true })[0], true)
 })
 
 test("dragged off the page the mouse lets go, and points where it last was on it", () => {
