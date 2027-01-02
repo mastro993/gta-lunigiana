@@ -2,7 +2,7 @@
  * The effects host and the render system that feeds it: the map's tyre marks and smoke, what the
  * wheels leave in the weather (snow tracks, spray and dust), the footprints in the snow and the
  * exhaust and breath in the cold, the wakes and splashes on the water, the damaged engines' smoke
- * and flames, the blasts and what they do to the scenery, the wildfires, the crashes' debris, the level crossings' arms and lights and the ambient
+ * and flames, the blasts and what they do to the scenery, the wildfires, the crashes' debris, the guns' flashes, streaks and marks, the level crossings' arms and lights and the ambient
  * life (falling leaves, fireflies, the chimneys' smoke and the birds), made once for the page's life
  * (`makeEffects`), and `DrawEffects`, which lays the steps' skids, feeds the trails of the vehicles
  * in view and what they and the people there leave in the cold and on the water, sets off the blasts
@@ -32,6 +32,7 @@ import {
   Player,
   Pose,
   Rivers,
+  Shot,
   Skid,
   STEP,
   Time,
@@ -40,7 +41,7 @@ import {
   Weather,
   Wildfire,
 } from "../sim/index.ts"
-import { groundZ } from "../sim/map/ground.ts"
+import { drawnZ, groundZ } from "../sim/map/ground.ts"
 import { wallsNear } from "../sim/map/index.ts"
 import { struckAt } from "../sim/map/struck.ts"
 import { surfaceAt } from "../sim/map/surface.ts"
@@ -60,6 +61,7 @@ import { Cold, type ColdAir } from "./cold.ts"
 import { type CrashBody, CrashDebris } from "./crash-debris.ts"
 import { makeCrossings } from "./crossings.ts"
 import { drawnY, groundY, yOf, zOf } from "./ground.ts"
+import { Gunfire } from "./gunfire.ts"
 import { Marks, TREAD } from "./marks.ts"
 import { viewAxes } from "./pipeline.ts"
 import { People, Vehicles } from "./registries.ts"
@@ -94,6 +96,7 @@ export const makeEffects = (
     scenery: new Scenery(),
     wildfire: new WildfireView(),
     crashes: new CrashDebris(),
+    gunfire: new Gunfire(),
     crossings: makeCrossings(parent),
     life: new AmbientLife(reduced),
     yaw,
@@ -112,6 +115,7 @@ export const makeEffects = (
     ...effects.blasts.meshes,
     ...effects.scenery.meshes,
     ...effects.crashes.meshes,
+    ...effects.gunfire.meshes,
     effects.life.leaves.mesh,
     effects.life.fireflies.points,
     effects.life.chimneys.mesh,
@@ -144,7 +148,7 @@ const PRIORITY = { destroyed: 0, severe: 1, medium: 1, burnt: 2 } as const satis
  * every running one and the footprints and breath of every person there (`Cold`), sets off
  * a blast for each Explosion near the player at the drawn moment with what it throws up off the
  * scenery round it, burns the wildfires and the ground under them, throws the debris of each hard
- * Impact near the player (`CrashDebris`), gives off the smoke and fire of
+ * Impact near the player (`CrashDebris`), draws the shots near them (`Gunfire`), gives off the smoke and fire of
  * the damaged engines near the player since the last frame, the burning ones first (by their stage
  * of damage, or the thin smoke of a shell that blew up, from their nodes as placed this frame),
  * feeds the ambient life round the player (while its switch is on), then moves them all to the
@@ -189,6 +193,7 @@ export const DrawEffects = Game.System(
       skids: Game.System.readEvent(Skid),
       explosions: Game.System.readEvent(Explosion),
       impacts: Game.System.readEvent(Impact),
+      shots: Game.System.readEvent(Shot),
     },
     services: {
       effects: Game.System.service(Effects),
@@ -198,8 +203,9 @@ export const DrawEffects = Game.System(
     },
   },
   ({ queries, resources, events, services }) => {
-    const { marks, smoke, trails, cold, wakes, wrecks, blasts, scenery, wildfire, crashes, life } =
-      services.effects
+    const { marks, smoke, trails, cold, wakes, wrecks, blasts, scenery, wildfire, life } =
+        services.effects,
+      { crashes, gunfire } = services.effects
     const q = specificDischarge(resources.rivers.get(), FLOW)
     for (const skid of events.skids.all()) {
       // A vehicle despawned since leaves no more marks.
@@ -369,6 +375,14 @@ export const DrawEffects = Game.System(
       for (const hit of impacts)
         if (Math.hypot(hit.x - at.x, hit.y - at.y) <= VIEW_REACH) crashes.impact(hit, scene, now)
     }
+    for (const shot of events.shots.all())
+      if (at !== undefined && Math.hypot(shot.x - at.x, shot.y - at.y) <= VIEW_REACH)
+        gunfire.fired(shot, {
+          struck: struckAt,
+          surface: surfaceAt,
+          ground: drawnZ,
+          season: seasonOn(resources.clock.get().seconds),
+        })
     if (impacts.length > 0) crashes.keep((id) => services.nodes.get(id) !== undefined)
     const plumes =
       at === undefined
@@ -404,6 +418,7 @@ export const DrawEffects = Game.System(
     scenery.update(now)
     blasts.update(now, viewAxes(services.effects.yaw()).back)
     crashes.update(now)
+    gunfire.update(now)
     life.update(now)
   },
 )

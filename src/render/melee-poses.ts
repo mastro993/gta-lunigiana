@@ -1,5 +1,5 @@
 import type { CombatMoveValue } from "../sim/schema.ts"
-import type { Stance } from "./people.ts"
+import type { Stance } from "./person-figure.ts"
 
 const GUARD: Stance = {
   lean: 0.15,
